@@ -116,6 +116,12 @@ const menos = <T>(a: Iterable<T>, b: { has(x: T): boolean }) =>
  */
 const deLaListaCerrada = (nombre: string) => nombre.replace(/[(:].*$/, "") in DERIVA_PERMITIDA;
 
+/**
+ * Las filas de fábrica que una migración de Talento suma a una tabla de las
+ * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29).
+ */
+const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = { "identidad.regla": 1 };
+
 /** De qué tabla es una relación (esquema.nombre:clase): una tabla, de sí misma; un índice o una secuencia, de la suya. Lo dice una base donde existe. */
 async function tablaDe(db: PGlite, relacion: string): Promise<string | undefined> {
   const nombre = relacion.slice(0, relacion.lastIndexOf(":"));
@@ -250,7 +256,11 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     const fuera = menos(antes.relaciones, despues.relaciones);
     const tablasDeControl = new Set(CONTROL_DE_TALENTO);
     // Lo de control que cae son las 13 tablas y lo que vive con ellas (sus índices).
-    const deControl = fuera.filter((r) => r.startsWith("control."));
+    // Una de las cuentas que nació en la pública (regla 6 de 02) no es del retiro.
+    const deControl: string[] = [];
+    for (const r of fuera.filter((x) => x.startsWith("control."))) {
+      if (!deLaListaCerrada((await tablaDe(publica, r)) ?? "")) deControl.push(r);
+    }
     assert.deepStrictEqual(
       deControl.filter((r) => r.endsWith(":r")).map((r) => r.slice(0, -2)),
       [...tablasDeControl].sort(),
@@ -276,7 +286,7 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     assert.deepStrictEqual(sobra.relaciones, []);
   });
 
-  it("el retiro quita solo las funciones de empleo, y de afuera solo cambia nucleo.rol_de_puertas", () => {
+  it("el retiro quita solo las funciones de empleo, y de afuera cambia nucleo.rol_de_puertas y la que Talento cambió para sí", () => {
     const fuera = menos(antes.funciones.keys(), despues.funciones);
     assert.deepStrictEqual(
       fuera.filter((f) => !f.startsWith("empleo.") && !deLaListaCerrada(f)),
@@ -288,7 +298,11 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     // que nace con una versión en cada base («Entró y salió», D7).
     assert.deepStrictEqual(
       cambiadas(antes, despues),
-      ["nucleo.rol_de_puertas(p_esquema name)"],
+      [
+        "nucleo.rol_de_puertas(p_esquema name)",
+        // El tope de negocios por cuenta es solo de Talento (R29, RF-TAL-02).
+        "identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)",
+      ],
       "una función dice algo distinto en cada base. Si un plan pide que el ERP tenga su versión, súmela a esta lista en la misma solicitud; si no, el cambio va en una migración común",
     );
   });
@@ -318,7 +332,7 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     for (const [t, n] of despues.filas) {
       if (t === REGISTRO || !antes.registro.has(t)) continue;
       assert.strictEqual(
-        n,
+        n + (FILAS_SOLO_EN_LA_PUBLICA[t] ?? 0),
         antes.filas.get(t),
         ESPERAN_AL_PASO_11.includes(t)
           ? `${t}: es una de las 9 que esperan al paso 11. Si una migración del ERP siembra ahí filas suyas, esta prueba las nombra aquí, en esa misma solicitud`

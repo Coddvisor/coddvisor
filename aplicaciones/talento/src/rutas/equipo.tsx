@@ -258,6 +258,57 @@ function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos })
 }
 
 /**
+ * La empresa de un primer aviso: el nombre que escribió junto a su RUC y su
+ * razón social, para compararlos (RF-TAL-06). Nada decide solo: decide quien lee.
+ */
+function EmpresaDelCaso({
+  nombre,
+  empresa,
+  pendiente,
+}: {
+  readonly nombre: string;
+  /** Lo que falta hacer se dice solo mientras el caso espera. */
+  readonly pendiente: boolean;
+  readonly empresa: NonNullable<Caso["empresa"]>;
+}) {
+  const mirada = empresa.miradaEn !== null;
+  return (
+    <Tarjeta titulo={texto("talento.equipo.empresa.titulo")}>
+      <ListaDeDatos
+        datos={[
+          { etiqueta: texto("talento.equipo.empresa.nombre"), valor: nombre },
+          {
+            etiqueta: texto("talento.equipo.empresa.ruc"),
+            valor: empresa.identificadorTributario,
+          },
+          {
+            etiqueta: texto("talento.equipo.empresa.razon_social"),
+            valor: empresa.razonSocial ?? (
+              <Pastilla tono={mirada ? "aviso" : "espera"} forma="texto">
+                {texto(
+                  mirada ? "talento.equipo.empresa.sin_leer" : "talento.equipo.empresa.sin_mirar",
+                )}
+              </Pastilla>
+            ),
+          },
+        ]}
+      />
+      {pendiente ? (
+        <AvisoFijo>
+          {texto(
+            !mirada
+              ? "talento.equipo.empresa.espere"
+              : empresa.razonSocial
+                ? "talento.equipo.empresa.comparar"
+                : "talento.equipo.empresa.busque",
+          )}
+        </AvisoFijo>
+      ) : null}
+    </Tarjeta>
+  );
+}
+
+/**
  * La dirección del local de un primer aviso, para revisarla: el equipo la marca
  * como revisada o le quita la marca. Repetir lo mismo no cambia nada.
  */
@@ -346,6 +397,8 @@ function CasoDelEquipo() {
   // Para no publicar o retirar se elige el motivo: el negocio lo lee tal cual, y ninguno viene puesto.
   const [faltaMotivo, setFaltaMotivo] = useState(false);
   const tipo = conocido(caso.motivoDeEntrada);
+  // Sin la razón social mirada, el servidor no aprueba: el botón no se ofrece y la tarjeta dice por qué.
+  const esperaRazonSocial = caso.empresa?.miradaEn === null;
 
   async function resolver(
     cuerpo: { decision: "aprobar" } | { decision: "rechazar"; motivo: string },
@@ -379,7 +432,10 @@ function CasoDelEquipo() {
             },
             // La cola lo esconde en el teléfono: aquí se ve siempre.
             { etiqueta: texto("talento.equipo.cuando"), valor: dia(caso.entroEn) },
-            { etiqueta: texto("talento.publico.negocio"), valor: caso.negocio },
+            // El de una empresa va abajo, junto a su razón social.
+            ...(caso.empresa
+              ? []
+              : [{ etiqueta: texto("talento.publico.negocio"), valor: caso.negocio }]),
             { etiqueta: texto("talento.publico.distrito"), valor: caso.distrito },
             { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, caso.oficio) },
             { etiqueta: texto("talento.publico.tareas"), valor: caso.tareas },
@@ -454,6 +510,13 @@ function CasoDelEquipo() {
           <AvisoFijo>{texto("talento.equipo.reportes_texto")}</AvisoFijo>
         </Tarjeta>
       ) : null}
+      {caso.empresa ? (
+        <EmpresaDelCaso
+          nombre={caso.negocio}
+          empresa={caso.empresa}
+          pendiente={caso.situacion === "pendiente" && !resultado}
+        />
+      ) : null}
       {caso.direccionDelLocal ? <DireccionDelLocal direccion={caso.direccionDelLocal} /> : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       <Anuncio>
@@ -475,14 +538,16 @@ function CasoDelEquipo() {
         <AvisoFijo tono="aviso">{texto("talento.equipo.sin_acciones")}</AvisoFijo>
       ) : caso.situacion === "pendiente" ? (
         <>
-          <Boton
-            intent="principal"
-            ancho="completo"
-            cargando={ocupado}
-            onClick={() => resolver({ decision: "aprobar" })}
-          >
-            {texto(tipo === "reporte" ? "talento.equipo.desestimar" : "talento.equipo.aprobar")}
-          </Boton>
+          {esperaRazonSocial ? null : (
+            <Boton
+              intent="principal"
+              ancho="completo"
+              cargando={ocupado}
+              onClick={() => resolver({ decision: "aprobar" })}
+            >
+              {texto(tipo === "reporte" ? "talento.equipo.desestimar" : "talento.equipo.aprobar")}
+            </Boton>
+          )}
           <Formulario
             onSubmit={(e) => {
               e.preventDefault();

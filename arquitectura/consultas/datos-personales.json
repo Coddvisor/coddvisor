@@ -16,6 +16,30 @@
       "al_olvidar": "Pasa a olvidado:<id> y la fila queda eliminado; la de una invitación pendiente, a vencida:<id> (identidad.olvidar_cuenta)."
     },
     {
+      "columna": "control.correccion_del_identificador.identificador_anterior",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio. El RUC que tenía al corregirlo; el de una persona natural (en el Perú empieza con 10) lleva su documento de identidad.",
+      "para": "Saber quién cambió el RUC del negocio, cuándo y cuál era, y no tomar por suyo lo que se consultó del anterior (RF-TAL-02).",
+      "plazo": {
+        "regla": "Mientras el negocio exista: es un libro, solo se anexa (BD-10)."
+      },
+      "al_olvidar": "No se vacía: olvidar a una persona no toca los datos de un negocio."
+    },
+    {
+      "columna": "control.correccion_del_identificador.identificador_nuevo",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio. El RUC que quedó al corregirlo; el de una persona natural (en el Perú empieza con 10) lleva su documento de identidad.",
+      "para": "Saber quién cambió el RUC del negocio, cuándo y cuál era, y no tomar por suyo lo que se consultó del anterior (RF-TAL-02).",
+      "plazo": {
+        "regla": "Mientras el negocio exista: es un libro, solo se anexa (BD-10)."
+      },
+      "al_olvidar": "No se vacía: olvidar a una persona no toca los datos de un negocio."
+    },
+    {
       "columna": "control.cuenta.correo",
       "bases": [
         "coddvisor-talento-comunidad",
@@ -191,6 +215,18 @@
         "regla": "Mientras el aviso exista: un aviso cerrado deja de mostrarse y la fila no se borra (BD-10)."
       },
       "al_olvidar": "Hoy no se vacía: es del negocio, y olvidar a una persona no lo toca. El local olvidado de R21 cierra los avisos del negocio y su cara pública (plan de R21, fila 30)."
+    },
+    {
+      "columna": "empleo.aviso_publicado.razon_social",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: la razón social de su empresa, copia de nucleo.empresa. Vacía si el RUC es de una persona natural.",
+      "para": "Mostrar en la ficha del aviso, debajo del nombre que escribió el negocio, a nombre de qué empresa está su RUC (RF-TAL-04).",
+      "plazo": {
+        "regla": "Mientras el aviso exista: un aviso cerrado deja de mostrarse y la fila no se borra (BD-10)."
+      },
+      "al_olvidar": "No se vacía: es de una empresa, no de una persona, y olvidar a una persona no toca los datos de un negocio."
     },
     {
       "columna": "empleo.direccion_de_aviso.palabras",
@@ -404,8 +440,8 @@
         "coddvisor-talento-comunidad",
         "coddvisor-gestion"
       ],
-      "de_quien": "Del negocio. En una persona natural es su nombre.",
-      "para": "Decir a nombre de quién está el RUC. Vacía hasta consultarla.",
+      "de_quien": "Del negocio. En una persona natural es su nombre: en la base de Talento queda vacía.",
+      "para": "Decir a nombre de quién está el RUC: en la ficha pública del aviso y al equipo que revisa el primero (RF-TAL-04, RF-TAL-06). La carga del padrón guarda solo la de una empresa.",
       "plazo": {
         "regla": "Mientras el negocio exista: nada se borra (BD-10)."
       },
@@ -651,8 +687,8 @@
     },
     {
       "lugar": "La carga del padrón de la SUNAT",
-      "que": "El padrón público de la SUNAT, leído en flujo en la máquina sin escribirlo en disco: un RUC de persona natural lleva su documento. Lo carga en la base de Talento.",
-      "para": "Revisar el RUC antes de publicar (RF-TAL-04).",
+      "que": "El padrón público de la SUNAT, leído en flujo en la máquina sin escribirlo en disco: un RUC de persona natural lleva su documento. También lee los RUC de las empresas que tienen negocio en Talento, para buscar su razón social; nunca uno de persona natural. Lo carga en la base de Talento.",
+      "para": "Revisar el RUC antes de publicar y mostrar la razón social de la empresa (RF-TAL-04).",
       "plazo": {
         "regla": "Lo que dura la corrida: la máquina se borra al terminar."
       },

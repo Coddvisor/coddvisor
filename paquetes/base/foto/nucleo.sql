@@ -47,7 +47,8 @@ create table nucleo.empresa (
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   actualizado_por uuid,  -- La cuenta que la cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  razon_social_mirada_en timestamp with time zone  -- Cuándo se anotó la razón social de la consulta del país: la primera vez que se miró este identificador, o la última en que cambió. Con razon_social vacía, se miró y no se pudo leer. Vacía hasta la primera mirada.
 );
 -- regla empresa_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla empresa_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -67,6 +68,12 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.empresa FOR EACH STATEMENT E
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_nucleo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre identificador_tributario: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre razon_social: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre razon_social_mirada_en: UPDATE
+-- permisos de coddvisor_puertas_nucleo sobre razon_social: UPDATE
+-- permisos de coddvisor_puertas_nucleo sobre razon_social_mirada_en: UPDATE
 -- permisos de coddvisor_puertas_tesoreria sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_tesoreria sobre estado: SELECT
 -- permisos de coddvisor_puertas_tesoreria sobre id: SELECT
@@ -264,6 +271,29 @@ CREATE OR REPLACE FUNCTION nucleo.actor_actual()
  STABLE PARALLEL RESTRICTED
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
+;
+
+-- Guarda la razón social de una empresa del negocio abierto y cuándo se miró; null es que se buscó y no se pudo leer. Solo si su identificador sigue siendo ese y nadie la está cambiando: si no, dice que no. De quién es el identificador lo revisa quien la llama.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION nucleo.anotar_razon_social(p_empresa uuid, p_identificador text, p_razon text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- Si alguien está cambiando la empresa la salta: la corrección gana, y
+  -- esperarla con otras filas ya tomadas podría trabar las dos y perder el
+  -- padrón del día. Le toca en la carga siguiente.
+  update nucleo.empresa set razon_social = p_razon, razon_social_mirada_en = pg_catalog.now()
+    where tenant_id = nucleo.tenant_actual() and id = (
+      select e.id from nucleo.empresa e
+       where e.tenant_id = nucleo.tenant_actual() and e.id = p_empresa and e.estado = 'activo'
+         and e.identificador_tributario = p_identificador
+       for no key update skip locked);
+  return found;
+end
+$function$
 ;
 
 -- Cierra la puerta firmada. La llaman las puertas definer antes de devolver; si una falla, la transacción o su punto de guardado deshacen la apertura.

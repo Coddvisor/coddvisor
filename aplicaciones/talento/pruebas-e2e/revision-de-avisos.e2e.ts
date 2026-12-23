@@ -165,10 +165,44 @@ test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el mot
   await expect(page.getByText(texto("talento.equipo.elija_motivo"))).toHaveCount(0);
   await page.getByRole("button", { name: texto("talento.equipo.rechazar") }).click();
   await expect(page.getByText(texto("talento.equipo.resuelto_rechazado"))).toBeVisible();
+  // Resuelto sin su razón social: ya no promete que se podrá aprobar.
+  await expect(page.getByText(texto("talento.equipo.empresa.sin_mirar"))).toBeVisible();
+  await expect(page.getByText(texto("talento.equipo.empresa.espere"))).toHaveCount(0);
 
   // Retirar por un reporte: el mismo cuidado.
   const segundo = "Ayudante que se reporta";
   const aviso = await mandarAPublicar(duena, segundo);
+  // Aprobar espera a la razón social de la empresa: hasta la carga del día no hay botón, y la tarjeta dice por qué.
+  await page.goto(`/equipo/${await casoDe(segundo)}`);
+  const aprobar = page.getByRole("button", { name: texto("talento.equipo.aprobar") });
+  await expect(page.getByText(texto("talento.equipo.empresa.sin_mirar"))).toBeVisible();
+  await expect(page.getByText(texto("talento.equipo.empresa.espere"))).toBeVisible();
+  // El nombre va una vez, junto a su razón social: arriba no queda como dato que falta.
+  await expect(
+    page.getByRole("term").filter({ hasText: new RegExp(`^${texto("talento.publico.negocio")}$`) }),
+  ).toHaveCount(0);
+  await expect(aprobar).toHaveCount(0);
+  await alServidor("/__prueba/razones-sociales", {});
+  await page.reload();
+  await expect(page.getByText("EMPRESA INVENTADA S.A.C.")).toBeVisible();
+  await expect(page.getByText(texto("talento.equipo.empresa.comparar"))).toBeVisible();
+  await expect(aprobar).toBeVisible();
+
+  // Mirada y sin poder leerse: lo dice, manda a buscarla y no frena la aprobación.
+  const elCaso = "**/api/equipo/talento/revisiones/*";
+  await page.route(elCaso, async (r) => {
+    const respuesta = await r.fetch();
+    const caso = await respuesta.json();
+    await r.fulfill({
+      response: respuesta,
+      json: { ...caso, empresa: { ...caso.empresa, razonSocial: null } },
+    });
+  });
+  await page.reload();
+  await expect(page.getByText(texto("talento.equipo.empresa.sin_leer"))).toBeVisible();
+  await expect(page.getByText(texto("talento.equipo.empresa.busque"))).toBeVisible();
+  await expect(aprobar).toBeVisible();
+  await page.unroute(elCaso);
   const aprobado = await api(
     page,
     `/api/equipo/talento/revisiones/${await casoDe(segundo)}/resolver`,
@@ -200,6 +234,7 @@ test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, 
   const puesto = "Ayudante que espera en la tabla";
   const duena = await duenaConNegocio(browser, PERSONAS.duenaTablaDeRevision);
   await mandarAPublicar(duena, puesto);
+  await alServidor("/__prueba/razones-sociales", {});
   await duena.context().close();
   await entrarComo(page, PERSONAS.equipoTablaDeRevision);
   await alServidor("/__prueba/equipo", {

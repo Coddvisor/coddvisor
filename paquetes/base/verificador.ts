@@ -280,6 +280,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.anotacion_del_equipo",
   "control.aviso_publicado_de",
   "control.cancelacion_del_negocio",
+  "control.correccion_del_identificador",
   "control.cuenta",
   "control.direccion_verificada",
   "control.entrada_por_dia",
