@@ -3,11 +3,7 @@
 Autor: FA
 Fecha: 2026-12-23
 Cumple: RF-TAL-49, RF-TAL-06, RF-TAL-25, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-04
-
-> Aprobó: pendiente. Esta especificación y RF-TAL-49 se escribieron el
-> 23-dic-2026 y nadie los aprobó todavía. Cuando se respondan las «Dudas», la
-> sesión que reciba el sí escribe la línea «Aprobó: XX, AAAA-MM-DD» en la
-> cabecera y quita este párrafo.
+Aprobó: FA, 2026-12-23
 
 ## Para qué
 
@@ -91,8 +87,15 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
    - Tener el enlace no alcanza para entrar: lo que manda es el correo
      invitado.
 3. **Lucía entra.** Abre el enlace y entra con el Google de ese correo. Prepara
-   su propia app de códigos en su propio celular y acepta. Desde ahí ve lo que
-   su rol deja.
+   su propia app de códigos en su propio celular y acepta. Si ya tiene una,
+   escribe su código.
+   - **Marta confirma que la app es de Lucía,** como pide «Estrenar el segundo
+     paso» (su punto 5): la llama, le pregunta a qué hora la preparó y toca «Sí,
+     fue ella». Recién ahí Lucía ve lo que su rol deja. Mientras tanto lee que
+     falta ese paso y quién lo da.
+   - Hoy se entra solo con Google. A un correo que no sirve para entrar con
+     Google se le puede invitar, pero no podrá aceptar: la pantalla de Marta lo
+     advierte antes de enviar.
    - Con otro Google lee: «Esta invitación es para otro correo. Entre con ese».
      No le dice cuál es.
    - Si la invitación venció, se canceló o ya se usó, se lo dice y le indica a
@@ -110,7 +113,9 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
      cuentas. Cambiar el rol en uno no lo cambia en el otro.
    - **«Solo cifras» se ofrece cuando exista la pantalla de cifras,** que R13
      todavía no construye. Antes, la persona entraría y no vería nada.
-5. **Marta administra la lista.** Ve a cada persona con su correo, su rol, si
+5. **Marta administra la lista.** Es la misma pantalla «Quién ve el panel» de
+   R13 (su tarea T27, sin construir), no otra: la que llegue primero la crea y la
+   segunda le suma lo suyo. Ve a cada persona con su correo, su rol, si
    tiene acceso y la última vez que entró. Las invitaciones sin aceptar van
    aparte, con el día en que vencen, y debajo va el historial de cambios. Las
    tres listas van por páginas.
@@ -132,14 +137,21 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
    - El piso fijo (RF-TAL-06) no se quita ni se cambia desde aquí: la fundadora
      y un administrador del repositorio siguen por el flujo revisado. Así
      siempre queda quien administre.
-   - Hay un tope de invitaciones por día. Frena a una cuenta robada.
+   - Hay un tope de invitaciones por día. Cuenta también las que se envían otra
+     vez, porque cada una manda un correo. Frena a una cuenta robada.
 7. **Todo queda anotado,** con quién, a quién, qué y cuándo: invitar, enviar
    otra vez, cancelar, aceptar, cambiar un nombre o un rol, quitar y devolver. Es
    el historial de cambios. Pasados 2 años, la anotación sigue, sin nombres.
+   - El correo y el nombre de quien no aceptó se vacían al vencer o cancelar su
+     invitación. El historial dice que hubo una, no a quién.
 8. **La primera vez.** Quien estrena la pantalla necesita ya el rol de
    administrar. Hoy el flujo revisado solo sabe dar el de revisar: esta ronda lo
    amplía para que un administrador del repositorio nombre a la primera persona
    que administra. Desde ahí, las demás entran por invitación.
+
+9. **Nace apagada.** Invitar se enciende cuando esté la primera entrega de
+   «Estrenar el segundo paso», que impide anotar la app de otra persona con su
+   sesión abierta. Encenderla es un dato, no un cambio del programa.
 
 ### Lo que puede salir mal
 
@@ -147,6 +159,12 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
   reintenta, y Marta tiene el enlace a la vista.
 - **Dos personas que administran tocan a la misma a la vez:** vale la primera, y
   la otra ve cómo quedó.
+- **Dos personas invitan al mismo correo a la vez, con roles distintos:** queda
+  una sola invitación, la primera, y la otra lee que ya hay una.
+- **A quien tiene una invitación pendiente la suman por otro camino** (el flujo
+  revisado o un pedido de RF-NEG-12): la invitación queda sin efecto.
+- **La persona pide que olviden su cuenta** (RF-TAL-16): sale del equipo en ese
+  momento, y sus anotaciones quedan sin su nombre.
 - **Dos toques seguidos en «Invitar»:** queda una sola invitación.
 - **Lucía acepta en el momento en que Marta la cancela:** vale una de las dos,
   entera.
@@ -199,8 +217,10 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
 ## Terminado cuando
 
 - Marta invita a Lucía desde el panel; a Lucía le llega el correo, entra con su
-  Google, prepara su app y aprueba un aviso, sin que nadie toque GitHub ni la
-  base.
+  Google, prepara su app, Marta la confirma y Lucía aprueba un aviso, sin que
+  nadie toque GitHub ni la base.
+- Mientras no esté la primera entrega de «Estrenar el segundo paso», nadie puede
+  invitar, ni pidiéndolo al servidor.
 - Con el correo apagado, el mismo recorrido termina bien usando el enlace.
 - Quien abre el enlace con otra cuenta no entra ni se entera de qué correo se
   invitó.
@@ -216,13 +236,7 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
 
 ## Dudas
 
-1. [NECESITA ACLARACIÓN: ¿se enciende antes o después de «Estrenar el segundo
-   paso»? Hoy, quien encuentra abierta la sesión de otra persona puede anotar su
-   propio celular como la app de ella, y con eso abriría el panel.
-   **Recomendado: después de su primera entrega,** que cierra ese hueco. Las dos
-   se pueden construir a la vez. Paga: el equipo espera más. Alternativa:
-   encenderla antes, solo para el rol de revisar, y aceptar el riesgo por
-   escrito.]
+Ninguna.
 
 ## Aclaraciones
 
@@ -243,3 +257,18 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
   plan. Se usa el paquete de correo de «Dar acceso por invitación» (sus tareas
   T21 a T25, sin construir); si esta ronda llega primero, lo construye ella.
   Resend guarda los datos en Estados Unidos.
+- ¿Se enciende antes o después de «Estrenar el segundo paso»? Después de su
+  primera entrega: hoy, quien encuentra abierta la sesión de otra persona puede
+  anotar su propio celular como la app de ella y abrir el panel. Las dos se
+  construyen a la vez. FA, 2026-12-23.
+- Al aclarar, el 23-dic-2026. No se preguntó: ya lo responde otra regla.
+  - Aceptar no abre el panel por sí solo: otra persona que administra confirma la
+    app, por «Estrenar el segundo paso», punto 5. Antes, esta especificación
+    decía que se entraba al aceptar.
+  - El correo y el nombre de quien no aceptó se vacían al cerrarse su
+    invitación, como en «Dar acceso por invitación».
+  - La pantalla es la de «Quién ve el panel» de R13, para no tener dos.
+  - Enviar otra vez cuenta para el tope del día.
+- **Depende de otra función sin aprobar.** «Estrenar el segundo paso» tiene su
+  especificación escrita y sus dudas abiertas. Mientras no se construya su
+  primera entrega, esta ronda se puede construir, pero queda apagada.

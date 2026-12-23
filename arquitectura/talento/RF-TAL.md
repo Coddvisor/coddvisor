@@ -2693,11 +2693,14 @@ RF-TAL-06 no se mueve desde aquí. Hay un tope de invitaciones por día. Si el
 correo no sale, la invitación queda hecha y la pantalla lo dice. Cada invitación
 y cada cambio quedan anotados con quién, a quién, qué y cuándo. Antes del primer
 correo, el servicio que lo manda está en la lista de quién recibe datos
-(RNF-PRI-03) y en el inventario (RNF-PRI-06). (Escrito el 23-dic-2026 con R41, a
-aprobar.)
+(RNF-PRI-03) y en el inventario (RNF-PRI-06). Aceptar no abre el panel hasta que
+otra persona que administra confirme la app (RF-NEG-15), y nadie puede invitar
+mientras esa confirmación no exista. El correo y el nombre de quien no aceptó se
+vacían al vencer o cancelar su invitación. (Escrito el 23-dic-2026 con R41,
+aprobado por FA ese día.)
 
-**De fábrica.** Propuesto, a aprobar con R41: la invitación vale 7 días y el
-tope es de 10 por día. Las personas y las invitaciones se ven de 10 en 10, y el
+**De fábrica.** La invitación vale 7 días y el tope es de 10 por día, contando
+las que se envían otra vez. Las personas y las invitaciones se ven de 10 en 10, y el
 historial de 20 en 20. Lo anotado guarda el quién por 2 años, como en RF-TAL-25.
 Un rol se ofrece solo si tiene una pantalla que ver. Los números son datos con
 fecha, y los textos están en el catálogo.
@@ -2706,8 +2709,13 @@ fecha, y los textos están en el catálogo.
 
 - Dado quien administra el equipo, cuando invita a una persona con un rol,
   entonces sale un correo para ella y se ve el enlace una vez.
-- Dado una persona invitada, cuando entra con la cuenta de ese correo, prepara
-  su app y acepta, entonces ve lo que su rol deja, y nada más.
+- Dado una persona invitada que entró con la cuenta de ese correo, preparó su app
+  y aceptó, cuando otra persona que administra confirma su app, entonces ve lo
+  que su rol deja, y nada más; antes de eso no ve nada del panel.
+- Dado que la confirmación de la app no existe todavía, cuando alguien invita,
+  también sin la pantalla, entonces se rechaza.
+- Dado una invitación que venció o se canceló, entonces ya no guarda el correo
+  ni el nombre de la persona.
 - Dado alguien que abre el enlace con otra cuenta, entonces no entra y no lee
   qué correo se invitó.
 - Dado una invitación vencida, cancelada o ya usada, cuando se abre, entonces no
