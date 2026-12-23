@@ -1400,7 +1400,7 @@ www.coddvisor.com: una herramienta, una guía o un artículo, la portada, el
 menú o el pie del sitio, y un enlace que se compartió. Una marca que no está en
 el catálogo no rompe nada: la visita se reconoce por el dominio, como antes.
 La vuelta de Google después de entrar no es una visita nueva y no se cuenta.
-(Cambio del 22-dic-2026, R38, a aprobar: antes solo se reconocía el cartel, y
+(Cambio del 22-dic-2026, R38, aprobado por FA el 23-dic-2026: antes solo se reconocía el cartel, y
 una visita desde www con su marca se contaba como «Otro sitio».)
 
 **De fábrica.** Qué cuenta como robot es una lista que cambia un
@@ -1428,13 +1428,13 @@ con fecha, que cambia una migración revisada.
 - Dado una visita que llega desde www.coddvisor.com con la marca
   `herramienta`, `articulo`, `sitio` o `compartido`, cuando el equipo mira de
   dónde llegan, entonces la ve con el nombre de esa marca y no como «Otro
-  sitio». (R38, a aprobar.)
+  sitio». (R38, aprobado por FA el 23-dic-2026.)
 - Dado una visita con una marca que no está en el catálogo, entonces se
-  reconoce por el dominio de donde viene, como si no trajera marca. (R38, a
-  aprobar.)
+  reconoce por el dominio de donde viene, como si no trajera marca. (R38,
+  aprobado por FA el 23-dic-2026.)
 - Dado una persona que vuelve de Google después de entrar, cuando se pinta la
   página a la que vuelve, entonces esa apertura no se cuenta, ni como visita
-  ni como llegada desde los buscadores. (R38, a aprobar.)
+  ni como llegada desde los buscadores. (R38, aprobado por FA el 23-dic-2026.)
 
 ## RF-TAL-25 Quién ve el panel del equipo, y lo que leyó
 
@@ -2574,7 +2574,7 @@ ignora y la persona llega a su cuenta, como antes. Si Google falla o la
 persona cancela, vuelve a la página de entrar con la misma marca, para el
 siguiente intento. Quien registra un negocio desde su cuenta sigue llegando a
 su cuenta. Volver a postular a un aviso es de RF-TAL-08, no de esta regla.
-(Escrito el 22-dic-2026 con R38, a aprobar; cambio del 23-dic-2026: la vuelta
+(Escrito el 22-dic-2026 con R38, aprobado por FA el 23-dic-2026; cambio del 23-dic-2026: la vuelta
 al aviso salió de aquí porque ya la decidió R30, y esta regla usa su mismo
 mecanismo.)
 
@@ -2619,7 +2619,7 @@ una marca fija de campaña, la misma para todos, para que www sepa que llegó
 desde Talento: nunca un dato de la persona, de un aviso ni de un negocio. Se
 abre en la misma pestaña. Esto no cambia nada de www: lo que www enlaza a
 Talento lo decide su bandera, en su propio repositorio. (Escrito el
-22-dic-2026 con R38, a aprobar.)
+22-dic-2026 con R38, aprobado por FA el 23-dic-2026.)
 
 **De fábrica.** Los textos y las direcciones de destino, en el catálogo de
 textos del país.

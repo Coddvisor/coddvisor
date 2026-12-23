@@ -2,10 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-22
-
-> Aprobó: pendiente. Falta aprobar primero la especificación. El plan sigue
-> la opción recomendada de cada duda; si se elige otra, cambia lo que dice
-> esa duda y nada más.
+Aprobó: FA, 2026-12-23
 
 No hay módulo nuevo y las dependencias entre módulos no cambian. Casi todo es
 de la web de Talento (`aplicaciones/talento/`). Lo demás: cuatro filas del
