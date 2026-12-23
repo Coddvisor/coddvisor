@@ -413,8 +413,12 @@ Ola: 5
 **La regla.** El primer aviso de cada negocio no sale al público sin la
 revisión del equipo de Coddvisor. Lo leen la fundadora, un administrador del
 repositorio y quien ellos sumen con el rol de revisar o de administrar
-(RF-TAL-52), con un rol del equipo que no es de ningún negocio y con segundo
-paso obligatorio. Cada lectura del equipo queda anotada, con quién, cuándo y
+(RF-TAL-52), con un rol del equipo que no es de ningún negocio. Mientras Talento
+está cerrado (RF-TAL-33), revisar se abre con haber entrado con Google hace menos
+de 12 horas, o con el segundo paso, que es el código de su app; antes de abrirlo,
+el segundo paso vuelve a ser obligatorio. Usar la página no alarga las 12 horas.
+(Cambio del 23-dic-2026, R48, aprobado por FA: antes, el segundo paso era
+obligatorio siempre.) Cada lectura del equipo queda anotada, con quién, cuándo y
 por qué puerta. El equipo no ve postulaciones, salvo las de un aviso
 reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
@@ -433,14 +437,24 @@ fundadora y un administrador del repositorio): ningún pedido de acceso entre
 sistemas la quita. Además entran quienes tienen un pedido aceptado por las dos
 partes (RF-NEG-12). (Cambio del 10-dic-2026: antes, la lista era la única forma
 de entrar al equipo.) También entra quien acepta una invitación de quien
-administra (RF-TAL-52). (Cambio del 23-dic-2026, R44, aprobado por FA.)
+administra (RF-TAL-52). (Cambio del 23-dic-2026, R44, aprobado por FA.) Qué
+partes del panel se abren sin el segundo paso, por cuántas horas y hasta cuándo son
+datos con fecha, que cambia un administrador del repositorio por el flujo revisado.
+(R48.)
 
 **Casos que cubre su prueba:**
 
 - Dado el primer aviso de un negocio, cuando se publica, entonces queda en la
   cola del equipo y no sale en lo público.
-- Dado una persona del equipo sin el segundo paso, cuando abre la cola,
-  entonces no la ve.
+- Dado una persona del equipo que entró con Google hace menos de 12 horas, sin el
+  segundo paso, cuando abre la cola, entonces la ve y puede resolver un caso; a las
+  12 horas ya no, aunque haya seguido usando la página, hasta que entra otra vez o
+  da el segundo paso. (R48, aprobado por FA el 23-dic-2026: antes, sin el segundo
+  paso no la veía.)
+- Dada la regla de R48 cerrada, cuando una persona del equipo abre la cola sin el
+  segundo paso, entonces no la ve, aunque acabe de entrar.
+- Dada una cuenta de Google sin lugar en el equipo, cuando abre la revisión,
+  entonces no ve nada de ella, y lee con qué correo entró. (R48.)
 - Dado una persona del equipo, cuando lee un caso de la cola, entonces queda
   anotada su lectura.
 - Dado una persona del equipo, cuando pide las postulaciones de un aviso sin
@@ -829,7 +843,8 @@ la clase de cada prefijo del RUC, con su fuente.
   cuenta como realizada.
 - Dado un negocio que mira la postulación, entonces ve si la que propondría es
   la primera y si puede ser en el local, sin la dirección.
-- Dado una persona del equipo sin el segundo paso, o un negocio que es persona
+- Dado una persona del equipo sin el segundo paso ni una entrada con Google de hace
+  menos de 12 horas (RF-TAL-06, R48), o un negocio que es persona
   natural, cuando intenta verificar la dirección, entonces no se acepta;
   repetir lo mismo no anota otra vez.
 - Dada una dirección que cambió entre que el equipo leyó el caso y la
@@ -1415,7 +1430,8 @@ dato.
 - Dado una persona del equipo con el rol de solo cifras, cuando pide la cola
   o la lista de negocios, entonces no la recibe.
 - Dado una cuenta que no es del equipo, o una del equipo sin el segundo paso
-  de esta sesión, cuando pide las cifras, entonces no las recibe.
+  de esta sesión ni una entrada con Google de hace menos de 12 horas (RF-TAL-06,
+  R48), cuando pide las cifras, entonces no las recibe.
 
 ## RF-TAL-25 Quién ve el panel del equipo, y lo que leyó
 
@@ -1425,7 +1441,12 @@ Ola: 5
 dice qué parte del panel ve: solo las cifras (RF-TAL-24); además, los
 negocios y la cola que revisa (RF-TAL-06, 14 y 17); o, además, quién ve el
 panel. Revisar y administrar son de quienes nombra RF-TAL-06. Todos entran
-con Google y con el segundo paso de RF-TAL-06. Quién forma el equipo y con
+con Google. Las cifras, la lista de negocios y la cola se abren como dice RF-TAL-06.
+Todo lo demás pide siempre el segundo paso: quién ve el panel, lo que leyó cada
+uno, los accesos, y toda parte nueva mientras una decisión escrita no la saque de
+ahí. La base impide anotar que una parte que da accesos se abra sin él.
+(Cambio del 23-dic-2026, R48, aprobado por FA: antes, todo el panel pedía el
+segundo paso.) Quién forma el equipo y con
 qué rol lo cambia un administrador del repositorio, por un flujo revisado, o
 quien administra el equipo, desde el panel (RF-TAL-52); nunca a mano en la base.
 A quien ya es del equipo de Coddvisor en otro sistema se le puede sumar también
@@ -1472,6 +1493,11 @@ anotado también son un dato.
   panel, entonces su menú y sus pedidos solo llegan a las cifras.
 - Dado una persona del equipo que revisa, cuando pide quién ve el panel,
   entonces no lo recibe; un administrador del equipo, sí.
+- Dado un administrador del equipo que entró con Google sin dar el segundo paso,
+  cuando pide quién ve el panel, lo que leyó cada uno o dar un acceso, entonces se
+  rechaza, aunque lo pida sin la pantalla; con el segundo paso, no. (R48.)
+- Dada una parte nueva del panel, cuando se pide sin el segundo paso, entonces se
+  rechaza sin que nadie haya escrito nada para ella. (R48.)
 - Dado una persona del equipo que aprueba un caso de la cola, entonces queda
   anotado con su nombre, el día y lo que decidió, y nadie puede cambiar ni
   quitar esa anotación.
@@ -1932,7 +1958,9 @@ Se puede volver a cerrar: nadie nuevo entra sin alta, y quien ya tiene cuenta
 sigue igual. Abrir y cerrar no borra ni mueve ningún dato, y no cambia ninguna
 otra regla: la edad mínima, el RUC, el primer aviso que lee el equipo y los
 cupos siguen iguales. Vale para la web y para la app. (Escrito el 17-dic-2026,
-a aprobar por la fundadora.)
+a aprobar por la fundadora.) No se abre mientras alguna parte del panel del equipo
+se abra sin el segundo paso (RF-TAL-06). (Cambio del 23-dic-2026, R48, aprobado por
+FA.)
 
 **De fábrica.** Cerrado.
 
@@ -1953,6 +1981,9 @@ a aprobar por la fundadora.)
   cuenta, entonces no recibe esa orden.
 - Dado que no se puede leer si está abierto, cuando entra una persona sin alta,
   entonces no nace la cuenta.
+- Dada la revisión de avisos abierta sin el segundo paso (RF-TAL-06), cuando se pide
+  abrir Talento, entonces no se abre y dice qué falta. (R48; lo construye la segunda
+  entrega de R21.)
 
 ## RF-TAL-34 La privacidad y los términos, a la vista y aceptados
 
@@ -2662,7 +2693,9 @@ el correo de Coddvisor para esto y, después de confirmarlo, lo marca como
 respondido, que no se deshace. Talento no manda la respuesta ni la guarda: la
 copia que queda en ese correo se borra a los mismos días que el mensaje, por una
 regla de ese buzón que cuida quien lo administra, y Privacidad lo dice. Abrir un mensaje y marcarlo quedan anotados, como toda lectura del
-equipo que nombra a una persona. Un mensaje no es un reporte (RF-TAL-17) ni un
+equipo que nombra a una persona. Abrirlo pide siempre el segundo paso, aunque la
+cola se abra sin él (RF-TAL-06): la lista dice solo el asunto y cuándo llegó.
+(Cambio del 23-dic-2026, R48, a aprobar.) Un mensaje no es un reporte (RF-TAL-17) ni un
 reclamo formal: la tarjeta lleva al libro de reclamaciones, y un mensaje sobre un
 aviso sospechoso no lo retira ni lo pausa. Enviarlo dos veces con el mismo
 número de operación guarda uno solo. Ningún negocio ve que alguien escribió.
@@ -2692,8 +2725,11 @@ uno que nadie respondió (365), pendientes de confirmar con el abogado.
   enviarlo guarda uno solo.
 - Dada una cuenta que llegó a su tope del día, entonces responde 429 y dice
   desde cuándo puede volver a escribir.
-- Dado una persona del equipo con el rol de solo cifras, o sin el segundo paso,
-  entonces no recibe los mensajes ni pidiéndolos al servidor.
+- Dado una persona del equipo con el rol de solo cifras, entonces no recibe los
+  mensajes ni pidiéndolos al servidor.
+- Dado quien revisa sin el segundo paso, entonces ve en la lista el asunto y cuándo
+  llegó, y no puede abrir el mensaje ni marcarlo, tampoco pidiéndolo al servidor, y
+  no queda anotada ninguna lectura. (R48.)
 - Dado quien revisa, cuando abre un mensaje, entonces queda anotada su lectura.
 - Dadas dos personas del equipo que marcan el mismo mensaje a la vez, entonces
   vale la primera y la otra ve que ya se respondió.

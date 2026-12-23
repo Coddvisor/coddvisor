@@ -211,7 +211,9 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
 
 - **Entrar sin la app de códigos,** o con contraseña como en el sitio. El
   segundo paso es obligatorio para el equipo (RF-TAL-06), que ve el RUC y la
-  dirección de los negocios.
+  dirección de los negocios. (Cambio del 23-dic-2026: R48 deja revisar avisos sin
+  ella hasta antes de abrir Talento. Aceptar la invitación e invitar la siguen
+  pidiendo.)
 - **Quitar o cambiar la app de códigos de otra persona.** Es de «Estrenar el
   segundo paso» (`../../../funciones/2026-12-23-estrenar-el-segundo-paso/`).
 - **Unir el equipo del sitio con el de Talento** en una sola lista. Son dos

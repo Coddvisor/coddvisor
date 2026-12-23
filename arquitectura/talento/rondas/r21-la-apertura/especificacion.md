@@ -360,3 +360,7 @@ Ninguna.
   recorrer los negocios no las ve. La función la trae R44, en su T15
   (`../r44-el-equipo-se-invita/tareas.md`); si el flujo se construye antes, la
   suma esa ronda.
+- (Cambio del 23-dic-2026, R48.) El flujo que abre Talento se niega mientras alguna
+  parte del panel del equipo se abra sin el segundo paso: una fila vigente en
+  `control.entrada_sin_codigo` (RF-TAL-33). La tabla la trae R48
+  (`../r48-revisar-sin-el-codigo/`), y cerrarla es su T15.

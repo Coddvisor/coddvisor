@@ -591,6 +591,10 @@ esperan nunca. El sistema y Coddvisor Talento tienen cada uno su app, con las mi
 reglas, y los avisos llegan también al correo cuando exista quien los entregue.
 (Requerimiento nuevo del 23-dic-2026, aprobado por FA ese día. Antes bastaba una
 sesión abierta para anotar la primera app, y no estaba construido cómo recuperarla.)
+En Talento, y solo hasta antes de abrirlo al público, las cifras, la lista de negocios
+y la revisión de avisos se abren sin el segundo paso (RF-TAL-06): para eso no hace falta
+una app confirmada. Con un caso abierto no se abre nada. (Cambio del 23-dic-2026, R48 de
+Talento, aprobado por FA.)
 
 **De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, con su fecha, y los
 cambia un administrador del repositorio: la prueba de quién es vale 10 minutos; la

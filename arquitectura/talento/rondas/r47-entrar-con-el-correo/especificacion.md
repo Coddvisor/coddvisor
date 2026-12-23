@@ -49,6 +49,7 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 - **El negocio que publica avisos.** La dueña que no usa Google hoy no puede
   publicar.
 - **El equipo de Coddvisor no:** sigue entrando con Google y su app de códigos.
+  (Cambio del 23-dic-2026: con R48, hasta antes de abrir, revisar pide solo Google.)
 
 ## Lo que hace
 

@@ -366,3 +366,7 @@ computadora que ella dejó abierta.
   entera solo cuando entra. FA, 2026-12-23.
 - R44 de Talento (`../../talento/rondas/r44-el-equipo-se-invita/`) espera la primera entrega para
   encender las invitaciones del equipo, y usa la confirmación del punto 5.
+- (Cambio del 23-dic-2026, R48 de Talento, aprobado por FA.) Hasta antes de abrir Talento, su
+  revisión de avisos se abre entrando con Google, sin app
+  (`../../talento/rondas/r48-revisar-sin-el-codigo/`). El punto 5 vale para lo que pide el
+  código: los accesos y quién ve el panel. Con un caso abierto, el panel sigue cerrado entero.
