@@ -75,8 +75,9 @@ test("EX-08: en el teléfono, los bloques de un formulario van a 24 px y no a 16
   await sinFaltasDeAxe(page, "el formulario con su muestra, a 375");
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  const alto = await page
-    .getByRole("complementary")
-    .evaluate((e) => getComputedStyle(e.parentElement ?? e).gap);
-  expect(alto).toBe("24px");
+  for (const historia of ["ConAlgoArriba", "UnFormularioConSuMuestra"]) {
+    await abrir(page, TITULO, historia);
+    const raiz = page.getByRole("complementary").locator("..");
+    expect(await raiz.evaluate((e) => getComputedStyle(e).gap), historia).toBe("24px");
+  }
 });
