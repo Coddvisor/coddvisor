@@ -9,54 +9,54 @@ pantalla.
 
 ## Solicitud 1: las piezas y el servidor
 
-- [ ] T1 La prueba de la lista de puestos: cada uno con un oficio del catálogo,
+- [x] T1 La prueba de la lista de puestos: cada uno con un oficio del catálogo,
   una tarea o más, dentro de lo que admite un aviso, sin repetidos y sin
   palabras de sexo, edad o apariencia. Cumple: RF-TAL-48.
-  Hecho cuando: falla porque la lista no existe.
-- [ ] T2 `puestos.json` del Perú con las 22 áreas, los puestos con tareas
+  Hecho cuando: falla porque la lista no existe. (hecha por FA, 2026-12-23)
+- [x] T2 `puestos.json` del Perú con las 22 áreas, los puestos con tareas
   propias y los frecuentes. Necesita: T1. Cumple: RF-TAL-48.
-  Hecho cuando: T1 pasa con ellos y «caj» tiene un puesto llamado «Cajero».
-- [ ] T3 Los demás puestos de la maqueta, con su oficio y con nombres que sirven
+  Hecho cuando: T1 pasa con ellos y «caj» tiene un puesto llamado «Cajero». (hecha por FA, 2026-12-23)
+- [x] T3 Los demás puestos de la maqueta, con su oficio y con nombres que sirven
   para cualquiera; los de antes quedan como otros nombres. «Modelo» no entra.
   Necesita: T2. Cumple: RF-TAL-48.
-  Hecho cuando: T1 pasa con la lista entera.
-- [ ] T4 El generador que deja un archivo por país para la web, y la revisión de
+  Hecho cuando: T1 pasa con la lista entera. (hecha por FA, 2026-12-23)
+- [x] T4 El generador que deja un archivo por país para la web, y la revisión de
   que lo generado está al día. Necesita: T2. Cumple: RF-TAL-48, RF-TAL-27.
-  Hecho cuando: cambiar un puesto sin generar de nuevo hace fallar la revisión.
-- [ ] T5 Ordenar: el buscador sin tildes sale de `distritos.ts` a su archivo.
+  Hecho cuando: cambiar un puesto sin generar de nuevo hace fallar la revisión. (hecha por FA, 2026-12-23)
+- [x] T5 Ordenar: el buscador sin tildes sale de `distritos.ts` a su archivo.
   Cumple: RF-TAL-48.
-  Hecho cuando: las pruebas de los distritos pasan sin cambiarlas.
-- [ ] T6 Buscar puestos por su nombre y por sus otros nombres. Necesita: T3, T5.
+  Hecho cuando: las pruebas de los distritos pasan sin cambiarlas. (hecha por FA, 2026-12-23)
+- [x] T6 Buscar puestos por su nombre y por sus otros nombres. Necesita: T3, T5.
   Cumple: RF-TAL-48.
-  Hecho cuando: «caj», «CAJ» y «vendedora» encuentran lo suyo en la prueba.
-- [ ] T7 `CampoConSugerencias`, con su receta y su historia. Parte del que quedó
+  Hecho cuando: «caj», «CAJ» y «vendedora» encuentran lo suyo en la prueba. (hecha por FA, 2026-12-23)
+- [x] T7 `CampoConSugerencias`, con su receta y su historia. Parte del que quedó
   sin unir en la rama de gastos. Cumple: RF-TAL-48, EX-10.
-  Hecho cuando: la historia lo muestra vacío, con sugerencias y sin resultados.
-- [ ] T8 Su prueba de navegador: teclado, lo que oye un lector de pantalla y
+  Hecho cuando: la historia lo muestra vacío, con sugerencias y sin resultados. (hecha por FA, 2026-12-23)
+- [x] T8 Su prueba de navegador: teclado, lo que oye un lector de pantalla y
   accesibilidad, a 375 y 1280, en claro y en oscuro. Necesita: T7. Cumple:
   RF-TAL-48.
   Hecho cuando: con una sugerencia marcada, Enter la elige y no envía el
-  formulario.
-- [ ] T9 Multiplicar un `Dinero` por una fracción exacta, con el redondeo a la
+  formulario. (hecha por FA, 2026-12-23)
+- [x] T9 Multiplicar un `Dinero` por una fracción exacta, con el redondeo a la
   vista. Cumple: RF-TAL-03.
-  Hecho cuando: pasan sus límites, también en una moneda sin decimales.
-- [ ] T10 El mínimo de una opción como función pura. Necesita: T9. Cumple:
+  Hecho cuando: pasan sus límites, también en una moneda sin decimales. (hecha por FA, 2026-12-23)
+- [x] T10 El mínimo de una opción como función pura. Necesita: T9. Cumple:
   RF-TAL-03.
   Hecho cuando: a 40 horas en 5 días, S/ 5.97 la hora queda debajo y S/ 5.98
-  no; y pasan los otros límites de RF-TAL-03.
-- [ ] T11 La ruta `para-publicar` con las publicaciones del mes, los días y el
+  no; y pasan los otros límites de RF-TAL-03. (hecha por FA, 2026-12-23)
+- [x] T11 La ruta `para-publicar` con las publicaciones del mes, los días y el
   permiso por local. Las pruebas primero. Cumple: RF-TAL-05.
   Hecho cuando: con 1 de 3 usadas quedan 2, quien no publica recibe 403 y un
-  negocio no ve lo de otro.
-- [ ] T12 Los parámetros del mínimo en esa ruta, vacíos si falta alguno, y la
+  negocio no ve lo de otro. (hecha por FA, 2026-12-23)
+- [x] T12 Los parámetros del mínimo en esa ruta, vacíos si falta alguno, y la
   prueba que compara la función con lo que decide la base. Necesita: T10, T11.
   Cumple: RF-TAL-03.
   Hecho cuando: las dos dicen lo mismo con el Perú y con un país inventado, y
-  un mínimo que falta no se lleva las publicaciones.
-- [ ] T13 La página del módulo, la revisión adversaria, corregir y abrir la
+  un mínimo que falta no se lleva las publicaciones. (hecha por FA, 2026-12-23)
+- [x] T13 La página del módulo, la revisión adversaria, corregir y abrir la
   solicitud. Necesita: T4, T6, T8, T12. Cumple: RF-TAL-48, RF-TAL-03,
   RF-TAL-05.
-  Hecho cuando: no queda ningún hallazgo confirmado sin corregir.
+  Hecho cuando: no queda ningún hallazgo confirmado sin corregir. (hecha por FA, 2026-12-23)
 
 ## Solicitud 2: la maqueta y la pantalla
 

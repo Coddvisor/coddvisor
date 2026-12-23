@@ -155,3 +155,8 @@ Ninguna abierta.
   persona (R18)? En la misma foto, en una columna que suma R18. R26 va antes:
   hay una sola forma de guardar lo que la persona aceptó. Lo escribe el plan de
   R18.
+- (Cambio del 23-dic-2026, R46) ¿Y si el negocio cambia su nombre sin cambiar el
+  aviso? R46 lo permite, cuando el equipo aprueba el nombre nuevo. Cada
+  postulación dice el del día en que se envió: aprobar un nombre suma otra foto de
+  la misma versión, y se lee la última anterior al envío. Lo hace, entre R26 y
+  R46, la que se construya después. FA, 2026-12-23.

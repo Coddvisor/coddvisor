@@ -304,7 +304,13 @@ export const leer = (g: Persona, id: string, opId: string = crypto.randomUUID())
     body: JSON.stringify({ opId }),
   });
 
-/** El negocio responde con un toque, sobre la versión que leyó. */
+/** La entrevista que vio quien responde, con su versión (RF-TAL-14). */
+export interface EntrevistaVista {
+  readonly id: string;
+  readonly version: number;
+}
+
+/** El negocio responde con un toque, sobre la versión que leyó y la entrevista que vio (ninguna, si no se dice). */
 export const responder = (
   g: Persona,
   id: string,
@@ -312,10 +318,11 @@ export const responder = (
   version: number,
   motivo: string | null = null,
   opId: string = crypto.randomUUID(),
+  entrevista: EntrevistaVista | null = null,
 ) =>
   g.n.pedir(`/api/talento/negocio/postulaciones/${id}/toques`, {
     method: "POST",
-    body: JSON.stringify({ opId, toque, motivo, version }),
+    body: JSON.stringify({ opId, toque, motivo, version, entrevista }),
   });
 
 /** El negocio cierra un aviso, porque terminó o para corregirlo, desde la situación que vio (RF-TAL-23). */

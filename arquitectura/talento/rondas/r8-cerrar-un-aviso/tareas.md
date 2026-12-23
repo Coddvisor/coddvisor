@@ -235,17 +235,30 @@ lo que dejan (decisión 14 del plan).
   conserva su id», y «el mismo op_id con otro sueldo da CV051».
   Necesita: T27. Cumple: RF-TAL-23.
   Hecho cuando: las dos pruebas pasan.
-- [ ] T32 La versión guarda también el distrito (el oficio ya va), y cambian
-  la ruta y el contrato de guardar: cada opción que se queda viaja con su id.
-  Prueba primero: «la versión guarda el distrito del local». Necesita: T31.
-  Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
+- [ ] T32 La versión guarda también cuál local (el oficio ya va), nunca su
+  distrito: `contenido` sigue sin ser un dato personal, y su comentario lo
+  dice. Cambian la ruta y el contrato de guardar: cada opción que se queda
+  viaja con su id, que entrega `GET /api/talento/avisos` y manda el editor de
+  avisos desde esta tarea, para que guardar no se rompa entre dos solicitudes.
+  Prueba primero: «la versión guarda cuál local y ningún dato del local».
+  Y en `editor-de-avisos.e2e.ts`: «cada opción que se queda viaja con su id, y
+  la nueva, sin él». Necesita: T31. Cumple: RF-TAL-23, RNF-PRI-01.
+  Hecho cuando: las dos pruebas pasan.
 - [ ] T33 Lo aceptado frente a lo de ahora en `mi_postulacion`: el puesto, las
   tareas, el lugar y su opción por id, el sueldo como importe con su
   moneda, y «su opción ya no está». Prueba primero: `lo-que-acepto.test.ts`
   (sueldo cambiado, tareas cambiadas, opción borrada y opciones reordenadas).
+  Y el lugar: «a un local de otro distrito lo ve, también si el de antes ya se
+  quitó; a otro del mismo distrito no se anuncia, por código o por nombre, con
+  tildes o sin ellas, ni con “Miraflores” frente al código de “Miraflores,
+  Lima”; dos códigos que se leen igual, tampoco; con una versión que no guarda
+  el local, tampoco; si solo cambió el sueldo, no viaja ningún distrito; el id
+  del local no sale en la respuesta». El local olvidado se prueba quitando la
+  regla `establecimiento_lugar_presente` dentro de la transacción de la prueba,
+  como lo hará R21. La migración le da a `coddvisor_puertas_empleo` permiso de
+  leer `nucleo.division_territorial`, que hoy no tiene.
   Necesita: T32. Cumple: RF-TAL-23.
-  Hecho cuando: las cuatro pruebas pasan.
+  Hecho cuando: esas pruebas pasan.
 - [ ] T34 La carrera `publicar-corregido-a-la-vez`. Necesita: T29.
   Cumple: RF-TAL-05, RF-TAL-23.
   Hecho cuando: pasa sobre PostgreSQL 17, con una sola versión nueva y ninguna
@@ -259,8 +272,8 @@ lo que dejan (decisión 14 del plan).
 
 - [ ] T36 Cuántas siguen esperando: `empleo.quienes_esperan` (hasta 50
   avisos, con la puerta firmada abierta y cerrada, sin contar lo
-  `eliminado`) y `GET /api/talento/avisos` con `corregirHasta`, `quienesEsperan` y el id de
-  cada opción. Prueba primero: «el número baja cuando el negocio responde a
+  `eliminado`) y `GET /api/talento/avisos` con `corregirHasta` y `quienesEsperan` (el id
+  de cada opción ya va desde T32). Prueba primero: «el número baja cuando el negocio responde a
   Me interesa». Necesita: T35. Cumple: RF-TAL-23, RF-TAL-12.
   Hecho cuando: esa prueba pasa.
 - [ ] T37 Avisos parecidos: `GET /api/talento/publico/avisos?oficio=`, del
@@ -279,7 +292,9 @@ lo que dejan (decisión 14 del plan).
   para corregir y lee que nadie recibe nada y que no le cuesta.
 - [ ] T39 Web, Mis avisos (`avisos.tsx`): vencido, corrigiendo hasta,
   «Ya no lo voy a publicar» y siguen esperando; las postulaciones se ven si el
-  aviso tiene cara pública, también en borrador. Necesita: T38.
+  aviso tiene cara pública, también en borrador. Con el motivo ya preguntado,
+  el que se corrige pasa del filtro «Cerrados» a «Abiertos»; el vencido y los
+  filtros los trae R43 (cambio del 23-dic-2026, FA). Necesita: T38.
   Cumple: RF-TAL-23, RF-TAL-12.
   Hecho cuando: su prueba de pantalla muestra cada línea.
 - [ ] T40 Web, la lista del negocio (`postulaciones.tsx`, `postulaciones.ts`):

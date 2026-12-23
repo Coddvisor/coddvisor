@@ -14,6 +14,7 @@ export {
   ESCALA_DE_LA_BASE,
   esIgual,
   esNegativo,
+  fraccionHaciaArriba,
   MODOS_DE_REDONDEO,
   partesParaMostrar,
   repartir,
