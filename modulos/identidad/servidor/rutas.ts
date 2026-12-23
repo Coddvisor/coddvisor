@@ -20,7 +20,6 @@ import {
   rutasDeIntegrantes,
   SinMembresia,
 } from "./rutas-de-integrantes.ts";
-import { negociosDeLaCuenta } from "./rutas-de-la-sesion.ts";
 import {
   cifrar,
   descifrar,
@@ -28,6 +27,7 @@ import {
   pasoDelCodigo,
   secretoNuevo,
 } from "./segundo-paso.ts";
+import { lectorConSuNegocio, unicoNegocio } from "./unico-negocio.ts";
 
 /**
  * Lo que la aplicación hace cuando una cuenta abre, elige o acepta entrar a un
@@ -51,8 +51,9 @@ export interface DependenciasDeIdentidad {
   /**
    * Verdadero donde nadie elige su negocio en una pantalla (Talento): a la
    * sesión sin negocio se le pone, al leer la cuenta, el único donde trabaja;
-   * con dos o más no se elige (plan de R16, decisión D). Vale también para la
-   * sesión que nació antes de que abriera o aceptara uno en otro equipo. Si
+   * con dos o más no se elige (plan de R16, decisión F). Vale también para la
+   * sesión que nació antes de que abriera o aceptara uno en otro equipo. Lo que
+   * pide un negocio antes de eso usa ese mismo, sin anotarlo. Si
    * falta, falso: el sistema muestra la lista y la persona elige.
    */
   readonly entraASuUnicoNegocio?: boolean;
@@ -252,6 +253,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     const s = await leer(headers);
     return s ? { ...s, cuenta: s.usuario } : null;
   };
+  /** La sesión para lo que pide un negocio: en Talento, con el único de la persona. */
+  const leerConNegocio = d.entraASuUnicoNegocio ? lectorConSuNegocio({ ...d, leer }) : leer;
   /** Abre el negocio y corre lo de la aplicación. Falso si la cuenta no es integrante. */
   const entrar = async (tx: Transaccion, cuenta: string, negocio: string): Promise<boolean> => {
     if (!(await d.portero.abrirNegocio(tx, cuenta, negocio))) return false;
@@ -324,8 +327,10 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         "select identidad.mis_partes_del_equipo() as partes",
       );
       const falta = d.entraASuUnicoNegocio && s.negocioActivo === null;
-      const [uno, otro] = falta ? await negociosDeLaCuenta(tx) : [];
-      return { partesDelEquipo: fila?.partes ?? [], unico: otro ? undefined : uno?.id };
+      return {
+        partesDelEquipo: fila?.partes ?? [],
+        unico: falta ? await unicoNegocio(tx) : null,
+      };
     });
     if (!abierta)
       return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
@@ -481,13 +486,13 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   });
 
   app.openapi(rutaMiNegocio, async (c) => {
-    const s = await sesion(c.req.raw.headers);
+    const s = await leerConNegocio(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     const negocioActivo = s.negocioActivo;
     if (!negocioActivo)
       return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
     const negocio = await d.base.enTransaccion(async (tx) => {
-      if (!(await d.portero.abrirNegocio(tx, s.cuenta.id, negocioActivo))) return null;
+      if (!(await d.portero.abrirNegocio(tx, s.cuenta, negocioActivo))) return null;
       const [t] = await tx.consultar<{ id: string; nombre: string }>(
         "select id, nombre from nucleo.tenant where estado = 'activo'",
       );
@@ -633,6 +638,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       portero: d.portero,
       origen: d.origen,
       sesion: leer,
+      sesionConNegocio: leerConNegocio,
       anotarNegocioActivo,
       entrar,
     }),

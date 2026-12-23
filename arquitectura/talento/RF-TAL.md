@@ -194,6 +194,10 @@ del país.
   pantalla para elegirlo, y nunca se elige uno donde ya no trabaja. (Cambio del
   17-dic-2026: antes, la sesión nueva nacía sin
   negocio y la cuenta ofrecía registrarlo otra vez.)
+- Dado quien acaba de entrar y trabaja en un solo negocio, cuando lo primero
+  que abre es el enlace de algo de su negocio (una postulación, un aviso, sus
+  avisos o su equipo), entonces lo ve, responda o no antes su cuenta. (Cambio
+  del 23-dic-2026: antes, si su cuenta tardaba, leía que no existe.)
 - Dado quien trabaja en dos o más negocios y todavía no eligió, cuando va a lo
   de su negocio, entonces ve la lista con el nombre y su rol en cada uno, el
   último que usó primero, y ve y cambia solo lo del que elige. Buscar trabajo
