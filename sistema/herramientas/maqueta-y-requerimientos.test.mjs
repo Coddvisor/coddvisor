@@ -2629,6 +2629,28 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
+  caso('EX-12, R36: cambiar un ajuste de Mi cuenta no borra lo que ya escribió en «Escríbanos»', {}, async () => {
+    const faltas = [], MENSAJE = 'Hola, tengo una duda larga';
+    const ajustes = { 'la apariencia': '#principal label:has([name="apariencia"][value="oscuro"])', 'quién ve su perfil': '#principal label:has([name="quien-ve"][value="verificados"])', 'el modo, desde la franja': '#prueba [data-accion="tema"]' };
+    const carta = () => nav.evaluar(() => { const f = document.getElementById('cuenta-contacto'); return [f.mensaje.value, f.asunto.selectedIndex, globalThis.__ver.plano(f.querySelector('[data-cuenta]').textContent).split(' ')[0]]; });
+    for (const [rol, cuales] of [['persona', Object.keys(ajustes)], ['negocio', ['la apariencia', 'el modo, desde la franja']]]) for (const cual of cuales) {
+      await abrir(rol, 'cuenta');
+      await nav.evaluar((texto) => {
+        const f = document.getElementById('cuenta-contacto');
+        f.asunto.selectedIndex = 1;
+        f.mensaje.value = texto;
+        f.mensaje.dispatchEvent(new Event('input', { bubbles: true }));
+      }, MENSAJE);
+      await tocar(nav, ajustes[cual]);
+      const queda = await carta();
+      if (queda.join('|') !== [MENSAJE, 1, MENSAJE.length].join('|')) faltas.push(`${rol}: cambiar ${cual} deja «Escríbanos» en ${JSON.stringify(queda)}`);
+    }
+    // Lo escrito es de esa cuenta: quien entra con otra encuentra el cuadro vacío.
+    await irEnMaqueta(nav, 'persona', 'cuenta');
+    assert.deepEqual(await carta(), ['', 0, '0']);
+    return faltas;
+  });
+
   test('R36: a quien ya entró, la portada del Inicio le muestra su tarjeta al lado del saludo, sin tapar nada', async () => {
     await abrir('persona', 'avisos');
     const cajas = await nav.evaluar(() => ['.portada-cap', '.portada-cap .portada-v__texto', '.portada-cap .flota'].map((s) => {

@@ -450,7 +450,10 @@
     clearTimeout(C.finEntrada);
     if (misma) raiz.removeAttribute('data-entrada');
     else { raiz.setAttribute('data-entrada', ''); C.finEntrada = setTimeout(() => raiz.removeAttribute('data-entrada'), 400); }
+    // Dibujar otra vez la misma pantalla no borra lo que ya se escribió en «Escríbanos»: su formulario pasa entero a la nueva (EX-12).
+    const CARTA = 'form[data-enviar="contacto"]', carta = misma && raiz.querySelector(CARTA);
     raiz.innerHTML = armazon(ruta, v);
+    if (carta) raiz.querySelector(CARTA)?.replaceWith(carta);
     pintarPrueba();
     try { v.despues?.(app()); } catch (err) { console.error(err); }
     C.marcas(app());
