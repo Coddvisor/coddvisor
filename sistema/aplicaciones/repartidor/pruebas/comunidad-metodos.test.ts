@@ -5,8 +5,8 @@
 // la función y, si el cuerpo se cortaba a mitad, una línea del registro. Lo que
 // la comunidad no atiende (METODOS_DE_LA_COMUNIDAD, los mismos del servicio)
 // recibe ahora del Worker lo mismo que respondería el servicio, sin nada de
-// eso. Y el método que entre en la lista cuando la comunidad acepte escribir
-// llega a la función con su cuerpo, sin otro cambio.
+// eso. Y el método que entre en la lista cuando el servicio tenga rutas que
+// escriben llega a la función con su cuerpo, sin otro cambio.
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -64,7 +64,7 @@ function cortado(): ReadableStream<Uint8Array> {
 interface Montaje {
   /** Si los archivos fijos traen los avisos que arma el despliegue. */
   readonly avisos?: boolean;
-  /** Los métodos que atiende la comunidad, si no son los de hoy: como cuando acepte escribir. */
+  /** Los métodos que atiende la comunidad, si no son los de hoy: como cuando haya rutas que escriben. */
   readonly metodos?: readonly string[];
 }
 
@@ -203,7 +203,7 @@ describe("lo que la comunidad no atiende", () => {
     assert.deepEqual(afuera, []);
   });
 
-  it("cuando la comunidad acepte escribir, el método que entra en la lista llega a la función con su cuerpo, y el 405 de los demás dice la lista nueva", async () => {
+  it("cuando el servicio tenga rutas que escriben, el método que entra en la lista llega a la función con su cuerpo, y el 405 de los demás dice la lista nueva", async () => {
     const [nuevo, otro] = QUE_NO_ATIENDE;
     assert.ok(nuevo !== undefined && otro !== undefined, QUE_NO_ATIENDE.join(", "));
     const lista = [...METODOS_DE_LA_COMUNIDAD, nuevo];
