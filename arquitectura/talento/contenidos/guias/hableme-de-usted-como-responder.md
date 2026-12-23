@@ -9,7 +9,7 @@ busca:
   - pretensiones salariales
 publico: persona
 ruta: /talento/guias/hableme-de-usted-como-responder/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: 2026-12-15
 cierto_hasta: 2027-06-30, o antes si salen nuevas alertas oficiales sobre cobros a quien postula

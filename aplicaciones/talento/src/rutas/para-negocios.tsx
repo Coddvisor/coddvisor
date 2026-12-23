@@ -7,6 +7,7 @@ import { BotonALaPagina } from "../enlaces.ts";
 import { EntradaConGoogle } from "../piezas/entrada-con-google.tsx";
 import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
 import { TarjetaDeEntrada } from "../piezas/tarjeta-de-entrada.tsx";
+import { DESDE_PARA_NEGOCIOS } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
 
 function ParaNegocios() {
@@ -22,7 +23,7 @@ function ParaNegocios() {
       ) : (
         <>
           <EntradaDesdeOtraApp camino="/para-negocios" />
-          <EntradaConGoogle errorDeVuelta={error} siFalla="/para-negocios" />
+          <EntradaConGoogle errorDeVuelta={error} regreso={DESDE_PARA_NEGOCIOS} />
         </>
       )}
     </TarjetaDeEntrada>

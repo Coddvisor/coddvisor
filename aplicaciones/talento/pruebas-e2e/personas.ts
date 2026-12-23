@@ -13,6 +13,13 @@ export const PERSONAS = {
   duenaPublicarLectura: { correo: "duena-de-solo-lectura@example.com", nombre: "Dueña de Prueba" },
   duenaPublicarMensajes: { correo: "duena-de-los-mensajes@example.com", nombre: "Dueña de Prueba" },
   duenaPublicarMuestra: { correo: "duena-de-la-muestra@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarMinimo: { correo: "duena-bajo-el-minimo@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarPildoras: { correo: "duena-de-las-pildoras@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarBajo: { correo: "duena-del-telefono-bajo@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarRevisar: {
+    correo: "duena-que-revisa-lo-escrito@example.com",
+    nombre: "Dueña de Prueba",
+  },
   duenaPublicarAncho: { correo: "duena-del-limite-1280@example.com", nombre: "Dueña de Prueba" },
   // R12, T78: Revisión de avisos (revision-de-avisos.e2e.ts): quien del equipo solo ve las cifras, quien no es
   // del equipo, y la dueña y quien revisa del caso que se decide.
@@ -317,6 +324,15 @@ export const PERSONAS = {
   corrigeSuRuc: { correo: "duena-que-corrige-su-ruc@example.com", nombre: "Dueña de Prueba" },
   // R29, RF-TAL-02: la que ve el rótulo «Nombre de su negocio» al registrar.
   rotuloDelNegocio: { correo: "duena-del-rotulo@example.com", nombre: "Dueña de Prueba" },
+  // R30, RF-TAL-08: la que toca Postular sin cuenta y vuelve al mismo aviso.
+  duenaVolver: { correo: "duena-del-aviso-al-que-vuelve@example.com", nombre: "Dueña de Prueba" },
+  equipoVolver: {
+    correo: "equipo-del-aviso-al-que-vuelve@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  personaVolver: { correo: "persona-que-vuelve-al-aviso@example.com", nombre: "Persona de Prueba" },
+  // R30, RF-TAL-01: la que entra desde un enlace con una dirección en lugar del aviso.
+  enlaceMalo: { correo: "persona-del-enlace-malo@example.com", nombre: "Persona de Prueba" },
   // R29, RF-TAL-02: la que ya abrió los negocios de su tope.
   topeDeNegocios: { correo: "duena-con-tres-negocios@example.com", nombre: "Dueña de Prueba" },
   // RF-TAL-10: «Atrás» tras entrar otra cuenta en otra pestaña (atras-tras-cambiar-de-cuenta.e2e.ts).

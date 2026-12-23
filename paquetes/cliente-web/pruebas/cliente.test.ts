@@ -215,6 +215,16 @@ describe("EX-04: entrar con Google", () => {
     assert.equal(pedidos[0]?.cuerpo?.errorCallbackURL, "/otra-entrada");
     assert.equal(pedidos[0]?.cuerpo?.callbackURL, "/invitacion");
   });
+
+  it("si la web lo pide, vuelve con su error a la misma entrada con lo que se estaba haciendo", async () => {
+    vi.stubGlobal("window", { location: { assign: vi.fn() } });
+    const { entrarConGoogle } = crearClienteWeb({ claves: CLAVES, rutaDeEntrar: "/entrar" });
+    respuestas.push(json(200, { url: "https://accounts.google.com/" }));
+    void entrarConGoogle("/trabajos/1?postular=1", "/entrar?aviso=1");
+    await vi.waitFor(() => assert.lengthOf(pedidos, 1));
+    assert.equal(pedidos[0]?.cuerpo?.callbackURL, "/trabajos/1?postular=1");
+    assert.equal(pedidos[0]?.cuerpo?.errorCallbackURL, "/entrar?aviso=1");
+  });
 });
 
 describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
