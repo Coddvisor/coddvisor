@@ -14,7 +14,6 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { flushSync } from "react-dom";
 import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { cuentaOEntrar, negocioActivo } from "./cuenta.tsx";
@@ -33,15 +32,12 @@ function Corregir() {
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const formulario = e.currentTarget;
-    const ruc = String(new FormData(formulario).get("ruc") ?? "").trim();
-    flushSync(() => {
-      setFalta(ruc === "");
-      setError(null);
-      setErrorDelRuc(null);
-    });
-    const alCampo = () => formulario.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-    if (ruc === "") return alCampo();
+    const ruc = String(new FormData(e.currentTarget).get("ruc") ?? "").trim();
+    // Al campo marcado lo enfoca Formulario.
+    setFalta(ruc === "");
+    setError(null);
+    setErrorDelRuc(null);
+    if (ruc === "") return;
     setEnviando(true);
     const r = await operar("corregir-ruc", "/api/negocio/identificador", {
       cuerpo: { visto: actual, identificadorTributario: ruc },
@@ -53,10 +49,9 @@ function Corregir() {
     }
     setEnviando(false);
     if (r.estado === 401) await router.navigate({ to: "/entrar" });
-    else if (r.detalle?.includes("ruc") || r.clave === RUC_CON_OTRO_NEGOCIO) {
-      flushSync(() => setErrorDelRuc(r.clave));
-      alCampo();
-    } else setError(r.estado === 0 ? "talento.corregir_ruc.sin_red" : r.clave);
+    else if (r.detalle?.includes("ruc") || r.clave === RUC_CON_OTRO_NEGOCIO)
+      setErrorDelRuc(r.clave);
+    else setError(r.estado === 0 ? "talento.corregir_ruc.sin_red" : r.clave);
   }
 
   return (

@@ -17,7 +17,6 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useMemo, useState } from "react";
-import { flushSync } from "react-dom";
 import { pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { paisDelCatalogo, zonas } from "../pais.ts";
@@ -46,22 +45,17 @@ function Abrir() {
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const formulario = e.currentTarget;
-    const datos = new FormData(formulario);
+    const datos = new FormData(e.currentTarget);
     // Con una sola zona en el país, no hay qué elegir: va la del país.
     const valor = (c: Campo) =>
       c === "zonaHoraria" && opciones.length <= 1 ? elegida : String(datos.get(c) ?? "").trim();
     const vacios = new Set(CAMPOS.filter((c) => valor(c) === ""));
-    flushSync(() => {
-      setFaltan(vacios);
-      setError(null);
-      setErrorDelRuc(null);
-    });
-    if (vacios.size > 0) {
-      // A 375 px el primer campo queda fuera de la vista: el foco la lleva ahí.
-      formulario.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-      return;
-    }
+    // Lo que falta o no pasa se marca en su campo, y Formulario lleva el foco al primero: a 375 px queda
+    // fuera de la vista.
+    setFaltan(vacios);
+    setError(null);
+    setErrorDelRuc(null);
+    if (vacios.size > 0) return;
     const pedido: AbrirNegocio = {
       opId,
       nombre: valor("razonSocial"),
@@ -82,12 +76,9 @@ function Abrir() {
     }
     setEnviando(false);
     if (r.estado === 401) await router.navigate({ to: "/entrar" });
-    else if (r.estado === 422 && r.detalle?.includes("ruc")) {
-      // El servidor revisó el RUC y no pasó: el error va junto al campo, y el foco
-      // vuelve a él para que la persona lo corrija sin buscar.
-      flushSync(() => setErrorDelRuc(r.clave));
-      formulario.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-    } else setError(r.estado === 0 ? "talento.abrir.errores.sin_red" : r.clave);
+    // El servidor revisó el RUC y no pasó: el error va junto al campo, para que la persona lo corrija sin buscar.
+    else if (r.estado === 422 && r.detalle?.includes("ruc")) setErrorDelRuc(r.clave);
+    else setError(r.estado === 0 ? "talento.abrir.errores.sin_red" : r.clave);
   }
 
   const falta = (c: Campo) =>
