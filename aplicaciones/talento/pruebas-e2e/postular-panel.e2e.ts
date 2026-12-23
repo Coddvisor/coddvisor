@@ -120,6 +120,22 @@ test("RF-TAL-08: si en otra pestaña entra otra persona, lo marcado no se envía
   expect(enviados).toEqual([]);
 });
 
+test("RF-TAL-08 y RF-TAL-01: si la sesión venció al enviar, la entrada conserva el aviso", async ({
+  page,
+}) => {
+  await page.route("**/api/talento/postulaciones", (r) =>
+    r.fulfill({ status: 401, json: { clave: "talento.errores.sin_sesion" } }),
+  );
+  const { panel } = await abrirElPanel(page);
+  await panel.getByRole("radio").first().check();
+  await panel.getByRole("checkbox").check();
+  await panel.getByRole("button", { name: texto("talento.postular.enviar") }).click();
+  await expect(page).toHaveURL(new RegExp(`/entrar\\?aviso=${ID}$`));
+  await expect(
+    page.getByText(texto("talento.entrar.para_postular", { puesto: FICHA.puesto })),
+  ).toBeVisible();
+});
+
 test("RF-TAL-08, EX-18: en una pantalla muy baja, tras un error, las opciones se pueden ver", async ({
   page,
 }) => {
