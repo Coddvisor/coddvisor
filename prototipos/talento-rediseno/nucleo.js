@@ -375,7 +375,7 @@
   C.discreto = (icono, texto, { href, accion, datos = '', clase = '' } = {}) => (href
     ? `<a class="btn-discreto ${clase}" href="${href}" ${datos}>${C.ic(icono)}${texto}</a>`
     : `<button type="button" class="btn-discreto ${clase}" data-accion="${accion}" ${datos}>${C.ic(icono)}${texto}</button>`);
-  // La portada de las cinco pantallas de primer nivel (R36): lisa, con «Volver», y la franja debajo de ella.
+  // La portada de las cuatro pantallas de primer nivel (R36): lisa, con «Volver», y la franja debajo de ella.
   C.portada = (dentro, { volver, clase = '' } = {}) => `<section class="banda-v portada-cap ${clase}" data-tema="oscuro"><div class="banda-v__dentro">${volver ? C.discreto('flecha', volver[1], { href: `#${volver[0]}` }) : ''}${dentro}</div></section><div class="franja-v"></div>`;
 
   // ---------- El armazón: el del sitio, para los dos lados ----------

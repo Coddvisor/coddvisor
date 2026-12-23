@@ -16,7 +16,7 @@
 :root, [data-tema] {
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
   --t-label: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-h2: 20px; --t-h1: 30px; --t-cifra: 24px; --t-portada: 48px;
-  --t-seccion: 24px; /* el título de una sección en las cinco pantallas; en el teléfono, el de siempre */
+  --t-seccion: 24px; /* el título de una sección en las cuatro pantallas de R36; en el teléfono, el de siempre */
   --alto-control: 48px; --alto-chip: 48px; --alto-fila: 56px; --bajo-cabecera: 88px;
   --m-in: 150ms; --m-out: 120ms; --m-press: 90ms; --m-panel: 200ms; --m-cerrar: 120ms; --m-slide: 200ms; --m-nada: 1ms;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -1054,8 +1054,9 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 }
 
 /* ======================================================
-   Las cinco pantallas de primer nivel (R36): Inicio, la ficha del trabajo, Mi cuenta, Registre su negocio y
-   Quienes postulan. La firma, la portada, el contenido y el pie comparten sus bordes: 960 px de contenido.
+   Las cuatro pantallas de primer nivel (R36): Inicio, la ficha del trabajo, Registre su negocio y
+   Quienes postulan. «Mi cuenta» conserva el diseño de producción (FA, 2026-12-23, R39).
+   La firma, la portada, el contenido y el pie comparten sus bordes: 960 px de contenido.
    ====================================================== */
 .shell-cap .cab-v > .franja-v { display: none; }
 .shell-cap :is(.cab-v__privada, .cab-v__dentro, .pie-v__dentro, .banda-v__dentro, .pagina) { max-width: 1024px; }
@@ -1078,6 +1079,7 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 .shell-cap .buscador { width: 100%; max-width: none; }
 
 /* La tarjeta de un trabajo y sus formas de pago */
+.shell-cap #lista-titulo { font-size: var(--t-seccion); }
 .shell-cap .lista-av { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: stretch; }
 .shell-cap .lista-av > .vacio { grid-column: 1 / -1; }
 .av.av-cap { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); }
@@ -1132,26 +1134,6 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 
 /* Al postular: la pregunta empieza en el mismo borde que sus opciones. */
 .opciones-cap { padding: 0; }
-
-/* Mi cuenta */
-.cuenta-cab { display: flex; gap: var(--s-4); align-items: center; }
-.cuenta-cab > div { min-width: 0; overflow-wrap: anywhere; }
-.portada-cap .cuenta-cab h1 { font-size: var(--t-h1); }
-.cuenta-cab h1 small { display: block; font-size: var(--t-label); font-weight: 500; letter-spacing: 0; color: var(--texto-2); }
-.cuenta-cab p { font-size: var(--t-small); color: var(--texto-2); }
-.cuenta-cab .avatar { background: var(--boton-2); color: var(--tinta); }
-.cuenta-cap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-5); align-items: start; }
-.cuenta-negocio { padding: var(--s-6); }
-.shell-cap #lista-titulo, .cuenta-negocio h2 { font-size: var(--t-seccion); }
-.cuenta-cap__salir { padding-left: var(--s-5); }
-.a-la-mano { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); }
-.a-la-mano li { display: flex; align-items: center; gap: var(--s-2); }
-.filas-cap { list-style: none; margin: 0; padding: 0; }
-.filas-cap a { display: flex; align-items: center; gap: var(--s-3); min-height: var(--alto-fila); border-top: 1px solid var(--borde); color: inherit; font-weight: 500; text-decoration: none; }
-.filas-cap a:hover { background: var(--fila-hover); }
-.filas-cap a span { flex: 1; }
-.olvidar-cap { display: flex; justify-content: space-between; align-items: center; gap: var(--s-5); padding-top: var(--s-6); border-top: 1px solid var(--borde); }
-.olvidar-cap p { max-width: 62ch; }
 
 /* Registre su negocio */
 .registro-cap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-5) var(--s-7); align-items: start; }
@@ -1235,7 +1217,7 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .det__ops[tabindex] { max-height: none; overflow: visible; }
   /* «Postular» queda fijo sobre la barra de abajo. */
   .det-cap .pie-det { order: 9; position: sticky; bottom: 0; z-index: 3; margin-inline: calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5); background: var(--tarjeta); }
-  .cuenta-cap, .registro-cap, .bandeja.bandeja-cap.con-ficha, .enc:has(.postulan-acciones) { grid-template-columns: minmax(0, 1fr); }
+  .registro-cap, .bandeja.bandeja-cap.con-ficha, .enc:has(.postulan-acciones) { grid-template-columns: minmax(0, 1fr); }
   .bandeja-cap .ficha-lado { display: none; }
   .postulan-acciones { justify-content: flex-start; }
   .registro-cap__vista, .registro-cap__enviar { grid-column: 1; grid-row: auto; }
@@ -1254,11 +1236,9 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .portada-cap h1 { font-size: var(--t-h1); }
   .portada-cap p.bajada { font-size: var(--t-body); }
   .portada-cap .portada-v__texto > div:has(> .btn) { width: 100%; }
-  .portada-cap .btn, .cuenta-negocio .btn, .registro-cap__enviar .btn, .olvidar-cap .btn, .shell-cap .ver-mas .btn { width: 100%; }
+  .portada-cap .btn, .registro-cap__enviar .btn, .shell-cap .ver-mas .btn { width: 100%; }
   .shell-cap .lista-av, .op { grid-template-columns: minmax(0, 1fr); }
-  .cuenta-negocio { padding: var(--s-5); }
-  .shell-cap #lista-titulo, .cuenta-negocio h2 { font-size: var(--t-h2); }
-  .olvidar-cap { flex-direction: column; align-items: stretch; }
+  .shell-cap #lista-titulo { font-size: var(--t-h2); }
   .det__oficio { grid-template-columns: 100px minmax(0, 1fr); }
   .det-cap .pie-det { margin-inline: calc(var(--s-4) * -1); padding-inline: var(--s-4); }
   .postulan-acciones { justify-content: space-between; }
