@@ -24,6 +24,7 @@ import {
 import {
   avisoEnviado,
   avisoVisible,
+  cerrarAviso,
   type Escenario,
   escenarioEnPGlite,
   type Negocio,
@@ -270,10 +271,7 @@ describe("RF-TAL-04: la ficha pública muestra la razón social debajo del nombr
   it("RF-TAL-04: la carga no toca un aviso cerrado: su última fecha decide cuándo se vacía", async () => {
     const g = await negocio(e);
     const aviso = await avisoVisible(e, g);
-    const cerrado = await g.n.pedir(`/api/talento/avisos/${aviso}/cerrar`, {
-      method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
-    });
+    const cerrado = await cerrarAviso(g, aviso);
     expect(cerrado.status, await cerrado.clone().text()).toBe(200);
     const fila = () =>
       e.dueno("select version, razon_social from empleo.aviso_publicado where id = $1", [aviso]);
@@ -282,5 +280,33 @@ describe("RF-TAL-04: la ficha pública muestra la razón social debajo del nombr
     await cargar([conNombre(g.ruc ?? "", "CERRADA INVENTADA S.A.C.")]);
 
     expect(await fila()).toEqual(antes);
+  });
+
+  it("RF-TAL-04 y RF-TAL-23: el que se cerró para corregir vuelve con la razón social de hoy y deja de estar en corrección", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const cerrado = await cerrarAviso(g, aviso, { motivo: "corregir" });
+    expect(cerrado.status, await cerrado.clone().text()).toBe(200);
+    const fila = async () =>
+      (
+        await e.dueno(
+          "select situacion, corregir_hasta is null as sin_plazo, razon_social from empleo.aviso_publicado where id = $1",
+          [aviso],
+        )
+      )[0];
+    expect(await fila()).toMatchObject({ situacion: "cerrado", sin_plazo: false });
+    await cargar([conNombre(g.ruc ?? "", "CORREGIDA INVENTADA S.A.C.")]);
+
+    const r = await g.n.pedir(`/api/talento/avisos/${aviso}/publicar`, {
+      method: "POST",
+      body: JSON.stringify({ opId: crypto.randomUUID() }),
+    });
+
+    expect(r.status, await r.clone().text()).toBe(200);
+    expect(await fila()).toEqual({
+      situacion: "visible",
+      sin_plazo: true,
+      razon_social: "CORREGIDA INVENTADA S.A.C.",
+    });
   });
 });

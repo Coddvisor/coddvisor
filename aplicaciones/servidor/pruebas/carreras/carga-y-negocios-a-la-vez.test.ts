@@ -11,7 +11,13 @@ import {
   cargarPadron,
 } from "../../src/cargar-padron.ts";
 import { CONOCIDO, haceDias, rucInventado, zipDe } from "../padron-apoyo.ts";
-import { type Negocio, negocio } from "../postulaciones-apoyo.ts";
+import {
+  avisoVisible,
+  type Negocio,
+  negocio,
+  personaConPerfil,
+  postular,
+} from "../postulaciones-apoyo.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
 let google: GoogleFalso;
@@ -152,6 +158,57 @@ describe("RF-TAL-04: lo que la carga deja trabado mientras termina", () => {
       },
     });
     expect(estado).toBeLessThan(300);
+  });
+
+  it("RF-TAL-08: postular no espera a que la carga recorra los demás negocios", async () => {
+    // Desde R8 postular traba la cara pública para compartir. La carga recorre
+    // los negocios en orden de id: la pausa en el segundo es la que en la base
+    // real ponen los miles que vienen después del primero.
+    const dos: { g: Negocio; aviso: string }[] = [];
+    for (let i = 0; i < 2; i++) {
+      const g = await negocio(t);
+      dos.push({ g, aviso: await avisoVisible(t, g) });
+    }
+    dos.sort((x, y) => (x.g.negocioId < y.g.negocioId ? -1 : 1));
+    const [primero, segundo] = dos as [(typeof dos)[0], (typeof dos)[0]];
+    const persona = await personaConPerfil(t);
+    await t.dueno(
+      `create function public.prueba_pausa_en(uuid) returns boolean language plpgsql security definer as
+         $$ begin if $1 = '${segundo.g.negocioId}' then perform pg_advisory_xact_lock(${PAUSA}); end if; return true; end $$`,
+    );
+    const pausa = await t.b.dueno.reserve();
+    let estado = 0;
+    let resultado = "";
+    await pausa`begin`;
+    try {
+      await pausa`select pg_advisory_xact_lock(${PAUSA})`;
+      const cargada = cargar([primero.g, segundo.g], "padron_publicar_razones_sociales", {
+        antes: () =>
+          t.dueno(
+            "create policy prueba_pausa on empleo.aviso as restrictive for select using (public.prueba_pausa_en(tenant_id))",
+          ),
+      }).then(
+        (r) => r.resultado,
+        (e: { code?: string }) => `la carga falló: ${e.code}`,
+      );
+      await t.esperarEsperas(1);
+      estado = (await postular(t, persona, primero.aviso)).status;
+      await pausa`commit`;
+      resultado = await cargada;
+    } finally {
+      await pausa`rollback`;
+      pausa.release();
+      await t.dueno("drop policy if exists prueba_pausa on empleo.aviso");
+    }
+    expect({ resultado, estado }).toEqual({ resultado: "cargado", estado: 201 });
+    const puestas = await t.dueno<{ razon_social: string }>(
+      "select razon_social from empleo.aviso_publicado where id = any($1::uuid[])",
+      [[primero.aviso, segundo.aviso]],
+    );
+    expect(puestas.map((f) => f.razon_social)).toEqual([
+      "EMPRESA INVENTADA SAC",
+      "EMPRESA INVENTADA SAC",
+    ]);
   });
 
   it("RF-TAL-02: con la razón social ya guardada, la carga no frena a quien corrige su RUC", async () => {

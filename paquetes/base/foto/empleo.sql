@@ -3748,14 +3748,15 @@ CREATE OR REPLACE FUNCTION empleo.padron_publicar_razones_sociales(p_pais text)
 AS $function$
 declare
   v_negocio uuid;
-  v_cuantos integer := 0;
+  v_cuantos integer;
   v_aviso record;
+  v_avisos uuid[] := '{}';
+  v_razones text[] := '{}';
 begin
+  -- Primero recorre los negocios sin trabar nada: son todos, aunque hoy cambie
+  -- uno, y quien postula traba la cara pública de su aviso (RF-TAL-08).
   for v_negocio in select n.id from empleo.negocios_de_empresa() n(id) loop
     perform nucleo.firmar_contexto(v_negocio, null);
-    -- Lo cerrado no se toca: ya no se muestra, y su última fecha de cambio
-    -- decide cuándo se vacían sus postulaciones. En orden de id, como los toma
-    -- empleo.anotar_verificacion_de al pausarlos: así no se traban.
     for v_aviso in
       select p.id, e.razon_social
         from control.aviso_publicado_de d
@@ -3765,13 +3766,23 @@ begin
         join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
        where d.negocio_id = v_negocio and p.pais_codigo = p_pais
          and p.situacion in ('visible', 'pausado') and p.razon_social is distinct from e.razon_social
-       order by p.id for no key update of p
     loop
-      update empleo.aviso_publicado set razon_social = v_aviso.razon_social where id = v_aviso.id;
-      v_cuantos := v_cuantos + 1;
+      v_avisos := array_append(v_avisos, v_aviso.id);
+      v_razones := array_append(v_razones, v_aviso.razon_social);
     end loop;
   end loop;
   perform nucleo.firmar_contexto(null, null);
+  -- Después toma solo lo que cambia y lo escribe de una vez. En orden de id,
+  -- como lo toma empleo.anotar_verificacion_de al pausarlos: así no se traban.
+  -- Vuelve a mirar la situación: lo que se cerró mientras tanto no se toca, ya
+  -- no se muestra y su última fecha de cambio decide cuándo se vacía.
+  perform 1 from empleo.aviso_publicado p
+    where p.id = any(v_avisos) and p.situacion in ('visible', 'pausado')
+    order by p.id for no key update of p;
+  update empleo.aviso_publicado p set razon_social = n.razon_social
+    from unnest(v_avisos, v_razones) as n(id, razon_social)
+    where p.id = n.id and p.situacion in ('visible', 'pausado');
+  get diagnostics v_cuantos = row_count;
   return v_cuantos;
 end
 $function$

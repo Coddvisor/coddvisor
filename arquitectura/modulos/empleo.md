@@ -286,8 +286,9 @@ esas consultas.
 La carga toma solo las filas que cambian y las suelta con su commit. Salta la
 empresa que alguien está corrigiendo en ese momento, que se mira en la carga
 siguiente: esperarla con otras filas ya tomadas podía trabar las dos y perder
-el padrón del día. Los avisos los toma en orden de id, igual que
-`empleo.anotar_verificacion_de` al pausarlos
+el padrón del día. Los avisos los busca sin trabarlos y toma solo los que
+cambian, al final: quien postula no espera a que recorra los demás negocios.
+Los toma en orden de id, igual que `empleo.anotar_verificacion_de` al pausarlos
 (`pruebas/carreras/carga-y-negocios-a-la-vez.test.ts` y
 `razon-social-y-pausa-a-la-vez.test.ts`).
 
