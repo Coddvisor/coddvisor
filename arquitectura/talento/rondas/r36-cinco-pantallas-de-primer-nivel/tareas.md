@@ -12,10 +12,10 @@ vez.
   postulan en el teléfono y la franja sobre cobalto. Cumple: EX-18.
   Hecho cuando: `pnpm verificar` pasa y cada cambio lleva su fecha y su
   porqué.
-- [ ] T2 La prueba de la maqueta conoce el botón discreto y las cinco
+- [x] T2 La prueba de la maqueta conoce el botón discreto y las cinco
   pantallas, como falla esperada. Necesita: T1. Cumple: EX-18.
   Hecho cuando: `maqueta-y-requerimientos.test.mjs` falla solo por la maqueta
-  de hoy.
+  de hoy. (hecha por FA, 2026-12-23)
 - [ ] T3 La maqueta `prototipos/talento-rediseno/` recibe las piezas y las
   cinco pantallas del lienzo. Necesita: T2. Cumple: EX-08, EX-17.
   Hecho cuando: la prueba de T2 pasa sin la marca de falla esperada.

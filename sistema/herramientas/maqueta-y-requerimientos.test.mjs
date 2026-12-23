@@ -117,6 +117,17 @@ const AYUDAS = `globalThis.__ver = {
     return true;
   },
   plano: (t) => String(t ?? '').replace(/\\s+/g, ' ').trim(),
+  // EX-18, el botón discreto: un ícono y su palabra, sin relleno, sin borde y sin subrayado, de 48 px de alto.
+  // Devuelve lo que le falta para serlo: sin su ícono, o más bajo, es un enlace suelto y se subraya.
+  leFaltaParaDiscreto(el, alto) {
+    const v = globalThis.__ver, e = getComputedStyle(el), falta = [];
+    if (![...el.querySelectorAll('svg')].some(v.visible)) falta.push('no lleva ícono');
+    if (!v.plano(el.innerText)) falta.push('no lleva su palabra');
+    if (e.textDecorationLine.includes('underline')) falta.push('va subrayado');
+    if (e.backgroundColor !== 'rgba(0, 0, 0, 0)' || e.borderTopWidth !== '0px' || e.boxShadow !== 'none') falta.push('lleva relleno o borde');
+    if (el.getBoundingClientRect().height < alto - 0.5) falta.push('mide ' + Math.round(el.getBoundingClientRect().height) + ' px de alto');
+    return falta;
+  },
   // Quieta: la ruta ya no cambia y ningún panel sigue saliendo. Un panel que se cierra tarda hasta 160 ms en irse
   // del todo; si la prueba sigue antes, el panel nuevo convive con el viejo y sus mismos «id» se leen del viejo.
   // Se espera la condición (que no quede ninguno), no un tiempo.
@@ -263,11 +274,13 @@ function faltasDeBases(donde, medidas) {
       if (/drop-shadow/.test(p.filter) && !el.matches(FLOTA)) anotar('sombra', el, 'lleva con un filtro una sombra en reposo');
       if (capas.some((c) => !c.includes('inset')) && !el.matches(FLOTA) && el !== document.activeElement) anotar('sombra', el, `lleva sombra en reposo (${p.boxShadow.slice(0, 60)})`);
     }
-    // EX-18: un enlace suelto se subraya. Un botón, una tarjeta, un menú o una fila con su título se reconocen por su forma.
+    // EX-18: un enlace suelto se subraya. Un botón, una tarjeta, un menú o una fila con su título se reconocen por su forma,
+    // y un botón discreto, por su ícono, su palabra y sus 48 px (cambio del 23-dic-2026, R36).
     if (el.matches('a, .enlace, summary') && el.innerText?.trim() && !el.closest('nav, .menu') && !el.querySelector('b, h3, img, .avatar') && !tieneForma(el)) {
       const tarjeta = estirado(el);
       const enTarjeta = tarjeta && getComputedStyle(tarjeta).borderTopWidth !== '0px';
-      if (!enTarjeta && !e.textDecorationLine.includes('underline')) anotar('enlace', el, `no va subrayado («${el.innerText.trim().slice(0, 30)}»)`);
+      const discreto = globalThis.__ver.leFaltaParaDiscreto(el, medidas.alto).length === 0;
+      if (!enTarjeta && !discreto && !e.textDecorationLine.includes('underline')) anotar('enlace', el, `no va subrayado («${el.innerText.trim().slice(0, 30)}»)`);
     }
     // EX-17: letras, tamaños y pesos.
     if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || el.matches('input, select, textarea')) {
@@ -1347,6 +1360,20 @@ describe('la maqueta de Talento cumple las bases', () => {
       const nuevas = despues[regla].filter((f) => !antes[regla].includes(f));
       assert.ok(nuevas.length > 0, `la regla «${regla}» no vio la pieza mala`);
     }
+    // El botón discreto pasa sin subrayado; sin su ícono, sin su palabra o más bajo que 48 px, no (EX-18, R36).
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'avisos');
+    const discretos = await celular.evaluar((medidas) => {
+      const icono = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M0 0h24"/></svg>';
+      return [['bueno', 48, `${icono}Volver`], ['sin-icono', 48, 'Volver'], ['sin-palabra', 48, icono], ['bajo', 40, `${icono}Volver`]].map(([clase, alto, dentro]) => {
+        const a = Object.assign(document.createElement('a'), { className: clase, href: '#avisos', innerHTML: dentro });
+        a.style.cssText = `display:inline-flex;align-items:center;gap:8px;height:${alto}px;text-decoration:none`;
+        document.querySelector('#app main').append(a);
+        return [clase, globalThis.__ver.leFaltaParaDiscreto(a, medidas.alto)];
+      });
+    }, MEDIDAS);
+    assert.deepEqual(discretos, [['bueno', []], ['sin-icono', ['no lleva ícono']], ['sin-palabra', ['no lleva su palabra']], ['bajo', ['mide 40 px de alto']]]);
+    const sinSubrayar = (await celular.evaluar(faltasDeBases, 'control', MEDIDAS)).enlace.filter((f) => /a\.(bueno|sin-icono|bajo) /.test(f));
+    assert.deepEqual(sinSubrayar.map((f) => /a\.([\w-]+)/.exec(f)[1]), ['sin-icono', 'bajo']);
     assert.equal(movimientosSueltos('.a { transition: color 180ms var(--ease); }\n.b { animation: x var(--m-in) linear; }').length, 2);
     assert.deepEqual(movimientosSueltos(':root { --m-in: 150ms; }\n.a { transition: color var(--m-in) var(--ease); }\n.gato-error__ala { animation: x .09s linear; }\n.f { background: linear-gradient(90deg, red, blue); }'), []);
   });
@@ -1917,6 +1944,476 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
     await tocar(celular, '#app [data-accion="mas-avisos"]');
     const despues = await medir();
     assert.deepEqual([despues.desborda, despues.fuera], [false, []]);
+  });
+});
+
+// ---------- Las cinco pantallas de primer nivel (R36) ----------
+
+/** Las cinco pantallas, con cada cuenta que las ve: su nombre, el papel, la ruta y sus botones discretos. */
+const CINCO_PANTALLAS = [
+  ['Inicio, sin cuenta', 'visita', 'avisos', []],
+  ['Inicio, de quien busca trabajo', 'persona', 'avisos', []],
+  ['Inicio, de un negocio', 'negocio', 'avisos', []],
+  ['La ficha del trabajo, sin cuenta', 'visita', 'aviso-a1', ['Volver a los trabajos', 'Reportar este aviso']],
+  ['La ficha del trabajo, de quien ya postuló', 'persona', 'aviso-a3', ['Volver a los trabajos', 'Reportar este aviso']],
+  ['La ficha del trabajo, para su negocio', 'negocio', 'aviso-a1', ['Volver a Mis avisos']],
+  ['Mi cuenta', 'persona', 'cuenta', ['Salir de su cuenta']],
+  ['Mi cuenta, con un negocio', 'negocio', 'cuenta', ['Salir de su cuenta']],
+  ['Quienes postulan', 'negocio', 'postulantes-a1', ['Volver al aviso']],
+  ['Quienes postulan, de otro aviso', 'negocio', 'postulantes-a2', ['Volver al aviso']],
+  ['Registre su negocio', 'persona', 'registrar-negocio', ['Volver a su cuenta']],
+];
+
+/** La portada cobalto abre la pantalla y la franja la cierra, con la línea de 2 px que la separa (guía de marca). */
+function portadaConFranja(donde, oscuro) {
+  const { visible } = globalThis.__ver;
+  const portada = document.querySelector('.portada-cap');
+  if (!visible(portada)) return [`${donde}: no abre con la portada`];
+  const faltas = [];
+  const titulos = [...document.querySelectorAll('#app h1')].filter(visible);
+  if (titulos.length !== 1 || !portada.contains(titulos[0])) faltas.push(`${donde}: su único título no está en la portada`);
+  const franjas = [...document.querySelectorAll('#app .franja-v')].filter(visible);
+  const franja = franjas[0];
+  if (franjas.length !== 1 || portada.nextElementSibling !== franja) return [...faltas, `${donde}: la franja no cierra la portada`];
+  if (franja.clientHeight !== 4) faltas.push(`${donde}: la franja mide ${franja.clientHeight} px`);
+  const muestra = franja.appendChild(document.createElement('i'));
+  muestra.style.color = `var(${oscuro ? '--borde-control' : '--fondo'})`;
+  const color = getComputedStyle(muestra).color, e = getComputedStyle(franja);
+  muestra.remove();
+  // Sobre una página clara, la línea va arriba y es del color de la página; sobre una oscura, arriba y abajo.
+  for (const [lado, ancho, suyo] of [['arriba', e.borderTopWidth, e.borderTopColor], ['abajo', e.borderBottomWidth, e.borderBottomColor]]) {
+    const lleva = lado === 'arriba' || oscuro;
+    if (ancho !== (lleva ? '2px' : '0px') || (lleva && suyo !== color)) faltas.push(`${donde}: la línea de ${lado} de la franja mide ${ancho}, de color ${suyo}`);
+  }
+  return faltas;
+}
+
+/** Cada botón discreto que la pantalla tiene que traer, por su palabra, y el libro del pie. */
+function losDiscretos(donde, palabras, medidas) {
+  const { visible, plano, leFaltaParaDiscreto } = globalThis.__ver;
+  return [...palabras, 'Libro de reclamaciones'].flatMap((palabra) => {
+    const el = [...document.querySelectorAll('#app a, #app button')].find((b) => visible(b) && plano(b.innerText) === palabra);
+    if (!el) return [`${donde}: falta el botón discreto «${palabra}»`];
+    const muestra = el.appendChild(document.createElement('i'));
+    muestra.style.color = 'var(--texto-2)';
+    const falta = leFaltaParaDiscreto(el, medidas.alto);
+    if (getComputedStyle(el).color !== getComputedStyle(muestra).color) falta.push('no va en el gris del texto');
+    muestra.remove();
+    return falta.map((f) => `${donde}: «${palabra}» no es un botón discreto, ${f}`);
+  });
+}
+
+/** Un enlace subrayado que no va dentro de una frase. */
+function enlacesSueltos(donde) {
+  const { visible, plano } = globalThis.__ver;
+  const enFrase = (el) => [...el.parentNode.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+  return [...document.querySelectorAll('#app a, #app button, #app summary')]
+    .filter((el) => visible(el) && !enFrase(el) && [el, ...el.querySelectorAll('*')].some((n) => getComputedStyle(n).textDecorationLine.includes('underline')))
+    .map((el) => `${donde}: «${plano(el.innerText).slice(0, 40)}» es un enlace suelto subrayado`);
+}
+
+/** Un ámbar como mucho. En la computadora ningún botón pasa del ancho del panel; en el teléfono el ámbar va a todo el ancho. */
+function losBotones(donde, telefono) {
+  const { visible, plano } = globalThis.__ver;
+  const ANCHO_DEL_PANEL = 360;
+  const ambar = [...document.querySelectorAll('#app .btn-1')].filter(visible);
+  const faltas = ambar.length > 1 ? [`${donde}: ${ambar.length} botones ámbar`] : [];
+  for (const b of telefono ? ambar : [...document.querySelectorAll('.portada-cap .btn, #principal .btn')].filter(visible)) {
+    const ancho = Math.round(b.getBoundingClientRect().width), caja = getComputedStyle(b.parentElement);
+    const suCaja = b.parentElement.clientWidth - Number.parseFloat(caja.paddingLeft) - Number.parseFloat(caja.paddingRight);
+    if (telefono && ancho < suCaja - 1) faltas.push(`${donde}: «${plano(b.innerText)}» mide ${ancho} px y no va a todo el ancho`);
+    if (!telefono && ancho > ANCHO_DEL_PANEL) faltas.push(`${donde}: «${plano(b.innerText)}» mide ${ancho} px, a todo el ancho`);
+  }
+  return faltas;
+}
+
+/** Tocar cualquier punto de cada pieza lleva a su destino: las cuatro esquinas y el centro. */
+function seTocaEntera(donde, selector) {
+  const { visible, plano } = globalThis.__ver;
+  const piezas = [...document.querySelectorAll(selector)].filter(visible);
+  if (!piezas.length) return [`${donde}: no hay ${selector}`];
+  return piezas.flatMap((p) => {
+    p.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const r = p.getBoundingClientRect(), d = 6;
+    const puntos = [[r.left + d, r.top + d], [r.right - d, r.top + d], [r.left + d, r.bottom - d], [r.right - d, r.bottom - d], [r.left + r.width / 2, r.top + r.height / 2]];
+    const destino = p.matches('a, button') ? p : p.querySelector('a, button');
+    const muertos = puntos.filter(([x, y]) => !destino || document.elementFromPoint(x, y)?.closest('a, button') !== destino);
+    return muertos.length ? [`${donde}: «${plano(p.innerText).slice(0, 40)}» no se toca en ${muertos.length} de 5 puntos`] : [];
+  });
+}
+
+/** La firma, la portada, el contenido y el pie empiezan y terminan en el mismo borde. */
+function mismosBordes(donde, ancho) {
+  const { visible } = globalThis.__ver;
+  const caja = (s) => {
+    const el = [...document.querySelectorAll(s)].find(visible);
+    if (!el) return null;
+    const r = el.getBoundingClientRect(), e = getComputedStyle(el), marco = document.getElementById('app').getBoundingClientRect().left;
+    return [Math.round(r.left + Number.parseFloat(e.paddingLeft) - marco), Math.round(r.right - Number.parseFloat(e.paddingRight) - marco)];
+  };
+  const cajas = { 'la portada': caja('.portada-cap .banda-v__dentro'), 'el contenido': caja('#principal .pagina'), 'el pie': caja('.pie-v__dentro') };
+  const faltas = Object.entries(cajas).filter(([, c]) => !c || c[0] !== cajas['la portada']?.[0] || c[1] !== cajas['la portada']?.[1]).map(([que, c]) => `${donde}: ${que} va de ${c?.join(' a ')} y no comparte el borde`);
+  const firma = Math.round(document.querySelector('.cab-v__marca').getBoundingClientRect().left - document.getElementById('app').getBoundingClientRect().left);
+  if (firma !== cajas['la portada']?.[0]) faltas.push(`${donde}: la firma empieza en ${firma} y no comparte el borde`);
+  if (ancho >= 1024 && cajas['el contenido'] && cajas['el contenido'][1] - cajas['el contenido'][0] !== 960) faltas.push(`${donde}: el contenido mide ${cajas['el contenido'][1] - cajas['el contenido'][0]} px y no 960`);
+  return faltas;
+}
+
+/** Lo que se sale de la pantalla y los botones que cortan su texto. Lo que va en una caja que se desplaza no cuenta. */
+function desbordes(donde) {
+  const { visible, plano } = globalThis.__ver;
+  const app = document.getElementById('app'), marco = app.getBoundingClientRect();
+  const seDesplaza = (el) => {
+    for (let n = el.parentElement; n && n !== app; n = n.parentElement) if (!n.matches('[data-rollo], .shell-v') && getComputedStyle(n).overflowX !== 'visible') return true;
+    return false;
+  };
+  return [...app.querySelectorAll('*')].filter((el) => visible(el) && !el.closest('svg, .oculto')).flatMap((el) => {
+    const r = el.getBoundingClientRect(), quien = `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} «${plano(el.innerText).slice(0, 30)}»`;
+    if ((r.right > marco.right + 1 || r.left < marco.left - 1) && !seDesplaza(el)) return [`${donde}: ${quien} se sale de la pantalla`];
+    return el.matches('.btn, .btn-discreto') && el.scrollWidth > el.clientWidth + 1 ? [`${donde}: ${quien} corta su texto`] : [];
+  });
+}
+
+/** El contraste AA de cada texto con el fondo que tiene detrás: 4,5 a 1, o 3 a 1 si es grande (EX-18). */
+function contrastesBajos(donde) {
+  const { visible, plano } = globalThis.__ver;
+  const canales = (c) => {
+    const n = c.match(/-?[\d.]+(?:e-?\d+)?/g).map(Number);
+    return [...(c.startsWith('color(') ? n.slice(0, 3).map((x) => x * 255) : n.slice(0, 3)), n[3] ?? 1];
+  };
+  const sobre = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const luz = (c) => c.slice(0, 3).map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const fondoDe = (el) => {
+    // La píldora elegida lleva detrás la marca que viaja, que no es su padre.
+    const marca = el.closest('.pildoras label:has(input:checked)')?.parentElement.querySelector('.pildoras__marca');
+    if (marca) return canales(getComputedStyle(marca).backgroundColor);
+    const capas = [];
+    for (let n = el; n; n = n.parentElement) {
+      const c = canales(getComputedStyle(n).backgroundColor);
+      if (c[3]) capas.push(c);
+      if (c[3] === 1) break;
+    }
+    return capas.reduceRight((b, a) => sobre(a, b), [255, 255, 255, 1]);
+  };
+  const faltas = [...document.querySelectorAll('#app *')]
+    .filter((el) => visible(el) && !el.closest('svg, .oculto, .marca-producto, [disabled]') && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+    .flatMap((el) => {
+      const e = getComputedStyle(el), fondo = fondoDe(el), px = Number.parseFloat(e.fontSize);
+      const [clara, oscura] = [luz(sobre(canales(e.color), fondo)), luz(fondo)].sort((a, b) => b - a);
+      const razon = (clara + 0.05) / (oscura + 0.05), pide = px >= 24 || (px >= 18.66 && Number(e.fontWeight) >= 700) ? 3 : 4.5;
+      return razon + 0.005 < pide ? [`${donde}: «${plano(el.innerText).slice(0, 30)}» tiene un contraste de ${razon.toFixed(2)} a 1`] : [];
+    });
+  return [...new Set(faltas)];
+}
+
+describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
+  let servidor, nav;
+  before(async () => {
+    servidor = await servirCarpeta(RAIZ);
+    // Una sola ventana, más ancha que la pantalla más ancha: el ancho de cada caso lo pone el marco.
+    nav = await abrirChrome({ ancho: 1500, alto: 900, antes: AYUDAS, zona: 'America/Lima', menosMovimiento: true });
+  });
+  after(async () => {
+    await nav?.cerrar();
+    await servidor?.cerrar();
+  });
+
+  const COMPU = 1440, TELEFONO = 375;
+  const abrir = async (rol, ruta, { ancho = COMPU, tema = 'claro' } = {}) => {
+    await abrirMaqueta(nav, servidor.origen, rol, ruta, { vista: ancho < 760 ? 'cel' : 'compu', tema });
+    await nav.evaluar(anchoDelMarco, ancho);
+  };
+  /** Abre cada pantalla con cada cuenta y junta las faltas que `mirar` encuentra. */
+  const enLasCinco = async (opciones, mirar) => {
+    const faltas = [];
+    for (const [nombre, rol, ruta, discretos] of CINCO_PANTALLAS) {
+      await abrir(rol, ruta, opciones);
+      const sigue = await nav.evaluar(() => window.C.E.rol);
+      if (sigue !== rol) { faltas.push(`${nombre}: la maqueta no la dibuja para «${rol}»`); continue; }
+      const donde = `${nombre}, a ${opciones.ancho ?? COMPU} px${opciones.tema === 'oscuro' ? ', en oscuro' : ''}`;
+      faltas.push(...(await mirar(donde, discretos)));
+    }
+    return faltas;
+  };
+  const SIN_ESE_PAPEL = 'la maqueta no la dibuja para';
+  const leer = (selector) => nav.evaluar((s) => {
+    const el = [...document.querySelectorAll(s)].find(globalThis.__ver.visible);
+    return el ? globalThis.__ver.plano(el.innerText) : '';
+  }, selector);
+
+  caso('R36: cada pantalla abre con su portada, y la franja la cierra con la línea que la separa del cobalto', { hasta: 'T3', por: new RegExp(`${SIN_ESE_PAPEL}|la línea de (arriba|abajo) de la franja`) }, async () => {
+    const faltas = [];
+    for (const tema of ['claro', 'oscuro']) for (const ancho of [COMPU, TELEFONO]) {
+      faltas.push(...(await enLasCinco({ ancho, tema }, (donde) => nav.evaluar(portadaConFranja, donde, tema === 'oscuro'))));
+    }
+    return faltas;
+  });
+
+  caso('EX-18, R36: volver, salir, reportar y el libro son botones discretos', { hasta: 'T3', por: new RegExp(`${SIN_ESE_PAPEL}|no es un botón discreto`) }, async () => {
+    const faltas = [];
+    for (const ancho of [COMPU, TELEFONO]) faltas.push(...(await enLasCinco({ ancho }, (donde, discretos) => nav.evaluar(losDiscretos, donde, discretos, MEDIDAS))));
+    return faltas;
+  });
+
+  caso('EX-18, R36: ninguna de las cinco pantallas tiene un enlace suelto subrayado', { hasta: 'T3', por: new RegExp(`${SIN_ESE_PAPEL}|es un enlace suelto subrayado`) }, () =>
+    enLasCinco({}, (donde) => nav.evaluar(enlacesSueltos, donde)));
+
+  caso('EX-10, R36: un solo botón ámbar, del ancho de su texto en la computadora y a todo el ancho en el teléfono', { hasta: 'T3', por: new RegExp(`${SIN_ESE_PAPEL}|a todo el ancho`) }, async () => [
+    ...(await enLasCinco({}, (donde) => nav.evaluar(losBotones, donde, false))),
+    ...(await enLasCinco({ ancho: TELEFONO }, (donde) => nav.evaluar(losBotones, donde, true))),
+  ]);
+
+  caso('R36: la tarjeta de un trabajo, una postulación y las filas de Mi cuenta se tocan enteras', { hasta: 'T3', por: /no se toca en \d de 5 puntos|no llega a los bordes/ }, async () => {
+    const faltas = [];
+    for (const ancho of [COMPU, TELEFONO]) {
+      for (const [rol, ruta, selector] of [['visita', 'avisos', '.av'], ['persona', 'cuenta', '.filas-cap a'], ['negocio', 'postulantes-a1', '.pl:has(.pl__btn)']]) {
+        await abrir(rol, ruta, { ancho });
+        faltas.push(...(await nav.evaluar(seTocaEntera, `${ruta}, a ${ancho} px`, selector)));
+      }
+    }
+    // En el teléfono cada postulación va de borde a borde (EX-29).
+    faltas.push(...(await nav.evaluar(() => {
+      const marco = document.getElementById('app').getBoundingClientRect();
+      return [...document.querySelectorAll('.pl')].map((p) => p.getBoundingClientRect()).filter((r) => Math.abs(r.left - marco.left) > 1 || Math.abs(r.right - marco.right) > 1).slice(0, 1).map((r) => `la fila mide ${Math.round(r.width)} px y no llega a los bordes`);
+    })));
+    return faltas;
+  });
+
+  test('R36: el sueldo se lee igual en la tarjeta y en la ficha: la cifra grande, la moneda y los céntimos chicos, y la unidad', async () => {
+    for (const ruta of ['avisos', 'aviso-a1']) for (const ancho of [COMPU, TELEFONO]) {
+      await abrir('visita', ruta, { ancho });
+      const sueldos = await nav.evaluar(() => [...document.querySelectorAll('#app .op__monto')].filter(globalThis.__ver.visible).map((m) => {
+        const px = (n) => Number.parseFloat(getComputedStyle(n).fontSize);
+        return { dice: globalThis.__ver.plano(m.innerText), cifra: Math.min(...[...m.querySelectorAll('.cifra')].map(px)), resto: Math.max(...[...m.querySelectorAll('small')].map(px)), horas: getComputedStyle(m.parentElement.querySelector('.op__detalle')).fontWeight };
+      }));
+      assert.ok(sueldos.length > 1, ruta);
+      for (const s of sueldos) {
+        assert.match(s.dice, /^S\/ [\d,]+\.\d\d( a [\d,]+\.\d\d)? (al mes|por día|por hora)$/, ruta);
+        assert.ok(s.cifra >= s.resto * 1.4, `${ruta}: la cifra mide ${s.cifra} y el resto ${s.resto}`);
+        assert.equal(s.horas, '400');
+      }
+    }
+  });
+
+  caso('R36: la firma, la portada, el contenido y el pie comparten el borde', { hasta: 'T3', por: new RegExp(`${SIN_ESE_PAPEL}|no comparte el borde|y no 960`) }, async () => {
+    const faltas = [];
+    for (const ancho of [COMPU, 768, TELEFONO]) faltas.push(...(await enLasCinco({ ancho }, (donde) => nav.evaluar(mismosBordes, donde, ancho))));
+    return faltas;
+  });
+
+  caso('EX-17, EX-18, R36: de 320 a 1440 px nada se sale, y a esos dos anchos las cinco cumplen las bases', { hasta: 'T3', por: new RegExp(`${SIN_ESE_PAPEL}|se sale de la pantalla|corta su texto`) }, async () => {
+    const faltas = [];
+    for (const ancho of [320, TELEFONO, 768, 1024, COMPU]) faltas.push(...(await enLasCinco({ ancho }, async (donde) => [
+      ...(await nav.evaluar(desbordes, donde)),
+      ...(ancho === 320 || ancho === COMPU ? Object.values(await nav.evaluar(faltasDeBases, donde, MEDIDAS)).flat() : []),
+    ])));
+    return faltas;
+  });
+
+  caso('EX-18, R36: el contraste es AA en claro y en oscuro', { hasta: 'T3', por: new RegExp(`${SIN_ESE_PAPEL}|tiene un contraste de`) }, async () => {
+    const faltas = [];
+    for (const tema of ['claro', 'oscuro']) faltas.push(...(await enLasCinco({ tema }, (donde) => nav.evaluar(contrastesBajos, donde))));
+    return faltas;
+  });
+
+  test('R36, control: una pantalla mal hecha sale en cada revisión', async () => {
+    await abrir('visita', 'avisos');
+    const malas = await nav.evaluar(() => {
+      const principal = document.querySelector('#principal .pagina');
+      principal.insertAdjacentHTML('beforeend', `<p><a class="mala" href="#avisos" style="text-decoration:underline">Un enlace suelto</a></p>
+        <button class="btn btn-1 mala" style="width:900px">Uno</button><button class="btn btn-1 mala">Dos</button>
+        <p class="mala" style="width:3000px;color:#ccc;background:#fff">Un texto que se sale y no se lee</p>`);
+      document.querySelector('.portada-cap').insertAdjacentHTML('afterend', '<p>Algo entre la portada y la franja</p>');
+      principal.style.paddingLeft = '3px';
+    });
+    assert.equal(malas, undefined);
+    const ve = async (funcion, ...datos) => (await nav.evaluar(funcion, 'control', ...datos)).join('\n');
+    assert.match(await ve(portadaConFranja, false), /la franja no cierra la portada/);
+    assert.match(await ve(losDiscretos, ['Uno'], MEDIDAS), /«Uno» no es un botón discreto, no lleva ícono/);
+    assert.match(await ve(enlacesSueltos), /«Un enlace suelto» es un enlace suelto subrayado/);
+    assert.match(await ve(losBotones, false), /botones ámbar[\s\S]*«Uno» mide 900 px, a todo el ancho/);
+    assert.match(await ve(mismosBordes, 1440), /el contenido va de .* no comparte el borde/);
+    assert.match(await ve(desbordes), /«Un texto que se sale y no se l» se sale de la pantalla/);
+    assert.match(await ve(contrastesBajos), /«Un texto que se sale y no se l» tiene un contraste de 1\.6/);
+    assert.match(await ve(seTocaEntera, 'p.mala'), /no se toca en 5 de 5 puntos/);
+  });
+
+  caso('R36: con veinte opciones de pago, «Postular» sigue a la vista y la tarjeta cuenta las que no muestra', { hasta: 'T3', por: /«Postular» quedó fuera de la vista|la tarjeta/ }, async () => {
+    const faltas = [];
+    for (const ancho of [COMPU, TELEFONO]) {
+      await abrir('visita', 'aviso-a1', { ancho });
+      const ficha = await nav.evaluar(async () => {
+        const a = window.C.aviso('a1');
+        a.opciones = Array.from({ length: 20 }, (_, i) => ({ ...a.opciones[1], min: 80 + i }));
+        window.C.render();
+        await globalThis.__ver.quieta();
+        const marco = document.getElementById('app').getBoundingClientRect(), b = document.querySelector('#app [data-accion="postular"]').getBoundingClientRect();
+        return { enVista: b.top >= marco.top && b.bottom <= marco.bottom, opciones: document.querySelectorAll('.det__opciones .op').length };
+      });
+      assert.equal(ficha.opciones, 20, 'la ficha trae todas las opciones');
+      if (!ficha.enVista) faltas.push(`a ${ancho} px, «Postular» quedó fuera de la vista`);
+    }
+    for (const [cuantas, resto] of [[20, 'y 17 opciones más'], [4, 'y 1 opción más'], [3, '']]) {
+      await abrir('visita', 'avisos');
+      const tarjeta = await nav.evaluar(async (n) => {
+        const id = document.querySelector('#app .av a[data-id]').dataset.id, a = window.C.aviso(id);
+        a.opciones = Array.from({ length: n }, (_, i) => ({ min: 80 + i, por: 'dia', horasSemana: 24, dias: 3, personas: 1 }));
+        window.C.render();
+        await globalThis.__ver.quieta();
+        const t = document.querySelector('#app .av');
+        return { filas: t.querySelectorAll('.op').length, dice: /y \d+ opci[oó]n(es)? más/.exec(globalThis.__ver.plano(t.innerText))?.[0] ?? '' };
+      }, cuantas);
+      if (tarjeta.filas !== 3 || tarjeta.dice !== resto) faltas.push(`con ${cuantas} opciones la tarjeta muestra ${tarjeta.filas} y dice «${tarjeta.dice}»`);
+    }
+    return faltas;
+  });
+
+  caso('RF-TAL-07, R36: el aviso de una persona con RUC no dice su nombre, dice «Negocio de una persona con RUC»', { hasta: 'T3', por: /dice «.*Tornillo.*»|no dice que es de una persona/ }, async () => {
+    const faltas = [];
+    for (const [rol, ruta] of [['visita', 'aviso-a3'], ['persona', 'aviso-a4'], ['visita', 'negocio-tornillo']]) {
+      await abrir(rol, ruta);
+      if (rol === 'persona') await tocar(nav, '#app [data-accion="postular"]');
+      const dice = await nav.evaluar(() => {
+        const n = window.C.neg('tornillo');
+        const todo = ['#app', '#capas'].map((x) => document.querySelector(x)).filter(Boolean).map((x) => globalThis.__ver.plano(x.innerText)).join(' ');
+        return { nombra: [n.nombre, n.corto].filter((x) => todo.includes(x)), persona: todo.includes('Negocio de una persona con RUC') };
+      });
+      faltas.push(...dice.nombra.map((n) => `${rol}, ${ruta}: dice «${n}»`));
+      if (!dice.persona) faltas.push(`${rol}, ${ruta}: no dice que es de una persona`);
+    }
+    // Control: el de una empresa sí dice su nombre.
+    await abrir('visita', 'aviso-a1');
+    assert.match(await leer('.portada-cap'), /Panadería Trigo Dorado/);
+    return faltas;
+  });
+
+  caso('RF-TAL-08, R36: el panel de postular no elige por la persona y pide aceptar lo que el negocio verá', { hasta: 'T3', por: /elegida sola|sin elegir|sin aceptar/ }, async () => {
+    await abrir('persona', 'aviso-a8');
+    await tocar(nav, '#app [data-accion="postular"]');
+    const faltas = [];
+    const panel = () => leer('#capas .panel');
+    const cuantas = () => nav.evaluar(() => window.C.E.postulaciones.length);
+    const antes = await cuantas();
+    if (await nav.evaluar(() => !!document.querySelector('#capas input[name="opcion-pago"]:checked'))) faltas.push('hay una opción elegida sola');
+    await tocar(nav, '[data-accion="enviar-postulacion"]');
+    if ((await cuantas()) !== antes) return [...faltas, 'se envió sin elegir la opción y sin aceptar'];
+    if (!(await panel()).includes('Elija una opción.')) faltas.push('no dice qué falta al enviar sin elegir');
+    if (!(await panel()).includes('Para postular, marque que acepta.')) faltas.push('no dice qué falta al enviar sin aceptar');
+    // Con las dos respuestas, la postulación sale con la opción elegida.
+    await tocar(nav, '#capas input[name="opcion-pago"][value="1"]', '#capas #acepta-postular');
+    await nav.evaluar(() => { for (const t of document.querySelectorAll('#capas [data-pregunta]')) t.value = 'Sí.'; });
+    await tocar(nav, '[data-accion="enviar-postulacion"]');
+    if ((await cuantas()) !== antes + 1 || (await nav.evaluar(() => window.C.E.postulaciones.at(-1).opcion)) !== 1) faltas.push('no se envió con la opción elegida: se quedó sin elegir');
+    return faltas;
+  });
+
+  caso('RF-TAL-02, R36: el registro muestra mientras se escribe cómo lo verá quien busca trabajo, también con el RUC de una persona', { hasta: 'T3', por: /la vista dice|no acepta el RUC/ }, async () => {
+    await abrir('persona', 'registrar-negocio');
+    const faltas = [];
+    const escribir = (id, v) => nav.evaluar((i, t) => {
+      const c = document.getElementById(i);
+      c.value = t;
+      c.dispatchEvent(new Event('input', { bubbles: true }));
+    }, id, v);
+    const vista = async (esperado, cuando) => {
+      const dice = await leer('.registro-cap__vista .tarjeta');
+      if (!dice.includes(esperado)) faltas.push(`${cuando}, la vista dice «${dice}» y no «${esperado}»`);
+    };
+    await escribir('rn-nombre', 'Bodega La Esperanza');
+    await vista('Bodega La Esperanza', 'al escribir el nombre');
+    await escribir('rn-distrito', 'San Juan');
+    await vista('San Juan', 'al escribir el distrito');
+    // Los cinco comienzos de un RUC: solo 20 es una empresa (paquetes/paises/pe/ruc.ts).
+    for (const [comienzo, esperado] of [['10', 'Negocio de una persona con RUC'], ['15', 'Negocio de una persona con RUC'], ['16', 'Negocio de una persona con RUC'], ['17', 'Negocio de una persona con RUC'], ['20', 'Bodega La Esperanza']]) {
+      await escribir('rn-ruc', `${comienzo}123456789`);
+      await vista(esperado, `con un RUC que empieza en ${comienzo}`);
+      await nav.evaluar(() => document.querySelector('form[data-enviar="registrar-negocio"]').requestSubmit());
+      if (await nav.evaluar(() => document.getElementById('rn-ruc').hasAttribute('aria-invalid'))) faltas.push(`no acepta el RUC que empieza en ${comienzo}`);
+    }
+    // Control: uno que no existe sí se rechaza, y dice por qué.
+    await escribir('rn-ruc', '30123456789');
+    await nav.evaluar(() => document.querySelector('form[data-enviar="registrar-negocio"]').requestSubmit());
+    assert.ok(await nav.evaluar(() => document.getElementById('rn-ruc').hasAttribute('aria-invalid')));
+    return faltas;
+  });
+
+  caso('R36: con un negocio, Mi cuenta trae sus datos con «Mis avisos» en ámbar, y el Inicio lleva a su cuenta', { hasta: 'T3', por: /con un negocio/ }, async () => {
+    const faltas = [];
+    await abrir('negocio', 'cuenta');
+    const cuenta = await leer('#principal');
+    for (const dato of ['Su negocio', 'Panadería Trigo Dorado', 'RUC', 'Local', 'Distrito', 'Su negocio ya está registrado.']) if (!cuenta.includes(dato)) faltas.push(`con un negocio, Mi cuenta no dice «${dato}»`);
+    if (cuenta.includes('¿Tiene un negocio?')) faltas.push('con un negocio, Mi cuenta ofrece registrar otro');
+    if ((await leer('#principal .btn-1')) !== 'Mis avisos') faltas.push('con un negocio, el botón ámbar de Mi cuenta no es «Mis avisos»');
+    for (const rol of ['negocio', 'persona']) {
+      await abrir(rol, 'avisos');
+      if (!(await nav.evaluar(() => [...document.querySelectorAll('.portada-cap a.btn')].some((b) => b.hash === '#cuenta' && globalThis.__ver.plano(b.innerText) === 'Ir a su cuenta')))) faltas.push(`${rol}: con un negocio o sin él, la portada no lleva a «Ir a su cuenta»`);
+    }
+    // Quien no entró va a «Para negocios», como el enlace del menú (FA, 2026-12-22).
+    await abrir('visita', 'avisos');
+    assert.equal(await leer('.portada-cap h1'), 'Encuentre gente para su negocio.');
+    const [portada, menu] = await nav.evaluar(() => [document.querySelector('.portada-cap a.btn-1').hash, [...document.querySelectorAll('.cab-v__nav a')].find((a) => a.textContent === 'Para negocios').hash]);
+    assert.equal(portada, menu);
+    return faltas;
+  });
+
+  caso('R36: Quienes postulan trae «Es suya» sin poder abrirla, «Ver más postulaciones» y la pantalla vacía', { hasta: 'T3', por: /«Es suya»|«Ver más postulaciones»|vacía/ }, async () => {
+    const faltas = [];
+    await abrir('negocio', 'postulantes-a1');
+    const suya = await nav.evaluar(() => {
+      const f = [...document.querySelectorAll('#app .pl')].find((p) => p.innerText.includes('Es suya'));
+      return f && { dice: globalThis.__ver.plano(f.innerText), botones: f.querySelectorAll('a, button, input').length };
+    });
+    if (!suya) faltas.push('ninguna fila dice «Es suya»');
+    else if (suya.botones || !suya.dice.includes('Usted postuló a este aviso antes de sumarse al negocio.')) faltas.push(`«Es suya» se puede abrir o no dice por qué no: ${JSON.stringify(suya)}`);
+    const filas = () => nav.evaluar(() => document.querySelectorAll('#app .pl__btn').length);
+    const deInicio = await filas(), todas = await nav.evaluar(() => window.C.E.postulantes.filter((p) => p.aviso === 'a1').length);
+    if (deInicio === todas) faltas.push('la primera página trae todas y no ofrece «Ver más postulaciones»');
+    else {
+      await tocar(nav, '#app [data-accion="mas-postulaciones"]');
+      if ((await filas()) !== todas || (await leer('#app [data-accion="mas-postulaciones"]'))) faltas.push('«Ver más postulaciones» no trae el resto');
+    }
+    // El aviso del tope va una sola vez (RF-TAL-10), también con todas las filas.
+    assert.equal(await nav.evaluar(() => document.querySelector('#app').innerText.split('cuenta para el tope de hoy de su plan').length - 1), 1);
+    await nav.evaluar(async () => {
+      window.C.E.postulantes = [];
+      const a = window.C.aviso('a1');
+      a.cifras = { vistas: 0, postulan: 0 };
+      window.C.ir('postulantes-a1');
+      await globalThis.__ver.quieta();
+    });
+    if (!(await leer('#principal')).includes('Todavía nadie postula a este aviso. Cuando alguien lo haga, aparecerá aquí.')) faltas.push('la pantalla vacía no dice que todavía nadie postula');
+    return faltas;
+  });
+
+  caso('RF-TAL-10, R36: nada del lado del negocio nombra a quien postula mientras no abra su postulación', { hasta: 'T3', por: /nombra a/ }, async () => {
+    const faltas = [];
+    const nombra = async (donde) => faltas.push(...(await nav.evaluar((d) => {
+      const dice = [...document.querySelectorAll('#app, #capas, #fuera')].map((x) => `${x.innerText} ${[...x.querySelectorAll('[aria-label], [title]')].map((n) => `${n.ariaLabel} ${n.title}`).join(' ')}`).join(' ');
+      return window.C.E.postulantes.filter((p) => p.abierta == null).flatMap((p) => [p.nombre, p.nombre.split(' ')[0]].filter((n) => new RegExp(`(^|[^\\p{L}])${n}(?![\\p{L}])`, 'u').test(dice)).slice(0, 1).map((n) => `${d}: nombra a ${n}`));
+    }, donde)));
+    await abrir('negocio', 'panel');
+    const rutas = await nav.evaluar(() => Object.entries(window.C.RUTAS).filter(([, r]) => r.roles.includes('negocio')).map(([ruta, r]) => (r.p ? `${ruta}-${r.p}` : ruta)));
+    assert.ok(rutas.length > 8);
+    for (const ruta of rutas) {
+      await abrir('negocio', ruta);
+      await nombra(ruta);
+    }
+    await abrir('negocio', 'panel');
+    await tocar(nav, '[data-accion="novedades"]');
+    await nombra('Novedades');
+    // Responder «No sigue» desde la lista, sin haberla abierto: el diálogo, lo que se leerá y el mensaje.
+    await abrir('negocio', 'postulantes-a1');
+    await nav.evaluar(async () => {
+      const p = window.C.E.postulantes.find((x) => x.abierta == null);
+      window.C.E.elegidosQ = [p.id];
+      window.C.A['lote-no']();
+      await globalThis.__ver.quieta();
+    });
+    await nombra('«No siguen»');
+    if ((await leer('#capas .dialogo')).includes('Trabajar sábados')) faltas.push('«No siguen»: nombra a la persona por el requisito que le falta');
+    await tocar(nav, '[data-accion="no-sigue-si"]');
+    await nombra('el mensaje de «No siguen»');
+    return faltas;
   });
 });
 
