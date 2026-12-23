@@ -221,7 +221,9 @@ Avisos: `POST /api/talento/avisos`, `PUT /api/talento/avisos/{id}`,
 `GET /api/talento/avisos`. La lista y `GET /api/talento/avisos/{id}`
 muestran solo los avisos de los locales donde la cuenta publica o revisa hoy
 (`identidad.locales_con_permiso`): un vendedor no ve ninguno, ni los
-borradores, y un encargado, los de su local (R6).
+borradores, y un encargado, los de su local (R6). La lista trae además, por
+aviso, cuántas postulaciones esperan respuesta y en cuántas conversaciones
+escribió la persona (R30).
 
 Público: `GET /api/talento/publico/avisos` (por cursor; la función la marca
 para guardarse 60 segundos, pero hoy la puerta no la guarda en el borde: vea
@@ -635,6 +637,49 @@ T3 (lo que la base cuida del ciclo), que espera una decisión.
 - **Una puerta nueva se revisa.** `todas-las-puertas-del-negocio.test.ts` saca
   del catálogo de la base toda función que la aplicación llama con un id, o
   que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó.
+
+## Enterarse a tiempo (R30, 23-dic-2026)
+
+Plan: `../talento/rondas/r30-enterarse-a-tiempo/`. Lo que se decidió en R30, en
+su primera solicitud (la base, las rutas y el regreso al aviso):
+
+- **Contar no es leer.** `empleo.lo_que_espera_al_negocio` devuelve dos números
+  por aviso, de los locales donde la cuenta revisa postulantes hoy, con la
+  condición de siempre, `empleo.la_ve_el_negocio`. No anota vistas ni gasta
+  lecturas. A quien solo publica, la ruta le dice cero: la pantalla no dice
+  nada cuando los dos son cero.
+- **«Espera respuesta» es lo que todavía se puede responder.** El plan decía
+  contar las que siguen `enviada`. Las de un aviso cerrado o vencido también lo
+  están, y el negocio ya no puede responderlas (CV094, RF-TAL-23): el número
+  usa `empleo.postulacion_a_la_vista`. La lista del aviso todavía muestra esas
+  como «Sin responder», porque su ruta entrega la situación guardada: se
+  arregla con las pantallas, en la segunda solicitud.
+- **Una conversación cerrada no marca mensajes.** `empleo.mis_postulaciones`
+  dice quién escribió último solo si la persona todavía puede contestar: está
+  en Me interesa, no bloqueó al negocio y el equipo no retiró el aviso. Si no,
+  la marca no se apagaría nunca. Tampoco marca si la silenció.
+- **La condición de siempre, escrita de corrido.** `empleo.la_ve_el_negocio`
+  lleva adentro los cuerpos de `retirada_por_el_equipo` y `negocio_bloqueado`.
+  Llamarlas en cada fila multiplicaba por cinco lo que tarda contar 200 avisos
+  de 200 postulaciones, cerca del corte del servidor (8 segundos). Quien cambie
+  una de esas dos reglas la cambia en los dos lugares;
+  `todas-las-puertas-del-negocio.test.ts` falla si no.
+- **El regreso se arma con el número del aviso.** `/entrar?aviso=<número>` y
+  `/perfil?aviso=<número>` vuelven a `/trabajos/<número>?postular=1`, que abre
+  el panel una sola vez y nunca envía nada. Lo que no es un número de aviso
+  lleva a la cuenta (`aplicaciones/talento/src/regreso-al-aviso.ts`).
+
+Lo que se dejó como está, a sabiendas:
+
+- Quien postuló y después se sumó al negocio cuenta también la suya, que no
+  puede leer (CV093): el número es la lista, y la lista la muestra.
+- Mis avisos lee los avisos y los números en dos consultas. Si el equipo retira
+  un aviso entre las dos, puede decir «publicado» con cero: al recargar se
+  corrige.
+- Al aplicar la migración, quien pida Mis postulaciones en ese instante por una
+  conexión nueva puede recibir un error una vez. Al reintentar, responde.
+- Renovar un aviso vencido devuelve a la cuenta lo que ya se leía cerrado. Es
+  anterior a R30 y lo arreglan T28 y T29 de R8.
 
 ## Lo que no hace
 
