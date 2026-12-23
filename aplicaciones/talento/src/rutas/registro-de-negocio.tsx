@@ -5,7 +5,8 @@
 // pregunta: es la del país, y solo se elige si el país tiene varias. Si la
 // respuesta se pierde, no se sabe si quedó registrado y así se dice. Al tocar
 // otra vez, si el negocio ya quedó guardado, pasa a su cuenta, que lo muestra
-// como se guardó.
+// como se guardó. Aquí va también corregir su RUC: lo hace la misma persona,
+// casi siempre recién registrada.
 import type { AbrirNegocio, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -19,14 +20,17 @@ import {
   IconoCandado,
   IconoPin,
   IconoTienda,
+  IconoVolver,
   Parrafo,
   Pila,
   Selector,
   Tarjeta,
+  Titulo,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useMemo, useState } from "react";
 import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
+import { BotonALaPagina } from "../enlaces.ts";
 import { esElMismoRuc, esRucDePersona, paisDelCatalogo, prefijoDeEmpresa, zonas } from "../pais.ts";
 
 const CAMPOS = [
@@ -217,5 +221,76 @@ export function Registro() {
         </FilaDeBotones>
       </DosColumnas>
     </Formulario>
+  );
+}
+
+/** Lo que hay que cambiar es el número escrito: va junto al campo, como el mal escrito. */
+const RUC_CON_OTRO_NEGOCIO = "identidad.errores.identificador_con_otro_negocio";
+
+/** Corregir mi RUC (R29): un campo, con el RUC de hoy a la vista. El error del RUC sale junto a él, como al registrar. */
+export function Corregir({ actual }: { readonly actual: string }) {
+  const router = useRouter();
+  const [falta, setFalta] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [errorDelRuc, setErrorDelRuc] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const ruc = String(new FormData(e.currentTarget).get("ruc") ?? "").trim();
+    // Al campo marcado lo enfoca Formulario.
+    setFalta(ruc === "");
+    setError(null);
+    setErrorDelRuc(null);
+    if (ruc === "") return;
+    setEnviando(true);
+    const r = await operar("corregir-ruc", "/api/negocio/identificador", {
+      cuerpo: { visto: actual, identificadorTributario: ruc },
+    });
+    if (r.ok) {
+      await router.invalidate();
+      await router.navigate({ to: "/cuenta" });
+      return;
+    }
+    setEnviando(false);
+    if (r.estado === 401) await router.navigate({ to: "/entrar" });
+    else if (r.detalle?.includes("ruc") || r.clave === RUC_CON_OTRO_NEGOCIO)
+      setErrorDelRuc(r.clave);
+    else setError(r.estado === 0 ? "talento.corregir_ruc.sin_red" : r.clave);
+  }
+
+  return (
+    <Tarjeta>
+      <Titulo>{texto("talento.corregir_ruc.titulo")}</Titulo>
+      <Parrafo>{texto("talento.corregir_ruc.texto", { ruc: actual })}</Parrafo>
+      <Formulario onSubmit={enviar}>
+        <CampoDeTexto
+          name="ruc"
+          etiqueta={texto("talento.corregir_ruc.campo")}
+          ayuda={texto("talento.abrir.ruc_ayuda")}
+          error={
+            falta
+              ? texto("talento.abrir.errores.obligatorio")
+              : errorDelRuc
+                ? texto(errorDelRuc)
+                : undefined
+          }
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={40}
+          onChange={() => {
+            setFalta(false);
+            setErrorDelRuc(null);
+          }}
+        />
+        {error ? <AvisoDeError>{texto(error)}</AvisoDeError> : null}
+        <Boton type="submit" intent="principal" ancho="completo" cargando={enviando}>
+          {texto(enviando ? "talento.corregir_ruc.guardando" : "talento.corregir_ruc.guardar")}
+        </Boton>
+      </Formulario>
+      <BotonALaPagina to="/cuenta" intent="discreto" icono={<IconoVolver />}>
+        {texto("talento.abrir.volver")}
+      </BotonALaPagina>
+    </Tarjeta>
   );
 }
