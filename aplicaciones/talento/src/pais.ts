@@ -25,6 +25,15 @@ export function esRucDePersona(escrito: string, prefijo: string | undefined): bo
   return prefijo !== undefined && numeros.length >= prefijo.length && !numeros.startsWith(prefijo);
 }
 
+/**
+ * Si los dos dicen el mismo RUC, aunque uno traiga los espacios o los guiones con que se pegó: el servidor lo
+ * guarda limpio. Cuentan las letras, que otros países usan en el suyo.
+ */
+export function esElMismoRuc(uno: string, otro: string): boolean {
+  const [a, b] = [uno, otro].map((r) => r.replace(/[^\p{L}\p{N}]/gu, "").toUpperCase());
+  return a === b;
+}
+
 interface LocaleConZonas {
   getTimeZones?: () => string[] | undefined;
   timeZones?: string[] | undefined;

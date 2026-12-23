@@ -3,10 +3,10 @@
 // y su distrito por nombre. Al lado, y en el teléfono antes del botón, cómo lo
 // verá quien busca trabajo, que cambia al escribir. La zona horaria no se
 // pregunta: es la del país, y solo se elige si el país tiene varias. Si la
-// respuesta se pierde, no se sabe si quedó registrado y así se dice. Reintentar
-// lo mismo devuelve ese negocio; con algo cambiado es otro intento, y el
-// servidor dice si ese RUC ya tiene uno.
-import type { AbrirNegocio } from "@coddvisor/identidad/contratos";
+// respuesta se pierde, no se sabe si quedó registrado y así se dice. Al tocar
+// otra vez, si el negocio ya quedó guardado, pasa a su cuenta, que lo muestra
+// como se guardó.
+import type { AbrirNegocio, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   Apartado,
@@ -28,9 +28,9 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useMemo, useState } from "react";
-import { operar, quedoSinSaberse } from "../cliente.ts";
+import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import { Cargando } from "../estados.tsx";
-import { esRucDePersona, paisDelCatalogo, prefijoDeEmpresa, zonas } from "../pais.ts";
+import { esElMismoRuc, esRucDePersona, paisDelCatalogo, prefijoDeEmpresa, zonas } from "../pais.ts";
 import { cuentaOEntrar } from "./cuenta.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -129,7 +129,15 @@ function Abrir() {
       },
     };
     setEnviando(true);
-    const r = await operar("abrir-negocio", "/api/negocios", { cuerpo });
+    let r: Respuesta<unknown> = await operar("abrir-negocio", "/api/negocios", { cuerpo });
+    // Un 409 no dice de quién es el negocio que frena, y puede ser el suyo: se guardó en un intento anterior y no
+    // le llegó la respuesta. Si lo es, ya está registrado. Si no se pudo preguntar, dice eso y no que es de otro.
+    if (r.estado === 409) {
+      const suyo = await pedir<MiNegocio>("/api/negocio", { sinCache: true });
+      const esSuyo =
+        suyo.ok && esElMismoRuc(valor("ruc"), suyo.datos?.empresa?.identificadorTributario ?? "");
+      if (esSuyo || (!suyo.ok && suyo.estado !== 404)) r = suyo;
+    }
     if (r.ok) {
       await router.invalidate();
       await router.navigate({ to: "/cuenta" });

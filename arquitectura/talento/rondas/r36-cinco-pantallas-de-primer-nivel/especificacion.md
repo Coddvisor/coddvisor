@@ -222,10 +222,11 @@ Ninguna.
   preguntarlo, porque el lienzo no lo dibuja o dice otra cosa. FA lo confirma
   al revisar la solicitud:
   - **Si el registro se queda sin respuesta, la pantalla dice que no lo sabe**
-    y conserva lo escrito. Repetirlo igual no crea otro negocio. Si la persona
-    cambió algo y el primero sí se guardó, lo dice el aviso del RUC ya
-    registrado. Si lo que cambió es el RUC, quedan dos negocios: elegir entre
-    ellos llega con R24 (RF-TAL-02).
+    y conserva lo escrito. Repetirlo no crea otro negocio: si el primero sí se
+    guardó, pasa a Mi cuenta, que lo muestra. Si antes de repetirlo la persona
+    cambió otro dato, vale lo que se guardó primero, y ningún mensaje se lo
+    dice: haría falta un texto nuevo, y lo decide FA. Si lo que cambió es el
+    RUC, quedan dos negocios: elegir entre ellos llega con R24 (RF-TAL-02).
   - **El rótulo de la vista previa va fuera de la tarjeta**, chico, como en el
     lienzo, pero sin el ojo. La nota de la dirección también va fuera, con su
     candado: la explica, y quien busca trabajo no la ve.

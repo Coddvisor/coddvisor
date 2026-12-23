@@ -108,9 +108,9 @@ test("RF-TAL-02: un RUC que ya tiene negocio no registra otro, lo dice y conserv
   page,
 }) => {
   const ruc = rucDePrueba();
-  async function registrar(p: Page, nombre: string) {
+  async function registrar(p: Page, nombre: string, conRuc = ruc) {
     await p.goto("/abrir-negocio");
-    await llenar(p, ruc, nombre);
+    await llenar(p, conRuc, nombre);
     await enviar(p).click();
   }
   const otra = await browser.newContext({ locale: "es-PE" });
@@ -136,6 +136,13 @@ test("RF-TAL-02: un RUC que ya tiene negocio no registra otro, lo dice y conserv
   await expect(
     page.getByRole("region", { name: texto("talento.cuenta.sin_negocio_titulo") }),
   ).toBeVisible();
+
+  // Con un negocio suyo, el RUC de otro sigue siendo de otro.
+  await registrar(page, "Otra Bodega de Prueba", rucDePrueba());
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await registrar(page, "Otra Bodega de Prueba");
+  await expect(mensaje(page)).toHaveText(texto("identidad.errores.identificador_con_otro_negocio"));
+  await expect(page).toHaveURL(/\/abrir-negocio$/);
 });
 
 test("RF-TAL-02, RF-TAL-19: abierto por segunda vez, lo escrito sigue ahí aunque la conexión falle mientras lo llena", async ({
@@ -175,7 +182,7 @@ test("RF-TAL-02, RF-TAL-19: abierto por segunda vez, lo escrito sigue ahí aunqu
   await expect(suNegocio(page)).toContainText(NOMBRE);
 });
 
-test("RF-TAL-02: si la respuesta se pierde, no afirma que no se registró, y lo que se cambia después no se ignora en silencio", async ({
+test("RF-TAL-02: si la respuesta se pierde, no afirma que no se registró, y si ya se guardó la lleva a verlo en su cuenta", async ({
   page,
 }) => {
   await entrarComo(page, perfilDe(PERSONAS.registroSinRespuesta));
@@ -199,13 +206,50 @@ test("RF-TAL-02: si la respuesta se pierde, no afirma que no se registró, y lo 
   // Lo mismo, otra vez, es el mismo intento: el servidor no abre otro negocio.
   expect(intentos[1]).toBe(intentos[0]);
 
-  // Con el nombre cambiado es otro intento, y el servidor dice que ese RUC ya está registrado.
+  // Con el nombre cambiado es otro intento. Ese RUC ya tiene un negocio, y es el suyo: no le pide una invitación
+  // para entrar en él, la lleva a su cuenta, que dice lo que quedó guardado.
   await campo(page, "razon_social").fill("Bodega con Otro Nombre");
   await expect(mensaje(page)).toHaveCount(0);
   await enviar(page).click();
-  await expect(mensaje(page)).toHaveText(texto("identidad.errores.identificador_con_otro_negocio"));
+  await expect(page).toHaveURL(/\/cuenta$/);
   expect(intentos[2]).not.toBe(intentos[0]);
-  await page.goto("/cuenta");
+  await expect(suNegocio(page)).toContainText(NOMBRE);
+  await expect(suNegocio(page)).not.toContainText("Bodega con Otro Nombre");
+});
+
+test("RF-TAL-02, RNF-DIS-03: si la base se demora con el negocio ya guardado, tocar otra vez termina el registro y no dice que su RUC es de otro", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroConDemora));
+  await page.goto("/abrir-negocio");
+  // Como lo pega un teléfono: el servidor lo guarda sin los espacios.
+  await llenar(page, rucDePrueba().replace(/(\d{2})(\d{8})/, "$1 $2-"), NOMBRE);
+
+  // Guardado, y lo que sigue se corta: el servidor responde que lo intente otra vez (alFallar, base-lenta.test.ts).
+  const clave = "identidad.errores.intente_de_nuevo";
+  await page.route(
+    "**/api/negocios",
+    async (ruta) => {
+      expect((await ruta.fetch()).status()).toBe(201);
+      await ruta.fulfill({
+        status: 503,
+        contentType: "application/problem+json",
+        body: JSON.stringify({ type: "about:blank", title: clave, status: 503, clave }),
+      });
+    },
+    { times: 1 },
+  );
+  await enviar(page).click();
+  await expect(mensaje(page)).toHaveText(texto(clave));
+
+  // Si no se puede preguntar de quién es ese RUC, dice eso: no afirma que es de otro.
+  await page.route("**/api/negocio", (ruta) => ruta.abort());
+  await enviar(page).click();
+  await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.sin_red"));
+  await page.unroute("**/api/negocio");
+
+  await enviar(page).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
   await expect(suNegocio(page)).toContainText(NOMBRE);
 });
 
