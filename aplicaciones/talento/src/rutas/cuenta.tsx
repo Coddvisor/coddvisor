@@ -28,10 +28,10 @@ import {
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { APARIENCIAS, elegir, useApariencia } from "../apariencia.ts";
+import { olvidarBorradoresDeAvisos } from "../borradores-de-avisos.ts";
 import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
-import { olvidarBorradoresDeAvisos } from "./editar-aviso.tsx";
 import { olvidarBorrador } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
 

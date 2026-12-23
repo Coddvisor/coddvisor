@@ -62,6 +62,13 @@ function ConCampo({ error }: { error?: string }) {
         alCambiar: setValor,
         alEnviar: () => setValor(""),
         enviar: "Enviar",
+        frases: {
+          nombre: "Frases listas",
+          lista: [
+            { texto: "Gracias, ahí estaré.", mensaje: "Gracias, ahí estaré." },
+            { texto: "¿Podemos cambiar la hora?", mensaje: "¿Podemos cambiar la hora?" },
+          ],
+        },
         error,
       }}
     />

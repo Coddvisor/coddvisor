@@ -89,6 +89,7 @@ Del plano de control:
 | `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
+| `control.mensaje_a_coddvisor` | Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (R39): su asunto, de una lista cerrada (`empleo.asunto_de_mensaje`), y su texto. El texto no cambia; solo se responde o se vacía. La cuenta y el texto se vacían al olvidarla y a su plazo |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
 | `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: solo la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`). Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
@@ -104,6 +105,7 @@ Lo público (clase `comun`, con un rol de solo lectura):
 | `empleo.aviso_publicado` | La cara pública: sin la dirección exacta y sin el negocio. Con su país, su distrito, su oficio, su fecha y un índice de texto en español sin tildes |
 
 Catálogos: `empleo.transicion`, `empleo.motivo` (lista cerrada),
+`empleo.asunto_de_mensaje` (lista cerrada),
 `empleo.unidad_de_pago`, `empleo.oficio`, `empleo.pregunta_permitida` y
 `empleo.consentimiento_version` (el texto, con vigencia).
 
@@ -208,6 +210,9 @@ Reglas de todas las rutas:
 - La sesión de Better Auth y el negocio activo salen de la sesión. Si todavía
   no tiene negocio, el pedido usa el único de la persona (`identidad.md`,
   «leer la cuenta elige el negocio»).
+- Una ruta de negocio responde 409, sin guardar nada, si la pestaña dice que
+  está en otro negocio o que es de otra persona ([`identidad.md`](identidad.md),
+  «La pestaña»; R24).
 - El portero se abre en cada pedido.
 - Todo pasa en una transacción, y toda escritura lleva `op_id`, también el PUT,
   olvidarme y leer una postulación (que gasta una lectura del día: es un POST,
@@ -459,6 +464,15 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   veces, y el segundo paso dado por sesión, que vence según la fila del
   equipo. La cola y cada caso se leen por funciones que abren el negocio solo
   dentro de la llamada, y cada lectura queda en `control.lectura_del_equipo`.
+- **Lo que la gente le escribe a Coddvisor (R39, 23-dic-2026).**
+  `empleo.escribir_a_coddvisor` guarda el mensaje de quien entró en
+  `control.mensaje_a_coddvisor`, con un tope por día. El equipo lo ve por tres
+  puertas: `empleo.mensajes_del_equipo` da la lista sin decir quién ni qué,
+  `empleo.leer_mensaje_a_coddvisor` lo da entero, con el nombre y el correo de
+  quien escribió, y `empleo.responder_mensaje_a_coddvisor` lo marca. Leer y
+  marcar quedan en `control.lectura_del_equipo`. La respuesta va por correo,
+  fuera de Talento. El texto y la cuenta se vacían al olvidar a la persona y a
+  su plazo (RF-TAL-47).
 - **El panel del equipo lee por tres puertas (R13, 12-dic-2026).**
   `empleo.negocios_del_equipo` da cada negocio que consultó su RUC, con su
   nombre, cómo figura su RUC y desde cuándo, y lo que espera una revisión
@@ -571,9 +585,9 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   migración que la crea.
 - **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
   pruebas: las tablas de `control`, que no tienen seguridad por fila.
-- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las diez puertas
+- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las once puertas
   que leen lo de la persona como negocio (`leer_postulaciones`,
-  `postulaciones_del_aviso`, `celular_de_postulacion`, `responder`,
+  `postulaciones_del_aviso`, `lo_que_espera_al_negocio` (R30), `celular_de_postulacion`, `responder`,
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
   `proponer_entrevista`, `cancelar_entrevista_del_negocio`,
   `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
@@ -666,8 +680,9 @@ solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
 
 - **Una sola consulta cuenta y cierra.** `empleo.esperan_respuesta(negocio,
   aviso, ahora)` dice quiénes siguen esperando. La usan
-  `empleo.vista_del_cierre(aviso)`, lo que se muestra antes de confirmar, y
-  `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`. El número cuenta solo a
+  `empleo.vista_del_cierre(aviso)`, lo que se muestra antes de confirmar,
+  `empleo.cerrar_aviso(op_id, aviso, motivo, desde)` y, para Mis avisos,
+  `empleo.lo_que_espera_al_negocio` (R30). El número cuenta solo a
   quienes el negocio ve: contar a quien lo bloqueó delataría el bloqueo. El
   cierre les llega a todas, menos a las que cortó un retiro del equipo: esas
   no las cierra el negocio (RF-TAL-17).
@@ -729,6 +744,55 @@ T3 (lo que la base cuida del ciclo), que espera una decisión.
 - **Una puerta nueva se revisa.** `todas-las-puertas-del-negocio.test.ts` saca
   del catálogo de la base toda función que la aplicación llama con un id, o
   que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó.
+
+## Lo que se decidió en R30 (enterarse a tiempo, 22-dic-2026)
+
+Plan: `../talento/rondas/r30-enterarse-a-tiempo/`. La solicitud 1 trae la
+base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
+
+- **Una sola cuenta de lo que espera al negocio.**
+  `empleo.lo_que_espera_al_negocio(uuid[])` dice, por aviso, cuántas personas
+  esperan su primera respuesta y en cuántas conversaciones de Me interesa
+  escribió la persona lo último. Quién espera lo dice
+  `empleo.esperan_respuesta`, la de cerrar con motivo (R8): Mis avisos y la
+  confirmación de cerrar no pueden decir números distintos. La T36 de R8 ya no
+  necesita otra puerta: su número es el de esta.
+- **El número es la lista, contada.** Usa `empleo.la_ve_el_negocio`, la misma
+  condición de `postulaciones_del_aviso` (R28). Retirar, olvidar, bloquear y
+  el retiro del equipo bajan el número a la vez que la fila sale de la lista,
+  y de la misma forma: el negocio no sabe cuál de ellos fue. Silenciar no lo
+  mueve. Lo que ya se lee `aviso_vencido` o `aviso_cerrado` no espera: el
+  negocio ya no lo puede responder (CV094).
+- **Quién recibe los números.** Solo quien revisa postulantes en el local del
+  aviso. Un aviso ajeno, o de un local sin ese permiso, no trae fila ni da
+  error; la ruta lo entrega como nulo, que es «no le toca verlo» y no es cero.
+- **Hasta 200 avisos distintos por vez** (22023 si son más). La ruta pasa solo
+  los avisos que ya trajo. Cuando Mis avisos vaya por páginas (R31), cada
+  página pide los suyos: los números son por aviso, no un total del negocio.
+- **Cuánto cuesta.** Medido en un PostgreSQL 17 local y desechable, con la
+  cuenta de `esperan_respuesta`: 800 postulaciones esperando, 20
+  milisegundos; 10.000, 0,2 segundos; 39.800 (200 avisos con 200 cada uno),
+  0,8 segundos. El plan decía «unas decenas de milisegundos» para esa última:
+  no es así. El costo es revisar fila por fila si el negocio la ve. Para
+  bajarlo, `la_ve_el_negocio` pasó a plpgsql con la misma condición (10.000
+  filas: de 1,9 a 0,14 segundos). Lo ya respondido se descarta antes de esa
+  revisión: 800 esperando entre 39.000 respondidas tardan 0,16 segundos. Si un
+  negocio llega a miles esperando a la vez, se guarda el número, con la prueba
+  de que cuadra, o la condición se revisa para todas las filas juntas.
+- **Mis postulaciones trae qué va primero.** `empleo.mis_postulaciones` suma la
+  entrevista vigente con el huso de su local (el de la entrevista, no el que
+  el aviso tenga ahora; R8), quién escribió lo último y
+  `lo_primero`: responder la entrevista, después leer el mensaje, después ir a
+  la entrevista. Lo decide la base, para que la web y la app digan lo mismo.
+  El mensaje calla si la persona silenció o bloqueó; la entrevista no se calla
+  por silenciar.
+- **Volver al aviso después de entrar.** La entrada (`/entrar?aviso=`) solo
+  cree el número de un aviso y arma ella misma el regreso
+  (`aplicaciones/talento/src/regreso.ts`): `/trabajos/<número>?postular=1`.
+  Con cualquier otra cosa se vuelve a `/cuenta`. Si Google falla, vuelve a la
+  entrada con el mismo aviso. `postular=1` abre la hoja una sola vez, sale de
+  la dirección y nunca envía nada; si ya postuló, la ficha lo dice y la hoja no
+  se abre.
 
 ## Lo que no hace
 

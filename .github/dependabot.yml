@@ -9,6 +9,8 @@
 #
 # Las menores y los parches de cada carpeta llegan juntos, en una sola
 # solicitud por semana. Una versión mayor llega sola, porque puede romper algo.
+# Los paquetes de la app del teléfono llegan todos juntos, en su propia
+# solicitud (el grupo expo-y-react, abajo).
 #
 # Dependabot propone solo la versión más nueva de cada paquete. Si salió una
 # mayor, ofrece esa, y los arreglos de la línea que se usa no llegan nunca
@@ -18,15 +20,18 @@
 #
 # bench/ queda fuera: las mediciones fijan sus versiones para poder repetirse.
 #
-# Lo revisa herramientas/actualizaciones.test.ts.
+# Lo revisa herramientas/actualizaciones.test.ts. Lee los grupos y las reglas
+# de «ignore» con herramientas/actualizaciones.ts, que falla ante una clave que
+# no conoce: una clave nueva se le enseña ahí, con su prueba.
 
 version: 2
 updates:
   # El monorepo nuevo empieza de cero: le conviene estar en la versión mayor
   # vigente de cada herramienta, antes de que haya código encima. Cada mayor
-  # llega sola y se decide en su revisión. Esta entrada cubre también los
-  # paquetes del monorepo (paquetes/, modulos/, aplicaciones/): no escriben
-  # versiones, las piden al catálogo de pnpm-workspace.yaml con «catalog:».
+  # llega sola y se decide en su revisión, salvo las que «ignore» nombra con
+  # su motivo. Esta entrada cubre también los paquetes del monorepo
+  # (paquetes/, modulos/, aplicaciones/): no escriben versiones, las piden al
+  # catálogo de pnpm-workspace.yaml con «catalog:».
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -37,12 +42,13 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      # Expo, React Native y React suben juntos, en su propia solicitud, también
-      # de versión mayor: cada Expo pide su React Native, y React Native trae su
-      # propio motor de React. Si React subiera solo de versión menor, la app se
-      # rompería al abrir aunque la web pase («La app arranca», decisión 5; lo
-      # revisa herramientas/version-de-react.test.ts). Va antes que el grupo de
-      # menores y parches: Dependabot pone cada paquete en el primero que lo nombra.
+      # Expo, React Native y React suben juntos, en su propia solicitud: cada
+      # Expo pide su React Native y la versión de cada paquete suyo, y React
+      # Native trae su propio motor de React. Si subiera una parte sola, la app
+      # se rompería al abrir aunque la web pase («La app arranca», decisiones 5
+      # y 13; lo revisan herramientas/catalogo-de-expo.test.ts y
+      # herramientas/version-de-react.test.ts). Por aquí llegan los arreglos de
+      # la línea en uso. Una línea nueva no llega: vea «ignore», abajo.
       expo-y-react:
         patterns:
           - expo
@@ -65,6 +71,29 @@ updates:
         update-types:
           - minor
           - patch
+        # Lo que junta expo-y-react queda fuera de este grupo, con los mismos
+        # patrones. Dependabot no pone cada paquete en el primer grupo que lo
+        # nombra: si cabe en dos, lo pone en el que juzga más específico, y un
+        # patrón con «*» pierde contra un grupo sin patrones, como este. El
+        # 22-dic-2026 sacó así once paquetes del grupo de Expo, que llegó
+        # repartido en tres solicitudes. Así cada paquete cabe en un solo
+        # grupo. Un patrón nuevo de expo-y-react se repite aquí.
+        exclude-patterns:
+          - expo
+          - expo-*
+          - "@expo/*"
+          - jest-expo
+          - react
+          - react-dom
+          - react-native
+          - react-native-*
+          - "@react-native/*"
+          - "@types/react"
+          - "@types/react-dom"
+          - jest
+          - "@jest/*"
+          - "@testing-library/react-native"
+          - test-renderer
     ignore:
       # Los tipos de Node describen las funciones del Node que corre (.nvmrc).
       # Con los de una versión más nueva, TypeScript deja pasar funciones que
@@ -77,6 +106,74 @@ updates:
       # Dependabot la cuenta como menor: la 0.5 ya es la 18 y la base real
       # (Supabase) es la 17. Sube cuando suba Supabase, en su propia solicitud.
       - dependency-name: "@electric-sql/pglite"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      # La línea de Expo en uso son tres números que se eligen juntos: la
+      # versión mayor de Expo, la menor de React Native que esa línea pide y la
+      # menor de React que trae el motor de React Native. Pasar a otra línea se
+      # hace a mano, entera y en su propia solicitud, cuando Expo la publica
+      # como estable («La app arranca», decisiones 5 y 13).
+      #
+      # Dependabot sigue la etiqueta «latest» de npm, que es la estable. Pero
+      # si la versión que la lleva no cumplió los siete días, ofrece la más
+      # alta que sí los cumplió, de la línea que sea. El 22-dic-2026 la 58.1.4
+      # tenía 5.9 días, y ofreció la 59.0.1 de expo, de jest-expo y de
+      # expo-router, que Expo publicaba como línea de prueba («next»). Ese mes
+      # Expo sacó una 58.1.x cada tres a seis días: volvería a pasar casi todas
+      # las semanas.
+      #
+      # Con estas reglas no ofrece otra línea, y sigue ofreciendo los arreglos
+      # de la que se usa. Los paquetes de Expo llevan el número de su línea.
+      #
+      # Lo que no es de la línea no se frena aquí por ahora. Si Expo pide un
+      # paquete de otros en una versión exacta, la prueba exige frenarlo
+      # entero. Qué hacer con los demás lo dice herramientas/LEEME.md, «Las
+      # versiones nuevas».
+      - dependency-name: "expo"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "expo-*"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "jest-expo"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@expo/metro-runtime"
+        update-types:
+          - version-update:semver-major
+      # @expo/fingerprint lleva su propio número, que cambia con la línea: Expo
+      # 58 pide ~0.22.0 y Expo 59, ~0.23.0. Dependabot lo cuenta como menor.
+      - dependency-name: "@expo/fingerprint"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      # Cada versión de Expo pide un React Native exacto, y el de la línea
+      # siguiente es otra menor (0.88, 0.89).
+      - dependency-name: "react-native"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      - dependency-name: "@react-native/*"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      # La menor de React es la del motor que trae React Native: con otra, la
+      # app se rompe al abrir (herramientas/version-de-react.test.ts). Sus
+      # tipos van con ella, como los de Node con Node.
+      - dependency-name: "react"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      - dependency-name: "react-dom"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      - dependency-name: "@types/react"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      - dependency-name: "@types/react-dom"
         update-types:
           - version-update:semver-minor
           - version-update:semver-major

@@ -412,21 +412,21 @@ corregido o anotado con su motivo en la solicitud de 4a.
 
 ## Solicitud 6c: Publicar en tres pasos (cambio del 22-dic-2026)
 
-- [ ] T87 Las pruebas de `publicar.e2e.ts` de los tres pasos, primero como
+- [x] T87 Las pruebas de `publicar.e2e.ts` de los tres pasos, primero como
   falla esperada: un paso a la vista, «Paso 1 de 3», no avanza sin puesto,
   «Atrás» no borra y el sueldo bajo el mínimo vuelve al paso 2. Cumple:
-  RF-TAL-03, EX-04, EX-12. Hecho cuando: fallan por el armado de hoy.
-- [ ] T88 `BarraDePasos`, con su historia en claro y en oscuro. Cumple:
-  EX-08, EX-18. Hecho cuando: axe no encuentra faltas en su historia.
-- [ ] T89 Publicar en tres pasos, con sus títulos, «Atrás» y «Siguiente», y
+  RF-TAL-03, EX-04, EX-12. Hecho cuando: fallan por el armado de hoy. (hecha por FA, 2026-12-22)
+- [x] T88 `BarraDePasos`, con su historia en claro y en oscuro. Cumple:
+  EX-08, EX-18. Hecho cuando: axe no encuentra faltas en su historia. (hecha por FA, 2026-12-22)
+- [x] T89 Publicar en tres pasos, con sus títulos, «Atrás» y «Siguiente», y
   la vuelta al paso del error. Las pruebas del editor pasan de paso en paso.
   Necesita: T87, T88. Cumple: RF-TAL-03, EX-10, EX-12. Hecho cuando: T87 pasa
-  sin la marca y las pruebas del editor conservan cada comprobación.
-- [ ] T90 El oficio y cada cuánto paga, en píldoras. Necesita: T41, T89.
+  sin la marca y las pruebas del editor conservan cada comprobación. (hecha por FA, 2026-12-22)
+- [x] T90 El oficio y cada cuánto paga, en píldoras. Necesita: T41, T89.
   Cumple: EX-08, EX-18. Hecho cuando: cada uno se elige por su botón y cada
-  botón mide 48 px.
-- [ ] T91 La maqueta del rediseño publica en los mismos tres pasos, y
+  botón mide 48 px. (hecha por FA, 2026-12-22)
+- [x] T91 La maqueta del rediseño publica en los mismos tres pasos, y
   `revisor-de-pantallas` revisa la web a 375 y a 1280 px. Necesita: T89.
   Cumple: EX-08, EX-18. Hecho cuando: cada hallazgo está corregido o anotado
-  con su motivo, y `npm run verificar` corre con la maqueta nueva.
+  con su motivo, y `npm run verificar` corre con la maqueta nueva. (hecha por FA, 2026-12-22)
 

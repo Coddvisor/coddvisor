@@ -26,11 +26,11 @@ import {
   Pastilla,
   Tarjeta,
 } from "@coddvisor/ui-web";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { operar, quedoSinSaberse, type Respuesta } from "./cliente.ts";
 import { textoDelFallo } from "./fallo.ts";
-import { hoy, momento } from "./formato.ts";
+import { enDias, hoy, momento } from "./formato.ts";
 import {
   MODALIDAD_AL_ELEGIR,
   MODALIDAD_PARA_EL_NEGOCIO,
@@ -41,6 +41,8 @@ import {
 type Faltan = { fecha: boolean; hora: boolean; modalidad: boolean };
 /** Cada cuánto se mira si el celular ya no se puede ver. */
 const CADA_CUANTO_SE_MIRA_MS = 1000;
+/** Lo que propone el diálogo al abrirse, como en la maqueta (EX-13): pasado mañana, a media tarde. Se cambia ahí. */
+const PROPUESTA = { dias: 2, hora: "15:00" } as const;
 const NADA_FALTA: Faltan = { fecha: false, hora: false, modalidad: false };
 
 export function EntrevistaDeLaPostulacion({
@@ -53,6 +55,7 @@ export function EntrevistaDeLaPostulacion({
   ponerAlDia,
   siSeCerro,
   sinVerlo,
+  acciones,
 }: {
   readonly postulacion: string;
   /** Cómo se llama la persona, o null si su copia no lo trae. */
@@ -71,6 +74,8 @@ export function EntrevistaDeLaPostulacion({
   readonly siSeCerro: (clave: string | null, motivo: string) => boolean;
   /** Se hizo, pero no se pudo volver a leer: la ficha lo dice en lugar de la entrevista. */
   readonly sinVerlo: () => void;
+  /** Lo que se puede hacer con la persona: la ficha pone «Invitar» junto a las respuestas. */
+  readonly acciones: (invitar: ReactNode) => ReactNode;
 }) {
   // En la primera, «En el local» solo se ofrece si el servidor lo permite.
   const modalidades = MODALIDADES_EN_ORDEN.filter((m) => m !== "en_local" || enLocal.permitido);
@@ -355,20 +360,27 @@ export function EntrevistaDeLaPostulacion({
     loQueFallo
   );
 
-  if (!sePuedeInvitar) return tarjeta;
+  if (!sePuedeInvitar)
+    return (
+      <>
+        {acciones(null)}
+        {tarjeta}
+      </>
+    );
   return (
     <>
+      {acciones(
+        <Boton
+          ref={botonDeInvitar}
+          intent="secundario"
+          cargando={ocupado === "invitar"}
+          disabled={ocupado !== null}
+          onClick={abrir}
+        >
+          {texto("talento.entrevista_negocio.invitar")}
+        </Boton>,
+      )}
       {tarjeta}
-      <Boton
-        ref={botonDeInvitar}
-        intent="secundario"
-        ancho="completo"
-        cargando={ocupado === "invitar"}
-        disabled={ocupado !== null}
-        onClick={abrir}
-      >
-        {texto("talento.entrevista_negocio.invitar")}
-      </Boton>
       <Dialogo
         abierto={invitando}
         titulo={
@@ -400,12 +412,14 @@ export function EntrevistaDeLaPostulacion({
             type="date"
             name="fecha"
             min={hoy()}
+            defaultValue={enDias(PROPUESTA.dias)}
             etiqueta={texto("talento.entrevista_negocio.fecha")}
             error={faltan.fecha ? texto("talento.entrevista_negocio.falta_fecha") : undefined}
           />
           <CampoDeTexto
             type="time"
             name="hora"
+            defaultValue={PROPUESTA.hora}
             etiqueta={texto("talento.entrevista_negocio.hora")}
             ayuda={texto("talento.entrevista_negocio.hora_ayuda")}
             error={faltan.hora ? texto("talento.entrevista_negocio.falta_hora") : undefined}

@@ -18,7 +18,7 @@ qué falta decidir y qué ya se descartó.
 | `07-grilla-de-accesos.svg` | La grilla de los accesos del inicio: el cuadrado de 48, el dibujo al 56 %, un ejemplo encima y los 20 sobre la franja, en claro y en oscuro |
 | `iconos/` | El juego de íconos, un SVG por ícono, con su fuente (`fuente.mjs`) y los tonos de los accesos (`paleta.json`) |
 | `iconos.md` | Las reglas de las dos familias de íconos: la barra y los accesos |
-| `gato/` | Los bocetos del gato ilustrado, para elegir y calcar: tres caminos con seis expresiones y el gato del ícono, entero (`mascota.svg`), con sus reglas de luz y sus seis caras (`caras.svg`) |
+| `gato/` | El gato ilustrado, para calcar: el gato del ícono, entero (`mascota.svg`), con sus reglas de luz y sus seis caras (`caras.svg`), elegido el 23-dic-2026 (C31, confirmado por la fundadora ese día), y los tres caminos anteriores, que quedan como registro (`bocetos.svg`) |
 | `exploracion-luz/` | La exploración del 17-dic-2026: cómo se verían la cara y los íconos de la app, de Talento y de la web con las reglas de luz del gato. De ahí salió el logo nuevo (C29) |
 | `logo/` | La fuente del logo: pone la cabeza del gato en los archivos de `marca/logo/` y saca todas sus imágenes, también las de los íconos de las apps |
 | `luz.mjs` | Las herramientas de luz: con ellas el gato entero, los íconos y el logo dibujan sombras que decrecen. Sus reglas están en `gato/LEEME.md` |

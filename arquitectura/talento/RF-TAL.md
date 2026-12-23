@@ -279,6 +279,14 @@ Con qué crece cada unidad (horas, días o ninguna) es un dato de su catálogo.
 - Dado un aviso nuevo, cuando se guarda sin publicar, entonces se abre su
   página y dice que quedó guardado. Mientras abre, el editor sigue ocupado y
   no recibe otro toque.
+- Dado una opción con su sueldo, su unidad, sus horas y sus días, cuando queda
+  bajo el mínimo, entonces la pantalla lo dice antes de publicar, con el monto
+  mínimo para esas horas, y no pasa al paso siguiente; guardar sin publicar sí
+  se puede. (R40, 23-dic-2026.)
+- Dado cualquier opción, entonces lo que la pantalla dice del mínimo y lo que el
+  servidor decide al publicar son lo mismo. (R40.)
+- Dado que el mínimo no se pudo leer, entonces la pantalla no dice nada de él, se
+  puede avanzar y el servidor decide al publicar. (R40.)
 
 ## RF-TAL-04 Solo publica un negocio con RUC activo y habido
 
@@ -388,6 +396,12 @@ primero cuando se pasa un negocio (RF-TAL-38); no borra ninguno anterior.
 - Dados dos tramos que se cruzan, guardados a la vez, entonces queda uno.
 - Dado un negocio que pasó a otra dueña, entonces el libro tiene un asiento
   nuevo de devolución y los anteriores siguen sin cambio.
+- Dado un negocio que usó 1 de sus 3 publicaciones del mes, cuando abre
+  «Publicar un aviso», entonces lee que le quedan 2; con las 3 usadas, lee que
+  no le queda ninguna y puede guardar el aviso sin publicarlo. (R40,
+  23-dic-2026.)
+- Dado un negocio, entonces solo quien puede publicar en alguno de sus locales
+  lee cuántas le quedan, y nunca las de otro negocio. (R40.)
 
 ## RF-TAL-06 El equipo de Coddvisor lee el primer aviso
 
@@ -2691,3 +2705,47 @@ uno que nadie respondió (365), pendientes de confirmar con el abogado.
   él.
 
 (Escrito el 23-dic-2026 con R39, según la maqueta de «Mi cuenta».)
+
+## RF-TAL-48 El aviso se arma al elegir el puesto
+
+Ola: 5
+
+**La regla.** Al preparar un aviso, el negocio busca el puesto escribiendo o lo
+elige entre los frecuentes. Elegirlo llena el nombre del puesto, su oficio y sus
+tareas, y todo se puede cambiar. Un puesto que no está en la lista se escribe a
+mano y se publica igual. Elegir otro puesto no borra lo que el negocio escribió:
+cambia solo lo que él no tocó y le ofrece las tareas nuevas. La lista no trae
+ningún criterio que discrimine (Ley 26772): ni sexo, ni edad, ni apariencia, y
+sus tareas no piden plata a quien postula. (Escrito el 23-dic-2026 con R40; lo
+aprobó FA.)
+
+**De fábrica.** Los puestos, sus otros nombres, su oficio, sus tareas y cuáles
+son los frecuentes son datos de cada país, que cambia Coddvisor con una
+solicitud. Los frecuentes del Perú son una propuesta de Coddvisor hasta que se
+cuenten de los avisos publicados.
+
+**Casos que cubre su prueba:**
+
+- Dado quien escribe «caj», entonces ve «Cajero» entre los puestos; con tildes,
+  sin tildes o en mayúsculas ve lo mismo.
+- Dado un puesto con otro nombre en la lista, cuando se escribe ese otro nombre,
+  entonces también sale.
+- Dado un aviso vacío, cuando elige un puesto, entonces se llenan su nombre, su
+  oficio y sus tareas, y puede cambiar cada uno.
+- Dado quien usa solo el teclado o un lector de pantalla, entonces puede buscar,
+  recorrer los puestos y elegir uno.
+- Dado un puesto que no está en la lista, cuando lo escribe, elige su oficio y
+  publica, entonces se publica.
+- Dado un puesto elegido sin cambiar sus tareas, cuando elige otro, entonces las
+  tareas pasan a ser las del nuevo.
+- Dado unas tareas que el negocio cambió, cuando elige otro puesto, entonces
+  siguen como las dejó y puede tocar «Usar las tareas de» ese puesto.
+- Dado un aviso guardado, cuando se abre para cambiarlo, entonces nada de lo
+  guardado cambia solo.
+- Dado un negocio de un país sin lista de puestos, entonces escribe el puesto a
+  mano, sin buscador ni error.
+- Dado que la lista no se pudo bajar, entonces escribe el puesto a mano y puede
+  publicar.
+- Dado cada puesto de la lista, entonces su oficio existe en el catálogo de
+  Talento, tiene al menos una tarea y cabe en lo que admite un aviso.
+- Dado quien busca trabajo, entonces no descarga la lista de puestos.
