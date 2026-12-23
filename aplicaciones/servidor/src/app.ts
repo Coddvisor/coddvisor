@@ -4,6 +4,7 @@
 
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
 import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
+import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
 import {
   crearAutenticacion,
   crearPortero,
@@ -17,7 +18,9 @@ import { alFallar, SIN_CACHE } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
 import type { Entorno } from "./entorno.ts";
+import { identificadoresPorPais } from "./identificadores.ts";
 import { entradaDeTalento } from "./talento.ts";
+import { topeDelCuerpo } from "./tope-del-cuerpo.ts";
 
 export interface DependenciasDelServidor {
   readonly entorno: Entorno;
@@ -31,6 +34,12 @@ export interface DependenciasDelServidor {
    * la del Perú, con el padrón de la SUNAT. Las pruebas pasan la falsa.
    */
   readonly consultas?: ConsultasPorPais;
+  /**
+   * La regla del identificador tributario de cada país (identificadores.ts, R29):
+   * abrir un negocio la pasa antes de tocar la base. Un país sin regla no abre
+   * negocios. Si falta, las de verdad: hoy la del RUC del Perú.
+   */
+  readonly identificadores?: ReglasDeIdentificadorPorPais;
   /** El reloj del segundo paso, para las pruebas. */
   readonly ahora?: () => number;
   /** El freno por IP de los reportes. Si falta, uno con el tope del entorno. */
@@ -38,6 +47,17 @@ export interface DependenciasDelServidor {
   /** El freno por IP de las visitas. Si falta, uno con el tope del entorno. */
   readonly frenoDeVisitas?: FrenoPorIp;
 }
+
+/**
+ * El cuerpo más largo que lee el servidor, en bytes (64 KB). El pedido más
+ * largo de hoy es un aviso con sus veinte opciones: unos 12 KB en el peor caso,
+ * y menos de 16 KB aunque cada letra viaje escapada. Lo que pasa de aquí no se
+ * lee: sale 413 (revisión de seguridad del 22-dic-2026). El Worker de Talento
+ * corta en el mismo largo, y una prueba de la raíz los mantiene iguales
+ * (herramientas/repartidor-de-talento.test.ts). Una ruta que necesite más (la
+ * Ficha RUC en PDF de R14, en pausa) cambia este tope con ella.
+ */
+export const LARGO_MAXIMO_DEL_CUERPO = 65_536;
 
 /** Lo único que puede guardarse en caché: lo que Talento muestra a todos. */
 const PUBLICO = "/api/talento/publico";
@@ -48,6 +68,7 @@ export function crearApp({
   conexion,
   aplicacion = entradaDeTalento(entorno),
   consultas = consultasPorPais(conexion),
+  identificadores = identificadoresPorPais(),
   ahora,
   frenoDeReportes = crearFrenoPorIp(entorno.REPORTES_POR_IP_POR_HORA),
   frenoDeVisitas = crearFrenoPorIp(entorno.VISITAS_POR_IP_POR_HORA),
@@ -88,6 +109,10 @@ export function crearApp({
     await next();
   });
 
+  // Ningún cuerpo se lee más allá del tope (tope-del-cuerpo.ts). Va después
+  // del origen, que no lee el cuerpo.
+  app.use("*", topeDelCuerpo(LARGO_MAXIMO_DEL_CUERPO));
+
   app.get("/api/salud", (c) => c.json({ ok: true }));
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
   app.route(
@@ -96,6 +121,7 @@ export function crearApp({
       auth,
       base: conexion,
       portero,
+      identificadores,
       origen: aplicacion.origen,
       // Talento no tiene pantalla para elegir negocio (RF-TAL-02).
       entraASuUnicoNegocio: true,

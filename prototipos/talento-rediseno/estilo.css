@@ -255,6 +255,16 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .buscador .entrada { border-color: transparent; background: var(--fondo); }
 .banda-v .buscador { background: var(--fondo); border-color: transparent; }
 .banda-v .buscador .entrada { background: var(--tarjeta); }
+/* RF-TAL-40: el buscador de la lista son dos campos con su nombre, «Oficio» y «Distrito». Sin botón: elegir ya busca. */
+.buscador-lista { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--s-3); padding: var(--s-3); }
+.buscador-lista .campo > label { color: var(--tinta); }
+.buscador-lista .entrada { border-color: var(--borde-control); }
+.campo-con-salida { position: relative; display: flex; align-items: center; }
+.campo-con-salida .entrada { padding-right: 52px; }
+.campo-con-salida .btn-ico { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
+.ver-mas { display: flex; justify-content: center; }
+#lista-titulo { scroll-margin-top: 96px; }
+#lista-titulo:focus-visible { outline-offset: 4px; }
 /* ---------- La luz del sitio en las bandas oscuras ----------
    Celeste arriba a la derecha y abajo a la izquierda: el ámbar es solo del gato, del botón principal y del punto de la i. Va en toda banda oscura; en el celular,
    más chica y más suave (ver el corte de 759 px). */

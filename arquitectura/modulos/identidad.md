@@ -31,7 +31,7 @@ Nace con la rebanada R1 de la ola 5. Lo que pide está en
 | Usa a | Para qué |
 |---|---|
 | `nucleo` | La cuenta (`control.cuenta`), el negocio (`nucleo.tenant`), la empresa y el local, y el contexto de la transacción (`nucleo.tenant_actual()`, `nucleo.actor_actual()` y `nucleo.cuenta_actual()`) |
-| `configuracion` | Anotar el rubro y el plan del negocio que abre, y encender o apagar sus módulos (`configuracion.anotar_modulo`) |
+| `configuracion` | Anotar el rubro y el plan del negocio que abre, encender o apagar sus módulos (`configuracion.anotar_modulo`) y, con «La web arranca», leer las filas del menú (`configuracion.filas_del_menu`) |
 
 Lo usan `empleo` y los módulos de negocio que vengan. `identidad` no sabe que
 `empleo` existe. Es la fila que ya tiene `../bases/05-modulos.md`.
@@ -101,6 +101,7 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.ver_invitacion`, `identidad.aceptar_invitacion` | El servidor, con la persona abierta, sin negocio | Mirar y aceptar la invitación del enlace (R6) |
 | `identidad.membresia_vigente`, `identidad.locales_con_permiso`, `identidad.mis_permisos`, `identidad.roles_que_doy`, `identidad.integrantes`, `identidad.invitaciones_pendientes` | El servidor y las puertas de otros módulos | Lo que se lee: la membresía activa de este momento, dónde vale un permiso, los permisos y roles que da la cuenta, y la lista del equipo (R6) |
 | `identidad.ceder_principal` | Todavía no existe | La cesión del principal (RF-NEG-04). Pendiente |
+| `identidad.menu_de_la_persona` | El servidor, con el negocio abierto, en `GET /api/menu`. Llega con «La web arranca» | Las filas del menú que la persona puede ver, de entre las pantallas que trae la web. Ver «El menú de la persona» |
 | `identidad.puede` | Las rutas y las puertas de otros módulos | Si la membresía activa tiene un permiso, en todo el negocio o en un local |
 | `identidad.olvidar_cuenta` | Solo `empleo.olvidar_persona_de`, que la llama al final de olvidar a una persona (al pedir Olvidarme o desde el trabajo `anonimizar_vencidos`), después de vaciar lo de empleo | Vacía el navegador de las sesiones y, si la cuenta nunca fue integrante de un negocio, olvida su identidad. La aplicación no la ejecuta |
 | `identidad.ultima_entrada_antes_de` | Solo `empleo.trabajo_anonimizar_vencidos` (RF-TAL-20), al elegir los perfiles sin uso y otra vez con el candado de la persona tomado | De las cuentas que recibe, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces. Así empleo no lee `control.sesion` |
@@ -108,8 +109,9 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.vaciar_invitaciones_vencidas` | Solo `empleo.trabajo_anonimizar_vencidos`, sin contexto (R6) | Las invitaciones que vencieron sin aceptarse quedan vencidas y sin correo, y su alta permitida, inactiva y sin el correo (RF-TAL-20). Salta sin esperar el negocio que está invitando o aceptando |
 
 Las rutas de `identidad` en el servidor son `/api/auth/*`, `GET /api/cuenta`,
-`POST /api/sesion/negocio`, `POST /api/negocios`, las del segundo paso y las
-de integrantes e invitaciones («Integrantes (R6)»). Las reglas de todas las rutas están en `empleo.md`, «Las rutas».
+`POST /api/sesion/negocio`, `POST /api/negocios`, las del segundo paso, las
+de integrantes e invitaciones («Integrantes (R6)») y, con «La web arranca»,
+`GET /api/menu` («El menú de la persona»). Las reglas de todas las rutas están en `empleo.md`, «Las rutas».
 
 Del código del servidor, `aplicaciones/servidor` importa de
 `@coddvisor/identidad/servidor` (su `publico.ts`), además de las rutas, dos
@@ -170,14 +172,21 @@ resumida. Lo decide el equipo.
   producción. El servidor, además, rechaza con 403 todo lo que cambia algo
   sin el origen de Talento.
 - **El pase de Google suelto está apagado (15-dic-2026).** Better Auth acepta
-  en `POST /sign-in/social` (y en `/link-social`) un `idToken` de Google
-  mandado por el cliente: un pase válido sirve hasta que vence, tantas veces
+  en `POST /sign-in/social` (y en `/link-social`, que aquí no existe desde el
+  22-dic-2026) un `idToken` de Google mandado por el cliente: un pase válido sirve hasta que vence, tantas veces
   como se mande, sin PKCE ni un nonce que se gaste. Eso va contra RF-TAL-01
   («la verificación de entrada se usa una vez»). `crearAutenticacion` pone
   `disableIdTokenSignIn: true`, y toda entrada web que monta identidad (Talento
   y el sistema) entra solo por el flujo con código y PKCE: un pase suelto
   vuelve con 404 `ID_TOKEN_NOT_SUPPORTED`. La app de Talento tendrá su propia
   entrada, con un nonce que el servidor da y gasta (R16).
+- **Unir otra cuenta de Google no existe (22-dic-2026, R32).** Ninguna
+  pantalla la usa y unir cuentas por correo ya estaba apagado, pero
+  `POST /link-social` seguía abierta: con la sesión abierta dejaba una
+  verificación de entrada que no se borra. `crearAutenticacion` la pone en
+  `disabledPaths`, junto a `/update-user` (RF-TAL-01), y la ruta responde 404
+  en toda entrada web que monta identidad (Talento y el sistema). Lo prueba el
+  servidor.
 - **El portero firma el contexto.** `portero.abrir_negocio` y
   `abrir_persona` revisan la llave del servidor contra su resumen en
   `control.llave_del_portero` y escriben el contexto con una firma atada a la
@@ -520,6 +529,80 @@ parte F.)
 - **Lo que queda fuera:** abrir un negocio desde el sistema (nace con la
   invitación) y crear el acceso con la invitación, que son de «Dar acceso por
   invitación».
+
+## El menú de la persona (22-dic-2026)
+
+(RF-NEG-05, RF-REG-03, RF-PLA-01, RNF-POR-03. Plan:
+`../funciones/2026-12-11-la-web-arranca/`, D3, D4 y D6. Página antes del
+código: llega con su solicitud S1.)
+
+- **El catálogo es de `configuracion`; el permiso, de identidad.** Qué filas
+  hay, de qué módulo y con qué permisos lo guarda
+  `configuracion.fila_del_menu` (`configuracion.md`, «El catálogo del
+  menú»). Como `configuracion` no conoce a identidad, la puerta que mira los
+  permisos es de identidad.
+- **La puerta `identidad.menu_de_la_persona(pantallas)`**, de lectura y sin
+  `security definer`. Vive solo en la base del ERP, como el catálogo:
+  1. Sin membresía vigente en el negocio abierto, CV090, como
+     `identidad.mis_permisos`.
+  2. Más de 100 pantallas, o un código mal formado, un error propio.
+  3. Una lista nula o vacía, cero filas.
+  4. Llama a `configuracion.filas_del_menu` y deja las filas sin permisos o
+     con alguno que la persona tiene, con `identidad.tiene_permiso(p, null)`:
+     en cualquier local. Así hereda lo que `tiene_permiso` haga hoy y mañana.
+  5. Devuelve el código, la clave del nombre, el ícono, si va al pie y si va
+     en la barra, ordenadas por pie, orden y código.
+- **El menú es una cortesía de la pantalla, no la seguridad.** Esconde lo que
+  la persona no puede usar; lo que puede hacer lo decide la puerta de cada
+  operación, con `identidad.exigir_permiso`. Una fila puede salir y su
+  operación responder 403, por ejemplo si pide el permiso en todo el negocio y
+  la persona lo tiene en un solo local.
+- **La ruta `GET /api/menu?pantallas=a,b,c`**
+  (`servidor/rutas-de-menu.ts`), en el servidor del sistema, no en el de
+  Talento, detrás de la pestaña (`pestana.ts`).
+  - `pantallas` es opcional: de 0 a 100 códigos separados por coma. Sin ella,
+    200 con `filas: []`.
+  - Responde `{ negocioId, filas: [{ codigo, clave, icono, delPie,
+    enLaBarra }] }`, ya ordenada. Sin permisos, sin módulos y sin motivos.
+  - Errores: 400 (lista mal formada o de más de 100, o faltan los datos de la
+    pestaña), 401 sin sesión, 404 sin membresía vigente y 409 si la pestaña es
+    de otro negocio o de otra persona.
+  - `cache-control: private, no-store` en todas las respuestas.
+  - Una pantalla que no existe, que está apagada o que la persona no puede ver
+    da **la misma respuesta**: no sale en `filas`. Una prueba compara las tres
+    byte a byte.
+  - La web dice qué pantallas trae (cada ruta declara la suya), porque la web
+    y la base no cambian a la vez. Cambios futuros: solo se agregan campos.
+
+## El identificador tributario se revisa en el servidor (R29, 22-dic-2026)
+
+(RF-TAL-02, RF-TAL-38. Plan: `../talento/rondas/r29-el-ruc-dice-la-verdad/`,
+decisión 1.)
+
+- **El puerto.** `contratos/identificador.ts` define
+  `ReglaDelIdentificadorTributario`: `revisar(escrito)` limpia lo escrito
+  (espacios, guiones) y dice si pasa, con el identificador limpio. Sin red y sin
+  base: no consulta a nadie. El servidor lo conecta por código de país
+  (`aplicaciones/servidor/src/identificadores.ts`), como `empleo` conecta la
+  consulta del padrón. Lo usan abrir un negocio y, después, corregir su RUC y
+  el reclamo de R27.
+- **Un país sin regla no abre negocios.** `revisarIdentificador` (en
+  `dominio/`) responde `pais_sin_regla`. El país lo manda quien pide y la base
+  no lo revisa (`nucleo.empresa.pais_codigo` no tiene llave a `nucleo.pais`):
+  dejar pasar lo escrito tal cual en un país sin regla sería cambiar el código
+  de país para esquivar la del RUC.
+- **La ruta** `POST /api/negocios` pasa el RUC por la regla antes de abrir la
+  transacción y guarda el limpio. Si no pasa, 422 con
+  `identidad.errores.ruc_mal_escrito` y `detalle: ["ruc"]` (el campo de la
+  pantalla); si el país no tiene regla, 422 con
+  `identidad.errores.pais_sin_regla_de_identificador`. En los dos, nada queda
+  escrito. La forma del pedido se revisa antes (400) y el RUC que ya tiene
+  negocio sigue respondiendo 409.
+- **Lo que no garantiza.** Que el RUC exista: eso lo dice el padrón al
+  publicar. Un RUC bien escrito de nadie registra el negocio igual.
+- **`crearApp({ identificadores })`.** Las pruebas del servidor pasan las de
+  verdad más la de «XA», un país de prueba que deja pasar cualquier texto
+  (`pruebas/apoyo.ts`).
 
 ## Lo que no hace
 

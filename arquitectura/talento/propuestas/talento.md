@@ -279,6 +279,11 @@ Lo que se contrata y se decide (lo pide un administrador del repositorio):
   consulta (R9, decidido el 8-dic-2026).
 - Quién atiende la cola del equipo, con segundo paso.
 - El CV y su escáner quedan fuera de la ola y no bloquean abrir.
+- El plan Team de GitHub (US$ 16 al mes con 4 integrantes), antes de la
+  primera persona de fuera del equipo: enciende la copia de cada noche, que
+  guarda también fuera de la base la lista de quienes pidieron que los
+  olviden (21-dic-2026, abajo). Lo contrata un administrador. (Nota del
+  22-dic-2026, papel al día.)
 
 ## Lo que se decidió el 7 de diciembre de 2026: postular y leer (R3)
 
@@ -866,6 +871,17 @@ firmes al unir la solicitud que las trae:
      350 MB, o las llamadas a funciones pasan de 350 000 en un mes (umbrales
      propuestos, el 70 % de cada tope). Entonces el proyecto se transfiere a
      la organización Pro, que suma unos USD 10 al mes.
+
+(Nota del 22-dic-2026, papel al día: «lo legal de D1 está listo» no tiene
+constancia en el repositorio. El 17-dic-2026 se anotó que el abogado ya
+entregó los textos, que todavía no están en el repositorio y entran con la
+primera entrega de R21 (`../rondas/r21-la-apertura/especificacion.md`,
+«Aclaraciones»). De la inscripción del banco de postulantes no hay ninguna
+anotación, y la guía `../../propuestas/banco-de-datos-personales.md` no lo
+cuenta entre sus cinco bancos. Lo decidido el 14-dic-2026 (con lo que se
+confirmó el 15), el 17 y el 21-dic-2026, más RF-TAL-34, los siguen pidiendo
+antes de invitar a alguien de fuera del equipo. Lo acredita un administrador
+con una nota fechada aquí, sin subir documentos privados.)
 
 ## Lo que se decidió el 12 de diciembre de 2026: la primera entrevista
 

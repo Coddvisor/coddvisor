@@ -40,8 +40,10 @@ una y qué la hace cumplir. Talento suma la suya, al inicio de
    La hace cumplir: la guardia de valores fijos (VF-01 a VF-06), en los dos lugares;
    VF-07 y VF-08 (los decimales de una moneda, PL-04), en el monorepo nuevo.
 8. **Módulos con fronteras.** Cada módulo toca solo sus tablas y habla con
-   los demás por su puerta. Cada tabla vive en la base de su producto, y la
-   carpeta de su migración dice a qué base llega.
+   los demás por su puerta. La excepción son sus filas de fábrica: su
+   migración las siembra en los catálogos de `configuracion` y de
+   `identidad`. Cada tabla vive en la base de su producto, y la carpeta de
+   su migración dice a qué base llega.
    Sale de: 05; 02, BD-15, regla 6.
    La hace cumplir: las reglas FR y PU de `npm run verificar`; la prueba de
    fronteras del monorepo; la lista de destinos (`paquetes/base/destinos.ts`)

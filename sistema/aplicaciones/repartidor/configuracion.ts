@@ -134,7 +134,35 @@ export const ENCABEZADOS = {
    * Solo revela la versión que recibe cualquiera.
    */
   preguntarVersion: "x-coddvisor-que-version",
+  /**
+   * Pregunta en qué región corrió la función. Con él, en la comunidad, el Worker
+   * dice esa región (ENCABEZADOS.regionEnQueCorrio) en lo que llegó de la
+   * función, aunque quite la de Supabase con todo lo que agrega Supabase
+   * (ENCABEZADOS_DE_SUPABASE). Lo usa «Desplegar el servicio» para comprobar
+   * por el Worker que la función corre en la región de la base
+   * (herramientas/desplegar/desplegar.mjs). La región no es reservada: este
+   * repositorio, que es público, la dice. El proyecto, la versión y los
+   * números de cada pedido no salen nunca.
+   */
+  preguntarRegion: "x-coddvisor-que-region",
+  /**
+   * La región en que corrió la función, como la dijo Supabase
+   * (REGION_DE_SUPABASE), y solo si tiene la forma de una región. Va solo a
+   * quien la preguntó (ENCABEZADOS.preguntarRegion), en lo que llegó de la
+   * función: no en lo guardado ni en un aviso del Worker, y nunca se guarda.
+   */
+  regionEnQueCorrio: "x-coddvisor-region",
 } as const;
+
+/**
+ * Donde Supabase dice en qué región corrió la función
+ * (supabase.com/docs/guides/functions/regional-invocation). Es uno de
+ * ENCABEZADOS_DE_SUPABASE, así que no sale: el Worker lo lee antes de quitarlo
+ * para decírselo a quien pregunta (ENCABEZADOS.preguntarRegion). Es el mismo
+ * que lee «Desplegar el servicio» cuando llama directo a la función
+ * (herramientas/desplegar/supabase.ts); una prueba exige que digan igual.
+ */
+export const REGION_DE_SUPABASE = "x-sb-edge-region";
 
 /**
  * El tipo de cada cosa que responde la comunidad, por el nombre que manda la
@@ -169,6 +197,20 @@ export const PREFIJO_DE_LA_API = "/api/";
  * app.coddvisor.com, ni una ruta de /api por la comunidad.
  */
 export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
+
+/**
+ * Lo que atiende la comunidad: los métodos con que se piden sus páginas. Hoy
+ * solo se lee (comunidad-etapa-2.md, sección 3). Son los
+ * METODOS_DE_LA_COMUNIDAD del servicio (aplicaciones/servicio/comunidad/rutas.ts);
+ * una prueba exige que digan igual. A otro método, el Worker le responde lo
+ * mismo que el servicio (405, esta lista en `allow` y el aviso «no existe»,
+ * AVISOS_DE_LA_COMUNIDAD.noExiste), sin leer el cuerpo, sin el freno y sin
+ * llamar a la función: el servicio lo rechazaría siempre (revisión de seguridad
+ * de la #651). Cuando la comunidad acepte escribir, el método entra en las dos,
+ * y el Worker lo reenvía con su cuerpo, hasta
+ * LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido.
+ */
+export const METODOS_DE_LA_COMUNIDAD: readonly string[] = ["GET", "HEAD"];
 
 /**
  * Lo que la comunidad sirve de los archivos fijos, sin pasar por la función:
@@ -283,14 +325,23 @@ export const HACIA_LA_ENTRADA: readonly string[] = ["/pronto", "/inicio"];
 /**
  * Los errores que pone el Worker en /api del panel con la web encendida. Van como
  * los del servidor (problem+json, TIPO_DEL_PROBLEMA), con la clave de su texto:
- * la web arma la frase desde su catálogo (paquetes/textos; las suma la tarea T10
- * de la-web-se-publica-sola, con su frase de usted).
+ * la web arma la frase desde su catálogo (paquetes/textos). Las dos primeras las
+ * suma la tarea T10 de la-web-se-publica-sola, con su frase de usted; la
+ * tercera ya está.
  */
 export const ERRORES_DE_LA_WEB = {
   /** La función gestion no respondió, respondió Supabase en su lugar, o el freno mismo falló. */
   sinServidor: "oficina.errores.sin_servidor",
   /** El freno por IP cortó. */
   demasiados: "oficina.errores.demasiados_pedidos",
+  /**
+   * El cuerpo pasa del tope (largoMaximoDelPedidoDeGestion) o se cortó a mitad:
+   * «revise los datos» (identidad.json), el mismo que da el servidor del sistema
+   * a un cuerpo de más de su tope. Una prueba de la raíz exige que sea la del
+   * servidor y que tenga su frase en el catálogo
+   * (herramientas/repartidor-de-talento.test.ts).
+   */
+  largo: "identidad.errores.datos_invalidos",
 } as const;
 
 /**
@@ -309,15 +360,34 @@ export const PARAMETRO_DE_LA_REGION = "forceFunctionRegion";
 export const ENCABEZADOS_DE_LAS_CACHES: readonly string[] = ["cdn-cache-control", "cloudflare-cdn-cache-control", "surrogate-control"];
 
 /**
+ * Lo que Supabase agrega a lo que responde una función: su proyecto, su región,
+ * su versión y los números de cada pedido. No lo pone el servidor ni le sirve a
+ * la web, y dice detrás de qué proyecto está la función: lo que responde gestion
+ * o Talento sale sin ellos (revisión de seguridad del 22-dic-2026), y también
+ * lo de la comunidad, que además se guarda para todos. La región tampoco sale
+ * así: en la comunidad, el Worker se la dice con lo suyo a quien la pregunta
+ * (ENCABEZADOS.preguntarRegion). Se reconocen por cómo empiezan, para que uno
+ * nuevo con la misma forma tampoco salga; los que no empiezan así, por su
+ * nombre.
+ */
+export const ENCABEZADOS_DE_SUPABASE: { readonly comienzos: readonly string[]; readonly nombres: readonly string[] } = {
+  comienzos: ["sb-", "x-sb-", "x-deno-"],
+  nombres: ["x-served-by", "endpoint-load-metrics"],
+};
+
+/**
  * Las claves de texto de lo que dice el Worker de Talento cuando no reenvía. La
  * primera es el texto de «falla de nuestro lado, inténtelo otra vez» que ya
- * tiene la entrada de cuentas (identidad.json); la otra, el de «demasiados pedidos»
- * (talento.json). Una prueba exige que las dos estén en el catálogo
- * (herramientas/repartidor-de-talento.test.ts, en la raíz).
+ * tiene la entrada de cuentas (identidad.json); la segunda, el de «demasiados
+ * pedidos» (talento.json); la tercera, el de «revise los datos» (identidad.json),
+ * el mismo que da el servidor a un cuerpo de más de su tope. Una prueba exige
+ * que las tres estén en el catálogo (herramientas/repartidor-de-talento.test.ts,
+ * en la raíz).
  */
 export const ERRORES_DE_TALENTO = {
   sinServidor: "identidad.errores.sin_repartidor",
   demasiados: "talento.errores.demasiados_pedidos",
+  largo: "identidad.errores.datos_invalidos",
 } as const;
 
 /**
@@ -364,9 +434,11 @@ export const PREFIJO_DE_LAS_COOKIES = "__Host-coddvisor-";
 
 /**
  * Los avisos fijos de la comunidad: lo que ve quien lee cuando el Worker no trae
- * la página de la función, porque un freno cortó (demasiados) o porque el freno
- * o la función no respondieron, o respondió Supabase en su lugar (interno). Los
- * arma el despliegue con las páginas del servicio y el catálogo de textos
+ * la página de la función, porque un freno cortó (demasiados), porque el freno
+ * o la función no respondieron, o respondió Supabase en su lugar (interno), o
+ * porque pidió con un método que la comunidad no atiende (noExiste: la misma
+ * página que el servicio responde con su 405). Los arma el despliegue con las
+ * páginas del servicio y el catálogo de textos
  * (herramientas/repartidor/despliegue.ts), entre los archivos fijos de la
  * comunidad, y el Worker los sirve con el estado de lo que pasó. Si no están,
  * responde lo de siempre, en JSON.
@@ -374,6 +446,7 @@ export const PREFIJO_DE_LAS_COOKIES = "__Host-coddvisor-";
 export const AVISOS_DE_LA_COMUNIDAD = {
   demasiados: "/comunidad/avisos/demasiados",
   interno: "/comunidad/avisos/interno",
+  noExiste: "/comunidad/avisos/no-existe",
 } as const;
 
 /**
@@ -460,6 +533,12 @@ export const ERRORES = {
   sinCifrar: "origen",
   /** Una dirección que este Worker no atiende. Es el mismo que da la función a lo que no es una ruta. */
   noExiste: "no_existe",
+  /**
+   * Un método que la comunidad no atiende (METODOS_DE_LA_COMUNIDAD), cuando su
+   * aviso no está entre los archivos fijos. Es el mismo que da el servicio en
+   * /api a un método que una ruta no atiende.
+   */
+  metodo: "metodo",
   /** /api en la dirección del panel, desde que se retiró la entrada vieja (API_RETIRADA). */
   noDisponible: "no_disponible",
 } as const;
@@ -475,6 +554,22 @@ export const LIMITES_DEL_REPARTIDOR = {
    * (100 sobres) cuando llegue. El tope fino lo pone el servicio.
    */
   largoMaximoDelPedido: 1_048_576,
+  /**
+   * El cuerpo más largo que se reenvía a la función de Talento, en bytes: el
+   * mismo tope del servidor (LARGO_MAXIMO_DEL_CUERPO, en
+   * aplicaciones/servidor/src/app.ts), para que lo que el servidor no leería ni
+   * salga del Worker. Una prueba de la raíz los mantiene iguales
+   * (herramientas/repartidor-de-talento.test.ts).
+   */
+  largoMaximoDelPedidoDeTalento: 65_536,
+  /**
+   * El cuerpo más largo que se reenvía a la función gestion, en bytes: el mismo
+   * tope del servidor del sistema (LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA, en
+   * aplicaciones/servidor/src/sistema.ts, que dice por qué es más ancho que el de
+   * Talento), para que lo que el servidor no leería ni salga del Worker. Una
+   * prueba de la raíz los mantiene iguales (herramientas/repartidor-de-talento.test.ts).
+   */
+  largoMaximoDelPedidoDeGestion: 524_288,
   /** Cuántos segundos se le pide a la persona que espere cuando el freno corta. Es el periodo del freno. */
   esperaTrasElFrenoS: 60,
   /** El secreto compartido más corto que se acepta (43 caracteres son 32 bytes en base64url). */

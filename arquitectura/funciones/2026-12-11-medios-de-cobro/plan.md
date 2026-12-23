@@ -18,13 +18,35 @@ planes de «Gastos y compras» y «La web arranca» (solicitud 380, abierta).
   trae el marco y el menú como dato, que ya esconde lo apagado. El negocio
   sin RUC no lo trae «La web arranca»: la situación tributaria es de «Dar
   acceso por invitación» (su T4), y el menú no la lee (RF-PLA-01).
-- **Dónde se elige el plan se confirma antes de T17.** La solicitud 381, abierta,
-  propone que al sistema se entre solo por invitación (RF-NEG-01). Si se une, la
-  dueña elige su plan al crear su acceso con la invitación, o lo fija el equipo
-  al invitarla. Lo decide DN con la fundadora. La entrega 1 no cambia: el
-  negocio nace igual con sus medios.
+- **Dónde se elige el plan ya tiene respuesta.** La solicitud 381 se unió: al
+  sistema se entra solo por invitación (RF-NEG-01). El plan aprobado de «Dar acceso
+  por invitación» dice que la dueña elige su plan y su situación al crear su acceso,
+  en «Su plan». Es lo que construye T17. (Cambio del 22-dic-2026: antes quedaba por
+  confirmar.)
 - **«Gastos y compras» espera a la entrega 1** (su decisión D9): usa la puerta
   de los medios antes de su T12.
+
+## En qué base vive
+
+Desde el 20-dic-2026 el ERP tiene su propia base, `coddvisor-gestion`, y las
+cuentas viven en la pública, `coddvisor-talento-comunidad`, que es también el
+registro (`../../propuestas/bases-por-producto.md`). Un administrador crea la
+del ERP en el paso 11 de esa propuesta. (Cambio del 22-dic-2026, paso 8: antes
+este plan suponía una sola base.)
+
+| Qué | Dónde vive | Carpeta de `paquetes/base/` |
+|---|---|---|
+| Las seis tablas de `tesoreria` (`medio_de_fabrica`, `medio_de_cobro`, `version_de_medios`, `cambio_de_medios`, `operacion` y `uso_de_medio`) y las tres de los módulos (`configuracion.modulo`, `modulo_de_fabrica` y `modulo_del_negocio`) | Son del ERP. Hoy están en las dos bases, porque se despacharon antes de separarlas. La pública las retira en el paso 11; hasta entonces no cambian de forma en ninguna | Ya despachadas. Una corrección de sus funciones va en `migraciones-comun/` hasta el paso 11, salvo `identidad.encender_modulo`, que va en `migraciones-gestion/` |
+| Los permisos de los medios y de los módulos (parte E) | En las dos: el registro los lee para dar accesos | Ya despachados. Otra fila de permisos iría en `migraciones-comun/` |
+| Los medios de fábrica del Perú | En la del ERP, y hasta el paso 11 también en la pública | Semilla: `sembrarMediosPeru`, que llaman `sembrarPeru` y `sembrarGestionPeru` |
+| Los medios y los módulos de cada negocio | En la del ERP. Se siembran cuando el negocio entra al ERP, no cuando nace (ver «Los medios nacen al entrar al ERP») | Los siembra la puerta, no una migración |
+| Lo que se ofrece al registrarse (parte L) | En el registro: se lee antes de que exista el negocio | `migraciones-talento-comunidad/`. La trae la T5 de «Dar acceso por invitación» |
+| La fila `ajustes` del menú (parte O) | En la del ERP, junto con el catálogo del menú | `migraciones-gestion/`, donde nace ese catálogo con la T5 de «La web arranca» |
+
+**Qué espera.** Lo hecho (T1 a T15) no cambia. T18, T19 y T20 no esperan a las
+dos bases. T17 sí: «Su plan» manda lo elegido a la ruta donde nace el negocio, la
+T28 de «Dar acceso por invitación», que espera a los pasos 9 y 12. Con ella
+esperan T21 y T22, que la necesitan.
 
 ## Lo que se construye
 
@@ -39,7 +61,7 @@ Entrega 1:
 | E | El permiso `tesoreria.medios_de_cobro` y el `configuracion.modulos`, solo del dueño | Migraciones B y F, filas de `identidad` | RF-NEG-05, RF-REG-01 |
 | F | Los módulos como datos: `configuracion.modulo` (código y si se puede apagar), `modulo_de_fabrica` (cuáles trae encendidos cada plan, con su fecha) y `modulo_del_negocio` (encendido o apagado, con su fecha), y su puerta `configuracion.anotar_modulo`, detrás de `identidad.encender_modulo`, que revisa el permiso | Migración `…_modulos_del_negocio.sql`, con el rol `coddvisor_puertas_configuracion` | RF-REG-03, RNF-CFG-02 |
 | G | Las reglas puras: `nombreComparable`, el medio que siempre está, `mediosAlCobrar`, `esperadoEnCaja` y `resumenPorMedio` sobre fotos de cobros | `modulos/tesoreria/dominio/` | RF-CAJ-01 |
-| H | Los pasos al abrir: la ruta que abre un negocio recibe del servidor una lista de pasos que corren en su misma transacción, y aquí siembran los medios y los módulos | `modulos/identidad/servidor/`, `aplicaciones/servidor/` | RF-CAJ-01, RF-REG-03 |
+| H | Los pasos al entrar: la ruta que abre o elige un negocio recibe del servidor lo que hace al entrar, que aquí siembra los medios y los módulos. Corre en la transacción de la base del ERP y se puede repetir | `modulos/identidad/servidor/`, `aplicaciones/servidor/` | RF-CAJ-01, RF-REG-03 |
 | I | Los contratos Zod y las rutas `/api/tesoreria/medios` (leer, agregar, cambiar, ordenar y eliminar) y `/api/modulos` (leer y encender o apagar), con 403, 404 y 409 | `modulos/tesoreria/contratos/` y `servidor/`, `modulos/identidad/servidor/` | RF-CAJ-01, RF-REG-03, RF-NEG-05 |
 | J | Los textos `tesoreria` y `configuracion` | `paquetes/textos/catalogo/es-PE/` | RNF-USA-01 |
 | K | VF-07: el nombre de un medio de cobro o de un módulo no se escribe en una condición del código | `herramientas/valores-fijos`, su prueba y su fila en `../../bases/03-nada-fijo-en-el-codigo.md` | RNF-CFG-01 |
@@ -48,10 +70,10 @@ Entrega 2:
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
-| L | Qué planes y qué situaciones se ofrecen al registrarse: `configuracion.plan_en_el_registro` (el plan, su orden y si está `disponible` o `proximamente`) y `situacion_en_el_registro` (lo mismo para cada situación tributaria dentro del plan), y la puerta que lo revisa al abrir | Migración `…_planes_en_el_registro.sql` | RF-PLA-01, RF-PLA-03 |
+| L | Qué planes y qué situaciones se ofrecen al registrarse: `configuracion.plan_en_el_registro` (el plan, su orden y si está `disponible` o `proximamente`) y `situacion_en_el_registro` (lo mismo para cada situación tributaria dentro del plan), y la puerta que lo revisa al abrir. Lo construye la T5 de «Dar acceso por invitación» | `paquetes/base/migraciones-talento-comunidad/` | RF-PLA-01, RF-PLA-03 |
 | M | El registro, «Su plan»: los planes y las situaciones, con lo que no está disponible deshabilitado y «Próximamente» | `aplicaciones/web` | RF-PLA-03, RNF-USA-01 |
 | N | Los componentes `Interruptor` y `ListaOrdenable` (subir y bajar con botones y teclado), con sus historias | `paquetes/ui-web`, con la skill `sistema-de-diseno` | RF-CAJ-01, RF-REG-03 |
-| O | Ajustes: «Medios de cobro», como en la maqueta, y «Módulos», con un interruptor por módulo. El menú de «La web arranca» esconde lo apagado: aquí no se escribe otro filtro. Ajustes trae la fila `ajustes` del catálogo del menú, sembrada por una migración de esta función: sin módulo, del pie (`es_del_pie`), `permisos` `'{}'`, con su motivo en el comentario de la fila: todo integrante entra a Ajustes, cada parte muestra lo que su rol puede (el encargado, el vendedor y el contador ven los medios; solo el dueño los cambia y enciende o apaga módulos) y la puerta de cada operación decide; ícono `ajustes`; `orden` 10; del pie (`es_del_pie`); `esta_en_la_barra` no; su `clave_de_texto` en `menu.json`, nombrada en `menu: [...]` del `registro.ts` de `identidad`; la ruta declara `pantalla: "ajustes"`. | `aplicaciones/web`, `paquetes/base/migraciones/` | RF-CAJ-01, RF-REG-01, RF-REG-03 |
+| O | Ajustes: «Medios de cobro», como en la maqueta, y «Módulos», con un interruptor por módulo. El menú de «La web arranca» esconde lo apagado: aquí no se escribe otro filtro. Ajustes trae la fila `ajustes` del catálogo del menú, sembrada por una migración de esta función: sin módulo, del pie (`es_del_pie`), `permisos` `'{}'`, con su motivo en el comentario de la fila: todo integrante entra a Ajustes, cada parte muestra lo que su rol puede (el encargado, el vendedor y el contador ven los medios; solo el dueño los cambia y enciende o apaga módulos) y la puerta de cada operación decide; ícono `ajustes`; `orden` 10; del pie (`es_del_pie`); `esta_en_la_barra` no; su `clave_de_texto` en `menu.json`, nombrada en `menu: [...]` del `registro.ts` de `identidad`; la ruta declara `pantalla: "ajustes"`. | `aplicaciones/web`, y `paquetes/base/migraciones-gestion/` para la fila del menú | RF-CAJ-01, RF-REG-01, RF-REG-03 |
 
 ## Decisiones
 
@@ -90,13 +112,23 @@ revisarlo solo en el servidor: un error del programa dejaría a un vendedor
 cambiar dónde cae la plata. Se rompe si la aplicación recibe permiso de
 ejecutar `configuracion.anotar_modulo`: lo mira una prueba.
 
-**Los medios nacen en la misma transacción.** La ruta que abre el negocio corre
-los pasos que le da el servidor después de `identidad.abrir_negocio`, que no se
-toca. Si uno falla, no queda negocio. Se descartó que identidad llamara a
-tesorería (círculo) y sembrar en la primera lectura (una lectura que escribe).
-Un negocio que nació en Talento recibe los suyos al elegirlo por primera vez en
-la web, con la misma puerta, que se puede repetir. Se rompe si un paso llama a
-un servicio de fuera: la transacción quedaría abierta esperándolo.
+**Los medios nacen al entrar al ERP.** Se decidió que el negocio nazca en el
+registro y que sus medios y sus módulos se siembren en la base del ERP cuando
+el negocio entra, con una puerta que se puede repetir. Son dos transacciones,
+porque una sola no puede tocar dos bases. Si la siembra falla, el negocio existe,
+nadie entra a una tienda sin medios, y volver a entrar la completa. Es lo que ya
+hace `darLoDeFabrica` (`aplicaciones/servidor/src/gestion.ts`) cada vez que una
+persona elige su negocio. Mientras el ERP corra sobre una sola base, como en las
+pruebas de hoy, las dos cosas van en la misma transacción, y la prueba «si la
+siembra falla, no queda negocio» (T11) sigue valiendo; la cambia el paso 12. Se
+descartó que identidad llamara a tesorería (círculo), sembrar en la primera
+lectura (una lectura que escribe) y que el registro escribiera en la base del ERP
+al nacer el negocio, porque Talento no puede tener ninguna llave del ERP. Se
+rompe si la siembra deja de poder repetirse, o si un paso llama a un servicio de
+fuera: la transacción quedaría abierta esperándolo. (Cambio del 22-dic-2026:
+antes nacían en la transacción que abre el negocio, y si uno fallaba no quedaba
+negocio. La decisión se llamaba «Los medios nacen en la misma transacción», y así
+la cita todavía `gestion.ts`.)
 
 **El Básico es el plan `gratis` que ya existe.** `configuracion.plan` ya tiene
 el plan de fábrica, `gratis`, y dos planes pagados de Talento. Se decidió usar
@@ -126,8 +158,10 @@ cobra sin avisar: por eso esa puerta es también la que entrega la copia del
 nombre y del destino, y sin ella no hay con qué guardar el cobro.
 
 **Cambiar lo de fábrica de un plan** es una fila nueva con su fecha, en las
-semillas del país o en una migración. La aprueba un administrador y rige para
-los negocios que se abren después.
+semillas del país. Hasta el paso 11 llega a las dos bases, porque las dos tienen
+esas tablas; después, solo a la del ERP, en `semillas-de-gestion.ts`. Nunca va en una
+migración: ninguna fila de un país vive ahí. La aprueba un administrador y rige para
+los negocios que entran al sistema por primera vez después.
 
 ## Pruebas
 
@@ -156,7 +190,7 @@ RF-CAJ-01:
 | «Transferencia» agregada a un plan: el negocio nuevo nace con ella, los de antes no | B |
 | Dos dueños a la vez: nadie pisa al otro | B, R (carreras) |
 | La misma operación dos veces se aplica una vez | B, R |
-| Si la siembra falla, no queda negocio | R |
+| Si la siembra falla, no queda negocio (con una sola base). Con dos, el negocio existe, nadie entra a medias y volver a entrar completa la siembra: esa prueba la trae la ficha (paso 12) | R |
 | Un negocio no ve los medios de otro | B, R |
 
 RF-REG-03:
@@ -200,7 +234,8 @@ pasó y qué hacer (R, P).
   red se acepta con su copia, aunque el medio hoy esté apagado.
 - **Otra función toca el mismo esquema.** «Gastos y compras» también reemplaza
   `nucleo.rol_de_puertas` y cambia la fila de tesorería en 05. Quien una después
-  pone al día su migración con la de antes.
+  pone al día su migración con la de antes. Esa función es de cada base (BD-14):
+  la versión del ERP va en `migraciones-gestion/`, nunca en una común.
 - **La entrega 2 depende de dos funciones de otras personas.** Si se atrasan, la
   1 ya sirve a Gastos, y el dueño usa los medios de fábrica.
 - **Una persona sin ayuda.** Cada rechazo dice qué hacer (EX-04). Apagar

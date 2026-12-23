@@ -315,24 +315,24 @@ corregido o anotado con su motivo en la solicitud de 4a.
   por el RUC y de no publicado con su motivo, según el papel de cada
   persona. Necesita: T62. Cumple: EX-08, EX-10. Hecho cuando: los casos de
   T60 pasan sin la marca. (hecha por FA, 2026-12-16)
-- [ ] T64 Publicar, 1: una sola pantalla con sus pasos numerados y «Así se
+- [x] T64 Publicar, 1: una sola pantalla con sus pasos numerados y «Así se
   verá» al lado, con la misma tarjeta de la lista. Necesita: T36. Cumple:
-  EX-08. Hecho cuando: «Así se verá» cambia mientras se escribe.
-- [ ] T65 Publicar, 2: varias opciones, el oficio, «Pide experiencia»,
+  EX-08. Hecho cuando: «Así se verá» cambia mientras se escribe. (hecha por FA, 2026-12-22)
+- [x] T65 Publicar, 2: varias opciones, el oficio, «Pide experiencia»,
   guardar sin publicar, los errores por opción y el mínimo que decide el
   servidor, con la versión del aviso. Necesita: T64. Cumple: EX-08, EX-12.
   Hecho cuando: las pruebas de publicar pasan con el mismo número de
-  `expect`.
-- [ ] T66 Publicar, 3: la vista de solo lectura de lo publicado, en
+  `expect`. (hecha por FA, 2026-12-22)
+- [x] T66 Publicar, 3: la vista de solo lectura de lo publicado, en
   revisión, pausado o sin permiso, «Publicar otra vez» del pausado, y
   cerrar. Necesita: T65. Cumple: EX-08. Hecho cuando: las pruebas de volver
-  a publicar y de cerrar pasan.
-- [ ] T67 Datos al límite en Mis avisos y en Publicar: el puesto de 120
+  a publicar y de cerrar pasan. (hecha por FA, 2026-12-22)
+- [x] T67 Datos al límite en Mis avisos y en Publicar: el puesto de 120
   caracteres y 20 opciones, a 360 y a 1280 px. Necesita: T63, T66. Cumple:
-  EX-18. Hecho cuando: `datos-al-limite.e2e.ts` pasa en las dos pantallas.
-- [ ] T68 La revisión de pantallas de esta solicitud. Necesita: T61, T67.
+  EX-18. Hecho cuando: `datos-al-limite.e2e.ts` pasa en las dos pantallas. (hecha por FA, 2026-12-22)
+- [x] T68 La revisión de pantallas de esta solicitud. Necesita: T61, T67.
   Cumple: EX-18. Hecho cuando: cada hallazgo está corregido o anotado con su
-  motivo.
+  motivo. (hecha por FA, 2026-12-22)
 
 ## Solicitud 6b: el negocio, 2
 
@@ -394,9 +394,9 @@ corregido o anotado con su motivo en la solicitud de 4a.
   está fuera de alcance o de la sección 5. Necesita: T80. Cumple: EX-08.
   Hecho cuando: la solicitud lleva la lista de diferencias, y cualquiera
   puede repetirla.
-- [ ] T83 La medición del toque con `medir.ts`, y en un A16 o un A07 de
+- [x] T83 La medición del toque con `medir.ts`, y en un A16 o un A07 de
   verdad si hay uno. Cumple: EX-20. Hecho cuando: la mediana y el 95 % de
-  cada toque quedan anotados, con 200 ms como meta.
+  cada toque quedan anotados, con 200 ms como meta. (hecha por FA, 2026-12-22)
 - [ ] T84 La prueba sin ayuda: una persona postula desde el celular, y una
   dueña publica y responde. Se mira la barra de postular junto a la de
   pestañas a 360 px. Cumple: EX-18, EX-26. Hecho cuando: `postular.e2e.ts` y

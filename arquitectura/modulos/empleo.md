@@ -76,7 +76,7 @@ De la persona (clase `persona`):
 | `empleo.entrevista` | Las citas, en el local o por llamada. Una vigente por postulación, con un índice único parcial |
 | `empleo.celular_visto` | Cada vez que el negocio vio el celular: la persona lo ve en Mis postulaciones (decisión del 7-dic-2026) |
 | `empleo.silencio` | Si la persona silenció una conversación. El negocio no lo sabe |
-| `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe ni le propone entrevistas |
+| `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe, no le propone entrevistas ni ve sus postulaciones, y ella no postula a sus avisos (desde R28) |
 | `empleo.postulacion_vista` | Quién leyó cada postulación, cuándo y por qué puerta. La escribe la puerta de lectura antes de entregar |
 | `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado |
 
@@ -85,7 +85,7 @@ Del plano de control:
 | Tabla | Qué guarda |
 |---|---|
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
-| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso |
+| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso. Un aviso retirado guarda además qué versión se retiró (desde R28) |
 | `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
@@ -223,8 +223,9 @@ muestran solo los avisos de los locales donde la cuenta publica o revisa hoy
 (`identidad.locales_con_permiso`): un vendedor no ve ninguno, ni los
 borradores, y un encargado, los de su local (R6).
 
-Público: `GET /api/talento/publico/avisos` (por cursor, con caché en el
-borde), `GET /api/talento/publico/avisos/{id}` (acepta también la dirección),
+Público: `GET /api/talento/publico/avisos` (por cursor; la función la marca
+para guardarse 60 segundos, pero hoy la puerta no la guarda en el borde: vea
+«La puerta de Cloudflare», punto 5), `GET /api/talento/publico/avisos/{id}` (acepta también la dirección),
 `GET /api/talento/publico/cabeceras/{referencia}` (lo que se lee al compartir
 el enlace, ver «La dirección») y
 `POST /api/talento/publico/avisos/{id}/reportes` (con sesión o sin ella,
@@ -287,34 +288,67 @@ texto: eso lo hace el servidor, que escapa todo.
 
 ## La puerta de Cloudflare: el diseño escrito
 
-Se escribe ahora (crítica C6) y se construye cuando exista el entorno alojado.
-Su construcción es condición para abrir, no para construir la ola.
+Está construida desde R9 (T37, T38 y T42) y publica la web real desde el
+16-dic-2026. (Cambio del 22-dic-2026, R9 T50: antes decía que se escribía
+ahora, por la crítica C6, y se construiría más adelante, con el servidor en
+otro proveedor, lo público guardado en el borde, el origen revisado también en
+la puerta y el secreto cambiado sin corte.)
 
 `coddvisor-talento` es un Worker de Cloudflare delante de
-talento.coddvisor.com. Sirve la web de `aplicaciones/talento` y pasa `/api` al
-servidor de Fly en São Paulo.
+talento.coddvisor.com. Sirve la web de `aplicaciones/talento` y pasa `/api` a
+la función «talento» de Supabase, en São Paulo (sa-east-1): «Desplegar
+Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 
-1. **El secreto compartido.** La puerta agrega a cada pedido que pasa al
-   servidor una cabecera con un secreto que solo conocen ella y el servidor.
-   Vive en los secretos de Cloudflare y de Fly, nunca en el repositorio
-   (RNF-SEG-02), y se puede rotar con dos valores vigentes a la vez.
-2. **El servidor rechaza lo que no trae la puerta.** Todo pedido a `/api` sin
-   el secreto, o con uno que no coincide, responde 403 antes de abrir la base,
-   como el servicio del sistema (R9, decisión 2).
-   Así nadie llega al servidor saltándose la puerta, sus frenos y su caché.
+1. **El secreto compartido.** La puerta agrega a cada pedido que pasa a la
+   función una cabecera con un secreto que solo conocen ella y la función, y
+   otra con la IP de la persona. Vive en los secretos de Cloudflare y de la
+   función, nunca en el repositorio (RNF-SEG-02). Es siempre el mismo:
+   `TALENTO_REPARTIDOR_SECRETO`, del entorno «talento» de GitHub, que genera y
+   guarda un administrador; cada publicación lo escribe en los dos lados.
+   Desde el 22-dic-2026: antes nacía uno nuevo en cada publicación, `/api`
+   respondía 403 de 18 a 31 segundos en cada una y, si fallaba después de
+   guardarlo, hasta la siguiente (el 17-dic unos 15 minutos y el 22-dic, 21).
+   La puerta acepta un solo valor, así que el día que se cambie (por una fuga,
+   por ejemplo) `/api` responde 403 entre que se guarda y se publica el Worker.
+   Se cambia poniendo el nuevo en GitHub y corriendo «Desplegar Talento real»;
+   si no se corre, lo aplica la siguiente unión que publique, y si la corrida
+   no llega a publicar (main en rojo, por ejemplo), sigue valiendo el
+   anterior. El costo de que no cambie solo: uno filtrado vale hasta que
+   alguien lo cambie, y quien lo tenga puede llamar a la función diciendo la IP
+   que quiera.
+   Cambiarlo sin corte, con dos valores vigentes a la vez, sigue en la lista
+   para abrir con su señal: antes de ponerle una fecha fija de cambio
+   (`../talento/propuestas/talento.md`, lo decidido el 17-dic-2026 sobre la
+   apertura, punto 9).
+2. **La función rechaza lo que no trae la puerta.** Todo pedido a `/api` sin
+   el secreto, o con uno que no coincide, responde 403 antes de abrir la base
+   (`aplicaciones/servidor/src/puerta.ts`), como el servicio del sistema (R9,
+   decisión 2). Así nadie llega a la función por su dirección pública de
+   Supabase saltándose la puerta y sus frenos.
 3. **La cookie.** `__Host-coddvisor-talento`: HttpOnly, Secure, SameSite=Lax,
    `Path=/` y sin `Domain`, así queda atada a talento.coddvisor.com y ningún
    otro subdominio de Coddvisor la recibe ni la pisa. La puerta no la lee ni la
    cambia: pasa.
 4. **El origen revisado.** Todo pedido que cambia algo (POST, PUT, PATCH,
-   DELETE) trae `Origin` igual al de Talento, o se rechaza en la puerta y otra
-   vez en el servidor. El regreso de Google solo vuelve a ese origen.
-5. **La caché.** Solo `/api/talento/publico/*` se guarda en el borde. Lo
-   demás pasa sin guardarse, y el servidor responde `private, no-store`.
+   DELETE) trae `Origin` igual al de Talento, o la función lo rechaza con 403
+   (`aplicaciones/servidor/src/app.ts`). La puerta no lo revisa: lo pasa tal
+   cual. Revisarlo también en la puerta quedó fuera de R21, porque ya lo hace
+   la función (`../talento/rondas/r21-la-apertura/especificacion.md`, «Fuera
+   de alcance»). El regreso de Google solo vuelve a ese origen.
+5. **La caché.** Hoy la puerta no guarda en el borde nada de lo que se pide a
+   `/api`, y a todo lo que sale de ahí le pone `private, no-store`, también a
+   lo público. La función responde `public, max-age=60, s-maxage=60` a lo
+   público que salió bien, y `private, no-store` a todo lo privado y a todo
+   error. La puerta solo guarda 60 segundos la cabecera de un aviso
+   compartido, que pide ella misma para armar la página (arriba). Guardar
+   `/api/talento/publico/*` en el borde salió de la lista para abrir con su
+   señal: cuando las llamadas del mes pasen de la mitad de lo que incluye el
+   plan (el mismo punto 9 del 17-dic-2026).
 6. **Lo que la puerta no guarda.** No anota cuerpos de pedidos, cookies ni
-   cabeceras de autorización en sus registros. Cuenta en la lista de quién
-   recibe datos (RNF-PRI-03) y en el inventario de dónde quedan datos de una
-   persona.
+   cabeceras de autorización en sus registros. Cloudflare está en la lista de
+   quién recibe datos (RNF-PRI-03). El inventario de dónde quedan datos de una
+   persona todavía no existe: lo trae la primera entrega de R21 (RNF-PRI-06), y
+   la puerta entra en él.
 
 ## Lo que se decidió al construir R2 (7-dic-2026)
 
@@ -575,6 +609,32 @@ Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
 - **Pendiente para la solicitud 5.** El contrato del servidor y la web
   todavía no conocen `aviso_cerrado` ni `aviso_vencido` en la lista de
   situaciones: la base ya entrega la lectura, la pantalla la muestra después.
+
+## Retirar y bloquear cortan el acceso (R28, 22-dic-2026)
+
+Plan: `../talento/rondas/r28-retirar-y-bloquear-cortan-el-acceso/`. Falta su
+T3 (lo que la base cuida del ciclo), que espera una decisión.
+
+- **El corte del retiro va por versión, no por hora.** Al retirar,
+  `resolver_revision` guarda en `control.revision_del_equipo` la versión que
+  estaba a la vista (`numero_de_version_retirada`). Lo enviado a esa versión o
+  a una anterior queda cerrado para el negocio para siempre, también lo que
+  entraba en ese momento. Volver a publicar es otra versión: lo nuevo se lee.
+- **Dos preguntas, cada una en un solo lugar.**
+  `empleo.retirada_por_el_equipo(negocio, aviso, versión)` dice si se retiró;
+  `empleo.la_ve_el_negocio(negocio, postulación)` es la condición entera de
+  toda lista o cuenta del negocio: ni retirada, ni olvidada, ni quitada, ni de
+  una versión retirada, ni de quien lo bloqueó. Una cuenta que no la use
+  delata el bloqueo.
+- **Qué responde cada puerta.** Con el aviso retirado, toda puerta del negocio
+  da CV174 y la persona que escribe, CV175. Con el negocio bloqueado, leer,
+  responder, los mensajes y el seguimiento dan CV064, como si no existiera;
+  escribir y proponer siguen con CV080. Postular a un negocio bloqueado da
+  CV176, antes de contar el cupo. Si pasan las dos cosas, el negocio lee el
+  retiro y la persona, que ella lo bloqueó (CV081).
+- **Una puerta nueva se revisa.** `todas-las-puertas-del-negocio.test.ts` saca
+  del catálogo de la base toda función que la aplicación llama con un id, o
+  que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó.
 
 ## Lo que no hace
 

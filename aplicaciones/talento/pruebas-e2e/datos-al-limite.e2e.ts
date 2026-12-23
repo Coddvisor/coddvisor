@@ -1,6 +1,6 @@
 // Los datos al límite (EX-18): con lo más largo que el servidor acepta, nada se sale de su caja ni se
-// parte donde no debe, a 360 y a 1280 px. Por ahora, Mis avisos y Una postulación; cada pantalla suma
-// aquí su caso.
+// parte donde no debe, a 360 y a 1280 px. Por ahora, Mis avisos, Publicar y Una postulación; cada pantalla
+// suma aquí su caso.
 import {
   type Catalogos,
   type Conversacion,
@@ -11,6 +11,7 @@ import {
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar, puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
+import { irAPublicar, vista } from "./publicar-ayudas.ts";
 
 // Cada texto largo termina en una palabra de 40 caracteres sin espacios, con su propia letra: es lo más
 // difícil de partir, y la letra dice cuál se salió de su caja.
@@ -245,5 +246,30 @@ for (const ancho of [360, 1280]) {
         titulo.x >= caja.x - 0.5 &&
         titulo.x + titulo.width <= caja.x + caja.width + 0.5,
     ).toBe(true);
+  });
+}
+
+for (const ancho of [360, 1280]) {
+  test(`RF-TAL-03, EX-18: publicar un puesto de 120 caracteres con 20 opciones, a ${ancho} px`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await irAPublicar(page, ancho === 360 ? "duenaPublicarEnCelular" : "duenaPublicarAncho");
+    const puesto = `${"Ayudante de cocina y atención ".repeat(4).slice(0, 80)}${"p".repeat(40)}`;
+    await page.getByLabel(texto("talento.editor.puesto")).fill(puesto);
+    const agregar = page.getByRole("button", { name: texto("talento.editor.agregar_opcion") });
+    for (let i = 1; i < 20; i++) await agregar.click();
+    const sueldos = page.getByLabel(texto("talento.editor.sueldo"));
+    for (let i = 0; i < 20; i++) await sueldos.nth(i).fill("999999999");
+    const sinDesliz = async () =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        ancho,
+      );
+    await sinDesliz();
+    await expect(vista(page)).toContainText(puesto);
+    await page.getByRole("button", { name: texto("talento.editor.guardar") }).click();
+    await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();
+    await sinDesliz();
   });
 }

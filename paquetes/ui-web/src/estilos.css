@@ -24,4 +24,13 @@
       scroll-padding-block-end: var(--size-tabbar);
     }
   }
+  /* Y con la barra de la acción fija al pie de una página, tampoco debajo de ella. */
+  html:has([data-barra-de-accion]) {
+    scroll-padding-block-end: var(--size-actionbar);
+  }
+  html:has([data-barra-de-abajo]):has([data-barra-de-accion]) {
+    @variant max-desktop {
+      scroll-padding-block-end: calc(var(--size-tabbar) + var(--size-actionbar));
+    }
+  }
 }

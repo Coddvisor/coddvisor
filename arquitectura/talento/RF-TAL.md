@@ -27,20 +27,31 @@ aquí, que son los principios 2, 8 y 9.)
    `aplicaciones/talento/` o `modulos/empleo/` que no nombra un RF-TAL.
 2. Nada automático decide sobre personas. Ninguna regla ni inteligencia
    artificial ordena, filtra ni esconde a quien postula. Se comprueba:
-   RF-TAL-21, con su prueba todavía por escribir.
+   RF-TAL-21, en `aplicaciones/servidor/pruebas/nada-automatico.test.ts`.
+   (Cambio del 22-dic-2026, papel al día: antes decía «con su prueba todavía
+   por escribir»; la prueba existe desde el 12-dic-2026, R10 T27.)
 3. Los datos son de la persona. El negocio ve solo lo que ella envió, y
    olvidarla se cumple entero. Se comprueba: RF-TAL-10, 11, 16 y 20.
 4. Un aviso que discrimina no se publica. Se comprueba en parte: hoy
    cualquiera lo reporta y el equipo lo retira (RF-TAL-17). Que no llegue a
-   publicarse llega en su propia ronda, antes de abrir. (Cambio del
-   17-dic-2026: antes decía R9, que no lo trae.)
+   publicarse llega con R22 (`rondas/r22-contra-el-abuso/`, RF-TAL-36), antes
+   de abrir al público. (Cambio del 17-dic-2026: antes decía R9, que no lo
+   trae. Cambio del 22-dic-2026, papel al día: decía «en su propia ronda»; esa
+   ronda es R22.)
 5. El sueldo, a la vista y nunca bajo el mínimo. Se comprueba: RF-TAL-03.
+   Queda un hueco conocido, guardado como falla esperada en
+   `paquetes/base/pruebas/minimo-con-dias-migracion.test.ts`: si el mínimo
+   sube mientras el aviso espera al equipo, al aprobarlo queda visible por
+   debajo del mínimo nuevo. RF-TAL-03 todavía no tiene ese caso y ninguna
+   ronda lo cierra. (Nota del 22-dic-2026, papel al día.)
 6. A quien busca trabajo nunca se le cobra; paga el negocio. Se
-   comprueba: RF-TAL-22, con su prueba todavía por escribir.
+   comprueba: RF-TAL-22, en `aplicaciones/servidor/pruebas/no-se-cobra.test.ts`.
+   (Cambio del 22-dic-2026, papel al día: antes decía «con su prueba todavía
+   por escribir»; la prueba existe desde el 12-dic-2026, R10 T28.)
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
    número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
-   y el peso de cada página, RF-TAL-27. El borrador que se guarda sin red
-   todavía no se comprueba.
+   y el peso de cada página, RF-TAL-27. Lo que tarda un toque se mide aparte
+   (RF-TAL-41). El borrador que se guarda sin red todavía no se comprueba.
 8. El primer día no se cuenta fuera de Talento. Todavía no se comprueba:
    llega con el primer día, en R12.
 9. La valoración y los motivos los ven solo la persona y ese negocio. Se
@@ -70,6 +81,12 @@ cambiarlos: ni Talento ni el sistema, que comparten la cuenta, tienen una
 puerta para editarlos. (Cambio del 20-dic-2026, a aprobar por la fundadora:
 antes, la regla no lo decía, y la ruta de la librería de cuentas que los
 cambia seguía abierta.)
+Lo que deja empezar a entrar no dura en la base más que la entrada. Empezar a
+entrar tiene su propio tope por conexión, y una IPv6 cuenta por su red /64:
+pasado el tope, la base no guarda nada. Unir otra cuenta de Google no existe.
+(Cambio del 22-dic-2026, R32, a aprobar: antes, la verificación de entrada
+quedaba en la base para siempre, y solo el freno general acotaba cuántas veces
+se empezaba a entrar.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -85,6 +102,17 @@ cambia seguía abierta.)
   que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
 - Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
   vez, entonces no abre la sesión.
+- Dado una entrada que empezó y no terminó, o que ya se usó, cuando pasa el
+  rato que sigue a su vencimiento, entonces la base no guarda nada de ella; y
+  quien vuelve de Google antes de que venza termina de entrar.
+- Dado una conexión que ya empezó a entrar tantas veces como su tope, cuando
+  empieza otra vez, entonces la persona lee que hay demasiados intentos y
+  cuánto esperar, y la base no guarda nada; desde otra conexión se entra como
+  siempre.
+- Dadas dos direcciones IPv6 de la misma red /64, cuando empiezan a entrar,
+  entonces comparten el tope.
+- Dado una persona con la sesión abierta, cuando pide unir otra cuenta de
+  Google, entonces no existe la ruta y la base no guarda nada.
 - Dado un regreso que apunta a otro sitio, cuando termina la entrada, entonces
   la persona vuelve al origen de Talento.
 - Dado que Google no responde, cuando la persona intenta entrar, entonces la
@@ -456,6 +484,12 @@ su número, y ese número tiene que seguir diciendo lo que la persona aceptó.
 Cambiar el texto es crear una versión nueva. (Cambio del 20-dic-2026, a aprobar
 por la fundadora: antes, la regla no lo decía y nada impedía cambiar el texto
 de una versión ya aceptada.)
+Quien toca Postular sin sesión entra (RF-TAL-01) y vuelve al mismo aviso, en
+el mismo paso: la entrada le dice a qué puesto va a postular. El regreso se
+arma solo con el número de un aviso y lleva a la ficha de ese aviso en
+Talento; nunca usa una dirección que llegó escrita en el pedido. (Cambio del
+20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, entrar llevaba
+siempre a la cuenta y el aviso se perdía.)
 
 **De fábrica.** La edad mínima de la política de Talento es un dato con fecha
 que cambia un administrador del repositorio; la de la ley viene del paquete
@@ -482,6 +516,13 @@ del país.
 - Dado una versión del consentimiento que ya existe, cuando cambia su texto
   sin crear una versión nueva, entonces la prueba falla; y toda versión del
   catálogo tiene su texto congelado.
+- Dado una persona sin sesión que toca Postular en un aviso, cuando entra con
+  Google, entonces vuelve a ese aviso y sigue el paso de postular; si su perfil
+  está incompleto, va al perfil y de ahí al mismo aviso; si ya había
+  postulado a ese aviso, la ficha lo dice y no le pide postular otra vez.
+- Dado una entrada que recibe, en lugar del número de un aviso, una dirección
+  u otro texto, cuando termina, entonces la persona va a su cuenta y nunca a
+  lo que venía escrito.
 
 ## RF-TAL-09 Mis postulaciones y retirar
 
@@ -496,6 +537,15 @@ tal como estaban, aunque el negocio corrija, cierre o retire el aviso, y el
 negocio del aviso con su nombre público; el de un RUC de persona natural
 nunca sale (RF-TAL-07). (Cambio del 17-dic-2026, R26, a aprobar por la
 fundadora: antes, la postulación no decía ni el pago ni el negocio.)
+En la lista, sin abrir cada una, la persona ve si tiene una entrevista
+propuesta por responder o una aceptada, con su día y su hora, y si el último
+mensaje de la conversación es del negocio. Cada fila dice una sola cosa, en
+este orden: la entrevista por responder, el mensaje del negocio, la
+entrevista aceptada. Una entrevista cuya hora ya pasó no se marca. Una
+conversación silenciada, o con un negocio que la persona bloqueó, no marca
+sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
+20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, la lista decía solo
+la situación y había que abrir cada postulación para ver una invitación.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -512,6 +562,17 @@ fundadora: antes, la postulación no decía ni el pago ni el negocio.)
   viendo el pago y las horas de la opción a la que postuló.
 - Dado un aviso de un negocio con RUC de persona natural, cuando la persona
   abre su postulación, entonces ve «Negocio de una persona» y nunca un nombre.
+- Dado una postulación con una entrevista propuesta, cuando la persona abre
+  Mis postulaciones, entonces esa fila dice que tiene una entrevista por
+  responder, con su día y su hora en el huso del local.
+- Dado una entrevista aceptada, entonces la fila dice su día y su hora; dado
+  una cancelada, o una propuesta o aceptada cuya hora ya pasó, la fila ya no
+  la marca.
+- Dado una entrevista propuesta y un mensaje del negocio sin responder,
+  entonces la fila dice la entrevista.
+- Dado una conversación cuyo último mensaje es del negocio, entonces la fila
+  lo marca; cuando la persona responde, deja de marcarlo. Si la conversación
+  está silenciada, no lo marca.
 
 ## RF-TAL-10 El negocio ve la copia, nunca el perfil
 
@@ -889,8 +950,16 @@ las postulaciones que el aviso recibió hasta ese momento, ni lee su
 conversación, y lee que el equipo retiró el aviso; eso sigue aunque el aviso
 vuelva a publicarse. (Cambio del 20-dic-2026, R28, aprobado por FA el
 22-dic-2026: antes, retirar no cortaba lo que el negocio leía ni su
-conversación.) Si el negocio vuelve a publicar un aviso retirado, espera otra
-vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
+conversación.) El equipo puede retirar un aviso con un reporte pendiente
+aunque el negocio ya lo haya cerrado, haya vencido o se esté corrigiendo, y
+retirarlo corta lo mismo. El caso le muestra el texto que se reportó, y si
+reporta quien postuló, también el que aceptó al postular, aunque el negocio lo
+haya cambiado después, y dice cómo está el aviso ahora. Un
+reporte a un aviso ya retirado se suma al caso que lo retiró. (Cambio del
+22-dic-2026, R34, a aprobar por la fundadora: antes, un aviso cerrado solo se
+podía desestimar, y cerrar a tiempo evitaba el corte.) Si el negocio vuelve a
+publicar un aviso retirado, espera otra vez al equipo, como un primer aviso.
+«Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
 Reportar no deja marca en el aviso ni en nada que lea el negocio. El caso
 queda escrito con lo que pasó: desestimado, o retirado por el equipo, que no
@@ -970,6 +1039,23 @@ dirección aparte.)
   su seguimiento, entonces se rechaza y lee que el equipo retiró el aviso; y
   si el aviso vuelve a publicarse, esa postulación sigue cerrada para el
   negocio, mientras una que llega después se lee como siempre.
+- Dado un aviso reportado que el negocio cerró, o un reporte que llega después
+  del cierre, cuando el equipo lo retira, entonces el corte y la cancelación de
+  sus entrevistas son los mismos que con el aviso a la vista.
+- Dado un aviso reportado que el negocio cierra en el mismo instante en que el
+  equipo lo retira, entonces queda retirado, con el mismo corte y las mismas
+  entrevistas canceladas en los dos órdenes.
+- Dado un aviso reportado que el negocio cerró, cuando el equipo desestima el
+  reporte, entonces nada cambia para el negocio.
+- Dado un aviso que el negocio cambió después del reporte, cuando el equipo
+  abre el caso, entonces lee el texto que se reportó y que después cambió.
+- Dado un aviso que el negocio corrigió y volvió a publicar, cuando quien
+  postuló al texto de antes lo reporta desde Mis postulaciones, entonces el
+  equipo lee el texto que esa persona aceptó y el de ahora, sin saber quién es.
+- Dado un aviso retirado que no volvió a publicarse, cuando llega otro reporte,
+  entonces se suma al caso que lo retiró y no abre otro.
+- Dado un aviso con un reporte pendiente, cuando el negocio lo cierra, entonces
+  lee lo mismo que si no lo tuviera.
 - Dado un caso, cuando el equipo lo lee, entonces no sabe quién reportó.
 - Dado un reporte, entonces la fila del aviso, su cara pública y el motivo
   quedan como estaban: nada que lea el negocio cambia.
@@ -1066,7 +1152,8 @@ en un caso resuelto (180) y los de la cuenta de un pedido de RF-TAL-38 resuelto
   corre el trabajo, entonces queda vacía con sus mensajes, sus entrevistas y
   su historia, y una postulación reciente no cambia.
 - Dado un aviso cerrado antes de vencer, entonces el plazo cuenta desde que
-  se cerró.
+  se cerró, también si el equipo lo retira después (cambio del 22-dic-2026,
+  R34, a aprobar por la fundadora).
 - Dado un plazo distinto para un país desde una fecha, entonces vale para los
   avisos de ese país desde esa fecha.
 - Dada una postulación vista hace más que el plazo, entonces la vista deja de
@@ -1175,6 +1262,11 @@ vez.
 - Dos cierres a la vez, o un pedido repetido con el mismo número de operación,
   cierran y avisan una sola vez. Si la persona se retira en el mismo instante,
   vale lo que llegó primero.
+- Cerrar no evita ni deshace un retiro del equipo (RF-TAL-17): un aviso
+  retirado sigue retirado aunque el negocio lo cierre, y retirarlo termina su
+  plazo para corregir. Quien ya había leído «El aviso se cerró» lo sigue
+  leyendo. (Cambio del 22-dic-2026, R34, a aprobar por la
+  fundadora: antes, la regla no lo decía.)
 
 Cambia tres reglas de R4 para quien sigue en Me interesa en un aviso cerrado o
 vencido: el negocio sigue viendo esas postulaciones, la conversación sigue y
@@ -1225,6 +1317,10 @@ cambia un administrador del repositorio.
 - Dado una persona que se retira en el mismo instante en que el negocio
   cierra, entonces su postulación queda en una sola de las dos, la que llegó
   primero.
+- Dado un aviso que el equipo retiró, cuando el negocio lo cierra, entonces
+  sigue retirado con su motivo y el negocio lee que el equipo lo retiró.
+- Dado un aviso cerrado para corregir, cuando el equipo lo retira, entonces su
+  plazo para corregir termina y volver a publicarlo espera al equipo.
 
 ## RF-TAL-24 El equipo ve las cifras de Talento, nunca a una persona
 
@@ -2195,6 +2291,47 @@ a aprobar por la fundadora.)
   parte «reclamos de un RUC», o uno que se sumó desde el panel (RF-NEG-12),
   cuando pide la cola de pedidos o decide uno, entonces se rechaza.
 
+## RF-TAL-39 El negocio ve qué espera su respuesta
+
+Ola: 5
+
+**La regla.** En Mis avisos, cada aviso dice, sin abrir nada, cuántas
+postulaciones esperan su primera respuesta y en cuántas conversaciones
+abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Son solo
+dos números por aviso: ningún nombre, ninguna copia y ningún dato de una
+persona. Contar no es leer: no pasa por la puerta de RF-TAL-10, no anota
+vistas ni gasta lecturas del día, porque no entrega ninguna postulación. Cada
+integrante ve los números solo de los avisos de los locales donde revisa
+postulantes (RF-TAL-18); quien solo publica no los ve. Los números cuentan
+las mismas postulaciones que muestra la lista de quienes postulan a ese
+aviso, con la misma regla, ni una más ni una menos: lo que sale de la lista
+(lo retirado, lo olvidado) deja de contar al mismo tiempo. Así nunca dejan
+saber algo que la lista no diga, como si una persona silenció la
+conversación o bloqueó al negocio (RF-TAL-13). (Escrito el 20-dic-2026, R30,
+aprobado por FA el 22-dic-2026.)
+
+**De fábrica.** Nada: es igual para todo negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso con tres postulaciones sin respuesta, cuando el negocio abre
+  Mis avisos, entonces ese aviso dice 3, y su cupo de lecturas del día no
+  baja ni se anota ninguna vista.
+- Dado que el negocio responde una de ellas, cuando vuelve a Mis avisos,
+  entonces dice 2.
+- Dado una persona que retira su postulación, entonces deja de contar.
+- Dado una conversación en Me interesa cuyo último mensaje es de la persona,
+  entonces cuenta en su aviso; cuando el negocio responde, deja de contar.
+- Dado una persona que silenció la conversación, entonces los números son los
+  mismos que si no lo hubiera hecho.
+- Dado cualquier aviso, entonces cada número es igual a lo que muestra la
+  lista de quienes postulan a ese aviso, también cuando la persona bloqueó al
+  negocio.
+- Dado un integrante con permiso en un solo local, entonces no ve los números
+  de los avisos de otro local, ni pasando su número en el pedido.
+- Dado un integrante que publica en un local pero no revisa postulantes,
+  entonces no ve los números de los avisos de ese local.
+
 ## RF-TAL-40 Buscar avisos por oficio y distrito, y ver todos los suyos
 
 Ola: 5
@@ -2264,3 +2401,83 @@ RF-TAL-39 y pasó a RF-TAL-40 el mismo día, porque la solicitud de R30 ya
 usaba el 39. Antes, buscar y
 filtrar estaba fuera de R12 como ronda propia, y Mis avisos traía a lo más
 200 avisos, sin decirlo.)
+
+## RF-TAL-41 Cuánto tarda la web en responder a un toque
+
+Ola: 5
+
+**La regla.** Lo que tarda Talento en responder a un toque se mide siempre
+igual, para poder comparar una medición con la siguiente (EX-20). La medición
+corre a 360 px, con la CPU frenada cuatro veces y una red de 1,6 Mbps con 150
+ms de ida y vuelta. De cada toque se dice la mediana y el 95 %, frente a una
+meta de 200 ms o menos, y un toque cumple solo si cumplen los dos. Se dan dos
+tiempos por separado: hasta el siguiente cuadro y hasta que se ve el
+resultado. Sin medidas no hay cifra: se dice, no se pone un cero.
+
+Este requerimiento comprueba que la cuenta esté bien hecha, no que la web
+llegue a la meta. La medición no corre en `pnpm verificar`, porque varía de
+una máquina a otra: se anota con su fecha y sus condiciones. Una computadora
+frenada no es un teléfono: solo lo confirma una medición en uno de verdad.
+
+**De fábrica.** Nada: es igual para todos. Las condiciones y la meta están en
+un solo lugar, `aplicaciones/talento/herramientas/medicion.ts`, y las cambia
+una solicitud revisada.
+
+**Casos que cubre su prueba:**
+
+- Dado las medidas de un toque en cualquier orden, cuando se resumen,
+  entonces salen su mediana y su 95 %, y la lista no cambia.
+- Dado un toque sin medidas, o con una que es negativa o no es un número,
+  entonces se rechaza y no se inventa una cifra.
+- Dado un toque de 200 ms justos, entonces cumple la meta; con 201 ms, no.
+- Dado un toque con la mediana dentro de la meta y el 95 % fuera, entonces
+  la tabla dice que no cumple.
+- Dado la medición, entonces usa las condiciones de esta regla, y la red se le
+  pasa al navegador en bytes por segundo, no en bits.
+
+(Escrito el 22-dic-2026, a aprobar por la fundadora: las pruebas de la
+medición del toque de R12, T83, no nombraban ningún requerimiento de Talento.
+Queda por decidir cuál de los dos tiempos se compara con la meta de EX-20.)
+
+(RF-TAL-42, la portada en Mis avisos, se descartó el 23-dic-2026 con R33 en
+pausa, y no se vuelve a usar.)
+
+## RF-TAL-43 Elegir cómo se ve Talento
+
+Ola: 5
+
+**La regla.** Quien tiene cuenta elige en «Mi cuenta» si ve Talento claro,
+oscuro o igual que su dispositivo. La elección se aplica al tocarla, sin botón
+de guardar, y vale en todas las páginas, también sin haber entrado. Se guarda
+solo en ese dispositivo: no se manda al servidor, no dice nada de la persona y
+sigue ahí al salir de la cuenta y al olvidar los datos (RF-TAL-16). Cada página
+abre ya con lo elegido, sin pasar antes por el otro color. Lo que siempre es
+oscuro (la cabecera, el pie, una portada) no cambia, y el cartel impreso sale
+siempre claro. «Entrar» sigue lo elegido: es la excepción de Talento a las
+pantallas de entrada que abren de noche (EX-18).
+
+**De fábrica.** Claro, para quien nunca eligió (EX-18), aunque su dispositivo
+esté en oscuro.
+
+**Casos que cubre su prueba:**
+
+- Dado alguien que nunca eligió, con su dispositivo en oscuro, cuando abre
+  Talento, entonces lo ve claro y en «Mi cuenta» está marcado «Claro».
+- Dado que elige «Oscuro», entonces la página cambia en ese momento, y al
+  recargar, al pasar a otra página y al salir de la cuenta sigue oscura.
+- Dado que eligió «Oscuro», cuando abre una página, entonces nunca se ve clara
+  antes de verse oscura.
+- Dado que elige «Igual que mi dispositivo», cuando el dispositivo pasa de
+  claro a oscuro, entonces la página cambia con él, sin recargar.
+- Dado que elige, entonces ningún pedido al servidor lleva la elección.
+- Dado que olvida sus datos, entonces la elección de ese dispositivo sigue.
+- Dado un navegador que no deja guardar, cuando elige, entonces la página
+  cambia hasta que se recargue o se cierre, y la tarjeta dice que no se pudo
+  guardar.
+- Dado Talento abierto en dos pestañas, cuando elige en una, entonces la otra
+  cambia sin recargar.
+- Dado un valor guardado que no es de la lista, entonces se ve claro.
+- Dado cada una de las tres opciones, entonces se elige con el teclado y la
+  revisión de accesibilidad no encuentra faltas.
+
+(Escrito el 23-dic-2026 con R35, según la maqueta de «Mi cuenta».)

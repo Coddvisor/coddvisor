@@ -66,10 +66,15 @@ ya, a la par del código:
 
 | Ronda | Solicitudes | Tareas que faltan | Por qué |
 |---|---|---|---|
-| R8 Cerrar un aviso | 2 a 5 | 33 | Que quien postuló sepa cuándo y por qué se cerró el aviso. «La lista para abrir» no la nombra: **lo decide la fundadora**. Se recomienda que entre, porque deja a la persona sin respuesta si no |
+| R8 Cerrar un aviso | 2 a 5 | 33 | Que quien postuló sepa cuándo y por qué se cerró el aviso. Decidido el 17-dic-2026: va antes de abrir al público, sin frenar las tandas (vea «Lo que decide la fundadora»). (Cambio del 22-dic-2026, papel al día: antes decía que «La lista para abrir» no la nombraba y que lo decidía la fundadora.) |
 | R10 Cimientos de la base | 5 y 7 | 5 | Lo vencido no pesa y lo que RF-TAL ya dice, con su prueba |
 
 ### Lo que falta planear (una ronda de apertura)
+
+(Nota del 22-dic-2026, papel al día: desde el 17-dic-2026 esta ronda es R21,
+y cada punto de abajo tiene su salida en
+`../rondas/r21-la-apertura/especificacion.md`, «Fuera de alcance»: entra en
+R21, va en su propia ronda o espera su señal.)
 
 Estos puntos de «La lista para abrir», y los que el plan de R9 deja para
 antes de abrir, no están en ninguna ronda. Se propone juntarlos en una sola
@@ -138,9 +143,14 @@ espera» no tomen sesiones.
 | | Tareas que faltan |
 |---|---|
 | Hito 1, el ensayo cerrado | 140 |
-| Hito 2, abrir (lo planeado) | 38, más la ronda de apertura por planear |
-| **Total para abrir** | **177, más la ronda de apertura** |
+| Hito 2, abrir (lo planeado) | 38, más R21, la ronda de apertura: su primera entrega, de 107 tareas, se planeó el 22-dic-2026; la segunda, todavía no |
+| **Total para abrir** | **178, más R21** |
 | Espera hasta después de abrir | 39 (y R14, en pausa, con 21) |
+
+(Cambio del 22-dic-2026, papel al día: el total decía 177, la suma del
+11-dic-2026. El 15-dic-2026 el hito 1 sumó T48 de R9 y pasó a 140, y el total
+no se puso al día. El 22-dic-2026 van 123 hechas de esas 178. La ronda de
+apertura decía «por planear»: es R21, con su primera entrega planeada.)
 
 De las 295 tareas que faltaban en todo el repositorio el 11-dic-2026, 177
 son de este camino. Las 58 del sistema de gestión (la semana del negocio y
@@ -178,6 +188,20 @@ llega como actualizaciones, cada una publicada al unirse:
    solicitudes 1 a 6 de R10; y la ronda de apertura.
 4. **Abrir del todo**, sin lista, cuando se cumple «La lista para abrir».
 
+(Cambio del 22-dic-2026, papel al día.) El código del camino corto está
+unido: 52 de sus 54 tareas, y faltan T46 y T49 de R9, que son comprobaciones
+en la base real. Para el primer tiempo del ensayo, con las cuentas del equipo
+(`talento-ensayo-de-salida.md`, «Cuándo se hace»), falta además un paso de un
+administrador: los dos secretos del padrón (A2 de R9). Sin ellos, «Padrón de
+la SUNAT» no carga desde el 17-dic-2026 y ningún negocio puede publicar
+(`talento-ensayo-de-salida.md`, «La base», paso 2). Para la primera persona de
+fuera del equipo se sumaron dos condiciones después de escribir esta lista:
+la primera entrega de R21, decidida el 17-dic-2026
+(`../rondas/r21-la-apertura/`), y la copia de cada noche con el
+plan Team de GitHub, decidida el 21-dic-2026 (`talento.md`, «Lo que se decidió
+el 21 de diciembre de 2026: la apertura, primera entrega (R21)», punto 1). El
+punto 1 de arriba se lee con ellas.
+
 **Esto cambia una decisión de la fundadora.** El 9-dic-2026 descartó
 abrir con el diseño de hoy y cambiarlo después, porque «los primeros
 negocios aprenderían una pantalla y la verían cambiar» ([talento.md](talento.md),
@@ -209,9 +233,29 @@ ensayo lo espera o no.
       cambia el punto 1 de la decisión del 9-dic-2026 sobre R12, y conviene
       si R12 va a tardar más que lo legal. **Elegido el camino corto el
       12-dic-2026**, con lo legal ya listo y la base en un proyecto aparte (desde el 15-dic-2026, en la organización Pro)
-      ([talento.md](talento.md), decisión del 12-dic-2026).
-- [ ] Si el camino corto: ampliar la lista de invitados por tandas después
-      del ensayo, antes de abrir del todo.
-- [ ] R8 antes de abrir.
-- [ ] La ronda de apertura, con los diez puntos que no tienen plan.
+      ([talento.md](talento.md), decisión del 12-dic-2026). (Nota del
+      22-dic-2026, papel al día: lo legal no tiene constancia en el
+      repositorio. El abogado ya entregó los textos, según lo anotado el
+      17-dic-2026, y entran con la primera entrega de R21
+      (`../rondas/r21-la-apertura/especificacion.md`, «Aclaraciones»). Del
+      banco de postulantes inscrito no hay anotación, y la guía
+      `../../propuestas/banco-de-datos-personales.md` no lo cuenta entre sus
+      cinco bancos. Lo decidido el 14-dic-2026 (con lo que se confirmó el
+      15), el 17 y el 21-dic-2026, más RF-TAL-34, los siguen pidiendo antes
+      de la primera persona de fuera del equipo. Lo acredita un administrador
+      con una nota fechada en `talento.md`, sin subir documentos privados.)
+- [x] Si el camino corto: ampliar la lista de invitados por tandas después
+      del ensayo, antes de abrir del todo. Decidido el 17-dic-2026: se abre
+      por tandas, con la invitación que ya existe, y antes de la primera
+      persona de fuera del equipo están todos los textos básicos y el banco
+      inscrito ([talento.md](talento.md), «la apertura (R21)», puntos 1 y 6;
+      `../rondas/r21-la-apertura/especificacion.md`, «Aclaraciones»).
+- [x] R8 antes de abrir. Decidido el 17-dic-2026: antes de abrir al público,
+      sin frenar las tandas ([talento.md](talento.md), «la apertura (R21)»,
+      punto 7).
+- [x] La ronda de apertura, con los diez puntos que no tienen plan. Decidido
+      el 17-dic-2026: es R21 (`../rondas/r21-la-apertura/`). Es corta: Zod y
+      el reclamo del RUC van aparte (R23 y R27), y cinco puntos salen de la
+      lista, cada uno con su señal ([talento.md](talento.md), «la apertura
+      (R21)», puntos 5 y 9).
 - [ ] No abrir planes nuevos de Talento hasta abrir, salvo la de apertura.

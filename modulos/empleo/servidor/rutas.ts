@@ -20,6 +20,7 @@ import {
   PedidoDePublicar,
   ResultadoDePublicar,
 } from "../contratos/aviso.ts";
+import { ListaDeDistritos, PaisDeLosDistritos } from "../contratos/distrito.ts";
 import {
   Caso,
   CifrasDeTalento,
@@ -83,6 +84,14 @@ export interface DependenciasDeEmpleo {
 
 const LIMITE_PUBLICO = 20;
 const LIMITE_MAXIMO = 50;
+/**
+ * Cuántos distritos entrega la lista de un país, a lo más. La lista baja entera
+ * al teléfono (R20, plan: «La lista de distritos baja una vez al teléfono»);
+ * con más que esto la búsqueda tiene que pasar al servidor, y mientras tanto la
+ * ruta falla en vez de entregar una lista recortada. Con el Perú (unos 1900)
+ * sobra.
+ */
+export const MAXIMO_DE_DISTRITOS = 10_000;
 
 /** Las palabras y el código de una dirección, como van tras /aviso/ (RF-TAL-31). */
 const direccionDe = (aviso: string) =>
@@ -113,6 +122,15 @@ const rutaCatalogos = createRoute({
   method: "get",
   path: "/api/talento/publico/catalogos",
   responses: { 200: json(Catalogos, "Las unidades, los oficios y los motivos del equipo") },
+});
+const rutaDistritos = createRoute({
+  method: "get",
+  path: "/api/talento/publico/paises/{pais}/distritos",
+  request: { params: PaisDeLosDistritos },
+  responses: {
+    200: json(ListaDeDistritos, "Los distritos activos del país; vacía si aún no tiene lista"),
+    400: problema("El país no son dos letras mayúsculas"),
+  },
 });
 /**
  * La página de la lista pública (RF-TAL-07): lo visible y no vencido, del más
@@ -518,6 +536,47 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
       };
     });
     return c.json(catalogos, 200, publico);
+  });
+
+  // La lista de distritos de un país (RF-TAL-32): sin sesión, porque la web la
+  // pide al registrar el negocio, cuando la persona aún no tiene ninguno abierto.
+  // La misma para todos, así que el borde la guarda como lo público. El país es
+  // un dato del pedido: un país sin lista responde vacío. Se lee un registro de
+  // más para saber si pasa del tope: una lista recortada nunca sale como si
+  // estuviera entera. Solo los activos: el que se retiró lo conservan los locales
+  // que ya lo tienen, pero ya no se ofrece.
+  app.openapi(rutaDistritos, async (c) => {
+    const { pais } = c.req.valid("param");
+    const filas = await d.base.enTransaccion((tx) =>
+      tx.consultar<{
+        codigo: string;
+        nombre: string;
+        nombre_a_la_vista: string;
+        otros_nombres: string[];
+      }>(
+        `select codigo, nombre, nombre_a_la_vista, otros_nombres
+           from nucleo.division_territorial
+          where pais_codigo = $1 and estado = 'activo'
+          order by codigo collate "C"
+          limit $2`,
+        [pais, MAXIMO_DE_DISTRITOS + 1],
+      ),
+    );
+    if (filas.length > MAXIMO_DE_DISTRITOS)
+      throw new Error(`La lista de distritos de ${pais} pasa del tope de ${MAXIMO_DE_DISTRITOS}`);
+    return c.json(
+      {
+        pais,
+        distritos: filas.map((f) => ({
+          codigo: f.codigo,
+          nombre: f.nombre,
+          nombreALaVista: f.nombre_a_la_vista,
+          otrosNombres: f.otros_nombres,
+        })),
+      },
+      200,
+      publico,
+    );
   });
 
   app.openapi(rutaLista, async (c) => {

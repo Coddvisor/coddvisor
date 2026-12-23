@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-11
-Aprobó: DR, 2026-12-11
+Aprobó: DR, 2026-12-22
 
 El plan de `especificacion.md`. Lo marcado «por confirmar» es conocimiento
 general que su tarea comprueba primero; lo demás se comprobó en el repositorio
@@ -18,6 +18,14 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
 - **S2, un solo formateador:** el núcleo, los textos, el país y Talento.
 - **S3, la app abre:** la carpeta de la app y las dos LEEME.
 
+Desde el 22-dic-2026 se suman dos solicitudes chicas, por el cambio a la
+decisión 8:
+
+- **S4, el iPhone arranca solo:** el flujo de iPhone y su prueba, sin tocar
+  `aplicaciones/`, `paquetes/` ni `modulos/`.
+- **S5, la LEEME:** `aplicaciones/LEEME.md`, que cuenta como código y por eso
+  no va con el flujo (decisión 1).
+
 | Solicitud | Qué se toca | Qué cambia | Cumple |
 |---|---|---|---|
 | Plan | `arquitectura/bases/07-primer-alcance.md` | La fila «Habilitadores de la ola 1» (HAB-07), y HAB-02 pasa a ser uno de ellos. Va en la solicitud de este plan | — |
@@ -28,7 +36,7 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
 | S1 | `herramientas/equipo.json` y `herramientas/LEEME.md` | Maestro deja de ser obligatorio; Java y Android, recomendados para quien trabaja en la app (decisión 9) | RNF-PRO-08 |
 | S1 | `turbo.json` | La tarea nueva `flujos`, fuera de `pnpm verificar` | RNF-PRO-08 |
 | S1 | `.github/workflows/cimientos.yml` | El trabajo «App en Android», con el paso que revisa la versión para las tiendas, y la verificación lo espera (decisiones 7 y 11) | EX-19, PL-04, RNF-PRO-08 |
-| S1 | `.github/workflows/app-iphone.yml` | El simulador de iPhone en macOS, a pedido y al cerrar una ola (decisión 8) | EX-19, PL-04, RNF-PRO-08 |
+| S1 | `.github/workflows/app-iphone.yml` | El simulador de iPhone en macOS, a pedido y al cerrar una ola (decisión 8; S4 suma las solicitudes de la app) | EX-19, PL-04, RNF-PRO-08 |
 | S2 | `paquetes/nucleo` | La lista cerrada de modos de redondeo, y las partes de un importe para mostrarlo, redondeadas a los decimales de su moneda; el comentario de `dinero.ts` y el LEEME del núcleo dicen que mostrar redondea y cobrar no (decisión 3) | PL-04, EX-19 |
 | S2 | `paquetes/paises/pe` | Su formato como dato, en JSON: separadores, plantillas del importe, el símbolo de cada moneda que usa, orden de la fecha y modo de redondeo | EX-19, PL-04, FR-01 |
 | S2 | `herramientas/` | La herramienta que junta el formato de cada país en un archivo generado de `textos`, sin nombrar ningún país (decisión 2) | FR-01, PL-04 |
@@ -39,6 +47,8 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
 | S3 | `.github/dependabot.yml` | Expo, React Native y React se suben juntos, en su propia solicitud | — |
 | S3 | `.gitignore` | Lo que se genera dentro de la app | — |
 | S3 | `aplicaciones/LEEME.md` y `paquetes/LEEME.md` | Las carpetas también nacen con un habilitador; `movil/` y cómo se prueba | — |
+| S4 | `.github/workflows/app-iphone.yml` y `herramientas/app-en-github.test.ts` | El flujo de iPhone arranca solo en la solicitud que cambia la carpeta de la app, sus versiones, el propio flujo o el programa que corre los flujos en el aparato (decisión 8, cambio del 22-dic-2026) | RNF-PRO-08 |
+| S5 | `aplicaciones/LEEME.md` | Dice cuándo corren los flujos en el simulador de iPhone | RNF-PRO-08 |
 
 **Lo que deja listo para las otras dos funciones:**
 
@@ -184,16 +194,36 @@ El código va en **tres solicitudes**, en este orden, por el candado (decisión
 - Se rompe si: GitHub cambia la imagen o el emulador falla sin que cambie el
   código. La huella incluye la imagen, y existe la pausa.
 
-**8. El iPhone en macOS, a pedido.**
-- Se decidió: un flujo de GitHub en macOS que se lanza a mano y cuando una
-  solicitud cambia `arquitectura/requerimientos/olas.json`, que es como se
-  cierra una ola. Su resultado queda a la vista en esa solicitud, y quien
-  aprueba el cierre revisa que pasó. Compila para el simulador, que no pide firma (por
-  confirmar), y corre los mismos tres flujos. No es una revisión obligatoria.
+**8. El iPhone en macOS, a pedido y en las solicitudes de la app.**
+- Se decidió: un flujo de GitHub en macOS que arranca de tres formas: a mano;
+  cuando una solicitud cambia `arquitectura/requerimientos/olas.json`, que es
+  como se cierra una ola; y cuando una solicitud cambia la carpeta de la app
+  (`aplicaciones/movil/`), sus versiones (`pnpm-lock.yaml`), el propio flujo o
+  el programa que corre los flujos en el aparato (cambio del 22-dic-2026). Las
+  versiones van aparte porque la app las pide todas al catálogo: subir Expo no
+  toca su carpeta. Con ellas, corre en cada solicitud que cambia una
+  dependencia, sea o no de la app. Su resultado queda a la vista en esa
+  solicitud, y quien aprueba el cierre de una ola revisa que pasó. Compila
+  para el simulador, que no pide firma (por confirmar), y corre los mismos
+  tres flujos. No es una revisión obligatoria: ninguna solicitud espera por
+  él.
 - Se descartó: hacerla obligatoria con un filtro de rutas, que deja esperando
-  a las demás solicitudes.
-- Se rompe si: una diferencia que solo pasa en iOS entra entre dos corridas.
-  Queda para quien aprueba el cierre de la ola.
+  a las demás solicitudes; dejarla solo a pedido, como estuvo hasta el
+  22-dic-2026, porque una sesión no lanza flujos de GitHub y cada corrida
+  esperaba a una persona (así quedaron sin probar T14 y T31); dejar que las
+  sesiones lancen flujos, que abre también los que llegan a la base real;
+  dejar fuera las versiones, porque así entró Expo 59 el 22-dic-2026, con la
+  solicitud 627, sin pasar por un iPhone; y arrancarla con la huella de Turbo,
+  como en Android, que la correría por todo lo que la app usa, también en casi
+  cada solicitud de Talento, que cambia los textos, y obliga a tocar
+  `cimientos.yml`, donde vive la revisión obligatoria.
+- Se rompe si: una diferencia que solo pasa en iOS entra por otro paquete que
+  la app usa (los textos, el núcleo), que no arranca el flujo. Queda para
+  quien aprueba el cierre de la ola, o para quien lance el flujo a mano en esa
+  solicitud. También si nace otra carpeta que es solo del teléfono
+  (`paquetes/ui-movil`, o la app de Talento, en R16) y nadie suma su ruta: la
+  suma una solicitud sin código, después de la que trae la carpeta, porque el
+  candado no junta el flujo con código y la prueba exige que la ruta exista.
 
 **9. Maestro no es obligatorio.**
 - Se decidió: Maestro, Java y Android pasan a «recomendados» desde que existe
@@ -262,6 +292,7 @@ porque el informe lo contaría como probado en la ola 1.
 | 13 | Maestro: la muestra abre | EX-19 | Abre en Android y en iPhone |
 | 14 | Maestro: los formatos, con el Perú, con Chile y con el Perú en otra zona | EX-19, PL-04 | Lima, otra zona y Chile, en Android y en iPhone |
 | 15 | La versión para las tiendas no tiene la muestra, Chile ni Talento | EX-19 | La muestra no llega a una dueña |
+| 16 | El flujo de iPhone: su bloque «on:» entero, letra por letra, para que no arranque con nada más; que cada ruta que lo arranca exista; y que el programa que corre, con todo lo que lee, esté entre ellas | RNF-PRO-08 | El iPhone arranca solo |
 
 ## Riesgos
 
@@ -270,8 +301,9 @@ porque el informe lo contaría como probado en la ola 1.
   puede estar vieja para Chile: las pruebas de Chile evitan las semanas del
   cambio de hora.
 - **Hermes distinto en Android y en iOS.** `Intl` queda solo para la hora del
-  local. iOS corre a pedido: lo que se escape entre dos corridas queda para el
-  cierre de la ola.
+  local. iOS corre a pedido y en las solicitudes que cambian la carpeta de la
+  app o sus versiones (decisión 8): lo que se escape por otro paquete que la
+  app usa queda para el cierre de la ola.
 - **`Intl` con un texto en vez de un número.** No pasa: el importe nunca pasa
   por `Intl` (decisión 3). La prueba 3 avisa si cambia lo que muestra la web.
 - **Mover el formateador rompe Talento.** Talento conserva los nombres de sus
@@ -280,7 +312,8 @@ porque el informe lo contaría como probado en la ola 1.
 - **Las solicitudes esperan más.** Sin cambios en la app, unos 2 minutos más,
   por la instalación y la búsqueda de la huella. Con cambios solo de
   JavaScript, unos 8 a 12 minutos; si cambia lo nativo, 20 a 30 (por
-  confirmar). iPhone solo corre a pedido.
+  confirmar). El iPhone no hace esperar a ninguna: no es una revisión
+  obligatoria (decisión 8).
 - **Expo con los paquetes del monorepo.** Los paquetes importan archivos `.ts`
   con su extensión y JSON con su tipo, y TypeScript 7 tiene que aceptar la
   configuración de Expo (por confirmar). La primera tarea de S3 lo prueba.
@@ -316,4 +349,6 @@ porque el informe lo contaría como probado en la ola 1.
 - **Subagentes:** `arquitecto`, que armó este plan; `revisor-reglas-del-proyecto`
   y `verificador`.
 - **`/revision-adversaria`:** sí. En S1, porque cambia una revisión obligatoria
-  y en qué resultados confía el informe. En S2, porque toca dinero.
+  y en qué resultados confía el informe. En S2, porque toca dinero. En S4 y
+  S5, no: no cambian una revisión obligatoria ni los resultados en que confía
+  el informe. Las revisa `revisor-reglas-del-proyecto`.
