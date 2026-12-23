@@ -164,6 +164,44 @@ describe("RF-TAL-02: la cuenta dice si falta elegir el negocio", () => {
     });
   });
 
+  it("RF-TAL-02: si le dan de baja en el único entre que la cuenta lee la lista y entra, no falta elegir", async () => {
+    const g = await negocio(e);
+    const ana = await persona();
+    const enG = await sumarA(g, ana.cuenta, "vendedor");
+    const real = e.s.conexion;
+    let baja: (() => Promise<unknown>) | null = () => cambiarSituacion(g, enG, "de_baja");
+    const app = crearApp({
+      identificadores: IDENTIFICADORES_DE_PRUEBA,
+      entorno: e.s.entorno,
+      conexion: {
+        autenticacion: real.autenticacion,
+        cerrar: () => real.cerrar(),
+        async enTransaccion(fn) {
+          let leyoLaLista = false;
+          const r = await real.enTransaccion((tx) =>
+            fn({
+              consultar(sql, params) {
+                if (sql.includes("identidad.negocios_de_la_cuenta()")) leyoLaLista = true;
+                return tx.consultar(sql, params);
+              },
+            }),
+          );
+          if (leyoLaLista && baja) {
+            const hacer = baja;
+            baja = null;
+            await hacer();
+          }
+          return r;
+        },
+      },
+    });
+    const n = new Navegador(app);
+    await n.entrar(google, ana.p);
+    expect(await laCuenta(n)).toEqual({ negocioActivo: null, negocioPorElegir: false });
+    expect(baja).toBeNull();
+    expect(await losNegocios(n)).toEqual([]);
+  });
+
   it("RF-TAL-02: a quien ya tiene un negocio activo no le suma ninguna consulta", async () => {
     const real = e.s.conexion;
     const deLaApp: string[] = [];

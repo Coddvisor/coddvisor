@@ -336,29 +336,37 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     return fila?.negocioActivo ?? null;
   };
   /**
-   * Entra al único negocio de la cuenta y lo anota en su sesión; null si no
-   * pudo. Es la única lectura que escribe (un GET no pasa por
-   * la comprobación de origen): solo llena una sesión vacía con un negocio de
-   * la propia persona. Si se cruza con otra operación, la cuenta responde
-   * igual, sin negocio, y el pedido siguiente lo intenta otra vez.
+   * Entra al único negocio de la cuenta y lo anota en su sesión. Es la única
+   * lectura que escribe (un GET no pasa por la comprobación de origen): solo
+   * llena una sesión vacía con un negocio de la propia persona. Si no pudo, la
+   * cuenta responde igual, sin negocio, y dice por qué: si se cruzó con otra
+   * operación, sigue siendo integrante y el pedido siguiente lo intenta otra
+   * vez; si le dieron de baja desde que se leyó la lista, ya no lo es.
    */
   const entrarAlUnico = async (
     headers: Headers,
     token: string,
     cuenta: string,
     negocio: string,
-  ): Promise<string | null> => {
+  ): Promise<{ negocioActivo: string | null; trabajaEnAlguno: boolean }> => {
     try {
-      if (!(await d.base.enTransaccion((tx) => entrar(tx, cuenta, negocio)))) return null;
-      return await anotarSiSigueSinNegocio(token, negocio);
+      if (!(await d.base.enTransaccion((tx) => entrar(tx, cuenta, negocio))))
+        throw new SinMembresia();
+      return {
+        negocioActivo: await anotarSiSigueSinNegocio(token, negocio),
+        trabajaEnAlguno: true,
+      };
     } catch (e) {
       // La cuenta responde igual, sin negocio, pero la base lenta queda
       // anotada como cualquier otra falla: si no, quien cuenta las fallas por
       // el registro no la vería.
       if (seRepite(e))
         console.warn(`${PREFIJO_DEL_REGISTRO} entrar al único negocio: ${resumenDelFallo(e)}`);
-      if (entrarAlUnicoEsperaOtroPedido(e)) return null;
-      throw e;
+      if (!entrarAlUnicoEsperaOtroPedido(e)) throw e;
+      return {
+        negocioActivo: null,
+        trabajaEnAlguno: (e as { code?: unknown }).code !== "CV090",
+      };
     } finally {
       olvidarLoLeido(d.auth, headers);
     }
@@ -383,9 +391,9 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     if (!abierta)
       return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     const unico = elUnico(abierta.negocios);
-    const negocioActivo = unico
+    const { negocioActivo, trabajaEnAlguno } = unico
       ? await entrarAlUnico(c.req.raw.headers, s.token, s.cuenta.id, unico)
-      : s.negocioActivo;
+      : { negocioActivo: s.negocioActivo, trabajaEnAlguno: abierta.negocios.length > 0 };
     return c.json(
       {
         id: s.cuenta.id,
@@ -395,7 +403,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         // También si iba a entrar al único y se cruzó con otra operación: quien
         // trabaja en alguno nunca se queda como si no tuviera ninguno (R24).
         ...(d.entraASuUnicoNegocio
-          ? { negocioPorElegir: negocioActivo === null && abierta.negocios.length > 0 }
+          ? { negocioPorElegir: negocioActivo === null && trabajaEnAlguno }
           : {}),
         partesDelEquipo: abierta.partesDelEquipo,
       },
