@@ -75,6 +75,11 @@ describe("RF-TAL-16: olvidar no deja la cuenta en otra columna", () => {
     const cuenta = await personaConPerfil(db);
     const id = await postularComo(db, cuenta, aviso);
     await enNegocio(db, g, () => leer(db, [id]));
+    await enPersona(db, cuenta, () =>
+      db.query(
+        "select empleo.escribir_a_coddvisor(gen_random_uuid(), 'XA', 'una_consulta', 'Una consulta')",
+      ),
+    );
     await enPersona(db, cuenta, () => db.query("select empleo.olvidar_persona(gen_random_uuid())"));
     const permitidas = [
       "control.cuenta.id",

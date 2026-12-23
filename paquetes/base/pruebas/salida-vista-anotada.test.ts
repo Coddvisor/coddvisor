@@ -69,6 +69,15 @@ const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
   "empleo.retirar_postulacion": "la vacía y devuelve solo la situación",
 };
 
+/**
+ * Lo único que el equipo recibe de una persona, con su motivo: lo que ella misma le escribió y a quién responderle.
+ * Vale solo para estas marcas y esta función: su celular o su postulación por ahí seguirían siendo una fuga.
+ */
+const EL_EQUIPO_RECIBE: Readonly<Record<string, string>> = {
+  "empleo.leer_mensaje_a_coddvisor":
+    "RF-TAL-47: la persona le escribió a Coddvisor; el equipo lee su mensaje, su nombre y su correo para responderle, y la lectura queda anotada",
+};
+
 describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anotada (salida de la ola 5)", () => {
   it("RF-TAL-10: cada función que la aplicación ejecuta y lee la copia o el celular dice qué hace con ellos", async () => {
     const q = await db.query<{ f: string }>(
@@ -141,16 +150,31 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
         ...marcasDe(r.sinPostular),
         // B es persona natural: su dirección puede ser la de su casa (RF-TAL-14).
         r.direccionDeB,
+        r.mensajeACoddvisor?.texto ?? "",
+      ].filter((m) => m !== "");
+      const deQuienEscribio = await db.query<{ nombre: string; correo: string }>(
+        "select nombre, correo from control.cuenta where id = $1",
+        [r.deB.p.cuenta],
+      );
+      const suyo = [
+        r.mensajeACoddvisor?.texto,
+        deQuienEscribio.rows[0]?.nombre,
+        deQuienEscribio.rows[0]?.correo,
       ];
+      const recibio = new Set<string>();
       const firmas = await funcionesDeLaApp(db);
       const fugas: string[] = [];
       const respondieron = await comoEquipo(db, t, () =>
         enCadaLlamada(db, llamadas(firmas, r.camino), async (l, salida) => {
-          for (const m of halladas(salida, queNoLlevaba(l.params, marcas)))
-            fugas.push(`${l.funcion}(${JSON.stringify(l.params)}): ${m}`);
+          for (const m of halladas(salida, queNoLlevaba(l.params, marcas))) {
+            if (l.funcion in EL_EQUIPO_RECIBE && suyo.includes(m)) recibio.add(m);
+            else fugas.push(`${l.funcion}(${JSON.stringify(l.params)}): ${m}`);
+          }
         }),
       );
       assert.deepEqual(fugas, []);
+      // La excepción se usó: el barrido llegó a leer el mensaje.
+      assert.isTrue(recibio.has(r.mensajeACoddvisor?.texto ?? ""));
       for (const f of ["empleo.leer_caso", "empleo.cola_del_equipo"])
         assert.isTrue(respondieron.has(f), `${f} no respondió con el equipo abierto`);
     },
