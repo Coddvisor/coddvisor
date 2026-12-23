@@ -1432,10 +1432,19 @@ El día es el del país donde opera Talento. Contar una visita nunca frena ni
 rompe la página que se visita: una visita que no se pudo anotar se pierde. (Decidido por la fundadora el
 10-dic-2026: `propuestas/talento.md`, «Lo que se decidió el 10 de diciembre
 de 2026: el panel del equipo (R13)».)
+De dónde llega una visita se reconoce primero por la marca del enlace. Además
+del cartel de la puerta, se reconocen las marcas que pone
+www.coddvisor.com: una herramienta, una guía o un artículo, la portada, el
+menú o el pie del sitio, y un enlace que se compartió. Una marca que no está en
+el catálogo no rompe nada: la visita se reconoce por el dominio, como antes.
+La vuelta de Google después de entrar no es una visita nueva y no se cuenta.
+(Cambio del 22-dic-2026, R38, aprobado por FA el 23-dic-2026: antes solo se reconocía el cartel, y
+una visita desde www con su marca se contaba como «Otro sitio».)
 
 **De fábrica.** Qué cuenta como robot es una lista que cambia un
 administrador del repositorio. La zona horaria del día es la del país, un
-dato.
+dato. Las marcas que se reconocen y su nombre en las cifras son un catálogo
+con fecha, que cambia una migración revisada.
 
 **Casos que cubre su prueba:**
 
@@ -1454,6 +1463,16 @@ dato.
   o la lista de negocios, entonces no la recibe.
 - Dado una cuenta que no es del equipo, o una del equipo sin el segundo paso
   de esta sesión, cuando pide las cifras, entonces no las recibe.
+- Dado una visita que llega desde www.coddvisor.com con la marca
+  `herramienta`, `articulo`, `sitio` o `compartido`, cuando el equipo mira de
+  dónde llegan, entonces la ve con el nombre de esa marca y no como «Otro
+  sitio». (R38, aprobado por FA el 23-dic-2026.)
+- Dado una visita con una marca que no está en el catálogo, entonces se
+  reconoce por el dominio de donde viene, como si no trajera marca. (R38,
+  aprobado por FA el 23-dic-2026.)
+- Dado una persona que vuelve de Google después de entrar, cuando se pinta la
+  página a la que vuelve, entonces esa apertura no se cuenta, ni como visita
+  ni como llegada desde los buscadores. (R38, aprobado por FA el 23-dic-2026.)
 
 ## RF-TAL-25 Quién ve el panel del equipo, y lo que leyó
 
@@ -2586,6 +2605,88 @@ esté en oscuro.
   revisión de accesibilidad no encuentra faltas.
 
 (Escrito el 23-dic-2026 con R35, según la maqueta de «Mi cuenta».)
+
+## RF-TAL-44 Quien viene a publicar vuelve a «Publicar un aviso»
+
+Ola: 5
+
+**La regla.** Quien abre «Publicar un aviso» sin sesión entra con Google y,
+después de entrar, vuelve a «Publicar un aviso», no a su cuenta. Si la cuenta
+todavía no tiene negocio, va a registrarlo y, al terminar, vuelve a «Publicar
+un aviso». La acción de «Para negocios» lleva al mismo lugar. El regreso lo
+arma la propia página con el mismo mecanismo de la vuelta al aviso de
+RF-TAL-08 (R30): la dirección solo lleva una marca fija que dice «venía a
+publicar», y la página la cambia por un destino de una lista cerrada; nunca
+usa una dirección que llegó escrita en el pedido. Una marca que no es esa se
+ignora y la persona llega a su cuenta, como antes. Si Google falla o la
+persona cancela, vuelve a la página de entrar con la misma marca, para el
+siguiente intento. Quien registra un negocio desde su cuenta sigue llegando a
+su cuenta. Volver a postular a un aviso es de RF-TAL-08, no de esta regla.
+(Escrito el 22-dic-2026 con R38, aprobado por FA el 23-dic-2026; cambio del 23-dic-2026: la vuelta
+al aviso salió de aquí porque ya la decidió R30, y esta regla usa su mismo
+mecanismo.)
+
+**De fábrica.** Nada: es igual para todos. Los destinos a los que se vuelve
+están en un solo lugar del código (`regreso.ts`, el de R30) y los cambia una
+solicitud revisada, porque son una defensa, no una preferencia.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona sin sesión, cuando abre «Publicar un aviso» y entra con
+  Google, entonces vuelve a «Publicar un aviso».
+- Dado una cuenta sin negocio, cuando abre «Publicar un aviso», entonces va a
+  registrar su negocio y, al terminar, vuelve a «Publicar un aviso».
+- Dado una cuenta con negocio, cuando registra otro desde su cuenta, entonces
+  sigue llegando a su cuenta, como antes.
+- Dado una persona sin sesión, cuando toca la acción de «Para negocios» y
+  entra con Google, entonces llega a «Publicar un aviso».
+- Dado una entrada o un registro de negocio que reciben, en lugar de la marca
+  de publicar, otra palabra, una dirección u otro texto, cuando terminan,
+  entonces la persona llega a su cuenta y nunca a lo que venía escrito.
+- Dado que Google falla o la persona cancela, cuando vuelve a la página de
+  entrar y reintenta, entonces después de entrar llega a «Publicar un aviso».
+- Dado Talento cerrado y una persona sin alta, cuando entra para publicar,
+  entonces lee por qué no puede entrar, como en RF-TAL-33.
+- Dado la vuelta después de entrar, entonces la dirección no lleva ningún dato
+  de la persona ni del negocio.
+
+## RF-TAL-45 Talento y www.coddvisor.com se enlazan
+
+Ola: 5
+
+**La regla.** Talento devuelve a www.coddvisor.com a quien todavía no encuentra
+lo que busca, y lleva al dueño que viene a publicar directo a publicar. La
+lista de avisos vacía ofrece «Mientras tanto, arme su CV y su mensaje», hacia
+las herramientas para buscar trabajo de www. El pie de cada página de Talento
+lleva «Guías para buscar trabajo», hacia la sección de www para quien busca
+trabajo, y una línea de confianza: «Coddvisor Talento nunca le pide dinero ni
+le escribe primero por WhatsApp.» «Para negocios» lleva a «Publicar un
+aviso», con la vuelta de RF-TAL-44. Los textos y los destinos salen del
+catálogo de textos, nunca de una página. Un enlace hacia www lleva a lo sumo
+una marca fija de campaña, la misma para todos, para que www sepa que llegó
+desde Talento: nunca un dato de la persona, de un aviso ni de un negocio. Se
+abre en la misma pestaña. Esto no cambia nada de www: lo que www enlaza a
+Talento lo decide su bandera, en su propio repositorio. (Escrito el
+22-dic-2026 con R38, aprobado por FA el 23-dic-2026.)
+
+**De fábrica.** Los textos y las direcciones de destino, en el catálogo de
+textos del país.
+
+**Casos que cubre su prueba:**
+
+- Dado una lista pública sin avisos, cuando alguien la abre, entonces lee que
+  todavía no hay avisos y ve el enlace «Mientras tanto, arme su CV y su
+  mensaje», que lleva a las herramientas para buscar trabajo de www.
+- Dado una lista pública con avisos, entonces no muestra ese enlace.
+- Dado cada página de Talento, cuando se abre, entonces su pie lleva «Guías
+  para buscar trabajo» hacia www y la línea de confianza, además de lo que
+  pide RF-TAL-19.
+- Dado los enlaces hacia www, entonces su texto y su destino salen del
+  catálogo de textos, y el destino no lleva más que la marca fija de campaña.
+- Dado una persona con sesión, cuando abre «Para negocios», entonces su acción
+  lleva a «Publicar un aviso». (Sin sesión, lo cubre RF-TAL-44.)
+- Dado la página con el enlace de vuelta, cuando la revisa la prueba de
+  accesibilidad, entonces no encuentra faltas.
 
 ## RF-TAL-46 Avisos por correo
 
