@@ -288,3 +288,29 @@ Ninguna.
   - El total de Quienes postulan cuenta también la postulación de quien mira,
     igual en la bajada, en «Todos», en Mis avisos y en Inicio. En «Columnas»,
     donde no tiene tarjeta, una línea debajo dice que una más es suya.
+- Lo que se resolvió al unir R29, «el RUC dice la verdad», con la maqueta
+  (T3, 23-dic-2026), sin preguntarlo. Las dos rondas dibujaron su propio
+  registro y sus propios enlaces. Se eligió lo que menos cambia lo que ya está
+  en `main`. FA lo confirma al revisar la solicitud:
+  - **Queda una sola pantalla para registrar un negocio**, en la dirección que
+    ya tiene la web, `abrir-negocio`. El dibujo es el del lienzo, con sus dos
+    grupos y la vista previa. Lo que revisa y dice es lo de R29: qué falta, el
+    RUC mal escrito junto a su campo, y en una caja el RUC de otro negocio y el
+    tope de negocios por cuenta. La abre también quien ya tiene un negocio,
+    porque puede registrar otro hasta ese tope.
+  - **Al registrar se vuelve a Mi cuenta**, como en la web. La maqueta de R29
+    iba a Mi negocio, porque Mi cuenta con negocio todavía no se dibujaba. Lo
+    mismo al corregir el RUC, y con «Volver a su cuenta».
+  - **«Corregir mi RUC» sale en dos lugares**, solo mientras no haya enviado
+    ningún aviso: en Mi cuenta, como en la web, y en Mi negocio, como lo dibujó
+    R29. Los dos son botones discretos (EX-18).
+  - **El distrito del registro se elige de la lista oficial** (RF-TAL-32), y si
+    solo se escribe, lo dice. En la maqueta de R29 y en la web de hoy es texto
+    libre: T12 no lo cambia por sí sola.
+  - **La razón social de la SUNAT va en la portada de la ficha**, en letra
+    chica, debajo del nombre del negocio, donde R29 la pide. El lienzo no la
+    dibuja. Con el RUC de una persona natural no sale en ningún lado.
+  - **Quienes postulan, sin ningún aviso**, abre con su portada y dice lo mismo
+    que Mis avisos: qué hacer y «Publicar un aviso».
+  - **La búsqueda rápida no nombra a quien postula**, aunque `main` la traía
+    con nombres: es lo que R36 ya había corregido (RF-TAL-10).

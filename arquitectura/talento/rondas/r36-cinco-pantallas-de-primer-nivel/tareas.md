@@ -11,8 +11,8 @@ T15) y S5 (T16 a T18). S1 y S2 pueden ir a la vez.
   postulan en el teléfono y la franja sobre cobalto. Cumple: EX-18.
   Hecho cuando: `pnpm verificar` pasa y cada cambio lleva su fecha y su
   porqué. (Al 23-dic-2026 los cambios están escritos, con su fecha y su
-  porqué. Falta traer `main` otra vez, que cambió la maqueta con R29, y ver
-  pasar `pnpm verificar` entero: se marca entonces.)
+  porqué, y `main` con R29 ya está unido. Falta ver pasar `pnpm verificar`
+  entero, que corre en GitHub con su navegador: se marca entonces.)
 - [x] T2 La prueba de la maqueta conoce el botón discreto y las cinco
   pantallas, como falla esperada. Necesita: T1. Cumple: EX-18.
   Hecho cuando: `maqueta-y-requerimientos.test.mjs` falla solo por la maqueta
