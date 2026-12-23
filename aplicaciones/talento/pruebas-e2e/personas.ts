@@ -324,6 +324,15 @@ export const PERSONAS = {
   corrigeSuRuc: { correo: "duena-que-corrige-su-ruc@example.com", nombre: "Dueña de Prueba" },
   // R29, RF-TAL-02: la que ve el rótulo «Nombre de su negocio» al registrar.
   rotuloDelNegocio: { correo: "duena-del-rotulo@example.com", nombre: "Dueña de Prueba" },
+  // R30, RF-TAL-08: la que toca Postular sin cuenta y vuelve al mismo aviso.
+  duenaVolver: { correo: "duena-del-aviso-al-que-vuelve@example.com", nombre: "Dueña de Prueba" },
+  equipoVolver: {
+    correo: "equipo-del-aviso-al-que-vuelve@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  personaVolver: { correo: "persona-que-vuelve-al-aviso@example.com", nombre: "Persona de Prueba" },
+  // R30, RF-TAL-01: la que entra desde un enlace con una dirección en lugar del aviso.
+  enlaceMalo: { correo: "persona-del-enlace-malo@example.com", nombre: "Persona de Prueba" },
   // R29, RF-TAL-02: la que ya abrió los negocios de su tope.
   topeDeNegocios: { correo: "duena-con-tres-negocios@example.com", nombre: "Dueña de Prueba" },
   // RF-TAL-10: «Atrás» tras entrar otra cuenta en otra pestaña (atras-tras-cambiar-de-cuenta.e2e.ts).
