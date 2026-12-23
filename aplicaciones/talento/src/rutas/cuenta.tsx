@@ -1,47 +1,38 @@
 // Mi cuenta: quién entró y su negocio, si ya lo registró. Sin sesión, a entrar.
-// Abre con su portada (R36): el nombre de la persona y el correo con que entra; su título es el nombre de su
-// fila en el menú de la cuenta (EX-22). Una tarjeta, un tema (EX-21): el negocio en una, con el único botón
-// ámbar (EX-10), y a su lado lo de quien busca trabajo, con qué entra y «Salir»; debajo, cómo se ve Talento
-// (RF-TAL-43) y, al final, aparte y sin tarjeta, «Olvidar mis datos» (RF-TAL-16), que pregunta antes y dice qué se
-// borra y qué no. Lo demás de la maqueta (cómo le avisamos, quién ve su perfil) necesita datos que el servidor no
-// guarda: queda fuera.
+// Va en una columna del ancho de la de entrar, con su encabezado, como su par
+// en la maqueta (R12, T58); su título es el nombre de su fila en el menú de la cuenta (EX-22).
+// Una tarjeta, un tema (EX-21): sus datos en una, el negocio en otra, buscar
+// trabajo en otra, cómo se ve Talento en otra (RF-TAL-43) y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
+// antes y dice qué se borra y qué no. Lo demás de la maqueta (cómo le avisamos,
+// quién ve su perfil) necesita datos que el servidor no guarda: queda fuera.
 import type { CorreccionDelIdentificador, Olvidada } from "@coddvisor/empleo/contratos";
 import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   Anuncio,
-  Apartado,
   AvisoFijo,
   Boton,
   Confirmacion,
-  DosColumnas,
+  ConIcono,
   Eleccion,
   Encabezado,
   FilaDeBotones,
-  IconoDocumento,
+  IconoEntrar,
   IconoEnviar,
-  IconoMaletin,
-  IconoPin,
   IconoSalir,
-  IconoTienda,
   IconoUsuario,
   ListaDeDatos,
-  ListaDeFilas,
-  Pagina,
   Parrafo,
-  Pila,
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { APARIENCIAS, elegir, useApariencia } from "../apariencia.ts";
 import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
-import { BotonALaPagina } from "../enlaces.ts";
+import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { olvidarBorradoresDeAvisos } from "./editar-aviso.tsx";
 import { olvidarBorrador } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
-
-const DATOS = { lado: "ninguno", pestana: null, ancho: "comun", portada: true } as const;
 
 /** La cuenta que entró, o a entrar si no hay sesión. */
 export async function cuentaOEntrar(): Promise<CuentaActual> {
@@ -144,119 +135,87 @@ function Cuenta() {
     window.location.assign("/");
   }
 
-  const suNegocio = negocio ? (
-    <Tarjeta titulo={texto("talento.cuenta.su_negocio")}>
-      <ListaDeDatos
-        datos={[
-          { etiqueta: texto("talento.cuenta.nombre"), valor: negocio.nombre },
-          {
-            etiqueta: texto("talento.cuenta.ruc"),
-            valor: negocio.empresa.identificadorTributario,
-          },
-          ...negocio.locales.flatMap((l) => [
-            {
-              etiqueta: texto("talento.cuenta.local"),
-              valor: texto("talento.cuenta.local_valor", {
-                nombre: l.nombre,
-                direccion: l.direccion,
-              }),
-            },
-            ...(l.distrito
-              ? [{ etiqueta: texto("talento.cuenta.distrito"), valor: l.distrito }]
-              : []),
-          ]),
-        ]}
-      />
-      {sePuedeCorregir ? (
-        <BotonALaPagina to="/corregir-ruc" intent="discreto" icono={<IconoDocumento />}>
-          {texto("talento.cuenta.corregir_ruc")}
-        </BotonALaPagina>
-      ) : null}
-      <Parrafo tono="suave">{texto("talento.cuenta.negocio_listo")}</Parrafo>
-      <FilaDeBotones>
-        <BotonALaPagina to="/avisos" intent="principal" icono={<IconoMaletin />}>
-          {texto("talento.cuenta.ir_a_avisos")}
-        </BotonALaPagina>
-      </FilaDeBotones>
-    </Tarjeta>
-  ) : (
-    <Tarjeta titulo={texto("talento.cuenta.sin_negocio_titulo")}>
-      <Parrafo>{texto("talento.cuenta.sin_negocio_texto")}</Parrafo>
-      <Pila espacio="chico">
-        <Parrafo tono="suave">{texto("talento.cuenta.a_la_mano")}</Parrafo>
-        <Pila espacio="chico" enFila>
-          <Parrafo icono={<IconoDocumento />}>{texto("talento.cuenta.a_la_mano_ruc")}</Parrafo>
-          <Parrafo icono={<IconoPin />}>{texto("talento.cuenta.a_la_mano_direccion")}</Parrafo>
-        </Pila>
-      </Pila>
-      <FilaDeBotones>
-        <BotonALaPagina to="/abrir-negocio" intent="principal" icono={<IconoTienda />}>
-          {texto("talento.cuenta.abrir_negocio")}
-        </BotonALaPagina>
-      </FilaDeBotones>
-    </Tarjeta>
-  );
-  const buscaTrabajo = texto("talento.cuenta.busca_trabajo");
-  const alLado = (
-    <>
-      <Tarjeta titulo={buscaTrabajo}>
-        <Parrafo>{texto("talento.cuenta.busca_trabajo_texto")}</Parrafo>
-        <ListaDeFilas
-          forma="accesos"
-          nombre={buscaTrabajo}
-          filas={[
-            {
-              id: "perfil",
-              titulo: texto("talento.cuenta.mi_perfil"),
-              href: "/perfil",
-              icono: <IconoUsuario />,
-            },
-            {
-              id: "postulaciones",
-              titulo: texto("talento.cuenta.mis_postulaciones"),
-              href: "/mis-postulaciones",
-              icono: <IconoEnviar />,
-            },
-          ]}
-        />
-      </Tarjeta>
-      <Parrafo tono="suave">{texto("talento.cuenta.como_entra")}</Parrafo>
-      <Boton intent="discreto" icono={<IconoSalir />} cargando={saliendo} onClick={salir}>
-        {texto("talento.cuenta.salir")}
-      </Boton>
-    </>
-  );
-
   return (
     <>
       <Encabezado
-        portada="baja"
         titulo={texto("talento.menu.mi_cuenta")}
-        persona={cuenta.nombre}
-        bajada={cuenta.correo}
+        bajada={texto("talento.cuenta.bajada")}
       />
-      <Pagina ancho={DATOS.ancho}>
-        <DosColumnas lado={alLado} nombreDelLado={texto("talento.menu.su_cuenta")}>
-          {suNegocio}
-        </DosColumnas>
-        <TarjetaDeApariencia />
-        <Apartado
-          aparte
-          titulo={texto("talento.olvidarme.titulo")}
-          accion={
-            olvidada ? null : (
-              <Boton intent="secundario" onClick={() => setPreguntando(true)}>
-                {texto("talento.olvidarme.boton")}
-              </Boton>
-            )
-          }
-        >
-          <Parrafo>{texto("talento.olvidarme.texto")}</Parrafo>
-          <Anuncio conFoco>
-            {olvidada ? <Parrafo>{texto("talento.olvidarme.hecho")}</Parrafo> : null}
-          </Anuncio>
-        </Apartado>
-      </Pagina>
+      <Tarjeta titulo={texto("talento.cuenta.como_entra")}>
+        <ConIcono icono={<IconoEntrar />} titulo={texto("talento.cuenta.con_google")}>
+          <Parrafo>{cuenta.nombre}</Parrafo>
+          <Parrafo tono="suave">{cuenta.correo}</Parrafo>
+          <Parrafo tono="suave">{texto("talento.cuenta.sin_contrasena")}</Parrafo>
+        </ConIcono>
+      </Tarjeta>
+      {negocio ? (
+        <Tarjeta titulo={texto("talento.cuenta.su_negocio")}>
+          <ListaDeDatos
+            datos={[
+              { etiqueta: texto("talento.cuenta.razon_social"), valor: negocio.nombre },
+              {
+                etiqueta: texto("talento.cuenta.ruc"),
+                valor: negocio.empresa.identificadorTributario,
+              },
+              ...negocio.locales.flatMap((l) => [
+                {
+                  etiqueta: texto("talento.cuenta.local"),
+                  valor: texto("talento.cuenta.local_valor", {
+                    nombre: l.nombre,
+                    direccion: l.direccion,
+                  }),
+                },
+                ...(l.distrito
+                  ? [{ etiqueta: texto("talento.cuenta.distrito"), valor: l.distrito }]
+                  : []),
+              ]),
+            ]}
+          />
+          {sePuedeCorregir ? (
+            <EnlaceALaPagina to="/corregir-ruc">
+              {texto("talento.cuenta.corregir_ruc")}
+            </EnlaceALaPagina>
+          ) : null}
+          <Parrafo tono="suave">{texto("talento.cuenta.negocio_listo")}</Parrafo>
+          <FilaDeBotones>
+            <BotonALaPagina to="/avisos" intent="principal">
+              {texto("talento.cuenta.ir_a_avisos")}
+            </BotonALaPagina>
+          </FilaDeBotones>
+        </Tarjeta>
+      ) : (
+        <Tarjeta titulo={texto("talento.cuenta.sin_negocio_titulo")}>
+          <Parrafo>{texto("talento.cuenta.sin_negocio_texto")}</Parrafo>
+          <FilaDeBotones>
+            <BotonALaPagina to="/abrir-negocio" intent="principal">
+              {texto("talento.cuenta.abrir_negocio")}
+            </BotonALaPagina>
+          </FilaDeBotones>
+        </Tarjeta>
+      )}
+      <Tarjeta titulo={texto("talento.cuenta.busca_trabajo")}>
+        <Parrafo>{texto("talento.cuenta.busca_trabajo_texto")}</Parrafo>
+        <FilaDeBotones>
+          <BotonALaPagina to="/perfil" intent="secundario" icono={<IconoUsuario />}>
+            {texto("talento.cuenta.mi_perfil")}
+          </BotonALaPagina>
+          <BotonALaPagina to="/mis-postulaciones" intent="secundario" icono={<IconoEnviar />}>
+            {texto("talento.cuenta.mis_postulaciones")}
+          </BotonALaPagina>
+        </FilaDeBotones>
+      </Tarjeta>
+      <TarjetaDeApariencia />
+      <Tarjeta titulo={texto("talento.olvidarme.titulo")}>
+        <Parrafo>{texto("talento.olvidarme.texto")}</Parrafo>
+        <Anuncio>{olvidada ? <Parrafo>{texto("talento.olvidarme.hecho")}</Parrafo> : null}</Anuncio>
+        {olvidada ? null : (
+          <FilaDeBotones>
+            <Boton intent="secundario" onClick={() => setPreguntando(true)}>
+              {texto("talento.olvidarme.boton")}
+            </Boton>
+          </FilaDeBotones>
+        )}
+      </Tarjeta>
       <Confirmacion
         abierta={preguntando}
         titulo={texto("talento.olvidarme.confirmar_titulo")}
@@ -274,6 +233,11 @@ function Cuenta() {
         <Parrafo>{texto("talento.olvidarme.no_se_borra")}</Parrafo>
         <Parrafo>{texto("talento.olvidarme.no_se_deshace")}</Parrafo>
       </Confirmacion>
+      <FilaDeBotones>
+        <Boton intent="enlace" icono={<IconoSalir />} cargando={saliendo} onClick={salir}>
+          {texto("talento.cuenta.salir")}
+        </Boton>
+      </FilaDeBotones>
     </>
   );
 }
@@ -281,7 +245,7 @@ function Cuenta() {
 const cuenta_ = createRoute({
   getParentRoute: () => raiz,
   path: "/cuenta",
-  staticData: DATOS,
+  staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
   loader: async () => {
     const cuenta = await cuentaOEntrar();
     const negocio = await negocioActivo(cuenta);

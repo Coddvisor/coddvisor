@@ -33,7 +33,7 @@ export const PERSONAS = {
   paginas: { correo: "persona-de-las-paginas@example.com", nombre: "Persona de Prueba" },
   // R12, T83: la persona con su perfil listo que todavía no postuló; mide «Quiero postular» (herramientas/medir.ts).
   personaQueMide: { correo: "persona-que-mide@example.com", nombre: "Persona Mide" },
-  // R36, T11: quien va de una página con portada a otra (portada.e2e.ts).
+  // R36, T12: quien va de una página con portada a otra (portada.e2e.ts).
   portada: { correo: "persona-de-la-portada@example.com", nombre: "Persona de Prueba" },
   // R36, T12: quienes registran su negocio (registre-su-negocio.e2e.ts); dos usan el mismo RUC, a una se le
   // cae la conexión con el formulario abierto y a otra se le pierde la respuesta.
@@ -307,8 +307,6 @@ export const PERSONAS = {
   },
   // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
   cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
-  // R36, T11: la dueña que olvida sus datos (cuenta.e2e.ts).
-  cuentaQueOlvida: { correo: "duena-que-olvida@example.com", nombre: "Dueña de Prueba" },
   // R36: a quien una página se le cae y la vuelve a pedir (pagina-abierta.e2e.ts).
   paginaQueCae: { correo: "persona-de-cuenta-caida@example.com", nombre: "Persona de Prueba" },
   // R35, RF-TAL-43: las que eligen cómo se ve Talento (apariencia.e2e.ts). Cada caso entra con la suya.

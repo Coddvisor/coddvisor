@@ -99,38 +99,52 @@ test("RF-TAL-19, EX-26: al ir y volver entre una página con portada y otra sin 
   }
 });
 
-test("RF-TAL-19, EX-08, EX-26: al ir de una página con portada a otra que también la tiene y demora, no queda la de antes ni hay dos", async ({
+test("RF-TAL-19, EX-08, EX-26: al ir de una página con portada a otra que también la tiene y demora, se ve solo la de la que llega, ya en su lugar", async ({
   page,
 }) => {
-  const perfil = perfilDe(PERSONAS.portada);
-  await entrarComo(page, perfil);
-  const portada = page.locator("[data-portada]");
+  await entrarComo(page, perfilDe(PERSONAS.portada));
+  const cargando = page.getByText(texto("talento.cargando"));
+  const aLaVista = page.locator("[data-portada]").filter({ visible: true });
+
+  /** La otra página demora: ya está su portada, sola, y no se mueve cuando llega lo que faltaba. */
+  async function demora(lectura: Awaited<ReturnType<typeof retenerLaLectura>>, titulo: string) {
+    await lectura.llego;
+    await expect(cargando).toBeVisible();
+    // El enrutador deja la página de antes escondida hasta que llega la otra: su portada no se ve.
+    await expect(aLaVista, `${titulo}, cargando: una sola portada`).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(titulo);
+    await expect(
+      page.locator(`:is(header, [data-portada]) ${FRANJA}`),
+      `${titulo}, cargando: una sola franja`,
+    ).toHaveCount(1);
+    const antes = await aLaVista.boundingBox();
+    lectura.soltar();
+    await expect(cargando).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(titulo);
+    await unTituloYUnaFranja(page, "portada", titulo);
+    expect(await aLaVista.boundingBox(), `${titulo}: su portada no se movió`).toEqual(antes);
+  }
+
   for (const ancho of ANCHOS) {
     await page.setViewportSize(ancho);
-    await page.goto("/");
-    await unTituloYUnaFranja(page, "portada", `el inicio, a ${ancho.width}`);
+    await page.goto("/abrir-negocio");
+    await unTituloYUnaFranja(page, "portada", `Registre su negocio, a ${ancho.width}`);
 
-    // Mi cuenta demora: su portada dice el nombre de la persona, que es justo lo que no llega. Mientras tanto,
-    // la franja vuelve a la cabecera.
-    const lectura = await retenerLaLectura(page, CUENTA);
-    await page.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
-    await page.getByRole("link", { name: texto("talento.menu.mi_cuenta") }).click();
-    await lectura.llego;
-    await expect(page.getByText(texto("talento.cargando"))).toBeVisible();
-    // El enrutador deja la página de antes escondida hasta que llega la otra: su portada no se ve.
-    await expect(portada.filter({ visible: true }), "ya no se ve la del inicio").toHaveCount(0);
-    await expect(page.locator(`header ${FRANJA}`), "la franja vuelve a la cabecera").toHaveCount(1);
+    const lista = await retenerLaLectura(page, LISTA);
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: texto("talento.menu.avisos") })
+      .click();
+    await demora(lista, texto("talento.inicio.titulo"));
+    await page.unroute(LISTA);
 
-    lectura.soltar();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      texto("talento.menu.mi_cuenta"),
-    );
-    await unTituloYUnaFranja(page, "portada", `Mi cuenta, a ${ancho.width}`);
-    await expect(portada).toContainText(perfil.name);
-    await page.unroute(CUENTA);
-
+    // Con la página recién abierta, el registro no tiene guardada la cuenta y la vuelve a pedir.
+    await page.reload();
+    await expect(page.getByRole("button", { name: texto("talento.menu.su_cuenta") })).toBeVisible();
+    await expect(cargando).toHaveCount(0);
+    const cuenta = await retenerLaLectura(page, CUENTA);
     await page.goBack();
-    await expect(portada).toContainText(texto("talento.inicio.titulo"));
-    await unTituloYUnaFranja(page, "portada", `de vuelta en el inicio, a ${ancho.width}`);
+    await demora(cuenta, texto("talento.abrir.titulo"));
+    await page.unroute(CUENTA);
   }
 });

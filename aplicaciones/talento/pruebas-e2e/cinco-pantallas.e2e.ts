@@ -1,11 +1,14 @@
-// Las cinco pantallas de primer nivel (R36, T10): Mi cuenta, Registre su negocio, el Inicio, la ficha del
-// trabajo y Quienes postulan, medidas como quedan en el lienzo «Talento: antes y después».
+// Las pantallas de primer nivel (R36, T10): Registre su negocio, el Inicio, la ficha del trabajo y Quienes
+// postulan, medidas como quedan en el lienzo «Talento: antes y después».
+//
+// La ronda nació con cinco. Mi cuenta salió y conserva el diseño que ya tiene en producción (FA, 2026-12-23,
+// R39): aquí no se le pide nada, y la miden cuenta.e2e.ts y apariencia.e2e.ts.
 //
 // Cada pantalla tiene su bloque, y en él dos clases de prueba:
 //
 // - **La que protege**, sin marca: lo que la pantalla ya cumple hoy y no puede perder al vestirse. También
 //   comprueba que la página cargó con sus datos: así la otra solo puede fallar por el armado.
-// - **La del armado**, con su marca de falla esperada («Hasta T11 …») mientras la pantalla siga como hoy. Junta todo
+// - **La del armado**, con su marca de falla esperada («Hasta T14 …») mientras la pantalla siga como hoy. Junta todo
 //   lo que le falta y lo dice en una lista. La marca va después de medir: si la página no carga o la siembra falla,
 //   la prueba falla de verdad y no pasa por «esperada».
 //
@@ -57,7 +60,7 @@ const ELENCO: ElencoDelEscenario = {
   retirada: PERSONAS.retiradaCinco,
 };
 
-// Una siembra para las cinco: la base de la prueba es una sola, y una cuenta ya creada no vuelve a nacer. En
+// Una siembra para todas: la base de la prueba es una sola, y una cuenta ya creada no vuelve a nacer. En
 // serie, para que un fallo no siembre otra vez con los mismos correos. Una falla esperada no corta la serie.
 test.describe.configure({ mode: "serial" });
 let e: Escenario;
@@ -68,7 +71,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 /**
- * Lo que las cinco cumplen, hoy y después (EX-10, EX-17, EX-18): nada se sale de 320 a 1440 px, un ámbar como
+ * Lo que todas cumplen, hoy y después (EX-10, EX-17, EX-18): nada se sale de 320 a 1440 px, un ámbar como
  * mucho, que en el teléfono llena su lugar, 48 px para tocar, y sin faltas de axe en claro y en oscuro.
  */
 async function cumpleLoComun(page: Page, pantalla: string) {
@@ -185,112 +188,6 @@ test("EX-08, EX-10, EX-18: las medidas ven lo que está mal armado, y solo eso",
   ]);
 });
 
-// ------------------------------------------------------------------------------------------------ Mi cuenta
-test.describe("Mi cuenta", () => {
-  const salir = (page: Page) =>
-    page.getByRole("button", { name: texto("talento.cuenta.salir"), exact: true });
-  const titulo = (page: Page, clave: string) =>
-    page.getByRole("heading", { name: texto(clave), exact: true });
-  /** La caja del negocio y la de quien busca trabajo, por lo que lleva cada una. */
-  const cajaCon = (page: Page, href: string) =>
-    page
-      .getByRole("main")
-      .getByRole("region")
-      .filter({ has: page.locator(`a[href="${href}"]`) });
-
-  const CUENTAS = [
-    {
-      quien: "sin negocio",
-      // La persona de avisos-simulados.ts: entró y todavía no registró un negocio.
-      persona: PERSONAS.duenaMisAvisos,
-      abrir: (page: Page) => entrar(page),
-      ambar: { dice: texto("talento.cuenta.abrir_negocio"), href: "/abrir-negocio" },
-      caja: [
-        texto("talento.cuenta.sin_negocio_titulo"),
-        texto("talento.cuenta.a_la_mano"),
-        texto("talento.cuenta.a_la_mano_ruc"),
-        texto("talento.cuenta.a_la_mano_direccion"),
-      ],
-    },
-    {
-      quien: "con negocio",
-      persona: ELENCO.duena,
-      abrir: (page: Page) => entrarComo(page, e.duena),
-      ambar: { dice: texto("talento.cuenta.ir_a_avisos"), href: "/avisos" },
-      caja: [texto("talento.cuenta.su_negocio"), "Pollería de Prueba S.A.C."],
-    },
-  ] as const;
-
-  for (const { quien, persona, abrir, ambar, caja } of CUENTAS) {
-    test(`EX-10, EX-18, RF-TAL-16: Mi cuenta ${quien} conserva sus datos y cumple lo que las cinco`, async ({
-      page,
-    }) => {
-      await abrir(page);
-      const main = page.getByRole("main");
-      const suNegocio = cajaCon(page, ambar.href);
-      await expect(suNegocio).toBeVisible();
-      await expect(cajaCon(page, "/perfil")).toBeVisible();
-      for (const dato of [persona.nombre, persona.correo, texto("talento.olvidarme.texto")])
-        await expect(main).toContainText(dato);
-      await expect(salir(page)).toBeVisible();
-      await cumpleLoComun(page, `Mi cuenta ${quien}`);
-      expect(await unoDebajoDeOtro(suNegocio, cajaCon(page, "/perfil")), "a 375, una columna").toBe(
-        true,
-      );
-      await aLoAncho(page, COMPUTADORA);
-      const medidas = await medir(page);
-      expect([...leFaltaAlAmbar(medidas, ambar.dice), ...sinAnchos(medidas)]).toEqual([]);
-    });
-
-    test(`EX-08, EX-18, RF-TAL-19: Mi cuenta ${quien}, con el armado del lienzo`, async ({
-      page,
-    }) => {
-      await abrir(page);
-      const suNegocio = cajaCon(page, ambar.href);
-      const suTrabajo = cajaCon(page, "/perfil");
-      await expect(suNegocio).toBeVisible();
-      await expect(suTrabajo).toBeVisible();
-      const { faltas, pide, suma } = apuntes();
-
-      suma(await loQueNoCabeAlDoble(page));
-      await aLoAncho(page, COMPUTADORA);
-      suma(sinSueltos(await medir(page)));
-      suma(await leFaltaParaDiscreto(salir(page), texto("talento.cuenta.salir")));
-      suma(
-        await leFaltaALaPortada(page, {
-          tamano: "baja",
-          dice: [texto("talento.menu.mi_cuenta"), persona.nombre, persona.correo],
-        }),
-      );
-      const dice = (await suNegocio.allTextContents()).join(" ");
-      for (const c of caja) pide(dice.includes(c), `la caja del negocio no dice «${c}»`);
-      pide(await aLaDerecha(suNegocio, suTrabajo), "a 1440 no van dos columnas");
-
-      // «Mi perfil» y «Mis postulaciones» son filas que se tocan enteras: su ícono, su nombre y su flecha.
-      const filas = suTrabajo.getByRole("listitem");
-      pide((await filas.count()) === 2, "«Mi perfil» y «Mis postulaciones» no son dos filas");
-      for (const fila of await filas.all())
-        pide(
-          (await cajasDe(fila.locator("svg"))).length === 2,
-          "una fila va sin su ícono o su flecha",
-        );
-      suma(await dondeNoSeToca(filas, "la fila"));
-
-      // Lo que borra va al final, después de salir y de «Apariencia» (R35).
-      for (const ancho of [COMPUTADORA, TELEFONO]) {
-        await aLoAncho(page, ancho);
-        for (const antes of [salir(page), titulo(page, "talento.apariencia.titulo")])
-          pide(
-            await unoDebajoDeOtro(antes, titulo(page, "talento.olvidarme.titulo")),
-            `a ${ancho} «Olvidar mis datos de Talento» no va al final`,
-          );
-      }
-
-      expect(faltas).toEqual([]);
-    });
-  }
-});
-
 // -------------------------------------------------------------------------------------- Registre su negocio
 test.describe("Registre su negocio", () => {
   const VISTA = texto("talento.abrir.vista");
@@ -310,7 +207,7 @@ test.describe("Registre su negocio", () => {
       await expect(campo(page, c)).toBeVisible();
   }
 
-  test("EX-10, EX-18, RF-TAL-02: Registre su negocio conserva sus campos y cumple lo que las cinco", async ({
+  test("EX-10, EX-18, RF-TAL-02: Registre su negocio conserva sus campos y cumple lo que todas", async ({
     page,
   }) => {
     await abrir(page);
@@ -416,7 +313,7 @@ test.describe("El Inicio", () => {
     ).toBeVisible();
   }
 
-  test("EX-10, EX-18, RF-TAL-07: el Inicio no nombra al negocio y cumple lo que las cinco", async ({
+  test("EX-10, EX-18, RF-TAL-07: el Inicio no nombra al negocio y cumple lo que todas", async ({
     page,
   }) => {
     await abrir(page);
@@ -537,7 +434,7 @@ test.describe("La ficha del trabajo", () => {
     await expect(reportar(page)).toBeVisible();
   }
 
-  test("EX-10, EX-18, RF-TAL-07: la ficha dice el negocio, deja «Postular» a la vista en el teléfono y cumple lo que las cinco", async ({
+  test("EX-10, EX-18, RF-TAL-07: la ficha dice el negocio, deja «Postular» a la vista en el teléfono y cumple lo que todas", async ({
     page,
   }) => {
     await abrir(page);
@@ -677,7 +574,7 @@ test.describe("Quienes postulan", () => {
     return leidas;
   }
 
-  test("EX-10, EX-18, RF-TAL-10: Quienes postulan no gasta una lectura sola, no abre la suya y cumple lo que las cinco", async ({
+  test("EX-10, EX-18, RF-TAL-10: Quienes postulan no gasta una lectura sola, no abre la suya y cumple lo que todas", async ({
     page,
   }) => {
     const leidas = await abrir(page);
