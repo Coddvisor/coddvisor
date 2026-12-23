@@ -460,6 +460,9 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await abrirMaqueta(computadora, servidor.origen, 'visita', 'avisos');
     const portada = await computadora.evaluar(() => document.querySelector('.portada-v').innerText);
     faltas.push(...(await nombres(computadora)).filter((n) => portada.includes(n)).map((n) => `la portada dice «${n}»`));
+    // La tarjeta de ejemplo del Inicio la ve quien ya entró y todavía no postula: sale de un aviso de la lista.
+    await abrirMaqueta(computadora, servidor.origen, 'persona', 'avisos', { postulaciones: [] });
+    faltas.push(...(await computadora.evaluar(tarjetasConNegocio, '.flota', await nombres(computadora))));
     return faltas;
   });
   test('RF-TAL-07: buscar el nombre de un negocio no encuentra sus avisos, ni en la lista ni en el buscador rápido', async () => {
@@ -541,9 +544,16 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
       const hallados = await computadora.evaluar(() => {
         const { C } = window;
         const antes = document.querySelector('#app').innerText;
+        // El buscador rápido muestra pocos resultados: cada nombre se escribe, como lo haría la persona.
         C.A.paleta();
-        const rapido = [...document.querySelectorAll('.paleta__item')].map((i) => i.innerText).join(' ');
-        return C.E.postulantes.filter((p) => antes.includes(p.nombre) || rapido.includes(p.nombre)).map((p) => p.nombre);
+        const campo = document.querySelector('.paleta input');
+        const buscar = (texto) => {
+          campo.value = texto;
+          campo.dispatchEvent(new Event('input', { bubbles: true }));
+          return [...document.querySelectorAll('.paleta__item')].map((i) => i.innerText);
+        };
+        if (!buscar('Mis avisos').length) throw new Error('El buscador rápido no encuentra ni una pantalla.');
+        return C.E.postulantes.filter((p) => antes.includes(p.nombre) || buscar(p.nombre).length).map((p) => p.nombre);
       });
       assert.deepEqual(hallados, [], bandeja);
     }
