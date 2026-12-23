@@ -46,16 +46,6 @@ import {
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
-import { nombre } from "../catalogos.ts";
-import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
-import { EnlaceALaPagina } from "../enlaces.ts";
-import { dia, monedaDelPais } from "../formato.ts";
-import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
-import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
-import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
-import { claveSegunCantidad } from "../plural.ts";
-import { CON_POSTULACIONES, localDelAviso, notaDelAviso, SITUACIONES } from "./avisos.tsx";
-
 import {
   abiertos,
   borradores,
@@ -67,7 +57,16 @@ import {
   huella,
   type NumeroDePaso,
   type OpcionEnPantalla,
-} from "./editar-aviso.tsx";
+} from "../borradores-de-avisos.ts";
+import { nombre } from "../catalogos.ts";
+import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
+import { EnlaceALaPagina } from "../enlaces.ts";
+import { dia, monedaDelPais } from "../formato.ts";
+import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
+import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
+import { claveSegunCantidad } from "../plural.ts";
+import { CON_POSTULACIONES, localDelAviso, notaDelAviso, SITUACIONES } from "./avisos.tsx";
 
 const opcionVacia = (unidad: string): OpcionEnPantalla => ({
   clave: crypto.randomUUID(),
