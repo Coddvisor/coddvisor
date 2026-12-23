@@ -3,11 +3,7 @@
 Autor: FA
 Fecha: 2026-12-23
 Cumple: RF-TAL-52, RF-TAL-01, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-02, EX-04, EX-10, EX-12, EX-18
-
-> Aprobó: pendiente. El 23-dic-2026 FA pidió la ronda, dio el visto bueno al
-> diseño de la maqueta y respondió las tres dudas («Aclaraciones»). Falta que
-> apruebe esta especificación: con su sí, la sesión escribe la línea «Aprobó: XX,
-> AAAA-MM-DD» y quita este párrafo.
+Aprobó: FA, 2026-12-23
 
 ## Para qué
 

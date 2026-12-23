@@ -66,8 +66,8 @@ Ola: 5
 
 **La regla.** Se entra a Talento con Google o con un código que llega al correo
 (RF-TAL-52), con la misma cuenta de todo Coddvisor. (Cambio del 23-dic-2026, R44,
-a aprobar con su especificación: antes decía «solo con Google». Lo que sigue es
-de Google.) Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
+aprobado por FA ese día: antes decía «solo con Google». Lo que sigue es de
+Google.) Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
 persona se la reconoce por el identificador que le da Google, nunca por su
 correo. Con Talento cerrado, la cuenta nace solo si hay un alta permitida
 vigente a esa fecha; con Talento abierto, nace sin ella (RF-TAL-33; cambio del
@@ -2746,7 +2746,7 @@ La pantalla responde igual para cualquier correo: nunca dice si tiene cuenta o
 invitación antes de acertar el código. El correo lleva el código y qué hacer si
 no se pidió, sin nombres, sin enlaces y sin contar quién lo abrió, y el asunto no
 lleva el código. Entrar así no abre el panel del equipo (RF-TAL-06). (Escrito el
-23-dic-2026 con R44, a aprobar con su especificación.)
+23-dic-2026 con R44; lo aprobó FA.)
 
 **De fábrica.** Datos de Coddvisor, con los números que ya fijó RF-NEG-02: el
 código tiene 6 números, vale 10 minutos y deja 5 intentos; se puede pedir otro
