@@ -50,6 +50,8 @@ begin
   -- El primer aviso de un negocio espera a que el equipo lo revise.
   if empleo.publicar_aviso(gen_random_uuid(), v_aviso, 'borrador') = 'en_revision' then
     perform nucleo.firmar_contexto(null, null);
+    -- El de una empresa espera además a que la carga del padrón mire su razón social.
+    perform empleo.padron_anotar_razones_sociales('PE', array[c_ruc], array['EMPRESA INVENTADA S.A.C.']);
     insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen)
       values (gen_random_uuid(), v_revisora, 'revisor', now() - interval '1 hour', 'talento', 'piso');
     insert into control.sesion (id, cuenta_id, token_resumido, vence_en)

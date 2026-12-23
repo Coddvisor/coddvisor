@@ -28,6 +28,7 @@ const leer = (ruta) => readFileSync(`${RAIZ}${ruta}`, 'utf8');
 
 /** Los textos de la web de verdad: las dos pantallas dicen lo mismo, con las mismas palabras. */
 const TEXTOS = JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento.json'));
+const TEXTOS_DE_IDENTIDAD = JSON.parse(leer('paquetes/textos/catalogo/es-PE/identidad.json'));
 /** La línea de servicio privado (RF-TAL-19). */
 const LINEA_PRIVADA = TEXTOS['talento.marco.linea_privada'];
 /** Lo que se dice antes de abrir una ficha (RF-TAL-10). */
@@ -2016,7 +2017,8 @@ const CINCO_PANTALLAS = [
   ['Mi cuenta, con un negocio', 'negocio', 'cuenta', ['Salir de su cuenta']],
   ['Quienes postulan', 'negocio', 'postulantes-a1', ['Volver al aviso']],
   ['Quienes postulan, de otro aviso', 'negocio', 'postulantes-a2', ['Volver al aviso']],
-  ['Registre su negocio', 'persona', 'registrar-negocio', ['Volver a su cuenta']],
+  ['Registre su negocio', 'persona', 'abrir-negocio', ['Volver a su cuenta']],
+  ['Registre su negocio, de quien ya tiene uno', 'negocio', 'abrir-negocio', ['Volver a su cuenta']],
 ];
 
 /** La portada cobalto abre la pantalla y la franja la cierra, con la línea de 2 px que la separa (guía de marca). */
@@ -2354,7 +2356,7 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
   });
 
   test('R36: el registro manda a sumar locales donde la maqueta los tiene, «Sus locales»', async () => {
-    await abrir('persona', 'registrar-negocio');
+    await abrir('persona', 'abrir-negocio');
     const donde = /«([^»]+)»/.exec(await leer('.registro-cap__nota'))?.[1];
     assert.equal(donde, await nav.evaluar(() => window.C.RUTAS.locales.t));
   });
@@ -2589,14 +2591,32 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
+  /** Escribe en un campo como la persona, letra a letra o de golpe: la página recibe su «input». */
+  const escribir = (id, v) => nav.evaluar(async (i, t) => {
+    const c = document.getElementById(i);
+    c.value = t;
+    c.dispatchEvent(new Event('input', { bubbles: true }));
+    await globalThis.__ver.quieta();
+  }, id, v);
+  const enviar = (formulario) => nav.evaluar(async (f) => { document.querySelector(`form[data-enviar="${f}"]`).requestSubmit(); await globalThis.__ver.quieta(); }, formulario);
+  /** Lo que el registro dice después de enviarlo: cada campo marcado con su texto, la caja de abajo, dónde quedó el foco y en qué pantalla está. */
+  const loQueDice = () => nav.evaluar(() => {
+    const { plano } = globalThis.__ver;
+    return {
+      campos: Object.fromEntries([...document.querySelectorAll('#app form [aria-invalid="true"]')].map((c) => [c.id, plano(c.closest('.campo').querySelector('.error-campo')?.innerText ?? '')])),
+      caja: plano(document.querySelector('#abrir-error, #ruc-error')?.innerText ?? ''),
+      foco: document.activeElement.id,
+      ruta: location.hash,
+    };
+  });
+  const llenarRegistro = async (ruc) => {
+    for (const [id, v] of [['rn-ruc', ruc], ['rn-nombre', 'Bodega La Esperanza'], ['rn-direccion', 'Av. Túpac Amaru 100'], ['rn-distrito', 'comas']]) await escribir(id, v);
+    await tocar(nav, '[data-accion="registro-distrito-elegir"][data-id="comas"]');
+  };
+
   caso('RF-TAL-02, R36: el registro muestra mientras se escribe cómo lo verá quien busca trabajo, también con el RUC de una persona', {}, async () => {
-    await abrir('persona', 'registrar-negocio');
+    await abrir('persona', 'abrir-negocio');
     const faltas = [];
-    const escribir = (id, v) => nav.evaluar((i, t) => {
-      const c = document.getElementById(i);
-      c.value = t;
-      c.dispatchEvent(new Event('input', { bubbles: true }));
-    }, id, v);
     const vista = async (esperado, cuando) => {
       const dice = await leer('.registro-cap__vista .tarjeta');
       if (!dice.includes(esperado)) faltas.push(`${cuando}, la vista dice «${dice}» y no «${esperado}»`);
@@ -2605,18 +2625,163 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     await vista('Bodega La Esperanza', 'al escribir el nombre');
     await escribir('rn-distrito', 'San Juan');
     await vista('San Juan', 'al escribir el distrito');
-    // Los cinco comienzos de un RUC: solo 20 es una empresa (paquetes/paises/pe/ruc.ts).
-    for (const [comienzo, esperado] of [['10', 'Negocio de una persona con RUC'], ['15', 'Negocio de una persona con RUC'], ['16', 'Negocio de una persona con RUC'], ['17', 'Negocio de una persona con RUC'], ['20', 'Bodega La Esperanza']]) {
-      await escribir('rn-ruc', `${comienzo}123456789`);
-      await vista(esperado, `con un RUC que empieza en ${comienzo}`);
-      await nav.evaluar(() => document.querySelector('form[data-enviar="registrar-negocio"]').requestSubmit());
-      if (await nav.evaluar(() => document.getElementById('rn-ruc').hasAttribute('aria-invalid'))) faltas.push(`no acepta el RUC que empieza en ${comienzo}`);
+    // Los cinco comienzos de un RUC: solo 20 es una empresa (paquetes/paises/pe/ruc.ts). Cada uno con su dígito bien puesto.
+    for (const [ruc, esperado] of [['10123456781', 'Negocio de una persona con RUC'], ['15123456782', 'Negocio de una persona con RUC'], ['16123456789', 'Negocio de una persona con RUC'], ['17123456785', 'Negocio de una persona con RUC'], ['20123456786', 'Bodega La Esperanza']]) {
+      await abrir('persona', 'abrir-negocio');
+      await llenarRegistro(ruc);
+      await vista(esperado, `con un RUC que empieza en ${ruc.slice(0, 2)}`);
+      await vista('Comas', 'al elegir el distrito de la lista');
+      await enviar('abrir-negocio');
+      const { campos, ruta } = await loQueDice();
+      if (campos['rn-ruc'] || ruta !== '#cuenta') faltas.push(`no acepta el RUC que empieza en ${ruc.slice(0, 2)}: ${JSON.stringify(campos)}`);
     }
-    // Control: uno que no existe sí se rechaza, y dice por qué.
-    await escribir('rn-ruc', '30123456789');
-    await nav.evaluar(() => document.querySelector('form[data-enviar="registrar-negocio"]').requestSubmit());
-    assert.ok(await nav.evaluar(() => document.getElementById('rn-ruc').hasAttribute('aria-invalid')));
+    // Control: uno que no existe sí se rechaza, y dice por qué. Este tiene bien su último número: falla solo por su comienzo.
+    await abrir('persona', 'abrir-negocio');
+    await llenarRegistro('30123456781');
+    await enviar('abrir-negocio');
+    assert.deepEqual((await loQueDice()).campos, { 'rn-ruc': TEXTOS_DE_IDENTIDAD['identidad.errores.ruc_mal_escrito'] });
     return faltas;
+  });
+
+  test('R36, R29: hay una sola pantalla para registrar un negocio, y todos los enlaces llevan a ella', async () => {
+    await abrir('persona', 'cuenta');
+    const rutas = await nav.evaluar(() => Object.entries(window.C.RUTAS).filter(([, r]) => /registr/i.test(r.t)).map(([ruta]) => ruta));
+    assert.deepEqual(rutas, ['abrir-negocio']);
+    // Quien escribe la pantalla la escribe una vez: un formulario, y el RUC con un solo nombre en los datos.
+    const codigo = ['datos', 'nucleo', 'persona', 'negocio', 'equipo'].map((f) => readFileSync(`${RAIZ}prototipos/talento-rediseno/${f}.js`, 'utf8')).join('\n');
+    assert.equal(codigo.match(/<form[^>]*data-enviar="(abrir|registrar)-negocio"/g)?.length, 1);
+    // Desde Mi cuenta, y desde el menú «Pantallas», donde aparece una vez (aparte, el caso del tope).
+    await tocar(nav, '#principal a.btn-1');
+    assert.equal(await nav.evaluar(() => location.hash), '#abrir-negocio');
+    assert.equal(await leer('h1'), TEXTOS['talento.abrir.titulo']);
+    const menu = await nav.evaluar(async () => {
+      document.querySelector('[data-accion="pantallas"]').click();
+      await globalThis.__ver.quieta();
+      return [...document.querySelectorAll('.menu a, .menu button')].filter((x) => x.getAttribute('href') === '#abrir-negocio' || x.dataset.ir === 'abrir-negocio').length;
+    });
+    assert.equal(menu, 1);
+    // Los rótulos son los de producción.
+    await abrir('persona', 'abrir-negocio');
+    const rotulos = await nav.evaluar(() => [...document.querySelectorAll('.registro-cap .campo > label')].map((x) => globalThis.__ver.plano(x.innerText)));
+    assert.deepEqual(rotulos, ['ruc', 'razon_social', 'local_nombre', 'direccion', 'distrito'].map((k) => TEXTOS[`talento.abrir.${k}`]));
+    assert.equal(await leer('.registro-cap [type="submit"]'), TEXTOS['talento.abrir.enviar']);
+  });
+
+  test('RF-TAL-02, R29: el registro dice qué falta y qué está mal con los textos de producción, y no borra lo escrito', async () => {
+    const { 'talento.abrir.errores.obligatorio': COMPLETE, 'talento.abrir.errores.faltan': FALTAN } = TEXTOS;
+    const de = (k) => TEXTOS_DE_IDENTIDAD[`identidad.errores.${k}`];
+    for (const [rol, ancho] of [['persona', COMPU], ['negocio', TELEFONO]]) {
+      // Vacío: marca los cuatro que faltan (el local ya trae «Mi local»), lo dice abajo y lleva al primero.
+      await abrir(rol, 'abrir-negocio', { ancho });
+      await enviar('abrir-negocio');
+      assert.deepEqual(await loQueDice(), { campos: { 'rn-ruc': COMPLETE, 'rn-nombre': COMPLETE, 'rn-direccion': COMPLETE, 'rn-distrito': COMPLETE }, caja: FALTAN, foco: 'rn-ruc', ruta: '#abrir-negocio' });
+      // Al escribir, la marca de ese campo se va.
+      await escribir('rn-nombre', 'Bodega');
+      assert.equal((await loQueDice()).campos['rn-nombre'], undefined);
+      // Mal escrito: junto al campo, con el foco en él y lo demás como estaba.
+      for (const ruc of ['20000000198', '2000000019', 'veinte mil']) {
+        await llenarRegistro(ruc);
+        await enviar('abrir-negocio');
+        assert.deepEqual(await loQueDice(), { campos: { 'rn-ruc': de('ruc_mal_escrito') }, caja: '', foco: 'rn-ruc', ruta: '#abrir-negocio' }, ruc);
+        assert.deepEqual(await nav.evaluar(() => ['rn-ruc', 'rn-nombre', 'rn-direccion', 'rn-distrito'].map((i) => document.getElementById(i).value)), [ruc, 'Bodega La Esperanza', 'Av. Túpac Amaru 100', 'Comas, Lima']);
+      }
+      // El RUC de otro negocio, también con guiones: el error es de la cuenta, no del campo.
+      await escribir('rn-ruc', '20-00000012-5');
+      await enviar('abrir-negocio');
+      const deOtro = await loQueDice();
+      assert.deepEqual([deOtro.campos, deOtro.caja, deOtro.ruta], [{}, de('identificador_con_otro_negocio'), '#abrir-negocio']);
+      // El distrito escrito a mano, sin elegirlo de la lista (RF-TAL-32).
+      await escribir('rn-distrito', 'Comas');
+      await enviar('abrir-negocio');
+      assert.deepEqual(await loQueDice(), { campos: { 'rn-distrito': 'Elija su distrito de la lista.' }, caja: '', foco: 'rn-distrito', ruta: '#abrir-negocio' });
+    }
+  });
+
+  test('RF-TAL-02, R29: el registro para en el tope de negocios por cuenta, y registrar deja el negocio sin avisos', async () => {
+    await abrir('persona', 'cuenta');
+    await nav.evaluar(async () => { window.C.A['ver-tope-negocios'](); await globalThis.__ver.quieta(); });
+    await llenarRegistro('20123456786');
+    await enviar('abrir-negocio');
+    const dice = await loQueDice();
+    assert.deepEqual([dice.campos, dice.caja, dice.ruta], [{}, TEXTOS_DE_IDENTIDAD['identidad.errores.tope_de_negocios'], '#abrir-negocio']);
+    // Debajo del tope, con espacios y guiones: vuelve a Mi cuenta, con el RUC limpio y la opción de corregirlo.
+    await abrir('persona', 'abrir-negocio');
+    const antes = await nav.evaluar(() => window.C.E.negociosAbiertos);
+    await llenarRegistro(' 20 12345678-6 ');
+    await enviar('abrir-negocio');
+    assert.equal((await loQueDice()).ruta, '#cuenta');
+    assert.equal(await nav.evaluar(() => window.C.E.negociosAbiertos), antes + 1);
+    const cuenta = await leer('#principal');
+    for (const t of ['Su negocio', '20123456786', TEXTOS['talento.cuenta.corregir_ruc']]) assert.ok(cuenta.includes(t), t);
+    // Mis avisos y Quienes postulan, sin ningún aviso, dicen qué hacer; ninguna muestra los de antes.
+    for (const [ruta, titulo] of [['mis-avisos', 'Mis avisos'], ['postulantes-a1', TEXTOS['talento.postulantes.titulo']]]) for (const ancho of [COMPU, TELEFONO, 320]) {
+      await irEnMaqueta(nav, 'negocio', ruta);
+      await nav.evaluar(anchoDelMarco, ancho);
+      assert.equal(await leer('#app h1'), titulo);
+      assert.match(await leer('#app .vacio'), /Todavía no tiene avisos.*Publicar un aviso/);
+      assert.equal(await nav.evaluar(() => document.querySelectorAll('#app .btn-1:not(.btn-publicar), #app tbody tr, #app .pl').length), 1);
+      assert.deepEqual(await nav.evaluar(desbordes, `${titulo}, a ${ancho} px`), []);
+    }
+  });
+
+  test('RF-TAL-02, R29: el RUC se corrige mientras no haya enviado ningún aviso, desde Mi cuenta y desde Mi negocio', async () => {
+    const CORREGIR = TEXTOS['talento.cuenta.corregir_ruc'];
+    const ofrecen = async () => {
+      const hay = [];
+      for (const ruta of ['cuenta', 'mi-negocio']) {
+        await irEnMaqueta(nav, 'negocio', ruta);
+        if (await nav.evaluar(() => [...document.querySelectorAll('#principal a[href="#corregir-ruc"]')].some(globalThis.__ver.visible))) hay.push(ruta);
+      }
+      return hay;
+    };
+    // Con avisos enviados no se ofrece, y la dirección escrita a mano lleva a Mi cuenta.
+    await abrir('negocio', 'cuenta');
+    assert.deepEqual(await ofrecen(), []);
+    await irEnMaqueta(nav, 'negocio', 'corregir-ruc');
+    assert.equal(await nav.evaluar(() => location.hash), '#cuenta');
+    assert.equal(await leer('#app form[data-enviar="corregir-ruc"]'), '');
+    // Recién registrado, sí.
+    await nav.evaluar(async () => { window.C.A['ver-corregir-ruc'](); await globalThis.__ver.quieta(); });
+    assert.deepEqual(await ofrecen(), ['cuenta', 'mi-negocio']);
+    await irEnMaqueta(nav, 'negocio', 'corregir-ruc');
+    assert.equal(await leer('h1'), CORREGIR);
+    const actual = await nav.evaluar(() => window.C.E.ruc);
+    assert.ok((await leer('#principal')).includes(TEXTOS['talento.corregir_ruc.texto'].replace('{ruc}', actual)));
+    for (const [ruc, error] of [['', TEXTOS['talento.abrir.errores.obligatorio']], ['20000000198', TEXTOS_DE_IDENTIDAD['identidad.errores.ruc_mal_escrito']], ['20000000125', TEXTOS_DE_IDENTIDAD['identidad.errores.identificador_con_otro_negocio']]]) {
+      await escribir('cr-ruc', ruc);
+      await enviar('corregir-ruc');
+      assert.deepEqual(await loQueDice(), { campos: { 'cr-ruc': error }, caja: '', foco: 'cr-ruc', ruta: '#corregir-ruc' });
+    }
+    await escribir('cr-ruc', '20000000117');
+    await enviar('corregir-ruc');
+    assert.equal((await loQueDice()).ruta, '#cuenta');
+    assert.ok((await leer('#principal')).includes('20000000117'));
+    // Publicar con un RUC que no está en la lista de la SUNAT: lo dice y lleva a corregirlo.
+    await nav.evaluar(async () => { window.C.A['ver-ruc-no-figura'](); await new Promise((r) => setTimeout(r, 200)); await globalThis.__ver.quieta(); });
+    assert.ok((await leer('#principal')).includes(TEXTOS['talento.errores.ruc_no_encontrado']));
+    assert.equal(await leer('#principal .aviso-s a[href="#corregir-ruc"]'), CORREGIR);
+  });
+
+  test('RF-TAL-04, R29: la razón social de la SUNAT va debajo del nombre, y nunca con el RUC de una persona natural', async () => {
+    await abrir('visita', 'avisos');
+    const negocios = await nav.evaluar(() => window.D.negocios.map((n) => ({ id: n.id, razon: n.razonSocial ?? null, ruc: n.ruc, persona: !!n.rucDePersonaNatural, aviso: window.C.E.avisos.find((a) => a.negocio === n.id && !a.estado)?.id })));
+    const deEmpresa = negocios.filter((n) => n.razon), dePersona = negocios.filter((n) => n.persona);
+    assert.ok(deEmpresa.length > 1 && dePersona.length);
+    assert.deepEqual(dePersona.map((n) => n.razon), dePersona.map(() => null), 'los datos de una persona natural no traen razón social');
+    const ROTULO = TEXTOS['talento.publico.razon_social'].replace('{nombre}', '');
+    for (const n of negocios) for (const ruta of [`negocio-${n.id}`, ...(n.aviso ? [`aviso-${n.aviso}`] : [])]) {
+      await irEnMaqueta(nav, 'visita', ruta);
+      const dice = await nav.evaluar((rotulo) => {
+        const cab = document.querySelector('.portada-cap, .neg-cab'), { plano } = globalThis.__ver;
+        const parrafo = [...cab.querySelectorAll('p')].find((x) => plano(x.innerText).startsWith(rotulo));
+        return { pantalla: plano(document.querySelector('#app').innerText).includes(rotulo), parrafo: parrafo ? plano(parrafo.innerText) : null, antes: parrafo ? plano(parrafo.previousElementSibling.innerText) : null, nombre: window.C.nombreDe(window.C.neg(location.hash.startsWith('#negocio-') ? location.hash.slice(9) : window.C.aviso(location.hash.slice(7)).negocio)) };
+      }, ROTULO.trim());
+      if (!n.razon || !n.ruc) assert.equal(dice.pantalla, false, ruta);
+      else {
+        assert.equal(dice.parrafo, ROTULO + n.razon, ruta);
+        if (ruta.startsWith('aviso-')) assert.equal(dice.antes, dice.nombre, `${ruta}: va justo debajo del nombre`);
+      }
+    }
   });
 
   caso('R36: con un negocio, Mi cuenta trae sus datos con «Mis avisos» en ámbar, y el Inicio lleva a su cuenta', {}, async () => {

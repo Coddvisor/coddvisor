@@ -4,9 +4,12 @@
 // bloques que cambiaron, con el rol coddvisor_padron.
 //
 // Contrato:
-// - Primero se lee y se revisa todo; la base se toca después, en una sola
-//   transacción: queda el padrón nuevo entero o el de antes entero. Una carga
-//   cortada no deja nada y la siguiente la hace completa.
+// - Antes de leer el archivo pide a la base, en una transacción corta, los RUC
+//   de empresa con negocio: de esos guarda además la razón social (R29). Nunca
+//   el de una persona natural: la base no lo entrega y aquí se vuelve a filtrar.
+// - Después lee y revisa todo, y escribe en una sola transacción: queda el
+//   padrón nuevo entero o el de antes entero. Una carga cortada no deja nada y
+//   la siguiente la hace completa.
 // - El mismo archivo dos veces no cambia nada. Dos cargas a la vez: la base
 //   niega la segunda.
 // - Un archivo raro no carga (PadronRaro): además de su forma, frena que más de
@@ -58,8 +61,12 @@ export type ResultadoDeLaCarga =
   | {
       readonly resultado: "cargado";
       readonly filas: number;
+      /** Cuántas filas son de empresa y no de una persona natural. */
+      readonly filasDeEmpresa: number;
       readonly sinReconocer: number;
       readonly lineasRotas: number;
+      /** Cuántas razones sociales de negocios se guardaron o cambiaron. */
+      readonly razonesSociales: number;
       /** Cuántos bloques cambiaron en la base. */
       readonly bloques: number;
       readonly vigenteHasta: string;
@@ -75,6 +82,9 @@ interface Mapa {
   readonly bloques: ReadonlyMap<string, Bloque>;
   /** RUC distintos. */
   readonly filas: number;
+  readonly filasDeEmpresa: number;
+  /** La razón social de los RUC buscados que se pudo leer. */
+  readonly razones: ReadonlyMap<string, string>;
   readonly sinReconocer: number;
   readonly lineasRotas: number;
   readonly huella: string;
@@ -84,10 +94,15 @@ const clave = (tramo: string, bloque: number) => `${tramo}:${bloque}`;
 /** La misma huella que da nucleo.padron_huellas. Solo compara: no protege nada. */
 const md5 = (bits: Uint8Array) => createHash("md5").update(bits).digest("hex");
 
-/** Lee el archivo entero y arma el mapa. */
-async function armarMapa(zip: AsyncIterable<Buffer | Uint8Array>): Promise<Mapa> {
+/** Lee el archivo entero, arma el mapa y se queda con la razón social de los buscados. */
+async function armarMapa(
+  zip: AsyncIterable<Buffer | Uint8Array>,
+  buscados: ReadonlySet<string>,
+): Promise<Mapa> {
   const bloques = new Map<string, Bloque>();
+  const razones = new Map<string, string>();
   let filas = 0;
+  let filasDeEmpresa = 0;
   let sinReconocer = 0;
   let lineasRotas = 0;
   let encabezado: boolean | null = null;
@@ -101,6 +116,13 @@ async function armarMapa(zip: AsyncIterable<Buffer | Uint8Array>): Promise<Mapa>
     const uno = PADRON.leerLinea(l);
     if (!uno) return;
     if (!uno.conocido) sinReconocer += 1;
+    const identificador = PADRON.identificadorDe(l);
+    // Con un estado que no se entiende, las columnas están corridas y lo que
+    // parece el nombre puede ser una parte.
+    if (uno.conocido && buscados.has(identificador)) {
+      const razon = PADRON.razonSocialDe(l);
+      if (razon) razones.set(identificador, razon);
+    }
     const bloque = bloqueDe(uno.numero);
     let suyo = bloques.get(clave(uno.tramo, bloque));
     if (!suyo) {
@@ -108,7 +130,10 @@ async function armarMapa(zip: AsyncIterable<Buffer | Uint8Array>): Promise<Mapa>
       bloques.set(clave(uno.tramo, bloque), suyo);
     }
     const antes = leerDeBloque(suyo.bits, uno.numero);
-    if (antes === PADRON.estados.noExiste) filas += 1;
+    if (antes === PADRON.estados.noExiste) {
+      filas += 1;
+      if (!PADRON.esDePersonaNatural(identificador)) filasDeEmpresa += 1;
+    }
     // Un RUC repetido: manda lo que menos deja publicar.
     if (uno.estado > antes) ponerEnBloque(suyo.bits, uno.numero, uno.estado);
   };
@@ -126,7 +151,15 @@ async function armarMapa(zip: AsyncIterable<Buffer | Uint8Array>): Promise<Mapa>
     throw new PadronRaro(
       `De ${filas} filas, ${sinReconocer} traen un estado desconocido y ${lineasRotas} líneas vienen rotas.`,
     );
-  return { bloques, filas, sinReconocer, lineasRotas, huella: leido.huella };
+  return {
+    bloques,
+    filas,
+    filasDeEmpresa,
+    razones,
+    sinReconocer,
+    lineasRotas,
+    huella: leido.huella,
+  };
 }
 
 /** Los RUC que siempre están tienen que venir activos y habidos. */
@@ -142,15 +175,34 @@ function revisarConocidos(mapa: Mapa, conocidos: readonly string[]): void {
     );
 }
 
+/**
+ * Sin tope, una carga con la conexión colgada se quedaría con el candado y las
+ * siguientes no entrarían. Entre dos sentencias solo se calcula. El de cada
+ * sentencia se dice aquí para no depender del que traiga la base: con muchos
+ * negocios, uno más corto cortaría la carga y el padrón no se renovaría.
+ */
+async function ponerLimites(preguntar: PreguntarALaBase): Promise<void> {
+  await preguntar("set local idle_in_transaction_session_timeout = '60s'", []);
+  await preguntar("set local transaction_timeout = '15min'", []);
+  await preguntar("set local statement_timeout = '15min'", []);
+}
+
 export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
-  const mapa = await armarMapa(carga.zip);
+  const pedidos = (await carga.base.enTransaccion(async (preguntar) => {
+    await ponerLimites(preguntar);
+    return preguntar(
+      "select identificador from empleo.padron_identificadores_con_negocio($1) as identificador",
+      [PADRON.pais],
+    );
+  })) as readonly { identificador: string }[];
+  const buscados = new Set(
+    pedidos.map((p) => p.identificador).filter((i) => !PADRON.esDePersonaNatural(i)),
+  );
+  const mapa = await armarMapa(carga.zip, buscados);
   revisarConocidos(mapa, carga.conocidos ?? PADRON.conocidos);
 
   return carga.base.enTransaccion(async (preguntar) => {
-    // Sin tope, una carga con la conexión colgada se quedaría con el candado y
-    // las siguientes no entrarían. Entre dos sentencias solo se calcula.
-    await preguntar("set local idle_in_transaction_session_timeout = '60s'", []);
-    await preguntar("set local transaction_timeout = '15min'", []);
+    await ponerLimites(preguntar);
     const [anterior] = (await preguntar(
       "select huella, filas, fecha_del_padron::text as fecha from nucleo.padron_tomar_la_carga($1)",
       [PADRON.pais],
@@ -202,11 +254,22 @@ export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
         carga.publicadoEn ?? `${carga.fechaDelPadron}T00:00:00Z`,
       ],
     )) as readonly { vigente_hasta: string }[];
+    // Al final: toma la fila de cada empresa que cambia, y una corrección del RUC
+    // espera lo menos posible. La que no se pudo leer va en null y queda mirada.
+    const identificadores = [...buscados];
+    const cambiadas = await preguntar(
+      "select identificador from empleo.padron_anotar_razones_sociales($1, $2::text[], $3::text[]) as identificador",
+      [PADRON.pais, identificadores, identificadores.map((i) => mapa.razones.get(i) ?? null)],
+    );
+    // Lo publicado copia la razón social: cada módulo escribe sus tablas.
+    await preguntar("select empleo.padron_publicar_razones_sociales($1)", [PADRON.pais]);
     return {
       resultado: "cargado",
       filas: mapa.filas,
+      filasDeEmpresa: mapa.filasDeEmpresa,
       sinReconocer: mapa.sinReconocer,
       lineasRotas: mapa.lineasRotas,
+      razonesSociales: cambiadas.length,
       bloques: cambios.length,
       vigenteHasta: anotada?.vigente_hasta ?? "",
     } as const;

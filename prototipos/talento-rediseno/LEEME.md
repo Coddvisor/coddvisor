@@ -72,6 +72,7 @@ Arriba está la barra de la maqueta:
 | Mis postulaciones y cada una con su chat | Publicar en una pantalla, con el local y el aviso a la vista |
 | Mi camino, Guardados, Mi perfil, Mi cuenta y Registre su negocio | Mi gente, Mi negocio, Sus locales, Planes y pagos, Equipo |
 | La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
+| | Registre su negocio, la misma pantalla, y Corregir mi RUC |
 
 ## Las cinco pantallas de primer nivel
 
@@ -91,6 +92,11 @@ lienzo y la especificación de R36 no dicen lo mismo, manda la especificación.
   ajustes de la cuenta, y las pestañas, las columnas y la ficha de Quienes
   postulan. También su menú, que no es el del lienzo. El resumen del aviso y su
   turno se leen al abrirlo.
+- **Una sola pantalla para registrar un negocio** (`#abrir-negocio`, la
+  dirección de producción): el dibujo es el del lienzo, con sus dos grupos y la
+  vista previa, y lo que revisa y dice es lo de R29 (abajo, «El RUC dice la
+  verdad»). El distrito se elige de la lista. Al registrarlo se vuelve a Mi
+  cuenta, como en producción.
 - **Lo que decidió FA (22-dic-2026) y no está en el lienzo:** el título del
   Inicio es «Encuentre gente para su negocio.», porque nada filtra ni avisa por
   cercanía; el registro pide «Nombre de su negocio», no «Razón social»; Quienes
@@ -140,6 +146,28 @@ Para aprobar antes de programarlo (la ronda R31, RF-TAL-40, en
   de Mis avisos (Abiertos, Por vencer, Cerrados, Todos). Cada una vuelve en su
   propia ronda, si la fundadora la pide.
 
+## El RUC dice la verdad
+
+Lo que construyó la ronda R29 (RF-TAL-02, RF-TAL-04 y RF-TAL-06, en
+`arquitectura/talento/rondas/r29-el-ruc-dice-la-verdad/`), con los textos de
+producción. Se llega por **Pantallas**:
+
+| Qué se ve | Cómo se llega |
+|---|---|
+| «Corregir mi RUC»: un campo, con el error junto a él | «Corregir mi RUC». Deja el negocio de Rosa recién registrado, sin avisos enviados y con un RUC equivocado |
+| «Corregir mi RUC» en Mi cuenta y en Mi negocio | Después de lo anterior, en «Volver a su cuenta» o en «Mi negocio». Se va al publicar el primer aviso |
+| Publicar con un RUC que no está en la lista de la SUNAT, con el enlace para corregirlo | «Publicar con un RUC que no figura» |
+| «Registre su negocio», con el RUC revisado al enviarlo | «Registrar mi negocio», o el botón de Mi cuenta de quien busca trabajo |
+| El tope de negocios por cuenta | «Registrar con el tope de negocios», al enviarlo completo y con un RUC bien escrito |
+| «Razón social en la SUNAT», debajo del nombre, en el aviso y en la página del negocio | «Un aviso» (`#aviso-a1`) y «La página de un negocio». Con RUC de persona natural no sale: `#negocio-tornillo` |
+| «Quién es el negocio» en el primer aviso de una empresa | «La cola»: uno que todavía no llega y no se puede aprobar, uno que llegó y uno que no se pudo leer |
+
+Los RUC son inventados: `20000000117` es el de Rosa, `20000000125` ya es de
+otro negocio, `20000000192` no está en la lista y `20000000198` está mal
+escrito. El negocio recién registrado cambia solo el lado de Rosa, y sus sellos
+y sus novedades siguen siendo los de siempre. «Empezar de cero» le devuelve sus
+avisos.
+
 ## El panel del equipo de Coddvisor
 
 Decidido por la fundadora el 10-dic-2026, para probar la experiencia antes de
@@ -150,7 +178,7 @@ código de la app de códigos, como en producción. Después, según el rol:
 |---|---|---|
 | Cifras | Visitas por día, lo más visto, de dónde llegan y desde qué equipo; negocios verificados, avisos abiertos y pausados, postulaciones y quién responde a tiempo. Todo sumado, nunca una persona | Los tres roles |
 | Negocios | Cada negocio con su Ficha RUC: si llegó, si espera revisión o si no la envió. Desde el 11-dic-2026 la Ficha es opcional y no hay plazo (RNF-SEG-07); con `obligatoria: true` en `datos.js` vuelven el plazo, lo que vence primero arriba y lo vencido con sus avisos pausados | Revisor y administrador |
-| La cola | Primeros avisos, reportes, cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
+| La cola | Primeros avisos (el de una empresa, con su RUC y su razón social), reportes, cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
 | Quién lo ve | Las personas del equipo, su rol y lo que leyó y decidió cada una. Solo se ve: la lista la cambia un administrador del repositorio | Administrador |
 
 ## El CV a toques

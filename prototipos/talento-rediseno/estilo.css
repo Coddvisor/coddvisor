@@ -1165,6 +1165,7 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 .registro-cap__vista .sin-escribir { color: var(--texto-3); }
 .registro-cap__candado { padding-top: var(--s-3); border-top: 1px solid var(--borde); }
 .registro-cap__enviar { grid-column: 1; padding-top: var(--s-5); border-top: 1px solid var(--borde); }
+.registro-cap__enviar [role="alert"]:not(:empty) { margin-bottom: var(--s-4); }
 
 /* Quienes postulan: la lista es una tabla sin caja; al abrir una, la lista se angosta y la ficha va al lado.
    Las líneas de las filas sobresalen un paso a cada lado, para que el texto quede en el borde de la página. */

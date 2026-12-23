@@ -21,6 +21,7 @@ afterAll(async () => {
 const COPIAS = [
   ["empleo.aviso_publicado.distrito", "nucleo.establecimiento.distrito"],
   ["empleo.aviso_publicado.nombre_publico", "nucleo.tenant.nombre"],
+  ["empleo.aviso_publicado.razon_social", "nucleo.empresa.razon_social"],
   ["empleo.opcion_publicada.sueldo", "empleo.aviso_opcion.sueldo"],
 ] as const;
 

@@ -31,22 +31,24 @@ window.D = {
     capacita: { nombre: 'Capacita y promueve', icono: 'subir', base: 'Lo confirmaron {con} personas' },
   },
 
+  // R29 (RF-TAL-02 y RF-TAL-04). numeroRuc: inventado, con su dígito bien puesto, y solo en los de empresa. razonSocial: la que
+  // trae la SUNAT, nunca la de una persona natural.
   negocios: [
     { id: 'trigo', nombre: 'Panadería Trigo Dorado', corto: 'Trigo Dorado', rubro: 'Panadería', distrito: 'Los Olivos', duena: 'Rosa Quispe',
-      ruc: true, numeroDeRuc: '20123456789', desde: 'marzo de 2026', responde: { pct: 93, dias: 2 }, gente: 12,
+      ruc: true, numeroRuc: '20000000117', razonSocial: 'INVERSIONES TRIGO DORADO E.I.R.L.', desde: 'marzo de 2026', responde: { pct: 93, dias: 2 }, gente: 12,
       sellos: { responde: { dias: 2 }, puestos: { con: 5, de: 6 }, planilla: { con: 4 }, capacita: { con: 3 } },
       historia: 'Horneamos desde 2009 en Los Olivos y desde 2025 tenemos una tienda en Comas. Empezamos con un horno y hoy somos doce personas en dos turnos.',
       dia: 'El turno empieza a las 4:00 con la masa del pan francés. A las 6:00 sale la primera hornada y a las 9:00 se prepara el pan dulce.',
       extra: ['Desayuno en el turno', 'Uniforme sin costo', 'Pago quincenal'],
       fotos: ['El horno de piso', 'La mesa de amasado', 'El mostrador'] },
     { id: 'tornillo', nombre: 'Ferretería El Tornillo Feliz', corto: 'El Tornillo Feliz', rubro: 'Ferretería', distrito: 'Comas', duena: 'Julio Ramírez',
-      // RUC de persona natural (empieza con 10): el cartel no lleva su nombre (RF-TAL-31).
+      // RUC de persona natural (empieza con 10): el cartel no lleva su nombre (RF-TAL-31) y lo público no dice su razón social (RF-TAL-04).
       ruc: true, rucDePersonaNatural: true, desde: 'abril de 2026', responde: { pct: 88, dias: 3 }, gente: 5,
       sellos: { sueldo: { con: 3 } },
       historia: 'Ferretería de barrio con reparto a obras de la zona.', dia: 'Se abre a las 8:00. Por la mañana llegan los pedidos de obra.',
       extra: ['Pago semanal'], fotos: ['El mostrador', 'El almacén'] },
     { id: 'pancho', nombre: 'Minimarket Don Pancho', corto: 'Don Pancho', rubro: 'Bodega y minimarket', distrito: 'Santiago de Surco', duena: 'Francisco Díaz',
-      ruc: true, desde: 'febrero de 2026', responde: { pct: 90, dias: 2 }, gente: 18,
+      ruc: true, numeroRuc: '20000000125', razonSocial: 'MINIMARKET DON PANCHO S.A.C.', desde: 'febrero de 2026', responde: { pct: 90, dias: 2 }, gente: 18,
       sellos: { responde: { dias: 2 }, sueldo: { con: 6 }, planilla: { con: 5 } },
       historia: 'Dos locales abiertos todo el día.', dia: 'Tres turnos: mañana, tarde y noche.',
       extra: ['Movilidad en el turno noche', 'Planilla desde el primer día'], fotos: ['La caja', 'Los pasillos'] },
@@ -54,7 +56,7 @@ window.D = {
       ruc: false, desde: 'noviembre de 2026', responde: null, gente: 7, sellos: {},
       historia: 'Pollería familiar.', dia: 'La cocina prende el horno a las 15:00.', extra: ['Cena en el turno'], fotos: ['La cocina'] },
     { id: 'norte', nombre: 'Restaurante Sabores del Norte', corto: 'Sabores del Norte', rubro: 'Restaurante', distrito: 'Independencia', duena: 'Elena Torres',
-      ruc: true, desde: 'enero de 2026', responde: { pct: 76, dias: 4 }, gente: 9,
+      ruc: true, numeroRuc: '20000000133', razonSocial: 'GRUPO GASTRONOMICO SABORES DEL NORTE S.A.C.', desde: 'enero de 2026', responde: { pct: 76, dias: 4 }, gente: 9,
       sellos: { citas: { con: 9, de: 10 } },
       historia: 'Comida norteña para el almuerzo.', dia: 'El almuerzo se sirve de 12:00 a 16:00.', extra: ['Almuerzo en el turno'], fotos: ['El salón'] },
   ],
@@ -419,6 +421,11 @@ window.D = {
   etiquetasSugeridas: ['Vive cerca', 'Puede empezar ya', 'Volver a llamar', 'Buen trato'],
 
   negocioSesion: 'trigo',
+  // R29: cómo es un RUC. En producción es del paquete del país (paquetes/paises/pe/ruc.ts). deEmpresa: el único comienzo que es de
+  // una empresa; los demás llevan el nombre de una persona, y no se publica. noFigura: uno bien escrito que no está
+  // en la lista de la SUNAT, para ver qué pasa al publicar con él.
+  ruc: { largo: 11, prefijos: ['10', '15', '16', '17', '20'], deEmpresa: '20', pesos: [5, 4, 3, 2, 7, 6, 5, 4, 3, 2], noFigura: '20000000192' },
+  negociosPorCuenta: { tope: 3, abiertos: 1 }, // cuántos puede registrar una cuenta (en producción, una regla con fecha) y cuántos lleva Rosa
   // RF-TAL-40: cuántos avisos trae Mis avisos por página antes de «Ver más avisos». En producción es el tamaño de página de
   // las demás listas (20); aquí es 3 para que se vea «Ver más» con los 5 avisos de la panadería.
   paginaDeAvisos: 3,
@@ -541,8 +548,22 @@ window.D = {
       { negocio: 'norte', verifico: 18, fichaPorRevisar: true },
       { negocio: 'brasa', sinRuc: true },
     ],
+    // Los que mandaron su primer aviso y esperan al equipo: todavía no tienen página pública.
+    nuevos: [
+      { id: 'marea', nombre: 'Cevichería Marea de Enero', distrito: 'Comas' },
+      { id: 'cuaderno', nombre: 'Librería El Cuaderno Rayado', distrito: 'Los Olivos' },
+      { id: 'dedal', nombre: 'Confecciones Hilo y Dedal', distrito: 'Independencia' },
+    ],
     // La cola: lo que espera una decisión de una persona. Cada caso trae su lista cerrada de motivos.
+    // empresa (R29, RF-TAL-06): solo en el primer aviso de una empresa. mirada: si la carga diaria de la SUNAT ya pasó por su RUC;
+    // mirada y sin razonSocial, pasó y no la pudo leer.
     casos: [
+      { id: 'k5', tipo: 'primer_aviso', negocio: 'marea', entro: 0, puesto: 'Mozo de fin de semana', tareas: 'Tomar los pedidos, llevar los platos y dejar las mesas listas.', pago: 'S/ 75 por día',
+        empresa: { ruc: '20000000141', razonSocial: null, mirada: false } },
+      { id: 'k6', tipo: 'primer_aviso', negocio: 'cuaderno', entro: 1, puesto: 'Atención en tienda', tareas: 'Atender el mostrador, sacar copias y ordenar los útiles.', pago: 'S/ 1,250 al mes',
+        empresa: { ruc: '20000000150', razonSocial: 'DISTRIBUIDORA PAPELERA DEL CUADERNO RAYADO E.I.R.L.', mirada: true } },
+      { id: 'k7', tipo: 'primer_aviso', negocio: 'dedal', entro: 1, puesto: 'Costurera de máquina recta', tareas: 'Coser polos y casacas, y revisar las costuras antes de entregar.', pago: 'S/ 1,400 al mes',
+        empresa: { ruc: '20000000168', razonSocial: null, mirada: true } },
       { id: 'k1', tipo: 'ficha', negocio: 'norte', entro: 0, detalle: 'La Ficha llegó reenviada desde otro correo: su firma no se pudo revisar sola.' },
       { id: 'k2', tipo: 'primer_aviso', negocio: 'brasa', entro: 1, puesto: 'Ayudante de cocina', tareas: 'Pelar y cortar papas, preparar las ensaladas y ordenar la cocina al cierre.', pago: 'S/ 1,300 al mes' },
       { id: 'k3', tipo: 'reporte', negocio: 'norte', entro: 2, puesto: 'Mozo para el almuerzo', reportes: [{ t: 'Pide pagar para postular', n: 2 }, { t: 'Datos que no cuadran', n: 1 }] },

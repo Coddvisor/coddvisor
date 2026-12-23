@@ -5,7 +5,10 @@
   'use strict';
   const D = window.D;
   const { esc, ic, soles } = C;
-  const misAvisos = () => C.E.avisos.filter((a) => a.negocio === D.negocioSesion);
+  // R29: con el negocio recién registrado (Pantallas, «Corregir mi RUC»), Rosa solo ve los avisos que manda desde entonces.
+  const misAvisos = (C.misAvisos = () => C.E.avisos.filter((a) => a.negocio === D.negocioSesion && (!C.E.recien || a.deRecien)));
+  // RF-TAL-02: el RUC se corrige mientras el negocio no envió ningún aviso.
+  C.sePuedeCorregir = () => C.E.recien && !misAvisos().length;
   // Abierto es lo que recibe postulaciones, y el pausado por el RUC, que vuelve al regularizarlo. No lo son el
   // cerrado, el vencido ni el que se corrige (RF-TAL-23).
   const abierto = (a) => !a.estado || a.estado === 'pausado';
@@ -120,20 +123,23 @@
   // situación (Abiertos, Por vencer, Cerrados, Todos): el estado de cada aviso se lee en su fila, y filtrar Mis avisos y sus
   // cifras está fuera de R31. Del más nuevo al más viejo, como hoy; un aviso recién publicado sale arriba.
   const ordenados = () => [...misAvisos()].sort((x, y) => x.hace - y.hace);
+  // «Quienes postulan» abre con su portada también sin avisos (R36).
+  const sinAvisos = (titulo, portada) => ({
+    titulo, corto: titulo, angosta: !!portada, banda: portada,
+    html: `<div class="pagina">
+        ${portada ? '' : `<div class="enc"><div><h1>${titulo}</h1></div></div>`}
+        <div class="vacio">${ic('maletin', 'ic-24')}<p><b>Todavía no tiene avisos</b><br>Cuente qué puesto busca y cuánto paga. Lo ven quienes buscan trabajo.</p><a class="btn btn-1" href="#publicar">Publicar un aviso</a></div>
+      </div>`,
+  });
   C.V['mis-avisos'] = () => {
     const E = C.E, todos = ordenados(), p = plan();
     // Sin ningún aviso (no es un filtro sin resultados), la pantalla enseña qué hacer: el ícono, lo que verá aquí y
     // «Publicar un aviso» como su primer paso y su única acción principal, así que el encabezado no la repite
     // (EX-10, EX-14, RF-TAL-06). Es la misma forma que `Vacio` en producción (regla 4 de arquitectura/talento/CLAUDE.md,
     // un solo diseño): sin marco, sin ícono en el botón y sin bajada del plan, que solo acompaña a la tabla. Los datos de
-    // la maqueta siempre traen avisos: este estado se ve borrando los de `negocioSesion` en `datos.js`. (Cambio del 20-dic-2026.)
-    if (!todos.length) return {
-      titulo: 'Mis avisos', corto: 'Mis avisos',
-      html: `<div class="pagina">
-        <div class="enc"><div><h1>Mis avisos</h1></div></div>
-        <div class="vacio">${ic('maletin', 'ic-24')}<p><b>Todavía no tiene avisos</b><br>Cuente qué puesto busca y cuánto paga. Lo ven quienes buscan trabajo.</p><a class="btn btn-1" href="#publicar">Publicar un aviso</a></div>
-      </div>`,
-    };
+    // la maqueta siempre traen avisos: este estado se ve con el negocio recién registrado, en Pantallas, «Corregir mi RUC».
+    // (Cambio del 22-dic-2026: antes, solo borrando los de `negocioSesion` en `datos.js`.)
+    if (!todos.length) return sinAvisos('Mis avisos');
     return {
       titulo: 'Mis avisos', corto: 'Mis avisos',
       html: `<div class="pagina">
@@ -205,8 +211,10 @@
   let eligiendo = false;
   window.addEventListener('hashchange', () => { eligiendo = false; });
   const recientes = (l) => [...l].sort((x, y) => x.hace - y.hace || (y.hora || '').localeCompare(x.hora || ''));
+  const elAviso = (id) => misAvisos().find((x) => x.id === id) || misAvisos()[0];
   C.V.postulantes = (id) => {
-    const E = C.E, a = C.aviso(id) || C.aviso('a1'), qs = recientes(deAviso(a.id)), pest = E.pestanaQ;
+    if (!misAvisos().length) return sinAvisos('Quienes postulan', C.portada('<h1>Quienes postulan</h1>', { volver: ['mis-avisos', 'Volver a Mis avisos'] }));
+    const E = C.E, a = elAviso(id), qs = recientes(deAviso(a.id)), pest = E.pestanaQ;
     const cuenta = (k) => qs.filter((x) => x.etapa === k).length;
     const lista = pest === 'todos' ? qs : qs.filter((x) => x.etapa === pest);
     // Ninguna ficha se abre sola: abrir una gasta una lectura del día, y eso lo decide la persona (RF-TAL-10).
@@ -365,11 +373,11 @@
     // Las horas y los días de la semana deciden el mínimo: sin ellos, o si no caben, no hay mínimo que mostrar.
     const h = +b.horasSemana, d = +b.dias, v = parseFloat(b.min);
     const jornadaBien = Number.isInteger(h) && h >= 1 && Number.isInteger(d) && d >= 1 && d <= 7;
-    let m;
+    let m, min; // min: lo mira también la lista de «Antes de publicar»; sin jornada, no hay y el pago no se da por bueno
     if (!jornadaBien) m = `<div class="aviso-s info">${ic('info')}<span>Escriba las horas y los días de la semana para ver el mínimo legal.</span></div>`;
     else if (!C.horasCaben(h, d)) m = `<div class="aviso-s error" id="err-horas">${ic('alerta')}<span>En ${d} ${d === 1 ? 'día' : 'días'} caben hasta ${24 * d} horas.</span></div>`;
     else {
-      const min = C.minimo(b.por, h, d, b.noche);
+      min = C.minimo(b.por, h, d, b.noche);
       const de = `${C.jornada(h, d)}${b.noche ? ', de noche' : ''}`;
       // Si el mes sube el mínimo de la hora o del día, se dice por qué, con las palabras de producción.
       const porElMes = min > C.minimo(b.por, 0, d, b.noche) ? ' Con media jornada o más al día, lo que paga en el mes tampoco puede bajar del sueldo mínimo mensual.' : '';
@@ -454,6 +462,7 @@
             <section class="tarjeta bloque"><h3>Así se verá</h3><div id="pub-prev" inert></div></section>
             <section class="tarjeta bloque"><h3>Antes de publicar</h3><div class="lista-chequeo" id="pub-chequeo"></div>
               <p class="chico medio">${corrige ? 'Es una corrección: no gasta una publicación.' : quedan > 0 ? `Le quedan ${quedan} ${quedan === 1 ? 'publicación' : 'publicaciones'} ${p.precio ? 'de su plan' : 'gratis'} en diciembre.` : `Ya usó las ${p.publicaciones} de diciembre. Esta cuesta ${soles(D.publicacionSuelta)}.`}</p>
+              <div id="pub-error" role="alert"></div>
               <button class="btn btn-1 btn-ancho" type="submit" form="form-pub">${corrige ? 'Publicar la corrección' : 'Publicar el aviso'}</button>
               <button class="btn btn-3 btn-ancho" type="button" data-accion="borrador-guardar">Guardar borrador</button></section>
           </aside>
@@ -493,7 +502,7 @@
   function crearAviso(pagado) {
     const E = C.E, b = E.borrador;
     const id = 'a' + (100 + E.avisos.length);
-    E.avisos.push({ id, negocio: D.negocioSesion, ...datosDelBorrador(b), area: b.puesto.trim(), hace: 0, vence: 30, cifras: { vistas: 0, postulan: 0 } });
+    E.avisos.push({ id, negocio: D.negocioSesion, ...datosDelBorrador(b), area: b.puesto.trim(), hace: 0, vence: 30, cifras: { vistas: 0, postulan: 0 }, ...(E.recien ? { deRecien: true } : {}) });
     C.direccion(E.avisos.at(-1)); // las palabras de la dirección quedan con lo que se publicó primero
     if (pagado) E.pagos.unshift({ dias: 0, que: `Publicación suelta: ${b.puesto.trim()}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000043' });
     else E.usadas++;
@@ -615,13 +624,17 @@
   C.V['mi-negocio'] = () => {
     const n = C.neg(D.negocioSesion);
     const rubros = [...new Set(D.negocios.map((x) => x.rubro))];
+    const verificado = n.ruc && !C.E.recien;
     return {
       titulo: 'Mi negocio', corto: 'Mi negocio',
       html: `<div class="pagina">
         <div class="enc"><div><h1>Mi negocio</h1><p class="enc__bajada">Lo que ven las personas antes de postular.</p></div><div class="enc__acciones"><a class="btn btn-3" href="#negocio-${n.id}">${ic('ojo')}Ver mi página pública</a></div></div>
         <div class="dos-col">
           <form id="form-neg" class="bloque" data-enviar="mi-negocio">
-            <section class="tarjeta bloque"><div class="bloque__enc"><h2>Verificación</h2>${n.ruc ? C.estado('ok', 'escudo', 'RUC verificado con SUNAT') : C.estado('aviso', 'escudo', 'Falta verificar el RUC')}</div><p class="chico medio">Desde ${esc(n.desde)}. Las personas ven la marca de verificado en cada aviso.</p></section>
+            <section class="tarjeta bloque"><div class="bloque__enc"><h2>Verificación</h2>${verificado ? C.estado('ok', 'escudo', 'RUC verificado con SUNAT') : C.estado('aviso', 'escudo', 'Falta verificar el RUC')}</div>
+              <dl class="datos"><div class="dato"><dt>RUC</dt><dd>${esc(C.E.ruc)}</dd></div></dl>
+              ${C.sePuedeCorregir() ? `<div>${C.CORREGIR_RUC}</div>` : ''}
+              ${verificado ? `<p class="chico medio">Desde ${esc(n.desde)}. Las personas ven la marca de verificado en cada aviso.</p>` : ''}</section>
             <section class="tarjeta bloque"><h2>Datos</h2><div class="rejilla-2">
               <div class="campo"><label for="mn-nombre">Nombre del negocio</label><input class="entrada" id="mn-nombre" name="nombre" value="${esc(n.nombre)}"></div>
               <div class="campo"><label for="mn-rubro">Rubro</label><select class="entrada" id="mn-rubro" name="rubro">${rubros.map((r) => `<option${r === n.rubro ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
@@ -643,6 +656,79 @@
         </div></div>`,
     };
   };
+
+  // ---------- El RUC: registrar el negocio y corregirlo (R29 y R36) ----------
+  // Los mismos textos de producción (talento.abrir, talento.corregir_ruc e identidad.errores).
+  C.CORREGIR_RUC = C.discreto('nota', 'Corregir mi RUC', { href: '#corregir-ruc' });
+  const RUC_MAL_ESCRITO = 'Revise su RUC: son once números, sin espacios.';
+  const RUC_DE_OTRO = 'Ese RUC ya tiene un negocio registrado. Pídale a quien lo maneja que le envíe una invitación a su equipo.';
+  const errorS = (html) => `<div class="aviso-s error">${ic('alerta')}<span>${html}</span></div>`;
+  // Se quitan los espacios, los guiones y los signos que no se ven y que trae copiar el número de una página.
+  const limpiarRuc = (v) => v.replace(/[\s\-\u2010-\u2015\u2212\p{Cf}]/gu, '');
+  // Once números, un prefijo conocido y su dígito. No dice si existe: eso lo dice la lista de la SUNAT al publicar.
+  function esRuc(ruc) {
+    const { largo, prefijos, pesos } = D.ruc;
+    if (!/^\d+$/.test(ruc) || ruc.length !== largo || !prefijos.includes(ruc.slice(0, 2))) return false;
+    const resto = 11 - (pesos.reduce((s, p, i) => s + p * ruc[i], 0) % 11);
+    return resto % 10 === +ruc[largo - 1];
+  }
+  const deOtroNegocio = (ruc) => D.negocios.some((n) => n.id !== D.negocioSesion && n.numeroRuc === ruc);
+  function recienRegistrado(ruc) {
+    const E = C.E;
+    E.avisos.forEach((a) => { delete a.deRecien; });
+    Object.assign(E, { rol: 'negocio', recien: true, ruc, postulantes: [], elegidosQ: [], selQ: null, usadas: 0, borrador: C.borradorVacio() });
+  }
+  const campoNegocio = (id, nombre, rotulo, ayuda, extra) => `<div class="campo"><label for="${id}">${rotulo}</label><input class="entrada" id="${id}" name="${nombre}" data-entrada="campo-del-negocio" aria-describedby="${id}-a" ${extra}><p class="ayuda" id="${id}-a">${ayuda}</p></div>`;
+  const campoRuc = (id, rotulo) => campoNegocio(id, 'ruc', rotulo, 'Los once números de su RUC.', 'inputmode="numeric" autocomplete="off" maxlength="40"');
+  C.V['corregir-ruc'] = () => {
+    // A quien ya envió un aviso se le lleva a su cuenta, como en producción.
+    if (!C.sePuedeCorregir()) { history.replaceState(null, '', '#cuenta'); return C.V.cuenta(); }
+    return {
+      titulo: 'Corregir mi RUC', corto: 'Corregir mi RUC',
+      html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
+        <div><h1>Corregir mi RUC</h1><p class="medio">Puede corregirlo mientras no haya enviado ningún aviso. Hoy tiene registrado el RUC ${esc(C.E.ruc)}.</p></div>
+        <form class="bloque" data-enviar="corregir-ruc" novalidate>
+          ${campoRuc('cr-ruc', 'RUC correcto')}
+          <div id="ruc-error" role="alert"></div>
+          <button class="btn btn-1 btn-ancho" type="submit">Guardar mi RUC</button>
+        </form>
+        <div>${C.discreto('flecha', 'Volver a su cuenta', { href: '#cuenta' })}</div>
+      </div></div>`,
+    };
+  };
+  // Una sola pantalla para registrar: el dibujo de R36, con los dos grupos y la vista previa, y lo que revisa y dice R29.
+  // El distrito se elige de la lista oficial (RF-TAL-32).
+  C.V['abrir-negocio'] = () => ({
+    titulo: 'Registre su negocio', corto: 'Registrar', angosta: true,
+    banda: C.portada('<h1>Registre su negocio</h1><p class="bajada">Necesita su RUC y los datos de su local.</p>', { volver: ['cuenta', 'Volver a su cuenta'] }),
+    html: `<div class="pagina"><form class="registro-cap" data-enviar="abrir-negocio" novalidate>
+        <div class="registro-cap__campos">
+          <p class="registro-cap__nota">${ic('tienda')}<span>Aquí registra un local. Los demás se suman después en «Sus locales».</span></p>
+          <section><h2>Su empresa</h2>
+            ${campoRuc('rn-ruc', 'RUC')}
+            ${campoNegocio('rn-nombre', 'nombre', 'Nombre de su negocio', 'El nombre con que lo conoce la gente, por ejemplo «Panadería Trigo Dorado».', 'autocomplete="organization" maxlength="200"')}
+          </section>
+          <section><h2>Su primer local</h2>
+            ${campoNegocio('rn-local', 'local', 'Nombre de su local', 'El que dice su letrero, por ejemplo «Pollería La Esquina». Si no tiene, déjelo así.', 'value="Mi local" autocomplete="off" maxlength="200"')}
+            ${campoNegocio('rn-direccion', 'direccion', 'Dirección de su local', 'Calle o avenida, número y una referencia para llegar.', 'autocomplete="street-address" maxlength="200"')}
+            <div class="campo"><label for="rn-distrito">Distrito</label><input class="entrada" id="rn-distrito" name="distrito" autocomplete="off" maxlength="200" data-entrada="registro-distrito" aria-describedby="rn-distrito-a"><p class="ayuda" id="rn-distrito-a">Por ejemplo, San Juan de Lurigancho.</p><div class="lista-distritos" id="rn-distrito-lista" aria-live="polite"></div></div>
+          </section>
+        </div>
+        <aside class="registro-cap__vista"><h2>${ic('ojo')}Así lo verá quien busca trabajo</h2>
+          <div class="tarjeta bloque"><p class="registro-cap__nombre sin-escribir" id="rn-ve-nombre">El nombre de su negocio</p><p class="chico nota-ico">${ic('pin', 'ic-16')}<span id="rn-ve-distrito">Su distrito</span></p>
+            <p class="chico medio nota-ico registro-cap__candado">${ic('candado', 'ic-16')}<span>La dirección exacta solo la ve quien acepta una entrevista ahí.</span></p></div>
+          <p class="chico suave">Si su RUC no empieza en ${D.ruc.deEmpresa}, en vez del nombre verán «${C.DE_PERSONA}».</p></aside>
+        <div class="registro-cap__enviar"><div id="abrir-error" role="alert"></div><button class="btn btn-1" type="submit">Registrar mi negocio</button></div>
+      </form></div>`,
+  });
+  // La vista previa cambia al escribir, sin pedirle nada al servidor. El RUC se lee limpio, como al registrarlo.
+  function vistaDelRegistro(f) {
+    const { ruc, nombre, distrito } = f.elements, comienzo = limpiarRuc(ruc.value).slice(0, 2), dice = nombre.value.trim();
+    const persona = comienzo.length === 2 && comienzo !== D.ruc.deEmpresa, ve = f.querySelector('#rn-ve-nombre');
+    ve.textContent = persona ? C.DE_PERSONA : dice || 'El nombre de su negocio';
+    ve.classList.toggle('sin-escribir', !persona && !dice);
+    f.querySelector('#rn-ve-distrito').textContent = distrito.value.trim() || 'Su distrito';
+  }
 
   // ---------- Planes y pagos ----------
   // Cuánto pagaría con cada plan si publica n avisos al mes: el plan y, si no alcanza, sueltas.
@@ -836,6 +922,16 @@
     'publicar-otra-vez': (el) => { const a = C.aviso(el.dataset.id); delete a.estado; C.render(); C.toast('Su aviso está otra vez a la vista.'); },
     // Para ver el estado: el RUC del negocio deja de figurar activo y habido, y sus avisos abiertos se pausan.
     'ver-pausado': () => { misAvisos().filter((a) => !a.estado).forEach((a) => { a.estado = 'pausado'; }); C.E.rol = 'negocio'; C.ir('postulantes-a1'); },
+    // R29. Para ver lo que ve un negocio recién registrado, que no envió ningún aviso y se equivocó en su RUC. Cambia solo el lado
+    // de Rosa: sus avisos y sus postulantes se apartan hasta «Empezar de cero».
+    'ver-corregir-ruc': () => { recienRegistrado(D.ruc.noFigura); C.ir('corregir-ruc'); },
+    'ver-ruc-no-figura': () => {
+      recienRegistrado(D.ruc.noFigura);
+      C.E.borrador = borradorDe(C.aviso('a1'));
+      C.ir('publicar');
+      setTimeout(() => document.getElementById('form-pub')?.requestSubmit(), 60);
+    },
+    'ver-tope-negocios': () => { C.E.rol = 'negocio'; C.E.negociosAbiertos = D.negociosPorCuenta.tope; C.ir('abrir-negocio'); },
     renovar: (el) => { const a = C.aviso(el.dataset.id), antes = a.vence; a.vence += 30; C.render(); C.toast('Renovado por 30 días más. No gasta una publicación.', { accion: 'Deshacer', fn: () => { a.vence = antes; C.render(); } }); },
     'menu-aviso': (el) => {
       const a = C.aviso(el.dataset.id), d = `data-id="${a.id}"`;
@@ -911,7 +1007,7 @@
     },
     'elegir-varias': () => { eligiendo = true; C.render(); document.querySelector('[data-cambio="elegir-todos"]')?.focus({ preventScroll: true }); },
     'mas-postulaciones': () => {
-      const E = C.E, a = C.aviso(C.leer().param) || C.aviso('a1'), suya = suyaEn(a);
+      const E = C.E, a = elAviso(C.leer().param), suya = suyaEn(a);
       C.traerMas(recientes(E.pestanaQ === 'todos' ? [...deAviso(a.id), ...(suya ? [suya] : [])] : deAviso(a.id).filter((x) => x.etapa === E.pestanaQ)), D.paginaDePostulaciones);
     },
     'pestana-q': (el) => { C.E.pestanaQ = el.dataset.v; C.E.selQ = null; C.E.elegidosQ = []; C.render(); },
@@ -1059,6 +1155,13 @@
       f.querySelector('#sd-dist-lista').innerHTML = '';
       actualizarSede();
     },
+    'registro-distrito-elegir': (el) => {
+      const campo = document.getElementById('rn-distrito'), d = D.distritos.find((x) => x.id === el.dataset.id);
+      campo.value = `${d.nombre}, ${d.provincia}`; campo.dataset.id = d.id;
+      limpiarCampo(campo); vistaDelRegistro(campo.form);
+      document.getElementById('rn-distrito-lista').innerHTML = '';
+      campo.focus();
+    },
     'borrador-guardar': () => { C.guardar(); C.toast('Borrador guardado. Lo encuentra aquí mismo cuando vuelva.'); },
     'publicar-suelta': () => crearAviso(true),
     'llamar-gente': () => {
@@ -1182,6 +1285,15 @@
     'cartel-tam': (el, e) => { document.getElementById('cartel').dataset.tam = e.target.value; },
   });
   Object.assign(C.ENTRADAS, {
+    'campo-del-negocio': (el) => { limpiarCampo(el); if (el.form.matches('.registro-cap')) vistaDelRegistro(el.form); },
+    'registro-distrito': (el) => {
+      delete el.dataset.id;
+      limpiarCampo(el); vistaDelRegistro(el.form);
+      const letras = el.value.trim(), hallados = C.buscarDistritos(letras);
+      el.form.querySelector('#rn-distrito-lista').innerHTML = !letras ? '' : hallados.length
+        ? hallados.map((d) => `<button type="button" class="btn btn-3 btn-ancho" data-accion="registro-distrito-elegir" data-id="${d.id}">${esc(d.nombre)}, ${esc(d.provincia)}</button>`).join('')
+        : '<p class="chico medio">No hallamos ese distrito. Pruebe con otra parte del nombre.</p>';
+    },
     'sede-campo': (el) => { limpiarCampo(el); olvidarAntes(el.form); },
     'sede-distrito': (el) => {
       const f = el.form, lista = f.querySelector('#sd-dist-lista'), letras = el.value.trim();
@@ -1265,6 +1377,7 @@
     },
     publicar: (f) => {
       const E = C.E, b = E.borrador, errores = [];
+      document.getElementById('pub-error').innerHTML = '';
       const marcar = (id) => { const i = document.getElementById(id); i?.setAttribute('aria-invalid', 'true'); errores.push(i); };
       if (!b.puesto.trim()) marcar('pb-puesto');
       if (!b.oficio) marcar('pb-oficio');
@@ -1283,6 +1396,15 @@
       if (errores.length) { errores[0]?.focus(); C.toast('Revise lo marcado en rojo antes de publicar.', { icono: 'alerta' }); return; }
       const corrige = b.corrige && C.aviso(b.corrige);
       if (corrige && corrige.estado === 'corrigiendo') { publicarCorreccion(corrige); return; }
+      // R29 (RF-TAL-04): un RUC bien escrito que no está en la lista de la SUNAT. El enlace, solo si todavía lo puede corregir.
+      if (E.ruc === D.ruc.noFigura) {
+        const aviso = document.getElementById('pub-error');
+        aviso.innerHTML = errorS(`No encontramos su RUC en la lista de la SUNAT. Revise que esté bien escrito.${C.sePuedeCorregir() ? '<br><a class="enlace" href="#corregir-ruc">Corregir mi RUC</a>' : ''}`);
+        // En la computadora la columna va pegada y más alta que la ventana: su final solo se ve al final del formulario.
+        f.scrollIntoView({ block: 'end' });
+        aviso.scrollIntoView({ block: 'center' });
+        return;
+      }
       const p = plan();
       if (E.usadas >= p.publicaciones) {
         C.abrirDialogo({
@@ -1293,6 +1415,35 @@
         return;
       }
       crearAviso(false);
+    },
+    // RF-TAL-02 (R29). El error que se arregla cambiando el número va junto al campo, y el foco vuelve a él.
+    'corregir-ruc': (f) => {
+      const campo = f.elements.ruc, ruc = limpiarRuc(campo.value);
+      const alCampo = (texto) => { marcarCampo(campo, texto); campo.focus(); };
+      limpiarCampo(campo); f.querySelector('#ruc-error').innerHTML = '';
+      if (!ruc) return alCampo('Complete este dato.');
+      if (!navigator.onLine) { f.querySelector('#ruc-error').innerHTML = errorS('No hay internet y su RUC no se cambió. Vuelva a intentarlo cuando tenga señal.'); return; }
+      if (!esRuc(ruc)) return alCampo(RUC_MAL_ESCRITO);
+      if (deOtroNegocio(ruc)) return alCampo(RUC_DE_OTRO);
+      C.E.ruc = ruc; C.ir('cuenta');
+    },
+    'abrir-negocio': (f) => {
+      const E = C.E, campos = ['ruc', 'nombre', 'local', 'direccion', 'distrito'].map((k) => f.elements[k]);
+      const caja = f.querySelector('#abrir-error'), decir = (texto) => { caja.innerHTML = errorS(texto); };
+      campos.forEach(limpiarCampo); caja.innerHTML = '';
+      const vacios = campos.filter((c) => !c.value.trim());
+      vacios.forEach((c) => marcarCampo(c, 'Complete este dato.'));
+      if (vacios.length) decir('Faltan datos. Complete los campos marcados.');
+      const { distrito } = f.elements, sinElegir = distrito.value.trim() && !distrito.dataset.id;
+      if (sinElegir) marcarCampo(distrito, 'Elija su distrito de la lista.');
+      if (vacios.length || sinElegir) { (vacios[0] || distrito).focus(); return; }
+      if (!navigator.onLine) return decir('No hay internet y su negocio no se registró. Sus datos siguen aquí: vuelva a intentarlo cuando tenga señal.');
+      const ruc = limpiarRuc(f.elements.ruc.value);
+      if (!esRuc(ruc)) { marcarCampo(f.elements.ruc, RUC_MAL_ESCRITO); f.elements.ruc.focus(); return; }
+      if (E.negociosAbiertos >= D.negociosPorCuenta.tope) return decir('Ya registró los negocios que se permiten por cuenta. Si necesita otro, escríbanos a soporte.');
+      if (deOtroNegocio(ruc)) return decir(RUC_DE_OTRO);
+      E.negociosAbiertos += 1; recienRegistrado(ruc); C.ir('cuenta');
+      C.toast('Negocio registrado. En la maqueta sigue viendo Panadería Trigo Dorado, sin avisos.');
     },
     'mi-negocio': (f) => {
       const E = C.E, fd = new FormData(f);
@@ -1326,7 +1477,7 @@
     },
     publicar: {
       mejora: ['Una sola pantalla en tres pasos, con el aviso armándose a la derecha mientras escribe.', 'El resumen, las tareas y los beneficios se escriben aquí y salen igual en el aviso.'],
-      nuevo: ['Elegir el local donde se trabajará: con dos o más, ninguno viene marcado. Se puede sumar otro ahí mismo sin perder lo escrito.', 'El sueldo de referencia de la zona.', 'El mínimo legal se calcula solo, como en producción: por mes, por día y por hora; con 4 horas o más al día en promedio, también lo del mes; y de noche.', 'La revisión de frases que excluyen, con su cambio sugerido.', 'Freno a cualquier pedido de pago a quien postula.', 'Si se acabaron las publicaciones, ofrece pagar solo esa o cambiar de plan.'],
+      nuevo: ['Elegir el local donde se trabajará: con dos o más, ninguno viene marcado. Se puede sumar otro ahí mismo sin perder lo escrito.', 'El sueldo de referencia de la zona.', 'El mínimo legal se calcula solo, como en producción: por mes, por día y por hora; con 4 horas o más al día en promedio, también lo del mes; y de noche.', 'La revisión de frases que excluyen, con su cambio sugerido.', 'Freno a cualquier pedido de pago a quien postula.', 'Si se acabaron las publicaciones, ofrece pagar solo esa o cambiar de plan.', 'RF-TAL-04 (R29): con un RUC que no está en la lista de la SUNAT no se publica, y el mensaje lleva a corregirlo si todavía puede. Se ve en Pantallas, «Publicar con un RUC que no figura».'],
       decidir: ['Las frases que se frenan: las confirma un abogado antes de salir.'],
     },
     'mi-gente': {
@@ -1335,8 +1486,14 @@
     },
     'mi-negocio': {
       mejora: ['Formulario a la izquierda; a la derecha, los sellos y cómo se gana cada uno.', 'Los locales salen de aquí: tienen su propia pantalla, «Sus locales».'],
-      nuevo: ['La tarjeta de Coddvisor ERP, como hoy.'],
+      nuevo: ['La tarjeta de Coddvisor ERP, como hoy.', 'RF-TAL-02 (R29): su RUC a la vista y, solo mientras no envió ningún aviso, el enlace «Corregir mi RUC». También está en Mi cuenta. Se ve en Pantallas, «Corregir mi RUC», volviendo a su cuenta.'],
       decidir: ['¿Las fotos pasan por revisión antes de publicarse?'],
+    },
+    'corregir-ruc': {
+      nuevo: ['RF-TAL-02 (R29): un solo campo, con el error junto a él. Quien ya envió un aviso no llega aquí: vuelve a su cuenta.', `Para probar: <b>${D.ruc.noFigura.slice(0, 10)}8</b> está mal escrito, <b>${C.neg('pancho').numeroRuc}</b> ya es de otro negocio y <b>${C.neg(D.negocioSesion).numeroRuc}</b> es el correcto. Entiende espacios y guiones.`],
+    },
+    'abrir-negocio': {
+      nuevo: ['Dos grupos, «Su empresa» y «Su primer local», y al lado cómo lo verá quien busca trabajo, que cambia al escribir (R36).', 'RF-TAL-02 (R29): el RUC se revisa al registrar y su error sale junto al campo; el nombre es el que conoce la gente, porque la razón social la trae la SUNAT.', `Una cuenta registra hasta ${D.negociosPorCuenta.tope} negocios. Se ve en Pantallas, «Registrar con el tope de negocios», con un RUC bien escrito, como <b>${C.neg(D.negocioSesion).numeroRuc}</b>.`],
     },
     locales: {
       mejora: ['Antes, el segundo local estaba escondido y ninguno se podía corregir ni quitar.'],

@@ -157,6 +157,9 @@
       <div class="bloque" style="gap:8px"><p><b>${cerca}</b></p><p class="chico medio">El local queda dentro del círculo de ${radio} m, no necesariamente en el centro. Así usted ve si le queda cerca sin que se publique la puerta del negocio. La dirección exacta se ve cuando usted acepta una entrevista en el local.</p>
         <div><a class="btn btn-3 btn-chico" href="${C.enlaceZona(s)}" target="_blank" rel="noopener">${ic('pin')}Ver la zona en Google Maps</a></div></div></div>`;
   }
+  // RF-TAL-04 (R29): debajo del nombre que escribió el negocio, la razón social que da la SUNAT. Solo la de una empresa: del RUC
+  // de una persona natural no se dice nada.
+  const razonSocial = (n, clase) => (n.ruc && n.razonSocial ? `<p class="${clase}">Razón social en la SUNAT: ${esc(n.razonSocial)}</p>` : '');
   // El aviso abierto: la portada con el puesto y el negocio, los datos a la izquierda y las opciones de pago a la
   // derecha, con «Postular» siempre a la vista. Lo demás que el aviso cuenta sigue debajo.
   C.detalle = (a) => {
@@ -184,7 +187,7 @@
       ${nota('candado', 'Antes de enviar, usted acepta lo que el negocio verá.')}</div>` : '';
     const dato = (icono, texto, clase = '') => `<span class="${clase}">${ic(icono, 'ic-16')}${texto}</span>`;
     return `<div class="det">
-      ${C.portada(`<h1>${esc(a.puesto)}</h1><p class="bajada">${esc(C.nombreDe(n))}</p>`, { volver: suyo ? ['mis-avisos', 'Volver a Mis avisos'] : ['avisos', 'Volver a los trabajos'] })}
+      ${C.portada(`<h1>${esc(a.puesto)}</h1><p class="bajada">${esc(C.nombreDe(n))}</p>${razonSocial(n, 'chico medio')}`, { volver: suyo ? ['mis-avisos', 'Volver a Mis avisos'] : ['avisos', 'Volver a los trabajos'] })}
       <div class="pagina det-cap">
         <div class="det-cap__izq">
           <p class="det__datos">${n.ruc ? dato('escudo', 'RUC activo y habido', 'ok') : ''}${dato('pin', esc(C.donde(C.lugar(a))))}${dato('calendario', publicado(a))}</p>
@@ -685,7 +688,8 @@
       html: `<div class="pagina">
         <div class="cuenta-cap">
           <section class="tarjeta bloque cuenta-negocio"><h2>Su negocio</h2>
-            <dl class="datos">${dato('Nombre', n.nombre)}${dato('RUC', n.numeroDeRuc)}${dato('Local', `${local.nombre}, ${local.direccion}`)}${dato('Distrito', C.donde(local))}</dl>
+            <dl class="datos">${dato('Nombre', n.nombre)}${dato('RUC', C.E.ruc)}${dato('Local', `${local.nombre}, ${local.direccion}`)}${dato('Distrito', C.donde(local))}</dl>
+            ${C.sePuedeCorregir() ? `<div>${C.CORREGIR_RUC}</div>` : ''}
             <p class="medio">Su negocio ya está registrado. Publique sus avisos de trabajo desde «Mis avisos».</p>
             <div><a class="btn btn-1" href="#mis-avisos">${ic('maletin')}Mis avisos</a></div></section>
           <div class="bloque">
@@ -711,7 +715,7 @@
         <div class="cuenta-cap">
           <section class="tarjeta bloque cuenta-negocio"><h2>¿Tiene un negocio?</h2><p class="medio">Regístrelo y publique avisos para buscar personal.</p>
             <p class="chico suave">Tenga a la mano</p><ul class="a-la-mano"><li>${ic('documento')}Su RUC</li><li>${ic('pin')}La dirección de su local</li></ul>
-            <div><a class="btn btn-1" href="#registrar-negocio">${ic('tienda')}Registrar mi negocio</a></div></section>
+            <div><a class="btn btn-1" href="#abrir-negocio">${ic('tienda')}Registrar mi negocio</a></div></section>
           <div class="bloque">
             <section class="tarjeta bloque"><h2>Si busca trabajo</h2><p class="chico medio">Arme su perfil una vez y postule a los trabajos que le interesen.</p>
               ${accesos([['perfil', 'usuario', 'Mi perfil'], ['postulaciones', 'enviar', 'Mis postulaciones']])}</section>
@@ -735,43 +739,6 @@
         ${olvidar}
       </div>`,
     };
-  };
-
-  // ---------- Registre su negocio ----------
-  // El formulario es el de producción (talento.abrir.*): el distrito se elige de la lista oficial (RF-TAL-32).
-  const campoR = (id, rotulo, ayuda, extra = '') => `<div class="campo"><label for="rn-${id}">${rotulo}</label><input class="entrada" id="rn-${id}" name="${id}" autocomplete="off" data-entrada="registro" aria-describedby="rn-${id}-a" ${extra}>${ayuda ? `<p class="ayuda" id="rn-${id}-a">${ayuda}</p>` : ''}</div>`;
-  C.V['registrar-negocio'] = () => ({
-    titulo: 'Registre su negocio', corto: 'Registrar', angosta: true,
-    banda: C.portada('<h1>Registre su negocio</h1><p class="bajada">Necesita su RUC y los datos de su local.</p>', { volver: ['cuenta', 'Volver a su cuenta'] }),
-    html: `<div class="pagina"><form class="registro-cap" data-enviar="registrar-negocio" novalidate>
-        <div class="registro-cap__campos">
-          <p class="registro-cap__nota">${ic('tienda')}<span>Aquí registra un local. Los demás se suman después en «Sus locales».</span></p>
-          <section><h2>Su empresa</h2>
-            ${campoR('ruc', 'RUC', 'Los once números de su RUC.', 'inputmode="numeric" maxlength="11"')}
-            ${campoR('nombre', 'Nombre de su negocio', 'El nombre con que lo conoce la gente, por ejemplo «Panadería Trigo Dorado».')}
-          </section>
-          <section><h2>Su primer local</h2>
-            ${campoR('local', 'Nombre de su local', 'El que dice su letrero, por ejemplo «Pollería La Esquina». Si no tiene, déjelo así.', 'value="Mi local"')}
-            ${campoR('direccion', 'Dirección de su local', 'Calle o avenida, número y una referencia para llegar.')}
-            <div class="campo"><label for="rn-distrito">Distrito</label><input class="entrada" id="rn-distrito" name="distrito" autocomplete="off" data-entrada="registro-distrito" aria-describedby="rn-distrito-a"><p class="ayuda" id="rn-distrito-a">Por ejemplo, San Juan de Lurigancho.</p><div class="lista-distritos" id="rn-distrito-lista" aria-live="polite"></div></div>
-          </section>
-        </div>
-        <aside class="registro-cap__vista"><h2>${ic('ojo')}Así lo verá quien busca trabajo</h2>
-          <div class="tarjeta bloque"><p class="registro-cap__nombre sin-escribir" id="rn-ve-nombre">El nombre de su negocio</p><p class="chico nota-ico">${ic('pin', 'ic-16')}<span id="rn-ve-distrito">Su distrito</span></p>
-            <p class="chico medio nota-ico registro-cap__candado">${ic('candado', 'ic-16')}<span>La dirección exacta solo la ve quien acepta una entrevista ahí.</span></p></div>
-          <p class="chico suave">Si su RUC no empieza en 20, en vez del nombre verán «Negocio de una persona con RUC».</p></aside>
-        <div class="registro-cap__enviar"><button class="btn btn-1" type="submit">Registrar mi negocio</button></div>
-      </form></div>`,
-  });
-  // Los comienzos de un RUC (paquetes/paises/pe/ruc.ts): solo el 20 es de una empresa; los demás llevan el nombre de una persona.
-  const RUC = /^(10|15|16|17|20)\d{9}$/;
-  const vistaRegistro = () => {
-    const ruc = document.getElementById('rn-ruc').value.trim(), nombre = document.getElementById('rn-nombre').value.trim();
-    const persona = ruc.length >= 2 && !ruc.startsWith('20');
-    const ve = document.getElementById('rn-ve-nombre');
-    ve.textContent = persona ? C.DE_PERSONA : nombre || 'El nombre de su negocio';
-    ve.classList.toggle('sin-escribir', !persona && !nombre);
-    document.getElementById('rn-ve-distrito').textContent = document.getElementById('rn-distrito').value.trim() || 'Su distrito';
   };
 
   // ---------- Una página que no existe ----------
@@ -798,7 +765,7 @@
     const E = C.E, n = C.neg(id) || D.negocios[0];
     const abiertos = E.avisos.filter((a) => a.negocio === n.id && !a.estado);
     const sellos = Object.keys(n.sellos).length, sigue = E.sigue.includes(n.id);
-    const cab = `<div class="neg-cab"><span class="avatar avatar-56">${C.marcaDe(n)}</span><div><h1>${esc(C.nombreDe(n))}</h1><p class="bajada">${esc(n.rubro)} en ${esc(C.yLista([...new Set(C.sedes(n.id).map((x) => x.distrito))]))}. En Talento desde ${esc(n.desde)}.</p>
+    const cab = `<div class="neg-cab"><span class="avatar avatar-56">${C.marcaDe(n)}</span><div><h1>${esc(C.nombreDe(n))}</h1><p class="bajada">${esc(n.rubro)} en ${esc(C.yLista([...new Set(C.sedes(n.id).map((x) => x.distrito))]))}. En Talento desde ${esc(n.desde)}.</p>${razonSocial(n, 'bajada')}
       <div class="etiquetas">${n.ruc ? `<span class="etiqueta ok">${ic('escudo')}RUC verificado</span>` : `<span class="etiqueta">${ic('escudo')}Aún sin RUC verificado</span>`}<span class="etiqueta">${ic('usuarios')}${n.gente} personas trabajan aquí</span></div></div>
       ${E.rol === 'persona' ? `<button class="btn ${sigue ? 'btn-3' : 'btn-2'}" data-accion="seguir" data-id="${n.id}" aria-pressed="${sigue}">${ic(sigue ? 'check' : 'campana')}${sigue ? 'Lo sigue' : 'Seguir'}</button>` : ''}</div>`;
     const sellosLista = Object.entries(n.sellos).map(([k, v]) => { const s = D.sellos[k]; return `<li>${ic(s.icono, 'ic-16')}<span><b>${s.nombre}.</b> ${esc(s.base.replace(/\{(\w+)\}/g, (_, x) => v[x]))}.</span></li>`; }).join('');
@@ -892,12 +859,6 @@
     'quitar-filtros': () => { enfocar = '#lista-titulo'; C.ir('avisos'); },
     'quitar-distrito': () => { enfocar = '#bl-distrito'; C.ir(direccionDe({ ...filtroActual(), distrito: '' })); },
     'lista-distrito': (el) => { enfocar = '#lista-titulo'; C.ir(direccionDe({ ...filtroActual(), distrito: el.dataset.id })); },
-    'registro-distrito-elegir': (el) => {
-      const campo = document.getElementById('rn-distrito'), d = distritoDe(el.dataset.id);
-      campo.value = nombreDistrito(d); campo.dataset.id = d.id;
-      document.getElementById('rn-distrito-lista').innerHTML = '';
-      vistaRegistro(); campo.focus();
-    },
     olvidarme: () => C.abrirDialogo({
       titulo: '¿Olvidar sus datos de Talento?',
       cuerpo: '<p>Se borra: su perfil, lo que envió a cada negocio y la historia de sus postulaciones.</p><p>No se borra: si es parte de un negocio, su nombre y su correo siguen en los registros de ese negocio.</p><p><b>Esto no se puede deshacer.</b></p>',
@@ -1051,31 +1012,7 @@
         : '<p class="chico medio">No hallamos ese distrito. Pruebe con otra parte del nombre.</p>';
     },
   });
-  Object.assign(C.ENTRADAS, {
-    registro: (el) => { el.removeAttribute('aria-invalid'); el.parentElement.querySelector('.error-campo')?.remove(); vistaRegistro(); },
-    'registro-distrito': (el) => {
-      delete el.dataset.id;
-      const lista = document.getElementById('rn-distrito-lista'), letras = el.value.trim(), hallados = C.buscarDistritos(letras);
-      lista.innerHTML = !letras ? '' : hallados.length
-        ? hallados.map((d) => `<button type="button" class="btn btn-3 btn-ancho" data-accion="registro-distrito-elegir" data-id="${d.id}">${esc(nombreDistrito(d))}</button>`).join('')
-        : '<p class="chico medio">No hallamos ese distrito. Pruebe con otra parte del nombre.</p>';
-      vistaRegistro();
-    },
-  });
   Object.assign(C.ENVIOS, {
-    'registrar-negocio': (f) => {
-      f.querySelectorAll('.error-campo').forEach((x) => x.remove());
-      const campos = ['ruc', 'nombre', 'local', 'direccion', 'distrito'].map((k) => f.querySelector(`#rn-${k}`));
-      const malos = campos.filter((c) => (c.id === 'rn-ruc' ? !RUC.test(c.value.trim()) : c.id === 'rn-distrito' ? !c.dataset.id : !c.value.trim()));
-      campos.forEach((c) => (malos.includes(c) ? c.setAttribute('aria-invalid', 'true') : c.removeAttribute('aria-invalid')));
-      if (malos.length) {
-        malos.forEach((c) => c.insertAdjacentHTML('afterend', `<p class="error-campo">${ic('alerta', 'ic-16')}${c.id === 'rn-ruc' && c.value.trim() ? 'El RUC tiene once números y empieza en 10, 15, 16, 17 o 20.' : c.id === 'rn-distrito' && c.value.trim() ? 'Elija su distrito de la lista.' : 'Complete este dato.'}</p>`));
-        malos[0].focus();
-        return;
-      }
-      C.ir('cuenta');
-      C.toast('En la maqueta no se registra. En el sistema, su negocio queda listo para publicar.', { icono: 'info' });
-    },
     // Enter en el campo de distrito elige el primero que la lista ofrece, como tocarlo.
     'buscar-lista': (f) => {
       const primero = C.buscarDistritos(f.distrito.value)[0];
@@ -1117,7 +1054,7 @@
     },
     aviso: {
       mejora: ['Las opciones de pago van a un lado, con el botón «Postular» junto a ellas.', 'La experiencia y lo que hará se leen primero; el resto del aviso sigue debajo.', 'En el celular, «Postular» queda a la vista mientras se lee.'],
-      nuevo: ['El negocio de una persona con RUC no dice su nombre: dice «Negocio de una persona con RUC».', 'Al postular, ninguna opción viene elegida, y la persona acepta lo que el negocio verá.', '«Guardar», «Compartir» y «Reportar este aviso», juntos y discretos: el único botón en ámbar es «Postular».', '«Reportar este aviso» pide un motivo de una lista cerrada, también sin cuenta. No hay dónde escribir y el negocio no sabe quién reportó.', '«Lo que hará»: las tareas del día, una por línea, con el horario y el distrito.', '«Lo que se lleva a casa»: el sueldo, el pago por hora y los beneficios.', '«Qué le piden»: lo indispensable, lo que suma y lo que se enseña allí. Puede postular siempre.', 'La zona de la sede en un mapa: el círculo, nunca la dirección exacta.'],
+      nuevo: ['El negocio de una persona con RUC no dice su nombre: dice «Negocio de una persona con RUC».', 'Al postular, ninguna opción viene elegida, y la persona acepta lo que el negocio verá.', '«Guardar», «Compartir» y «Reportar este aviso», juntos y discretos: el único botón en ámbar es «Postular».', '«Reportar este aviso» pide un motivo de una lista cerrada, también sin cuenta. No hay dónde escribir y el negocio no sabe quién reportó.', '«Lo que hará»: las tareas del día, una por línea, con el horario y el distrito.', '«Lo que se lleva a casa»: el sueldo, el pago por hora y los beneficios.', '«Qué le piden»: lo indispensable, lo que suma y lo que se enseña allí. Puede postular siempre.', 'La zona de la sede en un mapa: el círculo, nunca la dirección exacta.', 'RF-TAL-04 (R29): debajo del nombre, «Razón social en la SUNAT» si el RUC es de una empresa. Con RUC de persona natural (Ferretería El Tornillo Feliz) no sale nada.'],
       decidir: ['¿El descuento de pensión muestra ONP y AFP, o solo ONP como referencia?', 'Las fotos del local: ¿las sube el negocio o se toman en la verificación?'],
     },
     postulaciones: {
@@ -1152,7 +1089,7 @@
     },
     negocio: {
       mejora: ['Se llega desde cada aviso tocando el nombre del negocio.'],
-      nuevo: ['La página pública de cada negocio: quiénes son, cómo responden, sus sellos y sus avisos abiertos.', 'Los sellos dicen de dónde salen.', '«Seguir» a un negocio para saber cuándo publica.'],
+      nuevo: ['La página pública de cada negocio: quiénes son, cómo responden, sus sellos y sus avisos abiertos.', 'Los sellos dicen de dónde salen.', '«Seguir» a un negocio para saber cuándo publica.', 'RF-TAL-04 (R29): la razón social de la SUNAT debajo del nombre, solo si es una empresa.'],
       decidir: ['¿Las fotos pasan por revisión antes de publicarse?'],
     },
     entrar: {

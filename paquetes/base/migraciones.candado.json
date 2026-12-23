@@ -82,5 +82,11 @@
   "20270111100000_la_huella_de_cada_operacion_es_personal.sql": "445e1089992aba4e418929ded3973ef4d34e5a7872fff165559b5da866ff27f5",
   "20270111110000_la_huella_de_lo_que_pide_la_persona_es_personal.sql": "aacee19ba4a821fb5c56666f3f28d29e7e9d1e97d37bcb7820a10925ccc44adc",
   "20270111120000_el_resumen_del_olvido_es_personal.sql": "c86a5b616edd2e3f1602761a36e52eac3ea6c385204e503dba4f02327fed70e9",
-  "20270111130000_los_sueldos_del_aviso_no_son_personales.sql": "572ae28bf69c02ae9f1cb0fd817947769ae86aa6e974ff29502054dd2686a7ad"
+  "20270111130000_los_sueldos_del_aviso_no_son_personales.sql": "572ae28bf69c02ae9f1cb0fd817947769ae86aa6e974ff29502054dd2686a7ad",
+  "20270112090000_tope_de_negocios_por_cuenta.sql": "99abeb656f101b3f4f5b7686ddaa6cf58b3bc926509758081b98e34d08fb8947",
+  "20270112100000_mirada_de_la_razon_social.sql": "129bcbe059fc7c070ef87bb2772bd6fe0c107fdfb1f6bd889337c04438b03139",
+  "20270112110000_corregir_el_identificador.sql": "66974a5a43e8a04320cf9719ce2b2983e3afabc1b916fad87df046c957aa89c0",
+  "20270112120000_razon_social_del_padron.sql": "20fe29d9e46320942b81de47b580a9c487db99de7a884b8bfe126c9d096ac0fe",
+  "20270112130000_razon_social_en_lo_publicado.sql": "60f3f53d28762cc9cfd1fbc0f9d028b278c64df8373ba11c13d04c1d0deca83c",
+  "20270112140000_el_equipo_ve_la_razon_social.sql": "b6b92fb9a91d52c01f4cbccfc609e1ad1399a26eded093855bd57003f87e5b8e"
 }

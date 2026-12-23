@@ -84,6 +84,11 @@ export function AvisoAbierto({
       {sueldo ? <Cifra numero={sueldo.monto} unidad={sueldo.unidad} /> : null}
       <Pila espacio="chico">
         <Parrafo>{a.nombrePublico ?? texto("talento.publico.negocio_persona")}</Parrafo>
+        {a.razonSocial ? (
+          <Parrafo tono="suave">
+            {texto("talento.publico.razon_social", { nombre: a.razonSocial })}
+          </Parrafo>
+        ) : null}
         {a.rucActivoYHabido ? (
           <Pastilla tono="correcto">{texto("talento.publico.insignia")}</Pastilla>
         ) : null}
