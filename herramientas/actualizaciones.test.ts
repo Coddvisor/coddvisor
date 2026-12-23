@@ -1,7 +1,8 @@
 // Las actualizaciones automáticas (.github/dependabot.yml): Dependabot propone
-// las versiones nuevas de los paquetes y de las acciones de GitHub. El archivo
-// se lee como texto, igual que los flujos en sus pruebas: lo que importa es poco
-// y está escrito siempre de la misma forma.
+// las versiones nuevas de los paquetes y de las acciones de GitHub. Las
+// carpetas y la espera se leen como texto, igual que los flujos en sus pruebas.
+// Los grupos y las reglas de «ignore» se leen con actualizaciones.ts, que falla
+// ante lo que no sabe leer.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -154,7 +155,9 @@ function entradaDeLaRaiz() {
 
 describe("EX-19: Expo, React Native y React suben juntos", () => {
   // «La app arranca», decisión 5: si React sube solo a otra versión menor, el
-  // motor de React Native queda en la anterior y la app se rompe al abrir.
+  // motor de React Native queda en la anterior y la app se rompe al abrir. Por
+  // este grupo llegan los arreglos de la línea en uso; otra línea no llega
+  // (decisión 13; las pruebas de «ignore», más abajo).
   const grupos = entradaDeLaRaiz().grupos;
   const grupo = grupos.find((g) => g.nombre === "expo-y-react");
 
@@ -187,7 +190,7 @@ describe("EX-19: Expo, React Native y React suben juntos", () => {
     }
   });
 
-  it("EX-19: el grupo lleva también las versiones mayores: Expo sube de mayor con React Native", () => {
+  it("EX-19: el grupo no se queda en menores y parches: la mayor de Jest o de la biblioteca de pruebas llega con lo suyo", () => {
     expect(grupo?.tipos).toBeNull();
   });
 });

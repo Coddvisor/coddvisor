@@ -135,9 +135,35 @@ cada carpeta con paquetes y que espere lo mismo que pnpm y npm.
 
 Dependabot ofrece solo la versión más nueva. Lo que no se va a usar se anota
 en `ignore`, con su motivo, para que lleguen los arreglos de la línea elegida.
-En el monorepo llegan las mayores, salvo los tipos de Node, que suben junto
-con Node. En `sistema/`, que se va a reemplazar, solo llegan arreglos.
-(4-dic-2026.)
+En el monorepo llegan las mayores, salvo las que `ignore` nombra: los tipos de
+Node, que suben junto con Node; el PostgreSQL de PGlite; y otra línea de Expo,
+con su React Native y su React. En `sistema/`, que se va a reemplazar, solo
+llegan arreglos. (4-dic-2026. Cambio del 23-dic-2026: antes nombraba solo los
+tipos de Node.)
+
+**Lo de la app llega junto, y de la línea en uso.** Cada versión de Expo pide
+una versión de React Native y de cada paquete suyo. Por eso los paquetes de
+la app (Expo, React Native, React y sus pruebas) llegan en una sola solicitud,
+la del grupo `expo-y-react`.
+
+- **Llegan solos los arreglos de la línea en uso.** La línea son tres números
+  que se eligen juntos: la versión mayor de Expo, la menor de React Native y
+  la menor de React.
+- **Pasar a otra línea se hace a mano,** entera y en su propia solicitud («La
+  app arranca», decisión 13).
+- **Si la solicitud del grupo sale en rojo,** mire primero
+  `herramientas/catalogo-de-expo.test.ts`, que compara el catálogo con lo que
+  pide el Expo instalado. Su mensaje dice qué paquete no coincide: se espera a
+  la semana siguiente o se ajusta a mano.
+- **Un paquete nuevo de la app** entra solo al grupo si un patrón alcanza su
+  nombre (`expo-*`, `react-native-*`). Si no, su patrón se suma a los dos
+  grupos: a `patterns` de `expo-y-react` y a `exclude-patterns` de
+  `menores-y-parches`. La prueba lo exige.
+- **Una clave nueva en un grupo o en `ignore`** hace fallar las pruebas hasta
+  que `herramientas/actualizaciones.ts` aprende a leerla: una clave nueva
+  cambia lo que hace Dependabot, y alguien decide qué se revisa de ella.
+
+(23-dic-2026.)
 
 ## Los archivos de esta carpeta
 
@@ -164,6 +190,8 @@ con Node. En `sistema/`, que se va a reemplazar, solo llegan arreglos.
 | `solo-documentos.mjs`      | El camino corto de una solicitud de solo documentos: decide si lo es, y reemplaza las tareas de Turbo en `pnpm verificar:documentos`. Su lógica pura está en `solo-documentos.ts` y sus pruebas, en `solo-documentos.test.ts`                                                                                                                                                                                                                                                                           |
 | `valores-fijos/`           | La guardia de valores fijos (VF-01 a VF-08): un complemento de Biome por regla, que corre en `pnpm verificar` y al editar. Las reglas están en `arquitectura/bases/03-nada-fijo-en-el-codigo.md`                                                                                                                                                                                                                                                                                                        |
 | `valores-fijos.test.ts`    | Sus pruebas: qué atrapa y qué deja pasar                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `actualizaciones.ts`       | La lógica pura de las pruebas de las versiones nuevas: lee el catálogo de `pnpm-workspace.yaml` y `.github/dependabot.yml`, y dice en qué grupo cabe cada paquete, qué le falta a `ignore` y si el catálogo es lo que pide Expo. Falla ante lo que no sabe leer                                                                                                                                                                                                                                         |
+| `actualizaciones.test.ts`  | Sus pruebas y las del archivo de Dependabot. `catalogo-de-expo.test.ts` compara el catálogo con el Expo instalado, y `linea-de-expo.test.ts` exige una sola línea de Expo                                                                                                                                                                                                                                                                                                                               |
 
 ## Cuando nace una capa
 

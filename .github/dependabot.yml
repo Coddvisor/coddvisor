@@ -9,6 +9,8 @@
 #
 # Las menores y los parches de cada carpeta llegan juntos, en una sola
 # solicitud por semana. Una versión mayor llega sola, porque puede romper algo.
+# Los paquetes de la app del teléfono llegan todos juntos, en su propia
+# solicitud (el grupo expo-y-react, abajo).
 #
 # Dependabot propone solo la versión más nueva de cada paquete. Si salió una
 # mayor, ofrece esa, y los arreglos de la línea que se usa no llegan nunca
@@ -18,15 +20,18 @@
 #
 # bench/ queda fuera: las mediciones fijan sus versiones para poder repetirse.
 #
-# Lo revisa herramientas/actualizaciones.test.ts.
+# Lo revisa herramientas/actualizaciones.test.ts. Lee los grupos y las reglas
+# de «ignore» con herramientas/actualizaciones.ts, que falla ante una clave que
+# no conoce: una clave nueva se le enseña ahí, con su prueba.
 
 version: 2
 updates:
   # El monorepo nuevo empieza de cero: le conviene estar en la versión mayor
   # vigente de cada herramienta, antes de que haya código encima. Cada mayor
-  # llega sola y se decide en su revisión. Esta entrada cubre también los
-  # paquetes del monorepo (paquetes/, modulos/, aplicaciones/): no escriben
-  # versiones, las piden al catálogo de pnpm-workspace.yaml con «catalog:».
+  # llega sola y se decide en su revisión, salvo las que «ignore» nombra con
+  # su motivo. Esta entrada cubre también los paquetes del monorepo
+  # (paquetes/, modulos/, aplicaciones/): no escriben versiones, las piden al
+  # catálogo de pnpm-workspace.yaml con «catalog:».
   - package-ecosystem: npm
     directory: /
     schedule:
