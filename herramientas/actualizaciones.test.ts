@@ -1,8 +1,6 @@
 // Las actualizaciones automáticas (.github/dependabot.yml): Dependabot propone
-// las versiones nuevas de los paquetes y de las acciones de GitHub. Las
-// carpetas y la espera se leen como texto, igual que los flujos en sus pruebas.
-// Los grupos y las reglas de «ignore» se leen con actualizaciones.ts, que falla
-// ante lo que no sabe leer.
+// las versiones nuevas de los paquetes y de las acciones de GitHub. El archivo
+// se lee con actualizaciones.ts, que falla ante lo que no sabe leer.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -34,28 +32,8 @@ const FUERA: Record<string, string> = {
     "el prototipo de una propuesta fija su versión para poder repetir la medición",
 };
 
-interface Entrada {
-  readonly ecosistema: string;
-  readonly carpetas: readonly string[];
-  readonly dias: number | null;
-}
-
-function entradas(): Entrada[] {
-  const texto = leer(".github/dependabot.yml");
-  return texto
-    .split(/^ {2}- package-ecosystem: /m)
-    .slice(1)
-    .map((bloque) => {
-      const ecosistema = bloque.split("\n")[0]?.trim() ?? "";
-      const una = /^ {4}directory: (\S+)$/m.exec(bloque)?.[1];
-      const varias = /^ {4}directories:\n((?: {6}- \S+\n)+)/m.exec(bloque)?.[1];
-      const carpetas = una
-        ? [una]
-        : [...(varias ?? "").matchAll(/- (\S+)/g)].map((m) => m[1] ?? "");
-      const dias = /^ {4}cooldown:\n {6}default-days: (\d+)$/m.exec(bloque)?.[1];
-      return { ecosistema, carpetas, dias: dias === undefined ? null : Number(dias) };
-    });
-}
+/** Las entradas de .github/dependabot.yml: de qué ecosistema y carpetas, y cuántos días esperan. */
+const entradas = () => leerDependabot(leer(".github/dependabot.yml"));
 
 /**
  * Los grupos de paquetes del monorepo (pnpm-workspace.yaml), como «/paquetes/».
@@ -444,7 +422,7 @@ describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más
 
   it("EX-19: cada regla de la línea hace falta: sin una, falla", () => {
     const deLaLinea = raiz.ignore.filter((regla) =>
-      deLaApp.some(([nombre]) => alcanza(regla.paquete, nombre)),
+      exigidos.some((e) => e.deLaLinea && alcanza(regla.paquete, e.paquete)),
     );
     expect(deLaLinea.length).toBeGreaterThan(4);
     for (const regla of deLaLinea) {
@@ -485,10 +463,10 @@ describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más
 
   it("EX-19: un tipo mal escrito no pasa: Dependabot no frenaría nada y no avisa", () => {
     expect(con({ paquete: "expo", tipos: ["version-update:semver-mayor"] })).toContain(
-      "expo: la regla «expo» tiene el tipo «version-update:semver-mayor», que no existe",
+      "expo: la regla «expo» tiene el tipo «version-update:semver-mayor»; los que hay son version-update:semver-major, version-update:semver-minor, version-update:semver-patch",
     );
     expect(con({ paquete: "expo", tipos: ["major"] })).toContain(
-      "expo: la regla «expo» tiene el tipo «major», que no existe",
+      "expo: la regla «expo» tiene el tipo «major»; los que hay son version-update:semver-major, version-update:semver-minor, version-update:semver-patch",
     );
   });
 
@@ -514,7 +492,7 @@ describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más
     expect(con({ paquete: "react-native-safe-area-context", versiones: ["6.x"] })).toEqual([]);
     // Un tipo mal escrito no pasa en ninguna regla: no frenaría nada.
     expect(con({ paquete: "jest", tipos: ["version-update:semver-mayor"] })).toEqual([
-      "jest: la regla «jest» tiene el tipo «version-update:semver-mayor», que no existe",
+      "jest: la regla «jest» tiene el tipo «version-update:semver-mayor»; los que hay son version-update:semver-major, version-update:semver-minor, version-update:semver-patch",
     ]);
   });
 
@@ -587,6 +565,7 @@ updates:
       {
         ecosistema: "npm",
         carpetas: ["/"],
+        dias: null,
         grupos: [
           { nombre: "uno", patrones: ["expo", "@expo/*"], fuera: null, tipos: null },
           { nombre: "otro", patrones: null, fuera: ["expo"], tipos: ["minor", "patch"] },
@@ -685,11 +664,9 @@ updates:
   });
 
   it("EX-19: con un espacio duro pegado al patrón «expo», no lee el archivo de Dependabot", () => {
-    const texto = leer(".github/dependabot.yml");
-    const de = "        patterns:\n          - expo\n";
-    expect(texto).toContain(de);
-    const conEspacioDuro = texto.replace(de, "        patterns:\n          - expo\u00A0\n");
-    expect(() => leerDependabot(conEspacioDuro)).toThrow(/U\+00A0/);
+    const conEspacioDuro = BASE.replace("          - expo\n", "          - expo\u00A0\n");
+    expect(conEspacioDuro).not.toBe(BASE);
+    expect(() => leerDependabot(conEspacioDuro)).toThrow(/renglón 8.*U\+00A0/);
   });
 
   it("EX-19: un «---» al principio vale", () => {
@@ -701,32 +678,41 @@ updates:
     // «open-pull-requests-limit: 0» apaga las versiones nuevas; «allow» deja
     // llegar solo lo que nombra; «exclude» en la espera saca paquetes de los
     // siete días, que «La app arranca», decisión 13, descartó para Expo.
-    const texto = leer(".github/dependabot.yml");
-    const enLaRaiz = (renglones: string) => {
-      const de = "    directory: /\n    schedule:";
-      expect(texto).toContain(de);
-      return texto.replace(de, `    directory: /\n${renglones}    schedule:`);
+    const enLaEntrada = (renglones: string) => {
+      const cambiado = BASE.replace("    directory: /\n", `    directory: /\n${renglones}`);
+      expect(cambiado).not.toBe(BASE);
+      return cambiado;
     };
-    expect(() => leerDependabot(enLaRaiz("    open-pull-requests-limit: 0\n"))).toThrow(
+    expect(leerDependabot(enLaEntrada("    cooldown:\n      default-days: 7\n"))[0]?.dias).toBe(7);
+    expect(leerDependabot(BASE)[0]?.dias).toBeNull();
+    expect(() => leerDependabot(enLaEntrada("    open-pull-requests-limit: 0\n"))).toThrow(
       /entrada 1: usa «open-pull-requests-limit»/,
     );
-    expect(() => leerDependabot(enLaRaiz('    allow:\n      - dependency-name: "expo"\n'))).toThrow(
-      /entrada 1: usa «allow»/,
-    );
-    expect(() => leerDependabot(enLaRaiz("    versioning-strategy: increase\n"))).toThrow(
+    expect(() =>
+      leerDependabot(enLaEntrada('    allow:\n      - dependency-name: "expo"\n')),
+    ).toThrow(/entrada 1: usa «allow»/);
+    expect(() => leerDependabot(enLaEntrada("    versioning-strategy: increase\n"))).toThrow(
       /versioning-strategy/,
     );
-    const laEspera = "    cooldown:\n      default-days: 7\n    groups:\n      # Expo, React";
-    expect(texto).toContain(laEspera);
-    const sinEsperaParaExpo = texto.replace(
-      laEspera,
-      '    cooldown:\n      default-days: 7\n      exclude:\n        - "expo*"\n    groups:\n      # Expo, React',
-    );
-    expect(() => leerDependabot(sinEsperaParaExpo)).toThrow(/«cooldown»: usa «exclude»/);
     expect(() =>
-      leerDependabot(texto.replace("version: 2\n", "version: 2\nregistries: uno\n")),
-    ).toThrow(/registries/);
-    expect(() => leerDependabot(BASE.replace("updates:\n", "otra: 1\nupdates:\n"))).toThrow(/otra/);
+      leerDependabot(
+        enLaEntrada('    cooldown:\n      default-days: 7\n      exclude:\n        - "expo*"\n'),
+      ),
+    ).toThrow(/«cooldown»: usa «exclude»/);
+    expect(() =>
+      leerDependabot(
+        enLaEntrada("    cooldown:\n      default-days: 7\n      semver-patch-days: 0\n"),
+      ),
+    ).toThrow(/«cooldown»: usa «semver-patch-days»/);
+    expect(() => leerDependabot(enLaEntrada("    cooldown:\n      default-days: siete\n"))).toThrow(
+      /default-days/,
+    );
+    expect(() =>
+      leerDependabot(enLaEntrada("    schedule:\n      interval: weekly\n      cronjob: uno\n")),
+    ).toThrow(/«schedule»: usa «cronjob»/);
+    expect(() => leerDependabot(BASE.replace("updates:\n", "registries: uno\nupdates:\n"))).toThrow(
+      /registries/,
+    );
   });
 
   it("EX-19: una lista escrita como texto suelto no pasa: Dependabot pide una lista", () => {

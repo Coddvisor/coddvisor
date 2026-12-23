@@ -405,10 +405,12 @@ export interface ReglaDeIgnore {
   readonly versiones: readonly string[] | null;
 }
 
-/** Una entrada de «updates»: de qué ecosistema y carpetas, con sus grupos y sus reglas. */
+/** Una entrada de «updates»: de qué ecosistema y carpetas, cuánto espera, y sus grupos y sus reglas. */
 export interface Entrada {
   readonly ecosistema: string;
   readonly carpetas: readonly string[];
+  /** Los días que espera una versión nueva antes de proponerse («cooldown», «default-days»), o null si no dice. */
+  readonly dias: number | null;
   readonly grupos: readonly Grupo[];
   readonly ignore: readonly ReglaDeIgnore[];
 }
@@ -467,6 +469,9 @@ export function leerDependabot(texto: string): Entrada[] {
     const carpetas =
       textos(entrada, "directory", donde, true) ?? textos(entrada, "directories", donde);
     if (!carpetas) throw new Error(`${donde}: falta «directory» o «directories».`);
+    const espera = esMapa(entrada.cooldown) ? entrada.cooldown["default-days"] : undefined;
+    if (espera !== undefined && (typeof espera !== "string" || !/^\d+$/.test(espera)))
+      throw new Error(`${donde}: «default-days» tiene que ser un número de días.`);
     const grupos = entrada.groups ?? {};
     if (!esMapa(grupos)) throw new Error(`${donde}: «groups» no es un mapa.`);
     const ignore = entrada.ignore ?? [];
@@ -474,6 +479,7 @@ export function leerDependabot(texto: string): Entrada[] {
     return {
       ecosistema,
       carpetas,
+      dias: espera === undefined ? null : Number(espera),
       grupos: Object.entries(grupos).map(([nombre, grupo]) => {
         const aqui = `${donde}, grupo «${nombre}»`;
         if (!esMapa(grupo)) throw new Error(`${aqui}: no es un mapa.`);
@@ -576,7 +582,10 @@ export function faltasDeIgnore(
       for (const tipo of regla.tipos ?? []) {
         const subida = TIPO_DE_IGNORE[tipo];
         if (subida) frenadas.add(subida);
-        else faltas.push(`${paquete}: ${cual} tiene el tipo «${tipo}», que no existe`);
+        else
+          faltas.push(
+            `${paquete}: ${cual} tiene el tipo «${tipo}»; los que hay son ${Object.keys(TIPO_DE_IGNORE).join(", ")}`,
+          );
       }
     }
     for (const subida of subidas) {
