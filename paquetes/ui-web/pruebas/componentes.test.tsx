@@ -884,6 +884,47 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notInclude(html(<Cifra numero="S/ 60.00" />), "al mes");
   });
 
+  it("EX-08: con partes, solo los enteros van en grande; la moneda y los decimales, chicos, y el orden es el que llega", () => {
+    const SOLES = [
+      { tipo: "simbolo", texto: "S/" },
+      { tipo: "espacio", texto: " " },
+      { tipo: "entero", texto: "1,130" },
+      { tipo: "fraccion", texto: ".00" },
+    ] as const;
+    // La moneda puede ir detrás de la cifra: la pieza no la supone delante.
+    const DETRAS = [
+      { tipo: "signo", texto: "-" },
+      { tipo: "entero", texto: "1.130" },
+      { tipo: "fraccion", texto: ",00" },
+      { tipo: "espacio", texto: " " },
+      { tipo: "simbolo", texto: "€" },
+    ] as const;
+    for (const [partes, entero, chico] of [
+      [SOLES, "S/ 1,130.00", "S/ .00"],
+      [DETRAS, "-1.130,00 €", ",00 €"],
+    ] as const) {
+      const h = html(<Cifra numero={partes} unidad="al mes" />);
+      // Quien la oye o la copia lee el importe entero, y luego su unidad.
+      assert.strictEqual(h.replace(/<[^>]+>/g, "|").replace(/\|+/g, ""), `${entero}al mes`);
+      const chicas = [...h.matchAll(/<span class="[^"]*text-small[^"]*">([^<]*)<\/span>/g)]
+        .map((m) => m[1])
+        .filter((t) => t !== "al mes")
+        .join("");
+      assert.strictEqual(chicas, chico);
+    }
+  });
+
+  it("EX-08, EX-17: la cifra va en tres tamaños, que ya existen, y sin decirlo es la grande", () => {
+    const caja = (h: string) => /^<p class="([^"]*)"/.exec(h)?.[1]?.split(/\s+/) ?? [];
+    const letra = { chica: "text-card-title-wide", mediana: "text-h2", grande: "text-figure" };
+    for (const [tamano, clase] of Object.entries(letra))
+      assert.include(
+        caja(html(<Cifra numero="S/ 60.00" tamano={tamano as keyof typeof letra} />)),
+        clase,
+      );
+    assert.include(caja(html(<Cifra numero="S/ 60.00" />)), letra.grande);
+  });
+
   // Como en coddvisor.com (17-dic-2026): el importe va en la letra del texto, en negrita; la de máquina
   // queda para los rótulos chicos.
   it("EX-17: la cifra grande y la de la tarjeta van en la letra del texto, en negrita, no en la de máquina", () => {

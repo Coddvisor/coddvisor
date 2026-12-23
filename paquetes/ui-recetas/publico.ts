@@ -39,6 +39,7 @@ export {
   type PropsDeAvisoFijo,
   type PropsDeBarraDeAccion,
   type PropsDeBoton,
+  type PropsDeCifra,
   type PropsDeEncabezado,
   type PropsDeGrupo,
   type PropsDeIniciales,

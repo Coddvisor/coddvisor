@@ -383,10 +383,21 @@ export const rotulo = tv({
 export const cifra = tv({
   slots: {
     // El tamaño va también en la caja: la cifra se lee grande entera, no solo su número.
-    raiz: "m-0 flex flex-wrap items-baseline gap-x-2 min-w-0 text-figure",
+    raiz: "m-0 flex flex-wrap items-baseline gap-x-2 min-w-0",
     numero: "font-sans font-bold tabular-nums text-foreground wrap-anywhere",
-    unidad: "font-sans text-body text-muted-foreground",
+    // La moneda y los decimales, si la cifra llega en partes: los enteros mandan.
+    chico: "text-small font-medium text-subtle-foreground",
+    unidad: "font-sans text-muted-foreground",
   },
+  variants: {
+    // La chica, en una fila; la mediana, en una tarjeta; la grande, la única de su página.
+    tamano: {
+      chica: { raiz: "text-card-title-wide", unidad: "text-small" },
+      mediana: { raiz: "text-h2", unidad: "text-small" },
+      grande: { raiz: "text-figure", unidad: "text-body" },
+    },
+  },
+  defaultVariants: { tamano: "grande" },
 });
 
 export const parrafo = tv({
@@ -1260,6 +1271,7 @@ export const encabezado = tv({
   ],
   defaultVariants: { portada: "no", dePersona: false },
 });
+export type PropsDeCifra = VariantProps<typeof cifra>;
 export type PropsDeEncabezado = VariantProps<typeof encabezado>;
 
 /** Los márgenes y la separación de una página de la maqueta: 16 px en el teléfono, 24 en la tableta, 32 desde 1200. */

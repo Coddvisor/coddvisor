@@ -19,6 +19,8 @@ test("EX-18: sin faltas de axe, en claro y en oscuro, a 375 y a 1280", async ({ 
       [PILA, "PorPasos"],
       [CIFRA, "ConUnidad"],
       [CIFRA, "MontoLargo"],
+      [CIFRA, "EnPartes"],
+      [CIFRA, "NueveCifras"],
     ] as const)
       for (const modo of ["claro", "oscuro"]) {
         await abrir(page, titulo, nombre, { modo });
@@ -70,4 +72,41 @@ test("EX-08, EX-18: la cifra es más grande que el texto corrido, y un monto lar
   expect(tamano).toBeGreaterThan(16);
   const caja = await numero.boundingBox();
   expect((caja?.x ?? 0) + (caja?.width ?? 0)).toBeLessThanOrEqual(375);
+});
+
+test("EX-08: en partes, la cifra manda: es más grande que la moneda y los decimales", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await abrir(page, CIFRA, "EnPartes");
+  const letra = (e: Element) => Number.parseFloat(getComputedStyle(e).fontSize);
+  const numeros = page.getByText("S/ 1,300.00", { exact: true });
+  // Los tres tamaños, de la chica a la grande.
+  await expect(numeros).toHaveCount(3);
+  const tamanos: number[] = [];
+  for (const n of await numeros.all()) tamanos.push(await n.evaluate(letra));
+  expect(tamanos).toEqual([...tamanos].sort((a, b) => a - b));
+  expect(new Set(tamanos).size).toBe(3);
+  // La moneda, su espacio y los decimales, en los tres.
+  const chicos = await numeros.locator("span").evaluateAll((es) => es.map((e) => e.textContent));
+  expect(chicos).toHaveLength(9);
+  for (const chico of await numeros.locator("span").all())
+    expect(await chico.evaluate(letra)).toBeLessThan(tamanos[0] ?? 0);
+});
+
+test("EX-08, EX-18: un monto de nueve cifras no se sale a 320 px, en sus tres tamaños", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await abrir(page, CIFRA, "NueveCifras");
+  const numeros = page.getByText("S/ 123,456,789.00", { exact: true });
+  await expect(numeros).toHaveCount(3);
+  for (const n of await numeros.all()) {
+    const caja = await n.boundingBox();
+    expect((caja?.x ?? 0) + (caja?.width ?? 0)).toBeLessThanOrEqual(320);
+    // Entero en un renglón: partido, se lee como dos montos.
+    expect(await n.evaluate((e) => e.getClientRects().length)).toBe(1);
+  }
+  const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(ancho).toBeLessThanOrEqual(320);
 });

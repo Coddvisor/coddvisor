@@ -108,5 +108,11 @@ export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";
 export { type ColumnaDeTabla, type FilaDeTabla, type PropsDeLaTabla, Tabla } from "./Tabla.tsx";
 export { type PropsDeLaTarjetaDeCifra, TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
-export { Cifra, Parrafo, Titulo } from "./Texto.tsx";
+export {
+  Cifra,
+  Parrafo,
+  type ParteDeLaCifra,
+  type PropsDeLaCifra,
+  Titulo,
+} from "./Texto.tsx";
 export { type PropsDelVacio, Vacio } from "./Vacio.tsx";
