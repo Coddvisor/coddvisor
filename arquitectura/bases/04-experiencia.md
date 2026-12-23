@@ -572,9 +572,11 @@ un título ni un adorno, para que el rojo siempre quiera decir lo mismo. Un
 enlace dentro de una frase va subrayado; un botón, una tarjeta o una fila se
 reconocen por su forma. El botón discreto es un ícono con su palabra, sin
 relleno y sin subrayado, de 48 px de alto: se reconoce por su ícono y su alto,
-como una fila. Es para lo que acompaña sin pedir atención, como volver, salir o
-reportar. Sin su ícono no vale: un enlace suelto que solo es una palabra sigue
-subrayado, porque nada más dice que se toca. (Cambio del 23-dic-2026, ronda R36
+como una fila. Va en el gris del texto, nunca en el azul de los enlaces: un
+enlace azul suelto se subraya, aunque lleve su ícono o su flecha. Es para lo
+que acompaña sin pedir atención, como volver, salir o reportar. Sin su ícono no
+vale: un enlace suelto que solo es una palabra sigue subrayado, porque nada más
+dice que se toca. (Cambio del 23-dic-2026, ronda R36
 de Talento, aprobada por FA. Antes, todo enlace suelto iba subrayado: «Volver»,
 «Salir de su cuenta» y «Reportar este aviso» quedaban como renglones azules
 sueltos, se leían como un menú sin terminar y competían con el botón ámbar.) La
@@ -680,8 +682,8 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   marquen un estado y que todo enlace vaya subrayado (EX-18). Esas dos hojas no
   tienen botón discreto. En la maqueta de Talento lo revisa
   `sistema/herramientas/maqueta-y-requerimientos.test.mjs`: sin subrayado solo
-  pasa lo que lleva su ícono, su palabra y 48 px de alto. (Cambio del
-  23-dic-2026, ronda R36.)
+  pasa lo que lleva su ícono, su palabra, el gris del texto y 48 px de alto.
+  (Cambio del 23-dic-2026, ronda R36.)
 - Desde el 6-dic-2026, en las mismas dos hojas: que los tiempos sean los de
   `medidas.css`, ninguno de más de 200 ms y con una sola curva; que solo se
   muevan la forma, la opacidad y el color; que todo lo que se desplaza viva

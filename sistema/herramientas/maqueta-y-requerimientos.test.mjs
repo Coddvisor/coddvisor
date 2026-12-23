@@ -117,8 +117,8 @@ const AYUDAS = `globalThis.__ver = {
     return true;
   },
   plano: (t) => String(t ?? '').replace(/\\s+/g, ' ').trim(),
-  // EX-18, el botón discreto: un ícono y su palabra, sin relleno, sin borde y sin subrayado, de 48 px de alto.
-  // Devuelve lo que le falta para serlo: sin su ícono, o más bajo, es un enlace suelto y se subraya.
+  // EX-18, el botón discreto: un ícono y su palabra en el gris del texto, sin relleno, sin borde y sin subrayado, de
+  // 48 px de alto. Devuelve lo que le falta para serlo: sin su ícono, más bajo o en azul, es un enlace suelto y se subraya.
   leFaltaParaDiscreto(el, alto) {
     const v = globalThis.__ver, e = getComputedStyle(el), falta = [];
     if (![...el.querySelectorAll('svg')].some(v.visible)) falta.push('no lleva ícono');
@@ -126,6 +126,10 @@ const AYUDAS = `globalThis.__ver = {
     if (e.textDecorationLine.includes('underline')) falta.push('va subrayado');
     if (e.backgroundColor !== 'rgba(0, 0, 0, 0)' || e.borderTopWidth !== '0px' || e.boxShadow !== 'none') falta.push('lleva relleno o borde');
     if (el.getBoundingClientRect().height < alto - 0.5) falta.push('mide ' + Math.round(el.getBoundingClientRect().height) + ' px de alto');
+    const muestra = el.appendChild(document.createElement('i'));
+    muestra.style.color = 'var(--texto-2)';
+    if (e.color !== getComputedStyle(muestra).color) falta.push('no va en el gris del texto');
+    muestra.remove();
     return falta;
   },
   // Quieta: la ruta ya no cambia y ningún panel sigue saliendo. Un panel que se cierra tarda hasta 160 ms en irse
@@ -1387,20 +1391,20 @@ describe('la maqueta de Talento cumple las bases', () => {
       const nuevas = despues[regla].filter((f) => !antes[regla].includes(f));
       assert.ok(nuevas.length > 0, `la regla «${regla}» no vio la pieza mala`);
     }
-    // El botón discreto pasa sin subrayado; sin su ícono, sin su palabra o más bajo que 48 px, no (EX-18, R36).
+    // El botón discreto pasa sin subrayado; sin su ícono, sin su palabra, más bajo que 48 px o en azul, no (EX-18, R36).
     await abrirMaqueta(celular, servidor.origen, 'visita', 'avisos');
     const discretos = await celular.evaluar((medidas) => {
       const icono = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M0 0h24"/></svg>';
-      return [['bueno', 48, `${icono}Volver`], ['sin-icono', 48, 'Volver'], ['sin-palabra', 48, icono], ['bajo', 40, `${icono}Volver`]].map(([clase, alto, dentro]) => {
+      return [['bueno', 48, `${icono}Volver`], ['sin-icono', 48, 'Volver'], ['sin-palabra', 48, icono], ['bajo', 40, `${icono}Volver`], ['azul', 48, `Ver los avisos${icono}`]].map(([clase, alto, dentro]) => {
         const a = Object.assign(document.createElement('a'), { className: clase, href: '#avisos', innerHTML: dentro });
-        a.style.cssText = `display:inline-flex;align-items:center;gap:8px;height:${alto}px;text-decoration:none`;
+        a.style.cssText = `display:inline-flex;align-items:center;gap:8px;height:${alto}px;text-decoration:none;color:var(${clase === 'azul' ? '--enlace' : '--texto-2'})`;
         document.querySelector('#app main').append(a);
         return [clase, globalThis.__ver.leFaltaParaDiscreto(a, medidas.alto)];
       });
     }, MEDIDAS);
-    assert.deepEqual(discretos, [['bueno', []], ['sin-icono', ['no lleva ícono']], ['sin-palabra', ['no lleva su palabra']], ['bajo', ['mide 40 px de alto']]]);
-    const sinSubrayar = (await celular.evaluar(faltasDeBases, 'control', MEDIDAS)).enlace.filter((f) => /a\.(bueno|sin-icono|bajo) /.test(f));
-    assert.deepEqual(sinSubrayar.map((f) => /a\.([\w-]+)/.exec(f)[1]), ['sin-icono', 'bajo']);
+    assert.deepEqual(discretos, [['bueno', []], ['sin-icono', ['no lleva ícono']], ['sin-palabra', ['no lleva su palabra']], ['bajo', ['mide 40 px de alto']], ['azul', ['no va en el gris del texto']]]);
+    const sinSubrayar = (await celular.evaluar(faltasDeBases, 'control', MEDIDAS)).enlace.filter((f) => /a\.(bueno|sin-icono|bajo|azul) /.test(f));
+    assert.deepEqual(sinSubrayar.map((f) => /a\.([\w-]+)/.exec(f)[1]), ['sin-icono', 'bajo', 'azul']);
     assert.equal(movimientosSueltos('.a { transition: color 180ms var(--ease); }\n.b { animation: x var(--m-in) linear; }').length, 2);
     assert.deepEqual(movimientosSueltos(':root { --m-in: 150ms; }\n.a { transition: color var(--m-in) var(--ease); }\n.gato-error__ala { animation: x .09s linear; }\n.f { background: linear-gradient(90deg, red, blue); }'), []);
   });
@@ -2045,12 +2049,7 @@ function losDiscretos(donde, palabras, medidas) {
   return [...palabras, 'Libro de reclamaciones'].flatMap((palabra) => {
     const el = [...document.querySelectorAll('#app a, #app button')].find((b) => visible(b) && plano(b.innerText) === palabra);
     if (!el) return [`${donde}: falta el botón discreto «${palabra}»`];
-    const muestra = el.appendChild(document.createElement('i'));
-    muestra.style.color = 'var(--texto-2)';
-    const falta = leFaltaParaDiscreto(el, medidas.alto);
-    if (getComputedStyle(el).color !== getComputedStyle(muestra).color) falta.push('no va en el gris del texto');
-    muestra.remove();
-    return falta.map((f) => `${donde}: «${palabra}» no es un botón discreto, ${f}`);
+    return leFaltaParaDiscreto(el, medidas.alto).map((f) => `${donde}: «${palabra}» no es un botón discreto, ${f}`);
   });
 }
 
