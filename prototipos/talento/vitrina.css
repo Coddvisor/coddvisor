@@ -79,7 +79,7 @@
 .vitrina .casilla input:checked::before { scale: 1; opacity: 1; }
 .vitrina .pildoras { position: relative; display: inline-flex; flex-wrap: wrap; gap: var(--s-1); padding: 0; margin: 0; border: 0; }
 .vitrina .pildoras legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.vitrina .pildoras label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; height: var(--alto-chip); padding: 0 var(--s-4); border-radius: 999px; cursor: pointer; font-size: var(--t-small); font-weight: 500; color: var(--tinta); white-space: nowrap; box-shadow: inset 0 0 0 1px var(--borde); transition: color var(--m-slide) var(--ease), box-shadow var(--m-out) var(--ease); }
+.vitrina .pildoras label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; min-height: var(--alto-chip); padding: var(--s-2) var(--s-4); border-radius: 999px; cursor: pointer; font-size: var(--t-small); font-weight: 500; color: var(--tinta); box-shadow: inset 0 0 0 1px var(--borde); transition: color var(--m-slide) var(--ease), box-shadow var(--m-out) var(--ease); }
 .vitrina .pildoras label:hover { box-shadow: inset 0 0 0 1px var(--borde-control); }
 .vitrina .pildoras input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .vitrina .pildoras label:has(input:checked) { color: var(--fondo); box-shadow: none; }

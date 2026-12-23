@@ -2486,7 +2486,8 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
       await abrir(rol, ruta);
       const dialogo = () => nav.evaluar(() => {
         const d = document.querySelector('#capas .dialogo');
-        return d && { titulo: globalThis.__ver.plano(d.querySelector('h2').innerText), dice: globalThis.__ver.plano(d.innerText), motivos: [...d.querySelectorAll('label:has(input[type=radio])')].map((l) => globalThis.__ver.plano(l.innerText)), elegidos: d.querySelectorAll('input:checked').length, escribir: d.querySelectorAll('textarea, input:not([type=radio])').length };
+        const visibles = [...document.querySelectorAll('.btn-1')].filter(globalThis.__ver.visible);
+        return d && { botones: [...d.querySelectorAll('.panel__pie button')].map((b) => globalThis.__ver.plano(b.innerText)), ambarDentro: d.querySelectorAll('.btn-1').length, ambar: visibles.length, pildoras: d.querySelectorAll('.pildoras input[type=radio]').length, titulo: globalThis.__ver.plano(d.querySelector('h2').innerText), dice: globalThis.__ver.plano(d.innerText), motivos: [...d.querySelectorAll('label:has(input[type=radio])')].map((l) => globalThis.__ver.plano(l.innerText)), elegidos: d.querySelectorAll('input:checked').length, escribir: d.querySelectorAll('textarea, input:not([type=radio])').length };
       });
       const alBoton = (texto) => nav.evaluar(async (t) => {
         [...document.querySelectorAll('#app .btn-discreto, #capas .dialogo button')].find((b) => globalThis.__ver.plano(b.innerText) === t).click();
@@ -2498,13 +2499,44 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
       assert.equal(abierto.titulo, T('titulo'));
       assert.ok(abierto.dice.includes(T('texto')));
       assert.deepEqual([abierto.motivos, abierto.elegidos, abierto.escribir], [motivos, 0, 0]);
+      // Como en la web (R12, T55): los motivos en píldoras, y el diálogo sin botón ámbar. El de la página es el único a la vista (EX-10).
+      assert.equal(abierto.pildoras, motivos.length, 'los motivos no van en píldoras');
+      assert.deepEqual(abierto.botones, [T('volver'), T('si')]);
+      assert.equal(abierto.ambarDentro, 0, 'el diálogo lleva un botón ámbar');
+      assert.ok(abierto.ambar <= 1, `${rol}, ${ruta}: ${abierto.ambar} botones ámbar a la vez`);
       await alBoton(T('si'));
       assert.ok((await dialogo())?.dice.includes(T('elija')), 'sin elegir el motivo no se envía, y lo dice');
-      await tocar(nav, '#capas .dialogo input[type=radio]');
+      await tocar(nav, '#capas .dialogo label:has(input[type=radio])');
+      assert.equal((await dialogo()).elegidos, 1);
       await alBoton(T('si'));
       assert.equal(await dialogo(), null);
       assert.equal(await leer('#capas .toast span'), T('recibido'));
     }
+  });
+
+  caso('EX-18, RF-TAL-17, R36: cada motivo de «Reportar este aviso» cabe en su píldora, y la elegida se rellena entera', {}, async () => {
+    const faltas = [];
+    for (const ancho of [320, TELEFONO, COMPU]) {
+      await abrir('visita', 'aviso-a1', { ancho });
+      await tocar(nav, '#app [data-accion="reportar-aviso"]');
+      const pildoras = await nav.evaluar(async () => {
+        const cuerpo = document.querySelector('#capas .dialogo .panel__cuerpo').getBoundingClientRect(), vistas = [];
+        for (const l of document.querySelectorAll('#capas .dialogo label:has(input[type=radio])')) {
+          l.click();
+          await globalThis.__ver.quieta();
+          const r = l.getBoundingClientRect(), marca = document.querySelector('#capas .pildoras__marca');
+          vistas.push({ dice: globalThis.__ver.plano(l.innerText).slice(0, 30), alto: r.height, sale: r.left < cuerpo.left || r.right > cuerpo.right || l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1, rellena: !!marca && marca.offsetWidth === l.offsetWidth && marca.offsetHeight === l.offsetHeight });
+        }
+        return vistas;
+      });
+      if (pildoras.length !== 6) faltas.push(`a ${ancho} px hay ${pildoras.length} motivos`);
+      for (const p of pildoras) {
+        if (p.sale) faltas.push(`a ${ancho} px, «${p.dice}» se sale de su píldora o del diálogo`);
+        if (p.alto < MEDIDAS.alto - 0.5) faltas.push(`a ${ancho} px, «${p.dice}» mide ${p.alto} px de alto`);
+        if (!p.rellena) faltas.push(`a ${ancho} px, «${p.dice}» elegida no se rellena entera`);
+      }
+    }
+    return faltas;
   });
 
   caso('EX-18, R36: a 320 y a 375 px ningún botón de un diálogo corta su texto', {}, async () => {

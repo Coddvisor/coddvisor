@@ -924,14 +924,14 @@
         <div class="campo"><label for="rep-t">Qué pasó <span class="suave">(opcional)</span></label><textarea class="entrada" id="rep-t" rows="3" placeholder="Por ejemplo: me pidieron pagar el uniforme por Yape"></textarea></div>`,
       pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="reporte-ok">Enviar reporte</button>',
     }),
-    // Reportar un aviso (RF-TAL-17), con los textos de producción (talento.reportes.*): sin cuenta también, con un motivo
-    // de la lista cerrada y sin texto libre.
+    // Reportar un aviso (RF-TAL-17), como el de producción (R12, T55): sus textos (talento.reportes.*), sin cuenta también, con
+    // un motivo de la lista cerrada en píldoras y sin texto libre. El diálogo no lleva botón ámbar: el de la página es «Postular» (EX-10).
     'reportar-aviso': () => C.abrirDialogo({
       titulo: '¿Por qué reporta este aviso?',
       cuerpo: `<p>El negocio no sabrá quién lo reportó. Nuestro equipo lo va a revisar.</p>
         <p class="error-campo" id="rep-err" role="alert" hidden>${ic('alerta', 'ic-16')}Elija el motivo que mejor lo describe.</p>
-        <fieldset class="opciones"><legend class="oculto">Motivo del reporte</legend>${D.motivosDeReporte.map((m) => `<label class="casilla"><input type="radio" name="motivo-reporte" value="${m.clave}"><span>${m.texto}</span></label>`).join('')}</fieldset>`,
-      pie: '<button class="btn btn-3" data-accion="cerrar">Volver sin reportar</button><button class="btn btn-1" data-accion="reportar-aviso-si">Enviar el reporte</button>',
+        ${C.pildoras('motivo-reporte', D.motivosDeReporte.map((m) => ({ v: m.clave, t: m.texto })), '', { leyenda: 'Motivo del reporte' })}`,
+      pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-2" data-accion="reportar-aviso-si">Enviar el reporte</button>',
     }),
     'reportar-aviso-si': () => {
       const c = C.capaArriba();
