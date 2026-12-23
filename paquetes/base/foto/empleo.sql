@@ -1831,10 +1831,10 @@ end
 $function$
 ;
 
--- El celular que envió la persona, para el negocio abierto, solo con una entrevista aceptada y vigente de un aviso cuyo proceso sigue, aunque esté cerrado o vencido (empleo.el_proceso_sigue), y hasta las horas de talento.horas_celular_despues vigentes el día en que la persona aceptó, contadas desde la hora de la entrevista (CV079 si no; cancelada, deja de entregarse en el acto). Pide el permiso de revisar en el local (CV044) y una postulación a un aviso suyo a la vista (CV064). Anota cada entrega, también la de un op_id repetido, en empleo.celular_visto, que la persona ve, y la lectura del negocio (puerta contacto) una vez por día, sin gastar lecturas. El mismo op_id repetido no anota otra operación; con otra postulación, CV051. Es la única puerta que entrega el celular (RF-TAL-11).
+-- El celular que envió la persona, para el negocio abierto, solo con una entrevista aceptada y vigente de un aviso cuyo proceso sigue, aunque esté cerrado o vencido (empleo.el_proceso_sigue), y hasta las horas de talento.horas_celular_despues vigentes el día en que la persona aceptó, contadas desde la hora de la entrevista (CV079 si no; cancelada, deja de entregarse en el acto). Pide el permiso de revisar en el local (CV044) y una postulación a un aviso suyo a la vista (CV064). Anota cada entrega, también la de un op_id repetido, en empleo.celular_visto, que la persona ve, y la lectura del negocio (puerta contacto) una vez por día, sin gastar lecturas. El mismo op_id repetido no anota otra operación; con otra postulación, CV051. Es la única puerta que entrega el celular (RF-TAL-11). Con él devuelve hasta cuándo se puede ver (visible_hasta) y la hora en que se entregó, la misma que queda anotada (visto_en): con las dos, la pantalla cuenta lo que falta sin creerle a su reloj y deja de mostrarlo a tiempo.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.contacto_de_postulacion(p_op_id uuid, p_postulacion uuid)
- RETURNS text
+ RETURNS TABLE(celular text, visible_hasta timestamp with time zone, visto_en timestamp with time zone)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
@@ -1846,7 +1846,8 @@ declare
   v_postulacion empleo.postulacion;
   v_local record;
   v_entrevista empleo.entrevista;
-  v_horas integer;
+  v_hasta timestamptz;
+  v_visto timestamptz;
 begin
   perform empleo.revisar_contexto();
   if not identidad.tiene_permiso('talento.revisar_postulantes', null) then
@@ -1869,20 +1870,22 @@ begin
     raise exception 'La postulación no tiene una entrevista aceptada' using errcode = 'CV079';
   end if;
   -- La ventana es la que la persona aceptó: la política vigente ese día.
-  v_horas := empleo.horas_celular_despues(v_local.pais_codigo, v_entrevista.aceptada_en);
-  if pg_catalog.now() > v_entrevista.inicia_en + pg_catalog.make_interval(hours => v_horas) then
+  v_hasta := v_entrevista.inicia_en
+    + pg_catalog.make_interval(hours => empleo.horas_celular_despues(v_local.pais_codigo, v_entrevista.aceptada_en));
+  if pg_catalog.now() > v_hasta then
     raise exception 'La postulación no tiene una entrevista aceptada' using errcode = 'CV079';
   end if;
   perform empleo.anotar_vista_sin_cupo(v_tenant, p_postulacion, v_local.zona_horaria, 'contacto');
+  v_visto := pg_catalog.clock_timestamp();
   -- Cada entrega, también la de un op_id repetido: cada vez que el negocio lo
   -- ve queda anotado (decisión 2 del 7-dic-2026), y la persona lo ve.
   insert into empleo.celular_visto (id, postulacion_id, cuenta_id, visto_en)
-    values (nucleo.uuid_nuevo(), p_postulacion, v_postulacion.cuenta_id, pg_catalog.clock_timestamp());
+    values (nucleo.uuid_nuevo(), p_postulacion, v_postulacion.cuenta_id, v_visto);
   if not v_repetida then
     perform empleo.anotar_operacion_del_negocio(p_op_id, 'contacto', p_postulacion, v_huella, '{}'::jsonb);
   end if;
   perform nucleo.cerrar_puerta();
-  return v_postulacion.celular_enviado;
+  return query select v_postulacion.celular_enviado, v_hasta, v_visto;
 end
 $function$
 ;
@@ -4811,9 +4814,9 @@ end
 $function$
 ;
 
--- El negocio abierto responde una postulación a un aviso suyo (CV064, también si la persona bloqueó al negocio, RF-TAL-13; CV174 si el equipo retiró el aviso, RF-TAL-17) con un toque: me_interesa, para_la_proxima o esta_vez_no; desde Me interesa, Para la próxima o Esta vez no (RF-TAL-12). Pide el permiso de revisar en el local (CV044), que no sea la de quien responde (CV093), la versión que leyó (CV067), un paso del catálogo (CV065), el motivo que el paso pide y que el aviso respalda (CV066) y haberla leído antes (CV069). Lo que la persona ya lee cerrado (empleo.postulacion_a_la_vista: aviso_cerrado o aviso_vencido) no recibe respuesta (CV094, RF-TAL-23; se dice antes que CV067, porque el cierre también cambia la versión), leído con la hora de después de trabar la postulación. Desde Me interesa, cancela en la misma operación su entrevista vigente con empleo.cancelar_entrevista_por_el_negocio (una aceptada que todavía no ocurre cuenta como cancelación del negocio, RF-TAL-14; una aceptada cuya hora ya pasó queda realizada). Anota el paso en la línea de tiempo de la persona. Responder después de los días sin respuesta vale. El mismo op_id repetido devuelve el toque que dio la primera vez, aunque la persona se haya retirado u olvidado; con otra postulación, otro toque u otro motivo, CV051. Devuelve la situación.
+-- El negocio abierto responde una postulación a un aviso suyo (CV064, también si la persona bloqueó al negocio, RF-TAL-13; CV174 si el equipo retiró el aviso, RF-TAL-17) con un toque: me_interesa, para_la_proxima o esta_vez_no; desde Me interesa, Para la próxima o Esta vez no (RF-TAL-12). Pide el permiso de revisar en el local (CV044), que no sea la de quien responde (CV093), la versión que leyó (CV067), un paso del catálogo (CV065), el motivo que el paso pide y que el aviso respalda (CV066) y haberla leído antes (CV069). Lo que la persona ya lee cerrado (empleo.postulacion_a_la_vista: aviso_cerrado o aviso_vencido) no recibe respuesta (CV094, RF-TAL-23; se dice antes que CV067, porque el cierre también cambia la versión), leído con la hora de después de trabar la postulación. Desde Me interesa, pide además la entrevista vigente que vio quien responde y su versión, vacías si no vio ninguna: si cambió desde entonces (otra persona del equipo la propuso, o la persona la aceptó o la canceló), CV076 y no se cancela nada; quien no la dice no cancela ninguna (RF-TAL-14). Después cancela en la misma operación su entrevista vigente con empleo.cancelar_entrevista_por_el_negocio (una aceptada que todavía no ocurre cuenta como cancelación del negocio, RF-TAL-14; una aceptada cuya hora ya pasó queda realizada). Anota el paso en la línea de tiempo de la persona. Responder después de los días sin respuesta vale. El mismo op_id repetido devuelve el toque que dio la primera vez, aunque la persona se haya retirado u olvidado; con otra postulación, otro toque u otro motivo, CV051. Devuelve la situación.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
-CREATE OR REPLACE FUNCTION empleo.responder(p_op_id uuid, p_id uuid, p_toque text, p_motivo text, p_version integer)
+CREATE OR REPLACE FUNCTION empleo.responder(p_op_id uuid, p_id uuid, p_toque text, p_motivo text, p_version integer, p_entrevista uuid DEFAULT NULL::uuid, p_entrevista_version integer DEFAULT NULL::integer)
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -4835,7 +4838,7 @@ begin
   end if;
   -- Repetida, responde el toque que dio la primera vez: nunca la situación de
   -- hoy, que diría si la persona se retiró o pidió que la olviden. La versión
-  -- no entra en la huella: un reenvío manda la misma.
+  -- y la entrevista que vio no entran en la huella: un reenvío manda las mismas.
   v_huella := empleo.huella(pg_catalog.jsonb_build_object('id', p_id, 'toque', p_toque, 'motivo', p_motivo));
   v_hecha := empleo.operacion_del_negocio_hecha(p_op_id, 'responder', v_huella);
   if v_hecha is not null then
@@ -4897,7 +4900,14 @@ begin
     select e.* into v_entrevista from empleo.entrevista e
       where e.postulacion_id = p_id and e.situacion in ('propuesta', 'aceptada') and e.estado = 'activo'
       for update;
-    if found then
+    -- Se cancela solo lo que vio quien responde (RF-TAL-14): proponer, aceptar
+    -- o cancelar una entrevista no cambia la versión de la postulación. Sin una
+    -- vigente, v_entrevista queda vacía y solo vale no haber visto ninguna.
+    if v_entrevista.id is distinct from p_entrevista
+       or v_entrevista.version is distinct from p_entrevista_version then
+      raise exception 'La entrevista cambió desde que se abrió' using errcode = 'CV076';
+    end if;
+    if v_entrevista.id is not null then
       if v_entrevista.situacion = 'aceptada' and v_entrevista.inicia_en <= pg_catalog.now() then
         update empleo.entrevista set situacion = 'realizada' where id = v_entrevista.id;
         insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)

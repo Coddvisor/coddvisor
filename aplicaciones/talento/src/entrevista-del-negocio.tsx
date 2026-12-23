@@ -84,9 +84,19 @@ export function EntrevistaDeLaPostulacion({
     readonly dicho: string;
   } | null>(null);
   // El celular es de la entrevista por la que se entregó: con otra, o si esa se cancela, no se ve (RF-TAL-11).
-  const [celular, setCelular] = useState<{ readonly de: string; readonly numero: Contacto } | null>(
-    null,
-  );
+  const [celular, setCelular] = useState<{
+    readonly de: string;
+    readonly numero: string | null;
+    /** Hasta cuándo se ve, en el reloj de este equipo. */
+    readonly hasta: number;
+  } | null>(null);
+  // Al llegar esa hora deja de verse, con la ficha abierta. Se mira cada segundo: un solo temporizador no cuenta
+  // con el equipo dormido ni pasa de 24 días. Sin una hora que se entienda, tampoco se ve.
+  useEffect(() => {
+    if (!celular) return;
+    const cada = setInterval(() => Date.now() < celular.hasta || setCelular(null), 1000);
+    return () => clearInterval(cada);
+  }, [celular]);
   // Cuántas veces llegó: cada una se dice otra vez, aunque sea el mismo número.
   const [vecesDelCelular, setVecesDelCelular] = useState(0);
   const pedidoDelCelular = useRef(0);
@@ -202,6 +212,7 @@ export function EntrevistaDeLaPostulacion({
     setPidiendoCelular(true);
     setError(null);
     const mio = ++pedidoDelCelular.current;
+    const pedido = Date.now();
     const r = await operar<Contacto>(
       `celular:${postulacion}`,
       `/api/talento/negocio/postulaciones/${postulacion}/contacto`,
@@ -216,7 +227,13 @@ export function EntrevistaDeLaPostulacion({
     if (mio !== pedidoDelCelular.current) return;
     botonDelCelular.current?.focus();
     if (r.ok) {
-      setCelular({ de: e.id, numero: r.datos });
+      const { celular: numero, visibleHasta, vistoEn } = r.datos;
+      // Lo que falta lo dicen las dos horas del servidor: el reloj de este equipo puede estar mal.
+      setCelular({
+        de: e.id,
+        numero,
+        hasta: pedido + Date.parse(visibleHasta) - Date.parse(vistoEn),
+      });
       return setVecesDelCelular((n) => n + 1);
     }
     setError({ en: "celular", dicho: textoDelFallo(r) });
@@ -228,7 +245,7 @@ export function EntrevistaDeLaPostulacion({
 
   const suCelular =
     celular && entrevista?.id === celular.de && entrevista.situacion !== "propuesta"
-      ? celular.numero.celular
+      ? celular.numero
       : null;
   const enSuDialogo =
     (error?.en === "invitar" && invitando) || (error?.en === "cancelar" && preguntando);

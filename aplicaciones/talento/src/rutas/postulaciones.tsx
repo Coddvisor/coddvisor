@@ -645,11 +645,14 @@ function Detalle() {
     setError(null);
     setRespondida(false);
     const esta = `${toque} ${motivo}`;
+    // La que se vio va con la respuesta: si cambió en ese instante, el servidor no la cancela (RF-TAL-14).
+    let vista = seguimiento?.entrevista;
     if (enMeInteresa && !confirmado && sinSaberse.current !== esta) {
       // Otra persona del equipo pudo invitarla después de abrirse esta ficha, y responder cancela esa entrevista.
       setOcupado(toque);
       const ahora = await ponerAlDia();
       setOcupado(null);
+      if (ahora.ok) vista = ahora.datos.entrevista;
       const freno = !ahora.ok
         ? textoDelFallo(ahora)
         : ahora.datos.situacion !== p.situacion
@@ -674,7 +677,14 @@ function Detalle() {
       const r = await operar<Respondida>(
         `responder:${p.id}`,
         `/api/talento/negocio/postulaciones/${p.id}/toques`,
-        { cuerpo: { toque, motivo, version: p.version } },
+        {
+          cuerpo: {
+            toque,
+            motivo,
+            version: p.version,
+            entrevista: vista ? { id: vista.id, version: vista.version } : null,
+          },
+        },
       );
       sinSaberse.current = quedoSinSaberse(r) ? esta : null;
       if (!r.ok) {

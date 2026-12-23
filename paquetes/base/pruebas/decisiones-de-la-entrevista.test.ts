@@ -242,7 +242,7 @@ describe("RF-TAL-11: el celular, con ventana y rastro (decisión 2)", () => {
         async () =>
           (
             await db.query<{ celular: string }>(
-              "select empleo.contacto_de_postulacion($1, $2) as celular",
+              "select celular from empleo.contacto_de_postulacion($1, $2)",
               [i < 2 ? op : crypto.randomUUID(), c.id],
             )
           ).rows[0]?.celular,

@@ -626,7 +626,10 @@ después de la hora de la entrevista, y deja de verlo en el acto si la
 entrevista se cancela. Cada vez que el negocio ve el celular queda anotado, y
 la persona ve en Mis postulaciones cuándo lo vio. (Cambio del 9-dic-2026,
 R10: la base ya lo hacía desde el 7-dic-2026, decisión 2 de R4, pero la regla
-no lo decía.)
+no lo decía.) Con el celular viene hasta cuándo se puede ver, y la pantalla deja
+de mostrarlo al llegar esa hora, aunque la ficha siga abierta. (Cambio del
+23-dic-2026, revisión adversaria de R12, T79: antes, una ficha abierta lo dejaba
+a la vista.)
 
 **De fábrica.** Con fecha, en la política de empleo: las horas que el negocio
 ve el celular después de la entrevista (24).
@@ -639,6 +642,8 @@ ve el celular después de la entrevista (24).
   ve la dirección exacta del local.
 - Dado una entrevista aceptada, cuando pasan 24 horas de su hora, entonces el
   negocio ya no ve el celular.
+- Dado un celular a la vista en una ficha abierta, cuando llega la hora que dijo
+  el servidor, entonces deja de verse, aunque el reloj del equipo esté mal.
 - Dado una entrevista aceptada que se cancela, entonces el negocio deja de ver
   el celular en ese momento.
 - Dado que el negocio ve el celular, entonces queda anotado, y la persona ve en
@@ -741,6 +746,13 @@ modalidad antes de aceptar. Si un negocio cancela 3 entrevistas aceptadas en
 9-dic-2026, R10: la base ya lo hacía desde el 7-dic-2026, decisiones 1 y 2 de
 R4, pero la regla no lo decía.)
 
+Responder desde Me interesa cancela la entrevista vigente (RF-TAL-12), pero solo
+la que vio quien responde. Si cambió desde entonces, porque otra persona del
+equipo la propuso o porque la persona la aceptó o la canceló, no se responde ni
+se cancela nada, y la ficha muestra cómo quedó. (Cambio del 23-dic-2026,
+revisión adversaria de R12, T79: antes, la respuesta cancelaba una entrevista
+que nadie había visto.)
+
 La primera entrevista de una postulación se propone por llamada o
 videollamada, con una línea que dice que conviene conocerse así antes de ir.
 Es en el local solo si el negocio es persona jurídica (la última consulta de su
@@ -771,6 +783,12 @@ la clase de cada prefijo del RUC, con su fuente.
   la primera, entonces la base lo impide.
 - Dado una entrevista aceptada, cuando la persona la cancela, entonces el
   negocio lo ve en la línea de tiempo.
+- Dado una postulación en Me interesa sin entrevista a la vista, cuando otra
+  persona del equipo la propone y quien no la vio responde, entonces se rechaza
+  y la entrevista sigue.
+- Dado una entrevista que quien responde vio propuesta, cuando la persona la
+  acepta antes de la respuesta, entonces la respuesta se rechaza, la entrevista
+  sigue aceptada y no cuenta como cancelación del negocio.
 - Dado una entrevista propuesta, cuando la persona la lee, entonces ve su
   modalidad antes de aceptar; en el local, el lugar es el local que tenía el
   aviso cuando el negocio la propuso. (Cambio del 22-dic-2026, R8: antes, el
