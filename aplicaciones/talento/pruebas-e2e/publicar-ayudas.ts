@@ -25,3 +25,14 @@ export async function irAPublicar(page: Page, persona: keyof typeof PERSONAS) {
 /** La columna con la vista previa. */
 export const vista = (page: Page) =>
   page.getByRole("complementary", { name: texto("talento.editor.asi_se_vera") });
+
+const siguiente = (page: Page, clave: string) =>
+  page.getByRole("button", { name: texto(clave) }).click();
+/** Del paso 1 al 2, con «Siguiente», como lo hace la persona. */
+export const alPago = (page: Page) => siguiente(page, "talento.editor.siguiente_pago");
+/** Del paso 2 al 3. */
+export const aRevisar = (page: Page) => siguiente(page, "talento.editor.siguiente_revisar");
+export const atras = (page: Page) => siguiente(page, "talento.editor.atras");
+/** La pregunta del paso que se ve. */
+export const pregunta = (page: Page, clave: string) =>
+  page.getByRole("heading", { level: 2, name: texto(clave) });

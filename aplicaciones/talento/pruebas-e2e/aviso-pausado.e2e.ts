@@ -289,7 +289,10 @@ test("RF-TAL-04: la dueña vuelve a publicar su aviso pausado cuando su RUC vuel
   await relecturaAlCerrar.llego;
   expect(await aLaMano(page, ["talento.editor.cerrar"])).toEqual([0]);
   relecturaAlCerrar.soltar();
-  await expect(page.getByRole("button", { name: texto("talento.editor.publicar") })).toBeVisible();
+  // Se puede cambiar: es el editor, en su primer paso.
+  await expect(
+    page.getByRole("button", { name: texto("talento.editor.siguiente_pago") }),
+  ).toBeVisible();
   expect(escrituras).toEqual([`${ruta}/cerrar`, `${ruta}/publicar`, `${ruta}/cerrar`]);
   expect((await api<{ situacion: string }>(page, ruta)).datos.situacion).toBe("cerrado");
 });

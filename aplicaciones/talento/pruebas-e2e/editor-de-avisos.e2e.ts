@@ -7,6 +7,7 @@ import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";
+import { alPago, aRevisar } from "./publicar-ayudas.ts";
 
 /** Abre su negocio con un RUC activo de prueba. */
 async function abrirNegocio(page: Page, razonSocial: string) {
@@ -24,12 +25,11 @@ async function abrirNegocio(page: Page, razonSocial: string) {
 const campo = (page: Page, clave: string) => page.getByLabel(texto(clave));
 const boton = (page: Page, clave: string) => page.getByRole("button", { name: texto(clave) });
 
-/** Completa una opción que se puede publicar. */
+/** Pasa del puesto al pago y completa una opción que se puede publicar. */
 async function completarLaOpcion(page: Page) {
+  await alPago(page);
   await campo(page, "talento.editor.sueldo").fill("5.98");
-  await campo(page, "talento.editor.unidad").selectOption({
-    label: texto("talento.unidades.hora"),
-  });
+  await page.getByRole("radio", { name: texto("talento.unidades.hora") }).check();
   await campo(page, "talento.editor.horas").fill("40");
   await campo(page, "talento.editor.dias").fill("5");
 }
@@ -198,6 +198,7 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
   await page.goto("/avisos/nuevo");
   await campo(page, "talento.editor.puesto").fill("Repartidor");
   await completarLaOpcion(page);
+  await aRevisar(page);
   await perderLaRespuesta(page, "POST", PUBLICAR);
   await boton(page, "talento.editor.publicar").click();
   await expect(page.getByText(texto("talento.editor.sin_red_al_publicar"))).toBeVisible();
@@ -619,8 +620,9 @@ test("RF-TAL-18: con más de un local, la lista y el aviso publicado dicen de cu
 
   await page.goto("/avisos/nuevo");
   await campo(page, "talento.editor.puesto").fill("Cajera del turno noche");
-  await campo(page, "talento.editor.experiencia").selectOption("si");
+  await page.getByRole("radio", { name: texto("talento.editor.experiencia_si") }).check();
   await completarLaOpcion(page);
+  await aRevisar(page);
   await boton(page, "talento.editor.publicar").click();
   await expect(page).toHaveURL(/\/avisos$/);
 
@@ -644,13 +646,14 @@ test("RF-TAL-03: las tareas se escriben una por línea: Enter no publica, y el a
 
   await page.goto("/avisos/nuevo");
   await campo(page, "talento.editor.puesto").fill("Vendedor");
-  await completarLaOpcion(page);
   await tareas.fill("Atender el mostrador");
   await tareas.press("Enter");
   await tareas.pressSequentially("Ordenar el almacén");
   await expect(tareas).toHaveValue("Atender el mostrador\nOrdenar el almacén");
   expect(envios).toEqual([]);
 
+  await completarLaOpcion(page);
+  await aRevisar(page);
   await boton(page, "talento.editor.publicar").click();
   await expect(page).toHaveURL(/\/avisos$/);
   await enlace(page, "Vendedor").click();

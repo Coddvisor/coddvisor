@@ -1,6 +1,7 @@
-// Publicar o cambiar un aviso (RF-TAL-03 a 06), con el armado de la maqueta (R12, EX-08): tres pasos en
-// una pantalla (el puesto; el pago y el horario; dónde se trabaja) y, al lado, «Así se verá» con la misma
-// tarjeta de la lista pública. Lleva el puesto, qué hará la persona y una o más opciones con su sueldo,
+// Publicar o cambiar un aviso (RF-TAL-03 a 06), en tres pasos, uno por vez, como la maqueta anterior
+// (R12, T87 a T90, EX-08): qué puesto busca; dónde, horario y pago; y revisar. Es un solo formulario: los
+// tres siguen puestos y se ve uno, así ir y volver no borra nada y el envío es el mismo. Al lado, «Así se
+// verá» con la misma tarjeta de la lista pública; en el teléfono, en el último paso. Lleva el puesto, qué hará la persona y una o más opciones con su sueldo,
 // cada cuánto paga, sus horas y cuántas personas busca. «Publicar» guarda y publica; si falta un dato o un
 // sueldo queda bajo el mínimo, la pantalla marca la opción. El id del aviso
 // nace aquí y cada envío repite su op_id mientras no llegue la respuesta
@@ -28,19 +29,22 @@ import {
   AreaDeTexto,
   AvisoDeError,
   BarraDeAccion,
+  BarraDePasos,
   Boton,
   CampoDeTexto,
   DosColumnas,
+  Eleccion,
   Encabezado,
   Formulario,
   ListaDeDatos,
   Parrafo,
+  Paso,
   Pila,
   Selector,
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
@@ -309,12 +313,31 @@ function opcionesDeMuestra(opciones: readonly OpcionEnPantalla[]) {
   });
 }
 
+/** Los tres pasos, con su pregunta y su bajada. */
+const PASOS = [
+  { titulo: "talento.editor.paso_puesto", bajada: "talento.editor.paso_puesto_bajada" },
+  { titulo: "talento.editor.paso_pago", bajada: "talento.editor.paso_pago_bajada" },
+  { titulo: "talento.editor.paso_revisar", bajada: "talento.editor.paso_revisar_bajada" },
+] as const;
+type NumeroDePaso = 1 | 2 | 3;
+const enUnPaso = (n: unknown): NumeroDePaso => (n === 2 || n === 3 ? n : 1);
+/** En qué paso está un campo: los de una opción se nombran «1:sueldo». */
+const pasoDe = (lugar: string): NumeroDePaso => (lugar.includes(":") ? 2 : 1);
+/** El primer paso con algo por corregir. */
+const primerPaso = (lugares: Iterable<string>): NumeroDePaso =>
+  [...lugares].some((l) => pasoDe(l) === 1) ? 1 : 2;
+/** El segundo toque de un doble toque cae en el botón del paso siguiente: no cuenta. */
+const sinDobleToque = (e: MouseEvent<HTMLButtonElement>) => {
+  if (e.detail > 1) e.preventDefault();
+};
+
 function Editor({
   negocio: todoElNegocio,
   catalogos: cat,
   aviso,
   permisos,
   recienGuardado = false,
+  pasoInicial = 1,
 }: {
   negocio: MiNegocio;
   catalogos: Catalogos;
@@ -322,6 +345,8 @@ function Editor({
   permisos: MisPermisos;
   /** Llega de guardar el aviso nuevo: la página lo dice al abrir. */
   recienGuardado?: boolean;
+  /** El paso desde el que se guardó el aviso nuevo: su página sigue ahí. */
+  pasoInicial?: NumeroDePaso;
 }) {
   // Los locales donde puede publicar: solo esos se ofrecen.
   const negocio = {
@@ -391,6 +416,22 @@ function Editor({
   // Un solo op_id para volver a publicar: si la respuesta se perdió, el reintento
   // no publica dos veces; un intento rechazado no quedó hecho y vuelve a consultar el RUC.
   const [opOtraVez] = useState(() => crypto.randomUUID());
+
+  const [paso, setPaso] = useState<NumeroDePaso>(pasoInicial);
+  // Al cambiar de paso con sus botones, la página sube y el foco va a la pregunta del paso, que se lee.
+  // Si se vuelve por un error, el foco va a su campo.
+  const refDeLaPregunta = useRef<HTMLHeadingElement>(null);
+  const llevarElFoco = useRef(false);
+  useEffect(() => {
+    if (!llevarElFoco.current) return;
+    llevarElFoco.current = false;
+    window.scrollTo({ top: 0 });
+    refDeLaPregunta.current?.focus({ preventScroll: true });
+  }, [paso]);
+  function irAlPaso(n: NumeroDePaso) {
+    llevarElFoco.current = true;
+    setPaso(n);
+  }
 
   const abierto = aviso?.id ?? "nuevo";
   useEffect(() => {
@@ -474,6 +515,24 @@ function Editor({
     };
   }
 
+  const enfocarElError = (form: HTMLFormElement) =>
+    requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+
+  /** Pasa al siguiente si lo de este paso está bien; lo de los otros se mira en el suyo. */
+  function avanzar(form: HTMLFormElement) {
+    const { vacios, fuera } = leer(form);
+    const deAqui = (lugar: string) => pasoDe(lugar) === paso;
+    const faltanAqui = new Set([...vacios].filter(deAqui));
+    const malosAqui = new Map([...fuera].filter(([lugar]) => deAqui(lugar)));
+    setFaltan(faltanAqui);
+    setMalos(malosAqui);
+    setBajo(new Set());
+    setError(null);
+    setAviso(null);
+    if (faltanAqui.size > 0 || malosAqui.size > 0) return enfocarElError(form);
+    irAlPaso(enUnPaso(paso + 1));
+  }
+
   function descartar() {
     sinGuardar.current = null;
     setInicial(partida.campos);
@@ -495,10 +554,8 @@ function Editor({
     setError(null);
     setAviso(null);
     if (!datos) {
-      requestAnimationFrame(() =>
-        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-      );
-      return;
+      setPaso(primerPaso([...vacios, ...fuera.keys()]));
+      return enfocarElError(form);
     }
     setOcupado(publicar ? "publicar" : "guardar");
     setRecuperado(false);
@@ -560,7 +617,7 @@ function Editor({
         await router.navigate({
           to: "/avisos/$id",
           params: { id },
-          search: { guardado: true },
+          search: { guardado: true, ...(paso > 1 ? { paso } : {}) },
           replace: true,
         });
         return;
@@ -603,9 +660,16 @@ function Editor({
     sinRed: string,
   ) {
     setOcupado(null);
-    if (r.clave === "talento.errores.opcion_incompleta") setFaltan(new Set(r.detalle ?? []));
-    if (r.clave === "talento.errores.bajo_el_minimo")
+    // Lo que se corrige en otro paso lleva a él, con su campo marcado.
+    if (r.clave === "talento.errores.opcion_incompleta") {
+      setFaltan(new Set(r.detalle ?? []));
+      setPaso(primerPaso(r.detalle ?? []));
+    }
+    if (r.clave === "talento.errores.bajo_el_minimo") {
       setBajo(new Set((r.detalle ?? []).map(Number)));
+      setPaso(2);
+    }
+    if (r.clave === "talento.errores.demasiadas_opciones") setPaso(2);
     setError(
       r.clave === "talento.errores.demasiadas_opciones"
         ? texto(r.clave, { tope: r.detalle?.[0] ?? "" })
@@ -613,7 +677,7 @@ function Editor({
           ? texto(sinRed)
           : texto(r.clave),
     );
-    requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+    enfocarElError(form);
   }
 
   // El servidor vuelve a consultar el RUC: si está activo y habido, el aviso vuelve
@@ -800,147 +864,182 @@ function Editor({
     );
 
   const unidades = cat.unidades.map((u) => ({ valor: u.codigo, texto: texto(u.clave) }));
-  const unLocal = negocio.locales.length > 1 ? null : negocio.locales[0];
+  const elLocal = todoElNegocio.locales.find((l) => l.id === campos.local);
+  const deMuestra = opcionesDeMuestra(opciones);
+  const nota = aviso ? notaDelAviso(aviso, publica) : null;
+  const { titulo, bajada } = PASOS[paso - 1] ?? PASOS[0];
   return (
-    <>
-      <Encabezado
-        titulo={texto(aviso ? "talento.editor.titulo_editar" : "talento.editor.titulo_nuevo")}
-        bajada={texto("talento.editor.bajada")}
-        volver={volver}
-      />
-      <DosColumnas
-        nombreDelLado={texto("talento.editor.asi_se_vera")}
-        lado={
-          <Tarjeta titulo={texto("talento.editor.asi_se_vera")}>
-            <TarjetaDeAviso
-              muestra
-              cat={cat}
-              aviso={{
-                puesto: campos.puesto.trim() || texto("talento.editor.puesto_por_definir"),
-                oficio: campos.oficio,
-                distrito: distritoDe(campos.local),
-                publicadoEn: new Date().toISOString(),
-                opciones: opcionesDeMuestra(opciones),
-              }}
-            />
-          </Tarjeta>
-        }
+    <DosColumnas
+      nombreDelLado={texto("talento.editor.asi_se_vera")}
+      ladoSoloEnComputadora={paso < PASOS.length}
+      arriba={
+        <>
+          <Encabezado
+            volver={volver}
+            titulo={texto(aviso ? "talento.editor.titulo_editar" : "talento.editor.titulo_nuevo")}
+            pasos={
+              <BarraDePasos paso={paso} total={PASOS.length}>
+                {texto("talento.editor.paso_de", {
+                  paso: String(paso),
+                  total: String(PASOS.length),
+                })}
+              </BarraDePasos>
+            }
+            pregunta={texto(titulo)}
+            refDeLaPregunta={refDeLaPregunta}
+            bajada={texto(bajada)}
+          />
+          {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
+          {recuperado && huella(campos, opciones) !== guardada.current ? (
+            <Pila espacio="chico">
+              <Parrafo tono="suave">{texto("talento.editor.sin_guardar")}</Parrafo>
+              <Boton type="button" intent="enlace" onClick={descartar}>
+                {texto("talento.editor.descartar")}
+              </Boton>
+            </Pila>
+          ) : null}
+        </>
+      }
+      lado={
+        <Tarjeta titulo={texto("talento.editor.asi_se_vera")}>
+          <TarjetaDeAviso
+            muestra
+            cat={cat}
+            aviso={{
+              puesto: campos.puesto.trim() || texto("talento.editor.puesto_por_definir"),
+              oficio: campos.oficio,
+              distrito: distritoDe(campos.local),
+              publicadoEn: new Date().toISOString(),
+              opciones: deMuestra,
+            }}
+          />
+        </Tarjeta>
+      }
+    >
+      <Formulario
+        key={descartes}
+        onChange={(e) => {
+          const form = e.currentTarget;
+          setCampos((antes) => leerCampos(form, antes));
+        }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          // «Ir» en un campo hace lo del botón de su paso: solo el último publica.
+          if (paso < PASOS.length) avanzar(e.currentTarget);
+          else void guardar(e.currentTarget, true);
+        }}
       >
-        {aviso && notaDelAviso(aviso, publica) ? (
-          <Parrafo tono="suave">{notaDelAviso(aviso, publica)}</Parrafo>
-        ) : null}
-        {recuperado && huella(campos, opciones) !== guardada.current ? (
-          <Pila espacio="chico">
-            <Parrafo tono="suave">{texto("talento.editor.sin_guardar")}</Parrafo>
-            <Boton type="button" intent="enlace" onClick={descartar}>
-              {texto("talento.editor.descartar")}
-            </Boton>
-          </Pila>
-        ) : null}
-        <Formulario
-          key={descartes}
-          onChange={(e) => {
-            const form = e.currentTarget;
-            setCampos((antes) => leerCampos(form, antes));
-          }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void guardar(e.currentTarget, true);
-          }}
-        >
-          <Tarjeta paso={1} titulo={texto("talento.editor.paso_puesto")}>
-            <Selector
-              name="oficio"
-              etiqueta={texto("talento.editor.oficio")}
-              defaultValue={inicial.oficio}
-              opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
-            />
-            <CampoDeTexto
-              name="puesto"
-              etiqueta={texto("talento.editor.puesto")}
-              ayuda={texto("talento.editor.puesto_ayuda")}
-              defaultValue={inicial.puesto}
-              error={falta("puesto")}
-              maxLength={120}
-            />
-            <AreaDeTexto
-              name="tareas"
-              etiqueta={texto("talento.editor.tareas")}
-              ayuda={texto("talento.editor.tareas_ayuda")}
-              defaultValue={inicial.tareas}
-              maxLength={2000}
-            />
-            <Selector
-              name="experiencia"
-              etiqueta={texto("talento.editor.experiencia")}
-              defaultValue={inicial.experiencia}
-              opciones={[
-                { valor: "no", texto: texto("talento.editor.experiencia_no") },
-                { valor: "si", texto: texto("talento.editor.experiencia_si") },
-              ]}
-            />
+        <Paso aLaVista={paso === 1}>
+          <CampoDeTexto
+            name="puesto"
+            etiqueta={texto("talento.editor.puesto")}
+            ayuda={texto("talento.editor.puesto_ayuda")}
+            defaultValue={inicial.puesto}
+            error={falta("puesto")}
+            maxLength={120}
+          />
+          <Eleccion
+            name="oficio"
+            forma="pildoras"
+            leyenda={texto("talento.editor.oficio")}
+            elegida={inicial.oficio}
+            opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
+          />
+          <AreaDeTexto
+            name="tareas"
+            etiqueta={texto("talento.editor.tareas")}
+            ayuda={texto("talento.editor.tareas_ayuda")}
+            defaultValue={inicial.tareas}
+            maxLength={2000}
+          />
+          <Eleccion
+            name="experiencia"
+            forma="pildoras"
+            leyenda={texto("talento.editor.experiencia")}
+            elegida={inicial.experiencia}
+            opciones={[
+              { valor: "no", texto: texto("talento.editor.experiencia_no") },
+              { valor: "si", texto: texto("talento.editor.experiencia_si") },
+            ]}
+          />
+        </Paso>
+        <Paso aLaVista={paso === 2}>
+          <Tarjeta titulo={texto("talento.editor.donde")}>
+            <Pila espacio="chico">
+              {negocio.locales.length > 1 ? (
+                <Selector
+                  name="local"
+                  etiqueta={texto("talento.editor.local")}
+                  defaultValue={inicial.local}
+                  opciones={negocio.locales.map((l) => ({ valor: l.id, texto: l.nombre }))}
+                />
+              ) : (
+                <Parrafo>{elLocal?.nombre}</Parrafo>
+              )}
+              {elLocal?.distrito ? <Parrafo tono="suave">{elLocal.distrito}</Parrafo> : null}
+            </Pila>
           </Tarjeta>
-          <Tarjeta paso={2} titulo={texto("talento.editor.paso_pago")}>
+          {opciones.map((o, i) => (
+            <Tarjeta
+              key={o.clave}
+              titulo={texto("talento.editor.opcion", { numero: String(i + 1) })}
+            >
+              <CampoDeTexto
+                etiqueta={texto("talento.editor.sueldo")}
+                ayuda={texto("talento.editor.sueldo_ayuda")}
+                inputMode="decimal"
+                value={o.sueldo}
+                onChange={(e) => cambiar(i, "sueldo", e.currentTarget.value)}
+                error={errorDeOpcion(i, "sueldo")}
+                maxLength={14}
+              />
+              <Eleccion
+                name={`unidad-${o.clave}`}
+                forma="pildoras"
+                leyenda={texto("talento.editor.unidad")}
+                elegida={o.unidad}
+                alElegir={(valor) => cambiar(i, "unidad", valor)}
+                error={errorDeOpcion(i, "unidad")}
+                opciones={unidades}
+              />
+              <CampoDeTexto
+                etiqueta={texto("talento.editor.horas")}
+                ayuda={texto("talento.editor.horas_ayuda")}
+                inputMode="numeric"
+                value={o.horas}
+                onChange={(e) => cambiar(i, "horas", e.currentTarget.value)}
+                error={errorDeOpcion(i, "horasPorSemana")}
+                maxLength={3}
+              />
+              <CampoDeTexto
+                etiqueta={texto("talento.editor.dias")}
+                inputMode="numeric"
+                value={o.dias}
+                onChange={(e) => cambiar(i, "dias", e.currentTarget.value)}
+                error={errorDeOpcion(i, "diasPorSemana")}
+                maxLength={1}
+              />
+              <CampoDeTexto
+                etiqueta={texto("talento.editor.personas")}
+                inputMode="numeric"
+                value={o.personas}
+                onChange={(e) => cambiar(i, "personas", e.currentTarget.value)}
+                error={errorDeOpcion(i, "personas")}
+                maxLength={3}
+              />
+              {opciones.length > 1 ? (
+                <Boton
+                  type="button"
+                  intent="enlace"
+                  onClick={() => setOpciones((os) => os.filter((_, j) => j !== i))}
+                >
+                  {texto("talento.editor.quitar_opcion")}
+                </Boton>
+              ) : null}
+            </Tarjeta>
+          ))}
+          <Pila espacio="chico">
             <Parrafo tono="suave">{texto("talento.editor.opciones_ayuda")}</Parrafo>
-            {opciones.map((o, i) => (
-              <Tarjeta
-                key={o.clave}
-                titulo={texto("talento.editor.opcion", { numero: String(i + 1) })}
-              >
-                <Pila>
-                  <CampoDeTexto
-                    etiqueta={texto("talento.editor.sueldo")}
-                    ayuda={texto("talento.editor.sueldo_ayuda")}
-                    inputMode="decimal"
-                    value={o.sueldo}
-                    onChange={(e) => cambiar(i, "sueldo", e.currentTarget.value)}
-                    error={errorDeOpcion(i, "sueldo")}
-                    maxLength={14}
-                  />
-                  <Selector
-                    etiqueta={texto("talento.editor.unidad")}
-                    value={o.unidad}
-                    onChange={(e) => cambiar(i, "unidad", e.currentTarget.value)}
-                    error={errorDeOpcion(i, "unidad")}
-                    opciones={unidades}
-                  />
-                  <CampoDeTexto
-                    etiqueta={texto("talento.editor.horas")}
-                    ayuda={texto("talento.editor.horas_ayuda")}
-                    inputMode="numeric"
-                    value={o.horas}
-                    onChange={(e) => cambiar(i, "horas", e.currentTarget.value)}
-                    error={errorDeOpcion(i, "horasPorSemana")}
-                    maxLength={3}
-                  />
-                  <CampoDeTexto
-                    etiqueta={texto("talento.editor.dias")}
-                    inputMode="numeric"
-                    value={o.dias}
-                    onChange={(e) => cambiar(i, "dias", e.currentTarget.value)}
-                    error={errorDeOpcion(i, "diasPorSemana")}
-                    maxLength={1}
-                  />
-                  <CampoDeTexto
-                    etiqueta={texto("talento.editor.personas")}
-                    inputMode="numeric"
-                    value={o.personas}
-                    onChange={(e) => cambiar(i, "personas", e.currentTarget.value)}
-                    error={errorDeOpcion(i, "personas")}
-                    maxLength={3}
-                  />
-                  {opciones.length > 1 ? (
-                    <Boton
-                      type="button"
-                      intent="enlace"
-                      onClick={() => setOpciones((os) => os.filter((_, j) => j !== i))}
-                    >
-                      {texto("talento.editor.quitar_opcion")}
-                    </Boton>
-                  ) : null}
-                </Pila>
-              </Tarjeta>
-            ))}
             <Boton
               type="button"
               intent="secundario"
@@ -948,62 +1047,106 @@ function Editor({
             >
               {texto("talento.editor.agregar_opcion")}
             </Boton>
+          </Pila>
+        </Paso>
+        <Paso aLaVista={paso === 3}>
+          <Tarjeta>
+            <ListaDeDatos
+              datos={[
+                { etiqueta: texto("talento.editor.puesto"), valor: campos.puesto.trim() },
+                {
+                  etiqueta: texto("talento.editor.oficio"),
+                  valor: nombre(cat.oficios, campos.oficio),
+                },
+                { etiqueta: texto("talento.editor.tareas"), valor: campos.tareas.trim() },
+                {
+                  etiqueta: texto("talento.editor.experiencia"),
+                  valor: texto(
+                    campos.experiencia === "si"
+                      ? "talento.editor.experiencia_si"
+                      : "talento.editor.experiencia_no",
+                  ),
+                },
+                { etiqueta: texto("talento.editor.donde"), valor: elLocal?.nombre ?? "" },
+                ...deMuestra.map((o, i) => ({
+                  etiqueta: texto("talento.editor.opcion", { numero: String(i + 1) }),
+                  valor: resumenDeOpcion(o),
+                })),
+              ]}
+            />
           </Tarjeta>
-          <Tarjeta paso={3} titulo={texto("talento.editor.paso_donde")}>
-            {unLocal ? (
-              <Parrafo>{unLocal.nombre}</Parrafo>
-            ) : (
-              <Selector
-                name="local"
-                etiqueta={texto("talento.editor.local")}
-                defaultValue={inicial.local}
-                opciones={negocio.locales.map((l) => ({ valor: l.id, texto: l.nombre }))}
-              />
-            )}
-          </Tarjeta>
-          {/* Una cosa a la vez: mientras guarda o publica, los dos esperan. «Publicar»
-              es el botón del formulario, y la tecla «Ir» de un campo lo toca. */}
-          <BarraDeAccion
-            dentro="columna"
-            // Junto a los botones, que van fijos abajo: en otro lado quedaría fuera de la vista.
-            mensaje={
-              <>
-                {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-                <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
-              </>
-            }
-          >
+        </Paso>
+        <Boton
+          type="button"
+          intent="secundario"
+          ancho="completo"
+          cargando={ocupado === "guardar"}
+          disabled={ocupado !== null}
+          onClick={(e) => {
+            const form = e.currentTarget.form;
+            if (form) void guardar(form, false);
+          }}
+        >
+          {texto(ocupado === "guardar" ? "talento.editor.guardando" : "talento.editor.guardar")}
+        </Boton>
+        {/* Una cosa a la vez: mientras guarda o publica, todos esperan. El último es el botón del
+            formulario, y la tecla «Ir» de un campo lo toca. */}
+        <BarraDeAccion
+          dentro="columna"
+          // Junto a los botones, que van fijos abajo: en otro lado quedaría fuera de la vista.
+          mensaje={
+            <>
+              {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+              <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
+            </>
+          }
+        >
+          {paso > 1 ? (
             <Boton
               type="button"
               intent="secundario"
-              cargando={ocupado === "guardar"}
               disabled={ocupado !== null}
-              onClick={(e) => {
-                const form = e.currentTarget.form;
-                if (form) void guardar(form, false);
-              }}
+              onClick={() => irAlPaso(enUnPaso(paso - 1))}
             >
-              {texto(ocupado === "guardar" ? "talento.editor.guardando" : "talento.editor.guardar")}
+              {texto("talento.editor.atras")}
             </Boton>
+          ) : null}
+          {paso < PASOS.length ? (
             <Boton
+              key="siguiente"
               type="submit"
               intent="principal"
+              ancho="completo"
+              disabled={ocupado !== null}
+              onClick={sinDobleToque}
+            >
+              {texto(
+                paso === 1 ? "talento.editor.siguiente_pago" : "talento.editor.siguiente_revisar",
+              )}
+            </Boton>
+          ) : (
+            <Boton
+              key="publicar"
+              type="submit"
+              intent="principal"
+              ancho="completo"
               cargando={ocupado === "publicar"}
               disabled={ocupado !== null}
+              onClick={sinDobleToque}
             >
               {texto(
                 ocupado === "publicar" ? "talento.editor.publicando" : "talento.editor.publicar",
               )}
             </Boton>
-          </BarraDeAccion>
-        </Formulario>
-        {aviso && revisa && CON_POSTULACIONES.has(aviso.situacion) ? (
-          <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: aviso.id }}>
-            {texto("talento.postulantes.ver")}
-          </EnlaceALaPagina>
-        ) : null}
-      </DosColumnas>
-    </>
+          )}
+        </BarraDeAccion>
+      </Formulario>
+      {aviso && revisa && CON_POSTULACIONES.has(aviso.situacion) ? (
+        <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: aviso.id }}>
+          {texto("talento.postulantes.ver")}
+        </EnlaceALaPagina>
+      ) : null}
+    </DosColumnas>
   );
 }
 
@@ -1030,21 +1173,24 @@ export const editarAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id",
   staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha" },
-  // Recién guardado desde «Publicar un aviso»: la página lo dice al abrir.
-  validateSearch: (s: Record<string, unknown>): { guardado?: true } =>
-    s.guardado === true ? { guardado: true } : {},
+  // Recién guardado desde «Publicar un aviso»: la página lo dice al abrir, en el paso donde se guardó.
+  validateSearch: (s: Record<string, unknown>): { guardado?: true; paso?: NumeroDePaso } => ({
+    ...(s.guardado === true ? { guardado: true } : {}),
+    ...(s.paso === 2 || s.paso === 3 ? { paso: s.paso } : {}),
+  }),
   loader: ({ params }) => cargar(params.id),
   // Al volver se lee de nuevo, sin mostrar antes lo de la visita anterior: el editor parte
   // de la versión vigente y con ella decide si lo escrito todavía vale.
   gcTime: 0,
   component: function EditarAviso() {
     const datos = editarAviso.useLoaderData();
-    const { guardado } = editarAviso.useSearch();
+    const { guardado, paso } = editarAviso.useSearch();
     return (
       <Editor
         key={`${datos.permisos.membresiaId}-${datos.aviso?.id}-${datos.aviso?.situacion}`}
         {...datos}
         recienGuardado={guardado === true}
+        pasoInicial={enUnPaso(paso)}
       />
     );
   },
