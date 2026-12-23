@@ -244,7 +244,12 @@ function Grupo({
   error,
   elegidas,
   forma,
-}: DelGrupo & { tipo: "checkbox" | "radio"; elegidas: readonly string[] } & PropsDeGrupo) {
+  alElegir,
+}: DelGrupo & {
+  tipo: "checkbox" | "radio";
+  elegidas: readonly string[];
+  alElegir?: ((valor: string) => void) | undefined;
+} & PropsDeGrupo) {
   const s = grupo({ forma });
   const d = useDescripcion(ayuda, error);
   return (
@@ -259,6 +264,7 @@ function Grupo({
               name={name}
               value={o.valor}
               defaultChecked={elegidas.includes(o.valor)}
+              onChange={alElegir ? () => alElegir(o.valor) : undefined}
               aria-invalid={error ? true : undefined}
               className={s.control()}
             />
@@ -286,6 +292,10 @@ export function GrupoDeCasillas({
 export function Eleccion({
   elegida,
   ...resto
-}: DelGrupo & { readonly elegida?: string | null } & PropsDeGrupo) {
+}: DelGrupo & {
+  readonly elegida?: string | null;
+  /** Avisa cuál se eligió, para lo que la pantalla lleva en su estado y no en el formulario. */
+  readonly alElegir?: (valor: string) => void;
+} & PropsDeGrupo) {
   return <Grupo tipo="radio" elegidas={elegida ? [elegida] : []} {...resto} />;
 }

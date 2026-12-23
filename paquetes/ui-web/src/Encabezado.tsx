@@ -2,8 +2,8 @@
 // de la página, su bajada y sus acciones. La acción principal, si la hay, es la única ámbar de la
 // página (EX-10): el encabezado no pinta ninguna, las recibe hechas. La portada es la de una página de
 // inicio: un bloque oscuro a todo el ancho bajo la cabecera, con el título grande.
-import { encabezado, rotulo } from "@coddvisor/ui-recetas";
-import type { ReactNode } from "react";
+import { encabezado, rotulo, titulo as tituloDelPaso } from "@coddvisor/ui-recetas";
+import type { ReactNode, Ref } from "react";
 import { IconoVolver } from "./Iconos.tsx";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
@@ -17,6 +17,15 @@ export interface PropsDelEncabezado {
   readonly acciones?: ReactNode;
   /** El rótulo sobre el título, en la letra de máquina: dice de qué trata la página, como en coddvisor.com. */
   readonly antetitulo?: ReactNode;
+  /** En qué paso va lo que se hace por pasos: la `BarraDePasos`. */
+  readonly pasos?: ReactNode;
+  /**
+   * Lo que se pide en este paso, grande: «¿Qué puesto busca?». El nombre de la página pasa a rótulo y sigue
+   * siendo su título (EX-22).
+   */
+  readonly pregunta?: ReactNode;
+  /** Para llevar el foco a la pregunta al cambiar de paso. */
+  readonly refDeLaPregunta?: Ref<HTMLHeadingElement>;
   /** La portada oscura de una página de inicio. */
   readonly portada?: boolean | undefined;
 }
@@ -27,6 +36,9 @@ export function Encabezado({
   bajada,
   volver,
   acciones,
+  pasos,
+  pregunta,
+  refDeLaPregunta,
   portada,
 }: PropsDelEncabezado) {
   const s = encabezado({ portada });
@@ -39,11 +51,21 @@ export function Encabezado({
             {volver.texto}
           </EnlaceDeLaPagina>
         ) : null}
+        {pasos}
         {antetitulo ? <p className={rotulo()}>{antetitulo}</p> : null}
         <div className={s.fila()}>
-          <h1 className={s.titulo()}>{titulo}</h1>
+          <h1 className={pregunta ? rotulo() : s.titulo()}>{titulo}</h1>
           {acciones ? <div className={s.acciones()}>{acciones}</div> : null}
         </div>
+        {pregunta ? (
+          <h2
+            ref={refDeLaPregunta}
+            tabIndex={refDeLaPregunta ? -1 : undefined}
+            className={tituloDelPaso({ nivel: 1, enfocable: refDeLaPregunta !== undefined })}
+          >
+            {pregunta}
+          </h2>
+        ) : null}
         {bajada ? <p className={s.bajada()}>{bajada}</p> : null}
       </div>
     </div>

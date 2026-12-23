@@ -18,10 +18,18 @@ export interface PropsDeDosColumnas {
   readonly nombreDelLado: string;
   /** Lo primero de lo principal: en el teléfono va antes del lado; lo demás, después. */
   readonly arriba?: ReactNode;
+  /** En el teléfono el lado no se ve: la pantalla lo muestra cuando toca (el último paso). */
+  readonly ladoSoloEnComputadora?: boolean;
 }
 
-export function DosColumnas({ children, lado, nombreDelLado, arriba }: PropsDeDosColumnas) {
-  const s = dosColumnas({ conArriba: arriba != null });
+export function DosColumnas({
+  children,
+  lado,
+  nombreDelLado,
+  arriba,
+  ladoSoloEnComputadora = false,
+}: PropsDeDosColumnas) {
+  const s = dosColumnas({ conArriba: arriba != null, ladoSoloEnComputadora });
   return (
     <div className={s.raiz()}>
       {arriba != null ? <div className={s.arriba()}>{arriba}</div> : null}

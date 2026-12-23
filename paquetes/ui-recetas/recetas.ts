@@ -831,8 +831,10 @@ export const dosColumnas = tv({
       },
       false: {},
     },
+    // El lado solo acompaña en la computadora: en el teléfono se guarda para cuando toca.
+    ladoSoloEnComputadora: { true: { lado: "max-desktop:hidden" }, false: {} },
   },
-  defaultVariants: { conArriba: false },
+  defaultVariants: { conArriba: false, ladoSoloEnComputadora: false },
 });
 
 /**
@@ -914,6 +916,24 @@ export const barraDeAvance = tv({
     pista: "block h-2 w-full overflow-hidden rounded-pill bg-muted",
     relleno: "block h-full rounded-pill bg-foreground",
   },
+});
+
+/** Lo que se hace por pasos (R12, T88): un tramo por paso, los hechos en tinta, y en cuál va, en texto. */
+export const barraDePasos = tv({
+  slots: {
+    raiz: "flex flex-col gap-2",
+    tramos: "flex gap-2",
+    tramo: "block h-2 flex-1 rounded-pill",
+    texto: "m-0 text-small text-muted-foreground",
+  },
+  variants: {
+    hecho: {
+      // Con los colores forzados el relleno se pierde: el hecho se marca con su borde.
+      true: { tramo: "bg-foreground forced-colors:border-4" },
+      false: { tramo: "bg-border-strong forced-colors:border" },
+    },
+  },
+  defaultVariants: { hecho: false },
 });
 
 /**
