@@ -2603,7 +2603,7 @@ end
 $function$
 ;
 
--- En qué etapa de Postulantes está una postulación (RF-TAL-49), por cómo se lee hoy (empleo.postulacion_a_la_vista) y la situación de su última entrevista: nuevos, me_interesan, entrevista (Me interesa con la última propuesta, aceptada o realizada), para_la_proxima, esta_vez_no o cerradas (esperaba y el aviso terminó). Vacía si el negocio no la ve. Es el único lugar que lo decide: depende solo de lo que el negocio respondió, de su entrevista y de si el aviso terminó (RF-TAL-21). Una situación que no conoce falla con 20000. La aplicación no la ejecuta.
+-- En qué etapa de Postulantes está una postulación (RF-TAL-49), por cómo se lee hoy (empleo.postulacion_a_la_vista) y la situación de su última entrevista: nuevos, me_interesan, entrevista (Me interesa con la última propuesta, aceptada o realizada), para_la_proxima, esta_vez_no o cerradas (esperaba y el aviso terminó). Vacía si el negocio no la ve. Es el único lugar que lo decide: depende solo de lo que el negocio respondió, de su entrevista y de si el aviso terminó (RF-TAL-21). Una situación que no conoce, de la postulación o de la entrevista, falla con 20000. La aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.etapa_de_postulacion(p_a_la_vista text, p_entrevista text)
  RETURNS text
@@ -2616,7 +2616,10 @@ begin
   case
     when p_a_la_vista = 'enviada' then return 'nuevos';
     when p_a_la_vista = 'me_interesa' then
-      return case when p_entrevista in ('propuesta', 'aceptada', 'realizada') then 'entrevista' else 'me_interesan' end;
+      case
+        when p_entrevista in ('propuesta', 'aceptada', 'realizada') then return 'entrevista';
+        when p_entrevista in ('cancelada', 'olvidada') or p_entrevista is null then return 'me_interesan';
+      end case;
     when p_a_la_vista in ('para_la_proxima', 'esta_vez_no') then return p_a_la_vista;
     when p_a_la_vista in ('aviso_cerrado', 'aviso_vencido') then return 'cerradas';
     -- Lo que el negocio no ve no está en ninguna etapa.
@@ -4581,7 +4584,7 @@ end
 $function$
 ;
 
--- Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local (CV044): todas o las de una etapa (empleo.etapa_de_postulacion), las más recientes primero, hasta 50 por vez desde el cursor (el id de la última que vio; 22023 si no es de este aviso). Cada una con la situación guardada y cómo se lee hoy (empleo.postulacion_a_la_vista), su etapa, el momento de su última entrevista (realizada si era aceptada y su hora ya pasó) y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093). De la persona entrega solo el nombre, y solo si el negocio ya abrió esa postulación por empleo.leer_postulaciones y no es de quien mira (RF-TAL-10): ni el resto de su copia, ni el celular, ni la dirección, ni la cuenta. se_puede_responder dice si ya se abrió y le queda un toque del negocio (empleo.pasos_del_negocio). No gasta lecturas ni anota vistas. No muestra lo que el negocio no ve (empleo.la_ve_el_negocio): lo retirado, lo olvidado, lo de quien lo bloqueó y lo de un aviso que retiró el equipo.
+-- Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local (CV044): todas o las de una etapa (empleo.etapa_de_postulacion; 22023 si no existe), las más recientes primero, hasta 50 por vez desde el cursor (el id de la última que vio; 22023 si no es de este aviso). Cada una con la situación guardada y cómo se lee hoy (empleo.postulacion_a_la_vista), su etapa, el momento de su última entrevista (realizada si era aceptada y su hora ya pasó) y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093). De la persona entrega solo el nombre, y solo si el negocio ya abrió esa postulación por empleo.leer_postulaciones y no es de quien mira (RF-TAL-10): ni el resto de su copia, ni el celular, ni la dirección, ni la cuenta. se_puede_responder dice si empleo.responder la aceptaría: su vista está anotada, no es de quien mira y le queda un toque (empleo.pasos_del_negocio). No gasta lecturas ni anota vistas. No muestra lo que el negocio no ve (empleo.la_ve_el_negocio): lo retirado, lo olvidado, lo de quien lo bloqueó y lo de un aviso que retiró el equipo.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.postulaciones_del_aviso(p_aviso uuid, p_cursor uuid, p_limite integer, p_etapa text DEFAULT NULL::text)
  RETURNS TABLE(id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vista_primera_en timestamp with time zone, respondida_en timestamp with time zone, version integer, entrevista_situacion text, entrevista_en timestamp with time zone, es_suya boolean, situacion_a_la_vista text, etapa text, nombre text, se_puede_responder boolean)
@@ -4607,6 +4610,10 @@ begin
   if not exists (select 1 from control.aviso_publicado_de d where d.aviso_publicado_id = p_aviso and d.negocio_id = v_tenant) then
     return;
   end if;
+  -- Una etapa que no existe no se confunde con una sin nadie.
+  if p_etapa not in ('nuevos', 'me_interesan', 'entrevista', 'para_la_proxima', 'esta_vez_no', 'cerradas') then
+    raise exception 'Esa etapa no existe' using errcode = '22023';
+  end if;
   perform nucleo.abrir_puerta('empleo.postulaciones_del_aviso');
   -- Se sigue desde su envío, que no cambia: sirve aunque ya haya pasado a otra etapa o se haya retirado.
   if p_cursor is not null then
@@ -4622,8 +4629,9 @@ begin
            p.respondida_en, p.version, empleo.situacion_a_la_vista(e.situacion, e.inicia_en), e.inicia_en,
            s.es_suya, x.a_la_vista, x.etapa,
            case when p.vista_primera_en is not null and not s.es_suya then p.copia ->> 'nombre' end,
-           p.vista_primera_en is not null and not s.es_suya
-             and pg_catalog.jsonb_array_length(empleo.pasos_del_negocio(x.a_la_vista)) > 0
+           -- Lo mismo que exige empleo.responder: la vista anotada, no solo su primera fecha.
+           not s.es_suya and pg_catalog.jsonb_array_length(empleo.pasos_del_negocio(x.a_la_vista)) > 0
+             and exists (select 1 from control.postulacion_vista v where v.negocio_id = v_tenant and v.postulacion_id = p.id)
     from empleo.postulaciones_con_etapa(v_tenant, p_aviso, p_etapa, v_desde, p_cursor,
            least(greatest(coalesce(p_limite, 50), 1), 50)) x
     join empleo.postulacion p on p.id = x.id
@@ -4668,8 +4676,9 @@ begin
            p.respondida_en, p.version, empleo.situacion_a_la_vista(e.situacion, e.inicia_en), e.inicia_en,
            s.es_suya, x.a_la_vista, x.etapa,
            case when p.vista_primera_en is not null and not s.es_suya then p.copia ->> 'nombre' end,
-           p.vista_primera_en is not null and not s.es_suya
-             and pg_catalog.jsonb_array_length(empleo.pasos_del_negocio(x.a_la_vista)) > 0,
+           -- Lo mismo que exige empleo.responder: la vista anotada, no solo su primera fecha.
+           not s.es_suya and pg_catalog.jsonb_array_length(empleo.pasos_del_negocio(x.a_la_vista)) > 0
+             and exists (select 1 from control.postulacion_vista v where v.negocio_id = v_tenant and v.postulacion_id = p.id),
            x.cuantas
     from (
       select t.id, t.etapa, t.a_la_vista,
@@ -6055,6 +6064,7 @@ declare
   v_primera boolean;
   v_motivo text;
   v_a_la_vista text;
+  v_abierta boolean;
   v_pasos jsonb := '[]'::jsonb;
   v_motivos jsonb := '[]'::jsonb;
   v_resultado jsonb;
@@ -6094,7 +6104,9 @@ begin
     from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
   -- Con qué se responde, para responder desde la lista sin abrirla otra vez (RF-TAL-49): lo mismo que entrega
   -- empleo.leer_postulaciones. Una que nadie abrió no se responde (CV069), así que no trae nada.
-  if v_postulacion.vista_primera_en is not null then
+  v_abierta := exists (select 1 from control.postulacion_vista v
+                       where v.negocio_id = v_tenant and v.postulacion_id = v_postulacion.id);
+  if v_abierta then
     v_pasos := empleo.pasos_del_negocio(v_a_la_vista);
     if v_pasos <> '[]'::jsonb then
       v_motivos := empleo.motivos_respaldados(v_tenant, v_postulacion.aviso_publicado_id,
@@ -6106,7 +6118,7 @@ begin
   select pg_catalog.jsonb_build_object(
       'id', v_postulacion.id, 'situacion', v_postulacion.situacion, 'motivo', v_postulacion.motivo_codigo,
       'situacionALaVista', v_a_la_vista,
-      'abierta', v_postulacion.vista_primera_en is not null, 'pasos', v_pasos, 'motivos', v_motivos,
+      'abierta', v_abierta, 'pasos', v_pasos, 'motivos', v_motivos,
       'version', v_postulacion.version,
       'primeraEntrevista', v_primera,
       'enLocal', pg_catalog.jsonb_build_object('permitido', v_motivo is null, 'motivo', v_motivo),
@@ -6128,6 +6140,12 @@ begin
         from empleo.postulacion_evento x
         where x.postulacion_id = v_postulacion.id and x.estado = 'activo'), '[]'::jsonb))
     into v_resultado;
+  -- Si la persona se retiró o pidió el olvido mientras se armaba, sus pasos ya dirían que se fue: se responde como
+  -- si no estuviera. En una sentencia aparte, que ve todo lo que vio la anterior.
+  if not exists (select 1 from empleo.postulacion p
+                 where p.id = p_id and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')) then
+    raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
+  end if;
   perform nucleo.cerrar_puerta();
   return v_resultado;
 end

@@ -18,7 +18,10 @@ begin
   case
     when p_a_la_vista = 'enviada' then return 'nuevos';
     when p_a_la_vista = 'me_interesa' then
-      return case when p_entrevista in ('propuesta', 'aceptada', 'realizada') then 'entrevista' else 'me_interesan' end;
+      case
+        when p_entrevista in ('propuesta', 'aceptada', 'realizada') then return 'entrevista';
+        when p_entrevista in ('cancelada', 'olvidada') or p_entrevista is null then return 'me_interesan';
+      end case;
     when p_a_la_vista in ('para_la_proxima', 'esta_vez_no') then return p_a_la_vista;
     when p_a_la_vista in ('aviso_cerrado', 'aviso_vencido') then return 'cerradas';
     -- Lo que el negocio no ve no está en ninguna etapa.
@@ -26,7 +29,7 @@ begin
   end case;
 end
 $$;
-comment on function empleo.etapa_de_postulacion(text, text) is 'En qué etapa de Postulantes está una postulación (RF-TAL-49), por cómo se lee hoy (empleo.postulacion_a_la_vista) y la situación de su última entrevista: nuevos, me_interesan, entrevista (Me interesa con la última propuesta, aceptada o realizada), para_la_proxima, esta_vez_no o cerradas (esperaba y el aviso terminó). Vacía si el negocio no la ve. Es el único lugar que lo decide: depende solo de lo que el negocio respondió, de su entrevista y de si el aviso terminó (RF-TAL-21). Una situación que no conoce falla con 20000. La aplicación no la ejecuta.';
+comment on function empleo.etapa_de_postulacion(text, text) is 'En qué etapa de Postulantes está una postulación (RF-TAL-49), por cómo se lee hoy (empleo.postulacion_a_la_vista) y la situación de su última entrevista: nuevos, me_interesan, entrevista (Me interesa con la última propuesta, aceptada o realizada), para_la_proxima, esta_vez_no o cerradas (esperaba y el aviso terminó). Vacía si el negocio no la ve. Es el único lugar que lo decide: depende solo de lo que el negocio respondió, de su entrevista y de si el aviso terminó (RF-TAL-21). Una situación que no conoce, de la postulación o de la entrevista, falla con 20000. La aplicación no la ejecuta.';
 
 create function empleo.postulaciones_con_etapa(p_negocio uuid, p_aviso uuid, p_etapa text, p_desde timestamptz,
                                                p_desde_id uuid, p_limite integer)

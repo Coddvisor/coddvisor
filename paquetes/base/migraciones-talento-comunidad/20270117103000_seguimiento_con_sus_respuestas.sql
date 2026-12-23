@@ -9,7 +9,7 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
--- reemplaza: empleo.seguimiento_de_postulacion (20270110100000_el_proceso_sigue.sql). Misma firma. Suma abierta, pasos y motivos a lo que devuelve; el servidor de antes no los pide. Lo demás es igual.
+-- reemplaza: empleo.seguimiento_de_postulacion (20270110100000_el_proceso_sigue.sql). Misma firma. Suma abierta, pasos y motivos a lo que devuelve; el servidor de antes no los pide. Y si la persona se retira mientras se arma la respuesta, CV064 en vez de sus pasos con el retiro. Lo demás es igual.
 create or replace function empleo.seguimiento_de_postulacion(p_id uuid) returns jsonb
   language plpgsql
   security definer
@@ -22,6 +22,7 @@ declare
   v_primera boolean;
   v_motivo text;
   v_a_la_vista text;
+  v_abierta boolean;
   v_pasos jsonb := '[]'::jsonb;
   v_motivos jsonb := '[]'::jsonb;
   v_resultado jsonb;
@@ -61,7 +62,9 @@ begin
     from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
   -- Con qué se responde, para responder desde la lista sin abrirla otra vez (RF-TAL-49): lo mismo que entrega
   -- empleo.leer_postulaciones. Una que nadie abrió no se responde (CV069), así que no trae nada.
-  if v_postulacion.vista_primera_en is not null then
+  v_abierta := exists (select 1 from control.postulacion_vista v
+                       where v.negocio_id = v_tenant and v.postulacion_id = v_postulacion.id);
+  if v_abierta then
     v_pasos := empleo.pasos_del_negocio(v_a_la_vista);
     if v_pasos <> '[]'::jsonb then
       v_motivos := empleo.motivos_respaldados(v_tenant, v_postulacion.aviso_publicado_id,
@@ -73,7 +76,7 @@ begin
   select pg_catalog.jsonb_build_object(
       'id', v_postulacion.id, 'situacion', v_postulacion.situacion, 'motivo', v_postulacion.motivo_codigo,
       'situacionALaVista', v_a_la_vista,
-      'abierta', v_postulacion.vista_primera_en is not null, 'pasos', v_pasos, 'motivos', v_motivos,
+      'abierta', v_abierta, 'pasos', v_pasos, 'motivos', v_motivos,
       'version', v_postulacion.version,
       'primeraEntrevista', v_primera,
       'enLocal', pg_catalog.jsonb_build_object('permitido', v_motivo is null, 'motivo', v_motivo),
@@ -95,6 +98,12 @@ begin
         from empleo.postulacion_evento x
         where x.postulacion_id = v_postulacion.id and x.estado = 'activo'), '[]'::jsonb))
     into v_resultado;
+  -- Si la persona se retiró o pidió el olvido mientras se armaba, sus pasos ya dirían que se fue: se responde como
+  -- si no estuviera. En una sentencia aparte, que ve todo lo que vio la anterior.
+  if not exists (select 1 from empleo.postulacion p
+                 where p.id = p_id and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')) then
+    raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
+  end if;
   perform nucleo.cerrar_puerta();
   return v_resultado;
 end

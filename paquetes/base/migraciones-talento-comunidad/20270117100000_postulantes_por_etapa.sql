@@ -43,8 +43,9 @@ begin
            p.respondida_en, p.version, empleo.situacion_a_la_vista(e.situacion, e.inicia_en), e.inicia_en,
            s.es_suya, x.a_la_vista, x.etapa,
            case when p.vista_primera_en is not null and not s.es_suya then p.copia ->> 'nombre' end,
-           p.vista_primera_en is not null and not s.es_suya
-             and pg_catalog.jsonb_array_length(empleo.pasos_del_negocio(x.a_la_vista)) > 0,
+           -- Lo mismo que exige empleo.responder: la vista anotada, no solo su primera fecha.
+           not s.es_suya and pg_catalog.jsonb_array_length(empleo.pasos_del_negocio(x.a_la_vista)) > 0
+             and exists (select 1 from control.postulacion_vista v where v.negocio_id = v_tenant and v.postulacion_id = p.id),
            x.cuantas
     from (
       select t.id, t.etapa, t.a_la_vista,
