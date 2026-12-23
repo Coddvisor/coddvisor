@@ -12,10 +12,10 @@ y la 5, a que un administrador contrate Resend y el aviso de privacidad lo nombr
 T1 y T2 son las mismas piezas que T21 y T22 de `../r44-el-equipo-se-invita/tareas.md`. Las
 escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca.
 
-- [ ] T1 `paquetes/correo`: el puerto, Resend con la llave que evita el repetido, el falso y
+- [x] T1 `paquetes/correo`: el puerto, Resend con la llave que evita el repetido, el falso y
   el apagado. Cumple: RF-TAL-55.
   Hecho cuando: pasan «manda la llave de idempotencia», «sin respuesta en 5 segundos lo
-  dice» y «sin llave está apagado y no envía».
+  dice» y «sin llave está apagado y no envía». (hecha por FA, 2026-12-23)
 - [ ] T2 `PlantillaDeCorreo`, con los colores del sistema y su versión en texto. Necesita:
   T1. Cumple: RNF-USA-01.
   Hecho cuando: pasan «no escribe un color a mano» y «un texto con marcas HTML sale como
