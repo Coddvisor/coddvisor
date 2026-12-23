@@ -838,6 +838,7 @@ describe("lo que anota el Worker, que queda guardado en su registro", () => {
     ["lo guardado no responde, y guardar falla", async () => { const m = montar({ guardado: guardadoRoto() }); await m.pedir(busqueda, sinCookie); return m.anotado; }],
     ["la variable de la comunidad está mal escrita", async () => { const m = montar({ comunidad: "Comunidad Coddvisor" }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["falta el secreto", async () => { const m = montar(); delete m.env[VARIABLES.secreto]; await m.pedir(busqueda, conCookie); return m.anotado; }],
+    ["el secreto lleva un salto de línea", async () => { const m = montar(); m.env[VARIABLES.secreto] = `${SECRETO}\n${SECRETO}`; await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["la copia de las guías se corta", async () => { const m = montar({ respuesta: roto }); await pedirLaCopia(m.env as EntornoDelRepartidor, m.opciones); return m.anotado; }],
   ];
   for (const [nombre, anotar] of casos) {

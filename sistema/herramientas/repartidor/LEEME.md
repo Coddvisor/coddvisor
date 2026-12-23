@@ -116,6 +116,16 @@ Si al Worker le falta algo de su configuración (el secreto, la dirección de la
 función, la región o los frenos), **no reenvía nada**: responde 503 y anota en
 su registro qué falta, sin escribir ningún valor.
 
+Un secreto con algo que no es una letra visible de ASCII (un salto de línea, un
+espacio, una letra con tilde) cuenta como uno que falta. Son las mismas letras
+que pide para el suyo el servidor de Talento: pasan los que genera el flujo con
+«nuevo» (base64url) y, desde 43 letras, todos los que acepta la función
+(base64, base64url o hex). Vale para los tres secretos: el de la comunidad, el
+de Talento y el de `gestion`, que sin el suyo responde como dice la tabla de
+«El Worker encendido». Hasta el 22-dic-2026 el Worker miraba solo el largo, y
+un secreto con un salto de línea adentro lo hacía caer en cada pedido que iba a
+la función y en cada vuelta del reloj.
+
 ### Lo que la comunidad no atiende
 
 Hoy la comunidad solo tiene páginas para leer: atiende `GET` y `HEAD`
@@ -232,7 +242,7 @@ servidor, un problema (`application/problem+json`) con la clave de su texto:
 
 | Qué pasó | Estado | Clave |
 |---|---|---|
-| La función no respondió, respondió Supabase en su lugar (500 o más sin ser un problema del servidor), el freno mismo falló, o falta `CODDVISOR_GESTION_SECRETO` | El que corresponda (502, 503...) | `oficina.errores.sin_servidor` |
+| La función no respondió, respondió Supabase en su lugar (500 o más sin ser un problema del servidor), el freno mismo falló, o falta `CODDVISOR_GESTION_SECRETO` o no sirve | El que corresponda (502, 503...) | `oficina.errores.sin_servidor` |
 | El freno cortó | 429, con `retry-after: 60` | `oficina.errores.demasiados_pedidos` |
 | El cuerpo pasa de 512 KB, o se cortó a mitad de la lectura | 413; 400 si se cortó | `identidad.errores.datos_invalidos`, la que da el servidor del sistema a un cuerpo de más de su tope |
 
