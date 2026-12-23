@@ -10,6 +10,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
+import { leerCorridas, ordenes } from "./flujos-en-el-aparato.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const app = join(raiz, "aplicaciones/movil");
@@ -162,6 +163,45 @@ describe("EX-19: los flujos de Maestro de la app", () => {
       assert.match(texto, /^name: "EX-19[^"]*: [^"]+"$/m, nombre);
       // Abre la muestra con el país de la corrida, que pasa flujos-en-el-aparato.ts.
       assert.include(texto, `openLink: ${esquema}://muestra?pais=\${PAIS}`, nombre);
+    }
+  });
+
+  it("EX-19: lo que la corrida manda con -e llega al flujo: ningún flujo lo pisa", () => {
+    // Maestro aplica el «env» del flujo después de lo que llega con -e. Una
+    // variable escrita a secas, como «PAIS: PE», pisa la de la corrida: la de
+    // Chile abría la muestra del Perú, revisaba los formatos del Perú y pasaba.
+    // El valor de fábrica va detrás del que llega: «PAIS: ${PAIS || 'PE'}».
+    const todas = leerCorridas(
+      readFileSync(join(raiz, "herramientas/corridas-de-flujos.json"), "utf8"),
+    );
+    // Todos los flujos de la carpeta, también los que lleguen después.
+    const archivos = readdirSync(join(app, "flujos"), { recursive: true })
+      .map(String)
+      .filter((nombre) => /\.ya?ml$/.test(nombre));
+    assert.includeMembers(archivos, ["muestra.yaml", "formatos.yaml"]);
+    for (const plataforma of ["android", "ios"] as const) {
+      const [paso] = ordenes(plataforma, todas, { app: "aplicaciones/movil", salida: "informes" });
+      const mandadas = (paso?.maestro ?? []).flatMap((parte, i, partes) =>
+        partes[i - 1] === "-e" ? [parte.slice(0, parte.indexOf("="))] : [],
+      );
+      assert.isNotEmpty(mandadas, plataforma);
+      for (const nombre of archivos) {
+        // Sin los comentarios. La variable se busca en todo el flujo, no solo
+        // en su cabecera, y escrita de cualquier forma: con comillas, con un
+        // espacio antes de los dos puntos, entre llaves o dentro de un runFlow.
+        const texto = flujo(nombre).replace(/^[ \t]*#.*$/gm, "");
+        for (const variable of mandadas) {
+          const definida = new RegExp(`\\b${variable}["']?[ \\t]*:[ \\t]*(.*)$`, "gm");
+          // Sin valor de fábrica, la variable es la que llega.
+          for (const [, escrita = ""] of texto.matchAll(definida)) {
+            assert.match(
+              escrita,
+              new RegExp(`^\\$\\{${variable} \\|\\| '[^']+'\\}$`),
+              `${nombre}: «${variable}: ${escrita}» pisa lo que manda la corrida. Se escribe «${variable}: \${${variable} || 'XX'}», con el país de fábrica en XX`,
+            );
+          }
+        }
+      }
     }
   });
 

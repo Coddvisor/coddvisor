@@ -10,7 +10,9 @@
 appId: com.coddvisor.app
 name: "EX-19 y PL-04: los formatos de la muestra, con el país y la zona de la corrida"
 env:
-  PAIS: PE
+  # El país llega de la corrida, con -e. Maestro aplica este «env» después:
+  # un país escrito a secas pisaría el que llega. El de fábrica va detrás.
+  PAIS: ${PAIS || 'PE'}
 ---
 - assertTrue: ${['PE', 'CL'].includes(PAIS)}
 - launchApp:

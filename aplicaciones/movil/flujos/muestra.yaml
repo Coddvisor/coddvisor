@@ -5,7 +5,9 @@
 appId: com.coddvisor.app
 name: "EX-19: la muestra abre"
 env:
-  PAIS: PE
+  # El país llega de la corrida, con -e. Maestro aplica este «env» después:
+  # un país escrito a secas pisaría el que llega. El de fábrica va detrás.
+  PAIS: ${PAIS || 'PE'}
 ---
 - launchApp:
     clearState: true
