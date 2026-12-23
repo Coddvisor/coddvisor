@@ -1,12 +1,20 @@
-// Reportar un aviso (RF-TAL-17): un botón discreto que abre la pregunta con la
-// lista cerrada de motivos. Sirve en la ficha pública, con cuenta o sin ella, y
+// Reportar un aviso (RF-TAL-17): un botón discreto que abre un diálogo con la
+// lista cerrada de motivos, en píldoras (R12, T55). Sirve en la ficha pública, con cuenta o sin ella, y
 // en la postulación de la persona, aunque el aviso ya no esté a la vista. La
 // respuesta es siempre la misma: el reporte se recibió. Nunca dice si ya había
 // otros ni qué hará el equipo.
 import type { Catalogos, ReporteRecibido } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
-import { Anuncio, Boton, Confirmacion, Eleccion, Formulario, Parrafo } from "@coddvisor/ui-web";
-import { useRef, useState } from "react";
+import {
+  Anuncio,
+  AvisoDeError,
+  Boton,
+  Dialogo,
+  Eleccion,
+  Formulario,
+  Parrafo,
+} from "@coddvisor/ui-web";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { operar } from "./cliente.ts";
 import { textoDelFallo } from "./fallo.ts";
 
@@ -25,10 +33,18 @@ export function ReportarAviso({
   const [recibido, setRecibido] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [falta, setFalta] = useState(false);
+  const formulario = useId();
   const motivos = useRef<HTMLFormElement>(null);
 
-  async function enviar() {
-    const elegido = String(new FormData(motivos.current ?? undefined).get("motivo") ?? "");
+  // Lo que salió mal va al final de los motivos: se lleva a la vista.
+  useEffect(() => {
+    if (error)
+      motivos.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
+  }, [error]);
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const elegido = String(new FormData(e.currentTarget).get("motivo") ?? "");
     setError(null);
     if (!elegido) return setFalta(true);
     setFalta(false);
@@ -56,33 +72,36 @@ export function ReportarAviso({
           {texto("talento.reportes.boton")}
         </Boton>
       )}
-      <Confirmacion
-        abierta={abierta}
+      <Dialogo
+        abierto={abierta}
         titulo={texto("talento.reportes.titulo")}
-        confirmar={texto("talento.reportes.si")}
         volver={texto("talento.reportes.volver")}
-        // El envío pasa por el formulario: así el foco va al motivo que falta.
-        alConfirmar={() => motivos.current?.requestSubmit()}
         alVolver={volver}
-        cargando={enviando}
-        error={error ?? undefined}
+        ocupado={enviando}
+        pie={
+          <Boton
+            type="submit"
+            form={formulario}
+            intent="secundario"
+            ancho="completo"
+            cargando={enviando}
+          >
+            {texto("talento.reportes.si")}
+          </Boton>
+        }
       >
         <Parrafo>{texto("talento.reportes.texto")}</Parrafo>
-        <Formulario
-          ref={motivos}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void enviar();
-          }}
-        >
+        <Formulario id={formulario} ref={motivos} onSubmit={enviar}>
           <Eleccion
+            forma="pildoras"
             leyenda={texto("talento.reportes.leyenda")}
             name="motivo"
             opciones={cat.motivosDeReporte.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
             error={falta ? texto("talento.reportes.elija") : undefined}
           />
+          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
         </Formulario>
-      </Confirmacion>
+      </Dialogo>
     </>
   );
 }

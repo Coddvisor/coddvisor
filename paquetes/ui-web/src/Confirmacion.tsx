@@ -1,17 +1,11 @@
-// Preguntar antes de lo que no se deshace (EX-11): retirar una postulación,
-// olvidar la cuenta. Es el diálogo del navegador: atrapa el foco y se cierra
-// con Escape. Solo existe mientras está abierto. Sin sombra (EX-17): lo separa
-// su borde y la página oscurecida.
-//
-// El foco: al abrir va a «Volver», que no hace nada que no se deshaga; al
-// cerrar, por Escape o por «Volver», vuelve a lo que lo abrió. El diálogo se
-// cierra en el efecto de diseño, mientras sigue en la página: si React ya lo
-// hubiera sacado, el navegador no sabría a dónde devolver el foco y quedaría
-// en el cuerpo de la página. Por eso además se devuelve a mano.
+// Preguntar antes de lo que no se deshace (EX-11): retirar una postulación, olvidar la cuenta. Es un
+// diálogo (Dialogo.tsx) con su pregunta y dos botones. Al abrir, el foco va a «Volver», que no hace nada
+// que no se deshaga; al cerrar, por Escape o por «Volver», vuelve a lo que lo abrió.
 import { confirmacion } from "@coddvisor/ui-recetas";
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import { AvisoDeError } from "./AvisoDeError.tsx";
 import { Boton } from "./Boton.tsx";
+import { CajaDeDialogo } from "./Dialogo.tsx";
 import { Titulo } from "./Texto.tsx";
 
 export interface PropsDeConfirmacion {
@@ -42,30 +36,16 @@ function Abierta({
   cargando = false,
   error,
 }: Omit<PropsDeConfirmacion, "abierta">) {
-  const ref = useRef<HTMLDialogElement>(null);
   const volverRef = useRef<HTMLButtonElement>(null);
   const id = useId();
-  useLayoutEffect(() => {
-    const d = ref.current;
-    const quienAbrio =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (d && !d.open) d.showModal();
-    volverRef.current?.focus();
-    return () => {
-      d?.close();
-      if (quienAbrio?.isConnected) quienAbrio.focus();
-    };
-  }, []);
   const s = confirmacion();
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={id}
-      className={s.raiz()}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!cargando) alVolver();
-      }}
+    <CajaDeDialogo
+      nombre={id}
+      clase={s.raiz()}
+      foco={volverRef}
+      alCerrar={alVolver}
+      ocupado={cargando}
     >
       <div className={s.cuerpo()}>
         <div id={id}>
@@ -89,6 +69,6 @@ function Abierta({
           </Boton>
         </div>
       </div>
-    </dialog>
+    </CajaDeDialogo>
   );
 }

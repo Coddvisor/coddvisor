@@ -276,11 +276,11 @@ corregido o anotado con su motivo en la solicitud de 4a.
   usa `MensajePasajero` con «Deshacer»; bloquear no lo tiene. Necesita: T31.
   Cumple: EX-08, EX-11. Hecho cuando: el caso de silenciar de T46 pasa sin
   la marca. (hecha por DN, 2026-12-17)
-- [ ] T55 `Dialogo`, con `Confirmacion` rehecha encima y las mismas
+- [x] T55 `Dialogo`, con `Confirmacion` rehecha encima y las mismas
   propiedades, y Reportar en un diálogo con píldoras. Va en S5b, después de
   S4. Necesita: T41. Cumple:
   RF-TAL-17, EX-08. Hecho cuando: las pruebas de reportar y de cada
-  confirmación pasan sin cambios.
+  confirmación pasan sin cambios. (hecha por FA, 2026-12-22)
 - [x] T56 `GrupoDeCasillas` con `forma="fichas"`, que siguen siendo
   casillas. Cumple: EX-08, EX-18. Hecho cuando: su prueba comprueba que el
   formulario envía lo mismo que hoy. (hecha por DN, 2026-12-17)
