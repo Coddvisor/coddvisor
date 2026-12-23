@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es-PE" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Entrar a Talento con su correo</title>
+  <meta name="claude:search" content="Maqueta navegable de la entrada de Coddvisor Talento. Se entra con Google o con el correo y un código de 6 números. Muestra la tarjeta de entrar, la pantalla del código, el correo que llega y qué pasa cuando algo falla. Azul noche, blanco y un botón naranja.">
+  <link rel="icon" href="../../marca/logo/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../marca/colores.css">
+  <link rel="stylesheet" href="../../sistema/diseno/medidas.css">
+  <link rel="stylesheet" href="../talento/estilo.css">
+  <link rel="stylesheet" href="../talento/fluido.css">
+  <link rel="stylesheet" href="../talento/ritmo.css">
+  <link rel="stylesheet" href="../talento/vitrina.css">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <aside class="prueba-e" data-tema="oscuro" aria-label="Controles de la maqueta">
+    <nav id="pasos" aria-label="Pasos de la maqueta">
+      <a href="#entrar">Entrar</a><a href="#codigo">El código</a><a href="#correo">El correo</a><a href="#listo">Ya entró</a>
+    </nav>
+    <select id="caso" aria-label="Qué pasa">
+      <option value="bien">Todo sale bien</option>
+      <option value="equivocado">El código no coincide</option>
+      <option value="vencido">El código venció</option>
+      <option value="no-salio">El correo no sale</option>
+      <option value="sin-red">No hay internet</option>
+    </select>
+    <select id="origen" aria-label="Desde dónde llega">
+      <option value="directo">Llega desde el menú</option>
+      <option value="aviso">Llega desde un aviso</option>
+      <option value="facebook">Llega desde Facebook</option>
+    </select>
+    <button type="button" id="tema">Ver en oscuro</button>
+  </aside>
+  <div id="app"></div>
+  <noscript>La maqueta necesita JavaScript.</noscript>
+  <script src="app.js"></script>
+</body>
+</html>

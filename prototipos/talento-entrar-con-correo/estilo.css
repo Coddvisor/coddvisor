@@ -1,0 +1,53 @@
+/* Lo propio de esta maqueta. La cabecera, la tarjeta, los botones, los campos y las píldoras son los
+   de la maqueta de Talento (../talento), y los colores, los de la marca. Ningún color va escrito aquí. */
+
+.prueba-e { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; background: var(--superficie); color: var(--texto-2); font: 14px/1.4 "Space Grotesk", system-ui, sans-serif; }
+.prueba-e nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.prueba-e a, .prueba-e button, .prueba-e select { min-height: 36px; padding: 0 12px; border: 1px solid var(--borde-fuerte); border-radius: 8px; background: transparent; color: var(--tinta); font: inherit; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; }
+.prueba-e select { width: auto; background: var(--tarjeta); }
+.prueba-e a[aria-current] { background: var(--tinta); color: var(--fondo); border-color: transparent; }
+.prueba-e :focus-visible { outline: 2px solid var(--enlace); outline-offset: 2px; }
+
+.vitrina .bloque-e { display: grid; gap: var(--s-4); }
+.vitrina .pagina-entrar h1 { font-size: var(--t-h1); line-height: 1.1; letter-spacing: var(--track-titulo); font-weight: 500; text-wrap: balance; }
+.vitrina .cabeza-e .ojo { margin: 0 0 var(--s-1); }
+.vitrina .cabeza-e { display: grid; gap: var(--s-2); }
+.vitrina .btn-google { background: var(--blanco); color: var(--cobalto); }
+.vitrina .btn-google img { width: 20px; height: 20px; }
+.vitrina form.bloque-e { margin: 0; }
+.vitrina .correo-e { font-weight: 500; overflow-wrap: anywhere; color: var(--tinta); }
+.vitrina .sugerencia { font-size: var(--t-small); color: var(--texto-2); }
+.vitrina .fila-e { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-4); }
+.vitrina .caja-e { display: flex; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-panel); background: var(--error-fondo); color: var(--error); }
+.vitrina .caja-e .ic { margin-top: 2px; }
+.vitrina .fila-e .enlace { font-size: var(--t-small); }
+.vitrina .espera-e { display: inline-flex; align-items: center; min-height: var(--alto-control); font-size: var(--t-small); color: var(--texto-3); font-variant-numeric: tabular-nums; }
+
+/* El código: un solo campo de verdad, encima de seis casillas dibujadas. Así se pega entero, el celular
+   lo sugiere y un lector de pantalla encuentra un campo, no seis. */
+.vitrina .codigo-e { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 12px repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vitrina .codigo-e span { display: grid; place-items: center; height: 60px; border: 1px solid var(--borde-control); border-radius: var(--r-control); background: var(--tarjeta); font: 700 26px/1 var(--f-mono); color: var(--tinta); }
+.vitrina .codigo-e span:nth-of-type(4) { grid-column: 5; }
+.vitrina .codigo-e input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; opacity: 1; cursor: text; }
+.vitrina .codigo-e input::selection { background: transparent; }
+.vitrina .codigo-e input:focus { outline: none; }
+.vitrina .codigo-e:focus-within .aqui { border-color: var(--enlace); box-shadow: 0 0 0 1px var(--enlace), 0 0 0 5px var(--halo); }
+.vitrina .codigo-e.mal span { border-color: var(--error); }
+
+/* El correo, como se ve al abrirlo */
+.buzon { max-width: 680px; margin: 0 auto; padding: 32px 16px 48px; }
+.buzon h1 { margin: 0 0 12px; font: 500 24px/1.2 "Space Grotesk", system-ui, sans-serif; letter-spacing: -.02em; color: var(--tinta); }
+.buzon__de { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--texto-2); font-size: 14px; line-height: 1.4; }
+.buzon__de img { width: 40px; height: 40px; padding: 8px; border-radius: 50%; background: var(--cobalto); }
+.buzon__de b { display: block; font-size: 16px; font-weight: 500; color: var(--tinta); }
+.buzon__carta { display: block; border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; }
+
+@media (max-width: 600px) {
+  .prueba-e { padding: 8px; gap: 8px; }
+  .prueba-e a, .prueba-e button, .prueba-e select { padding: 0 8px; }
+  .prueba-e select { flex: 1; }
+  .vitrina .pagina-entrar { padding-top: var(--s-4); }
+  .buzon { padding-inline: 0; }
+  .buzon h1, .buzon__de { margin-inline: 16px; }
+  .buzon__carta { border-width: 1px 0; border-radius: 0; }
+}
