@@ -81,7 +81,7 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   firmado el contexto con que se abrió. Sin negocio firmado no abre (CV098).
 - `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
   mientras está abierta la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`). La abren solo seis funciones, las de
+  (`nucleo.abrir_puerta_sin_negocio`). La abren solo seis puertas, las de
   la lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
   olvidar a una persona, anonimizar lo vencido, el trabajo que revisa el RUC,
   las cifras del equipo de Coddvisor y la que reconoce un pedido ya hecho por
