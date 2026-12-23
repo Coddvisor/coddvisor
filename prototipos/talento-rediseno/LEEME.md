@@ -85,8 +85,10 @@ lienzo y la especificación de R36 no dicen lo mismo, manda la especificación.
 Eran cinco. **Mi cuenta** salió de la ronda y conserva el diseño que ya está en
 producción: una columna angosta, una tarjeta por tema y sin portada (FA,
 2026-12-23, ronda R39). Quien busca trabajo ve ahí sus ajustes y «Escríbanos»,
-la tarjeta que R39 lleva a la web. Quien tiene un negocio ve lo mismo que en la
-web, sin «Escríbanos» hasta que R39 lo sume.
+la tarjeta que R39 lleva a la web. Quien tiene un negocio ve las tarjetas de la
+web, en su orden y con sus textos, sin «Escríbanos» hasta que R39 lo sume. Un
+control es distinto: «Salir de su cuenta» es aquí un botón discreto, como pide
+EX-18, y en la web todavía es un enlace azul subrayado. Cuál queda lo elige FA.
 
 - **El armado:** la firma, la portada, el contenido y el pie comparten sus
   bordes, con 960 px de contenido. La portada termina en la franja, separada del

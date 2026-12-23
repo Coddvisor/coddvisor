@@ -675,7 +675,7 @@
     <p class="chico medio">${{ claro: 'Fondo claro.', oscuro: 'Fondo oscuro.', dispositivo: 'Cambia cuando su dispositivo pasa de claro a oscuro.' }[C.E.tema]} Se guarda en este dispositivo.</p>
   </section>`;
   // Con un negocio, lo mismo que la web: sus tarjetas, en su orden y con sus textos (talento.cuenta y talento.olvidarme).
-  // «Escríbanos» todavía no está ahí: la suma R39.
+  // «Escríbanos» todavía no está ahí: la suma R39. «Salir» es discreto (EX-18); en la web todavía es un enlace.
   function cuentaDelNegocio() {
     const n = C.neg(D.negocioSesion), duena = C.E.equipo.find((x) => x.nombre === n.duena);
     const dato = (rotulo, valor) => `<div class="dato"><dt>${rotulo}</dt><dd>${esc(valor)}</dd></div>`;
@@ -1067,8 +1067,8 @@
     },
     cuenta: {
       mejora: ['Los ajustes se guardan solos, sin botón.'],
-      nuevo: ['Quién ve su perfil, en dos opciones.', '«Apariencia»: claro, oscuro o igual que su dispositivo. Cambia al tocarla y se guarda en ese dispositivo (RF-TAL-43).', 'Pedir sus datos y cerrar la cuenta, como pide la ley de datos personales.', '«Escríbanos»: un mensaje a Coddvisor sin salir de Talento. También está en el pie de cada página.', 'El libro de reclamaciones, enlazado en el pie de todas las páginas.', 'Con un negocio es la pantalla de la web, con sus mismas tarjetas. «Escríbanos» llega ahí con la ronda R39.'],
-      decidir: ['¿Cuánto tiempo se guardan los datos después de cerrar la cuenta?'],
+      nuevo: ['Quién ve su perfil, en dos opciones.', '«Apariencia»: claro, oscuro o igual que su dispositivo. Cambia al tocarla y se guarda en ese dispositivo (RF-TAL-43).', 'Pedir sus datos y cerrar la cuenta, como pide la ley de datos personales.', '«Escríbanos»: un mensaje a Coddvisor sin salir de Talento. También está en el pie de cada página.', 'El libro de reclamaciones, enlazado en el pie de todas las páginas.', 'Con un negocio lleva las tarjetas de la web, en su orden y con sus textos. «Escríbanos» llega ahí con la ronda R39.'],
+      decidir: ['¿Cuánto tiempo se guardan los datos después de cerrar la cuenta?', '¿«Salir de su cuenta» queda como botón discreto también en la web? Hoy, ahí es un enlace azul subrayado.', '¿«Escríbanos» va antes o después de «Apariencia»? Aquí va después; la especificación de R39 dice antes.'],
     },
     negocio: {
       mejora: ['Se llega desde cada aviso tocando el nombre del negocio.'],

@@ -2741,7 +2741,10 @@ construirlo y decidió:
    curso. Se paga tocar dos veces algunas pantallas.
 2. **Entran las cinco pantallas del lienzo y sus piezas comunes** (la portada
    cobalto, el botón discreto, el sueldo grande). Las demás pantallas van en
-   otra ronda, cuando se vean y se aprueben sus dibujos.
+   otra ronda, cuando se vean y se aprueben sus dibujos. (Cambio del
+   23-dic-2026, decisión de FA: Mi cuenta sale de la ronda y conserva el diseño
+   que ya está en producción, sin portada. Quedan cuatro pantallas. Ver
+   `../rondas/r39-escribanos/`.)
 3. **No frena la apertura.** El diseño entra por partes. Se paga que las
    primeras personas puedan ver el diseño de hoy unas semanas.
 

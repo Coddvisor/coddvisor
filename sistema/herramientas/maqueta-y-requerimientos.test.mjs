@@ -3151,7 +3151,8 @@ describe('Mi cuenta de la maqueta conserva el diseño de producción (FA, 2026-1
   const abrir = (rol, ruta, opciones) => abrirEnMarco(nav, servidor.origen, rol, ruta, opciones);
   const leer = (selector) => leerDe(nav, selector);
 
-  test('R39: sin portada, una tarjeta por tema y en una columna; «Escríbanos» va después de «Apariencia», con lo que pide', async () => {
+  // El orden es el que la maqueta ya tenía en main. R39 dice otro para «Escríbanos» y falta que FA elija (R36, aclaraciones).
+  test('R39: sin portada, una tarjeta por tema y en una columna, en el orden que ya tenía, y «Escríbanos» con lo que pide', async () => {
     for (const ancho of [COMPU, TELEFONO]) {
       await abrir('persona', 'cuenta', { ancho });
       assert.equal(await nav.evaluar(() => document.querySelectorAll('.portada-cap').length), 0);

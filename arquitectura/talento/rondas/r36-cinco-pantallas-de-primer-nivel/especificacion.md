@@ -323,13 +323,21 @@ Ninguna.
   confirma al revisar la solicitud:
   - **Quien busca trabajo ve la pantalla que ya estaba en `main`**, con las
     mismas tarjetas, en el mismo orden y con los mismos textos. «Escríbanos»
-    va después de «Apariencia»: es la referencia de R39.
+    sigue después de «Apariencia». La especificación de R39 pide dos cosas que
+    no pueden ser a la vez: ponerla «antes de «Apariencia»» y seguir «el orden
+    de la maqueta». **Falta que FA elija**, antes de la T11 de R39. Si vale la
+    maqueta, en R39 cambia esa palabra; si no, se mueve la tarjeta aquí.
   - **Quien tiene un negocio ve la pantalla de la web**, tarjeta por tarjeta.
     La maqueta no la tenía, y desde que el registro vuelve a Mi cuenta hace
     falta. No lleva «Escríbanos», porque la web todavía no lo tiene: lo suma
     R39.
   - **Un solo botón discreto en Mi cuenta: «Salir de su cuenta»**, en la de
     quien tiene un negocio, porque EX-18 lo nombra. «Corregir mi RUC» y «Cerrar
-    mi cuenta» siguen como enlaces subrayados.
+    mi cuenta» siguen como enlaces subrayados. **En eso la maqueta y la web no
+    son iguales:** en la web, «Salir de su cuenta» es todavía un enlace azul
+    subrayado, que en el teléfono va a todo el ancho. **Falta que FA elija**:
+    la web pasa al botón discreto, como pide EX-18 y como se recomienda, o la
+    maqueta vuelve al enlace y EX-18 dice la excepción. Lo recoge T18; mientras
+    tanto, la web no se toca.
   - **Cambiar un ajuste no borra lo escrito en «Escríbanos»** (EX-12). Mejora
     la maqueta sin cambiar cómo se ve.

@@ -74,4 +74,6 @@ T15) y S5 (T16 a T18). S1 y S2 pueden ir a la vez.
 - [ ] T18 El cierre: la comparación con el lienzo a 375 y a 1440, Safari, los
   revisores y `talento.md`. Necesita: T3, T11, T12, T14, T15, T17.
   Cumple: RF-TAL-19, EX-26.
-  Hecho cuando: cada diferencia con el lienzo queda corregida o anotada.
+  Hecho cuando: cada diferencia con el lienzo queda corregida o anotada, y
+  «Salir de su cuenta» es igual en la web y en la maqueta, como lo elija FA
+  (las aclaraciones de Mi cuenta en `especificacion.md`).
