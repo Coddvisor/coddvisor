@@ -336,16 +336,10 @@ esto.
 - **Decisión 5 (T4).** Publicar lee la sesión tres veces. Lo que se recuerda
   tiene que incluir el negocio recién anotado, no solo la sesión cruda, y se
   guarda aparte por cada aplicación.
-- **Nota del 23-dic-2026, al construir.** El arreglo de la entrada llegó a
-  `main` (#689) distinto de como se describe arriba: `lectorConSuNegocio` usa el
-  único negocio solo para ese pedido y no lo anota en la sesión. Donde dice
-  «recién anotado» (aquí y en la T4), lo que se recuerda es la sesión ya
-  resuelta con su negocio, y publicar como primer pedido lee una vez y no anota
-  nada. Quien lo anota sigue siendo `GET /api/cuenta`. Ninguna decisión cambia.
 - **El orden después del tope del cuerpo es obligatorio** (T4, T6), no una
   costumbre: si el cuerpo llega sin su largo, el tope arma un pedido nuevo y lo
-  recordado antes se pierde. Comprobado en Node y, al construir (23-dic-2026),
-  en la imagen del motor de la función publicada (Deno).
+  recordado antes se pierde. Comprobado en Node; en la función publicada (Deno)
+  falta comprobarlo.
 - **Decisión 1 (T3).** Se cuentan los negocios que devuelve
   `negociosDeLaCuenta`. `unicoNegocio` responde vacío tanto con ninguno como
   con dos.
@@ -371,9 +365,6 @@ esto.
   encabezados: los escribe esta ronda. La S2 de R32 (#679) cambia los mismos
   dos archivos (`paquetes/cliente-web/cliente.ts` y
   `aplicaciones/talento/src/cliente.ts`): no se construyen a la vez.
-  Nota del 23-dic-2026, de la revisión adversaria: por negocio se recuerda solo
-  lo que es de un negocio. Lo de la persona y lo público van sin negocio, y
-  todo, por persona cuando se sabe quién es.
 - **R36** tiene su plan en `main`, no su código. Va a cambiar Mi cuenta y el
   marco: la que llegue segunda suma lo de la otra, con un solo botón principal
   (EX-10).
