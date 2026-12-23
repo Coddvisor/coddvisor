@@ -9,18 +9,25 @@
 // una pestaña marcada y solo una: la de la página o, si la página no tiene la suya, la última, que es la
 // cuenta (o la acción, para quien no entró). A la derecha de la cabecera, la acción, secundaria (EX-10),
 // y la cuenta, con sus iniciales, que abre su menú.
-import { boton, marco } from "@coddvisor/ui-recetas";
-import type { ReactNode } from "react";
+import { boton, marco, type PropsDePagina } from "@coddvisor/ui-recetas";
+import type { ReactElement, ReactNode } from "react";
+import { BotonEnlace } from "./Boton.tsx";
 import { Iniciales } from "./Iniciales.tsx";
 import { ProveedorDeMensajes } from "./MensajePasajero.tsx";
 import { type ElementoDelMenu, Menu } from "./Menu.tsx";
 import { EnlaceDeLaPagina, NavegacionDelCatalogo, type Navegar } from "./navegacion.tsx";
+import { Papeles } from "./Papeles.tsx";
 
 export interface EnlaceDelPie {
   readonly texto: string;
   readonly href: string;
   /** Su ícono, decorativo, como el del libro de reclamaciones. */
   readonly icono?: ReactNode;
+}
+
+/** En el pie del Marco cada enlace es un botón discreto, así que lleva su ícono (EX-18, R36). */
+export interface EnlaceDelPieDelMarco extends EnlaceDelPie {
+  readonly icono: ReactElement;
 }
 
 /** Una pestaña del menú del lado. */
@@ -66,13 +73,18 @@ export interface PropsDelMarco {
   /** El logotipo horizontal para fondo oscuro, que reemplaza al gato y al nombre desde la tableta. */
   readonly logotipo?: string | undefined;
   readonly hrefInicio: string;
-  readonly enlacesDelPie: readonly EnlaceDelPie[];
+  readonly enlacesDelPie: readonly EnlaceDelPieDelMarco[];
   /** El nombre del menú para quien no lo ve: «Menú». */
   readonly nombreDelMenu?: string | undefined;
   /** El menú del lado donde está la persona. */
   readonly pestanas?: readonly PestanaDelMarco[] | undefined;
   readonly accion?: AccionDelMarco | undefined;
   readonly cuenta?: CuentaDelMarco | undefined;
+  /**
+   * El ancho de la página que lleva (Pagina). Con el común, la cabecera, la portada y el pie miden lo
+   * mismo que ella; con cualquier otro, van a lo ancho.
+   */
+  readonly ancho?: PropsDePagina["ancho"];
   /** Cambia de página sin volver a cargar la web; sin esto, los enlaces cargan la página entera. */
   readonly alNavegar?: Navegar | undefined;
   readonly children: ReactNode;
@@ -91,6 +103,7 @@ export function Marco({
   pestanas = [],
   accion,
   cuenta,
+  ancho,
   alNavegar,
   children,
 }: PropsDelMarco) {
@@ -98,14 +111,13 @@ export function Marco({
   const accionEnLaBarra = Boolean(accion && !cuenta);
   const conBarra = pestanas.length > 0 || cuenta !== undefined || accion !== undefined;
   const s = marco({ conLogotipo, conBarra, accionEnLaBarra });
-  const papeles = [s.papel1, s.papel2, s.papel3, s.papel4, s.papel5, s.papel6, s.papel7];
   // Una sola marcada: la de la página; en el teléfono, si no hay, la última.
   const marcada = pestanas.findIndex((p) => p.marcada);
   const ultimaMarcada = marcada === -1;
   return (
     <NavegacionDelCatalogo.Provider value={alNavegar}>
       <ProveedorDeMensajes>
-        <div className={s.raiz()}>
+        <div data-ancho={ancho === "comun" ? ancho : undefined} className={s.raiz()}>
           <a href="#contenido" className={s.saltar()}>
             {textoSaltar}
           </a>
@@ -158,9 +170,7 @@ export function Marco({
               ) : null}
             </div>
             <div aria-hidden="true" className={s.franja()}>
-              {papeles.map((papel) => (
-                <span key={papel()} className={papel()} />
-              ))}
+              <Papeles />
             </div>
           </header>
           <main id="contenido" tabIndex={-1} className={s.contenido()}>
@@ -169,10 +179,9 @@ export function Marco({
           <footer data-tema="oscuro" className={s.pie()}>
             <div className={s.pieDentro()}>
               {enlacesDelPie.map((e) => (
-                <a key={e.href} href={e.href} className={s.enlacePie()}>
-                  {e.icono}
+                <BotonEnlace key={e.href} href={e.href} intent="discreto" icono={e.icono}>
                   {e.texto}
-                </a>
+                </BotonEnlace>
               ))}
             </div>
           </footer>

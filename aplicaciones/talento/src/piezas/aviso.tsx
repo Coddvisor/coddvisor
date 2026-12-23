@@ -30,14 +30,14 @@ import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
+import { useCuentaQueMira } from "../cuenta-que-mira.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
 import { olvidarAviso } from "../lo-cargado.ts";
-import { detalleDeOpcion, partesDelSueldo, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { cifraDelSueldo, detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "../rutas/perfil.tsx";
-import { raiz } from "../rutas/raiz.tsx";
 import { PUBLICADO } from "./tarjeta-de-aviso.tsx";
 
 type Opciones = ListaPublica["avisos"][number]["opciones"];
@@ -70,7 +70,7 @@ export function AvisoAbierto({
 }) {
   const cuenta = useCuentaQueMira();
   const primera = a.opciones[0];
-  const sueldo = primera ? partesDelSueldo(primera) : null;
+  const sueldo = primera ? cifraDelSueldo(primera) : null;
   return (
     <Pila>
       {compacto ? (
@@ -81,9 +81,14 @@ export function AvisoAbierto({
           volver={{ texto: texto("talento.publico.volver"), href: "/" }}
         />
       )}
-      {sueldo ? <Cifra numero={sueldo.monto} unidad={sueldo.unidad} /> : null}
+      {sueldo ? <Cifra {...sueldo} /> : null}
       <Pila espacio="chico">
         <Parrafo>{a.nombrePublico ?? texto("talento.publico.negocio_persona")}</Parrafo>
+        {a.razonSocial ? (
+          <Parrafo tono="suave">
+            {texto("talento.publico.razon_social", { nombre: a.razonSocial })}
+          </Parrafo>
+        ) : null}
         {a.rucActivoYHabido ? (
           <Pastilla tono="correcto">{texto("talento.publico.insignia")}</Pastilla>
         ) : null}
@@ -114,6 +119,8 @@ export function AvisoAbierto({
         <ListaDeDatos datos={datosDeLasOpciones(a.opciones)} />
       </Tarjeta>
       <ReportarAviso
+        // Con su nombre delante: su hermano, postular, lleva la misma cuenta como llave.
+        key={`reportar ${cuenta}`}
         clave={`reportar:${a.id}`}
         ruta={`/api/talento/publico/avisos/${a.id}/reportes`}
         cat={cat}
@@ -121,17 +128,6 @@ export function AvisoAbierto({
       <Postular key={cuenta} ficha={a} cat={cat} compacto={compacto} />
     </Pila>
   );
-}
-
-/**
- * Quién mira, según el marco. Si en otra pestaña entra otra persona, o sale, cambia, y postular empieza de
- * cero: lo que una marcó no se envía con la cuenta de la otra. Si la cuenta no responde, sigue la última.
- */
-function useCuentaQueMira(): string {
-  const { huella } = raiz.useLoaderData();
-  const [cuenta, setCuenta] = useState(huella);
-  if (huella !== null && huella !== cuenta) setCuenta(huella);
-  return cuenta ?? "";
 }
 
 /** Lo que se ofrece después de un error al postular, según cuál fue. */
@@ -232,15 +228,6 @@ function Postular({
     setRevisando(false);
     setAbierta(true);
   }
-
-  // Lo que salió mal va al final de lo que se llena: se lleva a la vista.
-  useEffect(() => {
-    if (!error || !abierta) return;
-    document
-      .getElementById(formulario)
-      ?.querySelector('[role="alert"]')
-      ?.scrollIntoView({ block: "center" });
-  }, [error, abierta, formulario]);
 
   // Al cerrar, el foco vuelve a «Quiero postular», que vuelve a estar.
   useEffect(() => {

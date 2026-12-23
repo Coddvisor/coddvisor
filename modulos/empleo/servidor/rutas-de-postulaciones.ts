@@ -577,6 +577,11 @@ export interface DependenciasDePostulaciones {
   readonly base: BaseDeEmpleo;
   readonly portero: PorteroDeEmpleo;
   readonly sesion: LeerSesion;
+  /**
+   * La sesión para lo que pide un negocio: donde nadie lo elige en una pantalla,
+   * con el único de la persona. Si falta, la misma de arriba.
+   */
+  readonly sesionConNegocio?: LeerSesion;
 }
 
 export function rutasDePostulaciones(d: DependenciasDePostulaciones) {

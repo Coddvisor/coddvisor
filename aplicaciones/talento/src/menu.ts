@@ -20,6 +20,7 @@ export type LadoConMenu = Exclude<Lado, "ninguno">;
 /** Los anchos de página que una ruta puede pedir (ui-web, Pagina). */
 export const ANCHOS = [
   "ancha",
+  "comun",
   "angosta",
   "entrar",
   "columna",
@@ -55,17 +56,11 @@ export interface DatosDeLaRuta {
   readonly pestana: ClaveDePestana | null;
   readonly ancho: AnchoDeLaPagina;
   /**
-   * La portada oscura de una página de inicio, con las claves de su título y su bajada en el catálogo. La
-   * pinta el marco a todo el ancho, antes de la página, como la banda de la maqueta. Sin ella, ninguna.
+   * La página pone ella misma su portada oscura, con sus datos (el nombre de la persona, el puesto), y
+   * debajo su Pagina: la raíz no la envuelve (R36). Va también en las rutas hijas que se ven dentro de ella.
+   * El ancho «comun» es de estas páginas: la cabecera se angosta con él.
    */
-  readonly portada?: PortadaDeLaRuta | undefined;
-}
-
-/** Las claves del título y la bajada de una portada, y la de su rótulo, si lo lleva. */
-export interface PortadaDeLaRuta {
-  readonly antetitulo?: string | undefined;
-  readonly titulo: string;
-  readonly bajada: string;
+  readonly portada?: true;
 }
 
 declare module "@tanstack/react-router" {
@@ -82,16 +77,12 @@ export function faltasDeLaRuta(datos: unknown): string[] {
     faltas.push("pestana: falta (null si no tiene fila) o no es una de la lista");
   if (!ANCHOS.includes(d.ancho as AnchoDeLaPagina))
     faltas.push("ancho: falta o no es uno de la lista");
-  if (d.portada !== undefined) {
-    const p = (typeof d.portada === "object" && d.portada !== null ? d.portada : {}) as Record<
-      string,
-      unknown
-    >;
-    if (typeof p.titulo !== "string" || typeof p.bajada !== "string")
-      faltas.push("portada: le falta la clave de su título o de su bajada");
-    if (p.antetitulo !== undefined && typeof p.antetitulo !== "string")
-      faltas.push("portada: la clave de su rótulo no es un texto");
-  }
+  if (d.portada !== undefined && d.portada !== true)
+    faltas.push(
+      "portada: solo dice que la página la pone (true); el título y los datos van en la página",
+    );
+  if (d.ancho === "comun" && d.portada !== true)
+    faltas.push("portada: el ancho común es de las páginas que la ponen");
   return faltas;
 }
 

@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema empleo: El módulo empleo: los avisos de trabajo de Coddvisor Talento, sus postulaciones y la cola del equipo de Coddvisor. Usa nucleo, identidad y configuracion; nadie lo usa a él.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_trabajos: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_padron: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_trabajos: USAGE
 
 -- tabla empleo.aviso (clase custodia; seguridad por fila: forzada): El aviso de trabajo del negocio, en su local. Su cara pública es empleo.aviso_publicado, que escribe solo la puerta de publicar.
 create table empleo.aviso (
@@ -56,7 +56,7 @@ create table empleo.aviso_opcion (
   id uuid not null,  -- UUIDv7 que crea el servidor.
   aviso_id uuid not null,  -- El aviso.
   orden smallint not null,  -- Su lugar en el aviso, desde 1.
-  sueldo nucleo.importe,  -- El sueldo bruto por unidad de pago. Vacío en un borrador que no lo dice todavía.
+  sueldo nucleo.importe,  -- [no personal] El sueldo bruto por unidad de pago que el negocio ofrece en esta opción. Es del puesto, no de una persona: el negocio lo fija antes de saber a quién contrata, y sale a la vista solo al publicar el aviso (un borrador, uno en revisión o uno rechazado no se muestra). Vacío en un borrador que no lo dice todavía. Lo que cobra una persona contratada no va aquí: es un dato sensible, sus ingresos, y va marcado así en su propia tabla.
   moneda_codigo text not null,  -- La moneda del sueldo: la del sueldo mínimo del país.
   moneda_decimales smallint not null,  -- Los decimales de esa moneda.
   unidad_codigo text,  -- Cómo se paga, del catálogo. Vacío en un borrador.
@@ -118,7 +118,8 @@ create table empleo.aviso_publicado (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   vaciado_en timestamp with time zone,  -- Cuándo el trabajo anonimizar_vencidos terminó de vaciar sus postulaciones (RF-TAL-20). Vacío mientras quede algo por vaciar; volver a publicar lo deja vacío otra vez.
-  corregir_hasta timestamp with time zone  -- Hasta cuándo el negocio puede volver a publicar sin gastar el aviso que cerró para corregir (RF-TAL-23): el cierre más los días de talento.dias_para_corregir, nunca después de vence_en. Vacío en cualquier otro caso: solo existe con la cara pública cerrada. Pasado el plazo, quien esperaba lee que el negocio cerró el aviso, sin un trabajo que pueda fallar.
+  corregir_hasta timestamp with time zone,  -- Hasta cuándo el negocio puede volver a publicar sin gastar el aviso que cerró para corregir (RF-TAL-23): el cierre más los días de talento.dias_para_corregir, nunca después de vence_en. Vacío en cualquier otro caso: solo existe con la cara pública cerrada. Pasado el plazo, quien esperaba lee que el negocio cerró el aviso, sin un trabajo que pueda fallar.
+  razon_social text (estadísticas 0)  -- [personal] La razón social de la empresa en la consulta de su país, copia de nucleo.empresa, solo para la ficha. Vacía si el RUC es de una persona natural o si todavía no se leyó (RF-TAL-04).
 );
 -- regla aviso_publicado_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla aviso_publicado_corregir_antes_de_vencer: CHECK (((corregir_hasta IS NULL) OR (corregir_hasta <= vence_en)))
@@ -481,7 +482,7 @@ create table empleo.opcion_publicada (
   id uuid not null,  -- El id de la opción del aviso.
   aviso_publicado_id uuid not null,  -- El aviso publicado.
   orden smallint not null,  -- Su lugar en el aviso.
-  sueldo nucleo.importe not null,  -- El sueldo bruto por unidad de pago.
+  sueldo nucleo.importe not null,  -- [no personal] El sueldo bruto por unidad de pago que ofrece el aviso, a la vista de todos: copia de empleo.aviso_opcion.sueldo al publicar, con su misma marca. Es del puesto, no de una persona: no dice cuánto cobra quien se contrate, y Coddvisor no anota a quién se contrató. Lo que cobra una persona es un dato sensible y va en su propia tabla.
   moneda_codigo text not null,  -- La moneda del sueldo.
   moneda_decimales smallint not null,  -- Los decimales de esa moneda.
   unidad_codigo text not null,  -- Cómo se paga.
@@ -528,7 +529,7 @@ create table empleo.operacion (
   actualizado_por uuid,  -- Quién la cambió. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  huella text,  -- SHA-256 de lo que pidió la operación (empleo.huella): el mismo op_id con otros datos es CV051. Vacía en las de R2, que comparan su aviso.
+  huella text (estadísticas 0),  -- [personal] SHA-256 de lo que pidió la operación (empleo.huella): el mismo op_id con otros datos es CV051. Vacía en las de R2, que comparan su aviso. No lleva secreto: la de un mensaje confirma el texto que el negocio le escribió a la persona a quien lo adivine. Se vacía con la postulación (empleo.vaciar_postulacion).
   resultado jsonb  -- Lo que respondió la primera vez (responder: la situación que dejó), para responder lo mismo al repetirla.
 );
 -- regla operacion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -556,7 +557,7 @@ create table empleo.operacion_de_persona (
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
   tipo text not null,  -- Qué operación fue: guardar_perfil, postular, retirar_postulacion, aceptar_entrevista, cancelar_entrevista, escribir_mensaje, silenciar_conversacion o bloquear_negocio.
   resultado_id uuid not null,  -- El identificador de lo que resultó (el perfil o la postulación).
-  huella text,  -- SHA-256 de lo que pidió la operación (empleo.huella): el mismo op_id con otros datos es CV051. Vacía al olvidarla.
+  huella text (estadísticas 0),  -- [personal] SHA-256 de lo que pidió la operación (empleo.huella): el mismo op_id con otros datos es CV051. Vacía al olvidarla. No lleva secreto, y lo pedido lleva el celular, la fecha de nacimiento o los mensajes de la persona: confirma el dato a quien lo adivine.
   resultado jsonb,  -- Lo que respondió la primera vez, para responder lo mismo al repetirla: el id y la versión, o la situación. Vacío al olvidarla.
   creado_en timestamp with time zone not null,  -- Cuándo se hizo. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió. Lo pone la base.
@@ -1189,6 +1190,8 @@ begin
   if not identidad.tiene_permiso('talento.publicar_avisos', null) then
     raise exception 'La cuenta no tiene el permiso talento.publicar_avisos' using errcode = 'CV044';
   end if;
+  -- El candado, antes de comparar: si una corrección lo tiene, espera y lee el nuevo.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
   -- Lo consultado es el RUC de este negocio: si la sesión cambió de negocio
   -- mientras se consultaba, lo de uno no se anota en otro.
   if p_consultado_en is null or not exists (
@@ -1219,12 +1222,19 @@ begin
   if not found then
     return false;
   end if;
+  -- Una consulta de antes de la última corrección era del identificador anterior.
+  if v_consultado_en <= empleo.ultima_correccion_del_identificador(p_negocio) then
+    return true;
+  end if;
   -- Una respuesta vieja que llega tarde queda en el registro, pero no manda.
   if exists (select 1 from control.verificacion_negocio v
              where v.negocio_id = p_negocio and v.estado = 'activo' and v.consultado_en > v_consultado_en) then
     return true;
   end if;
   if p_situacion <> 'activo_y_habido' then
+    -- En orden de id, como los toma la carga del padrón: así no se traban.
+    perform 1 from empleo.aviso_publicado p join control.aviso_publicado_de d on d.aviso_publicado_id = p.id
+      where d.negocio_id = p_negocio and p.situacion = 'visible' order by p.id for no key update of p;
     update empleo.aviso_publicado p set situacion = 'pausado'
       from control.aviso_publicado_de d
       where d.aviso_publicado_id = p.id and d.negocio_id = p_negocio and p.situacion = 'visible';
@@ -1877,6 +1887,54 @@ end
 $function$
 ;
 
+-- La dueña principal del negocio abierto corrige su identificador tributario mientras no envió ningún aviso a publicar (CV114), con el candado de las publicaciones. Dice qué identificador vio: si ya no es ese, CV116. Repetirla con el mismo op_id no hace nada; con otro identificador, CV051. El identificador llega ya revisado con la regla del país.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.corregir_identificador_tributario(p_op_id uuid, p_visto text, p_identificador text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_pedido text;
+  v_de_hoy text;
+begin
+  perform empleo.revisar_contexto();
+  -- El mismo candado que publicar y anotar una consulta: no se cruzan.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
+  -- Quién, antes de responder un op_id ya hecho (como publicar_aviso).
+  if not identidad.es_la_duena_principal() then
+    raise exception 'Solo la dueña principal corrige el identificador' using errcode = 'CV089';
+  end if;
+  if empleo.operacion_hecha(p_op_id, 'corregir_identificador', v_tenant) then
+    -- Lo que pidió esa vez. Sin anotación pidió el mismo que vio.
+    select c.identificador_nuevo into v_pedido from control.correccion_del_identificador c
+      where c.negocio_id = v_tenant and c.op_id = p_op_id and c.estado = 'activo';
+    if not found then
+      v_pedido := p_visto;
+    end if;
+    if v_pedido is distinct from p_identificador then
+      raise exception 'El op_id % ya se usó en otra operación', p_op_id using errcode = 'CV051';
+    end if;
+    return;
+  end if;
+  -- Si el negocio abierto es otro que el que la persona mira, eso es lo primero
+  -- que tiene que leer: lo demás hablaría de un negocio que no ve.
+  select e.identificador_tributario into v_de_hoy from nucleo.empresa e
+    where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+  if v_de_hoy is distinct from p_visto then
+    raise exception 'El identificador ya no es el que la persona vio' using errcode = 'CV116';
+  end if;
+  if exists (select 1 from empleo.publicacion_usada p where p.tenant_id = v_tenant) then
+    raise exception 'El negocio ya envió un aviso: su identificador no se corrige aquí' using errcode = 'CV114';
+  end if;
+  perform identidad.cambiar_identificador_tributario(p_op_id, p_visto, p_identificador);
+  perform empleo.anotar_operacion(p_op_id, 'corregir_identificador', v_tenant);
+end
+$function$
+;
+
 -- Cuántas postulaciones de la cuenta a avisos de ese país ocupan cupo hoy y cuándo se libera la primera (RF-TAL-15). Ocupa la que sigue enviada, no venció su espera y se lee enviada (empleo.postulacion_a_la_vista): la de un aviso vencido o fuera de su plazo para corregir ya no ocupa, sin un trabajo que la escriba (RF-TAL-23). Se libera en lo primero que llegue: su espera, el vencimiento del aviso o el fin del plazo para corregir.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.cupo_ocupado(p_cuenta uuid, p_pais_codigo text, OUT ocupadas integer, OUT se_libera_en timestamp with time zone)
@@ -2048,6 +2106,23 @@ end
 $function$
 ;
 
+-- Si la última consulta del identificador del negocio, posterior a su última corrección, dice que no es de una persona natural. Sin una consulta así, no se sabe y responde que no. No mira si está activo y habido.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.es_negocio_de_empresa(p_negocio uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select coalesce((
+    select not v.es_persona_natural
+      from control.verificacion_negocio v
+     where v.negocio_id = p_negocio and v.estado = 'activo'
+       and v.consultado_en > empleo.ultima_correccion_del_identificador(p_negocio)
+     order by v.consultado_en desc, v.id desc limit 1), false)
+$function$
+;
+
 -- Si el negocio cuenta como persona jurídica: la última consulta de su RUC dice activo_y_habido y no persona natural. Cerrado por defecto: sin consulta, con un RUC que no existe, no habido o de baja, o de persona natural, falso (mostrar menos es lo seguro).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.es_persona_juridica(p_negocio uuid)
@@ -2060,6 +2135,7 @@ AS $function$
       select v.situacion = 'activo_y_habido' and v.es_persona_natural = false
       from control.verificacion_negocio v
       where v.negocio_id = p_negocio and v.estado = 'activo'
+        and v.consultado_en > empleo.ultima_correccion_del_identificador(p_negocio)
       order by v.consultado_en desc, v.id desc
       limit 1), false)
   $function$
@@ -2243,7 +2319,7 @@ begin
       vence_en = pg_catalog.now() + pg_catalog.make_interval(days => v_dias)
     where tenant_id = v_tenant and id = p_aviso_id and estado = 'activo'
     returning * into strict v_aviso;
-  select e.pais_codigo, coalesce(l.distrito, l.division_territorial) as distrito, t.nombre
+  select e.pais_codigo, coalesce(l.distrito, l.division_territorial) as distrito, t.nombre, e.razon_social
     into strict v_lugar
     from nucleo.establecimiento l
     join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
@@ -2253,14 +2329,16 @@ begin
     where x.tenant_id = v_tenant and x.aviso_id = p_aviso_id;
 
   insert into empleo.aviso_publicado (id, pais_codigo, distrito, oficio_codigo, puesto, tareas, requiere_experiencia,
-      nombre_publico, tiene_ruc_activo_y_habido, numero_de_version, situacion, publicado_en, vence_en)
+      nombre_publico, razon_social, tiene_ruc_activo_y_habido, numero_de_version, situacion, publicado_en, vence_en)
     values (v_aviso.id, v_lugar.pais_codigo, v_lugar.distrito, v_aviso.oficio_codigo, v_aviso.puesto, v_aviso.tareas,
             v_aviso.requiere_experiencia, case when v_ver.es_persona_natural then null else v_lugar.nombre end,
+            case when v_ver.es_persona_natural then null else v_lugar.razon_social end,
             v_visible, v_numero, case when v_visible then 'visible' else 'pausado' end,
             v_aviso.publicado_en, v_aviso.vence_en)
     on conflict (id) do update set pais_codigo = excluded.pais_codigo, distrito = excluded.distrito,
       oficio_codigo = excluded.oficio_codigo, puesto = excluded.puesto, tareas = excluded.tareas,
       requiere_experiencia = excluded.requiere_experiencia, nombre_publico = excluded.nombre_publico,
+      razon_social = excluded.razon_social,
       tiene_ruc_activo_y_habido = excluded.tiene_ruc_activo_y_habido, numero_de_version = excluded.numero_de_version,
       situacion = excluded.situacion, publicado_en = excluded.publicado_en, vence_en = excluded.vence_en,
       estado = 'activo', vaciado_en = null,
@@ -2556,7 +2634,7 @@ end
 $function$
 ;
 
--- Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. El caso del primer aviso de una persona jurídica trae la dirección de su local, su huella (la que pide verificar_direccion_del_local) y si la última marca del equipo sigue valiendo (direccionDelLocal); a una persona natural, nunca. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.
+-- Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. El caso del primer aviso de una persona jurídica trae la dirección de su local, su huella (la que pide verificar_direccion_del_local) y si la última marca del equipo sigue valiendo (direccionDelLocal); a una persona natural, nunca. El caso del primer aviso de una empresa trae además su identificador, su razón social y cuándo se miró (empresa); el de una persona natural, nunca. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.leer_caso(p_revision uuid)
  RETURNS jsonb
@@ -2571,6 +2649,7 @@ declare
   v_cancelaciones jsonb;
   v_reportes jsonb;
   v_direccion jsonb;
+  v_empresa jsonb;
   v_dias integer;
   v_desde timestamptz;
 begin
@@ -2621,6 +2700,18 @@ begin
       join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
       where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
   end if;
+  -- El primer aviso de una empresa: su RUC y su razón social, para compararlos
+  -- con el nombre que escribió (RF-TAL-06). De una persona natural, nunca: su
+  -- RUC lleva su documento. Vale también con el RUC de baja.
+  if v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_negocio_de_empresa(v_caso.negocio_id) then
+    select pg_catalog.jsonb_build_object('identificadorTributario', e.identificador_tributario,
+        'razonSocial', e.razon_social, 'miradaEn', e.razon_social_mirada_en)
+      into v_empresa
+      from empleo.aviso a
+      join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+      join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+      where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
+  end if;
   -- Lo que el equipo necesita para decidir: el aviso, sus opciones, el nombre
   -- del negocio y el distrito. Nunca postulaciones.
   select pg_catalog.jsonb_build_object(
@@ -2636,7 +2727,8 @@ begin
         where o.tenant_id = v_caso.negocio_id and o.aviso_id = a.id and o.estado = 'activo'), '[]'::jsonb),
       'cancelaciones', v_cancelaciones,
       'reportes', v_reportes,
-      'direccionDelLocal', v_direccion)
+      'direccionDelLocal', v_direccion,
+      'empresa', v_empresa)
     into v_resultado
     from empleo.aviso a
     join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
@@ -3232,6 +3324,31 @@ AS $function$
   $function$
 ;
 
+-- Los negocios que empleo.es_negocio_de_empresa dice que sí, en orden.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.negocios_de_empresa()
+ RETURNS SETOF uuid
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+begin
+  -- Salta de un negocio al siguiente por el índice: el registro tiene una
+  -- consulta por negocio y por día, y leerlo entero crecería sin fin.
+  select v.negocio_id into v_negocio from control.verificacion_negocio v order by v.negocio_id limit 1;
+  while v_negocio is not null loop
+    if empleo.es_negocio_de_empresa(v_negocio) then
+      return next v_negocio;
+    end if;
+    select (select v.negocio_id from control.verificacion_negocio v
+             where v.negocio_id > v_negocio order by v.negocio_id limit 1) into v_negocio;
+  end loop;
+end
+$function$
+;
+
 -- Los negocios que consultaron su RUC en Talento, para el panel del equipo (RF-TAL-04): su id, su nombre, cómo figura su RUC según la consulta más reciente (situacionDelRuc) y desde la primera consulta seguida que dijo lo mismo (desde), y si algo suyo espera una revisión (esperaRevision). Primero lo que espera, después el resto; en cada grupo, el negocio más nuevo primero. Hasta 100 por página (50 si no se dice), con un cursor «grupo|id» para la siguiente, o vacío al final; un cursor ajeno, 22023. Los dos grupos de una página salen de una misma foto. Un negocio eliminado no sale, así que una página puede traer menos que el límite. Nunca el RUC, la razón social ni la dirección. Solo una persona del equipo abierta en Talento cuyo rol ve la cola (CV052). Anota la lectura (puerta negocios) antes de entregar.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.negocios_del_equipo(p_cursor text, p_limite integer)
@@ -3307,17 +3424,20 @@ begin
     -- seguida que dijo lo mismo: si dejó de estar habido y volvió, desde la
     -- vuelta. «Seguida» va en el mismo orden que elige la última (cuándo y
     -- después el id), así dos consultas de la misma hora no dejan «desde» vacío.
+    -- Lo consultado antes de la última corrección del RUC era del anterior: sin
+    -- una consulta del nuevo, la situación va vacía.
     -- Una sola sentencia: la situación y su «desde» salen de la misma foto.
     with ultima as (
       select v.situacion, v.consultado_en, v.id
         from control.verificacion_negocio v
-       where v.negocio_id = v_n
+       where v.negocio_id = v_n and v.consultado_en > empleo.ultima_correccion_del_identificador(v_n)
        order by v.consultado_en desc, v.id desc
        limit 1
     ), otra as (
       select w.consultado_en, w.id
         from control.verificacion_negocio w, ultima u
        where w.negocio_id = v_n and w.situacion <> u.situacion
+         and w.consultado_en > empleo.ultima_correccion_del_identificador(v_n)
        order by w.consultado_en desc, w.id desc
        limit 1
     )
@@ -3325,6 +3445,7 @@ begin
            (select min(v.consultado_en)
               from control.verificacion_negocio v
              where v.negocio_id = v_n and v.situacion = u.situacion
+               and v.consultado_en > empleo.ultima_correccion_del_identificador(v_n)
                and (not exists (select 1 from otra)
                     or (v.consultado_en, v.id) > (select o.consultado_en, o.id from otra o)))
       into v_situacion, v_desde
@@ -3537,6 +3658,132 @@ begin
       using errcode = '23P01';
   end if;
   return new;
+end
+$function$
+;
+
+-- Guarda la razón social que la carga del padrón leyó de cada identificador, y cuándo se miró; null es que la buscó y no la pudo leer. Escribe solo si el identificador sigue siendo el de un negocio activo de empresa y si algo cambia, y salta la empresa que otro está cambiando. Devuelve los identificadores que cambió.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION empleo.padron_anotar_razones_sociales(p_pais text, p_identificadores text[], p_razones text[])
+ RETURNS SETOF text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+  v_empresa record;
+  v_razon text;
+  -- Un mapa para buscar por clave: recorrer los arreglos por cada negocio
+  -- crecería al cuadrado, y una carga que no termina deja vencer el padrón.
+  v_leidas jsonb;
+begin
+  if p_identificadores is null or p_razones is null
+     or pg_catalog.cardinality(p_identificadores) <> pg_catalog.cardinality(p_razones) then
+    raise exception 'Cada identificador va con su razón social, o con null' using errcode = '22023';
+  end if;
+  v_leidas := pg_catalog.jsonb_object(p_identificadores, p_razones);
+  for v_negocio in select n.id from empleo.negocios_de_empresa() n(id) order by n.id loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    -- La consulta no lleva el mapa: PostgreSQL lo copiaría entero por cada
+    -- negocio. Se busca en él fuera de ella.
+    for v_empresa in
+      select e.id, e.identificador_tributario, e.razon_social, e.razon_social_mirada_en
+        from nucleo.empresa e join nucleo.tenant t on t.id = e.tenant_id
+       where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais
+    loop
+      continue when not (v_leidas ? v_empresa.identificador_tributario);
+      v_razon := nullif(pg_catalog.btrim(v_leidas ->> v_empresa.identificador_tributario), '');
+      continue when v_empresa.razon_social_mirada_en is not null and v_empresa.razon_social is not distinct from v_razon;
+      if nucleo.anotar_razon_social(v_empresa.id, v_empresa.identificador_tributario, v_razon) then
+        return next v_empresa.identificador_tributario;
+      end if;
+    end loop;
+  end loop;
+  perform nucleo.firmar_contexto(null, null);
+end
+$function$
+;
+
+-- Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar o cuyas consultas siempre dijeron que no existe.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION empleo.padron_identificadores_con_negocio(p_pais text)
+ RETURNS SETOF text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+begin
+  for v_negocio in select n.id from empleo.negocios_de_empresa() n(id) loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    return query
+      select e.identificador_tributario
+        from nucleo.empresa e join nucleo.tenant t on t.id = e.tenant_id
+       where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais
+         -- Otra vez, con la misma foto que el identificador: si lo corrigen a uno
+         -- de persona natural mientras se arma la lista, ese no sale.
+         and empleo.es_negocio_de_empresa(e.tenant_id)
+         -- Uno que nunca existió puede ser un documento mal puesto, guardado antes
+         -- de que se revisara al registrar. El que existió y ya no está sí se
+         -- busca: si no, quien espera su razón social esperaría para siempre.
+         and exists (
+               select 1 from control.verificacion_negocio v
+                where v.negocio_id = e.tenant_id and v.estado = 'activo' and v.situacion <> 'no_existe'
+                  and v.consultado_en > empleo.ultima_correccion_del_identificador(e.tenant_id));
+  end loop;
+  perform nucleo.firmar_contexto(null, null);
+end
+$function$
+;
+
+-- Pone en los avisos a la vista o pausados de las empresas del país la razón social que hoy tiene su empresa, y dice cuántos cambió. La llama la carga del padrón después de empleo.padron_anotar_razones_sociales. Nunca toca los de una persona natural ni los cerrados.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION empleo.padron_publicar_razones_sociales(p_pais text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+  v_cuantos integer;
+  v_aviso record;
+  v_avisos uuid[] := '{}';
+  v_razones text[] := '{}';
+begin
+  -- Primero recorre los negocios sin trabar nada: son todos, aunque hoy cambie
+  -- uno, y quien postula traba la cara pública de su aviso (RF-TAL-08).
+  for v_negocio in select n.id from empleo.negocios_de_empresa() n(id) loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    for v_aviso in
+      select p.id, e.razon_social
+        from control.aviso_publicado_de d
+        join empleo.aviso_publicado p on p.id = d.aviso_publicado_id
+        join empleo.aviso a on a.tenant_id = d.negocio_id and a.id = d.aviso_publicado_id
+        join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+        join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+       where d.negocio_id = v_negocio and p.pais_codigo = p_pais
+         and p.situacion in ('visible', 'pausado') and p.razon_social is distinct from e.razon_social
+    loop
+      v_avisos := array_append(v_avisos, v_aviso.id);
+      v_razones := array_append(v_razones, v_aviso.razon_social);
+    end loop;
+  end loop;
+  perform nucleo.firmar_contexto(null, null);
+  -- Después toma solo lo que cambia y lo escribe de una vez. En orden de id,
+  -- como lo toma empleo.anotar_verificacion_de al pausarlos: así no se traban.
+  -- Vuelve a mirar la situación: lo que se cerró mientras tanto no se toca, ya
+  -- no se muestra y su última fecha de cambio decide cuándo se vacía.
+  perform 1 from empleo.aviso_publicado p
+    where p.id = any(v_avisos) and p.situacion in ('visible', 'pausado')
+    order by p.id for no key update of p;
+  update empleo.aviso_publicado p set razon_social = n.razon_social
+    from unnest(v_avisos, v_razones) as n(id, razon_social)
+    where p.id = n.id and p.situacion in ('visible', 'pausado');
+  get diagnostics v_cuantos = row_count;
+  return v_cuantos;
 end
 $function$
 ;
@@ -4052,6 +4299,7 @@ begin
   -- RF-TAL-04: solo con el RUC activo y habido, según su última consulta.
   select v.situacion, v.es_persona_natural into v_ruc, v_persona_natural from control.verificacion_negocio v
     where v.negocio_id = v_tenant and v.estado = 'activo'
+      and v.consultado_en > empleo.ultima_correccion_del_identificador(v_tenant)
     order by v.consultado_en desc, v.id desc limit 1;
   if v_ruc is distinct from 'activo_y_habido' then
     raise exception 'El RUC del negocio no está activo y habido' using errcode = 'CV046',
@@ -4070,7 +4318,11 @@ begin
     update empleo.aviso set situacion = 'publicado' where tenant_id = v_tenant and id = p_aviso_id;
     update empleo.aviso_publicado p set situacion = 'visible', tiene_ruc_activo_y_habido = true,
         nombre_publico = case when v_persona_natural then null
-                              else (select t.nombre from nucleo.tenant t where t.id = v_tenant) end
+                              else (select t.nombre from nucleo.tenant t where t.id = v_tenant) end,
+        razon_social = case when v_persona_natural then null
+                            else (select e.razon_social from nucleo.establecimiento l
+                                    join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+                                   where l.tenant_id = v_tenant and l.id = v_aviso.establecimiento_id) end
       where p.id = p_aviso_id
         and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
     perform empleo.anotar_operacion(p_op_id, 'publicar_aviso', p_aviso_id);
@@ -4392,7 +4644,7 @@ end
 $function$
 ;
 
--- Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue a la vista) o retira el aviso (rechazar: queda rechazado con su motivo, deja de mostrarse y sus entrevistas vigentes se cancelan por Coddvisor, con su paso en la línea de tiempo; si el aviso ya no está publicado ni pausado, CV054; el caso guarda la versión que estaba a la vista, y el negocio ya no abre lo enviado a ella o a una anterior, RF-TAL-17). Solo con el equipo abierto y un rol que ve la cola, mirado otra vez con el candado del negocio tomado (CV052). Cuando de verdad resuelve, anota la decisión con quién en control.lectura_del_equipo; lo que escribe en las tablas del negocio se firma sin cuenta, para que sus sellos no digan quién del equipo decidió (R13, RF-TAL-25). Repetir la misma resolución da lo mismo y no anota otra vez.
+-- Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue a la vista) o retira el aviso (rechazar: queda rechazado con su motivo, deja de mostrarse y sus entrevistas vigentes se cancelan por Coddvisor, con su paso en la línea de tiempo; si el aviso ya no está publicado ni pausado, CV054; el caso guarda la versión que estaba a la vista, y el negocio ya no abre lo enviado a ella o a una anterior, RF-TAL-17). El primer aviso de una empresa no se aprueba antes de que la carga del padrón mire su razón social (CV115). Solo con el equipo abierto y un rol que ve la cola, mirado otra vez con el candado del negocio tomado (CV052). Cuando de verdad resuelve, anota la decisión con quién en control.lectura_del_equipo; lo que escribe en las tablas del negocio se firma sin cuenta, para que sus sellos no digan quién del equipo decidió (R13, RF-TAL-25). Repetir la misma resolución da lo mismo y no anota otra vez.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text)
  RETURNS text
@@ -4535,6 +4787,17 @@ begin
                  where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
                    and a.situacion = 'en_revision' and a.estado = 'activo') then
     raise exception 'El aviso ya no espera la revisión' using errcode = 'CV054';
+  end if;
+  -- RF-TAL-06: nadie aprueba a una empresa sin haber podido comparar su nombre
+  -- con su razón social. Basta que la carga la haya mirado: si no la pudo leer,
+  -- el caso lo dice y el equipo la busca en la consulta del país.
+  if p_aprobar and v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_negocio_de_empresa(v_caso.negocio_id)
+     and exists (select 1 from empleo.aviso a
+                 join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+                 join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+                 where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
+                   and e.razon_social_mirada_en is null) then
+    raise exception 'La razón social de la empresa todavía no se miró' using errcode = 'CV115';
   end if;
   if p_aprobar then
     perform empleo.exponer_aviso(v_caso.aviso_id);
@@ -5689,6 +5952,20 @@ begin
   end if;
   return v_postulacion;
 end
+$function$
+;
+
+-- Cuándo se corrigió por última vez el identificador del negocio, o -infinity. Una consulta anterior a esa hora era del identificador anterior.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.ultima_correccion_del_identificador(p_negocio uuid)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select coalesce(max(c.corregido_en), '-infinity'::timestamptz)
+    from control.correccion_del_identificador c
+   where c.negocio_id = p_negocio and c.estado = 'activo'
 $function$
 ;
 

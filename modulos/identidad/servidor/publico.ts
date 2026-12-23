@@ -26,3 +26,4 @@ export { DIAS_DE_UN_BORRADOR, llaveDeBorradores, rutasDeLaSesion } from "./rutas
 export type { DependenciasDeModulos } from "./rutas-de-modulos.ts";
 export { rutasDeModulos } from "./rutas-de-modulos.ts";
 export { codigoDelPaso, deBase32, pasoDe } from "./segundo-paso.ts";
+export { lectorConSuNegocio } from "./unico-negocio.ts";

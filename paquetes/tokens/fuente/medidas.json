@@ -133,6 +133,13 @@
       },
       "$description": "El campo «¿Con cuánto le pagan?»."
     },
+    "tax-id-field": {
+      "$value": {
+        "value": 15,
+        "unit": "rem"
+      },
+      "$description": "El campo del número de contribuyente (en el Perú, el RUC): 240 px. No se estira, porque su largo dice cuántos números lleva."
+    },
     "table-row": {
       "$value": {
         "value": 3.0,
@@ -230,6 +237,13 @@
         "unit": "rem"
       },
       "$description": "La página angosta de la web: un formulario o un detalle, 880 px."
+    },
+    "content-common": {
+      "$value": {
+        "value": 64,
+        "unit": "rem"
+      },
+      "$description": "El ancho común de las pantallas de Talento con portada: el logotipo, la portada, el contenido y el pie comparten el borde izquierdo. 960 px de contenido y 32 a cada lado."
     },
     "content-entry": {
       "$value": {
@@ -522,6 +536,13 @@
         "unit": "px"
       },
       "$description": "El alto de la franja de la marca."
+    },
+    "brand-stripe-gap": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      },
+      "$description": "La línea clara que separa la franja de un bloque cobalto: sin ella, el primer tono, que es el mismo cobalto, no se ve."
     }
   },
   "focus": {

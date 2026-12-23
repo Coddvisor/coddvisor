@@ -79,6 +79,21 @@ export const Caso = z
       })
       .nullable()
       .optional(),
+    /**
+     * Desde R29, el caso del primer aviso de una empresa: su RUC y su razón
+     * social, para compararlos con el nombre escrito (RF-TAL-06). Sin miradaEn,
+     * la carga del padrón todavía no la miró y no se puede aprobar; con
+     * miradaEn y sin razonSocial, la miró y no la pudo leer. null en otro caso,
+     * y siempre en una persona natural.
+     */
+    empresa: z
+      .object({
+        identificadorTributario: z.string(),
+        razonSocial: z.string().nullable(),
+        miradaEn: z.string().nullable(),
+      })
+      .nullable()
+      .optional(),
     opciones: z.array(
       z.object({
         orden: z.number().int(),

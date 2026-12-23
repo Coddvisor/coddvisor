@@ -10,7 +10,9 @@ export {
   esEncabezadoDelPadron,
   esLineaRota,
   leerLineaDelPadron,
+  leerRazonSocialDelPadron,
   RUC_QUE_SIEMPRE_ESTAN,
+  rucDeLaLinea,
   rucEnPadron,
 } from "./padron.ts";
 export type { ClaseDelRuc, ClaseDePrefijo, RevisionDelRuc } from "./ruc.ts";

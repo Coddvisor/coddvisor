@@ -3,6 +3,7 @@
 Autor: FE
 Fecha: 2026-12-17
 Cumple: RF-TAL-02, RF-TAL-18, RNF-SEG-01, EX-04, EX-10, EX-12, EX-18
+Aprobó: FA, 2026-12-22
 
 ## Para qué
 

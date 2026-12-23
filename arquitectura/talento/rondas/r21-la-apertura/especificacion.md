@@ -64,8 +64,9 @@ La ronda va en dos entregas.
 2. Queda escrito el inventario de dónde están los datos de una persona: cada
    lugar, para qué, cuánto tiempo y en qué país, con quién de fuera los recibe.
    La verificación falla si el inventario no nombra una columna marcada como
-   dato personal, una columna cuyo nombre lo sugiere, un flujo con conexión a
-   una base real o una empresa de la lista de quién recibe datos, y al revés
+   dato personal, una columna cuyo nombre lo sugiere y no dice si lo es, un
+   flujo con conexión a una base real o una empresa de la lista de quién
+   recibe datos, y al revés
    (RNF-PRI-06). Lo que una máquina no ve lo pregunta la lista de revisión de
    cada cambio. La lista de quién recibe datos se pone al día (RNF-PRI-03).
 3. Restaurar una copia vuelve a olvidar a quien pidió que lo olvidaran, antes
@@ -338,3 +339,19 @@ Ninguna.
   especificación) guardan lo olvidado unos 57 días mientras salgan cada
   noche. La escribió FA el 21-dic-2026; la aprobó FA el 22-dic-2026, con el
   plan.
+- Modo cambio, 22-dic-2026, al implementar T14. Qué cambió: la regla de la
+  marca por el nombre (fila 17 del plan) señaló dos columnas que el plan no
+  tenía, `empleo.aviso_opcion.sueldo` y `empleo.opcion_publicada.sueldo`. T13
+  se amplía: una migración de Talento les pone `[no personal]` y la prueba de
+  la cara pública exige la misma marca a la copia y a su origen; T14 dice
+  que, si vuelve a pasar, se amplía T13 en modo cambio; la fila 18 y las
+  decisiones 12 y 22 del plan lo dicen. El punto 2 dice, como RNF-PRI-06, que
+  falla una columna cuyo nombre sugiere un dato de una persona y no dice si
+  lo es. Por qué: el sueldo de un aviso es la oferta del negocio para el
+  puesto, se publica y no dice lo que cobra una persona; con `[personal]`, el
+  libro `empleo.aviso_version.contenido`, que lo copia y solo se anexa,
+  guardaría un dato personal. No se numeró otra tarea: insertarla entre T13
+  y T14 obligaba a renumerar de T14 a T108, y como T109 T14 no podría
+  necesitarla. Así se hizo en R10, cuando BD-08 señaló columnas que su plan
+  no tenía (#410 y #441 ampliaron T22 y T23). La escribió FA; la aprobó FA el
+  22-dic-2026, con el plan.

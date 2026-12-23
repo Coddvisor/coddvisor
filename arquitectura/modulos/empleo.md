@@ -126,6 +126,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | Puerta | Quién la llama | Qué hace |
 |---|---|---|
 | `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` y `empleo.vista_del_cierre` (cerrar, con su motivo: «Cerrar con motivo», abajo) | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
+| `empleo.corregir_identificador_tributario` | La dueña principal, con su negocio abierto (R29) | Con el candado de publicaciones del negocio: quien corrige dice qué RUC vio y, si el del negocio abierto ya no es ese, CV116 y no cambia nada, antes de mirar lo demás. Si nunca envió un aviso a publicar (`empleo.publicacion_usada`, que solo se anexa; CV114), llama a la de identidad y anota la operación. Repetida con su `op_id` se compara con lo que pidió esa vez (CV051). Desde ahí, publicar, anotar una consulta y saber si es persona jurídica solo creen en una consulta del RUC posterior a la corrección |
 | `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones. Retirar recibe lo que la persona vio (desde R8): si ya cambió, responde cómo está |
 | `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda. Desde Me interesa, cancela la entrevista vigente en la misma operación (desde R8). Lo que ya se lee cerrado no recibe respuesta (CV094) |
@@ -203,7 +204,9 @@ dice por dónde entró.
 
 Reglas de todas las rutas:
 
-- La sesión de Better Auth y el negocio activo salen de la sesión.
+- La sesión de Better Auth y el negocio activo salen de la sesión. Si todavía
+  no tiene negocio, el pedido usa el único de la persona (`identidad.md`,
+  «leer la cuenta elige el negocio»).
 - El portero se abre en cada pedido.
 - Todo pasa en una transacción, y toda escritura lleva `op_id`, también el PUT,
   olvidarme y leer una postulación (que gasta una lectura del día: es un POST,
@@ -245,19 +248,60 @@ Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/entrevistas` y
 `POST /api/talento/entrevistas/{id}/aceptar` y `/cancelar`.
 
+Negocio: `GET` y `POST /api/negocio/identificador` (R29): dice si la dueña
+principal todavía puede corregir su RUC, y lo corrige diciendo cuál vio
+(`visto`). Vive en empleo porque la regla mira los avisos.
+
 Equipo: `GET /api/equipo/talento/revisiones`,
 `POST /api/equipo/talento/revisiones/{id}/resolver` y
 `POST /api/equipo/talento/negocios/{negocio}/locales/{local}/direccion`
 (marca o revoca la dirección del local, `{verificada}`).
+
+El caso del primer aviso de una empresa trae `empresa` (R29): su RUC, su razón
+social y cuándo la miró la carga del padrón. Hasta que la mire, aprobar
+responde 409 (`talento.errores.falta_razon_social`, CV115); no publicar no
+espera. De una persona natural, `empresa` es siempre null.
 
 ## El padrón en el inventario de datos personales (R9, 16-dic-2026)
 
 Un RUC que empieza con 10 lleva el DNI de su dueño, así que lo guardado del
 padrón es un dato personal (RNF-PRI-04).
 
+Desde R29 (22-dic-2026) la carga guarda además la razón social de las empresas
+que tienen negocio en Talento. Antes de leer el archivo pide esos RUC
+(`empleo.padron_identificadores_con_negocio`) y al final escribe lo que leyó
+(`empleo.padron_anotar_razones_sociales`), solo si el RUC sigue siendo el del
+negocio. En la misma transacción, `empleo.padron_publicar_razones_sociales`
+la pone en los avisos a la vista o pausados, que la copian también al
+publicarse; los cerrados no se tocan. La de una persona natural es su nombre:
+su RUC no sale de la base y su nombre no se lee. Tampoco sale uno que nunca
+existió en ninguna consulta (puede ser un documento mal puesto), ni se guarda
+el nombre de una línea cuyo estado no se entiende. El que existió y ya no está
+sí sale: queda mirado y sin razón social, y el equipo puede resolver su aviso.
+
+Las tres puertas de la carga viven en empleo, que conoce las consultas del RUC.
+La empresa la escribe el núcleo (`nucleo.anotar_razon_social`), que no sabe de
+esas consultas.
+
+La carga toma solo las filas que cambian y las suelta con su commit. Salta la
+empresa que alguien está corrigiendo en ese momento, que se mira en la carga
+siguiente: esperarla con otras filas ya tomadas podía trabar las dos y perder
+el padrón del día. Los avisos los busca sin trabarlos y toma solo los que
+cambian, al final: quien postula no espera a que recorra los demás negocios.
+Los toma en orden de id, igual que `empleo.anotar_verificacion_de` al pausarlos
+(`pruebas/carreras/carga-y-negocios-a-la-vez.test.ts` y
+`razon-social-y-pausa-a-la-vez.test.ts`).
+
+Esta tabla es la parte del padrón. Todo dato personal de las dos bases y todo
+lugar fuera de ellas que los guarda o los ve está en el inventario de datos
+personales, [`datos-personales.json`](../consultas/datos-personales.json)
+(RNF-PRI-06, R21), y una prueba lo compara con cada base. Si los dos dicen
+distinto, manda el inventario y esta tabla se corrige.
+
 | Dónde queda | Qué | Para qué | Cuánto |
 |---|---|---|---|
 | `control.padron_bloque.bits` (marcada `[personal]`) | Si el número existe, y si está activo y habido | Revisar el RUC antes de publicar (RF-TAL-04) | Se reemplaza con cada carga |
+| `nucleo.empresa.razon_social` y su copia `empleo.aviso_publicado.razon_social` (marcadas `[personal]`) | La razón social de una empresa, nunca la de una persona natural | Que la gente y el equipo la comparen con el nombre escrito (RF-TAL-04, RF-TAL-06) | Se reemplaza cuando la SUNAT la cambia y se vacía al corregir el RUC |
 | La memoria de la corrida de GitHub que carga | El archivo público de la SUNAT, leído en flujo; no se escribe en disco | Armar el mapa | Lo que dura la corrida |
 | Los registros de la carga y de la vigía | Solo cuentas y fechas: ningún RUC ni nombre | Saber si cargó | Lo que GitHub guarda sus registros |
 | La copia diaria de Supabase (plan Pro) | Las dos tablas del padrón, con el resto de la base | Restaurar la base | 7 días |
@@ -473,7 +517,10 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
     (`pruebas/carreras/cerrar-y-aprobar-a-la-vez.test.ts`).
   - **La consulta del RUC se ordena por cuándo se hizo** (`consultado_en`).
     Una respuesta tardía y más vieja se guarda, pero no pausa nada.
-    `empleo.anotar_verificacion` rechaza un RUC que no es el del negocio.
+    `empleo.anotar_verificacion` rechaza un RUC que no es el del negocio, y
+    lo compara con el candado de publicaciones ya tomado: una corrección que
+    confirma en medio no se queda con la consulta del RUC anterior (R29,
+    `pruebas/carreras/consulta-del-ruc-anterior.test.ts`).
   - Sin datos del país o del plan, publicar responde que **no está
     disponible** (503), en vez de un error del servidor.
   - Un caso pendiente por aviso, con índice único.

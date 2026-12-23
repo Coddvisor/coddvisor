@@ -70,8 +70,10 @@ persona se la reconoce por el identificador que le da Google, nunca por su
 correo. Con Talento cerrado, la cuenta nace solo si hay un alta permitida
 vigente a esa fecha; con Talento abierto, nace sin ella (RF-TAL-33; cambio del
 17-dic-2026, a aprobar por la fundadora). En los dos casos el correo viene
-verificado por Google. La verificación de entrada se usa una vez
-y vence. Después de entrar, el regreso solo va al origen de Talento. No se
+verificado por Google. Una vuelta de Google abre una sola sesión, y la entrada
+vence a los 10 minutos. (Cambio del 23-dic-2026, R32, a aprobar
+por FA en su solicitud: antes decía «la verificación de entrada se usa una vez y vence».)
+Después de entrar, el regreso solo va al origen de Talento. No se
 guardan los tokens de Google, se piden solo el identificador, el correo y el
 perfil, y la sesión se guarda resumida. La cookie de la sesión es solo del
 dominio de Talento: HttpOnly, Secure, SameSite Lax, con Path en la raíz y sin
@@ -81,12 +83,13 @@ cambiarlos: ni Talento ni el sistema, que comparten la cuenta, tienen una
 puerta para editarlos. (Cambio del 20-dic-2026, a aprobar por la fundadora:
 antes, la regla no lo decía, y la ruta de la librería de cuentas que los
 cambia seguía abierta.)
-Lo que deja empezar a entrar no dura en la base más que la entrada. Empezar a
-entrar tiene su propio tope por conexión, y una IPv6 cuenta por su red /64:
-pasado el tope, la base no guarda nada. Unir otra cuenta de Google no existe.
-(Cambio del 22-dic-2026, R32, a aprobar: antes, la verificación de entrada
-quedaba en la base para siempre, y solo el freno general acotaba cuántas veces
-se empezaba a entrar.)
+Empezar a entrar no escribe en la base: la verificación de entrada viaja
+cifrada en una cookie del navegador que vence con ella. Empezar a entrar tiene
+su propio tope, 30 veces por minuto por conexión, y una IPv6 cuenta por su red
+/64. Unir otra cuenta de Google no existe. (Cambio del 22-dic-2026, R32,
+aprobado por FA el 22-dic-2026: antes, la verificación de entrada quedaba en la
+base para siempre, y solo el freno general acotaba cuántas veces se empezaba a
+entrar.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -100,11 +103,15 @@ se empezaba a entrar.)
   identificador de Google, entonces no se une a ella.
 - Dado Talento cerrado y sin un alta permitida vigente a la fecha, o un correo
   que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
-- Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
-  vez, entonces no abre la sesión.
-- Dado una entrada que empezó y no terminó, o que ya se usó, cuando pasa el
-  rato que sigue a su vencimiento, entonces la base no guarda nada de ella; y
-  quien vuelve de Google antes de que venza termina de entrar.
+- Dado una vuelta de Google que ya entró, cuando la misma vuelta se presenta
+  otra vez, con el navegador o con la cookie copiada, entonces no abre otra
+  sesión. (Cambio del 22-dic-2026, R32, aprobado por FA el 23-dic-2026: antes
+  decía «una verificación de entrada ya usada».)
+- Dado una entrada que empezó hace más de 10 minutos, cuando la persona vuelve
+  de Google, entonces no abre la sesión.
+- Dado una entrada que empezó, termine o no, entonces la base no guarda ninguna
+  verificación de ella; y quien vuelve de Google antes de que venza termina de
+  entrar.
 - Dado una conexión que ya empezó a entrar tantas veces como su tope, cuando
   empieza otra vez, entonces la persona lee que hay demasiados intentos y
   cuánto esperar, y la base no guarda nada; desde otra conexión se entra como
@@ -193,6 +200,10 @@ del país.
   pantalla para elegirlo, y nunca se elige uno donde ya no trabaja. (Cambio del
   17-dic-2026: antes, la sesión nueva nacía sin
   negocio y la cuenta ofrecía registrarlo otra vez.)
+- Dado quien acaba de entrar y trabaja en un solo negocio, cuando lo primero
+  que abre es el enlace de algo de su negocio (una postulación, un aviso, sus
+  avisos o su equipo), entonces lo ve, responda o no antes su cuenta. (Cambio
+  del 23-dic-2026: antes, si su cuenta tardaba, leía que no existe.)
 - Dado quien trabaja en dos o más negocios y todavía no eligió, cuando va a lo
   de su negocio, entonces ve la lista con el nombre y su rol en cada uno, el
   último que usó primero, y ve y cambia solo lo del que elige. Buscar trabajo

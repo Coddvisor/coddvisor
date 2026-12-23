@@ -559,8 +559,18 @@ página»; la cabecera que se aparta vive en el sitio, con su prueba en
 Un estado nunca depende solo del color: lleva ícono y texto. Los colores de
 estado (correcto, aviso, error) solo marcan un estado: nunca pintan un botón,
 un título ni un adorno, para que el rojo siempre quiera decir lo mismo. Un
-enlace suelto o dentro de una frase va subrayado; un botón o una tarjeta se
-reconocen por su forma. La tarjeta de lectura del sitio y de la marca (imagen,
+enlace dentro de una frase va subrayado; un botón, una tarjeta o una fila se
+reconocen por su forma. El botón discreto es un ícono con su palabra, sin
+relleno y sin subrayado, de 48 px de alto: se reconoce por su ícono y su alto,
+como una fila. Va en el gris del texto, nunca en el azul de los enlaces: un
+enlace azul suelto se subraya, aunque lleve su ícono o su flecha. Es para lo
+que acompaña sin pedir atención, como volver, salir o reportar. Sin su ícono no
+vale: un enlace suelto que solo es una palabra sigue subrayado, porque nada más
+dice que se toca. (Cambio del 23-dic-2026, ronda R36
+de Talento, aprobada por FA. Antes, todo enlace suelto iba subrayado: «Volver»,
+«Salir de su cuenta» y «Reportar este aviso» quedaban como renglones azules
+sueltos, se leían como un menú sin terminar y competían con el botón ámbar.) La
+tarjeta de lectura del sitio y de la marca (imagen,
 etiqueta, título y fecha) no lleva caja: se reconoce por su imagen y su título,
 un solo enlace la cubre entera, y su título se subraya al pasar el puntero y al
 recibir el foco. (Cambio del 12-dic-2026, decisión de la fundadora al refinar
@@ -571,7 +581,9 @@ fuerte que el que separa. Ningún objetivo táctil mide menos de 24 por 24
 píxeles; las acciones principales, 48. Modo claro por defecto y modo oscuro
 disponible, los dos desde las mismas medidas. Las pantallas de entrada son la
 excepción: abren de noche, con la luz de la marca, y el día queda a un toque y
-se recuerda en el equipo. (Cambio del 11-dic-2026, decisión de la fundadora.) (Cambio del 4-dic-2026: los
+se recuerda en el equipo. (Cambio del 11-dic-2026, decisión de la fundadora.)
+En Talento, «Entrar» sigue lo elegido en «Mi cuenta», como toda su web
+(RF-TAL-43; cambio del 23-dic-2026, R35). (Cambio del 4-dic-2026: los
 colores de estado y los enlaces. Cambio del 7-dic-2026, decisión de la
 fundadora: el borde de control.)
 

@@ -106,7 +106,7 @@ Si le preguntan su edad o si ya es mayor de edad, contéstelo sin problema.
 
 ## Errores comunes
 
-- **Aprender el texto de memoria.** Suena duro. Aprenda las tres ideas, no las palabras.
+- **Aprender el texto de memoria.** Suena forzado. Aprenda las tres ideas, no las palabras.
 - **Contar toda la vida.** Con dos cosas que sabe hacer es suficiente.
 - **Decir «lo que sea» o «cualquier cosa».** Parece que no le importa el puesto. Elija una cosa.
 - **Mentir en lo que sabe hacer.** En la práctica del primer día se nota. Diga lo que sí hizo, aunque sea poco.

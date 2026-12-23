@@ -3,7 +3,8 @@
 // tabla y un panel lateral (EX-08): invitar a alguien, el detalle de una
 // persona (cambiar su rol, suspender o devolverle el acceso, darla de baja) y
 // sumar un local se hacen en el panel, sin salir de la tabla. La invitación es
-// un enlace que se copia o se manda por WhatsApp.
+// un enlace que se copia o se manda por WhatsApp. Ningún panel lleva ámbar, y en
+// los que se llenan el botón que envía va al pie, a la vista (R12, T76).
 //
 // Invitar, cambiar un rol y devolver el acceso piden el segundo paso: si la
 // sesión no lo dio, el panel lo pide primero. Suspender y dar de baja no lo
@@ -19,6 +20,7 @@ import { existe, texto } from "@coddvisor/textos";
 import {
   Anuncio,
   AvisoDeError,
+  AvisoFijo,
   Boton,
   CampoDeTexto,
   Confirmacion,
@@ -26,7 +28,6 @@ import {
   CopiarEnlace,
   Encabezado,
   Formulario,
-  ListaDeDatos,
   ListaDeFilas,
   PanelLateral,
   Parrafo,
@@ -37,8 +38,9 @@ import {
   Titulo,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useMemo, useState } from "react";
 import { operar, pedir } from "../cliente.ts";
+import { useCuentaQueMira } from "../cuenta-que-mira.ts";
 import { fecha, frase } from "../formato.ts";
 import { misPermisos, puede, puedeEnTodo, sinNegocio, veSuEquipo } from "../negocio.ts";
 import { zonas } from "../pais.ts";
@@ -172,7 +174,7 @@ function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["sit
               maxLength={7}
               error={error ?? undefined}
             />
-            <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado}>
+            <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado}>
               {texto("talento.integrantes.seguir")}
             </Boton>
           </Formulario>
@@ -181,7 +183,7 @@ function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["sit
         <>
           <Parrafo>{texto("talento.equipo.anotar_titulo")}</Parrafo>
           {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-          <Boton intent="principal" ancho="completo" cargando={ocupado} onClick={preparar}>
+          <Boton intent="secundario" ancho="completo" cargando={ocupado} onClick={preparar}>
             {texto("talento.equipo.anotar")}
           </Boton>
         </>
@@ -236,15 +238,60 @@ function rolDelFormulario(datos: FormData, permisos: MisPermisos) {
   return { rol, localId: deUnLocal ? String(datos.get("local") ?? "") || null : null };
 }
 
-function Invitar({
+/**
+ * Un panel con algo que llenar: el botón que envía va al pie. Solo existe mientras está abierto: al abrirlo
+ * otra vez empieza de cero.
+ */
+function PanelConFormulario({
+  titulo,
+  alCerrar,
+  enviar,
+  children,
+}: {
+  titulo: string;
+  alCerrar: () => void;
+  /** El botón del pie, o null si no hay nada que enviar. */
+  enviar: { formulario: string; texto: string; ocupado: boolean } | null;
+  children: ReactNode;
+}) {
+  return (
+    <PanelLateral
+      abierto
+      titulo={titulo}
+      cerrar={texto("talento.integrantes.cerrar")}
+      alCerrar={alCerrar}
+      ocupado={enviar?.ocupado ?? false}
+      pie={
+        enviar ? (
+          <Boton
+            type="submit"
+            form={enviar.formulario}
+            intent="secundario"
+            ancho="completo"
+            cargando={enviar.ocupado}
+          >
+            {enviar.texto}
+          </Boton>
+        ) : null
+      }
+    >
+      {children}
+    </PanelLateral>
+  );
+}
+
+function PanelDeInvitar({
   permisos,
   negocio,
   alInvitar,
+  alCerrar,
 }: {
   permisos: MisPermisos;
   negocio: MiNegocio;
   alInvitar: () => Promise<void>;
+  alCerrar: () => void;
 }) {
+  const formulario = useId();
   const [hecha, setHecha] = useState<Hecha | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [faltaCorreo, setFaltaCorreo] = useState(false);
@@ -271,55 +318,70 @@ function Invitar({
     await alInvitar();
   }
 
-  if (hecha) {
-    const mensaje = texto("talento.integrantes.whatsapp_texto", {
-      negocio: negocio.nombre,
-      enlace: hecha.enlace,
-    });
-    return (
-      <>
-        <Anuncio>
-          <Parrafo>
-            {texto("talento.integrantes.invitacion_lista", { fecha: fecha(hecha.venceEn) })}
-          </Parrafo>
-        </Anuncio>
-        <CopiarEnlace
-          etiqueta={texto("talento.integrantes.enlace")}
-          enlace={hecha.enlace}
-          copiar={texto("talento.integrantes.copiar")}
-          copiado={texto("talento.integrantes.copiado")}
-          noSePudo={texto("talento.integrantes.no_se_pudo_copiar")}
-          compartir={{
-            texto: texto("talento.integrantes.whatsapp"),
-            href: texto("talento.integrantes.whatsapp_direccion", {
-              texto: encodeURIComponent(mensaje),
-            }),
-          }}
-        />
-        <Boton intent="enlace" onClick={() => setHecha(null)}>
-          {texto("talento.integrantes.otra_invitacion")}
-        </Boton>
-      </>
-    );
-  }
+  const enlace = hecha
+    ? {
+        etiqueta: texto("talento.integrantes.enlace"),
+        enlace: hecha.enlace,
+        compartir: {
+          texto: texto("talento.integrantes.whatsapp"),
+          href: texto("talento.integrantes.whatsapp_direccion", {
+            texto: encodeURIComponent(
+              texto("talento.integrantes.whatsapp_texto", {
+                negocio: negocio.nombre,
+                enlace: hecha.enlace,
+              }),
+            ),
+          }),
+        },
+      }
+    : null;
+  const conPaso = permisos.segundoPaso.vigente;
 
   return (
-    <Formulario onSubmit={enviar}>
-      <CampoDeTexto
-        name="correo"
-        type="email"
-        etiqueta={texto("talento.integrantes.correo")}
-        ayuda={texto("talento.integrantes.correo_ayuda")}
-        error={faltaCorreo ? texto("talento.integrantes.correo_falta") : undefined}
-        autoComplete="off"
-        maxLength={254}
-      />
-      <RolYLocal permisos={permisos} locales={negocio.locales} />
-      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-      <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado}>
-        {texto("talento.integrantes.crear_invitacion")}
-      </Boton>
-    </Formulario>
+    <PanelConFormulario
+      titulo={texto("talento.integrantes.invitar")}
+      alCerrar={alCerrar}
+      enviar={
+        conPaso && !hecha
+          ? { formulario, texto: texto("talento.integrantes.crear_invitacion"), ocupado }
+          : null
+      }
+    >
+      {!conPaso ? <SegundoPaso situacion={permisos.segundoPaso.situacion} /> : null}
+      {conPaso && hecha && enlace ? (
+        <>
+          <Anuncio conFoco>
+            <Parrafo>
+              {texto("talento.integrantes.invitacion_lista", { fecha: fecha(hecha.venceEn) })}
+            </Parrafo>
+          </Anuncio>
+          <CopiarEnlace
+            {...enlace}
+            copiar={texto("talento.integrantes.copiar")}
+            copiado={texto("talento.integrantes.copiado")}
+            noSePudo={texto("talento.integrantes.no_se_pudo_copiar")}
+          />
+          <Boton intent="enlace" onClick={() => setHecha(null)}>
+            {texto("talento.integrantes.otra_invitacion")}
+          </Boton>
+        </>
+      ) : null}
+      {conPaso && !hecha ? (
+        <Formulario id={formulario} onSubmit={enviar}>
+          <CampoDeTexto
+            name="correo"
+            type="email"
+            etiqueta={texto("talento.integrantes.correo")}
+            ayuda={texto("talento.integrantes.correo_ayuda")}
+            error={faltaCorreo ? texto("talento.integrantes.correo_falta") : undefined}
+            autoComplete="off"
+            maxLength={254}
+          />
+          <RolYLocal permisos={permisos} locales={negocio.locales} />
+          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+        </Formulario>
+      ) : null}
+    </PanelConFormulario>
   );
 }
 
@@ -336,7 +398,8 @@ function Persona({
   locales: Locales;
   alTerminar: (mensaje: string | null) => Promise<void>;
 }) {
-  const [error, setError] = useState<string | null>(null);
+  // Lo que salió mal se dice en el bloque de lo que se tocó: arriba del panel no se vería.
+  const [error, setError] = useState<{ en: "rol" | "acceso" | "baja"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState<Accion | "rol" | null>(null);
   const [preguntando, setPreguntando] = useState(false);
   const administra = puede(permisos, "identidad.administrar");
@@ -350,7 +413,8 @@ function Persona({
       cuerpo: { version: i.version },
     });
     setOcupado(null);
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok)
+      return setError({ en: accion === "dar-de-baja" ? "baja" : "acceso", texto: texto(r.clave) });
     setPreguntando(false);
     const hecho = {
       suspender: "talento.integrantes.suspendido",
@@ -368,7 +432,7 @@ function Persona({
       cuerpo: { version: i.version, ...rolDelFormulario(new FormData(e.currentTarget), permisos) },
     });
     setOcupado(null);
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok) return setError({ en: "rol", texto: texto(r.clave) });
     await alTerminar(texto("talento.integrantes.rol_guardado"));
   }
 
@@ -381,27 +445,26 @@ function Persona({
       : null;
   const seCambia = administra && nota === null && i.situacion !== "de_baja";
 
+  const errorEn = (en: "rol" | "acceso") =>
+    error?.en === en ? <AvisoDeError>{error.texto}</AvisoDeError> : null;
+
   return (
     <>
-      <ListaDeDatos
-        datos={[
-          { etiqueta: texto("talento.integrantes.correo_de"), valor: i.correo },
-          { etiqueta: texto("talento.integrantes.rol_de"), valor: rolesDe(i, locales).join(". ") },
-          {
-            etiqueta: texto("talento.integrantes.situacion_de"),
-            valor: texto(SITUACION[i.situacion].clave),
-          },
-        ]}
-      />
-      {nota ? <Parrafo tono="suave">{texto(nota)}</Parrafo> : null}
+      <ConIniciales nombre={i.nombre}>
+        <Parrafo>{i.correo}</Parrafo>
+        {rolesDe(i, locales).map((rol) => (
+          <Parrafo key={rol} tono="suave">
+            {rol}
+          </Parrafo>
+        ))}
+        <SituacionDe i={i} />
+      </ConIniciales>
+      {nota ? <AvisoFijo>{texto(nota)}</AvisoFijo> : null}
       {nota === null && i.situacion === "de_baja" ? (
         // De baja no se le devuelve el acceso: se le invita otra vez.
-        <Parrafo tono="suave">{texto("talento.integrantes.de_baja_nota")}</Parrafo>
+        <AvisoFijo>{texto("talento.integrantes.de_baja_nota")}</AvisoFijo>
       ) : null}
-      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-      {seCambia && !conPaso && (i.situacion === "activa" || i.situacion === "suspendida") ? (
-        <SegundoPaso situacion={permisos.segundoPaso.situacion} />
-      ) : null}
+      {seCambia && !conPaso ? <SegundoPaso situacion={permisos.segundoPaso.situacion} /> : null}
       {seCambia && conPaso && i.situacion === "activa" && permisos.rolesQueDa.length > 0 ? (
         <Tarjeta titulo={texto("talento.integrantes.cambiar_rol")}>
           <Formulario onSubmit={guardarRol}>
@@ -412,39 +475,49 @@ function Persona({
                 ? { rolInicial: primerRol.codigo, localInicial: primerRol.localId }
                 : {})}
             />
+            {errorEn("rol")}
             <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado === "rol"}>
               {texto("talento.integrantes.guardar_rol")}
             </Boton>
           </Formulario>
         </Tarjeta>
       ) : null}
-      {seCambia && i.situacion === "activa" ? (
-        <>
-          <Parrafo tono="suave">{texto("talento.integrantes.suspender_texto")}</Parrafo>
-          <Boton
-            intent="secundario"
-            ancho="completo"
-            cargando={ocupado === "suspender"}
-            onClick={() => cambiar("suspender")}
-          >
-            {texto("talento.integrantes.suspender")}
-          </Boton>
-        </>
-      ) : null}
-      {seCambia && conPaso && i.situacion === "suspendida" ? (
-        <Boton
-          intent="secundario"
-          ancho="completo"
-          cargando={ocupado === "reactivar"}
-          onClick={() => cambiar("reactivar")}
-        >
-          {texto("talento.integrantes.reactivar")}
-        </Boton>
-      ) : null}
       {seCambia ? (
-        <Boton intent="enlace" onClick={() => setPreguntando(true)}>
-          {texto("talento.integrantes.dar_de_baja")}
-        </Boton>
+        <Tarjeta titulo={texto("talento.integrantes.su_acceso")}>
+          {i.situacion === "activa" ? (
+            <>
+              <Parrafo tono="suave">{texto("talento.integrantes.suspender_texto")}</Parrafo>
+              <Boton
+                intent="secundario"
+                ancho="completo"
+                cargando={ocupado === "suspender"}
+                onClick={() => cambiar("suspender")}
+              >
+                {texto("talento.integrantes.suspender")}
+              </Boton>
+            </>
+          ) : null}
+          {conPaso && i.situacion === "suspendida" ? (
+            <Boton
+              intent="secundario"
+              ancho="completo"
+              cargando={ocupado === "reactivar"}
+              onClick={() => cambiar("reactivar")}
+            >
+              {texto("talento.integrantes.reactivar")}
+            </Boton>
+          ) : null}
+          {errorEn("acceso")}
+          <Boton
+            intent="enlace"
+            onClick={() => {
+              setError(null);
+              setPreguntando(true);
+            }}
+          >
+            {texto("talento.integrantes.dar_de_baja")}
+          </Boton>
+        </Tarjeta>
       ) : null}
       <Confirmacion
         abierta={preguntando}
@@ -457,7 +530,7 @@ function Persona({
           setError(null);
         }}
         cargando={ocupado === "dar-de-baja"}
-        error={preguntando && error ? error : undefined}
+        error={error?.en === "baja" ? error.texto : undefined}
       >
         <Parrafo>{texto("talento.integrantes.baja_texto")}</Parrafo>
       </Confirmacion>
@@ -468,7 +541,14 @@ function Persona({
 const CAMPOS_DEL_LOCAL = ["nombre", "direccion", "distrito", "zonaHoraria"] as const;
 type CampoDelLocal = (typeof CAMPOS_DEL_LOCAL)[number];
 
-function SumarLocal({ alTerminar }: { alTerminar: (mensaje: string) => Promise<void> }) {
+function PanelDelLocal({
+  alTerminar,
+  alCerrar,
+}: {
+  alTerminar: (mensaje: string) => Promise<void>;
+  alCerrar: () => void;
+}) {
+  const formulario = useId();
   const { elegida, opciones } = useMemo(zonas, []);
   const [faltan, setFaltan] = useState<ReadonlySet<CampoDelLocal>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -501,45 +581,48 @@ function SumarLocal({ alTerminar }: { alTerminar: (mensaje: string) => Promise<v
   const falta = (c: CampoDelLocal) =>
     faltan.has(c) ? texto("talento.abrir.errores.obligatorio") : undefined;
   return (
-    <Formulario onSubmit={enviar}>
-      <CampoDeTexto
-        name="nombre"
-        etiqueta={texto("talento.integrantes.local_nombre")}
-        ayuda={texto("talento.integrantes.local_nombre_ayuda")}
-        error={falta("nombre")}
-        maxLength={200}
-      />
-      <CampoDeTexto
-        name="direccion"
-        etiqueta={texto("talento.abrir.direccion")}
-        ayuda={texto("talento.abrir.direccion_ayuda")}
-        error={falta("direccion")}
-        autoComplete="street-address"
-        maxLength={200}
-      />
-      <CampoDeTexto
-        name="distrito"
-        etiqueta={texto("talento.abrir.distrito")}
-        ayuda={texto("talento.abrir.distrito_ayuda")}
-        error={falta("distrito")}
-        autoComplete="address-level3"
-        maxLength={200}
-      />
-      {opciones.length > 1 ? (
-        <Selector
-          name="zonaHoraria"
-          etiqueta={texto("talento.abrir.zona_horaria")}
-          ayuda={texto("talento.abrir.zona_horaria_ayuda")}
-          error={falta("zonaHoraria")}
-          opciones={opciones}
-          defaultValue={elegida}
+    <PanelConFormulario
+      titulo={texto("talento.integrantes.sumar_local")}
+      alCerrar={alCerrar}
+      enviar={{ formulario, texto: texto("talento.integrantes.guardar_local"), ocupado }}
+    >
+      <Formulario id={formulario} onSubmit={enviar}>
+        <CampoDeTexto
+          name="nombre"
+          etiqueta={texto("talento.integrantes.local_nombre")}
+          ayuda={texto("talento.integrantes.local_nombre_ayuda")}
+          error={falta("nombre")}
+          maxLength={200}
         />
-      ) : null}
-      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-      <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado}>
-        {texto("talento.integrantes.guardar_local")}
-      </Boton>
-    </Formulario>
+        <CampoDeTexto
+          name="direccion"
+          etiqueta={texto("talento.abrir.direccion")}
+          ayuda={texto("talento.abrir.direccion_ayuda")}
+          error={falta("direccion")}
+          autoComplete="street-address"
+          maxLength={200}
+        />
+        <CampoDeTexto
+          name="distrito"
+          etiqueta={texto("talento.abrir.distrito")}
+          ayuda={texto("talento.abrir.distrito_ayuda")}
+          error={falta("distrito")}
+          autoComplete="address-level3"
+          maxLength={200}
+        />
+        {opciones.length > 1 ? (
+          <Selector
+            name="zonaHoraria"
+            etiqueta={texto("talento.abrir.zona_horaria")}
+            ayuda={texto("talento.abrir.zona_horaria_ayuda")}
+            error={falta("zonaHoraria")}
+            opciones={opciones}
+            defaultValue={elegida}
+          />
+        ) : null}
+        {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      </Formulario>
+    </PanelConFormulario>
   );
 }
 
@@ -608,7 +691,7 @@ function SuEquipo() {
         titulo={texto("talento.integrantes.titulo")}
         bajada={texto("talento.integrantes.bajada")}
         acciones={
-          // Secundario: con un panel abierto, el único ámbar a la vista es el del panel (EX-10).
+          // Secundario, como en la maqueta: la página es para mirar quién está (EX-10).
           invita ? (
             <Boton
               intent="secundario"
@@ -714,26 +797,18 @@ function SuEquipo() {
         </Boton>
       ) : null}
 
-      <PanelLateral
-        abierto={panel?.tipo === "invitar"}
-        titulo={texto("talento.integrantes.invitar")}
-        cerrar={texto("talento.integrantes.cerrar")}
-        alCerrar={() => setPanel(null)}
-      >
-        {permisos.segundoPaso.vigente ? (
-          <Invitar
-            permisos={permisos}
-            negocio={negocio}
-            alInvitar={async () => {
-              // Lo de antes («Listo…») ya no es lo último que pasó.
-              setMensaje(null);
-              await releer();
-            }}
-          />
-        ) : (
-          <SegundoPaso situacion={permisos.segundoPaso.situacion} />
-        )}
-      </PanelLateral>
+      {panel?.tipo === "invitar" ? (
+        <PanelDeInvitar
+          permisos={permisos}
+          negocio={negocio}
+          alInvitar={async () => {
+            // Lo de antes («Listo…») ya no es lo último que pasó.
+            setMensaje(null);
+            await releer();
+          }}
+          alCerrar={() => setPanel(null)}
+        />
+      ) : null}
       <PanelLateral
         abierto={abierta !== undefined}
         titulo={abierta?.nombre ?? ""}
@@ -750,16 +825,16 @@ function SuEquipo() {
           />
         ) : null}
       </PanelLateral>
-      <PanelLateral
-        abierto={panel?.tipo === "local"}
-        titulo={texto("talento.integrantes.sumar_local")}
-        cerrar={texto("talento.integrantes.cerrar")}
-        alCerrar={() => setPanel(null)}
-      >
-        <SumarLocal alTerminar={terminar} />
-      </PanelLateral>
+      {panel?.tipo === "local" ? (
+        <PanelDelLocal alTerminar={terminar} alCerrar={() => setPanel(null)} />
+      ) : null}
     </>
   );
+}
+
+/** Con otra cuenta u otro negocio, la página empieza de cero: ni un enlace ni una clave pasan a la otra. */
+function DeQuienMira() {
+  return <SuEquipo key={useCuentaQueMira()} />;
 }
 
 export const integrantes = createRoute({
@@ -767,5 +842,5 @@ export const integrantes = createRoute({
   path: "/negocio/equipo",
   staticData: { lado: "negocio", pestana: "su_equipo", ancho: "ancha" },
   loader: cargar,
-  component: SuEquipo,
+  component: DeQuienMira,
 });
