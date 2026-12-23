@@ -323,4 +323,18 @@ export const PERSONAS = {
   proximaAtras: { correo: "persona-proxima-de-atras@example.com", nombre: "Persona Proxima" },
   noSigueAtras: { correo: "persona-no-sigue-de-atras@example.com", nombre: "Persona No Sigue" },
   retiradaAtras: { correo: "persona-retirada-de-atras@example.com", nombre: "Persona Retirada" },
+  // R36, T10: el escenario otra vez, para el armado de las cinco pantallas (cinco-pantallas.e2e.ts).
+  duenaCinco: { correo: "duena-de-las-cinco@example.com", nombre: "Dueña de Prueba" },
+  equipoCinco: { correo: "equipo-de-las-cinco@example.com", nombre: "Equipo de Prueba" },
+  enviadaCinco: { correo: "persona-enviada-de-las-cinco@example.com", nombre: "Persona Enviada" },
+  interesaCinco: {
+    correo: "persona-interesa-de-las-cinco@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaCinco: { correo: "persona-proxima-de-las-cinco@example.com", nombre: "Persona Proxima" },
+  noSigueCinco: { correo: "persona-no-sigue-de-las-cinco@example.com", nombre: "Persona No Sigue" },
+  retiradaCinco: {
+    correo: "persona-retirada-de-las-cinco@example.com",
+    nombre: "Persona Retirada",
+  },
 } as const;

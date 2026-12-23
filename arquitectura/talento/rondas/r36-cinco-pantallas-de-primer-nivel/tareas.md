@@ -36,9 +36,9 @@ vez.
 - [x] T9 El ancho `comun` y la portada puesta por la página. Necesita: T6.
   Cumple: EX-26, RF-TAL-19.
   Hecho cuando: `marco-en-todas-las-rutas.e2e.ts` y `menu.test.ts` pasan. (hecha por FA, 2026-12-23)
-- [ ] T10 `cinco-pantallas.e2e.ts`, como falla esperada por pantalla.
+- [x] T10 `cinco-pantallas.e2e.ts`, como falla esperada por pantalla.
   Necesita: T9. Cumple: EX-10, EX-18.
-  Hecho cuando: cada pantalla falla por el armado de hoy y por nada más.
+  Hecho cuando: cada pantalla falla por el armado de hoy y por nada más. (hecha por FA, 2026-12-23)
 - [ ] T11 Mi cuenta, sin negocio y con negocio, con la tarjeta «Apariencia»
   de R35 si ya llegó. Necesita: T8, T10.
   Cumple: EX-10, EX-18.
