@@ -1,7 +1,7 @@
 // Publicar o cambiar un aviso (RF-TAL-03 a 06), en tres pasos, uno por vez, como la maqueta anterior
 // (R12, T87 a T90, EX-08): qué puesto busca; dónde, horario y pago; y revisar. Es un solo formulario: los
 // tres siguen puestos y se ve uno, así ir y volver no borra nada y el envío es el mismo. Al lado, «Así se
-// verá» con la misma tarjeta de la lista pública; en el teléfono, en el último paso. Lleva el puesto, qué hará la persona y una o más opciones con su sueldo,
+// verá» con la misma tarjeta de la lista pública; en el teléfono, dentro del último paso. Lleva el puesto, qué hará la persona y una o más opciones con su sueldo,
 // cada cuánto paga, sus horas y cuántas personas busca. «Publicar» guarda y publica; si falta un dato o un
 // sueldo queda bajo el mínimo, la pantalla marca la opción. El id del aviso
 // nace aquí y cada envío repite su op_id mientras no llegue la respuesta
@@ -35,6 +35,7 @@ import {
   DosColumnas,
   Eleccion,
   Encabezado,
+  EnElTelefono,
   Formulario,
   ListaDeDatos,
   Parrafo,
@@ -56,7 +57,7 @@ import {
   REVISAR_POSTULANTES,
   sinNegocio,
 } from "../negocio.ts";
-import { resumenDeOpcion } from "../opciones.ts";
+import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { claveSegunCantidad } from "../plural.ts";
 import { CON_POSTULACIONES, localDelAviso, notaDelAviso, SITUACIONES } from "./avisos.tsx";
@@ -156,6 +157,8 @@ interface Borrador {
   readonly campos: Campos;
   readonly opciones: OpcionEnPantalla[];
   readonly sinGuardar: Envio | null;
+  /** El paso en que se quedó: al volver se sigue ahí. */
+  readonly paso: NumeroDePaso;
 }
 
 /**
@@ -417,7 +420,7 @@ function Editor({
   // no publica dos veces; un intento rechazado no quedó hecho y vuelve a consultar el RUC.
   const [opOtraVez] = useState(() => crypto.randomUUID());
 
-  const [paso, setPaso] = useState<NumeroDePaso>(pasoInicial);
+  const [paso, setPaso] = useState<NumeroDePaso>(borrador?.paso ?? pasoInicial);
   // Al cambiar de paso con sus botones, la página sube y el foco va a la pregunta del paso, que se lee.
   // Si se vuelve por un error, el foco va a su campo.
   const refDeLaPregunta = useRef<HTMLHeadingElement>(null);
@@ -427,7 +430,7 @@ function Editor({
     llevarElFoco.current = false;
     window.scrollTo({ top: 0 });
     refDeLaPregunta.current?.focus({ preventScroll: true });
-  }, [paso]);
+  }, [paso, descartes]);
   function irAlPaso(n: NumeroDePaso) {
     llevarElFoco.current = true;
     setPaso(n);
@@ -444,8 +447,16 @@ function Editor({
   useEffect(() => {
     if (version !== null && borradores.get(claveNueva)?.id === id) borradores.delete(claveNueva);
     if (huella(campos, opciones) === guardada.current) borradores.delete(clave);
-    else borradores.set(clave, { id, version, campos, opciones, sinGuardar: sinGuardar.current });
-  }, [clave, claveNueva, id, version, campos, opciones]);
+    else
+      borradores.set(clave, {
+        id,
+        version,
+        campos,
+        opciones,
+        sinGuardar: sinGuardar.current,
+        paso,
+      });
+  }, [clave, claveNueva, id, version, campos, opciones, paso]);
 
   const cambiar = (i: number, campo: keyof Omit<OpcionEnPantalla, "clave">, valor: string) =>
     setOpciones((os) => os.map((o, j) => (j === i ? { ...o, [campo]: valor } : o)));
@@ -516,7 +527,12 @@ function Editor({
   }
 
   const enfocarElError = (form: HTMLFormElement) =>
-    requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+    requestAnimationFrame(() => {
+      const campo = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+      campo?.focus();
+      // Al medio: con un error, la barra de abajo crece y taparía lo que quede pegado a ella.
+      campo?.scrollIntoView({ block: "center" });
+    });
 
   /** Pasa al siguiente si lo de este paso está bien; lo de los otros se mira en el suyo. */
   function avanzar(form: HTMLFormElement) {
@@ -544,6 +560,7 @@ function Editor({
     setError(null);
     setRecuperado(false);
     setDescartes((n) => n + 1);
+    irAlPaso(1);
   }
 
   async function guardar(form: HTMLFormElement, publicar: boolean) {
@@ -669,7 +686,8 @@ function Editor({
       setBajo(new Set((r.detalle ?? []).map(Number)));
       setPaso(2);
     }
-    if (r.clave === "talento.errores.demasiadas_opciones") setPaso(2);
+    // Aquí no hay un campo que marcar: se lee el paso.
+    if (r.clave === "talento.errores.demasiadas_opciones") irAlPaso(2);
     setError(
       r.clave === "talento.errores.demasiadas_opciones"
         ? texto(r.clave, { tope: r.detalle?.[0] ?? "" })
@@ -868,10 +886,25 @@ function Editor({
   const deMuestra = opcionesDeMuestra(opciones);
   const nota = aviso ? notaDelAviso(aviso, publica) : null;
   const { titulo, bajada } = PASOS[paso - 1] ?? PASOS[0];
+  const muestra = (
+    <Tarjeta titulo={texto("talento.editor.asi_se_vera")}>
+      <TarjetaDeAviso
+        muestra
+        cat={cat}
+        aviso={{
+          puesto: campos.puesto.trim() || texto("talento.editor.puesto_por_definir"),
+          oficio: campos.oficio,
+          distrito: distritoDe(campos.local),
+          publicadoEn: new Date().toISOString(),
+          opciones: deMuestra,
+        }}
+      />
+    </Tarjeta>
+  );
   return (
     <DosColumnas
       nombreDelLado={texto("talento.editor.asi_se_vera")}
-      ladoSoloEnComputadora={paso < PASOS.length}
+      ladoSoloEnComputadora
       arriba={
         <>
           <Encabezado
@@ -900,21 +933,7 @@ function Editor({
           ) : null}
         </>
       }
-      lado={
-        <Tarjeta titulo={texto("talento.editor.asi_se_vera")}>
-          <TarjetaDeAviso
-            muestra
-            cat={cat}
-            aviso={{
-              puesto: campos.puesto.trim() || texto("talento.editor.puesto_por_definir"),
-              oficio: campos.oficio,
-              distrito: distritoDe(campos.local),
-              publicadoEn: new Date().toISOString(),
-              opciones: deMuestra,
-            }}
-          />
-        </Tarjeta>
-      }
+      lado={muestra}
     >
       <Formulario
         key={descartes}
@@ -1050,6 +1069,7 @@ function Editor({
           </Pila>
         </Paso>
         <Paso aLaVista={paso === 3}>
+          <EnElTelefono>{muestra}</EnElTelefono>
           <Tarjeta>
             <ListaDeDatos
               datos={[
@@ -1068,13 +1088,28 @@ function Editor({
                   ),
                 },
                 { etiqueta: texto("talento.editor.donde"), valor: elLocal?.nombre ?? "" },
-                ...deMuestra.map((o, i) => ({
-                  etiqueta: texto("talento.editor.opcion", { numero: String(i + 1) }),
-                  valor: resumenDeOpcion(o),
-                })),
               ]}
             />
           </Tarjeta>
+          {/* Un renglón por dato: lo que falta se ve con su raya, y no solo al publicar. */}
+          {opciones.map((o, i) => (
+            <Tarjeta
+              key={o.clave}
+              titulo={texto("talento.editor.opcion", { numero: String(i + 1) })}
+            >
+              <ListaDeDatos
+                datos={[
+                  {
+                    etiqueta: texto("talento.editor.sueldo"),
+                    valor: deMuestra[i] ? sueldoDeOpcion(deMuestra[i]) : null,
+                  },
+                  { etiqueta: texto("talento.editor.horas"), valor: o.horas.trim() },
+                  { etiqueta: texto("talento.editor.dias"), valor: o.dias.trim() },
+                  { etiqueta: texto("talento.editor.personas"), valor: o.personas.trim() },
+                ]}
+              />
+            </Tarjeta>
+          ))}
         </Paso>
         <Boton
           type="button"
@@ -1106,7 +1141,13 @@ function Editor({
               type="button"
               intent="secundario"
               disabled={ocupado !== null}
-              onClick={() => irAlPaso(enUnPaso(paso - 1))}
+              onClick={(e) => {
+                if (e.detail > 1) return;
+                // Lo que se dijo era de este paso; lo marcado en su campo sigue ahí al volver.
+                setError(null);
+                setAviso(null);
+                irAlPaso(enUnPaso(paso - 1));
+              }}
             >
               {texto("talento.editor.atras")}
             </Boton>

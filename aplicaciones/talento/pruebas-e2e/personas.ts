@@ -15,6 +15,11 @@ export const PERSONAS = {
   duenaPublicarMuestra: { correo: "duena-de-la-muestra@example.com", nombre: "Dueña de Prueba" },
   duenaPublicarMinimo: { correo: "duena-bajo-el-minimo@example.com", nombre: "Dueña de Prueba" },
   duenaPublicarPildoras: { correo: "duena-de-las-pildoras@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarBajo: { correo: "duena-del-telefono-bajo@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarRevisar: {
+    correo: "duena-que-revisa-lo-escrito@example.com",
+    nombre: "Dueña de Prueba",
+  },
   duenaPublicarAncho: { correo: "duena-del-limite-1280@example.com", nombre: "Dueña de Prueba" },
   // R12, T78: Revisión de avisos (revision-de-avisos.e2e.ts): quien del equipo solo ve las cifras, quien no es
   // del equipo, y la dueña y quien revisa del caso que se decide.

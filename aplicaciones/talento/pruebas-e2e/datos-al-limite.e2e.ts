@@ -255,7 +255,11 @@ for (const ancho of [360, 1280]) {
   }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: ancho, height: 800 });
-    await irAPublicar(page, ancho === 360 ? "duenaPublicarEnCelular" : "duenaPublicarAncho");
+    await irAPublicar(
+      page,
+      ancho === 360 ? "duenaPublicarEnCelular" : "duenaPublicarAncho",
+      `San Juan ${"d".repeat(40)}`,
+    );
     const puesto = `${"Ayudante de cocina y atención ".repeat(4).slice(0, 80)}${"p".repeat(40)}`;
     await page.getByLabel(texto("talento.editor.puesto")).fill(puesto);
     await alPago(page);

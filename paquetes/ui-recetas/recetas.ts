@@ -381,7 +381,8 @@ export const cifra = tv({
 });
 
 export const parrafo = tv({
-  base: "font-sans leading-body text-pretty",
+  // Una palabra más larga que su caja (un distrito, un correo) se parte antes que salirse (EX-18).
+  base: "font-sans leading-body text-pretty wrap-break-word",
   variants: {
     tono: {
       normal: "text-body text-foreground",
@@ -802,6 +803,9 @@ export const avisoFijo = tv({
   defaultVariants: { tono: "cuidado" },
 });
 export type PropsDeAvisoFijo = VariantProps<typeof avisoFijo>;
+
+/** Lo que solo va en el teléfono (R12, T89): en la computadora está en el lado. */
+export const soloEnElTelefono = tv({ base: "desktop:hidden" });
 
 /**
  * Dos columnas (R12): lo principal y, a su lado, lo que acompaña, como «Así le ven los negocios» o la cita

@@ -1,9 +1,10 @@
 // La barra de pasos: el primero, el del medio y el último; y dentro del encabezado de una página, como en
 // «Publicar un aviso». Los textos son de muestra: las pantallas usan el catálogo.
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BarraDePasos } from "./BarraDePasos.tsx";
+import { BarraDePasos, Paso } from "./BarraDePasos.tsx";
 import { Pila } from "./Composicion.tsx";
 import { Encabezado } from "./Encabezado.tsx";
+import { Parrafo } from "./Texto.tsx";
 
 const meta: Meta<typeof BarraDePasos> = {
   title: "Composición/Barra de pasos",
@@ -38,5 +39,18 @@ export const EnElEncabezado: Historia = {
       pregunta="¿Qué puesto busca?"
       bajada="En el paso siguiente pone dónde es, el horario y el pago."
     />
+  ),
+};
+
+/** Los pasos siguen puestos y se ve uno: aquí, el segundo. */
+export const UnPasoALaVista: Historia = {
+  render: () => (
+    <>
+      {[1, 2, 3].map((n) => (
+        <Paso key={n} aLaVista={n === 2}>
+          <Parrafo>Lo del paso {n}.</Parrafo>
+        </Paso>
+      ))}
+    </>
   ),
 };

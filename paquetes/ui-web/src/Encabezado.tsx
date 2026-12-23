@@ -3,7 +3,7 @@
 // página (EX-10): el encabezado no pinta ninguna, las recibe hechas. La portada es la de una página de
 // inicio: un bloque oscuro a todo el ancho bajo la cabecera, con el título grande.
 import { encabezado, rotulo, titulo as tituloDelPaso } from "@coddvisor/ui-recetas";
-import type { ReactNode, Ref } from "react";
+import { type ReactNode, type Ref, useId } from "react";
 import { IconoVolver } from "./Iconos.tsx";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
@@ -42,6 +42,7 @@ export function Encabezado({
   portada,
 }: PropsDelEncabezado) {
   const s = encabezado({ portada });
+  const idDeLosPasos = useId();
   return (
     <div data-tema={portada ? "oscuro" : undefined} className={s.raiz()}>
       <div className={s.dentro()}>
@@ -51,7 +52,7 @@ export function Encabezado({
             {volver.texto}
           </EnlaceDeLaPagina>
         ) : null}
-        {pasos}
+        {pasos ? <div id={idDeLosPasos}>{pasos}</div> : null}
         {antetitulo ? <p className={rotulo()}>{antetitulo}</p> : null}
         <div className={s.fila()}>
           <h1 className={pregunta ? rotulo() : s.titulo()}>{titulo}</h1>
@@ -61,6 +62,8 @@ export function Encabezado({
           <h2
             ref={refDeLaPregunta}
             tabIndex={refDeLaPregunta ? -1 : undefined}
+            // El foco llega aquí al cambiar de paso: se oye también en cuál va.
+            aria-describedby={pasos ? idDeLosPasos : undefined}
             className={tituloDelPaso({ nivel: 1, enfocable: refDeLaPregunta !== undefined })}
           >
             {pregunta}

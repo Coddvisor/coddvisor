@@ -61,6 +61,10 @@ test("RF-TAL-03, EX-08, EX-12: un paso a la vista por vez; ir y volver no borra 
   await expect(campo(page, "talento.editor.puesto")).toHaveValue("Ayudante de panadería");
   await alPago(page);
   await expect(campo(page, "talento.editor.sueldo")).toHaveValue("1500");
+  // Dos toques seguidos en «Atrás» tampoco saltan un paso.
+  await aRevisar(page);
+  await boton(page, "talento.editor.atras").dblclick();
+  await expect(paso(page, 2)).toBeVisible();
 
   // 3. Lo escrito, de corrido.
   await aRevisar(page);
@@ -202,4 +206,71 @@ test("RF-TAL-03, EX-13: la muestra no enseña lo que no se puede publicar, y un 
   await sueldos.first().fill("-1500");
   await boton(page, "talento.editor.guardar").click();
   await expect(page.getByText(texto("talento.editor.sueldo_no_se_entiende"))).toBeVisible();
+});
+
+test("RF-TAL-03, EX-10, EX-18: en un teléfono bajo, cada paso abre con su botón a la vista, sobre las pestañas", async ({
+  page,
+}) => {
+  await irAPublicar(page, "duenaPublicarBajo");
+  await campo(page, "talento.editor.puesto").fill("Ayudante de panadería");
+  const aLaVista = async (clave: string) => {
+    for (const [width, height] of [
+      [360, 640],
+      [375, 667],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const b = await boton(page, clave).boundingBox();
+      const pestanas = await page.locator("[data-barra-de-abajo]").boundingBox();
+      expect((b?.y ?? 0) + (b?.height ?? 0), `${clave} a ${width}x${height}`).toBeLessThanOrEqual(
+        pestanas?.y ?? 0,
+      );
+    }
+  };
+  await aLaVista("talento.editor.siguiente_pago");
+  await alPago(page);
+  await campo(page, "talento.editor.sueldo").fill("1500");
+  await campo(page, "talento.editor.horas").fill("48");
+  await campo(page, "talento.editor.dias").fill("6");
+  await aLaVista("talento.editor.siguiente_revisar");
+  await aRevisar(page);
+  await aLaVista("talento.editor.publicar");
+});
+
+test("RF-TAL-03, EX-04, EX-11, EX-12: revisar dice lo que falta; «Atrás» no arrastra el error, descartar vuelve al paso 1 y al volver se sigue donde se quedó", async ({
+  page,
+}) => {
+  await irAPublicar(page, "duenaPublicarRevisar");
+  await campo(page, "talento.editor.puesto").fill("Mozo");
+  await alPago(page);
+  await campo(page, "talento.editor.dias").fill("6");
+  await campo(page, "talento.editor.personas").fill("7");
+  await aRevisar(page);
+  const opcion = page.getByRole("region", {
+    name: texto("talento.editor.opcion", { numero: "1" }),
+  });
+  await expect(opcion.getByRole("definition")).toHaveText(["—", "—", "6", "7"]);
+
+  // Incompleta: el servidor no la publica, y se vuelve al paso 2.
+  await boton(page, "talento.editor.publicar").click();
+  await expect(paso(page, 2)).toBeVisible();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(campo(page, "talento.editor.sueldo")).toBeFocused();
+  // El error era de ese paso: no va con «Atrás».
+  await boton(page, "talento.editor.atras").click();
+  await expect(paso(page, 1)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  // Sale desde el paso 3 y vuelve: sigue ahí, con lo escrito.
+  await campo(page, "talento.editor.puesto").fill("Mozo de salón");
+  await alPago(page);
+  await aRevisar(page);
+  await page.getByRole("link", { name: texto("talento.editor.volver") }).click();
+  await page.getByRole("link", { name: "Mozo", exact: true }).click();
+  await expect(paso(page, 3)).toBeVisible();
+  await expect(page.getByRole("definition").first()).toHaveText("Mozo de salón");
+  await boton(page, "talento.editor.descartar").click();
+  await expect(paso(page, 1)).toBeVisible();
+  await expect(pregunta(page, "talento.editor.paso_puesto")).toBeFocused();
+  await expect(campo(page, "talento.editor.puesto")).toHaveValue("Mozo");
 });

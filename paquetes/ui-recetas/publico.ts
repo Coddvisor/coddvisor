@@ -57,6 +57,7 @@ export {
   pila,
   pildorasDeEnlaces,
   rotulo,
+  soloEnElTelefono,
   tabla,
   tarjeta,
   tarjetaConExtras,
