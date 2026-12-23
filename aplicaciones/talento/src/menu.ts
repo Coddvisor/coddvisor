@@ -61,6 +61,11 @@ export interface DatosDeLaRuta {
    * El ancho «comun» es de estas páginas: la cabecera se angosta con él.
    */
   readonly portada?: true;
+  /**
+   * Se ve sin saber todavía quién mira (la portada, EX-20): la raíz no espera la cuenta, y mientras llega el
+   * menú solo lleva lo que vale para todos.
+   */
+  readonly sinEsperarLaCuenta?: true;
   /** Ella misma dice que entró otra cuenta en otra pestaña (el perfil): no se esconde mientras llega lo suyo. */
   readonly diceSiCambio?: boolean;
 }
@@ -162,6 +167,8 @@ export interface MenuDeLaPagina {
   readonly accion: AccionDelMenu | null;
   /** Lo que el menú de la cuenta ofrece para pasar al otro lado. */
   readonly otrosLados: readonly OtroLado[];
+  /** Los sitios que la barra de abajo guarda hasta saber quién mira, para que nada salte; 0 si ya se sabe. */
+  readonly porLlegar: number;
 }
 
 /** El lado cuyo menú ve esta persona en una página de este lado. */
@@ -182,17 +189,28 @@ function accionDe(lado: LadoConMenu, quien: Quien): AccionDelMenu | null {
   return lado === "negocio" && quien.publica ? ACCIONES.publicar : null;
 }
 
-/** El menú de una página, con su pestaña marcada: una sola, o ninguna si la página no tiene fila. */
-export function menuDeLaRuta(datos: DatosDeLaRuta, quien: Quien): MenuDeLaPagina {
-  const lado = ladoDelMenu(datos.lado, quien);
+/**
+ * Mientras no se sabe quién mira: Avisos vale para todos. La otra pestaña y «Entrar» o «Cuenta» dependen de la
+ * cuenta; quien entró y quien no tienen las mismas dos, así que se guarda su sitio.
+ */
+const SIN_SABER_QUIEN = { claves: ["avisos"], porLlegar: 2 } as const;
+
+/**
+ * El menú de una página, con su pestaña marcada: una sola, o ninguna si la página no tiene fila. Con `quien` en
+ * null todavía no se sabe quién mira: no se ofrece entrar a quien quizá ya entró, ni al revés.
+ */
+export function menuDeLaRuta(datos: DatosDeLaRuta, quien: Quien | null): MenuDeLaPagina {
+  const lado = quien ? ladoDelMenu(datos.lado, quien) : "persona";
+  const claves = quien ? clavesDe(lado, quien) : SIN_SABER_QUIEN.claves;
   return {
     lado,
-    pestanas: clavesDe(lado, quien).map((clave) => ({
+    pestanas: claves.map((clave) => ({
       ...PESTANAS[clave],
       clave,
       marcada: clave === datos.pestana,
     })),
-    accion: accionDe(lado, quien),
-    otrosLados: otrosLadosDe(lado, quien),
+    accion: quien ? accionDe(lado, quien) : null,
+    otrosLados: quien ? otrosLadosDe(lado, quien) : [],
+    porLlegar: quien ? 0 : SIN_SABER_QUIEN.porLlegar,
   };
 }

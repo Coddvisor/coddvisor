@@ -81,6 +81,11 @@ export interface PropsDelMarco {
   readonly accion?: AccionDelMarco | undefined;
   readonly cuenta?: CuentaDelMarco | undefined;
   /**
+   * Cuántos sitios guarda la barra de abajo, al final, para lo que todavía no se sabe (si la persona entró o
+   * no). Van vacíos y quien usa lector de pantalla no los oye: al llegar lo suyo, nada cambia de lugar.
+   */
+  readonly porLlegar?: number | undefined;
+  /**
    * El ancho de la página que lleva (Pagina). Con el común, la cabecera, la portada y el pie miden lo
    * mismo que ella; con cualquier otro, van a lo ancho.
    */
@@ -103,6 +108,7 @@ export function Marco({
   pestanas = [],
   accion,
   cuenta,
+  porLlegar = 0,
   ancho,
   alNavegar,
   children,
@@ -221,6 +227,9 @@ export function Marco({
                   <span>{accion.texto}</span>
                 </EnlaceDeLaPagina>
               ) : null}
+              {Array.from({ length: porLlegar }, (_, i) => (
+                <span key={i} aria-hidden="true" className={s.porLlegar()} />
+              ))}
             </nav>
           ) : null}
         </div>

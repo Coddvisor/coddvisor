@@ -8,6 +8,10 @@
 // cada vez que una página invalida lo leído: al abrir un negocio, aceptar una
 // invitación o salir. Si la cuenta no responde, se ve el menú de la visita.
 //
+// Toda página espera esa lectura, menos la que dice `sinEsperarLaCuenta`: la portada se ve apenas arranca el
+// programa (EX-20). Ahí la lectura queda en camino (en-camino.ts) y, hasta que llega, la cabecera no dice ni
+// «Entrar» ni un nombre.
+//
 // La portada no se arma aquí: la pone cada página con sus datos (R36). La cabecera la ve y le cede la
 // franja sola (Marco); mientras no hay portada (la página carga, falla o no existe), la franja es la de
 // la cabecera, y lo que se dice va en su Pagina (estados.tsx).
@@ -34,6 +38,7 @@ import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo
 import { avisarQueCambia, huellaDe, seguirElRegreso } from "../al-volver.ts";
 import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
+import { enCamino, esperarLoQueFalta, useLoQueLlego } from "../en-camino.ts";
 import { Cargando } from "../estados.tsx";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import {
@@ -119,7 +124,9 @@ const SIN_DATOS: DatosDeLaRuta = { lado: "ninguno", pestana: null, ancho: "colum
 
 function Disposicion() {
   const router = useRouter();
-  const { nombre, quien } = raiz.useLoaderData();
+  // En null todavía no se sabe quién mira: solo pasa en la portada.
+  const marco = useLoQueLlego(raiz.useLoaderData());
+  const nombre = marco?.nombre ?? null;
   const datos = useMatches({ select: (m) => m.at(-1)?.staticData }) ?? SIN_DATOS;
   useEffect(() => seguirLasVisitas(router), [router]);
   // Entró otra cuenta en otra pestaña: hasta que llega lo suyo, no se ve nada de la primera (RF-TAL-10).
@@ -134,7 +141,7 @@ function Disposicion() {
     [router],
   );
 
-  const menu = menuDeLaRuta(datos, quien);
+  const menu = menuDeLaRuta(datos, marco?.quien ?? null);
   const alNavegar = (href: string) => void router.navigate({ to: href });
   // Salir cierra la sesión y vuelve al inicio con la web nueva: no queda nada de la cuenta en la memoria.
   const salir = async () => {
@@ -214,6 +221,7 @@ function Disposicion() {
               ],
             }
       }
+      porLlegar={menu.porLlegar}
       ancho={datos.ancho}
       alNavegar={alNavegar}
     >
@@ -236,8 +244,16 @@ function Disposicion() {
 // La carga, el error y lo que no existe van en el enrutador (enrutador.ts), no
 // aquí: el de la raíz reemplazaría al Marco y la página quedaría sin él.
 export const raiz = createRootRoute({
-  // Se lee una vez; una página que cambia la cuenta invalida (router.invalidate).
-  loader: leerQuienMira,
+  // De la portada a una página que sí espera la cuenta: se espera la que ya viene en camino, sin pedir otra.
+  beforeLoad: async ({ matches }) => {
+    const esperaLaCuenta = matches.at(-1)?.staticData?.sinEsperarLaCuenta !== true;
+    if (esperaLaCuenta) await esperarLoQueFalta(matches[0]?.loaderData);
+    return { esperaLaCuenta };
+  },
+  // Se lee una vez; una página que cambia la cuenta invalida (router.invalidate). Al volver a leer siempre se
+  // espera: lo que se sabía sigue a la vista hasta que llega lo nuevo.
+  loader: ({ context, cause }) =>
+    context.esperaLaCuenta || cause !== "enter" ? leerQuienMira() : enCamino(leerQuienMira()),
   staleTime: Number.POSITIVE_INFINITY,
   staticData: SIN_DATOS,
   component: Disposicion,

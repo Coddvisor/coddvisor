@@ -740,6 +740,17 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
+  it("EX-20, EX-26: mientras no se sabe quién mira, la barra de abajo guarda los lugares que faltan, vacíos y sin nombre", () => {
+    const uno = [{ texto: "Avisos", href: "/", marcada: true }];
+    const [arriba, abajo] = navs(conMenu({ pestanas: uno, porLlegar: 2 }));
+    const guardados = /<span aria-hidden="true" class="[^"]*\bflex-1\b[^"]*"><\/span>/g;
+    assert.lengthOf([...(abajo ?? "").matchAll(guardados)], 2);
+    assert.lengthOf(marcadas(abajo ?? ""), 1);
+    // En la cabecera lo que falta entra a la derecha: no hay nada que guardar.
+    assert.lengthOf([...(arriba ?? "").matchAll(guardados)], 0);
+    assert.lengthOf([...(navs(conMenu({ pestanas: uno }))[1] ?? "").matchAll(guardados)], 0);
+  });
+
   it("EX-26: sin menú, la página no lleva ninguno, ni la barra de abajo", () => {
     assert.lengthOf(navs(conMenu({})), 0);
   });

@@ -1,6 +1,7 @@
 // El enrutador de la web: todas las rutas, en un solo lugar. main.tsx lo pinta; menu.test.ts lo recorre
 // para frenar la ruta que no declara su lado, su pestaña y su ancho (EX-26).
 import { createRouter } from "@tanstack/react-router";
+import { seAcomodaAlTerminar } from "./desplazamiento.ts";
 import { Cargando, ErrorDeLaPagina, NoExiste } from "./estados.tsx";
 import { abrirNegocio } from "./rutas/abrir-negocio.tsx";
 import { avisos } from "./rutas/avisos.tsx";
@@ -9,7 +10,7 @@ import { cuenta } from "./rutas/cuenta.tsx";
 import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
 import { casoDelEquipo, equipo } from "./rutas/equipo.tsx";
-import { avisosPublicos, inicio } from "./rutas/inicio.tsx";
+import { avisosPublicos, inicio, portadaDelInicio } from "./rutas/inicio.tsx";
 import { integrantes } from "./rutas/integrantes.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
@@ -22,7 +23,7 @@ import { miPostulacion } from "./rutas/una-postulacion.tsx";
 
 export const router = createRouter({
   routeTree: raiz.addChildren([
-    avisosPublicos.addChildren([inicio]),
+    portadaDelInicio.addChildren([avisosPublicos.addChildren([inicio])]),
     entrar,
     paraNegocios,
     cuenta,
@@ -43,8 +44,8 @@ export const router = createRouter({
     integrantes,
     invitacion,
   ]),
-  // Al cambiar de página, la página sube al principio.
-  scrollRestoration: true,
+  // Al cambiar de página, la página sube al principio (desplazamiento.ts).
+  scrollRestoration: ({ location }) => seAcomodaAlTerminar(location.pathname),
   // Dentro del Marco: cada página dice Coddvisor Talento, también al fallar (RF-TAL-19).
   defaultPendingComponent: Cargando,
   defaultErrorComponent: ErrorDeLaPagina,

@@ -145,6 +145,16 @@ export const LaVisita: StoryObj<typeof Marco> = {
   ),
 };
 
+/** Mientras no se sabe si la persona entró: solo lo que vale para todos, y la barra guarda los otros sitios. */
+export const MientrasNoSeSabeQuienMira: StoryObj<typeof Marco> = {
+  render: () => (
+    <ConNavegacion
+      pestanas={[{ texto: "Avisos", href: "#avisos", icono: <IconoBuscar />, marcada: true }]}
+      porLlegar={2}
+    />
+  ),
+};
+
 export const QuienBuscaTrabajo: StoryObj<typeof Marco> = {
   render: () => (
     <ConNavegacion

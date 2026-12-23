@@ -8,6 +8,7 @@
 // qué rutas se invalidan: el enrutador vuelve a leer igual las demás.
 import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { pedir, type Respuesta } from "./cliente.ts";
+import { loQueLlego } from "./en-camino.ts";
 
 /**
  * Quién es y con qué negocio. Vacía si no hay sesión; null si la cuenta no respondió (sin red, caída, o un
@@ -51,9 +52,16 @@ export function avisarQueCambia(si: boolean): void {
  */
 export function quienMira(router: Pick<EnrutadorDelMarco, "state">): string | null {
   if (cambiando) return null;
-  const marco = router.state.matches[0]?.loaderData as { huella?: string | null } | undefined;
-  return marco?.huella ?? null;
+  return loQueDiceElMarco(router)?.huella ?? null;
 }
+
+/** Lo que la raíz leyó de quien mira; null si no leyó nada todavía o si viene en camino (la portada). */
+const loQueDiceElMarco = (router: Pick<EnrutadorDelMarco, "state">) =>
+  loQueLlego(
+    router.state.matches[0]?.loaderData as
+      | { huella?: string | null; faltanPermisos?: boolean }
+      | undefined,
+  );
 
 /** Corre `hacer` cada vez que la persona vuelve a la pestaña. Devuelve cómo dejar de escuchar. */
 export function alVolverALaPestana(
@@ -92,10 +100,8 @@ export function seguirElRegreso(
 ): () => void {
   return alVolverALaPestana(async () => {
     const hoy = huellaDe(await pedir<CuentaActual>("/api/cuenta", { sinCache: true }));
-    const marco = router.state.matches[0]?.loaderData as
-      | { huella?: string | null; faltanPermisos?: boolean }
-      | undefined;
-    // Si la primera página todavía carga, no hay nada a la vista con qué comparar.
+    const marco = loQueDiceElMarco(router);
+    // Si la primera página todavía carga, o la cuenta viene en camino, no hay nada a la vista con qué comparar.
     if (!marco || hoy === null) return;
     const otro = hoy !== marco.huella;
     // Con otra cuenta u otro negocio, lo leído antes no vuelve a la vista con «Atrás» (RF-TAL-10): invalidar

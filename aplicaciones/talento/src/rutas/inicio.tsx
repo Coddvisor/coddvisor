@@ -1,6 +1,9 @@
-// Avisos, el inicio (RF-TAL-07, EX-08): se ve sin cuenta. La portada oscura la pone la página, también
-// mientras la lista carga y si no llega: no depende de ella. La tarjeta de cada aviso no dice qué negocio
-// está detrás; el aviso sí.
+// Avisos, el inicio (RF-TAL-07, EX-08): se ve sin cuenta. La tarjeta de cada aviso no dice qué negocio está
+// detrás; el aviso sí.
+//
+// La portada oscura es una ruta aparte, la de más arriba, y no pide nada: se ve apenas arranca el programa
+// (EX-20), sin esperar la cuenta (raiz.tsx), los avisos ni los catálogos, y sigue siendo la misma cuando
+// llegan, o si no llegan. Lo que espera es lo de abajo, y dice que está cargando desde el primer momento.
 //
 // La lista es la ruta madre y el aviso elegido su hija (R12, decisión 8): la lista se pide al entrar, y elegir
 // un aviso no la pide otra vez ni pierde lo cargado con «Ver más». Desde 980 px el aviso elegido va al lado,
@@ -29,6 +32,8 @@ import { createRoute, Outlet, useNavigate, useRouter } from "@tanstack/react-rou
 import { useEffect, useState } from "react";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
+import { useDelMarco } from "../cuenta-que-mira.ts";
+import { useDesdeArriba } from "../desplazamiento.ts";
 import { Cargando } from "../estados.tsx";
 import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
 import { AvisoAbierto, leerAviso } from "../piezas/aviso.tsx";
@@ -40,27 +45,32 @@ const DATOS = {
   pestana: "avisos",
   ancho: "ancha",
   portada: true,
+  sinEsperarLaCuenta: true,
 } as const;
 
-function PortadaDelInicio() {
-  return (
-    <Encabezado
-      portada="alta"
-      antetitulo={texto("talento.inicio.antetitulo")}
-      titulo={texto("talento.inicio.titulo")}
-      bajada={texto("talento.inicio.bajada")}
-    />
-  );
-}
-
-function InicioCargando() {
+function Inicio() {
   return (
     <>
-      <PortadaDelInicio />
-      <Cargando />
+      <Encabezado
+        portada="alta"
+        antetitulo={texto("talento.inicio.antetitulo")}
+        titulo={texto("talento.inicio.titulo")}
+        bajada={texto("talento.inicio.bajada")}
+      />
+      <Pagina ancho={DATOS.ancho}>
+        <Outlet />
+      </Pagina>
     </>
   );
 }
+
+/** La portada, con lo demás debajo. Sin `loader`: no espera a nadie. */
+export const portadaDelInicio = createRoute({
+  getParentRoute: () => raiz,
+  id: "portada-del-inicio",
+  staticData: DATOS,
+  component: Inicio,
+});
 
 async function primeraPagina(): Promise<ListaPublica> {
   const r = await pedir<ListaPublica>("/api/talento/publico/avisos");
@@ -148,23 +158,19 @@ function ListaDeAvisos({
 function Avisos() {
   const { trabajos, cat } = avisosPublicos.useLoaderData();
   const { aviso } = avisosPublicos.useSearch();
-  return (
-    <>
-      <PortadaDelInicio />
-      <Pagina ancho={DATOS.ancho}>
-        {trabajos && cat ? (
-          <ListaDeAvisos inicial={trabajos} cat={cat} elegido={aviso} />
-        ) : (
-          <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>
-        )}
-      </Pagina>
-    </>
-  );
+  if (!trabajos || !cat) return <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>;
+  return <ListaDeAvisos inicial={trabajos} cat={cat} elegido={aviso} />;
 }
 
-/** La lista: la ruta madre. Se pide al entrar, no al elegir un aviso. */
+/** Lo que se ve bajo la portada mientras la lista llega. */
+function ListaCargando() {
+  useDesdeArriba();
+  return <Cargando />;
+}
+
+/** La lista: la ruta madre del aviso elegido. Se pide al entrar, no al elegir un aviso. */
 export const avisosPublicos = createRoute({
-  getParentRoute: () => raiz,
+  getParentRoute: () => portadaDelInicio,
   id: "avisos-publicos",
   staticData: DATOS,
   validateSearch: (s: Record<string, unknown>): { aviso?: string } =>
@@ -179,11 +185,16 @@ export const avisosPublicos = createRoute({
   },
   shouldReload: ({ cause }) => cause === "enter",
   component: Avisos,
-  pendingComponent: InicioCargando,
+  // «Cargando» sale con la portada, no un segundo después, y se va apenas llega la lista.
+  pendingComponent: ListaCargando,
+  pendingMs: 0,
+  pendingMinMs: 0,
 });
 
 function AvisoElegido() {
   const leido = inicio.useLoaderData();
+  // Postular y Reportar son de quien mira: hasta saber quién es, no se ofrecen a nadie (RF-TAL-10).
+  if (useDelMarco() === null) return <Cargando />;
   if (!leido) return <Vacio titulo={texto("talento.errores.no_encontrado")} />;
   return <AvisoAbierto key={leido.ficha.id} ficha={leido.ficha} cat={leido.cat} compacto />;
 }

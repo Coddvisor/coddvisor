@@ -490,6 +490,12 @@ distrito, y dos ciudades podían verse iguales.)
 - Dado que la lista no filtra por lugar, entonces los textos que hablan de
   ella no prometen trabajos cercanos. (21-dic-2026, a aprobar por la
   fundadora.)
+- Dado que la cuenta, los avisos y los catálogos todavía no responden, cuando
+  se abre el inicio, entonces su titular ya se ve y es el mismo hasta el
+  final. Mientras tanto, la lista dice que está cargando y nunca que no hay
+  avisos, la cabecera no ofrece entrar ni da por hecho que la persona entró, y
+  nada cambia de lugar al llegar cada respuesta (EX-20). (23-dic-2026, a
+  aprobar por la fundadora.)
 
 ## RF-TAL-08 Postular
 
