@@ -257,7 +257,7 @@ describe("RF-TAL-16: después de olvidar, Talento sigue funcionando", () => {
     });
     const perfil = elPerfil();
     const guardado = await mandar<{ id: string; version: number }>(cuenta, perfil);
-    assert.deepStrictEqual(await mandar(cuenta, perfil), guardado);
+    assert.deepStrictEqual(await mandar<typeof guardado>(cuenta, perfil), guardado);
     const postulacion = await laPostulacion(aviso);
     const id = await mandar(cuenta, postulacion);
     assert.isString(id);
