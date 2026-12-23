@@ -237,13 +237,18 @@ export function contarFilas(cadena, variable, tablas, opciones) {
   return restauradas;
 }
 
+// Los ajustes con que la herramienta de Supabase escribe datos.sql: los que pone
+// pg_dump, y la zona horaria de la base copiada. Con otros, el mismo valor se
+// escribe distinto y su tabla parecería cambiada.
+export function ajustesDeLectura(zonaHoraria) {
+  return `set search_path = ''; set datestyle = ISO; set intervalstyle = postgres; set extra_float_digits = 3; set timezone = ${textoSql(zonaHoraria)}`;
+}
+
 // La huella de las filas de cada tabla de la base restaurada, leídas con COPY y
-// las mismas columnas que la copia. Los ajustes son los que pone pg_dump, y la
-// zona horaria la de la base copiada: con otra, la misma hora se escribe
-// distinto y toda tabla parecería cambiada. Una llamada por tabla, para no tener
-// la base entera en memoria.
+// las mismas columnas que la copia. Una llamada por tabla, para no tener la base
+// entera en memoria.
 function huellasRestauradas(cadena, variable, contenido, zonaHoraria, opciones) {
-  const ajustes = `set search_path = ''; set datestyle = ISO; set intervalstyle = postgres; set extra_float_digits = 3; set timezone = ${textoSql(zonaHoraria)}`;
+  const ajustes = ajustesDeLectura(zonaHoraria);
   const huellas = new Map();
   for (const [tabla, { deDonde }] of contenido) {
     const salida = psql(cadena, variable, ['--command', ajustes, '--command', `COPY ${deDonde} TO STDOUT`], opciones);
