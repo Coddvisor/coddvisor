@@ -230,7 +230,7 @@ describe("RF-TAL-14: responder no cancela una entrevista que quien responde no v
     const entrevista = await propuesta(socio, id);
     const r = await responder(g, id, "esta_vez_no", antes.version, "otra_persona");
     expect(r.status, await r.clone().text()).toBe(409);
-    expect((await problema(r)).clave).toBe("talento.errores.entrevista_cambio");
+    expect((await problema(r)).clave).toBe("talento.errores.no_se_respondio");
     expect(await enQueVa(g, id)).toMatchObject({
       situacion: "me_interesa",
       entrevista: { id: entrevista, situacion: "propuesta" },

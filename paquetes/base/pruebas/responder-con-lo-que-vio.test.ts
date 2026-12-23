@@ -99,6 +99,21 @@ describe("RF-TAL-14: responder no cancela una entrevista que quien responde no v
     assert.strictEqual(contadas.rows[0]?.n, 0);
   });
 
+  it("RF-TAL-14: si la persona la canceló después de verla, no se responde (CV076)", async () => {
+    const c = await postulacionCon(db, t, "me_interesa");
+    const e = await enNegocio(db, c.g, () => proponer(db, c.id));
+    const antes = await abrir(c);
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.cancelar_mi_entrevista($1, $2, $3)", [
+        crypto.randomUUID(),
+        e,
+        antes.vista?.version,
+      ]),
+    );
+    assert.strictEqual(await responderCon(c, antes.version, antes.vista), "CV076");
+    assert.strictEqual(await situacionDe(c.id), "me_interesa");
+  });
+
   it("RF-TAL-14: con otra entrevista en lugar de la que vio, no se responde (CV076)", async () => {
     const c = await postulacionCon(db, t, "me_interesa");
     const e = await enNegocio(db, c.g, () => proponer(db, c.id));

@@ -39,6 +39,8 @@ import {
 } from "./postulaciones.ts";
 
 type Faltan = { fecha: boolean; hora: boolean; modalidad: boolean };
+/** Cada cuánto se mira si el celular ya no se puede ver. */
+const CADA_CUANTO_SE_MIRA_MS = 1000;
 const NADA_FALTA: Faltan = { fecha: false, hora: false, modalidad: false };
 
 export function EntrevistaDeLaPostulacion({
@@ -87,14 +89,14 @@ export function EntrevistaDeLaPostulacion({
   const [celular, setCelular] = useState<{
     readonly de: string;
     readonly numero: string | null;
-    /** Hasta cuándo se ve, en el reloj de este equipo. */
-    readonly hasta: number;
+    /** Si todavía no llega la hora hasta la que se puede ver. */
+    readonly seVe: () => boolean;
   } | null>(null);
   // Al llegar esa hora deja de verse, con la ficha abierta. Se mira cada segundo: un solo temporizador no cuenta
   // con el equipo dormido ni pasa de 24 días. Sin una hora que se entienda, tampoco se ve.
   useEffect(() => {
     if (!celular) return;
-    const cada = setInterval(() => Date.now() < celular.hasta || setCelular(null), 1000);
+    const cada = setInterval(() => celular.seVe() || setCelular(null), CADA_CUANTO_SE_MIRA_MS);
     return () => clearInterval(cada);
   }, [celular]);
   // Cuántas veces llegó: cada una se dice otra vez, aunque sea el mismo número.
@@ -212,7 +214,7 @@ export function EntrevistaDeLaPostulacion({
     setPidiendoCelular(true);
     setError(null);
     const mio = ++pedidoDelCelular.current;
-    const pedido = Date.now();
+    const [reloj, marcha] = [Date.now(), performance.now()];
     const r = await operar<Contacto>(
       `celular:${postulacion}`,
       `/api/talento/negocio/postulaciones/${postulacion}/contacto`,
@@ -228,12 +230,11 @@ export function EntrevistaDeLaPostulacion({
     botonDelCelular.current?.focus();
     if (r.ok) {
       const { celular: numero, visibleHasta, vistoEn } = r.datos;
-      // Lo que falta lo dicen las dos horas del servidor: el reloj de este equipo puede estar mal.
-      setCelular({
-        de: e.id,
-        numero,
-        hasta: pedido + Date.parse(visibleHasta) - Date.parse(vistoEn),
-      });
+      // Lo que falta lo dicen las dos horas del servidor. Lo que pasó, el que más avanzó: la hora del equipo se puede
+      // corregir con la ficha abierta, y la marcha se detiene con el equipo dormido.
+      const falta = Date.parse(visibleHasta) - Date.parse(vistoEn);
+      const seVe = () => Math.max(Date.now() - reloj, performance.now() - marcha) < falta;
+      setCelular({ de: e.id, numero, seVe });
       return setVecesDelCelular((n) => n + 1);
     }
     setError({ en: "celular", dicho: textoDelFallo(r) });
@@ -244,7 +245,7 @@ export function EntrevistaDeLaPostulacion({
   }
 
   const suCelular =
-    celular && entrevista?.id === celular.de && entrevista.situacion !== "propuesta"
+    celular?.seVe() && entrevista?.id === celular.de && entrevista.situacion !== "propuesta"
       ? celular.numero
       : null;
   const enSuDialogo =

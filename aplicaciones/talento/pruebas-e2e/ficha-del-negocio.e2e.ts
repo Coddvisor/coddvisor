@@ -292,6 +292,43 @@ test("RF-TAL-11: con la ficha abierta, el celular deja de verse cuando llega la 
   await expect(boton(page, "talento.celular.ver")).toBeVisible();
 });
 
+test("RF-TAL-11: si el reloj del equipo se corrige hacia atrás con la ficha abierta, el celular igual se va a su hora", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await abrir(page, una({ entrevista: entrevista("realizada") }), {
+    contacto: (r) => r.fulfill({ json: contacto(3_600_000) }),
+  });
+  await verCelular(page);
+  await page.clock.setSystemTime(Date.now() - 2 * 86_400_000);
+  await page.clock.runFor(3_700_000);
+  await expect(page.getByText(CELULAR)).toHaveCount(0);
+});
+
+test("RF-TAL-11: el celular que llega después de su hora no se muestra ni un instante", async ({
+  page,
+}) => {
+  await abrir(page, una({ entrevista: entrevista("realizada") }), {
+    contacto: async (r) => {
+      const json = contacto(300);
+      await new Promise((s) => setTimeout(s, 1_000));
+      await r.fulfill({ json });
+    },
+  });
+  await page.evaluate((n) => {
+    const w = window as unknown as { visto: number };
+    w.visto = 0;
+    const mirar = () => {
+      if (document.body.innerText.includes(n)) w.visto += 1;
+      requestAnimationFrame(mirar);
+    };
+    mirar();
+  }, CELULAR);
+  await boton(page, "talento.celular.ver").click();
+  await page.waitForTimeout(3_000);
+  expect(await page.evaluate(() => (window as unknown as { visto: number }).visto)).toBe(0);
+});
+
 test("RF-TAL-11: con la entrevista a más de un mes, el celular sigue a la vista", async ({
   page,
 }) => {
@@ -528,12 +565,14 @@ test("RF-TAL-11, 14: la persona ya la canceló; al cancelarla el negocio, la fic
   page,
 }) => {
   const u = una({ entrevista: entrevista("aceptada") });
-  await abrir(page, u, { cancelar: (r) => problema(r, 409, "talento.errores.entrevista_cambio") });
+  await abrir(page, u, {
+    cancelar: (r) => problema(r, 409, "talento.errores.no_se_respondio"),
+  });
   await verCelular(page);
   u.entrevista = null; // la canceló la persona
   await boton(page, "talento.entrevista.cancelar").click();
   await boton(page, "talento.entrevista.cancelar_si").click();
-  await expect(page.getByText(t("talento.errores.entrevista_cambio"))).toBeVisible();
+  await expect(page.getByText(t("talento.errores.no_se_respondio"))).toBeVisible();
   await expect(laEntrevista(page)).toHaveCount(0);
   await expect(page.getByText(CELULAR)).toHaveCount(0);
   await expect(boton(page, INVITAR)).toBeFocused();
@@ -543,14 +582,16 @@ test("RF-TAL-14: la persona la aceptó mientras el negocio la cancelaba: la fich
   page,
 }) => {
   const u = una({ entrevista: entrevista("propuesta") });
-  await abrir(page, u, { cancelar: (r) => problema(r, 409, "talento.errores.entrevista_cambio") });
+  await abrir(page, u, {
+    cancelar: (r) => problema(r, 409, "talento.errores.no_se_respondio"),
+  });
   u.entrevista = { ...(u.entrevista as EntrevistaDelNegocio), situacion: "aceptada", version: 2 };
   await boton(page, "talento.entrevista.cancelar").click();
   await boton(page, "talento.entrevista.cancelar_si").click();
   await expect(
     laEntrevista(page).getByText(t("talento.entrevista_negocio.aceptada")),
   ).toBeVisible();
-  await expect(laEntrevista(page).getByText(t("talento.errores.entrevista_cambio"))).toBeVisible();
+  await expect(laEntrevista(page).getByText(t("talento.errores.no_se_respondio"))).toBeVisible();
 });
 
 test("RF-TAL-14: mientras la invitación viaja no se puede enviar otra, aunque llegue el celular", async ({
@@ -686,11 +727,11 @@ test("RF-TAL-14: responder manda la entrevista que se vio; si cambió en ese ins
       if (vistas.length > 1) return r.fulfill({ json: { situacion: "para_la_proxima" } });
       // Entre la lectura y la respuesta, otra persona del equipo la invitó.
       u.entrevista = nueva;
-      return problema(r, 409, "talento.errores.entrevista_cambio");
+      return problema(r, 409, "talento.errores.no_se_respondio");
     },
   });
   await boton(page, "talento.postulante.para_la_proxima").click();
-  await expect(page.getByText(t("talento.errores.entrevista_cambio"))).toBeVisible();
+  await expect(page.getByText(t("talento.errores.no_se_respondio"))).toBeVisible();
   await expect(laEntrevista(page)).toBeVisible();
   await boton(page, "talento.postulante.para_la_proxima").click();
   await boton(page, "talento.postulante.cancela_entrevista_si").click();
@@ -716,6 +757,54 @@ test("RF-TAL-14: con la pregunta abierta, la respuesta lleva la entrevista por l
   u.entrevista = vista && { ...vista, situacion: "aceptada", version: 2 };
   await boton(page, "talento.postulante.cancela_entrevista_si").click();
   await expect.poll(() => vistas).toEqual([{ id: vista?.id, version: 1 }]);
+});
+
+test("RF-TAL-14: si la ficha se pone al día con la pregunta abierta, no se cancela la entrevista que apareció", async ({
+  page,
+}) => {
+  const aceptada = entrevista("aceptada");
+  const otra = entrevista("propuesta");
+  const { espera, soltar } = retener();
+  const vistas: unknown[] = [];
+  await abrir(page, una({ entrevista: aceptada }), {
+    contacto: async (r, u) => {
+      await espera;
+      u.entrevista = otra;
+      return problema(r, 409, "talento.errores.sin_entrevista_aceptada");
+    },
+    toques: (r) => {
+      vistas.push(r.request().postDataJSON().entrevista);
+      return problema(r, 409, "talento.errores.no_se_respondio");
+    },
+  });
+  await boton(page, "talento.celular.ver").click();
+  await boton(page, "talento.postulante.para_la_proxima").click();
+  await expect(page.getByText(t("talento.entrevista_negocio.cancelar_revision"))).toBeVisible();
+  soltar();
+  // La nueva es propuesta: el diálogo ya no dice lo de una aceptada.
+  await expect(page.getByText(t("talento.entrevista_negocio.cancelar_revision"))).toHaveCount(0);
+  await boton(page, "talento.postulante.cancela_entrevista_si").click();
+  await expect.poll(() => vistas).toEqual([{ id: aceptada.id, version: 1 }]);
+});
+
+test("RF-TAL-14: la respuesta que se perdió, repetida con una entrevista nueva a la vista, pregunta antes de cancelarla", async ({
+  page,
+}) => {
+  let toques = 0;
+  await abrir(page, una(), {
+    toques: (r) => {
+      toques += 1;
+      return r.abort("connectionreset");
+    },
+  });
+  await boton(page, "talento.postulante.para_la_proxima").click();
+  await expect.poll(() => toques).toBe(1);
+  await expect(boton(page, INVITAR)).toBeEnabled();
+  await invitar(page);
+  await expect(laEntrevista(page)).toBeVisible();
+  await boton(page, "talento.postulante.para_la_proxima").click();
+  await expect(boton(page, "talento.postulante.cancela_entrevista_si")).toBeVisible();
+  expect(toques).toBe(1);
 });
 
 test("RF-TAL-14: una entrevista ya realizada también se manda, sin preguntar", async ({ page }) => {
@@ -1080,7 +1169,7 @@ test("RF-TAL-11: el celular que llega después de cancelar no se muestra", async
     },
     cancelar: async (r) => {
       await cancelada.espera;
-      await problema(r, 409, "talento.errores.entrevista_cambio");
+      await problema(r, 409, "talento.errores.no_se_respondio");
     },
   });
   await boton(page, "talento.celular.ver").click();
@@ -1090,7 +1179,7 @@ test("RF-TAL-11: el celular que llega después de cancelar no se muestra", async
   celular.soltar();
   await llego;
   cancelada.soltar();
-  await expect(page.getByText(t("talento.errores.entrevista_cambio"))).toBeVisible();
+  await expect(page.getByText(t("talento.errores.no_se_respondio"))).toBeVisible();
   await expect(page.getByText(CELULAR)).toHaveCount(0);
 });
 

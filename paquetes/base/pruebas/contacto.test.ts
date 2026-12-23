@@ -1,6 +1,6 @@
 // El celular y la dirección, solo con la entrevista aceptada (RF-TAL-11).
 // Antes, ninguna puerta los entrega: el celular sale solo por
-// empleo.contacto_de_postulacion, que anota la lectura una vez por día, y la
+// empleo.celular_de_postulacion, que anota la lectura una vez por día, y la
 // dirección del local solo por empleo.mi_entrevista, con la entrevista aceptada.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
@@ -37,12 +37,12 @@ const contacto = (c: Caso) =>
   enNegocio(db, c.g, async () => {
     const codigo = await codigoDeError(
       db,
-      "select celular from empleo.contacto_de_postulacion($1, $2)",
+      "select celular from empleo.celular_de_postulacion($1, $2)",
       [crypto.randomUUID(), c.id],
     );
     if (codigo) return { codigo, celular: null };
     const r = await db.query<{ celular: string | null }>(
-      "select celular from empleo.contacto_de_postulacion($1, $2)",
+      "select celular from empleo.celular_de_postulacion($1, $2)",
       [crypto.randomUUID(), c.id],
     );
     return { codigo: null, celular: r.rows[0]?.celular ?? null };
@@ -141,7 +141,7 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
     await enPersona(db, c.cuenta, () => aceptar(db, e));
     const r = await enNegocio(db, c.g, async () => {
       const q = await db.query<{ celular: string; visible_hasta: Date; visto_en: Date }>(
-        "select * from empleo.contacto_de_postulacion($1, $2)",
+        "select * from empleo.celular_de_postulacion($1, $2)",
         [crypto.randomUUID(), c.id],
       );
       return q.rows[0];
@@ -161,6 +161,47 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
     assert.deepStrictEqual(r?.visible_hasta, f?.hasta);
     // La hora de la entrega es la que quedó anotada y ve la persona.
     assert.deepStrictEqual(r?.visto_en, f?.visto_en);
+  });
+
+  it("RF-TAL-11: si la espera cruza la hora límite, el celular no se entrega ni se anota (CV079)", async () => {
+    const c = await postulacionCon(db, t);
+    const e = await enNegocio(db, c.g, () => proponer(db, c.id));
+    await enPersona(db, c.cuenta, () => aceptar(db, e));
+    // La ventana termina medio segundo después de ahora.
+    await db.query(
+      `update empleo.entrevista set propuesta_en = now() - interval '3 days', aceptada_en = now() - interval '2 days',
+              inicia_en = clock_timestamp() + interval '500 milliseconds'
+                - make_interval(hours => empleo.horas_celular_despues('XA', now() - interval '2 days'))
+        where id = $1`,
+      [e],
+    );
+    const codigo = await enNegocio(db, c.g, async () => {
+      // Lo que tardaría en soltarse la postulación, trabada por otra transacción.
+      await db.query("select pg_sleep(1)");
+      return codigoDeError(db, "select * from empleo.celular_de_postulacion($1, $2)", [
+        crypto.randomUUID(),
+        c.id,
+      ]);
+    });
+    assert.strictEqual(codigo, "CV079");
+  });
+
+  it("RF-TAL-11: el servidor publicado de antes sigue recibiendo solo el celular, y queda anotado", async () => {
+    const c = await postulacionCon(db, t);
+    const e = await enNegocio(db, c.g, () => proponer(db, c.id));
+    await enPersona(db, c.cuenta, () => aceptar(db, e));
+    const r = await enNegocio(db, c.g, () =>
+      db.query<{ celular: string }>("select empleo.contacto_de_postulacion($1, $2) as celular", [
+        crypto.randomUUID(),
+        c.id,
+      ]),
+    );
+    assert.strictEqual(r.rows[0]?.celular, PERFIL_COMPLETO.celular as string);
+    const q = await db.query<{ n: number }>(
+      "select count(*)::int as n from empleo.celular_visto where postulacion_id = $1",
+      [c.id],
+    );
+    assert.strictEqual(q.rows[0]?.n, 1);
   });
 
   it("RF-TAL-11: leer el celular queda anotado una vez por día, sin gastar lecturas", async () => {

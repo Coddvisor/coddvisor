@@ -104,6 +104,10 @@ const PUERTAS: Record<string, Puerta> = {
       ]),
     conBloqueo: "CV076",
   },
+  celular_de_postulacion: {
+    llamar: (c) => codigo("select empleo.celular_de_postulacion($1, $2)", [op(), c.id]),
+    conBloqueo: "CV079",
+  },
   contacto_de_postulacion: {
     llamar: (c) => codigo("select empleo.contacto_de_postulacion($1, $2)", [op(), c.id]),
     conBloqueo: "CV079",

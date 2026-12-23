@@ -682,7 +682,8 @@ cambia cambiando el requerimiento.
   el segundo ve que otra persona de su equipo ya respondió.
 - Dado una postulación en Me interesa, cuando el negocio responde Para la
   próxima o Esta vez no, entonces cambia y la persona lee el hecho; si tenía
-  una entrevista vigente, se cancela en la misma operación.
+  una entrevista vigente y quien responde la vio, se cancela en la misma
+  operación (RF-TAL-14).
 - Dado un cambio de situación que el catálogo no tiene, o un motivo en una
   situación que no lo lleva, cuando llega a la base por cualquier camino (no
   solo al responder o al retirarse), entonces la base lo rechaza; olvidar a la
@@ -789,6 +790,8 @@ la clase de cada prefijo del RUC, con su fuente.
 - Dado una entrevista que quien responde vio propuesta, cuando la persona la
   acepta antes de la respuesta, entonces la respuesta se rechaza, la entrevista
   sigue aceptada y no cuenta como cancelación del negocio.
+- Dado una entrevista que quien responde vio, cuando la persona la cancela antes
+  de la respuesta, entonces la respuesta se rechaza y la ficha lo muestra.
 - Dado una entrevista propuesta, cuando la persona la lee, entonces ve su
   modalidad antes de aceptar; en el local, el lugar es el local que tenía el
   aviso cuando el negocio la propuso. (Cambio del 22-dic-2026, R8: antes, el

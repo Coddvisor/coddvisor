@@ -14,12 +14,10 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
--- contraer: empleo.contacto_de_postulacion devuelve dos columnas más, y
--- PostgreSQL no cambia el tipo de una función sin quitarla. Se crea otra vez con
--- los mismos parámetros. La llama solo la ruta del celular, que cambia en este
--- mismo cambio.
-drop function empleo.contacto_de_postulacion(uuid, uuid);
-create function empleo.contacto_de_postulacion(p_op_id uuid, p_postulacion uuid)
+-- La puerta del celular lleva otro nombre porque devuelve más: la de antes devolvía
+-- un texto, y el servidor publicado la sigue llamando hasta que salga el nuevo. Si
+-- cambiara de tipo, ese servidor entregaría la fila entera como si fuera el celular.
+create function empleo.celular_de_postulacion(p_op_id uuid, p_postulacion uuid)
   returns table (celular text, visible_hasta timestamptz, visto_en timestamptz)
   language plpgsql
   security definer
@@ -42,12 +40,15 @@ begin
   -- Repetida no se anota otra operación, pero se vuelve a mirar la entrevista
   -- y la entrega se anota: el celular nunca se guarda en la operación.
   v_repetida := empleo.operacion_del_negocio_hecha(p_op_id, 'contacto', v_huella) is not null;
-  perform nucleo.abrir_puerta('empleo.contacto_de_postulacion');
+  perform nucleo.abrir_puerta('empleo.celular_de_postulacion');
   -- Trabada, como al leer: olvidar a la persona espera o ya terminó.
   v_postulacion := empleo.trabar_postulacion_del_negocio(v_tenant, p_postulacion);
   select * into strict v_local from empleo.local_de_la_postulacion(v_tenant, v_postulacion.aviso_publicado_id);
   perform empleo.revisar_permiso('talento.revisar_postulantes', v_local.establecimiento_id);
   v_entrevista := empleo.entrevista_vigente(p_postulacion);
+  -- La hora de la entrega, después de esperar la postulación: si la espera cruzó
+  -- el límite, el celular ya no sale.
+  v_visto := pg_catalog.clock_timestamp();
   -- Fuera de Me interesa o con el proceso detenido (por el RUC, por un retiro
   -- del equipo o en revisión), tampoco. Cerrar un aviso pausado no lo abre.
   if v_postulacion.situacion <> 'me_interesa'
@@ -58,11 +59,10 @@ begin
   -- La ventana es la que la persona aceptó: la política vigente ese día.
   v_hasta := v_entrevista.inicia_en
     + pg_catalog.make_interval(hours => empleo.horas_celular_despues(v_local.pais_codigo, v_entrevista.aceptada_en));
-  if pg_catalog.now() > v_hasta then
+  if v_visto > v_hasta then
     raise exception 'La postulación no tiene una entrevista aceptada' using errcode = 'CV079';
   end if;
   perform empleo.anotar_vista_sin_cupo(v_tenant, p_postulacion, v_local.zona_horaria, 'contacto');
-  v_visto := pg_catalog.clock_timestamp();
   -- Cada entrega, también la de un op_id repetido: cada vez que el negocio lo
   -- ve queda anotado (decisión 2 del 7-dic-2026), y la persona lo ve.
   insert into empleo.celular_visto (id, postulacion_id, cuenta_id, visto_en)
@@ -74,9 +74,17 @@ begin
   return query select v_postulacion.celular_enviado, v_hasta, v_visto;
 end
 $$;
-comment on function empleo.contacto_de_postulacion(uuid, uuid) is 'El celular que envió la persona, para el negocio abierto, solo con una entrevista aceptada y vigente de un aviso cuyo proceso sigue, aunque esté cerrado o vencido (empleo.el_proceso_sigue), y hasta las horas de talento.horas_celular_despues vigentes el día en que la persona aceptó, contadas desde la hora de la entrevista (CV079 si no; cancelada, deja de entregarse en el acto). Pide el permiso de revisar en el local (CV044) y una postulación a un aviso suyo a la vista (CV064). Anota cada entrega, también la de un op_id repetido, en empleo.celular_visto, que la persona ve, y la lectura del negocio (puerta contacto) una vez por día, sin gastar lecturas. El mismo op_id repetido no anota otra operación; con otra postulación, CV051. Es la única puerta que entrega el celular (RF-TAL-11). Con él devuelve hasta cuándo se puede ver (visible_hasta) y la hora en que se entregó, la misma que queda anotada (visto_en): con las dos, la pantalla cuenta lo que falta sin creerle a su reloj y deja de mostrarlo a tiempo.';
-select nucleo.preparar_puerta('empleo.contacto_de_postulacion(uuid, uuid)');
-grant execute on function empleo.contacto_de_postulacion(uuid, uuid) to coddvisor_app;
+comment on function empleo.celular_de_postulacion(uuid, uuid) is 'El celular que envió la persona, para el negocio abierto, solo con una entrevista aceptada y vigente de un aviso cuyo proceso sigue, aunque esté cerrado o vencido (empleo.el_proceso_sigue), y hasta las horas de talento.horas_celular_despues vigentes el día en que la persona aceptó, contadas desde la hora de la entrevista (CV079 si no; cancelada, deja de entregarse en el acto). Pide el permiso de revisar en el local (CV044) y una postulación a un aviso suyo a la vista (CV064). Anota cada entrega, también la de un op_id repetido, en empleo.celular_visto, que la persona ve, y la lectura del negocio (puerta contacto) una vez por día, sin gastar lecturas. El mismo op_id repetido no anota otra operación; con otra postulación, CV051. Es la única puerta que lo lee y lo anota (RF-TAL-11); empleo.contacto_de_postulacion solo la llama. Con él devuelve hasta cuándo se puede ver (visible_hasta) y la hora en que se entregó, la misma que queda anotada (visto_en): con las dos, la pantalla cuenta lo que falta sin creerle a su reloj y deja de mostrarlo a tiempo.';
+select nucleo.preparar_puerta('empleo.celular_de_postulacion(uuid, uuid)');
+grant execute on function empleo.celular_de_postulacion(uuid, uuid) to coddvisor_app;
+
+-- reemplaza: empleo.contacto_de_postulacion (20270110100000_el_proceso_sigue.sql). Ahora solo llama a empleo.celular_de_postulacion y devuelve su celular, para el servidor publicado. Cuando nadie la llame, se quita en otra migración (BD-15).
+create or replace function empleo.contacto_de_postulacion(p_op_id uuid, p_postulacion uuid) returns text
+  language sql
+  security definer
+  set search_path = pg_catalog, pg_temp
+  as $$ select c.celular from empleo.celular_de_postulacion(p_op_id, p_postulacion) c $$;
+comment on function empleo.contacto_de_postulacion(uuid, uuid) is 'El celular solo, sin hasta cuándo se puede ver: llama a empleo.celular_de_postulacion, con sus mismas reglas y sus mismos errores (RF-TAL-11). Queda para el servidor publicado antes de esa puerta; se quita en otra migración cuando nadie la llame (BD-15).';
 
 -- contraer: la firma de empleo.responder sin la entrevista que vio quien
 -- responde se elimina en la misma migración que crea la nueva (BD-14). Los dos
@@ -176,7 +184,8 @@ begin
       raise exception 'La entrevista cambió desde que se abrió' using errcode = 'CV076';
     end if;
     if v_entrevista.id is not null then
-      if v_entrevista.situacion = 'aceptada' and v_entrevista.inicia_en <= pg_catalog.now() then
+      -- Con la hora de después de esperar: si la espera cruzó la de la entrevista, se hizo.
+      if v_entrevista.situacion = 'aceptada' and v_entrevista.inicia_en <= pg_catalog.clock_timestamp() then
         update empleo.entrevista set situacion = 'realizada' where id = v_entrevista.id;
         insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
           values (nucleo.uuid_nuevo(), p_id, v_postulacion.cuenta_id, 'entrevista_realizada', 'negocio',

@@ -91,6 +91,12 @@ const DE_REVISAR = {
   ...REPETIDA,
   "talento.errores.sin_permiso": "talento.errores.sin_permiso_revisar",
 } as const;
+/** Al responder, CV076 dice además que la respuesta no salió. */
+const AL_RESPONDER = {
+  ...DE_REVISAR,
+  ...DE_LA_POSTULACION,
+  "talento.errores.entrevista_cambio": "talento.errores.no_se_respondio",
+} as const;
 const DE_LEER = {
   ...DE_REVISAR,
   ...DE_LA_POSTULACION,
@@ -837,7 +843,7 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
       );
       return f?.situacion ?? null;
     });
-    if (es(r)) return fallar(r.fallo, { ...DE_REVISAR, ...DE_LA_POSTULACION });
+    if (es(r)) return fallar(r.fallo, AL_RESPONDER);
     if (!r.ok) return fallar({ status: 404, clave: "talento.errores.postulacion_no_encontrada" });
     return c.json({ id, situacion: r.ok }, 200);
   });
@@ -1025,8 +1031,8 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         celular: string | null;
         visible_hasta: Date | string;
         visto_en: Date | string;
-      }>("select * from empleo.contacto_de_postulacion($1, $2)", [opId, id]);
-      if (!f) throw new Error("empleo.contacto_de_postulacion no devolvió hasta cuándo se ve");
+      }>("select * from empleo.celular_de_postulacion($1, $2)", [opId, id]);
+      if (!f) throw new Error("empleo.celular_de_postulacion no devolvió hasta cuándo se ve");
       return f;
     });
     if (es(r)) return fallar(r.fallo, DEL_NEGOCIO);

@@ -68,7 +68,7 @@ describe("RF-TAL-14: responder mientras la entrevista cambia", () => {
     );
     expect(propuso.status, await propuso.clone().text()).toBe(201);
     expect(respondio.status).toBe(409);
-    expect((await problema(respondio)).clave).toBe("talento.errores.entrevista_cambio");
+    expect((await problema(respondio)).clave).toBe("talento.errores.no_se_respondio");
     expect(await enQueVa(g, id)).toMatchObject({
       situacion: "me_interesa",
       entrevista: { situacion: "propuesta" },
@@ -87,7 +87,7 @@ describe("RF-TAL-14: responder mientras la entrevista cambia", () => {
     );
     expect(acepto.status, await acepto.clone().text()).toBe(200);
     expect(respondio.status).toBe(409);
-    expect((await problema(respondio)).clave).toBe("talento.errores.entrevista_cambio");
+    expect((await problema(respondio)).clave).toBe("talento.errores.no_se_respondio");
     expect((await enQueVa(g, id)).entrevista?.situacion).toBe("aceptada");
     const [f] = await t.dueno<{ n: number }>(
       "select count(*)::int as n from control.cancelacion_del_negocio where entrevista_id = $1",
