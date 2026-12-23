@@ -262,9 +262,9 @@ manos en alto: lo que hace un gato para alcanzar algo o para pedir juego.
   y el de cerca colgaba antes de subir.
 - **La mano va abierta, con tres dedos** que le dan su borde al contorno. Una
   mano redonda se lee como un guante.
-- **No van iguales, pero casi:** la mano de cerca pasa las orejas y la de lejos
-  queda un poco más abajo. Iguales y quietos se leían como «manos arriba»; muy
-  desparejos, como un brazo más largo que el otro.
+- **No van iguales, pero casi:** las dos manos llegan a la altura de las orejas,
+  la de cerca un poco más arriba. Iguales y quietos se leían como «manos
+  arriba»; muy desparejos, como un brazo más largo que el otro.
 - **Los dos quedan separados de la cabeza.** Pegados a ella, en chico se funden,
   y con una sola mano a la vista el gato parece estar saludando.
 - **El brazo de lejos** nace detrás del pecho. **El de cerca** nace escondido
@@ -286,6 +286,13 @@ sobre el gato erguido no se dejaron leer. Lo que se usó es lo que sí se leyó
 sobre cómo se arma una pata (del hombro al codo, la muñeca y la mano; el codo
 dobla hacia atrás) y sobre el gato que juega (orejas arriba, manos que alcanzan,
 dedos abiertos, cola en alto).
+
+En tres pruebas a ciegas se leyó primero como celebrando, y la silueta sola,
+como un gato sentado con las dos manos en alto. La segunda lectura fue siempre
+la misma: una figura de gato de la suerte. Un gato sentado, de frente y con una
+mano en alto ya es esa figura; aquí van las dos manos y no lleva collar,
+cascabel ni moneda. Lo que le queda a quien lo calque: los brazos todavía se
+leen más de persona que de gato, y a 40 px el gesto se pierde.
 
 **La cabeza** se ladea sobre el cuello, no sobre su centro. Así no se despega
 del pecho, y la sombra que echa sobre él la sigue. Más de cinco grados hacia la

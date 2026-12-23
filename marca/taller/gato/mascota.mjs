@@ -345,8 +345,8 @@ const gatoEchado = (p, { cabezaConLuz = true, animo }) => `<g transform="transla
 // tronco se estira y la cabeza sube. Sin las patas de adelante en el suelo se ve la panza; abajo a la izquierda el
 // contorno se abre, que es el muslo de lejos, y bajo él asoma su pie, más chico. Los brazos son las patas de adelante,
 // casi con su grosor: cada uno sale del hombro, baja al codo, que queda pegado al pecho, y sube por el antebrazo hasta
-// la muñeca, más fina, y la mano abierta, con sus dedos. No van iguales: la mano de cerca pasa las orejas y la de lejos queda a la
-// altura de los ojos. Los dos quedan separados de la cabeza, para que en chico no se peguen a ella. No se para sobre
+// la muñeca, más fina, y la mano abierta, con sus dedos. No van iguales, pero casi: las dos manos llegan a la altura de
+// las orejas, la de cerca un poco más arriba. Los dos quedan separados de la cabeza, para que en chico no se peguen a ella. No se para sobre
 // los talones.
 const CAB_ERGUIDO = { x: 106, y: 76, escala: 1.45, giro: -4 };
 // Entre los dos pies la panza no toca el suelo: su borde de abajo se arquea. Recto, el cuerpo parecía una figura de yeso.
@@ -357,8 +357,8 @@ const redonda = (cx, cy, rx, ry = rx) => `M${redondo(cx - rx)} ${cy}a${rx} ${ry}
 const manoAbierta = (cx, cy, k) => redonda(cx, cy, redondo(17 * k), redondo(14 * k)) + [-11, 0, 11].map((dx, i) => redonda(redondo(cx + dx * k), redondo(cy - (i === 1 ? 14 : 10) * k), redondo(6.6 * k))).join('');
 // Cada brazo arranca escondido: el de lejos, detrás del pecho, y el de cerca, debajo de la cabeza. Se afina hasta la
 // muñeca, y la mano es más ancha que ella. Los antebrazos se abren un poco hacia afuera.
-const BRAZO_LEJOS = cinta([[92, 132, 31], [75, 145, 30], [56, 147, 28.5], [41, 135, 27], [33, 117, 26], [29, 99, 24.5], [28, 84, 22]]) + manoAbierta(28, 69, 0.92);
-const BRAZO_CERCA = cinta([[130, 118, 36], [145, 134, 36], [160, 146, 35.5], [176, 147, 34], [188, 133, 32], [194, 112, 30.5], [196, 90, 28.5], [196, 72, 25]]) + manoAbierta(196, 55, 1.05);
+const BRAZO_LEJOS = cinta([[92, 132, 31], [75, 145, 30], [56, 147, 28.5], [41, 135, 27], [33, 116, 26], [29, 97, 24.5], [28, 82, 22]]) + manoAbierta(28, 67, 0.92);
+const BRAZO_CERCA = cinta([[130, 118, 36], [145, 134, 36], [160, 146, 35.5], [176, 147, 34], [188, 133, 32], [194, 113, 30.5], [196, 93, 28.5], [196, 77, 25]]) + manoAbierta(196, 60, 1.05);
 const piezasErguido = [COLA_EN_ALTO, BRAZO_LEJOS, TRONCO_ERGUIDO, PIE_LEJOS, PATA_ATRAS, ANCA, BRAZO_CERCA];
 
 const defsErguido = (p, cola) => '<defs>' + luzDelIcono(`${p}base`) + luzDelIcono(`${p}cab`, vuelveCabeza(CAB_ERGUIDO)) + filtros(p, DIFUMINADOS) +
@@ -385,7 +385,7 @@ const gatoErguido = (p, { cabezaConLuz = true, animo }) => {
     forma(p, TRONCO_ERGUIDO, SOMBRA, 0.5, 4, 'transform="translate(6 2)"') + forma(p, ANCA, SOMBRA, 0.5, 4, 'transform="translate(6 2)"')) +
   dentro(p, 'cola', difuso(p, 2.5, 0.22, `<path d="${cola.d}" fill="${BRILLO}" mask="url(#${p}colaCerca)"/>`), 'colaClara') +
   // 2. El brazo de lejos, detrás del pecho.
-  base(p, BRAZO_LEJOS) + dentro(p, 'brazo0', luzDelBrazo(p, 0, BRAZO_LEJOS)) + dedos(p, [23, 33], 57.5, 4.5) +
+  base(p, BRAZO_LEJOS) + dentro(p, 'brazo0', luzDelBrazo(p, 0, BRAZO_LEJOS)) + dedos(p, [23, 33], 55.5, 4.5) +
   // 3. El tronco, estirado: la panza queda a la vista. Abajo gira hacia el suelo y el lomo se aleja de la luz.
   base(p, TRONCO_ERGUIDO) + dentro(p, 'tronco',
     `<rect x="40" y="170" width="190" height="80" fill="url(#${p}panza)"/>` +
@@ -408,7 +408,7 @@ const gatoErguido = (p, { cabezaConLuz = true, animo }) => {
   `<g mask="url(#${p}hombro)">` + base(p, BRAZO_CERCA) + '</g>' +
   dentro(p, 'brazo1', forma(p, CABEZA, SOMBRA, 0.46, 5, `transform="${enCabeza(CAB_ERGUIDO, 4, 9)}"`) + forma(p, CABEZA, OCLUSION, 0.34, 2, `transform="${enCabeza(CAB_ERGUIDO, 1.5, 3.5)}"`), 'hombro') +
   // Su luz y su sombra propias aparecen recién lejos del hombro: cerca, el brazo todavía es pecho.
-  dentro(p, 'brazo1', luzDelBrazo(p, 1, BRAZO_CERCA), 'hombroLuz') + dedos(p, [190.2, 201.8], 42.5, 5) +
+  dentro(p, 'brazo1', luzDelBrazo(p, 1, BRAZO_CERCA), 'hombroLuz') + dedos(p, [190.2, 201.8], 47.5, 5) +
   // 7. La cabeza del ícono, más arriba, con los ojos de contento.
   cabeza(p, cabezaConLuz, CAB_ERGUIDO, ANIMOS[animo].ojos, ANIMOS[animo].cabeza ?? CABEZA) + '</g>';
 };
