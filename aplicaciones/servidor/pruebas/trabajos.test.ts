@@ -224,7 +224,7 @@ describe("RF-TAL-20: anonimizar_vencidos", () => {
     expect(de(reciente)?.situacion).not.toBe("olvidada");
     // La segunda corrida no encuentra nada.
     expect(await trabajos().de("anonimizar_vencidos").manejar({}, "x")).toBe(
-      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo",
+      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 0 mensajes a Coddvisor",
     );
   });
 });
@@ -307,6 +307,29 @@ describe("RF-TAL-20: la fase de los perfiles no vuelve a empezar en la misma cor
     const anonimizar = lista.find((t) => t.nombre === "anonimizar_vencidos") as DefinicionDeTrabajo;
     await anonimizar.manejar({}, "x");
     expect(llamadas.map((p) => p[2])).toEqual([true, false, false]);
+  });
+});
+
+describe("RF-TAL-47: los mensajes a Coddvisor, en el trabajo de cada noche", () => {
+  it("RF-TAL-47, RF-TAL-20: sigue dando vueltas mientras solo queden mensajes por vaciar, y los cuenta", async () => {
+    const nada = { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0, invitaciones: 0 };
+    const respuestas = [10, 3, 0].map((mensajes) => ({ ...nada, mensajes, cursor: null }));
+    let vuelta = 0;
+    const base: BaseDeEmpleo = {
+      async enTransaccion(fn) {
+        return fn({ consultar: async () => [{ r: respuestas[vuelta++] }] as never[] });
+      },
+    };
+    const lista = trabajosDeEmpleo({
+      base,
+      consultas: {},
+      cola: { encolar: async () => {} },
+      lotes: { negociosPorRevisar: 1, anonimizarPorVuelta: 10, vueltasDeAnonimizar: 5 },
+    });
+    const anonimizar = lista.find((t) => t.nombre === "anonimizar_vencidos") as DefinicionDeTrabajo;
+    expect(await anonimizar.manejar({}, "x")).toBe(
+      "vueltas 3: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 13 mensajes a Coddvisor",
+    );
   });
 });
 

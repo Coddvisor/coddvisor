@@ -66,5 +66,6 @@
   "20270102090000_el_erp_nace_sin_talento.sql": "94301882ba00121588174de0d18151f62579790f7ef7e81def4a79fdeb3fa989",
   "20270106090000_empresa_y_local_por_su_puerta.sql": "45366bfa6c02820ffe00e49fe1cb99ff2a553dda55def0b1a465d7a31938af14",
   "20270111090000_el_nombre_del_local_es_personal.sql": "770b63cee6b0dafe92b8c4721b4226b0fec9ed671af13d50e69d153f0c0586aa",
-  "20270112100000_mirada_de_la_razon_social.sql": "129bcbe059fc7c070ef87bb2772bd6fe0c107fdfb1f6bd889337c04438b03139"
+  "20270112100000_mirada_de_la_razon_social.sql": "129bcbe059fc7c070ef87bb2772bd6fe0c107fdfb1f6bd889337c04438b03139",
+  "20270114090000_contacto_para_responder.sql": "23919a15c6008ca44a742427d613fb5dc4466557d9c1b3913bb2d3593882df88"
 }

@@ -169,6 +169,8 @@ export interface DosNegocios {
   camino: Camino;
   /** El caso de la cola del equipo que abrió el reporte del aviso de B. */
   caso: string;
+  /** Lo que la persona de B le escribió a Coddvisor (R39): solo lo lee el equipo. Vacío en una base de antes. */
+  mensajeACoddvisor: { id: string; texto: string } | null;
   /** Lo propio de B: lo que A nunca debe ver. */
   marcasDeB: string[];
   /** Lo de B que está a la vista de todos en el aviso público. */
@@ -247,6 +249,25 @@ const conTiemposDeSesion = async (db: PGlite) =>
       "select to_regclass('identidad.sesion_del_negocio') is not null as si",
     )
   ).rows[0]?.si === true;
+
+/** Lo que una persona le escribe a Coddvisor, si la base ya lo tiene (R39). */
+async function mensajeA(db: PGlite, cuenta: string): Promise<{ id: string; texto: string } | null> {
+  const hay = await db.query<{ hay: boolean }>(
+    "select to_regclass('control.mensaje_a_coddvisor') is not null as hay",
+  );
+  if (!hay.rows[0]?.hay) return null;
+  const texto = marca("Le escribe a Coddvisor");
+  await enPersona(db, cuenta, () =>
+    db.query("select empleo.escribir_a_coddvisor(gen_random_uuid(), 'XA', 'una_consulta', $1)", [
+      texto,
+    ]),
+  );
+  const r = await db.query<{ id: string }>(
+    "select id from control.mensaje_a_coddvisor where cuenta_id = $1",
+    [cuenta],
+  );
+  return { id: r.rows[0]?.id as string, texto };
+}
 
 export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const datosDeA = { nombre: marca("Negocio A"), ruc: marca("RUC A"), direccion: marca("Calle A") };
@@ -418,6 +439,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     deQuienBloquea,
     ...marcasDe(bloquea),
   ];
+  const mensajeACoddvisor = await mensajeA(db, pDeB.cuenta);
   const ids = [
     a.negocio,
     a.cuenta,
@@ -454,6 +476,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     caso,
     ...primerosAvisos,
     ...cobro.idsDeB,
+    ...(mensajeACoddvisor ? [mensajeACoddvisor.id] : []),
     crypto.randomUUID(),
   ];
   return {
@@ -467,7 +490,10 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     deB,
     sinPostular,
     caso,
-    marcasDeB,
+    mensajeACoddvisor,
+    marcasDeB: mensajeACoddvisor
+      ? [...marcasDeB, mensajeACoddvisor.id, mensajeACoddvisor.texto]
+      : marcasDeB,
     // El nombre del negocio sale en su aviso público: lo ve todo el mundo.
     publicasDeB: [datosDeB.nombre],
     direccionDeB: datosDeB.direccion,
@@ -560,6 +586,9 @@ async function textosDelCamino(
     "empleo.cerrar_aviso.p_desde": "publicado",
     // Retirar desde lo que vio la persona (R8): si ya cambió, responde cómo está.
     "empleo.retirar_postulacion.p_desde": "enviada",
+    // Escribirle a Coddvisor: un asunto de su lista y un texto del largo que pide (R39).
+    "empleo.escribir_a_coddvisor.p_asunto": "una_consulta",
+    "empleo.escribir_a_coddvisor.p_texto": "Una consulta de prueba",
     p_toque: "me_interesa",
     p_modalidad: "por_llamada",
     p_permiso: "talento.revisar_postulantes",
