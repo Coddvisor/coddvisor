@@ -135,9 +135,10 @@ Las marcadas con * son nuevas.
   y que la persona declare que tiene carné de sanidad (R18, T19). No frena construir.
 - **Un millón de postulaciones:** cada copia crece alrededor de 1 KB, que es cerca de
   1 GB más. Se lee por su número y no pide un índice nuevo. Es una estimación.
-- **Otras rondas en lo mismo:** la #724 cambia `perfil.tsx` y `aviso.tsx` y va antes; R41
-  cambia la ficha del negocio, y por eso la ficha sale a su propia pieza; R21 (#723)
-  también redefine el olvido. Cada migración parte de lo que haya en `main`.
+- **Otras rondas en lo mismo:** R41 cambia la ficha del negocio, y por eso la ficha sale
+  a su propia pieza; R21 también redefine el olvido y postular, y R47 cambia cómo se
+  entra. La #724 y la #723, que tocaban lo mismo, ya están en `main`. Cada migración
+  parte de lo que haya en `main`.
 
 ## Qué no cambia
 

@@ -9,9 +9,9 @@ el módulo. La propuesta está en
 Los datos son de ejemplo y se guardan solo en el navegador de quien lo abre. Los
 negocios y las personas son inventados. **Ya no se publica** (ronda R9):
 `talento.coddvisor.com` es de la web real, y esta maqueta queda como diseño de
-referencia. `npm run verificar` la sigue revisando con dos
-pruebas: sus palabras (`sistema/herramientas/palabras-de-talento.test.mjs`) y
-la red de pantallas (abajo).
+referencia. `npm run verificar` todavía revisa sus palabras
+(`sistema/herramientas/palabras-de-talento.test.mjs`) y dónde usa el ámbar
+(`sistema/herramientas/ambar-de-talento.test.mjs`).
 
 ## Cómo abrirlo
 
@@ -26,31 +26,14 @@ Y en el navegador: <http://localhost:8080/prototipos/talento/>
 Hace falta abrirlo desde la raíz, porque usa los colores de
 `marca/colores.css` y las medidas de `sistema/diseno/medidas.css`.
 
-## La red de pantallas
+## Sin red de pantallas
 
-Antes de cambiar cómo se ve una pantalla, corra la red, desde `sistema/`:
-
-```bash
-node --test herramientas/pantallas-de-talento.test.mjs
-```
-
-Abre el prototipo en Chrome, del ancho de un celular, con cada cuenta de ejemplo
-y cada caso de primer día: 310 pantallas en unos segundos. En cada una anota lo
-que la persona puede hacer (sus botones, sus formularios y sus enlaces) y lo
-compara con `sistema/herramientas/pantallas-de-talento.json`. Falla si una
-pantalla perdió o ganó algo, si lanza un error o no encuentra un archivo, si
-queda en blanco o si algo se sale del ancho del celular. También corre dentro de
-`npm run verificar`.
-
-Si el cambio quita o agrega algo a propósito, anote la lista de nuevo. La
-diferencia queda a la vista en la solicitud de revisión:
-
-```bash
-ANOTAR=1 node --test herramientas/pantallas-de-talento.test.mjs
-```
-
-Hace falta Chrome instalado, o la variable `CHROME` con su ruta. Lo que se abre
-en un diálogo todavía no se recorre.
+Hasta el 23-dic-2026, dos grupos de pruebas de `sistema/` abrían este prototipo
+en Chrome en cada solicitud: la red de pantallas y la de sus requerimientos. Se
+retiraron porque ya no se publica: lo que la gente usa es la web real
+(`aplicaciones/talento`), con sus propias pruebas. Si algún día se vuelve a
+cambiar aquí una pantalla, están en la historia de Git, en
+`sistema/herramientas/pantallas-de-talento.test.mjs`.
 
 ## Publicarlo
 

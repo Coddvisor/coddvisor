@@ -41,7 +41,8 @@ antes, la regla no decía quién del equipo, ni qué pasa con un negocio de
 Talento o con quien abre un segundo negocio.) Desde Coddvisor Talento no cambia: entrar con Google crea solo la
 cuenta, sin invitación, y el negocio nace al publicar su primer aviso
 (RF-TAL-02); si Google no responde, se dice en palabras del dueño y se deja
-reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
+reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.) A Talento se entra también
+con un código al correo, que crea solo la cuenta (RF-TAL-55; cambio del 23-dic-2026, R47).
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -403,7 +404,9 @@ un negocio no trae integrantes de otro negocio.
 
 **De fábrica.** Sin pedido aceptado por las dos partes, nadie entra a otro
 sistema. Por pedido solo se dan los roles de solo cifras y de revisar; el de
-administrar solo por el flujo revisado. Pide, acepta y suspende quien tiene el permiso de administrar el
+administrar nunca por un pedido: solo por el flujo revisado o, en Talento, por
+invitación (RF-TAL-52). (Cambio del 23-dic-2026, R44, aprobado por FA: antes, solo
+por el flujo revisado.) Pide, acepta y suspende quien tiene el permiso de administrar el
 equipo de Coddvisor en ese sistema. Los pedidos vencen a los 7 días, el tope
 es de 10 por día y por sistema, un pedido rechazado espera 24 horas para
 repetirse y las anotaciones se guardan 2 años después de que la persona sale
@@ -586,7 +589,7 @@ es del equipo, su panel se cierra. Desde ese momento la persona ve a quién se l
 acceso con esa app, negocio por negocio. Quitar un acceso, vender y cobrar no
 esperan nunca. El sistema y Coddvisor Talento tienen cada uno su app, con las mismas
 reglas, y los avisos llegan también al correo cuando exista quien los entregue.
-(Requerimiento nuevo del 23-dic-2026, a aprobar en su solicitud. Antes bastaba una
+(Requerimiento nuevo del 23-dic-2026, aprobado por FA ese día. Antes bastaba una
 sesión abierta para anotar la primera app, y no estaba construido cómo recuperarla.)
 
 **De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, con su fecha, y los

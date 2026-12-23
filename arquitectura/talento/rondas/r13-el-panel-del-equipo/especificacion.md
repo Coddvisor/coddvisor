@@ -110,7 +110,8 @@ administrador del repositorio, y suman a la estimación de la ola.
   que llega y la revisión de la firma de SUNAT. Va en su propia ronda
   (decidido el 10-dic-2026). Esta ronda deja el lugar para su plazo y su caso.
 - **Cambiar la lista del equipo desde el panel.** Sigue en manos de un
-  administrador del repositorio.
+  administrador del repositorio. (Cambio del 23-dic-2026: la cambia R44,
+  `../r44-el-equipo-se-invita/`.)
 - **Alargar el plazo de la Ficha RUC** a un negocio. Es parejo para todos.
 - **Un servicio de analítica de afuera**, gratis o pagado. Si alguna vez hace
   falta, lo decide un administrador.
@@ -218,3 +219,6 @@ Ninguna: se aclararon el 10-dic-2026.
   fin. Con la prueba, el estado «es del equipo y ya dio su segundo paso» se
   decide por las partes de su rol (`cuenta.partesDelEquipo`) y la manda a la
   primera parte que su rol ve.
+- (Cambio del 23-dic-2026, R44.) «Quién ve el panel» y «Equipo de Coddvisor» son
+  una sola pantalla, `/equipo/personas`. La que llegue primero la crea: si es R44,
+  T27 solo le suma lo que leyó y decidió cada persona.

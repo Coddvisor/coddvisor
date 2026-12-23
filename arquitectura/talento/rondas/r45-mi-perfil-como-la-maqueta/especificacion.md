@@ -54,7 +54,8 @@ Las preguntas de la brújula (sección 20):
    - El distrito se busca escribiendo unas letras y se elige de la lista oficial
      del país. Quien ya lo había escrito a mano lo sigue viendo y puede postular;
      la pantalla le pide elegirlo. Si la lista no carga, se escribe como hoy.
-   - El correo se muestra y no se cambia: es el de su cuenta de Google.
+   - El correo se muestra y no se cambia aquí: es el de su cuenta, la de Google o el
+     que usó para entrar (R47).
    - Cada dato dice quién lo ve. Del celular: solo un negocio con el que aceptó
      una entrevista.
 3. **Qué trabajo busca.** Se tocan hasta 5 oficios. En la misma tarjeta van sus

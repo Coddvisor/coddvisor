@@ -370,8 +370,8 @@ cuando el paso 12 la necesite (fila 35). Lo reparte `destinos.ts` (decisión
   para el flujo que exporta cada hora; en el entorno `talento`, donde corre la
   parte 2 de restaurar, la misma conexión, lo que lee la lista en
   `coddvisor-copias` y la que toma el rol `coddvisor_trabajos`
-  (`BASE_DE_DATOS_URL_TRABAJOS`, la de `coddvisor_entrada_vigia`, que hoy
-  falta: paso 2 de `bases-por-producto.md`). A7
+  (`BASE_DE_DATOS_URL_TRABAJOS`, la de `coddvisor_entrada_vigia`, que está
+  desde el 23-dic-2026: paso 2 de `bases-por-producto.md`). A7
   (`CODDVISOR_COPIA_TALENTO_CONEXION`), cuando A2 esté hecho.
 - **A4. Las preguntas al abogado:** si un encargado puede aceptar por el
   negocio (decisión 9); si publicar la versión nueva con fecha futura basta
