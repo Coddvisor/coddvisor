@@ -15,14 +15,14 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   aprobar. Cumple: RNF-SEG-01.
   Hecho cuando: el plan dice qué encontró el arquitecto y qué se hizo.
   (hecha por FA, 2026-12-23)
-- [ ] T2 `GET /api/negocios` en su propio montaje, que `rutasDeLaSesion`
+- [x] T2 `GET /api/negocios` en su propio montaje, que `rutasDeLaSesion`
   reutiliza, y montada en Talento. Prueba primero: «con dos negocios vienen
   los dos, con el rol de cada uno y el último usado primero, también después
   de salir y volver a entrar; no viene uno donde la suspendieron ni el de otra
   persona; sin sesión, 401». Necesita: T1. Cumple: RF-TAL-02, RF-TAL-18,
   RNF-SEG-01.
   Hecho cuando: esa prueba pasa y las rutas de la sesión del sistema de
-  gestión siguen pasando sin cambiarlas.
+  gestión siguen pasando sin cambiarlas. (hecha por FA, 2026-12-23)
 - [ ] T3 `negocioPorElegir` en `GET /api/cuenta`, optativo: el sistema de
   gestión no lo manda. Prueba primero: «con dos es
   verdadero y no se elige ninguno; con uno entra y es falso; sin ninguno es

@@ -21,8 +21,13 @@ export { respuestaDeProblema } from "./problema.ts";
 export { PREFIJO_DEL_REGISTRO, resumenDelFallo } from "./registro.ts";
 export type { AlEntrarAlNegocio, DependenciasDeIdentidad } from "./rutas.ts";
 export { lectorDeSesion, rutasDeIdentidad } from "./rutas.ts";
-export type { DependenciasDeLaSesion } from "./rutas-de-la-sesion.ts";
-export { DIAS_DE_UN_BORRADOR, llaveDeBorradores, rutasDeLaSesion } from "./rutas-de-la-sesion.ts";
+export type { DependenciasDeLaSesion, DependenciasDeNegocios } from "./rutas-de-la-sesion.ts";
+export {
+  DIAS_DE_UN_BORRADOR,
+  llaveDeBorradores,
+  rutasDeLaSesion,
+  rutasDeNegocios,
+} from "./rutas-de-la-sesion.ts";
 export type { DependenciasDeModulos } from "./rutas-de-modulos.ts";
 export { rutasDeModulos } from "./rutas-de-modulos.ts";
 export { codigoDelPaso, deBase32, pasoDe } from "./segundo-paso.ts";

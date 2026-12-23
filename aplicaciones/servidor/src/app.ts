@@ -13,6 +13,7 @@ import {
   lectorDeSesion,
   respuestaDeProblema,
   rutasDeIdentidad,
+  rutasDeNegocios,
 } from "@coddvisor/identidad/servidor";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { alFallar, SIN_CACHE } from "./al-fallar.ts";
@@ -134,6 +135,8 @@ export function crearApp({
     }),
   );
   const sesion = lectorDeSesion(auth);
+  // La lista para elegir en qué negocio entrar (R24).
+  app.route("/", rutasDeNegocios({ base: conexion, portero, sesion }));
   app.route(
     "/",
     rutasDeEmpleo({
