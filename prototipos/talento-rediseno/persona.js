@@ -126,6 +126,9 @@
       <div class="bloque" style="gap:8px"><p><b>${cerca}</b></p><p class="chico medio">El local queda dentro del círculo de ${radio} m, no necesariamente en el centro. Así usted ve si le queda cerca sin que se publique la puerta del negocio. La dirección exacta se ve cuando usted acepta una entrevista en el local.</p>
         <div><a class="btn btn-3 btn-chico" href="${C.enlaceZona(s)}" target="_blank" rel="noopener">${ic('pin')}Ver la zona en Google Maps</a></div></div></div>`;
   }
+  // RF-TAL-04 (R29): debajo del nombre que escribió el negocio, la razón social que da la SUNAT. Solo la de una empresa: del RUC
+  // de una persona natural no se dice nada.
+  const razonSocial = (n, clase) => (n.ruc && n.razonSocial ? `<p class="${clase}">Razón social en la SUNAT: ${esc(n.razonSocial)}</p>` : '');
   C.detalle = (a, compacto = false) => {
     const E = C.E, n = C.neg(a.negocio), rol = E.rol;
     const post = rol === 'persona' ? suPostulacion(a.id) : null;
@@ -156,6 +159,7 @@
       <div class="det__cab">
         ${compacto ? '' : `<a class="volver" href="#${rol === 'negocio' ? 'mis-avisos' : 'avisos'}">${ic('izq', 'ic-16')}${rol === 'negocio' ? 'Mis avisos' : 'Volver a los avisos'}</a>`}
         <a class="neg-mini" href="#negocio-${n.id}"><span class="avatar avatar-40">${C.iniciales(n.corto)}</span><span><b>${esc(n.nombre)}</b><small>${esc(n.rubro)}, ${esc(C.donde(C.lugar(a)))}${n.ruc ? ', RUC verificado' : ''}</small></span></a>
+        ${razonSocial(n, 'chico medio')}
         <${H}>${esc(a.puesto)}</${H}>
         ${a.resumen ? `<p class="det__resumen">${esc(a.resumen)}</p>` : ''}
         <p class="medio">${esc(a.turno)}. ${esc(a.horario)}.${a.horasSemana ? ` ${C.jornada(a.horasSemana, a.dias)}.` : ''}</p>
@@ -666,7 +670,7 @@
     const E = C.E, n = C.neg(id) || D.negocios[0];
     const abiertos = E.avisos.filter((a) => a.negocio === n.id && !a.estado);
     const sellos = Object.keys(n.sellos).length, sigue = E.sigue.includes(n.id);
-    const cab = `<div class="neg-cab"><span class="avatar avatar-56">${C.iniciales(n.corto)}</span><div><h1>${esc(n.nombre)}</h1><p class="bajada">${esc(n.rubro)} en ${esc(C.yLista([...new Set(C.sedes(n.id).map((x) => x.distrito))]))}. En Talento desde ${esc(n.desde)}.</p>
+    const cab = `<div class="neg-cab"><span class="avatar avatar-56">${C.iniciales(n.corto)}</span><div><h1>${esc(n.nombre)}</h1><p class="bajada">${esc(n.rubro)} en ${esc(C.yLista([...new Set(C.sedes(n.id).map((x) => x.distrito))]))}. En Talento desde ${esc(n.desde)}.</p>${razonSocial(n, 'bajada')}
       <div class="etiquetas">${n.ruc ? `<span class="etiqueta ok">${ic('escudo')}RUC verificado</span>` : `<span class="etiqueta">${ic('escudo')}Aún sin RUC verificado</span>`}<span class="etiqueta">${ic('usuarios')}${n.gente} personas trabajan aquí</span></div></div>
       ${E.rol === 'persona' ? `<button class="btn ${sigue ? 'btn-3' : 'btn-2'}" data-accion="seguir" data-id="${n.id}" aria-pressed="${sigue}">${ic(sigue ? 'check' : 'campana')}${sigue ? 'Lo sigue' : 'Seguir'}</button>` : ''}</div>`;
     const sellosLista = Object.entries(n.sellos).map(([k, v]) => { const s = D.sellos[k]; return `<li>${ic(s.icono, 'ic-16')}<span><b>${s.nombre}.</b> ${esc(s.base.replace(/\{(\w+)\}/g, (_, x) => v[x]))}.</span></li>`; }).join('');
@@ -924,7 +928,7 @@
     },
     aviso: {
       mejora: ['Arriba, un resumen del puesto en una frase.', 'Seis bloques con la misma forma, en el orden en que se decide: lo que hará, lo que se lleva a casa, lo que piden, la respuesta, el paso siguiente y el trato.', 'La barra de abajo con «Quiero postular» queda a la vista mientras se lee.'],
-      nuevo: ['«Lo que hará»: las tareas del día, una por línea, con el horario y el distrito.', '«Lo que se lleva a casa»: el sueldo, el pago por hora y los beneficios.', '«Qué le piden»: lo indispensable, lo que suma y lo que se enseña allí. Puede postular siempre.', 'La zona de la sede en un mapa: el círculo, nunca la dirección exacta.'],
+      nuevo: ['«Lo que hará»: las tareas del día, una por línea, con el horario y el distrito.', '«Lo que se lleva a casa»: el sueldo, el pago por hora y los beneficios.', '«Qué le piden»: lo indispensable, lo que suma y lo que se enseña allí. Puede postular siempre.', 'La zona de la sede en un mapa: el círculo, nunca la dirección exacta.', 'RF-TAL-04 (R29): debajo del nombre, «Razón social en la SUNAT» si el RUC es de una empresa. Con RUC de persona natural (Ferretería El Tornillo Feliz) no sale nada.'],
       decidir: ['¿El descuento de pensión muestra ONP y AFP, o solo ONP como referencia?', 'Las fotos del local: ¿las sube el negocio o se toman en la verificación?'],
     },
     postulaciones: {
@@ -959,7 +963,7 @@
     },
     negocio: {
       mejora: ['Se llega desde cada aviso tocando el nombre del negocio.'],
-      nuevo: ['La página pública de cada negocio: quiénes son, cómo responden, sus sellos y sus avisos abiertos.', 'Los sellos dicen de dónde salen.', '«Seguir» a un negocio para saber cuándo publica.'],
+      nuevo: ['La página pública de cada negocio: quiénes son, cómo responden, sus sellos y sus avisos abiertos.', 'Los sellos dicen de dónde salen.', '«Seguir» a un negocio para saber cuándo publica.', 'RF-TAL-04 (R29): la razón social de la SUNAT debajo del nombre, solo si es una empresa.'],
       decidir: ['¿Las fotos pasan por revisión antes de publicarse?'],
     },
     entrar: {
