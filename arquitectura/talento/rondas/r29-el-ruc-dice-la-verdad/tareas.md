@@ -42,10 +42,10 @@ de cada duda. Esperan a que el plan se una a `main`.
   Hecho cuando: pasan la prueba de la ruta «un RUC mal escrito se rechaza igual
   que al abrir» y la de la pantalla «la opción se ve sin avisos enviados y no
   se ve con uno».
-- [ ] T7 Al publicar, el RUC que no existe tiene su texto y el enlace para
+- [x] T7 Al publicar, el RUC que no existe tiene su texto y el enlace para
   corregir. Necesita: T6. Cumple: RF-TAL-04.
   Hecho cuando: la prueba «con un RUC que no está en el padrón, el texto dice
-  que lo revise» pasa, en la ruta y en la pantalla.
+  que lo revise» pasa, en la ruta y en la pantalla. (hecha por FA, 2026-12-22)
 - [ ] T8 La carga del padrón pide antes de leer la lista de RUC de empresa con
   negocio, lee su razón social y la escribe con su hora de mirada, sin
   persona natural, solo si el RUC sigue siendo el del negocio, aunque los

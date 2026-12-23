@@ -127,6 +127,7 @@
   "talento.errores.aviso_cambio": "Otra persona de su equipo cambió este aviso hace un momento. Vuelva a abrirlo para ver lo último y haga su cambio otra vez.",
   "talento.errores.publicar_no_disponible": "Todavía no se pueden publicar avisos desde su país. Su aviso quedó guardado: vuelva a intentarlo más adelante.",
   "talento.errores.ruc_no_habilitado": "Su RUC no figura activo y habido en la SUNAT. Regularícelo y vuelva a publicar.",
+  "talento.errores.ruc_no_encontrado": "No encontramos su RUC en la lista de la SUNAT. Revise que esté bien escrito.",
   "talento.errores.ruc_ya_no_se_corrige": "Ya envió un aviso, así que su RUC no se puede corregir aquí. Escríbanos a soporte.",
   "talento.errores.solo_la_duena_principal": "Solo quien es dueña o dueño principal del negocio puede corregir el RUC.",
   "talento.errores.consulta_ruc_caida": "No pudimos revisar su RUC en este momento. Su aviso quedó guardado: inténtelo otra vez en unos minutos.",

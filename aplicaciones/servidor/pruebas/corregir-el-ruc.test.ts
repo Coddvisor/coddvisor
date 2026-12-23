@@ -40,6 +40,19 @@ const sePuede = async (g: Negocio) =>
     }
   ).sePuedeCorregir;
 
+const avisoDeCaja = (g: Negocio, id: string) => ({
+  id,
+  opId: crypto.randomUUID(),
+  establecimientoId: g.localId,
+  oficio: "caja",
+  puesto: "Cajera o cajero",
+  tareas: "Cobrar y cuadrar la caja.",
+  pideExperiencia: false,
+  opciones: [
+    { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+  ],
+});
+
 const rucDe = async (g: Negocio) =>
   (
     await e.dueno<{ ruc: string }>(
@@ -105,5 +118,28 @@ describe("RF-TAL-02: corregir mi RUC por el servidor", () => {
     const r = await corregir(encargada, rucDePrueba());
     expect(r.status).toBe(403);
     expect(await rucDe(g)).toBe(g.ruc);
+  });
+  it("RF-TAL-04: con un RUC que no está en la lista, publicar dice que lo revise y se puede corregir", async () => {
+    const g = await negocio(e);
+    // Como un RUC guardado mal antes de que se revisara al registrar.
+    await e.dueno(
+      "update nucleo.empresa set identificador_tributario = '20000000000' where tenant_id = $1",
+      [g.negocioId],
+    );
+    const id = crypto.randomUUID();
+    const guardado = await g.n.pedir("/api/talento/avisos", {
+      method: "POST",
+      body: JSON.stringify(avisoDeCaja(g, id)),
+    });
+    expect(guardado.status, await guardado.clone().text()).toBe(201);
+
+    const r = await g.n.pedir(`/api/talento/avisos/${id}/publicar`, {
+      method: "POST",
+      body: JSON.stringify({ opId: crypto.randomUUID() }),
+    });
+
+    expect(r.status).toBe(422);
+    expect((await problema(r)).clave).toBe("talento.errores.ruc_no_encontrado");
+    expect(await sePuede(g)).toBe(true);
   });
 });

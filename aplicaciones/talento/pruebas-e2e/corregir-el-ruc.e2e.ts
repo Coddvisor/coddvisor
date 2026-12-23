@@ -1,7 +1,8 @@
 // RF-TAL-02 (R29, T6 y T12): quien registró su negocio con un RUC que no era el
 // suyo lo corrige en Mi cuenta. La pantalla rechaza uno mal escrito junto al
 // campo, guarda el bueno limpio y deja de ofrecer la corrección cuando el
-// negocio ya envió un aviso.
+// negocio ya envió un aviso. Cubre también RF-TAL-04: al publicar con un RUC
+// que no está en la lista, el error lleva a corregirlo.
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, test } from "@playwright/test";
@@ -45,6 +46,16 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
   await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
+
+  // Ese RUC no está en la lista de la SUNAT: publicar lo dice y lleva a corregirlo.
+  await alServidor("/__prueba/ruc", { ruc: equivocado, situacion: "no_existe" });
+  await page.goto("/avisos/nuevo");
+  await page.getByLabel(texto("talento.editor.puesto")).fill("Ayudante de bodega");
+  await page.getByLabel(texto("talento.editor.sueldo")).fill("1500");
+  await page.getByLabel(texto("talento.editor.horas")).fill("48");
+  await page.getByLabel(texto("talento.editor.dias")).fill("6");
+  await page.getByRole("button", { name: texto("talento.editor.publicar") }).click();
+  await expect(page.getByText(texto("talento.errores.ruc_no_encontrado"))).toBeVisible();
 
   await page.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") }).click();
   await expect(page).toHaveURL(/\/corregir-ruc$/);

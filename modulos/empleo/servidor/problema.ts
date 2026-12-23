@@ -58,7 +58,14 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV045":
       return { status: 409, clave: "talento.errores.aviso_no_se_cambia" };
     case "CV046":
-      return con({ status: 422, clave: "talento.errores.ruc_no_habilitado" });
+      // Un RUC que no está en la lista casi siempre está mal escrito: se dice distinto (R29).
+      return con({
+        status: 422,
+        clave:
+          detalle?.[0] === "no_existe"
+            ? "talento.errores.ruc_no_encontrado"
+            : "talento.errores.ruc_no_habilitado",
+      });
     case "CV047":
       return con({ status: 422, clave: "talento.errores.opcion_incompleta" });
     case "CV048":
