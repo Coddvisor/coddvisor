@@ -61,7 +61,10 @@ export interface DatosDeLaRuta {
    * El ancho «comun» es de estas páginas: la cabecera se angosta con él.
    */
   readonly portada?: true;
-  /** Ella misma dice que entró otra cuenta en otra pestaña (el perfil): no se esconde mientras llega lo suyo. */
+  /**
+   * Ella misma dice que entró otra cuenta en otra pestaña (el perfil, el registro de un negocio): no se esconde
+   * mientras llega lo suyo, y lo escrito sigue ahí si la cuenta es la misma.
+   */
   readonly diceSiCambio?: boolean;
 }
 
