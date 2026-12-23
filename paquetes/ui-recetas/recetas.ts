@@ -98,10 +98,10 @@ export const botonDeGoogle = tv({
 
 /**
  * Una pestaña de la barra de abajo del teléfono (EX-26): su ícono sobre su nombre, a todo lo alto de la
- * barra. La marcada va en tinta y con su raya arriba, para no decirlo solo con el color (EX-18). Con la
- * letra tan grande que los tres nombres no caben, solo se ve el de la marcada: las otras quedan con su
- * ícono, y su nombre lo dice el lector de pantalla. La comparten los enlaces de la barra y el botón de la
- * cuenta, que es la última.
+ * barra. La marcada va en tinta y con su raya arriba, para no decirlo solo con el color (EX-18). En la
+ * barra de nombres largos (lo dice el Marco, `data-nombres-largos`), con la letra tan grande que no caben,
+ * solo se ve el de la marcada: las otras quedan con su ícono, y su nombre lo dice el lector de pantalla. La
+ * comparten los enlaces de la barra y el botón de la cuenta, que es la última.
  */
 const PESTANA = [
   // Sin min-w-0: la pestaña mide por lo menos su palabra más larga, y las otras le ceden sitio.
@@ -109,7 +109,8 @@ const PESTANA = [
   "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
   // Un nombre largo, o con la letra grande, usa dos líneas: cortado no se entiende.
   "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
-  "max-tabbar:not-aria-[current=page]:min-w-0 max-tabbar:not-aria-[current=page]:[&>span]:sr-only",
+  "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:min-w-0",
+  "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:[&>span]:sr-only",
   "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
   "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
   "aria-[current=page]:text-foreground aria-[current=page]:before:block",
@@ -196,7 +197,7 @@ export const marco = tv({
     // El texto de la acción: en el teléfono queda el ícono, y el nombre para el lector de pantalla.
     textoDeLaAccion: "max-tablet:sr-only",
     barra: [
-      "desktop:hidden fixed inset-x-0 bottom-0 z-10 flex h-tabbar",
+      "group/barra desktop:hidden fixed inset-x-0 bottom-0 z-10 flex h-tabbar",
       "border-t border-border bg-background text-foreground",
     ],
     pestana: PESTANA,

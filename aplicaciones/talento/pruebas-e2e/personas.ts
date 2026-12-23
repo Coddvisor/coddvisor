@@ -244,6 +244,7 @@ export const PERSONAS = {
     correo: "persona-con-letra-grande@example.com",
     nombre: "Persona del Marco",
   },
+  duenaLetraGrande: { correo: "duena-con-letra-grande@example.com", nombre: "Dueña del Marco" },
   duenaMarco: { correo: "duena-del-marco@example.com", nombre: "Dueña del Marco" },
   duenaQueInvita: { correo: "duena-que-invita-en-el-marco@example.com", nombre: "Dueña del Marco" },
   duenaDosLados: { correo: "duena-con-los-dos-lados@example.com", nombre: "Dueña del Marco" },

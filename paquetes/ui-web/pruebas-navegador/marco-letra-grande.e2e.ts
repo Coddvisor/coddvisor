@@ -1,7 +1,8 @@
 // El marco con la letra grande del teléfono (RF-TAL-19, EX-18; WCAG 1.4.4 y 1.4.10): a 360 px y con
-// la letra al 150 %, nada se sale de lado y los nombres del menú se leen enteros. Con la letra tan grande que
-// los tres nombres ya no caben (R36), la barra de abajo dice el de la página donde está la persona y las otras
-// pestañas quedan con su ícono: ninguna se sale de la pantalla ni pierde su nombre para quien la oye.
+// la letra al 150 %, nada se sale de lado y los nombres del menú se leen enteros. En la barra de abajo se leen
+// siempre los tres nombres de la visita y del negocio. Los de quien busca trabajo no caben con la letra tan grande
+// («Mis postulaciones»): esa barra dice el de la página donde está la persona y las otras pestañas quedan con su
+// ícono (R36). Ninguna se sale de la pantalla ni pierde su nombre para quien la oye.
 import { expect, test } from "@playwright/test";
 import { abrir } from "./historias.ts";
 
@@ -77,8 +78,8 @@ test("RF-TAL-19: con la letra normal, la cabecera del teléfono sigue en una fil
   }
 });
 
-/** Lo que se sale o se corta en la barra de abajo, con cada pestaña marcada por turno. */
-const loQueNoCabeEnLaBarra = () => {
+/** Lo que se sale o se corta en la barra de abajo, con cada pestaña marcada por turno, y el nombre que falta. */
+const loQueNoCabeEnLaBarra = (seLeenTodas: boolean) => {
   const faltas: string[] = [];
   const barra = document.querySelector("[data-barra-de-abajo]");
   const pestanas = [...(barra?.querySelectorAll(":scope > a, button[aria-expanded]") ?? [])];
@@ -105,25 +106,29 @@ const loQueNoCabeEnLaBarra = () => {
       else if (aLaVista(nombre)) {
         if (nombre.scrollHeight > nombre.clientHeight + 2)
           faltas.push(`${donde}, ${dice} se corta`);
-      } else if (p === marcada) faltas.push(`${donde}, no se lee su nombre`);
+      } else if (seLeenTodas || p === marcada) faltas.push(`${donde}, no se lee ${dice}`);
     }
   }
   return faltas;
 };
 
-for (const historia of ["LaVisita", "QuienBuscaTrabajo", "ElNegocio"]) {
-  test(`RF-TAL-19, EX-18: con la letra del navegador al 150 % y al doble, ninguna pestaña de la barra se sale (${historia})`, async ({
+for (const [historia, seLeenTodas] of [
+  ["LaVisita", true],
+  ["QuienBuscaTrabajo", false],
+  ["ElNegocio", true],
+] as const) {
+  test(`RF-TAL-19, EX-18: con la letra del navegador al 150 % y al doble, ninguna pestaña de la barra se sale${seLeenTodas ? " y se leen todas" : ""} (${historia})`, async ({
     page,
   }) => {
     const cdp = await page.context().newCDPSession(page);
     const faltas: string[] = [];
-    for (const letra of [24, 32]) {
+    for (const letra of [24, 28, 32]) {
       // El ajuste del navegador, como quien agranda la letra: cambia también los cortes de la pantalla.
       await cdp.send("Page.setFontSizes", { fontSizes: { standard: letra, fixed: letra } });
       for (const width of [320, 360, 375, 430]) {
         await page.setViewportSize({ width, height: 780 });
         await abrir(page, TITULO, historia);
-        for (const f of await page.evaluate(loQueNoCabeEnLaBarra))
+        for (const f of await page.evaluate(loQueNoCabeEnLaBarra, seLeenTodas))
           faltas.push(`letra ${letra}, a ${width}, ${f}`);
       }
     }

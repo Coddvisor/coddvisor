@@ -742,6 +742,23 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
+  it("RF-TAL-19, EX-18: la barra de abajo se marca solo si, con la letra grande, no le caben sus nombres", () => {
+    const marcada = (extra: Partial<PropsDelMarco>) =>
+      /^<nav[^>]*\sdata-nombres-largos/.test(navs(conMenu(extra))[1] ?? "");
+    const avisos = { texto: "Avisos", href: "/" };
+    const accion = { texto: "Entrar", href: "/entrar" };
+    assert.isFalse(marcada({ pestanas, cuenta }));
+    assert.isFalse(
+      marcada({ pestanas: [avisos, { texto: "Para negocios", href: "/para-negocios" }], accion }),
+    );
+    // Cuenta la palabra más larga de cada nombre, no el nombre entero: usa dos líneas.
+    const suyas = { texto: "Mis postulaciones", href: "/mis-postulaciones" };
+    assert.isTrue(marcada({ pestanas: [avisos, suyas], cuenta }));
+    assert.isFalse(marcada({ pestanas: [suyas], cuenta }));
+    // La cabecera, que solo se ve en la computadora, nunca.
+    assert.notInclude(navs(conMenu({ pestanas: [avisos, suyas], cuenta }))[0], "nombres-largos");
+  });
+
   it("EX-26: sin menú, la página no lleva ninguno, ni la barra de abajo", () => {
     assert.lengthOf(navs(conMenu({})), 0);
   });
