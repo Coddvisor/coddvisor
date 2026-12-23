@@ -29,14 +29,14 @@ pantalla.
 - [x] T6 Buscar puestos por su nombre y por sus otros nombres. Necesita: T3, T5.
   Cumple: RF-TAL-48.
   Hecho cuando: «caj», «CAJ» y «vendedora» encuentran lo suyo en la prueba. (hecha por FA, 2026-12-23)
-- [ ] T7 `CampoConSugerencias`, con su receta y su historia. Parte del que quedó
+- [x] T7 `CampoConSugerencias`, con su receta y su historia. Parte del que quedó
   sin unir en la rama de gastos. Cumple: RF-TAL-48, EX-10.
-  Hecho cuando: la historia lo muestra vacío, con sugerencias y sin resultados.
-- [ ] T8 Su prueba de navegador: teclado, lo que oye un lector de pantalla y
+  Hecho cuando: la historia lo muestra vacío, con sugerencias y sin resultados. (hecha por FA, 2026-12-23)
+- [x] T8 Su prueba de navegador: teclado, lo que oye un lector de pantalla y
   accesibilidad, a 375 y 1280, en claro y en oscuro. Necesita: T7. Cumple:
   RF-TAL-48.
   Hecho cuando: con una sugerencia marcada, Enter la elige y no envía el
-  formulario.
+  formulario. (hecha por FA, 2026-12-23)
 - [x] T9 Multiplicar un `Dinero` por una fracción exacta, con el redondeo a la
   vista. Cumple: RF-TAL-03.
   Hecho cuando: pasan sus límites, también en una moneda sin decimales. (hecha por FA, 2026-12-23)
