@@ -51,6 +51,7 @@ export {
   type PropsDeTitulo,
   pagina,
   panelLateral,
+  papelesDeLaFranja,
   parrafo,
   pastilla,
   pila,

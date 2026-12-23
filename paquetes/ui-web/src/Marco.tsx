@@ -16,6 +16,7 @@ import { Iniciales } from "./Iniciales.tsx";
 import { ProveedorDeMensajes } from "./MensajePasajero.tsx";
 import { type ElementoDelMenu, Menu } from "./Menu.tsx";
 import { EnlaceDeLaPagina, NavegacionDelCatalogo, type Navegar } from "./navegacion.tsx";
+import { Papeles } from "./Papeles.tsx";
 
 export interface EnlaceDelPie {
   readonly texto: string;
@@ -104,7 +105,6 @@ export function Marco({
   const accionEnLaBarra = Boolean(accion && !cuenta);
   const conBarra = pestanas.length > 0 || cuenta !== undefined || accion !== undefined;
   const s = marco({ conLogotipo, conBarra, accionEnLaBarra });
-  const papeles = [s.papel1, s.papel2, s.papel3, s.papel4, s.papel5, s.papel6, s.papel7];
   // Una sola marcada: la de la página; en el teléfono, si no hay, la última.
   const marcada = pestanas.findIndex((p) => p.marcada);
   const ultimaMarcada = marcada === -1;
@@ -164,9 +164,7 @@ export function Marco({
               ) : null}
             </div>
             <div aria-hidden="true" className={s.franja()}>
-              {papeles.map((papel) => (
-                <span key={papel()} className={papel()} />
-              ))}
+              <Papeles />
             </div>
           </header>
           <main id="contenido" tabIndex={-1} className={s.contenido()}>

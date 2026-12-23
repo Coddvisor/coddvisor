@@ -112,6 +112,17 @@ const PESTANA = [
   FOCO,
 ];
 
+/** Los siete papeles de la franja de la marca, en orden (EX-17). Cada receta que la lleva dice su alto y su ancho. */
+export const papelesDeLaFranja = [
+  "flex-1 bg-brand-stripe-1",
+  "flex-1 bg-brand-stripe-2",
+  "flex-1 bg-brand-stripe-3",
+  "flex-1 bg-brand-stripe-4",
+  "flex-1 bg-brand-stripe-5",
+  "flex-1 bg-brand-stripe-6",
+  "flex-1 bg-brand-stripe-7",
+] as const;
+
 /**
  * El marco de cada página (RF-TAL-19, EX-17): la cabecera, un bloque oscuro (data-tema="oscuro" y el
  * papel de la tarjeta, que en oscuro es el cobalto) que abre con la línea privada en su fila delgada y
@@ -152,13 +163,6 @@ export const marco = tv({
     producto:
       "hidden tablet:inline text-card-title-wide font-medium tracking-card-title whitespace-nowrap",
     franja: "flex h-(--line-brand-stripe)",
-    papel1: "flex-1 bg-brand-stripe-1",
-    papel2: "flex-1 bg-brand-stripe-2",
-    papel3: "flex-1 bg-brand-stripe-3",
-    papel4: "flex-1 bg-brand-stripe-4",
-    papel5: "flex-1 bg-brand-stripe-5",
-    papel6: "flex-1 bg-brand-stripe-6",
-    papel7: "flex-1 bg-brand-stripe-7",
     // El menú del lado en la cabecera, desde la computadora; en el teléfono va en la barra de abajo.
     menu: "max-desktop:hidden flex items-center gap-1",
     enlaceDelMenu: [
@@ -989,13 +993,6 @@ export const cartel = tv({
     raiz: "@container block w-full overflow-hidden bg-qr-background text-qr [print-color-adjust:exact]",
     hoja: "flex size-full flex-col font-sans",
     franja: "flex h-[2.4cqw] shrink-0",
-    papel1: "flex-1 bg-brand-stripe-1",
-    papel2: "flex-1 bg-brand-stripe-2",
-    papel3: "flex-1 bg-brand-stripe-3",
-    papel4: "flex-1 bg-brand-stripe-4",
-    papel5: "flex-1 bg-brand-stripe-5",
-    papel6: "flex-1 bg-brand-stripe-6",
-    papel7: "flex-1 bg-brand-stripe-7",
     cuerpo: "flex min-h-0 flex-1 flex-col justify-between gap-[2cqw] px-[7cqw] py-[5.5cqw]",
     encabezado: "text-[6cqw] leading-[1.1] font-medium",
     puesto: "text-[8.5cqw] leading-[1.05] font-medium wrap-break-word line-clamp-2",
@@ -1239,13 +1236,6 @@ export const lema = tv({
   slots: {
     raiz: "flex items-center gap-3",
     franja: "flex shrink-0 w-12 h-(--line-brand-stripe) overflow-hidden rounded-pill",
-    papel1: "flex-1 bg-brand-stripe-1",
-    papel2: "flex-1 bg-brand-stripe-2",
-    papel3: "flex-1 bg-brand-stripe-3",
-    papel4: "flex-1 bg-brand-stripe-4",
-    papel5: "flex-1 bg-brand-stripe-5",
-    papel6: "flex-1 bg-brand-stripe-6",
-    papel7: "flex-1 bg-brand-stripe-7",
   },
 });
 
