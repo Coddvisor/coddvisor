@@ -223,10 +223,18 @@ Ninguna.
   al revisar la solicitud:
   - **Si el registro se queda sin respuesta, la pantalla dice que no lo sabe**
     y conserva lo escrito. Repetirlo no crea otro negocio: si el primero sí se
-    guardó, pasa a Mi cuenta, que lo muestra. Si antes de repetirlo la persona
+    guardó, pasa a Mi cuenta, que lo muestra. También pasa sin tocar nada, si
+    sale a ver su señal y vuelve a la pestaña. Si antes de repetirlo la persona
     cambió otro dato, vale lo que se guardó primero, y ningún mensaje se lo
     dice: haría falta un texto nuevo, y lo decide FA. Si lo que cambió es el
     RUC, quedan dos negocios: elegir entre ellos llega con R24 (RF-TAL-02).
+  - **Lo escrito es de una cuenta.** En un navegador compartido, si en otra
+    pestaña entró otra cuenta, no se registra en la de ella: el formulario
+    queda vacío y lo dice con un texto nuevo («En este navegador entró otra
+    cuenta, y lo que estaba escrito no se registró en ella…»).
+  - **«Corregir mi RUC» dice lo mismo que el registro** si se pierde la
+    respuesta: que no sabe si el RUC se cambió. Antes decía que no se cambió, y
+    a veces sí. El campo mide lo mismo que al registrar, 240 px.
   - **El rótulo de la vista previa va fuera de la tarjeta**, con el peso del
     nombre de un campo, como en el lienzo, pero sin el ojo. La nota de la
     dirección también va fuera, con su candado: la explica, y quien busca
@@ -242,7 +250,10 @@ Ninguna.
     ahí cambia las demás pantallas:
     - Los títulos de los grupos miden 24 px. En el lienzo, los grupos y los
       nombres de los campos van un paso más chicos.
-    - Los textos de apoyo van en tinta. En el lienzo son un poco más claros.
+    - «Aquí registra un local…» va en tinta y su ícono, en gris. En el lienzo,
+      el texto es un poco más claro y el ícono, azul.
+    - El distrito de la vista previa y la nota de la dirección van en el gris de
+      las ayudas. En el lienzo son un poco más oscuros.
     - Las dos columnas se separan 24 px y la del lado mide 360. En el lienzo
       son 48 y 340.
     - En el teléfono, la vista previa y el botón se separan 24 px de lo que
@@ -256,7 +267,11 @@ Ninguna.
     con la página abierta, al abrir el registro la página se recarga una vez. En
     el registro no hay nada escrito todavía, pero lo escrito y sin guardar en Mi
     perfil o en un mensaje, en esa misma pestaña, se pierde sin aviso, como al
-    recargar a mano. Avisarlo pide un texto nuevo, y lo decide FA.
+    recargar a mano. Avisarlo pide un texto nuevo, y lo decide FA. Lo mismo pasa
+    si ese archivo no llega y la persona toca «Intentar otra vez»: primero lo pide
+    de nuevo y, si hay conexión y sigue sin llegar, recarga. En Safari hace falta
+    siempre, porque en la misma página no vuelve a pedir un archivo que falló. Sin
+    conexión no recarga: dice que no hay internet.
   - **Quien tiene otro negocio puede leer que su propio RUC es de otro.** Si el
     RUC ya tiene un negocio, el registro mira si es el de su sesión, el único que
     dice su RUC. Con otro negocio suyo, responde «Ese RUC ya tiene un negocio
@@ -278,6 +293,10 @@ Ninguna.
     respuesta se perdió. Si no, esa misma pregunta sale con el negocio anterior, y
     en vez de llegar a Mi cuenta lee que está en otro negocio. Hoy no pasa: al
     registrar otro, la pestaña queda en el nuevo.
+  - **También para R24:** el registro pregunta quién mira justo antes de enviar, y
+    entre esa pregunta y el envío queda un instante en que podría entrar otra
+    cuenta. Solo lo cierra el servidor: `POST /api/negocios` está en su lista de lo
+    que no compara la persona de la pestaña, y la T13 de R24 no lo cambia.
 - «Trabajos publicados» ya está en el catálogo de textos: ese punto de la
   sección 3 ya se cumple.
 - Lo que `main` trajo el mismo 22-dic-2026, mientras se escribía este plan:
