@@ -133,21 +133,29 @@ describe("cuándo", () => {
   });
 });
 
+/** La entrada de la raíz del monorepo: la de npm que cubre «/». */
+function entradaDeLaRaiz() {
+  const raiz = leerDependabot(leer(".github/dependabot.yml")).find(
+    (e) => e.ecosistema === "npm" && e.carpetas.includes("/"),
+  );
+  if (!raiz) throw new Error(".github/dependabot.yml no tiene la entrada de npm para «/».");
+  return raiz;
+}
+
 describe("EX-19: Expo, React Native y React suben juntos", () => {
   // «La app arranca», decisión 5: si React sube solo a otra versión menor, el
   // motor de React Native queda en la anterior y la app se rompe al abrir.
-  const raiz = leer(".github/dependabot.yml").split(/^ {2}- package-ecosystem: /m)[1] ?? "";
-  const grupos = raiz.slice(raiz.indexOf("    groups:\n"), raiz.indexOf("    ignore:\n"));
-  const grupo = /^ {6}expo-y-react:\n((?: {8}.*\n)+)/m.exec(grupos)?.[1] ?? "";
+  const grupos = entradaDeLaRaiz().grupos;
+  const grupo = grupos.find((g) => g.nombre === "expo-y-react");
 
   it("EX-19: la entrada de la raíz tiene su propio grupo, antes que el de menores y parches", () => {
-    expect(grupo, "falta el grupo expo-y-react").not.toBe("");
-    // Dependabot pone cada paquete en el primer grupo que lo nombra.
-    expect(grupos.indexOf("expo-y-react:")).toBeLessThan(grupos.indexOf("menores-y-parches:"));
+    expect(grupo, "falta el grupo expo-y-react").toBeDefined();
+    const nombres = grupos.map((g) => g.nombre);
+    expect(nombres.indexOf("expo-y-react")).toBeLessThan(nombres.indexOf("menores-y-parches"));
   });
 
   it("EX-19: el grupo junta todos los paquetes de Expo, React Native y React", () => {
-    const patrones = [...grupo.matchAll(/^ {10}- "?([^"\n]+)"?$/gm)].map((m) => m[1]);
+    const patrones = grupo?.patrones ?? [];
     for (const p of [
       "expo",
       "expo-*",
@@ -170,7 +178,7 @@ describe("EX-19: Expo, React Native y React suben juntos", () => {
   });
 
   it("EX-19: el grupo lleva también las versiones mayores: Expo sube de mayor con React Native", () => {
-    expect(grupo).not.toMatch(/update-types:/);
+    expect(grupo?.tipos).toBeNull();
   });
 });
 

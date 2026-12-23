@@ -224,6 +224,17 @@ export function partesDeVersion(version: string): [number, number, number] | und
   return partes ? [Number(partes[1]), Number(partes[2]), Number(partes[3])] : undefined;
 }
 
+/** ¿Es un paquete de Expo? Por su nombre: «expo», «expo-router», «@expo/metro-runtime», «jest-expo». */
+export const esDeExpo = (nombre: string): boolean => /(^|[@/-])expo([/-]|$)/.test(nombre);
+
+/** Paquetes de Expo que no llevan el número de su línea, y por qué. */
+export const CON_SU_PROPIO_NUMERO: Readonly<Record<string, { readonly motivo: string }>> = {
+  "@expo/fingerprint": { motivo: "lleva su propio número: Expo 58 pide el 0.22" },
+  "@expo/repack-app": {
+    motivo: "no es de ninguna línea: Expo no lo nombra en su bundledNativeModules.json",
+  },
+};
+
 /**
  * ¿La versión es la que pide Expo? Su bundledNativeModules.json pide de dos
  * formas: la exacta («0.88.1» es esa y ninguna otra) y «~» («~58.0.16» es ese
