@@ -16,7 +16,9 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
--- Traba de una vez las dos tablas que cambia: si una está ocupada, se deshace y se reintenta.
+-- Traba de una vez lo que toca, antes de rellenar nada: si algo está ocupado, se deshace y se reintenta.
+-- La clave de la entrevista a su local pide este candado sobre los locales.
+lock table nucleo.establecimiento in share row exclusive mode;
 lock table empleo.postulacion, empleo.entrevista in access exclusive mode;
 
 -- ---------------------------------------------------------------------------
@@ -38,7 +40,7 @@ create function empleo.el_proceso_sigue(p_negocio uuid, p_aviso uuid) returns bo
                         and r.motivo_de_entrada in ('primer_aviso', 'aviso_retirado')
                         and r.situacion = 'pendiente' and r.estado = 'activo')
   $$;
-comment on function empleo.el_proceso_sigue(uuid, uuid) is 'Si el proceso de quien está en Me interesa sigue en un aviso (RF-TAL-23, RF-TAL-11): la última consulta del RUC del negocio dice activo_y_habido, el equipo no tiene el aviso retirado y no espera su revisión. No mira si el aviso está publicado, cerrado o vencido: cerrado o vencido, sigue. Sin una consulta del RUC, falso. Solo lee control y lo público, así que vale con el negocio o con la persona abiertos. La llaman empleo.proponer_entrevista, empleo.aceptar_entrevista y empleo.contacto_de_postulacion; toda puerta que entregue el celular o la dirección de una cita la usa. La aplicación no la ejecuta.';
+comment on function empleo.el_proceso_sigue(uuid, uuid) is 'Si el proceso de quien está en Me interesa sigue en un aviso (RF-TAL-23, RF-TAL-11): la última consulta del RUC del negocio dice activo_y_habido, el equipo no tiene el aviso retirado y no espera su revisión. No mira si el aviso está publicado, cerrado o vencido: cerrado o vencido, sigue. Sin una consulta del RUC, falso. Solo lee control y lo público, así que vale con el negocio o con la persona abiertos. La llaman empleo.proponer_entrevista, empleo.aceptar_entrevista y empleo.contacto_de_postulacion; toda puerta que entregue el celular la usa. empleo.mi_entrevista no: la persona conserva la dirección de la cita que ya aceptó. La aplicación no la ejecuta.';
 revoke all on function empleo.el_proceso_sigue(uuid, uuid) from public;
 grant execute on function empleo.el_proceso_sigue(uuid, uuid) to coddvisor_puertas_empleo;
 

@@ -125,7 +125,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 
 | Puerta | Quién la llama | Qué hace |
 |---|---|---|
-| `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
+| `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` y `empleo.vista_del_cierre` (cerrar, con su motivo: «Cerrar con motivo», abajo) | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
 | `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones. Retirar recibe lo que la persona vio (desde R8): si ya cambió, responde cómo está |
 | `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda. Desde Me interesa, cancela la entrevista vigente en la misma operación (desde R8). Lo que ya se lee cerrado no recibe respuesta (CV094) |
@@ -621,18 +621,21 @@ solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
   `empleo.vista_del_cierre(aviso)`, lo que se muestra antes de confirmar, y
   `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`. El número cuenta solo a
   quienes el negocio ve: contar a quien lo bloqueó delataría el bloqueo. El
-  cierre les llega a todas.
+  cierre les llega a todas, menos a las que cortó un retiro del equipo: esas
+  no las cierra el negocio (RF-TAL-17).
 - **Dos motivos.** `termino`: cada enviada pasa a `aviso_cerrado` con su paso
   dado por `aviso`, y deja libre su cupo. `corregir`: nadie recibe nada y se
   fija `corregir_hasta` (`empleo.plazo_para_corregir`, nunca después del
   vencimiento). `termino` sobre uno que se corrige lo termina. Si el aviso ya
-  no está como se vio, o lo retiró el equipo, no hace nada y responde
-  `yaEstaba`. La firma vieja, sin motivo, se eliminó (BD-14).
+  no está como se vio, lo retiró el equipo o ya había terminado, no hace nada
+  y responde `yaEstaba`. Ese pedido también se anota: repetido con el mismo
+  `op_id`, responde lo mismo. La firma vieja, sin motivo, se eliminó (BD-14).
 - **El orden de los candados.** `cerrar_aviso` toma el del negocio, el aviso,
-  la cara pública y después las postulaciones, por id. `postular` traba la
-  cara pública con `for share of p`, nunca la opción. Ninguna puerta traba una
-  postulación antes que la cara pública y después la cara pública: se
-  trabarían entre sí. `responder` mira si ya se lee cerrada antes de comparar
+  el `op_id`, la cara pública y después las postulaciones, por id. `postular`
+  traba la cara pública con `for share of p`, nunca la opción. El cierre la
+  traba con `for no key update`, no con `for update`: escribir dos veces una
+  postulación, como hace quien quita de su lista una ya cerrada, revisa su
+  clave hacia la cara pública, y con `for update` los dos se trabarían. `responder` mira si ya se lee cerrada antes de comparar
   la versión, para no decir que respondió otra persona.
 - **Me interesa sigue.** `empleo.el_proceso_sigue(negocio, aviso)` es la única
   regla para proponer, aceptar y entregar el celular: el RUC activo y habido
@@ -649,8 +652,9 @@ solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
 - **Las rutas.** `GET /api/talento/avisos/{id}/cierre` y
   `POST /api/talento/avisos/{id}/cerrar` con `opId`, `motivo` y `desde`. Las
   dos piden el permiso de publicar en su local y no se guardan en caché. La
-  web manda `termino` hasta que llegue su diálogo (solicitud 5), y ya sabe
-  decir `aviso_cerrado` y `aviso_vencido`.
+  web manda `corregir` hasta que llegue su diálogo (solicitud 5): sin
+  preguntar, `termino` despediría a quienes esperan cuando el negocio solo
+  corrige un sueldo. Ya sabe decir `aviso_cerrado` y `aviso_vencido`.
 
 ## Retirar y bloquear cortan el acceso (R28, 22-dic-2026)
 

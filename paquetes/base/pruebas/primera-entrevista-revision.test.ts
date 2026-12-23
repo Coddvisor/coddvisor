@@ -284,7 +284,8 @@ describe("Revisión de R15: la dirección que recibe la persona es la que se ver
     });
     const mia = await miEntrevista(c);
     assert.strictEqual(mia?.modalidad, "en_local");
-    assert.notStrictEqual(mia?.direccion, casa);
+    // La entrevista recuerda su local: la dirección es la que le dijeron.
+    assert.strictEqual(mia?.direccion, "D");
   });
 
   it("RF-TAL-14: desde la segunda entrevista, en el local de una persona jurídica, nada cambia", async () => {

@@ -632,6 +632,10 @@ ve el celular después de la entrevista (24).
   el celular en ese momento.
 - Dado que el negocio ve el celular, entonces queda anotado, y la persona ve en
   Mis postulaciones cuándo lo vio.
+- Dado un aviso que cambia de local, cuando ya tenía una entrevista, entonces
+  la entrevista sigue en el suyo.
+- Dado un aviso pausado por el RUC, cuando el negocio lo cierra, entonces no
+  recibe el celular.
 
 ## RF-TAL-12 Me interesa, Para la próxima y Esta vez no
 
@@ -757,7 +761,9 @@ la clase de cada prefijo del RUC, con su fuente.
 - Dado una entrevista aceptada, cuando la persona la cancela, entonces el
   negocio lo ve en la línea de tiempo.
 - Dado una entrevista propuesta, cuando la persona la lee, entonces ve su
-  modalidad antes de aceptar; en el local, el lugar es el local del aviso.
+  modalidad antes de aceptar; en el local, el lugar es el local que tenía el
+  aviso cuando el negocio la propuso. (Cambio del 22-dic-2026, R8: antes, el
+  del aviso, que podía cambiar después.)
 - Dado un negocio que canceló 2 entrevistas aceptadas en 30 días, cuando
   cancela la tercera, entonces entra en la cola del equipo.
 - Dado un negocio con RUC de persona natural, cuando propone la primera

@@ -293,6 +293,18 @@ describe("RF-TAL-23: la confirmación y el cierre cuentan lo mismo", () => {
     assert.strictEqual(r.avisadas, 1);
   });
 
+  it("RF-TAL-23: una fila en estado eliminado tampoco se cuenta ni recibe el cierre, aunque siga enviada", async () => {
+    const { g, aviso, ids } = await avisoCon(2);
+    // Hoy ninguna puerta la deja así: se pone a mano, sin disparadores.
+    await db.exec("begin; set local session_replication_role = replica;");
+    await db.query("update empleo.postulacion set estado = 'eliminado' where id = $1", [ids[0]]);
+    await db.exec("commit");
+    assert.strictEqual((await enNegocio(db, g, () => vista(aviso)))?.avisadas, 1);
+    const r = await enNegocio(db, g, () => cerrar(aviso, "termino", "publicado"));
+    assert.strictEqual(r.avisadas, 1);
+    assert.deepStrictEqual(await situaciones(aviso), ["aviso_cerrado:1", "enviada:1"]);
+  });
+
   it("RF-TAL-13 y RF-TAL-23: el número no delata a quien bloqueó al negocio, y a esa persona también le llega el cierre", async () => {
     const { g, aviso, cuentas, ids } = await avisoCon(2);
     await bloquear(db, cuentas[0] as string, ids[0] as string);
@@ -404,6 +416,47 @@ describe("RF-TAL-23: repetir el cierre", () => {
     );
   });
 
+  it("RF-TAL-23: un pedido que no hizo nada, repetido cuando el aviso volvió a estar como se vio, no lo cierra", async () => {
+    const { g, aviso } = await avisoCon(1);
+    const ruc = (situacion: string) =>
+      enNegocio(db, g, () =>
+        db.query(
+          `select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e
+             where e.tenant_id = nucleo.tenant_actual()), $1, false, 'prueba', clock_timestamp())`,
+          [situacion],
+        ),
+      );
+    // El RUC lo pausa mientras el negocio mira «publicado».
+    await ruc("no_habido");
+    const op = crypto.randomUUID();
+    const primera = await enNegocio(db, g, () => cerrar(aviso, "termino", "publicado", op));
+    assert.deepStrictEqual(primera, { situacion: "pausado", avisadas: 0, yaEstaba: true });
+    await ruc("activo_y_habido");
+    await enNegocio(db, g, () =>
+      db.query("select empleo.publicar_aviso($1, $2, 'pausado')", [crypto.randomUUID(), aviso]),
+    );
+    assert.deepStrictEqual(
+      await enNegocio(db, g, () => cerrar(aviso, "termino", "publicado", op)),
+      primera,
+    );
+    assert.deepStrictEqual(await situaciones(aviso), ["enviada:1"]);
+  });
+
+  it("RF-TAL-23: dos integrantes terminan el aviso que se corrige: el segundo lee que ya estaba", async () => {
+    const { g, aviso } = await avisoCon(1);
+    await enNegocio(db, g, () => cerrar(aviso, "corregir", "publicado"));
+    assert.deepStrictEqual(await enNegocio(db, g, () => cerrar(aviso, "termino", "cerrado")), {
+      situacion: "cerrado",
+      avisadas: 1,
+      yaEstaba: false,
+    });
+    assert.deepStrictEqual(await enNegocio(db, g, () => cerrar(aviso, "termino", "cerrado")), {
+      situacion: "cerrado",
+      avisadas: 0,
+      yaEstaba: true,
+    });
+  });
+
   it("RF-TAL-23: si ya no está como lo vio, no hace nada y responde cómo está", async () => {
     const { g, aviso } = await avisoCon(2);
     await enNegocio(db, g, () => cerrar(aviso, "corregir", "publicado"));
@@ -441,6 +494,29 @@ describe("RF-TAL-23: repetir el cierre", () => {
     }
     const despues = await db.query("select * from empleo.aviso where id = $1", [aviso]);
     assert.deepStrictEqual(despues.rows, antes.rows);
+    assert.deepStrictEqual(await situaciones(aviso), ["enviada:1"]);
+  });
+
+  it("RF-TAL-17 y RF-TAL-23: guardar un aviso retirado y cerrarlo no le dice a la persona que lo cerró el negocio", async () => {
+    const { g, aviso } = await avisoCon(1);
+    await retirarAviso(db, t, aviso);
+    // Guardarlo lo deja en borrador: la situación ya no dice que lo retiraron.
+    await enNegocio(db, g, () =>
+      db.query(
+        `select empleo.guardar_aviso($1, $2, $3, 'cocina', 'Otro puesto', 'Tareas', false, $4::jsonb,
+           (select a.version from empleo.aviso a where a.id = $2))`,
+        [
+          crypto.randomUUID(),
+          aviso,
+          g.local,
+          JSON.stringify([
+            { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+          ]),
+        ],
+      ),
+    );
+    const r = await enNegocio(db, g, () => cerrar(aviso, "termino", "borrador"));
+    assert.strictEqual(r.avisadas, 0);
     assert.deepStrictEqual(await situaciones(aviso), ["enviada:1"]);
   });
 });

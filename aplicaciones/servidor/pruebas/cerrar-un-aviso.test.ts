@@ -142,6 +142,18 @@ describe("RF-TAL-23: ver a quién le llega y cerrar", () => {
     expect(seguimiento.eventos.at(-1)?.quien).toBe("aviso");
   });
 
+  it("RF-TAL-23: que el negocio lo está corrigiendo no sale en nada público", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const otra = await personaConPerfil(e);
+    const publicas = ["/api/talento/publico/avisos", `/api/talento/publico/avisos/${aviso}`];
+    const leerlas = () =>
+      Promise.all(publicas.map(async (r) => (await otra.n.pedir(r)).text())).then((x) => x.join());
+    expect(await leerlas()).toContain(aviso);
+    expect((await cerrarAviso(g, aviso, { motivo: "corregir" })).status).toBe(200);
+    expect(await leerlas()).not.toMatch(/corregir/i);
+  });
+
   it("RF-TAL-23: si ya no está como se vio, responde cómo está y no toca nada", async () => {
     const g = await negocio(e);
     const aviso = await avisoVisible(e, g);

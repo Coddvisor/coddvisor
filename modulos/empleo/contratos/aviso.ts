@@ -170,7 +170,7 @@ export const VistaDelCierre = z
   .object({
     situacion: SituacionDelAviso,
     avisadas: z.number().int(),
-    /** Hasta cuándo se podría corregir. Vacío si el aviso ya no se puede cerrar para corregirlo. */
+    /** Hasta cuándo se podría corregir. Vacío si el aviso no se muestra ni está pausado, o si ya venció: no hay plazo que dar. */
     corregirHasta: z.string().nullable(),
   })
   .openapi("VistaDelCierre");

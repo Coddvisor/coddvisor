@@ -1528,7 +1528,7 @@ end
 $function$
 ;
 
--- Cierra un aviso del negocio abierto (CV043 si no es suyo), con el permiso de publicar en su local (CV044), por su motivo (22023 si no es de la lista) y desde lo que vio (p_desde; vacío, 22004). Con termino, cada postulación que se lee enviada (empleo.esperan_respuesta) pasa a aviso_cerrado con su paso dado por el aviso y libera su cupo; también termina uno que se estaba corrigiendo. Con corregir, nadie recibe nada y se fija hasta cuándo (empleo.plazo_para_corregir). Me interesa y lo ya respondido no cambian. Deja de mostrarse y, si esperaba al equipo, su caso de primer aviso o de aviso retirado queda cerrada_por_el_negocio. Devuelve situacion, avisadas (cuántas recibieron el cierre, solo las que ve el negocio) y yaEstaba: verdadero si no hizo nada porque ya no está como se vio, porque el equipo lo retiró (RF-TAL-17) o porque ya se puede corregir. Toma el candado del negocio. El mismo op_id repetido devuelve lo mismo; con otro aviso, motivo o desde, CV051 (RF-TAL-23).
+-- Cierra un aviso del negocio abierto (CV043 si no es suyo), con el permiso de publicar en su local (CV044), por su motivo (22023 si no es de la lista) y desde lo que vio (p_desde; vacío, 22004). Con termino, cada postulación que se lee enviada (empleo.esperan_respuesta) pasa a aviso_cerrado con su paso dado por el aviso y libera su cupo; también termina uno que se estaba corrigiendo. Con corregir, nadie recibe nada y se fija hasta cuándo (empleo.plazo_para_corregir). Me interesa y lo ya respondido no cambian. Deja de mostrarse y, si esperaba al equipo, su caso de primer aviso o de aviso retirado queda cerrada_por_el_negocio. Devuelve situacion, avisadas (cuántas recibieron el cierre, solo las que ve el negocio) y yaEstaba: verdadero si no hizo nada porque ya no está como se vio, porque el equipo lo retiró (RF-TAL-17), porque ya se puede corregir o porque ya estaba terminado. Toma el candado del negocio. El mismo op_id repetido devuelve lo mismo; con otro aviso, motivo o desde, CV051 (RF-TAL-23).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.cerrar_aviso(p_op_id uuid, p_aviso_id uuid, p_motivo text, p_desde text)
  RETURNS jsonb
@@ -1543,7 +1543,7 @@ declare
   v_aviso empleo.aviso;
   v_publico empleo.aviso_publicado;
   v_ahora timestamptz;
-  v_ids uuid[];
+  v_ids uuid[] := '{}';
   v_avisadas integer := 0;
   v_resultado jsonb;
 begin
@@ -1572,8 +1572,12 @@ begin
   select p.* into v_publico from empleo.aviso_publicado p
     where p.id = p_aviso_id
       and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant)
-    for update;
-  -- No se hace nada, no se anota la operación y se responde cómo está si:
+    -- No «for update»: quien quita su postulación de la lista la escribe dos
+    -- veces, y la segunda revisa sus claves foráneas (for key share) sobre esta
+    -- fila mientras el cierre espera esa postulación. Se trabarían entre sí.
+    -- Con postular (for share) sigue chocando, que es lo que hace falta.
+    for no key update;
+  -- No se hace nada y se responde cómo está si:
   --   ya no está como lo vio (otro lo cerró, lo publicó o el RUC lo pausó);
   --   el equipo lo retiró: cerrar no deshace un retiro (RF-TAL-17);
   --   quiere corregir algo que ya no se muestra: ya lo puede cambiar.
@@ -1581,7 +1585,11 @@ begin
      or (v_aviso.situacion = 'rechazado'
          and empleo.retirada_por_el_equipo(v_tenant, p_aviso_id, v_publico.numero_de_version))
      or (p_motivo = 'corregir' and v_aviso.situacion in ('borrador', 'rechazado', 'cerrado')) then
-    return pg_catalog.jsonb_build_object('situacion', v_aviso.situacion, 'avisadas', 0, 'yaEstaba', true);
+    -- Se anota igual: el mismo pedido, repetido cuando el aviso ya volvió a
+    -- estar como lo vio, no lo cierra.
+    v_resultado := pg_catalog.jsonb_build_object('situacion', v_aviso.situacion, 'avisadas', 0, 'yaEstaba', true);
+    perform empleo.anotar_operacion_del_negocio(p_op_id, 'cerrar_aviso', p_aviso_id, v_huella, v_resultado);
+    return v_resultado;
   end if;
   -- La hora se toma con la cara pública trabada: quien postuló antes de este
   -- candado ya confirmó y entra; quien espera, ya no lo encuentra a la vista.
@@ -1624,7 +1632,11 @@ begin
     update empleo.aviso_publicado set corregir_hasta = null where id = p_aviso_id;
   end if;
 
-  v_resultado := pg_catalog.jsonb_build_object('situacion', 'cerrado', 'avisadas', v_avisadas, 'yaEstaba', false);
+  -- Terminar lo ya terminado no cambió nada. Mira las postulaciones que pasaron
+  -- (v_ids) y no avisadas, que no cuenta a quien bloqueó al negocio.
+  v_resultado := pg_catalog.jsonb_build_object('situacion', 'cerrado', 'avisadas', v_avisadas,
+    'yaEstaba', v_aviso.situacion = 'cerrado' and pg_catalog.cardinality(v_ids) = 0
+                and not coalesce(v_publico.corregir_hasta > v_ahora, false));
   perform empleo.anotar_operacion_del_negocio(p_op_id, 'cerrar_aviso', p_aviso_id, v_huella, v_resultado);
   return v_resultado;
 end
@@ -1964,7 +1976,7 @@ end
 $function$
 ;
 
--- Si el proceso de quien está en Me interesa sigue en un aviso (RF-TAL-23, RF-TAL-11): la última consulta del RUC del negocio dice activo_y_habido, el equipo no tiene el aviso retirado y no espera su revisión. No mira si el aviso está publicado, cerrado o vencido: cerrado o vencido, sigue. Sin una consulta del RUC, falso. Solo lee control y lo público, así que vale con el negocio o con la persona abiertos. La llaman empleo.proponer_entrevista, empleo.aceptar_entrevista y empleo.contacto_de_postulacion; toda puerta que entregue el celular o la dirección de una cita la usa. La aplicación no la ejecuta.
+-- Si el proceso de quien está en Me interesa sigue en un aviso (RF-TAL-23, RF-TAL-11): la última consulta del RUC del negocio dice activo_y_habido, el equipo no tiene el aviso retirado y no espera su revisión. No mira si el aviso está publicado, cerrado o vencido: cerrado o vencido, sigue. Sin una consulta del RUC, falso. Solo lee control y lo público, así que vale con el negocio o con la persona abiertos. La llaman empleo.proponer_entrevista, empleo.aceptar_entrevista y empleo.contacto_de_postulacion; toda puerta que entregue el celular la usa. empleo.mi_entrevista no: la persona conserva la dirección de la cita que ya aceptó. La aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.el_proceso_sigue(p_negocio uuid, p_aviso uuid)
  RETURNS boolean
@@ -2176,7 +2188,7 @@ end
 $function$
 ;
 
--- Las postulaciones de un aviso del negocio que a esa hora se leen enviadas (empleo.postulacion_a_la_vista): las que reciben el cierre si el aviso terminó (RF-TAL-23). la_ve dice si el negocio la ve (empleo.la_ve_el_negocio): los números que se le muestran cuentan solo esas, para no delatar un bloqueo ni lo que el equipo retiró. La llaman empleo.vista_del_cierre y empleo.cerrar_aviso, con la puerta de su negocio abierta; la aplicación no la ejecuta.
+-- Las postulaciones de un aviso del negocio que a esa hora se leen enviadas (empleo.postulacion_a_la_vista): las que reciben el cierre si el aviso terminó (RF-TAL-23). la_ve dice si el negocio la ve (empleo.la_ve_el_negocio): los números que se le muestran cuentan solo esas, para no delatar un bloqueo. Las que cortó un retiro del equipo no están: el negocio no las cierra (RF-TAL-17). La llaman empleo.vista_del_cierre y empleo.cerrar_aviso, con la puerta de su negocio abierta; la aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.esperan_respuesta(p_negocio uuid, p_aviso uuid, p_ahora timestamp with time zone, OUT id uuid, OUT la_ve boolean)
  RETURNS SETOF record
@@ -2189,6 +2201,9 @@ AS $function$
     join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
     where p.aviso_publicado_id = p_aviso and p.negocio_id = p_negocio and p.situacion = 'enviada'
       and empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta, p_ahora) = 'enviada'
+      -- Lo que cortó un retiro del equipo no lo cierra el negocio, tampoco si
+      -- guardó el aviso retirado y ahora está en borrador (RF-TAL-17).
+      and not empleo.retirada_por_el_equipo(p_negocio, p_aviso, p.numero_de_version_del_aviso)
   $function$
 ;
 

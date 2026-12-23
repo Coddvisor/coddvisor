@@ -37,24 +37,34 @@ async function baseDeAntes(): Promise<PGlite> {
   return base;
 }
 
-/** Aplica esta migración y las que siguen. */
-async function aplicarEsta(base: PGlite): Promise<void> {
+/** Aplica esta migración sola, o las que siguen. */
+async function aplicar(base: PGlite, cuales: "esta" | "las que siguen"): Promise<void> {
   const todas = await migracionesDe("talento-comunidad");
   await aplicarMigraciones(
     (sql) => base.exec(sql),
-    todas.filter((m) => m.nombre >= ESTA),
+    todas.filter((m) => (cuales === "esta" ? m.nombre === ESTA : m.nombre > ESTA)),
     MIGRADOR,
   );
 }
 
+/** Aplica esta migración y las que siguen. */
+async function aplicarEsta(base: PGlite): Promise<void> {
+  await aplicar(base, "esta");
+  await aplicar(base, "las que siguen");
+}
+
 let db: PGlite;
 let antes: Map<string, number>;
+/** Con esta sola: una migración que siga puede rellenar otra columna y subir la versión otra vez. */
+let despues: Map<string, number>;
 beforeAll(async () => {
   db = await baseDeAntes();
   await sembrarTalento(db);
   await dosNegocios(db, await equipo(db));
   antes = await versiones();
-  await aplicarEsta(db);
+  await aplicar(db, "esta");
+  despues = await versiones();
+  await aplicar(db, "las que siguen");
 }, 300_000);
 afterAll(async () => {
   await db.close();
@@ -89,7 +99,6 @@ describe("RNF-SEG-01: la migración llena el negocio de lo que ya existe", () =>
   });
 
   it("RNF-SEG-01: llenar el negocio es un cambio de la fila: su versión sube una vez", async () => {
-    const despues = await versiones();
     assert.strictEqual(despues.size, antes.size);
     for (const [fila, v] of antes) assert.strictEqual(despues.get(fila), v + 1, fila);
   });

@@ -13,6 +13,7 @@ import type {
   AvisoGuardado,
   Catalogos,
   DatosDelAviso,
+  ResultadoDeCerrar,
   ResultadoDePublicar,
 } from "@coddvisor/empleo/contratos";
 import {
@@ -646,16 +647,27 @@ function Editor({
   // enrutador vuelve a leer por detrás y la espera termina antes de que llegue.
   async function cerrar() {
     setOcupado("cerrar");
+    setError(null);
     try {
       // La clave lleva la versión que se ve: cerrar lo que se volvió a publicar es otro pedido.
-      const r = await operar(`cerrar:${id}:${aviso?.version}`, `/api/talento/avisos/${id}/cerrar`, {
-        metodo: "POST",
-        // Elegir entre «terminó» y «corregir» llega con el diálogo (RF-TAL-23, T38 de R8).
-        cuerpo: { motivo: "termino", desde: aviso?.situacion },
-      });
+      const r = await operar<ResultadoDeCerrar>(
+        `cerrar:${id}:${aviso?.version}`,
+        `/api/talento/avisos/${id}/cerrar`,
+        {
+          metodo: "POST",
+          // El diálogo que pregunta por qué llega con T38 de R8 (RF-TAL-23). Sin preguntar, no se
+          // puede decir «terminó»: despediría a quienes esperan y no se deshace. El editor pide
+          // cerrar para corregir un sueldo o una dirección, así que cierra para eso: si el aviso no
+          // vuelve en su plazo, quienes esperan leen que se cerró.
+          cuerpo: { motivo: "corregir", desde: aviso?.situacion },
+        },
+      );
       if (!r.ok)
         return setError(texto(quedoSinSaberse(r) ? "talento.editor.sin_red_al_cerrar" : r.clave));
       await router.invalidate({ sync: true });
+      // Cambió mientras lo veía (el RUC lo pausó, alguien lo volvió a publicar) y no se cerró.
+      if (r.datos.yaEstaba && r.datos.situacion !== "cerrado")
+        setError(texto("talento.editor.no_se_cerro"));
     } finally {
       setOcupado(null);
     }
