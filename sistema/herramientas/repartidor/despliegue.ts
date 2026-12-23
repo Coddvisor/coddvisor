@@ -30,11 +30,11 @@ import {
   API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, FRENOS_DE_TALENTO, HACIA_LA_ENTRADA, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
   PREFIJO_DE_LA_API, PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from '../../aplicaciones/repartidor/publico.ts';
-// Los avisos de la comunidad se arman con la página de «algo falló» del servicio,
-// para que lleven su mismo marco; y los orígenes del panel, de la comunidad y del
-// sitio son las mismas variables que lee el servicio, los dos últimos leídos como
-// él los lee (normalizarOrigen).
-import { CAMINOS, paginaDeError } from '../../aplicaciones/servicio/comunidad/paginas.ts';
+// Los avisos de la comunidad se arman con las páginas de «algo falló» y «no
+// existe» del servicio, para que lleven su mismo marco; y los orígenes del panel,
+// de la comunidad y del sitio son las mismas variables que lee el servicio, los
+// dos últimos leídos como él los lee (normalizarOrigen).
+import { CAMINOS, paginaDeError, paginaDeNoExiste } from '../../aplicaciones/servicio/comunidad/paginas.ts';
 import { IDIOMA, TEXTOS, type Textos } from '../../aplicaciones/servicio/comunidad/textos.ts';
 import { normalizarOrigen, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
 // La dirección de la función y la forma del proyecto y de la región salen del
@@ -354,7 +354,10 @@ export function revisarComunidad(origen: string | null, otras: { readonly panel:
  * (la cabecera, el pie del sitio con el libro de reclamaciones, la barra), sus
  * estilos y el pedido a Google de que no la guarde. El de «interno» es esa
  * misma página. El de «demasiados» cambia sus tres textos por los del repartidor
- * en el catálogo: así dice qué pasó y qué hacer (EX-04).
+ * en el catálogo: así dice qué pasó y qué hacer (EX-04). El de «noExiste» es la
+ * página «no existe» del servicio (paginaDeNoExiste), la misma que el servicio
+ * responde con su 405 a un método que la comunidad no atiende: el Worker la
+ * responde igual, sin llamarlo.
  */
 export function avisosDeLaComunidad({ catalogo, origen, sitio }: { catalogo: Readonly<Record<string, string>>; origen: string; sitio: string }): ReadonlyArray<{ readonly camino: string; readonly html: string }> {
   const texto = (clave: string): string => {
@@ -362,7 +365,7 @@ export function avisosDeLaComunidad({ catalogo, origen, sitio }: { catalogo: Rea
     if (valor === undefined) throw new Error(`Falta el texto ${clave} en ${CATALOGO.archivo}.`);
     return valor;
   };
-  // La página de «algo falló» no muestra fechas: no lleva la zona del país.
+  // Las páginas de «algo falló» y «no existe» no muestran fechas: no llevan la zona del país.
   const contexto = (textos: Textos) => ({ textos, idioma: IDIOMA, ahoraMs: 0, zona: null, origen, sitio });
   const demasiados: Textos = {
     ...TEXTOS,
@@ -373,6 +376,7 @@ export function avisosDeLaComunidad({ catalogo, origen, sitio }: { catalogo: Rea
   return [
     { camino: AVISOS_DE_LA_COMUNIDAD.demasiados, html: paginaDeError(contexto(demasiados)).seguro },
     { camino: AVISOS_DE_LA_COMUNIDAD.interno, html: paginaDeError(contexto(TEXTOS)).seguro },
+    { camino: AVISOS_DE_LA_COMUNIDAD.noExiste, html: paginaDeNoExiste(contexto(TEXTOS)).seguro },
   ];
 }
 

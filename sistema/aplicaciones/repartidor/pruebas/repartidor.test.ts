@@ -14,7 +14,8 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
 import Worker, {
-  API_RETIRADA, claveDelFreno, PAGINAS_RETIRADAS, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
+  API_RETIRADA, claveDelFreno, PAGINAS_RETIRADAS, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, METODOS_DE_LA_COMUNIDAD, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir, SEGURIDAD_DE_LAS_PAGINAS,
+  SOLO_CON_CIFRADO, VARIABLES,
   type EntornoDelRepartidor, type Freno,
 } from "../publico.ts";
 
@@ -56,7 +57,9 @@ interface Montaje {
   readonly opciones: { anotar: (m: string) => void; pedirALaFuncion: (p: Request) => Promise<Response> };
 }
 
-function montar({ respuesta = (): Response => Response.json({ ok: true }), cambios = {} as Record<string, unknown>, frenoDeLaApi = freno() } = {}): Montaje {
+function montar({
+  respuesta = (): Response => Response.json({ ok: true }), cambios = {} as Record<string, unknown>, frenoDeLaApi = freno(), metodosDeLaComunidad = undefined as readonly string[] | undefined,
+} = {}): Montaje {
   const pedidos: Request[] = [];
   const paginas: Request[] = [];
   const anotado: string[] = [];
@@ -82,15 +85,20 @@ function montar({ respuesta = (): Response => Response.json({ ok: true }), cambi
       pedidos.push(p);
       return Promise.resolve(respuesta());
     },
+    ...(metodosDeLaComunidad === undefined ? {} : { metodosDeLaComunidad }),
   };
   return { env, pedidos, paginas, anotado, frenoDeLaApi, opciones, pedir: (p) => repartir(p, env as EntornoDelRepartidor, opciones) };
 }
 
 describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, solo lo de la comunidad)", () => {
   const enLaFuncion = (camino: string): string => `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}${camino}`;
+  // Lo que lleva cuerpo, la comunidad todavía no lo atiende: el Worker le responde
+  // 405 sin leerlo (comunidad-metodos.test.ts). Estas pruebas reenvían el cuerpo
+  // como cuando la comunidad acepte escribir: con esos métodos en su lista.
+  const PARA_ESCRIBIR = { metodosDeLaComunidad: [...METODOS_DE_LA_COMUNIDAD, "POST", "PUT"] };
 
   it("con la región, el secreto y la IP de la persona, y el resto del pedido tal cual", async () => {
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     const r = await m.pedir(new Request(`${CO}/hilo/abc`, {
       method: "POST",
       headers: { "cf-connecting-ip": "203.0.113.7", "content-type": "application/json", origin: CO, cookie: "__Host-coddvisor-comunidad=abc" },
@@ -112,7 +120,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
   });
 
   it("todo pedido que se reenvía lleva la región, sea cual sea su camino o su método", async () => {
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     for (const [metodo, camino] of [["GET", "/espacios"], ["POST", "/hilo/abc"], ["GET", "/buscar?q=caja"], ["HEAD", "/espacios"], ["PUT", "/lo-que-venga"]] as const) {
       await m.pedir(new Request(`${CO}${camino}`, { method: metodo, ...(metodo === "POST" || metodo === "PUT" ? { body: "{}" } : {}) }));
     }
@@ -134,6 +142,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
 
   it("la respuesta vuelve con su estado, su redirección y todas sus cookies", async () => {
     const m = montar({
+      ...PARA_ESCRIBIR,
       respuesta: () => {
         const h = new Headers({ location: "/hilo/abc" });
         h.append("set-cookie", "__Host-coddvisor-uno=1; Path=/; Secure; HttpOnly");
@@ -148,7 +157,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
   });
 
   it("un cuerpo más largo que el tope no se reenvía", async () => {
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: new Uint8Array(LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido + 1) }));
     assert.equal(r.status, 413);
     assert.equal(m.pedidos.length, 0);
@@ -169,7 +178,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
           control.enqueue(new Uint8Array(trozo));
         },
       }, { highWaterMark: 0 });
-      const m = montar();
+      const m = montar(PARA_ESCRIBIR);
       const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: cuerpo, headers: encabezados, duplex: "half" } as RequestInit));
       assert.equal(r.status, 413);
       assert.equal(m.pedidos.length, 0);
@@ -188,7 +197,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
         else control.enqueue(new Uint8Array(1024));
       },
     }, { highWaterMark: 0 });
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: cuerpo, headers: { "cf-connecting-ip": "203.0.113.7" }, duplex: "half" } as RequestInit));
     assert.equal(r.status, 400);
     assert.deepEqual(await r.json(), { error: ERRORES.largo });
@@ -202,7 +211,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
 
   // Revisión de seguridad de esta rama: el try envolvía todo el armado del pedido.
   it("solo el error de leer el cuerpo responde como un cuerpo cortado: un error al armar el pedido (un secreto que no puede ir en un encabezado) no se anota así", async () => {
-    const m = montar({ cambios: { [VARIABLES.secreto]: `${SECRETO}\n${SECRETO}` } });
+    const m = montar({ ...PARA_ESCRIBIR, cambios: { [VARIABLES.secreto]: `${SECRETO}\n${SECRETO}` } });
     for (const init of [{ method: "POST", body: "{}" }, { method: "GET" }]) {
       const r = await m.pedir(new Request(`${CO}/hilo/abc`, init)).catch((error: unknown) => error);
       assert.equal(r instanceof Response && r.status === 400, false, `${init.method}: no responde como un cuerpo cortado`);
@@ -211,7 +220,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
   });
 
   it("un cuerpo por partes dentro del tope llega entero", async () => {
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     const partes = ["{\"a\":", "1}"];
     const cuerpo = new ReadableStream<Uint8Array>({
       pull(control) {
@@ -226,7 +235,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
   });
 
   it("un POST sin cuerpo se reenvía con el cuerpo vacío", async () => {
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST" }));
     assert.equal(r.status, 200);
     assert.equal(await m.pedidos[0]?.text(), "");

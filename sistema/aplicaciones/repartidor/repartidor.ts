@@ -50,7 +50,10 @@
  *   se guarda igual que un GET y sale sin cuerpo. Si un freno corta, la función
  *   no responde o en su lugar responde Supabase con su propia falla
  *   (PRIMER_ESTADO_DE_FALLA o más, sin el tipo del servicio), quien lee ve un
- *   aviso fijo (AVISOS_DE_LA_COMUNIDAD), no un JSON.
+ *   aviso fijo (AVISOS_DE_LA_COMUNIDAD), no un JSON. A un método que la
+ *   comunidad no atiende (METODOS_DE_LA_COMUNIDAD, los mismos del servicio), el
+ *   Worker le responde lo mismo que el servicio, 405 con el aviso «no existe»,
+ *   antes de lo guardado y del freno: sin leer su cuerpo ni llamar a la función.
  *
  * - El reloj (un Cron Trigger, solo con la comunidad): cada 15 minutos le pide a
  *   la función, por POST, la copia de las preguntas de las guías
@@ -81,7 +84,8 @@
  */
 import {
   API_RETIRADA, ARCHIVO_CON_HUELLA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
-  ENCABEZADOS_DE_LAS_CACHES, ENCABEZADOS_DE_SUPABASE, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
+  ENCABEZADOS_DE_LAS_CACHES, ENCABEZADOS_DE_SUPABASE, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, METODOS_DE_LA_COMUNIDAD, NO_SE_REENVIAN,
+  PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
   PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, REGION_DE_SUPABASE, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
   GUARDAR_CON_HUELLA, SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
@@ -476,6 +480,13 @@ export interface OpcionesDelRepartidor {
   /** Donde se guardan las páginas de la comunidad que son iguales para todos. Sin él, no se guarda nada. */
   readonly guardado?: Guardado;
   /**
+   * Los métodos que atiende la comunidad. Por omisión, METODOS_DE_LA_COMUNIDAD,
+   * los mismos del servicio; el Worker de Cloudflare no pone otros. Las pruebas
+   * ponen otros para probar lo que hará el Worker cuando la comunidad acepte
+   * escribir: reenviar el cuerpo con su tope.
+   */
+  readonly metodosDeLaComunidad?: readonly string[];
+  /**
    * El contexto del pedido: con él, lo que se guarda se guarda después de
    * responder, como en el ejemplo de la Cache API
    * (developers.cloudflare.com/workers/examples/cache-api/). Sin él, se espera a
@@ -711,6 +722,13 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   }
   // La copia de las guías la pide solo el reloj (pedirLaCopia): desde afuera no existe.
   if (direccion.pathname === CAMINO_DE_LA_COPIA) return deLaComunidad(new Response(null, { status: 404, headers: { "cache-control": "no-store" } }));
+  // Lo que la comunidad no atiende, el servicio lo rechaza siempre: el Worker responde
+  // lo mismo que él (405, lo que sí atiende y la página «no existe»), sin leer el
+  // cuerpo, sin el freno y sin llamar a la función (revisión de seguridad de la #651).
+  const metodos = opciones.metodosDeLaComunidad ?? METODOS_DE_LA_COMUNIDAD;
+  if (!metodos.includes(pedido.method)) {
+    return await avisoDeLaComunidad(pedido, configuracion.paginas, "noExiste", 405, ERRORES.metodo, opciones.anotar, { allow: metodos.join(", ") });
+  }
 
   const normal = direccionDeLaComunidad(direccion);
   // Lo guardado se busca por la dirección sola, con solo lo que cambia la página:

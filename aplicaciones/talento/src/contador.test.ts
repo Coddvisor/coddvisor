@@ -23,6 +23,12 @@ const apertura = (cambios: Partial<Apertura> = {}): Apertura => ({
   ...cambios,
 });
 
+describe("RF-TAL-24: «Para negocios» se cuenta como su tipo de página", () => {
+  it("RF-TAL-24: /para-negocios es para_negocios", () => {
+    expect(visitaDe(apertura({ ruta: "/para-negocios" }))?.pagina).toBe("para_negocios");
+  });
+});
+
 describe("RF-TAL-24: qué apertura se cuenta", () => {
   it("RF-TAL-24: una página que se abre se cuenta por su tipo, con de dónde llegó", () => {
     expect(visitaDe(apertura())).toEqual({
