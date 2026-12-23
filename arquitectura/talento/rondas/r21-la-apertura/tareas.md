@@ -270,7 +270,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   Cumple: RF-TAL-34.
   Hecho cuando: `terminos-estados-imposibles.test.ts` pasa y sus columnas
   marcadas están en el inventario. (hecha por FA, 2026-12-23)
-- [ ] T19 La prueba que falla de aceptar:
+- [x] T19 La prueba que falla de aceptar:
   `paquetes/base/pruebas/terminos.test.ts`. Aceptar una versión que no rige
   se rechaza. Aceptar dos veces, con el mismo `op_id` o con otro, deja una
   fila y responde la misma aceptación. El mismo `op_id`, repetido después de
@@ -278,7 +278,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   rechazo. Un integrante sin `talento.publicar_avisos` no acepta por el
   negocio. Queda quién aceptó, en `creado_por`. Necesita: T18.
   Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque las puertas no existen.
+  Hecho cuando: la prueba falla porque las puertas no existen. (hecha por FA, 2026-12-23)
 - [ ] T20 `empleo.aceptar_terminos_de_persona(op_id, pais, numero)` (fila 6):
   empieza con `empleo.trabar_persona_viva`, como postular (CV058 si la
   olvidaron mientras esperaba); busca el `op_id` antes de revisar si la
