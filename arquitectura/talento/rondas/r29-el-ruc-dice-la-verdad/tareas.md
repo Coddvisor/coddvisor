@@ -73,6 +73,6 @@ de cada duda. Esperan a que el plan se una a `main`.
 - [x] T11 El campo «Razón social» pasa a «Nombre de su negocio». Cumple:
   RF-TAL-02.
   Hecho cuando: la prueba de la pantalla de registrar con su texto nuevo pasa. (hecha por FA, 2026-12-22)
-- [ ] T12 La prueba de punta a punta: un RUC mal escrito, su error y su
+- [x] T12 La prueba de punta a punta: un RUC mal escrito, su error y su
   corrección, en la web real. Necesita: T2, T6, T11. Cumple: RF-TAL-02.
-  Hecho cuando: la prueba que nombra RF-TAL-02 pasa en la web real.
+  Hecho cuando: la prueba que nombra RF-TAL-02 pasa en la web real. (hecha por FA, 2026-12-22)
