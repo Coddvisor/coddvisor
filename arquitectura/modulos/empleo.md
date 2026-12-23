@@ -599,6 +599,11 @@ Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
   hace cumplir: el disparador `pasos_del_catalogo`
   (`empleo.revisar_paso_de_postulacion`, siempre activo) rechaza un cambio
   de situación que el catálogo no tiene, o sin el motivo que pide.
+  Desde R28 (T3), además, rechaza cambiar el motivo sin un paso que lo pida:
+  acompaña solo a `esta_vez_no` y se conserva al retirarse y al olvidar. Al
+  nacer, `nace_enviada` (la misma función) pide `enviada` y sin motivo; está
+  activo solo en sesiones normales, para que una copia de respaldo se pueda
+  restaurar. Todo sale con 23514: si salta, una puerta tiene un error.
 - **Puertas.** `responder` rechaza lo que ya se lee cerrado (CV094, «La
   postulación ya terminó») y, desde Me interesa, cancela la entrevista
   vigente con `empleo.cancelar_entrevista_por_el_negocio`, el mismo núcleo

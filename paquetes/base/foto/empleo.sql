@@ -711,7 +711,7 @@ create table empleo.postulacion (
   celular_enviado text (estadísticas 0),  -- [personal] El celular que envió. Ninguna puerta lo entrega antes de una entrevista aceptada (RF-TAL-11). Se vacía al retirarse o al olvidarla.
   tiene_la_edad_minima boolean not null,  -- Si cumplía la edad mínima al postular. Lo que ve el negocio, en lugar de la fecha de nacimiento.
   situacion text not null default 'enviada'::text,  -- enviada, me_interesa, para_la_proxima, esta_vez_no, retirada, olvidada, aviso_cerrado (el negocio cerró el aviso sin responderle) o aviso_vencido (el aviso terminó su plazo sin responderle). Cambia solo por empleo.transicion (lo hace cumplir el disparador pasos_del_catalogo). Lo que se lee hoy lo dice empleo.postulacion_a_la_vista: una enviada de un aviso vencido ya se lee aviso_vencido, sin que nada la escriba. aviso_cerrado y aviso_vencido se escriben al cerrar el aviso porque terminó, cuando el aviso vuelve a mostrarse sobre lo que ya se leía terminado, y cuando la persona quita de su lista una enviada que ya se leía así (empleo.retirar_postulacion). Su ciclo de vida, aparte de estado.
-  motivo_codigo text,  -- El motivo de Esta vez no, de la lista cerrada. Lo ven solo la persona y ese negocio.
+  motivo_codigo text,  -- El motivo de Esta vez no, de la lista cerrada. Lo ven solo la persona y ese negocio. Se escribe solo en ese paso y se conserva si después la persona se retira o la olvidan (lo hace cumplir el disparador pasos_del_catalogo).
   vista_primera_en timestamp with time zone,  -- Cuándo la leyó el negocio por primera vez.
   respondida_en timestamp with time zone,  -- Cuándo respondió el negocio por última vez.
   enviada_en timestamp with time zone not null,  -- Cuándo postuló.
@@ -750,8 +750,9 @@ CREATE INDEX postulacion_sin_olvidar ON empleo.postulacion USING btree (aviso_pu
 CREATE UNIQUE INDEX postulacion_una_por_aviso ON empleo.postulacion USING btree (aviso_publicado_id, cuenta_id) WHERE (cuenta_id IS NOT NULL);
 CREATE UNIQUE INDEX postulacion_y_su_negocio ON empleo.postulacion USING btree (id, negocio_id);
 CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id ON empleo.postulacion FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER nace_enviada BEFORE INSERT ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION empleo.revisar_paso_de_postulacion();
 CREATE TRIGGER negocio BEFORE INSERT ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION empleo.poner_el_negocio_del_aviso();
-CREATE TRIGGER pasos_del_catalogo BEFORE UPDATE OF situacion ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION empleo.revisar_paso_de_postulacion();
+CREATE TRIGGER pasos_del_catalogo BEFORE UPDATE OF situacion, motivo_codigo ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION empleo.revisar_paso_de_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -4838,7 +4839,7 @@ end
 $function$
 ;
 
--- El disparador que hace cumplir los pasos de la postulación (RF-TAL-12, decisión 12 de R8): rechaza (23514) todo cambio de situación cuyo par (desde, hacia) no esté activo en empleo.transicion, y el paso que pide motivo sin motivo. Quedarse en la misma situación no es un paso.
+-- La regla que hace cumplir el ciclo de la postulación (RF-TAL-12; decisión 12 de R8 y T3 de R28). Rechaza (23514): nacer en otra situación que enviada o con motivo; todo cambio de situación cuyo par (desde, hacia) no esté activo en empleo.transicion; el paso que pide motivo sin motivo; y cambiar el motivo sin un paso que lo pida. Quedarse en la misma situación no es un paso. Retirarse y olvidar conservan el motivo. La usan los disparadores pasos_del_catalogo (al cambiar) y nace_enviada (al nacer).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_paso_de_postulacion()
  RETURNS trigger
@@ -4848,9 +4849,18 @@ AS $function$
 declare
   v_requiere_motivo boolean;
 begin
-  -- Quedarse en la misma situación no es un paso: el vaciado vuelve a
-  -- escribir olvidada sobre lo ya olvidado.
+  if tg_op = 'INSERT' then
+    if new.situacion is distinct from 'enviada' or new.motivo_codigo is not null then
+      raise exception 'Una postulación nace enviada y sin motivo' using errcode = '23514';
+    end if;
+    return new;
+  end if;
+  -- Quedarse en la misma situación no es un paso (el vaciado vuelve a escribir
+  -- olvidada sobre lo ya olvidado), y sin paso el motivo no cambia.
   if new.situacion = old.situacion then
+    if new.motivo_codigo is distinct from old.motivo_codigo then
+      raise exception 'El motivo no cambia sin un paso' using errcode = '23514';
+    end if;
     return new;
   end if;
   -- Cualquiera de quienes pueden darlo: el catálogo dice qué pasos existen; quién los da lo revisa cada puerta.
@@ -4863,6 +4873,9 @@ begin
   end if;
   if v_requiere_motivo and new.motivo_codigo is null then
     raise exception 'El paso a % lleva su motivo', new.situacion using errcode = '23514';
+  end if;
+  if not v_requiere_motivo and new.motivo_codigo is distinct from old.motivo_codigo then
+    raise exception 'El paso a % no cambia el motivo', new.situacion using errcode = '23514';
   end if;
   return new;
 end
