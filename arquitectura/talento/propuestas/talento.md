@@ -264,6 +264,10 @@ Lo técnico:
 - Quitar la lista de invitados de la apertura cerrada (R9, decidido el
   10-dic-2026, abajo). La dirección será la del producto desde la primera publicación real de R9
   (A10): llevar talento.coddvisor.com al producto ya no es parte de abrir.
+- R34, cerrar no evita el retiro (`../rondas/r34-cerrar-no-evita-el-retiro/`,
+  aprobada por FA el 22-dic-2026): un negocio reportado no puede librarse del
+  corte de R28 cerrando su aviso antes de que el equipo decida. Sin esto, el
+  primer negocio que cierre a tiempo conserva los datos de quienes lo reportaron.
 
 Lo que se contrata y se decide (lo pide un administrador del repositorio):
 

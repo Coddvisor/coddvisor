@@ -57,8 +57,9 @@ export interface ClienteWeb {
   /**
    * Entrar con Google y volver a una página de la web. Si sale bien, el navegador
    * se va a Google y no vuelve de aquí; si no, devuelve la clave del error para decirlo.
+   * Si Google falla, se vuelve a `siFalla`; sin ella, a la ruta de entrar.
    */
-  entrarConGoogle(volverA: string): Promise<string>;
+  entrarConGoogle(volverA: string, siFalla?: string): Promise<string>;
 }
 
 export function crearClienteWeb({ claves, rutaDeEntrar }: OpcionesDelCliente): ClienteWeb {
@@ -124,13 +125,13 @@ export function crearClienteWeb({ claves, rutaDeEntrar }: OpcionesDelCliente): C
     pendientes.clear();
   }
 
-  async function entrarConGoogle(volverA: string): Promise<string> {
+  async function entrarConGoogle(volverA: string, siFalla = rutaDeEntrar): Promise<string> {
     const r = await pedir<{ url?: unknown }>("/api/auth/sign-in/social", {
       metodo: "POST",
       cuerpo: {
         provider: "google",
         callbackURL: volverA,
-        errorCallbackURL: rutaDeEntrar,
+        errorCallbackURL: siFalla,
         disableRedirect: true,
       },
     });

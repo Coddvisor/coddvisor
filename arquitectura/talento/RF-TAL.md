@@ -956,7 +956,7 @@ retirarlo corta lo mismo. El caso le muestra el texto que se reportó, y si
 reporta quien postuló, también el que aceptó al postular, aunque el negocio lo
 haya cambiado después, y dice cómo está el aviso ahora. Un
 reporte a un aviso ya retirado se suma al caso que lo retiró. (Cambio del
-22-dic-2026, R34, a aprobar por la fundadora: antes, un aviso cerrado solo se
+22-dic-2026, R34, aprobado por FA el 22-dic-2026: antes, un aviso cerrado solo se
 podía desestimar, y cerrar a tiempo evitaba el corte.) Si el negocio vuelve a
 publicar un aviso retirado, espera otra vez al equipo, como un primer aviso.
 «Posible trata» va primero en la cola.
@@ -1153,7 +1153,7 @@ en un caso resuelto (180) y los de la cuenta de un pedido de RF-TAL-38 resuelto
   su historia, y una postulación reciente no cambia.
 - Dado un aviso cerrado antes de vencer, entonces el plazo cuenta desde que
   se cerró, también si el equipo lo retira después (cambio del 22-dic-2026,
-  R34, a aprobar por la fundadora).
+  R34, aprobado por FA el 22-dic-2026).
 - Dado un plazo distinto para un país desde una fecha, entonces vale para los
   avisos de ese país desde esa fecha.
 - Dada una postulación vista hace más que el plazo, entonces la vista deja de
@@ -1265,8 +1265,7 @@ vez.
 - Cerrar no evita ni deshace un retiro del equipo (RF-TAL-17): un aviso
   retirado sigue retirado aunque el negocio lo cierre, y retirarlo termina su
   plazo para corregir. Quien ya había leído «El aviso se cerró» lo sigue
-  leyendo. (Cambio del 22-dic-2026, R34, a aprobar por la
-  fundadora: antes, la regla no lo decía.)
+  leyendo. (Cambio del 22-dic-2026, R34, aprobado por FA el 22-dic-2026: antes, la regla no lo decía.)
 
 Cambia tres reglas de R4 para quien sigue en Me interesa en un aviso cerrado o
 vencido: el negocio sigue viendo esas postulaciones, la conversación sigue y
@@ -2441,3 +2440,43 @@ Queda por decidir cuál de los dos tiempos se compara con la meta de EX-20.)
 
 (RF-TAL-42, la portada en Mis avisos, se descartó el 23-dic-2026 con R33 en
 pausa, y no se vuelve a usar.)
+
+## RF-TAL-43 Elegir cómo se ve Talento
+
+Ola: 5
+
+**La regla.** Quien tiene cuenta elige en «Mi cuenta» si ve Talento claro,
+oscuro o igual que su dispositivo. La elección se aplica al tocarla, sin botón
+de guardar, y vale en todas las páginas, también sin haber entrado. Se guarda
+solo en ese dispositivo: no se manda al servidor, no dice nada de la persona y
+sigue ahí al salir de la cuenta y al olvidar los datos (RF-TAL-16). Cada página
+abre ya con lo elegido, sin pasar antes por el otro color. Lo que siempre es
+oscuro (la cabecera, el pie, una portada) no cambia, y el cartel impreso sale
+siempre claro. «Entrar» sigue lo elegido: es la excepción de Talento a las
+pantallas de entrada que abren de noche (EX-18).
+
+**De fábrica.** Claro, para quien nunca eligió (EX-18), aunque su dispositivo
+esté en oscuro.
+
+**Casos que cubre su prueba:**
+
+- Dado alguien que nunca eligió, con su dispositivo en oscuro, cuando abre
+  Talento, entonces lo ve claro y en «Mi cuenta» está marcado «Claro».
+- Dado que elige «Oscuro», entonces la página cambia en ese momento, y al
+  recargar, al pasar a otra página y al salir de la cuenta sigue oscura.
+- Dado que eligió «Oscuro», cuando abre una página, entonces nunca se ve clara
+  antes de verse oscura.
+- Dado que elige «Igual que mi dispositivo», cuando el dispositivo pasa de
+  claro a oscuro, entonces la página cambia con él, sin recargar.
+- Dado que elige, entonces ningún pedido al servidor lleva la elección.
+- Dado que olvida sus datos, entonces la elección de ese dispositivo sigue.
+- Dado un navegador que no deja guardar, cuando elige, entonces la página
+  cambia hasta que se recargue o se cierre, y la tarjeta dice que no se pudo
+  guardar.
+- Dado Talento abierto en dos pestañas, cuando elige en una, entonces la otra
+  cambia sin recargar.
+- Dado un valor guardado que no es de la lista, entonces se ve claro.
+- Dado cada una de las tres opciones, entonces se elige con el teclado y la
+  revisión de accesibilidad no encuentra faltas.
+
+(Escrito el 23-dic-2026 con R35, según la maqueta de «Mi cuenta».)
