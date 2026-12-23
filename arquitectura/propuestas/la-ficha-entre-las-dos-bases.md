@@ -28,8 +28,9 @@ Tres nombres se repiten:
 - **La invitación de la dueña la atiende el ERP,** no un servidor del registro.
 - **La regla 6 de BD-15 frena hoy a la ficha.** Se comprobó corriéndola, y se ensayó cómo
   cambiarla sin abrirle la puerta a nada más.
-- **Son siete decisiones.** La 1 está tomada (23-dic-2026) y faltan seis. Cuatro cambian algo
-  que se ve (2, 3, 6 y 7). Dos son del cómo (4 y 5) y no cambian nada que vea una tienda.
+- **Son siete decisiones.** La 1 y la 2 están tomadas (23-dic-2026) y faltan cinco. Tres
+  cambian algo que se ve (3, 6 y 7). Dos son del cómo (4 y 5) y no cambian nada que vea una
+  tienda.
 
 ## El ensayo
 
@@ -113,8 +114,8 @@ ERP, con la sesión de la persona, y no llega por la ficha.
 
 ## Las siete decisiones
 
-**La 1 está tomada: la opción A** (FA, 23-dic-2026). Las otras seis, no. Cada una dice qué se
-recomienda, qué se descarta y cuándo se rompe.
+**La 1 y la 2 están tomadas: la opción A en las dos** (FA, 23-dic-2026). Las otras cinco, no.
+Cada una dice qué se recomienda, qué se descarta y cuándo se rompe.
 
 ### 1. Qué le cree el ERP a una ficha
 
@@ -214,8 +215,15 @@ quien entra por primera vez quién es la dueña principal.
 Se rompe si: cien personas abren invitaciones a la vez con el registro lento. Esas llamadas
 usan sus propias conexiones, aparte de las de vender.
 
-Si se aprueba, cambian «Dar acceso por invitación» y «Correo y contraseña», que hoy hacen
-elegir la contraseña después. Ninguna de esas tareas está construida.
+**La invitación es por ahora.** Al decidirla se preguntó por qué no abrir el sistema a todos.
+Se deja con invitación mientras entran los primeros negocios, acompañados, y se abre a
+cualquiera después (FA, 23-dic-2026). Por eso la puerta va donde se queda: ese día la dueña
+llega al mismo sitio y ya no se le pide invitación. Lo que faltará entonces es el registro
+sin invitación, con su freno contra robots, y volver a mirar los topes por día. Es otra
+función.
+
+Cambian «Dar acceso por invitación» y «Correo y contraseña», que hoy hacen elegir la
+contraseña después. Ninguna de esas tareas está construida.
 
 ### 3. Cómo viaja
 
