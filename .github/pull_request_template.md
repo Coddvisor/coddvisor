@@ -89,6 +89,8 @@ con su motivo. -->
 - [ ] ¿Las pantallas esconden lo `eliminado` y los reportes cuentan solo lo `activo`?
 - [ ] ¿La operación ocurre entera en una transacción?
 - [ ] ¿Hay datos personales nuevos? ¿Están marcados?
+- [ ] ¿Guarda o manda un dato personal a un lugar nuevo? El inventario
+      (`arquitectura/consultas/datos-personales.json`) lo dice en el mismo cambio.
 - [ ] ¿Cada esquema o tabla nueva tiene en `paquetes/base/destinos.ts` el
       dueño que escribe sus filas (02, BD-15, regla 6)?
 

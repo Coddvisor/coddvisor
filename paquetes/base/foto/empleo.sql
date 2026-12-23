@@ -56,7 +56,7 @@ create table empleo.aviso_opcion (
   id uuid not null,  -- UUIDv7 que crea el servidor.
   aviso_id uuid not null,  -- El aviso.
   orden smallint not null,  -- Su lugar en el aviso, desde 1.
-  sueldo nucleo.importe,  -- El sueldo bruto por unidad de pago. Vacío en un borrador que no lo dice todavía.
+  sueldo nucleo.importe,  -- [no personal] El sueldo bruto por unidad de pago que el negocio ofrece en esta opción. Es del puesto, no de una persona: el negocio lo fija antes de saber a quién contrata, y sale a la vista solo al publicar el aviso (un borrador, uno en revisión o uno rechazado no se muestra). Vacío en un borrador que no lo dice todavía. Lo que cobra una persona contratada no va aquí: es un dato sensible, sus ingresos, y va marcado así en su propia tabla.
   moneda_codigo text not null,  -- La moneda del sueldo: la del sueldo mínimo del país.
   moneda_decimales smallint not null,  -- Los decimales de esa moneda.
   unidad_codigo text,  -- Cómo se paga, del catálogo. Vacío en un borrador.
@@ -481,7 +481,7 @@ create table empleo.opcion_publicada (
   id uuid not null,  -- El id de la opción del aviso.
   aviso_publicado_id uuid not null,  -- El aviso publicado.
   orden smallint not null,  -- Su lugar en el aviso.
-  sueldo nucleo.importe not null,  -- El sueldo bruto por unidad de pago.
+  sueldo nucleo.importe not null,  -- [no personal] El sueldo bruto por unidad de pago que ofrece el aviso, a la vista de todos: copia de empleo.aviso_opcion.sueldo al publicar, con su misma marca. Es del puesto, no de una persona: no dice cuánto cobra quien se contrate, y Coddvisor no anota a quién se contrató. Lo que cobra una persona es un dato sensible y va en su propia tabla.
   moneda_codigo text not null,  -- La moneda del sueldo.
   moneda_decimales smallint not null,  -- Los decimales de esa moneda.
   unidad_codigo text not null,  -- Cómo se paga.
@@ -528,7 +528,7 @@ create table empleo.operacion (
   actualizado_por uuid,  -- Quién la cambió. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  huella text,  -- SHA-256 de lo que pidió la operación (empleo.huella): el mismo op_id con otros datos es CV051. Vacía en las de R2, que comparan su aviso.
+  huella text (estadísticas 0),  -- [personal] SHA-256 de lo que pidió la operación (empleo.huella): el mismo op_id con otros datos es CV051. Vacía en las de R2, que comparan su aviso. No lleva secreto: la de un mensaje confirma el texto que el negocio le escribió a la persona a quien lo adivine. Se vacía con la postulación (empleo.vaciar_postulacion).
   resultado jsonb  -- Lo que respondió la primera vez (responder: la situación que dejó), para responder lo mismo al repetirla.
 );
 -- regla operacion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -556,7 +556,7 @@ create table empleo.operacion_de_persona (
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
   tipo text not null,  -- Qué operación fue: guardar_perfil, postular, retirar_postulacion, aceptar_entrevista, cancelar_entrevista, escribir_mensaje, silenciar_conversacion o bloquear_negocio.
   resultado_id uuid not null,  -- El identificador de lo que resultó (el perfil o la postulación).
-  huella text,  -- SHA-256 de lo que pidió la operación (empleo.huella): el mismo op_id con otros datos es CV051. Vacía al olvidarla.
+  huella text (estadísticas 0),  -- [personal] SHA-256 de lo que pidió la operación (empleo.huella): el mismo op_id con otros datos es CV051. Vacía al olvidarla. No lleva secreto, y lo pedido lleva el celular, la fecha de nacimiento o los mensajes de la persona: confirma el dato a quien lo adivine.
   resultado jsonb,  -- Lo que respondió la primera vez, para responder lo mismo al repetirla: el id y la versión, o la situación. Vacío al olvidarla.
   creado_en timestamp with time zone not null,  -- Cuándo se hizo. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió. Lo pone la base.

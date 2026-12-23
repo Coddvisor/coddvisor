@@ -78,7 +78,12 @@
   "20270107120000_la_base_cuida_el_ciclo_de_la_postulacion.sql": "5e5c7c17d89701392431cead4598bba82094537a550e4905507580bd725cc733",
   "20270110090000_cerrar_con_motivo.sql": "905ba9fceb9421f6a6b037afff36022e14197da8428629b28994bd0ebe550c9c",
   "20270110100000_el_proceso_sigue.sql": "5bd299522ba727e319e185a19bb7f57a82e6e2aa5c73fc66a6ad79e711291801",
-  "20270111080000_la_ve_el_negocio_sin_reanalizar.sql": "25280a4b3c6be7cf8d007aebfb6456e10cf79b4490ae9bbee03b382a113e276d",
-  "20270111090000_lo_que_espera_al_negocio.sql": "19e5c997df49d40bfeb8c313cd780bd3bff5eab391f094e690e90f3330eb5712",
-  "20270111100000_mis_postulaciones_a_tiempo.sql": "2d9a470f01737761175d386453441342013e2bab7e84f18f2744ebf8d257647e"
+  "20270111090000_el_nombre_del_local_es_personal.sql": "770b63cee6b0dafe92b8c4721b4226b0fec9ed671af13d50e69d153f0c0586aa",
+  "20270111100000_la_huella_de_cada_operacion_es_personal.sql": "445e1089992aba4e418929ded3973ef4d34e5a7872fff165559b5da866ff27f5",
+  "20270111110000_la_huella_de_lo_que_pide_la_persona_es_personal.sql": "aacee19ba4a821fb5c56666f3f28d29e7e9d1e97d37bcb7820a10925ccc44adc",
+  "20270111120000_el_resumen_del_olvido_es_personal.sql": "c86a5b616edd2e3f1602761a36e52eac3ea6c385204e503dba4f02327fed70e9",
+  "20270111130000_los_sueldos_del_aviso_no_son_personales.sql": "572ae28bf69c02ae9f1cb0fd817947769ae86aa6e974ff29502054dd2686a7ad",
+  "20270113080000_la_ve_el_negocio_sin_reanalizar.sql": "25280a4b3c6be7cf8d007aebfb6456e10cf79b4490ae9bbee03b382a113e276d",
+  "20270113090000_lo_que_espera_al_negocio.sql": "19e5c997df49d40bfeb8c313cd780bd3bff5eab391f094e690e90f3330eb5712",
+  "20270113100000_mis_postulaciones_a_tiempo.sql": "2d9a470f01737761175d386453441342013e2bab7e84f18f2744ebf8d257647e"
 }

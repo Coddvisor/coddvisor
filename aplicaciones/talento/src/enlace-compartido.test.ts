@@ -33,6 +33,21 @@ describe("RF-TAL-31: la web construida y el enlace compartido", () => {
     assert.match(entre?.split("<!-- /cabecera -->")[0] ?? "", /^\s*<title>[^<]+<\/title>\s*$/);
   });
 
+  it("RF-TAL-43: lo elegido se pone antes de los estilos y del programa, fuera de las marcas", async () => {
+    const html = await readFile(join(salida, "index.html"), "utf8");
+    const [antes = "", resto = ""] = html.split("<!-- cabecera -->");
+    const suelto = /<script src="(\/assets\/[^"]+\.js)"><\/script>/.exec(antes)?.[1];
+    assert.isDefined(suelto);
+    assert.notMatch(antes, /rel="stylesheet"|type="module"/);
+    assert.match(html, /rel="stylesheet"/);
+    assert.notInclude(resto, suelto as string);
+    assert.match(antes, /<html[^>]+data-tema="claro"/);
+    assert.include(
+      await readFile(join(salida, suelto as string), "utf8"),
+      "coddvisor.talento.apariencia",
+    );
+  });
+
   // La puerta guarda un año lo que reconoce como archivo con huella
   // (sistema/aplicaciones/repartidor/configuracion.ts, ARCHIVO_CON_HUELLA). Si
   // lo construido cambiara de forma, volvería a preguntar por cada archivo.

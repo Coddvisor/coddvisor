@@ -64,6 +64,11 @@ export interface DependenciasDeEmpleo {
   readonly base: BaseDeEmpleo;
   readonly portero: PorteroDeEmpleo;
   readonly sesion: LeerSesion;
+  /**
+   * La sesión para lo que pide un negocio: donde nadie lo elige en una pantalla,
+   * con el único de la persona. Si falta, la misma de arriba.
+   */
+  readonly sesionConNegocio?: LeerSesion;
   /** El origen de la web de Talento: de ahí salen la imagen y la dirección de un enlace. */
   readonly origenDeLaWeb: string;
   /** La consulta del identificador tributario de cada país. */

@@ -203,7 +203,9 @@ dice por dónde entró.
 
 Reglas de todas las rutas:
 
-- La sesión de Better Auth y el negocio activo salen de la sesión.
+- La sesión de Better Auth y el negocio activo salen de la sesión. Si todavía
+  no tiene negocio, el pedido usa el único de la persona (`identidad.md`,
+  «leer la cuenta elige el negocio»).
 - El portero se abre en cada pedido.
 - Todo pasa en una transacción, y toda escritura lleva `op_id`, también el PUT,
   olvidarme y leer una postulación (que gasta una lectura del día: es un POST,
@@ -254,6 +256,12 @@ Equipo: `GET /api/equipo/talento/revisiones`,
 
 Un RUC que empieza con 10 lleva el DNI de su dueño, así que lo guardado del
 padrón es un dato personal (RNF-PRI-04).
+
+Esta tabla es la parte del padrón. Todo dato personal de las dos bases y todo
+lugar fuera de ellas que los guarda o los ve está en el inventario de datos
+personales, [`datos-personales.json`](../consultas/datos-personales.json)
+(RNF-PRI-06, R21), y una prueba lo compara con cada base. Si los dos dicen
+distinto, manda el inventario y esta tabla se corrige.
 
 | Dónde queda | Qué | Para qué | Cuánto |
 |---|---|---|---|

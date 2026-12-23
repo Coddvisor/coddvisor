@@ -18,6 +18,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { chromium, type Page } from "@playwright/test";
+import { CLAVE } from "../src/apariencia.ts";
 import { arrancarElServidor } from "./servidor-de-prueba.ts";
 
 const RAIZ = resolve(import.meta.dirname, "..", "..", "..");
@@ -195,10 +196,11 @@ async function main() {
         for (const modo of MODOS) {
           const donde = `${nombre}, ${ancho} px, ${modo}`;
           try {
-            const esquema = modo === "claro" ? "light" : "dark";
             await web.setViewportSize({ width: ancho, height: 800 });
-            await web.emulateMedia({ colorScheme: esquema });
             await web.goto(`${origen}${par.web(escenario)}`);
+            // La web abre en lo elegido en «Mi cuenta» (RF-TAL-43), no en el modo del equipo.
+            await web.evaluate(([k, m]) => localStorage.setItem(k, m), [CLAVE, modo] as const);
+            await web.reload();
             await web.waitForLoadState("networkidle");
             const aWeb = await web.screenshot({ fullPage: true });
 
