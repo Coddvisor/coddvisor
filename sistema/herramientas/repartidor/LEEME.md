@@ -15,7 +15,7 @@ existe.
 | `/` | El Worker: lleva a la página de espera, `/pronto/`, mientras se prepara la nueva entrada |
 | `/api/...` | El Worker: desde el 11-dic-2026 responde 410 «no_disponible», sin llamar a la función ni pasar por el freno, y a una navegación (como la vuelta de Google) la lleva a `/pronto/`. Hasta entonces, la frenaba por IP y la pasaba a la función `servicio` de Supabase, en São Paulo |
 | En `comunidad.coddvisor.com`, sus estilos, colores y logos (`/comunidad/`, `/marca/`, `/diseno/`) | Los archivos fijos, sin correr el Worker |
-| En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie, también a un pedido `HEAD`; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. Un `HEAD` que no está guardado se lo pide a la función como `GET`, porque Supabase no nombra `HEAD` entre lo que atienden sus funciones: lo guarda igual y responde sin cuerpo. De la consulta pasa solo lo que lee cada página: `vista` y `desde` en el inicio y en cada espacio, `q` en la búsqueda, nada en las demás. Lo que la función marca como igual para todos se guarda hasta 60 segundos, después de responder (nadie espera a que se guarde), y nunca para quien trae una cookie de Coddvisor. Lo que responde sale, y se guarda, sin lo que agrega Supabase (su proyecto, su región, su versión y los números de cada pedido: `ENCABEZADOS_DE_SUPABASE`, desde el 22-dic-2026); a quien la pregunta con `x-coddvisor-que-region`, le dice la región con su propio encabezado, sin guardarla. Si un freno corta, la función no responde o Supabase responde en su lugar con su propia falla, quien lee ve un aviso de la comunidad, no un código. `/favicon.ico` responde que no existe, sin llamar a la función |
+| En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie, también a un pedido `HEAD`; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. Un `HEAD` que no está guardado se lo pide a la función como `GET`, porque Supabase no nombra `HEAD` entre lo que atienden sus funciones: lo guarda igual y responde sin cuerpo. De la consulta pasa solo lo que lee cada página: `vista` y `desde` en el inicio y en cada espacio, `q` en la búsqueda, nada en las demás. Lo que la función marca como igual para todos se guarda hasta 60 segundos, después de responder (nadie espera a que se guarde), y nunca para quien trae una cookie de Coddvisor. Lo que responde sale, y se guarda, sin lo que agrega Supabase (su proyecto, su región, su versión y los números de cada pedido: `ENCABEZADOS_DE_SUPABASE`, desde el 22-dic-2026); a quien la pregunta con `x-coddvisor-que-region`, le dice la región con su propio encabezado, sin guardarla. Si un freno corta, la función no responde o Supabase responde en su lugar con su propia falla, quien lee ve un aviso de la comunidad, no un código. `/favicon.ico` responde que no existe, sin llamar a la función. A lo que la comunidad no atiende (hoy, todo lo que no es `GET` ni `HEAD`) le responde lo mismo que el servicio, 405 con la página «no existe», sin leer el cuerpo, sin frenar y sin llamar a la función («Lo que la comunidad no atiende», abajo) |
 | Cualquier otra dirección | El Worker responde que no existe (404) a todo lo que pasa por él (la raíz, `/api`, las páginas de la comunidad), sin llamar a nadie. Las carpetas de archivos fijos no pasan por el Worker y salen en cualquier dominio conectado: en la comunidad las aísla `_headers`, que solo conoce la dirección de su variable. Por eso un dominio se conecta después de poner su variable, y se quita antes que ella (paso 8) |
 
 Sin la variable de la comunidad (paso 8), el Worker atiende solo
@@ -67,10 +67,13 @@ abajo. Hasta el 11-dic-2026, también cada pedido a `/api/...` del panel, a
 | `x-coddvisor-ip` | La IP de la persona, leída de `cf-connecting-ip`. La función no puede leerla de ahí: en un pedido de un Worker a otro sitio de Cloudflare, `cf-connecting-ip` llega con la IP del Worker (developers.cloudflare.com/fundamentals/reference/http-headers/). La función la cree solo si el secreto vale |
 
 Si la persona manda alguno de esos tres, el Worker lo descarta y pone el suyo.
-Lo demás (las cookies, el `origin`, el cuerpo) pasa igual. El cuerpo, hasta 1 MB
-(`largoMaximoDelPedido`): uno más largo recibe 413 «pedido_invalido» sin llegar
-a la función, y uno que se corta a mitad de la lectura, 400 con la misma clave,
-sin tumbar al Worker; el registro anota solo el nombre del error. La respuesta
+Lo demás (las cookies, el `origin`, el cuerpo) pasa igual. Hoy ningún cuerpo
+llega a la función: la comunidad solo se lee, y lo que trae uno lo responde el
+Worker («Lo que la comunidad no atiende», abajo). Cuando acepte escribir, el
+cuerpo pasa hasta 1 MB (`largoMaximoDelPedido`): uno más largo recibe 413
+«pedido_invalido» sin llegar a la función, y uno que se corta a mitad de la
+lectura, 400 con la misma clave, sin tumbar al Worker; el registro anota solo el
+nombre del error. La respuesta
 vuelve igual: el Worker no sigue las redirecciones, las sigue el navegador. Hay
 dos excepciones. La primera: el Worker quita de la respuesta lo que agrega
 Supabase (`sb-*`, `x-sb-*`, `x-deno-*`, `x-served-by` y `endpoint-load-metrics`:
@@ -112,6 +115,30 @@ vez por `https` no vuelve a probar `http` en un año. Lo que de verdad cierra
 Si al Worker le falta algo de su configuración (el secreto, la dirección de la
 función, la región o los frenos), **no reenvía nada**: responde 503 y anota en
 su registro qué falta, sin escribir ningún valor.
+
+### Lo que la comunidad no atiende
+
+Hoy la comunidad solo se lee: atiende `GET` y `HEAD` (`METODOS_DE_LA_COMUNIDAD`).
+A cualquier otro método, el servicio responde 405, con esa lista en `allow` y su
+página «no existe». Desde el 22-dic-2026, el Worker responde ese mismo 405 sin
+llamarlo, con la misma página: el aviso `/comunidad/avisos/no-existe`, que arma
+el despliegue con la página del servicio. Lo responde antes de lo guardado y del
+freno: no lee el cuerpo, no gasta ningún freno, no llama a la función y no deja
+nada en el registro. Hasta entonces leía hasta 1 MB de cada uno de esos pedidos,
+se lo pasaba a la función y devolvía su 405; si el cuerpo se cortaba a mitad,
+dejaba una línea en el registro (lo encontró la revisión de seguridad de la
+#651). Si el aviso no está entre los archivos fijos, el mismo 405 sale en JSON,
+`{"error":"metodo"}`, y el registro lo anota.
+
+La lista está en dos lugares, el Worker (`aplicaciones/repartidor/configuracion.ts`)
+y el servicio (`aplicaciones/servicio/comunidad/rutas.ts`), porque una aplicación
+no importa a otra (`herramientas/guardia/capas.json`). Una prueba exige que digan
+igual (`herramientas/repartidor/pruebas/comunidad-y-servicio.test.ts`). Cuando la
+comunidad acepte escribir, el método entra en las dos, y el Worker lo reenvía con
+su cuerpo y su tope.
+
+Sin cifrar no cambia nada: lo que no es para leer recibe 403 «origen», como
+antes.
 
 ### El reloj de la copia de las guías
 
@@ -192,7 +219,7 @@ Con las dos variables, en `app.coddvisor.com`:
 
 | Lo que se pide | Qué responde |
 |---|---|
-| `/api/...` | La función `gestion`, con `x-region` (su región), `x-coddvisor-ip` (la IP de la persona) y `x-coddvisor-repartidor` con **su propio secreto**, `CODDVISOR_GESTION_SECRETO`, no el de la comunidad: quien tuviera uno no abre las dos (si fueran iguales, el Worker no lo usa). Antes, el freno de `/api` por IP (`FRENO_DE_LA_API`). Lo que la persona mande en esos encabezados se descarta, y de la consulta, el parámetro `forceFunctionRegion`, con que Supabase también deja elegir la región. El cuerpo pasa sin leerlo: todavía no tiene tope, ni aquí ni en el servidor del sistema (el de Talento corta en 64 KB); llega en su propia solicitud. Un `HEAD` se pide como `GET`, porque Supabase no atiende `HEAD`. Todo sale con `cache-control: private, no-store`, también los errores, sin `CDN-Cache-Control` ni los otros encabezados de las cachés, sin lo que agrega Supabase (su proyecto, su región, su versión y los números de cada pedido: `ENCABEZADOS_DE_SUPABASE`, desde el 22-dic-2026), sin la cookie de bots de Supabase y sin ninguna cookie con `Domain`: las del panel son solo de su dirección. Sin cifrar, lleva con 308 a la misma dirección por `https` |
+| `/api/...` | La función `gestion`, con `x-region` (su región), `x-coddvisor-ip` (la IP de la persona) y `x-coddvisor-repartidor` con **su propio secreto**, `CODDVISOR_GESTION_SECRETO`, no el de la comunidad: quien tuviera uno no abre las dos (si fueran iguales, el Worker no lo usa). Antes, el freno de `/api` por IP (`FRENO_DE_LA_API`). Lo que la persona mande en esos encabezados se descarta, y de la consulta, el parámetro `forceFunctionRegion`, con que Supabase también deja elegir la región. El cuerpo se lee hasta 512 KB, el tope del servidor del sistema (`largoMaximoDelPedidoDeGestion`, desde el 22-dic-2026): lo que pasa no llega a `gestion`. Es más ancho que los 64 KB de Talento por el pedido más largo del sistema, ordenar los medios de cobro; la cuenta está junto a `LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA`, en `aplicaciones/servidor/src/sistema.ts`. Un `HEAD` se pide como `GET`, porque Supabase no atiende `HEAD`. Todo sale con `cache-control: private, no-store`, también los errores, sin `CDN-Cache-Control` ni los otros encabezados de las cachés, sin lo que agrega Supabase (su proyecto, su región, su versión y los números de cada pedido: `ENCABEZADOS_DE_SUPABASE`, desde el 22-dic-2026), sin la cookie de bots de Supabase y sin ninguna cookie con `Domain`: las del panel son solo de su dirección. Sin cifrar, lleva con 308 a la misma dirección por `https` |
 | `/pronto`, `/inicio` y lo que cuelga de ellas | Llevan con 303 a la entrada, `/entrar`. Para eso, encendida, la carpeta de la espera corre el Worker; por la dirección de la comunidad sigue saliendo como hoy, la página fija aislada |
 | Un archivo fijo que existe (`/privacidad/`, la marca) | El mismo de hoy, con su seguridad |
 | `/` y toda otra página | El `index.html` de la web, de la carpeta `/web/` de lo publicado, con la política de seguridad de las páginas |
@@ -204,13 +231,15 @@ servidor, un problema (`application/problem+json`) con la clave de su texto:
 |---|---|---|
 | La función no respondió, respondió Supabase en su lugar (500 o más sin ser un problema del servidor), el freno mismo falló, o falta `CODDVISOR_GESTION_SECRETO` | El que corresponda (502, 503...) | `oficina.errores.sin_servidor` |
 | El freno cortó | 429, con `retry-after: 60` | `oficina.errores.demasiados_pedidos` |
+| El cuerpo pasa de 512 KB, o se cortó a mitad de la lectura | 413; 400 si se cortó | `identidad.errores.datos_invalidos`, la que da el servidor del sistema a un cuerpo de más de su tope |
 
 A una navegación (como la vuelta de Google), en vez del problema, y en vez de
 cualquier respuesta de 400 o más de `gestion` (la suya, o la que Supabase da en
 su lugar: 404 si la función no está, 401 si pide un JWT), la lleva a `/entrar`:
 una persona nunca ve un JSON. A lo que pide la web, un 4xx de `gestion` pasa
-como vino, porque Better Auth responde los suyos en JSON propio. Las dos claves
-entran al catálogo de textos, con su frase, en la tarea T10.
+como vino, porque Better Auth responde los suyos en JSON propio. Las dos
+primeras claves entran al catálogo de textos, con su frase, en la tarea T10; la
+de «revise los datos» ya está.
 
 **Lo que todavía falta para encender**, y por eso estas variables no se ponen
 antes de la solicitud 3: la web armada en `/web/` (T10), el secreto de `gestion`
@@ -276,7 +305,8 @@ Hasta el 11-dic-2026 había un tercero, `FRENO_DE_ENTRAR` (30 por minuto), para
 (`arquitectura/propuestas/retirar-la-entrada-vieja.md`).
 
 En la comunidad, el freno ancho (`FRENO_DE_LA_API`) cuenta cada página que no
-está guardada; lo guardado no gasta ningún freno.
+está guardada; lo guardado no gasta ningún freno, ni lo que la comunidad no
+atiende («Lo que la comunidad no atiende»).
 
 Quien pasa el freno recibe 429 con `{"error":"demasiados_intentos"}` (lo mismo
 que responde el servicio, así la pantalla ya sabe qué decir) y `retry-after: 60`.
@@ -531,6 +561,17 @@ puntos 7 y 8), salvo una cosa: que no salga lo de Supabase no lo mira ninguna
 comprobación, ni esa ni «Comprobar» (paso 8.6). Se mira a mano, con la primera
 orden de arriba. Supabase Auth ya no se prueba por el Worker: desde que se
 retiró la entrada vieja, ninguna ruta pública llega a él.
+
+Lo que la comunidad no atiende lo responde el Worker, sin la función:
+
+```bash
+curl -s -D - -X POST -H 'x-coddvisor-que-region: si' https://comunidad.coddvisor.com/espacios -o /dev/null
+```
+
+Tiene que responder 405 como página (`text/html`), con `allow: GET, HEAD` y sin
+`x-coddvisor-region`: el Worker dice la región solo en lo que llegó de la
+función. Si la trae, el Worker publicado es anterior al 22-dic-2026 y todavía
+se lo pasa a la función. Esto tampoco lo mira ninguna comprobación.
 
 ### 8. La comunidad, para abrirla a la lectura
 
