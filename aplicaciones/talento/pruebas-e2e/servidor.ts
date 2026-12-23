@@ -9,11 +9,12 @@
 // /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor,
 // /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan, y
 // /__prueba/ruc y /__prueba/ruc-caida, que cambian lo que responde la consulta
-// falsa del RUC: lo que en la vida real hacen el equipo, quien cobra y la
-// SUNAT, fuera del servidor.
+// falsa del RUC, y /__prueba/razones-sociales, que hace la carga del día: lo
+// que en la vida real hacen el equipo, quien cobra y la SUNAT, fuera del
+// servidor.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { baseMigrada } from "@coddvisor/base/pruebas";
+import { baseMigrada, MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import {
   CLIENTE,
   iniciarGoogleFalso,
@@ -136,6 +137,15 @@ app.post("/__prueba/ruc-caida", async (c) => {
   const { caida } = (await c.req.json()) as { caida: boolean };
   consultaDelRuc.caida(caida);
   return c.json({ caida });
+});
+app.post("/__prueba/razones-sociales", async (c) => {
+  await pg.exec("reset role");
+  try {
+    await pg.exec(MIRAR_RAZONES_SOCIALES);
+  } finally {
+    await pg.exec("set role coddvisor_autenticacion");
+  }
+  return c.json({});
 });
 app.all("/api/*", (c) => api.fetch(c.req.raw));
 app.use("/assets/*", serveStatic({ root: DIST }));

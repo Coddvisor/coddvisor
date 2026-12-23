@@ -221,3 +221,19 @@ export async function columnaVigente(
   if (!c) throw new Error(`${tabla} no tiene ${nueva} ni ${anterior}`);
   return c.nombre;
 }
+
+/**
+ * Lo que hace cada día la carga del padrón, dicho a mano: la razón social de
+ * cada empresa ya consultada queda mirada. Sin eso, el equipo no aprueba el
+ * primer aviso de una empresa (RF-TAL-06). Se corre como dueño de la base; en
+ * una migrada solo hasta antes de R29 no hace nada.
+ */
+export const MIRAR_RAZONES_SOCIALES = `do $$ begin
+  if exists (select 1 from pg_catalog.pg_attribute a
+              where a.attrelid = 'nucleo.empresa'::regclass and a.attname = 'razon_social_mirada_en') then
+    update nucleo.empresa e set razon_social = 'EMPRESA INVENTADA S.A.C.', razon_social_mirada_en = now()
+     where e.razon_social_mirada_en is null
+       and exists (select 1 from control.verificacion_negocio v
+                    where v.negocio_id = e.tenant_id and not v.es_persona_natural);
+  end if;
+end $$`;

@@ -33,3 +33,15 @@ export interface ColaDeTrabajos {
     opciones?: { readonly unoPorClave?: string },
   ): Promise<void>;
 }
+
+/**
+ * El identificador tributario como lo revisa la regla de su país (RF-TAL-02):
+ * limpio si pasa, o por qué no. El servidor lo conecta con la regla que usa
+ * identidad al abrir un negocio; empleo no sabe de qué país es cada una.
+ */
+export type RevisarIdentificadorTributario = (
+  paisCodigo: string,
+  escrito: string,
+) =>
+  | { readonly pasa: true; readonly identificador: string }
+  | { readonly pasa: false; readonly motivo: "mal_escrito" | "pais_sin_regla" };

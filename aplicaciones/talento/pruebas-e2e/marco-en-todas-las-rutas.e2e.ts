@@ -135,6 +135,8 @@ async function sembrar(browser: Browser): Promise<{ paginas: Paginas; datos: Dat
   await entrarComo(equipo, delEquipo);
   await alServidor("/__prueba/equipo", { correo: delEquipo.email });
   await segundoPaso(equipo);
+  // La carga del día trae la razón social: sin ella, el primer aviso de una empresa no se aprueba.
+  await alServidor("/__prueba/razones-sociales", {});
   const cola = await api<{ casos: { id: string; puesto: string }[] }>(
     equipo,
     "/api/equipo/talento/revisiones",
