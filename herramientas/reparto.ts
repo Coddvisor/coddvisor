@@ -25,8 +25,7 @@ export const TROZOS: Readonly<Record<string, number>> = {
 
 /**
  * Los paquetes cuya punta a punta va en máquinas propias, y en cuántas
- * (Playwright reparte sus archivos). Su «e2e» corre con e2e-en-trozos.mjs, que
- * parte otra vez lo de cada máquina.
+ * (Playwright reparte sus archivos con «--shard»).
  */
 export const TROZOS_DE_E2E: Readonly<Record<string, number>> = {
   "@coddvisor/talento": 2,

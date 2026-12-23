@@ -183,12 +183,15 @@ describe("partes", () => {
     }
   });
 
-  it("una punta a punta repartida corre con e2e-en-trozos.mjs, que entiende «--shard» y junta sus hojas", () => {
+  it("una punta a punta repartida corre con Playwright, solo o en trozos: los dos entienden «--shard»", () => {
     for (const paquete of Object.keys(TROZOS_DE_E2E)) {
       const ruta = `aplicaciones/${paquete.replace("@coddvisor/", "")}/package.json`;
       const { name, scripts } = JSON.parse(leer(ruta));
       assert.strictEqual(name, paquete);
-      assert.match(scripts.e2e, /^node \.\.\/\.\.\/herramientas\/e2e-en-trozos\.mjs \. \d+$/);
+      assert.match(
+        scripts.e2e,
+        /^(playwright test|node \.\.\/\.\.\/herramientas\/e2e-en-trozos\.mjs \. \d+)$/,
+      );
     }
   });
 

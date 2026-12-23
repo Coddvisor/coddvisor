@@ -9,9 +9,8 @@
 // queda dentro de su paquete, donde la memoria de Turbo lo guarda (turbo.json).
 // El nombre lleva «-e2e» para no chocar con el de Vitest de la misma carpeta, y
 // para que cada tarea de Turbo guarde solo el suyo. Lo borra al empezar y lo
-// escribe solo si nadie lo escribió entretanto. Si corre un trozo (--shard),
-// escribe <nombre>-e2e.trozo-<n>.json, y e2e-en-trozos.ts los junta. Asume: se
-// registra en «reporter» de playwright.config.ts.
+// escribe solo si nadie lo escribió entretanto. Asume: se registra en
+// «reporter» de playwright.config.ts.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -20,11 +19,11 @@ import type { FullConfig, Reporter, Suite } from "@playwright/test/reporter";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 
-/** El nombre del archivo de resultados de una configuración de Playwright, o el de uno de sus trozos. */
-export function archivoDeResultados(configuracion: string, trozo?: number): string {
+/** El nombre del archivo de resultados de una configuración de Playwright. */
+export function archivoDeResultados(configuracion: string): string {
   const carpeta = dirname(configuracion);
   const nombre = relative(raiz, carpeta).split(sep).join("-") || "raiz";
-  return join(carpeta, ".resultados", `${nombre}-e2e${trozo ? `.trozo-${trozo}` : ""}.json`);
+  return join(carpeta, ".resultados", `${nombre}-e2e.json`);
 }
 
 /** Cómo terminó una prueba, con las mismas palabras que usa Vitest. */
@@ -39,10 +38,7 @@ export default class ReporterPlaywright implements Reporter {
   private suite: Suite | undefined;
 
   onBegin(config: FullConfig, suite: Suite): void {
-    this.archivo = archivoDeResultados(
-      config.configFile ?? join(config.rootDir, "x"),
-      config.shard?.current,
-    );
+    this.archivo = archivoDeResultados(config.configFile ?? join(config.rootDir, "x"));
     this.suite = suite;
     rmSync(this.archivo, { force: true });
   }

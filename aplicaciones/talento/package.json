@@ -8,7 +8,7 @@
     "construir": "vite build",
     "tipos": "tsc",
     "pruebas": "vitest run",
-    "e2e": "node ../../herramientas/e2e-en-trozos.mjs . 2",
+    "e2e": "playwright test",
     "comparar": "node herramientas/comparar.ts",
     "medir": "node herramientas/medir.ts"
   },
