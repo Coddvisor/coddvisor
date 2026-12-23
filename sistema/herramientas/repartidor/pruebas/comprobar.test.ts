@@ -2,10 +2,13 @@
 // responder como el panel en la dirección con que se publicó el Worker, o el
 // flujo termina en rojo y dice qué hacer. Con la comunidad, hace las
 // comprobaciones del paso 8.6 de la guía y dice un solo veredicto en palabras
-// simples, pero nunca pone el flujo en rojo. Las pruebas usan lo que arma el
-// despliegue de verdad y el Worker de verdad, detrás de un Cloudflare de prueba
-// (cloudflare-de-prueba.ts): lo que miran es lo que garantiza el código del
-// repartidor, no lo que haría Cloudflare.
+// simples, pero nunca pone el flujo en rojo. Una de ellas mira que ninguna
+// respuesta de la comunidad traiga lo que el Worker quita de lo que agrega
+// Supabase: es solo un aviso, y no hace retirar ni volver atrás a la
+// publicación en dos pasos. Las pruebas usan lo que
+// arma el despliegue de verdad y el Worker de verdad, detrás de un Cloudflare de
+// prueba (cloudflare-de-prueba.ts): lo que miran es lo que garantiza el código
+// del repartidor, no lo que haría Cloudflare.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,17 +17,17 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import {
-  API_RETIRADA, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
-  SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
+  API_RETIRADA, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, esDeSupabase, ESTADO_HACIA_LA_PORTADA, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, SALIO_DE_LO_GUARDADO,
+  SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from "../../../aplicaciones/repartidor/publico.ts";
 import { robots } from "../../../aplicaciones/servicio/comunidad/mapa.ts";
 import { CAMINOS } from "../../../aplicaciones/servicio/comunidad/paginas.ts";
 import {
-  anotacionDeGitHub, armarElDespliegue, COMPROBACION, comprobarLaComunidad, comprobarLoPublicado, configuracionDeWrangler, direccionDeLaComunidadParaComprobar, direccionesPublicadas,
-  revisarElAislamiento, revisarElAviso, revisarLaApiDelPanel, revisarLaPaginaDeLaComunidad, revisarLaPortada, revisarLaQueNoExiste, revisarLaRaiz, revisarLoGuardado, revisarRobots, SISTEMA,
-  textoDeLosEncabezados, VARIABLES, type DireccionesDelDespliegue,
+  anotacionDeGitHub, armarElDespliegue, COMPROBACION, comprobarLaComunidad, comprobarLoPublicado, configuracionDeWrangler, direccionDeLaComunidadParaComprobar, direccionesPublicadas, laComunidadAnda,
+  revisarElAislamiento, revisarElAviso, revisarLaApiDelPanel, revisarLaPaginaDeLaComunidad, revisarLaPortada, revisarLaQueNoExiste, revisarLaRaiz, revisarLoGuardado, revisarLoQueAgregaSupabase, revisarRobots,
+  SISTEMA, textoDeLosEncabezados, VARIABLES, type DireccionesDelDespliegue,
 } from "../despliegue.ts";
-import { cloudflareDePrueba, detrasDeSupabase, leerLoArmado, type LoArmado } from "./cloudflare-de-prueba.ts";
+import { cloudflareDePrueba, detrasDeSupabase, leerLoArmado, LO_QUE_AGREGA_SUPABASE, type LoArmado } from "./cloudflare-de-prueba.ts";
 
 const PROYECTO = "abcdefghijklmnopqrst";
 const REGION = "xx-ejemplo-9";
@@ -81,7 +84,9 @@ const deLaComunidad = (estado = 404, cambios: Readonly<Record<string, string | n
 };
 
 /** Los encabezados que el veredicto no le pide leer a nadie. */
-const ENCABEZADOS_QUE_NO_SE_NOMBRAN = ["content-type", "content-security-policy", "strict-transport-security", "x-robots-tag", "cache-control", "max-age", ENCABEZADOS.guardada, ENCABEZADOS.tipo, "sandbox", "noindex"];
+const ENCABEZADOS_QUE_NO_SE_NOMBRAN = [
+  "content-type", "content-security-policy", "strict-transport-security", "x-robots-tag", "cache-control", "max-age", ENCABEZADOS.guardada, ENCABEZADOS.tipo, "sandbox", "noindex", ...Object.keys(LO_QUE_AGREGA_SUPABASE),
+];
 
 describe("lo que mira «Comprobar» del panel", () => {
   it("la raíz del panel: lleva con su estado a la portada, escrita la dirección entera o no", () => {
@@ -272,6 +277,45 @@ describe("lo que mira «Comprobar» de la comunidad: el paso 8.6, una por una", 
     }
   });
 
+  it("lo que agrega Supabase: ninguna respuesta lo trae, con la misma regla del Worker; lo visto dice dónde y cuáles, nunca sus valores", () => {
+    // La regla del Worker, escrita como sea; lo que solo se le parece no es de Supabase.
+    for (const nombre of ["X-Served-By", "SB-Project-Ref", "X-SB-Edge-Region", "X-Deno-Execution-Id", "Endpoint-Load-Metrics"]) assert.equal(esDeSupabase(nombre), true, nombre);
+    for (const nombre of [ENCABEZADOS.regionEnQueCorrio, ENCABEZADOS.guardada, "server", "sbx-otro", "x-sbx-otro", "x-denoise", "x-served"]) assert.equal(esDeSupabase(nombre), false, nombre);
+    const portada = `https://${COMUNIDAD}${PORTADA_DEL_PANEL}`;
+    const robots = `https://${COMUNIDAD}${CAMINOS.robots}`;
+    // Lo que ponen el Worker y Cloudflare no es de Supabase: tampoco la región que el Worker dice a quien la pregunta.
+    const limpias = [
+      [pagina, deLaComunidad(404, { [ENCABEZADOS.guardada]: SALIO_DE_LO_GUARDADO, [ENCABEZADOS.regionEnQueCorrio]: "sa-east-1", "cf-cache-status": "HIT", server: "cloudflare", vary: "accept-encoding" })],
+      [portada, respuesta(200, { "content-type": HTML })],
+    ] as const;
+    assert.equal(revisarLoQueAgregaSupabase(limpias), null);
+    assert.equal(revisarLoQueAgregaSupabase([]), null);
+    // Cada uno de los que traía el 22-dic-2026, y uno nuevo con la misma forma, escritos como sea.
+    const VALOR = "valor-que-no-se-escribe";
+    for (const nombre of [...Object.keys(LO_QUE_AGREGA_SUPABASE), "sb-otro", "x-sb-otro", "x-deno-otro", "X-Served-By", "SB-Project-Ref"]) {
+      const falla = revisarLoQueAgregaSupabase([...limpias, [robots, respuesta(200, { "content-type": TIPOS_DE_LA_COMUNIDAD.texto, [nombre]: VALOR })]]);
+      assert.ok(falla !== null, nombre);
+      assert.equal(falla.visto, `${robots} trae ${nombre.toLowerCase()}`, nombre);
+      assert.ok(!`${falla.visto} ${falla.queHacer}`.includes(VALOR), nombre);
+      assert.notEqual(falla.urgente, true, "no pide no seguir: la comunidad anda");
+    }
+    // Varias respuestas: cada una con los suyos, en su orden, y ninguna de las que salieron sin ellos.
+    const otraVez = `${pagina} (pedida otra vez)`;
+    const varias = revisarLoQueAgregaSupabase([[pagina, deLaComunidad(404, LO_QUE_AGREGA_SUPABASE)], [portada, respuesta(200)], [otraVez, deLaComunidad(404, { "x-served-by": VALOR })]]);
+    assert.equal(varias?.visto, `${pagina} trae ${Object.keys(LO_QUE_AGREGA_SUPABASE).sort().join(", ")}; ${otraVez} trae x-served-by`);
+    // Lo que hay que hacer, en palabras simples y sin nombrar encabezados: esperar a la versión nueva y, si sigue, avisar.
+    // No manda a publicar otra vez: «Comprobar» corre justo después de publicar el Worker que los quita.
+    assert.match(varias?.queHacer ?? "", /datos de Supabase que el Worker debería quitar, como detrás de qué proyecto está la función/);
+    assert.match(varias?.queHacer ?? "", /espere un minuto y compruebe otra vez.*Si sigue igual, avise\.$/);
+    assert.doesNotMatch(varias?.queHacer ?? "", /Desplegar el repartidor/);
+    for (const encabezado of ENCABEZADOS_QUE_NO_SE_NOMBRAN) assert.ok(!(varias?.queHacer ?? "").toLowerCase().includes(encabezado), encabezado);
+  });
+
+  it("lo que agrega Supabase no cuenta en la página, que es lo que mira la publicación en dos pasos para retirar o volver atrás", () => {
+    // Ya pasaba antes de la comprobación nueva: fija que no se sume a esta (laComunidadAnda, en despliegue.ts, dice por qué).
+    assert.equal(revisarLaPaginaDeLaComunidad(deLaComunidad(404, LO_QUE_AGREGA_SUPABASE), pagina), null);
+  });
+
   it("la dirección para comprobar a mano sale del origen, leído como lo lee el servicio", () => {
     assert.equal(direccionDeLaComunidadParaComprobar(`https://${COMUNIDAD}`), COMUNIDAD);
     assert.equal(direccionDeLaComunidadParaComprobar(`  HTTPS://${COMUNIDAD.toUpperCase()}  `), COMUNIDAD);
@@ -339,7 +383,7 @@ describe("«Comprobar» después de publicar", () => {
     assert.deepEqual(dormidas, [COMPROBACION.esperaAntesDeEmpezarMs, COMPROBACION.esperaEntreIntentosMs, COMPROBACION.esperaEntreIntentosMs]);
   });
 
-  it("con la comunidad conectada y cerrada, la da por lista: las seis comprobaciones del paso 8.6, en su orden y sin seguir redirecciones", async () => {
+  it("con la comunidad conectada y cerrada, la da por lista: las siete comprobaciones del paso 8.6, en su orden y sin seguir redirecciones", async () => {
     const pedidas: string[] = [];
     const informado: string[] = [];
     const { comunidad } = await comprobarLoPublicado({
@@ -348,7 +392,7 @@ describe("«Comprobar» después de publicar", () => {
     });
     assert.ok(comunidad !== null);
     assert.equal(comunidad.lista, true, comunidad.veredicto);
-    assert.match(comunidad.veredicto, /^La comunidad está lista: pasó las 6 comprobaciones del paso 8\.6/);
+    assert.match(comunidad.veredicto, /^La comunidad está lista: pasó las 7 comprobaciones del paso 8\.6/);
     // La guía dice el mismo veredicto que espera la fundadora.
     const guia = readFileSync(path.join(SISTEMA, "herramientas/repartidor/LEEME.md"), "utf8").replace(/\s+/g, " ");
     assert.ok(guia.includes(comunidad.veredicto.slice(0, comunidad.veredicto.indexOf(" en https://"))), comunidad.veredicto);
@@ -361,7 +405,10 @@ describe("«Comprobar» después de publicar", () => {
       `GET manual ${origen}${CAMINOS.robots}`,
       `GET manual ${origen}${AVISOS_DE_LA_COMUNIDAD.demasiados}`,
     ]);
-    assert.equal(informado.filter((m) => m.startsWith("✔")).length, 6, informado.join("\n"));
+    const bien = informado.filter((m) => m.startsWith("✔"));
+    assert.equal(bien.length, 7, informado.join("\n"));
+    // La séptima no pide nada más: mira lo que ya respondió. Supabase lo agrega a todo lo de la función, y el Worker lo quita.
+    assert.match(bien.at(-1) ?? "", /lo que agrega Supabase/);
   });
 
   it("con la comunidad publicada y su dirección todavía sin conectar, dice que es lo esperado hasta el paso 8.5, no sigue, y no hace fallar el flujo", async () => {
@@ -379,6 +426,20 @@ describe("«Comprobar» después de publicar", () => {
   /** Un Cloudflare que cambia lo que responde a una dirección de la comunidad, para los casos que el Worker de verdad no da. */
   const cambiando = (pedir: (d: string, o: RequestInit) => Promise<Response>, cambiar: (direccion: URL, metodo: string, r: () => Promise<Response>) => Promise<Response>) =>
     (direccion: string, opciones: RequestInit): Promise<Response> => cambiar(new URL(direccion), opciones.method ?? "GET", () => pedir(direccion, opciones));
+
+  /**
+   * Como respondería en la comunidad un Worker anterior al que quita lo que agrega
+   * Supabase (antes del 22-dic-2026): lo que llega de la función, también lo
+   * guardado y el HEAD, sale con eso. Los archivos fijos (la portada del panel y
+   * el aviso del freno) no pasan por la función.
+   */
+  const comoElWorkerDeAntes = (pedir: (d: string, o: RequestInit) => Promise<Response>) => cambiando(pedir, async (d, _metodo, r) => {
+    const original = await r();
+    if (d.hostname !== COMUNIDAD || d.pathname === PORTADA_DEL_PANEL || d.pathname.startsWith(`${PREFIJO_DE_LA_COMUNIDAD}/`)) return original;
+    const cambiada = new Response(original.body, original);
+    for (const [nombre, valor] of Object.entries(LO_QUE_AGREGA_SUPABASE)) cambiada.headers.set(nombre, valor);
+    return cambiada;
+  });
 
   const casos: ReadonlyArray<readonly [string, () => { armado: LoArmado; pedir: (d: string, o: RequestInit) => Promise<Response> }, RegExp]> = [
     ["el servicio no atiende la comunidad (sus variables)", () => ({
@@ -429,6 +490,9 @@ describe("«Comprobar» después de publicar", () => {
       armado: conComunidad,
       pedir: cambiando(cloudflareDePrueba({ armado: conComunidad, conectadas: [PANEL, COMUNIDAD], funcion: servicioCerrado() }), (d, _metodo, r) => (d.pathname === CAMINOS.robots ? Promise.reject(new TypeError("fetch failed")) : r())),
     }), /dejó de responder a mitad/],
+    ["el Worker que responde deja salir lo que agrega Supabase (es anterior al que lo quita)", () => ({
+      armado: conComunidad, pedir: comoElWorkerDeAntes(cloudflareDePrueba({ armado: conComunidad, conectadas: [PANEL, COMUNIDAD], funcion: servicioCerrado() })),
+    }), /datos de Supabase que el Worker debería quitar.*avise/],
   ];
   for (const [nombre, montar, queHacer] of casos) {
     it(`si ${nombre}, no la da por lista, dice qué hacer en palabras simples y no hace fallar el flujo`, async () => {
@@ -489,6 +553,32 @@ describe("«Comprobar» después de publicar", () => {
     const { veredicto } = await comprobarLaComunidad({ comunidad: COMUNIDAD, pedir, dormir: reloj().dormir, informar: () => undefined });
     assert.match(veredicto, /memoria de 60 segundos no guarda/);
     assert.match(veredicto, /Además, otra comprobación no salió bien/);
+  });
+
+  it("si el Worker deja salir lo que agrega Supabase, es la única falla, y el registro dice dónde y cuáles, pero nunca sus valores: el de una corrida del repositorio lo lee cualquiera", async () => {
+    const informado: string[] = [];
+    const pedir = comoElWorkerDeAntes(cloudflareDePrueba({ armado: conComunidad, conectadas: [PANEL, COMUNIDAD], funcion: servicioCerrado() }));
+    const { lista, veredicto } = await comprobarLaComunidad({ comunidad: COMUNIDAD, pedir, dormir: reloj().dormir, informar: (m) => { informado.push(m); }, ahora: () => AHORA });
+    assert.equal(lista, false);
+    assert.match(veredicto, /^La comunidad no está lista\. Las páginas de la comunidad dejan ver datos de Supabase que el Worker debería quitar/);
+    assert.doesNotMatch(veredicto, /Además/);
+    const mal = informado.filter((m) => m.startsWith("✘"));
+    assert.equal(mal.length, 1, informado.join("\n"));
+    const origen = `https://${COMUNIDAD}`;
+    const nombres = Object.keys(LO_QUE_AGREGA_SUPABASE).sort().join(", ");
+    // Todo lo que llegó de la función, también lo guardado y el HEAD; los archivos fijos no.
+    for (const donde of [`${origen}${CAMINOS.espacios}`, `${origen}${CAMINOS.espacios} (pedida otra vez)`, `un HEAD a ${origen}${COMPROBACION.laQueNoExiste}${String(AHORA)}`, `${origen}${CAMINOS.robots}`]) {
+      assert.ok(mal[0]?.includes(`${donde} trae ${nombres}`), `${donde}: ${mal[0] ?? ""}`);
+    }
+    for (const fijo of [PORTADA_DEL_PANEL, AVISOS_DE_LA_COMUNIDAD.demasiados]) assert.ok(!mal[0]?.includes(`${origen}${fijo} trae`), fijo);
+    for (const valor of Object.values(LO_QUE_AGREGA_SUPABASE)) assert.ok(![...informado, veredicto].some((m) => m.includes(valor)), valor);
+  });
+
+  it("lo que agrega Supabase es un aviso de «Comprobar», no una razón para retirar ni volver atrás: la publicación en dos pasos ve que la comunidad anda", async () => {
+    // Ya pasaba antes de la comprobación nueva: fija la decisión. Por qué, en
+    // laComunidadAnda (despliegue.ts) y en la guía, «Publicar en dos pasos».
+    const pedir = comoElWorkerDeAntes(cloudflareDePrueba({ armado: conComunidad, conectadas: [PANEL, COMUNIDAD], funcion: servicioCerrado() }));
+    assert.equal(await laComunidadAnda({ configuracion: conComunidad.configuracion, pedir, dormir: reloj().dormir, informar: () => undefined }), true);
   });
 
   it("a mano, sin publicar, comprueba solo la comunidad, sin esperar a ninguna publicación", async () => {
