@@ -189,25 +189,27 @@ updates:
     # Estas dos carpetas usan npm, cada una con su package-lock.json, y no son
     # parte del monorepo de pnpm. Dependabot no lo comprueba: si una carpeta no
     # tiene pnpm-lock.yaml, lo busca en las de arriba, encuentra el de la raíz
-    # y, con él, pnpm-workspace.yaml. Entonces toma el catálogo de la raíz por
-    # dependencias de la carpeta, y pasan tres cosas:
+    # y, con él, pnpm-workspace.yaml. Entonces cree que los paquetes del
+    # catálogo de la raíz son dependencias de la carpeta. Pasó desde su primera
+    # corrida, el 3-dic-2026, con tres daños:
     # - Lo que está solo en el catálogo (Biome, Vite, Hono) lo intenta subir
     #   desde aquí, no puede, y el trabajo termina en rojo: «Updating
     #   workspaces from inside a workspace subdirectory is not supported».
-    #   Pasó desde el 3-dic-2026, cada vez que el catálogo tenía algo que
-    #   subir.
     # - A lo que está aquí y también en el catálogo (postgres, @types/node) le
-    #   sube la versión en package.json y no toca package-lock.json, y
+    #   sube la versión en package.json y no toca package-lock.json. Entonces
     #   «npm ci» se niega a instalar. En sus solicitudes del 7 y del
     #   21-dic-2026 hubo que rehacer el candado a mano.
     # - Si el catálogo tiene una versión más baja que la de aquí, cree que
-    #   aquí se usa esa: desde que pglite entró al catálogo en la 0.4, dejó de
+    #   aquí se usa esa. Desde que pglite entró al catálogo en la 0.4, dejó de
     #   ofrecer los arreglos de la 0.5 de sistema/.
-    # Sin esos dos archivos las trata como lo que son: carpetas de npm.
-    # Dependabot los nombra vistos desde cada carpeta («../pnpm-lock.yaml»
-    # desde sistema/, «../../../../pnpm-lock.yaml» desde wrangler): el patrón
-    # con «**/» los alcanza a los dos. La entrada de la raíz no lleva esta
-    # clave: ahí esos archivos son el monorepo.
+    # Con esos dos archivos fuera no ve el catálogo, y actualiza cada carpeta
+    # con su package.json y su package-lock.json, como ya hacía con Wrangler,
+    # que no está en el catálogo. Dependabot los nombra vistos desde cada
+    # carpeta («../pnpm-lock.yaml» desde sistema/, «../../../../pnpm-lock.yaml»
+    # desde la de Wrangler): el patrón con «**/» alcanza las dos formas. Hacen
+    # falta los dos patrones. La entrada de la raíz no lleva esta clave: ahí
+    # esos archivos son el monorepo. La clave sobra el día que Dependabot
+    # compruebe si la carpeta es parte del monorepo (dependabot-core #16712).
     exclude-paths:
       - "**/pnpm-lock.yaml"
       - "**/pnpm-workspace.yaml"
