@@ -198,8 +198,8 @@
       <section class="bloque chat"><h3>Conversación con ${esc(nom)}</h3>
         <div class="chat__msgs" id="msgs-q">${chat}</div>
         <div class="plantillas">${D.plantillas.map((x) => `<button type="button" class="ficha-t" data-accion="plantilla-q" data-m="${esc(x.m.replace('{nombre}', nom))}">${esc(x.t)}</button>`).join('')}</div>
-        <form class="chat__escribir" data-enviar="msg-q" data-id="${p.id}"><label class="oculto" for="msg-q">Su mensaje</label><input class="entrada" id="msg-q" name="t" placeholder="Escriba a ${esc(nom)}" autocomplete="off"><button class="btn btn-2" type="submit" aria-label="Enviar">${ic('enviar')}</button></form>
-        <p class="error-campo" id="err-q" hidden></p>
+        <form class="chat__escribir" data-enviar="msg-q" data-id="${p.id}"><label class="oculto" for="msg-q">Su mensaje</label><input class="entrada" id="msg-q" name="t" data-entrada="mensaje" aria-describedby="err-q" placeholder="Escriba a ${esc(nom)}" autocomplete="off"><button class="btn btn-2" type="submit" aria-label="Enviar">${ic('enviar')}</button></form>
+        <p class="error-campo" id="err-q" role="alert" hidden></p>
       </section>
     </section>`;
   }
@@ -1105,7 +1105,7 @@
     },
     'reserva-q': (el) => { const E = C.E, id = el.dataset.id; E.reserva = E.reserva || []; const i = E.reserva.indexOf(id); if (i >= 0) E.reserva.splice(i, 1); else E.reserva.push(id); refrescar(); C.toast(i >= 0 ? 'Lo quitó de su reserva.' : 'Guardado en su reserva. Le pedimos permiso a la persona.'); },
     'etiqueta-q': (el) => { const E = C.E, l = (E.etiquetas[el.dataset.id] = E.etiquetas[el.dataset.id] || []), t = el.dataset.t, i = l.indexOf(t); if (i >= 0) l.splice(i, 1); else l.push(t); el.setAttribute('aria-pressed', i < 0); C.guardar(); },
-    'plantilla-q': (el) => { const i = C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'); if (i) { i.value = el.dataset.m; i.focus(); } },
+    'plantilla-q': (el) => { const i = C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'); if (i) { i.value = el.dataset.m; C.ENTRADAS.mensaje(i); i.focus(); } },
     'escribir-q': () => (C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'))?.focus(),
     'ver-cv': () => C.toast('En la maqueta no se abre el CV.', { icono: 'info' }),
     // El aviso le llega solo a quien no lo sabía: el mensaje cuenta a esas personas, no a todas las elegidas (RF-TAL-12).
@@ -1377,7 +1377,7 @@
     },
     'msg-q': (f) => {
       const E = C.E, t = f.t.value.trim();
-      if (!t) return;
+      if (!t) { C.errorDelMensaje(f, C.ESCRIBA_ALGO); return; }
       if (PEDIDOS(t).length) { C.errorDelMensaje(f, `Talento no deja pedir pagos a quien postula. Quite «${esc(PEDIDOS(t)[0])}» del mensaje.`); return; }
       (E.chatsQ[f.dataset.id] = E.chatsQ[f.dataset.id] || []).push({ de: 'yo', t, ahora: true });
       refrescar();

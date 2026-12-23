@@ -231,6 +231,8 @@
     err.hidden = false; err.innerHTML = `${C.ic('alerta', 'ic-16')}${porQue}`;
     f.t.setAttribute('aria-invalid', 'true'); f.t.focus();
   };
+  // La misma frase de la web (talento.conversacion.escriba_algo, en el catálogo de textos).
+  C.ESCRIBA_ALGO = 'Escriba su mensaje antes de enviarlo.';
   C.barraMeta = (v, de, etiqueta) => `<div class="barra-meta" role="meter" aria-valuemin="0" aria-valuemax="${de}" aria-valuenow="${v}" aria-label="${C.esc(etiqueta)}"><i style="width:${Math.min(100, (v / de) * 100)}%"></i></div>`;
 
   // ---------- Estado: se guarda en este navegador ----------
@@ -795,6 +797,8 @@
     },
   });
   Object.assign(C.ENTRADAS, {
+    // Al escribir otra cosa, lo que decía el error ya no es cierto.
+    mensaje: (el) => { el.removeAttribute('aria-invalid'); el.form.parentElement.querySelector('.error-campo').hidden = true; },
     'contacto-cuenta': (el) => { el.removeAttribute('aria-invalid'); el.closest('.campo').querySelector('[data-cuenta]').textContent = `${el.value.length} de ${D.contacto.maximo}`; },
   });
 })();

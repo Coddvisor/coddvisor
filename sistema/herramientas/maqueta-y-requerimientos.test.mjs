@@ -2958,6 +2958,42 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
+  caso('RF-TAL-13, EX-04, R36: enviar un mensaje vacío dice qué falta junto al campo, de los dos lados', {}, async () => {
+    const faltas = [], ESCRIBA = TEXTOS['talento.conversacion.escriba_algo'];
+    // La persona; el negocio con la ficha al lado; y con la ficha en un panel, que es como se abre en el teléfono.
+    const lados = [
+      ['persona', 'postulacion-p1', COMPU, []], ['persona', 'postulacion-p1', TELEFONO, []],
+      ['negocio', 'postulantes-a1', COMPU, ['.pl__btn']], ['negocio', 'postulantes-a1', TELEFONO, ['.pl__btn']],
+    ];
+    const conversacion = (hacer, valor) => nav.evaluar(async (que, v) => {
+      const { plano, visible, quieta } = globalThis.__ver;
+      const formulario = () => [...document.querySelectorAll('.chat__escribir')].filter(visible).pop();
+      if (que === 'enviar') { formulario().t.value = v; document.activeElement.blur(); formulario().querySelector('[type="submit"]').click(); }
+      if (que === 'escribir') { formulario().t.value = v; formulario().t.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (que === 'plantilla') formulario().closest('.chat').querySelector('.plantillas button').click();
+      await quieta();
+      const f = formulario(), error = f.closest('.chat').querySelector('.error-campo');
+      return { dice: error && visible(error) ? plano(error.innerText) : '', marcado: f.t.getAttribute('aria-invalid') === 'true', enElCampo: document.activeElement === f.t, mensajes: f.closest('.chat').querySelectorAll('.msg').length, valor: f.t.value };
+    }, hacer, valor);
+    for (const [rol, ruta, ancho, abrirla] of lados) {
+      await abrir(rol, ruta, { ancho });
+      await tocar(nav, ...abrirla);
+      const donde = `${rol}, a ${ancho} px`, { mensajes } = await conversacion();
+      for (const vacio of ['', '   ']) {
+        const queda = await conversacion('enviar', vacio);
+        if (queda.dice !== ESCRIBA || !queda.marcado || !queda.enElCampo) { faltas.push(`${donde}: «${vacio}» deja ${JSON.stringify(queda)}`); continue; }
+        assert.equal(queda.mensajes, mensajes, `${donde}: un mensaje vacío no se envía`);
+        // Al escribir, o al elegir una frase lista, el error se va: ya no es cierto.
+        const { dice, marcado } = vacio ? await conversacion('plantilla') : await conversacion('escribir', 'Hola');
+        assert.deepEqual({ dice, marcado }, { dice: '', marcado: false }, donde);
+      }
+      // Con algo escrito, sale.
+      const enviado = await conversacion('enviar', 'Hola, buenos días.');
+      assert.deepEqual([enviado.mensajes, enviado.dice, enviado.valor], [mensajes + 1, '', ''], donde);
+    }
+    return faltas;
+  });
+
   test('R36: a quien ya entró, la portada del Inicio le muestra su tarjeta al lado del saludo, sin tapar nada', async () => {
     await abrir('persona', 'avisos');
     const cajas = await nav.evaluar(() => ['.portada-cap', '.portada-cap .portada-v__texto', '.portada-cap .flota'].map((s) => {

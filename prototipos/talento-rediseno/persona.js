@@ -480,7 +480,8 @@
         <div class="aviso-s">${ic('escudo')}<span><b>Nunca pague para postular ni para empezar.</b> Ningún negocio puede pedirle dinero. Si se lo piden, <button class="enlace" data-accion="reportar">repórtelo</button>.</span></div>
         <div class="chat__msgs" id="msgs">${msgs}</div>
         ${C.TERMINADAS.includes(lee) ? '' : `<div class="plantillas">${['Gracias, ahí estaré.', '¿Podemos cambiar la hora?', 'Tengo una pregunta sobre el horario.'].map((t) => `<button type="button" class="ficha-t" data-accion="plantilla-p" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-        <form class="chat__escribir" data-enviar="mensaje-p" data-id="${p.id}"><label class="oculto" for="msg-p">Su mensaje</label><input class="entrada" id="msg-p" name="t" placeholder="Escriba su mensaje" autocomplete="off"><button class="btn btn-2" type="submit" aria-label="Enviar">${ic('enviar')}</button></form>`}
+        <form class="chat__escribir" data-enviar="mensaje-p" data-id="${p.id}"><label class="oculto" for="msg-p">Su mensaje</label><input class="entrada" id="msg-p" name="t" data-entrada="mensaje" aria-describedby="err-p" placeholder="Escriba su mensaje" autocomplete="off"><button class="btn btn-2" type="submit" aria-label="Enviar">${ic('enviar')}</button></form>
+        <p class="error-campo" id="err-p" role="alert" hidden></p>`}
       </section>`;
     const citaT = p.etapa === 'entrevista'
       ? `<section class="tarjeta bloque"><h3>${ic('calendario')} Su entrevista</h3><p class="cifra" style="font-size:20px">${esc(C.cita(p.cita))}</p><p class="chico medio">${esc(C.nombreDe(n))}, ${esc(C.donde(C.lugar(a)))}. Lleve su DNI.</p>
@@ -878,7 +879,7 @@
       p.chat.push({ de: 'yo', t: `¿Podemos pasar la entrevista al ${C.fecha(+c.querySelector('#np-dia').value)} a las ${c.querySelector('#np-hora').value}?`, ahora: true });
       C.cerrar(); C.render(); C.toast('Propuesta enviada. Le avisamos cuando respondan.');
     },
-    'plantilla-p': (el) => { const i = document.getElementById('msg-p'); if (i) { i.value = el.dataset.t; i.focus(); } },
+    'plantilla-p': (el) => { const i = document.getElementById('msg-p'); if (i) { i.value = el.dataset.t; C.ENTRADAS.mensaje(i); i.focus(); } },
     reportar: () => C.abrirDialogo({
       titulo: 'Reportar un pedido de dinero',
       cuerpo: `<p>Revisamos el caso en un día hábil. Mientras tanto, no pague nada ni envíe sus datos bancarios.</p>
@@ -1019,7 +1020,8 @@
       if (primero) { enfocar = '#lista-titulo'; C.ir(direccionDe({ ...filtroActual(), distrito: primero.id })); }
     },
     'mensaje-p': (f) => {
-      const t = f.t.value.trim(); if (!t) return;
+      const t = f.t.value.trim();
+      if (!t) { C.errorDelMensaje(f, C.ESCRIBA_ALGO); return; }
       C.E.postulaciones.find((x) => x.id === f.dataset.id).chat.push({ de: 'yo', t, ahora: true });
       C.render(); document.getElementById('msg-p')?.focus();
     },
