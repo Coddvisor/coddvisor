@@ -37,11 +37,11 @@ de cada duda. Esperan a que el plan se una a `main`.
   corrige», «a un RUC con negocio responde CV095», «corregir y publicar a la
   vez» y «la consulta del RUC anterior no habilita publicar con el nuevo»,
   sobre PostgreSQL. (hecha por FA, 2026-12-22)
-- [ ] T6 La ruta de corregir, con el puerto, y «Corregir mi RUC» en Mi cuenta.
+- [x] T6 La ruta de corregir, con el puerto, y «Corregir mi RUC» en Mi cuenta.
   Necesita: T1, T5. Cumple: RF-TAL-02.
   Hecho cuando: pasan la prueba de la ruta «un RUC mal escrito se rechaza igual
   que al abrir» y la de la pantalla «la opción se ve sin avisos enviados y no
-  se ve con uno».
+  se ve con uno». (hecha por FA, 2026-12-22)
 - [x] T7 Al publicar, el RUC que no existe tiene su texto y el enlace para
   corregir. Necesita: T6. Cumple: RF-TAL-04.
   Hecho cuando: la prueba «con un RUC que no está en el padrón, el texto dice
