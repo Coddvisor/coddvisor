@@ -2,6 +2,7 @@
 // de la pantalla del equipo de un negocio (RF-TAL-18).
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boton } from "./Boton.tsx";
+import { Casilla } from "./Campos.tsx";
 import { CopiarEnlace } from "./CopiarEnlace.tsx";
 import { Pastilla } from "./Estados.tsx";
 import { ListaDeFilas } from "./ListaDeFilas.tsx";
@@ -81,6 +82,22 @@ export const UnPanelLateral: StoryObj<typeof PanelLateral> = {
   render: () => (
     <PanelLateral abierto titulo="Invitar a alguien" cerrar="Cerrar" alCerrar={() => {}}>
       <p>El formulario va aquí.</p>
+    </PanelLateral>
+  ),
+};
+export const UnPanelLateralConPie: StoryObj<typeof PanelLateral> = {
+  render: () => (
+    <PanelLateral
+      abierto
+      titulo="Postular a Ayudante de cocina"
+      cerrar="Cerrar"
+      alCerrar={() => {}}
+      pie={<Boton intent="secundario">Enviar</Boton>}
+    >
+      <Casilla name="acepto" etiqueta="Acepto" />
+      {Array.from({ length: 40 }, (_, i) => (
+        <p key={`linea-${String(i)}`}>Línea {i + 1}</p>
+      ))}
     </PanelLateral>
   ),
 };

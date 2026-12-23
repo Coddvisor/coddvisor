@@ -67,6 +67,7 @@ export {
   IconoUsuarios,
 } from "./Iconos.tsx";
 export { ConIniciales, Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
+export { Lema } from "./Lema.tsx";
 export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
 export {
   ListaParaElegir,
@@ -104,6 +105,7 @@ export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
 export { esClicSimple } from "./navegacion.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
+export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";
 export { type ColumnaDeTabla, type FilaDeTabla, type PropsDeLaTabla, Tabla } from "./Tabla.tsx";
 export { type PropsDeLaTarjetaDeCifra, TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
 export { Cifra, Parrafo, Titulo } from "./Texto.tsx";

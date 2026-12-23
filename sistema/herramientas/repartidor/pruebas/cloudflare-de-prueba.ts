@@ -39,6 +39,8 @@ export interface OpcionesDeCloudflare {
   readonly sinMemoria?: boolean;
   /** Cada pedido que llega, como «MÉTODO redirect dirección». */
   readonly pedidas?: string[];
+  /** Los métodos que atiende la comunidad, si no son los de hoy (OpcionesDelRepartidor.metodosDeLaComunidad). */
+  readonly metodosDeLaComunidad?: readonly string[];
 }
 
 const TIPOS_DE_ARCHIVO: Readonly<Record<string, string>> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml" };
@@ -85,7 +87,7 @@ function memoriaDePrueba(): Guardado {
 const sinFreno = { limit: (): Promise<{ success: boolean }> => Promise.resolve({ success: true }) };
 
 /** Cómo se pide una dirección a este Cloudflare: como el fetch de Node. */
-export function cloudflareDePrueba({ armado, conectadas, funcion, sinMemoria = false, pedidas = [] }: OpcionesDeCloudflare): (direccion: string, opciones: RequestInit) => Promise<Response> {
+export function cloudflareDePrueba({ armado, conectadas, funcion, sinMemoria = false, pedidas = [], metodosDeLaComunidad }: OpcionesDeCloudflare): (direccion: string, opciones: RequestInit) => Promise<Response> {
   const reglas = reglasDe(armado.encabezados);
   const assets = armado.configuracion["assets"] as { readonly run_worker_first: readonly string[] };
   const sinWorker = assets.run_worker_first.filter((p) => p.startsWith("!")).map((p) => patron(p.slice(1)));
@@ -116,7 +118,9 @@ export function cloudflareDePrueba({ armado, conectadas, funcion, sinMemoria = f
       }
       return new Response(archivo === null || metodo === "HEAD" ? null : new Uint8Array(archivo.cuerpo), { status: archivo === null ? 404 : 200, headers });
     }
-    const delWorker = await repartir(new Request(direccion, opciones), env, { anotar: () => undefined, pedirALaFuncion: funcion, ...(guardado === undefined ? {} : { guardado }) });
+    const delWorker = await repartir(new Request(direccion, opciones), env, {
+      anotar: () => undefined, pedirALaFuncion: funcion, ...(guardado === undefined ? {} : { guardado }), ...(metodosDeLaComunidad === undefined ? {} : { metodosDeLaComunidad }),
+    });
     // Como llega por la red: el cuerpo entero, ya no atado a la copia que quedó
     // en la memoria (soltar una de dos copias espera a que se suelte la otra).
     return new Response(delWorker.body === null ? null : await delWorker.arrayBuffer(), { status: delWorker.status, headers: delWorker.headers });

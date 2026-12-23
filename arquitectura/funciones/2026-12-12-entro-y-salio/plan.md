@@ -65,7 +65,7 @@ pilotos»). Las cuentas, los negocios y los accesos viven en la otra, la públic
 | Lo que la aplicación deja de leer directo (D18) | La del ERP lo de `ventas` y lo nuevo de `tesoreria`; las dos, si es una de las 9 tablas | `migraciones-gestion/`, y `migraciones-comun/` para una de las 9 |
 | `identidad.regla_prendida`, la pieza que lee la regla (D7) | Cada base tiene la suya | Una versión en `migraciones-talento-comunidad/` y otra en `migraciones-gestion/` |
 | Las reglas, las opciones, los motivos, las cuentas y los asientos del Perú (K, L y M) | La del ERP | Semilla: `paquetes/paises/pe/semillas-de-gestion.ts`, nunca `sembrarPeru` |
-| La fila `inicio` del menú (S) | La del ERP, junto con el catálogo del menú | La carpeta donde nazca ese catálogo, en la T5 de «La web arranca». Se propone `migraciones-gestion/` |
+| La fila `inicio` del menú (S) | La del ERP, junto con el catálogo del menú | `migraciones-gestion/`, donde nace ese catálogo con la T5 de «La web arranca» |
 
 **Ninguna operación cruza las dos bases.** La venta, su cobro, lo fiado, la caja,
 la clienta y el asiento viven todos en la del ERP: D6 sigue igual, cada puerta en

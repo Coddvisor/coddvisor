@@ -26,7 +26,9 @@ existe.
 Hoy solo existe el `dominio`: reglas puras, sin reloj, sin red y sin base,
 que corren igual en el servidor, la web y el teléfono. Las tablas, las rutas
 y los streams llegan con las solicitudes 2 a 5 de las tareas, cuando existan
-la caja y las ventas del monorepo nuevo.
+la caja y las ventas del monorepo nuevo. Sus tablas van en la base del ERP,
+`coddvisor-gestion`, con el esquema `constancia` («En qué base vive», en el
+plan de cada parte).
 
 ## El dominio
 

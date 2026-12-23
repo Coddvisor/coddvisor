@@ -199,6 +199,20 @@ export const PREFIJO_DE_LA_API = "/api/";
 export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
 
 /**
+ * Lo que atiende la comunidad: los métodos con que se piden sus páginas. Hoy
+ * solo se lee (comunidad-etapa-2.md, sección 3). Son los
+ * METODOS_DE_LA_COMUNIDAD del servicio (aplicaciones/servicio/comunidad/rutas.ts);
+ * una prueba exige que digan igual. A otro método, el Worker le responde lo
+ * mismo que el servicio (405, esta lista en `allow` y el aviso «no existe»,
+ * AVISOS_DE_LA_COMUNIDAD.noExiste), sin leer el cuerpo, sin el freno y sin
+ * llamar a la función: el servicio lo rechazaría siempre (revisión de seguridad
+ * de la #651). Cuando la comunidad acepte escribir, el método entra en las dos,
+ * y el Worker lo reenvía con su cuerpo, hasta
+ * LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido.
+ */
+export const METODOS_DE_LA_COMUNIDAD: readonly string[] = ["GET", "HEAD"];
+
+/**
  * Lo que la comunidad sirve de los archivos fijos, sin pasar por la función:
  * sus estilos, los colores y los logos. El resto de su dirección son páginas.
  */
@@ -420,9 +434,11 @@ export const PREFIJO_DE_LAS_COOKIES = "__Host-coddvisor-";
 
 /**
  * Los avisos fijos de la comunidad: lo que ve quien lee cuando el Worker no trae
- * la página de la función, porque un freno cortó (demasiados) o porque el freno
- * o la función no respondieron, o respondió Supabase en su lugar (interno). Los
- * arma el despliegue con las páginas del servicio y el catálogo de textos
+ * la página de la función, porque un freno cortó (demasiados), porque el freno
+ * o la función no respondieron, o respondió Supabase en su lugar (interno), o
+ * porque pidió con un método que la comunidad no atiende (noExiste: la misma
+ * página que el servicio responde con su 405). Los arma el despliegue con las
+ * páginas del servicio y el catálogo de textos
  * (herramientas/repartidor/despliegue.ts), entre los archivos fijos de la
  * comunidad, y el Worker los sirve con el estado de lo que pasó. Si no están,
  * responde lo de siempre, en JSON.
@@ -430,6 +446,7 @@ export const PREFIJO_DE_LAS_COOKIES = "__Host-coddvisor-";
 export const AVISOS_DE_LA_COMUNIDAD = {
   demasiados: "/comunidad/avisos/demasiados",
   interno: "/comunidad/avisos/interno",
+  noExiste: "/comunidad/avisos/no-existe",
 } as const;
 
 /**
@@ -516,6 +533,12 @@ export const ERRORES = {
   sinCifrar: "origen",
   /** Una dirección que este Worker no atiende. Es el mismo que da la función a lo que no es una ruta. */
   noExiste: "no_existe",
+  /**
+   * Un método que la comunidad no atiende (METODOS_DE_LA_COMUNIDAD), cuando su
+   * aviso no está entre los archivos fijos. Es el mismo que da el servicio en
+   * /api a un método que una ruta no atiende.
+   */
+  metodo: "metodo",
   /** /api en la dirección del panel, desde que se retiró la entrada vieja (API_RETIRADA). */
   noDisponible: "no_disponible",
 } as const;

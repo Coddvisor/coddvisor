@@ -950,8 +950,16 @@ las postulaciones que el aviso recibió hasta ese momento, ni lee su
 conversación, y lee que el equipo retiró el aviso; eso sigue aunque el aviso
 vuelva a publicarse. (Cambio del 20-dic-2026, R28, aprobado por FA el
 22-dic-2026: antes, retirar no cortaba lo que el negocio leía ni su
-conversación.) Si el negocio vuelve a publicar un aviso retirado, espera otra
-vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
+conversación.) El equipo puede retirar un aviso con un reporte pendiente
+aunque el negocio ya lo haya cerrado, haya vencido o se esté corrigiendo, y
+retirarlo corta lo mismo. El caso le muestra el texto que se reportó, y si
+reporta quien postuló, también el que aceptó al postular, aunque el negocio lo
+haya cambiado después, y dice cómo está el aviso ahora. Un
+reporte a un aviso ya retirado se suma al caso que lo retiró. (Cambio del
+22-dic-2026, R34, a aprobar por la fundadora: antes, un aviso cerrado solo se
+podía desestimar, y cerrar a tiempo evitaba el corte.) Si el negocio vuelve a
+publicar un aviso retirado, espera otra vez al equipo, como un primer aviso.
+«Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
 Reportar no deja marca en el aviso ni en nada que lea el negocio. El caso
 queda escrito con lo que pasó: desestimado, o retirado por el equipo, que no
@@ -1031,6 +1039,23 @@ dirección aparte.)
   su seguimiento, entonces se rechaza y lee que el equipo retiró el aviso; y
   si el aviso vuelve a publicarse, esa postulación sigue cerrada para el
   negocio, mientras una que llega después se lee como siempre.
+- Dado un aviso reportado que el negocio cerró, o un reporte que llega después
+  del cierre, cuando el equipo lo retira, entonces el corte y la cancelación de
+  sus entrevistas son los mismos que con el aviso a la vista.
+- Dado un aviso reportado que el negocio cierra en el mismo instante en que el
+  equipo lo retira, entonces queda retirado, con el mismo corte y las mismas
+  entrevistas canceladas en los dos órdenes.
+- Dado un aviso reportado que el negocio cerró, cuando el equipo desestima el
+  reporte, entonces nada cambia para el negocio.
+- Dado un aviso que el negocio cambió después del reporte, cuando el equipo
+  abre el caso, entonces lee el texto que se reportó y que después cambió.
+- Dado un aviso que el negocio corrigió y volvió a publicar, cuando quien
+  postuló al texto de antes lo reporta desde Mis postulaciones, entonces el
+  equipo lee el texto que esa persona aceptó y el de ahora, sin saber quién es.
+- Dado un aviso retirado que no volvió a publicarse, cuando llega otro reporte,
+  entonces se suma al caso que lo retiró y no abre otro.
+- Dado un aviso con un reporte pendiente, cuando el negocio lo cierra, entonces
+  lee lo mismo que si no lo tuviera.
 - Dado un caso, cuando el equipo lo lee, entonces no sabe quién reportó.
 - Dado un reporte, entonces la fila del aviso, su cara pública y el motivo
   quedan como estaban: nada que lea el negocio cambia.
@@ -1127,7 +1152,8 @@ en un caso resuelto (180) y los de la cuenta de un pedido de RF-TAL-38 resuelto
   corre el trabajo, entonces queda vacía con sus mensajes, sus entrevistas y
   su historia, y una postulación reciente no cambia.
 - Dado un aviso cerrado antes de vencer, entonces el plazo cuenta desde que
-  se cerró.
+  se cerró, también si el equipo lo retira después (cambio del 22-dic-2026,
+  R34, a aprobar por la fundadora).
 - Dado un plazo distinto para un país desde una fecha, entonces vale para los
   avisos de ese país desde esa fecha.
 - Dada una postulación vista hace más que el plazo, entonces la vista deja de
@@ -1236,6 +1262,11 @@ vez.
 - Dos cierres a la vez, o un pedido repetido con el mismo número de operación,
   cierran y avisan una sola vez. Si la persona se retira en el mismo instante,
   vale lo que llegó primero.
+- Cerrar no evita ni deshace un retiro del equipo (RF-TAL-17): un aviso
+  retirado sigue retirado aunque el negocio lo cierre, y retirarlo termina su
+  plazo para corregir. Quien ya había leído «El aviso se cerró» lo sigue
+  leyendo. (Cambio del 22-dic-2026, R34, a aprobar por la
+  fundadora: antes, la regla no lo decía.)
 
 Cambia tres reglas de R4 para quien sigue en Me interesa en un aviso cerrado o
 vencido: el negocio sigue viendo esas postulaciones, la conversación sigue y
@@ -1286,6 +1317,10 @@ cambia un administrador del repositorio.
 - Dado una persona que se retira en el mismo instante en que el negocio
   cierra, entonces su postulación queda en una sola de las dos, la que llegó
   primero.
+- Dado un aviso que el equipo retiró, cuando el negocio lo cierra, entonces
+  sigue retirado con su motivo y el negocio lee que el equipo lo retiró.
+- Dado un aviso cerrado para corregir, cuando el equipo lo retira, entonces su
+  plazo para corregir termina y volver a publicarlo espera al equipo.
 
 ## RF-TAL-24 El equipo ve las cifras de Talento, nunca a una persona
 
@@ -2406,3 +2441,43 @@ Queda por decidir cuál de los dos tiempos se compara con la meta de EX-20.)
 
 (RF-TAL-42, la portada en Mis avisos, se descartó el 23-dic-2026 con R33 en
 pausa, y no se vuelve a usar.)
+
+## RF-TAL-43 Elegir cómo se ve Talento
+
+Ola: 5
+
+**La regla.** Quien tiene cuenta elige en «Mi cuenta» si ve Talento claro,
+oscuro o igual que su dispositivo. La elección se aplica al tocarla, sin botón
+de guardar, y vale en todas las páginas, también sin haber entrado. Se guarda
+solo en ese dispositivo: no se manda al servidor, no dice nada de la persona y
+sigue ahí al salir de la cuenta y al olvidar los datos (RF-TAL-16). Cada página
+abre ya con lo elegido, sin pasar antes por el otro color. Lo que siempre es
+oscuro (la cabecera, el pie, una portada) no cambia, y el cartel impreso sale
+siempre claro. «Entrar» sigue lo elegido: es la excepción de Talento a las
+pantallas de entrada que abren de noche (EX-18).
+
+**De fábrica.** Claro, para quien nunca eligió (EX-18), aunque su dispositivo
+esté en oscuro.
+
+**Casos que cubre su prueba:**
+
+- Dado alguien que nunca eligió, con su dispositivo en oscuro, cuando abre
+  Talento, entonces lo ve claro y en «Mi cuenta» está marcado «Claro».
+- Dado que elige «Oscuro», entonces la página cambia en ese momento, y al
+  recargar, al pasar a otra página y al salir de la cuenta sigue oscura.
+- Dado que eligió «Oscuro», cuando abre una página, entonces nunca se ve clara
+  antes de verse oscura.
+- Dado que elige «Igual que mi dispositivo», cuando el dispositivo pasa de
+  claro a oscuro, entonces la página cambia con él, sin recargar.
+- Dado que elige, entonces ningún pedido al servidor lleva la elección.
+- Dado que olvida sus datos, entonces la elección de ese dispositivo sigue.
+- Dado un navegador que no deja guardar, cuando elige, entonces la página
+  cambia hasta que se recargue o se cierre, y la tarjeta dice que no se pudo
+  guardar.
+- Dado Talento abierto en dos pestañas, cuando elige en una, entonces la otra
+  cambia sin recargar.
+- Dado un valor guardado que no es de la lista, entonces se ve claro.
+- Dado cada una de las tres opciones, entonces se elige con el teclado y la
+  revisión de accesibilidad no encuentra faltas.
+
+(Escrito el 23-dic-2026 con R35, según la maqueta de «Mi cuenta».)

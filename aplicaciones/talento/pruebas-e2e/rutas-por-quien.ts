@@ -42,6 +42,7 @@ interface Entrada {
 export const DONDE: Readonly<Record<string, Entrada>> = {
   "/": { quien: ["visita", "persona"] },
   "/entrar": { quien: ["visita"] },
+  "/para-negocios": { quien: ["visita"] },
   "/invitacion": { quien: ["visita"] },
   // #552 la deja como redirección a /aviso/$direccion (la ficha por su dirección, RF-TAL-31).
   "/aviso/$direccion": { quien: ["visita", "persona"] },
