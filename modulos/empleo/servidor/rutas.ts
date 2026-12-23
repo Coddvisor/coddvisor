@@ -475,6 +475,13 @@ interface FilaDeAviso {
   opciones: Aviso["opciones"] | null;
 }
 
+/** Lo que espera al negocio en un aviso (empleo.lo_que_espera_al_negocio). */
+interface FilaDeEspera {
+  aviso_id: string;
+  esperan_respuesta: number;
+  le_escribieron: number;
+}
+
 /** Un monto de la base («1300.0000») con los decimales de su moneda («1300.00»). */
 export function conDecimales(monto: string | null, decimales: number): string | null {
   if (monto === null) return null;
@@ -908,11 +915,30 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   });
 
   app.openapi(rutaMisAvisos, async (c) => {
-    const r = await conNegocio(c.req.raw.headers, (tx) =>
-      tx.consultar<FilaDeAviso>(`${SELECT_AVISO} order by a.creado_en desc, a.id desc limit 200`),
-    );
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const filas = await tx.consultar<FilaDeAviso>(
+        `${SELECT_AVISO} order by a.creado_en desc, a.id desc limit 200`,
+      );
+      // Solo los avisos de esta respuesta: la base cuenta hasta 200 por vez (RF-TAL-39).
+      const esperas = await tx.consultar<FilaDeEspera>(
+        "select * from empleo.lo_que_espera_al_negocio($1::uuid[])",
+        [filas.map((f) => f.id)],
+      );
+      return { filas, esperas: new Map(esperas.map((x) => [x.aviso_id, x])) };
+    });
     if ("fallo" in r) return respuesta(r.fallo) as never;
-    return c.json({ avisos: r.ok.map(aAviso) }, 200);
+    const { filas, esperas } = r.ok;
+    return c.json(
+      {
+        avisos: filas.map((f) => ({
+          ...aAviso(f),
+          // Sin fila, la cuenta no revisa postulantes en ese local: null, no cero.
+          esperanRespuesta: esperas.get(f.id)?.esperan_respuesta ?? null,
+          leEscribieron: esperas.get(f.id)?.le_escribieron ?? null,
+        })),
+      },
+      200,
+    );
   });
 
   /** Guarda y devuelve la versión con la que quedó (o la de antes, si el op_id ya se hizo). */
