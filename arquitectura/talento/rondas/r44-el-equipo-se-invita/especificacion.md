@@ -1,8 +1,8 @@
-# R41 El equipo se invita desde el panel
+# R44 El equipo se invita desde el panel
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-49, RF-TAL-06, RF-TAL-25, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-04
+Cumple: RF-TAL-52, RF-TAL-06, RF-TAL-25, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-04
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -173,7 +173,7 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
 
 ## Lo que cumple
 
-- **RF-TAL-49** (nuevo): invitar, cambiar y quitar a quien es del equipo desde
+- **RF-TAL-52** (nuevo): invitar, cambiar y quitar a quien es del equipo desde
   el panel. Entra a la ola 5, que está abierta: lo aprueba un administrador del
   repositorio y suma a la estimación de la ola.
 - **RF-TAL-06:** quien revisa sigue entrando con el segundo paso, y cada lectura
@@ -231,7 +231,7 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
 - La primera persona que administra la nombra el flujo revisado.
 - Cada par de cosas a la vez de «Lo que puede salir mal» se prueba con dos
   conexiones de verdad.
-- Cada caso de RF-TAL-49 tiene su prueba, que corrió y pasó.
+- Cada caso de RF-TAL-52 tiene su prueba, que corrió y pasó.
 - Las pantallas siguen la maqueta en el celular y en la computadora.
 
 ## Dudas

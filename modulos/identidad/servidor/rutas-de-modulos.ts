@@ -3,6 +3,7 @@
 // identidad porque ella revisa el permiso; qué módulos hay lo dice configuracion.
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { CodigoDeModulo, EncenderModulo, ModuloCambiado, Modulos } from "../contratos/modulos.ts";
+import { CLAVE_DE_OTRO_NEGOCIO } from "../contratos/pestana.ts";
 import { Problema } from "../contratos/problema.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
@@ -16,7 +17,7 @@ export interface DependenciasDeModulos {
   ) => Promise<{ readonly cuenta: string; readonly negocioActivo: string | null } | null>;
 }
 
-const OTRO_NEGOCIO: Fallo = { status: 409, clave: "identidad.errores.otro_negocio_activo" };
+const OTRO_NEGOCIO: Fallo = { status: 409, clave: CLAVE_DE_OTRO_NEGOCIO };
 
 function falloDeModulos(e: unknown): Fallo | null {
   switch ((e as { code?: unknown }).code) {

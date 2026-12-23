@@ -81,6 +81,8 @@ export interface VueltaDeAnonimizar {
   readonly invitaciones: number;
   /** Lo anotado por el equipo de Coddvisor y los casos resueltos que dejaron de decir quién (R13, RF-TAL-25). */
   readonly equipo?: number;
+  /** Lo que la gente le escribió a Coddvisor y llegó a su plazo (RF-TAL-47). */
+  readonly mensajes?: number;
   readonly cursor: string | null;
 }
 
@@ -166,6 +168,7 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
           reportes: 0,
           invitaciones: 0,
           equipo: 0,
+          mensajes: 0,
         };
         // Una corrida que siguió a otra empieza donde aquella dejó las cuentas sin uso.
         let cursor: string | null =
@@ -194,10 +197,19 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
           total.invitaciones += v.invitaciones;
           const equipo = v.equipo ?? 0;
           total.equipo += equipo;
+          const mensajes = v.mensajes ?? 0;
+          total.mensajes += mensajes;
           cursor = v.cursor;
           if (!cursor) perfiles = false;
           if (
-            v.postulaciones + v.vistas + v.perfiles + v.reportes + v.invitaciones + equipo === 0 &&
+            v.postulaciones +
+              v.vistas +
+              v.perfiles +
+              v.reportes +
+              v.invitaciones +
+              equipo +
+              mensajes ===
+              0 &&
             !cursor
           )
             break;
@@ -210,7 +222,7 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
             { desde: cursor },
             { unoPorClave: CLAVE_DE_ANONIMIZAR },
           );
-        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones, ${total.equipo} del equipo`;
+        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones, ${total.equipo} del equipo, ${total.mensajes} mensajes a Coddvisor`;
       },
     },
   ];
