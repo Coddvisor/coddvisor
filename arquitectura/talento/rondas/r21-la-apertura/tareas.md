@@ -201,15 +201,24 @@ cuenta como código: no puede ir con los flujos. La revisan
   SHA-256 sin secreto del id de la cuenta, y una integrante olvidada conserva
   su cuenta con su nombre y su correo, así que la huella todavía la nombra
   (decisión 12). La prueba de olvidar exceptúa `control.olvido` a la vista,
-  con ese porqué. Necesita: T4, T5. Cumple: RNF-PRI-06.
+  con ese porqué. Además, otra migración de Talento, que solo cambia dos
+  comentarios y rehace la foto, pone `[no personal]`, sin estadísticas 0, en
+  `empleo.aviso_opcion.sueldo` y `empleo.opcion_publicada.sueldo`: es la
+  oferta del negocio para el puesto, se publica y no es lo que cobra una
+  persona (decisión 12; los señaló la regla de la marca por el nombre).
+  `aviso-publicado-personal.test.ts`, que exige a cada columna copiada la
+  misma marca que su origen (el distrito, el nombre público y el sueldo), se
+  pone al día. Necesita: T4, T5. Cumple: RNF-PRI-06.
   Hecho cuando: `inventario-de-datos-personales.test.ts` falla con las filas
-  nuevas y pasa con la migración, `marcas-sin-resumen.test.ts` pasa, y la foto
-  de la base de Talento muestra las tres marcas. (hecha por FA, 2026-12-22)
+  nuevas y pasa con la migración, `marcas-sin-resumen.test.ts` pasa, la foto
+  de la base de Talento muestra las tres marcas, y la foto muestra
+  `[no personal]` en los dos sueldos. (hecha por FA, 2026-12-23)
 - [ ] T14 La regla en `paquetes/base/verificador.ts`, con la lista de nombres
   como dato, igual que en `sistema/`
   (`sistema/base-de-datos/verificador/reglas.mjs:880-886`). Si señala una
-  columna que no está en T12 ni en T13, la tarea se detiene y se suma otra
-  tarea, a la vista. Necesita: T11, T12, T13. Cumple: RNF-PRI-06.
+  columna que no está en T12 ni en T13, la tarea se detiene y, en modo
+  cambio, se amplía T13, a la vista. Necesita: T11, T12, T13.
+  Cumple: RNF-PRI-06.
   Hecho cuando: `marca-por-el-nombre.test.ts` pasa y el verificador no señala
   ninguna columna de las bases de hoy.
 - [ ] T15 Los papeles (fila 19): la pregunta nueva en

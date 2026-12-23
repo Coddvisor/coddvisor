@@ -8,10 +8,12 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./estilos.css";
+import { seguirLaApariencia } from "./apariencia.ts";
 import { router } from "./enrutador.ts";
 import { seguirLaPagina } from "./pagina-abierta.ts";
 
 document.documentElement.lang = IDIOMA;
+seguirLaApariencia();
 seguirLaPagina(router);
 
 const nodo = document.getElementById("raiz");

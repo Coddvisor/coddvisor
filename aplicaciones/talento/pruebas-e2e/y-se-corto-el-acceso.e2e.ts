@@ -91,6 +91,59 @@ async function retirar(browser: Browser, aviso: string): Promise<void> {
   await equipo.context().close();
 }
 
+/**
+ * Entra sin que su cuenta llegue al servidor: su sesión queda recién nacida, sin negocio elegido. A la página
+ * se le responde una cuenta sin negocio, para que termine de cargar.
+ */
+async function entrarSinLeerLaCuenta(page: Page, persona: Escenario["duena"]): Promise<void> {
+  await page.route("**/api/cuenta", (ruta) =>
+    ruta.fulfill({
+      json: {
+        id: crypto.randomUUID(),
+        nombre: persona.name,
+        correo: persona.email,
+        negocioActivo: null,
+        partesDelEquipo: [],
+      },
+    }),
+  );
+  await entrarComo(page, persona);
+  await page.unroute("**/api/cuenta");
+}
+
+test("RF-TAL-02: quien acaba de entrar abre el enlace de una postulación suya aunque su cuenta responda después", async ({
+  browser,
+}) => {
+  const suya = e.postulaciones.meInteresa;
+  const page = await otraPagina(browser);
+  await entrarSinLeerLaCuenta(page, e.duena);
+
+  // El orden que fallaba, sin depender de la suerte: la cuenta sale al servidor cuando la postulación ya
+  // respondió, y los permisos, cuando ya respondió la cuenta.
+  const postulacion = page.waitForResponse("**/api/talento/negocio/postulaciones/*/leer");
+  const cuenta = page.waitForResponse("**/api/cuenta");
+  let lecturas = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/leer")) lecturas += 1;
+  });
+  await page.route("**/api/cuenta", async (ruta) => {
+    await postulacion;
+    await ruta.continue();
+  });
+  await page.route("**/api/negocio/permisos", async (ruta) => {
+    await cuenta;
+    await ruta.continue();
+  });
+  await page.goto(`/postulaciones/${suya.id}`);
+
+  await expect(page).toHaveURL(new RegExp(`/avisos/${e.aviso}/postulaciones/${suya.id}$`));
+  await expect(page.getByRole("heading", { name: suya.persona.name })).toBeVisible();
+  await expect(page.getByText(texto("talento.no_existe.titulo"))).toHaveCount(0);
+  // Abrirla gasta una lectura del día: se pidió una sola vez.
+  expect(lecturas).toBe(1);
+  await page.context().close();
+});
+
 test("RF-TAL-13: quien bloqueó al negocio y postula a otro de sus avisos lee que lo bloqueó", async ({
   browser,
 }) => {
