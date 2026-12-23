@@ -2,6 +2,7 @@
 import { createRoute, notFound, redirect } from "@tanstack/react-router";
 import { AvisoNoEsta } from "../estados.tsx";
 import { AvisoAbierto, leerAviso } from "../piezas/aviso.tsx";
+import { siguePostulando } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
 
 function Ficha() {
@@ -30,11 +31,20 @@ export const ficha = createRoute({
   notFoundComponent: AvisoNoEsta,
 });
 
-/** La dirección de antes: lleva a la que se lee, sin perder de dónde venía (?de=). */
+/**
+ * La dirección de antes, por el número del aviso: lleva a la que se lee, sin perder de dónde venía (?de=).
+ * También es la de vuelta de quien entró o completó su perfil para postular (?postular=1, R30): lo anota
+ * para que la ficha siga ese paso y lo quita de la dirección.
+ */
 export const fichaDeAntes = createRoute({
   getParentRoute: () => raiz,
   path: "/trabajos/$id",
   staticData: lugar,
+  validateSearch: (s: Record<string, unknown>): { postular?: 1 } =>
+    s.postular === 1 ? { postular: 1 } : {},
+  beforeLoad: ({ params, search }) => {
+    if (search.postular === 1) siguePostulando(params.id);
+  },
   loader: async ({ params }) => {
     const leido = await leerAviso(params.id);
     if (!leido) throw notFound();
@@ -42,7 +52,7 @@ export const fichaDeAntes = createRoute({
     throw redirect({
       to: "/aviso/$direccion",
       params: { direccion: leido.ficha.direccion },
-      search: true,
+      search: ({ postular: _, ...resto }: { postular?: unknown }) => resto,
       replace: true,
     });
   },

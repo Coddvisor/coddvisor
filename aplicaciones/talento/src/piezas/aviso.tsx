@@ -3,8 +3,15 @@
 // sin cuenta. Lo usan la página de un aviso (rutas/trabajos.tsx) y, compacto, Avisos (rutas/inicio.tsx).
 //
 // Postular: sin cuenta, a entrar; con el perfil incompleto, al perfil; si no, se elige la opción, se acepta
-// el consentimiento vigente y se envía.
-import type { Catalogos, FichaPublica, ListaPublica, Postulado } from "@coddvisor/empleo/contratos";
+// el consentimiento vigente y se envía. De entrar y del perfil se vuelve aquí a seguir ese mismo paso
+// (R30, regreso.ts): la hoja se abre sola, y nunca envía nada sola.
+import type {
+  Catalogos,
+  FichaPublica,
+  ListaPublica,
+  MisPostulaciones,
+  Postulado,
+} from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
@@ -34,6 +41,8 @@ import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
 import { olvidarAviso } from "../lo-cargado.ts";
 import { detalleDeOpcion, partesDelSueldo, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { paisDelCatalogo } from "../pais.ts";
+import { conAviso, tocaSeguir } from "../regreso.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "../rutas/perfil.tsx";
 import { PUBLICADO } from "./tarjeta-de-aviso.tsx";
@@ -175,6 +184,24 @@ function vigenteDelDetalle(detalle: readonly string[] | undefined): Vigente | nu
     : null;
 }
 
+/** Cuántas páginas de su lista se miran: 200 postulaciones. Más atrás, lo dice el servidor al enviar. */
+const PAGINAS_DE_SU_LISTA = 4;
+
+/** Si ya postuló a este aviso, según su lista. Si no se sabe, no: el servidor no deja postular dos veces. */
+async function yaPostulo(aviso: string): Promise<boolean> {
+  let cursor = "";
+  for (let i = 0; i < PAGINAS_DE_SU_LISTA; i++) {
+    const r = await pedir<MisPostulaciones>(
+      `/api/talento/mis-postulaciones?pais=${encodeURIComponent(paisDelCatalogo())}${cursor}`,
+    );
+    if (!r.ok) return false;
+    if (r.datos.postulaciones.some((p) => p.avisoId === aviso)) return true;
+    if (!r.datos.siguiente) return false;
+    cursor = `&cursor=${encodeURIComponent(r.datos.siguiente)}`;
+  }
+  return false;
+}
+
 /**
  * Postular: la hoja que se abre en la misma ficha, sin perder el aviso de vista. Cerrada, es la barra del
  * pie con «Quiero postular»; abierta, la barra no se ve (R12, decisión 9).
@@ -198,7 +225,8 @@ function Postular({
   const titulo = useRef<HTMLHeadingElement>(null);
   const unaSola = a.opciones.length === 1 ? (a.opciones[0]?.id ?? null) : null;
 
-  async function abrir() {
+  /** `alVolver`: llega de entrar o del perfil y no tocó el botón. Si ya postuló, se dice y no se abre. */
+  async function abrir(alVolver: boolean) {
     setError(null);
     setRevisando(true);
     // Sin cuenta, a entrar (lo hace miPerfil); con el perfil incompleto, al perfil.
@@ -206,14 +234,24 @@ function Postular({
       const perfil = await miPerfil();
       if (!perfilCompleto(perfil))
         return void (await router.navigate({ to: "/perfil", search: { aviso: a.id } }));
+      if (alVolver && (await yaPostulo(a.id))) {
+        setRevisando(false);
+        return setError({ texto: texto("talento.errores.ya_postulo"), salida: "postulaciones" });
+      }
     } catch (e) {
       setRevisando(false);
       if (e instanceof Error) return setError({ texto: texto(e.message) });
-      return void (await router.navigate({ to: "/entrar" }));
+      return void (await router.navigate({ to: "/entrar", search: conAviso(a.id) }));
     }
     setRevisando(false);
     setAbierta(true);
   }
+
+  // Al volver de entrar o del perfil, sigue el mismo paso que el botón, una sola vez. Es de cuando se abre la
+  // ficha: lo que `abrir` use de después no la vuelve a correr.
+  useEffect(() => {
+    if (!compacto && tocaSeguir(a.id)) void abrir(true);
+  }, []);
 
   // Abierta, la hoja se lleva a la vista y el foco cae en su título, con su anillo.
   useEffect(() => {
@@ -257,7 +295,7 @@ function Postular({
           params: { id: r.datos.id },
         }));
       if (r.clave === "talento.errores.sin_sesion")
-        return void (await router.navigate({ to: "/entrar" }));
+        return void (await router.navigate({ to: "/entrar", search: conAviso(a.id) }));
       const salida = SALIDA[r.clave];
       setError({
         texto: textoDelFallo(r),
@@ -299,7 +337,12 @@ function Postular({
           dentro={compacto ? "panel" : "pagina"}
           nota={texto("talento.postular.gratis")}
         >
-          <Boton intent="principal" ancho="completo" cargando={revisando} onClick={abrir}>
+          <Boton
+            intent="principal"
+            ancho="completo"
+            cargando={revisando}
+            onClick={() => abrir(false)}
+          >
             {texto("talento.postular.boton")}
           </Boton>
         </BarraDeAccion>

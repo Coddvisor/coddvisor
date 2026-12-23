@@ -104,6 +104,52 @@ describe("RF-TAL-01: entrar por el servidor", () => {
     }
   });
 
+  // R30: quien tocó Postular sin cuenta vuelve a ese aviso, también si Google falla.
+  it("RF-TAL-08 y RF-TAL-01: vuelve al aviso con el paso de postular, y con un error, a la entrada con su aviso", async () => {
+    const aviso = "0193f7a2-0000-7000-8000-000000000001";
+    const p = perfil();
+    await alta(p.email);
+    const pedir = async (n: Navegador, cuerpo: Record<string, string>) =>
+      n.pedir("/api/auth/sign-in/social", {
+        method: "POST",
+        body: JSON.stringify({
+          provider: "google",
+          callbackURL: `/trabajos/${aviso}?postular=1`,
+          errorCallbackURL: `/entrar?aviso=${aviso}`,
+          disableRedirect: true,
+          ...cuerpo,
+        }),
+      });
+    const estadoDe = async (r: Response) =>
+      new URL(((await r.json()) as { url: string }).url).searchParams.get("state");
+    const destino = (r: Response) => new URL(r.headers.get("location") ?? "", ORIGEN);
+
+    const n = new Navegador(s.app);
+    const state = await estadoDe(await pedir(n, {}));
+    const bien = destino(
+      await n.pedir(`/api/auth/callback/google?code=${google.codigoPara(p)}&state=${state}`),
+    );
+    expect(bien.origin + bien.pathname + bien.search).toBe(
+      `${ORIGEN}/trabajos/${aviso}?postular=1`,
+    );
+    expect(n.cookies.has(COOKIE)).toBe(true);
+
+    const otro = new Navegador(s.app);
+    const cancelado = destino(
+      await otro.pedir(
+        `/api/auth/callback/google?error=access_denied&state=${await estadoDe(await pedir(otro, {}))}`,
+      ),
+    );
+    expect(cancelado.origin + cancelado.pathname).toBe(`${ORIGEN}/entrar`);
+    expect(cancelado.searchParams.get("aviso")).toBe(aviso);
+    expect(cancelado.searchParams.get("error")).toBeTruthy();
+
+    // Aunque la web se equivocara, el servidor no vuelve a otro sitio, ni con error.
+    for (const ajeno of ["https://malo.example/robar", "//malo.example/robar", "/\\malo.example"])
+      for (const campo of ["callbackURL", "errorCallbackURL"])
+        expect((await pedir(new Navegador(s.app), { [campo]: ajeno })).status, ajeno).toBe(403);
+  });
+
   it("RF-TAL-01: un pedido que cambia algo sin el origen de Talento se rechaza; sin sesión, /api/cuenta responde 401 con su clave", async () => {
     const sinSesion = await new Navegador(s.app).pedir("/api/cuenta");
     expect(sinSesion.status).toBe(401);
