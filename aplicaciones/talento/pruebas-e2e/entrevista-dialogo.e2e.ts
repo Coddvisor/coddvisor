@@ -201,6 +201,7 @@ test("RF-TAL-14, EX-11: Escape cierra solo el diálogo, no manda nada y al abrir
   const s = await abrirLaFicha(page);
   await botonDeInvitar(page).click();
   const dialogo = elDialogo(page);
+  await dialogo.getByLabel(texto("talento.entrevista_negocio.fecha")).fill("");
   await dialogo.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
   await expect(dialogo.getByText(texto("talento.entrevista_negocio.falta_fecha"))).toBeVisible();
   await page.keyboard.press("Escape");
@@ -265,4 +266,60 @@ test("RF-TAL-13: sin «Me interesa» no hay conversación ni se puede invitar", 
   await abrirLaFicha(page, { situacion: "enviada" });
   await expect(page.getByRole("log")).toHaveCount(0);
   await expect(botonDeInvitar(page)).toHaveCount(0);
+});
+
+test("RF-TAL-14, EX-13: el diálogo abre con un día y una hora propuestos, y así como está se puede enviar", async ({
+  page,
+}) => {
+  const s = await abrirLaFicha(page);
+  await botonDeInvitar(page).click();
+  const dialogo = elDialogo(page);
+  const dia = await dialogo.getByLabel(texto("talento.entrevista_negocio.fecha")).inputValue();
+  const dentroDe = (Date.parse(dia) - Date.now()) / 86_400_000;
+  expect(dentroDe).toBeGreaterThan(0);
+  expect(dentroDe).toBeLessThanOrEqual(2);
+  await dialogo.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
+  await expect(laEntrevista(page)).toBeVisible();
+  expect(s.propuestas).toMatchObject([{ fecha: dia, hora: "15:00", modalidad: "por_llamada" }]);
+});
+
+for (const ancho of [375, 1280])
+  test(`RF-TAL-12, EX-08: a ${ancho} px, lo que se puede hacer va junto, antes de sus datos y de la conversación`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await abrirLaFicha(page);
+    const y = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())?.y ?? 0;
+    const acciones = page.getByRole("region", { name: texto("talento.postulante.responder") });
+    await expect(acciones.getByRole("button")).toHaveText([
+      texto("talento.entrevista_negocio.invitar"),
+      texto("talento.postulante.esta_vez_no"),
+    ]);
+    const orden = [
+      await y(acciones),
+      await y(page.getByText("Dos años en cocina.")),
+      await y(page.getByRole("log")),
+    ];
+    expect(orden).toEqual([...orden].sort((a, b) => a - b));
+  });
+
+test("RF-TAL-13, EX-08: una frase lista se escribe en el campo, sin borrar lo escrito ni enviarse sola", async ({
+  page,
+}) => {
+  await abrirLaFicha(page);
+  const enviados: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/mensajes")) enviados.push(r.url());
+  });
+  const campo = page.getByLabel(texto("talento.conversacion.su_mensaje"));
+  await campo.fill("Hola, Carlos.");
+  const frases = page.getByRole("group", { name: texto("talento.conversacion.frases") });
+  await frases
+    .getByRole("button", { name: texto("talento.conversacion.frases_negocio.dato") })
+    .click();
+  await expect(campo).toHaveValue(
+    `Hola, Carlos. ${texto("talento.conversacion.frases_negocio.dato_mensaje")}`,
+  );
+  await expect(campo).toBeFocused();
+  expect(enviados).toEqual([]);
 });

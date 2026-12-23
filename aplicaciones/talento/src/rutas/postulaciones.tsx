@@ -30,6 +30,7 @@ import {
   Eleccion,
   Encabezado,
   esClicSimple,
+  FilaDeBotones,
   type FilaDeLista,
   Formulario,
   hayLadoALado,
@@ -60,6 +61,7 @@ import {
   createContext,
   type FormEvent,
   type MouseEvent,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -718,6 +720,72 @@ function Detalle() {
     void responder(pidiendoMotivo, motivo);
   }
 
+  // Lo que se puede hacer, junto, como en la maqueta: invitar primero y las respuestas al lado.
+  const acciones = (invitar: ReactNode) =>
+    pasos.length === 0 && !invitar ? (
+      error ? (
+        <AvisoDeError>{error}</AvisoDeError>
+      ) : null
+    ) : (
+      <Tarjeta titulo={texto("talento.postulante.responder")}>
+        <Parrafo tono="suave">{texto("talento.postulante.responder_texto")}</Parrafo>
+        {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+        {pidiendoMotivo && pasos.some((paso) => paso.toque === pidiendoMotivo) ? (
+          <Formulario ref={formularioDelMotivo} onSubmit={enviarConMotivo}>
+            <Eleccion
+              leyenda={texto("talento.postulante.motivo")}
+              name="motivo"
+              opciones={p.motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
+              error={faltaMotivo ? texto("talento.postulante.elija_motivo") : undefined}
+            />
+            <Boton
+              type="submit"
+              intent="secundario"
+              ancho="completo"
+              cargando={ocupado === pidiendoMotivo}
+              disabled={ocupado !== null}
+            >
+              {texto("talento.postulante.enviar_no")}
+            </Boton>
+            <Boton
+              intent="enlace"
+              disabled={ocupado !== null}
+              onClick={() => {
+                flushSync(() => {
+                  setPidiendoMotivo(null);
+                  setFaltaMotivo(false);
+                });
+                botonDelMotivo.current?.focus();
+              }}
+            >
+              {texto("talento.postulante.cancelar")}
+            </Boton>
+          </Formulario>
+        ) : (
+          <FilaDeBotones>
+            {invitar}
+            {pasos.map((paso) => (
+              <Boton
+                key={paso.toque}
+                ref={paso.requiereMotivo ? botonDelMotivo : undefined}
+                intent={paso.toque === principal ? "principal" : "secundario"}
+                cargando={ocupado === paso.toque}
+                disabled={ocupado !== null}
+                onClick={() => {
+                  if (!paso.requiereMotivo) return void responder(paso.toque, null);
+                  // El botón se cambia por los motivos: el foco sigue en el primero.
+                  flushSync(() => setPidiendoMotivo(paso.toque));
+                  formularioDelMotivo.current?.querySelector("input")?.focus();
+                }}
+              >
+                {texto(TOQUES[paso.toque] as string)}
+              </Boton>
+            ))}
+          </FilaDeBotones>
+        )}
+      </Tarjeta>
+    );
+
   const copia = p.copia;
   return (
     <>
@@ -739,66 +807,31 @@ function Detalle() {
       <Anuncio conFoco>
         {respondida ? <Parrafo>{texto("talento.postulante.respondida")}</Parrafo> : null}
       </Anuncio>
-      {pasos.length > 0 ? (
-        <Tarjeta titulo={texto("talento.postulante.responder")}>
-          <Parrafo tono="suave">{texto("talento.postulante.responder_texto")}</Parrafo>
-          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-          <Pila>
-            {pasos.map((paso) =>
-              paso.requiereMotivo && pidiendoMotivo === paso.toque ? (
-                <Formulario key={paso.toque} ref={formularioDelMotivo} onSubmit={enviarConMotivo}>
-                  <Eleccion
-                    leyenda={texto("talento.postulante.motivo")}
-                    name="motivo"
-                    opciones={p.motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
-                    error={faltaMotivo ? texto("talento.postulante.elija_motivo") : undefined}
-                  />
-                  <Boton
-                    type="submit"
-                    intent="secundario"
-                    ancho="completo"
-                    cargando={ocupado === paso.toque}
-                    disabled={ocupado !== null}
-                  >
-                    {texto("talento.postulante.enviar_no")}
-                  </Boton>
-                  <Boton
-                    intent="enlace"
-                    disabled={ocupado !== null}
-                    onClick={() => {
-                      flushSync(() => {
-                        setPidiendoMotivo(null);
-                        setFaltaMotivo(false);
-                      });
-                      botonDelMotivo.current?.focus();
-                    }}
-                  >
-                    {texto("talento.postulante.cancelar")}
-                  </Boton>
-                </Formulario>
-              ) : (
-                <Boton
-                  key={paso.toque}
-                  ref={paso.requiereMotivo ? botonDelMotivo : undefined}
-                  intent={paso.toque === principal ? "principal" : "secundario"}
-                  ancho="completo"
-                  cargando={ocupado === paso.toque}
-                  disabled={ocupado !== null}
-                  onClick={() => {
-                    if (!paso.requiereMotivo) return void responder(paso.toque, null);
-                    // El botón se cambia por los motivos: el foco sigue en el primero.
-                    flushSync(() => setPidiendoMotivo(paso.toque));
-                    formularioDelMotivo.current?.querySelector("input")?.focus();
-                  }}
-                >
-                  {texto(TOQUES[paso.toque] as string)}
-                </Boton>
-              ),
-            )}
-          </Pila>
-        </Tarjeta>
-      ) : error ? (
-        <AvisoDeError>{error}</AvisoDeError>
+      {deAhora?.seguimiento === null ? (
+        <Anuncio conFoco>
+          <Parrafo>{texto("talento.entrevista_negocio.hecho_sin_ver")}</Parrafo>
+        </Anuncio>
+      ) : null}
+      {falloDelSeguimiento && !deAhora ? (
+        <AvisoDeError>{textoDelFallo(falloDelSeguimiento)}</AvisoDeError>
+      ) : null}
+      {seguimiento ? null : acciones(null)}
+      {seguimiento ? (
+        <EntrevistaDeLaPostulacion
+          acciones={acciones}
+          postulacion={p.id}
+          nombre={copia?.nombre ?? null}
+          entrevista={seguimiento.entrevista}
+          primeraEntrevista={seguimiento.primeraEntrevista}
+          enLocal={seguimiento.enLocal}
+          ponerAlDia={ponerAlDia}
+          siSeCerro={siSeCerro}
+          sinVerlo={() => setAlDia({ de: datos, seguimiento: null })}
+          sePuedeInvitar={
+            enMeInteresa &&
+            (seguimiento.entrevista === null || seguimiento.entrevista.situacion === "realizada")
+          }
+        />
       ) : null}
       <Tarjeta>
         {copia ? (
@@ -816,30 +849,6 @@ function Detalle() {
           <Parrafo tono="suave">{texto("talento.postulante.sin_datos")}</Parrafo>
         )}
       </Tarjeta>
-      {deAhora?.seguimiento === null ? (
-        <Anuncio conFoco>
-          <Parrafo>{texto("talento.entrevista_negocio.hecho_sin_ver")}</Parrafo>
-        </Anuncio>
-      ) : null}
-      {falloDelSeguimiento && !deAhora ? (
-        <AvisoDeError>{textoDelFallo(falloDelSeguimiento)}</AvisoDeError>
-      ) : null}
-      {seguimiento ? (
-        <EntrevistaDeLaPostulacion
-          postulacion={p.id}
-          nombre={copia?.nombre ?? null}
-          entrevista={seguimiento.entrevista}
-          primeraEntrevista={seguimiento.primeraEntrevista}
-          enLocal={seguimiento.enLocal}
-          ponerAlDia={ponerAlDia}
-          siSeCerro={siSeCerro}
-          sinVerlo={() => setAlDia({ de: datos, seguimiento: null })}
-          sePuedeInvitar={
-            enMeInteresa &&
-            (seguimiento.entrevista === null || seguimiento.entrevista.situacion === "realizada")
-          }
-        />
-      ) : null}
       {enMeInteresa && mensajes ? (
         <Tarjeta titulo={texto("talento.conversacion.titulo_negocio")}>
           <ConversacionDeLaPostulacion

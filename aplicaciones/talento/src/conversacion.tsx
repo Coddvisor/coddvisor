@@ -46,6 +46,37 @@ const DEL_LADO = {
   },
 } as const;
 
+/** Las frases listas de cada lado, como en la maqueta: qué dice el botón y qué escribe en el campo. */
+const FRASES: Readonly<
+  Record<"persona" | "negocio", readonly (readonly [boton: string, mensaje: string])[]>
+> = {
+  persona: [
+    [
+      "talento.conversacion.frases_persona.ahi_estare",
+      "talento.conversacion.frases_persona.ahi_estare",
+    ],
+    [
+      "talento.conversacion.frases_persona.cambiar_hora",
+      "talento.conversacion.frases_persona.cambiar_hora",
+    ],
+    ["talento.conversacion.frases_persona.horario", "talento.conversacion.frases_persona.horario"],
+  ],
+  negocio: [
+    [
+      "talento.conversacion.frases_negocio.invitar",
+      "talento.conversacion.frases_negocio.invitar_mensaje",
+    ],
+    [
+      "talento.conversacion.frases_negocio.dato",
+      "talento.conversacion.frases_negocio.dato_mensaje",
+    ],
+    [
+      "talento.conversacion.frases_negocio.agradecer",
+      "talento.conversacion.frases_negocio.agradecer_mensaje",
+    ],
+  ],
+};
+
 /** El pie de cada mensaje: quién y cuándo, con una frase para hoy, otra para ayer y otra para los demás días (EX-19). */
 const PIE = {
   hoy: "talento.conversacion.pie_hoy",
@@ -185,6 +216,13 @@ export function ConversacionDeLaPostulacion({
               alEnviar: () => void enviar(),
               enviar: texto("talento.conversacion.enviar"),
               enviando,
+              frases: {
+                nombre: texto("talento.conversacion.frases"),
+                lista: FRASES[lado].map(([boton, mensaje]) => ({
+                  texto: texto(boton),
+                  mensaje: texto(mensaje),
+                })),
+              },
               error: errorAlEnviar ?? undefined,
             }
           : undefined

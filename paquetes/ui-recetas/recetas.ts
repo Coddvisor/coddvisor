@@ -911,6 +911,13 @@ export const conversacion = tv({
     // Quién y cuándo, sin partir la hora en dos líneas.
     pie: "text-small leading-small text-muted-foreground text-balance",
     vacio: "text-small leading-small text-muted-foreground",
+    // Las frases listas (R12): píldoras que escriben en el campo, del alto de un control (EX-18).
+    frases: "flex flex-row flex-wrap gap-2",
+    frase: [
+      "inline-flex items-center min-h-control px-4 py-2 rounded-pill border border-border-control",
+      "bg-card text-small font-medium text-foreground text-start cursor-pointer",
+      FOCO,
+    ],
   },
   variants: {
     propio: {
