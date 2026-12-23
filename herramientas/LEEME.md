@@ -155,7 +155,9 @@ la del grupo `expo-y-react`.
   `herramientas/catalogo-de-expo.test.ts`, que compara el catálogo con lo que
   pide el Expo instalado. Su mensaje dice qué paquete no coincide: se espera a
   la semana siguiente o se ajusta a mano.
-- **Un paquete nuevo de la app** entra solo al grupo si un patrón alcanza su
+- **Un paquete nuevo de la app** es el que lleva su nombre (Expo, React
+  Native, React) o el que Expo nombra en su lista
+  (`bundledNativeModules.json`). Entra solo al grupo si un patrón alcanza su
   nombre (`expo-*`, `react-native-*`). Si no, su patrón se suma a los dos
   grupos: a `patterns` de `expo-y-react` y a `exclude-patterns` de
   `menores-y-parches`. La prueba lo exige.
