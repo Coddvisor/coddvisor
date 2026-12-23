@@ -43,9 +43,9 @@ dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
 4. **Una hora ya tomada en ese local no se ofrece, ni otra que se le cruce.** Cada
    entrevista ocupa los minutos con que se ofreció: si Ana aceptó las 15:20 por 20
    minutos, Carlos no ve las 15:20 ni las 15:30. Si la de Ana se cancela, su hora
-   vuelve a quedar libre. Si los dos la eligen a la vez, es de quien llegó primero: el otro lee
-   que esa hora se acaba de ocupar y ve las que quedan, sin perder nada. Si el
-   negocio tiene otro local, las horas de cada uno van aparte.
+   vuelve a quedar libre. Si los dos eligen la misma a la vez, es de quien llegó
+   primero: el otro lee que esa hora se acaba de ocupar y ve las que quedan, sin
+   perder nada. Si el negocio tiene otro local, las horas de cada uno van aparte.
 5. **«Ninguna me acomoda».** La persona lo toca y se le pregunta antes de
    enviarlo. La invitación termina ahí, sin contar en contra de nadie. El negocio
    lo ve en la ficha, dicho sin reproche, con «Ofrecer otras horas» a la mano. La
