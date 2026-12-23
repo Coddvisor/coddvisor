@@ -46,6 +46,36 @@ export const EXTENSIONES_DE_LA_BASE: readonly string[] = [
 const ESQUEMA_DE_EXTENSIONES = "extensions";
 const DE_EXTENSION = EXTENSIONES_DE_LA_BASE.map((e) => `'${e}'`).join(", ") || "''";
 
+/**
+ * Los nombres de columna que casi siempre guardan datos de una persona
+ * (BD-13). Una columna con uno de estos nombres dice en su comentario si lo
+ * es: [personal] o [sensible], o [no personal] cuando de verdad no lo es. Sin
+ * esa marca, el inventario de datos personales no la ve (RNF-PRI-06). Es la
+ * lista de sistema/ (sistema/base-de-datos/verificador/configuracion.mjs,
+ * nombresDeDatoPersonal): un nombre nuevo se suma en las dos. Un dato de una
+ * persona con un nombre que no está aquí (el nombre de un local, una huella)
+ * lo pide la pregunta de 06-antes-de-unir.md en la revisión.
+ */
+export const NOMBRES_DE_DATO_PERSONAL: readonly string[] = [
+  "celular",
+  "telefono",
+  "correo",
+  "email",
+  "numero_documento",
+  "fecha_nacimiento",
+  "direccion",
+  "domicilio",
+  "sueldo",
+  "remuneracion",
+  "nombres",
+  "apellidos",
+  "apellido_paterno",
+  "apellido_materno",
+  "cuenta_bancaria",
+  "foto",
+  "firma",
+];
+
 /** Lo que hay en un esquema de proveedor, como lo lee el catálogo. */
 export interface ObjetosDeProveedor {
   /**
@@ -639,6 +669,18 @@ export async function revisarCatalogo(consultar: Consultar, base: Base): Promise
        where t.typtype = 'd' and ${PROPIO("n")} and obj_description(t.oid, 'pg_type') is null
      order by 1`,
     "no tiene comentario",
+  );
+
+  // BD-13: una columna cuyo nombre sugiere un dato de una persona dice en su
+  // comentario si lo es (NOMBRES_DE_DATO_PERSONAL, RNF-PRI-06).
+  await regla(
+    `select ${NOMBRE} || '.' || a.attname as donde from pg_attribute a
+     join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+     where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and ${PROPIO("n")}
+       and a.attname = any (${arreglo(NOMBRES_DE_DATO_PERSONAL)})
+       and coalesce(col_description(c.oid, a.attnum), '') !~ '^\\[(personal|sensible|no personal)\\]'
+     order by 1`,
+    "su nombre sugiere un dato de una persona: su comentario empieza con [personal] o [sensible], o con [no personal] si no lo es (BD-13)",
   );
 
   // BD-08: el nombre de una columna dice qué guarda. Se mira el tipo de base,

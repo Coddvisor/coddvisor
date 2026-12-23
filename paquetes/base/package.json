@@ -7,7 +7,8 @@
     ".": "./publico.ts",
     "./pruebas": "./pruebas/apoyo.ts",
     "./pruebas/talento": "./pruebas/talento.ts",
-    "./pruebas/salida": "./pruebas/salida.ts"
+    "./pruebas/salida": "./pruebas/salida.ts",
+    "./pruebas/marcas": "./pruebas/marcas.ts"
   },
   "scripts": {
     "tipos": "tsc",

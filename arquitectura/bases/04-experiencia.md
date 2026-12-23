@@ -595,7 +595,9 @@ fuerte que el que separa. Ningún objetivo táctil mide menos de 24 por 24
 píxeles; las acciones principales, 48. Modo claro por defecto y modo oscuro
 disponible, los dos desde las mismas medidas. Las pantallas de entrada son la
 excepción: abren de noche, con la luz de la marca, y el día queda a un toque y
-se recuerda en el equipo. (Cambio del 11-dic-2026, decisión de la fundadora.) (Cambio del 4-dic-2026: los
+se recuerda en el equipo. (Cambio del 11-dic-2026, decisión de la fundadora.)
+En Talento, «Entrar» sigue lo elegido en «Mi cuenta», como toda su web
+(RF-TAL-43; cambio del 23-dic-2026, R35). (Cambio del 4-dic-2026: los
 colores de estado y los enlaces. Cambio del 7-dic-2026, decisión de la
 fundadora: el borde de control.)
 

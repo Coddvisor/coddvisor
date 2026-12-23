@@ -236,8 +236,8 @@ Ninguna.
   y con ellas T42, T44 y T69 a T72 de R12. Lo que esta especificación, el
   plan y las tareas daban por pendiente se lee así, sin cambiar lo aprobado:
   - **El panel de postular (T42) ya existe.** «Postular» lo abre y por dentro
-    no cambia (decisión 5 del plan). El diálogo de Reportar (T55) sí sigue
-    pendiente en R12.
+    no cambia (decisión 5 del plan). El diálogo de Reportar (T55) entró a
+    `main` el mismo 23-dic-2026: la ficha lo conserva como está.
   - **«Para negocios» (T44) se hizo sin los tres pasos.** Se quedan en la
     portada del Inicio, como el lienzo. Mudarlos ya no llega con T44
     (decisión 8 del plan): si se quieren ahí, se piden aparte.
@@ -276,7 +276,7 @@ Ninguna.
     desde la barra de abajo. En menos de 360 px, todos, y quien contrata
     tampoco ve «Buscar».
   - «Reportar este aviso» abre en la maqueta el diálogo con los motivos y los
-    textos que ya están en el catálogo (RF-TAL-17). En la web lo trae R12
+    textos que ya están en el catálogo (RF-TAL-17). En la web ya lo trae R12
     (T55), como dice arriba.
   - Los botones que en el sistema borran los datos o cierran la cuenta dicen,
     en la maqueta, que no se borró ni se cerró nada.
