@@ -120,7 +120,7 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     // Mi perfil es de quien busca trabajo, pero no tiene fila en el menú.
     expect(de("/perfil")).toMatchObject({ lado: "persona", pestana: null });
     // Mi cuenta, Abrir su negocio, la invitación y Entrar no son de ningún lado.
-    for (const camino of ["/cuenta", "/abrir-negocio", "/invitacion", "/entrar"])
+    for (const camino of ["/cuenta", "/abrir-negocio", "/corregir-ruc", "/invitacion", "/entrar"])
       expect(de(camino)).toMatchObject({ lado: "ninguno", pestana: null });
     // Publicar y cambiar un aviso son parte de Mis avisos; Postulantes también.
     for (const camino of [

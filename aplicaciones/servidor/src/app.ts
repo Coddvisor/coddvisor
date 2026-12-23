@@ -5,6 +5,7 @@
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
 import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
 import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
+import { revisarIdentificador } from "@coddvisor/identidad/dominio";
 import {
   crearAutenticacion,
   crearPortero,
@@ -147,6 +148,7 @@ export function crearApp({
       portero,
       sesion,
       consultas,
+      revisarIdentificador: (pais, escrito) => revisarIdentificador(identificadores, pais, escrito),
       origenDeLaWeb: aplicacion.origen,
       frenoDeReportes,
       cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,

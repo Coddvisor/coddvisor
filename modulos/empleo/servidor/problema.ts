@@ -149,6 +149,15 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV173":
       // La dirección cambió desde que el equipo leyó el caso: se vuelve a leer.
       return { status: 409, clave: "talento.errores.direccion_cambio" };
+    case "CV089":
+      // Lo que solo hace la dueña principal.
+      return { status: 403, clave: "talento.errores.solo_la_duena_principal" };
+    case "CV095":
+      // Un RUC, un negocio: la misma respuesta que al registrar, sin decir de quién es.
+      return { status: 409, clave: "identidad.errores.identificador_con_otro_negocio" };
+    case "CV114":
+      // Ya envió un aviso a publicar: su RUC no se corrige desde la web.
+      return { status: 409, clave: "talento.errores.ruc_ya_no_se_corrige" };
     case "CV093":
       // Quien postuló y después se sumó al negocio no revisa su propia postulación.
       return { status: 403, clave: "talento.errores.postulacion_propia" };

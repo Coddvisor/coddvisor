@@ -5,7 +5,7 @@
 // trabajo en otra y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
 // antes y dice qué se borra y qué no. Lo demás de la maqueta (cómo le avisamos,
 // quién ve su perfil) necesita datos que el servidor no guarda: queda fuera.
-import type { Olvidada } from "@coddvisor/empleo/contratos";
+import type { CorreccionDelIdentificador, Olvidada } from "@coddvisor/empleo/contratos";
 import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -48,7 +48,7 @@ export async function negocioActivo(cuenta: CuentaActual): Promise<MiNegocio | n
 }
 
 function Cuenta() {
-  const { cuenta, negocio } = cuenta_.useLoaderData();
+  const { cuenta, negocio, sePuedeCorregir } = cuenta_.useLoaderData();
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
   const [preguntando, setPreguntando] = useState(false);
@@ -118,6 +118,11 @@ function Cuenta() {
               ]),
             ]}
           />
+          {sePuedeCorregir ? (
+            <EnlaceALaPagina to="/corregir-ruc">
+              {texto("talento.cuenta.corregir_ruc")}
+            </EnlaceALaPagina>
+          ) : null}
           <Parrafo tono="suave">{texto("talento.cuenta.negocio_listo")}</Parrafo>
           <BotonALaPagina to="/avisos" intent="principal" ancho="completo">
             {texto("talento.cuenta.ir_a_avisos")}
@@ -177,7 +182,13 @@ const cuenta_ = createRoute({
   staticData: { lado: "ninguno", pestana: null, ancho: "angosta" },
   loader: async () => {
     const cuenta = await cuentaOEntrar();
-    return { cuenta, negocio: await negocioActivo(cuenta) };
+    const negocio = await negocioActivo(cuenta);
+    // R29: corregir el RUC se ofrece solo a quien todavía puede. Si la pregunta
+    // falla, la cuenta se ve igual, sin la opción.
+    const r = negocio
+      ? await pedir<CorreccionDelIdentificador>("/api/negocio/identificador")
+      : null;
+    return { cuenta, negocio, sePuedeCorregir: r?.ok === true && r.datos.sePuedeCorregir };
   },
   component: Cuenta,
 });

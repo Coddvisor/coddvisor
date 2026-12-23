@@ -4,6 +4,7 @@ import { createRouter } from "@tanstack/react-router";
 import { Cargando, ErrorDeLaPagina, NoExiste } from "./estados.tsx";
 import { abrirNegocio } from "./rutas/abrir-negocio.tsx";
 import { avisos } from "./rutas/avisos.tsx";
+import { corregirRuc } from "./rutas/corregir-ruc.tsx";
 import { cuenta } from "./rutas/cuenta.tsx";
 import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
@@ -24,6 +25,7 @@ export const router = createRouter({
     entrar,
     cuenta,
     abrirNegocio,
+    corregirRuc,
     avisos,
     nuevoAviso,
     editarAviso,

@@ -27,7 +27,7 @@ de cada duda. Esperan a que el plan se una a `main`.
   Cumple: RF-TAL-02.
   Hecho cuando: la prueba de la pantalla «llegado al tope, lee a quién
   escribir» pasa. (hecha por FA, 2026-12-22)
-- [ ] T5 La corrección del RUC en la base: la función de identidad, la de
+- [x] T5 La corrección del RUC en la base: la función de identidad, la de
   empleo con el candado de publicaciones, la tabla de anotaciones, y publicar
   y anotar una consulta que no creen en una consulta anterior a la última
   corrección. Si R27 ya existe, cerrar sus pedidos abiertos. Cumple:
@@ -36,7 +36,7 @@ de cada duda. Esperan a que el plan se una a `main`.
   la anotación», «con un aviso enviado, aunque después se cerrara, no se
   corrige», «a un RUC con negocio responde CV095», «corregir y publicar a la
   vez» y «la consulta del RUC anterior no habilita publicar con el nuevo»,
-  sobre PostgreSQL.
+  sobre PostgreSQL. (hecha por FA, 2026-12-22)
 - [ ] T6 La ruta de corregir, con el puerto, y «Corregir mi RUC» en Mi cuenta.
   Necesita: T1, T5. Cumple: RF-TAL-02.
   Hecho cuando: pasan la prueba de la ruta «un RUC mal escrito se rechaza igual

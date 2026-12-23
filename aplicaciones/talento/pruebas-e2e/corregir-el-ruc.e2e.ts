@@ -1,0 +1,100 @@
+// RF-TAL-02 (R29, T6 y T12): quien registró su negocio con un RUC que no era el
+// suyo lo corrige en Mi cuenta. La pantalla rechaza uno mal escrito junto al
+// campo, guarda el bueno limpio y deja de ofrecer la corrección cuando el
+// negocio ya envió un aviso.
+import { rucDePrueba } from "@coddvisor/pais-pe";
+import { texto } from "@coddvisor/textos";
+import { expect, test } from "@playwright/test";
+import { ORIGEN, PERSONAS } from "./personas.ts";
+
+async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
+  const r = await fetch(`${ORIGEN}${ruta}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  });
+  return r.json();
+}
+
+test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió ningún aviso", async ({
+  page,
+}) => {
+  const perfil = {
+    sub: `sub-${crypto.randomUUID()}`,
+    email: PERSONAS.corrigeSuRuc.correo,
+    email_verified: true,
+    name: PERSONAS.corrigeSuRuc.nombre,
+  };
+  await page.route("https://accounts.google.com/**", async (ruta) => {
+    const pedido = new URL(ruta.request().url());
+    const { codigo } = (await alServidor("/__prueba/codigo", perfil)) as { codigo: string };
+    const vuelta = new URL(pedido.searchParams.get("redirect_uri") ?? "");
+    vuelta.searchParams.set("code", codigo);
+    vuelta.searchParams.set("state", pedido.searchParams.get("state") ?? "");
+    await ruta.fulfill({ status: 302, headers: { location: vuelta.toString() } });
+  });
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+
+  const equivocado = rucDePrueba();
+  await page.goto("/abrir-negocio");
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(equivocado);
+  await page.getByLabel(texto("talento.abrir.razon_social")).fill("Bodega Santa Rosa");
+  await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
+  await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+
+  await page.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") }).click();
+  await expect(page).toHaveURL(/\/corregir-ruc$/);
+  const bueno = rucDePrueba();
+  const campo = page.getByLabel(texto("talento.corregir_ruc.campo"));
+  await campo.fill(`${bueno.slice(0, 10)}${(Number(bueno[10]) + 1) % 10}`);
+  await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
+  await expect(page.getByText(texto("identidad.errores.ruc_mal_escrito"))).toBeVisible();
+  await expect(campo).toBeFocused();
+
+  await campo.fill(`${bueno.slice(0, 2)} ${bueno.slice(2)}`);
+  await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+  const negocio = page.getByRole("region", { name: texto("talento.cuenta.su_negocio") });
+  await expect(negocio).toContainText(bueno);
+  await expect(negocio).not.toContainText(equivocado);
+
+  // Envía su primer aviso: desde ahí la opción no se ofrece.
+  const { locales } = (await (await page.request.get("/api/negocio")).json()) as {
+    locales: { id: string }[];
+  };
+  const id = crypto.randomUUID();
+  const headers = { origin: ORIGEN };
+  const guardado = await page.request.post("/api/talento/avisos", {
+    headers,
+    data: {
+      id,
+      opId: crypto.randomUUID(),
+      establecimientoId: locales[0]?.id,
+      oficio: "caja",
+      puesto: "Cajera o cajero",
+      tareas: "Cobrar y cuadrar la caja.",
+      pideExperiencia: false,
+      opciones: [
+        { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+      ],
+    },
+  });
+  expect(guardado.status(), await guardado.text()).toBe(201);
+  const publicado = await page.request.post(`/api/talento/avisos/${id}/publicar`, {
+    headers,
+    data: { opId: crypto.randomUUID() },
+  });
+  expect(publicado.status(), await publicado.text()).toBe(200);
+
+  await page.goto("/cuenta");
+  await expect(negocio).toContainText(bueno);
+  await expect(page.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") })).toHaveCount(
+    0,
+  );
+  await page.goto("/corregir-ruc");
+  await expect(page).toHaveURL(/\/cuenta$/);
+});

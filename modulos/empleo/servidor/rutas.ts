@@ -40,7 +40,12 @@ import {
   Resuelto,
   VerificarDireccion,
 } from "../contratos/equipo.ts";
-import type { ConsultasPorPais } from "../contratos/puertos.ts";
+import {
+  CorreccionDelIdentificador,
+  CorregirIdentificador,
+  IdentificadorCorregido,
+} from "../contratos/identificador.ts";
+import type { ConsultasPorPais, RevisarIdentificadorTributario } from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
 import { AnotarVisita } from "../contratos/visita.ts";
 import { cabeceraDeAviso, cabeceraDeLoQueNoEsta } from "./cabecera.ts";
@@ -66,6 +71,8 @@ export interface DependenciasDeEmpleo {
   readonly origenDeLaWeb: string;
   /** La consulta del identificador tributario de cada país. */
   readonly consultas: ConsultasPorPais;
+  /** La regla del identificador tributario de cada país, para corregirlo (R29). */
+  readonly revisarIdentificador?: RevisarIdentificadorTributario;
   /** Cuántos segundos puede guardar el borde lo público. */
   readonly segundosEnElBorde?: number;
   /** El freno por IP de los reportes, con el tope que da el entorno del servidor. */
@@ -258,6 +265,27 @@ const rutaPublicar = createRoute({
     409: problema("Ya espera la revisión"),
     422: problema("Falta un dato, bajo el mínimo, RUC no habilitado o sin publicaciones del plan"),
     503: problema("La consulta del RUC no respondió"),
+  },
+});
+const rutaPuedeCorregir = createRoute({
+  method: "get",
+  path: "/api/negocio/identificador",
+  responses: {
+    200: json(CorreccionDelIdentificador, "Si quien pide todavía puede corregir el RUC"),
+    403: problema("Sin sesión"),
+    404: problema("Sin un negocio activo"),
+  },
+});
+const rutaCorregir = createRoute({
+  method: "post",
+  path: "/api/negocio/identificador",
+  request: cuerpo(CorregirIdentificador),
+  responses: {
+    200: json(IdentificadorCorregido, "El RUC como quedó"),
+    403: problema("No es la dueña principal"),
+    404: problema("Sin un negocio activo"),
+    409: problema("Ya envió un aviso, o ese RUC ya tiene un negocio"),
+    422: problema("El RUC está mal escrito"),
   },
 });
 const rutaCerrar = createRoute({
@@ -979,6 +1007,53 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (r.ok === null) return respuesta(NO_ENCONTRADO) as never;
     return c.json({ id, situacion: r.ok }, 200);
+  });
+
+  app.openapi(rutaPuedeCorregir, async (c) => {
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      // La dueña principal, y el libro de publicaciones del negocio vacío: lo
+      // mismo que revisa empleo.corregir_identificador_tributario al corregir.
+      const [f] = await tx.consultar<{ puede: boolean }>(
+        `select exists (select 1 from identidad.membresia m
+                         where m.id = identidad.membresia_vigente() and m.es_principal)
+                and not exists (select 1 from empleo.publicacion_usada p
+                                 where p.tenant_id = nucleo.tenant_actual()) as puede`,
+      );
+      return f?.puede ?? false;
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    return c.json({ sePuedeCorregir: r.ok }, 200);
+  });
+
+  app.openapi(rutaCorregir, async (c) => {
+    const { opId, identificadorTributario: escrito } = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [e] = await tx.consultar<{ pais_codigo: string }>(
+        `select pais_codigo from nucleo.empresa where estado = 'activo'
+          order by creado_en, id limit 1`,
+      );
+      if (!e) return null;
+      // La misma revisión que al registrar, con la regla del país de su empresa.
+      // Sin regla conectada no pasa nada: cerrado por defecto, como al abrir.
+      const revision = d.revisarIdentificador?.(e.pais_codigo, escrito) ?? {
+        pasa: false as const,
+        motivo: "pais_sin_regla" as const,
+      };
+      if (!revision.pasa)
+        throw new FalloEnLaTransaccion(
+          revision.motivo === "pais_sin_regla"
+            ? { status: 422, clave: "identidad.errores.pais_sin_regla_de_identificador" }
+            : { status: 422, clave: "identidad.errores.ruc_mal_escrito", detalle: ["ruc"] },
+        );
+      await tx.consultar("select empleo.corregir_identificador_tributario($1, $2)", [
+        opId,
+        revision.identificador,
+      ]);
+      return revision.identificador;
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    if (r.ok === null) return respuesta(NO_ENCONTRADO) as never;
+    return c.json({ identificadorTributario: r.ok }, 200);
   });
 
   app.openapi(rutaCerrar, async (c) => {
