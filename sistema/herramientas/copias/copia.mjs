@@ -450,7 +450,9 @@ export function consultaDeLaEstructura(esquemas) {
   // Sin permisos escritos (null), un objeto tiene los de fábrica: se comparan
   // esos, así «todo para el dueño» escrito o no escrito es lo mismo.
   const permisos = (columna) => `coalesce((select string_agg(a::text, ',' order by a::text) from unnest(${columna}) a), '')`;
-  return `select 'esquema', n.nspname, n.nspowner::regrole::text, ${permisos("coalesce(n.nspacl, acldefault('n', n.nspowner))")}
+  // El ::text de la primera parte decide el tipo de toda la columna: con name,
+  // Postgres corta cada nombre a 63 letras y dos objetos distintos se tapan.
+  return `select 'esquema', n.nspname::text, n.nspowner::regrole::text, ${permisos("coalesce(n.nspacl, acldefault('n', n.nspowner))")}
 from pg_catalog.pg_namespace n where n.nspname in (${lista}) and n.nspname <> 'public'
 union all
 select 'relacion', n.nspname || '.' || c.relname || ' (' || c.relkind::text || ')', c.relowner::regrole::text,

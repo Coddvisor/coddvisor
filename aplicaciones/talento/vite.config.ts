@@ -73,5 +73,12 @@ export default defineConfig({
   // Ningún archivo va metido como data: dentro del programa: el Worker sirve las
   // páginas con «img-src 'self'» y el navegador los bloquearía (la web saldría
   // sin logos).
-  build: { outDir: "dist", emptyOutDir: true, assetsInlineLimit: 0 },
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+    assetsInlineLimit: 0,
+    // Armar una receta de ui-recetas (tv) no hace nada más: la que ninguna pantalla usa no baja al celular
+    // (RF-TAL-27, EX-20). Sin esto se quedan todas, unos 6 KiB.
+    rolldownOptions: { treeshake: { manualPureFunctions: ["tv"] } },
+  },
 });
