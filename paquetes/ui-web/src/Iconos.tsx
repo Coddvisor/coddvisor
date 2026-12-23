@@ -10,11 +10,15 @@ import type { ReactNode } from "react";
 function Icono({
   nombre,
   clase,
+  trazos = [],
   children,
 }: {
   nombre: string;
   clase?: string | undefined;
-  children: ReactNode;
+  /** Los trazos de Lucide (`path`), uno por texto: escritos así pesan menos en el celular (RF-TAL-27). */
+  trazos?: readonly string[];
+  /** Lo que en Lucide no es un trazo: un círculo, un rectángulo, una línea. */
+  children?: ReactNode;
 }) {
   return (
     <svg
@@ -30,6 +34,9 @@ function Icono({
       focusable="false"
     >
       {children}
+      {trazos.map((d) => (
+        <path key={d} d={d} />
+      ))}
     </svg>
   );
 }
@@ -37,8 +44,7 @@ function Icono({
 /** Entrar. Lucide: log-in. */
 export function IconoEntrar({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="entrar" clase={clase}>
-      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+    <Icono nombre="entrar" clase={clase} trazos={["M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"]}>
       <polyline points="10 17 15 12 10 7" />
       <line x1="15" x2="3" y1="12" y2="12" />
     </Icono>
@@ -59,12 +65,16 @@ export function IconoAlerta({ clase }: { clase?: string | undefined }) {
 /** Esperando una respuesta: un reloj de arena quieto, que se entiende sin moverse. Lucide: hourglass. */
 export function IconoEspera({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="espera" clase={clase}>
-      <path d="M5 22h14" />
-      <path d="M5 2h14" />
-      <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
-      <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
-    </Icono>
+    <Icono
+      nombre="espera"
+      clase={clase}
+      trazos={[
+        "M5 22h14",
+        "M5 2h14",
+        "M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22",
+        "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2",
+      ]}
+    />
   );
 }
 
@@ -81,29 +91,22 @@ export function IconoReloj({ clase }: { clase?: string | undefined }) {
 /** Salió bien. Lucide: circle-check. */
 export function IconoCorrecto({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="correcto" clase={clase}>
+    <Icono nombre="correcto" clase={clase} trazos={["m9 12 2 2 4-4"]}>
       <circle cx="12" cy="12" r="10" />
-      <path d="m9 12 2 2 4-4" />
     </Icono>
   );
 }
 
 /** Un paso ya hecho. Lucide: check. */
 export function IconoHecho({ clase }: { clase?: string | undefined }) {
-  return (
-    <Icono nombre="hecho" clase={clase}>
-      <path d="M20 6 9 17l-5-5" />
-    </Icono>
-  );
+  return <Icono nombre="hecho" clase={clase} trazos={["M20 6 9 17l-5-5"]} />;
 }
 
 /** Se cerró. Lucide: circle-x. */
 export function IconoCerrado({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="cerrado" clase={clase}>
+    <Icono nombre="cerrado" clase={clase} trazos={["m15 9-6 6", "m9 9 6 6"]}>
       <circle cx="12" cy="12" r="10" />
-      <path d="m15 9-6 6" />
-      <path d="m9 9 6 6" />
     </Icono>
   );
 }
@@ -111,18 +114,25 @@ export function IconoCerrado({ clase }: { clase?: string | undefined }) {
 /** Un cuidado que conviene tener a la vista: un escudo. Lucide: shield. */
 export function IconoEscudo({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="escudo" clase={clase}>
-      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-    </Icono>
+    <Icono
+      nombre="escudo"
+      clase={clase}
+      trazos={[
+        "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+      ]}
+    />
   );
 }
 
 /** Copiar: dos hojas, una sobre otra. Lucide: copy. */
 export function IconoCopiar({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="copiar" clase={clase}>
+    <Icono
+      nombre="copiar"
+      clase={clase}
+      trazos={["M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"]}
+    >
       <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
     </Icono>
   );
 }
@@ -130,16 +140,21 @@ export function IconoCopiar({ clase }: { clase?: string | undefined }) {
 /** Pasar al modo día. Lucide: sun. */
 export function IconoSol({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="sol" clase={clase}>
+    <Icono
+      nombre="sol"
+      clase={clase}
+      trazos={[
+        "M12 2v2",
+        "M12 20v2",
+        "m4.93 4.93 1.41 1.41",
+        "m17.66 17.66 1.41 1.41",
+        "M2 12h2",
+        "M20 12h2",
+        "m6.34 17.66-1.41 1.41",
+        "m19.07 4.93-1.41 1.41",
+      ]}
+    >
       <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2" />
-      <path d="M12 20v2" />
-      <path d="m4.93 4.93 1.41 1.41" />
-      <path d="m17.66 17.66 1.41 1.41" />
-      <path d="M2 12h2" />
-      <path d="M20 12h2" />
-      <path d="m6.34 17.66-1.41 1.41" />
-      <path d="m19.07 4.93-1.41 1.41" />
     </Icono>
   );
 }
@@ -147,9 +162,13 @@ export function IconoSol({ clase }: { clase?: string | undefined }) {
 /** Pasar al modo noche. Lucide: moon. */
 export function IconoLuna({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="luna" clase={clase}>
-      <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
-    </Icono>
+    <Icono
+      nombre="luna"
+      clase={clase}
+      trazos={[
+        "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
+      ]}
+    />
   );
 }
 
@@ -166,26 +185,25 @@ export function IconoPausa({ clase }: { clase?: string | undefined }) {
 /** Volver a mover lo que se detuvo. Lucide: play. */
 export function IconoSeguir({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="seguir" clase={clase}>
-      <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
-    </Icono>
+    <Icono
+      nombre="seguir"
+      clase={clase}
+      trazos={[
+        "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
+      ]}
+    />
   );
 }
 
 /** Ir a lo que se eligió. Lucide: chevron-right. */
 export function IconoIr({ clase }: { clase?: string | undefined }) {
-  return (
-    <Icono nombre="ir" clase={clase}>
-      <path d="m9 18 6-6-6-6" />
-    </Icono>
-  );
+  return <Icono nombre="ir" clase={clase} trazos={["m9 18 6-6-6-6"]} />;
 }
 
 /** Una persona, cuando no se sabe su nombre. Lucide: user. */
 export function IconoUsuario({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="usuario" clase={clase}>
-      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <Icono nombre="usuario" clase={clase} trazos={["M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"]}>
       <circle cx="12" cy="7" r="4" />
     </Icono>
   );
@@ -193,29 +211,27 @@ export function IconoUsuario({ clase }: { clase?: string | undefined }) {
 
 /** Volver a la página de antes: una flecha, que no se confunde con la de «ir». Lucide: arrow-left. */
 export function IconoVolver({ clase }: { clase?: string | undefined }) {
-  return (
-    <Icono nombre="volver" clase={clase}>
-      <path d="m12 19-7-7 7-7" />
-      <path d="M19 12H5" />
-    </Icono>
-  );
+  return <Icono nombre="volver" clase={clase} trazos={["m12 19-7-7 7-7", "M19 12H5"]} />;
 }
 
 /** El libro de reclamaciones. Lucide: book-open. */
 export function IconoLibro({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="libro" clase={clase}>
-      <path d="M12 5v16" />
-      <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" />
-    </Icono>
+    <Icono
+      nombre="libro"
+      clase={clase}
+      trazos={[
+        "M12 5v16",
+        "M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z",
+      ]}
+    />
   );
 }
 
 /** Buscar trabajo, los avisos. Lucide: search. */
 export function IconoBuscar({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="buscar" clase={clase}>
-      <path d="m21 21-4.34-4.34" />
+    <Icono nombre="buscar" clase={clase} trazos={["m21 21-4.34-4.34"]}>
       <circle cx="11" cy="11" r="8" />
     </Icono>
   );
@@ -224,29 +240,36 @@ export function IconoBuscar({ clase }: { clase?: string | undefined }) {
 /** Lo que se envió, las postulaciones. Lucide: send. */
 export function IconoEnviar({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="enviar" clase={clase}>
-      <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
-      <path d="m21.854 2.147-10.94 10.939" />
-    </Icono>
+    <Icono
+      nombre="enviar"
+      clase={clase}
+      trazos={[
+        "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z",
+        "m21.854 2.147-10.94 10.939",
+      ]}
+    />
   );
 }
 
 /** Un negocio. Lucide: store. */
 export function IconoTienda({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="tienda" clase={clase}>
-      <path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5" />
-      <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244" />
-      <path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" />
-    </Icono>
+    <Icono
+      nombre="tienda"
+      clase={clase}
+      trazos={[
+        "M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5",
+        "M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244",
+        "M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05",
+      ]}
+    />
   );
 }
 
 /** Lo que publica un negocio, sus avisos. Lucide: briefcase. */
 export function IconoMaletin({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="maletin" clase={clase}>
-      <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+    <Icono nombre="maletin" clase={clase} trazos={["M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"]}>
       <rect width="20" height="14" x="2" y="6" rx="2" />
     </Icono>
   );
@@ -255,10 +278,9 @@ export function IconoMaletin({ clase }: { clase?: string | undefined }) {
 /** Lo que paga un aviso: un billete. Lucide: banknote. */
 export function IconoBillete({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="billete" clase={clase}>
+    <Icono nombre="billete" clase={clase} trazos={["M6 12h.01M18 12h.01"]}>
       <rect width="20" height="12" x="2" y="6" rx="2" />
       <circle cx="12" cy="12" r="2" />
-      <path d="M6 12h.01M18 12h.01" />
     </Icono>
   );
 }
@@ -266,23 +288,26 @@ export function IconoBillete({ clase }: { clase?: string | undefined }) {
 /** Lo que se pide, punto por punto: una lista con sus marcas. Lucide: list-checks. */
 export function IconoLista({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="lista" clase={clase}>
-      <path d="M13 5h8" />
-      <path d="M13 12h8" />
-      <path d="M13 19h8" />
-      <path d="m3 17 2 2 4-4" />
-      <path d="m3 7 2 2 4-4" />
-    </Icono>
+    <Icono
+      nombre="lista"
+      clase={clase}
+      trazos={["M13 5h8", "M13 12h8", "M13 19h8", "m3 17 2 2 4-4", "m3 7 2 2 4-4"]}
+    />
   );
 }
 
 /** Un equipo de personas. Lucide: users. */
 export function IconoUsuarios({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="usuarios" clase={clase}>
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <path d="M16 3.128a4 4 0 0 1 0 7.744" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <Icono
+      nombre="usuarios"
+      clase={clase}
+      trazos={[
+        "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+        "M16 3.128a4 4 0 0 1 0 7.744",
+        "M22 21v-2a4 4 0 0 0-3-3.87",
+      ]}
+    >
       <circle cx="9" cy="7" r="4" />
     </Icono>
   );
@@ -290,22 +315,17 @@ export function IconoUsuarios({ clase }: { clase?: string | undefined }) {
 
 /** Sumar algo nuevo, como publicar. Lucide: plus. */
 export function IconoMas({ clase }: { clase?: string | undefined }) {
-  return (
-    <Icono nombre="mas" clase={clase}>
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
-    </Icono>
-  );
+  return <Icono nombre="mas" clase={clase} trazos={["M5 12h14", "M12 5v14"]} />;
 }
 
 /** Salir de la cuenta. Lucide: log-out. */
 export function IconoSalir({ clase }: { clase?: string | undefined }) {
   return (
-    <Icono nombre="salir" clase={clase}>
-      <path d="m16 17 5-5-5-5" />
-      <path d="M21 12H9" />
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-    </Icono>
+    <Icono
+      nombre="salir"
+      clase={clase}
+      trazos={["m16 17 5-5-5-5", "M21 12H9", "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"]}
+    />
   );
 }
 
