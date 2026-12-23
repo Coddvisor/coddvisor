@@ -6,11 +6,10 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { ENCABEZADO_DE_LA_CUENTA, ENCABEZADO_DEL_NEGOCIO } from "../contratos/pestana.ts";
 import type { Autenticacion } from "../servidor/autenticacion.ts";
 import {
   DE_LA_PERSONA_EN_IDENTIDAD,
-  ENCABEZADO_DE_LA_CUENTA,
-  ENCABEZADO_DEL_NEGOCIO,
   exigirLaPestana,
   LIBRES_DE_IDENTIDAD,
 } from "../servidor/pestana.ts";

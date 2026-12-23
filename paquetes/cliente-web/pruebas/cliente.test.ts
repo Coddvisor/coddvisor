@@ -216,3 +216,139 @@ describe("EX-04: entrar con Google", () => {
     assert.equal(pedidos[0]?.cuerpo?.callbackURL, "/invitacion");
   });
 });
+
+describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
+  const ENCABEZADOS = { cuenta: "x-cuenta", negocio: "x-negocio" } as const;
+  const DE_LA_PESTANA = {
+    otroNegocio: "prueba.otro_negocio",
+    otraPersona: "prueba.otra_persona",
+  } as const;
+  const PANADERIA = { cuenta: "ana", negocio: "panaderia" } as const;
+  const BOUTIQUE = { cuenta: "ana", negocio: "boutique" } as const;
+
+  /** Un cliente cuya pestaña cambia cuando la prueba lo dice, y lo que avisó. */
+  function conPestana(al: { cuenta: string; negocio: string } | null) {
+    const pestana = { cual: al };
+    const avisos: string[] = [];
+    const cliente = crearClienteWeb({
+      claves: CLAVES,
+      rutaDeEntrar: "/entrar",
+      pestana: {
+        cual: () => pestana.cual,
+        encabezados: ENCABEZADOS,
+        esPublica: (ruta) => ruta.startsWith("/api/publico/"),
+        claves: DE_LA_PESTANA,
+        alNoCoincidir: (motivo) => avisos.push(motivo),
+      },
+    });
+    return { ...cliente, pestana, avisos };
+  }
+  const encabezados = (i: number) => pedidos[i]?.opciones.headers;
+
+  it("RNF-SEG-01: manda los dos cuando los sabe y ninguno cuando no", async () => {
+    const c = conPestana(null);
+    respuestas.push(json(200, {}), json(200, {}), json(200, {}));
+    await c.pedir("/api/negocio");
+    assert.deepEqual(encabezados(0), {});
+    c.pestana.cual = PANADERIA;
+    await c.pedir("/api/negocio");
+    assert.deepEqual(encabezados(1), { "x-cuenta": "ana", "x-negocio": "panaderia" });
+    await c.operar("local", "/api/locales", { cuerpo: { nombre: "Uno" } });
+    assert.deepEqual(encabezados(2), {
+      "content-type": "application/json",
+      "x-cuenta": "ana",
+      "x-negocio": "panaderia",
+    });
+  });
+
+  it("RNF-SEG-01: lo público y lo de entrar salen sin ellos", async () => {
+    vi.stubGlobal("window", { location: { assign: vi.fn() } });
+    const c = conPestana(PANADERIA);
+    respuestas.push(json(200, {}), json(200, {}), json(200, { url: "https://google.test/" }));
+    await c.pedir("/api/publico/avisos");
+    await c.pedir("/api/auth/sign-out", { metodo: "POST", cuerpo: {} });
+    void c.entrarConGoogle("/cuenta");
+    await vi.waitFor(() => assert.lengthOf(pedidos, 3));
+    assert.deepEqual(encabezados(0), {});
+    for (const i of [1, 2])
+      assert.deepEqual(encabezados(i), { "content-type": "application/json" });
+  });
+
+  it("EX-12: «otro negocio» y «otra persona» avisan una vez, por su clave, y la respuesta llega a quien pidió", async () => {
+    const c = conPestana(PANADERIA);
+    respuestas.push(
+      json(409, { clave: DE_LA_PESTANA.otroNegocio }),
+      json(409, { clave: DE_LA_PESTANA.otraPersona }),
+    );
+    assert.deepEqual(await c.pedir("/api/negocio"), {
+      ok: false,
+      estado: 409,
+      clave: DE_LA_PESTANA.otroNegocio,
+    });
+    assert.deepEqual(c.avisos, ["otro_negocio"]);
+    const r = await c.operar("local", "/api/locales", {});
+    assert.deepEqual(r, { ok: false, estado: 409, clave: DE_LA_PESTANA.otraPersona });
+    assert.deepEqual(c.avisos, ["otro_negocio", "otra_persona"]);
+  });
+
+  it("EX-12: un 409 por otro motivo no avisa y renueva el número, como siempre", async () => {
+    const c = conPestana(PANADERIA);
+    respuestas.push(json(409, { clave: "prueba.el_aviso_cambio" }), json(200, {}));
+    await c.operar("aviso:1", "/api/avisos/1", {});
+    await c.operar("aviso:1", "/api/avisos/1", {});
+    assert.deepEqual(c.avisos, []);
+    assert.notEqual(pedidos[0]?.cuerpo?.opId, pedidos[1]?.cuerpo?.opId);
+  });
+
+  it("EX-12: el 409 de la pestaña conserva el número: el reintento no hace otro local", async () => {
+    const c = conPestana(PANADERIA);
+    const local = { cuerpo: { nombre: "Uno" } };
+    // Quedó sin respuesta pero sí se hizo; el reintento encuentra otro negocio en la sesión.
+    respuestas.push(
+      sinRed(),
+      json(409, { clave: DE_LA_PESTANA.otroNegocio }),
+      json(200, {}),
+      json(200, {}),
+    );
+    for (let i = 0; i < 4; i++) await c.operar("local", "/api/locales", local);
+    const ids = pedidos.map((p) => p.cuerpo?.opId);
+    assert.equal(ids[1], ids[0]);
+    assert.equal(ids[2], ids[0]);
+    // Ya respondió: lo siguiente es otro intento.
+    assert.notEqual(ids[3], ids[0]);
+  });
+
+  it("RNF-SEG-01: lo pendiente de un negocio no se usa en otro, y sigue ahí al volver", async () => {
+    const c = conPestana(PANADERIA);
+    respuestas.push(sinRed(), json(200, {}), json(200, {}));
+    await c.operar("local", "/api/locales", {});
+    c.pestana.cual = BOUTIQUE;
+    await c.operar("local", "/api/locales", {});
+    c.pestana.cual = PANADERIA;
+    await c.operar("local", "/api/locales", {});
+    const ids = pedidos.map((p) => p.cuerpo?.opId);
+    assert.notEqual(ids[1], ids[0]);
+    assert.equal(ids[2], ids[0]);
+  });
+
+  it("EX-12: lo que quedó pendiente antes de saber en qué negocio está conserva su número", async () => {
+    const c = conPestana(null);
+    respuestas.push(sinRed(), json(200, {}), json(200, {}));
+    await c.operar("leer:1", "/api/leer/1", {});
+    c.pestana.cual = PANADERIA;
+    await c.operar("leer:1", "/api/leer/1", {});
+    await c.operar("leer:1", "/api/leer/1", {});
+    const ids = pedidos.map((p) => p.cuerpo?.opId);
+    assert.equal(ids[1], ids[0]);
+    assert.notEqual(ids[2], ids[0]);
+  });
+
+  it("RNF-SEG-01: al salir u olvidar la cuenta no queda nada de ningún negocio", async () => {
+    const c = conPestana(PANADERIA);
+    respuestas.push(sinRed(), json(200, {}));
+    await c.operar("local", "/api/locales", {});
+    c.olvidarOperaciones();
+    await c.operar("local", "/api/locales", {});
+    assert.notEqual(pedidos[0]?.cuerpo?.opId, pedidos[1]?.cuerpo?.opId);
+  });
+});

@@ -1,5 +1,7 @@
 // Lo que el servidor usa de identidad: Better Auth configurado, el portero y
 // las rutas. La web y la app no lo importan.
+
+export { ENCABEZADO_DE_LA_CUENTA, ENCABEZADO_DEL_NEGOCIO } from "../contratos/pestana.ts";
 export type {
   Autenticacion,
   EntradaDeLaAplicacion,
@@ -10,8 +12,6 @@ export { seRepite } from "./fallos-de-la-base.ts";
 export type { ReglasDeLaPestana, Ruta } from "./pestana.ts";
 export {
   DE_LA_PERSONA_EN_IDENTIDAD,
-  ENCABEZADO_DE_LA_CUENTA,
-  ENCABEZADO_DEL_NEGOCIO,
   exigirLaPestana,
   LIBRES_DE_IDENTIDAD,
 } from "./pestana.ts";

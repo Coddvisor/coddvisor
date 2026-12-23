@@ -58,7 +58,7 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   Cumple: RNF-SEG-01, EX-12.
   Hecho cuando: las dos pasan, y la carrera «cambia de negocio entre la
   comprobación y el guardado» no guarda en el otro. (hecha por FA, 2026-12-23)
-- [ ] T7 `pedir` manda la persona y el negocio de la pestaña y entrega aparte
+- [x] T7 `pedir` manda la persona y el negocio de la pestaña y entrega aparte
   el 409 de otro negocio y el de otra persona. Si la T17 de «Entrar con
   Google» ya lo trajo, solo se usa; se corrige ahí su «Talento sigue sin
   mandarlos» (plan, decisión 9). Prueba primero: «manda los dos cuando los
@@ -67,7 +67,7 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   409 conserva el número de la operación, y lo pendiente de un negocio no se
   usa en otro». Necesita: T6. Cumple: RNF-SEG-01, EX-12.
   Hecho cuando: esa prueba pasa y las de `paquetes/cliente-web` siguen
-  pasando.
+  pasando. (hecha por FA, 2026-12-23)
 - [ ] T8 Poner al día `arquitectura/modulos/identidad.md`: Talento sirve la
   lista, dice si falta elegir y compara la pestaña si dice quién es; corregir
   los comentarios de `pestana.ts` y de su prueba que dicen que Talento no la

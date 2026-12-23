@@ -7,10 +7,13 @@
 // negocio siguen saliendo de la sesión. Lo monta la aplicación que lo pide (el
 // sistema); Talento no.
 import type { MiddlewareHandler } from "hono";
+import {
+  CLAVE_DE_OTRA_PERSONA,
+  CLAVE_DE_OTRO_NEGOCIO,
+  ENCABEZADO_DE_LA_CUENTA,
+  ENCABEZADO_DEL_NEGOCIO,
+} from "../contratos/pestana.ts";
 import { respuestaDeProblema } from "./problema.ts";
-
-export const ENCABEZADO_DE_LA_CUENTA = "x-coddvisor-cuenta";
-export const ENCABEZADO_DEL_NEGOCIO = "x-coddvisor-negocio";
 
 /** Una ruta, por su método (si falta, cualquiera) y su camino. */
 export interface Ruta {
@@ -78,9 +81,9 @@ export function exigirLaPestana(reglas: ReglasDeLaPestana): MiddlewareHandler {
     if (!reglas.soloSiLaDice && (cuenta === "" || (pideNegocio && negocio === "")))
       return respuestaDeProblema(400, "identidad.errores.pestana_sin_datos");
     if (cuenta !== "" && cuenta !== s.cuenta)
-      return respuestaDeProblema(409, "identidad.errores.otra_persona");
+      return respuestaDeProblema(409, CLAVE_DE_OTRA_PERSONA);
     if (negocio !== "" && negocio !== s.negocioActivo)
-      return respuestaDeProblema(409, "identidad.errores.otro_negocio_activo");
+      return respuestaDeProblema(409, CLAVE_DE_OTRO_NEGOCIO);
     return next();
   };
 }

@@ -25,10 +25,29 @@ export interface ClavesDeError {
   readonly algoFallo: string;
 }
 
+/** Por qué el servidor no hizo lo que pidió la pestaña: la sesión está en otro negocio, o es de otra persona. */
+export type NoCoincide = "otro_negocio" | "otra_persona";
+
+/** Lo que una pestaña le dice al servidor de sí misma (RNF-SEG-01). */
+export interface PestanaDelCliente {
+  /** La persona y el negocio en que está; null si todavía no se sabe. Se pregunta en cada pedido. */
+  readonly cual: () => { readonly cuenta: string; readonly negocio: string } | null;
+  /** Los encabezados en que viaja cada uno. */
+  readonly encabezados: { readonly cuenta: string; readonly negocio: string };
+  /** Lo que ve cualquiera: sale sin decir quién es. Lo de entrar tampoco lo dice. */
+  readonly esPublica: (ruta: string) => boolean;
+  /** Las claves de texto con que el servidor dice que no coincide. */
+  readonly claves: { readonly otroNegocio: string; readonly otraPersona: string };
+  /** Se llama una vez por cada respuesta que lo dice. La respuesta le llega igual a quien pidió. */
+  readonly alNoCoincidir: (motivo: NoCoincide) => void;
+}
+
 export interface OpcionesDelCliente {
   readonly claves: ClavesDeError;
   /** La página a la que vuelve Google cuando la entrada falla (con ?error=). */
   readonly rutaDeEntrar: string;
+  /** Si falta, los pedidos no dicen de qué pestaña salen. */
+  readonly pestana?: PestanaDelCliente;
 }
 
 export interface OpcionesDelPedido {
@@ -62,7 +81,23 @@ export interface ClienteWeb {
   entrarConGoogle(volverA: string, siFalla?: string): Promise<string>;
 }
 
-export function crearClienteWeb({ claves, rutaDeEntrar }: OpcionesDelCliente): ClienteWeb {
+export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCliente): ClienteWeb {
+  /** Los encabezados de la pestaña: los dos, o ninguno. */
+  function deLaPestana(ruta: string): Record<string, string> {
+    if (!pestana || ruta.startsWith("/api/auth/") || pestana.esPublica(ruta)) return {};
+    const cual = pestana.cual();
+    if (!cual) return {};
+    const { cuenta, negocio } = pestana.encabezados;
+    return { [cuenta]: cual.cuenta, [negocio]: cual.negocio };
+  }
+
+  /** Por la clave y no por el 409: ese número también lo dan otros motivos. */
+  function noCoincide(clave: string): NoCoincide | null {
+    if (clave === pestana?.claves.otroNegocio) return "otro_negocio";
+    if (clave === pestana?.claves.otraPersona) return "otra_persona";
+    return null;
+  }
+
   async function pedir<T>(
     ruta: string,
     { metodo = "GET", cuerpo, sinCache = false }: OpcionesDelPedido = {},
@@ -73,7 +108,10 @@ export function crearClienteWeb({ claves, rutaDeEntrar }: OpcionesDelCliente): C
         method: metodo,
         cache: sinCache ? "no-store" : "default",
         credentials: "same-origin",
-        headers: cuerpo === undefined ? {} : { "content-type": "application/json" },
+        headers: {
+          ...(cuerpo === undefined ? {} : { "content-type": "application/json" }),
+          ...deLaPestana(ruta),
+        },
         body: cuerpo === undefined ? null : JSON.stringify(cuerpo),
       });
     } catch {
@@ -82,6 +120,8 @@ export function crearClienteWeb({ claves, rutaDeEntrar }: OpcionesDelCliente): C
     const datos: unknown = await r.json().catch(() => null);
     if (r.ok) return { ok: true, estado: r.status, datos: datos as T };
     const { clave, detalle } = (datos ?? {}) as { clave?: unknown; detalle?: unknown };
+    const motivo = typeof clave === "string" ? noCoincide(clave) : null;
+    if (motivo) pestana?.alNoCoincidir(motivo);
     return {
       ok: false,
       estado: r.status,
@@ -104,6 +144,10 @@ export function crearClienteWeb({ claves, rutaDeEntrar }: OpcionesDelCliente): C
   // intento es el mismo pedido: si la persona cambió lo que envía, es otro
   // intento y lleva otro número (si el primero sí llegó, el servidor lo dice con
   // la versión o con «ya postuló»; nunca devuelve en silencio lo de antes).
+  //
+  // Lo pendiente es de un negocio, porque se cambia de negocio sin recargar. Y si
+  // el servidor respondió que la pestaña no coincide, no hizo nada y tampoco se
+  // sabe si el intento anterior llegó: el número se conserva para reintentar.
   const pendientes = new Map<string, { readonly firma: string; readonly opId: string }>();
 
   async function operar<T>(
@@ -112,12 +156,16 @@ export function crearClienteWeb({ claves, rutaDeEntrar }: OpcionesDelCliente): C
     { metodo = "POST", cuerpo = {} }: OpcionesDeLaOperacion,
   ): Promise<Respuesta<T>> {
     const firma = JSON.stringify(cuerpo);
-    const antes = pendientes.get(clave);
+    const sinNegocio = ` ${clave}`;
+    const suya = `${pestana?.cual()?.negocio ?? ""}${sinNegocio}`;
+    // Lo que se intentó antes de saber en qué negocio está la pestaña es de este.
+    const antes = pendientes.get(suya) ?? pendientes.get(sinNegocio);
+    pendientes.delete(sinNegocio);
     const opId = antes?.firma === firma ? antes.opId : crypto.randomUUID();
-    pendientes.set(clave, { firma, opId });
+    pendientes.set(suya, { firma, opId });
     const r = await pedir<T>(ruta, { metodo, cuerpo: { ...cuerpo, opId } });
     // Sin saber si se hizo, el número se guarda para reintentar.
-    if (!quedoSinSaberse(r)) pendientes.delete(clave);
+    if (!quedoSinSaberse(r) && (r.ok || !noCoincide(r.clave))) pendientes.delete(suya);
     return r;
   }
 
