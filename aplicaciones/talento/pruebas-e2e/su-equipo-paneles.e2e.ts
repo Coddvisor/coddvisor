@@ -8,6 +8,7 @@ import { revisar } from "./revisar.ts";
 
 const id = () => crypto.randomUUID();
 const LOCAL = id();
+const CUENTA = id();
 const NEGOCIO: MiNegocio = {
   id: id(),
   nombre: "Negocio de Prueba",
@@ -55,7 +56,7 @@ async function abrirSuEquipo(page: Page, vigente = true) {
   await page.route("**/api/cuenta", (r) =>
     r.fulfill({
       json: {
-        id: id(),
+        id: CUENTA,
         nombre: "Rosa Quispe",
         correo: "rosa@ejemplo.pe",
         negocioActivo: NEGOCIO.id,
@@ -152,4 +153,84 @@ test("RF-TAL-18: sin el código de la sesión, invitar lo pide primero y no ofre
     panel.getByRole("button", { name: texto("talento.integrantes.crear_invitacion") }),
   ).toHaveCount(0);
   await expect(panel.locator(".bg-primary")).toHaveCount(0);
+});
+
+/** Abre la pregunta de dar de baja a Luis Ramos, desde su panel. */
+async function preguntarLaBaja(page: Page) {
+  await abrirSuEquipo(page);
+  await page.getByRole("button", { name: "Luis Ramos" }).click();
+  const panel = page.getByRole("dialog", { name: "Luis Ramos" });
+  const baja = panel.getByRole("button", { name: texto("talento.integrantes.dar_de_baja") });
+  const pregunta = page.getByRole("dialog", {
+    name: texto("talento.integrantes.baja_titulo", { nombre: "Luis Ramos" }),
+  });
+  return { panel, baja, pregunta };
+}
+
+test("RF-TAL-18, EX-11: Escape en la pregunta de la baja la cierra a ella, no al panel", async ({
+  page,
+}) => {
+  const { panel, baja, pregunta } = await preguntarLaBaja(page);
+  await baja.click();
+  await page.keyboard.press("Escape");
+  await expect(pregunta).toHaveCount(0);
+  await expect(panel).toBeVisible();
+  await expect(baja).toBeFocused();
+});
+
+test("RF-TAL-18, EX-04: la pregunta de la baja no se abre con el error de otra acción", async ({
+  page,
+}) => {
+  await page.route("**/api/negocio/integrantes/*/suspender", (r) =>
+    r.fulfill({ status: 500, body: "" }),
+  );
+  const { panel, baja, pregunta } = await preguntarLaBaja(page);
+  await panel.getByRole("button", { name: texto("talento.integrantes.suspender") }).click();
+  await expect(panel.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await baja.click();
+  await expect(pregunta).toBeVisible();
+  await expect(pregunta.getByRole("alert")).toHaveCount(0);
+});
+
+test("RF-TAL-18, EX-04: el error al invitar se ve entero en una pantalla baja", async ({
+  page,
+}) => {
+  await page.route("**/api/negocio/invitaciones", (r) => r.fulfill({ status: 500, body: "" }));
+  await page.setViewportSize({ width: 375, height: 480 });
+  await abrirSuEquipo(page);
+  await page.getByRole("button", { name: texto("talento.integrantes.invitar") }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByLabel(texto("talento.integrantes.correo")).fill("nuevo@ejemplo.pe");
+  const enviar = panel.getByRole("button", { name: texto("talento.integrantes.crear_invitacion") });
+  await enviar.click();
+  const aviso = panel.getByRole("alert");
+  await expect(aviso).toBeVisible();
+  const [a, b] = [await aviso.boundingBox(), await enviar.boundingBox()];
+  expect((a?.y ?? 0) + (a?.height ?? 0)).toBeLessThanOrEqual(b?.y ?? 0);
+});
+
+test("RF-TAL-18, EX-11: mientras crea la invitación el panel no se cierra, y al final el foco queda en ella", async ({
+  page,
+}) => {
+  let soltar = () => {};
+  const espera = new Promise<void>((listo) => {
+    soltar = listo;
+  });
+  await page.route("**/api/negocio/invitaciones", async (r) => {
+    await espera;
+    await r.fulfill({
+      json: { id: id(), enlace: "https://ejemplo.pe/i#uno", venceEn: new Date().toISOString() },
+    });
+  });
+  await abrirSuEquipo(page);
+  await page.getByRole("button", { name: texto("talento.integrantes.invitar") }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByLabel(texto("talento.integrantes.correo")).fill("nuevo@ejemplo.pe");
+  await panel.getByRole("button", { name: texto("talento.integrantes.crear_invitacion") }).click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeVisible();
+  soltar();
+  await expect(panel.getByText("https://ejemplo.pe/i#uno")).toBeVisible();
+  await expect(panel.getByRole("status").first()).toBeFocused();
 });

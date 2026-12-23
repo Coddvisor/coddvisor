@@ -787,8 +787,9 @@ export const confirmacion = tv({
  */
 export const dialogo = tv({
   slots: {
-    raiz: [...CAJA_DEL_DIALOGO, "p-0"],
-    cabecera: "flex items-start justify-between gap-4 px-6 pt-6",
+    // Lo que recibe el foco no queda detrás del pie: el aire de abajo mide más que él.
+    raiz: [...CAJA_DEL_DIALOGO, "p-0 scroll-pb-24 scroll-pt-16"],
+    cabecera: "flex items-baseline justify-between gap-4 px-6 pt-6",
     cuerpo: "flex flex-col gap-4 px-6 py-4",
     pie: "sticky bottom-0 border-t border-border bg-card px-6 py-4",
   },

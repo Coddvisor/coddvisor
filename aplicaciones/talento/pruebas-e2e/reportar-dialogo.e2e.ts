@@ -87,3 +87,28 @@ test("RF-TAL-17, EX-04: si no se pudo enviar, lo dice a la vista y lo elegido si
   await expect(dialogo.getByRole("radio").first()).toBeChecked();
   expect(enviados).toHaveLength(1);
 });
+
+test("RF-TAL-17, EX-04: sin motivo, el mensaje se ve entero y no queda detrás del pie", async ({
+  page,
+}) => {
+  for (const alto of [812, 667, 480]) {
+    await page.setViewportSize({ width: 375, height: alto });
+    const { dialogo } = await abrirElDialogo(page, 200);
+    await dialogo.getByRole("button", { name: texto("talento.reportes.si") }).click();
+    const mensaje = await dialogo.getByText(texto("talento.reportes.elija")).boundingBox();
+    const pie = await dialogo.locator("[data-pie]").boundingBox();
+    expect((mensaje?.y ?? -1) >= 0, `a ${alto}`).toBe(true);
+    expect((mensaje?.y ?? 0) + (mensaje?.height ?? 0), `a ${alto}`).toBeLessThanOrEqual(
+      pie?.y ?? 0,
+    );
+  }
+});
+
+test("RF-TAL-17, EX-18: enviado el reporte, el foco queda en lo que se dice", async ({ page }) => {
+  const { dialogo } = await abrirElDialogo(page, 200);
+  await dialogo.getByRole("radio").first().check();
+  await dialogo.getByRole("button", { name: texto("talento.reportes.si") }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: texto("talento.reportes.recibido") }),
+  ).toBeFocused();
+});

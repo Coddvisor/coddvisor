@@ -50,12 +50,15 @@ export function CajaDeDialogo({
       ref={ref}
       aria-labelledby={nombre}
       className={clase}
+      // Lo de este diálogo es solo suyo: si está dentro de un panel, el panel no se entera.
       onCancel={(e) => {
+        e.stopPropagation();
         e.preventDefault();
         if (!ocupado) alCerrar();
       }}
       // Con un segundo Escape seguido, el navegador lo cierra sin preguntar.
       onClose={(e) => {
+        e.stopPropagation();
         const d = e.currentTarget;
         if (d.open) return;
         if (ocupado) d.showModal();

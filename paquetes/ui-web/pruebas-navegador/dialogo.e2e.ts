@@ -72,3 +72,21 @@ test("EX-18: en una pantalla muy baja queda alto para leer entre el borde y el b
   });
   expect(libre).toBeGreaterThanOrEqual(100);
 });
+
+test("EX-18: al pasar por las opciones con las flechas, ninguna queda tapada por el pie", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 480 });
+  await abrir(page, TITULO, "ConFormulario");
+  await page.getByRole("button", { name: "Reportar" }).click();
+  const dialogo = page.getByRole("dialog");
+  await dialogo.getByRole("radio").first().focus();
+  for (let i = 0; i < 6; i++) {
+    const [opcion, pie] = await dialogo.evaluate((d) => [
+      document.activeElement?.closest("label")?.getBoundingClientRect().bottom ?? 0,
+      d.querySelector("[data-pie]")?.getBoundingClientRect().top ?? 0,
+    ]);
+    expect(opcion, `la opción ${i + 1}`).toBeLessThanOrEqual(pie ?? 0);
+    await page.keyboard.press("ArrowDown");
+  }
+});

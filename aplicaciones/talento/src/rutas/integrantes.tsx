@@ -40,6 +40,7 @@ import {
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useId, useMemo, useState } from "react";
 import { operar, pedir } from "../cliente.ts";
+import { useCuentaQueMira } from "../cuenta-que-mira.ts";
 import { fecha, frase } from "../formato.ts";
 import { misPermisos, puede, puedeEnTodo, sinNegocio, veSuEquipo } from "../negocio.ts";
 import { zonas } from "../pais.ts";
@@ -259,6 +260,7 @@ function PanelConFormulario({
       titulo={titulo}
       cerrar={texto("talento.integrantes.cerrar")}
       alCerrar={alCerrar}
+      ocupado={enviar?.ocupado ?? false}
       pie={
         enviar ? (
           <Boton
@@ -348,7 +350,7 @@ function PanelDeInvitar({
       {!conPaso ? <SegundoPaso situacion={permisos.segundoPaso.situacion} /> : null}
       {conPaso && hecha && enlace ? (
         <>
-          <Anuncio>
+          <Anuncio conFoco>
             <Parrafo>
               {texto("talento.integrantes.invitacion_lista", { fecha: fecha(hecha.venceEn) })}
             </Parrafo>
@@ -397,7 +399,7 @@ function Persona({
   alTerminar: (mensaje: string | null) => Promise<void>;
 }) {
   // Lo que salió mal se dice en el bloque de lo que se tocó: arriba del panel no se vería.
-  const [error, setError] = useState<{ en: "rol" | "acceso"; texto: string } | null>(null);
+  const [error, setError] = useState<{ en: "rol" | "acceso" | "baja"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState<Accion | "rol" | null>(null);
   const [preguntando, setPreguntando] = useState(false);
   const administra = puede(permisos, "identidad.administrar");
@@ -411,7 +413,8 @@ function Persona({
       cuerpo: { version: i.version },
     });
     setOcupado(null);
-    if (!r.ok) return setError({ en: "acceso", texto: texto(r.clave) });
+    if (!r.ok)
+      return setError({ en: accion === "dar-de-baja" ? "baja" : "acceso", texto: texto(r.clave) });
     setPreguntando(false);
     const hecho = {
       suspender: "talento.integrantes.suspendido",
@@ -443,7 +446,7 @@ function Persona({
   const seCambia = administra && nota === null && i.situacion !== "de_baja";
 
   const errorEn = (en: "rol" | "acceso") =>
-    error?.en === en && !preguntando ? <AvisoDeError>{error.texto}</AvisoDeError> : null;
+    error?.en === en ? <AvisoDeError>{error.texto}</AvisoDeError> : null;
 
   return (
     <>
@@ -505,7 +508,13 @@ function Persona({
             </Boton>
           ) : null}
           {errorEn("acceso")}
-          <Boton intent="enlace" onClick={() => setPreguntando(true)}>
+          <Boton
+            intent="enlace"
+            onClick={() => {
+              setError(null);
+              setPreguntando(true);
+            }}
+          >
             {texto("talento.integrantes.dar_de_baja")}
           </Boton>
         </Tarjeta>
@@ -521,7 +530,7 @@ function Persona({
           setError(null);
         }}
         cargando={ocupado === "dar-de-baja"}
-        error={preguntando && error ? error.texto : undefined}
+        error={error?.en === "baja" ? error.texto : undefined}
       >
         <Parrafo>{texto("talento.integrantes.baja_texto")}</Parrafo>
       </Confirmacion>
@@ -823,10 +832,15 @@ function SuEquipo() {
   );
 }
 
+/** Con otra cuenta u otro negocio, la página empieza de cero: ni un enlace ni una clave pasan a la otra. */
+function DeQuienMira() {
+  return <SuEquipo key={useCuentaQueMira()} />;
+}
+
 export const integrantes = createRoute({
   getParentRoute: () => raiz,
   path: "/negocio/equipo",
   staticData: { lado: "negocio", pestana: "su_equipo", ancho: "ancha" },
   loader: cargar,
-  component: SuEquipo,
+  component: DeQuienMira,
 });

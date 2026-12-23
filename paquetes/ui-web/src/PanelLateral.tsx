@@ -19,6 +19,8 @@ export interface PropsDelPanelLateral {
   readonly children: ReactNode;
   /** Lo que queda al pie, a la vista mientras lo de arriba se corre. */
   readonly pie?: ReactNode;
+  /** Mientras envía no se cierra: no se sabría si salió. */
+  readonly ocupado?: boolean;
 }
 
 export function PanelLateral({ abierto, ...resto }: PropsDelPanelLateral) {
@@ -31,6 +33,7 @@ function Abierto({
   alCerrar,
   children,
   pie,
+  ocupado = false,
 }: Omit<PropsDelPanelLateral, "abierto">) {
   const ref = useRef<HTMLDialogElement>(null);
   const tituloRef = useRef<HTMLHeadingElement>(null);
@@ -53,8 +56,17 @@ function Abierto({
       aria-labelledby={id}
       className={s.raiz()}
       onCancel={(e) => {
+        // El Escape de un diálogo que está dentro del panel (una confirmación) es solo suyo.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
-        alCerrar();
+        if (!ocupado) alCerrar();
+      }}
+      // Con un segundo Escape seguido, el navegador lo cierra sin preguntar.
+      onClose={(e) => {
+        const d = e.currentTarget;
+        if (e.target !== d || d.open) return;
+        if (ocupado) d.showModal();
+        else alCerrar();
       }}
     >
       <div className={s.cabecera()}>
@@ -66,7 +78,7 @@ function Abierto({
         >
           {titulo}
         </h2>
-        <Boton intent="enlace" onClick={alCerrar}>
+        <Boton intent="enlace" disabled={ocupado} onClick={alCerrar}>
           {cerrar}
         </Boton>
       </div>

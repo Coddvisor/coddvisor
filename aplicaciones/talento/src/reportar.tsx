@@ -14,7 +14,7 @@ import {
   Formulario,
   Parrafo,
 } from "@coddvisor/ui-web";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { operar } from "./cliente.ts";
 import { textoDelFallo } from "./fallo.ts";
 
@@ -34,13 +34,6 @@ export function ReportarAviso({
   const [error, setError] = useState<string | null>(null);
   const [falta, setFalta] = useState(false);
   const formulario = useId();
-  const motivos = useRef<HTMLFormElement>(null);
-
-  // Lo que salió mal va al final de los motivos: se lleva a la vista.
-  useEffect(() => {
-    if (error)
-      motivos.current?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
-  }, [error]);
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -64,7 +57,8 @@ export function ReportarAviso({
 
   return (
     <>
-      <Anuncio>
+      {/* El botón se va al recibirse: el foco pasa a lo que se dice. */}
+      <Anuncio conFoco>
         {recibido ? <Parrafo tono="suave">{texto("talento.reportes.recibido")}</Parrafo> : null}
       </Anuncio>
       {recibido ? null : (
@@ -91,7 +85,7 @@ export function ReportarAviso({
         }
       >
         <Parrafo>{texto("talento.reportes.texto")}</Parrafo>
-        <Formulario id={formulario} ref={motivos} onSubmit={enviar}>
+        <Formulario id={formulario} onSubmit={enviar}>
           <Eleccion
             forma="pildoras"
             leyenda={texto("talento.reportes.leyenda")}
