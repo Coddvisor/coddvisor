@@ -203,12 +203,15 @@ describe("EX-19: una línea nueva de Expo no llega por Dependabot", () => {
   const raiz = leer(".github/dependabot.yml").split(/^ {2}- package-ecosystem: /m)[1] ?? "";
   const ignora = raiz.slice(raiz.indexOf("    ignore:\n"));
 
-  /** Lo que Dependabot deja de ofrecer de un paquete, sumando las reglas que lo nombran. */
+  /**
+   * Lo que Dependabot deja de ofrecer de un paquete («major», «minor» o
+   * «patch»), sumando las reglas que lo nombran, sin repetir y en orden.
+   */
   function frenado(paquete: string): string[] {
     const reglas = ignora.matchAll(
       /^ {6}- dependency-name: "([^"]+)"\n {8}update-types:\n((?: {10}- .+\n)+)/gm,
     );
-    return [...reglas]
+    const tipos = [...reglas]
       .filter((m) => {
         const patron = (m[1] ?? "").replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
         return new RegExp(`^${patron}$`).test(paquete);
@@ -216,13 +219,15 @@ describe("EX-19: una línea nueva de Expo no llega por Dependabot", () => {
       .flatMap((m) =>
         [...(m[2] ?? "").matchAll(/version-update:semver-(\w+)/g)].map((tipo) => tipo[1] ?? ""),
       );
+    return [...new Set(tipos)].sort();
   }
 
   it("EX-19: de Expo, Dependabot ofrece solo los arreglos de la línea en uso", () => {
     const paquetes = deLaLineaDeExpo();
     expect(paquetes.length).toBeGreaterThan(4);
+    // Solo la versión mayor, que es la línea: la menor y el parche siguen llegando.
     for (const { paquete } of paquetes) {
-      expect(frenado(paquete), paquete).toContain("major");
+      expect(frenado(paquete), paquete).toEqual(["major"]);
     }
   });
 
@@ -231,8 +236,9 @@ describe("EX-19: una línea nueva de Expo no llega por Dependabot", () => {
       ...leer("pnpm-workspace.yaml").matchAll(/^ {2}"?(react-native|@react-native\/[a-z-]+)"?: /gm),
     ].map((m) => m[1] ?? "");
     expect(deReactNative).toContain("react-native");
+    // La 0.88 y la 0.89 se diferencian en la versión menor. El parche sigue llegando.
     for (const paquete of deReactNative) {
-      expect(frenado(paquete), paquete).toEqual(expect.arrayContaining(["minor", "major"]));
+      expect(frenado(paquete), paquete).toEqual(["major", "minor"]);
     }
   });
 });
