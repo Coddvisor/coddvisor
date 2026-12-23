@@ -9,7 +9,7 @@ busca:
   - como enviar mi cv por whatsapp en pdf
 publico: persona
 ruta: /talento/guias/cv-en-el-celular-sin-experiencia/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: 2026-12-15
 cierto_hasta: 2027-06-30, o antes si cambian los pasos de WhatsApp o de Documentos de Google, o salen nuevas alertas sobre ofertas falsas

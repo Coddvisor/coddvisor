@@ -41,11 +41,11 @@ T15) y S5 (T16 a T18). S1 y S2 pueden ir a la vez.
 - [ ] T10 `cinco-pantallas.e2e.ts`, como falla esperada por pantalla.
   Necesita: T9. Cumple: EX-10, EX-18.
   Hecho cuando: cada pantalla falla por el armado de hoy y por nada más.
-- [ ] T11 Mi cuenta, sin negocio y con negocio, con la tarjeta «Apariencia»
-  de R35 si ya llegó. Necesita: T8, T10.
+- [ ] T11 Mi cuenta conserva el diseño que ya tiene en producción, sin portada:
+  salió de esta ronda (FA, 2026-12-23, R39). Necesita: T8, T10.
   Cumple: EX-10, EX-18.
-  Hecho cuando: sus casos de T10 pasan, y olvidar y salir siguen pasando en
-  `recorrido.e2e.ts`.
+  Hecho cuando: `cuenta.e2e.ts` y `apariencia.e2e.ts` pasan sin cambios, y T10
+  no espera nada de Mi cuenta.
 - [ ] T12 Registre su negocio, con los dos grupos y la vista previa.
   Necesita: T10. Cumple: EX-08.
   Hecho cuando: la vista cambia al escribir, dice «Negocio de una persona con

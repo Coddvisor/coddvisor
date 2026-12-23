@@ -169,6 +169,12 @@ Ninguna.
 
 ## Aclaraciones
 
+- **Cambio del 23-dic-2026.** ¿«Mi cuenta» toma la portada del lienzo? No:
+  conserva el diseño de las imágenes que pasó FA, que ya está en producción (R12
+  y R35), y suma las tarjetas que le faltan en sus propias rondas (R39). Todo lo
+  que esta especificación y su plan dicen de «Mi cuenta» queda sin efecto. Las
+  otras cuatro pantallas siguen igual. Se paga que «Mi cuenta» no lleve la
+  portada de las demás. FA, 2026-12-23.
 - Lo que se comprobó antes de escribir (FA, 2026-12-22): el lienzo no pide
   ningún dato nuevo del servidor; `venceEn` sí cierra la postulación, así que
   «Puede postular hasta el…» es verdad, aunque el aviso puede cerrarse antes;

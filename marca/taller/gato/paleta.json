@@ -1,6 +1,6 @@
 {
-  "descripcion": "Los tonos del gato ilustrado que la marca todavía no tiene. El resto sale de marca/colores.css y de la paleta del ícono de la app. «crema» y «lengua» son de los bocetos (fuente.mjs). «mascota» son los valores de luz del gato del ícono (mascota.mjs): la sombra y la oclusión son más oscuras que el ámbar y tiran al rojo; la luz es más clara y tira al amarillo.",
+  "descripcion": "Los tonos del gato ilustrado que la marca todavía no tiene. El resto sale de marca/colores.css y de la paleta del ícono de la app. «crema» y «lengua» son de los bocetos (fuente.mjs). «mascota» son los valores de luz del gato del ícono (mascota.mjs): la sombra y la oclusión son más oscuras que el ámbar y tiran al rojo; la luz es más clara y tira al amarillo; «sombraSobreElOjo» es la que el párpado echa sobre el ojo, más oscura que el cobalto.",
   "crema": "#FFF3E4",
   "lengua": "#FF9D8A",
-  "mascota": { "sombra": "#B83C00", "oclusion": "#7A2600", "luz": "#FFD27A" }
+  "mascota": { "sombra": "#B83C00", "oclusion": "#7A2600", "luz": "#FFD27A", "sombraSobreElOjo": "#02040F" }
 }
