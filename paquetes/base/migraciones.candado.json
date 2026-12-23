@@ -101,8 +101,9 @@
   "20270115130000_olvidar_lo_aceptado.sql": "77610cb54f27f8d7cf6d4b029d49023f6f0f2db4f41c20563dfe0b5acad5e5d0",
   "20270115140000_el_freno_de_los_terminos.sql": "797e0b9bc922669162b78a059fc8190c764eadf7275c9aa2880f3769c617d7a7",
   "20270115150000_leer_si_ya_acepto.sql": "a0d1d0d8e22b67fc4cbb6ddbac3f4ceddc5eb41d67ec2b273ebde21a1ac76f3d",
-  "20270115160000_lo_olvidado_no_vuelve_con_un_reintento.sql": "bed17202eb1ec3936f5c3f417e4ae0e47557961aca61f0c439664c70e78f1f8e",
-  "20270115170000_quien_abre_sin_negocio.sql": "d3022411d0aaef8cf27b38393b7a21f0f2baed84993b0ee2ba6fdffc87524d71",
-  "20270115180000_olvidar_repetido_no_borra_lo_nuevo.sql": "2e0011792bb0b740b75260c7028ab438c9080c9cac1ef60f24ec928c57702171",
-  "20270115190000_el_reporte_contado_recuerda_su_pedido.sql": "a06857c960d40561c27a30cac710e14f9f7bf40db0ce907226c4fdb903ed23ab"
+  "20270116090000_lo_que_ve_el_negocio.sql": "16a6f1ca1f84d9be7c5307bb46340da0c0e439a4afbe3d06ae1be844457ff369",
+  "20270116100000_lo_olvidado_no_vuelve_con_un_reintento.sql": "bed17202eb1ec3936f5c3f417e4ae0e47557961aca61f0c439664c70e78f1f8e",
+  "20270116110000_quien_abre_sin_negocio.sql": "d3022411d0aaef8cf27b38393b7a21f0f2baed84993b0ee2ba6fdffc87524d71",
+  "20270116120000_olvidar_repetido_no_borra_lo_nuevo.sql": "ef0b2f8fb0265ab881bb264a1430896534c1c3ea50a55a10d3034014467293b5",
+  "20270116130000_el_reporte_contado_recuerda_su_pedido.sql": "19a60478e9cebf427879fadae7e991a7bb9bb7d9a41e26b18edfcdaa3b6463c0"
 }

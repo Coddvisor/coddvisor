@@ -111,7 +111,9 @@ function Cuenta() {
   async function olvidarme() {
     setOlvidando(true);
     setErrorAlOlvidar(null);
-    const pedirlo = () => operar<Olvidada>("olvidarme", "/api/talento/olvidarme", {});
+    // Dice de quién es, porque no se deshace: si en otra pestaña entró otra persona, no la olvida a ella.
+    const pedirlo = () =>
+      operar<Olvidada>("olvidarme", "/api/talento/olvidarme", { deLaCuenta: cuenta.id });
     let r = await pedirlo();
     // Un pedido de antes sí llegó, se perdió su respuesta y la persona guardó algo
     // después: con el mismo número la base no lo borra. Lo que acaba de confirmar

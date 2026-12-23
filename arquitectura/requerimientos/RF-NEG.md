@@ -41,7 +41,8 @@ antes, la regla no decía quién del equipo, ni qué pasa con un negocio de
 Talento o con quien abre un segundo negocio.) Desde Coddvisor Talento no cambia: entrar con Google crea solo la
 cuenta, sin invitación, y el negocio nace al publicar su primer aviso
 (RF-TAL-02); si Google no responde, se dice en palabras del dueño y se deja
-reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
+reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.) A Talento se entra también
+con un código al correo, que crea solo la cuenta (RF-TAL-55; cambio del 23-dic-2026, R47).
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -392,7 +393,9 @@ escribe, y quien lo administra lo acepta o lo rechaza. Si lo acepta, elige el
 rol que ese sistema da: el rol del origen solo informa y no viaja. La persona
 también tiene que aceptar. Aceptar pide el segundo paso. Un acceso que se
 consiguió por un pedido no sirve para pedir accesos a un tercer sistema, sin
-excepciones. La persona da el segundo paso al aceptar si ya tiene su app. Hay
+excepciones. La persona da el segundo paso al aceptar; si no tiene su app, la
+prepara antes, en la misma pantalla, y entra cuando otra persona la confirma
+(RF-NEG-15). (Cambio del 23-dic-2026: antes la anotaba al aceptar.) Hay
 un tope de pedidos por día. Cada pedido y cada decisión quedan anotados, con
 quién y cuándo. Cada persona del equipo ve en un solo lugar a qué sistemas
 entra y con qué rol, y quien administra puede suspender todos sus accesos de
@@ -420,7 +423,7 @@ del equipo; esos números los cambia un administrador del repositorio.
   haber dado el segundo paso, entonces no se acepta.
 - Dado un pedido que el administrador del destino aceptó, cuando la persona no
   lo ha aceptado, entonces todavía no entra.
-- Dada una persona que ya usa su app de códigos, cuando acepta un pedido sin dar el código, entonces no se acepta; si no la tiene, la anota al aceptar.
+- Dada una persona que ya usa su app de códigos, cuando acepta un pedido sin dar el código, entonces no se acepta; si no la tiene, tampoco, hasta que la prepare y dé su primer código.
 - Dado un pedido que venció, cuando se pide de nuevo, entonces se acepta de inmediato como pedido nuevo.
 - Dado un pedido para una persona sin acceso en el origen, cuando se envía, entonces no se acepta.
 - Dado un pedido, cuando se elige un rol que el destino no ofrece por pedido, entonces no se acepta.
@@ -591,10 +594,10 @@ reglas, y los avisos llegan también al correo cuando exista quien los entregue.
 (Requerimiento nuevo del 23-dic-2026, aprobado por FA ese día. Antes bastaba una
 sesión abierta para anotar la primera app, y no estaba construido cómo recuperarla.)
 
-**De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, con su fecha, y los
+**De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, y los
 cambia un administrador del repositorio: la prueba de quién es vale 10 minutos; la
 espera es de 48 horas; el aviso queda 7 días después; la alarma del equipo suena con el
-segundo «No fui yo» en 30 días y con un caso de 2 días sin respuesta; y lo anotado se
+segundo «No fui yo» o «Cambié o perdí mi celular» en 30 días, y con un caso de 2 días sin respuesta; y lo anotado se
 guarda 2 años.
 
 **Casos que cubre su prueba:**

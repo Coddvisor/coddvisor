@@ -30,6 +30,13 @@
 -- control.olvido: a quien nunca se olvidó, la olvida aunque ese op_id ya se haya
 -- usado. Si la primera vez no pudo (CV072), no quedó nada anotado.
 --
+-- Los límites:
+-- - Un olvido hecho antes de esta migración no dejó su op_id: repetirlo todavía
+--   entra como nuevo. Es solo lo que esté en camino el día que se aplica.
+-- - Una invitación que otro negocio le mandó después no cuenta como algo que ella
+--   guardó: el pedido repetido la vence, como todo olvido. El negocio la vuelve a
+--   mandar. Ya pasaba antes.
+--
 -- Errores propios: ninguno nuevo (22004, CV051, CV058, CV072 y CV099).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';

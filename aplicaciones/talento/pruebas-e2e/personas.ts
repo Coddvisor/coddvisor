@@ -7,6 +7,18 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // R30, T4: postular sin cuenta vuelve al aviso (postular-al-volver.e2e.ts).
+  postulaAlVolver: { correo: "postula-al-volver@example.com", nombre: "Persona de Prueba" },
+  postulaSinPerfil: { correo: "postula-sin-perfil@example.com", nombre: "Persona de Prueba" },
+  yaPostulo: { correo: "ya-postulo-al-aviso@example.com", nombre: "Persona de Prueba" },
+  sesionVencidaAlEnviar: {
+    correo: "sesion-vencida-al-enviar@example.com",
+    nombre: "Persona de Prueba",
+  },
+  entraConOtraCosa: { correo: "entra-con-otra-cosa@example.com", nombre: "Persona de Prueba" },
+  // R30, revisión: un enlace armado en otro sitio (enlace-de-otro-sitio.e2e.ts).
+  equipoDelEnlace: { correo: "equipo-del-enlace-ajeno@example.com", nombre: "Equipo de Prueba" },
+  personaDelEnlace: { correo: "persona-del-enlace@example.com", nombre: "Persona de Prueba" },
   // R12, T64 a T67: Publicar un aviso con el armado de la maqueta (publicar.e2e.ts). Cada caso abre su negocio.
   duenaPublicarPasos: { correo: "duena-de-los-pasos@example.com", nombre: "Dueña de Prueba" },
   duenaPublicarEnCelular: { correo: "duena-del-limite-360@example.com", nombre: "Dueña de Prueba" },
@@ -302,6 +314,8 @@ export const PERSONAS = {
   cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
   // RF-TAL-16: la dueña que se olvida, pierde la respuesta y vuelve a pedirlo (cuenta.e2e.ts).
   duenaQueSeOlvida: { correo: "duena-que-se-olvida@example.com", nombre: "Dueña de Prueba" },
+  quienConfirmaOlvidar: { correo: "quien-confirma-olvidar@example.com", nombre: "Ana de Prueba" },
+  quienEntroDespues: { correo: "quien-entro-despues@example.com", nombre: "Beto de Prueba" },
   // R35, RF-TAL-43: las que eligen cómo se ve Talento (apariencia.e2e.ts). Cada caso entra con la suya.
   aparienciaElige: { correo: "persona-que-elige-oscuro@example.com", nombre: "Persona de Prueba" },
   aparienciaDispositivo: {

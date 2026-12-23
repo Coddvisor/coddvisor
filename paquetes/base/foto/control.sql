@@ -771,7 +771,7 @@ create table control.reporte_contado_de_cuenta (
   actualizado_por uuid,  -- Siempre vacío: se vacía como el sistema. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  op_id uuid  -- El número de la operación, que manda el cliente, para no contar otra vez el mismo pedido. No se vacía con la cuenta: repetido después de vaciarla (al olvidar a la persona, o a los dos días) es CV051 (RF-TAL-16). Vacío en lo anotado antes de 20270115190000.
+  op_id uuid  -- El número de la operación, que manda el cliente, para no contar otra vez el mismo pedido. No se vacía con la cuenta: repetido después de vaciarla (al olvidar a la persona, o a los dos días) es CV051 (RF-TAL-16). Vacío en lo anotado antes de 20270116130000.
 );
 -- regla reporte_contado_de_cuenta_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla reporte_contado_de_cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
@@ -824,7 +824,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.reporte_de_aviso FOR EACH S
 CREATE TRIGGER solo_vacia_la_cuenta BEFORE UPDATE ON control.reporte_de_aviso FOR EACH ROW EXECUTE FUNCTION empleo.reporte_solo_vacia_la_cuenta();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
--- tabla control.reportes_del_dia (clase control; seguridad por fila: no): Los reportes de un aviso que llegaron pasado el tope del día (talento.reportes_por_aviso_al_dia, decisión D3): solo se cuentan por motivo, sin cuenta y sin fila propia, para que una avalancha no llene la base. Su motivo sigue subiendo la gravedad del caso. El equipo ve cuántos fueron. El op_id de lo que solo se cuenta no se guarda: repetirlo suma otra vez (desvío anotado en RF-TAL-17).
+-- tabla control.reportes_del_dia (clase control; seguridad por fila: no): Los reportes de un aviso que llegaron pasado el tope del día (talento.reportes_por_aviso_al_dia, decisión D3): solo se cuentan por motivo, sin cuenta y sin fila propia, para que una avalancha no llene la base. Su motivo sigue subiendo la gravedad del caso. El equipo ve cuántos fueron. Si vino sin cuenta, su op_id no se guarda y repetirlo suma otra vez; con cuenta, queda en control.reporte_contado_de_cuenta y no suma otro (RF-TAL-17).
 create table control.reportes_del_dia (
   revision_id uuid not null,  -- El caso al que se sumaron.
   fecha_local date not null,  -- El día, en la zona del local del aviso, en que llegaron. Antes de 20261228130000, el día UTC.

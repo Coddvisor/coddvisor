@@ -107,6 +107,61 @@ describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
     });
   });
 
+  it("RF-TAL-47, RF-TAL-25: un mensaje a Coddvisor lo abre y lo marca quien revisa o administra, y a nadie más le dice que existe", async () => {
+    const { n: quien, cuenta } = await entrar(e);
+    const enviado = await quien.pedir("/api/talento/mensajes", {
+      method: "POST",
+      body: JSON.stringify({
+        opId: crypto.randomUUID(),
+        pais: "PE",
+        asunto: "una_consulta",
+        texto: "¿Cómo cambio mi correo?",
+      }),
+    });
+    expect(enviado.status).toBe(201);
+    const [f] = await e.dueno<{ id: string }>(
+      "select id from control.mensaje_a_coddvisor where cuenta_id = $1",
+      [cuenta],
+    );
+    const ruta = `${PANEL}/mensajes/${f?.id}`;
+    const marcar = { method: "POST" };
+    for (const n of [quien, await delEquipo("solo_cifras")]) {
+      expect((await n.pedir(ruta)).status).toBe(404);
+      expect((await n.pedir(`${ruta}/respondido`, marcar)).status).toBe(404);
+    }
+    const administra = await delEquipo("administrador");
+    expect((await administra.pedir(ruta)).status).toBe(200);
+    const revisa = await delEquipo("revisor");
+    const cola = (await (await revisa.pedir(PARTES.cola)).json()) as { mensajes: { id: string }[] };
+    expect(cola.mensajes.map((m) => m.id)).toContain(f?.id);
+    expect((await revisa.pedir(ruta)).status).toBe(200);
+    expect((await revisa.pedir(`${ruta}/respondido`, marcar)).status).toBe(200);
+    expect((await administra.pedir(`${ruta}/respondido`, marcar)).status).toBe(409);
+  });
+
+  it("RF-TAL-47, RNF-SEG-01: con otra cuenta abierta en otra pestaña, el mensaje no sale a nombre de esa persona", async () => {
+    const ana = await entrar(e);
+    // La sesión del navegador ya es de Beto; la pestaña sigue siendo de Ana.
+    const beto = await entrar(e);
+    const enviarDesde = (cuenta: string) =>
+      beto.n.pedir("/api/talento/mensajes", {
+        method: "POST",
+        headers: { "x-coddvisor-cuenta": cuenta },
+        body: JSON.stringify({
+          opId: crypto.randomUUID(),
+          pais: "PE",
+          asunto: "una_consulta",
+          texto: "Una consulta",
+        }),
+      });
+    const guardados = () =>
+      e.dueno("select 1 from control.mensaje_a_coddvisor where cuenta_id = $1", [beto.cuenta]);
+    expect((await enviarDesde(ana.cuenta)).status).toBe(409);
+    expect(await guardados()).toHaveLength(0);
+    expect((await enviarDesde(beto.cuenta)).status).toBe(201);
+    expect(await guardados()).toHaveLength(1);
+  });
+
   it("RF-TAL-24, RF-TAL-25: una cuenta que no es del equipo no recibe nada, y no sabe qué existe", async () => {
     const { n } = await entrar(e);
     const r = await estados(n);

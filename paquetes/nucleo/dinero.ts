@@ -27,8 +27,9 @@ import { err, ok, type Result } from "./result.ts";
  * los decimales de su moneda, con enteros y con un modo de la lista cerrada que
  * dice el país (MODOS_DE_REDONDEO). El modo es un dato a la vista, no un redondeo
  * escondido, y lo guardado no cambia. Repartir trabaja en la unidad de la moneda y
- * no pierde ni crea nada. Multiplicar por una cantidad y aplicar una tasa llegan
- * con su primer uso, con el modo de redondeo siempre a la vista.
+ * no pierde ni crea nada. Multiplicar por una fracción dice en su nombre hacia dónde
+ * redondea (fraccionHaciaArriba). Multiplicar por una cantidad y aplicar una tasa
+ * llegan con su primer uso, con el modo de redondeo siempre a la vista.
  */
 class MarcaDinero {
   // biome-ignore lint/correctness/noUnusedPrivateClassMembers: es la marca del tipo; nadie la lee.
@@ -51,7 +52,8 @@ export type ErrorDinero =
   | "fuera_de_rango"
   | "fraccion_no_representable"
   | "monedas_distintas"
-  | "pesos_invalidos";
+  | "pesos_invalidos"
+  | "fraccion_invalida";
 
 /**
  * Decimales de nucleo.importe. La prueba que exige que coincida con la base llega
@@ -309,6 +311,36 @@ export function repartir(
     resultado.push(r.value);
   }
   return ok(Object.freeze(resultado));
+}
+
+/**
+ * Un monto por una fracción exacta, en la unidad de su moneda y redondeado hacia
+ * arriba: lo menos que se puede pagar sin quedar debajo del resultado exacto. La
+ * treintava parte de S/ 1,230 son S/ 41; un tercio de S/ 1 son S/ 0.34.
+ *
+ * Es para un mínimo (un sueldo, una cuota mínima). No sirve para un impuesto ni
+ * para repartir: ahí mandan el redondeo de la ley y `repartir`.
+ */
+export function fraccionHaciaArriba(
+  d: Dinero,
+  numerador: bigint,
+  denominador: bigint,
+  moneda: Moneda,
+): Result<Dinero, "monedas_distintas" | "fraccion_invalida" | "fuera_de_rango"> {
+  const { codigo, decimales } = exigirMoneda(moneda);
+  const { moneda: suya, e4 } = leer(d);
+  if (suya !== codigo) return err("monedas_distintas");
+  if (typeof numerador !== "bigint" || typeof denominador !== "bigint") {
+    throw new TypeError("Una fracción son dos enteros exactos (bigint).");
+  }
+  const nada = BigInt(0);
+  if (numerador < nada || denominador <= nada) return err("fraccion_invalida");
+  const unidad = BigInt(10) ** BigInt(ESCALA_DE_LA_BASE - decimales);
+  const arriba = e4 * numerador;
+  const abajo = denominador * unidad;
+  // La división de enteros corta hacia el cero: solo un positivo con resto sube una unidad.
+  const unidades = arriba / abajo + (arriba % abajo > nada ? BigInt(1) : nada);
+  return construir(codigo, unidades * unidad);
 }
 
 /**

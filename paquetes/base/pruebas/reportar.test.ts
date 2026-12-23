@@ -15,6 +15,7 @@ import {
   enPersona,
   entrevista,
   equipo,
+  LLAVE,
   negocioNuevo,
   personaConPerfil,
   postulacionCon,
@@ -881,6 +882,52 @@ describe("RF-TAL-17: el día de los topes es el del local del aviso (R10, decisi
     // Sigue siendo integrante: un reporte nuevo sí se anota.
     assert.isNull(await reportarCon(cuenta, aviso, "discrimina"));
     assert.deepStrictEqual(await conSuCuenta(cuenta), { contados: 0, guardados: 1 });
+  });
+
+  it("RF-TAL-17: de lo que solo se contó no se comparan los datos: el mismo op_id con otro motivo no suma ni sube el caso", async () => {
+    await conPolitica("talento.reportes_por_aviso_al_dia", 1, async () => {
+      const aviso = await avisoEnSuTope();
+      const { cuenta } = await negocioNuevo(db);
+      const op = crypto.randomUUID();
+      const gravedad = async () =>
+        (
+          await db.query<{ g: number }>(
+            "select gravedad as g from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = 'reporte'",
+            [aviso],
+          )
+        ).rows[0]?.g;
+      assert.isNull(await reportarCon(cuenta, aviso, "discrimina", op));
+      const antes = await gravedad();
+      assert.isNull(await reportarCon(cuenta, aviso, "posible_trata", op));
+      assert.strictEqual(await deMas(aviso), 1);
+      assert.strictEqual(await gravedad(), antes);
+    });
+  });
+
+  it("RF-TAL-17: lo que solo se contó, repetido cuando su cuenta ya se vació a los dos días, se rechaza (CV051)", async () => {
+    await conPolitica("talento.reportes_por_aviso_al_dia", 1, async () => {
+      const aviso = await avisoEnSuTope();
+      const { cuenta } = await negocioNuevo(db);
+      const op = crypto.randomUUID();
+      await db.query(
+        `insert into control.reporte_contado_de_cuenta (id, cuenta_id, op_id, reportado_en)
+           values (gen_random_uuid(), $1, $2, now() - interval '50 hours')`,
+        [cuenta, op],
+      );
+      await enTransaccion(db, async () => {
+        await db.exec("set local role coddvisor_trabajos");
+        await db.query("select empleo.trabajo_anonimizar_vencidos(500, null)");
+        await db.exec("reset role");
+        await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
+        assert.strictEqual(
+          await codigoDeError(db, "select empleo.reportar_aviso($1, $2, 'discrimina')", [
+            op,
+            aviso,
+          ]),
+          "CV051",
+        );
+      });
+    });
   });
 
   it("RF-TAL-17: sin cuenta, lo que solo se contó no deja una fila con su número: repetirlo suma otra vez (D3)", async () => {

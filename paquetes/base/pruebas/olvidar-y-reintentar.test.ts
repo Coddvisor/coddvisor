@@ -220,6 +220,29 @@ describe("RF-TAL-16: un pedido de antes de olvidar, repetido después", () => {
     assert.deepStrictEqual(await conSuCuenta(cuenta), {}, "volvió algo suyo");
   });
 
+  it("RF-TAL-16, RF-TAL-20: la postulación que vació el trabajo de cada noche tampoco vuelve con su reintento", async () => {
+    const aviso = await avisoVisible(db, await negocioNuevo(db), t);
+    const pedido = await laPostulacion(aviso);
+    const cuenta = await cuentaDePrueba(db);
+    await mandar(cuenta, elPerfil());
+    await mandar(cuenta, pedido);
+    const fechas = async (publicado: string, vence: string) =>
+      db.query(
+        `update empleo.aviso_publicado set publicado_en = now() + $2::interval, vence_en = now() + $3::interval where id = $1`,
+        [aviso, publicado, vence],
+      );
+    await fechas("-900 days", "-800 days");
+    await db.exec("begin; set local role coddvisor_trabajos");
+    await db.query("select empleo.trabajo_anonimizar_vencidos(500, null)");
+    await db.exec("commit");
+    // El aviso vuelve a estar a la vista: solo el op_id la frena.
+    await fechas("-1 day", "10 days");
+    const suyas = async () => (await conSuCuenta(cuenta))["empleo.postulacion"] ?? 0;
+    assert.strictEqual(await suyas(), 0, "control: el trabajo la vació");
+    assert.strictEqual(await rechazo(cuenta, pedido), "CV051");
+    assert.strictEqual(await suyas(), 0);
+  });
+
   it("RF-TAL-16: el op_id de antes no vale tampoco para otro pedido ni después de olvidar dos veces", async () => {
     const pedido = elPerfil();
     const cuenta = await duenaOlvidada(async (c) => {

@@ -123,3 +123,36 @@ test("RF-TAL-16: si se perdió la respuesta de olvidar, confirmarlo otra vez bor
   await expect(page.getByText(texto("talento.olvidarme.hecho"))).toBeVisible();
   expect(await miPerfil()).toBeNull();
 });
+
+// Computadora compartida: la pregunta quedó abierta en una pestaña y en otra entró otra persona.
+test("RF-TAL-16, RNF-SEG-01: si en otra pestaña entró otra persona, «Olvidar mis datos» no la olvida a ella", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.quienConfirmaOlvidar));
+  await page.getByRole("button", { name: texto("talento.olvidarme.boton") }).click();
+  const pregunta = page.getByRole("dialog", { name: texto("talento.olvidarme.confirmar_titulo") });
+  await expect(pregunta).toBeVisible();
+
+  const otra = await page.context().newPage();
+  await entrarComo(otra, perfilDe(PERSONAS.quienEntroDespues));
+  const guardado = await api(otra, "/api/talento/perfil", "PUT", {
+    opId: crypto.randomUUID(),
+    version: null,
+    nombre: PERSONAS.quienEntroDespues.nombre,
+    fechaNacimiento: null,
+    distrito: null,
+    celular: PERFIL.celular,
+    presentacion: null,
+    oficios: [],
+    experiencia: null,
+  });
+  expect(guardado.estado, JSON.stringify(guardado.datos)).toBe(200);
+
+  await pregunta.getByRole("button", { name: texto("talento.olvidarme.si") }).click();
+  await expect(pregunta.getByRole("alert")).toHaveText(texto("identidad.errores.otra_persona"));
+  const suyo = await api<{ perfil: { celular: string | null } | null }>(
+    otra,
+    "/api/talento/perfil",
+  );
+  expect(suyo.datos.perfil?.celular).toBe(PERFIL.celular);
+});

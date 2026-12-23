@@ -10,6 +10,7 @@ export { BarraDeAvance } from "./BarraDeAvance.tsx";
 export { BarraDePasos, Paso } from "./BarraDePasos.tsx";
 export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
 export { BotonDeGoogle, type PropsDelBotonDeGoogle } from "./BotonDeGoogle.tsx";
+export { CampoConSugerencias, type Sugerencia } from "./CampoConSugerencias.tsx";
 export {
   AreaDeTexto,
   CampoDeTexto,

@@ -65,11 +65,18 @@ export interface OpcionesDelPedido {
   readonly cuerpo?: unknown;
   /** Saltar la caché del navegador: lo público se guarda un rato y a veces hace falta lo vigente. */
   readonly sinCache?: boolean;
+  /**
+   * De qué persona es este pedido, aunque la pestaña no lo sepa: si la sesión ya es de otra, el servidor
+   * no hace nada y responde «otra persona». Para lo que no se deshace.
+   */
+  readonly deLaCuenta?: string;
 }
 
 export interface OpcionesDeLaOperacion {
   readonly metodo?: "POST" | "PUT";
   readonly cuerpo?: Record<string, unknown>;
+  /** Como en OpcionesDelPedido. */
+  readonly deLaCuenta?: string;
 }
 
 export interface ClienteWeb {
@@ -129,7 +136,7 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
 
   async function pedir<T>(
     ruta: string,
-    { metodo = "GET", cuerpo, sinCache = false }: OpcionesDelPedido = {},
+    { metodo = "GET", cuerpo, sinCache = false, deLaCuenta }: OpcionesDelPedido = {},
   ): Promise<Respuesta<T>> {
     let r: Response;
     const salioDe = laPestana();
@@ -141,6 +148,9 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
         headers: {
           ...(cuerpo === undefined ? {} : { "content-type": "application/json" }),
           ...deLaPestana(ruta),
+          ...(deLaCuenta !== undefined && pestana
+            ? { [pestana.encabezados.cuenta]: deLaCuenta }
+            : {}),
         },
         body: cuerpo === undefined ? null : JSON.stringify(cuerpo),
       });
@@ -204,7 +214,7 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
   async function operar<T>(
     clave: string,
     ruta: string,
-    { metodo = "POST", cuerpo = {} }: OpcionesDeLaOperacion,
+    { metodo = "POST", cuerpo = {}, deLaCuenta }: OpcionesDeLaOperacion,
   ): Promise<Respuesta<T>> {
     const firma = JSON.stringify(cuerpo);
     const cual = laPestana();
@@ -215,7 +225,11 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     pendientes.delete(sinDueno);
     const opId = antes?.firma === firma ? antes.opId : crypto.randomUUID();
     pendientes.set(suya, { firma, opId });
-    const r = await pedir<T>(ruta, { metodo, cuerpo: { ...cuerpo, opId } });
+    const r = await pedir<T>(ruta, {
+      metodo,
+      cuerpo: { ...cuerpo, opId },
+      ...(deLaCuenta === undefined ? {} : { deLaCuenta }),
+    });
     // Sin saber si se hizo, el número se guarda para reintentar.
     const seRespondio = r.ok || (!prestado && !quedoSinSaberse(r) && !noCoincide(r.clave));
     if (seRespondio) pendientes.delete(suya);
