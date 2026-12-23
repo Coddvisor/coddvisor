@@ -191,9 +191,9 @@ skill `sistema-de-diseno`.
 
 | Llave | Dónde | Por qué |
 |---|---|---|
-| `GESTION_CORREO_LLAVE` | En los trabajos del registro, donde está la bandeja | Envía. Es una llave que solo envía y solo desde el subdominio del sistema: el programa de Talento no la lee, pero vive en su mismo proyecto (ver «Riesgos») |
-| `GESTION_CORREO_REMITENTE` | En los trabajos. No es secreta | La dirección que firma, del subdominio propio del sistema |
-| `GESTION_CORREO_AVISOS_SECRETO` | En el servidor de Talento, que es el del registro (T26) | Comprueba la firma de los avisos de Resend |
+| `ACCESO_CORREO_LLAVE` | En los trabajos del registro, donde está la bandeja | Envía. Es una llave que solo envía y solo desde el subdominio del sistema: el programa de Talento no la lee, pero vive en su mismo proyecto (ver «Riesgos») |
+| `ACCESO_CORREO_REMITENTE` | En los trabajos. No es secreta | La dirección que firma, del subdominio propio del sistema |
+| `ACCESO_CORREO_AVISOS_SECRETO` | En el servidor de Talento, que es el del registro (T26) | Comprueba la firma de los avisos de Resend. (Cambio del 22-dic-2026: las tres empezaban con `GESTION_`, que ahora nombra solo lo del ERP. Él tiene su propia llave del correo, y no puede terminar aquí) |
 | `ACCESO_ORIGEN` (nombre por confirmar) | En los trabajos del registro. No es secreta | La dirección de `/acceso`, que va en el enlace del correo. Su valor lo dice la ficha. (Cambio del 22-dic-2026: antes era `GESTION_ORIGEN`, la dirección del ERP) |
 
 **Lo que cambia el negocio:** nada. **Lo que cambia Coddvisor sin tocar el programa,**
@@ -444,8 +444,7 @@ el tope).
   contando los reenvíos y por el día UTC: alcanza para la meta de hoy (unos 16
   negocios al mes) y frena a una cuenta robada.
 - Se descartó: tomar el país del servidor, que sería una constante. Un tope de 50, que
-  deja a una cuenta robada gastar la mitad del cupo gratis del día, que compartirían los
-  códigos de «Correo y contraseña» si usan esta misma bandeja.
+  deja a una cuenta robada gastar la mitad del cupo gratis del día.
 - Se rompe si: un país se ofrece sin su paquete sembrado. La oferta lo revisa al
   habilitarlo.
 
@@ -561,9 +560,8 @@ igual.
 - **Cien mil negocios.** Es una invitación por negocio, uno a tres envíos cada una, y lo
   anotado crece con cada acción. Todo va por cursor, con índices parciales sobre lo
   pendiente. Los códigos de «Correo y contraseña», unos 4 millones al año, van en otra
-  bandeja, la del ERP. Sus filas no guardan nada
-  personal después de vaciarse, y se parte por fecha cuando pase el millón de filas. El
-  tope por día es un freno: con cientos de negocios al mes, hay que volver a mirar esta
+  bandeja, la del ERP. Las filas de esta no guardan nada personal después de vaciarse, y se
+  parte por fecha cuando pase el millón de filas. El tope por día es un freno: con cientos de negocios al mes, hay que volver a mirar esta
   función (sección 15 de la brújula).
 - **Un segundo país.** Trae sus situaciones, su zona y su catálogo de textos. Se ofrece
   con una fila. El enlace, la huella y el tope no dependen del país.
@@ -612,7 +610,9 @@ otra rama.
 - **«Correo y contraseña»:** reusa `paquetes/correo`, y nada más de aquí: ni esta
   bandeja, ni `POST /api/correo/avisos`, ni el trabajo, ni la pestaña del equipo. Le suma a
   `/acceso` la forma de abrir el negocio sin Google, con la misma pieza que
-  `usar_invitacion_al_sistema` usa por dentro: conviene que T14 la deje aparte. El enlace
+  `usar_invitacion_al_sistema` usa por dentro: conviene que T14 la deje aparte, y que T28
+  deje en una sola función del servidor lo que hace nacer el negocio. Quien abre un enlace
+  que ya abrió su negocio así lee que ya se abrió y cómo seguir, no que pida otra. El enlace
   no pone una contraseña ni queda en el navegador: `/acceso` lo borra al salir. (Cambio
   del 22-dic-2026: la contraseña vive solo en la base del ERP.)
 - **R13 y RF-TAL-25:** la pestaña de accesos suma las invitaciones. La parte

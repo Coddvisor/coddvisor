@@ -14,47 +14,52 @@ a la vez que las de la base, en otra rama.
 
 | | Tareas | Esperan a |
 |---|---|---|
-| **Libres** | T1 a T9, T11, T15 a T17, T19, T21, T22 y T24 (17), que se suman a T12 a T14 y T26 a T28, que ya lo estaban | Nadie. T15 necesita las pruebas del servidor del sistema sobre la base del ERP: las pasa la T9 de «Abrir y cerrar la caja» o, si llega antes, T15 |
-| **Esperan a otro plan, y no a la ficha** (10) | T20 y T23 | «Dar acceso por invitación», solo por `paquetes/correo` (sus T21 a T23), que se puede hacer ya |
-| | T25 | El aviso de privacidad del sistema, que trae la T26 de «Entrar con Google» |
-| | T29, T30, T31, T33 y T35 a T37 | La pantalla `/entrar`, que trae la T24 de «Entrar con Google». T33, además, a T20 |
-| **Espera al paso 11** (1) | T34 | Los trabajos del ERP, donde corre su vigía |
-| **Esperan a la ficha** (3) | T10 | Su especificación (paso 9 de `../../propuestas/bases-por-producto.md`), que dice cómo usa una segunda invitación quien no tiene Google, y las T13 y T14 de «Dar acceso por invitación» |
-| | T18 y T32 | Los pasos 9 y 12, y de «Dar acceso», la T28 (T18) y las T34 y T35 (T32) |
+| **Libres** (20) | T1 a T9, T11, T15 a T17, T19, T21 a T25 y T34, que se suman a T12 a T14 y T26 a T28, que ya lo estaban | Nadie. T15 necesita las pruebas del servidor del sistema sobre la base del ERP: las pasa la T9 de «Abrir y cerrar la caja» o, si llega antes, T15 |
+| **Esperan a otro plan, y no a la ficha** (9) | T20 | «Dar acceso por invitación», solo por `paquetes/correo` (sus T21 a T23), que se puede hacer ya |
+| | T29, T30, T31, T33 y T35 a T37 | La pantalla `/entrar`, que trae la T24 de «Entrar con Google». T33, además, a T20, y T35, al aviso de privacidad de la T26 de «Entrar con Google» |
+| | T10 | Las T13 y T14 de «Dar acceso por invitación» |
+| **Esperan a la ficha** (2) | T18 y T32 | Los pasos 9 y 12 de `../../propuestas/bases-por-producto.md`, y de «Dar acceso», la T28 (T18) y las T34 y T35 (T32) |
 
-Las solicitudes son cuatro (el plan, «En qué solicitudes va»): la 1 es de T1 a T25 sin T10
-ni T18; la 2, de T26 a T37 sin T32 ni T34; la 3, T10, T18 y T32; y la 4, T34.
+Las solicitudes son tres (el plan, «En qué solicitudes va»). La 1 lleva solo tareas libres y
+se puede unir entera: T1 a T9, T11 a T17, T19, T21 a T25 y T34. La 2: T20, T26 a T31, T33 y
+T35 a T37. La 3: T10, T18 y T32.
+
+**T23 va apenas termine T12.** Mide si la contraseña cabe en el motor. Si no cabe, cambia
+cómo se guarda, y conviene saberlo antes de construir encima. (Cambio del 22-dic-2026: antes
+esperaba además a los correos.)
 
 **Dónde van las migraciones:** en `paquetes/base/migraciones-gestion/`, salvo la columna de
-`control.sesion`, `identidad.cerrar_sesiones_de` (T9) y los resultados de
-`control.entrada_por_dia` (T21), que van en `migraciones-comun/`, y T10, en
-`migraciones-talento-comunidad/`. Las que tocan la base se prueban con
+`control.sesion`, `identidad.cerrar_sesiones_de` (T9), los resultados de
+`control.entrada_por_dia` (T21) y los permisos de T6 y T24, que van en
+`migraciones-comun/`, y T10, en `migraciones-talento-comunidad/`. Las que tocan la base se prueban con
 `baseMigrada("gestion")`, y T10 con la pública (el plan, «En qué base vive»).
 
 ## Solicitud 1: la base y el servidor
+
+T10 y T18 son de la solicitud 3, y T20, de la 2.
 
 - [ ] T1 Las pruebas de las tablas de la cuenta, que fallan. Cumple: RF-NEG-02, RNF-SEG-03.
   Hecho cuando: fallan por lo que falta: «la base no guarda una contraseña en claro», «una cuenta tiene una sola contraseña vigente y la anterior queda vacía», «un navegador reconocido para una cuenta no lo está para otra» y «la aplicación no lee las tablas nuevas».
 - [ ] T2 La migración de `control.contrasena`, `control.navegador_reconocido` y `control.codigo_al_correo`; entran a `TABLAS_DE_CONTROL` y a BD-16, a `DESTINOS` y a la regla 6 de BD-15 como del ERP, y en 02 la excepción de BD-09 para los sellos de quien todavía no tiene sesión. Necesita: T1. Cumple: RF-NEG-02, RNF-SEG-03.
   Hecho cuando: T1 pasa, «la base pública no tiene ninguna de las tres» pasa, el verificador no tiene faltas, y el candado y la foto están rehechos.
 - [ ] T3 Los números como datos, en catálogos del ERP: las claves de «Las claves» del plan en `identidad.regla_de_entrada` y en `identidad.tope_de_cupo` con su fecha, y `identidad.rol_sin_codigo`, releyendo antes en su fuente lo que se cita de NIST, OWASP y Supabase Auth. Necesita: T2. Cumple: RNF-CFG-01, RF-NEG-02.
-  Hecho cuando: pasan «RNF-CFG-01: un tope sin fecha o con una espera menor que su ventana lo rechaza la base», «sembrar dos veces no cambia nada», «RF-NEG-02: de fábrica solo el dueño pide código» y «RF-NEG-02: un rol nuevo que nadie anotó pide código», y las filas dicen lo mismo que el «De fábrica» de RF-NEG-02.
+  Hecho cuando: pasan «RNF-CFG-01: un tope sin fecha o con una espera menor que su ventana lo rechaza la base», «sembrar dos veces no cambia nada», «RF-NEG-02: de fábrica solo el dueño pide código» y «RF-NEG-02: un rol nuevo que nadie anotó pide código», y las filas dicen lo mismo que el «De fábrica» de RF-NEG-02, salvo el cupo de correos, que es del proveedor y no de la regla.
 - [ ] T4 `control.cupo_usado`, que entra a `TABLAS_DE_CONTROL` y a BD-16, y la puerta interna que cuenta y frena. Necesita: T3. Cumple: RF-NEG-02.
   Hecho cuando: pasan «al quinto fallo espera 15 minutos desde ese fallo», «a los 100 fallos en un día espera hasta el día siguiente», «una dirección de internet espera tras 30 fallos en 5 minutos o 200 en un día», «un tope nuevo rige desde su fecha» y «la llave guardada es una huella de 32 bytes, nunca el correo».
-- [ ] T5 La bandeja del ERP, `control.envio_de_la_entrada`, que entra a `TABLAS_DE_CONTROL` y a BD-16, y su cupo: lo enviado por día UTC, el tope y el aviso. Necesita: T3. Cumple: RF-NEG-02, RNF-CFG-01.
-  Hecho cuando: pasan «con el cupo del día lleno no se encola otro código, y un aviso espera al día siguiente», «la parte cifrada de un código se vacía al enviarse o al vencer», «la bandeja no guarda el correo de nadie» y «pasado el aviso, la bandeja lo dice».
-- [ ] T6 `identidad.empezar_entrada` e `identidad.terminar_entrada`, con la llave del portero del sistema y el candado por cuenta. Necesita: T4. Cumple: RF-NEG-02.
+- [ ] T5 La bandeja del ERP, `control.envio_de_la_entrada`, que entra a `TABLAS_DE_CONTROL` y a BD-16, con `tomar_envios_de_la_entrada`, `anotar_envio_de_la_entrada` y `puede_salir_un_codigo`, y su cupo del día UTC. Necesita: T3. Cumple: RF-NEG-02, RNF-CFG-01.
+  Hecho cuando: pasan «con el cupo del día lleno no se encola otro código», «pasado el 80 %, un aviso espera al día siguiente y un código sale», «la parte cifrada y el id de Resend se vacían al terminar o al vencer», «la bandeja no guarda el correo de nadie», «solo el servidor de la entrada y los trabajos toman un envío» y «pasado el aviso, la bandeja lo dice».
+- [ ] T6 `identidad.empezar_entrada` e `identidad.terminar_entrada`, con la llave del portero del sistema y el candado por cuenta; y en una común, el permiso para que las puertas de identidad lean esa llave. Necesita: T4. Cumple: RF-NEG-02.
   Hecho cuando: pasan «tras 5 que no coinciden, un correo con cuenta y uno sin ella esperan igual», «desde un navegador conocido no la alcanza el freno del correo, sí el suyo», «con la llave de Talento no abre» y «sin cuenta o solo con Google responde igual, sin huella».
 - [ ] T7 Quién pide el código. Necesita: T6. Cumple: RF-NEG-02.
   Hecho cuando: pasan «el vendedor entra sin código», «dueña en uno y vendedora en otro, con código», «dueña solo de un negocio sin el sistema, sin código» y «confirmado hace 29 días no lo pide, a los 31 sí».
 - [ ] T8 El código en la base: crear, reusar, reemplazar, la espera, los topes, dejarlo cifrado en la bandeja y confirmar en una sentencia. Necesita: T5, T7. Cumple: RF-NEG-02, RNF-SEG-03.
-  Hecho cuando: pasan «RNF-SEG-03: un código vencido no abre», «RF-NEG-02: un código usado o reemplazado no abre», «al quinto intento ni el correcto abre», «el código de un navegador no sirve en otro», «pasado el tope del correo no se encola otro» y «pasados 10 códigos por hora desde una dirección no se encola otro».
-- [ ] T9 `identidad.cambiar_contrasena_con_codigo`, `credencial_verificada_en` y el disparador que la revisa. Antes, en su propio commit y en una migración común, la columna e `identidad.cerrar_sesiones_de`, con `control.sesion` pasada a lo común en `destinos.ts` y en la regla 6 de BD-15. Necesita: T8. Cumple: RF-NEG-02.
-  Hecho cuando: pasan «recuperar cierra todas las sesiones del sistema en la misma transacción», «los demás navegadores vuelven a pedir código», «una sesión verificada con la contraseña vieja no nace» y «quien solo tenía Google queda con contraseña y su Google sigue entrando», y la revisión de la deriva no tiene faltas.
-- [ ] T10 `identidad.abrir_negocio_sin_google`, en el registro. Espera a la especificación de la ficha (paso 9) y a las T13 y T14 de «Dar acceso». Cumple: RF-NEG-01.
-  Hecho cuando: pasan «con una invitación vigente nacen en una transacción la cuenta, con el nombre que escribió, y su negocio», «no nace ninguna sesión ni ninguna contraseña», «vencida, usada o cancelada no crea nada», «si el correo ya tiene cuenta, no nace nada ni cambia nada de ella», «un nombre vacío no pasa» y «repetirla con el mismo op_id da el mismo negocio»; y, con Testcontainers, cien vueltas de «dos aperturas desde la misma invitación, una cuenta y un negocio» y «abrir mientras se cancela o vence, una sola situación».
+  Hecho cuando: pasan «RNF-SEG-03: un código vencido no abre», «RF-NEG-02: un código usado o reemplazado no abre», «al quinto intento ni el correcto abre», «el código de un navegador no sirve en otro ni anula el suyo», «sin haber acertado la contraseña, el código para confirmar el navegador no nace», «pasado el tope del correo no se encola otro» y «pasados 10 códigos por hora desde una dirección no se encola otro».
+- [ ] T9 `identidad.cambiar_contrasena_con_codigo`, `credencial_id` y el disparador que la revisa, que toma él mismo el candado de la cuenta. Antes, en su propio commit y en una migración común, la columna e `identidad.cerrar_sesiones_de`, con `control.sesion` y `control.entrada_por_dia` pasadas a lo común en `destinos.ts` y en la regla 6 de BD-15. Necesita: T8. Cumple: RF-NEG-02.
+  Hecho cuando: pasan «recuperar cierra todas las sesiones del sistema en la misma transacción», «los demás navegadores vuelven a pedir código», «una sesión comprobada con una contraseña que ya no es la vigente no nace, aunque la comparación termine después del cambio», «el disparador toma el candado aunque corra primero» y «quien solo tenía Google queda con contraseña y su Google sigue entrando», y la revisión de la deriva no tiene faltas.
+- [ ] T10 `identidad.abrir_negocio_sin_google`, en el registro, y en una común lo que dice la columna `tiene_correo_verificado`. Espera a las T13 y T14 de «Dar acceso». Cumple: RF-NEG-01.
+  Hecho cuando: pasan «con una invitación vigente nacen en una transacción la cuenta, con el nombre que escribió, y su negocio, con el plan y la situación que eligió», «no nace ninguna sesión ni ninguna contraseña», «vencida o cancelada no crea nada», «si el correo ya tiene cuenta, no nace nada ni cambia nada de ella», «un nombre vacío no pasa» y «repetirla, con el mismo op_id o con otro, da el mismo negocio»; y, con Testcontainers, cien vueltas de «dos aperturas desde la misma invitación, una cuenta y un negocio» y «abrir mientras se cancela o vence, una sola situación».
 - [ ] T11 Las carreras en PostgreSQL real. Necesita: T9. Cumple: RF-NEG-02.
-  Hecho cuando: con Testcontainers, cien vueltas de cada una pasan: «dos confirmaciones del mismo código, una sesión», «diez fallos a la vez frenan desde el quinto», «dos pedidos a la vez, un correo» y «la contraseña vieja mientras se recupera no deja sesión viva».
+  Hecho cuando: con Testcontainers, cien vueltas de cada una pasan: «dos confirmaciones del mismo código, una sesión», «diez fallos a la vez frenan desde el quinto», «dos pedidos a la vez, un correo», «dos cuentas distintas con un solo lugar en el cupo, un correo», «al responder y en la vuelta de los trabajos, sale una vez» y «la contraseña vieja mientras se recupera no deja sesión viva», con una pausa entre leer la huella y crear la sesión.
 - [ ] T12 La contraseña en el servidor: normalizar, contar, frases, scrypt, cifrar y comparar, con la frase de ejemplo en el catálogo. Cumple: RF-NEG-02, RNF-SEG-03.
   Hecho cuando: pasan «15 con espacios valen y 14 no», «la ñ escrita de dos formas da la misma huella», «129 no se acepta y nunca se corta», «la frase de ejemplo del catálogo, con mayúsculas o un punto, no vale» y «la huella copiada a otra cuenta no abre».
 - [ ] T13 El revisor de robadas: Pwned Passwords, uno falso y uno apagado, y su lugar en la lista de quién recibe datos. Cumple: RNF-SEG-03, RNF-PRI-03.
@@ -64,27 +69,29 @@ ni T18; la 2, de T26 a T37 sin T32 ni T34; la 3, T10, T18 y T32; y la 4, T34.
 - [ ] T15 El complemento: `POST /api/auth/correo/entrar` sin código, con las claves de sus errores. Necesita: T6, T12, T14. Cumple: RF-NEG-02, EX-04.
   Hecho cuando: pasan «el vendedor entra y su sesión es del sistema, con su vencimiento y sin renovarse», «una contraseña equivocada responde no coinciden» y «la contraseña no sale en ningún registro ni como parámetro de la base».
 - [ ] T16 El navegador nuevo: `entrar` con código, `confirmar` y `pedir-codigo` para el navegador, con las claves de sus errores. Necesita: T8, T15. Cumple: RF-NEG-02.
-  Hecho cuando: pasan «sin el código no entra», «al día siguiente no se le pide», «otra dueña en el mismo navegador pide el suyo» y «recargar no manda otro correo».
+  Hecho cuando: pasan «sin el código no entra», «al día siguiente no se le pide», «otra dueña en el mismo navegador pide el suyo», «recargar no manda otro correo» y «sin haber acertado la contraseña, pedir y confirmar un código no abre ninguna sesión».
 - [ ] T17 Recuperar y crear: `pedir-codigo` para la contraseña y `contrasena`, con las claves de sus errores. Necesita: T9, T13, T16. Cumple: RF-NEG-02, RF-NEG-01.
-  Hecho cuando: pasan «RF-NEG-02: con Google apagado, quien entró con Google pide código, elige su contraseña y entra», «recuperar cierra lo demás y encola un solo aviso» y «robada o sin revisar, el código no se gasta».
-- [ ] T18 `POST /api/acceso/sin-google`: abrir el negocio sin Google desde la invitación, en el servidor del registro que diga la ficha, con las claves de sus errores. Espera a la ficha y a la T28 de «Dar acceso». Necesita: T10. Cumple: RF-NEG-01, EX-04.
-  Hecho cuando: pasan «con el enlace vigente nace el negocio y la respuesta no trae ninguna sesión», «si el correo ya tiene cuenta, 409 y cómo seguir», «un enlace que no vale responde igual que en ver» y «tiene el freno por dirección de internet».
+  Hecho cuando: pasan «RF-NEG-02: con Google apagado, quien entró con Google pide código, elige su contraseña y entra», «recuperar cierra lo demás y encola un solo aviso», «repetir el op_id crea la sesión perdida solo en ese navegador y mientras el código seguiría vigente» y «robada o sin revisar, el código no se gasta».
+- [ ] T18 `POST /api/acceso/sin-google`: abrir el negocio sin Google desde la invitación, en el servidor del registro que diga la ficha y con la misma función que `POST /api/acceso/{id}/negocio`, con las claves de sus errores; y en el ERP, el correo «Su tienda está lista» al recibir la primera ficha. Espera a la ficha, a la T28 de «Dar acceso» y, para ese correo, a la T20. Necesita: T10. Cumple: RF-NEG-01, EX-04.
+  Hecho cuando: pasan «con el enlace vigente nace el negocio y la respuesta no trae ninguna sesión», «nace con el mismo plan, la misma situación y su origen anotado que con Google», «el enlace que ya abrió su negocio responde el mismo, también con otro op_id», «si el correo ya tiene cuenta, 409 y cómo seguir, sin decir de qué es la cuenta», «un enlace que no vale responde igual que en ver», «tiene el freno por dirección de internet» y «Su tienda está lista sale una sola vez, solo a quien no tiene Google ni contraseña, aunque la ficha llegue dos veces».
 - [ ] T19 No decir quién tiene cuenta: la huella de relleno y el tiempo mínimo. Necesita: T17. Cumple: RF-NEG-02.
-  Hecho cuando: pasa «con cuenta, sin cuenta y solo con Google: misma respuesta, y en 30 intentos las medianas no se separan más del margen».
-- [ ] T20 Los correos, con sus claves en el catálogo: el código sale al responder y la bandeja lo reintenta; el aviso de contraseña nueva o cambiada; y el correo no disponible. Espera a `paquetes/correo` (T21 a T23 de «Dar acceso»). Necesita: T5, T17. Cumple: RF-NEG-02, RNF-PRI-03.
-  Hecho cuando: pasan «el código sale sin esperar la vuelta de los trabajos», «si Resend falla, la bandeja lo reintenta y sale una sola vez», «el correo dice el navegador, la hora y qué hacer si no fue ella», «el asunto no lleva el código», «el aviso sale una vez aunque se repita el op_id», «con el correo caído o el cupo del día lleno, la misma respuesta para cualquier correo, con Google» y «RNF-PRI-03: la lista dice que Resend recibe los códigos y los avisos».
-- [ ] T21 `GET /api/entrada` con los números, y los conteos sin persona. Necesita: T15. Cumple: RNF-CFG-01, RF-NEG-02.
+  Hecho cuando: pasa «con cuenta, sin cuenta y solo con Google: misma respuesta, también al pedir dos códigos seguidos, y en 30 intentos las medianas no se separan más del margen».
+- [ ] T20 Los correos de verdad, con sus claves en el catálogo: el código sale al responder y la bandeja lo reintenta; el aviso de contraseña nueva o cambiada; y el correo no disponible. Espera a `paquetes/correo` (T21 a T23 de «Dar acceso»). Si la T31 de «Dar acceso» todavía no puso a Resend en la lista de quién recibe datos, lo pone esta. Necesita: T5, T17. Cumple: RF-NEG-02, RNF-PRI-03.
+  Hecho cuando: pasan «el código sale sin esperar la vuelta de los trabajos», «si Resend falla, la bandeja lo reintenta y sale una sola vez», «el correo dice el navegador, la hora y qué hacer si no fue ella», «el asunto no lleva el código», «el aviso sale una vez aunque se repita el op_id», «con el correo caído o el cupo del día lleno, la misma respuesta para cualquier correo, con Google», «RNF-PRI-03: la lista dice que Resend recibe los códigos, los avisos, el navegador y la hora» y, en la imagen del motor, «el envío después de responder termina».
+- [ ] T21 `GET /api/entrada` con los números, y los conteos sin persona, en una común con `-- contraer:`, porque cambia un candado. Necesita: T15. Cumple: RNF-CFG-01, RF-NEG-02.
   Hecho cuando: pasan «cambiar el largo en la base cambia lo que responde» y «cada resultado suma uno en su día, sin decir de quién».
 - [ ] T22 Talento no cambia, y `account_not_linked` en el sistema, con su texto en el catálogo. Necesita: T15. Cumple: RF-NEG-01.
-  Hecho cuando: pasan «en Talento las rutas de la contraseña responden 404» y «en el sistema, quien tiene contraseña y toca Google vuelve con su texto», y todas las pruebas de Talento pasan sin tocarlas.
-- [ ] T23 La huella y el envío en el motor, con un arranque de prueba si la función `gestion` (T4 de «La web se publica sola») todavía no está. Necesita: T12, T20. Cumple: RF-NEG-02.
-  Hecho cuando: en la imagen del motor pasan «una huella cabe en su CPU y cuatro a la vez en su memoria» y «el envío después de responder termina». Si no pasan, el plan se corrige en su propia solicitud antes de seguir.
-- [ ] T24 La limpieza y el olvido: `identidad.limpiar_la_entrada` y su trabajo diario, `identidad.olvidar_la_entrada`, y BD-05, BD-14 y BD-18 cambiados a la vista, con la excepción cerrada en la revisión del verificador. Que el trabajo corra solo es del paso 11, y que la ficha llame al olvido, del 12. Necesita: T11. Cumple: RF-NEG-02.
-  Hecho cuando: pasan «un cupo vencido se borra y uno vigente no», «ningún otro rol ni otra tabla borra», «un código de hace 31 días queda vacío y eliminado», «un navegador con sus dos fechas vencidas queda vacío y eliminado» y «olvidar vacía la contraseña, los navegadores, los códigos y los envíos de esa cuenta, y de ninguna otra».
-- [ ] T25 La página de identidad, 02 y el aviso de privacidad. Espera a la T26 de «Entrar con Google», que crea el aviso. Necesita: T22, T24. Cumple: RNF-PRI-03, RF-NEG-02.
-  Hecho cuando: `identidad.md` dice las decisiones 10 y 19 con su «Se rompe si», el aviso sube de versión con su prueba de huella, y `pnpm verificar` pasa.
+  Hecho cuando: pasan «en Talento las rutas de la contraseña responden 404, y su servidor arranca sin `CONTRASENAS_LLAVE`» y «en el sistema, quien tiene contraseña y toca Google vuelve con su texto», y todas las pruebas de Talento pasan sin tocarlas.
+- [ ] T23 La huella en el motor, con un arranque de prueba si la función `gestion` (T4 de «La web se publica sola») todavía no está. Necesita: T12. Cumple: RF-NEG-02.
+  Hecho cuando: en la imagen del motor pasa «una huella cabe en su CPU y cuatro a la vez en su memoria». Si no pasa, el plan se corrige en su propia solicitud antes de seguir.
+- [ ] T24 La limpieza y el olvido: `identidad.limpiar_la_entrada` y su trabajo diario, con `-- contraer:` porque borra cupos; `identidad.olvidar_la_entrada`; en una común, el permiso para que los trabajos usen el esquema `identidad`; y BD-05, BD-14 y BD-18 cambiados a la vista, con la excepción cerrada en la revisión del verificador. Que el trabajo corra solo es del paso 11, y que la ficha llame al olvido, del 12. Necesita: T11. Cumple: RF-NEG-02.
+  Hecho cuando: pasan «un cupo vencido se borra y uno vigente no», «ningún otro rol ni otra tabla borra», «un código o un envío de hace 31 días queda vacío y eliminado», «un navegador con sus dos fechas vencidas queda vacío y eliminado» y «olvidar vacía la contraseña, los navegadores, los códigos y los envíos de esa cuenta, y de ninguna otra»; y, con Testcontainers, cien vueltas de «olvidar mientras pide un código o cambia su contraseña no deja ningún dato suyo».
+- [ ] T25 La página de identidad, 02 y el inventario de datos personales (RNF-PRI-06), si su revisión ya está en `main`. Necesita: T22, T24. Cumple: RNF-PRI-03, RF-NEG-02.
+  Hecho cuando: `identidad.md` dice las decisiones 10 y 19 con su «Se rompe si», el inventario nombra las columnas nuevas, con cuánto se guardan y qué pasa al olvidar, y `pnpm verificar` pasa.
 
-## Solicitud 2: la web
+## Solicitud 2: los correos y la web
+
+T32 es de la solicitud 3, y T34, de la 1.
 
 - [ ] T26 `CampoDeContrasena`. Cumple: EX-18, RF-NEG-02.
   Hecho cuando: sus historias cubren ver, mayúsculas, lo que falta y el error; axe pasa de noche y de día; el botón de ver mide 48 px y no envía el formulario; y el lector no repite cada letra.
@@ -98,14 +105,14 @@ ni T18; la 2, de T26 a T37 sin T32 ni T34; la 3, T10, T18 y T32; y la 4, T34.
   Hecho cuando: cubre pegar, otro tras la espera, uno vencido, «atrás» con el correo en su sitio y recargar sin perder el paso.
 - [ ] T31 Recuperar y crear su contraseña, con sus textos. Necesita: T17, T30. Cumple: RF-NEG-02, RNF-SEG-03, EX-12.
   Hecho cuando: cubre lo que falta, robada, revisor caído con lo escrito en su sitio, un código equivocado que no borra la contraseña nueva, y entrar al final.
-- [ ] T32 Abrir el negocio sin Google en `/acceso`, con sus textos: «¿Cómo se llama?» y el nombre de su negocio, debajo de Google, y después crear su contraseña. Espera a la ficha y a las T34 y T35 de «Dar acceso». Necesita: T18, T31. Cumple: RF-NEG-01, RF-NEG-02, EX-04, EX-10, EX-12, EX-18.
-  Hecho cuando: Playwright cubre «abre su negocio con su nombre, y cuando su tienda está lista elige su contraseña con un código y entra», «mientras se prepara lo dice y no ofrece crear la contraseña», «cerrar la página y volver por la entrada también llega» y «si ya tiene cuenta, le dice cómo entrar»; y axe pasa de noche y de día.
+- [ ] T32 Abrir el negocio sin Google en `/acceso`, con sus textos: «No uso Google» y «¿Cómo se llama?», y después los mismos pasos que con Google. Espera a la ficha y a las T34 y T35 de «Dar acceso». Necesita: T18, T31. Cumple: RF-NEG-01, RF-NEG-02, EX-04, EX-10, EX-12, EX-18.
+  Hecho cuando: Playwright cubre «abre su negocio, recibe el correo de que su tienda está lista, elige su contraseña con un código y entra», «mientras se prepara lo dice y no ofrece crear la contraseña», «volver por el enlace dice que ese negocio ya se abrió y cómo seguir, no que pida otra invitación», «quien sí usa Google lee, antes de crear, que después entra con contraseña» y «si ya tiene cuenta, le dice cómo entrar»; y axe pasa de noche y de día.
 - [ ] T33 Google y el correo caídos, con sus textos. Necesita: T20, T31. Cumple: RF-NEG-01, EX-04.
   Hecho cuando: cubre Google que no responde con el correo en su sitio, quien tiene contraseña y toca Google, y el correo no disponible con Google a la mano.
-- [ ] T34 La vigía del ERP avisa al equipo cuando los correos del día pasan del aviso del cupo. Espera al paso 11. Necesita: T5. Cumple: RF-NEG-02, RNF-CFG-01.
+- [ ] T34 La vigía del ERP avisa al equipo cuando los correos del día pasan del aviso del cupo. Que corra sola es del paso 11. Necesita: T5. Cumple: RF-NEG-02, RNF-CFG-01.
   Hecho cuando: pasan «si hoy o ayer se pasó del aviso, la vigía falla y dice cuántos correos salieron, nunca a quién» y «por debajo del aviso no dice nada».
-- [ ] T35 La revisión de los textos de la entrada, de los errores y de los correos, ya en el catálogo, con la skill `textos`. Los de `/acceso` se revisan en T32. Necesita: T33. Cumple: RNF-USA-01, EX-04.
-  Hecho cuando: pasa «RNF-USA-01: ningún texto de la entrada dice clave», las pruebas de palabras siguen pasando, y cada error dice qué pasó y qué hacer.
+- [ ] T35 La revisión de los textos de la entrada, de los errores y de los correos, ya en el catálogo, con la skill `textos`; y el aviso de privacidad, que suma la contraseña, los códigos y lo que recibe Resend. Espera a la T26 de «Entrar con Google», que crea el aviso. Los textos de `/acceso` se revisan en T32. Necesita: T33. Cumple: RNF-USA-01, RNF-PRI-03, EX-04.
+  Hecho cuando: el aviso sube de versión con su prueba de huella, pasa «RNF-USA-01: ningún texto de la entrada dice clave», las pruebas de palabras siguen pasando, y cada error dice qué pasó y qué hacer.
 - [ ] T36 Teclado, lector, noche y día, 375 y 1280, Chrome y Edge. Necesita: T35. Cumple: EX-18, EX-10.
   Hecho cuando: axe no tiene faltas en cada paso y modo, todo se usa con el teclado, el foco va al título de cada paso, y la revisión de pantallas no deja nada grave.
 - [ ] T37 La guía de la entrada, con la medida de la brújula. Necesita: T36. Cumple: RF-NEG-02.

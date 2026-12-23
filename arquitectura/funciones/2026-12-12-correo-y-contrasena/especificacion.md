@@ -50,13 +50,17 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 Ejemplo: Rosa, dueña de la Tienda Mery, no usa Google. Le llegó su invitación.
 
 1. **Abre su negocio y después crea su contraseña.** En su invitación toca «No uso
-   Google» y escribe cómo se llama y cómo se llama su negocio. Cuando su tienda está
-   lista, la pantalla le ofrece crear su contraseña: le llega un código a su correo, lo
-   escribe y la elige. Si cerró la página, sigue desde la entrada, con «Crear una
-   contraseña». (Cambio del 22-dic-2026: antes la elegía al aceptar la invitación, en un
+   Google», escribe cómo se llama y sigue los mismos pasos que todas: el nombre de su
+   negocio y su plan. La pantalla le dice que su tienda se está preparando. Cuando está
+   lista le llega un correo, «Su tienda está lista». En la entrada toca «¿Olvidó su
+   contraseña o todavía no tiene una?», le llega un código, lo escribe y elige su
+   contraseña. (Cambio del 22-dic-2026: antes la elegía al aceptar la invitación, en un
    solo paso. El porqué está en «Dudas».)
-   - **El botón para crearla aparece recién cuando la tienda está lista.** Antes, el
-     código no le llegaría, y la pantalla no podría decirle por qué (parte 6).
+   - **Puede cerrar la página sin perder nada.** Si vuelve a abrir el enlace, lee que ese
+     negocio ya se abrió y cómo entrar, no que pida otra invitación.
+   - **Si pide el código antes de tiempo,** no le llega. Por eso la pantalla que dice «le
+     llegará un código» agrega, igual para cualquier correo, que quien acaba de abrir su
+     negocio espere el correo de que su tienda está lista.
    - **El enlace de la invitación, solo, nunca pone una contraseña ni abre la sesión.**
      Siempre hace falta el código que llega a su correo.
    - **La contraseña** necesita 15 letras o más, contando los espacios, y la pantalla le
@@ -87,8 +91,8 @@ Ejemplo: Rosa, dueña de la Tienda Mery, no usa Google. Le llegó su invitación
    - Puede pedir otro código tras una espera corta, que se ve. El anterior deja de
      valer.
    - Un código deja de valer tras unos pocos intentos equivocados, y hay un tope
-     de códigos por correo y por quien los pide. Así nadie lo adivina probando, ni
-     gasta los envíos del día de todos. Los topes son datos, y valen igual para
+     de códigos por correo y por quien los pide. Así nadie lo adivina probando, y es
+     más difícil gastar los envíos del día de todos. Los topes son datos, y valen igual para
      recuperar la contraseña.
    - El correo dice desde qué equipo y a qué hora se pidió, y qué hacer si no fue
      ella.
@@ -170,8 +174,12 @@ En Coddvisor Talento no cambia nada: ahí se entra solo con Google (RF-NEG-01).
 
 - Una persona invitada que no usa Google abre su negocio, crea su contraseña con un
   código a su correo, entra y llega a su negocio.
+- Si esa persona cierra la página, repite el envío o abre el enlace otra vez, sigue
+  habiendo un solo negocio, y lee cómo entrar.
 - Con el enlace de la invitación y sin el código no se pone ninguna contraseña ni se
   abre ninguna sesión, tampoco si ese correo ya tenía cuenta.
+- Con el código y sin haber acertado la contraseña no se entra: con un código solo se
+  elige una contraseña nueva, que cierra lo demás y avisa.
 - La base de Talento no guarda ninguna contraseña, ni la llave que las cifra.
 - Una dueña en una computadora nueva no entra sin el código. Al día siguiente, en
   la misma, entra sin él. A los 31 días se le pide otra vez.
@@ -215,8 +223,8 @@ está la caja que abre, y en ningún otro lugar.
   de internet, no encuentra ninguna contraseña. La dueña entra y la recupera aunque
   Talento esté caído. Nada de la contraseña viaja de una base a la otra.
 - **Lo que se paga:** quien no usa Google empieza en dos momentos, primero su negocio y
-  después su contraseña. Y el sistema necesita su propio envío de correos, que crea un
-  administrador.
+  después su contraseña, y entre los dos espera un correo. Y el sistema necesita su
+  propio envío de correos, que crea un administrador.
 
 **Se descartó:**
 
@@ -228,17 +236,22 @@ está la caja que abre, y en ningún otro lugar.
 **Se rompe si** Talento necesita contraseña, por ejemplo si un día deja entrar sin Google.
 Ese día se decide otra vez dónde vive: no se copia a la otra base «mientras tanto».
 
-**Lo que la decisión no resuelve sola:**
+**Lo que la decisión no resuelve sola.** Casi todo es de «la ficha», la copia de cada
+negocio y su gente que el sistema trae del registro, que todavía no se especifica:
 
-- **El correo de la dueña llega al sistema desde el registro.** Alguien metido en Talento
-  podría cambiarlo por el suyo y pedir una contraseña nueva. Lo frena que un correo
-  cambiado no recibe códigos hasta que ella lo confirme. Es de la ficha (el punto 9 de la
-  propuesta), y va antes de que entre el primer negocio.
-- **Lo que la dueña tiene abierto en Talento** se cierra unos minutos después de cambiar
-  su contraseña, no en el acto. También es de la ficha.
+- **Quien se meta al servidor de Talento no encuentra contraseñas, pero sí el registro.**
+  Ahí podría cambiar el correo de una dueña, sumarle otra cuenta de Google o agregar a
+  alguien a su negocio, y esperar a que la ficha lo lleve al sistema. Por eso la ficha pide
+  que la dueña confirme esos cambios antes de que valgan. Eso reduce el riesgo, no lo
+  elimina: solo la tercera base lo haría. Va antes de que entre el primer negocio.
+- **Lo que la dueña tiene abierto en Talento** se cierra unos minutos después de cambiar su
+  contraseña, no en el acto. Si Talento está caído, cuando vuelva.
+- **Un segundo negocio para quien no usa Google** queda pendiente: el enlace de la otra
+  invitación no la reconoce, y en el registro no tiene con qué entrar. Mientras tanto, la
+  pantalla le dice que escriba al equipo.
 
-De las 31 tareas que esperaban esta respuesta, 17 ya no esperan a nadie y solo 3 esperan a
-la ficha. Cuáles son, y qué espera a las otras 11, lo dice `tareas.md`, arriba.
+De las 31 tareas que esperaban esta respuesta, 20 ya no esperan a nadie y solo 2 esperan a
+la ficha. Cuáles son, y a quién esperan las otras 9, lo dice `tareas.md`, arriba.
 
 ## Aclaraciones
 

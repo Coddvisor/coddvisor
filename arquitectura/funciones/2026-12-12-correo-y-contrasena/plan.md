@@ -19,8 +19,10 @@ desde otra computadora.
 
 **La contraseña vive solo en la base del ERP.** Se decidió el 22-dic-2026
 (`especificacion.md`, «Dudas», y la decisión 19). Este plan se escribió con una sola base
-y se corrigió con esa respuesta: «En qué base vive» dice dónde va cada cosa y qué tarea
-espera a quién.
+y se corrigió con esa respuesta: «En qué base vive» dice dónde va cada cosa, y `tareas.md`,
+qué tarea espera a quién. **Lo que cambió ese día** son las decisiones 6, 9, 14, 16, 17, 18
+y 19, y tres huecos de la entrada que ya estaban y se cerraron de paso (decisiones 7 y 9).
+Lo aprueba quien una esa solicitud; el `Aprobó:` de arriba es de lo demás.
 
 **Lo que necesita, y de quién.**
 
@@ -35,14 +37,15 @@ espera a quién.
   - su `paquetes/correo` (sus T21 a T23), para los correos de verdad (T20). No espera a
     ninguna base: puede ir antes que todo lo demás de ese plan;
   - para abrir el negocio sin Google (T10, T18 y T32): el enlace y el nacimiento del
-    negocio (sus T13 y T14), la ruta de la dueña (su T28) y `/acceso` (sus T34 y T35).
-    Las tres últimas esperan a la ficha.
+    negocio (sus T13 y T14), que no esperan a la ficha, y la ruta de la dueña (su T28) y
+    `/acceso` (sus T34 y T35), que sí.
 
   Ya no usa su bandeja, su trabajo de envío, su ruta de avisos ni su pestaña del equipo.
   (Cambio del 22-dic-2026.)
 - **«Abrir y cerrar la caja»:** las pruebas del servidor del sistema corren hoy sobre la
   base pública, que no va a tener estas tablas. Su T9 las pasa a la del ERP. Si T15 llega
-  antes, lo hace ella, en su propio commit.
+  antes, lo hace ella, en su propio commit. También lo espera la T21 de «La web arranca»:
+  conviene una solicitud aparte que solo ordene eso.
 
 Nada de esto se publica: llevarlo a app.coddvisor.com es de «La web se publica sola».
 
@@ -89,33 +92,40 @@ Google (RF-NEG-01), y **vive solo en la base del ERP** (decisión 19). (Cambio d
 |---|---|---|
 | `control.contrasena`, `control.navegador_reconocido`, `control.codigo_al_correo`, `control.cupo_usado` y la bandeja `control.envio_de_la_entrada`, con sus puertas (T2, T4 a T9 y T24) | La del ERP | `migraciones-gestion/`. Los esquemas `control` e `identidad` son de las cuentas, así que cada tabla se nombra como del ERP en `DESTINOS` y cada función en `FUNCIONES` (`paquetes/base/destinos.ts`), y todas en la regla 6 de BD-15 |
 | Los números de la entrada (`identidad.regla_de_entrada` e `identidad.tope_de_cupo`) y qué roles no piden código (`identidad.rol_sin_codigo`) (T3) | La del ERP | Lo mismo. No van en `identidad.regla` ni en una columna de `identidad.rol`: son de las cuentas, y la regla 6 no deja que una migración del ERP ni una común las llene |
-| La columna `control.sesion.credencial_verificada_en`, la función `identidad.cerrar_sesiones_de` (T9) y los resultados nuevos de `control.entrada_por_dia` (T21) | Las dos, iguales | `migraciones-comun/`. En la misma solicitud, `control.sesion` pasa en la regla 6 de «las cuentas» a «lo común» |
-| El disparador que rechaza una sesión verificada con la contraseña anterior (T9) | La del ERP: lee `control.contrasena` | `migraciones-gestion/`, aparte del de «Entrar con Google». Su función lleva su línea en `DERIVA_PERMITIDA` (`paquetes/base/deriva.ts`), porque la tabla `control.sesion` está en las dos |
+| La columna `control.sesion.credencial_id`, la función `identidad.cerrar_sesiones_de` (T9) y los resultados nuevos de `control.entrada_por_dia` (T21, con `-- contraer:`, porque cambia un candado) | Las dos, iguales | `migraciones-comun/`. En la misma solicitud, `control.sesion` y `control.entrada_por_dia` pasan en la regla 6 de «las cuentas» a «lo común» |
+| Tres permisos sobre lo que está en las dos: que el rol de las puertas de identidad use el esquema `portero` y ejecute `portero.sistema_de_la_llave` (T6), y que los trabajos usen el esquema `identidad` (T24) | Las dos: dados en una sola, la hacen distinta de la otra | `migraciones-comun/`, antes de la migración que los usa. El tercero lo pide también la T18 de «Dar acceso»: lo pone quien llegue primero |
+| El disparador que rechaza una sesión comprobada con una contraseña que ya no es la vigente (T9) | La del ERP: lee `control.contrasena` | `migraciones-gestion/`, aparte del de «Entrar con Google». Su función lleva su línea en `DERIVA_PERMITIDA` (`paquetes/base/deriva.ts`), porque la tabla `control.sesion` está en las dos |
 | La cuenta de la persona, su nombre y su correo | El original, en el registro. El ERP lee la copia que trae la ficha | Ninguna |
-| Abrir el negocio sin Google, `identidad.abrir_negocio_sin_google` (T10) | El registro: ahí nacen la cuenta y el negocio | `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA`, como las puertas de «Dar acceso» |
+| Abrir el negocio sin Google, `identidad.abrir_negocio_sin_google` (T10) | El registro: ahí nacen la cuenta y el negocio | `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA`, como las puertas de «Dar acceso». Lo que dice la columna `tiene_correo_verificado` cambia en una común (decisión 18) |
 | `CONTRASENAS_LLAVE`, y la llave y el remitente del correo del ERP | Solo en el servidor del ERP | Ninguna. No se cargan nunca en el proyecto de Talento, porque ahí toda llave es de todo el proyecto |
 
-**Por qué `control.sesion` pasa a lo común.** La regla 6 dice que, para saber de quién es
-una tabla, se mira qué producto escribe sus filas. Las sesiones no viajan: cada servidor
-escribe las suyas en su base («Entrar con Google», «En qué base vive»). Con la tabla
-anotada como de las cuentas, la máquina frena cualquier función nueva que cierre una
-sesión en la base del ERP, y hoy ninguna cierra todas las de una cuenta. Se descartó
+**Por qué `control.sesion` y `control.entrada_por_dia` pasan a lo común.** La regla 6 dice
+que, para saber de quién es una tabla, se mira qué producto escribe sus filas. Las sesiones
+y los conteos no viajan: cada servidor escribe los suyos en su base («Entrar con Google»,
+«En qué base vive»). Con las dos anotadas como de las cuentas, la máquina frena en la base
+del ERP cualquier función nueva que cierre una sesión o que cuente una entrada. Hoy solo
+`identidad.olvidar_cuenta` cierra todas las de una cuenta, y al olvidarla. Se descartó
 cerrarlas desde el servidor, sin función: quedaría fuera de la transacción que cambia la
-contraseña, y si se cae en el medio la sesión robada sigue viva.
+contraseña, y si se cae en el medio la sesión robada sigue viva. Con esto cambia una línea
+de «Entrar con Google»: el arreglo de una función que solo escribe en esas dos tablas va en
+`migraciones-comun/`.
 
-**Comprobado el 22-dic-2026,** con migraciones de ensayo que no se subieron: con esos
-cambios en las listas, las dos bases arman, y las revisiones de la regla 6, de la deriva,
-del verificador y de la foto pasan. Sin el cambio de `control.sesion`, la función que
-cierra sesiones se frena en las dos carpetas. Hay que ajustar además dos pruebas: la que
+**Comprobado el 22-dic-2026,** con migraciones y listas de ensayo que no se subieron. Con
+las tablas del ERP nombradas y `control.sesion` en lo común, las dos bases arman, y las
+revisiones de la regla 6, de la deriva, del verificador y de la foto pasan. Con las dos
+tablas en lo común, una función que cierra sesiones y una que cuenta entradas pasan la
+regla 6 en las dos carpetas; sin el cambio, se frenan. Y sin los tres permisos, la puerta y
+el trabajo responden «permission denied». Hay que ajustar además dos pruebas: la que
 fija lo que dice `DERIVA_PERMITIDA`, y `paquetes/base/pruebas/retiro-de-talento.test.ts`,
-que hoy exige que la base del ERP no tenga ninguna tabla propia. Esta última la ajusta la
-primera migración del ERP que cree una tabla, de este plan o de otro.
+que hoy exige que la base del ERP no tenga tablas, funciones, registros ni filas que la
+pública no tenga. Esta última la ajusta la primera migración propia del ERP, de este plan o
+de otro.
 
 **Lo que no cabe en una transacción:**
 
 - **Abrir el negocio y elegir la contraseña** (decisión 18). Son dos momentos en dos
   bases, y ninguno depende de que el otro termine: si la dueña cierra la página entre uno
-  y otro, tiene su negocio y crea la contraseña cuando vuelva.
+  y otro, tiene su negocio, y el correo «Su tienda está lista» le dice cómo seguir.
 - **Cerrar lo que la dueña tiene abierto en Talento** al cambiar su contraseña (decisión
   9). Lo del ERP se cierra en la misma transacción. Lo de Talento vive en la otra base, y
   lo cierra la ficha por su camino de vuelta, con la misma `identidad.cerrar_sesiones_de`.
@@ -123,23 +133,15 @@ primera migración del ERP que cree una tabla, de este plan o de otro.
   puerta que vacía lo de la entrada en el ERP; la ficha la llama y repite el pedido hasta
   que se confirme (su punto 10).
 
-**Lo que este plan le pide a la especificación de la ficha** (paso 9):
+**Lo que este plan le pide a la especificación de la ficha** (paso 9) está escrito una sola
+vez, en `../../propuestas/bases-por-producto.md`: en los puntos 6, 9 y 10 de «La ficha», y
+en «Lo que el paso 8 le deja», las viñetas que nombran «Correo y contraseña». Lo que no
+puede faltar antes del primer negocio es el punto 9: quien tome el servidor de Talento
+alcanza el registro, y con un correo cambiado o un Google agregado entraría sin tocar la
+contraseña.
 
-- **Un correo cambiado no recibe códigos hasta que la dueña lo confirme.** Quien tome el
-  servidor de Talento alcanza el registro: si cambia el correo de una dueña y ese correo
-  llega solo al ERP, pide un código y elige una contraseña. Se recomienda que la ficha
-  guarde el correo nuevo aparte y no toque `control.cuenta` hasta que se confirme, desde
-  una sesión ya abierta en el sistema o con un código al correo anterior (su punto 9).
-  Así `identidad.pedir_codigo` no necesita ninguna excepción.
-- **Saber cuándo está lista la tienda.** `/acceso` ofrece crear la contraseña recién
-  cuando el ERP confirmó que recibió el negocio. Antes, el código no llegaría, y la
-  pantalla de la entrada no puede decir por qué sin delatar quién tiene cuenta.
-- **Cerrar en Talento las sesiones de quien cambió su contraseña,** con cuánto tarda.
-- **Cómo usa una segunda invitación quien no tiene Google.** El enlace no actúa sobre una
-  cuenta que ya existe (decisión 18), y en el registro esa dueña no tiene con qué entrar.
-
-**Qué espera cada tarea** lo dice `tareas.md`, arriba. A la ficha esperan solo T10, T18 y
-T32, y al paso 11, T34. Las que tocan la base del ERP se construyen y se prueban con su base
+**Qué espera cada tarea** lo dice `tareas.md`, arriba. A la ficha esperan solo T18 y
+T32. Las que tocan la base del ERP se construyen y se prueban con su base
 de pruebas, `baseMigrada("gestion")`.
 
 Que los trabajos corran solos (el reintento de un código y la limpieza) y que salga un
@@ -156,17 +158,17 @@ espera también al paso 11, y que entre una dueña de verdad, al 12.
 | **El código al correo.** `control.codigo_al_correo` (control): la cuenta, para qué es, el navegador, el HMAC del código, `vence_en`, los intentos, la `situacion` (pendiente, usado, reemplazado, agotado, cancelado) y el `op_id` de quien lo usó | La misma migración | RF-NEG-02, RNF-SEG-03 |
 | **Los topes.** `control.cupo_usado` (control, entra a `TABLAS_DE_CONTROL` y a BD-16): cuántos por ventana y por huella (HMAC de un correo, una IP o un navegador con su cuenta), y hasta cuándo espera. `identidad.tope_de_cupo` (catálogo): cuántos por ventana, cuánto se espera y desde qué fecha rige | Migración nueva; BD-05, BD-14, BD-16 y BD-18 en `02-base-de-datos.md` | RF-NEG-02, RNF-CFG-01 |
 | **Los números como datos.** Las claves de la tabla «Las claves», en dos catálogos del ERP: `identidad.regla_de_entrada` (clave y valor) e `identidad.tope_de_cupo`. `identidad.rol_sin_codigo` dice qué roles entran sin código: de fábrica, todos menos el dueño. El «De fábrica» de RF-NEG-02 dice lo mismo que las filas | Migración; `arquitectura/requerimientos/RF-NEG.md` | RF-NEG-02, RNF-CFG-01 |
-| **La bandeja del ERP y su cupo.** `control.envio_de_la_entrada` (control) guarda cada correo de la entrada: el motivo (código o aviso), la cuenta a quien va, el código al que pertenece, su parte cifrada, la situación (por enviar, enviado, no salió o cancelado), los intentos, el próximo intento y el id de Resend. No guarda el correo: sale de la cuenta al enviar. Cuenta lo enviado por día UTC y dice cuándo se pasa del aviso | Migración nueva; `TABLAS_DE_CONTROL`; BD-16 | RF-NEG-02, RNF-CFG-01 |
-| **La sesión respeta el cambio de contraseña.** `control.sesion` suma `credencial_verificada_en`, y un disparador propio del ERP rechaza una sesión verificada antes de la contraseña vigente. `identidad.cerrar_sesiones_de(cuenta, sistema)` cierra todas las de una cuenta en un sistema | Una migración común (la columna y la función) y una del ERP (el disparador); `destinos.ts`, `deriva.ts` y la regla 6 de BD-15 | RF-NEG-02 |
+| **La bandeja del ERP y su cupo.** `control.envio_de_la_entrada` (control) guarda cada correo de la entrada: el motivo (código o aviso), la cuenta a quien va, el código al que pertenece, su parte cifrada (el código, el navegador y la hora; `[personal]`), la situación (por enviar, enviado, no salió o cancelado), los intentos, el próximo intento y el id de Resend (`[personal]`). La parte cifrada y el id se vacían al terminar. No guarda el correo: sale de la cuenta al enviar. Los correos del día son sus filas encoladas en ese día UTC: no hace falta otra tabla para el cupo | Migración nueva; `TABLAS_DE_CONTROL`; BD-16 | RF-NEG-02, RNF-CFG-01 |
+| **La sesión respeta el cambio de contraseña.** `control.sesion` suma `credencial_id`: con qué fila de `control.contrasena` se comprobó, y vacía si entró con Google. Un disparador propio del ERP rechaza la sesión si esa ya no es la vigente. `identidad.cerrar_sesiones_de(cuenta, sistema)` cierra todas las de una cuenta en un sistema | Una migración común (la columna y la función) y una del ERP (el disparador); `destinos.ts`, `deriva.ts` y la regla 6 de BD-15 | RF-NEG-02 |
 | **Las puertas de la entrada** (tabla de abajo). Exigen la llave del portero del sistema y toman un candado por cuenta o por huella | La misma migración | RF-NEG-02, RF-NEG-01 |
-| **Abrir el negocio sin Google.** La puerta `identidad.abrir_negocio_sin_google` y la ruta `POST /api/acceso/sin-google`: con el enlace vigente, nacen en una transacción la cuenta, con el nombre que escribe, y su negocio. Sin contraseña y sin sesión. Después, `/acceso` la lleva a crear su contraseña en la entrada | Migración del registro; `modulos/identidad/servidor/`; `aplicaciones/web/` (`/acceso`) | RF-NEG-01 |
+| **Abrir el negocio sin Google.** La puerta `identidad.abrir_negocio_sin_google` y la ruta `POST /api/acceso/sin-google`: con el enlace vigente, nacen en una transacción la cuenta, con el nombre que escribe, y su negocio. Sin contraseña y sin sesión. Usa la misma función del servidor que `POST /api/acceso/{id}/negocio`, con los mismos datos. Cuando su tienda está lista, el ERP le envía «Su tienda está lista», y crea su contraseña en la entrada | Migración del registro; `modulos/identidad/servidor/`; `aplicaciones/web/` (`/acceso`) | RF-NEG-01 |
 | **La contraseña en el servidor.** Normalizar y contar (en `dominio`, para que la pantalla cuente igual), las frases que no valen, scrypt, el cifrado y la comparación en tiempo constante | `modulos/identidad/dominio/contrasena.ts`, `servidor/contrasena.ts`, `servidor/limites.ts` | RF-NEG-02, RNF-SEG-03 |
 | **Las robadas.** `RevisorDeFiltraciones`: Pwned Passwords con relleno y tiempo máximo, uno falso y uno apagado | `servidor/filtraciones.ts`; `arquitectura/consultas/destinatarios.json` | RNF-SEG-03, RNF-PRI-03 |
 | **Las huellas y la cookie del navegador.** Llaves por HKDF, HMAC del correo y de la IP (una IPv6 por su /64), el código parejo y `__Host-coddvisor-gestion-navegador` | `servidor/huellas.ts` | RF-NEG-02 |
 | **El complemento de Better Auth.** Cuatro rutas en `/api/auth/correo/`, con sus contratos Zod; crea la sesión por los ganchos de «Entrar con Google». `EntradaDeLaAplicacion` suma `contrasena`, opcional | `servidor/entrada-con-contrasena.ts`, `contratos/correo.ts`, `servidor/autenticacion.ts`, `aplicaciones/servidor/src/gestion.ts` | RF-NEG-02, RF-NEG-01, EX-04 |
-| **Los correos.** El código (equipo nuevo, o elegir la contraseña) sale al responder, y la bandeja lo reintenta si Resend falla. El aviso de que la contraseña cambió o es nueva va por la bandeja, que es la del ERP. El navegador se describe desde el agente del pedido, en `dominio` | `servidor/`, `dominio/navegador.ts`, el catálogo | RF-NEG-02, RNF-PRI-03 |
+| **Los correos.** El código (equipo nuevo, o elegir la contraseña) sale al responder, y la bandeja lo reintenta si Resend falla. Los avisos (la contraseña cambió o es nueva, y «Su tienda está lista») van por la bandeja, que es la del ERP. El navegador se describe desde el agente del pedido, en `dominio` | `servidor/`, `dominio/navegador.ts`, el catálogo | RF-NEG-02, RNF-PRI-03 |
 | **Lo que dice la entrada.** `GET /api/entrada` suma el largo, las cifras, los minutos y la espera. `control.entrada_por_dia` suma resultados: entró con contraseña, pidió código, confirmó un navegador, pidió su contraseña, la cambió, quedó frenada, robada, sin revisar, correo no disponible | Rutas de «Entrar con Google»; migración | RNF-CFG-01, RF-NEG-02 |
-| **Lo vencido se limpia, y lo olvidado se vacía.** `identidad.limpiar_la_entrada`, para un trabajo diario del ERP, e `identidad.olvidar_la_entrada(cuenta)`, que va a llamar la ficha | Migración; los trabajos del ERP, cuando el paso 11 los cree | RF-NEG-02 |
+| **Lo vencido se limpia, y lo olvidado se vacía.** `identidad.limpiar_la_entrada` (con `-- contraer:`, porque borra cupos), para un trabajo diario del ERP, e `identidad.olvidar_la_entrada(cuenta)`, que va a llamar la ficha | Migración; los trabajos del ERP, cuando el paso 11 los cree | RF-NEG-02 |
 | **La vigía.** Avisa al equipo cuando los correos del día pasan del aviso del cupo | La vigía del ERP, con la pieza de `aplicaciones/servidor/src/vigia.ts` | RF-NEG-02, RNF-CFG-01 |
 | **Componentes del catálogo**, cada uno con su historia y su prueba: `CampoDeContrasena`, `CampoDeCodigo`, `Separador` y la espera del `Boton` | `paquetes/ui-recetas/`, `paquetes/ui-web/` | EX-10, EX-18 |
 | **La web.** `/entrar` con sus pasos: entrar, código, recuperar o crear, contraseña nueva. En `/acceso`, abrir el negocio sin Google | `aplicaciones/web/src/entrada/`, `aplicaciones/web/` | RF-NEG-01, RF-NEG-02, EX-04, EX-10, EX-12, EX-18 |
@@ -200,7 +202,8 @@ Son claves nuevas: ninguna reusa `identidad.intentos_del_segundo_paso` ni
 `identidad.regla_de_entrada` es un catálogo del ERP con la misma forma que
 `identidad.regla`, que es del registro y desde aquí no se puede llenar. (Cambio del
 22-dic-2026: antes iban ahí, y había una reserva de 30 correos para códigos, que ya no
-hace falta: decisión 17.)
+hace falta: decisión 17.) Cuando la ficha resuelva cómo recibe el ERP las filas de
+`identidad.regla`, los dos catálogos se juntan en uno.
 
 Los días de los cupos de correo se cuentan por el día UTC, que es el del proveedor de
 correo. Los demás límites, como los 3 segundos que se espera a Pwned Passwords, son
@@ -212,20 +215,22 @@ límites técnicos con nombre en `servidor/limites.ts`.
 |---|---|---|
 | `POST /api/auth/correo/entrar` | correo, contraseña | 200 y la sesión; 200 `{ falta: "codigo", minutos, esperaSegundos }`; 401 «no coinciden»; 429 frenada, con los minutos; 503 si falta un código y el correo no puede salir; el error de acceso de «Entrar con Google» si no tiene el sistema |
 | `POST /api/auth/correo/confirmar` | correo, código, `op_id` | 200 y la sesión; 400 «ese código no vale», una sola frase para todo caso |
-| `POST /api/auth/correo/pedir-codigo` | correo, para qué (navegador o contraseña), `op_id` | 202 `{ minutos, esperaSegundos }` siempre; 429 con la espera, igual para cualquier correo; 503 si el correo no puede salir, igual para cualquier correo |
+| `POST /api/auth/correo/pedir-codigo` | correo, para qué (otro para el navegador, o elegir la contraseña), `op_id` | 202 `{ minutos, esperaSegundos }` siempre; 429 con la espera, igual para cualquier correo; 503 si el correo no puede salir, igual para cualquier correo |
 | `POST /api/auth/correo/contrasena` | correo, código, contraseña nueva, `op_id` | 200 y la sesión; 400 código; 422 corta, larga, frase de ejemplo o robada; 503 revisor caído |
-| `POST /api/acceso/sin-google`, en el servidor del registro que diga la ficha | la huella del enlace, el nombre de la persona, el del negocio, la versión del aviso que vio, `op_id` | 200 sin sesión; 404 si el enlace no vale (la misma respuesta que `ver`); 409 si ese correo ya tiene cuenta, con cómo seguir; 422 un nombre vacío o muy largo |
+| `POST /api/acceso/sin-google`, en el servidor del registro que diga la ficha | la huella del enlace, el nombre de la persona y lo mismo que `POST /api/acceso/{id}/negocio`: el nombre del negocio, el plan, la situación, `comoConocio`, la versión del aviso y `op_id` | 200 sin sesión, también si esa invitación ya abrió su negocio por aquí, aunque cambie el `op_id`; 404 si el enlace no vale (la misma respuesta que `ver`); 409 si ese correo ya tiene cuenta, con cómo seguir; 422 un nombre vacío o muy largo |
 
 | Puerta | Qué hace |
 |---|---|
 | `identidad.empezar_entrada` | Revisa los frenos. Si dejan pasar, devuelve la huella cifrada, o nada si no hay cuenta o no tiene contraseña, y si este navegador ya es conocido por esa cuenta |
 | `identidad.terminar_entrada` | Anota el fallo en sus cupos o, si acertó, decide si hace falta un código: lo crea, reusa el pendiente y lo encola. Si no hace falta, renueva `conocido_hasta` |
-| `identidad.pedir_codigo` | Anota los cupos para cualquier correo. Si la cuenta tiene el sistema, reemplaza el código anterior y lo encola |
+| `identidad.pedir_codigo` | Anota los cupos para cualquier correo. Para elegir la contraseña, si la cuenta tiene el sistema, reemplaza el código anterior de ese navegador y lo encola. Para el navegador, solo reemplaza uno que nació al acertar la contraseña ahí; si no lo hay, no encola nada |
 | `identidad.confirmar_navegador` | Usa el código en una sola sentencia y confirma el navegador |
 | `identidad.cambiar_contrasena_con_codigo` | Usa el código y guarda la contraseña. Cierra las sesiones de la cuenta en el sistema, con `identidad.cerrar_sesiones_de`; olvida sus navegadores, confirma este, cancela los demás códigos y encola el aviso |
-| `identidad.abrir_negocio_sin_google`, en el registro | Con una invitación al sistema vigente y un correo sin cuenta, crea en una transacción la cuenta, con su nombre y el correo invitado, y su negocio, con la misma pieza de `usar_invitacion_al_sistema`. La invitación queda usada. No abre sesión ni toca una cuenta que ya existe |
-| `identidad.limpiar_la_entrada` | El trabajo diario: borra los cupos vencidos y vacía los códigos y los navegadores viejos |
-| `identidad.olvidar_la_entrada` | Vacía la contraseña, los navegadores, los códigos y los envíos de una cuenta. La llama la puerta de olvidar de la ficha |
+| `identidad.abrir_negocio_sin_google`, en el registro | Con una invitación al sistema vigente y un correo sin cuenta, crea en una transacción la cuenta, con su nombre y el correo invitado, y su negocio, con la misma pieza de `usar_invitacion_al_sistema`. La invitación queda usada. Repetirla devuelve el mismo negocio. No abre sesión ni toca una cuenta que ya existe |
+| `identidad.tomar_envios_de_la_entrada` y `identidad.anotar_envio_de_la_entrada` | Toman un envío pendiente con `for update skip locked`, con su parte cifrada, y anotan cómo terminó. Las usan el servidor del ERP, al responder, y los trabajos, al reintentar. Tienen la misma forma que `correos_por_enviar` y `anotar_envio` de «Dar acceso» |
+| `identidad.puede_salir_un_codigo` | Dice si queda cupo y si Resend no viene fallando (decisión 12) |
+| `identidad.limpiar_la_entrada` | El trabajo diario: borra los cupos vencidos y vacía los códigos, los envíos y los navegadores viejos |
+| `identidad.olvidar_la_entrada` | Con el candado de la cuenta, vacía su contraseña, sus navegadores, sus códigos y sus envíos. La llama la puerta de olvidar de la ficha |
 
 ### Las llaves del servidor
 
@@ -233,7 +238,7 @@ límites técnicos con nombre en `servidor/limites.ts`.
 |---|---|---|
 | `GESTION_ENTRADA_SECRETO` | Propia | De ella salen, por HKDF, las llaves de las huellas de correos e IP, la del código y la que cifra el código en la bandeja |
 | `CONTRASENAS_LLAVE` | Propia. Nunca se carga en el proyecto de Talento | Cifra la huella de cada contraseña. (Cambio del 22-dic-2026: antes decía «Compartida») |
-| La llave de Resend del ERP, con su remitente | Propias: otro equipo de Resend, otro subdominio y otro cupo que las invitaciones y que la comunidad | Con una llave compartida, quien tome el servidor de Talento gastaría los correos del día o mandaría «su código» desde el remitente de verdad. La crea un administrador en el paso 11 y comprueba que el cupo sea aparte |
+| `GESTION_CORREO_LLAVE` y `GESTION_CORREO_REMITENTE` | Propias. Las de las invitaciones, que viven junto a Talento, se llaman `ACCESO_CORREO_*`, para que nadie las cruce: otro equipo de Resend, otro subdominio y otro cupo que las invitaciones y que la comunidad | Con una llave compartida, quien tome el servidor de Talento gastaría los correos del día o mandaría «su código» desde el remitente de verdad. La crea un administrador en el paso 11 y comprueba que el cupo sea aparte |
 
 **Lo que el negocio cambia:** nada. RF-NEG-02 es igual en toda tienda.
 
@@ -380,9 +385,17 @@ Auth.**
     servidor: con la base en la mano no se prueba el millón.
   - **De qué es:** cada código es de una cuenta, un navegador y un para qué (confirmar el
     navegador o elegir la contraseña). Vale 10 minutos y una vez.
-  - **Si se pide otro:** el anterior queda reemplazado. Si ya hay uno pendiente para ese
-    navegador (la dueña recargó la página), no sale otro: la pantalla dice que ya se
-    envió.
+  - **El de confirmar el navegador nace solo al acertar la contraseña,** en ese mismo
+    navegador (`terminar_entrada`). «Pedir otro» reemplaza uno nacido así. Si no lo hay,
+    responde lo mismo de siempre y no sale nada. (Cambio del 22-dic-2026: el plan no lo
+    decía. Quien leyera el buzón habría entrado sin contraseña, sin cerrar ninguna sesión y
+    sin que saliera ningún aviso: más que el riesgo aceptado en la decisión 10.)
+  - **Si se pide otro:** el anterior de ese navegador queda reemplazado; el de otro
+    navegador, no, porque así un extraño le anularía el suyo a la dueña. Si ya hay uno
+    pendiente (la dueña recargó la página), no sale otro. La espera y el «ya se envió» se
+    cuentan por la huella del correo con el navegador, tenga cuenta o no: dos pedidos
+    seguidos responden igual para cualquier correo. (Cambio del 22-dic-2026: el plan no
+    decía ninguna de las dos cosas.)
   - **Confirmar** es una sentencia que traba la fila: revisa que esté pendiente, vigente,
     de ese navegador y con intentos, y después compara. Si falla suma el intento; si
     acierta lo marca usado. Al quinto equivocado queda agotado, y ni el correcto lo abre.
@@ -435,17 +448,23 @@ tope de 100 al día).
     contraseña nueva.
   - Primero se revisa la contraseña: largo, frases y robadas. Si no sirve, el código no
     se toca.
-  - Después, en una transacción con el candado de la cuenta: se usa el código y se
-    guarda la contraseña; se cierran todas las sesiones de la cuenta en el sistema; se
-    olvidan sus navegadores y se confirma este; se cancelan sus otros códigos y se encola
-    el aviso.
+  - Después, en una transacción con el candado de la cuenta
+    (`identidad.trabar_gente_y_sesiones_de`): se usa el código y se guarda la contraseña; se
+    cierran todas las sesiones de la cuenta en el sistema; se olvidan sus navegadores y se
+    confirma este; se cancelan sus otros códigos y se encola el aviso.
   - Lo que tenga abierto en Talento lo cierra la ficha por su camino de vuelta, unos
     minutos después. (Cambio del 22-dic-2026: antes se cerraba en la misma transacción,
     con una sola base.)
   - Al final nace la sesión. Repetir con el mismo `op_id` devuelve lo mismo y crea la
-    sesión perdida.
-  - Una entrada verificada con la contraseña vieja que termina después no deja sesión:
-    `credencial_verificada_en` y el disparador lo impiden.
+    sesión perdida, pero solo desde ese navegador, mientras el código seguiría vigente y si
+    esa contraseña es todavía la vigente. (Cambio del 22-dic-2026: el plan no ponía límite, y
+    un código ya usado habría abierto otra sesión días después.)
+  - Una entrada comprobada con la contraseña vieja que termina después no deja sesión. La
+    sesión dice con qué contraseña se comprobó (`credencial_id`), y el disparador la rechaza
+    si ya no es la vigente. El disparador toma él mismo el candado de la cuenta antes de
+    mirar: los disparadores corren por orden alfabético, y no puede contar con que el de
+    «Entrar con Google» ya lo tomó. (Cambio del 22-dic-2026: antes comparaba una fecha. Una
+    comparación que empezó antes del cambio y terminó después habría pasado.)
 - Se descartó: no entrar al terminar, como sugiere OWASP, porque lo decidió la
   especificación; y no cerrar nunca las de Talento, porque la contraseña no lo abre pero
   una sesión robada ahí seguiría viva.
@@ -497,8 +516,8 @@ correo probado.**
   salir ahora: si Resend no viene fallando y si queda cupo para códigos. Si no, en
   pedir un código responde 503 para cualquier correo, tenga cuenta o no; al entrar,
   solo cuando la contraseña acertó y falta el código, porque quien la ve ya la sabía.
-  El texto es «No pudimos enviar códigos en este momento. Entre con Google
-  o inténtelo en unos minutos». Siguen entrando el navegador confirmado, el vendedor y
+  El texto es «No pudimos enviar códigos en este momento. Si usa Google, entre por ahí. Si
+  no, inténtelo en unos minutos». Siguen entrando el navegador confirmado, el vendedor y
   Google. El aviso de cambio no tiene apuro: espera y se reintenta un día.
 - Se descartó: aceptar el pedido y dejarla esperando un código que no llegará; y
   decirlo solo si el correo tiene cuenta.
@@ -513,7 +532,8 @@ correo probado.**
   - **Los pasos** son direcciones de la misma ruta (`?paso=codigo`, `recuperar`,
     `nueva`): «atrás» vuelve un paso con el correo en su sitio.
   - **El correo** vive en la memoria y en el `sessionStorage` de la pestaña, y sobrevive
-    al viaje a Google. La contraseña y el código viven solo en la memoria.
+    al viaje a Google. Nunca va en la dirección de la página: quien llega desde `/acceso`,
+    que puede vivir en otra dirección, lo escribe otra vez. La contraseña y el código viven solo en la memoria.
   - **El gestor de contraseñas:** `autocomplete="username"` en el correo;
     `current-password` al entrar; `new-password`, con el correo escondido como
     `username`, al elegir. `passwordrules` con el mínimo que da el servidor.
@@ -536,14 +556,16 @@ correo probado.**
 - Se decidió:
   - Un trabajo diario de identidad borra los cupos cuya ventana y espera ya pasaron. Son
     huellas, como dice BD-18.
-  - El mismo trabajo vacía y deja `eliminado` los códigos de más de 30 días
+  - El mismo trabajo vacía y deja `eliminado` los códigos y los envíos de más de 30 días
     (`dias_de_los_codigos`).
   - El mismo trabajo vacía y deja `eliminado` los navegadores cuyas dos fechas vencieron:
     cada ventana privada suma una fila, y su huella es de una persona.
   - `identidad.olvidar_la_entrada` vacía la contraseña, los navegadores, los códigos y los
     envíos de la persona en el ERP. La llama la ficha al olvidarla. `identidad.olvidar_cuenta`
-    no cambia: vive en las dos bases y en la pública no hay nada de esto que vaciar.
-    (Cambio del 22-dic-2026.)
+    no cambia: vive en las dos bases y en la pública no hay nada de esto que vaciar. Toma el
+    candado de la cuenta, y las demás puertas miran la cuenta después de tomarlo: si no, un
+    código pedido en ese instante dejaría un dato de alguien ya olvidado. (Cambio del
+    22-dic-2026.)
   - Cambian a la vista, en la solicitud 1 (T24), con su revisión y su prueba:
     - BD-18, que dice hoy que esas huellas «las borra una migración de olvido» y que la
       regla cambia cuando las borre un trabajo;
@@ -569,7 +591,8 @@ correo probado.**
 - Se rompe si: alguien la pasa en Talento. No encuentra la puerta en su base, y una
   prueba lo comprueba.
 
-**16. El código sale al responder, y la bandeja es el respaldo** (DR, 12-dic-2026).
+**16. El código sale al responder, y la bandeja es el respaldo** (DR, 12-dic-2026; el
+22-dic-2026 cambia de quién es la bandeja).
 - Se decidió: la puerta deja el código, cifrado, en la bandeja del ERP
   (`control.envio_de_la_entrada`), en la misma transacción. El servidor responde y, justo
   después, intenta enviarlo (en el motor, con `EdgeRuntime.waitUntil`; en las pruebas, con
@@ -578,8 +601,11 @@ correo probado.**
   que salga dos veces. La parte cifrada se vacía al enviarse o al vencer el código. El
   asunto del correo nunca lleva el código. (Cambio del 22-dic-2026: antes usaba la bandeja
   de «Dar acceso», que vive en el registro.)
-- La bandeja no recibe los avisos de Resend (un rebote, una queja): nadie los miraría, y
-  la pantalla ya ofrece otro código tras la espera.
+- Son dos bandejas y un solo programa que envía, en `modulos/identidad/servidor/`: toma,
+  envía con `paquetes/correo` y anota, con las puertas de la base que le toque. Lo escribe
+  quien llegue primero, T20 o la T24 de «Dar acceso».
+- La del ERP no recibe los avisos de Resend (un rebote, una queja), desde el 22-dic-2026:
+  nadie los miraría, y la pantalla ya ofrece otro código tras la espera.
 - Se descartó, el 22-dic-2026: seguir con la bandeja del registro, porque con Talento caído
   ninguna dueña entraría desde un equipo nuevo, que es justo lo que dos bases evitan.
 - Se descartó: solo la bandeja, porque la vuelta de los trabajos tarda hasta 5 minutos y
@@ -594,9 +620,12 @@ de DR del 12-dic-2026).
 - Se decidió: el ERP tiene su propio equipo de Resend, con un cupo solo para códigos y
   avisos de la contraseña. El cupo del día (`correos_por_dia`, 100 en el plan gratis) y el
   aviso (`aviso_del_cupo_de_correos`, 80 %) son filas de `identidad.regla_de_entrada`, y el
-  día se cuenta en UTC, como el del proveedor. Al llegar al cupo no sale otro: pedir un
-  código responde lo de la decisión 12, y un aviso espera al día siguiente. Al pasar el
-  80 %, la vigía del ERP avisa al equipo (T34).
+  día se cuenta en UTC, como el del proveedor. Encolar toma un candado de ese
+  día y cuenta lo encolado, no solo lo enviado: con un solo lugar libre, dos dueñas a la
+  vez no encolan las dos. Al llegar al cupo no sale otro, y
+  pedir un código responde lo de la decisión 12. Los avisos salen solo hasta el 80 %, y
+  después esperan al día siguiente: lo que queda es de los códigos. Al pasar el 80 %, la
+  vigía del ERP avisa al equipo (T34).
 - Se descartó: la reserva de 30 correos para códigos, que cuidaba a las dueñas de una tanda
   de invitaciones, porque ya no comparten cupo. Con ella se va lo que decía la pestaña del
   equipo en Talento: esa base no ve los códigos, y una invitación ya no espera por ellos.
@@ -606,32 +635,53 @@ de DR del 12-dic-2026).
   sigue, y el cupo cambia con una fila.
 
 **18. Sin Google, primero nace el negocio y después se elige la contraseña** (cambia el
-22-dic-2026 la decisión de DR del 12-dic-2026; el nombre lo sigue escribiendo ella).
+22-dic-2026 la decisión de DR del 12-dic-2026; el nombre lo sigue escribiendo la dueña).
 - Se decidió:
-  - En `/acceso`, debajo de «Crear mi acceso con Google», la dueña puede tocar «No uso
-    Google». Escribe «¿Cómo se llama?» y el nombre de su negocio, y las dos cosas nacen en
-    una sola transacción del registro, con `identidad.abrir_negocio_sin_google`. Así no
-    existe nunca una cuenta sin Google, sin contraseña y sin negocio.
-  - Cuando el ERP confirmó que recibió el negocio, `/acceso` le ofrece crear su
-    contraseña y la lleva a la entrada. Ahí es el camino de siempre: un código a su correo
-    y la contraseña nueva (decisión 9). Quien cerró la página toca «Crear una contraseña»
-    en `/entrar`.
+  - **Los mismos pasos, y otra forma de probar quién es.** En `/acceso`, debajo de «Crear mi
+    acceso con Google», la dueña toca «No uso Google», escribe «¿Cómo se llama?» y sigue los
+    pasos de todas: el nombre del negocio, cómo conoció Coddvisor y su plan. Al terminar, el
+    pedido lleva el enlace en vez de la sesión. En el servidor, las dos rutas llaman a la
+    misma función, así que el negocio nace con el mismo plan, la misma situación y su origen
+    anotado (`llegada.anotar_nacimiento`). Mientras «Su plan» no exista, vale la regla de la
+    decisión 7 de «Dar acceso».
+  - **Nacen a la vez la cuenta y el negocio,** en una transacción del registro, con
+    `identidad.abrir_negocio_sin_google`. No existe nunca una cuenta sin Google, sin
+    contraseña y sin negocio.
+  - **Repetir no la deja afuera.** Si la red se corta, recarga o abre el enlace en otro
+    celular, recibe el mismo negocio, aunque cambie el `op_id`. El enlace de una invitación
+    que ya abrió su negocio por aquí no dice que pida otra: dice que ese negocio ya se
+    abrió, y cómo seguir.
+  - **El ERP le avisa cuando puede seguir.** Al recibir la primera ficha de una dueña sin
+    Google y sin contraseña, encola «Su tienda está lista» en su bandeja. El correo lleva la
+    dirección de `/entrar`, sin ningún pase. Ahí es el camino de siempre: un código y la
+    contraseña nueva (decisión 9). Así `/acceso` no le pregunta nada al ERP, y sirve también
+    a quien cerró la página.
   - **El enlace no abre ninguna sesión, no pone una contraseña y no actúa sobre una cuenta
-    que ya existe.** Si ese correo ya tiene cuenta, la pantalla le pide entrar con Google.
-    Lo que falta, cómo usa una segunda invitación quien no tiene Google, lo responde la
-    especificación de la ficha.
+    que ya existe.** Si ese correo ya tiene cuenta, la pantalla dice «Siga en la entrada con
+    su cuenta de siempre. Si no puede entrar o no ve su invitación, escríbanos». No dice de
+    qué es esa cuenta. Quien tenga el enlace reenviado igual entiende que existe una.
+  - **La cuenta nace con el correo dado por verificado,** porque la base lo exige y el
+    enlace llegó a ese buzón. Lo que dice la columna cambia a la vista: hoy es «si el
+    proveedor dice que está verificado». Nadie lo usa como prueba: para entrar o para poner
+    una contraseña hace falta el código, y «sumar Google a una cuenta» también lo va a pedir.
+  - **Antes de crear, se le avisa** a quien sí usa Google y toca «No uso Google» porque está
+    caído: desde entonces entra con contraseña, y su Google no le va a servir hasta que
+    exista «sumar Google a una cuenta».
   - Los candados van en el mismo orden que nacer, cancelar y vencer en «Dar acceso»: el de
     la invitación y después el de la cuenta.
-- Se descartó: elegir la contraseña en la misma pantalla, como decía este plan. El enlace
-  lo firma el registro: quien tome el servidor de Talento fabrica uno bueno al correo de
-  una dueña y le pone una contraseña a su cuenta. Además, la contraseña tendría que pasar
-  por ese servidor. También nacer la cuenta primero y el negocio después, porque la página
-  cerrada en el medio deja una cuenta con la que no se puede hacer nada; y usar lo que va
-  antes de la @, que pone «rosa.mery92» en la lista de su gente.
+- Se descartó:
+  - Elegir la contraseña en la misma pantalla, como decía este plan. El enlace lo firma el
+    registro: quien tome el servidor de Talento fabrica uno bueno al correo de una dueña y
+    le pone una contraseña a su cuenta. Además, la contraseña pasaría por ese servidor.
+  - Que `/acceso` espere en pantalla hasta que la tienda esté lista: no sirve a quien la
+    cierra, y le abre a una página sin sesión una pregunta sobre el ERP.
+  - Nacer la cuenta primero y el negocio después, porque la página cerrada en el medio deja
+    una cuenta con la que no se puede hacer nada. Y usar como nombre lo que va antes de la
+    @, que pone «rosa.mery92» en la lista de su gente.
 - Se rompe si: la ficha tarda. La dueña ya tiene negocio y todavía no puede elegir su
-  contraseña: `/acceso` le dice que su tienda se está preparando, y la alarma de la ficha
-  avisa al equipo. O si alguien reenvía el correo de la invitación: esa persona abre el
-  negocio, pero no entra, porque el código llega al buzón de la dueña.
+  contraseña: `/acceso` le dice que espere el correo, y la alarma de la ficha avisa al
+  equipo. O si alguien reenvía el correo de la invitación: esa persona abre el negocio, pero
+  no entra, porque «Su tienda está lista» y el código llegan al buzón de la dueña.
 
 **19. La contraseña vive solo en la base del ERP** (22-dic-2026; la respuesta fue «Solo en
 el sistema»).
@@ -667,7 +717,10 @@ Playwright; M, el servidor en la imagen del motor, como en «La web se publica s
 | RF-NEG-02 | Dos dueñas en un navegador: el código de una no lo reconoce para la otra, y ninguna pierde el suyo. El código de un navegador no sirve en otro | B, S |
 | RF-NEG-02 | Recargar con un código pendiente no manda otro correo. Pedir otro antes del minuto responde la espera | S |
 | RF-NEG-02 | El código sale al responder, sin esperar la vuelta de los trabajos; si Resend falla, la bandeja lo reintenta y sale una sola vez. La parte cifrada se vacía al enviarse o al vencer | S, M |
-| RF-NEG-02 | Con el cupo del día lleno no se encola otro código, y un aviso espera al día siguiente | B, S |
+| RF-NEG-02 | Con el cupo del día lleno no se encola otro código. Pasado el 80 %, un aviso espera al día siguiente y un código sale. Con un solo lugar libre, dos dueñas a la vez encolan uno | B, S, C |
+| RF-NEG-02 | Sin haber acertado la contraseña en ese navegador, pedir un código para confirmarlo no envía nada y ninguno abre la sesión. Pedir dos seguidos responde igual con cuenta y sin ella. El pedido de otro navegador no anula el suyo | B, S |
+| RF-NEG-02 | Repetir el `op_id` crea la sesión perdida en el mismo navegador y mientras el código seguiría vigente; después, no | B, S |
+| RF-NEG-02 | Olvidar a la persona mientras pide un código o cambia su contraseña no deja ningún dato suyo | C |
 | RF-NEG-02 | Recuperar cierra todas las sesiones de la cuenta en el sistema en la misma transacción, los demás navegadores vuelven a pedir código, este no, y sale un solo aviso aunque se repita el `op_id` | B, S |
 | RF-NEG-02 | Con la contraseña robada o el revisor apagado, el código no se gasta ni suma un intento, no se guarda nada, se dice y no se pierde lo escrito | S, W |
 | RF-NEG-02 | Con el correo apagado o el cupo de códigos lleno, la misma respuesta para cualquier correo, con Google a la mano. El navegador confirmado y el vendedor siguen entrando | S, W |
@@ -677,14 +730,14 @@ Playwright; M, el servidor en la imagen del motor, como en «La web se publica s
 | RF-NEG-02 | 15 letras con espacios valen y 14 no. La ñ y las tildes escritas de dos formas dan la misma. 129 no se acepta ni se corta. La frase de ejemplo, con mayúsculas o un punto, no vale, también si cambia en el catálogo; el correo tampoco | S |
 | RF-NEG-02 | La base guarda solo la huella cifrada con su versión, y copiada a otra cuenta no abre. La contraseña no es parámetro de ninguna consulta ni sale en ningún registro | B, S |
 | RF-NEG-02 | La sesión con contraseña nace como la de Google: del sistema, con su `vence_en`, sin renovarse, y negada a quien no tiene el sistema ni una invitación vigente | S |
-| RF-NEG-02 | Dos confirmaciones del mismo código a la vez dan una sola sesión. Diez fallos a la vez cuentan diez y frenan desde el quinto. Dos pedidos de código a la vez mandan un correo. La contraseña vieja mientras se recupera no deja sesión viva | C |
+| RF-NEG-02 | Dos confirmaciones del mismo código a la vez dan una sola sesión. Diez fallos a la vez cuentan diez y frenan desde el quinto. Dos pedidos de código a la vez mandan un correo. La contraseña vieja mientras se recupera no deja sesión viva, también si la comparación empezó antes del cambio y terminó después. Un código enviado al responder y en la vuelta de los trabajos sale una vez | C |
 | RF-NEG-02 | Una huella en la imagen del motor cabe en su CPU, y cuatro a la vez en su memoria | M |
 | RNF-SEG-03 | Una contraseña de la lista de robadas se rechaza. Solo salen cinco letras de la huella SHA-1, con relleno | S |
 | RNF-SEG-03 | Un código vencido no abre la sesión | B, S |
 | RF-NEG-01 | Google no responde: la pantalla lo dice, ofrece la contraseña, y el correo escrito sigue ahí | W |
-| RF-NEG-01 | Abrir el negocio sin Google: con una invitación vigente nacen en una transacción la cuenta, con el nombre que escribió, y su negocio, sin contraseña ni sesión. Vencida, usada o cancelada no crea nada. Si el correo ya tiene cuenta, no nace nada ni cambia nada de ella, y la pantalla dice cómo seguir | B, S, W |
+| RF-NEG-01 | Abrir el negocio sin Google: con una invitación vigente nacen en una transacción la cuenta, con el nombre que escribió, y su negocio, sin contraseña ni sesión, con el plan, la situación y el origen que eligió. Vencida o cancelada no crea nada. Repetida, con otro `op_id` o en otro celular, da el mismo negocio y dice cómo seguir. Si el correo ya tiene cuenta, no nace nada ni cambia nada de ella | B, S, W |
 | RF-NEG-01 | Dos aperturas a la vez desde la misma invitación dejan una cuenta y un negocio. Abrir mientras se cancela o vence deja una sola situación | C |
-| RF-NEG-01 | Esa dueña pide un código en la entrada cuando su tienda está lista, elige su contraseña y entra a su negocio | S, W |
+| RF-NEG-01 | Cuando su tienda está lista, a esa dueña le llega un solo correo que se lo dice, aunque la ficha llegue dos veces. Pide un código en la entrada, elige su contraseña y entra a su negocio | S, W |
 | RF-NEG-01 | En la base pública no existen las tablas de la contraseña, y sin `CONTRASENAS_LLAVE` el servidor de Talento arranca igual | B, S |
 | RF-NEG-01 | En Talento, las rutas de la contraseña responden 404 y las puertas no existen en su base. Sus pruebas pasan sin tocarlas | B, S |
 | RF-NEG-01 | Quien tiene contraseña y toca Google con ese correo lee por dónde entrar | S, W |
@@ -709,13 +762,28 @@ prueba.
   por cuenta y por huella, y la confirmación en una sola sentencia. Abrir el negocio sin
   Google toma el candado de la invitación, como nacer y cancelar. Lo prueban las carreras.
 - **El servidor de Talento tomado.** No encuentra ninguna contraseña ni su llave. Lo que sí
-  alcanza es el registro: puede cambiar el correo de una dueña, sumar un dueño a un negocio
-  o fabricar una invitación. Los dos primeros los frena la ficha, que no los da por buenos
-  hasta que se confirmen (su punto 9); mientras eso no exista, no entra ningún negocio. Con
-  la invitación solo nace un negocio nuevo y vacío.
+  alcanza es el registro: puede cambiar el correo de una dueña, agregarle otra cuenta de
+  Google, sumar a cualquier integrante (que ni siquiera necesita código si no es dueño),
+  hacerlo antes de que salga la primera ficha, pedir que se olvide a alguien o fabricar una
+  invitación. Las confirmaciones de la ficha (sus puntos 9 y 10) lo reducen, no lo eliminan;
+  solo separar las cuentas lo resuelve. Si el ERP recibe a su primer negocio con una ficha
+  mandada a mano, esas confirmaciones no existen, y hay que decirlo ese día. Con la
+  invitación solo nace un negocio nuevo y vacío.
 - **Entre el negocio y la contraseña.** La dueña sin Google puede quedar un rato con su
-  negocio abierto y sin poder entrar. `/acceso` se lo dice, y no le ofrece un código que no
-  va a llegar.
+  negocio abierto y sin poder entrar. `/acceso` le dice que espere el correo, y la entrada
+  repite, igual para cualquier correo, que quien acaba de abrir su negocio lo espere. Si
+  nunca crea su contraseña, su cuenta queda sin usar: qué se hace con ella es de la ficha.
+- **Un extraño que gasta sus códigos.** Quien sepa el correo de una dueña puede pedir los 10
+  del día desde una sola dirección de internet. Ella sigue entrando desde sus navegadores
+  confirmados y con Google, pero quien no usa Google no entra desde un equipo nuevo hasta el
+  día siguiente. Ya estaba así con los topes de RF-NEG-02, y pesa más ahora que la primera
+  entrada depende de un código. No se cambian esos números aquí: se mira en el conteo de
+  «quedó frenada» y, si pasa, se cuentan aparte los pedidos de cada navegador.
+- **Restaurar el ERP a una hora anterior.** Vuelven las contraseñas de esa hora, también una
+  que se cambió porque la robaron, con sus navegadores confirmados. Cerrar las sesiones no
+  alcanza: hay que olvidar los navegadores y pedirle un código a cada persona en su próxima
+  entrada, tenga el rol que tenga. Es parte de cómo se restaura (el punto 6 de la ficha y el
+  paso 13).
 - **La computadora compartida.** Si Rosa guarda su contraseña en el navegador del local,
   que ya está confirmado, cualquiera ahí entra como ella sin código durante 30 días. El
   código frena a quien está lejos, no a quien está en su mostrador. La pantalla de
@@ -766,26 +834,33 @@ prueba.
 
 | Solicitud | Qué trae | Espera a |
 |---|---|---|
-| 1. La base y el servidor | Las tablas, los catálogos, las puertas, los topes, la bandeja y su cupo, la contraseña, las robadas, el complemento, los correos, la limpieza y los documentos (T1 a T9, T11 a T17 y T19 a T25) | Este plan en `main` y la solicitud 1 de «Entrar con Google», que ya está. T20 y T23, a `paquetes/correo`. T25, al aviso de privacidad de la T26 de «Entrar con Google» |
-| 2. La web | Los componentes, los textos y los pasos de `/entrar` (T26 a T31, T33 y T35 a T37) | La 1 y `/entrar`, la T24 de «Entrar con Google». T26 a T28 no esperan a nadie |
-| 3. Abrir el negocio sin Google | La puerta y la ruta del registro, y lo que suma `/acceso` (T10, T18 y T32) | La ficha (pasos 9 y 12), y las solicitudes 1a, 2b y 3 de «Dar acceso» |
-| 4. La vigía | El aviso del cupo del día (T34) | La 1 y el paso 11 |
+| 1. La base y el servidor | Las tablas, los catálogos, las puertas, los topes, la bandeja y su cupo, la contraseña, las robadas, el complemento, la medida en el motor, la limpieza, la vigía y los documentos (T1 a T9, T11 a T17, T19, T21 a T25 y T34). Los correos, con el correo falso | Nadie: este plan en `main` y la solicitud 1 de «Entrar con Google», que ya está |
+| 2. Los correos y la web | Los correos de verdad, los componentes, los textos, el aviso de privacidad y los pasos de `/entrar` (T20, T26 a T31, T33 y T35 a T37) | La 1; `paquetes/correo`, de «Dar acceso»; y `/entrar` y el aviso de privacidad, las T24 y T26 de «Entrar con Google». T26 a T28 no esperan a nadie |
+| 3. Abrir el negocio sin Google | La puerta y la ruta del registro, el correo «Su tienda está lista» y lo que suma `/acceso` (T10, T18 y T32) | La ficha (pasos 9 y 12), y las solicitudes 1a, 2b y 3 de «Dar acceso». T10 sola espera únicamente a sus T13 y T14 |
 
-(Cambio del 22-dic-2026: eran dos. Se partió lo que espera a la ficha, para que no frene a
-lo demás. Mientras la 3 no esté, quien no usa Google no puede abrir su negocio, y quien
-entró con Google ya puede crear su contraseña.)
+(Cambio del 22-dic-2026: eran dos. Se partieron para que lo que espera a otros no frene a
+la primera, que se puede unir entera. Mientras la 3 no esté, quien no usa Google no puede
+abrir su negocio, y quien entró con Google ya puede crear su contraseña.)
+
+**Antes del primer correo a una persona de verdad,** en el paso 11: el aviso de privacidad
+publicado nombra a Resend y lo que recibe, y está hecho el trámite del banco de datos por el
+envío fuera del país, el mismo que pide «Dar acceso» (su decisión 13).
 
 ## Lo que esto le cambia a otras funciones
 
-- **«Entrar con Google»:** `control.sesion` suma `credencial_verificada_en` y, en el ERP,
+- **«Entrar con Google»:** `control.sesion` suma `credencial_id` y, en el ERP,
   un segundo disparador que la revisa; el suyo no cambia; `GET /api/entrada` suma los
   números de la contraseña; `control.entrada_por_dia` suma resultados; `/entrar` lleva el
   formulario bajo la línea «o»; en el sistema, `account_not_linked` cambia de texto; y
   «Salir» no borra la cookie del navegador.
 - **«Dar acceso por invitación»:** `/acceso` suma «No uso Google», con su puerta, que usa
-  por dentro la misma pieza de `usar_invitacion_al_sistema`. No le toca la bandeja, el cupo
-  ni la pestaña del equipo. La lista de RNF-PRI-03 dice que Resend recibe también los
+  por dentro la misma pieza de `usar_invitacion_al_sistema`, y lo que lee quien abre un
+  enlace que ya abrió su negocio así. No le toca la bandeja, el cupo ni la pestaña del
+  equipo. Sus llaves del correo pasan a llamarse `ACCESO_CORREO_*`. La lista de RNF-PRI-03 dice que Resend recibe también los
   códigos y los avisos.
+- **«De dónde llega cada negocio» y «Medios de cobro»:** la pregunta y «Su plan» van también
+  en el camino sin Google, porque las dos rutas usan la misma función. Su T17 y su T19, y la
+  T17 de «Medios de cobro», lo prueban si T18 y T32 ya están; si no, lo prueban T18 y T32.
 - **Talento:** una dueña que abrió su negocio sin Google no entra a Talento con su
   Google (`account_not_linked`) hasta que exista «sumar Google a una cuenta».
 - **`empleo`:** no cambia. Olvidar a la persona en el ERP es de la ficha, que llama a
@@ -802,8 +877,8 @@ entró con Google ya puede crear su contraseña.)
   `control.contrasena` y `control.navegador_reconocido`.
 - **Las bases:** BD-05 (borrar los cupos vencidos), BD-09 (sellos vacíos sin sesión),
   BD-14 (un rol de puertas que borra, cerrado a una función y una tabla), BD-15 (la regla
-  6: lo que aquí es del ERP dentro de `control` e `identidad`, y `control.sesion` en lo
-  común), BD-16 (las cinco tablas de control) y BD-18 (un trabajo borra las huellas), en la
+  6: lo que aquí es del ERP dentro de `control` e `identidad`, y `control.sesion` y
+  `control.entrada_por_dia` en lo común), BD-16 (las cinco tablas de control) y BD-18 (un trabajo borra las huellas), en la
   solicitud 1 del código, cada una con su revisión y su prueba.
 
 ## Skills y revisores
