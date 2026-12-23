@@ -566,7 +566,8 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 
 ## Cuando un aviso termina (R8, 20-dic-2026)
 
-Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
+Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Primero, lo que suma la
+solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
 
 - **Una sola regla de lectura.** `empleo.postulacion_a_la_vista(situacion,
   estado, vence_en del aviso, corregir_hasta)` dice cómo se lee una
@@ -611,9 +612,44 @@ Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
   reemplaza la firma sin `desde` (BD-14): si la postulación ya no está como
   la vio, no hace nada y responde cómo está; lo que se lee cerrado conserva
   su situación y se quita de la lista con `quitada_en`.
-- **Pendiente para la solicitud 5.** El contrato del servidor y la web
-  todavía no conocen `aviso_cerrado` ni `aviso_vencido` en la lista de
-  situaciones: la base ya entrega la lectura, la pantalla la muestra después.
+
+### Cerrar con motivo (R8, solicitud 3, 22-dic-2026)
+
+- **Una sola consulta cuenta y cierra.** `empleo.esperan_respuesta(negocio,
+  aviso, ahora)` dice quiénes siguen esperando. La usan
+  `empleo.vista_del_cierre(aviso)`, lo que se muestra antes de confirmar, y
+  `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`. El número cuenta solo a
+  quienes el negocio ve: contar a quien lo bloqueó delataría el bloqueo. El
+  cierre les llega a todas.
+- **Dos motivos.** `termino`: cada enviada pasa a `aviso_cerrado` con su paso
+  dado por `aviso`, y deja libre su cupo. `corregir`: nadie recibe nada y se
+  fija `corregir_hasta` (`empleo.plazo_para_corregir`, nunca después del
+  vencimiento). `termino` sobre uno que se corrige lo termina. Si el aviso ya
+  no está como se vio, o lo retiró el equipo, no hace nada y responde
+  `yaEstaba`. La firma vieja, sin motivo, se eliminó (BD-14).
+- **El orden de los candados.** `cerrar_aviso` toma el del negocio, el aviso,
+  la cara pública y después las postulaciones, por id. `postular` traba la
+  cara pública con `for share of p`, nunca la opción. Ninguna puerta traba una
+  postulación antes que la cara pública y después la cara pública: se
+  trabarían entre sí. `responder` mira si ya se lee cerrada antes de comparar
+  la versión, para no decir que respondió otra persona.
+- **Me interesa sigue.** `empleo.el_proceso_sigue(negocio, aviso)` es la única
+  regla para proponer, aceptar y entregar el celular: el RUC activo y habido
+  en su última consulta, sin retiro del equipo y sin espera de su revisión.
+  No mira la situación del aviso, que pierde su historia: cerrar uno pausado
+  por el RUC lo deja cerrado. `trabajo_negocios_por_revisar` mira también el
+  RUC de los negocios con alguien en Me interesa.
+- **La entrevista recuerda su local.** `empleo.entrevista.establecimiento_id`
+  se llena al proponerla y no cambia. La dirección, el distrito, el huso y la
+  regla de la primera entrevista salen de ahí
+  (`empleo.lugar_de_la_entrevista`,
+  `empleo.motivo_sin_en_local_de_la_entrevista`), no del local que el aviso
+  tenga ahora.
+- **Las rutas.** `GET /api/talento/avisos/{id}/cierre` y
+  `POST /api/talento/avisos/{id}/cerrar` con `opId`, `motivo` y `desde`. Las
+  dos piden el permiso de publicar en su local y no se guardan en caché. La
+  web manda `termino` hasta que llegue su diálogo (solicitud 5), y ya sabe
+  decir `aviso_cerrado` y `aviso_vencido`.
 
 ## Retirar y bloquear cortan el acceso (R28, 22-dic-2026)
 

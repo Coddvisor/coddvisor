@@ -18,6 +18,8 @@ export const PARA_LA_PERSONA: Situaciones = {
   esta_vez_no: "talento.situacion_persona.esta_vez_no",
   retirada: "talento.situacion_persona.retirada",
   olvidada: "talento.situacion_persona.olvidada",
+  aviso_cerrado: "talento.situacion_persona.aviso_cerrado",
+  aviso_vencido: "talento.situacion_persona.aviso_vencido",
 };
 
 export const PARA_EL_NEGOCIO: Situaciones = {
@@ -27,6 +29,8 @@ export const PARA_EL_NEGOCIO: Situaciones = {
   esta_vez_no: "talento.situacion_negocio.esta_vez_no",
   retirada: "talento.situacion_negocio.retirada",
   olvidada: "talento.situacion_negocio.olvidada",
+  aviso_cerrado: "talento.situacion_negocio.aviso_cerrado",
+  aviso_vencido: "talento.situacion_negocio.aviso_vencido",
 };
 
 type Pasos = Readonly<Record<PasoDeLaLinea, string>>;
@@ -39,6 +43,8 @@ export const EN_LA_LINEA: Pasos = {
   esta_vez_no: "talento.eventos.esta_vez_no",
   retirada: "talento.eventos.retirada",
   olvidada: "talento.eventos.olvidada",
+  aviso_cerrado: "talento.eventos.aviso_cerrado",
+  aviso_vencido: "talento.eventos.aviso_vencido",
   entrevista_propuesta: "talento.eventos.entrevista_propuesta",
   entrevista_aceptada: "talento.eventos.entrevista_aceptada",
   entrevista_realizada: "talento.eventos.entrevista_realizada",
@@ -53,21 +59,26 @@ export const EN_LA_LINEA_DEL_NEGOCIO: Pasos = {
   esta_vez_no: "talento.eventos_negocio.esta_vez_no",
   retirada: "talento.eventos_negocio.retirada",
   olvidada: "talento.eventos_negocio.olvidada",
+  aviso_cerrado: "talento.eventos_negocio.aviso_cerrado",
+  aviso_vencido: "talento.eventos_negocio.aviso_vencido",
   entrevista_propuesta: "talento.eventos_negocio.entrevista_propuesta",
   entrevista_aceptada: "talento.eventos_negocio.entrevista_aceptada",
   entrevista_realizada: "talento.eventos_negocio.entrevista_realizada",
   entrevista_cancelada: "talento.eventos_negocio.entrevista_cancelada",
 };
 
+/** Quién cancela una entrevista: un aviso que termina no cancela ninguna (RF-TAL-23). */
+type QuienCancela = Exclude<EventoDePostulacion["quien"], "aviso">;
+
 /** Quién canceló la entrevista, dicho a la persona. Coddvisor, al retirar un aviso reportado. */
-const CANCELADA_PARA_LA_PERSONA: Readonly<Record<EventoDePostulacion["quien"], string>> = {
+const CANCELADA_PARA_LA_PERSONA: Readonly<Record<QuienCancela, string>> = {
   persona: "talento.eventos.entrevista_cancelada_por_usted",
   negocio: "talento.eventos.entrevista_cancelada",
   coddvisor: "talento.eventos.entrevista_cancelada_por_coddvisor",
 };
 
 /** Quién canceló la entrevista, dicho al negocio. */
-const CANCELADA_PARA_EL_NEGOCIO: Readonly<Record<EventoDePostulacion["quien"], string>> = {
+const CANCELADA_PARA_EL_NEGOCIO: Readonly<Record<QuienCancela, string>> = {
   persona: "talento.eventos_negocio.entrevista_cancelada_por_la_persona",
   negocio: "talento.eventos_negocio.entrevista_cancelada",
   coddvisor: "talento.eventos_negocio.entrevista_cancelada_por_coddvisor",
@@ -81,7 +92,7 @@ export function pasoDeLaLinea(
   e: Pick<EventoDePostulacion, "hacia" | "quien">,
   lado: "persona" | "negocio",
 ): string {
-  if (e.hacia === "entrevista_cancelada")
+  if (e.hacia === "entrevista_cancelada" && e.quien !== "aviso")
     return (lado === "persona" ? CANCELADA_PARA_LA_PERSONA : CANCELADA_PARA_EL_NEGOCIO)[e.quien];
   return (lado === "persona" ? EN_LA_LINEA : EN_LA_LINEA_DEL_NEGOCIO)[e.hacia];
 }
@@ -119,6 +130,8 @@ export const TONO: Readonly<Record<SituacionDePostulacion, "espera" | "correcto"
   esta_vez_no: "cerrado",
   retirada: "cerrado",
   olvidada: "cerrado",
+  aviso_cerrado: "cerrado",
+  aviso_vencido: "cerrado",
 };
 
 /**

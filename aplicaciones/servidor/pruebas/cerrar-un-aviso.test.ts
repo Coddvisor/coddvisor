@@ -3,7 +3,14 @@
 // local, lo que no se guarda en ninguna caché y lo que lee cada lado. Lo que
 // decide la base está en paquetes/base/pruebas/cerrar-un-aviso.test.ts, y dos
 // cosas a la vez, en carreras/.
-import { ResultadoDeCerrar, VistaDelCierre } from "@coddvisor/empleo/contratos";
+import {
+  MiPostulacion,
+  MisPostulaciones,
+  PostulacionesDelAviso,
+  ResultadoDeCerrar,
+  Seguimiento,
+  VistaDelCierre,
+} from "@coddvisor/empleo/contratos";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -101,6 +108,38 @@ describe("RF-TAL-23: ver a quién le llega y cerrar", () => {
       situacion: "cerrado",
       avisadas: 2,
     });
+  });
+
+  it("RF-TAL-23: cerrado el aviso, la persona y el negocio leen el cierre como lo dice el contrato", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const p = await personaConPerfil(e);
+    const id = await postulada(e, p, aviso);
+    expect((await cerrarAviso(g, aviso)).status).toBe(200);
+
+    const leerCon = async (n: Persona["n"], ruta: string) => {
+      const r = await n.pedir(ruta);
+      expect(r.status, await r.clone().text()).toBe(200);
+      return r.json();
+    };
+    const lista = MisPostulaciones.parse(
+      await leerCon(p.n, "/api/talento/mis-postulaciones?pais=PE"),
+    );
+    expect(lista.postulaciones.map((x) => x.situacion)).toEqual(["aviso_cerrado"]);
+    expect(lista.cupo.ocupadas).toBe(0);
+    const mia = MiPostulacion.parse(await leerCon(p.n, `/api/talento/mis-postulaciones/${id}`));
+    expect(mia.eventos.map((x) => [x.hacia, x.quien])).toEqual([
+      ["enviada", "persona"],
+      ["aviso_cerrado", "aviso"],
+    ]);
+    const suya = PostulacionesDelAviso.parse(
+      await leerCon(g.n, `/api/talento/negocio/avisos/${aviso}/postulaciones`),
+    );
+    expect(suya.postulaciones.map((x) => x.situacion)).toEqual(["aviso_cerrado"]);
+    const seguimiento = Seguimiento.parse(
+      await leerCon(g.n, `/api/talento/negocio/postulaciones/${id}/seguimiento`),
+    );
+    expect(seguimiento.eventos.at(-1)?.quien).toBe("aviso");
   });
 
   it("RF-TAL-23: si ya no está como se vio, responde cómo está y no toca nada", async () => {

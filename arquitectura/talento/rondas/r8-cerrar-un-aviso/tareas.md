@@ -130,10 +130,10 @@ lo que dejan (decisión 14 del plan).
   conserva su situación» y «si ya cambió, responde cómo está».
   Necesita: T11, T12. Cumple: RF-TAL-23, RF-TAL-08.
   Hecho cuando: las dos pruebas pasan. (hecha por FA, 2026-12-20)
-- [ ] T18 `arquitectura/modulos/empleo.md` al día con las columnas, las
+- [x] T18 `arquitectura/modulos/empleo.md` al día con las columnas, las
   transiciones y las puertas de esta solicitud. Necesita: T13, T14, T16, T17.
   Cumple: RF-TAL-23, RF-TAL-12.
-  Hecho cuando: `pnpm verificar` pasa.
+  Hecho cuando: `pnpm verificar` pasa. (hecha por FA, 2026-12-22)
 
 ## Solicitud 3: la base, cerrar con motivo y corregir
 
