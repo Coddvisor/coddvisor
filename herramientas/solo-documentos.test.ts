@@ -30,6 +30,7 @@ describe("soloDocumentos", () => {
       ".claude/settings.json",
       "arquitectura/programa.mjs",
       "marca/colores.css",
+      "marca/taller/gato/LEEME.md",
       "turbo.json",
       "package.json",
       "pnpm-lock.yaml",
@@ -106,6 +107,21 @@ describe("verificar:documentos", () => {
     // ante cualquier otra respuesta, o ninguna, corren.
     assert.match(flujo, /documentos: \$\{\{ steps\.documentos\.outputs\.listo \}\}\n/);
     assert.match(flujo, /needs: antes\n\s+if: needs\.antes\.outputs\.documentos != 'si'\n/);
+  });
+
+  it("RNF-PRO-08: baja también los flujos de la app de esa corrida de main: sin ellos el informe frena", () => {
+    // Desde el 22-dic-2026, al entrar la app, el camino corto falló en su último paso
+    // («falta RESULTADOS_DE_FLUJOS») y cada solicitud de documentos corrió todo.
+    const desde = flujo.indexOf("- id: documentos");
+    const paso = flujo.slice(desde, flujo.indexOf("\n  partes:", desde));
+    const baja = paso.indexOf(
+      'gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name resultados-de-flujos',
+    );
+    const nombra = paso.indexOf("export RESULTADOS_DE_FLUJOS=");
+    const corre = paso.indexOf("pnpm verificar:documentos");
+    assert.isAbove(baja, -1);
+    assert.isAbove(nombra, baja);
+    assert.isAbove(corre, nombra);
   });
 
   it("main guarda los resultados de cada grupo de paquetes de pnpm-workspace.yaml", () => {

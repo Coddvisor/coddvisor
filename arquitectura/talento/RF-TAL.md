@@ -408,8 +408,9 @@ primero cuando se pasa un negocio (RF-TAL-38); no borra ninguno anterior.
 Ola: 5
 
 **La regla.** El primer aviso de cada negocio no sale al público sin la
-revisión del equipo de Coddvisor. Lo leen la fundadora y un administrador del
-repositorio, con un rol del equipo que no es de ningún negocio y con segundo
+revisión del equipo de Coddvisor. Lo leen la fundadora, un administrador del
+repositorio y quien ellos sumen con el rol de revisar o de administrar
+(RF-TAL-52), con un rol del equipo que no es de ningún negocio y con segundo
 paso obligatorio. Cada lectura del equipo queda anotada, con quién, cuándo y
 por qué puerta. El equipo no ve postulaciones, salvo las de un aviso
 reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
@@ -428,7 +429,8 @@ administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
 fundadora y un administrador del repositorio): ningún pedido de acceso entre
 sistemas la quita. Además entran quienes tienen un pedido aceptado por las dos
 partes (RF-NEG-12). (Cambio del 10-dic-2026: antes, la lista era la única forma
-de entrar al equipo.)
+de entrar al equipo.) También entra quien acepta una invitación de quien
+administra (RF-TAL-52). (Cambio del 23-dic-2026, R44, aprobado por FA.)
 
 **Casos que cubre su prueba:**
 
@@ -1421,21 +1423,22 @@ dice qué parte del panel ve: solo las cifras (RF-TAL-24); además, los
 negocios y la cola que revisa (RF-TAL-06, 14 y 17); o, además, quién ve el
 panel. Revisar y administrar son de quienes nombra RF-TAL-06. Todos entran
 con Google y con el segundo paso de RF-TAL-06. Quién forma el equipo y con
-qué rol lo cambia un administrador del repositorio, por un flujo revisado,
-nunca a mano en la base. Desde el panel solo se puede sumar a quien ya es del
-equipo de Coddvisor en otro sistema, por un pedido que aceptan las dos partes
-con el segundo paso (RF-NEG-12), y solo con los roles de solo cifras o de
-revisar: el rol de administrar y el piso fijo solo cambian por el flujo
-revisado. (Cambio del 11-dic-2026, a aprobar por la fundadora: antes, nunca
-desde el panel.) Aparte de esas tres, el panel tiene una parte de accesos: dar
+qué rol lo cambia un administrador del repositorio, por un flujo revisado, o
+quien administra el equipo, desde el panel (RF-TAL-52); nunca a mano en la base.
+A quien ya es del equipo de Coddvisor en otro sistema se le puede sumar también
+por un pedido que aceptan las dos partes con el segundo paso (RF-NEG-12), solo
+con los roles de solo cifras o de revisar. El piso fijo solo cambia por el flujo
+revisado. (Cambio del 23-dic-2026, R44, aprobado por FA: antes, desde el panel
+solo se sumaba por un pedido, y el rol de administrar salía solo del flujo
+revisado.) Aparte de esas tres, el panel tiene una parte de accesos: dar
 acceso al sistema a un negocio nuevo, con su lista de invitaciones y sus cifras
 (RF-NEG-01). De fábrica la tiene solo el rol de administrar; dársela a otro rol
-es un dato con fecha, y nunca a un rol que se suma desde el panel. (Cambio del
+es un dato con fecha, y nunca a un rol que se da por un pedido. (Cambio del
 12-dic-2026, a aprobar por la fundadora: antes, el panel no daba acceso al
 sistema.) Hay además una parte «reclamos de un RUC»: la cola de pedidos de
 RF-TAL-38 y la facultad de pasar un negocio. De fábrica la tiene solo el rol de
 administrar; dársela a otro rol es un dato con fecha, y nunca a un rol que se
-suma desde el panel. El rol de revisar no la tiene. (Cambio del 20-dic-2026,
+da por un pedido. El rol de revisar no la tiene. (Cambio del 20-dic-2026,
 R27, a aprobar por la fundadora: antes, lo que el panel mostraba a quien revisa
 eran RF-TAL-06, 14 y 17, y ninguna parte decidía quién se queda con un negocio.) El panel lo muestra: cada
 persona, su rol y su última vez. Cada lectura que nombra a un negocio o a una
@@ -1473,13 +1476,14 @@ anotado también son un dato.
   anotado.
 - Dado una anotación de hace más de 2 años, cuando quien administra mira lo
   anotado, entonces dice qué se decidió y cuándo, pero no quién.
-- Dado un intento de agregar al equipo, desde el panel, a alguien que no es
+- Dado un intento de agregar al equipo, por un pedido, a alguien que no es
   del equipo de Coddvisor en otro sistema, entonces no existe la forma de
-  hacerlo.
+  hacerlo: se le invita (RF-TAL-52).
 - Dado un pedido aceptado por las dos partes, cuando se elige el rol de
-  administrar, entonces no se acepta: solo se da por el flujo revisado.
-- Dado una persona del equipo con el rol de revisar, o una que se sumó desde el
-  panel, cuando pide la cola de reclamos de un RUC, entonces se rechaza.
+  administrar, entonces no se acepta: se da por el flujo revisado o por
+  invitación.
+- Dado una persona del equipo con el rol de revisar, o una que se sumó por un
+  pedido, cuando pide la cola de reclamos de un RUC, entonces se rechaza.
 - Dado un pedido marcado como venido de otro sitio o de otra dirección de
   Coddvisor, con la cookie de una
   persona del equipo, del negocio o de quien postula, cuando abre la cola o
@@ -2337,7 +2341,7 @@ a aprobar por la fundadora.)
   trabajo de fondo (RF-TAL-20), entonces deja de decir qué cuenta lo hizo, y
   correrlo dos veces no cambia nada.
 - Dado alguien que no es del equipo, o del equipo sin el segundo paso o sin la
-  parte «reclamos de un RUC», o uno que se sumó desde el panel (RF-NEG-12),
+  parte «reclamos de un RUC», o uno que se sumó por un pedido (RF-NEG-12),
   cuando pide la cola de pedidos o decide uno, entonces se rechaza.
 
 ## RF-TAL-39 El negocio ve qué espera su respuesta
@@ -2802,3 +2806,90 @@ iguales para todo negocio.
   el menú.
 
 (Escrito el 23-dic-2026 con R41, desde la maqueta aprobada y la anterior.)
+
+## RF-TAL-52 Sumar y quitar al equipo desde el panel
+
+Ola: 5
+
+**La regla.** Quien administra el equipo de Coddvisor en Talento invita a una
+persona por su correo, con su nombre y uno de los roles de RF-TAL-25. A la
+persona le llega un correo, y quien invita ve además el enlace una vez, para
+mandarlo por otro medio. La invitación vale por un plazo y una sola vez, y solo
+la acepta quien entra con la cuenta de ese correo: el enlace solo no alcanza, y
+a quien lo abre con otra no se le dice cuál se invitó. Mientras vale, permite
+crear la cuenta de ese correo, también con Talento abierto solo a invitados.
+Para aceptar, la persona prepara su propia app de códigos o escribe su código,
+si ya la tiene. Un correo tiene una sola invitación pendiente. Quien administra
+puede enviarla otra vez, con un enlace nuevo que anula el anterior, o
+cancelarla; cambiar el nombre que se muestra y el rol de una persona, y quitarle
+o devolverle el acceso. Invitar, dar un rol y devolver el acceso piden un código
+nuevo de la app; quitar y cancelar, no. Lo que se quita deja de valer en el
+pedido siguiente. Quitar el acceso no toca la cuenta de la persona ni lo que
+tenga en Talento por su lado, y no borra nada. Nadie se cambia el rol ni se
+quita a sí mismo, y el piso fijo de RF-TAL-06 no se mueve desde aquí. Hay un
+tope de invitaciones por día. Si el correo no sale, la invitación queda hecha y
+la pantalla lo dice. Cada invitación y cada cambio quedan anotados con quién, a
+quién, qué y cuándo. Antes del primer correo, el servicio que lo manda está en
+la lista de quién recibe datos (RNF-PRI-03) y en el inventario (RNF-PRI-06).
+Aceptar no abre el panel hasta que otra persona que administra confirme la app
+(RF-NEG-15), y nadie puede invitar, cambiar un rol ni devolver un acceso
+mientras esa confirmación no exista. A quien se le devuelve el acceso se le
+confirma la app otra vez; a quien se le cambia el rol, no. Al restaurar una
+copia, las invitaciones pendientes se cancelan. El correo y el nombre de quien
+no aceptó se vacían al vencer o cancelar su invitación. (Escrito el 23-dic-2026
+con R44, aprobado por FA ese día.)
+
+**De fábrica.** La invitación vale 7 días y el tope es de 10 por día, contando
+las que se envían otra vez. Las personas y las invitaciones se ven de 10 en 10,
+y el historial de 20 en 20. Lo anotado guarda el quién por 2 años, como en
+RF-TAL-25. Un rol se ofrece solo si tiene una pantalla que ver. Los números son
+datos, y los textos están en el catálogo.
+
+**Casos que cubre su prueba:**
+
+- Dado quien administra el equipo, cuando invita a una persona con un rol,
+  entonces sale un correo para ella y se ve el enlace una vez.
+- Dado una persona invitada que entró con la cuenta de ese correo, preparó su app
+  y aceptó, cuando otra persona que administra confirma su app, entonces ve lo
+  que su rol deja, y nada más; antes de eso no ve nada del panel.
+- Dado que la confirmación de la app no existe todavía, cuando alguien invita,
+  cambia un rol o devuelve un acceso, también sin la pantalla, entonces se
+  rechaza.
+- Dado una invitación que venció o se canceló, entonces ya no guarda el correo
+  ni el nombre de la persona.
+- Dado alguien que abre el enlace con otra cuenta, entonces no entra y no lee
+  qué correo se invitó.
+- Dado una invitación vencida, cancelada o ya usada, cuando se abre, entonces no
+  da acceso y dice qué hacer.
+- Dado un correo con una invitación pendiente, cuando se invita otra vez,
+  entonces no nace otra y se ofrece enviarla de nuevo.
+- Dado una invitación enviada otra vez, cuando se abre el enlace anterior,
+  entonces no da acceso.
+- Dado quien administra, cuando corrige un nombre, también el suyo, entonces se
+  muestra el nuevo y el anterior queda en el historial.
+- Dado un código que falta o que ya se usó, cuando se invita, se da un rol o se
+  devuelve un acceso, entonces no se hace.
+- Dado una persona del equipo con el panel abierto, cuando le quitan el acceso,
+  entonces su pedido siguiente no recibe nada, y su cuenta sigue como estaba.
+- Dado una persona a la que se le quitó el acceso, cuando se lo devuelven,
+  entonces conserva el rol que tenía, sin otra invitación, y entra cuando otra
+  persona confirma su app.
+- Dado una persona invitada sin cuenta en Talento, cuando entra con el Google de
+  ese correo, entonces su cuenta nace; con la invitación vencida o cancelada, no.
+- Dado una invitación pendiente en una copia, cuando se restaura, entonces queda
+  cancelada y su enlace ya no sirve.
+- Dado quien administra, cuando intenta cambiarse el rol, quitarse o mover a
+  alguien del piso fijo, entonces la base lo impide, aunque el programa lo
+  intente.
+- Dado quien revisa o solo ve cifras, cuando pide la lista del equipo o invita,
+  entonces se rechaza.
+- Dado el tope del día cumplido, cuando se invita a otra persona, entonces se
+  rechaza y dice desde cuándo se puede.
+- Dado que el servicio de correo no responde, cuando se invita, entonces la
+  invitación queda hecha y la pantalla dice que el correo no salió.
+- Dado una invitación que se acepta y se cancela a la vez, entonces vale una de
+  las dos, entera.
+- Dado el mismo pedido enviado dos veces, entonces queda una sola invitación.
+- Dado una invitación, un cambio de rol o un acceso quitado o devuelto, entonces
+  queda anotado con quién, a quién, qué y cuándo; pasado el plazo, la anotación
+  sigue, sin nombres.

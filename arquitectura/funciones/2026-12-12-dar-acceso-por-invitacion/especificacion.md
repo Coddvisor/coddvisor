@@ -247,3 +247,9 @@ espera.
   y la dueña lee que su tienda se está preparando. Quién atiende su invitación y con
   qué sesión la mira lo dice la especificación de la ficha. FA, 2026-12-22 (modo
   cambio; se le avisa a DR, que lo escribió).
+- ¿Qué pasa si R44 de Talento llega antes
+  (`../../talento/rondas/r44-el-equipo-se-invita/plan.md`, decisión 1)? Esa ronda
+  crea `paquetes/correo`, la bandeja `control.envio_de_correo` y el trabajo
+  `enviar_correos`. Entonces T7, T18 y T21 a T25 solo suman lo suyo: la columna de
+  esta invitación, su texto, los rebotes y la firma de los avisos de Resend. FA,
+  2026-12-23 (modo cambio; se le avisa a DR, que lo escribió).
