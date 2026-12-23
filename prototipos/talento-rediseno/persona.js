@@ -359,8 +359,8 @@
         ${pie ? `<p class="flota__pie">${pie}</p>` : ''}
       </div>`;
     return real
-      ? `<a class="flota" href="#postulacion-${p.id}" data-tema="${E.tema}">${cuerpo}</a>`
-      : `<div class="flota" aria-hidden="true" data-tema="${E.tema}">${cuerpo}</div>`;
+      ? `<a class="flota" href="#postulacion-${p.id}" data-tema="${C.temaVisto()}">${cuerpo}</a>`
+      : `<div class="flota" aria-hidden="true" data-tema="${C.temaVisto()}">${cuerpo}</div>`;
   };
   const siguePost = (p) => {
     const lee = C.lectura(p);
@@ -635,6 +635,10 @@
           <p class="chico medio">${a.quien === 'postulo' ? 'Su perfil solo lo ven los negocios donde usted postula.' : 'Los negocios verificados que buscan gente pueden verlo e invitarle a postular.'}</p>
         </section>
         <section class="tarjeta bloque"><h2>Cómo entra</h2><div class="fila-c"><span class="cuadro">${ic('telefono')}</span><div><b>Con su celular, ${esc(E.persona.celular)}</b><p class="chico medio">Le llega un código cada vez. No usa contraseña.</p></div><button class="btn btn-3 btn-chico" data-accion="no-maqueta">Cambiar</button></div></section>
+        <section class="tarjeta bloque"><h2>Apariencia</h2>
+          ${C.pildoras('apariencia', [{ v: 'claro', t: 'Claro' }, { v: 'oscuro', t: 'Oscuro' }, { v: 'dispositivo', t: 'Igual que mi dispositivo' }], E.tema, { leyenda: 'Cómo quiere ver Talento', cambio: 'apariencia' })}
+          <p class="chico medio">${{ claro: 'Fondo claro.', oscuro: 'Fondo oscuro.', dispositivo: 'Cambia cuando su dispositivo pasa de claro a oscuro.' }[E.tema]} Se guarda en este dispositivo.</p>
+        </section>
         <section class="tarjeta bloque"><h2>Escríbanos</h2>${C.formContacto('cuenta-contacto')}</section>
         <section class="tarjeta bloque"><h2>Sus datos</h2><p class="chico medio">Puede pedir una copia de todo lo que Talento guarda de usted, o cerrar su cuenta.</p>
           <div class="fila-botones"><button class="btn btn-3" data-accion="descargar-datos">${ic('documento')}Pedir mis datos</button><button class="enlace enlace-peligro" data-accion="cerrar-cuenta">Cerrar mi cuenta</button></div></section>
@@ -864,6 +868,7 @@
       C.toast('Documento guardado.');
     },
     'cv-subir': (el) => { const file = el.files[0]; el.value = ''; if (file) subirCv(file); },
+    apariencia: (el, e) => C.ponerTema(e.target.value),
     'quien-ve': (el, e) => { C.E.ajustes.quien = e.target.value; C.render(); C.toast('Guardado.'); },
   });
   Object.assign(C.ENTRADAS, {
@@ -954,7 +959,7 @@
     },
     cuenta: {
       mejora: ['Los ajustes se guardan solos, sin botón.'],
-      nuevo: ['Quién ve su perfil, en dos opciones.', 'Pedir sus datos y cerrar la cuenta, como pide la ley de datos personales.', '«Escríbanos»: un mensaje a Coddvisor sin salir de Talento. También está en el pie de cada página.', 'El libro de reclamaciones, enlazado en el pie de todas las páginas.'],
+      nuevo: ['Quién ve su perfil, en dos opciones.', '«Apariencia»: claro, oscuro o igual que su dispositivo. Cambia al tocarla y se guarda en ese dispositivo (RF-TAL-43).', 'Pedir sus datos y cerrar la cuenta, como pide la ley de datos personales.', '«Escríbanos»: un mensaje a Coddvisor sin salir de Talento. También está en el pie de cada página.', 'El libro de reclamaciones, enlazado en el pie de todas las páginas.'],
       decidir: ['¿Cuánto tiempo se guardan los datos después de cerrar la cuenta?'],
     },
     negocio: {
