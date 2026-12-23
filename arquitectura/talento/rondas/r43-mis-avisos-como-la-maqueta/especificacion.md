@@ -195,3 +195,6 @@ Ninguna.
   ya lo responde; cambiarla toca los dos productos y es otra decisión.
 - ¿La frase del plan usa la cuenta que deja publicar u otra aparte? La misma:
   la pantalla y el límite nunca se contradicen. FA, 2026-12-23.
+- ¿Por qué es R43 y RF-TAL-51? Se aprobó como R40 y RF-TAL-48 el 23-dic-2026.
+  Antes de unirse, otra ronda llegó a `main` con esos números, y dos ramas más
+  usaban los que siguen. Solo cambió el número.

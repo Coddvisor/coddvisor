@@ -67,6 +67,9 @@ El dueño es `empleo`. No hay tablas nuevas ni nada baja al teléfono.
      plan, y `publicar_aviso` decide con ella. Va en una ruta aparte: si falla,
      la lista se ve sin la frase. Con locales en varias zonas horarias, cuenta
      el mes del que va más atrás: nunca promete una publicación de más.
+   - R40 («El aviso se arma solo») también dice cuántas quedan, al publicar (su
+     T11). Las dos usan esta función: la primera en construirse la hace, y la
+     otra la llama.
    - Se descartó: repetir la cuenta en la ruta. El día que cambie una regla (R27
      ya suma devoluciones), la pantalla diría una cosa y Talento haría otra.
    - Se rompe si: otra ronda escribe `publicar_aviso` desde un cuerpo viejo (R8
