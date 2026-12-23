@@ -203,7 +203,9 @@ dice por dónde entró.
 
 Reglas de todas las rutas:
 
-- La sesión de Better Auth y el negocio activo salen de la sesión.
+- La sesión de Better Auth y el negocio activo salen de la sesión. Si todavía
+  no tiene negocio, el pedido usa el único de la persona (`identidad.md`,
+  «leer la cuenta elige el negocio»).
 - El portero se abre en cada pedido.
 - Todo pasa en una transacción, y toda escritura lleva `op_id`, también el PUT,
   olvidarme y leer una postulación (que gasta una lectura del día: es un POST,
