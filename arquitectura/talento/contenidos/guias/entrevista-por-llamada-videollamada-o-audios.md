@@ -35,7 +35,7 @@ Antes de que le llamen, deje listo:
 - papel y lapicero,
 - el celular cargado.
 
-Ensaye tres cosas en voz alta: quién es, qué sabe hacer y por qué le interesa ese puesto. Puede practicar con [prepare su entrevista](/herramientas/prepare-su-entrevista/) o con la guía [«hábleme de usted»](/talento/guias/hableme-de-usted-como-responder/).
+Ensaye tres cosas en voz alta: quién es, qué sabe hacer y por qué le interesa ese puesto. Puede practicar con la herramienta [Practique su entrevista](/herramientas/prepare-su-entrevista/) o con la guía [«hábleme de usted»](/talento/guias/hableme-de-usted-como-responder/).
 
 ## Por llamada
 
@@ -60,7 +60,7 @@ Si no escuchó, diga: «Se cortó un momento, ¿me repite la pregunta?».
 
 ## Por videollamada
 
-Pruebe un día antes con un familiar. Si le mandan un enlace, ábralo con tiempo, porque quizá pida instalar una aplicación.
+Pruebe un día antes con un familiar. Si le mandan un enlace, ábralo con tiempo, porque quizá pida instalar una aplicación. Instálela solo desde la tienda de aplicaciones de su celular, nunca desde un archivo que le envíen.
 
 - **La luz de frente.** Mire hacia una ventana o una lámpara; con la luz detrás se ve a oscuras.
 - **El celular quieto,** a la altura de los ojos. Apóyelo en libros o en una caja.
