@@ -191,6 +191,11 @@ test("RF-TAL-06: quien del equipo perdió la clave antes de su primer código pr
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByText(texto("talento.equipo.codigo_no_vale"))).toHaveCount(0);
 
+  // El botón que tocó ya no está: el foco queda en el título del paso, no al principio de la página.
+  await expect(
+    page.getByRole("heading", { name: texto("talento.equipo.segundo_paso_titulo") }),
+  ).toBeFocused();
+
   // La clave es otra: la perdida ya no sirve y la nueva abre la revisión.
   const nueva = await claveALaVista(page);
   expect(nueva).not.toBe(perdida);
@@ -234,6 +239,10 @@ test("RF-TAL-06: con la app bloqueada por códigos equivocados no se prepara otr
   await deNuevo.click();
   await expect(deNuevo).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toBeVisible();
+  // Y dice por qué el botón se fue.
+  await expect(
+    page.getByRole("alert").filter({ hasText: texto("identidad.errores.app_ya_anotada") }),
+  ).toBeVisible();
 
   // Bloqueada: ni un código más ni otra clave, hasta que pase el rato.
   await page.reload();
@@ -249,6 +258,54 @@ test("RF-TAL-06: con la app bloqueada por códigos equivocados no se prepara otr
   ).toBeVisible();
   await expect(page.getByText(texto("talento.equipo.clave"), { exact: true })).toHaveCount(0);
   expect(await darCodigo(page, codigoDe(clave))).toBe(429);
+});
+
+test("RF-TAL-06: con otra pestaña que preparó otra clave, la primera ofrece salida; y preparar y dar el código no salen a la vez", async ({
+  page,
+}) => {
+  await entrarComo(page, PERSONAS.equipoEnDosPestanas);
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoEnDosPestanas.correo });
+  const deNuevo = page.getByRole("button", {
+    name: texto("talento.integrantes.preparar_de_nuevo"),
+  });
+  await page.goto("/equipo");
+  await page.getByRole("button", { name: texto("talento.equipo.anotar") }).click();
+  const primera = await claveALaVista(page);
+
+  // Otra pestaña prepara otra: la clave que esta sigue mostrando ya no sirve, y al fallar ofrece salida.
+  const otra = await api<{ direccion: string }>(page, "/api/equipo/segundo-paso/app", "POST");
+  expect(otra.estado).toBe(201);
+  expect(await darCodigo(page, codigoDe(primera))).toBe(400);
+  await expect(deNuevo).toBeVisible();
+
+  // Mientras prepara, el código espera: uno de la clave anterior podría confirmar la nueva.
+  let soltar = () => {};
+  const espera = new Promise<void>((listo) => {
+    soltar = listo;
+  });
+  await page.route("**/api/equipo/segundo-paso/app", async (r) => {
+    await espera;
+    await r.continue();
+  });
+  const enviados: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/api/equipo/segundo-paso"))
+      enviados.push(r.url());
+  });
+  await deNuevo.click();
+  const dar = page.getByRole("button", { name: texto("talento.equipo.dar_codigo") });
+  await expect(dar).toHaveAttribute("aria-busy", "true");
+  const clave = new URL(otra.datos.direccion).searchParams.get("secret") ?? "";
+  const campo = page.getByRole("textbox", { name: texto("talento.equipo.codigo") });
+  await campo.fill(codigoDe(clave));
+  await campo.press("Enter");
+  soltar();
+  await expect(deNuevo).toHaveCount(0);
+  expect(enviados).toEqual([]);
+  const ultima = await claveALaVista(page);
+  expect([primera, clave]).not.toContain(ultima);
+  expect(await darCodigo(page, codigoDe(ultima))).toBe(204);
+  await expect(page.getByText(texto("talento.equipo.bajada"))).toBeVisible();
 });
 
 test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el motivo; ninguno viene puesto", async ({

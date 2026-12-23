@@ -782,7 +782,7 @@
   "talento.integrantes.no_se_cambia_principal": "Es el dueño principal del negocio. Su acceso no se cambia desde aquí.",
   "talento.integrantes.segundo_paso_titulo": "Primero, su código",
   "talento.integrantes.preparar_de_nuevo": "Preparar de nuevo",
-  "talento.integrantes.preparar_de_nuevo_texto": "¿No guardó la clave o cambió de celular? Prepare otra y escriba el primer código. La anterior deja de servir: bórrela de su app de códigos.",
+  "talento.integrantes.preparar_de_nuevo_texto": "¿No guardó la clave o cambió de celular? Prepare otra y escriba el primer código. La anterior deja de servir: si la ve en su app de códigos, bórrela.",
   "talento.integrantes.segundo_paso_por_que": "Para invitar o cambiar a alguien, escriba el código de su app de códigos. Así nadie más suma personas a su negocio.",
   "talento.integrantes.seguir": "Seguir",
   "talento.integrantes.locales": "Sus locales",

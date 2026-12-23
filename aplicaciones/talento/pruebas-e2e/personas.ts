@@ -34,6 +34,7 @@ export const PERSONAS = {
   equipoTablaDeRevision: { correo: "equipo-de-la-tabla@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-06: quien del equipo pierde la clave antes del primer código, y quien además se bloquea.
   equipoSinSuClave: { correo: "equipo-sin-su-clave@example.com", nombre: "Equipo de Prueba" },
+  equipoEnDosPestanas: { correo: "equipo-en-dos-pestanas@example.com", nombre: "Equipo de Prueba" },
   equipoBloqueado: { correo: "equipo-bloqueado@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-02: la que abre su negocio, sale y vuelve a entrar.
   duenaQueVuelve: { correo: "duena-que-vuelve@example.com", nombre: "Dueña de Prueba" },

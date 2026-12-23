@@ -40,7 +40,7 @@ import {
   Vacio,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
@@ -127,37 +127,45 @@ const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
 function SegundoPaso({
   direccion,
   pendiente,
-  preparando,
+  ocupado,
+  alOcupar,
   alPreparar,
   alTerminar,
+  refDelTitulo,
 }: {
   direccion: string | null;
   pendiente: boolean;
-  preparando: boolean;
+  ocupado: boolean;
+  alOcupar: (ocupado: boolean) => void;
   alPreparar: () => void;
   alTerminar: () => Promise<void>;
+  refDelTitulo: RefObject<HTMLHeadingElement | null>;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const codigo = String(new FormData(e.currentTarget).get("codigo") ?? "").replace(/\s/g, "");
-    setEnviando(true);
-    const r = await pedir("/api/equipo/segundo-paso", { metodo: "POST", cuerpo: { codigo } });
-    setEnviando(false);
-    if (r.ok) return alTerminar();
-    setError(r.estado === 400 ? texto("talento.equipo.codigo_no_vale") : texto(r.clave));
+    alOcupar(true);
+    // Sigue ocupado hasta que se ve la revisión: mientras tanto no se prepara otra app.
+    try {
+      const r = await pedir("/api/equipo/segundo-paso", { metodo: "POST", cuerpo: { codigo } });
+      if (r.ok) return await alTerminar();
+      setError(r.estado === 400 ? texto("talento.equipo.codigo_no_vale") : texto(r.clave));
+    } finally {
+      alOcupar(false);
+    }
   }
   return (
-    <Tarjeta titulo={texto("talento.equipo.segundo_paso_titulo")}>
+    <Tarjeta titulo={texto("talento.equipo.segundo_paso_titulo")} refDelTitulo={refDelTitulo}>
       {direccion ? (
         <ClaveParaLaApp direccion={direccion} />
       ) : (
         <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
       )}
-      {pendiente && !direccion ? (
-        // La clave se muestra una sola vez: si recargó sin guardarla, sin esto no tenía salida.
-        <PrepararDeNuevo cargando={preparando} alPreparar={alPreparar} />
+      {pendiente && (!direccion || error) ? (
+        // La clave se muestra una sola vez: si recargó sin guardarla, sin esto no tenía salida. Con
+        // la clave a la vista sale si un código falla: pudo preparar otra en otra pestaña.
+        <PrepararDeNuevo cargando={ocupado} alPreparar={alPreparar} />
       ) : null}
       <Formulario onSubmit={enviar}>
         <CampoDeTexto
@@ -168,7 +176,7 @@ function SegundoPaso({
           maxLength={7}
           error={error ?? undefined}
         />
-        <Boton type="submit" intent="principal" ancho="completo" cargando={enviando}>
+        <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado}>
           {texto("talento.equipo.dar_codigo")}
         </Boton>
       </Formulario>
@@ -181,20 +189,28 @@ function Equipo() {
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>(inicial);
   const [error, setError] = useState<string | null>(null);
-  const [anotando, setAnotando] = useState(false);
+  // Uno solo para preparar la app y para dar el código: a la vez, un código de la clave anterior
+  // podría confirmar la nueva.
+  const [ocupado, setOcupado] = useState(false);
+  // Al preparar, el botón que se tocó desaparece: sin esto, quien usa teclado volvería al principio.
+  const [preparadas, setPreparadas] = useState(0);
+  const tituloDelPaso = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (preparadas > 0) tituloDelPaso.current?.focus();
+  }, [preparadas]);
 
   async function anotar() {
-    setAnotando(true);
+    setOcupado(true);
     setError(null);
     const r = await pedir<{ direccion: string }>("/api/equipo/segundo-paso/app", {
       metodo: "POST",
     });
-    setAnotando(false);
-    // La confirmó en otra pestaña: ya no se cambia, falta solo el código.
-    if (!r.ok && r.estado === 409)
-      return setEstado({ paso: "codigo", direccion: null, pendiente: false });
-    if (!r.ok) return setError(texto(r.clave));
-    setEstado({ paso: "codigo", direccion: r.datos.direccion, pendiente: true });
+    setOcupado(false);
+    if (!r.ok) setError(texto(r.clave));
+    // Con 409 la confirmó en otra pestaña: ya no se cambia, falta solo el código.
+    if (!r.ok && r.estado !== 409) return;
+    setEstado({ paso: "codigo", direccion: r.ok ? r.datos.direccion : null, pendiente: r.ok });
+    setPreparadas((n) => n + 1);
   }
 
   return (
@@ -212,7 +228,7 @@ function Equipo() {
       ) : null}
       {estado.paso === "anotar" ? (
         <Tarjeta titulo={texto("talento.equipo.anotar_titulo")}>
-          <Boton intent="principal" ancho="completo" cargando={anotando} onClick={anotar}>
+          <Boton intent="principal" ancho="completo" cargando={ocupado} onClick={anotar}>
             {texto("talento.equipo.anotar")}
           </Boton>
         </Tarjeta>
@@ -223,9 +239,12 @@ function Equipo() {
           key={estado.direccion ?? ""}
           direccion={estado.direccion}
           pendiente={estado.pendiente}
-          preparando={anotando}
+          ocupado={ocupado}
+          alOcupar={setOcupado}
           alPreparar={anotar}
+          refDelTitulo={tituloDelPaso}
           alTerminar={async () => {
+            setError(null);
             setEstado(await estadoDelEquipo());
             await router.invalidate();
           }}
