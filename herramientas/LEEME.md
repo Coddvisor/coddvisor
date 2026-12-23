@@ -180,9 +180,9 @@ la del grupo `expo-y-react`.
   `herramientas/actualizaciones.ts` aprende a leerla. Una clave nueva cambia
   lo que hace Dependabot (`allow`, `open-pull-requests-limit`), y alguien
   decide qué se revisa de ella.
-- **El archivo se escribe con espacios comunes.** Un espacio duro o un
-  tabulador, que entran al pegar desde una página, hacen fallar las pruebas:
-  para Dependabot serían parte del nombre.
+- **El archivo se escribe con espacios comunes.** Un espacio duro, que entra
+  al pegar desde una página, hace fallar las pruebas: para Dependabot sería
+  parte del nombre. El lector tampoco acepta tabuladores.
 
 (23-dic-2026.)
 

@@ -46,10 +46,11 @@ function sinComentario(renglon: string): string {
 
 /**
  * Los renglones con algo que leer. El único espacio que se acepta es el espacio
- * común. JavaScript cuenta como espacio otros signos (el espacio duro, el
- * tabulador, un retorno de carro suelto, la marca de orden) que para YAML son
- * parte del texto o cortan el renglón: «expo» más un espacio duro no es el
- * patrón «expo». Ante uno de esos, falla.
+ * común. JavaScript cuenta como espacio otros signos (el espacio duro, un
+ * retorno de carro suelto, la marca de orden) que para YAML son parte del texto
+ * o cortan el renglón: «expo» más un espacio duro no es el patrón «expo». Ante
+ * uno de esos, falla. Tampoco acepta tabuladores: YAML los deja pasar en
+ * algunos lugares y en otros no, y aquí no hacen falta.
  */
 function renglones(texto: string, archivo: string): Renglon[] {
   const salida: Renglon[] = [];

@@ -136,6 +136,13 @@ describe("cuándo", () => {
     expect(diasPnpm).toBe(Number(diasNpm));
     expect(entradas().length).toBeGreaterThan(0);
     for (const e of entradas()) expect(e.dias, e.ecosistema).toBe(diasPnpm);
+    // El lector deja todo como texto, y no distingue 7 de "7". El esquema de
+    // Dependabot pide un número: se mira aparte que ninguno vaya entre comillas.
+    const sinComillas = leer(".github/dependabot.yml").match(/^\s*default-days:\s*\d+\s*(#.*)?$/gm);
+    expect(
+      sinComillas?.length,
+      "«default-days» se escribe como un número, sin comillas, una vez por entrada",
+    ).toBe(entradas().length);
   });
 });
 
@@ -289,6 +296,11 @@ updates:
         "expo-y-react",
         "menores-y-parches",
       ]);
+    }
+    // Hoy, los que siguen en el catálogo caben solo en el grupo de Expo.
+    const siguen = LOS_QUE_SACO.filter((paquete) => paquetes.includes(paquete));
+    expect(siguen.length).toBeGreaterThan(0);
+    for (const paquete of siguen) {
       expect(gruposDondeCabe(grupos, paquete), paquete).toEqual(["expo-y-react"]);
     }
   });
@@ -317,11 +329,19 @@ updates:
   it("EX-19: un paquete nuevo que Expo nombra no pasa si queda en el grupo de menores y parches", () => {
     // Lo que sumará «Tema y componentes» (T25): Expo dice qué versión pide de cada uno, así
     // que viajan con Expo. Sin su patrón en los dos grupos, caen en el de menores y parches.
-    const pide = { ...PIDE_EXPO, "@shopify/flash-list": "2.0.2" };
+    // Se prueba con una muestra de los dos grupos, no con el archivo de verdad: el día que
+    // el archivo sume el patrón de uno de estos paquetes, esta prueba no tiene que cambiar.
+    const antes = leerDependabot(DEL_22_DIC)[0]?.grupos ?? [];
+    const patrones = antes.find((g) => g.nombre === "expo-y-react")?.patrones ?? [];
+    const deMuestra = antes.map((g) =>
+      g.nombre === "menores-y-parches" ? { ...g, fuera: patrones } : g,
+    );
+    const pide = { "@shopify/flash-list": "2.0.2", "react-native-svg": "15.12.1" };
     expect(esDeLaApp("@shopify/flash-list", pide)).toBe(true);
-    expect(gruposDondeCabe(grupos, "@shopify/flash-list")).toEqual(["menores-y-parches"]);
+    expect(gruposDondeCabe(deMuestra, "@shopify/flash-list")).toEqual(["menores-y-parches"]);
     // react-native-svg entra solo: lo alcanza «react-native-*» en los dos grupos.
-    expect(gruposDondeCabe(grupos, "react-native-svg")).toEqual(["expo-y-react"]);
+    expect(esDeLaApp("react-native-svg", pide)).toBe(true);
+    expect(gruposDondeCabe(deMuestra, "react-native-svg")).toEqual(["expo-y-react"]);
   });
 
   it("EX-19: un patrón alcanza como en Dependabot: «*» vale por cualquier texto", () => {
@@ -346,6 +366,10 @@ updates:
   });
 });
 
+const MAYOR = "version-update:semver-major";
+const MENOR = "version-update:semver-minor";
+const PARCHE = "version-update:semver-patch";
+
 describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más", () => {
   // La línea de Expo (la 58, la 59…) la elige el plan («La app arranca»,
   // decisiones 5 y 13) y se cambia a mano, entera. Dependabot sigue la etiqueta
@@ -368,11 +392,6 @@ describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más
   const exigidos: Exigido[] = deLaApp.flatMap(
     ([nombre, version]) => loQueSeFrena(nombre, version, expo, PIDE_EXPO) ?? [],
   );
-  const mayor = "version-update:semver-major";
-  const menor = "version-update:semver-minor";
-  const parche = "version-update:semver-patch";
-  const con = (regla: Partial<ReglaDeIgnore> & { paquete: string }) =>
-    faltasDeIgnore([...raiz.ignore, { tipos: null, versiones: null, ...regla }], exigidos);
 
   it("EX-19: cada paquete de Expo lleva el número de la línea, o dice qué subida lo saca de ella", () => {
     expect(deLaApp.length).toBeGreaterThan(4);
@@ -381,6 +400,82 @@ describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más
 
   it("EX-19: no ofrece otra línea de Expo, de React Native ni de React, y sí sus arreglos", () => {
     expect(faltasDeIgnore(raiz.ignore, exigidos)).toEqual([]);
+  });
+
+  it("EX-19: cada regla de la línea hace falta: sin una, falla", () => {
+    const deLaLinea = raiz.ignore.filter((regla) =>
+      exigidos.some((e) => e.deLaLinea && alcanza(regla.paquete, e.paquete)),
+    );
+    expect(deLaLinea.length).toBeGreaterThan(4);
+    for (const regla of deLaLinea) {
+      const sinElla = raiz.ignore.filter((otra) => otra !== regla);
+      expect(faltasDeIgnore(sinElla, exigidos), `sin la regla «${regla.paquete}»`).not.toEqual([]);
+    }
+  });
+});
+
+describe("EX-19: qué se le pide a «ignore» para cada paquete de la app", () => {
+  // Casos de control, con una muestra del catálogo y de las reglas. No usan los
+  // archivos de verdad: el día que el catálogo sume uno de estos paquetes, o
+  // el archivo de Dependabot una de estas reglas, estas pruebas no cambian.
+  const CATALOGO_DE_MUESTRA: [string, string][] = [
+    ["expo", "58.1.1"],
+    ["expo-router", "58.0.34"],
+    ["jest-expo", "58.0.16"],
+    ["@expo/metro-runtime", "58.0.18"],
+    ["@expo/fingerprint", "0.22.0"],
+    ["@expo/repack-app", "0.10.4"],
+    ["react-native", "0.88.1"],
+    ["@react-native/jest-preset", "0.88.1"],
+    ["react", "19.3.1"],
+    ["react-dom", "19.3.1"],
+    ["@types/react", "19.3.4"],
+    ["@types/react-dom", "19.3.0"],
+    ["react-native-screens", "4.30.1"],
+    ["react-native-safe-area-context", "5.11.1"],
+    ["jest", "30.5.2"],
+    ["test-renderer", "1.3.0"],
+  ];
+  /** Lo que pide de ellos el Expo de la muestra, como lo escribe su bundledNativeModules.json. */
+  const PIDE_DE_MUESTRA = {
+    "expo-router": "~58.0.34",
+    "jest-expo": "~58.0.16",
+    "@expo/metro-runtime": "~58.0.18",
+    "@expo/fingerprint": "~0.22.0",
+    "react-native": "0.88.1",
+    react: "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native-screens": "~4.30.1",
+    "react-native-safe-area-context": "~5.11.1",
+  };
+  const exigidos: Exigido[] = CATALOGO_DE_MUESTRA.flatMap(
+    ([nombre, version]) => loQueSeFrena(nombre, version, "58.1.1", PIDE_DE_MUESTRA) ?? [],
+  );
+  const regla = (paquete: string, ...tipos: string[]): ReglaDeIgnore => ({
+    paquete,
+    tipos,
+    versiones: null,
+  });
+  const REGLAS_DE_MUESTRA = [
+    regla("expo", MAYOR),
+    regla("expo-*", MAYOR),
+    regla("jest-expo", MAYOR),
+    regla("@expo/metro-runtime", MAYOR),
+    regla("@expo/fingerprint", MENOR, MAYOR),
+    regla("react-native", MENOR, MAYOR),
+    regla("@react-native/*", MENOR, MAYOR),
+    regla("react", MENOR, MAYOR),
+    regla("react-dom", MENOR, MAYOR),
+    regla("@types/react", MENOR, MAYOR),
+    regla("@types/react-dom", MENOR, MAYOR),
+  ];
+  /** Las faltas de la muestra con una regla más. */
+  const con = (otra: Partial<ReglaDeIgnore> & { paquete: string }) =>
+    faltasDeIgnore([...REGLAS_DE_MUESTRA, { tipos: null, versiones: null, ...otra }], exigidos);
+
+  it("EX-19: a la muestra no le falta nada", () => {
+    expect(exigidos).toHaveLength(CATALOGO_DE_MUESTRA.length);
+    expect(faltasDeIgnore(REGLAS_DE_MUESTRA, exigidos)).toEqual([]);
   });
 
   it("EX-19: la línea son la mayor de Expo, la menor de React Native y la menor de React", () => {
@@ -420,80 +515,81 @@ describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más
     expect(de("expo-router", "59.0.1")).toBeUndefined();
   });
 
-  it("EX-19: cada regla de la línea hace falta: sin una, falla", () => {
-    const deLaLinea = raiz.ignore.filter((regla) =>
-      exigidos.some((e) => e.deLaLinea && alcanza(regla.paquete, e.paquete)),
-    );
-    expect(deLaLinea.length).toBeGreaterThan(4);
-    for (const regla of deLaLinea) {
-      const sinElla = raiz.ignore.filter((otra) => otra !== regla);
-      expect(faltasDeIgnore(sinElla, exigidos), `sin la regla «${regla.paquete}»`).not.toEqual([]);
-    }
-  });
-
   it("EX-19: con las reglas del 22-dic-2026 falta frenar cada número de la línea", () => {
-    const DEL_22_DIC: ReglaDeIgnore[] = [
-      { paquete: "@types/node", tipos: [mayor], versiones: null },
-      { paquete: "@electric-sql/pglite", tipos: [menor, mayor], versiones: null },
-    ];
-    const faltas = faltasDeIgnore(DEL_22_DIC, exigidos);
-    for (const falta of [
+    const DEL_22_DIC = [regla("@types/node", MAYOR), regla("@electric-sql/pglite", MENOR, MAYOR)];
+    expect(faltasDeIgnore(DEL_22_DIC, exigidos)).toEqual([
       "expo: falta frenar «major»",
       "expo-router: falta frenar «major»",
       "jest-expo: falta frenar «major»",
+      "@expo/metro-runtime: falta frenar «major»",
       "@expo/fingerprint: falta frenar «minor»",
+      "@expo/fingerprint: falta frenar «major»",
       "react-native: falta frenar «minor»",
+      "react-native: falta frenar «major»",
+      "@react-native/jest-preset: falta frenar «minor»",
+      "@react-native/jest-preset: falta frenar «major»",
       "react: falta frenar «minor»",
-    ]) {
-      expect(faltas, falta).toContain(falta);
-    }
+      "react: falta frenar «major»",
+      "react-dom: falta frenar «minor»",
+      "react-dom: falta frenar «major»",
+      "@types/react: falta frenar «minor»",
+      "@types/react: falta frenar «major»",
+      "@types/react-dom: falta frenar «minor»",
+      "@types/react-dom: falta frenar «major»",
+    ]);
   });
 
   it("EX-19: una regla sin tipos, o con versiones, no pasa: frenaría todo, o no se sabe qué frena", () => {
-    expect(con({ paquete: "expo" })).toContain(
+    expect(con({ paquete: "expo" })).toEqual([
       "expo: la regla «expo» no dice «update-types» y frena todas sus versiones",
-    );
-    expect(con({ paquete: "expo-*", tipos: [] })).toContain(
+    ]);
+    expect(con({ paquete: "expo-*", tipos: [] })).toEqual([
       "expo-router: la regla «expo-*» no dice «update-types» y frena todas sus versiones",
-    );
-    expect(con({ paquete: "react-native", versiones: ["0.89.x"] })).toContain(
+    ]);
+    expect(con({ paquete: "react-native", versiones: ["0.89.x"] })).toEqual([
       "react-native: la regla «react-native» usa «versions»; escríbala con «update-types»",
-    );
+    ]);
   });
 
   it("EX-19: un tipo mal escrito no pasa: Dependabot no frenaría nada y no avisa", () => {
-    expect(con({ paquete: "expo", tipos: ["version-update:semver-mayor"] })).toContain(
-      "expo: la regla «expo» tiene el tipo «version-update:semver-mayor»; los que hay son version-update:semver-major, version-update:semver-minor, version-update:semver-patch",
-    );
-    expect(con({ paquete: "expo", tipos: ["major"] })).toContain(
-      "expo: la regla «expo» tiene el tipo «major»; los que hay son version-update:semver-major, version-update:semver-minor, version-update:semver-patch",
-    );
+    const losQueHay = `los que hay son ${MAYOR}, ${MENOR}, ${PARCHE}`;
+    expect(con({ paquete: "expo", tipos: ["version-update:semver-mayor"] })).toEqual([
+      `expo: la regla «expo» tiene el tipo «version-update:semver-mayor»; ${losQueHay}`,
+    ]);
+    expect(con({ paquete: "expo", tipos: ["major"] })).toEqual([
+      `expo: la regla «expo» tiene el tipo «major»; ${losQueHay}`,
+    ]);
+    // Tampoco en una regla para lo que no es de la línea.
+    expect(con({ paquete: "jest", tipos: ["version-update:semver-mayor"] })).toEqual([
+      `jest: la regla «jest» tiene el tipo «version-update:semver-mayor»; ${losQueHay}`,
+    ]);
   });
 
   it("EX-19: una regla que frena los arreglos, o más de lo que hace falta, no pasa", () => {
-    expect(con({ paquete: "expo", tipos: [parche] })).toContain(
+    expect(con({ paquete: "expo", tipos: [PARCHE] })).toEqual([
       "expo: una regla frena sus arreglos («patch»)",
-    );
-    expect(con({ paquete: "expo-*", tipos: [menor] })).toContain(
+    ]);
+    expect(con({ paquete: "expo-*", tipos: [MENOR] })).toEqual([
       "expo-router: una regla frena «minor», y no hace falta",
-    );
-    expect(con({ paquete: "*", tipos: [menor] })).toContain(
+    ]);
+    // Una regla para todos frena de más en lo que es de la línea, y solo ahí.
+    expect(con({ paquete: "*", tipos: [MENOR] })).toEqual([
+      "expo: una regla frena «minor», y no hace falta",
       "expo-router: una regla frena «minor», y no hace falta",
-    );
+      "jest-expo: una regla frena «minor», y no hace falta",
+      "@expo/metro-runtime: una regla frena «minor», y no hace falta",
+      "@expo/repack-app: una regla frena «minor», y no hace falta",
+    ]);
   });
 
   it("EX-19: de lo que no es de la línea, una regla de más es decisión de quien la escribe", () => {
     // Un paquete de otros que Expo pide con «~», o Jest, que jest-expo acepta
     // solo en ciertas versiones mayores: frenarlos no es de la línea, y su
     // motivo va escrito en el archivo.
-    expect(con({ paquete: "react-native-screens", tipos: [menor, mayor] })).toEqual([]);
-    expect(con({ paquete: "jest", tipos: [mayor] })).toEqual([]);
+    expect(con({ paquete: "react-native-screens", tipos: [MENOR, MAYOR] })).toEqual([]);
+    expect(con({ paquete: "jest", tipos: [MAYOR] })).toEqual([]);
     expect(con({ paquete: "test-renderer" })).toEqual([]);
     expect(con({ paquete: "react-native-safe-area-context", versiones: ["6.x"] })).toEqual([]);
-    // Un tipo mal escrito no pasa en ninguna regla: no frenaría nada.
-    expect(con({ paquete: "jest", tipos: ["version-update:semver-mayor"] })).toEqual([
-      "jest: la regla «jest» tiene el tipo «version-update:semver-mayor»; los que hay son version-update:semver-major, version-update:semver-minor, version-update:semver-patch",
-    ]);
   });
 
   it("EX-19: lo que Expo pide en una versión exacta y no es de la línea se frena entero", () => {
@@ -501,7 +597,7 @@ describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más
     // 4.7.1 exacta. Dependabot ofrecería la más nueva, y la solicitud del grupo
     // saldría en rojo cada semana.
     const pide = {
-      ...PIDE_EXPO,
+      ...PIDE_DE_MUESTRA,
       "react-native-reanimated": "4.7.1",
       "lottie-react-native": "~7.5.0",
     };
@@ -509,18 +605,23 @@ describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más
     expect(exacto?.deLaLinea).toBe(false);
     expect(exacto?.subidas).toEqual(["patch", "minor", "major"]);
     const lista = exacto ? [exacto] : [];
-    expect(faltasDeIgnore(raiz.ignore, lista)).toEqual(
+    expect(faltasDeIgnore(REGLAS_DE_MUESTRA, lista)).toEqual(
       ["patch", "minor", "major"].map(
         (subida) =>
           `react-native-reanimated: falta frenar «${subida}» (Expo lo pide en una versión exacta, la 4.7.1: se frena entero y se mueve a mano cuando Expo pida otra)`,
       ),
     );
+    // Se cumple con una regla sin tipos, que lo frena entero, o con los tres tipos.
     const entero = { paquete: "react-native-reanimated", tipos: null, versiones: null };
-    expect(faltasDeIgnore([...raiz.ignore, entero], lista)).toEqual([]);
-    const porTipos = { ...entero, tipos: [parche, menor, mayor] };
-    expect(faltasDeIgnore([...raiz.ignore, porTipos], lista)).toEqual([]);
-    const aMedias = { ...entero, tipos: [menor, mayor] };
-    expect(faltasDeIgnore([...raiz.ignore, aMedias], lista)).toHaveLength(1);
+    expect(faltasDeIgnore([...REGLAS_DE_MUESTRA, entero], lista)).toEqual([]);
+    expect(faltasDeIgnore([entero], lista)).toEqual([]);
+    const porTipos = regla("react-native-reanimated", PARCHE, MENOR, MAYOR);
+    expect(faltasDeIgnore([...REGLAS_DE_MUESTRA, porTipos], lista)).toEqual([]);
+    // También con una regla que alcanza su nombre con un patrón.
+    const porPatron = { paquete: "react-native-rean*", tipos: null, versiones: null };
+    expect(faltasDeIgnore([porPatron], lista)).toEqual([]);
+    const aMedias = regla("react-native-reanimated", MENOR, MAYOR);
+    expect(faltasDeIgnore([...REGLAS_DE_MUESTRA, aMedias], lista)).toHaveLength(1);
     // Con «~», Expo acepta sus arreglos: no se exige nada. Y React queda con su propia regla.
     expect(loQueSeFrena("lottie-react-native", "7.5.0", "58.1.1", pide)).toEqual({
       paquete: "lottie-react-native",
