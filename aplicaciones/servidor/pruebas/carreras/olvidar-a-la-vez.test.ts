@@ -9,12 +9,23 @@
 // - Guardar el perfil por primera vez a la vez: guardar_perfil ya pasó por el
 //   portero; al recibir el candado no vuelve a mirar la cuenta y guarda los
 //   datos personales de una cuenta olvidada.
+// - Repetir un pedido de antes: quien es integrante de un negocio conserva su
+//   cuenta activa, así que el reintento que esperaba detrás de olvidar pasaba y
+//   traía de vuelta su perfil. Con el candado en la mano ve lo que olvidar dejó
+//   y reconoce el op_id.
 // Corre sobre la imagen de Supabase.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { negocioEnPeru } from "../apoyo.ts";
-import { entrar, guardarPerfil, type Persona } from "../postulaciones-apoyo.ts";
+import {
+  entrar,
+  guardarPerfil,
+  negocio,
+  PERFIL_COMPLETO,
+  type Persona,
+  problema,
+} from "../postulaciones-apoyo.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
 let google: GoogleFalso;
@@ -93,5 +104,30 @@ describe("RF-TAL-16: olvidar mientras se guarda el perfil", () => {
       [p.cuenta],
     );
     expect({ guardado: guardado.status, perfiles }).toMatchObject({ perfiles: [] });
+  });
+});
+
+describe("RF-TAL-16: olvidar mientras espera el reintento de un pedido de antes", () => {
+  it("RF-TAL-16: el reintento de una integrante no trae de vuelta su perfil, y uno nuevo sí lo guarda", async () => {
+    const g = await negocio(t);
+    const op = crypto.randomUUID();
+    expect((await guardarPerfil(g, PERFIL_COMPLETO, null, op)).status).toBe(200);
+
+    const [olvido, reintento] = await olvidarPrimero(g, () =>
+      guardarPerfil(g, PERFIL_COMPLETO, null, op),
+    );
+    expect(olvido.status).toBe(200);
+    expect(reintento.status).toBe(409);
+    expect((await problema(reintento)).clave).toBe("talento.errores.pedido_repetido");
+    const suyos = () =>
+      t.dueno<{ celular: string | null }>(
+        "select celular from empleo.perfil_postulante where cuenta_id = $1",
+        [g.cuenta],
+      );
+    expect(await suyos()).toEqual([]);
+
+    // Su cuenta y su sesión siguen: un pedido nuevo funciona.
+    expect((await guardarPerfil(g)).status).toBe(200);
+    expect(await suyos()).toEqual([{ celular: PERFIL_COMPLETO.celular }]);
   });
 });
