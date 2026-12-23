@@ -554,7 +554,11 @@ describe("ui-web: los componentes del catálogo", () => {
       <Encabezado portada="baja" titulo="Quienes postulan" bajada="Su aviso." />,
     );
     const franja = /<header.*?(<div aria-hidden="true"[^>]*>)<span[^>]*bg-brand-stripe-1/s.exec(h);
-    assert.include(franja?.[1] ?? "", "group-has-[[data-portada]]/marco:hidden");
+    // React escapa las comillas de la clase. Una portada que React escondió no cuenta (marco.e2e.ts lo mide).
+    assert.include(
+      (franja?.[1] ?? "").replaceAll("&#x27;", "'"),
+      "group-has-[[data-portada]:not([style*='none'])]/marco:hidden",
+    );
     assert.match(h, /<div[^>]*class="group\/marco /);
   });
 

@@ -64,6 +64,23 @@ test("EX-17, RF-TAL-19: hay una sola franja a la vista: la de la cabecera o, si 
   }
 });
 
+test("EX-17, RF-TAL-19: al salir de una página con portada, mientras la otra carga, la franja es la de la cabecera", async ({
+  page,
+}) => {
+  const aLaVista = page.locator("[aria-hidden='true']:has(> span:nth-child(7)):visible");
+  const portada = page.locator("[data-portada]");
+  await abrir(page, TITULO, "AlSalirDeUnaPortada");
+  await expect(portada).toBeVisible();
+  await expect(aLaVista).toHaveCount(1);
+  await page.getByRole("button", { name: "Ir a otra página" }).click();
+  await expect(page.getByText("Cargando")).toBeVisible();
+  // La página anterior sigue en el documento, escondida por React: su portada no cuenta.
+  await expect(portada).toHaveCount(1);
+  await expect(portada).toBeHidden();
+  await expect(aLaVista).toHaveCount(1);
+  await expect(page.locator("header > [aria-hidden='true']")).toBeVisible();
+});
+
 test("EX-17, EX-26: con una página de ancho común, la cabecera, la portada, la página y el pie empiezan y terminan en el mismo borde; con las demás, la cabecera sigue ancha", async ({
   page,
 }) => {

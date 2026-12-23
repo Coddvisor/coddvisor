@@ -2,7 +2,7 @@
 // la cabecera oscura, la línea privada y la firma, la franja, su menú (en la cabecera desde la
 // computadora y en la barra de abajo en el teléfono), una página y el pie oscuro con el libro.
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { Suspense, use, useState } from "react";
 import gato from "../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
 import { AvisoDeError } from "./AvisoDeError.tsx";
@@ -96,6 +96,42 @@ const conPortada = (ancho: "comun" | "ancha") => (
 );
 export const ConPortada: StoryObj<typeof Marco> = { render: () => conPortada("comun") };
 export const ConPortadaAncha: StoryObj<typeof Marco> = { render: () => conPortada("ancha") };
+
+const NUNCA = new Promise<never>(() => {});
+
+/** Una página con portada que lleva a otra que no termina de llegar. */
+function PaginaQueLlevaAOtra() {
+  const [salio, setSalio] = useState(false);
+  if (salio) use(NUNCA);
+  return (
+    <>
+      <Encabezado portada="baja" titulo="Mi cuenta" bajada="La página de la que se sale." />
+      <Pagina ancho="comun">
+        <Boton onClick={() => setSalio(true)}>Ir a otra página</Boton>
+      </Pagina>
+    </>
+  );
+}
+
+/**
+ * Lo que se ve mientras la página siguiente carga: React deja la anterior en el documento, escondida, con su
+ * portada. La franja a la vista tiene que ser la de la cabecera.
+ */
+export const AlSalirDeUnaPortada: StoryObj<typeof Marco> = {
+  render: () => (
+    <Marco {...BASE} ancho="comun">
+      <Suspense
+        fallback={
+          <Pagina ancho="comun">
+            <Parrafo>Cargando</Parrafo>
+          </Pagina>
+        }
+      >
+        <PaginaQueLlevaAOtra />
+      </Suspense>
+    </Marco>
+  ),
+};
 
 export const LaVisita: StoryObj<typeof Marco> = {
   render: () => (

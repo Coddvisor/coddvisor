@@ -172,8 +172,10 @@ export const marco = tv({
     producto:
       "hidden tablet:inline text-card-title-wide font-medium tracking-card-title whitespace-nowrap",
     // La franja cierra el bloque oscuro de arriba. Si la página trae su portada, el bloque sigue hasta el pie
-    // de la portada y la franja es la de ella. En un navegador sin `:has()` se ven las dos.
-    franja: "flex h-(--line-brand-stripe) group-has-[[data-portada]]/marco:hidden",
+    // de la portada y la franja es la de ella. Una portada escondida no cuenta: mientras otra página carga,
+    // React deja la anterior en el documento con `display: none`. Sin `:has()` en el navegador, se ven las dos.
+    franja:
+      "flex h-(--line-brand-stripe) group-has-[[data-portada]:not([style*='none'])]/marco:hidden",
     // El menú del lado en la cabecera, desde la computadora; en el teléfono va en la barra de abajo.
     menu: "max-desktop:hidden flex items-center gap-1",
     enlaceDelMenu: [
