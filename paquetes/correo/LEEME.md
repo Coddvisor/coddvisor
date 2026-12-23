@@ -25,6 +25,23 @@ const envio = await correo.enviar({ para, asunto, html, texto, llave: id });
   mensaje del proveedor. Solo el nombre de su error.
 - **Corre igual en Deno y en Node** (05, PO-01): solo usa `fetch`.
 
+## La plantilla
+
+`armarCarta` devuelve la misma carta en HTML y en texto: la banda con el logo, la
+franja, un rótulo, un título, las partes del cuerpo (`parrafo`, `codigo` o
+`boton`), las notas en letra chica y el pie.
+
+- **Los textos llegan armados** del catálogo de quien la usa. Lo que se escribe
+  con marcas HTML sale como texto.
+- **Los colores son los del sistema,** ya resueltos en `@coddvisor/tokens`
+  (`coloresDelCorreo`), porque un correo no lee variables CSS. Va siempre en claro.
+- **Sin `boton` no lleva ningún enlace.** Con él, la dirección tiene que ser https.
+- **Una sola imagen, el logo,** igual para todos: no cuenta quién abre el correo.
+  Sin imágenes se lee el nombre.
+
+Está probada en Chromium a 320, 375 y 1280 px. Falta verla en Gmail y en el correo
+del iPhone, que es la T44 de R47.
+
 ## En las pruebas
 
 `correoFalso()`, de `@coddvisor/correo/pruebas`, guarda lo que se mandó en vez de

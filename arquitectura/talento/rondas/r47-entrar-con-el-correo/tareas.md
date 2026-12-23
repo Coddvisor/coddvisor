@@ -16,10 +16,10 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   el apagado. Cumple: RF-TAL-55.
   Hecho cuando: pasan «manda la llave de idempotencia», «sin respuesta en 5 segundos lo
   dice» y «sin llave está apagado y no envía». (hecha por FA, 2026-12-23)
-- [ ] T2 `PlantillaDeCorreo`, con los colores del sistema y su versión en texto. Necesita:
+- [x] T2 `PlantillaDeCorreo`, con los colores del sistema y su versión en texto. Necesita:
   T1. Cumple: RNF-USA-01.
   Hecho cuando: pasan «no escribe un color a mano» y «un texto con marcas HTML sale como
-  texto».
+  texto». (hecha por FA, 2026-12-23)
 
 ## Solicitud 2: la base
 

@@ -11,6 +11,9 @@
     "tipos": "tsc",
     "pruebas": "vitest run"
   },
+  "dependencies": {
+    "@coddvisor/tokens": "workspace:*"
+  },
   "devDependencies": {
     "typescript": "catalog:",
     "vitest": "catalog:"
