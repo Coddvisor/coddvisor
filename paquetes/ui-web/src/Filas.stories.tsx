@@ -55,6 +55,29 @@ export const ConEnlace: StoryObj<typeof ListaDeFilas> = {
     ],
   },
 };
+/** La fila abierta al lado de la lista: con fondo y un filete, no solo con color. */
+export const ConUnaElegida: StoryObj<typeof ListaDeFilas> = {
+  args: {
+    nombre: "Quienes postulan",
+    filas: [
+      {
+        id: "1",
+        titulo: "Postulación de hoy",
+        href: "#1",
+        elegida: true,
+        detalles: ["S/ 1,300.00 al mes"],
+        estado: <Pastilla tono="espera">Sin responder</Pastilla>,
+      },
+      {
+        id: "2",
+        titulo: "Postulación de ayer",
+        href: "#2",
+        detalles: ["S/ 1,300.00 al mes"],
+        estado: <Pastilla tono="correcto">Me interesa</Pastilla>,
+      },
+    ],
+  },
+};
 export const UnPanelLateral: StoryObj<typeof PanelLateral> = {
   render: () => (
     <PanelLateral abierto titulo="Invitar a alguien" cerrar="Cerrar" alCerrar={() => {}}>

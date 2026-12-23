@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boton } from "./Boton.tsx";
 import { IconoBuscar } from "./Iconos.tsx";
+import { ListaDeFilas } from "./ListaDeFilas.tsx";
 import { ListaYDetalle } from "./ListaYDetalle.tsx";
 import { TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
 import { Parrafo, Titulo } from "./Texto.tsx";
@@ -56,5 +57,27 @@ export const ConElegido: Historia = {
         <Parrafo>Cobrar y cuadrar la caja al cierre. 48 horas por semana, en 6 días.</Parrafo>
       </>
     ),
+  },
+};
+
+/** Una lista ya armada (ListaDeFilas) y un detalle hecho de varias piezas, separadas y con aire abajo. */
+export const ConListaYPiezas: StoryObj<typeof ListaYDetalle> = {
+  args: {
+    lista: (
+      <ListaDeFilas
+        nombre="Quienes postulan"
+        filas={[
+          { id: "1", titulo: "Postulación de hoy", href: "#1", elegida: true },
+          { id: "2", titulo: "Postulación de ayer", href: "#2" },
+        ]}
+      />
+    ),
+    detalle: (
+      <>
+        <Titulo nivel={2}>Lucía Ramos</Titulo>
+        <Parrafo>Dos años en cocina.</Parrafo>
+      </>
+    ),
+    detalleEnPiezas: true,
   },
 };

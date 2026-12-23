@@ -5,6 +5,7 @@ import type {
   EventoDePostulacion,
   ModalidadDeEntrevista,
   PasoDeLaLinea,
+  PostulacionEnLista,
   Seguimiento,
   SituacionDePostulacion,
 } from "@coddvisor/empleo/contratos";
@@ -144,3 +145,58 @@ export const TOQUES: Readonly<Record<string, string>> = {
   para_la_proxima: "talento.postulante.para_la_proxima",
   esta_vez_no: "talento.postulante.esta_vez_no",
 };
+
+/** Una página de la lista, con el cursor de la que sigue. */
+export interface PaginaDeFilas<F> {
+  readonly filas: readonly F[];
+  readonly siguiente: string | null;
+}
+
+/**
+ * La lista leída otra vez hasta donde estaba cargada con «Ver más»: desde su primera página, pide las que
+ * siguen hasta tener tantas filas como había. Todo sale del servidor de ahora, así que no queda a la vista una
+ * que ya no está ni un hueco en medio. Si una página no llega (null), se queda con lo leído y su cursor.
+ */
+export async function leerHasta<F>(
+  primera: PaginaDeFilas<F>,
+  cuantas: number,
+  pedirla: (cursor: string) => Promise<PaginaDeFilas<F> | null>,
+): Promise<PaginaDeFilas<F>> {
+  let leido = primera;
+  while (leido.siguiente !== null && leido.filas.length < cuantas) {
+    const otra = await pedirla(leido.siguiente);
+    if (!otra) break;
+    leido = { filas: [...leido.filas, ...otra.filas], siguiente: otra.siguiente };
+  }
+  return leido;
+}
+
+/** Lo que la ficha abierta sabe de su fila. `entrevista`: la vigente, null si no hay, undefined si no se sabe. */
+export interface LoAnotado {
+  readonly id: string;
+  readonly situacion: PostulacionEnLista["situacion"];
+  readonly abiertaEn: string;
+  readonly entrevista: { readonly situacion: string; readonly iniciaEn: string } | null | undefined;
+}
+
+/** La fila con lo que dice su ficha, sin pedirla otra vez. */
+export function filaAnotada(fila: PostulacionEnLista, a: LoAnotado): PostulacionEnLista {
+  if (fila.id !== a.id) return fila;
+  const base = {
+    ...fila,
+    situacion: a.situacion,
+    // La primera vez que se abrió ya la sabe la fila: no se cambia.
+    vistaPrimeraEn: fila.vistaPrimeraEn ?? a.abiertaEn,
+  };
+  if (a.entrevista === undefined) return base;
+  if (a.entrevista)
+    return {
+      ...base,
+      entrevistaSituacion: a.entrevista.situacion as PostulacionEnLista["entrevistaSituacion"],
+      entrevistaEn: a.entrevista.iniciaEn,
+    };
+  // La ficha solo trae la vigente: sin ella, la que estaba en pie se canceló, y lo demás lo sabe la fila.
+  const estabaEnPie =
+    fila.entrevistaSituacion === "propuesta" || fila.entrevistaSituacion === "aceptada";
+  return estabaEnPie ? { ...base, entrevistaSituacion: "cancelada" } : base;
+}

@@ -53,6 +53,8 @@ function Abierto({
       aria-labelledby={id}
       className={s.raiz()}
       onCancel={(e) => {
+        // El Escape de un diálogo que está dentro del panel (una confirmación) es solo suyo.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         alCerrar();
       }}
