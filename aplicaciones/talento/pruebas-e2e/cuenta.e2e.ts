@@ -13,7 +13,7 @@ async function cajaDe(l: Locator) {
   return caja;
 }
 
-test("EX-08, EX-18: en Mi cuenta los botones y los accesos van alineados, en el teléfono y en la computadora", async ({
+test("RF-TAL-19, EX-08, EX-18: en Mi cuenta los botones y los accesos van alineados, en el teléfono y en la computadora, sin faltas de axe", async ({
   page,
 }) => {
   const perfil = perfilDe(PERSONAS.cuentaOrdenada);
