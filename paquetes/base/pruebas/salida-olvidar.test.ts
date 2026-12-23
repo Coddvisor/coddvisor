@@ -142,7 +142,7 @@ describe("RF-TAL-16: olvidar deja vacío lo suyo en todas las tablas (salida de 
     await olvidar(r.p.cuenta);
   }, 120_000);
 
-  it("RF-TAL-16: ninguna columna marcada [personal] o [sensible] guarda su correo, su nombre, lo que escribió ni su Google", async () => {
+  it("RF-TAL-16: ninguna columna marcada [personal] o [sensible] guarda su correo, su nombre, lo que escribió, su Google ni el resumen de su cuenta, salvo la lista de olvidados", async () => {
     assert.isNotEmpty(todas.filter((c) => c.marcada));
     assert.deepEqual(await restosMarcados(db, todas, r.p.cuenta, r.marcas), []);
   });
