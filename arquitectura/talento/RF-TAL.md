@@ -2599,3 +2599,62 @@ busca trabajo, apagados hasta que los pida. Los textos, en el catálogo del paí
   quien se dio de baja o rebotó después de esa copia sigue sin recibir.
 - Dado una persona olvidada con un correo por salir, entonces no sale, y no
   queda nada suyo de estos avisos.
+
+(RF-TAL-44 y RF-TAL-45 los usa R38, todavía sin unir.)
+
+## RF-TAL-47 Escribirle a Coddvisor
+
+Ola: 5
+
+**La regla.** Quien entró a Talento, busque trabajo o tenga un negocio, le
+escribe a Coddvisor desde «Mi cuenta»: elige sobre qué, de una lista cerrada, y
+escribe su mensaje. El mensaje llega a la cola del equipo (RF-TAL-25), a quien
+revisa y a quien administra. Quien lo atiende lee el mensaje, el nombre y el
+correo de la cuenta y, si tiene uno, el nombre de su negocio; le responde desde
+su propio correo y lo marca como respondido. Talento no manda la respuesta ni la
+guarda. Abrir un mensaje y marcarlo quedan anotados, como toda lectura del
+equipo que nombra a una persona. Un mensaje no es un reporte (RF-TAL-17) ni un
+reclamo formal: la tarjeta lleva al libro de reclamaciones, y un mensaje sobre un
+aviso sospechoso no lo retira ni lo pausa. Enviarlo dos veces con el mismo
+número de operación guarda uno solo. Ningún negocio ve que alguien escribió.
+
+El texto y quién lo escribió se vacían cuando pasa el plazo desde que se
+respondió (RF-TAL-20), y en el momento si la persona pide que la olviden
+(RF-TAL-16): entonces el caso se cierra, aunque nadie lo haya respondido, y no
+vuelve al restaurar una copia.
+
+**De fábrica.** Los asuntos: una consulta, algo no funciona, una sugerencia, un
+aviso o un negocio sospechoso, y cerrar mi negocio en Talento. Son un catálogo.
+Con fecha y por país, en la política de empleo: el largo del mensaje (de 5 a
+1000 letras), los mensajes por cuenta al día (5, con el día del calendario del
+país, como en RF-TAL-17) y los días que se guarda uno respondido (180,
+pendientes de confirmar con el abogado).
+
+**Casos que cubre su prueba:**
+
+- Dado alguien que entró, cuando elige un asunto, escribe y envía, entonces la
+  tarjeta dice que se recibió y a qué correo se le responde, y el mensaje
+  aparece en la cola del equipo.
+- Dado alguien que no entró, cuando pide enviar uno, entonces se rechaza.
+- Dado un mensaje vacío, de menos letras que el mínimo o de más que el máximo,
+  entonces no se envía y se dice qué falta, también si lo pide sin la pantalla.
+- Dado un asunto que no es de la lista, entonces se rechaza.
+- Dado que se corta la red al enviar, entonces lo escrito sigue ahí, y volver a
+  enviarlo guarda uno solo.
+- Dada una cuenta que llegó a su tope del día, entonces responde 429 y dice
+  desde cuándo puede volver a escribir.
+- Dado una persona del equipo con el rol de solo cifras, o sin el segundo paso,
+  entonces no recibe los mensajes ni pidiéndolos al servidor.
+- Dado quien revisa, cuando abre un mensaje, entonces queda anotada su lectura.
+- Dadas dos personas del equipo que marcan el mismo mensaje a la vez, entonces
+  vale la primera y la otra ve que ya se respondió.
+- Dado un mensaje respondido hace más que el plazo, cuando corre el trabajo,
+  entonces quedan vacíos el texto y quién lo escribió, y uno reciente no cambia.
+- Dado una persona que escribió y pide que la olviden, entonces su mensaje queda
+  vacío y sale de la cola, y sigue así al restaurar una copia anterior.
+- Dado un mensaje con código dentro, cuando el equipo lo abre, entonces se ve
+  como texto y no corre nada.
+- Dado un negocio, entonces nada de lo que lee dice que alguien escribió sobre
+  él.
+
+(Escrito el 23-dic-2026 con R39, según la maqueta de «Mi cuenta».)
