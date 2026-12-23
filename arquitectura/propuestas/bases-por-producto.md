@@ -161,8 +161,8 @@ está en el registro y el ERP guarda la copia de sus negocios.
 `../funciones/2026-12-23-la-ficha-del-negocio/especificacion.md`. Las decisiones que
 faltan, el ensayo y la respuesta a cada punto de abajo están en
 `la-ficha-entre-las-dos-bases.md`. Mientras no se apruebe, vale lo que dice aquí. Si se
-aprueba, cambian el aviso de novedades, el punto 1 y la fila de BD-09 en «Las reglas que
-cambian».
+aprueba, cambian el aviso de novedades, los puntos 1 y 9, la fila de BD-09 en «Las reglas
+que cambian» y dónde va la historia de la hora de cada sede.
 
 Lo que su especificación tiene que resolver, porque la base de hoy lo impide o
 lo deja abierto:
