@@ -14,16 +14,21 @@
 //      Y apaga los permisos por defecto del proyecto nuevo, que abrirían a anon
 //      lo que la base le había cerrado (APAGAR_LOS_PERMISOS_POR_DEFECTO).
 //   3. esquemas-de-proveedor.sql (pgmq, en la base de Talento) y esquema.sql,
-//      en ese orden y sin sus cambios de dueño a los roles de Coddvisor, y datos.sql
+//      en ese orden, sin sus cambios de dueño a los roles de Coddvisor ni las líneas
+//      que dejan un disparador siempre encendido, y datos.sql
 //      (los datos sin disparadores, como pide Supabase). Mientras postgres es el
 //      dueño de todo, puede poner cada permiso, comentario y regla
 //      (copia.mjs, separarLosDuenos).
-//   4. Les presta a esos roles el permiso de crear en los esquemas, que Postgres
+//   4. Enciende los disparadores «siempre» que la base tenía. Van después de los
+//      datos porque corren aunque se cargue sin disparadores: frenarían filas
+//      que ya estaban y cambiarían sus fechas (copia.mjs, separarLosSiempre).
+//   5. Les presta a esos roles el permiso de crear en los esquemas, que Postgres
 //      exige al nuevo dueño, aplica los cambios de dueño apartados y vuelve a
 //      dar los permisos de esos objetos actuando como su dueño (al cambiar de
 //      dueño, Postgres pierde los que la base le daba a postgres mismo).
-//   5. Devuelve todo lo prestado: queda como estaba en la base copiada.
-// Si algo falla, la transacción se deshace entera: la base queda como estaba.
+//   6. Devuelve todo lo prestado: queda como estaba en la base copiada.
+// Si algo falla, la transacción se deshace entera: la base queda como estaba, y
+// nunca con los datos puestos y las protecciones sin encender.
 //
 // Solo en una base de prueba (nunca en un proyecto real), antes de esos pasos, su
 // administrador cambia las tablas de Supabase Auth y Storage por las de la copia:
@@ -46,6 +51,7 @@ import {
   estructuraDe,
   estructurasQueNoCoinciden,
   separarLosDuenos,
+  separarLosSiempre,
   tablasQueNoCoinciden,
   textoPublico,
   textoSql,
@@ -251,7 +257,8 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
   // archivo, y su base no tenía ninguno.
   const proveedor = join(carpeta, ARCHIVOS.esquemasDeProveedor);
   const esquemaEntero = `${existsSync(proveedor) ? `${readFileSync(proveedor, 'utf8')}\n` : ''}${readFileSync(archivo(ARCHIVOS.esquema), 'utf8')}`;
-  const { resto, duenos, permisos, roles } = separarLosDuenos(esquemaEntero);
+  const { resto: sinSiempre, siempre } = separarLosSiempre(esquemaEntero);
+  const { resto, duenos, permisos, roles } = separarLosDuenos(sinSiempre);
   // Un esquema cuyo dueño es un rol de Coddvisor pediría además el permiso de
   // crear en la base entera. Ninguno lo es hoy: si aparece, se detiene en vez
   // de restaurar a medias.
@@ -259,9 +266,11 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
     throw new Error('La copia tiene un esquema cuyo dueño no es postgres. Esta restauración todavía no lo sabe hacer: agréguelo a restaurar.mjs, con su prueba.');
   }
   const sinDuenos = join(carpeta, 'esquema-sin-duenos.sql');
+  const encenderSiempre = join(carpeta, 'encender-siempre.sql');
   const soloDuenos = join(carpeta, 'duenos.sql');
   const permisosOtraVez = join(carpeta, 'permisos-otra-vez.sql');
   writeFileSync(sinDuenos, resto, { mode: 0o600 });
+  writeFileSync(encenderSiempre, siempre, { mode: 0o600 });
   writeFileSync(soloDuenos, duenos, { mode: 0o600 });
   writeFileSync(permisosOtraVez, permisos, { mode: 0o600 });
   try {
@@ -280,6 +289,7 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
       '--command', APAGAR_LOS_PERMISOS_POR_DEFECTO,
       '--file', sinDuenos,
       '--file', archivo(ARCHIVOS.datos),
+      '--file', encenderSiempre,
       ...(roles.length > 0
         ? ['--command', prestarLaCreacion(roles, esquemasDe(duenos)), '--file', soloDuenos, '--file', permisosOtraVez]
         : []),
@@ -287,6 +297,7 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
     ], opciones);
   } finally {
     rmSync(sinDuenos, { force: true });
+    rmSync(encenderSiempre, { force: true });
     rmSync(soloDuenos, { force: true });
     rmSync(permisosOtraVez, { force: true });
   }

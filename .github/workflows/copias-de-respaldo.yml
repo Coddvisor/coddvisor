@@ -206,6 +206,11 @@ jobs:
           node aplicaciones/servidor/src/migrar-talento.ts --ensayo > /dev/null
           node aplicaciones/servidor/src/preparar-talento.ts --ensayo > /dev/null
           node aplicaciones/servidor/src/programar-trabajos.ts > /dev/null
+      # Una base sin nadie se restaura siempre: con una sola cuenta, la copia de
+      # Talento no se restauraba y este ensayo no lo veía. Gente inventada.
+      - name: Cuentas, un aviso publicado y una persona olvidada
+        if: matrix.base == 'talento'
+        run: psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -f herramientas/copias/ensayo-talento.sql
       # Un padrón vigente con un solo bloque inventado, para que la consulta
       # responda antes de copiar. Sin eso, que no responda después no probaría
       # nada.
@@ -238,6 +243,29 @@ jobs:
           CODDVISOR_COPIA_DESTINATARIOS: ${{ steps.llave.outputs.publica }}
           CODDVISOR_COPIA_LLAVE_DE_ENSAYO: ${{ runner.temp }}/llave-de-ensayo.txt
         run: node herramientas/copias/copiar.mjs --base "${{ matrix.base }}" --carpeta "$RUNNER_TEMP/copia" --ensayo
+      # El peor momento para fallar: los datos ya entraron y las protecciones
+      # «siempre» todavía no se encendieron. No puede quedar nada en la base. La
+      # prueba que sigue restaura en la misma, y no lo lograría si quedara algo.
+      - name: Una restauración que falla a la mitad no deja nada
+        env:
+          CODDVISOR_COPIA_RESTAURAR_ADMINISTRADOR: postgresql://supabase_admin:ensayo-dentro-del-runner@localhost:5434/postgres?sslmode=disable
+          CODDVISOR_COPIA_RESTAURAR: postgresql://postgres:ensayo-dentro-del-runner@localhost:5434/postgres?sslmode=disable
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/danada"
+          age --decrypt --identity "$RUNNER_TEMP/llave-de-ensayo.txt" "$RUNNER_TEMP"/copia/coddvisor-*.tar.gz.age | tar -xz -C "$RUNNER_TEMP/danada"
+          echo 'select 1 / 0;' >> "$RUNNER_TEMP/danada/datos.sql"
+          if node herramientas/copias/restaurar.mjs --carpeta "$RUNNER_TEMP/danada" --es-una-base-de-prueba > "$RUNNER_TEMP/danada/salida.txt" 2>&1; then
+            echo "::error::Una copia dañada se restauró como si estuviera entera."
+            exit 1
+          fi
+          # 22012 es dividir entre cero: falló donde tenía que fallar.
+          grep -q 22012 "$RUNNER_TEMP/danada/salida.txt" || { echo "::error::Falló antes de terminar los datos: el ensayo no probó nada."; exit 1; }
+          quedaron=$(psql --no-psqlrc -U supabase_admin -d postgres -p 5434 -Atc "select count(*) from pg_namespace where nspname in ('control', 'empleo', 'identidad', 'nucleo', 'portero', 'sitio')")
+          if [ "$quedaron" != "0" ]; then
+            echo "::error::La restauración falló a la mitad y dejó esquemas en la base."
+            exit 1
+          fi
+          echo "Falló a la mitad y no dejó nada."
       # La prueba de cada trimestre, como la hace la fundadora con su llave
       # (LEEME.md): abrir el archivo cifrado y restaurarlo en una base nueva.
       - name: La prueba de cada trimestre, tal como dice la guía

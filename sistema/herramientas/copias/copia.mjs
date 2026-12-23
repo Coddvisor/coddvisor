@@ -391,6 +391,28 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
   };
 }
 
+// --- Los disparadores que están siempre encendidos ------------------------------
+
+// La copia carga las filas «sin disparadores» (session_replication_role = replica),
+// para que cada una entre como estaba. Pero un disparador «enable always» corre
+// igual: es lo que lo hace una protección. Al restaurar, unos rechazan la fila
+// (control.cuenta pide un alta que todavía no se cargó o que ya venció), otros
+// agregan una (empleo.aviso_publicado pone su dirección) y los sellos cambian
+// fechas y versiones sin avisar. Por eso las líneas que los encienden se apartan,
+// y se aplican después de los datos en la misma transacción: esas filas ya
+// pasaron por sus protecciones al nacer. Si alguna no se aplicara, la forma de
+// la base no coincidiría (consultaDeLaEstructura, «activo=»).
+const SIEMPRE_ENCENDIDO = /^ALTER TABLE .+ ENABLE ALWAYS TRIGGER (?:"(?:[^"]|"")+"|[a-z_][a-z0-9_$]*);$/;
+
+export function separarLosSiempre(texto) {
+  const resto = [];
+  const siempre = [];
+  for (const { linea, enUnCuerpo } of lineasDelEsquema(texto)) {
+    (!enUnCuerpo && SIEMPRE_ENCENDIDO.test(linea) ? siempre : resto).push(linea);
+  }
+  return { resto: resto.join('\n'), siempre: `${siempre.join('\n')}\n` };
+}
+
 // --- La forma de la base -----------------------------------------------------------
 
 // Lo que tiene que quedar igual después de restaurar, además de las filas: de
