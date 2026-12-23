@@ -26,7 +26,7 @@ import {
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
-import { BotonALaPagina } from "../enlaces.ts";
+import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { olvidarBorradoresDeAvisos } from "./editar-aviso.tsx";
 import { olvidarBorrador } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";

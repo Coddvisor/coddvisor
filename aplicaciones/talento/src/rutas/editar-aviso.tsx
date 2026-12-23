@@ -12,6 +12,7 @@ import type {
   Aviso,
   AvisoGuardado,
   Catalogos,
+  CorreccionDelIdentificador,
   DatosDelAviso,
   ResultadoDePublicar,
 } from "@coddvisor/empleo/contratos";
@@ -228,6 +229,26 @@ const EDITABLE: ReadonlySet<Aviso["situacion"]> = new Set(["borrador", "rechazad
 const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
 /** Pausado por el RUC: el negocio lo vuelve a publicar cuando su RUC está al día (RF-TAL-04). */
 const SE_PUBLICA_OTRA_VEZ: ReadonlySet<Aviso["situacion"]> = new Set(["pausado"]);
+
+/**
+ * Lleva a corregir el RUC solo a quien todavía puede: la dueña principal, sin avisos enviados. A los demás
+ * esa página los devolvería a su cuenta sin decir por qué.
+ */
+function EnlaceParaCorregir() {
+  const [sePuede, setSePuede] = useState(false);
+  useEffect(() => {
+    let sigue = true;
+    pedir<CorreccionDelIdentificador>("/api/negocio/identificador").then((r) => {
+      if (sigue) setSePuede(r.ok && r.datos.sePuedeCorregir);
+    });
+    return () => {
+      sigue = false;
+    };
+  }, []);
+  return sePuede ? (
+    <EnlaceALaPagina to="/corregir-ruc">{texto("talento.cuenta.corregir_ruc")}</EnlaceALaPagina>
+  ) : null;
+}
 
 async function cargar(id: string | null) {
   const [negocio, cat] = await Promise.all([pedir<MiNegocio>("/api/negocio"), catalogos()]);
@@ -661,9 +682,7 @@ function Editor({
 
   // R29: con un RUC que no está en la lista, el error lleva a corregirlo.
   const corregirElRuc =
-    error === texto("talento.errores.ruc_no_encontrado") ? (
-      <EnlaceALaPagina to="/corregir-ruc">{texto("talento.cuenta.corregir_ruc")}</EnlaceALaPagina>
-    ) : null;
+    error === texto("talento.errores.ruc_no_encontrado") ? <EnlaceParaCorregir /> : null;
   const falta = (campo: string) =>
     faltan.has(campo) ? texto("talento.editor.obligatorio") : undefined;
   const errorDeOpcion = (i: number, campo: CampoDeOpcion) =>

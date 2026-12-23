@@ -428,10 +428,9 @@ function CasoDelEquipo() {
             // La cola lo esconde en el teléfono: aquí se ve siempre.
             { etiqueta: texto("talento.equipo.cuando"), valor: dia(caso.entroEn) },
             // El de una empresa va abajo, junto a su razón social.
-            {
-              etiqueta: texto("talento.publico.negocio"),
-              valor: caso.empresa ? "" : caso.negocio,
-            },
+            ...(caso.empresa
+              ? []
+              : [{ etiqueta: texto("talento.publico.negocio"), valor: caso.negocio }]),
             { etiqueta: texto("talento.publico.distrito"), valor: caso.distrito },
             { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, caso.oficio) },
             { etiqueta: texto("talento.publico.tareas"), valor: caso.tareas },

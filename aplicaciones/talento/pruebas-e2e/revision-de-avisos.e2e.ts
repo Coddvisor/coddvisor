@@ -174,6 +174,10 @@ test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el mot
   const aprobar = page.getByRole("button", { name: texto("talento.equipo.aprobar") });
   await expect(page.getByText(texto("talento.equipo.empresa.sin_mirar"))).toBeVisible();
   await expect(page.getByText(texto("talento.equipo.empresa.espere"))).toBeVisible();
+  // El nombre va una vez, junto a su razón social: arriba no queda como dato que falta.
+  await expect(
+    page.getByRole("term").filter({ hasText: new RegExp(`^${texto("talento.publico.negocio")}$`) }),
+  ).toHaveCount(0);
   await expect(aprobar).toHaveCount(0);
   await alServidor("/__prueba/razones-sociales", {});
   await page.reload();

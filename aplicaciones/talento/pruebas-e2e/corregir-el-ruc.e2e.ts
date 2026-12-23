@@ -55,10 +55,22 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await page.getByLabel(texto("talento.editor.sueldo")).fill("1500");
   await page.getByLabel(texto("talento.editor.horas")).fill("48");
   await page.getByLabel(texto("talento.editor.dias")).fill("6");
-  await page.getByRole("button", { name: texto("talento.editor.publicar") }).click();
+  const publicar = page.getByRole("button", { name: texto("talento.editor.publicar") });
+  const enlace = page.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") });
+  // A quien no puede corregirlo (quien publica sin ser la dueña principal) no se le ofrece.
+  await page.route("**/api/negocio/identificador", (r) =>
+    r.fulfill({ json: { sePuedeCorregir: false } }),
+  );
+  const pregunta = page.waitForResponse("**/api/negocio/identificador");
+  await publicar.click();
   await expect(page.getByText(texto("talento.errores.ruc_no_encontrado"))).toBeVisible();
+  await pregunta;
+  await expect(enlace).toHaveCount(0);
+  await page.unroute("**/api/negocio/identificador");
+  await publicar.click();
+  await expect(enlace).toBeVisible();
 
-  await page.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") }).click();
+  await enlace.click();
   await expect(page).toHaveURL(/\/corregir-ruc$/);
   await expect(page.getByLabel(texto("talento.corregir_ruc.campo"))).toBeVisible();
   await revisar(page, "corregir el RUC");

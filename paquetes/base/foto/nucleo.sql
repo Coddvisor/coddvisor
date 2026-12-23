@@ -724,13 +724,16 @@ AS $function$
 declare
   v_negocio uuid;
   v_empresa record;
-  v_lugar integer;
   v_razon text;
+  -- Un mapa para buscar por clave: recorrer los arreglos por cada negocio
+  -- crecería al cuadrado, y una carga que no termina deja vencer el padrón.
+  v_leidas jsonb;
 begin
   if p_identificadores is null or p_razones is null
      or pg_catalog.cardinality(p_identificadores) <> pg_catalog.cardinality(p_razones) then
     raise exception 'Cada identificador va con su razón social, o con null' using errcode = '22023';
   end if;
+  v_leidas := pg_catalog.jsonb_object(p_identificadores, p_razones);
   for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) order by n.id loop
     perform nucleo.firmar_contexto(v_negocio, null);
     -- Con la fila tomada: si alguien la está corrigiendo, espera y lee la nueva.
@@ -738,11 +741,10 @@ begin
       select e.id, e.identificador_tributario, e.razon_social, e.razon_social_mirada_en
         from nucleo.empresa e join nucleo.tenant t on t.id = e.tenant_id
        where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais
-         and e.identificador_tributario = any (p_identificadores)
+         and v_leidas ? e.identificador_tributario
        for update of e
     loop
-      v_lugar := pg_catalog.array_position(p_identificadores, v_empresa.identificador_tributario);
-      v_razon := nullif(pg_catalog.btrim(p_razones[v_lugar]), '');
+      v_razon := nullif(pg_catalog.btrim(v_leidas ->> v_empresa.identificador_tributario), '');
       if v_empresa.razon_social_mirada_en is null or v_empresa.razon_social is distinct from v_razon then
         update nucleo.empresa set razon_social = v_razon, razon_social_mirada_en = pg_catalog.now()
           where tenant_id = v_negocio and id = v_empresa.id;
