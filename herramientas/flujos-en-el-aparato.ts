@@ -66,6 +66,40 @@ function ordenQueLeeLaZona(plataforma: Plataforma): string[] {
 }
 
 /**
+ * ¿Lo que respondió la orden que lee la zona es la zona pedida? Una Mac
+ * responde su ruta (/var/db/timezone/zoneinfo/America/Lima) y un Android, el
+ * nombre solo.
+ */
+export function esLaZona(leida: string, zona: string): boolean {
+  const limpia = leida.trim();
+  return limpia === zona || limpia.endsWith(`/${zona}`);
+}
+
+/** Cuántas veces se lee la zona, con una espera entre una lectura y la siguiente. */
+const LECTURAS_DE_LA_ZONA = 30;
+
+/**
+ * La zona en la que quedó el aparato después de ponérsela, sin el salto de
+ * línea. En la Mac de GitHub, «systemsetup» termina antes de que
+ * /etc/localtime cambie: se vuelve a leer hasta que sea la pedida o se acaben
+ * las lecturas. Devuelve la última lectura, sea o no la pedida.
+ */
+export function zonaQueQuedo(
+  zona: string,
+  leer: () => string,
+  esperar: () => void,
+  lecturas: number = LECTURAS_DE_LA_ZONA,
+): string {
+  let leida = "";
+  for (let i = 0; i < lecturas; i++) {
+    if (i > 0) esperar();
+    leida = leer().trim();
+    if (esLaZona(leida, zona)) break;
+  }
+  return leida;
+}
+
+/**
  * En la computadora de quien trabaja: las corridas de la zona de la Mac, que
  * corren sin tocarla, y las que quedan para GitHub. `zonaLeida` es lo que
  * responde la orden que lee la zona.
@@ -74,7 +108,7 @@ export function corridasDeAqui(
   corridas: readonly Corrida[],
   zonaLeida: string,
 ): { readonly corren: Corrida[]; readonly quedan: Corrida[] } {
-  const deAqui = (corrida: Corrida) => zonaLeida.trim().endsWith(`/${corrida.zona}`);
+  const deAqui = (corrida: Corrida) => esLaZona(zonaLeida, corrida.zona);
   return {
     corren: corridas.filter(deAqui),
     quedan: corridas.filter((corrida) => !deAqui(corrida)),

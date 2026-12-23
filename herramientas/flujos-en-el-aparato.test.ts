@@ -5,7 +5,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
-import { type Corrida, corridasDeAqui, leerCorridas, ordenes } from "./flujos-en-el-aparato.ts";
+import {
+  type Corrida,
+  corridasDeAqui,
+  esLaZona,
+  leerCorridas,
+  ordenes,
+  zonaQueQuedo,
+} from "./flujos-en-el-aparato.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const corridas = leerCorridas(
@@ -95,6 +102,66 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
       corridasDeAqui(corridas, "/var/db/timezone/zoneinfo/Europe/Madrid").corren,
       [],
     );
+  });
+
+  it("RNF-PRO-08: espera a que la Mac muestre la zona que se le puso antes de dar la corrida por mala", () => {
+    // La corrida 51212417484 de «App en iPhone»: «systemsetup» terminó y
+    // /etc/localtime todavía no había cambiado. Primero no respondió nada y
+    // después respondió la zona de la corrida anterior.
+    const lecturas = [
+      "",
+      "/var/db/timezone/zoneinfo/America/Lima\n",
+      "/var/db/timezone/zoneinfo/America/Santiago\n",
+    ];
+    let esperas = 0;
+    const leida = zonaQueQuedo(
+      "America/Santiago",
+      () => lecturas.shift() ?? "",
+      () => {
+        esperas += 1;
+      },
+    );
+    assert.strictEqual(leida, "/var/db/timezone/zoneinfo/America/Santiago");
+    assert.strictEqual(esperas, 2);
+    assert.isTrue(esLaZona(leida, "America/Santiago"));
+  });
+
+  it("RNF-PRO-08: si la zona no cambia, deja de esperar y dice en cuál quedó el aparato", () => {
+    let lecturas = 0;
+    let esperas = 0;
+    const leida = zonaQueQuedo(
+      "Asia/Tokyo",
+      () => {
+        lecturas += 1;
+        return "/var/db/timezone/zoneinfo/America/Lima\n";
+      },
+      () => {
+        esperas += 1;
+      },
+      5,
+    );
+    assert.strictEqual(leida, "/var/db/timezone/zoneinfo/America/Lima");
+    assert.strictEqual(lecturas, 5);
+    // Espera entre una lectura y la siguiente, no después de la última.
+    assert.strictEqual(esperas, 4);
+    assert.isFalse(esLaZona(leida, "Asia/Tokyo"));
+  });
+
+  it("RNF-PRO-08: la zona leída es la pedida entera, como la da una Mac o un Android", () => {
+    assert.isTrue(esLaZona("/var/db/timezone/zoneinfo/America/Lima\n", "America/Lima"));
+    assert.isTrue(esLaZona("America/Lima\n", "America/Lima"));
+    assert.isFalse(esLaZona("", "America/Lima"));
+    // Una zona cuyo nombre empieza igual no es la misma.
+    assert.isFalse(esLaZona("/var/db/timezone/zoneinfo/Etc/GMT+5", "Etc/GMT"));
+    assert.isFalse(esLaZona("/var/db/timezone/zoneinfo/Antarctica/Lima", "America/Lima"));
+  });
+
+  it("RNF-PRO-08: el programa espera la zona antes de arrancar el simulador", () => {
+    const programa = readFileSync(join(raiz, "herramientas/flujos-en-el-aparato.mjs"), "utf8");
+    const espera = programa.indexOf("zonaQueQuedo(");
+    assert.isAbove(espera, -1, "el programa ya no espera a que la zona cambie");
+    assert.isBelow(espera, programa.indexOf('"simctl", "boot"'));
+    assert.notInclude(programa, ".includes(paso.corrida.zona)");
   });
 
   it("RNF-PRO-08: una corrida mal escrita frena", () => {

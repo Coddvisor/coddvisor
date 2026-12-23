@@ -24,7 +24,9 @@ if (plataforma !== "android" && plataforma !== "ios") {
   console.error("Uso: node herramientas/flujos-en-el-aparato.mjs <android|ios>");
   process.exit(1);
 }
-const { corridasDeAqui, leerCorridas, ordenes } = await import("./flujos-en-el-aparato.ts");
+const { corridasDeAqui, esLaZona, leerCorridas, ordenes, zonaQueQuedo } = await import(
+  "./flujos-en-el-aparato.ts"
+);
 const { escribirFlujos } = await import("./flujos-corridos.ts");
 
 const app = "aplicaciones/movil";
@@ -65,13 +67,20 @@ for (const paso of ordenes(plataforma, corridas, opciones)) {
   const simulador = process.env.SIMULADOR ?? "booted";
   const reinicia = plataforma === "ios" && paso.zona.length > 0;
   if (reinicia) correr(["xcrun", "simctl", "shutdown", "all"]);
-  // Poner la zona termina bien aunque no cambie: se lee la que quedó.
+  // Poner la zona termina bien aunque no cambie, y en la Mac de GitHub termina
+  // antes de que cambie: se lee la que quedó, y se espera un segundo entre una
+  // lectura y la siguiente. Sin zona que poner, alcanza con una lectura.
   if (paso.zona.length > 0) correr(paso.zona);
   const [programa, ...argumentos] = paso.comprobar;
-  const leida = spawnSync(programa, argumentos, { cwd: raiz, encoding: "utf8" }).stdout ?? "";
-  if (!leida.includes(paso.corrida.zona)) {
+  const leida = zonaQueQuedo(
+    paso.corrida.zona,
+    () => spawnSync(programa, argumentos, { cwd: raiz, encoding: "utf8" }).stdout ?? "",
+    () => spawnSync("sleep", ["1"]),
+    paso.zona.length > 0 ? undefined : 1,
+  );
+  if (!esLaZona(leida, paso.corrida.zona)) {
     console.error(
-      `El aparato quedó en «${leida.trim()}», no en ${paso.corrida.zona}: la corrida no vale.`,
+      `El aparato quedó en «${leida}», no en ${paso.corrida.zona}: la corrida no vale.`,
     );
     pasaron = false;
     continue;
