@@ -364,10 +364,10 @@ corregido o anotado con su motivo en la solicitud de 4a.
   «Invitar» arriba, los papeles por local, el segundo paso y las
   invitaciones pendientes. Necesita: T62. Cumple: EX-08. Hecho cuando: las
   pruebas de invitar pasan. (hecha por FA, 2026-12-21)
-- [ ] T76 Su equipo, 2: cada persona en su panel, con cambiar el papel,
+- [x] T76 Su equipo, 2: cada persona en su panel, con cambiar el papel,
   suspender, devolver el acceso, dar de baja y las notas, y sumar un local.
   Necesita: T75. Cumple: EX-08. Hecho cuando: sus pruebas pasan con el mismo
-  número de `expect`.
+  número de `expect`. (hecha por FA, 2026-12-22)
 - [x] T77 La invitación a un equipo en la tarjeta centrada. Cumple: EX-08.
   Hecho cuando: las pruebas de aceptar una invitación pasan. (hecha por FA, 2026-12-21)
 - [x] T78 Revisión de avisos, la cola del equipo de Coddvisor: la tabla, los

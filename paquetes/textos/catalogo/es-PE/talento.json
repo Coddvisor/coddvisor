@@ -692,6 +692,7 @@
   "talento.integrantes.cambiar_rol": "Cambiar su rol",
   "talento.integrantes.guardar_rol": "Guardar el rol",
   "talento.integrantes.rol_guardado": "Listo. Su rol cambió.",
+  "talento.integrantes.su_acceso": "Su acceso",
   "talento.integrantes.suspender": "Suspender su acceso",
   "talento.integrantes.suspender_texto": "No podrá entrar a su negocio hasta que usted le devuelva el acceso.",
   "talento.integrantes.suspendido": "Listo. {nombre} ya no tiene acceso.",
