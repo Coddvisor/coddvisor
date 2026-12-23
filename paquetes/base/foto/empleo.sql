@@ -2696,6 +2696,64 @@ end
 $function$
 ;
 
+-- Por cada aviso pedido del negocio abierto donde la cuenta revisa postulantes (RF-TAL-18, RF-TAL-39): cuántas postulaciones esperan su primera respuesta (enviadas que todavía se pueden responder) y en cuántas conversaciones de Me interesa el último mensaje es de la persona. Cuenta solo las que ve el negocio (empleo.la_ve_el_negocio), las mismas de empleo.postulaciones_del_aviso: retirar, olvidar, bloquear y el retiro del equipo dejan de contar a la vez que salen de la lista. Que la persona silencie no cambia nada. Un aviso ajeno, o de un local sin el permiso, no trae fila y no da error; uno sin nadie trae ceros. Hasta 200 avisos distintos por vez (22023). Solo dos números: ni nombres, ni ids de postulaciones. No abre, no anota y no gasta lecturas (RF-TAL-10).
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.lo_que_espera_al_negocio(p_avisos uuid[])
+ RETURNS TABLE(aviso_id uuid, esperan_respuesta integer, le_escribieron integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_pedidos uuid[];
+  v_locales uuid[];
+  v_avisos uuid[];
+begin
+  perform empleo.revisar_contexto();
+  v_pedidos := array(select distinct x from pg_catalog.unnest(p_avisos) x where x is not null);
+  if pg_catalog.cardinality(v_pedidos) > 200 then
+    raise exception 'Se cuentan hasta 200 avisos por vez' using errcode = '22023';
+  end if;
+  -- Un aviso de otro negocio, o de un local donde no revisa postulantes, no da
+  -- error: no trae su fila. El permiso se pregunta una vez por local.
+  v_locales := array(
+    select l.id from (select distinct a.establecimiento_id as id from empleo.aviso a
+                      where a.tenant_id = v_tenant and a.id = any (v_pedidos) and a.estado = 'activo') l
+    where identidad.tiene_permiso('talento.revisar_postulantes', l.id));
+  v_avisos := array(
+    select a.id from empleo.aviso a
+    where a.tenant_id = v_tenant and a.id = any (v_pedidos) and a.estado = 'activo'
+      and a.establecimiento_id = any (v_locales));
+  perform nucleo.abrir_puerta('empleo.lo_que_espera_al_negocio');
+  return query
+    select v.id,
+           (pg_catalog.count(e.situacion) filter (where e.situacion = 'enviada'))::integer,
+           (pg_catalog.count(e.situacion) filter (where e.situacion = 'me_interesa'))::integer
+    from pg_catalog.unnest(v_avisos) v (id)
+    left join lateral (
+      select p.situacion
+      from empleo.postulacion p
+      join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+      where p.aviso_publicado_id = v.id and p.negocio_id = v_tenant
+        and case p.situacion
+              when 'enviada' then
+                empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) = 'enviada'
+              when 'me_interesa' then
+                (select m.quien from empleo.mensaje m
+                 where m.postulacion_id = p.id and m.estado = 'activo'
+                 order by m.escrito_en desc, m.id desc limit 1) = 'persona'
+              else false
+            end
+        and empleo.la_ve_el_negocio(v_tenant, p)
+    ) e on true
+    group by v.id;
+  perform nucleo.cerrar_puerta();
+end
+$function$
+;
+
 -- El local del aviso de una postulación, su huso horario, la situación del aviso del negocio y el país del aviso público. Se llama con el negocio abierto.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.local_de_la_postulacion(p_tenant uuid, p_aviso uuid, OUT establecimiento_id uuid, OUT zona_horaria text, OUT situacion_del_aviso text, OUT pais_codigo text)
