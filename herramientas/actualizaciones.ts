@@ -44,15 +44,34 @@ function sinComentario(renglon: string): string {
   return renglon;
 }
 
+/**
+ * Los renglones con algo que leer. El único espacio que se acepta es el espacio
+ * común. JavaScript cuenta como espacio otros signos (el espacio duro, el
+ * tabulador, un retorno de carro suelto, la marca de orden) que para YAML son
+ * parte del texto o cortan el renglón: «expo» más un espacio duro no es el
+ * patrón «expo». Ante uno de esos, falla.
+ */
 function renglones(texto: string, archivo: string): Renglon[] {
   const salida: Renglon[] = [];
-  for (const [i, crudo] of texto.split("\n").entries()) {
+  for (const [i, conFin] of texto.split("\n").entries()) {
+    // Un renglón puede terminar como en Windows, con retorno de carro antes del salto.
+    const crudo = conFin.endsWith("\r") ? conFin.slice(0, -1) : conFin;
+    const raro = /[^\S ]/u.exec(crudo)?.[0];
+    if (raro !== undefined) {
+      const signo =
+        raro === "\t"
+          ? "un tabulador"
+          : `el signo U+${raro.codePointAt(0)?.toString(16).toUpperCase().padStart(4, "0")}`;
+      throw noSeLee(
+        archivo,
+        { numero: i + 1, sangria: 0, texto: crudo },
+        `tiene ${signo}, que no es un espacio común`,
+      );
+    }
     const limpio = sinComentario(crudo).trimEnd();
     if (limpio.trim() === "") continue;
     const sangria = limpio.length - limpio.trimStart().length;
-    const r = { numero: i + 1, sangria, texto: limpio.trimStart() };
-    if (limpio.slice(0, sangria).includes("\t")) throw noSeLee(archivo, r, "tiene un tabulador");
-    salida.push(r);
+    salida.push({ numero: i + 1, sangria, texto: limpio.trimStart() });
   }
   return salida;
 }
@@ -170,7 +189,9 @@ function leerMapa(
 
 /** Lee un archivo YAML de los que usa este repositorio. Falla, con el renglón, ante lo que no sabe leer. */
 export function leerYaml(texto: string, archivo: string): Valor {
-  const rs = renglones(texto, archivo);
+  const todos = renglones(texto, archivo);
+  // Un archivo puede empezar con «---». Otro más abajo sería un segundo documento: eso falla.
+  const rs = todos[0]?.sangria === 0 && todos[0].texto === "---" ? todos.slice(1) : todos;
   const primero = rs[0];
   if (!primero) throw noSeLee(archivo, undefined, "está vacío");
   if (primero.sangria !== 0) throw noSeLee(archivo, primero, "el archivo empieza con sangría");
@@ -183,14 +204,21 @@ export function leerYaml(texto: string, archivo: string): Valor {
 const esMapa = (valor: Valor | undefined): valor is { [clave: string]: Valor } =>
   typeof valor === "object" && !Array.isArray(valor);
 
-/** La lista de textos de una clave, o null si la clave no está. Un texto suelto vale por una lista de uno. */
+/**
+ * La lista de textos de una clave, o null si la clave no está. Tiene que estar
+ * escrita como lista, que es lo que acepta Dependabot. Solo donde él acepta
+ * también un texto suelto («sueltoVale»), ese texto vale por una lista de uno.
+ */
 function textos(
   mapa: { [clave: string]: Valor },
   clave: string,
   donde: string,
+  sueltoVale = false,
 ): readonly string[] | null {
   const valor = mapa[clave];
   if (valor === undefined) return null;
+  if (!Array.isArray(valor) && !(sueltoVale && typeof valor === "string"))
+    throw new Error(`${donde}: «${clave}» tiene que ser una lista.`);
   const lista = Array.isArray(valor) ? valor : [valor];
   return lista.map((uno) => {
     if (typeof uno !== "string") throw new Error(`${donde}: «${clave}» no es una lista de textos.`);
@@ -351,21 +379,56 @@ export interface Entrada {
 const DEPENDABOT = ".github/dependabot.yml";
 
 /**
+ * Las claves que estas pruebas conocen en una entrada. Otras que Dependabot
+ * acepta cambian lo que llega («allow», «open-pull-requests-limit»,
+ * «versioning-strategy»): con una de esas, el lector falla, y quien la suma
+ * decide aquí qué se revisa de ella.
+ */
+const CLAVES_DE_UNA_ENTRADA = [
+  "package-ecosystem",
+  "directory",
+  "directories",
+  "schedule",
+  "cooldown",
+  "groups",
+  "ignore",
+];
+
+/** Lo mismo, dentro del horario y de la espera: «cooldown» acepta, por ejemplo, dejar paquetes fuera de la espera. */
+const CLAVES_DENTRO_DE: Readonly<Record<string, readonly string[]>> = {
+  schedule: ["interval", "day", "time", "timezone"],
+  cooldown: ["default-days"],
+};
+
+/**
  * Las entradas de .github/dependabot.yml, con sus grupos y sus reglas de
- * «ignore». Falla si un grupo o una regla usa una clave que estas pruebas no
- * conocen: una clave nueva cambia lo que hace Dependabot, y alguien tiene que
- * decidir qué revisan de ella.
+ * «ignore». Falla si el archivo, una entrada, su horario, su espera, un grupo
+ * o una regla usa una clave que estas pruebas no conocen: una clave nueva
+ * cambia lo que hace Dependabot, y alguien tiene que decidir qué revisan de
+ * ella.
  */
 export function leerDependabot(texto: string): Entrada[] {
   const raiz = leerYaml(texto, DEPENDABOT);
-  const entradas = esMapa(raiz) ? raiz.updates : undefined;
+  if (!esMapa(raiz)) throw new Error(`${DEPENDABOT}: no es un mapa.`);
+  soloClaves(raiz, ["version", "updates"], DEPENDABOT);
+  const entradas = raiz.updates;
   if (!Array.isArray(entradas)) throw new Error(`${DEPENDABOT}: no tiene la lista «updates».`);
   return entradas.map((entrada, i) => {
     const donde = `${DEPENDABOT}, entrada ${i + 1}`;
     if (!esMapa(entrada)) throw new Error(`${donde}: no es un mapa.`);
+    soloClaves(entrada, CLAVES_DE_UNA_ENTRADA, donde);
+    for (const [clave, conocidas] of Object.entries(CLAVES_DENTRO_DE)) {
+      const dentro = entrada[clave];
+      if (dentro === undefined) continue;
+      if (!esMapa(dentro)) throw new Error(`${donde}: «${clave}» no es un mapa.`);
+      soloClaves(dentro, conocidas, `${donde}, «${clave}»`);
+    }
     const ecosistema = entrada["package-ecosystem"];
     if (typeof ecosistema !== "string") throw new Error(`${donde}: falta «package-ecosystem».`);
-    const carpetas = textos(entrada, "directory", donde) ?? textos(entrada, "directories", donde);
+    if (entrada.directory !== undefined && typeof entrada.directory !== "string")
+      throw new Error(`${donde}: «directory» tiene que ser un texto.`);
+    const carpetas =
+      textos(entrada, "directory", donde, true) ?? textos(entrada, "directories", donde);
     if (!carpetas) throw new Error(`${donde}: falta «directory» o «directories».`);
     const grupos = entrada.groups ?? {};
     if (!esMapa(grupos)) throw new Error(`${donde}: «groups» no es un mapa.`);
@@ -394,7 +457,7 @@ export function leerDependabot(texto: string): Entrada[] {
         return {
           paquete,
           tipos: textos(regla, "update-types", aqui),
-          versiones: textos(regla, "versions", aqui),
+          versiones: textos(regla, "versions", aqui, true),
         };
       }),
     };

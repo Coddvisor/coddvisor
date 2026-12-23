@@ -579,6 +579,105 @@ updates:
     expect(() => leerYaml("# solo un comentario\n", "prueba.yml")).toThrow(/vacío/);
   });
 
+  it("EX-19: un signo que JavaScript cuenta como espacio y YAML no, falla y dice cuál", () => {
+    // Para YAML esos signos son parte del texto: «expo» más un espacio duro no
+    // es el patrón «expo», y Dependabot no alcanzaría a expo con él. Entran al
+    // pegar desde una página o un chat.
+    const NO_SON_ESPACIO: [string, string, RegExp][] = [
+      ["un espacio duro", "\u00A0", /U\+00A0/],
+      ["un espacio ideográfico", "\u3000", /U\+3000/],
+      ["un separador de línea", "\u2028", /U\+2028/],
+      ["una marca de orden", "\uFEFF", /U\+FEFF/],
+      ["un salto de página", "\f", /U\+000C/],
+      ["un tabulador vertical", "\v", /U\+000B/],
+      ["un tabulador", "\t", /tabulador/],
+    ];
+    for (const [nombre, signo, cual] of NO_SON_ESPACIO) {
+      const alFinal = () => leerYaml(`a:\n  - expo${signo}\n`, "prueba.yml");
+      expect(alFinal, `${nombre}, al final de un valor`).toThrow(cual);
+      expect(alFinal, `${nombre}, al final de un valor`).toThrow(/renglón 2/);
+      // Para YAML, después de ese signo no empieza un comentario.
+      const antesDelNumeral = () => leerYaml(`a: expo${signo}# sigue\n`, "prueba.yml");
+      expect(antesDelNumeral, `${nombre}, antes de «#»`).toThrow(/renglón 1/);
+      // Para YAML ese renglón empieza en la columna 0, y su clave lleva los dos signos.
+      const comoSangria = () => leerYaml(`a:\n${signo}${signo}b: 1\n`, "prueba.yml");
+      expect(comoSangria, `${nombre}, como sangría`).toThrow(/renglón 2/);
+    }
+  });
+
+  it("EX-19: un retorno de carro suelto corta el renglón para YAML: falla; al final del renglón, vale", () => {
+    expect(() => leerYaml("a: \rb\n", "prueba.yml")).toThrow(/renglón 1.*U\+000D/);
+    expect(leerYaml("a: 1\r\nb:\r\n  - c\r\n", "prueba.yml")).toEqual({ a: "1", b: ["c"] });
+  });
+
+  it("EX-19: con un espacio duro pegado al patrón «expo», no lee el archivo de Dependabot", () => {
+    const texto = leer(".github/dependabot.yml");
+    const de = "        patterns:\n          - expo\n";
+    expect(texto).toContain(de);
+    const conEspacioDuro = texto.replace(de, "        patterns:\n          - expo\u00A0\n");
+    expect(() => leerDependabot(conEspacioDuro)).toThrow(/U\+00A0/);
+  });
+
+  it("EX-19: un «---» al principio vale", () => {
+    expect(leerYaml("---\na: 1\n", "prueba.yml")).toEqual({ a: "1" });
+    expect(leerYaml("# arriba\n---\n- a\n", "prueba.yml")).toEqual(["a"]);
+  });
+
+  it("EX-19: falla ante una clave de la entrada que cambia lo que llega y que no conoce", () => {
+    // «open-pull-requests-limit: 0» apaga las versiones nuevas; «allow» deja
+    // llegar solo lo que nombra; «exclude» en la espera saca paquetes de los
+    // siete días, que «La app arranca», decisión 13, descartó para Expo.
+    const texto = leer(".github/dependabot.yml");
+    const enLaRaiz = (renglones: string) => {
+      const de = "    directory: /\n    schedule:";
+      expect(texto).toContain(de);
+      return texto.replace(de, `    directory: /\n${renglones}    schedule:`);
+    };
+    expect(() => leerDependabot(enLaRaiz("    open-pull-requests-limit: 0\n"))).toThrow(
+      /entrada 1: usa «open-pull-requests-limit»/,
+    );
+    expect(() => leerDependabot(enLaRaiz('    allow:\n      - dependency-name: "expo"\n'))).toThrow(
+      /entrada 1: usa «allow»/,
+    );
+    expect(() => leerDependabot(enLaRaiz("    versioning-strategy: increase\n"))).toThrow(
+      /versioning-strategy/,
+    );
+    const laEspera = "    cooldown:\n      default-days: 7\n    groups:\n      # Expo, React";
+    expect(texto).toContain(laEspera);
+    const sinEsperaParaExpo = texto.replace(
+      laEspera,
+      '    cooldown:\n      default-days: 7\n      exclude:\n        - "expo*"\n    groups:\n      # Expo, React',
+    );
+    expect(() => leerDependabot(sinEsperaParaExpo)).toThrow(/«cooldown»: usa «exclude»/);
+    expect(() =>
+      leerDependabot(texto.replace("version: 2\n", "version: 2\nregistries: uno\n")),
+    ).toThrow(/registries/);
+    expect(() => leerDependabot(BASE.replace("updates:\n", "otra: 1\nupdates:\n"))).toThrow(/otra/);
+  });
+
+  it("EX-19: una lista escrita como texto suelto no pasa: Dependabot pide una lista", () => {
+    const tipoSuelto = BASE.replace(
+      "        update-types:\n          - version-update:semver-major\n",
+      "        update-types: version-update:semver-major\n",
+    );
+    expect(tipoSuelto).not.toBe(BASE);
+    expect(() => leerDependabot(tipoSuelto)).toThrow(/«update-types» tiene que ser una lista/);
+    const patronSuelto = BASE.replace(
+      '        patterns:\n          - expo\n          - "@expo/*"\n',
+      "        patterns: expo\n",
+    );
+    expect(patronSuelto).not.toBe(BASE);
+    expect(() => leerDependabot(patronSuelto)).toThrow(/«patterns» tiene que ser una lista/);
+    // «versions» sí acepta un texto suelto.
+    const conVersiones = BASE.replace(
+      "        update-types:\n          - version-update:semver-major\n",
+      '        versions: "27.x"\n',
+    );
+    expect(leerDependabot(conVersiones)[0]?.ignore).toEqual([
+      { paquete: "@types/node", tipos: null, versiones: ["27.x"] },
+    ]);
+  });
+
   it("EX-19: falla ante una clave que no conoce en un grupo o en una regla", () => {
     const conOtraClaveEnElGrupo = BASE.replace(
       "      uno:\n",
