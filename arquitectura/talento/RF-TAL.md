@@ -2728,3 +2728,108 @@ cuenten de los avisos publicados.
 - Dado cada puesto de la lista, entonces su oficio existe en el catálogo de
   Talento, tiene al menos una tarea y cabe en lo que admite un aviso.
 - Dado quien busca trabajo, entonces no descarga la lista de puestos.
+
+## RF-TAL-54 Mi negocio: la ficha que ve quien busca trabajo
+
+Ola: 5
+
+**La regla.** Cada negocio tiene una ficha: su nombre, a qué se dedica, desde
+qué año trabaja, cuántas personas trabajan ahí (en rangos) y una frase que
+cuenta cómo es. Solo el nombre es obligatorio. En «Mi negocio», quien
+administra todo el negocio la llena y la corrige, y ve al lado, mientras
+escribe, lo mismo que verá quien busca trabajo. Los demás integrantes la ven
+sin cambiarla. La misma pantalla dice su RUC, si está activo y habido, y sus
+locales. El RUC de una persona lleva su DNI: lo ve solo quien administra todo el
+negocio. La página de cada aviso muestra la ficha; la lista de avisos sigue sin
+decir qué negocio está detrás (RF-TAL-07). Lo que el negocio no llenó no se
+muestra ni se nota que falta.
+
+Lo que se elige de una lista (a qué se dedica y cuántas personas) y el año no
+esperan a nadie: pasan a todos sus avisos a la vista o pausados, sin gastar una
+publicación, y el público los ve en un par de minutos. Lo que se escribe a mano
+y ve el público, el nombre y la frase, espera al equipo de Coddvisor si el
+equipo ya aprobó un primer aviso de ese negocio, aunque hoy esté cerrado o
+retirado: mientras tanto se ve lo anterior, y la pantalla lo dice. Quitar la
+frase, o volver a escribir lo que ya se ve, no espera: no hay nada que leer, y
+cancela lo que estaba en espera. El nombre en espera no se usa en ninguna otra
+parte: la invitación, la lista de negocios y el equipo leen el vigente. El equipo lee lo de antes y lo nuevo, junto al
+RUC y la razón social, y lo aprueba o no, con un motivo de una lista cerrada que
+el negocio lee. Aprueba solo lo que leyó: si cambió mientras tanto, lo vuelve a
+leer. Un negocio tiene un solo cambio en espera: guardar otro reemplaza al
+anterior, y puede cancelarlo. Antes de su primer aviso aprobado no hay espera
+aparte, porque el equipo lee el nombre y la frase con ese aviso (RF-TAL-06). El
+caso de un reporte (RF-TAL-17) también muestra la frase.
+
+Si el RUC es de una persona, el público sigue sin ver su nombre (RF-TAL-04) y
+tampoco una frase: Talento no se la pide. Sí ve a qué se dedica, desde qué año
+y cuántas personas trabajan. El texto de un cambio cancelado se vacía al
+momento, y el de uno resuelto, a su plazo (RF-TAL-20). (Escrito el 23-dic-2026, R46, aprobado por FA el
+23-dic-2026.)
+
+**De fábrica.** Son datos que cambia un administrador del repositorio: la lista
+de a qué se dedica un negocio, la de cuántas personas trabajan, los motivos del
+equipo, el largo de la frase (160 letras) y los días que se guarda el texto de
+un cambio resuelto (180, como los mensajes a Coddvisor; lo confirma el abogado
+antes de abrir).
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con RUC de empresa que llenó toda su ficha, cuando alguien sin
+  cuenta abre uno de sus avisos, entonces ve su nombre, a qué se dedica, desde
+  qué año, cuántas personas y la frase.
+- Dado un negocio que no llenó su ficha, entonces su aviso se ve como hoy, sin
+  espacios vacíos ni «sin datos».
+- Dado un negocio con RUC de persona natural y su ficha llena, entonces lo
+  público dice a qué se dedica, desde qué año y cuántas personas, y ninguna
+  respuesta trae su nombre ni una frase. «Mi negocio» no le pide la frase.
+- Dado quien administra el negocio, cuando cambia a qué se dedica, el año o
+  cuántas personas, entonces sus avisos a la vista y los pausados lo llevan, sin gastar una
+  publicación ni cambiar su vencimiento ni su versión, y los cerrados no se
+  tocan.
+- Dado un negocio con su primer aviso aprobado, también si hoy está cerrado o
+  retirado por un reporte, cuando cambia su nombre o su frase,
+  entonces lo público sigue mostrando lo anterior, el cambio entra a la cola del
+  equipo y «Mi negocio» dice que está en espera.
+- Dado ese cambio, cuando el equipo lo aprueba, entonces todos sus avisos a la
+  vista muestran lo nuevo; si no lo aprueba, muestran lo anterior y el negocio
+  lee el motivo.
+- Dado un cambio en espera, cuando el negocio guarda otro, entonces queda uno
+  solo en la cola, el último; cuando lo cancela, no queda ninguno.
+- Dado una persona del equipo que abrió un cambio, cuando el negocio lo
+  reemplaza y ella toca aprobar, entonces no se aprueba nada y lee que cambió.
+- Dado un negocio sin ningún aviso aprobado, cuando cambia su nombre o su frase,
+  entonces no nace otro caso en la cola, y el de su primer aviso muestra lo
+  último; si cambió después de abrirlo, aprobar se niega hasta volver a leerlo.
+- Dado un cambio de solo mayúsculas, tildes o espacios entre palabras en el
+  nombre, entonces también espera al equipo; los espacios de los bordes se
+  quitan solos y no cuentan como cambio.
+- Dado un cambio en espera, cuando el negocio quita la frase o vuelve a escribir
+  lo que ya se ve, entonces vale al momento y no queda nada en la cola.
+- Dado un nombre en espera, entonces la invitación a su equipo, la lista de
+  negocios y los demás casos del equipo dicen el nombre vigente.
+- Dado quien postula después de que se aprobó un nombre nuevo, entonces su
+  postulación dice el nombre nuevo; quien postuló antes sigue leyendo el de ese
+  día (RF-TAL-09).
+- Dado un cambio que trae a la vez un dato de lista y una frase nueva, entonces
+  el dato de lista se ve al momento y la frase espera.
+- Dado un encargado o un vendedor, cuando abre «Mi negocio», entonces ve la
+  ficha sin poder cambiarla, y si intenta guardar, se rechaza.
+- Dado dos personas que corrigen la ficha a la vez, entonces la segunda no pisa
+  a la primera, lee que cambió y no pierde lo que escribió.
+- Dado el mismo pedido repetido, entonces no quedan dos cambios ni dos casos.
+- Dado un encargado o un vendedor de un negocio con RUC de persona, entonces
+  ninguna respuesta de Talento le trae ese número.
+- Dado un año que todavía no llega, un nombre vacío o de más de 120 letras, una opción que no está en la lista o una
+  frase más larga que el tope, entonces no se guarda y el error sale junto a su
+  campo.
+- Dado una frase con un enlace, un correo o un número de teléfono, entonces no
+  se guarda y dice por qué.
+- Dado un integrante dado de baja con la sesión abierta, cuando pide la ficha,
+  entonces responde 404; y cancelar el cambio de otro negocio, también.
+- Dado una persona del equipo sin el rol de revisar o sin el segundo paso,
+  entonces no ve ni resuelve el cambio; con ellos, su lectura queda anotada.
+- Dado la única persona de un negocio que pide borrar su dirección (RF-TAL-16),
+  entonces su frase queda vacía, también en sus avisos, y el cambio en espera,
+  cancelado y vacío.
+- Dado un cambio resuelto hace más días que su plazo, entonces su texto queda
+  vacío y la decisión sigue anotada, con quién y cuándo.
