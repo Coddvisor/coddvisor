@@ -17,7 +17,7 @@
 --
 -- SET STATISTICS 0 impide el resumen que viene, pero no borra el que ANALYZE
 -- ya guardó en la base real, con muestras de las huellas. Como en
--- 20270107090000_el_nombre_del_local_es_personal.sql (migraciones-comun):
+-- 20270111090000_el_nombre_del_local_es_personal.sql (migraciones-comun):
 -- PostgreSQL 17 no tiene pg_clear_attribute_stats y el «postgres» de Supabase
 -- no puede borrar de pg_statistic; cambiar la columna a su mismo tipo borra su
 -- fila de pg_statistic sin reescribir la tabla ni rehacer sus índices. Vuelve

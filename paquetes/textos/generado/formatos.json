@@ -20,7 +20,11 @@
         ],
         "separador": "/"
       },
-      "redondeo": "mitad-lejos-del-cero"
+      "redondeo": "mitad-lejos-del-cero",
+      "moneda": {
+        "codigo": "PEN",
+        "decimales": 2
+      }
     }
   }
 }

@@ -171,8 +171,8 @@ describe('mirar la base antes de copiarla', () => {
 
   test('devuelve la versión y las tablas', () => {
     assert.deepEqual(
-      leerLaBase([['version', '17.12'], ['ve_todo', 'true'], ['marca', 'true'], ['tabla', 'nucleo.tenant'], ['sin_columnas', 'portero.marca'], ['tabla', 'auth.users']], 'sistema'),
-      { version: '17.12', tablas: ['nucleo.tenant', 'auth.users'], sinColumnas: ['portero.marca'] },
+      leerLaBase([['version', '17.12'], ['zona_horaria', 'UTC'], ['ve_todo', 'true'], ['marca', 'true'], ['tabla', 'nucleo.tenant'], ['sin_columnas', 'portero.marca'], ['tabla', 'auth.users']], 'sistema'),
+      { version: '17.12', zonaHoraria: 'UTC', tablas: ['nucleo.tenant', 'auth.users'], sinColumnas: ['portero.marca'] },
     );
   });
 });

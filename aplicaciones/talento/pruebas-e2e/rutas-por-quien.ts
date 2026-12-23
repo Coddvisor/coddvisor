@@ -22,6 +22,7 @@ export const IDENTIFICADOR: Readonly<Record<string, (d: Datos) => string>> = {
   "/aviso/$direccion": (d) => d.aviso,
   "/avisos/$id": (d) => d.aviso,
   "/avisos/$id/postulaciones": (d) => d.aviso,
+  "/avisos/$id/postulaciones/$postulacion": (d) => d.aviso,
   "/postulaciones/$id": (d) => d.postulacion,
   "/mis-postulaciones/$id": (d) => d.postulacion,
   "/equipo/$id": (d) => d.caso,
@@ -41,6 +42,7 @@ interface Entrada {
 export const DONDE: Readonly<Record<string, Entrada>> = {
   "/": { quien: ["visita", "persona"] },
   "/entrar": { quien: ["visita"] },
+  "/para-negocios": { quien: ["visita"] },
   "/invitacion": { quien: ["visita"] },
   // #552 la deja como redirección a /aviso/$direccion (la ficha por su dirección, RF-TAL-31).
   "/aviso/$direccion": { quien: ["visita", "persona"] },
@@ -54,7 +56,8 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/avisos/nuevo": { quien: ["duena"] },
   "/avisos/$id": { quien: ["duena"] },
   "/avisos/$id/postulaciones": { quien: ["duena"] },
-  "/postulaciones/$id": { quien: ["duena"] },
+  "/avisos/$id/postulaciones/$postulacion": { quien: ["duena"] },
+  "/postulaciones/$id": { quien: ["duena"], llevaA: "/avisos/" },
   "/negocio/equipo": { quien: ["duena"] },
   "/equipo": { quien: ["equipo"] },
   "/equipo/$id": { quien: ["equipo"] },

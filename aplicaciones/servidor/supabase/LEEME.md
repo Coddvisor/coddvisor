@@ -78,6 +78,7 @@ Secretos (**Environment secrets**):
 | `TALENTO_CUENTAS_INVITADAS`                    | Los correos del equipo que pueden entrar, separados por comas (A5)                     | Preparar                           | No es una llave: es la lista de invitados                                                                                |
 | `TALENTO_CORREO_COLA`                          | El correo de quien atiende la cola (A5)                                                | Preparar                           | Igual                                                                                                                    |
 | `TALENTO_TRABAJOS_SECRETO`                     | El secreto con que el reloj de la base despierta a la función `trabajos`               | Preparar                           | Solo esa función                                                                                                         |
+| `TALENTO_REPARTIDOR_SECRETO`                   | El secreto que comparten la función `talento` y el Worker (abajo)                      | Desplegar                          | Solo la puerta de /api                                                                                                   |
 | `BASE_DE_DATOS_URL_PADRON`                     | La dirección de `coddvisor_entrada_padron`, que solo carga el padrón                   | Padrón de la SUNAT                 | Solo cargar el padrón                                                                                                    |
 | `BASE_DE_DATOS_URL_TRABAJOS`                   | La dirección de `coddvisor_entrada_vigia`, para la vigía                               | Padrón de la SUNAT                 | Solo mirar                                                                                                               |
 
@@ -88,6 +89,17 @@ rol es `postgres` y la clave es la de la base. Para las dos del padrón, la
 clave son los 64 signos de `openssl rand -hex 32`, una distinta en cada una y
 distinta de la de la base. Después de escribirlas se corre «Preparar la base de
 Talento», que crea cada rol con la clave que lleva su dirección.
+
+**`TALENTO_REPARTIDOR_SECRETO`** (desde el 22-dic-2026) lo genera y lo guarda
+un administrador; este mandato no lo muestra:
+
+```bash
+openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | gh secret set TALENTO_REPARTIDOR_SECRETO --env talento --repo Coddvisor/coddvisor
+```
+
+No cambia al publicar. Para cambiarlo (una fuga, por ejemplo) se corre el mismo
+mandato y después «Desplegar Talento real»: mientras la corrida pasa del
+secreto viejo al nuevo, `/api` responde 403.
 
 **El 21-dic-2026 faltaban los dos del padrón.** Por eso «Padrón de la SUNAT»
 falla cada día desde el 17-dic-2026 con «Falta BASE_DE_DATOS_URL_PADRON», y sin
@@ -225,15 +237,15 @@ puede limitar a un solo proyecto [proveedor, sin confirmar], esto queda así:
 
 ## Cuando algo falla
 
-| Lo que pasa                                                    | Qué significa                                                           | Qué hacer                                                                                                                                                                          |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| «Padrón de la SUNAT» en rojo con «Falta BASE_DE_DATOS_URL_...» | Falta un secreto del padrón                                             | Paso 1                                                                                                                                                                             |
-| «Padrón de la SUNAT» en rojo por la SUNAT                      | La SUNAT no respondió o el archivo llegó dañado                         | Repetirlo más tarde. El padrón anterior vale 3 días                                                                                                                                |
-| «Copias de respaldo» en rojo con «Copias a medias»             | Falta `CODDVISOR_COPIA_TALENTO_CONEXION`                                | Paso 2                                                                                                                                                                             |
-| «Copias de respaldo» en rojo con «es de coddvisor-...»         | El secreto de una base es la dirección de otra                          | Revise cuál es cuál                                                                                                                                                                |
-| «Desplegar Talento real» en rojo en la comprobación            | La web nueva no respondió bien                                          | En Cloudflare, `coddvisor-talento`, **Deployments**: promueva la versión anterior y avise                                                                                          |
-| `/api` responde 403 unos minutos                               | Cada publicación cambia el secreto que comparten la función y el Worker | Nada: vuelve solo al terminar la publicación                                                                                                                                       |
-| Supabase no responde                                           | Cae todo Talento; la web responde 503                                   | Esperar. No se pierde nada: la cola y las tablas guardan su estado. Si son días, la copia de cada noche (`sistema/herramientas/copias/LEEME.md`, «Si hay que restaurar de verdad») |
+| Lo que pasa                                                    | Qué significa                                                        | Qué hacer                                                                                                                                                                          |
+| -------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| «Padrón de la SUNAT» en rojo con «Falta BASE_DE_DATOS_URL_...» | Falta un secreto del padrón                                          | Paso 1                                                                                                                                                                             |
+| «Padrón de la SUNAT» en rojo por la SUNAT                      | La SUNAT no respondió o el archivo llegó dañado                      | Repetirlo más tarde. El padrón anterior vale 3 días                                                                                                                                |
+| «Copias de respaldo» en rojo con «Copias a medias»             | Falta `CODDVISOR_COPIA_TALENTO_CONEXION`                             | Paso 2                                                                                                                                                                             |
+| «Copias de respaldo» en rojo con «es de coddvisor-...»         | El secreto de una base es la dirección de otra                       | Revise cuál es cuál                                                                                                                                                                |
+| «Desplegar Talento real» en rojo en la comprobación            | La web nueva no respondió bien                                       | En Cloudflare, `coddvisor-talento`, **Deployments**: promueva la versión anterior y avise                                                                                          |
+| `/api` responde 403                                            | La función y el Worker tienen secretos distintos: no se arregla solo | Correr «Desplegar Talento real» desde `main`                                                                                                                                       |
+| Supabase no responde                                           | Cae todo Talento; la web responde 503                                | Esperar. No se pierde nada: la cola y las tablas guardan su estado. Si son días, la copia de cada noche (`sistema/herramientas/copias/LEEME.md`, «Si hay que restaurar de verdad») |
 
 GitHub avisa por correo de una corrida en rojo a quien la lanzó a mano; si la
 lanzó el reloj, solo a quien cambió por última vez esa línea del flujo, que hoy

@@ -3,10 +3,21 @@
 // (RF-TAL-10), los tres toques (RF-TAL-12) y el cupo de la persona
 // (RF-TAL-15), por las rutas del servidor. Lo ajeno va en
 // postulaciones-entre-personas.test.ts; las carreras, en carreras/.
+import { ProblemaDeEmpleo } from "@coddvisor/empleo/contratos";
+import { rutasDeEmpleo } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  contacto,
+  escribir,
+  mensajes,
+  postulacionCon,
+  proponer,
+  seguimiento,
+} from "./entrevistas-apoyo.ts";
+import {
   avisoVisible,
+  bloquear,
   consentimientoVigente,
   type Escenario,
   entrar,
@@ -22,6 +33,7 @@ import {
   postular,
   problema,
   responder,
+  retirarAviso,
 } from "./postulaciones-apoyo.ts";
 
 let google: GoogleFalso;
@@ -488,5 +500,83 @@ describe("RF-TAL-15: el cupo de la persona y los días sin respuesta", () => {
     expect(lista.cupo.ocupadas).toBe(0);
     expect(lista.postulaciones.find((x) => x.id === segunda)?.ocupaCupo).toBe(false);
     expect((await postular(e, p, a3)).status).toBe(201);
+  });
+});
+
+describe("RF-TAL-17 y RF-TAL-13: retirar y bloquear cortan el acceso, y se dice por qué (R28)", () => {
+  /** Un 409 con su clave, sin caché y con la forma del contrato. */
+  async function es409(r: Response, clave: string) {
+    expect(r.status, await r.clone().text()).toBe(409);
+    expect(r.headers.get("content-type")).toContain("application/problem+json");
+    expect(r.headers.get("cache-control")).toBe("private, no-store");
+    const cuerpo = ProblemaDeEmpleo.strict().parse(await r.json());
+    expect(cuerpo).toEqual({ type: "about:blank", title: clave, status: 409, clave });
+  }
+
+  it("RF-TAL-17: con el aviso retirado, cada ruta del negocio sobre la postulación responde 409 con el texto del retiro", async () => {
+    const { g, aviso, id } = await postulacionCon(e);
+    expect((await retirarAviso(e, aviso)).status).toBe(200);
+    const clave = "talento.errores.aviso_retirado_por_el_equipo";
+    await es409(await leer(g, id), clave);
+    await es409(await responder(g, id, "para_la_proxima", 1), clave);
+    await es409(await seguimiento(g, id), clave);
+    await es409(await mensajes(g, "negocio", id), clave);
+    await es409(await escribir(g, "negocio", id, "Hola"), clave);
+    await es409(await proponer(g, id), clave);
+    await es409(await contacto(g, id), clave);
+    const lista = await g.n.pedir(`/api/talento/negocio/avisos/${aviso}/postulaciones`);
+    expect(((await lista.json()) as { postulaciones: unknown[] }).postulaciones).toEqual([]);
+  });
+
+  it("RF-TAL-17: la persona que escribe en la conversación de un aviso retirado recibe 409 con su propio texto, y sigue leyéndola", async () => {
+    const { p, aviso, id } = await postulacionCon(e);
+    expect((await escribir(p, "persona", id, "Gracias")).status).toBe(201);
+    expect((await retirarAviso(e, aviso)).status).toBe(200);
+    await es409(
+      await escribir(p, "persona", id, "¿Sigue en pie?"),
+      "talento.errores.conversacion_cerrada_por_retiro",
+    );
+    expect((await mensajes(p, "persona", id)).status).toBe(200);
+  });
+
+  it("RF-TAL-13: postular a otro aviso del negocio bloqueado recibe 409 con su texto y el cupo no cambia", async () => {
+    const { g, p, id } = await postulacionCon(e);
+    const otro = await avisoVisible(e, g);
+    expect((await bloquear(p, id)).status).toBe(200);
+    const antes = (await misPostulaciones(p)).cupo;
+    await es409(await postular(e, p, otro), "talento.errores.usted_bloqueo_al_negocio");
+    expect((await misPostulaciones(p)).cupo).toEqual(antes);
+  });
+
+  it("RF-TAL-17 y RF-TAL-13: cada ruta que los puede dar describe su 409", () => {
+    const nada = () => {
+      throw new Error("describir las rutas no llama a la base");
+    };
+    const doc = rutasDeEmpleo({
+      base: { enTransaccion: nada },
+      portero: {},
+      sesion: nada,
+    } as unknown as Parameters<typeof rutasDeEmpleo>[0]).getOpenAPI31Document({
+      openapi: "3.1.0",
+      info: { title: "prueba", version: "1" },
+    });
+    const de409 = (metodo: "get" | "post", ruta: string) => {
+      const r = doc.paths?.[ruta]?.[metodo]?.responses?.["409"];
+      return r && "description" in r ? r.description : undefined;
+    };
+    const negocio = "/api/talento/negocio/postulaciones/{id}";
+    for (const [metodo, ruta] of [
+      ["post", `${negocio}/leer`],
+      ["post", `${negocio}/toques`],
+      ["get", `${negocio}/seguimiento`],
+      ["get", `${negocio}/mensajes`],
+      ["post", `${negocio}/mensajes`],
+      ["post", `${negocio}/entrevistas`],
+      ["post", `${negocio}/contacto`],
+      ["post", "/api/talento/negocio/entrevistas/{id}/cancelar"],
+      ["post", "/api/talento/mis-postulaciones/{id}/mensajes"],
+    ] as const)
+      expect(de409(metodo, ruta), `${metodo} ${ruta}`).toMatch(/el equipo retiró el aviso/i);
+    expect(de409("post", "/api/talento/postulaciones")).toMatch(/bloqueó al negocio/);
   });
 });

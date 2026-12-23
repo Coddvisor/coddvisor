@@ -90,5 +90,5 @@ S4 toca el flujo de iPhone y ningún código; S5, solo la LEEME de
 
 ## S5, la LEEME
 
-- [ ] T33 `aplicaciones/LEEME.md` dice cuándo corren los flujos en el simulador de iPhone, como la decisión 8, y qué hacer si salen en rojo: no frenan la solicitud, y lo que arregla el flujo o su programa va en una solicitud sin código. Necesita: T32. Cumple: RNF-PRO-08.
-  Hecho cuando: la LEEME lo dice, y la revisión de reglas del proyecto no encuentra nada.
+- [x] T33 `aplicaciones/LEEME.md` dice cuándo corren los flujos en el simulador de iPhone, como la decisión 8, y qué hacer si salen en rojo: no frenan la solicitud, y lo que arregla el flujo o su programa va en una solicitud sin código. Necesita: T32. Cumple: RNF-PRO-08.
+  Hecho cuando: la LEEME lo dice, y la revisión de reglas del proyecto no encuentra nada. (hecha por DR, 2026-12-22)

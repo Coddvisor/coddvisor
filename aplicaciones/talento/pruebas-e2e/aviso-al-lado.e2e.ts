@@ -119,6 +119,10 @@ const elegido = (page: Page) =>
 const tocar = (page: Page, puesto: string) =>
   page.getByRole("listitem").getByRole("link", { name: puesto }).click();
 
+/** El panel de postular tapa la lista (R12, T42): para elegir otro aviso, primero se cierra. */
+const cerrarElPanel = (page: Page) =>
+  page.getByRole("button", { name: texto("talento.postular.cerrar") }).click();
+
 test.beforeEach(async ({ page }) => page.setViewportSize(COMPUTADORA));
 
 test("RF-TAL-17: reportar el aviso A no deja el aviso B como «reporte recibido»", async ({
@@ -158,6 +162,7 @@ test("RF-TAL-07: aceptar para el negocio A no deja aceptado al pasar al negocio 
   const acepto = elegido(page).getByRole("checkbox");
   await acepto.check();
 
+  await cerrarElPanel(page);
   await tocar(page, "Cajera");
   await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
   await expect(elegido(page)).toContainText(NEGOCIO_B);
@@ -175,6 +180,7 @@ test("RF-TAL-07: «Enviar» en B no postula con el sí que se dio en A", async (
     .click();
   await elegido(page).getByRole("checkbox").check();
 
+  await cerrarElPanel(page);
   await tocar(page, "Cajera");
   await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
   const abrir = elegido(page).getByRole("button", { name: texto("talento.postular.boton") });
@@ -187,6 +193,25 @@ test("RF-TAL-07: «Enviar» en B no postula con el sí que se dio en A", async (
   await page.waitForTimeout(500);
   // Sin marcar el consentimiento en B, no debe salir ninguna postulación hacia el negocio B.
   expect(p.postulaciones).toEqual([]);
+});
+
+// Con «Atrás» el aviso cambia sin cerrar antes el panel: el de A no puede quedar abierto ni marcado.
+test("RF-TAL-07: volver al aviso A con el panel de B abierto no deja ningún panel", async ({
+  page,
+}) => {
+  await preparar(page);
+  await page.goto("/");
+  await tocar(page, "Ayudante de cocina");
+  await expect(elegido(page).getByRole("heading", { name: "Ayudante de cocina" })).toBeVisible();
+  await tocar(page, "Cajera");
+  await elegido(page)
+    .getByRole("button", { name: texto("talento.postular.boton") })
+    .click();
+  await elegido(page).getByRole("checkbox").check();
+
+  await page.goBack();
+  await expect(elegido(page).getByRole("heading", { name: "Ayudante de cocina" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("RF-TAL-07: el «Ya postuló a este aviso» de A no se queda escrito en el aviso B", async ({
@@ -205,6 +230,7 @@ test("RF-TAL-07: el «Ya postuló a este aviso» de A no se queda escrito en el 
   await expect(elegido(page)).toContainText(texto("talento.errores.ya_postulo"));
   expect(p.postulaciones).toHaveLength(1);
 
+  await cerrarElPanel(page);
   await tocar(page, "Cajera");
   await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
   await expect(elegido(page)).not.toContainText(texto("talento.errores.ya_postulo"));

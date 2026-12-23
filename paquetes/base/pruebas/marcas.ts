@@ -8,7 +8,7 @@
 import type { Base } from "../bases.ts";
 
 /** La primera migración que pone estas marcas: lo de antes es la base real de hoy. */
-export const PRIMERA_DE_LAS_MARCAS = "20270107090000_el_nombre_del_local_es_personal.sql";
+export const PRIMERA_DE_LAS_MARCAS = "20270111090000_el_nombre_del_local_es_personal.sql";
 
 export interface MarcaNueva {
   esquema: string;

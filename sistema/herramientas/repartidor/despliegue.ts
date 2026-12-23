@@ -27,14 +27,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, FRENOS_DE_TALENTO, HACIA_LA_ENTRADA, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
+  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, esCookieAjena, esDeSupabase, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, FRENOS_DE_TALENTO, HACIA_LA_ENTRADA, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
   PREFIJO_DE_LA_API, PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from '../../aplicaciones/repartidor/publico.ts';
-// Los avisos de la comunidad se arman con la página de «algo falló» del servicio,
-// para que lleven su mismo marco; y los orígenes del panel, de la comunidad y del
-// sitio son las mismas variables que lee el servicio, los dos últimos leídos como
-// él los lee (normalizarOrigen).
-import { CAMINOS, paginaDeError } from '../../aplicaciones/servicio/comunidad/paginas.ts';
+// Los avisos de la comunidad se arman con las páginas de «algo falló» y «no
+// existe» del servicio, para que lleven su mismo marco; y los orígenes del panel,
+// de la comunidad y del sitio son las mismas variables que lee el servicio, los
+// dos últimos leídos como él los lee (normalizarOrigen).
+import { CAMINOS, paginaDeError, paginaDeNoExiste } from '../../aplicaciones/servicio/comunidad/paginas.ts';
 import { IDIOMA, TEXTOS, type Textos } from '../../aplicaciones/servicio/comunidad/textos.ts';
 import { normalizarOrigen, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
 // La dirección de la función y la forma del proyecto y de la región salen del
@@ -354,7 +354,10 @@ export function revisarComunidad(origen: string | null, otras: { readonly panel:
  * (la cabecera, el pie del sitio con el libro de reclamaciones, la barra), sus
  * estilos y el pedido a Google de que no la guarde. El de «interno» es esa
  * misma página. El de «demasiados» cambia sus tres textos por los del repartidor
- * en el catálogo: así dice qué pasó y qué hacer (EX-04).
+ * en el catálogo: así dice qué pasó y qué hacer (EX-04). El de «noExiste» es la
+ * página «no existe» del servicio (paginaDeNoExiste), la misma que el servicio
+ * responde con su 405 a un método que la comunidad no atiende: el Worker la
+ * responde igual, sin llamarlo.
  */
 export function avisosDeLaComunidad({ catalogo, origen, sitio }: { catalogo: Readonly<Record<string, string>>; origen: string; sitio: string }): ReadonlyArray<{ readonly camino: string; readonly html: string }> {
   const texto = (clave: string): string => {
@@ -362,7 +365,7 @@ export function avisosDeLaComunidad({ catalogo, origen, sitio }: { catalogo: Rea
     if (valor === undefined) throw new Error(`Falta el texto ${clave} en ${CATALOGO.archivo}.`);
     return valor;
   };
-  // La página de «algo falló» no muestra fechas: no lleva la zona del país.
+  // Las páginas de «algo falló» y «no existe» no muestran fechas: no llevan la zona del país.
   const contexto = (textos: Textos) => ({ textos, idioma: IDIOMA, ahoraMs: 0, zona: null, origen, sitio });
   const demasiados: Textos = {
     ...TEXTOS,
@@ -373,6 +376,7 @@ export function avisosDeLaComunidad({ catalogo, origen, sitio }: { catalogo: Rea
   return [
     { camino: AVISOS_DE_LA_COMUNIDAD.demasiados, html: paginaDeError(contexto(demasiados)).seguro },
     { camino: AVISOS_DE_LA_COMUNIDAD.interno, html: paginaDeError(contexto(TEXTOS)).seguro },
+    { camino: AVISOS_DE_LA_COMUNIDAD.noExiste, html: paginaDeNoExiste(contexto(TEXTOS)).seguro },
   ];
 }
 
@@ -1382,6 +1386,29 @@ export function revisarElAviso(r: LoQueRespondio, direccion: string): Falla | nu
 }
 
 /**
+ * Lo que el Worker quita de lo que agrega Supabase a lo que responde la función
+ * (esDeSupabase, la misma regla): el proyecto, la región, la versión y el número
+ * de cada pedido. No puede salir en ninguna respuesta de la comunidad. Un
+ * encabezado nuevo de Supabase que la regla no reconoce no lo quita el Worker ni
+ * lo ve esta comprobación. Recibe todo lo que respondió la comunidad, también
+ * cada intento de lo que se reintenta, con cómo se pidió, y dice en cuáles salió
+ * y con qué nombres (una vez cada cosa), nunca con sus valores: el registro de
+ * una corrida de este repositorio, que es público, lo lee cualquiera. Es solo un
+ * aviso: laComunidadAnda no lo mira, así que no hace volver atrás (allí, por qué).
+ */
+export function revisarLoQueAgregaSupabase(respuestas: ReadonlyArray<readonly [string, LoQueRespondio]>): Falla | null {
+  const conEso = respuestas
+    .map(([como, r]) => [como, [...r.headers.keys()].filter(esDeSupabase)] as const)
+    .filter(([, nombres]) => nombres.length > 0);
+  if (conEso.length === 0) return null;
+  return {
+    visto: [...new Set(conEso.map(([como, nombres]) => `${como} trae ${nombres.join(', ')}`))].join('; '),
+    queHacer: 'Las páginas de la comunidad dejan ver datos de Supabase que el Worker debería quitar, como detrás de qué proyecto está la función. ' +
+      'Si acaba de publicar el repartidor, espere un minuto y compruebe otra vez: puede que todavía responda una versión anterior. Si sigue igual, avise.',
+  };
+}
+
+/**
  * Las direcciones con que se publicó el Worker, de las variables de su
  * configuración (wrangler.json): son las que él atiende, y las que se piden.
  */
@@ -1486,10 +1513,12 @@ export interface VeredictoDeLaComunidad {
  * orden, como cualquiera desde afuera: la página (hasta que responda bien,
  * porque la versión nueva tarda en llegar), la portada del panel aislada, un HEAD a una
  * dirección nueva, la misma página otra vez (que salga de lo guardado),
- * robots.txt y el aviso del freno. Escribe en el registro qué salió bien (✔) y
- * qué no (✘), y termina con un solo veredicto: o está lista, o qué hacer con lo
- * primero que salió mal. Si la dirección no responde nunca, no sigue: todavía
- * no está conectada. Nunca lanza.
+ * robots.txt y el aviso del freno; y al final, sin pedir nada más, que nada de
+ * lo que respondió traiga lo que el Worker quita de lo que agrega Supabase
+ * (revisarLoQueAgregaSupabase). Escribe en el registro qué
+ * salió bien (✔) y qué no (✘), y termina con un solo veredicto: o está lista, o
+ * qué hacer con lo primero que salió mal. Si la dirección no responde nunca, no
+ * sigue: todavía no está conectada. Nunca lanza.
  */
 export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad, ahora = Date.now }: Omit<OpcionesDeComprobar, 'configuracion'> & { readonly comunidad: string }): Promise<VeredictoDeLaComunidad> {
   const origen = origenDe(comunidad);
@@ -1505,8 +1534,11 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
       informar(`✘ ${que}: ${falla.visto}.`);
     }
   };
+  /** Todo lo que respondió la comunidad, también cada intento de lo que se reintenta, con cómo se pidió: ahí se busca lo que agrega Supabase. */
+  const respondido: Array<readonly [string, LoQueRespondio]> = [];
   const revisar = async (que: string, direccion: string, revisarla: (r: LoQueRespondio) => Falla | null, opciones: { readonly metodo?: string; readonly conCuerpo?: boolean } = {}): Promise<void> => {
     const r = await pedirSinSeguir(pedir, direccion, opciones);
+    if (typeof r !== 'string') respondido.push([opciones.metodo === undefined ? direccion : `un ${opciones.metodo} a ${direccion}`, r]);
     anotar(que, typeof r === 'string' ? { visto: r, queHacer: SE_CORTO } : revisarla(r));
   };
   informar(`Se comprueba la comunidad en ${origen}, como el paso 8.6 de la guía.`);
@@ -1514,6 +1546,7 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
   const ultima: { respuesta: LoQueRespondio | string; falla: Falla | null } = { respuesta: '', falla: null };
   await hastaQuePase('La comunidad', async () => {
     ultima.respuesta = await pedirSinSeguir(pedir, pagina);
+    if (typeof ultima.respuesta !== 'string') respondido.push([pagina, ultima.respuesta]);
     ultima.falla = typeof ultima.respuesta === 'string' ? { visto: ultima.respuesta, queHacer: SE_CORTO } : revisarLaPaginaDeLaComunidad(ultima.respuesta, pagina);
     return ultima.falla?.visto ?? null;
   }, dormir, informar);
@@ -1537,6 +1570,7 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
     const guardada: { falla: Falla | null } = { falla: null };
     await hastaQuePase('Lo guardado', async () => {
       const segunda = await pedirSinSeguir(pedir, pagina);
+      if (typeof segunda !== 'string') respondido.push([`${pagina} (pedida otra vez)`, segunda]);
       guardada.falla = typeof segunda === 'string' ? { visto: segunda, queHacer: SE_CORTO } : revisarLoGuardado(primera, segunda, pagina);
       return guardada.falla?.visto ?? null;
     }, dormir, informar, COMPROBACION.intentosDeLoGuardado);
@@ -1549,6 +1583,7 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
   await revisar(`${CAMINOS.robots} lleva la dirección de la comunidad`, robots, (r) => revisarRobots(r, origen, robots), { conCuerpo: true });
   const aviso = `${origen}${AVISOS_DE_LA_COMUNIDAD.demasiados}`;
   await revisar('El aviso del freno sale como página', aviso, (r) => revisarElAviso(r, aviso));
+  anotar('Ninguna respuesta de la comunidad trae lo que agrega Supabase', revisarLoQueAgregaSupabase(respondido));
 
   // Lo que pide no seguir va primero; lo demás, en el orden del paso 8.6.
   const [primeraFalla] = [...fallas.filter((f) => f.urgente === true), ...fallas.filter((f) => f.urgente !== true)];
@@ -1686,6 +1721,15 @@ export async function elPanelAnda({ configuracion, pedir = fetch, dormir = dormi
  * `version`, exigiendo que responda esa, eligiéndola con el encabezado de
  * Cloudflare (con el 0 %) o solo preguntando cuál responde (con el 100 %). null
  * si no hay comunidad.
+ *
+ * Lo que agrega Supabase no cuenta aquí, a propósito: lo mira «Comprobar»
+ * (revisarLoQueAgregaSupabase), como un aviso, y no hace retirar ni volver
+ * atrás. Lo que sale no es un secreto ni un dato personal: la función exige su
+ * propio secreto. Un Worker que deja de quitarlo no llega a publicarse: lo atrapan
+ * antes de unir sus pruebas y las de «Comprobar», con un Supabase de prueba que
+ * lo agrega. Lo que queda por ver después de publicar es sobre todo una versión
+ * anterior que todavía responde, y volver atrás no lo arregla. Y retirar o volver
+ * atrás detiene toda la versión nueva, con lo demás que traiga.
  */
 export async function laComunidadAnda({ configuracion, version, eligiendola = false, intentos = COMPROBACION.intentosDeLoGuardado, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'> & {
   readonly version?: string; readonly eligiendola?: boolean; readonly intentos?: number;

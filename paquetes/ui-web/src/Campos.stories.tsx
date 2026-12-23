@@ -76,3 +76,20 @@ export const UnaEleccion: StoryObj<typeof Eleccion> = {
     <Eleccion leyenda="Elija una opción" name="opcion" opciones={OFICIOS} error="Elija una." />
   ),
 };
+export const PildorasDeOpciones: StoryObj<typeof Eleccion> = {
+  render: () => (
+    <Eleccion
+      forma="pildoras"
+      leyenda="Elija una opción"
+      name="opcion"
+      opciones={[
+        { valor: "1", texto: "Mañana, S/ 1,300 al mes" },
+        { valor: "2", texto: "Tarde, S/ 60 al día" },
+        {
+          valor: "3",
+          texto: "Fines de semana y feriados de 6 de la tarde a 2 de la mañana, S/ 80 al día",
+        },
+      ]}
+    />
+  ),
+};

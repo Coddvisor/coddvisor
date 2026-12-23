@@ -12,9 +12,10 @@
 
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import Worker, {
-  API_RETIRADA, claveDelFreno, PAGINAS_RETIRADAS, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
+  API_RETIRADA, claveDelFreno, PAGINAS_RETIRADAS, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, METODOS_DE_LA_COMUNIDAD, pedirLaCopia, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir,
+  SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
   type EntornoDelRepartidor, type Freno,
 } from "../publico.ts";
 
@@ -56,7 +57,9 @@ interface Montaje {
   readonly opciones: { anotar: (m: string) => void; pedirALaFuncion: (p: Request) => Promise<Response> };
 }
 
-function montar({ respuesta = (): Response => Response.json({ ok: true }), cambios = {} as Record<string, unknown>, frenoDeLaApi = freno() } = {}): Montaje {
+function montar({
+  respuesta = (): Response => Response.json({ ok: true }), cambios = {} as Record<string, unknown>, frenoDeLaApi = freno(), metodosDeLaComunidad = undefined as readonly string[] | undefined,
+} = {}): Montaje {
   const pedidos: Request[] = [];
   const paginas: Request[] = [];
   const anotado: string[] = [];
@@ -82,15 +85,20 @@ function montar({ respuesta = (): Response => Response.json({ ok: true }), cambi
       pedidos.push(p);
       return Promise.resolve(respuesta());
     },
+    ...(metodosDeLaComunidad === undefined ? {} : { metodosDeLaComunidad }),
   };
   return { env, pedidos, paginas, anotado, frenoDeLaApi, opciones, pedir: (p) => repartir(p, env as EntornoDelRepartidor, opciones) };
 }
 
 describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, solo lo de la comunidad)", () => {
   const enLaFuncion = (camino: string): string => `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}${camino}`;
+  // Lo que lleva cuerpo, la comunidad todavía no lo atiende: el Worker le responde
+  // 405 sin leerlo (comunidad-metodos.test.ts). Estas pruebas reenvían el cuerpo
+  // como cuando el servicio tenga rutas que escriben: con esos métodos en la lista.
+  const PARA_ESCRIBIR = { metodosDeLaComunidad: [...METODOS_DE_LA_COMUNIDAD, "POST", "PUT"] };
 
   it("con la región, el secreto y la IP de la persona, y el resto del pedido tal cual", async () => {
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     const r = await m.pedir(new Request(`${CO}/hilo/abc`, {
       method: "POST",
       headers: { "cf-connecting-ip": "203.0.113.7", "content-type": "application/json", origin: CO, cookie: "__Host-coddvisor-comunidad=abc" },
@@ -112,7 +120,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
   });
 
   it("todo pedido que se reenvía lleva la región, sea cual sea su camino o su método", async () => {
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     for (const [metodo, camino] of [["GET", "/espacios"], ["POST", "/hilo/abc"], ["GET", "/buscar?q=caja"], ["HEAD", "/espacios"], ["PUT", "/lo-que-venga"]] as const) {
       await m.pedir(new Request(`${CO}${camino}`, { method: metodo, ...(metodo === "POST" || metodo === "PUT" ? { body: "{}" } : {}) }));
     }
@@ -134,6 +142,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
 
   it("la respuesta vuelve con su estado, su redirección y todas sus cookies", async () => {
     const m = montar({
+      ...PARA_ESCRIBIR,
       respuesta: () => {
         const h = new Headers({ location: "/hilo/abc" });
         h.append("set-cookie", "__Host-coddvisor-uno=1; Path=/; Secure; HttpOnly");
@@ -148,7 +157,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
   });
 
   it("un cuerpo más largo que el tope no se reenvía", async () => {
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: new Uint8Array(LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido + 1) }));
     assert.equal(r.status, 413);
     assert.equal(m.pedidos.length, 0);
@@ -169,7 +178,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
           control.enqueue(new Uint8Array(trozo));
         },
       }, { highWaterMark: 0 });
-      const m = montar();
+      const m = montar(PARA_ESCRIBIR);
       const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: cuerpo, headers: encabezados, duplex: "half" } as RequestInit));
       assert.equal(r.status, 413);
       assert.equal(m.pedidos.length, 0);
@@ -177,8 +186,57 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
     });
   }
 
+  // Revisión de la solicitud 634 (22-dic-2026): en Talento ya no tumbaba al
+  // Worker; en la comunidad, el error de leer el cuerpo salía sin atrapar.
+  it("un cuerpo que se corta a mitad de la lectura no tumba al Worker: 400 «pedido_invalido», sin llegar a la función, y el registro solo lleva el nombre del error", async () => {
+    let entregados = 0;
+    const cuerpo = new ReadableStream<Uint8Array>({
+      pull(control) {
+        entregados += 1;
+        if (entregados > 2) control.error(new TypeError("la conexión se cortó con 203.0.113.7"));
+        else control.enqueue(new Uint8Array(1024));
+      },
+    }, { highWaterMark: 0 });
+    const m = montar(PARA_ESCRIBIR);
+    const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: cuerpo, headers: { "cf-connecting-ip": "203.0.113.7" }, duplex: "half" } as RequestInit));
+    assert.equal(r.status, 400);
+    assert.deepEqual(await r.json(), { error: ERRORES.largo });
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    for (const [nombre, valor] of Object.entries(SOLO_CON_CIFRADO)) assert.equal(r.headers.get(nombre), valor, nombre);
+    assert.equal(m.pedidos.length, 0);
+    assert.equal(m.anotado.length, 1);
+    assert.match(m.anotado[0] ?? "", /TypeError/);
+    assert.doesNotMatch(m.anotado[0] ?? "", /203\.0\.113\.7|se cortó/);
+  });
+
+  // Revisión de seguridad de la solicitud 651: el try envolvía todo el armado del
+  // pedido. Hasta el 22-dic-2026 el armado se hacía fallar con un secreto con un
+  // salto de línea, que ahora se rechaza al leer el entorno, antes de armar nada
+  // («un secreto con algo que no es una letra visible de ASCII…», abajo). Por eso
+  // falla a propósito: poner el encabezado del secreto lanza un TypeError.
+  it("solo el error de leer el cuerpo responde como un cuerpo cortado: un error al armar el pedido no se anota así", async () => {
+    const poner = Headers.prototype.set;
+    const espia = mock.method(Headers.prototype, "set", function (this: Headers, nombre: string, valor: string): void {
+      if (nombre === ENCABEZADOS.secreto) throw new TypeError("el armado falló");
+      poner.call(this, nombre, valor);
+    });
+    try {
+      const m = montar(PARA_ESCRIBIR);
+      for (const init of [{ method: "POST", body: "{}" }, { method: "GET" }]) {
+        const r = await m.pedir(new Request(`${CO}/hilo/abc`, init)).catch((error: unknown) => error);
+        assert.equal(r instanceof Response && r.status === 400, false, `${init.method}: no responde como un cuerpo cortado`);
+      }
+      const armados = espia.mock.calls.filter((llamada) => llamada.arguments[0] === ENCABEZADOS.secreto).length;
+      assert.equal(armados, 2, "los dos pedidos llegaron al armado, el POST después de leer su cuerpo");
+      assert.equal(m.pedidos.length, 0);
+      assert.deepEqual(m.anotado.filter((linea) => linea.includes("cuerpo")), []);
+    } finally {
+      espia.mock.restore();
+    }
+  });
+
   it("un cuerpo por partes dentro del tope llega entero", async () => {
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     const partes = ["{\"a\":", "1}"];
     const cuerpo = new ReadableStream<Uint8Array>({
       pull(control) {
@@ -193,7 +251,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
   });
 
   it("un POST sin cuerpo se reenvía con el cuerpo vacío", async () => {
-    const m = montar();
+    const m = montar(PARA_ESCRIBIR);
     const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST" }));
     assert.equal(r.status, 200);
     assert.equal(await m.pedidos[0]?.text(), "");
@@ -457,6 +515,50 @@ describe("sin su configuración completa, no reenvía nada", () => {
       assert.ok(!(m.anotado[0] ?? "").includes(SECRETO), "lo anotado no lleva el secreto");
     });
   }
+});
+
+// Revisión de seguridad de la solicitud 651 (22-dic-2026): la lectura del entorno
+// miraba solo el largo del secreto. Con un salto de línea, un retorno de carro o
+// un carácter nulo adentro, armar los encabezados para la función lanzaba un
+// TypeError, y el Worker caía en cada pedido de la comunidad y en cada vuelta del
+// reloj (en Node, también con una letra que no cabe en un byte). Con otra letra
+// que no es visible de ASCII, el encabezado salía, pero ninguna función acepta un
+// secreto así. Cualquiera de ellos cuenta como uno que falta.
+describe("un secreto con algo que no es una letra visible de ASCII cuenta como uno que falta", () => {
+  const MALOS: ReadonlyArray<readonly [string, string]> = [
+    ["un salto de línea", `${SECRETO}\n${SECRETO}`],
+    ["un retorno de carro", `${SECRETO}\r${SECRETO}`],
+    ["un carácter nulo", `${SECRETO}\u0000${SECRETO}`],
+    ["un carácter de control", `${SECRETO}\u0001${SECRETO}`],
+    ["una letra que no es de ASCII", `${SECRETO}\u20ac`],
+    ["un espacio", `${SECRETO} ${SECRETO}`],
+  ];
+  for (const [que, secreto] of MALOS) {
+    it(`con ${que} adentro: 503 «interno» en la comunidad y en el panel, sin llegar a la función, y el registro nombra la variable sin su valor`, async () => {
+      const m = montar({ cambios: { [VARIABLES.secreto]: secreto } });
+      const pedidos = [new Request(`${CO}/hilo/abc`), new Request(`${CO}/hilo/abc`, { method: "POST", body: "{}" }), new Request(`${APP}/`)];
+      for (const pedido of pedidos) {
+        const r = await m.pedir(pedido);
+        assert.equal(r.status, 503, `${pedido.method} ${pedido.url}`);
+        assert.deepEqual(await r.json(), { error: ERRORES.interno });
+      }
+      assert.equal(m.pedidos.length, 0);
+      assert.equal(m.anotado.length, pedidos.length);
+      for (const linea of m.anotado) {
+        assert.ok(linea.includes(VARIABLES.secreto), linea);
+        assert.ok(!linea.includes(SECRETO), "lo anotado no lleva el secreto");
+      }
+    });
+  }
+
+  it("con un salto de línea adentro, el reloj no pide la copia de las guías ni cae: lo anota, sin el secreto", async () => {
+    const m = montar({ cambios: { [VARIABLES.secreto]: `${SECRETO}\n${SECRETO}` } });
+    await pedirLaCopia(m.env as EntornoDelRepartidor, m.opciones);
+    assert.equal(m.pedidos.length, 0);
+    assert.equal(m.anotado.length, 1);
+    assert.ok((m.anotado[0] ?? "").includes(VARIABLES.secreto), m.anotado[0]);
+    assert.ok(!(m.anotado[0] ?? "").includes(SECRETO), "lo anotado no lleva el secreto");
+  });
 });
 
 describe("el archivo de entrada", () => {

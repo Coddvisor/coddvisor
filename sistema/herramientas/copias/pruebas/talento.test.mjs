@@ -88,8 +88,8 @@ describe('la conexión de una base no se confunde con la de otra', () => {
   });
 
   test('sin marcas ajenas sigue: la consulta solo nombra las que existen', () => {
-    const filas = [['version', '17.12'], ['ve_todo', 'true'], ['marca', 'true'], ['tabla', 'nucleo.tenant']];
-    assert.deepEqual(leerLaBase(filas, 'sistema'), { version: '17.12', tablas: ['nucleo.tenant'], sinColumnas: [] });
+    const filas = [['version', '17.12'], ['zona_horaria', 'UTC'], ['ve_todo', 'true'], ['marca', 'true'], ['tabla', 'nucleo.tenant']];
+    assert.deepEqual(leerLaBase(filas, 'sistema'), { version: '17.12', zonaHoraria: 'UTC', tablas: ['nucleo.tenant'], sinColumnas: [] });
   });
 });
 

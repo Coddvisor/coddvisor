@@ -214,8 +214,8 @@ describe("RNF-DIS-03: /api de Talento no lee ni reenvía un cuerpo más largo qu
 
   const trozo = 16 * 1024;
   for (const [nombre, encabezados, comoMucho] of [
-    ["con un largo declarado falso", { "content-length": "10" }, TOPE + 2 * trozo],
-    ["sin largo declarado", {}, TOPE + 2 * trozo],
+    ["con un largo declarado falso", { "content-length": "10" }, TOPE + trozo],
+    ["sin largo declarado", {}, TOPE + trozo],
     ["con su largo declarado de más", { "content-length": String(20 * TOPE) }, 0],
   ] as const) {
     it(`RNF-DIS-03: un cuerpo por partes ${nombre} se corta apenas pasa el tope (lee ${comoMucho === 0 ? "nada" : "el tope y un trozo, como mucho"})`, async () => {
@@ -464,6 +464,25 @@ describe("RNF-SEG-01: un Worker incompleto no reenvía nada y dice qué falta, s
       for (const valor of [SECRETO, FUNCION, PROYECTO]) assert.ok(!anotado.includes(valor), "el registro no lleva ningún valor");
     });
   }
+
+  // Revisión de seguridad de la solicitud 651 (22-dic-2026): con un salto de línea
+  // adentro, armar los encabezados para la función lanzaba un TypeError, y el
+  // Worker caía en cada pedido a /api (en Node, también con una letra que no cabe
+  // en un byte). Cuenta como un secreto que falta.
+  it("RNF-SEG-01: con un secreto de Talento con algo que no es una letra visible de ASCII, 503 «interno» en la web y en /api, y el registro lo nombra sin su valor", async () => {
+    for (const secreto of [`${SECRETO}\n${SECRETO}`, `${SECRETO}\u20ac`]) {
+      const m = montar({ cambios: { [VARIABLES.secretoDeTalento]: secreto } });
+      for (const camino of ["/", "/api/avisos"]) {
+        const r = await m.pedir(new Request(`${WEB}${camino}`, { headers: { "cf-connecting-ip": IP } }));
+        assert.equal(r.status, 503, camino);
+        assert.deepEqual(await r.json(), { error: ERRORES.interno });
+      }
+      assert.equal(m.funcion.length, 0);
+      const anotado = m.anotado.join("\n");
+      assert.ok(anotado.includes(VARIABLES.secretoDeTalento), anotado);
+      assert.ok(!anotado.includes(SECRETO), "el registro no lleva su valor");
+    }
+  });
 
   it("RNF-SEG-01: un Worker no es del panel y de Talento a la vez: con las variables de los dos, 503 y lo dice", async () => {
     const m = montar({ cambios: {

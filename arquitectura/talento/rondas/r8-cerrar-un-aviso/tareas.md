@@ -69,13 +69,13 @@ lo que dejan (decisión 14 del plan).
 
 ## Solicitud 2: la base, lo que se lee y la salida de Me interesa
 
-- [ ] T10 El plazo para corregir: la columna `aviso_publicado.corregir_hasta`
+- [x] T10 El plazo para corregir: la columna `aviso_publicado.corregir_hasta`
   con sus tres reglas y la política `talento.dias_para_corregir` (10, todo
   país, con fecha). Prueba primero: `avisos-estados-imposibles.test.ts` suma
   un plazo en un aviso visible y un plazo después del vencimiento.
   Cumple: RF-TAL-23.
   Hecho cuando: las dos pruebas nuevas pasan y `revisor-de-base` no deja
-  hallazgos abiertos.
+  hallazgos abiertos. (hecha por FA, 2026-12-22)
 - [x] T11 Las situaciones `aviso_cerrado` y `aviso_vencido`, sus
   transiciones (`quien = 'aviso'`, que `transicion_quien_valido` admite desde
   ahora) y `empleo.postulacion_a_la_vista`, que deja fuera lo `eliminado`
@@ -83,7 +83,7 @@ lo que dejan (decisión 14 del plan).
   `cupo-al-terminar.test.ts`, «vence solo: se lee terminó su plazo, sin
   trabajo». Necesita: T10. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa. (hecha por FA, 2026-12-20)
-- [ ] T12 La base hace cumplir los pasos (decisión 12): el disparador
+- [x] T12 La base hace cumplir los pasos (decisión 12): el disparador
   `before update of situacion` sobre `empleo.postulacion`, encendido siempre,
   que exige el par en `empleo.transicion` y el motivo cuando el paso lo pide;
   los pasos hacia `olvidada` en el catálogo, y `desde` y `hacia` revisados
@@ -92,7 +92,7 @@ lo que dejan (decisión 14 del plan).
   rechaza en la tabla» y «Esta vez no sin motivo se rechaza». Necesita: T11.
   Cumple: RF-TAL-12, RF-TAL-23.
   Hecho cuando: las dos pruebas pasan y todas las de RF-TAL-08 a RF-TAL-16
-  siguen pasando.
+  siguen pasando. (hecha por FA, 2026-12-22)
 - [x] T13 El cupo con el fin del aviso: `cupo_ocupado` y `se_libera_en`.
   Prueba primero: `cupo-al-terminar.test.ts`, «vence solo libera el cupo» y
   «fuera del plazo para corregir libera el cupo». Necesita: T11.
@@ -130,20 +130,20 @@ lo que dejan (decisión 14 del plan).
   conserva su situación» y «si ya cambió, responde cómo está».
   Necesita: T11, T12. Cumple: RF-TAL-23, RF-TAL-08.
   Hecho cuando: las dos pruebas pasan. (hecha por FA, 2026-12-20)
-- [ ] T18 `arquitectura/modulos/empleo.md` al día con las columnas, las
+- [x] T18 `arquitectura/modulos/empleo.md` al día con las columnas, las
   transiciones y las puertas de esta solicitud. Necesita: T13, T14, T16, T17.
   Cumple: RF-TAL-23, RF-TAL-12.
-  Hecho cuando: `pnpm verificar` pasa.
+  Hecho cuando: `pnpm verificar` pasa. (hecha por FA, 2026-12-22)
 
 ## Solicitud 3: la base, cerrar con motivo y corregir
 
-- [ ] T19 Una sola cuenta para la confirmación: `empleo.vista_del_cierre`
+- [x] T19 Una sola cuenta para la confirmación: `empleo.vista_del_cierre`
   con el predicado de `postulacion_a_la_vista`, que abre y cierra la puerta
   firmada. Prueba primero:
   `cerrar-un-aviso.test.ts`, «la confirmación dice cinco» y «una
   postulación eliminada no se cuenta». Necesita: T18. Cumple: RF-TAL-23.
-  Hecho cuando: las dos pruebas pasan.
-- [ ] T20 `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`: si terminó, las
+  Hecho cuando: las dos pruebas pasan. (hecha por FA, 2026-12-22)
+- [x] T20 `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`: si terminó, las
   enviadas pasan a `aviso_cerrado`; si se corrige, fija `corregir_hasta`
   (nunca después del vencimiento). Permiso, después `op_id`, después `desde`.
   El `op_id` con `operacion_del_negocio_hecha` y su huella {aviso, motivo,
@@ -156,13 +156,13 @@ lo que dejan (decisión 14 del plan).
   mismo op_id cierra una vez y devuelve el mismo número» y «el mismo op_id
   con otro motivo da CV051». Necesita: T19. Cumple: RF-TAL-23.
   Hecho cuando: las cuatro pruebas pasan y las de la cola del equipo de R10
-  siguen pasando.
-- [ ] T21 Terminar lo que se corrige: `cerrar_aviso` con «terminó» sobre un
+  siguen pasando. (hecha por FA, 2026-12-22)
+- [x] T21 Terminar lo que se corrige: `cerrar_aviso` con «terminó» sobre un
   aviso con el plazo abierto vacía `corregir_hasta` y les avisa a las
   enviadas. Prueba primero: «el negocio decide no publicarlo y el cierre llega
   en ese momento». Necesita: T20. Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
-- [ ] T22 Me interesa sigue con el aviso cerrado o vencido: una sola regla,
+  Hecho cuando: esa prueba pasa. (hecha por FA, 2026-12-22)
+- [x] T22 Me interesa sigue con el aviso cerrado o vencido: una sola regla,
   `empleo.el_proceso_sigue(negocio, aviso)` (RUC activo y habido en su última
   revisión, sin retiro del equipo pendiente de vuelta y fuera de revisión),
   que usan `proponer_entrevista`, `aceptar_entrevista` y
@@ -173,31 +173,31 @@ lo que dejan (decisión 14 del plan).
   aviso pausado no entrega el celular» y «guardar un aviso retirado por el
   equipo no reabre la entrevista». Necesita: T20.
   Cumple: RF-TAL-23, RF-TAL-04, RF-TAL-11.
-  Hecho cuando: las cuatro pruebas pasan.
-- [ ] T23 La entrevista recuerda su local (decisión 13): `empleo.entrevista`
+  Hecho cuando: las cuatro pruebas pasan. (hecha por FA, 2026-12-22)
+- [x] T23 La entrevista recuerda su local (decisión 13): `empleo.entrevista`
   guarda el local al proponerse (las que ya existen lo toman del aviso en la
   misma migración), y `mi_entrevista` da la dirección de ese local. Prueba
   primero: `entrevista.test.ts`, «el aviso cambia de local y la entrevista
   sigue en el suyo». Necesita: T22. Cumple: RF-TAL-11, RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
-- [ ] T24 `postular` lee la cara pública trabada, solo esa fila
+  Hecho cuando: esa prueba pasa. (hecha por FA, 2026-12-22)
+- [x] T24 `postular` lee la cara pública trabada, solo esa fila
   (`for share of`), nunca la opción. Prueba primero: `carreras/postular-y-cerrar-a-la-vez.test.ts`, «la sexta persona
   entra al cierre o recibe que el aviso ya no recibe postulaciones».
   Necesita: T20. Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa sobre PostgreSQL 17.
-- [ ] T25 Las carreras del cierre: `cerrar-a-la-vez`, `retirar-y-cerrar-a-la-vez`
+  Hecho cuando: esa prueba pasa sobre PostgreSQL 17. (hecha por FA, 2026-12-22)
+- [x] T25 Las carreras del cierre: `cerrar-a-la-vez`, `retirar-y-cerrar-a-la-vez`
   y `responder-y-cerrar-a-la-vez`, en `aplicaciones/servidor/pruebas/carreras/`.
   Necesita: T20, T21. Cumple: RF-TAL-23, RF-TAL-12.
-  Hecho cuando: las tres pasan sobre PostgreSQL 17.
-- [ ] T26 Las rutas: `GET /api/talento/avisos/{id}/cierre` y
+  Hecho cuando: las tres pasan sobre PostgreSQL 17. (hecha por FA, 2026-12-22)
+- [x] T26 Las rutas: `GET /api/talento/avisos/{id}/cierre` y
   `POST /api/talento/avisos/{id}/cerrar` con motivo y `desde`, y sus contratos.
   Prueba primero: `aplicaciones/servidor/pruebas/cerrar-un-aviso.test.ts`
   (contratos, permiso por local y sin caché). Necesita: T21. Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
-- [ ] T27 La revisión adversaria de esta solicitud y `empleo.md` al día.
+  Hecho cuando: esa prueba pasa. (hecha por FA, 2026-12-22)
+- [x] T27 La revisión adversaria de esta solicitud y `empleo.md` al día.
   Necesita: T22, T23, T24, T25, T26. Cumple: RF-TAL-23.
   Hecho cuando: `/revision-adversaria` no deja hallazgos confirmados abiertos
-  y `pnpm verificar` pasa.
+  y `pnpm verificar` pasa. (hecha por FA, 2026-12-22)
 
 ## Solicitud 4: la base, volver a publicar, volver a postular y lo aceptado
 

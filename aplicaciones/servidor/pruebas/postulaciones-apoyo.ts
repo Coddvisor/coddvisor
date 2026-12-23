@@ -307,3 +307,58 @@ export const responder = (
     method: "POST",
     body: JSON.stringify({ opId, toque, motivo, version }),
   });
+
+/** El negocio cierra un aviso, porque terminó o para corregirlo, desde la situación que vio (RF-TAL-23). */
+export const cerrarAviso = (
+  g: Persona,
+  aviso: string,
+  {
+    motivo = "termino",
+    desde = "publicado",
+    opId = crypto.randomUUID() as string,
+  }: { motivo?: string; desde?: string; opId?: string } = {},
+) =>
+  g.n.pedir(`/api/talento/avisos/${aviso}/cerrar`, {
+    method: "POST",
+    body: JSON.stringify({ opId, motivo, desde }),
+  });
+
+/** La persona retira su postulación desde lo que vio. */
+export const retirarPostulacion = (p: Persona, id: string, desde = "enviada") =>
+  p.n.pedir(`/api/talento/mis-postulaciones/${id}/retirar`, {
+    method: "POST",
+    body: JSON.stringify({ opId: crypto.randomUUID(), desde }),
+  });
+
+/** El equipo retira el aviso del caso, por su ruta. */
+export const resolverRetiro = async (e: Escenario, caso: string): Promise<Response> =>
+  (await equipo(e)).pedir(`/api/equipo/talento/revisiones/${caso}/resolver`, {
+    method: "POST",
+    body: JSON.stringify({ decision: "rechazar", motivo: "no_es_un_trabajo" }),
+  });
+
+/** Alguien sin cuenta reporta el aviso y el equipo lo retira. Devuelve la respuesta del retiro. */
+export const retirarAviso = async (e: Escenario, aviso: string): Promise<Response> =>
+  resolverRetiro(e, await reportado(e, aviso));
+
+/** Alguien sin cuenta reporta el aviso, por su ruta. Devuelve el caso pendiente. */
+export async function reportado(e: Escenario, aviso: string): Promise<string> {
+  const r = await new Navegador(e.app).pedir(`/api/talento/publico/avisos/${aviso}/reportes`, {
+    method: "POST",
+    headers: { "cf-connecting-ip": "192.0.2.200" },
+    body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "no_es_un_trabajo" }),
+  });
+  expect(r.status, await r.clone().text()).toBe(202);
+  const [caso] = await e.dueno<{ id: string }>(
+    "select id from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = 'reporte' and situacion = 'pendiente'",
+    [aviso],
+  );
+  return caso?.id ?? "";
+}
+
+/** La persona bloquea al negocio desde una postulación suya. */
+export const bloquear = (p: Persona, id: string) =>
+  p.n.pedir(`/api/talento/mis-postulaciones/${id}/bloquear`, {
+    method: "POST",
+    body: JSON.stringify({ opId: crypto.randomUUID() }),
+  });

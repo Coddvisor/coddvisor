@@ -20,6 +20,9 @@ import { paisDelCatalogo, zonaDelDia } from "./pais.ts";
 /** Cómo escribe su país las fechas: el formato del país del catálogo, como dato. */
 const formatoDelPais = () => formatoDe(paisDelCatalogo());
 
+/** La moneda en que paga el país del catálogo, o undefined si su formato no la dice. */
+export const monedaDelPais = () => formatoDelPais().moneda;
+
 /**
  * «S/ 1,300.00»: un monto con el formateador compartido, con el formato del
  * país y los decimales de su moneda. El servidor lo manda como texto exacto y ya

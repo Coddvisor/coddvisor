@@ -4,8 +4,9 @@
 // cuántas más hay: el puesto de 120 caracteres con sus 20 opciones entra en su caja.
 //
 // Junta piezas del catálogo con datos de Talento: la forma es la de TarjetaDeCifra. La usan la lista de
-// Avisos y, más adelante, «Así se verá» al publicar (R12, decisión 4).
+// Avisos y «Así se verá» al publicar (R12, decisión 4): la muestra recibe lo que ya se escribió, sin enlace.
 import type { AvisoPublico, Catalogos } from "@coddvisor/empleo/contratos";
+import type { DeOpcion } from "@coddvisor/empleo/contratos/frases";
 import { texto } from "@coddvisor/textos";
 import { TarjetaDeCifra } from "@coddvisor/ui-web";
 import type { MouseEvent } from "react";
@@ -29,7 +30,7 @@ const MAS = {
 } as const;
 
 /** Lo que la tarjeta lista: con una opción, su jornada; con varias, las primeras con su sueldo. */
-function partesDe(opciones: AvisoPublico["opciones"]): string[] {
+function partesDe(opciones: readonly DeOpcion[]): string[] {
   if (opciones.length === 1) {
     const detalle = opciones[0] ? detalleDeOpcion(opciones[0]) : null;
     return detalle ? [detalle] : [];
@@ -44,12 +45,19 @@ export function TarjetaDeAviso({
   aviso,
   cat,
   href,
+  muestra = false,
   elegida = false,
   alTocar,
 }: {
-  readonly aviso: AvisoPublico;
+  /** Un aviso de la lista, o lo que se lleva escrito de uno: en la muestra puede faltar casi todo. */
+  readonly aviso: Pick<AvisoPublico, "puesto" | "oficio" | "distrito"> & {
+    readonly publicadoEn?: string | undefined;
+    readonly opciones: readonly DeOpcion[];
+  };
   readonly cat: Catalogos;
-  readonly href: string;
+  readonly href?: string;
+  /** La vista previa: sin enlace y, mientras no haya sueldo, lo dice. */
+  readonly muestra?: boolean;
   readonly elegida?: boolean;
   readonly alTocar?: (e: MouseEvent<HTMLAnchorElement>) => void;
 }) {
@@ -57,17 +65,18 @@ export function TarjetaDeAviso({
   const ocultas = aviso.opciones.length - OPCIONES_A_LA_VISTA;
   return (
     <TarjetaDeCifra
-      cifra={sueldo?.monto ?? ""}
+      cifra={sueldo?.monto ?? (muestra ? texto("talento.editor.sueldo_por_definir") : "")}
       unidad={sueldo?.unidad}
       titulo={aviso.puesto}
       href={href}
+      muestra={muestra}
       elegida={elegida}
       alTocar={alTocar}
       datos={[
         aviso.distrito,
         nombre(cat.oficios, aviso.oficio),
-        frase(PUBLICADO, aviso.publicadoEn),
-      ]}
+        aviso.publicadoEn ? frase(PUBLICADO, aviso.publicadoEn) : "",
+      ].filter((d) => d !== "")}
       partes={partesDe(aviso.opciones)}
       resto={
         ocultas > 0

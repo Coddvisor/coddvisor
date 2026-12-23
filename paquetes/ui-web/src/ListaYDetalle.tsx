@@ -8,7 +8,7 @@
 // corte común de la computadora (--breakpoint-desktop), para que la lista sepa si tocar una cosa la abre
 // al lado o en su página.
 import { listaYDetalle } from "@coddvisor/ui-recetas";
-import { type ReactNode, useSyncExternalStore } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Vacio } from "./Vacio.tsx";
 
 export interface ElementoDeLaLista {
@@ -20,7 +20,9 @@ export interface ElementoDeLaLista {
 export interface PropsDeListaYDetalle {
   /** Cómo se llama la lista, para el lector de pantalla. */
   readonly nombreDeLaLista: string;
-  readonly elementos: readonly ElementoDeLaLista[];
+  readonly elementos?: readonly ElementoDeLaLista[];
+  /** En vez de los elementos, una lista ya armada con su nombre, como ListaDeFilas. */
+  readonly lista?: ReactNode;
   /** Lo que va si la lista no tiene nada: una pantalla vacía. */
   readonly vacio?: ReactNode;
   /** Lo que va al pie de la lista: «Ver más», un error al cargar más. */
@@ -29,6 +31,10 @@ export interface PropsDeListaYDetalle {
   readonly nombreDelDetalle: string;
   /** Lo elegido, ya armado, o null si no hay nada elegido. */
   readonly detalle: ReactNode | null;
+  /** Qué está elegido: al cambiar, el lado del detalle, que se desplaza aparte, vuelve arriba. */
+  readonly claveDelDetalle?: string | undefined;
+  /** El detalle son varias piezas sueltas y no lleva barra al pie: van separadas y con aire abajo. */
+  readonly detalleEnPiezas?: boolean;
   /** Lo que dice el lado del detalle mientras no hay nada elegido. */
   readonly sinElegir: string;
   /** Un ícono del catálogo para el lado sin elegir; decorativo. */
@@ -37,19 +43,28 @@ export interface PropsDeListaYDetalle {
 
 export function ListaYDetalle({
   nombreDeLaLista,
-  elementos,
+  elementos = [],
+  lista,
   vacio,
   pie,
   nombreDelDetalle,
   detalle,
+  claveDelDetalle,
+  detalleEnPiezas,
   sinElegir,
   iconoSinElegir,
 }: PropsDeListaYDetalle) {
-  const s = listaYDetalle({ elegido: detalle !== null });
+  const s = listaYDetalle({ elegido: detalle !== null, enPiezas: detalleEnPiezas });
+  const lado = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (claveDelDetalle !== undefined && lado.current) lado.current.scrollTop = 0;
+  }, [claveDelDetalle]);
   return (
     <div className={s.raiz()}>
       <div className={s.lista()}>
-        {elementos.length === 0 && vacio ? (
+        {lista ? (
+          lista
+        ) : elementos.length === 0 && vacio ? (
           vacio
         ) : (
           <ul className={s.elementos()} aria-label={nombreDeLaLista}>
@@ -60,7 +75,7 @@ export function ListaYDetalle({
         )}
         {pie}
       </div>
-      <aside className={s.detalle()} aria-label={nombreDelDetalle}>
+      <aside ref={lado} className={s.detalle()} aria-label={nombreDelDetalle}>
         {detalle ?? <Vacio titulo={sinElegir} icono={iconoSinElegir} />}
       </aside>
     </div>
@@ -82,11 +97,15 @@ function suscribir(avisar: () => void): () => void {
   return () => consulta?.removeEventListener("change", avisar);
 }
 
+/**
+ * Lo mismo que useLadoALado, fuera de un componente: para el cargador de una ruta, que no pide la lista si
+ * no se va a ver (R12, decisión 8).
+ */
+export function hayLadoALado(): boolean {
+  return consultaDelLado()?.matches ?? false;
+}
+
 /** Si la pantalla tiene ancho para la lista y el detalle lado a lado. En el servidor, no. */
 export function useLadoALado(): boolean {
-  return useSyncExternalStore(
-    suscribir,
-    () => consultaDelLado()?.matches ?? false,
-    () => false,
-  );
+  return useSyncExternalStore(suscribir, hayLadoALado, () => false);
 }

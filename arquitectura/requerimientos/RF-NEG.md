@@ -18,12 +18,18 @@ Ola: 0
 **La regla.** Al sistema nadie se registra solo. Quien quiere usar Coddvisor
 escribe al equipo de Coddvisor, y el equipo le da acceso: una invitación a su
 correo, con vigencia, que la base guarda como un alta permitida. Con ella, la
-persona crea su acceso con la cuenta de Google de ese correo, o con ese correo y
-una contraseña (RF-NEG-02), y entra. Al crearlo nace su negocio, y ella queda
-como dueño principal. Si ya tiene un negocio en Coddvisor Talento, la invitación
+persona crea su acceso con la cuenta de Google de ese correo, y con él nace su
+negocio. Si no usa Google, abre su negocio desde la invitación, escribiendo cómo se
+llama ella, y cuando su tienda está lista elige una contraseña con un código a ese
+correo (RF-NEG-02). De las dos formas queda como dueño principal. (Cambio del
+22-dic-2026, a aprobar en su solicitud: antes, la contraseña se elegía al aceptar
+la invitación. Vive solo en la base del sistema, y la invitación, en la otra.)
+Si ya tiene un negocio en Coddvisor Talento, la invitación
 le enciende el sistema a ese mismo negocio, cuando su situación tributaria está
 disponible (RF-PLA-03). Quien ya usa el sistema abre otro negocio con otra
-invitación y su cuenta de siempre. Quien entra sin invitación no crea nada: la pantalla le
+invitación y su cuenta de siempre. Si no usa Google, ese segundo negocio espera a la
+copia de los negocios entre las dos bases, y mientras tanto escribe al equipo
+(22-dic-2026). Quien entra sin invitación no crea nada: la pantalla le
 dice cómo pedir acceso. (Cambio del 11-dic-2026, decisión de la fundadora:
 antes, un negocio se registraba solo, sin que nadie lo diera de alta, entrando
 con su Google.) A un negocio nuevo le da el acceso solo quien administra el
@@ -45,10 +51,15 @@ reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
   sistema, entonces no se crea ninguna cuenta ni ningún negocio, y la pantalla
   le dice cómo pedir acceso.
 - Dado que el equipo de Coddvisor invitó un correo, cuando esa persona abre su
-  invitación y crea su acceso con el Google de ese correo, o con ese correo y
-  una contraseña, entonces nace su negocio y ella queda como dueño principal.
-- Dado que la invitación venció o ya se usó, cuando la abre, entonces no crea
-  nada y la pantalla le dice que pida otra.
+  invitación y crea su acceso con el Google de ese correo, o abre su negocio sin
+  usar Google, entonces nace su negocio y ella queda como dueño principal.
+- Dado que esa persona no usa Google, cuando su tienda está lista y pide una
+  contraseña, entonces le llega un código a su correo, la elige y entra. El
+  enlace de la invitación, solo, no pone una contraseña ni abre una sesión.
+- Dado que la invitación venció, cuando la abre, entonces no crea nada y la
+  pantalla le dice que pida otra. Si ya se usó, tampoco crea nada, y le dice que
+  ese negocio ya se abrió y por dónde entrar. (Cambio del 22-dic-2026: antes, en
+  los dos casos le decía que pidiera otra.)
 - Dado alguien del equipo de Coddvisor que no lo administra, o que no dio su
   segundo paso, cuando intenta dar acceso a un negocio nuevo, entonces no puede.
 - Dado que se dio un acceso, entonces queda anotado quién lo dio y cuándo.
@@ -79,21 +90,25 @@ primera vez que entra desde cada computadora o celular, y otra vez cuando pasan
 un código que le llega al correo. (Cambio del 12-dic-2026: antes, el dueño
 confirmaba con el código en cada entrada, y la regla no decía qué pasa con quien
 entró con Google. La sesión del dueño se cierra sola (RF-NEG-13), y pedirlo
-siempre era un correo y un paso más cada mañana.)
+siempre era un correo y un paso más cada mañana.) Quien abrió su negocio sin
+Google crea la suya por ese mismo camino. (Cambio del 22-dic-2026: antes la elegía
+al aceptar la invitación, RF-NEG-01.)
 
 **De fábrica.** Nada que cambie una tienda: es igual en todas. Son datos de
 Coddvisor:
 
 - la contraseña tiene de 15 a 128 caracteres, contando los espacios;
 - el código tiene 6 números, vale 10 minutos y deja 5 intentos, y se puede
-  pedir otro pasado 1 minuto;
+  pedir otro pasado 1 minuto. Para confirmar un equipo, hasta 1 hora después de
+  poner bien la contraseña;
 - salen como mucho 5 códigos por hora y 10 por día para un correo, y 10 por
   hora y 30 por día para una dirección de internet;
 - tras 5 contraseñas que no coinciden se esperan 15 minutos, y tras 100 en un
   día, hasta el día siguiente. Desde un equipo que esa cuenta ya conoce, porque
   entró bien ahí en los últimos 30 días, cuenta un freno propio con los mismos
   números: quien prueba desde otra parte no la deja afuera;
-- una dirección de internet espera tras 30 fallos en 5 minutos o 200 en un día;
+- una dirección de internet espera tras 30 fallos en 5 minutos o 200 en un día,
+  y también tras elegir contraseñas esa misma cantidad de veces;
 - el código confirma el equipo por 30 días, y un código se vacía a los 30 días.
 
 (Cambio del 12-dic-2026, aprobado por DR al planear «Correo y contraseña»:
@@ -101,7 +116,8 @@ antes, solo los 30 días del equipo eran un dato escrito aquí. Se suman el larg
 de la contraseña, el tope de intentos de un código, la espera para pedir otro,
 cuántos códigos se piden para un correo y para una dirección de internet, los
 frenos a las contraseñas que no coinciden, cuánto dura un equipo conocido y
-cuándo se vacía un código.)
+cuándo se vacía un código. Cambio del 22-dic-2026, a aprobar en su solicitud: se
+suman la hora para pedir otro y el freno al elegir contraseñas.)
 
 **Casos que cubre su prueba:**
 
@@ -123,6 +139,10 @@ cuándo se vacía un código.)
 - Dado una persona que creó su acceso con Google, cuando Google no responde y
   pide una contraseña, entonces le llega un código a su correo, elige su
   contraseña y entra.
+- Dado que la base del sistema se restauró a una hora anterior, cuando cualquier
+  persona entra con la contraseña de entonces, entonces confirma con un código en
+  cada equipo, también si no es dueño, hasta que la cambie. (Cambio del
+  22-dic-2026.)
 
 ## RF-NEG-03 Nacer con empresa, sede y caja
 
@@ -134,7 +154,9 @@ una sede admite varias cajas. La estructura es de la ola 0; agregar otra caja
 desde la pantalla es de la ola 6 (RF-CAJ-05). En Coddvisor Talento la sede se llama «local».
 (Cambio del 6-dic-2026: la caja nace cuando el negocio activa vender. Una
 tienda lo activa al registrarse en el sistema, y para ella nada cambia. Antes:
-todo negocio nacía con caja.) Un identificador tributario (el RUC en el Perú)
+todo negocio nacía con caja.) (Cambio del 22-dic-2026: las cuentas y el sistema
+viven en dos bases, y la caja de una tienda nace la primera vez que alguien entra a
+ella, justo después del alta. Antes: en el alta misma.) Un identificador tributario (el RUC en el Perú)
 tiene un solo negocio activo en cada país: quien registra un negocio con uno
 que ya usa otro no abre uno nuevo, y le pide a su dueño que lo invite.
 (Cambio del 9-dic-2026, R10 de Talento: antes, el mismo RUC podía abrir varios
@@ -145,8 +167,8 @@ negocios.)
 **Casos que cubre su prueba:**
 
 - Dado una tienda recién registrada en el sistema, cuando termina el alta,
-  entonces existen una empresa, una sede y una caja, aunque el dueño nunca las
-  haya nombrado.
+  entonces existen una empresa y una sede, y cuando alguien de la tienda entra por
+  primera vez, una caja, aunque nunca las haya nombrado.
 - Dado un negocio que nace al publicar su primer aviso en Coddvisor Talento,
   entonces existen su empresa y su local, y no tiene caja hasta que active
   vender.

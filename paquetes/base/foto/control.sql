@@ -786,7 +786,8 @@ create table control.revision_del_equipo (
   actualizado_por uuid,  -- Quién la cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  gravedad smallint not null default 0  -- La gravedad del motivo más grave de sus reportes (empleo.motivo_de_reporte.gravedad), que sube con cada reporte; cero en un caso sin reportes. La cola muestra primero el más grave (D1).
+  gravedad smallint not null default 0,  -- La gravedad del motivo más grave de sus reportes (empleo.motivo_de_reporte.gravedad), que sube con cada reporte; cero en un caso sin reportes. La cola muestra primero el más grave (D1).
+  numero_de_version_retirada integer  -- La versión del aviso que estaba a la vista cuando el equipo lo retiró (empleo.aviso_publicado.numero_de_version). El negocio ya no lee, responde ni escribe en las postulaciones a esa versión o a una anterior (RF-TAL-17). Llena si y solo si la situación es retirada_por_el_equipo.
 );
 -- regla revision_del_equipo_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla revision_del_equipo_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -798,6 +799,7 @@ create table control.revision_del_equipo (
 -- regla revision_del_equipo_resolucion: CHECK ((((situacion = 'pendiente'::text) AND (resuelto_por IS NULL) AND (resuelto_en IS NULL) AND (motivo_codigo IS NULL)) OR ((situacion = ANY (ARRAY['aprobada'::text, 'desestimada'::text, 'revisada'::text, 'cerrada_por_el_negocio'::text])) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NULL)) OR ((situacion = ANY (ARRAY['rechazada'::text, 'retirada_por_el_equipo'::text])) AND (resuelto_en IS NOT NULL) AND (motivo_codigo IS NOT NULL))))
 -- regla revision_del_equipo_resuelto_por_fkey: FOREIGN KEY (resuelto_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla revision_del_equipo_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'aprobada'::text, 'rechazada'::text, 'cerrada_por_el_negocio'::text, 'desestimada'::text, 'retirada_por_el_equipo'::text, 'revisada'::text])))
+-- regla revision_del_equipo_version_retirada: CHECK (((situacion = 'retirada_por_el_equipo'::text) = (numero_de_version_retirada IS NOT NULL)))
 CREATE INDEX revision_del_equipo_aviso ON control.revision_del_equipo USING btree (negocio_id, aviso_id);
 CREATE UNIQUE INDEX revision_del_equipo_cancelaciones_pendiente ON control.revision_del_equipo USING btree (negocio_id) WHERE ((motivo_de_entrada = 'cancelaciones'::text) AND (situacion = 'pendiente'::text) AND (estado = 'activo'::text));
 CREATE INDEX revision_del_equipo_cancelaciones_resueltas ON control.revision_del_equipo USING btree (negocio_id, resuelto_en) WHERE ((motivo_de_entrada = 'cancelaciones'::text) AND (situacion <> 'pendiente'::text));
