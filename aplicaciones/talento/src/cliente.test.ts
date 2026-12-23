@@ -32,7 +32,7 @@ const loQueDijo = (i: number) => [
 ];
 
 describe("RNF-SEG-01: la pestaña de Talento dice en qué negocio está", () => {
-  it("RNF-SEG-01: no dice nada hasta saberlo, y deja de decirlo al olvidarlo", async () => {
+  it("RF-TAL-02, RNF-SEG-01: no dice nada hasta saberlo, y deja de decirlo al olvidarlo", async () => {
     const { pedir, ponerLaPestana } = await import("./cliente.ts");
     await pedir("/api/negocio");
     ponerLaPestana(PESTANA);
@@ -46,7 +46,7 @@ describe("RNF-SEG-01: la pestaña de Talento dice en qué negocio está", () => 
     ]);
   });
 
-  it("RNF-SEG-01: lo público y lo de entrar salen sin decir quién es", async () => {
+  it("RF-TAL-02, RNF-SEG-01: lo público y lo de entrar salen sin decir quién es", async () => {
     const { pedir, ponerLaPestana } = await import("./cliente.ts");
     ponerLaPestana(PESTANA);
     await pedir("/api/talento/publico/avisos");
@@ -57,7 +57,7 @@ describe("RNF-SEG-01: la pestaña de Talento dice en qué negocio está", () => 
     ]);
   });
 
-  it("EX-12: avisa por la clave del servidor, y las dos claves tienen su texto", async () => {
+  it("RF-TAL-02, EX-12: avisa por la clave del servidor, y las dos claves tienen su texto", async () => {
     const { alNoCoincidirLaPestana, pedir, ponerLaPestana } = await import("./cliente.ts");
     ponerLaPestana(PESTANA);
     const avisos: string[] = [];

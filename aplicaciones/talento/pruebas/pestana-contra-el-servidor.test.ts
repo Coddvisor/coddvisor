@@ -57,7 +57,7 @@ async function abrirUnNegocio({ n }: Persona): Promise<string> {
 
 describe("RNF-DIS-03: el reintento de lo que es de la persona no lo escribe dos veces", () => {
   it.each(["pasa a otro negocio", "queda sin negocio"])(
-    "RNF-DIS-03: un mensaje de quien postuló, si antes de reintentar la pestaña %s",
+    "RF-TAL-13, RNF-DIS-03: un mensaje de quien postuló, si antes de reintentar la pestaña %s",
     async (caso) => {
       const { p, id } = await postulacionCon(e);
       const boutique = await abrirUnNegocio(p);
@@ -87,7 +87,7 @@ describe("RNF-DIS-03: el reintento de lo que es de la persona no lo escribe dos 
 });
 
 describe("RNF-SEG-01: la web y el servidor dicen lo mismo de cada ruta", () => {
-  it("RNF-SEG-01: es de un negocio para la web lo que el servidor no anotó como libre ni como de la persona", () => {
+  it("RF-TAL-02, RNF-SEG-01: es de un negocio para la web lo que el servidor no anotó como libre ni como de la persona", () => {
     const rutas = [
       ...new Set(
         e.s.app.routes
