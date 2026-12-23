@@ -630,7 +630,11 @@ export function cursorDe(publicadoEn: string, id: string): string {
 export function leerCursor(cursor: string): { publicadoEn: string; id: string } | null {
   const [publicadoEn, id, ...resto] = Buffer.from(cursor, "base64url").toString("utf8").split("|");
   if (!publicadoEn || !id || resto.length > 0) return null;
-  if (Number.isNaN(Date.parse(publicadoEn))) return null;
+  // Solo como la escribe la base, y de un día que existe: lo demás lo rechazaría ella, como una falla nuestra.
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(publicadoEn)) return null;
+  const instante = new Date(publicadoEn);
+  if (Number.isNaN(instante.getTime()) || instante.toISOString().slice(0, 19) !== publicadoEn.slice(0, 19))
+    return null;
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   return { publicadoEn, id };
 }

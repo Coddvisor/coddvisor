@@ -387,6 +387,37 @@ describe("RF-TAL-39: cuántas personas postularon es lo que muestra la lista", (
     assert.deepEqual(await totales(c.g, c.aviso), [1, 1]);
   });
 
+  it("RF-TAL-39: quien quita de su lista un aviso ya cerrado, y una fila desactivada, dejan de contar; desbloquear devuelve", async () => {
+    const c = await conPostulaciones(4);
+    await db.query("update empleo.postulacion set estado = 'inactivo' where id = $1", [
+      persona(c, 0).id,
+    ]);
+    assert.deepEqual(await totales(c.g, c.aviso), [3, 3], "inactiva");
+    await bloquear(db, persona(c, 1).cuenta, persona(c, 1).id);
+    assert.deepEqual(await totales(c.g, c.aviso), [2, 2], "bloqueo");
+    await db.query("update empleo.bloqueo set estado = 'inactivo' where cuenta_id = $1", [
+      persona(c, 1).cuenta,
+    ]);
+    assert.deepEqual(await totales(c.g, c.aviso), [3, 3], "desbloqueo");
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.cerrar_aviso($1, $2, 'termino', 'publicado')", [op(), c.aviso]),
+    );
+    assert.deepEqual(await totales(c.g, c.aviso), [3, 3], "cerrado");
+    // Lo que ya se lee cerrado no se retira: sale de su lista, con quitada_en.
+    await enPersona(db, persona(c, 2).cuenta, () =>
+      db.query("select empleo.retirar_postulacion($1, $2, 'aviso_cerrado')", [
+        op(),
+        persona(c, 2).id,
+      ]),
+    );
+    const { rows } = await db.query<{ q: boolean }>(
+      "select quitada_en is not null as q from empleo.postulacion where id = $1",
+      [persona(c, 2).id],
+    );
+    assert.isTrue(rows[0]?.q, "control: la quitó de su lista");
+    assert.deepEqual(await totales(c.g, c.aviso), [2, 2], "quitada");
+  });
+
   it("RF-TAL-39: cerrado o vencido, quienes postularon siguen contando: la lista los sigue mostrando", async () => {
     const c = await conPostulaciones(2);
     await db.query(

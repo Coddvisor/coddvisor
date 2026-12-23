@@ -180,6 +180,14 @@ describe("RF-TAL-40 y RF-TAL-51: Mis avisos por páginas", () => {
       expect((await pedir(g, q)).status, q).toBe(400);
   });
 
+  it("RF-TAL-40: un cursor con una fecha que la base no entiende es 400, no una falla nuestra", async () => {
+    for (const f of ["Foo 1", "2026-02-30", "2026-02-30T10:00:00.000000Z", "2026-12-23"]) {
+      const c = Buffer.from(`${f}|00000000-0000-4000-8000-000000000000`).toString("base64url");
+      expect((await pedir(g, `?cursor=${c}`)).status, f).toBe(400);
+      expect((await g.n.pedir(`/api/talento/publico/avisos?cursor=${c}`)).status, f).toBe(400);
+    }
+  });
+
   it("RF-TAL-40 y RF-TAL-39: los números de quienes postularon llegan en cada página", async () => {
     await copia("cerrado");
     const primera = await lista(g, "?grupo=todos&limite=1");
