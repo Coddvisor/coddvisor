@@ -579,7 +579,10 @@ entrevista aceptada. Una entrevista cuya hora ya pasó no se marca. Una
 conversación silenciada, o con un negocio que la persona bloqueó, no marca
 sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
 20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, la lista decía solo
-la situación y había que abrir cada postulación para ver una invitación.)
+la situación y había que abrir cada postulación para ver una invitación.) Una
+invitación que ofrece varias horas dice su día y que elija una hora, sin nombrar
+ninguna, y se marca mientras le quede una libre. (Cambio del 23-dic-2026, R48:
+antes, toda propuesta tenía una sola hora.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -599,6 +602,9 @@ la situación y había que abrir cada postulación para ver una invitación.)
 - Dado una postulación con una entrevista propuesta, cuando la persona abre
   Mis postulaciones, entonces esa fila dice que tiene una entrevista por
   responder, con su día y su hora en el huso del local.
+- Dada una invitación de 15:00 a 18:00, cuando son las 16:00 y le quedan horas
+  libres, entonces la fila la marca y pide elegir una hora; sin horas libres, no la
+  marca.
 - Dado una entrevista aceptada, entonces la fila dice su día y su hora; dado
   una cancelada, o una propuesta o aceptada cuya hora ya pasó, la fila ya no
   la marca.
@@ -776,7 +782,8 @@ cada lado en una postulación (180).
 Ola: 5
 
 **La regla.** El negocio propone una entrevista con su día, las horas que ofrece
-y su lugar, y la persona la acepta eligiendo una hora (RF-TAL-56), o la cancela.
+y su lugar, y la persona la acepta eligiendo una hora o dice que ninguna le acomoda
+(RF-TAL-56). Aceptada, la puede cancelar.
 (Cambio del 23-dic-2026, R48: antes decía «con día, hora y lugar», y la hora era
 una sola, la del negocio.) Hay una sola entrevista vigente por
 postulación: para proponer otra, la anterior se cancela; una que se quedó sin horas
@@ -821,8 +828,9 @@ la clase de cada prefijo del RUC, con su fuente.
 
 **Casos que cubre su prueba:**
 
-- Dado una entrevista propuesta, cuando el negocio propone otra sin cancelar
-  la primera, entonces la base lo impide.
+- Dado una entrevista propuesta a la que le queda alguna hora libre, cuando el negocio
+  propone otra sin cancelarla, entonces la base lo impide; si no le queda ninguna, se
+  cierra sola y la nueva se propone.
 - Dado una entrevista aceptada, cuando la persona la cancela, entonces el
   negocio lo ve en la línea de tiempo.
 - Dado una postulación en Me interesa sin entrevista a la vista, cuando otra
@@ -1888,8 +1896,9 @@ llevan el mismo nombre, sin mirar mayúsculas ni espacios de más.
 
 El nombre se corrige siempre. La dirección y el distrito se corrigen aunque el
 local tenga avisos publicados, pero no mientras haya en él una entrevista en el
-local, propuesta o aceptada, que aún no pasó; las entrevistas por llamada no lo
-impiden, ni para corregir ni para quitar. Cancelar una para corregir cuenta
+local, propuesta o aceptada, que aún no pasó; una invitación con varias horas no
+pasó mientras no pase la última que ofreció (RF-TAL-56). Las entrevistas por llamada
+no lo impiden, ni para corregir ni para quitar. Cancelar una para corregir cuenta
 como cualquier cancelación (RF-TAL-14), y la pantalla lo dice antes. Al cambiar
 la dirección o el distrito, la marca de dirección revisada deja de valer, lo
 público muestra el distrito nuevo sin gastar una publicación, y quien aceptó ese
@@ -3364,21 +3373,26 @@ solo día: desde cuándo, hasta cuándo y cada cuántos minutos, o una sola hora
 persona ve las que quedan libres y elige una: con eso la acepta. Las horas se
 cuentan en el huso del local.
 
-Cada entrevista ocupa los minutos con que se ofreció. Una hora que otra persona ya
-aceptó en ese local, o que se le cruza, no se ofrece a nadie más; las de otro local
-del negocio van aparte. Si dos la eligen a la vez, es de la primera, y la segunda lee
-que se acaba de ocupar y elige otra. Una hora que ya pasó no se puede elegir.
+Cada entrevista ocupa los minutos con que se ofreció, y la última hora termina a más
+tardar cuando acaba el rango. Un rango donde no cabe ninguna no se envía, y se dice.
+Una hora que otra persona ya aceptó en ese local, o que se le cruza, no se ofrece a
+nadie más; las de otro local del negocio van aparte. Si dos la eligen a la vez, es de
+la primera, y la segunda lee que se acaba de ocupar y elige otra. Una hora que ya pasó
+no se puede elegir. Una invitación con todas sus horas ocupadas no se envía.
 
 La persona puede decir que ninguna le acomoda. La invitación termina, no cuenta en
 contra de nadie, la postulación sigue en Me interesa y el negocio puede ofrecer otras
 horas. Mientras no elige, no se le ofrece cancelar: esa salida es para una hora ya
-elegida. Si a una hora ya tiene otra entrevista aceptada en otro local, se le avisa a
-ella sola y puede elegirla igual. Una invitación con todas sus horas ocupadas no se
-envía. Si la invitación se queda sin horas libres, los dos lo leen y el negocio puede
-hacer lo mismo.
+elegida. Si la dirección del local dejó de estar revisada (RF-TAL-14), no ve horas:
+lee por qué, y puede decir que ninguna le acomoda.
 
-**De fábrica.** Datos de Coddvisor: cada cuántos minutos se puede ofrecer (15, 20,
-30 o 60) y el valor con que abre (20).
+Si una hora se cruza con otra entrevista que la persona ya aceptó en otro local, se le
+avisa a ella sola y puede elegirla igual. Si la invitación se queda sin horas libres,
+los dos lo leen y el negocio puede ofrecer otras, sin cancelarla antes.
+
+**De fábrica.** Con fecha y por país, datos de Coddvisor: cada cuántos minutos se
+puede ofrecer (hoy, 15, 20, 30 o 60) y el valor con que abre (20). Un cambio no toca
+lo ya ofrecido.
 
 **Casos que cubre su prueba:**
 
@@ -3392,12 +3406,17 @@ hacer lo mismo.
   no le acomoda.
 - Dada una hora que otra persona ya aceptó en ese local, entonces no se ofrece; si su
   entrevista se cancela, vuelve a ofrecerse.
-- Dada una entrevista aceptada a las 15:20 por 20 minutos, entonces a otra persona de
-  ese local no se le ofrecen las 15:30.
+- Dada una entrevista aceptada a las 15:20 por 20 minutos, cuando a otra persona de ese
+  local se le ofrecen horas cada 30 minutos desde las 15:00, entonces no ve las 15:00 ni
+  las 15:30, y sí las 16:00.
+- Dado un rango de 15:00 a 17:50 cada 20 minutos, entonces la última hora es la de las
+  17:20.
+- Dada una primera entrevista en el local cuya dirección dejó de estar revisada, entonces
+  la persona no ve horas, lee por qué y puede decir que ninguna le acomoda.
 - Dado un negocio que ofrece solo horas ya ocupadas en ese local, entonces la invitación
   no se envía y se le dice; si alguna está libre, se envía con las que quedan.
-- Dada una persona con otra entrevista aceptada a esa hora en otro local, cuando va a
-  elegirla, entonces lee que ya tiene una, puede elegirla igual y ninguna puerta del
+- Dada una persona con otra entrevista aceptada en otro local que se cruza con una hora,
+  cuando va a elegirla, entonces lee que ya tiene una, puede elegirla igual y ninguna puerta del
   negocio deja saberlo.
 - Dada una persona con otra entrevista aceptada a esa hora en el mismo local, por otro
   aviso, entonces esa hora no se le ofrece.
