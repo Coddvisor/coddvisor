@@ -423,6 +423,24 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
     assert.notEqual(despues, primero);
   });
 
+  // Lo que hace «Olvidar mis datos» en Mi cuenta: el servidor dice que ese número ya se usó, y la persona
+  // lo acaba de confirmar. Sin soltarlo, sin saber quién es lo repetiría siempre.
+  it("RF-TAL-16: tras un «pedido repetido», soltar la operación da otro número aunque no se sepa quién es", async () => {
+    const c = conPestana(PANADERIA);
+    const repetido = () => json(409, { clave: "x.pedido_repetido" });
+    respuestas.push(sinRed(), repetido(), repetido(), json(200, {}));
+    const olvidarme = () => c.operar("olvidarme", "/api/mis/olvidarme", {});
+    await olvidarme();
+    c.pestana.cual = null;
+    await olvidarme();
+    await olvidarme();
+    c.olvidarOperacion("olvidarme");
+    await olvidarme();
+    const [primero, segundo, sinSoltar, suelto] = pedidos.map((x) => x.cuerpo?.opId);
+    assert.deepEqual([segundo, sinSoltar], [primero, primero]);
+    assert.notEqual(suelto, primero);
+  });
+
   it("RNF-DIS-03: olvidar una operación olvida la de quien mira, y la de otra persona sigue", async () => {
     const c = conPestana(DE_BETO);
     respuestas.push(sinRed(), sinRed(), json(201, {}), json(201, {}));
