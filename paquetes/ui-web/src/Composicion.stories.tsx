@@ -8,7 +8,6 @@ import { Apartado, ConIcono, FilaDeBotones, Formulario, Pila, Tarjeta } from "./
 import {
   IconoBillete,
   IconoCandado,
-  IconoDocumento,
   IconoEntrar,
   IconoLista,
   IconoMaletin,
@@ -88,29 +87,6 @@ export const BotonesDeUnBloque: Historia = {
   ),
 };
 
-/** Lo que va al final de una página, sin caja y con lo que se hace con él. */
-export const UnApartadoConSuAccion: StoryObj<typeof Apartado> = {
-  render: () => (
-    <Apartado titulo="Olvidar mis datos" accion={<Boton>Olvidar mis datos</Boton>}>
-      <Parrafo>Borramos su perfil y lo que envió. Los negocios dejan de ver sus datos.</Parrafo>
-    </Apartado>
-  ),
-};
-
-/** Lo que va al final de una página y no es como lo demás: con más aire encima, se lee como zona aparte. */
-export const UnApartadoAparte: StoryObj<typeof Apartado> = {
-  render: () => (
-    <Pila>
-      <Tarjeta titulo="Cómo se ve">
-        <Parrafo>Claro u oscuro.</Parrafo>
-      </Tarjeta>
-      <Apartado aparte titulo="Olvidar mis datos" accion={<Boton>Olvidar mis datos</Boton>}>
-        <Parrafo>Borramos su perfil y lo que envió. Los negocios dejan de ver sus datos.</Parrafo>
-      </Apartado>
-    </Pila>
-  ),
-};
-
 /** Los grupos de un formulario, cada uno con su línea arriba. El campo del RUC no se estira. */
 export const GruposDeUnFormulario: StoryObj<typeof Formulario> = {
   render: () => (
@@ -141,14 +117,11 @@ export const GruposDeUnFormulario: StoryObj<typeof Formulario> = {
   ),
 };
 
-/** Una cosa corta con su ícono al lado; dos, en un renglón si caben. */
+/** Una cosa corta con su ícono al lado, y lo que se lee primero de una tarjeta, escrito y por escribir. */
 export const ParrafosConIcono: Historia = {
   render: () => (
     <Pila>
-      <Pila espacio="chico" enFila>
-        <Parrafo icono={<IconoDocumento />}>Su RUC</Parrafo>
-        <Parrafo icono={<IconoPin />}>La dirección de su local</Parrafo>
-      </Pila>
+      <Parrafo icono={<IconoPin />}>Su distrito</Parrafo>
       <Parrafo tono="porEscribir">El nombre de su negocio</Parrafo>
       <Parrafo tono="destacado">Panadería de muestra</Parrafo>
       <Parrafo tono="suave" icono={<IconoCandado />}>

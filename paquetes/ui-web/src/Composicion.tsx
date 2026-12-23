@@ -92,33 +92,23 @@ export function Tarjeta({
 }
 
 /**
- * Un bloque sin caja, con una línea arriba (EX-08, R36): un grupo de campos o lo que va al final de una
- * página. Como la tarjeta, es una región con el nombre de su título.
+ * Un bloque sin caja, con una línea arriba (EX-08, R36): un grupo de campos. Como la tarjeta, es una región
+ * con el nombre de su título.
  */
 export function Apartado({
   titulo: tituloVisible,
-  accion,
-  aparte,
   children,
 }: {
   readonly titulo: ReactNode;
-  /** Más aire encima: para lo que no es como lo demás de su página, como lo que borra (R36). */
-  readonly aparte?: boolean;
-  /** Lo que se hace con él, un botón: a su lado en la computadora, debajo en el teléfono. */
-  readonly accion?: ReactNode;
   readonly children: ReactNode;
 }) {
   const id = useId();
-  const s = apartado({ aparte });
   return (
-    <section aria-labelledby={id} className={s.raiz()}>
-      <div className={s.cuerpo()}>
-        <h2 id={id} className={titulo({ nivel: 2 })}>
-          {tituloVisible}
-        </h2>
-        {children}
-      </div>
-      {accion}
+    <section aria-labelledby={id} className={apartado()}>
+      <h2 id={id} className={titulo({ nivel: 2 })}>
+        {tituloVisible}
+      </h2>
+      {children}
     </section>
   );
 }
@@ -154,12 +144,8 @@ export function ListaDeDatos({ datos }: { readonly datos: readonly Dato[] }) {
   );
 }
 
-export function Pila({
-  espacio,
-  enFila,
-  children,
-}: { readonly children: ReactNode } & PropsDePila) {
-  return <div className={pila({ espacio, enFila })}>{children}</div>;
+export function Pila({ espacio, children }: { readonly children: ReactNode } & PropsDePila) {
+  return <div className={pila({ espacio })}>{children}</div>;
 }
 
 /** Una cosa con su ícono en un cuadro: su nombre y, debajo, sus datos. El ícono es un adorno. */

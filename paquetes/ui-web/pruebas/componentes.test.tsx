@@ -954,15 +954,6 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<h2[^>]*>Su empresa<\/h2><p>Su RUC<\/p>/);
   });
 
-  it("EX-08, EX-10: lo que se hace con un apartado va después de lo que dice, también para el lector de pantalla", () => {
-    const h = html(
-      <Apartado titulo="Olvidar mis datos" accion={<Boton>Olvidar</Boton>}>
-        <p>Borramos su perfil.</p>
-      </Apartado>,
-    );
-    assert.match(h, /<p>Borramos su perfil.<\/p><\/div><button[^>]*>Olvidar<\/button><\/section>$/);
-  });
-
   it("EX-18: un párrafo puede llevar un ícono al lado, que acompaña y no se anuncia", () => {
     assert.match(
       html(<Parrafo icono={<IconoMaletin />}>Un local</Parrafo>),

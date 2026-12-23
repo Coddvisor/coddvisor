@@ -56,7 +56,6 @@ export {
   IconoBillete,
   IconoBuscar,
   IconoCandado,
-  IconoDocumento,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,

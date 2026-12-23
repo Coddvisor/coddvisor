@@ -504,19 +504,8 @@ export const tarjetaConExtras = tv({
   defaultVariants: { conIcono: false },
 });
 
-/**
- * Un bloque sin caja (EX-08, R36), con una línea que lo separa de lo que tiene encima: los grupos de un
- * formulario, o lo que va al final de una página. Lo que se hace con él, si lo hay, va a su lado en la
- * computadora y debajo, a todo el ancho, en el teléfono. `aparte` es para lo que no es como lo demás de su
- * página («Olvidar mis datos»): más aire encima, además del que la página pone entre sus bloques.
- */
-export const apartado = tv({
-  slots: {
-    raiz: "flex flex-col gap-4 border-t border-border pt-6 tablet:flex-row tablet:items-center tablet:gap-6",
-    cuerpo: "flex flex-col gap-4 flex-1 min-w-0",
-  },
-  variants: { aparte: { true: { raiz: "mt-8 tablet:mt-12" } } },
-});
+/** Un bloque sin caja (EX-08, R36): una línea lo separa de lo que tiene encima, como los grupos de un formulario. */
+export const apartado = tv({ base: "flex flex-col gap-4 border-t border-border pt-6" });
 
 /**
  * La barra de la acción de una página larga (EX-08, EX-10, R12 T39): «Quiero postular» al pie, fija abajo
@@ -566,8 +555,6 @@ export const pila = tv({
   base: "flex flex-col",
   variants: {
     espacio: { chico: "gap-2", medio: "gap-4", grande: "gap-6" },
-    // Dos cosas cortas, que en la computadora caben en un renglón.
-    enFila: { true: "tablet:flex-row tablet:flex-wrap tablet:gap-x-6" },
   },
   defaultVariants: { espacio: "medio" },
 });
