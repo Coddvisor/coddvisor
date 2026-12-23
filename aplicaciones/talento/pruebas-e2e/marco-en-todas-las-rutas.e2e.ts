@@ -9,7 +9,7 @@
 //   título, y pasarían la revisión sin que nadie viera que la ruta no cargó);
 // - dice Coddvisor Talento, la línea de servicio privado y el enlace al libro, y tiene un título;
 // - tiene una sola franja de siete tonos a la vista: al pie de la portada, si la página la pone, o de la
-//   cabecera; y la firma, el título de la portada, la página y el pie empiezan en el mismo borde (R36);
+//   cabecera; y la firma, la portada, la página y el pie empiezan en el mismo borde (R36);
 // - pasa axe en claro y en oscuro.
 //
 // Que `DONDE` tenga TODAS las rutas del enrutador, y solo esas, lo comprueba src/rutas-por-quien.test.ts
@@ -206,13 +206,30 @@ async function revisarPortada(page: Page, ponePortada: boolean, donde: string) {
   expect((await portada.boundingBox())?.width, `${donde}: la portada va a todo el ancho`).toBe(
     ancho,
   );
-  const titulo = await borde(portada.getByRole("heading", { level: 1 }));
+  // El borde común es el de la caja de la portada, no el del título: en la de una persona van primero sus
+  // iniciales. Lo primero que se ve en ella (el título, «Volver» o las iniciales) empieza justo ahí.
+  const caja = portada.locator("[data-tema='oscuro'] > div");
+  const comun = await borde(caja);
+  const loPrimero = await caja.evaluate((e) =>
+    Math.min(
+      ...[...e.querySelectorAll("*")]
+        .filter(
+          (x) =>
+            x.matches("svg") ||
+            [...x.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()),
+        )
+        .map((x) => x.getBoundingClientRect())
+        .filter((c) => c.width > 0)
+        .map((c) => c.left),
+    ),
+  );
+  expect(loPrimero, `${donde}: la portada empieza en el borde de la página`).toBe(comun);
   for (const [cual, elemento] of [
     ["la firma", page.getByRole("banner").getByRole("link").first()],
     ["la página", page.locator("main > [data-portada] + div")],
     ["el libro", page.getByRole("contentinfo").getByRole("link").first()],
   ] as const)
-    expect(await borde(elemento), `${donde}: ${cual} empieza donde el título`).toBe(titulo);
+    expect(await borde(elemento), `${donde}: ${cual} empieza donde la portada`).toBe(comun);
 }
 
 /** Abre una página y revisa el Marco a los dos anchos y axe en claro y en oscuro. */
