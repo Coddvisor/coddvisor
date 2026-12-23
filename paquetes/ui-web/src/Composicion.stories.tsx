@@ -4,12 +4,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boton } from "./Boton.tsx";
 import { CampoDeTexto } from "./Campos.tsx";
-import { Apartado, ConIcono, FilaDeBotones, Formulario, Pila, Tarjeta } from "./Composicion.tsx";
+import { Apartado, FilaDeBotones, Formulario, Pila, Tarjeta } from "./Composicion.tsx";
 import {
   IconoBillete,
   IconoCandado,
   IconoDocumento,
-  IconoEntrar,
   IconoLista,
   IconoMaletin,
   IconoPin,
@@ -63,16 +62,6 @@ export const PorPasos: Historia = {
         <Parrafo>El sueldo de cada opción.</Parrafo>
       </Tarjeta>
     </Pila>
-  ),
-};
-
-export const UnaCosaConSuIcono: Historia = {
-  render: () => (
-    <Tarjeta titulo="Cómo entra">
-      <ConIcono icono={<IconoEntrar />} titulo="Con su cuenta">
-        <Parrafo tono="suave">rosa.quispe.de.la.cruz@example.com</Parrafo>
-      </ConIcono>
-    </Tarjeta>
   ),
 };
 

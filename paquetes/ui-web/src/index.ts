@@ -20,7 +20,6 @@ export {
 } from "./Campos.tsx";
 export {
   Apartado,
-  ConIcono,
   type Dato,
   FilaDeBotones,
   Formulario,
