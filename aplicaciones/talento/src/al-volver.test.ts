@@ -112,6 +112,18 @@ describe("RF-TAL-10: volver a la pestaña no gasta lecturas", () => {
   });
 });
 
+describe("EX-12: si el marco no sabía quién miraba, volver no borra lo que se escribe", () => {
+  it("RF-TAL-19: la cuenta no respondió al abrir y ya responde: se lee, sin esconder la página", async () => {
+    const p = await abierta((s) => {
+      s.estado.cuenta = () => new Response("caído", { status: 503 });
+    });
+    p.estado.cuenta = () => Response.json(cuenta(DE_ANA));
+    await p.volver();
+    expect(p.nombre()).toBe("Ana");
+    expect(p.cambios).toEqual([]);
+  });
+});
+
 describe("RF-TAL-10: volver mientras la primera página todavía carga", () => {
   it("RF-TAL-10: sin nada a la vista aún, no hay con qué comparar y no se carga por segunda vez", async () => {
     const s = servidor();

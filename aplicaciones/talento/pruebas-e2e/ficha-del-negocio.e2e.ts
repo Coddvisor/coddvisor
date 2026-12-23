@@ -64,6 +64,17 @@ const una = (d: Partial<Una> = {}): Una => ({
   ...d,
 });
 
+const seguimientoDe = (u: Una) => ({
+  id: u.id,
+  situacion: u.situacion,
+  motivo: null,
+  version: u.version,
+  primeraEntrevista: false,
+  enLocal: { permitido: true, motivo: null },
+  entrevista: u.entrevista,
+  eventos: [],
+});
+
 /** El servidor de la pantalla. `m` se puede cambiar a mitad de la prueba. */
 async function servir(page: Page, todas: Una[], m: Manejos) {
   const AVISO = id();
@@ -133,20 +144,7 @@ async function servir(page: Page, todas: Una[], m: Manejos) {
       u.lecturas += 1;
       return leida(r, u);
     });
-    await con(`${base}/seguimiento`, "seguimiento", (r) =>
-      r.fulfill({
-        json: {
-          id: u.id,
-          situacion: u.situacion,
-          motivo: null,
-          version: u.version,
-          primeraEntrevista: false,
-          enLocal: { permitido: true, motivo: null },
-          entrevista: u.entrevista,
-          eventos: [],
-        },
-      }),
-    );
+    await con(`${base}/seguimiento`, "seguimiento", (r) => r.fulfill({ json: seguimientoDe(u) }));
     await con(`${base}/mensajes*`, "mensajes", (r) =>
       r.fulfill({ json: { mensajes: [], siguiente: null } }),
     );
@@ -759,7 +757,8 @@ test("RF-TAL-10: una respuesta atrasada no le dice a la otra cuenta el nombre de
   soltar();
   await llego;
   await page.waitForTimeout(500);
-  await expect(page.getByText(u.nombre)).toHaveCount(0);
+  // Se mira una vez: el mensaje se va solo, y esperar a que no esté lo escondería.
+  expect(await page.getByText(u.nombre).count()).toBe(0);
 });
 
 for (const ancho of [375, 1280])
@@ -815,3 +814,221 @@ for (const ancho of [375, 1280])
     // En el teléfono, la ficha va en un panel que tapa la página: ahí lo dice ella.
     await expect(ancho === 375 ? page.getByRole("dialog").locator(puesto) : puesto).toHaveCount(1);
   });
+
+/** Dos fichas en la computadora: `a` abierta, con `b` al lado para pasar a ella. */
+async function conOtraAlLado(page: Page, a: Una, m: Manejos) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const b = una({ nombre: "Lucía Ramos" });
+  const s = await servir(page, [a, b], m);
+  await page.goto(`${s.lista}/${a.id}`);
+  await expect(elNombre(page, a)).toBeVisible();
+  return b;
+}
+
+test("RF-TAL-10: un fallo que llega mientras cambia la cuenta no dice el nombre de quien postuló", async ({
+  page,
+}) => {
+  const m: Manejos = { cuenta: id() };
+  const u = una();
+  await abrir(page, u, m);
+  const [toque, lectura] = [retener(), retener()];
+  m.toques = async (r) => {
+    await toque.espera;
+    await problema(r, 409, "talento.errores.postulacion_cambio");
+  };
+  m.leer = async (r) => {
+    await lectura.espera;
+    await problema(r, 404, "talento.errores.postulacion_no_encontrada");
+  };
+  // El marco tampoco ha leído todavía a la segunda.
+  await page.route("**/api/negocio/permisos", async (r) => {
+    await lectura.espera;
+    await r.fulfill({ json: { permisos: [] } });
+  });
+  const tocada = page.waitForRequest(/\/toques$/u);
+  await boton(page, "talento.postulante.para_la_proxima").click();
+  await tocada;
+  await entraOtra(page, m);
+  await expect(page.getByText(u.nombre)).toHaveCount(0);
+  const llego = page.waitForResponse(/\/toques$/u);
+  toque.soltar();
+  await llego;
+  await page.waitForTimeout(500);
+  // Se mira una vez: el mensaje se va solo, y esperar a que no esté lo escondería.
+  expect(await page.getByText(u.nombre).count()).toBe(0);
+  lectura.soltar();
+});
+
+test("RF-TAL-12: pasar a otra ficha apenas se responde no deja la respuesta sin enviar", async ({
+  page,
+}) => {
+  const { espera, soltar } = retener();
+  const toques: unknown[] = [];
+  const m: Manejos = {
+    toques: (r) => {
+      toques.push(r.request().postDataJSON());
+      return r.fulfill({ json: { situacion: "para_la_proxima" } });
+    },
+  };
+  const a = una();
+  const b = await conOtraAlLado(page, a, m);
+  m.seguimiento = async (r, u) => {
+    if (u === a) await espera;
+    await r.fulfill({ json: seguimientoDe(u) });
+  };
+  await boton(page, "talento.postulante.para_la_proxima").click();
+  await enLaLista(page, b).click();
+  await expect(elNombre(page, b)).toBeVisible();
+  soltar();
+  await expect.poll(() => toques.length).toBe(1);
+});
+
+test("RF-TAL-12, EX-04: si con la ficha cerrada la respuesta cancelaría una entrevista, no sale y se dice", async ({
+  page,
+}) => {
+  const { espera, soltar } = retener();
+  const toques: unknown[] = [];
+  const m: Manejos = {
+    toques: (r) => {
+      toques.push(1);
+      return r.fulfill({ json: { situacion: "para_la_proxima" } });
+    },
+  };
+  const a = una();
+  const b = await conOtraAlLado(page, a, m);
+  m.seguimiento = async (r, u) => {
+    if (u === a) await espera;
+    await r.fulfill({ json: seguimientoDe(u) });
+  };
+  await boton(page, "talento.postulante.para_la_proxima").click();
+  await enLaLista(page, b).click();
+  await expect(elNombre(page, b)).toBeVisible();
+  a.entrevista = entrevista("aceptada");
+  soltar();
+  await expect(page.getByText(`Su respuesta a ${a.nombre} no se envió.`)).toBeVisible();
+  expect(toques).toEqual([]);
+});
+
+test("RF-TAL-12: se perdió la respuesta y se toca otra vez: sale con el mismo número y no culpa a otra persona", async ({
+  page,
+}) => {
+  const numeros: string[] = [];
+  await abrir(page, una(), {
+    toques: (r, u) => {
+      numeros.push(r.request().postDataJSON().opId);
+      if (numeros.length > 1) return r.fulfill({ json: { situacion: u.situacion } });
+      Object.assign(u, { situacion: "para_la_proxima", version: 2, pasos: [] });
+      return r.abort("connectionreset");
+    },
+  });
+  await boton(page, "talento.postulante.para_la_proxima").click();
+  await expect(page.getByText(t("identidad.errores.sin_red"))).toBeVisible();
+  await boton(page, "talento.postulante.para_la_proxima").click();
+  await expect(page.getByText(t("talento.postulante.respondida"))).toBeVisible();
+  await expect(page.getByText(t("talento.errores.postulacion_cambio"))).toHaveCount(0);
+  expect(numeros[1]).toBe(numeros[0]);
+});
+
+test("RF-TAL-13: un mensaje en camino no se ofrece otra vez al volver a la ficha, y si falla vuelve", async ({
+  page,
+}) => {
+  const { espera, soltar } = retener();
+  const a = una();
+  const b = await conOtraAlLado(page, a, {
+    mensajes: async (r) => {
+      if (r.request().method() === "GET")
+        return r.fulfill({ json: { mensajes: [], siguiente: null } });
+      await espera;
+      return r.abort("connectionreset");
+    },
+  });
+  await suMensaje(page).fill("¿Podría venir el jueves?");
+  await boton(page, "talento.conversacion.enviar").click();
+  await enLaLista(page, b).click();
+  await expect(elNombre(page, b)).toBeVisible();
+  await enLaLista(page, a).click();
+  await expect(elNombre(page, a)).toBeVisible();
+  await expect(suMensaje(page)).toHaveValue("");
+  const fallo = page.waitForEvent("requestfailed");
+  soltar();
+  await fallo;
+  await enLaLista(page, b).click();
+  await expect(elNombre(page, b)).toBeVisible();
+  await enLaLista(page, a).click();
+  await expect(suMensaje(page)).toHaveValue("¿Podría venir el jueves?");
+});
+
+test("RF-TAL-14: cerrada la ficha mientras se pone al día, la fila dice la entrevista", async ({
+  page,
+}) => {
+  const m: Manejos = {};
+  const a = una();
+  const b = await conOtraAlLado(page, a, m);
+  const { espera, soltar } = retener();
+  m.seguimiento = async (r, u) => {
+    if (u === a) await espera;
+    await r.fulfill({ json: seguimientoDe(u) });
+  };
+  const pedida = page.waitForRequest((r) => r.url().endsWith(`${a.id}/seguimiento`));
+  await invitar(page);
+  await pedida;
+  await enLaLista(page, b).click();
+  await expect(elNombre(page, b)).toBeVisible();
+  await expect(page.getByText(/^Entrevista propuesta/u)).toHaveCount(0);
+  soltar();
+  await expect(page.getByText(/^Entrevista propuesta/u)).toBeVisible();
+});
+
+test("RF-TAL-11: el celular que llega después de cancelar no se muestra", async ({ page }) => {
+  const [celular, cancelada] = [retener(), retener()];
+  await abrir(page, una({ entrevista: entrevista("aceptada") }), {
+    contacto: async (r) => {
+      await celular.espera;
+      await r.fulfill({ json: { celular: CELULAR } });
+    },
+    cancelar: async (r) => {
+      await cancelada.espera;
+      await problema(r, 409, "talento.errores.entrevista_cambio");
+    },
+  });
+  await boton(page, "talento.celular.ver").click();
+  await boton(page, "talento.entrevista.cancelar").click();
+  await boton(page, "talento.entrevista.cancelar_si").click();
+  const llego = page.waitForResponse(/\/contacto$/u);
+  celular.soltar();
+  await llego;
+  cancelada.soltar();
+  await expect(page.getByText(t("talento.errores.entrevista_cambio"))).toBeVisible();
+  await expect(page.getByText(CELULAR)).toHaveCount(0);
+});
+
+test("RF-TAL-14: una lectura vieja que llega tarde no borra la entrevista nueva", async ({
+  page,
+}) => {
+  const vieja = entrevista("realizada");
+  const m: Manejos = {
+    contacto: (r) => problema(r, 409, "talento.errores.sin_entrevista_aceptada"),
+  };
+  const u = una({ entrevista: vieja });
+  await abrir(page, u, m);
+  const { espera, soltar } = retener();
+  let lecturas = 0;
+  m.seguimiento = async (r) => {
+    lecturas += 1;
+    if (lecturas > 1) return r.fulfill({ json: seguimientoDe(u) });
+    const deAntes = seguimientoDe({ ...u, entrevista: vieja });
+    await espera;
+    return r.fulfill({ json: deAntes });
+  };
+  await boton(page, "talento.celular.ver").click();
+  await expect.poll(() => lecturas).toBe(1);
+  await invitar(page);
+  await expect(
+    laEntrevista(page).getByText(t("talento.entrevista_negocio.propuesta")),
+  ).toBeVisible();
+  soltar();
+  await page.waitForTimeout(500);
+  await expect(
+    laEntrevista(page).getByText(t("talento.entrevista_negocio.propuesta")),
+  ).toBeVisible();
+});

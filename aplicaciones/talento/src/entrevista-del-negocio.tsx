@@ -89,6 +89,7 @@ export function EntrevistaDeLaPostulacion({
   );
   // Cuántas veces llegó: cada una se dice otra vez, aunque sea el mismo número.
   const [vecesDelCelular, setVecesDelCelular] = useState(0);
+  const pedidoDelCelular = useRef(0);
   const formulario = useId();
   const titulo = useRef<HTMLHeadingElement>(null);
   const botonDeInvitar = useRef<HTMLButtonElement>(null);
@@ -139,6 +140,7 @@ export function EntrevistaDeLaPostulacion({
   async function cancelar(e: EntrevistaDelNegocio) {
     // Cancelada, su celular deja de verse en el acto (RF-TAL-11); también si no llega a saberse.
     setCelular(null);
+    pedidoDelCelular.current++;
     await enviar(
       "cancelar",
       `cancelar:${e.id}`,
@@ -163,22 +165,19 @@ export function EntrevistaDeLaPostulacion({
     const r = await operar(clave, ruta, { cuerpo });
     const dudoso = quedoSinSaberse(r);
     const dicho = r.ok ? "" : textoDelFallo(r);
-    if (
-      siSeCerro(
-        r.ok
-          ? null
-          : dudoso
-            ? "talento.entrevista_negocio.no_se_sabe"
-            : "talento.entrevista_negocio.no_se_hizo",
-        dicho,
-      )
-    )
-      return;
+    const alCerrarse = r.ok
+      ? null
+      : dudoso
+        ? "talento.entrevista_negocio.no_se_sabe"
+        : "talento.entrevista_negocio.no_se_hizo";
+    if (siSeCerro(alCerrarse, dicho)) return;
     // Hecho, el diálogo se cierra ya: si la ficha tarda en ponerse al día, no parece que falló.
     if (r.ok) cerrar();
     // Con un 409 otra persona se adelantó, y sin respuesta quizá sí se hizo: la ficha dice lo de ahora.
     const ahora = r.ok || dudoso || r.estado === 409 ? await ponerAlDia() : null;
     const cambio = ahora?.ok === true && seHizo(ahora.datos.entrevista);
+    // También pudo cerrarse mientras se ponía al día.
+    if (siSeCerro(dudoso && cambio ? null : alCerrarse, dicho)) return;
     setOcupado(null);
     if (r.ok && !ahora?.ok) return sinVerlo();
     if (r.ok || (dudoso && cambio)) {
@@ -202,6 +201,7 @@ export function EntrevistaDeLaPostulacion({
   async function verCelular(e: EntrevistaDelNegocio) {
     setPidiendoCelular(true);
     setError(null);
+    const mio = ++pedidoDelCelular.current;
     const r = await operar<Contacto>(
       `celular:${postulacion}`,
       `/api/talento/negocio/postulaciones/${postulacion}/contacto`,
@@ -212,6 +212,8 @@ export function EntrevistaDeLaPostulacion({
     // lo acepta. Esperar el cuadro siguiente no basta: en un celular lento, ese
     // cuadro llega antes de que el botón se encienda y el foco se pierde.
     flushSync(() => setPidiendoCelular(false));
+    // Se canceló mientras llegaba: ni el número ni su fallo se muestran.
+    if (mio !== pedidoDelCelular.current) return;
     botonDelCelular.current?.focus();
     if (r.ok) {
       setCelular({ de: e.id, numero: r.datos });

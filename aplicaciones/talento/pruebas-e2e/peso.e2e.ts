@@ -52,6 +52,16 @@ for (const ruta of PAGINAS) {
   });
 }
 
+test("RF-TAL-27: los textos de la caja del sistema no bajan con Talento", async ({ page }) => {
+  const archivos: string[] = [];
+  page.on("response", async (r) => {
+    if (r.url().includes("/assets/index-")) archivos.push(await r.text());
+  });
+  await page.goto("/");
+  await expect.poll(() => archivos.some((a) => a.includes("talento.marco.nombre"))).toBe(true);
+  expect(archivos.filter((a) => a.includes("tesoreria.errores"))).toEqual([]);
+});
+
 test("RF-TAL-27 y EX-20: 100 KiB de JavaScript de más pasan el techo, así que la prueba frena el peso", async ({
   browser,
 }) => {

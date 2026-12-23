@@ -69,7 +69,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { catalogos, nombre } from "../catalogos.ts";
-import { olvidarOperacion, operar, pedir, type Respuesta } from "../cliente.ts";
+import { olvidarOperacion, operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import {
   ConversacionDeLaPostulacion,
   type PrimeraPagina,
@@ -565,6 +565,9 @@ function Detalle() {
     readonly seguimiento: Seguimiento | null;
   } | null>(null);
   const deAhora = alDia?.de === datos ? alDia : null;
+  const turno = useRef(0);
+  // La respuesta que se envió y no se supo si llegó: repetida, sale con el mismo número.
+  const sinSaberse = useRef<string | null>(null);
   const formularioDelMotivo = useRef<HTMLFormElement>(null);
   const botonDelMotivo = useRef<HTMLButtonElement>(null);
   const [pidiendoMotivo, setPidiendoMotivo] = useState<Toque | null>(null);
@@ -607,11 +610,17 @@ function Detalle() {
   // Responder cancela la entrevista vigente (RF-TAL-14): se pregunta antes.
   const entrevistaVigente = laVigente(seguimiento);
 
+  /** Si mira la misma cuenta que abrió la ficha. Sin saberlo, no. */
+  function sigueSiendoQuien(): boolean {
+    const ahora = quienMira(router);
+    return ahora !== null && ahora === abiertaPor;
+  }
+
   /** Lo que llega con la ficha ya cerrada: la lista se pone al día y un fallo se dice en el marco, con a quién era. */
   function siSeCerro(clave: string | null, motivo: string): boolean {
     if (sigueAbierta.current) return false;
     // A otra cuenta no se le dice el nombre de quien postuló a la primera (RF-TAL-10).
-    if (quienMira(router) !== abiertaPor) return true;
+    if (!sigueSiendoQuien()) return true;
     releer();
     if (clave)
       avisar({
@@ -621,8 +630,10 @@ function Detalle() {
   }
 
   async function ponerAlDia(): Promise<Respuesta<Seguimiento>> {
+    const mio = ++turno.current;
     const r = await leerSeguimiento(p.id);
-    if (!r.ok || !sigueAbierta.current) return r;
+    // Otra lectura salió después: la suya es la de ahora.
+    if (!r.ok || !sigueAbierta.current || mio !== turno.current) return r;
     // Otra persona del equipo respondió: cambian también los toques y los mensajes.
     if (r.datos.situacion !== p.situacion) await router.invalidate({ sync: true });
     else setAlDia({ de: datos, seguimiento: r.datos });
@@ -632,16 +643,30 @@ function Detalle() {
   async function responder(toque: Toque, motivo: string | null, confirmado = false) {
     setError(null);
     setRespondida(false);
-    if (enMeInteresa && !confirmado) {
+    const esta = `${toque} ${motivo}`;
+    if (enMeInteresa && !confirmado && sinSaberse.current !== esta) {
       // Otra persona del equipo pudo invitarla después de abrirse esta ficha, y responder cancela esa entrevista.
       setOcupado(toque);
       const ahora = await ponerAlDia();
-      if (!sigueAbierta.current) return;
       setOcupado(null);
-      if (!ahora.ok) return setError(textoDelFallo(ahora));
-      if (ahora.datos.situacion !== p.situacion)
-        return setError(texto("talento.errores.postulacion_cambio"));
-      if (laVigente(ahora.datos)) return setConfirmando({ toque, motivo });
+      const freno = !ahora.ok
+        ? textoDelFallo(ahora)
+        : ahora.datos.situacion !== p.situacion
+          ? texto("talento.errores.postulacion_cambio")
+          : null;
+      const vigente = ahora.ok && laVigente(ahora.datos) !== null;
+      // Se cerró mientras se leía: si nada la frena, sale igual; si no, se dice que no salió.
+      if (!sigueAbierta.current && !sigueSiendoQuien()) return;
+      if (
+        (freno || vigente) &&
+        siSeCerro(
+          "talento.postulante.no_se_envio",
+          freno ?? texto("talento.postulante.cancela_entrevista_titulo"),
+        )
+      )
+        return;
+      if (freno) return setError(freno);
+      if (vigente) return setConfirmando({ toque, motivo });
     }
     setOcupado(toque);
     try {
@@ -650,6 +675,7 @@ function Detalle() {
         `/api/talento/negocio/postulaciones/${p.id}/toques`,
         { cuerpo: { toque, motivo, version: p.version } },
       );
+      sinSaberse.current = quedoSinSaberse(r) ? esta : null;
       if (!r.ok) {
         if (r.clave === "talento.errores.sin_sesion")
           return void (await router.navigate({ to: "/entrar" }));

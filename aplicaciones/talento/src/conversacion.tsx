@@ -127,10 +127,16 @@ export function ConversacionDeLaPostulacion({
       return setErrorAlEnviar(texto("talento.conversacion.escriba_algo"));
     setEnviando(true);
     setErrorAlEnviar(null);
+    // Mientras viaja no es algo a medias: abierta otra vez, la conversación no lo ofrece para enviarlo de nuevo.
+    guardarMensajeAMedias(cuenta, ruta, "");
     const r = await operar<MensajeEscrito>(`mensaje:${ruta}`, ruta, { cuerpo: { texto: limpio } });
     setEnviando(false);
-    if (!r.ok) return setErrorAlEnviar(textoDelFallo(r));
-    escribir("");
+    if (!r.ok) {
+      if (!mensajeAMedias(cuenta, ruta)) guardarMensajeAMedias(cuenta, ruta, valor);
+      return setErrorAlEnviar(textoDelFallo(r));
+    }
+    // Lo que se escribió mientras viajaba se queda.
+    setValor((v) => (v === valor ? "" : v));
     await traerLosQueSiguen();
   }
 

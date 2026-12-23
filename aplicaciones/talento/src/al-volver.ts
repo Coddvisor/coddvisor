@@ -83,7 +83,8 @@ export function seguirElRegreso(
     const otro = hoy !== marco.huella;
     // Con otra cuenta u otro negocio, lo leído antes no vuelve a la vista con «Atrás» (RF-TAL-10): invalidar
     // solo vuelve a leer la página abierta, así que lo demás se borra de la memoria.
-    if (otro) {
+    // Si el marco no sabía quién miraba, no se sabe que sea otra: esconder la página borraría lo que se escribe.
+    if (otro && typeof marco.huella === "string") {
       cambiando(true);
       router.clearCache();
       try {
@@ -92,6 +93,9 @@ export function seguirElRegreso(
       } finally {
         cambiando(false);
       }
-    } else if (marco.faltanPermisos && (await yaRespondenLosPermisos())) await router.invalidate();
+    } else if (otro || (marco.faltanPermisos && (await yaRespondenLosPermisos()))) {
+      if (otro) router.clearCache();
+      await router.invalidate();
+    }
   }, pagina);
 }
