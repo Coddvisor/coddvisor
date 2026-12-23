@@ -1,0 +1,221 @@
+// El registro del negocio (RF-TAL-02), en dos grupos (R36, EX-08): su empresa, con
+// el RUC primero, porque lo tiene a la mano, y su primer local, con su dirección
+// y su distrito por nombre. Al lado, y en el teléfono antes del botón, cómo lo
+// verá quien busca trabajo, que cambia al escribir. La zona horaria no se
+// pregunta: es la del país, y solo se elige si el país tiene varias. Si la
+// respuesta se pierde, no se sabe si quedó registrado y así se dice. Al tocar
+// otra vez, si el negocio ya quedó guardado, pasa a su cuenta, que lo muestra
+// como se guardó.
+import type { AbrirNegocio, MiNegocio } from "@coddvisor/identidad/contratos";
+import { texto } from "@coddvisor/textos";
+import {
+  Apartado,
+  AvisoDeError,
+  Boton,
+  CampoDeTexto,
+  DosColumnas,
+  FilaDeBotones,
+  Formulario,
+  IconoCandado,
+  IconoPin,
+  IconoTienda,
+  Parrafo,
+  Pila,
+  Selector,
+  Tarjeta,
+} from "@coddvisor/ui-web";
+import { useRouter } from "@tanstack/react-router";
+import { type FormEvent, useMemo, useState } from "react";
+import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
+import { esElMismoRuc, esRucDePersona, paisDelCatalogo, prefijoDeEmpresa, zonas } from "../pais.ts";
+
+const CAMPOS = [
+  "ruc",
+  "razonSocial",
+  "localNombre",
+  "direccion",
+  "distrito",
+  "zonaHoraria",
+] as const;
+type Campo = (typeof CAMPOS)[number];
+type PorCampo = Partial<Record<Campo, string>>;
+const OBLIGATORIO = "talento.abrir.errores.obligatorio";
+
+/**
+ * Lo que se está escribiendo, como lo dirá el aviso (RF-TAL-07): el RUC de una persona no muestra su nombre. En la
+ * tarjeta va solo lo que se verá; su rótulo y lo que la explica, fuera.
+ */
+function VistaPrevia({ ruc = "", razonSocial, distrito }: PorCampo) {
+  const persona = texto("talento.publico.negocio_persona");
+  const prefijo = prefijoDeEmpresa();
+  const seVe = esRucDePersona(ruc, prefijo) ? persona : razonSocial;
+  return (
+    <>
+      <Parrafo tono="rotulo">{texto("talento.abrir.vista")}</Parrafo>
+      <Tarjeta>
+        <Parrafo tono={seVe ? "destacado" : "porEscribir"}>
+          {seVe || texto("talento.abrir.vista_nombre")}
+        </Parrafo>
+        <Parrafo tono="suave" icono={<IconoPin />}>
+          {distrito || texto("talento.abrir.vista_distrito")}
+        </Parrafo>
+      </Tarjeta>
+      <Parrafo tono="suave" icono={<IconoCandado />}>
+        {texto("talento.abrir.texto")}
+      </Parrafo>
+      {prefijo ? (
+        <Parrafo tono="suave">{texto("talento.abrir.vista_persona", { prefijo, persona })}</Parrafo>
+      ) : null}
+    </>
+  );
+}
+
+export function Registro() {
+  const router = useRouter();
+  const { elegida, opciones } = useMemo(zonas, []);
+  // El error de cada campo sale junto a él, también el que el servidor da para el RUC (R29); el resto, abajo.
+  const [errores, setErrores] = useState<PorCampo>({});
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [escrito, setEscrito] = useState<PorCampo>({});
+
+  /** La vista previa sigue lo escrito, y lo que se corrige deja de decirse: el error de su campo y el de abajo. */
+  function alEscribir(e: FormEvent<HTMLFormElement>) {
+    const { name, value } = e.target as HTMLInputElement;
+    setEscrito((antes) => ({ ...antes, [name]: value.trim() }));
+    setErrores((antes) => ({ ...antes, [name]: undefined }));
+    setError(null);
+  }
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    // Con una sola zona en el país, no hay qué elegir: va la del país.
+    const valor = (c: Campo) =>
+      c === "zonaHoraria" && opciones.length <= 1 ? elegida : String(datos.get(c) ?? "").trim();
+    const vacios = CAMPOS.filter((c) => valor(c) === "");
+    // Lo que falta o no pasa se marca en su campo, y Formulario lleva el foco al primero: a 375 px queda
+    // fuera de la vista.
+    setErrores(Object.fromEntries(vacios.map((c) => [c, OBLIGATORIO])));
+    setError(null);
+    if (vacios.length > 0) return;
+    const cuerpo: Omit<AbrirNegocio, "opId"> = {
+      nombre: valor("razonSocial"),
+      empresa: { identificadorTributario: valor("ruc"), paisCodigo: paisDelCatalogo() },
+      local: {
+        nombre: valor("localNombre"),
+        direccion: valor("direccion"),
+        distrito: valor("distrito"),
+        zonaHoraria: valor("zonaHoraria"),
+      },
+    };
+    setEnviando(true);
+    let r: Respuesta<unknown> = await operar("abrir-negocio", "/api/negocios", { cuerpo });
+    // Un 409 no dice de quién es el negocio que frena, y puede ser el suyo: se guardó en un intento anterior y no
+    // le llegó la respuesta. Si lo es, ya está registrado. Si no se pudo preguntar, dice eso y no que es de otro.
+    if (r.estado === 409) {
+      const suyo = await pedir<MiNegocio>("/api/negocio", { sinCache: true });
+      const esSuyo =
+        suyo.ok && esElMismoRuc(valor("ruc"), suyo.datos?.empresa?.identificadorTributario ?? "");
+      if (esSuyo || (!suyo.ok && suyo.estado !== 404)) r = suyo;
+    }
+    if (r.ok) {
+      await router.invalidate();
+      await router.navigate({ to: "/cuenta" });
+      return;
+    }
+    setEnviando(false);
+    if (r.estado === 401) await router.navigate({ to: "/entrar" });
+    // El servidor revisó el RUC y no pasó: el error va junto al campo, para que la persona lo corrija sin buscar.
+    else if (r.estado === 422 && r.detalle?.includes("ruc")) setErrores({ ruc: r.clave });
+    else setError(quedoSinSaberse(r) ? "talento.abrir.errores.sin_red" : r.clave);
+  }
+
+  /** Lo que todo campo lleva: su rótulo, su ayuda y su error. */
+  const comunes = (name: Campo, etiqueta: string, ayuda: string) => ({
+    name,
+    etiqueta: texto(etiqueta),
+    ayuda: texto(ayuda),
+    error: errores[name] && texto(errores[name]),
+  });
+  const campos = (
+    <>
+      <Parrafo icono={<IconoTienda />}>{texto("talento.abrir.un_local")}</Parrafo>
+      <Apartado titulo={texto("talento.abrir.su_empresa")}>
+        <Pila espacio="grande">
+          <CampoDeTexto
+            {...comunes("ruc", "talento.abrir.ruc", "talento.abrir.ruc_ayuda")}
+            medida="identificador"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={40}
+          />
+          <CampoDeTexto
+            {...comunes(
+              "razonSocial",
+              "talento.abrir.razon_social",
+              "talento.abrir.razon_social_ayuda",
+            )}
+            autoComplete="organization"
+            maxLength={200}
+          />
+        </Pila>
+      </Apartado>
+      <Apartado titulo={texto("talento.abrir.su_primer_local")}>
+        <Pila espacio="grande">
+          <CampoDeTexto
+            {...comunes(
+              "localNombre",
+              "talento.abrir.local_nombre",
+              "talento.abrir.local_nombre_ayuda",
+            )}
+            defaultValue={texto("talento.abrir.local_nombre_sugerido")}
+            maxLength={200}
+          />
+          <CampoDeTexto
+            {...comunes("direccion", "talento.abrir.direccion", "talento.abrir.direccion_ayuda")}
+            autoComplete="street-address"
+            maxLength={200}
+          />
+          <CampoDeTexto
+            {...comunes("distrito", "talento.abrir.distrito", "talento.abrir.distrito_ayuda")}
+            autoComplete="address-level3"
+            maxLength={200}
+          />
+          {opciones.length > 1 ? (
+            <Selector
+              {...comunes(
+                "zonaHoraria",
+                "talento.abrir.zona_horaria",
+                "talento.abrir.zona_horaria_ayuda",
+              )}
+              opciones={opciones}
+              defaultValue={elegida}
+            />
+          ) : null}
+        </Pila>
+      </Apartado>
+    </>
+  );
+
+  return (
+    <Formulario onSubmit={enviar} onChange={alEscribir}>
+      <DosColumnas
+        espacio="grande"
+        arriba={campos}
+        lado={<VistaPrevia {...escrito} />}
+        nombreDelLado={texto("talento.abrir.vista")}
+      >
+        {Object.values(errores).includes(OBLIGATORIO) ? (
+          <AvisoDeError>{texto("talento.abrir.errores.faltan")}</AvisoDeError>
+        ) : null}
+        {error ? <AvisoDeError>{texto(error)}</AvisoDeError> : null}
+        <FilaDeBotones>
+          <Boton type="submit" intent="principal" cargando={enviando}>
+            {texto(enviando ? "talento.abrir.enviando" : "talento.abrir.enviar")}
+          </Boton>
+        </FilaDeBotones>
+      </DosColumnas>
+    </Formulario>
+  );
+}
