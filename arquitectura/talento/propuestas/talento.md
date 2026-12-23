@@ -268,6 +268,11 @@ Lo técnico:
   aprobada por FA el 22-dic-2026): un negocio reportado no puede librarse del
   corte de R28 cerrando su aviso antes de que el equipo decida. Sin esto, el
   primer negocio que cierre a tiempo conserva los datos de quienes lo reportaron.
+- R32, la entrada no llena la base (`../rondas/r32-la-entrada-no-llena-la-base/`,
+  aprobada por FA el 22-dic-2026): empezar a entrar deja de escribir en la base
+  y tiene un tope de 30 veces por minuto por conexión. Sin esto, desde afuera se
+  puede llenar la base y dejar a Talento sin servicio. La regla de Cloudflare
+  que suma esa ronda es una capa más, no parte de este requisito.
 
 Lo que se contrata y se decide (lo pide un administrador del repositorio):
 
