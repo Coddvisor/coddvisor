@@ -61,6 +61,7 @@ test("RF-TAL-48: Escape cierra la lista y deja lo escrito; salir del campo tambi
   await expect(page.getByRole("listbox")).toBeVisible();
   await campo.press("Tab");
   await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(page.getByLabel("Lo que sigue")).toBeFocused();
 });
 
 test("RF-TAL-48: cuántas hay se anuncia, y si no hay ninguna se lee qué hacer", async ({

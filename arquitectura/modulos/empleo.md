@@ -817,8 +817,9 @@ la base.
 - **Los puestos no pasan por la base.** Son datos de cada país
   (`paquetes/paises/<país>/puestos.json`) que
   `herramientas/puestos-de-paises.mjs` deja, uno por país, en la web de Talento.
-  Cada puesto nombra un oficio de `empleo.oficio`: sumar o retirar un oficio pide
-  revisar esa lista, y su prueba lo recuerda.
+  Cada puesto nombra un oficio de `empleo.oficio`, y su prueba exige que esté
+  sembrado. Quien sume o retire un oficio revisa además esa lista: la prueba no
+  ve un oficio nuevo sin puestos ni uno que se desactivó.
 
 ## Lo que no hace
 

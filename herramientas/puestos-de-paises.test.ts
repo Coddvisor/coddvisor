@@ -34,11 +34,19 @@ function oficiosDeLaBase(): Set<string> {
   return codigos;
 }
 
-// Lo que la ley peruana no deja pedir en un aviso (Ley 26772), y una forma que nombra
-// solo a mujeres («Vendedora»), que es la primera palabra. Los otros nombres sí las llevan: sirven para buscar y no se publican.
+// Lo que la ley peruana no deja pedir en un aviso (Ley 26772). Los otros nombres sí llevan
+// formas de un solo sexo: sirven para buscar y no se publican.
 const NO_VA =
-  /buena presencia|señorita|\bmujer|\bhombre|\bvar[oó]n|\bjoven|\bedad\b|\baños\b|solter|\bhijos\b|estatura|secretaria\b|azafata|modelo\b/iu;
-const SOLO_FEMENINO = /^\p{L}+(?:dora|tora|sora|era)\b/iu;
+  /buena presencia|señorita|\bmujer|\bhombre|\bvar[oó]n|\bjoven|\bedad\b|\baños\b|solter|\bhijos\b|estatura|secretaria\b|azafata|modelo\b|edecán|hostess/iu;
+// Un nombre que empieza con una palabra en «a» suele nombrar solo a mujeres («Abogada»).
+// Pasan las que valen para cualquiera: las que terminan en «ista» y las de esta lista.
+const VALEN_PARA_CUALQUIERA = new Set(
+  "Obstetra Fisioterapeuta Optómetra Estratega Guía Vigía Mesa Limpieza Peluquería".split(" "),
+);
+const nombraSoloAMujeres = (nombre: string) => {
+  const [primera = ""] = nombre.split(" ");
+  return /a$/iu.test(primera) && !/ista$/iu.test(primera) && !VALEN_PARA_CUALQUIERA.has(primera);
+};
 const PIDE_PLATA = /depositar|pagar (?:la|el|su)|cuota|inscripci[oó]n|adelanto/iu;
 
 describe("RF-TAL-48: los puestos de cada país", () => {
@@ -63,8 +71,14 @@ describe("RF-TAL-48: los puestos de cada país", () => {
       const texto = `${p.nombre}\n${tareasDelPuesto(peru, p)}`;
       assert.notMatch(texto, NO_VA, p.codigo);
       assert.notMatch(texto, PIDE_PLATA, p.codigo);
-      assert.notMatch(p.nombre, SOLO_FEMENINO, p.codigo);
+      assert.isFalse(nombraSoloAMujeres(p.nombre), p.nombre);
     }
+  });
+
+  it("RF-TAL-48: la guardia ve «Abogada» y «Empleada doméstica», y deja «Recepcionista»", () => {
+    assert.isTrue(nombraSoloAMujeres("Abogada"));
+    assert.isTrue(nombraSoloAMujeres("Empleada doméstica"));
+    assert.isFalse(nombraSoloAMujeres("Recepcionista"));
   });
 
   it("RF-TAL-48: el Perú trae «Cajero», los de barrio y los frecuentes", () => {

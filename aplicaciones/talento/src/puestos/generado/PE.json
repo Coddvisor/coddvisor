@@ -281,7 +281,6 @@
       "codigo": "merchandiser",
       "nombre": "Merchandiser",
       "otros": [
-        "Reponedor",
         "Mercaderista"
       ],
       "area": "ventas",
@@ -332,6 +331,9 @@
     {
       "codigo": "reponedor-de-supermercado",
       "nombre": "Reponedor de supermercado",
+      "otros": [
+        "Reponedor"
+      ],
       "area": "ventas",
       "oficio": "tienda"
     },
@@ -420,7 +422,12 @@
         "Asistente de compras"
       ],
       "area": "ventas",
-      "oficio": "otro"
+      "oficio": "otro",
+      "tareas": [
+        "Pedir y comparar precios a los proveedores",
+        "Hacer los pedidos y seguir su llegada",
+        "Revisar que llegue lo que se pidió"
+      ]
     },
     {
       "codigo": "jefe-de-tienda",
@@ -601,7 +608,12 @@
       "codigo": "gerente-general",
       "nombre": "Gerente general",
       "area": "administracion",
-      "oficio": "otro"
+      "oficio": "otro",
+      "tareas": [
+        "Dirigir el negocio y a su equipo",
+        "Revisar las ventas, los gastos y los resultados",
+        "Decidir las metas y darles seguimiento"
+      ]
     },
     {
       "codigo": "administrador-de-empresas",
@@ -809,7 +821,12 @@
       "codigo": "capacitador",
       "nombre": "Capacitador",
       "area": "rrhh",
-      "oficio": "otro"
+      "oficio": "otro",
+      "tareas": [
+        "Preparar los temas y los materiales",
+        "Dar las capacitaciones al equipo",
+        "Medir lo que aprendieron"
+      ]
     },
     {
       "codigo": "almacen",
@@ -1053,7 +1070,12 @@
         "Operador de excavadora"
       ],
       "area": "transporte",
-      "oficio": "otro"
+      "oficio": "otro",
+      "tareas": [
+        "Operar la máquina asignada",
+        "Revisarla antes de cada turno",
+        "Cumplir las normas de seguridad en la obra"
+      ]
     },
     {
       "codigo": "cobrador-de-transporte",
@@ -1071,7 +1093,12 @@
       "codigo": "piloto-de-dron",
       "nombre": "Piloto de dron",
       "area": "transporte",
-      "oficio": "otro"
+      "oficio": "otro",
+      "tareas": [
+        "Planear y hacer los vuelos",
+        "Entregar las fotos, los videos o los datos",
+        "Cuidar el equipo y sus baterías"
+      ]
     },
     {
       "codigo": "costura",
@@ -1242,7 +1269,7 @@
       "codigo": "operario-de-lavanderia",
       "nombre": "Operario de lavandería",
       "area": "produccion",
-      "oficio": "otro"
+      "oficio": "limpieza"
     },
     {
       "codigo": "planchador",
@@ -2010,7 +2037,12 @@
         "Empleada doméstica"
       ],
       "area": "limpieza",
-      "oficio": "otro"
+      "oficio": "otro",
+      "tareas": [
+        "Limpiar y ordenar la casa",
+        "Lavar y planchar la ropa",
+        "Preparar comidas sencillas"
+      ]
     },
     {
       "codigo": "ninera",
@@ -2021,13 +2053,23 @@
         "Cuidadora de niños"
       ],
       "area": "limpieza",
-      "oficio": "otro"
+      "oficio": "otro",
+      "tareas": [
+        "Cuidar y acompañar a los niños",
+        "Darles sus comidas a su hora",
+        "Jugar con ellos y ayudarles con sus tareas"
+      ]
     },
     {
       "codigo": "cuidador-de-adultos-mayores",
       "nombre": "Cuidador de adultos mayores",
       "area": "limpieza",
-      "oficio": "otro"
+      "oficio": "otro",
+      "tareas": [
+        "Acompañar y ayudar en el día a día",
+        "Dar las comidas y las medicinas a su hora",
+        "Avisar a la familia de cualquier cambio"
+      ]
     },
     {
       "codigo": "lavandero",
@@ -2324,13 +2366,23 @@
       "codigo": "disenador-de-interiores",
       "nombre": "Diseñador de interiores",
       "area": "marketing",
-      "oficio": "otro"
+      "oficio": "otro",
+      "tareas": [
+        "Entender lo que necesita cada cliente",
+        "Preparar los planos y las propuestas",
+        "Seguir el trabajo hasta que quede listo"
+      ]
     },
     {
       "codigo": "disenador-industrial",
       "nombre": "Diseñador industrial",
       "area": "marketing",
-      "oficio": "otro"
+      "oficio": "otro",
+      "tareas": [
+        "Diseñar productos y sus partes",
+        "Hacer modelos y probarlos",
+        "Coordinar con producción"
+      ]
     },
     {
       "codigo": "creador-de-contenido",

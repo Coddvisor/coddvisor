@@ -86,6 +86,20 @@ describe("RF-TAL-05: cuántas publicaciones quedan", () => {
     expect(await quedan(g)).toEqual({ delMes: 3, usadas: 1, quedan: 2 });
   });
 
+  // Las dos puntas del calendario: a toda hora, una de ellas no está en el día de UTC.
+  it.each(["Pacific/Kiritimati", "Pacific/Pago_Pago"])(
+    "RF-TAL-05: el día y su mes son los del local, en %s",
+    async (zona) => {
+      const g = await negocio(e);
+      await e.dueno("update nucleo.establecimiento set zona_horaria = $1", [zona]);
+      const [f] = await e.dueno<{ hoy: string }>(
+        "select (now() at time zone $1)::date::text as hoy",
+        [zona],
+      );
+      expect((await grupos(g))[0]?.fecha).toBe(f?.hoy);
+    },
+  );
+
   it("RF-TAL-05: si el plan bajó y ya usó más, no quedan menos de cero", async () => {
     const g = await negocio(e);
     await avisoVisible(e, g);

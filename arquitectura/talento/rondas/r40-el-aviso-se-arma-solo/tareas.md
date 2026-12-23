@@ -53,10 +53,10 @@ pantalla.
   Cumple: RF-TAL-03.
   Hecho cuando: las dos dicen lo mismo con el Perú y con un país inventado, y
   un mínimo que falta no se lleva las publicaciones. (hecha por FA, 2026-12-23)
-- [ ] T13 La página del módulo, la revisión adversaria, corregir y abrir la
+- [x] T13 La página del módulo, la revisión adversaria, corregir y abrir la
   solicitud. Necesita: T4, T6, T8, T12. Cumple: RF-TAL-48, RF-TAL-03,
   RF-TAL-05.
-  Hecho cuando: no queda ningún hallazgo confirmado sin corregir.
+  Hecho cuando: no queda ningún hallazgo confirmado sin corregir. (hecha por FA, 2026-12-23)
 
 ## Solicitud 2: la maqueta y la pantalla
 

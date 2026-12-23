@@ -122,6 +122,9 @@ export function CampoConSugerencias({
             ref={lista}
             id={idLista}
             role="listbox"
+            // Se desplaza y no tiene nada enfocable: sin esto el navegador la toma como una parada
+            // del Tab, y al salir del campo el foco se pierde con ella.
+            tabIndex={-1}
             aria-label={typeof etiqueta === "string" ? etiqueta : undefined}
             className={s.lista()}
           >
