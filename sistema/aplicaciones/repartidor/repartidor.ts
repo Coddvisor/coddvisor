@@ -388,32 +388,38 @@ function conSeguridad(original: Response): Response {
 /**
  * El cuerpo del pedido, con el tope que se le pase: cada camino dice el suyo.
  * null si pasa del tope. Se lee por trozos y se corta apenas pasa: un largo
- * declarado falso o un cuerpo sin largo no llenan la memoria del Worker.
+ * declarado falso o un cuerpo sin largo no llenan la memoria del Worker. Cada
+ * trozo se copia apenas llega a un solo búfer, que crece al doble hasta el
+ * tope: lo que se retiene depende de los bytes que llegaron, no de cuántos
+ * trozos. Guardar cada trozo por separado, con trozos de un byte, ocupaba unas
+ * 200 veces el cuerpo (revisión de seguridad del 22-dic-2026). El búfer no se
+ * reserva por el largo declarado: quien pide podría declarar el tope y no
+ * mandar nada.
  */
-async function cuerpoConTope(pedido: Request, tope: number): Promise<ArrayBuffer | null> {
+async function cuerpoConTope(pedido: Request, tope: number): Promise<Uint8Array<ArrayBuffer> | null> {
   const declarado = Number(pedido.headers.get("content-length") ?? "0");
   if (Number.isFinite(declarado) && declarado > tope) return null;
-  if (pedido.body === null) return new ArrayBuffer(0);
+  if (pedido.body === null) return new Uint8Array(0);
   const lector = pedido.body.getReader();
-  const trozos: Uint8Array[] = [];
+  let cuerpo = new Uint8Array(0);
   let largo = 0;
   for (;;) {
     const { done, value } = await lector.read();
     if (done) break;
-    largo += value.byteLength;
-    if (largo > tope) {
+    const hasta = largo + value.byteLength;
+    if (hasta > tope) {
       await lector.cancel();
       return null;
     }
-    trozos.push(value);
+    if (hasta > cuerpo.byteLength) {
+      const mayor = new Uint8Array(Math.min(tope, Math.max(hasta, 2 * cuerpo.byteLength)));
+      mayor.set(cuerpo.subarray(0, largo));
+      cuerpo = mayor;
+    }
+    cuerpo.set(value, largo);
+    largo = hasta;
   }
-  const cuerpo = new Uint8Array(largo);
-  let desde = 0;
-  for (const trozo of trozos) {
-    cuerpo.set(trozo, desde);
-    desde += trozo.byteLength;
-  }
-  return cuerpo.buffer;
+  return cuerpo.subarray(0, largo);
 }
 
 /** Pregunta a un freno sin dejar que su falla tumbe al Worker: null si el freno falló. */
@@ -446,7 +452,7 @@ type Destino = Pick<Configuracion, "funcion" | "region" | "secreto">;
  * página), y `metodo` el método con que se pide (en la comunidad, un HEAD se
  * pide como GET).
  */
-function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo: string, pedida: URL, metodo: string, cuerpo: ArrayBuffer | null): Request {
+function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo: string, pedida: URL, metodo: string, cuerpo: Uint8Array<ArrayBuffer> | null): Request {
   // «manual»: una redirección del servicio (303 a Google, a una página) la sigue el navegador, no el Worker.
   return new Request(direccionEnLaFuncion(configuracion.funcion, pedida, prefijo), {
     method: metodo,
@@ -738,7 +744,7 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   const metodo = pedido.method === "HEAD" ? "GET" : pedido.method;
   // El cuerpo se lee hasta su tope, y solo su lectura se atrapa: si quien pidió
   // cortó el envío a mitad, no tumba al Worker, como en Talento.
-  let cuerpo: ArrayBuffer | null = null;
+  let cuerpo: Uint8Array<ArrayBuffer> | null = null;
   if (metodo !== "GET") {
     try {
       cuerpo = await cuerpoConTope(pedido, LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido);
@@ -1176,9 +1182,10 @@ interface DestinoDeLaApi {
   /**
    * El cuerpo más largo que se reenvía, en bytes, con la clave de texto de lo
    * que responde si pasa: el cuerpo se lee hasta ahí y lo que pasa no llega a la
-   * función. null: el cuerpo pasa tal cual, sin leerlo.
+   * función. Toda /api tiene el suyo, el de su servidor: ninguna pasa el cuerpo
+   * sin leerlo.
    */
-  readonly tope: { readonly largo: number; readonly clave: string } | null;
+  readonly tope: { readonly largo: number; readonly clave: string };
 }
 
 /** Quita de lo que responde una función lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE): en /api de gestion y de Talento, y en la comunidad (deLaComunidad). */
@@ -1193,7 +1200,7 @@ function quitarLoDeSupabase(encabezados: Headers): void {
  * /api de una web con la función de Supabase que la atiende: solo por https (si
  * no, a la misma dirección por https, sin leer nada), con el freno por IP de /api,
  * a la función con su región, la IP de la persona, su propio secreto y el cuerpo
- * hasta su tope, si lo tiene. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
+ * hasta su tope. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
  * sin lo que agrega Supabase y sin las cookies que el navegador rechazaría. Si
  * el freno corta, el cuerpo pasa del tope o no se puede leer, el freno o la
  * función no responden, o responde Supabase en su lugar con su propia falla
@@ -1223,31 +1230,27 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   // La consulta va entera, menos el parámetro con que Supabase deja elegir la región.
   const pedida = new URL(direccion.href);
   for (const nombre of [...pedida.searchParams.keys()]) if (nombre.toLowerCase() === PARAMETRO_DE_LA_REGION.toLowerCase()) pedida.searchParams.delete(nombre);
-  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. Con
-  // tope, el cuerpo se lee hasta su largo y lo que pasa no sale del Worker; sin
-  // tope, pasa tal cual, sin leerlo.
+  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. El
+  // cuerpo se lee hasta su tope, y lo que pasa no sale del Worker.
   const esHead = pedido.method === "HEAD";
   const conCuerpo = pedido.method !== "GET" && !esHead && pedido.body !== null;
-  let cuerpo: { readonly body?: RequestInit["body"]; readonly duplex?: "half" } = {};
-  if (conCuerpo && destino.tope === null) cuerpo = { body: pedido.body, duplex: "half" };
-  if (conCuerpo && destino.tope !== null) {
-    let leido: ArrayBuffer | null;
+  let cuerpo: Uint8Array<ArrayBuffer> | null = null;
+  if (conCuerpo) {
     try {
-      leido = await cuerpoConTope(pedido, destino.tope.largo);
+      cuerpo = await cuerpoConTope(pedido, destino.tope.largo);
     } catch (falla) {
       // Quien pidió cortó el envío a mitad: no tumba al Worker.
       anotar(`El cuerpo de un pedido ${destino.lugar} no se pudo leer: ${nombreDelError(falla)}`);
       return error(400, destino.tope.clave);
     }
-    if (leido === null) return error(413, destino.tope.clave);
-    cuerpo = { body: leido };
+    if (cuerpo === null) return error(413, destino.tope.clave);
   }
   const reenviado = new Request(direccionEnLaFuncion(destino.funcion, pedida), {
     method: esHead ? "GET" : pedido.method,
     headers: encabezadosParaLaFuncion(pedido, { funcion: destino.funcion, region: destino.region, secreto }, ip),
     redirect: "manual",
-    ...cuerpo,
-  } as RequestInit);
+    ...(cuerpo === null ? {} : { body: cuerpo }),
+  });
   let respuesta: Response;
   try {
     respuesta = await pedirALaFuncion(reenviado);
@@ -1287,10 +1290,10 @@ function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Ge
     nombre: "gestion", lugar: "del panel", variableDelSecreto: VARIABLES.secretoDeGestion,
     funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto,
     otroSecreto: { variable: VARIABLES.secreto, valor: configuracion.secreto },
-    // Sin tope todavía: el servidor del sistema tampoco tiene el suyo, y ordenar
-    // los medios de cobro admite hasta 10 000 identificadores (unos 380 KB), más
-    // que el tope de Talento. Su tope llega en su propia solicitud.
-    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {}, tope: null,
+    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {},
+    // El tope del servidor del sistema, más ancho que el de Talento: por qué, en
+    // LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA (aplicaciones/servidor/src/sistema.ts).
+    tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeGestion, clave: ERRORES_DE_LA_WEB.largo },
   }, anotar, pedirALaFuncion);
 }
 

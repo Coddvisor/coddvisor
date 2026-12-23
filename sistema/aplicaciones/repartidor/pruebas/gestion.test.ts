@@ -359,8 +359,9 @@ describe("RNF-DIS-03: cuando gestion no responde o el freno corta", () => {
     }
   });
 
-  it("las dos claves de error son de la web, distintas entre sí, y no son las del JSON de la comunidad", () => {
-    assert.notEqual(ERRORES_DE_LA_WEB.sinServidor, ERRORES_DE_LA_WEB.demasiados);
-    for (const clave of Object.values(ERRORES_DE_LA_WEB)) assert.match(clave, /^[a-z]+\.errores\.[a-z_]+$/);
+  it("las claves de error son de la web, distintas entre sí, y no son las del JSON de la comunidad", () => {
+    const claves = Object.values(ERRORES_DE_LA_WEB);
+    assert.equal(new Set(claves).size, claves.length);
+    for (const clave of claves) assert.match(clave, /^[a-z]+\.errores\.[a-z_]+$/);
   });
 });

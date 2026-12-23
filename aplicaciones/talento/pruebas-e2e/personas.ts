@@ -7,6 +7,13 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // R12, T64 a T67: Publicar un aviso con el armado de la maqueta (publicar.e2e.ts). Cada caso abre su negocio.
+  duenaPublicarPasos: { correo: "duena-de-los-pasos@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarEnCelular: { correo: "duena-del-limite-360@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarLectura: { correo: "duena-de-solo-lectura@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarMensajes: { correo: "duena-de-los-mensajes@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarMuestra: { correo: "duena-de-la-muestra@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarAncho: { correo: "duena-del-limite-1280@example.com", nombre: "Dueña de Prueba" },
   // R12, T78: Revisión de avisos (revision-de-avisos.e2e.ts): quien del equipo solo ve las cifras, quien no es
   // del equipo, y la dueña y quien revisa del caso que se decide.
   equipoSoloCifras: { correo: "equipo-de-solo-cifras@example.com", nombre: "Equipo de Prueba" },
@@ -284,6 +291,8 @@ export const PERSONAS = {
     correo: "persona-retirada-de-postulantes@example.com",
     nombre: "Persona Retirada",
   },
+  // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
+  cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
   // R29, RF-TAL-02: la que escribe mal su RUC, lee el error junto al campo y lo corrige.
   rucMalEscrito: { correo: "duena-del-ruc-mal-escrito@example.com", nombre: "Dueña de Prueba" },
   // R29, RF-TAL-02: la que ve el rótulo «Nombre de su negocio» al registrar.
