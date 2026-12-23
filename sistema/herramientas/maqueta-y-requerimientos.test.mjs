@@ -2802,6 +2802,43 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     assert.equal(await leer('#principal .aviso-s a[href="#corregir-ruc"]'), CORREGIR);
   });
 
+  test('RF-TAL-04, R29: «Un aviso pausado por el RUC» muestra lo mismo desde cero que después de ver un negocio recién registrado', async () => {
+    const hacer = (accion) => nav.evaluar(async (a) => { window.C.A[a](); await new Promise((r) => setTimeout(r, 200)); await globalThis.__ver.quieta(); }, accion);
+    const SIN_AVISOS = /Todavía no tiene avisos/;
+    // Cada camino por el que la maqueta deja a Rosa con su negocio recién registrado, sin avisos.
+    const caminos = {
+      'Corregir mi RUC': () => hacer('ver-corregir-ruc'),
+      'Publicar con un RUC que no figura': () => hacer('ver-ruc-no-figura'),
+      'cerrar el aviso y Corregir mi RUC': async () => { await nav.evaluar(() => { window.C.aviso('a1').estado = 'cerrado'; }); await hacer('ver-corregir-ruc'); },
+      'registrar el negocio': async () => { await abrir('persona', 'abrir-negocio'); await llenarRegistro('20123456786'); await enviar('abrir-negocio'); },
+    };
+    /** Lo que se lee después de pedir el aviso pausado: en Quienes postulan, Mis avisos, Mi cuenta y Publicar. */
+    const pausado = async () => {
+      await hacer('ver-pausado');
+      assert.equal(await nav.evaluar(() => location.hash), '#postulantes-a1');
+      const dice = [await leer('#principal')];
+      for (const ruta of ['mis-avisos', 'cuenta', 'publicar']) { await irEnMaqueta(nav, 'negocio', ruta); dice.push(await leer('#principal')); }
+      await irEnMaqueta(nav, 'negocio', 'postulantes-a1');
+      return dice;
+    };
+    for (const ancho of [COMPU, TELEFONO]) {
+      await abrir('negocio', 'panel', { ancho });
+      const desdeCero = await pausado();
+      assert.match(desdeCero[0], /Está pausado porque su RUC dejó de figurar activo y habido\..*Publicar otra vez/);
+      assert.ok(await nav.evaluar(() => document.querySelectorAll('#app .pl').length) > 1);
+      for (const [camino, recorrer] of Object.entries(caminos)) {
+        await abrir('negocio', 'panel', { ancho });
+        await recorrer();
+        await irEnMaqueta(nav, 'negocio', 'postulantes-a1');
+        assert.match(await leer('#principal'), SIN_AVISOS, `${camino}: el negocio recién registrado no tiene avisos`);
+        await nav.evaluar(anchoDelMarco, ancho);
+        assert.deepEqual(await pausado(), desdeCero, `${camino}, a ${ancho} px`);
+        await tocar(nav, '#app [data-accion="publicar-otra-vez"]');
+        assert.equal(await leer('#app [data-accion="publicar-otra-vez"]'), '', camino);
+      }
+    }
+  });
+
   test('RF-TAL-04, R29: la razón social de la SUNAT va debajo del nombre, y nunca con el RUC de una persona natural', async () => {
     await abrir('visita', 'avisos');
     const negocios = await nav.evaluar(() => window.D.negocios.map((n) => ({ id: n.id, razon: n.razonSocial ?? null, ruc: n.ruc, persona: !!n.rucDePersonaNatural, aviso: window.C.E.avisos.find((a) => a.negocio === n.id && !a.estado)?.id })));

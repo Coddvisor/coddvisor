@@ -678,6 +678,13 @@
     E.avisos.forEach((a) => { delete a.deRecien; });
     Object.assign(E, { rol: 'negocio', recien: true, ruc, postulantes: [], elegidosQ: [], selQ: null, usadas: 0, borrador: C.borradorVacio() });
   }
+  // La vuelta: Rosa tiene otra vez su RUC, sus avisos y sus postulantes de fábrica. El que publicó con el negocio recién
+  // registrado se queda entre los suyos, porque alguien pudo postular.
+  function negocioDeSiempre() {
+    const E = C.E, { avisos, postulantes, ruc, usadas, borrador } = C.deFabrica();
+    E.avisos = E.avisos.map((a) => (a.negocio === D.negocioSesion && avisos.find((x) => x.id === a.id)) || a);
+    Object.assign(E, { recien: false, ruc, postulantes, elegidosQ: [], selQ: null, usadas, borrador });
+  }
   const campoNegocio = (id, nombre, rotulo, ayuda, extra) => `<div class="campo"><label for="${id}">${rotulo}</label><input class="entrada" id="${id}" name="${nombre}" data-entrada="campo-del-negocio" aria-describedby="${id}-a" ${extra}><p class="ayuda" id="${id}-a">${ayuda}</p></div>`;
   const campoRuc = (id, rotulo) => campoNegocio(id, 'ruc', rotulo, 'Los once números de su RUC.', 'inputmode="numeric" autocomplete="off" maxlength="40"');
   C.V['corregir-ruc'] = () => {
@@ -920,10 +927,11 @@
     'cita-ok': (el) => { const p = q(el.dataset.id); p.citaOk = true; C.render(); C.toast(`Entrevista confirmada. ${primero(p.nombre)} recibe un recordatorio el día anterior.`); },
     // Pausado por el RUC: la maqueta da el RUC por regularizado y lo vuelve a mostrar sin gastar otra publicación.
     'publicar-otra-vez': (el) => { const a = C.aviso(el.dataset.id); delete a.estado; C.render(); C.toast('Su aviso está otra vez a la vista.'); },
-    // Para ver el estado: el RUC del negocio deja de figurar activo y habido, y sus avisos abiertos se pausan.
-    'ver-pausado': () => { misAvisos().filter((a) => !a.estado).forEach((a) => { a.estado = 'pausado'; }); C.E.rol = 'negocio'; C.ir('postulantes-a1'); },
+    // Para ver el estado: el RUC del negocio deja de figurar activo y habido, y sus avisos abiertos se pausan. Un negocio recién
+    // registrado no tiene avisos que pausar: antes vuelve a ser el de siempre.
+    'ver-pausado': () => { if (C.E.recien) negocioDeSiempre(); misAvisos().filter((a) => !a.estado).forEach((a) => { a.estado = 'pausado'; }); C.E.rol = 'negocio'; C.ir('postulantes-a1'); },
     // R29. Para ver lo que ve un negocio recién registrado, que no envió ningún aviso y se equivocó en su RUC. Cambia solo el lado
-    // de Rosa: sus avisos y sus postulantes se apartan hasta «Empezar de cero».
+    // de Rosa: sus avisos y sus postulantes se apartan hasta «Empezar de cero» o hasta «Un aviso pausado por el RUC», que los necesita.
     'ver-corregir-ruc': () => { recienRegistrado(D.ruc.noFigura); C.ir('corregir-ruc'); },
     'ver-ruc-no-figura': () => {
       recienRegistrado(D.ruc.noFigura);

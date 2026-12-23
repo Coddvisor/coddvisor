@@ -166,7 +166,8 @@ Los RUC son inventados: `20000000117` es el de Rosa, `20000000125` ya es de
 otro negocio, `20000000192` no está en la lista y `20000000198` está mal
 escrito. El negocio recién registrado cambia solo el lado de Rosa, y sus sellos
 y sus novedades siguen siendo los de siempre. «Empezar de cero» le devuelve sus
-avisos.
+avisos. «Un aviso pausado por el RUC», en Pantallas, también: los necesita para
+mostrar uno pausado.
 
 ## El panel del equipo de Coddvisor
 

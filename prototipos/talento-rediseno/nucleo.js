@@ -246,6 +246,7 @@
       eq: { como: D.equipoCoddvisor.personas[0].id, codigo: false, resueltos: {}, lecturas: [], filtroV: 'vencer' },
     };
   }
+  C.deFabrica = inicial;
   let E;
   try { E = Object.assign(inicial(), JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch { E = inicial(); }
   // Nadie queda abierto de la vez pasada: abrir una ficha usa una lectura (RF-TAL-10).
