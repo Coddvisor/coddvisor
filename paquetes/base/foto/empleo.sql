@@ -4537,24 +4537,30 @@ AS $function$
 #variable_conflict use_column
 begin
   return query
-    select x.id, x.etapa, x.a_la_vista, x.enviada_en
-    from (
-      select p.id, v.a_la_vista, p.enviada_en,
-             -- La última entrevista solo cambia la etapa de quien está en Me interesa: en las demás no se busca.
-             empleo.etapa_de_postulacion(v.a_la_vista,
-               case when v.a_la_vista = 'me_interesa' then (empleo.ultima_entrevista(p.id)).situacion end) as etapa
-      from empleo.postulacion p
-      join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
-      cross join lateral (select empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta)
+    -- Cómo se lee cada situación depende del aviso, no de la persona: se calcula una vez por situación y no por
+    -- fila (con 10,000 postulaciones, por fila pasaba de 200 ms).
+    with lecturas as materialized (
+      select s.situacion, v.a_la_vista, empleo.etapa_de_postulacion(v.a_la_vista, null) as etapa
+      from (select distinct p.situacion from empleo.postulacion p where p.aviso_publicado_id = p_aviso) s
+      join empleo.aviso_publicado a on a.id = p_aviso
+      -- Lo eliminado no lo ve el negocio (empleo.la_ve_el_negocio, abajo): aquí todo se lee como activo.
+      cross join lateral (select empleo.postulacion_a_la_vista(s.situacion, 'activo', a.vence_en, a.corregir_hasta)
                             as a_la_vista) v
-      where p.aviso_publicado_id = p_aviso and empleo.la_ve_el_negocio(p_negocio, p)
-        and (p_desde is null or (p.enviada_en, p.id) < (p_desde, p_desde_id))
-      order by p.enviada_en desc, p.id desc
-      -- Separa la etapa de su filtro: se calcula una vez por fila, en orden, y se deja de leer al llegar al límite.
-      offset 0
-    ) x
-    where p_etapa is null or x.etapa = p_etapa
-    order by x.enviada_en desc, x.id desc
+    )
+    select p.id, x.etapa, l.a_la_vista, p.enviada_en
+    from empleo.postulacion p
+    join lecturas l on l.situacion = p.situacion
+    -- La última entrevista solo cambia la etapa de quien está en Me interesa: en las demás no se busca.
+    cross join lateral (
+      select case when l.a_la_vista = 'me_interesa'
+                  then empleo.etapa_de_postulacion(l.a_la_vista, (empleo.ultima_entrevista(p.id)).situacion)
+                  else l.etapa end as etapa) x
+    where p.aviso_publicado_id = p_aviso
+      and (p_desde is null or (p.enviada_en, p.id) < (p_desde, p_desde_id))
+      -- Si el negocio la ve se pregunta solo por las de la etapa pedida. En un «and», la base lo preguntaba por
+      -- todas al recorrer la tabla, antes de saber su etapa.
+      and case when p_etapa is null or x.etapa = p_etapa then empleo.la_ve_el_negocio(p_negocio, p) else false end
+    order by p.enviada_en desc, p.id desc
     limit p_limite;
 end
 $function$
