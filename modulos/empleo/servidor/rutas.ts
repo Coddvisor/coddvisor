@@ -334,7 +334,7 @@ const rutaEscribir = createRoute({
     201: json(MensajeRecibido, "Recibido. Repetirlo con el mismo opId no guarda otro"),
     400: problema("Datos inválidos, un asunto fuera de la lista, o muy corto o muy largo"),
     403: problema("Sin sesión"),
-    409: problema("El opId se usó con otros datos"),
+    409: problema("El opId se usó con otros datos, o la sesión ya es de otra persona"),
     429: problema("Llegó a su tope del día: el detalle dice cuándo se libera"),
     503: problema("El país no tiene su política o su zona horaria"),
   },
@@ -346,6 +346,7 @@ const rutaMensaje = createRoute({
   request: { params: ConId },
   responses: {
     200: json(MensajeACoddvisor, "El mensaje, con quién lo escribió. La lectura queda anotada"),
+    403: problema("Sin sesión"),
     404: problema(
       "No existe o ya se vació, o no es del equipo, sin segundo paso o no es de su rol",
     ),
@@ -358,6 +359,7 @@ const rutaMensajeRespondido = createRoute({
   request: { params: ConId },
   responses: {
     200: json(MensajeRespondido, "Marcado como respondido. Queda anotado y no se deshace"),
+    403: problema("Sin sesión"),
     404: problema(
       "No existe o ya se vació, o no es del equipo, sin segundo paso o no es de su rol",
     ),
@@ -625,6 +627,30 @@ async function largosDelMensaje(tx: Transaccion): Promise<Escribanos["largos"]> 
      select pais, minimo, maximo from de_cada_uno
       where minimo is not null and maximo is not null order by pais nulls first`,
   );
+}
+
+/** Espacios y letras que no se ven: la base no las cuenta para el mínimo (empleo.escribir_a_coddvisor). */
+const NO_SE_VEN =
+  /[\s\p{Cc}\p{Cf}\u115f\u1160\u2800\u3164\uffa0]|\p{Variation_Selector}|\u034f|\u17b4|\u17b5/gu;
+
+/** Si un mensaje que la base rechazó es muy corto o muy largo, y cuánto pide la política; si no fue por eso, null. */
+function falloDelLargo(texto: string, pais: string, largos: Escribanos["largos"]): Fallo | null {
+  const largo = largos.find((l) => l.pais === pais) ?? largos.find((l) => l.pais === null);
+  if (!largo) return null;
+  const letras = (t: string) => [...t].length;
+  if (letras(texto.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "")) > largo.maximo)
+    return {
+      status: 400,
+      clave: "talento.errores.mensaje_largo",
+      detalle: [String(largo.maximo)],
+    };
+  if (letras(texto.replace(NO_SE_VEN, "")) < largo.minimo)
+    return {
+      status: 400,
+      clave: "talento.errores.mensaje_corto",
+      detalle: [String(largo.minimo)],
+    };
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -1229,30 +1255,21 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   app.openapi(rutaEscribir, async (c) => {
     const { opId, pais, asunto, texto } = c.req.valid("json");
     const r = await conPersona(c.req.raw.headers, async (tx) => {
-      // La base manda; aquí se mira antes solo para decir qué falta y cuánto.
-      const largos = await largosDelMensaje(tx);
-      const largo = largos.find((l) => l.pais === pais) ?? largos.find((l) => l.pais === null);
-      const letras = [...texto.trim()].length;
-      if (largo && letras < largo.minimo)
-        throw new FalloEnLaTransaccion({
-          status: 400,
-          clave: "talento.errores.mensaje_corto",
-          detalle: [String(largo.minimo)],
-        });
-      if (largo && letras > largo.maximo)
-        throw new FalloEnLaTransaccion({
-          status: 400,
-          clave: "talento.errores.mensaje_largo",
-          detalle: [String(largo.maximo)],
-        });
       const [f] = await tx.consultar<{ r: string }>(
         "select empleo.escribir_a_coddvisor($1, $2, $3, $4) as r",
         [opId, pais, asunto, texto],
       );
       if (f?.r !== "recibido") throw new Error("empleo.escribir_a_coddvisor no devolvió recibido");
     });
-    if ("fallo" in r)
-      return sinCache(respuesta(conOtraClave(r.fallo, CLAVES_DE_ESCRIBIR))) as never;
+    if ("fallo" in r) {
+      // La base decide, y reconoce antes que nada un envío repetido. Si lo rechazó
+      // por sus datos, aquí se mira si fue el largo, para decir cuánto pide.
+      const porElLargo =
+        r.fallo.clave === "talento.errores.datos_invalidos"
+          ? falloDelLargo(texto, pais, await d.base.enTransaccion(largosDelMensaje))
+          : null;
+      return sinCache(respuesta(porElLargo ?? conOtraClave(r.fallo, CLAVES_DE_ESCRIBIR))) as never;
+    }
     return c.json({ recibido: true as const }, 201, { "cache-control": "private, no-store" });
   });
 

@@ -105,26 +105,44 @@ describe("RF-TAL-47: enviar un mensaje a Coddvisor", () => {
       assert.strictEqual(r.status, 400);
       return problemaDe(r);
     };
-    for (const texto of ["", "hola", "   hola   "]) {
+    // Los espacios de adentro y las letras que no se ven no cuentan.
+    for (const texto of ["", "hola", "   hola   ", "a b c", "\u200bhola", "\u200b".repeat(6)]) {
       const p = await con({ texto });
       assert.strictEqual(p.clave, "talento.errores.mensaje_corto");
       assert.deepStrictEqual(p.detalle, ["5"]);
     }
-    const largo = await con({ texto: "a".repeat(1001) });
-    assert.strictEqual(largo.clave, "talento.errores.mensaje_largo");
-    assert.deepStrictEqual(largo.detalle, ["1000"]);
+    const mil = "a".repeat(1000);
+    for (const texto of [`${mil}a`, `\u00a0${mil}\u00a0`, mil.repeat(21)]) {
+      const largo = await con({ texto });
+      assert.strictEqual(largo.clave, "talento.errores.mensaje_largo");
+      assert.deepStrictEqual(largo.detalle, ["1000"]);
+    }
     for (const cambios of [
       { asunto: "otra_cosa" },
       { asunto: "" },
       { pais: "peru" },
       { opId: "1" },
-      { texto: "\u200b".repeat(6) },
-      { texto: "a".repeat(20001) },
     ])
       assert.strictEqual((await con(cambios)).clave, "talento.errores.datos_invalidos");
     assert.deepStrictEqual(await guardados(quien), []);
     // Mil letras que ocupan dos lugares cada una siguen siendo mil letras.
     assert.strictEqual((await enviar(quien, { texto: "😀".repeat(1000) })).status, 201);
+  });
+
+  it("RF-TAL-47: el reintento de uno ya guardado se reconoce aunque el largo que se pide haya cambiado", async () => {
+    const quien = await s.persona();
+    const repetido = { opId: crypto.randomUUID(), pais: "XY", texto: "a".repeat(400) };
+    await s.pg.exec(`
+      insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, moneda_codigo, norma_fuente)
+      values ('XY', 'pais.zona_horaria', '2000-01-01', 'texto', 'America/Lima', null, 'zona de prueba')`);
+    assert.strictEqual((await enviar(quien, repetido)).status, 201);
+    await s.pg.exec(
+      "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values (gen_random_uuid(), 'XY', 'talento.letras_maximas_del_mensaje', '2026-12-02', 300, 'prueba')",
+    );
+    assert.strictEqual((await enviar(quien, repetido)).status, 201);
+    assert.lengthOf(await guardados(quien), 1);
+    const nuevo = await enviar(quien, { ...repetido, opId: crypto.randomUUID() });
+    assert.deepStrictEqual((await problemaDe(nuevo)).detalle, ["300"]);
   });
 
   it("RF-TAL-47: pasado el tope del día responde 429 y dice desde cuándo puede volver a escribir", async () => {

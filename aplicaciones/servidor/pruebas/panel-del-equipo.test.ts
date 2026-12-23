@@ -139,6 +139,29 @@ describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
     expect((await administra.pedir(`${ruta}/respondido`, marcar)).status).toBe(409);
   });
 
+  it("RF-TAL-47, RNF-SEG-01: con otra cuenta abierta en otra pestaña, el mensaje no sale a nombre de esa persona", async () => {
+    const ana = await entrar(e);
+    // La sesión del navegador ya es de Beto; la pestaña sigue siendo de Ana.
+    const beto = await entrar(e);
+    const enviarDesde = (cuenta: string) =>
+      beto.n.pedir("/api/talento/mensajes", {
+        method: "POST",
+        headers: { "x-coddvisor-cuenta": cuenta },
+        body: JSON.stringify({
+          opId: crypto.randomUUID(),
+          pais: "PE",
+          asunto: "una_consulta",
+          texto: "Una consulta",
+        }),
+      });
+    const guardados = () =>
+      e.dueno("select 1 from control.mensaje_a_coddvisor where cuenta_id = $1", [beto.cuenta]);
+    expect((await enviarDesde(ana.cuenta)).status).toBe(409);
+    expect(await guardados()).toHaveLength(0);
+    expect((await enviarDesde(beto.cuenta)).status).toBe(201);
+    expect(await guardados()).toHaveLength(1);
+  });
+
   it("RF-TAL-24, RF-TAL-25: una cuenta que no es del equipo no recibe nada, y no sabe qué existe", async () => {
     const { n } = await entrar(e);
     const r = await estados(n);

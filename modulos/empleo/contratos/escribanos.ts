@@ -4,12 +4,6 @@
 // se ve solo al abrir el mensaje, y la lectura queda anotada.
 import { z } from "@hono/zod-openapi";
 
-/**
- * Lo más que se lee antes de mirar la política, que dice el largo de verdad:
- * sobra para el techo de la base, con letras que ocupan dos lugares.
- */
-const TECHO = 20_000;
-
 export const EscribirACoddvisor = z
   .object({
     /** El número de la operación: repetirlo con lo mismo no guarda otro mensaje. */
@@ -18,8 +12,8 @@ export const EscribirACoddvisor = z
     pais: z.string().regex(/^[A-Z]{2}$/),
     /** El código del asunto, de Catalogos.escribanos.asuntos. */
     asunto: z.string().regex(/^[a-z][a-z_]*$/),
-    /** El largo que rige lo dice la política del país; aquí, solo un techo para no leer de más. */
-    texto: z.string().max(TECHO),
+    /** Sin largo aquí: lo dice la política del país, y la respuesta dice cuánto falta o sobra. */
+    texto: z.string(),
   })
   .openapi("EscribirACoddvisor");
 export type EscribirACoddvisor = z.infer<typeof EscribirACoddvisor>;
