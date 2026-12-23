@@ -289,11 +289,12 @@ describe("RF-TAL-02: lo que no es de un negocio no se compara", () => {
 });
 
 describe("RNF-SEG-01: cada ruta de Talento dice de quién es", () => {
-  /** Lo que cuelga de estas tres es de un negocio, y nace comparado. */
+  /** Lo que cuelga de estas es de un negocio, y nace comparado. */
   const DE_UN_NEGOCIO: readonly Ruta[] = [
     { camino: /^\/api\/negocio(\/|$)/ },
     { camino: /^\/api\/talento\/avisos(\/|$)/ },
     { camino: /^\/api\/talento\/negocio\// },
+    { camino: /^\/api\/talento\/para-publicar$/ },
   ];
   it("RNF-SEG-01: cada una está en un solo grupo, y ninguna regla quedó sin ruta", async () => {
     const s = await servidorEnPGlite();
