@@ -62,7 +62,7 @@ De `identidad`:
 |---|---|---|
 | `control.proveedor_cuenta` | `control` | La cuenta en cada proveedor. Única por proveedor e identificador en el proveedor: a la persona se la reconoce por ese identificador (el `sub` de Google), nunca por el correo. No guarda los tokens del proveedor |
 | `control.sesion` | `control` | Las sesiones, con el token guardado resumido, su vencimiento y su cierre |
-| `control.verificacion` | `control` | Las verificaciones de entrada (el estado y el código de PKCE): el identificador resumido, el valor en claro, de un solo uso y con vencimiento a los 10 minutos (vea «Lo que se decidió al construir R1») |
+| `control.verificacion` | `control` | Verificaciones de un solo uso y con vencimiento: el identificador resumido y el valor en claro. La entrada web ya no la usa: empezar a entrar no escribe en la base (R32; vea «Lo que se decidió al construir R1»). Quedan las filas de antes, y la función que la use después dice cuándo deja de guardar lo suyo |
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
 | `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y exige segundo paso. Se llama así para no confundirla con un integrante de un negocio |
 | `identidad.rol`, `identidad.permiso`, `identidad.permiso_de_rol` | `catalogo` | Los cuatro roles de fábrica y sus permisos, con los dos de Talento (RF-NEG-05). El código pregunta por el permiso, nunca por el rol |
@@ -154,11 +154,24 @@ resumida. Lo decide el equipo.
   Auth vuelve a `/entrar?error=account_not_linked`, y la pantalla muestra
   `identidad.entrar.errores.cuenta_ya_existe`, que pide escribir a soporte.
   No se une por correo: el correo de Google puede cambiar de dueño.
-- **La verificación guarda el estado y el código de PKCE en claro.** Better
-  Auth 1.7.29 necesita leer el valor para terminar la entrada, y solo resume
-  el identificador. Se acepta porque la fila es de un solo uso, vence a los 10
-  minutos y sin la cookie firmada del navegador no sirve. Su retención (cuándo
-  pasan a `eliminado` las vencidas) queda en la lista de la apertura.
+- **Empezar a entrar no escribe en la base (23-dic-2026, R32).** El `state`, el
+  código de PKCE y el regreso viajan cifrados, con una llave que sale del
+  secreto del servidor, en la cookie `__Host-<prefijo>.oauth_state`, que dura
+  10 minutos (`storeStateStrategy: "cookie"` de Better Auth 1.7.30). Vale para
+  toda entrada web que monta identidad: Talento y el sistema.
+  - **Por qué.** Antes, cada intento dejaba en `control.verificacion` una fila
+    con el estado y el código de PKCE en claro, y «nada se borra» la guardaba
+    para siempre: con muchos intentos, la base se llenaba.
+  - **El único uso** lo cuidan el navegador, que suelta la cookie al volver, y
+    Google, que da cada código para una sola vez. Un proveedor que acepte dos
+    veces el mismo código obliga a revisar esta decisión.
+  - **Si cambia el secreto**, o la cookie llega alterada, la vuelta termina en
+    la entrada con `?error=state_invalid`: la persona empieza otra vez, y el
+    conteo del sistema no lo suma como «Google falló».
+  - **Con la base caída**, empezar a entrar responde bien y el fallo sale al
+    volver de Google, donde sí se lee la cuenta.
+  - **La retención que quedó pendiente en R1** ya no hace falta para lo nuevo.
+    Qué hacer con las filas que ya se juntaron lo decide R32 aparte (T11 y T12).
 - **Índices parciales `where estado <> 'eliminado'`** en `control.sesion` y
   `control.verificacion`: lo eliminado no pesa en la búsqueda.
 - **La cookie de Talento se llama `__Host-coddvisor-talento`.** Con
@@ -183,7 +196,7 @@ resumida. Lo decide el equipo.
 - **Unir otra cuenta de Google no existe (22-dic-2026, R32).** Ninguna
   pantalla la usa y unir cuentas por correo ya estaba apagado, pero
   `POST /link-social` seguía abierta: con la sesión abierta dejaba una
-  verificación de entrada que no se borra. `crearAutenticacion` la pone en
+  verificación de entrada que no se borraba. `crearAutenticacion` la pone en
   `disabledPaths`, junto a `/update-user` (RF-TAL-01), y la ruta responde 404
   en toda entrada web que monta identidad (Talento y el sistema). Lo prueba el
   servidor.
@@ -256,7 +269,7 @@ código. `crearAutenticacion` recibe de la aplicación que la monta un
 |---|---|
 | `origen` | `TALENTO_ORIGEN` |
 | `origenesDeConfianza` | `TALENTO_ORIGEN` y, si hay, los de `ORIGENES_DE_CONFIANZA` |
-| `cookie.nombre` y `cookie.prefijo` | `__Host-coddvisor-talento` y `coddvisor-talento` |
+| `cookie.nombre` y `cookie.prefijo` | `__Host-coddvisor-talento` y `coddvisor-talento` (la de la entrada sale del prefijo: `__Host-coddvisor-talento.oauth_state`) |
 | `urlDeError` | `TALENTO_ORIGEN` + `/entrar` |
 
 Lo arma `aplicaciones/servidor/src/talento.ts`. El servidor usa la misma lista
