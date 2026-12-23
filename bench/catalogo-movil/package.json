@@ -5,7 +5,9 @@
   "description": "La prueba T9 de la investigación del stack (23-dic-2026): el catálogo de los componentes del teléfono en el navegador, con Storybook, React Native Web y Uniwind. No es parte del sistema.",
   "exports": {
     "./tema.movil.css": "./tema/tema.movil.css",
-    "./tema.movil.encadenado.css": "./tema/tema.movil.encadenado.css"
+    "./tema.movil.encadenado.css": "./tema/tema.movil.encadenado.css",
+    "./paso.css": "./medir/hojas/paso.css",
+    "./reinicio.css": "./medir/hojas/reinicio.css"
   },
   "scripts": {
     "tema": "node tema/armar-tema.mjs",

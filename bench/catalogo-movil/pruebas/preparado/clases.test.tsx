@@ -1,0 +1,105 @@
+// Con jest-expo preparado (jest.preparado.config.cjs): className da en el
+// teléfono el estilo de los tokens, en claro y en oscuro. El estilo lo arma
+// Uniwind con su programa del teléfono, desde la hoja compilada por su
+// transformador de Metro. No es un aparato: no hay Hermes ni pantalla.
+import { afterEach, describe, expect, it } from "@jest/globals";
+import { act, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { Uniwind } from "uniwind";
+import { Boton } from "../../src/Boton";
+import { CampoDeTexto } from "../../src/CampoDeTexto";
+import { Tarjeta } from "../../src/Tarjeta";
+import { Parrafo, Titulo } from "../../src/Texto";
+import { cargarEstilos } from "../apoyo/estilos";
+import { color, MODO_DE_FABRICA, MODOS, pixeles, sinClase, valor } from "../apoyo/tema";
+
+cargarEstilos("global");
+
+const estiloDe = (pieza: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(pieza.props.style as never) as Record<string, unknown>;
+
+function Vista() {
+  return (
+    <Tarjeta testID="tarjeta">
+      <Titulo>Productos</Titulo>
+      <Parrafo tono="suave">Se guarda en su teléfono.</Parrafo>
+      <CampoDeTexto etiqueta="Nombre del producto" valor="Polos" alCambiar={() => {}} testID="campo" />
+      <Boton testID="guardar">Guardar</Boton>
+      <Boton intent="secundario" testID="cancelar">
+        Cancelar
+      </Boton>
+      <Boton deshabilitado testID="apagado">
+        Enviar
+      </Boton>
+    </Tarjeta>
+  );
+}
+
+afterEach(async () => {
+  await act(async () => Uniwind.setTheme(MODO_DE_FABRICA.uniwind as never));
+});
+
+for (const modo of MODOS) {
+  describe(`en ${modo.nombre}`, () => {
+    it("cada pieza lleva el color de los tokens", async () => {
+      await act(async () => Uniwind.setTheme(modo.uniwind as never));
+      await render(<Vista />);
+      const m = modo.nombre;
+      expect(estiloDe(screen.getByTestId("tarjeta"))).toMatchObject({
+        backgroundColor: color(m, "--color-card"),
+        borderColor: color(m, "--color-border"),
+      });
+      expect(estiloDe(screen.getByText("Productos")).color).toBe(color(m, "--color-foreground"));
+      expect(estiloDe(screen.getByText("Se guarda en su teléfono.")).color).toBe(
+        color(m, "--color-muted-foreground"),
+      );
+      expect(estiloDe(screen.getByTestId("guardar")).backgroundColor).toBe(color(m, "--color-primary"));
+      expect(estiloDe(screen.getByText("Guardar")).color).toBe(color(m, "--color-primary-foreground"));
+      expect(estiloDe(screen.getByTestId("cancelar")).backgroundColor).toBe(color(m, "--color-secondary"));
+      expect(estiloDe(screen.getByText("Cancelar")).color).toBe(color(m, "--color-secondary-foreground"));
+      expect(estiloDe(screen.getByTestId("campo"))).toMatchObject({
+        backgroundColor: color(m, "--color-card"),
+        borderColor: color(m, "--color-border-control"),
+        color: color(m, "--color-foreground"),
+      });
+    });
+  });
+}
+
+describe("las medidas", () => {
+  it("son las de los tokens, ya en píxeles", async () => {
+    await render(<Vista />);
+    expect(estiloDe(screen.getByTestId("guardar"))).toMatchObject({
+      minHeight: pixeles("--spacing-control"),
+      paddingHorizontal: pixeles("--spacing-6"),
+      gap: pixeles("--spacing-2"),
+      borderRadius: pixeles("--radius-button"),
+    });
+    const cuerpo = pixeles("--text-body");
+    expect(estiloDe(screen.getByText("Guardar"))).toMatchObject({
+      // Un solo nombre de letra: React Native no acepta una lista.
+      fontFamily: valor("--font-sans").replaceAll('"', ""),
+      fontSize: cuerpo,
+      lineHeight: cuerpo * Number(valor("--leading-body")),
+      fontWeight: Number(valor("--font-weight-medium")),
+    });
+    expect(estiloDe(screen.getByTestId("tarjeta"))).toMatchObject({
+      padding: pixeles("--spacing-6"),
+      gap: pixeles("--spacing-4"),
+      borderRadius: pixeles("--radius-card"),
+      borderWidth: 1,
+    });
+    expect(estiloDe(screen.getByTestId("campo"))).toMatchObject({
+      minHeight: pixeles("--spacing-control"),
+      borderRadius: pixeles("--radius-control"),
+    });
+    // Lo principal se toca sin esfuerzo: 48 de alto como mínimo (EX-18).
+    expect(pixeles("--spacing-control")).toBeGreaterThanOrEqual(pixeles("--spacing-touch"));
+  });
+
+  it("lo apagado se ve apagado, con el valor que las recetas leen por su variable", async () => {
+    await render(<Vista />);
+    expect(estiloDe(screen.getByTestId("apagado")).opacity).toBe(Number(sinClase("--opacity-disabled")));
+    expect(estiloDe(screen.getByTestId("guardar")).opacity).toBeUndefined();
+  });
+});
