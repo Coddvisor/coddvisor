@@ -965,6 +965,9 @@ export const listaDeFilas = tv({
           "first:rounded-t-card last:rounded-b-card",
           // La elegida no se dice solo con color (EX-18): lleva además un filete grueso a la izquierda.
           "has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)]",
+          // Con los colores forzados el fondo y el filete se pierden: la marca un borde grueso, y el relleno
+          // se angosta lo mismo para que el texto no se corra.
+          "forced-colors:has-[a[aria-current=true]]:border-l-4 forced-colors:has-[a[aria-current=true]]:pl-3",
         ],
       },
       // Los accesos a otras pantallas (R36): van dentro de una tarjeta, de borde a borde y separados por

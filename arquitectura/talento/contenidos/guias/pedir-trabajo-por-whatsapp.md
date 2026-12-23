@@ -8,7 +8,7 @@ busca:
   - que escribir para pedir trabajo por whatsapp
 publico: persona
 ruta: /talento/guias/pedir-trabajo-por-whatsapp/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: 2026-12-15
 cierto_hasta: 2027-06-30, o antes si salen nuevas alertas oficiales sobre cobros a quien postula

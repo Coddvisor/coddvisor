@@ -9,7 +9,7 @@ busca:
   - cuáles son tus debilidades ejemplos
 publico: persona
 ruta: /talento/guias/preguntas-dificiles-de-entrevista/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: 2026-12-16
 cierto_hasta: "2027-12-31"
