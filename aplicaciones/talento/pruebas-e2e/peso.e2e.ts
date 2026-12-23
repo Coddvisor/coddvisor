@@ -8,7 +8,7 @@ import { expect, type Page, test } from "@playwright/test";
 /** El máximo de JavaScript de una página, sin comprimir, en bytes. */
 const TECHO = 570 * 1024;
 
-/** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo el editor de avisos (R12, S6c). */
+/** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo el editor de avisos (R12, S6c) y lo del equipo (R39). */
 const PAGINAS = ["/", "/entrar", "/no-existe"] as const;
 
 /** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo. */
@@ -75,6 +75,19 @@ test("RF-TAL-27: quien busca trabajo no descarga el editor de avisos, que viaja 
   expect(readdirSync("dist/assets").filter((a) => /^editor-de-aviso-.*\.js$/.test(a))).toHaveLength(
     1,
   );
+});
+
+test("RF-TAL-27: las pantallas del equipo de Coddvisor viajan en su propio archivo, y nadie más las descarga", async ({
+  browser,
+}) => {
+  const contexto = await browser.newContext();
+  const page = await contexto.newPage();
+  const { archivos } = await jsDe(page, "/");
+  await contexto.close();
+  expect(archivos.filter((a) => a.includes("pantallas-del-equipo"))).toEqual([]);
+  expect(
+    readdirSync("dist/assets").filter((a) => /^pantallas-del-equipo-.*\.js$/.test(a)),
+  ).toHaveLength(1);
 });
 
 test("RF-TAL-27 y EX-20: 100 KiB de JavaScript de más pasan el techo, así que la prueba frena el peso", async ({
