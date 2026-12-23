@@ -8,7 +8,7 @@ busca:
   - entrevista de trabajo por audios de whatsapp
 publico: persona
 ruta: /talento/guias/entrevista-por-llamada-videollamada-o-audios/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: "2026-12-21"
 cierto_hasta: "2027-12-31, o antes si cambian WhatsApp o las guías y herramientas que enlaza"
