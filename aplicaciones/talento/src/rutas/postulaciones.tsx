@@ -546,6 +546,11 @@ function laVigente(s: Seguimiento | null) {
   return e && (e.situacion === "propuesta" || e.situacion === "aceptada") ? e : null;
 }
 
+/** La entrevista que se vio, como va con la respuesta: si cambió, el servidor no la cancela (RF-TAL-14). */
+type Vista = { readonly id: string; readonly version: number } | null;
+const comoSeVio = (s: Seguimiento | null): Vista =>
+  s?.entrevista ? { id: s.entrevista.id, version: s.entrevista.version } : null;
+
 function Detalle() {
   const datos = postulacion.useLoaderData();
   const { puesto } = postulacionesDelAviso.useLoaderData().aviso;
@@ -579,9 +584,12 @@ function Detalle() {
   const [error, setError] = useState<string | null>(null);
   const [respondida, setRespondida] = useState(false);
   // Una respuesta que cancelaría la entrevista vigente espera aquí a que se confirme.
-  const [confirmando, setConfirmando] = useState<{ toque: Toque; motivo: string | null } | null>(
-    null,
-  );
+  // Con la entrevista por la que se preguntó: la ficha puede ponerse al día por debajo.
+  const [confirmando, setConfirmando] = useState<{
+    toque: Toque;
+    motivo: string | null;
+    vista: Vista;
+  } | null>(null);
 
   // La fila dice lo mismo que la ficha: que ya se abrió, en qué va y su entrevista.
   const abierta = datos.leida;
@@ -643,15 +651,17 @@ function Detalle() {
     return r;
   }
 
-  async function responder(toque: Toque, motivo: string | null, confirmado = false) {
+  async function responder(toque: Toque, motivo: string | null, confirmada?: Vista) {
     setError(null);
     setRespondida(false);
-    const esta = `${toque} ${motivo}`;
-    if (enMeInteresa && !confirmado && sinSaberse.current !== esta) {
+    let vista = confirmada ?? comoSeVio(seguimiento);
+    const esta = () => JSON.stringify([toque, motivo, vista]);
+    if (enMeInteresa && !confirmada && sinSaberse.current !== esta()) {
       // Otra persona del equipo pudo invitarla después de abrirse esta ficha, y responder cancela esa entrevista.
       setOcupado(toque);
       const ahora = await ponerAlDia();
       setOcupado(null);
+      if (ahora.ok) vista = comoSeVio(ahora.datos);
       const freno = !ahora.ok
         ? textoDelFallo(ahora)
         : ahora.datos.situacion !== p.situacion
@@ -669,16 +679,16 @@ function Detalle() {
       )
         return;
       if (freno) return setError(freno);
-      if (vigente) return setConfirmando({ toque, motivo });
+      if (vigente) return setConfirmando({ toque, motivo, vista });
     }
     setOcupado(toque);
     try {
       const r = await operar<Respondida>(
         `responder:${p.id}`,
         `/api/talento/negocio/postulaciones/${p.id}/toques`,
-        { cuerpo: { toque, motivo, version: p.version } },
+        { cuerpo: { toque, motivo, version: p.version, entrevista: vista } },
       );
-      sinSaberse.current = quedoSinSaberse(r) ? esta : null;
+      sinSaberse.current = quedoSinSaberse(r) ? esta() : null;
       if (!r.ok) {
         if (r.clave === "talento.errores.sin_sesion")
           return void (await router.navigate({ to: "/entrar" }));
@@ -880,7 +890,7 @@ function Detalle() {
         confirmar={texto("talento.postulante.cancela_entrevista_si")}
         volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
         alConfirmar={() =>
-          confirmando && void responder(confirmando.toque, confirmando.motivo, true)
+          confirmando && void responder(confirmando.toque, confirmando.motivo, confirmando.vista)
         }
         alVolver={() => {
           setConfirmando(null);

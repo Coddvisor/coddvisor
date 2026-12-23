@@ -475,3 +475,6 @@ primera tarea:
   conserva en su aparato. FA, 2026-12-20.
 - La numeración. R25 está en la solicitud #547, aún sin unir, y R26 ya está en
   `main`; esta es R27. FA, 2026-12-20.
+- (Cambio del 23-dic-2026, R46) Al pasar un negocio se cancela también el nombre o
+  la frase que esperaba al equipo: lo escribió quien ya no lo maneja. FA,
+  2026-12-23.

@@ -45,6 +45,7 @@ import { fecha, frase } from "../formato.ts";
 import { misPermisos, puede, puedeEnTodo, sinNegocio, veSuEquipo } from "../negocio.ts";
 import { zonas } from "../pais.ts";
 import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
+import { PrepararDeNuevo } from "../piezas/preparar-de-nuevo.tsx";
 import { raiz } from "./raiz.tsx";
 
 type Integrante = Integrantes["integrantes"][number];
@@ -158,12 +159,7 @@ function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["sit
           )}
           {situacion === "pendiente" && !direccion ? (
             // La preparó y no la confirmó: si perdió la clave, la prepara de nuevo.
-            <>
-              <Parrafo tono="suave">{texto("talento.integrantes.preparar_de_nuevo_texto")}</Parrafo>
-              <Boton intent="enlace" cargando={ocupado} onClick={preparar}>
-                {texto("talento.integrantes.preparar_de_nuevo")}
-              </Boton>
-            </>
+            <PrepararDeNuevo cargando={ocupado} alPreparar={preparar} />
           ) : null}
           <Formulario onSubmit={dar}>
             <CampoDeTexto

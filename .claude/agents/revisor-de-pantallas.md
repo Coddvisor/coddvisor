@@ -78,8 +78,10 @@ Lea `arquitectura/bases/04-experiencia.md` y el diff del cambio. Luego:
      encabezado, la fecha en su columna y no como título de un grupo, los
      importes a la derecha y el total al pie. A 375 px es la misma tabla, con
      la primera columna fija y la del importe fija a la derecha, nunca
-     tarjetas. Una lista corta de cosas que se ajustan con su botón es una
-     lista de filas;
+     tarjetas. La única excepción es «Quienes postulan», de Talento: en una
+     caja angosta es de filas que se tocan enteras, y ahí no es una falta
+     (cambio del 23-dic-2026, ronda R36 de Talento). Una lista corta de cosas
+     que se ajustan con su botón es una lista de filas;
    - toda fecha de una tabla o junto a un registro dice «Hoy», «Ayer» o
      día/mes/año, contados en la zona del local; lo exportado y las frases
      llevan la fecha completa (EX-19).

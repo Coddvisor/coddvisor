@@ -208,11 +208,11 @@ vigente ese día. Después, `pnpm candado` y `pnpm foto`.
    - Se decidió: `empleo.aviso_version` ya guarda cada texto tal como salió, y
      no se edita. El caso solo anota cuáles. `textos` trae, por versión, el
      puesto, las tareas, el oficio, si pide experiencia y las opciones,
-     nombrados uno por uno: cuando R8 sume el distrito a la versión, no saldrá
-     solo, y el distrito de un local olvidado no aparece. Dice también si es
-     igual al de hoy, sin mirar los ids de las opciones (guardar los cambia) y
-     con el sueldo como importe: 1300 y 1300.00 son iguales. `avisoHoy` dice
-     una palabra: `a_la_vista`, `pausado`, `vencido`, `cerrado`,
+     nombrados uno por uno: cuando R8 sume a la versión cuál local, ese id no
+     saldrá solo (cambio del 23-dic-2026: antes decía «el distrito», que R8 ya
+     no guarda). Dice también si es igual al de hoy, sin mirar el local ni los
+     ids de las opciones (guardar los cambia), y con el sueldo como importe:
+     1300 y 1300.00 son iguales. `avisoHoy` dice una palabra: `a_la_vista`, `pausado`, `vencido`, `cerrado`,
      `corrigiendose`, `esperando_al_equipo`, `no_aprobado` o `retirado`.
      Nunca va cuántos reportes tuvo cada versión ni cuándo. Si la aceptada es
      la misma que la publicada, sale una sola vez, como publicada.

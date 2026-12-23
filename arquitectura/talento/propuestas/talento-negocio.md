@@ -43,7 +43,7 @@ siendo útil.
 | Qué revisó Coddvisor, cifra de respuesta, opiniones | Lo calcula el sistema | Todos |
 | **Dirección exacta, referencia, punto exacto** | Dirección, sí; punto, opcional | Quien la empresa invita a entrevista, y desde ahí |
 | RUC 20 (razón social) | Si tiene | Todos: es público en SUNAT |
-| RUC 10 | Si tiene | Nadie: lleva el DNI del dueño dentro |
+| RUC 10 | Si tiene | Nadie de fuera: lleva el DNI del dueño dentro. En el negocio, solo quien lo administra (cambio del 23-dic-2026, R46, decidido por FA) |
 | Nombres y apellidos de quien publica | Sí. **El DNI no se pide** | Solo el equipo. Sin una fuente legal para cotejarlo, un DNI escrito a mano no verifica nada y suma obligaciones de datos personales |
 | Correo y celular del negocio | Celular, sí y confirmado por WhatsApp. Correo, sí, como segundo contacto | Solo el equipo. La persona escribe por el chat de Talento, sin WhatsApp |
 | Cargo de quien publica | Sí | Solo el equipo |
@@ -120,7 +120,10 @@ Lo que **no** se agregó, a propósito:
   historial; nada se borra. El negocio puede cancelar el cambio. Los umbrales
   son datos (`ubicacion.cambioDeLocal` en `datos.js`).
   **Sigue abierto:** cambiar el nombre o el rubro de un negocio verificado
-  también cambia lo que se comprobó; hoy cambia al momento.
+  también cambia lo que se comprobó; hoy cambia al momento. (Cambio del
+  23-dic-2026, R46, decidido por FA: el nombre y la frase esperan al equipo si el
+  negocio ya tuvo un aviso aprobado; el rubro, que sale de una lista, cambia al
+  momento.)
 - **Con RUC, falta cotejar el punto con el domicilio fiscal** del padrón de
   SUNAT. Es dato público y gratuito; en el prototipo no hay padrón real.
 
@@ -233,6 +236,12 @@ dudosas.** Lo demás es ajuste.
    verificado sin esa llamada; ver
    [talento-verificacion-gratuita.md](talento-verificacion-gratuita.md), «Qué
    habilita cada nivel».)
+
+La primera parte se construye en la ronda R46 (23-dic-2026,
+[su especificación](../rondas/r46-mi-negocio/especificacion.md)): el nombre, a qué
+se dedica, el año, el tamaño y la frase. De un negocio con RUC de persona se
+muestra todo menos el nombre y la frase. El mapa, el tipo de local, «Otro rubro»
+escrito a mano y cuántas personas piensa contratar esperan su propia ronda.
 
 Todo esto es una hipótesis hasta probarla con cinco dueños, como pide
 [04-experiencia.md](../../bases/04-experiencia.md).

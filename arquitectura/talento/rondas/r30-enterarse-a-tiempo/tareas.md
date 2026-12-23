@@ -50,11 +50,11 @@ amplía esa función en vez de crear otra (plan, decisión 3).
 
 ## Solicitud 2: las pantallas
 
-- [ ] T6 (La hace R43 en su T8, cambio del 23-dic-2026, FA: los números van en
+- [x] T6 (La hace R43 en su T8, cambio del 23-dic-2026, FA: los números van en
   la columna «Postulantes», no en la nota. R43 la marca.) Mis avisos dice los dos números en la nota de cada fila, con enlace
   a quienes postulan, y nada si son cero; los textos en `talento.json`.
   Necesita: T3. Cumple: RF-TAL-39.
-  Hecho cuando: la prueba de punta a punta «ve 3, responde, ve 2» pasa.
+  Hecho cuando: la prueba de punta a punta «ve 3, responde, ve 2» pasa. (hecha por FA, 2026-12-23, en R43)
 - [ ] T7 Mis postulaciones dice la entrevista por responder, la aceptada y
   «El negocio le escribió», con el día y la hora como en la postulación
   abierta. Necesita: T3. Cumple: RF-TAL-09, EX-19.

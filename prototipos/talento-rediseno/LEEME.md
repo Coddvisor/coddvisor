@@ -31,8 +31,9 @@ producción, se cambia también aquí, para que no haya dos diseños de Talento.
 
 **Las medidas son las del sistema de diseño** desde el 11-dic-2026 (EX-08,
 EX-17, EX-18 y EX-26, la ronda R12): todo lo que se toca mide 48 px, los títulos
-van en 48, 30, 24 y 20, las tarjetas no llevan sombra, los enlaces van
-subrayados y siempre hay una pestaña marcada. Lo que se mueve responde a un
+van en 48, 30, 24 y 20, las tarjetas no llevan sombra, el enlace dentro de una
+frase va subrayado, el botón discreto lleva su ícono y no se subraya (desde el
+23-dic-2026), y siempre hay una pestaña marcada. Lo que se mueve responde a un
 toque: la portada no se anima sola. Lo revisa
 `sistema/herramientas/maqueta-y-requerimientos.test.mjs`, que abre cada
 pantalla y la compara con lo que pide cada requerimiento.
@@ -65,13 +66,67 @@ Arriba está la barra de la maqueta:
 
 | Quien busca trabajo | Quien contrata |
 |---|---|
-| Avisos, con la lista y el aviso lado a lado, que se busca por oficio y distrito | Inicio, con lo que hay por resolver |
-| Un aviso con su resumen, sus tareas y seis bloques | Mis avisos, en tabla, con su menú por fila y «Ver más avisos» |
-| Postular desde un panel, sin salir del aviso | Postulantes: lista y ficha, o columnas por etapa |
+| Avisos, en tarjetas, que se buscan por oficio y distrito | Inicio, con lo que hay por resolver |
+| Un aviso con sus opciones de pago al lado y lo demás debajo | Mis avisos, en tabla, con su menú por fila y «Ver más avisos» |
+| Postular desde un panel, sin salir del aviso | Quienes postulan: tabla sin nombres y, al abrir, la ficha; o columnas por etapa |
 | Mis postulaciones y cada una con su chat | Publicar en una pantalla, con el local y el aviso a la vista |
-| Mi camino, Guardados, Mi perfil y Mi cuenta | Mi gente, Mi negocio, Sus locales, Planes y pagos, Equipo |
+| Mi camino, Guardados, Mi perfil, Mi cuenta y Registre su negocio | Mi gente, Mi negocio, Sus locales, Planes y pagos, Equipo |
 | La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
-| | Registrar mi negocio y Corregir mi RUC |
+| | Registre su negocio, la misma pantalla, y Corregir mi RUC |
+
+## Las cuatro pantallas de primer nivel
+
+Inicio (la lista de trabajos), la ficha del trabajo, Registre su negocio y
+Quienes postulan siguen el lienzo «Talento: antes y después», como lo pide la
+ronda R36
+(`arquitectura/talento/rondas/r36-cinco-pantallas-de-primer-nivel/`). Si el
+lienzo y la especificación de R36 no dicen lo mismo, manda la especificación.
+
+Eran cinco. **Mi cuenta** salió de la ronda y conserva el diseño que ya está en
+producción: una columna angosta, una tarjeta por tema y sin portada (FA,
+2026-12-23, ronda R39). Quien busca trabajo ve ahí sus ajustes y «Escríbanos»,
+la tarjeta que R39 lleva a la web. Quien tiene un negocio ve las tarjetas de la
+web, en su orden y con sus textos, sin «Escríbanos» hasta que R39 lo sume. Un
+control es distinto: «Salir de su cuenta» es aquí un botón discreto, como pide
+EX-18, y en la web todavía es un enlace azul subrayado. Cuál queda lo elige FA.
+
+- **El armado:** la firma, la portada, el contenido y el pie comparten sus
+  bordes, con 960 px de contenido. La portada termina en la franja, separada del
+  cobalto por una línea de 2 px. «Volver», «Reportar este aviso» y los enlaces
+  del pie son botones discretos: su ícono y su palabra, sin relleno ni subrayado
+  (`C.discreto`). También «Salir de su cuenta», en Mi cuenta.
+- **Lo que esta maqueta ya tenía sigue:** la búsqueda, las señales y «Guardar»
+  de cada tarjeta, los bloques del aviso, el saludo de quien busca trabajo, y
+  las pestañas, las columnas y la ficha de Quienes postulan. También su menú,
+  que no es el del lienzo. El resumen del aviso y su turno se leen al abrirlo.
+- **Una sola pantalla para registrar un negocio** (`#abrir-negocio`, la
+  dirección de producción): el dibujo es el del lienzo, con sus dos grupos y la
+  vista previa, y lo que revisa y dice es lo de R29 (abajo, «El RUC dice la
+  verdad»). El distrito se elige de la lista. Al registrarlo se vuelve a Mi
+  cuenta, como en producción.
+- **Lo que decidió FA (22-dic-2026) y no está en el lienzo:** el título del
+  Inicio es «Encuentre gente para su negocio.», porque nada filtra ni avisa por
+  cercanía; el registro pide «Nombre de su negocio», no «Razón social»; Quienes
+  postulan dice a qué opción de pago postuló cada persona si el aviso tiene más
+  de una; y el botón de la portada lleva a «Para negocios» a quien no entró.
+- **Nadie sale con su nombre antes de abrir su postulación** (RF-TAL-10): ni en
+  la lista, ni en las columnas, ni en Novedades, ni al responder «No siguen».
+- **Páginas chicas a propósito:** la lista pública trae 6 trabajos
+  (`D.paginaDeTrabajos`) y Quienes postulan, 6 postulaciones
+  (`D.paginaDePostulaciones`), para que «Ver más» se vea con estos ejemplos.
+- **Los casos «con negocio»** se abren desde Pantallas: «Mi cuenta, con un
+  negocio», o con «Ver como», Rosa, en su menú.
+- **El menú de quien contrata** tiene cuatro enlaces y «Publicar» con su
+  palabra. Los planes están en la cuenta, como «Planes y pagos». En la barra
+  del teléfono, «Quienes postulan» dice «Postulan», porque no entra entero.
+- **En un teléfono angosto la cabecera muestra menos botones, nunca más
+  chicos.** Quien contrata abre su cuenta desde la barra de abajo en menos de
+  400 px. En menos de 360 px, todos, y quien contrata tampoco ve «Buscar».
+- **Responder a varias** alcanza solo a quien espera una respuesta: quien ya
+  está contratada o ya la recibió no lleva casilla (RF-TAL-12).
+
+Una diferencia queda a la vista: los títulos de la portada miden 48 px, el paso
+de la escala, no los 40 del lienzo.
 
 ## Buscar avisos por oficio y distrito, y ver todos los suyos
 
@@ -108,18 +163,19 @@ producción. Se llega por **Pantallas**:
 | Qué se ve | Cómo se llega |
 |---|---|
 | «Corregir mi RUC»: un campo, con el error junto a él | «Corregir mi RUC». Deja el negocio de Rosa recién registrado, sin avisos enviados y con un RUC equivocado |
-| El enlace «Corregir mi RUC» en Mi negocio | Después de lo anterior, en «Mi negocio». Se va al publicar el primer aviso |
+| «Corregir mi RUC» en Mi cuenta y en Mi negocio | Después de lo anterior, en «Volver a su cuenta» o en «Mi negocio». Se va al publicar el primer aviso |
 | Publicar con un RUC que no está en la lista de la SUNAT, con el enlace para corregirlo | «Publicar con un RUC que no figura» |
 | «Registre su negocio», con el RUC revisado al enviarlo | «Registrar mi negocio» |
 | El tope de negocios por cuenta | «Registrar con el tope de negocios», al enviarlo completo y con un RUC bien escrito |
-| «Razón social en la SUNAT» en el aviso y en la página del negocio | «Un aviso» (`#aviso-a1`) y «La página de un negocio». Con RUC de persona natural no sale: `#negocio-tornillo` |
+| «Razón social en la SUNAT», debajo del nombre, en el aviso y en la página del negocio | «Un aviso» (`#aviso-a1`) y «La página de un negocio». Con RUC de persona natural no sale: `#negocio-tornillo` |
 | «Quién es el negocio» en el primer aviso de una empresa | «La cola»: uno que todavía no llega y no se puede aprobar, uno que llegó y uno que no se pudo leer |
 
 Los RUC son inventados: `20000000117` es el de Rosa, `20000000125` ya es de
 otro negocio, `20000000192` no está en la lista y `20000000198` está mal
 escrito. El negocio recién registrado cambia solo el lado de Rosa, y sus sellos
 y sus novedades siguen siendo los de siempre. «Empezar de cero» le devuelve sus
-avisos.
+avisos. «Un aviso pausado por el RUC», en Pantallas, también: los necesita para
+mostrar uno pausado.
 
 ## El panel del equipo de Coddvisor
 

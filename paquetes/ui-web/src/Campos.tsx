@@ -4,13 +4,14 @@ import { areaDeTexto, campo, grupo, type PropsDeGrupo } from "@coddvisor/ui-rece
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { IconoAlerta, IconoEspera } from "./Iconos.tsx";
 
-interface Comunes {
+/** Lo que todo campo recibe. Lo usa también CampoConSugerencias, que vive en su archivo. */
+export interface Comunes {
   readonly etiqueta: ReactNode;
   readonly ayuda?: ReactNode;
   readonly error?: ReactNode;
 }
 
-function useDescripcion(ayuda: ReactNode, error: ReactNode) {
+export function useDescripcion(ayuda: ReactNode, error: ReactNode) {
   const id = useId();
   const idAyuda = ayuda ? `${id}-ayuda` : undefined;
   const idError = error ? `${id}-error` : undefined;
@@ -18,7 +19,7 @@ function useDescripcion(ayuda: ReactNode, error: ReactNode) {
   return { id, idAyuda, idError, describe };
 }
 
-function Pie({ idAyuda, ayuda, idError, error }: Record<string, ReactNode> & Comunes) {
+export function Pie({ idAyuda, ayuda, idError, error }: Record<string, ReactNode> & Comunes) {
   const s = campo();
   return (
     <>
@@ -41,9 +42,13 @@ export function CampoDeTexto({
   etiqueta,
   ayuda,
   error,
+  medida,
   ...resto
-}: Comunes & Omit<ComponentProps<"input">, "className" | "style" | "id">) {
-  const s = campo();
+}: Comunes & {
+  /** «identificador»: el número del contribuyente, el RUC. No se estira: su ancho dice cuántos números lleva. */
+  readonly medida?: "identificador";
+} & Omit<ComponentProps<"input">, "className" | "style" | "id">) {
+  const s = campo({ medida });
   const d = useDescripcion(ayuda, error);
   return (
     <div className={s.raiz()}>

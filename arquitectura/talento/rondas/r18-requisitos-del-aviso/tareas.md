@@ -16,6 +16,14 @@ T4 se compara con `main` y con las solicitudes abiertas quién más redefine
 `guardar_aviso`, `publicar_aviso`, `exponer_aviso`, `leer_caso` o
 `mi_postulacion`, y que CV184 a CV187 sigan libres.
 
+**La lista la comparte con R45** (cambio del 23-dic-2026, FA). Mi perfil ofrece
+«Lo que sabe hacer» con esta misma lista (`../r45-mi-perfil-como-la-maqueta/`), y
+la construye la ronda que llegue primero. Si es R45, trae las tablas
+`empleo.requisito` y `empleo.requisito_de_oficio`, la siembra del Perú y la ruta
+que las sirve: T4, T8 y T10 no las repiten. El nombre de cada requisito va en su
+tabla, no en el catálogo de textos, y cada uno dice si va en un perfil. En T2, «Lo que ya tiene» no sale de la maqueta: R45 la cambia por «Lo que
+sabe hacer».
+
 - [x] T1 Llevar a la maqueta el editor y la ficha con los tres grupos y «No
   pido nada en especial». Cumple: RF-TAL-30. Hecho cuando: las pruebas de la
   maqueta (`sistema/herramientas/maqueta-y-requerimientos.test.mjs`) pasan y

@@ -316,6 +316,15 @@ export const Toque = z
     toque: Codigo,
     motivo: Codigo.nullable(),
     version: z.number().int().min(1),
+    /**
+     * La entrevista que vio quien responde, con su versión, o null si no vio
+     * ninguna: responder desde Me interesa la cancela, y si cambió no se responde
+     * (RF-TAL-14). Quien no la manda dice que no vio ninguna.
+     */
+    entrevista: z
+      .object({ id: z.uuid(), version: z.number().int().min(1) })
+      .nullable()
+      .default(null),
   })
   .openapi("Toque");
 export type Toque = z.infer<typeof Toque>;

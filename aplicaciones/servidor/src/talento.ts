@@ -55,3 +55,13 @@ export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
   { metodo: "POST", camino: /^\/api\/talento\/entrevistas\// },
   { metodo: "POST", camino: /^\/api\/talento\/olvidarme$/ },
 ];
+
+/**
+ * Lo de la persona que sí compara quién es, si la pestaña lo dice: escribirle a
+ * Coddvisor (RF-TAL-47). Con otra cuenta abierta en otra pestaña, el mensaje
+ * saldría a nombre de otra persona y el equipo le respondería a ella. No compara
+ * el negocio: también quien tiene uno escribe como persona.
+ */
+export const DE_LA_PERSONA_CON_SU_CUENTA: readonly Ruta[] = [
+  { metodo: "POST", camino: /^\/api\/talento\/mensajes$/ },
+];

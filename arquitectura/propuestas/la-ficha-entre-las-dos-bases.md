@@ -117,6 +117,10 @@ ERP, con la sesión de la persona, y no llega por la ficha.
 
 ### 1. Qué le cree el ERP a una ficha
 
+> **Nota del 23-dic-2026.** Donde esta decisión pide volver a probar quién es al anotar la
+> app, se suma una espera de 48 horas antes de dar accesos
+> (`../funciones/2026-12-23-estrenar-el-segundo-paso/`).
+
 Quien tome el servidor de Talento puede escribir en el registro lo que quiera. Su ficha
 llegaría igual que siempre.
 

@@ -2749,7 +2749,10 @@ construirlo y decidió:
    curso. Se paga tocar dos veces algunas pantallas.
 2. **Entran las cinco pantallas del lienzo y sus piezas comunes** (la portada
    cobalto, el botón discreto, el sueldo grande). Las demás pantallas van en
-   otra ronda, cuando se vean y se aprueben sus dibujos.
+   otra ronda, cuando se vean y se aprueben sus dibujos. (Cambio del
+   23-dic-2026, decisión de FA: Mi cuenta sale de la ronda y conserva el diseño
+   que ya está en producción, sin portada. Quedan cuatro pantallas. Ver
+   `../rondas/r39-escribanos/`.)
 3. **No frena la apertura.** El diseño entra por partes. Se paga que las
    primeras personas puedan ver el diseño de hoy unas semanas.
 
@@ -2765,3 +2768,23 @@ dejó o tiene pendiente:
    negocios», los tres pasos se mudan ahí.
 6. **El botón de la ficha se llama «Postular».** El formulario no cambia por
    dentro; el panel lateral sigue siendo de R12.
+
+## Lo que se decidió el 23 de diciembre de 2026: el perfil a toques (R45)
+
+FA pidió que Mi perfil siga la maqueta navegable y decidió:
+
+1. **Entran el diseño y los datos que se eligen a toques:** estudios, experiencia,
+   trabajos anteriores, horarios, distritos y lo que sabe hacer. Los documentos, el
+   CV, las confirmaciones y el sueldo anterior van en otras rondas. Se descartó
+   hacer solo el diseño, que no le dice nada nuevo al negocio.
+2. **Postular pide lo mismo que hoy.** Todo lo nuevo es opcional.
+3. **«Lo que sabe hacer» usa la lista de requisitos de los avisos** (R18). El
+   negocio lee lo que la persona marcó, sin compararlo con el aviso.
+4. **La lista oficial de distritos se baja del INEI,** con el permiso de FA, y va
+   antes que esta ronda.
+5. **El consentimiento sube a la versión 2,** y la del abogado pasa a ser la 3. Él
+   recibe la lista de lo que ahora se envía y la revisa antes de abrir al público.
+6. **Lo que alguien ya escribió en «Dónde trabajó antes» se conserva** y viaja hasta
+   que lo quite.
+
+El plan: `../rondas/r45-mi-perfil-como-la-maqueta/`.

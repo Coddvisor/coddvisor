@@ -134,7 +134,8 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.corregir_identificador_tributario` | La dueña principal, con su negocio abierto (R29) | Con el candado de publicaciones del negocio: quien corrige dice qué RUC vio y, si el del negocio abierto ya no es ese, CV116 y no cambia nada, antes de mirar lo demás. Si nunca envió un aviso a publicar (`empleo.publicacion_usada`, que solo se anexa; CV114), llama a la de identidad y anota la operación. Repetida con su `op_id` se compara con lo que pidió esa vez (CV051). Desde ahí, publicar, anotar una consulta y saber si es persona jurídica solo creen en una consulta del RUC posterior a la corrección |
 | `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones. Retirar recibe lo que la persona vio (desde R8): si ya cambió, responde cómo está |
-| `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda. Desde Me interesa, cancela la entrevista vigente en la misma operación (desde R8). Lo que ya se lee cerrado no recibe respuesta (CV094) |
+| `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda. Desde Me interesa, cancela la entrevista vigente en la misma operación (desde R8), y solo la que vio quien responde: manda su id y su versión, o que no vio ninguna, y si cambió, CV076 (RF-TAL-14, 23-dic-2026). Lo que ya se lee cerrado no recibe respuesta (CV094) |
+| `empleo.celular_de_postulacion` (hasta el 23-dic-2026, `empleo.contacto_de_postulacion`, que queda solo para el servidor publicado y se quita en otra migración) | Un integrante con permiso para revisar | La que entrega el celular, con la entrevista aceptada y hasta las horas de la política. Dice hasta cuándo se puede ver y la hora en que lo entregó, para que la pantalla deje de mostrarlo a tiempo (RF-TAL-11, 23-dic-2026) |
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
 | `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección. La primera es por llamada, salvo el local verificado de una persona jurídica (CV170, CV171); se mira otra vez al aceptar, y si la marca dejó de valer, la persona no ve la dirección (`direccionPorRevisar`) |
 | `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con el segundo paso | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
@@ -233,6 +234,9 @@ Avisos: `POST /api/talento/avisos`, `PUT /api/talento/avisos/{id}`,
 muestran solo los avisos de los locales donde la cuenta publica o revisa hoy
 (`identidad.locales_con_permiso`): un vendedor no ve ninguno, ni los
 borradores, y un encargado, los de su local (R6).
+
+`GET /api/talento/para-publicar` dice lo que hay que saber antes de publicar
+(R40, abajo).
 
 Público: `GET /api/talento/publico/avisos` (por cursor; la función la marca
 para guardarse 60 segundos, pero hoy la puerta no la guarda en el borde: vea
@@ -571,7 +575,7 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   (`paquetes/base/pruebas/publicar-desde-lo-que-vio.test.ts`).
 - **La postulación propia.** Quien postuló y después se sumó al negocio no la
   lee ni la toca: `leer_postulaciones`, `responder`, `proponer_entrevista`,
-  `cancelar_entrevista_del_negocio`, `contacto_de_postulacion`,
+  `cancelar_entrevista_del_negocio`, `celular_de_postulacion`,
   `escribir_mensaje_del_negocio`, `mensajes_del_negocio` y
   `seguimiento_de_postulacion` responden CV093 (403,
   `talento.errores.postulacion_propia`) sin gastar una lectura (decisión 6 de
@@ -595,7 +599,7 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   pruebas: las tablas de `control`, que no tienen seguridad por fila.
 - **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las once puertas
   que leen lo de la persona como negocio (`leer_postulaciones`,
-  `postulaciones_del_aviso`, `lo_que_espera_al_negocio` (R30), `contacto_de_postulacion`, `responder`,
+  `postulaciones_del_aviso`, `lo_que_espera_al_negocio` (R30), `celular_de_postulacion`, `responder`,
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
   `proponer_entrevista`, `cancelar_entrevista_del_negocio`,
   `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
@@ -676,7 +680,7 @@ solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
   restaurar. Todo sale con 23514: si salta, una puerta tiene un error.
 - **Puertas.** `responder` rechaza lo que ya se lee cerrado (CV094, «La
   postulación ya terminó») y, desde Me interesa, cancela la entrevista
-  vigente con `empleo.cancelar_entrevista_por_el_negocio`, el mismo núcleo
+  vigente que vio quien responde (CV076 si cambió) con `empleo.cancelar_entrevista_por_el_negocio`, el mismo núcleo
   que `cancelar_entrevista_del_negocio`: una aceptada que todavía no ocurre
   cuenta como cancelación del negocio y puede llevarlo a la cola; una cuya
   hora pasó queda realizada. `retirar_postulacion(op_id, id, desde)`
@@ -802,6 +806,31 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
   la dirección y nunca envía nada; si ya postuló, la ficha lo dice y la hoja no
   se abre.
 
+## Lo que se sabe antes de publicar (R40, 23-dic-2026)
+
+Plan: `../talento/rondas/r40-el-aviso-se-arma-solo/`. No agrega tablas ni cambia
+la base.
+
+- **La ruta.** `GET /api/talento/para-publicar` entrega, para los locales donde
+  la persona publica, las publicaciones del mes (las del plan, las usadas y las
+  que quedan), los días que se ve un aviso y los parámetros del sueldo mínimo.
+  Los locales van en grupos de un mismo país y una misma fecha, porque el mes y
+  el mínimo son los del día del local, como en `empleo.publicar_aviso`. Sin
+  ningún local donde publicar, 403; sin negocio activo, 404. No se guarda en
+  caché.
+- **Si falta un parámetro**, el mínimo va vacío y lo demás sigue. La pantalla no
+  dice nada de él: vacío es «no se sabe», no «llega».
+- **El mínimo se calcula dos veces.** `revisarMinimo` (`dominio/minimo.ts`) lo
+  dice mientras el negocio escribe; `empleo.publicar_aviso` decide. Quien cambie
+  una cambia la otra: `aplicaciones/servidor/pruebas/minimo-antes-de-publicar.test.ts`
+  manda las mismas opciones a las dos y falla si no coinciden.
+- **Los puestos no pasan por la base.** Son datos de cada país
+  (`paquetes/paises/<país>/puestos.json`) que
+  `herramientas/puestos-de-paises.mjs` deja, uno por país, en la web de Talento.
+  Cada puesto nombra un oficio de `empleo.oficio`, y su prueba exige que esté
+  sembrado. Quien sume o retire un oficio revisa además esa lista: la prueba no
+  ve un oficio nuevo sin puestos ni uno que se desactivó.
+
 ## Los términos, aceptados (R21, 23-dic-2026)
 
 Plan: `../talento/rondas/r21-la-apertura/`, filas 4 a 9 y decisiones 6 a 9
@@ -844,6 +873,34 @@ textos del abogado.
   - que la prueba del registro (T98) ponga un tope a las fechas futuras: una
     versión cargada con el año equivocado no deja entrar otra antes que ella,
     ni retirada.
+
+## Mis avisos por grupos y por páginas (R43, 23-dic-2026)
+
+Plan: `../talento/rondas/r43-mis-avisos-como-la-maqueta/`. Falta su segunda
+solicitud: la frase y la barra de las publicaciones del mes.
+
+- **El grupo de cada aviso se decide una vez, en la consulta de la ruta.** De
+  ella salen la página y los cuatro números, en la misma sentencia, para que
+  cuadren. «Cerrados» trae lo cerrado y lo vencido, también un pausado vencido.
+  «Abiertos», todo lo demás: también el borrador, el que está en revisión y el
+  no publicado, aunque guarden la fecha vieja de cuando salieron.
+- **«Por vencer» es una política,** `talento.dias_por_vencer`, cinco de fábrica.
+  El servidor la lee por `empleo.dias_por_vencer`, que da solo ese valor. Los
+  días se cuentan por el calendario del local.
+- **Sin filtro en el pedido, el servidor elige:** los abiertos o, si no hay,
+  todos, y dice cuál. Los números van solo en la primera página.
+- **El total de quienes postularon copia la condición de
+  `empleo.la_ve_el_negocio`.** Llamarla por cada postulación duplicaba lo que
+  tarda la pantalla (de 0.3 a 0.6 segundos con 20 avisos de 500). Es la única
+  copia, y `lo-que-espera-al-negocio.test.ts` la compara con la lista en cada
+  forma de salir de ella.
+- **Lo que se está corrigiendo va en «Cerrados»** mientras la web no pregunte por
+  qué se cierra. R8 (T39) lo pasa a «Abiertos».
+- **La pantalla baja aparte** (`lista-de-mis-avisos.tsx`), como el editor: quien
+  busca trabajo no la descarga (RF-TAL-27). Cambiar de filtro lee sin salir de la
+  pantalla y no suma una visita.
+- **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
+  los abiertos hasta que recargue.
 
 ## Lo que no hace
 

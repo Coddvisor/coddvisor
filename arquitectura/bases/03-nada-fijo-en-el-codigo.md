@@ -26,6 +26,7 @@ programa en vez de cambiar un dato.
 | Un color, un tamaño de letra, un espacio                 | Un papel de `marca/colores.css` o una medida del sistema de diseño  |
 | El tiempo o la curva de un movimiento                    | Una medida de movimiento del sistema de diseño (`--duracion-presion`, `--curva-salida`) |
 | Un texto que lee la persona                              | El catálogo de textos, con su clave                                 |
+| El nombre de una opción de una lista de un país (un distrito, un nivel de estudios) | La lista del país, que lo trae junto con su código. No pesa en cada página, y una opción nueva no rompe una página ya abierta (cambio del 23-dic-2026, R45 de Talento) |
 | El símbolo «S/», el formato de un número o de una fecha  | `nucleo.moneda` y el formateador del idioma y país                  |
 | El id de una fila («la caja principal es tal»)           | Se busca por su código o por su rol; un id nunca se copia al código |
 | Una función nueva encendida solo para algunos            | Una bandera con anillos de liberación                               |
