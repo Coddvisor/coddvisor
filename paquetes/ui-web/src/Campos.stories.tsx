@@ -1,5 +1,6 @@
 // Los campos: con ayuda, con error, el selector, el área de texto, la casilla y los grupos.
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import {
   AreaDeTexto,
   CampoDeTexto,
@@ -75,4 +76,45 @@ export const UnaEleccion: StoryObj<typeof Eleccion> = {
   render: () => (
     <Eleccion leyenda="Elija una opción" name="opcion" opciones={OFICIOS} error="Elija una." />
   ),
+};
+export const PildorasDeOpciones: StoryObj<typeof Eleccion> = {
+  render: () => (
+    <Eleccion
+      forma="pildoras"
+      leyenda="Elija una opción"
+      name="opcion"
+      opciones={[
+        { valor: "1", texto: "Mañana, S/ 1,300 al mes" },
+        { valor: "2", texto: "Tarde, S/ 60 al día" },
+        {
+          valor: "3",
+          texto: "Fines de semana y feriados de 6 de la tarde a 2 de la mañana, S/ 80 al día",
+        },
+      ]}
+    />
+  ),
+};
+
+/** Lo elegido vale en el momento, sin un botón de guardar. */
+export const PildorasQueAvisan: StoryObj<typeof Eleccion> = {
+  render: function Historia() {
+    const [avisos, setAvisos] = useState<readonly string[]>(["dia"]);
+    return (
+      <>
+        <Eleccion
+          forma="pildoras"
+          leyenda="Qué quiere ver"
+          name="periodo"
+          elegida={avisos.at(-1) ?? null}
+          alElegir={(valor) => setAvisos((a) => [...a, valor])}
+          opciones={[
+            { valor: "dia", texto: "Hoy" },
+            { valor: "semana", texto: "Semana" },
+            { valor: "mes", texto: "Mes" },
+          ]}
+        />
+        <output>{avisos.join(", ")}</output>
+      </>
+    );
+  },
 };

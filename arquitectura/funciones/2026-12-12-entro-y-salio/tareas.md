@@ -20,8 +20,8 @@ Lo que esperan de afuera:
 - **Antes de T23:** la T6 de Gastos, con la constancia del contador asesor
   (D13 del plan).
 - **Antes de T34:** las T15 a T17 de Gastos (registrar y anular un pago).
-- **Antes de T40, T41 y T42:** la T9 de la caja, que pasa las pruebas del servidor a la
-  base del ERP.
+- **T40, T41 y T42** ya no esperan a la T9 de la caja: las pruebas del servidor del sistema
+  corren sobre la base del ERP desde el 23-dic-2026 (solicitud 690).
 - **Antes de T45:** las T25 a T27 de Gastos (sus componentes).
 - **Antes de T48:** la entrada nueva y «La web arranca».
 - **Antes de T60:** la sincronización y la app.
@@ -132,7 +132,7 @@ Entrega 2, las pantallas en la web:
   Hecho cuando: pasan «RF-DAT-01: ofrece Otra persona» y «RF-NEG-05: sin permiso no muestra el saldo».
 - [ ] T47 Los componentes de la línea de resumen, la marca de anotado después y el selector de día acotado. Cumple: RF-REP-07, RF-CAJ-11.
   Hecho cuando: sus pruebas de catálogo pasan y el selector no ofrece más días que la regla.
-- [ ] T48 La pantalla de quien vende: lo cobrado hoy, «Entró», «Salió» y lo que le deben, con su fila `inicio` en el catálogo del menú, como dice la fila S del plan, en la carpeta donde nazca ese catálogo. Necesita: T47. Cumple: RF-CAJ-06, RNF-POR-03.
+- [ ] T48 La pantalla de quien vende: lo cobrado hoy, «Entró», «Salió» y lo que le deben, con su fila `inicio` en el catálogo del menú, como dice la fila S del plan, en `migraciones-gestion/`. Necesita: T47. Cumple: RF-CAJ-06, RNF-POR-03.
   Hecho cuando: pasan «RF-CAJ-06: Entró es el único ámbar» y «RF-CAJ-06: la tarjeta de lo que le deben solo con permiso»; `herramientas/menu-de-fabrica.test.ts` pasa con la fila; y la prueba de «La web arranca» por fila (el `h1` y el título de la pestaña son el nombre de la fila) pasa en la pantalla.
 - [ ] T49 La hoja de «Entró» con «Una venta», su borrador y su `op_id`, pagada o fiada. Necesita: T45, T46, T48. Cumple: RF-CAJ-11, RF-VEN-13, RF-VEN-05, RF-VEN-07, RNF-DIS-02.
   Hecho cuando: pasan en Playwright «RF-VEN-13: S/ 25 en efectivo en 3 toques», «RF-VEN-05: solo salen los medios prendidos y el primero elegido», «RF-CAJ-11: Me debe con Rosa» y «RNF-DIS-02: tocar dos veces Guardar deja un solo registro».

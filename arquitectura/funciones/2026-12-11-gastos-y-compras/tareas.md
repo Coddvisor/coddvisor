@@ -11,9 +11,8 @@ la prueba que falla.
 Las migraciones van en `paquetes/base/migraciones-gestion/`, la base del ERP,
 salvo los seis permisos y lo que las puertas de tesorería leen de las cuentas y del
 país (T12), que van en `migraciones-comun/`. El plan lo dice en «En qué base vive».
-Antes de T20, y con ella T24, tiene que estar la T9 de la caja
-(`../2026-12-12-abrir-y-cerrar-la-caja/tareas.md`), que pasa las pruebas del servidor a la
-base del ERP.
+T20, y con ella T24, ya no esperan a la T9 de la caja: las pruebas del servidor del
+sistema corren sobre la base del ERP desde el 23-dic-2026 (solicitud 690).
 
 - [x] T1 Las páginas de `tesoreria`, `contabilidad` y `terceros` en `arquitectura/modulos/`, y la fila de tesorería en 05 con «nucleo, identidad, terceros, contabilidad». Cumple: RF-CAJ-08, RF-CON-01, RNF-PRI-01.
   Hecho cuando: las tres páginas dicen sus tablas, su puerta y de quién dependen, y `pnpm verificar` pasa. (hecha por FE, 2026-12-12)
@@ -83,5 +82,5 @@ base del ERP.
   Hecho cuando: Playwright, con el reloj fijo, cubre el alquiler de S/ 600 que se registra con un toque, que S/ 650 deja S/ 600 el mes siguiente, que el ayudante no lo ve, y cambiar y quitar un pago mensual.
 - [ ] T34 Crear una categoría propia: la puerta y la ruta `POST /api/tesoreria/categorias`, y en el formulario el cuadro «Añadir categoría» con su campo, y «Otros» con «Nombre de la nueva categoría (opcional)» y «Guardarla para los próximos pagos», los dos con el cursor adentro. Necesita: T13, T20, T30. Cumple: RF-CAJ-08, RNF-CFG-01, RF-NEG-05.
   Hecho cuando: pasan «al tocar Añadir categoría o Otros, el foco va al nombre», «la añadida queda elegida y el foco pasa al monto», «la nueva sale en los pagos siguientes, antes de Otros», «sin la casilla, el pago queda en Otros con lo escrito», «Ya existe la categoría «Pasajes». Selecciónela arriba.» sin contar mayúsculas ni tildes, «el mismo op_id deja una sola» y «el encargado y el ayudante solo especifican cuál», en la base y en Playwright.
-- [ ] T35 La fila `gastos_y_compras` del menú, sembrada en el catálogo de «La web arranca», en la carpeta donde nazca, como dice el plan, y declarada en el `registro.ts` de tesorería, y el recorrido completo. Necesita: T33, T34. Cumple: RNF-POR-03, RF-NEG-05, EX-29.
+- [ ] T35 La fila `gastos_y_compras` del menú, sembrada en el catálogo de «La web arranca», en `migraciones-gestion/`, como dice el plan, y declarada en el `registro.ts` de tesorería, y el recorrido completo. Necesita: T33, T34. Cumple: RNF-POR-03, RF-NEG-05, EX-29.
   Hecho cuando: pasa «Terminado cuando» de la especificación a 375 y 1280 px, en claro y en oscuro, axe no encuentra faltas AA, la pantalla se ve como el prototipo elegido y pesa unos 300 KiB de JavaScript; `herramientas/menu-de-fabrica.test.ts` pasa con la fila; la prueba de «La web arranca» por fila (el `h1` y el título de la pestaña son el nombre de la fila) pasa en `/gastos`; y el vendedor y el contador ven la fila, cada uno con su único permiso.

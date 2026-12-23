@@ -318,6 +318,23 @@ describe("RNF-SEG-01: /api del panel, encendida, va a gestion", () => {
       assert.equal((await m.pedir(new Request(`${APP}/entrar`))).status, 200);
     }
   });
+
+  // Revisión de seguridad de la solicitud 651 (22-dic-2026): con un salto de línea
+  // adentro, armar los encabezados para gestion lanzaba un TypeError, y el Worker
+  // caía en cada pedido a /api (en Node, también con una letra que no cabe en un
+  // byte). Cuenta como un secreto que falta.
+  it("RNF-SEG-01: con un secreto de gestion con algo que no es una letra visible de ASCII tampoco reenvía nada, y el Worker no cae", async () => {
+    for (const secreto of [`${SECRETO_DE_GESTION}\n${SECRETO_DE_GESTION}`, `${SECRETO_DE_GESTION}\u20ac`]) {
+      const m = encendida({ cambios: { [VARIABLES.secretoDeGestion]: secreto } });
+      const r = await m.pedir(new Request(`${APP}/api/negocios`, { headers: { accept: "application/json" } }));
+      assert.deepEqual(await problemaDe(r), { estado: 503, clave: ERRORES_DE_LA_WEB.sinServidor, tipo: TIPO_DEL_PROBLEMA });
+      assert.equal(m.funcion.length, 0);
+      const anotado = m.anotado.join("\n");
+      assert.ok(anotado.includes(VARIABLES.secretoDeGestion), anotado);
+      assert.ok(!anotado.includes(SECRETO_DE_GESTION), "el registro no lleva su valor");
+      assert.equal((await m.pedir(new Request(`${APP}/entrar`))).status, 200);
+    }
+  });
 });
 
 describe("RNF-DIS-03: cuando gestion no responde o el freno corta", () => {
@@ -359,8 +376,9 @@ describe("RNF-DIS-03: cuando gestion no responde o el freno corta", () => {
     }
   });
 
-  it("las dos claves de error son de la web, distintas entre sí, y no son las del JSON de la comunidad", () => {
-    assert.notEqual(ERRORES_DE_LA_WEB.sinServidor, ERRORES_DE_LA_WEB.demasiados);
-    for (const clave of Object.values(ERRORES_DE_LA_WEB)) assert.match(clave, /^[a-z]+\.errores\.[a-z_]+$/);
+  it("las claves de error son de la web, distintas entre sí, y no son las del JSON de la comunidad", () => {
+    const claves = Object.values(ERRORES_DE_LA_WEB);
+    assert.equal(new Set(claves).size, claves.length);
+    for (const clave of claves) assert.match(clave, /^[a-z]+\.errores\.[a-z_]+$/);
   });
 });

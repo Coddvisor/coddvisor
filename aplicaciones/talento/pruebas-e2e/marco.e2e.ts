@@ -29,8 +29,11 @@ const ANCHOS = [
 
 /** Las páginas a las que lleva el menú de cada lado, y las que nunca están en él. */
 const LADOS = {
-  visita: { lleva: ["/"], noLleva: ["/avisos", "/mis-postulaciones", "/equipo"] },
-  persona: { lleva: ["/", "/mis-postulaciones"], noLleva: ["/avisos", "/equipo"] },
+  visita: { lleva: ["/", "/para-negocios"], noLleva: ["/avisos", "/mis-postulaciones", "/equipo"] },
+  persona: {
+    lleva: ["/", "/mis-postulaciones"],
+    noLleva: ["/avisos", "/equipo", "/para-negocios"],
+  },
   negocio: { lleva: ["/avisos"], noLleva: ["/", "/mis-postulaciones", "/equipo"] },
   equipo: { lleva: ["/equipo"], noLleva: ["/avisos", "/mis-postulaciones"] },
 } as const;
@@ -143,6 +146,11 @@ test("RF-TAL-19, EX-26: la visita ve el menú de la visita, con una sola pestañ
 }) => {
   await revisarElMenu(page, { ruta: "/", lado: "visita", marcada: "/" }, "la visita");
   await revisarElMenu(page, { ruta: "/entrar", lado: "visita", marcada: "ninguna" }, "la visita");
+  await revisarElMenu(
+    page,
+    { ruta: "/para-negocios", lado: "visita", marcada: "/para-negocios" },
+    "la visita",
+  );
 });
 
 test("RF-TAL-19, EX-26: quien busca trabajo ve su menú, con una sola pestaña marcada", async ({

@@ -15,6 +15,8 @@ import { identificadoresPorPais } from "../src/identificadores.ts";
 
 export const ORIGEN = "https://talento.coddvisor.test";
 export const COOKIE = "__Host-coddvisor-talento";
+/** La que lleva cifrado lo que hace falta para terminar de entrar (R32). */
+export const COOKIE_DE_LA_ENTRADA = `${COOKIE}.oauth_state`;
 
 export const entornoDePrueba = (base = "postgres://no-se-usa"): Entorno => ({
   TALENTO_ORIGEN: ORIGEN,

@@ -17,13 +17,24 @@ export interface PropsDelPanelLateral {
   readonly cerrar: ReactNode;
   readonly alCerrar: () => void;
   readonly children: ReactNode;
+  /** Lo que queda al pie, a la vista mientras lo de arriba se corre. */
+  readonly pie?: ReactNode;
+  /** Mientras envía no se cierra: no se sabría si salió. */
+  readonly ocupado?: boolean;
 }
 
 export function PanelLateral({ abierto, ...resto }: PropsDelPanelLateral) {
   return abierto ? <Abierto {...resto} /> : null;
 }
 
-function Abierto({ titulo, cerrar, alCerrar, children }: Omit<PropsDelPanelLateral, "abierto">) {
+function Abierto({
+  titulo,
+  cerrar,
+  alCerrar,
+  children,
+  pie,
+  ocupado = false,
+}: Omit<PropsDelPanelLateral, "abierto">) {
   const ref = useRef<HTMLDialogElement>(null);
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const id = useId();
@@ -38,15 +49,24 @@ function Abierto({ titulo, cerrar, alCerrar, children }: Omit<PropsDelPanelLater
       if (quienAbrio?.isConnected) quienAbrio.focus();
     };
   }, []);
-  const s = panelLateral();
+  const s = panelLateral({ conPie: Boolean(pie) });
   return (
     <dialog
       ref={ref}
       aria-labelledby={id}
       className={s.raiz()}
       onCancel={(e) => {
+        // El Escape de un diálogo que está dentro del panel (una confirmación) es solo suyo.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
-        alCerrar();
+        if (!ocupado) alCerrar();
+      }}
+      // Con un segundo Escape seguido, el navegador lo cierra sin preguntar.
+      onClose={(e) => {
+        const d = e.currentTarget;
+        if (e.target !== d || d.open) return;
+        if (ocupado) d.showModal();
+        else alCerrar();
       }}
     >
       <div className={s.cabecera()}>
@@ -58,11 +78,12 @@ function Abierto({ titulo, cerrar, alCerrar, children }: Omit<PropsDelPanelLater
         >
           {titulo}
         </h2>
-        <Boton intent="enlace" onClick={alCerrar}>
+        <Boton intent="enlace" disabled={ocupado} onClick={alCerrar}>
           {cerrar}
         </Boton>
       </div>
       <div className={s.cuerpo()}>{children}</div>
+      {pie ? <div className={s.pie()}>{pie}</div> : null}
     </dialog>
   );
 }

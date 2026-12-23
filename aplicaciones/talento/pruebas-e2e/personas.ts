@@ -13,6 +13,13 @@ export const PERSONAS = {
   duenaPublicarLectura: { correo: "duena-de-solo-lectura@example.com", nombre: "Dueña de Prueba" },
   duenaPublicarMensajes: { correo: "duena-de-los-mensajes@example.com", nombre: "Dueña de Prueba" },
   duenaPublicarMuestra: { correo: "duena-de-la-muestra@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarMinimo: { correo: "duena-bajo-el-minimo@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarPildoras: { correo: "duena-de-las-pildoras@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarBajo: { correo: "duena-del-telefono-bajo@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarRevisar: {
+    correo: "duena-que-revisa-lo-escrito@example.com",
+    nombre: "Dueña de Prueba",
+  },
   duenaPublicarAncho: { correo: "duena-del-limite-1280@example.com", nombre: "Dueña de Prueba" },
   // R12, T78: Revisión de avisos (revision-de-avisos.e2e.ts): quien del equipo solo ve las cifras, quien no es
   // del equipo, y la dueña y quien revisa del caso que se decide.
@@ -268,8 +275,72 @@ export const PERSONAS = {
     correo: "persona-que-entra-mientras-guarda@example.com",
     nombre: "Persona de Prueba",
   },
+  // R12, solicitud 6b: el escenario otra vez, para Postulantes en la computadora (computadora.e2e.ts).
+  duenaPostulantes: { correo: "duena-de-postulantes@example.com", nombre: "Dueña de Prueba" },
+  equipoPostulantes: { correo: "equipo-de-postulantes@example.com", nombre: "Equipo de Prueba" },
+  enviadaPostulantes: {
+    correo: "persona-enviada-de-postulantes@example.com",
+    nombre: "Persona Enviada",
+  },
+  interesaPostulantes: {
+    correo: "persona-interesa-de-postulantes@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaPostulantes: {
+    correo: "persona-proxima-de-postulantes@example.com",
+    nombre: "Persona Proxima",
+  },
+  noSiguePostulantes: {
+    correo: "persona-no-sigue-de-postulantes@example.com",
+    nombre: "Persona No Sigue",
+  },
+  retiradaPostulantes: {
+    correo: "persona-retirada-de-postulantes@example.com",
+    nombre: "Persona Retirada",
+  },
+  // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
+  cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
+  // R35, RF-TAL-43: las que eligen cómo se ve Talento (apariencia.e2e.ts). Cada caso entra con la suya.
+  aparienciaElige: { correo: "persona-que-elige-oscuro@example.com", nombre: "Persona de Prueba" },
+  aparienciaDispositivo: {
+    correo: "persona-que-sigue-su-dispositivo@example.com",
+    nombre: "Persona de Prueba",
+  },
+  aparienciaOlvida: {
+    correo: "persona-que-elige-y-olvida@example.com",
+    nombre: "Persona de Prueba",
+  },
+  aparienciaSinGuardar: {
+    correo: "persona-que-no-puede-guardar@example.com",
+    nombre: "Persona de Prueba",
+  },
+  aparienciaDosPestanas: {
+    correo: "persona-con-dos-pestanas@example.com",
+    nombre: "Persona de Prueba",
+  },
   // R29, RF-TAL-02: la que escribe mal su RUC, lee el error junto al campo y lo corrige.
   rucMalEscrito: { correo: "duena-del-ruc-mal-escrito@example.com", nombre: "Dueña de Prueba" },
+  // R29, RF-TAL-02: la que corrige su RUC desde Mi cuenta, antes de enviar su primer aviso.
+  corrigeSuRuc: { correo: "duena-que-corrige-su-ruc@example.com", nombre: "Dueña de Prueba" },
   // R29, RF-TAL-02: la que ve el rótulo «Nombre de su negocio» al registrar.
   rotuloDelNegocio: { correo: "duena-del-rotulo@example.com", nombre: "Dueña de Prueba" },
+  // R30, RF-TAL-08: la que toca Postular sin cuenta y vuelve al mismo aviso.
+  duenaVolver: { correo: "duena-del-aviso-al-que-vuelve@example.com", nombre: "Dueña de Prueba" },
+  equipoVolver: {
+    correo: "equipo-del-aviso-al-que-vuelve@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  personaVolver: { correo: "persona-que-vuelve-al-aviso@example.com", nombre: "Persona de Prueba" },
+  // R30, RF-TAL-01: la que entra desde un enlace con una dirección en lugar del aviso.
+  enlaceMalo: { correo: "persona-del-enlace-malo@example.com", nombre: "Persona de Prueba" },
+  // R29, RF-TAL-02: la que ya abrió los negocios de su tope.
+  topeDeNegocios: { correo: "duena-con-tres-negocios@example.com", nombre: "Dueña de Prueba" },
+  // RF-TAL-10: «Atrás» tras entrar otra cuenta en otra pestaña (atras-tras-cambiar-de-cuenta.e2e.ts).
+  duenaAtras: { correo: "duena-de-atras@example.com", nombre: "Dueña de Prueba" },
+  equipoAtras: { correo: "equipo-de-atras@example.com", nombre: "Equipo de Prueba" },
+  enviadaAtras: { correo: "persona-enviada-de-atras@example.com", nombre: "Persona Enviada" },
+  interesaAtras: { correo: "persona-interesa-de-atras@example.com", nombre: "Persona Interesa" },
+  proximaAtras: { correo: "persona-proxima-de-atras@example.com", nombre: "Persona Proxima" },
+  noSigueAtras: { correo: "persona-no-sigue-de-atras@example.com", nombre: "Persona No Sigue" },
+  retiradaAtras: { correo: "persona-retirada-de-atras@example.com", nombre: "Persona Retirada" },
 } as const;

@@ -65,7 +65,7 @@ pilotos»). Las cuentas, los negocios y los accesos viven en la otra, la públic
 | Lo que la aplicación deja de leer directo (D18) | La del ERP lo de `ventas` y lo nuevo de `tesoreria`; las dos, si es una de las 9 tablas | `migraciones-gestion/`, y `migraciones-comun/` para una de las 9 |
 | `identidad.regla_prendida`, la pieza que lee la regla (D7) | Cada base tiene la suya | Una versión en `migraciones-talento-comunidad/` y otra en `migraciones-gestion/` |
 | Las reglas, las opciones, los motivos, las cuentas y los asientos del Perú (K, L y M) | La del ERP | Semilla: `paquetes/paises/pe/semillas-de-gestion.ts`, nunca `sembrarPeru` |
-| La fila `inicio` del menú (S) | La del ERP, junto con el catálogo del menú | La carpeta donde nazca ese catálogo, en la T5 de «La web arranca». Se propone `migraciones-gestion/` |
+| La fila `inicio` del menú (S) | La del ERP, junto con el catálogo del menú | `migraciones-gestion/`, donde nace ese catálogo con la T5 de «La web arranca» |
 
 **Ninguna operación cruza las dos bases.** La venta, su cobro, lo fiado, la caja,
 la clienta y el asiento viven todos en la del ERP: D6 sigue igual, cada puerta en
@@ -73,7 +73,8 @@ una sola transacción.
 
 **Qué espera.** Las tareas que crean tablas esperaban a que una migración pudiera
 decir su base (paso 7), y eso ya está hecho. Ninguna espera a la ficha para
-construirse: todo se prueba con la base de pruebas del ERP, y las rutas, con lo que trae la T9 de la caja. Llegar a una base real
+construirse: todo se prueba con la base de pruebas del ERP, también las rutas (las pruebas
+del servidor del sistema corren ahí desde la solicitud 690, del 23-dic-2026). Llegar a una base real
 espera al paso 11, y el primer piloto, a la ficha (pasos 12 y 13).
 
 ## Lo que se construye

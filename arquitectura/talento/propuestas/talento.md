@@ -264,6 +264,23 @@ Lo técnico:
 - Quitar la lista de invitados de la apertura cerrada (R9, decidido el
   10-dic-2026, abajo). La dirección será la del producto desde la primera publicación real de R9
   (A10): llevar talento.coddvisor.com al producto ya no es parte de abrir.
+- R34, cerrar no evita el retiro (`../rondas/r34-cerrar-no-evita-el-retiro/`,
+  aprobada por FA el 22-dic-2026): un negocio reportado no puede librarse del
+  corte de R28 cerrando su aviso antes de que el equipo decida. Sin esto, el
+  primer negocio que cierre a tiempo conserva los datos de quienes lo reportaron.
+- R32, la entrada no llena la base (`../rondas/r32-la-entrada-no-llena-la-base/`,
+  aprobada por FA el 22-dic-2026): empezar a entrar deja de escribir en la base
+  y tiene un tope de 30 veces por minuto por conexión. Sin esto, desde afuera se
+  puede llenar la base y dejar a Talento sin servicio. La regla de Cloudflare
+  que suma esa ronda es una capa más, no parte de este requisito.
+- Estrenar el segundo paso (RF-NEG-15,
+  `../../funciones/2026-12-23-estrenar-el-segundo-paso/`, a aprobar): anotar la app
+  de códigos pide probar otra vez quién es y espera antes de dar accesos, y el
+  equipo puede quitar una app que ya vale. Falta decidir también cómo comprueba el
+  equipo quién es una persona que no conoce. Sin esto, quien use la computadora que
+  una dueña dejó abierta anota su propio celular y ella pierde el suyo. (Se anota el
+  23-dic-2026. La solicitud Coddvisor/coddvisor#275 de R6 lo dejaba en esta lista y
+  no se había escrito.)
 
 Lo que se contrata y se decide (lo pide un administrador del repositorio):
 
@@ -2711,3 +2728,32 @@ Los casos: RF-TAL-16, RF-TAL-31 y RF-TAL-32.
    restaurar cancela las invitaciones pendientes. Queda fuera, como pregunta
    a la fundadora, el aviso que el equipo retiró después de la copia, que no
    quita datos ya dados.
+
+## Lo que se decidió el 22 de diciembre de 2026: cinco pantallas de primer nivel (R36)
+
+El 21-dic-2026 se dibujó cómo deberían verse cinco pantallas de la web real
+(Mi cuenta, Inicio, Ficha del trabajo, Quienes postulan y Registre su
+negocio): el lienzo «Talento: antes y después». El 22-dic-2026 FA pidió
+construirlo y decidió:
+
+1. **Va en su propia ronda, R36, encima de R12.** R12 termina como está. Se
+   descartó cambiar R12: obliga a rehacer su plan y frena lo que está en
+   curso. Se paga tocar dos veces algunas pantallas.
+2. **Entran las cinco pantallas del lienzo y sus piezas comunes** (la portada
+   cobalto, el botón discreto, el sueldo grande). Las demás pantallas van en
+   otra ronda, cuando se vean y se aprueben sus dibujos.
+3. **No frena la apertura.** El diseño entra por partes. Se paga que las
+   primeras personas puedan ver el diseño de hoy unas semanas.
+
+El plan: `../rondas/r36-cinco-pantallas-de-primer-nivel/`.
+
+Al planear, el mismo día, FA decidió tres puntos más, que cambian lo que R12
+dejó o tiene pendiente:
+
+4. **El Inicio en la computadora son tarjetas en dos columnas**, y cada una
+   abre la página del aviso. Se deshace «el aviso al lado» de R12; sus
+   pruebas se reescriben de página a página, sin borrar ninguna.
+5. **La portada del Inicio le habla al negocio.** Cuando R12 haga «Para
+   negocios», los tres pasos se mudan ahí.
+6. **El botón de la ficha se llama «Postular».** El formulario no cambia por
+   dentro; el panel lateral sigue siendo de R12.

@@ -199,6 +199,23 @@ export const PREFIJO_DE_LA_API = "/api/";
 export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
 
 /**
+ * Lo que atiende la comunidad: los métodos con que se piden sus páginas. Hoy
+ * el servicio solo tiene páginas para leer (comunidad-etapa-2.md, sección 3).
+ * Son los METODOS_DE_LA_COMUNIDAD del servicio
+ * (aplicaciones/servicio/comunidad/rutas.ts); una prueba exige que digan igual.
+ * A otro método, el Worker le responde lo mismo que el servicio (405, esta
+ * lista en `allow` y el aviso «no existe», AVISOS_DE_LA_COMUNIDAD.noExiste), sin
+ * leer el cuerpo, sin el freno y sin llamar a la función: el servicio lo
+ * rechazaría siempre (revisión de seguridad de la #651). Cuando el servicio
+ * tenga rutas que escriben (secciones 2 y 18), su método entra en las dos
+ * listas, y el Worker lo reenvía con su cuerpo, hasta
+ * LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido. La lista dice qué sabe atender el
+ * código, no dónde se puede escribir: abrir cada país sigue siendo una fila de
+ * comunidad.apertura (sección 3).
+ */
+export const METODOS_DE_LA_COMUNIDAD: readonly string[] = ["GET", "HEAD"];
+
+/**
  * Lo que la comunidad sirve de los archivos fijos, sin pasar por la función:
  * sus estilos, los colores y los logos. El resto de su dirección son páginas.
  */
@@ -311,14 +328,23 @@ export const HACIA_LA_ENTRADA: readonly string[] = ["/pronto", "/inicio"];
 /**
  * Los errores que pone el Worker en /api del panel con la web encendida. Van como
  * los del servidor (problem+json, TIPO_DEL_PROBLEMA), con la clave de su texto:
- * la web arma la frase desde su catálogo (paquetes/textos; las suma la tarea T10
- * de la-web-se-publica-sola, con su frase de usted).
+ * la web arma la frase desde su catálogo (paquetes/textos). Las dos primeras las
+ * suma la tarea T10 de la-web-se-publica-sola, con su frase de usted; la
+ * tercera ya está.
  */
 export const ERRORES_DE_LA_WEB = {
   /** La función gestion no respondió, respondió Supabase en su lugar, o el freno mismo falló. */
   sinServidor: "oficina.errores.sin_servidor",
   /** El freno por IP cortó. */
   demasiados: "oficina.errores.demasiados_pedidos",
+  /**
+   * El cuerpo pasa del tope (largoMaximoDelPedidoDeGestion) o se cortó a mitad:
+   * «revise los datos» (identidad.json), el mismo que da el servidor del sistema
+   * a un cuerpo de más de su tope. Una prueba de la raíz exige que sea la del
+   * servidor y que tenga su frase en el catálogo
+   * (herramientas/repartidor-de-talento.test.ts).
+   */
+  largo: "identidad.errores.datos_invalidos",
 } as const;
 
 /**
@@ -411,9 +437,11 @@ export const PREFIJO_DE_LAS_COOKIES = "__Host-coddvisor-";
 
 /**
  * Los avisos fijos de la comunidad: lo que ve quien lee cuando el Worker no trae
- * la página de la función, porque un freno cortó (demasiados) o porque el freno
- * o la función no respondieron, o respondió Supabase en su lugar (interno). Los
- * arma el despliegue con las páginas del servicio y el catálogo de textos
+ * la página de la función, porque un freno cortó (demasiados), porque el freno
+ * o la función no respondieron, o respondió Supabase en su lugar (interno), o
+ * porque pidió con un método que la comunidad no atiende (noExiste: la misma
+ * página que el servicio responde con su 405). Los arma el despliegue con las
+ * páginas del servicio y el catálogo de textos
  * (herramientas/repartidor/despliegue.ts), entre los archivos fijos de la
  * comunidad, y el Worker los sirve con el estado de lo que pasó. Si no están,
  * responde lo de siempre, en JSON.
@@ -421,6 +449,7 @@ export const PREFIJO_DE_LAS_COOKIES = "__Host-coddvisor-";
 export const AVISOS_DE_LA_COMUNIDAD = {
   demasiados: "/comunidad/avisos/demasiados",
   interno: "/comunidad/avisos/interno",
+  noExiste: "/comunidad/avisos/no-existe",
 } as const;
 
 /**
@@ -507,6 +536,12 @@ export const ERRORES = {
   sinCifrar: "origen",
   /** Una dirección que este Worker no atiende. Es el mismo que da la función a lo que no es una ruta. */
   noExiste: "no_existe",
+  /**
+   * Un método que la comunidad no atiende (METODOS_DE_LA_COMUNIDAD), cuando su
+   * aviso no está entre los archivos fijos. Es el mismo que da el servicio en
+   * /api a un método que una ruta no atiende.
+   */
+  metodo: "metodo",
   /** /api en la dirección del panel, desde que se retiró la entrada vieja (API_RETIRADA). */
   noDisponible: "no_disponible",
 } as const;
@@ -530,6 +565,14 @@ export const LIMITES_DEL_REPARTIDOR = {
    * (herramientas/repartidor-de-talento.test.ts).
    */
   largoMaximoDelPedidoDeTalento: 65_536,
+  /**
+   * El cuerpo más largo que se reenvía a la función gestion, en bytes: el mismo
+   * tope del servidor del sistema (LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA, en
+   * aplicaciones/servidor/src/sistema.ts, que dice por qué es más ancho que el de
+   * Talento), para que lo que el servidor no leería ni salga del Worker. Una
+   * prueba de la raíz los mantiene iguales (herramientas/repartidor-de-talento.test.ts).
+   */
+  largoMaximoDelPedidoDeGestion: 524_288,
   /** Cuántos segundos se le pide a la persona que espere cuando el freno corta. Es el periodo del freno. */
   esperaTrasElFrenoS: 60,
   /** El secreto compartido más corto que se acepta (43 caracteres son 32 bytes en base64url). */

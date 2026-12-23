@@ -1,8 +1,9 @@
 // El Worker y el servicio dicen lo mismo de la comunidad: son dos programas que
 // se despliegan aparte, y ninguno importa al otro (capas.json). Si uno cambia un
 // nombre y el otro no, la comunidad deja de llegar a sus páginas, sale como
-// texto en vez de página, o la memoria de Cloudflare arma una página por cada
-// enlace compartido. Esta prueba, fuera del producto, los pone lado a lado, y
+// texto en vez de página, la memoria de Cloudflare arma una página por cada
+// enlace compartido, o el Worker rechaza un método que el servicio ya atiende (o
+// le pasa uno que rechaza). Esta prueba, fuera del producto, los pone lado a lado, y
 // arma la cadena entera: el Worker de verdad, un «Supabase» que hace solo lo que
 // dice su documentación y las páginas de verdad del servicio, sobre la base en
 // memoria de sus pruebas.
@@ -13,13 +14,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import {
-  CAMINO_DE_LA_COPIA as COPIA_DEL_WORKER, RELOJ_DE_LA_COPIA as RELOJ_DEL_WORKER, ENCABEZADOS, LIMITES_DEL_REPARTIDOR, PARAMETROS_DE_LA_COMUNIDAD, parametrosDe, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_WORKER, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA,
+  CAMINO_DE_LA_COPIA as COPIA_DEL_WORKER, RELOJ_DE_LA_COPIA as RELOJ_DEL_WORKER, ENCABEZADOS, LIMITES_DEL_REPARTIDOR, METODOS_DE_LA_COMUNIDAD as METODOS_DEL_WORKER, PARAMETROS_DE_LA_COMUNIDAD, parametrosDe, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_WORKER, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA,
   repartir, SALIO_DE_LO_GUARDADO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_WORKER, VARIABLES, type EntornoDelRepartidor, type Guardado,
 } from "../../../aplicaciones/repartidor/publico.ts";
 import { CAMINOS, PARAMETROS } from "../../../aplicaciones/servicio/comunidad/paginas.ts";
 import { montarLaComunidad, ORIGENES_DE_PRUEBA, type MontajeDeLaComunidad } from "../../../aplicaciones/servicio/comunidad/pruebas/montaje.ts";
 import {
-  CAMINO_DE_LA_COPIA as COPIA_DEL_SERVICIO, ENCABEZADO_DEL_RELOJ, RELOJ_DE_LA_COPIA as RELOJ_DEL_SERVICIO, crearLaComunidad, ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS, PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_SERVICIO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_SERVICIO,
+  CAMINO_DE_LA_COPIA as COPIA_DEL_SERVICIO, ENCABEZADO_DEL_RELOJ, RELOJ_DE_LA_COPIA as RELOJ_DEL_SERVICIO, crearLaComunidad, ENCABEZADO_DEL_TIPO, LIMITES_DE_LAS_PAGINAS, METODOS_DE_LA_COMUNIDAD as METODOS_DEL_SERVICIO,
+  PREFIJO_DE_LA_COMUNIDAD as PREFIJO_DEL_SERVICIO, TIPOS_DE_LA_COMUNIDAD as TIPOS_DEL_SERVICIO,
 } from "../../../aplicaciones/servicio/comunidad/rutas.ts";
 import { COOKIES } from "../../../aplicaciones/servicio/rutas/http.ts";
 import { leerLaComunidad, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from "../../../aplicaciones/servicio/configuracion.ts";
@@ -34,6 +36,10 @@ describe("el Worker y el servicio, de acuerdo en la comunidad", () => {
   it("el camino de la copia de las guías que pide el reloj es el que atiende el servicio", () => {
     assert.equal(COPIA_DEL_WORKER, COPIA_DEL_SERVICIO);
     assert.deepEqual([ENCABEZADOS.reloj, RELOJ_DEL_WORKER], [ENCABEZADO_DEL_RELOJ, RELOJ_DEL_SERVICIO]);
+  });
+
+  it("los métodos que atiende la comunidad son los mismos, en el mismo orden: el Worker y el servicio dicen igual qué atienden", () => {
+    assert.deepEqual(METODOS_DEL_WORKER, METODOS_DEL_SERVICIO);
   });
 
   it("el tipo de lo que responde se dice con el mismo encabezado y los mismos nombres, y cada nombre es el mismo tipo", () => {
@@ -268,6 +274,39 @@ describe("la cadena entera: el Worker, Supabase y las páginas del servicio", ()
       assert.equal(lista, true, `${veredicto}\n${informado.join("\n")}`);
       // La página llegó una sola vez a la función: la segunda salió de lo guardado.
       assert.deepEqual(llamadas.filter((l) => l.endsWith(CAMINOS.espacios)), [`GET ${PREFIJO_DEL_SERVICIO}${CAMINOS.espacios}`]);
+    } finally {
+      await rm(carpeta, { recursive: true, force: true });
+    }
+  });
+
+  it("lo que la comunidad no atiende recibe del Worker, sin llegar a Supabase, la misma respuesta que antes le llegaba del servicio", async () => {
+    const carpeta = await mkdtemp(path.join(tmpdir(), "coddvisor-cadena-metodos-"));
+    try {
+      const armado = await leerLoArmado(await armarElDespliegue({
+        salida: carpeta, proyecto: new URL(FUNCION).hostname.split(".")[0] ?? "", region: "sa-east-1", panel: `https://${String(ENTORNO[VARIABLES.panel])}`, ...ORIGENES_DE_PRUEBA_DEL_ARMADO,
+      }));
+      const metodos = [...METODOS_DE_SUPABASE].filter((metodo) => !METODOS_DEL_WORKER.includes(metodo));
+      assert.ok(metodos.length > 0, "hay métodos que la comunidad no atiende");
+      for (const metodo of metodos) {
+        for (const camino of [CAMINOS.inicio, CAMINOS.espacios, `${CAMINOS.hilo}${hilo}`, `${CAMINOS.buscar}?q=yape`, CAMINOS.robots, "/no-es-ninguna-pagina"]) {
+          const lado = `${metodo} ${camino}`;
+          const pedir = (llamadas: string[], metodosDeLaComunidad?: readonly string[]): Promise<Response> =>
+            cloudflareDePrueba({ armado, conectadas: [COMUNIDAD], funcion: supabase(m.atender, llamadas), ...(metodosDeLaComunidad === undefined ? {} : { metodosDeLaComunidad }) })(
+              `https://${COMUNIDAD}${camino}`, { method: metodo, body: "{}" },
+            );
+          const llamadas: string[] = [];
+          const delWorker = await pedir(llamadas);
+          assert.deepEqual(llamadas, [], `${lado}: no llega a la función`);
+          // Como hasta hoy: el Worker se lo pasaba a la función, y el servicio respondía su 405.
+          const antes: string[] = [];
+          const delServicio = await pedir(antes, [...METODOS_DEL_WORKER, metodo]);
+          assert.deepEqual(antes, [`${metodo} ${PREFIJO_DEL_SERVICIO}${camino}`], `${lado}: antes llegaba`);
+          assert.equal(delServicio.status, 405, lado);
+          assert.equal(delWorker.status, delServicio.status, lado);
+          assert.deepEqual([...delWorker.headers].sort(), [...delServicio.headers].sort(), lado);
+          assert.equal(await delWorker.text(), await delServicio.text(), lado);
+        }
+      }
     } finally {
       await rm(carpeta, { recursive: true, force: true });
     }

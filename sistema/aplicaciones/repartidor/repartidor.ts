@@ -50,7 +50,10 @@
  *   se guarda igual que un GET y sale sin cuerpo. Si un freno corta, la función
  *   no responde o en su lugar responde Supabase con su propia falla
  *   (PRIMER_ESTADO_DE_FALLA o más, sin el tipo del servicio), quien lee ve un
- *   aviso fijo (AVISOS_DE_LA_COMUNIDAD), no un JSON.
+ *   aviso fijo (AVISOS_DE_LA_COMUNIDAD), no un JSON. A un método que la
+ *   comunidad no atiende (METODOS_DE_LA_COMUNIDAD, los mismos del servicio), el
+ *   Worker le responde lo mismo que el servicio, 405 con el aviso «no existe»,
+ *   antes de lo guardado y del freno: sin leer su cuerpo ni llamar a la función.
  *
  * - El reloj (un Cron Trigger, solo con la comunidad): cada 15 minutos le pide a
  *   la función, por POST, la copia de las preguntas de las guías
@@ -69,10 +72,11 @@
  *
  * Si falta algo de su configuración, no reenvía nada (503 «interno») y anota
  * qué falta, sin escribir ningún valor. Así un despliegue a medias no deja la
- * función sin el secreto ni manda pedidos a otra región. La dirección de la
- * comunidad es opcional: mal escrita, o igual a la del panel, la comunidad no se
- * atiende y el panel sigue, como hace el servicio con sus variables de la
- * comunidad (comunidad-etapa-2.md, sección 22).
+ * función sin el secreto ni manda pedidos a otra región. Un secreto con algo
+ * que no es una letra visible de ASCII cuenta como uno que falta
+ * (faltaDelSecreto). La dirección de la comunidad es opcional: mal escrita, o
+ * igual a la del panel, la comunidad no se atiende y el panel sigue, como hace el
+ * servicio con sus variables de la comunidad (comunidad-etapa-2.md, sección 22).
  *
  * Es código portátil (PO-01): solo Request, Response, Headers y fetch. Lo
  * propio de Cloudflare son las piezas de `env` que se describen abajo, la caché
@@ -81,7 +85,8 @@
  */
 import {
   API_RETIRADA, ARCHIVO_CON_HUELLA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
-  ENCABEZADOS_DE_LAS_CACHES, ENCABEZADOS_DE_SUPABASE, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
+  ENCABEZADOS_DE_LAS_CACHES, ENCABEZADOS_DE_SUPABASE, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, METODOS_DE_LA_COMUNIDAD, NO_SE_REENVIAN,
+  PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
   PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, REGION_DE_SUPABASE, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
   GUARDAR_CON_HUELLA, SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
@@ -134,7 +139,7 @@ export interface Configuracion {
 export interface Gestion {
   readonly funcion: URL;
   readonly region: string;
-  /** null si falta o es corto: entonces /api del panel responde que no se pudo, y las páginas de la web siguen. */
+  /** null si falta, es corto o lleva algo que no es una letra visible de ASCII: entonces /api del panel responde que no se pudo, y las páginas de la web siguen. */
   readonly secreto: string | null;
 }
 
@@ -159,9 +164,32 @@ const texto = (valor: unknown): string => (typeof valor === "string" ? valor.tri
 const REGION = /^[a-z]{2}-[a-z]+-[0-9]$/;
 // Un nombre de dirección, en minúsculas y con al menos un punto (comunidad.coddvisor.com).
 const NOMBRE_DE_DIRECCION = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+// Un secreto viaja en un encabezado (ENCABEZADOS.secreto): solo letras visibles de
+// ASCII, sin espacios, las mismas que pide para el suyo la función del motor
+// (REPARTIDOR_SECRETO, en aplicaciones/servidor/src/entorno.ts). Con un salto de
+// línea, un retorno de carro o un carácter nulo adentro, armar los encabezados
+// para la función lanzaba un TypeError en cada pedido (en Node, también con una
+// letra que no cabe en un byte). Con otras letras el encabezado sale, pero
+// ninguna función lo reconocería, y por una que no es de ASCII Cloudflare puede
+// escribir el valor entero en un aviso (maybeWarnIfBadHeaderString, en workerd).
+// Pasan los que genera el despliegue (32 bytes al azar en base64url) y, desde el
+// largo mínimo, todos los que acepta la función del servicio (base64, base64url o
+// hex).
+const LETRAS_DEL_SECRETO = /^[!-~]+$/;
 
 /** Si un texto es el nombre de una dirección, como lo pide la variable de la comunidad. */
 export const esNombreDeDireccion = (texto: string): boolean => NOMBRE_DE_DIRECCION.test(texto);
+
+/**
+ * Por qué no sirve el secreto de una variable, ya sin los espacios de los
+ * extremos, o null si sirve. Lo que devuelve va al registro: nombra la variable,
+ * nunca su valor.
+ */
+function faltaDelSecreto(variable: string, secreto: string): string | null {
+  if (secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto) return `${variable}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres`;
+  if (!LETRAS_DEL_SECRETO.test(secreto)) return `${variable}: lleva algo que no es una letra visible de ASCII, como un salto de línea, un espacio o una letra con tilde`;
+  return null;
+}
 
 /** Revisa el entorno. Las faltas nombran la variable, nunca su valor. */
 export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
@@ -180,9 +208,8 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
   if (!REGION.test(region)) faltas.push(`${VARIABLES.region}: falta, o no tiene la forma de una región (sa-east-1)`);
 
   const secreto = texto(env[VARIABLES.secreto]);
-  if (secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto) {
-    faltas.push(`${VARIABLES.secreto}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres`);
-  }
+  const sinSecreto = faltaDelSecreto(VARIABLES.secreto, secreto);
+  if (sinSecreto !== null) faltas.push(sinSecreto);
 
   const panel = texto(env[VARIABLES.panel]);
   if (!NOMBRE_DE_DIRECCION.test(panel)) faltas.push(`${VARIABLES.panel}: falta, o no es el nombre de una dirección (app.ejemplo.test)`);
@@ -257,9 +284,8 @@ export function leerEntornoDeTalento(env: EntornoDelRepartidor): LecturaDeTalent
   const region = texto(env[VARIABLES.regionDeTalento]);
   if (!REGION.test(region)) faltas.push(`${VARIABLES.regionDeTalento}: falta, o no tiene la forma de una región (sa-east-1)`);
   const secreto = texto(env[VARIABLES.secretoDeTalento]);
-  if (secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto) {
-    faltas.push(`${VARIABLES.secretoDeTalento}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres`);
-  }
+  const sinSecreto = faltaDelSecreto(VARIABLES.secretoDeTalento, secreto);
+  if (sinSecreto !== null) faltas.push(sinSecreto);
   const delPanel = VARIABLES_DEL_PANEL.filter((nombre) => estaPuesta(env, nombre));
   if (delPanel.length > 0) {
     faltas.push(`${VARIABLES.talento}: este Worker es de Talento y también trae variables del panel (${delPanel.join(", ")}): un Worker es de uno o del otro`);
@@ -299,7 +325,7 @@ function leerGestion(env: EntornoDelRepartidor): { readonly gestion: Gestion | n
   if (region !== "" && !REGION.test(region)) avisos.push(`${VARIABLES.regionDeGestion}: no tiene la forma de una región (sa-east-1), y la web nueva sigue apagada`);
   if (avisos.length > 0 || funcion === null) return { gestion: null, avisosDeLaWeb: avisos };
   const secreto = texto(env[VARIABLES.secretoDeGestion]);
-  return { gestion: { funcion, region, secreto: secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto ? null : secreto }, avisosDeLaWeb: [] };
+  return { gestion: { funcion, region, secreto: faltaDelSecreto(VARIABLES.secretoDeGestion, secreto) === null ? secreto : null }, avisosDeLaWeb: [] };
 }
 
 const SIN_GUARDAR = { "cache-control": "no-store", "content-type": "application/json; charset=utf-8" };
@@ -388,32 +414,38 @@ function conSeguridad(original: Response): Response {
 /**
  * El cuerpo del pedido, con el tope que se le pase: cada camino dice el suyo.
  * null si pasa del tope. Se lee por trozos y se corta apenas pasa: un largo
- * declarado falso o un cuerpo sin largo no llenan la memoria del Worker.
+ * declarado falso o un cuerpo sin largo no llenan la memoria del Worker. Cada
+ * trozo se copia apenas llega a un solo búfer, que crece al doble hasta el
+ * tope: lo que se retiene depende de los bytes que llegaron, no de cuántos
+ * trozos. Guardar cada trozo por separado, con trozos de un byte, ocupaba unas
+ * 200 veces el cuerpo (revisión de seguridad del 22-dic-2026). El búfer no se
+ * reserva por el largo declarado: quien pide podría declarar el tope y no
+ * mandar nada.
  */
-async function cuerpoConTope(pedido: Request, tope: number): Promise<ArrayBuffer | null> {
+async function cuerpoConTope(pedido: Request, tope: number): Promise<Uint8Array<ArrayBuffer> | null> {
   const declarado = Number(pedido.headers.get("content-length") ?? "0");
   if (Number.isFinite(declarado) && declarado > tope) return null;
-  if (pedido.body === null) return new ArrayBuffer(0);
+  if (pedido.body === null) return new Uint8Array(0);
   const lector = pedido.body.getReader();
-  const trozos: Uint8Array[] = [];
+  let cuerpo = new Uint8Array(0);
   let largo = 0;
   for (;;) {
     const { done, value } = await lector.read();
     if (done) break;
-    largo += value.byteLength;
-    if (largo > tope) {
+    const hasta = largo + value.byteLength;
+    if (hasta > tope) {
       await lector.cancel();
       return null;
     }
-    trozos.push(value);
+    if (hasta > cuerpo.byteLength) {
+      const mayor = new Uint8Array(Math.min(tope, Math.max(hasta, 2 * cuerpo.byteLength)));
+      mayor.set(cuerpo.subarray(0, largo));
+      cuerpo = mayor;
+    }
+    cuerpo.set(value, largo);
+    largo = hasta;
   }
-  const cuerpo = new Uint8Array(largo);
-  let desde = 0;
-  for (const trozo of trozos) {
-    cuerpo.set(trozo, desde);
-    desde += trozo.byteLength;
-  }
-  return cuerpo.buffer;
+  return cuerpo.subarray(0, largo);
 }
 
 /** Pregunta a un freno sin dejar que su falla tumbe al Worker: null si el freno falló. */
@@ -446,7 +478,7 @@ type Destino = Pick<Configuracion, "funcion" | "region" | "secreto">;
  * página), y `metodo` el método con que se pide (en la comunidad, un HEAD se
  * pide como GET).
  */
-function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo: string, pedida: URL, metodo: string, cuerpo: ArrayBuffer | null): Request {
+function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo: string, pedida: URL, metodo: string, cuerpo: Uint8Array<ArrayBuffer> | null): Request {
   // «manual»: una redirección del servicio (303 a Google, a una página) la sigue el navegador, no el Worker.
   return new Request(direccionEnLaFuncion(configuracion.funcion, pedida, prefijo), {
     method: metodo,
@@ -469,6 +501,13 @@ export interface OpcionesDelRepartidor {
   readonly pedirALaFuncion?: (pedido: Request) => Promise<Response>;
   /** Donde se guardan las páginas de la comunidad que son iguales para todos. Sin él, no se guarda nada. */
   readonly guardado?: Guardado;
+  /**
+   * Los métodos que atiende la comunidad. Por omisión, METODOS_DE_LA_COMUNIDAD,
+   * los mismos del servicio; el Worker de Cloudflare no pone otros. Las pruebas
+   * ponen otros para probar lo que hará el Worker cuando el servicio tenga
+   * rutas que escriben: reenviar el cuerpo con su tope.
+   */
+  readonly metodosDeLaComunidad?: readonly string[];
   /**
    * El contexto del pedido: con él, lo que se guarda se guarda después de
    * responder, como en el ejemplo de la Cache API
@@ -705,6 +744,13 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   }
   // La copia de las guías la pide solo el reloj (pedirLaCopia): desde afuera no existe.
   if (direccion.pathname === CAMINO_DE_LA_COPIA) return deLaComunidad(new Response(null, { status: 404, headers: { "cache-control": "no-store" } }));
+  // Lo que la comunidad no atiende, el servicio lo rechaza siempre: el Worker responde
+  // lo mismo que él (405, lo que sí atiende y la página «no existe»), sin leer el
+  // cuerpo, sin el freno y sin llamar a la función (revisión de seguridad de la #651).
+  const metodos = opciones.metodosDeLaComunidad ?? METODOS_DE_LA_COMUNIDAD;
+  if (!metodos.includes(pedido.method)) {
+    return await avisoDeLaComunidad(pedido, configuracion.paginas, "noExiste", 405, ERRORES.metodo, opciones.anotar, { allow: metodos.join(", ") });
+  }
 
   const normal = direccionDeLaComunidad(direccion);
   // Lo guardado se busca por la dirección sola, con solo lo que cambia la página:
@@ -738,7 +784,7 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   const metodo = pedido.method === "HEAD" ? "GET" : pedido.method;
   // El cuerpo se lee hasta su tope, y solo su lectura se atrapa: si quien pidió
   // cortó el envío a mitad, no tumba al Worker, como en Talento.
-  let cuerpo: ArrayBuffer | null = null;
+  let cuerpo: Uint8Array<ArrayBuffer> | null = null;
   if (metodo !== "GET") {
     try {
       cuerpo = await cuerpoConTope(pedido, LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido);
@@ -1155,7 +1201,7 @@ const esenciaDelTipo = (respuesta: Response): string => (respuesta.headers.get("
  * sale al navegador) es lo mismo y vive en apiDeUnaFuncion.
  */
 interface DestinoDeLaApi {
-  /** La función, su región y su secreto: null si el secreto falta o es corto, y entonces /api responde que no se pudo. */
+  /** La función, su región y su secreto: null si el secreto falta, es corto o lleva algo que no es una letra visible de ASCII, y entonces /api responde que no se pudo. */
   readonly funcion: URL;
   readonly region: string;
   readonly secreto: string | null;
@@ -1176,16 +1222,27 @@ interface DestinoDeLaApi {
   /**
    * El cuerpo más largo que se reenvía, en bytes, con la clave de texto de lo
    * que responde si pasa: el cuerpo se lee hasta ahí y lo que pasa no llega a la
-   * función. null: el cuerpo pasa tal cual, sin leerlo.
+   * función. Toda /api tiene el suyo, el de su servidor: ninguna pasa el cuerpo
+   * sin leerlo.
    */
-  readonly tope: { readonly largo: number; readonly clave: string } | null;
+  readonly tope: { readonly largo: number; readonly clave: string };
 }
 
-/** Quita de lo que responde una función lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE): en /api de gestion y de Talento, y en la comunidad (deLaComunidad). */
-function quitarLoDeSupabase(encabezados: Headers): void {
+/**
+ * Si un encabezado es de lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE), por
+ * su nombre, escrito como sea. La misma regla la usa «Comprobar» para ver que no
+ * sale por la comunidad.
+ */
+export function esDeSupabase(nombre: string): boolean {
   const { comienzos, nombres } = ENCABEZADOS_DE_SUPABASE;
+  const enMinusculas = nombre.toLowerCase();
+  return nombres.includes(enMinusculas) || comienzos.some((comienzo) => enMinusculas.startsWith(comienzo));
+}
+
+/** Quita de lo que responde una función lo que agrega Supabase (esDeSupabase): en /api de gestion y de Talento, y en la comunidad (deLaComunidad). */
+function quitarLoDeSupabase(encabezados: Headers): void {
   for (const nombre of [...encabezados.keys()]) {
-    if (nombres.includes(nombre) || comienzos.some((comienzo) => nombre.startsWith(comienzo))) encabezados.delete(nombre);
+    if (esDeSupabase(nombre)) encabezados.delete(nombre);
   }
 }
 
@@ -1193,7 +1250,7 @@ function quitarLoDeSupabase(encabezados: Headers): void {
  * /api de una web con la función de Supabase que la atiende: solo por https (si
  * no, a la misma dirección por https, sin leer nada), con el freno por IP de /api,
  * a la función con su región, la IP de la persona, su propio secreto y el cuerpo
- * hasta su tope, si lo tiene. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
+ * hasta su tope. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
  * sin lo que agrega Supabase y sin las cookies que el navegador rechazaría. Si
  * el freno corta, el cuerpo pasa del tope o no se puede leer, el freno o la
  * función no responden, o responde Supabase en su lugar con su propia falla
@@ -1209,7 +1266,7 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   }
   const secreto = destino.secreto;
   if (secreto === null) {
-    anotar(`${destino.variableDelSecreto}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres: /api ${destino.lugar} no llega a ${destino.nombre}.`);
+    anotar(`${destino.variableDelSecreto}: falta, tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres o lleva algo que no es una letra visible de ASCII: /api ${destino.lugar} no llega a ${destino.nombre}.`);
     return error(503, destino.errores.sinServidor);
   }
   if (destino.otroSecreto !== null && secreto === destino.otroSecreto.valor) {
@@ -1223,31 +1280,27 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   // La consulta va entera, menos el parámetro con que Supabase deja elegir la región.
   const pedida = new URL(direccion.href);
   for (const nombre of [...pedida.searchParams.keys()]) if (nombre.toLowerCase() === PARAMETRO_DE_LA_REGION.toLowerCase()) pedida.searchParams.delete(nombre);
-  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. Con
-  // tope, el cuerpo se lee hasta su largo y lo que pasa no sale del Worker; sin
-  // tope, pasa tal cual, sin leerlo.
+  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. El
+  // cuerpo se lee hasta su tope, y lo que pasa no sale del Worker.
   const esHead = pedido.method === "HEAD";
   const conCuerpo = pedido.method !== "GET" && !esHead && pedido.body !== null;
-  let cuerpo: { readonly body?: RequestInit["body"]; readonly duplex?: "half" } = {};
-  if (conCuerpo && destino.tope === null) cuerpo = { body: pedido.body, duplex: "half" };
-  if (conCuerpo && destino.tope !== null) {
-    let leido: ArrayBuffer | null;
+  let cuerpo: Uint8Array<ArrayBuffer> | null = null;
+  if (conCuerpo) {
     try {
-      leido = await cuerpoConTope(pedido, destino.tope.largo);
+      cuerpo = await cuerpoConTope(pedido, destino.tope.largo);
     } catch (falla) {
       // Quien pidió cortó el envío a mitad: no tumba al Worker.
       anotar(`El cuerpo de un pedido ${destino.lugar} no se pudo leer: ${nombreDelError(falla)}`);
       return error(400, destino.tope.clave);
     }
-    if (leido === null) return error(413, destino.tope.clave);
-    cuerpo = { body: leido };
+    if (cuerpo === null) return error(413, destino.tope.clave);
   }
   const reenviado = new Request(direccionEnLaFuncion(destino.funcion, pedida), {
     method: esHead ? "GET" : pedido.method,
     headers: encabezadosParaLaFuncion(pedido, { funcion: destino.funcion, region: destino.region, secreto }, ip),
     redirect: "manual",
-    ...cuerpo,
-  } as RequestInit);
+    ...(cuerpo === null ? {} : { body: cuerpo }),
+  });
   let respuesta: Response;
   try {
     respuesta = await pedirALaFuncion(reenviado);
@@ -1287,10 +1340,10 @@ function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Ge
     nombre: "gestion", lugar: "del panel", variableDelSecreto: VARIABLES.secretoDeGestion,
     funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto,
     otroSecreto: { variable: VARIABLES.secreto, valor: configuracion.secreto },
-    // Sin tope todavía: el servidor del sistema tampoco tiene el suyo, y ordenar
-    // los medios de cobro admite hasta 10 000 identificadores (unos 380 KB), más
-    // que el tope de Talento. Su tope llega en su propia solicitud.
-    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {}, tope: null,
+    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {},
+    // El tope del servidor del sistema, más ancho que el de Talento: por qué, en
+    // LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA (aplicaciones/servidor/src/sistema.ts).
+    tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeGestion, clave: ERRORES_DE_LA_WEB.largo },
   }, anotar, pedirALaFuncion);
 }
 

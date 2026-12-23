@@ -8,7 +8,7 @@ busca:
   - cómo contar experiencia de trabajo informal
 publico: persona
 ruta: /talento/guias/referencia-y-experiencia-sin-trabajo-formal/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: "2026-12-21"
 cierto_hasta: "2027-12-31, o antes si cambia alguna de las guías o herramientas que enlaza"
@@ -43,9 +43,9 @@ Use este molde: **qué hacía, cada cuánto y desde cuándo, y qué cuidaba.**
 | Lo que se suele decir | Lo que conviene contar |
 |---|---|
 | «Ayudaba en la tienda» | «Atendí la bodega de mi familia los fines de semana durante un año: cobraba, daba vuelto y avisaba lo que faltaba.» |
-| «Cocinaba a veces» | «Preparé y serví almuerzos en actividades del barrio. Me encargaba de picar y dejar limpio.» |
-| «Vendía cositas» | «Vendí postres por WhatsApp: tomaba pedidos, anotaba pagos y los entregaba a la hora.» |
-| «Hacía mandados» | «Entregué pedidos en bicicleta en mi distrito y llevaba la cuenta de lo cobrado.» |
+| «Cocinaba a veces» | «Preparé y serví almuerzos en actividades del barrio una vez al mes durante un año. Me encargaba de picar y dejar limpio.» |
+| «Vendía cositas» | «Vendí postres por WhatsApp los fines de semana durante seis meses: tomaba pedidos, anotaba pagos y los entregaba a la hora.» |
+| «Hacía mandados» | «Entregué pedidos en bicicleta en mi distrito tres tardes por semana durante un año y llevaba la cuenta de lo cobrado.» |
 | «Limpiaba» | «Limpié un local dos veces por semana durante seis meses: pisos, baños y vitrinas.» |
 
 Diga solo lo que pueda explicar si le preguntan. No escriba «trabajé en una empresa» si era ayuda en casa, ni ponga un cargo que no tuvo.
@@ -80,7 +80,7 @@ En su CV (la hoja donde cuenta qué sabe hacer) use un título claro, como «Lo 
 
 Si prefiere [el CV sin cuenta](/herramientas/cv-sin-cuenta/), tome en cuenta que esa herramienta no pone referencias ni deja cambiar los títulos: entregue la referencia cuando se la pidan.
 
-En la hoja que arme usted, la referencia va debajo:
+En la hoja que arme usted, la referencia va al final, así:
 
 > [Nombre y apellido], a quien ayudé en [dónde], [celular].
 
@@ -90,7 +90,7 @@ En la entrevista, cuente un caso corto: qué pasó, qué hizo usted y cómo term
 
 > «Un sábado llegaron varios pedidos juntos. Los anoté en orden, avisé cuánto iba a demorar cada uno y entregué todos.»
 
-Puede ensayarlo en [prepare su entrevista](/herramientas/prepare-su-entrevista/).
+Puede ensayarlo en [Practique su entrevista](/herramientas/prepare-su-entrevista/).
 
 ## Si no encuentra a nadie
 

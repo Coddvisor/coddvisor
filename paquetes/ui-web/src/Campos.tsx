@@ -243,13 +243,20 @@ function Grupo({
   ayuda,
   error,
   elegidas,
+  alElegir,
   forma,
-}: DelGrupo & { tipo: "checkbox" | "radio"; elegidas: readonly string[] } & PropsDeGrupo) {
+}: DelGrupo & {
+  tipo: "checkbox" | "radio";
+  elegidas: readonly string[];
+  alElegir?: ((valor: string) => void) | undefined;
+} & PropsDeGrupo) {
   const s = grupo({ forma });
   const d = useDescripcion(ayuda, error);
   return (
     <fieldset className={s.raiz()} aria-describedby={d.describe}>
       <legend className={s.leyenda()}>{leyenda}</legend>
+      {/* Las píldoras ocupan mucho alto: su error va antes de ellas, junto a la primera, que toma el foco. */}
+      {forma === "pildoras" ? <PieDelGrupo idError={d.idError} error={error} /> : null}
       <div className={s.opciones()}>
         {opciones.map((o, i) => (
           <label key={o.valor} htmlFor={`${d.id}-${i}`} className={s.fila()}>
@@ -258,7 +265,12 @@ function Grupo({
               id={`${d.id}-${i}`}
               name={name}
               value={o.valor}
-              defaultChecked={elegidas.includes(o.valor)}
+              {...(alElegir
+                ? {
+                    checked: elegidas.includes(o.valor),
+                    onChange: () => alElegir(o.valor),
+                  }
+                : { defaultChecked: elegidas.includes(o.valor) })}
               aria-invalid={error ? true : undefined}
               className={s.control()}
             />
@@ -266,7 +278,12 @@ function Grupo({
           </label>
         ))}
       </div>
-      <PieDelGrupo idAyuda={d.idAyuda} ayuda={ayuda} idError={d.idError} error={error} />
+      <PieDelGrupo
+        idAyuda={d.idAyuda}
+        ayuda={ayuda}
+        idError={d.idError}
+        error={forma === "pildoras" ? undefined : error}
+      />
     </fieldset>
   );
 }
@@ -282,7 +299,17 @@ export function GrupoDeCasillas({
   return <Grupo tipo="checkbox" elegidas={elegidas} {...resto} />;
 }
 
-/** Elegir una sola de pocas opciones a la vista (una opción del aviso, un motivo). */
-export function Eleccion({ elegida, ...resto }: DelGrupo & { readonly elegida?: string | null }) {
+/**
+ * Elegir una sola de pocas opciones a la vista (una opción del aviso, un motivo). En un formulario, `elegida` es la
+ * que viene marcada y el envío trae la que quede. Con `alElegir`, lo elegido vale en el momento: avisa cada cambio y
+ * muestra siempre la `elegida` que se le dice.
+ */
+export function Eleccion({
+  elegida,
+  ...resto
+}: DelGrupo & {
+  readonly elegida?: string | null;
+  readonly alElegir?: (valor: string) => void;
+} & PropsDeGrupo) {
   return <Grupo tipo="radio" elegidas={elegida ? [elegida] : []} {...resto} />;
 }

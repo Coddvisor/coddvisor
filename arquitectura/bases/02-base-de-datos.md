@@ -81,11 +81,14 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   firmado el contexto con que se abrió. Sin negocio firmado no abre (CV098).
 - `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
   mientras está abierta la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`). La abren solo cuatro puertas, las de
+  (`nucleo.abrir_puerta_sin_negocio`). La abren solo cinco puertas, las de
   la lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
-  olvidar a una persona, anonimizar lo vencido y las cifras del equipo de
-  Coddvisor, que solo suman las postulaciones de todos los negocios y nunca
-  devuelven una fila, un nombre ni un id (R13, RF-TAL-24).
+  olvidar a una persona, anonimizar lo vencido, el trabajo que revisa el RUC
+  y las cifras del equipo de Coddvisor. El trabajo del RUC busca los negocios
+  con alguien en Me interesa y devuelve solo ids de negocios (R8,
+  RF-TAL-23). Las cifras solo suman las postulaciones de todos los negocios y
+  nunca devuelven una fila, un nombre ni un id (R13, RF-TAL-24). (Cambio del
+  22-dic-2026: antes eran cuatro; faltaba la del RUC.)
 
 Una puerta de la persona empieza sin nada escrito en la puerta (CV099): con
 una puerta abierta y no cerrada, olvidar o retirar no vería lo de la persona y
@@ -501,6 +504,13 @@ segundo paso lo mira solo si `da_acceso` y el permiso es grave. Cuántas horas
 vale el segundo paso, cuántos códigos equivocados aguanta y cuántos minutos se
 bloquea son datos de `identidad.regla` (para el equipo, los de su fila). Lo de
 arriba (aal2, CV224) es del sistema de `sistema/`.
+
+**Lo que falta en el monorepo nuevo.** La fase 2, que en `sistema/` va antes de
+cualquier ruta que invite, no se cumplió al sumar estas rutas: anotar la primera app
+pide solo una sesión abierta, y no está construido cómo quitar una app que ya vale. Lo
+cerrará RF-NEG-15 si se aprueba y se construye
+(`../funciones/2026-12-23-estrenar-el-segundo-paso/`). Deja fuera, a propósito, los
+códigos de respaldo. (Nota del 23-dic-2026.)
 
 ## Las puertas de la comunidad
 
@@ -1604,9 +1614,11 @@ de Talento. Cambio del 20-dic-2026, D7: antes había una sola foto.)
 Las dos fotos se comparan entre sí (`paquetes/base/deriva.ts`). Lo común, lo
 de las cuentas y las 9 tablas del ERP que esperan en la base pública al paso
 11 dicen lo mismo en las dos, salvo una lista cerrada con su porqué
-(`DERIVA_PERMITIDA`, BD-14): hoy `nucleo.rol_de_puertas`, y el catálogo de
+(`DERIVA_PERMITIDA`, BD-14): hoy `nucleo.rol_de_puertas`, el catálogo de
 distritos `nucleo.division_territorial` con la función de su disparador, que
-llegaron en una migración de Talento unida antes del paso 7. El disparador que
+llegaron en una migración de Talento unida antes del paso 7, y lo de R29 de
+Talento (el tope de negocios, la corrección del identificador y la razón
+social del padrón). El disparador que
 ejecuta una función de esa lista no hace derivar la tabla donde vive; lo demás
 de esa tabla se sigue comparando. Los roles de una sola base (`ROLES` de
 `paquetes/base/destinos.ts`, con su dueño) y sus permisos no cuentan como
@@ -1618,7 +1630,8 @@ carpeta de una sola, y la otra base no lo va a recibir
 en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
 el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
 (Cambio del 20-dic-2026, D7. Cambio del 21-dic-2026: el catálogo de distritos
-y la regla del disparador, al traer a `main` la migración de distritos.)
+y la regla del disparador, al traer a `main` la migración de distritos. Cambio
+del 22-dic-2026: lo de R29.)
 
 Una migración nueva va después de todas las que `main` ya tiene selladas en
 cada base que la recibe: la fecha y hora de su nombre es posterior a la de la
@@ -1894,6 +1907,18 @@ de una. La copia propia de cada noche (por construir) no debe llevar sus datos; 
 copia diaria del proveedor sí los incluye. Su porqué está en el plan de
 R9, decisiones 7, 8 y 10. Pendiente de la aprobación de un administrador.
 
+Con R29 de Talento (22-dic-2026) entra a la lista de control
+`control.correccion_del_identificador`: cada corrección del identificador de
+un negocio, con quién, cuándo, el anterior y el nuevo (los dos `[personal]`).
+Solo se anexa. Una consulta anterior a la última corrección no vale para
+publicar. Vive solo en la base pública. El rol `coddvisor_padron` pide además
+los identificadores de las empresas con negocio y anota su razón social, por
+dos funciones; nunca los de una persona natural. El tope de negocios que abre
+una cuenta es una fila de `identidad.regla`, así que la versión de
+`identidad.abrir_negocio` que lo cuenta vive también solo en la base pública:
+en la del ERP nadie registra un negocio. Su porqué está en el plan de R29,
+decisiones 2, 3 y 4.
+
 **Cada base, su plano de control.** En el monorepo nuevo las listas cerradas
 del verificador (`TABLAS_DE_CONTROL`, `CONTROL_QUE_APUNTA_FUERA` y
 `APERTURAS_SIN_NEGOCIO`, en `paquetes/base/verificador.ts`) siguen siendo una
@@ -1928,11 +1953,21 @@ deja estimar cuántas filas tiene otro negocio.
 
 `SET STATISTICS 0` no borra el resumen que ya existe: solo deja de rehacerlo.
 Una columna que se marca personal después de nacer, y que la base quizá ya
-resumió, se vacía o se rehace su resumen antes de apagarlo; si sus valores
-quedan, el resumen viejo queda con ellos hasta PostgreSQL 18
-(`pg_clear_attribute_stats`), o hasta que lo borre un superusuario. Por eso la
-marca va desde que la columna nace. (Cambio del 11-dic-2026: lo encontró la
-revisión de `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
+resumió, pierde su resumen en la misma migración que la marca: se cambia a su
+mismo tipo (`ALTER COLUMN x TYPE text, ALTER COLUMN x SET STATISTICS 0`). En
+PostgreSQL 17 eso borra su fila de `pg_statistic` sin reescribir la tabla ni
+rehacer sus índices, y lo puede hacer el dueño de la tabla, sin superusuario.
+Pero traba la tabla mientras vuelve a comprobar, fila por fila, cada regla de
+esa columna: la migración fija su `lock_timeout`. El candado lo lee como un
+cambio de tipo, así que la migración empieza con `-- contraer:` y su motivo,
+aunque no quita nada. `marcas-sin-resumen.test.ts` lo comprueba en PGlite, y
+su carrera, en la imagen de Supabase. Por eso la marca va desde que la columna
+nace: después cuesta una migración que traba la tabla. (Cambio del
+11-dic-2026: lo encontró la revisión de
+`../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`. Cambio del
+23-dic-2026: R21 midió cómo vaciar el resumen sin superusuario; antes decía
+que el resumen viejo quedaba hasta PostgreSQL 18 o hasta que lo borrara un
+superusuario.)
 
 ### Estado de cada fila
 

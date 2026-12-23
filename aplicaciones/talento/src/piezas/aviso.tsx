@@ -3,8 +3,15 @@
 // sin cuenta. Lo usan la página de un aviso (rutas/trabajos.tsx) y, compacto, Avisos (rutas/inicio.tsx).
 //
 // Postular: sin cuenta, a entrar; con el perfil incompleto, al perfil; si no, se elige la opción, se acepta
-// el consentimiento vigente y se envía.
-import type { Catalogos, FichaPublica, ListaPublica, Postulado } from "@coddvisor/empleo/contratos";
+// el consentimiento vigente y se envía. De entrar y del perfil se vuelve aquí a seguir ese mismo paso
+// (R30, regreso.ts): la hoja se abre sola, y nunca envía nada sola.
+import type {
+  Catalogos,
+  FichaPublica,
+  ListaPublica,
+  MisPostulaciones,
+  Postulado,
+} from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
@@ -19,6 +26,7 @@ import {
   IconoLista,
   IconoMaletin,
   ListaDeDatos,
+  PanelLateral,
   Parrafo,
   Pastilla,
   Pila,
@@ -26,14 +34,17 @@ import {
   Titulo,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
+import { useCuentaQueMira } from "../cuenta-que-mira.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
 import { olvidarAviso } from "../lo-cargado.ts";
-import { detalleDeOpcion, partesDelSueldo, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { cifraDelSueldo, detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { paisDelCatalogo } from "../pais.ts";
+import { conAviso, tocaSeguir } from "../regreso.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "../rutas/perfil.tsx";
 import { PUBLICADO } from "./tarjeta-de-aviso.tsx";
@@ -66,8 +77,9 @@ export function AvisoAbierto({
   cat: Catalogos;
   compacto?: boolean;
 }) {
+  const cuenta = useCuentaQueMira();
   const primera = a.opciones[0];
-  const sueldo = primera ? partesDelSueldo(primera) : null;
+  const sueldo = primera ? cifraDelSueldo(primera) : null;
   return (
     <Pila>
       {compacto ? (
@@ -78,9 +90,14 @@ export function AvisoAbierto({
           volver={{ texto: texto("talento.publico.volver"), href: "/" }}
         />
       )}
-      {sueldo ? <Cifra numero={sueldo.monto} unidad={sueldo.unidad} /> : null}
+      {sueldo ? <Cifra {...sueldo} /> : null}
       <Pila espacio="chico">
         <Parrafo>{a.nombrePublico ?? texto("talento.publico.negocio_persona")}</Parrafo>
+        {a.razonSocial ? (
+          <Parrafo tono="suave">
+            {texto("talento.publico.razon_social", { nombre: a.razonSocial })}
+          </Parrafo>
+        ) : null}
         {a.rucActivoYHabido ? (
           <Pastilla tono="correcto">{texto("talento.publico.insignia")}</Pastilla>
         ) : null}
@@ -111,11 +128,13 @@ export function AvisoAbierto({
         <ListaDeDatos datos={datosDeLasOpciones(a.opciones)} />
       </Tarjeta>
       <ReportarAviso
+        // Con su nombre delante: su hermano, postular, lleva la misma cuenta como llave.
+        key={`reportar ${cuenta}`}
         clave={`reportar:${a.id}`}
         ruta={`/api/talento/publico/avisos/${a.id}/reportes`}
         cat={cat}
       />
-      <Postular ficha={a} cat={cat} compacto={compacto} />
+      <Postular key={cuenta} ficha={a} cat={cat} compacto={compacto} />
     </Pila>
   );
 }
@@ -175,9 +194,28 @@ function vigenteDelDetalle(detalle: readonly string[] | undefined): Vigente | nu
     : null;
 }
 
+/** Cuántas páginas de su lista se miran: 200 postulaciones. Más atrás, lo dice el servidor al enviar. */
+const PAGINAS_DE_SU_LISTA = 4;
+
+/** Si ya postuló a este aviso, según su lista. Si no se sabe, no: el servidor no deja postular dos veces. */
+async function yaPostulo(aviso: string): Promise<boolean> {
+  let cursor = "";
+  for (let i = 0; i < PAGINAS_DE_SU_LISTA; i++) {
+    const r = await pedir<MisPostulaciones>(
+      `/api/talento/mis-postulaciones?pais=${encodeURIComponent(paisDelCatalogo())}${cursor}`,
+    );
+    if (!r.ok) return false;
+    if (r.datos.postulaciones.some((p) => p.avisoId === aviso)) return true;
+    if (!r.datos.siguiente) return false;
+    cursor = `&cursor=${encodeURIComponent(r.datos.siguiente)}`;
+  }
+  return false;
+}
+
 /**
- * Postular: la hoja que se abre en la misma ficha, sin perder el aviso de vista. Cerrada, es la barra del
- * pie con «Quiero postular»; abierta, la barra no se ve (R12, decisión 9).
+ * Postular: el panel que se abre encima del aviso, sin perderlo (R12, decisión 9). Cerrado, es la barra del
+ * pie con «Quiero postular»; abierto, la barra no está y el panel no lleva botón ámbar: el envío va en su
+ * pie, junto a lo que haya salido mal.
  */
 function Postular({
   ficha: a,
@@ -195,32 +233,44 @@ function Postular({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<{ texto: string; salida?: string } | null>(null);
   const [faltan, setFaltan] = useState<ReadonlySet<"opcion" | "acepto">>(new Set());
-  const titulo = useRef<HTMLHeadingElement>(null);
+  const formulario = useId();
+  const quiero = useRef<HTMLButtonElement>(null);
+  const seCerro = useRef(false);
   const unaSola = a.opciones.length === 1 ? (a.opciones[0]?.id ?? null) : null;
 
-  async function abrir() {
+  /** `alVolver`: llega de entrar o del perfil y no tocó el botón. Si ya postuló, se dice y no se abre. */
+  async function abrir(alVolver: boolean) {
     setError(null);
+    setFaltan(new Set());
     setRevisando(true);
     // Sin cuenta, a entrar (lo hace miPerfil); con el perfil incompleto, al perfil.
     try {
       const perfil = await miPerfil();
       if (!perfilCompleto(perfil))
         return void (await router.navigate({ to: "/perfil", search: { aviso: a.id } }));
+      if (alVolver && (await yaPostulo(a.id))) {
+        setRevisando(false);
+        return setError({ texto: texto("talento.errores.ya_postulo"), salida: "postulaciones" });
+      }
     } catch (e) {
       setRevisando(false);
       if (e instanceof Error) return setError({ texto: texto(e.message) });
-      return void (await router.navigate({ to: "/entrar" }));
+      return void (await router.navigate({ to: "/entrar", search: conAviso(a.id) }));
     }
     setRevisando(false);
     setAbierta(true);
   }
 
-  // Abierta, la hoja se lleva a la vista y el foco cae en su título, con su anillo.
+  // Al volver de entrar o del perfil, sigue el mismo paso que el botón, una sola vez. Es de cuando se abre la
+  // ficha: lo que `abrir` use de después no la vuelve a correr.
   useEffect(() => {
-    if (!abierta) return;
-    const t = titulo.current;
-    t?.scrollIntoView({ block: "start" });
-    t?.focus({ preventScroll: true });
+    if (!compacto && tocaSeguir(a.id)) void abrir(true);
+  }, []);
+
+  // Al cerrar, el foco vuelve a «Quiero postular», que vuelve a estar.
+  useEffect(() => {
+    if (!abierta && seCerro.current) quiero.current?.focus();
+    seCerro.current = abierta;
   }, [abierta]);
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
@@ -257,7 +307,7 @@ function Postular({
           params: { id: r.datos.id },
         }));
       if (r.clave === "talento.errores.sin_sesion")
-        return void (await router.navigate({ to: "/entrar" }));
+        return void (await router.navigate({ to: "/entrar", search: conAviso(a.id) }));
       const salida = SALIDA[r.clave];
       setError({
         texto: textoDelFallo(r),
@@ -291,50 +341,69 @@ function Postular({
     </AvisoDeError>
   ) : null;
 
-  if (!abierta)
-    return (
-      <>
-        {aviso}
-        <BarraDeAccion
-          dentro={compacto ? "panel" : "pagina"}
-          nota={texto("talento.postular.gratis")}
-        >
-          <Boton intent="principal" ancho="completo" cargando={revisando} onClick={abrir}>
-            {texto("talento.postular.boton")}
-          </Boton>
-        </BarraDeAccion>
-      </>
-    );
-
   return (
-    <Tarjeta titulo={texto("talento.postular.titulo")} refDelTitulo={titulo}>
-      {cat.consentimiento ? (
-        <Formulario onSubmit={enviar}>
-          <Eleccion
-            key={a.numeroDeVersion}
-            leyenda={texto("talento.postular.opcion")}
-            name="opcion"
-            elegida={unaSola}
-            opciones={a.opciones.map((o) => ({ valor: o.id, texto: resumenDeOpcion(o) }))}
-            error={faltan.has("opcion") ? texto("talento.postular.elija_opcion") : undefined}
-          />
-          <Casilla
-            key={cat.consentimiento.numero}
-            name="acepto"
-            etiqueta={texto(cat.consentimiento.clave)}
-            error={faltan.has("acepto") ? texto("talento.postular.acepte") : undefined}
-          />
+    <>
+      {abierta ? null : (
+        <>
           {aviso}
-          <Boton type="submit" intent="principal" ancho="completo" cargando={enviando}>
-            {texto(enviando ? "talento.postular.enviando" : "talento.postular.enviar")}
-          </Boton>
-          <Boton intent="enlace" onClick={() => setAbierta(false)}>
-            {texto("talento.postular.cancelar")}
-          </Boton>
-        </Formulario>
-      ) : (
-        <AvisoDeError>{texto("talento.errores.postular_no_disponible")}</AvisoDeError>
+          <BarraDeAccion
+            dentro={compacto ? "panel" : "pagina"}
+            nota={texto("talento.postular.gratis")}
+          >
+            <Boton
+              ref={quiero}
+              intent="principal"
+              ancho="completo"
+              cargando={revisando}
+              onClick={() => abrir(false)}
+            >
+              {texto("talento.postular.boton")}
+            </Boton>
+          </BarraDeAccion>
+        </>
       )}
-    </Tarjeta>
+      <PanelLateral
+        abierto={abierta}
+        titulo={texto("talento.postular.titulo", { puesto: a.puesto })}
+        cerrar={texto("talento.postular.cerrar")}
+        alCerrar={() => setAbierta(false)}
+        pie={
+          cat.consentimiento ? (
+            <Boton
+              type="submit"
+              form={formulario}
+              intent="secundario"
+              ancho="completo"
+              cargando={enviando}
+            >
+              {texto(enviando ? "talento.postular.enviando" : "talento.postular.enviar")}
+            </Boton>
+          ) : null
+        }
+      >
+        {cat.consentimiento ? (
+          <Formulario id={formulario} onSubmit={enviar}>
+            <Eleccion
+              key={a.numeroDeVersion}
+              forma="pildoras"
+              leyenda={texto("talento.postular.opcion")}
+              name="opcion"
+              elegida={unaSola}
+              opciones={a.opciones.map((o) => ({ valor: o.id, texto: resumenDeOpcion(o) }))}
+              error={faltan.has("opcion") ? texto("talento.postular.elija_opcion") : undefined}
+            />
+            <Casilla
+              key={cat.consentimiento.numero}
+              name="acepto"
+              etiqueta={texto(cat.consentimiento.clave)}
+              error={faltan.has("acepto") ? texto("talento.postular.acepte") : undefined}
+            />
+            {aviso}
+          </Formulario>
+        ) : (
+          <AvisoDeError>{texto("talento.errores.postular_no_disponible")}</AvisoDeError>
+        )}
+      </PanelLateral>
+    </>
   );
 }

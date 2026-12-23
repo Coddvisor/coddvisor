@@ -151,7 +151,7 @@ después y borra la parte de la invitación.
 | **Qué se ofrece al registrarse.** `configuracion.pais_ofrecido`, `plan_en_el_registro` y `situacion_en_el_registro`: catálogos con fecha, orden y `disponible` o `proximamente`, con la forma que pide la T16 de «Medios de cobro». Puertas `oferta_del_registro(pais)` y `revisar_oferta`. De fábrica: el Perú, el Básico y sin RUC disponibles, y lo demás próximamente. Es esa T16, adelantada; su pantalla sigue en su T17 | La misma migración | RF-PLA-03, RNF-CFG-01, RF-NEG-01 |
 | **La invitación.** `control.invitacion_al_sistema` (control, de identidad) guarda el correo y la nota (`[personal]`, solo mientras está pendiente), el país, el negocio de Talento si lo hay, la huella del enlace, el número de envío, `vence_en` y la situación (pendiente, usada, vencida o cancelada). Al usarse suma la cuenta que la usó, el negocio que nació o se encendió, la versión del aviso que vio y de dónde venía la cuenta. Hay un solo pendiente por correo. Da un alta permitida (`control.alta_permitida.invitacion_al_sistema_id`), que vence y se vacía con ella | Migración nueva; `paquetes/base/verificador.ts` (BD-16); `02-base-de-datos.md` | RF-NEG-01, RNF-CFG-01 |
 | **Lo anotado.** `control.anotacion_de_invitacion` solo se anexa: revisó (solo quién y cuándo, nunca el correo revisado), invitó, reenvió, canceló, se usó y venció, con quién y cuándo. El quién se vacía pasados `identidad.anos_de_retencion_del_equipo` | La misma | RF-NEG-01, RNF-SEG-01 |
-| **La bandeja del correo.** `control.envio_de_correo` (control) guarda cada correo que manda identidad: su motivo (hoy, solo invitación), la invitación a la que va, el número de envío, la situación (por enviar, enviado, entregado, rebotó, queja, no salió o cancelado), los intentos, el próximo intento y el id de Resend (`[personal]`, se vacía al terminar). No guarda el correo ni el enlace: salen de la invitación al enviar. Nace solo con lo que esta función usa: los códigos y la parte cifrada los trae «Correo y contraseña», en la bandeja que diga su pregunta pendiente (cambio del 22-dic-2026) | La misma | RF-NEG-01 |
+| **La bandeja del correo.** `control.envio_de_correo` (control) guarda cada correo que manda identidad: su motivo (hoy, solo invitación), la invitación a la que va, el número de envío, la situación (por enviar, enviado, entregado, rebotó, queja, no salió o cancelado), los intentos, el próximo intento y el id de Resend (`[personal]`, se vacía al terminar). No guarda el correo ni el enlace: salen de la invitación al enviar. Nace solo con lo que esta función usa: los códigos de «Correo y contraseña» salen de otra bandeja, la del ERP (cambio del 22-dic-2026) | La misma | RF-NEG-01 |
 | **Los datos de Coddvisor.** En `identidad.regla`, claves nuevas: `dias_de_la_invitacion_al_sistema` (7), `invitaciones_al_sistema_por_dia` (20) y `largo_del_nombre_del_negocio` (80). `dias_de_la_invitacion` (R6) sigue siendo de las invitaciones de un negocio. En `control.parte_del_rol_del_equipo`: la parte `invitaciones`, solo del rol que administra. Un rol que se ofrece por pedido no la puede llevar | La misma | RNF-CFG-01, RF-NEG-01, RF-TAL-25 |
 | **Las puertas del equipo.** `revisar_correo_para_invitar`, `invitar_al_sistema`, `reenviar_invitacion_al_sistema` y `cancelar_invitacion_al_sistema` (las dos sobre la versión que vio la pantalla), `invitaciones_del_equipo` (por cursor y sin el negocio) y `cifras_de_invitaciones` (solo sumas). Todas piden `identidad.equipo_puede('invitaciones')` | La misma | RF-NEG-01, RNF-SEG-01, RNF-CFG-01, RF-TAL-25 |
 | **Las puertas de la dueña.** `ver_acceso(huella)`, sin sesión. `mi_acceso()`, con la persona abierta. `usar_invitacion_al_sistema(op_id, invitacion, nombre, plan, situacion, aviso)` hace en una transacción el negocio nuevo (empresa, sede, dueña principal, situación de la empresa y acceso) o, si es de Talento, el acceso y la situación de su empresa | La misma | RF-NEG-01, RF-NEG-03, RF-NEG-04, RF-TRI-02, RF-PLA-03, EX-13 |
@@ -191,9 +191,9 @@ skill `sistema-de-diseno`.
 
 | Llave | Dónde | Por qué |
 |---|---|---|
-| `GESTION_CORREO_LLAVE` | En los trabajos del registro, donde está la bandeja | Envía. Es una llave que solo envía y solo desde el subdominio del sistema: el programa de Talento no la lee, pero vive en su mismo proyecto (ver «Riesgos») |
-| `GESTION_CORREO_REMITENTE` | En los trabajos. No es secreta | La dirección que firma, del subdominio propio del sistema |
-| `GESTION_CORREO_AVISOS_SECRETO` | En el servidor de Talento, que es el del registro (T26) | Comprueba la firma de los avisos de Resend |
+| `ACCESO_CORREO_LLAVE` | En los trabajos del registro, donde está la bandeja | Envía. Es una llave que solo envía y solo desde el subdominio del sistema: el programa de Talento no la lee, pero vive en su mismo proyecto (ver «Riesgos») |
+| `ACCESO_CORREO_REMITENTE` | En los trabajos. No es secreta | La dirección que firma, del subdominio propio del sistema |
+| `ACCESO_CORREO_AVISOS_SECRETO` | En el servidor de Talento, que es el del registro (T26) | Comprueba la firma de los avisos de Resend. (Cambio del 22-dic-2026: las tres empezaban con `GESTION_`, que ahora nombra solo lo del ERP. Él tiene su propia llave del correo, y no puede terminar aquí) |
 | `ACCESO_ORIGEN` (nombre por confirmar) | En los trabajos del registro. No es secreta | La dirección de `/acceso`, que va en el enlace del correo. Su valor lo dice la ficha. (Cambio del 22-dic-2026: antes era `GESTION_ORIGEN`, la dirección del ERP) |
 
 **Lo que cambia el negocio:** nada. **Lo que cambia Coddvisor sin tocar el programa,**
@@ -277,12 +277,11 @@ Resend** (DR, 12-dic-2026).
     conoce módulos.
   - La bandeja `control.envio_de_correo` es de identidad, que hoy es la única que
     envía. Nace solo con lo que pide esta función. (Cambio del 22-dic-2026: antes
-    traía ya el motivo «código» y una parte cifrada para «Correo y contraseña». Con
-    dos bases, sus códigos pueden salir de una bandeja propia del ERP, y aquí
-    quedarían sin uso.) Invitar anota el envío en su misma transacción (principio 6). El trabajo lo
-    toma con `for update skip locked`, arma el correo con la dirección y el enlace de
-    la invitación, lo envía con la llave `invitacion:{id}:{envio}` y anota el id de
-    Resend. Si Resend no responde, reintenta con esperas que crecen, que son límites
+    traía ya el motivo «código» y una parte cifrada para «Correo y contraseña». Sus
+    códigos salen de una bandeja propia del ERP, y aquí quedarían sin uso.) Invitar
+    anota el envío en su misma transacción (principio 6). El trabajo lo toma con
+    `for update skip locked`, arma el correo con la dirección y el enlace de la
+    invitación, lo envía con la llave `invitacion:{id}:{envio}` y anota el id de Resend. Si Resend no responde, reintenta con esperas que crecen, que son límites
     técnicos con nombre, hasta que la invitación vence. Una dirección que Resend
     rechaza queda como «no salió». Cancelar o reenviar cancela el envío pendiente en la
     misma transacción.
@@ -293,8 +292,8 @@ Resend** (DR, 12-dic-2026).
   - Va aparte del sitio y de la comunidad: otro equipo de Resend, un subdominio propio,
     su remitente y su llave. Si la comunidad agota su cupo o pierde su llave, las
     invitaciones siguen saliendo.
-  - «Correo y contraseña» reusa el paquete. Que reuse también la bandeja, la ruta de
-    avisos y el trabajo depende de en qué base viva la contraseña (su «Dudas»).
+  - «Correo y contraseña» reusa solo el paquete. Su bandeja, su equipo de Resend y su
+    trabajo son del ERP, porque la contraseña vive solo ahí (su decisión 19).
 - Se descartó: un módulo `correo` con su esquema, porque cambia 05 y el enlace tendría
   que vivir en su tabla. También enviar dentro del pedido: con Resend caído no habría
   reintento. Y la cuenta de la comunidad,
@@ -314,9 +313,9 @@ Resend** (DR, 12-dic-2026).
   que no tiene acceso. Quien ya tiene cuenta entra con la misma, porque Google la
   reconoce por su identificador y un Google distinto no se une por el correo.
   «Correo y contraseña» suma otra forma de probar el buzón, con un código, sin unirle
-  otro Google a la cuenta (su decisión 10). Si también sirve este enlace depende de en
-  qué base viva la contraseña (su «Dudas»). Después de Google el enlace ya no hace falta: la
-  invitación se encuentra por el correo de la cuenta. Con otro Google se vuelve a
+  otro Google a la cuenta (su decisión 10). Este enlace no sirve de prueba: con él, quien
+  no usa Google abre su negocio, y nada más (su decisión 18). Después de Google el enlace
+  ya no hace falta: la invitación se encuentra por el correo de la cuenta. Con otro Google se vuelve a
   `/acceso` con el correo invitado a la vista.
 - Se descartó: pedir el enlace para crear la cuenta, porque quien entra por `/entrar`
   leería que no tiene acceso. También crear la cuenta al usar la invitación: Better
@@ -445,8 +444,7 @@ el tope).
   contando los reenvíos y por el día UTC: alcanza para la meta de hoy (unos 16
   negocios al mes) y frena a una cuenta robada.
 - Se descartó: tomar el país del servidor, que sería una constante. Un tope de 50, que
-  deja a una cuenta robada gastar la mitad del cupo gratis del día, que compartirían los
-  códigos de «Correo y contraseña» si usan esta misma bandeja.
+  deja a una cuenta robada gastar la mitad del cupo gratis del día.
 - Se rompe si: un país se ofrece sin su paquete sembrado. La oferta lo revisa al
   habilitarlo.
 
@@ -526,7 +524,7 @@ igual.
 - **Dos a la vez.** Los candados van siempre en este orden: el tope del día, la
   invitación y después su alta. Nacer, cancelar, reenviar y vencer toman el de la
   invitación. La vuelta del trabajo nunca espera (`skip locked`). Reenviar y cancelar
-  van sobre la versión que vio la pantalla. Crear el acceso con contraseña («Correo y
+  van sobre la versión que vio la pantalla. Abrir el negocio sin Google («Correo y
   contraseña») toma el mismo candado de la invitación, y después el de la cuenta. Las
   carreras de arriba lo prueban cien veces cada una.
 - **Resend caído, o tres días sin red.** La invitación existe desde que se escribe, y
@@ -547,8 +545,8 @@ igual.
   acepta como prueba de que alguien recibe ese correo, ni le abre con ella una cuenta que
   ya existe.
 - **Google caído.** La dueña lee en `/acceso` que Google no respondió y puede
-  reintentar. Cuando exista «Correo y contraseña», podrá entrar con una; cómo la crea
-  depende de en qué base viva (su «Dudas»).
+  reintentar. Cuando exista «Correo y contraseña», podrá abrir su negocio sin Google y
+  elegir una contraseña después, con un código a su correo.
 - **Un correo que ya salió y se cancela.** El correo llega, pero el enlace dice que se
   canceló.
 - **Una persona sin ayuda.** Si la dueña entra con otro Google, ve cuál es el correo
@@ -561,11 +559,11 @@ igual.
   con los primeros 20.
 - **Cien mil negocios.** Es una invitación por negocio, uno a tres envíos cada una, y lo
   anotado crece con cada acción. Todo va por cursor, con índices parciales sobre lo
-  pendiente. Si los códigos y los avisos de «Correo y contraseña» usan esta bandeja, suma
-  unos 4 millones de envíos al año (unos 350 000 al mes). Sus filas no guardan nada
-  personal después de vaciarse, y se parte por fecha cuando pase el millón de filas. El
-  tope por día es un freno: con cientos de negocios al mes, hay que volver a mirar esta
-  función (sección 15 de la brújula).
+  pendiente. Los códigos de «Correo y contraseña», unos 4 millones al año, van en otra
+  bandeja, la del ERP. Las filas de esta no guardan nada personal después de vaciarse, y
+  se parte por fecha cuando pase el millón de filas. El tope por día es un freno: con
+  cientos de negocios al mes, hay que volver a mirar esta función (sección 15 de la
+  brújula).
 - **Un segundo país.** Trae sus situaciones, su zona y su catálogo de textos. Se ofrece
   con una fila. El enlace, la huella y el tope no dependen del país.
 
@@ -610,10 +608,13 @@ otra rama.
   situación a `POST /api/acceso/{id}/negocio`. Su T16 ya lo dice.
 - **«Abrir y cerrar la caja» (DN):** nada cambia. Su T9 siembra la caja del negocio que
   nace aquí cuando entra al sistema, por `alEntrarAlNegocio`, y su prueba lo cubre.
-- **«Correo y contraseña»:** reusa `paquetes/correo`. Si crea la contraseña con el
-  enlace como prueba del buzón, y si reusa esta bandeja, `POST /api/correo/avisos` y el
-  trabajo, depende de en qué base viva la contraseña (su «Dudas»). Con cualquier
-  respuesta el enlace no queda en el navegador: `/acceso` lo borra al salir.
+- **«Correo y contraseña»:** reusa `paquetes/correo`, y nada más de aquí: ni esta
+  bandeja, ni `POST /api/correo/avisos`, ni el trabajo, ni la pestaña del equipo. Le suma a
+  `/acceso` la forma de abrir el negocio sin Google, con la misma pieza que
+  `usar_invitacion_al_sistema` usa por dentro: conviene que T14 la deje aparte, y que T28
+  deje en una sola función del servidor lo que hace nacer el negocio. El enlace
+  no pone una contraseña ni queda en el navegador: `/acceso` lo borra al salir. (Cambio
+  del 22-dic-2026: la contraseña vive solo en la base del ERP.)
 - **R13 y RF-TAL-25:** la pestaña de accesos suma las invitaciones. La parte
   `invitaciones` entra al catálogo de partes y las cifras de invitaciones al panel.
   RF-TAL-25 lo dice desde esta solicitud, a aprobar por la fundadora, y las pruebas de

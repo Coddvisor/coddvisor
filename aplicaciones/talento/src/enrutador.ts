@@ -4,6 +4,7 @@ import { createRouter } from "@tanstack/react-router";
 import { Cargando, ErrorDeLaPagina, NoExiste } from "./estados.tsx";
 import { abrirNegocio } from "./rutas/abrir-negocio.tsx";
 import { avisos } from "./rutas/avisos.tsx";
+import { corregirRuc } from "./rutas/corregir-ruc.tsx";
 import { cuenta } from "./rutas/cuenta.tsx";
 import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
@@ -12,8 +13,9 @@ import { avisosPublicos, inicio } from "./rutas/inicio.tsx";
 import { integrantes } from "./rutas/integrantes.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
+import { paraNegocios } from "./rutas/para-negocios.tsx";
 import { perfil } from "./rutas/perfil.tsx";
-import { postulacion, postulacionesDelAviso } from "./rutas/postulaciones.tsx";
+import { postulacion, postulacionDeAntes, postulacionesDelAviso } from "./rutas/postulaciones.tsx";
 import { raiz } from "./rutas/raiz.tsx";
 import { ficha, fichaDeAntes } from "./rutas/trabajos.tsx";
 import { miPostulacion } from "./rutas/una-postulacion.tsx";
@@ -22,8 +24,10 @@ export const router = createRouter({
   routeTree: raiz.addChildren([
     avisosPublicos.addChildren([inicio]),
     entrar,
+    paraNegocios,
     cuenta,
     abrirNegocio,
+    corregirRuc,
     avisos,
     nuevoAviso,
     editarAviso,
@@ -34,8 +38,8 @@ export const router = createRouter({
     perfil,
     misPostulaciones,
     miPostulacion,
-    postulacionesDelAviso,
-    postulacion,
+    postulacionesDelAviso.addChildren([postulacion]),
+    postulacionDeAntes,
     integrantes,
     invitacion,
   ]),

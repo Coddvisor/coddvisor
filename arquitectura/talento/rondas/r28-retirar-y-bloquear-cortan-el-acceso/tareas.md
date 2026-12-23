@@ -23,11 +23,11 @@ pueden ir a la vez después de T2, mientras sigue T3.
   lista, la copia, el seguimiento, los mensajes del negocio y responder.
   Necesita: T1. Cumple: RF-TAL-13, RF-TAL-10. Hecho cuando: los casos nuevos
   pasan y los de CV080 siguen pasando sin cambiar. (hecha por FA, 2026-12-22)
-- [ ] T3 La base cuida el ciclo: primero `ciclo-de-la-postulacion.test.ts`;
+- [x] T3 La base cuida el ciclo: primero `ciclo-de-la-postulacion.test.ts`;
   después, en la misma migración, el disparador `ciclo` sobre
   `empleo.postulacion`. Necesita: T2. Cumple: RF-TAL-12. Hecho cuando: la
   prueba pasa, las de responder, retirar y olvidar siguen pasando y `pnpm foto`
-  deja la foto al día.
+  deja la foto al día. (hecha por FA, 2026-12-22)
 - [x] T4 El servidor y los textos: los tres códigos en `problema.ts` con 409, su
   respuesta en las rutas y los tres textos en `talento.json`. Necesita: T2.
   Cumple: RF-TAL-13, RF-TAL-17. Hecho cuando: `postulaciones.test.ts` comprueba

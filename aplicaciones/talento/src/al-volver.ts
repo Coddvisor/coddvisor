@@ -35,6 +35,7 @@ export interface EnrutadorDelMarco {
   /** La primera ruta es la raíz: lo que leyó dice quién se está mostrando. */
   readonly state: { readonly matches: readonly { readonly loaderData?: unknown }[] };
   invalidate(): Promise<void>;
+  clearCache(): void;
 }
 
 /** Corre `hacer` cada vez que la persona vuelve a la pestaña. Devuelve cómo dejar de escuchar. */
@@ -71,7 +72,11 @@ export function seguirElRegreso(router: EnrutadorDelMarco, pagina?: DeLaPagina):
       | undefined;
     // Si la primera página todavía carga, no hay nada a la vista con qué comparar.
     if (!marco || hoy === null) return;
-    if (hoy !== marco.huella || (marco.faltanPermisos && (await yaRespondenLosPermisos())))
+    const otro = hoy !== marco.huella;
+    // Con otra cuenta u otro negocio, lo leído antes no vuelve a la vista con «Atrás» (RF-TAL-10): invalidar
+    // solo vuelve a leer la página abierta, así que lo demás se borra de la memoria.
+    if (otro) router.clearCache();
+    if (otro || (marco.faltanPermisos && (await yaRespondenLosPermisos())))
       await router.invalidate();
   }, pagina);
 }

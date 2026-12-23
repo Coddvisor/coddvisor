@@ -18,12 +18,18 @@ Ola: 0
 **La regla.** Al sistema nadie se registra solo. Quien quiere usar Coddvisor
 escribe al equipo de Coddvisor, y el equipo le da acceso: una invitación a su
 correo, con vigencia, que la base guarda como un alta permitida. Con ella, la
-persona crea su acceso con la cuenta de Google de ese correo, o con ese correo y
-una contraseña (RF-NEG-02), y entra. Al crearlo nace su negocio, y ella queda
-como dueño principal. Si ya tiene un negocio en Coddvisor Talento, la invitación
+persona crea su acceso con la cuenta de Google de ese correo, y con él nace su
+negocio. Si no usa Google, abre su negocio desde la invitación, escribiendo cómo se
+llama ella, y cuando su tienda está lista elige una contraseña con un código a ese
+correo (RF-NEG-02). De las dos formas queda como dueño principal. (Cambio del
+22-dic-2026, a aprobar en su solicitud: antes, la contraseña se elegía al aceptar
+la invitación. Vive solo en la base del sistema, y la invitación, en la otra.)
+Si ya tiene un negocio en Coddvisor Talento, la invitación
 le enciende el sistema a ese mismo negocio, cuando su situación tributaria está
 disponible (RF-PLA-03). Quien ya usa el sistema abre otro negocio con otra
-invitación y su cuenta de siempre. Quien entra sin invitación no crea nada: la pantalla le
+invitación y su cuenta de siempre. Si no usa Google, ese segundo negocio espera a la
+copia de los negocios entre las dos bases, y mientras tanto escribe al equipo
+(22-dic-2026). Quien entra sin invitación no crea nada: la pantalla le
 dice cómo pedir acceso. (Cambio del 11-dic-2026, decisión de la fundadora:
 antes, un negocio se registraba solo, sin que nadie lo diera de alta, entrando
 con su Google.) A un negocio nuevo le da el acceso solo quien administra el
@@ -45,10 +51,15 @@ reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
   sistema, entonces no se crea ninguna cuenta ni ningún negocio, y la pantalla
   le dice cómo pedir acceso.
 - Dado que el equipo de Coddvisor invitó un correo, cuando esa persona abre su
-  invitación y crea su acceso con el Google de ese correo, o con ese correo y
-  una contraseña, entonces nace su negocio y ella queda como dueño principal.
-- Dado que la invitación venció o ya se usó, cuando la abre, entonces no crea
-  nada y la pantalla le dice que pida otra.
+  invitación y crea su acceso con el Google de ese correo, o abre su negocio sin
+  usar Google, entonces nace su negocio y ella queda como dueño principal.
+- Dado que esa persona no usa Google, cuando su tienda está lista y pide una
+  contraseña, entonces le llega un código a su correo, la elige y entra. El
+  enlace de la invitación, solo, no pone una contraseña ni abre una sesión.
+- Dado que la invitación venció, cuando la abre, entonces no crea nada y la
+  pantalla le dice que pida otra. Si ya se usó, tampoco crea nada, y le dice que
+  ese negocio ya se abrió y por dónde entrar. (Cambio del 22-dic-2026: antes, en
+  los dos casos le decía que pidiera otra.)
 - Dado alguien del equipo de Coddvisor que no lo administra, o que no dio su
   segundo paso, cuando intenta dar acceso a un negocio nuevo, entonces no puede.
 - Dado que se dio un acceso, entonces queda anotado quién lo dio y cuándo.
@@ -79,21 +90,25 @@ primera vez que entra desde cada computadora o celular, y otra vez cuando pasan
 un código que le llega al correo. (Cambio del 12-dic-2026: antes, el dueño
 confirmaba con el código en cada entrada, y la regla no decía qué pasa con quien
 entró con Google. La sesión del dueño se cierra sola (RF-NEG-13), y pedirlo
-siempre era un correo y un paso más cada mañana.)
+siempre era un correo y un paso más cada mañana.) Quien abrió su negocio sin
+Google crea la suya por ese mismo camino. (Cambio del 22-dic-2026: antes la elegía
+al aceptar la invitación, RF-NEG-01.)
 
 **De fábrica.** Nada que cambie una tienda: es igual en todas. Son datos de
 Coddvisor:
 
 - la contraseña tiene de 15 a 128 caracteres, contando los espacios;
 - el código tiene 6 números, vale 10 minutos y deja 5 intentos, y se puede
-  pedir otro pasado 1 minuto;
+  pedir otro pasado 1 minuto. Para confirmar un equipo, hasta 1 hora después de
+  poner bien la contraseña;
 - salen como mucho 5 códigos por hora y 10 por día para un correo, y 10 por
   hora y 30 por día para una dirección de internet;
 - tras 5 contraseñas que no coinciden se esperan 15 minutos, y tras 100 en un
   día, hasta el día siguiente. Desde un equipo que esa cuenta ya conoce, porque
   entró bien ahí en los últimos 30 días, cuenta un freno propio con los mismos
   números: quien prueba desde otra parte no la deja afuera;
-- una dirección de internet espera tras 30 fallos en 5 minutos o 200 en un día;
+- una dirección de internet espera tras 30 fallos en 5 minutos o 200 en un día,
+  y también tras elegir contraseñas esa misma cantidad de veces;
 - el código confirma el equipo por 30 días, y un código se vacía a los 30 días.
 
 (Cambio del 12-dic-2026, aprobado por DR al planear «Correo y contraseña»:
@@ -101,7 +116,8 @@ antes, solo los 30 días del equipo eran un dato escrito aquí. Se suman el larg
 de la contraseña, el tope de intentos de un código, la espera para pedir otro,
 cuántos códigos se piden para un correo y para una dirección de internet, los
 frenos a las contraseñas que no coinciden, cuánto dura un equipo conocido y
-cuándo se vacía un código.)
+cuándo se vacía un código. Cambio del 22-dic-2026, a aprobar en su solicitud: se
+suman la hora para pedir otro y el freno al elegir contraseñas.)
 
 **Casos que cubre su prueba:**
 
@@ -123,6 +139,10 @@ cuándo se vacía un código.)
 - Dado una persona que creó su acceso con Google, cuando Google no responde y
   pide una contraseña, entonces le llega un código a su correo, elige su
   contraseña y entra.
+- Dado que la base del sistema se restauró a una hora anterior, cuando cualquier
+  persona entra con la contraseña de entonces, entonces confirma con un código en
+  cada equipo, también si no es dueño, hasta que la cambie. (Cambio del
+  22-dic-2026.)
 
 ## RF-NEG-03 Nacer con empresa, sede y caja
 
@@ -544,3 +564,87 @@ su panel. Ninguna tienda los cambia.
 - Dado que se olvida a un dueño, entonces su canal, su código y su respuesta se
   vacían, los conteos de su mes no cambian, y nada en los conteos deja saber
   cuándo nació su negocio.
+
+## RF-NEG-15 Estrenar y recuperar el segundo paso
+
+Ola: 0
+
+**La regla.** El segundo paso es el código de una app en el celular de la persona, y
+sin él nadie da accesos en un negocio ni abre el panel del equipo de Coddvisor.
+Anotar esa app pide probar otra vez quién es, en ese momento, aunque la sesión esté
+abierta, y con esa prueba empieza una sesión nueva. La app nueva espera antes de
+poder dar accesos, siempre, contando desde que la cuenta puede darlos, y la persona
+se entera por un aviso que nadie puede esconder. Mientras espera, «No fui yo» la
+quita y cierra todas las sesiones de la persona en ese sistema. En el equipo de
+Coddvisor, además, el panel no se abre hasta que otra persona que administra
+confirma esa app; a la primera, o si no queda quien pueda, la confirma un
+administrador del repositorio por el flujo revisado. Una app que ya vale no se
+cambia por otra: la quita quien administra el equipo de Coddvisor, después de
+comprobar quién es la persona, y se estrena otra como la primera vez. Mientras lo
+revisa, esa cuenta no da accesos, sus invitaciones sin aceptar quedan en pausa y, si
+es del equipo, su panel se cierra. Desde ese momento la persona ve a quién se le dio
+acceso con esa app, negocio por negocio. Quitar un acceso, vender y cobrar no
+esperan nunca. El sistema y Coddvisor Talento tienen cada uno su app, con las mismas
+reglas, y los avisos llegan también al correo cuando exista quien los entregue.
+(Requerimiento nuevo del 23-dic-2026, a aprobar en su solicitud. Antes bastaba una
+sesión abierta para anotar la primera app, y no estaba construido cómo recuperarla.)
+
+**De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, con su fecha, y los
+cambia un administrador del repositorio: la prueba de quién es vale 10 minutos; la
+espera es de 48 horas; el aviso queda 7 días después; la alarma del equipo suena con el
+segundo «No fui yo» en 30 días y con un caso de 2 días sin respuesta; y lo anotado se
+guarda 2 años.
+
+**Casos que cubre su prueba:**
+
+- Dado un cajero en la computadora que la dueña dejó abierta, cuando anota su celular
+  como la app de ella sin volver a probar quién es, entonces no se anota. Lo mismo en
+  la cuenta de una persona del equipo de Coddvisor y al aceptar un pedido de acceso.
+- Dado que vuelve a entrar con el Google de otra persona, entonces no se anota y la
+  dueña no cambia de cuenta.
+- Dada una prueba de quién es de hace 11 minutos, ya usada, o usada desde la sesión de
+  antes, entonces no sirve.
+- Dada una app anotada el lunes a las 10, cuando se invita a alguien el martes,
+  entonces no se puede y la pantalla dice desde cuándo, también en una cuenta creada
+  ese lunes. El miércoles a las 10 sí.
+- Dada una app que todavía espera, cuando la dueña vende, cobra o le quita el acceso a
+  un integrante, entonces puede.
+- Dada una app que la dueña no anotó, cuando toca «No fui yo» antes de que termine la
+  espera, entonces la app se quita, se cierran sus sesiones y nadie recibió acceso. A
+  la segunda vez en 30 días suena la alarma del equipo.
+- Dado quien anotó la app de otra persona, cuando intenta esconder el aviso, entonces
+  no puede. Si antes hubo otra app, el aviso lo dice.
+- Dada una persona que tiene app desde antes de tener un negocio, cuando puede dar
+  accesos por primera vez, entonces la espera se cuenta desde ese momento y el aviso
+  vuelve a salir.
+- Dada una persona nueva del equipo de Coddvisor, cuando nadie confirmó su app,
+  entonces no abre el panel aunque pasen las 48 horas, ni con una app que ya valía.
+  Nadie se confirma a sí mismo. Si antes hubo otra app, quien confirma lo lee. Con
+  «No fue él», la app se quita si todavía espera, o se abre un caso si ya valía.
+- Dada una app del equipo confirmada que todavía espera, cuando intenta confirmar a
+  otro, resolver un caso o dar un acceso, entonces no puede.
+- Dada una dueña que perdió su celular, cuando lo dice y el equipo comprueba quién es,
+  entonces su app se quita y la que anota después espera como la primera.
+- Dado un caso abierto, cuando alguien intenta dar un acceso con esa cuenta o aceptar
+  una invitación que ella envió, entonces no puede. Si la cuenta es del equipo, su
+  panel está cerrado. Si alguien vuelve a pedirlo, no se abre otro caso ni se cierra
+  ninguna sesión.
+- Dada una persona que administra el equipo, cuando resuelve un caso, entonces solo
+  puede quitar la app o dejarla, y no puede resolver el de su propia cuenta. Para
+  eso y para confirmar una app escribe un código en ese momento. Si la app de
+  alguien del equipo no era suya, el acceso que se aceptó con ella se cierra.
+- Dado un caso abierto, entonces la dueña ve a quién se le dio acceso con esa app en su
+  negocio, a nadie de otro negocio, y a nadie se le quita solo.
+- Dada una cuenta que se olvida entera, entonces la clave de su app se vacía, su caso
+  se cierra y sus invitaciones en pausa se cancelan. Si la cuenta sigue porque trabaja
+  en un negocio, su app y su caso quedan igual.
+- Dada una copia de respaldo que se restaura, entonces una app quitada no vuelve a
+  valer.
+- Dada una app anotada antes de esta regla, entonces sigue valiendo y su aviso queda
+  7 días. Si es de una persona del equipo, el panel espera a que se la confirmen. Si
+  nunca recibió su primer código, se quita.
+- Dada una cuenta con el código bloqueado por equivocaciones, cuando la dueña toca «No
+  fui yo» o pide ayuda, entonces puede.
+- Dado que Google no responde, entonces no se anota ninguna app y ninguna espera se
+  acorta.
+- Dadas dos apps anotadas a la vez en una cuenta, entonces queda una sola.

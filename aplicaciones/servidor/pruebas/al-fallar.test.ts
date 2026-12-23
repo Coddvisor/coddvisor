@@ -6,8 +6,9 @@
 // Primero sin base: un error lanzado dentro de rutas montadas con app.route
 // (como las de cada módulo) llega a alFallar. Si una versión de Hono o un
 // onError dentro de un módulo lo cortara, esta prueba lo dice.
-// Después, sobre PGlite: los dos servidores, con la misma persona, ante un
-// cuerpo que no es JSON y ante una base que falla con un error cualquiera.
+// Después, sobre PGlite: los dos servidores, cada uno sobre su base y con la
+// misma persona, ante un cuerpo que no es JSON y ante una base que falla con un
+// error cualquiera.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
@@ -17,13 +18,14 @@ import { crearApp } from "../src/app.ts";
 import type { Conexion } from "../src/conexion.ts";
 import { crearAppDelSistema } from "../src/sistema.ts";
 import { IDENTIFICADORES_DE_PRUEBA, Navegador } from "./apoyo.ts";
+import { escenarioEnPGlite } from "./postulaciones-apoyo.ts";
 import {
-  abrirEnTalento,
-  darElSistema,
   escenarioDelSistemaEnPGlite,
   NavegadorDelSistema,
+  negocioDeLaFicha,
   personaConCuenta,
 } from "./sistema-apoyo.ts";
+import { abrirEnTalento, personaDeTalento } from "./sistema-y-talento-apoyo.ts";
 
 const leer = async (r: Response) => ({
   status: r.status,
@@ -180,23 +182,30 @@ let enElSistema: NavegadorDelSistema;
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
   vi.stubGlobal("fetch", google.fetch);
+  const t = await escenarioEnPGlite(google);
   const e = await escenarioDelSistemaEnPGlite(google);
-  const conexion: Conexion = {
-    ...e.s.conexion,
+  const quePuedeFallar = (conexion: Conexion): Conexion => ({
+    ...conexion,
     enTransaccion: (fn) => {
-      if (fallaCon === null) return e.s.conexion.enTransaccion(fn);
+      if (fallaCon === null) return conexion.enTransaccion(fn);
       return Promise.reject(fallaCon);
     },
-  };
+  });
   const talento = crearApp({
     identificadores: IDENTIFICADORES_DE_PRUEBA,
-    entorno: e.s.entorno,
-    conexion,
+    entorno: t.s.entorno,
+    conexion: quePuedeFallar(t.s.conexion),
   });
-  const sistema = crearAppDelSistema({ entorno: e.s.entornoDelSistema, conexion });
-  const persona = await personaConCuenta(e);
+  const sistema = crearAppDelSistema({
+    entorno: e.s.entornoDelSistema,
+    conexion: quePuedeFallar(e.s.conexion),
+  });
+  // La misma persona, con la misma cuenta, en las dos bases.
+  const persona = await personaDeTalento(t);
+  await abrirEnTalento(persona);
+  await personaConCuenta(e, persona);
   // El sistema solo deja entrar a quien tiene un negocio con el sistema.
-  await darElSistema(e, (await abrirEnTalento(persona)).negocioId);
+  await negocioDeLaFicha(e, persona);
   enTalento = new Navegador(talento);
   await enTalento.entrar(google, persona.p);
   enElSistema = new NavegadorDelSistema(sistema);

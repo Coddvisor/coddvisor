@@ -5,22 +5,24 @@
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
 import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
 import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
+import { revisarIdentificador } from "@coddvisor/identidad/dominio";
 import {
   crearAutenticacion,
   crearPortero,
   type EntradaDeLaAplicacion,
+  lectorConSuNegocio,
   lectorDeSesion,
   respuestaDeProblema,
   rutasDeIdentidad,
 } from "@coddvisor/identidad/servidor";
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { bodyLimit } from "hono/body-limit";
 import { alFallar, SIN_CACHE } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
 import type { Entorno } from "./entorno.ts";
 import { identificadoresPorPais } from "./identificadores.ts";
 import { entradaDeTalento } from "./talento.ts";
+import { topeDelCuerpo } from "./tope-del-cuerpo.ts";
 
 export interface DependenciasDelServidor {
   readonly entorno: Entorno;
@@ -109,16 +111,9 @@ export function crearApp({
     await next();
   });
 
-  // Ningún cuerpo se lee más allá del tope, tampoco en las rutas de Better
-  // Auth: con su largo declarado de más ni se empieza a leer, y sin él se deja
-  // de leer apenas pasa. Va después del origen, que no lee el cuerpo.
-  app.use(
-    "*",
-    bodyLimit({
-      maxSize: LARGO_MAXIMO_DEL_CUERPO,
-      onError: () => respuestaDeProblema(413, "identidad.errores.datos_invalidos"),
-    }),
-  );
+  // Ningún cuerpo se lee más allá del tope (tope-del-cuerpo.ts). Va después
+  // del origen, que no lee el cuerpo.
+  app.use("*", topeDelCuerpo(LARGO_MAXIMO_DEL_CUERPO));
 
   app.get("/api/salud", (c) => c.json({ ok: true }));
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
@@ -146,7 +141,9 @@ export function crearApp({
       base: conexion,
       portero,
       sesion,
+      sesionConNegocio: lectorConSuNegocio({ base: conexion, portero, leer: sesion }),
       consultas,
+      revisarIdentificador: (pais, escrito) => revisarIdentificador(identificadores, pais, escrito),
       origenDeLaWeb: aplicacion.origen,
       frenoDeReportes,
       cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,

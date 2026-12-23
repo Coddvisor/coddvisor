@@ -22,6 +22,7 @@ export const IDENTIFICADOR: Readonly<Record<string, (d: Datos) => string>> = {
   "/aviso/$direccion": (d) => d.aviso,
   "/avisos/$id": (d) => d.aviso,
   "/avisos/$id/postulaciones": (d) => d.aviso,
+  "/avisos/$id/postulaciones/$postulacion": (d) => d.aviso,
   "/postulaciones/$id": (d) => d.postulacion,
   "/mis-postulaciones/$id": (d) => d.postulacion,
   "/equipo/$id": (d) => d.caso,
@@ -35,18 +36,24 @@ interface Entrada {
    * una dirección que empieza con esto, o se queda en ella si el enrutador todavía no tiene la nueva.
    */
   readonly llevaA?: string;
+  /** La página pone su portada oscura, con la franja al pie; en las demás, la franja es la de la cabecera. */
+  readonly portada?: true;
 }
 
 /** Cada ruta del enrutador. Una ruta que falte aquí frena `src/rutas-por-quien.test.ts`. */
 export const DONDE: Readonly<Record<string, Entrada>> = {
-  "/": { quien: ["visita", "persona"] },
+  "/": { quien: ["visita", "persona"], portada: true },
   "/entrar": { quien: ["visita"] },
+  "/para-negocios": { quien: ["visita"] },
   "/invitacion": { quien: ["visita"] },
   // #552 la deja como redirección a /aviso/$direccion (la ficha por su dirección, RF-TAL-31).
   "/aviso/$direccion": { quien: ["visita", "persona"] },
   "/trabajos/$id": { quien: ["visita", "persona"], llevaA: "/aviso/" },
   "/cuenta": { quien: ["persona", "duena"] },
   "/abrir-negocio": { quien: ["persona"] },
+  // Con un aviso ya enviado, el RUC no se corrige y lleva a la cuenta. La página abierta la revisa
+  // corregir-el-ruc.e2e.ts.
+  "/corregir-ruc": { quien: ["duena"], llevaA: "/cuenta" },
   "/perfil": { quien: ["persona"] },
   "/mis-postulaciones": { quien: ["persona"] },
   "/mis-postulaciones/$id": { quien: ["persona"] },
@@ -54,7 +61,8 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/avisos/nuevo": { quien: ["duena"] },
   "/avisos/$id": { quien: ["duena"] },
   "/avisos/$id/postulaciones": { quien: ["duena"] },
-  "/postulaciones/$id": { quien: ["duena"] },
+  "/avisos/$id/postulaciones/$postulacion": { quien: ["duena"] },
+  "/postulaciones/$id": { quien: ["duena"], llevaA: "/avisos/" },
   "/negocio/equipo": { quien: ["duena"] },
   "/equipo": { quien: ["equipo"] },
   "/equipo/$id": { quien: ["equipo"] },
@@ -64,7 +72,11 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
  * Lo que falta o sobra entre las rutas del enrutador y esta tabla. Vacío si coinciden. Cada falta dice qué
  * hacer, para que quien agrega una ruta sepa dónde.
  */
-export function faltasDeLaTabla(caminosDelEnrutador: readonly string[]): string[] {
+export function faltasDeLaTabla(
+  caminosDelEnrutador: readonly string[],
+  /** Los que ponen su portada, según lo que declara cada ruta. */
+  conPortada: readonly string[] = Object.keys(DONDE).filter((c) => DONDE[c]?.portada),
+): string[] {
   const sinDeclarar = caminosDelEnrutador
     .filter((c) => !(c in DONDE))
     .map(
@@ -81,5 +93,8 @@ export function faltasDeLaTabla(caminosDelEnrutador: readonly string[]): string[
   const sinParametro = caminosDelEnrutador
     .filter((c) => c in DONDE && c.includes("$") && !(c in IDENTIFICADOR))
     .map((c) => `${c}: lleva un parámetro y no está en IDENTIFICADOR`);
-  return [...sinDeclarar, ...sobran, ...sobranIdentificadores, ...sinParametro];
+  const portadas = caminosDelEnrutador
+    .filter((c) => c in DONDE && conPortada.includes(c) !== (DONDE[c]?.portada === true))
+    .map((c) => `${c}: su portada en DONDE no es la que declara la ruta`);
+  return [...sinDeclarar, ...sobran, ...sobranIdentificadores, ...sinParametro, ...portadas];
 }

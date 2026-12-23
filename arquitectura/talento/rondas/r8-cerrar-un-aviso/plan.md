@@ -186,8 +186,9 @@ lectura.**
   trata recibía el celular con solo guardarlo. Se descartó también dejar Me
   interesa sin salida y mostrar igual «siguen esperando»: sería un número
   que el negocio nunca puede bajar.
-- Se rompe si: una puerta futura entrega el celular o la dirección sin
-  `el_proceso_sigue`, o cierra la cara pública sin cancelar las entrevistas,
+- Se rompe si: una puerta futura entrega el celular sin
+  `el_proceso_sigue` (la dirección de una cita ya aceptada sí la conserva la
+  persona: es del negocio, no suya; precisado el 22-dic-2026), o cierra la cara pública sin cancelar las entrevistas,
   como hoy hace bien el retiro por el equipo.
 
 **7. Lo aceptado se compara por versión y por el id de la opción.**

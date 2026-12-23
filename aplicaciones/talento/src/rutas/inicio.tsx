@@ -1,5 +1,6 @@
-// Avisos, el inicio (RF-TAL-07, EX-08): se ve sin cuenta. La portada oscura la pinta el marco, con lo que
-// declara la ruta. La tarjeta de cada aviso no dice qué negocio está detrás; el aviso sí.
+// Avisos, el inicio (RF-TAL-07, EX-08): se ve sin cuenta. La portada oscura la pone la página, también
+// mientras la lista carga y si no llega: no depende de ella. La tarjeta de cada aviso no dice qué negocio
+// está detrás; el aviso sí.
 //
 // La lista es la ruta madre y el aviso elegido su hija (R12, decisión 8): la lista se pide al entrar, y elegir
 // un aviso no la pide otra vez ni pierde lo cargado con «Ver más». Desde 980 px el aviso elegido va al lado,
@@ -10,18 +11,17 @@
 // Cada aviso elegido se pinta de nuevo, con su propia llave: lo que la persona marcó, mandó o leyó en el
 // aviso de un negocio (el sí a que vea su nombre, un reporte, «Ya postuló») no pasa al de otro.
 //
-// Lo que antes decía la portada al negocio sigue al pie de la lista hasta que tenga su página, «Para
-// negocios» (R12, solicitud 4b).
+// Lo que la portada le decía al negocio está en su propia página, «Para negocios» (R12, T44).
 import type { Catalogos, ListaPublica } from "@coddvisor/empleo/contratos";
 import { existe, texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
   Boton,
+  Encabezado,
   IconoAlerta,
   IconoBuscar,
   ListaYDetalle,
-  Parrafo,
-  Tarjeta,
+  Pagina,
   useLadoALado,
   Vacio,
 } from "@coddvisor/ui-web";
@@ -29,7 +29,7 @@ import { createRoute, Outlet, useNavigate, useRouter } from "@tanstack/react-rou
 import { useEffect, useState } from "react";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
-import { BotonALaPagina } from "../enlaces.ts";
+import { Cargando } from "../estados.tsx";
 import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
 import { AvisoAbierto, leerAviso } from "../piezas/aviso.tsx";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
@@ -39,12 +39,28 @@ const DATOS = {
   lado: "persona",
   pestana: "avisos",
   ancho: "ancha",
-  portada: {
-    antetitulo: "talento.inicio.antetitulo",
-    titulo: "talento.inicio.titulo",
-    bajada: "talento.inicio.bajada",
-  },
+  portada: true,
 } as const;
+
+function PortadaDelInicio() {
+  return (
+    <Encabezado
+      portada="alta"
+      antetitulo={texto("talento.inicio.antetitulo")}
+      titulo={texto("talento.inicio.titulo")}
+      bajada={texto("talento.inicio.bajada")}
+    />
+  );
+}
+
+function InicioCargando() {
+  return (
+    <>
+      <PortadaDelInicio />
+      <Cargando />
+    </>
+  );
+}
 
 async function primeraPagina(): Promise<ListaPublica> {
   const r = await pedir<ListaPublica>("/api/talento/publico/avisos");
@@ -52,35 +68,15 @@ async function primeraPagina(): Promise<ListaPublica> {
   throw new Error(r.clave);
 }
 
-/** Lo que hoy se le dice al negocio, como algo secundario: la acción de la página es elegir un aviso. */
-function ParaNegocios({ conCuenta }: { conCuenta: boolean }) {
-  return (
-    <Tarjeta titulo={texto("talento.inicio.negocios")}>
-      <Parrafo>{texto("talento.inicio.texto")}</Parrafo>
-      {conCuenta ? (
-        <BotonALaPagina to="/cuenta" intent="secundario" ancho="completo">
-          {texto("talento.inicio.ir_a_cuenta")}
-        </BotonALaPagina>
-      ) : (
-        <BotonALaPagina to="/entrar" intent="secundario" ancho="completo">
-          {texto("talento.inicio.entrar")}
-        </BotonALaPagina>
-      )}
-    </Tarjeta>
-  );
-}
-
 /** La lista pública, con «Ver más» por cursor, y el aviso elegido a su lado. */
 function ListaDeAvisos({
   inicial,
   cat,
   elegido,
-  conCuenta,
 }: {
   inicial: ListaPublica;
   cat: Catalogos;
   elegido: string | undefined;
-  conCuenta: boolean;
 }) {
   // Quien abre un aviso y vuelve sigue donde estaba (lo-cargado.ts).
   const [{ avisos, siguiente }, setLista] = useState(() => listaConLoCargado(inicial));
@@ -139,7 +135,6 @@ function ListaDeAvisos({
               {texto("talento.publico.mas")}
             </Boton>
           ) : null}
-          <ParaNegocios conCuenta={conCuenta} />
         </>
       }
       nombreDelDetalle={texto("talento.publico.elegido")}
@@ -152,17 +147,19 @@ function ListaDeAvisos({
 
 function Avisos() {
   const { trabajos, cat } = avisosPublicos.useLoaderData();
-  // Si entró ya lo leyó el marco (raiz.tsx): no se pregunta otra vez.
-  const conCuenta = raiz.useLoaderData().quien.entro;
   const { aviso } = avisosPublicos.useSearch();
-  if (!trabajos || !cat)
-    return (
-      <>
-        <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>
-        <ParaNegocios conCuenta={conCuenta} />
-      </>
-    );
-  return <ListaDeAvisos inicial={trabajos} cat={cat} elegido={aviso} conCuenta={conCuenta} />;
+  return (
+    <>
+      <PortadaDelInicio />
+      <Pagina ancho={DATOS.ancho}>
+        {trabajos && cat ? (
+          <ListaDeAvisos inicial={trabajos} cat={cat} elegido={aviso} />
+        ) : (
+          <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>
+        )}
+      </Pagina>
+    </>
+  );
 }
 
 /** La lista: la ruta madre. Se pide al entrar, no al elegir un aviso. */
@@ -182,6 +179,7 @@ export const avisosPublicos = createRoute({
   },
   shouldReload: ({ cause }) => cause === "enter",
   component: Avisos,
+  pendingComponent: InicioCargando,
 });
 
 function AvisoElegido() {

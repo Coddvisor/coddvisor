@@ -531,6 +531,9 @@ async function textosDelCamino(
     "empleo.negocios_del_equipo.p_cursor": null,
     // Publicar desde lo que vio la persona: el aviso del recorrido está a la vista.
     "empleo.publicar_aviso.p_desde": "publicado",
+    // Cerrar con un motivo de su lista, desde lo que vio el negocio (R8).
+    "empleo.cerrar_aviso.p_motivo": "termino",
+    "empleo.cerrar_aviso.p_desde": "publicado",
     // Retirar desde lo que vio la persona (R8): si ya cambió, responde cómo está.
     "empleo.retirar_postulacion.p_desde": "enviada",
     p_toque: "me_interesa",
@@ -628,6 +631,8 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
  * se le busque el camino feliz o se diga aquí por qué no lo tiene.
  */
 export const NO_RESPONDEN: Readonly<Record<string, string>> = {
+  "empleo.corregir_identificador_tributario":
+    "RF-TAL-02 (R29): solo la responde el negocio que no envió ningún aviso, y los dos del recorrido ya enviaron el suyo (CV114). Su camino feliz, su rechazo por cuenta y su repetición los prueban corregir-el-ruc.test.ts y carreras/corregir-el-ruc.test.ts del servidor. No devuelve nada: escribe solo en el negocio abierto.",
   "empleo.equipo_ve":
     "RF-TAL-25 y la decisión 6 de R13: responde nada solo a la persona del equipo abierta en Talento con un rol que ve la parte que se le pasa; el barrido no le pasa una parte. Su camino feliz y su rechazo los prueban panel-del-equipo-fugas.test.ts y panel-del-equipo.test.ts del servidor. No lee ni escribe nada: es del plano de control.",
   "empleo.lo_anotado":
@@ -990,7 +995,7 @@ export const sinExcepciones = (hallados: string[], cuenta: string) =>
  */
 export const GUARDAN_SU_RESUMEN: Readonly<Record<string, string>> = {
   "control.olvido.resumen":
-    "el resumen de la cuenta olvidada, para volver a olvidarla después de restaurar una copia (RF-TAL-16, RNF-SEG-04)",
+    "el resumen de la cuenta olvidada, para volver a olvidarla después de restaurar una copia (RF-TAL-16, RNF-SEG-04). Es [personal] desde la decisión 12 del plan de R21: una integrante olvidada conserva su cuenta con su nombre y su correo, y con el id de la cuenta cualquiera calcula este resumen. Se queda igual: sin él, una copia restaurada la devolvería",
 };
 
 /** Cada columna de cada tabla, con su tipo y si su comentario la marca personal o sensible. */
@@ -1029,21 +1034,30 @@ export async function dondeAparece(
   return hallados;
 }
 
-/** Los restos en columnas marcadas [personal] o [sensible]. */
+/**
+ * Los restos en columnas marcadas [personal] o [sensible]: sus datos y el
+ * resumen de su cuenta. El resumen en una columna de GUARDAN_SU_RESUMEN, que
+ * es [personal] y lo guarda a propósito, no es resto; que no guarde nada más
+ * lo revisa restosDeTexto.
+ */
 export async function restosMarcados(
   db: PGlite,
   todas: readonly Columna[],
   cuenta: string,
   marcas: readonly string[],
 ): Promise<string[]> {
+  const resumen = sha256(cuenta);
   return sinExcepciones(
     await dondeAparece(
       db,
       todas.filter((c) => c.marcada),
-      marcas,
+      [...marcas, resumen],
     ),
     cuenta,
-  );
+  ).filter((h) => {
+    const [columna, valor] = h.split(": ");
+    return !(valor === resumen && (columna ?? "") in GUARDAN_SU_RESUMEN);
+  });
 }
 
 /**

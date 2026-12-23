@@ -17,10 +17,19 @@ const lista = JSON.parse(
 ) as { destinatarios: Destinatario[] };
 
 describe("destinatarios", () => {
-  it("RNF-PRI-03: la lista de quién recibe datos incluye a Google, Cloudflare, Fly y Supabase", () => {
+  it("RNF-PRI-03: la lista de quién recibe datos incluye a Google, Cloudflare, Supabase, GitHub y Zoho", () => {
     const empresas = lista.destinatarios.map((d) => d.empresa);
-    for (const e of ["Google", "Cloudflare", "Fly.io", "Supabase"])
+    for (const e of ["Google", "Cloudflare", "Supabase", "GitHub", "Zoho"])
       assert.include(empresas, e, `falta ${e}`);
+  });
+
+  // El servidor corre en la función «talento» de Supabase desde R9: Fly.io ya
+  // no recibe nada (plan de R21, hallazgo 7).
+  it("RNF-PRI-03: la lista no nombra a quien ya no recibe datos: Fly.io", () => {
+    assert.notInclude(
+      lista.destinatarios.map((d) => d.empresa),
+      "Fly.io",
+    );
   });
 
   it("RNF-PRI-03: cada destinatario dice para qué, qué recibe y en qué país", () => {

@@ -256,7 +256,10 @@ describe("Revisión de R15: la dirección que recibe la persona es la que se ver
           [crypto.randomUUID(), casa],
         )
       ).rows[0]?.id;
-      await db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), c.aviso]);
+      await db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), c.aviso],
+      );
       const v = (
         await db.query<{ v: number }>("select version as v from empleo.aviso where id = $1", [
           c.aviso,
@@ -281,7 +284,8 @@ describe("Revisión de R15: la dirección que recibe la persona es la que se ver
     });
     const mia = await miEntrevista(c);
     assert.strictEqual(mia?.modalidad, "en_local");
-    assert.notStrictEqual(mia?.direccion, casa);
+    // La entrevista recuerda su local: la dirección es la que le dijeron.
+    assert.strictEqual(mia?.direccion, "D");
   });
 
   it("RF-TAL-14: desde la segunda entrevista, en el local de una persona jurídica, nada cambia", async () => {

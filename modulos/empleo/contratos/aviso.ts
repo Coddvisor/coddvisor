@@ -115,7 +115,19 @@ export const Aviso = z
   .openapi("Aviso");
 export type Aviso = z.infer<typeof Aviso>;
 
-export const MisAvisos = z.object({ avisos: z.array(Aviso) }).openapi("MisAvisos");
+/** Un aviso en Mis avisos: con lo que espera al negocio (RF-TAL-39). */
+export const AvisoEnMisAvisos = Aviso.extend({
+  /**
+   * Cuántas postulaciones esperan su primera respuesta. null si la cuenta no
+   * revisa postulantes en ese local (RF-TAL-18): no es cero, es que no lo ve.
+   */
+  esperanRespuesta: z.number().int().min(0).nullable(),
+  /** En cuántas conversaciones el último mensaje es de la persona, o null como el anterior. */
+  leEscribieron: z.number().int().min(0).nullable(),
+}).openapi("AvisoEnMisAvisos");
+export type AvisoEnMisAvisos = z.infer<typeof AvisoEnMisAvisos>;
+
+export const MisAvisos = z.object({ avisos: z.array(AvisoEnMisAvisos) }).openapi("MisAvisos");
 export type MisAvisos = z.infer<typeof MisAvisos>;
 
 export const AvisoGuardado = z
@@ -137,6 +149,44 @@ export const ResultadoDePublicar = z
   .object({ id: z.uuid(), situacion: SituacionDelAviso })
   .openapi("ResultadoDePublicar");
 export type ResultadoDePublicar = z.infer<typeof ResultadoDePublicar>;
+
+/**
+ * Por qué se cierra (RF-TAL-23): terminó, y quien esperaba recibe el cierre, o
+ * se cierra para corregirlo, y nadie recibe nada mientras dure el plazo.
+ */
+export const MotivoDeCierre = z.enum(["termino", "corregir"]);
+export type MotivoDeCierre = z.infer<typeof MotivoDeCierre>;
+
+/** Cerrar desde lo que vio la persona: si ya no está así, no se toca nada. */
+export const PedidoDeCerrar = Operacion.extend({
+  motivo: MotivoDeCierre,
+  desde: SituacionDelAviso,
+}).openapi("PedidoDeCerrar");
+export type PedidoDeCerrar = z.infer<typeof PedidoDeCerrar>;
+
+export const ResultadoDeCerrar = z
+  .object({
+    id: z.uuid(),
+    /** Cómo quedó el aviso, o cómo estaba si ya no estaba como se vio. */
+    situacion: SituacionDelAviso,
+    /** A cuántas personas que esperaban respuesta les llegó el cierre. */
+    avisadas: z.number().int(),
+    /** Verdadero si este pedido no cambió nada. */
+    yaEstaba: z.boolean(),
+  })
+  .openapi("ResultadoDeCerrar");
+export type ResultadoDeCerrar = z.infer<typeof ResultadoDeCerrar>;
+
+/** Lo que se muestra antes de cerrar: a cuántas personas les llegaría el cierre ahora. */
+export const VistaDelCierre = z
+  .object({
+    situacion: SituacionDelAviso,
+    avisadas: z.number().int(),
+    /** Hasta cuándo se podría corregir. Vacío si el aviso no se muestra ni está pausado, o si ya venció: no hay plazo que dar. */
+    corregirHasta: z.string().nullable(),
+  })
+  .openapi("VistaDelCierre");
+export type VistaDelCierre = z.infer<typeof VistaDelCierre>;
 
 /** Una opción pública: con su sueldo a la vista. */
 export const OpcionPublica = z.object({
@@ -177,7 +227,7 @@ export type ListaPublica = z.infer<typeof ListaPublica>;
 export const OpcionDeLaFicha = OpcionPublica.extend({ id: z.uuid() });
 
 /**
- * La ficha pública: el nombre del negocio (nunca el de un RUC 10) y la
+ * La ficha pública: el nombre del negocio y su razón social (nunca los de un RUC 10) y la
  * insignia, nunca el RUC. Desde R3 trae además el id de cada opción y el
  * número de la versión que se muestra: postular los pide.
  */
@@ -188,6 +238,8 @@ export const FichaPublica = AvisoPublico.extend({
   pideExperiencia: z.boolean(),
   venceEn: z.string(),
   nombrePublico: z.string().nullable(),
+  /** Desde R29: la razón social de una empresa en la SUNAT. null si no se leyó todavía, y siempre en una persona natural. */
+  razonSocial: z.string().nullable().optional(),
   rucActivoYHabido: z.boolean(),
 }).openapi("FichaPublica");
 export type FichaPublica = z.infer<typeof FichaPublica>;

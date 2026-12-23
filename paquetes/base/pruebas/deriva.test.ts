@@ -61,11 +61,16 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     assert.deepStrictEqual(derivaEntreLasFotos(publica, erp), []);
   });
 
-  it("la lista cerrada: rol_de_puertas y lo de la migración de distritos, unida antes del paso 7 (D3); y el rol de las puertas de Talento", () => {
+  it("la lista cerrada: rol_de_puertas, lo de la migración de distritos, unida antes del paso 7 (D3), y lo del tope de negocios, corregir el RUC y la razón social (R29 de Talento); y el rol de las puertas de Talento", () => {
     assert.deepStrictEqual(Object.keys(DERIVA_PERMITIDA), [
       "nucleo.rol_de_puertas",
       "nucleo.division_territorial",
       "nucleo.distrito_de_la_lista",
+      "identidad.abrir_negocio",
+      "control.correccion_del_identificador",
+      "nucleo.anotar_razon_social",
+      "identidad.es_la_duena_principal",
+      "identidad.cambiar_identificador_tributario",
     ]);
     assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
   });
@@ -101,8 +106,8 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     const otraColumna = cambiada(
       erp,
       "nucleo",
-      "nombre text not null,  -- El nombre con que el dueño reconoce el local.",
-      "nombre text,  -- El nombre con que el dueño reconoce el local.",
+      "zona_horaria text not null,  -- La zona horaria IANA del local: de ella sale el día de cada hecho.",
+      "zona_horaria text,  -- La zona horaria IANA del local: de ella sale el día de cada hecho.",
     );
     assert.match(
       derivaEntreLasFotos(publica, otraColumna).join("\n"),
