@@ -308,7 +308,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   Hecho cuando: el caso nuevo pasa, y `olvidar-ninguna-columna.test.ts`,
   `salida-olvidar.test.ts` y `olvidar-integrantes-y-equipo.test.ts` pasan sin
   cambios. (hecha por FA, 2026-12-23)
-- [ ] T24 El freno como función, sin que nadie la llame todavía (fila 7):
+- [x] T24 El freno como función, sin que nadie la llame todavía (fila 7):
   `empleo.exigir_terminos(parte, pais)` y su código CV nuevo, con la versión
   vigente en el detalle. Exige una aceptación igual o posterior a la última
   versión de fondo que ya rige, de la propia parte, y lee la hora dentro de la
@@ -321,7 +321,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   fondo; con un cambio de fondo solo en la parte del negocio, la parte de la
   persona no lo pide y la del negocio sí. Postular y publicar la llaman en T101
   y T102. Necesita: T18. Cumple: RF-TAL-34.
-  Hecho cuando: esos casos pasan llamando a la función.
+  Hecho cuando: esos casos pasan llamando a la función. (hecha por FA, 2026-12-23)
 - [ ] T25 La prueba que falla de las rutas (fila 9):
   `aplicaciones/servidor/pruebas/terminos.test.ts`. Cubre lo que rige, en los
   catálogos públicos y con caché; la lectura privada, sin caché, de si la

@@ -2468,6 +2468,23 @@ AS $function$
   $function$
 ;
 
+-- El freno de los términos (RF-TAL-34): si quien está abierto por el portero no aceptó los de su parte en ese país (empleo.terminos_al_dia), CV193, con la versión que rige en el detalle. Sin una versión que rija, CV070: tampoco deja pasar. Todavía no la llama nadie: la llaman empleo.postular y empleo.publicar_aviso desde que los textos del abogado estén cargados (R21, decisión 8), siempre después de buscar su op_id. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.exigir_terminos(p_parte text, p_pais_codigo text)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if not empleo.terminos_al_dia(p_parte, p_pais_codigo) then
+    raise exception 'Falta aceptar los términos' using errcode = 'CV193',
+      detail = (empleo.version_de_los_terminos(p_parte, p_pais_codigo)).numero::text;
+  end if;
+end
+$function$
+;
+
 -- Pone el aviso del negocio abierto en lo público, sin la dirección ni el negocio en la lista, con su vencimiento según el plan y sin plazo para corregir (RF-TAL-23). Si el RUC ya no está activo y habido, lo deja pausado. Una fila pública de otro negocio con el mismo id es CV043. La llaman solo publicar_aviso y la aprobación del equipo; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.exponer_aviso(p_aviso_id uuid)
@@ -5701,6 +5718,36 @@ CREATE OR REPLACE FUNCTION empleo.situacion_a_la_vista(p_situacion text, p_inici
 AS $function$
     select case when p_situacion = 'aceptada' and p_inicia_en <= pg_catalog.now() then 'realizada' else p_situacion end
   $function$
+;
+
+-- Si la persona abierta por el portero (parte persona) o el negocio abierto (parte negocio) ya aceptó los términos de su parte en ese país: una versión activa igual o posterior, por la fecha desde la que rige, al último cambio de fondo que ya rige. Una corrección no se vuelve a pedir, y una versión futura todavía no cuenta. Sin una versión que rija, CV070. La usan el freno (empleo.exigir_terminos) y las lecturas de la pantalla; la aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.terminos_al_dia(p_parte text, p_pais_codigo text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_desde timestamptz := (empleo.version_de_los_terminos(p_parte, p_pais_codigo)).vigente_desde;
+begin
+  -- El último cambio de fondo que ya rige. Si no quedara ninguno activo, se
+  -- pide la versión que rige: ante la duda, se vuelve a preguntar.
+  select coalesce(max(v.vigente_desde), v_desde) into v_desde from empleo.terminos_version v
+    where v.parte = p_parte and v.pais_codigo = p_pais_codigo and v.estado = 'activo'
+      and v.es_de_fondo and v.vigente_desde <= pg_catalog.now();
+  if p_parte = 'persona' then
+    return exists (select 1 from empleo.terminos_aceptados a
+                   join empleo.terminos_version v on v.id = a.terminos_version_id
+                   where a.cuenta_id = nucleo.cuenta_actual() and a.estado = 'activo'
+                     and v.pais_codigo = p_pais_codigo and v.estado = 'activo' and v.vigente_desde >= v_desde);
+  end if;
+  return exists (select 1 from empleo.terminos_aceptados_por_negocio a
+                 join empleo.terminos_version v on v.id = a.terminos_version_id
+                 where a.tenant_id = nucleo.tenant_actual() and a.estado = 'activo'
+                   and v.pais_codigo = p_pais_codigo and v.estado = 'activo' and v.vigente_desde >= v_desde);
+end
+$function$
 ;
 
 -- El texto de un mensaje sin espacios a los lados, o 22023 si queda vacío o pasa de 1000 caracteres.

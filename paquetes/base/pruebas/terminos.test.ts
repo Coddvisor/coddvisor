@@ -13,7 +13,7 @@ import {
   negocioNuevo,
   sembrarTalento,
 } from "./talento.ts";
-import { paisNuevo, sembrarVersion } from "./terminos-apoyo.ts";
+import { type Parte, paisNuevo, sembrarVersion } from "./terminos-apoyo.ts";
 
 let db: PGlite;
 beforeAll(async () => {
@@ -245,5 +245,160 @@ describe("RF-TAL-34: el negocio acepta la suya, una vez por negocio", () => {
       ),
     );
     assert.isEmpty(vistas.rows);
+  });
+});
+/** El freno, llamado como lo llamarán postular y publicar: con el rol de las puertas y el contexto del portero. */
+async function exigir(parte: Parte, pais: string): Promise<void> {
+  await db.exec("reset role; set local role coddvisor_puertas_empleo");
+  await db.query("select empleo.exigir_terminos($1, $2)", [parte, pais]);
+}
+const frenaAPersona = (cuenta: string, pais: string) =>
+  rechazo(() => enPersona(db, cuenta, () => exigir("persona", pais)));
+const frenaAlNegocio = (g: Negocio, pais: string, cuenta = g.cuenta) =>
+  rechazo(() => enNegocio(db, g, () => exigir("negocio", pais), cuenta));
+
+describe("RF-TAL-34: el freno pide haber aceptado el último cambio de fondo", () => {
+  it("RF-TAL-34: sin aceptación sale su código, con la versión que rige; con ella, pasa", async () => {
+    const pais = paisNuevo();
+    await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-9 days" });
+    const cuenta = await cuentaDePrueba(db);
+    assert.deepStrictEqual(await frenaAPersona(cuenta, pais), { codigo: "CV193", detalle: "1" });
+    await aceptaPersona(cuenta, pais, 1);
+    assert.isNull(await frenaAPersona(cuenta, pais));
+    // Lo que aceptó una persona no vale para otra.
+    const otra = await cuentaDePrueba(db);
+    assert.strictEqual((await frenaAPersona(otra, pais))?.codigo, "CV193");
+  });
+
+  it("RF-TAL-34: un cambio de fondo que ya rige se pide otra vez; una corrección, no; una futura, todavía no", async () => {
+    const pais = paisNuevo();
+    await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-9 days" });
+    const cuenta = await cuentaDePrueba(db);
+    await aceptaPersona(cuenta, pais, 1);
+    await sembrarVersion(db, {
+      parte: "persona",
+      pais,
+      numero: 2,
+      desde: "-8 days",
+      deFondo: false,
+    });
+    assert.isNull(await frenaAPersona(cuenta, pais), "una corrección pidió aceptar otra vez");
+    await sembrarVersion(db, { parte: "persona", pais, numero: 3, desde: "-7 days" });
+    assert.deepStrictEqual(await frenaAPersona(cuenta, pais), { codigo: "CV193", detalle: "3" });
+    await aceptaPersona(cuenta, pais, 3);
+    await sembrarVersion(db, { parte: "persona", pais, numero: 4, desde: "7 days" });
+    assert.isNull(await frenaAPersona(cuenta, pais), "se pidió antes de que rija");
+  });
+
+  it("RF-TAL-34: aceptar una corrección posterior vale por el cambio de fondo de antes", async () => {
+    const pais = paisNuevo();
+    await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-9 days" });
+    await sembrarVersion(db, {
+      parte: "persona",
+      pais,
+      numero: 2,
+      desde: "-8 days",
+      deFondo: false,
+    });
+    const cuenta = await cuentaDePrueba(db);
+    assert.deepStrictEqual(await frenaAPersona(cuenta, pais), { codigo: "CV193", detalle: "2" });
+    await aceptaPersona(cuenta, pais, 2);
+    assert.isNull(await frenaAPersona(cuenta, pais));
+  });
+
+  it("RF-TAL-34: una corrección no tapa al cambio de fondo que espera, ni vale por él", async () => {
+    // El orden de la serie obliga a que lo cargado después rija después: la
+    // corrección entra antes que el cambio de fondo, y este espera su fecha.
+    const pais = paisNuevo();
+    await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-9 days" });
+    await sembrarVersion(db, {
+      parte: "persona",
+      pais,
+      numero: 2,
+      desde: "-8 days",
+      deFondo: false,
+    });
+    const cuenta = await cuentaDePrueba(db);
+    await aceptaPersona(cuenta, pais, 2);
+    await sembrarVersion(db, { parte: "persona", pais, numero: 3, desde: "-1 hour" });
+    await sembrarVersion(db, {
+      parte: "persona",
+      pais,
+      numero: 4,
+      desde: "-1 minute",
+      deFondo: false,
+    });
+    assert.deepStrictEqual(
+      await frenaAPersona(cuenta, pais),
+      { codigo: "CV193", detalle: "4" },
+      "la corrección de después tapó el cambio de fondo",
+    );
+    await aceptaPersona(cuenta, pais, 4);
+    assert.isNull(await frenaAPersona(cuenta, pais));
+  });
+
+  it("RF-TAL-34: un cambio de fondo solo en la parte del negocio no se le pide a la persona", async () => {
+    const pais = paisNuevo();
+    await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-9 days" });
+    await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-9 days" });
+    const cuenta = await cuentaDePrueba(db);
+    const g = await negocioNuevo(db);
+    await aceptaPersona(cuenta, pais, 1);
+    await aceptaNegocio(g, pais, 1);
+    assert.isNull(await frenaAlNegocio(g, pais));
+    await sembrarVersion(db, { parte: "negocio", pais, numero: 2, desde: "-1 hour" });
+    assert.isNull(await frenaAPersona(cuenta, pais), "se le pidió a la persona");
+    assert.deepStrictEqual(await frenaAlNegocio(g, pais), { codigo: "CV193", detalle: "2" });
+  });
+
+  it("RF-TAL-34: lo que aceptó el negocio vale para otro integrante, y no para otro negocio", async () => {
+    const pais = paisNuevo();
+    await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-9 days" });
+    const g = await negocioNuevo(db);
+    const otra = await integrante(db, g, "encargado");
+    await aceptaNegocio(g, pais, 1);
+    assert.isNull(await frenaAlNegocio(g, pais, otra));
+    const ajeno = await negocioNuevo(db);
+    assert.strictEqual((await frenaAlNegocio(ajeno, pais))?.codigo, "CV193");
+    // Y lo que la dueña aceptó como negocio no vale por su parte de persona.
+    await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-9 days" });
+    assert.strictEqual((await frenaAPersona(g.cuenta, pais))?.codigo, "CV193");
+  });
+
+  it("RF-TAL-34: una versión que ya no está activa no se pide ni vale", async () => {
+    const pais = paisNuevo();
+    await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-9 days" });
+    const antigua = await cuentaDePrueba(db);
+    await aceptaPersona(antigua, pais, 1);
+    const dos = await sembrarVersion(db, { parte: "persona", pais, numero: 2, desde: "-1 hour" });
+    const nueva = await cuentaDePrueba(db);
+    await aceptaPersona(nueva, pais, 2);
+    await db.query("update empleo.terminos_version set estado = 'eliminado' where id = $1", [dos]);
+    assert.isNull(await frenaAPersona(antigua, pais), "se pidió una versión retirada");
+    assert.deepStrictEqual(
+      await frenaAPersona(nueva, pais),
+      { codigo: "CV193", detalle: "1" },
+      "valió haber aceptado una versión retirada",
+    );
+  });
+
+  it("RF-TAL-34: sin una versión que rija, el freno no deja pasar", async () => {
+    const cuenta = await cuentaDePrueba(db);
+    assert.strictEqual((await frenaAPersona(cuenta, paisNuevo()))?.codigo, "CV070");
+  });
+
+  it("RF-TAL-34: el freno no lo ejecuta la aplicación, y todavía no lo llama nadie", async () => {
+    const cuenta = await cuentaDePrueba(db);
+    const directo = await rechazo(() =>
+      enPersona(db, cuenta, () => db.query("select empleo.exigir_terminos('persona', 'ZZ')")),
+    );
+    assert.strictEqual(directo?.codigo, "42501");
+    // Decisión 8: llega con los textos (T101 y T102). Encendido antes, nadie
+    // podría postular ni publicar.
+    const quienes = await db.query<{ f: string }>(
+      `select p.oid::regproc::text as f from pg_catalog.pg_proc p
+        where p.prosrc like '%empleo.exigir_terminos(%' order by 1`,
+    );
+    assert.deepStrictEqual(quienes.rows, []);
   });
 });
