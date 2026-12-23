@@ -2,7 +2,7 @@
 // Va en una columna del ancho de la de entrar, con su encabezado, como su par
 // en la maqueta (R12, T58); su título es el nombre de su fila en el menú de la cuenta (EX-22).
 // Una tarjeta, un tema (EX-21): sus datos en una, el negocio en otra, buscar
-// trabajo en otra y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
+// trabajo en otra, cómo se ve Talento en otra (RF-TAL-43) y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
 // antes y dice qué se borra y qué no. Lo demás de la maqueta (cómo le avisamos,
 // quién ve su perfil) necesita datos que el servidor no guarda: queda fuera.
 import type { Olvidada } from "@coddvisor/empleo/contratos";
@@ -10,9 +10,11 @@ import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   Anuncio,
+  AvisoFijo,
   Boton,
   Confirmacion,
   ConIcono,
+  Eleccion,
   Encabezado,
   FilaDeBotones,
   IconoEntrar,
@@ -25,6 +27,7 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { APARIENCIAS, elegir, useApariencia } from "../apariencia.ts";
 import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { olvidarBorradoresDeAvisos } from "./editar-aviso.tsx";
@@ -51,6 +54,35 @@ export async function negocioActivo(cuenta: CuentaActual): Promise<MiNegocio | n
   if (r.estado === 404) return null;
   if (r.estado === 401) throw redirect({ to: "/entrar" });
   throw new Error(r.clave);
+}
+
+/**
+ * Cómo se ve Talento en este dispositivo (RF-TAL-43): cambia al tocarla, sin botón de guardar. Debajo dice qué hace
+ * la elegida, o que el navegador no dejó guardarla.
+ */
+function TarjetaDeApariencia() {
+  const { elegida, guardada } = useApariencia();
+  return (
+    <Tarjeta titulo={texto("talento.apariencia.titulo")}>
+      <Eleccion
+        forma="pildoras"
+        name="apariencia"
+        leyenda={texto("talento.apariencia.leyenda")}
+        opciones={APARIENCIAS.map((a) => ({ valor: a, texto: texto(`talento.apariencia.${a}`) }))}
+        elegida={elegida}
+        alElegir={(valor) => {
+          const cual = APARIENCIAS.find((a) => a === valor);
+          if (cual) elegir(cual);
+        }}
+        ayuda={texto(`talento.apariencia.${elegida}_ayuda`)}
+      />
+      <Anuncio>
+        {guardada ? null : (
+          <AvisoFijo tono="aviso">{texto("talento.apariencia.sin_guardar")}</AvisoFijo>
+        )}
+      </Anuncio>
+    </Tarjeta>
+  );
 }
 
 function Cuenta() {
@@ -154,6 +186,7 @@ function Cuenta() {
           </BotonALaPagina>
         </FilaDeBotones>
       </Tarjeta>
+      <TarjetaDeApariencia />
       <Tarjeta titulo={texto("talento.olvidarme.titulo")}>
         <Parrafo>{texto("talento.olvidarme.texto")}</Parrafo>
         <Anuncio>{olvidada ? <Parrafo>{texto("talento.olvidarme.hecho")}</Parrafo> : null}</Anuncio>
