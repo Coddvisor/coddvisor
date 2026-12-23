@@ -284,7 +284,9 @@ const rutaCorregir = createRoute({
     200: json(IdentificadorCorregido, "El RUC como quedó"),
     403: problema("No es la dueña principal"),
     404: problema("Sin un negocio activo"),
-    409: problema("Ya envió un aviso, o ese RUC ya tiene un negocio"),
+    409: problema(
+      "Ya envió un aviso, ese RUC ya tiene un negocio, o el del negocio abierto ya no es el que vio",
+    ),
     422: problema("El RUC está mal escrito"),
   },
 });
@@ -1016,8 +1018,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
       // La dueña principal, y el libro de publicaciones del negocio vacío: lo
       // mismo que revisa empleo.corregir_identificador_tributario al corregir.
       const [f] = await tx.consultar<{ puede: boolean }>(
-        `select exists (select 1 from identidad.membresia m
-                         where m.id = identidad.membresia_vigente() and m.es_principal)
+        `select identidad.es_la_duena_principal()
                 and not exists (select 1 from empleo.publicacion_usada p
                                  where p.tenant_id = nucleo.tenant_actual()) as puede`,
       );
@@ -1028,7 +1029,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   });
 
   app.openapi(rutaCorregir, async (c) => {
-    const { opId, identificadorTributario: escrito } = c.req.valid("json");
+    const { opId, visto, identificadorTributario: escrito } = c.req.valid("json");
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
       const [e] = await tx.consultar<{ pais_codigo: string }>(
         `select pais_codigo from nucleo.empresa where estado = 'activo'
@@ -1047,8 +1048,9 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
             ? { status: 422, clave: "identidad.errores.pais_sin_regla_de_identificador" }
             : { status: 422, clave: "identidad.errores.ruc_mal_escrito", detalle: ["ruc"] },
         );
-      await tx.consultar("select empleo.corregir_identificador_tributario($1, $2)", [
+      await tx.consultar("select empleo.corregir_identificador_tributario($1, $2, $3)", [
         opId,
+        visto,
         revision.identificador,
       ]);
       return revision.identificador;

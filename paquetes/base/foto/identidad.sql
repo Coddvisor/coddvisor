@@ -886,9 +886,9 @@ AS $function$
   $function$
 ;
 
--- Cambia el identificador tributario de la empresa del negocio abierto si la cuenta es su dueña principal activa (CV089): vacía la razón social guardada y su mirada, y anota quién, cuándo, el anterior y el nuevo. Uno que ya tiene negocio activo en el país, CV095; el mismo de hoy no anota nada. La llama empleo.corregir_identificador_tributario, que revisa que no haya avisos enviados.
+-- Cambia el identificador tributario de la empresa del negocio abierto si la cuenta es su dueña principal activa (CV089) y sigue siendo el que vio (CV116): vacía la razón social guardada y su mirada, y anota quién, cuándo, el anterior y el nuevo. Uno que ya tiene negocio activo en el país, CV095; el mismo de hoy no anota nada. La llama empleo.corregir_identificador_tributario, que revisa que no haya avisos enviados.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
-CREATE OR REPLACE FUNCTION identidad.cambiar_identificador_tributario(p_identificador text)
+CREATE OR REPLACE FUNCTION identidad.cambiar_identificador_tributario(p_op_id uuid, p_visto text, p_identificador text)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -902,9 +902,7 @@ declare
   v_restriccion text;
 begin
   perform identidad.revisar_contexto();
-  if not exists (select 1 from identidad.membresia m
-                 where m.tenant_id = v_tenant and m.cuenta_id = v_cuenta and m.es_principal
-                   and m.situacion = 'activa' and m.estado = 'activo') then
+  if not identidad.es_la_duena_principal() then
     raise exception 'Solo la dueña principal corrige el identificador' using errcode = 'CV089';
   end if;
   select e.id, e.identificador_tributario into strict v_empresa, v_anterior from nucleo.empresa e
@@ -912,6 +910,9 @@ begin
     order by e.creado_en, e.id limit 1 for update;
   if v_anterior = p_identificador then
     return;
+  end if;
+  if v_anterior is distinct from p_visto then
+    raise exception 'El identificador ya no es el que la persona vio' using errcode = 'CV116';
   end if;
   -- La razón social y su mirada eran del identificador anterior.
   begin
@@ -927,8 +928,8 @@ begin
     raise;
   end;
   insert into control.correccion_del_identificador
-      (id, negocio_id, corregido_por, corregido_en, identificador_anterior, identificador_nuevo)
-    values (nucleo.uuid_nuevo(), v_tenant, v_cuenta, pg_catalog.clock_timestamp(), v_anterior, p_identificador);
+      (id, negocio_id, op_id, corregido_por, corregido_en, identificador_anterior, identificador_nuevo)
+    values (nucleo.uuid_nuevo(), v_tenant, p_op_id, v_cuenta, pg_catalog.clock_timestamp(), v_anterior, p_identificador);
 end
 $function$
 ;
@@ -1519,6 +1520,19 @@ AS $function$
     select exists (select 1 from control.membresia_de_cuenta m
                    where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia = 'activa')
   $function$
+;
+
+-- Si la cuenta abierta es la dueña principal, con su membresía vigente en este momento, del negocio abierto.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.es_la_duena_principal()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select exists (select 1 from identidad.membresia m
+                  where m.id = identidad.membresia_vigente() and m.es_principal)
+$function$
 ;
 
 -- Si la membresía es la del dueño principal activo del negocio abierto.

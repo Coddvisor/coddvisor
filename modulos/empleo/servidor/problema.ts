@@ -165,6 +165,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV114":
       // Ya envió un aviso a publicar: su RUC no se corrige desde la web.
       return { status: 409, clave: "talento.errores.ruc_ya_no_se_corrige" };
+    case "CV116":
+      // El RUC del negocio abierto ya no es el que la persona vio: otra pestaña u otro negocio.
+      return { status: 409, clave: "talento.errores.ruc_cambio" };
     case "CV115":
       // El primer aviso de una empresa espera a que la carga del padrón mire su razón social.
       return { status: 409, clave: "talento.errores.falta_razon_social" };

@@ -1185,6 +1185,8 @@ begin
   if not identidad.tiene_permiso('talento.publicar_avisos', null) then
     raise exception 'La cuenta no tiene el permiso talento.publicar_avisos' using errcode = 'CV044';
   end if;
+  -- El candado, antes de comparar: si una corrección lo tiene, espera y lee el nuevo.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
   -- Lo consultado es el RUC de este negocio: si la sesión cambió de negocio
   -- mientras se consultaba, lo de uno no se anota en otro.
   if p_consultado_en is null or not exists (
@@ -1225,6 +1227,9 @@ begin
     return true;
   end if;
   if p_situacion <> 'activo_y_habido' then
+    -- En orden de id, como los toma la carga del padrón: así no se traban.
+    perform 1 from empleo.aviso_publicado p join control.aviso_publicado_de d on d.aviso_publicado_id = p.id
+      where d.negocio_id = p_negocio and p.situacion = 'visible' order by p.id for no key update of p;
     update empleo.aviso_publicado p set situacion = 'pausado'
       from control.aviso_publicado_de d
       where d.aviso_publicado_id = p.id and d.negocio_id = p_negocio and p.situacion = 'visible';
@@ -1801,9 +1806,9 @@ end
 $function$
 ;
 
--- La dueña principal del negocio abierto corrige su identificador tributario mientras no envió ningún aviso a publicar (CV114), con el candado de las publicaciones. Repetirla con el mismo op_id no hace nada; con otro identificador, CV051. El identificador llega ya revisado con la regla del país.
+-- La dueña principal del negocio abierto corrige su identificador tributario mientras no envió ningún aviso a publicar (CV114), con el candado de las publicaciones. Dice qué identificador vio: si ya no es ese, CV116. Repetirla con el mismo op_id no hace nada; con otro identificador, CV051. El identificador llega ya revisado con la regla del país.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
-CREATE OR REPLACE FUNCTION empleo.corregir_identificador_tributario(p_op_id uuid, p_identificador text)
+CREATE OR REPLACE FUNCTION empleo.corregir_identificador_tributario(p_op_id uuid, p_visto text, p_identificador text)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -1811,14 +1816,24 @@ CREATE OR REPLACE FUNCTION empleo.corregir_identificador_tributario(p_op_id uuid
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
+  v_pedido text;
 begin
   perform empleo.revisar_contexto();
   -- El mismo candado que publicar y anotar una consulta: no se cruzan.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
+  -- Quién, antes de responder un op_id ya hecho (como publicar_aviso).
+  if not identidad.es_la_duena_principal() then
+    raise exception 'Solo la dueña principal corrige el identificador' using errcode = 'CV089';
+  end if;
   if empleo.operacion_hecha(p_op_id, 'corregir_identificador', v_tenant) then
-    if not exists (select 1 from nucleo.empresa e
-                   where e.tenant_id = v_tenant and e.estado = 'activo'
-                     and e.identificador_tributario = p_identificador) then
+    -- Lo que pidió esa vez. Sin anotación pidió el que ya tenía.
+    select c.identificador_nuevo into v_pedido from control.correccion_del_identificador c
+      where c.negocio_id = v_tenant and c.op_id = p_op_id and c.estado = 'activo';
+    if not found then
+      select e.identificador_tributario into v_pedido from nucleo.empresa e
+        where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+    end if;
+    if v_pedido is distinct from p_identificador then
       raise exception 'El op_id % ya se usó en otra operación', p_op_id using errcode = 'CV051';
     end if;
     return;
@@ -1826,7 +1841,7 @@ begin
   if exists (select 1 from empleo.publicacion_usada p where p.tenant_id = v_tenant) then
     raise exception 'El negocio ya envió un aviso: su identificador no se corrige aquí' using errcode = 'CV114';
   end if;
-  perform identidad.cambiar_identificador_tributario(p_identificador);
+  perform identidad.cambiar_identificador_tributario(p_op_id, p_visto, p_identificador);
   perform empleo.anotar_operacion(p_op_id, 'corregir_identificador', v_tenant);
 end
 $function$
@@ -1993,6 +2008,7 @@ AS $function$
       select v.situacion = 'activo_y_habido' and v.es_persona_natural = false
       from control.verificacion_negocio v
       where v.negocio_id = p_negocio and v.estado = 'activo'
+        and v.consultado_en > empleo.ultima_correccion_del_identificador(p_negocio)
       order by v.consultado_en desc, v.id desc
       limit 1), false)
   $function$
@@ -3480,21 +3496,27 @@ AS $function$
 declare
   v_negocio uuid;
   v_cuantos integer := 0;
-  v_suyos integer;
+  v_aviso record;
 begin
   for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) loop
     perform nucleo.firmar_contexto(v_negocio, null);
     -- Lo cerrado no se toca: ya no se muestra, y su última fecha de cambio
-    -- decide cuándo se vacían sus postulaciones.
-    update empleo.aviso_publicado p set razon_social = e.razon_social
-      from control.aviso_publicado_de d
-      join empleo.aviso a on a.tenant_id = d.negocio_id and a.id = d.aviso_publicado_id
-      join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
-      join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
-     where d.negocio_id = v_negocio and p.id = d.aviso_publicado_id and p.pais_codigo = p_pais
-       and p.situacion in ('visible', 'pausado') and p.razon_social is distinct from e.razon_social;
-    get diagnostics v_suyos = row_count;
-    v_cuantos := v_cuantos + v_suyos;
+    -- decide cuándo se vacían sus postulaciones. En orden de id, como los toma
+    -- empleo.anotar_verificacion_de al pausarlos: así no se traban.
+    for v_aviso in
+      select p.id, e.razon_social
+        from control.aviso_publicado_de d
+        join empleo.aviso_publicado p on p.id = d.aviso_publicado_id
+        join empleo.aviso a on a.tenant_id = d.negocio_id and a.id = d.aviso_publicado_id
+        join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+        join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+       where d.negocio_id = v_negocio and p.pais_codigo = p_pais
+         and p.situacion in ('visible', 'pausado') and p.razon_social is distinct from e.razon_social
+       order by p.id for no key update of p
+    loop
+      update empleo.aviso_publicado set razon_social = v_aviso.razon_social where id = v_aviso.id;
+      v_cuantos := v_cuantos + 1;
+    end loop;
   end loop;
   perform nucleo.firmar_contexto(null, null);
   return v_cuantos;

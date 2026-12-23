@@ -78,7 +78,11 @@ async function cargarCon(g: Negocio, cuando: "antes" | "después", en: () => Pro
 const corregir = async (g: Negocio, ruc: string) => {
   const r = await g.n.pedir("/api/negocio/identificador", {
     method: "POST",
-    body: JSON.stringify({ opId: crypto.randomUUID(), identificadorTributario: ruc }),
+    body: JSON.stringify({
+      opId: crypto.randomUUID(),
+      visto: g.ruc,
+      identificadorTributario: ruc,
+    }),
   });
   expect(r.status, await r.clone().text()).toBe(200);
 };

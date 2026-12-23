@@ -187,6 +187,22 @@ test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el mot
   await expect(page.getByText("EMPRESA INVENTADA S.A.C.")).toBeVisible();
   await expect(page.getByText(texto("talento.equipo.empresa.comparar"))).toBeVisible();
   await expect(aprobar).toBeVisible();
+
+  // Mirada y sin poder leerse: lo dice, manda a buscarla y no frena la aprobación.
+  const elCaso = "**/api/equipo/talento/revisiones/*";
+  await page.route(elCaso, async (r) => {
+    const respuesta = await r.fetch();
+    const caso = await respuesta.json();
+    await r.fulfill({
+      response: respuesta,
+      json: { ...caso, empresa: { ...caso.empresa, razonSocial: null } },
+    });
+  });
+  await page.reload();
+  await expect(page.getByText(texto("talento.equipo.empresa.sin_leer"))).toBeVisible();
+  await expect(page.getByText(texto("talento.equipo.empresa.busque"))).toBeVisible();
+  await expect(aprobar).toBeVisible();
+  await page.unroute(elCaso);
   const aprobado = await api(
     page,
     `/api/equipo/talento/revisiones/${await casoDe(segundo)}/resolver`,

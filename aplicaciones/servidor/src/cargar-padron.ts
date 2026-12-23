@@ -117,7 +117,9 @@ async function armarMapa(
     if (!uno) return;
     if (!uno.conocido) sinReconocer += 1;
     const identificador = PADRON.identificadorDe(l);
-    if (buscados.has(identificador)) {
+    // Con un estado que no se entiende, las columnas están corridas y lo que
+    // parece el nombre puede ser una parte.
+    if (uno.conocido && buscados.has(identificador)) {
       const razon = PADRON.razonSocialDe(l);
       if (razon) razones.set(identificador, razon);
     }
@@ -242,8 +244,8 @@ export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
         carga.publicadoEn ?? `${carga.fechaDelPadron}T00:00:00Z`,
       ],
     )) as readonly { vigente_hasta: string }[];
-    // Al final: toma la fila de cada empresa, y una corrección del RUC espera
-    // lo menos posible. La que no se pudo leer va en null y queda mirada.
+    // Al final: toma la fila de cada empresa que cambia, y una corrección del RUC
+    // espera lo menos posible. La que no se pudo leer va en null y queda mirada.
     const identificadores = [...buscados];
     const cambiadas = await preguntar(
       "select identificador from nucleo.padron_anotar_razones_sociales($1, $2::text[], $3::text[]) as identificador",

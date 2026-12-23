@@ -4,7 +4,12 @@
 import { z } from "@hono/zod-openapi";
 
 export const CorregirIdentificador = z
-  .object({ opId: z.uuid(), identificadorTributario: z.string().trim().min(1).max(40) })
+  .object({
+    opId: z.uuid(),
+    /** El RUC que la persona tenía delante: si el negocio abierto ya no es ese, no se cambia nada. */
+    visto: z.string().min(1).max(40),
+    identificadorTributario: z.string().trim().min(1).max(40),
+  })
   .openapi("CorregirIdentificador");
 export type CorregirIdentificador = z.infer<typeof CorregirIdentificador>;
 

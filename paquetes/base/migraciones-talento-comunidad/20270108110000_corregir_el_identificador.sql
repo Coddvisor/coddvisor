@@ -8,8 +8,12 @@
 -- anexa: la situación no sirve, porque un aviso cerrado o rechazado vuelve a
 -- borrador al editarlo.
 --
+-- Quien corrige dice qué identificador vio: con dos pestañas, o con dos negocios
+-- de la misma cuenta, no cambia uno que no tenía delante.
+--
 -- Errores propios:
 --   CV114  el negocio ya envió un aviso: su identificador no se corrige aquí.
+--   CV116  el identificador del negocio abierto ya no es el que la persona vio.
 -- Usa además CV089 (solo la dueña principal), CV095, CV051, CV090 y CV055.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
@@ -18,6 +22,7 @@ set local statement_timeout = '30s';
 create table control.correccion_del_identificador (
   id uuid not null,
   negocio_id uuid not null,
+  op_id uuid not null,
   corregido_por uuid not null,
   corregido_en timestamptz not null default pg_catalog.now(),
   identificador_anterior text not null,
@@ -29,6 +34,7 @@ create table control.correccion_del_identificador (
 comment on table control.correccion_del_identificador is 'Cada corrección del identificador tributario de un negocio: quién, cuándo, cuál era y cuál quedó (RF-TAL-02). Lo consultado antes de la última ya no vale. Solo se anexa.';
 comment on column control.correccion_del_identificador.id is 'UUIDv7.';
 comment on column control.correccion_del_identificador.negocio_id is 'El negocio. No se llama tenant_id: esta tabla es del plano de control.';
+comment on column control.correccion_del_identificador.op_id is 'La operación que la pidió: repetirla se compara con lo que pidió, no con el identificador de hoy.';
 comment on column control.correccion_del_identificador.corregido_por is 'La cuenta que lo corrigió.';
 comment on column control.correccion_del_identificador.corregido_en is 'Cuándo se corrigió, con el candado de las publicaciones del negocio tomado.';
 comment on column control.correccion_del_identificador.identificador_anterior is '[personal] El que tenía. El de una persona natural lleva su documento de identidad.';
@@ -43,10 +49,24 @@ alter table control.correccion_del_identificador enable always trigger inmutable
 create index correccion_del_identificador_ultima on control.correccion_del_identificador (negocio_id, corregido_en desc);
 create index correccion_del_identificador_cuenta on control.correccion_del_identificador (corregido_por);
 
-grant select, insert on control.correccion_del_identificador to coddvisor_puertas_identidad;
-grant select (negocio_id, corregido_en, estado) on control.correccion_del_identificador to coddvisor_puertas_empleo;
+grant insert on control.correccion_del_identificador to coddvisor_puertas_identidad;
+grant select (negocio_id, op_id, corregido_en, identificador_nuevo, estado) on control.correccion_del_identificador to coddvisor_puertas_empleo;
 
-create function identidad.cambiar_identificador_tributario(p_identificador text)
+create function identidad.es_la_duena_principal()
+ returns boolean
+ language sql
+ stable
+ security definer
+ set search_path = pg_catalog, pg_temp
+as $function$
+  select exists (select 1 from identidad.membresia m
+                  where m.id = identidad.membresia_vigente() and m.es_principal)
+$function$;
+comment on function identidad.es_la_duena_principal() is 'Si la cuenta abierta es la dueña principal, con su membresía vigente en este momento, del negocio abierto.';
+select nucleo.preparar_puerta('identidad.es_la_duena_principal()');
+grant execute on function identidad.es_la_duena_principal() to coddvisor_app, coddvisor_puertas_empleo;
+
+create function identidad.cambiar_identificador_tributario(p_op_id uuid, p_visto text, p_identificador text)
  returns void
  language plpgsql
  security definer
@@ -60,9 +80,7 @@ declare
   v_restriccion text;
 begin
   perform identidad.revisar_contexto();
-  if not exists (select 1 from identidad.membresia m
-                 where m.tenant_id = v_tenant and m.cuenta_id = v_cuenta and m.es_principal
-                   and m.situacion = 'activa' and m.estado = 'activo') then
+  if not identidad.es_la_duena_principal() then
     raise exception 'Solo la dueña principal corrige el identificador' using errcode = 'CV089';
   end if;
   select e.id, e.identificador_tributario into strict v_empresa, v_anterior from nucleo.empresa e
@@ -70,6 +88,9 @@ begin
     order by e.creado_en, e.id limit 1 for update;
   if v_anterior = p_identificador then
     return;
+  end if;
+  if v_anterior is distinct from p_visto then
+    raise exception 'El identificador ya no es el que la persona vio' using errcode = 'CV116';
   end if;
   -- La razón social y su mirada eran del identificador anterior.
   begin
@@ -85,13 +106,13 @@ begin
     raise;
   end;
   insert into control.correccion_del_identificador
-      (id, negocio_id, corregido_por, corregido_en, identificador_anterior, identificador_nuevo)
-    values (nucleo.uuid_nuevo(), v_tenant, v_cuenta, pg_catalog.clock_timestamp(), v_anterior, p_identificador);
+      (id, negocio_id, op_id, corregido_por, corregido_en, identificador_anterior, identificador_nuevo)
+    values (nucleo.uuid_nuevo(), v_tenant, p_op_id, v_cuenta, pg_catalog.clock_timestamp(), v_anterior, p_identificador);
 end
 $function$;
-comment on function identidad.cambiar_identificador_tributario(text) is 'Cambia el identificador tributario de la empresa del negocio abierto si la cuenta es su dueña principal activa (CV089): vacía la razón social guardada y su mirada, y anota quién, cuándo, el anterior y el nuevo. Uno que ya tiene negocio activo en el país, CV095; el mismo de hoy no anota nada. La llama empleo.corregir_identificador_tributario, que revisa que no haya avisos enviados.';
-select nucleo.preparar_puerta('identidad.cambiar_identificador_tributario(text)');
-grant execute on function identidad.cambiar_identificador_tributario(text) to coddvisor_puertas_empleo;
+comment on function identidad.cambiar_identificador_tributario(uuid, text, text) is 'Cambia el identificador tributario de la empresa del negocio abierto si la cuenta es su dueña principal activa (CV089) y sigue siendo el que vio (CV116): vacía la razón social guardada y su mirada, y anota quién, cuándo, el anterior y el nuevo. Uno que ya tiene negocio activo en el país, CV095; el mismo de hoy no anota nada. La llama empleo.corregir_identificador_tributario, que revisa que no haya avisos enviados.';
+select nucleo.preparar_puerta('identidad.cambiar_identificador_tributario(uuid, text, text)');
+grant execute on function identidad.cambiar_identificador_tributario(uuid, text, text) to coddvisor_puertas_empleo;
 
 create function empleo.ultima_correccion_del_identificador(p_negocio uuid)
  returns timestamptz
@@ -107,7 +128,7 @@ comment on function empleo.ultima_correccion_del_identificador(uuid) is 'Cuándo
 revoke execute on function empleo.ultima_correccion_del_identificador(uuid) from public;
 grant execute on function empleo.ultima_correccion_del_identificador(uuid) to coddvisor_puertas_empleo;
 
-create function empleo.corregir_identificador_tributario(p_op_id uuid, p_identificador text)
+create function empleo.corregir_identificador_tributario(p_op_id uuid, p_visto text, p_identificador text)
  returns void
  language plpgsql
  security definer
@@ -115,14 +136,24 @@ create function empleo.corregir_identificador_tributario(p_op_id uuid, p_identif
 as $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
+  v_pedido text;
 begin
   perform empleo.revisar_contexto();
   -- El mismo candado que publicar y anotar una consulta: no se cruzan.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
+  -- Quién, antes de responder un op_id ya hecho (como publicar_aviso).
+  if not identidad.es_la_duena_principal() then
+    raise exception 'Solo la dueña principal corrige el identificador' using errcode = 'CV089';
+  end if;
   if empleo.operacion_hecha(p_op_id, 'corregir_identificador', v_tenant) then
-    if not exists (select 1 from nucleo.empresa e
-                   where e.tenant_id = v_tenant and e.estado = 'activo'
-                     and e.identificador_tributario = p_identificador) then
+    -- Lo que pidió esa vez. Sin anotación pidió el que ya tenía.
+    select c.identificador_nuevo into v_pedido from control.correccion_del_identificador c
+      where c.negocio_id = v_tenant and c.op_id = p_op_id and c.estado = 'activo';
+    if not found then
+      select e.identificador_tributario into v_pedido from nucleo.empresa e
+        where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+    end if;
+    if v_pedido is distinct from p_identificador then
       raise exception 'El op_id % ya se usó en otra operación', p_op_id using errcode = 'CV051';
     end if;
     return;
@@ -130,13 +161,13 @@ begin
   if exists (select 1 from empleo.publicacion_usada p where p.tenant_id = v_tenant) then
     raise exception 'El negocio ya envió un aviso: su identificador no se corrige aquí' using errcode = 'CV114';
   end if;
-  perform identidad.cambiar_identificador_tributario(p_identificador);
+  perform identidad.cambiar_identificador_tributario(p_op_id, p_visto, p_identificador);
   perform empleo.anotar_operacion(p_op_id, 'corregir_identificador', v_tenant);
 end
 $function$;
-comment on function empleo.corregir_identificador_tributario(uuid, text) is 'La dueña principal del negocio abierto corrige su identificador tributario mientras no envió ningún aviso a publicar (CV114), con el candado de las publicaciones. Repetirla con el mismo op_id no hace nada; con otro identificador, CV051. El identificador llega ya revisado con la regla del país.';
-select nucleo.preparar_puerta('empleo.corregir_identificador_tributario(uuid, text)');
-grant execute on function empleo.corregir_identificador_tributario(uuid, text) to coddvisor_app;
+comment on function empleo.corregir_identificador_tributario(uuid, text, text) is 'La dueña principal del negocio abierto corrige su identificador tributario mientras no envió ningún aviso a publicar (CV114), con el candado de las publicaciones. Dice qué identificador vio: si ya no es ese, CV116. Repetirla con el mismo op_id no hace nada; con otro identificador, CV051. El identificador llega ya revisado con la regla del país.';
+select nucleo.preparar_puerta('empleo.corregir_identificador_tributario(uuid, text, text)');
+grant execute on function empleo.corregir_identificador_tributario(uuid, text, text) to coddvisor_app;
 
 -- reemplaza: empleo.publicar_aviso(uuid,uuid,text). Mismo cuerpo; la consulta del RUC que vale es posterior a la última corrección.
 create or replace FUNCTION empleo.publicar_aviso(p_op_id uuid, p_aviso_id uuid, p_desde text)
@@ -337,7 +368,51 @@ begin
 end
 $function$;
 
--- reemplaza: empleo.anotar_verificacion_de(uuid,text,boolean,text,timestamptz,uuid). Mismo cuerpo; una consulta anterior a la última corrección se anota y no manda.
+-- reemplaza: empleo.es_persona_juridica(uuid). Mismo cuerpo; no cree en una consulta anterior a la última corrección.
+create or replace FUNCTION empleo.es_persona_juridica(p_negocio uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select coalesce((
+      select v.situacion = 'activo_y_habido' and v.es_persona_natural = false
+      from control.verificacion_negocio v
+      where v.negocio_id = p_negocio and v.estado = 'activo'
+        and v.consultado_en > empleo.ultima_correccion_del_identificador(p_negocio)
+      order by v.consultado_en desc, v.id desc
+      limit 1), false)
+  $function$;
+
+-- reemplaza: empleo.anotar_verificacion(text,text,boolean,text,timestamptz). Mismo cuerpo; compara el RUC con el candado ya tomado, para que una corrección que confirma en medio no se quede con la consulta del anterior.
+create or replace FUNCTION empleo.anotar_verificacion(p_identificador text, p_situacion text, p_persona_natural boolean, p_fuente text, p_consultado_en timestamp with time zone)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+begin
+  perform empleo.revisar_contexto();
+  -- Anota quien puede publicar en algún local del negocio; un vendedor, no (CV044).
+  if not identidad.tiene_permiso('talento.publicar_avisos', null) then
+    raise exception 'La cuenta no tiene el permiso talento.publicar_avisos' using errcode = 'CV044';
+  end if;
+  -- El candado, antes de comparar: si una corrección lo tiene, espera y lee el nuevo.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
+  -- Lo consultado es el RUC de este negocio: si la sesión cambió de negocio
+  -- mientras se consultaba, lo de uno no se anota en otro.
+  if p_consultado_en is null or not exists (
+       select 1 from nucleo.empresa e
+       where e.tenant_id = v_tenant and e.identificador_tributario = p_identificador and e.estado = 'activo') then
+    raise exception 'La consulta no es del RUC de este negocio' using errcode = 'CV043';
+  end if;
+  perform empleo.anotar_verificacion_de(v_tenant, p_situacion, p_persona_natural, p_fuente, p_consultado_en, null);
+end
+$function$;
+
+-- reemplaza: empleo.anotar_verificacion_de(uuid,text,boolean,text,timestamptz,uuid). Mismo cuerpo; una consulta anterior a la última corrección se anota y no manda, y los avisos que pausa se toman en orden.
 create or replace FUNCTION empleo.anotar_verificacion_de(p_negocio uuid, p_situacion text, p_persona_natural boolean, p_fuente text, p_consultado_en timestamp with time zone, p_trabajo_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -364,6 +439,9 @@ begin
     return true;
   end if;
   if p_situacion <> 'activo_y_habido' then
+    -- En orden de id, como los toma la carga del padrón: así no se traban.
+    perform 1 from empleo.aviso_publicado p join control.aviso_publicado_de d on d.aviso_publicado_id = p.id
+      where d.negocio_id = p_negocio and p.situacion = 'visible' order by p.id for no key update of p;
     update empleo.aviso_publicado p set situacion = 'pausado'
       from control.aviso_publicado_de d
       where d.aviso_publicado_id = p.id and d.negocio_id = p_negocio and p.situacion = 'visible';

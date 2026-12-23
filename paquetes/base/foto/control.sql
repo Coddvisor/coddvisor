@@ -129,6 +129,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cancelacion_del_negocio FOR
 create table control.correccion_del_identificador (
   id uuid not null,  -- UUIDv7.
   negocio_id uuid not null,  -- El negocio. No se llama tenant_id: esta tabla es del plano de control.
+  op_id uuid not null,  -- La operación que la pidió: repetirla se compara con lo que pidió, no con el identificador de hoy.
   corregido_por uuid not null,  -- La cuenta que lo corrigió.
   corregido_en timestamp with time zone not null default now(),  -- Cuándo se corrigió, con el candado de las publicaciones del negocio tomado.
   identificador_anterior text not null (estadísticas 0),  -- [personal] El que tenía. El de una persona natural lleva su documento de identidad.
@@ -145,10 +146,12 @@ CREATE INDEX correccion_del_identificador_ultima ON control.correccion_del_ident
 CREATE TRIGGER inmutable BEFORE UPDATE ON control.correccion_del_identificador FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.correccion_del_identificador FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.correccion_del_identificador FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad: INSERT
 -- permisos de coddvisor_puertas_empleo sobre corregido_en: SELECT
 -- permisos de coddvisor_puertas_empleo sobre estado: SELECT
+-- permisos de coddvisor_puertas_empleo sobre identificador_nuevo: SELECT
 -- permisos de coddvisor_puertas_empleo sobre negocio_id: SELECT
+-- permisos de coddvisor_puertas_empleo sobre op_id: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre corregido_en: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre negocio_id: SELECT
@@ -1121,6 +1124,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.verificacion_negocio FOR EA
 -- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre id: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre negocio_id: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre situacion: SELECT
 
 -- tabla control.visita_por_hora (clase control; seguridad por fila: no): Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (RF-TAL-24, R13). Solo suma: no guarda a quién, ni qué aviso, ni la hora exacta de una visita. La escribe empleo.anotar_visita y la lee empleo.cifras_de_talento.
 create table control.visita_por_hora (

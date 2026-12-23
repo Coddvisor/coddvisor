@@ -44,7 +44,7 @@ function Corregir() {
     if (ruc === "") return alCampo();
     setEnviando(true);
     const r = await operar("corregir-ruc", "/api/negocio/identificador", {
-      cuerpo: { identificadorTributario: ruc },
+      cuerpo: { visto: actual, identificadorTributario: ruc },
     });
     if (r.ok) {
       await router.invalidate();

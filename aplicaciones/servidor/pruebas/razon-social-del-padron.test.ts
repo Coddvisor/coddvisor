@@ -22,6 +22,7 @@ import {
   zipDeLineas,
 } from "./padron-apoyo.ts";
 import {
+  avisoEnviado,
   avisoVisible,
   type Escenario,
   escenarioEnPGlite,
@@ -132,6 +133,38 @@ describe("RF-TAL-04: la carga del padrón trae la razón social de las empresas 
 
     expect(await guardada(conBarra)).toEqual({ razon: null, mirada: true });
     expect(await guardada(ausente)).toEqual({ razon: null, mirada: true });
+  });
+
+  it("RF-TAL-04: un nombre cortado por un «|», en una línea con una columna de menos, no se guarda", async () => {
+    const g = await consultado();
+    const cortada = conNombre(g.ruc ?? "", "BANCO INVENTADO | FERRETERIA PEREZ SAC").replace(
+      /\|$/,
+      "",
+    );
+    expect(cortada.split("|")).toHaveLength(16);
+
+    await cargar([cortada]);
+
+    expect(await guardada(g)).toEqual({ razon: null, mirada: true });
+  });
+
+  it("RF-TAL-04: un DNI guardado como RUC antes de R29 no sale de la base hacia la carga", async () => {
+    const g = await negocio(e);
+    // Antes de R29 se guardaba cualquier texto de 1 a 40 letras.
+    const dni = "20123456";
+    await e.dueno("update nucleo.empresa set identificador_tributario = $2 where tenant_id = $1", [
+      g.negocioId,
+      dni,
+    ]);
+    // Publicar lo consulta y lo anota como no_existe, aunque no deje publicar.
+    await avisoEnviado(g).catch(() => undefined);
+    expect(
+      await e.dueno("select situacion from control.verificacion_negocio where negocio_id = $1", [
+        g.negocioId,
+      ]),
+    ).toEqual([{ situacion: "no_existe" }]);
+
+    expect(await lista()).not.toContain(dni);
   });
 
   it("RF-TAL-04: la puerta no escribe la de una persona natural ni la de uno sin consulta", async () => {

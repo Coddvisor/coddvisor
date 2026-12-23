@@ -713,7 +713,7 @@ end
 $function$
 ;
 
--- Guarda la razón social que la carga del padrón leyó de cada identificador, y cuándo se miró; null es que la buscó y no la pudo leer. Escribe solo si el identificador sigue siendo el de un negocio activo de empresa y si algo cambia. Devuelve los identificadores que cambió.
+-- Guarda la razón social que la carga del padrón leyó de cada identificador, y cuándo se miró; null es que la buscó y no la pudo leer. Escribe solo si el identificador sigue siendo el de un negocio activo de empresa y si algo cambia, y salta la empresa que otro está cambiando. Devuelve los identificadores que cambió.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
 CREATE OR REPLACE FUNCTION nucleo.padron_anotar_razones_sociales(p_pais text, p_identificadores text[], p_razones text[])
  RETURNS SETOF text
@@ -724,7 +724,6 @@ AS $function$
 declare
   v_negocio uuid;
   v_empresa record;
-  v_razon text;
   -- Un mapa para buscar por clave: recorrer los arreglos por cada negocio
   -- crecería al cuadrado, y una carga que no termina deja vencer el padrón.
   v_leidas jsonb;
@@ -736,20 +735,21 @@ begin
   v_leidas := pg_catalog.jsonb_object(p_identificadores, p_razones);
   for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) order by n.id loop
     perform nucleo.firmar_contexto(v_negocio, null);
-    -- Con la fila tomada: si alguien la está corrigiendo, espera y lee la nueva.
+    -- Solo toma la fila que va a cambiar, y si alguien la está corrigiendo la
+    -- salta: la corrección gana, y esperarla con otras filas ya tomadas podría
+    -- trabar las dos y perder el padrón del día. Le toca en la carga siguiente.
     for v_empresa in
-      select e.id, e.identificador_tributario, e.razon_social, e.razon_social_mirada_en
+      select e.id, e.identificador_tributario, nullif(pg_catalog.btrim(v_leidas ->> e.identificador_tributario), '') as razon
         from nucleo.empresa e join nucleo.tenant t on t.id = e.tenant_id
        where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais
          and v_leidas ? e.identificador_tributario
-       for update of e
+         and (e.razon_social_mirada_en is null
+              or e.razon_social is distinct from nullif(pg_catalog.btrim(v_leidas ->> e.identificador_tributario), ''))
+       for no key update of e skip locked
     loop
-      v_razon := nullif(pg_catalog.btrim(v_leidas ->> v_empresa.identificador_tributario), '');
-      if v_empresa.razon_social_mirada_en is null or v_empresa.razon_social is distinct from v_razon then
-        update nucleo.empresa set razon_social = v_razon, razon_social_mirada_en = pg_catalog.now()
-          where tenant_id = v_negocio and id = v_empresa.id;
-        return next v_empresa.identificador_tributario;
-      end if;
+      update nucleo.empresa set razon_social = v_empresa.razon, razon_social_mirada_en = pg_catalog.now()
+        where tenant_id = v_negocio and id = v_empresa.id;
+      return next v_empresa.identificador_tributario;
     end loop;
   end loop;
   perform nucleo.firmar_contexto(null, null);
@@ -788,7 +788,7 @@ AS $function$
 $function$
 ;
 
--- Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar.
+-- Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar o cuya última consulta dice que no existe.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
 CREATE OR REPLACE FUNCTION nucleo.padron_identificadores_con_negocio(p_pais text)
  RETURNS SETOF text
@@ -804,7 +804,16 @@ begin
     return query
       select e.identificador_tributario
         from nucleo.empresa e join nucleo.tenant t on t.id = e.tenant_id
-       where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais;
+       where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais
+         -- Otra vez, con la misma foto que el identificador: si lo corrigen a uno
+         -- de persona natural mientras se arma la lista, ese no sale.
+         and nucleo.es_negocio_de_empresa(e.tenant_id)
+         -- Uno que no existe puede ser un documento mal puesto, guardado antes de
+         -- que se revisara al registrar. Tampoco tiene razón social que buscar.
+         and 'no_existe' is distinct from (
+               select v.situacion from control.verificacion_negocio v
+                where v.negocio_id = e.tenant_id and v.estado = 'activo'
+                order by v.consultado_en desc, v.id desc limit 1);
   end loop;
   perform nucleo.firmar_contexto(null, null);
 end

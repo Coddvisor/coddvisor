@@ -46,6 +46,8 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la razón social de las empresas la usa Talento; lee las consultas y las correcciones de la base pública",
   "nucleo.padron_anotar_razones_sociales":
     "la razón social de las empresas la usa Talento; lee las consultas y las correcciones de la base pública",
+  "identidad.es_la_duena_principal":
+    "la usa corregir el identificador, que solo existe en la base pública",
   "identidad.cambiar_identificador_tributario":
     "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
 };

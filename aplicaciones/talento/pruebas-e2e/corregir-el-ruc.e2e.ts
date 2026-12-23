@@ -101,6 +101,14 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await expect(campo).toBeFocused();
   await page.unroute("**/api/negocio/identificador");
 
+  // El negocio abierto ya no tiene el RUC que muestra la página: lo dice y no cambia nada.
+  await page.route("**/api/negocio/identificador", (r) =>
+    r.fulfill({ status: 409, json: { clave: "talento.errores.ruc_cambio" } }),
+  );
+  await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
+  await expect(page.getByRole("alert")).toContainText(texto("talento.errores.ruc_cambio"));
+  await page.unroute("**/api/negocio/identificador");
+
   await campo.fill(`${bueno.slice(0, 2)} ${bueno.slice(2)}`);
   await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
   await expect(page).toHaveURL(/\/cuenta$/);

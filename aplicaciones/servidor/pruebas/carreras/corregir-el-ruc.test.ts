@@ -46,8 +46,8 @@ async function comoNegocio(g: Negocio, sql: string, params: unknown[]): Promise<
 }
 
 /** El código con que la base rechaza la corrección, o null si la hizo. */
-const corregir = (g: Negocio, ruc: string, op: string = crypto.randomUUID()) =>
-  comoNegocio(g, "select empleo.corregir_identificador_tributario($1, $2)", [op, ruc]);
+const corregir = (g: Negocio, ruc: string, op: string = crypto.randomUUID(), visto = g.ruc) =>
+  comoNegocio(g, "select empleo.corregir_identificador_tributario($1, $2, $3)", [op, visto, ruc]);
 
 const rucDe = async (g: Negocio) =>
   (
@@ -85,6 +85,12 @@ async function borrador(g: Negocio): Promise<string> {
   return id;
 }
 
+const consultas = (g: Negocio) =>
+  t.dueno<{ n: number }>(
+    "select count(*)::int as n from control.verificacion_negocio where negocio_id = $1",
+    [g.negocioId],
+  );
+
 describe("RF-TAL-02: la dueña principal corrige su RUC", () => {
   it("RF-TAL-02: corrige sin avisos enviados y queda la anotación", async () => {
     const g = await negocio(t);
@@ -115,7 +121,7 @@ describe("RF-TAL-02: la dueña principal corrige su RUC", () => {
     const g = await negocio(t);
     const encargada = await integrante(t, g, "encargado");
 
-    expect(await corregir(encargada, rucDePrueba())).toBe("CV089");
+    expect(await corregir(encargada, rucDePrueba(), crypto.randomUUID(), g.ruc)).toBe("CV089");
 
     expect(await rucDe(g)).toBe(g.ruc);
   });
@@ -159,6 +165,39 @@ describe("RF-TAL-02: la dueña principal corrige su RUC", () => {
         id,
       ]),
     ).toBe("CV046");
+  });
+
+  it("RF-TAL-02: una consulta de antes de la corrección se anota y no pausa; una de después, sí", async () => {
+    const g = await negocio(t);
+    const id = await avisoVisible(t, g);
+    // Con un aviso enviado la puerta no corrige: la anotación se pone a mano para ver solo la consulta.
+    await t.dueno(
+      `insert into control.correccion_del_identificador
+         (id, negocio_id, op_id, corregido_por, identificador_anterior, identificador_nuevo)
+       values (nucleo.uuid_nuevo(), $1, gen_random_uuid(), $2, 'el de antes', $3)`,
+      [g.negocioId, g.cuenta, g.ruc ?? ""],
+    );
+    const consulta = async (cuando: string) => {
+      const [antes] = await consultas(g);
+      await t.dueno(
+        `select empleo.anotar_verificacion_de($1, 'de_baja', false, 'prueba', ${cuando}, null)`,
+        [g.negocioId],
+      );
+      const [despues] = await consultas(g);
+      expect(despues?.n).toBe((antes?.n ?? 0) + 1);
+      const [aviso] = await t.dueno<{ situacion: string }>(
+        "select situacion from empleo.aviso where tenant_id = $1 and id = $2",
+        [g.negocioId, id],
+      );
+      return aviso?.situacion;
+    };
+
+    expect(
+      await consulta(
+        "(select max(corregido_en) - interval '1 microsecond' from control.correccion_del_identificador where negocio_id = $1)",
+      ),
+    ).toBe("publicado");
+    expect(await consulta("now()")).toBe("pausado");
   });
 
   it("RF-TAL-02: corregir y publicar a la vez nunca hacen las dos cosas", async () => {

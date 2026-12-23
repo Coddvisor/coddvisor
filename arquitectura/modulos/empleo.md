@@ -126,7 +126,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | Puerta | Quién la llama | Qué hace |
 |---|---|---|
 | `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
-| `empleo.corregir_identificador_tributario` | La dueña principal, con su negocio abierto (R29) | Con el candado de publicaciones del negocio: si nunca envió un aviso a publicar (`empleo.publicacion_usada`, que solo se anexa; CV114), llama a la de identidad y anota la operación. Desde ahí, publicar y anotar una consulta solo creen en una consulta del RUC posterior a la corrección |
+| `empleo.corregir_identificador_tributario` | La dueña principal, con su negocio abierto (R29) | Con el candado de publicaciones del negocio: si nunca envió un aviso a publicar (`empleo.publicacion_usada`, que solo se anexa; CV114), llama a la de identidad y anota la operación. Quien corrige dice qué RUC vio: si el del negocio abierto ya no es ese, CV116 y no cambia nada. Repetida con su `op_id` se compara con lo que pidió esa vez (CV051). Desde ahí, publicar, anotar una consulta y saber si es persona jurídica solo creen en una consulta del RUC posterior a la corrección |
 | `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones. Retirar recibe lo que la persona vio (desde R8): si ya cambió, responde cómo está |
 | `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda. Desde Me interesa, cancela la entrevista vigente en la misma operación (desde R8). Lo que ya se lee cerrado no recibe respuesta (CV094) |
@@ -247,8 +247,8 @@ Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/entrevistas/{id}/aceptar` y `/cancelar`.
 
 Negocio: `GET` y `POST /api/negocio/identificador` (R29): dice si la dueña
-principal todavía puede corregir su RUC, y lo corrige. Vive en empleo porque la
-regla mira los avisos.
+principal todavía puede corregir su RUC, y lo corrige diciendo cuál vio
+(`visto`). Vive en empleo porque la regla mira los avisos.
 
 Equipo: `GET /api/equipo/talento/revisiones`,
 `POST /api/equipo/talento/revisiones/{id}/resolver` y
@@ -272,7 +272,9 @@ que tienen negocio en Talento. Antes de leer el archivo pide esos RUC
 negocio. En la misma transacción, `empleo.padron_publicar_razones_sociales`
 la pone en los avisos a la vista o pausados, que la copian también al
 publicarse; los cerrados no se tocan. La de una persona natural es su nombre:
-su RUC no sale de la base y su nombre no se lee.
+su RUC no sale de la base y su nombre no se lee. Tampoco sale uno cuya última
+consulta dice que no existe (puede ser un documento mal puesto), ni se guarda
+el nombre de una línea cuyo estado no se entiende.
 
 | Dónde queda | Qué | Para qué | Cuánto |
 |---|---|---|---|
@@ -493,7 +495,10 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
     (`pruebas/carreras/cerrar-y-aprobar-a-la-vez.test.ts`).
   - **La consulta del RUC se ordena por cuándo se hizo** (`consultado_en`).
     Una respuesta tardía y más vieja se guarda, pero no pausa nada.
-    `empleo.anotar_verificacion` rechaza un RUC que no es el del negocio.
+    `empleo.anotar_verificacion` rechaza un RUC que no es el del negocio, y
+    lo compara con el candado de publicaciones ya tomado: una corrección que
+    confirma en medio no se queda con la consulta del RUC anterior (R29,
+    `pruebas/carreras/consulta-del-ruc-anterior.test.ts`).
   - Sin datos del país o del plan, publicar responde que **no está
     disponible** (503), en vez de un error del servidor.
   - Un caso pendiente por aviso, con índice único.

@@ -309,21 +309,27 @@ as $function$
 declare
   v_negocio uuid;
   v_cuantos integer := 0;
-  v_suyos integer;
+  v_aviso record;
 begin
   for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) loop
     perform nucleo.firmar_contexto(v_negocio, null);
     -- Lo cerrado no se toca: ya no se muestra, y su última fecha de cambio
-    -- decide cuándo se vacían sus postulaciones.
-    update empleo.aviso_publicado p set razon_social = e.razon_social
-      from control.aviso_publicado_de d
-      join empleo.aviso a on a.tenant_id = d.negocio_id and a.id = d.aviso_publicado_id
-      join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
-      join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
-     where d.negocio_id = v_negocio and p.id = d.aviso_publicado_id and p.pais_codigo = p_pais
-       and p.situacion in ('visible', 'pausado') and p.razon_social is distinct from e.razon_social;
-    get diagnostics v_suyos = row_count;
-    v_cuantos := v_cuantos + v_suyos;
+    -- decide cuándo se vacían sus postulaciones. En orden de id, como los toma
+    -- empleo.anotar_verificacion_de al pausarlos: así no se traban.
+    for v_aviso in
+      select p.id, e.razon_social
+        from control.aviso_publicado_de d
+        join empleo.aviso_publicado p on p.id = d.aviso_publicado_id
+        join empleo.aviso a on a.tenant_id = d.negocio_id and a.id = d.aviso_publicado_id
+        join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+        join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+       where d.negocio_id = v_negocio and p.pais_codigo = p_pais
+         and p.situacion in ('visible', 'pausado') and p.razon_social is distinct from e.razon_social
+       order by p.id for no key update of p
+    loop
+      update empleo.aviso_publicado set razon_social = v_aviso.razon_social where id = v_aviso.id;
+      v_cuantos := v_cuantos + 1;
+    end loop;
   end loop;
   perform nucleo.firmar_contexto(null, null);
   return v_cuantos;
