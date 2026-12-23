@@ -64,6 +64,8 @@ const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
     "entrega el celular al negocio y anota la vista (puerta contacto) y empleo.celular_visto",
   "empleo.postulaciones_del_aviso":
     "entrega el nombre de lo que el negocio ya abrió (NOMBRE_DE_LO_YA_ABIERTO), y nada de lo demás",
+  "empleo.postulantes_por_etapa":
+    "entrega el nombre de lo que el negocio ya abrió (NOMBRE_DE_LO_YA_ABIERTO), y nada de lo demás",
   "empleo.mi_postulacion": "es de la persona: le muestra su propia copia",
   "empleo.seguimiento_de_postulacion": "es de la persona: su línea de tiempo",
   "empleo.postular": "la escribe y devuelve solo el id",
@@ -75,7 +77,10 @@ const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
  * negocio ya abrió y cuya vista ya quedó anotada (RF-TAL-10, R41). Cualquier otro dato por ahí, o el nombre de
  * una que nadie abrió, sigue siendo una lectura sin su vista.
  */
-const NOMBRE_DE_LO_YA_ABIERTO: ReadonlySet<string> = new Set(["empleo.postulaciones_del_aviso"]);
+const NOMBRE_DE_LO_YA_ABIERTO: ReadonlySet<string> = new Set([
+  "empleo.postulaciones_del_aviso",
+  "empleo.postulantes_por_etapa",
+]);
 
 /**
  * Lo único que el equipo recibe de una persona, con su motivo: lo que ella misma le escribió y a quién responderle.

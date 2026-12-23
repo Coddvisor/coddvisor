@@ -390,3 +390,107 @@ describe("RF-TAL-49 y RF-TAL-21: la lista de una etapa", () => {
     assert.deepEqual(ids(r.rows), [persona(c, 1).id, persona(c, 0).id]);
   });
 });
+
+interface FilaPorEtapa extends Fila {
+  cuantas: number;
+}
+const porEtapa = (c: ConPostulaciones, limite = 50, cuenta = c.g.cuenta) =>
+  enNegocio(
+    db,
+    c.g,
+    async () =>
+      (
+        await db.query<FilaPorEtapa>("select * from empleo.postulantes_por_etapa($1, $2)", [
+          c.aviso,
+          limite,
+        ])
+      ).rows,
+    cuenta,
+  );
+const cantidades = (filas: readonly FilaPorEtapa[]) =>
+  Object.fromEntries(filas.map((f) => [f.etapa, f.cuantas]));
+
+describe("RF-TAL-49: cuántas hay en cada etapa", () => {
+  it("RF-TAL-49 y RF-TAL-39: las cantidades suman la lista, las filas son las mismas y Nuevos es lo que dice Mis avisos", async () => {
+    const c = await conPostulaciones(7);
+    await daElToque(c.g, persona(c, 0).id, "me_interesa");
+    await daElToque(c.g, persona(c, 1).id, "me_interesa");
+    await propone(c.g, persona(c, 1).id);
+    await daElToque(c.g, persona(c, 2).id, "para_la_proxima");
+    await daElToque(c.g, persona(c, 3).id, "esta_vez_no");
+    const filas = await porEtapa(c);
+    assert.deepEqual(cantidades(filas), {
+      nuevos: 3,
+      me_interesan: 1,
+      entrevista: 1,
+      para_la_proxima: 1,
+      esta_vez_no: 1,
+    });
+    // Cada una está una sola vez, con los mismos datos que en la lista.
+    const deLaLista = await lista(c);
+    assert.lengthOf(filas, 7);
+    const sinCuantas = new Map(filas.map(({ cuantas: _, ...f }) => [f.id, f]));
+    for (const f of deLaLista) assert.deepEqual(sinCuantas.get(f.id), f);
+    const enMisAvisos = await enNegocio(db, c.g, () =>
+      db.query<{ n: number }>(
+        "select esperan_respuesta as n from empleo.lo_que_espera_al_negocio(array[$1]::uuid[])",
+        [c.aviso],
+      ),
+    );
+    assert.strictEqual(enMisAvisos.rows[0]?.n, 3);
+  });
+
+  it("RF-TAL-49 y RF-TAL-21: con más que una página, la cantidad las cuenta todas y cada etapa sigue desde donde quedó", async () => {
+    const c = await conPostulaciones(5);
+    const primeras = await porEtapa(c, 2);
+    assert.deepEqual(cantidades(primeras), { nuevos: 5 });
+    assert.deepEqual(ids(primeras), [persona(c, 4).id, persona(c, 3).id]);
+    const siguen = await lista(c, { etapa: "nuevos", limite: 50, cursor: persona(c, 3).id });
+    assert.deepEqual(ids([...primeras, ...siguen]), ids([...c.personas].reverse()));
+  });
+
+  it("RF-TAL-49 y RF-TAL-10: contar y recorrer no gasta lecturas ni anota vistas, y dice el nombre solo de lo ya abierto", async () => {
+    const c = await conPostulaciones(3);
+    await enNegocio(db, c.g, () => leer(db, [persona(c, 0).id]));
+    const antes = await huella(c.g);
+    const filas = await porEtapa(c);
+    await lista(c, { etapa: "nuevos" });
+    assert.deepEqual(
+      filas.map((f) => [f.id, f.nombre]),
+      [
+        [persona(c, 2).id, null],
+        [persona(c, 1).id, null],
+        [persona(c, 0).id, PERFIL_COMPLETO.nombre],
+      ],
+    );
+    assert.deepEqual(await huella(c.g), antes);
+  });
+
+  it("RF-TAL-49, RF-TAL-09 y RF-TAL-13: quien se retira o bloquea al negocio deja de contar en su etapa", async () => {
+    const c = await conPostulaciones(4);
+    await daElToque(c.g, persona(c, 0).id, "me_interesa");
+    await daElToque(c.g, persona(c, 1).id, "me_interesa");
+    assert.deepEqual(cantidades(await porEtapa(c)), { nuevos: 2, me_interesan: 2 });
+    await bloquear(db, persona(c, 0).cuenta, persona(c, 0).id);
+    await retira(persona(c, 2));
+    assert.deepEqual(cantidades(await porEtapa(c)), { nuevos: 1, me_interesan: 1 });
+  });
+
+  it("RF-TAL-49 y RF-TAL-18: quien no revisa en ese local, u otro negocio, no recibe las etapas ni pasando el número del aviso", async () => {
+    const c = await conPostulaciones(1);
+    const otro = await conPostulaciones(0);
+    const codigo = (g: Negocio, cuenta: string) =>
+      enNegocio(
+        db,
+        g,
+        () => codigoDeError(db, "select * from empleo.postulantes_por_etapa($1, 50)", [c.aviso]),
+        cuenta,
+      );
+    assert.strictEqual(await codigo(c.g, await integrante(db, c.g, "vendedor")), "CV044");
+    assert.strictEqual(await codigo(otro.g, otro.g.cuenta), "CV043");
+  });
+
+  it("RF-TAL-49: un aviso sin postulaciones no trae ninguna", async () => {
+    assert.deepEqual(await porEtapa(await conPostulaciones(0)), []);
+  });
+});

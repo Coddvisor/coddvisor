@@ -15,9 +15,9 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
   desde otro aviso. Necesita: T1. Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: sin
   abrir no trae nombre, abierta lo trae para otro integrante sin otra vista, y
   `salida-vista-anotada` acepta solo eso. (hecha por FA, 2026-12-23)
-- [ ] T3 Las primeras de cada etapa y cuántas son. Necesita: T2. Cumple:
+- [x] T3 Las primeras de cada etapa y cuántas son. Necesita: T2. Cumple:
   RF-TAL-49, RF-TAL-21. Hecho cuando: las cantidades suman la lista, ninguna se
-  repite ni falta al pasar de página, y retirarse o bloquear baja la cantidad.
+  repite ni falta al pasar de página, y retirarse o bloquear baja la cantidad. (hecha por FA, 2026-12-23)
 - [ ] T4 El seguimiento trae los toques posibles y sus motivos. Cumple:
   RF-TAL-12, RF-TAL-49. Hecho cuando: leerlo no gasta lecturas, y una que nadie
   abrió no trae ninguno.
