@@ -64,6 +64,42 @@ test("EX-17, RF-TAL-19: hay una sola franja a la vista: la de la cabecera o, si 
   }
 });
 
+test("EX-17, EX-26: con una página de ancho común, la cabecera, la portada, la página y el pie empiezan y terminan en el mismo borde; con las demás, la cabecera sigue ancha", async ({
+  page,
+}) => {
+  /** Dónde empieza y dónde termina lo de adentro de una caja, sin su aire. */
+  const bordes = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((e) => {
+        const { left, right } = e.getBoundingClientRect();
+        const { paddingLeft } = getComputedStyle(e);
+        return [left + Number.parseFloat(paddingLeft), Math.round(right - left)];
+      });
+  const CAJAS = {
+    "la línea privada": "header > div:has(> p)",
+    "la firma": "header > div:has(> a)",
+    "la portada": "[data-portada] [data-tema='oscuro'] > div",
+    "la página": "[data-portada] + div",
+    "el pie": "footer > div",
+  };
+  for (const [historia, tope] of [
+    ["ConPortada", 1024],
+    ["ConPortadaAncha", 1240],
+  ] as const)
+    for (const ancho of [320, 375, 800, 1100, 1280, 1440]) {
+      await page.setViewportSize({ width: ancho, height: 800 });
+      await abrir(page, TITULO, historia);
+      const titulo = await page.getByRole("heading", { level: 1 }).boundingBox();
+      for (const [cual, selector] of Object.entries(CAJAS))
+        expect(await bordes(selector), `${historia}, a ${ancho}: ${cual}`).toEqual([
+          titulo?.x,
+          Math.min(ancho, tope),
+        ]);
+    }
+});
+
 test("RF-TAL-19: la firma dice «Coddvisor Talento» en texto en el teléfono, y el logotipo y «Talento» en la computadora", async ({
   page,
 }) => {

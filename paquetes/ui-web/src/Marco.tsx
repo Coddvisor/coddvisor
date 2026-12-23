@@ -9,7 +9,7 @@
 // una pestaña marcada y solo una: la de la página o, si la página no tiene la suya, la última, que es la
 // cuenta (o la acción, para quien no entró). A la derecha de la cabecera, la acción, secundaria (EX-10),
 // y la cuenta, con sus iniciales, que abre su menú.
-import { boton, marco } from "@coddvisor/ui-recetas";
+import { boton, marco, type PropsDePagina } from "@coddvisor/ui-recetas";
 import type { ReactElement, ReactNode } from "react";
 import { BotonEnlace } from "./Boton.tsx";
 import { Iniciales } from "./Iniciales.tsx";
@@ -80,6 +80,11 @@ export interface PropsDelMarco {
   readonly pestanas?: readonly PestanaDelMarco[] | undefined;
   readonly accion?: AccionDelMarco | undefined;
   readonly cuenta?: CuentaDelMarco | undefined;
+  /**
+   * El ancho de la página que lleva (Pagina). Con el común, la cabecera, la portada y el pie miden lo
+   * mismo que ella; con cualquier otro, van a lo ancho.
+   */
+  readonly ancho?: PropsDePagina["ancho"];
   /** Cambia de página sin volver a cargar la web; sin esto, los enlaces cargan la página entera. */
   readonly alNavegar?: Navegar | undefined;
   readonly children: ReactNode;
@@ -98,6 +103,7 @@ export function Marco({
   pestanas = [],
   accion,
   cuenta,
+  ancho,
   alNavegar,
   children,
 }: PropsDelMarco) {
@@ -111,7 +117,7 @@ export function Marco({
   return (
     <NavegacionDelCatalogo.Provider value={alNavegar}>
       <ProveedorDeMensajes>
-        <div className={s.raiz()}>
+        <div data-ancho={ancho === "comun" ? ancho : undefined} className={s.raiz()}>
           <a href="#contenido" className={s.saltar()}>
             {textoSaltar}
           </a>

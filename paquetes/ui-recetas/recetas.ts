@@ -123,8 +123,13 @@ export const papelesDeLaFranja = [
   "flex-1 bg-brand-stripe-7",
 ] as const;
 
-/** El ancho de lo que va de lado a lado: la cabecera, la portada y el pie. */
-const DE_LADO_A_LADO = "mx-auto w-full max-w-content-wide";
+/**
+ * El ancho de lo que va de lado a lado: la cabecera, la portada y el pie. Es el ancho; si la página es del
+ * ancho común, la siguen los tres, para que todo empiece en el mismo borde (EX-26, R36). Lo dice el Marco
+ * una vez (`data-ancho`), y la portada no lo recibe: lo lee de él.
+ */
+const DE_LADO_A_LADO =
+  "mx-auto w-full max-w-content-wide group-data-[ancho=comun]/marco:max-w-content-common";
 
 /**
  * El marco de cada página (RF-TAL-19, EX-17): la cabecera, un bloque oscuro (data-tema="oscuro" y el
@@ -1345,6 +1350,7 @@ export const pagina = tv({
   variants: {
     ancho: {
       ancha: ["max-w-content-wide", ...ESPACIO_DE_PAGINA],
+      comun: ["max-w-content-common", ...ESPACIO_DE_PAGINA],
       angosta: ["max-w-content-narrow", ...ESPACIO_DE_PAGINA],
       entrar: ["max-w-content-entry", ...ESPACIO_DE_PAGINA],
       columna: "max-w-column px-4 py-6 gap-6",

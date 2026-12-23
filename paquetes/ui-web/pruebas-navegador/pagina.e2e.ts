@@ -1,11 +1,11 @@
-// El ancho de cada página, medido a 1280 px (EX-08, EX-17): la ancha, la angosta y la de entrar son los
+// El ancho de cada página, medido a 1280 px (EX-08, EX-17): la ancha, la común, la angosta y la de entrar son los
 // anchos con nombre de la maqueta (size.content-*), y la columna, la de hoy (size.column), mientras dura
 // la ronda. En el teléfono, todas ocupan la pantalla sin salirse.
 import { expect, test } from "@playwright/test";
 import { abrir, sinFaltasDeAxe } from "./historias.ts";
 
 const TITULO = "Marco/Página";
-const ANCHOS = { Ancha: 1240, Angosta: 880, DeEntrar: 520, Columna: 448 } as const;
+const ANCHOS = { Ancha: 1240, Comun: 1024, Angosta: 880, DeEntrar: 520, Columna: 448 } as const;
 
 for (const [nombre, px] of Object.entries(ANCHOS)) {
   test(`EX-17: la página ${nombre} mide ${px} px a 1280, y ocupa el teléfono sin salirse`, async ({
