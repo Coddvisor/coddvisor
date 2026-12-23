@@ -132,3 +132,6 @@ Ninguna.
 - ¿Qué se hace con los locales que ya repiten nombre en un mismo negocio? El
   más antiguo conserva el suyo y a los demás se les suma « (2)», « (3)». Lo
   decide el plan, 2026-12-20.
+- (Cambio del 23-dic-2026, R46) La lista de locales que hoy está en Mi cuenta pasa
+  a «Mi negocio». Cuando exista «Sus locales», es esa página la que quita su lista
+  y enlaza, no Mi cuenta. FA, 2026-12-23.

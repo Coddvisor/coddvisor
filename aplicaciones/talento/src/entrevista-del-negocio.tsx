@@ -39,6 +39,8 @@ import {
 } from "./postulaciones.ts";
 
 type Faltan = { fecha: boolean; hora: boolean; modalidad: boolean };
+/** Cada cuánto se mira si el celular ya no se puede ver. */
+const CADA_CUANTO_SE_MIRA_MS = 1000;
 /** Lo que propone el diálogo al abrirse, como en la maqueta (EX-13): pasado mañana, a media tarde. Se cambia ahí. */
 const PROPUESTA = { dias: 2, hora: "15:00" } as const;
 const NADA_FALTA: Faltan = { fecha: false, hora: false, modalidad: false };
@@ -89,9 +91,19 @@ export function EntrevistaDeLaPostulacion({
     readonly dicho: string;
   } | null>(null);
   // El celular es de la entrevista por la que se entregó: con otra, o si esa se cancela, no se ve (RF-TAL-11).
-  const [celular, setCelular] = useState<{ readonly de: string; readonly numero: Contacto } | null>(
-    null,
-  );
+  const [celular, setCelular] = useState<{
+    readonly de: string;
+    readonly numero: string | null;
+    /** Si todavía no llega la hora hasta la que se puede ver. */
+    readonly seVe: () => boolean;
+  } | null>(null);
+  // Al llegar esa hora deja de verse, con la ficha abierta. Se mira cada segundo: un solo temporizador no cuenta
+  // con el equipo dormido ni pasa de 24 días. Sin una hora que se entienda, tampoco se ve.
+  useEffect(() => {
+    if (!celular) return;
+    const cada = setInterval(() => celular.seVe() || setCelular(null), CADA_CUANTO_SE_MIRA_MS);
+    return () => clearInterval(cada);
+  }, [celular]);
   // Cuántas veces llegó: cada una se dice otra vez, aunque sea el mismo número.
   const [vecesDelCelular, setVecesDelCelular] = useState(0);
   const pedidoDelCelular = useRef(0);
@@ -207,6 +219,7 @@ export function EntrevistaDeLaPostulacion({
     setPidiendoCelular(true);
     setError(null);
     const mio = ++pedidoDelCelular.current;
+    const [reloj, marcha] = [Date.now(), performance.now()];
     const r = await operar<Contacto>(
       `celular:${postulacion}`,
       `/api/talento/negocio/postulaciones/${postulacion}/contacto`,
@@ -221,7 +234,12 @@ export function EntrevistaDeLaPostulacion({
     if (mio !== pedidoDelCelular.current) return;
     botonDelCelular.current?.focus();
     if (r.ok) {
-      setCelular({ de: e.id, numero: r.datos });
+      const { celular: numero, visibleHasta, vistoEn } = r.datos;
+      // Lo que falta lo dicen las dos horas del servidor. Lo que pasó, el que más avanzó: la hora del equipo se puede
+      // corregir con la ficha abierta, y la marcha se detiene con el equipo dormido.
+      const falta = Date.parse(visibleHasta) - Date.parse(vistoEn);
+      const seVe = () => Math.max(Date.now() - reloj, performance.now() - marcha) < falta;
+      setCelular({ de: e.id, numero, seVe });
       return setVecesDelCelular((n) => n + 1);
     }
     setError({ en: "celular", dicho: textoDelFallo(r) });
@@ -232,8 +250,8 @@ export function EntrevistaDeLaPostulacion({
   }
 
   const suCelular =
-    celular && entrevista?.id === celular.de && entrevista.situacion !== "propuesta"
-      ? celular.numero.celular
+    celular?.seVe() && entrevista?.id === celular.de && entrevista.situacion !== "propuesta"
+      ? celular.numero
       : null;
   const enSuDialogo =
     (error?.en === "invitar" && invitando) || (error?.en === "cancelar" && preguntando);

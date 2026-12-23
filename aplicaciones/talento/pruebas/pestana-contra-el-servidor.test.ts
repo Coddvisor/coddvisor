@@ -9,7 +9,11 @@
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { LIBRES_DE_IDENTIDAD } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { DE_LA_PERSONA_EN_TALENTO, LIBRES_DE_TALENTO } from "@coddvisor/servidor/talento";
+import {
+  DE_LA_PERSONA_CON_SU_CUENTA,
+  DE_LA_PERSONA_EN_TALENTO,
+  LIBRES_DE_TALENTO,
+} from "@coddvisor/servidor/talento";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { negocioEnPeru } from "../../servidor/pruebas/apoyo.ts";
 import { postulacionCon } from "../../servidor/pruebas/entrevistas-apoyo.ts";
@@ -96,7 +100,12 @@ describe("RNF-SEG-01: la web y el servidor dicen lo mismo de cada ruta", () => {
       ),
     ].map((r) => r.split(" ") as [string, string]);
     expect(rutas.length).toBeGreaterThan(50);
-    const deNadie = [...LIBRES_DE_IDENTIDAD, ...LIBRES_DE_TALENTO, ...DE_LA_PERSONA_EN_TALENTO];
+    const deNadie = [
+      ...LIBRES_DE_IDENTIDAD,
+      ...LIBRES_DE_TALENTO,
+      ...DE_LA_PERSONA_EN_TALENTO,
+      ...DE_LA_PERSONA_CON_SU_CUENTA,
+    ];
     const paraElServidor = ([metodo, camino]: [string, string]) =>
       !deNadie.some((r) => (!r.metodo || r.metodo === metodo) && r.camino.test(camino));
     expect(rutas.filter((r) => esDeUnNegocio(r[1]) !== paraElServidor(r))).toEqual([]);
