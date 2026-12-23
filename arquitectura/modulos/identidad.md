@@ -533,6 +533,28 @@ parte F.)
   Talento no pasa estos campos y queda igual. Cada entrada suma uno en
   `control.entrada_por_dia` por su resultado, sin decir de quién
   (`identidad.contar_entrada`).
+  - **Qué se cuenta (23-dic-2026).** Solo el GET que vuelve de Google con la
+    cookie de la entrada (`__Host-<prefijo>.oauth_state`). Un POST (Better Auth
+    lo manda a volver por GET), un HEAD o quien abre la dirección sin haber
+    empezado no suman. Tampoco una pestaña vieja, una entrada vencida, una
+    cookie que no se puede abrir o una dirección mal formada: no son de Google.
+  - **Cómo se sabe el resultado.** Si nació la sesión, entró. Si no, lo dice el
+    `error` con que vuelve, a cualquier ruta y venga el regreso completo o solo
+    con su ruta, como lo manda la web (`/entrar`).
+  - **Límite: recargar.** Quien recarga la vuelta antes de recibir la respuesta
+    todavía manda la cookie, y esa entrada suma dos veces (por ejemplo, una
+    «entró» y una «Google falló»). Evitarlo pide guardar en la base cada
+    entrada empezada, que es lo que R32 quitó.
+  - **Límite: qué junta.** «Google falló» junta todo otro error, también dos que no son de
+    Google: el mismo correo con otro identificador (`account_not_linked`) y una
+    falla de la base (`internal_server_error`). Separarlos pide un resultado
+    nuevo en la tabla.
+  - **Cancelar** suma «canceló» y vuelve adonde iba sin el `error` ni la
+    `error_description` de Google, con lo demás de su regreso tal como llegó.
+  - **Antes** se comparaba con la dirección de error completa: con la ruta que
+    manda la web, cancelar, no tener acceso y una pestaña vieja sumaban «Google
+    falló», y cancelar volvía con su error. Lo encontró la revisión adversaria
+    de R32, antes de que existiera la web del sistema.
 - **Cuánto dura la sesión** (RF-NEG-13, decisión 2). Vence en lo más temprano
   de tres momentos: el último uso más el tiempo sin uso; el tope, o el último
   uso más la pausa (15 minutos), lo que llegue después; y el tope más un día
