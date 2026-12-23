@@ -3219,7 +3219,7 @@ describe('Mi cuenta de la maqueta conserva el diseño de producción (FA, 2026-1
 
   caso('EX-17: con un negocio, el correo con el que entra no se sale de su tarjeta, tampoco uno largo', {}, async () => {
     const faltas = [];
-    for (const ancho of [320, 360, TELEFONO, COMPU]) for (const largo of ['', 'panaderia.trigo.dorado.losolivos@gmail.com']) {
+    for (const ancho of [320, 360, TELEFONO, COMPU]) for (const largo of ['', 'panaderia.trigo.dorado.losolivos@example.com']) {
       await abrir('negocio', 'cuenta', { ancho });
       const { correo, llega, termina } = await nav.evaluar(async (otro) => {
         const { C, D } = window, duena = C.E.equipo.find((x) => x.nombre === C.neg(D.negocioSesion).duena);
