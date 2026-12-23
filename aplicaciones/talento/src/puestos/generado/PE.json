@@ -181,7 +181,11 @@
     {
       "codigo": "tienda",
       "nombre": "Atención en tienda",
-      "otros": ["Bodega", "Dependiente", "Vendedor de bodega"],
+      "otros": [
+        "Bodega",
+        "Dependiente",
+        "Vendedor de bodega"
+      ],
       "area": "ventas",
       "oficio": "tienda",
       "tareas": [
@@ -193,22 +197,37 @@
     {
       "codigo": "caja",
       "nombre": "Cajero",
-      "otros": ["Caja", "Cajera"],
+      "otros": [
+        "Caja",
+        "Cajera"
+      ],
       "area": "ventas",
       "oficio": "caja",
-      "tareas": ["Cobrar y dar vuelto", "Emitir boletas", "Cuadrar la caja al cierre"]
+      "tareas": [
+        "Cobrar y dar vuelto",
+        "Emitir boletas",
+        "Cuadrar la caja al cierre"
+      ]
     },
     {
       "codigo": "ferreteria",
       "nombre": "Ayudante de ferretería",
       "area": "ventas",
       "oficio": "tienda",
-      "tareas": ["Atender y aconsejar a los clientes", "Despachar productos", "Ordenar el almacén"]
+      "tareas": [
+        "Atender y aconsejar a los clientes",
+        "Despachar productos",
+        "Ordenar el almacén"
+      ]
     },
     {
       "codigo": "ventas",
       "nombre": "Vendedor de campo",
-      "otros": ["Ventas de campo", "Promotor de ventas", "Vendedor ambulante"],
+      "otros": [
+        "Ventas de campo",
+        "Promotor de ventas",
+        "Vendedor ambulante"
+      ],
       "area": "ventas",
       "oficio": "ventas",
       "tareas": [
@@ -220,56 +239,78 @@
     {
       "codigo": "asesor-de-ventas",
       "nombre": "Asesor de ventas",
-      "otros": ["Vendedor", "Vendedora", "Asesora comercial"],
+      "otros": [
+        "Vendedor",
+        "Vendedora",
+        "Asesora comercial"
+      ],
       "area": "ventas",
       "oficio": "ventas"
     },
     {
       "codigo": "vendedor-de-tienda",
       "nombre": "Vendedor de tienda",
-      "otros": ["Vendedora de tienda"],
+      "otros": [
+        "Vendedora de tienda"
+      ],
       "area": "ventas",
       "oficio": "tienda"
     },
     {
       "codigo": "ejecutivo-comercial",
       "nombre": "Ejecutivo comercial",
-      "otros": ["Ejecutiva comercial", "Ejecutivo de ventas"],
+      "otros": [
+        "Ejecutiva comercial",
+        "Ejecutivo de ventas"
+      ],
       "area": "ventas",
       "oficio": "ventas"
     },
     {
       "codigo": "promotor-de-ventas",
       "nombre": "Promotor de ventas",
-      "otros": ["Promotora", "Impulsador", "Impulsadora"],
+      "otros": [
+        "Promotora",
+        "Impulsador",
+        "Impulsadora"
+      ],
       "area": "ventas",
       "oficio": "ventas"
     },
     {
       "codigo": "merchandiser",
       "nombre": "Merchandiser",
-      "otros": ["Reponedor", "Mercaderista"],
+      "otros": [
+        "Reponedor",
+        "Mercaderista"
+      ],
       "area": "ventas",
       "oficio": "ventas"
     },
     {
       "codigo": "supervisor-de-ventas",
       "nombre": "Supervisor de ventas",
-      "otros": ["Supervisora de ventas"],
+      "otros": [
+        "Supervisora de ventas"
+      ],
       "area": "ventas",
       "oficio": "ventas"
     },
     {
       "codigo": "jefe-de-ventas",
       "nombre": "Jefe de ventas",
-      "otros": ["Jefa de ventas"],
+      "otros": [
+        "Jefa de ventas"
+      ],
       "area": "ventas",
       "oficio": "ventas"
     },
     {
       "codigo": "gerente-comercial",
       "nombre": "Gerente comercial",
-      "otros": ["Gerente de ventas"],
+      "otros": [
+        "Gerente de ventas"
+      ],
       "area": "ventas",
       "oficio": "ventas"
     },
@@ -282,7 +323,9 @@
     {
       "codigo": "cajero-de-supermercado",
       "nombre": "Cajero de supermercado",
-      "otros": ["Cajera"],
+      "otros": [
+        "Cajera"
+      ],
       "area": "ventas",
       "oficio": "caja"
     },
@@ -301,14 +344,18 @@
     {
       "codigo": "vendedor-de-celulares",
       "nombre": "Vendedor de celulares",
-      "otros": ["Asesor de telefonía"],
+      "otros": [
+        "Asesor de telefonía"
+      ],
       "area": "ventas",
       "oficio": "tienda"
     },
     {
       "codigo": "asesor-inmobiliario",
       "nombre": "Asesor inmobiliario",
-      "otros": ["Corredor de inmuebles"],
+      "otros": [
+        "Corredor de inmuebles"
+      ],
       "area": "ventas",
       "oficio": "ventas"
     },
@@ -321,7 +368,10 @@
     {
       "codigo": "telemarketing",
       "nombre": "Telemarketing",
-      "otros": ["Televentas", "Vendedor telefónico"],
+      "otros": [
+        "Televentas",
+        "Vendedor telefónico"
+      ],
       "area": "ventas",
       "oficio": "ventas"
     },
@@ -334,7 +384,9 @@
     {
       "codigo": "key-account-manager",
       "nombre": "Key account manager",
-      "otros": ["Ejecutivo de cuentas clave"],
+      "otros": [
+        "Ejecutivo de cuentas clave"
+      ],
       "area": "ventas",
       "oficio": "ventas"
     },
@@ -347,7 +399,10 @@
     {
       "codigo": "asesor-de-farmacia",
       "nombre": "Asesor de farmacia",
-      "otros": ["Técnico de botica", "Dependiente de botica"],
+      "otros": [
+        "Técnico de botica",
+        "Dependiente de botica"
+      ],
       "area": "ventas",
       "oficio": "tienda"
     },
@@ -360,21 +415,30 @@
     {
       "codigo": "compras",
       "nombre": "Compras",
-      "otros": ["Comprador", "Asistente de compras"],
+      "otros": [
+        "Comprador",
+        "Asistente de compras"
+      ],
       "area": "ventas",
       "oficio": "otro"
     },
     {
       "codigo": "jefe-de-tienda",
       "nombre": "Jefe de tienda",
-      "otros": ["Encargado de tienda", "Administrador de tienda"],
+      "otros": [
+        "Encargado de tienda",
+        "Administrador de tienda"
+      ],
       "area": "ventas",
       "oficio": "tienda"
     },
     {
       "codigo": "recepcion",
       "nombre": "Recepcionista",
-      "otros": ["Recepción y atención al público", "Recepción"],
+      "otros": [
+        "Recepción y atención al público",
+        "Recepción"
+      ],
       "area": "atencion",
       "oficio": "otro",
       "tareas": [
@@ -386,14 +450,19 @@
     {
       "codigo": "asesor-de-call-center",
       "nombre": "Asesor de call center",
-      "otros": ["Operador de call center", "Agente telefónico"],
+      "otros": [
+        "Operador de call center",
+        "Agente telefónico"
+      ],
       "area": "atencion",
       "oficio": "otro"
     },
     {
       "codigo": "atencion-al-cliente",
       "nombre": "Atención al cliente",
-      "otros": ["Servicio al cliente"],
+      "otros": [
+        "Servicio al cliente"
+      ],
       "area": "atencion",
       "oficio": "otro"
     },
@@ -418,14 +487,20 @@
     {
       "codigo": "orientador-de-publico",
       "nombre": "Orientador de público",
-      "otros": ["Anfitrión", "Anfitriona"],
+      "otros": [
+        "Anfitrión",
+        "Anfitriona"
+      ],
       "area": "atencion",
       "oficio": "otro"
     },
     {
       "codigo": "cobranzas",
       "nombre": "Cobranzas",
-      "otros": ["Gestor de cobranza", "Analista de cobranzas"],
+      "otros": [
+        "Gestor de cobranza",
+        "Analista de cobranzas"
+      ],
       "area": "atencion",
       "oficio": "otro"
     },
@@ -446,12 +521,19 @@
       "nombre": "Asistente de oficina",
       "area": "administracion",
       "oficio": "otro",
-      "tareas": ["Atender llamadas y mensajes", "Ordenar documentos", "Registrar ventas y gastos"]
+      "tareas": [
+        "Atender llamadas y mensajes",
+        "Ordenar documentos",
+        "Registrar ventas y gastos"
+      ]
     },
     {
       "codigo": "administracion",
       "nombre": "Administrador del negocio",
-      "otros": ["Administración del negocio", "Administradora"],
+      "otros": [
+        "Administración del negocio",
+        "Administradora"
+      ],
       "area": "administracion",
       "oficio": "otro",
       "tareas": [
@@ -463,7 +545,11 @@
     {
       "codigo": "digitacion",
       "nombre": "Digitador",
-      "otros": ["Digitación y datos", "Digitadora", "Data entry"],
+      "otros": [
+        "Digitación y datos",
+        "Digitadora",
+        "Data entry"
+      ],
       "area": "administracion",
       "oficio": "otro",
       "tareas": [
@@ -475,14 +561,21 @@
     {
       "codigo": "asistente-administrativo",
       "nombre": "Asistente administrativo",
-      "otros": ["Auxiliar administrativo", "Asistente administrativa"],
+      "otros": [
+        "Auxiliar administrativo",
+        "Asistente administrativa"
+      ],
       "area": "administracion",
       "oficio": "otro"
     },
     {
       "codigo": "secretaria",
       "nombre": "Asistente de secretaría",
-      "otros": ["Secretaria", "Secretario", "Asistente de gerencia"],
+      "otros": [
+        "Secretaria",
+        "Secretario",
+        "Asistente de gerencia"
+      ],
       "area": "administracion",
       "oficio": "otro"
     },
@@ -555,7 +648,9 @@
     {
       "codigo": "gestor-documentario",
       "nombre": "Gestor documentario",
-      "otros": ["Archivero"],
+      "otros": [
+        "Archivero"
+      ],
       "area": "administracion",
       "oficio": "otro"
     },
@@ -573,14 +668,19 @@
     {
       "codigo": "contador",
       "nombre": "Contador",
-      "otros": ["Contadora", "Contador público"],
+      "otros": [
+        "Contadora",
+        "Contador público"
+      ],
       "area": "contabilidad",
       "oficio": "otro"
     },
     {
       "codigo": "auxiliar-contable",
       "nombre": "Auxiliar contable",
-      "otros": ["Asistente contable"],
+      "otros": [
+        "Asistente contable"
+      ],
       "area": "contabilidad",
       "oficio": "otro"
     },
@@ -611,7 +711,9 @@
     {
       "codigo": "analista-de-creditos",
       "nombre": "Analista de créditos",
-      "otros": ["Ejecutivo de créditos"],
+      "otros": [
+        "Ejecutivo de créditos"
+      ],
       "area": "contabilidad",
       "oficio": "otro"
     },
@@ -630,14 +732,18 @@
     {
       "codigo": "facturacion",
       "nombre": "Facturación",
-      "otros": ["Encargado de facturación"],
+      "otros": [
+        "Encargado de facturación"
+      ],
       "area": "contabilidad",
       "oficio": "otro"
     },
     {
       "codigo": "planillas",
       "nombre": "Planillas",
-      "otros": ["Analista de planillas"],
+      "otros": [
+        "Analista de planillas"
+      ],
       "area": "contabilidad",
       "oficio": "otro"
     },
@@ -656,7 +762,9 @@
     {
       "codigo": "analista-de-recursos-humanos",
       "nombre": "Analista de recursos humanos",
-      "otros": ["Analista de personal"],
+      "otros": [
+        "Analista de personal"
+      ],
       "area": "rrhh",
       "oficio": "otro"
     },
@@ -669,7 +777,10 @@
     {
       "codigo": "reclutador",
       "nombre": "Reclutador",
-      "otros": ["Analista de selección", "Reclutadora"],
+      "otros": [
+        "Analista de selección",
+        "Reclutadora"
+      ],
       "area": "rrhh",
       "oficio": "otro"
     },
@@ -682,7 +793,9 @@
     {
       "codigo": "bienestar-social",
       "nombre": "Bienestar social",
-      "otros": ["Asistente social"],
+      "otros": [
+        "Asistente social"
+      ],
       "area": "rrhh",
       "oficio": "otro"
     },
@@ -701,10 +814,18 @@
     {
       "codigo": "almacen",
       "nombre": "Almacenero",
-      "otros": ["Almacén", "Auxiliar de almacén", "Ayudante de almacén"],
+      "otros": [
+        "Almacén",
+        "Auxiliar de almacén",
+        "Ayudante de almacén"
+      ],
       "area": "logistica",
       "oficio": "almacen",
-      "tareas": ["Recibir mercadería", "Ordenar el almacén", "Preparar pedidos"]
+      "tareas": [
+        "Recibir mercadería",
+        "Ordenar el almacén",
+        "Preparar pedidos"
+      ]
     },
     {
       "codigo": "operario-de-almacen",
@@ -715,7 +836,9 @@
     {
       "codigo": "operador-de-montacargas",
       "nombre": "Operador de montacargas",
-      "otros": ["Montacarguista"],
+      "otros": [
+        "Montacarguista"
+      ],
       "area": "logistica",
       "oficio": "almacen"
     },
@@ -728,14 +851,18 @@
     {
       "codigo": "picker",
       "nombre": "Picker",
-      "otros": ["Preparador de pedidos"],
+      "otros": [
+        "Preparador de pedidos"
+      ],
       "area": "logistica",
       "oficio": "almacen"
     },
     {
       "codigo": "supervisor-de-almacen",
       "nombre": "Supervisor de almacén",
-      "otros": ["Jefe de almacén"],
+      "otros": [
+        "Jefe de almacén"
+      ],
       "area": "logistica",
       "oficio": "almacen"
     },
@@ -766,7 +893,9 @@
     {
       "codigo": "controlador-de-inventarios",
       "nombre": "Controlador de inventarios",
-      "otros": ["Inventarista"],
+      "otros": [
+        "Inventarista"
+      ],
       "area": "logistica",
       "oficio": "almacen"
     },
@@ -779,14 +908,18 @@
     {
       "codigo": "estibador",
       "nombre": "Estibador",
-      "otros": ["Cargador"],
+      "otros": [
+        "Cargador"
+      ],
       "area": "logistica",
       "oficio": "almacen"
     },
     {
       "codigo": "embalador",
       "nombre": "Embalador",
-      "otros": ["Empacador"],
+      "otros": [
+        "Empacador"
+      ],
       "area": "logistica",
       "oficio": "almacen"
     },
@@ -811,15 +944,27 @@
     {
       "codigo": "reparto",
       "nombre": "Repartidor en moto",
-      "otros": ["Reparto en moto", "Delivery", "Motorizado", "Repartidor delivery"],
+      "otros": [
+        "Reparto en moto",
+        "Delivery",
+        "Motorizado",
+        "Repartidor delivery"
+      ],
       "area": "transporte",
       "oficio": "reparto",
-      "tareas": ["Recoger y entregar pedidos", "Cobrar contra entrega", "Cuidar la mercadería"]
+      "tareas": [
+        "Recoger y entregar pedidos",
+        "Cobrar contra entrega",
+        "Cuidar la mercadería"
+      ]
     },
     {
       "codigo": "conduccion",
       "nombre": "Conductor",
-      "otros": ["Conducción", "Chofer"],
+      "otros": [
+        "Conducción",
+        "Chofer"
+      ],
       "area": "transporte",
       "oficio": "reparto",
       "tareas": [
@@ -831,7 +976,11 @@
     {
       "codigo": "repartopie",
       "nombre": "Repartidor a pie o en bicicleta",
-      "otros": ["Reparto a pie o en bicicleta", "Repartidor en bicicleta", "Ciclista de reparto"],
+      "otros": [
+        "Reparto a pie o en bicicleta",
+        "Repartidor en bicicleta",
+        "Ciclista de reparto"
+      ],
       "area": "transporte",
       "oficio": "reparto",
       "tareas": [
@@ -843,35 +992,45 @@
     {
       "codigo": "mensajero",
       "nombre": "Mensajero",
-      "otros": ["Motorizado de oficina"],
+      "otros": [
+        "Motorizado de oficina"
+      ],
       "area": "transporte",
       "oficio": "reparto"
     },
     {
       "codigo": "conductor-de-camion",
       "nombre": "Conductor de camión",
-      "otros": ["Chofer de camión"],
+      "otros": [
+        "Chofer de camión"
+      ],
       "area": "transporte",
       "oficio": "reparto"
     },
     {
       "codigo": "conductor-de-taxi",
       "nombre": "Conductor de taxi",
-      "otros": ["Taxista"],
+      "otros": [
+        "Taxista"
+      ],
       "area": "transporte",
       "oficio": "otro"
     },
     {
       "codigo": "conductor-de-bus",
       "nombre": "Conductor de bus",
-      "otros": ["Chofer de bus"],
+      "otros": [
+        "Chofer de bus"
+      ],
       "area": "transporte",
       "oficio": "otro"
     },
     {
       "codigo": "chofer-de-gerencia",
       "nombre": "Chofer de gerencia",
-      "otros": ["Chofer ejecutivo"],
+      "otros": [
+        "Chofer ejecutivo"
+      ],
       "area": "transporte",
       "oficio": "otro"
     },
@@ -890,7 +1049,9 @@
     {
       "codigo": "operador-de-maquinaria-pesada",
       "nombre": "Operador de maquinaria pesada",
-      "otros": ["Operador de excavadora"],
+      "otros": [
+        "Operador de excavadora"
+      ],
       "area": "transporte",
       "oficio": "otro"
     },
@@ -915,7 +1076,11 @@
     {
       "codigo": "costura",
       "nombre": "Confección y costura",
-      "otros": ["Costurero", "Costurera", "Sastre"],
+      "otros": [
+        "Costurero",
+        "Costurera",
+        "Sastre"
+      ],
       "area": "produccion",
       "oficio": "otro",
       "tareas": [
@@ -927,7 +1092,10 @@
     {
       "codigo": "carpinteria",
       "nombre": "Carpintero",
-      "otros": ["Carpintería", "Ebanista"],
+      "otros": [
+        "Carpintería",
+        "Ebanista"
+      ],
       "area": "produccion",
       "oficio": "otro",
       "tareas": [
@@ -939,7 +1107,10 @@
     {
       "codigo": "operario-de-produccion",
       "nombre": "Operario de producción",
-      "otros": ["Operario", "Operaria"],
+      "otros": [
+        "Operario",
+        "Operaria"
+      ],
       "area": "produccion",
       "oficio": "otro"
     },
@@ -964,14 +1135,19 @@
     {
       "codigo": "costurero-industrial",
       "nombre": "Costurero industrial",
-      "otros": ["Operario de costura", "Remallista"],
+      "otros": [
+        "Operario de costura",
+        "Remallista"
+      ],
       "area": "produccion",
       "oficio": "otro"
     },
     {
       "codigo": "control-de-calidad",
       "nombre": "Control de calidad",
-      "otros": ["Inspector de calidad"],
+      "otros": [
+        "Inspector de calidad"
+      ],
       "area": "produccion",
       "oficio": "otro"
     },
@@ -1032,7 +1208,9 @@
     {
       "codigo": "zapatero",
       "nombre": "Zapatero",
-      "otros": ["Calzado"],
+      "otros": [
+        "Calzado"
+      ],
       "area": "produccion",
       "oficio": "otro"
     },
@@ -1099,14 +1277,18 @@
     {
       "codigo": "peon-de-obra",
       "nombre": "Peón de obra",
-      "otros": ["Ayudante de obra"],
+      "otros": [
+        "Ayudante de obra"
+      ],
       "area": "construccion",
       "oficio": "otro"
     },
     {
       "codigo": "maestro-de-obra",
       "nombre": "Maestro de obra",
-      "otros": ["Capataz"],
+      "otros": [
+        "Capataz"
+      ],
       "area": "construccion",
       "oficio": "otro"
     },
@@ -1119,7 +1301,9 @@
     {
       "codigo": "pintor-de-obra",
       "nombre": "Pintor de obra",
-      "otros": ["Pintor"],
+      "otros": [
+        "Pintor"
+      ],
       "area": "construccion",
       "oficio": "otro"
     },
@@ -1132,7 +1316,9 @@
     {
       "codigo": "carpintero-de-obra",
       "nombre": "Carpintero de obra",
-      "otros": ["Carpintero de encofrado"],
+      "otros": [
+        "Carpintero de encofrado"
+      ],
       "area": "construccion",
       "oficio": "otro"
     },
@@ -1151,14 +1337,18 @@
     {
       "codigo": "ceramista",
       "nombre": "Ceramista",
-      "otros": ["Colocador de cerámico"],
+      "otros": [
+        "Colocador de cerámico"
+      ],
       "area": "construccion",
       "oficio": "otro"
     },
     {
       "codigo": "drywall",
       "nombre": "Drywall",
-      "otros": ["Instalador de drywall"],
+      "otros": [
+        "Instalador de drywall"
+      ],
       "area": "construccion",
       "oficio": "otro"
     },
@@ -1207,7 +1397,9 @@
     {
       "codigo": "dibujante-cad",
       "nombre": "Dibujante CAD",
-      "otros": ["Proyectista"],
+      "otros": [
+        "Proyectista"
+      ],
       "area": "construccion",
       "oficio": "otro"
     },
@@ -1244,7 +1436,10 @@
     {
       "codigo": "electricidad",
       "nombre": "Electricista",
-      "otros": ["Electricidad", "Técnico electricista"],
+      "otros": [
+        "Electricidad",
+        "Técnico electricista"
+      ],
       "area": "mantenimiento",
       "oficio": "otro",
       "tareas": [
@@ -1256,7 +1451,10 @@
     {
       "codigo": "gasfiteria",
       "nombre": "Gasfitero",
-      "otros": ["Gasfitería", "Plomero"],
+      "otros": [
+        "Gasfitería",
+        "Plomero"
+      ],
       "area": "mantenimiento",
       "oficio": "otro",
       "tareas": [
@@ -1268,7 +1466,11 @@
     {
       "codigo": "mecanica",
       "nombre": "Mecánico automotriz",
-      "otros": ["Mecánica", "Mecánico", "Técnico mecánico"],
+      "otros": [
+        "Mecánica",
+        "Mecánico",
+        "Técnico mecánico"
+      ],
       "area": "mantenimiento",
       "oficio": "otro",
       "tareas": [
@@ -1310,7 +1512,9 @@
     {
       "codigo": "tecnico-en-computacion",
       "nombre": "Técnico en computación",
-      "otros": ["Técnico de soporte"],
+      "otros": [
+        "Técnico de soporte"
+      ],
       "area": "mantenimiento",
       "oficio": "otro"
     },
@@ -1329,7 +1533,9 @@
     {
       "codigo": "tecnico-de-celulares",
       "nombre": "Técnico de celulares",
-      "otros": ["Reparador de celulares"],
+      "otros": [
+        "Reparador de celulares"
+      ],
       "area": "mantenimiento",
       "oficio": "otro"
     },
@@ -1396,7 +1602,9 @@
     {
       "codigo": "cocina",
       "nombre": "Ayudante de cocina",
-      "otros": ["Ayudante de restaurante"],
+      "otros": [
+        "Ayudante de restaurante"
+      ],
       "area": "gastronomia",
       "oficio": "cocina",
       "tareas": [
@@ -1408,10 +1616,19 @@
     {
       "codigo": "mesas",
       "nombre": "Atención en mesas",
-      "otros": ["Mozo", "Moza", "Camarero", "Camarera"],
+      "otros": [
+        "Mozo",
+        "Moza",
+        "Camarero",
+        "Camarera"
+      ],
       "area": "gastronomia",
       "oficio": "mesas",
-      "tareas": ["Tomar pedidos", "Servir y recoger mesas", "Cobrar la cuenta"]
+      "tareas": [
+        "Tomar pedidos",
+        "Servir y recoger mesas",
+        "Cobrar la cuenta"
+      ]
     },
     {
       "codigo": "panaderia",
@@ -1427,7 +1644,9 @@
     {
       "codigo": "reposteria",
       "nombre": "Repostero",
-      "otros": ["Repostería"],
+      "otros": [
+        "Repostería"
+      ],
       "area": "gastronomia",
       "oficio": "panaderia",
       "tareas": [
@@ -1450,28 +1669,38 @@
     {
       "codigo": "panadero",
       "nombre": "Panadero",
-      "otros": ["Maestro panadero"],
+      "otros": [
+        "Maestro panadero"
+      ],
       "area": "gastronomia",
       "oficio": "panaderia"
     },
     {
       "codigo": "pastelero",
       "nombre": "Pastelero",
-      "otros": ["Repostero", "Repostera"],
+      "otros": [
+        "Repostero",
+        "Repostera"
+      ],
       "area": "gastronomia",
       "oficio": "panaderia"
     },
     {
       "codigo": "cocinero",
       "nombre": "Cocinero",
-      "otros": ["Cocinera"],
+      "otros": [
+        "Cocinera"
+      ],
       "area": "gastronomia",
       "oficio": "cocina"
     },
     {
       "codigo": "jefe-de-cocina",
       "nombre": "Jefe de cocina",
-      "otros": ["Chef", "Chef ejecutivo"],
+      "otros": [
+        "Chef",
+        "Chef ejecutivo"
+      ],
       "area": "gastronomia",
       "oficio": "cocina"
     },
@@ -1502,7 +1731,9 @@
     {
       "codigo": "bartender",
       "nombre": "Bartender",
-      "otros": ["Barman"],
+      "otros": [
+        "Barman"
+      ],
       "area": "gastronomia",
       "oficio": "mesas"
     },
@@ -1521,7 +1752,9 @@
     {
       "codigo": "anfitrion-de-restaurante",
       "nombre": "Anfitrión de restaurante",
-      "otros": ["Hostess"],
+      "otros": [
+        "Hostess"
+      ],
       "area": "gastronomia",
       "oficio": "mesas"
     },
@@ -1576,14 +1809,20 @@
     {
       "codigo": "housekeeping",
       "nombre": "Limpieza de habitaciones",
-      "otros": ["Housekeeping", "Camarera de pisos", "Mucama"],
+      "otros": [
+        "Housekeeping",
+        "Camarera de pisos",
+        "Mucama"
+      ],
       "area": "hoteleria",
       "oficio": "limpieza"
     },
     {
       "codigo": "guia-de-turismo",
       "nombre": "Guía de turismo",
-      "otros": ["Guía turístico"],
+      "otros": [
+        "Guía turístico"
+      ],
       "area": "hoteleria",
       "oficio": "otro"
     },
@@ -1626,7 +1865,10 @@
     {
       "codigo": "azafata-de-eventos",
       "nombre": "Atención en eventos",
-      "otros": ["Azafata de eventos", "Edecán"],
+      "otros": [
+        "Azafata de eventos",
+        "Edecán"
+      ],
       "area": "hoteleria",
       "oficio": "otro"
     },
@@ -1645,14 +1887,19 @@
     {
       "codigo": "seguridad-de-local",
       "nombre": "Seguridad de local",
-      "otros": ["Vigilante de local"],
+      "otros": [
+        "Vigilante de local"
+      ],
       "area": "seguridad",
       "oficio": "otro"
     },
     {
       "codigo": "agente-de-seguridad",
       "nombre": "Agente de seguridad",
-      "otros": ["Vigilante", "Guardia"],
+      "otros": [
+        "Vigilante",
+        "Guardia"
+      ],
       "area": "seguridad",
       "oficio": "otro"
     },
@@ -1671,7 +1918,9 @@
     {
       "codigo": "operador-de-monitoreo",
       "nombre": "Operador de monitoreo",
-      "otros": ["Central de cámaras"],
+      "otros": [
+        "Central de cámaras"
+      ],
       "area": "seguridad",
       "oficio": "otro"
     },
@@ -1708,18 +1957,31 @@
     {
       "codigo": "limpieza",
       "nombre": "Personal de limpieza",
-      "otros": ["Limpieza", "Limpiador", "Limpiadora"],
+      "otros": [
+        "Limpieza",
+        "Limpiador",
+        "Limpiadora"
+      ],
       "area": "limpieza",
       "oficio": "limpieza",
-      "tareas": ["Limpiar el local", "Ordenar los ambientes"]
+      "tareas": [
+        "Limpiar el local",
+        "Ordenar los ambientes"
+      ]
     },
     {
       "codigo": "jardineria",
       "nombre": "Jardinero",
-      "otros": ["Jardinería"],
+      "otros": [
+        "Jardinería"
+      ],
       "area": "limpieza",
       "oficio": "otro",
-      "tareas": ["Regar, podar y sembrar", "Mantener limpio el jardín", "Cuidar las herramientas"]
+      "tareas": [
+        "Regar, podar y sembrar",
+        "Mantener limpio el jardín",
+        "Cuidar las herramientas"
+      ]
     },
     {
       "codigo": "auxiliar-de-limpieza",
@@ -1742,14 +2004,22 @@
     {
       "codigo": "trabajadora-del-hogar",
       "nombre": "Trabajo del hogar",
-      "otros": ["Trabajadora del hogar", "Empleada del hogar", "Empleada doméstica"],
+      "otros": [
+        "Trabajadora del hogar",
+        "Empleada del hogar",
+        "Empleada doméstica"
+      ],
       "area": "limpieza",
       "oficio": "otro"
     },
     {
       "codigo": "ninera",
       "nombre": "Cuidado de niños",
-      "otros": ["Niñera", "Niñero", "Cuidadora de niños"],
+      "otros": [
+        "Niñera",
+        "Niñero",
+        "Cuidadora de niños"
+      ],
       "area": "limpieza",
       "oficio": "otro"
     },
@@ -1774,7 +2044,11 @@
     {
       "codigo": "desarrollador-de-software",
       "nombre": "Desarrollador de software",
-      "otros": ["Programador", "Developer", "Desarrollador"],
+      "otros": [
+        "Programador",
+        "Developer",
+        "Desarrollador"
+      ],
       "area": "tecnologia",
       "oficio": "otro"
     },
@@ -1817,14 +2091,18 @@
     {
       "codigo": "analista-de-datos",
       "nombre": "Analista de datos",
-      "otros": ["Data analyst"],
+      "otros": [
+        "Data analyst"
+      ],
       "area": "tecnologia",
       "oficio": "otro"
     },
     {
       "codigo": "cientifico-de-datos",
       "nombre": "Científico de datos",
-      "otros": ["Data scientist"],
+      "otros": [
+        "Data scientist"
+      ],
       "area": "tecnologia",
       "oficio": "otro"
     },
@@ -1837,7 +2115,10 @@
     {
       "codigo": "analista-qa",
       "nombre": "Analista QA",
-      "otros": ["Tester", "Probador de software"],
+      "otros": [
+        "Tester",
+        "Probador de software"
+      ],
       "area": "tecnologia",
       "oficio": "otro"
     },
@@ -1850,14 +2131,19 @@
     {
       "codigo": "administrador-de-base-de-datos",
       "nombre": "Administrador de base de datos",
-      "otros": ["DBA"],
+      "otros": [
+        "DBA"
+      ],
       "area": "tecnologia",
       "oficio": "otro"
     },
     {
       "codigo": "soporte-tecnico",
       "nombre": "Soporte técnico",
-      "otros": ["Help desk", "Mesa de ayuda"],
+      "otros": [
+        "Help desk",
+        "Mesa de ayuda"
+      ],
       "area": "tecnologia",
       "oficio": "otro"
     },
@@ -1870,7 +2156,9 @@
     {
       "codigo": "ciberseguridad",
       "nombre": "Ciberseguridad",
-      "otros": ["Analista de seguridad informática"],
+      "otros": [
+        "Analista de seguridad informática"
+      ],
       "area": "tecnologia",
       "oficio": "otro"
     },
@@ -1883,7 +2171,9 @@
     {
       "codigo": "jefe-de-ti",
       "nombre": "Jefe de TI",
-      "otros": ["Gerente de tecnología"],
+      "otros": [
+        "Gerente de tecnología"
+      ],
       "area": "tecnologia",
       "oficio": "otro"
     },
@@ -1937,7 +2227,9 @@
     {
       "codigo": "community-manager",
       "nombre": "Community manager",
-      "otros": ["Administrador de redes"],
+      "otros": [
+        "Administrador de redes"
+      ],
       "area": "marketing",
       "oficio": "otro"
     },
@@ -1962,7 +2254,9 @@
     {
       "codigo": "disenador-grafico",
       "nombre": "Diseñador gráfico",
-      "otros": ["Diseñadora gráfica"],
+      "otros": [
+        "Diseñadora gráfica"
+      ],
       "area": "marketing",
       "oficio": "otro"
     },
@@ -1981,7 +2275,9 @@
     {
       "codigo": "redactor",
       "nombre": "Redactor",
-      "otros": ["Copywriter"],
+      "otros": [
+        "Copywriter"
+      ],
       "area": "marketing",
       "oficio": "otro"
     },
@@ -1994,7 +2290,9 @@
     {
       "codigo": "gestor-de-redes-sociales",
       "nombre": "Gestor de redes sociales",
-      "otros": ["Social media"],
+      "otros": [
+        "Social media"
+      ],
       "area": "marketing",
       "oficio": "otro"
     },
@@ -2055,14 +2353,19 @@
     {
       "codigo": "enfermero",
       "nombre": "Enfermero",
-      "otros": ["Enfermera", "Licenciada en enfermería"],
+      "otros": [
+        "Enfermera",
+        "Licenciada en enfermería"
+      ],
       "area": "salud",
       "oficio": "otro"
     },
     {
       "codigo": "tecnico-de-enfermeria",
       "nombre": "Técnico de enfermería",
-      "otros": ["Auxiliar de enfermería"],
+      "otros": [
+        "Auxiliar de enfermería"
+      ],
       "area": "salud",
       "oficio": "otro"
     },
@@ -2081,7 +2384,10 @@
     {
       "codigo": "odontologo",
       "nombre": "Odontólogo",
-      "otros": ["Dentista", "Cirujano dentista"],
+      "otros": [
+        "Dentista",
+        "Cirujano dentista"
+      ],
       "area": "salud",
       "oficio": "otro"
     },
@@ -2106,7 +2412,9 @@
     {
       "codigo": "psicologo",
       "nombre": "Psicólogo",
-      "otros": ["Psicóloga"],
+      "otros": [
+        "Psicóloga"
+      ],
       "area": "salud",
       "oficio": "otro"
     },
@@ -2125,7 +2433,9 @@
     {
       "codigo": "fisioterapeuta",
       "nombre": "Fisioterapeuta",
-      "otros": ["Terapeuta físico"],
+      "otros": [
+        "Terapeuta físico"
+      ],
       "area": "salud",
       "oficio": "otro"
     },
@@ -2138,7 +2448,9 @@
     {
       "codigo": "veterinario",
       "nombre": "Veterinario",
-      "otros": ["Médico veterinario"],
+      "otros": [
+        "Médico veterinario"
+      ],
       "area": "salud",
       "oficio": "otro"
     },
@@ -2175,7 +2487,9 @@
     {
       "codigo": "entrenador-personal",
       "nombre": "Entrenador personal",
-      "otros": ["Instructor de gimnasio"],
+      "otros": [
+        "Instructor de gimnasio"
+      ],
       "area": "salud",
       "oficio": "otro"
     },
@@ -2188,28 +2502,36 @@
     {
       "codigo": "profesor-de-primaria",
       "nombre": "Profesor de primaria",
-      "otros": ["Docente de primaria"],
+      "otros": [
+        "Docente de primaria"
+      ],
       "area": "educacion",
       "oficio": "otro"
     },
     {
       "codigo": "profesor-de-secundaria",
       "nombre": "Profesor de secundaria",
-      "otros": ["Docente de secundaria"],
+      "otros": [
+        "Docente de secundaria"
+      ],
       "area": "educacion",
       "oficio": "otro"
     },
     {
       "codigo": "profesor-de-ingles",
       "nombre": "Profesor de inglés",
-      "otros": ["Docente de inglés"],
+      "otros": [
+        "Docente de inglés"
+      ],
       "area": "educacion",
       "oficio": "otro"
     },
     {
       "codigo": "docente-de-inicial",
       "nombre": "Docente de inicial",
-      "otros": ["Profesora de inicial"],
+      "otros": [
+        "Profesora de inicial"
+      ],
       "area": "educacion",
       "oficio": "otro"
     },
@@ -2222,7 +2544,9 @@
     {
       "codigo": "profesor-particular",
       "nombre": "Profesor particular",
-      "otros": ["Tutor"],
+      "otros": [
+        "Tutor"
+      ],
       "area": "educacion",
       "oficio": "otro"
     },
@@ -2283,7 +2607,10 @@
     {
       "codigo": "peluqueria",
       "nombre": "Peluquería y barbería",
-      "otros": ["Peluquero", "Peluquera"],
+      "otros": [
+        "Peluquero",
+        "Peluquera"
+      ],
       "area": "belleza",
       "oficio": "otro",
       "tareas": [
@@ -2295,14 +2622,19 @@
     {
       "codigo": "masajista",
       "nombre": "Masajista",
-      "otros": ["Masoterapeuta"],
+      "otros": [
+        "Masoterapeuta"
+      ],
       "area": "belleza",
       "oficio": "otro"
     },
     {
       "codigo": "estilista",
       "nombre": "Estilista",
-      "otros": ["Peluquero", "Peluquera"],
+      "otros": [
+        "Peluquero",
+        "Peluquera"
+      ],
       "area": "belleza",
       "oficio": "otro"
     },
@@ -2315,21 +2647,28 @@
     {
       "codigo": "manicurista",
       "nombre": "Manicurista",
-      "otros": ["Manicure"],
+      "otros": [
+        "Manicure"
+      ],
       "area": "belleza",
       "oficio": "otro"
     },
     {
       "codigo": "maquilladora",
       "nombre": "Maquillaje",
-      "otros": ["Maquilladora", "Maquillador"],
+      "otros": [
+        "Maquilladora",
+        "Maquillador"
+      ],
       "area": "belleza",
       "oficio": "otro"
     },
     {
       "codigo": "esteticista",
       "nombre": "Esteticista",
-      "otros": ["Cosmetóloga"],
+      "otros": [
+        "Cosmetóloga"
+      ],
       "area": "belleza",
       "oficio": "otro"
     },
@@ -2342,7 +2681,10 @@
     {
       "codigo": "depiladora",
       "nombre": "Depilación",
-      "otros": ["Depiladora", "Depilador"],
+      "otros": [
+        "Depiladora",
+        "Depilador"
+      ],
       "area": "belleza",
       "oficio": "otro"
     },
@@ -2367,14 +2709,18 @@
     {
       "codigo": "lashista",
       "nombre": "Lashista",
-      "otros": ["Extensiones de pestañas"],
+      "otros": [
+        "Extensiones de pestañas"
+      ],
       "area": "belleza",
       "oficio": "otro"
     },
     {
       "codigo": "abogado",
       "nombre": "Abogado",
-      "otros": ["Abogada"],
+      "otros": [
+        "Abogada"
+      ],
       "area": "legal",
       "oficio": "otro"
     },
@@ -2411,14 +2757,19 @@
     {
       "codigo": "gestor-de-tramites",
       "nombre": "Gestor de trámites",
-      "otros": ["Tramitador"],
+      "otros": [
+        "Tramitador"
+      ],
       "area": "legal",
       "oficio": "otro"
     },
     {
       "codigo": "operario-agricola",
       "nombre": "Operario agrícola",
-      "otros": ["Peón agrícola", "Obrero agrícola"],
+      "otros": [
+        "Peón agrícola",
+        "Obrero agrícola"
+      ],
       "area": "agro",
       "oficio": "otro"
     },
@@ -2473,7 +2824,9 @@
     {
       "codigo": "minero",
       "nombre": "Minero",
-      "otros": ["Operario minero"],
+      "otros": [
+        "Operario minero"
+      ],
       "area": "agro",
       "oficio": "otro"
     },
@@ -2534,7 +2887,11 @@
     {
       "codigo": "grifo",
       "nombre": "Atención en grifo",
-      "otros": ["Playero de grifo", "Grifero", "Despachador de combustible"],
+      "otros": [
+        "Playero de grifo",
+        "Grifero",
+        "Despachador de combustible"
+      ],
       "area": "otros",
       "oficio": "otro",
       "tareas": [
@@ -2576,7 +2933,9 @@
     {
       "codigo": "mudanzas",
       "nombre": "Mudanzas",
-      "otros": ["Cargador de mudanzas"],
+      "otros": [
+        "Cargador de mudanzas"
+      ],
       "area": "otros",
       "oficio": "otro"
     },
@@ -2619,14 +2978,18 @@
     {
       "codigo": "vigia-de-estacionamiento",
       "nombre": "Vigía de estacionamiento",
-      "otros": ["Cuidador de playa"],
+      "otros": [
+        "Cuidador de playa"
+      ],
       "area": "otros",
       "oficio": "otro"
     },
     {
       "codigo": "cuidador-de-mascotas",
       "nombre": "Cuidador de mascotas",
-      "otros": ["Paseador de perros"],
+      "otros": [
+        "Paseador de perros"
+      ],
       "area": "otros",
       "oficio": "otro"
     },

@@ -7,7 +7,6 @@ import { ParaPublicar } from "../contratos/para-publicar.ts";
 import { crearContextos, json, problema } from "./comun.ts";
 import { respuesta } from "./problema.ts";
 import type { Transaccion } from "./puertas.ts";
-import type { DependenciasDeEmpleo } from "./rutas.ts";
 
 const rutaParaPublicar = createRoute({
   method: "get",
@@ -99,7 +98,7 @@ async function minimoDe(tx: Transaccion, pais: string, dia: string): Promise<Min
   };
 }
 
-export function rutasParaPublicar(d: DependenciasDeEmpleo) {
+export function rutasParaPublicar(d: Parameters<typeof crearContextos>[0]) {
   const app = new OpenAPIHono();
   const { conNegocio } = crearContextos(d);
 
