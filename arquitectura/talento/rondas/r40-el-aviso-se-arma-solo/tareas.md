@@ -9,20 +9,20 @@ pantalla.
 
 ## Solicitud 1: las piezas y el servidor
 
-- [ ] T1 La prueba de la lista de puestos: cada uno con un oficio del catálogo,
+- [x] T1 La prueba de la lista de puestos: cada uno con un oficio del catálogo,
   una tarea o más, dentro de lo que admite un aviso, sin repetidos y sin
   palabras de sexo, edad o apariencia. Cumple: RF-TAL-48.
-  Hecho cuando: falla porque la lista no existe.
-- [ ] T2 `puestos.json` del Perú con las 22 áreas, los puestos con tareas
+  Hecho cuando: falla porque la lista no existe. (hecha por FA, 2026-12-23)
+- [x] T2 `puestos.json` del Perú con las 22 áreas, los puestos con tareas
   propias y los frecuentes. Necesita: T1. Cumple: RF-TAL-48.
-  Hecho cuando: T1 pasa con ellos y «caj» tiene un puesto llamado «Cajero».
-- [ ] T3 Los demás puestos de la maqueta, con su oficio y con nombres que sirven
+  Hecho cuando: T1 pasa con ellos y «caj» tiene un puesto llamado «Cajero». (hecha por FA, 2026-12-23)
+- [x] T3 Los demás puestos de la maqueta, con su oficio y con nombres que sirven
   para cualquiera; los de antes quedan como otros nombres. «Modelo» no entra.
   Necesita: T2. Cumple: RF-TAL-48.
-  Hecho cuando: T1 pasa con la lista entera.
-- [ ] T4 El generador que deja un archivo por país para la web, y la revisión de
+  Hecho cuando: T1 pasa con la lista entera. (hecha por FA, 2026-12-23)
+- [x] T4 El generador que deja un archivo por país para la web, y la revisión de
   que lo generado está al día. Necesita: T2. Cumple: RF-TAL-48, RF-TAL-27.
-  Hecho cuando: cambiar un puesto sin generar de nuevo hace fallar la revisión.
+  Hecho cuando: cambiar un puesto sin generar de nuevo hace fallar la revisión. (hecha por FA, 2026-12-23)
 - [ ] T5 Ordenar: el buscador sin tildes sale de `distritos.ts` a su archivo.
   Cumple: RF-TAL-48.
   Hecho cuando: las pruebas de los distritos pasan sin cambiarlas.

@@ -1,0 +1,2665 @@
+{
+  "comentario": "Los puestos que arman un aviso en Talento (RF-TAL-48, R40). «otros» sirve para buscar y no se publica. Un puesto sin «tareas» usa las de su área. «frecuentes» es una propuesta de Coddvisor hasta que se cuenten de los avisos. Al cambiarlo: node herramientas/puestos-de-paises.mjs.",
+  "areas": {
+    "ventas": {
+      "nombre": "Ventas y comercial",
+      "tareas": [
+        "Atender y asesorar a los clientes",
+        "Cumplir las metas de venta del mes",
+        "Mantener ordenado el punto de venta o su cartera"
+      ]
+    },
+    "atencion": {
+      "nombre": "Atención al cliente",
+      "tareas": [
+        "Atender consultas y reclamos",
+        "Registrar cada caso",
+        "Dar seguimiento hasta cerrarlo"
+      ]
+    },
+    "administracion": {
+      "nombre": "Administración y oficina",
+      "tareas": [
+        "Llevar documentos y archivos",
+        "Atender llamadas y correos",
+        "Apoyar a la gerencia en lo que se necesite"
+      ]
+    },
+    "contabilidad": {
+      "nombre": "Contabilidad y finanzas",
+      "tareas": [
+        "Registrar compras, ventas y pagos",
+        "Preparar la información para los impuestos",
+        "Conciliar cuentas y reportar"
+      ]
+    },
+    "rrhh": {
+      "nombre": "Recursos humanos",
+      "tareas": [
+        "Atender los procesos de selección",
+        "Llevar planillas y contratos",
+        "Cuidar el clima del equipo"
+      ]
+    },
+    "logistica": {
+      "nombre": "Logística y almacén",
+      "tareas": [
+        "Recibir y guardar la mercadería",
+        "Preparar y despachar pedidos",
+        "Llevar el control del stock"
+      ]
+    },
+    "transporte": {
+      "nombre": "Transporte y reparto",
+      "tareas": [
+        "Llevar las entregas o los pasajeros a tiempo",
+        "Cuidar la unidad y la carga",
+        "Reportar lo que ocurra en la ruta"
+      ]
+    },
+    "produccion": {
+      "nombre": "Producción y planta",
+      "tareas": [
+        "Operar la máquina o el puesto asignado",
+        "Cumplir con la calidad y el tiempo",
+        "Mantener limpia y segura su zona"
+      ]
+    },
+    "construccion": {
+      "nombre": "Construcción y obras",
+      "tareas": [
+        "Ejecutar el trabajo de su especialidad",
+        "Cuidar los materiales y las herramientas",
+        "Cumplir las normas de seguridad en obra"
+      ]
+    },
+    "mantenimiento": {
+      "nombre": "Mantenimiento y técnicos",
+      "tareas": [
+        "Revisar y reparar los equipos",
+        "Hacer el mantenimiento programado",
+        "Dejar anotado cada trabajo"
+      ]
+    },
+    "gastronomia": {
+      "nombre": "Gastronomía y atención de mesas",
+      "tareas": [
+        "Cumplir con el servicio de cada día",
+        "Mantener limpia su zona",
+        "Cuidar los insumos y evitar mermas"
+      ]
+    },
+    "hoteleria": {
+      "nombre": "Hotelería y turismo",
+      "tareas": [
+        "Atender a huéspedes y visitantes",
+        "Coordinar con el resto del equipo",
+        "Cuidar la presentación del lugar"
+      ]
+    },
+    "seguridad": {
+      "nombre": "Seguridad y vigilancia",
+      "tareas": [
+        "Controlar el ingreso y salida",
+        "Hacer rondas y anotar lo que ocurra",
+        "Avisar de inmediato ante un incidente"
+      ]
+    },
+    "limpieza": {
+      "nombre": "Limpieza y servicios generales",
+      "tareas": [
+        "Limpiar y ordenar las zonas asignadas",
+        "Cuidar los productos y los equipos",
+        "Avisar lo que falte"
+      ]
+    },
+    "tecnologia": {
+      "nombre": "Tecnología y sistemas",
+      "tareas": [
+        "Desarrollar o mantener lo que se le asigne",
+        "Probar y documentar su trabajo",
+        "Coordinar con el resto del equipo"
+      ]
+    },
+    "marketing": {
+      "nombre": "Marketing y diseño",
+      "tareas": [
+        "Crear contenido y piezas para las redes",
+        "Medir qué funciona y mejorarlo",
+        "Coordinar con ventas"
+      ]
+    },
+    "salud": {
+      "nombre": "Salud y bienestar",
+      "tareas": [
+        "Atender a pacientes o clientes",
+        "Llevar el registro de cada atención",
+        "Cumplir los protocolos de higiene"
+      ]
+    },
+    "educacion": {
+      "nombre": "Educación y capacitación",
+      "tareas": [
+        "Preparar y dar sus clases",
+        "Evaluar y dar seguimiento",
+        "Comunicarse con las familias o los alumnos"
+      ]
+    },
+    "belleza": {
+      "nombre": "Belleza y cuidado personal",
+      "tareas": [
+        "Atender a los clientes con cita",
+        "Mantener limpias sus herramientas",
+        "Ofrecer los servicios del local"
+      ]
+    },
+    "legal": {
+      "nombre": "Legal y cumplimiento",
+      "tareas": [
+        "Revisar contratos y documentos",
+        "Atender los trámites y las consultas",
+        "Avisar los riesgos que vea"
+      ]
+    },
+    "agro": {
+      "nombre": "Agro, pesca y minería",
+      "tareas": [
+        "Hacer las labores de campo o de planta",
+        "Cuidar los equipos y los insumos",
+        "Cumplir las normas de seguridad"
+      ]
+    },
+    "otros": {
+      "nombre": "Otros oficios y servicios",
+      "tareas": [
+        "Hacer el servicio acordado",
+        "Cuidar los materiales",
+        "Avisar de cualquier problema"
+      ]
+    }
+  },
+  "puestos": [
+    {
+      "codigo": "tienda",
+      "nombre": "Atención en tienda",
+      "otros": ["Bodega", "Dependiente", "Vendedor de bodega"],
+      "area": "ventas",
+      "oficio": "tienda",
+      "tareas": [
+        "Atender y orientar a los clientes",
+        "Cobrar en efectivo, con billetera digital o con tarjeta",
+        "Reponer y ordenar los productos"
+      ]
+    },
+    {
+      "codigo": "caja",
+      "nombre": "Cajero",
+      "otros": ["Caja", "Cajera"],
+      "area": "ventas",
+      "oficio": "caja",
+      "tareas": ["Cobrar y dar vuelto", "Emitir boletas", "Cuadrar la caja al cierre"]
+    },
+    {
+      "codigo": "ferreteria",
+      "nombre": "Ayudante de ferretería",
+      "area": "ventas",
+      "oficio": "tienda",
+      "tareas": ["Atender y aconsejar a los clientes", "Despachar productos", "Ordenar el almacén"]
+    },
+    {
+      "codigo": "ventas",
+      "nombre": "Vendedor de campo",
+      "otros": ["Ventas de campo", "Promotor de ventas", "Vendedor ambulante"],
+      "area": "ventas",
+      "oficio": "ventas",
+      "tareas": [
+        "Visitar y atender a los clientes",
+        "Ofrecer los productos y tomar pedidos",
+        "Cobrar y llevar el control de lo vendido"
+      ]
+    },
+    {
+      "codigo": "asesor-de-ventas",
+      "nombre": "Asesor de ventas",
+      "otros": ["Vendedor", "Vendedora", "Asesora comercial"],
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "vendedor-de-tienda",
+      "nombre": "Vendedor de tienda",
+      "otros": ["Vendedora de tienda"],
+      "area": "ventas",
+      "oficio": "tienda"
+    },
+    {
+      "codigo": "ejecutivo-comercial",
+      "nombre": "Ejecutivo comercial",
+      "otros": ["Ejecutiva comercial", "Ejecutivo de ventas"],
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "promotor-de-ventas",
+      "nombre": "Promotor de ventas",
+      "otros": ["Promotora", "Impulsador", "Impulsadora"],
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "merchandiser",
+      "nombre": "Merchandiser",
+      "otros": ["Reponedor", "Mercaderista"],
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "supervisor-de-ventas",
+      "nombre": "Supervisor de ventas",
+      "otros": ["Supervisora de ventas"],
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "jefe-de-ventas",
+      "nombre": "Jefe de ventas",
+      "otros": ["Jefa de ventas"],
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "gerente-comercial",
+      "nombre": "Gerente comercial",
+      "otros": ["Gerente de ventas"],
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "representante-de-ventas",
+      "nombre": "Representante de ventas",
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "cajero-de-supermercado",
+      "nombre": "Cajero de supermercado",
+      "otros": ["Cajera"],
+      "area": "ventas",
+      "oficio": "caja"
+    },
+    {
+      "codigo": "reponedor-de-supermercado",
+      "nombre": "Reponedor de supermercado",
+      "area": "ventas",
+      "oficio": "tienda"
+    },
+    {
+      "codigo": "vendedor-de-repuestos",
+      "nombre": "Vendedor de repuestos",
+      "area": "ventas",
+      "oficio": "tienda"
+    },
+    {
+      "codigo": "vendedor-de-celulares",
+      "nombre": "Vendedor de celulares",
+      "otros": ["Asesor de telefonía"],
+      "area": "ventas",
+      "oficio": "tienda"
+    },
+    {
+      "codigo": "asesor-inmobiliario",
+      "nombre": "Asesor inmobiliario",
+      "otros": ["Corredor de inmuebles"],
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "asesor-de-seguros",
+      "nombre": "Asesor de seguros",
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "telemarketing",
+      "nombre": "Telemarketing",
+      "otros": ["Televentas", "Vendedor telefónico"],
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "analista-comercial",
+      "nombre": "Analista comercial",
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "key-account-manager",
+      "nombre": "Key account manager",
+      "otros": ["Ejecutivo de cuentas clave"],
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "ejecutivo-de-cuentas",
+      "nombre": "Ejecutivo de cuentas",
+      "area": "ventas",
+      "oficio": "ventas"
+    },
+    {
+      "codigo": "asesor-de-farmacia",
+      "nombre": "Asesor de farmacia",
+      "otros": ["Técnico de botica", "Dependiente de botica"],
+      "area": "ventas",
+      "oficio": "tienda"
+    },
+    {
+      "codigo": "vendedor-de-mostrador",
+      "nombre": "Vendedor de mostrador",
+      "area": "ventas",
+      "oficio": "tienda"
+    },
+    {
+      "codigo": "compras",
+      "nombre": "Compras",
+      "otros": ["Comprador", "Asistente de compras"],
+      "area": "ventas",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-de-tienda",
+      "nombre": "Jefe de tienda",
+      "otros": ["Encargado de tienda", "Administrador de tienda"],
+      "area": "ventas",
+      "oficio": "tienda"
+    },
+    {
+      "codigo": "recepcion",
+      "nombre": "Recepcionista",
+      "otros": ["Recepción y atención al público", "Recepción"],
+      "area": "atencion",
+      "oficio": "otro",
+      "tareas": [
+        "Recibir y orientar a las visitas",
+        "Atender llamadas y mensajes",
+        "Anotar citas y pedidos"
+      ]
+    },
+    {
+      "codigo": "asesor-de-call-center",
+      "nombre": "Asesor de call center",
+      "otros": ["Operador de call center", "Agente telefónico"],
+      "area": "atencion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "atencion-al-cliente",
+      "nombre": "Atención al cliente",
+      "otros": ["Servicio al cliente"],
+      "area": "atencion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ejecutivo-de-atencion-al-cliente",
+      "nombre": "Ejecutivo de atención al cliente",
+      "area": "atencion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "supervisor-de-call-center",
+      "nombre": "Supervisor de call center",
+      "area": "atencion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "soporte-al-cliente",
+      "nombre": "Soporte al cliente",
+      "area": "atencion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "orientador-de-publico",
+      "nombre": "Orientador de público",
+      "otros": ["Anfitrión", "Anfitriona"],
+      "area": "atencion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cobranzas",
+      "nombre": "Cobranzas",
+      "otros": ["Gestor de cobranza", "Analista de cobranzas"],
+      "area": "atencion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "mesa-de-partes",
+      "nombre": "Mesa de partes",
+      "area": "atencion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "recepcionista-de-consultorio",
+      "nombre": "Recepcionista de consultorio",
+      "area": "atencion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "oficina",
+      "nombre": "Asistente de oficina",
+      "area": "administracion",
+      "oficio": "otro",
+      "tareas": ["Atender llamadas y mensajes", "Ordenar documentos", "Registrar ventas y gastos"]
+    },
+    {
+      "codigo": "administracion",
+      "nombre": "Administrador del negocio",
+      "otros": ["Administración del negocio", "Administradora"],
+      "area": "administracion",
+      "oficio": "otro",
+      "tareas": [
+        "Controlar ventas, caja y compras",
+        "Coordinar al equipo y los turnos",
+        "Proponer mejoras"
+      ]
+    },
+    {
+      "codigo": "digitacion",
+      "nombre": "Digitador",
+      "otros": ["Digitación y datos", "Digitadora", "Data entry"],
+      "area": "administracion",
+      "oficio": "otro",
+      "tareas": [
+        "Digitar datos con cuidado",
+        "Ordenar archivos y documentos",
+        "Revisar que no haya errores"
+      ]
+    },
+    {
+      "codigo": "asistente-administrativo",
+      "nombre": "Asistente administrativo",
+      "otros": ["Auxiliar administrativo", "Asistente administrativa"],
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "secretaria",
+      "nombre": "Asistente de secretaría",
+      "otros": ["Secretaria", "Secretario", "Asistente de gerencia"],
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-de-gerencia",
+      "nombre": "Asistente de gerencia",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "auxiliar-de-oficina",
+      "nombre": "Auxiliar de oficina",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-administrativo",
+      "nombre": "Jefe administrativo",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "gerente-general",
+      "nombre": "Gerente general",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "administrador-de-empresas",
+      "nombre": "Administrador de empresas",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "coordinador-administrativo",
+      "nombre": "Coordinador administrativo",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-de-operaciones",
+      "nombre": "Asistente de operaciones",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-de-procesos",
+      "nombre": "Analista de procesos",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-de-operaciones",
+      "nombre": "Jefe de operaciones",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "administrador-de-restaurante",
+      "nombre": "Administrador de restaurante",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "administrador-de-edificio",
+      "nombre": "Administrador de edificio",
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "gestor-documentario",
+      "nombre": "Gestor documentario",
+      "otros": ["Archivero"],
+      "area": "administracion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "contabilidad",
+      "nombre": "Asistente de contabilidad",
+      "area": "contabilidad",
+      "oficio": "otro",
+      "tareas": [
+        "Registrar ventas, compras y gastos",
+        "Ordenar boletas y facturas",
+        "Preparar lo que pide el contador cada mes"
+      ]
+    },
+    {
+      "codigo": "contador",
+      "nombre": "Contador",
+      "otros": ["Contadora", "Contador público"],
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "auxiliar-contable",
+      "nombre": "Auxiliar contable",
+      "otros": ["Asistente contable"],
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-contable",
+      "nombre": "Analista contable",
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-de-contabilidad",
+      "nombre": "Jefe de contabilidad",
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tesorero",
+      "nombre": "Tesorero",
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-financiero",
+      "nombre": "Analista financiero",
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-de-creditos",
+      "nombre": "Analista de créditos",
+      "otros": ["Ejecutivo de créditos"],
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "auditor",
+      "nombre": "Auditor",
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-de-tesoreria",
+      "nombre": "Asistente de tesorería",
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "facturacion",
+      "nombre": "Facturación",
+      "otros": ["Encargado de facturación"],
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "planillas",
+      "nombre": "Planillas",
+      "otros": ["Analista de planillas"],
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asesor-financiero",
+      "nombre": "Asesor financiero",
+      "area": "contabilidad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cajero-de-banco",
+      "nombre": "Cajero de banco",
+      "area": "contabilidad",
+      "oficio": "caja"
+    },
+    {
+      "codigo": "analista-de-recursos-humanos",
+      "nombre": "Analista de recursos humanos",
+      "otros": ["Analista de personal"],
+      "area": "rrhh",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-de-recursos-humanos",
+      "nombre": "Asistente de recursos humanos",
+      "area": "rrhh",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "reclutador",
+      "nombre": "Reclutador",
+      "otros": ["Analista de selección", "Reclutadora"],
+      "area": "rrhh",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-de-recursos-humanos",
+      "nombre": "Jefe de recursos humanos",
+      "area": "rrhh",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "bienestar-social",
+      "nombre": "Bienestar social",
+      "otros": ["Asistente social"],
+      "area": "rrhh",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "psicologo-organizacional",
+      "nombre": "Psicólogo organizacional",
+      "area": "rrhh",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "capacitador",
+      "nombre": "Capacitador",
+      "area": "rrhh",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "almacen",
+      "nombre": "Almacenero",
+      "otros": ["Almacén", "Auxiliar de almacén", "Ayudante de almacén"],
+      "area": "logistica",
+      "oficio": "almacen",
+      "tareas": ["Recibir mercadería", "Ordenar el almacén", "Preparar pedidos"]
+    },
+    {
+      "codigo": "operario-de-almacen",
+      "nombre": "Operario de almacén",
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "operador-de-montacargas",
+      "nombre": "Operador de montacargas",
+      "otros": ["Montacarguista"],
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "despachador",
+      "nombre": "Despachador",
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "picker",
+      "nombre": "Picker",
+      "otros": ["Preparador de pedidos"],
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "supervisor-de-almacen",
+      "nombre": "Supervisor de almacén",
+      "otros": ["Jefe de almacén"],
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "asistente-de-logistica",
+      "nombre": "Asistente de logística",
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "analista-de-logistica",
+      "nombre": "Analista de logística",
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "jefe-de-logistica",
+      "nombre": "Jefe de logística",
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "coordinador-de-transporte",
+      "nombre": "Coordinador de transporte",
+      "area": "logistica",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "controlador-de-inventarios",
+      "nombre": "Controlador de inventarios",
+      "otros": ["Inventarista"],
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "analista-de-compras",
+      "nombre": "Analista de compras",
+      "area": "logistica",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "estibador",
+      "nombre": "Estibador",
+      "otros": ["Cargador"],
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "embalador",
+      "nombre": "Embalador",
+      "otros": ["Empacador"],
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "operador-logistico",
+      "nombre": "Operador logístico",
+      "area": "logistica",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "asistente-de-comercio-exterior",
+      "nombre": "Asistente de comercio exterior",
+      "area": "logistica",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "agente-de-aduanas",
+      "nombre": "Agente de aduanas",
+      "area": "logistica",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "reparto",
+      "nombre": "Repartidor en moto",
+      "otros": ["Reparto en moto", "Delivery", "Motorizado", "Repartidor delivery"],
+      "area": "transporte",
+      "oficio": "reparto",
+      "tareas": ["Recoger y entregar pedidos", "Cobrar contra entrega", "Cuidar la mercadería"]
+    },
+    {
+      "codigo": "conduccion",
+      "nombre": "Conductor",
+      "otros": ["Conducción", "Chofer"],
+      "area": "transporte",
+      "oficio": "reparto",
+      "tareas": [
+        "Conducir y cuidar el vehículo",
+        "Cargar y entregar mercadería",
+        "Llevar el control de rutas y combustible"
+      ]
+    },
+    {
+      "codigo": "repartopie",
+      "nombre": "Repartidor a pie o en bicicleta",
+      "otros": ["Reparto a pie o en bicicleta", "Repartidor en bicicleta", "Ciclista de reparto"],
+      "area": "transporte",
+      "oficio": "reparto",
+      "tareas": [
+        "Recoger y entregar pedidos cercanos",
+        "Cobrar contra entrega",
+        "Cuidar la mercadería"
+      ]
+    },
+    {
+      "codigo": "mensajero",
+      "nombre": "Mensajero",
+      "otros": ["Motorizado de oficina"],
+      "area": "transporte",
+      "oficio": "reparto"
+    },
+    {
+      "codigo": "conductor-de-camion",
+      "nombre": "Conductor de camión",
+      "otros": ["Chofer de camión"],
+      "area": "transporte",
+      "oficio": "reparto"
+    },
+    {
+      "codigo": "conductor-de-taxi",
+      "nombre": "Conductor de taxi",
+      "otros": ["Taxista"],
+      "area": "transporte",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "conductor-de-bus",
+      "nombre": "Conductor de bus",
+      "otros": ["Chofer de bus"],
+      "area": "transporte",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "chofer-de-gerencia",
+      "nombre": "Chofer de gerencia",
+      "otros": ["Chofer ejecutivo"],
+      "area": "transporte",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "repartidor-de-gas",
+      "nombre": "Repartidor de gas",
+      "area": "transporte",
+      "oficio": "reparto"
+    },
+    {
+      "codigo": "ayudante-de-camion",
+      "nombre": "Ayudante de camión",
+      "area": "transporte",
+      "oficio": "reparto"
+    },
+    {
+      "codigo": "operador-de-maquinaria-pesada",
+      "nombre": "Operador de maquinaria pesada",
+      "otros": ["Operador de excavadora"],
+      "area": "transporte",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cobrador-de-transporte",
+      "nombre": "Cobrador de transporte",
+      "area": "transporte",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "conductor-de-camioneta",
+      "nombre": "Conductor de camioneta",
+      "area": "transporte",
+      "oficio": "reparto"
+    },
+    {
+      "codigo": "piloto-de-dron",
+      "nombre": "Piloto de dron",
+      "area": "transporte",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "costura",
+      "nombre": "Confección y costura",
+      "otros": ["Costurero", "Costurera", "Sastre"],
+      "area": "produccion",
+      "oficio": "otro",
+      "tareas": [
+        "Coser y arreglar prendas",
+        "Tomar medidas y cortar tela",
+        "Manejar máquina recta y remalladora"
+      ]
+    },
+    {
+      "codigo": "carpinteria",
+      "nombre": "Carpintero",
+      "otros": ["Carpintería", "Ebanista"],
+      "area": "produccion",
+      "oficio": "otro",
+      "tareas": [
+        "Medir, cortar y armar madera",
+        "Reparar y dar acabado a muebles",
+        "Cuidar las herramientas y el taller"
+      ]
+    },
+    {
+      "codigo": "operario-de-produccion",
+      "nombre": "Operario de producción",
+      "otros": ["Operario", "Operaria"],
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-de-planta",
+      "nombre": "Operario de planta",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operador-de-maquina",
+      "nombre": "Operador de máquina",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "soldador",
+      "nombre": "Soldador",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "costurero-industrial",
+      "nombre": "Costurero industrial",
+      "otros": ["Operario de costura", "Remallista"],
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "control-de-calidad",
+      "nombre": "Control de calidad",
+      "otros": ["Inspector de calidad"],
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "supervisor-de-produccion",
+      "nombre": "Supervisor de producción",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-de-planta",
+      "nombre": "Jefe de planta",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-de-produccion",
+      "nombre": "Jefe de producción",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ingeniero-industrial",
+      "nombre": "Ingeniero industrial",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-de-produccion",
+      "nombre": "Técnico de producción",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "carnicero",
+      "nombre": "Carnicero",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-de-empaque",
+      "nombre": "Operario de empaque",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-de-imprenta",
+      "nombre": "Operario de imprenta",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tapicero",
+      "nombre": "Tapicero",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "zapatero",
+      "nombre": "Zapatero",
+      "otros": ["Calzado"],
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-textil",
+      "nombre": "Operario textil",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tejedor",
+      "nombre": "Tejedor",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cortador-de-tela",
+      "nombre": "Cortador de tela",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "patronista",
+      "nombre": "Patronista",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-de-lavanderia",
+      "nombre": "Operario de lavandería",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "planchador",
+      "nombre": "Planchador",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ingeniero-de-calidad",
+      "nombre": "Ingeniero de calidad",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-de-produccion",
+      "nombre": "Analista de producción",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "supervisor-de-seguridad-industrial",
+      "nombre": "Supervisor de seguridad industrial",
+      "area": "produccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "albanil",
+      "nombre": "Albañil",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "peon-de-obra",
+      "nombre": "Peón de obra",
+      "otros": ["Ayudante de obra"],
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "maestro-de-obra",
+      "nombre": "Maestro de obra",
+      "otros": ["Capataz"],
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-de-construccion",
+      "nombre": "Operario de construcción",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "pintor-de-obra",
+      "nombre": "Pintor de obra",
+      "otros": ["Pintor"],
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "pintor",
+      "nombre": "Pintor",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "carpintero-de-obra",
+      "nombre": "Carpintero de obra",
+      "otros": ["Carpintero de encofrado"],
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "fierrero",
+      "nombre": "Fierrero",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "encofrador",
+      "nombre": "Encofrador",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ceramista",
+      "nombre": "Ceramista",
+      "otros": ["Colocador de cerámico"],
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "drywall",
+      "nombre": "Drywall",
+      "otros": ["Instalador de drywall"],
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "soldador-de-obra",
+      "nombre": "Soldador de obra",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "topografo",
+      "nombre": "Topógrafo",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "residente-de-obra",
+      "nombre": "Residente de obra",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "supervisor-de-obra",
+      "nombre": "Supervisor de obra",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ingeniero-civil",
+      "nombre": "Ingeniero civil",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "arquitecto",
+      "nombre": "Arquitecto",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-de-obra",
+      "nombre": "Asistente de obra",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "dibujante-cad",
+      "nombre": "Dibujante CAD",
+      "otros": ["Proyectista"],
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "almacenero-de-obra",
+      "nombre": "Almacenero de obra",
+      "area": "construccion",
+      "oficio": "almacen"
+    },
+    {
+      "codigo": "prevencionista-de-riesgos",
+      "nombre": "Prevencionista de riesgos",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operador-de-grua",
+      "nombre": "Operador de grúa",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "vidriero",
+      "nombre": "Vidriero",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "techista",
+      "nombre": "Techista",
+      "area": "construccion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "electricidad",
+      "nombre": "Electricista",
+      "otros": ["Electricidad", "Técnico electricista"],
+      "area": "mantenimiento",
+      "oficio": "otro",
+      "tareas": [
+        "Instalar y reparar tomacorrientes y luces",
+        "Revisar tableros y cableado",
+        "Cuidar las normas de seguridad"
+      ]
+    },
+    {
+      "codigo": "gasfiteria",
+      "nombre": "Gasfitero",
+      "otros": ["Gasfitería", "Plomero"],
+      "area": "mantenimiento",
+      "oficio": "otro",
+      "tareas": [
+        "Instalar y reparar tuberías y caños",
+        "Destapar desagües",
+        "Revisar fugas de agua y de gas"
+      ]
+    },
+    {
+      "codigo": "mecanica",
+      "nombre": "Mecánico automotriz",
+      "otros": ["Mecánica", "Mecánico", "Técnico mecánico"],
+      "area": "mantenimiento",
+      "oficio": "otro",
+      "tareas": [
+        "Revisar y diagnosticar fallas",
+        "Cambiar aceite, frenos y repuestos",
+        "Mantener ordenado el taller"
+      ]
+    },
+    {
+      "codigo": "tecnico-de-aire-acondicionado",
+      "nombre": "Técnico de aire acondicionado",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cerrajero",
+      "nombre": "Cerrajero",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "mecanico-de-motos",
+      "nombre": "Mecánico de motos",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-en-refrigeracion",
+      "nombre": "Técnico en refrigeración",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-de-mantenimiento",
+      "nombre": "Técnico de mantenimiento",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-en-computacion",
+      "nombre": "Técnico en computación",
+      "otros": ["Técnico de soporte"],
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-de-redes",
+      "nombre": "Técnico de redes",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "instalador-de-camaras",
+      "nombre": "Instalador de cámaras",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-de-celulares",
+      "nombre": "Técnico de celulares",
+      "otros": ["Reparador de celulares"],
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-electronico",
+      "nombre": "Técnico electrónico",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-instrumentista",
+      "nombre": "Técnico instrumentista",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "mecanico-industrial",
+      "nombre": "Mecánico industrial",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "planchado-y-pintura",
+      "nombre": "Planchado y pintura",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "electromecanico",
+      "nombre": "Electromecánico",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "supervisor-de-mantenimiento",
+      "nombre": "Supervisor de mantenimiento",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-de-mantenimiento",
+      "nombre": "Jefe de mantenimiento",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-de-mantenimiento",
+      "nombre": "Operario de mantenimiento",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "instalador-de-paneles-solares",
+      "nombre": "Instalador de paneles solares",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-de-telecomunicaciones",
+      "nombre": "Técnico de telecomunicaciones",
+      "area": "mantenimiento",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cocina",
+      "nombre": "Ayudante de cocina",
+      "otros": ["Ayudante de restaurante"],
+      "area": "gastronomia",
+      "oficio": "cocina",
+      "tareas": [
+        "Preparar ingredientes",
+        "Mantener limpia la cocina",
+        "Apoyar en el despacho de platos"
+      ]
+    },
+    {
+      "codigo": "mesas",
+      "nombre": "Atención en mesas",
+      "otros": ["Mozo", "Moza", "Camarero", "Camarera"],
+      "area": "gastronomia",
+      "oficio": "mesas",
+      "tareas": ["Tomar pedidos", "Servir y recoger mesas", "Cobrar la cuenta"]
+    },
+    {
+      "codigo": "panaderia",
+      "nombre": "Ayudante de panadería",
+      "area": "gastronomia",
+      "oficio": "panaderia",
+      "tareas": [
+        "Pesar y mezclar ingredientes",
+        "Formar y hornear el pan",
+        "Limpiar el área de trabajo"
+      ]
+    },
+    {
+      "codigo": "reposteria",
+      "nombre": "Repostero",
+      "otros": ["Repostería"],
+      "area": "gastronomia",
+      "oficio": "panaderia",
+      "tareas": [
+        "Preparar masas, cremas y rellenos",
+        "Decorar tortas y postres",
+        "Mantener limpia la cocina"
+      ]
+    },
+    {
+      "codigo": "barista",
+      "nombre": "Barista",
+      "area": "gastronomia",
+      "oficio": "mesas",
+      "tareas": [
+        "Preparar café y otras bebidas",
+        "Atender y cobrar en la barra",
+        "Mantener limpia la barra y los equipos"
+      ]
+    },
+    {
+      "codigo": "panadero",
+      "nombre": "Panadero",
+      "otros": ["Maestro panadero"],
+      "area": "gastronomia",
+      "oficio": "panaderia"
+    },
+    {
+      "codigo": "pastelero",
+      "nombre": "Pastelero",
+      "otros": ["Repostero", "Repostera"],
+      "area": "gastronomia",
+      "oficio": "panaderia"
+    },
+    {
+      "codigo": "cocinero",
+      "nombre": "Cocinero",
+      "otros": ["Cocinera"],
+      "area": "gastronomia",
+      "oficio": "cocina"
+    },
+    {
+      "codigo": "jefe-de-cocina",
+      "nombre": "Jefe de cocina",
+      "otros": ["Chef", "Chef ejecutivo"],
+      "area": "gastronomia",
+      "oficio": "cocina"
+    },
+    {
+      "codigo": "parrillero",
+      "nombre": "Parrillero",
+      "area": "gastronomia",
+      "oficio": "cocina"
+    },
+    {
+      "codigo": "pizzero",
+      "nombre": "Pizzero",
+      "area": "gastronomia",
+      "oficio": "cocina"
+    },
+    {
+      "codigo": "sushiman",
+      "nombre": "Sushiman",
+      "area": "gastronomia",
+      "oficio": "cocina"
+    },
+    {
+      "codigo": "cevichero",
+      "nombre": "Cevichero",
+      "area": "gastronomia",
+      "oficio": "cocina"
+    },
+    {
+      "codigo": "bartender",
+      "nombre": "Bartender",
+      "otros": ["Barman"],
+      "area": "gastronomia",
+      "oficio": "mesas"
+    },
+    {
+      "codigo": "cajero-de-restaurante",
+      "nombre": "Cajero de restaurante",
+      "area": "gastronomia",
+      "oficio": "caja"
+    },
+    {
+      "codigo": "lavaplatos",
+      "nombre": "Lavaplatos",
+      "area": "gastronomia",
+      "oficio": "cocina"
+    },
+    {
+      "codigo": "anfitrion-de-restaurante",
+      "nombre": "Anfitrión de restaurante",
+      "otros": ["Hostess"],
+      "area": "gastronomia",
+      "oficio": "mesas"
+    },
+    {
+      "codigo": "maitre",
+      "nombre": "Maitre",
+      "area": "gastronomia",
+      "oficio": "mesas"
+    },
+    {
+      "codigo": "cocinero-de-comida-rapida",
+      "nombre": "Cocinero de comida rápida",
+      "area": "gastronomia",
+      "oficio": "cocina"
+    },
+    {
+      "codigo": "atencion-en-caja-de-comida-rapida",
+      "nombre": "Atención en caja de comida rápida",
+      "area": "gastronomia",
+      "oficio": "caja"
+    },
+    {
+      "codigo": "administrador-de-local-de-comida",
+      "nombre": "Administrador de local de comida",
+      "area": "gastronomia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "chef-de-partida",
+      "nombre": "Chef de partida",
+      "area": "gastronomia",
+      "oficio": "cocina"
+    },
+    {
+      "codigo": "ayudante-de-polleria",
+      "nombre": "Ayudante de pollería",
+      "area": "gastronomia",
+      "oficio": "cocina"
+    },
+    {
+      "codigo": "recepcionista-de-hotel",
+      "nombre": "Recepcionista de hotel",
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "botones",
+      "nombre": "Botones",
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "housekeeping",
+      "nombre": "Limpieza de habitaciones",
+      "otros": ["Housekeeping", "Camarera de pisos", "Mucama"],
+      "area": "hoteleria",
+      "oficio": "limpieza"
+    },
+    {
+      "codigo": "guia-de-turismo",
+      "nombre": "Guía de turismo",
+      "otros": ["Guía turístico"],
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "agente-de-viajes",
+      "nombre": "Agente de viajes",
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "supervisor-de-hotel",
+      "nombre": "Supervisor de hotel",
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "conserje",
+      "nombre": "Conserje",
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ejecutivo-de-reservas",
+      "nombre": "Ejecutivo de reservas",
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "gerente-de-hotel",
+      "nombre": "Gerente de hotel",
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "animador",
+      "nombre": "Animador",
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "azafata-de-eventos",
+      "nombre": "Atención en eventos",
+      "otros": ["Azafata de eventos", "Edecán"],
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "organizador-de-eventos",
+      "nombre": "Organizador de eventos",
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tripulante-de-cabina",
+      "nombre": "Tripulante de cabina",
+      "area": "hoteleria",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "seguridad-de-local",
+      "nombre": "Seguridad de local",
+      "otros": ["Vigilante de local"],
+      "area": "seguridad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "agente-de-seguridad",
+      "nombre": "Agente de seguridad",
+      "otros": ["Vigilante", "Guardia"],
+      "area": "seguridad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "supervisor-de-seguridad",
+      "nombre": "Supervisor de seguridad",
+      "area": "seguridad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-de-seguridad",
+      "nombre": "Jefe de seguridad",
+      "area": "seguridad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operador-de-monitoreo",
+      "nombre": "Operador de monitoreo",
+      "otros": ["Central de cámaras"],
+      "area": "seguridad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "portero",
+      "nombre": "Portero",
+      "area": "seguridad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "guardian-de-almacen",
+      "nombre": "Guardián de almacén",
+      "area": "seguridad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "agente-de-seguridad-con-arma",
+      "nombre": "Agente de seguridad con arma",
+      "area": "seguridad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "seguridad-patrimonial",
+      "nombre": "Seguridad patrimonial",
+      "area": "seguridad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "controlador-de-acceso",
+      "nombre": "Controlador de acceso",
+      "area": "seguridad",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "limpieza",
+      "nombre": "Personal de limpieza",
+      "otros": ["Limpieza", "Limpiador", "Limpiadora"],
+      "area": "limpieza",
+      "oficio": "limpieza",
+      "tareas": ["Limpiar el local", "Ordenar los ambientes"]
+    },
+    {
+      "codigo": "jardineria",
+      "nombre": "Jardinero",
+      "otros": ["Jardinería"],
+      "area": "limpieza",
+      "oficio": "otro",
+      "tareas": ["Regar, podar y sembrar", "Mantener limpio el jardín", "Cuidar las herramientas"]
+    },
+    {
+      "codigo": "auxiliar-de-limpieza",
+      "nombre": "Auxiliar de limpieza",
+      "area": "limpieza",
+      "oficio": "limpieza"
+    },
+    {
+      "codigo": "operario-de-limpieza-industrial",
+      "nombre": "Operario de limpieza industrial",
+      "area": "limpieza",
+      "oficio": "limpieza"
+    },
+    {
+      "codigo": "jardinero-y-mantenimiento-de-areas-verdes",
+      "nombre": "Jardinero y mantenimiento de áreas verdes",
+      "area": "limpieza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "trabajadora-del-hogar",
+      "nombre": "Trabajo del hogar",
+      "otros": ["Trabajadora del hogar", "Empleada del hogar", "Empleada doméstica"],
+      "area": "limpieza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ninera",
+      "nombre": "Cuidado de niños",
+      "otros": ["Niñera", "Niñero", "Cuidadora de niños"],
+      "area": "limpieza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cuidador-de-adultos-mayores",
+      "nombre": "Cuidador de adultos mayores",
+      "area": "limpieza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "lavandero",
+      "nombre": "Lavandero",
+      "area": "limpieza",
+      "oficio": "limpieza"
+    },
+    {
+      "codigo": "supervisor-de-limpieza",
+      "nombre": "Supervisor de limpieza",
+      "area": "limpieza",
+      "oficio": "limpieza"
+    },
+    {
+      "codigo": "desarrollador-de-software",
+      "nombre": "Desarrollador de software",
+      "otros": ["Programador", "Developer", "Desarrollador"],
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "desarrollador-web",
+      "nombre": "Desarrollador web",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "desarrollador-frontend",
+      "nombre": "Desarrollador frontend",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "desarrollador-backend",
+      "nombre": "Desarrollador backend",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "desarrollador-movil",
+      "nombre": "Desarrollador móvil",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "desarrollador-full-stack",
+      "nombre": "Desarrollador full stack",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-de-sistemas",
+      "nombre": "Analista de sistemas",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-de-datos",
+      "nombre": "Analista de datos",
+      "otros": ["Data analyst"],
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cientifico-de-datos",
+      "nombre": "Científico de datos",
+      "otros": ["Data scientist"],
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ingeniero-de-sistemas",
+      "nombre": "Ingeniero de sistemas",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-qa",
+      "nombre": "Analista QA",
+      "otros": ["Tester", "Probador de software"],
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "devops",
+      "nombre": "DevOps",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "administrador-de-base-de-datos",
+      "nombre": "Administrador de base de datos",
+      "otros": ["DBA"],
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "soporte-tecnico",
+      "nombre": "Soporte técnico",
+      "otros": ["Help desk", "Mesa de ayuda"],
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "administrador-de-redes",
+      "nombre": "Administrador de redes",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ciberseguridad",
+      "nombre": "Ciberseguridad",
+      "otros": ["Analista de seguridad informática"],
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "disenador-ux-ui",
+      "nombre": "Diseñador UX UI",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-de-ti",
+      "nombre": "Jefe de TI",
+      "otros": ["Gerente de tecnología"],
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "scrum-master",
+      "nombre": "Scrum master",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-funcional",
+      "nombre": "Analista funcional",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "consultor-sap",
+      "nombre": "Consultor SAP",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "programador-junior",
+      "nombre": "Programador junior",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-de-sistemas",
+      "nombre": "Técnico de sistemas",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "arquitecto-de-software",
+      "nombre": "Arquitecto de software",
+      "area": "tecnologia",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "redes",
+      "nombre": "Redes sociales y ventas en línea",
+      "area": "marketing",
+      "oficio": "ventas",
+      "tareas": [
+        "Tomar fotos y publicar en redes",
+        "Responder mensajes y pedidos",
+        "Medir qué publicaciones venden más"
+      ]
+    },
+    {
+      "codigo": "community-manager",
+      "nombre": "Community manager",
+      "otros": ["Administrador de redes"],
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "disenador-de-modas",
+      "nombre": "Diseñador de modas",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-de-marketing",
+      "nombre": "Analista de marketing",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-de-marketing",
+      "nombre": "Jefe de marketing",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "disenador-grafico",
+      "nombre": "Diseñador gráfico",
+      "otros": ["Diseñadora gráfica"],
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "editor-de-video",
+      "nombre": "Editor de video",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "fotografo",
+      "nombre": "Fotógrafo",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "redactor",
+      "nombre": "Redactor",
+      "otros": ["Copywriter"],
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "especialista-en-seo",
+      "nombre": "Especialista en SEO",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "gestor-de-redes-sociales",
+      "nombre": "Gestor de redes sociales",
+      "otros": ["Social media"],
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "gestor-de-publicidad-digital",
+      "nombre": "Gestor de publicidad digital",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "estratega-de-contenido",
+      "nombre": "Estratega de contenido",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "relacionista-publico",
+      "nombre": "Relacionista público",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "brand-manager",
+      "nombre": "Brand manager",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "disenador-de-interiores",
+      "nombre": "Diseñador de interiores",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "disenador-industrial",
+      "nombre": "Diseñador industrial",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "creador-de-contenido",
+      "nombre": "Creador de contenido",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "animador-digital",
+      "nombre": "Animador digital",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "investigador-de-mercado",
+      "nombre": "Investigador de mercado",
+      "area": "marketing",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "enfermero",
+      "nombre": "Enfermero",
+      "otros": ["Enfermera", "Licenciada en enfermería"],
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-de-enfermeria",
+      "nombre": "Técnico de enfermería",
+      "otros": ["Auxiliar de enfermería"],
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "medico-general",
+      "nombre": "Médico general",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "obstetra",
+      "nombre": "Obstetra",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "odontologo",
+      "nombre": "Odontólogo",
+      "otros": ["Dentista", "Cirujano dentista"],
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-dental",
+      "nombre": "Asistente dental",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-de-farmacia",
+      "nombre": "Técnico de farmacia",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "quimico-farmaceutico",
+      "nombre": "Químico farmacéutico",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "psicologo",
+      "nombre": "Psicólogo",
+      "otros": ["Psicóloga"],
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "nutricionista",
+      "nombre": "Nutricionista",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnologo-medico",
+      "nombre": "Tecnólogo médico",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "fisioterapeuta",
+      "nombre": "Fisioterapeuta",
+      "otros": ["Terapeuta físico"],
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-de-laboratorio",
+      "nombre": "Técnico de laboratorio",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "veterinario",
+      "nombre": "Veterinario",
+      "otros": ["Médico veterinario"],
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-veterinario",
+      "nombre": "Asistente veterinario",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "paramedico",
+      "nombre": "Paramédico",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cuidador-de-pacientes",
+      "nombre": "Cuidador de pacientes",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "optometra",
+      "nombre": "Optómetra",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "recepcionista-de-clinica",
+      "nombre": "Recepcionista de clínica",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "entrenador-personal",
+      "nombre": "Entrenador personal",
+      "otros": ["Instructor de gimnasio"],
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "instructor-de-yoga",
+      "nombre": "Instructor de yoga",
+      "area": "salud",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "profesor-de-primaria",
+      "nombre": "Profesor de primaria",
+      "otros": ["Docente de primaria"],
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "profesor-de-secundaria",
+      "nombre": "Profesor de secundaria",
+      "otros": ["Docente de secundaria"],
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "profesor-de-ingles",
+      "nombre": "Profesor de inglés",
+      "otros": ["Docente de inglés"],
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "docente-de-inicial",
+      "nombre": "Docente de inicial",
+      "otros": ["Profesora de inicial"],
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "auxiliar-de-educacion",
+      "nombre": "Auxiliar de educación",
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "profesor-particular",
+      "nombre": "Profesor particular",
+      "otros": ["Tutor"],
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "instructor-de-manejo",
+      "nombre": "Instructor de manejo",
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "instructor-de-computacion",
+      "nombre": "Instructor de computación",
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "docente-universitario",
+      "nombre": "Docente universitario",
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "coordinador-academico",
+      "nombre": "Coordinador académico",
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "psicologo-educativo",
+      "nombre": "Psicólogo educativo",
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "auxiliar-de-aula",
+      "nombre": "Auxiliar de aula",
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "instructor-de-cocina",
+      "nombre": "Instructor de cocina",
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "profesor-de-musica",
+      "nombre": "Profesor de música",
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "profesor-de-deporte",
+      "nombre": "Profesor de deporte",
+      "area": "educacion",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "peluqueria",
+      "nombre": "Peluquería y barbería",
+      "otros": ["Peluquero", "Peluquera"],
+      "area": "belleza",
+      "oficio": "otro",
+      "tareas": [
+        "Cortar y peinar",
+        "Recibir y atender a los clientes",
+        "Mantener limpios los implementos"
+      ]
+    },
+    {
+      "codigo": "masajista",
+      "nombre": "Masajista",
+      "otros": ["Masoterapeuta"],
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "estilista",
+      "nombre": "Estilista",
+      "otros": ["Peluquero", "Peluquera"],
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "barbero",
+      "nombre": "Barbero",
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "manicurista",
+      "nombre": "Manicurista",
+      "otros": ["Manicure"],
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "maquilladora",
+      "nombre": "Maquillaje",
+      "otros": ["Maquilladora", "Maquillador"],
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "esteticista",
+      "nombre": "Esteticista",
+      "otros": ["Cosmetóloga"],
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "colorista",
+      "nombre": "Colorista",
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "depiladora",
+      "nombre": "Depilación",
+      "otros": ["Depiladora", "Depilador"],
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "recepcionista-de-spa",
+      "nombre": "Recepcionista de spa",
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-de-salon",
+      "nombre": "Asistente de salón",
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tatuador",
+      "nombre": "Tatuador",
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "lashista",
+      "nombre": "Lashista",
+      "otros": ["Extensiones de pestañas"],
+      "area": "belleza",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "abogado",
+      "nombre": "Abogado",
+      "otros": ["Abogada"],
+      "area": "legal",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-legal",
+      "nombre": "Asistente legal",
+      "area": "legal",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-de-notaria",
+      "nombre": "Asistente de notaría",
+      "area": "legal",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "analista-legal",
+      "nombre": "Analista legal",
+      "area": "legal",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "jefe-legal",
+      "nombre": "Jefe legal",
+      "area": "legal",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "oficial-de-cumplimiento",
+      "nombre": "Oficial de cumplimiento",
+      "area": "legal",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "gestor-de-tramites",
+      "nombre": "Gestor de trámites",
+      "otros": ["Tramitador"],
+      "area": "legal",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-agricola",
+      "nombre": "Operario agrícola",
+      "otros": ["Peón agrícola", "Obrero agrícola"],
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cosechador",
+      "nombre": "Cosechador",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-de-packing",
+      "nombre": "Operario de packing",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "supervisor-agricola",
+      "nombre": "Supervisor agrícola",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ingeniero-agronomo",
+      "nombre": "Ingeniero agrónomo",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tecnico-agropecuario",
+      "nombre": "Técnico agropecuario",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-de-granja",
+      "nombre": "Operario de granja",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "pescador",
+      "nombre": "Pescador",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-de-planta-pesquera",
+      "nombre": "Operario de planta pesquera",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "minero",
+      "nombre": "Minero",
+      "otros": ["Operario minero"],
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operador-de-mina",
+      "nombre": "Operador de mina",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "geologo",
+      "nombre": "Geólogo",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ingeniero-de-minas",
+      "nombre": "Ingeniero de minas",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "perforista",
+      "nombre": "Perforista",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "mecanico-de-mina",
+      "nombre": "Mecánico de mina",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "topografo-de-mina",
+      "nombre": "Topógrafo de mina",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "muestrero",
+      "nombre": "Muestrero",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ingeniero-ambiental",
+      "nombre": "Ingeniero ambiental",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "supervisor-de-campo",
+      "nombre": "Supervisor de campo",
+      "area": "agro",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "grifo",
+      "nombre": "Atención en grifo",
+      "otros": ["Playero de grifo", "Grifero", "Despachador de combustible"],
+      "area": "otros",
+      "oficio": "otro",
+      "tareas": [
+        "Atender el surtidor y despachar combustible",
+        "Cobrar en efectivo, con billetera digital o con tarjeta",
+        "Cuidar la seguridad en la zona de despacho"
+      ]
+    },
+    {
+      "codigo": "fumigador",
+      "nombre": "Fumigador",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "lavador-de-autos",
+      "nombre": "Lavador de autos",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "ayudante-de-taller",
+      "nombre": "Ayudante de taller",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "tapicero-de-autos",
+      "nombre": "Tapicero de autos",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "operario-de-reciclaje",
+      "nombre": "Operario de reciclaje",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "mudanzas",
+      "nombre": "Mudanzas",
+      "otros": ["Cargador de mudanzas"],
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "asistente-personal",
+      "nombre": "Asistente personal",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "locutor",
+      "nombre": "Locutor",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "actor-o-actriz",
+      "nombre": "Actor o actriz",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "dj",
+      "nombre": "DJ",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "musico",
+      "nombre": "Músico",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "fotografo-de-eventos",
+      "nombre": "Fotógrafo de eventos",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "vigia-de-estacionamiento",
+      "nombre": "Vigía de estacionamiento",
+      "otros": ["Cuidador de playa"],
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "cuidador-de-mascotas",
+      "nombre": "Cuidador de mascotas",
+      "otros": ["Paseador de perros"],
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "peluquero-canino",
+      "nombre": "Peluquero canino",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "encuestador",
+      "nombre": "Encuestador",
+      "area": "otros",
+      "oficio": "otro"
+    },
+    {
+      "codigo": "impulsador-de-eventos",
+      "nombre": "Impulsador de eventos",
+      "area": "otros",
+      "oficio": "ventas"
+    }
+  ],
+  "frecuentes": [
+    "tienda",
+    "caja",
+    "mesas",
+    "reparto",
+    "cocina",
+    "almacen",
+    "limpieza",
+    "oficina",
+    "conduccion",
+    "seguridad-de-local"
+  ]
+}
