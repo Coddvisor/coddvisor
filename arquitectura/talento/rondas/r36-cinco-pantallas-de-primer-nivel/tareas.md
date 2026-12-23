@@ -6,13 +6,11 @@ Fecha: 2026-12-22
 Cinco solicitudes: S1 (T1 a T3), S2 (T4 a T9), S3 (T10 a T12), S4 (T13 a
 T15) y S5 (T16 a T18). S1 y S2 pueden ir a la vez.
 
-- [ ] T1 EX-18, EX-29, la guía de marca y las skills `design-taste-frontend`
+- [x] T1 EX-18, EX-29, la guía de marca y las skills `design-taste-frontend`
   y `sistema-de-diseno` dicen el botón discreto, las filas de Quienes
   postulan en el teléfono y la franja sobre cobalto. Cumple: EX-18.
   Hecho cuando: `pnpm verificar` pasa y cada cambio lleva su fecha y su
-  porqué. (Al 23-dic-2026 los cambios están escritos, con su fecha y su
-  porqué, y `main` con R29 ya está unido. Falta ver pasar `pnpm verificar`
-  entero, que corre en GitHub con su navegador: se marca entonces.)
+  porqué. (hecha por FA, 2026-12-23)
 - [x] T2 La prueba de la maqueta conoce el botón discreto y las cinco
   pantallas, como falla esperada. Necesita: T1. Cumple: EX-18.
   Hecho cuando: `maqueta-y-requerimientos.test.mjs` falla solo por la maqueta
