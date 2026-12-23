@@ -97,15 +97,18 @@ export function Tarjeta({
 export function Apartado({
   titulo: tituloVisible,
   accion,
+  aparte,
   children,
 }: {
   readonly titulo: ReactNode;
+  /** Más aire encima: para lo que no es como lo demás de su página, como lo que borra (R36). */
+  readonly aparte?: boolean;
   /** Lo que se hace con él, un botón: a su lado en la computadora, debajo en el teléfono. */
   readonly accion?: ReactNode;
   readonly children: ReactNode;
 }) {
   const id = useId();
-  const s = apartado();
+  const s = apartado({ aparte });
   return (
     <section aria-labelledby={id} className={s.raiz()}>
       <div className={s.cuerpo()}>

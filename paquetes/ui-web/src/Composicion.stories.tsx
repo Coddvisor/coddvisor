@@ -86,6 +86,20 @@ export const UnApartadoConSuAccion: StoryObj<typeof Apartado> = {
   ),
 };
 
+/** Lo que va al final de una página y no es como lo demás: con más aire encima, se lee como zona aparte. */
+export const UnApartadoAparte: StoryObj<typeof Apartado> = {
+  render: () => (
+    <Pila>
+      <Tarjeta titulo="Cómo se ve">
+        <Parrafo>Claro u oscuro.</Parrafo>
+      </Tarjeta>
+      <Apartado aparte titulo="Olvidar mis datos" accion={<Boton>Olvidar mis datos</Boton>}>
+        <Parrafo>Borramos su perfil y lo que envió. Los negocios dejan de ver sus datos.</Parrafo>
+      </Apartado>
+    </Pila>
+  ),
+};
+
 /** Los grupos de un formulario, cada uno con su línea arriba. El campo del RUC no se estira. */
 export const GruposDeUnFormulario: StoryObj<typeof Formulario> = {
   render: () => (

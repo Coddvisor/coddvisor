@@ -109,8 +109,8 @@ const PESTANA = [
   "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
   // Un nombre largo, o con la letra grande, usa dos líneas: cortado no se entiende.
   "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
-  "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
   "max-tabbar:not-aria-[current=page]:min-w-0 max-tabbar:not-aria-[current=page]:[&>span]:sr-only",
+  "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
   "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
   "aria-[current=page]:text-foreground aria-[current=page]:before:block",
   FOCO,
@@ -507,13 +507,15 @@ export const tarjetaConExtras = tv({
 /**
  * Un bloque sin caja (EX-08, R36), con una línea que lo separa de lo que tiene encima: los grupos de un
  * formulario, o lo que va al final de una página. Lo que se hace con él, si lo hay, va a su lado en la
- * computadora y debajo, a todo el ancho, en el teléfono.
+ * computadora y debajo, a todo el ancho, en el teléfono. `aparte` es para lo que no es como lo demás de su
+ * página («Olvidar mis datos»): más aire encima, además del que la página pone entre sus bloques.
  */
 export const apartado = tv({
   slots: {
     raiz: "flex flex-col gap-4 border-t border-border pt-6 tablet:flex-row tablet:items-center tablet:gap-6",
     cuerpo: "flex flex-col gap-4 flex-1 min-w-0",
   },
+  variants: { aparte: { true: { raiz: "mt-8 tablet:mt-12" } } },
 });
 
 /**

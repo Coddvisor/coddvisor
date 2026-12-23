@@ -16,7 +16,12 @@ async function cajaDe(l: Locator) {
 test("EX-18: sin faltas de axe, en claro y en oscuro, a 375 y a 1280", async ({ page }) => {
   for (const ancho of ANCHOS) {
     await page.setViewportSize(ancho);
-    for (const nombre of ["UnApartadoConSuAccion", "GruposDeUnFormulario", "ParrafosConIcono"])
+    for (const nombre of [
+      "UnApartadoConSuAccion",
+      "UnApartadoAparte",
+      "GruposDeUnFormulario",
+      "ParrafosConIcono",
+    ])
       for (const modo of ["claro", "oscuro"]) {
         await abrir(page, TITULO, nombre, { modo });
         await sinFaltasDeAxe(page, `${nombre}, en ${modo}, a ${ancho.width}`);
@@ -40,6 +45,25 @@ test("EX-08, EX-10: el botón de un apartado va a su lado en la computadora y de
   const delTexto = await cajaDe(texto);
   expect(caja.x).toBeGreaterThanOrEqual(delTexto.x + delTexto.width);
   expect(caja.width).toBeLessThan(260);
+});
+
+test("EX-08, RF-TAL-16: lo que va aparte lleva encima mucho más aire que un bloque cualquiera", async ({
+  page,
+}) => {
+  for (const [ancho, aire] of [
+    [375, 32],
+    [1280, 48],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await abrir(page, TITULO, "UnaPila");
+    const [uno, dos] = await page.getByRole("region").all();
+    if (!uno || !dos) throw new Error("no hay dos bloques");
+    const entreBloques = (await cajaDe(dos)).y - (await cajaDe(uno)).y - (await cajaDe(uno)).height;
+    await abrir(page, TITULO, "UnApartadoAparte");
+    const antes = await cajaDe(page.getByRole("region", { name: "Cómo se ve" }));
+    const aparte = await cajaDe(page.getByRole("region", { name: "Olvidar mis datos" }));
+    expect(aparte.y - antes.y - antes.height, `a ${ancho}`).toBeCloseTo(entreBloques + aire, 0);
+  }
 });
 
 test("EX-08, RF-TAL-02: el campo del RUC mide 240 px y, con la letra al doble, nunca más que su lugar", async ({
