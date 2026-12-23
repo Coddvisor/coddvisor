@@ -261,3 +261,27 @@ Ninguna.
   - Con más de tres opciones de pago, la tarjeta dice cuántas más hay, y en
     la ficha la lista de opciones se desplaza para que «Postular» siga a la
     vista. Al postular, ninguna viene elegida.
+- Lo que se resolvió al corregir lo que encontraron los revisores de la
+  maqueta (T3, 23-dic-2026), también sin preguntarlo. FA lo confirma al
+  revisar la solicitud:
+  - «Planes» sale del menú de arriba de quien contrata, en todas las
+    pantallas, y sigue en su cuenta como «Planes y pagos». Con cinco enlaces,
+    «Publicar» quedaba como un signo más sin palabra. Se descartó dejarlo así:
+    es la acción que más importa a quien contrata. Se paga un toque más para
+    ver los planes.
+  - El menú dice «Quienes postulan», como el título de la página (EX-22). En
+    la barra del teléfono no entra y dice «Postulan».
+  - En un teléfono angosto la cabecera muestra menos botones, en vez de
+    achicarlos a 40 px. En menos de 400 px, quien contrata abre su cuenta
+    desde la barra de abajo. En menos de 360 px, todos, y quien contrata
+    tampoco ve «Buscar».
+  - «Reportar este aviso» abre en la maqueta el diálogo con los motivos y los
+    textos que ya están en el catálogo (RF-TAL-17). En la web lo trae R12
+    (T55), como dice arriba.
+  - Los botones que en el sistema borran los datos o cierran la cuenta dicen,
+    en la maqueta, que no se borró ni se cerró nada.
+  - El registro de la maqueta manda a «Sus locales» para sumar los demás,
+    porque ahí están en la maqueta. En la web, T12 conserva el texto de hoy,
+    «Su equipo».
+  - El total de Quienes postulan cuenta también la postulación de quien mira,
+    igual en la bajada, en «Todos», en Mis avisos y en Inicio.

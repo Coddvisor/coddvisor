@@ -103,11 +103,17 @@ lienzo y la especificación de R36 no dicen lo mismo, manda la especificación.
   (`D.paginaDePostulaciones`), para que «Ver más» se vea con estos ejemplos.
 - **Los casos «con negocio»** se abren desde Pantallas: «Mi cuenta, con un
   negocio», o con «Ver como», Rosa, en su menú.
+- **El menú de quien contrata** tiene cuatro enlaces y «Publicar» con su
+  palabra. Los planes están en la cuenta, como «Planes y pagos». En la barra
+  del teléfono, «Quienes postulan» dice «Postulan», porque no entra entero.
+- **En un teléfono angosto la cabecera muestra menos botones, nunca más
+  chicos.** Quien contrata abre su cuenta desde la barra de abajo en menos de
+  400 px. En menos de 360 px, todos, y quien contrata tampoco ve «Buscar».
+- **Responder a varias** alcanza solo a quien espera una respuesta: quien ya
+  está contratada o ya la recibió no lleva casilla (RF-TAL-12).
 
-Dos diferencias quedan a la vista. En el menú de quien contrata «Publicar»
-muestra solo el signo más, porque con cinco enlaces no entra más en 960 px. Y
-los títulos de la portada miden 48 px, el paso de la escala, no los 40 del
-lienzo.
+Una diferencia queda a la vista: los títulos de la portada miden 48 px, el paso
+de la escala, no los 40 del lienzo.
 
 ## Buscar avisos por oficio y distrito, y ver todos los suyos
 
