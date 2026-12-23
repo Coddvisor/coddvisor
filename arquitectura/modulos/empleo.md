@@ -534,9 +534,10 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
   anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
   postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
-  postulación. Solo cuatro abren la puerta sin negocio
+  postulación. Solo cinco abren la puerta sin negocio
   (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion`,
-  `olvidar_persona_de`, `trabajo_anonimizar_vencidos` y
+  `olvidar_persona_de`, `trabajo_anonimizar_vencidos`,
+  `trabajo_negocios_por_revisar`, que solo devuelve ids de negocios (R8), y
   `cifras_de_talento`, que solo suma (R13), la lista
   `APERTURAS_SIN_NEGOCIO` del verificador. Una puerta de la persona empieza
   sin nada escrito en la puerta (CV099): olvidar o retirar con una puerta
