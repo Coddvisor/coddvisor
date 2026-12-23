@@ -24,7 +24,8 @@
       "moneda": {
         "codigo": "PEN",
         "decimales": 2
-      }
+      },
+      "prefijoDeEmpresa": "20"
     }
   }
 }
