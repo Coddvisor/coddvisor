@@ -67,6 +67,8 @@ export const PERSONAS = {
     correo: "duena-que-vuelve-a-la-pestana@example.com",
     nombre: "Dueña de Prueba",
   },
+  // La que, tras perder la respuesta, registra con otro RUC y vuelve a la pestaña con ese envío en camino.
+  registroConOtroRuc: { correo: "duena-con-otro-ruc@example.com", nombre: "Dueña de Prueba" },
   registroQueSeQuedo: { correo: "duena-que-dejo-escrito@example.com", nombre: "Dueña de Prueba" },
   registroQueEntro: {
     correo: "duena-que-entro-despues@example.com",

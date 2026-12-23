@@ -415,6 +415,48 @@ test("RF-TAL-02, EX-12: si la respuesta se pierde y sale a ver su señal, al vol
   await expect(page).toHaveURL(/\/abrir-negocio$/);
 });
 
+test("RF-TAL-02, EX-12: con otro RUC en camino, volver a la pestaña no la lleva al negocio anterior ni le esconde que este no se registró", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroConOtroRuc));
+  await page.goto("/abrir-negocio");
+  await llenar(page, rucDePrueba(), "La Primera");
+  await seGuardaYNoResponde(page, (ruta) => ruta.abort());
+  await enviar(page).click();
+  await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.sin_red"));
+
+  // Corrige el RUC y toca otra vez. Este envío se queda en camino.
+  const ruc = rucDePrueba();
+  await llenar(page, ruc, "La Segunda");
+  let cortar = () => {};
+  const seCorta = new Promise<void>((listo) => {
+    cortar = listo;
+  });
+  await page.route(
+    "**/api/negocios",
+    async (ruta) => {
+      await seCorta;
+      await ruta.abort();
+    },
+    { times: 1 },
+  );
+  const enCamino = page.waitForRequest(
+    (p) => p.method() === "POST" && p.url().endsWith("/api/negocios"),
+  );
+  await enviar(page).click();
+  await enCamino;
+
+  // Vuelve, y su sesión ya está en el primero. Se le da tiempo a que la pantalla cambie, si va a cambiar.
+  const quienMira = page.waitForResponse((r) => r.url().endsWith("/api/cuenta"));
+  await volverALaPestana(page);
+  await quienMira;
+  await page.waitForURL(/\/cuenta$/, { timeout: 1500 }).catch(() => {});
+  cortar();
+  await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.sin_red"));
+  await expect(campo(page, "ruc")).toHaveValue(ruc);
+  await expect(page).toHaveURL(/\/abrir-negocio$/);
+});
+
 test("RF-TAL-02, RNF-SEG-01: si en otra pestaña entró otra cuenta, lo escrito por la primera no se registra en la de la segunda, y lo dice", async ({
   page,
 }) => {
