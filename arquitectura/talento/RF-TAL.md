@@ -2697,7 +2697,8 @@ Ola: 5
 **La regla.** El negocio ve a quienes postularon a un aviso agrupados por lo que
 ya les respondió: Nuevos, Me interesan, Entrevista, Para la próxima, Esta vez no
 y, si hay alguna, Cerradas. Está en Entrevista quien tiene una propuesta,
-aceptada o realizada; si se cancela, vuelve a Me interesan. Cerradas son las que
+aceptada o realizada, según la última; si se cancela, vuelve a Me interesan.
+Cerradas son las que
 esperaban cuando el aviso terminó (RF-TAL-23).
 
 Cada etapa dice cuántas postulaciones tiene en total, con la misma regla que la
@@ -2706,7 +2707,8 @@ ni anota vistas. Dentro de una etapa, la más reciente va primero (RF-TAL-21).
 
 Una postulación que el negocio ya abrió se responde también desde la lista, con
 los mismos toques y las mismas reglas que en su ficha (RF-TAL-12), sin gastar
-otra lectura. Una que nadie abrió no se responde.
+otra lectura, si todavía le queda una respuesta posible. Una que nadie abrió no
+se responde.
 
 Quien revisa postulantes llega desde el menú: abre el aviso con más personas
 esperando su primera respuesta o, si nadie espera, el publicado más
@@ -2724,7 +2726,8 @@ iguales para todo negocio.
   repetir ni saltar ninguna.
 - Dado que el negocio cuenta o recorre las etapas, entonces su cupo de lecturas
   no baja y no queda anotada ninguna vista.
-- Dado una entrevista que se cancela, entonces la persona vuelve a Me interesan.
+- Dado una entrevista que se cancela, entonces la persona vuelve a Me interesan,
+  aunque antes haya tenido otra realizada.
 - Dado un aviso que se cerró o venció, entonces quien esperaba está en Cerradas y
   no en Nuevos, sin que corra ningún trabajo.
 - Dado una postulación ya abierta, cuando el negocio la responde desde la lista

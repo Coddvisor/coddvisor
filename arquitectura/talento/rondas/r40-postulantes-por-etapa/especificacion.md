@@ -2,7 +2,8 @@
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-48, RF-TAL-10, RF-TAL-12, RF-TAL-21, EX-04, EX-08, EX-18
+Cumple: RF-TAL-48, RF-TAL-10, RF-TAL-12, RF-TAL-21, EX-04, EX-08, EX-18, EX-22
+Aprobó: FA, 2026-12-23
 
 ## Para qué
 
@@ -46,7 +47,8 @@ el 23-dic-2026.
    | Esta vez no | Quien recibió esa respuesta |
    | Cerradas | Quien esperaba cuando el aviso se cerró o venció. Solo aparece si hay alguien |
 
-   Si la entrevista se cancela, la persona vuelve a «Me interesan».
+   Manda la última entrevista: si se cancela, la persona vuelve a «Me interesan»,
+   aunque antes haya tenido otra.
 2. **Cada etapa dice cuántas personas tiene**, contando a todas, no solo a las
    que ya cargaron en la pantalla.
 3. **En la computadora hay dos formas de ver**, y un botón para cambiar entre
@@ -58,15 +60,17 @@ el 23-dic-2026.
 
    Talento recuerda en ese equipo cuál eligió.
 4. **En el celular** va la lista, con las pestañas arriba. Las columnas no caben.
-5. **Antes de abrirla**, una tarjeta dice cuándo postuló, a qué opción, con su
-   sueldo, y hace cuántos días espera. No dice quién es.
+5. **Antes de abrirla**, una tarjeta dice cuándo postuló, hace cuántos días espera
+   y, si el aviso sigue publicado, a qué opción y con qué sueldo. No dice quién
+   es.
 6. **Después de abrirla**, la tarjeta dice el nombre de la persona. Lo ve
    cualquiera del equipo que revise postulantes en ese local, y verlo ahí no
    gasta otra lectura, ni ese día ni otro. Si la persona retira su postulación,
    bloquea al negocio o pide que la olviden, su tarjeta y su nombre salen.
-7. **Una tarjeta ya abierta se responde desde ahí** con «Responder», que ofrece
-   lo mismo que la ficha: Me interesa, Para la próxima o Esta vez no con su
-   motivo. Una que nadie abrió no se responde: primero se conoce a la persona.
+7. **Una tarjeta ya abierta se responde desde ahí** con «Responder», si todavía le
+   queda una respuesta posible. Ofrece lo mismo que la ficha: Me interesa, Para la
+   próxima o Esta vez no con su motivo. Una que nadie abrió no se responde:
+   primero se conoce a la persona.
 8. **Al responder**, la tarjeta pasa a su etapa y las dos cantidades cambian en
    el acto. Si otra persona del equipo respondió antes, la pantalla lo dice y
    muestra dónde quedó.
@@ -88,6 +92,8 @@ el 23-dic-2026.
 - RF-TAL-12: los mismos toques, con sus mismas reglas.
 - RF-TAL-21: agrupar por lo que el negocio respondió no ordena ni esconde a
   nadie. Se escribe el caso que lo comprueba.
+- EX-22: la pantalla se llama igual en el menú y en su título: «Postulantes». Hoy
+  el título dice «Quienes postulan».
 - EX-04, EX-08 y EX-18: cada error dice qué hacer, con las piezas de siempre, y
   se maneja entero con el teclado y el lector de pantalla.
 
@@ -128,3 +134,7 @@ Ninguna que frene.
 - ¿Dice la tarjeta «Responda en 9 días», como la maqueta anterior? No: pasado ese
   plazo todavía se puede responder. Dice hace cuántos días espera, que siempre es
   cierto. FA, 2026-12-23.
+- ¿Dónde va quien tuvo una entrevista realizada y otra que se canceló después? En
+  Me interesan: manda la última, igual que en la pastilla de hoy. FA, 2026-12-23.
+- ¿Dice la tarjeta la opción si el aviso ya no está publicado? No: el dato sale de
+  su ficha pública, que ya no existe. Queda como hoy. FA, 2026-12-23.
