@@ -2978,14 +2978,17 @@ solo día: desde cuándo, hasta cuándo y cada cuántos minutos, o una sola hora
 persona ve las que quedan libres y elige una: con eso la acepta. Las horas se
 cuentan en el huso del local.
 
-Una hora que otra persona ya aceptó en ese local no se ofrece a nadie más; las de otro
-local del negocio van aparte. Si dos la eligen a la
+Cada entrevista ocupa los minutos con que se ofreció. Una hora que otra persona ya
+aceptó en ese local, o que se le cruza, no se ofrece a nadie más; las de otro local del
+negocio van aparte. Si dos la eligen a la
 vez, es de la primera, y la segunda lee que se acaba de ocupar y elige otra. Una
 hora que ya pasó no se puede elegir.
 
 La persona puede decir que ninguna le acomoda. La invitación termina, no cuenta en
 contra de nadie, la postulación sigue en Me interesa y el negocio puede ofrecer
-otras horas. Si la invitación se queda sin horas libres, los dos lo leen y el
+otras horas. Mientras no elige, no se le ofrece cancelar: esa salida es para una hora ya
+elegida. Si a una hora ya tiene otra entrevista aceptada, se le avisa a ella sola y puede
+elegirla igual. Si la invitación se queda sin horas libres, los dos lo leen y el
 negocio puede hacer lo mismo.
 
 **De fábrica.** Datos de Coddvisor: cada cuántos minutos se puede ofrecer (15, 20,
@@ -3003,6 +3006,13 @@ negocio puede hacer lo mismo.
   no le acomoda.
 - Dada una hora que otra persona ya aceptó en ese local, entonces no se ofrece; si su
   entrevista se cancela, vuelve a ofrecerse.
+- Dada una entrevista aceptada a las 15:20 por 20 minutos, entonces a otra persona de
+  ese local no se le ofrecen las 15:30.
+- Dada una persona con otra entrevista aceptada a esa hora, cuando va a elegirla,
+  entonces lee que ya tiene una, puede elegirla igual y ninguna puerta del negocio deja
+  saberlo.
+- Dada una invitación que el negocio cambió mientras la persona elegía, entonces su
+  elección se rechaza y ve lo que hay ahora.
 - Dada una hora tomada en un local, entonces en otro local del mismo negocio se sigue
   ofreciendo.
 - Dadas dos personas que eligen la misma hora a la vez, entonces queda con la

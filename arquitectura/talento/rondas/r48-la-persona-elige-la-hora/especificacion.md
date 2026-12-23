@@ -30,21 +30,28 @@ dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
 1. **El negocio ofrece horas de un día.** Al invitar dice el día, desde qué hora,
    hasta qué hora y cada cuántos minutos. El diálogo dice cuántas horas está
    ofreciendo («9 horas: de 15:00 a 17:40») y abre con valores ya puestos, que se
-   pueden cambiar. Cómo será (por llamada o en el local) se elige como hoy.
+   pueden cambiar. Cómo será (por llamada o en el local) se elige como hoy. Todas
+   las horas son futuras y caben en el plazo que ya existe para proponer; el rango
+   no pasa de la medianoche.
 2. **También puede ofrecer una sola hora.** Rosa solo puede el martes a las 10:
-   ofrece esa, y se dice «una sola hora».
+   ofrece esa, y se dice «una sola hora». Dice también cuánto dura, para que no se
+   le cruce con otra.
 3. **La persona ve las horas y elige una.** Antes de elegir ve el día, cómo será
    la entrevista y las horas que quedan libres. Toca una, y con «Aceptar esta hora»
    la entrevista queda aceptada. Desde ahí todo sigue como hoy: el celular y la
    dirección se liberan, y los dos ven el día y la hora.
-4. **Una hora ya tomada en ese local no se ofrece.** Si Ana aceptó las 15:20, Carlos no ve las
-   15:20. Si los dos la eligen a la vez, es de quien llegó primero: el otro lee
+4. **Una hora ya tomada en ese local no se ofrece, ni otra que se le cruce.** Cada
+   entrevista ocupa los minutos con que se ofreció: si Ana aceptó las 15:20 por 20
+   minutos, Carlos no ve las 15:20 ni las 15:30. Si la de Ana se cancela, su hora
+   vuelve a quedar libre. Si los dos la eligen a la vez, es de quien llegó primero: el otro lee
    que esa hora se acaba de ocupar y ve las que quedan, sin perder nada. Si el
    negocio tiene otro local, las horas de cada uno van aparte.
 5. **«Ninguna me acomoda».** La persona lo toca y se le pregunta antes de
    enviarlo. La invitación termina ahí, sin contar en contra de nadie. El negocio
    lo ve en la ficha, dicho sin reproche, con «Ofrecer otras horas» a la mano. La
-   persona sigue en «Me interesa», y pueden conversar.
+   persona sigue en «Me interesa», y pueden conversar. Mientras no elige una hora,
+   este botón va en lugar de «Cancelar la entrevista», que vuelve al elegirla. Si ya
+   no quiere el puesto, retira su postulación, como hoy.
 6. **Una hora que ya pasó no se puede elegir.** Si es sábado a las 4, quedan las
    de después de las 4. Si ya no queda ninguna, por el reloj o porque las tomaron
    otros, los dos leen que la invitación se quedó sin horas y el negocio puede
@@ -52,8 +59,12 @@ dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
 7. **Mientras nadie elige**, el negocio ve qué ofreció y que espera a que la
    persona elija. Puede cancelar la invitación, como hoy, y eso no cuenta como una
    entrevista aceptada que se canceló.
-8. **Lo que ya estaba propuesto sigue igual.** Una entrevista propuesta a una hora
-   fija antes de este cambio se lee como una invitación con una sola hora.
+8. **Si a esa hora la persona ya tiene otra entrevista aceptada**, con cualquier
+   negocio, se le dice, y puede elegirla igual. El negocio no se entera.
+9. **Si la invitación cambió mientras la persona elegía** (el negocio la canceló o
+   le ofreció otras horas), lee que cambió y ve lo que hay ahora.
+10. **Lo que ya estaba propuesto sigue igual.** Una entrevista propuesta a una hora
+    fija antes de este cambio se lee como una invitación con una sola hora.
 
 ## Lo que cumple
 
@@ -101,3 +112,13 @@ Ninguna.
 - ¿Una hora tomada deja de ofrecerse en todo el negocio, como en la maqueta, o solo
   en ese local? Solo en ese local: otra tienda, con otra persona a cargo, no pierde
   sus horas. FA, 2026-12-23.
+- ¿Se ofrece una hora que se cruza con la de otra persona en ese local? No: cada
+  entrevista ocupa los minutos con que se ofreció. FA, 2026-12-23.
+- ¿Qué ve la persona además de las horas, mientras no elige? Solo «Ninguna me
+  acomoda»; «Cancelar la entrevista» vuelve con la hora elegida. FA, 2026-12-23.
+- ¿Y si a esa hora ya tiene otra entrevista? Se le avisa y ella decide; el negocio no
+  se entera. FA, 2026-12-23.
+- ¿Y si el negocio cambia la invitación mientras ella elige? Lee que cambió, como hoy
+  con una entrevista que cambió (RF-TAL-14). Lo responde la regla.
+- ¿Y si el toque se repite por mala señal? No elige dos veces: lleva el mismo número
+  de operación. Lo responde la constitución de Talento, principio 7.
