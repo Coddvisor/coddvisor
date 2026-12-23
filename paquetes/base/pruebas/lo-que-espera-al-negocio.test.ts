@@ -150,6 +150,40 @@ describe("RF-TAL-39: cuántas personas esperan su respuesta", () => {
     assert.deepEqual(await de(c.g, c.aviso), [0, 0]);
   });
 
+  it("RF-TAL-39 y RF-TAL-23: con el aviso en corrección siguen esperando; pasado el plazo sin volver a publicarlo, no", async () => {
+    const c = await conPostulaciones(2);
+    const corregirHasta = (cuando: string) =>
+      db.query(
+        `update empleo.aviso_publicado set situacion = 'cerrado', publicado_en = now() - interval '2 days',
+           corregir_hasta = now() + $2::interval where id = $1`,
+        [c.aviso, cuando],
+      );
+    await corregirHasta("1 day");
+    assert.strictEqual(await enviadasDeLaLista(c.g, c.aviso), 2, "control: todavía se responden");
+    assert.deepEqual(await de(c.g, c.aviso), [2, 0]);
+    await corregirHasta("-1 minute");
+    assert.strictEqual(await enviadasDeLaLista(c.g, c.aviso), 0, "control: la lista las cierra");
+    assert.deepEqual(await de(c.g, c.aviso), [0, 0]);
+  });
+
+  it("RF-TAL-39: contar no revisa una por una las ya respondidas: responder no vuelve más lento Mis avisos", async () => {
+    const c = await conPostulaciones(4);
+    for (const i of [0, 1, 2]) await daElToque(c.g, persona(c, i).id, "para_la_proxima");
+    // Cuántas veces se preguntó, en esta misma transacción, si el negocio ve una postulación.
+    await db.exec("set track_functions = 'pl'");
+    const revisadas = await enNegocio(db, c.g, async () => {
+      assert.deepEqual((await db.query<Numeros>(CONTAR, [[c.aviso]])).rows, [
+        { aviso_id: c.aviso, esperan_respuesta: 1, le_escribieron: 0 },
+      ]);
+      const r = await db.query<{ n: number | null }>(
+        "select pg_stat_get_xact_function_calls('empleo.la_ve_el_negocio(uuid, empleo.postulacion)'::regprocedure)::int as n",
+      );
+      return r.rows[0]?.n;
+    });
+    await db.exec("reset track_functions");
+    assert.strictEqual(revisadas, 1);
+  });
+
   it("RF-TAL-39 y RF-TAL-16: retirar la postulación y olvidar a la persona dejan de contar", async () => {
     const c = await conPostulaciones(3);
     const [a, b] = [persona(c, 0), persona(c, 1)];
@@ -322,6 +356,39 @@ describe("RF-TAL-39 y RF-TAL-18: quién ve los números", () => {
     assert.deepEqual(await numeros(c.g, [c.aviso], await integrante(db, c.g, "vendedor")), []);
   });
 
+  it("RF-TAL-39 y RF-TAL-18: a quien suspenden o le quitan su rol, los números no le llegan más", async () => {
+    const c = await conPostulaciones(1);
+    // La suspenden con el negocio ya abierto: el permiso se mira al contar, no solo al entrar.
+    const alCortar = async (cortar: string) => {
+      const cuenta = await conRol(c.g, "encargado", c.g.local);
+      assert.deepEqual(await de(c.g, c.aviso, cuenta), [1, 0], "control");
+      return enNegocio(
+        db,
+        c.g,
+        async () => {
+          await db.exec("reset role");
+          await db.query(cortar, [c.g.negocio, cuenta]);
+          await comoRol(db, "coddvisor_app");
+          return (await db.query(CONTAR, [[c.aviso]])).rows;
+        },
+        cuenta,
+      );
+    };
+    assert.deepEqual(
+      await alCortar(
+        "update identidad.membresia set situacion = 'suspendida' where tenant_id = $1 and cuenta_id = $2",
+      ),
+      [],
+    );
+    assert.deepEqual(
+      await alCortar(
+        `update identidad.asignacion set estado = 'inactivo' where tenant_id = $1
+           and membresia_id = (select id from identidad.membresia where tenant_id = $1 and cuenta_id = $2)`,
+      ),
+      [],
+    );
+  });
+
   it("RF-TAL-39 y RNF-SEG-01: el aviso de otro negocio, uno que no existe y uno vacío no devuelven nada", async () => {
     const c = await conPostulaciones(1);
     const ajeno = await conPostulaciones(1);
@@ -350,8 +417,14 @@ describe("RF-TAL-39 y RF-TAL-18: quién ve los números", () => {
     assert.strictEqual(sinNegocio, "CV042");
     const despues = await enNegocio(db, c.g, async () => {
       await db.query(CONTAR, [[c.aviso]]);
-      return (await db.query("select 1 from empleo.postulacion")).rows.length;
+      const leidas = (await db.query("select 1 from empleo.postulacion")).rows.length;
+      const [p] = (
+        await db.query<{ puerta: string | null }>(
+          "select current_setting('coddvisor.puerta', true) as puerta",
+        )
+      ).rows;
+      return { leidas, puerta: p?.puerta };
     });
-    assert.strictEqual(despues, 0, "después de contar, la aplicación lee postulaciones");
+    assert.deepEqual(despues, { leidas: 0, puerta: "" }, "la puerta sigue abierta al salir");
   });
 });

@@ -2737,6 +2737,9 @@ begin
       from empleo.postulacion p
       join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
       where p.aviso_publicado_id = v.id and p.negocio_id = v_tenant
+        -- Va aparte, aunque el case ya las descarte: así lo respondido se salta antes de revisar si el
+        -- negocio lo ve, y Mis avisos no se pone más lento con cada respuesta que da.
+        and p.situacion in ('enviada', 'me_interesa')
         and case p.situacion
               when 'enviada' then
                 empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) = 'enviada'

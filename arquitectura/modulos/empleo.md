@@ -663,9 +663,11 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
   39.800 (200 avisos con 200 cada uno), 3,2 segundos. El plan decía «unas
   decenas de milisegundos» para esa última: no es así. El costo es revisar
   fila por fila si el negocio la ve. Para bajarlo, `la_ve_el_negocio` pasó a
-  plpgsql con la misma condición (10.000 filas: de 1,9 a 0,14 segundos). Si un
+  plpgsql con la misma condición (10.000 filas: de 1,9 a 0,14 segundos). Lo ya
+  respondido se descarta antes de esa revisión: sin eso, 800 esperando entre
+  39.000 respondidas tardaban 1,2 segundos, y con eso, entre 0,14 y 0,26. Si un
   negocio llega a miles esperando a la vez, se guarda el número, con la prueba
-  de que cuadra.
+  de que cuadra, o la condición se revisa para todas las filas juntas.
 - **Mis postulaciones trae qué va primero.** `empleo.mis_postulaciones` suma la
   entrevista vigente con el huso del local, quién escribió lo último y
   `lo_primero`: responder la entrevista, después leer el mensaje, después ir a
