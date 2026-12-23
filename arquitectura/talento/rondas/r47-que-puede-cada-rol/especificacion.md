@@ -3,6 +3,7 @@
 Autor: FA
 Fecha: 2026-12-23
 Cumple: RF-TAL-55, RF-TAL-16, RF-TAL-25, RF-TAL-52, RNF-USA-01, EX-04
+Aprobó: FA, 2026-12-23
 
 ## Para qué
 

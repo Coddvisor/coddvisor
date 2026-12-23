@@ -1443,7 +1443,7 @@ propio origen.)
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
 cambia un administrador del repositorio. Ver las cifras, revisar avisos, ver los
 negocios y ver el equipo los mueve también quien administra, desde el panel
-(RF-TAL-55). (Cambio del 23-dic-2026, R47, a aprobar por FA: antes, solo un
+(RF-TAL-55). (Cambio del 23-dic-2026, R47, aprobado por FA: antes, solo un
 administrador del repositorio.) Los 2 años del nombre en lo
 anotado también son un dato.
 
@@ -2840,7 +2840,7 @@ permiso. Un permiso se ofrece solo si existe su pantalla. Ver el equipo muestra
 quiénes son, su rol y su última vez, sin el historial ni lo que leyó cada persona.
 Nadie puede dar un permiso mientras no exista la confirmación de la app
 (RF-NEG-15), como en RF-TAL-52. Cada cambio queda anotado con quién, qué rol, qué
-permiso y cuándo. (Escrito el 23-dic-2026 con R47, a aprobar por FA.)
+permiso y cuándo. (Escrito el 23-dic-2026 con R47, aprobado por FA ese día.)
 
 **De fábrica.** Cada rol puede lo mismo que antes de esta regla: solo cifras ve las
 cifras; revisa, además, revisa avisos y ve los negocios; administra, todo. Lo
