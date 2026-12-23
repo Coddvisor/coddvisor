@@ -2398,6 +2398,22 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     }
   });
 
+  caso('EX-18, R36: a 320 y a 375 px ningún botón de un diálogo corta su texto', {}, async () => {
+    const faltas = [];
+    for (const ancho of [320, TELEFONO]) for (const [rol, ruta, accion, id] of [['visita', 'aviso-a1', 'reportar-aviso'], ['persona', 'cuenta', 'olvidarme'], ['persona', 'cuenta', 'cerrar-cuenta'], ['negocio', 'postulantes-a1', 'no-sigue', 'q2'], ['negocio', 'postulantes-a1', 'invitar', 'q2'], ['negocio', 'postulantes-a1', 'contratar', 'q5']]) {
+      await abrir(rol, ruta, { ancho });
+      const cortados = await nav.evaluar(async (a, i) => {
+        window.C.A[a]({ dataset: { id: i } });
+        await globalThis.__ver.quieta();
+        const botones = [...document.querySelectorAll('#capas .dialogo .btn')];
+        if (!botones.length) throw new Error(`«${a}» no abre su diálogo.`);
+        return botones.map((b) => [globalThis.__ver.plano(b.innerText), b.scrollWidth > b.clientWidth + 1]);
+      }, accion, id);
+      faltas.push(...cortados.filter(([, corta]) => corta).map(([t]) => `a ${ancho} px, «${t}» no cabe en su botón`));
+    }
+    return faltas;
+  });
+
   test('RF-TAL-16, R36: olvidar los datos y cerrar la cuenta terminan: el diálogo se cierra y dice qué pasaría', async () => {
     for (const [rol, accion, boton] of [['persona', 'olvidarme', 'Sí, olvidar mis datos'], ['negocio', 'olvidarme', 'Sí, olvidar mis datos'], ['persona', 'cerrar-cuenta', 'Cerrar mi cuenta']]) {
       await abrir(rol, 'cuenta');

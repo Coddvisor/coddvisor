@@ -921,8 +921,8 @@
     'reportar-aviso': () => C.abrirDialogo({
       titulo: '¿Por qué reporta este aviso?',
       cuerpo: `<p>El negocio no sabrá quién lo reportó. Nuestro equipo lo va a revisar.</p>
-        <fieldset class="opciones"><legend class="oculto">Motivo del reporte</legend>${D.motivosDeReporte.map((m) => `<label class="casilla"><input type="radio" name="motivo-reporte" value="${m.clave}"><span>${m.texto}</span></label>`).join('')}</fieldset>
-        <p class="error-campo" id="rep-err" role="alert" hidden>${ic('alerta', 'ic-16')}Elija el motivo que mejor lo describe.</p>`,
+        <p class="error-campo" id="rep-err" role="alert" hidden>${ic('alerta', 'ic-16')}Elija el motivo que mejor lo describe.</p>
+        <fieldset class="opciones"><legend class="oculto">Motivo del reporte</legend>${D.motivosDeReporte.map((m) => `<label class="casilla"><input type="radio" name="motivo-reporte" value="${m.clave}"><span>${m.texto}</span></label>`).join('')}</fieldset>`,
       pie: '<button class="btn btn-3" data-accion="cerrar">Volver sin reportar</button><button class="btn btn-1" data-accion="reportar-aviso-si">Enviar el reporte</button>',
     }),
     'reportar-aviso-si': () => {

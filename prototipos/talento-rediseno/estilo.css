@@ -508,9 +508,9 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .panel__cuerpo { flex: 1; overflow: auto; padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); }
 .panel__pie { padding: var(--s-3) var(--s-5); border-top: 1px solid var(--borde); display: flex; gap: var(--s-3); align-items: center; background: var(--fondo); }
 .panel__pie .btn-1 { flex: 1; }
-/* El pie del cartel trae dos botones largos: si no entran en una línea, bajan enteros. */
-.dialogo-ancho .panel__pie { flex-wrap: wrap; }
-.dialogo-ancho .panel__pie .btn-1 { flex-basis: auto; min-width: max-content; }
+/* Dos botones largos que no entran en una línea bajan enteros: ninguno corta su texto (EX-18). */
+.dialogo .panel__pie { flex-wrap: wrap; }
+.dialogo .panel__pie .btn-1 { flex-basis: auto; min-width: max-content; }
 .dialogo { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); width: min(600px, calc(100% - 32px)); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); box-shadow: var(--sombra-flota); display: flex; flex-direction: column; max-height: 84%; overflow: hidden; animation: baja var(--m-panel) var(--ease); font-family: var(--f-texto); }
 .dialogo .panel__enc { border-bottom: 1px solid var(--borde); }
 .dialogo-ancho { width: min(860px, calc(100% - 32px)); }
