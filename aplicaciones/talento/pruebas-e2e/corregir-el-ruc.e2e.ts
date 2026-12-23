@@ -7,6 +7,7 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { alPago, aRevisar } from "./publicar-ayudas.ts";
 import { revisar } from "./revisar.ts";
 
 async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
@@ -56,9 +57,11 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await alServidor("/__prueba/ruc", { ruc: equivocado, situacion: "no_existe" });
   await page.goto("/avisos/nuevo");
   await page.getByLabel(texto("talento.editor.puesto")).fill("Ayudante de bodega");
+  await alPago(page);
   await page.getByLabel(texto("talento.editor.sueldo")).fill("1500");
   await page.getByLabel(texto("talento.editor.horas")).fill("48");
   await page.getByLabel(texto("talento.editor.dias")).fill("6");
+  await aRevisar(page);
   const publicar = page.getByRole("button", { name: texto("talento.editor.publicar") });
   // A quien no puede corregirlo (quien publica sin ser la dueña principal) no se le ofrece.
   await page.route("**/api/negocio/identificador", (r) =>
