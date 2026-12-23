@@ -375,10 +375,10 @@ corregido o anotado con su motivo en la solicitud de 4a.
   de R10 no se unió antes, esta tarea pasa a la solicitud 7. Necesita: T62.
   Cumple: EX-08. Hecho cuando: sus pruebas pasan, y quien no es del equipo
   sigue sin ver nada. (hecha por FA, 2026-12-21)
-- [ ] T79 La revisión adversaria y la de privacidad de esta solicitud, sobre
+- [x] T79 La revisión adversaria y la de privacidad de esta solicitud, sobre
   RF-TAL-10 y RF-TAL-11. Necesita: T73, T74, T76, T77, T78. Cumple:
   RF-TAL-10, RF-TAL-11. Hecho cuando: cada hallazgo está corregido o anotado
-  con su motivo.
+  con su motivo. (hecha por FA, 2026-12-23)
 
 ## Solicitud 7: el cierre
 

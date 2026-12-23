@@ -250,12 +250,14 @@ test("RF-TAL-13, EX-08: el chat muestra lo propio a la derecha y relleno, y lo d
   expect(a?.x ?? 0).toBeGreaterThan(b?.x ?? 0);
   const fondo = (l: typeof propio) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(await fondo(propio)).not.toBe(await fondo(ajeno));
-  // En la computadora, Enviar no ocupa todo el ancho del campo.
+  // «Enviar» va al lado del campo, no debajo.
   const campo = await page.getByLabel(texto("talento.conversacion.su_mensaje")).boundingBox();
   const enviar = await page
     .getByRole("button", { name: texto("talento.conversacion.enviar"), exact: true })
     .boundingBox();
-  expect(enviar?.width ?? 0).toBeLessThan((campo?.width ?? 0) / 2);
+  if (!campo || !enviar) throw new Error("falta el campo o el botón");
+  expect(enviar.x).toBeGreaterThanOrEqual(campo.x + campo.width);
+  expect(enviar.y).toBeLessThan(campo.y + campo.height);
   await revisar(page, "la ficha con su conversación");
 });
 

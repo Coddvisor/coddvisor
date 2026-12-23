@@ -58,7 +58,11 @@ async function abierta(preparar: (s: ReturnType<typeof servidor>) => void = () =
   await router.load();
   const documento = Object.assign(new EventTarget(), { visibilityState: "visible" });
   const ventana = new EventTarget();
-  seguirElRegreso(router, { documento, ventana });
+  /** Lo que se avisa mientras cambia quién mira, con las lecturas de la postulación hechas hasta ese momento. */
+  const cambios: { si: boolean; leidas: number }[] = [];
+  seguirElRegreso(router, { documento, ventana }, (si) =>
+    cambios.push({ si, leidas: s.veces(LEIDA) }),
+  );
   /** Volver a la pestaña avisa dos veces: se ve otra vez y la ventana recibe el foco. */
   const volver = async () => {
     documento.dispatchEvent(new Event("visibilitychange"));
@@ -71,7 +75,7 @@ async function abierta(preparar: (s: ReturnType<typeof servidor>) => void = () =
     (router.state.matches[0]?.loaderData as { quien: { publica: boolean } } | undefined)?.quien
       .publica;
   s.pedidos.length = 0;
-  return { ...s, router, documento, volver, nombre, publica };
+  return { ...s, router, documento, volver, nombre, publica, cambios };
 }
 
 afterEach(() => {
@@ -85,6 +89,7 @@ describe("RF-TAL-10: volver a la pestaña no gasta lecturas", () => {
     expect(p.pedidos).toEqual(["/api/cuenta"]);
     await p.volver();
     expect(p.veces(LEIDA)).toBe(0);
+    expect(p.cambios).toEqual([]);
   });
 
   it("RF-TAL-10: sin red, o si la cuenta no responde como se espera, no se rehace nada", async () => {
@@ -134,6 +139,11 @@ describe("RF-TAL-19: si cambió quién mira, la página se vuelve a leer", () =>
     await p.volver();
     expect(p.veces(LEIDA)).toBe(1);
     expect(p.nombre()).toBe("Beto");
+    // Lo de la primera se esconde antes de leer, y se muestra la página cuando ya llegó lo de la segunda.
+    expect(p.cambios).toEqual([
+      { si: true, leidas: 0 },
+      { si: false, leidas: 1 },
+    ]);
     // Ya se sabe quién es: el regreso siguiente no rehace nada.
     p.pedidos.length = 0;
     await p.volver();

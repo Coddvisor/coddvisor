@@ -417,7 +417,7 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
 const perfil_ = createRoute({
   getParentRoute: () => raiz,
   path: "/perfil",
-  staticData: { lado: "persona", pestana: null, ancho: "ancha" },
+  staticData: { lado: "persona", pestana: null, ancho: "ancha", diceSiCambio: true },
   validateSearch: (s: Record<string, unknown>): { aviso?: string } =>
     typeof s.aviso === "string" && /^[0-9a-f-]{36}$/i.test(s.aviso) ? { aviso: s.aviso } : {},
   // Al salir no queda lo leído: el enrutador mostraría, al volver, el perfil de antes de guardar.

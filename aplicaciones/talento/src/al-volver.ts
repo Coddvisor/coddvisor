@@ -34,7 +34,7 @@ export interface DeLaPagina {
 export interface EnrutadorDelMarco {
   /** La primera ruta es la raíz: lo que leyó dice quién se está mostrando. */
   readonly state: { readonly matches: readonly { readonly loaderData?: unknown }[] };
-  invalidate(): Promise<void>;
+  invalidate(opciones?: { readonly sync?: boolean }): Promise<void>;
   clearCache(): void;
 }
 
@@ -63,8 +63,16 @@ export function alVolverALaPestana(
   };
 }
 
-/** Al volver, lee quién mira y vuelve a leer la página solo si cambió. Devuelve cómo dejar de escuchar. */
-export function seguirElRegreso(router: EnrutadorDelMarco, pagina?: DeLaPagina): () => void {
+/**
+ * Al volver, lee quién mira y vuelve a leer la página solo si cambió. Devuelve cómo dejar de escuchar.
+ * `cambiando` se llama con true al ver que mira otra cuenta u otro negocio, y con false cuando la página ya es
+ * la suya: mientras tanto, lo de la primera no se pinta.
+ */
+export function seguirElRegreso(
+  router: EnrutadorDelMarco,
+  pagina?: DeLaPagina,
+  cambiando: (si: boolean) => void = () => {},
+): () => void {
   return alVolverALaPestana(async () => {
     const hoy = huellaDe(await pedir<CuentaActual>("/api/cuenta", { sinCache: true }));
     const marco = router.state.matches[0]?.loaderData as
@@ -75,8 +83,15 @@ export function seguirElRegreso(router: EnrutadorDelMarco, pagina?: DeLaPagina):
     const otro = hoy !== marco.huella;
     // Con otra cuenta u otro negocio, lo leído antes no vuelve a la vista con «Atrás» (RF-TAL-10): invalidar
     // solo vuelve a leer la página abierta, así que lo demás se borra de la memoria.
-    if (otro) router.clearCache();
-    if (otro || (marco.faltanPermisos && (await yaRespondenLosPermisos())))
-      await router.invalidate();
+    if (otro) {
+      cambiando(true);
+      router.clearCache();
+      try {
+        // Con `sync` espera a que lo nuevo llegue: sin él, termina antes y lo de la primera seguiría a la vista.
+        await router.invalidate({ sync: true });
+      } finally {
+        cambiando(false);
+      }
+    } else if (marco.faltanPermisos && (await yaRespondenLosPermisos())) await router.invalidate();
   }, pagina);
 }

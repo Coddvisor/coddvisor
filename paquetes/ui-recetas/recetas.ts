@@ -445,6 +445,8 @@ export const campo = tv({
     ],
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
+    // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
+    conBoton: "flex items-end gap-2 [&>textarea]:min-w-0 [&>textarea]:flex-1 [&>button]:shrink-0",
   },
 });
 
@@ -824,6 +826,8 @@ export const dialogo = tv({
     // Lo que recibe el foco no queda detrás del pie: el aire de abajo mide más que él.
     raiz: [...CAJA_DEL_DIALOGO, "p-0 scroll-pb-24 scroll-pt-16"],
     cabecera: "flex items-baseline justify-between gap-4 px-6 pt-6",
+    // Un nombre largo se parte aquí: no empuja «Volver» fuera de la vista.
+    titular: "min-w-0 wrap-anywhere",
     cuerpo: "flex flex-col gap-4 px-6 py-4",
     pie: "sticky bottom-0 border-t border-border bg-card px-6 py-4",
   },

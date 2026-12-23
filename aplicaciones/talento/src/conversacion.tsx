@@ -15,8 +15,10 @@ import { texto } from "@coddvisor/textos";
 import { Anuncio, AvisoDeError, Boton, Conversacion, Parrafo } from "@coddvisor/ui-web";
 import { useState } from "react";
 import { operar, pedir } from "./cliente.ts";
+import { useCuentaQueMira } from "./cuenta-que-mira.ts";
 import { type Fallo, textoDelFallo } from "./fallo.ts";
 import { frase, numero } from "./formato.ts";
+import { guardarMensajeAMedias, mensajeAMedias } from "./mensajes-a-medias.ts";
 
 /** Lo que trae la página al abrirse: la primera página de mensajes, o por qué no llegó. */
 export type PrimeraPagina =
@@ -51,6 +53,11 @@ const PIE = {
   otro: "talento.conversacion.pie_otro",
 } as const;
 
+const alEmpezar = (p: PrimeraPagina): { mensajes: readonly Mensaje[]; hayMas: boolean } => ({
+  mensajes: p.ok ? p.datos.mensajes : [],
+  hayMas: p.ok && p.datos.siguiente !== null,
+});
+
 export function ConversacionDeLaPostulacion({
   ruta,
   lado,
@@ -68,13 +75,15 @@ export function ConversacionDeLaPostulacion({
   readonly escribible: boolean;
 }) {
   const t = DEL_LADO[lado];
-  const [mensajes, setMensajes] = useState<readonly Mensaje[]>(
-    inicial.ok ? inicial.datos.mensajes : [],
-  );
-  const [hayMas, setHayMas] = useState(inicial.ok && inicial.datos.siguiente !== null);
+  const [{ mensajes, hayMas }, setLeidos] = useState(() => alEmpezar(inicial));
   const [trayendo, setTrayendo] = useState(false);
   const [falloAlTraer, setFalloAlTraer] = useState<Fallo | null>(inicial.ok ? null : inicial.fallo);
-  const [valor, setValor] = useState("");
+  const cuenta = useCuentaQueMira();
+  const [valor, setValor] = useState(() => mensajeAMedias(cuenta, ruta));
+  const escribir = (v: string) => {
+    setValor(v);
+    guardarMensajeAMedias(cuenta, ruta, v);
+  };
   // Cuántas veces seguidas se buscó sin que hubiera nada: cada una se dice.
   const [sinNuevos, setSinNuevos] = useState(0);
   const [enviando, setEnviando] = useState(false);
@@ -83,8 +92,7 @@ export function ConversacionDeLaPostulacion({
   const [desde, setDesde] = useState(inicial);
   if (desde !== inicial) {
     setDesde(inicial);
-    setMensajes(inicial.ok ? inicial.datos.mensajes : []);
-    setHayMas(inicial.ok && inicial.datos.siguiente !== null);
+    setLeidos(alEmpezar(inicial));
     setFalloAlTraer(inicial.ok ? null : inicial.fallo);
     // Lo que se dijo de la búsqueda anterior no vale para la lista nueva.
     setSinNuevos(0);
@@ -102,11 +110,15 @@ export function ConversacionDeLaPostulacion({
     setFalloAlTraer(null);
     const hayAlgo = r.datos.mensajes.some((m) => !mensajes.some((v) => v.id === m.id));
     setSinNuevos((n) => (hayAlgo ? 0 : n + 1));
-    setMensajes((antes) => {
-      const ya = new Set(antes.map((m) => m.id));
-      return [...antes, ...r.datos.mensajes.filter((m) => !ya.has(m.id))];
+    setLeidos((antes) => {
+      const ya = new Set(antes.mensajes.map((m) => m.id));
+      // La lista empezó otra vez mientras viajaba: lo que sigue a un mensaje que ya no se ve dejaría un hueco.
+      if (despuesDe && !ya.has(despuesDe)) return antes;
+      return {
+        mensajes: [...antes.mensajes, ...r.datos.mensajes.filter((m) => !ya.has(m.id))],
+        hayMas: r.datos.siguiente !== null,
+      };
     });
-    setHayMas(r.datos.siguiente !== null);
   }
 
   async function enviar() {
@@ -118,7 +130,7 @@ export function ConversacionDeLaPostulacion({
     const r = await operar<MensajeEscrito>(`mensaje:${ruta}`, ruta, { cuerpo: { texto: limpio } });
     setEnviando(false);
     if (!r.ok) return setErrorAlEnviar(textoDelFallo(r));
-    setValor("");
+    escribir("");
     await traerLosQueSiguen();
   }
 
@@ -161,7 +173,7 @@ export function ConversacionDeLaPostulacion({
               maximo: LARGO_DEL_MENSAJE.maximo,
               valor,
               alCambiar: (v) => {
-                setValor(v);
+                escribir(v);
                 if (errorAlEnviar) setErrorAlEnviar(null);
               },
               alEnviar: () => void enviar(),

@@ -15,7 +15,7 @@ const cliente = crearClienteWeb({
   rutaDeEntrar: "/entrar",
 });
 
-export const { pedir, operar, olvidarOperaciones, quedoSinSaberse } = cliente;
+export const { pedir, operar, olvidarOperacion, olvidarOperaciones, quedoSinSaberse } = cliente;
 
 /**
  * Entrar con Google y volver a su cuenta, o a la invitación que se estaba abriendo. Si Google falla, se

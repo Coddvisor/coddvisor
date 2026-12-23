@@ -104,6 +104,12 @@ export const MODALIDAD: Readonly<Record<ModalidadDeEntrevista, string>> = {
   por_llamada: "talento.entrevista.modalidad.por_llamada",
 };
 
+/** Lo mismo, dicho al negocio: el celular es de la persona, no suyo. */
+export const MODALIDAD_PARA_EL_NEGOCIO: Readonly<Record<ModalidadDeEntrevista, string>> = {
+  en_local: "talento.entrevista.modalidad.en_local",
+  por_llamada: "talento.entrevista_negocio.modalidad.por_llamada",
+};
+
 /**
  * El orden en que el negocio elige la modalidad: primero por llamada, que es
  * como conviene conocerse (decisión del 12-dic-2026).
