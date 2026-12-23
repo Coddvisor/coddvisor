@@ -427,9 +427,15 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 
 /* ---------- Publicar ---------- */
 .paso { display: grid; gap: var(--s-4); }
-.paso__enc { display: flex; align-items: center; gap: var(--s-3); }
-.paso__num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--tinta); color: var(--fondo); font-size: 14px; font-weight: 500; flex: none; }
-.paso__num.hecho { background: var(--correcto); }
+/* Publicar por pasos (R12): un tramo por paso, los hechos en tinta. El nombre de la página es su rótulo. */
+.pasos-pub { display: grid; gap: var(--s-2); }
+.pasos-pub > span { display: flex; gap: var(--s-2); }
+.pasos-pub i { flex: 1; height: 8px; border-radius: 999px; background: var(--borde-fuerte); }
+.pasos-pub i.h { background: var(--tinta); }
+.pasos-pub p { margin: 0; }
+.enc .rotulo-pub { font-family: var(--f-mono); font-size: var(--t-small); font-weight: 700; line-height: 1.4; letter-spacing: 0; text-transform: uppercase; color: var(--texto-2); }
+.pregunta-pub { font-size: var(--t-h1); line-height: 1.12; }
+.botones-pub { display: flex; justify-content: flex-end; gap: var(--s-2); }
 .opcion-j { display: grid; grid-template-columns: auto minmax(0, 1fr) 180px; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); border: 1px solid var(--borde); border-radius: var(--r-panel); }
 .opcion-j:has(input:checked) { border-color: var(--enlace); background: var(--fila-elegida); }
 .sugerencias { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -778,7 +784,7 @@ small { font-size: var(--t-label); }
   .pie-v__dentro .fin { margin-left: 0; }
   .pagina { padding: var(--s-4) var(--s-4) var(--s-6); gap: var(--s-4); }
   .banda-v__dentro { padding: var(--s-5) var(--s-4) var(--s-4); gap: var(--s-4); }
-  h1 { font-size: 24px; }
+  h1, .pregunta-pub { font-size: 24px; }
   .enc { grid-template-columns: minmax(0, 1fr); }
   .enc__acciones { justify-content: stretch; }
   .enc__acciones .btn { flex: 1; }
