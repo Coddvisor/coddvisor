@@ -80,12 +80,13 @@ Ejemplo: una persona del equipo cambia algo de la app y abre su solicitud.
    Talento sigue trabajando sin instalar lo que pide la app.
 7. **Las versiones nuevas no rompen la app.** La app se arma con piezas que
    se publican juntas y se piden unas a otras en una versión exacta.
-   - Los arreglos de la línea en uso llegan solos, todos en una misma
-     solicitud, y pasan por las mismas pruebas.
+   - Lo que llega solo son versiones de la línea en uso: sus arreglos y sus
+     mejoras menores. Llegan todas en una misma solicitud y pasan por las
+     mismas pruebas.
    - Pasar a una línea nueva de esas piezas lo decide una persona: no llega
      sola.
-   - Una solicitud que sube solo una parte de esas piezas sale en rojo y dice
-     cuál no coincide con las demás.
+   - Una solicitud que deja una pieza en una versión que las demás no piden,
+     o en otra línea, sale en rojo y dice cuál.
 
 ## Lo que cumple
 
@@ -143,10 +144,10 @@ cada uno se pruebe en la app (RNF-POR-03).
 - En una solicitud que cambia la carpeta de la app o sus versiones, los flujos
   arrancan solos en el simulador de iPhone, sin que nadie los lance, y la
   solicitud no espera por ellos.
-- Una solicitud que sube solo una parte de las piezas de la app sale en rojo y
-  dice cuál no coincide con las demás.
-- Las versiones nuevas de esas piezas que llegan solas son arreglos de la
-  línea en uso, y llegan en una sola solicitud.
+- Una solicitud que deja una pieza de la app en una versión que las demás no
+  piden, o en otra línea, sale en rojo y dice cuál.
+- Las versiones nuevas de esas piezas que llegan solas son de la línea en uso,
+  y llegan en una sola solicitud.
 
 ## Dudas
 
@@ -192,7 +193,7 @@ Ninguna.
   versión más nueva de la 58 no había cumplido la espera de siete días, y
   entonces se ofreció la más alta que sí la había cumplido, que era de la 59.
   Y el grupo que debía traer todo Expo junto dejó fuera once paquetes. Desde
-  hoy llegan solos solo los arreglos de la línea en uso, en una sola
+  hoy llegan solas solo las versiones de la línea en uso, en una sola
   solicitud; una línea nueva se sube a mano, entera; y una prueba frena la
   subida a medias (plan, decisión 13; tareas T34 a T39). Se suma el punto 7 de
   «Lo que hace», con sus dos líneas en «Terminado cuando». DR, 2026-12-23

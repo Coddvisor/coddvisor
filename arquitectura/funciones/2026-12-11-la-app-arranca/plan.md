@@ -281,7 +281,8 @@ Desde el 23-dic-2026 se suma una más, por la decisión 13:
 
 **13. Los arreglos de Expo llegan solos y juntos; una línea nueva, a mano.**
 (Decisión del 23-dic-2026.)
-- Se decidió: Dependabot ofrece los arreglos de la línea en uso, y nada más.
+- Se decidió: Dependabot ofrece las versiones de la línea en uso (sus arreglos
+  y sus mejoras menores), y nada más.
   - **La línea** son tres números que se eligen juntos: la versión mayor de
     Expo (58), la menor de React Native que esa línea pide (0.88) y la menor
     de React que trae el motor de React Native (19.3). Pasar a otra línea
@@ -295,6 +296,8 @@ Desde el 23-dic-2026 se suma una más, por la decisión 13:
       línea: la menor y la mayor.
     - De React Native y de `@react-native/*`: la menor y la mayor.
     - De React, de React DOM y de sus tipos: la menor y la mayor.
+    - De un paquete de otros que Expo pide en una versión exacta: todo. Se
+      mueve a mano cuando Expo pide otra. Hoy el catálogo no tiene ninguno.
   - **Todo Expo en una solicitud.** El grupo `expo-y-react` junta sus
     paquetes, y el grupo de menores y parches los deja fuera con los mismos
     patrones («exclude-patterns»). Así cada paquete cabe en un solo grupo, y
@@ -329,6 +332,15 @@ Desde el 23-dic-2026 se suma una más, por la decisión 13:
   - Otro paquete publica su línea de prueba con un número corriente mientras
     su versión estable está en la espera. Dependabot la ofrecería, como hizo
     con Expo. Se anota en «ignore» cuando pase.
+  - Un paquete de otros que Expo pide con «~» (`react-native-screens`)
+    publica una versión menor que esa línea de Expo no pide. La solicitud del
+    grupo sale en rojo cada semana hasta frenarle la menor en «ignore»; desde
+    entonces se mueve a mano. Hoy coincide.
+  - Llega una versión mayor de Jest que el `jest-expo` de la línea no acepta.
+    La solicitud del grupo sale en rojo en las pruebas de la app: se frena en
+    «ignore», con su motivo.
+  - Un arreglo de React que espera la web viaja en la solicitud del grupo. Si
+    esa sale en rojo por Expo, el arreglo espera con ella.
 
 ## Pruebas
 
@@ -354,10 +366,10 @@ porque el informe lo contaría como probado en la ola 1.
 | 14 | Maestro: los formatos, con el Perú, con Chile y con el Perú en otra zona | EX-19, PL-04 | Lima, otra zona y Chile, en Android y en iPhone |
 | 15 | La versión para las tiendas no tiene la muestra, Chile ni Talento | EX-19 | La muestra no llega a una dueña |
 | 16 | El flujo de iPhone: su bloque «on:» entero, letra por letra, para que no arranque con nada más; que cada ruta que lo arranca exista; y que el programa que corre, con todo lo que lee, esté entre ellas | RNF-PRO-08 | El iPhone arranca solo |
-| 17 | El catálogo de la app contra el Expo instalado: cada paquete que Expo nombra está en la versión que pide. Falla con React Native de otra línea, con un paquete en otra versión menor y con el catálogo que quedó en `main` el 22-dic-2026 | EX-19 | Una subida a medias sale en rojo |
-| 18 | Los grupos de Dependabot: cada paquete del catálogo cabe en un solo grupo, y el de Expo junta todos los suyos. Falla con el archivo del 22-dic-2026, que dejaba once fuera | EX-19 | Los arreglos llegan en una sola solicitud |
-| 19 | Las reglas de «ignore»: frenan otra línea de Expo, de React Native y de React, y ninguna frena sus arreglos. Falla sin cada regla, con una regla sin tipos y con una que nombra versiones | EX-19 | Solo llegan arreglos de la línea en uso |
-| 20 | El lector del archivo de Dependabot y del catálogo: acepta comentarios y comillas, y falla ante lo que no sabe leer, diciendo el renglón | EX-19 | Las tres pruebas anteriores no pasan por error |
+| 17 | El catálogo de la app contra el Expo instalado: cada paquete que Expo nombra está en la versión que pide; y los paquetes de React Native y de React llevan su misma menor. Falla con React Native de otra línea, con un paquete en otra versión menor y con el catálogo que quedó en `main` el 22-dic-2026 | EX-19 | Una subida a medias sale en rojo |
+| 18 | Los grupos de Dependabot: cada paquete del catálogo cabe en un solo grupo, y el de Expo junta todos los suyos. Falla con el archivo del 22-dic-2026, que dejaba once fuera | EX-19 | Lo de la app llega en una sola solicitud |
+| 19 | Las reglas de «ignore»: frenan otra línea de Expo, de React Native y de React, y ninguna frena sus arreglos. Falla sin cada regla, con una regla sin tipos y con una que nombra versiones. Lo que Expo pide en una versión exacta y no es de la línea se frena entero | EX-19 | Solo llegan versiones de la línea en uso |
+| 20 | El lector del archivo de Dependabot y del catálogo: acepta comentarios y comillas, y falla ante lo que no sabe leer, diciendo el renglón. También ante una clave que no conoce y ante un espacio que no es el común | EX-19 | Las tres pruebas anteriores no pasan por error |
 
 ## Riesgos
 
@@ -424,5 +436,8 @@ porque el informe lo contaría como probado en la ola 1.
   y en qué resultados confía el informe. En S2, porque toca dinero. En S4 y
   S5, no: no cambian una revisión obligatoria ni los resultados en que confía
   el informe. Las revisa `revisor-reglas-del-proyecto`. En S6, tampoco: no
-  toca código ni datos, y suma pruebas sin cambiar las que hay. También la
-  revisa `revisor-reglas-del-proyecto`.
+  toca código de producto ni datos. Sí cambia cómo leen las pruebas de
+  Dependabot que ya había, sin cambiar lo que comprueban, y suma un lector y
+  pruebas que frenan una solicitud. Por eso `revisor-reglas-del-proyecto` la
+  revisa con el encargo de romper el lector y esas pruebas, con casos de
+  control.
