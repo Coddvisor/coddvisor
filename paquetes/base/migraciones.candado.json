@@ -78,8 +78,8 @@
   "20270107120000_la_base_cuida_el_ciclo_de_la_postulacion.sql": "5e5c7c17d89701392431cead4598bba82094537a550e4905507580bd725cc733",
   "20270108090000_tope_de_negocios_por_cuenta.sql": "99abeb656f101b3f4f5b7686ddaa6cf58b3bc926509758081b98e34d08fb8947",
   "20270108100000_mirada_de_la_razon_social.sql": "129bcbe059fc7c070ef87bb2772bd6fe0c107fdfb1f6bd889337c04438b03139",
-  "20270108110000_corregir_el_identificador.sql": "c3e2d809fb3f281442c4aa1de4d1a2e4094c1125329129b71bd28293b13cb369",
-  "20270108120000_razon_social_del_padron.sql": "cbdea500e73ab3aa6daa5a8466d9530b5b627b8d114fd03139286d11136d4312",
+  "20270108110000_corregir_el_identificador.sql": "66974a5a43e8a04320cf9719ce2b2983e3afabc1b916fad87df046c957aa89c0",
+  "20270108120000_razon_social_del_padron.sql": "20fe29d9e46320942b81de47b580a9c487db99de7a884b8bfe126c9d096ac0fe",
   "20270108130000_razon_social_en_lo_publicado.sql": "f4be0a18a4d697aec7999d7e97d5556c2e476c45e74718bbc96ed9a3b4067fb7",
   "20270108140000_el_equipo_ve_la_razon_social.sql": "b6b92fb9a91d52c01f4cbccfc609e1ad1399a26eded093855bd57003f87e5b8e"
 }

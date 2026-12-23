@@ -175,13 +175,26 @@ function revisarConocidos(mapa: Mapa, conocidos: readonly string[]): void {
     );
 }
 
+/**
+ * Sin tope, una carga con la conexión colgada se quedaría con el candado y las
+ * siguientes no entrarían. Entre dos sentencias solo se calcula. El de cada
+ * sentencia se dice aquí para no depender del que traiga la base: con muchos
+ * negocios, uno más corto cortaría la carga y el padrón no se renovaría.
+ */
+async function ponerLimites(preguntar: PreguntarALaBase): Promise<void> {
+  await preguntar("set local idle_in_transaction_session_timeout = '60s'", []);
+  await preguntar("set local transaction_timeout = '15min'", []);
+  await preguntar("set local statement_timeout = '15min'", []);
+}
+
 export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
-  const pedidos = (await carga.base.enTransaccion((preguntar) =>
-    preguntar(
+  const pedidos = (await carga.base.enTransaccion(async (preguntar) => {
+    await ponerLimites(preguntar);
+    return preguntar(
       "select identificador from empleo.padron_identificadores_con_negocio($1) as identificador",
       [PADRON.pais],
-    ),
-  )) as readonly { identificador: string }[];
+    );
+  })) as readonly { identificador: string }[];
   const buscados = new Set(
     pedidos.map((p) => p.identificador).filter((i) => !PADRON.esDePersonaNatural(i)),
   );
@@ -189,10 +202,7 @@ export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
   revisarConocidos(mapa, carga.conocidos ?? PADRON.conocidos);
 
   return carga.base.enTransaccion(async (preguntar) => {
-    // Sin tope, una carga con la conexión colgada se quedaría con el candado y
-    // las siguientes no entrarían. Entre dos sentencias solo se calcula.
-    await preguntar("set local idle_in_transaction_session_timeout = '60s'", []);
-    await preguntar("set local transaction_timeout = '15min'", []);
+    await ponerLimites(preguntar);
     const [anterior] = (await preguntar(
       "select huella, filas, fecha_del_padron::text as fecha from nucleo.padron_tomar_la_carga($1)",
       [PADRON.pais],

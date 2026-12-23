@@ -126,7 +126,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | Puerta | Quién la llama | Qué hace |
 |---|---|---|
 | `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
-| `empleo.corregir_identificador_tributario` | La dueña principal, con su negocio abierto (R29) | Con el candado de publicaciones del negocio: si nunca envió un aviso a publicar (`empleo.publicacion_usada`, que solo se anexa; CV114), llama a la de identidad y anota la operación. Quien corrige dice qué RUC vio: si el del negocio abierto ya no es ese, CV116 y no cambia nada. Repetida con su `op_id` se compara con lo que pidió esa vez (CV051). Desde ahí, publicar, anotar una consulta y saber si es persona jurídica solo creen en una consulta del RUC posterior a la corrección |
+| `empleo.corregir_identificador_tributario` | La dueña principal, con su negocio abierto (R29) | Con el candado de publicaciones del negocio: quien corrige dice qué RUC vio y, si el del negocio abierto ya no es ese, CV116 y no cambia nada, antes de mirar lo demás. Si nunca envió un aviso a publicar (`empleo.publicacion_usada`, que solo se anexa; CV114), llama a la de identidad y anota la operación. Repetida con su `op_id` se compara con lo que pidió esa vez (CV051). Desde ahí, publicar, anotar una consulta y saber si es persona jurídica solo creen en una consulta del RUC posterior a la corrección |
 | `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones. Retirar recibe lo que la persona vio (desde R8): si ya cambió, responde cómo está |
 | `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda. Desde Me interesa, cancela la entrevista vigente en la misma operación (desde R8). Lo que ya se lee cerrado no recibe respuesta (CV094) |
@@ -272,9 +272,10 @@ que tienen negocio en Talento. Antes de leer el archivo pide esos RUC
 negocio. En la misma transacción, `empleo.padron_publicar_razones_sociales`
 la pone en los avisos a la vista o pausados, que la copian también al
 publicarse; los cerrados no se tocan. La de una persona natural es su nombre:
-su RUC no sale de la base y su nombre no se lee. Tampoco sale uno cuya última
-consulta dice que no existe (puede ser un documento mal puesto), ni se guarda
-el nombre de una línea cuyo estado no se entiende.
+su RUC no sale de la base y su nombre no se lee. Tampoco sale uno que nunca
+existió en ninguna consulta (puede ser un documento mal puesto), ni se guarda
+el nombre de una línea cuyo estado no se entiende. El que existió y ya no está
+sí sale: queda mirado y sin razón social, y el equipo puede resolver su aviso.
 
 Las tres puertas de la carga viven en empleo, que conoce las consultas del RUC.
 La empresa la escribe el núcleo (`nucleo.anotar_razon_social`), que no sabe de

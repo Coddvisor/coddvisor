@@ -81,17 +81,18 @@ begin
          -- Otra vez, con la misma foto que el identificador: si lo corrigen a uno
          -- de persona natural mientras se arma la lista, ese no sale.
          and empleo.es_negocio_de_empresa(e.tenant_id)
-         -- Uno que no existe puede ser un documento mal puesto, guardado antes de
-         -- que se revisara al registrar. Tampoco tiene razón social que buscar.
-         and 'no_existe' is distinct from (
-               select v.situacion from control.verificacion_negocio v
-                where v.negocio_id = e.tenant_id and v.estado = 'activo'
-                order by v.consultado_en desc, v.id desc limit 1);
+         -- Uno que nunca existió puede ser un documento mal puesto, guardado antes
+         -- de que se revisara al registrar. El que existió y ya no está sí se
+         -- busca: si no, quien espera su razón social esperaría para siempre.
+         and exists (
+               select 1 from control.verificacion_negocio v
+                where v.negocio_id = e.tenant_id and v.estado = 'activo' and v.situacion <> 'no_existe'
+                  and v.consultado_en > empleo.ultima_correccion_del_identificador(e.tenant_id));
   end loop;
   perform nucleo.firmar_contexto(null, null);
 end
 $function$;
-comment on function empleo.padron_identificadores_con_negocio(text) is 'Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar o cuya última consulta dice que no existe.';
+comment on function empleo.padron_identificadores_con_negocio(text) is 'Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar o cuyas consultas siempre dijeron que no existe.';
 select nucleo.preparar_puerta('empleo.padron_identificadores_con_negocio(text)');
 grant execute on function empleo.padron_identificadores_con_negocio(text) to coddvisor_padron;
 

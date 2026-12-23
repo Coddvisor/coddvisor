@@ -3,6 +3,7 @@
 // carreras/corregir-el-ruc.test.ts; aquí, lo que ve quien pide.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { rucDePrueba } from "@coddvisor/pais-pe";
+import { texto } from "@coddvisor/textos";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { negocioEnPeru } from "./apoyo.ts";
 import {
@@ -66,6 +67,21 @@ const rucDe = async ({ negocioId }: Pick<Negocio, "negocioId">) =>
       [negocioId],
     )
   )[0]?.ruc;
+
+/** La misma cuenta registra otro negocio en otra pestaña: queda activo. */
+async function segundoNegocio(g: Negocio): Promise<Negocio> {
+  const ruc = rucDePrueba();
+  const r = await g.n.pedir("/api/negocios", {
+    method: "POST",
+    body: JSON.stringify(negocioEnPeru(ruc)),
+  });
+  expect(r.status, await r.clone().text()).toBe(201);
+  const { negocioId } = (await r.json()) as { negocioId: string };
+  const { locales } = (await (await g.n.pedir("/api/negocio")).json()) as {
+    locales: { id: string }[];
+  };
+  return { ...g, negocioId, localId: locales[0]?.id ?? "", ruc };
+}
 
 /** Una consulta activa y habida de su RUC de hoy, sin ningún aviso enviado. */
 const consultado = (g: Negocio) =>
@@ -137,20 +153,72 @@ describe("RF-TAL-02: corregir mi RUC por el servidor", () => {
   it("RF-TAL-02: lo que se corrige mirando un negocio no cambia el RUC de otro", async () => {
     // Pestaña 1: «Corregir mi RUC» del primer negocio. Pestaña 2: registra el segundo, que queda activo.
     const primero = await negocio(e);
-    const rucDelSegundo = rucDePrueba();
-    const abierto = await primero.n.pedir("/api/negocios", {
-      method: "POST",
-      body: JSON.stringify(negocioEnPeru(rucDelSegundo)),
-    });
-    expect(abierto.status, await abierto.clone().text()).toBe(201);
-    const segundo = (await abierto.json()) as { negocioId: string };
+    const segundo = await segundoNegocio(primero);
 
     const r = await corregir(primero, rucDePrueba());
 
     expect(r.status).toBe(409);
     expect((await problema(r)).clave).toBe("talento.errores.ruc_cambio");
-    expect(await rucDe(segundo)).toBe(rucDelSegundo);
+    expect(await rucDe(segundo)).toBe(segundo.ruc);
     expect(await rucDe(primero)).toBe(primero.ruc);
+  });
+
+  it("RF-TAL-02: si el negocio abierto es otro y ya tiene ese RUC, no responde «corregido»", async () => {
+    const primero = await negocio(e);
+    const segundo = await segundoNegocio(primero);
+
+    const r = await corregir(primero, segundo.ruc ?? "");
+
+    expect(r.status, await r.clone().text()).toBe(409);
+    expect((await problema(r)).clave).toBe("talento.errores.ruc_cambio");
+    expect(await rucDe(primero)).toBe(primero.ruc);
+  });
+
+  it("RF-TAL-02: si el negocio abierto es otro, lo dice, y no que «ya envió un aviso»", async () => {
+    const primero = await negocio(e);
+    await avisoVisible(e, await segundoNegocio(primero));
+
+    const r = await corregir(primero, rucDePrueba());
+
+    expect((await problema(r)).clave).toBe("talento.errores.ruc_cambio");
+  });
+
+  it("RF-TAL-02: guardar el mismo RUC no cambia nada, y repetirlo responde lo mismo aunque después se corrija", async () => {
+    const g = await negocio(e);
+    const [nuevo, opId] = [rucDePrueba(), crypto.randomUUID()];
+    expect((await corregir(g, g.ruc ?? "", { opId })).status).toBe(200);
+    expect((await corregir(g, nuevo)).status).toBe(200);
+
+    expect((await corregir(g, g.ruc ?? "", { opId })).status).toBe(200);
+    // El mismo op_id con otro RUC es otra operación.
+    expect((await corregir(g, nuevo, { opId })).status).toBe(409);
+    expect(await rucDe(g)).toBe(nuevo);
+  });
+
+  it("RF-TAL-02: un RUC visto que la base no puede leer es un dato malo, no una falla nuestra", async () => {
+    const g = await negocio(e);
+
+    expect((await corregir(g, rucDePrueba(), { visto: "20\u0000" })).status).toBe(400);
+    expect(await rucDe(g)).toBe(g.ruc);
+  });
+
+  it("RF-TAL-02: sin un negocio abierto, lo dice y no habla de un aviso", async () => {
+    const g = await negocio(e);
+    const encargada = await integrante(e, g, "encargado");
+    await e.dueno(
+      "update identidad.membresia set situacion = 'suspendida' where tenant_id = $1 and cuenta_id = $2",
+      [g.negocioId, encargada.cuenta],
+    );
+
+    for (const r of [
+      await corregir(encargada, rucDePrueba(), { visto: g.ruc ?? "" }),
+      await encargada.n.pedir("/api/negocio/identificador"),
+    ]) {
+      expect(r.status).toBe(404);
+      const { clave } = await problema(r);
+      expect(clave).toBe("talento.errores.sin_negocio_abierto");
+      expect(texto(clave)).not.toContain("aviso");
+    }
   });
 
   it("RF-TAL-02: una corrección que vio el RUC de antes no pisa la que se hizo después", async () => {

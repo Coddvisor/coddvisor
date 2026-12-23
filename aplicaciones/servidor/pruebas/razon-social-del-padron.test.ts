@@ -199,6 +199,31 @@ describe("RF-TAL-04: la carga del padrón trae la razón social de las empresas 
     expect(await guardada(g)).toEqual({ razon: "BODEGA INVENTADA E.I.R.L.", mirada: true });
   });
 
+  it("RF-TAL-04: la carga dice su propio límite de tiempo, y no depende del que traiga la base", async () => {
+    const g = await consultado();
+    const limites: unknown[] = [];
+    const deVerdad = baseDelPadronEnPGlite(e.s.pg);
+    dia = Math.max(0, dia - 1);
+    await cargarPadron({
+      zip: Readable.from([zipDeLineas([linea([CONOCIDO]), ...RELLENO, linea([g.ruc ?? ""])])]),
+      fechaDelPadron: haceDias(dia),
+      base: {
+        enTransaccion: (fn) =>
+          deVerdad.enTransaccion((preguntar) =>
+            fn(async (sql, params) => {
+              if (sql.includes("empleo.padron_"))
+                limites.push(
+                  ...(await preguntar("select current_setting('statement_timeout') as t", [])),
+                );
+              return preguntar(sql, params);
+            }),
+          ),
+      },
+      conocidos: [CONOCIDO],
+    });
+    expect(limites).toEqual([{ t: "15min" }, { t: "15min" }, { t: "15min" }]);
+  });
+
   it("RF-TAL-04: los mensajes no llevan RUC ni nombre", async () => {
     const g = await consultado();
     const lineas = [conNombre(g.ruc ?? "", "SECRETA INVENTADA SAC")];

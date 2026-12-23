@@ -22,7 +22,16 @@ export function respuesta(f: Fallo): Response {
   });
 }
 
-const DATOS_INVALIDOS = new Set(["23503", "23514", "22P02", "22023", "22004", "23502", "22003"]);
+const DATOS_INVALIDOS = new Set([
+  "23503",
+  "23514",
+  "22P02",
+  "22023",
+  "22004",
+  "23502",
+  "22003",
+  "22021",
+]);
 
 /**
  * Un fallo que el servidor decide dentro de una transacción: al lanzarlo, la

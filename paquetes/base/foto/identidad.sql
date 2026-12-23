@@ -908,11 +908,11 @@ begin
   select e.id, e.identificador_tributario into strict v_empresa, v_anterior from nucleo.empresa e
     where e.tenant_id = v_tenant and e.estado = 'activo'
     order by e.creado_en, e.id limit 1 for update;
-  if v_anterior = p_identificador then
-    return;
-  end if;
   if v_anterior is distinct from p_visto then
     raise exception 'El identificador ya no es el que la persona vio' using errcode = 'CV116';
+  end if;
+  if v_anterior = p_identificador then
+    return;
   end if;
   -- La razón social y su mirada eran del identificador anterior.
   begin

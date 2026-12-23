@@ -135,6 +135,7 @@
   "talento.errores.ruc_no_encontrado": "No encontramos su RUC en la lista de la SUNAT. Revise que esté bien escrito.",
   "talento.errores.ruc_ya_no_se_corrige": "Ya envió un aviso, así que su RUC no se puede corregir aquí. Escríbanos a soporte.",
   "talento.errores.ruc_cambio": "Su negocio ya no tiene el RUC que ve aquí, y no se cambió nada. Recargue la página para ver el de hoy.",
+  "talento.errores.sin_negocio_abierto": "Hoy no tiene un negocio abierto. Vaya a Mi cuenta para revisarlo.",
   "talento.errores.solo_la_duena_principal": "Solo quien es dueña o dueño principal del negocio puede corregir el RUC.",
   "talento.errores.consulta_ruc_caida": "No pudimos revisar su RUC en este momento. Su aviso quedó guardado: inténtelo otra vez en unos minutos.",
   "talento.errores.opcion_incompleta": "Ya casi está. Complete los datos marcados en sus opciones y publíquelo.",

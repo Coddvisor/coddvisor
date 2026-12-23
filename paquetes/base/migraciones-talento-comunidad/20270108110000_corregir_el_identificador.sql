@@ -86,11 +86,11 @@ begin
   select e.id, e.identificador_tributario into strict v_empresa, v_anterior from nucleo.empresa e
     where e.tenant_id = v_tenant and e.estado = 'activo'
     order by e.creado_en, e.id limit 1 for update;
-  if v_anterior = p_identificador then
-    return;
-  end if;
   if v_anterior is distinct from p_visto then
     raise exception 'El identificador ya no es el que la persona vio' using errcode = 'CV116';
+  end if;
+  if v_anterior = p_identificador then
+    return;
   end if;
   -- La razón social y su mirada eran del identificador anterior.
   begin
@@ -137,6 +137,7 @@ as $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
   v_pedido text;
+  v_de_hoy text;
 begin
   perform empleo.revisar_contexto();
   -- El mismo candado que publicar y anotar una consulta: no se cruzan.
@@ -146,17 +147,23 @@ begin
     raise exception 'Solo la dueña principal corrige el identificador' using errcode = 'CV089';
   end if;
   if empleo.operacion_hecha(p_op_id, 'corregir_identificador', v_tenant) then
-    -- Lo que pidió esa vez. Sin anotación pidió el que ya tenía.
+    -- Lo que pidió esa vez. Sin anotación pidió el mismo que vio.
     select c.identificador_nuevo into v_pedido from control.correccion_del_identificador c
       where c.negocio_id = v_tenant and c.op_id = p_op_id and c.estado = 'activo';
     if not found then
-      select e.identificador_tributario into v_pedido from nucleo.empresa e
-        where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+      v_pedido := p_visto;
     end if;
     if v_pedido is distinct from p_identificador then
       raise exception 'El op_id % ya se usó en otra operación', p_op_id using errcode = 'CV051';
     end if;
     return;
+  end if;
+  -- Si el negocio abierto es otro que el que la persona mira, eso es lo primero
+  -- que tiene que leer: lo demás hablaría de un negocio que no ve.
+  select e.identificador_tributario into v_de_hoy from nucleo.empresa e
+    where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+  if v_de_hoy is distinct from p_visto then
+    raise exception 'El identificador ya no es el que la persona vio' using errcode = 'CV116';
   end if;
   if exists (select 1 from empleo.publicacion_usada p where p.tenant_id = v_tenant) then
     raise exception 'El negocio ya envió un aviso: su identificador no se corrige aquí' using errcode = 'CV114';

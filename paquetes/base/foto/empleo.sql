@@ -1817,6 +1817,7 @@ AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
   v_pedido text;
+  v_de_hoy text;
 begin
   perform empleo.revisar_contexto();
   -- El mismo candado que publicar y anotar una consulta: no se cruzan.
@@ -1826,17 +1827,23 @@ begin
     raise exception 'Solo la dueña principal corrige el identificador' using errcode = 'CV089';
   end if;
   if empleo.operacion_hecha(p_op_id, 'corregir_identificador', v_tenant) then
-    -- Lo que pidió esa vez. Sin anotación pidió el que ya tenía.
+    -- Lo que pidió esa vez. Sin anotación pidió el mismo que vio.
     select c.identificador_nuevo into v_pedido from control.correccion_del_identificador c
       where c.negocio_id = v_tenant and c.op_id = p_op_id and c.estado = 'activo';
     if not found then
-      select e.identificador_tributario into v_pedido from nucleo.empresa e
-        where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+      v_pedido := p_visto;
     end if;
     if v_pedido is distinct from p_identificador then
       raise exception 'El op_id % ya se usó en otra operación', p_op_id using errcode = 'CV051';
     end if;
     return;
+  end if;
+  -- Si el negocio abierto es otro que el que la persona mira, eso es lo primero
+  -- que tiene que leer: lo demás hablaría de un negocio que no ve.
+  select e.identificador_tributario into v_de_hoy from nucleo.empresa e
+    where e.tenant_id = v_tenant and e.estado = 'activo' order by e.creado_en, e.id limit 1;
+  if v_de_hoy is distinct from p_visto then
+    raise exception 'El identificador ya no es el que la persona vio' using errcode = 'CV116';
   end if;
   if exists (select 1 from empleo.publicacion_usada p where p.tenant_id = v_tenant) then
     raise exception 'El negocio ya envió un aviso: su identificador no se corrige aquí' using errcode = 'CV114';
@@ -3574,7 +3581,7 @@ end
 $function$
 ;
 
--- Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar o cuya última consulta dice que no existe.
+-- Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar o cuyas consultas siempre dijeron que no existe.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_padron
 CREATE OR REPLACE FUNCTION empleo.padron_identificadores_con_negocio(p_pais text)
  RETURNS SETOF text
@@ -3594,12 +3601,13 @@ begin
          -- Otra vez, con la misma foto que el identificador: si lo corrigen a uno
          -- de persona natural mientras se arma la lista, ese no sale.
          and empleo.es_negocio_de_empresa(e.tenant_id)
-         -- Uno que no existe puede ser un documento mal puesto, guardado antes de
-         -- que se revisara al registrar. Tampoco tiene razón social que buscar.
-         and 'no_existe' is distinct from (
-               select v.situacion from control.verificacion_negocio v
-                where v.negocio_id = e.tenant_id and v.estado = 'activo'
-                order by v.consultado_en desc, v.id desc limit 1);
+         -- Uno que nunca existió puede ser un documento mal puesto, guardado antes
+         -- de que se revisara al registrar. El que existió y ya no está sí se
+         -- busca: si no, quien espera su razón social esperaría para siempre.
+         and exists (
+               select 1 from control.verificacion_negocio v
+                where v.negocio_id = e.tenant_id and v.estado = 'activo' and v.situacion <> 'no_existe'
+                  and v.consultado_en > empleo.ultima_correccion_del_identificador(e.tenant_id));
   end loop;
   perform nucleo.firmar_contexto(null, null);
 end

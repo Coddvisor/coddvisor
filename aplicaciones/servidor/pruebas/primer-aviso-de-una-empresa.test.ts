@@ -11,7 +11,14 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { cargarPadron } from "../src/cargar-padron.ts";
 import { entornoDePrueba } from "./apoyo.ts";
-import { baseDelPadronEnPGlite, CONOCIDO, haceDias, linea, zipDeLineas } from "./padron-apoyo.ts";
+import {
+  baseDelPadronEnPGlite,
+  CONOCIDO,
+  haceDias,
+  linea,
+  rucInventado,
+  zipDeLineas,
+} from "./padron-apoyo.ts";
 import {
   avisoEnviado,
   type Escenario,
@@ -126,6 +133,23 @@ describe("RF-TAL-06: el primer aviso de una empresa espera a su razón social", 
 
     expect((await resolver(ruta, { decision: "aprobar" })).status).toBe(409);
     expect(await situacionDe(aviso)).toBe("en_revision");
+  });
+
+  it("RF-TAL-06: si el RUC sale del padrón mientras espera, la carga lo mira igual y el caso no espera para siempre", async () => {
+    const { g, ruta } = await enLaCola();
+    await e.dueno(
+      `insert into control.verificacion_negocio (id, negocio_id, situacion, es_persona_natural, fuente)
+         values (nucleo.uuid_nuevo(), $1, 'no_existe', false, 'prueba')`,
+      [g.negocioId],
+    );
+
+    await cargar(linea([rucInventado("20", 60000100)]));
+
+    expect(await empresaDe(ruta)).toMatchObject({
+      razonSocial: null,
+      miradaEn: expect.any(String),
+    });
+    expect((await resolver(ruta, { decision: "aprobar" })).status).toBe(200);
   });
 
   it("RF-TAL-06: el caso de una persona natural no trae su RUC ni su nombre, y se aprueba sin esperar", async () => {

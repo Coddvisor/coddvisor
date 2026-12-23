@@ -398,6 +398,10 @@ const rutaAnotado = createRoute({
 /** Cuántos días antes de hoy empieza cada período; dia va por hora. */
 const DIAS_ANTES: Readonly<Record<Periodo, number>> = { dia: 0, semana: 6, mes: 29 };
 const PANEL_SIN_PAIS: Fallo = { status: 503, clave: "talento.errores.panel_sin_pais" };
+/** Quien corrige su RUC no abrió ningún aviso: sin negocio abierto, eso es lo que lee. */
+const CLAVES_DEL_RUC = {
+  "talento.errores.no_encontrado": "talento.errores.sin_negocio_abierto",
+};
 const PEDIDO_INVALIDO: Fallo = { status: 400, clave: "talento.errores.datos_invalidos" };
 /** Sin el dato con fecha del país (CV040), el panel no habla de publicar: dice que falta el país. */
 const CLAVES_DEL_PANEL = {
@@ -1024,7 +1028,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
       );
       return f?.puede ?? false;
     });
-    if ("fallo" in r) return respuesta(r.fallo) as never;
+    if ("fallo" in r) return respuesta(conOtraClave(r.fallo, CLAVES_DEL_RUC)) as never;
     return c.json({ sePuedeCorregir: r.ok }, 200);
   });
 
@@ -1055,8 +1059,8 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
       ]);
       return revision.identificador;
     });
-    if ("fallo" in r) return respuesta(r.fallo) as never;
-    if (r.ok === null) return respuesta(NO_ENCONTRADO) as never;
+    if ("fallo" in r) return respuesta(conOtraClave(r.fallo, CLAVES_DEL_RUC)) as never;
+    if (r.ok === null) return respuesta(conOtraClave(NO_ENCONTRADO, CLAVES_DEL_RUC)) as never;
     return c.json({ identificadorTributario: r.ok }, 200);
   });
 
