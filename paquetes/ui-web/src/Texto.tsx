@@ -43,11 +43,12 @@ export function Cifra({ numero, unidad, tamano }: PropsDeLaCifra) {
       <span className={s.numero()}>
         {typeof numero === "string"
           ? numero
-          : numero.map((p) =>
+          : numero.map((p, i) =>
               grande(p) ? (
                 p.texto
               ) : (
-                <span key={p.tipo} className={s.chico()}>
+                // La llave es su lugar: un país puede llevar dos espacios.
+                <span key={i} className={s.chico()}>
                   {p.texto}
                 </span>
               ),

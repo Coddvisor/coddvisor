@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { confirmacion, marco, pagina, panelLateral } from "@coddvisor/ui-recetas";
-import type { MouseEvent } from "react";
+import { isValidElement, type MouseEvent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
@@ -959,6 +959,33 @@ describe("ui-web: los componentes del catálogo", () => {
         .join("");
       assert.strictEqual(chicas, chico);
     }
+  });
+
+  it("EX-08: una cifra con dos espacios, como «- 60,00 €», no repite la llave de ninguna de sus partes", () => {
+    // El formato de un país puede separar el signo y la moneda. Con una llave repetida, React puede repetir u
+    // omitir un pedazo del importe al actualizarlo; dibujado una sola vez, como aquí, no se ve.
+    const partes = [
+      { tipo: "signo", texto: "-" },
+      { tipo: "espacio", texto: "\u00a0" },
+      { tipo: "entero", texto: "60" },
+      { tipo: "fraccion", texto: ",00" },
+      { tipo: "espacio", texto: "\u00a0" },
+      { tipo: "simbolo", texto: "€" },
+    ] as const;
+    const llavesDe = (nodo: React.ReactNode): (string | null)[][] => {
+      if (Array.isArray(nodo))
+        return [
+          nodo.flatMap((n) => (isValidElement(n) ? [n.key] : [])),
+          ...nodo.flatMap((n) => llavesDe(n)),
+        ];
+      return isValidElement<{ children?: React.ReactNode }>(nodo)
+        ? llavesDe(nodo.props.children)
+        : [];
+    };
+    const conLlave = llavesDe(Cifra({ numero: partes })).map((ls) => ls.filter((l) => l !== null));
+    assert.lengthOf(conLlave.flat(), 4);
+    for (const llaves of conLlave) assert.lengthOf(new Set(llaves), llaves.length, llaves.join());
+    assert.include(html(<Cifra numero={partes} />).replace(/<[^>]+>/g, ""), "-\u00a060,00\u00a0€");
   });
 
   it("EX-08, EX-17: la cifra va en tres tamaños, que ya existen, y sin decirlo es la grande", () => {
