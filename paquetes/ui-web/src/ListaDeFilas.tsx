@@ -5,8 +5,12 @@
 // Una fila con `href` se toca entera (R12): su título es el enlace, que cubre la fila, y lo que lleva
 // encima (una acción) se sigue tocando aparte. El enlace se llama como el título: lo demás de la fila se
 // lee después, en su orden.
+//
+// Con `forma="accesos"` (R36) es la lista de lo que hay en otras pantallas, como Mi perfil: va dentro de
+// una tarjeta, sin caja propia, y cada fila lleva su ícono y una flecha.
 import { listaDeFilas } from "@coddvisor/ui-recetas";
-import type { MouseEvent, ReactNode } from "react";
+import type { MouseEvent, ReactElement, ReactNode } from "react";
+import { IconoIr } from "./Iconos.tsx";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
 export interface FilaDeLista {
@@ -30,19 +34,27 @@ export interface FilaDeLista {
   readonly nota?: ReactNode;
 }
 
-export function ListaDeFilas({
-  nombre,
-  filas,
-}: {
+/** Una fila que lleva a otra pantalla: siempre con su destino y su ícono, decorativo. No lleva botones. */
+export interface FilaDeAcceso extends Pick<FilaDeLista, "id" | "titulo" | "detalles"> {
+  readonly href: string;
+  readonly icono: ReactElement;
+}
+
+export type PropsDeListaDeFilas = {
   /** Cómo se anuncia la lista: el mismo texto que la nombra en la pantalla. */
   readonly nombre: string;
-  readonly filas: readonly FilaDeLista[];
-}) {
-  const s = listaDeFilas();
+} & (
+  | { readonly forma?: "caja"; readonly filas: readonly FilaDeLista[] }
+  | { readonly forma: "accesos"; readonly filas: readonly FilaDeAcceso[] }
+);
+
+export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
+  const s = listaDeFilas({ forma });
   return (
     <ul aria-label={nombre} className={s.raiz()}>
-      {filas.map((f) => (
+      {filas.map((f: FilaDeLista & { readonly icono?: ReactElement }) => (
         <li key={f.id} className={s.fila()}>
+          {f.icono ? <span className={s.icono()}>{f.icono}</span> : null}
           <div className={s.cuerpo()}>
             <span className={s.titulo()}>
               {f.href ? (
@@ -71,6 +83,7 @@ export function ListaDeFilas({
             </div>
           ) : null}
           {f.nota ? <p className={s.nota()}>{f.nota}</p> : null}
+          {forma === "accesos" ? <IconoIr clase={s.flecha()} /> : null}
         </li>
       ))}
     </ul>

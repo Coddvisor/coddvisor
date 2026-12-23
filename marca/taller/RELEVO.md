@@ -1,6 +1,6 @@
 # Relevo: la parte visual de la app del teléfono
 
-Estado al 17-dic-2026. Es para quien sigue este trabajo desde otra sesión u otra
+Estado al 17-dic-2026; lo del gato ilustrado, al 23-dic-2026. Es para quien sigue este trabajo desde otra sesión u otra
 cuenta, sin haber visto la conversación en que se hizo. Si algo de aquí ya no
 calza con el repositorio, manda el repositorio, y esta página se corrige.
 
@@ -8,7 +8,7 @@ calza con el repositorio, manda el repositorio, y esta página se corrige.
 
 1. `CLAUDE.md`, en la raíz.
 2. La brújula, `arquitectura/brujula/`: las secciones 1, 7, 10 y 20, y los
-   cambios C24, C25 y C26 de la 21.
+   cambios C24 a C31 de la 21.
 3. `LEEME.md`, `iconos.md` e `icono-app/LEEME.md`, en esta carpeta.
 4. `prototipos/entrar/LEEME.md`: la entrada ya tiene su gato y su propia propuesta
    de ícono.
@@ -36,13 +36,13 @@ la fundadora.
 | Pieza | Dónde | Estado |
 |---|---|---|
 | Los 20 íconos de la barra y los 20 accesos del inicio | `iconos/`, con sus reglas en `iconos.md` | Dibujados. Ninguna pantalla los usa. Falta la prueba del vistazo y las otras cuatro de `iconos.md`, que la fundadora apruebe los tonos de los accesos, y C24 |
-| El logo | `marca/logo/`; su fuente, en `logo/` | Desde el 17-dic-2026 lleva la cara del ícono de la app (C29): plana en los logotipos, en el gato solo y en la pestaña; con luz en el ícono y en el ícono de inicio del iPhone. Falta cambiarlo en el sitio (`Coddvisor/web`) y en los dos gatos animados: el de la entrada y el de la página de error de Talento |
+| El logo | `marca/logo/`; su fuente, en `logo/` | Desde el 17-dic-2026 lleva la cara del ícono de la app (C29): plana en los logotipos, en el gato solo y en la pestaña; con luz en el ícono y en el ícono de inicio del iPhone. Falta cambiarlo en el sitio (`Coddvisor/web`). Los dos gatos animados, el de la entrada y el de la página de error de Talento, ya la llevan |
 | El ícono de la app | `marca/logo/app/coddvisor-app-…`; su fuente, en `icono-app/` | La versión plana se probó con diez personas y la aprobó la fundadora el 15-dic-2026 (C26). En `marca/logo/app/` desde el 17-dic-2026, con la guía de marca corregida. Falta ponerlo en la app. Desde el 17-dic-2026 lleva la luz del gato, con su filo (C30) |
 | El ícono de Talento | `marca/logo/app/coddvisor-talento-app-…`; su fuente, en `icono-talento/` | El mismo gato con un maletín celeste en lugar de la boleta. Aprobado por la fundadora el 15-dic-2026 (C27), sin esperar la prueba con personas, que queda para cuando se pueda. En `marca/logo/app/` desde el 17-dic-2026. Falta ponerlo en la app. Desde el 17-dic-2026 lleva la luz del gato, con su filo (C30) |
 | La pantalla de arranque de Talento | `arranque-talento/` | El ícono de Talento con «Coddvisor Talento» en texto y el gato que levanta el maletín. Aprobada por la fundadora el 15-dic-2026, con la tercera excepción de EX-17 (C28). Se anima con Reanimated leyendo `movimiento.json`, siempre que pase las seis comprobaciones de su LEEME. Falta construirla en la app. Dibuja el ícono plano con sus propias piezas: desde C30 el ícono lleva luz y el arranque no; falta decidir si la lleva |
-| El gato ilustrado | `gato/`, con `bocetos.svg` y `mascota.svg` | Tres caminos con seis expresiones y un cuarto, el gato del ícono, entero, con su pose principal y sus reglas de luz (`gato/LEEME.md`). **Nadie eligió todavía** |
+| El gato ilustrado | `gato/`, con `bocetos.svg`, `mascota.svg` y `caras.svg` | Tres caminos con seis expresiones y un cuarto, el gato del ícono, entero, con su pose principal, sus reglas de luz y, desde el 22-dic-2026, sus seis caras: atento, contento, pensando, preocupado, dormido y celebrando (`gato/LEEME.md`, «Las caras»). Quien lleva el diseño de la app aprobó las seis, una por una, ese día; celebrando, en su segunda versión. Son guía para calcar (C25). El 23-dic-2026 esa persona eligió el cuarto camino, el gato del ícono, como el gato ilustrado (C31), y la fundadora lo confirmó ese mismo día (la solicitud le mostraba el gato entero y las seis caras). Los otros tres quedan como registro |
 | Las personas y las escenas de la vitrina | Los marcos vacíos de `06-vitrina.svg` | Sin empezar |
-| Las animaciones | No existe nada | Sin empezar. Esperan al gato elegido y a la app |
+| Las animaciones | No existe nada | Sin empezar. El gato ya está elegido (C31); esperan a la hoja de modelo, al dibujo a mano y a la app |
 | La prueba con personas | `prototipos/prueba-icono/` | Armada para la ronda 3: el ícono con boleta contra el oficial. El 17-dic-2026 cambiaron los dos: el oficial (C29) y el de la boleta, que ahora lleva luz (C30). La página guardada lleva dentro los dibujos de antes: antes de correrla hay que decidir qué se compara y volver a armarla |
 | La app | `aplicaciones/movil` no existe | «La app arranca» tiene plan y tareas aprobados, sin ninguna marcada. «Tema y componentes» y «Sincronización» tienen solo su especificación: les faltan `/planear` y `/tareas`. Los íconos entran con «Tema y componentes» |
 
@@ -50,20 +50,24 @@ la fundadora.
 
 Sin esperar a nadie:
 
-- abrir `gato/bocetos.svg` con la persona que lleva la app y pedirle que elija;
+- preparar la guía de la hoja de modelo del gato del ícono, con sus cuatro
+  vistas para calcar, sobre `04-hoja-de-modelo.svg` (el paso 4 de abajo). El
+  dibujo final, a mano, es de quien lleva la app (C25);
 - si lo que toca es código, empezar por la tarea T1 de «La app arranca». Antes,
   `git fetch` y `gh pr list`: puede que otra sesión ya la tenga.
 
 ## Qué sigue, en orden
 
-1. **Elegir el gato ilustrado.** La recomendación es el B, «El de la tienda»:
-   tiene la cabeza que el logo tenía antes del 17-dic-2026, y la boca hace que sus seis caras se entiendan. El A,
-   que es el mismo gato sin detalles, sirve para menos de 48 px. El B tiene boca y
-   hocico, y el ícono de la app no: son dos usos distintos, y conviene decidir a
-   la vez cuánto se parecen. Al revisar la entrada, la fundadora prefirió el gato
-   del logo a uno de cara redonda y con boca (`prototipos/entrar/LEEME.md`). Las
-   manchas pueden salir de una foto de Aventurero, el gato de la oficina. La foto no
-   está en el repositorio: se pide a la fundadora.
+1. **El gato ilustrado ya está elegido: el del ícono (C31).** Lo eligió quien
+   lleva la app el 23-dic-2026 y la fundadora lo confirmó ese mismo día. Lleva
+   la misma cara que el logo y que los íconos de las apps, y ya tiene sus seis
+   caras (`gato/caras.svg`). Hasta
+   el 22-dic-2026 esta página recomendaba el B, «El de la tienda», porque su
+   boca hace que las caras se entiendan; lo que se paga por no tenerla está en
+   C31. El B lleva la cabeza que el logo tenía antes del 17-dic-2026: por eso
+   queda como registro. No se armó una hoja con las caras de los dos lado a
+   lado. Al revisar la entrada, la fundadora ya había preferido el gato del
+   logo a uno de cara redonda y con boca (`prototipos/entrar/LEEME.md`).
 2. **Los íconos en la app (C24).** Primero, la prueba del vistazo con cinco adultos
    (4 de 5 aciertan) y las otras cuatro de `iconos.md`, y la aprobación de los tonos
    de los accesos. Después, cambia la skill `design-taste-frontend`, y las
@@ -71,8 +75,11 @@ Sin esperar a nadie:
    tonos de `iconos/paleta.json` pasan a `paquetes/tokens` como paleta de
    ilustración, y el juego entra entero, nunca mezclado con Lucide.
 3. **El ícono en la app.** Ver abajo.
-4. **La hoja de modelo y las expresiones** del gato elegido, sobre
-   `04-hoja-de-modelo.svg` y `05-hoja-de-expresiones.svg`. Después, animarlo.
+4. **La hoja de modelo del gato del ícono,** sobre `04-hoja-de-modelo.svg`. Sus
+   expresiones tienen guía para calcar en `gato/caras.svg`: falta dibujarlas a
+   mano (C25), sobre `05-hoja-de-expresiones.svg`. Después, el gato con la
+   boleta y con el maletín, probar con personas si se reconoce como el gato del
+   ícono, y animarlo.
 
 Cada función nueva de la app pasa por las siete fases del `CLAUDE.md`. El código
 espera a que su plan esté en `main`.

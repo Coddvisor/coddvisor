@@ -68,8 +68,8 @@ esperan solo estas:
 - **Que los eventos se entreguen solos (T16 y T18) y los barridos corran solos (T17, T19 y
   T20), al paso 11**, que crea la función de trabajos del ERP con su reloj. Construirlos y
   probarlos no espera.
-- **T16 y T21** se prueban sobre la base del ERP con lo que trae la T9 de «Abrir y cerrar
-  la caja», que de todos modos va antes.
+- **T16 y T21** se prueban sobre la base del ERP, donde ya corren las pruebas del servidor
+  del sistema (solicitud 690, 23-dic-2026).
 - Llegar a una base real espera al paso 11, que además suma esta finalidad al aviso de
   privacidad y al banco de datos. En los negocios reales, el sorteo usa la fecha que trae
   la ficha, del paso 12. T34 espera además a que el aviso de privacidad anuncie la

@@ -130,6 +130,8 @@ async function aprobarLaCola(browser: Browser) {
     codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
   });
   expect(paso.estado).toBe(204);
+  // La carga del día trae la razón social: sin ella, el primer aviso de una empresa no se aprueba.
+  await alServidor("/__prueba/razones-sociales", {});
   const cola = await api<{ casos: { id: string }[] }>(equipo, "/api/equipo/talento/revisiones");
   for (const caso of cola.datos.casos) {
     const r = await api(equipo, `/api/equipo/talento/revisiones/${caso.id}/resolver`, "POST", {
@@ -289,7 +291,10 @@ test("RF-TAL-04: la dueña vuelve a publicar su aviso pausado cuando su RUC vuel
   await relecturaAlCerrar.llego;
   expect(await aLaMano(page, ["talento.editor.cerrar"])).toEqual([0]);
   relecturaAlCerrar.soltar();
-  await expect(page.getByRole("button", { name: texto("talento.editor.publicar") })).toBeVisible();
+  // Se puede cambiar: es el editor, en su primer paso.
+  await expect(
+    page.getByRole("button", { name: texto("talento.editor.siguiente_pago") }),
+  ).toBeVisible();
   expect(escrituras).toEqual([`${ruta}/cerrar`, `${ruta}/publicar`, `${ruta}/cerrar`]);
   expect((await api<{ situacion: string }>(page, ruta)).datos.situacion).toBe("cerrado");
 });

@@ -21,10 +21,19 @@ const sinComentarios = (texto) => texto.replace(/^\s*(#|\/\/).*$/gm, '');
 const AJENO = new Set(['node_modules', '.git', 'worktrees', 'dist', '.turbo', 'web']);
 /** Toda configuración de Wrangler del repositorio, esté en la carpeta que esté. */
 const configuraciones = (carpeta = '') =>
-  readdirSync(`${RAIZ}${carpeta}`, { withFileTypes: true }).flatMap((e) => {
+  loQueHay(carpeta).flatMap((e) => {
     if (e.isDirectory()) return AJENO.has(e.name) ? [] : configuraciones(`${carpeta}${e.name}/`);
     return /^wrangler\b.*\.(jsonc?|toml)$/.test(e.name) ? [`${carpeta}${e.name}`] : [];
   });
+/** En GitHub, las carpetas sin permiso las cerró lo-que-lee.mjs: solo cierra las que no tienen ninguna configuración de Wrangler. */
+function loQueHay(carpeta) {
+  try {
+    return readdirSync(`${RAIZ}${carpeta}`, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === 'EACCES' && process.env.CI === 'true') return [];
+    throw error;
+  }
+}
 
 const FLUJOS = readdirSync(`${RAIZ}.github/workflows`).filter((n) => /\.ya?ml$/.test(n));
 const REAL = 'desplegar-talento-real.yml';

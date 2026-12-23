@@ -1,0 +1,783 @@
+{
+  "que_es": "El inventario de datos personales del monorepo nuevo (RNF-PRI-06): dónde está cada dato de una persona. «tablas» nombra cada columna marcada [personal] o [sensible] de las dos bases de paquetes/base/bases.ts, con las bases donde existe, de quién es, para qué se guarda, cuánto tiempo y qué pasa al olvidar a la persona. «lugares» nombra lo que está fuera de esas bases: copias, registros, servicios y flujos de GitHub, con para qué, cuánto tiempo, en qué país, qué empresa lo recibe, si está encendido y el archivo que lo prueba. Lo que el repositorio no confirma dice «por confirmar». Se cambia en el mismo cambio que guarda o manda un dato personal a un lugar nuevo (06-antes-de-unir.md). Lo comprueban paquetes/base/pruebas/inventario-de-datos-personales.test.ts (las columnas, en cada base migrada) y herramientas/inventario-de-datos-personales.test.ts (los lugares, cruzados con destinatarios.json). RNF-PRI-04 se acredita con su constancia, que cita este archivo. coddvisor-gestion, la base del ERP, todavía no existe en Supabase (paso 11 de arquitectura/propuestas/bases-por-producto.md): lo que el inventario dice de ella vale desde que se cree.",
+  "fuera_de_alcance": "sistema/ (la base coddvisor-sistema) y el sitio (coddvisor-web, que vive en el repositorio Coddvisor/web) siguen en arquitectura/propuestas/datos-personales.md y banco-de-datos-personales.md. De ellos aquí figuran solo los flujos de este repositorio que se conectan a su base, porque corren en máquinas de GitHub.",
+  "tablas": [
+    {
+      "columna": "control.alta_permitida.correo",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que puede crear una cuenta: la invitada a un negocio, o la que el equipo dejó entrar.",
+      "para": "Que solo nazca la cuenta de quien tiene un alta vigente con su correo verificado (RF-TAL-01).",
+      "plazo": {
+        "regla": "Mientras el alta esté vigente. La de una invitación pasa a un marcador sin el correo al aceptarla, cancelarla o vencer."
+      },
+      "al_olvidar": "Pasa a olvidado:<id> y la fila queda eliminado; la de una invitación pendiente, a vencida:<id> (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.correccion_del_identificador.identificador_anterior",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio. El RUC que tenía al corregirlo; el de una persona natural (en el Perú empieza con 10) lleva su documento de identidad.",
+      "para": "Saber quién cambió el RUC del negocio, cuándo y cuál era, y no tomar por suyo lo que se consultó del anterior (RF-TAL-02).",
+      "plazo": {
+        "regla": "Mientras el negocio exista: es un libro, solo se anexa (BD-10)."
+      },
+      "al_olvidar": "No se vacía: olvidar a una persona no toca los datos de un negocio."
+    },
+    {
+      "columna": "control.correccion_del_identificador.identificador_nuevo",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio. El RUC que quedó al corregirlo; el de una persona natural (en el Perú empieza con 10) lleva su documento de identidad.",
+      "para": "Saber quién cambió el RUC del negocio, cuándo y cuál era, y no tomar por suyo lo que se consultó del anterior (RF-TAL-02).",
+      "plazo": {
+        "regla": "Mientras el negocio exista: es un libro, solo se anexa (BD-10)."
+      },
+      "al_olvidar": "No se vacía: olvidar a una persona no toca los datos de un negocio."
+    },
+    {
+      "columna": "control.cuenta.correo",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que entra. Lo da su proveedor (Google).",
+      "para": "Reconocer sus invitaciones y escribirle. No la identifica: la identifica control.proveedor_cuenta.",
+      "plazo": {
+        "regla": "Mientras la cuenta exista."
+      },
+      "al_olvidar": "Pasa a olvidado:<id> si nunca fue integrante de un negocio. Si tiene o tuvo una membresía (activa, suspendida o de baja), se conserva: los libros del negocio la nombran (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.cuenta.imagen",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que entra: la dirección de la foto que da su proveedor.",
+      "para": "Mostrar su foto en su cuenta.",
+      "plazo": {
+        "regla": "Mientras la cuenta exista."
+      },
+      "al_olvidar": "Se vacía si nunca fue integrante de un negocio; con una membresía se conserva (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.cuenta.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que entra. Lo da su proveedor (Google).",
+      "para": "Llamarla por su nombre y que su negocio sepa quién hizo qué.",
+      "plazo": {
+        "regla": "Mientras la cuenta exista."
+      },
+      "al_olvidar": "Se vacía si nunca fue integrante de un negocio; con una membresía se conserva, porque los libros del negocio la nombran (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.direccion_verificada.huella_de_la_direccion",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: sale de la dirección del local, que puede ser la casa de su dueña. Va firmada con el secreto de la base.",
+      "para": "Saber si la dirección que el equipo marcó sigue siendo la de hoy: si cambia, la marca deja de valer (RF-TAL-14).",
+      "plazo": {
+        "regla": "Solo se anexa: cada marca queda mientras el local exista (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía. Con el local olvidado de R21 se vacía y la marca lleva su fecha de olvido (plan de R21, fila 30)."
+    },
+    {
+      "columna": "control.mensaje_a_coddvisor.cuenta_id",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien le escribió a Coddvisor desde «Mi cuenta».",
+      "para": "Que el equipo que revisa sepa a quién responderle (su nombre y su correo) y contar el tope de mensajes del día.",
+      "plazo": {
+        "regla": "180 días desde que el equipo lo marca como respondido (talento.dias_de_mensajes_respondidos) o 365 desde que llegó, si nadie lo respondió (talento.dias_de_mensajes_sin_responder); lo vacía el trabajo anonimizar_vencidos."
+      },
+      "al_olvidar": "Se vacía (empleo.olvidar_persona_de), también si nadie lo respondió."
+    },
+    {
+      "columna": "control.mensaje_a_coddvisor.texto",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien le escribió a Coddvisor desde «Mi cuenta».",
+      "para": "Que el equipo que revisa lea lo que le escribieron y lo responda.",
+      "plazo": {
+        "regla": "180 días desde que el equipo lo marca como respondido (talento.dias_de_mensajes_respondidos) o 365 desde que llegó, si nadie lo respondió (talento.dias_de_mensajes_sin_responder); lo vacía el trabajo anonimizar_vencidos."
+      },
+      "al_olvidar": "Se vacía (empleo.olvidar_persona_de), también si nadie lo respondió."
+    },
+    {
+      "columna": "control.olvido.resumen",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que pidió que la olviden: es el SHA-256, sin secreto, del id de su cuenta.",
+      "para": "Volver a olvidarla si se restaura una copia de antes del olvido (RF-TAL-16). Una integrante olvidada conserva su cuenta con su nombre y su correo (identidad.olvidar_cuenta): quien lee control.olvido y control.cuenta, o tiene una copia, calcula la huella de cada cuenta y sabe quién pidió que la olviden y cuándo. Por eso es un dato personal, seudónimo.",
+      "plazo": {
+        "regla": "No se borra: la lista solo se anexa (BD-16) y tiene que durar más que la copia más vieja que todavía nombre a la persona."
+      },
+      "al_olvidar": "Es lo que deja el olvido: no se vacía. Nace solo cuando la persona lo pide; el olvido por perfil sin uso no la anota (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "control.padron_bloque.bits",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De quienes tienen RUC de persona natural: cada número lleva un documento de identidad. No es de ningún negocio.",
+      "para": "Revisar el RUC antes de publicar (RF-TAL-04): 2 bits por número, sin nombres ni direcciones.",
+      "plazo": {
+        "regla": "Se reemplaza con cada carga diaria del padrón de la SUNAT. En coddvisor-gestion la tabla existe y nada la llena."
+      },
+      "al_olvidar": "No se olvida por persona: es el padrón público de la SUNAT y se reemplaza con la carga siguiente."
+    },
+    {
+      "columna": "control.proveedor_cuenta.id_en_proveedor",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que entra: su identificador en Google (el sub).",
+      "para": "Reconocerla cuando vuelve a entrar, sin depender de su correo.",
+      "plazo": {
+        "regla": "Mientras la cuenta exista."
+      },
+      "al_olvidar": "Pasa a olvidado:<id> y la fila queda eliminado si nunca fue integrante de un negocio; con una membresía se conserva (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.reporte_contado_de_cuenta.cuenta_id",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien reportó un aviso pasado el tope del día, si había entrado.",
+      "para": "Contar su tope de reportes por día (talento.reportes_por_cuenta_al_dia). El equipo nunca la ve.",
+      "plazo": {
+        "regla": "Se vacía pasados 2 días de reportada, con el trabajo anonimizar_vencidos: el día que cuenta para su tope ya pasó."
+      },
+      "al_olvidar": "Se vacía (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "control.reporte_de_aviso.cuenta_id",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien reportó un aviso, si había entrado.",
+      "para": "Contar su tope de reportes por día (talento.reportes_por_cuenta_al_dia). El equipo nunca la ve.",
+      "plazo": {
+        "politica": "talento.dias_de_reportes",
+        "desde": "Que se resuelve el caso del reporte; la vacía el trabajo anonimizar_vencidos."
+      },
+      "al_olvidar": "Se vacía (empleo.olvidar_persona_de); el reporte queda en su caso sin la cuenta."
+    },
+    {
+      "columna": "control.segundo_paso.secreto_cifrado",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que anotó su app de códigos: el equipo de Coddvisor y quien da acceso en un negocio.",
+      "para": "Pedirle el código del segundo paso. Va cifrado con la llave del servidor, que no está en la base.",
+      "plazo": {
+        "regla": "Mientras la cuenta exista."
+      },
+      "al_olvidar": "Hoy no se vacía: identidad.olvidar_cuenta no lo toca. Sin la llave del servidor no sirve; por confirmar si se vacía al olvidar."
+    },
+    {
+      "columna": "control.sesion.agente",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona: el navegador con que abrió la sesión.",
+      "para": "Lo anota Better Auth al abrir la sesión (su userAgent). Ninguna pantalla de Talento lo muestra: por confirmar si hace falta guardarlo.",
+      "plazo": {
+        "regla": "Mientras la sesión exista: una sesión cerrada o vencida cambia de estado y no se borra (BD-10)."
+      },
+      "al_olvidar": "Se vacía en todas sus sesiones, también si fue integrante de un negocio (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.sesion.ultimo_uso_en",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona: cuándo usó la sesión por última vez.",
+      "para": "Cerrar la sesión del sistema de gestión que pasa un tiempo sin uso. Vacío en Talento.",
+      "plazo": {
+        "regla": "Mientras la sesión exista: una sesión cerrada o vencida no se borra (BD-10)."
+      },
+      "al_olvidar": "No se vacía. Si nunca fue integrante de un negocio, sus sesiones se cierran (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "empleo.aviso_publicado.distrito",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: el distrito de su local, que puede ser el de la casa de su dueña.",
+      "para": "Mostrar en el aviso público dónde queda el trabajo, sin la dirección.",
+      "plazo": {
+        "regla": "Mientras el aviso exista: un aviso cerrado deja de mostrarse y la fila no se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía: es del negocio, y olvidar a una persona no lo toca. El local olvidado de R21 cierra los avisos del negocio y su cara pública (plan de R21, fila 30)."
+    },
+    {
+      "columna": "empleo.aviso_publicado.nombre_publico",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: su nombre, copia de nucleo.tenant. Vacío si el RUC es de una persona natural.",
+      "para": "Mostrar en la ficha del aviso qué negocio ofrece el trabajo (RF-TAL-04).",
+      "plazo": {
+        "regla": "Mientras el aviso exista: un aviso cerrado deja de mostrarse y la fila no se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía: es del negocio, y olvidar a una persona no lo toca. El local olvidado de R21 cierra los avisos del negocio y su cara pública (plan de R21, fila 30)."
+    },
+    {
+      "columna": "empleo.aviso_publicado.razon_social",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: la razón social de su empresa, copia de nucleo.empresa. Vacía si el RUC es de una persona natural.",
+      "para": "Mostrar en la ficha del aviso, debajo del nombre que escribió el negocio, a nombre de qué empresa está su RUC (RF-TAL-04).",
+      "plazo": {
+        "regla": "Mientras el aviso exista: un aviso cerrado deja de mostrarse y la fila no se borra (BD-10)."
+      },
+      "al_olvidar": "No se vacía: es de una empresa, no de una persona, y olvidar a una persona no toca los datos de un negocio."
+    },
+    {
+      "columna": "empleo.direccion_de_aviso.palabras",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: el puesto y el distrito del primer día en que se publicó el aviso, solo lo que puede viajar.",
+      "para": "Que la dirección del aviso se pueda leer (talento.coddvisor.com/aviso/<palabras>-<código>). Se busca solo por el código (RF-TAL-31).",
+      "plazo": {
+        "regla": "No cambia mientras el aviso exista (RF-TAL-31)."
+      },
+      "al_olvidar": "Hoy no se vacía. Con el local olvidado de R21 se vacían las palabras de todo aviso del negocio, y el enlace sigue abriendo por su código (plan de R21, decisión 17 y fila 30)."
+    },
+    {
+      "columna": "empleo.mensaje.texto",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien escribió en la conversación de una postulación: la persona que postula o el negocio.",
+      "para": "La conversación entre la persona y el negocio sobre una postulación (RF-TAL-13).",
+      "plazo": {
+        "politica": "talento.dias_para_anonimizar_postulacion",
+        "desde": "Que el aviso venció o se cerró: el trabajo anonimizar_vencidos vacía la postulación."
+      },
+      "al_olvidar": "Se vacía al retirar la postulación y al olvidar a la persona (empleo.vaciar_postulacion)."
+    },
+    {
+      "columna": "empleo.operacion.huella",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio que hizo la operación. La de escribir un mensaje lleva el texto que le escribió a la persona; la de responder o proponer una entrevista, lo que decidió sobre su postulación.",
+      "para": "Que repetir una operación con el mismo op_id no la haga dos veces, y que el mismo op_id con otros datos se rechace (CV051). Es el SHA-256 sin secreto de lo pedido (empleo.huella): firmarla con el secreto de la base, como identidad.huella, queda para su propia solicitud (plan de R21, decisión 12).",
+      "plazo": {
+        "regla": "Mientras el negocio exista: nada se borra (BD-10). La de un mensaje a la persona, hasta que su postulación se vacía (talento.dias_para_anonimizar_postulacion después de que el aviso venció o se cerró, o antes si la persona retira la postulación o pide que la olviden)."
+      },
+      "al_olvidar": "La de un mensaje que el negocio le escribió se vacía con su postulación (empleo.vaciar_postulacion). Las demás siguen: lo que piden es del negocio."
+    },
+    {
+      "columna": "empleo.operacion_de_persona.huella",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo: el SHA-256, sin secreto, de lo que pidió (su perfil con el celular y la fecha de nacimiento, su postulación, sus mensajes).",
+      "para": "Que repetir una operación con el mismo op_id no la haga dos veces, y que el mismo op_id con otros datos se rechace (CV051).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía con su resultado, y la fila queda eliminado y sin la cuenta (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.celular",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Que un negocio la llame, solo con una entrevista aceptada (RF-TAL-11).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.distrito",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo: el distrito donde vive.",
+      "para": "Que el negocio sepa de dónde es quien postula.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.experiencia",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Contar su experiencia a los negocios donde postula.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.fecha_nacimiento",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Saber si cumple la edad mínima (talento.edad_minima). Nunca se copia ni la ve un negocio.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Presentarse a los negocios donde postula.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.oficios",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Decir qué oficios busca, del catálogo empleo.oficio.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.presentacion",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Lo que cuenta de sí a los negocios donde postula.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.postulacion.celular_enviado",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que postuló: el celular que envió.",
+      "para": "Que el negocio la llame después de una entrevista aceptada (RF-TAL-11). Ninguna puerta lo entrega antes.",
+      "plazo": {
+        "politica": "talento.dias_para_anonimizar_postulacion",
+        "desde": "Que el aviso venció o se cerró: el trabajo anonimizar_vencidos vacía la postulación."
+      },
+      "al_olvidar": "Se vacía al retirar la postulación y al olvidar a la persona (empleo.vaciar_postulacion)."
+    },
+    {
+      "columna": "empleo.postulacion.copia",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que postuló: lo que envió (nombre, distrito, oficios, experiencia y presentación). Nunca la fecha de nacimiento.",
+      "para": "Que el negocio vea la postulación como se envió.",
+      "plazo": {
+        "politica": "talento.dias_para_anonimizar_postulacion",
+        "desde": "Que el aviso venció o se cerró: el trabajo anonimizar_vencidos vacía la postulación."
+      },
+      "al_olvidar": "Se vacía al retirar la postulación y al olvidar a la persona (empleo.vaciar_postulacion)."
+    },
+    {
+      "columna": "identidad.invitacion.correo",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona invitada a un negocio.",
+      "para": "Mandarle la invitación y reconocerla cuando entra a aceptarla.",
+      "plazo": {
+        "regla": "Solo mientras la invitación está pendiente (se acepta durante 7 días): se vacía al aceptarla, cancelarla o vencer."
+      },
+      "al_olvidar": "La invitación pendiente vence y su correo se vacía, con su alta permitida y la huella de invitar (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "identidad.operacion.huella",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De quien pidió una operación del negocio. La de invitar lleva el correo invitado; la de agregar un local, su dirección.",
+      "para": "Que repetir una operación con el mismo op_id no la haga dos veces, y que el mismo op_id con otros datos se rechace (CV051). Va firmada con el secreto de la base (identidad.huella).",
+      "plazo": {
+        "regla": "Mientras el negocio exista: nada se borra (BD-10). La de invitar deja de llevar el correo al aceptar, cancelar o vencer la invitación."
+      },
+      "al_olvidar": "La de invitar pasa a la huella sin el correo (identidad.olvidar_correo_de_invitacion). La de agregar un local sigue con su dirección hasta que llegue el local olvidado de R21 (plan de R21, fila 29)."
+    },
+    {
+      "columna": "nucleo.empresa.identificador_tributario",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. El RUC de una persona natural (en el Perú empieza con 10) lleva su documento de identidad.",
+      "para": "Revisar el RUC en el padrón antes de publicar (RF-TAL-04) y que un RUC sea un solo negocio.",
+      "plazo": {
+        "regla": "Mientras el negocio exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "No se vacía: olvidar a una persona no toca los datos de un negocio, y un RUC es un solo negocio."
+    },
+    {
+      "columna": "nucleo.empresa.razon_social",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. En una persona natural es su nombre: en la base de Talento queda vacía.",
+      "para": "Decir a nombre de quién está el RUC: en la ficha pública del aviso y al equipo que revisa el primero (RF-TAL-04, RF-TAL-06). La carga del padrón guarda solo la de una empresa.",
+      "plazo": {
+        "regla": "Mientras el negocio exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "No se vacía: olvidar a una persona no toca los datos de un negocio."
+    },
+    {
+      "columna": "nucleo.establecimiento.direccion",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. El local de una microempresa suele ser la casa de su dueña.",
+      "para": "Saber dónde queda el local, para la entrevista en el local y para que el equipo marque la dirección (control.direccion_verificada). Nunca sale en lo público.",
+      "plazo": {
+        "regla": "Mientras el local exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía. Borrarla cuando la única persona de un negocio pide que la olviden llega con R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+    },
+    {
+      "columna": "nucleo.establecimiento.distrito",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. Junto con la dirección, dice dónde vive la persona si el local es su casa.",
+      "para": "Lo público muestra el distrito, nunca la dirección: un aviso lo copia (empleo.aviso_publicado.distrito).",
+      "plazo": {
+        "regla": "Mientras el local exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía. Se vacía con la dirección del local, cuando llegue R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+    },
+    {
+      "columna": "nucleo.establecimiento.division_territorial",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. Junto con la dirección, dice dónde vive la persona si el local es su casa.",
+      "para": "El código del distrito (el ubigeo en el Perú), elegido del catálogo del país; de él sale el nombre del distrito.",
+      "plazo": {
+        "regla": "Mientras el local exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía. Se vacía con la dirección del local, cuando llegue R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+    },
+    {
+      "columna": "nucleo.establecimiento.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. El local de una microempresa suele llevar el nombre de su dueña, como la razón social de una persona natural.",
+      "para": "Que el dueño reconozca su local. Lo ven también la persona citada a una entrevista en el local, junto con la dirección (empleo.mi_entrevista), y el equipo que revisa la dirección de un aviso (empleo.leer_caso). La ficha pública del aviso no lo muestra.",
+      "plazo": {
+        "regla": "Mientras el local exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía. Se vacía con la dirección del local, cuando llegue el local olvidado de R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+    },
+    {
+      "columna": "nucleo.tenant.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. Si su dueña es una persona natural, suele ser su propio nombre.",
+      "para": "Que la dueña y su equipo reconozcan su negocio. La ficha pública de un aviso lo copia (empleo.aviso_publicado.nombre_publico), salvo si el RUC es de una persona natural.",
+      "plazo": {
+        "regla": "Mientras el negocio exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "No se vacía: olvidar a una persona (empleo.olvidar_persona_de) no toca los datos de un negocio. Vaciar los datos de un negocio no está construido en el monorepo: por confirmar cuándo."
+    }
+  ],
+  "lugares": [
+    {
+      "lugar": "La base de Talento (coddvisor-talento-comunidad)",
+      "que": "Las columnas de «tablas» que nombran esta base: las cuentas, los negocios y sus locales, los perfiles, las postulaciones y lo anotado.",
+      "para": "Guardar lo de Talento y de las cuentas.",
+      "plazo": {
+        "regla": "El de cada columna, en «tablas»."
+      },
+      "pais": "Brasil (São Paulo)",
+      "empresa": "Supabase",
+      "encendido": true,
+      "archivo": "aplicaciones/servidor/src/despliegue/region.ts",
+      "base": "coddvisor-talento-comunidad",
+      "region": "sa-east-1"
+    },
+    {
+      "lugar": "La base del ERP (coddvisor-gestion)",
+      "que": "Las columnas de «tablas» que nombran esta base: las cuentas, los negocios y sus locales.",
+      "para": "Guardar lo del sistema de gestión, aparte de Talento.",
+      "plazo": {
+        "regla": "El de cada columna, en «tablas»."
+      },
+      "pais": "Por confirmar: el proyecto todavía no existe",
+      "empresa": "Supabase",
+      "encendido": false,
+      "condicion": "Se crea en el paso 11 de arquitectura/propuestas/bases-por-producto.md. Hasta entonces vive solo en las pruebas.",
+      "archivo": "paquetes/base/bases.ts",
+      "base": "coddvisor-gestion"
+    },
+    {
+      "lugar": "La puerta de Cloudflare (el Worker coddvisor-talento)",
+      "que": "Todo lo que viaja entre el navegador y el servidor. La cabecera de un aviso se guarda en el borde, por su código; el registro del Worker anota solo cuando falla.",
+      "para": "Publicar la web de Talento y pasar /api a la función de Supabase.",
+      "plazo": {
+        "regla": "La caché del borde, 60 segundos. El registro del Worker, cuando falla: por confirmar cuánto lo guarda Cloudflare y si suma la dirección del pedido."
+      },
+      "pais": "Estados Unidos, con su red en muchos países",
+      "empresa": "Cloudflare",
+      "encendido": true,
+      "archivo": "sistema/herramientas/repartidor/despliegue.ts"
+    },
+    {
+      "lugar": "Entrar con Google",
+      "que": "Que la persona entró a Talento. A Coddvisor le entrega su identificador de Google, su correo, su nombre y su foto; Coddvisor no guarda ningún token de Google.",
+      "para": "Que la persona entre sin otra contraseña.",
+      "plazo": {
+        "regla": "Lo que Google guarde de la cuenta de la persona: lo decide ella con Google."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "Google",
+      "encendido": true,
+      "archivo": "modulos/identidad/servidor/autenticacion.ts"
+    },
+    {
+      "lugar": "La copia diaria de Supabase",
+      "que": "La base de Talento entera, también el esquema auth.",
+      "para": "Restaurar la base en su lugar si algo sale mal. Nadie la comprobó restaurándola.",
+      "plazo": {
+        "regla": "7 días, por el plan Pro de Supabase. Una persona olvidada sigue en ella hasta que sale."
+      },
+      "pais": "Brasil (São Paulo), por confirmar: la guarda Supabase con su proyecto",
+      "empresa": "Supabase",
+      "encendido": true,
+      "archivo": "aplicaciones/servidor/supabase/LEEME.md"
+    },
+    {
+      "lugar": "La copia de cada noche (Copias de respaldo)",
+      "que": "La base de Talento entera, cifrada con age, en el repositorio privado coddvisor-copias, también el esquema auth; sin el padrón ni el reloj de los trabajos. El mismo flujo copia las bases del sistema y del sitio, que también siguen apagadas.",
+      "para": "Restaurar la base aunque se pierda la cuenta de Supabase.",
+      "plazo": {
+        "regla": "Unos 57 días mientras salgan cada noche: cada copia se destruye en la primera corrida buena después de cumplir 56 días, las 4 más nuevas se quedan siempre, y si dejan de salir no se destruye ninguna hasta que salga una buena. Una persona olvidada sigue en ellas hasta que salen."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": false,
+      "condicion": "Se enciende cuando un administrador contrate el plan Team de GitHub (decisión 13 del plan de R21): el acuerdo de protección de datos de GitHub cubre el plan Team y no el gratuito. Antes de cargar su conexión se apaga el registro abierto de Supabase Auth. Es el paso 2 de la guía del administrador (aplicaciones/servidor/supabase/LEEME.md).",
+      "archivo": "sistema/herramientas/copias/configuracion.mjs",
+      "flujo": "copias-de-respaldo.yml",
+      "ve_datos_personales": true
+    },
+    {
+      "lugar": "El esquema auth de Supabase Auth",
+      "que": "auth.users y lo que Supabase Auth guarda de quien se registra: su correo, sus fechas y, en auth.audit_log_entries, su IP en cada alta, entrada y salida. Talento no lo usa: entra por su propio servidor (control.cuenta).",
+      "para": "Nada de Talento: viene con todo proyecto de Supabase.",
+      "plazo": {
+        "regla": "Mientras el proyecto exista. La copia diaria y la de cada noche lo llevan."
+      },
+      "pais": "Brasil (São Paulo)",
+      "empresa": "Supabase",
+      "encendido": true,
+      "condicion": "Queda vacío de extraños solo con el registro abierto de Supabase Auth apagado (Allow new users to sign up): con él encendido, cualquiera con la llave pública suma su correo. Se apaga antes de encender la copia de cada noche (paso 2 de la guía del administrador).",
+      "archivo": "sistema/herramientas/copias/LEEME.md"
+    },
+    {
+      "lugar": "El registro de Supabase (la función, la base y la pasarela)",
+      "que": "Lo que el servidor anota al fallar (el nombre y el código del error, nunca su mensaje ni sus datos) y lo que Supabase anota de cada pedido, también su dirección: /aviso/<palabras>-<código> y /api/talento/publico/cabeceras/{referencia} llevan las palabras del enlace de un aviso. La puerta le pasa a la función la IP de la persona (x-coddvisor-ip) y los encabezados de su navegador; falta confirmar en el panel si el registro de la función los guarda.",
+      "para": "Saber qué falló y cuándo.",
+      "plazo": {
+        "regla": "Según el plan y el país: por confirmar. Olvidar a una persona no llega ahí."
+      },
+      "pais": "Brasil (São Paulo), por confirmar: lo guarda Supabase con su proyecto",
+      "empresa": "Supabase",
+      "encendido": true,
+      "archivo": "modulos/identidad/servidor/registro.ts"
+    },
+    {
+      "lugar": "El registro de las corridas de GitHub",
+      "que": "Lo que cada corrida de un flujo escribe en su registro y en sus artefactos. Los flujos que se conectan a una base no escriben datos de personas en él.",
+      "para": "Saber qué hizo cada corrida y por qué falló.",
+      "plazo": {
+        "regla": "Lo que GitHub guarda los registros y los artefactos: por confirmar (90 días si nadie lo cambió)."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": true,
+      "archivo": "aplicaciones/servidor/pruebas/fugas-de-preparar.test.ts"
+    },
+    {
+      "lugar": "El buzón del equipo (equipo@coddvisor.com)",
+      "que": "Los correos que una persona o un negocio le escribe al equipo, con lo que cuenten en ellos.",
+      "para": "Atender preguntas y pedidos sobre sus datos.",
+      "plazo": {
+        "regla": "Por confirmar: no hay una regla escrita de cuánto se guardan."
+      },
+      "pais": "Por confirmar (el registro mx.zoho.com suele ser su centro de Estados Unidos)",
+      "empresa": "Zoho",
+      "encendido": true,
+      "archivo": "arquitectura/propuestas/datos-personales.md"
+    },
+    {
+      "lugar": "El aislamiento en la base de Talento",
+      "que": "Se conecta a la base de Talento y lee los dos primeros negocios reales en una máquina de GitHub. Siembra dentro de una transacción que se deshace.",
+      "para": "Probar que un negocio no ve lo de otro en la base real.",
+      "plazo": {
+        "regla": "Lo que dura la corrida: la máquina se borra al terminar."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": true,
+      "archivo": "herramientas/aislamiento-talento.test.ts",
+      "flujo": "aislamiento-talento.yml",
+      "ve_datos_personales": true,
+      "condicion": "Solo a mano, desde main. No se lanza contra la base real hasta que un administrador contrate el plan Team de GitHub (decisión 13 del plan de R21): es la condición del 29-nov-2026 para mandar datos a GitHub."
+    },
+    {
+      "lugar": "Las migraciones de Talento",
+      "que": "La conexión de migrar de la base de Talento: aplica las migraciones nuevas. No lee filas de personas.",
+      "para": "Llevar las migraciones a la base real sin que nadie ejecute SQL a mano.",
+      "plazo": {
+        "regla": "Lo que dura la corrida: la máquina se borra al terminar."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": true,
+      "archivo": "herramientas/migraciones-talento.test.ts",
+      "flujo": "migraciones-talento.yml",
+      "ve_datos_personales": false
+    },
+    {
+      "lugar": "La preparación de la base de Talento",
+      "que": "La conexión de migrar de la base de Talento y los correos de las cuentas del equipo (TALENTO_CUENTAS_INVITADAS y TALENTO_CORREO_COLA), que crea en la base.",
+      "para": "Crear los roles de la base y dejar entrar al equipo.",
+      "plazo": {
+        "regla": "En la máquina, lo que dura la corrida: se borra al terminar. Los correos quedan además en los secretos del repositorio (TALENTO_CUENTAS_INVITADAS y TALENTO_CORREO_COLA) hasta que un administrador los cambie: olvidar a una persona no llega ahí, y hay que cambiarlos a mano."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": true,
+      "archivo": "herramientas/preparar-talento.test.ts",
+      "flujo": "preparar-talento.yml",
+      "ve_datos_personales": true
+    },
+    {
+      "lugar": "La carga del padrón de la SUNAT",
+      "que": "El padrón público de la SUNAT, leído en flujo en la máquina sin escribirlo en disco: un RUC de persona natural lleva su documento. También lee los RUC de las empresas que tienen negocio en Talento, para buscar su razón social; nunca uno de persona natural. Lo carga en la base de Talento.",
+      "para": "Revisar el RUC antes de publicar y mostrar la razón social de la empresa (RF-TAL-04).",
+      "plazo": {
+        "regla": "Lo que dura la corrida: la máquina se borra al terminar."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": true,
+      "archivo": "herramientas/padron-sunat.test.ts",
+      "flujo": "padron-sunat.yml",
+      "ve_datos_personales": true
+    },
+    {
+      "lugar": "Las migraciones del sistema",
+      "que": "La base coddvisor-sistema, fuera de alcance de este inventario (arquitectura/propuestas/datos-personales.md): la conexión de migrar, para aplicar sus migraciones nuevas. No lee filas de personas.",
+      "para": "Llevar las migraciones a la base real sin que nadie ejecute SQL a mano.",
+      "plazo": {
+        "regla": "Lo que dura la corrida: la máquina se borra al terminar."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": true,
+      "archivo": ".github/workflows/migraciones.yml",
+      "flujo": "migraciones.yml",
+      "ve_datos_personales": false
+    },
+    {
+      "lugar": "El despliegue de la función del sistema",
+      "que": "La base coddvisor-sistema, fuera de alcance de este inventario (arquitectura/propuestas/datos-personales.md): la conexión de migrar, para aplicar lo que falte antes de desplegar la función «servicio». No lee filas de personas.",
+      "para": "Desplegar la función que atiende la comunidad.",
+      "plazo": {
+        "regla": "Lo que dura la corrida: la máquina se borra al terminar."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": true,
+      "archivo": ".github/workflows/desplegar-servicio.yml",
+      "flujo": "desplegar-servicio.yml",
+      "ve_datos_personales": false
+    },
+    {
+      "lugar": "La contraseña de la entrada del sistema",
+      "que": "La base coddvisor-sistema, fuera de alcance de este inventario (arquitectura/propuestas/datos-personales.md): la conexión de migrar, para ponerle una contraseña nueva al rol de entrada. No lee filas de personas.",
+      "para": "Cambiar la contraseña del rol de entrada sin que nadie la vea.",
+      "plazo": {
+        "regla": "Lo que dura la corrida: la máquina se borra al terminar."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": true,
+      "archivo": "sistema/herramientas/migrador/CLAVE-DE-ENTRADA.md",
+      "flujo": "clave-de-entrada.yml",
+      "ve_datos_personales": false
+    },
+    {
+      "lugar": "La llave del portero del sistema",
+      "que": "La base coddvisor-sistema, fuera de alcance de este inventario (arquitectura/propuestas/datos-personales.md): la conexión de migrar, para crear o retirar una llave del portero. No lee filas de personas.",
+      "para": "Cambiar la llave del portero sin escribirla en el registro.",
+      "plazo": {
+        "regla": "Lo que dura la corrida: la máquina se borra al terminar."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": true,
+      "archivo": "sistema/herramientas/migrador/LEEME.md",
+      "flujo": "llave-del-portero.yml",
+      "ve_datos_personales": false
+    }
+  ]
+}

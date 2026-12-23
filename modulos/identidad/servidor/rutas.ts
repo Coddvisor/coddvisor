@@ -3,6 +3,7 @@
 // integrantes. Cada una, en una transacción que abre el portero; lo ajeno
 // responde 404, nunca 403.
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import type { Handler } from "hono";
 import { CuentaActual } from "../contratos/cuenta.ts";
 import type { ReglasDeIdentificadorPorPais } from "../contratos/identificador.ts";
 import { AbrirNegocio, ElegirNegocio, MiNegocio, NegocioAbierto } from "../contratos/negocio.ts";
@@ -20,6 +21,7 @@ import {
   rutasDeIntegrantes,
   SinMembresia,
 } from "./rutas-de-integrantes.ts";
+import { negociosDeLaCuenta } from "./rutas-de-la-sesion.ts";
 import {
   cifrar,
   descifrar,
@@ -27,7 +29,7 @@ import {
   pasoDelCodigo,
   secretoNuevo,
 } from "./segundo-paso.ts";
-import { lectorConSuNegocio, unicoNegocio } from "./unico-negocio.ts";
+import { elUnico, lectorConSuNegocio } from "./unico-negocio.ts";
 
 /**
  * Lo que la aplicación hace cuando una cuenta abre, elige o acepta entrar a un
@@ -83,19 +85,60 @@ export function entrarAlUnicoEsperaOtroPedido(e: unknown): boolean {
   return falloDeIdentidad(e) !== null || seRepite(e);
 }
 
-/** La sesión de Better Auth del pedido: la cuenta, el id de la sesión y el negocio activo. */
+async function leerLaSesion(auth: Autenticacion, headers: Headers) {
+  const s = await auth.api.getSession({ headers });
+  if (!s) return null;
+  const negocioActivo = (s.session as { negocioActivo?: string | null }).negocioActivo ?? null;
+  return {
+    cuenta: s.user.id,
+    usuario: s.user,
+    sesion: s.session.id,
+    token: s.session.token,
+    negocioActivo,
+  };
+}
+type Lectura = ReturnType<typeof leerLaSesion>;
+
+/**
+ * Lo leído en cada pedido, aparte por cada aplicación (su Better Auth). Cuelga
+ * de los encabezados del pedido, que son un objeto suyo y de nadie más: nada
+ * pasa a otro pedido ni a otra persona, y se va con él. Quien cambie el pedido
+ * por otro (el tope del cuerpo lo hace si llega sin su largo) va antes de la
+ * primera lectura.
+ */
+const leidas = new WeakMap<Autenticacion, WeakMap<Headers, Lectura>>();
+
+/**
+ * La sesión de Better Auth del pedido: la cuenta, el id de la sesión y el
+ * negocio activo. Se lee una sola vez por pedido, aunque la aplicación tenga
+ * varios lectores (plan de R24, decisión 5): lo que se comprobó y lo que se
+ * guarda usan el mismo negocio, también si en otra pestaña cambió entretanto.
+ * Una lectura que falló no se recuerda.
+ */
 export function lectorDeSesion(auth: Autenticacion) {
-  return async (headers: Headers) => {
-    const s = await auth.api.getSession({ headers });
-    if (!s) return null;
-    const negocioActivo = (s.session as { negocioActivo?: string | null }).negocioActivo ?? null;
-    return {
-      cuenta: s.user.id,
-      usuario: s.user,
-      sesion: s.session.id,
-      token: s.session.token,
-      negocioActivo,
-    };
+  return (headers: Headers): Lectura => {
+    const deLaApp = leidas.get(auth) ?? new WeakMap<Headers, Lectura>();
+    leidas.set(auth, deLaApp);
+    const ya = deLaApp.get(headers);
+    if (ya) return ya;
+    const lectura = leerLaSesion(auth, headers);
+    deLaApp.set(headers, lectura);
+    lectura.catch(() => deLaApp.delete(headers));
+    return lectura;
+  };
+}
+
+/** Después de cambiar la sesión, lo leído antes en el mismo pedido ya no vale. */
+const olvidarLoLeido = (auth: Autenticacion, headers: Headers) => leidas.get(auth)?.delete(headers);
+
+/** Las rutas de Better Auth (/api/auth/*): entrar y salir cambian la sesión del pedido. */
+export function atenderLaEntrada(auth: Autenticacion): Handler {
+  return async (c) => {
+    try {
+      return await auth.handler(c.req.raw);
+    } finally {
+      olvidarLoLeido(auth, c.req.raw.headers);
+    }
   };
 }
 
@@ -139,7 +182,9 @@ const rutaAbrirNegocio = createRoute({
     400: problema("Datos inválidos"),
     401: problema("Sin sesión"),
     404: problema("La cuenta no está activa, o el negocio de ese op_id ya no es suyo"),
-    409: problema("Ese identificador tributario ya tiene un negocio activo en su país"),
+    409: problema(
+      "Ese identificador tributario ya tiene un negocio activo en su país, o la cuenta ya abrió los negocios de su tope (lo dice la clave)",
+    ),
     422: problema(
       "El identificador tributario no pasa la regla de su país (detalle: el campo), o el país no tiene regla",
     ),
@@ -259,9 +304,13 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     await d.alEntrarAlNegocio?.(tx);
     return true;
   };
-  const anotarNegocioActivo = async (token: string, negocioActivo: string) => {
+  const anotarNegocioActivo = async (headers: Headers, token: string, negocioActivo: string) => {
     const contexto = await d.auth.$context;
-    await contexto.internalAdapter.updateSession(token, { negocioActivo });
+    try {
+      await contexto.internalAdapter.updateSession(token, { negocioActivo });
+    } finally {
+      olvidarLoLeido(d.auth, headers);
+    }
   };
 
   /**
@@ -289,28 +338,39 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     return fila?.negocioActivo ?? null;
   };
   /**
-   * Entra al único negocio de la cuenta y lo anota en su sesión; null si no
-   * pudo. Es la única lectura que escribe (un GET no pasa por
-   * la comprobación de origen): solo llena una sesión vacía con un negocio de
-   * la propia persona. Si se cruza con otra operación, la cuenta responde
-   * igual, sin negocio, y el pedido siguiente lo intenta otra vez.
+   * Entra al único negocio de la cuenta y lo anota en su sesión. Es la única
+   * lectura que escribe (un GET no pasa por la comprobación de origen): solo
+   * llena una sesión vacía con un negocio de la propia persona. Si no pudo, la
+   * cuenta responde igual, sin negocio, y dice por qué: si se cruzó con otra
+   * operación, sigue siendo integrante y el pedido siguiente lo intenta otra
+   * vez; si le dieron de baja desde que se leyó la lista, ya no lo es.
    */
   const entrarAlUnico = async (
+    headers: Headers,
     token: string,
     cuenta: string,
     negocio: string,
-  ): Promise<string | null> => {
+  ): Promise<{ negocioActivo: string | null; trabajaEnAlguno: boolean }> => {
     try {
-      if (!(await d.base.enTransaccion((tx) => entrar(tx, cuenta, negocio)))) return null;
-      return await anotarSiSigueSinNegocio(token, negocio);
+      if (!(await d.base.enTransaccion((tx) => entrar(tx, cuenta, negocio))))
+        throw new SinMembresia();
+      return {
+        negocioActivo: await anotarSiSigueSinNegocio(token, negocio),
+        trabajaEnAlguno: true,
+      };
     } catch (e) {
       // La cuenta responde igual, sin negocio, pero la base lenta queda
       // anotada como cualquier otra falla: si no, quien cuenta las fallas por
       // el registro no la vería.
       if (seRepite(e))
         console.warn(`${PREFIJO_DEL_REGISTRO} entrar al único negocio: ${resumenDelFallo(e)}`);
-      if (entrarAlUnicoEsperaOtroPedido(e)) return null;
-      throw e;
+      if (!entrarAlUnicoEsperaOtroPedido(e)) throw e;
+      return {
+        negocioActivo: null,
+        trabajaEnAlguno: (e as { code?: unknown }).code !== "CV090",
+      };
+    } finally {
+      olvidarLoLeido(d.auth, headers);
     }
   };
 
@@ -327,20 +387,26 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       const falta = d.entraASuUnicoNegocio && s.negocioActivo === null;
       return {
         partesDelEquipo: fila?.partes ?? [],
-        unico: falta ? await unicoNegocio(tx) : null,
+        negocios: falta ? await negociosDeLaCuenta(tx) : [],
       };
     });
     if (!abierta)
       return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
-    const negocioActivo = abierta.unico
-      ? await entrarAlUnico(s.token, s.cuenta.id, abierta.unico)
-      : s.negocioActivo;
+    const unico = elUnico(abierta.negocios);
+    const { negocioActivo, trabajaEnAlguno } = unico
+      ? await entrarAlUnico(c.req.raw.headers, s.token, s.cuenta.id, unico)
+      : { negocioActivo: s.negocioActivo, trabajaEnAlguno: abierta.negocios.length > 0 };
     return c.json(
       {
         id: s.cuenta.id,
         nombre: s.cuenta.name,
         correo: s.cuenta.email,
         negocioActivo,
+        // También si iba a entrar al único y se cruzó con otra operación: quien
+        // trabaja en alguno nunca se queda como si no tuviera ninguno (R24).
+        ...(d.entraASuUnicoNegocio
+          ? { negocioPorElegir: negocioActivo === null && trabajaEnAlguno }
+          : {}),
         partesDelEquipo: abierta.partesDelEquipo,
       },
       200,
@@ -376,7 +442,10 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         ...escrito,
         empresa: { ...escrito.empresa, identificadorTributario: revision.identificador },
       };
-      type Resultado = { negocioId: string } | { estado: 400 | 404 | 409 | 503 };
+      type Resultado =
+        | { negocioId: string }
+        | { estado: 400 | 404 | 409 | 503 }
+        | { estado: "tope" };
       const resultado: Resultado = await d.base
         .enTransaccion(async (tx): Promise<Resultado> => {
           if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return { estado: 404 };
@@ -410,6 +479,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
           if (codigo === "CV037" || codigo === "CV073" || codigo === "CV090")
             return { estado: 404 };
           if (codigo === "CV038") return { estado: 400 };
+          // CV113: la cuenta ya abrió los negocios de su tope (RF-TAL-02).
+          if (codigo === "CV113") return { estado: "tope" };
           // CV095: un RUC, un negocio. Otra cuenta ya tiene un negocio activo con
           // ese identificador en el país: 409, sin decir de quién es.
           if (codigo === "CV095") return { estado: 409 };
@@ -428,6 +499,12 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
           throw e;
         });
       if ("estado" in resultado) {
+        if (resultado.estado === "tope")
+          return c.json(
+            cuerpoDeProblema(409, "identidad.errores.tope_de_negocios"),
+            409,
+            PROBLEM_JSON,
+          );
         if (resultado.estado === 503)
           return c.json(
             cuerpoDeProblema(503, "identidad.errores.intente_de_nuevo"),
@@ -449,7 +526,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
       }
       const { negocioId } = resultado;
-      await anotarNegocioActivo(s.token, negocioId);
+      await anotarNegocioActivo(c.req.raw.headers, s.token, negocioId);
       return c.json({ negocioId }, 201);
     });
 
@@ -468,7 +545,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         throw e;
       });
     if (fallo) return respuestaDeProblema(fallo.status, fallo.clave) as never;
-    await anotarNegocioActivo(s.token, negocioId);
+    await anotarNegocioActivo(c.req.raw.headers, s.token, negocioId);
     return c.json({ negocioId }, 200);
   });
 

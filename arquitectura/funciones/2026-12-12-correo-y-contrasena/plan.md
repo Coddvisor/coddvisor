@@ -42,10 +42,9 @@ Lo aprueba quien una esa solicitud; el `Aprobó:` de arriba es de lo demás.
 
   Ya no usa su bandeja, su trabajo de envío, su ruta de avisos ni su pestaña del equipo.
   (Cambio del 22-dic-2026.)
-- **«Abrir y cerrar la caja»:** las pruebas del servidor del sistema corren hoy sobre la
-  base pública, que no va a tener estas tablas. Su T9 las pasa a la del ERP. Si T15 llega
-  antes, lo hace ella, en su propio commit. También lo espera la T21 de «La web arranca»:
-  conviene una solicitud aparte que solo ordene eso.
+- **Ya no espera a «Abrir y cerrar la caja»:** las pruebas del servidor del sistema corren
+  sobre la base del ERP, la que va a tener estas tablas, desde el 23-dic-2026. Lo hizo una
+  solicitud aparte que solo ordena, la 690, y sirve también a la T21 de «La web arranca».
 
 Nada de esto se publica: llevarlo a app.coddvisor.com es de «La web se publica sola».
 
@@ -84,8 +83,8 @@ Lo que se encontró en el código, y que el plan resuelve:
 Desde el 20-dic-2026 son dos bases (`../../propuestas/bases-por-producto.md`): la
 pública `coddvisor-talento-comunidad`, que es el registro de las cuentas, y la del ERP,
 `coddvisor-gestion`, con una copia numerada de sus negocios y su gente, la ficha. La
-contraseña es la única forma de entrar que usa solo el ERP, porque Talento entra solo con
-Google (RF-NEG-01), y **vive solo en la base del ERP** (decisión 19). (Cambio del
+contraseña es la única forma de entrar que usa solo el ERP, porque a Talento se entra con
+Google o con un código al correo, sin contraseña (RF-TAL-55; cambio del 23-dic-2026, R47), y **vive solo en la base del ERP** (decisión 19). (Cambio del
 22-dic-2026, paso 8, con la respuesta a la pregunta de «Dudas».)
 
 | Qué | Base | Carpeta de `paquetes/base/` |
@@ -117,9 +116,9 @@ tablas en lo común, una función que cierra sesiones y una que cuenta entradas 
 regla 6 en las dos carpetas; sin el cambio, se frenan. Y sin los cuatro permisos, las
 puertas y el trabajo responden «permission denied». Hay que ajustar además dos pruebas: la que
 fija lo que dice `DERIVA_PERMITIDA`, y `paquetes/base/pruebas/retiro-de-talento.test.ts`,
-que hoy exige que la base del ERP no tenga tablas, funciones, registros ni filas que la
-pública no tenga. Esta última la ajusta la primera migración propia del ERP, de este plan o
-de otro.
+que ese día exigía que la base del ERP no tuviera tablas, funciones, registros ni filas que
+la pública no tenga. Esta última ya está ajustada (solicitud 690, 23-dic-2026): deja pasar
+de más solo lo que `destinos.ts` dice que es del ERP.
 
 **Lo que no cabe en una transacción:**
 
@@ -606,7 +605,11 @@ correo probado.**
   paso 11: el servidor de trabajos de Talento no tiene, ni debe tener, una conexión a
   esta base.
 
-**15. Talento no cambia, y la base lo hace cumplir.**
+**15. Talento no tiene contraseña, y la base lo hace cumplir.** (Cambio del 23-dic-2026,
+R47 de Talento: antes decía «Talento no cambia». Desde esa ronda, a Talento se entra
+también con un código al correo, sin contraseña. Lo que las dos entradas comparten,
+`paquetes/correo`, los componentes y `control.sesion.entro_con`, lo escribe la que llegue
+primero: `../../talento/rondas/r47-entrar-con-el-correo/plan.md`.)
 - Se decidió: el complemento se monta solo si la aplicación pasa `contrasena`, y Talento
   no la pasa. Además, las puertas de la entrada exigen la llave del portero del sistema.
 - Con dos bases (22-dic-2026) la regla se cumple además sola: en la base de Talento no
@@ -854,7 +857,8 @@ prueba.
 
 ## Qué no cambia
 
-- Talento: entra solo con Google, con sus rutas, su cookie y sus pruebas.
+- Talento: sigue sin contraseña, con sus rutas, su cookie y sus pruebas. (Cambio del
+  23-dic-2026, R47: antes decía «entra solo con Google».)
 - Entrar con Google en el sistema, salvo el texto de `account_not_linked`.
 - Un Google con otro identificador sigue sin unirse a la cuenta.
 - El segundo paso de lo grave: invitar sigue pidiendo la app de códigos. El código al
@@ -896,7 +900,9 @@ envío fuera del país, el mismo que pide «Dar acceso» (su decisión 13).
   en el camino sin Google, porque las dos rutas usan la misma función. Su T17 y su T19, y la
   T17 de «Medios de cobro», lo prueban si T18 y T32 ya están; si no, lo prueban T18 y T32.
 - **Talento:** una dueña que abrió su negocio sin Google no entra a Talento con su
-  Google (`account_not_linked`) hasta que exista «sumar Google a una cuenta».
+  Google (`account_not_linked`) hasta que exista «sumar Google a una cuenta». (Cambio del
+  23-dic-2026: esa pieza la trae R47 de Talento, `identidad.sumar_google`. También entra con un
+  código al correo.)
 - **`empleo`:** no cambia. Olvidar a la persona en el ERP es de la ficha, que llama a
   `identidad.olvidar_la_entrada`.
 - **La ficha** (pasos 9 y 12 de `../../propuestas/bases-por-producto.md`): ni la contraseña

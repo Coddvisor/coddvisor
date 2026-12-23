@@ -7,6 +7,7 @@ export { AvisoDeError } from "./AvisoDeError.tsx";
 export { AvisoFijo } from "./AvisoFijo.tsx";
 export { BarraDeAccion, type PropsDeLaBarraDeAccion } from "./BarraDeAccion.tsx";
 export { BarraDeAvance } from "./BarraDeAvance.tsx";
+export { BarraDePasos, Paso } from "./BarraDePasos.tsx";
 export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
 export { BotonDeGoogle, type PropsDelBotonDeGoogle } from "./BotonDeGoogle.tsx";
 export {
@@ -35,7 +36,8 @@ export {
   type PropsDeConversacion,
 } from "./Conversacion.tsx";
 export { CopiarEnlace, type PropsDeCopiarEnlace } from "./CopiarEnlace.tsx";
-export { DosColumnas, type PropsDeDosColumnas } from "./DosColumnas.tsx";
+export { Dialogo, type PropsDelDialogo } from "./Dialogo.tsx";
+export { DosColumnas, EnElTelefono, type PropsDeDosColumnas } from "./DosColumnas.tsx";
 export { Encabezado, type PropsDelEncabezado } from "./Encabezado.tsx";
 export {
   type AnimoDelGato,
@@ -68,7 +70,12 @@ export {
 } from "./Iconos.tsx";
 export { ConIniciales, Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
 export { Lema } from "./Lema.tsx";
-export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
+export {
+  type FilaDeAcceso,
+  type FilaDeLista,
+  ListaDeFilas,
+  type PropsDeListaDeFilas,
+} from "./ListaDeFilas.tsx";
 export {
   ListaParaElegir,
   type OpcionParaElegir,
@@ -108,5 +115,11 @@ export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";
 export { type ColumnaDeTabla, type FilaDeTabla, type PropsDeLaTabla, Tabla } from "./Tabla.tsx";
 export { type PropsDeLaTarjetaDeCifra, TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
-export { Cifra, Parrafo, Titulo } from "./Texto.tsx";
+export {
+  Cifra,
+  Parrafo,
+  type ParteDeLaCifra,
+  type PropsDeLaCifra,
+  Titulo,
+} from "./Texto.tsx";
 export { type PropsDelVacio, Vacio } from "./Vacio.tsx";

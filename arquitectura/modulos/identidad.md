@@ -62,7 +62,7 @@ De `identidad`:
 |---|---|---|
 | `control.proveedor_cuenta` | `control` | La cuenta en cada proveedor. Única por proveedor e identificador en el proveedor: a la persona se la reconoce por ese identificador (el `sub` de Google), nunca por el correo. No guarda los tokens del proveedor |
 | `control.sesion` | `control` | Las sesiones, con el token guardado resumido, su vencimiento y su cierre |
-| `control.verificacion` | `control` | Las verificaciones de entrada (el estado y el código de PKCE): el identificador resumido, el valor en claro, de un solo uso y con vencimiento a los 10 minutos (vea «Lo que se decidió al construir R1») |
+| `control.verificacion` | `control` | Verificaciones de un solo uso y con vencimiento: el identificador resumido y el valor en claro. La entrada web ya no la usa: empezar a entrar no escribe en la base (R32; vea «Lo que se decidió al construir R1»). Quedan las filas de antes, y la función que la use después dice cuándo deja de guardar lo suyo |
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
 | `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y exige segundo paso. Se llama así para no confundirla con un integrante de un negocio |
 | `identidad.rol`, `identidad.permiso`, `identidad.permiso_de_rol` | `catalogo` | Los cuatro roles de fábrica y sus permisos, con los dos de Talento (RF-NEG-05). El código pregunta por el permiso, nunca por el rol |
@@ -71,10 +71,11 @@ De `identidad`:
 | `identidad.invitacion` | `custodia` | Las invitaciones a sumarse a un negocio, con el token guardado resumido, su correo (solo mientras está pendiente) y su vencimiento. Es custodia, no `negocio`: la escriben solo las puertas de identidad (R6) |
 | `identidad.operacion` | `custodia` | Cada operación de identidad ya hecha en un negocio, por su `op_id`, con la huella de lo pedido y lo que respondió, sin datos de personas (R6) |
 | `identidad.rol_que_se_da` | `catalogo` | Qué rol da cada rol al invitar o cambiar un rol (RF-NEG-05). De fábrica, el dueño da los cuatro; el de dueño, solo el principal (R6) |
-| `identidad.regla` | `catalogo` | Las reglas de identidad iguales en todo negocio, como números: días de la invitación, horas del segundo paso, intentos y minutos de bloqueo (R6) |
+| `identidad.regla` | `catalogo` | Las reglas de identidad iguales en todo negocio, como números: días de la invitación, horas del segundo paso, intentos y minutos de bloqueo (R6), y los negocios que abre una cuenta (R29 de Talento) |
 | `identidad.entrada` | `libro` | Quién entró a qué negocio y cuándo, solo con identificadores |
 | `identidad.entrada_red` | `negocio` | La IP de cada entrada, fuera del libro y con plazo, para poder borrarla al vencer sin tocar el libro |
 | `control.alta_de_negocio` | `control` | Cada alta de negocio ya hecha, por cuenta y `op_id`, con solo el negocio que abrió: repetirla devuelve lo mismo. Reemplaza a `identidad.operacion` para el alta: antes del alta no hay negocio al que la fila pueda pertenecer |
+| `control.correccion_del_identificador` | `control` | Cada corrección del identificador tributario de un negocio: quién, cuándo, el anterior y el nuevo, los dos personales. Solo se anexa. Lo consultado antes de la última ya no vale (R29 de Talento). Solo en la base pública |
 | `control.llave_del_portero` | `control` | El resumen sha256 de la llave del servidor y de qué sistema es (talento o sistema). La llave misma nunca entra a la base |
 | `control.sistema_del_negocio` | `control` | Qué negocio tiene qué sistema, desde cuándo y quién se lo dio, sin períodos cruzados. El acceso al sistema es del negocio, no de la cuenta (RF-NEG-01) |
 | `control.entrada_por_dia` | `control` | Cuántas entradas a cada sistema terminaron en cada resultado, por día. Solo suma: no tiene dónde guardar de quién |
@@ -94,7 +95,9 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 |---|---|---|
 | `portero.abrir_negocio` | El servidor, firmado, al empezar cada pedido de un negocio | Abre el negocio activo para la cuenta y revisa que su membresía esté vigente en ese momento. Si no, el pedido responde 404 |
 | `portero.abrir_persona` | El servidor, firmado, al empezar cada pedido de lo propio de una persona | Fija la cuenta de la transacción para la seguridad por fila de la clase `persona`, sin abrir ningún negocio |
-| `identidad.abrir_negocio` | El servidor, en la ruta que abre el negocio | Crea el negocio, la empresa, el local y la membresía del dueño principal, y anota el rubro y el plan en `configuracion`. Con su `op_id` |
+| `identidad.abrir_negocio` | El servidor, en la ruta que abre el negocio | Crea el negocio, la empresa, el local y la membresía del dueño principal, y anota el rubro y el plan en `configuracion`. Con su `op_id`. Pasado el tope de negocios de la cuenta (`identidad.negocios_abiertos_por_cuenta`: los que abrió, siguen activos y donde sigue siendo la dueña principal), CV113; fuera de read committed, CV055 (R29 de Talento) |
+| `identidad.cambiar_identificador_tributario` | Solo `empleo.corregir_identificador_tributario`; la aplicación no la ejecuta | Cambia el identificador de la empresa del negocio abierto si la cuenta es su dueña principal activa (CV089) y sigue siendo el que la persona vio (CV116): vacía la razón social y su mirada, y anota la corrección. Uno que ya tiene negocio activo en el país, CV095. No sabe nada de avisos (R29 de Talento). Solo en la base pública |
+| `identidad.es_la_duena_principal` | El servidor y las puertas de empleo, con el negocio abierto | Dice si la cuenta abierta es la dueña principal, con su membresía vigente en ese momento (R29 de Talento). Solo en la base pública |
 | `identidad.quedan_duenos` | Las puertas que quitan o ceden | Dice si el negocio sigue con un dueño principal |
 | `identidad.invitar`, `identidad.cancelar_invitacion`, `identidad.cambiar_rol`, `identidad.cambiar_situacion`, `identidad.agregar_local` | El servidor, con el negocio abierto. Cada una revisa el permiso con `identidad.exigir_permiso` | Invitar con un rol, cancelar, cambiar el rol, suspender, reactivar o dar de baja, y sumar un local (RF-TAL-18, R6). Ver «Integrantes (R6)» |
 | `identidad.encender_modulo` | El servidor, con el negocio abierto. Revisa el permiso `configuracion.modulos` | Enciende o apaga un módulo del negocio (RF-REG-03). Ver «Encender y apagar módulos» |
@@ -109,9 +112,10 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.vaciar_invitaciones_vencidas` | Solo `empleo.trabajo_anonimizar_vencidos`, sin contexto (R6) | Las invitaciones que vencieron sin aceptarse quedan vencidas y sin correo, y su alta permitida, inactiva y sin el correo (RF-TAL-20). Salta sin esperar el negocio que está invitando o aceptando |
 
 Las rutas de `identidad` en el servidor son `/api/auth/*`, `GET /api/cuenta`,
-`POST /api/sesion/negocio`, `POST /api/negocios`, las del segundo paso, las
-de integrantes e invitaciones («Integrantes (R6)») y, con «La web arranca»,
-`GET /api/menu` («El menú de la persona»). Las reglas de todas las rutas están en `empleo.md`, «Las rutas».
+`GET /api/negocios`, `POST /api/sesion/negocio`, `POST /api/negocios`, las del
+segundo paso, las de integrantes e invitaciones («Integrantes (R6)») y, con «La
+web arranca», `GET /api/menu` («El menú de la persona»). Las reglas de todas
+las rutas están en `empleo.md`, «Las rutas».
 
 Del código del servidor, `aplicaciones/servidor` importa de
 `@coddvisor/identidad/servidor` (su `publico.ts`), además de las rutas, dos
@@ -154,11 +158,35 @@ resumida. Lo decide el equipo.
   Auth vuelve a `/entrar?error=account_not_linked`, y la pantalla muestra
   `identidad.entrar.errores.cuenta_ya_existe`, que pide escribir a soporte.
   No se une por correo: el correo de Google puede cambiar de dueño.
-- **La verificación guarda el estado y el código de PKCE en claro.** Better
-  Auth 1.7.29 necesita leer el valor para terminar la entrada, y solo resume
-  el identificador. Se acepta porque la fila es de un solo uso, vence a los 10
-  minutos y sin la cookie firmada del navegador no sirve. Su retención (cuándo
-  pasan a `eliminado` las vencidas) queda en la lista de la apertura.
+- **Empezar a entrar no escribe en la base (23-dic-2026, R32).** El `state`, el
+  código de PKCE y el regreso viajan cifrados, con una llave que sale del
+  secreto del servidor, en la cookie `__Host-<prefijo>.oauth_state`, que dura
+  10 minutos (`storeStateStrategy: "cookie"` de Better Auth 1.7.30). Vale para
+  toda entrada web que monta identidad: Talento y el sistema.
+  - **Por qué.** Antes, cada intento dejaba en `control.verificacion` una fila
+    con el estado y el código de PKCE en claro, y «nada se borra» la guardaba
+    para siempre: con muchos intentos, la base se llenaba.
+  - **El único uso** lo cuidan el navegador, que suelta la cookie al volver, y
+    Google, que da cada código para una sola vez. Un proveedor que acepte dos
+    veces el mismo código obliga a revisar esta decisión.
+  - **Si cambia el secreto**, o la cookie llega alterada, la vuelta termina en
+    la entrada con `?error=state_invalid`: la persona empieza otra vez, y el
+    conteo del sistema no lo suma como «Google falló».
+  - **Con la base caída**, empezar a entrar responde bien y el fallo sale al
+    volver de Google, donde sí se lee la cuenta. Esa vuelta es un 302 a la
+    entrada con `?error=internal_server_error`, y deja en el registro una línea
+    que empieza por `[servidor]`, como las demás fallas que se cuentan.
+  - **Límite: el largo del regreso.** Cada carácter del regreso, o de la
+    dirección a la que vuelve un error, suma dos a la cookie. Si los dos pasan
+    de unos 1700 caracteres en total, la cookie pasa de 4096, el navegador la
+    descarta y nadie termina de entrar. Hoy la cookie más larga que deja la web,
+    con su nombre, mide unos 660.
+  - **Límite: salir en otra pestaña.** Salir de la cuenta quita también la
+    cookie de la entrada (`deleteSessionCookie`, en Better Auth 1.7.30). Si en
+    una pestaña se está entrando y en otra se sale, en la misma aplicación, esa
+    entrada vuelve con `?error=state_mismatch` y la persona empieza otra vez.
+  - **La retención que quedó pendiente en R1** ya no hace falta para lo nuevo.
+    Qué hacer con las filas que ya se juntaron lo decide R32 aparte (T11 y T12).
 - **Índices parciales `where estado <> 'eliminado'`** en `control.sesion` y
   `control.verificacion`: lo eliminado no pesa en la búsqueda.
 - **La cookie de Talento se llama `__Host-coddvisor-talento`.** Con
@@ -175,7 +203,7 @@ resumida. Lo decide el equipo.
   en `POST /sign-in/social` (y en `/link-social`, que aquí no existe desde el
   22-dic-2026) un `idToken` de Google mandado por el cliente: un pase válido sirve hasta que vence, tantas veces
   como se mande, sin PKCE ni un nonce que se gaste. Eso va contra RF-TAL-01
-  («la verificación de entrada se usa una vez»). `crearAutenticacion` pone
+  («una vuelta de Google abre una sola sesión»). `crearAutenticacion` pone
   `disableIdTokenSignIn: true`, y toda entrada web que monta identidad (Talento
   y el sistema) entra solo por el flujo con código y PKCE: un pase suelto
   vuelve con 404 `ID_TOKEN_NOT_SUPPORTED`. La app de Talento tendrá su propia
@@ -183,7 +211,7 @@ resumida. Lo decide el equipo.
 - **Unir otra cuenta de Google no existe (22-dic-2026, R32).** Ninguna
   pantalla la usa y unir cuentas por correo ya estaba apagado, pero
   `POST /link-social` seguía abierta: con la sesión abierta dejaba una
-  verificación de entrada que no se borra. `crearAutenticacion` la pone en
+  verificación de entrada que no se borraba. `crearAutenticacion` la pone en
   `disabledPaths`, junto a `/update-user` (RF-TAL-01), y la ruta responde 404
   en toda entrada web que monta identidad (Talento y el sistema). Lo prueba el
   servidor.
@@ -224,6 +252,23 @@ resumida. Lo decide el equipo.
   y la página a la vez: lo que pide un negocio antes de que quede anotado usa
   ese mismo, solo para ese pedido y sin escribir la sesión
   (`servidor/unico-negocio.ts`). (Cambio del 23-dic-2026: antes respondía 404.)
+- **La cuenta dice si falta elegir (R24, 23-dic-2026).** `GET /api/cuenta` de
+  Talento suma `negocioPorElegir`: verdadero si quedó sin negocio activo y la
+  persona trabaja en alguno, porque tiene dos o más o porque iba a entrar al
+  único y se cruzó con otra operación. Si al entrar al único ya no es
+  integrante (le dieron de baja en ese momento), es falso. Sale de la misma
+  lectura de la lista, que se hace solo si la sesión no tiene negocio. El
+  sistema no lo manda: allí la cuenta no lee la lista. `negocioActivo: null` no
+  quiere decir que la persona no tenga negocio.
+- **La sesión se lee una vez por pedido (R24, 23-dic-2026).** `lectorDeSesion`
+  recuerda lo leído mientras dura el pedido, aparte por cada aplicación, y
+  `lectorConSuNegocio`, el único negocio que encontró. Así lo que se comprueba
+  y lo que se guarda usan el mismo negocio. Cuelga de los encabezados del
+  pedido: no pasa a otro pedido ni a otra persona, y una baja vale desde el
+  siguiente. Quien cambia la sesión dentro de un pedido (elegir, abrir un
+  negocio, aceptar una invitación, entrar al único, `/api/auth/*`) olvida lo
+  leído. Por eso el tope del cuerpo, que a veces cambia el pedido por otro, va
+  antes de la primera lectura.
 - **Dos entradas a la vez de la misma persona nueva entran las dos.** Crear la
   cuenta toma un candado por correo y devuelve la que ya nació, solo con el
   mismo proveedor e identificador.
@@ -256,7 +301,7 @@ código. `crearAutenticacion` recibe de la aplicación que la monta un
 |---|---|
 | `origen` | `TALENTO_ORIGEN` |
 | `origenesDeConfianza` | `TALENTO_ORIGEN` y, si hay, los de `ORIGENES_DE_CONFIANZA` |
-| `cookie.nombre` y `cookie.prefijo` | `__Host-coddvisor-talento` y `coddvisor-talento` |
+| `cookie.nombre` y `cookie.prefijo` | `__Host-coddvisor-talento` y `coddvisor-talento` (la de la entrada sale del prefijo: `__Host-coddvisor-talento.oauth_state`) |
 | `urlDeError` | `TALENTO_ORIGEN` + `/entrar` |
 
 Lo arma `aplicaciones/servidor/src/talento.ts`. El servidor usa la misma lista
@@ -514,7 +559,8 @@ parte F.)
   que acortan a la misma gente en orden distinto pueden esperarse en círculo:
   uno se deshace y la ruta responde 503, que se repite con el mismo `op_id`.
 - **Las rutas de la sesión** (`servidor/rutas-de-la-sesion.ts`):
-  `GET /api/negocios` (los suyos con el sistema, el último usado primero),
+  `GET /api/negocios` (los suyos con la aplicación que pregunta, el último
+  usado primero; Talento también la monta, sola, con `rutasDeNegocios`: R24),
   `GET /api/sesion` (cuánto le queda y las llaves de sus borradores: HKDF por
   cuenta, negocio y día, solo si el portero abre el negocio) y
   `POST /api/sesion/uso`. Ningún otro pedido alarga la sesión.
@@ -522,7 +568,21 @@ parte F.)
   de un negocio pide `x-coddvisor-cuenta` y `x-coddvisor-negocio`: si no son
   los de la sesión, 409; si faltan, 400. Solo comprueban: la persona y el
   negocio salen de la sesión. Todo lo que está bajo `/api` es de un negocio,
-  salvo lo anotado como libre o como de la persona. Talento no lo monta.
+  salvo lo anotado como libre o como de la persona.
+  **En Talento** (R24, 23-dic-2026; antes no lo montaba) se compara solo si la
+  pestaña dice quién es (`soloSiLaDice`): su web pide lo suyo a la vez que la
+  cuenta, antes de saberlo. Sin encabezados pasa como siempre, sin leer la
+  sesión; con ellos, 409 si no coinciden, también al leer. Compara con la
+  sesión ya resuelta con su único negocio. Sus rutas libres y las de quien
+  busca trabajo, que no comparan nada, están en
+  `aplicaciones/servidor/src/talento.ts`; una prueba exige que cada ruta diga
+  de quién es. Los nombres de los encabezados y las claves del 409 están en
+  `contratos/pestana.ts`, que también usa la web. `paquetes/cliente-web` ya
+  sabe mandarlos; la web de Talento los pone con las pantallas de la segunda
+  solicitud de R24. Ese paquete recuerda el `op_id` de lo que quedó sin
+  respuesta por persona y, solo en lo que es de un negocio, también por negocio;
+  qué rutas lo son se lo dice cada web (`esDeUnNegocio`), y una prueba de la web
+  de Talento exige que coincida con las listas del servidor.
 - **Las llaves del servidor del sistema** llevan nombre propio, porque en
   Supabase las llaves son de todo el proyecto: `GESTION_ORIGEN`,
   `GESTION_ORIGENES_DE_CONFIANZA`, `GESTION_AUTENTICACION_SECRETO`,

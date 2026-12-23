@@ -28,6 +28,9 @@ const PERSONALES = [
   // R10: quien reportó un aviso. Con su cuenta se cuenta su tope del día.
   ["control", "reporte_de_aviso", "cuenta_id"],
   ["control", "reporte_contado_de_cuenta", "cuenta_id"],
+  // R39: quién le escribió a Coddvisor y qué.
+  ["control", "mensaje_a_coddvisor", "cuenta_id"],
+  ["control", "mensaje_a_coddvisor", "texto"],
   // R9: el mapa del padrón; en el tramo de las personas, cada número es una.
   ["control", "padron_bloque", "bits"],
 ] as const;

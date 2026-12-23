@@ -2,6 +2,7 @@
 // ve el negocio, lo que ve cualquiera sin entrar y lo que lee el equipo.
 // El sueldo viaja como texto exacto («1300.50»), nunca como número.
 import { z } from "@hono/zod-openapi";
+import { TerminosQueRigen } from "./terminos.ts";
 import { horasCabenEnLosDias, LIMITES_DE_OPCION } from "./valores.ts";
 
 /** Un monto exacto escrito con punto, hasta 4 decimales. La base revisa los de su moneda. */
@@ -115,7 +116,19 @@ export const Aviso = z
   .openapi("Aviso");
 export type Aviso = z.infer<typeof Aviso>;
 
-export const MisAvisos = z.object({ avisos: z.array(Aviso) }).openapi("MisAvisos");
+/** Un aviso en Mis avisos: con lo que espera al negocio (RF-TAL-39). */
+export const AvisoEnMisAvisos = Aviso.extend({
+  /**
+   * Cuántas postulaciones esperan su primera respuesta. null si la cuenta no
+   * revisa postulantes en ese local (RF-TAL-18): no es cero, es que no lo ve.
+   */
+  esperanRespuesta: z.number().int().min(0).nullable(),
+  /** En cuántas conversaciones el último mensaje es de la persona, o null como el anterior. */
+  leEscribieron: z.number().int().min(0).nullable(),
+}).openapi("AvisoEnMisAvisos");
+export type AvisoEnMisAvisos = z.infer<typeof AvisoEnMisAvisos>;
+
+export const MisAvisos = z.object({ avisos: z.array(AvisoEnMisAvisos) }).openapi("MisAvisos");
 export type MisAvisos = z.infer<typeof MisAvisos>;
 
 export const AvisoGuardado = z
@@ -215,7 +228,7 @@ export type ListaPublica = z.infer<typeof ListaPublica>;
 export const OpcionDeLaFicha = OpcionPublica.extend({ id: z.uuid() });
 
 /**
- * La ficha pública: el nombre del negocio (nunca el de un RUC 10) y la
+ * La ficha pública: el nombre del negocio y su razón social (nunca los de un RUC 10) y la
  * insignia, nunca el RUC. Desde R3 trae además el id de cada opción y el
  * número de la versión que se muestra: postular los pide.
  */
@@ -226,6 +239,8 @@ export const FichaPublica = AvisoPublico.extend({
   pideExperiencia: z.boolean(),
   venceEn: z.string(),
   nombrePublico: z.string().nullable(),
+  /** Desde R29: la razón social de una empresa en la SUNAT. null si no se leyó todavía, y siempre en una persona natural. */
+  razonSocial: z.string().nullable().optional(),
   rucActivoYHabido: z.boolean(),
 }).openapi("FichaPublica");
 export type FichaPublica = z.infer<typeof FichaPublica>;
@@ -243,6 +258,8 @@ export const Catalogos = z
     consentimiento: z.object({ numero: z.number().int(), clave: z.string() }).nullable(),
     /** Desde R5: los motivos para reportar un aviso (RF-TAL-17), en su orden. */
     motivosDeReporte: z.array(DeCatalogo),
+    /** Desde R21: la versión de los términos que rige en cada parte y país (RF-TAL-34). Vacía mientras no haya textos. */
+    terminos: z.array(TerminosQueRigen),
   })
   .openapi("Catalogos");
 export type Catalogos = z.infer<typeof Catalogos>;

@@ -14,7 +14,7 @@ a la vez que las de la base, en otra rama.
 
 | | Tareas | Esperan a |
 |---|---|---|
-| **Libres** (20) | T1 a T9, T11, T15 a T17, T19, T21 a T25 y T34, que se suman a T12 a T14 y T26 a T28, que ya lo estaban | Nadie. T15 necesita las pruebas del servidor del sistema sobre la base del ERP: las pasa la T9 de «Abrir y cerrar la caja» o, si llega antes, T15 |
+| **Libres** (20) | T1 a T9, T11, T15 a T17, T19, T21 a T25 y T34, que se suman a T12 a T14 y T26 a T28, que ya lo estaban | Nadie. Las pruebas del servidor del sistema, que T15 necesita sobre la base del ERP, ya corren ahí (solicitud 690, 23-dic-2026) |
 | **Esperan a otro plan, y no a la ficha** (9) | T20 | «Dar acceso por invitación», solo por `paquetes/correo` (sus T21 a T23), que se puede hacer ya |
 | | T29, T30, T31, T33 y T35 a T37 | La pantalla `/entrar`, que trae la T24 de «Entrar con Google». T33, además, a T20, y T35, al aviso de privacidad de la T26 de «Entrar con Google» |
 | | T10 | Las T13 y T14 de «Dar acceso por invitación» |
@@ -80,7 +80,7 @@ T10 y T18 son de la solicitud 3, y T20, de la 2.
   Hecho cuando: pasan «el código sale sin esperar la vuelta de los trabajos», «si Resend falla, la bandeja lo reintenta y sale una sola vez», «el correo dice el navegador, la hora y qué hacer si no fue ella», «el asunto no lleva el código», «el aviso sale una vez aunque se repita el op_id», «Su tienda está lista lleva la dirección de la entrada, sin ningún pase, y si no salió se intenta otra vez al día siguiente», «con el correo caído o el cupo del día lleno, la misma respuesta para cualquier correo, con Google», «RNF-PRI-03: la lista dice que Resend recibe los códigos, los avisos, el navegador y la hora» y, en la imagen del motor, «el envío después de responder termina».
 - [ ] T21 `GET /api/entrada` con los números, y los conteos sin persona, en una común con `-- contraer:`, porque cambia un candado. Necesita: T15. Cumple: RNF-CFG-01, RF-NEG-02.
   Hecho cuando: pasan «cambiar el largo en la base cambia lo que responde» y «cada resultado suma uno en su día, sin decir de quién».
-- [ ] T22 Talento no cambia, y `account_not_linked` en el sistema, con su texto en el catálogo. Necesita: T15. Cumple: RF-NEG-01.
+- [ ] T22 Talento sigue sin contraseña, y `account_not_linked` en el sistema, con su texto en el catálogo. Necesita: T15. Cumple: RF-NEG-01.
   Hecho cuando: pasan «en Talento las rutas de la contraseña responden 404, y su servidor arranca sin `CONTRASENAS_LLAVE`» y «en el sistema, quien tiene contraseña y toca Google vuelve con su texto», y todas las pruebas de Talento pasan sin tocarlas.
 - [ ] T23 La huella en el motor, con un arranque de prueba si la función `gestion` (T4 de «La web se publica sola») todavía no está. Necesita: T12. Cumple: RF-NEG-02.
   Hecho cuando: en la imagen del motor pasa «una huella cabe en su CPU y cuatro a la vez en su memoria». Si no pasa, el plan se corrige en su propia solicitud antes de seguir.

@@ -125,6 +125,34 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.cancelacion_del_negocio FOR E
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cancelacion_del_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
+-- tabla control.correccion_del_identificador (clase control; seguridad por fila: no): Cada corrección del identificador tributario de un negocio: quién, cuándo, cuál era y cuál quedó (RF-TAL-02). Lo consultado antes de la última ya no vale. Solo se anexa.
+create table control.correccion_del_identificador (
+  id uuid not null,  -- UUIDv7.
+  negocio_id uuid not null,  -- El negocio. No se llama tenant_id: esta tabla es del plano de control.
+  op_id uuid not null,  -- La operación que la pidió: repetirla se compara con lo que pidió, no con el identificador de hoy.
+  corregido_por uuid not null,  -- La cuenta que lo corrigió.
+  corregido_en timestamp with time zone not null default now(),  -- Cuándo se corrigió, con el candado de las publicaciones del negocio tomado.
+  identificador_anterior text not null (estadísticas 0),  -- [personal] El que tenía. El de una persona natural lleva su documento de identidad.
+  identificador_nuevo text not null (estadísticas 0),  -- [personal] El que quedó. El de una persona natural lleva su documento de identidad.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla correccion_del_identificador_cuenta_fkey: FOREIGN KEY (corregido_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla correccion_del_identificador_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla correccion_del_identificador_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla correccion_del_identificador_pkey: PRIMARY KEY (id)
+CREATE INDEX correccion_del_identificador_cuenta ON control.correccion_del_identificador USING btree (corregido_por);
+CREATE UNIQUE INDEX correccion_del_identificador_pkey ON control.correccion_del_identificador USING btree (id);
+CREATE INDEX correccion_del_identificador_ultima ON control.correccion_del_identificador USING btree (negocio_id, corregido_en DESC);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.correccion_del_identificador FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.correccion_del_identificador FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.correccion_del_identificador FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_identidad: INSERT
+-- permisos de coddvisor_puertas_empleo sobre corregido_en: SELECT
+-- permisos de coddvisor_puertas_empleo sobre estado: SELECT
+-- permisos de coddvisor_puertas_empleo sobre identificador_nuevo: SELECT
+-- permisos de coddvisor_puertas_empleo sobre negocio_id: SELECT
+-- permisos de coddvisor_puertas_empleo sobre op_id: SELECT
+
 -- tabla control.cuenta (clase control; seguridad por fila: no): La persona: una sola cuenta para todo Coddvisor. No guarda su identificador en el proveedor ni sus tokens. Es parte del núcleo: toda tabla puede apuntarle.
 create table control.cuenta (
   id uuid not null,  -- UUIDv7 que crea el servidor.
@@ -315,22 +343,27 @@ create table control.lectura_del_equipo (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid,  -- Quién leyó o decidió. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la fila sigue, sin quién (R13).
   revision_id uuid,  -- El caso que leyó o decidió. Vacío cuando leyó la cola o la lista de negocios.
-  puerta text not null,  -- Por qué puerta: cola (la lista), caso (un aviso con su negocio), negocios (la lista de negocios del panel) o decision (resolvió el caso).
+  puerta text not null,  -- Por qué puerta: cola (la lista), caso (un aviso con su negocio), negocios (la lista de negocios del panel), decision (resolvió el caso), mensaje (leyó un mensaje a Coddvisor) o mensaje_respondido (lo marcó).
   creado_en timestamp with time zone not null default now(),  -- Cuándo leyó o decidió. Lo pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   creado_por uuid,  -- Siempre vacío: quién leyó o decidió está en cuenta_id, que se vacía pasados los años de la política. Lo pone la base.
   actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez (cuando se vació su cuenta). Lo pone la base.
   actualizado_por uuid,  -- Siempre vacío: lo único que cambia es la cuenta, y la vacía el sistema. Lo pone la base.
-  version integer not null default 1  -- Sube en cada cambio. La pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  mensaje_id uuid  -- El mensaje a Coddvisor que leyó o marcó como respondido (RF-TAL-47). Vacío en lo demás.
 );
 -- regla lectura_del_equipo_caso_con_revision: CHECK (((puerta = ANY (ARRAY['caso'::text, 'decision'::text])) = (revision_id IS NOT NULL)))
 -- regla lectura_del_equipo_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla lectura_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla lectura_del_equipo_mensaje_con_id: CHECK (((puerta = ANY (ARRAY['mensaje'::text, 'mensaje_respondido'::text])) = (mensaje_id IS NOT NULL)))
+-- regla lectura_del_equipo_mensaje_fkey: FOREIGN KEY (mensaje_id) REFERENCES control.mensaje_a_coddvisor(id) ON DELETE RESTRICT
 -- regla lectura_del_equipo_pkey: PRIMARY KEY (id)
--- regla lectura_del_equipo_puerta_valida: CHECK ((puerta = ANY (ARRAY['cola'::text, 'caso'::text, 'negocios'::text, 'decision'::text])))
+-- regla lectura_del_equipo_puerta_valida: CHECK ((puerta = ANY (ARRAY['cola'::text, 'caso'::text, 'negocios'::text, 'decision'::text, 'mensaje'::text, 'mensaje_respondido'::text])))
 -- regla lectura_del_equipo_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
 CREATE INDEX lectura_del_equipo_con_quien ON control.lectura_del_equipo USING btree (creado_en) WHERE (cuenta_id IS NOT NULL);
 CREATE INDEX lectura_del_equipo_cuenta ON control.lectura_del_equipo USING btree (cuenta_id, creado_en);
+CREATE INDEX lectura_del_equipo_mensaje ON control.lectura_del_equipo USING btree (mensaje_id) WHERE (mensaje_id IS NOT NULL);
+CREATE UNIQUE INDEX lectura_del_equipo_mensaje_respondido_unico ON control.lectura_del_equipo USING btree (mensaje_id) WHERE (puerta = 'mensaje_respondido'::text);
 CREATE UNIQUE INDEX lectura_del_equipo_pkey ON control.lectura_del_equipo USING btree (id);
 CREATE INDEX lectura_del_equipo_revision ON control.lectura_del_equipo USING btree (revision_id);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.sellar_lo_anotado();
@@ -341,6 +374,7 @@ CREATE TRIGGER solo_vacia_la_cuenta BEFORE INSERT OR UPDATE ON control.lectura_d
 -- permisos de coddvisor_puertas_empleo sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_empleo sobre cuenta_id: SELECT, UPDATE
 -- permisos de coddvisor_puertas_empleo sobre id: SELECT
+-- permisos de coddvisor_puertas_empleo sobre mensaje_id: SELECT
 -- permisos de coddvisor_puertas_empleo sobre puerta: SELECT
 -- permisos de coddvisor_puertas_empleo sobre revision_id: SELECT
 
@@ -394,6 +428,49 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.membresia_de_cuenta FOR EAC
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
+-- tabla control.mensaje_a_coddvisor (clase control; seguridad por fila: no): Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (RF-TAL-47). Lo lee solo el equipo que revisa la cola, por su puerta, que anota la lectura. El texto no cambia: solo se responde o se vacía, al olvidar a la persona o a su plazo. Ningún negocio sabe que alguien escribió.
+create table control.mensaje_a_coddvisor (
+  id uuid not null,  -- UUIDv7.
+  op_id uuid not null,  -- El número de la operación, que manda quien escribe: repetirlo con lo mismo no guarda otro; con otros datos, CV051. Es único por cuenta. Queda al vaciar, para que un reintento tardío no reviva el texto: es un número al azar, sin nombre.
+  cuenta_id uuid (estadísticas 0),  -- [personal] La cuenta de quien escribió. Vacía al vaciar el mensaje.
+  pais_codigo text not null,  -- El país de Talento desde donde escribió, en ISO 3166-1 de dos letras: dice qué política y qué día le tocan.
+  asunto_codigo text not null,  -- Sobre qué escribió, de empleo.asunto_de_mensaje. Sin clave foránea: una tabla de control no apunta al catálogo de un módulo (BD-03); lo revisa la puerta.
+  texto text (estadísticas 0),  -- [personal] Lo que escribió, tal cual. Vacío al vaciar el mensaje.
+  situacion text not null default 'pendiente'::text,  -- pendiente: espera al equipo. respondido: el equipo lo marcó. cerrado: se vació sin que nadie lo respondiera. Su ciclo de vida, aparte de estado.
+  enviado_en timestamp with time zone not null,  -- Cuándo lo envió. De aquí corre el plazo del que nadie respondió.
+  respondido_en timestamp with time zone,  -- Cuándo el equipo lo marcó como respondido. Quién lo marcó está en control.lectura_del_equipo.
+  vaciado_en timestamp with time zone,  -- Cuándo se vaciaron la cuenta y el texto. Vacío mientras los guarda. Al olvidar es la misma hora de control.olvido, que solo se lee con acceso directo a la base.
+  creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: la puerta lo escribe sin cuenta, para que quién escribió esté en un solo lugar. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: quién lo marcó está en control.lectura_del_equipo. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla mensaje_a_coddvisor_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla mensaje_a_coddvisor_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla mensaje_a_coddvisor_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla mensaje_a_coddvisor_pkey: PRIMARY KEY (id)
+-- regla mensaje_a_coddvisor_respondido_con_fecha: CHECK (((situacion = 'respondido'::text) = (respondido_en IS NOT NULL)))
+-- regla mensaje_a_coddvisor_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'respondido'::text, 'cerrado'::text])))
+-- regla mensaje_a_coddvisor_texto_corto: CHECK ((char_length(texto) <= 10000))
+-- regla mensaje_a_coddvisor_vacio_entero: CHECK (
+CASE
+    WHEN (vaciado_en IS NULL) THEN ((cuenta_id IS NOT NULL) AND (texto IS NOT NULL) AND (situacion <> 'cerrado'::text))
+    ELSE ((cuenta_id IS NULL) AND (texto IS NULL) AND (situacion <> 'pendiente'::text))
+END)
+CREATE INDEX mensaje_a_coddvisor_de_la_cuenta ON control.mensaje_a_coddvisor USING btree (cuenta_id, enviado_en) WHERE (cuenta_id IS NOT NULL);
+CREATE UNIQUE INDEX mensaje_a_coddvisor_op_id_unico ON control.mensaje_a_coddvisor USING btree (cuenta_id, op_id);
+CREATE INDEX mensaje_a_coddvisor_op_id_vaciado ON control.mensaje_a_coddvisor USING btree (op_id) WHERE (vaciado_en IS NOT NULL);
+CREATE INDEX mensaje_a_coddvisor_pendiente ON control.mensaje_a_coddvisor USING btree (enviado_en, id) WHERE (situacion = 'pendiente'::text);
+CREATE UNIQUE INDEX mensaje_a_coddvisor_pkey ON control.mensaje_a_coddvisor USING btree (id);
+CREATE INDEX mensaje_a_coddvisor_por_vaciar ON control.mensaje_a_coddvisor USING btree (respondido_en) WHERE ((situacion = 'respondido'::text) AND (vaciado_en IS NULL));
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.mensaje_a_coddvisor FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.mensaje_a_coddvisor FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.mensaje_a_coddvisor FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_responde_o_vacia BEFORE UPDATE ON control.mensaje_a_coddvisor FOR EACH ROW EXECUTE FUNCTION empleo.mensaje_solo_responde_o_vacia();
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
+
 -- tabla control.migracion_aplicada (clase control; seguridad por fila: no): Las migraciones que el migrador aplicó a esta base, con su huella. Solo se anexa: el migrador la lee para saber qué es nuevo y se detiene si una huella no coincide o si la base trae una migración que el repositorio no conoce.
 create table control.migracion_aplicada (
   nombre text not null,  -- El nombre del archivo de la migración (AAAAMMDDHHMMSS_descripcion.sql). Único: una migración se aplica una vez.
@@ -415,7 +492,7 @@ CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.migracion_aplicada
 -- tabla control.olvido (clase control; seguridad por fila: no): Cada persona olvidada, solo por el resumen (SHA-256) del id de su cuenta, para volver a olvidarla después de restaurar una copia (RF-TAL-16). Se guarda también fuera de la base. Solo se anexa.
 create table control.olvido (
   id uuid not null,  -- UUIDv7.
-  resumen text not null,  -- SHA-256 en hexadecimal del id de la cuenta olvidada.
+  resumen text not null (estadísticas 0),  -- [personal] SHA-256 en hexadecimal del id de la cuenta olvidada. Es un dato personal seudónimo: una integrante olvidada conserva su cuenta con su nombre y su correo (identidad.olvidar_cuenta), y quien lee esta lista y control.cuenta, o tiene una copia, calcula la huella de cada cuenta y sabe quién pidió que la olviden y cuándo.
   olvidado_en timestamp with time zone not null default now(),  -- Cuándo se olvidó por primera vez.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.

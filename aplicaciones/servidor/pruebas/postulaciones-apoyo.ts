@@ -4,6 +4,7 @@
 // equipo con su segundo paso), el perfil completo y postular, todo por las
 // rutas del servidor. Lo único que va directo a la base es lo que hace el
 // equipo fuera del servidor: el alta permitida y quién es del equipo.
+import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import type { GoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
@@ -153,12 +154,11 @@ export async function equipo(e: Escenario): Promise<Navegador> {
   return n;
 }
 
-/** Un aviso del negocio, publicado y, si es el primero, aprobado por el equipo: visible. */
-export async function avisoVisible(
-  e: Escenario,
+/** Un aviso del negocio, guardado y enviado a publicar. El primero espera al equipo. */
+export async function avisoEnviado(
   g: Negocio,
   { pideExperiencia = false } = {},
-): Promise<string> {
+): Promise<{ id: string; situacion: string }> {
   const id = crypto.randomUUID();
   const guardado = await g.n.pedir("/api/talento/avisos", {
     method: "POST",
@@ -181,8 +181,18 @@ export async function avisoVisible(
     body: JSON.stringify({ opId: crypto.randomUUID() }),
   });
   expect(publicado.status, await publicado.clone().text()).toBe(200);
-  const { situacion } = (await publicado.json()) as { situacion: string };
+  return { id, situacion: ((await publicado.json()) as { situacion: string }).situacion };
+}
+
+/** Un aviso del negocio, publicado y, si es el primero, aprobado por el equipo: visible. */
+export async function avisoVisible(
+  e: Escenario,
+  g: Negocio,
+  pedido: { pideExperiencia?: boolean } = {},
+): Promise<string> {
+  const { id, situacion } = await avisoEnviado(g, pedido);
   if (situacion === "en_revision") {
+    await e.dueno(MIRAR_RAZONES_SOCIALES);
     const n = await equipo(e);
     const cola = (await (await n.pedir("/api/equipo/talento/revisiones")).json()) as {
       casos: { id: string }[];

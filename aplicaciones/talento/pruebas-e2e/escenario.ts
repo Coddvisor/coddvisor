@@ -272,6 +272,8 @@ export async function sembrarEscenario(
 
   // El equipo, en su propio navegador, aprueba el primer aviso del negocio.
   const equipo = await entrarComoEquipo(browser, elenco.equipo);
+  // La carga del día trae la razón social: sin ella, el primer aviso de una empresa no se aprueba.
+  await alServidor("/__prueba/razones-sociales", {});
   const cola = await api<{ casos: { id: string; puesto: string }[] }>(
     equipo,
     "/api/equipo/talento/revisiones",

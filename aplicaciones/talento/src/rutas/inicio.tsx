@@ -1,5 +1,6 @@
-// Avisos, el inicio (RF-TAL-07, EX-08): se ve sin cuenta. La portada oscura la pinta el marco, con lo que
-// declara la ruta. La tarjeta de cada aviso no dice qué negocio está detrás; el aviso sí.
+// Avisos, el inicio (RF-TAL-07, EX-08): se ve sin cuenta. La portada oscura la pone la página, también
+// mientras la lista carga y si no llega: no depende de ella. La tarjeta de cada aviso no dice qué negocio
+// está detrás; el aviso sí.
 //
 // La lista es la ruta madre y el aviso elegido su hija (R12, decisión 8): la lista se pide al entrar, y elegir
 // un aviso no la pide otra vez ni pierde lo cargado con «Ver más». Desde 980 px el aviso elegido va al lado,
@@ -16,9 +17,11 @@ import { existe, texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
   Boton,
+  Encabezado,
   IconoAlerta,
   IconoBuscar,
   ListaYDetalle,
+  Pagina,
   useLadoALado,
   Vacio,
 } from "@coddvisor/ui-web";
@@ -26,6 +29,7 @@ import { createRoute, Outlet, useNavigate, useRouter } from "@tanstack/react-rou
 import { useEffect, useState } from "react";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
+import { Cargando } from "../estados.tsx";
 import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
 import { AvisoAbierto, leerAviso } from "../piezas/aviso.tsx";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
@@ -35,12 +39,28 @@ const DATOS = {
   lado: "persona",
   pestana: "avisos",
   ancho: "ancha",
-  portada: {
-    antetitulo: "talento.inicio.antetitulo",
-    titulo: "talento.inicio.titulo",
-    bajada: "talento.inicio.bajada",
-  },
+  portada: true,
 } as const;
+
+function PortadaDelInicio() {
+  return (
+    <Encabezado
+      portada="alta"
+      antetitulo={texto("talento.inicio.antetitulo")}
+      titulo={texto("talento.inicio.titulo")}
+      bajada={texto("talento.inicio.bajada")}
+    />
+  );
+}
+
+function InicioCargando() {
+  return (
+    <>
+      <PortadaDelInicio />
+      <Cargando />
+    </>
+  );
+}
 
 async function primeraPagina(): Promise<ListaPublica> {
   const r = await pedir<ListaPublica>("/api/talento/publico/avisos");
@@ -128,8 +148,18 @@ function ListaDeAvisos({
 function Avisos() {
   const { trabajos, cat } = avisosPublicos.useLoaderData();
   const { aviso } = avisosPublicos.useSearch();
-  if (!trabajos || !cat) return <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>;
-  return <ListaDeAvisos inicial={trabajos} cat={cat} elegido={aviso} />;
+  return (
+    <>
+      <PortadaDelInicio />
+      <Pagina ancho={DATOS.ancho}>
+        {trabajos && cat ? (
+          <ListaDeAvisos inicial={trabajos} cat={cat} elegido={aviso} />
+        ) : (
+          <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>
+        )}
+      </Pagina>
+    </>
+  );
 }
 
 /** La lista: la ruta madre. Se pide al entrar, no al elegir un aviso. */
@@ -149,6 +179,7 @@ export const avisosPublicos = createRoute({
   },
   shouldReload: ({ cause }) => cause === "enter",
   component: Avisos,
+  pendingComponent: InicioCargando,
 });
 
 function AvisoElegido() {

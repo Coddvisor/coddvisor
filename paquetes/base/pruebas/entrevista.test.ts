@@ -373,6 +373,20 @@ describe("RF-TAL-11: la entrevista recuerda su local (R8, decisión 13)", () => 
     assert.strictEqual(mia?.direccion, "D");
     assert.strictEqual(mia?.distrito, "Distrito");
     assert.strictEqual(mia?.zonaHoraria, "UTC");
+    // La lista de sus postulaciones dice la misma hora: el huso es el de ese local, no el del aviso (RF-TAL-09, R30).
+    const enLaLista = await enPersona(
+      db,
+      c.cuenta,
+      async () =>
+        (
+          await db.query<{ s: string; z: string }>(
+            `select entrevista_situacion as s, entrevista_zona_horaria as z
+               from empleo.mis_postulaciones(null, 50) where id = $1`,
+            [c.id],
+          )
+        ).rows[0],
+    );
+    assert.deepEqual(enLaLista, { s: "aceptada", z: "UTC" });
     assert.strictEqual(mia?.direccionPorRevisar, false);
 
     // El negocio la ve en el huso de su local, sin pedirle que revise la dirección del otro.

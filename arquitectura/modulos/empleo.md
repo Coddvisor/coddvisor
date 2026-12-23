@@ -64,6 +64,7 @@ Del negocio:
 | `empleo.pregunta_del_aviso` | `negocio` | Las preguntas del aviso, solo del catálogo de preguntas permitidas |
 | `empleo.publicacion_usada` | `libro` | Una fila por publicación o renovación, con su fecha y su plan |
 | `empleo.lectura_del_dia` | `negocio` | El cupo de lecturas: única por negocio y día, y es la fila que se traba al leer |
+| `empleo.terminos_aceptados_por_negocio` | `libro` | La parte de los términos que aceptó el negocio, con quién y cuándo: una por versión, y vale para todos sus integrantes (desde R21) |
 
 De la persona (clase `persona`):
 
@@ -78,6 +79,7 @@ De la persona (clase `persona`):
 | `empleo.silencio` | Si la persona silenció una conversación. El negocio no lo sabe |
 | `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe, no le propone entrevistas ni ve sus postulaciones, y ella no postula a sus avisos (desde R28) |
 | `empleo.postulacion_vista` | Quién leyó cada postulación, cuándo y por qué puerta. La escribe la puerta de lectura antes de entregar |
+| `empleo.terminos_aceptados` | La parte de los términos que aceptó cada persona, y cuándo: una por versión. Al olvidarla queda sin su cuenta y eliminada (desde R21) |
 | `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado |
 
 Del plano de control:
@@ -89,6 +91,7 @@ Del plano de control:
 | `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
+| `control.mensaje_a_coddvisor` | Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (R39): su asunto, de una lista cerrada (`empleo.asunto_de_mensaje`), y su texto. El texto no cambia; solo se responde o se vacía. La cuenta y el texto se vacían al olvidarla y a su plazo |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
 | `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: solo la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`). Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
@@ -104,8 +107,10 @@ Lo público (clase `comun`, con un rol de solo lectura):
 | `empleo.aviso_publicado` | La cara pública: sin la dirección exacta y sin el negocio. Con su país, su distrito, su oficio, su fecha y un índice de texto en español sin tildes |
 
 Catálogos: `empleo.transicion`, `empleo.motivo` (lista cerrada),
-`empleo.unidad_de_pago`, `empleo.oficio`, `empleo.pregunta_permitida` y
-`empleo.consentimiento_version` (el texto, con vigencia).
+`empleo.asunto_de_mensaje` (lista cerrada),
+`empleo.unidad_de_pago`, `empleo.oficio`, `empleo.pregunta_permitida`,
+`empleo.consentimiento_version` (el texto, con vigencia) y
+`empleo.terminos_version` (los términos, por parte y por país, con vigencia).
 
 Quedan fuera de la ola: las notas del negocio, las opiniones, los sellos, la
 relación laboral, el descarte anticipado, el primer día y el CV.
@@ -126,6 +131,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | Puerta | Quién la llama | Qué hace |
 |---|---|---|
 | `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` y `empleo.vista_del_cierre` (cerrar, con su motivo: «Cerrar con motivo», abajo) | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
+| `empleo.corregir_identificador_tributario` | La dueña principal, con su negocio abierto (R29) | Con el candado de publicaciones del negocio: quien corrige dice qué RUC vio y, si el del negocio abierto ya no es ese, CV116 y no cambia nada, antes de mirar lo demás. Si nunca envió un aviso a publicar (`empleo.publicacion_usada`, que solo se anexa; CV114), llama a la de identidad y anota la operación. Repetida con su `op_id` se compara con lo que pidió esa vez (CV051). Desde ahí, publicar, anotar una consulta y saber si es persona jurídica solo creen en una consulta del RUC posterior a la corrección |
 | `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones. Retirar recibe lo que la persona vio (desde R8): si ya cambió, responde cómo está |
 | `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda. Desde Me interesa, cancela la entrevista vigente en la misma operación (desde R8). Lo que ya se lee cerrado no recibe respuesta (CV094) |
@@ -206,6 +212,9 @@ Reglas de todas las rutas:
 - La sesión de Better Auth y el negocio activo salen de la sesión. Si todavía
   no tiene negocio, el pedido usa el único de la persona (`identidad.md`,
   «leer la cuenta elige el negocio»).
+- Una ruta de negocio responde 409, sin guardar nada, si la pestaña dice que
+  está en otro negocio o que es de otra persona ([`identidad.md`](identidad.md),
+  «La pestaña»; R24).
 - El portero se abre en cada pedido.
 - Todo pasa en una transacción, y toda escritura lleva `op_id`, también el PUT,
   olvidarme y leer una postulación (que gasta una lectura del día: es un POST,
@@ -240,6 +249,12 @@ Persona: `GET` y `PUT /api/talento/perfil`, `POST /api/talento/postulaciones`,
 `POST /api/talento/mis-postulaciones/{id}/retirar` y
 `POST /api/talento/olvidarme`.
 
+Términos (R21): `GET /api/talento/terminos?pais=` y
+`POST /api/talento/terminos/aceptar`, de la persona; lo mismo bajo
+`/api/talento/negocio/terminos`, de quien puede publicar por el negocio
+abierto. Qué versión rige se lee sin cuenta en los catálogos públicos
+(`terminos`).
+
 Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/leer` (con `op_id`; anota la vista),
 `POST /api/talento/negocio/postulaciones/{id}/toques`, `GET` y
@@ -247,19 +262,60 @@ Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/entrevistas` y
 `POST /api/talento/entrevistas/{id}/aceptar` y `/cancelar`.
 
+Negocio: `GET` y `POST /api/negocio/identificador` (R29): dice si la dueña
+principal todavía puede corregir su RUC, y lo corrige diciendo cuál vio
+(`visto`). Vive en empleo porque la regla mira los avisos.
+
 Equipo: `GET /api/equipo/talento/revisiones`,
 `POST /api/equipo/talento/revisiones/{id}/resolver` y
 `POST /api/equipo/talento/negocios/{negocio}/locales/{local}/direccion`
 (marca o revoca la dirección del local, `{verificada}`).
+
+El caso del primer aviso de una empresa trae `empresa` (R29): su RUC, su razón
+social y cuándo la miró la carga del padrón. Hasta que la mire, aprobar
+responde 409 (`talento.errores.falta_razon_social`, CV115); no publicar no
+espera. De una persona natural, `empresa` es siempre null.
 
 ## El padrón en el inventario de datos personales (R9, 16-dic-2026)
 
 Un RUC que empieza con 10 lleva el DNI de su dueño, así que lo guardado del
 padrón es un dato personal (RNF-PRI-04).
 
+Desde R29 (22-dic-2026) la carga guarda además la razón social de las empresas
+que tienen negocio en Talento. Antes de leer el archivo pide esos RUC
+(`empleo.padron_identificadores_con_negocio`) y al final escribe lo que leyó
+(`empleo.padron_anotar_razones_sociales`), solo si el RUC sigue siendo el del
+negocio. En la misma transacción, `empleo.padron_publicar_razones_sociales`
+la pone en los avisos a la vista o pausados, que la copian también al
+publicarse; los cerrados no se tocan. La de una persona natural es su nombre:
+su RUC no sale de la base y su nombre no se lee. Tampoco sale uno que nunca
+existió en ninguna consulta (puede ser un documento mal puesto), ni se guarda
+el nombre de una línea cuyo estado no se entiende. El que existió y ya no está
+sí sale: queda mirado y sin razón social, y el equipo puede resolver su aviso.
+
+Las tres puertas de la carga viven en empleo, que conoce las consultas del RUC.
+La empresa la escribe el núcleo (`nucleo.anotar_razon_social`), que no sabe de
+esas consultas.
+
+La carga toma solo las filas que cambian y las suelta con su commit. Salta la
+empresa que alguien está corrigiendo en ese momento, que se mira en la carga
+siguiente: esperarla con otras filas ya tomadas podía trabar las dos y perder
+el padrón del día. Los avisos los busca sin trabarlos y toma solo los que
+cambian, al final: quien postula no espera a que recorra los demás negocios.
+Los toma en orden de id, igual que `empleo.anotar_verificacion_de` al pausarlos
+(`pruebas/carreras/carga-y-negocios-a-la-vez.test.ts` y
+`razon-social-y-pausa-a-la-vez.test.ts`).
+
+Esta tabla es la parte del padrón. Todo dato personal de las dos bases y todo
+lugar fuera de ellas que los guarda o los ve está en el inventario de datos
+personales, [`datos-personales.json`](../consultas/datos-personales.json)
+(RNF-PRI-06, R21), y una prueba lo compara con cada base. Si los dos dicen
+distinto, manda el inventario y esta tabla se corrige.
+
 | Dónde queda | Qué | Para qué | Cuánto |
 |---|---|---|---|
 | `control.padron_bloque.bits` (marcada `[personal]`) | Si el número existe, y si está activo y habido | Revisar el RUC antes de publicar (RF-TAL-04) | Se reemplaza con cada carga |
+| `nucleo.empresa.razon_social` y su copia `empleo.aviso_publicado.razon_social` (marcadas `[personal]`) | La razón social de una empresa, nunca la de una persona natural | Que la gente y el equipo la comparen con el nombre escrito (RF-TAL-04, RF-TAL-06) | Se reemplaza cuando la SUNAT la cambia y se vacía al corregir el RUC |
 | La memoria de la corrida de GitHub que carga | El archivo público de la SUNAT, leído en flujo; no se escribe en disco | Armar el mapa | Lo que dura la corrida |
 | Los registros de la carga y de la vigía | Solo cuentas y fechas: ningún RUC ni nombre | Saber si cargó | Lo que GitHub guarda sus registros |
 | La copia diaria de Supabase (plan Pro) | Las dos tablas del padrón, con el resto de la base | Restaurar la base | 7 días |
@@ -416,6 +472,15 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   veces, y el segundo paso dado por sesión, que vence según la fila del
   equipo. La cola y cada caso se leen por funciones que abren el negocio solo
   dentro de la llamada, y cada lectura queda en `control.lectura_del_equipo`.
+- **Lo que la gente le escribe a Coddvisor (R39, 23-dic-2026).**
+  `empleo.escribir_a_coddvisor` guarda el mensaje de quien entró en
+  `control.mensaje_a_coddvisor`, con un tope por día. El equipo lo ve por tres
+  puertas: `empleo.mensajes_del_equipo` da la lista sin decir quién ni qué,
+  `empleo.leer_mensaje_a_coddvisor` lo da entero, con el nombre y el correo de
+  quien escribió, y `empleo.responder_mensaje_a_coddvisor` lo marca. Leer y
+  marcar quedan en `control.lectura_del_equipo`. La respuesta va por correo,
+  fuera de Talento. El texto y la cuenta se vacían al olvidar a la persona y a
+  su plazo (RF-TAL-47).
 - **El panel del equipo lee por tres puertas (R13, 12-dic-2026).**
   `empleo.negocios_del_equipo` da cada negocio que consultó su RUC, con su
   nombre, cómo figura su RUC y desde cuándo, y lo que espera una revisión
@@ -475,7 +540,10 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
     (`pruebas/carreras/cerrar-y-aprobar-a-la-vez.test.ts`).
   - **La consulta del RUC se ordena por cuándo se hizo** (`consultado_en`).
     Una respuesta tardía y más vieja se guarda, pero no pausa nada.
-    `empleo.anotar_verificacion` rechaza un RUC que no es el del negocio.
+    `empleo.anotar_verificacion` rechaza un RUC que no es el del negocio, y
+    lo compara con el candado de publicaciones ya tomado: una corrección que
+    confirma en medio no se queda con la consulta del RUC anterior (R29,
+    `pruebas/carreras/consulta-del-ruc-anterior.test.ts`).
   - Sin datos del país o del plan, publicar responde que **no está
     disponible** (503), en vez de un error del servidor.
   - Un caso pendiente por aviso, con índice único.
@@ -525,9 +593,9 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   migración que la crea.
 - **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
   pruebas: las tablas de `control`, que no tienen seguridad por fila.
-- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las diez puertas
+- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las once puertas
   que leen lo de la persona como negocio (`leer_postulaciones`,
-  `postulaciones_del_aviso`, `contacto_de_postulacion`, `responder`,
+  `postulaciones_del_aviso`, `lo_que_espera_al_negocio` (R30), `contacto_de_postulacion`, `responder`,
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
   `proponer_entrevista`, `cancelar_entrevista_del_negocio`,
   `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
@@ -620,8 +688,9 @@ solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
 
 - **Una sola consulta cuenta y cierra.** `empleo.esperan_respuesta(negocio,
   aviso, ahora)` dice quiénes siguen esperando. La usan
-  `empleo.vista_del_cierre(aviso)`, lo que se muestra antes de confirmar, y
-  `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`. El número cuenta solo a
+  `empleo.vista_del_cierre(aviso)`, lo que se muestra antes de confirmar,
+  `empleo.cerrar_aviso(op_id, aviso, motivo, desde)` y, para Mis avisos,
+  `empleo.lo_que_espera_al_negocio` (R30). El número cuenta solo a
   quienes el negocio ve: contar a quien lo bloqueó delataría el bloqueo. El
   cierre les llega a todas, menos a las que cortó un retiro del equipo: esas
   no las cierra el negocio (RF-TAL-17).
@@ -683,6 +752,98 @@ T3 (lo que la base cuida del ciclo), que espera una decisión.
 - **Una puerta nueva se revisa.** `todas-las-puertas-del-negocio.test.ts` saca
   del catálogo de la base toda función que la aplicación llama con un id, o
   que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó.
+
+## Lo que se decidió en R30 (enterarse a tiempo, 22-dic-2026)
+
+Plan: `../talento/rondas/r30-enterarse-a-tiempo/`. La solicitud 1 trae la
+base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
+
+- **Una sola cuenta de lo que espera al negocio.**
+  `empleo.lo_que_espera_al_negocio(uuid[])` dice, por aviso, cuántas personas
+  esperan su primera respuesta y en cuántas conversaciones de Me interesa
+  escribió la persona lo último. Quién espera lo dice
+  `empleo.esperan_respuesta`, la de cerrar con motivo (R8): Mis avisos y la
+  confirmación de cerrar no pueden decir números distintos. La T36 de R8 ya no
+  necesita otra puerta: su número es el de esta.
+- **El número es la lista, contada.** Usa `empleo.la_ve_el_negocio`, la misma
+  condición de `postulaciones_del_aviso` (R28). Retirar, olvidar, bloquear y
+  el retiro del equipo bajan el número a la vez que la fila sale de la lista,
+  y de la misma forma: el negocio no sabe cuál de ellos fue. Silenciar no lo
+  mueve. Lo que ya se lee `aviso_vencido` o `aviso_cerrado` no espera: el
+  negocio ya no lo puede responder (CV094).
+- **Quién recibe los números.** Solo quien revisa postulantes en el local del
+  aviso. Un aviso ajeno, o de un local sin ese permiso, no trae fila ni da
+  error; la ruta lo entrega como nulo, que es «no le toca verlo» y no es cero.
+- **Hasta 200 avisos distintos por vez** (22023 si son más). La ruta pasa solo
+  los avisos que ya trajo. Cuando Mis avisos vaya por páginas (R31), cada
+  página pide los suyos: los números son por aviso, no un total del negocio.
+- **Cuánto cuesta.** Medido en un PostgreSQL 17 local y desechable, con la
+  cuenta de `esperan_respuesta`: 800 postulaciones esperando, 20
+  milisegundos; 10.000, 0,2 segundos; 39.800 (200 avisos con 200 cada uno),
+  0,8 segundos. El plan decía «unas decenas de milisegundos» para esa última:
+  no es así. El costo es revisar fila por fila si el negocio la ve. Para
+  bajarlo, `la_ve_el_negocio` pasó a plpgsql con la misma condición (10.000
+  filas: de 1,9 a 0,14 segundos). Lo ya respondido se descarta antes de esa
+  revisión: 800 esperando entre 39.000 respondidas tardan 0,16 segundos. Si un
+  negocio llega a miles esperando a la vez, se guarda el número, con la prueba
+  de que cuadra, o la condición se revisa para todas las filas juntas.
+- **Mis postulaciones trae qué va primero.** `empleo.mis_postulaciones` suma la
+  entrevista vigente con el huso de su local (el de la entrevista, no el que
+  el aviso tenga ahora; R8), quién escribió lo último y
+  `lo_primero`: responder la entrevista, después leer el mensaje, después ir a
+  la entrevista. Lo decide la base, para que la web y la app digan lo mismo.
+  El mensaje calla si la persona silenció o bloqueó; la entrevista no se calla
+  por silenciar.
+- **Volver al aviso después de entrar.** La entrada (`/entrar?aviso=`) solo
+  cree el número de un aviso y arma ella misma el regreso
+  (`aplicaciones/talento/src/regreso.ts`): `/trabajos/<número>?postular=1`.
+  Con cualquier otra cosa se vuelve a `/cuenta`. Si Google falla, vuelve a la
+  entrada con el mismo aviso. `postular=1` abre la hoja una sola vez, sale de
+  la dirección y nunca envía nada; si ya postuló, la ficha lo dice y la hoja no
+  se abre.
+
+## Los términos, aceptados (R21, 23-dic-2026)
+
+Plan: `../talento/rondas/r21-la-apertura/`, filas 4 a 9 y decisiones 6 a 9
+(RF-TAL-34). Está la base y sus rutas. Faltan las páginas, las casillas y los
+textos del abogado.
+
+- **Todavía no frena a nadie.** El freno existe (`empleo.exigir_terminos`) y
+  nadie lo llama: sin una versión que aceptar, nadie podría postular ni
+  publicar. Lo encienden, en la misma solicitud, los textos del abogado (T99,
+  T101 y T102).
+- **Dos partes, cada una con su serie por país.** La de quien busca trabajo la
+  acepta cada persona; la del negocio, una vez, quien puede publicar por él, y
+  solo la del país de una empresa suya.
+- **Una versión no cambia.** Toda corrección es una versión nueva, que sigue
+  en número y rige después de todas las anteriores. Dice si es de fondo. La
+  primera lo es siempre.
+- **Qué se vuelve a pedir.** Solo un cambio de fondo que ya rige. Desactivar la
+  versión que lo trajo, porque otra le corrigió una errata, no lo deshace. Lo
+  decide un solo lugar, `empleo.terminos_al_dia`: lo usan el freno y lo que lee
+  la pantalla, así la casilla y el rechazo no dicen cosas distintas.
+- **Cuándo aceptó lo pone la base** (`creado_en`), y del negocio, también
+  quién (`creado_por`). La respuesta no dice quién aceptó por el negocio.
+- **Qué responde.** Falta aceptar, CV193 (`talento.errores.faltan_terminos`);
+  la versión que se acepta ya no rige, CV194
+  (`talento.errores.terminos_cambiaron`). Los dos dicen en el detalle la que
+  rige. Sin ninguna, 503.
+- **Aceptar otra vez no deja otra aceptación.** Responde la misma. El mismo
+  `op_id`, repetido cuando esa versión ya no rige, responde lo que hizo.
+- **Antes de encenderlo falta, además de los textos** (lo encontró la revisión
+  adversaria del 23-dic-2026):
+  - unir la segunda parte de R24: con dos ventanas en dos negocios, lo aceptado
+    mirando uno quedaría en el que está abierto, y es un libro que no se
+    deshace. El servidor ya lo rechaza (409) si la ventana dice en qué negocio
+    está; la web lo dice desde esa parte;
+  - decidir cuándo vence la aceptación de quien nunca guardó su perfil:
+    `anonimizar_vencidos` busca a quién olvidar solo entre los perfiles
+    (RF-TAL-20);
+  - cargar la versión 1 con una fecha que ya llegó: con una futura y el freno
+    puesto, nadie podría postular ni publicar hasta ese día;
+  - que la prueba del registro (T98) ponga un tope a las fechas futuras: una
+    versión cargada con el año equivocado no deja entrar otra antes que ella,
+    ni retirada.
 
 ## Lo que no hace
 

@@ -50,6 +50,14 @@ export const boton = tv({
         "bg-transparent text-link underline underline-offset-4 px-1",
         "enabled:hover:decoration-(length:--line-selected)",
       ],
+      // Lo que hace algo suelto y pesa poco: volver, salir, reportar, el libro del pie (EX-18, R36). Su
+      // ícono y su palabra, sin relleno ni subrayado: el subrayado queda para un enlace dentro de una
+      // frase, o suelto y sin ícono. Sin aire a los lados y del ancho de su palabra, para que su ícono quede en el borde de lo que
+      // tiene encima y debajo, también en una columna que estira lo suyo.
+      discreto: [
+        "w-fit px-0 bg-transparent text-subtle-foreground hover:text-foreground hover:duration-(--duration-hover-in)",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
+      ],
     },
     ancho: {
       completo: "w-full",
@@ -104,6 +112,25 @@ const PESTANA = [
   FOCO,
 ];
 
+/** Los siete papeles de la franja de la marca, en orden (EX-17). Cada receta que la lleva dice su alto y su ancho. */
+export const papelesDeLaFranja = [
+  "flex-1 bg-brand-stripe-1",
+  "flex-1 bg-brand-stripe-2",
+  "flex-1 bg-brand-stripe-3",
+  "flex-1 bg-brand-stripe-4",
+  "flex-1 bg-brand-stripe-5",
+  "flex-1 bg-brand-stripe-6",
+  "flex-1 bg-brand-stripe-7",
+] as const;
+
+/**
+ * El ancho de lo que va de lado a lado: la cabecera, la portada y el pie. Es el ancho; si la página es del
+ * ancho común, la siguen los tres, para que todo empiece en el mismo borde (EX-26, R36). Lo dice el Marco
+ * una vez (`data-ancho`), y la portada no lo recibe: lo lee de él.
+ */
+const DE_LADO_A_LADO =
+  "mx-auto w-full max-w-content-wide group-data-[ancho=comun]/marco:max-w-content-common";
+
 /**
  * El marco de cada página (RF-TAL-19, EX-17): la cabecera, un bloque oscuro (data-tema="oscuro" y el
  * papel de la tarjeta, que en oscuro es el cobalto) que abre con la línea privada en su fila delgada y
@@ -113,7 +140,7 @@ const PESTANA = [
  */
 export const marco = tv({
   slots: {
-    raiz: "min-h-dvh flex flex-col bg-background text-foreground font-sans text-body leading-body",
+    raiz: "group/marco min-h-dvh flex flex-col bg-background text-foreground font-sans text-body leading-body",
     // «Ir al contenido»: oculto hasta que llega el foco del teclado.
     saltar: [
       "sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-10",
@@ -122,11 +149,12 @@ export const marco = tv({
       FOCO,
     ],
     cabecera: "bg-card text-foreground",
-    privada: "mx-auto w-full max-w-content-wide px-4 pt-2 tablet:px-6 wide:px-8",
+    privada: [DE_LADO_A_LADO, "px-4 pt-2 tablet:px-6 wide:px-8"],
     lineaPrivada: "m-0 text-label leading-label text-subtle-foreground",
     cabeceraDentro: [
+      DE_LADO_A_LADO,
       // Si la firma y los botones no caben en una fila, como con la letra grande, los botones bajan.
-      "mx-auto w-full max-w-content-wide flex flex-wrap items-center gap-x-1 gap-y-2 tablet:gap-4",
+      "flex flex-wrap items-center gap-x-1 gap-y-2 tablet:gap-4",
       "min-h-masthead-phone tablet:min-h-masthead ps-4 pe-2 tablet:px-6 wide:px-8",
     ],
     firma: [
@@ -143,14 +171,11 @@ export const marco = tv({
     nombre: "text-body font-medium",
     producto:
       "hidden tablet:inline text-card-title-wide font-medium tracking-card-title whitespace-nowrap",
-    franja: "flex h-(--line-brand-stripe)",
-    papel1: "flex-1 bg-brand-stripe-1",
-    papel2: "flex-1 bg-brand-stripe-2",
-    papel3: "flex-1 bg-brand-stripe-3",
-    papel4: "flex-1 bg-brand-stripe-4",
-    papel5: "flex-1 bg-brand-stripe-5",
-    papel6: "flex-1 bg-brand-stripe-6",
-    papel7: "flex-1 bg-brand-stripe-7",
+    // La franja cierra el bloque oscuro de arriba. Si la página trae su portada, el bloque sigue hasta el pie
+    // de la portada y la franja es la de ella. Una portada escondida no cuenta: mientras otra página carga,
+    // React deja la anterior en el documento con `display: none`. Sin `:has()` en el navegador, se ven las dos.
+    franja:
+      "flex h-(--line-brand-stripe) group-has-[[data-portada]:not([style*='none'])]/marco:hidden",
     // El menú del lado en la cabecera, desde la computadora; en el teléfono va en la barra de abajo.
     menu: "max-desktop:hidden flex items-center gap-1",
     enlaceDelMenu: [
@@ -174,14 +199,10 @@ export const marco = tv({
     contenido: "flex-1 flex flex-col",
     pie: "mt-12 bg-card text-foreground",
     pieDentro: [
-      "mx-auto w-full max-w-content-wide px-4 py-6 tablet:px-6 wide:px-8",
+      DE_LADO_A_LADO,
+      "px-4 py-6 tablet:px-6 wide:px-8",
       "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-6",
       "text-small text-subtle-foreground",
-    ],
-    enlacePie: [
-      "inline-flex items-center gap-2 self-start min-h-control rounded-control",
-      "text-link underline underline-offset-4 [&>svg]:size-icon-sm [&>svg]:shrink-0",
-      FOCO,
     ],
   },
   variants: {
@@ -374,14 +395,26 @@ export const rotulo = tv({
 export const cifra = tv({
   slots: {
     // El tamaño va también en la caja: la cifra se lee grande entera, no solo su número.
-    raiz: "m-0 flex flex-wrap items-baseline gap-x-2 min-w-0 text-figure",
+    raiz: "m-0 flex flex-wrap items-baseline gap-x-2 min-w-0",
     numero: "font-sans font-bold tabular-nums text-foreground wrap-anywhere",
-    unidad: "font-sans text-body text-muted-foreground",
+    // La moneda y los decimales, si la cifra llega en partes: los enteros mandan.
+    chico: "text-small font-medium text-subtle-foreground",
+    unidad: "font-sans text-muted-foreground",
   },
+  variants: {
+    // La chica, en una fila; la mediana, en una tarjeta; la grande, la única de su página.
+    tamano: {
+      chica: { raiz: "text-card-title-wide", unidad: "text-small" },
+      mediana: { raiz: "text-h2", unidad: "text-small" },
+      grande: { raiz: "text-figure", unidad: "text-body" },
+    },
+  },
+  defaultVariants: { tamano: "grande" },
 });
 
 export const parrafo = tv({
-  base: "font-sans leading-body text-pretty",
+  // Una palabra más larga que su caja (un distrito, un correo) se parte antes que salirse (EX-18).
+  base: "font-sans leading-body text-pretty wrap-anywhere",
   variants: {
     tono: {
       normal: "text-body text-foreground",
@@ -413,6 +446,8 @@ export const campo = tv({
     ],
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
+    // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
+    conBoton: "flex items-end gap-2 [&>textarea]:min-w-0 [&>textarea]:flex-1 [&>button]:shrink-0",
   },
 });
 
@@ -758,8 +793,8 @@ export const lineaDeTiempo = tv({
 export type EstadoDelPaso = NonNullable<VariantProps<typeof lineaDeTiempo>["estado"]>;
 
 /**
- * Una pregunta antes de lo que no se deshace (EX-11): flota sobre la página,
- * con borde y sin sombra, y la página de atrás queda oscurecida.
+ * La caja de un diálogo: flota sobre la página, con borde y sin sombra, y la
+ * página de atrás queda oscurecida.
  *
  * Las medidas salen de variables que existen en la página: max-w-column lee
  * --size-column e inset-x-gutter lee --space-gutter (los --spacing-*
@@ -768,15 +803,34 @@ export type EstadoDelPaso = NonNullable<VariantProps<typeof lineaDeTiempo>["esta
  * tinta en claro y el fondo en oscuro, los dos más oscuros que la página, con
  * la opacidad del token: un número, por eso va en opacity y no en color-mix.
  */
+const CAJA_DEL_DIALOGO = [
+  // Entre los dos márgenes de la página, centrada y con el ancho de la columna como tope.
+  "inset-x-gutter m-auto w-auto max-w-column rounded-panel border border-border bg-card text-foreground",
+  "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
+];
+
+/** Una pregunta antes de lo que no se deshace (EX-11). */
 export const confirmacion = tv({
   slots: {
-    raiz: [
-      // Entre los dos márgenes de la página, centrada y con el ancho de la columna como tope.
-      "inset-x-gutter m-auto w-auto max-w-column rounded-panel border border-border bg-card text-foreground p-6",
-      "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
-    ],
+    raiz: [...CAJA_DEL_DIALOGO, "p-6"],
     cuerpo: "flex flex-col gap-4",
     acciones: "flex flex-col gap-2",
+  },
+});
+
+/**
+ * El diálogo con algo que llenar (R12): la misma caja que la confirmación, con el título y «Volver» arriba.
+ * Si no cabe, se corre entero y el pie, con el botón que envía, queda a la vista (EX-18).
+ */
+export const dialogo = tv({
+  slots: {
+    // Lo que recibe el foco no queda detrás del pie: el aire de abajo mide más que él.
+    raiz: [...CAJA_DEL_DIALOGO, "p-0 scroll-pb-24 scroll-pt-16"],
+    cabecera: "flex items-baseline justify-between gap-4 px-6 pt-6",
+    // Un nombre largo se parte aquí: no empuja «Volver» fuera de la vista.
+    titular: "min-w-0 wrap-anywhere",
+    cuerpo: "flex flex-col gap-4 px-6 py-4",
+    pie: "sticky bottom-0 border-t border-border bg-card px-6 py-4",
   },
 });
 
@@ -802,6 +856,9 @@ export const avisoFijo = tv({
   defaultVariants: { tono: "cuidado" },
 });
 export type PropsDeAvisoFijo = VariantProps<typeof avisoFijo>;
+
+/** Lo que solo va en el teléfono (R12, T89): en la computadora está en el lado. */
+export const soloEnElTelefono = tv({ base: "desktop:hidden" });
 
 /**
  * Dos columnas (R12): lo principal y, a su lado, lo que acompaña, como «Así le ven los negocios» o la cita
@@ -831,8 +888,10 @@ export const dosColumnas = tv({
       },
       false: {},
     },
+    // El lado solo acompaña en la computadora: en el teléfono se guarda para cuando toca.
+    ladoSoloEnComputadora: { true: { lado: "max-desktop:hidden" }, false: {} },
   },
-  defaultVariants: { conArriba: false },
+  defaultVariants: { conArriba: false, ladoSoloEnComputadora: false },
 });
 
 /**
@@ -852,12 +911,20 @@ export const conversacion = tv({
     // Quién y cuándo, sin partir la hora en dos líneas.
     pie: "text-small leading-small text-muted-foreground text-balance",
     vacio: "text-small leading-small text-muted-foreground",
+    // Las frases listas (R12): píldoras que escriben en el campo, del alto de un control (EX-18).
+    frases: "flex flex-row flex-wrap gap-2",
+    frase: [
+      "inline-flex items-center min-h-control px-4 py-2 rounded-pill border border-border-control",
+      "bg-card text-small font-medium text-foreground text-start cursor-pointer",
+      "disabled:opacity-(--opacity-disabled) disabled:cursor-not-allowed",
+      FOCO,
+    ],
   },
   variants: {
     propio: {
-      // El propio, en el papel de la tarjeta con su borde; el de la otra parte,
-      // en el apagado. Cada relleno con su pareja de texto (foreground).
-      true: { mensaje: "self-end items-end ms-12", burbuja: "bg-card border border-border-strong" },
+      // El propio, a la derecha y en el papel secundario, como en la maqueta (R12, T74); el de la otra
+      // parte, a la izquierda y en el apagado. Cada relleno con su pareja de texto (foreground).
+      true: { mensaje: "self-end items-end ms-12", burbuja: "bg-secondary" },
       false: { mensaje: "self-start items-start me-12", burbuja: "bg-muted" },
     },
   },
@@ -872,21 +939,14 @@ export const conversacion = tv({
  */
 export const listaDeFilas = tv({
   slots: {
-    raiz: [
-      "flex flex-col m-0 p-0 list-none rounded-card border border-border bg-card",
-      "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
-    ],
+    raiz: "flex flex-col m-0 p-0 list-none",
     fila: [
-      "relative flex flex-col gap-3 px-4 py-4 border-b border-border last:border-b-0",
-      "desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between",
-      // La fila con enlace se toca entera: se resalta al pasar y lleva el foco de su enlace.
-      "transition-[background-color] duration-(--duration-hover-out) ease-ui",
-      "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+      // La fila con enlace se toca entera y lleva el foco de su enlace.
+      "relative flex border-border",
       "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
-      "first:rounded-t-card last:rounded-b-card",
-      // La elegida no se dice solo con color (EX-18): lleva además un filete grueso a la izquierda.
-      "has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)]",
     ],
+    icono: "contents [&>svg]:shrink-0 [&>svg]:size-icon-md",
+    flecha: "shrink-0 size-icon-md text-muted-foreground",
     cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground wrap-anywhere",
     // El enlace cubre la fila: lo que está encima de él (la acción) se sigue tocando aparte. Él mismo mide
@@ -901,6 +961,38 @@ export const listaDeFilas = tv({
     estado: "flex flex-col items-start gap-2 desktop:items-end",
     nota: "text-small leading-small text-muted-foreground wrap-anywhere desktop:basis-full",
   },
+  variants: {
+    forma: {
+      // Una tarjeta con una fila por cosa: se resalta al pasar.
+      caja: {
+        raiz: [
+          "rounded-card border border-border bg-card",
+          "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+        ],
+        fila: [
+          "flex-col gap-3 px-4 py-4 border-b last:border-b-0",
+          "desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between",
+          "transition-[background-color] duration-(--duration-hover-out) ease-ui",
+          "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+          "first:rounded-t-card last:rounded-b-card",
+          // La elegida no se dice solo con color (EX-18): lleva además un filete grueso a la izquierda.
+          "has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)]",
+          // Con los colores forzados el fondo y el filete se pierden: la marca un borde grueso, y el relleno
+          // se angosta lo mismo para que el texto no se corra.
+          "forced-colors:has-[a[aria-current=true]]:border-l-4 forced-colors:has-[a[aria-current=true]]:pl-3",
+        ],
+      },
+      // Los accesos a otras pantallas (R36): van dentro de una tarjeta, de borde a borde y separados por
+      // una línea, también de lo que tienen encima. El ícono, el nombre y la flecha dicen que se tocan
+      // (EX-18); al pasar, el nombre se subraya, como en las tarjetas que se tocan enteras.
+      accesos: {
+        fila: "items-center gap-3 py-1 border-t",
+        cuerpo: "flex-1",
+        enlace: "hover:underline underline-offset-4",
+      },
+    },
+  },
+  defaultVariants: { forma: "caja" },
 });
 
 /**
@@ -914,6 +1006,24 @@ export const barraDeAvance = tv({
     pista: "block h-2 w-full overflow-hidden rounded-pill bg-muted",
     relleno: "block h-full rounded-pill bg-foreground",
   },
+});
+
+/** Lo que se hace por pasos (R12, T88): un tramo por paso, los hechos en tinta, y en cuál va, en texto. */
+export const barraDePasos = tv({
+  slots: {
+    raiz: "flex flex-col gap-2",
+    tramos: "flex gap-2",
+    tramo: "block h-2 flex-1 rounded-pill",
+    texto: "m-0 text-small text-muted-foreground",
+  },
+  variants: {
+    hecho: {
+      // Con los colores forzados el relleno se pierde: el hecho se marca con su borde.
+      true: { tramo: "bg-foreground forced-colors:border-4" },
+      false: { tramo: "bg-border-strong forced-colors:border" },
+    },
+  },
+  defaultVariants: { hecho: false },
 });
 
 /**
@@ -986,13 +1096,6 @@ export const cartel = tv({
     raiz: "@container block w-full overflow-hidden bg-qr-background text-qr [print-color-adjust:exact]",
     hoja: "flex size-full flex-col font-sans",
     franja: "flex h-[2.4cqw] shrink-0",
-    papel1: "flex-1 bg-brand-stripe-1",
-    papel2: "flex-1 bg-brand-stripe-2",
-    papel3: "flex-1 bg-brand-stripe-3",
-    papel4: "flex-1 bg-brand-stripe-4",
-    papel5: "flex-1 bg-brand-stripe-5",
-    papel6: "flex-1 bg-brand-stripe-6",
-    papel7: "flex-1 bg-brand-stripe-7",
     cuerpo: "flex min-h-0 flex-1 flex-col justify-between gap-[2cqw] px-[7cqw] py-[5.5cqw]",
     encabezado: "text-[6cqw] leading-[1.1] font-medium",
     puesto: "text-[8.5cqw] leading-[1.05] font-medium wrap-break-word line-clamp-2",
@@ -1059,7 +1162,7 @@ export const listaConBarras = tv({
  */
 export const iniciales = tv({
   base: [
-    "inline-grid place-items-center shrink-0 rounded-pill bg-foreground text-background",
+    "inline-grid place-items-center shrink-0 rounded-pill",
     "font-sans font-medium select-none [&>svg]:shrink-0",
   ],
   variants: {
@@ -1067,8 +1170,13 @@ export const iniciales = tv({
       normal: "size-control-sm text-label [&>svg]:size-icon-sm",
       grande: "size-control text-lead [&>svg]:size-icon-md",
     },
+    // La suave es para la portada: a la vista ya está la fuerte, la del menú de la cuenta.
+    tono: {
+      fuerte: "bg-foreground text-background",
+      suave: "border border-border-strong bg-secondary text-foreground",
+    },
   },
-  defaultVariants: { tamano: "normal" },
+  defaultVariants: { tamano: "normal", tono: "fuerte" },
 });
 export type PropsDeIniciales = VariantProps<typeof iniciales>;
 
@@ -1193,39 +1301,72 @@ export const vacio = tv({
 /**
  * El encabezado de una página (EX-08): «Volver» arriba, si lo hay; el título y, a su lado, las acciones;
  * debajo, la bajada. En el teléfono, una columna, y las acciones a todo el ancho. La portada es un bloque
- * oscuro a todo el ancho, con el título grande, que sigue a la cabecera.
+ * oscuro a todo el ancho, con el título grande, que sigue a la cabecera y termina en la franja de la marca:
+ * una línea fina la separa del bloque, porque su primer tono es el mismo cobalto (RF-TAL-19, EX-17).
  */
 export const encabezado = tv({
   slots: {
     raiz: "flex flex-col gap-2",
-    dentro: "flex flex-col gap-2",
-    volver: [
-      "inline-flex items-center gap-1 self-start min-h-control -my-2 rounded-control",
-      "text-small font-medium text-muted-foreground underline underline-offset-4 [&>svg]:size-icon-sm [&>svg]:shrink-0",
-      "transition-[color] duration-(--duration-hover-out) ease-ui hover:text-foreground hover:duration-(--duration-hover-in)",
-      FOCO,
+    // La portada: el bloque oscuro (data-tema="oscuro") y, al pie, la franja. La franja queda fuera del
+    // bloque para que su línea siga el modo de la página.
+    bloque: "bg-card text-foreground",
+    dentro: [
+      DE_LADO_A_LADO,
+      "px-4 tablet:px-6 wide:px-8",
+      "desktop:flex desktop:items-center desktop:gap-12",
     ],
+    cuerpo: "flex flex-col min-w-0 flex-1",
+    franja: [
+      "flex box-content h-(--line-brand-stripe)",
+      "border-y-(length:--line-brand-stripe-gap) border-brand-stripe-line",
+      // Con colores forzados el navegador quita los siete tonos y dejaría solo las dos líneas.
+      "forced-colors:hidden",
+    ],
+    // «Volver» es un botón discreto: aquí solo va su lugar. Queda por encima del título, que se le acerca y
+    // si no le taparía el borde de abajo de sus 48 px.
+    volver: "relative -my-2",
     fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
+    // La persona de la página: sus iniciales, si hay sitio, junto a qué página es (el h1, chico) y su nombre,
+    // que lleva la letra del título.
+    conPersona: "flex items-center gap-4 min-w-0",
+    iniciales: "max-tablet:hidden",
+    persona: "flex flex-col min-w-0",
+    pagina: "m-0 text-label text-subtle-foreground",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
-    bajada: "m-0 text-pretty text-muted-foreground wrap-anywhere",
+    bajada: "m-0 text-pretty wrap-anywhere",
+    // Lo que explica la portada alta, tras una línea. En el teléfono no va: la página empieza antes.
+    lado: "max-desktop:hidden shrink-0 w-aside border-l border-border-strong ps-8",
   },
   variants: {
     portada: {
-      false: { titulo: "text-h1", bajada: "text-body leading-body" },
-      true: {
-        raiz: "bg-card text-foreground",
-        dentro: [
-          "mx-auto w-full max-w-content-wide gap-4",
-          "px-4 pt-6 pb-4 tablet:px-6 tablet:pt-8 tablet:pb-6 wide:px-8 wide:pt-12 wide:pb-8",
-        ],
+      no: { titulo: "text-h1", bajada: "text-body leading-body text-muted-foreground" },
+      baja: {
+        dentro: "pt-2 pb-3 tablet:pt-4 tablet:pb-6",
+        cuerpo: "gap-1 tablet:gap-2",
+        bajada: "text-subtle-foreground",
+      },
+      alta: {
+        dentro: "pt-3 pb-6 tablet:pt-6 tablet:pb-8 desktop:pt-8 desktop:pb-12",
+        cuerpo: "gap-4",
         titulo: "text-h1 desktop:text-h1-wide",
-        bajada: "text-lead desktop:text-lead-wide",
+        bajada: "text-lead desktop:text-lead-wide text-subtle-foreground",
       },
     },
+    // El nombre de una persona va en el tamaño de un título, no en el de un anuncio.
+    dePersona: { true: {}, false: {} },
   },
-  defaultVariants: { portada: false },
+  compoundVariants: [
+    { portada: "baja", dePersona: true, class: { titulo: "text-h1", bajada: "text-small" } },
+    {
+      portada: "baja",
+      dePersona: false,
+      class: { titulo: "text-h1 desktop:text-h1-wide", bajada: "text-body desktop:text-lead" },
+    },
+  ],
+  defaultVariants: { portada: "no", dePersona: false },
 });
+export type PropsDeCifra = VariantProps<typeof cifra>;
 export type PropsDeEncabezado = VariantProps<typeof encabezado>;
 
 /** Los márgenes y la separación de una página de la maqueta: 16 px en el teléfono, 24 en la tableta, 32 desde 1200. */
@@ -1240,13 +1381,6 @@ export const lema = tv({
   slots: {
     raiz: "flex items-center gap-3",
     franja: "flex shrink-0 w-12 h-(--line-brand-stripe) overflow-hidden rounded-pill",
-    papel1: "flex-1 bg-brand-stripe-1",
-    papel2: "flex-1 bg-brand-stripe-2",
-    papel3: "flex-1 bg-brand-stripe-3",
-    papel4: "flex-1 bg-brand-stripe-4",
-    papel5: "flex-1 bg-brand-stripe-5",
-    papel6: "flex-1 bg-brand-stripe-6",
-    papel7: "flex-1 bg-brand-stripe-7",
   },
 });
 
@@ -1278,6 +1412,7 @@ export const pagina = tv({
   variants: {
     ancho: {
       ancha: ["max-w-content-wide", ...ESPACIO_DE_PAGINA],
+      comun: ["max-w-content-common", ...ESPACIO_DE_PAGINA],
       angosta: ["max-w-content-narrow", ...ESPACIO_DE_PAGINA],
       entrar: ["max-w-content-entry", ...ESPACIO_DE_PAGINA],
       columna: "max-w-column px-4 py-6 gap-6",

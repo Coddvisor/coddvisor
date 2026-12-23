@@ -60,31 +60,78 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
       expect.stringContaining("ancho"),
     ]);
     expect(faltasDeLaRuta({ lado: "persona", pestana: null, ancho: "ancha" })).toEqual([]);
-    // La portada es opcional; si la hay, dice las claves de su título y su bajada.
+    // La portada es opcional; si la hay, la página la pone con sus datos y aquí solo dice que la pone (R36).
     const conPortada = { lado: "persona", pestana: "avisos", ancho: "ancha" } as const;
-    expect(
-      faltasDeLaRuta({
-        ...conPortada,
-        portada: { titulo: "talento.inicio.titulo", bajada: "talento.inicio.bajada" },
-      }),
-    ).toEqual([]);
-    expect(faltasDeLaRuta({ ...conPortada, portada: { titulo: "talento.inicio.titulo" } })).toEqual(
-      [expect.stringContaining("portada")],
-    );
-    // Su rótulo es opcional; si lo hay, es una clave.
-    const portada = { titulo: "talento.inicio.titulo", bajada: "talento.inicio.bajada" };
-    expect(
-      faltasDeLaRuta({
-        ...conPortada,
-        portada: { ...portada, antetitulo: "talento.inicio.antetitulo" },
-      }),
-    ).toEqual([]);
-    expect(faltasDeLaRuta({ ...conPortada, portada: { ...portada, antetitulo: 3 } })).toEqual([
+    expect(faltasDeLaRuta({ ...conPortada, portada: true })).toEqual([]);
+    // Ni las claves de antes, ni un «no» escrito: sin portada no se dice nada.
+    for (const portada of [{ titulo: "talento.inicio.titulo" }, "alta", false])
+      expect(faltasDeLaRuta({ ...conPortada, portada })).toEqual([
+        expect.stringContaining("portada"),
+      ]);
+    // El ancho común es de las páginas con portada: sin ella, la cabecera se angostaría sola.
+    expect(faltasDeLaRuta({ ...conPortada, ancho: "comun", portada: true })).toEqual([]);
+    expect(faltasDeLaRuta({ ...conPortada, ancho: "comun" })).toEqual([
       expect.stringContaining("portada"),
     ]);
     // Un lado que no existe, y un ancho que Pagina no tiene.
     expect(faltasDeLaRuta({ lado: "visita", pestana: null, ancho: "ancha" })).toHaveLength(1);
     expect(faltasDeLaRuta({ lado: "persona", pestana: null, ancho: "enorme" })).toHaveLength(1);
+  });
+
+  /**
+   * Las rutas que dicen que ponen su portada y no la ponen, o que la ponen sin decirlo. Se mira el código
+   * de su componente: llama a Encabezado con `portada`, o a una pieza que se llama «Portada…». Si una ruta
+   * va dentro de otra, la portada la pone la madre. Que se pinte bien lo mide marco-en-todas-las-rutas.e2e.ts.
+   */
+  interface RutaConPortada {
+    readonly id: string;
+    readonly parentRoute?: unknown;
+    readonly options: { readonly staticData?: { portada?: unknown }; readonly component?: unknown };
+  }
+  const pinta = (r: RutaConPortada) =>
+    /\bPortada[A-Z]\w*|\bEncabezado\b[^;]*?\bportada:/.test(String(r.options.component ?? ""));
+  const conMadres = (r: RutaConPortada): RutaConPortada[] => {
+    const madre = r.parentRoute as RutaConPortada | undefined;
+    return madre ? [r, ...conMadres(madre)] : [r];
+  };
+  const faltasDePortada = (las: readonly RutaConPortada[]) =>
+    las.flatMap((r) => {
+      const dice = r.options.staticData?.portada === true;
+      if (dice && !conMadres(r).some((m) => m.options.staticData?.portada === true && pinta(m)))
+        return [`${r.id}: dice que pone su portada y no la pone`];
+      return !dice && pinta(r) ? [`${r.id}: pone una portada y no lo dice (portada: true)`] : [];
+    });
+
+  it("RF-TAL-19, EX-26: la página que dice que pone su portada la pone, y la que la pone lo dice", () => {
+    expect(faltasDePortada(rutas as unknown as RutaConPortada[])).toEqual([]);
+    const conPortada = rutas.filter((r) => declarado(r)?.portada).map((r) => r.id);
+    expect(conPortada.length).toBeGreaterThan(0);
+  });
+
+  it("RF-TAL-19, EX-26, control: una ruta que olvida su portada, y una que no la declara, se frenan con su nombre", () => {
+    const PortadaDePrueba = () => null;
+    const conPortada = () => PortadaDePrueba();
+    const sinPortada = () => null;
+    const madre = {
+      id: "madre",
+      options: { staticData: { portada: true }, component: conPortada },
+    };
+    expect(faltasDePortada([madre])).toEqual([]);
+    expect(
+      faltasDePortada([
+        {
+          id: "hija",
+          parentRoute: madre,
+          options: { staticData: { portada: true }, component: sinPortada },
+        },
+      ]),
+    ).toEqual([]);
+    expect(
+      faltasDePortada([
+        { id: "olvida", options: { staticData: { portada: true }, component: sinPortada } },
+        { id: "calla", options: { staticData: {}, component: conPortada } },
+      ]),
+    ).toEqual([expect.stringContaining("olvida"), expect.stringContaining("calla")]);
   });
 
   it("RF-TAL-19, EX-26: la pestaña de una ruta es de su lado, y lo que no es de ningún lado no la tiene", () => {
@@ -100,7 +147,7 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
   });
 
   it("RF-TAL-19, EX-26: los anchos y los lados que se declaran son los de la lista cerrada", () => {
-    expect([...ANCHOS].sort()).toEqual(["ancha", "angosta", "columna", "entrar"]);
+    expect([...ANCHOS].sort()).toEqual(["ancha", "angosta", "columna", "comun", "entrar"]);
     expect([...LADOS].sort()).toEqual(["equipo", "negocio", "ninguno", "persona"]);
   });
 
@@ -110,7 +157,7 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
       if (!r) throw new Error(`No hay ruta ${camino}`);
       return declarado(r);
     };
-    expect(de("/")).toMatchObject({ lado: "persona", pestana: "avisos" });
+    expect(de("/")).toMatchObject({ lado: "persona", pestana: "avisos", portada: true });
     expect(de("/trabajos/$id")).toMatchObject({ lado: "persona", pestana: "avisos" });
     expect(de("/aviso/$direccion")).toMatchObject({ lado: "persona", pestana: "avisos" });
     expect(de("/mis-postulaciones/$id")).toMatchObject({
@@ -120,7 +167,7 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     // Mi perfil es de quien busca trabajo, pero no tiene fila en el menú.
     expect(de("/perfil")).toMatchObject({ lado: "persona", pestana: null });
     // Mi cuenta, Abrir su negocio, la invitación y Entrar no son de ningún lado.
-    for (const camino of ["/cuenta", "/abrir-negocio", "/invitacion", "/entrar"])
+    for (const camino of ["/cuenta", "/abrir-negocio", "/corregir-ruc", "/invitacion", "/entrar"])
       expect(de(camino)).toMatchObject({ lado: "ninguno", pestana: null });
     // Publicar y cambiar un aviso son parte de Mis avisos; Postulantes también.
     for (const camino of [

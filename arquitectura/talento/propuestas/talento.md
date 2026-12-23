@@ -273,6 +273,14 @@ Lo técnico:
   y tiene un tope de 30 veces por minuto por conexión. Sin esto, desde afuera se
   puede llenar la base y dejar a Talento sin servicio. La regla de Cloudflare
   que suma esa ronda es una capa más, no parte de este requisito.
+- Estrenar el segundo paso (RF-NEG-15,
+  `../../funciones/2026-12-23-estrenar-el-segundo-paso/`, a aprobar): anotar la app
+  de códigos pide probar otra vez quién es y espera antes de dar accesos, y el
+  equipo puede quitar una app que ya vale. Falta decidir también cómo comprueba el
+  equipo quién es una persona que no conoce. Sin esto, quien use la computadora que
+  una dueña dejó abierta anota su propio celular y ella pierde el suyo. (Se anota el
+  23-dic-2026. La solicitud Coddvisor/coddvisor#275 de R6 lo dejaba en esta lista y
+  no se había escrito.)
 
 Lo que se contrata y se decide (lo pide un administrador del repositorio):
 
@@ -380,7 +388,11 @@ fundadora puede cambiarlos:
 Quien pierde el teléfono con su app de códigos la recupera con «entrar con
 correo y clave», cuando se construya. Hasta entonces, la recupera el equipo
 de Coddvisor revisando la identidad de la persona; nunca por un pedido que
-llega sin esa revisión.
+llega sin esa revisión. (Cambio del 23-dic-2026, aprobado por FA: la recupera
+siempre el equipo, también cuando exista entrar con correo y clave, porque quien
+usa el correo abierto de la persona podría crear esa clave.
+`../../funciones/2026-12-23-estrenar-el-segundo-paso/especificacion.md`,
+«Aclaraciones».)
 
 ## Lo que se decidió el 8 de diciembre de 2026: cerrar un aviso (R8)
 
@@ -724,7 +736,8 @@ requerimiento:
 - **El negocio:**
   - el inicio con «Por resolver»;
   - las cifras de Mis avisos;
-  - las pestañas y las columnas por etapa de Postulantes;
+  - las pestañas y las columnas por etapa de Postulantes (las toma R41, desde el
+    23-dic-2026);
   - Planes y pagos;
   - Mi negocio;
   - los campos nuevos de Publicar;
@@ -823,7 +836,10 @@ con su recomendación (la ronda que lo construye:
    - Se descartó administrarla desde el panel, como en el sitio: el equipo
      puede ver datos de personas, y cambiar quién entra pide una revisión.
    - Se rompe si el equipo crece tanto que cada cambio por solicitud frena el
-     trabajo. Entonces se cambia RF-TAL-06, a la vista.
+     trabajo. Entonces se cambia RF-TAL-06, a la vista. (Cambio del 23-dic-2026,
+     aprobado por FA: pasó. Un aviso esperaba a la única persona que podía
+     aprobarlo. R44 deja administrar la lista desde el panel, con invitación,
+     `../rondas/r44-el-equipo-se-invita/`; el piso fijo sigue por el flujo.)
 4. **El plazo de la Ficha RUC no se alarga.** (Sin efecto desde el
    11-dic-2026: la Ficha es opcional y no hay plazo.) Es parejo para todos: el
    negocio sigue el aviso del plazo y sus avisos vuelven apenas llega la

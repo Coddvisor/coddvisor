@@ -4,28 +4,65 @@
 // control de Talento, sus filas del registro de tablas y el rol de sus
 // puertas. El retiro se niega si encuentra una cuenta, la llave del portero o
 // un dato de Talento: solo corre en una base recién nacida.
+//
+// Se mira de dos formas. Las dos bases enteras: a la del ERP le falta solo
+// Talento, y de más tiene solo lo que destinos.ts dice que es del ERP. Y el
+// retiro solo, justo antes y justo después de correrlo: ahí no cabe nada de más,
+// y no cambia con lo que cada base sume después.
 import { readFile } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones } from "../aplicar.ts";
 import { carpetaDe, carpetaDeCadaMigracion, migracionesDe } from "../bases.ts";
 import { DERIVA_PERMITIDA } from "../deriva.ts";
-import { DESTINOS, leerCatalogo, revisarDuenos } from "../destinos.ts";
-import { baseMigrada, baseVacia, crearMigrador, cuentaDePrueba, MIGRADOR } from "./apoyo.ts";
+import {
+  DESTINOS,
+  duenoDe,
+  duenoDeFuncion,
+  ESPERAN_AL_PASO_11,
+  leerCatalogo,
+  ROLES,
+  revisarDuenos,
+} from "../destinos.ts";
+import {
+  baseMigrada,
+  baseVacia,
+  comoSuperusuario,
+  crearMigrador,
+  cuentaDePrueba,
+  enTransaccion,
+  MIGRADOR,
+} from "./apoyo.ts";
 import { RETIRO } from "./retiro.ts";
 
-/** Las 13 tablas de control de Talento, de la lista de destinos. */
+/** Las tablas de control de Talento, de la lista de destinos: las 13 que quitó el retiro y las que nacieron después. */
 const CONTROL_DE_TALENTO = Object.entries(DESTINOS.control?.tablas ?? {})
   .filter(([, d]) => d === "talento-comunidad")
   .map(([t]) => `control.${t}`);
+
+/** Lo que retiró 20270102090000_el_erp_nace_sin_talento.sql: está sellado, así que este número no cambia. */
+const RETIRADAS = 42;
+/** Las tablas de Talento que nacieron después del retiro: nunca llegaron al ERP. Una nueva se suma aquí. */
+const NACIDAS_DESPUES = [
+  "control.mensaje_a_coddvisor",
+  "empleo.asunto_de_mensaje",
+  // R21 (RF-TAL-34).
+  "empleo.terminos_aceptados",
+  "empleo.terminos_aceptados_por_negocio",
+  "empleo.terminos_version",
+];
 
 interface Inventario {
   esquemas: Set<string>;
   relaciones: Set<string>;
   funciones: Map<string, string>;
   roles: Set<string>;
+  /** Los que entran con clave, se saltan las políticas o mandan más que la aplicación. */
+  rolesConPoder: Set<string>;
   registro: Set<string>;
   filas: Map<string, number>;
+  /** Las tablas que guardan lo de alguien: todas, menos las de clase catalogo y comun. */
+  deAlguien: Set<string>;
 }
 
 async function inventario(db: PGlite): Promise<Inventario> {
@@ -65,8 +102,19 @@ async function inventario(db: PGlite): Promise<Inventario> {
       ).rows.map((f) => [f.n, f.d]),
     ),
     roles: new Set(await lista("select rolname as n from pg_roles")),
+    rolesConPoder: new Set(
+      await lista(
+        `select rolname as n from pg_roles
+          where rolcanlogin or rolbypassrls or rolsuper or rolcreaterole or rolcreatedb or rolreplication`,
+      ),
+    ),
     registro: new Set(registro),
     filas,
+    deAlguien: new Set(
+      await lista(
+        "select esquema || '.' || tabla as n from nucleo.tabla_registrada where clase not in ('catalogo', 'comun')",
+      ),
+    ),
   };
 }
 
@@ -80,16 +128,92 @@ const menos = <T>(a: Iterable<T>, b: { has(x: T): boolean }) =>
  */
 const deLaListaCerrada = (nombre: string) => nombre.replace(/[(:].*$/, "") in DERIVA_PERMITIDA;
 
+/**
+ * Las filas de fábrica que una migración de Talento suma a una tabla de las
+ * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29).
+ */
+const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = { "identidad.regla": 1 };
+
+/** De qué tabla es una relación (esquema.nombre:clase): una tabla, de sí misma; un índice o una secuencia, de la suya. Lo dice una base donde existe. */
+async function tablaDe(db: PGlite, relacion: string): Promise<string | undefined> {
+  const nombre = relacion.slice(0, relacion.lastIndexOf(":"));
+  if (relacion.endsWith(":r")) return nombre;
+  const punto = nombre.indexOf(".");
+  const { rows } = await db.query<{ t: string | null }>(
+    `with esta as (select pg_catalog.format('%I.%I', $1::text, $2::text)::regclass as oid)
+     select coalesce(
+       (select i.indrelid::regclass::text from pg_index i where i.indexrelid = esta.oid),
+       (select d.refobjid::regclass::text from pg_depend d
+         where d.classid = 'pg_class'::regclass and d.objid = esta.oid
+           and d.refclassid = 'pg_class'::regclass and d.deptype in ('a', 'i') limit 1)
+     ) as t from esta`,
+    [nombre.slice(0, punto), nombre.slice(punto + 1)],
+  );
+  return rows[0]?.t ?? undefined;
+}
+
+/**
+ * Lo que la base del ERP tiene de más que la pública y no es suyo: tiene que
+ * salir vacío. Es suyo solo lo que destinos.ts dice que es del ERP. Lo que ya
+ * está en las dos bases tampoco puede crecer solo en el ERP: un índice nuevo en
+ * una de las 9 tablas que esperan al paso 11, u otra firma de una función que
+ * ya existe, salen aquí.
+ *
+ * Tres cosas del ERP también salen, a propósito: la migración que traiga la
+ * primera la nombra aquí, en su misma solicitud. Un rol que entra con clave o
+ * se salta las políticas; una tabla de alguien (no de catálogo) que nace con
+ * filas, porque la base nace sin negocios ni cuentas; y una vista, un tipo
+ * compuesto o una secuencia suelta, que no son de ninguna tabla.
+ */
+async function deMas(erp: PGlite, antes: Inventario, despues: Inventario, duenosDeRoles = ROLES) {
+  const dueno = (n: string, de: typeof duenoDe) => {
+    const i = n.indexOf(".");
+    return de(n.slice(0, i), n.slice(i + 1));
+  };
+  const tablaDelErp = (t: string | undefined) =>
+    t !== undefined && dueno(t, duenoDe) === "gestion" && !ESPERAN_AL_PASO_11.includes(t);
+  const sinFirma = (f: string) => f.slice(0, f.indexOf("("));
+  const yaEstaban = new Set([...antes.funciones.keys()].map(sinFirma));
+  const relaciones: string[] = [];
+  for (const r of menos(despues.relaciones, antes.relaciones)) {
+    if (!tablaDelErp(await tablaDe(erp, r))) relaciones.push(r);
+  }
+  return {
+    esquemas: menos(despues.esquemas, antes.esquemas).filter(
+      (e) => DESTINOS[e]?.dueno !== "gestion",
+    ),
+    relaciones,
+    funciones: menos(despues.funciones.keys(), antes.funciones).filter(
+      (f) => dueno(sinFirma(f), duenoDeFuncion) !== "gestion" || yaEstaban.has(sinFirma(f)),
+    ),
+    roles: menos(despues.roles, antes.roles).filter(
+      (r) => duenosDeRoles[r] !== "gestion" || despues.rolesConPoder.has(r),
+    ),
+    registro: menos(despues.registro, antes.registro).filter((t) => !tablaDelErp(t)),
+    conFilas: menos(despues.registro, antes.registro).filter(
+      (t) => despues.deAlguien.has(t) && (despues.filas.get(t) ?? 0) > 0,
+    ),
+  };
+}
+
+/** Las funciones que están en las dos y no dicen lo mismo. */
+const cambiadas = (antes: Inventario, despues: Inventario) =>
+  [...despues.funciones]
+    .filter(([f, d]) => antes.funciones.has(f) && antes.funciones.get(f) !== d)
+    .map(([f]) => f);
+
 describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
   let publica: PGlite;
   let erp: PGlite;
   let antes: Inventario;
   let despues: Inventario;
+  let sobra: Awaited<ReturnType<typeof deMas>>;
   beforeAll(async () => {
     publica = await baseMigrada("talento-comunidad");
     erp = await baseMigrada("gestion");
     antes = await inventario(publica);
     despues = await inventario(erp);
+    sobra = await deMas(erp, antes, despues);
   });
   afterAll(async () => {
     await publica?.close();
@@ -140,30 +264,22 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
 
   it("el retiro quita solo lo de su inventario: el esquema empleo y todo lo suyo", async () => {
     assert.deepStrictEqual(menos(antes.esquemas, despues.esquemas), ["empleo"]);
-    assert.deepStrictEqual(menos(despues.esquemas, antes.esquemas), []);
+    assert.deepStrictEqual(sobra.esquemas, []);
     const fuera = menos(antes.relaciones, despues.relaciones);
     const tablasDeControl = new Set(CONTROL_DE_TALENTO);
-    // Lo de control que cae son las 13 tablas y lo que vive con ellas (sus índices).
-    const deControl = fuera.filter((r) => r.startsWith("control."));
+    // Lo de control que cae son las tablas de Talento y lo que vive con ellas (sus índices).
+    // Una de las cuentas que nació en la pública (regla 6 de 02) no es del retiro.
+    const deControl: string[] = [];
+    for (const r of fuera.filter((x) => x.startsWith("control."))) {
+      if (!deLaListaCerrada((await tablaDe(publica, r)) ?? "")) deControl.push(r);
+    }
     assert.deepStrictEqual(
       deControl.filter((r) => r.endsWith(":r")).map((r) => r.slice(0, -2)),
       [...tablasDeControl].sort(),
     );
     // De qué tabla es cada índice o secuencia que cayó: lo dice la base pública.
-    const tablaDe = async (r: string) =>
-      (
-        await publica.query<{ t: string | null }>(
-          `select coalesce(
-             (select i.indrelid::regclass::text from pg_index i where i.indexrelid = $1::regclass),
-             (select d.refobjid::regclass::text from pg_depend d
-               where d.classid = 'pg_class'::regclass and d.objid = $1::regclass
-                 and d.refclassid = 'pg_class'::regclass and d.deptype in ('a', 'i') limit 1)
-           ) as t`,
-          [r.slice(0, r.lastIndexOf(":"))],
-        )
-      ).rows[0]?.t;
     for (const r of deControl.filter((x) => !x.endsWith(":r"))) {
-      const de = await tablaDe(r);
+      const de = await tablaDe(publica, r);
       assert.isTrue(
         tablasDeControl.has(de ?? ""),
         `${r} cayó y es de ${de}, que no es una tabla de control de Talento`,
@@ -172,32 +288,40 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     // Fuera de control y empleo, solo falta en el ERP lo de la lista cerrada de
     // la deriva, con sus índices.
     for (const r of fuera.filter((x) => !x.startsWith("control.") && !x.startsWith("empleo."))) {
-      const de = r.endsWith(":r") ? r.slice(0, -2) : await tablaDe(r);
+      const de = await tablaDe(publica, r);
       assert.isTrue(
         deLaListaCerrada(r) || deLaListaCerrada(de ?? ""),
         `${r} falta en la base del ERP y no es del retiro ni de la lista cerrada de la deriva`,
       );
     }
     assert.isAbove(fuera.filter((r) => r.startsWith("empleo.")).length, 0);
-    assert.deepStrictEqual(menos(despues.relaciones, antes.relaciones), []);
+    assert.deepStrictEqual(sobra.relaciones, []);
   });
 
-  it("el retiro quita solo las funciones de empleo, y de afuera solo cambia nucleo.rol_de_puertas", () => {
+  it("el retiro quita solo las funciones de empleo, y de afuera cambia nucleo.rol_de_puertas y la que Talento cambió para sí", () => {
     const fuera = menos(antes.funciones.keys(), despues.funciones);
     assert.deepStrictEqual(
       fuera.filter((f) => !f.startsWith("empleo.") && !deLaListaCerrada(f)),
       [],
     );
-    assert.deepStrictEqual(menos(despues.funciones.keys(), antes.funciones), []);
-    const cambiadas = [...despues.funciones]
-      .filter(([f, d]) => antes.funciones.get(f) !== d)
-      .map(([f]) => f);
-    assert.deepStrictEqual(cambiadas, ["nucleo.rol_de_puertas(p_esquema name)"]);
+    assert.deepStrictEqual(sobra.funciones, []);
+    // Dos se van a sumar: identidad.encender_modulo, cuando el ERP escriba su
+    // versión (D5: nace en migraciones-gestion/), e identidad.regla_prendida,
+    // que nace con una versión en cada base («Entró y salió», D7).
+    assert.deepStrictEqual(
+      cambiadas(antes, despues),
+      [
+        "nucleo.rol_de_puertas(p_esquema name)",
+        // El tope de negocios por cuenta es solo de Talento (R29, RF-TAL-02).
+        "identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)",
+      ],
+      "una función dice algo distinto en cada base. Si un plan pide que el ERP tenga su versión, súmela a esta lista en la misma solicitud; si no, el cambio va en una migración común",
+    );
   });
 
   it("el retiro quita solo el rol coddvisor_puertas_empleo", () => {
     assert.deepStrictEqual(menos(antes.roles, despues.roles), ["coddvisor_puertas_empleo"]);
-    assert.deepStrictEqual(menos(despues.roles, antes.roles), []);
+    assert.deepStrictEqual(sobra.roles, []);
   });
 
   it("el retiro quita del registro de tablas las filas de lo que él mismo retira, y nada más (D13)", () => {
@@ -206,23 +330,39 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
       .filter((t) => t.startsWith("empleo.") || CONTROL_DE_TALENTO.includes(t))
       .sort();
     assert.deepStrictEqual(fuera, esperadas);
-    assert.lengthOf(fuera, 42);
-    assert.deepStrictEqual(menos(despues.registro, antes.registro), []);
+    assert.includeMembers(fuera, NACIDAS_DESPUES);
+    assert.lengthOf(fuera, RETIRADAS + NACIDAS_DESPUES.length);
+    assert.deepStrictEqual(sobra.registro, []);
   });
 
   it("lo que queda tiene las mismas filas en las dos bases: las de fábrica, y nada más", () => {
     // El registro de tablas es la única que cambia: pierde las 42 filas de lo
-    // retirado. Las de la lista cerrada de la deriva nunca estuvieron en el ERP.
+    // retirado, no tiene las de Talento que nacieron después y gana una por
+    // cada tabla propia del ERP. Las de la lista cerrada
+    // de la deriva nunca estuvieron en el ERP. Las tablas propias del ERP no
+    // tienen con qué compararse: solo existen ahí, y las de alguien nacen vacías.
+    assert.deepStrictEqual(sobra.conFilas, []);
     const REGISTRO = "nucleo.tabla_registrada";
     for (const [t, n] of despues.filas) {
-      if (t !== REGISTRO) assert.strictEqual(n, antes.filas.get(t), t);
+      if (t === REGISTRO || !antes.registro.has(t)) continue;
+      assert.strictEqual(
+        n + (FILAS_SOLO_EN_LA_PUBLICA[t] ?? 0),
+        antes.filas.get(t),
+        ESPERAN_AL_PASO_11.includes(t)
+          ? `${t}: es una de las 9 que esperan al paso 11. Si una migración del ERP siembra ahí filas suyas, esta prueba las nombra aquí, en esa misma solicitud`
+          : `${t}: es de las dos bases. Sus filas van en una migración común, o el retiro quitó una que no era de Talento`,
+      );
     }
     const soloEnLaPublica = [...antes.registro].filter(
       (t) => deLaListaCerrada(t) && !despues.registro.has(t),
     ).length;
     assert.strictEqual(
       despues.filas.get(REGISTRO),
-      (antes.filas.get(REGISTRO) ?? 0) - 42 - soloEnLaPublica,
+      (antes.filas.get(REGISTRO) ?? 0) -
+        RETIRADAS -
+        NACIDAS_DESPUES.length -
+        soloEnLaPublica +
+        menos(despues.registro, antes.registro).length,
     );
   });
 
@@ -234,6 +374,105 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     for (const e of ["nucleo", "portero", "identidad", "configuracion", "tesoreria", "control"]) {
       assert.strictEqual(await rol(erp, e), await rol(publica, e), e);
     }
+  });
+
+  describe("lo que el ERP suma después, y lo que no puede sumar", () => {
+    /**
+     * Lo que sale de más si el ERP de hoy suma eso, corrido por quien migra y
+     * deshecho al terminar. Se compara con el propio ERP: si algo ya sobra, lo
+     * dicen las pruebas de arriba, y no estas.
+     */
+    const siSuma = (sql: string, roles?: typeof ROLES) =>
+      enTransaccion(erp, async () => {
+        await erp.exec(`set local role ${MIGRADOR};\n${sql}`);
+        await comoSuperusuario(erp);
+        return deMas(erp, despues, await inventario(erp), roles);
+      });
+    const NADA = {
+      esquemas: [],
+      relaciones: [],
+      funciones: [],
+      roles: [],
+      registro: [],
+      conFilas: [],
+    };
+    const tabla = (nombre: string) => `
+      create table ${nombre} (
+        tenant_id uuid not null, id uuid not null, orden bigint generated always as identity,
+        creado_en timestamptz not null, creado_por uuid,
+        actualizado_en timestamptz not null, actualizado_por uuid, version integer not null,
+        primary key (tenant_id, id));
+      select nucleo.preparar_tabla('${nombre}', 'negocio');`;
+
+    it("una tabla propia del ERP, con sus índices, su secuencia, su función y su esquema, no sobra", async () => {
+      const suma = await siSuma(`
+        ${tabla("tesoreria.ensayo")}
+        create index una_por_dia on tesoreria.ensayo (tenant_id, creado_en);
+        create function tesoreria.sembrar_ensayo() returns void language sql as '';
+        create index "Otro_Indice" on tesoreria.ensayo (creado_en);
+        create schema if not exists ventas;`);
+      assert.deepStrictEqual(suma, NADA);
+    });
+
+    it("una tabla, una función o un rol de otro dueño, o sin dueño, sí sobra", async () => {
+      const suma = await siSuma(`
+        ${tabla("identidad.ensayo")}
+        create function nucleo.ensayo() returns void language sql as '';
+        create schema sin_dueno;
+        create role coddvisor_ensayo;`);
+      assert.deepStrictEqual(suma, {
+        esquemas: ["sin_dueno"],
+        relaciones: [
+          "identidad.ensayo:r",
+          "identidad.ensayo_orden_seq:S",
+          "identidad.ensayo_pkey:i",
+        ],
+        funciones: ["nucleo.ensayo()"],
+        roles: ["coddvisor_ensayo"],
+        registro: ["identidad.ensayo"],
+        conFilas: [],
+      });
+    });
+
+    it("un rol que destinos.ts dice que es del ERP no sobra, salvo que entre con clave o se salte las políticas", async () => {
+      const suma = await siSuma(
+        `create role coddvisor_puertas_ensayo nologin nobypassrls;
+         create role coddvisor_ensayo_entra login;
+         create role coddvisor_ensayo_salta nologin bypassrls;`,
+        {
+          ...ROLES,
+          coddvisor_puertas_ensayo: "gestion",
+          coddvisor_ensayo_entra: "gestion",
+          coddvisor_ensayo_salta: "gestion",
+        },
+      );
+      assert.deepStrictEqual(suma, {
+        ...NADA,
+        roles: ["coddvisor_ensayo_entra", "coddvisor_ensayo_salta"],
+      });
+    });
+
+    it("una tabla propia del ERP que guarda lo de alguien nace vacía; un catálogo puede nacer con filas", async () => {
+      const suma = await siSuma(`
+        ${tabla("tesoreria.ensayo")}
+        insert into tesoreria.ensayo (tenant_id, id, creado_en, actualizado_en, version)
+        values (gen_random_uuid(), gen_random_uuid(), now(), now(), 1);
+        create table tesoreria.de_fabrica (codigo text primary key);
+        select nucleo.preparar_tabla('tesoreria.de_fabrica', 'catalogo');
+        insert into tesoreria.de_fabrica (codigo) values ('efectivo');`);
+      assert.deepStrictEqual(suma, { ...NADA, conFilas: ["tesoreria.ensayo"] });
+    });
+
+    it("lo que ya está en las dos bases no crece solo en el ERP: ni un índice en una de las 9, ni otra firma de una función", async () => {
+      const suma = await siSuma(`
+        create index ensayo on tesoreria.medio_de_cobro (tenant_id, nombre);
+        create function configuracion.sembrar_modulos(p_ensayo text) returns void language sql as '';`);
+      assert.deepStrictEqual(suma, {
+        ...NADA,
+        relaciones: ["tesoreria.ensayo:i"],
+        funciones: ["configuracion.sembrar_modulos(p_ensayo text)"],
+      });
+    });
   });
 });
 
@@ -273,6 +512,41 @@ describe("BD-15: la guardia del retiro (D1)", () => {
 
   it("en una base recién nacida, el retiro corre", async () => {
     assert.isNull(await retirarCon(async () => {}));
+  });
+
+  it("justo antes y justo después del retiro: quita Talento entero, cambia solo nucleo.rol_de_puertas y no suma nada (D1, D13)", async () => {
+    await enTransaccion(db, async () => {
+      const antes = await inventario(db);
+      const deLoSuyo = (t: string) => t.startsWith("empleo.") || CONTROL_DE_TALENTO.includes(t);
+      const suyas: string[] = [];
+      for (const r of antes.relaciones)
+        if (r.startsWith("empleo.") || deLoSuyo((await tablaDe(db, r)) ?? "")) suyas.push(r);
+      await db.exec(`set local role ${MIGRADOR};\n${retiro}`);
+      await comoSuperusuario(db);
+      const despues = await inventario(db);
+
+      assert.deepStrictEqual(menos(antes.esquemas, despues.esquemas), ["empleo"]);
+      assert.deepStrictEqual(menos(antes.relaciones, despues.relaciones), suyas.sort());
+      assert.deepStrictEqual(
+        menos(antes.funciones.keys(), despues.funciones),
+        [...antes.funciones.keys()].filter((f) => f.startsWith("empleo.")).sort(),
+      );
+      assert.deepStrictEqual(menos(antes.roles, despues.roles), ["coddvisor_puertas_empleo"]);
+      const sinRegistro = menos(antes.registro, despues.registro);
+      assert.deepStrictEqual(sinRegistro, [...antes.registro].filter(deLoSuyo).sort());
+      assert.lengthOf(sinRegistro, 42);
+
+      assert.deepStrictEqual(cambiadas(antes, despues), ["nucleo.rol_de_puertas(p_esquema name)"]);
+      for (const que of ["esquemas", "relaciones", "roles", "registro"] as const)
+        assert.deepStrictEqual(menos(despues[que], antes[que]), [], que);
+      assert.deepStrictEqual(menos(despues.funciones.keys(), antes.funciones), []);
+
+      // Lo que queda conserva sus filas; el registro pierde las de lo retirado.
+      for (const [t, n] of despues.filas) {
+        const habia = antes.filas.get(t) ?? 0;
+        assert.strictEqual(n, t === "nucleo.tabla_registrada" ? habia - 42 : habia, t);
+      }
+    });
   });
 
   it("con una fila en empleo.aviso, se niega (CV191)", async () => {

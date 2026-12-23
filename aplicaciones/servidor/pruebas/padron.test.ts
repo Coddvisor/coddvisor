@@ -66,22 +66,25 @@ describe("RF-TAL-04: publicar con el padrón de la SUNAT", () => {
   });
 
   it.each([
-    ["de baja", [["BAJA DE OFICIO", "-"]], "de_baja"],
-    ["no habido", [["ACTIVO", "NO HABIDO"]], "no_habido"],
-    ["que no está en el padrón", [], "no_existe"],
-  ] as const)("un RUC %s no publica, y se le dice qué hacer", async (_, suyas, situacion) => {
-    const g = await negocio(e);
-    await cargarEnPGlite(
-      pg,
-      suyas.map(([estado, condicion]) => [g.ruc ?? "", estado, condicion] as const),
-    );
-    const r = await publicar(g);
-    expect(r.status).toBe(422);
-    expect(await problema(r)).toMatchObject({
-      clave: "talento.errores.ruc_no_habilitado",
-      detalle: [situacion],
-    });
-  });
+    ["de baja", [["BAJA DE OFICIO", "-"]], "de_baja", "ruc_no_habilitado"],
+    ["no habido", [["ACTIVO", "NO HABIDO"]], "no_habido", "ruc_no_habilitado"],
+    ["que no está en el padrón", [], "no_existe", "ruc_no_encontrado"],
+  ] as const)(
+    "un RUC %s no publica, y se le dice qué hacer",
+    async (_, suyas, situacion, clave) => {
+      const g = await negocio(e);
+      await cargarEnPGlite(
+        pg,
+        suyas.map(([estado, condicion]) => [g.ruc ?? "", estado, condicion] as const),
+      );
+      const r = await publicar(g);
+      expect(r.status).toBe(422);
+      expect(await problema(r)).toMatchObject({
+        clave: `talento.errores.${clave}`,
+        detalle: [situacion],
+      });
+    },
+  );
 
   it.each([
     ["pasados los días del país", { dias: 4 }],

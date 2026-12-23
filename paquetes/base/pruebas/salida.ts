@@ -169,6 +169,8 @@ export interface DosNegocios {
   camino: Camino;
   /** El caso de la cola del equipo que abrió el reporte del aviso de B. */
   caso: string;
+  /** Lo que la persona de B le escribió a Coddvisor (R39): solo lo lee el equipo. Vacío en una base de antes. */
+  mensajeACoddvisor: { id: string; texto: string } | null;
   /** Lo propio de B: lo que A nunca debe ver. */
   marcasDeB: string[];
   /** Lo de B que está a la vista de todos en el aviso público. */
@@ -232,6 +234,14 @@ const conPrimeraEntrevista = async (db: PGlite) =>
     )
   ).rows[0]?.si === true;
 
+/** Si la base ya tiene los términos de Talento (R21, RF-TAL-34). */
+const conTerminos = async (db: PGlite) =>
+  (
+    await db.query<{ si: boolean }>(
+      "select to_regclass('empleo.terminos_version') is not null as si",
+    )
+  ).rows[0]?.si === true;
+
 /** Si la base ya tiene los tiempos de la sesión de cada negocio (RF-NEG-13). */
 const conTiemposDeSesion = async (db: PGlite) =>
   (
@@ -239,6 +249,25 @@ const conTiemposDeSesion = async (db: PGlite) =>
       "select to_regclass('identidad.sesion_del_negocio') is not null as si",
     )
   ).rows[0]?.si === true;
+
+/** Lo que una persona le escribe a Coddvisor, si la base ya lo tiene (R39). */
+async function mensajeA(db: PGlite, cuenta: string): Promise<{ id: string; texto: string } | null> {
+  const hay = await db.query<{ hay: boolean }>(
+    "select to_regclass('control.mensaje_a_coddvisor') is not null as hay",
+  );
+  if (!hay.rows[0]?.hay) return null;
+  const texto = marca("Le escribe a Coddvisor");
+  await enPersona(db, cuenta, () =>
+    db.query("select empleo.escribir_a_coddvisor(gen_random_uuid(), 'XA', 'una_consulta', $1)", [
+      texto,
+    ]),
+  );
+  const r = await db.query<{ id: string }>(
+    "select id from control.mensaje_a_coddvisor where cuenta_id = $1",
+    [cuenta],
+  );
+  return { id: r.rows[0]?.id as string, texto };
+}
 
 export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const datosDeA = { nombre: marca("Negocio A"), ruc: marca("RUC A"), direccion: marca("Calle A") };
@@ -263,6 +292,22 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   if (await conTiemposDeSesion(db))
     for (const g of [a, b])
       await enNegocio(db, g, () => db.query("select identidad.sembrar_tiempos_de_sesion()"));
+  // Los términos rigen en el país de los dos: B y su dueña ya los aceptaron, y
+  // A no, así aceptar los escribe de verdad en el barrido.
+  if (await conTerminos(db)) {
+    await db.exec(
+      `insert into empleo.terminos_version (id, parte, pais_codigo, numero, vigente_desde, es_de_fondo, huella)
+         select nucleo.uuid_nuevo(), p.parte, 'XA', 1, now() - interval '1 day', true, repeat('a', 64)
+           from unnest(array['persona', 'negocio']) as p(parte)
+          where not exists (select 1 from empleo.terminos_version v where v.parte = p.parte and v.pais_codigo = 'XA')`,
+    );
+    await enNegocio(db, b, () =>
+      db.query("select empleo.aceptar_terminos_del_negocio(gen_random_uuid(), 'XA', 1)"),
+    );
+    await enPersona(db, b.cuenta, () =>
+      db.query("select empleo.aceptar_terminos_de_persona(gen_random_uuid(), 'XA', 1)"),
+    );
+  }
   const avisoA = await avisoVisible(db, a, t);
   const avisoB = await avisoVisible(db, b, t);
   const r15 = await conPrimeraEntrevista(db);
@@ -394,6 +439,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     deQuienBloquea,
     ...marcasDe(bloquea),
   ];
+  const mensajeACoddvisor = await mensajeA(db, pDeB.cuenta);
   const ids = [
     a.negocio,
     a.cuenta,
@@ -430,6 +476,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     caso,
     ...primerosAvisos,
     ...cobro.idsDeB,
+    ...(mensajeACoddvisor ? [mensajeACoddvisor.id] : []),
     crypto.randomUUID(),
   ];
   return {
@@ -443,7 +490,10 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     deB,
     sinPostular,
     caso,
-    marcasDeB,
+    mensajeACoddvisor,
+    marcasDeB: mensajeACoddvisor
+      ? [...marcasDeB, mensajeACoddvisor.id, mensajeACoddvisor.texto]
+      : marcasDeB,
     // El nombre del negocio sale en su aviso público: lo ve todo el mundo.
     publicasDeB: [datosDeB.nombre],
     direccionDeB: datosDeB.direccion,
@@ -536,6 +586,9 @@ async function textosDelCamino(
     "empleo.cerrar_aviso.p_desde": "publicado",
     // Retirar desde lo que vio la persona (R8): si ya cambió, responde cómo está.
     "empleo.retirar_postulacion.p_desde": "enviada",
+    // Escribirle a Coddvisor: un asunto de su lista y un texto del largo que pide (R39).
+    "empleo.escribir_a_coddvisor.p_asunto": "una_consulta",
+    "empleo.escribir_a_coddvisor.p_texto": "Una consulta de prueba",
     p_toque: "me_interesa",
     p_modalidad: "por_llamada",
     p_permiso: "talento.revisar_postulantes",
@@ -631,6 +684,8 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
  * se le busque el camino feliz o se diga aquí por qué no lo tiene.
  */
 export const NO_RESPONDEN: Readonly<Record<string, string>> = {
+  "empleo.corregir_identificador_tributario":
+    "RF-TAL-02 (R29): solo la responde el negocio que no envió ningún aviso, y los dos del recorrido ya enviaron el suyo (CV114). Su camino feliz, su rechazo por cuenta y su repetición los prueban corregir-el-ruc.test.ts y carreras/corregir-el-ruc.test.ts del servidor. No devuelve nada: escribe solo en el negocio abierto.",
   "empleo.equipo_ve":
     "RF-TAL-25 y la decisión 6 de R13: responde nada solo a la persona del equipo abierta en Talento con un rol que ve la parte que se le pasa; el barrido no le pasa una parte. Su camino feliz y su rechazo los prueban panel-del-equipo-fugas.test.ts y panel-del-equipo.test.ts del servidor. No lee ni escribe nada: es del plano de control.",
   "empleo.lo_anotado":
@@ -993,7 +1048,7 @@ export const sinExcepciones = (hallados: string[], cuenta: string) =>
  */
 export const GUARDAN_SU_RESUMEN: Readonly<Record<string, string>> = {
   "control.olvido.resumen":
-    "el resumen de la cuenta olvidada, para volver a olvidarla después de restaurar una copia (RF-TAL-16, RNF-SEG-04)",
+    "el resumen de la cuenta olvidada, para volver a olvidarla después de restaurar una copia (RF-TAL-16, RNF-SEG-04). Es [personal] desde la decisión 12 del plan de R21: una integrante olvidada conserva su cuenta con su nombre y su correo, y con el id de la cuenta cualquiera calcula este resumen. Se queda igual: sin él, una copia restaurada la devolvería",
 };
 
 /** Cada columna de cada tabla, con su tipo y si su comentario la marca personal o sensible. */
@@ -1032,21 +1087,30 @@ export async function dondeAparece(
   return hallados;
 }
 
-/** Los restos en columnas marcadas [personal] o [sensible]. */
+/**
+ * Los restos en columnas marcadas [personal] o [sensible]: sus datos y el
+ * resumen de su cuenta. El resumen en una columna de GUARDAN_SU_RESUMEN, que
+ * es [personal] y lo guarda a propósito, no es resto; que no guarde nada más
+ * lo revisa restosDeTexto.
+ */
 export async function restosMarcados(
   db: PGlite,
   todas: readonly Columna[],
   cuenta: string,
   marcas: readonly string[],
 ): Promise<string[]> {
+  const resumen = sha256(cuenta);
   return sinExcepciones(
     await dondeAparece(
       db,
       todas.filter((c) => c.marcada),
-      marcas,
+      [...marcas, resumen],
     ),
     cuenta,
-  );
+  ).filter((h) => {
+    const [columna, valor] = h.split(": ");
+    return !(valor === resumen && (columna ?? "") in GUARDAN_SU_RESUMEN);
+  });
 }
 
 /**

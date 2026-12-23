@@ -1,6 +1,7 @@
 // Revisión adversaria de R2 (ola 5): una prueba que falla por cada fuga
 // demostrada. Los ayudantes son copia de avisos.test.ts.
 
+import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
@@ -214,28 +215,31 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
       method: "POST",
       body: JSON.stringify({ opId: crypto.randomUUID() }),
     });
-    const anotada = await consultar<{ situacion: string }>(
-      `select situacion from control.verificacion_negocio where negocio_id = $1
-        order by consultado_en desc, id desc limit 1`,
-      [b.negocioId],
-    );
-    const enB = await consultar<{ situacion: string }>(
-      "select situacion from empleo.aviso where tenant_id = $1 and id = $2",
-      [b.negocioId, id],
-    );
-    console.log(
-      "respuesta:",
-      r.status,
-      await r.clone().text(),
-      "anotado en B:",
-      anotada,
-      "aviso de B:",
-      enB,
-    );
+    const anotadaEn = async (negocio: string) => {
+      const [v] = await consultar<{ situacion: string }>(
+        `select situacion from control.verificacion_negocio where negocio_id = $1
+          order by consultado_en desc, id desc limit 1`,
+        [negocio],
+      );
+      return v?.situacion;
+    };
+    const avisoDe = async (negocio: string) => {
+      const [x] = await consultar<{ situacion: string }>(
+        "select situacion from empleo.aviso where tenant_id = $1 and id = $2",
+        [negocio, id],
+      );
+      return x?.situacion;
+    };
     // B nunca debe quedar con «activo y habido» ni tener un aviso que pasó la revisión del RUC.
-    expect(anotada[0]?.situacion, "lo último anotado para B").not.toBe("activo_y_habido");
-    expect(enB[0]?.situacion, "el aviso de B").toBe("borrador");
-    expect(r.status).not.toBe(200);
+    expect(await anotadaEn(b.negocioId), "lo último anotado para B").not.toBe("activo_y_habido");
+    expect(await avisoDe(b.negocioId), "el aviso de B").toBe("borrador");
+    // Todo el pedido es del negocio donde empezó: la consulta de A se anota en A
+    // y pasa el aviso de A, que por ser el primero va a la revisión del equipo
+    // (R24, decisión 5). Antes, cada paso volvía a leer la
+    // sesión: pasaba a B a mitad de camino y no pasaba ninguno.
+    expect(r.status, await r.clone().text()).toBe(200);
+    expect(await anotadaEn(a.negocioId), "lo último anotado para A").toBe("activo_y_habido");
+    expect(await avisoDe(a.negocioId), "el aviso de A").toBe("en_revision");
   });
 
   it("RF-TAL-04: con un RUC 10, el nombre de la persona no sale en lo público aunque el negocio activo cambie durante la consulta", async () => {
@@ -265,6 +269,7 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
       body: JSON.stringify({ opId: crypto.randomUUID() }),
     });
     // El equipo aprueba el primer aviso de B, que se ve normal.
+    await consultar(MIRAR_RAZONES_SOCIALES);
     const equipo = await personaDelEquipo();
     const { casos } = (await (await equipo.pedir("/api/equipo/talento/revisiones")).json()) as {
       casos: { id: string }[];
@@ -301,6 +306,7 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
     const otro = await guardar(g, [opcion()], "Puesto que el equipo nunca leyó");
 
     // El equipo aprueba lo que leyó.
+    await consultar(MIRAR_RAZONES_SOCIALES);
     const aprobada = await equipo.pedir(`/api/equipo/talento/revisiones/${caso}/resolver`, {
       method: "POST",
       body: JSON.stringify({ decision: "aprobar" }),

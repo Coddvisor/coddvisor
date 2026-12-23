@@ -5,7 +5,11 @@
 #
 # Corre en TODA solicitud de revisión, sin filtrar por carpetas, para que se pueda
 # marcar como obligatoria: con un filtro, una solicitud que no toque sistema/
-# quedaría esperando para siempre una revisión que nunca arranca. Tarda poco.
+# quedaría esperando para siempre una revisión que nunca arranca. Lo que se salta
+# es lo de adentro: si la solicitud no cambia nada de lo que lee sistema/, el
+# trabajo «Sistema» termina enseguida (sistema/herramientas/lo-que-lee.mjs). En
+# main corre siempre entero. (Cambio del 23-dic-2026: antes corría entero en toda
+# solicitud, también en las que solo tocaban el monorepo nuevo.)
 name: Bases del sistema
 
 on:
@@ -31,8 +35,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verificar:
-    name: Reglas de la base, valores fijos y pruebas
+  sistema:
+    name: Sistema
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -45,25 +49,60 @@ jobs:
           persist-credentials: false
           # Con la historia, para comparar los candados con lo aceptado en main.
           fetch-depth: 0
+      # Solo una solicitud hacia main se puede saltar lo demás: la que va sobre
+      # otra rama trae también los cambios de esa rama. Si este paso falla, no
+      # responde, y se revisa todo.
+      - id: decidir
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        continue-on-error: true
+        run: node herramientas/lo-que-lee.mjs decidir | tee -a "$GITHUB_OUTPUT"
       # El main del sitio, en web/, donde lo buscan las pruebas de los acuerdos con
       # el sitio (herramientas/sitio.mjs). Allá corren las mismas contra el main
       # de este repositorio, en la revisión «Acuerdos con el sistema».
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.decidir.outputs.corre != 'no'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Coddvisor/web
           ref: main
           persist-credentials: false
           path: web
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: steps.decidir.outputs.corre != 'no'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: sistema/.nvmrc
           cache: npm
           cache-dependency-path: sistema/package-lock.json
-      - run: npm ci --ignore-scripts
-      - run: npm run verificar
+      - if: steps.decidir.outputs.corre != 'no'
+        run: npm ci --ignore-scripts
+      # Lo que la lista dice que no se lee, fuera: si algo lo leyera, falla aquí
+      # y no el día que una solicitud se lo salte.
+      - if: steps.decidir.outputs.corre != 'no'
+        run: node herramientas/lo-que-lee.mjs apartar
+      - if: steps.decidir.outputs.corre != 'no'
+        run: npm run verificar
 
   # Las migraciones, aplicadas en una base igual a la de Supabase, con su rol
   # postgres que no es superusuario. Corre en toda solicitud, como la de arriba.
   ensayo-en-supabase:
     uses: ./.github/workflows/ensayo-en-supabase.yml
+
+  # La revisión obligatoria en main: su nombre no cambia. Espera a las dos de
+  # arriba, para que la unión automática no se adelante al ensayo. Corre siempre
+  # (always()): si se saltara porque algo falló, GitHub la daría por buena.
+  verificar:
+    name: Reglas de la base, valores fijos y pruebas
+    needs: [sistema, ensayo-en-supabase]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          SISTEMA: ${{ needs.sistema.result }}
+          ENSAYO: ${{ needs.ensayo-en-supabase.result }}
+        run: |
+          echo "Sistema: $SISTEMA. Ensayo en Supabase: $ENSAYO."
+          if [ "$SISTEMA" != success ] || [ "$ENSAYO" != success ]; then
+            echo "Alguna no terminó bien: ábrala para ver por qué."
+            exit 1
+          fi
 

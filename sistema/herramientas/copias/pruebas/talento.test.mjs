@@ -8,8 +8,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
 import { BASES, RELOJES } from '../configuracion.mjs';
-import { basesDelReloj, consultaDeLaEstructura, esquemasDeLasMigraciones, filasDeLaCopia, tablasQueNoDebeTraer, textosDeLasMigraciones } from '../copia.mjs';
+import { basesDelReloj, consultaDeLaEstructura, esquemasDeLasMigraciones, estructuraDe, filasDeLaCopia, tablasQueNoDebeTraer, textosDeLasMigraciones } from '../copia.mjs';
 import { argumentosDeLosDatos, consultaDeLaBase, leerLaBase } from '../copiar.mjs';
 
 const RAIZ = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -122,5 +123,27 @@ describe('la forma que se compara al restaurar', () => {
     const sql = consultaDeLaEstructura(['control']);
     assert.match(sql, /regexp_replace\(pg_catalog\.pg_get_triggerdef\(t\.oid\), '\[\(\)\]', '', 'g'\)/);
     assert.match(sql, /regexp_replace\(pg_catalog\.pg_get_constraintdef\(r\.oid\), '\[\(\)\]', '', 'g'\)/);
+  });
+
+  // El ensayo de Talento lo encontró el 23-dic-2026: con los nombres cortados a
+  // 63 letras, dos reglas de control.correccion_del_identificador eran una, y la
+  // que se comparaba cambiaba de una base a la otra.
+  test('dos objetos de nombre largo se comparan por separado: ninguno tapa al otro', async () => {
+    const db = new PGlite();
+    try {
+      await db.exec(`create schema copiada;
+        create table copiada.una_tabla_con_un_nombre_bastante_largo (
+          id integer constraint una_tabla_con_un_nombre_bastante_largo_primera check (id > 0)
+            constraint una_tabla_con_un_nombre_bastante_largo_segunda check (id < 9));
+        create function copiada.una_funcion(nombre_de_un_argumento_bastante_largo integer, otro integer) returns integer language sql as 'select 1';
+        create function copiada.una_funcion(nombre_de_un_argumento_bastante_largo integer, otro text) returns integer language sql as 'select 2';`);
+      const { rows } = await db.query(consultaDeLaEstructura(['copiada']), [], { rowMode: 'array' });
+      const nombres = Object.keys(estructuraDe(rows));
+      assert.equal(nombres.length, rows.length, 'dos objetos quedaron con el mismo nombre');
+      assert.equal(nombres.filter((n) => n.startsWith('restriccion ')).length, 2);
+      assert.equal(nombres.filter((n) => n.startsWith('cuerpo ')).length, 2);
+    } finally {
+      await db.close();
+    }
   });
 });

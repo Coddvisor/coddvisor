@@ -85,8 +85,8 @@ solo estas partes:
 - **Que los eventos se entreguen solos (T13 y T14) y el barrido corra solo (T15), al paso
   11**, que crea la función de trabajos del ERP con su reloj. Construirlos y probarlos no
   espera.
-- **Las rutas (T17 a T20)** se prueban sobre la base del ERP con lo que trae la T9 de
-  «Abrir y cerrar la caja», que de todos modos va antes.
+- **Las rutas (T17 a T20)** se prueban sobre la base del ERP, donde ya corren las pruebas
+  del servidor del sistema (solicitud 690, 23-dic-2026).
 - Llegar a una base real espera al paso 11. Que se vea en una tienda (T32), también a los
   pasos 10, 12 y 13.
 

@@ -1,4 +1,4 @@
-// Los cuatro anchos de página, con un encabezado y un párrafo: la ancha, la angosta, la de entrar y la
+// Los cinco anchos de página, con un encabezado y un párrafo: la ancha, la común, la angosta, la de entrar y la
 // columna de hoy.
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Encabezado } from "./Encabezado.tsx";
@@ -22,6 +22,7 @@ export default meta;
 type Historia = StoryObj<typeof Pagina>;
 
 export const Ancha: Historia = { args: { ancho: "ancha" } };
+export const Comun: Historia = { args: { ancho: "comun" } };
 export const Angosta: Historia = { args: { ancho: "angosta" } };
 export const DeEntrar: Historia = { args: { ancho: "entrar" } };
 export const Columna: Historia = { args: { ancho: "columna" } };

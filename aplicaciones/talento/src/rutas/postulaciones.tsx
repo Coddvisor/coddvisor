@@ -30,6 +30,7 @@ import {
   Eleccion,
   Encabezado,
   esClicSimple,
+  FilaDeBotones,
   type FilaDeLista,
   Formulario,
   hayLadoALado,
@@ -60,6 +61,7 @@ import {
   createContext,
   type FormEvent,
   type MouseEvent,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -67,13 +69,16 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
+import { quienMira } from "../al-volver.ts";
 import { catalogos, nombre } from "../catalogos.ts";
-import { operar, pedir, type Respuesta } from "../cliente.ts";
+import { olvidarOperacion, operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import {
   ConversacionDeLaPostulacion,
   type PrimeraPagina,
   primeraPagina as primerosMensajes,
 } from "../conversacion.tsx";
+import { useCuentaQueMira } from "../cuenta-que-mira.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
 import { Cargando } from "../estados.tsx";
@@ -156,7 +161,9 @@ const rutaDeLaLista = (aviso: string, cursor?: string) =>
 const LaLista = createContext<{
   readonly anotar: (anotado: LoAnotado) => void;
   readonly releer: () => void;
-}>({ anotar: () => {}, releer: () => {} });
+  /** Si la ficha va en el panel, encima de la lista. */
+  readonly enPanel: boolean;
+}>({ anotar: () => {}, releer: () => {}, enPanel: false });
 
 const direccionDeLaFicha = (aviso: string, id: string) => `/avisos/${aviso}/postulaciones/${id}`;
 
@@ -336,7 +343,10 @@ function Lista() {
     });
   };
 
-  const laLista = useMemo(() => ({ anotar, releer: () => void traer() }), [anotar, traer]);
+  const laLista = useMemo(
+    () => ({ anotar, releer: () => void traer(), enPanel }),
+    [anotar, traer, enPanel],
+  );
 
   const vacia = filas?.length === 0 && !hayFicha;
   return (
@@ -487,10 +497,10 @@ export const postulacionesDelAviso = createRoute({
   component: Postulantes,
 });
 
-/** Cada vez que se abre una postulación se pinta de nuevo: lo marcado en una no pasa a otra. */
+/** Cada postulación, y cada cuenta que mira, empieza de cero: ni lo marcado ni un celular pasan a otra. */
 function Ficha() {
   const { postulacion: id } = postulacion.useParams();
-  return <Detalle key={id} />;
+  return <Detalle key={`${useCuentaQueMira()} ${id}`} />;
 }
 
 /**
@@ -501,6 +511,18 @@ let recienLeida: PostulacionLeida | null = null;
 /** Abrirla gasta una lectura del día. El op_id se reusa si la red falló, para no gastar dos. */
 const leer = (id: string) =>
   operar<PostulacionLeida>(`leer:${id}`, `/api/talento/negocio/postulaciones/${id}/leer`, {});
+
+/**
+ * En qué va: su entrevista y lo que pasó. No la abre otra vez: ni gasta una lectura ni anota otro acceso.
+ * Leído, ya se sabe si una invitación sin respuesta salió: su número no se usa más.
+ */
+async function leerSeguimiento(id: string): Promise<Respuesta<Seguimiento>> {
+  const r = await pedir<Seguimiento>(`/api/talento/negocio/postulaciones/${id}/seguimiento`, {
+    sinCache: true,
+  });
+  if (r.ok) olvidarOperacion(`invitar:${id}`);
+  return r;
+}
 
 const rutaDeMensajes = (id: string) => `/api/talento/negocio/postulaciones/${id}/mensajes`;
 
@@ -518,10 +540,16 @@ function NoSeAbrio({ fallo }: { fallo: Fallo }) {
   );
 }
 
+/** La entrevista que una respuesta cancelaría, o null. */
+function laVigente(s: Seguimiento | null) {
+  const e = s?.entrevista;
+  return e && (e.situacion === "propuesta" || e.situacion === "aceptada") ? e : null;
+}
+
 function Detalle() {
   const datos = postulacion.useLoaderData();
   const { puesto } = postulacionesDelAviso.useLoaderData().aviso;
-  const { anotar, releer } = useContext(LaLista);
+  const { anotar, releer, enPanel } = useContext(LaLista);
   const avisar = useMensajePasajero();
   // Si se pasó a otra ficha, o se cerró esta, mientras su respuesta viajaba.
   const sigueAbierta = useRef(true);
@@ -532,6 +560,19 @@ function Detalle() {
     };
   }, []);
   const router = useRouter();
+  const ladoALado = useLadoALado();
+  const [abiertaPor] = useState(() => quienMira(router));
+  // En qué va ahora, si se volvió a leer después de abrirla; null, si se hizo algo y no se pudo volver a leer.
+  const [alDia, setAlDia] = useState<{
+    readonly de: typeof datos;
+    readonly seguimiento: Seguimiento | null;
+  } | null>(null);
+  const deAhora = alDia?.de === datos ? alDia : null;
+  const turno = useRef(0);
+  // La respuesta que se envió y no se supo si llegó: repetida, sale con el mismo número.
+  const sinSaberse = useRef<string | null>(null);
+  const formularioDelMotivo = useRef<HTMLFormElement>(null);
+  const botonDelMotivo = useRef<HTMLButtonElement>(null);
   const [pidiendoMotivo, setPidiendoMotivo] = useState<Toque | null>(null);
   const [faltaMotivo, setFaltaMotivo] = useState(false);
   const [ocupado, setOcupado] = useState<Toque | null>(null);
@@ -544,7 +585,7 @@ function Detalle() {
 
   // La fila dice lo mismo que la ficha: que ya se abrió, en qué va y su entrevista.
   const abierta = datos.leida;
-  const loSeguido = datos.leida ? datos.seguimiento : null;
+  const loSeguido = deAhora ? deAhora.seguimiento : datos.leida ? datos.seguimiento : null;
   useEffect(() => {
     if (!abierta) return;
     const e = loSeguido?.entrevista;
@@ -558,50 +599,101 @@ function Detalle() {
 
   if (!datos.leida) return <AvisoDeError>{textoDelFallo(datos.fallo)}</AvisoDeError>;
   const p = datos.leida;
-  const { cat, seguimiento, falloDelSeguimiento, mensajes } = datos;
+  const { cat, falloDelSeguimiento, mensajes } = datos;
+  const seguimiento = loSeguido;
   const enMeInteresa = (seguimiento?.situacion ?? p.situacion) === "me_interesa";
   // Qué toques hay y si piden motivo lo dice el servidor, desde el catálogo de
   // pasos y la versión del aviso que aceptó la persona: la pantalla no lo decide.
   const pasos = p.pasos.filter((paso) => TOQUES[paso.toque] !== undefined);
   // Desde Me interesa, toda respuesta cierra lo que se empezó con la persona:
-  // ninguna va como la principal, para que no se toque por costumbre.
-  const principal = enMeInteresa ? undefined : pasos.find((paso) => !paso.requiereMotivo)?.toque;
+  // ninguna va como la principal, para que no se toque por costumbre. En el panel del teléfono, tampoco:
+  // el ámbar es de la página (R12, decisión 9).
+  const principal =
+    enMeInteresa || enPanel ? undefined : pasos.find((paso) => !paso.requiereMotivo)?.toque;
   // Responder cancela la entrevista vigente (RF-TAL-14): se pregunta antes.
-  const entrevistaVigente =
-    seguimiento?.entrevista &&
-    (seguimiento.entrevista.situacion === "propuesta" ||
-      seguimiento.entrevista.situacion === "aceptada")
-      ? seguimiento.entrevista
-      : null;
+  const entrevistaVigente = laVigente(seguimiento);
+
+  /** Si mira la misma cuenta que abrió la ficha. Sin saberlo, no. */
+  function sigueSiendoQuien(): boolean {
+    const ahora = quienMira(router);
+    return ahora !== null && ahora === abiertaPor;
+  }
+
+  /** Lo que llega con la ficha ya cerrada: la lista se pone al día y un fallo se dice en el marco, con a quién era. */
+  function siSeCerro(clave: string | null, motivo: string): boolean {
+    if (sigueAbierta.current) return false;
+    // A otra cuenta no se le dice el nombre de quien postuló a la primera (RF-TAL-10).
+    if (!sigueSiendoQuien()) return true;
+    releer();
+    if (clave)
+      avisar({
+        texto: texto(clave, { nombre: p.copia?.nombre ?? frase(TARJETA, p.enviadaEn), motivo }),
+      });
+    return true;
+  }
+
+  async function ponerAlDia(): Promise<Respuesta<Seguimiento>> {
+    const mio = ++turno.current;
+    const r = await leerSeguimiento(p.id);
+    // Otra lectura salió después: la suya es la de ahora.
+    if (!r.ok || !sigueAbierta.current || mio !== turno.current) return r;
+    // Otra persona del equipo respondió: cambian también los toques y los mensajes.
+    if (r.datos.situacion !== p.situacion) await router.invalidate({ sync: true });
+    else setAlDia({ de: datos, seguimiento: r.datos });
+    return r;
+  }
 
   async function responder(toque: Toque, motivo: string | null, confirmado = false) {
-    if (entrevistaVigente && !confirmado) {
-      setError(null);
-      return setConfirmando({ toque, motivo });
+    setError(null);
+    setRespondida(false);
+    const esta = `${toque} ${motivo}`;
+    if (enMeInteresa && !confirmado && sinSaberse.current !== esta) {
+      // Otra persona del equipo pudo invitarla después de abrirse esta ficha, y responder cancela esa entrevista.
+      setOcupado(toque);
+      const ahora = await ponerAlDia();
+      setOcupado(null);
+      const freno = !ahora.ok
+        ? textoDelFallo(ahora)
+        : ahora.datos.situacion !== p.situacion
+          ? texto("talento.errores.postulacion_cambio")
+          : null;
+      const vigente = ahora.ok && laVigente(ahora.datos) !== null;
+      // Se cerró mientras se leía: si nada la frena, sale igual; si no, se dice que no salió.
+      if (!sigueAbierta.current && !sigueSiendoQuien()) return;
+      if (
+        (freno || vigente) &&
+        siSeCerro(
+          "talento.postulante.no_se_envio",
+          freno ?? texto("talento.postulante.cancela_entrevista_titulo"),
+        )
+      )
+        return;
+      if (freno) return setError(freno);
+      if (vigente) return setConfirmando({ toque, motivo });
     }
     setOcupado(toque);
-    setError(null);
     try {
       const r = await operar<Respondida>(
         `responder:${p.id}`,
         `/api/talento/negocio/postulaciones/${p.id}/toques`,
         { cuerpo: { toque, motivo, version: p.version } },
       );
+      sinSaberse.current = quedoSinSaberse(r) ? esta : null;
       if (!r.ok) {
         if (r.clave === "talento.errores.sin_sesion")
           return void (await router.navigate({ to: "/entrar" }));
-        // Ya no hay ficha donde decirlo: se dice en el marco, con a quién era.
-        if (!sigueAbierta.current)
-          avisar({
-            texto: texto("talento.postulante.no_se_envio", {
-              nombre: p.copia?.nombre ?? frase(TARJETA, p.enviadaEn),
-              motivo: texto(r.clave),
-            }),
-          });
-        return setError(texto(r.clave));
+        if (siSeCerro("talento.postulante.no_se_envio", texto(r.clave))) return;
+        setError(texto(r.clave));
+        // Ya la respondió alguien más: se lee lo último, y nada sale otra vez con la versión de antes.
+        if (r.estado === 409) {
+          setConfirmando(null);
+          setPidiendoMotivo(null);
+          await router.invalidate({ sync: true });
+        }
+        return;
       }
       // Con otra ficha abierta solo se lee la lista: leer la ruta abriría otra vez la de la otra persona.
-      if (!sigueAbierta.current) return releer();
+      if (siSeCerro(null, "")) return;
       setPidiendoMotivo(null);
       setConfirmando(null);
       setRespondida(true);
@@ -628,6 +720,76 @@ function Detalle() {
     void responder(pidiendoMotivo, motivo);
   }
 
+  // Lo que se puede hacer, junto, como en la maqueta: invitar primero y las respuestas al lado.
+  const acciones = (invitar: ReactNode) =>
+    pasos.length === 0 && !invitar ? (
+      error ? (
+        <AvisoDeError>{error}</AvisoDeError>
+      ) : null
+    ) : (
+      <Tarjeta titulo={texto("talento.postulante.responder")}>
+        <Parrafo tono="suave">{texto("talento.postulante.responder_texto")}</Parrafo>
+        {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+        {pidiendoMotivo && pasos.some((paso) => paso.toque === pidiendoMotivo) ? (
+          <>
+            {/* «Invitar» sigue a la vista: al cancelar una entrevista, el foco vuelve a él. */}
+            {invitar ? <FilaDeBotones>{invitar}</FilaDeBotones> : null}
+            <Formulario ref={formularioDelMotivo} onSubmit={enviarConMotivo}>
+              <Eleccion
+                leyenda={texto("talento.postulante.motivo")}
+                name="motivo"
+                opciones={p.motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
+                error={faltaMotivo ? texto("talento.postulante.elija_motivo") : undefined}
+              />
+              <Boton
+                type="submit"
+                intent="secundario"
+                ancho="completo"
+                cargando={ocupado === pidiendoMotivo}
+                disabled={ocupado !== null}
+              >
+                {texto("talento.postulante.enviar_no")}
+              </Boton>
+              <Boton
+                intent="enlace"
+                disabled={ocupado !== null}
+                onClick={() => {
+                  flushSync(() => {
+                    setPidiendoMotivo(null);
+                    setFaltaMotivo(false);
+                  });
+                  botonDelMotivo.current?.focus();
+                }}
+              >
+                {texto("talento.postulante.cancelar")}
+              </Boton>
+            </Formulario>
+          </>
+        ) : (
+          <FilaDeBotones>
+            {invitar}
+            {pasos.map((paso) => (
+              <Boton
+                key={paso.toque}
+                ref={paso.requiereMotivo ? botonDelMotivo : undefined}
+                intent={paso.toque === principal ? "principal" : "secundario"}
+                cargando={ocupado === paso.toque}
+                disabled={ocupado !== null}
+                onClick={() => {
+                  if (!paso.requiereMotivo) return void responder(paso.toque, null);
+                  // El botón se cambia por los motivos: el foco sigue en el primero.
+                  flushSync(() => setPidiendoMotivo(paso.toque));
+                  formularioDelMotivo.current?.querySelector("input")?.focus();
+                }}
+              >
+                {texto(TOQUES[paso.toque] as string)}
+              </Boton>
+            ))}
+          </FilaDeBotones>
+        )}
+      </Tarjeta>
+    );
+
   const copia = p.copia;
   return (
     <>
@@ -640,70 +802,40 @@ function Detalle() {
       ) : (
         <Titulo nivel={2}>{frase(TARJETA, p.enviadaEn)}</Titulo>
       )}
-      <Parrafo>{puesto}</Parrafo>
+      {/* En la computadora ya lo dice la página, encima de la lista (EX-31). */}
+      {ladoALado && !enPanel ? null : <Parrafo>{puesto}</Parrafo>}
       <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
       {p.cumpleLaEdad ? null : (
         <AvisoFijo tono="aviso">{texto("talento.postulante.no_cumple_edad")}</AvisoFijo>
       )}
-      <Anuncio>
+      <Anuncio conFoco>
         {respondida ? <Parrafo>{texto("talento.postulante.respondida")}</Parrafo> : null}
       </Anuncio>
-      {pasos.length > 0 ? (
-        <Tarjeta titulo={texto("talento.postulante.responder")}>
-          <Parrafo tono="suave">{texto("talento.postulante.responder_texto")}</Parrafo>
-          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-          <Pila>
-            {pasos.map((paso) =>
-              paso.requiereMotivo && pidiendoMotivo === paso.toque ? (
-                <Formulario key={paso.toque} onSubmit={enviarConMotivo}>
-                  <Eleccion
-                    leyenda={texto("talento.postulante.motivo")}
-                    name="motivo"
-                    opciones={p.motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
-                    error={faltaMotivo ? texto("talento.postulante.elija_motivo") : undefined}
-                  />
-                  <Boton
-                    type="submit"
-                    intent="secundario"
-                    ancho="completo"
-                    cargando={ocupado === paso.toque}
-                    disabled={ocupado !== null}
-                  >
-                    {texto("talento.postulante.enviar_no")}
-                  </Boton>
-                  <Boton
-                    intent="enlace"
-                    disabled={ocupado !== null}
-                    onClick={() => {
-                      setPidiendoMotivo(null);
-                      setFaltaMotivo(false);
-                    }}
-                  >
-                    {texto("talento.postulante.cancelar")}
-                  </Boton>
-                </Formulario>
-              ) : (
-                <Boton
-                  key={paso.toque}
-                  intent={paso.toque === principal ? "principal" : "secundario"}
-                  ancho="completo"
-                  cargando={ocupado === paso.toque}
-                  disabled={ocupado !== null}
-                  onClick={() =>
-                    paso.requiereMotivo
-                      ? setPidiendoMotivo(paso.toque)
-                      : void responder(paso.toque, null)
-                  }
-                >
-                  {texto(TOQUES[paso.toque] as string)}
-                </Boton>
-              ),
-            )}
-          </Pila>
-        </Tarjeta>
-      ) : error ? (
-        <AvisoDeError>{error}</AvisoDeError>
+      {deAhora?.seguimiento === null ? (
+        <Anuncio conFoco>
+          <Parrafo>{texto("talento.entrevista_negocio.hecho_sin_ver")}</Parrafo>
+        </Anuncio>
       ) : null}
+      {falloDelSeguimiento && !deAhora ? (
+        <AvisoDeError>{textoDelFallo(falloDelSeguimiento)}</AvisoDeError>
+      ) : null}
+      {/* También sin saber en qué va: si llega después, lo elegido en las respuestas no se pierde. */}
+      <EntrevistaDeLaPostulacion
+        acciones={acciones}
+        postulacion={p.id}
+        nombre={copia?.nombre ?? null}
+        entrevista={seguimiento?.entrevista ?? null}
+        primeraEntrevista={seguimiento?.primeraEntrevista ?? false}
+        enLocal={seguimiento?.enLocal ?? { permitido: false, motivo: null }}
+        ponerAlDia={ponerAlDia}
+        siSeCerro={siSeCerro}
+        sinVerlo={() => setAlDia({ de: datos, seguimiento: null })}
+        sePuedeInvitar={
+          seguimiento !== null &&
+          enMeInteresa &&
+          (seguimiento.entrevista === null || seguimiento.entrevista.situacion === "realizada")
+        }
+      />
       <Tarjeta>
         {copia ? (
           <ListaDeDatos
@@ -720,21 +852,6 @@ function Detalle() {
           <Parrafo tono="suave">{texto("talento.postulante.sin_datos")}</Parrafo>
         )}
       </Tarjeta>
-      {falloDelSeguimiento ? (
-        <AvisoDeError>{textoDelFallo(falloDelSeguimiento)}</AvisoDeError>
-      ) : null}
-      {seguimiento ? (
-        <EntrevistaDeLaPostulacion
-          postulacion={p.id}
-          entrevista={seguimiento.entrevista}
-          primeraEntrevista={seguimiento.primeraEntrevista}
-          enLocal={seguimiento.enLocal}
-          sePuedeInvitar={
-            enMeInteresa &&
-            (seguimiento.entrevista === null || seguimiento.entrevista.situacion === "realizada")
-          }
-        />
-      ) : null}
       {enMeInteresa && mensajes ? (
         <Tarjeta titulo={texto("talento.conversacion.titulo_negocio")}>
           <ConversacionDeLaPostulacion
@@ -829,9 +946,7 @@ export const postulacion = createRoute({
     // Si lo leído ya dice «Me interesa», los mensajes van a la vez que lo demás.
     const conversacion = () => primerosMensajes(rutaDeMensajes(params.postulacion));
     const [seguimiento, aLaVez] = await Promise.all([
-      pedir<Seguimiento>(`/api/talento/negocio/postulaciones/${params.postulacion}/seguimiento`, {
-        sinCache: true,
-      }),
+      leerSeguimiento(params.postulacion),
       r.datos.situacion === "me_interesa" ? conversacion() : null,
     ]);
     const situacion = seguimiento.ok ? seguimiento.datos.situacion : r.datos.situacion;

@@ -88,7 +88,7 @@ paso 2 de la guía del administrador, que vive en `aplicaciones/` y el candado
 cuenta como código: no puede ir con los flujos. La revisan
 `revisor-privacidad` y `revisor-de-base`.
 
-- [ ] T1 La prueba que falla de las columnas (fila 14):
+- [x] T1 La prueba que falla de las columnas (fila 14):
   `paquetes/base/pruebas/inventario-de-datos-personales.test.ts` migra cada
   base de `BASES` (`paquetes/base/bases.ts`) y compara en los dos sentidos sus
   columnas marcadas `[personal]` o `[sensible]` con `tablas` de
@@ -99,29 +99,29 @@ cuenta como código: no puede ir con los flujos. La revisan
   está marcada; una de las dos bases, nombrada con las dos; una que vive solo
   en la base de Talento, que no se exige en `coddvisor-gestion`. La falla
   nombra la columna y la base. Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba falla porque el comparador no existe.
-- [ ] T2 El comparador: lee las marcas de cada base migrada y las compara con
+  Hecho cuando: la prueba falla porque el comparador no existe. (hecha por FA, 2026-12-22)
+- [x] T2 El comparador: lee las marcas de cada base migrada y las compara con
   `tablas`. Necesita: T1. Cumple: RNF-PRI-06.
   Hecho cuando: los casos armados de T1 pasan, y el del inventario real falla
-  con la lista de lo que falta.
-- [ ] T3 Las filas de `tablas` de `nucleo` e `identidad`. Cada fila dice en
+  con la lista de lo que falta. (hecha por FA, 2026-12-22)
+- [x] T3 Las filas de `tablas` de `nucleo` e `identidad`. Cada fila dice en
   qué bases existe la columna, de quién es, para qué, cuánto tiempo (una clave
   de la política o una regla escrita) y qué pasa al olvidar. Lo que el
   repositorio no confirma dice «por confirmar». La cabecera del archivo dice
   qué abarca y deja fuera de alcance `sistema/` y el sitio. Necesita: T2.
   Cumple: RNF-PRI-06.
   Hecho cuando: la prueba de T1 ya no nombra ninguna columna de esos dos
-  esquemas.
-- [ ] T4 Las filas de `tablas` de `control`, como en T3. Necesita: T2.
+  esquemas. (hecha por FA, 2026-12-22)
+- [x] T4 Las filas de `tablas` de `control`, como en T3. Necesita: T2.
   Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `control`.
-- [ ] T5 Las filas de `tablas` de `empleo`, como en T3. En qué bases existe
+  Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `control`. (hecha por FA, 2026-12-22)
+- [x] T5 Las filas de `tablas` de `empleo`, como en T3. En qué bases existe
   cada columna lo dice `main` al implementar: sin #578, las dos; con #578,
   solo la de Talento. Necesita: T2. Cumple: RNF-PRI-06.
   Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `empleo` y,
   con T3 y T4, `inventario-de-datos-personales.test.ts` pasa con las bases
-  que `main` tiene ese día.
-- [ ] T6 La prueba que falla de los lugares (fila 15):
+  que `main` tiene ese día. (hecha por FA, 2026-12-22)
+- [x] T6 La prueba que falla de los lugares (fila 15):
   `herramientas/inventario-de-datos-personales.test.ts`, con los casos de
   RNF-PRI-06: un lugar sin para qué, plazo, país, empresa o estado (encendido
   o apagado, con su condición); un plazo que cita una política que no está
@@ -133,19 +133,19 @@ cuenta como código: no puede ir con los flujos. La revisan
   como destino de su registro, sin lugar en el inventario; una empresa de un
   lugar que no está en `destinatarios.json`, y una de la lista sin lugar; y un
   lugar encendido cuya empresa la lista no nombra. Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba falla porque las comprobaciones no existen.
-- [ ] T7 Las comprobaciones de los lugares. Necesita: T6. Cumple: RNF-PRI-06.
+  Hecho cuando: la prueba falla porque las comprobaciones no existen. (hecha por FA, 2026-12-22)
+- [x] T7 Las comprobaciones de los lugares. Necesita: T6. Cumple: RNF-PRI-06.
   Hecho cuando: los casos armados de T6 pasan, y el del inventario real falla
-  con los lugares que faltan.
-- [ ] T8 `destinatarios.json` al día (fila 16), con la prueba primero en
+  con los lugares que faltan. (hecha por FA, 2026-12-22)
+- [x] T8 `destinatarios.json` al día (fila 16), con la prueba primero en
   `herramientas/destinatarios.test.ts`. Sale Fly.io, también de esa prueba,
   que hoy lo exige. Entran GitHub, con lo que ya recibe hoy: las máquinas de
   sus flujos que ven datos de la base real (`aislamiento-talento.yml`, la
   carga del padrón, las migraciones; decisión 11). La copia de cada noche y la
   lista de afuera se le suman cuando se encienden (T76). Y Zoho, el buzón del
   equipo. Cumple: RNF-PRI-03.
-  Hecho cuando: `destinatarios.test.ts` pasa sin Fly.io y con GitHub y Zoho.
-- [ ] T9 Las filas de `lugares`, cada una con el archivo que la prueba: la
+  Hecho cuando: `destinatarios.test.ts` pasa sin Fly.io y con GitHub y Zoho. (hecha por FA, 2026-12-22)
+- [x] T9 Las filas de `lugares`, cada una con el archivo que la prueba: la
   base en São Paulo, lo que pasa por Cloudflare, Google, la copia diaria de
   Supabase, la copia de cada noche (apagada hasta el plan Team, decisión 13;
   su plazo, «unos 57 días mientras salgan cada noche», porque las 4 más
@@ -163,8 +163,8 @@ cuenta como código: no puede ir con los flujos. La revisan
   solo con el registro abierto apagado (A3), y esa condición se escribe. Lo
   que sale del país dice adónde va. Necesita: T7, T8.
   Cumple: RNF-PRI-06, RNF-PRI-04.
-  Hecho cuando: `herramientas/inventario-de-datos-personales.test.ts` pasa.
-- [ ] T10 El paso 2 de la guía del administrador
+  Hecho cuando: `herramientas/inventario-de-datos-personales.test.ts` pasa. (hecha por FA, 2026-12-22)
+- [x] T10 El paso 2 de la guía del administrador
   (`aplicaciones/servidor/supabase/LEEME.md`, «La copia de cada noche (A7)»)
   dice que A7 no se carga hasta que un administrador contrate el plan Team
   (A2): sin él, el envío a Estados Unidos no tiene la garantía que pide la ley
@@ -173,14 +173,14 @@ cuenta como código: no puede ir con los flujos. La revisan
   entorno se carga cada conexión que piden los flujos (A3). Viene de la fila
   27. Necesita: T9. Cumple: RF-TAL-16, RNF-PRI-04.
   Hecho cuando: el paso 2 nombra el plan Team, la decisión 13 y el registro
-  apagado, y la fila de la copia de cada noche en `lugares` dice lo mismo.
-- [ ] T11 La prueba que falla de la marca por el nombre (fila 17):
+  apagado, y la fila de la copia de cada noche en `lugares` dice lo mismo. (hecha por FA, 2026-12-22)
+- [x] T11 La prueba que falla de la marca por el nombre (fila 17):
   `paquetes/base/pruebas/marca-por-el-nombre.test.ts`. Si el nombre de una
   columna sugiere un dato de una persona (un celular, un correo, una
   dirección) y la columna no lleva `[personal]`, `[sensible]` ni
   `[no personal]`, el verificador la señala. Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba falla porque el verificador no tiene la regla.
-- [ ] T12 La marca del nombre del local (fila 18, decisión 12). Su fila va
+  Hecho cuando: la prueba falla porque el verificador no tiene la regla. (hecha por FA, 2026-12-22)
+- [x] T12 La marca del nombre del local (fila 18, decisión 12). Su fila va
   primero en `tablas`, y la prueba que falla,
   `paquetes/base/pruebas/marcas-sin-resumen.test.ts` (en la imagen
   `supabase/postgres` 17), analiza la tabla con datos, aplica la migración y
@@ -191,8 +191,8 @@ cuenta como código: no puede ir con los flujos. La revisan
   Cumple: RNF-PRI-06.
   Hecho cuando: `inventario-de-datos-personales.test.ts` falla con la fila
   nueva y pasa con la migración, en las dos bases, y `marcas-sin-resumen.test.ts`
-  pasa.
-- [ ] T13 Las marcas que faltan en la base de Talento (fila 18). Las filas de
+  pasa. (hecha por FA, 2026-12-22)
+- [x] T13 Las marcas que faltan en la base de Talento (fila 18). Las filas de
   las huellas van primero en `tablas`, y `marcas-sin-resumen.test.ts` suma sus
   tres columnas. Después, una migración de Talento vacía el resumen de cada
   una (BD-17, como en T12) y pone `[personal]` y estadísticas 0 en
@@ -212,16 +212,16 @@ cuenta como código: no puede ir con los flujos. La revisan
   Hecho cuando: `inventario-de-datos-personales.test.ts` falla con las filas
   nuevas y pasa con la migración, `marcas-sin-resumen.test.ts` pasa, la foto
   de la base de Talento muestra las tres marcas, y la foto muestra
-  `[no personal]` en los dos sueldos.
-- [ ] T14 La regla en `paquetes/base/verificador.ts`, con la lista de nombres
+  `[no personal]` en los dos sueldos. (hecha por FA, 2026-12-23)
+- [x] T14 La regla en `paquetes/base/verificador.ts`, con la lista de nombres
   como dato, igual que en `sistema/`
   (`sistema/base-de-datos/verificador/reglas.mjs:880-886`). Si señala una
   columna que no está en T12 ni en T13, la tarea se detiene y, en modo
   cambio, se amplía T13, a la vista. Necesita: T11, T12, T13.
   Cumple: RNF-PRI-06.
   Hecho cuando: `marca-por-el-nombre.test.ts` pasa y el verificador no señala
-  ninguna columna de las bases de hoy.
-- [ ] T15 Los papeles (fila 19): la pregunta nueva en
+  ninguna columna de las bases de hoy. (hecha por FA, 2026-12-23)
+- [x] T15 Los papeles (fila 19): la pregunta nueva en
   `arquitectura/bases/06-antes-de-unir.md` («¿guarda o manda un dato personal
   a un lugar nuevo? El inventario lo dice en el mismo cambio»), copiada igual
   en `.github/pull_request_template.md`, que una prueba de `sistema/` exige
@@ -230,7 +230,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   `empleo.md:282` («servidor de Fly») y `:286` («secretos de Cloudflare y de
   Fly») dejan de nombrar a Fly. Necesita: T9. Cumple: RNF-PRI-06.
   Hecho cuando: `pnpm verificar` en la raíz y `npm run verificar` en
-  `sistema/` pasan, y `empleo.md` enlaza el inventario sin nombrar a Fly.
+  `sistema/` pasan, y `empleo.md` enlaza el inventario sin nombrar a Fly. (hecha por FA, 2026-12-23)
 
 ### Solicitud 2: la base de los términos (filas 4 a 6, 8 y 9, y la función de la fila 7)
 
@@ -239,7 +239,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
 `empleo.exigir_terminos` nace sin que nadie la llame. Pasa por
 `/revision-adversaria`, `revisor-concurrencia` y `revisor-estados-imposibles`.
 
-- [ ] T16 La prueba que falla de los estados imposibles:
+- [x] T16 La prueba que falla de los estados imposibles:
   `paquetes/base/pruebas/terminos-estados-imposibles.test.ts`. Cubre una
   versión 1 que no es de fondo; una versión nueva que rige antes que una
   anterior de su serie; cambiar una versión después de nacer (su fecha, su
@@ -248,8 +248,8 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   anterior a la fecha desde la que rige su versión; una aceptación sin cuenta
   que no está olvidada; y dos aceptaciones de la misma cuenta o del mismo
   negocio para la misma versión. Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque las tablas no existen.
-- [ ] T17 `empleo.terminos_version` (fila 4), en una migración de Talento. Es
+  Hecho cuando: la prueba falla porque las tablas no existen. (hecha por FA, 2026-12-23)
+- [x] T17 `empleo.terminos_version` (fila 4), en una migración de Talento. Es
   de clase `catalogo`, como `empleo.consentimiento_version`, y guarda parte,
   país, número, desde cuándo rige, si es de fondo y la huella. Lleva la regla
   «la versión 1 de cada parte y país es de fondo»; un disparador al insertar,
@@ -258,8 +258,8 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   `control.olvido`, que no deja cambiar una versión salvo su `estado`. Nace
   vacía: la siembra llega con los textos (T99). Necesita: T16.
   Cumple: RF-TAL-34.
-  Hecho cuando: los casos de versiones de T16 pasan.
-- [ ] T18 Las aceptaciones (fila 5): `empleo.terminos_aceptados`, de clase
+  Hecho cuando: los casos de versiones de T16 pasan. (hecha por FA, 2026-12-23)
+- [x] T18 Las aceptaciones (fila 5): `empleo.terminos_aceptados`, de clase
   `persona` (la cuenta en vez del negocio, clave `(id)`, sellos sin
   `creado_por`), guarda versión, cuándo y `olvidado_en`;
   `empleo.terminos_aceptados_por_negocio`, un libro, guarda negocio, versión
@@ -269,8 +269,8 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   una regla exige que se aceptó cuando la versión ya regía. Necesita: T17.
   Cumple: RF-TAL-34.
   Hecho cuando: `terminos-estados-imposibles.test.ts` pasa y sus columnas
-  marcadas están en el inventario.
-- [ ] T19 La prueba que falla de aceptar:
+  marcadas están en el inventario. (hecha por FA, 2026-12-23)
+- [x] T19 La prueba que falla de aceptar:
   `paquetes/base/pruebas/terminos.test.ts`. Aceptar una versión que no rige
   se rechaza. Aceptar dos veces, con el mismo `op_id` o con otro, deja una
   fila y responde la misma aceptación. El mismo `op_id`, repetido después de
@@ -278,8 +278,8 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   rechazo. Un integrante sin `talento.publicar_avisos` no acepta por el
   negocio. Queda quién aceptó, en `creado_por`. Necesita: T18.
   Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque las puertas no existen.
-- [ ] T20 `empleo.aceptar_terminos_de_persona(op_id, pais, numero)` (fila 6):
+  Hecho cuando: la prueba falla porque las puertas no existen. (hecha por FA, 2026-12-23)
+- [x] T20 `empleo.aceptar_terminos_de_persona(op_id, pais, numero)` (fila 6):
   empieza con `empleo.trabar_persona_viva`, como postular (CV058 si la
   olvidaron mientras esperaba); busca el `op_id` antes de revisar si la
   versión rige; y acepta solo la versión que rige de la parte de la persona.
@@ -288,27 +288,27 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   con el molde de `escribir-y-olvidar-a-la-vez.test.ts`, en la imagen
   `supabase/postgres` 17. Necesita: T19. Cumple: RF-TAL-34.
   Hecho cuando: los casos de la persona de T19 y la carrera pasan: ninguna
-  aceptación queda activa con la cuenta de una persona olvidada.
-- [ ] T21 `empleo.aceptar_terminos_del_negocio(op_id, pais, numero)` (fila 6),
+  aceptación queda activa con la cuenta de una persona olvidada. (hecha por FA, 2026-12-23)
+- [x] T21 `empleo.aceptar_terminos_del_negocio(op_id, pais, numero)` (fila 6),
   que pide `talento.publicar_avisos` (decisión 9) y busca el `op_id` antes de
   revisar si la versión rige. Necesita: T19. Cumple: RF-TAL-34.
-  Hecho cuando: los casos del negocio de T19 pasan.
-- [ ] T22 La carrera
+  Hecho cuando: los casos del negocio de T19 pasan. (hecha por FA, 2026-12-23)
+- [x] T22 La carrera
   `aplicaciones/servidor/pruebas/carreras/aceptar-terminos-a-la-vez.test.ts`:
   dos integrantes aceptan a la vez por el negocio, y la misma persona acepta
   dos veces a la vez, en la imagen `supabase/postgres` 17. Necesita: T21.
   Cumple: RF-TAL-34.
   Hecho cuando: la prueba pasa, queda una sola fila en cada caso, y las dos
-  respuestas son 200 y nombran la misma aceptación (no un 23505 ni un 500).
-- [ ] T23 Olvidar las aceptaciones (fila 8). El caso va primero en
+  respuestas son 200 y nombran la misma aceptación (no un 23505 ni un 500). (hecha por FA, 2026-12-23)
+- [x] T23 Olvidar las aceptaciones (fila 8). El caso va primero en
   `olvidar.test.ts`: `empleo.olvidar_persona_de` vacía la cuenta en sus
   aceptaciones, pone `olvidado_en` y las deja `eliminado`. Si R27 ya redefinió
   `empleo.olvidar_persona_de`, se parte de su cuerpo. Necesita: T18.
   Cumple: RF-TAL-34, RF-TAL-16.
   Hecho cuando: el caso nuevo pasa, y `olvidar-ninguna-columna.test.ts`,
   `salida-olvidar.test.ts` y `olvidar-integrantes-y-equipo.test.ts` pasan sin
-  cambios.
-- [ ] T24 El freno como función, sin que nadie la llame todavía (fila 7):
+  cambios. (hecha por FA, 2026-12-23)
+- [x] T24 El freno como función, sin que nadie la llame todavía (fila 7):
   `empleo.exigir_terminos(parte, pais)` y su código CV nuevo, con la versión
   vigente en el detalle. Exige una aceptación igual o posterior a la última
   versión de fondo que ya rige, de la propia parte, y lee la hora dentro de la
@@ -321,25 +321,25 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   fondo; con un cambio de fondo solo en la parte del negocio, la parte de la
   persona no lo pide y la del negocio sí. Postular y publicar la llaman en T101
   y T102. Necesita: T18. Cumple: RF-TAL-34.
-  Hecho cuando: esos casos pasan llamando a la función.
-- [ ] T25 La prueba que falla de las rutas (fila 9):
+  Hecho cuando: esos casos pasan llamando a la función. (hecha por FA, 2026-12-23)
+- [x] T25 La prueba que falla de las rutas (fila 9):
   `aplicaciones/servidor/pruebas/terminos.test.ts`. Cubre lo que rige, en los
   catálogos públicos y con caché; la lectura privada, sin caché, de si la
   cuenta o el negocio ya aceptó; aceptar, por la persona y por el negocio; una
   respuesta tipada, 400 con un cuerpo inválido, 403 sin permiso y el mismo
   `op_id` dos veces; y el código del freno, traducido.
   Necesita: T20, T21, T24. Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque las rutas no existen.
-- [ ] T26 Los contratos en `modulos/empleo/contratos/`: `Catalogos`
+  Hecho cuando: la prueba falla porque las rutas no existen. (hecha por FA, 2026-12-23)
+- [x] T26 Los contratos en `modulos/empleo/contratos/`: `Catalogos`
   (`aviso.ts:198-210`) suma lo que rige, por parte; la lectura de si ya
   aceptó; aceptar con `op_id`. Necesita: T25. Cumple: RF-TAL-34.
-  Hecho cuando: los casos de forma de T25 (respuesta tipada y 400) pasan.
-- [ ] T27 Las rutas en `modulos/empleo/servidor/`, con la skill `ruta-de-api`.
+  Hecho cuando: los casos de forma de T25 (respuesta tipada y 400) pasan. (hecha por FA, 2026-12-23)
+- [x] T27 Las rutas en `modulos/empleo/servidor/`, con la skill `ruta-de-api`.
   Necesita: T26. Cumple: RF-TAL-34.
-  Hecho cuando: la prueba de T25 pasa, salvo el caso del código del freno.
-- [ ] T28 El código del freno, traducido donde #588 reúne los errores.
+  Hecho cuando: la prueba de T25 pasa, salvo el caso del código del freno. (hecha por FA, 2026-12-23)
+- [x] T28 El código del freno, traducido donde #588 reúne los errores.
   Necesita: T27. Cumple: RF-TAL-34.
-  Hecho cuando: `aplicaciones/servidor/pruebas/terminos.test.ts` pasa entera.
+  Hecho cuando: `aplicaciones/servidor/pruebas/terminos.test.ts` pasa entera. (hecha por FA, 2026-12-23)
 
 ### Solicitud 3: el local olvidado (filas 20, 28 a 32, 34 y 35)
 

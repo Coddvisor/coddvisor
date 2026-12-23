@@ -121,23 +121,38 @@ export function AreaDeTexto({
   etiqueta,
   ayuda,
   error,
+  boton,
   ...resto
-}: Comunes & Omit<ComponentProps<"textarea">, "className" | "style" | "id">) {
+}: Comunes &
+  Omit<ComponentProps<"textarea">, "className" | "style" | "id"> & {
+    /** Un botón al lado del campo: el que envía lo escrito. */
+    readonly boton?: ReactNode;
+  }) {
   const s = campo();
   const d = useDescripcion(ayuda, error);
+  const area = (
+    <textarea
+      rows={4}
+      {...resto}
+      id={d.id}
+      aria-describedby={d.describe}
+      aria-invalid={error ? true : undefined}
+      className={areaDeTexto()}
+    />
+  );
   return (
     <div className={s.raiz()}>
       <label htmlFor={d.id} className={s.etiqueta()}>
         {etiqueta}
       </label>
-      <textarea
-        rows={4}
-        {...resto}
-        id={d.id}
-        aria-describedby={d.describe}
-        aria-invalid={error ? true : undefined}
-        className={areaDeTexto()}
-      />
+      {boton ? (
+        <div className={s.conBoton()}>
+          {area}
+          {boton}
+        </div>
+      ) : (
+        area
+      )}
       <Pie
         etiqueta={etiqueta}
         ayuda={ayuda}
@@ -255,6 +270,8 @@ function Grupo({
   return (
     <fieldset className={s.raiz()} aria-describedby={d.describe}>
       <legend className={s.leyenda()}>{leyenda}</legend>
+      {/* Las píldoras ocupan mucho alto: su error va antes de ellas, junto a la primera, que toma el foco. */}
+      {forma === "pildoras" ? <PieDelGrupo idError={d.idError} error={error} /> : null}
       <div className={s.opciones()}>
         {opciones.map((o, i) => (
           <label key={o.valor} htmlFor={`${d.id}-${i}`} className={s.fila()}>
@@ -276,7 +293,12 @@ function Grupo({
           </label>
         ))}
       </div>
-      <PieDelGrupo idAyuda={d.idAyuda} ayuda={ayuda} idError={d.idError} error={error} />
+      <PieDelGrupo
+        idAyuda={d.idAyuda}
+        ayuda={ayuda}
+        idError={d.idError}
+        error={forma === "pildoras" ? undefined : error}
+      />
     </fieldset>
   );
 }

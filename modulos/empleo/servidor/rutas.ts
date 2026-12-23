@@ -42,8 +42,14 @@ import {
   Resuelto,
   VerificarDireccion,
 } from "../contratos/equipo.ts";
-import type { ConsultasPorPais } from "../contratos/puertos.ts";
+import {
+  CorreccionDelIdentificador,
+  CorregirIdentificador,
+  IdentificadorCorregido,
+} from "../contratos/identificador.ts";
+import type { ConsultasPorPais, RevisarIdentificadorTributario } from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
+import type { ParteDeLosTerminos } from "../contratos/terminos.ts";
 import { AnotarVisita } from "../contratos/visita.ts";
 import { cabeceraDeAviso, cabeceraDeLoQueNoEsta } from "./cabecera.ts";
 import { ConId, crearContextos, cuerpo, fecha, json, problema, SIN_SESION } from "./comun.ts";
@@ -59,6 +65,7 @@ import {
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
+import { rutasDeTerminos } from "./rutas-de-terminos.ts";
 
 export interface DependenciasDeEmpleo {
   readonly base: BaseDeEmpleo;
@@ -73,6 +80,8 @@ export interface DependenciasDeEmpleo {
   readonly origenDeLaWeb: string;
   /** La consulta del identificador tributario de cada país. */
   readonly consultas: ConsultasPorPais;
+  /** La regla del identificador tributario de cada país, para corregirlo (R29). */
+  readonly revisarIdentificador?: RevisarIdentificadorTributario;
   /** Cuántos segundos puede guardar el borde lo público. */
   readonly segundosEnElBorde?: number;
   /** El freno por IP de los reportes, con el tope que da el entorno del servidor. */
@@ -128,7 +137,12 @@ async function avisoDe(tx: Transaccion, referencia: string): Promise<string | nu
 const rutaCatalogos = createRoute({
   method: "get",
   path: "/api/talento/publico/catalogos",
-  responses: { 200: json(Catalogos, "Las unidades, los oficios y los motivos del equipo") },
+  responses: {
+    200: json(
+      Catalogos,
+      "Las unidades, los oficios, los motivos, y el consentimiento y los términos que rigen",
+    ),
+  },
 });
 const rutaDistritos = createRoute({
   method: "get",
@@ -267,6 +281,29 @@ const rutaPublicar = createRoute({
     503: problema("La consulta del RUC no respondió"),
   },
 });
+const rutaPuedeCorregir = createRoute({
+  method: "get",
+  path: "/api/negocio/identificador",
+  responses: {
+    200: json(CorreccionDelIdentificador, "Si quien pide todavía puede corregir el RUC"),
+    403: problema("Sin sesión"),
+    404: problema("Sin un negocio activo"),
+  },
+});
+const rutaCorregir = createRoute({
+  method: "post",
+  path: "/api/negocio/identificador",
+  request: cuerpo(CorregirIdentificador),
+  responses: {
+    200: json(IdentificadorCorregido, "El RUC como quedó"),
+    403: problema("No es la dueña principal"),
+    404: problema("Sin un negocio activo"),
+    409: problema(
+      "Ya envió un aviso, ese RUC ya tiene un negocio, o el del negocio abierto ya no es el que vio",
+    ),
+    422: problema("El RUC está mal escrito"),
+  },
+});
 const rutaCierre = createRoute({
   method: "get",
   path: "/api/talento/avisos/{id}/cierre",
@@ -387,6 +424,10 @@ const rutaAnotado = createRoute({
 /** Cuántos días antes de hoy empieza cada período; dia va por hora. */
 const DIAS_ANTES: Readonly<Record<Periodo, number>> = { dia: 0, semana: 6, mes: 29 };
 const PANEL_SIN_PAIS: Fallo = { status: 503, clave: "talento.errores.panel_sin_pais" };
+/** Quien corrige su RUC no abrió ningún aviso: sin negocio abierto, eso es lo que lee. */
+const CLAVES_DEL_RUC = {
+  "talento.errores.no_encontrado": "talento.errores.sin_negocio_abierto",
+};
 const PEDIDO_INVALIDO: Fallo = { status: 400, clave: "talento.errores.datos_invalidos" };
 /** Sin el dato con fecha del país (CV040), el panel no habla de publicar: dice que falta el país. */
 const CLAVES_DEL_PANEL = {
@@ -432,6 +473,13 @@ interface FilaDeAviso {
   publicado_en: Date | string | null;
   vence_en: Date | string | null;
   opciones: Aviso["opciones"] | null;
+}
+
+/** Lo que espera al negocio en un aviso (empleo.lo_que_espera_al_negocio). */
+interface FilaDeEspera {
+  aviso_id: string;
+  esperan_respuesta: number;
+  le_escribieron: number;
 }
 
 /** Un monto de la base («1300.0000») con los decimales de su moneda («1300.00»). */
@@ -552,6 +600,20 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
                 where estado = 'activo' and vigente_desde <= now() order by numero desc limit 1`,
             )
           )[0] ?? null,
+        // La que rige en cada parte y país (RF-TAL-34): la misma que elige
+        // empleo.version_de_los_terminos, que la aplicación no ejecuta.
+        terminos: (
+          await tx.consultar<{
+            parte: ParteDeLosTerminos;
+            pais: string;
+            numero: number;
+            vigenteDesde: Date | string;
+          }>(
+            `select distinct on (parte, pais_codigo) parte, pais_codigo as pais, numero, vigente_desde as "vigenteDesde"
+               from empleo.terminos_version where estado = 'activo' and vigente_desde <= now()
+              order by parte, pais_codigo, vigente_desde desc`,
+          )
+        ).map((t) => ({ ...t, vigenteDesde: new Date(t.vigenteDesde).toISOString() })),
       };
     });
     return c.json(catalogos, 200, publico);
@@ -660,6 +722,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         tareas: string;
         requiere_experiencia: boolean;
         nombre_publico: string | null;
+        razon_social: string | null;
         tiene_ruc_activo_y_habido: boolean;
         numero_de_version: number;
         publicado_en: Date | string;
@@ -675,7 +738,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           personas: number;
         }[];
       }>(
-        `select p.id, ${direccionDe("p.id")} as direccion, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.requiere_experiencia, p.nombre_publico,
+        `select p.id, ${direccionDe("p.id")} as direccion, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.requiere_experiencia, p.nombre_publico, p.razon_social,
                 p.tiene_ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
                 coalesce((select json_agg(json_build_object('id', o.id, 'sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
                     'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
@@ -696,6 +759,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         tareas: f.tareas,
         pideExperiencia: f.requiere_experiencia,
         nombrePublico: f.nombre_publico,
+        razonSocial: f.razon_social,
         rucActivoYHabido: f.tiene_ruc_activo_y_habido,
         numeroDeVersion: f.numero_de_version,
         publicadoEn: new Date(f.publicado_en).toISOString(),
@@ -851,11 +915,30 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   });
 
   app.openapi(rutaMisAvisos, async (c) => {
-    const r = await conNegocio(c.req.raw.headers, (tx) =>
-      tx.consultar<FilaDeAviso>(`${SELECT_AVISO} order by a.creado_en desc, a.id desc limit 200`),
-    );
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const filas = await tx.consultar<FilaDeAviso>(
+        `${SELECT_AVISO} order by a.creado_en desc, a.id desc limit 200`,
+      );
+      // Solo los avisos de esta respuesta: la base cuenta hasta 200 por vez (RF-TAL-39).
+      const esperas = await tx.consultar<FilaDeEspera>(
+        "select * from empleo.lo_que_espera_al_negocio($1::uuid[])",
+        [filas.map((f) => f.id)],
+      );
+      return { filas, esperas: new Map(esperas.map((x) => [x.aviso_id, x])) };
+    });
     if ("fallo" in r) return respuesta(r.fallo) as never;
-    return c.json({ avisos: r.ok.map(aAviso) }, 200);
+    const { filas, esperas } = r.ok;
+    return c.json(
+      {
+        avisos: filas.map((f) => ({
+          ...aAviso(f),
+          // Sin fila, la cuenta no revisa postulantes en ese local: null, no cero.
+          esperanRespuesta: esperas.get(f.id)?.esperan_respuesta ?? null,
+          leEscribieron: esperas.get(f.id)?.le_escribieron ?? null,
+        })),
+      },
+      200,
+    );
   });
 
   /** Guarda y devuelve la versión con la que quedó (o la de antes, si el op_id ya se hizo). */
@@ -1000,6 +1083,53 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     return c.json({ id, situacion: r.ok }, 200);
   });
 
+  app.openapi(rutaPuedeCorregir, async (c) => {
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      // La dueña principal, y el libro de publicaciones del negocio vacío: lo
+      // mismo que revisa empleo.corregir_identificador_tributario al corregir.
+      const [f] = await tx.consultar<{ puede: boolean }>(
+        `select identidad.es_la_duena_principal()
+                and not exists (select 1 from empleo.publicacion_usada p
+                                 where p.tenant_id = nucleo.tenant_actual()) as puede`,
+      );
+      return f?.puede ?? false;
+    });
+    if ("fallo" in r) return respuesta(conOtraClave(r.fallo, CLAVES_DEL_RUC)) as never;
+    return c.json({ sePuedeCorregir: r.ok }, 200);
+  });
+
+  app.openapi(rutaCorregir, async (c) => {
+    const { opId, visto, identificadorTributario: escrito } = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [e] = await tx.consultar<{ pais_codigo: string }>(
+        `select pais_codigo from nucleo.empresa where estado = 'activo'
+          order by creado_en, id limit 1`,
+      );
+      if (!e) return null;
+      // La misma revisión que al registrar, con la regla del país de su empresa.
+      // Sin regla conectada no pasa nada: cerrado por defecto, como al abrir.
+      const revision = d.revisarIdentificador?.(e.pais_codigo, escrito) ?? {
+        pasa: false as const,
+        motivo: "pais_sin_regla" as const,
+      };
+      if (!revision.pasa)
+        throw new FalloEnLaTransaccion(
+          revision.motivo === "pais_sin_regla"
+            ? { status: 422, clave: "identidad.errores.pais_sin_regla_de_identificador" }
+            : { status: 422, clave: "identidad.errores.ruc_mal_escrito", detalle: ["ruc"] },
+        );
+      await tx.consultar("select empleo.corregir_identificador_tributario($1, $2, $3)", [
+        opId,
+        visto,
+        revision.identificador,
+      ]);
+      return revision.identificador;
+    });
+    if ("fallo" in r) return respuesta(conOtraClave(r.fallo, CLAVES_DEL_RUC)) as never;
+    if (r.ok === null) return respuesta(conOtraClave(NO_ENCONTRADO, CLAVES_DEL_RUC)) as never;
+    return c.json({ identificadorTributario: r.ok }, 200);
+  });
+
   app.openapi(rutaCierre, async (c) => {
     c.header("cache-control", "private, no-store");
     const { id } = c.req.valid("param");
@@ -1082,7 +1212,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
-    const { cancelaciones = null, reportes = null, direccionDelLocal = null } = r.ok;
+    const {
+      cancelaciones = null,
+      reportes = null,
+      direccionDelLocal = null,
+      empresa = null,
+    } = r.ok;
     const iso = (v: string | null) => (v === null ? null : new Date(v).toISOString());
     return c.json(
       {
@@ -1091,6 +1226,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           ...direccionDelLocal,
           verificadaEn: iso(direccionDelLocal.verificadaEn),
         },
+        empresa: empresa && { ...empresa, miradaEn: iso(empresa.miradaEn) },
         entroEn: new Date(r.ok.entroEn).toISOString(),
         cancelaciones: cancelaciones && {
           veces: cancelaciones.veces,
@@ -1267,6 +1403,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   });
 
   app.route("/", rutasDePostulaciones(d));
+  app.route("/", rutasDeTerminos(d));
   return app;
 }
 

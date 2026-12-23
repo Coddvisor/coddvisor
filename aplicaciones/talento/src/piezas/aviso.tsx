@@ -3,8 +3,17 @@
 // sin cuenta. Lo usan la página de un aviso (rutas/trabajos.tsx) y, compacto, Avisos (rutas/inicio.tsx).
 //
 // Postular: sin cuenta, a entrar; con el perfil incompleto, al perfil; si no, se elige la opción, se acepta
-// el consentimiento vigente y se envía.
-import type { Catalogos, FichaPublica, ListaPublica, Postulado } from "@coddvisor/empleo/contratos";
+// el consentimiento vigente y se envía. De entrar y del perfil se vuelve aquí a seguir ese mismo paso
+// (R30, regreso.ts): la hoja se abre sola, y nunca envía nada sola.
+import type {
+  Catalogos,
+  FichaPublica,
+  ListaPublica,
+  MisPostulaciones,
+  Postulado,
+} from "@coddvisor/empleo/contratos";
+import type { CuentaActual } from "@coddvisor/identidad/contratos";
+import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
@@ -28,16 +37,19 @@ import {
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { huellaDe } from "../al-volver.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
+import { useCuentaQueMira } from "../cuenta-que-mira.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
 import { olvidarAviso } from "../lo-cargado.ts";
-import { detalleDeOpcion, partesDelSueldo, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { cifraDelSueldo, detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { paisDelCatalogo } from "../pais.ts";
+import { conAviso, tocaSeguir } from "../regreso.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "../rutas/perfil.tsx";
-import { raiz } from "../rutas/raiz.tsx";
 import { PUBLICADO } from "./tarjeta-de-aviso.tsx";
 
 type Opciones = ListaPublica["avisos"][number]["opciones"];
@@ -70,7 +82,7 @@ export function AvisoAbierto({
 }) {
   const cuenta = useCuentaQueMira();
   const primera = a.opciones[0];
-  const sueldo = primera ? partesDelSueldo(primera) : null;
+  const sueldo = primera ? cifraDelSueldo(primera) : null;
   return (
     <Pila>
       {compacto ? (
@@ -81,9 +93,14 @@ export function AvisoAbierto({
           volver={{ texto: texto("talento.publico.volver"), href: "/" }}
         />
       )}
-      {sueldo ? <Cifra numero={sueldo.monto} unidad={sueldo.unidad} /> : null}
+      {sueldo ? <Cifra {...sueldo} /> : null}
       <Pila espacio="chico">
         <Parrafo>{a.nombrePublico ?? texto("talento.publico.negocio_persona")}</Parrafo>
+        {a.razonSocial ? (
+          <Parrafo tono="suave">
+            {texto("talento.publico.razon_social", { nombre: a.razonSocial })}
+          </Parrafo>
+        ) : null}
         {a.rucActivoYHabido ? (
           <Pastilla tono="correcto">{texto("talento.publico.insignia")}</Pastilla>
         ) : null}
@@ -114,24 +131,15 @@ export function AvisoAbierto({
         <ListaDeDatos datos={datosDeLasOpciones(a.opciones)} />
       </Tarjeta>
       <ReportarAviso
+        // Con su nombre delante: su hermano, postular, lleva la misma cuenta como llave.
+        key={`reportar ${cuenta}`}
         clave={`reportar:${a.id}`}
         ruta={`/api/talento/publico/avisos/${a.id}/reportes`}
         cat={cat}
       />
-      <Postular key={cuenta} ficha={a} cat={cat} compacto={compacto} />
+      <Postular key={cuenta} cuenta={cuenta} ficha={a} cat={cat} compacto={compacto} />
     </Pila>
   );
-}
-
-/**
- * Quién mira, según el marco. Si en otra pestaña entra otra persona, o sale, cambia, y postular empieza de
- * cero: lo que una marcó no se envía con la cuenta de la otra. Si la cuenta no responde, sigue la última.
- */
-function useCuentaQueMira(): string {
-  const { huella } = raiz.useLoaderData();
-  const [cuenta, setCuenta] = useState(huella);
-  if (huella !== null && huella !== cuenta) setCuenta(huella);
-  return cuenta ?? "";
 }
 
 /** Lo que se ofrece después de un error al postular, según cuál fue. */
@@ -189,6 +197,24 @@ function vigenteDelDetalle(detalle: readonly string[] | undefined): Vigente | nu
     : null;
 }
 
+/** Cuántas páginas de su lista se miran: 200 postulaciones. Más atrás, lo dice el servidor al enviar. */
+const PAGINAS_DE_SU_LISTA = 4;
+
+/** Si ya postuló a este aviso, según su lista. Si no se sabe, no: el servidor no deja postular dos veces. */
+async function yaPostulo(aviso: string): Promise<boolean> {
+  let cursor = "";
+  for (let i = 0; i < PAGINAS_DE_SU_LISTA; i++) {
+    const r = await pedir<MisPostulaciones>(
+      `/api/talento/mis-postulaciones?pais=${encodeURIComponent(paisDelCatalogo())}${cursor}`,
+    );
+    if (!r.ok) return false;
+    if (r.datos.postulaciones.some((p) => p.avisoId === aviso)) return true;
+    if (!r.datos.siguiente) return false;
+    cursor = `&cursor=${encodeURIComponent(r.datos.siguiente)}`;
+  }
+  return false;
+}
+
 /**
  * Postular: el panel que se abre encima del aviso, sin perderlo (R12, decisión 9). Cerrado, es la barra del
  * pie con «Quiero postular»; abierto, la barra no está y el panel no lleva botón ámbar: el envío va en su
@@ -198,10 +224,13 @@ function Postular({
   ficha: a,
   cat,
   compacto,
+  cuenta,
 }: {
   ficha: FichaPublica;
   cat: Catalogos;
   compacto: boolean;
+  /** Con qué cuenta se abrió (al-volver.ts, huellaDe). */
+  cuenta: string;
 }) {
   const router = useRouter();
   const [abierta, setAbierta] = useState(false);
@@ -215,7 +244,8 @@ function Postular({
   const seCerro = useRef(false);
   const unaSola = a.opciones.length === 1 ? (a.opciones[0]?.id ?? null) : null;
 
-  async function abrir() {
+  /** `alVolver`: llega de entrar o del perfil y no tocó el botón. Si ya postuló, se dice y no se abre. */
+  async function abrir(alVolver: boolean) {
     setError(null);
     setFaltan(new Set());
     setRevisando(true);
@@ -224,23 +254,24 @@ function Postular({
       const perfil = await miPerfil();
       if (!perfilCompleto(perfil))
         return void (await router.navigate({ to: "/perfil", search: { aviso: a.id } }));
+      if (alVolver && (await yaPostulo(a.id))) {
+        setRevisando(false);
+        return setError({ texto: texto("talento.errores.ya_postulo"), salida: "postulaciones" });
+      }
     } catch (e) {
       setRevisando(false);
       if (e instanceof Error) return setError({ texto: texto(e.message) });
-      return void (await router.navigate({ to: "/entrar" }));
+      return void (await router.navigate({ to: "/entrar", search: conAviso(a.id) }));
     }
     setRevisando(false);
     setAbierta(true);
   }
 
-  // Lo que salió mal va al final de lo que se llena: se lleva a la vista.
+  // Al volver de entrar o del perfil, sigue el mismo paso que el botón, una sola vez. Es de cuando se abre la
+  // ficha: lo que `abrir` use de después no la vuelve a correr.
   useEffect(() => {
-    if (!error || !abierta) return;
-    document
-      .getElementById(formulario)
-      ?.querySelector('[role="alert"]')
-      ?.scrollIntoView({ block: "center" });
-  }, [error, abierta, formulario]);
+    if (!compacto && tocaSeguir(a.id)) void abrir(true);
+  }, []);
 
   // Al cerrar, el foco vuelve a «Quiero postular», que vuelve a estar.
   useEffect(() => {
@@ -269,6 +300,17 @@ function Postular({
     // mientras tanto, el botón no manda una segunda postulación.
     setEnviando(true);
     try {
+      // En otra pestaña pudo entrar otra persona, y tocar Enviar antes de que la página se entere: lo que
+      // marcó una no se envía con la cuenta de la otra. Si no se sabe quién es, tampoco se envía.
+      const quien = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
+      const hoy = huellaDe(quien);
+      if (hoy === null)
+        return setError({ texto: texto(quien.ok ? claveDelErrorAlEntrar(null) : quien.clave) });
+      // Salió: a entrar, con su aviso. Entró otra: la página se vuelve a leer y postular empieza de cero.
+      if (hoy !== cuenta)
+        return void (await (hoy === ""
+          ? router.navigate({ to: "/entrar", search: conAviso(a.id) })
+          : router.invalidate()));
       const r = await operar<Postulado>(`postular:${a.id}`, "/api/talento/postulaciones", {
         cuerpo: {
           opcionId,
@@ -282,7 +324,7 @@ function Postular({
           params: { id: r.datos.id },
         }));
       if (r.clave === "talento.errores.sin_sesion")
-        return void (await router.navigate({ to: "/entrar" }));
+        return void (await router.navigate({ to: "/entrar", search: conAviso(a.id) }));
       const salida = SALIDA[r.clave];
       setError({
         texto: textoDelFallo(r),
@@ -319,23 +361,22 @@ function Postular({
   return (
     <>
       {abierta ? null : (
-        <>
-          {aviso}
-          <BarraDeAccion
-            dentro={compacto ? "panel" : "pagina"}
-            nota={texto("talento.postular.gratis")}
+        // Lo que salió mal, o que ya postuló, va en la barra, que siempre está a la vista (EX-04).
+        <BarraDeAccion
+          dentro={compacto ? "panel" : "pagina"}
+          mensaje={aviso}
+          nota={texto("talento.postular.gratis")}
+        >
+          <Boton
+            ref={quiero}
+            intent="principal"
+            ancho="completo"
+            cargando={revisando}
+            onClick={() => abrir(false)}
           >
-            <Boton
-              ref={quiero}
-              intent="principal"
-              ancho="completo"
-              cargando={revisando}
-              onClick={abrir}
-            >
-              {texto("talento.postular.boton")}
-            </Boton>
-          </BarraDeAccion>
-        </>
+            {texto("talento.postular.boton")}
+          </Boton>
+        </BarraDeAccion>
       )}
       <PanelLateral
         abierto={abierta}

@@ -191,6 +191,10 @@ cotizaciones: mientras nadie firme, nada de riesgo medio o alto pasa de
 Nada de esto es asesoría legal. Lo que dependa de una ley reciente o poco
 clara se marca en «Para quien revisa» y no se afirma en el cuerpo.
 
+El 23-dic-2026 la fundadora leyó TAL-G-01, -03, -04, -16 y -18 a -22 y las
+aprobó: pasaron a `verificado`. Antes tuvieron una segunda lectura, hecha por
+un modelo, con 13 arreglos.
+
 ## 7. Reglas de redacción que se revisan en cada pieza
 
 - Español. Trato de usted. Frases cortas, sin jerga. Toda sigla se explica en
@@ -213,10 +217,10 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 
 | Código | Título | Ruta de destino | Riesgo | Revisión que necesita | Palabras | Estado | Cierto hasta |
 |---|---|---|---|---|---|---|---|
-| TAL-G-01 | [Cómo pedir trabajo por WhatsApp: mensajes para copiar](guias/pedir-trabajo-por-whatsapp.md) | `/talento/guias/pedir-trabajo-por-whatsapp/` | bajo* | Ninguna externa (lectura interna) | 1,168 | borrador | 2027-06-30 |
+| TAL-G-01 | [Cómo pedir trabajo por WhatsApp: mensajes para copiar](guias/pedir-trabajo-por-whatsapp.md) | `/talento/guias/pedir-trabajo-por-whatsapp/` | bajo* | Ninguna externa (lectura interna) | 1,168 | verificado | 2027-06-30 |
 | TAL-G-02 | [Señales de una oferta de trabajo falsa](guias/senales-de-una-oferta-falsa.md) | `/talento/guias/senales-de-una-oferta-falsa/` | medio* | Abogado | 1,072 | borrador | 2027-03-31 |
-| TAL-G-03 | [Su CV en el celular, paso a paso, sin experiencia](guias/cv-en-el-celular-sin-experiencia.md) | `/talento/guias/cv-en-el-celular-sin-experiencia/` | bajo* | Ninguna externa (lectura interna) | 1,630 | borrador | 2027-06-30 |
-| TAL-G-04 | [Cómo responder «hábleme de usted» en una entrevista](guias/hableme-de-usted-como-responder.md) | `/talento/guias/hableme-de-usted-como-responder/` | bajo* | Ninguna externa (lectura interna) | 1,133 | borrador | 2027-06-30 |
+| TAL-G-03 | [Su CV en el celular, paso a paso, sin experiencia](guias/cv-en-el-celular-sin-experiencia.md) | `/talento/guias/cv-en-el-celular-sin-experiencia/` | bajo* | Ninguna externa (lectura interna) | 1,630 | verificado | 2027-06-30 |
+| TAL-G-04 | [Cómo responder «hábleme de usted» en una entrevista](guias/hableme-de-usted-como-responder.md) | `/talento/guias/hableme-de-usted-como-responder/` | bajo* | Ninguna externa (lectura interna) | 1,133 | verificado | 2027-06-30 |
 | TAL-G-05 | [Qué le preguntarán en la entrevista, según su oficio](guias/preguntas-de-entrevista-por-oficio.md) | `/talento/guias/preguntas-de-entrevista-por-oficio/` | medio* | Abogado | 1,246 | borrador | 2027-06-30 |
 | TAL-G-06 | [Qué llevar y qué ponerse para la entrevista de trabajo](guias/que-llevar-y-que-ponerse-a-la-entrevista.md) | `/talento/guias/que-llevar-y-que-ponerse-a-la-entrevista/` | bajo | Abogado (ligera) | 1,324 | borrador | 2027-06-30 |
 | TAL-G-07 | [Certijoven y Certiadulto: qué es el CUL y cómo sacarlo](guias/certificado-unico-laboral.md) | `/talento/guias/certificado-unico-laboral/` | medio | Abogado | 1,235 | borrador | 2027-06-15 |
@@ -230,7 +234,7 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 | TAL-G-15 | [Cómo leer un aviso de trabajo: sueldo, horario y días](guias/como-leer-un-aviso-de-trabajo.md) | `/talento/guias/como-leer-un-aviso-de-trabajo/` | medio* | Abogado | 1,299 | borrador | 2027-06-30 |
 | TAL-N-01 | [Cómo escribir un aviso de trabajo que traiga a la persona correcta](negocios/escribir-un-aviso-de-trabajo.md) | `/blog/escribir-un-aviso-de-trabajo/` | bajo* | Abogado (ligera) | 1,267 | borrador | 2027-06-30 |
 | TAL-N-02 | [Qué preguntar en una entrevista de trabajo y qué no](negocios/que-preguntar-en-una-entrevista-y-que-no.md) | `/blog/que-preguntar-en-una-entrevista/` | bajo* | Abogado (ligera) | 1,369 | borrador | 2027-06-30 |
-| TAL-G-16 | [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles de entrevista](guias/preguntas-dificiles-de-entrevista.md) | `/talento/guias/preguntas-dificiles-de-entrevista/` | bajo | Ninguna externa (lectura interna) | 1,171 | borrador | 2027-12-31 |
+| TAL-G-16 | [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles de entrevista](guias/preguntas-dificiles-de-entrevista.md) | `/talento/guias/preguntas-dificiles-de-entrevista/` | bajo | Ninguna externa (lectura interna) | 1,171 | verificado | 2027-12-31 |
 | TAL-G-17 | [Carta de renuncia: cómo escribirla y entregarla](guias/carta-de-renuncia.md) | `/talento/guias/carta-de-renuncia/` | medio* | Abogado | 1,403 | borrador | 2027-06-30 |
 | TAL-N-03 | [Periodo de prueba: cuánto dura y cómo terminarlo bien](negocios/periodo-de-prueba.md) | `/blog/periodo-de-prueba/` | medio* | Abogado | 1,546 | borrador | 2027-06-30 |
 | TAL-N-04 | [Su primer trabajador, paso a paso](negocios/su-primer-trabajador.md) | `/blog/su-primer-trabajador/` | medio* | Abogado y contador | 1,608 | borrador | 2027-06-30 |
@@ -242,11 +246,11 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 | TAL-N-10 | [Contratar para Navidad u otra temporada: contrato, plazos y qué pagar al terminar](negocios/contratar-para-navidad-o-temporada.md) | `/blog/contratar-para-navidad-o-temporada/` | medio* | Abogado y contador | 1,724 | borrador | 2027-06-30 |
 | TAL-N-11 | [Practicantes en su negocio: convenio, pago y cuándo es trabajador](negocios/practicantes-en-su-negocio.md) | `/blog/practicantes-en-su-negocio/` | medio* | Abogado y contador | 1,717 | borrador | 2027-06-30 |
 | TAL-N-12 | [¿Su negocio necesita SCTR? Qué es, quién lo paga y cómo se contrata](negocios/sctr-su-negocio-lo-necesita.md) | `/blog/sctr-su-negocio-lo-necesita/` | medio* | Abogado y contador | 1,732 | borrador | 2027-06-30 |
-| TAL-G-18 | [Cómo organizar su búsqueda de trabajo en una semana](guias/organizar-la-busqueda-en-una-semana.md) | `/talento/guias/organizar-la-busqueda-en-una-semana/` | bajo* | Ninguna externa (lectura interna) | 808 | borrador | 2027-12-31 |
-| TAL-G-19 | [Qué hacer si no le contestan cuando pide trabajo](guias/que-hacer-si-no-le-contestan.md) | `/talento/guias/que-hacer-si-no-le-contestan/` | bajo* | Ninguna externa (lectura interna) | 847 | borrador | 2027-12-31 |
-| TAL-G-20 | [Su primer día de trabajo: qué hacer y qué preguntar](guias/primer-dia-de-trabajo.md) | `/talento/guias/primer-dia-de-trabajo/` | bajo* | Ninguna externa (lectura interna) | 845 | borrador | 2027-12-31 |
-| TAL-G-21 | [La entrevista por llamada, videollamada o audios](guias/entrevista-por-llamada-videollamada-o-audios.md) | `/talento/guias/entrevista-por-llamada-videollamada-o-audios/` | bajo* | Ninguna externa (lectura interna) | 779 | borrador | 2027-12-31 |
-| TAL-G-22 | [Cómo pedir una referencia y contar lo que hizo sin trabajo formal](guias/referencia-y-experiencia-sin-trabajo-formal.md) | `/talento/guias/referencia-y-experiencia-sin-trabajo-formal/` | bajo* | Ninguna externa (lectura interna) | 852 | borrador | 2027-12-31 |
+| TAL-G-18 | [Cómo organizar su búsqueda de trabajo en una semana](guias/organizar-la-busqueda-en-una-semana.md) | `/talento/guias/organizar-la-busqueda-en-una-semana/` | bajo* | Ninguna externa (lectura interna) | 808 | verificado | 2027-12-31 |
+| TAL-G-19 | [Qué hacer si no le contestan cuando pide trabajo](guias/que-hacer-si-no-le-contestan.md) | `/talento/guias/que-hacer-si-no-le-contestan/` | bajo* | Ninguna externa (lectura interna) | 847 | verificado | 2027-12-31 |
+| TAL-G-20 | [Su primer día de trabajo: qué hacer y qué preguntar](guias/primer-dia-de-trabajo.md) | `/talento/guias/primer-dia-de-trabajo/` | bajo* | Ninguna externa (lectura interna) | 845 | verificado | 2027-12-31 |
+| TAL-G-21 | [La entrevista por llamada, videollamada o audios](guias/entrevista-por-llamada-videollamada-o-audios.md) | `/talento/guias/entrevista-por-llamada-videollamada-o-audios/` | bajo* | Ninguna externa (lectura interna) | 779 | verificado | 2027-12-31 |
+| TAL-G-22 | [Cómo pedir una referencia y contar lo que hizo sin trabajo formal](guias/referencia-y-experiencia-sin-trabajo-formal.md) | `/talento/guias/referencia-y-experiencia-sin-trabajo-formal/` | bajo* | Ninguna externa (lectura interna) | 852 | verificado | 2027-12-31 |
 | TAL-N-13 | [El cartel «Se necesita personal» que sí trae gente](negocios/cartel-se-necesita-personal.md) | `/blog/cartel-se-necesita-personal/` | bajo* | Ninguna externa (lectura interna) | 942 | borrador | 2027-12-31 |
 | TAL-N-14 | [Cómo responder a quienes le escriben para postular](negocios/responder-a-quienes-postulan.md) | `/blog/responder-a-quienes-postulan/` | bajo* | Ninguna externa (lectura interna) | 855 | borrador | 2027-12-31 |
 | TAL-N-15 | [Cómo hacer una entrevista de trabajo corta y justa](negocios/entrevista-corta-y-justa.md) | `/blog/entrevista-corta-y-justa/` | bajo* | Ninguna externa (lectura interna) | 833 | borrador | 2027-12-31 |

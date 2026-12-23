@@ -276,11 +276,11 @@ corregido o anotado con su motivo en la solicitud de 4a.
   usa `MensajePasajero` con «Deshacer»; bloquear no lo tiene. Necesita: T31.
   Cumple: EX-08, EX-11. Hecho cuando: el caso de silenciar de T46 pasa sin
   la marca. (hecha por DN, 2026-12-17)
-- [ ] T55 `Dialogo`, con `Confirmacion` rehecha encima y las mismas
+- [x] T55 `Dialogo`, con `Confirmacion` rehecha encima y las mismas
   propiedades, y Reportar en un diálogo con píldoras. Va en S5b, después de
   S4. Necesita: T41. Cumple:
   RF-TAL-17, EX-08. Hecho cuando: las pruebas de reportar y de cada
-  confirmación pasan sin cambios.
+  confirmación pasan sin cambios. (hecha por FA, 2026-12-22)
 - [x] T56 `GrupoDeCasillas` con `forma="fichas"`, que siguen siendo
   casillas. Cumple: EX-08, EX-18. Hecho cuando: su prueba comprueba que el
   formulario envía lo mismo que hoy. (hecha por DN, 2026-12-17)
@@ -353,21 +353,21 @@ corregido o anotado con su motivo en la solicitud de 4a.
   responder con un motivo de la lista y «Para la próxima», sin «Deshacer».
   Necesita: T71. Cumple: RF-TAL-10, RF-TAL-12. Hecho cuando: las pruebas de
   leer y responder pasan con el mismo número de `expect`. (hecha por FA, 2026-12-22)
-- [ ] T73 La entrevista del negocio en un `Dialogo`: invitar, cancelar, ver
+- [x] T73 La entrevista del negocio en un `Dialogo`: invitar, cancelar, ver
   el celular anotado cada vez y «Realizada». Necesita: T55, T72. Cumple:
   RF-TAL-11, RF-TAL-14. Hecho cuando: las pruebas de entrevista del negocio
-  pasan con el mismo número de `expect`.
-- [ ] T74 La conversación del negocio con el armado de la maqueta, solo
+  pasan con el mismo número de `expect`. (hecha por FA, 2026-12-23)
+- [x] T74 La conversación del negocio con el armado de la maqueta, solo
   desde «Me interesa». Necesita: T54. Cumple: EX-08. Hecho cuando: sus
-  pruebas pasan.
+  pruebas pasan. (hecha por FA, 2026-12-23)
 - [x] T75 Su equipo, 1: la tabla con las iniciales de cada persona,
   «Invitar» arriba, los papeles por local, el segundo paso y las
   invitaciones pendientes. Necesita: T62. Cumple: EX-08. Hecho cuando: las
   pruebas de invitar pasan. (hecha por FA, 2026-12-21)
-- [ ] T76 Su equipo, 2: cada persona en su panel, con cambiar el papel,
+- [x] T76 Su equipo, 2: cada persona en su panel, con cambiar el papel,
   suspender, devolver el acceso, dar de baja y las notas, y sumar un local.
   Necesita: T75. Cumple: EX-08. Hecho cuando: sus pruebas pasan con el mismo
-  número de `expect`.
+  número de `expect`. (hecha por FA, 2026-12-22)
 - [x] T77 La invitación a un equipo en la tarjeta centrada. Cumple: EX-08.
   Hecho cuando: las pruebas de aceptar una invitación pasan. (hecha por FA, 2026-12-21)
 - [x] T78 Revisión de avisos, la cola del equipo de Coddvisor: la tabla, los
@@ -375,10 +375,10 @@ corregido o anotado con su motivo en la solicitud de 4a.
   de R10 no se unió antes, esta tarea pasa a la solicitud 7. Necesita: T62.
   Cumple: EX-08. Hecho cuando: sus pruebas pasan, y quien no es del equipo
   sigue sin ver nada. (hecha por FA, 2026-12-21)
-- [ ] T79 La revisión adversaria y la de privacidad de esta solicitud, sobre
+- [x] T79 La revisión adversaria y la de privacidad de esta solicitud, sobre
   RF-TAL-10 y RF-TAL-11. Necesita: T73, T74, T76, T77, T78. Cumple:
   RF-TAL-10, RF-TAL-11. Hecho cuando: cada hallazgo está corregido o anotado
-  con su motivo.
+  con su motivo. (hecha por FA, 2026-12-23)
 
 ## Solicitud 7: el cierre
 
@@ -412,21 +412,21 @@ corregido o anotado con su motivo en la solicitud de 4a.
 
 ## Solicitud 6c: Publicar en tres pasos (cambio del 22-dic-2026)
 
-- [ ] T87 Las pruebas de `publicar.e2e.ts` de los tres pasos, primero como
+- [x] T87 Las pruebas de `publicar.e2e.ts` de los tres pasos, primero como
   falla esperada: un paso a la vista, «Paso 1 de 3», no avanza sin puesto,
   «Atrás» no borra y el sueldo bajo el mínimo vuelve al paso 2. Cumple:
-  RF-TAL-03, EX-04, EX-12. Hecho cuando: fallan por el armado de hoy.
-- [ ] T88 `BarraDePasos`, con su historia en claro y en oscuro. Cumple:
-  EX-08, EX-18. Hecho cuando: axe no encuentra faltas en su historia.
-- [ ] T89 Publicar en tres pasos, con sus títulos, «Atrás» y «Siguiente», y
+  RF-TAL-03, EX-04, EX-12. Hecho cuando: fallan por el armado de hoy. (hecha por FA, 2026-12-22)
+- [x] T88 `BarraDePasos`, con su historia en claro y en oscuro. Cumple:
+  EX-08, EX-18. Hecho cuando: axe no encuentra faltas en su historia. (hecha por FA, 2026-12-22)
+- [x] T89 Publicar en tres pasos, con sus títulos, «Atrás» y «Siguiente», y
   la vuelta al paso del error. Las pruebas del editor pasan de paso en paso.
   Necesita: T87, T88. Cumple: RF-TAL-03, EX-10, EX-12. Hecho cuando: T87 pasa
-  sin la marca y las pruebas del editor conservan cada comprobación.
-- [ ] T90 El oficio y cada cuánto paga, en píldoras. Necesita: T41, T89.
+  sin la marca y las pruebas del editor conservan cada comprobación. (hecha por FA, 2026-12-22)
+- [x] T90 El oficio y cada cuánto paga, en píldoras. Necesita: T41, T89.
   Cumple: EX-08, EX-18. Hecho cuando: cada uno se elige por su botón y cada
-  botón mide 48 px.
-- [ ] T91 La maqueta del rediseño publica en los mismos tres pasos, y
+  botón mide 48 px. (hecha por FA, 2026-12-22)
+- [x] T91 La maqueta del rediseño publica en los mismos tres pasos, y
   `revisor-de-pantallas` revisa la web a 375 y a 1280 px. Necesita: T89.
   Cumple: EX-08, EX-18. Hecho cuando: cada hallazgo está corregido o anotado
-  con su motivo, y `npm run verificar` corre con la maqueta nueva.
+  con su motivo, y `npm run verificar` corre con la maqueta nueva. (hecha por FA, 2026-12-22)
 

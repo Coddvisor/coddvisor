@@ -1,6 +1,7 @@
 // Los títulos, los párrafos y la cifra grande: pocos tamaños; se resalta con el peso (EX-17).
 import {
   cifra,
+  type PropsDeCifra,
   type PropsDeParrafo,
   type PropsDeTitulo,
   parrafo,
@@ -17,18 +18,42 @@ export function Parrafo({ tono, children }: { readonly children: ReactNode } & P
   return <p className={parrafo({ tono })}>{children}</p>;
 }
 
-/** Una cifra grande con su unidad: lo que paga un aviso («S/ 1,130.00», «al mes»). */
-export function Cifra({
-  numero,
-  unidad,
-}: {
-  readonly numero: string;
+/** Un pedazo de una cifra ya escrita. El orden es del país: el símbolo puede ir detrás. */
+export interface ParteDeLaCifra {
+  readonly tipo: "signo" | "simbolo" | "espacio" | "entero" | "fraccion";
+  readonly texto: string;
+}
+
+export interface PropsDeLaCifra extends PropsDeCifra {
+  /**
+   * El número ya escrito como en el país («S/ 1,130.00»), entero o en las partes que da el formateador
+   * (@coddvisor/textos, `partesDelImporte`). En partes, los enteros van grandes y la moneda y los
+   * decimales, chicos; quien la oye o la copia lee el mismo importe.
+   */
+  readonly numero: string | readonly ParteDeLaCifra[];
   readonly unidad?: string | undefined;
-}) {
-  const s = cifra();
+}
+
+/** Una cifra grande con su unidad: lo que paga un aviso («S/ 1,130.00», «al mes»). */
+export function Cifra({ numero, unidad, tamano }: PropsDeLaCifra) {
+  const s = cifra({ tamano });
+  const grande = (p: ParteDeLaCifra) => p.tipo === "entero" || p.tipo === "signo";
   return (
     <p className={s.raiz()}>
-      <span className={s.numero()}>{numero}</span>
+      <span className={s.numero()}>
+        {typeof numero === "string"
+          ? numero
+          : numero.map((p, i) =>
+              grande(p) ? (
+                p.texto
+              ) : (
+                // La llave es su lugar: un país puede llevar dos espacios.
+                <span key={i} className={s.chico()}>
+                  {p.texto}
+                </span>
+              ),
+            )}
+      </span>
       {unidad ? <span className={s.unidad()}>{unidad}</span> : null}
     </p>
   );
