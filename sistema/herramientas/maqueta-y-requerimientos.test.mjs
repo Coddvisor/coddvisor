@@ -2307,6 +2307,58 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     assert.ok(nombres.includes(nombre) && !nombres.includes('Postulantes'), nombres.join(', '));
   });
 
+  caso('EX-19, R36: «al mes» va siempre en el renglón de su importe, también con un sueldo que va de uno a otro', {}, async () => {
+    const faltas = [];
+    let rangos = 0;
+    for (const ancho of [320, 360, TELEFONO, 760, 900, 1024, COMPU]) for (const [rol, ruta] of [['visita', 'avisos'], ['visita', 'aviso-a1']]) {
+      await abrir(rol, ruta, { ancho });
+      if (ruta === 'avisos') await nav.evaluar(hastaElFinal, 'mas-trabajos');
+      const montos = await nav.evaluar(() => [...document.querySelectorAll('#app .op__monto')].filter(globalThis.__ver.visible).map((m) => {
+        const cifras = [...m.querySelectorAll('.cifra')], c = cifras.at(-1).getBoundingClientRect(), por = [...m.querySelectorAll('small')].at(-1).getBoundingClientRect();
+        return { dice: globalThis.__ver.plano(m.innerText), rango: cifras.length > 1, juntos: por.top < c.bottom && por.bottom > c.top, sale: m.scrollWidth > m.clientWidth + 1 && getComputedStyle(m).display !== 'inline' };
+      }));
+      rangos += montos.filter((m) => m.rango).length;
+      faltas.push(...montos.filter((m) => !m.juntos || m.sale).map((m) => `a ${ancho} px, ${ruta}: «${m.dice}» ${m.sale ? 'no cabe' : 'deja solo cada cuánto se paga'}`));
+    }
+    assert.ok(rangos > 6, 'la maqueta trae un sueldo que va de uno a otro');
+    return faltas;
+  });
+
+  test('R36: los tres pasos de la portada empiezan en la misma línea', async () => {
+    await abrir('visita', 'avisos');
+    const lados = await nav.evaluar(() => [...document.querySelectorAll('.pasos-cap li p')].map((p) => Math.round(p.getBoundingClientRect().left * 10) / 10));
+    assert.equal(lados.length, 3);
+    assert.equal(new Set(lados).size, 1, lados.join(', '));
+  });
+
+  test('R36: los títulos de Trabajos publicados y del negocio, «Ver el aviso» y el avatar miden y se pintan como el lienzo', async () => {
+    const mira = (s) => nav.evaluar((x) => { const e = document.querySelector(x); return { letra: getComputedStyle(e).fontSize, fondo: getComputedStyle(e).backgroundColor }; }, s);
+    for (const [ancho, titulo] of [[COMPU, '24px'], [TELEFONO, '20px']]) {
+      await abrir('visita', 'avisos', { ancho });
+      assert.equal((await mira('#lista-titulo')).letra, titulo);
+      assert.equal((await mira('.av-cap__ver')).letra, '16px');
+      for (const rol of ['persona', 'negocio']) {
+        await abrir(rol, 'cuenta', { ancho });
+        assert.equal((await mira('.cuenta-negocio h2')).letra, titulo, rol);
+      }
+    }
+    // El avatar se separa del cobalto de la portada con el azul de los botones de al lado.
+    const color = await nav.evaluar(() => {
+      const a = document.querySelector('.cuenta-cab .avatar'), i = a.parentNode.appendChild(document.createElement('i'));
+      i.style.backgroundColor = 'var(--boton-2)';
+      const esperado = getComputedStyle(i).backgroundColor;
+      i.remove();
+      return [getComputedStyle(a).backgroundColor, esperado];
+    });
+    assert.equal(color[0], color[1]);
+  });
+
+  test('R36: el registro manda a sumar locales donde la maqueta los tiene, «Sus locales»', async () => {
+    await abrir('persona', 'registrar-negocio');
+    const donde = /«([^»]+)»/.exec(await leer('.registro-cap__nota'))?.[1];
+    assert.equal(donde, await nav.evaluar(() => window.C.RUTAS.locales.t));
+  });
+
   test('R36: la cuenta sigue a un toque en la barra de abajo cuando la cabecera de un teléfono no la muestra', async () => {
     for (const [rol, ancho] of [['persona', 320], ['negocio', 320], ['negocio', TELEFONO]]) {
       await abrir(rol, 'cuenta', { ancho });

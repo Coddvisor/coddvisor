@@ -91,7 +91,8 @@
   // Lo que se paga, forma por forma. Un aviso sin `opciones` tiene una sola: la de siempre.
   const opcionesDe = (a) => a.opciones || [{ ...a.pago, horasSemana: a.horasSemana, dias: a.dias, personas: a.personas }];
   const cifra = (n) => `<b class="cifra">${Math.trunc(n).toLocaleString('en-US')}</b><small>.${(n % 1).toFixed(2).slice(2)}</small>`;
-  const monto = (o) => `<span class="op__monto"><small>S/</small> ${cifra(o.min)}${o.max ? ` <small>a</small> ${cifra(o.max)}` : ''} <small class="nw">${C.POR[o.por]}</small></span>`;
+  // Cada cuánto se paga va siempre en el renglón de su importe: si uno que va de uno a otro no entra, se parte antes del segundo.
+  const monto = (o) => `<span class="op__monto"><span class="nw"><small>S/</small> ${cifra(o.min)}${o.max ? ` <small>a</small></span> <span class="nw">${cifra(o.max)}` : ''} <small>${C.POR[o.por]}</small></span></span>`;
   // El renglón se parte entre las horas, los días y las personas, nunca por la mitad de uno.
   const detalleDe = (o) => `${o.horasSemana ? `${C.jornada(o.horasSemana, o.dias).replace(/, (.+)$/, ', <span class="nw">$1,</span>')} ` : ''}<span class="nw">para ${o.personas === 1 ? '1 persona' : `${o.personas} personas`}</span>`;
   const opsDe = (lista) => `<ul class="ops">${lista.map((o) => `<li class="op">${monto(o)}<span class="op__detalle">${detalleDe(o)}</span></li>`).join('')}</ul>`;
@@ -737,7 +738,7 @@
     banda: C.portada('<h1>Registre su negocio</h1><p class="bajada">Necesita su RUC y los datos de su local.</p>', { volver: ['cuenta', 'Volver a su cuenta'] }),
     html: `<div class="pagina"><form class="registro-cap" data-enviar="registrar-negocio" novalidate>
         <div class="registro-cap__campos">
-          <p class="registro-cap__nota">${ic('tienda')}<span>Aquí registra un local. Los demás se suman después en «Su equipo».</span></p>
+          <p class="registro-cap__nota">${ic('tienda')}<span>Aquí registra un local. Los demás se suman después en «Sus locales».</span></p>
           <section><h2>Su empresa</h2>
             ${campoR('ruc', 'RUC', 'Los once números de su RUC.', 'inputmode="numeric" maxlength="11"')}
             ${campoR('nombre', 'Nombre de su negocio', 'El nombre con que lo conoce la gente, por ejemplo «Panadería Trigo Dorado».')}
