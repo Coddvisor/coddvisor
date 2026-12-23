@@ -205,6 +205,23 @@ describe("EX-19: los flujos de Maestro de la app", () => {
     }
   });
 
+  it("EX-19: cada flujo espera a que la app abra antes de mandarle el enlace", () => {
+    // En Android, un enlace que llega mientras la app arranca se pierde: la app
+    // le pregunta a React Native con qué enlace arrancó, y ese solo conoce el
+    // del arranque. La muestra se quedaba con el país de fábrica, y la corrida
+    // de Chile no veía a Chile. La app abre sola en la muestra (app/index.tsx):
+    // el flujo espera a verla y recién entonces manda el enlace.
+    for (const nombre of ["muestra.yaml", "formatos.yaml"]) {
+      const pasos = (flujo(nombre).split(/^---$/m)[1] ?? "").replace(/^[ \t]*#.*$/gm, "");
+      const lanza = pasos.indexOf("- launchApp:");
+      const espera = pasos.indexOf("id: muestra-pantalla");
+      const enlace = pasos.indexOf("- openLink:");
+      assert.isAtLeast(lanza, 0, nombre);
+      assert.isAbove(espera, lanza, `${nombre}: espera a ver la muestra después de lanzar la app`);
+      assert.isAbove(enlace, espera, `${nombre}: manda el enlace después de ver la muestra`);
+    }
+  });
+
   it("EX-19: el flujo de los formatos revisa cada país de las corridas, sin dejar uno sin revisar", () => {
     const texto = flujo("formatos.yaml");
     for (const { pais } of corridas) assert.include(texto, `true: \${PAIS == '${pais}'}`, pais);

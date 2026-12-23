@@ -11,6 +11,13 @@ env:
 ---
 - launchApp:
     clearState: true
+# La app abre sola en la muestra (app/index.tsx). Se espera a verla antes de
+# mandar el enlace: en Android, un enlace que llega mientras la app arranca se
+# pierde, y la muestra se queda con el país de fábrica.
+- extendedWaitUntil:
+    visible:
+      id: muestra-pantalla
+    timeout: 30000
 - openLink: coddvisor://muestra?pais=${PAIS}
 # El iPhone pregunta antes de abrir un enlace de la app («¿Abrir en "Coddvisor"?»),
 # en el idioma del aparato. Pregunta solo hasta que se le responde una vez. En un
