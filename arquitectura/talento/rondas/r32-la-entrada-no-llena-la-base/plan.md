@@ -248,6 +248,41 @@ Primero cada prueba, que falla; después el código.
   Alguna podría llevar un correo, si alguien usó `/link-social` antes de
   cerrarse; ninguna pantalla lo hacía. Queda en la primera duda.
 
+## Lo que encontró el arquitecto (23-dic-2026)
+
+El subagente `arquitecto` contrastó el plan con `main` y con Better Auth
+1.7.30, corriendo S1 en una copia fuera del repositorio, y otro agente revisó
+cada punto. Ninguna decisión aprobada cambia, y al sistema de gestión le sirve
+igual. Donde dice otra cosa que el texto de arriba, vale esto.
+
+- **Confirmado corriéndolo:** cero filas al empezar, en Talento y en el
+  sistema, y con la base cerrada empezar responde 200. Eso confirma la
+  hipótesis de «Pruebas» con PGlite; falta verlo en el motor de Supabase. La
+  vencida, la repetida y el secreto cambiado se portan como dice el plan.
+- **El largo de la cookie depende del regreso** (T1): con «/» mide 595
+  caracteres y cada carácter del regreso suma dos. La prueba usa el regreso más
+  largo de verdad, el de R30 si ya está en `main`.
+- **Decisión 2, un efecto más.** La misma cookie sirve 10 minutos con códigos
+  inventados: cada vuelta llama a Google y, en el sistema, suma un «Google
+  falló». Hoy ya se puede inflar ese conteo con dos pedidos por fallo; con S1
+  basta uno. No abre sesiones ni crea filas, y lo acota el freno general.
+- **Comentarios que S1 también corrige:** el de `EntradaDeLaAplicacion.cookie`
+  (`autenticacion.ts:28-32`), que da la cookie del `state` como ejemplo de las
+  que llevan solo el prefijo, y la versión 1.7.29 de `autenticacion.ts:1` y de
+  `identidad.md:158`.
+- **Los códigos de las pruebas:** las del sistema de gestión nombran RF-NEG-01,
+  como dice la especificación, no RF-TAL-01.
+- **Una prueba más que deja de probar algo** (T3):
+  `aplicaciones/servidor/pruebas/unir-otra-cuenta.test.ts` cuenta filas que ya
+  no existirían aunque se reabriera. Suma que la respuesta no trae la cookie
+  `oauth_state`.
+- **S2, un tercer lugar que empieza a entrar:** la invitación
+  (`rutas/invitacion.tsx:64`). Usa la misma función del cliente y la cubre
+  `cliente.test.ts`.
+- **Otras solicitudes:** la 669 ya está en `main`, y las líneas del repartidor
+  y de su guía que cita este plan se corrieron sin cambiar de contenido. R24
+  (#680) cambia los mismos dos archivos que T8: no se construyen a la vez.
+
 ## Qué no cambia
 
 - La base: ni la tabla, ni sus candados, ni sus permisos, ni la foto. BD-10 y
@@ -266,6 +301,5 @@ Primero cada prueba, que falla; después el código.
   persona. Que intenten entrar con la cookie de otro, con una vencida o
   alterada, con la de Talento en el sistema, y saltarse el freno escribiendo la
   dirección de otra forma (doble barra, mayúsculas, letras codificadas).
-- El subagente `arquitecto` no se llamó al planear, por carga de la
-  computadora: se llama antes de T1 y revisa que el cambio en `identidad` le
-  sirva al sistema.
+- El subagente `arquitecto` revisó el plan el 23-dic-2026, antes de T1 (vea «Lo
+  que encontró el arquitecto»).
