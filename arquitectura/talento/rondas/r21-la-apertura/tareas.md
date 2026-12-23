@@ -249,7 +249,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   que no está olvidada; y dos aceptaciones de la misma cuenta o del mismo
   negocio para la misma versión. Cumple: RF-TAL-34.
   Hecho cuando: la prueba falla porque las tablas no existen. (hecha por FA, 2026-12-23)
-- [ ] T17 `empleo.terminos_version` (fila 4), en una migración de Talento. Es
+- [x] T17 `empleo.terminos_version` (fila 4), en una migración de Talento. Es
   de clase `catalogo`, como `empleo.consentimiento_version`, y guarda parte,
   país, número, desde cuándo rige, si es de fondo y la huella. Lleva la regla
   «la versión 1 de cada parte y país es de fondo»; un disparador al insertar,
@@ -258,7 +258,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   `control.olvido`, que no deja cambiar una versión salvo su `estado`. Nace
   vacía: la siembra llega con los textos (T99). Necesita: T16.
   Cumple: RF-TAL-34.
-  Hecho cuando: los casos de versiones de T16 pasan.
+  Hecho cuando: los casos de versiones de T16 pasan. (hecha por FA, 2026-12-23)
 - [ ] T18 Las aceptaciones (fila 5): `empleo.terminos_aceptados`, de clase
   `persona` (la cuenta en vez del negocio, clave `(id)`, sellos sin
   `creado_por`), guarda versión, cuándo y `olvidado_en`;

@@ -870,6 +870,40 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.silencio FOR EACH STATEMENT 
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
+-- tabla empleo.terminos_version (clase catalogo; seguridad por fila: no): Cada versión de los términos de Coddvisor Talento (RF-TAL-34), por parte y por país. Rige la de fecha más reciente que ya llegó. El texto, tal como lo escribió el abogado, es un documento del catálogo de textos. Una versión no cambia después de nacer, salvo su estado: toda corrección es una versión nueva. La carga una migración.
+create table empleo.terminos_version (
+  id uuid not null,  -- UUIDv7.
+  parte text not null,  -- Quién la acepta: persona (quien busca trabajo) o negocio (quien publica, una vez por negocio).
+  pais_codigo text not null,  -- El país donde rige, en ISO 3166-1 de dos letras.
+  numero integer not null,  -- El número de la versión en su serie (su parte y su país): 1, 2, 3, sin saltos.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo rige. Cada versión rige después de todas las anteriores de su serie: el número y la fecha van en el mismo orden. Puede ser futura, para avisar antes de un cambio de fondo.
+  es_de_fondo boolean not null,  -- Si es un cambio de fondo: desde que rige, se pide aceptar otra vez. La versión 1 lo es siempre. Una corrección que no lo es no se vuelve a pedir.
+  huella text not null,  -- SHA-256 en hexadecimal del documento de esa versión: si el texto cambia sin subir de versión, la prueba falla.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla terminos_version_es_resumen: CHECK ((huella ~ '^[0-9a-f]{64}$'::text))
+-- regla terminos_version_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla terminos_version_fecha_unica: UNIQUE (parte, pais_codigo, vigente_desde)
+-- regla terminos_version_numero_unico: UNIQUE (parte, pais_codigo, numero)
+-- regla terminos_version_numero_valido: CHECK ((numero >= 1))
+-- regla terminos_version_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla terminos_version_parte_valida: CHECK ((parte = ANY (ARRAY['persona'::text, 'negocio'::text])))
+-- regla terminos_version_pkey: PRIMARY KEY (id)
+-- regla terminos_version_primera_de_fondo: CHECK (((numero > 1) OR es_de_fondo))
+-- regla terminos_version_y_su_parte: UNIQUE (id, parte, vigente_desde)
+CREATE UNIQUE INDEX terminos_version_fecha_unica ON empleo.terminos_version USING btree (parte, pais_codigo, vigente_desde);
+CREATE UNIQUE INDEX terminos_version_numero_unico ON empleo.terminos_version USING btree (parte, pais_codigo, numero);
+CREATE UNIQUE INDEX terminos_version_pkey ON empleo.terminos_version USING btree (id);
+CREATE UNIQUE INDEX terminos_version_y_su_parte ON empleo.terminos_version USING btree (id, parte, vigente_desde);
+CREATE TRIGGER en_orden BEFORE INSERT ON empleo.terminos_version FOR EACH ROW EXECUTE FUNCTION empleo.revisar_orden_de_los_terminos();
+CREATE TRIGGER inmutable BEFORE UPDATE ON empleo.terminos_version FOR EACH ROW WHEN (((((((((old.id IS DISTINCT FROM new.id) OR (old.parte IS DISTINCT FROM new.parte)) OR (old.pais_codigo IS DISTINCT FROM new.pais_codigo)) OR (old.numero IS DISTINCT FROM new.numero)) OR (old.vigente_desde IS DISTINCT FROM new.vigente_desde)) OR (old.es_de_fondo IS DISTINCT FROM new.es_de_fondo)) OR (old.huella IS DISTINCT FROM new.huella)) OR (old.creado_en IS DISTINCT FROM new.creado_en))) EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.terminos_version FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.terminos_version FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
+
 -- tabla empleo.tipo_de_pagina (clase catalogo; seguridad por fila: no): Los tipos de página de Talento que cuenta el contador de visitas (RF-TAL-24). Lo más visto se cuenta por tipo de página, nunca por cada aviso: «Un aviso» suma las visitas a todos. Cambiar uno es cerrar su vigencia y abrir otra con el mismo código.
 create table empleo.tipo_de_pagina (
   codigo text not null,  -- El código estable del tipo de página: portada, avisos, aviso, para_negocios, publicar_aviso u otra.
@@ -5169,6 +5203,34 @@ begin
   if p_lote is null or p_lote < 1 or p_lote > 1000 then
     raise exception 'El lote de un trabajo va de 1 a 1000' using errcode = '22023';
   end if;
+end
+$function$
+;
+
+-- Al cargar una versión de los términos: es la que sigue en su serie (su parte y su país, desde la 1 y sin saltos) y rige después de todas las anteriores, estén o no activas (23514 si no). Con un candado por serie, para que dos cargas a la vez no tomen el mismo lugar. Es el disparador en_orden de empleo.terminos_version.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.revisar_orden_de_los_terminos()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_numero integer;
+  v_desde timestamptz;
+begin
+  -- Dos cargas de la misma serie, en fila: la segunda ve lo que dejó la primera.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('empleo.terminos|' || new.parte || '|' || new.pais_codigo, 0));
+  -- Cuentan todas, también las que ya no están activas.
+  select max(v.numero), max(v.vigente_desde) into v_numero, v_desde from empleo.terminos_version v
+    where v.parte = new.parte and v.pais_codigo = new.pais_codigo;
+  if new.numero <> coalesce(v_numero, 0) + 1 then
+    raise exception 'La versión que sigue es la %, no la %', coalesce(v_numero, 0) + 1, new.numero using errcode = '23514';
+  end if;
+  if new.vigente_desde <= v_desde then
+    raise exception 'Una versión nueva rige después de todas las anteriores de su serie' using errcode = '23514';
+  end if;
+  return new;
 end
 $function$
 ;
