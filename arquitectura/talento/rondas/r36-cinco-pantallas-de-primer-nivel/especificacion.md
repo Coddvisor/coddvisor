@@ -341,3 +341,102 @@ Ninguna.
     tanto, la web no se toca.
   - **Cambiar un ajuste no borra lo escrito en «Escríbanos»** (EX-12). Mejora
     la maqueta sin cambiar cómo se ve.
+- Lo que se resolvió al construir Registre su negocio (T12, 23-dic-2026), sin
+  preguntarlo, porque el lienzo no lo dibuja o dice otra cosa. FA lo confirma
+  al revisar la solicitud:
+  - **Si el registro se queda sin respuesta, la pantalla dice que no lo sabe**
+    y conserva lo escrito. Repetirlo no crea otro negocio: si el primero sí se
+    guardó, pasa a Mi cuenta, que lo muestra. También pasa sin tocar nada, si
+    sale a ver su señal, vuelve a la pestaña y la señal alcanza para leer la
+    página. Si se corta justo ahí, el formulario puede quedar vacío y sin mensaje
+    aunque el negocio ya esté registrado: al llenarlo otra vez con el mismo RUC
+    pasa a Mi cuenta, y no se duplica nada. Si antes de repetirlo la persona
+    cambió otro dato, vale lo que se guardó primero, y ningún mensaje se lo
+    dice: haría falta un texto nuevo, y lo decide FA. Si lo que cambió es el
+    RUC, quedan dos negocios: elegir entre ellos llega con R24 (RF-TAL-02).
+  - **Lo escrito es de una cuenta.** En un navegador compartido, si en otra
+    pestaña entró otra cuenta, no se registra en la de ella: el formulario
+    queda vacío y lo dice con un texto nuevo («En este navegador entró otra
+    cuenta, y lo que estaba escrito no se registró en ella…»). El mensaje va
+    arriba del formulario, recibe el foco y no se borra al escribir. Sale como
+    aviso, no como error.
+  - **«Corregir mi RUC» dice lo mismo que el registro** si se pierde la
+    respuesta: que no sabe si el RUC se cambió. Antes decía que no se cambió, y
+    a veces sí. El campo mide lo mismo que al registrar, 240 px.
+  - **El rótulo de la vista previa va fuera de la tarjeta**, con el peso del
+    nombre de un campo, como en el lienzo, pero sin el ojo. La nota de la
+    dirección también va fuera, con su candado: la explica, y quien busca
+    trabajo no la ve.
+  - **Con la letra del teléfono agrandada, la barra de abajo de quien busca
+    trabajo dice un solo nombre**, el de la página donde está la persona,
+    porque «Mis postulaciones» no deja lugar a los otros dos. Las otras
+    pestañas quedan con su ícono, y el lector de pantalla las nombra. Empieza
+    con la letra al 150 % en un teléfono de 320 px; con la letra al doble, pasa
+    en casi todos. Las barras de la visita y del negocio dicen siempre sus tres
+    nombres. Vale para todo Talento.
+  - **Estas medidas siguen la escala del catálogo y no el lienzo.** Cambiarlas
+    ahí cambia las demás pantallas:
+    - Los títulos de los grupos miden 24 px. En el lienzo, los grupos y los
+      nombres de los campos van un paso más chicos.
+    - «Aquí registra un local…» va en tinta y su ícono, en gris. En el lienzo,
+      el texto es un poco más claro y el ícono, azul.
+    - El distrito de la vista previa y la nota de la dirección van en el gris de
+      las ayudas. En el lienzo son un poco más oscuros.
+    - Las dos columnas se separan 24 px y la del lado mide 360. En el lienzo
+      son 48 y 340.
+    - En el teléfono, la vista previa y el botón se separan 24 px de lo que
+      tienen encima, como un campo de otro. En el lienzo es algo más.
+    - Ninguna línea separa el botón del registro de su formulario.
+- Lo que cambió al traer `main` el 23-dic-2026 con la pantalla ya hecha (T12).
+  FA lo confirma al revisar la solicitud:
+  - **El registro baja en su propio archivo**, como el editor de avisos (R12), y
+    lleva también «Corregir mi RUC», que hace la misma persona. Quien busca
+    trabajo no lo descarga (RF-TAL-27). Se paga esto: si se publicó otra versión
+    con la página abierta, al abrir el registro o «Corregir mi RUC» la página se
+    recarga una vez. Ahí no hay nada escrito todavía, pero lo que estuviera sin
+    guardar en un aviso, en Mi perfil o en un mensaje, en esa misma pestaña, se
+    pierde sin aviso, como al recargar a mano. Avisarlo pide un texto nuevo, y lo
+    decide FA. Lo mismo pasa si ese archivo no llega y la persona toca «Intentar
+    otra vez»: primero lo pide de nuevo y, si hay conexión y sigue sin llegar,
+    recarga. En Safari hace falta siempre, porque en la misma página no vuelve a
+    pedir un archivo que falló. Sin conexión no recarga: dice que no hay internet.
+  - **Quien tiene otro negocio puede leer que su propio RUC es de otro.** Si el
+    RUC ya tiene un negocio, el registro mira si es el de su sesión, el único que
+    dice su RUC. Con otro negocio suyo, responde «Ese RUC ya tiene un negocio
+    registrado. Pídale a quien lo maneja…» en dos casos, vistos en la
+    pantalla (el primero, dejando la sesión como quedaría tras el corte):
+    - el segundo negocio quedó guardado, pero la base se cortó antes de anotarlo
+      en la sesión, que sigue en el primero;
+    - trabaja en dos o más, no eligió ninguno y vuelve a registrar uno que ya
+      tiene. Mi cuenta todavía se lo ofrece; lo cierra la T15 de R24.
+  - **La lista de R24 no alcanza para corregirlo:** `GET /api/negocios` da el
+    nombre y los roles de cada uno, no su RUC. Se descartó entrar en cada negocio
+    para leerlo: cambia el negocio de la sesión, y lo que otra pestaña guarde en
+    ese momento caería en el que no es. Lo tiene que decir el servidor, en la
+    misma respuesta que frena: que ese negocio es suyo y cuál es, solo a quien
+    trabaja en él. Con eso, el registro entra en ese y lleva a Mi cuenta. Falta
+    decidir si va en R24 o en su propia tarea.
+  - **Para la T13 de R24:** cuando la pestaña empiece a decir en qué negocio está,
+    registrar otro la tiene que pasar al nuevo antes de leer nada, también si la
+    respuesta se perdió. Si no, esa misma pregunta sale con el negocio anterior, y
+    en vez de llegar a Mi cuenta lee que está en otro negocio. Hoy no pasa: al
+    registrar otro, la pestaña queda en el nuevo.
+  - **También para R24:** el registro pregunta quién mira justo antes de enviar, y
+    entre esa pregunta y el envío queda un instante en que podría entrar otra
+    cuenta. Solo lo cierra el servidor: `POST /api/negocios` está en su lista de lo
+    que no compara la persona de la pestaña, y la T13 de R24 no lo cambia.
+- Lo que se resolvió al construir el Inicio y la ficha del trabajo (T13 a T15,
+  23-dic-2026) y no es como en el lienzo. FA lo confirma al revisar la
+  solicitud:
+  - **El panel «Opciones de pago» dice además «Postular no le cuesta nada.»**
+    Ya lo decía la ficha de R12, y protege a quien busca trabajo de los avisos
+    falsos que cobran.
+  - **Con más de tres opciones, el panel dice cuántas son** («Son 20
+    opciones.»). En la computadora la lista se desplaza dentro del panel, y sin
+    el número parecería que son solo las que se ven.
+  - **El título de la ficha mide 48 px en la computadora**; en el lienzo, 40. La
+    escala de títulos tiene 30 y 48, y todas las portadas usan los mismos dos,
+    también la de Registre su negocio.
+  - **El sueldo va en negrita**; en el lienzo, un paso menos. Es la regla de la
+    marca: la cifra grande va en negrita, como los importes de coddvisor.com
+    (17-dic-2026).
