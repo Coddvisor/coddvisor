@@ -87,8 +87,8 @@ código.
 
 ## S4, el iPhone arranca solo
 
-- [ ] T32 El flujo `app-iphone.yml` arranca también en la solicitud que cambia la carpeta de la app, sus versiones, el propio flujo o el programa que corre los flujos en el aparato, sin ser una revisión obligatoria. No toca código. Necesita: T14. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba que lee el flujo fija su bloque «on:» entero, exige que cada ruta exista y que el programa que corre, con todo lo que lee, esté entre ellas, y en la solicitud S4 el flujo arranca solo.
+- [x] T32 El flujo `app-iphone.yml` arranca también en la solicitud que cambia la carpeta de la app, sus versiones, el propio flujo o el programa que corre los flujos en el aparato, sin ser una revisión obligatoria. No toca código. Necesita: T14. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba que lee el flujo fija su bloque «on:» entero, exige que cada ruta exista y que el programa que corre, con todo lo que lee, esté entre ellas, y en la solicitud S4 el flujo arranca solo. (hecha por DR, 2026-12-22)
 
 ## S5, la LEEME
 

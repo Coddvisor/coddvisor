@@ -2,10 +2,21 @@
 # decisión 8). Corre los mismos flujos que el trabajo «App en Android» de
 # cimientos.yml, con las mismas tres corridas (herramientas/corridas-de-flujos.json).
 #
-# No es una revisión obligatoria: corre cuando alguien la lanza a mano, y en la
-# solicitud que cambia arquitectura/requerimientos/olas.json, que es como se
-# cierra una ola. Quien aprueba ese cierre revisa que pasó. Mientras no exista
-# aplicaciones/movil, no hace nada y lo dice.
+# No es una revisión obligatoria: ninguna solicitud espera por ella. Corre
+# cuando alguien la lanza a mano, y sola en dos casos. Uno, en la solicitud que
+# cambia arquitectura/requerimientos/olas.json, que es como se cierra una ola:
+# quien aprueba ese cierre revisa que pasó. Dos, en la solicitud que cambia la
+# carpeta de la app, sus versiones, este flujo o el programa que corre los
+# flujos en el aparato (cambio del 22-dic-2026: una sesión no lanza flujos, y
+# cada corrida esperaba a una persona). Las versiones son pnpm-lock.yaml: la app
+# pide todas las suyas al catálogo, así que subir Expo no toca su carpeta. No la
+# arranca otro paquete que la app usa, como los textos o el núcleo: eso queda
+# para el cierre de la ola, o para quien la lance a mano en esa solicitud.
+#
+# Una prueba fija el bloque «on:» entero, y exige que cada ruta exista y que el
+# programa que corre, con todo lo que lee, esté entre ellas
+# (herramientas/app-en-github.test.ts). El paso que mira si existe
+# aplicaciones/movil es de cuando este flujo nació antes que la app.
 #
 # Lo que pide de la app (T26): la tarea «construir» con PLATAFORMA=ios deja
 # dist/ios/Coddvisor.app, compilada para el simulador, que no pide firma (por
@@ -18,6 +29,13 @@ on:
   pull_request:
     paths:
       - arquitectura/requerimientos/olas.json
+      - aplicaciones/movil/**
+      - pnpm-lock.yaml
+      - .github/workflows/app-iphone.yml
+      - herramientas/flujos-en-el-aparato.mjs
+      - herramientas/flujos-en-el-aparato.ts
+      - herramientas/flujos-corridos.ts
+      - herramientas/corridas-de-flujos.json
 
 permissions:
   contents: read
@@ -29,7 +47,12 @@ concurrency:
 jobs:
   app-en-iphone:
     name: App en iPhone
-    runs-on: macos-15
+    # macos-26: la app pide Xcode 26.4 o más nuevo (lo comprueba el paso de
+    # abajo), y macos-15 trae hasta el 26.3. Sus máquinas tardan en llegar: el
+    # 22-dic-2026 una corrida esperó 16 minutos y GitHub la cortó («capacity
+    # constraints»). Por eso la app se prueba primero en la computadora de quien
+    # trabaja, y aquí queda la constancia, que nadie espera.
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,6 +66,22 @@ jobs:
             echo "No hay app que probar: aplicaciones/movil todavía no existe."
             echo "hay=no" >> "$GITHUB_OUTPUT"
           fi
+      # La tabla de versiones de Expo pide Xcode 26.4 o más nuevo. Con uno más
+      # viejo la compilación falla tarde y sin decirlo: con el 16.4, al resolver
+      # los paquetes («Swift tools version 6.2.0»); con el 26.3, a los 3 minutos,
+      # en un archivo de Expo («sending 'slot' risks causing data races»). Se
+      # elige el 26 más nuevo que la máquina traiga y se comprueba que alcanza.
+      - if: steps.app.outputs.hay == 'si'
+        run: |
+          minimo=26.4
+          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$xcode/Contents/Info.plist" 2>/dev/null || true)
+          if [ "$(printf '%s\n' "$minimo" "${version:-0}" | sort -V | head -1)" != "$minimo" ]; then
+            echo "La app pide Xcode $minimo o más nuevo, y esta máquina trae «${version:-ninguno}»."
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
       - if: steps.app.outputs.hay == 'si'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
