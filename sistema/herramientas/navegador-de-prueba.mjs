@@ -1,5 +1,5 @@
 // Un Chrome sin ventana para las pruebas que tienen que mirar una página de
-// verdad, como la red de pantallas de Talento (pantallas-de-talento.test.mjs).
+// verdad, como las de la maqueta de Talento (maqueta-y-requerimientos.test.mjs).
 //
 // Se maneja por el protocolo de depuración de Chrome con el WebSocket que ya
 // trae Node: no se instala ninguna librería. Cada vez arranca con un perfil

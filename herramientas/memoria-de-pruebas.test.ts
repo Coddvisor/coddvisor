@@ -199,6 +199,14 @@ describe("la memoria de Turbo", () => {
     assert.notStrictEqual(turbo.tasks.e2e?.cache, false);
   });
 
+  it("un dibujo del taller de marca no repite las pruebas; lo que usan los paquetes, sí", () => {
+    // La solicitud 710 (23-dic-2026) cambió cuatro archivos del taller y corrió todo.
+    assert.isFalse(cubre(compartidos, "marca/taller/gato/LEEME.md"));
+    for (const ruta of ["marca/colores.css", "marca/logo/", "marca/fuentes/"]) {
+      assert.isTrue(cubre(compartidos, ruta), ruta);
+    }
+  });
+
   it("guarda la hoja de Vitest con «pruebas», y no con «e2e»", () => {
     const paquete = join(raiz, "paquetes", "base");
     const hoja = relative(paquete, hojaDeVitest(paquete)).split(sep).join("/");
@@ -394,7 +402,10 @@ describe("la memoria de Turbo", () => {
 
   it("cada archivo compartido que declara existe: una línea que no cubre nada es un error de tipeo", () => {
     const todos = archivos();
-    const sobran = compartidos.filter((linea) => !todos.some((ruta) => cubre([linea], ruta)));
+    // Una línea con «!» saca algo de la huella: lo que saca también tiene que existir.
+    const sobran = compartidos.filter(
+      (linea) => !todos.some((ruta) => cubre([linea.replace(/^!/, "")], ruta)),
+    );
     assert.deepStrictEqual(sobran, []);
   });
 });

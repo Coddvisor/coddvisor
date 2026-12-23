@@ -11,8 +11,8 @@
 // join() o resolve() que parten de ella, cada fila de «..» seguidos con lo
 // fijo que les sigue (aunque partan de una variable), y lo que una plantilla o
 // una suma le pega a la carpeta («${import.meta.dirname}/../x»). Asume: lo que no se escribe así (una ruta que se arma en otra
-// función, o con barras invertidas) no se ve; lo cubre la corrida completa de
-// main, que en una solicitud llega como memoria de hace menos de un día.
+// función, o con barras invertidas) no se ve; lo cubre la corrida diaria de
+// main, que corre todo: una memoria no vive más que VIGENCIA_H (reparto.ts).
 
 import { matchesGlob, posix } from "node:path";
 

@@ -7,6 +7,7 @@
     ".": "./publico.ts",
     "./contratos": "./contratos/publico.ts",
     "./contratos/errores": "./contratos/errores.ts",
+    "./contratos/pestana": "./contratos/pestana.ts",
     "./contratos/valores": "./contratos/valores.ts",
     "./dominio": "./dominio/publico.ts",
     "./base": "./base/esquema.ts",
