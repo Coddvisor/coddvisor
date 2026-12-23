@@ -169,7 +169,18 @@ resumida. Lo decide el equipo.
     la entrada con `?error=state_invalid`: la persona empieza otra vez, y el
     conteo del sistema no lo suma como «Google falló».
   - **Con la base caída**, empezar a entrar responde bien y el fallo sale al
-    volver de Google, donde sí se lee la cuenta.
+    volver de Google, donde sí se lee la cuenta. Esa vuelta es un 302 a la
+    entrada con `?error=internal_server_error`, y deja en el registro una línea
+    que empieza por `[servidor]`, como las demás fallas que se cuentan.
+  - **Límite: el largo del regreso.** Cada carácter del regreso, o de la
+    dirección a la que vuelve un error, suma dos a la cookie. Si los dos pasan
+    de unos 1700 caracteres en total, la cookie pasa de 4096, el navegador la
+    descarta y nadie termina de entrar. Hoy la cookie más larga que deja la web,
+    con su nombre, mide 671.
+  - **Límite: salir en otra pestaña.** Salir de la cuenta quita también la
+    cookie de la entrada (`deleteSessionCookie`, en Better Auth 1.7.30). Si en
+    una pestaña se está entrando y en otra se sale, en la misma aplicación, esa
+    entrada vuelve con `?error=state_mismatch` y la persona empieza otra vez.
   - **La retención que quedó pendiente en R1** ya no hace falta para lo nuevo.
     Qué hacer con las filas que ya se juntaron lo decide R32 aparte (T11 y T12).
 - **Índices parciales `where estado <> 'eliminado'`** en `control.sesion` y
@@ -188,7 +199,7 @@ resumida. Lo decide el equipo.
   en `POST /sign-in/social` (y en `/link-social`, que aquí no existe desde el
   22-dic-2026) un `idToken` de Google mandado por el cliente: un pase válido sirve hasta que vence, tantas veces
   como se mande, sin PKCE ni un nonce que se gaste. Eso va contra RF-TAL-01
-  («la verificación de entrada se usa una vez»). `crearAutenticacion` pone
+  («una vuelta de Google abre una sola sesión»). `crearAutenticacion` pone
   `disableIdTokenSignIn: true`, y toda entrada web que monta identidad (Talento
   y el sistema) entra solo por el flujo con código y PKCE: un pase suelto
   vuelve con 404 `ID_TOKEN_NOT_SUPPORTED`. La app de Talento tendrá su propia

@@ -2,7 +2,8 @@
 // pantalla la usa y unir cuentas por correo ya está apagado
 // (accountLinking), pero la ruta de Better Auth seguía abierta: con la sesión
 // abierta respondía 200 y dejaba una verificación de entrada, con el correo de
-// la persona, que nunca se borra. Talento y el sistema montan la misma
+// la persona, que nunca se borraba (desde R32, lo de una entrada va en una
+// cookie y no en la base). Talento y el sistema montan la misma
 // identidad: la ruta no existe en ninguno de los dos (el sistema lo cubre
 // RF-NEG-01, como dice R32). Si una función une cuentas a propósito (el plan
 // de correo y contraseña deja para otra función sumarle Google a una cuenta
