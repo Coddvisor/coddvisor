@@ -336,7 +336,10 @@ describe("RF-TAL-14: las cancelaciones llevan al negocio a la cola del equipo (d
 
     // Cerrar el aviso no retira el caso de cancelaciones.
     await enNegocio(db, c.g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), c.aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), c.aviso],
+      ),
     );
     assert.strictEqual((await casosDeCancelaciones(c.g.negocio))[0]?.situacion, "pendiente");
 
@@ -516,18 +519,25 @@ describe("RF-TAL-13: mensajes sin tope visible, silenciar y bloquear (decisión 
   });
 });
 
-describe("RF-TAL-14: con el aviso pausado o cerrado no se propone (decisión 5)", () => {
-  it("RF-TAL-14: con el aviso cerrado o pausado, proponer da CV043", async () => {
+describe("RF-TAL-14: pausado por el RUC no se propone; cerrado, sí (R8, decisión 6)", () => {
+  it("RF-TAL-14 y RF-TAL-23: con el aviso cerrado se propone; pausado por el RUC, CV043", async () => {
     const cerrado = await postulacionCon(db, t);
     await enNegocio(db, cerrado.g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), cerrado.aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), cerrado.aviso],
+      ),
     );
-    assert.strictEqual(await intentarProponer(cerrado), "CV043");
+    // Cambio de R8 (RF-TAL-23): quien está en Me interesa sigue su proceso entero.
+    assert.isNull(await intentarProponer(cerrado, "por_llamada"));
 
     const pausado = await postulacionCon(db, t);
-    // Lo pausa la revisión del RUC; aquí se deja así para la prueba.
-    await db.query("update empleo.aviso set situacion = 'pausado' where id = $1", [pausado.aviso]);
-    assert.strictEqual(await intentarProponer(pausado), "CV043");
+    await enNegocio(db, pausado.g, () =>
+      db.query(
+        "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'no_habido', false, 'prueba', clock_timestamp())",
+      ),
+    );
+    assert.strictEqual(await intentarProponer(pausado, "por_llamada"), "CV043");
   });
 });
 

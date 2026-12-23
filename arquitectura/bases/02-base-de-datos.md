@@ -81,11 +81,14 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   firmado el contexto con que se abrió. Sin negocio firmado no abre (CV098).
 - `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
   mientras está abierta la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`). La abren solo cuatro puertas, las de
+  (`nucleo.abrir_puerta_sin_negocio`). La abren solo cinco puertas, las de
   la lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
-  olvidar a una persona, anonimizar lo vencido y las cifras del equipo de
-  Coddvisor, que solo suman las postulaciones de todos los negocios y nunca
-  devuelven una fila, un nombre ni un id (R13, RF-TAL-24).
+  olvidar a una persona, anonimizar lo vencido, el trabajo que revisa el RUC
+  y las cifras del equipo de Coddvisor. El trabajo del RUC busca los negocios
+  con alguien en Me interesa y devuelve solo ids de negocios (R8,
+  RF-TAL-23). Las cifras solo suman las postulaciones de todos los negocios y
+  nunca devuelven una fila, un nombre ni un id (R13, RF-TAL-24). (Cambio del
+  22-dic-2026: antes eran cuatro; faltaba la del RUC.)
 
 Una puerta de la persona empieza sin nada escrito en la puerta (CV099): con
 una puerta abierta y no cerrada, olvidar o retirar no vería lo de la persona y
