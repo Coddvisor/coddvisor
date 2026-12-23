@@ -243,8 +243,13 @@ function Grupo({
   ayuda,
   error,
   elegidas,
+  alElegir,
   forma,
-}: DelGrupo & { tipo: "checkbox" | "radio"; elegidas: readonly string[] } & PropsDeGrupo) {
+}: DelGrupo & {
+  tipo: "checkbox" | "radio";
+  elegidas: readonly string[];
+  alElegir?: ((valor: string) => void) | undefined;
+} & PropsDeGrupo) {
   const s = grupo({ forma });
   const d = useDescripcion(ayuda, error);
   return (
@@ -258,7 +263,12 @@ function Grupo({
               id={`${d.id}-${i}`}
               name={name}
               value={o.valor}
-              defaultChecked={elegidas.includes(o.valor)}
+              {...(alElegir
+                ? {
+                    checked: elegidas.includes(o.valor),
+                    onChange: () => alElegir(o.valor),
+                  }
+                : { defaultChecked: elegidas.includes(o.valor) })}
               aria-invalid={error ? true : undefined}
               className={s.control()}
             />
@@ -282,10 +292,17 @@ export function GrupoDeCasillas({
   return <Grupo tipo="checkbox" elegidas={elegidas} {...resto} />;
 }
 
-/** Elegir una sola de pocas opciones a la vista (una opción del aviso, un motivo). */
+/**
+ * Elegir una sola de pocas opciones a la vista (una opción del aviso, un motivo). En un formulario, `elegida` es la
+ * que viene marcada y el envío trae la que quede. Con `alElegir`, lo elegido vale en el momento: avisa cada cambio y
+ * muestra siempre la `elegida` que se le dice.
+ */
 export function Eleccion({
   elegida,
   ...resto
-}: DelGrupo & { readonly elegida?: string | null } & PropsDeGrupo) {
+}: DelGrupo & {
+  readonly elegida?: string | null;
+  readonly alElegir?: (valor: string) => void;
+} & PropsDeGrupo) {
   return <Grupo tipo="radio" elegidas={elegida ? [elegida] : []} {...resto} />;
 }
