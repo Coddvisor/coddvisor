@@ -31,10 +31,9 @@ import { createRootRoute, Outlet, useMatches, useRouter } from "@tanstack/react-
 import { type ReactNode, useEffect, useState } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
-import { huellaDe, seguirElRegreso } from "../al-volver.ts";
+import { avisarQueCambia, huellaDe, seguirElRegreso } from "../al-volver.ts";
 import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
-import { avisarQueCambia } from "../cuenta-que-mira.ts";
 import { Cargando } from "../estados.tsx";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import {

@@ -68,6 +68,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { quienMira } from "../al-volver.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { olvidarOperacion, operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import {
@@ -75,7 +76,7 @@ import {
   type PrimeraPagina,
   primeraPagina as primerosMensajes,
 } from "../conversacion.tsx";
-import { quienMira, useCuentaQueMira } from "../cuenta-que-mira.ts";
+import { useCuentaQueMira } from "../cuenta-que-mira.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
 import { Cargando } from "../estados.tsx";

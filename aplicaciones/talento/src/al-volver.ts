@@ -38,6 +38,23 @@ export interface EnrutadorDelMarco {
   clearCache(): void;
 }
 
+let cambiando = false;
+
+/** Se vio que entró otra cuenta en otra pestaña y todavía no llega lo suyo. */
+export function avisarQueCambia(si: boolean): void {
+  cambiando = si;
+}
+
+/**
+ * Quién mira en este momento, fuera de una pantalla: para lo que llega cuando ya se cerró. null si no se sabe:
+ * la cuenta no respondió, o está cambiando y el marco todavía dice la de antes.
+ */
+export function quienMira(router: Pick<EnrutadorDelMarco, "state">): string | null {
+  if (cambiando) return null;
+  const marco = router.state.matches[0]?.loaderData as { huella?: string | null } | undefined;
+  return marco?.huella ?? null;
+}
+
 /** Corre `hacer` cada vez que la persona vuelve a la pestaña. Devuelve cómo dejar de escuchar. */
 export function alVolverALaPestana(
   hacer: () => Promise<void>,
