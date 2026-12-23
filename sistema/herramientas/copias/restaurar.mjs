@@ -238,10 +238,12 @@ export function contarFilas(cadena, variable, tablas, opciones) {
 }
 
 // Los ajustes con que la herramienta de Supabase escribe datos.sql: los que pone
-// pg_dump, y la zona horaria de la base copiada. Con otros, el mismo valor se
-// escribe distinto y su tabla parecería cambiada.
+// pg_dump, las comillas de --quote-all-identifier (un regconfig, como la
+// configuración de búsqueda de la comunidad, sale «"spanish"») y la zona horaria
+// de la base copiada. Con otros, el mismo valor se escribe distinto y su tabla
+// parecería cambiada.
 export function ajustesDeLectura(zonaHoraria) {
-  return `set search_path = ''; set datestyle = ISO; set intervalstyle = postgres; set extra_float_digits = 3; set timezone = ${textoSql(zonaHoraria)}`;
+  return `set search_path = ''; set datestyle = ISO; set intervalstyle = postgres; set extra_float_digits = 3; set quote_all_identifiers = on; set timezone = ${textoSql(zonaHoraria)}`;
 }
 
 // La huella de las filas de cada tabla de la base restaurada, leídas con COPY y

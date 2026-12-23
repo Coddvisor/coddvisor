@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, test } from 'node:test';
 import { ARCHIVOS } from '../configuracion.mjs';
 import { contenidoDeLaCopia, huellaDeLasFilas } from '../copia.mjs';
 import { consultaDeLaBase, leerLaBase } from '../copiar.mjs';
-import { exigirQueCoincida, restaurarYComparar } from '../restaurar.mjs';
+import { ajustesDeLectura, exigirQueCoincida, restaurarYComparar } from '../restaurar.mjs';
 
 const CUENTAS = [
   'ana@example.com\t2026-01-01 00:00:00+00\t3',
@@ -77,6 +77,22 @@ test('un sello que corre al restaurar deja las mismas filas y otra huella', asyn
   }
 });
 
+// La herramienta de Supabase corre pg_dump con --quote-all-identifier, y así un
+// valor que es el nombre de un objeto (la configuración de búsqueda de
+// comunidad.aporte) sale entre comillas: "spanish". Leído sin ese ajuste sale
+// spanish, y la copia del sistema no se habría guardado nunca (22-dic-2026).
+test('un valor que nombra un objeto se lee entre comillas, como lo escribe la copia', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec("create schema comunidad; create table comunidad.busqueda (configuracion regconfig); insert into comunidad.busqueda values ('spanish');");
+    await db.exec(ajustesDeLectura('UTC'));
+    const { blob } = await db.query(`copy "comunidad"."busqueda" ("configuracion") to '/dev/blob'`);
+    assert.equal(await blob.text(), '"spanish"\n');
+  } finally {
+    await db.close();
+  }
+});
+
 // restaurar.mjs habla con psql: aquí, uno de mentira que responde lo que tendría
 // la base restaurada.
 describe('restaurarYComparar', () => {
@@ -121,6 +137,11 @@ else if (sql.includes('count(*) from "control"')) process.stdout.write('control.
   test('lee las fechas en la zona horaria de la base copiada, que es como están escritas en la copia', () => {
     comparar(CUENTAS, { zonaHoraria: 'America/Lima' });
     assert.match(anotado(), /set timezone = 'America\/Lima'/i);
+  });
+
+  test('lee con los mismos ajustes con que se escribió la copia', () => {
+    comparar(CUENTAS);
+    assert.ok(anotado().includes(ajustesDeLectura('UTC')));
   });
 
   test('una copia de antes no dice su zona: es la de Supabase, UTC', () => {
