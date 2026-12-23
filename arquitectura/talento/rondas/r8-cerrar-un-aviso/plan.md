@@ -214,12 +214,17 @@ lectura.**
   como ya hace `empleo.lugar_de_la_entrevista`. Lo lee también de un local que
   el negocio ya quitó.
   - Se anuncia solo si el aviso pasó a otro local **y** es otro distrito: el
-    distrito es lo único del lugar que lee quien postula. Si los dos locales
-    tienen código, se comparan su país y su código. Si no, los nombres, sin
-    mirar mayúsculas ni espacios; y si solo uno tiene código, el nombre escrito
-    en el otro vale como igual si es cualquiera de los dos que da la lista
-    (`nombre` o `nombre_a_la_vista`): «Miraflores» y «Miraflores, Lima» son el
-    mismo.
+    distrito es lo único del lugar que lee quien postula. Es otro si el país es
+    otro. En el mismo país, si los dos locales tienen código, se comparan los
+    códigos; si no, los nombres, sin mirar mayúsculas, tildes ni espacios de
+    más. Si solo uno tiene código y está en la lista (también retirado), el
+    nombre escrito en el otro vale como igual si es su `nombre` o su
+    `nombre_a_la_vista`: «Miraflores» y «Miraflores, Lima» son el mismo. Nunca
+    se anuncia si los dos se leen igual.
+  - Límite aceptado: un distrito escrito sin provincia ni código se toma como
+    el del otro local si el nombre coincide, aunque haya otro igual en otra
+    provincia. Y dos escritos a mano, uno con provincia y otro sin ella, se
+    anuncian. Se acaba cuando el código sea obligatorio (R20, T20).
   - No se anuncia si una de las dos versiones no guarda el local (las de antes
     de la solicitud 4) ni si uno de los dos quedó sin distrito y sin código,
     que solo pasa al olvidar a una persona.
@@ -245,8 +250,9 @@ lectura.**
   que alguien postuló. Lo leído del local ya no es lo que esa persona leyó: si
   aceptó Comas, el aviso pasó a Ate y Comas se corrigió a Surco, leería que
   aceptó Surco. Hoy no puede pasar, porque ninguna puerta corrige un local. La
-  abre R20 en su T9, y su T13 trae el arreglo: el lado «aceptado» sale del
-  distrito de antes que guarda la postulación.
+  abre R20 en su T9, y ninguna ruta la usa antes de su T13, que trae el
+  arreglo: el lado «aceptado» sale del distrito de antes, que guarda la
+  postulación de quien aceptó ese local.
 - Límite aceptado: pasar a otro local del mismo distrito no se anuncia. Quien
   está en Me interesa con una entrevista ya leyó el nombre de su local y, si la
   aceptó, la dirección. Su cita sigue en ese local (decisión 13), pero nada le
@@ -333,7 +339,8 @@ lectura.**
   juntos, porque el prototipo es lo que ve la gente en talento.coddvisor.com
   y la maqueta es el diseño del que parte toda pantalla. Después, la base en
   tres partes y al final el servidor y la web. Una solicitud a la vez, sin
-  apilar.
+  apilar. (Cambio del 23-dic-2026: la tercera parte de la base, la solicitud
+  4, lleva también la ruta y el editor del id de cada opción.)
 - Se descartó: empezar por la base. La gente seguiría leyendo «Esperando
   respuesta» en el sitio hasta la última solicitud.
 - Se rompe si: una etapa del rediseño (3b a 3e) toca `prototipos/talento/app.js`
@@ -600,5 +607,6 @@ Después, con R10 aprobada:
 - **El id de cada opción se adelanta de la T36 a la T32:** el editor no puede
   mandarlo si `GET /api/talento/avisos` no se lo entrega.
 - **Otros planes que contaban con la forma vieja,** corregidos a la vez: R20
-  (T13 y «Antes y ahora, en la postulación»), R34 (decisión 6) y «Copias que
-  cuida la base» (decisión 4).
+  (el orden de la ronda, «Antes y ahora, en la postulación», T13 y T15) con
+  RF-TAL-32, R26 (decisión 1), R34 (decisión 6) y «Copias que cuida la base»
+  (decisión 4).

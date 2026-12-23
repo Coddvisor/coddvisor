@@ -56,8 +56,8 @@ tablas nuevas ni pantallas, y nada baja al teléfono.
      carrera del motor real).
 4. **El distrito sale del local de la versión publicada.** La cara guarda
    `establecimiento_id`, porque el contenido de la versión no guarda el local.
-   (Nota del 23-dic-2026: desde la solicitud 4 de R8 sí lo guarda. La columna de
-   la cara sigue haciendo falta: las versiones de antes no lo tienen, y los
+   (Nota del 23-dic-2026: cuando se una la solicitud 4 de R8, sí lo guardará.
+   La columna de la cara sigue haciendo falta: las versiones de antes no lo tienen, y los
    disparadores buscan por ella.)
    - Se descartó: leer el local del borrador (cambiaría lo que ve el público).
    - Se rompe si: publicar de nuevo no actualiza el local de la cara.

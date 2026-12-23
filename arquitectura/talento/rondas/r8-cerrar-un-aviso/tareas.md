@@ -240,19 +240,23 @@ lo que dejan (decisión 14 del plan).
   viaja con su id, que entrega `GET /api/talento/avisos` y manda el editor de
   avisos desde esta tarea, para que guardar no se rompa entre dos solicitudes.
   Prueba primero: «la versión guarda cuál local y ningún dato del local».
-  Necesita: T31. Cumple: RF-TAL-23, RNF-PRI-01.
-  Hecho cuando: esa prueba pasa.
+  Y en `editor-de-avisos.e2e.ts`: «cada opción que se queda viaja con su id, y
+  la nueva, sin él». Necesita: T31. Cumple: RF-TAL-23, RNF-PRI-01.
+  Hecho cuando: las dos pruebas pasan.
 - [ ] T33 Lo aceptado frente a lo de ahora en `mi_postulacion`: el puesto, las
   tareas, el lugar y su opción por id, el sueldo como importe con su
   moneda, y «su opción ya no está». Prueba primero: `lo-que-acepto.test.ts`
   (sueldo cambiado, tareas cambiadas, opción borrada y opciones reordenadas).
   Y el lugar: «a un local de otro distrito lo ve, también si el de antes ya se
-  quitó; a otro del mismo distrito no se anuncia, por código o por nombre, ni
-  con “Miraflores” frente a “Miraflores, Lima”; con una versión que no guarda
+  quitó; a otro del mismo distrito no se anuncia, por código o por nombre, con
+  tildes o sin ellas, ni con “Miraflores” frente al código de “Miraflores,
+  Lima”; dos códigos que se leen igual, tampoco; con una versión que no guarda
   el local, tampoco; si solo cambió el sueldo, no viaja ningún distrito; el id
   del local no sale en la respuesta». El local olvidado se prueba quitando la
   regla `establecimiento_lugar_presente` dentro de la transacción de la prueba,
-  como lo hará R21. Necesita: T32. Cumple: RF-TAL-23.
+  como lo hará R21. La migración le da a `coddvisor_puertas_empleo` permiso de
+  leer `nucleo.division_territorial`, que hoy no tiene.
+  Necesita: T32. Cumple: RF-TAL-23.
   Hecho cuando: esas pruebas pasan.
 - [ ] T34 La carrera `publicar-corregido-a-la-vez`. Necesita: T29.
   Cumple: RF-TAL-05, RF-TAL-23.

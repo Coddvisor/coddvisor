@@ -21,8 +21,8 @@ R8.)
    con nadie y no se pierden. Antes de la parte de base que toca la entrevista
    (T11 y T12), tienen que estar unidas R8 T23 (la entrevista recuerda su
    local) y R10; sin R8 T23, mover un aviso movería la cita. T13 espera además
-   a R26 unida, porque parte del cuerpo de `empleo.mi_postulacion` que ella
-   deja.
+   a R26 y a R8 T33 unidas, porque parte del cuerpo de
+   `empleo.mi_postulacion` que deje la última de las dos.
 2. **La maqueta va antes de las pantallas** (T3): «Sus locales», el distrito de
    la lista y el selector del aviso se dibujan y los aprueba la fundadora antes
    de construirlos. Es la regla de Talento: toda pantalla parte de la maqueta.
@@ -30,9 +30,9 @@ R8.)
    «Publicar» (T64 a T66) y «Su equipo» (T75 y T76), que son los mismos
    archivos (`editar-aviso.tsx` e `integrantes.tsx`). Si R20 las hiciera antes,
    se harían dos veces. Entra primero lo que R12 deje unido.
-4. **R26 va antes de T13** (`mi_postulacion`): R26 y R20 redefinen la misma
-   función, y la última migración gana sin avisar. T13 parte del cuerpo que
-   deje R26.
+4. **R26 y R8 T33 van antes de T13** (`mi_postulacion`): las tres redefinen la
+   misma función, y la última migración gana sin avisar. T13 parte del cuerpo
+   que deje la última y conserva lo de las dos.
 
 ## Lo que se construye
 
@@ -113,9 +113,9 @@ lista y sus nombres conocidos son datos del país.
 - **Se decidió:** dos columnas en la postulación. El «antes» se conserva en
   correcciones seguidas y, si el distrito vuelve al original, no se muestra
   nada. (Nota del 23-dic-2026: R8 guarda en cada versión cuál local, no su
-  distrito, y lee el de hoy. Por eso el «antes» lo guarda también quien aceptó
-  ese local en un aviso que ya pasó a otro, y es lo que R8 muestra como
-  aceptado. Está en la T13.)
+  distrito, y lee el de hoy. Por eso el «antes» lo guarda solo quien
+  aceptó ese local, también en un aviso que ya pasó a otro, y es lo que R8
+  muestra como aceptado. Está en la T13.)
 - **Se descartó:** una tabla de historial.
 - **Se rompe si:** el negocio tenía esa postulación abierta al corregir: su
   primer toque responde «cambió» una vez.
@@ -224,8 +224,8 @@ Cada prueba nombra su código y se escribe antes que el código que la hace pasa
   lista las mostraría como «Falta la dirección» y no se publicaría en ellas. Eso
   vale solo si llegó su migración «contraer»: hoy `nucleo.establecimiento`
   exige la dirección (`not null`), así que T10 y T16 no tratan sedes sin
-  dirección hasta que llegue. R19 lee el distrito ya compuesto. R26 redefine
-  `empleo.mi_postulacion` antes que T13; R8 hace que la entrevista recuerde su
+  dirección hasta que llegue. R19 lee el distrito ya compuesto. R26 y R8 (T33)
+  redefinen `empleo.mi_postulacion` antes que T13; R8 hace que la entrevista recuerde su
   local antes que T11 y T12.
 
 ## Qué no cambia

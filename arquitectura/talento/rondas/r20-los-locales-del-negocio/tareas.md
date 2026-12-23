@@ -10,7 +10,7 @@ El orden entre rondas está en `plan.md`, «El orden de la ronda»: la base y el
 servidor van primero (T4 a T6, T8 a T15 y T19); la maqueta (T3) va antes de las
 pantallas; las pantallas (T2, T7, T16, T17 y T18) esperan a lo que R12 deje
 unido en «Publicar» (T64 a T66) y «Su equipo» (T75 y T76); T11 y T12 esperan a
-R8 T23, y T13 a R26. Cada tarea empieza por su prueba, que falla.
+R8 T23, y T13 a R26 y a R8 T33. Cada tarea empieza por su prueba, que falla.
 
 - [ ] T1 Ordenar: las pantallas del negocio se cargan aparte, sin cambiar lo
   que hacen. **Pendiente de decisión de la fundadora** (se queda aquí, pasa a
@@ -76,12 +76,16 @@ R8 T23, y T13 a R26. Cada tarea empieza por su prueba, que falla.
   cambios.
 - [ ] T13 Al corregir el distrito, pasa al aviso publicado y a las
   postulaciones en curso, con el de antes. Parte del cuerpo de
-  `empleo.mi_postulacion` que deja R26, no del de hoy. Alcanza también a quien
-  aceptó una versión con ese local aunque el aviso ya esté en otro, y
-  `empleo.lo_que_cambio` muestra como «aceptado» ese distrito de antes, no el
-  de hoy del local (R8, decisión 7). Prueba: «el aviso pasa de Comas a Ate y
-  después Comas se corrige a Surco, o a Ate: lee que aceptó Comas y que ahora
-  es Ate». Antes: R26 y la T33 de R8 unidas.
+  `empleo.mi_postulacion` que deje la última que se una, R26 o la T33 de R8, y
+  conserva lo de las dos. El distrito de antes se guarda solo a quien aceptó
+  una versión con ese local, siga el aviso en él o esté ya en otro; a quien
+  aceptó otro local, no. Si su versión no guarda el local, cuenta el que el
+  aviso tiene hoy. `empleo.lo_que_cambio` compara y muestra como «aceptado» ese
+  distrito de antes, y el «ahora» es siempre el del aviso (R8, decisión 7).
+  Pruebas: «el aviso pasa de Comas a Ate y después Comas se corrige a Surco, o
+  a Ate: lee que aceptó Comas y que ahora es Ate»; «pasa de Comas a Ate y
+  después Ate se corrige a Surco: lee que aceptó Comas y que ahora es Surco; si
+  se corrige a Comas, no lee nada». Antes: R26 y la T33 de R8 unidas.
   Necesita: T9. Cumple: RF-TAL-32, RF-TAL-07, RF-TAL-31.
   Hecho cuando: pasan las pruebas de lo público con provincia, sin gastar
   publicación, y del antes y ahora, y las de R26 siguen pasando.
@@ -89,7 +93,9 @@ R8 T23, y T13 a R26. Cada tarea empieza por su prueba, que falla.
   quitar; dos quitan los dos últimos. Necesita: T11, T12. Cumple: RF-TAL-32.
   Hecho cuando: las pruebas de carreras pasan.
 - [ ] T15 El uso de un local (citas en el local, sin las llamadas) y las rutas
-  para listar, corregir, quitar y reactivar. Necesita: T10, T11, T12.
+  para listar, corregir, quitar y reactivar. Va después de T13: sin ella,
+  quien ya postuló leería como aceptado el distrito corregido.
+  Necesita: T10, T11, T12, T13.
   Cumple: RF-TAL-32.
   Hecho cuando: pasan las pruebas del servidor con sus 403 y 404.
 - [ ] T16 La pantalla «Sus locales» y su fila en el menú; la pantalla de

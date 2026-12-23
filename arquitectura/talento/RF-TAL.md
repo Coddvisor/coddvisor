@@ -1792,9 +1792,11 @@ local, propuesta o aceptada, que aún no pasó; las entrevistas por llamada no l
 impiden, ni para corregir ni para quitar. Cancelar una para corregir cuenta
 como cualquier cancelación (RF-TAL-14), y la pantalla lo dice antes. Al cambiar
 la dirección o el distrito, la marca de dirección revisada deja de valer, lo
-público muestra el distrito nuevo sin gastar una publicación, y quien postuló a
-un aviso de ese local y sigue en curso lee en su postulación el distrito de
-antes y el de ahora.
+público muestra el distrito nuevo sin gastar una publicación, y quien aceptó ese
+local al postular y sigue en curso lee en su postulación el distrito que aceptó
+y el de ahora del aviso, también si el aviso ya pasó a otro local. (Cambio del
+23-dic-2026, R8, a aprobar por FA en su solicitud: antes decía «quien postuló a
+un aviso de ese local».)
 
 Quitar un local lo deja inactivo, porque nada se borra: sus avisos cerrados y
 sus postulantes se siguen viendo, marcados. No se puede quitar si es el último
@@ -1841,6 +1843,9 @@ del país, con su fuente y su fecha.
 - Dado un aviso publicado, cuando se corrige el distrito de su local, entonces
   el aviso sigue publicado, quien mira ve el distrito nuevo y quien postuló y
   sigue en curso lee el cambio.
+- Dado un aviso que pasó a otro local después de que alguien postuló, cuando se
+  corrige el distrito de cualquiera de los dos, entonces esa persona lee el
+  distrito que aceptó, no el corregido, y el de ahora del aviso.
 - Dado una entrevista en el local que aún no pasó, cuando se intenta cambiar la
   dirección de ese local, entonces se rechaza y se dice por qué; cambiar su
   nombre sí se acepta.
