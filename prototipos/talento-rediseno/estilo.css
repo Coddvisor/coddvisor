@@ -318,9 +318,10 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .av { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 2px var(--s-3); padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); transition: transform var(--m-out) var(--ease), border-color var(--m-out) var(--ease), box-shadow var(--m-out) var(--ease); }
 .av:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tinta) 16%, var(--borde)); box-shadow: var(--sombra-hover); }
 .av[aria-current="true"] { border-color: var(--enlace); box-shadow: inset 0 0 0 1px var(--enlace); }
-.av__pago { grid-column: 1; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.av__pago { grid-column: 1; }
 .av__pago b { font-size: 20px; font-weight: 500; }
-.av__pago span { font-size: var(--t-small); color: var(--texto-3); }
+.av__pago span { margin-left: 2px; font-size: var(--t-small); color: var(--texto-3); }
+.av__pago span::before { content: "\00a0"; }
 .av__puesto { grid-column: 1 / -1; font-weight: 500; font-size: 16px; line-height: 1.3; }
 .av__puesto a { color: inherit; text-decoration: none; }
 .av__puesto a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }

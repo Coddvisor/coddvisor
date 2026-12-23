@@ -2286,6 +2286,17 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
         const limite = document.querySelector('.pagina').getBoundingClientRect().right - Number.parseFloat(getComputedStyle(document.querySelector('.pagina')).paddingRight);
         return [...document.querySelectorAll('.rejilla-av > *')].map((x) => x.getBoundingClientRect().right - limite).filter((x) => x > 0.5).map((x) => `una tarjeta se sale ${Math.round(x)} px`);
       })).map((f) => `${ruta}: ${f}`));
+      // Cada cuánto se paga empieza en el renglón de su importe, y «al mes» no se parte. «De subvención al mes» sí puede seguir abajo.
+      faltas.push(...(await nav.evaluar(() => [...document.querySelectorAll('.rejilla-av .av__pago')].flatMap((m) => {
+        const cifra = [...m.querySelector('b').getClientRects()].at(-1), texto = m.querySelector('span').firstChild;
+        const palabras = [...texto.data.matchAll(/\S+/g)].map((p) => {
+          const r = document.createRange();
+          r.setStart(texto, p.index); r.setEnd(texto, p.index + p[0].length);
+          return r.getBoundingClientRect();
+        });
+        const junto = palabras[0].top < cifra.bottom && palabras[0].bottom > cifra.top && palabras.at(-1).top === palabras.at(-2).top;
+        return junto && m.scrollWidth <= m.clientWidth + 1 ? [] : [`«${globalThis.__ver.plano(m.innerText)}» deja solo cada cuánto se paga`];
+      }))).map((f) => `${ruta}: ${f}`));
     }
     return faltas;
   });
