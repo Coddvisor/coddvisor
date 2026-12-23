@@ -53,3 +53,20 @@ test("EX-08: en el teléfono, sin nada elegido, solo la lista", async ({ page })
   await expect(page.getByRole("list", { name: "Avisos" })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "El aviso elegido" })).toBeHidden();
 });
+
+test("EX-18: con los colores forzados, la fila elegida se sigue distinguiendo y su título no se corre", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await abrir(page, "Composición/Lista de filas", "ConUnaElegida");
+  const filas = page.getByRole("listitem");
+  const borde = (n: number) =>
+    filas.nth(n).evaluate((e) => Number.parseFloat(getComputedStyle(e).borderLeftWidth));
+  expect(await borde(0)).toBeGreaterThan(await borde(1));
+  const izquierda = (n: number) =>
+    page
+      .getByRole("link")
+      .nth(n)
+      .evaluate((e) => e.getBoundingClientRect().left);
+  expect(await izquierda(0)).toBe(await izquierda(1));
+});
