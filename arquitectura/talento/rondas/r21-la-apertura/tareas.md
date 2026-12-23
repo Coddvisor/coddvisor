@@ -1175,17 +1175,19 @@ porque enciende el freno en postular y publicar.
   van primero en `marco-en-todas-las-rutas.e2e.ts` y en
   `paginas-legales.e2e.ts`. Necesita: T97. Cumple: RF-TAL-34.
   Hecho cuando: las dos pruebas pasan.
-- [ ] T105 El consentimiento del abogado como versión 2 (fila 11): una fila
-  nueva de `empleo.consentimiento_version`, su clave en `talento.json` y su
-  huella en `paquetes/textos/pruebas/consentimientos-congelados.ts`. La
-  versión 1 no cambia. El caso va primero en
-  `paquetes/base/pruebas/postular.test.ts`: con la versión 2 vigente, una
-  postulación nueva la guarda, y las hechas con la 1 siguen diciendo la 1.
+- [ ] T105 El consentimiento del abogado como versión 3 (fila 11; era la 2, que
+  desde el 23-dic-2026 es la de R45): una fila nueva de
+  `empleo.consentimiento_version`, su clave en `talento.json` y su huella en
+  `paquetes/textos/pruebas/consentimientos-congelados.ts`. La 1 y la 2 no
+  cambian, y la fila dice si incluye lo del perfil a toques, como la 2. El caso
+  va primero en `paquetes/base/pruebas/postular.test.ts`: con la versión 3
+  vigente, una postulación nueva la guarda, y las hechas con la 1 o la 2 siguen
+  diciendo la suya.
   Necesita: T96. Cumple: RF-TAL-08, RF-TAL-34.
   Hecho cuando: el caso pasa, y `consentimiento-en-la-base.test.ts` (de #616)
   y `paquetes/textos/pruebas/consentimiento-congelado.test.ts` pasan con la
-  versión 2.
-- [ ] T106 La pantalla de postular dice la versión 2, con su caso primero en
+  versión 3.
+- [ ] T106 La pantalla de postular dice la versión 3, con su caso primero en
   `aceptar-terminos.e2e.ts`. Necesita: T92, T105. Cumple: RF-TAL-08.
   Hecho cuando: el caso pasa.
 - [ ] T107 El plazo de aviso previo de un cambio de fondo, como un dato con

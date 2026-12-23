@@ -47,6 +47,15 @@ test("RF-TAL-02: llegado al tope, lee a quién escribir", async ({ page }) => {
   }
 
   await registrar();
-  await expect(page.getByText(texto("identidad.errores.tope_de_negocios"))).toBeVisible();
+  const alerta = page.getByRole("alert");
+  await expect(alerta).toHaveText(texto("identidad.errores.tope_de_negocios"));
   await expect(page).toHaveURL(/\/abrir-negocio$/);
+
+  // El servidor ya dijo que no: aunque falle lo que se pregunta después, no dice que no sabe si se registró.
+  await page.route("**/api/negocio", (ruta) => ruta.abort());
+  const pregunta = page.waitForEvent("requestfailed", (p) => p.url().endsWith("/api/negocio"));
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await pregunta;
+  await expect(page.getByRole("button", { name: texto("talento.abrir.enviar") })).toBeEnabled();
+  await expect(alerta).toHaveText(texto("identidad.errores.tope_de_negocios"));
 });

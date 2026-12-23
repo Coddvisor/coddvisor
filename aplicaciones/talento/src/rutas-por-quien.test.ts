@@ -48,7 +48,8 @@ describe("RF-TAL-19: la tabla de quién mira cada ruta coincide con el enrutador
       expect.stringContaining("/perfil"),
     ]);
     // Una página que estrena su portada y no lo dice en la tabla: la prueba de punta a punta no la mediría.
-    expect(faltasDeLaTabla(declaradas, ["/", "/perfil"])).toEqual([
+    const yaConPortada = declaradas.filter((c) => DONDE[c]?.portada);
+    expect(faltasDeLaTabla(declaradas, [...yaConPortada, "/perfil"])).toEqual([
       expect.stringContaining("/perfil"),
     ]);
   });
