@@ -157,6 +157,9 @@ const A_MANO: Record<
   "PUT /api/talento/perfil": {
     cuerpo: { opId: UN_ID, version: null, ...PERFIL_COMPLETO },
   },
+  "POST /api/talento/mensajes": {
+    cuerpo: { opId: UN_ID, pais: "PE", asunto: "una_consulta", texto: "Una consulta" },
+  },
   "GET /api/talento/mis-postulaciones": { consulta: "pais=PE" },
   "POST /api/talento/negocio/postulaciones/:id/entrevistas": {
     cuerpo: { opId: UN_ID, fecha: "2030-03-10", hora: "10:00", modalidad: "por_llamada" },

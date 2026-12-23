@@ -153,6 +153,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV082":
       // La cuenta llegó a su tope de reportes del día: el detalle dice cuándo se libera.
       return con({ status: 429, clave: "talento.errores.tope_de_reportes" });
+    case "CV340":
+      // La cuenta llegó a su tope de mensajes a Coddvisor del día: el detalle dice cuándo se libera.
+      return con({ status: 429, clave: "talento.errores.tope_de_mensajes_a_coddvisor" });
     case "CV170":
       // La primera entrevista es por llamada: el negocio no es persona jurídica.
       return { status: 422, clave: "talento.errores.primera_entrevista_por_llamada" };

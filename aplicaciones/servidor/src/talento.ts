@@ -42,7 +42,8 @@ export const LIBRES_DE_TALENTO: readonly Ruta[] = [
 
 /**
  * Lo de quien busca trabajo: su perfil, postular, sus postulaciones, sus
- * entrevistas y olvidarse. No es de ningún negocio y en Talento no se compara
+ * entrevistas, olvidarse y escribirle a Coddvisor (también quien tiene un
+ * negocio: escribe la persona). No es de ningún negocio y en Talento no se compara
  * nada, tampoco quién es: quien busca trabajo no nota ningún cambio.
  */
 export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
@@ -51,4 +52,5 @@ export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
   { camino: /^\/api\/talento\/mis-postulaciones(\/|$)/ },
   { metodo: "POST", camino: /^\/api\/talento\/entrevistas\// },
   { metodo: "POST", camino: /^\/api\/talento\/olvidarme$/ },
+  { metodo: "POST", camino: /^\/api\/talento\/mensajes$/ },
 ];
