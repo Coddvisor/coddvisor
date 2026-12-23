@@ -56,8 +56,8 @@ ficha (paso 12), que tiene que incluirlos; en las pruebas están en la misma bas
 
 **Qué espera.** Las tareas que crean tablas esperaban a que una migración pudiera
 decir su base (paso 7), y eso ya está hecho. Ninguna espera a la ficha para
-construirse. Las rutas se prueban sobre la base de pruebas del ERP, que trae la T9 de
-la caja.
+construirse. Las rutas se prueban sobre la base de pruebas del ERP, donde ya corren las
+pruebas del servidor del sistema (solicitud 690, 23-dic-2026).
 
 ## Lo que se construye
 
