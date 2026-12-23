@@ -17,7 +17,7 @@ export const PERSONAS = {
   },
   entraConOtraCosa: { correo: "entra-con-otra-cosa@example.com", nombre: "Persona de Prueba" },
   // R30, revisión: un enlace armado en otro sitio (enlace-de-otro-sitio.e2e.ts).
-  equipoDelEnlace: { correo: "equipo-del-enlace@example.com", nombre: "Equipo de Prueba" },
+  equipoDelEnlace: { correo: "equipo-del-enlace-ajeno@example.com", nombre: "Equipo de Prueba" },
   personaDelEnlace: { correo: "persona-del-enlace@example.com", nombre: "Persona de Prueba" },
   // R12, T64 a T67: Publicar un aviso con el armado de la maqueta (publicar.e2e.ts). Cada caso abre su negocio.
   duenaPublicarPasos: { correo: "duena-de-los-pasos@example.com", nombre: "Dueña de Prueba" },
