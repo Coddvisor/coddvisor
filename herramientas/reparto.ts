@@ -5,11 +5,12 @@
 // Promete: ninguna máquina espera las pruebas de otra, y la huella de cada
 // prueba sigue viendo los paquetes de los que depende (sinEsperas); cada tarea
 // de pruebas y de punta a punta de cada paquete corre en exactamente una parte,
-// salvo los paquetes de TROZOS, que corren repartidos en todos sus trozos; un
-// paquete que nadie nombra cae en «resto»; lo que «verificar» corre antes de
-// Turbo corre en «resto» y lo que corre después, al juntar; juntar() frena si
-// una parte no dejó sus resultados; y la memoria de Turbo de main solo se arma
-// con la de todas las partes (sinMemoria).
+// salvo los paquetes de TROZOS y TROZOS_DE_E2E, que corren repartidos en todos
+// sus trozos; un paquete que nadie nombra cae en «resto», y su punta a punta en
+// «navegador»; lo que «verificar» corre antes de Turbo corre en «resto» y lo que
+// corre después, al juntar; juntar() frena si una parte no dejó sus resultados;
+// la memoria de Turbo de main solo se arma con la de todas las partes
+// (sinMemoria), y no sirve más de VIGENCIA_H horas desde que se corrió todo.
 // Asume: cada parte corre en su propia máquina, sobre el mismo commit.
 
 /**
@@ -19,7 +20,16 @@
  */
 export const TROZOS: Readonly<Record<string, number>> = {
   "@coddvisor/base": 2,
-  "@coddvisor/servidor": 2,
+  "@coddvisor/servidor": 3,
+};
+
+/**
+ * Los paquetes cuya punta a punta va en máquinas propias, y en cuántas
+ * (Playwright reparte sus archivos). Su «e2e» corre con e2e-en-trozos.mjs, que
+ * parte otra vez lo de cada máquina.
+ */
+export const TROZOS_DE_E2E: Readonly<Record<string, number>> = {
+  "@coddvisor/talento": 2,
 };
 
 export interface Parte {
@@ -84,11 +94,29 @@ export function partirVerificar(verificar: string): { antes: string[]; despues: 
  * huella de una tarea los paquetes de los que depende, y una solicitud
  * repetiría un resultado de antes del cambio.
  */
-export function partes(verificar: string, trozos = TROZOS): Parte[] {
+export function partes(verificar: string, trozos = TROZOS, deE2e = TROZOS_DE_E2E): Parte[] {
   const { antes } = partirVerificar(verificar);
-  const sinLosRepartidos = Object.keys(trozos)
-    .map((paquete) => `'--filter=!${paquete}'`)
-    .join(" ");
+  const corto = (paquete: string) => paquete.split("/").pop() ?? paquete;
+  const sin = (repartidos: Readonly<Record<string, number>>) =>
+    Object.keys(repartidos)
+      .map((paquete) => ` '--filter=!${paquete}'`)
+      .join("");
+  const enTrozos = (
+    tarea: string,
+    repartidos: Readonly<Record<string, number>>,
+    comoSeLlama: (paquete: string) => { id: string; nombre: string },
+  ): Parte[] =>
+    Object.entries(repartidos).flatMap(([paquete, de]) => {
+      const { id, nombre } = comoSeLlama(corto(paquete));
+      return Array.from({ length: de }, (_, i) => ({
+        id: `${id}-${i + 1}`,
+        nombre: `${nombre}, trozo ${i + 1} de ${de}`,
+        ordenes: [
+          VACIAR,
+          `turbo run ${tarea} ${DE_A_UNA} --filter=${paquete} -- --shard=${i + 1}/${de}`,
+        ],
+      }));
+    });
   return [
     {
       id: "resto",
@@ -96,26 +124,30 @@ export function partes(verificar: string, trozos = TROZOS): Parte[] {
       ordenes: [
         ...antes,
         `turbo run tipos ${CON_ESE}`,
-        `turbo run pruebas ${DE_A_UNA} ${sinLosRepartidos}`,
+        `turbo run pruebas ${DE_A_UNA}${sin(trozos)}`,
       ],
     },
     {
       id: "navegador",
       nombre: "punta a punta en Chromium",
-      ordenes: [VACIAR, `turbo run e2e ${DE_A_UNA}`],
+      ordenes: [VACIAR, `turbo run e2e ${DE_A_UNA}${sin(deE2e)}`],
     },
-    ...Object.entries(trozos).flatMap(([paquete, de]) => {
-      const corto = paquete.split("/").pop() ?? paquete;
-      return Array.from({ length: de }, (_, i) => ({
-        id: `${corto}-${i + 1}`,
-        nombre: `${corto}, trozo ${i + 1} de ${de}`,
-        ordenes: [
-          VACIAR,
-          `turbo run pruebas ${DE_A_UNA} --filter=${paquete} -- --shard=${i + 1}/${de}`,
-        ],
-      }));
-    }),
+    // «navegador-…»: por ese nombre, el flujo les instala Chromium.
+    ...enTrozos("e2e", deE2e, (paquete) => ({
+      id: `navegador-${paquete}`,
+      nombre: `${paquete} en Chromium`,
+    })),
+    ...enTrozos("pruebas", trozos, (paquete) => ({ id: paquete, nombre: paquete })),
   ];
+}
+
+/**
+ * Una orden de Turbo que solo pregunta qué correría y qué hay en la memoria.
+ * Lo que va después de «--» entra en la huella: se deja como está.
+ */
+export function enSeco(orden: string): string {
+  const [turbo = "", ...paraLaTarea] = orden.split(" -- ");
+  return [`${turbo} --dry=json`, ...paraLaTarea].join(" -- ");
 }
 
 /** El nombre con que cada parte sube su trozo de la memoria de Turbo. */
@@ -126,6 +158,33 @@ export function sinMemoria(carpetas: readonly string[], todas: readonly Parte[])
   return todas
     .map((parte) => parte.id)
     .filter((id) => !carpetas.includes(`${MEMORIA_DE_PARTE}${id}`));
+}
+
+/** En la memoria, el archivo que dice cuándo nació (segundos desde 1970). */
+export const NACIO = "nacio";
+
+/**
+ * Cuánto sirve una memoria desde la corrida que lo corrió todo. Main la hereda
+ * de una unión a otra, así que lo que Turbo no ve (la fecha de hoy, otra versión
+ * de PostgreSQL en Docker) solo se comprueba en esa corrida: la diaria
+ * (cimientos.yml, «schedule»). Un poco más de un día, por si GitHub la arranca
+ * tarde. Si no llegó a correr, la unión siguiente no encuentra memoria, corre
+ * todo y deja una nueva.
+ */
+export const VIGENCIA_H = 26;
+
+/** Cuándo nació una memoria, o null si no se entiende. */
+export function nacimiento(texto: string | undefined): number | null {
+  const limpio = texto?.trim() ?? "";
+  return /^\d+$/.test(limpio) ? Number(limpio) : null;
+}
+
+/** Si una memoria todavía sirve. Ante la duda (sin fecha, o del futuro), no. */
+export function vigente(texto: string | undefined, ahora: number): boolean {
+  const nacio = nacimiento(texto);
+  // Una hora de margen: los relojes de dos máquinas no son iguales.
+  if (nacio === null || nacio > ahora + 3600) return false;
+  return ahora - nacio < VIGENCIA_H * 3600;
 }
 
 export interface Hoja {
@@ -144,10 +203,11 @@ function pruebasDe(hoja: Hoja): unknown[] {
   return datos.pruebas;
 }
 
-/** El paquete de una parte que es un trozo, o null. */
+/** La tarea y el paquete de una parte que es un trozo («e2e @coddvisor/talento»), o null. */
 function trozoDe(parte: Parte): string | null {
   const orden = parte.ordenes.find((o) => o.includes("--shard="));
-  return orden?.match(/--filter=(\S+)/)?.[1] ?? null;
+  const [, tarea, paquete] = orden?.match(/^turbo run (\S+) .*--filter=(\S+)/) ?? [];
+  return tarea && paquete ? `${tarea} ${paquete}` : null;
 }
 
 /**
@@ -173,9 +233,9 @@ export function juntar(hojas: readonly Hoja[], todas: readonly Parte[]): Map<str
   for (const [ruta, deLaRuta] of porRuta) {
     const quienes = deLaRuta.map((hoja) => hoja.parte);
     const [primera = ""] = quienes;
-    const paquete = trozoDe(porId.get(primera) as Parte);
-    const debidas = paquete
-      ? todas.filter((parte) => trozoDe(parte) === paquete).map((parte) => parte.id)
+    const trozo = trozoDe(porId.get(primera) as Parte);
+    const debidas = trozo
+      ? todas.filter((parte) => trozoDe(parte) === trozo).map((parte) => parte.id)
       : [primera];
     const faltan = debidas.filter((id) => !quienes.includes(id));
     const sobran = quienes.filter((id) => !debidas.includes(id));

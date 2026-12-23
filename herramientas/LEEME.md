@@ -56,11 +56,12 @@ en `sistema/LEEME.md`.
    pesadas se quitan el procesador y se pasan de sus topes.
 
    GitHub lo reparte en varias máquinas (`herramientas/reparto.ts`): lo demás,
-   la punta a punta, y los paquetes pesados en trozos. Como cada parte tiene su
+   la punta a punta, la de Talento en trozos, y los paquetes pesados en trozos. Como cada parte tiene su
    máquina, ahí no hay esa espera. La revisión obligatoria,
    «Herramientas, formato, tipos y pruebas», falla si alguna parte falla, junta
    los resultados y da el informe por ola. Si una parte se acerca a sus
-   15 minutos, suba el número de trozos de su paquete en `TROZOS`. Para correr
+   15 minutos, suba el número de trozos de su paquete en `TROZOS`, o en
+   `TROZOS_DE_E2E` si es la punta a punta. Para correr
    una sola parte: `pnpm verificar:parte servidor-1`. (Cambio del 13-dic-2026:
    antes corría todo en una sola máquina y ya no alcanzaba.)
 
@@ -68,21 +69,29 @@ en `sistema/LEEME.md`.
    paquete que pasaron y, si el paquete no cambió, devuelve su resultado sin
    volver a correrlas (`turbo.json`). Para correr todo de nuevo:
    `TURBO_FORCE=true pnpm verificar`. En GitHub, una solicitud usa la memoria
-   que dejó la corrida de `main` más nueva de las últimas 24 horas; `main`
-   corre siempre todo. Lo que la memoria tiene que ver y no está en la carpeta
+   que dejó la corrida de `main` más nueva, y `main`
+   también: en cada unión corre lo que cambió y pasa la memoria a la siguiente.
+   Una vez al día, a las 3:13 en Lima, corre todo de nuevo, y ninguna memoria
+   sirve más de 26 horas desde entonces (`VIGENCIA_H`). (Cambio del
+   23-dic-2026: antes `main` corría todo en cada unión.) Lo que la memoria tiene que ver y no está en la carpeta
    del paquete se declara en `turbo.json`: un archivo compartido, en
    `globalDependencies`; lo que responde git, en el `env` de la tarea (el
    candado de `main`, en las pruebas de la base); y un paquete cuyas pruebas
    leen todo el repositorio corre sin memoria (`"cache": false`, las de
    `paquetes/textos`). `memoria-de-pruebas.test.ts` frena si falta algo.
+   Declare solo lo que un paquete lee: un archivo compartido que cambia repite
+   las pruebas de todos. Por eso `marca/taller/`, donde se dibuja, no está.
 
    Una solicitud que solo cambia documentos (los `.md` de la raíz, de
    `arquitectura/` y de `prototipos/`, y los `.json` de `arquitectura/`) va por
    un camino corto si va hacia `main`: GitHub corre `pnpm verificar:documentos`,
    que hace lo mismo salvo los tipos y las pruebas de los paquetes que no leen
    documentos, y toma los resultados de esas pruebas de la última corrida buena
-   de `main`. Si no termina bien, corre todo. En su
-   computadora use siempre `pnpm verificar`. (Cambio del 11-dic-2026.)
+   de `main`, con los flujos de la app. Tampoco arranca el emulador. Si no
+   termina bien, corre todo: si ve que una solicitud de documentos corrió las
+   partes, abra «Qué hay que revisar» y lea por qué. En su computadora use
+   siempre `pnpm verificar`. (Cambio del 11-dic-2026; el 23-dic-2026 se
+   arregló: desde que entró la app fallaba en su último paso y corría todo.)
 
 ## Lo que debe tener su computadora
 
@@ -208,6 +217,7 @@ la del grupo `expo-y-react`.
 | `memoria-de-pruebas.ts`    | La guardia de la memoria de Turbo: qué rutas nombra un archivo y si `turbo.json` las cubre. Su prueba frena cuando un paquete lee algo fuera de su carpeta que no está en `globalDependencies`, y cuando la hoja de una tarea no queda guardada                                                                                                                                                                                                                                                         |
 | `reparto.ts`               | Cómo se reparte `pnpm verificar` entre las máquinas de GitHub: las partes, lo que corre cada una y cómo se juntan sus resultados. Su prueba (`reparto.test.ts`) frena si una tarea se queda sin máquina                                                                                                                                                                                                                                                                                                 |
 | `reparto.mjs`              | Las órdenes del flujo: la lista de partes, correr una y juntar lo de todas                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `e2e-en-trozos.mjs`        | Corre la punta a punta de un paquete en varios trozos a la vez en la misma máquina, cada uno con su servidor y su base, y junta sus resultados. La usa Talento. Su lógica está en `e2e-en-trozos.ts`                                                                                                                                                                                                                                                                                                    |
 | `solo-documentos.mjs`      | El camino corto de una solicitud de solo documentos: decide si lo es, y reemplaza las tareas de Turbo en `pnpm verificar:documentos`. Su lógica pura está en `solo-documentos.ts` y sus pruebas, en `solo-documentos.test.ts`                                                                                                                                                                                                                                                                           |
 | `valores-fijos/`           | La guardia de valores fijos (VF-01 a VF-08): un complemento de Biome por regla, que corre en `pnpm verificar` y al editar. Las reglas están en `arquitectura/bases/03-nada-fijo-en-el-codigo.md`                                                                                                                                                                                                                                                                                                        |
 | `valores-fijos.test.ts`    | Sus pruebas: qué atrapa y qué deja pasar                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
