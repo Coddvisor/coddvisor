@@ -33,9 +33,9 @@ vez.
   Hecho cuando: un monto de nueve cifras no se sale a 320 px, en su prueba. (hecha por FA, 2026-12-23)
 - [x] T8 `ListaDeFilas` de acceso, con ícono y flecha. Cumple: EX-08, EX-18.
   Hecho cuando: su prueba toca cualquier punto de la fila y navega. (hecha por FA, 2026-12-23)
-- [ ] T9 El ancho `comun` y la portada puesta por la página. Necesita: T6.
+- [x] T9 El ancho `comun` y la portada puesta por la página. Necesita: T6.
   Cumple: EX-26, RF-TAL-19.
-  Hecho cuando: `marco-en-todas-las-rutas.e2e.ts` y `menu.test.ts` pasan.
+  Hecho cuando: `marco-en-todas-las-rutas.e2e.ts` y `menu.test.ts` pasan. (hecha por FA, 2026-12-23)
 - [ ] T10 `cinco-pantallas.e2e.ts`, como falla esperada por pantalla.
   Necesita: T9. Cumple: EX-10, EX-18.
   Hecho cuando: cada pantalla falla por el armado de hoy y por nada más.
