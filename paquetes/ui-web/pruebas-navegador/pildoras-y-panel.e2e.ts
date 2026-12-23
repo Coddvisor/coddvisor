@@ -130,3 +130,16 @@ test("EX-18: con los colores forzados, la píldora elegida se sigue distinguiend
   const borde = (n: number) => pildoras.nth(n).evaluate((e) => getComputedStyle(e).borderTopWidth);
   expect(await borde(0)).not.toBe(await borde(1));
 });
+
+test("EX-08, EX-18: una elección que avisa cambia con las flechas y avisa una sola vez", async ({
+  page,
+}) => {
+  await abrir(page, CAMPOS, "PildorasQueAvisan");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Semana" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Semana" })).toBeFocused();
+  await expect(page.locator("output")).toHaveText("dia, semana");
+  await page.locator("fieldset label").nth(2).click();
+  await expect(page.locator("output")).toHaveText("dia, semana, mes");
+});

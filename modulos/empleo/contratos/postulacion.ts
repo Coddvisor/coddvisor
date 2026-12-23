@@ -78,6 +78,9 @@ export const SituacionDePostulacion = z.enum([
   "esta_vez_no",
   "retirada",
   "olvidada",
+  /** Desde R8 (RF-TAL-23): el aviso terminó sin que el negocio respondiera. */
+  "aviso_cerrado",
+  "aviso_vencido",
 ]);
 export type SituacionDePostulacion = z.infer<typeof SituacionDePostulacion>;
 
@@ -148,8 +151,11 @@ export type PasoDeLaLinea = z.infer<typeof PasoDeLaLinea>;
 export const EventoDePostulacion = z
   .object({
     hacia: PasoDeLaLinea,
-    /** coddvisor desde R5: el equipo retiró el aviso y canceló la entrevista. */
-    quien: z.enum(["persona", "negocio", "coddvisor"]),
+    /**
+     * coddvisor desde R5: el equipo retiró el aviso y canceló la entrevista.
+     * aviso desde R8: el aviso se cerró o venció sin respuesta.
+     */
+    quien: z.enum(["persona", "negocio", "coddvisor", "aviso"]),
     motivo: z.string().nullable(),
     ocurridoEn: Fecha,
   })
@@ -198,7 +204,7 @@ export type PedidoDeRetirar = z.infer<typeof PedidoDeRetirar>;
 export const PostulacionRetirada = z
   .object({
     id: z.uuid(),
-    situacion: z.union([SituacionDePostulacion, z.enum(["aviso_cerrado", "aviso_vencido"])]),
+    situacion: SituacionDePostulacion,
   })
   .openapi("PostulacionRetirada");
 export type PostulacionRetirada = z.infer<typeof PostulacionRetirada>;

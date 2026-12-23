@@ -46,7 +46,10 @@ const VISITAS: readonly Visita[] = Object.entries(DONDE).flatMap(([camino, { qui
 
 /** La dirección que se abre: el camino, con su identificador en lugar de cada parámetro. */
 function direccionDe(camino: string, datos: Datos): string {
-  return camino.replace(/\$\w+/, IDENTIFICADOR[camino]?.(datos) ?? "");
+  // La ficha de Postulantes lleva dos: el aviso y, dentro, la postulación.
+  return camino
+    .replace("$postulacion", datos.postulacion)
+    .replace(/\$\w+/, IDENTIFICADOR[camino]?.(datos) ?? "");
 }
 
 async function alServidor(ruta: string, cuerpo: unknown): Promise<void> {

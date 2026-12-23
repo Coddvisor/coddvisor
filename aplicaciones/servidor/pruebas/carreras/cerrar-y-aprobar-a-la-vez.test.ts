@@ -102,7 +102,7 @@ describe("RF-TAL-06: cerrar y aprobar a la vez", () => {
     const negocioCierra = await s1.reserve();
     await negocioCierra`begin`;
     await negocioCierra`select portero.abrir_negocio(${LLAVE}, ${duena}, ${negocio})`;
-    await negocioCierra`select empleo.cerrar_aviso(${crypto.randomUUID()}, ${aviso})`;
+    await negocioCierra`select empleo.cerrar_aviso(${crypto.randomUUID()}, ${aviso}, 'termino', 'en_revision')`;
 
     // El equipo aprueba: espera el candado del negocio, que cerrar tomó primero.
     const s2 = app();

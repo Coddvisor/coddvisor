@@ -170,6 +170,8 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
     "olvidar a una persona vacía lo suyo en todos los negocios a los que postuló",
   "empleo.trabajo_anonimizar_vencidos":
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
+  "empleo.trabajo_negocios_por_revisar":
+    "el trabajo que revisa el RUC busca, entre todos los negocios, los que tienen a alguien en Me interesa (R8 de Talento); solo devuelve ids de negocios, nunca una postulación ni una cuenta",
   "empleo.cifras_de_talento":
     "las cifras del equipo de Coddvisor cuentan las postulaciones de todos los negocios (RF-TAL-24, R13); solo devuelve sumas, nunca una fila, un nombre ni un id",
 };

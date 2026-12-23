@@ -75,7 +75,9 @@ begin
       razon_social = excluded.razon_social,
       tiene_ruc_activo_y_habido = excluded.tiene_ruc_activo_y_habido, numero_de_version = excluded.numero_de_version,
       situacion = excluded.situacion, publicado_en = excluded.publicado_en, vence_en = excluded.vence_en,
-      estado = 'activo', vaciado_en = null;
+      estado = 'activo', vaciado_en = null,
+      -- El aviso vuelve: ya no se está corrigiendo (RF-TAL-23).
+      corregir_hasta = null;
 
   update empleo.opcion_publicada p set estado = 'eliminado'
     where p.aviso_publicado_id = p_aviso_id and p.estado = 'activo'

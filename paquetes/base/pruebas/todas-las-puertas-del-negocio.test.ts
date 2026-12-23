@@ -133,6 +133,8 @@ const DE_OTRO_LADO: Record<string, string> = {
   leer_caso: "el equipo de Coddvisor",
   resolver_revision: "el equipo de Coddvisor",
   verificar_direccion_del_local: "el equipo de Coddvisor",
+  vista_del_cierre:
+    "el negocio, sobre su aviso: da un número que no cuenta lo bloqueado ni lo retirado (cerrar-un-aviso.test.ts)",
 };
 /** Recibe un aviso y entrega sus postulaciones: no rechaza, las quita de la lista. */
 const LISTA = "postulaciones_del_aviso";

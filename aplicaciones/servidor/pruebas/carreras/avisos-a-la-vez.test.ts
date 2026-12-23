@@ -131,7 +131,10 @@ const publicar = (g: Negocio, id: string, opId: string = crypto.randomUUID()) =>
   });
 
 const cerrar = (g: Negocio, id: string, opId: string = crypto.randomUUID()) =>
-  g.n.pedir(`/api/talento/avisos/${id}/cerrar`, { method: "POST", body: JSON.stringify({ opId }) });
+  g.n.pedir(`/api/talento/avisos/${id}/cerrar`, {
+    method: "POST",
+    body: JSON.stringify({ opId, motivo: "termino", desde: "en_revision" }),
+  });
 
 /** Una persona del equipo con su app anotada; devuelve el navegador y el secreto. */
 async function delEquipoConApp(): Promise<{ n: Navegador; secreto: Uint8Array; cuenta: string }> {

@@ -107,20 +107,46 @@ export async function revisarReglasVisuales(page: Page, donde: string) {
 }
 
 /**
+ * Pone la página en claro o en oscuro, sin recargarla: puede haber un formulario a medio llenar. Talento abre claro
+ * aunque el dispositivo esté en oscuro (RF-TAL-43), así que emular el dispositivo no basta: comprueba que la página
+ * de verdad quedó en el modo pedido, para que una revisión «en oscuro» nunca mire el claro. Devuelve cómo dejarla
+ * como estaba.
+ */
+export async function ponerModo(page: Page, modo: "claro" | "oscuro") {
+  const antes = await page.evaluate((m) => {
+    const raiz = document.documentElement;
+    const tenia = raiz.getAttribute("data-tema");
+    raiz.setAttribute("data-tema", m);
+    return tenia;
+  }, modo);
+  expect(
+    await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme),
+    `la página en ${modo}`,
+  ).toBe(modo === "claro" ? "light" : "dark");
+  // Los colores cambian con su transición: quien mira espera a que lleguen.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  return () =>
+    page.evaluate((m) => {
+      if (m === null) document.documentElement.removeAttribute("data-tema");
+      else document.documentElement.setAttribute("data-tema", m);
+    }, antes);
+}
+
+/**
  * axe sin faltas, en claro y en oscuro, a 375 y a 1280 px (RF-TAL-19, EX-18). Deja la página como la
- * encontró: el mismo tamaño y el modo claro.
+ * encontró: el mismo tamaño y el mismo modo.
  */
 export async function revisarConAxe(page: Page, nombre: string) {
   const antes = page.viewportSize();
+  let restaurar: (() => Promise<void>) | undefined;
   try {
     for (const tamano of TAMANOS) {
       await page.setViewportSize(tamano);
-      for (const modo of ["light", "dark"] as const) {
-        await page.emulateMedia({ colorScheme: modo });
-        // Los colores cambian con su transición: axe mira cuando ya llegaron.
-        await page.waitForFunction(() =>
-          document.getAnimations().every((a) => a.playState !== "running"),
-        );
+      for (const modo of ["claro", "oscuro"] as const) {
+        const volver = await ponerModo(page, modo);
+        restaurar ??= volver;
         const { violations } = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
           .analyze();
@@ -135,7 +161,7 @@ export async function revisarConAxe(page: Page, nombre: string) {
     }
   } finally {
     if (antes) await page.setViewportSize(antes);
-    await page.emulateMedia({ colorScheme: "light" });
+    await restaurar?.();
   }
 }
 

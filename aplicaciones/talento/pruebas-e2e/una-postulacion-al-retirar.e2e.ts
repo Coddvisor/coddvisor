@@ -73,14 +73,17 @@ test("RF-TAL-14: desde Me interesa, responder con una entrevista aceptada pregun
     name: texto("talento.postulante.para_la_proxima"),
   });
   await paraLaProxima.click();
-  const dialogo = page.getByRole("dialog");
+  // La ficha ya va en su panel: la confirmación es el diálogo que se abre encima.
+  const dialogo = page.getByRole("dialog", {
+    name: texto("talento.postulante.cancela_entrevista_titulo"),
+  });
   await expect(dialogo).toContainText(texto("talento.postulante.cancela_entrevista_titulo"));
   await expect(dialogo).toContainText(texto("talento.entrevista_negocio.cancelar_revision"));
   // Volver no responde: la entrevista sigue y la postulación también.
   await dialogo
     .getByRole("button", { name: texto("talento.mis_postulaciones.volver_sin_cambios") })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(dialogo).toHaveCount(0);
   await page.reload();
   await expect(paraLaProxima).toBeVisible();
   await page.context().close();

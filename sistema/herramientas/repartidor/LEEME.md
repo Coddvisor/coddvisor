@@ -68,9 +68,9 @@ abajo. Hasta el 11-dic-2026, también cada pedido a `/api/...` del panel, a
 
 Si la persona manda alguno de esos tres, el Worker lo descarta y pone el suyo.
 Lo demás (las cookies, el `origin`, el cuerpo) pasa igual. Hoy ningún cuerpo
-llega a la función: la comunidad solo se lee, y lo que trae uno lo responde el
-Worker («Lo que la comunidad no atiende», abajo). Cuando acepte escribir, el
-cuerpo pasa hasta 1 MB (`largoMaximoDelPedido`): uno más largo recibe 413
+llega a la función: la comunidad solo tiene páginas para leer, y lo que trae
+uno lo responde el Worker («Lo que la comunidad no atiende», abajo). Cuando el
+servicio tenga rutas que escriben, el cuerpo pasa hasta 1 MB (`largoMaximoDelPedido`): uno más largo recibe 413
 «pedido_invalido» sin llegar a la función, y uno que se corta a mitad de la
 lectura, 400 con la misma clave, sin tumbar al Worker; el registro anota solo el
 nombre del error. La respuesta
@@ -85,7 +85,9 @@ pregunta con `x-coddvisor-que-region`, el Worker le dice en qué región corrió
 función con su propio encabezado, `x-coddvisor-region`, solo en lo que llegó de
 la función y sin guardarla. Así la comprueba «Desplegar el servicio»; no es
 reservada (este repositorio, que es público, la dice), y el proyecto no sale
-nunca. Si la función repitiera el secreto o la IP, tampoco salen. La segunda: el
+nunca. En la comunidad, que no salga lo comprueba «Comprobar» después de cada
+publicación (paso 8.6). Si la función repitiera el secreto o la IP, tampoco
+salen. La segunda: el
 Worker quita de la respuesta las cookies que el navegador rechazaría porque su
 `Domain` no es la dirección pedida ni una que la contiene. Hoy es la cookie de
 bots que pone el frente de Cloudflare de Supabase en cada respuesta de la
@@ -116,9 +118,20 @@ Si al Worker le falta algo de su configuración (el secreto, la dirección de la
 función, la región o los frenos), **no reenvía nada**: responde 503 y anota en
 su registro qué falta, sin escribir ningún valor.
 
+Un secreto con algo que no es una letra visible de ASCII (un salto de línea, un
+espacio, una letra con tilde) cuenta como uno que falta. Son las mismas letras
+que pide para el suyo el servidor de Talento: pasan los que genera el flujo con
+«nuevo» (base64url) y, desde 43 letras, todos los que acepta la función
+(base64, base64url o hex). Vale para los tres secretos: el de la comunidad, el
+de Talento y el de `gestion`, que sin el suyo responde como dice la tabla de
+«El Worker encendido». Hasta el 22-dic-2026 el Worker miraba solo el largo, y
+un secreto con un salto de línea adentro lo hacía caer en cada pedido que iba a
+la función y en cada vuelta del reloj.
+
 ### Lo que la comunidad no atiende
 
-Hoy la comunidad solo se lee: atiende `GET` y `HEAD` (`METODOS_DE_LA_COMUNIDAD`).
+Hoy la comunidad solo tiene páginas para leer: atiende `GET` y `HEAD`
+(`METODOS_DE_LA_COMUNIDAD`).
 A cualquier otro método, el servicio responde 405, con esa lista en `allow` y su
 página «no existe». Desde el 22-dic-2026, el Worker responde ese mismo 405 sin
 llamarlo, con la misma página: el aviso `/comunidad/avisos/no-existe`, que arma
@@ -133,9 +146,11 @@ dejaba una línea en el registro (lo encontró la revisión de seguridad de la
 La lista está en dos lugares, el Worker (`aplicaciones/repartidor/configuracion.ts`)
 y el servicio (`aplicaciones/servicio/comunidad/rutas.ts`), porque una aplicación
 no importa a otra (`herramientas/guardia/capas.json`). Una prueba exige que digan
-igual (`herramientas/repartidor/pruebas/comunidad-y-servicio.test.ts`). Cuando la
-comunidad acepte escribir, el método entra en las dos, y el Worker lo reenvía con
-su cuerpo y su tope.
+igual (`herramientas/repartidor/pruebas/comunidad-y-servicio.test.ts`). Cuando el
+servicio tenga rutas que escriben, su método entra en las dos, y el Worker lo
+reenvía con su cuerpo y su tope. La lista dice qué sabe atender el código, no
+dónde se puede escribir: abrir la comunidad para escribir en cada país sigue
+siendo una fila de `comunidad.apertura` (`comunidad-etapa-2.md`, sección 3).
 
 Sin cifrar no cambia nada: lo que no es para leer recibe 403 «origen», como
 antes.
@@ -229,7 +244,7 @@ servidor, un problema (`application/problem+json`) con la clave de su texto:
 
 | Qué pasó | Estado | Clave |
 |---|---|---|
-| La función no respondió, respondió Supabase en su lugar (500 o más sin ser un problema del servidor), el freno mismo falló, o falta `CODDVISOR_GESTION_SECRETO` | El que corresponda (502, 503...) | `oficina.errores.sin_servidor` |
+| La función no respondió, respondió Supabase en su lugar (500 o más sin ser un problema del servidor), el freno mismo falló, o falta `CODDVISOR_GESTION_SECRETO` o no sirve | El que corresponda (502, 503...) | `oficina.errores.sin_servidor` |
 | El freno cortó | 429, con `retry-after: 60` | `oficina.errores.demasiados_pedidos` |
 | El cuerpo pasa de 512 KB, o se cortó a mitad de la lectura | 413; 400 si se cortó | `identidad.errores.datos_invalidos`, la que da el servidor del sistema a un cuerpo de más de su tope |
 
@@ -557,21 +572,29 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<ref>.supabase.co/functions/v1/
 La página de la comunidad lee la base: si responde así, la función llega a ella
 por el Worker. Lo mismo hace la comprobación del final del flujo «Desplegar el
 servicio» (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo», paso 2,
-puntos 7 y 8), salvo una cosa: que no salga lo de Supabase no lo mira ninguna
-comprobación, ni esa ni «Comprobar» (paso 8.6). Se mira a mano, con la primera
-orden de arriba. Supabase Auth ya no se prueba por el Worker: desde que se
-retiró la entrada vieja, ninguna ruta pública llega a él.
+puntos 7 y 8), salvo una cosa: que no salga lo de Supabase lo mira «Comprobar»
+(paso 8.6), desde el 22-dic-2026, en todo lo que pide a la comunidad. Mira lo
+mismo que esta orden: lo de la lista, con la regla con que el Worker lo quita.
+Un encabezado nuevo de Supabase con otro nombre no lo quita el Worker ni lo ve
+ninguna de las dos. «Desplegar el servicio» no lo mira: cuando una misma unión
+publica los dos, corre antes que el repartidor y vería el Worker de antes.
+Supabase Auth ya no se prueba por el Worker: desde que se retiró la entrada
+vieja, ninguna ruta pública llega a él.
 
-Lo que la comunidad no atiende lo responde el Worker, sin la función:
+Lo que la comunidad no atiende lo responde el Worker, sin la función. Se mira
+con `OPTIONS`, que no escribe nada; un `POST` responde igual:
 
 ```bash
-curl -s -D - -X POST -H 'x-coddvisor-que-region: si' https://comunidad.coddvisor.com/espacios -o /dev/null
+curl -s -D - -X OPTIONS -H 'x-coddvisor-que-region: si' https://comunidad.coddvisor.com/espacios -o /dev/null
 ```
 
-Tiene que responder 405 como página (`text/html`), con `allow: GET, HEAD` y sin
-`x-coddvisor-region`: el Worker dice la región solo en lo que llegó de la
-función. Si la trae, el Worker publicado es anterior al 22-dic-2026 y todavía
-se lo pasa a la función. Esto tampoco lo mira ninguna comprobación.
+Tiene que responder 405 como página (`text/html`), con `allow: GET, HEAD`, sin
+`x-coddvisor-region` y sin ningún encabezado `sb-*` ni `x-sb-*`: el Worker dice
+la región solo en lo que llegó de la función, y lo de Supabase solo puede venir
+de ella. Si trae alguno, el Worker publicado es anterior a la #662 y todavía se
+lo pasa a la función. Uno anterior a la #651 no dice la región, pero deja ver lo
+de Supabase. El 22-dic-2026, con la versión que publicó la #662, respondió así.
+Esto tampoco lo mira ninguna comprobación.
 
 ### 8. La comunidad, para abrirla a la lectura
 
@@ -713,8 +736,12 @@ en el paso 8.3. Publica otra vez el mismo Worker, y su paso «Comprobar» pide l
 comunidad como cualquiera desde afuera: la página `/espacios`, la página de
 espera del panel (`/pronto/`) por la dirección de la comunidad, un pedido `HEAD` a una dirección
 nueva, la misma página otra vez (para ver que la memoria de 60 segundos
-guarda), `robots.txt` y el aviso del freno. Al final dice un solo veredicto en
-palabras simples: no hace falta leer encabezados. La corrida tarda unos minutos.
+guarda), `robots.txt` y el aviso del freno. En todo lo que responde, también
+en cada intento, mira además que no venga nada de lo que el Worker quita de lo
+que agrega Supabase: el proyecto, la región, la versión y el número de cada
+pedido. La lista y su regla están en el paso 7. Al final dice un solo veredicto
+en palabras simples: no hace falta leer encabezados. La corrida tarda unos
+minutos.
 
 Hágalo con la comunidad todavía cerrada: cada página responde «La comunidad
 abre pronto», y cada comprobación funciona igual que con la comunidad abierta.
@@ -730,7 +757,7 @@ caso que el flujo no puede ver (abajo, la variable mal escrita).
 
 **Cómo saber que salió bien.** La corrida termina en verde. Ábrala: arriba, en
 su resumen, una nota titulada «La comunidad» dice **«La comunidad está lista:
-pasó las 6 comprobaciones del paso 8.6...»**. Falta solo lo que se mira en el
+pasó las 7 comprobaciones del paso 8.6...»**. Falta solo lo que se mira en el
 navegador:
 
 - Abra `https://comunidad.coddvisor.com` en la computadora y en un celular.
@@ -762,6 +789,7 @@ seguir. Es uno de estos casos:
 | «la memoria no guarda porque las páginas traen una cookie que pone Supabase» | El Worker que responde es anterior al que quita la cookie de bots de Supabase (`__cf_bm`, `Domain=supabase.co`), o recién se está publicando | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor» |
 | «la memoria no guarda porque las páginas traen una cookie de esta dirección» | Una página igual para todos pone una cookie de Coddvisor: el Worker nunca guarda lo que pone una cookie, a propósito | Avise |
 | «le dicen al navegador que las guarde»: «Browser Cache TTL» | Las páginas que salen de la memoria llegan al navegador con las 4 horas que la zona pone por defecto. Lo que se retire seguiría a la vista para quien ya lo abrió | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor». Si después sigue igual, avise («Lo que no está confirmado», abajo, dice lo que se sabe) |
+| «dejan ver datos de Supabase que el Worker debería quitar» | Todavía responde una versión anterior, porque la publicación tarda en llegar a todo Cloudflare. O alguien volvió atrás a mano a una de antes del 22-dic-2026, o el Worker dejó de quitarlos en alguna respuesta. Quien lee no nota nada; quien mire los encabezados ve, por ejemplo, detrás de qué proyecto de Supabase está la función | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, avise. No hace falta volver atrás («Publicar en dos pasos», abajo, dice por qué). Mientras tanto puede seguir con 8.7 y 8.8; para abrir (8.9), el veredicto tiene que decir «lista» |
 | Cualquier otra cosa (el `HEAD`, la memoria, el aviso del freno, o el navegador cuando no es la zona) | Algo de Cloudflare o de Supabase no hace lo que dice su documentación | Avise: el aviso dice qué |
 
 El flujo comprueba la dirección con que se publicó el Worker: si
@@ -1071,7 +1099,26 @@ esto corren contra un Wrangler de ensayo (`pruebas/wrangler-de-ensayo.ts`,
 `pruebas/dos-pasos-*.test.ts`).
 
 Después de «Publicar» sigue el paso «Comprobar», como antes: mira el panel
-otra vez y deja el veredicto de la comunidad. Si todo falla y se reintenta, las
+otra vez y deja el veredicto de la comunidad.
+
+Que la comunidad deje salir lo que agrega Supabase lo dice ese veredicto (paso
+8.6), y **no hace retirar la versión nueva ni volver atrás**: «Publicar» mira
+solo que la página de la comunidad ande. Por tres razones:
+
+- Lo que sale no es un secreto ni un dato personal: la función exige su propio
+  secreto, y saber detrás de qué proyecto está no la abre.
+- Un Worker que deja de quitarlo no llega a publicarse: lo atrapan antes de
+  unir sus pruebas (`aplicaciones/repartidor/pruebas/comunidad-supabase.test.ts`)
+  y las de «Comprobar» (`pruebas/comprobar.test.ts`), con un Supabase de prueba
+  que lo agrega. Lo que queda por ver después de publicar es sobre todo una
+  versión anterior que todavía responde, y volver atrás no lo arregla.
+- Retirar la nueva o volver atrás detiene toda la versión, con lo demás que
+  traiga, por algo que quien lee no nota.
+
+Se podría volver atrás solo cuando la nueva lo deja salir y la anterior no, con
+un dato aparte del de «anda»; no se hizo, por lo de arriba.
+
+Si todo falla y se reintenta, las
 comprobaciones de un trabajo tardan hasta 27 minutos, y el tope del trabajo es
 de 60 minutos: el doble y algo más, para instalar, armar y publicar (una
 prueba, `pruebas/tiempos-del-flujo.test.ts`, exige que alcance).

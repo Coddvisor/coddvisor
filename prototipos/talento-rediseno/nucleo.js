@@ -384,14 +384,20 @@
       <div class="prueba__fin">
         <button class="btn btn-3" data-accion="pantallas" aria-haspopup="menu">${C.ic('pantallas')}<span class="prueba__texto">Pantallas</span></button>
         <button class="btn btn-3" data-accion="notas" title="Qué mejora, qué es nuevo y qué falta decidir en esta pantalla">${C.ic('nota')}<span class="prueba__texto">Notas</span></button>
-        <button class="btn-ico" data-accion="tema" aria-label="${E.tema === 'oscuro' ? 'Pasar a claro' : 'Pasar a oscuro'}" title="${E.tema === 'oscuro' ? 'Claro' : 'Oscuro'}">${C.ic(E.tema === 'oscuro' ? 'sol' : 'luna')}</button>
+        <button class="btn-ico" data-accion="tema" aria-label="${C.temaVisto() === 'oscuro' ? 'Pasar a claro' : 'Pasar a oscuro'}" title="${C.temaVisto() === 'oscuro' ? 'Claro' : 'Oscuro'}">${C.ic(C.temaVisto() === 'oscuro' ? 'sol' : 'luna')}</button>
         <button class="btn-ico" data-accion="reiniciar" aria-label="Empezar de cero" title="Empezar de cero">${C.ic('deshacer')}</button>
       </div>`;
   }
+  // El modo que se ve: el elegido o, con «Igual que mi dispositivo», el del equipo (RF-TAL-43).
+  const equipoOscuro = matchMedia('(prefers-color-scheme: dark)');
+  C.temaVisto = () => (E.tema === 'dispositivo' ? (equipoOscuro.matches ? 'oscuro' : 'claro') : E.tema);
+  equipoOscuro.addEventListener('change', () => { if (E.tema === 'dispositivo') { aplicar(); C.render(); } });
   function aplicar() {
-    document.documentElement.dataset.tema = E.tema;
+    document.documentElement.dataset.tema = C.temaVisto();
     document.body.classList.toggle('ver-celular', E.vista === 'cel');
   }
+
+  C.ponerTema = (tema) => { E.tema = tema; aplicar(); C.render(); };
 
   // ---------- Pintar ----------
   let rutaAnterior = '';
@@ -552,7 +558,7 @@
       if (campo === 'rol') { C.cerrarTodo(); C.ir(INICIO[valor]); return; }
       C.render();
     },
-    tema: () => { E.tema = E.tema === 'oscuro' ? 'claro' : 'oscuro'; aplicar(); C.render(); },
+    tema: () => C.ponerTema(C.temaVisto() === 'oscuro' ? 'claro' : 'oscuro'),
     reiniciar: () => C.abrirDialogo({
       titulo: '¿Empezar de cero?', fuera: true,
       cuerpo: '<p>Se borra lo que cambió en la maqueta: postulaciones, avisos publicados, notas y ajustes. Vuelve a los datos de ejemplo.</p>',

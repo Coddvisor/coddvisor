@@ -297,7 +297,7 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
     // Mientras tanto, el negocio cierra el aviso en revisión y escribe otro.
     const cerrar = await g.n.pedir(`/api/talento/avisos/${id}/cerrar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "termino", desde: "en_revision" }),
     });
     expect(cerrar.status).toBe(200);
     const otro = await guardar(g, [opcion()], "Puesto que el equipo nunca leyó");
