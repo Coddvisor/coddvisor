@@ -3,10 +3,7 @@
 Autor: FA
 Fecha: 2026-12-23
 Cumple: RF-NEG-15, RF-NEG-05, RF-NEG-12, RF-TAL-06, RF-TAL-16, RF-TAL-18, RF-TAL-25, RNF-CFG-01, RNF-PRI-06, RNF-USA-01, EX-04, EX-19
-
-> Aprobó: pendiente. Esta especificación y el requerimiento RF-NEG-15 se escribieron el
-> 23-dic-2026 y nadie los aprobó todavía. Cuando se respondan las «Dudas», la sesión que
-> reciba el sí escribe la línea «Aprobó: XX, AAAA-MM-DD» en la cabecera y quita este párrafo.
+Aprobó: FA, 2026-12-23
 
 ## Para qué
 
@@ -100,8 +97,7 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 
 ## Lo que hace
 
-Está escrito con la opción recomendada de cada una de las «Dudas». Si la persona elige otra,
-cambia aquí. Los plazos son los de fábrica.
+Los plazos son los de fábrica.
 
 Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
 
@@ -170,7 +166,7 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
      revisar avisos. No confirma a otros, no resuelve casos ni da accesos, tampoco en una tienda
      que Diego tenga.
 6. **Una app que ya vale la quita el equipo de Coddvisor,** revisando quién es la persona.
-   Mantiene lo que decidió la fundadora para ahora, y propone cambiar lo de después (duda 3). Vale
+   Mantiene lo que decidió la fundadora para ahora, y cambia lo de después («Aclaraciones»). Vale
    para quien perdió su celular y para quien encuentra una app que no es suya.
    - Hoy la pantalla le pide a Rosa el código de «su app», como si ella la hubiera preparado.
      Va a leer: «Su cuenta ya tiene una app de códigos, desde el 21/12/2026», con tres salidas:
@@ -316,64 +312,7 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
 
 ## Dudas
 
-Las decide la persona, con `/aclarar`. La primera opción de cada una es la recomendada.
-
-Para leerlas sin el resto: Rosa es la dueña de una tienda, y Luis es su cajero, que usa la
-computadora que ella dejó abierta. «La app» es la que muestra códigos en el celular de Rosa: sin
-un código, nadie suma gente a la tienda. «La espera» es el tiempo en que una app recién anotada
-todavía no sirve para eso.
-
-1. [NECESITA ACLARACIÓN: ¿basta con que Rosa vuelva a entrar, o además la app nueva espera?]
-   - **A. Volver a entrar, aviso y espera (recomendada).** Gana: si Rosa entra en esos dos días,
-     deshace lo de Luis antes de que sirva. Paga: la primera persona que Rosa sume entra dos días
-     después de anotar su app.
-   - **B. Volver a entrar y aviso, sin espera.** Gana: se invita en el momento. Paga: en la
-     computadora de Rosa, con su Google abierto, Luis entra otra vez con un toque e invita a
-     su cómplice antes de que ella lea el aviso.
-   - **C. Anotar la app es obligatorio al crear la cuenta.** Gana: nunca hay una cuenta sin app
-     que otro pueda estrenar. Paga: toda dueña instala una app antes de ver su tienda, y no
-     arregla las cuentas que ya existen.
-2. [NECESITA ACLARACIÓN: si hay espera, ¿de cuánto?]
-   - **A. 48 horas (recomendada).** Gana: cubre a la tienda que cierra el domingo. Paga: dos
-     días para sumar al primer vendedor.
-   - **B. 24 horas.** Gana: al día siguiente ya se invita. Paga: lo que Luis haga el sábado en
-     la noche ya sirve el lunes, antes de que Rosa abra.
-   - **C. 72 horas.** Gana: cubre dos días cerrados seguidos, y es lo que se pensó en noviembre.
-     Paga: tres días.
-3. [NECESITA ACLARACIÓN: ¿quién quita una app que ya vale?]
-   - **A. El equipo, revisando quién es (recomendada).** El 12-dic-2026 la fundadora decidió esto
-     solo hasta que exista entrar con correo y contraseña. Aquí se propone que siga siendo así
-     también después, porque Luis puede crear esa contraseña desde el correo abierto de Rosa.
-     Gana: una persona mira cada caso, y si se equivoca, la espera protege. Paga: Rosa depende de
-     que la atiendan. Con cien mil negocios, si 1 de cada 100 pierde su celular en un año, son
-     unos 3 casos por día [HIPÓTESIS]. Si pasan de unos 20 al mes se revisa, como se decidió para
-     los reclamos de un RUC.
-   - **B. Se quita sola a las 72 horas si nadie se opone.** Gana: no depende de nadie. Paga:
-     cambia la decisión del 12-dic-2026, y quien no entra en tres días no se entera.
-   - **C. Otra dueña del negocio.** Gana: se conocen. Paga: muchas tiendas tienen una sola, y el
-     cómplice al que Luis hizo dueño podría decidir.
-4. [NECESITA ACLARACIÓN: ¿con qué comprueba el equipo que es Rosa? Luis es su cajero: sabe sus
-   ventas, sus proveedores y puede leer su correo.]
-   - **A. Hablar con ella y algo que no está en esa computadora (recomendada).** Se habla con ella
-     por un medio que el equipo conocía desde antes de esa app. Además, si es la dueña principal
-     de un negocio con RUC desde antes de esa app, manda su Ficha RUC recién bajada, como está previsto para quien reclama un
-     RUC: el sistema solo dice si ese RUC es de ella. Gana: no pide
-     el DNI, y si el equipo se equivoca, la espera protege. Paga: a quien el equipo no conoce ni
-     tiene RUC no se le puede comprobar quién es, y su caso queda abierto. Sirve mientras se entre
-     con invitación, y por eso se decide de nuevo antes de abrir al público (duda 5).
-   - **B. Preguntas sobre su negocio.** Gana: es rápido. Paga: Luis también las contesta, y para
-     saber si están bien el equipo tendría que mirar la tienda, que RF-NEG-11 no permite sin
-     el permiso de la dueña.
-   - **C. Su DNI y una videollamada.** Gana: sirve para todas. Paga: guarda un dato delicado, y
-     Talento prometió no pedirlo para probar quién publica (RNF-SEG-07).
-5. [NECESITA ACLARACIÓN: ¿qué tiene que estar listo antes de abrir Talento al público?]
-   - **A. La primera entrega (anotar, avisar en pantalla y quitar; sin correo), y haber decidido
-     de nuevo la duda 4 (recomendada).** Gana: el hueco se cierra sin contratar nada. Paga: hasta
-     que haya correo, Rosa se entera solo cuando entra.
-   - **B. Las dos.** Gana: el aviso le llega aunque no entre. Paga: la apertura espera a que se
-     contrate quien entregue los correos.
-   - **C. Ninguna.** Gana: abrir antes. Paga: se abre sabiendo que este hueco existe, y sale de la
-     lista de lo que debe estar listo.
+Ninguna.
 
 **Lo que el plan tiene que fijar** (lo dejaron los revisores):
 
@@ -384,15 +323,13 @@ todavía no sirve para eso.
 - Desde cuándo corren los 2 años: desde que se quita la app, no desde que se anota.
 - Qué pasa al restaurar una copia con un caso que estaba abierto: vuelve a detener la cuenta.
 
-**Lo que cambia en otros documentos si se aprueba,** junto con el plan:
+**Lo que cambia en otros documentos,** junto con el plan:
 
 - `../../requerimientos/RF-NEG.md`: RF-NEG-12, sobre cuándo entra quien anota su app al aceptar.
-- `../../talento/propuestas/talento.md`: «Recuperar la app de códigos», según la duda 3, y «La
-  lista para abrir», si la duda 5 no se responde con la opción A.
+- `../../talento/propuestas/talento.md`: «Recuperar la app de códigos» (hecho el 23-dic-2026).
 - `../../talento/RF-TAL.md`: RF-TAL-16 y RF-TAL-20, sobre olvidar, restaurar y los plazos, y
   RF-TAL-25, porque confirmar apps y resolver casos son partes nuevas del panel.
-- `../../requerimientos/RNF-SEG.md`: RNF-SEG-07, sobre a quién se le pide la Ficha RUC, si la duda
-  4 se responde con la A.
+- `../../requerimientos/RNF-SEG.md`: RNF-SEG-07, sobre a quién se le pide la Ficha RUC.
 - `../../propuestas/identidad-y-membresia.md`: decisiones 8 ter y 9, con una nota que lleve aquí.
 - `../../propuestas/la-ficha-entre-las-dos-bases.md`, decisión 1, y
   `../2026-12-23-la-ficha-del-negocio/especificacion.md`, punto 5: la espera, además de volver a
@@ -402,4 +339,28 @@ todavía no sirve para eso.
 
 ## Aclaraciones
 
-Ninguna todavía.
+En los ejemplos, Rosa es la dueña de una tienda, y Luis es su cajero, que usa la
+computadora que ella dejó abierta.
+
+- ¿Basta con que Rosa vuelva a entrar, o además la app nueva espera? Volver a entrar, aviso y
+  espera. Se paga que la primera persona que Rosa sume entra dos días después de anotar su app.
+  Se descartó no esperar: con el Google de Rosa abierto, Luis entra con un toque e invita a su
+  cómplice antes de que ella lea el aviso. También anotar la app al crear la cuenta: no arregla
+  las cuentas que ya existen. FA, 2026-12-23.
+- ¿De cuánto es la espera? De 48 horas: cubre a la tienda que cierra el domingo. Se descartaron
+  24, porque lo del sábado en la noche ya serviría el lunes, y 72. FA, 2026-12-23.
+- ¿Quién quita una app que ya vale? El equipo de Coddvisor, revisando quién es la persona, y
+  sigue siendo así cuando exista entrar con correo y contraseña: **cambia lo decidido el
+  12-dic-2026.** Si los casos pasan de unos 20 al mes, se revisa. Se descartó que se quite sola a
+  las 72 horas, y que la quite otra dueña del negocio. FA, 2026-12-23.
+- ¿Con qué comprueba el equipo que es Rosa? Habla con ella por un medio que conocía desde antes
+  de esa app. Si además es la dueña principal de un negocio con RUC desde antes de esa app, manda
+  su Ficha RUC recién bajada, y el sistema solo dice si ese RUC es de ella. A quien el equipo no
+  conoce ni tiene RUC no se le puede comprobar, y su caso queda abierto. Se descartaron las
+  preguntas sobre su negocio, que Luis también contesta, y el DNI con videollamada (RNF-SEG-07).
+  FA, 2026-12-23.
+- ¿Qué tiene que estar listo antes de abrir Talento al público? La primera entrega, sin correo, y
+  haber decidido de nuevo cómo se comprueba quién es la persona. Hasta que haya correo, Rosa se
+  entera solo cuando entra. FA, 2026-12-23.
+- R44 de Talento (`../../talento/rondas/r44-el-equipo-se-invita/`) espera la primera entrega para
+  encender las invitaciones del equipo, y usa la confirmación del punto 5.

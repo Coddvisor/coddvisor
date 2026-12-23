@@ -217,7 +217,7 @@ no lo hace una sesión de Claude: la pared de `.claude/` lo cierra, y
 | # | Qué | Quién | Estado hoy |
 |---|---|---|---|
 | 1 | Decidir D1 a D4 | Administrador y fundadora | Esta propuesta |
-| 2 | Dos arreglos al flujo que ya existe: escribir `BASE_DE_DATOS_URL_PADRON` y `BASE_DE_DATOS_URL_TRABAJOS` en el entorno `talento`, porque «Padrón de la SUNAT» falla desde el 18-dic | Administrador | Pendiente |
+| 2 | Dos arreglos al flujo que ya existe: escribir `BASE_DE_DATOS_URL_PADRON` y `BASE_DE_DATOS_URL_TRABAJOS` en el entorno `talento`, porque «Padrón de la SUNAT» fallaba desde el 17-dic | Administrador | Hecho el 23-dic-2026 |
 | 3 | Copia nocturna de las dos bases, la de Talento, que tiene las cuentas (R9, T44 y T49), y la del ERP, con su restauración ensayada. Hoy el flujo de copias nombra `sistema` y `sitio`, no las otras, y el 20-dic-2026 no copió ninguna porque faltan sus llaves | Una sesión escribe el flujo y la prueba; el administrador guarda los secretos | Pendiente |
 | 4 | Recuperar la base al minuto, desde la primera tienda real (RNF-SEG-04). Puede costar: lo contrata un administrador | Administrador | Pendiente |
 | 5 | Cliente de Google con el origen y el regreso de `app.coddvisor.com` | Administrador | Pendiente |
