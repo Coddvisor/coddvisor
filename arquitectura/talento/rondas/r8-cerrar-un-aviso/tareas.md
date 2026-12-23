@@ -69,13 +69,13 @@ lo que dejan (decisión 14 del plan).
 
 ## Solicitud 2: la base, lo que se lee y la salida de Me interesa
 
-- [ ] T10 El plazo para corregir: la columna `aviso_publicado.corregir_hasta`
+- [x] T10 El plazo para corregir: la columna `aviso_publicado.corregir_hasta`
   con sus tres reglas y la política `talento.dias_para_corregir` (10, todo
   país, con fecha). Prueba primero: `avisos-estados-imposibles.test.ts` suma
   un plazo en un aviso visible y un plazo después del vencimiento.
   Cumple: RF-TAL-23.
   Hecho cuando: las dos pruebas nuevas pasan y `revisor-de-base` no deja
-  hallazgos abiertos.
+  hallazgos abiertos. (hecha por FA, 2026-12-22)
 - [x] T11 Las situaciones `aviso_cerrado` y `aviso_vencido`, sus
   transiciones (`quien = 'aviso'`, que `transicion_quien_valido` admite desde
   ahora) y `empleo.postulacion_a_la_vista`, que deja fuera lo `eliminado`
@@ -194,10 +194,10 @@ lo que dejan (decisión 14 del plan).
   Prueba primero: `aplicaciones/servidor/pruebas/cerrar-un-aviso.test.ts`
   (contratos, permiso por local y sin caché). Necesita: T21. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa. (hecha por FA, 2026-12-22)
-- [ ] T27 La revisión adversaria de esta solicitud y `empleo.md` al día.
+- [x] T27 La revisión adversaria de esta solicitud y `empleo.md` al día.
   Necesita: T22, T23, T24, T25, T26. Cumple: RF-TAL-23.
   Hecho cuando: `/revision-adversaria` no deja hallazgos confirmados abiertos
-  y `pnpm verificar` pasa.
+  y `pnpm verificar` pasa. (hecha por FA, 2026-12-22)
 
 ## Solicitud 4: la base, volver a publicar, volver a postular y lo aceptado
 
