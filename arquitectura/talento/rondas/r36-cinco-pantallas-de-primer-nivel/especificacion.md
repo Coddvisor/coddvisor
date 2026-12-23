@@ -281,7 +281,7 @@ Ninguna.
   - Los botones que en el sistema borran los datos o cierran la cuenta dicen,
     en la maqueta, que no se borró ni se cerró nada.
   - El registro de la maqueta manda a «Sus locales» para sumar los demás,
-    porque ahí están en la maqueta. En la web, T12 conserva el texto de hoy,
-    «Su equipo».
+    porque ahí están en la maqueta. En la web se suman en «Su equipo», y T12
+    lo dice así, como el lienzo.
   - El total de Quienes postulan cuenta también la postulación de quien mira,
     igual en la bajada, en «Todos», en Mis avisos y en Inicio.
