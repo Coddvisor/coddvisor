@@ -124,31 +124,3 @@ test("RF-TAL-16, EX-18: quien tiene negocio olvida sus datos y el foco va a lo q
   await expect(hecho).toBeFocused();
   await expect(page).toHaveURL(/\/cuenta$/);
 });
-
-test("RF-TAL-19, EX-18: si una página cae en error, el foco va a su título, y al reintentar, al de la página", async ({
-  page,
-}) => {
-  await entrarComo(page, perfilDe(PERSONAS.cuentaConError));
-  await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).press("Enter");
-  let fallar = true;
-  let caer = () => {};
-  const cae = new Promise<void>((listo) => {
-    caer = listo;
-  });
-  await page.route("**/api/cuenta", async (ruta) => {
-    if (!fallar) return ruta.fallback();
-    await cae;
-    await ruta.fulfill({ status: 500, body: "" });
-  });
-  const titulo = (clave: string) =>
-    page.getByRole("heading", { level: 1, name: texto(clave), exact: true });
-  // Mi cuenta ya se abrió: se ve enseguida, con el foco en su título, y cae cuando lo que se vuelve a leer falla.
-  await page.getByRole("link", { name: texto("talento.abrir.volver") }).press("Enter");
-  await expect(titulo("talento.menu.mi_cuenta")).toBeFocused();
-  caer();
-  await expect(titulo("talento.error.titulo")).toBeFocused();
-  const reintentar = page.getByRole("button", { name: texto("talento.error.reintentar") });
-  fallar = false;
-  await reintentar.press("Enter");
-  await expect(titulo("talento.menu.mi_cuenta")).toBeFocused();
-});

@@ -307,9 +307,10 @@ export const PERSONAS = {
   },
   // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
   cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
-  // R36, T11: la dueña que olvida sus datos y la persona a quien Mi cuenta no le carga (cuenta.e2e.ts).
+  // R36, T11: la dueña que olvida sus datos (cuenta.e2e.ts).
   cuentaQueOlvida: { correo: "duena-que-olvida@example.com", nombre: "Dueña de Prueba" },
-  cuentaConError: { correo: "persona-de-cuenta-caida@example.com", nombre: "Persona de Prueba" },
+  // R36: a quien una página se le cae y la vuelve a pedir (pagina-abierta.e2e.ts).
+  paginaQueCae: { correo: "persona-de-cuenta-caida@example.com", nombre: "Persona de Prueba" },
   // R35, RF-TAL-43: las que eligen cómo se ve Talento (apariencia.e2e.ts). Cada caso entra con la suya.
   aparienciaElige: { correo: "persona-que-elige-oscuro@example.com", nombre: "Persona de Prueba" },
   aparienciaDispositivo: {
