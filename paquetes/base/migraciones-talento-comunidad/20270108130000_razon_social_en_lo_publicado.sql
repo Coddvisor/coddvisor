@@ -297,8 +297,6 @@ begin
 end
 $function$;
 
-grant execute on function nucleo.es_negocio_de_empresa(uuid) to coddvisor_puertas_empleo;
-grant execute on function nucleo.negocios_de_empresa() to coddvisor_puertas_empleo;
 
 create function empleo.padron_publicar_razones_sociales(p_pais text)
  returns integer
@@ -311,7 +309,7 @@ declare
   v_cuantos integer := 0;
   v_aviso record;
 begin
-  for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) loop
+  for v_negocio in select n.id from empleo.negocios_de_empresa() n(id) loop
     perform nucleo.firmar_contexto(v_negocio, null);
     -- Lo cerrado no se toca: ya no se muestra, y su última fecha de cambio
     -- decide cuándo se vacían sus postulaciones. En orden de id, como los toma
@@ -335,7 +333,6 @@ begin
   return v_cuantos;
 end
 $function$;
-comment on function empleo.padron_publicar_razones_sociales(text) is 'Pone en los avisos a la vista o pausados de las empresas del país la razón social que hoy tiene su empresa, y dice cuántos cambió. La llama la carga del padrón después de nucleo.padron_anotar_razones_sociales. Nunca toca los de una persona natural ni los cerrados.';
+comment on function empleo.padron_publicar_razones_sociales(text) is 'Pone en los avisos a la vista o pausados de las empresas del país la razón social que hoy tiene su empresa, y dice cuántos cambió. La llama la carga del padrón después de empleo.padron_anotar_razones_sociales. Nunca toca los de una persona natural ni los cerrados.';
 select nucleo.preparar_puerta('empleo.padron_publicar_razones_sociales(text)');
-grant usage on schema empleo to coddvisor_padron;
 grant execute on function empleo.padron_publicar_razones_sociales(text) to coddvisor_padron;

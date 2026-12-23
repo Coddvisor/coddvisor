@@ -1996,6 +1996,23 @@ end
 $function$
 ;
 
+-- Si la última consulta del identificador del negocio, posterior a su última corrección, dice que no es de una persona natural. Sin una consulta así, no se sabe y responde que no. No mira si está activo y habido.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.es_negocio_de_empresa(p_negocio uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select coalesce((
+    select not v.es_persona_natural
+      from control.verificacion_negocio v
+     where v.negocio_id = p_negocio and v.estado = 'activo'
+       and v.consultado_en > empleo.ultima_correccion_del_identificador(p_negocio)
+     order by v.consultado_en desc, v.id desc limit 1), false)
+$function$
+;
+
 -- Si el negocio cuenta como persona jurídica: la última consulta de su RUC dice activo_y_habido y no persona natural. Cerrado por defecto: sin consulta, con un RUC que no existe, no habido o de baja, o de persona natural, falso (mostrar menos es lo seguro).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.es_persona_juridica(p_negocio uuid)
@@ -2555,7 +2572,7 @@ begin
   -- El primer aviso de una empresa: su RUC y su razón social, para compararlos
   -- con el nombre que escribió (RF-TAL-06). De una persona natural, nunca: su
   -- RUC lleva su documento. Vale también con el RUC de baja.
-  if v_caso.motivo_de_entrada = 'primer_aviso' and nucleo.es_negocio_de_empresa(v_caso.negocio_id) then
+  if v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_negocio_de_empresa(v_caso.negocio_id) then
     select pg_catalog.jsonb_build_object('identificadorTributario', e.identificador_tributario,
         'razonSocial', e.razon_social, 'miradaEn', e.razon_social_mirada_en)
       into v_empresa
@@ -3176,6 +3193,31 @@ AS $function$
   $function$
 ;
 
+-- Los negocios que empleo.es_negocio_de_empresa dice que sí, en orden.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.negocios_de_empresa()
+ RETURNS SETOF uuid
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+begin
+  -- Salta de un negocio al siguiente por el índice: el registro tiene una
+  -- consulta por negocio y por día, y leerlo entero crecería sin fin.
+  select v.negocio_id into v_negocio from control.verificacion_negocio v order by v.negocio_id limit 1;
+  while v_negocio is not null loop
+    if empleo.es_negocio_de_empresa(v_negocio) then
+      return next v_negocio;
+    end if;
+    select (select v.negocio_id from control.verificacion_negocio v
+             where v.negocio_id > v_negocio order by v.negocio_id limit 1) into v_negocio;
+  end loop;
+end
+$function$
+;
+
 -- Los negocios que consultaron su RUC en Talento, para el panel del equipo (RF-TAL-04): su id, su nombre, cómo figura su RUC según la consulta más reciente (situacionDelRuc) y desde la primera consulta seguida que dijo lo mismo (desde), y si algo suyo espera una revisión (esperaRevision). Primero lo que espera, después el resto; en cada grupo, el negocio más nuevo primero. Hasta 100 por página (50 si no se dice), con un cursor «grupo|id» para la siguiente, o vacío al final; un cursor ajeno, 22023. Los dos grupos de una página salen de una misma foto. Un negocio eliminado no sale, así que una página puede traer menos que el límite. Nunca el RUC, la razón social ni la dirección. Solo una persona del equipo abierta en Talento cuyo rol ve la cola (CV052). Anota la lectura (puerta negocios) antes de entregar.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.negocios_del_equipo(p_cursor text, p_limite integer)
@@ -3489,7 +3531,82 @@ end
 $function$
 ;
 
--- Pone en los avisos a la vista o pausados de las empresas del país la razón social que hoy tiene su empresa, y dice cuántos cambió. La llama la carga del padrón después de nucleo.padron_anotar_razones_sociales. Nunca toca los de una persona natural ni los cerrados.
+-- Guarda la razón social que la carga del padrón leyó de cada identificador, y cuándo se miró; null es que la buscó y no la pudo leer. Escribe solo si el identificador sigue siendo el de un negocio activo de empresa y si algo cambia, y salta la empresa que otro está cambiando. Devuelve los identificadores que cambió.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION empleo.padron_anotar_razones_sociales(p_pais text, p_identificadores text[], p_razones text[])
+ RETURNS SETOF text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+  v_empresa record;
+  v_razon text;
+  -- Un mapa para buscar por clave: recorrer los arreglos por cada negocio
+  -- crecería al cuadrado, y una carga que no termina deja vencer el padrón.
+  v_leidas jsonb;
+begin
+  if p_identificadores is null or p_razones is null
+     or pg_catalog.cardinality(p_identificadores) <> pg_catalog.cardinality(p_razones) then
+    raise exception 'Cada identificador va con su razón social, o con null' using errcode = '22023';
+  end if;
+  v_leidas := pg_catalog.jsonb_object(p_identificadores, p_razones);
+  for v_negocio in select n.id from empleo.negocios_de_empresa() n(id) order by n.id loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    -- La consulta no lleva el mapa: PostgreSQL lo copiaría entero por cada
+    -- negocio. Se busca en él fuera de ella.
+    for v_empresa in
+      select e.id, e.identificador_tributario, e.razon_social, e.razon_social_mirada_en
+        from nucleo.empresa e join nucleo.tenant t on t.id = e.tenant_id
+       where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais
+    loop
+      continue when not (v_leidas ? v_empresa.identificador_tributario);
+      v_razon := nullif(pg_catalog.btrim(v_leidas ->> v_empresa.identificador_tributario), '');
+      continue when v_empresa.razon_social_mirada_en is not null and v_empresa.razon_social is not distinct from v_razon;
+      if nucleo.anotar_razon_social(v_empresa.id, v_empresa.identificador_tributario, v_razon) then
+        return next v_empresa.identificador_tributario;
+      end if;
+    end loop;
+  end loop;
+  perform nucleo.firmar_contexto(null, null);
+end
+$function$
+;
+
+-- Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar o cuya última consulta dice que no existe.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION empleo.padron_identificadores_con_negocio(p_pais text)
+ RETURNS SETOF text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+begin
+  for v_negocio in select n.id from empleo.negocios_de_empresa() n(id) loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    return query
+      select e.identificador_tributario
+        from nucleo.empresa e join nucleo.tenant t on t.id = e.tenant_id
+       where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais
+         -- Otra vez, con la misma foto que el identificador: si lo corrigen a uno
+         -- de persona natural mientras se arma la lista, ese no sale.
+         and empleo.es_negocio_de_empresa(e.tenant_id)
+         -- Uno que no existe puede ser un documento mal puesto, guardado antes de
+         -- que se revisara al registrar. Tampoco tiene razón social que buscar.
+         and 'no_existe' is distinct from (
+               select v.situacion from control.verificacion_negocio v
+                where v.negocio_id = e.tenant_id and v.estado = 'activo'
+                order by v.consultado_en desc, v.id desc limit 1);
+  end loop;
+  perform nucleo.firmar_contexto(null, null);
+end
+$function$
+;
+
+-- Pone en los avisos a la vista o pausados de las empresas del país la razón social que hoy tiene su empresa, y dice cuántos cambió. La llama la carga del padrón después de empleo.padron_anotar_razones_sociales. Nunca toca los de una persona natural ni los cerrados.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_padron
 CREATE OR REPLACE FUNCTION empleo.padron_publicar_razones_sociales(p_pais text)
  RETURNS integer
@@ -3502,7 +3619,7 @@ declare
   v_cuantos integer := 0;
   v_aviso record;
 begin
-  for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) loop
+  for v_negocio in select n.id from empleo.negocios_de_empresa() n(id) loop
     perform nucleo.firmar_contexto(v_negocio, null);
     -- Lo cerrado no se toca: ya no se muestra, y su última fecha de cambio
     -- decide cuándo se vacían sus postulaciones. En orden de id, como los toma
@@ -4509,7 +4626,7 @@ begin
   -- RF-TAL-06: nadie aprueba a una empresa sin haber podido comparar su nombre
   -- con su razón social. Basta que la carga la haya mirado: si no la pudo leer,
   -- el caso lo dice y el equipo la busca en la consulta del país.
-  if p_aprobar and v_caso.motivo_de_entrada = 'primer_aviso' and nucleo.es_negocio_de_empresa(v_caso.negocio_id)
+  if p_aprobar and v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_negocio_de_empresa(v_caso.negocio_id)
      and exists (select 1 from empleo.aviso a
                  join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
                  join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id

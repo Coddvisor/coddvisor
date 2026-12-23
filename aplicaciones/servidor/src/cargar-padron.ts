@@ -178,7 +178,7 @@ function revisarConocidos(mapa: Mapa, conocidos: readonly string[]): void {
 export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
   const pedidos = (await carga.base.enTransaccion((preguntar) =>
     preguntar(
-      "select identificador from nucleo.padron_identificadores_con_negocio($1) as identificador",
+      "select identificador from empleo.padron_identificadores_con_negocio($1) as identificador",
       [PADRON.pais],
     ),
   )) as readonly { identificador: string }[];
@@ -248,7 +248,7 @@ export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
     // espera lo menos posible. La que no se pudo leer va en null y queda mirada.
     const identificadores = [...buscados];
     const cambiadas = await preguntar(
-      "select identificador from nucleo.padron_anotar_razones_sociales($1, $2::text[], $3::text[]) as identificador",
+      "select identificador from empleo.padron_anotar_razones_sociales($1, $2::text[], $3::text[]) as identificador",
       [PADRON.pais, identificadores, identificadores.map((i) => mapa.razones.get(i) ?? null)],
     );
     // Lo publicado copia la razón social: cada módulo escribe sus tablas.

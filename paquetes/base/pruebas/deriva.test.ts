@@ -68,10 +68,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "nucleo.distrito_de_la_lista",
       "identidad.abrir_negocio",
       "control.correccion_del_identificador",
-      "nucleo.es_negocio_de_empresa",
-      "nucleo.negocios_de_empresa",
-      "nucleo.padron_identificadores_con_negocio",
-      "nucleo.padron_anotar_razones_sociales",
+      "nucleo.anotar_razon_social",
       "identidad.es_la_duena_principal",
       "identidad.cambiar_identificador_tributario",
     ]);

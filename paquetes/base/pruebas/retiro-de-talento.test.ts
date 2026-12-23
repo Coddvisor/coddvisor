@@ -80,6 +80,12 @@ const menos = <T>(a: Iterable<T>, b: { has(x: T): boolean }) =>
  */
 const deLaListaCerrada = (nombre: string) => nombre.replace(/[(:].*$/, "") in DERIVA_PERMITIDA;
 
+/**
+ * Las filas de fábrica que una migración de Talento suma a una tabla de las
+ * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29).
+ */
+const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = { "identidad.regla": 1 };
+
 describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
   let publica: PGlite;
   let erp: PGlite;
@@ -143,12 +149,6 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     assert.deepStrictEqual(menos(despues.esquemas, antes.esquemas), []);
     const fuera = menos(antes.relaciones, despues.relaciones);
     const tablasDeControl = new Set(CONTROL_DE_TALENTO);
-    // Lo de control que cae son las 13 tablas y lo que vive con ellas (sus índices).
-    const deControl = fuera.filter((r) => r.startsWith("control."));
-    assert.deepStrictEqual(
-      deControl.filter((r) => r.endsWith(":r")).map((r) => r.slice(0, -2)),
-      [...tablasDeControl].sort(),
-    );
     // De qué tabla es cada índice o secuencia que cayó: lo dice la base pública.
     const tablaDe = async (r: string) =>
       (
@@ -162,6 +162,17 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
           [r.slice(0, r.lastIndexOf(":"))],
         )
       ).rows[0]?.t;
+    // Lo de control que cae son las 13 tablas y lo que vive con ellas (sus índices).
+    // Una de las cuentas que nació en la pública (regla 6 de 02) no es del retiro.
+    const deControl: string[] = [];
+    for (const r of fuera.filter((x) => x.startsWith("control."))) {
+      const de = r.endsWith(":r") ? r : await tablaDe(r);
+      if (!deLaListaCerrada(de ?? "")) deControl.push(r);
+    }
+    assert.deepStrictEqual(
+      deControl.filter((r) => r.endsWith(":r")).map((r) => r.slice(0, -2)),
+      [...tablasDeControl].sort(),
+    );
     for (const r of deControl.filter((x) => !x.endsWith(":r"))) {
       const de = await tablaDe(r);
       assert.isTrue(
@@ -190,9 +201,12 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     );
     assert.deepStrictEqual(menos(despues.funciones.keys(), antes.funciones), []);
     const cambiadas = [...despues.funciones]
-      .filter(([f, d]) => antes.funciones.get(f) !== d)
+      .filter(([f, d]) => antes.funciones.get(f) !== d && !deLaListaCerrada(f))
       .map(([f]) => f);
-    assert.deepStrictEqual(cambiadas, ["nucleo.rol_de_puertas(p_esquema name)"]);
+    // rol_de_puertas también está en la lista, pero la cambia el retiro: se mira aparte.
+    assert.deepStrictEqual(cambiadas, []);
+    const ROL = "nucleo.rol_de_puertas(p_esquema name)";
+    assert.notStrictEqual(antes.funciones.get(ROL), despues.funciones.get(ROL));
   });
 
   it("el retiro quita solo el rol coddvisor_puertas_empleo", () => {
@@ -215,7 +229,8 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     // retirado. Las de la lista cerrada de la deriva nunca estuvieron en el ERP.
     const REGISTRO = "nucleo.tabla_registrada";
     for (const [t, n] of despues.filas) {
-      if (t !== REGISTRO) assert.strictEqual(n, antes.filas.get(t), t);
+      if (t !== REGISTRO)
+        assert.strictEqual(n + (FILAS_SOLO_EN_LA_PUBLICA[t] ?? 0), antes.filas.get(t), t);
     }
     const soloEnLaPublica = [...antes.registro].filter(
       (t) => deLaListaCerrada(t) && !despues.registro.has(t),

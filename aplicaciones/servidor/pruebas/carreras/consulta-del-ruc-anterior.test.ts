@@ -49,7 +49,7 @@ const lista = async () =>
     await t.b.dueno.begin(async (tx) => {
       await tx.unsafe("set local role coddvisor_padron");
       return tx.unsafe(
-        "select identificador from nucleo.padron_identificadores_con_negocio('PE') as identificador",
+        "select identificador from empleo.padron_identificadores_con_negocio('PE') as identificador",
       );
     })
   ).map((f) => f.identificador as string);

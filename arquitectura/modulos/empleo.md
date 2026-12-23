@@ -267,14 +267,18 @@ padrón es un dato personal (RNF-PRI-04).
 
 Desde R29 (22-dic-2026) la carga guarda además la razón social de las empresas
 que tienen negocio en Talento. Antes de leer el archivo pide esos RUC
-(`nucleo.padron_identificadores_con_negocio`) y al final escribe lo que leyó
-(`nucleo.padron_anotar_razones_sociales`), solo si el RUC sigue siendo el del
+(`empleo.padron_identificadores_con_negocio`) y al final escribe lo que leyó
+(`empleo.padron_anotar_razones_sociales`), solo si el RUC sigue siendo el del
 negocio. En la misma transacción, `empleo.padron_publicar_razones_sociales`
 la pone en los avisos a la vista o pausados, que la copian también al
 publicarse; los cerrados no se tocan. La de una persona natural es su nombre:
 su RUC no sale de la base y su nombre no se lee. Tampoco sale uno cuya última
 consulta dice que no existe (puede ser un documento mal puesto), ni se guarda
 el nombre de una línea cuyo estado no se entiende.
+
+Las tres puertas de la carga viven en empleo, que conoce las consultas del RUC.
+La empresa la escribe el núcleo (`nucleo.anotar_razon_social`), que no sabe de
+esas consultas.
 
 La carga toma solo las filas que cambian y las suelta con su commit. Salta la
 empresa que alguien está corrigiendo en ese momento, que se mira en la carga

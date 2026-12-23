@@ -78,7 +78,7 @@ begin
   -- El primer aviso de una empresa: su RUC y su razón social, para compararlos
   -- con el nombre que escribió (RF-TAL-06). De una persona natural, nunca: su
   -- RUC lleva su documento. Vale también con el RUC de baja.
-  if v_caso.motivo_de_entrada = 'primer_aviso' and nucleo.es_negocio_de_empresa(v_caso.negocio_id) then
+  if v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_negocio_de_empresa(v_caso.negocio_id) then
     select pg_catalog.jsonb_build_object('identificadorTributario', e.identificador_tributario,
         'razonSocial', e.razon_social, 'miradaEn', e.razon_social_mirada_en)
       into v_empresa
@@ -261,7 +261,7 @@ begin
   -- RF-TAL-06: nadie aprueba a una empresa sin haber podido comparar su nombre
   -- con su razón social. Basta que la carga la haya mirado: si no la pudo leer,
   -- el caso lo dice y el equipo la busca en la consulta del país.
-  if p_aprobar and v_caso.motivo_de_entrada = 'primer_aviso' and nucleo.es_negocio_de_empresa(v_caso.negocio_id)
+  if p_aprobar and v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_negocio_de_empresa(v_caso.negocio_id)
      and exists (select 1 from empleo.aviso a
                  join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
                  join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id

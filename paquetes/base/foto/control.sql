@@ -152,9 +152,6 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.correccion_del_identificado
 -- permisos de coddvisor_puertas_empleo sobre identificador_nuevo: SELECT
 -- permisos de coddvisor_puertas_empleo sobre negocio_id: SELECT
 -- permisos de coddvisor_puertas_empleo sobre op_id: SELECT
--- permisos de coddvisor_puertas_nucleo sobre corregido_en: SELECT
--- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
--- permisos de coddvisor_puertas_nucleo sobre negocio_id: SELECT
 
 -- tabla control.cuenta (clase control; seguridad por fila: no): La persona: una sola cuenta para todo Coddvisor. No guarda su identificador en el proveedor ni sus tokens. Es parte del núcleo: toda tabla puede apuntarle.
 create table control.cuenta (
@@ -1119,12 +1116,6 @@ CREATE TRIGGER inmutable BEFORE UPDATE ON control.verificacion_negocio FOR EACH 
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.verificacion_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.verificacion_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
--- permisos de coddvisor_puertas_nucleo sobre consultado_en: SELECT
--- permisos de coddvisor_puertas_nucleo sobre es_persona_natural: SELECT
--- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
--- permisos de coddvisor_puertas_nucleo sobre id: SELECT
--- permisos de coddvisor_puertas_nucleo sobre negocio_id: SELECT
--- permisos de coddvisor_puertas_nucleo sobre situacion: SELECT
 
 -- tabla control.visita_por_hora (clase control; seguridad por fila: no): Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (RF-TAL-24, R13). Solo suma: no guarda a quién, ni qué aviso, ni la hora exacta de una visita. La escribe empleo.anotar_visita y la lee empleo.cifras_de_talento.
 create table control.visita_por_hora (

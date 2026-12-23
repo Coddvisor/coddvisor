@@ -38,14 +38,8 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "cuenta los negocios de la cuenta contra una fila de identidad.regla, que es de las cuentas y vive en la base pública (regla 6 de 02); en la base del ERP nadie registra un negocio, y sigue con la versión sin tope",
   "control.correccion_del_identificador":
     "una tabla nueva de las cuentas nace en la base pública (regla 6 de 02); la base del ERP no corrige el identificador de nadie",
-  "nucleo.es_negocio_de_empresa":
-    "lee control.correccion_del_identificador, que solo existe en la base pública",
-  "nucleo.negocios_de_empresa":
-    "lee control.correccion_del_identificador, que solo existe en la base pública",
-  "nucleo.padron_identificadores_con_negocio":
-    "la razón social de las empresas la usa Talento; lee las consultas y las correcciones de la base pública",
-  "nucleo.padron_anotar_razones_sociales":
-    "la razón social de las empresas la usa Talento; lee las consultas y las correcciones de la base pública",
+  "nucleo.anotar_razon_social":
+    "la razón social del padrón la guarda la carga de Talento; en la base del ERP nadie la llama",
   "identidad.es_la_duena_principal":
     "la usa corregir el identificador, que solo existe en la base pública",
   "identidad.cambiar_identificador_tributario":

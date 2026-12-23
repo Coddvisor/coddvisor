@@ -10,15 +10,18 @@
 -- corrección hecha mientras corría la carga gana. Lo que ya no calza se salta
 -- sin fallar: un negocio no detiene el padrón de todos.
 --
+-- Las dos viven en empleo, que es quien conoce las consultas del identificador.
+-- El núcleo solo guarda la razón social de una empresa suya: no conoce a los
+-- módulos (05-modulos, regla 4).
+--
 -- Errores propios: ninguno. Usa 22023.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
-grant select (id, negocio_id, consultado_en, situacion, es_persona_natural, estado) on control.verificacion_negocio to coddvisor_puertas_nucleo;
-grant select (negocio_id, corregido_en, estado) on control.correccion_del_identificador to coddvisor_puertas_nucleo;
+grant usage on schema empleo to coddvisor_padron;
 
-create function nucleo.es_negocio_de_empresa(p_negocio uuid)
+create function empleo.es_negocio_de_empresa(p_negocio uuid)
  returns boolean
  language sql
  stable
@@ -28,15 +31,14 @@ as $function$
     select not v.es_persona_natural
       from control.verificacion_negocio v
      where v.negocio_id = p_negocio and v.estado = 'activo'
-       and v.consultado_en > coalesce((select max(c.corregido_en) from control.correccion_del_identificador c
-                                        where c.negocio_id = p_negocio and c.estado = 'activo'), '-infinity'::timestamptz)
+       and v.consultado_en > empleo.ultima_correccion_del_identificador(p_negocio)
      order by v.consultado_en desc, v.id desc limit 1), false)
 $function$;
-comment on function nucleo.es_negocio_de_empresa(uuid) is 'Si la última consulta del identificador del negocio, posterior a su última corrección, dice que no es de una persona natural. Sin una consulta así, no se sabe y responde que no. No mira si está activo y habido.';
-revoke execute on function nucleo.es_negocio_de_empresa(uuid) from public;
-grant execute on function nucleo.es_negocio_de_empresa(uuid) to coddvisor_puertas_nucleo;
+comment on function empleo.es_negocio_de_empresa(uuid) is 'Si la última consulta del identificador del negocio, posterior a su última corrección, dice que no es de una persona natural. Sin una consulta así, no se sabe y responde que no. No mira si está activo y habido.';
+revoke execute on function empleo.es_negocio_de_empresa(uuid) from public;
+grant execute on function empleo.es_negocio_de_empresa(uuid) to coddvisor_puertas_empleo;
 
-create function nucleo.negocios_de_empresa()
+create function empleo.negocios_de_empresa()
  returns setof uuid
  language plpgsql
  stable
@@ -49,7 +51,7 @@ begin
   -- consulta por negocio y por día, y leerlo entero crecería sin fin.
   select v.negocio_id into v_negocio from control.verificacion_negocio v order by v.negocio_id limit 1;
   while v_negocio is not null loop
-    if nucleo.es_negocio_de_empresa(v_negocio) then
+    if empleo.es_negocio_de_empresa(v_negocio) then
       return next v_negocio;
     end if;
     select (select v.negocio_id from control.verificacion_negocio v
@@ -57,11 +59,11 @@ begin
   end loop;
 end
 $function$;
-comment on function nucleo.negocios_de_empresa() is 'Los negocios que nucleo.es_negocio_de_empresa dice que sí, en orden.';
-revoke execute on function nucleo.negocios_de_empresa() from public;
-grant execute on function nucleo.negocios_de_empresa() to coddvisor_puertas_nucleo;
+comment on function empleo.negocios_de_empresa() is 'Los negocios que empleo.es_negocio_de_empresa dice que sí, en orden.';
+revoke execute on function empleo.negocios_de_empresa() from public;
+grant execute on function empleo.negocios_de_empresa() to coddvisor_puertas_empleo;
 
-create function nucleo.padron_identificadores_con_negocio(p_pais text)
+create function empleo.padron_identificadores_con_negocio(p_pais text)
  returns setof text
  language plpgsql
  security definer
@@ -70,7 +72,7 @@ as $function$
 declare
   v_negocio uuid;
 begin
-  for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) loop
+  for v_negocio in select n.id from empleo.negocios_de_empresa() n(id) loop
     perform nucleo.firmar_contexto(v_negocio, null);
     return query
       select e.identificador_tributario
@@ -78,7 +80,7 @@ begin
        where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais
          -- Otra vez, con la misma foto que el identificador: si lo corrigen a uno
          -- de persona natural mientras se arma la lista, ese no sale.
-         and nucleo.es_negocio_de_empresa(e.tenant_id)
+         and empleo.es_negocio_de_empresa(e.tenant_id)
          -- Uno que no existe puede ser un documento mal puesto, guardado antes de
          -- que se revisara al registrar. Tampoco tiene razón social que buscar.
          and 'no_existe' is distinct from (
@@ -89,11 +91,34 @@ begin
   perform nucleo.firmar_contexto(null, null);
 end
 $function$;
-comment on function nucleo.padron_identificadores_con_negocio(text) is 'Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar o cuya última consulta dice que no existe.';
-select nucleo.preparar_puerta('nucleo.padron_identificadores_con_negocio(text)');
-grant execute on function nucleo.padron_identificadores_con_negocio(text) to coddvisor_padron;
+comment on function empleo.padron_identificadores_con_negocio(text) is 'Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar o cuya última consulta dice que no existe.';
+select nucleo.preparar_puerta('empleo.padron_identificadores_con_negocio(text)');
+grant execute on function empleo.padron_identificadores_con_negocio(text) to coddvisor_padron;
 
-create function nucleo.padron_anotar_razones_sociales(p_pais text, p_identificadores text[], p_razones text[])
+create function nucleo.anotar_razon_social(p_empresa uuid, p_identificador text, p_razon text)
+ returns boolean
+ language plpgsql
+ security definer
+ set search_path = pg_catalog, pg_temp
+as $function$
+begin
+  -- Si alguien está cambiando la empresa la salta: la corrección gana, y
+  -- esperarla con otras filas ya tomadas podría trabar las dos y perder el
+  -- padrón del día. Le toca en la carga siguiente.
+  update nucleo.empresa set razon_social = p_razon, razon_social_mirada_en = pg_catalog.now()
+    where tenant_id = nucleo.tenant_actual() and id = (
+      select e.id from nucleo.empresa e
+       where e.tenant_id = nucleo.tenant_actual() and e.id = p_empresa and e.estado = 'activo'
+         and e.identificador_tributario = p_identificador
+       for no key update skip locked);
+  return found;
+end
+$function$;
+comment on function nucleo.anotar_razon_social(uuid, text, text) is 'Guarda la razón social de una empresa del negocio abierto y cuándo se miró; null es que se buscó y no se pudo leer. Solo si su identificador sigue siendo ese y nadie la está cambiando: si no, dice que no. De quién es el identificador lo revisa quien la llama.';
+select nucleo.preparar_puerta('nucleo.anotar_razon_social(uuid, text, text)');
+grant execute on function nucleo.anotar_razon_social(uuid, text, text) to coddvisor_puertas_empleo;
+
+create function empleo.padron_anotar_razones_sociales(p_pais text, p_identificadores text[], p_razones text[])
  returns setof text
  language plpgsql
  security definer
@@ -112,7 +137,7 @@ begin
     raise exception 'Cada identificador va con su razón social, o con null' using errcode = '22023';
   end if;
   v_leidas := pg_catalog.jsonb_object(p_identificadores, p_razones);
-  for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) order by n.id loop
+  for v_negocio in select n.id from empleo.negocios_de_empresa() n(id) order by n.id loop
     perform nucleo.firmar_contexto(v_negocio, null);
     -- La consulta no lleva el mapa: PostgreSQL lo copiaría entero por cada
     -- negocio. Se busca en él fuera de ella.
@@ -124,16 +149,7 @@ begin
       continue when not (v_leidas ? v_empresa.identificador_tributario);
       v_razon := nullif(pg_catalog.btrim(v_leidas ->> v_empresa.identificador_tributario), '');
       continue when v_empresa.razon_social_mirada_en is not null and v_empresa.razon_social is not distinct from v_razon;
-      -- Solo toma la fila que va a cambiar, y si alguien la está corrigiendo la
-      -- salta: la corrección gana, y esperarla con otras filas ya tomadas podría
-      -- trabar las dos y perder el padrón del día. Le toca en la carga siguiente.
-      update nucleo.empresa set razon_social = v_razon, razon_social_mirada_en = pg_catalog.now()
-        where tenant_id = v_negocio and id = (
-          select x.id from nucleo.empresa x
-           where x.tenant_id = v_negocio and x.id = v_empresa.id and x.estado = 'activo'
-             and x.identificador_tributario = v_empresa.identificador_tributario
-           for no key update skip locked);
-      if found then
+      if nucleo.anotar_razon_social(v_empresa.id, v_empresa.identificador_tributario, v_razon) then
         return next v_empresa.identificador_tributario;
       end if;
     end loop;
@@ -141,6 +157,6 @@ begin
   perform nucleo.firmar_contexto(null, null);
 end
 $function$;
-comment on function nucleo.padron_anotar_razones_sociales(text, text[], text[]) is 'Guarda la razón social que la carga del padrón leyó de cada identificador, y cuándo se miró; null es que la buscó y no la pudo leer. Escribe solo si el identificador sigue siendo el de un negocio activo de empresa y si algo cambia, y salta la empresa que otro está cambiando. Devuelve los identificadores que cambió.';
-select nucleo.preparar_puerta('nucleo.padron_anotar_razones_sociales(text, text[], text[])');
-grant execute on function nucleo.padron_anotar_razones_sociales(text, text[], text[]) to coddvisor_padron;
+comment on function empleo.padron_anotar_razones_sociales(text, text[], text[]) is 'Guarda la razón social que la carga del padrón leyó de cada identificador, y cuándo se miró; null es que la buscó y no la pudo leer. Escribe solo si el identificador sigue siendo el de un negocio activo de empresa y si algo cambia, y salta la empresa que otro está cambiando. Devuelve los identificadores que cambió.';
+select nucleo.preparar_puerta('empleo.padron_anotar_razones_sociales(text, text[], text[])');
+grant execute on function empleo.padron_anotar_razones_sociales(text, text[], text[]) to coddvisor_padron;

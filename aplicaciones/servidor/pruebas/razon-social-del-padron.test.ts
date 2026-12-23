@@ -78,7 +78,7 @@ const comoLaCarga = (sql: string, params: unknown[] = []) =>
 const lista = async () =>
   (
     (await comoLaCarga(
-      "select identificador from nucleo.padron_identificadores_con_negocio('PE') as identificador",
+      "select identificador from empleo.padron_identificadores_con_negocio('PE') as identificador",
     )) as { identificador: string }[]
   ).map((f) => f.identificador);
 
@@ -172,7 +172,7 @@ describe("RF-TAL-04: la carga del padrón trae la razón social de las empresas 
     const sinConsultar = await negocio(e);
 
     await comoLaCarga(
-      "select nucleo.padron_anotar_razones_sociales('PE', $1::text[], $2::text[])",
+      "select empleo.padron_anotar_razones_sociales('PE', $1::text[], $2::text[])",
       [
         [persona.ruc, sinConsultar.ruc],
         ["NOMBRE INVENTADO", "OTRO INVENTADO"],
