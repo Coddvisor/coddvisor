@@ -5,7 +5,7 @@ Fecha: 2026-12-22
 
 Dos solicitudes: la primera, el servidor y el cliente, sin nada nuevo a la
 vista; la segunda, la maqueta y las pantallas. Ninguna empieza hasta que el
-plan tenga la aprobación que le falta y esté en `main`.
+plan, aprobado el 23-dic-2026, esté en `main`.
 
 ## Solicitud 1: el servidor y el cliente
 

@@ -2,12 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-22
-
-> Aprobó: pendiente. FA aprobó la especificación el 22-dic-2026; este plan
-> todavía no tiene sus iniciales. Las decisiones de abajo son
-> recomendaciones. Cuando se aprueben, la sesión que reciba la respuesta
-> escribe la línea «Aprobó: XX, AAAA-MM-DD» en la cabecera y quita este
-> párrafo. Hasta entonces no se escribe código.
+Aprobó: FA, 2026-12-23
 
 ## Lo que hay hoy
 
