@@ -20,6 +20,7 @@ cambia, y nada baja al teléfono.
 | `control.cambio_del_equipo`, un libro: qué, quién, a quién, rol de antes y de después, y el nombre por su id | La misma | RF-TAL-52, RF-TAL-25 |
 | `control.envio_de_correo`, la bandeja: motivo, invitación, número de envío, situación, intentos y próximo intento. Sin el correo ni el enlace | La misma | RF-TAL-52 |
 | Los valores: días que vale (7), invitaciones por día (10), filas de cada lista (10 y 20), y la parte `sumar_al_equipo`, que nace sin ningún rol | La misma | RF-TAL-52 |
+| El permiso para que nazca la cuenta del correo invitado, en `control.alta_permitida`, solo mientras la invitación vale. Al cancelar, vencer u olvidar se queda sin el correo | La misma | RF-TAL-52 |
 | Las puertas de invitar, reenviar, cancelar, ver y aceptar; las de nombre, rol, quitar y devolver; las tres listas, y la que vence y vacía | La misma, esquema `identidad` | RF-TAL-52 |
 | `paquetes/correo`, nuevo: el puerto, Resend, un correo falso para las pruebas, el apagado y `PlantillaDeCorreo` | `paquetes/correo/` | RF-TAL-52, RNF-USA-01 |
 | Los trabajos `enviar_correos` y `cuidar_el_equipo` | `modulos/identidad/servidor/`, `aplicaciones/servidor/src/{trabajos,programar-trabajos}.ts` | RF-TAL-52 |
@@ -54,8 +55,9 @@ cuenta, y no podría entrar a leerlo.
    si: se restaura una copia vieja. Un cambio posterior a ella deja a la persona
    sin acceso, y se le devuelve a mano.
 3. **Nace apagada porque ningún rol tiene la parte `sumar_al_equipo`.** Se
-   decidió: invitar, reenviar y devolver la piden; encender es una fila con
-   fecha. Ver, corregir nombres, cambiar roles y quitar ya funcionan. Se
+   decidió: invitar, reenviar, cambiar un rol y devolver la piden; encender es una
+   fila con fecha. Ver, corregir nombres y quitar ya funcionan. Cambiar un rol
+   también espera, porque daría «Administra» antes de cerrar el hueco. Se
    descartó: un valor en 0, que la base no admite; y una variable del servidor,
    que no frena a quien llama a la base. Se rompe si: alguien la enciende antes
    de tiempo. Una prueba exige que ningún rol la tenga hasta la cuarta solicitud.
@@ -66,8 +68,9 @@ cuenta, y no podría entrar a leerlo.
    base y en las copias. Se rompe si: cambia el secreto de la base. Entonces se
    envían otra vez las pendientes.
 5. **El correo se anota en la bandeja y un reloj la mira cada minuto.** Se
-   decidió: invitar lo anota en su misma transacción, y sale en dos o tres
-   minutos [HIPÓTESIS]. Al invitar, la pantalla dice si el correo está apagado; la
+   decidió: invitar lo anota en su misma transacción. La función de los trabajos
+   pasa de despertar cada cinco minutos a cada minuto, solo si hay pendientes, y
+   el correo sale en dos o tres minutos [HIPÓTESIS]. Al invitar, la pantalla dice si el correo está apagado; la
    lista dice después si salió. Se descartó: mandarlo dentro del pedido, porque si
    se corta se pierde o sale doble; darle al servidor permiso sobre la cola; y
    mandarlo desde la base como hace el sitio, porque no reintenta. Se rompe si:
@@ -105,8 +108,8 @@ cuenta, y no podría entrar a leerlo.
     que explicar. Se rompe si: le roban la cuenta a quien administra: puede sumar
     a un cómplice con todo. Lo frenan el código, el tope, el historial y el piso.
 12. **Los correos salen de un subdominio propio de Talento** (FA, 23-dic-2026).
-    Se decidió: con su propio equipo de Resend. Se descartó: `avisos@coddvisor.com`,
-    que comparte el tope y la reputación con el sitio. Se rompe si: nadie agrega
+    Se decidió: con su propio equipo de Resend. Se descartó: la dirección del
+    sitio, que comparte el tope y la reputación con el sitio. Se rompe si: nadie agrega
     los registros al dominio. No sale ningún correo y se usa el enlace.
 13. **A quien es del equipo no se le olvida hasta quitarle el acceso** (FA,
     23-dic-2026). Se decidió: queda como hoy. Se descartó: que salga solo al
@@ -123,8 +126,8 @@ cuenta, y no podría entrar a leerlo.
 |---|---|---|
 | S1 | La base y el primer administrador | Un administrador del repositorio nombra a quien administra |
 | S2 | El correo y las rutas | Nada a la vista: se prueba sola |
-| S3 | Las pantallas | La lista, el historial, corregir nombres, cambiar roles y quitar |
-| S4 | Encender | Invitar y devolver el acceso. Espera la primera entrega de «Estrenar el segundo paso» en `main` |
+| S3 | Las pantallas | La lista, el historial y corregir nombres. Quitar sirve para quien entró por un pedido: hoy todos son del piso, que no se mueve desde aquí |
+| S4 | Encender | Invitar, cambiar roles y devolver el acceso. Espera la primera entrega de «Estrenar el segundo paso» en `main` |
 
 ## Pruebas
 
@@ -145,7 +148,9 @@ Cada una nombra RF-TAL-52. «Base» es `paquetes/base/pruebas/`; «Servidor»,
 | Corregir un nombre, también el propio | Base `equipo-administrar`, Web `equipo-de-coddvisor` |
 | Un código que falta o ya se usó | Base `equipo-invitar` y `equipo-administrar`, Servidor `equipo-personas` |
 | Quitar con el panel abierto | Servidor `equipo-personas` |
-| Devolver: el mismo rol, sin invitación | Base `equipo-administrar` |
+| Devolver: el mismo rol, sin invitación, y entra cuando confirman su app | Base `equipo-administrar`, Servidor `equipo-encendido` (S4) |
+| Quien no tiene cuenta entra con su invitación; vencida, no | Base `equipo-aceptar`, Servidor `equipo-invitacion` |
+| Al restaurar una copia, las pendientes se cancelan | Base `equipo-vaciar` |
 | Uno mismo y el piso: la base lo impide | Base `equipo-administrar`, escribiendo directo |
 | Quien revisa o ve cifras no pide la lista ni invita | Servidor `equipo-personas` |
 | El tope, con desde cuándo | Base `equipo-invitar`, Carreras `equipo-a-la-vez` |
@@ -174,6 +179,9 @@ no se suma a nadie.
   correo se compara exacto y no podrá aceptar. La pantalla lo advierte antes.
 - **Quien acaba de entrar como administrador** espera 48 horas para invitar, si
   «Estrenar el segundo paso» queda con ese plazo.
+- **Se restaura una copia:** las invitaciones pendientes se cancelan, como manda
+  RF-TAL-16. R21 las cancela negocio por negocio y no vería estas: T15 le da la
+  función, y su flujo la llama.
 - **Sin internet:** todo es en línea. La invitación sigue esperando.
 - **Una persona que nunca usó algo así:** el correo dice quién invita, para qué y
   hasta cuándo, con un solo botón.
@@ -181,9 +189,9 @@ no se suma a nadie.
   ronda empiezan en `20270118`, sus errores van de CV350 a CV359, y la que se una
   segunda rehace los sellos y las fotos.
 - **Lo que se supone y se comprueba al construir:** que el reloj de la base puede
-  llamar a la función que mira la bandeja (T26); que el plan de Resend admite un
+  llamar a la función que mira la bandeja (T27); que el plan de Resend admite un
   equipo aparte con su dominio (lo confirma quien lo contrate), y que Resend
-  rechaza la misma llave con otro contenido (T20).
+  rechaza la misma llave con otro contenido (T21).
 
 ## Qué no cambia
 

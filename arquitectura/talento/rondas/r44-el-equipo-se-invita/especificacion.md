@@ -86,6 +86,8 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
      lo dice.
    - Tener el enlace no alcanza para entrar: lo que manda es el correo
      invitado.
+   - Si Lucía no tiene cuenta en Talento, la invitación le permite crearla
+     mientras vale, también si Talento sigue abierto solo a invitados.
 3. **Lucía entra.** Abre el enlace y entra con el Google de ese correo. Prepara
    su propia app de códigos en su propio celular y acepta. Si ya tiene una,
    escribe su código.
@@ -126,7 +128,8 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
      abierto. Su cuenta sigue: si busca trabajo o tiene un negocio en Talento,
      eso no cambia. No se borra nada.
    - **Devolver el acceso** la deja con el rol que tenía. No pide otra
-     invitación.
+     invitación, pero otra persona que administra confirma su app otra vez, como
+     pide «Estrenar el segundo paso». Cambiar el rol no lo pide.
    - **Cancelar una invitación** la deja sin efecto, también si el correo ya
      llegó.
    - Invitar, dar un rol y devolver el acceso piden un código nuevo de la app.
@@ -149,7 +152,7 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
    amplía para que un administrador del repositorio nombre a la primera persona
    que administra. Desde ahí, las demás entran por invitación.
 
-9. **Nace apagada.** Invitar se enciende cuando esté la primera entrega de
+9. **Nace apagada.** Invitar, cambiar un rol y devolver el acceso se encienden cuando esté la primera entrega de
    «Estrenar el segundo paso», que impide anotar la app de otra persona con su
    sesión abierta. Encenderla es un dato, no un cambio del programa.
 
@@ -166,6 +169,8 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
 - **La persona pide que olviden su cuenta** (RF-TAL-16): como hoy, mientras sea
   del equipo no se hace. Quien administra le quita el acceso y después se olvida;
   sus anotaciones quedan sin su nombre.
+- **Se restaura una copia de la base:** las invitaciones que estaban pendientes
+  quedan canceladas, y se invita otra vez.
 - **Dos toques seguidos en «Invitar»:** queda una sola invitación.
 - **Lucía acepta en el momento en que Marta la cancela:** vale una de las dos,
   entera.
@@ -200,7 +205,7 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
 - «Dar acceso por invitación» y «Acceso entre sistemas»: qué piezas llegan ya
   hechas por esta ronda.
 - `prototipos/talento-rediseno/`: la pantalla nueva se dibuja primero en la
-  maqueta, al construir (T34).
+  maqueta, al construir (T35).
 
 ## Fuera de alcance
 
@@ -284,5 +289,10 @@ Ninguna.
   sistema de hoy lo impide.
 - Quien recibe «Administra» por invitación, ¿decide también los reclamos de un RUC
   y los accesos al sistema? Sí, un solo rol. FA, 2026-12-23.
+- Una revisión independiente halló, antes de abrir la solicitud del plan
+  (2026-12-23): que la invitación tiene que permitir crear la cuenta; que devolver
+  el acceso también pide confirmar la app; que cambiar un rol debe esperar al
+  encendido, y que restaurar una copia cancela las pendientes. Se corrigió aquí,
+  en el plan, en las tareas y en RF-TAL-52.
 - La ronda se llamó R41 y su requerimiento RF-TAL-49 por unas horas: otra
   solicitud abierta ya los usaba.

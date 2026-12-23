@@ -408,8 +408,9 @@ primero cuando se pasa un negocio (RF-TAL-38); no borra ninguno anterior.
 Ola: 5
 
 **La regla.** El primer aviso de cada negocio no sale al público sin la
-revisión del equipo de Coddvisor. Lo leen la fundadora y un administrador del
-repositorio, con un rol del equipo que no es de ningún negocio y con segundo
+revisión del equipo de Coddvisor. Lo leen la fundadora, un administrador del
+repositorio y quien ellos sumen con el rol de revisar o de administrar
+(RF-TAL-52), con un rol del equipo que no es de ningún negocio y con segundo
 paso obligatorio. Cada lectura del equipo queda anotada, con quién, cuándo y
 por qué puerta. El equipo no ve postulaciones, salvo las de un aviso
 reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
@@ -2741,30 +2742,34 @@ persona por su correo, con su nombre y uno de los roles de RF-TAL-25. A la
 persona le llega un correo, y quien invita ve además el enlace una vez, para
 mandarlo por otro medio. La invitación vale por un plazo y una sola vez, y solo
 la acepta quien entra con la cuenta de ese correo: el enlace solo no alcanza, y
-a quien lo abre con otra no se le dice cuál se invitó. Para aceptar, la persona
-prepara su propia app de códigos o escribe su código, si ya la tiene. Un correo
-tiene una sola invitación pendiente. Quien administra puede enviarla otra vez,
-con un enlace nuevo que anula el anterior, o cancelarla; cambiar el nombre que se
-muestra y el rol de una persona, y quitarle o devolverle el acceso.
-Invitar, dar un rol y devolver el acceso piden un código nuevo de la app; quitar
-y cancelar, no. Lo que se quita deja de valer en el pedido siguiente. Quitar el
-acceso no toca la cuenta de la persona ni lo que tenga en Talento por su lado, y
-no borra nada. Nadie se cambia el rol ni se quita a sí mismo, y el piso fijo de
-RF-TAL-06 no se mueve desde aquí. Hay un tope de invitaciones por día. Si el
-correo no sale, la invitación queda hecha y la pantalla lo dice. Cada invitación
-y cada cambio quedan anotados con quién, a quién, qué y cuándo. Antes del primer
-correo, el servicio que lo manda está en la lista de quién recibe datos
-(RNF-PRI-03) y en el inventario (RNF-PRI-06). Aceptar no abre el panel hasta que
-otra persona que administra confirme la app (RF-NEG-15), y nadie puede invitar
-mientras esa confirmación no exista. El correo y el nombre de quien no aceptó se
-vacían al vencer o cancelar su invitación. (Escrito el 23-dic-2026 con R44,
-aprobado por FA ese día.)
+a quien lo abre con otra no se le dice cuál se invitó. Mientras vale, permite
+crear la cuenta de ese correo, también con Talento abierto solo a invitados.
+Para aceptar, la persona prepara su propia app de códigos o escribe su código,
+si ya la tiene. Un correo tiene una sola invitación pendiente. Quien administra
+puede enviarla otra vez, con un enlace nuevo que anula el anterior, o
+cancelarla; cambiar el nombre que se muestra y el rol de una persona, y quitarle
+o devolverle el acceso. Invitar, dar un rol y devolver el acceso piden un código
+nuevo de la app; quitar y cancelar, no. Lo que se quita deja de valer en el
+pedido siguiente. Quitar el acceso no toca la cuenta de la persona ni lo que
+tenga en Talento por su lado, y no borra nada. Nadie se cambia el rol ni se
+quita a sí mismo, y el piso fijo de RF-TAL-06 no se mueve desde aquí. Hay un
+tope de invitaciones por día. Si el correo no sale, la invitación queda hecha y
+la pantalla lo dice. Cada invitación y cada cambio quedan anotados con quién, a
+quién, qué y cuándo. Antes del primer correo, el servicio que lo manda está en
+la lista de quién recibe datos (RNF-PRI-03) y en el inventario (RNF-PRI-06).
+Aceptar no abre el panel hasta que otra persona que administra confirme la app
+(RF-NEG-15), y nadie puede invitar, cambiar un rol ni devolver un acceso
+mientras esa confirmación no exista. A quien se le devuelve el acceso se le
+confirma la app otra vez; a quien se le cambia el rol, no. Al restaurar una
+copia, las invitaciones pendientes se cancelan. El correo y el nombre de quien
+no aceptó se vacían al vencer o cancelar su invitación. (Escrito el 23-dic-2026
+con R44, aprobado por FA ese día.)
 
 **De fábrica.** La invitación vale 7 días y el tope es de 10 por día, contando
-las que se envían otra vez. Las personas y las invitaciones se ven de 10 en 10, y el
-historial de 20 en 20. Lo anotado guarda el quién por 2 años, como en RF-TAL-25.
-Un rol se ofrece solo si tiene una pantalla que ver. Los números son datos, y los
-textos están en el catálogo.
+las que se envían otra vez. Las personas y las invitaciones se ven de 10 en 10,
+y el historial de 20 en 20. Lo anotado guarda el quién por 2 años, como en
+RF-TAL-25. Un rol se ofrece solo si tiene una pantalla que ver. Los números son
+datos, y los textos están en el catálogo.
 
 **Casos que cubre su prueba:**
 
@@ -2774,7 +2779,8 @@ textos están en el catálogo.
   y aceptó, cuando otra persona que administra confirma su app, entonces ve lo
   que su rol deja, y nada más; antes de eso no ve nada del panel.
 - Dado que la confirmación de la app no existe todavía, cuando alguien invita,
-  también sin la pantalla, entonces se rechaza.
+  cambia un rol o devuelve un acceso, también sin la pantalla, entonces se
+  rechaza.
 - Dado una invitación que venció o se canceló, entonces ya no guarda el correo
   ni el nombre de la persona.
 - Dado alguien que abre el enlace con otra cuenta, entonces no entra y no lee
@@ -2792,7 +2798,12 @@ textos están en el catálogo.
 - Dado una persona del equipo con el panel abierto, cuando le quitan el acceso,
   entonces su pedido siguiente no recibe nada, y su cuenta sigue como estaba.
 - Dado una persona a la que se le quitó el acceso, cuando se lo devuelven,
-  entonces entra con el rol que tenía, sin otra invitación.
+  entonces conserva el rol que tenía, sin otra invitación, y entra cuando otra
+  persona confirma su app.
+- Dado una persona invitada sin cuenta en Talento, cuando entra con el Google de
+  ese correo, entonces su cuenta nace; con la invitación vencida o cancelada, no.
+- Dado una invitación pendiente en una copia, cuando se restaura, entonces queda
+  cancelada y su enlace ya no sirve.
 - Dado quien administra, cuando intenta cambiarse el rol, quitarse o mover a
   alguien del piso fijo, entonces la base lo impide, aunque el programa lo
   intente.

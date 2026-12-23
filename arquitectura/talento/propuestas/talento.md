@@ -831,7 +831,10 @@ con su recomendación (la ronda que lo construye:
    - Se descartó administrarla desde el panel, como en el sitio: el equipo
      puede ver datos de personas, y cambiar quién entra pide una revisión.
    - Se rompe si el equipo crece tanto que cada cambio por solicitud frena el
-     trabajo. Entonces se cambia RF-TAL-06, a la vista.
+     trabajo. Entonces se cambia RF-TAL-06, a la vista. (Cambio del 23-dic-2026,
+     aprobado por FA: pasó. Un aviso esperaba a la única persona que podía
+     aprobarlo. R44 deja administrar la lista desde el panel, con invitación,
+     `../rondas/r44-el-equipo-se-invita/`; el piso fijo sigue por el flujo.)
 4. **El plazo de la Ficha RUC no se alarga.** (Sin efecto desde el
    11-dic-2026: la Ficha es opcional y no hay plazo.) Es parejo para todos: el
    negocio sigue el aviso del plazo y sus avisos vuelven apenas llega la
