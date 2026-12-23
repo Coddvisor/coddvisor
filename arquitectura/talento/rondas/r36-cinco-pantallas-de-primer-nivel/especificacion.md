@@ -1,4 +1,4 @@
-# R32 Cinco pantallas de primer nivel
+# R36 Cinco pantallas de primer nivel
 
 Autor: FA
 Fecha: 2026-12-22
@@ -36,7 +36,7 @@ ordena cada una de las cinco pantallas. No cambia lo que hace: ninguna regla
 de Talento cambia, y el servidor entrega lo mismo que hoy.
 
 Las decisiones y su porqué: `../../propuestas/talento.md`, «Lo que se decidió
-el 22 de diciembre de 2026: cinco pantallas de primer nivel (R32)».
+el 22 de diciembre de 2026: cinco pantallas de primer nivel (R36)».
 
 ## Quién lo usa
 
@@ -186,7 +186,9 @@ Ninguna.
 - ¿Tiene que estar antes de abrir Talento al público? No frena la apertura:
   entra por partes. Se paga que las primeras personas puedan ver el diseño de
   hoy unas semanas. FA, 2026-12-22.
-- ¿Qué número lleva? 32, el siguiente libre. FA, 2026-12-22.
+- ¿Qué número lleva? Se eligió el 32, el siguiente libre al empezar. Ese
+  mismo día otra ronda lo tomó en `main` y esta pasó a ser la 36. FA,
+  2026-12-22.
 - ¿Qué queda en la computadora en «Quienes postulan»: la lista y la ficha
   lado a lado de R12 o la tabla del lienzo? Las dos: la lista toma el dibujo
   del lienzo y, cuando R12 traiga la ficha al lado (T70 a T73), la tabla se
@@ -212,3 +214,10 @@ Ninguna.
     lienzo, que lleva un segundo botón ámbar.
 - «Trabajos publicados» ya está en el catálogo de textos: ese punto de la
   sección 3 ya se cumple.
+- Lo que `main` trajo el mismo 22-dic-2026, mientras se escribía este plan:
+  Mi cuenta se alineó dos veces con la maqueta del 7-dic (la columna y «Cómo
+  entra»); R33, la portada en Mis avisos, quedó en pausa porque la maqueta la
+  dibuja sin portada; y R35 suma a Mi cuenta la tarjeta «Apariencia», antes
+  de «Olvidar mis datos de Talento». Esta ronda cambia la maqueta a
+  propósito (sección 5) y conserva la tarjeta de R35 donde esté. Quien une
+  el plan confirma que las cinco pantallas dejan la maqueta del 7-dic.

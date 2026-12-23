@@ -1,10 +1,10 @@
-# R32 Cinco pantallas de primer nivel: las tareas
+# R36 Cinco pantallas de primer nivel: las tareas
 
 Autor: FA
 Fecha: 2026-12-22
 
 Cinco solicitudes: S1 (T1 a T3), S2 (T4 a T9), S3 (T10 a T12), S4 (T13 a
-T15, después de la solicitud #654) y S5 (T16 a T18). S1 y S2 pueden ir a la
+T15) y S5 (T16 a T18, después de la solicitud #665 de R12). S1 y S2 pueden ir a la
 vez.
 
 - [ ] T1 EX-18, EX-29, la guía de marca y las skills `design-taste-frontend`
@@ -39,7 +39,8 @@ vez.
 - [ ] T10 `cinco-pantallas.e2e.ts`, como falla esperada por pantalla.
   Necesita: T9. Cumple: EX-10, EX-18.
   Hecho cuando: cada pantalla falla por el armado de hoy y por nada más.
-- [ ] T11 Mi cuenta, sin negocio y con negocio. Necesita: T8, T10.
+- [ ] T11 Mi cuenta, sin negocio y con negocio, con la tarjeta «Apariencia»
+  de R35 si ya llegó. Necesita: T8, T10.
   Cumple: EX-10, EX-18.
   Hecho cuando: sus casos de T10 pasan, y olvidar y salir siguen pasando en
   `recorrido.e2e.ts`.

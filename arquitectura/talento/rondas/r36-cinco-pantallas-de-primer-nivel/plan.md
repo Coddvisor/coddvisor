@@ -1,4 +1,4 @@
-# R32 Cinco pantallas de primer nivel: el plan
+# R36 Cinco pantallas de primer nivel: el plan
 
 Autor: FA
 Fecha: 2026-12-22
@@ -112,7 +112,7 @@ pierde casos:
 - **Dos personas sobre lo mismo.** La solicitud #654 (R12, T64 a T68) cambia
   la tarjeta del aviso y la barra de acción: S4 sale después de ella y
   conserva lo suyo. R12 T69 a T72 y T80 reescriben la lista de
-  `postulaciones.tsx`: R32 toca solo la lista y deja el enlace a la ficha.
+  `postulaciones.tsx`: R36 toca solo la lista y deja el enlace a la ficha.
   R20 T7 cambia el campo Distrito del registro, que la vista previa lee: la
   que llegue segunda se rehace encima. R31 pone filtros sobre la lista del
   Inicio: caben arriba de las tarjetas.

@@ -2712,14 +2712,14 @@ Los casos: RF-TAL-16, RF-TAL-31 y RF-TAL-32.
    a la fundadora, el aviso que el equipo retiró después de la copia, que no
    quita datos ya dados.
 
-## Lo que se decidió el 22 de diciembre de 2026: cinco pantallas de primer nivel (R32)
+## Lo que se decidió el 22 de diciembre de 2026: cinco pantallas de primer nivel (R36)
 
 El 21-dic-2026 se dibujó cómo deberían verse cinco pantallas de la web real
 (Mi cuenta, Inicio, Ficha del trabajo, Quienes postulan y Registre su
 negocio): el lienzo «Talento: antes y después». El 22-dic-2026 FA pidió
 construirlo y decidió:
 
-1. **Va en su propia ronda, R32, encima de R12.** R12 termina como está. Se
+1. **Va en su propia ronda, R36, encima de R12.** R12 termina como está. Se
    descartó cambiar R12: obliga a rehacer su plan y frena lo que está en
    curso. Se paga tocar dos veces algunas pantallas.
 2. **Entran las cinco pantallas del lienzo y sus piezas comunes** (la portada
@@ -2728,7 +2728,7 @@ construirlo y decidió:
 3. **No frena la apertura.** El diseño entra por partes. Se paga que las
    primeras personas puedan ver el diseño de hoy unas semanas.
 
-El plan: `../rondas/r32-cinco-pantallas-de-primer-nivel/`.
+El plan: `../rondas/r36-cinco-pantallas-de-primer-nivel/`.
 
 Al planear, el mismo día, FA decidió tres puntos más, que cambian lo que R12
 dejó o tiene pendiente:
