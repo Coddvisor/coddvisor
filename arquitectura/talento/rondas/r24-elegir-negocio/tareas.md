@@ -75,10 +75,11 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   Necesita: T3, T7. Cumple: RF-TAL-02.
   Hecho cuando: el documento y el comentario dicen lo que hace el código.
   (hecha por FA, 2026-12-23)
-- [ ] T9 `pnpm verificar` y `npm run verificar`, `/revision-adversaria` y la
+- [x] T9 `pnpm verificar` y `npm run verificar`, `/revision-adversaria` y la
   solicitud 1 en borrador. Necesita: T2, T3, T7, T8. Cumple: RNF-SEG-01.
   Hecho cuando: las dos verificaciones pasan y cada hallazgo tiene su arreglo
   con prueba o su motivo.
+  (hecha por FA, 2026-12-23)
 
 ## Solicitud 2: la maqueta y las pantallas
 
