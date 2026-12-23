@@ -49,6 +49,7 @@ import {
 } from "../contratos/identificador.ts";
 import type { ConsultasPorPais, RevisarIdentificadorTributario } from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
+import type { ParteDeLosTerminos } from "../contratos/terminos.ts";
 import { AnotarVisita } from "../contratos/visita.ts";
 import { cabeceraDeAviso, cabeceraDeLoQueNoEsta } from "./cabecera.ts";
 import { ConId, crearContextos, cuerpo, fecha, json, problema, SIN_SESION } from "./comun.ts";
@@ -64,6 +65,7 @@ import {
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
+import { rutasDeTerminos } from "./rutas-de-terminos.ts";
 
 export interface DependenciasDeEmpleo {
   readonly base: BaseDeEmpleo;
@@ -135,7 +137,12 @@ async function avisoDe(tx: Transaccion, referencia: string): Promise<string | nu
 const rutaCatalogos = createRoute({
   method: "get",
   path: "/api/talento/publico/catalogos",
-  responses: { 200: json(Catalogos, "Las unidades, los oficios y los motivos del equipo") },
+  responses: {
+    200: json(
+      Catalogos,
+      "Las unidades, los oficios, los motivos, y el consentimiento y los términos que rigen",
+    ),
+  },
 });
 const rutaDistritos = createRoute({
   method: "get",
@@ -586,6 +593,20 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
                 where estado = 'activo' and vigente_desde <= now() order by numero desc limit 1`,
             )
           )[0] ?? null,
+        // La que rige en cada parte y país (RF-TAL-34): la misma que elige
+        // empleo.version_de_los_terminos, que la aplicación no ejecuta.
+        terminos: (
+          await tx.consultar<{
+            parte: ParteDeLosTerminos;
+            pais: string;
+            numero: number;
+            vigenteDesde: Date | string;
+          }>(
+            `select distinct on (parte, pais_codigo) parte, pais_codigo as pais, numero, vigente_desde as "vigenteDesde"
+               from empleo.terminos_version where estado = 'activo' and vigente_desde <= now()
+              order by parte, pais_codigo, vigente_desde desc`,
+          )
+        ).map((t) => ({ ...t, vigenteDesde: new Date(t.vigenteDesde).toISOString() })),
       };
     });
     return c.json(catalogos, 200, publico);
@@ -1356,6 +1377,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   });
 
   app.route("/", rutasDePostulaciones(d));
+  app.route("/", rutasDeTerminos(d));
   return app;
 }
 

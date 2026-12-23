@@ -402,3 +402,59 @@ describe("RF-TAL-34: el freno pide haber aceptado el último cambio de fondo", (
     assert.deepStrictEqual(quienes.rows, []);
   });
 });
+
+describe("RF-TAL-34: la pantalla sabe si tiene que pedirlos", () => {
+  interface Estado {
+    vigente: { numero: number; vigenteDesde: string } | null;
+    alDia: boolean;
+  }
+  const lee = async (sql: string, pais: string) =>
+    (await db.query<{ e: Estado }>(sql, [pais])).rows[0]?.e;
+  const dePersona = (cuenta: string, pais: string) =>
+    enPersona(db, cuenta, () => lee("select empleo.mis_terminos($1) as e", pais));
+  const delNegocio = (g: Negocio, pais: string, cuenta = g.cuenta) =>
+    enNegocio(db, g, () => lee("select empleo.terminos_de_mi_negocio($1) as e", pais), cuenta);
+
+  it("RF-TAL-34: dice la versión que rige y si está al día, igual que el freno", async () => {
+    const pais = paisNuevo();
+    const cuenta = await cuentaDePrueba(db);
+    assert.deepStrictEqual(await dePersona(cuenta, pais), { vigente: null, alDia: false });
+    await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-9 days" });
+    const antes = await dePersona(cuenta, pais);
+    assert.strictEqual(antes?.vigente?.numero, 1);
+    assert.isFalse(antes?.alDia);
+    await aceptaPersona(cuenta, pais, 1);
+    assert.isTrue((await dePersona(cuenta, pais))?.alDia);
+    // Una corrección cambia la que rige, y no hay nada que volver a pedir.
+    await sembrarVersion(db, {
+      parte: "persona",
+      pais,
+      numero: 2,
+      desde: "-1 day",
+      deFondo: false,
+    });
+    const corregida = await dePersona(cuenta, pais);
+    assert.strictEqual(corregida?.vigente?.numero, 2);
+    assert.isTrue(corregida?.alDia);
+    assert.isNull(await frenaAPersona(cuenta, pais));
+    await sembrarVersion(db, { parte: "persona", pais, numero: 3, desde: "-1 hour" });
+    assert.isFalse((await dePersona(cuenta, pais))?.alDia);
+  });
+
+  it("RF-TAL-34: la del negocio la lee quien puede publicar, y es la misma para todos", async () => {
+    const pais = paisNuevo();
+    await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-1 day" });
+    const g = await negocioNuevo(db);
+    const encargada = await integrante(db, g, "encargado");
+    const quienVende = await integrante(db, g, "vendedor");
+    assert.isFalse((await delNegocio(g, pais))?.alDia);
+    await aceptaNegocio(g, pais, 1);
+    assert.isTrue((await delNegocio(g, pais, encargada))?.alDia);
+    assert.strictEqual(
+      (await rechazo(() => delNegocio(g, pais, quienVende)))?.codigo,
+      "CV044",
+      "la leyó quien no puede publicar",
+    );
+    assert.isFalse((await delNegocio(await negocioNuevo(db), pais))?.alDia);
+  });
+});

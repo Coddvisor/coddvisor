@@ -330,13 +330,13 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   `op_id` dos veces; y el código del freno, traducido.
   Necesita: T20, T21, T24. Cumple: RF-TAL-34.
   Hecho cuando: la prueba falla porque las rutas no existen. (hecha por FA, 2026-12-23)
-- [ ] T26 Los contratos en `modulos/empleo/contratos/`: `Catalogos`
+- [x] T26 Los contratos en `modulos/empleo/contratos/`: `Catalogos`
   (`aviso.ts:198-210`) suma lo que rige, por parte; la lectura de si ya
   aceptó; aceptar con `op_id`. Necesita: T25. Cumple: RF-TAL-34.
-  Hecho cuando: los casos de forma de T25 (respuesta tipada y 400) pasan.
-- [ ] T27 Las rutas en `modulos/empleo/servidor/`, con la skill `ruta-de-api`.
+  Hecho cuando: los casos de forma de T25 (respuesta tipada y 400) pasan. (hecha por FA, 2026-12-23)
+- [x] T27 Las rutas en `modulos/empleo/servidor/`, con la skill `ruta-de-api`.
   Necesita: T26. Cumple: RF-TAL-34.
-  Hecho cuando: la prueba de T25 pasa, salvo el caso del código del freno.
+  Hecho cuando: la prueba de T25 pasa, salvo el caso del código del freno. (hecha por FA, 2026-12-23)
 - [ ] T28 El código del freno, traducido donde #588 reúne los errores.
   Necesita: T27. Cumple: RF-TAL-34.
   Hecho cuando: `aplicaciones/servidor/pruebas/terminos.test.ts` pasa entera.

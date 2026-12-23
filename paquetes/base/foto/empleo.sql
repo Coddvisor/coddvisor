@@ -2468,6 +2468,30 @@ AS $function$
   $function$
 ;
 
+-- La versión de los términos que rige en una parte y un país (vigente: numero y vigenteDesde; vacío si todavía no hay) y si quien está abierto por el portero está al día (alDia, de empleo.terminos_al_dia). Sin una versión que rija, nadie está al día. La usan empleo.mis_terminos y empleo.terminos_de_mi_negocio; la aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.estado_de_los_terminos(p_parte text, p_pais_codigo text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_version empleo.terminos_version;
+begin
+  begin
+    v_version := empleo.version_de_los_terminos(p_parte, p_pais_codigo);
+  exception when sqlstate 'CV070' then
+    -- Todavía no hay textos en ese país: no es un error de quien mira.
+    return pg_catalog.jsonb_build_object('vigente', null, 'alDia', false);
+  end;
+  return pg_catalog.jsonb_build_object(
+    'vigente', pg_catalog.jsonb_build_object('numero', v_version.numero, 'vigenteDesde', v_version.vigente_desde),
+    'alDia', empleo.terminos_al_dia(p_parte, p_pais_codigo));
+end
+$function$
+;
+
 -- El freno de los términos (RF-TAL-34): si quien está abierto por el portero no aceptó los de su parte en ese país (empleo.terminos_al_dia), CV193, con la versión que rige en el detalle. Sin una versión que rija, CV070: tampoco deja pasar. Todavía no la llama nadie: la llaman empleo.postular y empleo.publicar_aviso desde que los textos del abogado estén cargados (R21, decisión 8), siempre después de buscar su op_id. La aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.exigir_terminos(p_parte text, p_pais_codigo text)
@@ -3426,6 +3450,21 @@ begin
       and (v_desde is null or (p.enviada_en, p.id) < (v_desde, p_cursor))
     order by p.enviada_en desc, p.id desc
     limit least(greatest(coalesce(p_limite, 50), 1), 50);
+end
+$function$
+;
+
+-- Para la persona abierta por el portero (CV058 si no hay): qué versión de los términos rige en su parte y ese país, y si ya la tiene aceptada (empleo.estado_de_los_terminos). Solo lee.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.mis_terminos(p_pais_codigo text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform empleo.revisar_persona();
+  return empleo.estado_de_los_terminos('persona', p_pais_codigo);
 end
 $function$
 ;
@@ -5746,6 +5785,22 @@ begin
                  join empleo.terminos_version v on v.id = a.terminos_version_id
                  where a.tenant_id = nucleo.tenant_actual() and a.estado = 'activo'
                    and v.pais_codigo = p_pais_codigo and v.estado = 'activo' and v.vigente_desde >= v_desde);
+end
+$function$
+;
+
+-- Para quien puede publicar por el negocio abierto por el portero (CV044 si no): qué versión de los términos rige en la parte del negocio y ese país, y si el negocio ya la tiene aceptada, por quien sea (empleo.estado_de_los_terminos). No dice quién aceptó. Solo lee.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.terminos_de_mi_negocio(p_pais_codigo text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform empleo.revisar_contexto();
+  perform empleo.revisar_permiso('talento.publicar_avisos', null);
+  return empleo.estado_de_los_terminos('negocio', p_pais_codigo);
 end
 $function$
 ;
