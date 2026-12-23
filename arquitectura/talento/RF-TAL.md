@@ -765,8 +765,10 @@ cada lado en una postulación (180).
 
 Ola: 5
 
-**La regla.** El negocio propone una entrevista con día, hora y lugar, y la
-persona la acepta o la cancela. Hay una sola entrevista vigente por
+**La regla.** El negocio propone una entrevista con su día, las horas que ofrece
+y su lugar, y la persona la acepta eligiendo una hora (RF-TAL-56), o la cancela.
+(Cambio del 23-dic-2026, R48: antes decía «con día, hora y lugar», y la hora era
+una sola, la del negocio.) Hay una sola entrevista vigente por
 postulación: para proponer otra, la anterior se cancela. Al proponerla, el
 negocio elige la modalidad: en el local del aviso o por llamada al celular de
 la persona. Nadie escribe enlaces ni direcciones a mano, y la persona ve la
@@ -2966,3 +2968,54 @@ por día, porque muchos celulares pueden compartir una dirección de internet.
 - Dado una persona olvidada, entonces no queda su correo en ningún código.
 - Dado el correo que se envía, entonces no lleva nombres, enlaces ni imágenes que
   cuenten quién lo abrió, y el asunto no lleva el código.
+
+## RF-TAL-56 La persona elige la hora de su entrevista
+
+Ola: 5
+
+**La regla.** Al proponer una entrevista (RF-TAL-14), el negocio ofrece horas de un
+solo día: desde cuándo, hasta cuándo y cada cuántos minutos, o una sola hora. La
+persona ve las que quedan libres y elige una: con eso la acepta. Las horas se
+cuentan en el huso del local.
+
+Una hora que otra persona ya aceptó en ese local no se ofrece a nadie más; las de otro
+local del negocio van aparte. Si dos la eligen a la
+vez, es de la primera, y la segunda lee que se acaba de ocupar y elige otra. Una
+hora que ya pasó no se puede elegir.
+
+La persona puede decir que ninguna le acomoda. La invitación termina, no cuenta en
+contra de nadie, la postulación sigue en Me interesa y el negocio puede ofrecer
+otras horas. Si la invitación se queda sin horas libres, los dos lo leen y el
+negocio puede hacer lo mismo.
+
+**De fábrica.** Datos de Coddvisor: cada cuántos minutos se puede ofrecer (15, 20,
+30 o 60) y el valor con que abre (20).
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio que ofrece de 15:00 a 18:00 cada 20 minutos, cuando la persona
+  abre la invitación, entonces ve 9 horas, de 15:00 a 17:40.
+- Dada una hora de las ofrecidas, cuando la persona la elige, entonces la entrevista
+  queda aceptada a esa hora y los dos la ven igual.
+- Dada una hora que el negocio no ofreció, cuando alguien la pide sin pasar por la
+  pantalla, entonces se rechaza.
+- Dado un negocio que ofrece una sola hora, entonces la persona la acepta o dice que
+  no le acomoda.
+- Dada una hora que otra persona ya aceptó en ese local, entonces no se ofrece; si su
+  entrevista se cancela, vuelve a ofrecerse.
+- Dada una hora tomada en un local, entonces en otro local del mismo negocio se sigue
+  ofreciendo.
+- Dadas dos personas que eligen la misma hora a la vez, entonces queda con la
+  primera, y la segunda lee que se ocupó y ve las que quedan.
+- Dada una hora que ya pasó en el huso del local, cuando la persona la elige,
+  entonces se rechaza y ve las que quedan.
+- Dada una persona que dice que ninguna le acomoda, entonces la invitación termina,
+  el negocio lo ve, puede ofrecer otras horas y ninguna cancelación se cuenta.
+- Dada una invitación sin horas libres, entonces los dos lo leen y el negocio puede
+  ofrecer otras.
+- Dada una elección repetida con el mismo número de operación, entonces da lo mismo
+  que una.
+- Dada una entrevista propuesta a una hora fija antes de este cambio, entonces la
+  persona la acepta como una invitación con una sola hora.
+
+(Escrito el 23-dic-2026 con R48, desde la maqueta de `prototipos/talento/`.)

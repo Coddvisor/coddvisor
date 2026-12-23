@@ -1,0 +1,103 @@
+# R48 La persona elige la hora de su entrevista
+
+Autor: FA
+Fecha: 2026-12-23
+Cumple: RF-TAL-56, RF-TAL-14, RF-TAL-11, EX-04, EX-11, EX-13, EX-18
+Aprobó: FA, 2026-12-23
+
+## Para qué
+
+Hoy el negocio propone una entrevista a una hora fija, y la persona solo puede
+aceptarla o cancelarla. Muchos faltan porque esa hora choca con el trabajo que
+ya tienen o con el cuidado de sus hijos, y no se animan a decirlo. El negocio
+deja de atender para esperar a alguien que no llega.
+
+Ejemplo: Rosa invita a Carlos el sábado a las 3 de la tarde. Carlos sale de su
+trabajo a las 4. Acepta por no quedar mal, y no llega. Si Rosa le hubiera
+ofrecido de 3 a 6, él habría elegido las 5.
+
+Está decidido desde el 3-dic-2026 en
+`../../propuestas/talento-postular-con-criterio-y-sellos.md`, «La cita», y lo
+dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
+
+## Quién lo usa
+
+- La dueña y quien revisa postulantes en un local (RF-TAL-18), al invitar.
+- Quien busca trabajo, desde su celular, al responder la invitación.
+
+## Lo que hace
+
+1. **El negocio ofrece horas de un día.** Al invitar dice el día, desde qué hora,
+   hasta qué hora y cada cuántos minutos. El diálogo dice cuántas horas está
+   ofreciendo («9 horas: de 15:00 a 17:40») y abre con valores ya puestos, que se
+   pueden cambiar. Cómo será (por llamada o en el local) se elige como hoy.
+2. **También puede ofrecer una sola hora.** Rosa solo puede el martes a las 10:
+   ofrece esa, y se dice «una sola hora».
+3. **La persona ve las horas y elige una.** Antes de elegir ve el día, cómo será
+   la entrevista y las horas que quedan libres. Toca una, y con «Aceptar esta hora»
+   la entrevista queda aceptada. Desde ahí todo sigue como hoy: el celular y la
+   dirección se liberan, y los dos ven el día y la hora.
+4. **Una hora ya tomada en ese local no se ofrece.** Si Ana aceptó las 15:20, Carlos no ve las
+   15:20. Si los dos la eligen a la vez, es de quien llegó primero: el otro lee
+   que esa hora se acaba de ocupar y ve las que quedan, sin perder nada. Si el
+   negocio tiene otro local, las horas de cada uno van aparte.
+5. **«Ninguna me acomoda».** La persona lo toca y se le pregunta antes de
+   enviarlo. La invitación termina ahí, sin contar en contra de nadie. El negocio
+   lo ve en la ficha, dicho sin reproche, con «Ofrecer otras horas» a la mano. La
+   persona sigue en «Me interesa», y pueden conversar.
+6. **Una hora que ya pasó no se puede elegir.** Si es sábado a las 4, quedan las
+   de después de las 4. Si ya no queda ninguna, por el reloj o porque las tomaron
+   otros, los dos leen que la invitación se quedó sin horas y el negocio puede
+   ofrecer otras.
+7. **Mientras nadie elige**, el negocio ve qué ofreció y que espera a que la
+   persona elija. Puede cancelar la invitación, como hoy, y eso no cuenta como una
+   entrevista aceptada que se canceló.
+8. **Lo que ya estaba propuesto sigue igual.** Una entrevista propuesta a una hora
+   fija antes de este cambio se lee como una invitación con una sola hora.
+
+## Lo que cumple
+
+- RF-TAL-56, nuevo: ofrecer horas, elegir una y decir que ninguna acomoda.
+- RF-TAL-14: cambia. La entrevista se propone con las horas de un día, no con una
+  hora fija. Lo demás no cambia: una vigente por postulación, la primera por
+  llamada salvo un local revisado, y las cancelaciones que cuentan.
+- RF-TAL-11: el celular se libera al elegir la hora, y las horas para verlo se
+  cuentan desde la hora elegida.
+- EX-13: cada campo abre con un valor puesto. EX-04 y EX-11: lo que falla dice qué
+  hacer, y lo que no se deshace se pregunta antes. EX-18: se usa entero con el
+  teclado y el lector de pantalla.
+
+## Fuera de alcance
+
+- **Ofrecer varios días** en la misma invitación.
+- **Cambiar la hora ya aceptada** sin cancelar. Hoy tampoco se puede.
+- **Pedir un ajuste** (otro piso, ir con alguien, un intérprete), **el código de
+  llegada**, marcar si alguien no vino y **confirmar el mismo día**. La maqueta los
+  dibuja y van después, cada uno con su ronda.
+- **El lugar escrito a mano y si tiene escalones.** RF-TAL-14 no deja escribir
+  direcciones a mano, y no cambia.
+- **Contratar** desde la ficha: tiene su propia ronda anotada en R41.
+- **Confirmar el celular con un SMS** antes de elegir la primera hora.
+- Avisar por correo o por celular: es de R30 y R37.
+
+## Terminado cuando
+
+Rosa invita a Carlos y a Ana el sábado, de 3 a 6, cada 20 minutos. Ana elige las
+15:20 desde su celular. Carlos ya no ve las 15:20, elige las 17:00, y Rosa ve las
+dos entrevistas con su hora. Luis toca «Ninguna me acomoda»: Rosa lo ve en su
+ficha y le ofrece el lunes a las 19:00, una sola hora, y él la acepta. Nadie
+necesitó escribir por la conversación para acordar una hora.
+
+## Dudas
+
+Ninguna.
+
+## Aclaraciones
+
+- ¿Qué puede hacer la persona si no le acomoda ninguna hora? Tocar «Ninguna me
+  acomoda», y el negocio le ofrece otras. FA, 2026-12-23.
+- ¿Puede el negocio ofrecer una sola hora? Sí. FA, 2026-12-23.
+- ¿Qué número lleva la ronda? R48. FA, 2026-12-23.
+- ¿Una hora tomada deja de ofrecerse en todo el negocio, como en la maqueta, o solo
+  en ese local? Solo en ese local: otra tienda, con otra persona a cargo, no pierde
+  sus horas. FA, 2026-12-23.
