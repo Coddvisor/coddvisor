@@ -213,15 +213,15 @@ cuenta como código: no puede ir con los flujos. La revisan
   nuevas y pasa con la migración, `marcas-sin-resumen.test.ts` pasa, la foto
   de la base de Talento muestra las tres marcas, y la foto muestra
   `[no personal]` en los dos sueldos. (hecha por FA, 2026-12-23)
-- [ ] T14 La regla en `paquetes/base/verificador.ts`, con la lista de nombres
+- [x] T14 La regla en `paquetes/base/verificador.ts`, con la lista de nombres
   como dato, igual que en `sistema/`
   (`sistema/base-de-datos/verificador/reglas.mjs:880-886`). Si señala una
   columna que no está en T12 ni en T13, la tarea se detiene y, en modo
   cambio, se amplía T13, a la vista. Necesita: T11, T12, T13.
   Cumple: RNF-PRI-06.
   Hecho cuando: `marca-por-el-nombre.test.ts` pasa y el verificador no señala
-  ninguna columna de las bases de hoy.
-- [ ] T15 Los papeles (fila 19): la pregunta nueva en
+  ninguna columna de las bases de hoy. (hecha por FA, 2026-12-23)
+- [x] T15 Los papeles (fila 19): la pregunta nueva en
   `arquitectura/bases/06-antes-de-unir.md` («¿guarda o manda un dato personal
   a un lugar nuevo? El inventario lo dice en el mismo cambio»), copiada igual
   en `.github/pull_request_template.md`, que una prueba de `sistema/` exige
@@ -230,7 +230,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   `empleo.md:282` («servidor de Fly») y `:286` («secretos de Cloudflare y de
   Fly») dejan de nombrar a Fly. Necesita: T9. Cumple: RNF-PRI-06.
   Hecho cuando: `pnpm verificar` en la raíz y `npm run verificar` en
-  `sistema/` pasan, y `empleo.md` enlaza el inventario sin nombrar a Fly.
+  `sistema/` pasan, y `empleo.md` enlaza el inventario sin nombrar a Fly. (hecha por FA, 2026-12-23)
 
 ### Solicitud 2: la base de los términos (filas 4 a 6, 8 y 9, y la función de la fila 7)
 
