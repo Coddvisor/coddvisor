@@ -30,7 +30,7 @@ function Entrar() {
   const puesto = entrar.useLoaderData();
   const regreso = regresoDe(aviso);
   return (
-    <TarjetaDeEntrada lado="persona">
+    <TarjetaDeEntrada lado="persona" camino={regreso.siFalla}>
       {puesto === null ? null : (
         <Parrafo>{texto("talento.entrar.para_postular", { puesto })}</Parrafo>
       )}

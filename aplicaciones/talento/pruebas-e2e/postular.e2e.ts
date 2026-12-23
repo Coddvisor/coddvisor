@@ -401,6 +401,11 @@ test("RF-TAL-08 y RF-TAL-01: sin cuenta, Postular, entrar, la hoja abierta en el
   const diceElPuesto = page.getByText(texto("talento.entrar.para_postular", { puesto }));
   await expect(diceElPuesto).toBeVisible();
 
+  // Tocar «Busco trabajo», la píldora del lado en que ya está, no le hace perder el aviso.
+  await page.getByRole("link", { name: texto("talento.entrar.persona") }).click();
+  await expect(page).toHaveURL(new RegExp(`/entrar\\?aviso=${aviso}$`));
+  await expect(diceElPuesto).toBeVisible();
+
   // Si cancela en Google, la entrada lo dice sin perder el aviso, y el mismo botón reintenta.
   await googleResponde(page, "cancela");
   await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
