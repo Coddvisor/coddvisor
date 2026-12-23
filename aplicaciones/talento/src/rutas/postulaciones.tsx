@@ -726,6 +726,7 @@ function Detalle() {
       {seguimiento ? (
         <EntrevistaDeLaPostulacion
           postulacion={p.id}
+          nombre={copia?.nombre ?? null}
           entrevista={seguimiento.entrevista}
           primeraEntrevista={seguimiento.primeraEntrevista}
           enLocal={seguimiento.enLocal}

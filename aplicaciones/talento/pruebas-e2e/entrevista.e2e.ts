@@ -268,7 +268,9 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   // que dice por qué; sin la dirección revisada no se ofrece en el local, y se
   // dice por qué (RF-TAL-14, decisión del 12-dic-2026).
   await invitar.click();
-  const hoja = page.getByRole("heading", { name: texto("talento.entrevista_negocio.invitar") });
+  const hoja = page.getByRole("heading", {
+    name: texto("talento.entrevista_negocio.invitar_a", { nombre: PERFIL.nombre }),
+  });
   await expect(hoja).toBeFocused();
   const porLlamada = page.getByLabel(texto("talento.entrevista_negocio.modalidad.por_llamada"));
   await expect(porLlamada).toBeChecked();

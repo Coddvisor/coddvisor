@@ -11,7 +11,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef } from "react";
 import { AvisoFijo } from "./AvisoFijo.tsx";
 import { Boton } from "./Boton.tsx";
 import { AreaDeTexto } from "./Campos.tsx";
-import { Formulario } from "./Composicion.tsx";
+import { FilaDeBotones, Formulario } from "./Composicion.tsx";
 
 export interface MensajeDeLaConversacion {
   readonly id: string;
@@ -128,9 +128,11 @@ function Escribir({
         value={valor}
         onChange={(e) => alCambiar(e.currentTarget.value)}
       />
-      <Boton type="submit" intent="secundario" ancho="completo" cargando={enviando}>
-        {enviar}
-      </Boton>
+      <FilaDeBotones>
+        <Boton type="submit" intent="secundario" cargando={enviando}>
+          {enviar}
+        </Boton>
+      </FilaDeBotones>
     </Formulario>
   );
 }

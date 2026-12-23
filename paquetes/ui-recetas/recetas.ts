@@ -904,9 +904,9 @@ export const conversacion = tv({
   },
   variants: {
     propio: {
-      // El propio, en el papel de la tarjeta con su borde; el de la otra parte,
-      // en el apagado. Cada relleno con su pareja de texto (foreground).
-      true: { mensaje: "self-end items-end ms-12", burbuja: "bg-card border border-border-strong" },
+      // El propio, a la derecha y en el papel secundario, como en la maqueta (R12, T74); el de la otra
+      // parte, a la izquierda y en el apagado. Cada relleno con su pareja de texto (foreground).
+      true: { mensaje: "self-end items-end ms-12", burbuja: "bg-secondary" },
       false: { mensaje: "self-start items-start me-12", burbuja: "bg-muted" },
     },
   },

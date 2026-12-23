@@ -1,5 +1,5 @@
 // La entrevista vista por el negocio (RF-TAL-11 y 14): desde «Me interesa» y
-// sin otra vigente, la invita (el día, la hora del local y si es en el local
+// sin otra vigente, la invita en un diálogo (R12, T73: el día, la hora del local y si es en el local
 // o por llamada; nadie escribe direcciones ni enlaces); la ve propuesta o
 // aceptada y la puede cancelar, preguntando antes. Aceptada, puede ver el
 // celular de la persona: cada vez se pide al servidor, que lo anota, y el
@@ -23,6 +23,7 @@ import {
   Boton,
   CampoDeTexto,
   Confirmacion,
+  Dialogo,
   Eleccion,
   Enlace,
   Formulario,
@@ -32,7 +33,7 @@ import {
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { operar } from "./cliente.ts";
 import { textoDelFallo } from "./fallo.ts";
@@ -49,12 +50,15 @@ const NADA_FALTA: Faltan = { fecha: false, hora: false, modalidad: false };
 
 export function EntrevistaDeLaPostulacion({
   postulacion,
+  nombre,
   entrevista,
   sePuedeInvitar,
   primeraEntrevista,
   enLocal,
 }: {
   readonly postulacion: string;
+  /** Cómo se llama la persona, o null si su copia no lo trae. */
+  readonly nombre: string | null;
   /** La vigente (propuesta, aceptada o realizada: aceptada y su hora ya pasó), o null. */
   readonly entrevista: EntrevistaDelNegocio | null;
   /** Desde «Me interesa» y sin otra vigente (o con la vigente realizada): lo dice el servidor. */
@@ -75,20 +79,27 @@ export function EntrevistaDeLaPostulacion({
   const [celular, setCelular] = useState<Contacto | null>(null);
   // Cuántas veces llegó: cada una se dice otra vez, aunque sea el mismo número.
   const [vecesDelCelular, setVecesDelCelular] = useState(0);
+  const formulario = useId();
   const titulo = useRef<HTMLHeadingElement>(null);
+  const botonDeInvitar = useRef<HTMLButtonElement>(null);
   const botonDelCelular = useRef<HTMLButtonElement>(null);
+  // Al invitar y al cancelar, el botón que se tocó ya no está: el foco sigue en lo que quedó en su lugar.
+  const [quedaEn, setQuedaEn] = useState<"entrevista" | "invitar" | null>(null);
+  useEffect(() => {
+    if (quedaEn === null) return;
+    (quedaEn === "entrevista" ? titulo : botonDeInvitar).current?.focus();
+    setQuedaEn(null);
+  }, [quedaEn]);
 
   function abrir() {
     setInvitando(true);
+    setFaltan(NADA_FALTA);
     setError(null);
-    // Se abre en la misma página: el foco va al título de la hoja.
-    requestAnimationFrame(() => titulo.current?.focus());
   }
 
   async function invitar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const d = new FormData(form);
+    const d = new FormData(e.currentTarget);
     const fecha = String(d.get("fecha") ?? "");
     const hora = String(d.get("hora") ?? "");
     const modalidad = d.get("modalidad");
@@ -98,21 +109,23 @@ export function EntrevistaDeLaPostulacion({
       modalidad: !esModalidadDeEntrevista(modalidad),
     };
     setFaltan(f);
-    if (f.fecha || f.hora || f.modalidad)
-      return void requestAnimationFrame(() =>
-        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-      );
-    setOcupado("invitar");
     setError(null);
+    if (f.fecha || f.hora || f.modalidad) return;
+    setOcupado("invitar");
     const r = await operar<EntrevistaPropuesta>(
       `invitar:${postulacion}`,
       `/api/talento/negocio/postulaciones/${postulacion}/entrevistas`,
       { cuerpo: { fecha, hora, modalidad } },
     );
+    if (!r.ok) {
+      setOcupado(null);
+      return setError(textoDelFallo(r));
+    }
+    // El diálogo se cierra cuando la ficha ya dice la entrevista: hasta entonces no se puede mandar otra.
+    await router.invalidate({ sync: true });
     setOcupado(null);
-    if (!r.ok) return setError(textoDelFallo(r));
     setInvitando(false);
-    await router.invalidate();
+    setQuedaEn("entrevista");
   }
 
   async function cancelar(e: EntrevistaDelNegocio) {
@@ -123,11 +136,16 @@ export function EntrevistaDeLaPostulacion({
       `/api/talento/negocio/entrevistas/${e.id}/cancelar`,
       { cuerpo: { version: e.version } },
     );
-    setOcupado(null);
-    if (!r.ok) return setError(textoDelFallo(r));
-    setPreguntando(false);
+    if (!r.ok) {
+      setOcupado(null);
+      return setError(textoDelFallo(r));
+    }
+    // Cancelada, su celular deja de verse en el acto (RF-TAL-11).
     setCelular(null);
-    await router.invalidate();
+    await router.invalidate({ sync: true });
+    setOcupado(null);
+    setPreguntando(false);
+    setQuedaEn("invitar");
   }
 
   async function verCelular() {
@@ -150,7 +168,7 @@ export function EntrevistaDeLaPostulacion({
   }
 
   const tarjeta = entrevista ? (
-    <Tarjeta titulo={texto("talento.entrevista_negocio.titulo")}>
+    <Tarjeta titulo={texto("talento.entrevista_negocio.titulo")} refDelTitulo={titulo}>
       <Pastilla
         tono={
           entrevista.situacion === "aceptada"
@@ -193,7 +211,7 @@ export function EntrevistaDeLaPostulacion({
           />
         ) : null}
       </Anuncio>
-      {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {error && !preguntando && !invitando ? <AvisoDeError>{error}</AvisoDeError> : null}
       {entrevista.direccionPorRevisar ? (
         <Parrafo tono="suave">{texto("talento.entrevista_negocio.direccion_por_revisar")}</Parrafo>
       ) : null}
@@ -251,21 +269,36 @@ export function EntrevistaDeLaPostulacion({
   ) : null;
 
   if (!sePuedeInvitar) return tarjeta;
-  if (!invitando)
-    return (
-      <>
-        {tarjeta}
-        <Boton intent="secundario" ancho="completo" onClick={abrir}>
-          {texto("talento.entrevista_negocio.invitar")}
-        </Boton>
-      </>
-    );
   return (
     <>
       {tarjeta}
-      <Tarjeta titulo={texto("talento.entrevista_negocio.invitar")} refDelTitulo={titulo}>
+      <Boton ref={botonDeInvitar} intent="secundario" ancho="completo" onClick={abrir}>
+        {texto("talento.entrevista_negocio.invitar")}
+      </Boton>
+      <Dialogo
+        abierto={invitando}
+        titulo={
+          nombre
+            ? texto("talento.entrevista_negocio.invitar_a", { nombre })
+            : texto("talento.entrevista_negocio.invitar")
+        }
+        volver={texto("talento.entrevista_negocio.volver")}
+        alVolver={() => setInvitando(false)}
+        ocupado={ocupado === "invitar"}
+        pie={
+          <Boton
+            type="submit"
+            form={formulario}
+            intent="secundario"
+            ancho="completo"
+            cargando={ocupado === "invitar"}
+          >
+            {texto("talento.entrevista_negocio.enviar")}
+          </Boton>
+        }
+      >
         <Parrafo tono="suave">{texto("talento.entrevista_negocio.invitar_texto")}</Parrafo>
-        <Formulario onSubmit={invitar}>
+        <Formulario id={formulario} onSubmit={invitar}>
           <CampoDeTexto
             type="date"
             name="fecha"
@@ -281,6 +314,7 @@ export function EntrevistaDeLaPostulacion({
             error={faltan.hora ? texto("talento.entrevista_negocio.falta_hora") : undefined}
           />
           <Eleccion
+            forma="pildoras"
             leyenda={texto("talento.entrevista_negocio.modalidad")}
             name="modalidad"
             elegida="por_llamada"
@@ -299,27 +333,8 @@ export function EntrevistaDeLaPostulacion({
             <Parrafo tono="suave">{texto(SIN_EN_LOCAL[enLocal.motivo])}</Parrafo>
           ) : null}
           {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-          <Boton
-            type="submit"
-            intent="secundario"
-            ancho="completo"
-            cargando={ocupado === "invitar"}
-          >
-            {texto("talento.entrevista_negocio.enviar")}
-          </Boton>
-          <Boton
-            intent="enlace"
-            disabled={ocupado !== null}
-            onClick={() => {
-              setInvitando(false);
-              setFaltan(NADA_FALTA);
-              setError(null);
-            }}
-          >
-            {texto("talento.postulante.cancelar")}
-          </Boton>
         </Formulario>
-      </Tarjeta>
+      </Dialogo>
     </>
   );
 }
