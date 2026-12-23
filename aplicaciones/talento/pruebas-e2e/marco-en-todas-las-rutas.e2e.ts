@@ -24,6 +24,7 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, type Perfil } from "./escenario.ts";
+import { yaCargo } from "./mientras-carga.ts";
 import { ORIGEN } from "./personas.ts";
 import { PERSONAS_DE_LAS_RUTAS as PERSONAS } from "./personas-de-las-rutas.ts";
 import { revisarConAxe, revisarMarco } from "./revisar.ts";
@@ -244,6 +245,7 @@ async function revisarLaRuta(page: Page, visita: Visita, datos: Datos, quien: st
     page.getByRole("heading", { level: 1 }).first(),
     `${donde}: su título`,
   ).toBeVisible();
+  await yaCargo(page);
   // Debe quedarse donde se la abrió; una redirección vieja que se declara (`llevaA`) puede terminar en la
   // dirección nueva.
   const llevaA = DONDE[visita.camino]?.llevaA;
