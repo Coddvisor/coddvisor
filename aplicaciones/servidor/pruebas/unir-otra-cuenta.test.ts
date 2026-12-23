@@ -31,7 +31,7 @@ afterAll(async () => {
 /** Las verificaciones de entrada, leídas como dueño de la base. */
 const verificaciones = () => e.dueno<{ valor: string }>("select valor from control.verificacion");
 
-/** Pide unir otra cuenta de Google con la sesión abierta y dice qué quedó en la base. */
+/** Pide unir otra cuenta de Google con la sesión abierta y dice qué quedó en la base y en el navegador. */
 async function unirOtraCuenta(n: Navegador, correo: string) {
   const antes = (await verificaciones()).length;
   const r = await n.pedir("/api/auth/link-social", {
@@ -43,6 +43,9 @@ async function unirOtraCuenta(n: Navegador, correo: string) {
     estado: r.status,
     nuevas: despues.length - antes,
     conSuCorreo: despues.filter((v) => v.valor.includes(correo)).length,
+    // Desde R32 lo de una entrada va en su cookie: si la ruta volviera a abrirse,
+    // la base no lo mostraría y la cookie sí.
+    empezo: r.headers.getSetCookie().some((c) => c.includes(".oauth_state=")),
   };
 }
 
@@ -55,7 +58,12 @@ describe("RF-TAL-01: unir otra cuenta de Google no existe", () => {
     expect((await n.entrar(google, p)).status).toBe(302);
     expect(n.cookies.has(COOKIE)).toBe(true);
 
-    expect(await unirOtraCuenta(n, p.email)).toEqual({ estado: 404, nuevas: 0, conSuCorreo: 0 });
+    expect(await unirOtraCuenta(n, p.email)).toEqual({
+      estado: 404,
+      nuevas: 0,
+      conSuCorreo: 0,
+      empezo: false,
+    });
   });
 });
 
@@ -70,6 +78,7 @@ describe("RF-NEG-01: en el sistema tampoco existe unir otra cuenta de Google", (
       estado: 404,
       nuevas: 0,
       conSuCorreo: 0,
+      empezo: false,
     });
   });
 });

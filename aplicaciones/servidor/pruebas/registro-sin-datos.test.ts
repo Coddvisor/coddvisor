@@ -16,7 +16,15 @@ import { crearApp } from "../src/app.ts";
 import { conexionPGlite } from "../src/conexion-pglite.ts";
 import { atenderEnElMotor } from "../src/edge/servir.ts";
 import { ENCABEZADOS_DEL_REPARTIDOR } from "../src/puerta.ts";
-import { entornoDePrueba, Navegador, ORIGEN, perfil, permitirAlta, resumen } from "./apoyo.ts";
+import {
+  COOKIE_DE_LA_ENTRADA,
+  entornoDePrueba,
+  Navegador,
+  ORIGEN,
+  perfil,
+  permitirAlta,
+  resumen,
+} from "./apoyo.ts";
 
 const SECRETO = "secreto-del-repartidor-de-prueba-0123456789abcdef";
 let google: GoogleFalso;
@@ -69,31 +77,67 @@ describe("con la base caída, en el arranque del motor", () => {
     await new Promise((r) => base.close(r));
   });
 
-  const pedir = (camino: string, cuerpo: unknown) =>
-    atender(
-      new Request(`http://motor.interno/talento${camino}`, {
-        method: "POST",
-        headers: {
-          origin: ORIGEN,
-          "content-type": "application/json",
-          [ENCABEZADOS_DEL_REPARTIDOR.secreto]: SECRETO,
-        },
-        body: JSON.stringify(cuerpo),
-      }),
-    );
-
-  it("RF-TAL-16: pedir la entrada no deja en el registro el code_verifier de PKCE ni el state", async () => {
-    const r = await pedir("/api/auth/sign-in/social", {
-      provider: "google",
-      callbackURL: "/",
-      disableRedirect: true,
+  /** Un navegador que llega por el repartidor, como en producción. */
+  const navegador = () =>
+    new Navegador({
+      request(url, init) {
+        const u = new URL(url);
+        const headers = new Headers(init.headers);
+        headers.set(ENCABEZADOS_DEL_REPARTIDOR.secreto, SECRETO);
+        return atender(
+          new Request(`http://motor.interno/talento${u.pathname}${u.search}`, { ...init, headers }),
+        );
+      },
     });
-    // Según el sistema operativo, la conexión cortada llega enseguida (500) o
-    // el pedido espera su turno hasta rendirse sin empezar (QUEUE_TIMEOUT,
-    // 503, RNF-DIS-03). En los dos casos el registro no lleva los secretos.
-    expect([500, 503]).toContain(r.status);
-    expect(elRegistro()).not.toMatch(/codeVerifier/);
-    expect(elRegistro()).not.toMatch(/oauthState/);
+
+  /** Empieza a entrar: con la base caída responde bien, porque no la usa (R32). */
+  async function empezar(n: Navegador) {
+    const r = await n.pedir("/api/auth/sign-in/social", {
+      method: "POST",
+      body: JSON.stringify({ provider: "google", callbackURL: "/", disableRedirect: true }),
+    });
+    expect(r.status).toBe(200);
+    const state = new URL(((await r.json()) as { url: string }).url).searchParams.get("state");
+    const cookie = n.cookies.get(COOKIE_DE_LA_ENTRADA);
+    // Sin ellos, buscarlos en el registro no probaría nada.
+    if (!state || !cookie) throw new Error("empezar a entrar no dejó el state o su cookie");
+    return { state, cookie };
+  }
+
+  it("RF-TAL-16: empezar a entrar responde bien y no deja en el registro el code_verifier de PKCE, el state ni la cookie", async () => {
+    const { state, cookie } = await empezar(navegador());
+    for (const secreto of ["codeVerifier", "oauthState", state, cookie])
+      expect(elRegistro()).not.toContain(secreto);
+  });
+
+  it("RF-TAL-16: volver de Google con la base caída deja el fallo en el registro, sin el code_verifier, el state ni la cookie", async () => {
+    const n = navegador();
+    const { state, cookie } = await empezar(n);
+    const codigo = google.codigoPara(perfil());
+    const r = await n.pedir(`/api/auth/callback/google?code=${codigo}&state=${state}`);
+    // La persona vuelve a entrar con el error dicho como nuestro (R32, «La base caída»).
+    expect(r.status).toBe(302);
+    const ubicacion = new URL(r.headers.get("location") ?? "", ORIGEN);
+    expect(`${ubicacion.origin}${ubicacion.pathname}`).toBe(`${ORIGEN}/entrar`);
+    expect(ubicacion.searchParams.get("error")).toBe("internal_server_error");
+    const verificador = google.pedidosDeToken.at(-1)?.get("code_verifier");
+    if (!verificador) throw new Error("la vuelta no llegó a Google con su code_verifier");
+    expect(elRegistro()).toMatch(/\[autenticación\] error/);
+    for (const secreto of ["codeVerifier", "oauthState", state, cookie, verificador, codigo])
+      expect(elRegistro()).not.toContain(secreto);
+  });
+
+  it("RF-TAL-16: una cookie de la entrada que no se puede abrir no deja en el registro la cookie ni el state", async () => {
+    const n = navegador();
+    const { state, cookie } = await empezar(n);
+    const alterada = `${cookie.slice(0, -4)}0000`;
+    n.cookies.set(COOKIE_DE_LA_ENTRADA, alterada);
+    const r = await n.pedir(`/api/auth/callback/google?code=x&state=${state}`);
+    expect(new URL(r.headers.get("location") ?? "", ORIGEN).searchParams.get("error")).toBe(
+      "state_invalid",
+    );
+    expect(elRegistro()).toMatch(/state_invalid/);
+    for (const secreto of [state, alterada]) expect(elRegistro()).not.toContain(secreto);
   });
 });
 

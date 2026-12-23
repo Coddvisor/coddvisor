@@ -27,11 +27,12 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
   del servidor, RF-TAL-01 dice lo mismo que la prueba, y la solicitud dice por
   qué cambió la prueba de «dos veces» (plan, decisión 2).
   (hecha por FA, 2026-12-23)
-- [ ] T3 Las pruebas que usaban empezar a entrar para tocar la base:
+- [x] T3 Las pruebas que usaban empezar a entrar para tocar la base:
   `puerta.test.ts`, `registro-sin-datos.test.ts` y
   `motor/registro-del-motor.test.ts`. Necesita: T1. Cumple: RF-TAL-01.
   Hecho cuando: las tres pasan, con la base caída empezar a entrar responde
   bien, y el registro sigue sin el código de PKCE ni el `state`.
+  (hecha por FA, 2026-12-23)
 - [ ] T4 Un secreto cambiado a mitad de entrar vuelve a la entrada sin sesión y
   no cuenta como «Google falló»: `state_invalid` en `SIN_ENTRADA`. Necesita: T1.
   Cumple: RF-TAL-01.
