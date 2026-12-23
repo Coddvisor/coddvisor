@@ -482,8 +482,8 @@ export interface OpcionesDelRepartidor {
   /**
    * Los métodos que atiende la comunidad. Por omisión, METODOS_DE_LA_COMUNIDAD,
    * los mismos del servicio; el Worker de Cloudflare no pone otros. Las pruebas
-   * ponen otros para probar lo que hará el Worker cuando la comunidad acepte
-   * escribir: reenviar el cuerpo con su tope.
+   * ponen otros para probar lo que hará el Worker cuando el servicio tenga
+   * rutas que escriben: reenviar el cuerpo con su tope.
    */
   readonly metodosDeLaComunidad?: readonly string[];
   /**

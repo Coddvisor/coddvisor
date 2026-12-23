@@ -94,7 +94,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
   const enLaFuncion = (camino: string): string => `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}${camino}`;
   // Lo que lleva cuerpo, la comunidad todavía no lo atiende: el Worker le responde
   // 405 sin leerlo (comunidad-metodos.test.ts). Estas pruebas reenvían el cuerpo
-  // como cuando la comunidad acepte escribir: con esos métodos en su lista.
+  // como cuando el servicio tenga rutas que escriben: con esos métodos en la lista.
   const PARA_ESCRIBIR = { metodosDeLaComunidad: [...METODOS_DE_LA_COMUNIDAD, "POST", "PUT"] };
 
   it("con la región, el secreto y la IP de la persona, y el resto del pedido tal cual", async () => {

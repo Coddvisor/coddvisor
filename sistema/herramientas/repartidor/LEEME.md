@@ -68,9 +68,9 @@ abajo. Hasta el 11-dic-2026, también cada pedido a `/api/...` del panel, a
 
 Si la persona manda alguno de esos tres, el Worker lo descarta y pone el suyo.
 Lo demás (las cookies, el `origin`, el cuerpo) pasa igual. Hoy ningún cuerpo
-llega a la función: la comunidad solo se lee, y lo que trae uno lo responde el
-Worker («Lo que la comunidad no atiende», abajo). Cuando acepte escribir, el
-cuerpo pasa hasta 1 MB (`largoMaximoDelPedido`): uno más largo recibe 413
+llega a la función: la comunidad solo tiene páginas para leer, y lo que trae
+uno lo responde el Worker («Lo que la comunidad no atiende», abajo). Cuando el
+servicio tenga rutas que escriben, el cuerpo pasa hasta 1 MB (`largoMaximoDelPedido`): uno más largo recibe 413
 «pedido_invalido» sin llegar a la función, y uno que se corta a mitad de la
 lectura, 400 con la misma clave, sin tumbar al Worker; el registro anota solo el
 nombre del error. La respuesta
@@ -118,7 +118,8 @@ su registro qué falta, sin escribir ningún valor.
 
 ### Lo que la comunidad no atiende
 
-Hoy la comunidad solo se lee: atiende `GET` y `HEAD` (`METODOS_DE_LA_COMUNIDAD`).
+Hoy la comunidad solo tiene páginas para leer: atiende `GET` y `HEAD`
+(`METODOS_DE_LA_COMUNIDAD`).
 A cualquier otro método, el servicio responde 405, con esa lista en `allow` y su
 página «no existe». Desde el 22-dic-2026, el Worker responde ese mismo 405 sin
 llamarlo, con la misma página: el aviso `/comunidad/avisos/no-existe`, que arma
@@ -133,9 +134,11 @@ dejaba una línea en el registro (lo encontró la revisión de seguridad de la
 La lista está en dos lugares, el Worker (`aplicaciones/repartidor/configuracion.ts`)
 y el servicio (`aplicaciones/servicio/comunidad/rutas.ts`), porque una aplicación
 no importa a otra (`herramientas/guardia/capas.json`). Una prueba exige que digan
-igual (`herramientas/repartidor/pruebas/comunidad-y-servicio.test.ts`). Cuando la
-comunidad acepte escribir, el método entra en las dos, y el Worker lo reenvía con
-su cuerpo y su tope.
+igual (`herramientas/repartidor/pruebas/comunidad-y-servicio.test.ts`). Cuando el
+servicio tenga rutas que escriben, su método entra en las dos, y el Worker lo
+reenvía con su cuerpo y su tope. La lista dice qué sabe atender el código, no
+dónde se puede escribir: abrir la comunidad para escribir en cada país sigue
+siendo una fila de `comunidad.apertura` (`comunidad-etapa-2.md`, sección 3).
 
 Sin cifrar no cambia nada: lo que no es para leer recibe 403 «origen», como
 antes.
@@ -562,16 +565,20 @@ comprobación, ni esa ni «Comprobar» (paso 8.6). Se mira a mano, con la primer
 orden de arriba. Supabase Auth ya no se prueba por el Worker: desde que se
 retiró la entrada vieja, ninguna ruta pública llega a él.
 
-Lo que la comunidad no atiende lo responde el Worker, sin la función:
+Lo que la comunidad no atiende lo responde el Worker, sin la función. Se mira
+con `OPTIONS`, que no escribe nada; un `POST` responde igual:
 
 ```bash
-curl -s -D - -X POST -H 'x-coddvisor-que-region: si' https://comunidad.coddvisor.com/espacios -o /dev/null
+curl -s -D - -X OPTIONS -H 'x-coddvisor-que-region: si' https://comunidad.coddvisor.com/espacios -o /dev/null
 ```
 
-Tiene que responder 405 como página (`text/html`), con `allow: GET, HEAD` y sin
-`x-coddvisor-region`: el Worker dice la región solo en lo que llegó de la
-función. Si la trae, el Worker publicado es anterior al 22-dic-2026 y todavía
-se lo pasa a la función. Esto tampoco lo mira ninguna comprobación.
+Tiene que responder 405 como página (`text/html`), con `allow: GET, HEAD`, sin
+`x-coddvisor-region` y sin ningún encabezado `sb-*` ni `x-sb-*`: el Worker dice
+la región solo en lo que llegó de la función, y lo de Supabase solo puede venir
+de ella. Si trae alguno, el Worker publicado es anterior a la #662 y todavía se
+lo pasa a la función. Uno anterior a la #651 no dice la región, pero deja ver lo
+de Supabase. El 22-dic-2026, con la versión que publicó la #662, respondió así.
+Esto tampoco lo mira ninguna comprobación.
 
 ### 8. La comunidad, para abrirla a la lectura
 
