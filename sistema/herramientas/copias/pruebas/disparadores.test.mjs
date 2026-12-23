@@ -91,6 +91,14 @@ describe('lo que hace un disparador siempre encendido al restaurar', () => {
     await assert.rejects(db.exec("set session_replication_role = replica; insert into copiada.cuenta values ('otra@example.com')"), { code: 'CV039' });
   });
 
+  // Ninguna base tiene uno hoy. Los datos entran justamente en modo réplica: ahí corre.
+  test('uno que solo corre en modo réplica tampoco cambia lo que se restaura', async () => {
+    const { resto, siempre } = separarLosSiempre(ESQUEMA.replace('ENABLE ALWAYS TRIGGER "sello"', 'ENABLE REPLICA TRIGGER "sello"'));
+    await enUnaTransaccion(resto, DATOS, siempre);
+    assert.equal((await db.query('select creado_en from copiada.cuenta')).rows[0].creado_en.toISOString(), '2026-01-01T00:00:00.000Z');
+    assert.deepEqual(await encendidos(), ['alta_vigente A', 'direccion A', 'sello R', 'sin_siempre O']);
+  });
+
   test('si algo falla antes de encenderlos, no queda ninguna tabla sin su protección: no queda nada', async () => {
     const { resto, siempre } = separarLosSiempre(ESQUEMA);
     await assert.rejects(enUnaTransaccion(resto, DATOS, 'select 1 / 0', siempre));
@@ -109,6 +117,7 @@ describe('separarLosSiempre', () => {
   test('no toca el cuerpo de una función, ni lo que no enciende siempre un disparador', () => {
     const texto = [
       'ALTER TABLE ONLY "a"."con ""comillas""" ENABLE ALWAYS TRIGGER "t ""uno""";',
+      'ALTER TABLE "a"."b" ENABLE REPLICA TRIGGER "solo_en_replica";',
       'ALTER TABLE "a"."b" ENABLE ROW LEVEL SECURITY;',
       'ALTER TABLE "a"."b" DISABLE TRIGGER "apagado";',
       'CREATE FUNCTION "a"."f"() RETURNS void LANGUAGE "plpgsql" AS $_$',
@@ -116,8 +125,8 @@ describe('separarLosSiempre', () => {
       '$_$;',
     ];
     const { resto, siempre } = separarLosSiempre(texto.join('\n'));
-    assert.equal(siempre, `${texto[0]}\n`);
-    assert.equal(resto, texto.slice(1).join('\n'));
+    assert.equal(siempre, `${texto[0]}\n${texto[1]}\n`);
+    assert.equal(resto, texto.slice(2).join('\n'));
   });
 });
 

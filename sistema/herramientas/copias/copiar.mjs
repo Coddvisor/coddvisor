@@ -19,9 +19,10 @@
 //      tablas de la base: una tabla sin su bloque es una copia que no sirve. Y
 //      que no esté ninguna de las que no se copian.
 //   4. La restaura en la base desechable del runner, compara las filas de cada
-//      tabla con las de la copia (cuántas son y qué dicen) y compara la forma de los esquemas propios (dueños, permisos, seguridad por fila y
-//      políticas) con la de la base. Si algo no coincide, se detiene: una copia
-//      que no se restaura no cuenta (reglamento de la Ley 29733, art. 51.2).
+//      tabla con las de la copia (cuántas son y qué dicen) y compara la forma de
+//      los esquemas propios (dueños, permisos, seguridad por fila y políticas)
+//      con la de la base. Si algo no coincide, se detiene: una copia que no se
+//      restaura no cuenta (reglamento de la Ley 29733, art. 51.2).
 //      Las tablas que no se copian tienen que quedar vacías.
 //   5. Empaqueta, cifra con age para las llaves públicas, anota las dos huellas
 //      y borra lo que no va cifrado del paquete. Con --ensayo, además abre lo

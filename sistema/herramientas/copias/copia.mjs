@@ -76,8 +76,8 @@ export function tablasQueFaltan(enLaBase, filas, excluidas = []) {
 }
 
 // Las tablas que no coinciden entre la copia y la base donde se restauró, por
-// cuántas filas tienen o por la huella de sus filas. Devuelve solo los nombres: cuántas filas tiene cada tabla no va al
-// registro público de la corrida.
+// cuántas filas tienen o por la huella de sus filas. Devuelve solo los nombres:
+// cuántas filas tiene cada tabla no va al registro público de la corrida.
 export function tablasQueNoCoinciden(filas, restauradas) {
   const malas = [];
   for (const [tabla, n] of filas) {
@@ -418,7 +418,9 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
 // y se aplican después de los datos en la misma transacción: esas filas ya
 // pasaron por sus protecciones al nacer. Si alguna no se aplicara, la forma de
 // la base no coincidiría (consultaDeLaEstructura, «activo=»).
-const SIEMPRE_ENCENDIDO = /^ALTER TABLE .+ ENABLE ALWAYS TRIGGER (?:"(?:[^"]|"")+"|[a-z_][a-z0-9_$]*);$/;
+// Uno «enable replica» corre justamente en ese modo: se aparta igual. Ninguna
+// base tiene uno hoy.
+const SIEMPRE_ENCENDIDO = /^ALTER TABLE .+ ENABLE (?:ALWAYS|REPLICA) TRIGGER (?:"(?:[^"]|"")+"|[a-z_][a-z0-9_$]*);$/;
 
 export function separarLosSiempre(texto) {
   const resto = [];
