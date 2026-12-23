@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema empleo: El módulo empleo: los avisos de trabajo de Coddvisor Talento, sus postulaciones y la cola del equipo de Coddvisor. Usa nucleo, identidad y configuracion; nadie lo usa a él.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_trabajos: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_padron: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_trabajos: USAGE
 
 -- tabla empleo.aviso (clase custodia; seguridad por fila: forzada): El aviso de trabajo del negocio, en su local. Su cara pública es empleo.aviso_publicado, que escribe solo la puerta de publicar.
 create table empleo.aviso (
@@ -118,7 +118,8 @@ create table empleo.aviso_publicado (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   vaciado_en timestamp with time zone,  -- Cuándo el trabajo anonimizar_vencidos terminó de vaciar sus postulaciones (RF-TAL-20). Vacío mientras quede algo por vaciar; volver a publicar lo deja vacío otra vez.
-  corregir_hasta timestamp with time zone  -- Hasta cuándo el negocio puede volver a publicar sin gastar el aviso que cerró para corregir (RF-TAL-23): el cierre más los días de talento.dias_para_corregir, nunca después de vence_en. Vacío en cualquier otro caso: solo existe con la cara pública cerrada. Pasado el plazo, quien esperaba lee que el negocio cerró el aviso, sin un trabajo que pueda fallar.
+  corregir_hasta timestamp with time zone,  -- Hasta cuándo el negocio puede volver a publicar sin gastar el aviso que cerró para corregir (RF-TAL-23): el cierre más los días de talento.dias_para_corregir, nunca después de vence_en. Vacío en cualquier otro caso: solo existe con la cara pública cerrada. Pasado el plazo, quien esperaba lee que el negocio cerró el aviso, sin un trabajo que pueda fallar.
+  razon_social text (estadísticas 0)  -- [personal] La razón social de la empresa en la consulta de su país, copia de nucleo.empresa, solo para la ficha. Vacía si el RUC es de una persona natural o si todavía no se leyó (RF-TAL-04).
 );
 -- regla aviso_publicado_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla aviso_publicado_corregir_antes_de_vencer: CHECK (((corregir_hasta IS NULL) OR (corregir_hasta <= vence_en)))
@@ -2155,7 +2156,7 @@ begin
       vence_en = pg_catalog.now() + pg_catalog.make_interval(days => v_dias)
     where tenant_id = v_tenant and id = p_aviso_id and estado = 'activo'
     returning * into strict v_aviso;
-  select e.pais_codigo, coalesce(l.distrito, l.division_territorial) as distrito, t.nombre
+  select e.pais_codigo, coalesce(l.distrito, l.division_territorial) as distrito, t.nombre, e.razon_social
     into strict v_lugar
     from nucleo.establecimiento l
     join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
@@ -2165,14 +2166,16 @@ begin
     where x.tenant_id = v_tenant and x.aviso_id = p_aviso_id;
 
   insert into empleo.aviso_publicado (id, pais_codigo, distrito, oficio_codigo, puesto, tareas, requiere_experiencia,
-      nombre_publico, tiene_ruc_activo_y_habido, numero_de_version, situacion, publicado_en, vence_en)
+      nombre_publico, razon_social, tiene_ruc_activo_y_habido, numero_de_version, situacion, publicado_en, vence_en)
     values (v_aviso.id, v_lugar.pais_codigo, v_lugar.distrito, v_aviso.oficio_codigo, v_aviso.puesto, v_aviso.tareas,
             v_aviso.requiere_experiencia, case when v_ver.es_persona_natural then null else v_lugar.nombre end,
+            case when v_ver.es_persona_natural then null else v_lugar.razon_social end,
             v_visible, v_numero, case when v_visible then 'visible' else 'pausado' end,
             v_aviso.publicado_en, v_aviso.vence_en)
     on conflict (id) do update set pais_codigo = excluded.pais_codigo, distrito = excluded.distrito,
       oficio_codigo = excluded.oficio_codigo, puesto = excluded.puesto, tareas = excluded.tareas,
       requiere_experiencia = excluded.requiere_experiencia, nombre_publico = excluded.nombre_publico,
+      razon_social = excluded.razon_social,
       tiene_ruc_activo_y_habido = excluded.tiene_ruc_activo_y_habido, numero_de_version = excluded.numero_de_version,
       situacion = excluded.situacion, publicado_en = excluded.publicado_en, vence_en = excluded.vence_en,
       estado = 'activo', vaciado_en = null;
@@ -3451,6 +3454,39 @@ end
 $function$
 ;
 
+-- Pone en los avisos a la vista o pausados de las empresas del país la razón social que hoy tiene su empresa, y dice cuántos cambió. La llama la carga del padrón después de nucleo.padron_anotar_razones_sociales. Nunca toca los de una persona natural ni los cerrados.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION empleo.padron_publicar_razones_sociales(p_pais text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+  v_cuantos integer := 0;
+  v_suyos integer;
+begin
+  for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    -- Lo cerrado no se toca: ya no se muestra, y su última fecha de cambio
+    -- decide cuándo se vacían sus postulaciones.
+    update empleo.aviso_publicado p set razon_social = e.razon_social
+      from control.aviso_publicado_de d
+      join empleo.aviso a on a.tenant_id = d.negocio_id and a.id = d.aviso_publicado_id
+      join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+      join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+     where d.negocio_id = v_negocio and p.id = d.aviso_publicado_id and p.pais_codigo = p_pais
+       and p.situacion in ('visible', 'pausado') and p.razon_social is distinct from e.razon_social;
+    get diagnostics v_suyos = row_count;
+    v_cuantos := v_cuantos + v_suyos;
+  end loop;
+  perform nucleo.firmar_contexto(null, null);
+  return v_cuantos;
+end
+$function$
+;
+
 -- Los toques que el negocio puede dar desde una situación, del catálogo empleo.transicion, y si cada uno pide motivo.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.pasos_del_negocio(p_situacion text)
@@ -3959,7 +3995,11 @@ begin
     update empleo.aviso set situacion = 'publicado' where tenant_id = v_tenant and id = p_aviso_id;
     update empleo.aviso_publicado p set situacion = 'visible', tiene_ruc_activo_y_habido = true,
         nombre_publico = case when v_persona_natural then null
-                              else (select t.nombre from nucleo.tenant t where t.id = v_tenant) end
+                              else (select t.nombre from nucleo.tenant t where t.id = v_tenant) end,
+        razon_social = case when v_persona_natural then null
+                            else (select e.razon_social from nucleo.establecimiento l
+                                    join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+                                   where l.tenant_id = v_tenant and l.id = v_aviso.establecimiento_id) end
       where p.id = p_aviso_id
         and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
     perform empleo.anotar_operacion(p_op_id, 'publicar_aviso', p_aviso_id);

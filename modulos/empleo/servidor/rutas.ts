@@ -669,6 +669,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         tareas: string;
         requiere_experiencia: boolean;
         nombre_publico: string | null;
+        razon_social: string | null;
         tiene_ruc_activo_y_habido: boolean;
         numero_de_version: number;
         publicado_en: Date | string;
@@ -684,7 +685,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           personas: number;
         }[];
       }>(
-        `select p.id, ${direccionDe("p.id")} as direccion, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.requiere_experiencia, p.nombre_publico,
+        `select p.id, ${direccionDe("p.id")} as direccion, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.requiere_experiencia, p.nombre_publico, p.razon_social,
                 p.tiene_ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
                 coalesce((select json_agg(json_build_object('id', o.id, 'sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
                     'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
@@ -705,6 +706,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         tareas: f.tareas,
         pideExperiencia: f.requiere_experiencia,
         nombrePublico: f.nombre_publico,
+        razonSocial: f.razon_social,
         rucActivoYHabido: f.tiene_ruc_activo_y_habido,
         numeroDeVersion: f.numero_de_version,
         publicadoEn: new Date(f.publicado_en).toISOString(),

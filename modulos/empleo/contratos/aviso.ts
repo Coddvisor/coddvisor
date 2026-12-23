@@ -177,7 +177,7 @@ export type ListaPublica = z.infer<typeof ListaPublica>;
 export const OpcionDeLaFicha = OpcionPublica.extend({ id: z.uuid() });
 
 /**
- * La ficha pública: el nombre del negocio (nunca el de un RUC 10) y la
+ * La ficha pública: el nombre del negocio y su razón social (nunca los de un RUC 10) y la
  * insignia, nunca el RUC. Desde R3 trae además el id de cada opción y el
  * número de la versión que se muestra: postular los pide.
  */
@@ -188,6 +188,8 @@ export const FichaPublica = AvisoPublico.extend({
   pideExperiencia: z.boolean(),
   venceEn: z.string(),
   nombrePublico: z.string().nullable(),
+  /** Desde R29: la razón social de una empresa en la SUNAT. null si no se leyó todavía, y siempre en una persona natural. */
+  razonSocial: z.string().nullable().optional(),
   rucActivoYHabido: z.boolean(),
 }).openapi("FichaPublica");
 export type FichaPublica = z.infer<typeof FichaPublica>;

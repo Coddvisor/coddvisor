@@ -25,6 +25,9 @@ const COMPUTADORA = { width: 1280, height: 800 } as const;
 
 /** El nombre del negocio: sale en el aviso y nunca en la tarjeta de la lista (RF-TAL-07). */
 const NEGOCIO = "Pollería y Chifa La Esquina del Sabor de San Juan de Lurigancho";
+/** La razón social del padrón: debajo del nombre, y tan larga como llega a ser una (RF-TAL-04). */
+const RAZON_SOCIAL =
+  "INVERSIONES Y SERVICIOS GASTRONÓMICOS LA ESQUINA DEL SABOR INVENTADO SOCIEDAD ANÓNIMA CERRADA";
 const AL_LIMITE = crypto.randomUUID();
 const CORTO = crypto.randomUUID();
 const HOY = new Date().toISOString();
@@ -58,6 +61,7 @@ const FICHAS: Readonly<Record<string, FichaPublica>> = {
     pideExperiencia: false,
     venceEn: HOY,
     nombrePublico: NEGOCIO,
+    razonSocial: RAZON_SOCIAL,
     rucActivoYHabido: true,
   },
   [CORTO]: {
@@ -73,6 +77,7 @@ const FICHAS: Readonly<Record<string, FichaPublica>> = {
     pideExperiencia: true,
     venceEn: HOY,
     nombrePublico: NEGOCIO,
+    razonSocial: RAZON_SOCIAL,
     rucActivoYHabido: true,
   },
 };
@@ -139,6 +144,9 @@ test("RF-TAL-07: la tarjeta de la lista no dice el negocio; el aviso sí, con su
   await page.goto(`/aviso/${CORTO}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cajera");
   await expect(page.locator("main")).toContainText(NEGOCIO);
+  await expect(
+    page.getByText(texto("talento.publico.razon_social", { nombre: RAZON_SOCIAL })),
+  ).toBeVisible();
   const insignia = page.getByText(texto("talento.publico.insignia"), { exact: true });
   await expect(insignia).toBeVisible();
   // La insignia es un estado: su ícono va con la palabra (EX-18), no un párrafo suelto.

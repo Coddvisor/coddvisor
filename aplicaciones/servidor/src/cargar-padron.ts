@@ -249,6 +249,8 @@ export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
       "select identificador from nucleo.padron_anotar_razones_sociales($1, $2::text[], $3::text[]) as identificador",
       [PADRON.pais, identificadores, identificadores.map((i) => mapa.razones.get(i) ?? null)],
     );
+    // Lo publicado copia la razón social: cada módulo escribe sus tablas.
+    await preguntar("select empleo.padron_publicar_razones_sociales($1)", [PADRON.pais]);
     return {
       resultado: "cargado",
       filas: mapa.filas,

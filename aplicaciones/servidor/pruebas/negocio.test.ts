@@ -340,7 +340,9 @@ describe("RF-TAL-02: el RUC se revisa al abrir el negocio, antes de tocar la bas
     const r = await abrir(n, negocioDePrueba());
 
     expect(r.status).toBe(409);
-    expect(((await r.json()) as { clave: string }).clave).toBe("identidad.errores.tope_de_negocios");
+    expect(((await r.json()) as { clave: string }).clave).toBe(
+      "identidad.errores.tope_de_negocios",
+    );
     expect(await filas()).toEqual(antes);
   });
 

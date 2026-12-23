@@ -12,6 +12,7 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { cargarPadron } from "../src/cargar-padron.ts";
+import { Navegador } from "./apoyo.ts";
 import {
   baseDelPadronEnPGlite,
   CONOCIDO,
@@ -30,7 +31,8 @@ import {
 
 let google: GoogleFalso;
 let e: Escenario & { s: { pg: PGlite } };
-// Cada carga con una fecha más nueva que la anterior: si no, sería la misma.
+// Cada carga con una fecha más nueva que la anterior, hasta llegar a hoy; desde
+// ahí, otro archivo del mismo día.
 let dia = 7;
 
 beforeAll(async () => {
@@ -50,7 +52,7 @@ const conNombre = (ruc: string, nombre: string) =>
   linea([ruc]).replace("EMPRESA INVENTADA SAC", nombre);
 
 function cargar(lineas: readonly string[]) {
-  dia -= 1;
+  dia = Math.max(0, dia - 1);
   return cargarPadron({
     zip: Readable.from([zipDeLineas([linea([CONOCIDO]), ...RELLENO, ...lineas])]),
     fechaDelPadron: haceDias(dia),
@@ -78,6 +80,14 @@ const lista = async () =>
       "select identificador from nucleo.padron_identificadores_con_negocio('PE') as identificador",
     )) as { identificador: string }[]
   ).map((f) => f.identificador);
+
+/** Lo que lee cualquiera en la ficha pública del aviso. */
+async function ficha(aviso: string) {
+  const r = await new Navegador(e.app).pedir(`/api/talento/publico/avisos/${aviso}`);
+  expect(r.status).toBe(200);
+  const f = (await r.json()) as { nombrePublico: string | null; razonSocial: string | null };
+  return { nombre: f.nombrePublico, razon: f.razonSocial };
+}
 
 /** Un negocio que ya consultó su RUC al publicar. */
 async function consultado(familia?: Parameters<typeof rucDePrueba>[0]) {
@@ -168,5 +178,51 @@ describe("RF-TAL-04: la carga del padrón trae la razón social de las empresas 
       expect(mensaje).not.toContain("SECRETA");
     }
     expect(mal).toBeInstanceOf(Error);
+  });
+});
+
+describe("RF-TAL-04: la ficha pública muestra la razón social debajo del nombre", () => {
+  it("RF-TAL-04: la ficha de una empresa muestra su razón social y la de una persona natural ningún nombre", async () => {
+    const [empresa, persona] = [await negocio(e), await negocio(e, "personaNatural")];
+    const [deEmpresa, dePersona] = [await avisoVisible(e, empresa), await avisoVisible(e, persona)];
+    await cargar([
+      conNombre(empresa.ruc ?? "", "CEVICHERÍA INVENTADA S.A.C."),
+      conNombre(persona.ruc ?? "", "PERSONA INVENTADA DE PRUEBA"),
+    ]);
+
+    const f = await ficha(deEmpresa);
+    expect(f.razon).toBe("CEVICHERÍA INVENTADA S.A.C.");
+    expect(f.nombre).toBeTruthy();
+    expect(await ficha(dePersona)).toEqual({ nombre: null, razon: null });
+    // El aviso que se publica después la copia al salir.
+    expect((await ficha(await avisoVisible(e, empresa))).razon).toBe("CEVICHERÍA INVENTADA S.A.C.");
+  });
+
+  it("RF-TAL-04: la carga cambia la razón social y la ficha publicada la muestra cambiada", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    await cargar([conNombre(g.ruc ?? "", "NOMBRE VIEJO S.A.C.")]);
+    expect((await ficha(aviso)).razon).toBe("NOMBRE VIEJO S.A.C.");
+
+    await cargar([conNombre(g.ruc ?? "", "NOMBRE NUEVO S.A.C.")]);
+
+    expect((await ficha(aviso)).razon).toBe("NOMBRE NUEVO S.A.C.");
+  });
+
+  it("RF-TAL-04: la carga no toca un aviso cerrado: su última fecha decide cuándo se vacía", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const cerrado = await g.n.pedir(`/api/talento/avisos/${aviso}/cerrar`, {
+      method: "POST",
+      body: JSON.stringify({ opId: crypto.randomUUID() }),
+    });
+    expect(cerrado.status, await cerrado.clone().text()).toBe(200);
+    const fila = () =>
+      e.dueno("select version, razon_social from empleo.aviso_publicado where id = $1", [aviso]);
+    const antes = await fila();
+
+    await cargar([conNombre(g.ruc ?? "", "CERRADA INVENTADA S.A.C.")]);
+
+    expect(await fila()).toEqual(antes);
   });
 });

@@ -264,13 +264,15 @@ Desde R29 (22-dic-2026) la carga guarda además la razón social de las empresas
 que tienen negocio en Talento. Antes de leer el archivo pide esos RUC
 (`nucleo.padron_identificadores_con_negocio`) y al final escribe lo que leyó
 (`nucleo.padron_anotar_razones_sociales`), solo si el RUC sigue siendo el del
-negocio. La de una persona natural es su nombre: su RUC no sale de la base y su
-línea no se lee.
+negocio. En la misma transacción, `empleo.padron_publicar_razones_sociales`
+la pone en los avisos a la vista o pausados, que la copian también al
+publicarse; los cerrados no se tocan. La de una persona natural es su nombre:
+su RUC no sale de la base y su nombre no se lee.
 
 | Dónde queda | Qué | Para qué | Cuánto |
 |---|---|---|---|
 | `control.padron_bloque.bits` (marcada `[personal]`) | Si el número existe, y si está activo y habido | Revisar el RUC antes de publicar (RF-TAL-04) | Se reemplaza con cada carga |
-| `nucleo.empresa.razon_social` (marcada `[personal]`) | La razón social de una empresa, nunca la de una persona natural | Que la gente y el equipo la comparen con el nombre escrito (RF-TAL-04, RF-TAL-06) | Se reemplaza cuando la SUNAT la cambia y se vacía al corregir el RUC |
+| `nucleo.empresa.razon_social` y su copia `empleo.aviso_publicado.razon_social` (marcadas `[personal]`) | La razón social de una empresa, nunca la de una persona natural | Que la gente y el equipo la comparen con el nombre escrito (RF-TAL-04, RF-TAL-06) | Se reemplaza cuando la SUNAT la cambia y se vacía al corregir el RUC |
 | La memoria de la corrida de GitHub que carga | El archivo público de la SUNAT, leído en flujo; no se escribe en disco | Armar el mapa | Lo que dura la corrida |
 | Los registros de la carga y de la vigía | Solo cuentas y fechas: ningún RUC ni nombre | Saber si cargó | Lo que GitHub guarda sus registros |
 | La copia diaria de Supabase (plan Pro) | Las dos tablas del padrón, con el resto de la base | Restaurar la base | 7 días |

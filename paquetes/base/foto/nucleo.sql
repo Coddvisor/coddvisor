@@ -455,7 +455,7 @@ $function$
 ;
 
 -- Si la última consulta del identificador del negocio, posterior a su última corrección, dice que no es de una persona natural. Sin una consulta así, no se sabe y responde que no. No mira si está activo y habido.
--- dueño: migrador; la ejecutan: coddvisor_puertas_nucleo
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.es_negocio_de_empresa(p_negocio uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -651,7 +651,7 @@ $function$
 ;
 
 -- Los negocios que nucleo.es_negocio_de_empresa dice que sí, en orden.
--- dueño: migrador; la ejecutan: coddvisor_puertas_nucleo
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.negocios_de_empresa()
  RETURNS SETOF uuid
  LANGUAGE plpgsql

@@ -75,9 +75,9 @@
   "20270105170000_retirar_con_lo_que_vio.sql": "9d297c4ab4bdbf31d2380a8b3da1ab94dc9cb5c99be4f50648ababa0c9311ca8",
   "20270106090000_empresa_y_local_por_su_puerta.sql": "45366bfa6c02820ffe00e49fe1cb99ff2a553dda55def0b1a465d7a31938af14",
   "20270107090000_retirar_y_bloquear_cortan_el_acceso.sql": "30a7c785ce9ac1f139048f5bb2a1b2e75ceb0a227da29ca535ab5e94ee3c8c45",
-  "20270107120000_la_base_cuida_el_ciclo_de_la_postulacion.sql": "5e5c7c17d89701392431cead4598bba82094537a550e4905507580bd725cc733",
   "20270108090000_tope_de_negocios_por_cuenta.sql": "014d75f23df0380c44062b8e7368afd03726b4655ba86c033564cdd8a98d6027",
   "20270108100000_mirada_de_la_razon_social.sql": "129bcbe059fc7c070ef87bb2772bd6fe0c107fdfb1f6bd889337c04438b03139",
   "20270108110000_corregir_el_identificador.sql": "bda245f418c674e6bfc69391e240e327a4442e842bacf9b910f331b7115227f0",
-  "20270108120000_razon_social_del_padron.sql": "b841063728e05cb4a4f6ff20366f4c25af46cc5d38e4726caf2ba73c00276e2d"
+  "20270108120000_razon_social_del_padron.sql": "b841063728e05cb4a4f6ff20366f4c25af46cc5d38e4726caf2ba73c00276e2d",
+  "20270108130000_razon_social_en_lo_publicado.sql": "b570e44d8ec30b170ff0b1d36c48606b3ac04cd82dd4faf632fc73da2ce5d152"
 }

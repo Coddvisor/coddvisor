@@ -17,6 +17,7 @@ afterAll(async () => {
 const COPIAS = [
   ["empleo", "aviso_publicado", "distrito"],
   ["empleo", "aviso_publicado", "nombre_publico"],
+  ["empleo", "aviso_publicado", "razon_social"],
 ] as const;
 
 describe("RF-TAL-07 (RNF-PRI-01): la cara pública no pierde la marca de lo personal", () => {

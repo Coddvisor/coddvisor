@@ -58,12 +58,12 @@ de cada duda. Esperan a que el plan se una a `main`.
   sin cambios guarda la de un negocio nuevo» y «los mensajes no llevan RUC ni
   nombre»; y la carga anota cuántas filas tiene el padrón de empresas, para la
   hipótesis de la decisión 4. (hecha por FA, 2026-12-22)
-- [ ] T9 Lo publicado copia la razón social, la puerta de empleo la pone al
+- [x] T9 Lo publicado copia la razón social, la puerta de empleo la pone al
   día desde la carga y la ficha la muestra debajo del nombre. Necesita: T8.
   Cumple: RF-TAL-04.
   Hecho cuando: pasan «la ficha de una empresa muestra su razón social y la de
   una persona natural ningún nombre» y «la carga cambia la razón social y la
-  ficha publicada la muestra cambiada».
+  ficha publicada la muestra cambiada». (hecha por FA, 2026-12-22)
 - [ ] T10 El caso del primer aviso de una empresa trae el RUC y la razón social,
   y aprobar espera a que la carga la mire. Necesita: T8. Cumple: RF-TAL-06.
   Hecho cuando: pasan «el caso trae RUC y razón social», «antes de la mirada,
