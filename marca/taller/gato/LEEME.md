@@ -244,55 +244,71 @@ cabeza y la cadera, y el lomo queda más bajo que la cabeza.
 Va suelto, no hecho una bola. Un gato encogido y tieso, con las patas metidas y
 la cabeza gacha, se lee como enfermo.
 
-**Celebrando** va sentado sobre las ancas y estirado hacia arriba, con las dos
-manos en alto: lo que hace un gato para alcanzar algo o para pedir juego.
+**Celebrando** va erguido sobre las patas de atrás, con las dos manos en alto: lo
+que hace un gato cuando se para en dos patas para alcanzar algo o para pedir
+juego. Es otra pose y otro cuerpo, no el del gato sentado con los brazos arriba.
 
-- **De la cintura para abajo es el gato sentado:** la misma anca, el mismo pie y
-  la cola en alto de contento. El tronco se estira y la cabeza sube.
-- **Sin las patas de adelante en el suelo se ve la panza.** Abajo a la izquierda
-  el contorno se abre: es el muslo de lejos, y bajo él asoma su pie, más chico.
-  Sin el muslo, el tronco se veía como una bolsa.
-- **Entre los dos pies la panza no toca el suelo:** su borde se arquea. Con la
-  base recta parecía una figura de yeso.
-- **Los brazos son las patas de adelante, casi con su grosor.** Cada uno sale
-  del hombro, baja al codo, que queda pegado al pecho, y sube por el antebrazo
-  hasta la muñeca, que es más fina que la mano. La primera versión los dibujó
-  como la cola, finos y sin codo: parecían brazos de persona.
-- **Nacen arriba, en el hombro.** La segunda versión los sacaba de medio pecho,
-  y el de cerca colgaba antes de subir.
-- **La mano va abierta, con tres dedos** que le dan su borde al contorno. Una
-  mano redonda se lee como un guante.
-- **No van iguales, pero casi:** las dos manos llegan a la altura de las orejas,
-  la de cerca un poco más arriba. Iguales y quietos se leían como «manos
-  arriba»; muy desparejos, como un brazo más largo que el otro.
-- **Los dos quedan separados de la cabeza.** Pegados a ella, en chico se funden,
-  y con una sola mano a la vista el gato parece estar saludando.
-- **El brazo de lejos** nace detrás del pecho. **El de cerca** nace escondido
-  debajo de la cabeza: cerca del hombro todavía es pecho, y su luz propia
-  aparece recién más lejos (`apareceDesde`, en `luz.mjs`). Con su borde a la
-  vista se leía como un papel pegado.
-- **Los ojos son los de contento.** Lo que lo distingue es la pose: contento ya
-  cierra los ojos y sube la cola.
+- **El cuerpo es un bolo, visto de frente.** El pecho tiene el ancho del pecho
+  del gato sentado, y cada costado baja en una sola curva hasta las ancas, que
+  son lo más ancho y miden lo que la cabeza. Es más alto que ancho.
+- **La panza cae al centro, nunca a un lado.** El peso queda entre los dos pies:
+  una línea derecha desde la cabeza cae en medio de ellos.
+- **Los muslos van a los lados de la panza baja,** doblados, con la rodilla hacia
+  adelante: así se para un gato en dos patas. Son relieve del cuerpo: no salen
+  de su contorno y nacen de la cadera sin borde.
+- **Bajo cada muslo asoma su pie,** de frente y del ancho de los del gato
+  sentado. Entre los dos, el borde de la panza se levanta apenas del suelo.
+- **Las patas de adelante salen de los hombros,** bajo la quijada: se abren
+  hasta el codo y de ahí suben casi derechas. La mano va abierta, con tres
+  dedos, y llega a donde nacen las orejas.
+- **Su grosor queda entre dos errores.** Finas y largas, era otro gato, más
+  flaco. Con todo el grosor de las patas del gato sentado, los hombros parecían
+  de pesista.
+- **El pecho y los dos brazos son una sola masa.** La luz del pecho no se corta
+  en su borde, la cabeza les echa una sola sombra a los tres, y la luz propia de
+  cada brazo aparece recién lejos del hombro. Con una sombra para cada pieza,
+  en el hombro derecho se veía una costura.
+- **Quedan separadas de la cabeza,** de la quijada a la mano, para que en chico
+  no se peguen a ella.
+- **La cola** nace en la grupa, detrás de la cadera, y sube. Saliendo del suelo,
+  detrás del pie, parecía nacer del talón.
+- **Los ojos son los de contento.** Lo que lo distingue es la pose.
 
-No se para sobre los talones, no arquea el lomo ni agranda los ojos: lo primero
-puede ser seña de un gato enfermo, y lo demás es miedo.
+Lo que se descartó:
+
+- **La primera versión,** rechazada el 22-dic-2026. Reusaba el cuerpo del gato
+  sentado, en tres cuartos, y le subía los brazos. Salía más ancho que alto, y
+  el muslo de lejos se leía como una panza que se desparramaba hacia un lado.
+- **Los brazos en «T»,** con el brazo horizontal desde la axila: son brazos de
+  persona. Al gato la clavícula no le abre los hombros: las patas de adelante le
+  cuelgan a los lados de un pecho angosto.
+- **Las caderas como un bloque** más ancho que el tronco: el gato parecía
+  sentado sobre un cojín. También el costado recto que se abría de golpe en la
+  cadera: parecía la cintura de una persona.
+- **El arco alto entre los dos pies:** dejaba ver el fondo donde tendría que
+  estar la grupa.
+
+No arquea el lomo ni agranda los ojos: eso es miedo. Erguido, apoya todo el pie,
+del talón a los dedos, y eso es lo normal. Lo que sí es seña de un gato enfermo
+es caminar en cuatro patas con los talones caídos.
 
 La cabeza del ícono va de frente y es grande, así que las manos no pueden ir
-delante de la cara, que es por donde un gato alcanza de verdad: van a los lados.
-Es el gesto de una persona puesto en un cuerpo de gato.
+delante de la cara: van a los lados, y para pasar por fuera de ella los brazos
+tienen que abrirse. Los codos quedan fuera del cuerpo, y eso es lo que más
+recuerda a una persona.
 
-De esta pose hay menos estudio que de las otras: dos de las páginas buscadas
-sobre el gato erguido no se dejaron leer. Lo que se usó es lo que sí se leyó
-sobre cómo se arma una pata (del hombro al codo, la muñeca y la mano; el codo
-dobla hacia atrás) y sobre el gato que juega (orejas arriba, manos que alcanzan,
-dedos abiertos, cola en alto).
+De esta pose se encontraron descripciones, no anatomía: ninguna fuente dio las
+medidas de un gato erguido visto de frente. Las proporciones salen de dos
+lados. Del animal: el pecho es angosto, las caderas son apenas más anchas que
+los hombros y la panza cuelga en el medio. De cómo arman los ilustradores un
+animal erguido de cabeza grande: de dos a dos cabezas y media de alto, hombros
+chicos, caderas anchas y los pies bien plantados, que equilibran la cabeza.
 
-En tres pruebas a ciegas se leyó primero como celebrando, y la silueta sola,
-como un gato sentado con las dos manos en alto. La segunda lectura fue siempre
-la misma: una figura de gato de la suerte. Un gato sentado, de frente y con una
-mano en alto ya es esa figura; aquí van las dos manos y no lleva collar,
-cascabel ni moneda. Lo que le queda a quien lo calque: los brazos todavía se
-leen más de persona que de gato, y a 40 px el gesto se pierde.
+Pasó dos rondas de prueba a ciegas y de dirección de arte. Las dos pruebas la
+leyeron primero como celebrando, y la silueta sola, como un gato erguido con
+las dos manos en alto, con el cuerpo más alto que ancho y el peso al centro.
+Lo que le queda a quien lo calque: los brazos todavía recuerdan a los de una
+persona, los pies son planos y a 40 px se pierden los ojos.
 
 **La cabeza** se ladea sobre el cuello, no sobre su centro. Así no se despega
 del pecho, y la sombra que echa sobre él la sigue. Más de cinco grados hacia la
@@ -332,8 +348,8 @@ cabeza sola, no el gato entero.
 
 **Cómo se distinguen dormido y celebrando.** Contento ya cierra los ojos y sube
 la cola, así que ninguno de los dos podía depender solo de los ojos: los dos
-llevan otra pose. Celebrando se sienta sobre las ancas y sube las manos; dormido
-se echa. La dirección de la línea del ojo acompaña, pero a 60 px mide un píxel.
+llevan otra pose. Celebrando se yergue sobre las patas de atrás y sube las
+manos; dormido se echa. La dirección de la línea del ojo acompaña, pero a 60 px mide un píxel.
 
 **Lo que hace un gato de verdad.** Se estudió antes de dibujar, porque una cara
 que contradice al animal se lee mal aunque la luz esté bien:
@@ -345,7 +361,7 @@ que contradice al animal se lee mal aunque la luz esté bien:
 | Pensando | Mira a un lado, la cola quieta | Una cola que se sacude: es fastidio |
 | Preocupado, sin asustar | Las orejas giran hacia afuera, aparta un poco la cabeza, el cuerpo algo tieso, puede levantar apenas una pata | Orejas aplastadas o hacia atrás, ojos muy abiertos, el cuerpo agazapado, la cabeza más baja que los hombros: todo eso es miedo |
 | Dormido | Suelto, con las patas y la cola sin apretar | Hecho una bolita apretada, o encorvado con las patas metidas: se lee como enfermo |
-| Celebrando | Orejas arriba y al frente, estira o levanta una pata, la cola en alto | El lomo arqueado y el pelo erizado. Tampoco los ojos más grandes: un gato que juega los abre, pero en el dibujo se confunden con miedo |
+| Celebrando | Orejas arriba y al frente, se yergue sobre las patas de atrás y alcanza con las manos, la cola en alto | El lomo arqueado y el pelo erizado. Tampoco los ojos más grandes: un gato que juega los abre, pero en el dibujo se confunden con miedo |
 
 Las mismas orejas al frente con los ojos abiertos valen para atento y para
 ansioso: por eso preocupado necesita más que otros ojos. Lleva las orejas hacia
@@ -436,6 +452,15 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
   <https://tips.clip-studio.com/en-us/articles/7379>
 - Cómo se arma una pata y qué pasa en el cuerpo cuando una se levanta:
   <https://chriswilsonstudio.com/animal-drawing-anatomy/>
+- El gato erguido. Del animal (el pecho angosto, la clavícula que no llega al
+  hombro, la panza que cuelga en el medio):
+  <https://animaldiversity.org/accounts/Felis_catus/>,
+  <https://en.wikipedia.org/wiki/Cat_anatomy> y
+  <https://vcahospitals.com/know-your-pet/body-condition-score-in-cats>.
+  Del dibujo de un animal erguido de cabeza grande:
+  <https://tips.clip-studio.com/en-us/articles/7175>,
+  <https://tips.clip-studio.com/en-us/articles/7360> y
+  <https://www.adobe.com/uk/products/firefly/discover/how-to-draw-chibi.html>
 - Cómo se construye un gato echado y qué dice cada postura de sueño:
   <https://medibangpaint.com/en/use/2020/08/how-to-draw-cat-2-body-and-poses> y
   <https://www.petmd.com/cat/general-health/cat-sleeping-positions-and-what-they-mean>
