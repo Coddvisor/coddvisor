@@ -38,21 +38,25 @@ Leído en `main` (`bf7c2d26`) el 22-dic-2026:
   memoria de la página por integrante y aviso
   (`aplicaciones/talento/src/rutas/editar-aviso.tsx:156-166` y `1010-1031`).
   Recargar la página lo borra.
+- **Casi todo lo que se guarda vuelve a leer quién mira.** El marco se relee con
+  cada `router.invalidate()`, que hoy corre después de invitar, sumar un local,
+  responder o publicar (por ejemplo, `integrantes.tsx:567`), no solo al volver a
+  la pestaña. Si en otra pestaña cambió el negocio, esta pasa al otro sin decirlo.
 
 ## Lo que se construye
 
 | Qué | Dónde | Cubre |
 |---|---|---|
 | `GET /api/negocios` en Talento: la ruta sale a su propio montaje, que `rutasDeLaSesion` reutiliza, para no traer a Talento lo demás de la sesión ni su secreto de borradores | `modulos/identidad/servidor/rutas-de-la-sesion.ts`, `aplicaciones/servidor/src/app.ts` | RF-TAL-02, RF-TAL-18, RNF-SEG-01 |
-| `GET /api/cuenta` suma `negocioPorElegir`: verdadero cuando termina sin negocio activo y la persona trabaja en alguno | `modulos/identidad/contratos/cuenta.ts`, `modulos/identidad/servidor/rutas.ts` | RF-TAL-02 |
+| `GET /api/cuenta` suma `negocioPorElegir`, optativo y solo en Talento: verdadero cuando termina sin negocio activo y la persona trabaja en alguno | `modulos/identidad/contratos/cuenta.ts`, `modulos/identidad/servidor/rutas.ts` | RF-TAL-02 |
 | La comprobación de la pestaña en las rutas de negocio de Talento, que compara cuando la pestaña dice quién es (decisión 4) | `modulos/identidad/servidor/pestana.ts`, `aplicaciones/servidor/src/app.ts` | RNF-SEG-01, EX-12 |
-| Una sola lectura de la sesión por pedido, compartida por la comprobación y la ruta | `modulos/identidad/servidor/rutas.ts` (`lectorDeSesion`) | RNF-SEG-01 |
-| El cliente de la web manda en cada pedido la persona y el negocio de la pestaña, y avisa aparte cuando la respuesta es «otro negocio» u «otra persona» | `paquetes/cliente-web/cliente.ts`, `aplicaciones/talento/src/cliente.ts` | RNF-SEG-01, EX-12 |
+| Una sola lectura de la sesión por pedido, compartida por la comprobación y la ruta, aunque cada una tenga su propio lector | `modulos/identidad/servidor/rutas.ts` (`lectorDeSesion`) | RNF-SEG-01 |
+| El cliente de la web manda la persona y el negocio de la pestaña, salvo en lo público y en `/api/auth`, y avisa aparte, por la clave y no por el 409, cuando la respuesta es «otro negocio» u «otra persona» | `paquetes/cliente-web/cliente.ts`, `aplicaciones/talento/src/cliente.ts` | RNF-SEG-01, EX-12 |
 | La maqueta: la lista, el nombre del negocio en el marco, «Cambiar de negocio» en el menú, el aviso de dos pestañas y «ya no tiene acceso», a 375 px y en computadora, en claro y en oscuro | `prototipos/talento-rediseno/` | EX-10, EX-18 |
 | La pantalla `/elegir-negocio` con `ListaParaElegir`: nombre, rol y «El último que usó»; al tocar, abre la pantalla que se pidió | `aplicaciones/talento/src/rutas/elegir-negocio.tsx` (nuevo) | RF-TAL-02, RF-TAL-18, EX-10, EX-18 |
-| A dónde se vuelve después de elegir: una lista cerrada de pantallas de negocio | `aplicaciones/talento/src/negocio.ts` | RF-TAL-02 |
+| A dónde se vuelve después de elegir: una lista cerrada de pantallas. Cada cargador de una pantalla de negocio le pasa a `misPermisos()` y a `sinNegocio()` la que se pidió, que hoy no reciben | `aplicaciones/talento/src/negocio.ts` y los cargadores de `avisos.tsx`, `editar-aviso.tsx`, `postulaciones.tsx` e `integrantes.tsx` | RF-TAL-02 |
 | Mi cuenta ofrece elegir a quien trabaja en alguno, y registrar solo a quien no tiene ninguno | `aplicaciones/talento/src/rutas/cuenta.tsx` | RF-TAL-02, EX-04 |
-| El menú de la cuenta dice en qué negocio está y lleva a «Cambiar de negocio»; las pantallas de negocio dicen el nombre; solo con dos o más | `aplicaciones/talento/src/rutas/raiz.tsx`, `src/menu.ts` | RF-TAL-02, EX-10 |
+| El menú de la cuenta dice en qué negocio está y lleva a «Cambiar de negocio»; las pantallas de negocio dicen el nombre; solo con dos o más. A quien le falta elegir, el menú le ofrece «Ir a mi negocio», que hoy no ve (`raiz.tsx:101`, `menu.ts:156`) | `aplicaciones/talento/src/rutas/raiz.tsx`, `src/menu.ts` | RF-TAL-02, EX-10 |
 | El aviso de dos pestañas, encima de la página y sin borrar lo escrito | `aplicaciones/talento/src/otro-negocio.tsx` (nuevo), `src/al-volver.ts` | RNF-SEG-01, EX-04, EX-12 |
 | «Ya no tiene acceso» ofrece los demás negocios, también cuando ocurre al guardar | `aplicaciones/talento/src/negocio.ts`, `src/estados.tsx` | RF-TAL-18, EX-04 |
 | Los textos nuevos | `paquetes/textos/catalogo/es-PE/talento.json` | EX-04 |
@@ -74,6 +78,9 @@ a la vista; la segunda, la maqueta y las pantallas.
      (`rutas.ts:314-343`): no agrega consultas a nadie. También cubre el cruce
      en que Talento iba a entrar al único y no pudo (`rutas.ts:268-312`): hoy
      esa persona vería «no tiene negocio».
+   - Es optativo en el contrato, que es de los dos productos, y el sistema de
+     gestión no lo manda: allí la cuenta no lee la lista, y un «falso» suyo a
+     quien le falta elegir mentiría.
    - Se descartó: mandar la lista completa con la cuenta. La cuenta se pide en
      cada carga de la web, también la de quien busca trabajo, y la lista
      recorre los negocios uno por uno.
@@ -94,9 +101,17 @@ a la vista; la segunda, la maqueta y las pantallas.
      Buscar trabajo, postular, el perfil y Mis postulaciones no pasan por ahí.
    - La pantalla pedida viaja en la dirección y se acepta solo si es una de
      estas: `/avisos`, `/avisos/nuevo`, `/avisos/<número>`,
-     `/avisos/<número>/postulaciones`, `/postulaciones/<número>` y
-     `/negocio/equipo`. Con otra cosa, va a Mis avisos. Elegir reemplaza la
-     página en el historial: «atrás» no vuelve a la lista.
+     `/avisos/<número>/postulaciones`, `/postulaciones/<número>`,
+     `/negocio/equipo` y `/cuenta`, porque «Mi negocio» es hoy una tarjeta de
+     Mi cuenta. Con otra cosa, va a Mis avisos. Elegir reemplaza la página en
+     el historial: «atrás» no vuelve a la lista.
+   - Elegir por primera vez y cambiar después son la misma función: anota,
+     fija el negocio de la pestaña (decisión 6), relee el marco y abre la
+     pantalla. Si el marco no se releyera, el menú seguiría siendo el de quien
+     busca trabajo.
+   - Quien abre `/elegir-negocio` sin trabajar en ninguno y sin haber tenido
+     uno elegido va a su cuenta: no se le dice que perdió un acceso que no
+     tuvo. Sin sesión, a entrar.
    - Se descartó: aceptar cualquier dirección (un enlace ajeno decidiría a
      dónde cae la persona, el mismo motivo de R30, decisión 4) y entrar solo al
      último usado (fuera de alcance en la especificación).
@@ -119,9 +134,19 @@ a la vista; la segunda, la maqueta y las pantallas.
 4. **El servidor compara la pestaña cuando la pestaña dice quién es.**
    - Se decidió: reutilizar `exigirLaPestana` con una opción nueva para que
      Talento compare solo si los encabezados llegan. El sistema de gestión los
-     sigue exigiendo. Se aplica a las rutas de negocio: `/api/negocio` y lo
-     que cuelga de ella, `/api/talento/avisos` y `/api/talento/negocio`. Si no
-     coinciden, 409 y no se guarda nada, con los textos que ya existen.
+     sigue exigiendo. Hoy las rutas de negocio de Talento son `/api/negocio`
+     (y lo que cuelga de ella), `/api/talento/avisos` y `/api/talento/negocio`.
+     Si no coinciden, 409 y no se guarda nada, con los textos que ya existen.
+   - Se conserva que falle cerrado: toda ruta bajo `/api` es de negocio salvo
+     la anotada como libre. Talento anota las suyas: lo público, las visitas,
+     lo de la persona (perfil, postular, Mis postulaciones, sus entrevistas,
+     olvidarme), el panel del equipo y `POST /api/negocios`, que abre uno
+     nuevo y no es `/api/negocio`. Así, la de R29
+     (`POST /api/negocio/identificador`), las de R20 y R21 en
+     `/api/negocio/locales` y la del cierre de R8 quedan cubiertas al nacer.
+   - Lo de la persona no compara nada en esta ronda, tampoco quién es: la
+     especificación pide que quien busca trabajo no note ningún cambio.
+   - Va después del tope del cuerpo (`topeDelCuerpo`), como en el sistema.
    - Por qué no exigirlos: al abrir la web, la página pide lo suyo a la vez
      que el marco lee la cuenta. Exigirlos obligaría a esperar la cuenta
      primero, y eso le suma espera a todos. Además, las páginas abiertas en el
@@ -138,8 +163,12 @@ a la vista; la segunda, la maqueta y las pantallas.
      otra, que las acciones de negocio de la web los manden.
 5. **Comprobar y guardar usan la misma lectura de la sesión.**
    - Se decidió: `lectorDeSesion` recuerda su respuesta mientras dura el
-     pedido. Hoy cada llamada vuelve a la base (`rutas.ts:86-99`), y la
-     comprobación sumaría una consulta a todos.
+     pedido. Lo recordado cuelga del pedido mismo, no del lector: en Talento
+     hay dos, el de `app.ts` y el que arma `rutasDeIdentidad` por su cuenta
+     (`rutas.ts:247`), y si cada uno recordara lo suyo, invitar o sumar un
+     local leería dos veces y el hueco de abajo seguiría abierto. Hoy cada
+     llamada vuelve a la base (`rutas.ts:86-99`), y la comprobación sumaría
+     una consulta a todos.
    - También cierra un hueco: si otra pestaña cambia de negocio entre la
      comprobación y el guardado, la segunda lectura traería el otro negocio.
    - Se descartó: recordarla entre pedidos. Una baja debe valer desde el
@@ -154,6 +183,20 @@ a la vista; la segunda, la maqueta y las pantallas.
      «Seguir en Panadería», que vuelve a elegirlo y deja lo escrito como
      estaba para guardarlo otra vez. La otra, «Ir a Boutique». Cerrar el aviso
      no cambia nada.
+   - El negocio de la pestaña se guarda en un solo lugar de la memoria de la
+     página. Lo fija la primera lectura del marco y lo cambian solo elegir,
+     «Seguir en», «Ir a», abrir un negocio y aceptar una invitación. Una
+     lectura posterior del marco que traiga otro no lo reemplaza en una
+     pantalla de negocio: sale el aviso. Sin esto, `router.invalidate()`
+     después de guardar, o «Reintentar», pasaría sola al otro negocio y
+     mandaría ya su número: el servidor no notaría nada.
+   - En una pantalla que no es de negocio no hay nada de un negocio a la vista
+     que proteger: ahí toma el de la sesión, como hoy.
+   - Si la sesión quedó sin negocio (salió y volvió a entrar en otra pestaña),
+     no hay nombre que decir: el aviso ofrece «Seguir en Panadería» y «Elegir
+     otro negocio». Si el nombre del otro no llega, tampoco se inventa.
+   - Si el 409 llega al abrir una pantalla, no al guardar, no hay nada
+     escrito: sale el mismo aviso y, al elegir, la pantalla se lee otra vez.
    - El mismo aviso sale al volver a la pestaña en una pantalla de negocio.
      Hoy la página pasa sola al otro negocio, sin decirlo
      (`aplicaciones/talento/src/al-volver.ts:66-77`), y puede borrar una
@@ -193,8 +236,14 @@ a la vista; la segunda, la maqueta y las pantallas.
    - Esa T17 se da por hecha cuando «Talento sigue sin mandarlos». Con R24
      deja de ser cierto: la solicitud que construya R24 corrige esa línea en
      las tareas de «Entrar con Google», a la vista.
+   - El 409 de la pestaña no gasta el número de la operación. Hoy cualquier
+     respuesta del servidor lo renueva (`paquetes/cliente-web/cliente.ts:97-122`).
+     Si «Sumar un local» se quedó sin respuesta pero sí se hizo, y el reintento
+     recibe este 409, «Seguir en» lo mandaría con otro número y quedarían dos
+     locales. Como el 409 no hizo nada, el número se conserva. Y lo pendiente
+     se recuerda por negocio, porque ahora se cambia sin recargar.
    - Se descartó: una copia dentro de Talento.
-   - Se rompe si: las dos se construyen a la vez. Antes de la T4 se mira si ya
+   - Se rompe si: las dos se construyen a la vez. Antes de la T7 se mira si ya
      está en `main`.
 
 ## Pruebas
@@ -212,10 +261,16 @@ a la vista; la segunda, la maqueta y las pantallas.
 - **A la vez** (`pruebas/carreras/`): elegir mientras le dan de baja no abre
   el negocio; cambiar de negocio entre la comprobación y el guardado no guarda
   en el otro.
+- **El cliente:** el 409 de la pestaña conserva el número de la operación y los
+  demás lo renuevan como hoy; un 409 por otro motivo (el aviso que retiró el
+  equipo, el que otra persona cambió) no saca el aviso de dos pestañas; lo
+  público sale sin la persona ni el negocio.
 - **Web:** Mi cuenta nunca ofrece registrar a quien trabaja en alguno ni
   cuando la lista falló; el regreso rechaza lo que no está en la lista; el
   menú con uno y con dos; al volver a la pestaña sale el aviso y no se vuelve
-  a leer la página; quien tiene uno ve la página aunque la lista tarde.
+  a leer la página; releer el marco después de guardar no cambia el negocio de
+  la pestaña; a quien le falta elegir, el menú le ofrece «Ir a mi negocio»;
+  quien tiene uno ve la página aunque la lista tarde.
 - **De punta a punta** (`aplicaciones/talento/pruebas-e2e/`), una por cada
   «Terminado cuando»: Mis avisos, lista, elegir y ver solo los de ese negocio;
   cambiar desde el menú sin pasar por Google; el enlace de un aviso y postular
@@ -252,9 +307,18 @@ a la vista; la segunda, la maqueta y las pantallas.
   por el rol. Se resolvería con el RUC, que esta lista hoy no trae. No se
   decide aquí: si aparece un caso real, se suma para los dos productos.
 - **Otras rondas tocan los mismos archivos.** R30 (#671) cambia el cliente y
-  la entrada; R33 y R12, el menú, el marco y Mis avisos; R35 (#677) y «cinco
-  pantallas» (#678), Mi cuenta. La que se construya después parte de lo que ya
-  esté en `main`.
+  la entrada; R33 y R12, el menú, el marco y Mis avisos; R35 (#677), Mi cuenta;
+  R36 «cinco pantallas» (#678), Mi cuenta, el menú y el marco; R29 y R21, Mi
+  cuenta; R20, Mi cuenta y `integrantes.tsx`. La que se construya después
+  parte de lo que ya esté en `main`. R20 trae `/negocio/locales` y R29 una
+  pantalla para corregir el RUC: si son de negocio, entran a la lista cerrada
+  de la decisión 2, y la prueba lo exige. R28 y R34 no chocan: cambian qué lee
+  el negocio de una postulación, no en qué negocio está. El 409 de R28 (el
+  aviso retirado) se distingue por su clave.
+- **Otra persona en la misma computadora, al postular.** Si en otra pestaña
+  entró otra cuenta, postular desde la primera sale a nombre de la segunda,
+  como hoy. Esta ronda no lo cambia: es de quien busca trabajo. El mismo
+  control lo cerraría si se decide.
 
 ## Qué no cambia
 
