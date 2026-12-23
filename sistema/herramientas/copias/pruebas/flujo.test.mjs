@@ -186,6 +186,27 @@ describe('lo que nunca pasa', () => {
     assert.match(ensayo, /node aplicaciones\/servidor\/src\/programar-trabajos\.ts/);
   });
 
+  test('el ensayo de Talento copia una base con gente: una vacía se restaura siempre y no prueba nada', () => {
+    const lista = pasos(ensayo);
+    const i = (texto) => lista.findIndex((p) => p.includes(texto));
+    const iGente = i('-f herramientas/copias/ensayo-talento.sql');
+    assert.ok(iGente > i('src/preparar-talento.ts') && iGente < i('copias/copiar.mjs'), 'con la base lista y antes de copiar');
+    assert.match(lista[iGente], /^ {8}if: matrix\.base == 'talento'$/m);
+    assert.match(lista[iGente], /ON_ERROR_STOP=1/);
+    // Es gente inventada: no llega a la copia de verdad.
+    assert.ok(!copiar.includes('ensayo-talento.sql'));
+  });
+
+  test('el ensayo falla a propósito a la mitad y mira que no quede nada, antes de restaurar en esa misma base', () => {
+    const lista = pasos(ensayo);
+    const iFalla = lista.findIndex((p) => p.includes('name: Una restauración que falla a la mitad no deja nada'));
+    const iTrimestre = lista.findIndex((p) => p.includes('name: La prueba de cada trimestre'));
+    assert.ok(iFalla > 0 && iFalla < iTrimestre);
+    assert.match(lista[iFalla], /'select 1 \/ 0;' >> "\$RUNNER_TEMP\/danada\/datos\.sql"/);
+    assert.match(lista[iFalla], /select count\(\*\) from pg_namespace/);
+    for (const p of [lista[iFalla], lista[iTrimestre]]) assert.match(p, /CODDVISOR_COPIA_RESTAURAR: \S+@localhost:5434\//);
+  });
+
   test('ninguna base donde se restaura una copia es un servicio del flujo: GitHub publica lo que anotan', () => {
     assert.ok(!/^ {4}services:/m.test(copiar), 'la copia de verdad no tiene servicios');
     const servicios = /^ {4}services:\n((?: {6}.*\n)+)/m.exec(ensayo)?.[1] ?? '';

@@ -1,4 +1,4 @@
-// Restaurar una copia de respaldo en una base, y contar lo que quedó.
+// Restaurar una copia de respaldo en una base, y comparar lo que quedó.
 //
 // Es el mismo camino en la prueba de cada semana (copiar.mjs restaura cada copia
 // en una base desechable del runner antes de guardarla) y en la prueba de cada
@@ -14,16 +14,21 @@
 //      Y apaga los permisos por defecto del proyecto nuevo, que abrirían a anon
 //      lo que la base le había cerrado (APAGAR_LOS_PERMISOS_POR_DEFECTO).
 //   3. esquemas-de-proveedor.sql (pgmq, en la base de Talento) y esquema.sql,
-//      en ese orden y sin sus cambios de dueño a los roles de Coddvisor, y datos.sql
-//      (los datos sin disparadores, como pide Supabase). Mientras postgres es el
-//      dueño de todo, puede poner cada permiso, comentario y regla
-//      (copia.mjs, separarLosDuenos).
-//   4. Les presta a esos roles el permiso de crear en los esquemas, que Postgres
+//      en ese orden, sin sus cambios de dueño a los roles de Coddvisor ni las
+//      líneas que dejan un disparador siempre encendido, y datos.sql (los datos
+//      sin disparadores, como pide Supabase). Mientras postgres es el dueño de
+//      todo, puede poner cada permiso, comentario y regla (copia.mjs,
+//      separarLosDuenos).
+//   4. Enciende los disparadores «siempre» que la base tenía. Van después de los
+//      datos porque corren aunque se cargue sin disparadores: frenarían filas
+//      que ya estaban y cambiarían sus fechas (copia.mjs, separarLosSiempre).
+//   5. Les presta a esos roles el permiso de crear en los esquemas, que Postgres
 //      exige al nuevo dueño, aplica los cambios de dueño apartados y vuelve a
 //      dar los permisos de esos objetos actuando como su dueño (al cambiar de
 //      dueño, Postgres pierde los que la base le daba a postgres mismo).
-//   5. Devuelve todo lo prestado: queda como estaba en la base copiada.
-// Si algo falla, la transacción se deshace entera: la base queda como estaba.
+//   6. Devuelve todo lo prestado: queda como estaba en la base copiada.
+// Si algo falla, la transacción se deshace entera: la base queda como estaba, y
+// nunca con los datos puestos y las protecciones sin encender.
 //
 // Solo en una base de prueba (nunca en un proyecto real), antes de esos pasos, su
 // administrador cambia las tablas de Supabase Auth y Storage por las de la copia:
@@ -43,9 +48,12 @@ import { ARCHIVOS, LIMITES, VARIABLES } from './configuracion.mjs';
 import {
   consultaDeConteo,
   consultaDeLaEstructura,
+  contenidoDeLaCopia,
   estructuraDe,
   estructurasQueNoCoinciden,
+  huellaDeLasFilas,
   separarLosDuenos,
+  separarLosSiempre,
   tablasQueNoCoinciden,
   textoPublico,
   textoSql,
@@ -229,6 +237,28 @@ export function contarFilas(cadena, variable, tablas, opciones) {
   return restauradas;
 }
 
+// Los ajustes con que la herramienta de Supabase escribe datos.sql: los que pone
+// pg_dump, las comillas de --quote-all-identifier (un regconfig, como la
+// configuración de búsqueda de la comunidad, sale «"spanish"») y la zona horaria
+// de la base copiada. Con otros, el mismo valor se escribe distinto y su tabla
+// parecería cambiada.
+export function ajustesDeLectura(zonaHoraria) {
+  return `set search_path = ''; set datestyle = ISO; set intervalstyle = postgres; set extra_float_digits = 3; set quote_all_identifiers = on; set timezone = ${textoSql(zonaHoraria)}`;
+}
+
+// La huella de las filas de cada tabla de la base restaurada, leídas con COPY y
+// las mismas columnas que la copia. Una llamada por tabla, para no tener la base
+// entera en memoria.
+function huellasRestauradas(cadena, variable, contenido, zonaHoraria, opciones) {
+  const ajustes = ajustesDeLectura(zonaHoraria);
+  const huellas = new Map();
+  for (const [tabla, { deDonde }] of contenido) {
+    const salida = psql(cadena, variable, ['--command', ajustes, '--command', `COPY ${deDonde} TO STDOUT`], opciones);
+    huellas.set(tabla, huellaDeLasFilas(salida.split('\n').slice(0, -1)));
+  }
+  return huellas;
+}
+
 // Los esquemas de los objetos cuyo dueño se aparta: «ALTER FUNCTION "portero"."f"(...)».
 function esquemasDe(lineas) {
   const esquemas = new Set();
@@ -251,7 +281,8 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
   // archivo, y su base no tenía ninguno.
   const proveedor = join(carpeta, ARCHIVOS.esquemasDeProveedor);
   const esquemaEntero = `${existsSync(proveedor) ? `${readFileSync(proveedor, 'utf8')}\n` : ''}${readFileSync(archivo(ARCHIVOS.esquema), 'utf8')}`;
-  const { resto, duenos, permisos, roles } = separarLosDuenos(esquemaEntero);
+  const { resto: sinSiempre, siempre } = separarLosSiempre(esquemaEntero);
+  const { resto, duenos, permisos, roles } = separarLosDuenos(sinSiempre);
   // Un esquema cuyo dueño es un rol de Coddvisor pediría además el permiso de
   // crear en la base entera. Ninguno lo es hoy: si aparece, se detiene en vez
   // de restaurar a medias.
@@ -259,9 +290,11 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
     throw new Error('La copia tiene un esquema cuyo dueño no es postgres. Esta restauración todavía no lo sabe hacer: agréguelo a restaurar.mjs, con su prueba.');
   }
   const sinDuenos = join(carpeta, 'esquema-sin-duenos.sql');
+  const encenderSiempre = join(carpeta, 'encender-siempre.sql');
   const soloDuenos = join(carpeta, 'duenos.sql');
   const permisosOtraVez = join(carpeta, 'permisos-otra-vez.sql');
   writeFileSync(sinDuenos, resto, { mode: 0o600 });
+  writeFileSync(encenderSiempre, siempre, { mode: 0o600 });
   writeFileSync(soloDuenos, duenos, { mode: 0o600 });
   writeFileSync(permisosOtraVez, permisos, { mode: 0o600 });
   try {
@@ -280,6 +313,7 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
       '--command', APAGAR_LOS_PERMISOS_POR_DEFECTO,
       '--file', sinDuenos,
       '--file', archivo(ARCHIVOS.datos),
+      '--file', encenderSiempre,
       ...(roles.length > 0
         ? ['--command', prestarLaCreacion(roles, esquemasDe(duenos)), '--file', soloDuenos, '--file', permisosOtraVez]
         : []),
@@ -287,6 +321,7 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
     ], opciones);
   } finally {
     rmSync(sinDuenos, { force: true });
+    rmSync(encenderSiempre, { force: true });
     rmSync(soloDuenos, { force: true });
     rmSync(permisosOtraVez, { force: true });
   }
@@ -297,19 +332,24 @@ export function leerLaEstructura(cadena, variable, esquemas, opciones) {
   return estructuraDe(leer(cadena, variable, consultaDeLaEstructura(esquemas), opciones));
 }
 
-// Restaura y compara con conteo.json, el que la copia trae adentro: las filas
-// de cada tabla y la forma de los esquemas propios (dueños, permisos, seguridad
-// por fila y políticas). Devuelve lo que no coincide (vacío: la copia está entera).
+// Restaura y compara con lo que la copia trae adentro: las filas de cada tabla,
+// por cuántas son (conteo.json) y por lo que dicen (datos.sql), y la forma de los
+// esquemas propios (dueños, permisos, seguridad por fila y políticas). Devuelve lo
+// que no coincide (vacío: la copia está entera).
 export function restaurarYComparar({ carpeta, administrador, destino, esUnaBaseDePrueba, heredado = process.env }) {
   const conteo = JSON.parse(readFileSync(join(carpeta, ARCHIVOS.conteo), 'utf8'));
   const filas = new Map(Object.entries(conteo.tablas));
   restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, heredado });
   const restauradas = contarFilas(administrador, VARIABLES.restaurarAdministrador, [...filas.keys()], { heredado });
+  const contenido = contenidoDeLaCopia(readFileSync(join(carpeta, ARCHIVOS.datos), 'utf8'));
+  // Una copia de antes del 22-dic-2026 no dice su zona: es la de Supabase, UTC.
+  const huellas = huellasRestauradas(administrador, VARIABLES.restaurarAdministrador, contenido, conteo.zonaHoraria ?? 'UTC', { heredado });
+  const cambiadas = tablasQueNoCoinciden(new Map([...contenido].map(([tabla, { huella }]) => [tabla, huella])), huellas);
   const estructura = leerLaEstructura(administrador, VARIABLES.restaurarAdministrador, conteo.esquemasDeLaEstructura, { heredado });
   const distintas = estructurasQueNoCoinciden(conteo.estructura, estructura);
   return {
     filas,
-    malas: tablasQueNoCoinciden(filas, restauradas),
+    malas: [...new Set([...tablasQueNoCoinciden(filas, restauradas), ...cambiadas])].sort(),
     distintas,
     // Cómo quedó cada objeto distinto, en las dos bases: dueños, permisos y
     // reglas, que son públicos (los escriben las migraciones del repositorio).
