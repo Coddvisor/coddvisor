@@ -115,5 +115,13 @@ export type EntrevistaDelNegocio = z.infer<typeof EntrevistaDelNegocio>;
  * hasta las horas de la política después de su hora. Cada entrega queda
  * anotada y la persona la ve.
  */
-export const Contacto = z.object({ celular: z.string().nullable() }).openapi("Contacto");
+export const Contacto = z
+  .object({
+    celular: z.string().nullable(),
+    /** Hasta cuándo se puede ver. Al llegar, la pantalla deja de mostrarlo. */
+    visibleHasta: Fecha,
+    /** La hora del servidor al entregarlo: con ella se cuenta lo que falta, sin creerle al reloj del equipo. */
+    vistoEn: Fecha,
+  })
+  .openapi("Contacto");
 export type Contacto = z.infer<typeof Contacto>;
