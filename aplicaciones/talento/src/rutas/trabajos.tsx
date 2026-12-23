@@ -6,8 +6,13 @@ import { raiz } from "./raiz.tsx";
 
 function Ficha() {
   const { ficha: a, cat } = ficha.useLoaderData();
-  return <AvisoAbierto key={a.id} ficha={a} cat={cat} />;
+  const { postular } = ficha.useSearch();
+  return <AvisoAbierto key={a.id} ficha={a} cat={cat} seguirPostulando={postular === 1} />;
 }
+
+/** Vuelve de entrar o de su perfil a seguir postulando (RF-TAL-08): solo abre el panel, nunca envía. */
+const buscar = (s: Record<string, unknown>): { postular?: 1 } =>
+  Number(s.postular) === 1 ? { postular: 1 } : {};
 
 const lugar = { lado: "persona", pestana: "avisos", ancho: "angosta" } as const;
 
@@ -19,6 +24,7 @@ export const ficha = createRoute({
   getParentRoute: () => raiz,
   path: "/aviso/$direccion",
   staticData: lugar,
+  validateSearch: buscar,
   loader: async ({ params }) => {
     const anterior = recienLeido?.ficha.direccion === params.direccion ? recienLeido : null;
     recienLeido = null;
@@ -35,6 +41,7 @@ export const fichaDeAntes = createRoute({
   getParentRoute: () => raiz,
   path: "/trabajos/$id",
   staticData: lugar,
+  validateSearch: buscar,
   loader: async ({ params }) => {
     const leido = await leerAviso(params.id);
     if (!leido) throw notFound();

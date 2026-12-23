@@ -7,14 +7,18 @@ import { texto } from "@coddvisor/textos";
 import { AvisoDeError, BotonDeGoogle } from "@coddvisor/ui-web";
 import { useState } from "react";
 import { entrarConGoogle } from "../cliente.ts";
+import { entradaConAviso, regresoAlEntrar } from "../regreso-al-aviso.ts";
 
 export function EntradaConGoogle({
   errorDeVuelta,
   siFalla,
+  aviso,
 }: {
   errorDeVuelta?: string | undefined;
   /** A dónde vuelve si Google falla, cuando no es Entrar. */
   siFalla?: "/para-negocios";
+  /** El número del aviso al que iba a postular: al entrar se vuelve a él (RF-TAL-08). */
+  aviso?: string | undefined;
 }) {
   const [clave, setClave] = useState<string | null>(
     errorDeVuelta === undefined ? null : claveDelErrorAlEntrar(errorDeVuelta),
@@ -22,7 +26,7 @@ export function EntradaConGoogle({
 
   async function irAGoogle() {
     setClave(null);
-    setClave(await entrarConGoogle("/cuenta", siFalla));
+    setClave(await entrarConGoogle(regresoAlEntrar(aviso), siFalla ?? entradaConAviso(aviso)));
   }
 
   return (

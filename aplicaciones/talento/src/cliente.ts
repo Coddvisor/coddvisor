@@ -3,6 +3,7 @@
 // identidad y la vuelta de Google a /entrar.
 import { crearClienteWeb } from "@coddvisor/cliente-web";
 import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
+import type { EntradaConAviso, RegresoAlEntrar } from "./regreso-al-aviso.ts";
 
 export type { Respuesta } from "@coddvisor/cliente-web";
 
@@ -18,8 +19,10 @@ const cliente = crearClienteWeb({
 export const { pedir, operar, olvidarOperaciones, quedoSinSaberse } = cliente;
 
 /**
- * Entrar con Google y volver a su cuenta, o a la invitación que se estaba abriendo. Si Google falla, se
- * vuelve a Entrar, o a «Para negocios» si de ahí se salió.
+ * Entrar con Google y volver a su cuenta, a la invitación que se estaba abriendo o al aviso al que se iba a
+ * postular. Si Google falla, se vuelve a Entrar (con su aviso), o a «Para negocios» si de ahí se salió.
  */
-export const entrarConGoogle = (volverA: "/cuenta" | "/invitacion", siFalla?: "/para-negocios") =>
-  cliente.entrarConGoogle(volverA, siFalla);
+export const entrarConGoogle = (
+  volverA: RegresoAlEntrar | "/invitacion",
+  siFalla?: EntradaConAviso | "/para-negocios",
+) => cliente.entrarConGoogle(volverA, siFalla);

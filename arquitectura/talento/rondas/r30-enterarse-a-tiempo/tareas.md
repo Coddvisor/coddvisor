@@ -33,7 +33,7 @@ amplía esa función en vez de crear otra (plan, decisión 3).
   `ultimoMensajeDe` en `GET /api/talento/mis-postulaciones`.
   Necesita: T1, T2. Cumple: RF-TAL-39, RF-TAL-09.
   Hecho cuando: las pruebas de las dos rutas pasan con los campos nuevos. (hecha por FA, 2026-12-23)
-- [ ] T4 La entrada con `aviso`: dice el puesto, acepta solo un número de
+- [x] T4 La entrada con `aviso`: dice el puesto, acepta solo un número de
   aviso y arma el regreso a `/trabajos/<número>?postular=1`; la ficha con
   `postular=1` corre el mismo paso que el botón, salvo si ya postuló o el
   aviso ya no recibe; el perfil vuelve también con `postular=1`; Postular y
@@ -42,7 +42,7 @@ amplía esa función en vez de crear otra (plan, decisión 3).
   primero: «con otra cosa que un número de aviso, el regreso es `/cuenta`».
   Cumple: RF-TAL-08, RF-TAL-01.
   Hecho cuando: esa prueba y la de punta a punta «sin cuenta, Postular,
-  entrar, la hoja abierta» pasan.
+  entrar, la hoja abierta» pasan. (hecha por FA, 2026-12-23)
 - [ ] T5 La revisión adversaria de esta solicitud y «Lo que se decidió en
   R30» en `arquitectura/modulos/empleo.md`. Necesita: T1, T2, T3, T4.
   Cumple: RF-TAL-39.

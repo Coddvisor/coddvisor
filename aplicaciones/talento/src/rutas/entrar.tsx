@@ -5,20 +5,32 @@
 // trabaja solo. Si la entrada vuelve con un error, se dice en palabras del dueño y
 // el mismo botón deja reintentar. Nunca se muestra el código.
 // Sin el resto de los contratos: la web no carga Zod para decir un error.
+//
+// Si viene de Postular, trae el número de ese aviso: dice a qué puesto va a postular y vuelve a él
+// (RF-TAL-08). Si el aviso ya no está a la vista, dice lo de siempre.
+import type { FichaPublica } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
+import { Parrafo } from "@coddvisor/ui-web";
 import { createRoute } from "@tanstack/react-router";
+import { pedir } from "../cliente.ts";
 import { EntradaConGoogle } from "../piezas/entrada-con-google.tsx";
 import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
 import { TarjetaDeEntrada } from "../piezas/tarjeta-de-entrada.tsx";
+import { avisoPedido, entradaConAviso } from "../regreso-al-aviso.ts";
 import { raiz } from "./raiz.tsx";
 
 function Entrar() {
-  const { error } = entrar.useSearch();
+  const { error, aviso } = entrar.useSearch();
+  const { puesto } = entrar.useLoaderData();
   return (
     <TarjetaDeEntrada lado="persona">
-      {/* Se llega aquí también desde «Postular»: el enlace no lleva al trabajo. */}
-      <EntradaDesdeOtraApp camino="/entrar" nota={texto("talento.entrar.otra_app_trabajo")} />
-      <EntradaConGoogle errorDeVuelta={error} />
+      {puesto ? <Parrafo>{texto("talento.entrar.para_postular", { puesto })}</Parrafo> : null}
+      {/* Sin aviso, el enlace para copiar no lleva a ningún trabajo: se dice. */}
+      <EntradaDesdeOtraApp
+        camino={entradaConAviso(aviso)}
+        {...(aviso ? {} : { nota: texto("talento.entrar.otra_app_trabajo") })}
+      />
+      <EntradaConGoogle errorDeVuelta={error} aviso={aviso} />
     </TarjetaDeEntrada>
   );
 }
@@ -27,7 +39,19 @@ export const entrar = createRoute({
   getParentRoute: () => raiz,
   path: "/entrar",
   staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
-  validateSearch: (s: Record<string, unknown>): { error?: string } =>
-    typeof s.error === "string" ? { error: s.error } : {},
+  // Lo que no es el número de un aviso se deja caer aquí: nunca llega a la pantalla ni al regreso.
+  validateSearch: (s: Record<string, unknown>): { error?: string; aviso?: string } => {
+    const aviso = avisoPedido(s.aviso);
+    return {
+      ...(typeof s.error === "string" ? { error: s.error } : {}),
+      ...(aviso ? { aviso } : {}),
+    };
+  },
+  loaderDeps: ({ search }) => ({ aviso: search.aviso }),
+  loader: async ({ deps: { aviso } }): Promise<{ puesto: string | null }> => {
+    if (!aviso) return { puesto: null };
+    const r = await pedir<FichaPublica>(`/api/talento/publico/avisos/${aviso}`);
+    return { puesto: r.ok ? r.datos.puesto : null };
+  },
   component: Entrar,
 });

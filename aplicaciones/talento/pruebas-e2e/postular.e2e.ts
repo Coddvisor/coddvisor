@@ -224,7 +224,7 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   );
   await salir(page);
 
-  // 1. Sin cuenta, «Postular» lleva a entrar.
+  // 1. Sin cuenta, «Postular» lleva a entrar, con el número de su aviso (R30).
   await page.goto(`/trabajos/${aviso}`);
   // EX-19: el aviso que se publicó hoy lo dice con su frase, sin fecha.
   await expect(
@@ -233,7 +233,7 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await expect(page).toHaveURL(/\/aviso\/[a-z0-9-]+-[2-9a-hjkmnp-z]{6}$/);
   const suFicha = page.url();
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
-  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(page).toHaveURL(new RegExp(`/entrar\\?aviso=${aviso}$`));
 
   // 2. Con cuenta y sin perfil, lleva al perfil, que vuelve al aviso.
   await entrarComo(page, perfilDe(PERSONAS.personaPostular));
@@ -287,8 +287,7 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   // La ficha del mismo aviso, en la dirección que se lee (RF-TAL-31).
   await expect(page).toHaveURL(suFicha);
 
-  // 3. La hoja de postular: se lleva a la vista, con el foco en su título y su anillo.
-  await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
+  // 3. La hoja de postular se abre sola, porque venía a postular (R30), con el foco en su título y su anillo.
   const tituloDeLaHoja = page.getByRole("heading", {
     name: texto("talento.postular.titulo", { puesto: "Ayudante de cocina" }),
   });
