@@ -12,6 +12,7 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { alPago, aRevisar, atras } from "./publicar-ayudas.ts";
 import { revisarConAxe } from "./revisar.ts";
 
 async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
@@ -127,16 +128,15 @@ test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo
   // 1. La opción por hora, con más horas de las que caben en 2 días: lo dice la pantalla.
   await page.goto("/avisos/nuevo");
   await page.getByLabel(texto("talento.editor.puesto")).fill("Ayudante de bodega");
+  await alPago(page);
   await page.getByLabel(texto("talento.editor.sueldo")).fill("5.13");
-  await page.getByLabel(texto("talento.editor.unidad")).selectOption({
-    label: texto("talento.unidades.hora"),
-  });
+  await page.getByRole("radio", { name: texto("talento.unidades.hora") }).check();
   const horas = page.getByLabel(texto("talento.editor.horas"));
   const dias = page.getByLabel(texto("talento.editor.dias"));
   await horas.fill("49");
   await dias.fill("2");
   const publicar = page.getByRole("button", { name: texto("talento.editor.publicar") });
-  await publicar.click();
+  await aRevisar(page);
   await expect(
     page.getByText(texto("talento.editor.horas_de_mas.varios_dias", { dias: "2", horas: "48" })),
   ).toBeVisible();
@@ -145,6 +145,7 @@ test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo
   // 2. 40 horas en 5 días: 8 horas al día, y S/ 5.13 la hora no alcanza el mínimo del mes.
   await horas.fill("40");
   await dias.fill("5");
+  await aRevisar(page);
   await publicar.click();
   await expect(page.getByText(texto("talento.editor.bajo_el_minimo"))).toBeVisible();
   await expect(page.getByText(texto("talento.errores.bajo_el_minimo"))).toBeVisible();
@@ -152,6 +153,7 @@ test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo
 
   // 3. Con S/ 5.98 la hora alcanza: el primer aviso va a la revisión del equipo.
   await page.getByLabel(texto("talento.editor.sueldo")).fill("5.98");
+  await aRevisar(page);
   await publicar.click();
   await expect(page).toHaveURL(/\/avisos$/);
   await expect(page.getByRole("link", { name: "Ayudante de bodega" })).toBeVisible();
@@ -170,10 +172,9 @@ test("RF-TAL-03: el editor hace una cosa a la vez: mientras guarda, «Ir» en un
   await page.goto("/avisos/nuevo");
   const puesto = page.getByLabel(texto("talento.editor.puesto"));
   await puesto.fill("Ayudante de almacén");
+  await alPago(page);
   await page.getByLabel(texto("talento.editor.sueldo")).fill("5.98");
-  await page.getByLabel(texto("talento.editor.unidad")).selectOption({
-    label: texto("talento.unidades.hora"),
-  });
+  await page.getByRole("radio", { name: texto("talento.unidades.hora") }).check();
   await page.getByLabel(texto("talento.editor.horas")).fill("40");
   await page.getByLabel(texto("talento.editor.dias")).fill("5");
   const guardar = page.getByRole("button", { name: texto("talento.editor.guardar") });
@@ -194,7 +195,8 @@ test("RF-TAL-03: el editor hace una cosa a la vez: mientras guarda, «Ir» en un
   const ruta = `/api/talento/avisos/${new URL(page.url()).pathname.split("/").at(-1)}`;
   await vigilarEscrituras(page);
 
-  // 1. Mientras guarda, la tecla «Ir» del teclado (Enter) en un campo no manda a publicar.
+  // 1. Mientras guarda, la tecla «Ir» del teclado (Enter) en un campo no manda a publicar ni cambia de paso.
+  await atras(page);
   await retener(page);
   await guardar.click();
   await expect(page.getByRole("button", { name: texto("talento.editor.guardando") })).toBeVisible();
@@ -202,8 +204,11 @@ test("RF-TAL-03: el editor hace una cosa a la vez: mientras guarda, «Ir» en un
   expect(await escrituras(page)).toEqual([`PUT ${ruta}`]);
   await soltar(page);
   await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();
+  await expect(puesto).toBeVisible();
 
   // 2. Mientras publica, tocar «Guardar sin publicar» no hace nada.
+  await alPago(page);
+  await aRevisar(page);
   await retener(page);
   await page.getByRole("button", { name: texto("talento.editor.publicar") }).click();
   await expect(

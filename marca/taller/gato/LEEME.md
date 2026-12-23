@@ -3,14 +3,15 @@
 Aquí están las propuestas del gato entero, el que acompaña a la persona en la
 app: en la bienvenida, en las pantallas vacías, en los primeros pasos y en las
 celebraciones (brújula, 10.8). Son propuestas para calcar y corregir. El dibujo
-final lo hace la persona que lleva la app (C25 de la brújula).
+final lo hace la persona que lleva la app (C25 de la brújula). El 23-dic-2026
+esa persona eligió el gato del ícono (C31), y la fundadora lo confirmó ese día.
 
 | Archivo | Qué es |
 |---|---|
-| `bocetos.svg`, de `fuente.mjs` | Los tres primeros caminos (A, B y C), con seis caras cada uno |
-| `mascota.svg` y `mascota.png`, de `mascota.mjs` | El gato del ícono, entero: el cuarto camino, que sale del ícono de la app (C26). La pose principal y su proceso |
+| `bocetos.svg`, de `fuente.mjs` | Los tres primeros caminos (A, B y C), con seis caras cada uno. Quedan como registro: se eligió el cuarto (C31) |
+| `mascota.svg` y `mascota.png`, de `mascota.mjs` | El gato del ícono, entero: el cuarto camino, que sale del ícono de la app (C26), y el elegido (C31). La pose principal y su proceso |
 | `caras.svg` y `caras.png`, también de `mascota.mjs` | Las seis caras del gato del ícono: atento, contento, pensando, preocupado, dormido y celebrando |
-| `paleta.json` | Los tonos que la marca no tiene: dos de los bocetos y los tres valores de luz del gato del ícono |
+| `paleta.json` | Los tonos que la marca no tiene: dos de los bocetos y los cuatro valores de luz del gato del ícono |
 
 Para volver a dibujarlos, desde la raíz del repositorio:
 
@@ -30,8 +31,11 @@ El PNG de cada hoja se saca de su SVG con la orden de Chrome que está en
 ## El gato del ícono
 
 Sale del ícono aprobado de la app (`../icono-app/`): toma de ahí el trazo de la
-cabeza, los ojos, los tonos y la dirección de la luz, sin copiar ningún número.
-Si el ícono cambia, el gato cambia con él.
+cabeza, los ojos, los tonos y la dirección de la luz, sin copiar sus números.
+Si el ícono cambia, el gato cambia con él. Hay una excepción: las orejas
+giradas de preocupado son un trazo propio, con sus medidas. De las orejas para
+abajo esa cabeza toma el trazo del ícono, y si el ícono cambia de modo que las
+orejas ya no calzan, `mascota.mjs` se detiene y lo dice.
 
 Tuvo tres versiones:
 
@@ -101,9 +105,10 @@ Dónde encaja cada pieza:
 
 La app pide seis (`../05-hoja-de-expresiones.svg`): atento, contento, pensando,
 preocupado sin asustar, dormido y celebrando. Están dibujadas las seis, una a la
-vez: cada una esperó el visto bueno de la anterior. Contento, pensando,
-preocupado y dormido los aprobó quien lleva la app el 22-dic-2026; celebrando
-espera el suyo.
+vez: cada una esperó el visto bueno de la anterior. Quien lleva la app aprobó
+las seis el 22-dic-2026; celebrando, en su segunda versión. La fundadora, que
+aprueba lo que toca la identidad (`../RELEVO.md`), confirmó el gato elegido el
+23-dic-2026 (C31): la solicitud le mostraba el gato entero y estas seis caras.
 
 **Qué cambia y qué no.** El cuerpo va sentado y no cambia, salvo en dormido, que
 va echado, y en celebrando, que va erguido. Cambian los ojos, la cola y cuánto se ladea la
@@ -121,12 +126,14 @@ el producto:
 - abiertos, con el párpado de arriba caído por el lado de afuera: preocupado;
 - cerrados con una línea que se arquea hacia arriba: contento;
 - cerrados con una línea que se arquea hacia abajo: ojos cerrados, sin más. El
-  gato de la entrada los pone así para no mirar la clave; aquí serán los de
+  gato de la entrada los pone así para no mirar la clave; aquí son los de
   dormido.
 
 La línea es la del gato de la entrada, con sus mismas proporciones: pareja, de
 puntas redondas y poco arqueada. Aquí mide, con sus puntas, lo que mide de ancho
-el ojo abierto, para que cerrado ocupe el mismo lugar.
+el ojo abierto, para que cerrado ocupe el mismo lugar. Sus medidas están
+copiadas a mano de `prototipos/entrar/gato.js` y ninguna prueba las ata: si allá
+cambian, aquí se cambian a mano.
 
 **El ojo cerrado no es una línea encima.** La primera versión lo era, y se veía
 como una calcomanía sobre una cara con volumen. La línea está grabada en la
@@ -330,9 +337,9 @@ dobla y dejan una mancha opaca. La luz no entra en la sombra que el cuerpo le
 echa a la cola: luz sobre sombra se ve sucia.
 
 **Cómo se revisa una cara antes de mostrarla.** Con dos miradas que no vieron
-el proceso:
+el proceso. Las dos son de subagentes de Claude, no de personas:
 
-- una prueba a ciegas: alguien que ve solo el dibujo, sin ningún texto, dice qué
+- una prueba a ciegas: un subagente que ve solo el dibujo, sin ningún texto, dice qué
   animal es, qué ánimo lee y qué le parece pegado, tieso o raro. Encontró lo que
   la otra mirada pasó por alto: los ojos como calcomanías y la cola como bastón;
 - una dirección de arte, que juzga primero la silueta y la anatomía contra el
@@ -342,7 +349,8 @@ Contento pasó dos rondas de cada una. Lo que señalaron del dibujo de base (la
 cabeza de frente sobre un cuerpo en tres cuartos, las patas de adelante como dos
 columnas) es de la pose principal, que ya estaba aprobada, y no se tocó aquí.
 
-**Hasta qué tamaño.** El ánimo se lee hasta unos 60 px de ancho. A 40 px los
+**Hasta qué tamaño.** El ánimo se lee hasta unos 60 px de ancho, salvo en
+preocupado, que se pierde antes: a 60 px su párpado ya se ve parejo. A 40 px los
 ojos cerrados son dos rayitas y ya no dicen nada: más chico que 60 px va la
 cabeza sola, no el gato entero.
 
@@ -473,8 +481,7 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
 
 ## Lo que falta
 
-- Que la persona que lleva la app y la fundadora elijan entre los cuatro caminos.
-- Si se elige el gato del ícono: la pose con la boleta y la del maletín, con
-  estas mismas reglas.
+- La hoja de modelo, y la pose con la boleta y la del maletín, con estas mismas
+  reglas.
 - Probar con personas si se reconoce como el gato del ícono.
 - Dibujarlo a mano sobre esta guía, y después animarlo.

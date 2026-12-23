@@ -3,7 +3,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AvisoFijo } from "./AvisoFijo.tsx";
 import { ListaDeDatos, Pila, Tarjeta } from "./Composicion.tsx";
-import { DosColumnas } from "./DosColumnas.tsx";
+import { DosColumnas, EnElTelefono } from "./DosColumnas.tsx";
 import { Parrafo } from "./Texto.tsx";
 
 const meta: Meta<typeof DosColumnas> = {
@@ -71,4 +71,23 @@ export const LosTonosDelAvisoFijo: StoryObj<typeof AvisoFijo> = {
       <AvisoFijo tono="correcto">Su perfil está completo.</AvisoFijo>
     </Pila>
   ),
+};
+
+/** El lado solo en la computadora: en el teléfono, lo mismo va dentro de lo principal. */
+export const ElLadoDentroEnElTelefono: Historia = {
+  args: {
+    nombreDelLado: "Así se verá",
+    ladoSoloEnComputadora: true,
+    lado: <Tarjeta titulo="Así se verá">Al lado</Tarjeta>,
+    children: (
+      <>
+        <EnElTelefono>
+          <Tarjeta titulo="Así se verá">Dentro</Tarjeta>
+        </EnElTelefono>
+        <Tarjeta titulo="Lo escrito">
+          <Parrafo>Ayudante de panadería.</Parrafo>
+        </Tarjeta>
+      </>
+    ),
+  },
 };
