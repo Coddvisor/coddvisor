@@ -24,9 +24,8 @@ if (plataforma !== "android" && plataforma !== "ios") {
   console.error("Uso: node herramientas/flujos-en-el-aparato.mjs <android|ios>");
   process.exit(1);
 }
-const { corridasDeAqui, esLaZona, leerCorridas, ordenes, zonaQueQuedo } = await import(
-  "./flujos-en-el-aparato.ts"
-);
+const { corridasDeAqui, entornoDeMaestro, esLaZona, leerCorridas, ordenes, zonaQueQuedo } =
+  await import("./flujos-en-el-aparato.ts");
 const { escribirFlujos } = await import("./flujos-corridos.ts");
 
 const app = "aplicaciones/movil";
@@ -56,9 +55,15 @@ if (aqui) {
 }
 const opciones = { app, salida, sinCambiarLaZona: aqui };
 
-function correr([programa, ...argumentos]) {
+function correr([programa, ...argumentos], entorno = {}) {
   console.log(`$ ${[programa, ...argumentos].join(" ")}`);
-  return spawnSync(programa, argumentos, { cwd: raiz, stdio: "inherit" }).status === 0;
+  return (
+    spawnSync(programa, argumentos, {
+      cwd: raiz,
+      stdio: "inherit",
+      env: { ...process.env, ...entorno },
+    }).status === 0
+  );
 }
 
 let pasaron = true;
@@ -89,7 +94,7 @@ for (const paso of ordenes(plataforma, corridas, opciones)) {
     correr(["xcrun", "simctl", "boot", simulador]);
     correr(["xcrun", "simctl", "bootstatus", simulador, "-b"]);
   }
-  if (!correr(paso.maestro)) pasaron = false;
+  if (!correr(paso.maestro, entornoDeMaestro(plataforma, process.env))) pasaron = false;
 }
 
 const informes = ordenes(plataforma, corridas, opciones)

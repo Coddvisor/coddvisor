@@ -115,6 +115,25 @@ export function corridasDeAqui(
   };
 }
 
+/**
+ * Cuánto espera Maestro a su controlador del iPhone, en milisegundos. De
+ * fábrica espera 120 segundos. En la Mac de GitHub, la primera vez tarda más, y
+ * la primera corrida no llegaba a empezar («iOS driver not ready in time»).
+ */
+const ESPERA_DEL_CONTROLADOR_DEL_IPHONE = "300000";
+
+/**
+ * Lo que se le suma al entorno de Maestro. Lo que ya venga puesto se respeta:
+ * quien lo corre puede pedir otra espera.
+ */
+export function entornoDeMaestro(
+  plataforma: Plataforma,
+  entorno: Readonly<Record<string, string | undefined>>,
+): Record<string, string> {
+  if (plataforma !== "ios" || entorno.MAESTRO_DRIVER_STARTUP_TIMEOUT !== undefined) return {};
+  return { MAESTRO_DRIVER_STARTUP_TIMEOUT: ESPERA_DEL_CONTROLADOR_DEL_IPHONE };
+}
+
 function ordenDeLaZona(plataforma: Plataforma, zona: string): string[] {
   if (plataforma === "android") {
     return ["adb", "shell", "service", "call", "alarm", "3", "s16", zona];

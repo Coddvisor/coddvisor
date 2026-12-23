@@ -8,6 +8,7 @@ import { assert, describe, it } from "vitest";
 import {
   type Corrida,
   corridasDeAqui,
+  entornoDeMaestro,
   esLaZona,
   leerCorridas,
   ordenes,
@@ -162,6 +163,22 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
     assert.isAbove(espera, -1, "el programa ya no espera a que la zona cambie");
     assert.isBelow(espera, programa.indexOf('"simctl", "boot"'));
     assert.notInclude(programa, ".includes(paso.corrida.zona)");
+  });
+
+  it("RNF-PRO-08: en el iPhone, Maestro espera más que de fábrica a su controlador", () => {
+    // En la Mac de GitHub, la primera vez el controlador de Maestro tarda más de
+    // los 120 segundos que Maestro espera de fábrica, y la primera corrida no
+    // llegaba a empezar («iOS driver not ready in time»).
+    const dado = entornoDeMaestro("ios", {});
+    assert.isAbove(Number(dado.MAESTRO_DRIVER_STARTUP_TIMEOUT), 120_000);
+    // Lo que ya venga puesto se respeta, y Android no lo necesita.
+    assert.deepEqual(entornoDeMaestro("ios", { MAESTRO_DRIVER_STARTUP_TIMEOUT: "60000" }), {});
+    assert.deepEqual(entornoDeMaestro("android", {}), {});
+  });
+
+  it("RNF-PRO-08: el programa le pasa ese entorno a Maestro", () => {
+    const programa = readFileSync(join(raiz, "herramientas/flujos-en-el-aparato.mjs"), "utf8");
+    assert.include(programa, "entornoDeMaestro(plataforma, process.env)");
   });
 
   it("RNF-PRO-08: una corrida mal escrita frena", () => {
