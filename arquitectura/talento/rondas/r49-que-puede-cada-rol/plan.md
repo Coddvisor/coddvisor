@@ -2,6 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
+Aprobó: FA, 2026-12-23
 
 Lo preparó el subagente `arquitecto` leyendo el código, sin correr pruebas. Lo que
 supone y se comprueba al construir está en «Riesgos».
