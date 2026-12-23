@@ -171,7 +171,7 @@ window.D = {
       personas: 2, hace: 4, vence: 26, horasSemana: 48, dias: 6,
       oficio: 'panaderia', requisitos: [{ r: 'carne_de_sanidad', g: 'indispensable' }, { r: 'fines_de_semana', g: 'indispensable' }, { r: 'atender_clientes', g: 'suma' }, { r: 'masas_y_horno', g: 'ensena' }, { r: 'higiene_al_preparar', g: 'ensena' }],
       preguntas: ['¿Puede llegar a las 4:00 de lunes a sábado?', '¿Ha trabajado antes con hornos o masas?'],
-      escalera: { a: 'Maestro panadero', sueldo: 2100, casos: 2, meses: 14 }, cifras: { vistas: 212, postulan: 7 } },
+      escalera: { a: 'Maestro panadero', sueldo: 2100, casos: 2, meses: 14 }, cifras: { vistas: 212, postulan: 8 } },
     { id: 'a2', sede: 's2', negocio: 'trigo', puesto: 'Atención en tienda',
       resumen: 'Para atender el mostrador los sábados y domingos, cuando más clientas llegan.',
       funciones: ['Atender a las clientas en el mostrador', 'Cobrar en efectivo, con Yape o con Plin', 'Reponer el pan y los pasteles en las vitrinas'],

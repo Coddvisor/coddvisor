@@ -2548,6 +2548,68 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     assert.equal(await casillas(), 0);
   });
 
+  test('EX-17, R36: con varias elegidas, el conteo y su cruz comparten renglón, y las dos respuestas también', async () => {
+    for (const ancho of [320, TELEFONO, 768, COMPU]) {
+      await abrir('negocio', 'postulantes-a1', { ancho });
+      await tocar(nav, '[data-accion="elegir-varias"]', '[data-cambio="elegir-todos"]');
+      const medio = await nav.evaluar(() => Object.fromEntries([['conteo', 'b'], ['si', '[data-accion="lote-interesa"]'], ['no', '[data-accion="lote-no"]'], ['cruz', '[data-accion="lote-limpiar"]']].map(([k, s]) => {
+        const c = document.querySelector(`#app .barra-lote ${s}`).getBoundingClientRect();
+        return [k, c.top + c.height / 2];
+      })));
+      assert.ok(Math.abs(medio.conteo - medio.cruz) < 2, `a ${ancho} px, la cruz no va con el conteo: ${JSON.stringify(medio)}`);
+      assert.ok(Math.abs(medio.si - medio.no) < 2, `a ${ancho} px, las dos respuestas van en renglones distintos: ${JSON.stringify(medio)}`);
+    }
+  });
+
+  test('RF-TAL-12, R36: responder juntas solo alcanza a quien espera una respuesta, y el mensaje cuenta a quienes se les avisó', async () => {
+    const etapas = () => nav.evaluar(() => Object.fromEntries(window.C.E.postulantes.map((p) => [p.id, p.etapa])));
+    const casillas = () => nav.evaluar(() => [...document.querySelectorAll('#app [data-cambio="elegir-q"]')].map((c) => window.C.E.postulantes.find((p) => p.id === c.dataset.id).etapa));
+    const elegirTodas = async () => {
+      await abrir('negocio', 'postulantes-a1');
+      // Con la lista entera a la vista: quien ya está contratada y quien ya recibió su respuesta salen con «Ver más».
+      await nav.evaluar(hastaElFinal, 'mas-postulaciones');
+      await tocar(nav, '[data-accion="elegir-varias"]');
+    };
+    await elegirTodas();
+    const antes = await etapas();
+    assert.ok(Object.values(antes).includes('contratado') && Object.values(antes).includes('no'));
+    const conCasilla = await casillas();
+    assert.ok(conCasilla.length > 3 && !conCasilla.some((e) => ['contratado', 'no'].includes(e)), conCasilla.join(', '));
+    await tocar(nav, '[data-cambio="elegir-todos"]', '[data-accion="lote-interesa"]');
+    // Solo se le avisa a quien no lo sabía: quien ya tiene entrevista no recibe otro mensaje.
+    const nuevas = Object.values(antes).filter((e) => e === 'nuevo').length;
+    assert.equal(await leer('#capas .toast span'), `Les avisamos a ${nuevas} personas que le interesan.`);
+    // Otra vez, con las mismas: no queda a quién avisarle, y lo dice.
+    await tocar(nav, '[data-accion="elegir-varias"]', '[data-cambio="elegir-todos"]', '[data-accion="lote-interesa"]');
+    assert.equal(await leer('#capas .toast span'), 'Ya sabían que le interesan. No enviamos nada nuevo.');
+    await elegirTodas();
+    await tocar(nav, '[data-cambio="elegir-todos"]', '[data-accion="lote-no"]', '[data-accion="no-sigue-si"]');
+    const despues = await etapas();
+    for (const [id, etapa] of Object.entries(antes)) assert.equal(despues[id], etapa === 'contratado' ? 'contratado' : 'no', id);
+    // Donde nadie espera respuesta no se ofrece elegir.
+    for (const etapa of ['contratado', 'no']) {
+      await tocar(nav, `[data-accion="pestana-q"][data-v="${etapa}"]`);
+      assert.equal(await leer('#app [data-accion="elegir-varias"]'), '', etapa);
+    }
+  });
+
+  test('R36: el total de quienes postulan es uno solo, con la suya: la bajada, «Todos», las filas, Mis avisos e Inicio', async () => {
+    await abrir('negocio', 'postulantes-a1');
+    const bajada = Number(/(\d+) postulantes/.exec(await leer('#app .enc__bajada'))?.[1]);
+    const todos = Number(await leer('#app [data-accion="pestana-q"][data-v="todos"] .cuenta'));
+    await nav.evaluar(hastaElFinal, 'mas-postulaciones');
+    const filas = await nav.evaluar(() => document.querySelectorAll('#app .lista-q .pl').length);
+    await abrir('negocio', 'mis-avisos');
+    const enAvisos = Number(await nav.evaluar(() => document.querySelector('#app tbody a[href="#postulantes-a1"]').closest('tr').querySelector('.cuenta-t').textContent));
+    await abrir('negocio', 'panel');
+    const enInicio = await nav.evaluar(() => {
+      const { C, D } = window, deOtros = C.E.avisos.filter((a) => a.negocio === D.negocioSesion && a.id !== 'a1' && (!a.estado || a.estado === 'pausado')).reduce((t, a) => t + a.cifras.postulan, 0);
+      return Number([...document.querySelectorAll('#app .mini-cifras > div')].find((d) => d.innerText.includes('postularon')).querySelector('b').textContent) - deOtros;
+    });
+    assert.ok(filas > 0);
+    assert.deepEqual({ bajada, todos, enAvisos, enInicio }, { bajada: filas, todos: filas, enAvisos: filas, enInicio: filas });
+  });
+
   caso('R36: Quienes postulan trae «Es suya» sin poder abrirla, «Ver más postulaciones» y la pantalla vacía', {}, async () => {
     const faltas = [];
     await abrir('negocio', 'postulantes-a1');

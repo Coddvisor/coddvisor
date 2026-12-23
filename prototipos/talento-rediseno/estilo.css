@@ -408,6 +408,7 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 /* La casilla de cada fila se toca en un cuadro de 48 px, con su dibujo donde estaba. */
 .pl .casilla { flex: none; width: var(--alto-control); padding-block: 0; align-items: center; justify-content: center; }
 .pl .casilla input { margin: 0; }
+.pl__sin-casilla { flex: none; width: var(--alto-control); }
 .pl__texto { display: flex; flex-direction: column; line-height: 1.35; }
 .pl__texto b { font-weight: 500; }
 .pl__texto span { font-size: var(--t-label); color: var(--texto-3); }
@@ -1176,11 +1177,12 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 .lista-q { container: lista-q / inline-size; margin-inline: calc(var(--s-4) * -1); min-width: 0; }
 .lista-q .pl { padding-left: 0; }
 .lista-q .pl-cap { flex: 1; min-width: 0; padding: var(--s-4); }
-.lista-q .pl:has(.casilla) .pl-cap { padding-left: 0; }
+.lista-q .pl:has(.casilla, .pl__sin-casilla) .pl-cap { padding-left: 0; }
 .lista-q .pl-cap, .lista-q .pl-cab { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.7fr) minmax(0, 1.1fr) 72px; gap: var(--s-1) var(--s-3); align-items: start; }
 .lista-q .pl-cab { padding: var(--s-3) var(--s-4); background: none; font-size: var(--t-label); color: var(--texto-3); }
 .lista-q > .lista { border-bottom: 1px solid var(--borde); }
 .lista-q > .barra-lote { justify-content: space-between; }
+.barra-lote__responder { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .pl__va, .pl__abierta, .pl__suya { display: grid; gap: var(--s-1); font-size: var(--t-small); }
 .pl__suya { grid-column: 3 / -1; color: var(--texto-2); }
 .pl__suya small, .pl__va small { font-size: var(--t-label); color: var(--texto-2); }
@@ -1206,6 +1208,9 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .pl-cap .pl__opcion { flex-basis: 100%; }
   .lista-q .pl-cap .pl__rotulo:not(.oculto) { position: static; width: auto; height: auto; clip-path: none; }
   .pl__abierta { display: block; color: var(--texto-2); }
+  /* El conteo con su cruz arriba; las dos respuestas juntas abajo. */
+  .lista-q > .barra-lote:has(> .barra-lote__responder) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .barra-lote__responder { grid-column: 1 / -1; grid-row: 2; }
 }
 
 /* El pie, en una columna: empieza en el mismo borde que lo demás. */
