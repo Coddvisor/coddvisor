@@ -2404,40 +2404,5 @@ una solicitud revisada.
 medición del toque de R12, T83, no nombraban ningún requerimiento de Talento.
 Queda por decidir cuál de los dos tiempos se compara con la meta de EX-20.)
 
-## RF-TAL-42 El negocio entra a Mis avisos con un saludo y «Publicar» a la mano
-
-Ola: 5
-
-**La regla.** Mis avisos abre con la portada oscura de Talento, como Avisos.
-Lleva un saludo a quien entró, con su primer nombre y según la hora del país
-del negocio; el título «Mis avisos», el mismo de su fila en el menú (EX-22),
-y «Publicar», si su papel le deja publicar y ya tiene algún aviso. Sin
-avisos, «Publicar» sigue en la pantalla vacía y la portada no lo repite: hay
-una sola acción principal (EX-10, EX-14). La portada no cambia qué avisos se
-ven ni qué puede hacer cada papel.
-
-**De fábrica.** «Buenos días» desde las 5:00, «Buenas tardes» desde las
-12:00 y «Buenas noches» desde las 19:00 hasta las 4:59. Las horas, la zona y
-las frases son datos y textos del catálogo, no se escriben en la pantalla.
-
-**Casos que cubre su prueba:**
-
-- Dado Rosa Quispe, que entra a las 9:00 de Lima, cuando abre Mis avisos,
-  entonces lee el título «Mis avisos» y debajo «Buenos días, Rosa».
-- Dado las 5:00 en punto, entonces dice «Buenos días»; a las 12:00, «Buenas
-  tardes», y a las 19:00 y a las 4:59, «Buenas noches».
-- Dado un celular con la hora de otro país, entonces el saludo sigue la hora
-  del país del negocio.
-- Dado una cuenta sin nombre, entonces saluda sin nombre y sin una coma
-  suelta.
-- Dado quien publica y ya tiene avisos, entonces «Publicar» está en la portada
-  y es la única acción principal de la página.
-- Dado un negocio sin avisos, entonces «Publicar» está en la pantalla vacía y
-  no en la portada.
-- Dado un encargado que solo revisa postulantes, entonces ve la portada sin
-  «Publicar».
-- Dado un celular de 360 px, entonces la portada no obliga a mover la página
-  hacia un lado y no tiene faltas de accesibilidad.
-
-(Escrito el 22-dic-2026 con R33. Entra a la ola 5, que está abierta: lo
-aprueba un administrador y la estimación de la ola se vuelve a calcular.)
+(RF-TAL-42, la portada en Mis avisos, se descartó el 23-dic-2026 con R33 en
+pausa, y no se vuelve a usar.)
