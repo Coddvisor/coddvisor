@@ -60,11 +60,12 @@ export function autenticacionDePrueba(
   pg: PGlite,
   envolverAdaptador = true,
   aplicacion: EntradaDeLaAplicacion = TALENTO,
+  secreto = "secreto-de-prueba-que-no-es-de-nadie-0123456789",
 ): Autenticacion {
   return crearAutenticacion({
     db: drizzle({ client: pg, schema: esquema }),
     aplicacion,
-    secreto: "secreto-de-prueba-que-no-es-de-nadie-0123456789",
+    secreto,
     google: { clienteId: CLIENTE, clienteSecreto: "secreto-del-cliente-de-prueba" },
     envolverAdaptador,
   });
@@ -79,7 +80,7 @@ export interface Entrada {
   cookieDeSesion: string | null;
 }
 
-/** La cookie de inicio (el state firmado) que deja pedir la entrada. */
+/** Empieza a entrar: la respuesta trae la cookie de la entrada, con el state cifrado (R32). */
 export async function pedirEntrada(
   auth: Autenticacion,
   callbackURL = "/",

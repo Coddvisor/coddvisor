@@ -111,8 +111,17 @@ function revisarEntrada(a: EntradaDeLaAplicacion): void {
     throw new Error("identidad: los días de la cookie son un número entero mayor que cero");
 }
 
-/** Los errores de una vuelta de Google que no viene de una entrada empezada aquí. */
-const SIN_ENTRADA = new Set(["state_not_found", "state_mismatch", "please_restart_the_process"]);
+/**
+ * Los errores de una vuelta de Google que no viene de una entrada empezada
+ * aquí, o cuya cookie no se puede abrir (state_invalid: el secreto cambió a
+ * mitad de entrar, o la cookie llegó alterada).
+ */
+const SIN_ENTRADA = new Set([
+  "state_not_found",
+  "state_mismatch",
+  "state_invalid",
+  "please_restart_the_process",
+]);
 
 /** Lo que responde identidad.entrada_al_sistema. */
 type Entrada = "entra" | "sin_acceso" | "sin_negocio";
@@ -360,8 +369,8 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     const error = destino.startsWith(a.urlDeError)
       ? new URL(destino).searchParams.get("error")
       : null;
-    // Una vuelta sin una entrada que empezó aquí (sin state, o recargada) no es
-    // una entrada: no se cuenta.
+    // Una vuelta sin una entrada que empezó aquí (sin state, recargada o con una
+    // cookie que no se puede abrir) no es una entrada: no se cuenta.
     if (error !== null && SIN_ENTRADA.has(error)) return;
     const redirige = respuesta.status >= 300 && respuesta.status < 400 && destino !== "";
     // Entró solo si nació su sesión: la cookie de la sesión vuelve con valor.

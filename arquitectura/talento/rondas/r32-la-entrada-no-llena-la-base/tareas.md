@@ -33,10 +33,11 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
   Hecho cuando: las tres pasan, con la base caída empezar a entrar responde
   bien, y el registro sigue sin el código de PKCE ni el `state`.
   (hecha por FA, 2026-12-23)
-- [ ] T4 Un secreto cambiado a mitad de entrar vuelve a la entrada sin sesión y
+- [x] T4 Un secreto cambiado a mitad de entrar vuelve a la entrada sin sesión y
   no cuenta como «Google falló»: `state_invalid` en `SIN_ENTRADA`. Necesita: T1.
   Cumple: RF-TAL-01.
   Hecho cuando: ese caso pasa en `revision-reglas-conteo.test.ts`.
+  (hecha por FA, 2026-12-23)
 - [ ] T5 `arquitectura/modulos/identidad.md` al día (la tabla, lo que se guardaba
   en claro y su retención pendiente) y la revisión adversaria de S1. Necesita:
   T2, T3, T4. Cumple: RF-TAL-01.
