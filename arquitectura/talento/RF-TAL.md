@@ -2910,10 +2910,10 @@ RUC y configurar son solo de quien administra: la tabla los muestra fijos y la
 base impide moverlos. Quien administra conserva siempre todos sus permisos. Dar
 un permiso pide un código nuevo de la app; quitarlo, no. El cambio vale desde el
 pedido siguiente de cada persona con ese rol. Un rol no se queda sin ningún
-permiso. Un permiso se ofrece solo si existe su pantalla. Ver el equipo muestra
-quiénes son, su rol y su última vez, sin el historial ni lo que leyó cada persona.
-Nadie puede dar un permiso mientras no exista la confirmación de la app
-(RF-NEG-15), como en RF-TAL-52. Cada cambio queda anotado con quién, qué rol, qué
+permiso. Un permiso se mueve solo si existe su pantalla. Ver el equipo muestra el
+nombre, el rol y la última vez de cada persona, sin su correo, el historial ni lo
+que leyó. Mientras no exista la confirmación de la app (RF-NEG-15), como en
+RF-TAL-52, la tabla se ve y nadie la cambia. Cada cambio queda anotado con quién, qué rol, qué
 permiso y cuándo. (Escrito el 23-dic-2026 con R47, aprobado por FA ese día.)
 
 **De fábrica.** Cada rol puede lo mismo que antes de esta regla: solo cifras ve las
@@ -2929,8 +2929,8 @@ datos con fecha, y los textos están en el catálogo.
   tienen ese rol reciben esa parte, y nada más.
 - Dado un código que falta o que ya se usó, cuando se da un permiso, entonces no se
   da; quitar uno no lo pide.
-- Dado que la confirmación de la app no existe todavía, cuando alguien da un permiso,
-  también sin la pantalla, entonces se rechaza; quitar uno sí se puede.
+- Dado que la confirmación de la app no existe todavía, cuando alguien da o quita un
+  permiso, también sin la pantalla, entonces se rechaza, y la tabla se ve.
 - Dado un permiso fijo o la columna de quien administra, cuando alguien intenta
   moverlo, entonces la base lo impide, aunque el programa lo intente.
 - Dado un rol con un solo permiso, cuando se le quita, entonces no se hace y dice
@@ -2938,7 +2938,9 @@ datos con fecha, y los textos están en el catálogo.
 - Dado quien revisa o solo ve cifras, cuando pide la tabla o cambia un permiso,
   entonces se rechaza.
 - Dado un rol con el permiso de ver el equipo, cuando una persona de ese rol lo abre,
-  entonces ve quiénes son, sin el historial, y no puede cambiar nada.
+  entonces ve quiénes son, sin el correo ni el historial, y no puede cambiar nada.
+- Dado que a quien revisa se le quitó el permiso de revisar avisos, cuando corre el
+  flujo que prepara la base de Talento, entonces lo dice y termina lo demás.
 - Dado quien revisa sin el permiso de ver los negocios, cuando abre un caso, entonces
   ve los datos de ese negocio que hacen falta para decidir, y no la lista.
 - Dado dos personas que administran y cambian lo mismo a la vez, entonces vale la

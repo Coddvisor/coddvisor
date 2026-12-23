@@ -77,15 +77,18 @@ Las preguntas de la brújula (20.1) que pesan aquí:
      y siempre queda quien revise los avisos.
 3. **Qué deja ver cada uno de los cuatro:**
    - **Ver las cifras:** cómo va Talento, sin nombres (RF-TAL-24).
-   - **Revisar avisos:** la cola y decidir cada caso. El caso trae los datos del
-     negocio que hacen falta para decidir, también sin el permiso siguiente.
+   - **Revisar avisos:** la cola y decidir cada caso, también los mensajes de
+     «Escríbanos» (RF-TAL-47), que llegan a la misma cola. El caso trae los datos
+     del negocio que hacen falta para decidir, también sin el permiso siguiente.
    - **Ver los negocios:** la lista de negocios y su verificación. Hoy va junto con
      revisar; aquí se separan.
-   - **Ver el equipo:** quiénes son, su correo, su rol y su última vez, sin poder
-     cambiar nada. El historial y lo que leyó y decidió cada persona siguen solo
-     para quien administra.
+   - **Ver el equipo:** el nombre, el rol y la última vez de cada persona, sin poder
+     cambiar nada. El correo, el historial y lo que leyó y decidió cada persona
+     siguen solo para quien administra.
 4. **Antes de guardar, Marta lee a cuántas personas alcanza:** «Cambia lo que ven 3
-   personas con el rol Revisa».
+   personas con el rol Revisa». Cuenta a quienes tienen acceso hoy, también a las del
+   piso fijo: el piso protege su lugar y su rol, no lo que ese rol puede. A quien
+   tiene una invitación sin aceptar le toca lo que su rol pueda el día que entre.
    - **Marcar pide un código nuevo de su app,** como dar un rol en R44: es dar
      acceso.
    - **Desmarcar no lo pide:** quitar acceso no debe demorar.
@@ -94,13 +97,15 @@ Las preguntas de la brújula (20.1) que pesan aquí:
    incluye y a quién preguntar.
 6. **Un rol no se queda sin ningún permiso.** Al quitar el último, la pantalla no
    lo hace y dice qué hacer: quitarles el acceso a esas personas en «Equipo».
-7. **Un permiso aparece cuando existe su pantalla.** Las cifras y los negocios se
-   construyen en R13, y el equipo, en R44. Antes, marcarlo no mostraría nada.
+7. **Un permiso se mueve cuando existe su pantalla.** Las cifras y los negocios se
+   construyen en R13, y el equipo, en R44. Antes, su fila se ve en la tabla y dice que
+   su pantalla todavía no está lista.
 8. **Todo queda en el historial de cambios** de R44: quién, qué rol, qué permiso, si
    lo dio o lo quitó, y cuándo. Pasados 2 años, la anotación sigue, sin quién.
-9. **Marcar nace apagado,** igual que invitar y cambiar un rol en R44, hasta la
-   primera entrega de «Estrenar el segundo paso». Ver la tabla y desmarcar
-   funcionan desde el primer día.
+9. **Nace solo para mirar.** Nadie marca ni desmarca hasta la primera entrega de
+   «Estrenar el segundo paso», que también enciende invitar y cambiar un rol en R44.
+   Si solo se pudiera desmarcar, un toque equivocado dejaría a quienes revisan sin su
+   permiso y nadie podría devolverlo desde aquí. La pantalla lo dice.
 
 ### Lo que puede salir mal
 
@@ -112,8 +117,11 @@ Las preguntas de la brújula (20.1) que pesan aquí:
   lo que se tocó. Repetirlo no cambia nada.
 - **Alguien pide mover un permiso fijo sin usar la pantalla:** la base lo impide.
 - **Quien revisa se queda sin «Revisar avisos»:** los avisos los sigue decidiendo
-  quien administra. «Preparar la base de Talento», que nombra a quien revisa, hoy
-  se niega si ese rol ya no revisa y lo dice. Eso no cambia.
+  quien administra. «Preparar la base de Talento», que nombra a quien revisa, hoy se
+  detiene entero si ese rol ya no revisa, y con él el cambio de las claves del
+  servidor. Desde esta ronda lo dice y sigue con lo demás: una casilla del panel no
+  puede frenar ese flujo.
+- **Sin internet o con el servidor caído:** no se guarda nada, y la pantalla lo dice.
 - **Se restaura una copia de la base:** un permiso que se quitó después de la copia
   sigue quitado, antes de que alguien pueda entrar. Uno que se dio después se pierde,
   y quien administra lo vuelve a dar.
@@ -146,8 +154,12 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 - Marta desmarca «Ver las cifras» para quien revisa y Lucía, con el panel abierto,
   deja de recibirlas en su pedido siguiente, sin que nadie toque GitHub ni la base.
 - Marcar un permiso sin un código, o con uno ya usado, no lo da.
-- Mientras no esté la primera entrega de «Estrenar el segundo paso», nadie puede
-  marcar un permiso, ni pidiéndolo al servidor. Desmarcar sí funciona.
+- Mientras no esté la primera entrega de «Estrenar el segundo paso», la tabla se ve y
+  nadie la cambia, ni pidiéndolo al servidor.
+- Quien revisa, con el permiso de ver el equipo, no recibe ningún correo, ni
+  pidiéndolo al servidor.
+- Con «Revisar avisos» quitado a quien revisa, «Preparar la base de Talento» termina
+  bien y lo dice.
 - Los cuatro permisos fijos y la columna de quien administra no se mueven, aunque se
   pida directo a la base.
 - Quien revisa o solo ve cifras no recibe esta pantalla, ni pidiéndola al servidor.
@@ -169,3 +181,19 @@ Ninguna.
 - ¿Qué pasa con los permisos al restaurar una copia? No se preguntó: lo responde
   RF-TAL-16. Lo que se quitó después de la copia no vuelve, y lo que se dio después
   se pierde.
+- Al aclarar, el 23-dic-2026:
+  - ¿Cómo empieza la tabla, si dar un permiso espera a «Estrenar el segundo paso»?
+    Solo se mira. Antes, esta especificación dejaba desmarcar desde el primer día, y
+    un error no se podía deshacer desde la pantalla. FA, 2026-12-23.
+  - ¿Qué ve de cada persona quien tiene el permiso «Ver el equipo»? Su nombre, su rol y
+    su última vez. El correo queda para quien administra. FA, 2026-12-23. La
+    especificación decía una cosa y RF-TAL-55 otra.
+- No se preguntó: ya lo responde otra regla o el código.
+  - «Revisar avisos» incluye los mensajes de «Escríbanos», que entraron a la misma cola
+    con R39.
+  - El piso fijo (RF-TAL-06) protege el lugar y el rol de una persona, no los permisos
+    de ese rol.
+  - La fila de un permiso sin pantalla se ve y no se mueve. Antes decía que no aparecía,
+    y «Solo cifras» habría salido en la tabla sin ningún permiso.
+  - «Preparar la base de Talento» no puede quedar frenado por una casilla. Se halló
+    leyendo `aplicaciones/servidor/src/preparar-talento.ts`.
