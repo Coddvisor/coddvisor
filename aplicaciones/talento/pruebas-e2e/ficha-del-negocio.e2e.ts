@@ -1032,3 +1032,49 @@ test("RF-TAL-14: una lectura vieja que llega tarde no borra la entrevista nueva"
     laEntrevista(page).getByText(t("talento.entrevista_negocio.propuesta")),
   ).toBeVisible();
 });
+
+test("RF-TAL-13: mientras un mensaje viaja, una frase lista no se suma a lo que ya se envió", async ({
+  page,
+}) => {
+  const { espera, soltar } = retener();
+  await abrir(page, una(), {
+    mensajes: async (r) => {
+      if (r.request().method() === "GET")
+        return r.fulfill({ json: { mensajes: [], siguiente: null } });
+      await espera;
+      return r.fulfill({ status: 201, json: { id: id(), escritoEn: HOY } });
+    },
+  });
+  const frase = boton(page, "talento.conversacion.frases_negocio.agradecer");
+  await suMensaje(page).fill("Hola");
+  await boton(page, "talento.conversacion.enviar").click();
+  await expect(frase).toBeDisabled();
+  soltar();
+  await expect(suMensaje(page)).toHaveValue("");
+  await expect(frase).toBeEnabled();
+});
+
+test("RF-TAL-14, EX-18: cancelada la entrevista con los motivos abiertos, el foco va a «Invitar»", async ({
+  page,
+}) => {
+  await abrir(page, una({ entrevista: entrevista("propuesta") }));
+  await boton(page, "talento.postulante.esta_vez_no").click();
+  await boton(page, "talento.entrevista.cancelar").click();
+  await boton(page, "talento.entrevista.cancelar_si").click();
+  await expect(boton(page, INVITAR)).toBeFocused();
+  await expect(page.getByRole("radio").first()).toBeVisible();
+});
+
+test("RF-TAL-12: si la entrevista llega recién al responder, el motivo elegido sigue", async ({
+  page,
+}) => {
+  const m: Manejos = { seguimiento: (r) => r.fulfill({ status: 500, body: "" }) };
+  const u = una({ entrevista: entrevista("aceptada") });
+  await abrir(page, u, m);
+  await boton(page, "talento.postulante.esta_vez_no").click();
+  await page.getByText(t("talento.motivos.otra_persona")).click();
+  m.seguimiento = (r) => r.fulfill({ json: seguimientoDe(u) });
+  await boton(page, "talento.postulante.enviar_no").click();
+  await boton(page, "talento.mis_postulaciones.volver_sin_cambios").click();
+  await expect(page.getByRole("radio").first()).toBeChecked();
+});

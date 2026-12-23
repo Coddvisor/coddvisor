@@ -17,6 +17,24 @@ aprobación en GitHub: si la revisión pasa, se publica solo
 (`arquitectura/propuestas/publicar-al-unir.md`). Por eso esta lista se revisa
 antes de unir, no después.
 
+**La unión automática.** Un administrador puede activarla en una solicitud
+(«Enable auto-merge»): GitHub la une solo cuando pasan las tres revisiones
+obligatorias, sin que nadie espere mirando. El botón aparece si el repositorio
+lo permite (Settings, General, «Allow auto-merge»). Activarla es unir, así que vale lo
+mismo que arriba:
+
+- Se activa después de revisar la solicitud con esta lista, no al abrirla.
+- Si entra un cambio después, GitHub la deja activada: quien la activó lo revisa
+  o la quita.
+- No se activa si la solicitud toca una migración, la preparación de la base de
+  Talento, las copias de respaldo o la carga del padrón. Sus ensayos solo corren
+  en esos casos, no son obligatorios, y GitHub no los esperaría.
+- La activa una persona. Una sesión de Claude, no: es unir.
+
+(Cambio del 23-dic-2026: antes había que esperar a que terminaran las revisiones
+para unir a mano. Ese día la revisión obligatoria de `sistema/` empezó a esperar
+también al ensayo en Supabase, para que la unión automática no se le adelante.)
+
 Vale para todo lo que antes aprobaba solo el fundador: unir una solicitud,
 cambiar una regla o la pared (`.claude/`), corregir una migración (BD-15),
 publicar un contrato, lanzar a mano un flujo del entorno `base-real` y pedir
