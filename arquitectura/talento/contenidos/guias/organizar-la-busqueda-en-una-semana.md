@@ -8,7 +8,7 @@ busca:
   - cómo empezar a buscar trabajo desde cero
 publico: persona
 ruta: /talento/guias/organizar-la-busqueda-en-una-semana/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: "2026-12-21"
 cierto_hasta: "2027-12-31, o antes si cambia alguna de las guías o herramientas que enlaza"
