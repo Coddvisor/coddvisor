@@ -381,7 +381,7 @@ export const cifra = tv({
 });
 
 export const parrafo = tv({
-  base: "font-sans leading-body text-pretty",
+  base: "font-sans leading-body text-pretty wrap-anywhere",
   variants: {
     tono: {
       normal: "text-body text-foreground",
