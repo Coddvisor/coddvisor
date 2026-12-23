@@ -2679,13 +2679,16 @@ Ola: 5
 vencer, cerrados o todos, y cada filtro dice cuántos tiene. La cuenta es de
 todos los avisos de los locales donde esa persona publica o revisa
 (RF-TAL-18), también los de las páginas que no se han cargado (RF-TAL-40), y
-nunca de otro local ni de otro negocio. «Por vencer» son los abiertos a los
+nunca de otro local ni de otro negocio. «Abiertos» trae también lo que todavía
+se puede terminar (el borrador, el que está en revisión, el pausado y el no
+publicado) y «Cerrados», los cerrados y los vencidos. «Por vencer» son los abiertos a los
 que les quedan pocos días, y salen también en «Abiertos». Al entrar se ven los
 abiertos; si no hay ninguno, todos. La pantalla dice además cuántas
 publicaciones del mes usó el negocio y cuántas trae su plan, con la misma
 cuenta que deja publicar o no (RF-TAL-05), y, si las usó todas, cuándo
 vuelven. De un aviso abierto se puede ver cómo lo ve quien busca trabajo y
-copiar su enlace (RF-TAL-31). (Escrito el 23-dic-2026, R40, a aprobar.)
+copiar su enlace (RF-TAL-31). (Escrito el 23-dic-2026, R40, aprobado por FA el
+23-dic-2026.)
 
 **De fábrica.** Los días que cuentan como «por vencer» son cinco: un dato que
 cambia un administrador del repositorio. Las publicaciones de cada plan son
@@ -2696,7 +2699,10 @@ las de RF-TAL-05.
 - Dado un negocio con un aviso abierto y tres cerrados, cuando entra a Mis
   avisos, entonces ve el abierto, y los filtros dicen 1, 0, 3 y 4.
 - Dado un aviso abierto que vence mañana, entonces sale en «Por vencer» y en
-  «Abiertos»; uno que ya venció no sale en ninguno de los dos.
+  «Abiertos»; uno que ya venció sale en «Cerrados».
+- Dado un borrador, uno en revisión, uno pausado y uno no publicado, entonces
+  los cuatro salen en «Abiertos», cada uno con su estado, y ninguno en «Por
+  vencer».
 - Dado un negocio sin avisos abiertos y con cerrados, cuando entra, entonces
   los ve todos.
 - Dado un negocio con más avisos que una página, entonces cada filtro cuenta

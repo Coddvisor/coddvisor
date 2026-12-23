@@ -3,6 +3,7 @@
 Autor: FA
 Fecha: 2026-12-23
 Cumple: RF-TAL-48, RF-TAL-39, RF-TAL-05, RF-TAL-18, EX-08, EX-14, EX-18
+Aprobó: FA, 2026-12-23
 
 ## Para qué
 
@@ -59,6 +60,9 @@ Las preguntas de la brújula (sección 20):
    «Por vencer», «Cerrados» y «Todos». «Por vencer» son los abiertos a los que
    les quedan pocos días (cinco, como en la maqueta). Un aviso por vencer sale
    también en «Abiertos».
+   - «Abiertos» trae también lo que todavía se puede terminar: el borrador, el
+     que está en revisión, el pausado por el RUC y el no publicado. Su estado
+     dice qué le falta. «Cerrados» trae los cerrados y los vencidos.
    - Al entrar se ven los abiertos. Si no hay ninguno, se ven todos, para que
      la pantalla nunca parezca vacía a quien sí tiene avisos.
    - El número de cada botón es la cantidad de avisos que muestra, contados
@@ -134,10 +138,6 @@ Las preguntas de la brújula (sección 20):
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿en qué botón salen los avisos que no están abiertos
-  ni cerrados: el borrador, el que está en revisión, el pausado por el RUC y el
-  no publicado? La maqueta los pone en «Cerrados», y una dueña buscaría ahí un
-  borrador que nunca publicó.]
 - [NECESITA ACLARACIÓN: ¿quién ve el uso del plan: todos los que entran a Mis
   avisos o solo quien puede publicar?]
 
@@ -155,3 +155,9 @@ Las preguntas de la brújula (sección 20):
   dirige el producto pidió el 23-dic-2026 seguir la maqueta que los tiene. Las
   páginas y «Ver más» de R31 se quedan: el filtro se aplica a todos los
   avisos, no solo a los cargados. FA, 2026-12-23.
+- ¿En qué botón salen el borrador, el que está en revisión, el pausado y el no
+  publicado? En «Abiertos»: la dueña ve al entrar todo lo que puede terminar,
+  aunque el número cuente avisos que la gente todavía no ve. Se descartaron
+  «Cerrados», como la maqueta, donde un borrador nunca publicado se olvida, y
+  dejarlos solo en «Todos», donde no se ven al entrar y los números no suman.
+  FA, 2026-12-23.
