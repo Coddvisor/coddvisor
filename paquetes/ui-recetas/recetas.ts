@@ -445,6 +445,9 @@ export const campo = tv({
       "focus-visible:border-ring aria-invalid:border-error",
     ],
     ayuda: "text-small text-muted-foreground",
+    // La ayuda con la cuenta de letras al otro extremo: «12 de 1000».
+    conCuenta: "flex justify-between gap-4",
+    cuenta: "ml-auto text-small text-muted-foreground tabular-nums whitespace-nowrap",
     error: "flex items-start gap-2 text-small text-error",
     // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
     conBoton: "flex items-end gap-2 [&>textarea]:min-w-0 [&>textarea]:flex-1 [&>button]:shrink-0",
@@ -593,6 +596,14 @@ export const conIcono = tv({
 /** Lo que se anuncia después de una acción (EX-18). Vacío sigue en la página, sin ocupar sitio. */
 export const anuncio = tv({
   variants: { vacio: { true: "sr-only", false: "flex flex-col gap-4" } },
+});
+
+/**
+ * Un enlace dentro de una frase: del tamaño de su frase y sin aire a los lados. Su alto para el dedo (EX-18) sale de
+ * un relleno que no separa los renglones, porque el enlace es parte del texto.
+ */
+export const enlaceEnFrase = tv({
+  base: ["py-4 rounded-control font-medium text-link underline underline-offset-4", FOCO],
 });
 
 /** Un área para escribir varias líneas: la forma del campo, con relleno arriba y abajo. */

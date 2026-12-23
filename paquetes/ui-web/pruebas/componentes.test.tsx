@@ -1059,6 +1059,18 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<textarea[^>]*aria-invalid="true"/);
   });
 
+  it("EX-08, RF-TAL-47: el área con su cuenta la lee con la ayuda, antes que el error", () => {
+    const h = html(
+      <AreaDeTexto etiqueta="Su mensaje" ayuda="Cuéntenos" cuenta="12 de 1000" error="Falta" />,
+    );
+    const ids = (/<textarea[^>]*aria-describedby="([^"]+)"/.exec(h)?.[1] ?? "").split(" ");
+    const dice = ids.map(
+      (id) => new RegExp(`id="${id}"[^>]*>(?:<svg.*?</svg>)?([^<]*)`).exec(h)?.[1],
+    );
+    assert.deepStrictEqual(dice, ["Cuéntenos", "12 de 1000", "Falta"]);
+    assert.notInclude(h, "aria-live");
+  });
+
   it("RF-TAL-08: la casilla lleva su texto como etiqueta y su error leído con ella", () => {
     const h = html(<Casilla etiqueta="Acepto" error="Marque la casilla" name="acepto" />);
     const id = /<input[^>]*\sid="([^"]+)"/.exec(h)?.[1];

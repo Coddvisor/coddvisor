@@ -22,6 +22,7 @@ export {
   dosColumnas,
   type EstadoDelPaso,
   encabezado,
+  enlaceEnFrase,
   escenaDeEntrada,
   filaDeBotones,
   graficoDeBarras,
