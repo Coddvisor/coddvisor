@@ -9,7 +9,7 @@ final lo hace la persona que lleva la app (C25 de la brújula).
 |---|---|
 | `bocetos.svg`, de `fuente.mjs` | Los tres primeros caminos (A, B y C), con seis caras cada uno |
 | `mascota.svg` y `mascota.png`, de `mascota.mjs` | El gato del ícono, entero: el cuarto camino, que sale del ícono de la app (C26). La pose principal y su proceso |
-| `caras.svg` y `caras.png`, también de `mascota.mjs` | Las caras del gato del ícono. Hoy, cinco de las seis: atento, contento, pensando, preocupado y dormido |
+| `caras.svg` y `caras.png`, también de `mascota.mjs` | Las seis caras del gato del ícono: atento, contento, pensando, preocupado, dormido y celebrando |
 | `paleta.json` | Los tonos que la marca no tiene: dos de los bocetos y los tres valores de luz del gato del ícono |
 
 Para volver a dibujarlos, desde la raíz del repositorio:
@@ -100,13 +100,13 @@ Dónde encaja cada pieza:
 ### Las caras
 
 La app pide seis (`../05-hoja-de-expresiones.svg`): atento, contento, pensando,
-preocupado sin asustar, dormido y celebrando. Están dibujadas cinco: atento,
-contento, pensando, preocupado y dormido. Falta celebrando. Cada una espera el
-visto bueno de la anterior. Contento, pensando y preocupado los aprobó quien
-lleva la app el 22-dic-2026.
+preocupado sin asustar, dormido y celebrando. Están dibujadas las seis, una a la
+vez: cada una esperó el visto bueno de la anterior. Contento, pensando,
+preocupado y dormido los aprobó quien lleva la app el 22-dic-2026; celebrando
+espera el suyo.
 
 **Qué cambia y qué no.** El cuerpo va sentado y no cambia, salvo en dormido, que
-va echado, y en celebrando, que pide otra pose. Cambian los ojos, la cola y cuánto se ladea la
+va echado, y en celebrando, que va erguido. Cambian los ojos, la cola y cuánto se ladea la
 cabeza. El trazo de la cabeza es el del ícono y solo cambia en preocupado, y
 solo en las orejas. En `mascota.mjs` cada ánimo es una fila de `ANIMOS`.
 
@@ -244,6 +244,49 @@ cabeza y la cadera, y el lomo queda más bajo que la cabeza.
 Va suelto, no hecho una bola. Un gato encogido y tieso, con las patas metidas y
 la cabeza gacha, se lee como enfermo.
 
+**Celebrando** va sentado sobre las ancas y estirado hacia arriba, con las dos
+manos en alto: lo que hace un gato para alcanzar algo o para pedir juego.
+
+- **De la cintura para abajo es el gato sentado:** la misma anca, el mismo pie y
+  la cola en alto de contento. El tronco se estira y la cabeza sube.
+- **Sin las patas de adelante en el suelo se ve la panza.** Abajo a la izquierda
+  el contorno se abre: es el muslo de lejos, y bajo él asoma su pie, más chico.
+  Sin el muslo, el tronco se veía como una bolsa.
+- **Entre los dos pies la panza no toca el suelo:** su borde se arquea. Con la
+  base recta parecía una figura de yeso.
+- **Los brazos son las patas de adelante, casi con su grosor.** Cada uno sale
+  del hombro, baja al codo, que queda pegado al pecho, y sube por el antebrazo
+  hasta la muñeca, que es más fina que la mano. La primera versión los dibujó
+  como la cola, finos y sin codo: parecían brazos de persona.
+- **Nacen arriba, en el hombro.** La segunda versión los sacaba de medio pecho,
+  y el de cerca colgaba antes de subir.
+- **La mano va abierta, con tres dedos** que le dan su borde al contorno. Una
+  mano redonda se lee como un guante.
+- **No van iguales, pero casi:** la mano de cerca pasa las orejas y la de lejos
+  queda un poco más abajo. Iguales y quietos se leían como «manos arriba»; muy
+  desparejos, como un brazo más largo que el otro.
+- **Los dos quedan separados de la cabeza.** Pegados a ella, en chico se funden,
+  y con una sola mano a la vista el gato parece estar saludando.
+- **El brazo de lejos** nace detrás del pecho. **El de cerca** nace escondido
+  debajo de la cabeza: cerca del hombro todavía es pecho, y su luz propia
+  aparece recién más lejos (`apareceDesde`, en `luz.mjs`). Con su borde a la
+  vista se leía como un papel pegado.
+- **Los ojos son los de contento.** Lo que lo distingue es la pose: contento ya
+  cierra los ojos y sube la cola.
+
+No se para sobre los talones, no arquea el lomo ni agranda los ojos: lo primero
+puede ser seña de un gato enfermo, y lo demás es miedo.
+
+La cabeza del ícono va de frente y es grande, así que las manos no pueden ir
+delante de la cara, que es por donde un gato alcanza de verdad: van a los lados.
+Es el gesto de una persona puesto en un cuerpo de gato.
+
+De esta pose hay menos estudio que de las otras: dos de las páginas buscadas
+sobre el gato erguido no se dejaron leer. Lo que se usó es lo que sí se leyó
+sobre cómo se arma una pata (del hombro al codo, la muñeca y la mano; el codo
+dobla hacia atrás) y sobre el gato que juega (orejas arriba, manos que alcanzan,
+dedos abiertos, cola en alto).
+
 **La cabeza** se ladea sobre el cuello, no sobre su centro. Así no se despega
 del pecho, y la sombra que echa sobre él la sigue. Más de cinco grados hacia la
 izquierda dejan asomar la esquina de arriba del tronco.
@@ -280,10 +323,10 @@ columnas) es de la pose principal, que ya estaba aprobada, y no se tocó aquí.
 ojos cerrados son dos rayitas y ya no dicen nada: más chico que 60 px va la
 cabeza sola, no el gato entero.
 
-**Cómo se distinguirán las que faltan.** Contento ya cierra los ojos y sube la
-cola, así que celebrando y dormido no pueden depender solo de los ojos: los dos
-llevan otra pose. Celebrando se levanta o estira una pata; dormido se echa. La
-dirección de la línea del ojo acompaña, pero a 60 px mide un píxel.
+**Cómo se distinguen dormido y celebrando.** Contento ya cierra los ojos y sube
+la cola, así que ninguno de los dos podía depender solo de los ojos: los dos
+llevan otra pose. Celebrando se sienta sobre las ancas y sube las manos; dormido
+se echa. La dirección de la línea del ojo acompaña, pero a 60 px mide un píxel.
 
 **Lo que hace un gato de verdad.** Se estudió antes de dibujar, porque una cara
 que contradice al animal se lee mal aunque la luz esté bien:
@@ -384,6 +427,8 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
   <https://www.mdpi.com/2306-7381/11/11/522>
 - La cabeza en tres cuartos:
   <https://tips.clip-studio.com/en-us/articles/7379>
+- Cómo se arma una pata y qué pasa en el cuerpo cuando una se levanta:
+  <https://chriswilsonstudio.com/animal-drawing-anatomy/>
 - Cómo se construye un gato echado y qué dice cada postura de sueño:
   <https://medibangpaint.com/en/use/2020/08/how-to-draw-cat-2-body-and-poses> y
   <https://www.petmd.com/cat/general-health/cat-sleeping-positions-and-what-they-mean>
@@ -397,7 +442,7 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
 ## Lo que falta
 
 - Que la persona que lleva la app y la fundadora elijan entre los cuatro caminos.
-- Si se elige el gato del ícono: la cara que falta (celebrando), la pose con la
-  boleta y la del maletín, con estas mismas reglas.
+- Si se elige el gato del ícono: la pose con la boleta y la del maletín, con
+  estas mismas reglas.
 - Probar con personas si se reconoce como el gato del ícono.
 - Dibujarlo a mano sobre esta guía, y después animarlo.

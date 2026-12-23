@@ -8,7 +8,7 @@
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CABEZA, CABEZA_CAJA, OJOS, OJO, LUZ, ojoConLuz } from '../icono-app/fuente.mjs';
-import { forma, banda, mancha, dentro, aparece, recorte, filtros, difuso, sinCopia } from '../luz.mjs';
+import { forma, banda, mancha, dentro, aparece, apareceDesde, recorte, filtros, difuso, sinCopia } from '../luz.mjs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 const icono = JSON.parse(leer('../icono-app/paleta.json'));
@@ -69,8 +69,9 @@ const COLA = 'M170 238C192 244 220 242 230 222C238 204 236 184 228 172C223 165 2
 // se dibuja (LEEME.md, «Las caras»).
 const CABEZA_OREJAS_AFUERA = 'M15 59.5V37C15 33 13.2 30 12.6 27C11.8 22.4 15.8 19.8 19.8 22.4L35.5 33.2C38.6 35.4 40.5 36.3 43.5 36.3H56.5C59.5 36.3 61.4 35.4 64.5 33.2L80.2 22.4C84.2 19.8 88.2 22.4 87.4 27C86.8 30 85 33 85 37V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z';
 
-// Una cola a partir de su línea del medio: cada nudo lleva su ancho. Así el grosor no salta y la cola se corrige
-// moviendo nudos. Devuelve su contorno, con la punta redonda. Su arranque queda recto: va escondido detrás del cuerpo.
+// Una cola o un brazo a partir de su línea del medio: cada nudo lleva su ancho. Así el grosor no salta y la pieza se
+// corrige moviendo nudos. Devuelve su contorno, con la punta redonda. Su arranque queda recto: va escondido detrás del
+// cuerpo o dentro de él.
 const cinta = (nudos) => {
   const ultimo = nudos.length - 1;
   const rumbo = (dx, dy) => { const largo = Math.hypot(dx, dy); return [dx / largo, dy / largo]; };
@@ -138,9 +139,9 @@ export const ANIMOS = {
   // Nada de lo que en un gato es miedo: ni orejas aplastadas, ni ojos más grandes, ni el cuerpo agazapado.
   preocupado: { giro: 0, ojos: 'preocupado', cabeza: CABEZA_OREJAS_AFUERA, cola: { d: COLA_BAJA, luz: [[206, 0], [222, 0]], suelo: [[204, 245.5, 10, 1.5, 0.22, 1.5], [220, 245.5, 14, 2.5, 0.18, 3]] } },
 };
-// Dormido lleva otra pose, echado. Sus piezas están más abajo, en «El gato echado».
+// Dormido y celebrando llevan otra pose. Sus piezas están más abajo, en «El gato echado» y «El gato erguido».
 ANIMOS.dormido = { pose: 'echado', ojos: 'dormidos' };
-const echado = (animo) => ANIMOS[animo].pose === 'echado';
+ANIMOS.celebrando = { pose: 'erguido', ojos: 'contentos' };
 const piezas = (animo) => [ANIMOS[animo].cola.d, TRONCO, PATA_LEJOS, PATA_ATRAS, ANCA, PATA_CERCA];
 
 // Los difuminados que usa el gato. Las herramientas de luz están en ../luz.mjs.
@@ -232,7 +233,7 @@ const suelo = (p, cola) => mancha(p, 148, SUELO + 1.5, 88, 5, COBALTO, 0.16, 4) 
 
 // El gato terminado. «p» separa los nombres cuando hay varios gatos en una misma hoja.
 export const gato = (p = 'g', { cabezaConLuz = true, animo = 'atento' } = {}) => {
-  if (echado(animo)) return gatoEchado(p, { cabezaConLuz, animo });
+  if (ANIMOS[animo].pose) return POSES[ANIMOS[animo].pose].dibuja(p, { cabezaConLuz, animo });
   const { cola, ojos, cabeza: trazo = CABEZA } = ANIMOS[animo], cab = ladeada(ANIMOS[animo].giro);
   return `<g transform="translate(${CORRE} 0)">${defs(p, cab, cola)}${suelo(p, cola)}` +
   // 1. La cola, detrás de todo. El cuerpo le echa sombra donde nace, y esa sombra se pierde al alejarse.
@@ -338,10 +339,90 @@ const gatoEchado = (p, { cabezaConLuz = true, animo }) => `<g transform="transla
   // 6. La cabeza del ícono, hundida en las manos y algo ladeada, con los ojos de su ánimo.
   cabeza(p, cabezaConLuz, CAB_ECHADO, ANIMOS[animo].ojos, ANIMOS[animo].cabeza ?? CABEZA) + '</g>';
 
+// --- El gato erguido ---
+// Sentado sobre las ancas y estirado hacia arriba, con las dos manos en alto: lo que hace un gato para alcanzar algo o
+// para pedir juego. De la cintura para abajo es el gato sentado: la misma anca, el mismo pie, la cola de contento. El
+// tronco se estira y la cabeza sube. Sin las patas de adelante en el suelo se ve la panza; abajo a la izquierda el
+// contorno se abre, que es el muslo de lejos, y bajo él asoma su pie, más chico. Los brazos son las patas de adelante,
+// casi con su grosor: cada uno sale del hombro, baja al codo, que queda pegado al pecho, y sube por el antebrazo hasta
+// la muñeca, más fina, y la mano abierta, con sus dedos. No van iguales: la mano de cerca pasa las orejas y la de lejos queda a la
+// altura de los ojos. Los dos quedan separados de la cabeza, para que en chico no se peguen a ella. No se para sobre
+// los talones.
+const CAB_ERGUIDO = { x: 106, y: 76, escala: 1.45, giro: -4 };
+// Entre los dos pies la panza no toca el suelo: su borde de abajo se arquea. Recto, el cuerpo parecía una figura de yeso.
+const TRONCO_ERGUIDO = 'M84 106C70 120 62 140 64 160C65 170 58 180 54 194C48 216 54 245 78 245Q132 234 186 245C204 245 212 232 210 212C208 186 194 162 178 148C166 138 158 124 152 104Z';
+const PIE_LEJOS = 'M84 245C81 245 78 242.5 78 240C78 236.5 80 234.8 82.5 233C88.5 229.6 98 231.3 104.8 235.6C110 239 111.5 242.4 110 245Z';
+// Una mano abierta: la palma y tres dedos, que le dan al contorno su borde de dedos. Va unida a su brazo en un solo trazo.
+const redonda = (cx, cy, rx, ry = rx) => `M${redondo(cx - rx)} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
+const manoAbierta = (cx, cy, k) => redonda(cx, cy, redondo(17 * k), redondo(14 * k)) + [-11, 0, 11].map((dx, i) => redonda(redondo(cx + dx * k), redondo(cy - (i === 1 ? 14 : 10) * k), redondo(6.6 * k))).join('');
+// Cada brazo arranca escondido: el de lejos, detrás del pecho, y el de cerca, debajo de la cabeza. Se afina hasta la
+// muñeca, y la mano es más ancha que ella. Los antebrazos se abren un poco hacia afuera.
+const BRAZO_LEJOS = cinta([[92, 132, 31], [75, 145, 30], [56, 147, 28.5], [41, 135, 27], [33, 117, 26], [29, 99, 24.5], [28, 84, 22]]) + manoAbierta(28, 69, 0.92);
+const BRAZO_CERCA = cinta([[130, 118, 36], [145, 134, 36], [160, 146, 35.5], [176, 147, 34], [188, 133, 32], [194, 112, 30.5], [196, 90, 28.5], [196, 72, 25]]) + manoAbierta(196, 55, 1.05);
+const piezasErguido = [COLA_EN_ALTO, BRAZO_LEJOS, TRONCO_ERGUIDO, PIE_LEJOS, PATA_ATRAS, ANCA, BRAZO_CERCA];
+
+const defsErguido = (p, cola) => '<defs>' + luzDelIcono(`${p}base`) + luzDelIcono(`${p}cab`, vuelveCabeza(CAB_ERGUIDO)) + filtros(p, DIFUMINADOS) +
+  recorte(p, 'tronco', TRONCO_ERGUIDO) + recorte(p, 'anca', ANCA) + recorte(p, 'atras', PATA_ATRAS) + recorte(p, 'pie', PIE_LEJOS) + recorte(p, 'cola', cola.d) +
+  recorte(p, 'brazo0', BRAZO_LEJOS) + recorte(p, 'brazo1', BRAZO_CERCA) +
+  sinCopia(p, 'colaLejos', cola.d, [-5, -3.5]) + sinCopia(p, 'colaCerca', cola.d, [4.5, 3.2]) + aparece(p, 'colaClara', ...cola.luz) +
+  [BRAZO_LEJOS, BRAZO_CERCA].map((d, i) => sinCopia(p, `brazo${i}Lejos`, d, [-6, -4]) + sinCopia(p, `brazo${i}Cerca`, d, [5, 3.5])).join('') +
+  // La sombra de la cabeza sobre el pecho se pierde hacia la izquierda. El brazo de cerca sale de debajo de la cabeza,
+  // sin borde.
+  aparece(p, 'barbilla', [68, 0], [100, 0], 0.35) + apareceDesde(p, 'hombro', [138, 126], 22) + apareceDesde(p, 'hombroLuz', [142, 132], 58, 0.5) + aparece(p, 'pliegue', [176, 172], [146, 212]) +
+  `<linearGradient id="${p}panza" gradientUnits="userSpaceOnUse" x1="0" y1="176" x2="0" y2="${SUELO}"><stop offset="0" stop-color="${SOMBRA}" stop-opacity="0"/><stop offset="1" stop-color="${SOMBRA}" stop-opacity=".18"/></linearGradient>` +
+  '</defs>';
+// La luz y la sombra de un brazo salen de su contorno, como las de la cola.
+const luzDelBrazo = (p, i, d) => difuso(p, 3, 0.34, `<path d="${d}" fill="${SOMBRA}" mask="url(#${p}brazo${i}Lejos)"/>`) + difuso(p, 3, 0.24, `<path d="${d}" fill="${BRILLO}" mask="url(#${p}brazo${i}Cerca)"/>`);
+
+const gatoErguido = (p, { cabezaConLuz = true, animo }) => {
+  const { cola } = ANIMOS.contento;
+  return `<g transform="translate(${CORRE} 0)">${defsErguido(p, cola)}` +
+  mancha(p, 148, SUELO + 1.5, 88, 5, COBALTO, 0.16, 4) + apoyo(p, 92, 245.5, 16) + apoyo(p, 176, 245.5, 19) + mancha(p, 132, 245, 24, 2.4, COBALTO, 0.14, 3) +
+  cola.suelo.map(([cx, cy, rx, ry, op, n]) => mancha(p, cx, cy, rx, ry, COBALTO, op, n)).join('') +
+  // 1. La cola en alto, la de contento.
+  base(p, cola.d) + dentro(p, 'cola',
+    difuso(p, 2.5, 0.36, `<path d="${cola.d}" fill="${SOMBRA}" mask="url(#${p}colaLejos)"/>`) +
+    forma(p, TRONCO_ERGUIDO, SOMBRA, 0.5, 4, 'transform="translate(6 2)"') + forma(p, ANCA, SOMBRA, 0.5, 4, 'transform="translate(6 2)"')) +
+  dentro(p, 'cola', difuso(p, 2.5, 0.22, `<path d="${cola.d}" fill="${BRILLO}" mask="url(#${p}colaCerca)"/>`), 'colaClara') +
+  // 2. El brazo de lejos, detrás del pecho.
+  base(p, BRAZO_LEJOS) + dentro(p, 'brazo0', luzDelBrazo(p, 0, BRAZO_LEJOS)) + dedos(p, [23, 33], 57.5, 4.5) +
+  // 3. El tronco, estirado: la panza queda a la vista. Abajo gira hacia el suelo y el lomo se aleja de la luz.
+  base(p, TRONCO_ERGUIDO) + dentro(p, 'tronco',
+    `<rect x="40" y="170" width="190" height="80" fill="url(#${p}panza)"/>` +
+    banda(p, 'M160 124C176 138 190 158 198 178', SOMBRA, 0.3, 14, 6) +
+    mancha(p, 84, 152, 9, 24, BRILLO, 0.24, 7) + mancha(p, 114, 196, 20, 26, BRILLO, 0.1, 7) + mancha(p, 132, 238, 28, 4, OCLUSION, 0.22, 4) +
+    // El muslo de lejos: su pliegue contra la panza, apenas, y algo de luz en su costado.
+    banda(p, 'M92 200C86 212 86 228 93 240', SOMBRA, 0.14, 8, 4) + mancha(p, 66, 212, 7, 15, BRILLO, 0.16, 5)) +
+  dentro(p, 'tronco', forma(p, CABEZA, SOMBRA, 0.46, 5, `transform="${enCabeza(CAB_ERGUIDO, 4, 9)}"`) + forma(p, CABEZA, OCLUSION, 0.34, 2, `transform="${enCabeza(CAB_ERGUIDO, 1.5, 3.5)}"`), 'barbilla') +
+  // 4. Los dos pies: la panza le echa sombra al de lejos; el anca, al de cerca.
+  base(p, PIE_LEJOS) + dentro(p, 'pie', mancha(p, 100, 231.5, 15, 4.5, OCLUSION, 0.3, 3) + mancha(p, 86, 238.5, 6, 2.4, BRILLO, 0.12, 2)) + dedos(p, [86], 238.5, 4) +
+  base(p, PATA_ATRAS) + dentro(p, 'atras', forma(p, ANCA, OCLUSION, 0.4, 3, 'transform="translate(1 4)"') + mancha(p, 166, 239, 9, 3, BRILLO, 0.1, 2.5) + dedos(p, [164], 237.5, 4.5)) +
+  // 5. El pliegue y el anca, como en el gato sentado.
+  dentro(p, 'tronco', forma(p, ANCA, SOMBRA, 0.44, 5, 'transform="translate(-5 -2)"'), 'pliegue') +
+  base(p, ANCA) + dentro(p, 'anca',
+    mancha(p, 176, 186, 20, 10, BRILLO, 0.2, 7, 20) +
+    banda(p, 'M195 170C203 182 207 200 205 216C203 230 196 237 186 239C177 240 168 235 160 231', SOMBRA, 0.34, 16, 6)) +
+  // 6. El brazo de cerca: le echa sombra al pecho y al anca, que se pierde hacia el hombro; sale de debajo de la cabeza
+  // sin borde, y la cabeza le echa a él la misma sombra que al pecho.
+  dentro(p, 'tronco', forma(p, BRAZO_CERCA, SOMBRA, 0.3, 5, 'transform="translate(5 5)"'), 'hombroLuz') + dentro(p, 'anca', forma(p, BRAZO_CERCA, SOMBRA, 0.26, 5, 'transform="translate(5 5)"')) +
+  `<g mask="url(#${p}hombro)">` + base(p, BRAZO_CERCA) + '</g>' +
+  dentro(p, 'brazo1', forma(p, CABEZA, SOMBRA, 0.46, 5, `transform="${enCabeza(CAB_ERGUIDO, 4, 9)}"`) + forma(p, CABEZA, OCLUSION, 0.34, 2, `transform="${enCabeza(CAB_ERGUIDO, 1.5, 3.5)}"`), 'hombro') +
+  // Su luz y su sombra propias aparecen recién lejos del hombro: cerca, el brazo todavía es pecho.
+  dentro(p, 'brazo1', luzDelBrazo(p, 1, BRAZO_CERCA), 'hombroLuz') + dedos(p, [190.2, 201.8], 42.5, 5) +
+  // 7. La cabeza del ícono, más arriba, con los ojos de contento.
+  cabeza(p, cabezaConLuz, CAB_ERGUIDO, ANIMOS[animo].ojos, ANIMOS[animo].cabeza ?? CABEZA) + '</g>';
+};
+
+// Las poses que no son la sentada: sus piezas, dónde va la cabeza, cuánto se corren y quién las dibuja.
+const POSES = {
+  echado: { piezas: piezasEchado, cab: CAB_ECHADO, corre: CORRE_ECHADO, dibuja: gatoEchado },
+  erguido: { piezas: piezasErguido, cab: CAB_ERGUIDO, corre: CORRE, dibuja: gatoErguido },
+};
+
 // Los pasos del proceso, para la hoja.
-const todas = (color, animo) => (echado(animo) ? piezasEchado : piezas(animo)).map((d) => `<path d="${d}" fill="${color}"/>`).join('') +
-  `<path d="${ANIMOS[animo].cabeza ?? CABEZA}" transform="${enCabeza(echado(animo) ? CAB_ECHADO : ladeada(ANIMOS[animo].giro))}" fill="${color}"/>`;
-export const silueta = (color = COBALTO, animo = 'atento') => `<g transform="translate(${echado(animo) ? CORRE_ECHADO : CORRE} 0)">${todas(color, animo)}</g>`;
+const todas = (color, animo) => { const pose = POSES[ANIMOS[animo].pose]; return (pose ? pose.piezas : piezas(animo)).map((d) => `<path d="${d}" fill="${color}"/>`).join('') +
+  `<path d="${ANIMOS[animo].cabeza ?? CABEZA}" transform="${enCabeza(pose ? pose.cab : ladeada(ANIMOS[animo].giro))}" fill="${color}"/>`; };
+export const silueta = (color = COBALTO, animo = 'atento') => `<g transform="translate(${POSES[ANIMOS[animo].pose]?.corre ?? CORRE} 0)">${todas(color, animo)}</g>`;
 export const plano = (p = 'pl') => `<g transform="translate(${CORRE} 0)"><defs>${luzDelIcono(`${p}base`)}${luzDelIcono(`${p}cab`, vuelveCabeza(CAB))}</defs>` +
   piezas('atento').map((d) => base(p, d)).join('') + cabeza(p) + '</g>';
 export const construccion = () => silueta(HOJA.borde) +
@@ -420,8 +501,8 @@ const CARAS = [
   ['pensando', 'Pensando', 'Mientras carga o calcula.', ['Los ojos se corren hacia arriba y a un lado:', 'mira lejos de quien lo ve. La cola, quieta.']],
   ['preocupado', 'Preocupado, sin asustar', 'Un aviso. Nunca miedo ni culpa.', ['Las orejas giran hacia afuera, el párpado', 'baja por fuera y la cola queda en el suelo.']],
   ['dormido', 'Dormido', 'Sin internet: la venta igual se guarda.', ['Echado sobre la panza, con la cabeza en las', 'manos, los ojos cerrados y la cola suelta.']],
+  ['celebrando', 'Celebrando', 'Un hito que pasa pocas veces.', ['Sobre las ancas y estirado hacia arriba, con las', 'dos manos en alto, una más que la otra.']],
 ];
-const FALTAN = [['Celebrando', 'Un hito que pasa pocas veces.']];
 // Cada ampliación: su título, su nota y lo que muestra. Con dos vistas, van lado a lado, para comparar.
 const DE_CERCA = [
   ['Contento: los ojos', 'La línea está grabada en la cara, no puesta encima', [['contento', '50 60 104 80']]],
@@ -431,18 +512,22 @@ const DE_CERCA = [
   ['Preocupado: la cola', 'En el suelo, suelta, con la punta apenas levantada', [['preocupado', '104 140 143 110']]],
   ['Dormido: la cabeza sobre las manos', 'La línea del ojo se arquea hacia abajo; la cabeza echa su sombra', [['dormido', '-8 136 152 117']]],
   ['Dormido: el lomo, el muslo y la cola', 'El hombro, la cadera, el pie que asoma y la cola, a un lado', [['dormido', '92 136 152 117']]],
+  ['Celebrando: las manos en alto', 'El codo queda bajo; la mano se abre, con sus tres dedos', [['celebrando', '0 4 240 185']]],
+  ['Celebrando: la panza y los pies', 'El muslo de lejos abre el contorno, y bajo él asoma su pie', [['celebrando', '28 138 182 140']]],
 ];
 const DE_VERDAD = [
+  ['Atento', 'Orejas al frente y ojos abiertos. Los ojos más grandes que de costumbre ya son miedo.'],
   ['Contento', 'Orejas arriba y al frente, ojos entrecerrados o cerrados y cola en alto, con la punta curvada.'],
   ['Preocupado', 'Las orejas giran hacia afuera. Aplastadas o hacia atrás ya es miedo, y eso no se dibuja.'],
   ['Pensando', 'Mira a un lado, con las orejas al frente y la cola quieta. Una cola que se sacude es fastidio.'],
   ['Dormido', 'Suelto, con las patas y la cola sin apretar. Hecho una bolita apretada se lee como enfermo.'],
+  ['Celebrando', 'Se sienta sobre las ancas y alcanza con las manos. Nunca arquea el lomo.'],
 ];
 const hojaDeCaras = () => {
   const W = 1440, alto = LIENZO[1] / LIENZO[0], enFila = 3, paso = 460, filas = Math.ceil(CARAS.length / enFila);
   const lugar = (i) => [40 + (i % enFila) * paso, Math.floor(i / enFila)];
   let d = texto(60, 70, 'Las caras del gato del ícono', { tam: 36, peso: 700 });
-  d += texto(60, 102, 'Propuesta para calcar y corregir (C25). El cuerpo va sentado, salvo en dormido. Cambian los ojos, la cola, cuánto se ladea la cabeza y, en preocupado, las orejas.', { tam: 18, color: HOJA.texto2 });
+  d += texto(60, 102, 'Propuesta para calcar y corregir (C25). Cambian los ojos, la cola, cuánto se ladea la cabeza, las orejas en preocupado y la pose en dormido y en celebrando.', { tam: 18, color: HOJA.texto2 });
   let y = 140;
   CARAS.forEach(([animo, nombre, cuando, cambia], i) => {
     const [x, fila] = lugar(i), arriba = y + fila * 580;
@@ -450,12 +535,7 @@ const hojaDeCaras = () => {
       texto(x + 24, arriba + 468, nombre, { peso: 700, tam: 22 }) + texto(x + 24, arriba + 492, cuando, { tam: 15, color: HOJA.texto2 }) +
       cambia.map((renglon, n) => texto(x + 24, arriba + 516 + n * 20, renglon, { tam: 15, color: HOJA.texto2 })).join('');
   });
-  FALTAN.forEach(([nombre, cuando], n) => {
-    const [x, fila] = lugar(CARAS.length + n), arriba = y + fila * 580;
-    d += `<rect x="${x + 1}" y="${arriba + 1}" width="438" height="558" rx="20" fill="none" stroke="${HOJA.borde}" stroke-width="2" stroke-dasharray="8 8"/>` +
-      texto(x + 24, arriba + 468, nombre, { peso: 700, tam: 22, color: HOJA.texto2 }) + texto(x + 24, arriba + 492, cuando, { tam: 15, color: HOJA.texto2 }) + texto(x + 24, arriba + 516, 'Por dibujar. Lleva otra pose.', { tam: 15, color: HOJA.texto2 });
-  });
-  y += Math.ceil((CARAS.length + FALTAN.length) / enFila) * 580 + 50;
+  y += filas * 580 + 50;
   // En chico y en silueta: si la cara no se lee ahí, la luz no la salva.
   d += texto(60, y, 'En silueta y en chico', { tam: 26, peso: 700 });
   CARAS.forEach(([animo], i) => {
@@ -491,9 +571,7 @@ const hojaDeCaras = () => {
     d += texto(x, yy, titulo, { tam: 19, peso: 700 }) + texto(x, yy + 25, nota, { tam: 15, color: HOJA.texto2 });
   });
   y += 46 + Math.ceil(DE_VERDAD.length / 2) * 76 + 40;
-  d += texto(60, y, 'La que falta', { tam: 26, peso: 700 });
-  d += texto(60, y + 26, 'Celebrando lleva otra pose: contento ya cierra los ojos y sube la cola, y no puede depender solo de los ojos.', { tam: 15, color: HOJA.texto2 });
-  const H = y + 70;
+  const H = y - 20;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><title>Las caras del gato del ícono: ${CARAS.map(([, nombre]) => nombre.toLowerCase()).join(', ')}</title><rect width="${W}" height="${H}" fill="${BLANCO}"/>${d}</svg>\n`;
 };
 

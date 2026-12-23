@@ -16,6 +16,11 @@ export const dentro = (p, recorte, d, mascara = '') => `<g clip-path="url(#${p}$
 export const aparece = (p, nombre, [x1, y1], [x2, y2], minimo = 0, huecos = []) =>
   `<linearGradient id="${p}${nombre}g" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="white" stop-opacity="${minimo}"/><stop offset="1" stop-color="white"/></linearGradient>` +
   `<mask id="${p}${nombre}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="300" height="300"><rect x="-20" y="-20" width="300" height="300" fill="url(#${p}${nombre}g)"/>${huecos.map((d) => `<path d="${d}" fill="black"/>`).join('')}</mask>`;
+// Lo mismo, pero alejándose de un punto: nada en él y todo a partir de «radio». Para una pieza que nace en un lugar y
+// se va hacia cualquier lado, como un brazo levantado: una máscara de dos puntos la borraría también lejos del hombro.
+export const apareceDesde = (p, nombre, [cx, cy], radio, desde = 0.25) =>
+  `<radialGradient id="${p}${nombre}g" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${radio}"><stop offset="${desde}" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></radialGradient>` +
+  `<mask id="${p}${nombre}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="300" height="300"><rect x="-20" y="-20" width="300" height="300" fill="url(#${p}${nombre}g)"/></mask>`;
 export const recorte = (p, nombre, ...ds) => `<clipPath id="${p}${nombre}">${ds.map((d) => `<path d="${d}"/>`).join('')}</clipPath>`;
 // Los filtros de difuminado que usa un dibujo, uno por medida. Cada uno se nombra con «p» y su medida.
 export const filtros = (p, medidas) => medidas.map((n) => `<filter id="${p}d${idDif(n)}" filterUnits="userSpaceOnUse" x="-40" y="-40" width="340" height="340"><feGaussianBlur stdDeviation="${n}"/></filter>`).join('');
