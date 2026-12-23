@@ -14,6 +14,7 @@ export {
   cifra,
   codigoQR,
   confirmacion,
+  conIcono,
   conIniciales,
   conversacion,
   copiarEnlace,

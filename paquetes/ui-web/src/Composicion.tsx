@@ -3,6 +3,7 @@
 // elige estas piezas.
 import {
   apartado,
+  conIcono,
   filaDeBotones,
   listaDeDatos,
   type PropsDePila,
@@ -159,6 +160,30 @@ export function Pila({
   children,
 }: { readonly children: ReactNode } & PropsDePila) {
   return <div className={pila({ espacio, enFila })}>{children}</div>;
+}
+
+/** Una cosa con su ícono en un cuadro: su nombre y, debajo, sus datos. El ícono es un adorno. */
+export function ConIcono({
+  icono,
+  titulo: nombre,
+  children,
+}: {
+  readonly icono: ReactNode;
+  readonly titulo: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const s = conIcono();
+  return (
+    <div className={s.raiz()}>
+      <span aria-hidden="true" className={s.icono()}>
+        {icono}
+      </span>
+      <div className={s.cuerpo()}>
+        <p className={s.titulo()}>{nombre}</p>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 /** Los botones de un bloque, dos como máximo: a todo el ancho en el teléfono; en la web, en una fila. */

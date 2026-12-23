@@ -581,6 +581,22 @@ export const filaDeBotones = tv({
   base: "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-4",
 });
 
+/**
+ * Una cosa con su ícono en un cuadro (EX-08), como «Cómo entra» en la maqueta: a la izquierda el cuadro y,
+ * al lado, su nombre con peso y sus datos debajo, apagados. El ícono acompaña: no se anuncia ni se toca.
+ */
+export const conIcono = tv({
+  slots: {
+    raiz: "flex items-start gap-3 min-w-0",
+    icono: [
+      "grid place-items-center size-control shrink-0 rounded-control bg-muted text-muted-foreground",
+      "[&>svg]:size-icon-md",
+    ],
+    cuerpo: "flex flex-col gap-1 min-w-0 wrap-anywhere",
+    titulo: "m-0 text-body font-medium text-foreground",
+  },
+});
+
 /** Lo que se anuncia después de una acción (EX-18). Vacío sigue en la página, sin ocupar sitio. */
 export const anuncio = tv({
   variants: { vacio: { true: "sr-only", false: "flex flex-col gap-4" } },
