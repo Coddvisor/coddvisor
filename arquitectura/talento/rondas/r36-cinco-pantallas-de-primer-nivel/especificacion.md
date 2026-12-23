@@ -248,6 +248,35 @@ Ninguna.
     - En el teléfono, la vista previa y el botón se separan 24 px de lo que
       tienen encima, como un campo de otro. En el lienzo es algo más.
     - Ninguna línea separa el botón del registro de su formulario.
+- Lo que cambió al traer `main` el 23-dic-2026 con la pantalla ya hecha (T12).
+  FA lo confirma al revisar la solicitud:
+  - **El registro baja en su propio archivo**, como el editor de avisos (R12), y
+    lleva también «Corregir mi RUC», que hace la misma persona. Quien busca
+    trabajo no lo descarga (RF-TAL-27). Se paga esto: si se publicó otra versión
+    con la página abierta, al abrir el registro la página se recarga una vez. En
+    el registro no hay nada escrito todavía, pero lo escrito y sin guardar en Mi
+    perfil o en un mensaje, en esa misma pestaña, se pierde sin aviso, como al
+    recargar a mano. Avisarlo pide un texto nuevo, y lo decide FA.
+  - **Quien tiene otro negocio puede leer que su propio RUC es de otro.** Si el
+    RUC ya tiene un negocio, el registro mira si es el de su sesión, el único que
+    dice su RUC. Con otro negocio suyo, responde «Ese RUC ya tiene un negocio
+    registrado. Pídale a quien lo maneja…» en dos casos, comprobados:
+    - el segundo negocio quedó guardado, pero la base se cortó antes de anotarlo
+      en la sesión, que sigue en el primero;
+    - trabaja en dos o más, no eligió ninguno y vuelve a registrar uno que ya
+      tiene. Mi cuenta todavía se lo ofrece; lo cierra la T15 de R24.
+  - **La lista de R24 no alcanza para corregirlo:** `GET /api/negocios` da el
+    nombre y los roles de cada uno, no su RUC. Se descartó entrar en cada negocio
+    para leerlo: cambia el negocio de la sesión, y lo que otra pestaña guarde en
+    ese momento caería en el que no es. Lo tiene que decir el servidor, en la
+    misma respuesta que frena: que ese negocio es suyo y cuál es, solo a quien
+    trabaja en él. Con eso, el registro entra en ese y lleva a Mi cuenta. Falta
+    decidir si va en R24 o en su propia tarea.
+  - **Para la T13 de R24:** cuando la pestaña empiece a decir en qué negocio está,
+    registrar otro la tiene que pasar al nuevo antes de leer nada, también si la
+    respuesta se perdió. Si no, esa misma pregunta sale con el negocio anterior, y
+    en vez de llegar a Mi cuenta lee que está en otro negocio. Hoy no pasa: al
+    registrar otro, la pestaña queda en el nuevo.
 - «Trabajos publicados» ya está en el catálogo de textos: ese punto de la
   sección 3 ya se cumple.
 - Lo que `main` trajo el mismo 22-dic-2026, mientras se escribía este plan:
