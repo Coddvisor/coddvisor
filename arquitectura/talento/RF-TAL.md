@@ -1465,7 +1465,7 @@ propio origen.)
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
 cambia un administrador del repositorio. Ver las cifras, revisar avisos, ver los
 negocios y ver el equipo los mueve también quien administra, desde el panel
-(RF-TAL-56). (Cambio del 23-dic-2026, R48, aprobado por FA: antes, solo un
+(RF-TAL-57). (Cambio del 23-dic-2026, R49, aprobado por FA: antes, solo un
 administrador del repositorio.) Los 2 años del nombre en lo
 anotado también son un dato.
 
@@ -2891,7 +2891,7 @@ datos, y los textos están en el catálogo.
   intente.
 - Dado quien revisa o solo ve cifras, cuando invita, entonces se rechaza; cuando
   pide la lista del equipo, también, salvo que su rol tenga el permiso de verla
-  (RF-TAL-56).
+  (RF-TAL-57).
 - Dado el tope del día cumplido, cuando se invita a otra persona, entonces se
   rechaza y dice desde cuándo se puede.
 - Dado que el servicio de correo no responde, cuando se invita, entonces la
@@ -2971,7 +2971,7 @@ por día, porque muchos celulares pueden compartir una dirección de internet.
 - Dado el correo que se envía, entonces no lleva nombres, enlaces ni imágenes que
   cuenten quién lo abrió, y el asunto no lleva el código.
 
-## RF-TAL-56 Cambiar qué puede cada rol desde el panel
+## RF-TAL-57 Cambiar qué puede cada rol desde el panel
 
 Ola: 5
 
@@ -2987,7 +2987,7 @@ permiso. Un permiso se mueve solo si existe su pantalla. Ver el equipo muestra e
 nombre, el rol y la última vez de cada persona, sin su correo, el historial ni lo
 que leyó. Mientras no exista la confirmación de la app (RF-NEG-15), como en
 RF-TAL-52, la tabla se ve y nadie la cambia. Cada cambio queda anotado con quién, qué rol, qué
-permiso y cuándo. (Escrito el 23-dic-2026 con R48, aprobado por FA ese día.)
+permiso y cuándo. (Escrito el 23-dic-2026 con R49, aprobado por FA ese día.)
 
 **De fábrica.** Cada rol puede lo mismo que antes de esta regla: solo cifras ve las
 cifras; revisa, además, revisa avisos y ve los negocios; administra, todo. Lo
