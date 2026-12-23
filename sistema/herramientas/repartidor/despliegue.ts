@@ -1386,11 +1386,11 @@ export function revisarElAviso(r: LoQueRespondio, direccion: string): Falla | nu
  * (esDeSupabase, la misma regla): el proyecto, la región, la versión y el número
  * de cada pedido. No puede salir en ninguna respuesta de la comunidad. Un
  * encabezado nuevo de Supabase que la regla no reconoce no lo quita el Worker ni
- * lo ve esta comprobación. Recibe lo que respondió cada comprobación (de las que
- * se reintentan, el último intento), con cómo se pidió, y dice en cuáles salió y
- * con qué nombres, nunca con sus valores: el registro de una corrida de este
- * repositorio, que es público, lo lee cualquiera. Es solo un aviso:
- * laComunidadAnda no lo mira, así que no hace volver atrás (allí, por qué).
+ * lo ve esta comprobación. Recibe todo lo que respondió la comunidad, también
+ * cada intento de lo que se reintenta, con cómo se pidió, y dice en cuáles salió
+ * y con qué nombres (una vez cada cosa), nunca con sus valores: el registro de
+ * una corrida de este repositorio, que es público, lo lee cualquiera. Es solo un
+ * aviso: laComunidadAnda no lo mira, así que no hace volver atrás (allí, por qué).
  */
 export function revisarLoQueAgregaSupabase(respuestas: ReadonlyArray<readonly [string, LoQueRespondio]>): Falla | null {
   const conEso = respuestas
@@ -1398,7 +1398,7 @@ export function revisarLoQueAgregaSupabase(respuestas: ReadonlyArray<readonly [s
     .filter(([, nombres]) => nombres.length > 0);
   if (conEso.length === 0) return null;
   return {
-    visto: conEso.map(([como, nombres]) => `${como} trae ${nombres.join(', ')}`).join('; '),
+    visto: [...new Set(conEso.map(([como, nombres]) => `${como} trae ${nombres.join(', ')}`))].join('; '),
     queHacer: 'Las páginas de la comunidad dejan ver datos de Supabase que el Worker debería quitar, como detrás de qué proyecto está la función. ' +
       'Si acaba de publicar el repartidor, espere un minuto y compruebe otra vez: puede que todavía responda una versión anterior. Si sigue igual, avise.',
   };
@@ -1530,7 +1530,7 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
       informar(`✘ ${que}: ${falla.visto}.`);
     }
   };
-  /** Lo que respondió la comunidad en cada comprobación, con cómo se pidió: ahí se busca lo que agrega Supabase. */
+  /** Todo lo que respondió la comunidad, también cada intento de lo que se reintenta, con cómo se pidió: ahí se busca lo que agrega Supabase. */
   const respondido: Array<readonly [string, LoQueRespondio]> = [];
   const revisar = async (que: string, direccion: string, revisarla: (r: LoQueRespondio) => Falla | null, opciones: { readonly metodo?: string; readonly conCuerpo?: boolean } = {}): Promise<void> => {
     const r = await pedirSinSeguir(pedir, direccion, opciones);
@@ -1542,6 +1542,7 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
   const ultima: { respuesta: LoQueRespondio | string; falla: Falla | null } = { respuesta: '', falla: null };
   await hastaQuePase('La comunidad', async () => {
     ultima.respuesta = await pedirSinSeguir(pedir, pagina);
+    if (typeof ultima.respuesta !== 'string') respondido.push([pagina, ultima.respuesta]);
     ultima.falla = typeof ultima.respuesta === 'string' ? { visto: ultima.respuesta, queHacer: SE_CORTO } : revisarLaPaginaDeLaComunidad(ultima.respuesta, pagina);
     return ultima.falla?.visto ?? null;
   }, dormir, informar);
@@ -1555,7 +1556,6 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
         'Si son iguales, espere unos minutos, que el certificado tarda, y compruebe otra vez.',
     };
   }
-  respondido.push([pagina, primera]);
   anotar(`${pagina} sale como página, con la seguridad de la comunidad`, ultima.falla);
 
   await revisar(`${PORTADA_DEL_PANEL} sale aislada por la dirección de la comunidad`, `${origen}${PORTADA_DEL_PANEL}`, (r) => revisarElAislamiento(r, `${origen}${PORTADA_DEL_PANEL}`));
@@ -1563,14 +1563,13 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
   await revisar('Un HEAD a una dirección que no existe responde «Esta página no existe»', nueva, (r) => revisarLaQueNoExiste(r, nueva), { metodo: 'HEAD' });
 
   if (ultima.falla === null) {
-    const guardada: { falla: Falla | null; respuesta: LoQueRespondio | string } = { falla: null, respuesta: '' };
+    const guardada: { falla: Falla | null } = { falla: null };
     await hastaQuePase('Lo guardado', async () => {
       const segunda = await pedirSinSeguir(pedir, pagina);
-      guardada.respuesta = segunda;
+      if (typeof segunda !== 'string') respondido.push([`${pagina} (pedida otra vez)`, segunda]);
       guardada.falla = typeof segunda === 'string' ? { visto: segunda, queHacer: SE_CORTO } : revisarLoGuardado(primera, segunda, pagina);
       return guardada.falla?.visto ?? null;
     }, dormir, informar, COMPROBACION.intentosDeLoGuardado);
-    if (typeof guardada.respuesta !== 'string') respondido.push([`${pagina} (pedida otra vez)`, guardada.respuesta]);
     anotar(`${pagina}, pedida otra vez, sale de lo guardado, y el navegador no la guarda`, guardada.falla);
   } else {
     informar('– Lo guardado no se comprueba: la página no salió bien.');

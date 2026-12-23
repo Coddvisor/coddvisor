@@ -128,11 +128,11 @@ export const COOKIE_DE_SUPABASE = "__cf_bm=prueba-1764460800-1.0.1.1-x; HttpOnly
 
 /**
  * Los encabezados que agrega Supabase a cada respuesta de una función: los siete
- * que traía el 22-dic-2026 (los mismos de las pruebas del Worker,
- * aplicaciones/repartidor/pruebas/comunidad-supabase.test.ts). Dicen el
- * proyecto, la región, la versión y el número del pedido. Los valores son de
- * mentira, y cada uno distinto de todo lo demás: así una prueba puede exigir que
- * ninguno llegue al registro.
+ * que traía una el 22-dic-2026. Dicen el proyecto, la región, la versión y el
+ * número del pedido. Una prueba de comprobar.test.ts exige que el Worker los
+ * reconozca a todos (esDeSupabase). Los valores son de mentira, y cada uno
+ * distinto de todo lo demás: así una prueba puede exigir que ninguno llegue al
+ * registro.
  */
 export const LO_QUE_AGREGA_SUPABASE: Readonly<Record<string, string>> = {
   "sb-project-ref": "proyectodeprueba0000",
