@@ -13,6 +13,7 @@ import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import {
+  ponerModo,
   revisarBotonDeGoogle,
   revisarConAxe,
   revisarMarco,
@@ -212,17 +213,14 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
     await revisarReglasVisuales(page, nombre);
     // Axe en claro y en oscuro, a 375 y a 1280 px. Las capturas, en cada modo, a 375.
     await revisarConAxe(page, nombre);
-    for (const modo of ["light", "dark"] as const) {
-      await page.emulateMedia({ colorScheme: modo });
-      await page.waitForFunction(() =>
-        document.getAnimations().every((a) => a.playState !== "running"),
-      );
+    for (const modo of ["claro", "oscuro"] as const) {
+      const volver = await ponerModo(page, modo);
       await revisarMarco(page);
-      await capturar(`${nombre}-${modo === "light" ? "claro" : "oscuro"}`);
+      await capturar(`${nombre}-${modo}`);
+      await volver();
     }
     // En la web también a 1280 (skill pantalla), en claro.
     if (capturas) {
-      await page.emulateMedia({ colorScheme: "light" });
       await page.setViewportSize({ width: 1280, height: 800 });
       await revisarReglasVisuales(page, `${nombre}, a 1280`);
       await capturar(`${nombre}-1280`);

@@ -58,3 +58,19 @@ test("RF-TAL-31: en la pantalla, sin faltas de axe en claro ni en oscuro", async
     await sinFaltasDeAxe(page, `el cartel, en ${modo}`);
   }
 });
+
+test("RF-TAL-43: el cartel se imprime claro aunque la página esté en oscuro", async ({ page }) => {
+  const colores = async (modo: string) => {
+    await abrir(page, TITULO, "HojaEntera", { modo });
+    await page.emulateMedia({ media: "print" });
+    const lee = page.locator("[data-cartel]").evaluate((e) => {
+      const de = (x: Element) => getComputedStyle(x);
+      const todos = [e, ...e.querySelectorAll("*")];
+      return todos.map((x) => `${de(x).color} ${de(x).backgroundColor}`);
+    });
+    const vistos = await lee;
+    await page.emulateMedia({ media: "screen" });
+    return vistos;
+  };
+  expect(await colores("oscuro")).toEqual(await colores("claro"));
+});

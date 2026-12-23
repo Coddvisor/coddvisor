@@ -300,6 +300,24 @@ export const PERSONAS = {
   },
   // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
   cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
+  // R35, RF-TAL-43: las que eligen cómo se ve Talento (apariencia.e2e.ts). Cada caso entra con la suya.
+  aparienciaElige: { correo: "persona-que-elige-oscuro@example.com", nombre: "Persona de Prueba" },
+  aparienciaDispositivo: {
+    correo: "persona-que-sigue-su-dispositivo@example.com",
+    nombre: "Persona de Prueba",
+  },
+  aparienciaOlvida: {
+    correo: "persona-que-elige-y-olvida@example.com",
+    nombre: "Persona de Prueba",
+  },
+  aparienciaSinGuardar: {
+    correo: "persona-que-no-puede-guardar@example.com",
+    nombre: "Persona de Prueba",
+  },
+  aparienciaDosPestanas: {
+    correo: "persona-con-dos-pestanas@example.com",
+    nombre: "Persona de Prueba",
+  },
   // R29, RF-TAL-02: la que escribe mal su RUC, lee el error junto al campo y lo corrige.
   rucMalEscrito: { correo: "duena-del-ruc-mal-escrito@example.com", nombre: "Dueña de Prueba" },
   // R29, RF-TAL-02: la que ve el rótulo «Nombre de su negocio» al registrar.
