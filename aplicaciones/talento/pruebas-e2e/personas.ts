@@ -35,6 +35,10 @@ export const PERSONAS = {
   personaQueMide: { correo: "persona-que-mide@example.com", nombre: "Persona Mide" },
   // R36, T11: quien va de una página con portada a otra (portada.e2e.ts).
   portada: { correo: "persona-de-la-portada@example.com", nombre: "Persona de Prueba" },
+  // R36, T12: quienes registran su negocio (registre-su-negocio.e2e.ts); dos usan el mismo RUC.
+  registroConTeclado: { correo: "duena-con-teclado@example.com", nombre: "Dueña de Prueba" },
+  registroPrimero: { correo: "duena-que-llego-primero@example.com", nombre: "Dueña de Prueba" },
+  registroRepetido: { correo: "duena-del-ruc-repetido@example.com", nombre: "Dueña de Prueba" },
   // R12, T57: Mi perfil con el diseño de la maqueta.
   perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },

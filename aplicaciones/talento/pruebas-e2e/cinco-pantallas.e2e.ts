@@ -281,10 +281,11 @@ test.describe("Mi cuenta", () => {
 
 // -------------------------------------------------------------------------------------- Registre su negocio
 test.describe("Registre su negocio", () => {
-  const VISTA = "Así lo verá quien busca trabajo";
+  const VISTA = texto("talento.abrir.vista");
   const campo = (page: Page, clave: string) =>
     page.getByRole("textbox", { name: texto(`talento.abrir.${clave}`), exact: true });
-  const titulo = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+  const titulo = (page: Page, clave: string) =>
+    page.getByRole("heading", { name: texto(`talento.abrir.${clave}`), exact: true });
   const registrar = (page: Page) =>
     page.getByRole("button", { name: texto("talento.abrir.enviar"), exact: true });
 
@@ -319,14 +320,12 @@ test.describe("Registre su negocio", () => {
     suma(
       await leFaltaALaPortada(page, {
         tamano: "baja",
-        dice: [texto("talento.abrir.titulo"), "Necesita su RUC y los datos de su local."],
+        dice: [texto("talento.abrir.titulo"), texto("talento.abrir.bajada")],
         volver: { texto: texto("talento.abrir.volver"), href: "/cuenta" },
       }),
     );
     pide(
-      (await loQueDice(page)).includes(
-        "Aquí registra un local. Los demás se suman después en «Su equipo».",
-      ),
+      (await loQueDice(page)).includes(texto("talento.abrir.un_local")),
       "no dice que aquí se registra un local y que los demás se suman después",
     );
 
@@ -338,10 +337,10 @@ test.describe("Registre su negocio", () => {
     await aLoAncho(page, TELEFONO);
     pide(
       await unoDebajoDeOtro(
-        titulo(page, "Su empresa"),
+        titulo(page, "su_empresa"),
         campo(page, "ruc"),
         campo(page, "razon_social"),
-        titulo(page, "Su primer local"),
+        titulo(page, "su_primer_local"),
         campo(page, "local_nombre"),
         campo(page, "direccion"),
         campo(page, "distrito"),
@@ -361,7 +360,7 @@ test.describe("Registre su negocio", () => {
     const conEmpresa = await seVe();
     for (const d of ["Bodega de Prueba", "Comas"])
       pide(conEmpresa.includes(d), `la vista previa no dice «${d}», que se acaba de escribir`);
-    const candado = "La dirección exacta solo la ve quien acepta una entrevista ahí.";
+    const candado = texto("talento.abrir.texto");
     pide(conEmpresa.includes(candado), `la vista previa no dice «${candado}»`);
     await campo(page, "ruc").fill(rucDePrueba("personaNatural"));
     const conPersona = await seVe();
@@ -371,7 +370,6 @@ test.describe("Registre su negocio", () => {
       `con el RUC de una persona, la vista previa no dice «${texto("talento.publico.negocio_persona")}»`,
     );
 
-    test.fail(true, "Hasta T12 (R36): Registre su negocio sigue con el armado de antes.");
     expect(faltas).toEqual([]);
   });
 });

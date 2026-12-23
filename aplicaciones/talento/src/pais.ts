@@ -1,11 +1,22 @@
 // El país del negocio y sus zonas horarias, como datos: el país sale del
 // catálogo que se sirve (es-PE) y sus zonas, de los datos de CLDR que trae el
 // navegador. Nunca «si el país es Perú».
-import { IDIOMA } from "@coddvisor/textos";
+import { IDIOMA, texto } from "@coddvisor/textos";
 
 /** El código del país del catálogo que se sirve: «PE» para es-PE. */
 export function paisDelCatalogo(idioma = IDIOMA): string {
   return new Intl.Locale(idioma).maximize().region ?? "";
+}
+
+/**
+ * Si el RUC que se está escribiendo es de una persona: su negocio no se muestra por su nombre (RF-TAL-07). El
+ * prefijo de las empresas es un dato del catálogo que se sirve; que sea el mismo de @coddvisor/pais-pe, que
+ * no baja a la web, lo mide pais.test.ts. Es solo para la vista previa: quien decide es el servidor.
+ */
+export function esRucDePersona(escrito: string): boolean {
+  const prefijo = texto("talento.abrir.ruc_de_empresa");
+  const numeros = escrito.replace(/\D/g, "");
+  return numeros.length >= prefijo.length && !numeros.startsWith(prefijo);
 }
 
 interface LocaleConZonas {

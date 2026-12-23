@@ -50,7 +50,7 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/aviso/$direccion": { quien: ["visita", "persona"] },
   "/trabajos/$id": { quien: ["visita", "persona"], llevaA: "/aviso/" },
   "/cuenta": { quien: ["persona", "duena"], portada: true },
-  "/abrir-negocio": { quien: ["persona"] },
+  "/abrir-negocio": { quien: ["persona"], portada: true },
   // Con un aviso ya enviado, el RUC no se corrige y lleva a la cuenta. La página abierta la revisa
   // corregir-el-ruc.e2e.ts.
   "/corregir-ruc": { quien: ["duena"], llevaA: "/cuenta" },

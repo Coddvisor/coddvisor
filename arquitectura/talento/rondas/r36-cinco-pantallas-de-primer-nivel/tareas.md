@@ -44,10 +44,10 @@ vez.
   Cumple: EX-10, EX-18.
   Hecho cuando: sus casos de T10 pasan, y olvidar y salir siguen pasando en
   `recorrido.e2e.ts`. (hecha por FA, 2026-12-23)
-- [ ] T12 Registre su negocio, con los dos grupos y la vista previa.
+- [x] T12 Registre su negocio, con los dos grupos y la vista previa.
   Necesita: T10. Cumple: EX-08.
   Hecho cuando: la vista cambia al escribir, dice «Negocio de una persona con
-  RUC» con un RUC que no empieza en 20, y el RUC repetido sigue frenado.
+  RUC» con un RUC que no empieza en 20, y el RUC repetido sigue frenado. (hecha por FA, 2026-12-23)
 - [ ] T13 `TarjetaDeCifra` con una cifra por opción y su pie. Necesita: T7.
   Cumple: EX-08.
   Hecho cuando: `tarjeta-de-aviso.test.tsx` pasa con 1 y con 20 opciones.

@@ -195,10 +195,11 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     });
   });
 
-  it("EX-08: Mi cuenta va en el ancho común, con su portada (R36; antes, R12 T58, en una columna del ancho de la de entrar)", () => {
+  it("EX-08: Mi cuenta y Registre su negocio van en el ancho común, con su portada (R36; antes, R12 T58, en una columna del ancho de la de entrar)", () => {
     const de = (camino: string) =>
       rutas.find((x) => x.id !== "__root__" && x.fullPath === camino)?.options.staticData;
     expect(de("/cuenta")).toMatchObject({ ancho: "comun", portada: true });
+    expect(de("/abrir-negocio")).toMatchObject({ ancho: "comun", portada: true });
   });
 
   it("EX-08: Mi perfil va en la página ancha, con sus dos columnas (R12, T57)", () => {
