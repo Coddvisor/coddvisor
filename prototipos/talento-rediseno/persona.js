@@ -667,6 +667,11 @@
   const cabCuenta = (p) => C.portada(`<div class="cuenta-cab"><span class="avatar avatar-40 ocultar-cel" aria-hidden="true">${p.inicial}</span><div><h1><small>Mi cuenta</small>${esc(p.nombre)}</h1><p>${esc(p.correo)}</p></div></div>`);
   const accesos = (filas) => `<ul class="filas-cap">${filas.map(([href, icono, texto]) => `<li><a href="#${href}">${ic(icono)}<span>${texto}</span>${ic('der', 'ic-16')}</a></li>`).join('')}</ul>`;
   const salida = `<div class="cuenta-cap__salir">${C.discreto('salir', 'Salir de su cuenta', { accion: 'salir' })}</div>`;
+  // Cómo se ve Talento en este dispositivo: la elige toda cuenta, con negocio y sin él (RF-TAL-43).
+  const apariencia = () => `<section class="tarjeta bloque"><h2>Apariencia</h2>
+    ${C.pildoras('apariencia', [{ v: 'claro', t: 'Claro' }, { v: 'oscuro', t: 'Oscuro' }, { v: 'dispositivo', t: 'Igual que mi dispositivo' }], C.E.tema, { leyenda: 'Cómo quiere ver Talento', cambio: 'apariencia' })}
+    <p class="chico medio">${{ claro: 'Fondo claro.', oscuro: 'Fondo oscuro.', dispositivo: 'Cambia cuando su dispositivo pasa de claro a oscuro.' }[C.E.tema]} Se guarda en este dispositivo.</p>
+  </section>`;
   const escribanos = () => `<section class="tarjeta bloque"><h2>Escríbanos</h2>${C.formContacto('cuenta-contacto')}</section>`;
   const olvidar = `<section class="olvidar-cap"><div><h2>Olvidar mis datos de Talento</h2><p class="medio">Borramos su perfil y lo que envió en sus postulaciones. Los negocios dejan de ver sus datos.</p></div>
           <button class="btn btn-2" data-accion="olvidarme">${ic('borrador')}Olvidar mis datos</button></section>`;
@@ -722,10 +727,7 @@
           <p class="chico medio">${a.quien === 'postulo' ? 'Su perfil solo lo ven los negocios donde usted postula.' : 'Los negocios verificados que buscan gente pueden verlo e invitarle a postular.'}</p>
         </section>
         <section class="tarjeta bloque"><h2>Cómo entra</h2><div class="fila-c"><span class="cuadro">${ic('telefono')}</span><div><b>Con su celular, ${esc(E.persona.celular)}</b><p class="chico medio">Le llega un código cada vez. No usa contraseña.</p></div><button class="btn btn-3 btn-chico" data-accion="no-maqueta">Cambiar</button></div></section>
-        <section class="tarjeta bloque"><h2>Apariencia</h2>
-          ${C.pildoras('apariencia', [{ v: 'claro', t: 'Claro' }, { v: 'oscuro', t: 'Oscuro' }, { v: 'dispositivo', t: 'Igual que mi dispositivo' }], E.tema, { leyenda: 'Cómo quiere ver Talento', cambio: 'apariencia' })}
-          <p class="chico medio">${{ claro: 'Fondo claro.', oscuro: 'Fondo oscuro.', dispositivo: 'Cambia cuando su dispositivo pasa de claro a oscuro.' }[E.tema]} Se guarda en este dispositivo.</p>
-        </section>
+        ${apariencia()}
         ${escribanos()}
         <section class="tarjeta bloque"><h2>Sus datos</h2><p class="chico medio">Puede pedir una copia de todo lo que Talento guarda de usted, o cerrar su cuenta.</p>
           <div class="fila-botones"><button class="btn btn-3" data-accion="descargar-datos">${ic('documento')}Pedir mis datos</button>${C.discreto('cerrado', 'Cerrar mi cuenta', { accion: 'cerrar-cuenta' })}</div></section>
