@@ -205,7 +205,7 @@ describe("RF-TAL-17: reportar un aviso por el servidor", () => {
     expect(bloqueo.status).toBe(200);
     const cerrar = await c.g.n.pedir(`/api/talento/avisos/${c.aviso}/cerrar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "termino", desde: "publicado" }),
     });
     expect(cerrar.status).toBe(200);
     const cuerpo = JSON.stringify({ opId: crypto.randomUUID(), motivo: "pide_datos_sensibles" });

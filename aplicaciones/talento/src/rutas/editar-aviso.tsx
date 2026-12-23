@@ -650,6 +650,8 @@ function Editor({
       // La clave lleva la versión que se ve: cerrar lo que se volvió a publicar es otro pedido.
       const r = await operar(`cerrar:${id}:${aviso?.version}`, `/api/talento/avisos/${id}/cerrar`, {
         metodo: "POST",
+        // Elegir entre «terminó» y «corregir» llega con el diálogo (RF-TAL-23, T38 de R8).
+        cuerpo: { motivo: "termino", desde: aviso?.situacion },
       });
       if (!r.ok)
         return setError(texto(quedoSinSaberse(r) ? "talento.editor.sin_red_al_cerrar" : r.clave));

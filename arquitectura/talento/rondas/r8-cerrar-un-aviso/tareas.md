@@ -185,15 +185,15 @@ lo que dejan (decisión 14 del plan).
   entra al cierre o recibe que el aviso ya no recibe postulaciones».
   Necesita: T20. Cumple: RF-TAL-23.
   Hecho cuando: esa prueba pasa sobre PostgreSQL 17. (hecha por FA, 2026-12-22)
-- [ ] T25 Las carreras del cierre: `cerrar-a-la-vez`, `retirar-y-cerrar-a-la-vez`
+- [x] T25 Las carreras del cierre: `cerrar-a-la-vez`, `retirar-y-cerrar-a-la-vez`
   y `responder-y-cerrar-a-la-vez`, en `aplicaciones/servidor/pruebas/carreras/`.
   Necesita: T20, T21. Cumple: RF-TAL-23, RF-TAL-12.
-  Hecho cuando: las tres pasan sobre PostgreSQL 17.
-- [ ] T26 Las rutas: `GET /api/talento/avisos/{id}/cierre` y
+  Hecho cuando: las tres pasan sobre PostgreSQL 17. (hecha por FA, 2026-12-22)
+- [x] T26 Las rutas: `GET /api/talento/avisos/{id}/cierre` y
   `POST /api/talento/avisos/{id}/cerrar` con motivo y `desde`, y sus contratos.
   Prueba primero: `aplicaciones/servidor/pruebas/cerrar-un-aviso.test.ts`
   (contratos, permiso por local y sin caché). Necesita: T21. Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
+  Hecho cuando: esa prueba pasa. (hecha por FA, 2026-12-22)
 - [ ] T27 La revisión adversaria de esta solicitud y `empleo.md` al día.
   Necesita: T22, T23, T24, T25, T26. Cumple: RF-TAL-23.
   Hecho cuando: `/revision-adversaria` no deja hallazgos confirmados abiertos
