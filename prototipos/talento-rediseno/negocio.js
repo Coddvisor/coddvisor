@@ -264,7 +264,7 @@
     const columnas = `<div class="cols">${['nuevo', 'interesa', 'entrevista', 'contratado'].map((k) => `<section class="col"><h3>${ETQ[k][0]}<span class="cuenta">${cuenta(k)}</span></h3>${qs.filter((x) => x.etapa === k).map((p) => `<button type="button" class="tarjeta tarjeta-q" data-accion="ver-q-panel" data-id="${p.id}"><b>${deCuando(p)}</b><span class="chico suave">${p.hora || ''}</span>${aCual(p) ? `<span class="chico suave">${aCual(p)}</span>` : ''}<span class="chico tarjeta-q__va">${enQueVa(p)}</span></button>`).join('') || '<p class="chico suave" style="padding:8px">Nadie aquí.</p>'}</section>`).join('')}</div>
       <div>${C.discreto('cerrado', `Ver a quienes no siguen (${cuenta('no')})`, { accion: 'pestana-lista', datos: 'data-v="no"' })}</div>`;
     return {
-      titulo: `Quienes postulan: ${a.puesto}`, corto: 'Postulantes', angosta: true,
+      titulo: `Quienes postulan: ${a.puesto}`, corto: 'Quienes postulan', angosta: true,
       banda: C.portada(`<h1>Quienes postulan</h1><p class="bajada">${esc(a.puesto)}</p>`, { volver: [`aviso-${a.id}`, 'Volver al aviso'] }),
       html: `<div class="pagina">
         ${qs.length ? `<p class="nota-ico postulan-nota">${ic('info')}<span>Aquí no ve datos personales. Abra una postulación para conocer a la persona. Abrir una postulación cuenta para el tope de hoy de su plan.</span></p>` : ''}

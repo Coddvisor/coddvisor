@@ -268,7 +268,7 @@
     'registrar-negocio': { roles: ['persona'], t: 'Registre su negocio' },
     panel: { roles: ['negocio'], t: 'Inicio del negocio' },
     'mis-avisos': { roles: ['negocio'], t: 'Mis avisos' },
-    postulantes: { roles: ['negocio'], t: 'Postulantes', p: 'a1' },
+    postulantes: { roles: ['negocio'], t: 'Quienes postulan', p: 'a1' },
     publicar: { roles: ['negocio'], t: 'Publicar un aviso' },
     'mi-gente': { roles: ['negocio'], t: 'Mi gente' },
     'mi-negocio': { roles: ['negocio'], t: 'Mi negocio' },
@@ -310,9 +310,9 @@
       cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['guardados', 'Guardados', 'corazon'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     negocio: {
-      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Postulantes', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['locales', 'Sus locales', 'pin'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
+      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Quienes postulan', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['locales', 'Sus locales', 'pin'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
       pie: [['negocio-trigo', 'Su página pública', 'ojo'], ['!salir', 'Salir', 'salir']],
-      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulantes', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
+      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulan', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     // Solo lo que ve su rol: navEquipo() lo filtra.
     equipo: {
@@ -373,7 +373,7 @@
     const enlaces = (E.rol === 'visita' ? [['avisos', 'Avisos'], ['entrar-negocio', 'Para negocios']]
       : E.rol === 'persona' ? [['avisos', 'Avisos'], ['postulaciones', 'Mis postulaciones'], ['camino', 'Mi camino'], ['guardados', 'Guardados']]
         : E.rol === 'equipo' ? (C.E.eq.codigo ? navEquipo(NAV.equipo.menu).map(([h, t]) => [h, t]) : [])
-          : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes'], ['mi-gente', 'Mi gente'], ['planes', 'Planes']]);
+          : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Quienes postulan'], ['mi-gente', 'Mi gente']]);
     const inicio = INICIO[E.rol];
     const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar" aria-label="Entrar">${C.ic('entrar')}<span>Entrar</span></a>`
       : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar" aria-label="Publicar un aviso">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
@@ -607,7 +607,7 @@
         { t: 'Entrar', ic: 'salir', ir: 'entrar' },
       ]) + '<hr>' + g('Quien contrata', [
         { t: 'Inicio', ic: 'casa', ir: 'panel' }, { t: 'Mis avisos', ic: 'maletin', ir: 'mis-avisos' },
-        { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
+        { t: 'Quienes postulan', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
         { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
         { t: 'Mi cuenta, con un negocio', ic: 'ajustes', accion: 'ver-como', datos: 'data-rol="negocio" data-ir="cuenta"' },

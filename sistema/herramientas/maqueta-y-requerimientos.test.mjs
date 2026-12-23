@@ -2275,6 +2275,38 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
+  caso('EX-17, R36: en la computadora «Publicar» conserva su palabra y no se pega al menú', {}, async () => {
+    const faltas = [];
+    for (const ancho of [760, 980, 1024, 1200, COMPU]) for (const ruta of ['postulantes-a1', 'mis-avisos', 'panel']) {
+      await abrir('negocio', ruta, { ancho });
+      const cab = await nav.evaluar(() => {
+        const { visible, plano } = globalThis.__ver, boton = document.querySelector('.cab-v .btn-publicar');
+        const ultimo = [...document.querySelectorAll('.cab-v__nav a')].filter(visible).pop();
+        const cortados = [...document.querySelectorAll('.cab-v__nav a, .cab-v .btn-publicar')].filter((x) => visible(x) && x.scrollWidth > x.clientWidth + 1).map((x) => plano(x.innerText));
+        return { dice: plano(boton.innerText), aire: ultimo ? document.querySelector('.cab-v__fin').getBoundingClientRect().left - ultimo.getBoundingClientRect().right : 99, cortados };
+      });
+      if (cab.dice !== 'Publicar') faltas.push(`a ${ancho} px, ${ruta}: el botón dice «${cab.dice}»`);
+      if (cab.aire < 8) faltas.push(`a ${ancho} px, ${ruta}: el menú y los botones quedan a ${cab.aire.toFixed(1)} px`);
+      faltas.push(...cab.cortados.map((t) => `a ${ancho} px, ${ruta}: «${t}» se corta`));
+    }
+    return faltas;
+  });
+
+  test('EX-22, R36: la pantalla se llama «Quienes postulan» en el menú y en su título, y los planes están en la cuenta', async () => {
+    const nombre = TEXTOS['talento.postulantes.titulo'];
+    await abrir('negocio', 'postulantes-a1');
+    assert.equal(await leer('.portada-cap h1'), nombre);
+    assert.equal(await leer('.cab-v__nav [aria-current="page"]'), nombre);
+    assert.match(await nav.evaluar(() => document.title), new RegExp(`^${nombre}`));
+    await nav.evaluar(() => { window.C.A['menu-cuenta'](document.querySelector('.cab-v [data-accion="menu-cuenta"]')); });
+    assert.equal(await nav.evaluar(() => [...document.querySelectorAll('.menu a[href="#planes"]')].length), 1);
+    // En la barra de abajo no entra entero: dice «Postulan», y ninguna pantalla se llama «Postulantes».
+    await abrir('negocio', 'postulantes-a1', { ancho: TELEFONO });
+    assert.equal(await leer('.tabs-cel [aria-current="page"]'), 'Postulan');
+    const nombres = await nav.evaluar(() => Object.values(window.C.RUTAS).map((r) => r.t));
+    assert.ok(nombres.includes(nombre) && !nombres.includes('Postulantes'), nombres.join(', '));
+  });
+
   test('R36: la cuenta sigue a un toque en la barra de abajo cuando la cabecera de un teléfono no la muestra', async () => {
     for (const [rol, ancho] of [['persona', 320], ['negocio', 320], ['negocio', TELEFONO]]) {
       await abrir(rol, 'cuenta', { ancho });

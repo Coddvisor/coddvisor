@@ -725,12 +725,10 @@ small { font-size: var(--t-label); }
    ====================================================== */
 @container app (max-width: 1199px) {
   .pagina { padding: var(--s-5) var(--s-5) var(--s-7); }
-  .cab-v__dentro { padding: 0 var(--s-5); }
+  .cab-v__dentro { padding: 0 var(--s-5); gap: var(--s-2); }
   .cab-v__privada { padding: 0 var(--s-5); }
   .cab-v__nav { margin-left: var(--s-2); gap: 0; }
   .cab-v__nav a { padding: 0 var(--s-2); font-size: 14px; }
-  .cab-v__fin .btn-publicar span { display: none; }
-  .cab-v__fin .btn-publicar { width: var(--alto-control); padding: 0; }
   .banda-v__dentro { padding: var(--s-6) var(--s-5) var(--s-5); }
   .dos-col { grid-template-columns: minmax(0, 1fr) 320px; }
   .maestro { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
@@ -1271,10 +1269,8 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .shell-v .tabs-cel { grid-auto-columns: auto; }
   .shell-v .tabs-cel > * { min-width: var(--alto-control); }
 }
-/* En la columna de 960 px, el menú de quien contrata (cinco enlaces) va más junto, y de «Publicar» queda el signo
-   más, con su nombre para el lector. */
-@container app (min-width: 760px) { .shell-cap .cab-v__fin { flex: none; } }
-@container app (max-width: 1199px) { .shell-cap .cab-v__dentro { gap: var(--s-2); } }
-.shell-cap .cab-v__nav { margin-left: var(--s-2); }
+/* En la columna de 960 px, el menú de quien contrata va más junto, para que «Publicar» conserve su palabra. */
+@container app (min-width: 760px) { .shell-cap .cab-v__fin { flex: none; gap: var(--s-1); } }
+.shell-cap .cab-v__dentro { gap: var(--s-2); }
+.shell-cap .cab-v__nav { margin-left: var(--s-2); gap: 0; }
 .shell-cap .cab-v__nav a { flex: none; padding-inline: var(--s-2); }
-.shell-cap .btn-publicar span { display: none; }
