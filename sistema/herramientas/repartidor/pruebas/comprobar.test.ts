@@ -574,6 +574,26 @@ describe("«Comprobar» después de publicar", () => {
     for (const valor of Object.values(LO_QUE_AGREGA_SUPABASE)) assert.ok(![...informado, veredicto].some((m) => m.includes(valor)), valor);
   });
 
+  it("si un intento anterior de la página trae lo que agrega Supabase, no la da por lista aunque el último venga bien: mira cada intento, no solo el último", async () => {
+    // El primer pedido lo responde todavía una versión anterior, que deja pasar la
+    // página como texto y lo de Supabase; los siguientes, el Worker de verdad.
+    let veces = 0;
+    const pedir = cambiando(cloudflareDePrueba({ armado: conComunidad, conectadas: [PANEL, COMUNIDAD], funcion: servicioCerrado() }), (d, _metodo, r) => {
+      if (d.hostname !== COMUNIDAD || d.pathname !== CAMINOS.espacios) return r();
+      veces += 1;
+      return veces === 1 ? Promise.resolve(new Response("<!doctype html>", { status: 404, headers: { "content-type": "text/plain", ...LO_QUE_AGREGA_SUPABASE } })) : r();
+    });
+    const informado: string[] = [];
+    const { lista, veredicto } = await comprobarLaComunidad({ comunidad: COMUNIDAD, pedir, dormir: reloj().dormir, informar: (m) => { informado.push(m); }, ahora: () => AHORA });
+    assert.equal(lista, false, veredicto);
+    // La página salió bien al segundo intento: la única falla es lo de Supabase, y su qué hacer cubre una versión anterior.
+    assert.match(veredicto, /^La comunidad no está lista\. Las páginas de la comunidad dejan ver datos de Supabase que el Worker debería quitar.*versión anterior/);
+    const mal = informado.filter((m) => m.startsWith("✘"));
+    assert.equal(mal.length, 1, informado.join("\n"));
+    assert.ok(mal[0]?.includes(`https://${COMUNIDAD}${CAMINOS.espacios} trae ${Object.keys(LO_QUE_AGREGA_SUPABASE).sort().join(", ")}`), mal[0]);
+    for (const valor of Object.values(LO_QUE_AGREGA_SUPABASE)) assert.ok(![...informado, veredicto].some((m) => m.includes(valor)), valor);
+  });
+
   it("lo que agrega Supabase es un aviso de «Comprobar», no una razón para retirar ni volver atrás: la publicación en dos pasos ve que la comunidad anda", async () => {
     // Ya pasaba antes de la comprobación nueva: fija la decisión. Por qué, en
     // laComunidadAnda (despliegue.ts) y en la guía, «Publicar en dos pasos».
