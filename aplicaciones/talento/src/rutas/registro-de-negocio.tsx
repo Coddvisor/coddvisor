@@ -45,6 +45,8 @@ const CAMPOS = [
 type Campo = (typeof CAMPOS)[number];
 type PorCampo = Partial<Record<Campo, string>>;
 const OBLIGATORIO = "talento.abrir.errores.obligatorio";
+/** Lo que hay que cambiar es el número escrito, no lo demás. */
+const RUC_CON_OTRO_NEGOCIO = "identidad.errores.identificador_con_otro_negocio";
 
 /**
  * Lo que se está escribiendo, como lo dirá el aviso (RF-TAL-07): el RUC de una persona no muestra su nombre. En la
@@ -160,11 +162,13 @@ function SuRegistro({ cuenta, entroOtra }: { cuenta: CuentaActual; entroOtra: bo
       ? await operar("abrir-negocio", "/api/negocios", { cuerpo })
       : noSeEnvio;
     // Un 409 no dice de quién es el negocio que frena, y puede ser el suyo: se guardó en un intento anterior y no
-    // le llegó la respuesta. Si lo es, ya está registrado. Si no se pudo preguntar, dice eso y no que es de otro.
-    // Solo se sabe el RUC del negocio en que está: lo que falta para los demás está en las «Aclaraciones» de R36.
-    if (r.estado === 409) {
+    // le llegó la respuesta. Si lo es, ya está registrado. Si lo frena el RUC y no se pudo preguntar, dice eso y no
+    // que es de otro. Solo se sabe el RUC del negocio en que está: lo que falta para los demás está en las
+    // «Aclaraciones» de R36.
+    if (!r.ok && r.estado === 409) {
       const suyo = await suNegocio(valor("ruc"));
-      if (suyo.esEse || (!suyo.r.ok && suyo.r.estado !== 404)) r = suyo.r;
+      const noSeSabe = !suyo.r.ok && suyo.r.estado !== 404 && r.clave === RUC_CON_OTRO_NEGOCIO;
+      if (suyo.esEse || noSeSabe) r = suyo.r;
     }
     if (r.ok) {
       // La sesión pasó al nuevo: si ya tenía otro negocio, lo leído de ese no vuelve a la vista (como en al-volver.ts).
@@ -270,10 +274,10 @@ function SuRegistro({ cuenta, entroOtra }: { cuenta: CuentaActual; entroOtra: bo
   );
 }
 
-/** Lo que hay que cambiar es el número escrito: va junto al campo, como el mal escrito. */
-const RUC_CON_OTRO_NEGOCIO = "identidad.errores.identificador_con_otro_negocio";
-
-/** Corregir mi RUC (R29): un campo, con el RUC de hoy a la vista. El error del RUC sale junto a él, como al registrar. */
+/**
+ * Corregir mi RUC (R29): un campo, con el RUC de hoy a la vista. El error del RUC sale junto a él, como al registrar,
+ * también si ya tiene otro negocio.
+ */
 export function Corregir({ actual }: { readonly actual: string }) {
   const router = useRouter();
   const [falta, setFalta] = useState(false);
