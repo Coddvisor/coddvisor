@@ -435,6 +435,18 @@ async function anchoDelMarco(ancho) {
   await globalThis.__ver.quieta();
 }
 
+/** Abre la maqueta de cero con su pantalla de un ancho exacto. */
+async function abrirEnMarco(nav, origen, rol, ruta, { ancho = 1440, tema = 'claro' } = {}) {
+  await abrirMaqueta(nav, origen, rol, ruta, { vista: ancho < 760 ? 'cel' : 'compu', tema });
+  await nav.evaluar(anchoDelMarco, ancho);
+}
+
+/** Lo que se lee de la primera pieza a la vista. «» si no hay ninguna. */
+const leerDe = (nav, selector) => nav.evaluar((s) => {
+  const el = [...document.querySelectorAll(s)].find(globalThis.__ver.visible);
+  return el ? globalThis.__ver.plano(el.innerText) : '';
+}, selector);
+
 // ---------- Los casos ----------
 
 describe('la maqueta de Talento dice lo que los requerimientos', () => {
@@ -2186,10 +2198,7 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
   });
 
   const COMPU = 1440, TELEFONO = 375;
-  const abrir = async (rol, ruta, { ancho = COMPU, tema = 'claro' } = {}) => {
-    await abrirMaqueta(nav, servidor.origen, rol, ruta, { vista: ancho < 760 ? 'cel' : 'compu', tema });
-    await nav.evaluar(anchoDelMarco, ancho);
-  };
+  const abrir = (rol, ruta, opciones) => abrirEnMarco(nav, servidor.origen, rol, ruta, opciones);
   /** Abre cada pantalla con cada cuenta y junta las faltas que `mirar` encuentra. */
   const enLasCinco = async (opciones, mirar) => {
     const faltas = [];
@@ -2202,10 +2211,7 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     }
     return faltas;
   };
-  const leer = (selector) => nav.evaluar((s) => {
-    const el = [...document.querySelectorAll(s)].find(globalThis.__ver.visible);
-    return el ? globalThis.__ver.plano(el.innerText) : '';
-  }, selector);
+  const leer = (selector) => leerDe(nav, selector);
 
   caso('R36: cada pantalla abre con su portada, y la franja la cierra con la línea que la separa del cobalto', {}, async () => {
     const faltas = [];
