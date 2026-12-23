@@ -85,7 +85,9 @@ pregunta con `x-coddvisor-que-region`, el Worker le dice en qué región corrió
 función con su propio encabezado, `x-coddvisor-region`, solo en lo que llegó de
 la función y sin guardarla. Así la comprueba «Desplegar el servicio»; no es
 reservada (este repositorio, que es público, la dice), y el proyecto no sale
-nunca. Si la función repitiera el secreto o la IP, tampoco salen. La segunda: el
+nunca. En la comunidad, que no salga lo comprueba «Comprobar» después de cada
+publicación (paso 8.6). Si la función repitiera el secreto o la IP, tampoco
+salen. La segunda: el
 Worker quita de la respuesta las cookies que el navegador rechazaría porque su
 `Domain` no es la dirección pedida ni una que la contiene. Hoy es la cookie de
 bots que pone el frente de Cloudflare de Supabase en cada respuesta de la
@@ -570,10 +572,14 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<ref>.supabase.co/functions/v1/
 La página de la comunidad lee la base: si responde así, la función llega a ella
 por el Worker. Lo mismo hace la comprobación del final del flujo «Desplegar el
 servicio» (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo», paso 2,
-puntos 7 y 8), salvo una cosa: que no salga lo de Supabase no lo mira ninguna
-comprobación, ni esa ni «Comprobar» (paso 8.6). Se mira a mano, con la primera
-orden de arriba. Supabase Auth ya no se prueba por el Worker: desde que se
-retiró la entrada vieja, ninguna ruta pública llega a él.
+puntos 7 y 8), salvo una cosa: que no salga lo de Supabase lo mira «Comprobar»
+(paso 8.6), desde el 22-dic-2026, en todo lo que pide a la comunidad. Mira lo
+mismo que esta orden: lo de la lista, con la regla con que el Worker lo quita.
+Un encabezado nuevo de Supabase con otro nombre no lo quita el Worker ni lo ve
+ninguna de las dos. «Desplegar el servicio» no lo mira: cuando una misma unión
+publica los dos, corre antes que el repartidor y vería el Worker de antes.
+Supabase Auth ya no se prueba por el Worker: desde que se retiró la entrada
+vieja, ninguna ruta pública llega a él.
 
 Lo que la comunidad no atiende lo responde el Worker, sin la función. Se mira
 con `OPTIONS`, que no escribe nada; un `POST` responde igual:
@@ -730,8 +736,12 @@ en el paso 8.3. Publica otra vez el mismo Worker, y su paso «Comprobar» pide l
 comunidad como cualquiera desde afuera: la página `/espacios`, la página de
 espera del panel (`/pronto/`) por la dirección de la comunidad, un pedido `HEAD` a una dirección
 nueva, la misma página otra vez (para ver que la memoria de 60 segundos
-guarda), `robots.txt` y el aviso del freno. Al final dice un solo veredicto en
-palabras simples: no hace falta leer encabezados. La corrida tarda unos minutos.
+guarda), `robots.txt` y el aviso del freno. En todo lo que responde, también
+en cada intento, mira además que no venga nada de lo que el Worker quita de lo
+que agrega Supabase: el proyecto, la región, la versión y el número de cada
+pedido. La lista y su regla están en el paso 7. Al final dice un solo veredicto
+en palabras simples: no hace falta leer encabezados. La corrida tarda unos
+minutos.
 
 Hágalo con la comunidad todavía cerrada: cada página responde «La comunidad
 abre pronto», y cada comprobación funciona igual que con la comunidad abierta.
@@ -747,7 +757,7 @@ caso que el flujo no puede ver (abajo, la variable mal escrita).
 
 **Cómo saber que salió bien.** La corrida termina en verde. Ábrala: arriba, en
 su resumen, una nota titulada «La comunidad» dice **«La comunidad está lista:
-pasó las 6 comprobaciones del paso 8.6...»**. Falta solo lo que se mira en el
+pasó las 7 comprobaciones del paso 8.6...»**. Falta solo lo que se mira en el
 navegador:
 
 - Abra `https://comunidad.coddvisor.com` en la computadora y en un celular.
@@ -779,6 +789,7 @@ seguir. Es uno de estos casos:
 | «la memoria no guarda porque las páginas traen una cookie que pone Supabase» | El Worker que responde es anterior al que quita la cookie de bots de Supabase (`__cf_bm`, `Domain=supabase.co`), o recién se está publicando | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor» |
 | «la memoria no guarda porque las páginas traen una cookie de esta dirección» | Una página igual para todos pone una cookie de Coddvisor: el Worker nunca guarda lo que pone una cookie, a propósito | Avise |
 | «le dicen al navegador que las guarde»: «Browser Cache TTL» | Las páginas que salen de la memoria llegan al navegador con las 4 horas que la zona pone por defecto. Lo que se retire seguiría a la vista para quien ya lo abrió | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, corra «Desplegar el repartidor». Si después sigue igual, avise («Lo que no está confirmado», abajo, dice lo que se sabe) |
+| «dejan ver datos de Supabase que el Worker debería quitar» | Todavía responde una versión anterior, porque la publicación tarda en llegar a todo Cloudflare. O alguien volvió atrás a mano a una de antes del 22-dic-2026, o el Worker dejó de quitarlos en alguna respuesta. Quien lee no nota nada; quien mire los encabezados ve, por ejemplo, detrás de qué proyecto de Supabase está la función | Si acaba de publicar, espere un minuto y compruebe otra vez. Si sigue igual, avise. No hace falta volver atrás («Publicar en dos pasos», abajo, dice por qué). Mientras tanto puede seguir con 8.7 y 8.8; para abrir (8.9), el veredicto tiene que decir «lista» |
 | Cualquier otra cosa (el `HEAD`, la memoria, el aviso del freno, o el navegador cuando no es la zona) | Algo de Cloudflare o de Supabase no hace lo que dice su documentación | Avise: el aviso dice qué |
 
 El flujo comprueba la dirección con que se publicó el Worker: si
@@ -1088,7 +1099,26 @@ esto corren contra un Wrangler de ensayo (`pruebas/wrangler-de-ensayo.ts`,
 `pruebas/dos-pasos-*.test.ts`).
 
 Después de «Publicar» sigue el paso «Comprobar», como antes: mira el panel
-otra vez y deja el veredicto de la comunidad. Si todo falla y se reintenta, las
+otra vez y deja el veredicto de la comunidad.
+
+Que la comunidad deje salir lo que agrega Supabase lo dice ese veredicto (paso
+8.6), y **no hace retirar la versión nueva ni volver atrás**: «Publicar» mira
+solo que la página de la comunidad ande. Por tres razones:
+
+- Lo que sale no es un secreto ni un dato personal: la función exige su propio
+  secreto, y saber detrás de qué proyecto está no la abre.
+- Un Worker que deja de quitarlo no llega a publicarse: lo atrapan antes de
+  unir sus pruebas (`aplicaciones/repartidor/pruebas/comunidad-supabase.test.ts`)
+  y las de «Comprobar» (`pruebas/comprobar.test.ts`), con un Supabase de prueba
+  que lo agrega. Lo que queda por ver después de publicar es sobre todo una
+  versión anterior que todavía responde, y volver atrás no lo arregla.
+- Retirar la nueva o volver atrás detiene toda la versión, con lo demás que
+  traiga, por algo que quien lee no nota.
+
+Se podría volver atrás solo cuando la nueva lo deja salir y la anterior no, con
+un dato aparte del de «anda»; no se hizo, por lo de arriba.
+
+Si todo falla y se reintenta, las
 comprobaciones de un trabajo tardan hasta 27 minutos, y el tope del trabajo es
 de 60 minutos: el doble y algo más, para instalar, armar y publicar (una
 prueba, `pruebas/tiempos-del-flujo.test.ts`, exige que alcance).
