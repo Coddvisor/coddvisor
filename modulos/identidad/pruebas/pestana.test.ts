@@ -1,8 +1,8 @@
 // La persona y el negocio de la pestaña (RNF-SEG-01; plan de «Entrar con
 // Google», decisión 5). Con otro negocio activo, o con otra persona, leer y
 // guardar responden 409 y no se guarda nada; sin los encabezados, 400. Los
-// encabezados solo comprueban: no eligen el negocio. Lo monta solo quien lo
-// pide: Talento no.
+// encabezados solo comprueban: no eligen el negocio. Así lo monta el sistema;
+// Talento, con soloSiLaDice, compara solo si llegan (R24).
 import type { PGlite } from "@electric-sql/pglite";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
@@ -196,7 +196,7 @@ describe("RNF-SEG-01: la pestaña dice en qué persona y en qué negocio está",
     expect(((await r.json()) as { negocioId: string }).negocioId).toBe(x.a);
   });
 
-  test("RNF-SEG-01: sin la pestaña montada (Talento) no se piden", async () => {
+  test("RNF-SEG-01: sin la pestaña montada no se piden", async () => {
     const x = await duenaDeDos();
     expect((await pedir(app(false), "/api/modulos", x.cookie, {})).status).toBe(200);
   });

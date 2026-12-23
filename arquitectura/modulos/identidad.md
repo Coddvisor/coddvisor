@@ -109,9 +109,10 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.vaciar_invitaciones_vencidas` | Solo `empleo.trabajo_anonimizar_vencidos`, sin contexto (R6) | Las invitaciones que vencieron sin aceptarse quedan vencidas y sin correo, y su alta permitida, inactiva y sin el correo (RF-TAL-20). Salta sin esperar el negocio que está invitando o aceptando |
 
 Las rutas de `identidad` en el servidor son `/api/auth/*`, `GET /api/cuenta`,
-`POST /api/sesion/negocio`, `POST /api/negocios`, las del segundo paso, las
-de integrantes e invitaciones («Integrantes (R6)») y, con «La web arranca»,
-`GET /api/menu` («El menú de la persona»). Las reglas de todas las rutas están en `empleo.md`, «Las rutas».
+`GET /api/negocios`, `POST /api/sesion/negocio`, `POST /api/negocios`, las del
+segundo paso, las de integrantes e invitaciones («Integrantes (R6)») y, con «La
+web arranca», `GET /api/menu` («El menú de la persona»). Las reglas de todas
+las rutas están en `empleo.md`, «Las rutas».
 
 Del código del servidor, `aplicaciones/servidor` importa de
 `@coddvisor/identidad/servidor` (su `publico.ts`), además de las rutas, dos
@@ -224,6 +225,22 @@ resumida. Lo decide el equipo.
   y la página a la vez: lo que pide un negocio antes de que quede anotado usa
   ese mismo, solo para ese pedido y sin escribir la sesión
   (`servidor/unico-negocio.ts`). (Cambio del 23-dic-2026: antes respondía 404.)
+- **La cuenta dice si falta elegir (R24, 23-dic-2026).** `GET /api/cuenta` de
+  Talento suma `negocioPorElegir`: verdadero si quedó sin negocio activo y la
+  persona trabaja en alguno, porque tiene dos o más o porque iba a entrar al
+  único y se cruzó con otra operación. Sale de la misma lectura de la lista,
+  que se hace solo si la sesión no tiene negocio. El sistema no lo manda: allí
+  la cuenta no lee la lista. `negocioActivo: null` no quiere decir que la
+  persona no tenga negocio.
+- **La sesión se lee una vez por pedido (R24, 23-dic-2026).** `lectorDeSesion`
+  recuerda lo leído mientras dura el pedido, aparte por cada aplicación, y
+  `lectorConSuNegocio`, el único negocio que encontró. Así lo que se comprueba
+  y lo que se guarda usan el mismo negocio. Cuelga de los encabezados del
+  pedido: no pasa a otro pedido ni a otra persona, y una baja vale desde el
+  siguiente. Quien cambia la sesión dentro de un pedido (elegir, abrir un
+  negocio, aceptar una invitación, entrar al único, `/api/auth/*`) olvida lo
+  leído. Por eso el tope del cuerpo, que a veces cambia el pedido por otro, va
+  antes de la primera lectura.
 - **Dos entradas a la vez de la misma persona nueva entran las dos.** Crear la
   cuenta toma un candado por correo y devuelve la que ya nació, solo con el
   mismo proveedor e identificador.
@@ -514,7 +531,8 @@ parte F.)
   que acortan a la misma gente en orden distinto pueden esperarse en círculo:
   uno se deshace y la ruta responde 503, que se repite con el mismo `op_id`.
 - **Las rutas de la sesión** (`servidor/rutas-de-la-sesion.ts`):
-  `GET /api/negocios` (los suyos con el sistema, el último usado primero),
+  `GET /api/negocios` (los suyos con la aplicación que pregunta, el último
+  usado primero; Talento también la monta, sola, con `rutasDeNegocios`: R24),
   `GET /api/sesion` (cuánto le queda y las llaves de sus borradores: HKDF por
   cuenta, negocio y día, solo si el portero abre el negocio) y
   `POST /api/sesion/uso`. Ningún otro pedido alarga la sesión.
@@ -522,7 +540,18 @@ parte F.)
   de un negocio pide `x-coddvisor-cuenta` y `x-coddvisor-negocio`: si no son
   los de la sesión, 409; si faltan, 400. Solo comprueban: la persona y el
   negocio salen de la sesión. Todo lo que está bajo `/api` es de un negocio,
-  salvo lo anotado como libre o como de la persona. Talento no lo monta.
+  salvo lo anotado como libre o como de la persona.
+  **En Talento** (R24, 23-dic-2026; antes no lo montaba) se compara solo si la
+  pestaña dice quién es (`soloSiLaDice`): su web pide lo suyo a la vez que la
+  cuenta, antes de saberlo. Sin encabezados pasa como siempre, sin leer la
+  sesión; con ellos, 409 si no coinciden, también al leer. Compara con la
+  sesión ya resuelta con su único negocio. Sus rutas libres y las de quien
+  busca trabajo, que no comparan nada, están en
+  `aplicaciones/servidor/src/talento.ts`; una prueba exige que cada ruta diga
+  de quién es. Los nombres de los encabezados y las claves del 409 están en
+  `contratos/pestana.ts`, que también usa la web. `paquetes/cliente-web` ya
+  sabe mandarlos; la web de Talento los pone con las pantallas de la segunda
+  solicitud de R24.
 - **Las llaves del servidor del sistema** llevan nombre propio, porque en
   Supabase las llaves son de todo el proyecto: `GESTION_ORIGEN`,
   `GESTION_ORIGENES_DE_CONFIANZA`, `GESTION_AUTENTICACION_SECRETO`,

@@ -4,8 +4,9 @@
 // primera no tiene que caer donde no corresponde. Cada pestaña manda en qué
 // persona y en qué negocio cree estar; si no son los de la sesión, 409, al leer
 // y al guardar; si faltan, 400. Los encabezados solo comprueban: la persona y el
-// negocio siguen saliendo de la sesión. Lo monta la aplicación que lo pide (el
-// sistema); Talento no.
+// negocio siguen saliendo de la sesión. Lo montan las dos aplicaciones: el
+// sistema los exige; Talento compara solo si la pestaña los dice (soloSiLaDice,
+// R24).
 import type { MiddlewareHandler } from "hono";
 import {
   CLAVE_DE_OTRA_PERSONA,
