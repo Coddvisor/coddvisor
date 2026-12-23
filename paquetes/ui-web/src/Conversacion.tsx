@@ -133,6 +133,8 @@ function Escribir({
             <button
               key={f.texto}
               type="button"
+              // Mientras viaja, lo enviado sigue en el campo: sumarle una frase lo dejaría para enviarse otra vez.
+              disabled={enviando}
               className={s.frase()}
               onClick={() => {
                 alCambiar([valor.trimEnd(), f.mensaje].filter(Boolean).join(" ").slice(0, maximo));
