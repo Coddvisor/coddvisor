@@ -28,7 +28,7 @@ function PaginaDePrueba() {
   return createElement(
     Fragment,
     null,
-    createElement(Encabezado, { portada: "baja", titulo: "Su página" }),
+    createElement(Encabezado, { portada: "baja", titulo: "Su página", bajada: "De qué trata" }),
     createElement(Pagina, { ancho: "comun", children: "Lo de adentro" }),
   );
 }

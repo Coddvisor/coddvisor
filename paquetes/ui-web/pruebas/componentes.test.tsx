@@ -502,6 +502,21 @@ describe("ui-web: los componentes del catálogo", () => {
     }
   });
 
+  it("EX-08, RF-TAL-19: una portada no se puede escribir sin su bajada, la línea que dice de qué trata la página", () => {
+    // Lo frena el compilador (`tipos`), como al botón discreto sin su ícono.
+    // @ts-expect-error La baja, sin bajada.
+    const baja = <Encabezado portada="baja" titulo="Mi cuenta" />;
+    // @ts-expect-error La alta, sin bajada.
+    const alta = <Encabezado portada="alta" titulo="Trabajos" />;
+    // @ts-expect-error La de una persona, sin su dato.
+    const dePersona = <Encabezado portada="baja" titulo="Mi cuenta" persona="Ana Flores Rojas" />;
+    // @ts-expect-error Ni con una bajada que puede no llegar: quien la arma dice qué va en su lugar.
+    const talVez = <Encabezado portada="baja" titulo="Mi cuenta" bajada={undefined} />;
+    for (const nodo of [baja, alta, dePersona, talVez]) assert.isObject(nodo);
+    // Sin portada, la bajada es opcional.
+    assert.isObject(<Encabezado titulo="Mi cuenta" />);
+  });
+
   it("EX-08, EX-17: la portada lleva su rótulo arriba del título, en la letra de máquina, y sin rótulo no deja nada", () => {
     const h = html(
       <Encabezado
@@ -515,24 +530,29 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<p[^>]*class="[^"]*font-mono[^"]*uppercase[^"]*"[^>]*>Muestre su talento<\/p>.*<h1/s,
     );
-    assert.notInclude(html(<Encabezado portada="alta" titulo="Trabajos" />), "uppercase");
+    assert.notInclude(
+      html(<Encabezado portada="alta" titulo="Trabajos" bajada="Sin pagar nada." />),
+      "uppercase",
+    );
   });
 
   it("EX-17, RF-TAL-19: la franja de siete papeles cierra la portada por abajo, fuera del bloque oscuro, para que su línea siga el modo de la página", () => {
-    const h = html(<Encabezado portada="baja" titulo="Quienes postulan" />);
+    const h = html(<Encabezado portada="baja" titulo="Quienes postulan" bajada="Su aviso." />);
     const papeles = [...h.matchAll(/bg-brand-stripe-(\d)/g)].map((m) => m[1]);
     assert.deepEqual(papeles, ["1", "2", "3", "4", "5", "6", "7"]);
     // El bloque oscuro se cierra antes de la franja, que es lo último y solo decora.
     assert.match(
       h,
-      /<\/h1>(?:<\/div>){4}<div aria-hidden="true" class="[^"]*border-brand-stripe-line/,
+      /Su aviso\.<\/p>(?:<\/div>){3}<div aria-hidden="true" class="[^"]*border-brand-stripe-line/,
     );
     assert.notInclude(html(<Encabezado titulo="Quienes postulan" />), "bg-brand-stripe");
   });
 
   it("RF-TAL-19, EX-17: con una portada en la página, la cabecera suelta su franja, para que haya una sola", () => {
     // La cabecera la esconde sola, con lo que hay en la página: nadie se lo avisa (`:has()`).
-    const h = marcoNuevo(<Encabezado portada="baja" titulo="Quienes postulan" />);
+    const h = marcoNuevo(
+      <Encabezado portada="baja" titulo="Quienes postulan" bajada="Su aviso." />,
+    );
     const franja = /<header.*?(<div aria-hidden="true"[^>]*>)<span[^>]*bg-brand-stripe-1/s.exec(h);
     assert.include(franja?.[1] ?? "", "group-has-[[data-portada]]/marco:hidden");
     assert.match(h, /<div[^>]*class="group\/marco /);
@@ -611,7 +631,7 @@ describe("ui-web: los componentes del catálogo", () => {
           enlacesDelPie={[]}
           ancho={ancho}
         >
-          <Encabezado portada="baja" titulo="Mi cuenta" />
+          <Encabezado portada="baja" titulo="Mi cuenta" bajada="ana@ejemplo.pe" />
         </Marco>,
       );
       return {

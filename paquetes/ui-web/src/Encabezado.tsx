@@ -19,11 +19,15 @@ interface LoDeTodoEncabezado {
    * de una persona: de él salen el nombre de la pestaña y el foco al llegar.
    */
   readonly titulo: ReactNode;
-  readonly bajada?: ReactNode;
   /** A dónde vuelve: «Volver a los avisos». */
   readonly volver?: { readonly texto: string; readonly href: string } | undefined;
   /** Los botones de la página, como «Invitar» o «Publicar». En la portada alta van bajo la bajada. */
   readonly acciones?: ReactNode;
+}
+
+interface EnPortada {
+  /** La línea bajo el título: dice de qué trata la página. Una portada no va sin ella (R36). */
+  readonly bajada: NonNullable<ReactNode>;
 }
 
 interface ConRotulo {
@@ -34,20 +38,25 @@ interface ConRotulo {
 
 export type PropsDelEncabezado = LoDeTodoEncabezado &
   (
-    | (ConRotulo & { readonly portada?: undefined; readonly lado?: undefined })
-    | (ConRotulo & { readonly portada: "baja"; readonly lado?: undefined })
-    | {
+    | (ConRotulo & {
+        readonly portada?: undefined;
+        readonly bajada?: ReactNode;
+        readonly lado?: undefined;
+      })
+    | (ConRotulo & EnPortada & { readonly portada: "baja"; readonly lado?: undefined })
+    | (EnPortada & {
         readonly portada: "baja";
         /** El nombre de la persona de quien es la página: va grande, con sus iniciales, bajo el título. */
         readonly persona: string;
         readonly antetitulo?: undefined;
         readonly lado?: undefined;
-      }
-    | (ConRotulo & {
-        readonly portada: "alta";
-        /** Lo que explica la página, a un lado del título. Solo se ve en la computadora. */
-        readonly lado?: ReactNode;
       })
+    | (ConRotulo &
+        EnPortada & {
+          readonly portada: "alta";
+          /** Lo que explica la página, a un lado del título. Solo se ve en la computadora. */
+          readonly lado?: ReactNode;
+        })
   );
 
 export function Encabezado({
