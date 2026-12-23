@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
-import { type Corrida, leerCorridas, ordenes } from "./flujos-en-el-aparato.ts";
+import { type Corrida, corridasDeAqui, leerCorridas, ordenes } from "./flujos-en-el-aparato.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const corridas = leerCorridas(
@@ -62,6 +62,39 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
     const [primero] = ordenes("ios", corridas, { app: "aplicaciones/movil", salida: "/tmp/f" });
     assert.deepStrictEqual(primero?.zona, ["sudo", "systemsetup", "-settimezone", "America/Lima"]);
     assert.include(primero?.maestro ?? [], "--test-suite-name");
+  });
+
+  it("RNF-PRO-08: en el iPhone, la zona que quedó se lee sin pedir la clave de la Mac", () => {
+    const [primero] = ordenes("ios", corridas, { app: "aplicaciones/movil", salida: "/tmp/f" });
+    assert.deepStrictEqual(primero?.comprobar, ["readlink", "/etc/localtime"]);
+  });
+
+  it("RNF-PRO-08: en la computadora de quien trabaja, el iPhone corre solo las corridas de su zona y no toca la Mac", () => {
+    // readlink /etc/localtime, como lo da una Mac en Lima.
+    const { corren, quedan } = corridasDeAqui(corridas, "/var/db/timezone/zoneinfo/America/Lima\n");
+    assert.deepStrictEqual(
+      corren.map((c) => c.nombre),
+      ["Perú en Lima"],
+    );
+    assert.deepStrictEqual(
+      quedan.map((c) => c.zona),
+      ["America/Santiago", "Asia/Tokyo"],
+    );
+    const pasos = ordenes("ios", corren, {
+      app: "aplicaciones/movil",
+      salida: "/tmp/f",
+      sinCambiarLaZona: true,
+    });
+    assert.deepStrictEqual(
+      pasos.map((p) => p.zona),
+      [[]],
+    );
+    assert.notInclude(JSON.stringify(pasos), "sudo");
+    // Una Mac en otra zona no corre ninguna: no hay nada que confundir con Lima.
+    assert.deepStrictEqual(
+      corridasDeAqui(corridas, "/var/db/timezone/zoneinfo/Europe/Madrid").corren,
+      [],
+    );
   });
 
   it("RNF-PRO-08: una corrida mal escrita frena", () => {

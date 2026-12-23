@@ -7,7 +7,9 @@
 // de Maestro, que deja su informe JUnit con el nombre de la corrida
 // (--test-suite-name) y le pasa el país a los flujos (-e PAIS=..). Asume: los
 // flujos viven en <app>/flujos. En el iPhone, el simulador toma la zona de la
-// Mac al arrancar (por confirmar en T31).
+// Mac al arrancar (por confirmar en T31). Por eso, en GitHub, cada corrida le
+// cambia la zona a la Mac; en la computadora de quien trabaja no se toca: corren
+// solo las corridas de su zona, y las demás quedan para GitHub.
 
 export type Plataforma = "android" | "ios";
 
@@ -21,6 +23,7 @@ export interface Corrida {
 
 export interface Paso {
   readonly corrida: Corrida;
+  /** La orden que pone la zona. Vacía cuando la zona no se toca. */
   readonly zona: readonly string[];
   /** La orden que lee la zona que quedó: la de poner la zona termina bien aunque falle. */
   readonly comprobar: readonly string[];
@@ -57,7 +60,25 @@ export function leerCorridas(texto: string): Corrida[] {
 
 function ordenQueLeeLaZona(plataforma: Plataforma): string[] {
   if (plataforma === "android") return ["adb", "shell", "getprop", "persist.sys.timezone"];
-  return ["sudo", "systemsetup", "-gettimezone"];
+  // Sin «sudo»: /etc/localtime apunta a la zona de la Mac, como
+  // /var/db/timezone/zoneinfo/America/Lima.
+  return ["readlink", "/etc/localtime"];
+}
+
+/**
+ * En la computadora de quien trabaja: las corridas de la zona de la Mac, que
+ * corren sin tocarla, y las que quedan para GitHub. `zonaLeida` es lo que
+ * responde la orden que lee la zona.
+ */
+export function corridasDeAqui(
+  corridas: readonly Corrida[],
+  zonaLeida: string,
+): { readonly corren: Corrida[]; readonly quedan: Corrida[] } {
+  const deAqui = (corrida: Corrida) => zonaLeida.trim().endsWith(`/${corrida.zona}`);
+  return {
+    corren: corridas.filter(deAqui),
+    quedan: corridas.filter((corrida) => !deAqui(corrida)),
+  };
 }
 
 function ordenDeLaZona(plataforma: Plataforma, zona: string): string[] {
@@ -71,13 +92,17 @@ function ordenDeLaZona(plataforma: Plataforma, zona: string): string[] {
 export function ordenes(
   plataforma: Plataforma,
   corridas: readonly Corrida[],
-  { app, salida }: { readonly app: string; readonly salida: string },
+  {
+    app,
+    salida,
+    sinCambiarLaZona = false,
+  }: { readonly app: string; readonly salida: string; readonly sinCambiarLaZona?: boolean },
 ): Paso[] {
   return corridas.map((corrida, i) => {
     const informe = `${salida}/${i + 1}.xml`;
     return {
       corrida,
-      zona: ordenDeLaZona(plataforma, corrida.zona),
+      zona: sinCambiarLaZona ? [] : ordenDeLaZona(plataforma, corrida.zona),
       comprobar: ordenQueLeeLaZona(plataforma),
       maestro: [
         "maestro",
