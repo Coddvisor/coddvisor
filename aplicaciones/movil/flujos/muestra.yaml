@@ -10,6 +10,20 @@ env:
 - launchApp:
     clearState: true
 - openLink: coddvisor://muestra?pais=${PAIS}
+# El iPhone pregunta antes de abrir un enlace de la app («¿Abrir en "Coddvisor"?»),
+# en el idioma del aparato, y tarda un momento en preguntar: se espera la
+# pregunta y se responde. Android no pregunta, y no espera.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Abrir|Open"
+          timeout: 30000
+          optional: true
+      - tapOn:
+          text: "Abrir|Open"
+          optional: true
 - extendedWaitUntil:
     visible:
       id: muestra-pantalla
