@@ -27,7 +27,7 @@ set local statement_timeout = '30s';
 
 alter table control.reporte_contado_de_cuenta add column op_id uuid;
 comment on column control.reporte_contado_de_cuenta.op_id is
-  'El número de la operación, que manda el cliente, para no contar otra vez el mismo pedido. No se vacía con la cuenta: repetido después de vaciarla (al olvidar a la persona, o a los dos días) es CV051 (RF-TAL-16). Vacío en lo anotado antes de 20270113140000.';
+  'El número de la operación, que manda el cliente, para no contar otra vez el mismo pedido. No se vacía con la cuenta: repetido después de vaciarla (al olvidar a la persona, o a los dos días) es CV051 (RF-TAL-16). Vacío en lo anotado antes de 20270114140000.';
 create unique index reporte_contado_de_un_pedido on control.reporte_contado_de_cuenta (op_id) where op_id is not null;
 comment on table control.reporte_contado_de_cuenta is
   'Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia), y su op_id para no contarlo otra vez si se repite. Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.';

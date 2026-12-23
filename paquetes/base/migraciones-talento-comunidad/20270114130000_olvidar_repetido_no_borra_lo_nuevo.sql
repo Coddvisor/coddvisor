@@ -19,7 +19,10 @@
 -- Así, cuando responde sin error, siempre la olvidó.
 --
 -- Lo guardado después se reconoce porque toda puerta de la persona deja su
--- operación con su cuenta, y reportar, su cuenta en el reporte.
+-- operación con su cuenta, y las que no la anotan ahí dejan su cuenta en su propia
+-- tabla: los reportes y los mensajes a Coddvisor (RF-TAL-47). Una tabla nueva de
+-- control que empleo.olvidar_persona_de vacíe se suma aquí: lo exige
+-- olvidar-y-reintentar.test.ts.
 --
 -- Busca su op_id aquí y no con empleo.operacion_de_persona_hecha, que responde
 -- CV051 siempre; con la puerta sin negocio (APERTURAS_SIN_NEGOCIO), abierta solo
@@ -59,7 +62,8 @@ begin
   if v_repetido
      and (exists (select 1 from empleo.operacion_de_persona o where o.cuenta_id = v_cuenta)
           or exists (select 1 from control.reporte_de_aviso r where r.cuenta_id = v_cuenta)
-          or exists (select 1 from control.reporte_contado_de_cuenta k where k.cuenta_id = v_cuenta)) then
+          or exists (select 1 from control.reporte_contado_de_cuenta k where k.cuenta_id = v_cuenta)
+          or exists (select 1 from control.mensaje_a_coddvisor m where m.cuenta_id = v_cuenta)) then
     raise exception 'El op_id ya se usó con otros datos' using errcode = 'CV051';
   end if;
   v_olvidada := empleo.olvidar_persona_de(v_cuenta, true);

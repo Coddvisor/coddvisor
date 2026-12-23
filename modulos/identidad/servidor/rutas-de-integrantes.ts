@@ -40,7 +40,7 @@ export interface DependenciasDeIntegrantes {
   /** La misma sesión para lo que pide un negocio: donde nadie lo elige, con el único de la persona. */
   readonly sesionConNegocio: (headers: Headers) => Promise<SesionDeIntegrantes | null>;
   /** Anota el negocio activo en la sesión, al aceptar una invitación. */
-  readonly anotarNegocioActivo: (token: string, negocio: string) => Promise<void>;
+  readonly anotarNegocioActivo: (headers: Headers, token: string, negocio: string) => Promise<void>;
   /** Abre el negocio y corre lo que hace la aplicación al entrar. */
   readonly entrar: (tx: Transaccion, cuenta: string, negocio: string) => Promise<boolean>;
   /** El origen de la aplicación: el enlace de la invitación va a su pantalla /invitacion. */
@@ -501,7 +501,7 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
       if (!(await d.entrar(tx, s.cuenta, negocio))) throw new SinMembresia();
     });
     if ("fallo" in r) return fallar(r.fallo);
-    if (r.s) await d.anotarNegocioActivo(r.s.token, negocio);
+    if (r.s) await d.anotarNegocioActivo(c.req.raw.headers, r.s.token, negocio);
     return c.json({ negocioId: negocio }, 200);
   });
 

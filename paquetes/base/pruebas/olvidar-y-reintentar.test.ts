@@ -320,11 +320,59 @@ describe("RF-TAL-16: el pedido de olvidar, repetido", () => {
     const repetido = { sql: "select empleo.olvidar_persona($1) as r", datos: [op] };
     assert.strictEqual(await rechazo(cuenta, repetido), "CV051");
 
+    // Y a la que solo le escribió a Coddvisor (RF-TAL-47), su mensaje sigue ahí.
+    const escribe = (await negocioNuevo(db)).cuenta;
+    const suOp = crypto.randomUUID();
+    await olvidar(escribe, suOp);
+    const asunto = await db.query<{ codigo: string }>(
+      "select codigo from empleo.asunto_de_mensaje where estado = 'activo' order by codigo limit 1",
+    );
+    await mandar(escribe, {
+      sql: "select empleo.escribir_a_coddvisor($1, 'XA', $2, 'Quisiera saber cómo cambio mi correo.') as r",
+      datos: [crypto.randomUUID(), asunto.rows[0]?.codigo],
+    });
+    assert.strictEqual(
+      await rechazo(escribe, {
+        sql: "select empleo.olvidar_persona($1) as r",
+        datos: [suOp],
+      }),
+      "CV051",
+    );
+    const mensajes = await db.query(
+      "select 1 from control.mensaje_a_coddvisor where cuenta_id = $1",
+      [escribe],
+    );
+    assert.lengthOf(mensajes.rows, 1, "el reintento borró su mensaje");
+
     // Otra que ya se olvidó una vez, guardó un perfil y manda el op_id de la primera.
     const otra = (await negocioNuevo(db)).cuenta;
     await olvidar(otra);
     await mandar(otra, elPerfil());
     assert.strictEqual(await rechazo(otra, repetido), "CV051");
+  });
+
+  it("RF-TAL-16: el pedido repetido mira toda tabla de control que olvidar vacía", async () => {
+    // Las de la persona las cubre su operación, que toda puerta anota (arriba).
+    // Una de control que olvidar empiece a vaciar y que aquí falte se borraría
+    // con un pedido repetido.
+    const cuerpo = async (f: string) =>
+      (
+        await db.query<{ s: string }>(
+          "select p.prosrc as s from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = $1",
+          [f],
+        )
+      ).rows[0]?.s ?? "";
+    const vacia = [
+      ...(await cuerpo("empleo.olvidar_persona_de")).matchAll(
+        /update (control\.\w+)[^;]*?\bcuenta_id = null/g,
+      ),
+    ].map((m) => m[1] as string);
+    assert.includeMembers(vacia, ["control.reporte_de_aviso", "control.mensaje_a_coddvisor"]);
+    const mira = await cuerpo("empleo.olvidar_persona");
+    assert.deepStrictEqual(
+      vacia.filter((tabla) => !mira.includes(`from ${tabla} `)),
+      [],
+    );
   });
 
   it("RF-TAL-16: si la primera vez no pudo (CV072), el mismo pedido la olvida cuando ya puede", async () => {

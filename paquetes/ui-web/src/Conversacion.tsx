@@ -33,6 +33,11 @@ export interface EscribirEnLaConversacion {
   /** El verbo del botón: «Enviar». */
   readonly enviar: ReactNode;
   readonly enviando?: boolean;
+  /** Las frases listas: tocar una la escribe en el campo, después de lo que ya haya; quien escribe decide si la envía. */
+  readonly frases?: {
+    readonly nombre: string;
+    readonly lista: readonly { readonly texto: string; readonly mensaje: string }[];
+  };
   /** Lo que salió mal al enviar: se dice en el campo, que queda marcado y con el foco. */
   readonly error?: ReactNode;
 }
@@ -100,9 +105,11 @@ function Escribir({
   alEnviar,
   enviar,
   enviando = false,
+  frases,
   error,
 }: EscribirEnLaConversacion) {
   const form = useRef<HTMLFormElement>(null);
+  const s = conversacion();
   // Con un error, el foco vuelve al campo, que lo lee con su etiqueta (EX-04).
   useEffect(() => {
     if (error) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -119,18 +126,38 @@ function Escribir({
   }
   return (
     <Formulario ref={form} onSubmit={enviarlo}>
+      {frases ? (
+        // biome-ignore lint/a11y/useSemanticElements: un fieldset agrupa campos, y esto son botones.
+        <div role="group" aria-label={frases.nombre} className={s.frases()}>
+          {frases.lista.map((f) => (
+            <button
+              key={f.texto}
+              type="button"
+              className={s.frase()}
+              onClick={() => {
+                alCambiar([valor.trimEnd(), f.mensaje].filter(Boolean).join(" ").slice(0, maximo));
+                form.current?.querySelector("textarea")?.focus();
+              }}
+            >
+              {f.texto}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <AreaDeTexto
         etiqueta={etiqueta}
         ayuda={ayuda}
         error={error}
-        rows={3}
+        rows={2}
         maxLength={maximo}
         value={valor}
         onChange={(e) => alCambiar(e.currentTarget.value)}
+        boton={
+          <Boton type="submit" intent="secundario" cargando={enviando}>
+            {enviar}
+          </Boton>
+        }
       />
-      <Boton type="submit" intent="secundario" ancho="completo" cargando={enviando}>
-        {enviar}
-      </Boton>
     </Formulario>
   );
 }

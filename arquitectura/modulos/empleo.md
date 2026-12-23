@@ -89,6 +89,7 @@ Del plano de control:
 | `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
+| `control.mensaje_a_coddvisor` | Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (R39): su asunto, de una lista cerrada (`empleo.asunto_de_mensaje`), y su texto. El texto no cambia; solo se responde o se vacía. La cuenta y el texto se vacían al olvidarla y a su plazo |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
 | `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`), y el `op_id`, para no contarlo otra vez si se repite. Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
@@ -104,6 +105,7 @@ Lo público (clase `comun`, con un rol de solo lectura):
 | `empleo.aviso_publicado` | La cara pública: sin la dirección exacta y sin el negocio. Con su país, su distrito, su oficio, su fecha y un índice de texto en español sin tildes |
 
 Catálogos: `empleo.transicion`, `empleo.motivo` (lista cerrada),
+`empleo.asunto_de_mensaje` (lista cerrada),
 `empleo.unidad_de_pago`, `empleo.oficio`, `empleo.pregunta_permitida` y
 `empleo.consentimiento_version` (el texto, con vigencia).
 
@@ -227,6 +229,9 @@ Reglas de todas las rutas:
 - La sesión de Better Auth y el negocio activo salen de la sesión. Si todavía
   no tiene negocio, el pedido usa el único de la persona (`identidad.md`,
   «leer la cuenta elige el negocio»).
+- Una ruta de negocio responde 409, sin guardar nada, si la pestaña dice que
+  está en otro negocio o que es de otra persona ([`identidad.md`](identidad.md),
+  «La pestaña»; R24).
 - El portero se abre en cada pedido.
 - Todo pasa en una transacción, y toda escritura lleva `op_id`, también el PUT,
   olvidarme y leer una postulación (que gasta una lectura del día: es un POST,
@@ -478,6 +483,15 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   veces, y el segundo paso dado por sesión, que vence según la fila del
   equipo. La cola y cada caso se leen por funciones que abren el negocio solo
   dentro de la llamada, y cada lectura queda en `control.lectura_del_equipo`.
+- **Lo que la gente le escribe a Coddvisor (R39, 23-dic-2026).**
+  `empleo.escribir_a_coddvisor` guarda el mensaje de quien entró en
+  `control.mensaje_a_coddvisor`, con un tope por día. El equipo lo ve por tres
+  puertas: `empleo.mensajes_del_equipo` da la lista sin decir quién ni qué,
+  `empleo.leer_mensaje_a_coddvisor` lo da entero, con el nombre y el correo de
+  quien escribió, y `empleo.responder_mensaje_a_coddvisor` lo marca. Leer y
+  marcar quedan en `control.lectura_del_equipo`. La respuesta va por correo,
+  fuera de Talento. El texto y la cuenta se vacían al olvidar a la persona y a
+  su plazo (RF-TAL-47).
 - **El panel del equipo lee por tres puertas (R13, 12-dic-2026).**
   `empleo.negocios_del_equipo` da cada negocio que consultó su RUC, con su
   nombre, cómo figura su RUC y desde cuándo, y lo que espera una revisión

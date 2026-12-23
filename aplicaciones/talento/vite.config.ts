@@ -66,8 +66,25 @@ function antesDePintar(): Plugin {
   };
 }
 
+/**
+ * Los textos de la caja del sistema no bajan con Talento, que no los muestra (RF-TAL-27): el catálogo los trae porque
+ * lo comparte con el servidor. Lo vigilan peso.e2e.ts y textos-de-la-web.test.ts.
+ */
+const sinLosTextosDeLaCaja: Plugin = {
+  name: "coddvisor-sin-los-textos-de-la-caja",
+  enforce: "pre",
+  load: (id) => (id.split("?")[0]?.endsWith("/catalogo/es-PE/tesoreria.json") ? "{}" : null),
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), delCatalogo, imagenParaCompartir, antesDePintar()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    delCatalogo,
+    sinLosTextosDeLaCaja,
+    imagenParaCompartir,
+    antesDePintar(),
+  ],
   publicDir: false,
   server: { proxy: { "/api": "http://localhost:8787" } },
   // Ningún archivo va metido como data: dentro del programa: el Worker sirve las
