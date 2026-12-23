@@ -133,7 +133,9 @@ Ejemplo: Rosa, dueña de la Tienda Mery, no usa Google. Le llegó su invitación
 9. **Nada escrito se pierde** (EX-12). Un error no borra el correo, y volver un
    paso atrás tampoco.
 
-En Coddvisor Talento no cambia nada: ahí se entra solo con Google (RF-NEG-01).
+En Coddvisor Talento esta función no cambia nada: ahí se entra con Google o con un código al
+correo, sin contraseña (RF-TAL-55). (Cambio del 23-dic-2026, R47: antes decía «solo con
+Google».)
 
 ## Lo que cumple
 
@@ -154,7 +156,7 @@ En Coddvisor Talento no cambia nada: ahí se entra solo con Google (RF-NEG-01).
 ## Fuera de alcance
 
 - **Crear una cuenta sin invitación.** No existe (RF-NEG-01).
-- **Una contraseña para Coddvisor Talento.** Ahí se entra solo con Google. Si un día la
+- **Una contraseña para Coddvisor Talento.** Ahí se entra con Google o con un código. Si un día la
   necesita, se decide otra vez dónde vive («Dudas»).
 - **Cambiar la contraseña desde Ajustes,** y ver los equipos reconocidos: su propia
   función, cuando exista Ajustes. Mientras tanto, «¿Olvidó su contraseña?» sirve
@@ -234,7 +236,9 @@ está la caja que abre, y en ningún otro lugar.
 | El original en el registro, y una copia en el sistema | La contraseña se elegía en un solo paso. Pero quien se meta al servidor de Talento puede llevarse lo que se guarda de ellas y probar en su propia computadora hasta acertar las fáciles. También puede cambiarlas, y por eso cada cambio habría que confirmarlo. Con Talento caído no se podría crear ni recuperar una, ni entrar desde un equipo nuevo, porque el código saldría de ahí |
 | Una tercera base, solo para las cuentas | Es la única en la que alguien metido en Talento no alcanza ni la contraseña, ni el correo, ni las cuentas. Pero es otra base que pagar y cuidar, y si se cae nadie entra con contraseña, salvo que el sistema guarde una copia. La propuesta ya la descartó por ahora y dice cuándo se vuelve a mirar |
 
-**Se rompe si** Talento necesita contraseña, por ejemplo si un día deja entrar sin Google.
+(23-dic-2026: R47 deja entrar a Talento sin Google y sin contraseña. Esta decisión no cambia.)
+
+**Se rompe si** Talento necesita contraseña.
 Ese día se decide otra vez dónde vive: no se copia a la otra base «mientras tanto».
 
 **Lo que la decisión no resuelve sola.** Casi todo es de «la ficha», la copia de cada

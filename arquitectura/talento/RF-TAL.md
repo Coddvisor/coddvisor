@@ -64,8 +64,10 @@ Cómo se lee, cómo se cambia y qué es cada parte:
 
 Ola: 5
 
-**La regla.** Se entra a Talento solo con Google, con la misma cuenta de todo
-Coddvisor. Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
+**La regla.** Se entra a Talento con Google o con un código que llega al correo
+(RF-TAL-55), con la misma cuenta de todo Coddvisor. (Cambio del 23-dic-2026, R47,
+aprobado por FA ese día: antes decía «solo con Google». Lo que sigue es de
+Google.) Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
 persona se la reconoce por el identificador que le da Google, nunca por su
 correo. Con Talento cerrado, la cuenta nace solo si hay un alta permitida
 vigente a esa fecha; con Talento abierto, nace sin ella (RF-TAL-33; cambio del
@@ -128,7 +130,8 @@ entrar.)
 - Dado quien abre Talento dentro de otra aplicación (Facebook, Instagram y
   parecidos), cuando está por entrar, entonces lee que desde ahí no se entra
   con Google, con el enlace para copiarlo, y el botón de Google sigue. (21-dic-2026,
-  a aprobar por la fundadora.)
+  a aprobar por la fundadora.) Si puede entrar con su correo (RF-TAL-55), eso va
+  primero, en lugar del enlace y del botón. (Cambio del 23-dic-2026, R47.)
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
 - Dado un pedido que cambia algo sin el origen de Talento, entonces se
@@ -613,6 +616,14 @@ el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento. El
 servidor no puede leer una postulación sin pasar por esa puerta. Si no se
 puede anotar la vista, no se entrega.
 
+La lista de quienes postulan no dice nada de la persona, con una sola
+excepción: el nombre de quien el negocio ya abrió por esa puerta. Lo ve
+cualquier integrante que revise postulantes en el local del aviso, no gasta otra
+lectura ni anota otra vista, y sale de la lista cuando la persona se retira,
+bloquea al negocio o pide que la olviden. (Cambio del 23-dic-2026, R41: antes,
+la lista no decía ningún nombre, y para saber cuál era cada quien había que
+abrirla otra vez.)
+
 **De fábrica.** Las lecturas al día de cada plan son un derecho del plan
 (RF-PLA-02).
 
@@ -630,6 +641,13 @@ puede anotar la vista, no se entrega.
   directamente, entonces la base no se lo permite.
 - Dado una puerta del negocio que olvida filtrar por su negocio, cuando lee
   postulaciones, entonces la base le entrega solo las de sus avisos (R11).
+- Dado una postulación que nadie del negocio abrió, cuando el negocio pide la
+  lista, entonces no recibe su nombre ni ningún otro dato de la persona.
+- Dado una postulación que un integrante ya abrió, cuando otro que revisa en ese
+  local pide la lista, entonces recibe el nombre, el cupo del día no baja y no se
+  anota otra vista; uno que no revisa en ese local no recibe la lista.
+- Dado una persona cuyo nombre ya estaba en la lista, cuando se retira, bloquea
+  al negocio o pide que la olviden, entonces la lista ya no lo entrega.
 
 ## RF-TAL-11 El celular y la dirección, solo con la entrevista aceptada
 
@@ -1235,6 +1253,10 @@ persona, no el sistema (principio 2).
   las demás.
 - Dado una postulación que la persona retiró, cuando el negocio pide la
   lista, entonces ya no está.
+- Dado una lista agrupada por etapa (RF-TAL-49), entonces cada postulación está
+  en una sola etapa, la etapa depende solo de lo que el negocio respondió, de su
+  entrevista y de si el aviso terminó, y juntas suman todas las de la lista.
+  (Caso nuevo del 23-dic-2026, R41.)
 
 ## RF-TAL-22 A quien busca trabajo no se le cobra
 
@@ -1904,7 +1926,8 @@ Ola: 5
 cambia un administrador del repositorio por un flujo revisado. Cerrado, la
 cuenta nace solo con un alta permitida vigente (RF-TAL-01) y los buscadores no
 muestran ninguna página. Abierto, cualquiera con un correo verificado por
-Google crea su cuenta, y los buscadores pueden mostrar lo que se ve sin cuenta.
+Google, o probado con un código (RF-TAL-55; cambio del 23-dic-2026, R47), crea su
+cuenta, y los buscadores pueden mostrar lo que se ve sin cuenta.
 Se puede volver a cerrar: nadie nuevo entra sin alta, y quien ya tiene cuenta
 sigue igual. Abrir y cerrar no borra ni mueve ningún dato, y no cambia ninguna
 otra regla: la edad mínima, el RUC, el primer aviso que lee el equipo y los
@@ -2733,6 +2756,61 @@ cuenten de los avisos publicados.
   Talento, tiene al menos una tarea y cabe en lo que admite un aviso.
 - Dado quien busca trabajo, entonces no descarga la lista de puestos.
 
+## RF-TAL-49 Postulantes por etapa
+
+Ola: 5
+
+**La regla.** El negocio ve a quienes postularon a un aviso agrupados por lo que
+ya les respondió: Nuevos, Me interesan, Entrevista, Para la próxima, Esta vez no
+y, si hay alguna, Cerradas. Está en Entrevista quien tiene una propuesta,
+aceptada o realizada, según la última; si se cancela, vuelve a Me interesan.
+Cerradas son las que esperaban cuando el aviso terminó (RF-TAL-23).
+
+Cada etapa dice cuántas postulaciones tiene en total, con la misma regla que la
+lista: lo que no se ve en ella no se cuenta. Contar no es leer: no gasta lecturas
+ni anota vistas. Dentro de una etapa, la más reciente va primero (RF-TAL-21).
+
+Una postulación que el negocio ya abrió se responde también desde la lista, con
+los mismos toques y las mismas reglas que en su ficha (RF-TAL-12), sin gastar
+otra lectura, si todavía le queda una respuesta posible. Una que nadie abrió no
+se responde.
+
+Quien revisa postulantes llega desde el menú: abre el aviso con más personas
+esperando su primera respuesta o, si nadie espera, el publicado más
+recientemente, entre los de los locales donde revisa.
+
+**De fábrica.** Nada: las etapas son las del catálogo de situaciones y son
+iguales para todo negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso con postulaciones en cada situación, cuando el negocio pide las
+  etapas, entonces cada una dice su cantidad, y juntas suman las de la lista.
+- Dado un aviso con más postulaciones que las que entrega una página, entonces la
+  cantidad de cada etapa las cuenta todas, y cada etapa se sigue leyendo sin
+  repetir ni saltar ninguna.
+- Dado que el negocio cuenta o recorre las etapas, entonces su cupo de lecturas
+  no baja y no queda anotada ninguna vista.
+- Dado una entrevista que se cancela, entonces la persona vuelve a Me interesan,
+  aunque antes haya tenido otra realizada.
+- Dado un aviso que se cerró o venció, entonces quien esperaba está en Cerradas y
+  no en Nuevos, sin que corra ningún trabajo.
+- Dado una postulación ya abierta, cuando el negocio la responde desde la lista
+  otro día, entonces cambia de etapa y su cupo de lecturas no baja.
+- Dado una postulación que nadie abrió, cuando el negocio pide responderla,
+  entonces se rechaza.
+- Dado dos integrantes que responden la misma a la vez desde la lista, entonces
+  vale la primera, y el segundo lee que ya se respondió y ve en qué etapa quedó.
+- Dado una persona que se retira o bloquea al negocio, entonces deja de contar en
+  su etapa.
+- Dado un integrante que revisa en un solo local, entonces no recibe las etapas
+  de un aviso de otro, ni pasando su número en el pedido, y el menú no lo lleva a
+  él.
+- Dado un integrante que no revisa postulantes, entonces no ve «Postulantes» en
+  el menú.
+
+(Escrito el 23-dic-2026 con R41, desde la maqueta aprobada y la anterior.)
+
 ## RF-TAL-52 Sumar y quitar al equipo desde el panel
 
 Ola: 5
@@ -2743,8 +2821,9 @@ persona le llega un correo, y quien invita ve además el enlace una vez, para
 mandarlo por otro medio. La invitación vale por un plazo y una sola vez, y solo
 la acepta quien entra con la cuenta de ese correo: el enlace solo no alcanza, y
 a quien lo abre con otra no se le dice cuál se invitó. Mientras vale, permite
-crear la cuenta de ese correo, también con Talento abierto solo a invitados.
-Para aceptar, la persona prepara su propia app de códigos o escribe su código,
+crear la cuenta de ese correo, también con Talento abierto solo a invitados. Se acepta
+entrando con Google, no con un código al correo (RF-TAL-55; cambio del 23-dic-2026,
+R47). Para aceptar, la persona prepara su propia app de códigos o escribe su código,
 si ya la tiene. Un correo tiene una sola invitación pendiente. Quien administra
 puede enviarla otra vez, con un enlace nuevo que anula el anterior, o
 cancelarla; cambiar el nombre que se muestra y el rol de una persona, y quitarle
@@ -2924,3 +3003,71 @@ antes de abrir).
   cancelado y vacío.
 - Dado un cambio resuelto hace más días que su plazo, entonces su texto queda
   vacío y la decisión sigue anotada, con quién y cuándo.
+
+## RF-TAL-55 Entrar con el correo y un código
+
+Ola: 5
+
+**La regla.** Quien no usa Google, o abrió Talento dentro de otra aplicación,
+entra escribiendo su correo y el código que le llega ahí. No hay contraseña. El
+código sirve una sola vez y en el navegador que lo pidió, y pedir otro ahí anula el
+anterior.
+Acertarlo prueba que ese correo es suyo: con el correo de una cuenta que ya
+existe se entra a esa cuenta, y quien empezó con el correo entra a la misma si
+después usa Google con él y Google asegura de quién es ese correo; si no lo asegura,
+se le pide el código. Si no hay una, nace, con las mismas condiciones que con
+Google (RF-TAL-01 y RF-TAL-33), cuando la persona dice cómo se llama, que se le
+pregunta esa única vez. La invitación a un equipo (RF-TAL-18) se acepta igual con
+el correo invitado.
+La pantalla responde igual para cualquier correo: nunca dice si tiene cuenta o
+invitación antes de acertar el código. Una cuenta suspendida no entra, y se le dice. El correo lleva el código y qué hacer si
+no se pidió, sin nombres, sin enlaces y sin contar quién lo abrió, y el asunto no
+lleva el código. Entrar así no abre el panel del equipo (RF-TAL-06). (Escrito el
+23-dic-2026 con R47; lo aprobó FA.)
+
+**De fábrica.** Datos de Coddvisor, con los números que ya fijó RF-NEG-02: el
+código tiene 6 números, vale 10 minutos y deja 5 intentos; se puede pedir otro
+pasado 1 minuto; salen como mucho 5 por hora y 10 por día para un correo; y se
+vacía a los 30 días. El tope por conexión es propio de Talento, 100 por hora y 500
+por día, porque muchos celulares pueden compartir una dirección de internet.
+
+**Casos que cubre su prueba:**
+
+- Dado un correo sin cuenta y Talento abierto, cuando la persona acierta el
+  código y dice su nombre, entonces nace solo su cuenta, con ese nombre y sin
+  ningún negocio, y queda adentro. Si no llega a decirlo, no nace nada.
+- Dado quien ya tiene cuenta, cuando entra con el código, entonces no se le
+  pregunta el nombre.
+- Dada una invitación a un equipo, cuando la persona entra con el código del correo
+  invitado, entonces la acepta; con otro correo, no.
+- Dado que el celular cerró la página mientras leía el correo, cuando vuelve,
+  entonces sigue en el paso del código con su correo puesto.
+- Dado un correo que ya tiene cuenta con Google, cuando la persona acierta el
+  código, entonces entra a esa misma cuenta.
+- Dado una cuenta que nació con un código, cuando la persona entra con el Google de
+  ese mismo correo y Google asegura de quién es, entonces entra a esa misma cuenta.
+- Dado una cuenta que nació con un código, cuando llega un Google cuyo correo Google no
+  asegura, entonces no entra ni se une, y la persona lee que pida un código.
+- Dado Talento cerrado y un correo sin alta permitida, cuando pide el código,
+  entonces ve la misma pantalla que cualquiera; y al acertarlo no nace la cuenta
+  y lee por qué, antes de escribir su nombre.
+- Dada una cuenta suspendida, cuando acierta el código, entonces no se abre la sesión
+  y lee por qué.
+- Dado un código usado, vencido o reemplazado por otro, entonces no abre la
+  sesión, y la persona lee qué hacer.
+- Dado un código con sus intentos gastados, entonces ni el correcto lo abre.
+- Dado el mismo código en dos pantallas a la vez, entonces abre una sola sesión.
+- Dado un correo o una conexión que llegó a su tope, cuando pide otro código,
+  entonces no sale ningún correo, la persona lee cuánto esperar, y con Google se
+  entra como siempre.
+- Dado que el correo no puede salir, entonces la pantalla lo dice y lo que
+  escribió sigue ahí.
+- Dado quien venía de un aviso, cuando entra con el código, entonces vuelve a ese
+  aviso a seguir postulando.
+- Dado quien abre Talento dentro de otra aplicación, entonces puede entrar con su
+  correo sin salir de ella.
+- Dado alguien del equipo de Coddvisor, cuando entra con un código, entonces no
+  ve el panel.
+- Dado una persona olvidada, entonces no queda su correo en ningún código.
+- Dado el correo que se envía, entonces no lleva nombres, enlaces ni imágenes que
+  cuenten quién lo abrió, y el asunto no lleva el código.
