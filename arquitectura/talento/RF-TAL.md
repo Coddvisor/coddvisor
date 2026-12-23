@@ -64,8 +64,10 @@ Cómo se lee, cómo se cambia y qué es cada parte:
 
 Ola: 5
 
-**La regla.** Se entra a Talento solo con Google, con la misma cuenta de todo
-Coddvisor. Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
+**La regla.** Se entra a Talento con Google o con un código que llega al correo
+(RF-TAL-55), con la misma cuenta de todo Coddvisor. (Cambio del 23-dic-2026, R47,
+aprobado por FA ese día: antes decía «solo con Google». Lo que sigue es de
+Google.) Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
 persona se la reconoce por el identificador que le da Google, nunca por su
 correo. Con Talento cerrado, la cuenta nace solo si hay un alta permitida
 vigente a esa fecha; con Talento abierto, nace sin ella (RF-TAL-33; cambio del
@@ -128,7 +130,8 @@ entrar.)
 - Dado quien abre Talento dentro de otra aplicación (Facebook, Instagram y
   parecidos), cuando está por entrar, entonces lee que desde ahí no se entra
   con Google, con el enlace para copiarlo, y el botón de Google sigue. (21-dic-2026,
-  a aprobar por la fundadora.)
+  a aprobar por la fundadora.) Si puede entrar con su correo (RF-TAL-55), eso va
+  primero, en lugar del enlace y del botón. (Cambio del 23-dic-2026, R47.)
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
 - Dado un pedido que cambia algo sin el origen de Talento, entonces se
@@ -1462,7 +1465,7 @@ propio origen.)
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
 cambia un administrador del repositorio. Ver las cifras, revisar avisos, ver los
 negocios y ver el equipo los mueve también quien administra, desde el panel
-(RF-TAL-55). (Cambio del 23-dic-2026, R47, aprobado por FA: antes, solo un
+(RF-TAL-56). (Cambio del 23-dic-2026, R48, aprobado por FA: antes, solo un
 administrador del repositorio.) Los 2 años del nombre en lo
 anotado también son un dato.
 
@@ -1926,7 +1929,8 @@ Ola: 5
 cambia un administrador del repositorio por un flujo revisado. Cerrado, la
 cuenta nace solo con un alta permitida vigente (RF-TAL-01) y los buscadores no
 muestran ninguna página. Abierto, cualquiera con un correo verificado por
-Google crea su cuenta, y los buscadores pueden mostrar lo que se ve sin cuenta.
+Google, o probado con un código (RF-TAL-55; cambio del 23-dic-2026, R47), crea su
+cuenta, y los buscadores pueden mostrar lo que se ve sin cuenta.
 Se puede volver a cerrar: nadie nuevo entra sin alta, y quien ya tiene cuenta
 sigue igual. Abrir y cerrar no borra ni mueve ningún dato, y no cambia ninguna
 otra regla: la edad mínima, el RUC, el primer aviso que lee el equipo y los
@@ -2820,8 +2824,9 @@ persona le llega un correo, y quien invita ve además el enlace una vez, para
 mandarlo por otro medio. La invitación vale por un plazo y una sola vez, y solo
 la acepta quien entra con la cuenta de ese correo: el enlace solo no alcanza, y
 a quien lo abre con otra no se le dice cuál se invitó. Mientras vale, permite
-crear la cuenta de ese correo, también con Talento abierto solo a invitados.
-Para aceptar, la persona prepara su propia app de códigos o escribe su código,
+crear la cuenta de ese correo, también con Talento abierto solo a invitados. Se acepta
+entrando con Google, no con un código al correo (RF-TAL-55; cambio del 23-dic-2026,
+R47). Para aceptar, la persona prepara su propia app de códigos o escribe su código,
 si ya la tiene. Un correo tiene una sola invitación pendiente. Quien administra
 puede enviarla otra vez, con un enlace nuevo que anula el anterior, o
 cancelarla; cambiar el nombre que se muestra y el rol de una persona, y quitarle
@@ -2886,7 +2891,7 @@ datos, y los textos están en el catálogo.
   intente.
 - Dado quien revisa o solo ve cifras, cuando invita, entonces se rechaza; cuando
   pide la lista del equipo, también, salvo que su rol tenga el permiso de verla
-  (RF-TAL-55).
+  (RF-TAL-56).
 - Dado el tope del día cumplido, cuando se invita a otra persona, entonces se
   rechaza y dice desde cuándo se puede.
 - Dado que el servicio de correo no responde, cuando se invita, entonces la
@@ -2898,7 +2903,75 @@ datos, y los textos están en el catálogo.
   queda anotado con quién, a quién, qué y cuándo; pasado el plazo, la anotación
   sigue, sin nombres.
 
-## RF-TAL-55 Cambiar qué puede cada rol desde el panel
+## RF-TAL-55 Entrar con el correo y un código
+
+Ola: 5
+
+**La regla.** Quien no usa Google, o abrió Talento dentro de otra aplicación,
+entra escribiendo su correo y el código que le llega ahí. No hay contraseña. El
+código sirve una sola vez y en el navegador que lo pidió, y pedir otro ahí anula el
+anterior.
+Acertarlo prueba que ese correo es suyo: con el correo de una cuenta que ya
+existe se entra a esa cuenta, y quien empezó con el correo entra a la misma si
+después usa Google con él y Google asegura de quién es ese correo; si no lo asegura,
+se le pide el código. Si no hay una, nace, con las mismas condiciones que con
+Google (RF-TAL-01 y RF-TAL-33), cuando la persona dice cómo se llama, que se le
+pregunta esa única vez. La invitación a un equipo (RF-TAL-18) se acepta igual con
+el correo invitado.
+La pantalla responde igual para cualquier correo: nunca dice si tiene cuenta o
+invitación antes de acertar el código. Una cuenta suspendida no entra, y se le dice. El correo lleva el código y qué hacer si
+no se pidió, sin nombres, sin enlaces y sin contar quién lo abrió, y el asunto no
+lleva el código. Entrar así no abre el panel del equipo (RF-TAL-06). (Escrito el
+23-dic-2026 con R47; lo aprobó FA.)
+
+**De fábrica.** Datos de Coddvisor, con los números que ya fijó RF-NEG-02: el
+código tiene 6 números, vale 10 minutos y deja 5 intentos; se puede pedir otro
+pasado 1 minuto; salen como mucho 5 por hora y 10 por día para un correo; y se
+vacía a los 30 días. El tope por conexión es propio de Talento, 100 por hora y 500
+por día, porque muchos celulares pueden compartir una dirección de internet.
+
+**Casos que cubre su prueba:**
+
+- Dado un correo sin cuenta y Talento abierto, cuando la persona acierta el
+  código y dice su nombre, entonces nace solo su cuenta, con ese nombre y sin
+  ningún negocio, y queda adentro. Si no llega a decirlo, no nace nada.
+- Dado quien ya tiene cuenta, cuando entra con el código, entonces no se le
+  pregunta el nombre.
+- Dada una invitación a un equipo, cuando la persona entra con el código del correo
+  invitado, entonces la acepta; con otro correo, no.
+- Dado que el celular cerró la página mientras leía el correo, cuando vuelve,
+  entonces sigue en el paso del código con su correo puesto.
+- Dado un correo que ya tiene cuenta con Google, cuando la persona acierta el
+  código, entonces entra a esa misma cuenta.
+- Dado una cuenta que nació con un código, cuando la persona entra con el Google de
+  ese mismo correo y Google asegura de quién es, entonces entra a esa misma cuenta.
+- Dado una cuenta que nació con un código, cuando llega un Google cuyo correo Google no
+  asegura, entonces no entra ni se une, y la persona lee que pida un código.
+- Dado Talento cerrado y un correo sin alta permitida, cuando pide el código,
+  entonces ve la misma pantalla que cualquiera; y al acertarlo no nace la cuenta
+  y lee por qué, antes de escribir su nombre.
+- Dada una cuenta suspendida, cuando acierta el código, entonces no se abre la sesión
+  y lee por qué.
+- Dado un código usado, vencido o reemplazado por otro, entonces no abre la
+  sesión, y la persona lee qué hacer.
+- Dado un código con sus intentos gastados, entonces ni el correcto lo abre.
+- Dado el mismo código en dos pantallas a la vez, entonces abre una sola sesión.
+- Dado un correo o una conexión que llegó a su tope, cuando pide otro código,
+  entonces no sale ningún correo, la persona lee cuánto esperar, y con Google se
+  entra como siempre.
+- Dado que el correo no puede salir, entonces la pantalla lo dice y lo que
+  escribió sigue ahí.
+- Dado quien venía de un aviso, cuando entra con el código, entonces vuelve a ese
+  aviso a seguir postulando.
+- Dado quien abre Talento dentro de otra aplicación, entonces puede entrar con su
+  correo sin salir de ella.
+- Dado alguien del equipo de Coddvisor, cuando entra con un código, entonces no
+  ve el panel.
+- Dado una persona olvidada, entonces no queda su correo en ningún código.
+- Dado el correo que se envía, entonces no lleva nombres, enlaces ni imágenes que
+  cuenten quién lo abrió, y el asunto no lleva el código.
+
+## RF-TAL-56 Cambiar qué puede cada rol desde el panel
 
 Ola: 5
 
@@ -2914,7 +2987,7 @@ permiso. Un permiso se mueve solo si existe su pantalla. Ver el equipo muestra e
 nombre, el rol y la última vez de cada persona, sin su correo, el historial ni lo
 que leyó. Mientras no exista la confirmación de la app (RF-NEG-15), como en
 RF-TAL-52, la tabla se ve y nadie la cambia. Cada cambio queda anotado con quién, qué rol, qué
-permiso y cuándo. (Escrito el 23-dic-2026 con R47, aprobado por FA ese día.)
+permiso y cuándo. (Escrito el 23-dic-2026 con R48, aprobado por FA ese día.)
 
 **De fábrica.** Cada rol puede lo mismo que antes de esta regla: solo cifras ve las
 cifras; revisa, además, revisa avisos y ve los negocios; administra, todo. Lo

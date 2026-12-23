@@ -1,8 +1,8 @@
-# R47 Qué puede cada rol se cambia desde el panel
+# R48 Qué puede cada rol se cambia desde el panel
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-55, RF-TAL-16, RF-TAL-25, RF-TAL-52, RNF-USA-01, EX-04
+Cumple: RF-TAL-56, RF-TAL-16, RF-TAL-25, RF-TAL-52, RNF-USA-01, EX-04
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -128,7 +128,7 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 
 ## Lo que cumple
 
-- **RF-TAL-55** (nuevo): cambiar desde el panel lo que ve y revisa cada rol. Entra a
+- **RF-TAL-56** (nuevo): cambiar desde el panel lo que ve y revisa cada rol. Entra a
   la ola 5, que está abierta: lo aprueba un administrador del repositorio y suma a
   la estimación de la ola.
 - **RF-TAL-25:** los tres roles siguen, y de fábrica cada uno puede lo mismo que
@@ -165,7 +165,7 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 - Quien revisa o solo ve cifras no recibe esta pantalla, ni pidiéndola al servidor.
 - El día que se publica, cada persona del equipo ve lo mismo que el día anterior.
 - Cada cambio aparece en el historial con quién, qué y cuándo.
-- Cada caso de RF-TAL-55 tiene su prueba, que corrió y pasó.
+- Cada caso de RF-TAL-56 tiene su prueba, que corrió y pasó.
 - La pantalla sigue la maqueta en el celular y en la computadora.
 
 ## Dudas
@@ -187,7 +187,7 @@ Ninguna.
     un error no se podía deshacer desde la pantalla. FA, 2026-12-23.
   - ¿Qué ve de cada persona quien tiene el permiso «Ver el equipo»? Su nombre, su rol y
     su última vez. El correo queda para quien administra. FA, 2026-12-23. La
-    especificación decía una cosa y RF-TAL-55 otra.
+    especificación decía una cosa y RF-TAL-56 otra.
 - No se preguntó: ya lo responde otra regla o el código.
   - «Revisar avisos» incluye los mensajes de «Escríbanos», que entraron a la misma cola
     con R39.
@@ -197,3 +197,5 @@ Ninguna.
     y «Solo cifras» habría salido en la tabla sin ningún permiso.
   - «Preparar la base de Talento» no puede quedar frenado por una casilla. Se halló
     leyendo `aplicaciones/servidor/src/preparar-talento.ts`.
+- La ronda se llamó R47 y su requerimiento RF-TAL-55 por unas horas: «Entrar con el
+  correo y un código» entró antes a `main` con esos números.
