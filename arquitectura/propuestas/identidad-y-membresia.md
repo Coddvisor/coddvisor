@@ -406,6 +406,11 @@ Decisión del fundador del 26 de noviembre de 2026. Condiciones:
 
 ### 8 ter. Libre para trabajar, candado en lo grave
 
+> **Nota del 23-dic-2026.** Cómo se estrena, se confirma y se recupera la app en el
+> monorepo nuevo lo dice
+> `../funciones/2026-12-23-estrenar-el-segundo-paso/`: volver a probar quién es, un
+> aviso y 48 horas de espera (aquí se había pensado en 72).
+
 > **Nota del 28-nov-2026, decisión del fundador: opción A, en dos fases.**
 > Pedir la app de códigos para entrar frenaba al dueño nuevo justo cuando abre
 > su negocio, y lo que de verdad hay que cuidar es quién manda en él. Esta

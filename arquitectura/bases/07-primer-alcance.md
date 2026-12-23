@@ -131,24 +131,27 @@ partido en tareas de unos 30 minutos. Para cerrarla falta esto:
 | Lo de la ola 0 en planes de otras olas: R9 (20), el asiento básico en «Gastos y compras» (4: T4, T5, T15 y T17) y la caja con que nace la sede en «Abrir y cerrar la caja» (2: T8 y T9) | 26 | En R9, sus tareas sin marcar que nombran un código de la ola 0 (HAB-01, HAB-06, la base real y la copia). En los otros dos, las que nombran RF-CON-01 y RF-NEG-03 |
 | Lo que todavía no tiene tareas: el catálogo y su carga por hoja de cálculo (2 funciones), «La web arranca» (1), la clave de caja y los aparatos (1), el acceso de soporte (1), el RUC y su régimen (1), y media función para cada uno de estos: el stock, HAB-03 y las reglas del taller que no tienen prueba | 218 | 7,5 funciones a 29 tareas, el promedio de las 9 funciones que tenían tareas antes de estas dos: «Acceso entre sistemas» (21), «Semana del negocio» (32), «Gastos y compras» (35), «La app arranca» (31), «Medios de cobro» (22), «Primeros pasos y avisos» (33), «Abrir y cerrar la caja» (40), «Entrar con Google» (32) y «La web se publica sola» (15), 261 en total |
 | Lo de la ola 0 en R21, la apertura de Talento: las tareas de su primera entrega que nombran RNF-PRI-06, RNF-PRI-03 o RNF-PRO-05 (T1 a T9, T11 a T15, T53, T59, T61, T64, T68, T70 a T72 y T76) | 23 | Como en R9: sus tareas sin marcar que nombran un código de la ola 0. Se suman el 21-dic-2026, cuando entra RNF-PRI-06 |
-| Estrenar y recuperar el segundo paso (RF-NEG-15), que todavía no tiene tareas | 29 | Una función, al promedio de la fila «Lo que todavía no tiene tareas». Se suma el 23-dic-2026 |
-| **Total** | **428** | |
+| «Estrenar el segundo paso» (RF-NEG-15), su primera entrega | 64 | Las de su plan, del 23-dic-2026 |
+| **Total** | **463** | |
 
 Los supuestos son los del cálculo de la ola 1, que siguen abajo: 4 personas de lunes
 a sábado, libres solo el 25-dic y el 1-ene, y 4 jornadas por día hábil. El ritmo se
 midió: del 8 al 12-dic-2026, el equipo marcó 130 tareas hechas en `main`, 26 por día
-hábil, unas 6,5 por jornada. Con ese ritmo, 428 tareas son unas 66 jornadas, y los
+hábil, unas 6,5 por jornada. Con ese ritmo, 463 tareas son unas 71 jornadas, y los
 días se cuentan desde el lunes 14-dic:
 
-- si todo el equipo trabajara solo en la ola 0, son 17 días hábiles, y queda
-  completa el lunes 4-ene-2027;
+- si todo el equipo trabajara solo en la ola 0, son 18 días hábiles, y queda
+  completa el martes 5-ene-2027;
 - si la ola 0 recibe la mitad, porque el mismo equipo sigue con Talento (ola 5)
-  y con los habilitadores de la ola 1, y ocho funciones todavía pasan por sus
-  fases antes del código, son 33 días hábiles: el viernes 22-ene-2027.
+  y con los habilitadores de la ola 1, y siete funciones todavía pasan por sus
+  fases antes del código, son 36 días hábiles: el martes 26-ene-2027.
 
 (Cambio del 23-dic-2026: entra RF-NEG-15, a aprobar en su solicitud, con 29 tareas
 estimadas y una función más por planear. Antes eran 399 tareas, unas 61 jornadas:
 del sábado 2-ene-2027 al miércoles 20-ene-2027.)
+(Cambio del 23-dic-2026, el mismo día: RF-NEG-15 ya tiene plan, con 64 tareas en vez
+de las 29 estimadas. Antes eran 428, unas 66 jornadas: del lunes 4-ene-2027 al viernes
+22-ene-2027.)
 
 (Cambio del 21-dic-2026, al planear R21: entra RNF-PRI-06, el inventario de
 datos personales al día, y se suman las 23 tareas de R21 que nombran un código

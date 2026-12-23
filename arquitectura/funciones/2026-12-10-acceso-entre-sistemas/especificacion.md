@@ -126,3 +126,7 @@ Ninguna.
   equipo la hace esa ronda, así que T12 ya no la incluye. El rol de administrar se
   puede dar allá por invitación; por un pedido sigue sin poder darse. T15 vacía
   también lo que esa ronda anota. FA, 2026-12-23 (modo cambio).
+- ¿Qué cambia con «Estrenar el segundo paso»
+  (`../2026-12-23-estrenar-el-segundo-paso/`)? Quien no tiene app la prepara y da su
+  primer código antes de aceptar, en la misma pantalla, y entra cuando otra persona la
+  confirma. Vale para T16 a T19 y T21. FA, 2026-12-23 (modo cambio).

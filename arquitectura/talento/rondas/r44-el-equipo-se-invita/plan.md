@@ -127,7 +127,7 @@ cuenta, y no podría entrar a leerlo.
 | S1 | La base y el primer administrador | Un administrador del repositorio nombra a quien administra |
 | S2 | El correo y las rutas | Nada a la vista: se prueba sola |
 | S3 | Las pantallas | La lista, el historial y corregir nombres. Quitar sirve para quien entró por un pedido: hoy todos son del piso, que no se mueve desde aquí |
-| S4 | Encender | Invitar, cambiar roles y devolver el acceso. Espera la primera entrega de «Estrenar el segundo paso» en `main` |
+| S4 | Encender | Invitar, cambiar roles y devolver el acceso. Espera las solicitudes 1 a 5 de «Estrenar el segundo paso» en `main` |
 
 ## Pruebas
 

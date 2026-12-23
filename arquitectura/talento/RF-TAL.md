@@ -1168,7 +1168,9 @@ vaciar, no toda la historia, y un aviso que se vuelve a publicar se vacía otra
 vez cuando termina. (Cambio del 9-dic-2026, R10: antes, la postulación vaciada
 seguía activa y contaba, y cada vuelta releía todos los avisos terminados.) También vacía qué cuenta
 hizo un pedido de RF-TAL-38 resuelto hace más días que los de la política.
-(Cambio del 20-dic-2026, R27, a aprobar por la fundadora.) Si la persona está
+(Cambio del 20-dic-2026, R27, a aprobar por la fundadora.) Y, 2 años después de
+quitarse una app de códigos, quién la tuvo, quién la confirmó y quién resolvió su
+caso (RF-NEG-15). (Cambio del 23-dic-2026, aprobado por FA.) Si la persona está
 haciendo algo en ese momento, el trabajo la salta y la toma en la vuelta
 siguiente. Correrlo dos veces, o dos a la vez, no vacía nada dos veces.
 
@@ -1419,7 +1421,9 @@ es un dato con fecha, y nunca a un rol que se da por un pedido. (Cambio del
 sistema.) Hay además una parte «reclamos de un RUC»: la cola de pedidos de
 RF-TAL-38 y la facultad de pasar un negocio. De fábrica la tiene solo el rol de
 administrar; dársela a otro rol es un dato con fecha, y nunca a un rol que se
-da por un pedido. El rol de revisar no la tiene. (Cambio del 20-dic-2026,
+da por un pedido. El rol de revisar no la tiene. Y una parte «apps»: confirmar la
+app de códigos de otra persona del equipo y resolver un caso (RF-NEG-15), también
+solo de administrar. (Cambio del 23-dic-2026, aprobado por FA.) (Cambio del 20-dic-2026,
 R27, a aprobar por la fundadora: antes, lo que el panel mostraba a quien revisa
 eran RF-TAL-06, 14 y 17, y ninguna parte decidía quién se queda con un negocio.) El panel lo muestra: cada
 persona, su rol y su última vez. Cada lectura que nombra a un negocio o a una

@@ -364,3 +364,18 @@ computadora que ella dejó abierta.
   entera solo cuando entra. FA, 2026-12-23.
 - R44 de Talento (`../../talento/rondas/r44-el-equipo-se-invita/`) espera la primera entrega para
   encender las invitaciones del equipo, y usa la confirmación del punto 5.
+- Al planear, el 23-dic-2026, se halló y se resolvió así:
+  - «Una app de antes sigue valiendo» solo si su cuenta ya daba accesos ese día. Si no, espera
+    desde que pueda darlos, como cualquiera.
+  - A quien no da accesos (quien revisa avisos o busca trabajo) la espera no le pone una fecha:
+    puede cambiar de celular sin pedir ayuda.
+  - «La primera la confirma el flujo» vale para todas mientras nadie administre el equipo desde el
+    panel, que es lo que pasa hoy.
+  - «Cambié o perdí mi celular» durante la espera quita la app, pero no cuenta para la alarma.
+  - La sesión nueva conserva el negocio que estaba abierto.
+  - Al olvidar una cuenta entera no quedan invitaciones en pausa que cancelar: quien invitó en un
+    negocio es su integrante, y esa cuenta no se olvida.
+  - El mensaje de qué hacer después de «No fui yo» se queda 7 días, o hasta preparar otra app.
+- ¿Cuánto espera R44 para encender? Las cinco primeras solicitudes del plan, no las siete. FA,
+  2026-12-23.
+- ¿Por dónde suena la alarma del equipo? Por la revisión de cada día. FA, 2026-12-23.

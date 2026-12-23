@@ -392,7 +392,9 @@ escribe, y quien lo administra lo acepta o lo rechaza. Si lo acepta, elige el
 rol que ese sistema da: el rol del origen solo informa y no viaja. La persona
 también tiene que aceptar. Aceptar pide el segundo paso. Un acceso que se
 consiguió por un pedido no sirve para pedir accesos a un tercer sistema, sin
-excepciones. La persona da el segundo paso al aceptar si ya tiene su app. Hay
+excepciones. La persona da el segundo paso al aceptar; si no tiene su app, la
+prepara antes, en la misma pantalla, y entra cuando otra persona la confirma
+(RF-NEG-15). (Cambio del 23-dic-2026: antes la anotaba al aceptar.) Hay
 un tope de pedidos por día. Cada pedido y cada decisión quedan anotados, con
 quién y cuándo. Cada persona del equipo ve en un solo lugar a qué sistemas
 entra y con qué rol, y quien administra puede suspender todos sus accesos de
@@ -420,7 +422,7 @@ del equipo; esos números los cambia un administrador del repositorio.
   haber dado el segundo paso, entonces no se acepta.
 - Dado un pedido que el administrador del destino aceptó, cuando la persona no
   lo ha aceptado, entonces todavía no entra.
-- Dada una persona que ya usa su app de códigos, cuando acepta un pedido sin dar el código, entonces no se acepta; si no la tiene, la anota al aceptar.
+- Dada una persona que ya usa su app de códigos, cuando acepta un pedido sin dar el código, entonces no se acepta; si no la tiene, tampoco, hasta que la prepare y dé su primer código.
 - Dado un pedido que venció, cuando se pide de nuevo, entonces se acepta de inmediato como pedido nuevo.
 - Dado un pedido para una persona sin acceso en el origen, cuando se envía, entonces no se acepta.
 - Dado un pedido, cuando se elige un rol que el destino no ofrece por pedido, entonces no se acepta.
