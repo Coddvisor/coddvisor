@@ -1,6 +1,7 @@
 // Registre su negocio como lo hace quien nunca lo hizo (R36, T12): en el teléfono, con el teclado abierto, dejando
 // datos sin llenar y con un RUC que ya tiene negocio (RF-TAL-02). La vista previa sigue lo que escribe y dice lo
-// mismo que dirá el aviso (RF-TAL-07). Cómo se arma la pantalla lo mide cinco-pantallas.e2e.ts.
+// mismo que dirá el aviso (RF-TAL-07). Lo escrito no se pierde cuando la conexión falla, y si se pierde la
+// respuesta no afirma lo que no sabe. Cómo se arma la pantalla lo mide cinco-pantallas.e2e.ts.
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
@@ -18,8 +19,19 @@ const enviar = (page: Page) =>
   page.getByRole("button", { name: texto("talento.abrir.enviar"), exact: true });
 const vista = (page: Page) =>
   page.getByRole("complementary", { name: texto("talento.abrir.vista") });
+const mensaje = (page: Page) => page.getByRole("alert");
+const suNegocio = (page: Page) =>
+  page.getByRole("region", { name: texto("talento.cuenta.su_negocio") });
 const sinLlenar = (page: Page) =>
   page.getByText(texto("talento.abrir.errores.obligatorio"), { exact: true });
+
+/** Lo que toda dueña escribe, salvo el nombre de su local, que ya viene puesto. */
+async function llenar(page: Page, ruc: string, nombre: string) {
+  await campo(page, "ruc").fill(ruc);
+  await campo(page, "razon_social").fill(nombre);
+  await campo(page, "direccion").fill("Calle de Prueba 123");
+  await campo(page, "distrito").fill("Comas");
+}
 
 /** Que lo enfocado se vea entero: ni la cabecera ni la barra de abajo lo tapan. */
 async function seVeLoEnfocado(page: Page, que: string) {
@@ -88,9 +100,7 @@ test("RF-TAL-02, RF-TAL-07, EX-04, EX-18: en el teléfono y solo con el teclado,
   await seVeLoEnfocado(page, "el botón");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/cuenta$/);
-  await expect(
-    page.getByRole("region", { name: texto("talento.cuenta.su_negocio") }),
-  ).toContainText(NOMBRE);
+  await expect(suNegocio(page)).toContainText(NOMBRE);
 });
 
 test("RF-TAL-02: un RUC que ya tiene negocio no registra otro, lo dice y conserva lo escrito", async ({
@@ -100,10 +110,7 @@ test("RF-TAL-02: un RUC que ya tiene negocio no registra otro, lo dice y conserv
   const ruc = rucDePrueba();
   async function registrar(p: Page, nombre: string) {
     await p.goto("/abrir-negocio");
-    await campo(p, "ruc").fill(ruc);
-    await campo(p, "razon_social").fill(nombre);
-    await campo(p, "direccion").fill("Calle de Prueba 123");
-    await campo(p, "distrito").fill("Comas");
+    await llenar(p, ruc, nombre);
     await enviar(p).click();
   }
   const otra = await browser.newContext({ locale: "es-PE" });
@@ -115,15 +122,89 @@ test("RF-TAL-02: un RUC que ya tiene negocio no registra otro, lo dice y conserv
 
   await entrarComo(page, perfilDe(PERSONAS.registroRepetido));
   await registrar(page, "Otra Bodega de Prueba");
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(mensaje(page)).toContainText(
     texto("identidad.errores.identificador_con_otro_negocio"),
   );
   await expect(page).toHaveURL(/\/abrir-negocio$/);
   await expect(campo(page, "ruc")).toHaveValue(ruc);
   await expect(vista(page)).toContainText("Otra Bodega de Prueba");
+  // Al escribir otro RUC, el mensaje se va: no dice que el nuevo también está tomado.
+  await campo(page, "ruc").fill(rucDePrueba());
+  await expect(mensaje(page)).toHaveCount(0);
   // Y no quedó ningún negocio a medias en su cuenta.
   await page.goto("/cuenta");
   await expect(
     page.getByRole("region", { name: texto("talento.cuenta.sin_negocio_titulo") }),
   ).toBeVisible();
+});
+
+test("RF-TAL-02, RF-TAL-19: abierto por segunda vez, lo escrito sigue ahí aunque la conexión falle mientras lo llena", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroOtraVez));
+  const registrar = page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") });
+  await registrar.click();
+  await expect(campo(page, "ruc")).toBeVisible();
+  await page.getByRole("link", { name: texto("talento.abrir.volver") }).click();
+  await expect(registrar).toBeVisible();
+
+  // Desde aquí, lo que se vuelva a leer de su cuenta tarda y falla.
+  let fallar = () => {};
+  const falla = new Promise<void>((listo) => {
+    fallar = listo;
+  });
+  await page.route("**/api/cuenta", async (ruta) => {
+    await falla;
+    await ruta.abort();
+  });
+  await registrar.click();
+  await campo(page, "ruc").fill(rucDePrueba());
+  fallar();
+  for (const [clave, valor] of [
+    ["razon_social", NOMBRE],
+    ["direccion", "Calle de Prueba 123"],
+    ["distrito", "Comas"],
+  ] as const)
+    await campo(page, clave).fill(valor);
+  await expect(vista(page)).toContainText(NOMBRE);
+
+  // Y con la conexión de vuelta, lo registra.
+  await page.unroute("**/api/cuenta");
+  await enviar(page).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await expect(suNegocio(page)).toContainText(NOMBRE);
+});
+
+test("RF-TAL-02: si la respuesta se pierde, no afirma que no se registró, y lo que se cambia después no se ignora en silencio", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroSinRespuesta));
+  await page.goto("/abrir-negocio");
+  await llenar(page, rucDePrueba(), NOMBRE);
+
+  // El pedido llega y su respuesta no, dos veces.
+  const intentos: string[] = [];
+  await page.route("**/api/negocios", async (ruta) => {
+    intentos.push((ruta.request().postDataJSON() as { opId: string }).opId);
+    if (intentos.length > 2) return ruta.fallback();
+    await ruta.fetch();
+    await ruta.abort();
+  });
+  for (const cuantos of [1, 2]) {
+    await enviar(page).click();
+    await expect.poll(() => intentos.length).toBe(cuantos);
+    await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.sin_red"));
+  }
+  expect(texto("talento.abrir.errores.sin_red")).toContain("no sabemos si su negocio se registró");
+  // Lo mismo, otra vez, es el mismo intento: el servidor no abre otro negocio.
+  expect(intentos[1]).toBe(intentos[0]);
+
+  // Con el nombre cambiado es otro intento, y el servidor dice que ese RUC ya está registrado.
+  await campo(page, "razon_social").fill("Bodega con Otro Nombre");
+  await expect(mensaje(page)).toHaveCount(0);
+  await enviar(page).click();
+  await expect(mensaje(page)).toHaveText(texto("identidad.errores.identificador_con_otro_negocio"));
+  expect(intentos[2]).not.toBe(intentos[0]);
+  await page.goto("/cuenta");
+  await expect(suNegocio(page)).toContainText(NOMBRE);
 });

@@ -2,9 +2,10 @@
 // el RUC primero, porque lo tiene a la mano, y su primer local, con su dirección
 // y su distrito por nombre. Al lado, y en el teléfono antes del botón, cómo lo
 // verá quien busca trabajo, que cambia al escribir. La zona horaria no se
-// pregunta: es la del país, y solo se elige si el país tiene varias. El op_id
-// nace con el formulario: si la persona reintenta, el servidor devuelve el mismo
-// negocio y no abre otro.
+// pregunta: es la del país, y solo se elige si el país tiene varias. Si la
+// respuesta se pierde, no se sabe si quedó registrado y así se dice. Reintentar
+// lo mismo devuelve ese negocio; con algo cambiado es otro intento, y el
+// servidor dice si ese RUC ya tiene uno.
 import type { AbrirNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -27,7 +28,7 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useMemo, useState } from "react";
-import { pedir } from "../cliente.ts";
+import { operar, quedoSinSaberse } from "../cliente.ts";
 import { Cargando } from "../estados.tsx";
 import { esRucDePersona, paisDelCatalogo, prefijoDeEmpresa, zonas } from "../pais.ts";
 import { cuentaOEntrar } from "./cuenta.tsx";
@@ -86,7 +87,6 @@ function VistaPrevia({ ruc = "", razonSocial, distrito }: PorCampo) {
 
 function Abrir() {
   const router = useRouter();
-  const [opId] = useState(() => crypto.randomUUID());
   const { elegida, opciones } = useMemo(zonas, []);
   // El error de cada campo sale junto a él, también el que el servidor da para el RUC (R29); el resto, abajo.
   const [errores, setErrores] = useState<PorCampo>({});
@@ -94,11 +94,12 @@ function Abrir() {
   const [enviando, setEnviando] = useState(false);
   const [escrito, setEscrito] = useState<PorCampo>({});
 
-  /** La vista previa sigue lo escrito, y el campo que se corrige deja de estar marcado. */
+  /** La vista previa sigue lo escrito, y lo que se corrige deja de decirse: el error de su campo y el de abajo. */
   function alEscribir(e: FormEvent<HTMLFormElement>) {
     const { name, value } = e.target as HTMLInputElement;
     setEscrito((antes) => ({ ...antes, [name]: value.trim() }));
     setErrores((antes) => ({ ...antes, [name]: undefined }));
+    setError(null);
   }
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
@@ -113,8 +114,7 @@ function Abrir() {
     setErrores(Object.fromEntries(vacios.map((c) => [c, OBLIGATORIO])));
     setError(null);
     if (vacios.length > 0) return;
-    const pedido: AbrirNegocio = {
-      opId,
+    const cuerpo: Omit<AbrirNegocio, "opId"> = {
       nombre: valor("razonSocial"),
       empresa: { identificadorTributario: valor("ruc"), paisCodigo: paisDelCatalogo() },
       local: {
@@ -125,7 +125,7 @@ function Abrir() {
       },
     };
     setEnviando(true);
-    const r = await pedir("/api/negocios", { metodo: "POST", cuerpo: pedido });
+    const r = await operar("abrir-negocio", "/api/negocios", { cuerpo });
     if (r.ok) {
       await router.invalidate();
       await router.navigate({ to: "/cuenta" });
@@ -135,7 +135,7 @@ function Abrir() {
     if (r.estado === 401) await router.navigate({ to: "/entrar" });
     // El servidor revisó el RUC y no pasó: el error va junto al campo, para que la persona lo corrija sin buscar.
     else if (r.estado === 422 && r.detalle?.includes("ruc")) setErrores({ ruc: r.clave });
-    else setError(r.estado === 0 ? "talento.abrir.errores.sin_red" : r.clave);
+    else setError(quedoSinSaberse(r) ? "talento.abrir.errores.sin_red" : r.clave);
   }
 
   /** Lo que todo campo lleva: su rótulo, su ayuda y su error. */
@@ -236,6 +236,9 @@ export const abrirNegocio = createRoute({
   path: "/abrir-negocio",
   staticData: DATOS,
   loader: () => cuentaOEntrar(),
+  // Se lee una vez: volver a leer por detrás y que falle cambiaría el formulario, con lo escrito, por el error. La
+  // sesión se comprueba igual al enviar.
+  staleTime: Number.POSITIVE_INFINITY,
   component: Abrir,
   pendingComponent: () => (
     <>
