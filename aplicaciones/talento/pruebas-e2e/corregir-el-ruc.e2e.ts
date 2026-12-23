@@ -46,6 +46,7 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await page.getByLabel(texto("talento.abrir.razon_social")).fill("Bodega Santa Rosa");
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
   await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
+  const anchoAlRegistrar = (await page.getByLabel(texto("talento.abrir.ruc")).boundingBox())?.width;
   await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
 
@@ -84,6 +85,8 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await revisar(page, "corregir el RUC");
   const bueno = rucDePrueba();
   const campo = page.getByLabel(texto("talento.corregir_ruc.campo"));
+  // El mismo dato, del mismo largo que al registrar (EX-08, EX-17).
+  expect((await campo.boundingBox())?.width).toBe(anchoAlRegistrar);
   await campo.fill(`${bueno.slice(0, 10)}${(Number(bueno[10]) + 1) % 10}`);
   await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
   await expect(page.getByText(texto("identidad.errores.ruc_mal_escrito"))).toBeVisible();

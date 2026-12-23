@@ -328,6 +328,7 @@ export function Corregir({ actual }: { readonly actual: string }) {
           }
           inputMode="numeric"
           autoComplete="off"
+          medida="identificador"
           maxLength={40}
           onChange={() => {
             setFalta(false);
