@@ -771,7 +771,7 @@ create table control.reporte_contado_de_cuenta (
   actualizado_por uuid,  -- Siempre vacío: se vacía como el sistema. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  op_id uuid  -- El número de la operación, que manda el cliente, para no contar otra vez el mismo pedido. No se vacía con la cuenta: repetido después de vaciarla (al olvidar a la persona, o a los dos días) es CV051 (RF-TAL-16). Vacío en lo anotado antes de 20270114140000.
+  op_id uuid  -- El número de la operación, que manda el cliente, para no contar otra vez el mismo pedido. No se vacía con la cuenta: repetido después de vaciarla (al olvidar a la persona, o a los dos días) es CV051 (RF-TAL-16). Vacío en lo anotado antes de 20270115190000.
 );
 -- regla reporte_contado_de_cuenta_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla reporte_contado_de_cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))

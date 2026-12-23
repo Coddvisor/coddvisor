@@ -11,6 +11,10 @@
 // Lo que hace Dependabot con un grupo y con una regla de «ignore» se leyó en
 // su código (dependabot-core, el 23-dic-2026: DependencyGroup#contains?,
 // WildcardMatcher y Config::IgnoreCondition) y en su registro del 22-dic-2026.
+// Qué archivos trae de las carpetas de arriba y cómo compara «exclude-paths»
+// también se leyó en su código, el 23-dic-2026, en la versión que corrió ese
+// día (la 1dfbdccd: NpmAndYarn::FileFetcher, FileParser, FileUpdater y
+// FileFiltering), y en sus registros del 3 al 23-dic-2026.
 
 /** Un valor de YAML: un texto, una lista o un mapa. Los números se quedan como texto. */
 export type Valor = string | Valor[] | { [clave: string]: Valor };
@@ -407,12 +411,14 @@ export interface ReglaDeIgnore {
   readonly versiones: readonly string[] | null;
 }
 
-/** Una entrada de «updates»: de qué ecosistema y carpetas, cuánto espera, y sus grupos y sus reglas. */
+/** Una entrada de «updates»: de qué ecosistema y carpetas, cuánto espera, qué deja fuera, y sus grupos y sus reglas. */
 export interface Entrada {
   readonly ecosistema: string;
   readonly carpetas: readonly string[];
   /** Los días que espera una versión nueva antes de proponerse («cooldown», «default-days»), o null si no dice. */
   readonly dias: number | null;
+  /** Los patrones de los archivos que deja fuera al buscar («exclude-paths»), como están escritos, o null si no dice. */
+  readonly rutasFuera: readonly string[] | null;
   readonly grupos: readonly Grupo[];
   readonly ignore: readonly ReglaDeIgnore[];
 }
@@ -423,12 +429,14 @@ const DEPENDABOT = ".github/dependabot.yml";
  * Las claves que estas pruebas conocen en una entrada. Otras que Dependabot
  * acepta cambian lo que llega («allow», «open-pull-requests-limit»,
  * «versioning-strategy»): con una de esas, el lector falla, y quien la suma
- * decide aquí qué se revisa de ella.
+ * decide aquí qué se revisa de ella. De «exclude-paths» se revisa lo que dice
+ * faltasDeRutasFuera.
  */
 const CLAVES_DE_UNA_ENTRADA = [
   "package-ecosystem",
   "directory",
   "directories",
+  "exclude-paths",
   "schedule",
   "cooldown",
   "groups",
@@ -442,11 +450,11 @@ const CLAVES_DENTRO_DE: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * Las entradas de .github/dependabot.yml, con sus grupos y sus reglas de
- * «ignore». Falla si el archivo, una entrada, su horario, su espera, un grupo
- * o una regla usa una clave que estas pruebas no conocen: una clave nueva
- * cambia lo que hace Dependabot, y alguien tiene que decidir qué revisan de
- * ella.
+ * Las entradas de .github/dependabot.yml, con lo que cada una deja fuera, sus
+ * grupos y sus reglas de «ignore». Falla si el archivo, una entrada, su
+ * horario, su espera, un grupo o una regla usa una clave que estas pruebas no
+ * conocen: una clave nueva cambia lo que hace Dependabot, y alguien tiene que
+ * decidir qué revisan de ella.
  */
 export function leerDependabot(texto: string): Entrada[] {
   const raiz = leerYaml(texto, DEPENDABOT);
@@ -482,6 +490,7 @@ export function leerDependabot(texto: string): Entrada[] {
       ecosistema,
       carpetas,
       dias: espera === undefined ? null : Number(espera),
+      rutasFuera: textos(entrada, "exclude-paths", donde),
       grupos: Object.entries(grupos).map(([nombre, grupo]) => {
         const aqui = `${donde}, grupo «${nombre}»`;
         if (!esMapa(grupo)) throw new Error(`${aqui}: no es un mapa.`);
@@ -600,6 +609,164 @@ export function faltasDeIgnore(
       if (subida !== "patch" && !subidas.includes(subida))
         faltas.push(`${paquete}: una regla frena «${subida}», y no hace falta`);
     }
+  }
+  return faltas;
+}
+
+/** El candado de pnpm y el archivo de su monorepo, donde vive el catálogo. */
+const CANDADO_DE_PNPM = "pnpm-lock.yaml";
+const MONOREPO_DE_PNPM = "pnpm-workspace.yaml";
+const CANDADO_DE_NPM = "package-lock.json";
+
+/**
+ * Los archivos de una carpeta sin los que Dependabot no la actualiza bien: su
+ * package.json y su candado, de npm o de pnpm, y pnpm-workspace.yaml si es la
+ * raíz de un monorepo de pnpm.
+ */
+export const PROPIOS = ["package.json", CANDADO_DE_NPM, CANDADO_DE_PNPM, MONOREPO_DE_PNPM] as const;
+
+/** Los tramos de una carpeta escrita como en Dependabot: «/sistema/herramientas» da sistema y herramientas; «/», ninguno. */
+const tramosDe = (carpeta: string): string[] => carpeta.split("/").filter((tramo) => tramo !== "");
+
+/**
+ * Los archivos de pnpm que Dependabot trae de las carpetas de arriba al mirar
+ * una carpeta que no es de pnpm, con el nombre que les da:
+ * «../pnpm-lock.yaml». «hay» dice si el repositorio guarda una ruta, escrita
+ * desde la raíz («sistema/package.json»).
+ *
+ * Si la carpeta no tiene pnpm-lock.yaml, Dependabot lo busca hacia arriba y se
+ * queda con el más cercano. Si lo encuentra, cree que la carpeta es de pnpm y
+ * trae también pnpm-workspace.yaml, el de la carpeta o el más cercano de
+ * arriba. Con él llega su catálogo, y cree que cada paquete del catálogo es
+ * una dependencia de la carpeta. No comprueba que la carpeta sea parte de ese
+ * monorepo (dependabot-core, NpmAndYarn::FileFetcher#pnpm_lock,
+ * #pnpm_workspace_yaml y #fetch_file_from_parent_directories, y
+ * FileParser#workspace_catalog_dependencies; lo cuenta dependabot-core #16712).
+ *
+ * Esta función mira solo eso, y deja dos casos sin mirar:
+ * - No lee el package.json de la carpeta. Dependabot sí. Si su
+ *   «packageManager» dijera otro gestor («npm@…»), no traería esos archivos. Si
+ *   dijera pnpm, o lo dijera «engines», traería pnpm-workspace.yaml aunque no
+ *   hubiera un candado arriba (PackageManagerHelper#setup). Aquí se pide
+ *   dejarlos fuera igual, para no depender de un dato más.
+ * - Una carpeta con su propio candado de pnpm es de pnpm. Que Dependabot le
+ *   traiga el pnpm-workspace.yaml de arriba es lo esperado: aquí no cuenta.
+ */
+export function pnpmDeArriba(carpeta: string, hay: (ruta: string) => boolean): string[] {
+  const tramos = tramosDe(carpeta);
+  const aqui = (nombre: string) => hay([...tramos, nombre].join("/"));
+  const deArriba = (nombre: string): string | undefined => {
+    for (let sube = 1; sube <= tramos.length; sube++) {
+      if (hay([...tramos.slice(0, tramos.length - sube), nombre].join("/")))
+        return `${"../".repeat(sube)}${nombre}`;
+    }
+    return undefined;
+  };
+  const candado = aqui(CANDADO_DE_PNPM) ? undefined : deArriba(CANDADO_DE_PNPM);
+  if (candado === undefined) return [];
+  const monorepo = aqui(MONOREPO_DE_PNPM) ? undefined : deArriba(MONOREPO_DE_PNPM);
+  return monorepo === undefined ? [candado] : [candado, monorepo];
+}
+
+// La única forma de patrón que se sabe leer, como «**/pnpm-lock.yaml»: dos
+// asteriscos, una barra y un nombre de archivo, sin comodines ni carpetas.
+const EN_CUALQUIER_CARPETA = /^\*\*\/([\w.@-]+)$/;
+
+/** El nombre del archivo que deja fuera un patrón de «exclude-paths». Ante un patrón de otra forma, falla. */
+function nombreQueDejaFuera(patron: string): string {
+  const nombre = EN_CUALQUIER_CARPETA.exec(patron)?.[1];
+  if (nombre === undefined || nombre === "." || nombre === "..")
+    throw new Error(
+      `${DEPENDABOT}: el patrón «${patron}» de «exclude-paths» no se sabe leer. Las pruebas de herramientas/actualizaciones.ts conocen una sola forma, «**/nombre-del-archivo»: deja fuera el archivo con ese nombre, esté en la carpeta que esté. Escríbalo así, o enséñeles la forma nueva, con su prueba.`,
+    );
+  return nombre;
+}
+
+/**
+ * ¿El patrón de «exclude-paths» deja fuera el archivo? Se sabe leer una sola
+ * forma, la de EN_CUALQUIER_CARPETA: deja fuera el archivo que se llama así,
+ * esté en la carpeta que esté, y ningún otro. Ante otra forma, falla.
+ *
+ * Esta forma deja fuera lo mismo con las dos maneras en que compara
+ * Dependabot. Hoy compara el patrón con el nombre del archivo visto desde la
+ * carpeta de la entrada, y a uno que trajo de arriba lo llama
+ * «../pnpm-lock.yaml» (dependabot-core, NpmAndYarn::FileFetcher#fetch_files y
+ * FileFiltering.exclude_path?). En otros ecosistemas ya lo compara visto desde
+ * la raíz, «pnpm-lock.yaml» (dependabot-core #15703, para Terraform).
+ * «../pnpm-lock.yaml» y «pnpm-lock.yaml» alcanzan una sola manera cada uno, y
+ * por eso no se leen. Se probó con el Ruby de la imagen de Dependabot, el
+ * 4.0.10, el 23-dic-2026.
+ */
+export function dejaFuera(patron: string, archivo: string): boolean {
+  return archivo.split("/").at(-1) === nombreQueDejaFuera(patron);
+}
+
+/**
+ * Lo que le falta, o le sobra, a «exclude-paths» de una entrada.
+ * - **A cada carpeta de npm le deja fuera los archivos de pnpm que Dependabot
+ *   le trae de arriba** (pnpmDeArriba). Si no, Dependabot cree que los paquetes
+ *   del catálogo son dependencias de la carpeta. Lo que está solo en el
+ *   catálogo lo intenta subir desde ahí, y el trabajo termina en rojo. A lo que
+ *   está en los dos lados le sube la versión en package.json sin tocar su
+ *   candado de npm, o deja de ofrecerle arreglos. Hacen falta los dos. Con
+ *   pnpm-workspace.yaml adentro sigue viendo el catálogo. Y con solo el
+ *   candado afuera ya no falla: propondría cambiar el catálogo de la raíz desde
+ *   la carpeta, porque lo que hoy lo frena mira si hay un candado de pnpm
+ *   (FileUpdater#handle_pnpm_support_file_no_change!).
+ * - **Una carpeta sin package-lock.json no es de npm.** Si Dependabot le trae
+ *   lo de pnpm, la cree un paquete de ese monorepo. Dejarle fuera el candado no
+ *   es la salida: si es un paquete del monorepo, la cubre la entrada de su raíz.
+ * - **No deja fuera un archivo propio de una carpeta** (PROPIOS). Sin su
+ *   package.json, Dependabot se la salta o falla; sin su candado, sube las
+ *   versiones sin él. En la raíz, los archivos de pnpm son propios: ahí son el
+ *   monorepo.
+ * - **Cada patrón hace falta:** deja fuera algo que Dependabot trae de arriba.
+ *   Otro patrón cambia lo que Dependabot mira (un «.npmrc», una carpeta
+ *   entera), y aquí nadie decidió qué se revisa de él.
+ * - En una entrada que no es de npm, la clave no se sabe revisar.
+ */
+export function faltasDeRutasFuera(entrada: Entrada, hay: (ruta: string) => boolean): string[] {
+  const donde = entrada.carpetas.join(", ");
+  if (entrada.ecosistema !== "npm")
+    return entrada.rutasFuera === null
+      ? []
+      : [
+          `${entrada.ecosistema} en ${donde}: usa «exclude-paths», que estas pruebas saben revisar solo en una entrada de npm. Quítela, o enséñeles a revisarla ahí, con su prueba`,
+        ];
+  const patrones = entrada.rutasFuera ?? [];
+  // Un patrón que no se sabe leer frena aunque a la entrada no le falte nada.
+  for (const patron of patrones) nombreQueDejaFuera(patron);
+  const faltas: string[] = [];
+  const traidos: string[] = [];
+  for (const carpeta of entrada.carpetas) {
+    const aqui = (nombre: string) => hay([...tramosDe(carpeta), nombre].join("/"));
+    const deArriba = pnpmDeArriba(carpeta, hay);
+    if (deArriba.length > 0 && !aqui(CANDADO_DE_NPM)) {
+      faltas.push(
+        `${carpeta}: no guarda un package-lock.json y Dependabot le trae «${deArriba[0]}» de una carpeta de arriba: la cree un paquete de ese monorepo de pnpm. Si lo es, la cubre la entrada de su raíz: quítela de esta entrada. Si es de npm, guarde su candado`,
+      );
+    } else {
+      traidos.push(...deArriba);
+      for (const traido of deArriba) {
+        if (!patrones.some((patron) => dejaFuera(patron, traido)))
+          faltas.push(
+            `${carpeta}: falta dejar fuera «${traido}», que Dependabot trae de una carpeta de arriba: escriba «**/${traido.split("/").at(-1)}» en «exclude-paths»`,
+          );
+      }
+    }
+    for (const propio of PROPIOS.filter(aqui)) {
+      const patron = patrones.find((uno) => dejaFuera(uno, propio));
+      if (patron !== undefined)
+        faltas.push(
+          `${carpeta}: «${patron}» deja fuera su propio «${propio}», y sin él Dependabot no actualiza bien la carpeta. Quite ese patrón de esta entrada`,
+        );
+    }
+  }
+  for (const patron of patrones) {
+    if (!traidos.some((traido) => dejaFuera(patron, traido)))
+      faltas.push(
+        `${donde}: «${patron}» no hace falta: no deja fuera nada que Dependabot traiga de una carpeta de arriba. Quítelo, o enséñeles a estas pruebas qué revisar de él`,
+      );
   }
   return faltas;
 }

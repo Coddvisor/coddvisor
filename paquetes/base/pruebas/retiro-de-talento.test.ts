@@ -43,7 +43,14 @@ const CONTROL_DE_TALENTO = Object.entries(DESTINOS.control?.tablas ?? {})
 /** Lo que retiró 20270102090000_el_erp_nace_sin_talento.sql: está sellado, así que este número no cambia. */
 const RETIRADAS = 42;
 /** Las tablas de Talento que nacieron después del retiro: nunca llegaron al ERP. Una nueva se suma aquí. */
-const NACIDAS_DESPUES = ["control.mensaje_a_coddvisor", "empleo.asunto_de_mensaje"];
+const NACIDAS_DESPUES = [
+  "control.mensaje_a_coddvisor",
+  "empleo.asunto_de_mensaje",
+  // R21 (RF-TAL-34).
+  "empleo.terminos_aceptados",
+  "empleo.terminos_aceptados_por_negocio",
+  "empleo.terminos_version",
+];
 
 interface Inventario {
   esquemas: Set<string>;
@@ -330,7 +337,8 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
 
   it("lo que queda tiene las mismas filas en las dos bases: las de fábrica, y nada más", () => {
     // El registro de tablas es la única que cambia: pierde las 42 filas de lo
-    // retirado y gana una por cada tabla propia del ERP. Las de la lista cerrada
+    // retirado, no tiene las de Talento que nacieron después y gana una por
+    // cada tabla propia del ERP. Las de la lista cerrada
     // de la deriva nunca estuvieron en el ERP. Las tablas propias del ERP no
     // tienen con qué compararse: solo existen ahí, y las de alguien nacen vacías.
     assert.deepStrictEqual(sobra.conFilas, []);

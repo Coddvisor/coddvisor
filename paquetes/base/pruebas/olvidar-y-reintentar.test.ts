@@ -33,6 +33,7 @@ import {
   responder,
   sembrarTalento,
 } from "./talento.ts";
+import { paisNuevo, sembrarVersion } from "./terminos-apoyo.ts";
 
 let db: PGlite;
 let t: Equipo;
@@ -189,6 +190,12 @@ describe("RF-TAL-16: un pedido de antes de olvidar, repetido después", () => {
         datos: [op(), e2, await versionDe(e2)],
       });
       await hacer({ sql: "select empleo.bloquear_negocio($1, $2) as r", datos: [op(), p3] });
+      const pais = paisNuevo();
+      await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-30 days" });
+      await hacer({
+        sql: "select empleo.aceptar_terminos_de_persona($1, $2, 1) as r",
+        datos: [op(), pais],
+      });
     });
     // Los tipos que anotó: si una puerta nueva anota otro, esta prueba la suma.
     const tipos = await db.query<{ tipo: string }>(
@@ -199,6 +206,7 @@ describe("RF-TAL-16: un pedido de antes de olvidar, repetido después", () => {
       tipos.rows.map((f) => f.tipo),
       [
         "aceptar_entrevista",
+        "aceptar_terminos",
         "bloquear_negocio",
         "cancelar_entrevista",
         "escribir_mensaje",
@@ -239,7 +247,7 @@ describe("RF-TAL-16: un pedido de antes de olvidar, repetido después", () => {
                and p.proname not in ('anotar_operacion_de_persona', 'olvidar_persona'))
         order by 1`,
     );
-    assert.isAtLeast(puertas.rows.length, 8);
+    assert.isAtLeast(puertas.rows.length, 9);
     for (const p of puertas.rows)
       assert.isTrue(
         p.busca > 0 && p.busca < p.anota,

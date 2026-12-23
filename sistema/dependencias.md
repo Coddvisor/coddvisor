@@ -20,6 +20,12 @@ Desde el 4-dic-2026, Dependabot no propone aquí versiones mayores (ni las
 `sistema/` se va a reemplazar por el monorepo nuevo, y pasar a una mayor aquí
 es trabajo que se tira. Llegan los arreglos de la línea de esta tabla.
 
+Desde el 23-dic-2026, su entrada deja fuera el candado y el catálogo de pnpm de
+la raíz (`exclude-paths`). Sin eso, Dependabot creía que los paquetes del
+catálogo del monorepo eran de `sistema/`, y subía las versiones de aquí sin
+tocar `package-lock.json`. El porqué está en el `herramientas/LEEME.md` de la
+raíz, «Las versiones nuevas».
+
 | Librería | Versión | Para qué | Dónde corre |
 |---|---|---|---|
 | typescript | 6.0.3 | Revisa los tipos y es el motor de la guardia del código. No genera archivos: Node ejecuta el TypeScript tal cual | Solo en la revisión |
