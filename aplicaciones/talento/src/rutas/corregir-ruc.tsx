@@ -8,6 +8,7 @@ import {
   Boton,
   CampoDeTexto,
   Formulario,
+  IconoVolver,
   Parrafo,
   Tarjeta,
   Titulo,
@@ -15,7 +16,7 @@ import {
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { operar, pedir } from "../cliente.ts";
-import { EnlaceALaPagina } from "../enlaces.ts";
+import { BotonALaPagina } from "../enlaces.ts";
 import { cuentaOEntrar, negocioActivo } from "./cuenta.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -83,7 +84,9 @@ function Corregir() {
           {texto(enviando ? "talento.corregir_ruc.guardando" : "talento.corregir_ruc.guardar")}
         </Boton>
       </Formulario>
-      <EnlaceALaPagina to="/cuenta">{texto("talento.abrir.volver")}</EnlaceALaPagina>
+      <BotonALaPagina to="/cuenta" intent="discreto" icono={<IconoVolver />}>
+        {texto("talento.abrir.volver")}
+      </BotonALaPagina>
     </Tarjeta>
   );
 }
