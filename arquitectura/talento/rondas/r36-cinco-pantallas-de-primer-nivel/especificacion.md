@@ -221,3 +221,43 @@ Ninguna.
   de «Olvidar mis datos de Talento». Esta ronda cambia la maqueta a
   propósito (sección 5) y conserva la tarjeta de R35 donde esté. Quien une
   el plan confirma que las cinco pantallas dejan la maqueta del 7-dic.
+- Después de aprobar el plan, FA decidió (FA, 2026-12-22):
+  - ¿Qué dice el título del Inicio? «Encuentre gente para su negocio.», sin
+    el «cerca de su local» del lienzo: nada filtra ni avisa por cercanía.
+  - ¿Cómo se llama el campo del registro? «Nombre de su negocio», no «Razón
+    social».
+  - ¿La fila de Quienes postulan dice la opción? Sí, si el aviso tiene más de
+    una: a cuál postuló la persona. `main` ya lo hace. Deja sin efecto ese
+    punto de «Fuera de alcance».
+  - ¿Qué pasa con el panel de postular y con la página «Para negocios»? Se
+    conservan los dos. El botón de la portada del Inicio lleva a «Para
+    negocios» a quien no entró; quien ya entró sigue viendo «Ir a su cuenta».
+- Las solicitudes #660 y #665 ya están en `main` (comprobado el 23-dic-2026),
+  y con ellas T42, T44 y T69 a T72 de R12. Lo que esta especificación, el
+  plan y las tareas daban por pendiente se lee así, sin cambiar lo aprobado:
+  - **El panel de postular (T42) ya existe.** «Postular» lo abre y por dentro
+    no cambia (decisión 5 del plan). El diálogo de Reportar (T55) sí sigue
+    pendiente en R12.
+  - **«Para negocios» (T44) se hizo sin los tres pasos.** Se quedan en la
+    portada del Inicio, como el lienzo. Mudarlos ya no llega con T44
+    (decisión 8 del plan): si se quieren ahí, se piden aparte.
+  - **La ficha al lado de la lista (T70 a T72) ya existe.** La tabla de
+    Quienes postulan nace angosta cuando hay una ficha abierta al lado
+    (decisión 4 del plan). La maqueta la muestra a todo el ancho hasta que se
+    abre una postulación. T73, la entrevista en un diálogo, sigue pendiente.
+  - **La lista trae el identificador de la opción** y la pantalla lo cruza
+    con las opciones del aviso publicado. Si el aviso ya no está publicado,
+    la fila no dice la opción. El servidor no entrega nada nuevo.
+  - **S5 ya no espera** a la solicitud #665.
+- Lo que se resolvió al construir la maqueta (T3, 23-dic-2026), sin
+  preguntarlo, porque el lienzo no lo dibuja o dice otra cosa. FA lo confirma
+  al revisar la solicitud:
+  - Los títulos de la portada baja miden 48 px, el paso de la escala; el
+    lienzo usa 40, que no tiene medida con nombre.
+  - Lo que la maqueta ya tenía sigue: la búsqueda del Inicio, los bloques del
+    aviso, los ajustes de Mi cuenta, y las pestañas, las columnas y la ficha
+    de Quienes postulan. Responder a varias personas juntas sale con «Elegir
+    varias».
+  - Con más de tres opciones de pago, la tarjeta dice cuántas más hay, y en
+    la ficha la lista de opciones se desplaza para que «Postular» siga a la
+    vista. Al postular, ninguna viene elegida.
