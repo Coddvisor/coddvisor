@@ -2925,6 +2925,39 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
+  caso('R36: en Novedades, tocar la fila de la pantalla donde ya se está cierra el panel, como tocar la de otra', {}, async () => {
+    const faltas = [];
+    // Con el teclado o con el dedo: al cerrarse el panel, el foco vuelve a la campana.
+    const abrirNovedades = () => nav.evaluar(async () => {
+      const campana = document.querySelector('#app [data-accion="novedades"]');
+      campana.focus();
+      campana.click();
+      await globalThis.__ver.quieta();
+      return [...document.querySelectorAll('#capas .panel a.fila-p')].map((a) => a.hash);
+    });
+    const tocarFila = (i) => nav.evaluar(async (n) => {
+      document.querySelectorAll('#capas .panel a.fila-p')[n].click();
+      await globalThis.__ver.quieta();
+      return { capas: document.querySelectorAll('#capas > *').length, ruta: location.hash, enLaCampana: document.activeElement.dataset.accion === 'novedades' };
+    }, i);
+    for (const rol of ['persona', 'negocio']) for (const ancho of [COMPU, TELEFONO]) {
+      await abrir(rol, 'avisos', { ancho });
+      const destinos = await abrirNovedades();
+      assert.equal(destinos.length, 5, rol);
+      for (const [i, destino] of destinos.entries()) {
+        await irEnMaqueta(nav, rol, 'avisos');
+        await abrirNovedades();
+        const { enLaCampana: _, ...desdeOtra } = await tocarFila(i);
+        assert.deepEqual(desdeOtra, { capas: 0, ruta: destino }, `${rol}: desde otra pantalla`);
+        await abrirNovedades();
+        const enLaMisma = await tocarFila(i);
+        if (enLaMisma.capas) faltas.push(`${rol}, a ${ancho} px: en ${destino}, su fila deja el panel abierto`);
+        else assert.deepEqual(enLaMisma, { capas: 0, ruta: destino, enLaCampana: true }, rol);
+      }
+    }
+    return faltas;
+  });
+
   test('R36: a quien ya entró, la portada del Inicio le muestra su tarjeta al lado del saludo, sin tapar nada', async () => {
     await abrir('persona', 'avisos');
     const cajas = await nav.evaluar(() => ['.portada-cap', '.portada-cap .portada-v__texto', '.portada-cap .flota'].map((s) => {

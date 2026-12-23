@@ -712,6 +712,8 @@
       const enMenu = menu.el.contains(e.target);
       if (!enMenu || e.target.closest('a, button')) C.cerrarMenu();
     }
+    // Un enlace a la pantalla donde ya se está no cambia la dirección, y nada más cerraría el panel que lo trae.
+    if (e.target.closest('a[href^="#"]')?.hash === location.hash) C.cerrarTodo();
     const el = e.target.closest('[data-accion]');
     if (!el) return;
     const f = C.A[el.dataset.accion];
