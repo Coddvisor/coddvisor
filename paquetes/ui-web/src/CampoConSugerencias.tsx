@@ -49,6 +49,7 @@ export function CampoConSugerencias({
   const lista = useRef<HTMLDivElement>(null);
   const abierta = !cerrada && opciones.length > 0;
   const activa = abierta && marcada < opciones.length ? marcada : -1;
+  const sinNinguna = opciones.length === 0 && Boolean(resultado);
   const idLista = `${d.id}-lista`;
   const idOpcion = (i: number) => `${d.id}-opcion-${i}`;
 
@@ -148,8 +149,10 @@ export function CampoConSugerencias({
           </div>
         ) : null}
       </div>
-      <p role="status" className={abierta || cerrada || !resultado ? s.seOye() : s.seLee()}>
-        {cerrada ? null : resultado}
+      {/* Lo que se lee sigue ahí al salir del campo: si se fuera, lo de abajo subiría mientras se toca y el
+          toque caería en otro lado. */}
+      <p role="status" className={sinNinguna ? s.seLee() : s.seOye()}>
+        {abierta || sinNinguna ? resultado : null}
       </p>
       <Pie
         etiqueta={etiqueta}

@@ -1,9 +1,10 @@
 // La carga y las rutas de «Publicar un aviso» (RF-TAL-03 a 06, EX-12). Lo que se ve está en
 // editor-de-aviso.tsx, que baja aparte: lo pide solo quien publica, y así quien busca trabajo no lo descarga
 // (RF-TAL-27). Si al llegar una versión nueva ese archivo ya no está, el enrutador recarga la página una vez.
-import type { Aviso } from "@coddvisor/empleo/contratos";
+import type { Aviso, ParaPublicar } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
+import { aLoMas } from "../a-lo-mas.ts";
 import {
   abrirElQueYaSeCreo,
   enCamino,
@@ -14,12 +15,17 @@ import {
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { misPermisos, sinNegocio } from "../negocio.ts";
+import { puestosDelPais } from "../puestos/cargar.ts";
 import { raiz } from "./raiz.tsx";
 
+/** Cuánto se espera a lo que solo ayuda: las publicaciones que quedan y la lista de puestos. */
+const ESPERA_DE_LAS_AYUDAS = 2_000;
+
 async function cargar(id: string | null) {
-  const [negocio, cat] = await Promise.all([
+  const [negocio, cat, antes] = await Promise.all([
     pedir<MiNegocio>("/api/negocio"),
     catalogos(),
+    aLoMas(pedir<ParaPublicar>("/api/talento/para-publicar"), ESPERA_DE_LAS_AYUDAS),
     Editor.preload?.(),
   ]);
   if (!negocio.ok) {
@@ -27,7 +33,10 @@ async function cargar(id: string | null) {
     if (negocio.estado === 404) return sinNegocio();
     throw new Error(negocio.clave);
   }
-  const permisos = await misPermisos();
+  const [permisos, puestos] = await Promise.all([
+    misPermisos(),
+    aLoMas(puestosDelPais(negocio.datos.empresa.paisCodigo), ESPERA_DE_LAS_AYUDAS),
+  ]);
   let aviso: Aviso | null = null;
   if (id) {
     await enCamino.get(id);
@@ -40,7 +49,15 @@ async function cargar(id: string | null) {
     aviso = r.datos;
     await ponerAlDiaElBorrador(permisos.membresiaId, aviso);
   }
-  return { negocio: negocio.datos, catalogos: cat, aviso, permisos };
+  // Lo que se sabe antes de publicar y la lista de puestos ayudan: si no llegan, se publica igual.
+  return {
+    negocio: negocio.datos,
+    catalogos: cat,
+    aviso,
+    permisos,
+    puestos,
+    paraPublicar: antes?.ok ? antes.datos : null,
+  };
 }
 
 /** El editor, que baja junto con los datos de su página: al abrir ya está. */

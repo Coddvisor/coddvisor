@@ -343,4 +343,19 @@ export const PERSONAS = {
   proximaAtras: { correo: "persona-proxima-de-atras@example.com", nombre: "Persona Proxima" },
   noSigueAtras: { correo: "persona-no-sigue-de-atras@example.com", nombre: "Persona No Sigue" },
   retiradaAtras: { correo: "persona-retirada-de-atras@example.com", nombre: "Persona Retirada" },
+  // R40, RF-TAL-48, RF-TAL-03 y 05: las que arman su aviso con un puesto de la lista.
+  duenaPuestoElegido: { correo: "duena-puesto-elegido@example.com", nombre: "Dueña de Prueba" },
+  duenaPuestoTeclado: { correo: "duena-puesto-teclado@example.com", nombre: "Dueña de Prueba" },
+  duenaPuestoSuyo: { correo: "duena-puesto-suyo@example.com", nombre: "Dueña de Prueba" },
+  duenaPuestoEscrito: { correo: "duena-puesto-escrito@example.com", nombre: "Dueña de Prueba" },
+  duenaPuestoCallada: { correo: "duena-puesto-callada@example.com", nombre: "Dueña de Prueba" },
+  duenaPuestoSinLista: { correo: "duena-puesto-sin-lista@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarBajoElMinimo: {
+    correo: "duena-publicar-bajo-el-minimo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaPublicarSinCupo: {
+    correo: "duena-publicar-sin-cupo@example.com",
+    nombre: "Dueña de Prueba",
+  },
 } as const;

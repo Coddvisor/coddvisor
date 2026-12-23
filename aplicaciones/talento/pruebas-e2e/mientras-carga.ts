@@ -5,7 +5,7 @@
 //
 // La prueba retiene una lectura hasta soltarla: así mira la pantalla en ese
 // momento sin depender de lo rápida que sea la máquina.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import type { Locator, Page, Route } from "@playwright/test";
 
 /**

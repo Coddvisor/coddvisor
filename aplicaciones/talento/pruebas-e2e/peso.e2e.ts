@@ -71,6 +71,9 @@ test("RF-TAL-27: quien busca trabajo no descarga el editor de avisos, que viaja 
   const { archivos } = await jsDe(page, "/");
   await contexto.close();
   expect(archivos.filter((a) => a.includes("editor-de-aviso"))).toEqual([]);
+  // Tampoco la lista de puestos de ningún país (RF-TAL-48), que va en un archivo por país.
+  expect(archivos.filter((a) => /\/[A-Z]{2}-/.test(a))).toEqual([]);
+  expect(readdirSync("dist/assets").filter((a) => /^PE-.*\.js$/.test(a))).toHaveLength(1);
   // El editor existe aparte: si vuelve a quedar dentro del programa, esto lo dice.
   expect(readdirSync("dist/assets").filter((a) => /^editor-de-aviso-.*\.js$/.test(a))).toHaveLength(
     1,

@@ -5,7 +5,7 @@
 // Cambian los valores de las claves, no sus nombres: el código y las pruebas de otras solicitudes
 // siguen pidiendo las mismas.
 import { assert, describe, it } from "vitest";
-import { todas } from "../publico.ts";
+import { todas } from "../pruebas.ts";
 
 const t = todas();
 const frase = (clave: string): string => {

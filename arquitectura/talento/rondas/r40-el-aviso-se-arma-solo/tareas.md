@@ -60,34 +60,34 @@ pantalla.
 
 ## Solicitud 2: la maqueta y la pantalla
 
-- [ ] T14 La maqueta aprobada: buscador, frecuentes, cuántas quedan, el mínimo y
+- [x] T14 La maqueta aprobada: buscador, frecuentes, cuántas quedan, el mínimo y
   la muestra con tareas, con su prueba. Cumple: RF-TAL-48.
-  Hecho cuando: su prueba pasa y las demás de la maqueta también.
-- [ ] T15 Ordenar: el puesto, el oficio y las tareas del editor se pueden llenar
+  Hecho cuando: su prueba pasa y las demás de la maqueta también. (hecha por FA, 2026-12-23)
+- [x] T15 Ordenar: el puesto, el oficio y las tareas del editor se pueden llenar
   desde el programa, sin cambiar lo que hacen hoy. Cumple: EX-12.
-  Hecho cuando: las pruebas del editor pasan sin cambiarlas.
-- [ ] T16 Qué se llena, qué se conserva y qué se ofrece al elegir un puesto.
+  Hecho cuando: las pruebas del editor pasan sin cambiarlas. (hecha por FA, 2026-12-23)
+- [x] T16 Qué se llena, qué se conserva y qué se ofrece al elegir un puesto.
   Necesita: T6. Cumple: RF-TAL-48, EX-12.
-  Hecho cuando: unas tareas cambiadas a mano siguen al elegir otro puesto.
-- [ ] T17 El buscador y los puestos frecuentes en el primer paso; la lista baja
+  Hecho cuando: unas tareas cambiadas a mano siguen al elegir otro puesto. (hecha por FA, 2026-12-23)
+- [x] T17 El buscador y los puestos frecuentes en el primer paso; la lista baja
   aparte y, si no llega, se escribe a mano. Necesita: T7, T15, T16. Cumple:
   RF-TAL-48, RF-TAL-27.
-  Hecho cuando: «caj» y «Cajero» llenan los tres campos en el navegador.
-- [ ] T18 El oficio sin marcar en un aviso nuevo, y su error en su campo.
+  Hecho cuando: «caj» y «Cajero» llenan los tres campos en el navegador. (hecha por FA, 2026-12-23)
+- [x] T18 El oficio sin marcar en un aviso nuevo, y su error en su campo.
   Necesita: T15. Cumple: RF-TAL-48.
   Hecho cuando: un puesto escrito a mano no sigue sin oficio, y uno guardado
-  abre con el suyo.
-- [ ] T19 Cuántas publicaciones quedan, arriba, y lo que gasta y cuántos días se
+  abre con el suyo. (hecha por FA, 2026-12-23)
+- [x] T19 Cuántas publicaciones quedan, arriba, y lo que gasta y cuántos días se
   ve, en el último paso. Si la ruta falla, el editor abre igual. Necesita: T11.
   Cumple: RF-TAL-05.
-  Hecho cuando: con las 3 usadas se lee desde el principio y se puede guardar.
-- [ ] T20 Si cada opción llega al mínimo, al escribirla, y el freno al avanzar.
+  Hecho cuando: con las 3 usadas se lee desde el principio y se puede guardar. (hecha por FA, 2026-12-23)
+- [x] T20 Si cada opción llega al mínimo, al escribirla, y el freno al avanzar.
   Necesita: T12, T19. Cumple: RF-TAL-03.
   Hecho cuando: S/ 1,000 al mes por 48 horas dice el mínimo y no avanza, y
-  guardar sin publicar sí funciona.
-- [ ] T21 «Así se verá» con las tareas y la experiencia. Necesita: T15. Cumple:
+  guardar sin publicar sí funciona. (hecha por FA, 2026-12-23)
+- [x] T21 «Así se verá» con las tareas y la experiencia. Necesita: T15. Cumple:
   RF-TAL-48.
-  Hecho cuando: cambian mientras se escribe, en la computadora y en el teléfono.
+  Hecho cuando: cambian mientras se escribe, en la computadora y en el teléfono. (hecha por FA, 2026-12-23)
 - [ ] T22 Las pruebas de navegador de todos los casos, el peso, el revisor de
   pantallas, corregir y abrir la solicitud. Necesita: T14, T17, T18, T20, T21.
   Cumple: RF-TAL-48, RF-TAL-27, EX-10.
