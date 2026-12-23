@@ -10,7 +10,7 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
 
 ## Solicitud 1: empezar a entrar no escribe en la base
 
-- [ ] T1 `storeStateStrategy: "cookie"` y la cookie `__Host-` en
+- [x] T1 `storeStateStrategy: "cookie"` y la cookie `__Host-` en
   `crearAutenticacion`. Prueba primero, en Talento y en el sistema: «empezar a
   entrar, termine o no, no deja ninguna verificación en la base», con los
   atributos y el largo de la cookie. En `modulos/identidad/pruebas` se corrigen
@@ -18,26 +18,31 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
   `estados-imposibles-de-la-entrada.test.ts` (plan, «Pruebas»).
   Cumple: RF-TAL-01.
   Hecho cuando: esa prueba pasa y las demás de `modulos/identidad` también.
-- [ ] T2 La entrada usada y la vencida, sin la fila: la misma vuelta dos veces,
+  (hecha por FA, 2026-12-23)
+- [x] T2 La entrada usada y la vencida, sin la fila: la misma vuelta dos veces,
   con el navegador y con la cookie copiada, no abre otra sesión; a los 9 minutos
   se entra y a los 11 no. El caso de RF-TAL-01 sobre la verificación ya usada se
   precisa en `../../RF-TAL.md`. Necesita: T1. Cumple: RF-TAL-01.
   Hecho cuando: pasan `entrar.test.ts` y `entrar-verificacion-vencida.test.ts`
   del servidor, RF-TAL-01 dice lo mismo que la prueba, y la solicitud dice por
   qué cambió la prueba de «dos veces» (plan, decisión 2).
-- [ ] T3 Las pruebas que usaban empezar a entrar para tocar la base:
+  (hecha por FA, 2026-12-23)
+- [x] T3 Las pruebas que usaban empezar a entrar para tocar la base:
   `puerta.test.ts`, `registro-sin-datos.test.ts` y
   `motor/registro-del-motor.test.ts`. Necesita: T1. Cumple: RF-TAL-01.
   Hecho cuando: las tres pasan, con la base caída empezar a entrar responde
   bien, y el registro sigue sin el código de PKCE ni el `state`.
-- [ ] T4 Un secreto cambiado a mitad de entrar vuelve a la entrada sin sesión y
+  (hecha por FA, 2026-12-23)
+- [x] T4 Un secreto cambiado a mitad de entrar vuelve a la entrada sin sesión y
   no cuenta como «Google falló»: `state_invalid` en `SIN_ENTRADA`. Necesita: T1.
   Cumple: RF-TAL-01.
   Hecho cuando: ese caso pasa en `revision-reglas-conteo.test.ts`.
-- [ ] T5 `arquitectura/modulos/identidad.md` al día (la tabla, lo que se guardaba
+  (hecha por FA, 2026-12-23)
+- [x] T5 `arquitectura/modulos/identidad.md` al día (la tabla, lo que se guardaba
   en claro y su retención pendiente) y la revisión adversaria de S1. Necesita:
   T2, T3, T4. Cumple: RF-TAL-01.
   Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa.
+  (hecha por FA, 2026-12-23)
 
 ## Solicitud 2: el freno de empezar a entrar
 
