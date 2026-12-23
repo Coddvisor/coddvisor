@@ -3,6 +3,9 @@
 // inicio llega, si no llega, en una dirección que no existe, y al ir y volver entre una página con portada y
 // otra sin ella. En todo momento hay un solo título, una sola franja de siete tonos a la vista (al pie de la
 // portada o, si no hay portada, bajo la cabecera), y nada salta al llegar los datos.
+//
+// Falta un caso que aquí todavía no existe: ir de una página con portada a otra que también la tiene y demora.
+// Lo mide hoy la historia «AlSalirDeUnaPortada» (ui-web, marco.e2e.ts); se suma aquí con la segunda (R36, T11).
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { retenerLaLectura } from "./mientras-carga.ts";
