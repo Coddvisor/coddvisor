@@ -101,12 +101,23 @@ test("EX-08, EX-18: un monto de nueve cifras no se sale a 320 px, en sus tres ta
   await abrir(page, CIFRA, "NueveCifras");
   const numeros = page.getByText("S/ 123,456,789.00", { exact: true });
   await expect(numeros).toHaveCount(3);
+  // El número es una sola caja aunque baje de renglón (va en un flex): los renglones se cuentan por su alto.
+  const renglones = (e: Element) =>
+    Math.round(
+      e.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(e).lineHeight),
+    );
   for (const n of await numeros.all()) {
     const caja = await n.boundingBox();
     expect((caja?.x ?? 0) + (caja?.width ?? 0)).toBeLessThanOrEqual(320);
     // Entero en un renglón: partido, se lee como dos montos.
-    expect(await n.evaluate((e) => e.getClientRects().length)).toBe(1);
+    expect(await n.evaluate(renglones)).toBe(1);
   }
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(ancho).toBeLessThanOrEqual(320);
+  // Control: apretado a la mitad, la cuenta ve que bajó de renglón.
+  const apretado = numeros.last();
+  await apretado.evaluate((e) => {
+    (e as HTMLElement).style.maxWidth = `${e.getBoundingClientRect().width / 2}px`;
+  });
+  expect(await apretado.evaluate(renglones)).toBeGreaterThan(1);
 });
