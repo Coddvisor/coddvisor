@@ -12,10 +12,10 @@
 
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import Worker, {
-  API_RETIRADA, claveDelFreno, PAGINAS_RETIRADAS, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, METODOS_DE_LA_COMUNIDAD, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir, SEGURIDAD_DE_LAS_PAGINAS,
-  SOLO_CON_CIFRADO, VARIABLES,
+  API_RETIRADA, claveDelFreno, PAGINAS_RETIRADAS, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, METODOS_DE_LA_COMUNIDAD, pedirLaCopia, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir,
+  SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
   type EntornoDelRepartidor, type Freno,
 } from "../publico.ts";
 
@@ -94,7 +94,7 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
   const enLaFuncion = (camino: string): string => `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}${camino}`;
   // Lo que lleva cuerpo, la comunidad todavía no lo atiende: el Worker le responde
   // 405 sin leerlo (comunidad-metodos.test.ts). Estas pruebas reenvían el cuerpo
-  // como cuando la comunidad acepte escribir: con esos métodos en su lista.
+  // como cuando el servicio tenga rutas que escriben: con esos métodos en la lista.
   const PARA_ESCRIBIR = { metodosDeLaComunidad: [...METODOS_DE_LA_COMUNIDAD, "POST", "PUT"] };
 
   it("con la región, el secreto y la IP de la persona, y el resto del pedido tal cual", async () => {
@@ -209,14 +209,30 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
     assert.doesNotMatch(m.anotado[0] ?? "", /203\.0\.113\.7|se cortó/);
   });
 
-  // Revisión de seguridad de esta rama: el try envolvía todo el armado del pedido.
-  it("solo el error de leer el cuerpo responde como un cuerpo cortado: un error al armar el pedido (un secreto que no puede ir en un encabezado) no se anota así", async () => {
-    const m = montar({ ...PARA_ESCRIBIR, cambios: { [VARIABLES.secreto]: `${SECRETO}\n${SECRETO}` } });
-    for (const init of [{ method: "POST", body: "{}" }, { method: "GET" }]) {
-      const r = await m.pedir(new Request(`${CO}/hilo/abc`, init)).catch((error: unknown) => error);
-      assert.equal(r instanceof Response && r.status === 400, false, `${init.method}: no responde como un cuerpo cortado`);
+  // Revisión de seguridad de la solicitud 651: el try envolvía todo el armado del
+  // pedido. Hasta el 22-dic-2026 el armado se hacía fallar con un secreto con un
+  // salto de línea, que ahora se rechaza al leer el entorno, antes de armar nada
+  // («un secreto con algo que no es una letra visible de ASCII…», abajo). Por eso
+  // falla a propósito: poner el encabezado del secreto lanza un TypeError.
+  it("solo el error de leer el cuerpo responde como un cuerpo cortado: un error al armar el pedido no se anota así", async () => {
+    const poner = Headers.prototype.set;
+    const espia = mock.method(Headers.prototype, "set", function (this: Headers, nombre: string, valor: string): void {
+      if (nombre === ENCABEZADOS.secreto) throw new TypeError("el armado falló");
+      poner.call(this, nombre, valor);
+    });
+    try {
+      const m = montar(PARA_ESCRIBIR);
+      for (const init of [{ method: "POST", body: "{}" }, { method: "GET" }]) {
+        const r = await m.pedir(new Request(`${CO}/hilo/abc`, init)).catch((error: unknown) => error);
+        assert.equal(r instanceof Response && r.status === 400, false, `${init.method}: no responde como un cuerpo cortado`);
+      }
+      const armados = espia.mock.calls.filter((llamada) => llamada.arguments[0] === ENCABEZADOS.secreto).length;
+      assert.equal(armados, 2, "los dos pedidos llegaron al armado, el POST después de leer su cuerpo");
+      assert.equal(m.pedidos.length, 0);
+      assert.deepEqual(m.anotado.filter((linea) => linea.includes("cuerpo")), []);
+    } finally {
+      espia.mock.restore();
     }
-    assert.deepEqual(m.anotado.filter((linea) => linea.includes("cuerpo")), []);
   });
 
   it("un cuerpo por partes dentro del tope llega entero", async () => {
@@ -499,6 +515,50 @@ describe("sin su configuración completa, no reenvía nada", () => {
       assert.ok(!(m.anotado[0] ?? "").includes(SECRETO), "lo anotado no lleva el secreto");
     });
   }
+});
+
+// Revisión de seguridad de la solicitud 651 (22-dic-2026): la lectura del entorno
+// miraba solo el largo del secreto. Con un salto de línea, un retorno de carro o
+// un carácter nulo adentro, armar los encabezados para la función lanzaba un
+// TypeError, y el Worker caía en cada pedido de la comunidad y en cada vuelta del
+// reloj (en Node, también con una letra que no cabe en un byte). Con otra letra
+// que no es visible de ASCII, el encabezado salía, pero ninguna función acepta un
+// secreto así. Cualquiera de ellos cuenta como uno que falta.
+describe("un secreto con algo que no es una letra visible de ASCII cuenta como uno que falta", () => {
+  const MALOS: ReadonlyArray<readonly [string, string]> = [
+    ["un salto de línea", `${SECRETO}\n${SECRETO}`],
+    ["un retorno de carro", `${SECRETO}\r${SECRETO}`],
+    ["un carácter nulo", `${SECRETO}\u0000${SECRETO}`],
+    ["un carácter de control", `${SECRETO}\u0001${SECRETO}`],
+    ["una letra que no es de ASCII", `${SECRETO}\u20ac`],
+    ["un espacio", `${SECRETO} ${SECRETO}`],
+  ];
+  for (const [que, secreto] of MALOS) {
+    it(`con ${que} adentro: 503 «interno» en la comunidad y en el panel, sin llegar a la función, y el registro nombra la variable sin su valor`, async () => {
+      const m = montar({ cambios: { [VARIABLES.secreto]: secreto } });
+      const pedidos = [new Request(`${CO}/hilo/abc`), new Request(`${CO}/hilo/abc`, { method: "POST", body: "{}" }), new Request(`${APP}/`)];
+      for (const pedido of pedidos) {
+        const r = await m.pedir(pedido);
+        assert.equal(r.status, 503, `${pedido.method} ${pedido.url}`);
+        assert.deepEqual(await r.json(), { error: ERRORES.interno });
+      }
+      assert.equal(m.pedidos.length, 0);
+      assert.equal(m.anotado.length, pedidos.length);
+      for (const linea of m.anotado) {
+        assert.ok(linea.includes(VARIABLES.secreto), linea);
+        assert.ok(!linea.includes(SECRETO), "lo anotado no lleva el secreto");
+      }
+    });
+  }
+
+  it("con un salto de línea adentro, el reloj no pide la copia de las guías ni cae: lo anota, sin el secreto", async () => {
+    const m = montar({ cambios: { [VARIABLES.secreto]: `${SECRETO}\n${SECRETO}` } });
+    await pedirLaCopia(m.env as EntornoDelRepartidor, m.opciones);
+    assert.equal(m.pedidos.length, 0);
+    assert.equal(m.anotado.length, 1);
+    assert.ok((m.anotado[0] ?? "").includes(VARIABLES.secreto), m.anotado[0]);
+    assert.ok(!(m.anotado[0] ?? "").includes(SECRETO), "lo anotado no lleva el secreto");
+  });
 });
 
 describe("el archivo de entrada", () => {

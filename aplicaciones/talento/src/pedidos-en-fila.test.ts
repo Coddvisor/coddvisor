@@ -56,7 +56,7 @@ afterEach(() => {
 describe("RF-TAL-13: la conversación se pide junto con el seguimiento", () => {
   it("RF-TAL-13: a la que le interesa, los mensajes no esperan al seguimiento, y se piden una vez", async () => {
     const s = servidor({ leida: "me_interesa", seguimiento: "me_interesa" });
-    const p = await abrir(`/postulaciones/${ID}`);
+    const p = await abrir(`/avisos/${AVISO}/postulaciones/${ID}`);
     expect(s.antesDelSeguimiento).toContain(MENSAJES);
     expect(s.veces(MENSAJES)).toBe(1);
     expect(p.mensajes()).not.toBeNull();
@@ -64,14 +64,14 @@ describe("RF-TAL-13: la conversación se pide junto con el seguimiento", () => {
 
   it("RF-TAL-13: sin «Me interesa» no se piden mensajes", async () => {
     const s = servidor({ leida: "enviada", seguimiento: "enviada" });
-    const p = await abrir(`/postulaciones/${ID}`);
+    const p = await abrir(`/avisos/${AVISO}/postulaciones/${ID}`);
     expect(s.veces(MENSAJES)).toBe(0);
     expect(p.mensajes()).toBeNull();
   });
 
   it("RF-TAL-13: si el seguimiento ya dice «Me interesa» y lo leído no, los mensajes se piden igual", async () => {
     const s = servidor({ leida: "enviada", seguimiento: "me_interesa" });
-    const p = await abrir(`/postulaciones/${ID}`);
+    const p = await abrir(`/avisos/${AVISO}/postulaciones/${ID}`);
     expect(s.veces(MENSAJES)).toBe(1);
     expect(p.mensajes()).not.toBeNull();
   });
@@ -97,4 +97,23 @@ describe("RF-TAL-31: la dirección de antes no pide la ficha dos veces", () => {
     await cargar(ficha, { direccion: "ayudante-ab23cd" });
     expect(pedidasDeFicha(s.pedidos)).toHaveLength(2);
   });
+});
+
+describe("RF-TAL-10: la dirección de antes dice en la página lo que no se puede abrir", () => {
+  it.each([403, 409, 422])(
+    "RF-TAL-10, RF-TAL-17: con un %i al leer, muestra el motivo y no «algo falló»",
+    async (estado) => {
+      vi.stubGlobal("fetch", async () =>
+        Response.json({ clave: "talento.errores.aviso_retirado" }, { status: estado }),
+      );
+      const router = createRouter({
+        routeTree: base.routeTree,
+        history: createMemoryHistory({ initialEntries: [`/postulaciones/${ID}`] }),
+      });
+      await router.load();
+      const ultima = router.state.matches.at(-1);
+      expect(ultima?.status).toBe("success");
+      expect(ultima?.loaderData).toMatchObject({ estado });
+    },
+  );
 });

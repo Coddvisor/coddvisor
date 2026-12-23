@@ -2715,3 +2715,32 @@ Los casos: RF-TAL-16, RF-TAL-31 y RF-TAL-32.
    restaurar cancela las invitaciones pendientes. Queda fuera, como pregunta
    a la fundadora, el aviso que el equipo retiró después de la copia, que no
    quita datos ya dados.
+
+## Lo que se decidió el 22 de diciembre de 2026: cinco pantallas de primer nivel (R36)
+
+El 21-dic-2026 se dibujó cómo deberían verse cinco pantallas de la web real
+(Mi cuenta, Inicio, Ficha del trabajo, Quienes postulan y Registre su
+negocio): el lienzo «Talento: antes y después». El 22-dic-2026 FA pidió
+construirlo y decidió:
+
+1. **Va en su propia ronda, R36, encima de R12.** R12 termina como está. Se
+   descartó cambiar R12: obliga a rehacer su plan y frena lo que está en
+   curso. Se paga tocar dos veces algunas pantallas.
+2. **Entran las cinco pantallas del lienzo y sus piezas comunes** (la portada
+   cobalto, el botón discreto, el sueldo grande). Las demás pantallas van en
+   otra ronda, cuando se vean y se aprueben sus dibujos.
+3. **No frena la apertura.** El diseño entra por partes. Se paga que las
+   primeras personas puedan ver el diseño de hoy unas semanas.
+
+El plan: `../rondas/r36-cinco-pantallas-de-primer-nivel/`.
+
+Al planear, el mismo día, FA decidió tres puntos más, que cambian lo que R12
+dejó o tiene pendiente:
+
+4. **El Inicio en la computadora son tarjetas en dos columnas**, y cada una
+   abre la página del aviso. Se deshace «el aviso al lado» de R12; sus
+   pruebas se reescriben de página a página, sin borrar ninguna.
+5. **La portada del Inicio le habla al negocio.** Cuando R12 haga «Para
+   negocios», los tres pasos se mudan ahí.
+6. **El botón de la ficha se llama «Postular».** El formulario no cambia por
+   dentro; el panel lateral sigue siendo de R12.

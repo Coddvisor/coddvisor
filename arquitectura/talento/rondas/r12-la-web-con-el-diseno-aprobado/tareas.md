@@ -336,23 +336,23 @@ corregido o anotado con su motivo en la solicitud de 4a.
 
 ## Solicitud 6b: el negocio, 2
 
-- [ ] T69 Las pruebas de `computadora.e2e.ts`, como falla esperada: a 1280
+- [x] T69 Las pruebas de `computadora.e2e.ts`, como falla esperada: a 1280
   px ninguna ficha se abre sola, pasar el puntero por una fila no llama a
   `/leer`, el orden va de la más reciente a la más antigua y no hay
   «Ordenar por». Cumple: RF-TAL-10, RF-TAL-21. Hecho cuando: fallan porque
-  la lista y la ficha todavía no van lado a lado.
-- [ ] T70 La ficha como ruta hija, `/avisos/$id/postulaciones/$postulacion`,
+  la lista y la ficha todavía no van lado a lado. (hecha por FA, 2026-12-22)
+- [x] T70 La ficha como ruta hija, `/avisos/$id/postulaciones/$postulacion`,
   con `preload: false`, y `/postulaciones/$id` lleva ahí. Necesita: T37.
   Cumple: RF-TAL-10. Hecho cuando: el caso del puntero de T69 pasa sin la
-  marca.
-- [ ] T71 Postulantes, 1: la lista y la ficha lado a lado desde 980 px, y la
+  marca. (hecha por FA, 2026-12-22)
+- [x] T71 Postulantes, 1: la lista y la ficha lado a lado desde 980 px, y la
   ficha en un panel en el celular. Cada fila dice lo que la lista trae sin
   gastar lecturas. Necesita: T70. Cumple: RF-TAL-10, RF-TAL-21, EX-08. Hecho
-  cuando: los casos de T69 pasan sin la marca.
-- [ ] T72 Postulantes, 2: la ficha con la copia y «cumple la edad»,
+  cuando: los casos de T69 pasan sin la marca. (hecha por FA, 2026-12-22)
+- [x] T72 Postulantes, 2: la ficha con la copia y «cumple la edad»,
   responder con un motivo de la lista y «Para la próxima», sin «Deshacer».
   Necesita: T71. Cumple: RF-TAL-10, RF-TAL-12. Hecho cuando: las pruebas de
-  leer y responder pasan con el mismo número de `expect`.
+  leer y responder pasan con el mismo número de `expect`. (hecha por FA, 2026-12-22)
 - [ ] T73 La entrevista del negocio en un `Dialogo`: invitar, cancelar, ver
   el celular anotado cada vez y «Realizada». Necesita: T55, T72. Cumple:
   RF-TAL-11, RF-TAL-14. Hecho cuando: las pruebas de entrevista del negocio
@@ -409,3 +409,24 @@ corregido o anotado con su motivo en la solicitud de 4a.
   la ronda. Necesita: T81, T82, T83, T84, T85. Cumple: RF-TAL-19, EX-08.
   Hecho cuando: cada hallazgo está corregido o anotado con su motivo, y
   `pnpm verificar` y `npm run verificar` pasan.
+
+## Solicitud 6c: Publicar en tres pasos (cambio del 22-dic-2026)
+
+- [ ] T87 Las pruebas de `publicar.e2e.ts` de los tres pasos, primero como
+  falla esperada: un paso a la vista, «Paso 1 de 3», no avanza sin puesto,
+  «Atrás» no borra y el sueldo bajo el mínimo vuelve al paso 2. Cumple:
+  RF-TAL-03, EX-04, EX-12. Hecho cuando: fallan por el armado de hoy.
+- [ ] T88 `BarraDePasos`, con su historia en claro y en oscuro. Cumple:
+  EX-08, EX-18. Hecho cuando: axe no encuentra faltas en su historia.
+- [ ] T89 Publicar en tres pasos, con sus títulos, «Atrás» y «Siguiente», y
+  la vuelta al paso del error. Las pruebas del editor pasan de paso en paso.
+  Necesita: T87, T88. Cumple: RF-TAL-03, EX-10, EX-12. Hecho cuando: T87 pasa
+  sin la marca y las pruebas del editor conservan cada comprobación.
+- [ ] T90 El oficio y cada cuánto paga, en píldoras. Necesita: T41, T89.
+  Cumple: EX-08, EX-18. Hecho cuando: cada uno se elige por su botón y cada
+  botón mide 48 px.
+- [ ] T91 La maqueta del rediseño publica en los mismos tres pasos, y
+  `revisor-de-pantallas` revisa la web a 375 y a 1280 px. Necesita: T89.
+  Cumple: EX-08, EX-18. Hecho cuando: cada hallazgo está corregido o anotado
+  con su motivo, y `npm run verificar` corre con la maqueta nueva.
+

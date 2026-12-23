@@ -47,13 +47,15 @@ export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
 
 /**
  * Lo que atiende la comunidad: los métodos con que se piden sus páginas. Hoy
- * solo se lee (comunidad-etapa-2.md, sección 3), y HEAD responde lo mismo que
- * GET, sin el cuerpo. A otro método le responde 405, con esta lista en `allow`
- * y la página «no existe». El repartidor tiene la misma lista
+ * solo hay páginas para leer (comunidad-etapa-2.md, sección 3), y HEAD responde
+ * lo mismo que GET, sin el cuerpo. A otro método le responde 405, con esta
+ * lista en `allow` y la página «no existe». El repartidor tiene la misma lista
  * (aplicaciones/repartidor/configuracion.ts; una prueba exige que digan igual)
  * y responde ese mismo 405 sin llamar a la función; el de aquí queda por si un
- * pedido así llega igual. Cuando la comunidad acepte escribir, el método entra
- * en las dos, con sus rutas: las páginas de leer siguen solo con GET y HEAD.
+ * pedido así llega igual. Cuando haya rutas que escriben, su método entra en
+ * las dos, con esas rutas: las páginas de leer siguen solo con GET y HEAD. La
+ * lista dice qué sabe atender el código, no dónde se puede escribir: abrir cada
+ * país sigue siendo una fila de comunidad.apertura.
  */
 export const METODOS_DE_LA_COMUNIDAD: readonly string[] = ["GET", "HEAD"];
 

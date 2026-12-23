@@ -16,9 +16,11 @@ import {
   FichaPublica,
   ListaPublica,
   MisAvisos,
-  Operacion,
+  PedidoDeCerrar,
   PedidoDePublicar,
+  ResultadoDeCerrar,
   ResultadoDePublicar,
+  VistaDelCierre,
 } from "../contratos/aviso.ts";
 import { ListaDeDistritos, PaisDeLosDistritos } from "../contratos/distrito.ts";
 import {
@@ -260,14 +262,26 @@ const rutaPublicar = createRoute({
     503: problema("La consulta del RUC no respondió"),
   },
 });
+const rutaCierre = createRoute({
+  method: "get",
+  path: "/api/talento/avisos/{id}/cierre",
+  request: { params: ConId },
+  responses: {
+    200: json(VistaDelCierre, "A cuántas personas les llegaría el cierre"),
+    403: problema("Sin permiso"),
+    404: problema("No es del negocio"),
+  },
+});
 const rutaCerrar = createRoute({
   method: "post",
   path: "/api/talento/avisos/{id}/cerrar",
-  request: { params: ConId, ...cuerpo(Operacion) },
+  request: { params: ConId, ...cuerpo(PedidoDeCerrar) },
   responses: {
-    200: json(ResultadoDePublicar, "Cerrado"),
+    200: json(ResultadoDeCerrar, "Cerrado, o como estaba si ya no estaba como se vio"),
+    400: problema("Falta el motivo o la situación que se vio"),
     403: problema("Sin permiso"),
     404: problema("No es del negocio"),
+    409: problema("El mismo número de operación, con otros datos"),
   },
 });
 const rutaCola = createRoute({
@@ -981,14 +995,35 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     return c.json({ id, situacion: r.ok }, 200);
   });
 
-  app.openapi(rutaCerrar, async (c) => {
+  app.openapi(rutaCierre, async (c) => {
+    c.header("cache-control", "private, no-store");
     const { id } = c.req.valid("param");
-    const { opId } = c.req.valid("json");
-    const r = await conNegocio(c.req.raw.headers, (tx) =>
-      tx.consultar("select empleo.cerrar_aviso($1, $2)", [opId, id]),
-    );
-    if ("fallo" in r) return respuesta(r.fallo) as never;
-    return c.json({ id, situacion: "cerrado" as const }, 200);
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ vista: VistaDelCierre }>(
+        "select empleo.vista_del_cierre($1) as vista",
+        [id],
+      );
+      return f?.vista ?? null;
+    });
+    if ("fallo" in r) return sinCache(respuesta(r.fallo)) as never;
+    if (r.ok === null) return sinCache(respuesta(NO_ENCONTRADO)) as never;
+    return c.json(VistaDelCierre.parse(r.ok), 200);
+  });
+
+  app.openapi(rutaCerrar, async (c) => {
+    c.header("cache-control", "private, no-store");
+    const { id } = c.req.valid("param");
+    const { opId, motivo, desde } = c.req.valid("json");
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ cierre: Omit<ResultadoDeCerrar, "id"> }>(
+        "select empleo.cerrar_aviso($1, $2, $3, $4) as cierre",
+        [opId, id, motivo, desde],
+      );
+      return f?.cierre ?? null;
+    });
+    if ("fallo" in r) return sinCache(respuesta(r.fallo)) as never;
+    if (r.ok === null) return sinCache(respuesta(NO_ENCONTRADO)) as never;
+    return c.json(ResultadoDeCerrar.parse({ id, ...r.ok }), 200);
   });
 
   app.openapi(rutaCola, async (c) => {

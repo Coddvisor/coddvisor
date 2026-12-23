@@ -368,13 +368,18 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   await revisar(page, "quienes-postulan");
 
   // 2. La abre: ve lo que envió la persona, nunca su celular ni su fecha de nacimiento.
-  await page.getByRole("link", { name: texto("talento.postulantes.abrir") }).click();
+  // La fila se toca entera: su enlace lleva cuándo llegó.
+  await page.getByRole("link", { name: texto("talento.postulantes.tarjeta_hoy") }).click();
   await expect(page).toHaveURL(/\/postulaciones\/[0-9a-f-]{36}$/);
   await expect(page.getByText(PERFIL.nombre)).toBeVisible();
   await expect(page.getByText(PERFIL.celular)).toHaveCount(0);
   await expect(page.getByText(PERFIL.fechaNacimiento)).toHaveCount(0);
-  // La página nombra el puesto.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cocinera de turno noche");
+  // La ficha nombra el puesto.
+  await expect(
+    page
+      .getByRole("dialog", { name: texto("talento.postulantes.ficha") })
+      .getByText("Cocinera de turno noche"),
+  ).toBeVisible();
   await revisar(page, "postulacion-del-negocio");
 
   // 3. «Esta vez no» pide un motivo de la lista, y se puede cerrar sin responder.
@@ -412,7 +417,7 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   ).toHaveCount(0);
 
   // 4. Volver a la lista: ya respondida, y abierta antes (releer hoy no gasta otra).
-  await page.getByRole("link", { name: texto("talento.postulante.volver") }).click();
+  await page.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
   await expect(
     page.getByText(texto("talento.situacion_negocio.esta_vez_no"), { exact: true }),
   ).toBeVisible();

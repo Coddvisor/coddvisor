@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, FRENOS, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES as DEL_WORKER,
+  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, FRENOS, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES as DEL_WORKER,
 } from "../../../aplicaciones/repartidor/publico.ts";
 import { DEL_SITIO, paginaDeError, paginaDeNoExiste } from "../../../aplicaciones/servicio/comunidad/paginas.ts";
 import { IDIOMA, TEXTOS } from "../../../aplicaciones/servicio/comunidad/textos.ts";
@@ -429,6 +429,40 @@ describe("el contrato con la función", () => {
     const entrada = await puerta(new Request("https://servicio.ejemplo.test/api/negocios", { headers: { [ENCABEZADOS.secreto]: secreto, [ENCABEZADOS.ip]: "203.0.113.7" } }));
     assert.deepEqual(entrada, { ip: "203.0.113.7" });
     assert.equal(await puerta(new Request("https://servicio.ejemplo.test/api/negocios", { headers: { [ENCABEZADOS.ip]: "203.0.113.7" } })), null);
+  });
+
+  // El Worker rechaza el secreto con algo que no es una letra visible de ASCII
+  // (revisión de seguridad de la solicitud 651), pero, desde sus 43 letras,
+  // ninguno que la función acepta: ni el que genera «nuevo» (base64url), ni uno en
+  // base64 o en hex (las letras de la función, en herramientas/desplegar/LEEME.md).
+  it("el Worker acepta, desde 43 letras, los secretos que acepta la función y se los manda tal cual: el nuevo, y uno en base64 o en hex", async () => {
+    const enBase64 = Buffer.alloc(32, 0xfb).toString("base64");
+    const enHex = Buffer.alloc(32, 0xab).toString("hex");
+    assert.match(enBase64, /[+/=]/, "lleva las letras propias de base64");
+    for (const secreto of [secretoNuevo(), enBase64, enHex]) {
+      const llegaron: Request[] = [];
+      const anotado: string[] = [];
+      const freno = { limit: (): Promise<{ success: boolean }> => Promise.resolve({ success: true }) };
+      const env = {
+        [DEL_WORKER.paginas]: { fetch: (): Promise<Response> => Promise.resolve(new Response("")) },
+        [DEL_WORKER.frenoDeLaApi]: freno,
+        [DEL_WORKER.frenoDeBuscar]: freno,
+        [DEL_WORKER.funcion]: "https://abcdefghijklmnopqrst.supabase.co/functions/v1/servicio",
+        [DEL_WORKER.region]: "sa-east-1",
+        [DEL_WORKER.secreto]: secreto,
+        [DEL_WORKER.panel]: "app.ejemplo.test",
+        [DEL_WORKER.comunidad]: "comunidad.ejemplo.test",
+      };
+      const r = await repartir(new Request("https://comunidad.ejemplo.test/hilo/abc", { headers: { [ENCABEZADOS.ipDeCloudflare]: "203.0.113.7" } }), env, {
+        anotar: (mensaje) => { anotado.push(mensaje); },
+        pedirALaFuncion: (p) => { llegaron.push(p); return Promise.resolve(new Response("<p>hilo</p>", { headers: { [ENCABEZADOS.tipo]: "html" } })); },
+      });
+      assert.equal(r.status, 200, anotado.join("\n"));
+      const [llegado] = llegaron;
+      assert.ok(llegado, "el pedido llegó a la función");
+      assert.equal(llegado.headers.get(ENCABEZADOS.secreto), secreto);
+      assert.deepEqual(await puertaDelWorker(secreto)(llegado), { ip: "203.0.113.7" });
+    }
   });
 
   // Hasta el 11-dic-2026 dejaban cargar el script y el marco de Turnstile, que pedían las pantallas de entrar.

@@ -94,12 +94,20 @@ describe("RF-TAL-23: cerrar un aviso con el mismo op_id", () => {
     const id = await s.avisoVisible(n, equipo);
     const opId = crypto.randomUUID();
     const cerrar = () =>
-      s.pedir(`/api/talento/avisos/${id}/cerrar`, n.dueno, { metodo: "POST", cuerpo: { opId } });
+      s.pedir(`/api/talento/avisos/${id}/cerrar`, n.dueno, {
+        metodo: "POST",
+        cuerpo: { opId, motivo: "termino", desde: "publicado" },
+      });
     const primera = await cerrar();
     const segunda = await cerrar();
     assert.strictEqual(primera.status, 200);
     assert.strictEqual(segunda.status, 200);
-    assert.deepStrictEqual(await segunda.json(), { id, situacion: "cerrado" });
+    assert.deepStrictEqual(await segunda.json(), {
+      id,
+      situacion: "cerrado",
+      avisadas: 0,
+      yaEstaba: false,
+    });
     assert.strictEqual(
       await cuenta("select count(*)::int as n from empleo.operacion where op_id = $1", [opId]),
       1,
