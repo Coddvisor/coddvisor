@@ -60,10 +60,13 @@ const PUERTAS: Record<string, Puerta> = {
         "select version as v from empleo.seguimiento_de_prueba where id = $1",
         [c.id],
       );
-      return codigo("select empleo.responder($1, $2, 'para_la_proxima', null, $3)", [
+      return codigo("select empleo.responder($1, $2, 'para_la_proxima', null, $3, $4, $5)", [
         op(),
         c.id,
         v.rows[0]?.v,
+        c.entrevista,
+        // Aceptada una vez: su versión es la segunda.
+        2,
       ]);
     },
     conBloqueo: NO_EXISTE,
@@ -100,6 +103,10 @@ const PUERTAS: Record<string, Puerta> = {
         2,
       ]),
     conBloqueo: "CV076",
+  },
+  celular_de_postulacion: {
+    llamar: (c) => codigo("select empleo.celular_de_postulacion($1, $2)", [op(), c.id]),
+    conBloqueo: "CV079",
   },
   contacto_de_postulacion: {
     llamar: (c) => codigo("select empleo.contacto_de_postulacion($1, $2)", [op(), c.id]),

@@ -271,4 +271,6 @@ Para el abogado, sin frenar el plan. Las lleva un administrador:
 
 ## Aclaraciones
 
-Ninguna todavía.
+- (Cambio del 23-dic-2026.) Además de volver a probar quién es, la app nueva de Rosa
+  espera 48 horas antes de dar accesos (`../2026-12-23-estrenar-el-segundo-paso/`).
+  Vive solo en la base de Talento hasta que exista la del sistema: su plan, decisión 1.
