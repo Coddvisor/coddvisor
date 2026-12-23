@@ -2,8 +2,17 @@
 
 Autor: FA
 Fecha: 2026-12-22
-Cumple: RF-TAL-42, RF-TAL-19, EX-10, EX-22
+Cumple: RF-TAL-19, EX-10, EX-22
 Aprobó: FA, 2026-12-22
+En pausa: 2026-12-23
+
+**En pausa desde el 23-dic-2026.** Al ver «Mis avisos» en la maqueta, que la
+dibuja sin portada, se decidió dejar la web como está. RF-TAL-42 se descartó y
+salió de `../../RF-TAL.md`; su número no se vuelve a usar. Lo que sigue es lo
+que se aprobó antes de la pausa, y no se construye así. Para retomarla se
+vuelve a `/especificar` en modo cambio, con la portada dibujada antes en la
+maqueta aprobada: lo que pida tendrá un código nuevo. Sus «Cumple» nombran
+reglas de las bases y RF-TAL-19 para que el plan siga en regla.
 
 ## Para qué
 
@@ -63,3 +72,5 @@ Ninguna.
 
 - ¿Dónde va el saludo? Debajo del título, en letra normal. FA, 2026-12-22.
 - ¿Qué saluda entre la medianoche y las 5? «Buenas noches». FA, 2026-12-22.
+- ¿Se construye la portada, si la maqueta dibuja «Mis avisos» sin ella? No:
+  se queda como hoy y la ronda se pausa. FA, 2026-12-23.
