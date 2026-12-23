@@ -17,6 +17,21 @@ test("EX-18: sin faltas de axe, en claro y en oscuro, a 375 y a 1280", async ({ 
   }
 });
 
+test("EX-08: lo que va al lado en la computadora se ve una sola vez, también en el teléfono", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "ElLadoDentroEnElTelefono");
+  for (const [ancho, donde] of [
+    [375, "Dentro"],
+    [1280, "Al lado"],
+  ] as const) {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    const muestra = page.getByRole("region", { name: "Así se verá" });
+    await expect(muestra).toHaveCount(1);
+    await expect(muestra).toContainText(donde);
+  }
+});
+
 test("EX-08: el lado va debajo en el teléfono y al lado en la computadora, con 360 px", async ({
   page,
 }) => {

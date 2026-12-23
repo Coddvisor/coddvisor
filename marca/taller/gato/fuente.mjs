@@ -1,5 +1,6 @@
 // Bocetos del gato ilustrado: tres caminos, seis expresiones, tres poses. Lienzo de 240 x 260, suelo en 244.
-// Son para elegir y calcar; el dibujo final lo hace la persona que lleva la app (C25 de la brújula).
+// Quedan como registro: el 23-dic-2026 se eligió el cuarto camino, el gato del ícono (C31 de la brújula; mascota.mjs).
+// El dibujo final lo hace la persona que lleva la app (C25).
 // Uso, desde la raíz del repositorio: node marca/taller/gato/fuente.mjs
 // Los colores salen de marca/colores.css y de paleta.json: ninguno se escribe a mano.
 import { readFileSync, writeFileSync } from 'node:fs';

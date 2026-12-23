@@ -641,7 +641,39 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await elegir(nav, '#pb-oficio', oficio);
     await elegir(nav, 'input[name="pb-sede"][value="s1"]');
   };
-  const publicar = (nav) => tocar(nav, 'button[form="form-pub"]');
+  /** Pasa de paso en paso con sus botones, como la persona, hasta el que se pide (R12, T91). */
+  const irAlPaso = async (nav, n) => {
+    const enCual = () => nav.evaluar(() => window.C.E.borrador.paso || 1);
+    for (let en = await enCual(); en !== n; en = await enCual()) {
+      const otro = en < n ? en + 1 : en - 1;
+      await tocar(nav, `#app [data-accion="pub-paso"][data-paso="${otro}"]`);
+      assert.equal(await enCual(), otro, `no pasó del ${en} al ${otro}`);
+    }
+  };
+  const publicar = async (nav) => { await irAlPaso(nav, 3); await tocar(nav, 'button[form="form-pub"]'); };
+
+  test('R12: publicar va en tres pasos; sin el puesto no avanza, «Atrás» no borra y lo que falta lleva a su paso', async () => {
+    await abrirPublicar(celular, 'cocina');
+    assert.match(await texto(celular, '.pasos-pub'), /Paso 1 de 3/);
+    assert.equal(await texto(celular, 'label[for="pb-min"]'), '');
+    await tocar(celular, '#app [data-accion="pub-paso"][data-paso="2"]');
+    assert.match(await texto(celular, '.pasos-pub'), /Paso 1 de 3/);
+    await elegir(celular, '#pb-puesto', 'Ayudante de cocina');
+    await elegir(celular, '#pb-nopide');
+    await irAlPaso(celular, 2);
+    assert.equal(await texto(celular, 'label[for="pb-puesto"]'), '');
+    await elegir(celular, '#pb-horario', 'De 8:00 a 16:00, de lunes a sábado');
+    await irAlPaso(celular, 1);
+    assert.equal(await valor(celular, '#pb-puesto'), 'Ayudante de cocina');
+    await publicar(celular);
+    assert.match(await texto(celular, '.pasos-pub'), /Paso 2 de 3/);
+    assert.equal(await celular.evaluar(() => document.querySelector('#pb-min').getAttribute('aria-invalid')), 'true');
+    for (const n of [1, 2, 3]) {
+      if (n < 3) await irAlPaso(celular, n);
+      else { await elegir(celular, '#pb-min', '1500'); await irAlPaso(celular, 3); }
+      assert.deepEqual(Object.values(await celular.evaluar(faltasDeBases, `publicar, paso ${n}`, MEDIDAS)).flat(), []);
+    }
+  });
 
   test('RF-TAL-30: el editor ofrece los requisitos del oficio y los comunes, cada uno en sus grupos, y no deja escribir otros', async () => {
     await abrirPublicar(celular, 'cocina');
@@ -922,6 +954,8 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await abrirMaqueta(celular, servidor.origen, 'negocio', 'publicar');
     await celular.evaluar(() => { window.C.sede('s2').estado = 'inactivo'; window.C.render(); });
     assert.equal(await celular.evaluar(() => document.querySelectorAll('input[name="pb-sede"]').length), 0);
+    await elegir(celular, '#pb-puesto', 'Ayudante de cocina');
+    await irAlPaso(celular, 2);
     const donde = await texto(celular, '#pub-donde');
     for (const parte of ['Local principal', 'Av. Los Trigales 245', 'Los Olivos, Lima']) assert.ok(donde.includes(parte), parte);
   });
@@ -1135,6 +1169,8 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
 
   test('«Cambiar» una frase dentro de un beneficio cambia también su ficha', async () => {
     await abrirMaqueta(celular, servidor.origen, 'negocio', 'publicar');
+    await elegir(celular, '#pb-puesto', 'Ayudante');
+    await irAlPaso(celular, 2);
     await elegir(celular, '#pb-ben-nuevo', 'Bono por buena presencia');
     await tocar(celular, '#app [data-accion="ben-agregar"]');
     await tocar(celular, '#pub-frases [data-accion="frase-cambio"]');
