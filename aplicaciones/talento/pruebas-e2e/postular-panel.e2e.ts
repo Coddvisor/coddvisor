@@ -120,6 +120,62 @@ test("RF-TAL-08: si en otra pestaña entra otra persona, lo marcado no se envía
   expect(enviados).toEqual([]);
 });
 
+test("RF-TAL-08: si toca Enviar antes de saberse que entró otra persona, tampoco se envía con su cuenta", async ({
+  page,
+}) => {
+  let cuenta = { id: "rosa", nombre: "Rosa" };
+  let demora = 0;
+  const enviados: unknown[] = [];
+  await page.route("**/api/cuenta", async (r) => {
+    await new Promise((s) => setTimeout(s, demora));
+    await r.fulfill({ json: { ...cuenta, email: "a@ejemplo.pe", negocioActivo: null } });
+  });
+  await page.route("**/api/talento/postulaciones", (r) => {
+    enviados.push(r.request().postDataJSON());
+    return r.fulfill({ status: 500, body: "" });
+  });
+  const { panel } = await abrirElPanel(page);
+  await panel.getByRole("radio").first().check();
+  await panel.getByRole("checkbox").check();
+  cuenta = { id: "luis", nombre: "Luis" };
+  demora = 1_500;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await panel.getByRole("button", { name: texto("talento.postular.enviar") }).click();
+  await expect(panel).toHaveCount(0);
+  // Empieza de cero, con la cuenta que hay ahora: nada de lo que marcó la primera.
+  demora = 0;
+  await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
+  await expect(panel.getByRole("checkbox")).not.toBeChecked();
+  expect(enviados).toEqual([]);
+});
+
+test("RF-TAL-08, EX-04: si no se sabe con qué cuenta se está, no se envía y se dice", async ({
+  page,
+}) => {
+  let responde = true;
+  const enviados: unknown[] = [];
+  await page.route("**/api/cuenta", (r) =>
+    responde
+      ? r.fulfill({
+          json: { id: "rosa", nombre: "Rosa", email: "a@ejemplo.pe", negocioActivo: null },
+        })
+      : r.fulfill({ status: 503, body: "" }),
+  );
+  await page.route("**/api/talento/postulaciones", (r) => {
+    enviados.push(r.request().postDataJSON());
+    return r.fulfill({ status: 500, body: "" });
+  });
+  const { panel } = await abrirElPanel(page);
+  await panel.getByRole("radio").first().check();
+  await panel.getByRole("checkbox").check();
+  responde = false;
+  await panel.getByRole("button", { name: texto("talento.postular.enviar") }).click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  // Lo marcado sigue ahí para reintentar.
+  await expect(panel.getByRole("checkbox")).toBeChecked();
+  expect(enviados).toEqual([]);
+});
+
 test("RF-TAL-08, EX-18: en una pantalla muy baja, tras un error, las opciones se pueden ver", async ({
   page,
 }) => {
