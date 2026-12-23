@@ -4,8 +4,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boton } from "./Boton.tsx";
 import { CampoDeTexto } from "./Campos.tsx";
-import { Formulario, Pila, Tarjeta } from "./Composicion.tsx";
-import { IconoBillete, IconoLista, IconoMaletin } from "./Iconos.tsx";
+import { ConIcono, FilaDeBotones, Formulario, Pila, Tarjeta } from "./Composicion.tsx";
+import { IconoBillete, IconoEntrar, IconoLista, IconoMaletin } from "./Iconos.tsx";
 import { Parrafo } from "./Texto.tsx";
 
 const meta: Meta<typeof Pila> = {
@@ -54,6 +54,28 @@ export const PorPasos: Historia = {
         <Parrafo>El sueldo de cada opción.</Parrafo>
       </Tarjeta>
     </Pila>
+  ),
+};
+
+export const UnaCosaConSuIcono: Historia = {
+  render: () => (
+    <Tarjeta titulo="Cómo entra">
+      <ConIcono icono={<IconoEntrar />} titulo="Con su cuenta">
+        <Parrafo tono="suave">rosa.quispe.de.la.cruz@example.com</Parrafo>
+      </ConIcono>
+    </Tarjeta>
+  ),
+};
+
+export const BotonesDeUnBloque: Historia = {
+  render: () => (
+    <Tarjeta titulo="Si busca trabajo">
+      <Parrafo>Arme su perfil una vez.</Parrafo>
+      <FilaDeBotones>
+        <Boton>Mi perfil</Boton>
+        <Boton>Mis postulaciones</Boton>
+      </FilaDeBotones>
+    </Tarjeta>
   ),
 };
 
