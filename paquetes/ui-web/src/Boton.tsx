@@ -69,7 +69,10 @@ export function BotonEnlace({ intent, ancho, icono, children, ...resto }: PropsD
   );
 }
 
-/** Un enlace dentro de una frase: subrayado (EX-18). Suelto, es un botón discreto. */
+/**
+ * Un enlace dentro de una frase, o suelto y sin ícono: subrayado, porque nada más dice que se toca (EX-18).
+ * Lo que va suelto con su ícono y su palabra es el botón discreto.
+ */
 export function Enlace({ children, ...resto }: Omit<ComponentProps<"a">, "className" | "style">) {
   return (
     <a {...resto} className={boton({ intent: "enlace" })}>

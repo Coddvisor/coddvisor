@@ -52,7 +52,7 @@ export const boton = tv({
       ],
       // Lo que hace algo suelto y pesa poco: volver, salir, reportar, el libro del pie (EX-18, R36). Su
       // ícono y su palabra, sin relleno ni subrayado: el subrayado queda para un enlace dentro de una
-      // frase. Sin aire a los lados y del ancho de su palabra, para que su ícono quede en el borde de lo que
+      // frase, o suelto y sin ícono. Sin aire a los lados y del ancho de su palabra, para que su ícono quede en el borde de lo que
       // tiene encima y debajo, también en una columna que estira lo suyo.
       discreto: [
         "w-fit px-0 bg-transparent text-subtle-foreground hover:text-foreground hover:duration-(--duration-hover-in)",
