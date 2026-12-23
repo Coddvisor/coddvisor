@@ -56,6 +56,16 @@ export async function negocioActivo(cuenta: CuentaActual): Promise<MiNegocio | n
   throw new Error(r.clave);
 }
 
+/** El nombre de cada opción y qué hace. */
+const TEXTOS_DE_APARIENCIA = {
+  claro: { nombre: "talento.apariencia.claro", ayuda: "talento.apariencia.claro_ayuda" },
+  oscuro: { nombre: "talento.apariencia.oscuro", ayuda: "talento.apariencia.oscuro_ayuda" },
+  dispositivo: {
+    nombre: "talento.apariencia.dispositivo",
+    ayuda: "talento.apariencia.dispositivo_ayuda",
+  },
+} as const;
+
 /**
  * Cómo se ve Talento en este dispositivo (RF-TAL-43): cambia al tocarla, sin botón de guardar. Debajo dice qué hace
  * la elegida, o que el navegador no dejó guardarla.
@@ -68,13 +78,16 @@ function TarjetaDeApariencia() {
         forma="pildoras"
         name="apariencia"
         leyenda={texto("talento.apariencia.leyenda")}
-        opciones={APARIENCIAS.map((a) => ({ valor: a, texto: texto(`talento.apariencia.${a}`) }))}
+        opciones={APARIENCIAS.map((a) => ({
+          valor: a,
+          texto: texto(TEXTOS_DE_APARIENCIA[a].nombre),
+        }))}
         elegida={elegida}
         alElegir={(valor) => {
           const cual = APARIENCIAS.find((a) => a === valor);
           if (cual) elegir(cual);
         }}
-        ayuda={guardada ? texto(`talento.apariencia.${elegida}_ayuda`) : undefined}
+        ayuda={guardada ? texto(TEXTOS_DE_APARIENCIA[elegida].ayuda) : undefined}
       />
       <Anuncio>
         {guardada ? null : (
