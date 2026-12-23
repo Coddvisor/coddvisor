@@ -25,8 +25,8 @@ const BLANCO = marca('blanco');
 const AZUL = marca('azul-real');
 const HOJA = { guia: AZUL, texto2: marca('texto-2'), borde: marca('borde'), superficie: marca('superficie'), tintaOscuro: marca('tinta', oscuroCss) };
 
-// Los tres valores del gato. La base es el degradado del ícono. La sombra y la oclusión no son la base con gris: son
-// más oscuras y tiran al rojo. La luz es más clara y tira al amarillo.
+// Los valores del gato. La base es el degradado del ícono. La sombra y la oclusión no son la base con gris: son más
+// oscuras y tiran al rojo. La luz es más clara y tira al amarillo. La sombra sobre el ojo es la que le echa el párpado.
 const BASE = icono.gato.claro;
 const { sombra: SOMBRA, oclusion: OCLUSION, luz: BRILLO, sombraSobreElOjo: SOMBRA_DEL_OJO } = propia;
 
@@ -67,7 +67,12 @@ const COLA = 'M170 238C192 244 220 242 230 222C238 204 236 184 228 172C223 165 2
 // De las orejas para abajo es el mismo trazo. Si la oreja se abre desde la altura de los ojos, la cabeza se ensancha y
 // ya parece otro animal. Giradas así, apenas, son de un gato que duda; aplastadas o hacia atrás ya es miedo, y eso no
 // se dibuja (LEEME.md, «Las caras»).
-const CABEZA_OREJAS_AFUERA = 'M15 59.5V37C15 33 13.2 30 12.6 27C11.8 22.4 15.8 19.8 19.8 22.4L35.5 33.2C38.6 35.4 40.5 36.3 43.5 36.3H56.5C59.5 36.3 61.4 35.4 64.5 33.2L80.2 22.4C84.2 19.8 88.2 22.4 87.4 27C86.8 30 85 33 85 37V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z';
+// Las orejas son un trazo propio, con sus medidas. De ahí para abajo no se repite nada: se toma el trazo del ícono. Si
+// el ícono cambia de modo que las orejas ya no calzan con él, la fuente se detiene y lo dice.
+const DE_LAS_OREJAS_ABAJO = CABEZA.slice(CABEZA.lastIndexOf('V'));
+const OREJAS_AFUERA = 'M15 59.5V37C15 33 13.2 30 12.6 27C11.8 22.4 15.8 19.8 19.8 22.4L35.5 33.2C38.6 35.4 40.5 36.3 43.5 36.3H56.5C59.5 36.3 61.4 35.4 64.5 33.2L80.2 22.4C84.2 19.8 88.2 22.4 87.4 27C86.8 30 85 33 85 37';
+if (!CABEZA.startsWith('M15 59.5V') || !DE_LAS_OREJAS_ABAJO.startsWith('V59.5C85 ')) throw new Error('La cabeza del ícono cambió: las orejas giradas de preocupado ya no calzan con ella');
+const CABEZA_OREJAS_AFUERA = OREJAS_AFUERA + DE_LAS_OREJAS_ABAJO;
 
 // Una cola o un brazo a partir de su línea del medio: cada nudo lleva su ancho. Así el grosor no salta y la pieza se
 // corrige moviendo nudos. Devuelve su contorno, con la punta redonda. Su arranque queda recto: va escondido detrás del
@@ -106,6 +111,9 @@ const recorrido = (x, y, rumbo, ancho, tramos, cada = 4) => {
       if (++andado % cada === 0) nudos.push([x, y, ancho]);
     }
   }
+  // Guarda un nudo cada «cada» pasos. Si los tramos no suman un múltiplo, lo que sobra no se dibujaría y el ancho
+  // final no sería el que dice el último tramo.
+  if (andado % cada) throw new Error(`Los tramos suman ${andado} y se guarda un nudo cada ${cada}: los últimos ${andado % cada} no se dibujarían`);
   return nudos;
 };
 // La cola en alto, con la punta curvada. Es la cola de siempre, levantada: nace en el suelo, detrás del anca, sube en
@@ -121,7 +129,7 @@ const COLA_EN_ALTO = cinta(recorrido(180, 235, 18, 14, [[12, 0, -3, 15], [20, -3
 // sombra se ve sucia.
 // La cola baja: corre por el suelo, se afina de a pocos y apenas levanta la punta. Suelta, no metida debajo: metida o
 // apretada contra el cuerpo ya es miedo. Con la punta bien levantada se ve alegre, y contradice el ánimo.
-const COLA_BAJA = cinta(recorrido(180, 234.5, 18, 15, [[12, 0, -3, 16], [24, 0, -0.3, 15], [16, -0.3, -1.2, 12], [10, -1.2, -1.8, 8.5]]));
+const COLA_BAJA = cinta(recorrido(180, 234.5, 18, 15, [[12, 0, -3, 16], [24, 0, -0.3, 15], [16, -0.3, -1.2, 12], [8, -1.2, -1.68, 9.2]]));
 const COLA_SUELTA = { d: COLA, sombra: 'M170 241C192 247 223 245 233 223C241 205 239 185 231 172', suelo: [[204, 244.5, 8, 1.5, 0.26, 1.5], [220, 245.5, 13, 3, 0.1, 3.5]] };
 export const ANIMOS = {
   atento: { giro: CAB.giro, ojos: 'abiertos', cola: COLA_SUELTA },
@@ -285,7 +293,9 @@ const TRONCO_ECHADO = 'M86 245C86 225 98 200 120 190C135 184 148 176 162 176C172
 const MUSLO_ECHADO = 'M190 220C188 197 205 182 227 183C247 184 260 199 259 219C258 235 250 245 236 245H206C196 245 190 236 190 220Z';
 // La cola cae de la grupa al suelo como una coma: su punta se apoya en el piso, a un costado, sin volver al cuerpo.
 // Si vuelve y lo toca, las dos puntas quedan pegadas a él y se ve como un aro o un asa.
-const COLA_ECHADA = cinta(recorrido(242, 214, 15, 14, [[18, 0, 1.2, 14], [20, 1.2, 6.2, 11], [7, 6.2, 4, 6]]));
+// El último tramo se pensó de 7 pasos, hasta un giro de 4 y un ancho de 6, y se dibuja hasta el sexto: así se aprobó.
+// Sus números dicen dónde termina de verdad, sin redondear, para que el trazo no cambie.
+const COLA_ECHADA = cinta(recorrido(242, 214, 15, 14, [[18, 0, 1.2, 14], [20, 1.2, 6.2, 11], [6, 6.2, 6.2 - 2.2 * 6 / 7, 11 - 5 * 6 / 7]]));
 // El pie de atrás asoma por debajo del muslo, adelante: sin él, el muslo se lee como un almohadón pegado.
 const PIE_ECHADO = 'M178 245C174 245 172 242.5 172 240C172 236 176 233.5 181 233.5H202C207 233.5 210 237 210 241C210 243.5 208 245 206 245Z';
 // Cada mano: redonda adelante, con sus dos dedos. «y» es su borde de arriba y «largo», cuánto mide su parte recta.
@@ -502,6 +512,8 @@ const hoja = () => {
 };
 
 // --- La hoja de las caras ---
+// Una lista en una frase: «uno, dos y tres». Un nombre que trae coma la pierde, para que no cuente como dos.
+const enLista = (nombres) => `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
 // Cada cara: su ánimo, su nombre, cuándo la pone la app (05-hoja-de-expresiones.svg) y qué cambia en el dibujo.
 const CARAS = [
   ['atento', 'Atento', 'Esperando: mira a la persona.', ['Es la pose principal: ojos abiertos,', 'orejas arriba y cola suelta.']],
@@ -580,7 +592,7 @@ const hojaDeCaras = () => {
   });
   y += 46 + Math.ceil(DE_VERDAD.length / 2) * 76 + 40;
   const H = y - 20;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><title>Las caras del gato del ícono: ${CARAS.map(([, nombre]) => nombre.toLowerCase()).join(', ')}</title><rect width="${W}" height="${H}" fill="${BLANCO}"/>${d}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><title>Las caras del gato del ícono: ${enLista(CARAS.map(([, nombre]) => nombre.toLowerCase().replace(',', '')))}</title><rect width="${W}" height="${H}" fill="${BLANCO}"/>${d}</svg>\n`;
 };
 
 // Una sombra que pide un difuminado, un recorte o una máscara que no existe sale sólida y nadie avisa: se comprueba
