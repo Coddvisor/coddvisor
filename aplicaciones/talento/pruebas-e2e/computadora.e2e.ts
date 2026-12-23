@@ -197,7 +197,9 @@ test("RF-TAL-10: girar la tableta con una ficha abierta no la vuelve a leer", as
   expect(leidas).toHaveLength(1);
 });
 
-test("EX-18: la fila elegida se marca con un filete, no solo con color", async ({ page }) => {
+test("RF-TAL-10, EX-18: la fila elegida se marca con un filete, no solo con color", async ({
+  page,
+}) => {
   await enLaLista(page);
   const enlace = page.locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`);
   await enlace.click();
@@ -207,7 +209,9 @@ test("EX-18: la fila elegida se marca con un filete, no solo con color", async (
   await expect.poll(sombra).not.toBe("none");
 });
 
-test("EX-08: en la computadora, las piezas de la ficha al lado van separadas", async ({ page }) => {
+test("RF-TAL-10, EX-08: en la computadora, las piezas de la ficha al lado van separadas", async ({
+  page,
+}) => {
   await enLaLista(page);
   await page.locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`).click();
   const ficha = alLado(page);
@@ -218,7 +222,7 @@ test("EX-08: en la computadora, las piezas de la ficha al lado van separadas", a
   expect((caja?.y ?? 0) - ((antes?.y ?? 0) + (antes?.height ?? 0))).toBeGreaterThanOrEqual(8);
 });
 
-test("EX-08: en el teléfono, cerrar la ficha y volver atrás no la abre otra vez", async ({
+test("RF-TAL-10, EX-08: en el teléfono, cerrar la ficha y volver atrás no la abre otra vez", async ({
   page,
 }) => {
   await entrarComo(page, e.duena);
@@ -235,7 +239,9 @@ test("EX-08: en el teléfono, cerrar la ficha y volver atrás no la abre otra ve
   await expect(panel).toBeHidden();
 });
 
-test("EX-08: en el teléfono, «Cerrar» sigue a la vista al bajar por la ficha", async ({ page }) => {
+test("RF-TAL-10, EX-08: en el teléfono, «Cerrar» sigue a la vista al bajar por la ficha", async ({
+  page,
+}) => {
   await entrarComo(page, e.duena);
   await page.goto(fichaDe(e.postulaciones.meInteresa.id));
   const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
