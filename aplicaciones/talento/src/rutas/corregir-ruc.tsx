@@ -4,12 +4,16 @@
 // aparte (abrir-negocio.tsx dice por qué).
 import type { CorreccionDelIdentificador } from "@coddvisor/empleo/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
+import { siYaNoEsta } from "../archivo-aparte.ts";
 import { pedir } from "../cliente.ts";
 import { cuentaOEntrar, negocioActivo } from "./cuenta.tsx";
 import { raiz } from "./raiz.tsx";
 
 /** Lo que se llena, que baja junto con los datos: al abrir ya está. */
-const Corregir = lazyRouteComponent(() => import("./registro-de-negocio.tsx"), "Corregir");
+const Corregir = lazyRouteComponent(
+  siYaNoEsta(() => import("./registro-de-negocio.tsx")),
+  "Corregir",
+);
 
 export const corregirRuc = createRoute({
   getParentRoute: () => raiz,

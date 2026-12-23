@@ -5,7 +5,7 @@
 // cuando demora, no llega o ya no existe. Cómo se arma la pantalla lo mide cinco-pantallas.e2e.ts.
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
 import { retenerLaLectura } from "./mientras-carga.ts";
 import { PERSONAS } from "./personas.ts";
@@ -314,6 +314,53 @@ test("RF-TAL-19, RF-TAL-27: mientras baja lo que se llena ya está la portada, n
     await expect(titulo(page)).toBeFocused();
     await page.unroute(SU_ARCHIVO);
   }
+});
+
+test("RF-TAL-27, EX-04: abierto con la versión de antes, se recarga una sola vez; si su archivo sigue sin llegar, lo dice y deja reintentar", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroConVersionVieja));
+  // Por un archivo de la versión de antes, la puerta responde la página de entrada. Cada navegador lo dice a su modo:
+  // el de esta prueba, con la respuesta tal cual; Safari, con este error (visto en el WebKit de macOS 27.2).
+  const pagina = await (await page.request.get("/")).text();
+  const unaPagina = { contentType: "text/html; charset=utf-8", body: pagina };
+  const comoSafari = {
+    contentType: "text/javascript",
+    body: `throw new TypeError("'text/html' is not a valid JavaScript MIME type for module script 'x'.")`,
+  };
+  /** Abre Mi cuenta en otra pestaña, sin ese archivo las veces que se diga, y va al registro. */
+  async function conLaDeAntes(respuesta: typeof unaPagina, veces?: number) {
+    const otra = await page.context().newPage();
+    await otra.goto("/cuenta");
+    const deAntes = (ruta: Route) => ruta.fulfill(respuesta);
+    await otra.route(SU_ARCHIVO, deAntes, veces ? { times: veces } : {});
+    const cargas = cuentaDeCargas(otra);
+    await alRegistro(otra).click();
+    return { otra, cargas };
+  }
+
+  // Al recargar llega la versión nueva, y con ella el registro.
+  for (const respuesta of [unaPagina, comoSafari]) {
+    const { otra, cargas } = await conLaDeAntes(respuesta, 1);
+    await expect(campo(otra, "ruc")).toBeVisible();
+    await expect(otra).toHaveURL(/\/abrir-negocio$/);
+    expect(cargas()).toBe(1);
+    await otra.close();
+  }
+
+  // Si tampoco llega después de recargar, no da vueltas: lo dice y deja reintentar.
+  const { otra, cargas } = await conLaDeAntes(unaPagina);
+  const reintentar = otra.getByRole("button", { name: texto("talento.error.reintentar") });
+  await expect(titulo(otra, "talento.error.titulo")).toBeVisible();
+  await reintentar.click();
+  await expect(titulo(otra, "talento.error.titulo")).toBeFocused();
+  expect(cargas()).toBe(1);
+  await otra.unroute(SU_ARCHIVO);
+  await reintentar.click();
+  await expect(campo(otra, "ruc")).toBeVisible();
+  await expect(titulo(otra)).toBeFocused();
+  expect(cargas()).toBe(1);
+  await otra.close();
 });
 
 test("RF-TAL-02, RF-TAL-27: sin conexión lo dice sin recargar, y lo ya escrito sigue ahí hasta poder enviarlo", async ({

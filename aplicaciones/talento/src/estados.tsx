@@ -70,8 +70,9 @@ export function ErrorDeLaPagina({ error }: { error: unknown }) {
         <Boton
           intent="secundario"
           ancho="completo"
-          // Si la página vuelve, este botón se va con el error.
-          onClick={() => router.invalidate().then(recuperarElFoco)}
+          // Si la página vuelve, este botón se va con el error. Con `sync` se espera a que vuelva: si lo que falló fue
+          // el archivo de la pantalla y no sus datos, sin él se buscaría el foco antes de tiempo.
+          onClick={() => router.invalidate({ sync: true }).then(recuperarElFoco)}
         >
           {texto("talento.error.reintentar")}
         </Boton>

@@ -5,6 +5,7 @@
 import { texto } from "@coddvisor/textos";
 import { Encabezado, Pagina } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { siYaNoEsta } from "../archivo-aparte.ts";
 import { Cargando } from "../estados.tsx";
 import { cuentaOEntrar } from "./cuenta.tsx";
 import { raiz } from "./raiz.tsx";
@@ -24,7 +25,10 @@ function PortadaDelRegistro() {
 }
 
 /** Lo que se llena, que baja junto con la cuenta: al abrir ya está. */
-const Registro = lazyRouteComponent(() => import("./registro-de-negocio.tsx"), "Registro");
+const Registro = lazyRouteComponent(
+  siYaNoEsta(() => import("./registro-de-negocio.tsx")),
+  "Registro",
+);
 
 export const abrirNegocio = createRoute({
   getParentRoute: () => raiz,
