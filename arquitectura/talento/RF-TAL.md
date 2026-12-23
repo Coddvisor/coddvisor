@@ -2686,7 +2686,7 @@ que les quedan pocos días, y salen también en «Abiertos». Al entrar se ven l
 abiertos; si no hay ninguno, todos. La pantalla dice además cuántas
 publicaciones del mes usó el negocio y cuántas trae su plan, con la misma
 cuenta que deja publicar o no (RF-TAL-05), y, si las usó todas, cuándo
-vuelven. De un aviso abierto se puede ver cómo lo ve quien busca trabajo y
+vuelven. Eso lo ve solo quien puede publicar en algún local. De un aviso abierto se puede ver cómo lo ve quien busca trabajo y
 copiar su enlace (RF-TAL-31). (Escrito el 23-dic-2026, R40, aprobado por FA el
 23-dic-2026.)
 
@@ -2712,6 +2712,8 @@ las de RF-TAL-05.
 - Dado un negocio que usó dos de sus tres publicaciones del mes, entonces la
   pantalla dice 2 de 3, y después de publicar otra dice 3 de 3 y cuándo
   vuelven.
+- Dado un integrante que solo revisa postulantes, entonces no recibe el uso del
+  plan.
 - Dado el primer día de un mes nuevo, a la hora del negocio, entonces dice que
   no usó ninguna.
 - Dado un aviso abierto, cuando se copia su enlace y se abre sin cuenta,

@@ -55,27 +55,32 @@ Las preguntas de la brújula (sección 20):
    publicaciones de diciembre», con una barra que se llena. Cuando las usó
    todas, lo dice y agrega cuándo vuelven: «Vuelven el 1 de enero». La cuenta
    es la misma con la que Talento deja publicar o no: si la frase dice que le
-   queda una, puede publicar una.
+   queda una, puede publicar una. La ve solo quien puede publicar en algún
+   local: es de todo el negocio, y a quien solo revisa no le sirve.
 2. **Se filtra con cuatro botones, cada uno con su número:** «Abiertos»,
    «Por vencer», «Cerrados» y «Todos». «Por vencer» son los abiertos a los que
    les quedan pocos días (cinco, como en la maqueta). Un aviso por vencer sale
    también en «Abiertos».
    - «Abiertos» trae también lo que todavía se puede terminar: el borrador, el
      que está en revisión, el pausado por el RUC y el no publicado. Su estado
-     dice qué le falta. «Cerrados» trae los cerrados y los vencidos.
+     dice qué le falta. También el que se cerró para corregirlo, mientras
+     corre su plazo. «Cerrados» trae los cerrados y los vencidos: uno cuya
+     fecha ya pasó dice «Venció el 17 de enero», nunca «Publicado».
    - Al entrar se ven los abiertos. Si no hay ninguno, se ven todos, para que
      la pantalla nunca parezca vacía a quien sí tiene avisos.
    - El número de cada botón es la cantidad de avisos que muestra, contados
      todos y no solo los que ya se cargaron en la pantalla.
    - Un filtro sin avisos lo dice en una línea y deja los botones a la mano.
-   - Al abrir un aviso y volver, el filtro sigue como estaba.
+   - Al abrir un aviso y volver, el filtro sigue como estaba: va en la
+     dirección de la página, así que recargar tampoco lo pierde.
 3. **La tabla dice de cada aviso:**
    - el puesto y, debajo, la jornada y lo que paga;
    - **Postulantes:** cuántas personas postularon y, debajo, cuántas esperan
      su respuesta y cuántas le escribieron. Son los números de RF-TAL-39, con
      sus mismas reglas: iguales a lo que muestra la lista de postulantes, y
      solo para quien revisa en ese local. Tocarlos abre esa lista;
-   - **Vence:** el día de la semana y la fecha. Un aviso cerrado no la lleva;
+   - **Vence:** el día de la semana y la fecha. Un aviso cerrado, o que nunca se
+     publicó, no la lleva. Los días se cuentan a la hora del local;
    - **Estado,** con su ícono. A uno por vencer le dice «Vence hoy», «Vence
      mañana» o «Vence en 3 días».
 4. **El menú de cada aviso** conserva lo de hoy (abrir y ver postulantes) y
@@ -138,8 +143,7 @@ Las preguntas de la brújula (sección 20):
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: ¿quién ve el uso del plan: todos los que entran a Mis
-  avisos o solo quien puede publicar?]
+Ninguna.
 
 ## Aclaraciones
 
@@ -161,3 +165,14 @@ Las preguntas de la brújula (sección 20):
   «Cerrados», como la maqueta, donde un borrador nunca publicado se olvida, y
   dejarlos solo en «Todos», donde no se ven al entrar y los números no suman.
   FA, 2026-12-23.
+- ¿Quién ve cuántas publicaciones se usaron? Solo quien puede publicar en
+  algún local. Quien solo revisa no ve un dato del plan que no puede usar. Se
+  descartó mostrarlo a todos, que le decía a quien revisa en un local cuánto
+  publica el negocio entero. FA, 2026-12-23.
+- ¿Qué pasa con un aviso que se vence con la pantalla abierta, o que otra
+  persona cierra a la vez? La pantalla dice lo que había al abrirla, como hoy,
+  y se corrige al volver a entrar. Lo que ya responden las reglas no se
+  preguntó. FA, 2026-12-23.
+- ¿Y sin internet? Si la lista no llega, la pantalla lo dice y deja
+  reintentar, como hoy (EX-04). Si falla solo el uso del plan, la lista se ve
+  igual, sin esa frase: nunca con un cero inventado. FA, 2026-12-23.
