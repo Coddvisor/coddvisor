@@ -4,6 +4,7 @@
 // para que su serie no dependa de las demás ni de lo que siembre una migración.
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
+import { type Negocio, negocioNuevo } from "./talento.ts";
 
 export type Parte = "persona" | "negocio";
 
@@ -47,6 +48,16 @@ export async function sembrarVersion(db: PGlite, v: VersionDePrueba): Promise<st
   const id = r.rows[0]?.id;
   if (!id) throw new Error("la versión no se cargó");
   return id;
+}
+
+/** Un negocio con su empresa en ese país inventado: solo acepta los términos del país donde tiene empresa. */
+export async function negocioEn(db: PGlite, pais: string): Promise<Negocio> {
+  const g = await negocioNuevo(db);
+  await db.query("update nucleo.empresa set pais_codigo = $2 where tenant_id = $1", [
+    g.negocio,
+    pais,
+  ]);
+  return g;
 }
 
 let siguiente = 0;

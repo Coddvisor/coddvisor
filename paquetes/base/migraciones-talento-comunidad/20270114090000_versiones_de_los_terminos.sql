@@ -35,6 +35,7 @@ create table empleo.terminos_version (
   constraint terminos_version_parte_valida check (parte in ('persona', 'negocio')),
   constraint terminos_version_pais_valido check (pais_codigo ~ '^[A-Z]{2}$'),
   constraint terminos_version_numero_valido check (numero >= 1),
+  constraint terminos_version_fecha_valida check (isfinite(vigente_desde)),
   constraint terminos_version_primera_de_fondo check (numero > 1 or es_de_fondo),
   constraint terminos_version_es_resumen check (huella ~ '^[0-9a-f]{64}$')
 );

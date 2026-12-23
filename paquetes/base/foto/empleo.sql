@@ -930,7 +930,6 @@ create table empleo.terminos_aceptados_por_negocio (
 -- regla terminos_aceptados_por_negocio_ya_regia: CHECK ((creado_en >= version_vigente_desde))
 CREATE UNIQUE INDEX terminos_aceptados_por_negocio_pkey ON empleo.terminos_aceptados_por_negocio USING btree (tenant_id, id);
 CREATE UNIQUE INDEX terminos_aceptados_por_negocio_una_por_version ON empleo.terminos_aceptados_por_negocio USING btree (tenant_id, terminos_version_id);
-CREATE INDEX terminos_aceptados_por_negocio_version ON empleo.terminos_aceptados_por_negocio USING btree (terminos_version_id, parte, version_vigente_desde);
 CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON empleo.terminos_aceptados_por_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON empleo.terminos_aceptados_por_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER sello BEFORE INSERT ON empleo.terminos_aceptados_por_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_libro();
@@ -954,6 +953,7 @@ create table empleo.terminos_version (
 -- regla terminos_version_es_resumen: CHECK ((huella ~ '^[0-9a-f]{64}$'::text))
 -- regla terminos_version_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla terminos_version_fecha_unica: UNIQUE (parte, pais_codigo, vigente_desde)
+-- regla terminos_version_fecha_valida: CHECK (isfinite(vigente_desde))
 -- regla terminos_version_numero_unico: UNIQUE (parte, pais_codigo, numero)
 -- regla terminos_version_numero_valido: CHECK ((numero >= 1))
 -- regla terminos_version_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
@@ -1141,7 +1141,7 @@ end
 $function$
 ;
 
--- Quien puede publicar por el negocio abierto por el portero (talento.publicar_avisos, en todo el negocio o en un local; CV044 si no) acepta por él la versión de los términos que rige en la parte del negocio y en ese país (RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Vale para todo el negocio y queda quién aceptó. Aceptar otra vez, la misma persona u otra, no escribe nada: devuelve la primera aceptación (id, numero y aceptadoEn, sin quién). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.
+-- Quien puede publicar por el negocio abierto por el portero (talento.publicar_avisos, en todo el negocio o en un local; CV044 si no) acepta por él la versión de los términos que rige en la parte del negocio y en ese país, que tiene que ser el de una empresa suya (22023 si no; RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Vale para todo el negocio y queda quién aceptó. Aceptar otra vez, la misma persona u otra, no escribe nada: devuelve la primera aceptación (id, numero y aceptadoEn, sin quién). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.aceptar_terminos_del_negocio(p_op_id uuid, p_pais_codigo text, p_numero integer)
  RETURNS jsonb
@@ -1158,11 +1158,18 @@ declare
   v_cuando timestamptz;
 begin
   perform empleo.revisar_contexto();
-  -- El permiso, antes de responder un op_id ya hecho (como publicar_aviso).
-  perform empleo.revisar_permiso('talento.publicar_avisos', null);
   v_hecha := empleo.operacion_del_negocio_hecha(p_op_id, 'aceptar_terminos', v_huella);
+  -- El permiso, con el candado del op_id ya tomado y antes de responder uno ya
+  -- hecho (como publicar_aviso): a quien dieron de baja mientras esperaba, no.
+  perform empleo.revisar_permiso('talento.publicar_avisos', null);
   if v_hecha is not null then
     return v_hecha;
+  end if;
+  -- Los del país de su empresa (decisión 3): esto es un libro, y una aceptación
+  -- de un país que no es el suyo no se podría quitar.
+  if not exists (select 1 from nucleo.empresa e
+                 where e.tenant_id = v_tenant and e.pais_codigo = p_pais_codigo and e.estado = 'activo') then
+    raise exception 'El negocio no tiene una empresa en %', p_pais_codigo using errcode = '22023';
   end if;
   v_version := empleo.version_de_los_terminos('negocio', p_pais_codigo);
   if p_numero is distinct from v_version.numero then
@@ -5759,7 +5766,7 @@ AS $function$
   $function$
 ;
 
--- Si la persona abierta por el portero (parte persona) o el negocio abierto (parte negocio) ya aceptó los términos de su parte en ese país: una versión activa igual o posterior, por la fecha desde la que rige, al último cambio de fondo que ya rige. Una corrección no se vuelve a pedir, y una versión futura todavía no cuenta. Sin una versión que rija, CV070. La usan el freno (empleo.exigir_terminos) y las lecturas de la pantalla; la aplicación no la ejecuta.
+-- Si la persona abierta por el portero (parte persona) o el negocio abierto (parte negocio) ya aceptó los términos de su parte en ese país: una versión desde el último cambio de fondo que trae la que rige, por la fecha desde la que rige cada una, hasta la que rige. Una corrección no se vuelve a pedir, una versión futura todavía no cuenta y desactivar una versión ya corregida no deshace su cambio de fondo. Sin una versión que rija, CV070. La usan el freno (empleo.exigir_terminos) y las lecturas de la pantalla; la aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.terminos_al_dia(p_parte text, p_pais_codigo text)
  RETURNS boolean
@@ -5768,23 +5775,26 @@ CREATE OR REPLACE FUNCTION empleo.terminos_al_dia(p_parte text, p_pais_codigo te
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
-  v_desde timestamptz := (empleo.version_de_los_terminos(p_parte, p_pais_codigo)).vigente_desde;
+  v_hasta timestamptz := (empleo.version_de_los_terminos(p_parte, p_pais_codigo)).vigente_desde;
+  v_desde timestamptz;
 begin
-  -- El último cambio de fondo que ya rige. Si no quedara ninguno activo, se
-  -- pide la versión que rige: ante la duda, se vuelve a preguntar.
-  select coalesce(max(v.vigente_desde), v_desde) into v_desde from empleo.terminos_version v
-    where v.parte = p_parte and v.pais_codigo = p_pais_codigo and v.estado = 'activo'
-      and v.es_de_fondo and v.vigente_desde <= pg_catalog.now();
+  -- El último cambio de fondo que trae la versión que rige: la suya o una
+  -- anterior, esté o no activa. Desactivar la 2 porque la 3 le corrige una
+  -- errata no deshace el cambio de fondo de la 2. Siempre hay uno: la 1 lo es.
+  select max(v.vigente_desde) into strict v_desde from empleo.terminos_version v
+    where v.parte = p_parte and v.pais_codigo = p_pais_codigo and v.es_de_fondo and v.vigente_desde <= v_hasta;
+  -- Vale haber aceptado desde ese cambio hasta la que rige. Una posterior a la
+  -- que rige se retiró: haberla aceptado no dice nada de esta.
   if p_parte = 'persona' then
     return exists (select 1 from empleo.terminos_aceptados a
                    join empleo.terminos_version v on v.id = a.terminos_version_id
                    where a.cuenta_id = nucleo.cuenta_actual() and a.estado = 'activo'
-                     and v.pais_codigo = p_pais_codigo and v.estado = 'activo' and v.vigente_desde >= v_desde);
+                     and v.pais_codigo = p_pais_codigo and v.vigente_desde between v_desde and v_hasta);
   end if;
   return exists (select 1 from empleo.terminos_aceptados_por_negocio a
                  join empleo.terminos_version v on v.id = a.terminos_version_id
                  where a.tenant_id = nucleo.tenant_actual() and a.estado = 'activo'
-                   and v.pais_codigo = p_pais_codigo and v.estado = 'activo' and v.vigente_desde >= v_desde);
+                   and v.pais_codigo = p_pais_codigo and v.vigente_desde between v_desde and v_hasta);
 end
 $function$
 ;

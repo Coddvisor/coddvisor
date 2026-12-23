@@ -1,8 +1,9 @@
 // RF-TAL-34 (R21, T22): aceptar los términos dos veces a la vez. Dos integrantes
 // aceptan por el mismo negocio, o la misma persona toca dos veces: queda una
 // sola aceptación, y las dos respuestas son 200 y nombran la misma, nunca un
-// 23505 ni un 500. La prueba carga antes esa aceptación sin confirmar, para que
-// las dos esperen de verdad, y la deshace. Corre sobre la imagen de Supabase.
+// 23505 ni un 500. Y a quien dan de baja mientras su pedido espera, ya no acepta
+// por el negocio. La prueba toma antes el candado donde esperan los pedidos y lo
+// suelta cuando todos esperan. Corre sobre la imagen de Supabase.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { entrar, integrante, negocio, type Persona } from "../postulaciones-apoyo.ts";
@@ -27,11 +28,18 @@ afterAll(async () => {
   await google?.cerrar();
 });
 
-const aceptar = (quien: Persona, ruta: string) =>
+const aceptar = (quien: Persona, ruta: string, opId: string = crypto.randomUUID()) =>
   quien.n.pedir(ruta, {
     method: "POST",
-    body: JSON.stringify({ opId: crypto.randomUUID(), pais: "ZA", numero: 1 }),
+    body: JSON.stringify({ opId, pais: "ZA", numero: 1 }),
   });
+
+/** Un negocio con su empresa en el país inventado de estas versiones. */
+async function negocioEnZA() {
+  const g = await negocio(t);
+  await t.dueno("update nucleo.empresa set pais_codigo = 'ZA' where tenant_id = $1", [g.negocioId]);
+  return g;
+}
 
 /** Las dos respuestas son 200 y nombran la misma aceptación. Devuelve su id. */
 async function laMisma(respuestas: readonly Response[]): Promise<string> {
@@ -46,7 +54,7 @@ async function laMisma(respuestas: readonly Response[]): Promise<string> {
 
 describe("RF-TAL-34: aceptar los términos a la vez", () => {
   it("RF-TAL-34: dos integrantes por el mismo negocio dejan una sola, con quién la dio", async () => {
-    const g = await negocio(t);
+    const g = await negocioEnZA();
     const otra = await integrante(t, g, "encargado");
     // Las dos llegan a escribir y esperan: la tabla está trabada para anexar.
     const candado = await t.b.dueno.reserve();
@@ -66,6 +74,35 @@ describe("RF-TAL-34: aceptar los términos a la vez", () => {
     expect(filas).toHaveLength(1);
     expect(filas[0]?.id).toBe(id);
     expect([g.cuenta, otra.cuenta]).toContain(filas[0]?.quien);
+  });
+
+  it("RF-TAL-34: a quien dan de baja mientras su pedido espera ya no acepta por el negocio", async () => {
+    const g = await negocioEnZA();
+    const otra = await integrante(t, g, "encargado");
+    const [m] = await t.dueno<{ id: string; version: number }>(
+      "select id, version from identidad.membresia where tenant_id = $1 and cuenta_id = $2",
+      [g.negocioId, otra.cuenta],
+    );
+    // El primer envío de ese op_id todavía no termina: el segundo lo espera.
+    const op = crypto.randomUUID();
+    const candado = await t.b.dueno.reserve();
+    await candado`begin`;
+    await candado`select pg_advisory_xact_lock(hashtextextended(${`empleo.operacion|${g.negocioId}|${op}`}, 0))`;
+    const repetido = aceptar(otra, "/api/talento/negocio/terminos/aceptar", op);
+    await t.esperarEsperas(1);
+    const baja = await g.n.pedir(`/api/negocio/integrantes/${m?.id}/dar-de-baja`, {
+      method: "POST",
+      body: JSON.stringify({ opId: crypto.randomUUID(), version: m?.version }),
+    });
+    await candado`rollback`;
+    candado.release();
+    expect(baja.status, await baja.clone().text()).toBe(200);
+    expect((await repetido).status).toBe(404);
+    const filas = await t.dueno(
+      "select 1 from empleo.terminos_aceptados_por_negocio where tenant_id = $1",
+      [g.negocioId],
+    );
+    expect(filas).toHaveLength(0);
   });
 
   it("RF-TAL-34: la misma persona dos veces deja una sola", async () => {

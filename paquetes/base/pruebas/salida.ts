@@ -232,6 +232,14 @@ const conPrimeraEntrevista = async (db: PGlite) =>
     )
   ).rows[0]?.si === true;
 
+/** Si la base ya tiene los términos de Talento (R21, RF-TAL-34). */
+const conTerminos = async (db: PGlite) =>
+  (
+    await db.query<{ si: boolean }>(
+      "select to_regclass('empleo.terminos_version') is not null as si",
+    )
+  ).rows[0]?.si === true;
+
 /** Si la base ya tiene los tiempos de la sesión de cada negocio (RF-NEG-13). */
 const conTiemposDeSesion = async (db: PGlite) =>
   (
@@ -263,6 +271,22 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   if (await conTiemposDeSesion(db))
     for (const g of [a, b])
       await enNegocio(db, g, () => db.query("select identidad.sembrar_tiempos_de_sesion()"));
+  // Los términos rigen en el país de los dos: B y su dueña ya los aceptaron, y
+  // A no, así aceptar los escribe de verdad en el barrido.
+  if (await conTerminos(db)) {
+    await db.exec(
+      `insert into empleo.terminos_version (id, parte, pais_codigo, numero, vigente_desde, es_de_fondo, huella)
+         select nucleo.uuid_nuevo(), p.parte, 'XA', 1, now() - interval '1 day', true, repeat('a', 64)
+           from unnest(array['persona', 'negocio']) as p(parte)
+          where not exists (select 1 from empleo.terminos_version v where v.parte = p.parte and v.pais_codigo = 'XA')`,
+    );
+    await enNegocio(db, b, () =>
+      db.query("select empleo.aceptar_terminos_del_negocio(gen_random_uuid(), 'XA', 1)"),
+    );
+    await enPersona(db, b.cuenta, () =>
+      db.query("select empleo.aceptar_terminos_de_persona(gen_random_uuid(), 'XA', 1)"),
+    );
+  }
   const avisoA = await avisoVisible(db, a, t);
   const avisoB = await avisoVisible(db, b, t);
   const r15 = await conPrimeraEntrevista(db);

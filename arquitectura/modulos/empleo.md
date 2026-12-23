@@ -749,13 +749,15 @@ textos del abogado.
   publicar. Lo encienden, en la misma solicitud, los textos del abogado (T99,
   T101 y T102).
 - **Dos partes, cada una con su serie por país.** La de quien busca trabajo la
-  acepta cada persona; la del negocio, una vez, quien puede publicar por él.
+  acepta cada persona; la del negocio, una vez, quien puede publicar por él, y
+  solo la del país de una empresa suya.
 - **Una versión no cambia.** Toda corrección es una versión nueva, que sigue
   en número y rige después de todas las anteriores. Dice si es de fondo. La
   primera lo es siempre.
-- **Qué se vuelve a pedir.** Solo un cambio de fondo que ya rige. Lo decide un
-  solo lugar, `empleo.terminos_al_dia`: lo usan el freno y lo que lee la
-  pantalla, así la casilla y el rechazo no dicen cosas distintas.
+- **Qué se vuelve a pedir.** Solo un cambio de fondo que ya rige. Desactivar la
+  versión que lo trajo, porque otra le corrigió una errata, no lo deshace. Lo
+  decide un solo lugar, `empleo.terminos_al_dia`: lo usan el freno y lo que lee
+  la pantalla, así la casilla y el rechazo no dicen cosas distintas.
 - **Cuándo aceptó lo pone la base** (`creado_en`), y del negocio, también
   quién (`creado_por`). La respuesta no dice quién aceptó por el negocio.
 - **Qué responde.** Falta aceptar, CV193 (`talento.errores.faltan_terminos`);
@@ -764,6 +766,15 @@ textos del abogado.
   rige. Sin ninguna, 503.
 - **Aceptar otra vez no escribe nada.** Responde la misma aceptación. El mismo
   `op_id`, repetido cuando esa versión ya no rige, responde lo que hizo.
+- **Antes de encenderlo falta, además de los textos** (lo encontró la revisión
+  adversaria del 23-dic-2026):
+  - unir la primera parte de R24: con dos ventanas en dos negocios, lo aceptado
+    mirando uno queda en el que está abierto, y es un libro que no se deshace;
+  - decidir cuándo vence la aceptación de quien nunca guardó su perfil:
+    `anonimizar_vencidos` busca a quién olvidar solo entre los perfiles
+    (RF-TAL-20);
+  - cargar la versión 1 con una fecha que ya llegó: con una futura y el freno
+    puesto, nadie podría postular ni publicar hasta ese día.
 
 ## Lo que no hace
 

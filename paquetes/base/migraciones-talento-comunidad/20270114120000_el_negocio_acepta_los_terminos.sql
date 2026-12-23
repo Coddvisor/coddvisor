@@ -1,5 +1,5 @@
 -- R21 de Talento, solicitud 2, T21 (RF-TAL-34). Plan:
--- arquitectura/talento/rondas/r21-la-apertura, fila 6 y decisión 9.
+-- arquitectura/talento/rondas/r21-la-apertura, fila 6 y decisiones 3 y 9.
 --
 -- El negocio acepta su parte de los términos, una vez, por quien puede publicar
 -- por él: la dueña principal o cualquier integrante con ese permiso, aunque lo
@@ -25,11 +25,18 @@ declare
   v_cuando timestamptz;
 begin
   perform empleo.revisar_contexto();
-  -- El permiso, antes de responder un op_id ya hecho (como publicar_aviso).
-  perform empleo.revisar_permiso('talento.publicar_avisos', null);
   v_hecha := empleo.operacion_del_negocio_hecha(p_op_id, 'aceptar_terminos', v_huella);
+  -- El permiso, con el candado del op_id ya tomado y antes de responder uno ya
+  -- hecho (como publicar_aviso): a quien dieron de baja mientras esperaba, no.
+  perform empleo.revisar_permiso('talento.publicar_avisos', null);
   if v_hecha is not null then
     return v_hecha;
+  end if;
+  -- Los del país de su empresa (decisión 3): esto es un libro, y una aceptación
+  -- de un país que no es el suyo no se podría quitar.
+  if not exists (select 1 from nucleo.empresa e
+                 where e.tenant_id = v_tenant and e.pais_codigo = p_pais_codigo and e.estado = 'activo') then
+    raise exception 'El negocio no tiene una empresa en %', p_pais_codigo using errcode = '22023';
   end if;
   v_version := empleo.version_de_los_terminos('negocio', p_pais_codigo);
   if p_numero is distinct from v_version.numero then
@@ -47,7 +54,7 @@ begin
   return v_hecha;
 end
 $$;
-comment on function empleo.aceptar_terminos_del_negocio(uuid, text, integer) is 'Quien puede publicar por el negocio abierto por el portero (talento.publicar_avisos, en todo el negocio o en un local; CV044 si no) acepta por él la versión de los términos que rige en la parte del negocio y en ese país (RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Vale para todo el negocio y queda quién aceptó. Aceptar otra vez, la misma persona u otra, no escribe nada: devuelve la primera aceptación (id, numero y aceptadoEn, sin quién). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.';
+comment on function empleo.aceptar_terminos_del_negocio(uuid, text, integer) is 'Quien puede publicar por el negocio abierto por el portero (talento.publicar_avisos, en todo el negocio o en un local; CV044 si no) acepta por él la versión de los términos que rige en la parte del negocio y en ese país, que tiene que ser el de una empresa suya (22023 si no; RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Vale para todo el negocio y queda quién aceptó. Aceptar otra vez, la misma persona u otra, no escribe nada: devuelve la primera aceptación (id, numero y aceptadoEn, sin quién). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.';
 revoke all on function empleo.aceptar_terminos_del_negocio(uuid, text, integer) from public;
 select nucleo.preparar_puerta('empleo.aceptar_terminos_del_negocio(uuid, text, integer)');
 grant execute on function empleo.aceptar_terminos_del_negocio(uuid, text, integer) to coddvisor_app;

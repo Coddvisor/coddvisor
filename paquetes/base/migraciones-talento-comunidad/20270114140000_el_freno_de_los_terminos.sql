@@ -21,26 +21,29 @@ create function empleo.terminos_al_dia(p_parte text, p_pais_codigo text) returns
   set search_path = pg_catalog, pg_temp
   as $$
 declare
-  v_desde timestamptz := (empleo.version_de_los_terminos(p_parte, p_pais_codigo)).vigente_desde;
+  v_hasta timestamptz := (empleo.version_de_los_terminos(p_parte, p_pais_codigo)).vigente_desde;
+  v_desde timestamptz;
 begin
-  -- El último cambio de fondo que ya rige. Si no quedara ninguno activo, se
-  -- pide la versión que rige: ante la duda, se vuelve a preguntar.
-  select coalesce(max(v.vigente_desde), v_desde) into v_desde from empleo.terminos_version v
-    where v.parte = p_parte and v.pais_codigo = p_pais_codigo and v.estado = 'activo'
-      and v.es_de_fondo and v.vigente_desde <= pg_catalog.now();
+  -- El último cambio de fondo que trae la versión que rige: la suya o una
+  -- anterior, esté o no activa. Desactivar la 2 porque la 3 le corrige una
+  -- errata no deshace el cambio de fondo de la 2. Siempre hay uno: la 1 lo es.
+  select max(v.vigente_desde) into strict v_desde from empleo.terminos_version v
+    where v.parte = p_parte and v.pais_codigo = p_pais_codigo and v.es_de_fondo and v.vigente_desde <= v_hasta;
+  -- Vale haber aceptado desde ese cambio hasta la que rige. Una posterior a la
+  -- que rige se retiró: haberla aceptado no dice nada de esta.
   if p_parte = 'persona' then
     return exists (select 1 from empleo.terminos_aceptados a
                    join empleo.terminos_version v on v.id = a.terminos_version_id
                    where a.cuenta_id = nucleo.cuenta_actual() and a.estado = 'activo'
-                     and v.pais_codigo = p_pais_codigo and v.estado = 'activo' and v.vigente_desde >= v_desde);
+                     and v.pais_codigo = p_pais_codigo and v.vigente_desde between v_desde and v_hasta);
   end if;
   return exists (select 1 from empleo.terminos_aceptados_por_negocio a
                  join empleo.terminos_version v on v.id = a.terminos_version_id
                  where a.tenant_id = nucleo.tenant_actual() and a.estado = 'activo'
-                   and v.pais_codigo = p_pais_codigo and v.estado = 'activo' and v.vigente_desde >= v_desde);
+                   and v.pais_codigo = p_pais_codigo and v.vigente_desde between v_desde and v_hasta);
 end
 $$;
-comment on function empleo.terminos_al_dia(text, text) is 'Si la persona abierta por el portero (parte persona) o el negocio abierto (parte negocio) ya aceptó los términos de su parte en ese país: una versión activa igual o posterior, por la fecha desde la que rige, al último cambio de fondo que ya rige. Una corrección no se vuelve a pedir, y una versión futura todavía no cuenta. Sin una versión que rija, CV070. La usan el freno (empleo.exigir_terminos) y las lecturas de la pantalla; la aplicación no la ejecuta.';
+comment on function empleo.terminos_al_dia(text, text) is 'Si la persona abierta por el portero (parte persona) o el negocio abierto (parte negocio) ya aceptó los términos de su parte en ese país: una versión desde el último cambio de fondo que trae la que rige, por la fecha desde la que rige cada una, hasta la que rige. Una corrección no se vuelve a pedir, una versión futura todavía no cuenta y desactivar una versión ya corregida no deshace su cambio de fondo. Sin una versión que rija, CV070. La usan el freno (empleo.exigir_terminos) y las lecturas de la pantalla; la aplicación no la ejecuta.';
 revoke all on function empleo.terminos_al_dia(text, text) from public;
 grant execute on function empleo.terminos_al_dia(text, text) to coddvisor_puertas_empleo;
 

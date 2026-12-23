@@ -40,6 +40,18 @@ const CONTROL_DE_TALENTO = Object.entries(DESTINOS.control?.tablas ?? {})
   .filter(([, d]) => d === "talento-comunidad")
   .map(([t]) => `control.${t}`);
 
+/**
+ * Las tablas de Talento que nacieron después de separar las bases, en
+ * migraciones-talento-comunidad/: el ERP nunca las tuvo, así que el retiro no
+ * las cuenta entre sus 42. Una nueva se suma aquí, en su misma solicitud.
+ */
+const NACIDAS_DESPUES = [
+  // R21 (RF-TAL-34).
+  "empleo.terminos_aceptados",
+  "empleo.terminos_aceptados_por_negocio",
+  "empleo.terminos_version",
+];
+
 interface Inventario {
   esquemas: Set<string>;
   relaciones: Set<string>;
@@ -318,13 +330,14 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
       .filter((t) => t.startsWith("empleo.") || CONTROL_DE_TALENTO.includes(t))
       .sort();
     assert.deepStrictEqual(fuera, esperadas);
-    assert.lengthOf(fuera, 42);
+    assert.lengthOf(fuera, 42 + NACIDAS_DESPUES.length);
     assert.deepStrictEqual(sobra.registro, []);
   });
 
   it("lo que queda tiene las mismas filas en las dos bases: las de fábrica, y nada más", () => {
     // El registro de tablas es la única que cambia: pierde las 42 filas de lo
-    // retirado y gana una por cada tabla propia del ERP. Las de la lista cerrada
+    // retirado, no tiene las de Talento que nacieron después y gana una por
+    // cada tabla propia del ERP. Las de la lista cerrada
     // de la deriva nunca estuvieron en el ERP. Las tablas propias del ERP no
     // tienen con qué compararse: solo existen ahí, y las de alguien nacen vacías.
     assert.deepStrictEqual(sobra.conFilas, []);
@@ -346,6 +359,7 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
       despues.filas.get(REGISTRO),
       (antes.filas.get(REGISTRO) ?? 0) -
         42 -
+        NACIDAS_DESPUES.length -
         soloEnLaPublica +
         menos(despues.registro, antes.registro).length,
     );

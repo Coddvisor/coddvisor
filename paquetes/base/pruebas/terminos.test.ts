@@ -5,15 +5,8 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, cuentaDePrueba } from "./apoyo.ts";
-import {
-  enNegocio,
-  enPersona,
-  integrante,
-  type Negocio,
-  negocioNuevo,
-  sembrarTalento,
-} from "./talento.ts";
-import { type Parte, paisNuevo, sembrarVersion } from "./terminos-apoyo.ts";
+import { enNegocio, enPersona, integrante, type Negocio, sembrarTalento } from "./talento.ts";
+import { negocioEn, type Parte, paisNuevo, sembrarVersion } from "./terminos-apoyo.ts";
 
 let db: PGlite;
 beforeAll(async () => {
@@ -181,7 +174,7 @@ describe("RF-TAL-34: el negocio acepta la suya, una vez por negocio", () => {
   it("RF-TAL-34: la acepta quien publica por él, y queda quién", async () => {
     const pais = paisNuevo();
     await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-1 day" });
-    const g = await negocioNuevo(db);
+    const g = await negocioEn(db, pais);
     const encargada = await integrante(db, g, "encargado");
     const a = await aceptaNegocio(g, pais, 1, crypto.randomUUID(), encargada);
     assert.deepStrictEqual(await aceptacionesDelNegocio(g, pais), [
@@ -192,7 +185,7 @@ describe("RF-TAL-34: el negocio acepta la suya, una vez por negocio", () => {
   it("RF-TAL-34: un integrante sin permiso de publicar no acepta por el negocio", async () => {
     const pais = paisNuevo();
     await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-1 day" });
-    const g = await negocioNuevo(db);
+    const g = await negocioEn(db, pais);
     const quienVende = await integrante(db, g, "vendedor");
     const r = await rechazo(() => aceptaNegocio(g, pais, 1, crypto.randomUUID(), quienVende));
     assert.strictEqual(r?.codigo, "CV044");
@@ -202,7 +195,7 @@ describe("RF-TAL-34: el negocio acepta la suya, una vez por negocio", () => {
   it("RF-TAL-34: aceptar otra vez, la misma persona u otra del negocio, responde la primera aceptación", async () => {
     const pais = paisNuevo();
     await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-1 day" });
-    const g = await negocioNuevo(db);
+    const g = await negocioEn(db, pais);
     const otra = await integrante(db, g, "encargado");
     const op = crypto.randomUUID();
     const primera = await aceptaNegocio(g, pais, 1, op);
@@ -220,7 +213,7 @@ describe("RF-TAL-34: el negocio acepta la suya, una vez por negocio", () => {
   it("RF-TAL-34: aceptar una versión que no rige se rechaza; el mismo op_id de antes, no", async () => {
     const pais = paisNuevo();
     await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-9 days" });
-    const g = await negocioNuevo(db);
+    const g = await negocioEn(db, pais);
     const op = crypto.randomUUID();
     const primera = await aceptaNegocio(g, pais, 1, op);
     await sembrarVersion(db, { parte: "negocio", pais, numero: 2, desde: "-1 second" });
@@ -232,11 +225,22 @@ describe("RF-TAL-34: el negocio acepta la suya, una vez por negocio", () => {
     assert.strictEqual((await rechazo(() => aceptaNegocio(g, pais, 2, op)))?.codigo, "CV051");
   });
 
+  it("RF-TAL-34: un negocio acepta los del país de su empresa, no los de otro", async () => {
+    const pais = paisNuevo();
+    const otro = paisNuevo();
+    await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-1 day" });
+    await sembrarVersion(db, { parte: "negocio", pais: otro, numero: 1, desde: "-1 day" });
+    const g = await negocioEn(db, pais);
+    assert.strictEqual((await rechazo(() => aceptaNegocio(g, otro, 1)))?.codigo, "22023");
+    assert.isEmpty(await aceptacionesDelNegocio(g, otro));
+    await aceptaNegocio(g, pais, 1);
+  });
+
   it("RF-TAL-34: un negocio no ve lo que aceptó otro", async () => {
     const pais = paisNuevo();
     const v = await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-1 day" });
-    const uno = await negocioNuevo(db);
-    const otro = await negocioNuevo(db);
+    const uno = await negocioEn(db, pais);
+    const otro = await negocioEn(db, pais);
     await aceptaNegocio(uno, pais, 1);
     const vistas = await enNegocio(db, otro, () =>
       db.query(
@@ -342,7 +346,7 @@ describe("RF-TAL-34: el freno pide haber aceptado el último cambio de fondo", (
     await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-9 days" });
     await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-9 days" });
     const cuenta = await cuentaDePrueba(db);
-    const g = await negocioNuevo(db);
+    const g = await negocioEn(db, pais);
     await aceptaPersona(cuenta, pais, 1);
     await aceptaNegocio(g, pais, 1);
     assert.isNull(await frenaAlNegocio(g, pais));
@@ -354,11 +358,11 @@ describe("RF-TAL-34: el freno pide haber aceptado el último cambio de fondo", (
   it("RF-TAL-34: lo que aceptó el negocio vale para otro integrante, y no para otro negocio", async () => {
     const pais = paisNuevo();
     await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-9 days" });
-    const g = await negocioNuevo(db);
+    const g = await negocioEn(db, pais);
     const otra = await integrante(db, g, "encargado");
     await aceptaNegocio(g, pais, 1);
     assert.isNull(await frenaAlNegocio(g, pais, otra));
-    const ajeno = await negocioNuevo(db);
+    const ajeno = await negocioEn(db, pais);
     assert.strictEqual((await frenaAlNegocio(ajeno, pais))?.codigo, "CV193");
     // Y lo que la dueña aceptó como negocio no vale por su parte de persona.
     await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-9 days" });
@@ -380,6 +384,34 @@ describe("RF-TAL-34: el freno pide haber aceptado el último cambio de fondo", (
       { codigo: "CV193", detalle: "1" },
       "valió haber aceptado una versión retirada",
     );
+  });
+
+  it("RF-TAL-34: desactivar un cambio de fondo ya corregido no lo pierde, ni desconoce a quien lo aceptó", async () => {
+    // La 2 trae el cambio de fondo, la 3 le corrige una errata y rige. Después
+    // se desactiva la 2, que es lo natural con un texto que tenía una errata.
+    for (const parte of ["persona", "negocio"] as const) {
+      const pais = paisNuevo();
+      const conLaUna = await negocioEn(db, pais);
+      const conLaDos = await negocioEn(db, pais);
+      const acepta = (g: Negocio, numero: number) =>
+        parte === "persona"
+          ? aceptaPersona(g.cuenta, pais, numero)
+          : aceptaNegocio(g, pais, numero);
+      const frena = (g: Negocio) =>
+        parte === "persona" ? frenaAPersona(g.cuenta, pais) : frenaAlNegocio(g, pais);
+      await sembrarVersion(db, { parte, pais, numero: 1, desde: "-9 days" });
+      await acepta(conLaUna, 1);
+      const dos = await sembrarVersion(db, { parte, pais, numero: 2, desde: "-2 hours" });
+      await acepta(conLaDos, 2);
+      await sembrarVersion(db, { parte, pais, numero: 3, desde: "-1 hour", deFondo: false });
+      await db.query("update empleo.terminos_version set estado = 'inactivo' where id = $1", [dos]);
+      assert.deepStrictEqual(
+        await frena(conLaUna),
+        { codigo: "CV193", detalle: "3" },
+        `${parte}: pasó sin aceptar el cambio de fondo`,
+      );
+      assert.isNull(await frena(conLaDos), `${parte}: se le pidió otra vez lo que ya aceptó`);
+    }
   });
 
   it("RF-TAL-34: sin una versión que rija, el freno no deja pasar", async () => {
@@ -444,7 +476,7 @@ describe("RF-TAL-34: la pantalla sabe si tiene que pedirlos", () => {
   it("RF-TAL-34: la del negocio la lee quien puede publicar, y es la misma para todos", async () => {
     const pais = paisNuevo();
     await sembrarVersion(db, { parte: "negocio", pais, numero: 1, desde: "-1 day" });
-    const g = await negocioNuevo(db);
+    const g = await negocioEn(db, pais);
     const encargada = await integrante(db, g, "encargado");
     const quienVende = await integrante(db, g, "vendedor");
     assert.isFalse((await delNegocio(g, pais))?.alDia);
@@ -455,6 +487,6 @@ describe("RF-TAL-34: la pantalla sabe si tiene que pedirlos", () => {
       "CV044",
       "la leyó quien no puede publicar",
     );
-    assert.isFalse((await delNegocio(await negocioNuevo(db), pais))?.alDia);
+    assert.isFalse((await delNegocio(await negocioEn(db, pais), pais))?.alDia);
   });
 });

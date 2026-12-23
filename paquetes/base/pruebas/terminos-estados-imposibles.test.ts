@@ -112,6 +112,23 @@ describe("RF-TAL-34: una serie de versiones no se desordena", () => {
   });
 });
 
+describe("RF-TAL-34: la fecha de una versión es una fecha", () => {
+  it("RF-TAL-34: ninguna versión rige desde siempre ni desde nunca", async () => {
+    // Con «desde siempre» los catálogos públicos responderían un error para todo
+    // país, y con «desde nunca» ninguna versión podría seguirla.
+    for (const cuando of ["infinity", "-infinity"])
+      assert.strictEqual(
+        await intentar(
+          `insert into empleo.terminos_version (id, parte, pais_codigo, numero, vigente_desde, es_de_fondo, huella)
+             values (nucleo.uuid_nuevo(), 'persona', $1, 1, $2::timestamptz, true, $3)`,
+          [paisNuevo(), cuando, huellaDe("x")],
+        ),
+        "23514",
+        cuando,
+      );
+  });
+});
+
 describe("RF-TAL-34: una versión no cambia después de nacer", () => {
   it("RF-TAL-34: solo su estado cambia, y no se borra", async () => {
     const pais = paisNuevo();

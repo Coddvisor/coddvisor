@@ -23,7 +23,7 @@ import {
   resumen,
   sembrarTalento,
 } from "./talento.ts";
-import { paisNuevo, sembrarVersion } from "./terminos-apoyo.ts";
+import { negocioEn, paisNuevo, sembrarVersion } from "./terminos-apoyo.ts";
 
 let db: PGlite;
 let t: Equipo;
@@ -112,7 +112,7 @@ describe("RF-TAL-16: olvidarme", () => {
       numero: 1,
       desde: "-1 day",
     });
-    const g = await negocioNuevo(db);
+    const g = await negocioEn(db, pais);
     await enPersona(db, g.cuenta, () => guardarPerfil(db));
     await enPersona(db, g.cuenta, () =>
       db.query("select empleo.aceptar_terminos_de_persona(gen_random_uuid(), $1, 1)", [pais]),

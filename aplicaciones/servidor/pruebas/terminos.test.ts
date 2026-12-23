@@ -49,6 +49,16 @@ const cargar = (parte: Parte, pais: string, numero: number, desde: string, deFon
     [parte, pais, numero, desde, deFondo],
   );
 
+/** Un negocio con su empresa en ese país inventado: solo acepta los términos del país donde tiene empresa. */
+async function negocioEn(pais: string) {
+  const g = await negocio(e);
+  await e.dueno("update nucleo.empresa set pais_codigo = $2 where tenant_id = $1", [
+    g.negocioId,
+    pais,
+  ]);
+  return g;
+}
+
 const aceptar = (
   quien: Persona,
   parte: Parte,
@@ -90,6 +100,12 @@ describe("RF-TAL-34: qué términos rigen, sin cuenta", () => {
       { parte: "persona", numero: 2 },
     ]);
     for (const r of rige) expect(r.vigenteDesde).toBe(new Date(r.vigenteDesde).toISOString());
+    // Una retirada no rige: el catálogo dice la misma que acepta la puerta.
+    await e.dueno(
+      "update empleo.terminos_version set estado = 'inactivo' where pais_codigo = 'ZA' and parte = 'persona' and numero = 2",
+    );
+    expect((await loQueRige("ZA")).find((r) => r.parte === "persona")?.numero).toBe(1);
+    expect((await aceptar(await entrar(e), "persona", "ZA", 1)).status).toBe(200);
   });
 });
 
@@ -185,7 +201,7 @@ describe("RF-TAL-34: la persona lee si está al día y acepta", () => {
 describe("RF-TAL-34: el negocio acepta una vez, por quien puede publicar", () => {
   it("RF-TAL-34: sin permiso, 403; con él, vale para todo el negocio y nadie más lo vuelve a aceptar", async () => {
     await cargar("negocio", "ZE", 1, "-1 day");
-    const g = await negocio(e);
+    const g = await negocioEn("ZE");
     const quienVende = await integrante(e, g, "vendedor");
     const encargada = await integrante(e, g, "encargado");
     const negada = await aceptar(quienVende, "negocio", "ZE", 1);
@@ -209,6 +225,13 @@ describe("RF-TAL-34: el negocio acepta una vez, por quien puede publicar", () =>
       [g.negocioId],
     );
     expect(filas).toEqual([{ quien: encargada.cuenta }]);
+  });
+
+  it("RF-TAL-34: los de un país donde el negocio no tiene empresa no se aceptan", async () => {
+    await cargar("negocio", "ZG", 1, "-1 day");
+    const r = await aceptar(await negocioEn("ZH"), "negocio", "ZG", 1);
+    expect(r.status).toBe(400);
+    expect((await problema(r)).clave).toBe("talento.errores.datos_invalidos");
   });
 
   it("RF-TAL-34: quien no tiene un negocio abierto no lee ni acepta por ninguno", async () => {

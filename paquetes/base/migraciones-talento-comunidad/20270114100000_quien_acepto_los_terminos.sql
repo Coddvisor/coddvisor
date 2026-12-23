@@ -95,6 +95,4 @@ comment on column empleo.terminos_aceptados_por_negocio.creado_en is 'Cuándo ac
 comment on column empleo.terminos_aceptados_por_negocio.creado_por is 'Quién aceptó por el negocio. Lo pone la base, y nunca falta.';
 
 select nucleo.preparar_tabla('empleo.terminos_aceptados_por_negocio', 'libro');
-create index terminos_aceptados_por_negocio_version on empleo.terminos_aceptados_por_negocio
-  (terminos_version_id, parte, version_vigente_desde);
 grant select, insert on table empleo.terminos_aceptados_por_negocio to coddvisor_puertas_empleo;
