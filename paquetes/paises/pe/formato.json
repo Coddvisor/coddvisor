@@ -4,6 +4,7 @@
   "separadorDecimal": ".",
   "importe": { "positivo": "{simbolo}\u00a0{numero}", "negativo": "-{simbolo}\u00a0{numero}" },
   "simbolos": { "PEN": "S/", "USD": "USD" },
+  "moneda": { "codigo": "PEN", "decimales": 2 },
   "fecha": { "orden": ["dia", "mes", "anio"], "separador": "/" },
   "redondeo": "mitad-lejos-del-cero"
 }

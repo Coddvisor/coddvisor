@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import Worker, {
-  AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LAS_COOKIES,
+  AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, METODOS_DE_LA_COMUNIDAD, PORTADA_DEL_PANEL, PREFIJO_DE_LAS_COOKIES,
   pedirLaCopia, PREFIJO_DE_LA_COMUNIDAD, PRIMER_ESTADO_DE_FALLA, RELOJ_DE_LA_COPIA, repartir, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
   type ContextoDelWorker, type EntornoDelRepartidor, type Freno, type Guardado,
 } from "../publico.ts";
@@ -24,6 +24,11 @@ const APP = `https://${PANEL}`;
 /** Los tipos por su nombre, para buscar uno por un texto cualquiera. */
 const TIPOS: Readonly<Record<string, string>> = TIPOS_DE_LA_COMUNIDAD;
 const HTML = TIPOS_DE_LA_COMUNIDAD.html;
+/**
+ * Los métodos de la comunidad cuando acepte escribir. Hoy lo que lleva cuerpo no
+ * llega a la función (comunidad-metodos.test.ts): con esta lista, sí.
+ */
+const PARA_ESCRIBIR: readonly string[] = [...METODOS_DE_LA_COMUNIDAD, "POST"];
 
 function freno(pasan = Number.POSITIVE_INFINITY): Freno & { claves: string[] } {
   const claves: string[] = [];
@@ -82,11 +87,13 @@ interface Opciones {
   readonly guardado?: Guardado & { guardadas: Map<string, Response> };
   readonly contexto?: ContextoDelWorker;
   readonly funcionCaida?: boolean;
+  /** Los métodos que atiende la comunidad, si no son los de hoy (PARA_ESCRIBIR). */
+  readonly metodosDeLaComunidad?: readonly string[];
 }
 
 function montar({
   respuesta = (): Response => pagina(), comunidad = COMUNIDAD, panel = PANEL, frenoDeLaApi = freno(), frenoDeBuscar = freno(), avisos = true,
-  guardado = guardadoDePrueba(), contexto, funcionCaida = false,
+  guardado = guardadoDePrueba(), contexto, funcionCaida = false, metodosDeLaComunidad,
 }: Opciones = {}) {
   const pedidos: Request[] = [];
   const archivos: Request[] = [];
@@ -118,6 +125,7 @@ function montar({
     },
     guardado,
     ...(contexto === undefined ? {} : { contexto }),
+    ...(metodosDeLaComunidad === undefined ? {} : { metodosDeLaComunidad }),
   };
   const pedir = (camino: string, init: RequestInit = {}, base = `https://${COMUNIDAD}`) => repartir(new Request(`${base}${camino}`, init), env as EntornoDelRepartidor, opciones);
   return { pedidos, archivos, anotado, guardado, frenoDeLaApi, frenoDeBuscar, pedir, env, opciones };
@@ -472,7 +480,8 @@ describe("lo que se guarda", () => {
       ["un error", () => new Response("x", { status: 500, headers: { "cache-control": "public, s-maxage=60" } }), {}],
       ["un POST", () => new Response("x", { headers: { "cache-control": "public, s-maxage=60" } }), { method: "POST", body: "{}" }],
     ] as const) {
-      const m = montar({ respuesta });
+      // El POST, como cuando la comunidad acepte escribir: hoy ni llega a la función.
+      const m = montar({ respuesta, metodosDeLaComunidad: PARA_ESCRIBIR });
       await m.pedir("/pagina", init);
       assert.equal(m.guardado.guardadas.size, 0, nombre);
     }
@@ -799,12 +808,30 @@ describe("lo que anota el Worker, que queda guardado en su registro", () => {
     guardadas: new Map(), match: () => Promise.reject(new Error(`sin memoria para ${BUSCADO}`)), put: () => Promise.reject(new Error(`sin espacio para ${BUSCADO}`)),
   });
 
+  /** Un cuerpo que se corta a mitad de la lectura, con un error que trae datos de la persona en su mensaje. */
+  const cortado = (): ReadableStream<Uint8Array> => {
+    let entregados = 0;
+    return new ReadableStream<Uint8Array>({
+      pull(control) {
+        entregados += 1;
+        if (entregados > 1) control.error(new TypeError(`la conexión de ${IP} se cortó: ${BUSCADO}`));
+        else control.enqueue(new Uint8Array(1024));
+      },
+    }, { highWaterMark: 0 });
+  };
+
   const casos: ReadonlyArray<readonly [string, () => Promise<string[]>]> = [
+    ["el cuerpo se corta a mitad, cuando la comunidad acepte escribir", async () => { const m = montar({ metodosDeLaComunidad: PARA_ESCRIBIR }); await m.pedir("/hilo/abc", { method: "POST", body: cortado(), duplex: "half", ...conCookie } as RequestInit); return m.anotado; }],
     ["el freno ancho no responde", async () => { const m = montar({ frenoDeLaApi: frenoRoto() }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["el freno de la búsqueda no responde", async () => { const m = montar({ frenoDeBuscar: frenoRoto() }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["la función no responde", async () => { const m = montar({ respuesta: roto }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["Supabase responde su falla", async () => { const m = montar({ respuesta: () => new Response(`{"msg":"${BUSCADO}"}`, { status: 546 }) }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["el aviso no está entre los archivos fijos", async () => { const m = montar({ avisos: false, respuesta: roto }); await m.pedir(busqueda, conCookie); return m.anotado; }],
+    ["llega lo que la comunidad no atiende, y su aviso no está entre los archivos fijos", async () => {
+      const m = montar({ avisos: false });
+      await m.pedir(busqueda, { method: "POST", body: BUSCADO, ...conCookie });
+      return m.anotado;
+    }],
     ["lo guardado no responde, y guardar falla", async () => { const m = montar({ guardado: guardadoRoto() }); await m.pedir(busqueda, sinCookie); return m.anotado; }],
     ["la variable de la comunidad está mal escrita", async () => { const m = montar({ comunidad: "Comunidad Coddvisor" }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["falta el secreto", async () => { const m = montar(); delete m.env[VARIABLES.secreto]; await m.pedir(busqueda, conCookie); return m.anotado; }],

@@ -211,7 +211,8 @@ saldría mal: faltarían las ventas, y cada cierre diría que sobra dinero.
 - **RF-REG-01:** las reglas de la caja son datos con fecha, en un solo lugar
   para las reglas de todas las funciones.
 - **RF-REG-03:** tesorería no se apaga con una caja abierta.
-- **RF-NEG-03:** la sede nace con su caja, aunque nadie la haya nombrado.
+- **RF-NEG-03:** la sede tiene su caja desde que alguien entra al negocio, aunque
+  nadie la haya nombrado.
 - **RF-NEG-05:** quién abre, anota, cierra y ve lo que debe haber.
 - **RF-CON-01 y RNF-INT-01:** cada movimiento de la caja lleva su asiento, y se
   guardan juntos o no se guarda nada.
@@ -341,3 +342,11 @@ Lo que sigue lo resolvió la sesión con lo que ya dicen las reglas, sin pregunt
   sede o a la dueña, a su propio nombre (EX-24).
 - ¿Qué día es el de una caja que pasa la medianoche? El día en que se abrió, en la
   hora de su sede, como pide la semana del negocio.
+- ¿Cuándo nace la caja de una sede, ahora que las sedes se crean en el registro y
+  la caja vive en la base del ERP (`../../propuestas/bases-por-producto.md`)? Al
+  entrar al negocio, y cuando exista la ficha, junto con la sede que llega. Son
+  dos transacciones, y la siembra se puede repetir (D13 del plan). Toda sede sigue
+  teniendo su caja, aunque la dueña no la nombre. **Esto cambia un punto de lo que
+  hace la función:** una sede que se agrega recibe su caja la próxima vez que alguien
+  entra al negocio, y no en el mismo momento. FA, 2026-12-22 (modo cambio; lo escribió
+  DN, que ya no está en el equipo).

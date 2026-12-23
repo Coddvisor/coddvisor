@@ -3,6 +3,7 @@
 // que guarda las cookies como un navegador.
 import { createHash } from "node:crypto";
 import { baseMigrada } from "@coddvisor/base/pruebas";
+import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
 import { CLIENTE, type GoogleFalso, type Perfil } from "@coddvisor/identidad/pruebas/google-falso";
 import { sembrarPeru } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
@@ -10,6 +11,7 @@ import { crearApp, type DependenciasDelServidor } from "../src/app.ts";
 import type { Conexion } from "../src/conexion.ts";
 import { conexionPGlite } from "../src/conexion-pglite.ts";
 import type { Entorno } from "../src/entorno.ts";
+import { identificadoresPorPais } from "../src/identificadores.ts";
 
 export const ORIGEN = "https://talento.coddvisor.test";
 export const COOKIE = "__Host-coddvisor-talento";
@@ -31,6 +33,22 @@ export const entornoDePrueba = (base = "postgres://no-se-usa"): Entorno => ({
   PUERTO: 8787,
 });
 
+/**
+ * Las reglas de identificador de las pruebas: las de verdad más la de «XA», el
+ * país de prueba de las pruebas del servidor, que deja pasar cualquier texto.
+ * Sin ella, un negocio de prueba con un identificador cualquiera no abriría
+ * (R29: un país sin regla no abre negocios). «XA» solo existe en las pruebas.
+ */
+export const IDENTIFICADORES_DE_PRUEBA: ReglasDeIdentificadorPorPais = {
+  ...identificadoresPorPais(),
+  XA: {
+    revisar: (escrito) => {
+      const identificador = escrito.trim();
+      return identificador === "" ? { pasa: false } : { pasa: true, identificador };
+    },
+  },
+};
+
 export const resumen = (texto: string) => createHash("sha256").update(texto).digest("hex");
 
 export interface Servidor {
@@ -46,14 +64,22 @@ export interface Servidor {
 export async function servidorEnPGlite({
   entorno = entornoDePrueba(),
   ...extra
-}: Pick<DependenciasDelServidor, "consultas" | "ahora" | "frenoDeReportes" | "frenoDeVisitas"> & {
+}: Pick<
+  DependenciasDelServidor,
+  "consultas" | "identificadores" | "ahora" | "frenoDeReportes" | "frenoDeVisitas"
+> & {
   entorno?: Entorno;
 } = {}): Promise<Servidor & { pg: PGlite }> {
   const pg = await baseMigrada();
   await pg.query("select portero.poner_llave($1)", [resumen(entorno.PORTERO_LLAVE)]);
   await sembrarPeru((q, v) => pg.query(q, [...v]));
   const conexion = await conexionPGlite(pg);
-  return { app: crearApp({ entorno, conexion, ...extra }), conexion, entorno, pg };
+  return {
+    app: crearApp({ entorno, conexion, identificadores: IDENTIFICADORES_DE_PRUEBA, ...extra }),
+    conexion,
+    entorno,
+    pg,
+  };
 }
 
 /** Quien atiende los pedidos: la app en Node (app.request) o el motor de Supabase (motor/motor.ts). */

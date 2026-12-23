@@ -13,16 +13,14 @@
 //
 // Cómo funciona: arranca pruebas-e2e/servidor.ts en un puerto libre, siembra pruebas-e2e/escenario.ts por
 // las rutas de siempre, sirve la maqueta y entra a cada pantalla con quien corresponde.
-import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { chromium, type Page } from "@playwright/test";
-import { puertoDeLaPrueba } from "../../../herramientas/puerto-libre.ts";
+import { arrancarElServidor } from "./servidor-de-prueba.ts";
 
 const RAIZ = resolve(import.meta.dirname, "..", "..", "..");
-const TALENTO = resolve(import.meta.dirname, "..");
 const ANCHOS = [360, 1280] as const;
 const MODOS = ["claro", "oscuro"] as const;
 
@@ -144,31 +142,6 @@ function claveDeLaMaqueta(): string {
   if (!clave)
     throw new Error("No encontré la clave de la maqueta en prototipos/talento-rediseno/nucleo.js.");
   return clave;
-}
-
-async function arrancarElServidor(): Promise<{ proceso: ChildProcess; origen: string }> {
-  if (!existsSync(join(TALENTO, "dist", "index.html"))) {
-    throw new Error(
-      "Falta la web construida. Corra primero: pnpm --dir aplicaciones/talento construir",
-    );
-  }
-  const puerto = puertoDeLaPrueba("TALENTO_E2E_PUERTO");
-  const origen = `http://localhost:${puerto}`;
-  const proceso = spawn("node", ["pruebas-e2e/servidor.ts"], {
-    cwd: TALENTO,
-    stdio: "ignore",
-    env: process.env,
-  });
-  for (let i = 0; i < 240; i++) {
-    try {
-      if ((await fetch(`${origen}/api/salud`)).ok) return { proceso, origen };
-    } catch {
-      /* todavía no */
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  proceso.kill();
-  throw new Error("El servidor de la prueba no arrancó en 2 minutos.");
 }
 
 /** Las dos capturas, una al lado de la otra, en una sola imagen. */

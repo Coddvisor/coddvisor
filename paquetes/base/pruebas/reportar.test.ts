@@ -325,7 +325,8 @@ describe("RF-TAL-17: reportar un aviso", () => {
         c.id,
       ]),
     );
-    assert.strictEqual(celular, "CV079");
+    // Desde R28 lo dice el retiro: la postulación entera queda cerrada (antes, CV079).
+    assert.strictEqual(celular, "CV174");
     const cancelaciones = await db.query<{ n: number }>(
       "select count(*)::int as n from control.cancelacion_del_negocio where entrevista_id = $1",
       [e],

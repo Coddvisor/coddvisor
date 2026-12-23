@@ -9,7 +9,10 @@ test("RF-TAL-19: al cambiar de página cambian el nombre de la pestaña y el foc
 }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(texto("talento.marco.nombre"));
-  await page.getByRole("link", { name: texto("talento.inicio.entrar") }).click();
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: texto("talento.menu.entrar") })
+    .click();
   const titulo = page.getByRole("heading", { level: 1 });
   await expect(titulo).toHaveText(texto("talento.entrar.titulo"));
   await expect(page).toHaveTitle(texto("talento.entrar.titulo"));

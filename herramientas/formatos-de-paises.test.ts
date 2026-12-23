@@ -26,6 +26,7 @@ describe("EX-19: el formato del Perú, como dato", () => {
     });
     assert.strictEqual(peru.simbolos.PEN, "S/");
     assert.strictEqual(peru.simbolos.USD, "USD");
+    assert.deepStrictEqual(peru.moneda, { codigo: "PEN", decimales: 2 });
     assert.deepStrictEqual(peru.fecha, { orden: ["dia", "mes", "anio"], separador: "/" });
     assert.strictEqual(peru.redondeo, "mitad-lejos-del-cero");
   });
@@ -38,6 +39,10 @@ describe("EX-19: el formato del Perú, como dato", () => {
       ["importe", { positivo: "{numero}", negativo: "-{simbolo} {numero}" }],
       ["simbolos", { soles: "S/" }],
       ["simbolos", {}],
+      // R12, T64: la moneda en que paga el país tiene que tener su símbolo y sus decimales.
+      ["moneda", { codigo: "CLP", decimales: 2 }],
+      ["moneda", { codigo: "PEN", decimales: 2.5 }],
+      ["moneda", "PEN"],
       ["fecha", { orden: ["dia", "mes"], separador: "/" }],
       ["fecha", { orden: ["dia", "dia", "anio"], separador: "/" }],
       ["redondeo", "truncar"],

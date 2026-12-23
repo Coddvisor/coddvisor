@@ -76,7 +76,7 @@ De la persona (clase `persona`):
 | `empleo.entrevista` | Las citas, en el local o por llamada. Una vigente por postulación, con un índice único parcial |
 | `empleo.celular_visto` | Cada vez que el negocio vio el celular: la persona lo ve en Mis postulaciones (decisión del 7-dic-2026) |
 | `empleo.silencio` | Si la persona silenció una conversación. El negocio no lo sabe |
-| `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe ni le propone entrevistas |
+| `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe, no le propone entrevistas ni ve sus postulaciones, y ella no postula a sus avisos (desde R28) |
 | `empleo.postulacion_vista` | Quién leyó cada postulación, cuándo y por qué puerta. La escribe la puerta de lectura antes de entregar |
 | `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado |
 
@@ -85,7 +85,7 @@ Del plano de control:
 | Tabla | Qué guarda |
 |---|---|
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
-| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso |
+| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso. Un aviso retirado guarda además qué versión se retiró (desde R28) |
 | `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
@@ -302,18 +302,24 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 1. **El secreto compartido.** La puerta agrega a cada pedido que pasa a la
    función una cabecera con un secreto que solo conocen ella y la función, y
    otra con la IP de la persona. Vive en los secretos de Cloudflare y de la
-   función, nunca en el repositorio (RNF-SEG-02). Hoy acepta un solo valor:
-   cada publicación pone uno nuevo, y entre que se guarda y se publica el
-   Worker `/api` responde 403: de 18 a 31 segundos en las publicaciones que
-   salieron bien hasta el 22-dic-2026, medidos con la hora de los pasos del
-   flujo. Si la publicación falla después de guardarlo, `/api` sigue en 403
-   hasta la siguiente que sale bien: el 17-dic-2026 fueron unos 15 minutos.
-   Cambiarlo sin corte, con dos valores vigentes a la vez, salió de la lista
+   función, nunca en el repositorio (RNF-SEG-02). Es siempre el mismo:
+   `TALENTO_REPARTIDOR_SECRETO`, del entorno «talento» de GitHub, que genera y
+   guarda un administrador; cada publicación lo escribe en los dos lados.
+   Desde el 22-dic-2026: antes nacía uno nuevo en cada publicación, `/api`
+   respondía 403 de 18 a 31 segundos en cada una y, si fallaba después de
+   guardarlo, hasta la siguiente (el 17-dic unos 15 minutos y el 22-dic, 21).
+   La puerta acepta un solo valor, así que el día que se cambie (por una fuga,
+   por ejemplo) `/api` responde 403 entre que se guarda y se publica el Worker.
+   Se cambia poniendo el nuevo en GitHub y corriendo «Desplegar Talento real»;
+   si no se corre, lo aplica la siguiente unión que publique, y si la corrida
+   no llega a publicar (main en rojo, por ejemplo), sigue valiendo el
+   anterior. El costo de que no cambie solo: uno filtrado vale hasta que
+   alguien lo cambie, y quien lo tenga puede llamar a la función diciendo la IP
+   que quiera.
+   Cambiarlo sin corte, con dos valores vigentes a la vez, sigue en la lista
    para abrir con su señal: antes de ponerle una fecha fija de cambio
    (`../talento/propuestas/talento.md`, lo decidido el 17-dic-2026 sobre la
-   apertura, punto 9). Esa señal no cuenta que, con la publicación al unir,
-   cada unión que toca la web, las funciones o el Worker ya cambia el secreto
-   y corta `/api` así. Si basta, lo decide un administrador.
+   apertura, punto 9).
 2. **La función rechaza lo que no trae la puerta.** Todo pedido a `/api` sin
    el secreto, o con uno que no coincide, responde 403 antes de abrir la base
    (`aplicaciones/servidor/src/puerta.ts`), como el servicio del sistema (R9,
@@ -591,6 +597,11 @@ Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
   hace cumplir: el disparador `pasos_del_catalogo`
   (`empleo.revisar_paso_de_postulacion`, siempre activo) rechaza un cambio
   de situación que el catálogo no tiene, o sin el motivo que pide.
+  Desde R28 (T3), además, rechaza cambiar el motivo sin un paso que lo pida:
+  acompaña solo a `esta_vez_no` y se conserva al retirarse y al olvidar. Al
+  nacer, `nace_enviada` (la misma función) pide `enviada` y sin motivo; está
+  activo solo en sesiones normales, para que una copia de respaldo se pueda
+  restaurar. Todo sale con 23514: si salta, una puerta tiene un error.
 - **Puertas.** `responder` rechaza lo que ya se lee cerrado (CV094, «La
   postulación ya terminó») y, desde Me interesa, cancela la entrevista
   vigente con `empleo.cancelar_entrevista_por_el_negocio`, el mismo núcleo
@@ -603,6 +614,32 @@ Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
 - **Pendiente para la solicitud 5.** El contrato del servidor y la web
   todavía no conocen `aviso_cerrado` ni `aviso_vencido` en la lista de
   situaciones: la base ya entrega la lectura, la pantalla la muestra después.
+
+## Retirar y bloquear cortan el acceso (R28, 22-dic-2026)
+
+Plan: `../talento/rondas/r28-retirar-y-bloquear-cortan-el-acceso/`. Falta su
+T3 (lo que la base cuida del ciclo), que espera una decisión.
+
+- **El corte del retiro va por versión, no por hora.** Al retirar,
+  `resolver_revision` guarda en `control.revision_del_equipo` la versión que
+  estaba a la vista (`numero_de_version_retirada`). Lo enviado a esa versión o
+  a una anterior queda cerrado para el negocio para siempre, también lo que
+  entraba en ese momento. Volver a publicar es otra versión: lo nuevo se lee.
+- **Dos preguntas, cada una en un solo lugar.**
+  `empleo.retirada_por_el_equipo(negocio, aviso, versión)` dice si se retiró;
+  `empleo.la_ve_el_negocio(negocio, postulación)` es la condición entera de
+  toda lista o cuenta del negocio: ni retirada, ni olvidada, ni quitada, ni de
+  una versión retirada, ni de quien lo bloqueó. Una cuenta que no la use
+  delata el bloqueo.
+- **Qué responde cada puerta.** Con el aviso retirado, toda puerta del negocio
+  da CV174 y la persona que escribe, CV175. Con el negocio bloqueado, leer,
+  responder, los mensajes y el seguimiento dan CV064, como si no existiera;
+  escribir y proponer siguen con CV080. Postular a un negocio bloqueado da
+  CV176, antes de contar el cupo. Si pasan las dos cosas, el negocio lee el
+  retiro y la persona, que ella lo bloqueó (CV081).
+- **Una puerta nueva se revisa.** `todas-las-puertas-del-negocio.test.ts` saca
+  del catálogo de la base toda función que la aplicación llama con un id, o
+  que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó.
 
 ## Lo que no hace
 

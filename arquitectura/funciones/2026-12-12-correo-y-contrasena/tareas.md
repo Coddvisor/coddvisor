@@ -11,6 +11,11 @@ existe y nadie usa. T1 a T25 son la solicitud 1 (la base y el servidor) y T26 a 
 la solicitud 2 (la web). T12 a T14 no necesitan la base, y T26 a T28 pueden ir a la
 vez que la solicitud 1, en otra rama.
 
+**Desde el 22-dic-2026, solo T12 a T14 y T26 a T28 se pueden empezar.** Las demás esperan
+que la fundadora diga en qué base vive la contraseña (`especificacion.md`, «Dudas»), y
+algunas, además, a la ficha (el plan, «En qué base vive»). Con su respuesta se corrigen
+aquí antes de construirlas: hoy están escritas para una sola base.
+
 Lo que esperan de «Dar acceso por invitación», además de su solicitud 1: T18 y T20,
 su solicitud 2 (`paquetes/correo`, el trabajo `enviar_correos` y la ruta de la
 dueña), o el correo falso mientras tanto; T32, su `/acceso` (su T34); y T34, su

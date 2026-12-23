@@ -9,6 +9,34 @@ Sale de la especificación de esta carpeta y del informe del subagente
 
 **Cambio del 11-dic-2026 (modo cambio, FE).** Al empezar a implementar se halló que la ronda R13 (`../../talento/rondas/r13-el-panel-del-equipo/`), ya con plan en `main`, crea el catálogo de roles del equipo y `identidad.equipo_puede(parte)`. Este plan se construye **encima de R13 y después de su primera solicitud** (sus tareas T1 a T4: los roles y lo anotado), y no crea otro catálogo ni otro permiso. El orden de las migraciones es R14 (la Ficha RUC), después R13 (los roles del equipo) y al final esta función: cada una regenera `migraciones.candado.json` y `foto/`, así que no se construyen a la vez. Dos cosas de otras rondas quedan como dependencia: el flujo que da de alta al piso en una base real (R9, tareas T40 y T43) y la clave foránea de roles (R13, T2).
 
+## En qué base vive
+
+Desde el 20-dic-2026 son dos bases (`../../propuestas/bases-por-producto.md`). El equipo de
+Coddvisor, sus pedidos y lo anotado viven en el registro, la pública
+`coddvisor-talento-comunidad`. (Cambio del 22-dic-2026, paso 8: antes este plan suponía una
+sola.)
+
+| Qué | Dónde vive | Carpeta de `paquetes/base/` |
+|---|---|---|
+| Las tablas del equipo, los sistemas, los pedidos, lo anotado y las operaciones (T2 a T6, hechas) | El original, en el registro. Se despacharon a las dos, y en la del ERP quedan vacías | `migraciones/`, ya cerrada |
+| Las lecturas que faltan (T12) | Las dos, con el mismo texto: son funciones de las cuentas | `migraciones-comun/`. Si una nombra algo que solo existe en la pública, como `control.lectura_del_equipo`, o si anota en una tabla de las cuentas, va en `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA` |
+| La puerta `suspender_en_todos` (T11) | El registro. Escribe en tablas de las cuentas, y la revisión de la regla 6 frena una común que las llena, también desde el cuerpo de una función | `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA` |
+| Vaciar los pedidos y lo anotado (T15): una función de identidad, con sus permisos | El registro, por lo mismo: ahí están las filas | `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA` |
+| La fase nueva de `empleo.anonimizar_vencidos`, que la llama, y el permiso de ejecutarla (T15) | El registro: `empleo` es de Talento, y su rol no existe en el ERP | `migraciones-talento-comunidad/` |
+
+**Ninguna tarea espera.** Hoy el único sistema con aplicación para el equipo es Talento, y
+pedir, decidir, aceptar y suspender ocurren enteros en el registro, en una transacción.
+
+**Lo que espera a la ficha** (pasos 9 y 12) es que el sistema de la tienda sea el destino o
+el origen de un pedido de verdad, y no está en ninguna tarea de aquí:
+
+- «Suspender en todos» sigue siendo una transacción en el registro, pero en el ERP vale
+  cuando le llega. Hasta entonces la pantalla no puede decir que ya está.
+- El pase entre los dos productos es para los integrantes de un negocio, **nunca para el
+  equipo de Coddvisor**: quien es del equipo entra a cada sistema por su propia puerta.
+- Cómo entra el equipo al ERP, y con qué permiso, no lo dice ningún plan. Lo tiene que
+  decir la especificación de la ficha, o decir que no entra.
+
 ## Lo que se construye
 
 Todo es del módulo `identidad`. No nace un módulo nuevo. `empleo` cambia una
@@ -51,6 +79,7 @@ sola puerta.
 4. **El origen del pedido lo pone el servidor.** `EntradaDeLaAplicacion` gana un campo `sistema`, constante de la aplicación que monta identidad. La base lo valida contra el catálogo y lo firma como el resto del contexto.
    - Se descartó: aceptar el origen del cuerpo. Cualquiera podría declararse otro sistema.
    - Se rompe si: hay un solo portero con una sola llave y un servidor se compromete: podría declararse otro sistema. El endurecimiento (una llave por sistema) es aditivo y queda anotado, pero hoy no hay separación criptográfica.
+   - Con dos bases (22-dic-2026): el endurecimiento ya está hecho. Cada llave dice de qué sistema es, y `portero.abrir_equipo_de` rechaza otro. Además, cada base tiene su portero y sus llaves, y el servidor de Talento no tiene ninguna del ERP. Un servidor de Talento comprometido puede mentir en el registro, no abrir el ERP. Por eso un acceso del equipo al ERP que llegue del registro se tendrá que confirmar antes de valer (el punto 9 de la ficha).
 
 5. **Sin cadenas, en dos lugares.** `pedir_acceso` rechaza a quien tiene `origen = pedido`, y los roles que se ofrecen por pedido no llevan el permiso de administrar.
    - Se descartó: una sola barrera. Un error en una dejaría la cadena abierta.

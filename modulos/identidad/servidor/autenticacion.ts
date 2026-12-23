@@ -168,10 +168,13 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     trustedOrigins: [...o.aplicacion.origenesDeConfianza],
     database,
     emailAndPassword: { enabled: false },
-    // El nombre y la foto de la cuenta vienen de Google al entrar, y los leen
-    // las listas de integrantes, el panel del equipo y lo anotado. Ninguna
-    // pantalla los edita: la ruta que los cambiaría responde 404 (RF-TAL-01).
-    disabledPaths: ["/update-user"],
+    // Rutas de Better Auth que no existen aquí: responden 404 (RF-TAL-01).
+    // - /update-user: el nombre y la foto de la cuenta vienen de Google al
+    //   entrar, y los leen las listas de integrantes, el panel del equipo y lo
+    //   anotado. Ninguna pantalla los edita.
+    // - /link-social: unir otra cuenta de Google. Ninguna pantalla la usa, y
+    //   abierta dejaba una verificación de entrada que no se borra (R32).
+    disabledPaths: ["/update-user", "/link-social"],
     // Un error de la entrada vuelve a la pantalla de entrar de la aplicación,
     // con su código. Un fallo que no es de la entrada (la base que no
     // responde) sigue hasta la app, que responde sin anotar nada: Better Auth

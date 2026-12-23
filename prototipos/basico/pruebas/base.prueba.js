@@ -7,6 +7,7 @@ const LUNES = Date.parse('2026-12-07T00:00:00-05:00');
 
 // Las filas del menú, en su orden (PLAN.md, «El reparto», y el encargo del Paso 0)
 const FILAS = [
+  ['#inicio', 'Inicio'],
   ['#vender', 'Punto de venta'],
   ['#ventas', 'Historial de ventas'],
   ['#reportes', 'Reportes'],
@@ -559,10 +560,10 @@ export default [
     },
   },
   {
-    nombre: 'Base: el menú muestra las siete filas en su orden',
+    nombre: 'Base: el menú muestra las ocho filas en su orden',
     async prueba(p) {
       await p.abrir('#vender', { hoy: HOY });
-      p.igual(await p.evaluar(() => D.menu.map((m) => [m.ruta, m.nombre])), FILAS, 'D.menu trae las siete filas del contrato');
+      p.igual(await p.evaluar(() => D.menu.map((m) => [m.ruta, m.nombre])), FILAS, 'D.menu trae las ocho filas del contrato');
       p.igual(await menu(p), FILAS, 'El menú las muestra todas, en ese orden');
     },
   },
@@ -573,7 +574,7 @@ export default [
       p.igual(
         await menu(p),
         FILAS.filter(([ruta]) => ruta !== '#caja'),
-        'El menú muestra las otras seis',
+        'El menú muestra las otras siete',
       );
     },
   },

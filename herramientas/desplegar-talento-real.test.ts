@@ -53,6 +53,7 @@ const SECRETOS_DEL_ENTORNO = [
   "SUPABASE_ACCESS_TOKEN",
   "CLOUDFLARE_API_TOKEN",
   "TALENTO_CORREO_COLA",
+  "TALENTO_REPARTIDOR_SECRETO",
 ];
 
 describe("RNF-SEG-01: quién puede correr el flujo", () => {
@@ -221,8 +222,8 @@ describe("RNF-SEG-01: publica solo si «Cimientos del monorepo» terminó en ver
 });
 
 describe("RNF-PRO-05: unir algo solo del ERP no vuelve a publicar Talento (paso 7, D11)", () => {
-  // Cada publicación cambia el secreto del Worker, y /api responde 403 unos
-  // minutos: un cambio que Talento no lleva no debe pagarlo.
+  // Publicar toca la función y el Worker de la web real: un cambio que Talento
+  // no lleva no debe correr ese riesgo.
   const rutas = [
     ...flujo
       .slice(flujo.indexOf("    paths:"), flujo.indexOf("  workflow_dispatch:"))
@@ -323,22 +324,66 @@ describe("RNF-SEG-01: los secretos", () => {
     assert.match(conToken[0] ?? "", /wrangler"? deploy/);
   });
 
-  it("RNF-SEG-01: el secreto del repartidor nace en el flujo, se tapa en el registro y llega a la función con el token de Supabase y a nadie más", () => {
+  // Hasta el 22-dic-2026 nacía uno nuevo en cada corrida: si algo fallaba entre
+  // guardarlo en la función y publicar el Worker, los dos lados quedaban con
+  // secretos distintos y /api respondía 403.
+  it("RNF-SEG-01: el secreto del repartidor es el del entorno: ninguna corrida genera uno", () => {
+    assert.notMatch(flujo, /openssl rand|urandom|randomBytes/);
     const paso = pasos[indice(/supabase secrets set/)] ?? "";
-    assert.match(paso, /::add-mask::/);
+    assert.match(
+      paso,
+      /TALENTO_REPARTIDOR_SECRETO: \$\{\{ secrets\.TALENTO_REPARTIDOR_SECRETO \}\}/,
+    );
     assert.match(paso, /REPARTIDOR_SECRETO/);
     assert.match(paso, /CODDVISOR_TALENTO_SECRETO/);
     assert.match(paso, /umask 077|chmod 600/);
     assert.match(paso, /secrets\.SUPABASE_ACCESS_TOKEN/);
     assert.notMatch(paso, /CLOUDFLARE_API_TOKEN/);
     // Nunca se escribe en el registro, ni en el entorno de los pasos siguientes.
-    assert.notMatch(paso, /echo[^\n]*\$\{?SECRETO|GITHUB_ENV|GITHUB_OUTPUT|set -x/);
+    assert.notMatch(paso, /echo[^\n]*TALENTO_REPARTIDOR_SECRETO|GITHUB_ENV|GITHUB_OUTPUT|set -x/);
+  });
+
+  /** Corre el guion del paso que revisa las llaves, antes de publicar nada. */
+  function revisar(secreto: string) {
+    const paso = pasos[indice(/for nombre in GOOGLE_CLIENTE_ID/)] ?? "";
+    const guion = paso.split(/\n {8}run: \|\n/)[1] ?? "";
+    assert.notStrictEqual(guion, "");
+    const r = spawnSync("bash", ["-c", guion], {
+      encoding: "utf8",
+      timeout: 10_000,
+      env: {
+        PATH: process.env.PATH,
+        TALENTO_ORIGEN: "https://talento.coddvisor.test",
+        GOOGLE_CLIENTE_ID: "cliente-de-prueba",
+        GOOGLE_CLIENTE_SECRETO: "secreto-de-prueba",
+        TALENTO_REPARTIDOR_SECRETO: secreto,
+      },
+    });
+    return { estado: r.status, dicho: r.stdout };
+  }
+
+  it("RNF-SEG-02: sin el secreto del repartidor, o con uno corto o con caracteres que no caben, no se publica nada y no se dice su valor", () => {
+    assert.strictEqual(revisar("a1_-".repeat(11)).estado, 0);
+    for (const malo of [
+      "",
+      "a".repeat(31),
+      `${"a".repeat(40)} b`,
+      `${"a".repeat(40)}"`,
+      `${"a".repeat(40)}\n`,
+      `${"a".repeat(40)}ñ`,
+    ]) {
+      const { estado, dicho } = revisar(malo);
+      assert.strictEqual(estado, 1, JSON.stringify(malo));
+      assert.match(dicho, /::error::.*TALENTO_REPARTIDOR_SECRETO.*No se publica nada/);
+      if (malo !== "") assert.notInclude(dicho, malo.trim());
+    }
   });
 
   it("RNF-SEG-01: el Worker recibe el mismo secreto por archivo, después de la función, con el token de Cloudflare y a nadie más", () => {
     const guardar = indice(/supabase secrets set/);
     const publicar = indice(/--secrets-file/);
-    // Primero la función (desde ahí rechaza al Worker viejo), después el Worker.
+    // Primero la función, después el Worker: el día que el secreto cambie, la
+    // función nueva no puede salir después del Worker sin que se note.
     assert.isAbove(guardar, -1);
     assert.isAbove(publicar, guardar);
     const paso = pasos[publicar] ?? "";
@@ -553,10 +598,10 @@ describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () 
   });
 
   it("RNF-SEG-01: la función talento se despliega al final, para que /api no quede cerrada mientras se arma trabajos", () => {
-    const paso = pasos[indice(/supabase functions deploy talento/)] ?? "";
+    assert.isAbove(indice(/supabase functions deploy trabajos/), -1);
     assert.isBelow(
-      paso.indexOf("functions deploy trabajos"),
-      paso.indexOf("functions deploy talento"),
+      indice(/supabase functions deploy trabajos/),
+      indice(/supabase functions deploy talento/),
     );
   });
 
@@ -574,7 +619,12 @@ describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () 
   });
 
   it("RNF-SEG-01: un valor que rompería el archivo de variables se rechaza antes de escribirlo, sin decir su valor", () => {
-    const paso = pasos[indice(/supabase secrets set/)] ?? "";
+    // En su propio paso, antes de publicar nada: si no, «No se publica nada» sería falso.
+    const donde = indice(/for nombre in GOOGLE_CLIENTE_ID/);
+    assert.isAbove(donde, -1);
+    assert.isBelow(donde, indice(/supabase functions deploy|supabase secrets set/));
+    const paso = pasos[donde] ?? "";
+    assert.notMatch(paso, /SUPABASE_ACCESS_TOKEN|CLOUDFLARE/);
     assert.match(paso, /for nombre in GOOGLE_CLIENTE_ID GOOGLE_CLIENTE_SECRETO TALENTO_ORIGEN/);
     assert.match(paso, /rompería el archivo de variables/);
     assert.match(paso, /GOOGLE_CLIENTE_ID/);
@@ -590,5 +640,121 @@ describe("RNF-SEG-01: la maqueta no puede pisar la web real", () => {
     const paso = pasos[guarda] ?? "";
     assert.match(paso, /exit 1/);
     assert.notMatch(paso, /secrets\./);
+  });
+});
+
+// El 22-dic-2026 el flujo guardó el secreto nuevo y, dos segundos después,
+// Docker no pudo bajar la imagen con que se arman las funciones
+// («toomanyrequests: Rate exceeded»). La corrida terminó ahí: la función ya
+// rechazaba al Worker publicado y /api respondió 403 durante 21 minutos, hasta
+// la publicación siguiente. Desde entonces lo que puede fallar por Docker se
+// prueba antes de cambiar el secreto, y un tropiezo pasajero se reintenta.
+describe("RNF-SEG-01: una falla pasajera de Docker no deja /api cerrada", () => {
+  const trabajos = indice(/supabase functions deploy trabajos/);
+  const guardar = indice(/supabase secrets set/);
+  const talento = indice(/supabase functions deploy talento/);
+
+  it("RNF-SEG-01: trabajos se despliega antes de cambiar el secreto: baja la imagen de Docker sin tocar la puerta de /api", () => {
+    assert.isAbove(trabajos, -1, "falta el paso que despliega trabajos");
+    assert.isBelow(
+      trabajos,
+      guardar,
+      "el secreto cambia antes de saber si Docker arma una función",
+    );
+    assert.isBelow(guardar, talento, "talento arranca con el secreto nuevo, después de guardarlo");
+    // Ese paso no cambia el secreto ni despliega la función que tiene la puerta.
+    assert.notMatch(pasos[trabajos] ?? "", /secrets set|functions deploy talento|CLOUDFLARE/);
+  });
+
+  /**
+   * Corre el guion de un paso con un «supabase» y un «sleep» de mentira: el
+   * despliegue falla `fallas` veces y después sale bien. Nada sale de la computadora.
+   */
+  function correr(paso: string, fallas: number) {
+    const guion = paso.split(/\n {8}run: \|\n/)[1] ?? "";
+    assert.notStrictEqual(guion, "");
+    const de_mentira = `
+      cuenta="$(mktemp)"
+      trap 'printf "intentos=%s esperas=%s" "$(wc -c < "$cuenta" | tr -d " ")" "$(cat "$esperas")"; rm -f "$cuenta" "$esperas"' EXIT
+      esperas="$(mktemp)"
+      sleep() { printf '%s ' "$1" >> "$esperas"; }
+      supabase() {
+        printf 'x' >> "$cuenta"
+        [ "$(wc -c < "$cuenta")" -gt ${String(fallas)} ]
+      }
+    `;
+    // Con tope: un bucle sin fin hace fallar la prueba, no la cuelga.
+    const r = spawnSync("bash", ["-e", "-c", `${de_mentira}\n${guion}`], {
+      encoding: "utf8",
+      timeout: 10_000,
+      env: { PATH: process.env.PATH, TALENTO_SUPABASE_PROYECTO: "proyecto-de-prueba" },
+    });
+    return { estado: r.status, dicho: r.stdout };
+  }
+
+  it("RNF-SEG-01: entre guardar el secreto y publicar el Worker va solo el despliegue de talento", () => {
+    assert.strictEqual(talento, guardar + 1);
+    assert.strictEqual(indice(/--secrets-file/), talento + 1);
+  });
+
+  // Después del último intento, cada segundo de espera es un segundo más de
+  // /api en 403 antes de que la corrida se ponga roja.
+  it("RNF-SEG-01: tras el último intento no espera ni promete otro: dice ya que falló", () => {
+    for (const i of [trabajos, talento]) {
+      const { estado, dicho } = correr(pasos[i] ?? "", 99);
+      assert.strictEqual(estado, 1);
+      assert.match(dicho, /intentos=5 esperas=20 40 60 80 $/);
+      assert.strictEqual(dicho.match(/se intenta otra vez/g)?.length, 4);
+    }
+  });
+
+  it("RNF-SEG-01: un tropiezo pasajero al desplegar se reintenta, en los dos pasos, y la corrida sigue", () => {
+    for (const i of [trabajos, talento]) {
+      const { estado, dicho } = correr(pasos[i] ?? "", 2);
+      assert.strictEqual(estado, 0, dicho);
+      assert.match(dicho, /intentos=3 esperas=20 40 $/);
+    }
+  });
+
+  /** Corre el paso del Worker con un «wrangler» de mentira que falla `fallas` veces. */
+  function publicarWorker(fallas: number) {
+    const guion = (pasos[indice(/--secrets-file/)] ?? "").split(/\n {8}run: \|\n/)[1] ?? "";
+    assert.notStrictEqual(guion, "");
+    const de_mentira = `
+      RUNNER_TEMP="$(mktemp -d)"
+      mkdir -p "$RUNNER_TEMP/wrangler/node_modules/.bin"
+      printf '#!/bin/sh\\nprintf x >> "%s/cuenta"\\n[ "$(wc -c < "%s/cuenta")" -gt ${String(fallas)} ]\\n' "$RUNNER_TEMP" "$RUNNER_TEMP" > "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
+      chmod +x "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
+      sleep() { :; }
+    `;
+    const r = spawnSync("bash", ["-c", `${de_mentira}\n${guion}`], {
+      encoding: "utf8",
+      timeout: 10_000,
+      env: { PATH: process.env.PATH },
+    });
+    return { estado: r.status, dicho: r.stdout };
+  }
+
+  it("RNF-SEG-01: publicar el Worker reintenta un tropiezo, y si no sale dice que se corra otra vez", () => {
+    assert.strictEqual(publicarWorker(2).estado, 0);
+    const { estado, dicho } = publicarWorker(99);
+    assert.strictEqual(estado, 1);
+    assert.strictEqual(dicho.match(/se intenta otra vez/g)?.length, 2);
+    assert.match(dicho, /::error::.*Worker.*403.*[Vv]uelva a correr este flujo/);
+  });
+
+  it("RNF-SEG-01: si trabajos no se despliega ni reintentando, termina en rojo diciendo que el secreto no cambió", () => {
+    const { estado, dicho } = correr(pasos[trabajos] ?? "", 99);
+    assert.strictEqual(estado, 1);
+    assert.match(dicho, /::error::.*secreto no cambió.*\/api sigue atendiendo/);
+  });
+
+  // Con el mismo secreto en los dos lados, una falla aquí deja la versión
+  // anterior atendiendo. Solo si en esa corrida el secreto cambió, /api cierra.
+  it("RNF-SEG-01: si talento no se despliega ni reintentando, termina en rojo diciendo que sigue la versión anterior y cuándo no", () => {
+    const { estado, dicho } = correr(pasos[talento] ?? "", 99);
+    assert.strictEqual(estado, 1);
+    assert.match(dicho, /::error::.*sigue atendiendo con la versión anterior/);
+    assert.match(dicho, /cambiado TALENTO_REPARTIDOR_SECRETO.*403.*[Vv]uelva a correr este flujo/);
   });
 });

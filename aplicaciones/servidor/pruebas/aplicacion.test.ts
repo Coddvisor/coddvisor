@@ -8,7 +8,7 @@ import { crearApp } from "../src/app.ts";
 import { conexionPGlite } from "../src/conexion-pglite.ts";
 import { leerEntorno } from "../src/entorno.ts";
 import { entradaDeTalento } from "../src/talento.ts";
-import { COOKIE, entornoDePrueba, Navegador, ORIGEN } from "./apoyo.ts";
+import { COOKIE, entornoDePrueba, IDENTIFICADORES_DE_PRUEBA, Navegador, ORIGEN } from "./apoyo.ts";
 
 const comoTexto = (e: ReturnType<typeof entornoDePrueba>) =>
   Object.fromEntries(Object.entries(e).map(([k, v]) => [k, String(v)]));
@@ -46,6 +46,7 @@ describe("RF-TAL-01: la entrada de Talento la pone el servidor, no identidad", (
     const conexion = await conexionPGlite(await baseMigrada());
     const caja = "https://caja.coddvisor.test";
     const app = crearApp({
+      identificadores: IDENTIFICADORES_DE_PRUEBA,
       entorno,
       conexion,
       aplicacion: { ...entradaDeTalento(entorno), origenesDeConfianza: [ORIGEN, caja] },
