@@ -2,12 +2,13 @@
 // el teléfono lee todos los bytes aunque la red lleve menos. El techo es un número y solo baja: 570 KiB desde R23, que
 // sacó Zod de la web (medida el 20-dic-2026, pesaba 528 530 bytes, unos 516 KiB). Los 300 KiB de EX-20 quedan como
 // meta sin fecha: piden partir la web. Si una página pesa más, la prueba dice cuánto y de qué archivo.
+import { readdirSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 
 /** El máximo de JavaScript de una página, sin comprimir, en bytes. */
 const TECHO = 570 * 1024;
 
-/** Las páginas que se abren sin cuenta. Toda la web sale de un solo archivo: las demás pesan lo mismo. */
+/** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo el editor de avisos (R12, S6c). */
 const PAGINAS = ["/", "/entrar", "/no-existe"] as const;
 
 /** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo. */
@@ -51,6 +52,20 @@ for (const ruta of PAGINAS) {
     ).toBe(true);
   });
 }
+
+test("RF-TAL-27: quien busca trabajo no descarga el editor de avisos, que viaja en su propio archivo", async ({
+  browser,
+}) => {
+  const contexto = await browser.newContext();
+  const page = await contexto.newPage();
+  const { archivos } = await jsDe(page, "/");
+  await contexto.close();
+  expect(archivos.filter((a) => a.includes("editor-de-aviso"))).toEqual([]);
+  // El editor existe aparte: si vuelve a quedar dentro del programa, esto lo dice.
+  expect(readdirSync("dist/assets").filter((a) => /^editor-de-aviso-.*\.js$/.test(a))).toHaveLength(
+    1,
+  );
+});
 
 test("RF-TAL-27 y EX-20: 100 KiB de JavaScript de más pasan el techo, así que la prueba frena el peso", async ({
   browser,

@@ -2279,7 +2279,7 @@ end
 $function$
 ;
 
--- Las postulaciones de un aviso del negocio que a esa hora se leen enviadas (empleo.postulacion_a_la_vista): las que reciben el cierre si el aviso terminó (RF-TAL-23). la_ve dice si el negocio la ve (empleo.la_ve_el_negocio): los números que se le muestran cuentan solo esas, para no delatar un bloqueo. Las que cortó un retiro del equipo no están: el negocio no las cierra (RF-TAL-17). La llaman empleo.vista_del_cierre y empleo.cerrar_aviso, con la puerta de su negocio abierta; la aplicación no la ejecuta.
+-- Las postulaciones de un aviso del negocio que a esa hora se leen enviadas (empleo.postulacion_a_la_vista): las que reciben el cierre si el aviso terminó (RF-TAL-23) y las que esperan su primera respuesta en Mis avisos (RF-TAL-39). la_ve dice si el negocio la ve (empleo.la_ve_el_negocio): los números que se le muestran cuentan solo esas, para no delatar un bloqueo. Las que cortó un retiro del equipo no están: el negocio no las cierra (RF-TAL-17). La llaman empleo.vista_del_cierre, empleo.cerrar_aviso y empleo.lo_que_espera_al_negocio, con la puerta de su negocio abierta; la aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.esperan_respuesta(p_negocio uuid, p_aviso uuid, p_ahora timestamp with time zone, OUT id uuid, OUT la_ve boolean)
  RETURNS SETOF record
@@ -2611,16 +2611,18 @@ AS $function$ select pg_catalog.date_trunc('day', pg_catalog.now() at time zone 
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.la_ve_el_negocio(p_negocio uuid, p_postulacion empleo.postulacion)
  RETURNS boolean
- LANGUAGE sql
+ LANGUAGE plpgsql
  STABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select p_postulacion.estado = 'activo' and p_postulacion.situacion not in ('retirada', 'olvidada')
-      and p_postulacion.quitada_en is null
-      and not empleo.retirada_por_el_equipo(p_negocio, p_postulacion.aviso_publicado_id,
-                                            p_postulacion.numero_de_version_del_aviso)
-      and not empleo.negocio_bloqueado(p_postulacion.cuenta_id, p_negocio)
-  $function$
+begin
+  return p_postulacion.estado = 'activo' and p_postulacion.situacion not in ('retirada', 'olvidada')
+    and p_postulacion.quitada_en is null
+    and not empleo.retirada_por_el_equipo(p_negocio, p_postulacion.aviso_publicado_id,
+                                          p_postulacion.numero_de_version_del_aviso)
+    and not empleo.negocio_bloqueado(p_postulacion.cuenta_id, p_negocio);
+end
+$function$
 ;
 
 -- Lo anotado nace con quién, y frena todo cambio de control.lectura_del_equipo que no sea vaciar su cuenta pasados los años de talento.anios_con_nombre_en_lo_anotado (R13).
@@ -2926,6 +2928,58 @@ end
 $function$
 ;
 
+-- Por cada aviso pedido del negocio abierto donde la cuenta revisa postulantes (RF-TAL-18, RF-TAL-39): cuántas postulaciones esperan su primera respuesta (enviadas que todavía se pueden responder, con empleo.esperan_respuesta, la misma cuenta de cerrar el aviso) y en cuántas conversaciones de Me interesa el último mensaje es de la persona. Cuenta solo las que ve el negocio (empleo.la_ve_el_negocio), las mismas de empleo.postulaciones_del_aviso: retirar, olvidar, bloquear y el retiro del equipo dejan de contar a la vez que salen de la lista. Que la persona silencie no cambia nada. Un aviso ajeno, o de un local sin el permiso, no trae fila y no da error; uno sin nadie trae ceros. Hasta 200 avisos distintos por vez (22023). Solo dos números: ni nombres, ni ids de postulaciones. No abre, no anota y no gasta lecturas (RF-TAL-10).
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.lo_que_espera_al_negocio(p_avisos uuid[])
+ RETURNS TABLE(aviso_id uuid, esperan_respuesta integer, le_escribieron integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_pedidos uuid[];
+  v_locales uuid[];
+  v_avisos uuid[];
+begin
+  perform empleo.revisar_contexto();
+  v_pedidos := array(select distinct x from pg_catalog.unnest(p_avisos) x where x is not null);
+  if pg_catalog.cardinality(v_pedidos) > 200 then
+    raise exception 'Se cuentan hasta 200 avisos por vez' using errcode = '22023';
+  end if;
+  -- Un aviso de otro negocio, o de un local donde no revisa postulantes, no da
+  -- error: no trae su fila. El permiso se pregunta una vez por local.
+  v_locales := array(
+    select l.id from (select distinct a.establecimiento_id as id from empleo.aviso a
+                      where a.tenant_id = v_tenant and a.id = any (v_pedidos) and a.estado = 'activo') l
+    where identidad.tiene_permiso('talento.revisar_postulantes', l.id));
+  v_avisos := array(
+    select a.id from empleo.aviso a
+    where a.tenant_id = v_tenant and a.id = any (v_pedidos) and a.estado = 'activo'
+      and a.establecimiento_id = any (v_locales));
+  perform nucleo.abrir_puerta('empleo.lo_que_espera_al_negocio');
+  return query
+    select v.id,
+           -- La misma consulta que cuenta y cierra al cerrar el aviso (R8): los dos números no pueden diferir.
+           (select pg_catalog.count(*)::integer
+            from empleo.esperan_respuesta(v_tenant, v.id, pg_catalog.now()) e where e.la_ve),
+           (select pg_catalog.count(*)::integer
+            from empleo.postulacion p
+            where p.aviso_publicado_id = v.id and p.negocio_id = v_tenant
+              -- Va aparte, aunque la_ve_el_negocio ya mire el estado: usa el índice postulacion_me_interesa y
+              -- se salta lo ya terminado antes de revisar si el negocio lo ve.
+              and p.situacion = 'me_interesa' and p.estado = 'activo'
+              and (select m.quien from empleo.mensaje m
+                   where m.postulacion_id = p.id and m.estado = 'activo'
+                   order by m.escrito_en desc, m.id desc limit 1) = 'persona'
+              and empleo.la_ve_el_negocio(v_tenant, p))
+    from pg_catalog.unnest(v_avisos) v (id);
+  perform nucleo.cerrar_puerta();
+end
+$function$
+;
+
 -- El local del aviso de una postulación, su huso horario, la situación del aviso del negocio y el país del aviso público. Se llama con el negocio abierto.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.local_de_la_postulacion(p_tenant uuid, p_aviso uuid, OUT establecimiento_id uuid, OUT zona_horaria text, OUT situacion_del_aviso text, OUT pais_codigo text)
@@ -2942,7 +2996,7 @@ AS $function$
   $function$
 ;
 
--- El nombre del local de una entrevista, su distrito, su huso y, solo si se pide, su dirección exacta, leídos abriendo su negocio solo dentro de la llamada. La llama solo empleo.mi_entrevista, que pide la dirección solo con la entrevista aceptada (RF-TAL-11); la aplicación no la ejecuta.
+-- El nombre del local de una entrevista, su distrito, su huso y, solo si se pide, su dirección exacta, leídos abriendo su negocio solo dentro de la llamada. La llaman empleo.mi_entrevista, que pide la dirección solo con la entrevista aceptada (RF-TAL-11), y empleo.mis_postulaciones, que nunca la pide (RF-TAL-09); la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.lugar_de_la_entrevista(p_negocio uuid, p_local uuid, p_cuenta uuid, p_tenant_previo uuid, p_con_direccion boolean, OUT nombre text, OUT direccion text, OUT distrito text, OUT zona_horaria text)
  RETURNS record
@@ -3208,37 +3262,69 @@ end
 $function$
 ;
 
--- Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23).
+-- Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23). Además (RF-TAL-09, R30): la entrevista propuesta o aceptada cuya hora no llegó, con el huso de su local (el de la entrevista, aunque el aviso haya pasado a otro); quién escribió lo último en la conversación (persona o negocio), vacío si no está en Me interesa, si la persona la silenció, si bloqueó al negocio o si el equipo retiró el aviso; y qué va primero: responder_entrevista, leer_mensaje, ir_a_la_entrevista o vacío. No entrega el texto de ningún mensaje ni la dirección de la entrevista.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::uuid, p_limite integer DEFAULT NULL::integer)
- RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone)
+ RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone, entrevista_situacion text, entrevista_en timestamp with time zone, entrevista_zona_horaria text, ultimo_mensaje_de text, lo_primero text)
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
   v_cuenta uuid := empleo.revisar_persona();
+  v_tenant uuid := nucleo.tenant_actual();
   v_desde timestamptz;
 begin
   if p_cursor is not null then
     select p.enviada_en into v_desde from empleo.postulacion p where p.id = p_cursor and p.cuenta_id = v_cuenta;
   end if;
   return query
-    select p.id, p.aviso_publicado_id, p.opcion_publicada_id, a.puesto, a.distrito, p.situacion, p.motivo_codigo,
+    with pagina as materialized (
+      select p.id, p.aviso_publicado_id, p.opcion_publicada_id, a.puesto, a.distrito, p.situacion, p.motivo_codigo,
+             p.enviada_en, p.vence_en, p.respondida_en, p.negocio_id, p.numero_de_version_del_aviso,
+             empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) as a_la_vista,
+             -- Hasta cuándo se corrige, solo mientras corre: pasado, ya se lee cerrado.
+             case when a.corregir_hasta > pg_catalog.now() then a.corregir_hasta end as corregir_hasta
+      from empleo.postulacion p
+      join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+      where p.cuenta_id = v_cuenta and p.estado = 'activo' and p.quitada_en is null
+        and (v_desde is null or (p.enviada_en, p.id) < (v_desde, p_cursor))
+      order by p.enviada_en desc, p.id desc
+      limit least(greatest(coalesce(p_limite, 50), 1), 50)
+    )
+    select p.id, p.aviso_publicado_id, p.opcion_publicada_id, p.puesto, p.distrito, p.situacion, p.motivo_codigo,
            p.enviada_en, p.vence_en, p.respondida_en,
            -- La misma regla que empleo.cupo_ocupado.
-           p.situacion = 'enviada' and p.vence_en > pg_catalog.now()
-             and empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) = 'enviada',
-           empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta),
-           -- Hasta cuándo se corrige, solo mientras corre: pasado, ya se lee cerrado.
-           case when a.corregir_hasta > pg_catalog.now() then a.corregir_hasta end
-    from empleo.postulacion p
-    join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
-    where p.cuenta_id = v_cuenta and p.estado = 'activo' and p.quitada_en is null
-      and (v_desde is null or (p.enviada_en, p.id) < (v_desde, p_cursor))
-    order by p.enviada_en desc, p.id desc
-    limit least(greatest(coalesce(p_limite, 50), 1), 50);
+           p.situacion = 'enviada' and p.vence_en > pg_catalog.now() and p.a_la_vista = 'enviada',
+           p.a_la_vista, p.corregir_hasta,
+           e.situacion, e.inicia_en,
+           -- El huso es el del local de la entrevista, no el del que el aviso tenga ahora (R8, decisión 13).
+           case when e.situacion is not null then
+             (empleo.lugar_de_la_entrevista(p.negocio_id, e.establecimiento_id, v_cuenta, v_tenant, false)).zona_horaria end,
+           m.quien,
+           case when e.situacion = 'propuesta' then 'responder_entrevista'
+                when m.quien = 'negocio' then 'leer_mensaje'
+                when e.situacion = 'aceptada' then 'ir_a_la_entrevista' end
+    from pagina p
+    -- La vigente cuya hora no llegó: una propuesta pasada ya no se acepta (CV077) y una aceptada pasada ya se realizó.
+    left join lateral (
+      select v.situacion, v.inicia_en, v.establecimiento_id from empleo.entrevista_vigente(p.id) v
+      where v.inicia_en > pg_catalog.now()
+    ) e on true
+    -- El último mensaje, solo donde la persona todavía conversa: en Me interesa, sin silenciar, sin
+    -- bloquear al negocio y sin que el equipo haya retirado el aviso.
+    left join lateral (
+      select x.quien from empleo.mensaje x
+      where p.situacion = 'me_interesa' and x.postulacion_id = p.id and x.estado = 'activo'
+        and not exists (select 1 from empleo.silencio s
+                        where s.postulacion_id = p.id and s.esta_silenciada and s.estado = 'activo')
+        and not empleo.negocio_bloqueado(v_cuenta, p.negocio_id)
+        and not empleo.retirada_por_el_equipo(p.negocio_id, p.aviso_publicado_id, p.numero_de_version_del_aviso)
+      order by x.escrito_en desc, x.id desc
+      limit 1
+    ) m on true
+    order by p.enviada_en desc, p.id desc;
 end
 $function$
 ;
