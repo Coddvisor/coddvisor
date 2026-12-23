@@ -446,7 +446,9 @@ export const campo = tv({
     ],
     ayuda: "text-small text-muted-foreground",
     // La ayuda con la cuenta de letras al otro extremo: «12 de 1000».
-    conCuenta: "flex justify-between gap-4",
+    // La ayuda cede y parte en renglones; con la letra muy grande, la cuenta baja al suyo (RF-TAL-19).
+    conCuenta: "flex flex-wrap justify-between gap-x-4 gap-y-1",
+    ayudaConCuenta: "flex-1 basis-32 text-small text-muted-foreground",
     cuenta: "ml-auto text-small text-muted-foreground tabular-nums whitespace-nowrap",
     error: "flex items-start gap-2 text-small text-error",
     // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.

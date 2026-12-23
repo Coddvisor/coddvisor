@@ -205,6 +205,12 @@ export function Equipo({
   );
 }
 
+/** De qué es un mensaje. Un asunto que ya no se ofrece no está en el catálogo: se dice «Mensaje», nunca su código. */
+const nombreDelAsunto = (cat: Catalogos, codigo: string) =>
+  cat.escribanos?.asuntos.some((a) => a.codigo === codigo)
+    ? nombre(cat.escribanos.asuntos, codigo)
+    : texto("talento.equipo.mensaje.nombre");
+
 /** Lo que espera: cada fila lleva a su caso o a su mensaje. */
 function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos }) {
   const filas = enOrden(cola);
@@ -226,7 +232,7 @@ function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos })
               celdas: {
                 aviso: (
                   <EnlaceALaPagina to="/equipo/mensaje/$id" params={{ id: f.mensaje.id }}>
-                    {nombre(cat.escribanos?.asuntos ?? [], f.mensaje.asunto)}
+                    {nombreDelAsunto(cat, f.mensaje.asunto)}
                   </EnlaceALaPagina>
                 ),
                 porque: (
@@ -284,6 +290,7 @@ export function MensajeDelEquipo({
 }) {
   const router = useRouter();
   const [respondido, setRespondido] = useState(m.situacion === "respondido");
+  const [loRespondioOtra, setLoRespondioOtra] = useState(false);
   const [preguntando, setPreguntando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -298,8 +305,11 @@ export function MensajeDelEquipo({
     // Sin el segundo paso vigente, el panel vuelve a preguntar por el código.
     if (!r.ok && r.clave === "talento.errores.panel_no_encontrado")
       return router.navigate({ to: "/equipo" });
-    if (!r.ok) return setError(texto(r.clave));
+    const otra = !r.ok && r.clave === "talento.errores.mensaje_ya_respondido";
+    if (!r.ok && !otra) return setError(texto(r.clave));
     setPreguntando(false);
+    // Si otra persona se adelantó, tampoco queda nada por hacer: no se le responde dos veces.
+    setLoRespondioOtra(otra);
     // Sin volver a leerlo: cada lectura queda anotada, y esto ya se sabe.
     setRespondido(true);
   }
@@ -307,7 +317,7 @@ export function MensajeDelEquipo({
   return (
     <>
       <Encabezado
-        titulo={nombre(cat.escribanos?.asuntos ?? [], m.asunto)}
+        titulo={nombreDelAsunto(cat, m.asunto)}
         volver={{ texto: texto("talento.equipo.volver"), href: "/equipo" }}
       />
       <Tarjeta>
@@ -343,7 +353,13 @@ export function MensajeDelEquipo({
       </Tarjeta>
       <Anuncio conFoco={respondido && m.situacion === "pendiente"}>
         {respondido ? (
-          <AvisoFijo tono="correcto">{texto("talento.equipo.mensaje.listo")}</AvisoFijo>
+          <AvisoFijo tono={loRespondioOtra ? "aviso" : "correcto"}>
+            {texto(
+              loRespondioOtra
+                ? "talento.errores.mensaje_ya_respondido"
+                : "talento.equipo.mensaje.listo",
+            )}
+          </AvisoFijo>
         ) : null}
       </Anuncio>
       {respondido ? null : (

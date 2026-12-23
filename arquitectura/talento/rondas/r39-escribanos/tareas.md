@@ -37,19 +37,19 @@ S3, la web (T10 a T14). La S1 y la S2 no cambian nada a la vista.
 - [x] T9 El pedido desde otro sitio y la revisión adversaria de la S2. Necesita:
   T8. Cumple: RF-TAL-25. Hecho cuando: `pedido-de-otro-sitio` incluye las rutas
   nuevas y cada hallazgo está corregido o anotado. (hecha por FA, 2026-12-23)
-- [ ] T10 `AreaDeTexto` cuenta sus letras, sin que el lector de pantalla la lea
+- [x] T10 `AreaDeTexto` cuenta sus letras, sin que el lector de pantalla la lea
   en cada tecla. Cumple: EX-08. Hecho cuando: su prueba en el navegador ve «12 de
-  1000» y axe pasa.
-- [ ] T11 La tarjeta «Escríbanos» en Mi cuenta, con sus textos. Necesita: T7,
+  1000» y axe pasa. (hecha por FA, 2026-12-23)
+- [x] T11 La tarjeta «Escríbanos» en Mi cuenta, con sus textos. Necesita: T7,
   T10. Cumple: RF-TAL-47, RF-TAL-19, EX-04. Hecho cuando: pasan los casos de
   enviar, red cortada y errores junto al campo, y la prueba de peso no sube su
-  techo.
-- [ ] T12 Los mensajes en la cola del equipo y su página. Necesita: T8. Cumple:
+  techo. (hecha por FA, 2026-12-23)
+- [x] T12 Los mensajes en la cola del equipo y su página. Necesita: T8. Cumple:
   RF-TAL-47, RF-TAL-25. Hecho cuando: el más antiguo sale primero, después de un
-  reporte grave, y un mensaje con código dentro se ve como texto.
-- [ ] T13 Responder por correo y marcar, con su confirmación. Necesita: T12.
+  reporte grave, y un mensaje con código dentro se ve como texto. (hecha por FA, 2026-12-23)
+- [x] T13 Responder por correo y marcar, con su confirmación. Necesita: T12.
   Cumple: RF-TAL-47. Hecho cuando: sin confirmar sigue en la cola, y confirmado
-  sale de ella.
-- [ ] T14 La maqueta al día y la revisión de pantallas, a 375 y a 1280 px, en
+  sale de ella. (hecha por FA, 2026-12-23)
+- [x] T14 La maqueta al día y la revisión de pantallas, a 375 y a 1280 px, en
   claro y en oscuro. Necesita: T11, T13. Cumple: EX-08, RF-TAL-19. Hecho cuando:
-  cada hallazgo está corregido o anotado con su motivo.
+  cada hallazgo está corregido o anotado con su motivo. (hecha por FA, 2026-12-23)

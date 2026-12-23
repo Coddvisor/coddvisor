@@ -26,3 +26,23 @@ for (const ancho of ANCHOS)
       await abrir(page, "Campos/CampoDeTexto", "UnAreaQueCuenta", { modo });
       await sinFaltasDeAxe(page, "el área que cuenta");
     });
+
+test("RF-TAL-19: a 375 px la cuenta va al lado de la ayuda, y con la letra al doble baja sin salirse", async ({
+  page,
+}) => {
+  await page.setViewportSize(ANCHOS[0]);
+  await abrir(page, "Campos/CampoDeTexto", "UnAreaQueCuenta");
+  const cajas = async () => {
+    const ayuda = await page.getByText("Cuéntenos qué pasó").boundingBox();
+    const cuenta = await page.getByText("0 de 1000").boundingBox();
+    if (!ayuda || !cuenta) throw new Error("no están a la vista");
+    return { ayuda, cuenta };
+  };
+  const normal = await cajas();
+  expect(normal.cuenta.y).toBeCloseTo(normal.ayuda.y, 0);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const grande = await cajas();
+  expect(grande.cuenta.x + grande.cuenta.width).toBeLessThanOrEqual(375);
+});

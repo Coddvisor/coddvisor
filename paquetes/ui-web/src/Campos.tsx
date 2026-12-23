@@ -167,7 +167,7 @@ export function AreaDeTexto({
       {cuenta ? (
         <div className={s.conCuenta()}>
           {ayuda ? (
-            <p id={d.idAyuda} className={s.ayuda()}>
+            <p id={d.idAyuda} className={s.ayudaConCuenta()}>
               {ayuda}
             </p>
           ) : null}

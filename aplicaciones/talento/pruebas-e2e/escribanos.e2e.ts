@@ -106,6 +106,7 @@ test("RF-TAL-47, EX-04, EX-12: si se corta la red, lo escrito sigue ahí, tambi�
 }) => {
   const perfil = perfilDe(PERSONAS.escribeSinRed);
   await entrarComo(page, perfil);
+  await sobreQue(page).selectOption("una_sugerencia");
   await mensaje(page).fill("Una consulta sin red.");
   // El pedido llega al servidor y la respuesta se pierde.
   await page.route(
@@ -126,6 +127,7 @@ test("RF-TAL-47, EX-04, EX-12: si se corta la red, lo escrito sigue ahí, tambi�
   await expect(page).toHaveURL(/\/perfil$/);
   await page.goBack();
   await expect(mensaje(page)).toHaveValue("Una consulta sin red.");
+  await expect(sobreQue(page)).toHaveValue("una_sugerencia");
   await enviar(page);
   await expect(recibido(page, perfil.email)).toBeVisible();
   expect(await cola(await delEquipo(browser))).toHaveLength(1);
@@ -180,6 +182,40 @@ test("RF-TAL-47: un mensaje con código se ve como texto y no corre nada", async
   await lucia.goto(`/equipo/mensaje/${id}`);
   await expect(lucia.getByRole("main")).toContainText(codigo);
   expect(await lucia.evaluate(() => "corrio" in window)).toBe(false);
+
+  // Mientras lo lee, otra persona lo responde: se entera y ya no se le ofrece responder otra vez.
+  await lucia.route(
+    "**/api/equipo/talento/mensajes/*/respondido",
+    (ruta) =>
+      ruta.fulfill({
+        status: 409,
+        contentType: "application/problem+json",
+        body: JSON.stringify({ clave: "talento.errores.mensaje_ya_respondido" }),
+      }),
+    { times: 1 },
+  );
+  await lucia.getByRole("button", { name: texto("talento.equipo.mensaje.marcar") }).click();
+  await lucia.getByRole("button", { name: texto("talento.equipo.mensaje.confirmar") }).click();
+  await expect(
+    lucia.getByRole("main").getByText(texto("talento.errores.mensaje_ya_respondido")),
+  ).toBeVisible();
+  await expect(
+    lucia.getByRole("link", { name: texto("talento.equipo.mensaje.responder") }),
+  ).toHaveCount(0);
+
+  // Un asunto que ya no se ofrece nunca muestra su código.
+  await lucia.route("**/api/talento/publico/catalogos", async (ruta) => {
+    const r = await ruta.fetch();
+    const cat = await r.json();
+    await ruta.fulfill({
+      response: r,
+      json: { ...cat, escribanos: { ...cat.escribanos, asuntos: [] } },
+    });
+  });
+  await lucia.reload();
+  await expect(
+    lucia.getByRole("heading", { level: 1, name: texto("talento.equipo.mensaje.nombre") }),
+  ).toBeVisible();
 });
 
 test("RF-TAL-47, RNF-SEG-01: si en otra pestaña entró otra persona, el mensaje no sale a nombre de ella", async ({

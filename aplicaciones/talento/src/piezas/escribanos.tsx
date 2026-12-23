@@ -25,6 +25,8 @@ import { guardarMensajeAMedias, mensajeAMedias } from "../mensajes-a-medias.ts";
 import { paisDelCatalogo } from "../pais.ts";
 
 const RUTA = "/api/talento/mensajes";
+/** El asunto elegido se guarda a medias junto con el mensaje, con su propia clave. */
+const ASUNTO = `${RUTA}#asunto`;
 /** El asunto con el que conviene más reportar desde el aviso. */
 const SOSPECHOSO = "algo_sospechoso";
 /** Los fallos que se dicen junto al campo, porque se arreglan ahí. */
@@ -42,7 +44,12 @@ export function TarjetaEscribanos({
   readonly cuenta: CuentaActual;
   readonly escribanos: NonNullable<Catalogos["escribanos"]>;
 }) {
-  const [asunto, setAsunto] = useState(escribanos.asuntos[0]?.codigo ?? "");
+  const [asunto, setAsunto] = useState(() => {
+    const elegido = mensajeAMedias(cuenta.id, ASUNTO);
+    return escribanos.asuntos.some((a) => a.codigo === elegido)
+      ? elegido
+      : (escribanos.asuntos[0]?.codigo ?? "");
+  });
   const [mensaje, setMensaje] = useState(() => mensajeAMedias(cuenta.id, RUTA));
   const [enviando, setEnviando] = useState(false);
   const [errorDelCampo, setErrorDelCampo] = useState<string | null>(null);
@@ -62,6 +69,7 @@ export function TarjetaEscribanos({
     setMensaje(valor);
     guardarMensajeAMedias(cuenta.id, RUTA, valor);
     setErrorDelCampo(null);
+    setError(null);
     setRecibido(false);
   }
 
@@ -102,7 +110,10 @@ export function TarjetaEscribanos({
           etiqueta={texto("talento.escribanos.sobre_que")}
           opciones={escribanos.asuntos.map((a) => ({ valor: a.codigo, texto: texto(a.clave) }))}
           value={asunto}
-          onChange={(e) => setAsunto(e.currentTarget.value)}
+          onChange={(e) => {
+            setAsunto(e.currentTarget.value);
+            guardarMensajeAMedias(cuenta.id, ASUNTO, e.currentTarget.value);
+          }}
           ayuda={asunto === SOSPECHOSO ? texto("talento.escribanos.sospechoso") : undefined}
         />
         <AreaDeTexto
