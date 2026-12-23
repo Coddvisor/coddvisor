@@ -821,8 +821,10 @@ textos del abogado.
   `op_id`, repetido cuando esa versión ya no rige, responde lo que hizo.
 - **Antes de encenderlo falta, además de los textos** (lo encontró la revisión
   adversaria del 23-dic-2026):
-  - unir la primera parte de R24: con dos ventanas en dos negocios, lo aceptado
-    mirando uno queda en el que está abierto, y es un libro que no se deshace;
+  - unir la segunda parte de R24: con dos ventanas en dos negocios, lo aceptado
+    mirando uno quedaría en el que está abierto, y es un libro que no se
+    deshace. El servidor ya lo rechaza (409) si la ventana dice en qué negocio
+    está; la web lo dice desde esa parte;
   - decidir cuándo vence la aceptación de quien nunca guardó su perfil:
     `anonimizar_vencidos` busca a quién olvidar solo entre los perfiles
     (RF-TAL-20);

@@ -6,9 +6,15 @@
 // los textos del abogado (decisión 8 del plan). Ese día postular y publicar
 // llaman al freno (T101 y T102); aquí lo llama un disparador que solo existe en
 // la base de esta prueba.
+import {
+  CLAVE_DE_OTRO_NEGOCIO,
+  ENCABEZADO_DE_LA_CUENTA,
+  ENCABEZADO_DEL_NEGOCIO,
+} from "@coddvisor/identidad/contratos/pestana";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { Navegador } from "./apoyo.ts";
+import { Navegador, negocioEnPeru } from "./apoyo.ts";
 import {
   avisoVisible,
   type Escenario,
@@ -232,6 +238,38 @@ describe("RF-TAL-34: el negocio acepta una vez, por quien puede publicar", () =>
     const r = await aceptar(await negocioEn("ZH"), "negocio", "ZG", 1);
     expect(r.status).toBe(400);
     expect((await problema(r)).clave).toBe("talento.errores.datos_invalidos");
+  });
+
+  it("RF-TAL-34, RNF-SEG-01: lo que se acepta mirando un negocio no queda a nombre de otro", async () => {
+    await cargar("negocio", "ZI", 1, "-1 day");
+    const g = await negocioEn("ZI");
+    const desdeSuVentana = (opId: string) =>
+      g.n.pedir(`${RUTA.negocio}/aceptar`, {
+        method: "POST",
+        headers: { [ENCABEZADO_DE_LA_CUENTA]: g.cuenta, [ENCABEZADO_DEL_NEGOCIO]: g.negocioId },
+        body: JSON.stringify({ opId, pais: "ZI", numero: 1 }),
+      });
+    const op = crypto.randomUUID();
+    expect((await desdeSuVentana(op)).status).toBe(200);
+    // En otra ventana abre su segundo negocio, que queda activo en la sesión.
+    const abierto = await g.n.pedir("/api/negocios", {
+      method: "POST",
+      body: JSON.stringify(negocioEnPeru(rucDePrueba("activo"))),
+    });
+    expect(abierto.status, await abierto.clone().text()).toBe(201);
+    const { negocioId: otro } = (await abierto.json()) as { negocioId: string };
+    await e.dueno("update nucleo.empresa set pais_codigo = 'ZI' where tenant_id = $1", [otro]);
+    // La primera repite su pedido, o hace uno nuevo: ninguno cae en el otro.
+    for (const opId of [op, crypto.randomUUID()]) {
+      const r = await desdeSuVentana(opId);
+      expect(r.status).toBe(409);
+      expect((await problema(r)).clave).toBe(CLAVE_DE_OTRO_NEGOCIO);
+    }
+    const filas = await e.dueno<{ negocio: string }>(
+      "select tenant_id as negocio from empleo.terminos_aceptados_por_negocio where tenant_id = any($1::uuid[])",
+      [[g.negocioId, otro]],
+    );
+    expect(filas).toEqual([{ negocio: g.negocioId }]);
   });
 
   it("RF-TAL-34: quien no tiene un negocio abierto no lee ni acepta por ninguno", async () => {
