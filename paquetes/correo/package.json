@@ -1,0 +1,21 @@
+{
+  "name": "@coddvisor/correo",
+  "private": true,
+  "description": "Mandar un correo: el puerto, Resend por fetch con su llave de idempotencia, el correo apagado y uno falso para las pruebas. No sabe de quién es el correo ni qué dice: eso lo pone quien lo usa.",
+  "type": "module",
+  "exports": {
+    ".": "./publico.ts",
+    "./pruebas": "./falso.ts"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "pruebas": "vitest run"
+  },
+  "dependencies": {
+    "@coddvisor/tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
