@@ -674,6 +674,13 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     app.openapi(rutas.dar, async (c) => {
       const { codigo } = c.req.valid("json");
       const r = await comoPersona(c.req.raw.headers, async (tx, s) => {
+        // El candado de la app, antes de leerla: el código se revisa con la app
+        // que se anota. Sin él, otra sesión la reemplazaría entre las dos cosas y
+        // un código de la app vieja confirmaría la nueva (RF-NEG-15).
+        await tx.consultar(
+          "select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('segundo_paso|' || $1, 0))",
+          [s.cuenta],
+        );
         const app_ = await leerApp(tx);
         if (app_.situacion === "sin_anotar" || app_.secreto_cifrado === null)
           return { estado: 400 };
