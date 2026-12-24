@@ -246,3 +246,55 @@ describe("RF-TAL-01, RF-TAL-55: una cuenta tiene un solo Google", () => {
     });
   });
 });
+
+describe("RF-TAL-01: si un correo puede crear su cuenta", () => {
+  const alta = (correo: string, desde: string, hasta: string | null, estado = "activo") =>
+    db.query(
+      `insert into control.alta_permitida (id, correo, vigente_desde, vigente_hasta, estado)
+        values (nucleo.uuid_nuevo(), $1, now() + $2::interval, now() + $3::interval, $4)`,
+      [correo, desde, hasta, estado],
+    );
+  const correoNuevo = () => `persona-${crypto.randomUUID()}@example.com`;
+
+  it("RF-TAL-01: dice lo mismo que el disparador, con alta vigente, vencida, por empezar, retirada y sin ella", async () => {
+    const casos: { correo: string; puede: boolean }[] = [];
+    const caso = async (puede: boolean, ...a: [string, string | null, string?] | []) => {
+      const correo = correoNuevo();
+      if (a.length > 0) await alta(correo, a[0] as string, a[1] as string | null, a[2]);
+      casos.push({ correo, puede });
+    };
+    await caso(true, "-1 minute", null);
+    await caso(true, "-1 minute", "1 hour");
+    await caso(false, "-2 hours", "-1 hour");
+    await caso(false, "1 hour", null);
+    await caso(false, "-1 minute", null, "eliminado");
+    await caso(false);
+    for (const { correo, puede } of casos) {
+      const r = await db.query<{ si: boolean }>("select identidad.puede_nacer($1) as si", [correo]);
+      assert.equal(r.rows[0]?.si, puede, correo);
+      await enTransaccion(db, async () => {
+        assert.equal(
+          await codigoDeError(
+            db,
+            "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values (gen_random_uuid(), 'P', $1, true)",
+            [correo],
+          ),
+          puede ? null : "CV039",
+        );
+      });
+    }
+  });
+
+  it("RF-TAL-01, RF-TAL-55: ni la aplicación ni Better Auth pueden preguntar quién está invitado", async () => {
+    for (const rol of ["coddvisor_app", "coddvisor_autenticacion", "coddvisor_trabajos"]) {
+      await enTransaccion(db, async () => {
+        await db.exec(`set local role ${rol}`);
+        assert.equal(
+          await codigoDeError(db, "select identidad.puede_nacer('rosa@example.com')"),
+          "42501",
+          rol,
+        );
+      });
+    }
+  });
+});

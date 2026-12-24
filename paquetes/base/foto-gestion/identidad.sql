@@ -2161,6 +2161,21 @@ AS $function$
   $function$
 ;
 
+-- Si ese correo, en minúsculas, puede crear hoy su cuenta: tiene un alta permitida vigente (RF-TAL-01). La usan el disparador del alta y las puertas de identidad. Ni la aplicación ni Better Auth la ejecutan: diría quién está invitado.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.puede_nacer(p_correo text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select exists (select 1 from control.alta_permitida a
+                 where a.correo = p_correo and a.estado = 'activo'
+                   and a.vigente_desde <= pg_catalog.now()
+                   and (a.vigente_hasta is null or pg_catalog.now() < a.vigente_hasta))
+$function$
+;
+
 -- Si el negocio sigue con su dueño principal: la membresía principal activa, con su asignación activa del rol dueno en todo el negocio. La usan la revisión del final de la transacción y las puertas que quitan o ceden.
 -- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.quedan_duenos(p_tenant uuid)
@@ -2334,10 +2349,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_alta_de_cuenta()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
-  if not exists (select 1 from control.alta_permitida a
-                 where a.correo = new.correo and a.estado = 'activo'
-                   and a.vigente_desde <= pg_catalog.now()
-                   and (a.vigente_hasta is null or pg_catalog.now() < a.vigente_hasta)) then
+  if not identidad.puede_nacer(new.correo) then
     raise exception 'El correo no tiene un alta permitida vigente' using errcode = 'CV039';
   end if;
   return new;

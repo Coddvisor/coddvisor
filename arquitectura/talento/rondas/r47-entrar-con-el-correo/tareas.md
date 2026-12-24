@@ -35,8 +35,8 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 - [x] T5 Un solo Google por cuenta, en la común, y `identidad.sumar_google` para la cuenta que
   no tiene ninguno, en la de Talento. Necesita: T3. Cumple: RF-TAL-01, RF-TAL-55.
   Hecho cuando: pasan «el primero se suma» y «un segundo Google no entra, ni a la vez». (hecha por FA, 2026-12-24)
-- [ ] T6 `identidad.puede_nacer(correo)`, y el disparador del alta la usa. Cumple: RF-TAL-01.
-  Hecho cuando: pasa «dice lo mismo que el disparador», con alta vigente, vencida y sin ella.
+- [x] T6 `identidad.puede_nacer(correo)`, y el disparador del alta la usa. Cumple: RF-TAL-01.
+  Hecho cuando: pasa «dice lo mismo que el disparador», con alta vigente, vencida y sin ella. (hecha por FA, 2026-12-24)
 - [ ] T7 `control.codigo_de_entrada`, con para qué se pidió; sus números en `identidad.regla`;
   sus filas del inventario, de `destinos.ts` y de `DERIVA_PERMITIDA`; y su excepción en BD-09.
   Cumple: RF-TAL-55, RNF-PRI-06.
