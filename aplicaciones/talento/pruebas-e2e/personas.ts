@@ -7,6 +7,11 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // EX-20: quien abre la portada con su cuenta demorada (portada-sin-esperar.e2e.ts).
+  portadaSinEsperar: {
+    correo: "persona-con-la-portada-demorada@example.com",
+    nombre: "Persona de Prueba",
+  },
   // R30, T4: postular sin cuenta vuelve al aviso (postular-al-volver.e2e.ts).
   postulaAlVolver: { correo: "postula-al-volver@example.com", nombre: "Persona de Prueba" },
   postulaSinPerfil: { correo: "postula-sin-perfil@example.com", nombre: "Persona de Prueba" },
@@ -363,6 +368,10 @@ export const PERSONAS = {
   },
   // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
   cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
+  // RF-TAL-16: la dueña que se olvida, pierde la respuesta y vuelve a pedirlo (cuenta.e2e.ts).
+  duenaQueSeOlvida: { correo: "duena-que-se-olvida@example.com", nombre: "Dueña de Prueba" },
+  quienConfirmaOlvidar: { correo: "quien-confirma-olvidar@example.com", nombre: "Ana de Prueba" },
+  quienEntroDespues: { correo: "quien-entro-despues@example.com", nombre: "Beto de Prueba" },
   // R36: a quien una página se le cae y la vuelve a pedir (pagina-abierta.e2e.ts).
   paginaQueCae: { correo: "persona-de-cuenta-caida@example.com", nombre: "Persona de Prueba" },
   // R35, RF-TAL-43: las que eligen cómo se ve Talento (apariencia.e2e.ts). Cada caso entra con la suya.
