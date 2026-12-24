@@ -207,6 +207,102 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Las funciones que piden una parte del panel del equipo que se abre sin el
+ * código de la app, solo con la entrada (control.entrada_sin_codigo; R50 de
+ * Talento, RF-TAL-25): «cola» y «cifras», o la que les pasen. Cada una dice por
+ * qué puede. Lo que da accesos, cambia quién entra o muestra los datos de una
+ * persona no va aquí: pide su propia parte, que nace pidiendo el código. Una
+ * más se agrega con su porqué, en la misma solicitud; una que ya no pide una
+ * parte así se quita.
+ */
+export const ABRE_SIN_EL_CODIGO: Readonly<Record<string, string>> = {
+  "empleo.revisar_equipo": "la pregunta por la parte «cola», que usan las de abajo",
+  "empleo.equipo_ve":
+    "pregunta por la parte que le pasa el servidor antes de revisar el pedido; no lee ni cambia nada",
+  "empleo.cifras_de_talento": "las cifras son solo sumas, sin ningún nombre ni id",
+  "empleo.cola_del_equipo": "la lista de lo que espera revisión: el puesto y el distrito",
+  "empleo.leer_caso": "un caso que se revisa, con su aviso y su empresa; anota la lectura",
+  "empleo.resolver_revision": "aprobar o no un aviso es revisar (RF-TAL-06); anota quién",
+  "empleo.verificar_direccion_del_local":
+    "marcar la dirección de un local es parte de revisar (RF-TAL-14); anota quién",
+  "empleo.negocios_del_equipo":
+    "la lista de negocios, sin su RUC ni su dirección; anota la lectura",
+  "empleo.mensajes_del_equipo":
+    "dice que llegó un mensaje y su asunto, no quién escribió ni qué (RF-TAL-47)",
+};
+
+/** Las partes del panel que control.entrada_sin_codigo deja abrir sin el código. */
+const PARTES_SIN_CODIGO: readonly string[] = ["cola", "cifras", "negocios"];
+
+/**
+ * Las que mandan sobre la persona del equipo abierta y por eso no preguntan la
+ * parte: la leen, o contestan la pregunta.
+ */
+const LEEN_AL_EQUIPO: readonly string[] = [
+  "nucleo.equipo_actual",
+  "nucleo.equipo_sistema_actual",
+  "nucleo.firmar_equipo",
+  "nucleo.firmar_equipo_de",
+  "nucleo.firmar_partes_del_equipo",
+  "nucleo.partes_abiertas_del_equipo",
+  "identidad.equipo_puede",
+];
+
+/** Una función con su cuerpo, como lo guarda el catálogo. */
+interface Cuerpo {
+  readonly donde: string;
+  readonly cuerpo: string;
+}
+
+/**
+ * RF-TAL-25: quién mira a la persona del equipo sin preguntar la parte, y quién
+ * pide una parte que se abre sin el código. Sigue las llamadas: una función que
+ * llama a otra que pide la parte, también la pide. Para señalar mira el cuerpo
+ * entero; para dar por hecha la pregunta, sin sus comentarios. No ve un nombre
+ * armado en SQL dinámico.
+ */
+function partesDelEquipo(funciones: readonly Cuerpo[]) {
+  const sinComentarios = (c: string) =>
+    c.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
+  const llamaA = (nombre: string) => {
+    const [esquema = "", funcion = ""] = nombre.split(".");
+    return new RegExp(String.raw`\b${esquema}"?\s*\.\s*"?${funcion}"?\s*\(`, "i");
+  };
+  /** Las que cumplen, y las que llaman a una que cumple. */
+  const conQuienesLlaman = (lista: readonly Cuerpo[], cumple: (cuerpo: string) => boolean) => {
+    const son = new Set(lista.filter((f) => cumple(f.cuerpo)).map((f) => f.donde));
+    for (let antes = -1; antes !== son.size; ) {
+      antes = son.size;
+      const llamadas = [...son].map(llamaA);
+      for (const f of lista) if (llamadas.some((r) => r.test(f.cuerpo))) son.add(f.donde);
+    }
+    return son;
+  };
+  // Una pregunta por una parte con código dice su nombre entero, en un texto.
+  const conCodigo = new RegExp(
+    String.raw`equipo_puede"?\s*\(\s*'(?!(?:${PARTES_SIN_CODIGO.join("|")})')[a-z_]+'\s*(?:::\s*text\s*)?\)`,
+    "gi",
+  );
+  const preguntan = conQuienesLlaman(
+    funciones.map((f) => ({ ...f, cuerpo: sinComentarios(f.cuerpo) })),
+    (c) => /\bequipo_puede\b/i.test(c),
+  );
+  return {
+    sinPreguntar: funciones
+      .filter(
+        (f) =>
+          /\bequipo_(?:sistema_)?actual\b|coddvisor\.equipo/i.test(f.cuerpo) &&
+          !LEEN_AL_EQUIPO.includes(f.donde) &&
+          !preguntan.has(f.donde),
+      )
+      .map((f) => f.donde),
+    abrenSinCodigo: conQuienesLlaman(funciones, (c) =>
+      /\bequipo_puede\b/i.test(c.replace(conCodigo, " ")),
+    ),
+  };
+}
+
+/**
  * BD-03: una tabla de control no apunta a una común, a un catálogo, a una tabla
  * de custodia ni a una de persona. Una clave foránea traba la fila apuntada y
  * le deja una marca (su xmax) que la aplicación puede leer; lo que la tabla de
@@ -284,6 +380,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.cuenta",
   "control.direccion_verificada",
   "control.entrada_por_dia",
+  "control.entrada_sin_codigo",
   "control.equipo_coddvisor",
   "control.intento_de_revisar_ruc",
   "control.lectura_del_equipo",
@@ -881,6 +978,29 @@ export async function revisarCatalogo(consultar: Consultar, base: Base): Promise
      order by 1`,
     "está en APERTURAS_SIN_NEGOCIO del verificador y ya no abre la puerta sin negocio; se quita de la lista",
   );
+  // RF-TAL-25 (R50 de Talento): una función del equipo pregunta su parte, y
+  // solo las de la lista piden una que se abre sin el código de la app.
+  const { sinPreguntar, abrenSinCodigo } = partesDelEquipo(
+    await consultar<Cuerpo>(
+      `select n.nspname || '.' || p.proname as donde,
+              coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), '') as cuerpo
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where ${PROPIO("n")} order by 1`,
+    ),
+  );
+  for (const f of sinPreguntar)
+    faltas.push(
+      `${f}: mira a la persona del equipo y no pregunta qué parte del panel es; la pide con identidad.equipo_puede (RF-TAL-25)`,
+    );
+  for (const f of abrenSinCodigo)
+    if (!Object.hasOwn(ABRE_SIN_EL_CODIGO, f))
+      faltas.push(
+        `${f}: pide una parte que se abre sin el código de la app y no está en ABRE_SIN_EL_CODIGO del verificador; una parte que da accesos o cambia quién entra pide la suya (RF-TAL-25)`,
+      );
+  for (const f of Object.keys(ABRE_SIN_EL_CODIGO))
+    if (existeEn(base, duenoDeFuncion(...partirNombre(f))) && !abrenSinCodigo.has(f))
+      faltas.push(
+        `${f}: está en ABRE_SIN_EL_CODIGO del verificador y ya no pide una parte que se abre sin el código; se quita de la lista`,
+      );
   await regla(
     `select rolname as donde from pg_roles where rolname ${DE_PUERTAS}
        and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb or rolreplication)

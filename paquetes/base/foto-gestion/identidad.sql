@@ -1107,7 +1107,7 @@ end
 $function$
 ;
 
--- El nombre y el correo de una cuenta activa, para que el equipo de Coddvisor le responda lo que escribió (RF-TAL-47); vacíos si la cuenta no existe o se olvidó. Pide una persona del equipo abierta cuyo rol ve la parte «cola» (CV052). No anota: la llama solo la puerta que lee el mensaje, que sí anota la lectura. La aplicación no la ejecuta.
+-- El nombre y el correo de una cuenta activa, para que el equipo de Coddvisor le responda lo que escribió (RF-TAL-47); vacíos si la cuenta no existe o se olvidó. Pide una persona del equipo abierta con la parte «mensajes», que se abre con el código de la app (CV052). No anota: la llama solo la puerta que lee el mensaje, que sí anota la lectura. La aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.contacto_para_responder(p_cuenta uuid, OUT nombre text, OUT correo text)
  RETURNS record
@@ -1116,8 +1116,8 @@ CREATE OR REPLACE FUNCTION identidad.contacto_para_responder(p_cuenta uuid, OUT 
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
-  if nucleo.equipo_actual() is null or not identidad.equipo_puede('cola') then
-    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que revisa, ve a quién responde' using errcode = 'CV052';
+  if nucleo.equipo_actual() is null or not identidad.equipo_puede('mensajes') then
+    raise exception 'Solo el equipo de Coddvisor, con el código de su app y el rol que revisa, ve a quién responde' using errcode = 'CV052';
   end if;
   select c.nombre, c.correo into nombre, correo
     from control.cuenta c where c.id = p_cuenta and c.estado = 'activo';
@@ -1756,6 +1756,18 @@ AS $function$
       and p.vigente_desde <= pg_catalog.now()
       and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
   $function$
+;
+
+-- Qué partes del panel del equipo puede abrir la cuenta abierta entrando otra vez, sin el código de la app: dice qué ofrecer y no abre nada. En esta base, ninguna.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.mis_partes_sin_codigo()
+ RETURNS text[]
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select '{}'::text[]
+$function$
 ;
 
 -- Los permisos que tiene hoy la cuenta abierta en el negocio abierto: en todo el negocio (locales vacío) o en sus locales. Para que la pantalla esconda lo que no puede; quien decide sigue siendo cada puerta. Sin membresía vigente, CV090.
@@ -3108,7 +3120,7 @@ end
 $function$
 ;
 
--- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su último segundo paso (vacío si nunca lo dio). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
+-- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema (vacía si nunca entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  RETURNS TABLE(cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamp with time zone, ultima_vez timestamp with time zone)
@@ -3117,7 +3129,9 @@ CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
-           (select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id)
+           greatest((select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id),
+                    (select max(s.creado_en) from control.sesion s
+                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema))
     from control.equipo_coddvisor e
     join control.cuenta c on c.id = e.cuenta_id
     join control.rol_del_equipo r on r.codigo = e.rol_del_equipo
@@ -3130,5 +3144,5 @@ AS $function$
       and exists (select 1 from control.parte_del_rol_del_equipo p
                    where p.rol_codigo = r.codigo and p.estado = 'activo'
                      and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta))
-  $function$
+$function$
 ;

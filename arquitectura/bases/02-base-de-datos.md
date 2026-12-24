@@ -1948,6 +1948,16 @@ de `../propuestas/bases-por-producto.md`. (Cambio del 20-dic-2026, plan «Cada
 migración dice para qué base es», D8: antes había una sola base y el
 verificador revisaba solo esa.)
 
+Con R50 de Talento (23-dic-2026) entra a la lista de control
+`control.entrada_sin_codigo`: qué partes del panel del equipo se abren entrando
+con Google, sin el código de la app, por cuántas horas y desde cuándo hasta
+cuándo. Es del plano de control porque dice quién entra al panel de Coddvisor y
+no es de ningún negocio. Vive solo en la base pública, y la aplicación no la lee
+ni la escribe: la lee la puerta `identidad.partes_de_la_entrada`, y cada fila la
+pone y la cierra una migración. La base no deja anotar una parte que dé accesos.
+Su porqué está en `../talento/rondas/r50-revisar-sin-el-codigo/plan.md`,
+decisión 3. Pendiente de la aprobación de un administrador.
+
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
 rangos) para planear las consultas, y los guarda mezclando a todos los

@@ -106,5 +106,9 @@
   "20270117093000_la_lista_dice_la_etapa.sql": "3d8b10f88bbb8a3cebf2820ebad78f1c7c9470c19ee7eb614ca7d4b3eb450026",
   "20270117100000_postulantes_por_etapa.sql": "0ea3d1bd400387aaf67823f05fa16f810e619b0d4a434bba18d84127750e8293",
   "20270117103000_seguimiento_con_sus_respuestas.sql": "dbdede4f2584800ebbd30db4d4fe17f65fd9e9c345c975a1c41a36f150a0be13",
-  "20270118090000_las_partes_que_abre_el_portero.sql": "d8674776a24664c980d2829bd859708e83d9e232b04783239b917bd78bf01cc6"
+  "20270118090000_las_partes_que_abre_el_portero.sql": "888eb4eb1eb6bdf26e1e9509c343a329f3f861045c5dc5867acbec2b1ed21d5a",
+  "20270118100000_entrada_sin_codigo.sql": "5440b8edb7fefd391717dc56e2cce04c1cab6c067f556938a982d4da3eaa6263",
+  "20270118110000_los_mensajes_son_una_parte.sql": "b1fcab39b8436b3f9dcc7de58566958e277a6ff387af0ae15fd0766f3e7b50c5",
+  "20270118120000_a_quien_se_responde_con_el_codigo.sql": "8a252087e50f16ffc25651810b9c2b0d8a28ab6ce87f1341f20b4e8700557edf",
+  "20270118130000_revisar_entrando_con_google.sql": "233c2333c529c64cb5414f5d26a2fe8972b2ae768ce539e53b679290008fc00a"
 }

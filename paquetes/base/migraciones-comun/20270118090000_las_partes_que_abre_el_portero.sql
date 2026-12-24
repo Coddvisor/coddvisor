@@ -1,5 +1,5 @@
 -- El portero firma qué partes del panel del equipo abre (RF-TAL-25; R50 de
--- Talento, T1).
+-- Talento, T1, T6 y T7).
 --
 -- Hasta hoy el portero abría a la persona del equipo entera o no la abría, y
 -- cada puerta preguntaba si su rol tiene la parte. Ahora firma además qué partes
@@ -152,3 +152,51 @@ as $$
     ), false)
 $$;
 comment on function identidad.equipo_puede(text) is 'Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.';
+
+create function identidad.mis_partes_sin_codigo() returns text[]
+  language sql stable security definer
+  set search_path = pg_catalog, pg_temp
+as $$
+  select '{}'::text[]
+$$;
+comment on function identidad.mis_partes_sin_codigo() is 'Qué partes del panel del equipo puede abrir la cuenta abierta entrando otra vez, sin el código de la app: dice qué ofrecer y no abre nada. En esta base, ninguna.';
+select nucleo.preparar_puerta('identidad.mis_partes_sin_codigo()');
+grant execute on function identidad.mis_partes_sin_codigo() to coddvisor_app;
+
+-- ---------------------------------------------------------------------------
+-- Quién ve el panel: la última vez cuenta también la entrada
+-- ---------------------------------------------------------------------------
+-- reemplaza: identidad.vigentes_del_equipo() (20261221120000_panel_del_equipo.sql). Misma firma; la última vez es lo más reciente entre su último código y su última entrada a ese sistema. Así se nota una entrada que no fue de la persona.
+create or replace function identidad.vigentes_del_equipo()
+  returns table (cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamptz, ultima_vez timestamptz)
+  language sql stable security definer
+  set search_path = pg_catalog, pg_temp
+as $$
+    select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
+           greatest((select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id),
+                    (select max(s.creado_en) from control.sesion s
+                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema))
+    from control.equipo_coddvisor e
+    join control.cuenta c on c.id = e.cuenta_id
+    join control.rol_del_equipo r on r.codigo = e.rol_del_equipo
+    cross join (select pg_catalog.clock_timestamp() as ahora) h
+    where identidad.revisar_quienes()
+      and e.sistema = nucleo.equipo_sistema_actual() and e.estado = 'activo'
+      and e.vigente_desde <= h.ahora and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
+      and r.estado = 'activo'
+      and r.vigente_desde <= h.ahora and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
+      and exists (select 1 from control.parte_del_rol_del_equipo p
+                   where p.rol_codigo = r.codigo and p.estado = 'activo'
+                     and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta))
+$$;
+comment on function identidad.vigentes_del_equipo() is 'Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema (vacía si nunca entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.';
+
+-- ---------------------------------------------------------------------------
+-- Lo que la base decía del código, al día
+-- ---------------------------------------------------------------------------
+comment on function nucleo.equipo_actual() is 'La persona del equipo de Coddvisor que abrió el portero en esta transacción, con el código de su app o con una entrada que abre alguna parte. No dice qué puede: cada función pregunta su parte con identidad.equipo_puede. Sin persona abierta, NULL: falla cerrado.';
+comment on table control.equipo_coddvisor is 'Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio) y lo que da un pedido de acceso entre sistemas. No son de ningún negocio. Entran con el código de su app; qué partes del panel se abren sin él lo dice identidad.partes_de_la_entrada. Se llama así para no confundirla con un integrante de un negocio.';
+comment on column control.equipo_coddvisor.requiere_segundo_paso is 'Siempre verdadero: a nadie del equipo se le quita el código entero. Las partes del panel que se abren solo con la entrada, y por cuánto, van aparte (identidad.partes_de_la_entrada).';
+comment on table control.segundo_paso is 'La app de códigos de cada cuenta que la anotó: la pide el panel del equipo de Coddvisor, salvo las partes que se abren solo con la entrada, y lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos.';
+comment on table control.parte_del_rol_del_equipo is 'Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola, mensajes, quienes o accesos. El código pregunta por la parte, nunca por el nombre del rol.';
+comment on column control.parte_del_rol_del_equipo.parte is 'La parte del panel: cifras, cola, mensajes (abrir y marcar lo que alguien le escribió a Coddvisor), quienes o accesos.';

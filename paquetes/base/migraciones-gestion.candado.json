@@ -68,5 +68,6 @@
   "20270111090000_el_nombre_del_local_es_personal.sql": "770b63cee6b0dafe92b8c4721b4226b0fec9ed671af13d50e69d153f0c0586aa",
   "20270112100000_mirada_de_la_razon_social.sql": "129bcbe059fc7c070ef87bb2772bd6fe0c107fdfb1f6bd889337c04438b03139",
   "20270114090000_contacto_para_responder.sql": "23919a15c6008ca44a742427d613fb5dc4466557d9c1b3913bb2d3593882df88",
-  "20270118090000_las_partes_que_abre_el_portero.sql": "d8674776a24664c980d2829bd859708e83d9e232b04783239b917bd78bf01cc6"
+  "20270118090000_las_partes_que_abre_el_portero.sql": "888eb4eb1eb6bdf26e1e9509c343a329f3f861045c5dc5867acbec2b1ed21d5a",
+  "20270118120000_a_quien_se_responde_con_el_codigo.sql": "8a252087e50f16ffc25651810b9c2b0d8a28ab6ce87f1341f20b4e8700557edf"
 }

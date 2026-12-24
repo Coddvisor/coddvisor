@@ -3105,7 +3105,7 @@ end
 $function$
 ;
 
--- Un mensaje a Coddvisor entero, con el nombre y el correo de quien escribió y el nombre de los negocios donde trabaja (hasta 10), para responderle (RF-TAL-47). Anota la lectura en control.lectura_del_equipo con la puerta «mensaje». Uno que no existe o ya se vació, CV043. Solo el equipo que revisa la cola (CV052).
+-- Un mensaje a Coddvisor entero, con el nombre y el correo de quien escribió y el nombre de los negocios donde trabaja (hasta 10), para responderle (RF-TAL-47). Anota la lectura en control.lectura_del_equipo con la puerta «mensaje». Uno que no existe o ya se vació, CV043. Pide la parte «mensajes», que se abre con el código de la app (CV052).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.leer_mensaje_a_coddvisor(p_mensaje uuid)
  RETURNS jsonb
@@ -3114,7 +3114,7 @@ CREATE OR REPLACE FUNCTION empleo.leer_mensaje_a_coddvisor(p_mensaje uuid)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
-  v_cuenta uuid := empleo.revisar_equipo();
+  v_cuenta uuid := empleo.revisar_mensajes();
   v_mensaje control.mensaje_a_coddvisor;
   v_contacto record;
   v_negocio uuid;
@@ -3440,7 +3440,7 @@ end
 $function$
 ;
 
--- Los mensajes a Coddvisor que esperan respuesta, el más antiguo primero, hasta 100 (50 si no se dice): solo su asunto y cuándo llegaron. No dice quién escribió ni qué, así que no anota; para eso está empleo.leer_mensaje_a_coddvisor. Solo el equipo que revisa la cola (CV052).
+-- Los mensajes a Coddvisor que esperan respuesta, el más antiguo primero, hasta 100 (50 si no se dice): solo su asunto y cuándo llegaron. No dice quién escribió ni qué, así que no anota y va con la parte «cola»; para eso está empleo.leer_mensaje_a_coddvisor, que pide la parte «mensajes». Solo el equipo que revisa la cola (CV052).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mensajes_del_equipo(p_limite integer)
  RETURNS TABLE(mensaje_id uuid, asunto text, enviado_en timestamp with time zone)
@@ -5137,7 +5137,7 @@ AS $function$
 $function$
 ;
 
--- Las personas con un rol vigente en Talento, para el panel del equipo (RF-TAL-25): su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo lo tiene y su última vez (su último segundo paso; vacía si nunca lo dio). Las de otro sistema no salen. Solo una persona del equipo abierta en Talento cuyo rol ve la parte «quienes» (CV052). No anota nada: no nombra a nadie de fuera del equipo.
+-- Las personas con un rol vigente en Talento, para el panel del equipo (RF-TAL-25): su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo lo tiene y su última vez (lo más reciente entre su último código y su última entrada; vacía si nunca entró). Las de otro sistema no salen. Solo una persona del equipo abierta en Talento con la parte «quienes», que pide el código de la app (CV052). No anota nada: no nombra a nadie de fuera del equipo.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.quienes_ven_el_panel()
  RETURNS jsonb
@@ -5599,7 +5599,7 @@ end
 $function$
 ;
 
--- Marca un mensaje a Coddvisor como respondido y lo saca de la cola (RF-TAL-47); no se deshace. La respuesta va por correo, fuera de Talento. Anota quién con la puerta «mensaje_respondido». Repetirlo la misma persona da lo mismo; si ya lo marcó otra, CV054. Uno que no existe o ya se vació, CV043. Solo el equipo que revisa la cola (CV052).
+-- Marca un mensaje a Coddvisor como respondido y lo saca de la cola (RF-TAL-47); no se deshace. La respuesta va por correo, fuera de Talento. Anota quién con la puerta «mensaje_respondido». Repetirlo la misma persona da lo mismo; si ya lo marcó otra, CV054. Uno que no existe o ya se vació, CV043. Pide la parte «mensajes», que se abre con el código de la app (CV052).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.responder_mensaje_a_coddvisor(p_mensaje uuid)
  RETURNS text
@@ -5608,12 +5608,12 @@ CREATE OR REPLACE FUNCTION empleo.responder_mensaje_a_coddvisor(p_mensaje uuid)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
-  v_cuenta uuid := empleo.revisar_equipo();
+  v_cuenta uuid := empleo.revisar_mensajes();
   v_mensaje control.mensaje_a_coddvisor;
 begin
   select * into v_mensaje from control.mensaje_a_coddvisor m where m.id = p_mensaje for update;
-  -- Con la fila tomada, el rol se mira otra vez: si mientras esperaba le quitaron la cola, no marca.
-  v_cuenta := empleo.revisar_equipo();
+  -- Con la fila tomada, el rol se mira otra vez: si mientras esperaba le quitaron los mensajes, no marca.
+  v_cuenta := empleo.revisar_mensajes();
   if v_mensaje.id is null or v_mensaje.vaciado_en is not null then
     raise exception 'El mensaje no existe' using errcode = 'CV043';
   end if;
@@ -5850,7 +5850,7 @@ end
 $function$
 ;
 
--- La persona del equipo abierta por el portero en el sistema Talento cuyo rol ve la parte «cola», o CV052. Un rol de otro sistema no cuenta.
+-- La persona del equipo abierta por el portero en el sistema Talento que puede usar la parte «cola», con el código de su app o con una entrada reciente con Google (control.entrada_sin_codigo), o CV052. Un rol de otro sistema no cuenta. Lo que no es revisar pide su propia parte.
 -- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_equipo()
  RETURNS uuid
@@ -5883,6 +5883,27 @@ begin
   if p_lote is null or p_lote < 1 or p_lote > 1000 then
     raise exception 'El lote de un trabajo va de 1 a 1000' using errcode = '22023';
   end if;
+end
+$function$
+;
+
+-- La persona del equipo abierta por el portero en el sistema Talento cuyo rol ve la parte «mensajes», o CV052. Esa parte pide el código de la app.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.revisar_mensajes()
+ RETURNS uuid
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := nucleo.equipo_actual();
+begin
+  if v_cuenta is null
+     or nucleo.equipo_sistema_actual() is distinct from 'talento'
+     or not identidad.equipo_puede('mensajes') then
+    raise exception 'Solo el equipo de Coddvisor, con el código de su app y el rol que revisa en Talento, abre un mensaje' using errcode = 'CV052';
+  end if;
+  return v_cuenta;
 end
 $function$
 ;
