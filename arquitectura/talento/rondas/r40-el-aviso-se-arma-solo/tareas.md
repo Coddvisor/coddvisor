@@ -88,8 +88,8 @@ pantalla.
 - [x] T21 «Así se verá» con las tareas y la experiencia. Necesita: T15. Cumple:
   RF-TAL-48.
   Hecho cuando: cambian mientras se escribe, en la computadora y en el teléfono. (hecha por FA, 2026-12-23)
-- [ ] T22 Las pruebas de navegador de todos los casos, el peso, el revisor de
+- [x] T22 Las pruebas de navegador de todos los casos, el peso, el revisor de
   pantallas, corregir y abrir la solicitud. Necesita: T14, T17, T18, T20, T21.
   Cumple: RF-TAL-48, RF-TAL-27, EX-10.
   Hecho cuando: todas pasan, también las que ya existían, y la lista de avisos
-  no baja los puestos.
+  no baja los puestos. (hecha por FA, 2026-12-23)

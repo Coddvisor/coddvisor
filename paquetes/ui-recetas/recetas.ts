@@ -22,7 +22,8 @@ export const boton = tv({
   base: [
     // El relleno de los lados va en cada variante: sin fusión de clases, uno en
     // la base y otro en la variante quedarían los dos, y ganaría el que el CSS
-    // escriba después.
+    // escriba después. Los que van llenos llevan borde con los colores forzados
+    // del sistema, que quita los fondos y las sombras (EX-18).
     "inline-flex items-center justify-center gap-2 min-h-control rounded-button",
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
@@ -36,14 +37,14 @@ export const boton = tv({
       // El único botón lleno de la vista (EX-10): ámbar, con su borde tostado
       // hacia adentro. Al presionarlo se hunde lo que mide ese borde.
       principal: [
-        "px-6 bg-primary text-primary-foreground",
+        "px-6 bg-primary text-primary-foreground forced-colors:border",
         "enabled:not-aria-disabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
         "shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]",
         "motion-safe:enabled:not-aria-disabled:active:translate-y-(--line-primary-edge) enabled:not-aria-disabled:active:shadow-none",
         "motion-reduce:enabled:not-aria-disabled:active:bg-primary-pressed",
       ],
       secundario: [
-        "px-6 bg-secondary text-secondary-foreground",
+        "px-6 bg-secondary text-secondary-foreground forced-colors:border",
         "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
       ],
       enlace: [
@@ -97,15 +98,19 @@ export const botonDeGoogle = tv({
 
 /**
  * Una pestaña de la barra de abajo del teléfono (EX-26): su ícono sobre su nombre, a todo lo alto de la
- * barra. La marcada va en tinta y con su raya arriba, para no decirlo solo con el color (EX-18). La
+ * barra. La marcada va en tinta y con su raya arriba, para no decirlo solo con el color (EX-18). En la
+ * barra de nombres largos (lo dice el Marco, `data-nombres-largos`), con la letra tan grande que no caben,
+ * solo se ve el de la marcada: las otras quedan con su ícono, y su nombre lo dice el lector de pantalla. La
  * comparten los enlaces de la barra y el botón de la cuenta, que es la última.
  */
 const PESTANA = [
   // Sin min-w-0: la pestaña mide por lo menos su palabra más larga, y las otras le ceden sitio.
-  "relative flex flex-1 flex-col items-center justify-center gap-1 min-h-control px-1",
+  "relative flex flex-1 flex-col items-center justify-center gap-1 min-h-control px-1 max-tabbar:px-0",
   "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
   // Un nombre largo, o con la letra grande, usa dos líneas: cortado no se entiende.
   "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
+  "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:min-w-0",
+  "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:[&>span]:sr-only",
   "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
   "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
   "aria-[current=page]:text-foreground aria-[current=page]:before:block",
@@ -192,7 +197,7 @@ export const marco = tv({
     // El texto de la acción: en el teléfono queda el ícono, y el nombre para el lector de pantalla.
     textoDeLaAccion: "max-tablet:sr-only",
     barra: [
-      "desktop:hidden fixed inset-x-0 bottom-0 z-10 flex h-tabbar",
+      "group/barra desktop:hidden fixed inset-x-0 bottom-0 z-10 flex h-tabbar",
       "border-t border-border bg-background text-foreground",
     ],
     pestana: PESTANA,
@@ -419,6 +424,16 @@ export const parrafo = tv({
     tono: {
       normal: "text-body text-foreground",
       suave: "text-small text-muted-foreground",
+      // El rótulo de algo que no es un campo ni una sección: pesa como el nombre de un campo, que tiene al lado.
+      rotulo: "text-body font-medium text-foreground",
+      // Lo que se lee primero de una tarjeta sin ser su título, y su lugar mientras la persona no lo escribe
+      // (la vista previa del registro, R36). Del mismo tamaño: al escribirlo, nada salta.
+      destacado: "text-lead font-medium text-foreground",
+      porEscribir: "text-lead font-medium text-muted-foreground",
+    },
+    // Con su ícono al lado, apagado: acompaña, no se toca. Mide lo que un renglón: queda a la altura del primero.
+    conIcono: {
+      true: "flex gap-2 [&>svg]:w-icon-md [&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-muted-foreground",
     },
   },
   defaultVariants: { tono: "normal" },
@@ -448,6 +463,10 @@ export const campo = tv({
     error: "flex items-start gap-2 text-small text-error",
     // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
     conBoton: "flex items-end gap-2 [&>textarea]:min-w-0 [&>textarea]:flex-1 [&>button]:shrink-0",
+  },
+  variants: {
+    // El ancho dice cuánto se escribe: el número del contribuyente (el RUC) no se estira.
+    medida: { identificador: { control: "max-w-tax-id-field" } },
   },
 });
 
@@ -512,6 +531,9 @@ export const tarjetaConExtras = tv({
   },
   defaultVariants: { conIcono: false },
 });
+
+/** Un bloque sin caja (EX-08, R36): una línea lo separa de lo que tiene encima, como los grupos de un formulario. */
+export const apartado = tv({ base: "flex flex-col gap-4 border-t border-border pt-6" });
 
 /**
  * La barra de la acción de una página larga (EX-08, EX-10, R12 T39): «Quiero postular» al pie, fija abajo
@@ -890,15 +912,21 @@ export const soloEnElTelefono = tv({ base: "desktop:hidden" });
 export const dosColumnas = tv({
   slots: {
     raiz: [
-      "grid grid-cols-1 items-start gap-4 tablet:gap-6",
+      "grid grid-cols-1 items-start tablet:gap-6",
       "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)]",
       "wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
     ],
-    arriba: "flex flex-col gap-4 tablet:gap-6 min-w-0",
-    principal: "flex flex-col gap-4 tablet:gap-6 min-w-0",
+    arriba: "flex flex-col tablet:gap-6 min-w-0",
+    principal: "flex flex-col tablet:gap-6 min-w-0",
     lado: "flex flex-col gap-4 min-w-0 desktop:sticky desktop:top-4",
   },
   variants: {
+    // Lo que separa a los bloques en el teléfono; desde la tableta, igual en los dos. El grande es para un
+    // formulario: lo que sigue a un campo se separa de él como otro campo, y no se lee como parte suya.
+    espacio: {
+      medio: { raiz: "gap-4", arriba: "gap-4", principal: "gap-4" },
+      grande: { raiz: "gap-6", arriba: "gap-6", principal: "gap-6" },
+    },
     // Con algo arriba: en el teléfono va primero, después el lado y después lo demás; en la computadora,
     // arriba y lo demás van en la primera columna, y el lado ocupa las dos filas de la segunda.
     conArriba: {
@@ -913,7 +941,7 @@ export const dosColumnas = tv({
     // El lado solo acompaña en la computadora: en el teléfono se guarda para cuando toca.
     ladoSoloEnComputadora: { true: { lado: "max-desktop:hidden" }, false: {} },
   },
-  defaultVariants: { conArriba: false, ladoSoloEnComputadora: false },
+  defaultVariants: { espacio: "medio", conArriba: false, ladoSoloEnComputadora: false },
 });
 
 /**

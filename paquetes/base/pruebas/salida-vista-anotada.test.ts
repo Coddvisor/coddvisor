@@ -60,7 +60,7 @@ async function vistas(negocio: string, postulacion: string): Promise<number> {
  */
 const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
   "empleo.leer_postulaciones": "la entrega al negocio y anota la vista (puerta leer_postulaciones)",
-  "empleo.contacto_de_postulacion":
+  "empleo.celular_de_postulacion":
     "entrega el celular al negocio y anota la vista (puerta contacto) y empleo.celular_visto",
   "empleo.postulaciones_del_aviso": "no la entrega: la lista del aviso no trae datos de la persona",
   "empleo.mi_postulacion": "es de la persona: le muestra su propia copia",
@@ -132,6 +132,7 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
         [...entregaron],
         [
           "empleo.leer_postulaciones",
+          "empleo.celular_de_postulacion",
           "empleo.contacto_de_postulacion",
           "empleo.mensajes_del_negocio",
         ],

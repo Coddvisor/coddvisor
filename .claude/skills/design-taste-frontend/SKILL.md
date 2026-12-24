@@ -61,7 +61,7 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
 ## Las reglas de piso
 
 - **Un solo botón lleno por vista,** el ámbar de `--boton` con su texto en
-  `--boton-texto` (EX-10). Lo demás es secundario, enlace o menú.
+  `--boton-texto` (EX-10). Lo demás es secundario, discreto, enlace o menú.
 - **El acento casi nunca.** Nueve de cada diez partes de la pantalla son
   neutras: fondo, tarjetas, tinta y bordes. El ámbar, solo en el botón
   principal. El azul de `--enlace`, solo en lo que se toca o se elige: enlaces,
@@ -92,14 +92,24 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
   débil de la prueba: el hielo casi no se separa del fondo (1.06 a 1). Se lee
   por su texto azul y su verbo. Nunca dependa del relleno para decir que algo
   se toca.
+- **Discreto:** un ícono de 20 y su palabra a peso 500, los dos en `--texto-2`,
+  sin relleno, sin borde y sin subrayado, con 48 de alto. Es para lo que
+  acompaña sin pedir atención: volver, salir, reportar, el libro del pie. Se
+  reconoce por su ícono y su alto, como una fila (EX-18): sin ícono no es un
+  botón discreto, es un enlace y va subrayado. (Cambio del 23-dic-2026, ronda
+  R36 de Talento: los enlaces azules sueltos hacían de menú y competían con el
+  botón lleno.)
 - **Alturas:** en la web, 48 en botones, enlaces y campos: es lo que revisa la
   prueba de EX-18 (`04-experiencia.md`, «Lo que se revisa solo»). En el
   teléfono, 48 en lo principal y 44 en lo demás que se toca. La versión que
   ganó usó 44 en el menú lateral de la web y 36 en filtros, pestañas y botones
   de tabla: eso choca con esa prueba y no entra mientras un administrador del
   repositorio no la cambie.
-- Dos botones por fila como máximo. En el teléfono, a todo el ancho.
-- Nunca un tercer estilo: ni solo borde, ni degradado, ni sombra, ni inclinado.
+- Dos botones por fila como máximo. En el teléfono, el principal y el secundario
+  van a todo el ancho; en la computadora, del ancho de su texto. El discreto
+  mide siempre lo que su texto. (Cambio del 23-dic-2026, R36: antes solo decía
+  qué hacer en el teléfono, y en la computadora salían botones de lado a lado.)
+- Nunca un cuarto estilo: ni solo borde, ni degradado, ni sombra, ni inclinado.
 - Deshabilitado: a media opacidad y quieto.
 
 ### Foco
@@ -157,6 +167,24 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
 - **En oscuro** la tarjeta casi no se separa del fondo (1.09 a 1). Se separa por
   su borde y por una luz de 1 px en el borde de arriba, como pide la skill. La
   sombra del modo oscuro es otro token, más honda.
+
+### La portada y su franja
+
+- La portada es un bloque cobalto que abre la pantalla: el título, una línea
+  debajo y, si hay adónde volver, el botón discreto «Volver» arriba del título.
+- La franja de siete tonos la cierra por abajo, y se ven los siete. Como el
+  primero también es cobalto, una línea fina la separa del bloque; cuando la
+  página es oscura, otra la separa de la página. Los colores, en la guía de
+  marca, «La franja de siete tonos». (Cambio del 23-dic-2026, ronda R36 de
+  Talento: pegada al cobalto, la franja perdía su primer tono y se leía corta.)
+
+### La lista que en el teléfono es de filas
+
+- «Quienes postulan», de Talento, es la única (EX-29): en el teléfono cada
+  postulación es una fila de borde a borde, separada por una línea y sin caja.
+  Se toca entera y lleva su flecha a la derecha. No es una tarjeta: no tiene
+  borde, ni radio, ni relleno propio. (Cambio del 23-dic-2026, R36: al correr
+  las columnas quedaba escondido cuál falta abrir.)
 
 ### Radio
 

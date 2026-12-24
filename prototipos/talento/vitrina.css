@@ -10,7 +10,7 @@
    Al final, lo poco que solo producción necesita. */
 
 /* ---------- Copia de la maqueta: la escribe sistema/herramientas/vitrina-de-talento.mjs, no se edita a mano ---------- */
-.vitrina, .vitrina [data-tema] { --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --t-label: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-h2: 20px; --t-h1: 30px; --t-cifra: 24px; --t-portada: 48px; --alto-control: 48px; --alto-chip: 48px; --alto-fila: 56px; --bajo-cabecera: 88px; --m-in: 150ms; --m-out: 120ms; --m-press: 90ms; --m-panel: 200ms; --m-cerrar: 120ms; --m-slide: 200ms; --m-nada: 1ms; --ease: cubic-bezier(.2, .8, .2, 1); --boton-hover: color-mix(in srgb, var(--boton) 86%, var(--fondo)); --boton-2-hover: color-mix(in srgb, var(--boton-2-texto) 8%, var(--boton-2)); --fila-hover: color-mix(in srgb, var(--tinta) 3%, var(--tarjeta)); --fila-elegida: color-mix(in srgb, var(--enlace) 8%, var(--tarjeta)); --nav-hover: color-mix(in srgb, var(--tinta) 6%, var(--superficie)); --borde-control: color-mix(in srgb, var(--tinta) 48%, var(--tarjeta)); --halo: color-mix(in srgb, var(--enlace) 22%, transparent); --velo: color-mix(in srgb, var(--cobalto) 42%, transparent); --sombra-flota: 0 1px 2px color-mix(in srgb, var(--cobalto) 8%, transparent), 0 18px 40px -16px color-mix(in srgb, var(--cobalto) 32%, transparent); --sombra-hover: 0 1px 2px color-mix(in srgb, var(--cobalto) 6%, transparent), 0 14px 32px -18px color-mix(in srgb, var(--cobalto) 22%, transparent); --f-texto: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --f-cifra: "Space Grotesk", system-ui, sans-serif; --f-mono: "Space Mono", ui-monospace, Menlo, monospace; --r-control: 8px; --r-panel: 12px; --r-card: 20px; --r-boton: 8px; --r-chico: 6px; --peso-titulo: 500; --track-titulo: -0.02em; --filete: 4px; --franja: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%); }
+.vitrina, .vitrina [data-tema] { --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --t-label: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-h2: 20px; --t-h1: 30px; --t-cifra: 24px; --t-portada: 48px; --t-seccion: 24px; --alto-control: 48px; --alto-chip: 48px; --alto-fila: 56px; --bajo-cabecera: 88px; --m-in: 150ms; --m-out: 120ms; --m-press: 90ms; --m-panel: 200ms; --m-cerrar: 120ms; --m-slide: 200ms; --m-nada: 1ms; --ease: cubic-bezier(.2, .8, .2, 1); --boton-hover: color-mix(in srgb, var(--boton) 86%, var(--fondo)); --boton-2-hover: color-mix(in srgb, var(--boton-2-texto) 8%, var(--boton-2)); --fila-hover: color-mix(in srgb, var(--tinta) 3%, var(--tarjeta)); --fila-elegida: color-mix(in srgb, var(--enlace) 8%, var(--tarjeta)); --nav-hover: color-mix(in srgb, var(--tinta) 6%, var(--superficie)); --borde-control: color-mix(in srgb, var(--tinta) 48%, var(--tarjeta)); --halo: color-mix(in srgb, var(--enlace) 22%, transparent); --velo: color-mix(in srgb, var(--cobalto) 42%, transparent); --sombra-flota: 0 1px 2px color-mix(in srgb, var(--cobalto) 8%, transparent), 0 18px 40px -16px color-mix(in srgb, var(--cobalto) 32%, transparent); --sombra-hover: 0 1px 2px color-mix(in srgb, var(--cobalto) 6%, transparent), 0 14px 32px -18px color-mix(in srgb, var(--cobalto) 22%, transparent); --f-texto: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --f-cifra: "Space Grotesk", system-ui, sans-serif; --f-mono: "Space Mono", ui-monospace, Menlo, monospace; --r-control: 8px; --r-panel: 12px; --r-card: 20px; --r-boton: 8px; --r-chico: 6px; --peso-titulo: 500; --track-titulo: -0.02em; --filete: 4px; --franja: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%); }
 :root[data-tema="claro"] { --cl-tinta: var(--tinta); --cl-texto-2: var(--texto-2); --cl-texto-3: var(--texto-3); --cl-borde-fuerte: var(--borde-fuerte); --cl-borde: var(--borde); --cl-superficie: var(--superficie); --cl-fondo: var(--fondo); --cl-tarjeta: var(--tarjeta); --cl-hielo: var(--hielo); --cl-boton-2: var(--boton-2); --cl-correcto: var(--correcto); --cl-correcto-fondo: var(--correcto-fondo); --cl-aviso: var(--aviso); --cl-aviso-fondo: var(--aviso-fondo); --cl-error: var(--error); --cl-error-fondo: var(--error-fondo); --cl-enlace: var(--enlace); --cl-resalte: var(--resalte); --cl-boton-2-texto: var(--boton-2-texto); --cl-grafico: var(--grafico); --cl-grafico-hoy: var(--grafico-hoy); }
 .vitrina [data-tema="oscuro"] [data-tema="claro"] { --tinta: var(--cl-tinta); --texto-2: var(--cl-texto-2); --texto-3: var(--cl-texto-3); --borde-fuerte: var(--cl-borde-fuerte); --borde: var(--cl-borde); --superficie: var(--cl-superficie); --fondo: var(--cl-fondo); --tarjeta: var(--cl-tarjeta); --hielo: var(--cl-hielo); --boton-2: var(--cl-boton-2); --correcto: var(--cl-correcto); --correcto-fondo: var(--cl-correcto-fondo); --aviso: var(--cl-aviso); --aviso-fondo: var(--cl-aviso-fondo); --error: var(--cl-error); --error-fondo: var(--cl-error-fondo); --enlace: var(--cl-enlace); --resalte: var(--cl-resalte); --boton-2-texto: var(--cl-boton-2-texto); --grafico: var(--cl-grafico); --grafico-hoy: var(--cl-grafico-hoy); color-scheme: light; }
 .vitrina [data-tema="oscuro"] { --sombra-flota: 0 1px 2px color-mix(in srgb, var(--cobalto) 40%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--superficie) 90%, transparent); --sombra-hover: 0 14px 32px -18px color-mix(in srgb, var(--superficie) 90%, transparent); --velo: color-mix(in srgb, var(--superficie) 72%, transparent); }
@@ -79,7 +79,7 @@
 .vitrina .casilla input:checked::before { scale: 1; opacity: 1; }
 .vitrina .pildoras { position: relative; display: inline-flex; flex-wrap: wrap; gap: var(--s-1); padding: 0; margin: 0; border: 0; }
 .vitrina .pildoras legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.vitrina .pildoras label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; height: var(--alto-chip); padding: 0 var(--s-4); border-radius: 999px; cursor: pointer; font-size: var(--t-small); font-weight: 500; color: var(--tinta); white-space: nowrap; box-shadow: inset 0 0 0 1px var(--borde); transition: color var(--m-slide) var(--ease), box-shadow var(--m-out) var(--ease); }
+.vitrina .pildoras label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; min-height: var(--alto-chip); padding: var(--s-2) var(--s-4); border-radius: 999px; cursor: pointer; font-size: var(--t-small); font-weight: 500; color: var(--tinta); box-shadow: inset 0 0 0 1px var(--borde); transition: color var(--m-slide) var(--ease), box-shadow var(--m-out) var(--ease); }
 .vitrina .pildoras label:hover { box-shadow: inset 0 0 0 1px var(--borde-control); }
 .vitrina .pildoras input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .vitrina .pildoras label:has(input:checked) { color: var(--fondo); box-shadow: none; }
@@ -195,9 +195,10 @@
 .vitrina .av { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 2px var(--s-3); padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); transition: transform var(--m-out) var(--ease), border-color var(--m-out) var(--ease), box-shadow var(--m-out) var(--ease); }
 .vitrina .av:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tinta) 16%, var(--borde)); box-shadow: var(--sombra-hover); }
 .vitrina .av[aria-current="true"] { border-color: var(--enlace); box-shadow: inset 0 0 0 1px var(--enlace); }
-.vitrina .av__pago { grid-column: 1; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.vitrina .av__pago { grid-column: 1; }
 .vitrina .av__pago b { font-size: 20px; font-weight: 500; }
-.vitrina .av__pago span { font-size: var(--t-small); color: var(--texto-3); }
+.vitrina .av__pago span { margin-left: 2px; font-size: var(--t-small); color: var(--texto-3); }
+.vitrina .av__pago span::before { content: "\00a0"; }
 .vitrina .av__puesto { grid-column: 1 / -1; font-weight: 500; font-size: 16px; line-height: 1.3; }
 .vitrina .av__puesto a { color: inherit; text-decoration: none; }
 .vitrina .av__puesto a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
@@ -297,6 +298,8 @@
 .vitrina .panel__cuerpo { flex: 1; overflow: auto; padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); }
 .vitrina .panel__pie { padding: var(--s-3) var(--s-5); border-top: 1px solid var(--borde); display: flex; gap: var(--s-3); align-items: center; background: var(--fondo); }
 .vitrina .panel__pie .btn-1 { flex: 1; }
+.vitrina .dialogo .panel__pie { flex-wrap: wrap; }
+.vitrina .dialogo .panel__pie .btn-1 { flex-basis: auto; min-width: max-content; }
 .vitrina .dialogo { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); width: min(600px, calc(100% - 32px)); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); box-shadow: var(--sombra-flota); display: flex; flex-direction: column; max-height: 84%; overflow: hidden; animation: v-baja var(--m-panel) var(--ease); font-family: var(--f-texto); }
 .vitrina .dialogo .panel__enc { border-bottom: 1px solid var(--borde); }
 .vitrina .vacio { padding: var(--s-6) var(--s-4); text-align: center; color: var(--texto-2); display: grid; gap: var(--s-3); justify-items: center; }
@@ -377,7 +380,7 @@
 .vitrina .pagina-entrar { max-width: 520px; padding-top: var(--s-7); }
 .vitrina .doble { display: flex; flex-direction: column; line-height: 1.35; }
 .vitrina .doble .chico { font-weight: 400; }
-.vitrina .rejilla-av { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s-3); }
+.vitrina .rejilla-av { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s-3); }
 .vitrina .fila-botones { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
 .vitrina .fichas-casillas { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
 .vitrina .opciones { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
@@ -492,6 +495,7 @@
 .vitrina .tareas li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s-2); align-items: start; }
 .vitrina .tareas .ic { margin-top: 3px; color: var(--correcto); }
 .vitrina .fila-ayuda { display: flex; justify-content: space-between; gap: var(--s-3); }
+.vitrina .fila-ayuda > .nw { flex: none; }
 .vitrina fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
 .vitrina fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(--t-small); font-weight: 500; }
 .vitrina .ojo { font-family: var(--f-cifra); font-size: var(--t-label); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-2); }
