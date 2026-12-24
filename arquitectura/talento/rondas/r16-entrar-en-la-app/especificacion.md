@@ -16,7 +16,9 @@ y en la de iPhone, aparte de la app del ERP y con lo mismo que la web salvo
 vender. Es la ola 7, «Talento en el teléfono», que corre al lado de las demás.
 La propuesta y su porqué: `../../propuestas/talento.md`, «Lo que se propone el
 15 de diciembre de 2026: la app del teléfono, nativa y aparte». Aprobar esta
-especificación aprueba esa propuesta y la ola 7.
+especificación aprueba esa propuesta y la ola 7. (Cambio del 23-dic-2026: si
+eso vale para quien la aprueba hoy es la segunda duda, y esta frase se pone al
+día con su respuesta.)
 
 Esta es la primera ronda de la app: la abre y deja entrar. Sin entrar no se
 postula, no se ve en qué va una postulación ni se publica un aviso, y todas las
@@ -148,11 +150,14 @@ Las otras dos solo frenan las tareas que nombran.
    el 20-dic-2026 las aprueba cualquier integrante activo (`../LEEME.md`). El
    15-dic-2026 la fundadora sí decidió el ícono y el arranque de la app de
    Talento (`../../../brujula/21-decisiones-abiertas-cambios-reglas.md`, C27 y
-   C28), pero su respuesta a la propuesta no quedó escrita. Caben tres
+   C28), pero su respuesta a la propuesta no quedó escrita. Caben cuatro
    respuestas: que ella ya la aprobó, y se anota con su fecha; que la decide
-   quien aprueba este cambio, con la regla del 20-dic-2026; o que hay que
-   preguntarle antes de construir. Con la respuesta se ponen al día esos tres
-   lugares, en esta misma solicitud. Esperan todas las tareas.
+   quien aprueba este cambio, con la regla del 20-dic-2026; que hay que
+   preguntarle antes de construir; o que no, y entonces este cambio no se une
+   y la ronda sigue en pausa. La respuesta va a «Aclaraciones», con quién
+   respondió y la fecha, y recién entonces sale esta marca. Con ella se ponen
+   al día esos tres lugares y la frase de «Para qué», en esta misma solicitud.
+   Esperan todas las tareas.
 3. **¿Qué lee en la app quien creó su cuenta con el correo y un código?** Para
    DR y FA. R47, «Entrar con el correo y un código», se aprobó el 23-dic-2026 y
    deja fuera la app (`../r47-entrar-con-el-correo/especificacion.md`, «Fuera
@@ -161,9 +166,12 @@ Las otras dos solo frenan las tareas que nombran.
    a los demás, la web les pide el código. En la app de esta ronda se entra
    solo con Google, y no hay dónde escribir un código. Recomendado: que la
    pantalla le diga que entre desde la web con su código, hasta que la app
-   tenga esa entrada en su propia ronda. Espera T28, que escribe lo que dice la
-   pantalla. Lo que responde el servidor lo trae la ronda que se construya
-   segunda, R47 o esta.
+   tenga esa entrada en su propia ronda. La respuesta suma un caso a
+   RF-TAL-28, que hoy no tiene ninguno para quien nació con un código. Esperan
+   T28, por lo que dice la pantalla, y T15, por lo que el servidor le responde
+   a la app. R47 deja fuera la app también en su plan: si se construye después
+   de esta ronda, lo de la app no lo trae ella, sino un cambio a R47 o la
+   ronda de la app que sume el código.
 
 ## Aclaraciones
 

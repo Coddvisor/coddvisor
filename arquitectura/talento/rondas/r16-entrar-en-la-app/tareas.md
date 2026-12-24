@@ -30,7 +30,7 @@ todas:
   la parte S3 de «Tema y componentes de la app»: T27 a T31, y con ellas T32,
   T33 y T34. Cada una dice qué pieza de ese plan espera.
 - **Esperan una respuesta de la especificación** («Dudas»): T29, la primera, y
-  T28, la tercera.
+  T15 y T28, la tercera.
 - **Lo que una sesión no hace sola.** T1, T21, T22 y T33 piden un Android y un
   iPhone con una cuenta de Google de verdad, y T1, los clientes de Google que
   crea un administrador.
@@ -84,8 +84,8 @@ todas:
 - [ ] T14 La entrada de la app en `autenticacion.ts`: `/api/app/auth`, el plugin `bearer` con firma, la duración de la regla renovada a lo más una vez al día, solo con pase y sin `Set-Cookie`. Necesita: T10, T13. Cumple: RF-TAL-28.
   Hecho cuando: las pruebas de los casos 1, 7 y 14 del plan pasan: nace solo la cuenta, ninguna respuesta de `/api/app/*` trae `Set-Cookie`, y la base no guarda el pase ni el token.
 - [ ] T15 `aplicaciones/servidor/src/app.ts`, `talento.ts` y `entorno.ts`: las dos instancias, quién lee la sesión según el pedido (400 con cookie y bearer a la vez), la revisión del origen y los clientes de Google de Android y de iOS. Necesita: T14. Cumple: RF-TAL-28.
-  Hecho cuando: las pruebas de los casos 2, 3, 4, 5 y 6 del plan pasan, también «la web y el sistema rechazan todo pase suelto».
-  (Cambio del 23-dic-2026) Espera los puntos 5 y 7 de «Lo que todavía no se sabe» del plan: el caso 5 pide el nonce de T12, y unir esta tarea publica el servidor real, que hoy no arranca si le falta un valor de su configuración, como los dos clientes de Google. Quién lee la sesión se decide en los cuatro montajes que hoy la leen, y el 400 va antes de la comprobación de la pestaña. Las rutas nuevas se anotan como libres para la pestaña y como públicas en la prueba de las puertas. «La web y el sistema rechazan todo pase suelto» ya está hecha desde el 15-dic-2026: es `pase-suelto.test.ts`, que tiene que seguir pasando.
+  Hecho cuando: las pruebas de los casos 2, 3, 4, 5 y 6 del plan pasan, y `pase-suelto.test.ts` sigue pasando.
+  (Cambio del 23-dic-2026: decía «también “la web y el sistema rechazan todo pase suelto”», que es esa prueba y está hecha desde el 15-dic-2026.) Espera la tercera duda de la especificación, por lo que el servidor le responde a la app a quien nació con un código, y los puntos 5 y 7 de «Lo que todavía no se sabe» del plan: el caso 5 pide el nonce de T12, y unir esta tarea publica el servidor real, que hoy no arranca si le falta un valor de su configuración, como los dos clientes de Google. Quién lee la sesión se decide en los cuatro montajes que hoy la leen, y el 400 va antes de la comprobación de la pestaña. Las rutas nuevas se anotan como libres para la pestaña y como públicas en la prueba de las puertas.
 - [ ] T16 La sesión de la app entra al único negocio vigente de la cuenta, como la de la web. Necesita: T15. Cumple: RF-TAL-28.
   Hecho cuando: la prueba del caso 15 del plan pasa en el servidor: `GET /api/cuenta` con la sesión de la app (con `Authorization`), con un negocio, lo trae y lo anota en la sesión; con dos, ninguno. (Cambio del 20-dic-2026: la web ya lo hace, #538, y quien tiene dos o más lo trata R24; esta tarea solo lo comprueba y lo ajusta para la sesión de la app.)
   (Cambio del 23-dic-2026) Para eso `rutasDeIdentidad` recibe, según el pedido, quién lee la sesión, quién anota en ella el negocio y quién olvida lo leído. Con solo cambiar quién lee, el negocio se anotaría con la instancia de la web, que no ve la sesión de la app.
@@ -116,7 +116,7 @@ todas:
   Hecho cuando: las pruebas de jest-expo de los casos 9, 11, 12 y 13 del plan pasan en el cliente.
 - [ ] T25 El esqueleto de `aplicaciones/talento-movil`: `app.config.ts` con `com.coddvisor.talento` y «Talento» bajo el ícono, Expo Router, la variante de pruebas con el Google falso, sus tareas de Turbo y su `CLAUDE.md`. Necesita: T2, T3, T5. Cumple: RF-TAL-28, EX-17.
   Hecho cuando: `pnpm verificar` revisa los tipos y las pruebas de la app, y la prueba «la app de Talento no nombra ningún país» pasa.
-  (Cambio del 23-dic-2026) Nace sin pantallas y sin el tema, como nació `aplicaciones/movil`: por eso no espera a `paquetes/ui-movil`. Trae sus dos entradas de `turbo.json` y lo suyo en `.gitignore`, y pone al día `aplicaciones/LEEME.md` y `paquetes/LEEME.md`. La prueba del país es nueva: la de hoy mira solo `aplicaciones/movil`. El Google falso de la variante de pruebas no vive en una carpeta `pruebas/`, que las fronteras no dejan importar desde la app.
+  (Cambio del 23-dic-2026) Nace sin pantallas y sin el tema: por eso no espera a `paquetes/ui-movil`. `aplicaciones/movil` también nació sin el tema, pero con una pantalla de muestra que tiene su excepción de Biome; aquí no hay muestra ni excepción. Trae sus dos entradas de `turbo.json` y lo suyo en `.gitignore`, y pone al día `aplicaciones/LEEME.md` y `paquetes/LEEME.md`. La prueba del país es nueva: la de hoy mira solo `aplicaciones/movil`. El Google falso de la variante de pruebas no vive en una carpeta `pruebas/`, que las fronteras no dejan importar desde la app.
 - [ ] T26 `paquetes/textos`: la entrada `talento-movil`, que junta la identidad, el formato y el archivo de las claves `talento.app.*` que dejó T11, revisadas con la skill `textos`. Necesita: T11. Cumple: RF-TAL-28, EX-04.
   Hecho cuando: la prueba «la entrada de la app de Talento no trae textos del ERP» pasa, la que fija las entradas del paquete pasa con cinco, y cada error dice qué hacer.
   (Cambio del 23-dic-2026: decía «las claves `talento.app.*` en `catalogo/es-PE/talento.json`». Van en su propio archivo, como las del CV, y las de error las trae T11 con el contrato. El catálogo no admite claves sin uso: cada clave de pantalla entra con la pantalla que la usa, T28 a T30.)

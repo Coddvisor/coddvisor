@@ -170,9 +170,9 @@ usando solo `nucleo` y `configuracion`. La app importa los `contratos` de
   número fijo y no se compara con `main`. La prueba que sí lee `main` es la de
   los sellos, `paquetes/base/pruebas/sellos-por-base.test.ts`, que lleva el
   valor de `main` en el entorno para que Turbo no reuse su memoria. La de la
-  versión mínima tiene dos lugares posibles, y lo elige T17: `herramientas/`,
-  que corre sin esa memoria; o el servidor, llevando el valor de `main` como
-  la de los sellos, que toca `cimientos.yml` y no viaja con código.)
+  versión mínima vive en `herramientas/`, que corre sin esa memoria. Se
+  descartó ponerla en el servidor: tendría que llevar el valor de `main` como
+  la de los sellos, y eso toca `cimientos.yml`, que no viaja con código.)
 - Se descartó: una tabla con vigencia, que pide una migración por cada
   versión; y una fila en `identidad.regla`, que no es de identidad.
 - Se rompe si: alguien sube la versión mínima sin una app nueva aprobada en
@@ -495,10 +495,13 @@ vea, y puede cambiarlo:
 - Las claves `talento.app.*` van en su propio archivo del catálogo, como las
   del CV. Se descartó `talento.json`: la app cargaría todo el catálogo de la
   web.
-- El esqueleto de la app nace sin pantallas y sin el tema, como nació la app
-  del ERP, para no esperar a los componentes del teléfono. Se rompe si alguien
-  le dibuja una pantalla antes de que existan: lo frena la regla de Biome del
-  teléfono.
+- El esqueleto de la app nace sin pantallas y sin el tema, para no esperar a
+  los componentes del teléfono. La app del ERP también nació sin el tema, pero
+  con una pantalla de muestra que tiene su excepción de Biome: aquí no hay
+  muestra ni excepción. Se rompe si alguien le dibuja una pantalla antes de
+  que existan los componentes: lo frena la regla de Biome del teléfono.
+- La prueba de la versión mínima que compara con `main` vive en
+  `herramientas/` (decisión E).
 - T34 es nueva, y T20 y T23 suman T3 a lo que necesitan.
 
 Quedan sin decidir los puntos 5 a 8 de «Lo que todavía no se sabe» y las tres

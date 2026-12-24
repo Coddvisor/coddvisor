@@ -230,8 +230,8 @@ en `ui-web`.
 - Se rompe si: la tarea T27 de R16, que trae esas cinco piezas, empieza antes
   de que S3 esté en `main`. Su plan lo impide: T27 y sus pantallas esperan a
   los componentes del teléfono, que trae S3. (Cambio del 23-dic-2026: decía
-  que toda R16 esperaba y que estaba en pausa. R16 se retomó ese día, y lo
-  suyo que no dibuja nada en el teléfono se adelanta:
+  que toda R16 esperaba y que estaba en pausa. Con el cambio de ese día, R16
+  se retoma y lo suyo que no dibuja nada en el teléfono se adelanta:
   `../../talento/rondas/r16-entrar-en-la-app/plan.md`, «Antes de esta
   ronda».)
 
