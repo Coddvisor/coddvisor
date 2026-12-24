@@ -489,23 +489,25 @@ CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON control.migracion_aplicada F
 CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.migracion_aplicada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 -- permisos: solo su dueño
 
--- tabla control.olvido (clase control; seguridad por fila: no): Cada persona olvidada, solo por el resumen (SHA-256) del id de su cuenta, para volver a olvidarla después de restaurar una copia (RF-TAL-16). Se guarda también fuera de la base. Solo se anexa.
+-- tabla control.olvido (clase control; seguridad por fila: no): Cada cuenta o local olvidado, solo por el resumen (SHA-256) de su id, para volver a olvidarlo después de restaurar una copia (RF-TAL-16). Solo se anexa.
 create table control.olvido (
   id uuid not null,  -- UUIDv7.
-  resumen text not null (estadísticas 0),  -- [personal] SHA-256 en hexadecimal del id de la cuenta olvidada. Es un dato personal seudónimo: una integrante olvidada conserva su cuenta con su nombre y su correo (identidad.olvidar_cuenta), y quien lee esta lista y control.cuenta, o tiene una copia, calcula la huella de cada cuenta y sabe quién pidió que la olviden y cuándo.
+  resumen text not null (estadísticas 0),  -- [personal] SHA-256 en hexadecimal del id de la cuenta o del local que se olvidó. Es un dato personal seudónimo: una integrante olvidada conserva su cuenta con su nombre y su correo (identidad.olvidar_cuenta), y quien lee esta lista y control.cuenta, o tiene una copia, calcula la huella de cada cuenta y sabe quién pidió que la olviden y cuándo.
   olvidado_en timestamp with time zone not null default now(),  -- Cuándo se olvidó por primera vez.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  tipo text not null  -- Qué se olvidó: cuenta (una persona) o local (la dirección de un local de su negocio).
 );
 -- regla olvido_es_resumen: CHECK ((resumen ~ '^[0-9a-f]{64}$'::text))
 -- regla olvido_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla olvido_pkey: PRIMARY KEY (id)
 -- regla olvido_resumen_key: UNIQUE (resumen)
+-- regla olvido_siempre_activo: CHECK ((estado = 'activo'::text))
+-- regla olvido_tipo_valido: CHECK ((tipo = ANY (ARRAY['cuenta'::text, 'local'::text])))
 CREATE UNIQUE INDEX olvido_pkey ON control.olvido USING btree (id);
 CREATE UNIQUE INDEX olvido_resumen_key ON control.olvido USING btree (resumen);
-CREATE TRIGGER inmutable BEFORE UPDATE ON control.olvido FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
-CREATE TRIGGER sin_borrar BEFORE DELETE ON control.olvido FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
-CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.olvido FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON control.olvido FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.olvido FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
 -- tabla control.operacion_del_equipo (clase control; seguridad por fila: no): Cada operación de acceso entre sistemas ya hecha, por el número de operación (op_id) de la cuenta: repetirla devuelve lo mismo (RF-NEG-12). Sin datos de personas.

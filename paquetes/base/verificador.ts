@@ -232,10 +232,13 @@ const PROPIO = (n: string) =>
  * Tablas de control que solo se anexan: llevan los candados de un libro. El
  * registro de tablas también (D13 del paso 7): solo una migración que contrae
  * borra sus filas, las de lo que ella misma retira, apagando y volviendo a
- * encender su candado en la misma transacción.
+ * encender su candado en la misma transacción. La lista de olvidados, desde R21
+ * de Talento: si una fila se pudiera cambiar o borrar, restaurar una copia
+ * devolvería a quien pidió que lo olvidaran (RF-TAL-16).
  */
 export const TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN = [
   "control.migracion_aplicada",
+  "control.olvido",
   "nucleo.tabla_registrada",
 ] as const;
 

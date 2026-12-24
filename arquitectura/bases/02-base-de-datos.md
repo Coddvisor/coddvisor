@@ -1828,6 +1828,15 @@ cuenta es integrante sin abrir cada negocio). En el monorepo nuevo la lista es
 `TABLAS_DE_CONTROL`, en `paquetes/base/verificador.ts`, junto con el registro
 de tablas del núcleo. Pendiente de la aprobación de un administrador.
 
+Con R21 de Talento (T29, 24-dic-2026) `control.olvido` dice además qué se
+olvidó, una cuenta o un local, y pasa a la lista de las tablas de control que
+solo se anexan (`TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`, en
+`paquetes/base/verificador.ts`), con `control.migracion_aplicada` y el registro
+de tablas: su `estado` es siempre `activo` y sus dos candados están siempre
+encendidos. Si una fila se pudiera cambiar, borrar o apagar, restaurar una copia
+devolvería a quien pidió que lo olvidaran, y nadie lo notaría. Pendiente de la
+aprobación de un administrador.
+
 Con R4 de Talento (decisiones de la fundadora del 7-dic-2026) entra a la lista
 de control `control.cancelacion_del_negocio`: cada entrevista ya aceptada que
 un negocio canceló, sin datos de la persona y que solo se anexa. De ahí sale la

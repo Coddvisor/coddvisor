@@ -119,7 +119,7 @@
       "bases": [
         "coddvisor-talento-comunidad"
       ],
-      "de_quien": "De la persona que pidió que la olviden: es el SHA-256, sin secreto, del id de su cuenta.",
+      "de_quien": "De la persona que pidió que la olviden: es el SHA-256, sin secreto, del id de su cuenta o del local cuya dirección borró.",
       "para": "Volver a olvidarla si se restaura una copia de antes del olvido (RF-TAL-16). Una integrante olvidada conserva su cuenta con su nombre y su correo (identidad.olvidar_cuenta): quien lee control.olvido y control.cuenta, o tiene una copia, calcula la huella de cada cuenta y sabe quién pidió que la olviden y cuándo. Por eso es un dato personal, seudónimo.",
       "plazo": {
         "regla": "No se borra: la lista solo se anexa (BD-16) y tiene que durar más que la copia más vieja que todavía nombre a la persona."

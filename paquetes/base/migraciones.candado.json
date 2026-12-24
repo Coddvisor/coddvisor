@@ -105,5 +105,6 @@
   "20270117090000_etapa_de_postulacion.sql": "3b02e603dbd32417e4a68ceb22a0135adaacc0eb5b9b65fcef13795eceb8d4cc",
   "20270117093000_la_lista_dice_la_etapa.sql": "3d8b10f88bbb8a3cebf2820ebad78f1c7c9470c19ee7eb614ca7d4b3eb450026",
   "20270117100000_postulantes_por_etapa.sql": "0ea3d1bd400387aaf67823f05fa16f810e619b0d4a434bba18d84127750e8293",
-  "20270117103000_seguimiento_con_sus_respuestas.sql": "dbdede4f2584800ebbd30db4d4fe17f65fd9e9c345c975a1c41a36f150a0be13"
+  "20270117103000_seguimiento_con_sus_respuestas.sql": "dbdede4f2584800ebbd30db4d4fe17f65fd9e9c345c975a1c41a36f150a0be13",
+  "20270119090000_la_lista_de_olvidados_dice_que_es.sql": "c47ac54063076c2621dd6dfbcd197b5fcbedaadbee5b277a0d8f293601f9c60e"
 }

@@ -5,7 +5,9 @@
 // identificador resumido en control.olvido.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError } from "./apoyo.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
+import { revisarCatalogo, TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN } from "../verificador.ts";
+import { baseMigrada, baseVacia, codigoDeError, crearMigrador, MIGRADOR } from "./apoyo.ts";
 import {
   aceptar,
   avisoVisible,
@@ -430,4 +432,122 @@ describe("RF-TAL-16: olvidarme", () => {
     );
     assert.strictEqual(repetir, "CV051");
   });
+});
+
+// R21 de Talento, T29 (fila 20 del plan): la lista para volver a olvidar dice
+// si cada entrada es de una cuenta o de un local, y solo se anexa.
+describe("RF-TAL-16: la lista de olvidados dice qué se olvidó y solo se anexa", () => {
+  /** El código de error de una sentencia como dueño de la base, en una transacción que se deshace. */
+  async function intentar(sql: string, params: unknown[] = []): Promise<string | null> {
+    await db.exec("begin");
+    try {
+      return await codigoDeError(db, sql, params);
+    } finally {
+      await db.exec("rollback");
+    }
+  }
+  const ANOTAR = "insert into control.olvido (id, tipo, resumen, estado) values ($1, $2, $3, $4)";
+  const fila = (tipo: string | null, estado = "activo") => {
+    const id = crypto.randomUUID();
+    return [id, tipo, resumen(id), estado];
+  };
+
+  it("RF-TAL-16: una persona olvidada queda en la lista con tipo «cuenta»", async () => {
+    const { cuenta } = await personaConTodo();
+    await olvidar(cuenta);
+    const r = await db.query("select tipo, estado from control.olvido where resumen = $1", [
+      resumen(cuenta),
+    ]);
+    assert.deepStrictEqual(r.rows, [{ tipo: "cuenta", estado: "activo" }]);
+  });
+
+  it("RF-TAL-16: una fila sin tipo, con otro tipo o que no está activa se rechaza", async () => {
+    for (const tipo of ["cuenta", "local"])
+      assert.isNull(await intentar(ANOTAR, fila(tipo)), `la lista rechazó «${tipo}»`);
+    assert.strictEqual(await intentar(ANOTAR, fila(null)), "23502");
+    const id = crypto.randomUUID();
+    assert.strictEqual(
+      await intentar("insert into control.olvido (id, resumen) values ($1, $2)", [id, resumen(id)]),
+      "23502",
+      "el tipo tiene un valor por omisión",
+    );
+    assert.strictEqual(await intentar(ANOTAR, fila("negocio")), "23514");
+    for (const estado of ["inactivo", "eliminado"])
+      assert.strictEqual(await intentar(ANOTAR, fila("cuenta", estado)), "23514", estado);
+  });
+
+  it("RF-TAL-16: nada cambia, borra ni vacía la lista, tampoco con los disparadores apagados", async () => {
+    const { cuenta } = await personaConTodo();
+    await olvidar(cuenta);
+    for (const sql of [
+      "update control.olvido set tipo = 'local'",
+      "update control.olvido set olvidado_en = now()",
+      "delete from control.olvido",
+      "truncate control.olvido",
+    ]) {
+      assert.strictEqual(await intentar(sql), "CV002", sql);
+      await db.exec("begin");
+      try {
+        await db.exec("set local session_replication_role = replica");
+        assert.strictEqual(await codigoDeError(db, sql), "CV002", `${sql}, en modo réplica`);
+      } finally {
+        await db.exec("rollback");
+      }
+    }
+  });
+
+  it("BD-16: el verificador exige sus candados siempre encendidos", async () => {
+    assert.include(TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN, "control.olvido");
+    const faltas = async () =>
+      (
+        await revisarCatalogo(
+          async <T>(sql: string) => (await db.query<T>(sql)).rows,
+          "talento-comunidad",
+        )
+      ).filter((f) => f.startsWith("control.olvido:"));
+    assert.deepStrictEqual(await faltas(), []);
+    await db.exec("begin");
+    try {
+      await db.exec("alter table control.olvido enable trigger inmutable_al_vaciar");
+      assert.deepStrictEqual(await faltas(), [
+        "control.olvido: le falta el candado inmutable_al_vaciar siempre encendido",
+      ]);
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
+  it("RF-TAL-16: lo que ya estaba en la lista queda como «cuenta»", async () => {
+    const ESTA = "20270119090000_la_lista_de_olvidados_dice_que_es.sql";
+    const todas = await migracionesDe("talento-comunidad");
+    assert.isTrue(
+      todas.some((m) => m.nombre === ESTA),
+      `no está ${ESTA}`,
+    );
+    const vieja = await baseVacia();
+    try {
+      await crearMigrador(vieja);
+      const aplicar = (cuales: (nombre: string) => boolean) =>
+        aplicarMigraciones(
+          (sql) => vieja.exec(sql),
+          todas.filter((m) => cuales(m.nombre)),
+          MIGRADOR,
+        );
+      await aplicar((n) => n < ESTA);
+      const id = crypto.randomUUID();
+      await vieja.query(
+        "insert into control.olvido (id, resumen, olvidado_en) values ($1, $2, '2026-12-01')",
+        [id, resumen(id)],
+      );
+      const antes = (await vieja.query("select * from control.olvido")).rows;
+      await aplicar((n) => n === ESTA);
+      const despues = (await vieja.query("select * from control.olvido")).rows;
+      assert.deepStrictEqual(
+        despues,
+        antes.map((f) => ({ ...(f as object), tipo: "cuenta" })),
+      );
+    } finally {
+      await vieja.close();
+    }
+  }, 120_000);
 });

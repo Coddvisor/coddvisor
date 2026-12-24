@@ -356,7 +356,7 @@ avisos) va en migraciones de Talento (decisión 22). Si R20 ya está en
 olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-adversaria`, `revisor-privacidad`,
 `revisor-concurrencia` y `revisor-estados-imposibles`.
 
-- [ ] T29 `control.olvido` suma su tipo, `cuenta` o `local` (fila 20), en una
+- [x] T29 `control.olvido` suma su tipo, `cuenta` o `local` (fila 20), en una
   migración de Talento. Los casos van primero en `olvidar.test.ts`: una
   persona olvidada queda en la lista con tipo `cuenta`; las filas que ya
   había quedan como `cuenta`; una fila nueva sin tipo, o con otro, se
@@ -376,7 +376,7 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   con su marca `[personal]` y estadísticas 0 (T13), y el comentario conserva
   su porqué. Cumple: RF-TAL-16.
   Hecho cuando: los casos pasan en la base de Talento, el verificador pasa, y
-  los casos de olvidar de hoy siguen pasando.
+  los casos de olvidar de hoy siguen pasando. (hecha por FA, 2026-12-24)
 - [ ] T30 La prueba que falla de los estados imposibles del local:
   `paquetes/base/pruebas/locales-estados-imposibles.test.ts`. Cubre un local
   olvidado con la calle, el distrito, su código o el nombre llenos, o que no
