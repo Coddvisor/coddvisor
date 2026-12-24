@@ -60,7 +60,7 @@ if (web !== null) {
   const sinFreno = web.alEscribir.filter((m) => m.freno === 1);
   seccion(
     "web-dibujos",
-    `Dibujos por tecla en el navegador (${web.navegador}; formulario + el campo + los otros nueve)`,
+    `Dibujos por tecla en el navegador (Chromium ${web.navegador}; formulario + el campo + los otros nueve)`,
     tabla(
       ["Versión", ...MOMENTOS.map((m) => m[2])],
       Object.keys(NOMBRES).map((v) => [
@@ -162,7 +162,7 @@ for (const [marca, nombre, medido] of telefonos) {
   const letraPorLetra = medido.alEscribir.filter((m) => m.comoSeEscribe === "letra por letra");
   seccion(
     `${marca}-dibujos`,
-    `Dibujos por tecla en el ${nombre} (${medido.donde}; formulario + el campo + los otros nueve)`,
+    `Dibujos por tecla en el ${nombre} (${medido.donde.replace(/^(Simulador|Emulador) de /, "")}; formulario + el campo + los otros nueve)`,
     tabla(
       ["Versión", ...MOMENTOS.map((m) => m[2])],
       Object.keys(NOMBRES)
@@ -174,6 +174,26 @@ for (const [marca, nombre, medido] of telefonos) {
               letraPorLetra.find((m) => m.variante === v && m.validar === validar && m.momento === momento),
             ),
           ),
+        ]),
+    ),
+  );
+  seccion(
+    `${marca}-milisegundos-por-momento`,
+    `Milisegundos por tecla en el ${nombre}, letra por letra, con el campo controlado: mediana (p95)`,
+    tabla(
+      ["Versión", ...MOMENTOS.map((m) => m[2])],
+      Object.keys(NOMBRES)
+        .filter((v) => letraPorLetra.some((m) => m.variante === v))
+        .map((v) => [
+          NOMBRES[v],
+          ...MOMENTOS.map(([validar, momento]) => {
+            const m = letraPorLetra.find(
+              (x) => x.variante === v && x.validar === validar && x.momento === momento,
+            );
+            return m === undefined || m.medido === false
+              ? "sin medir"
+              : `${numero(m.milisegundosPorTecla.hastaDibujar.mediana, 2)} (${numero(m.milisegundosPorTecla.hastaDibujar.p95, 2)})`;
+          }),
         ]),
     ),
   );
@@ -205,7 +225,7 @@ for (const [marca, nombre, medido] of telefonos) {
       : `${m.llegoCompleto ? "Llegó entero" : `NO llegó entero: «${m.escrito}»`}; ${m.cambiosQueRecibioJavaScript} cambios, ${m.dibujos.elCampo} dibujos del campo`;
   seccion(
     `${marca}-carga`,
-    `Con ${carga} ms de trabajo de más por tecla en el ${nombre}: si llegaron las ${deCorrido[0]?.letras ?? "?"} letras, cuántos cambios recibió JavaScript y cuántas veces dibujó el campo`,
+    `Con ${carga} ms de trabajo de más por tecla en el ${nombre}, al escribir ${deCorrido[0]?.letras ?? "?"} letras de corrido`,
     tabla(
       ["Versión", "Controlado", "No controlado"],
       versiones.map((v) => [
