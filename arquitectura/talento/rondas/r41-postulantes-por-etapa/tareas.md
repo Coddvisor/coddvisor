@@ -21,10 +21,10 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 - [x] T4 El seguimiento trae los toques posibles y sus motivos. Cumple:
   RF-TAL-12, RF-TAL-49. Hecho cuando: leerlo no gasta lecturas, y una que nadie
   abrió no trae ninguno. (hecha por FA, 2026-12-23)
-- [ ] T5 La medida con 10,000 postulaciones en un aviso y un millón en la tabla, y
+- [x] T5 La medida con 10,000 postulaciones en un aviso y un millón en la tabla, y
   la revisión adversaria de la S1. Necesita: T3, T4. Cumple: RF-TAL-49,
   RF-TAL-10. Hecho cuando: la solicitud dice el tiempo, bajo 200 ms, y cada
-  hallazgo está corregido o anotado.
+  hallazgo está corregido o anotado. (hecha por FA, 2026-12-24)
 - [x] T6 Los contratos y la ruta de la lista por etapa. Necesita: T3. Cumple:
   RF-TAL-49, RF-TAL-10, RF-TAL-21. Hecho cuando: `nada-automatico` recorre las
   etapas, y el pedido de la web de hoy responde igual que antes. (hecha por FA, 2026-12-24)
@@ -34,9 +34,9 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 - [x] T8 La ruta que dice a qué aviso lleva el menú. Necesita: T3. Cumple:
   RF-TAL-49. Hecho cuando: pasan los casos del que más espera, el empate, ninguno
   y el integrante de un solo local. (hecha por FA, 2026-12-24)
-- [ ] T9 La revisión adversaria de la S2 y `empleo.md` al día. Necesita: T5, T6,
+- [x] T9 La revisión adversaria de la S2 y `empleo.md` al día. Necesita: T5, T6,
   T7, T8. Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: cada hallazgo está
-  corregido o anotado, y la página del módulo nombra las rutas.
+  corregido o anotado, y la página del módulo nombra las rutas. (hecha por FA, 2026-12-24)
 - [ ] T10 La maqueta aprobada con las seis etapas, el nombre después de abrir y
   «Responder». Cumple: RF-TAL-49, EX-22. Hecho cuando: su prueba en `sistema/`
   pasa, y la maqueta dice lo mismo que RF-TAL-10 y RF-TAL-49.
