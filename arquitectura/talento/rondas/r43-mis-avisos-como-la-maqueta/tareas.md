@@ -66,10 +66,10 @@ y T6 no se necesitan entre sí y pueden ir a la vez.
   T10. Cumple: EX-08, EX-18, RF-TAL-51.
   Hecho cuando: `datos-al-limite.e2e.ts` y `peso.e2e.ts` pasan, y
   `revisor-de-pantallas` no deja hallazgos abiertos. (hecha por FA, 2026-12-23)
-- [ ] T12 La revisión adversaria de esta solicitud, «Lo que se decidió en R43»
+- [x] T12 La revisión adversaria de esta solicitud, «Lo que se decidió en R43»
   en `arquitectura/modulos/empleo.md`, y marcadas como hechas la T5 y la T9 de
   R31 y la T6 de R30. Necesita: T1, T11. Cumple: RF-TAL-51.
-  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa.
+  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa. (hecha por FA, 2026-12-24)
 
 ## Solicitud 2: el uso del plan
 
