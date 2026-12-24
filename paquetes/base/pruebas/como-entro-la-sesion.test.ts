@@ -129,10 +129,11 @@ describe("RF-TAL-55, RF-TAL-06: el panel del equipo pide una sesión de Google",
   const abre = (cuenta: string, sesion: string) =>
     enTransaccion(db, async () => {
       await comoRol(db, "coddvisor_app");
-      const r = await db.query<{ ok: boolean }>(
-        "select portero.abrir_equipo($1, $2, $3) as ok",
-        [LLAVE, cuenta, sesion],
-      );
+      const r = await db.query<{ ok: boolean }>("select portero.abrir_equipo($1, $2, $3) as ok", [
+        LLAVE,
+        cuenta,
+        sesion,
+      ]);
       const quien = await db.query<{ c: string | null }>("select nucleo.equipo_actual() as c");
       return { ok: r.rows[0]?.ok, quien: quien.rows[0]?.c };
     });
@@ -168,6 +169,80 @@ describe("RF-TAL-55, RF-TAL-06: el panel del equipo pide una sesión de Google",
     assert.deepEqual(await abre(t.cuenta, await otraSesion(t.cuenta, null)), {
       ok: false,
       quien: null,
+    });
+  });
+});
+
+describe("RF-TAL-01, RF-TAL-55: una cuenta tiene un solo Google", () => {
+  /** Suma ese Google como Better Auth, y confirma. */
+  async function sumar(cuenta: string, google: string): Promise<boolean | undefined> {
+    await db.exec("begin; set local role coddvisor_autenticacion;");
+    const r = await db.query<{ ok: boolean }>(
+      "select identidad.sumar_google($1, $2, 'openid,email,profile') as ok",
+      [cuenta, google],
+    );
+    await db.exec("commit");
+    return r.rows[0]?.ok;
+  }
+  const losDe = async (cuenta: string) =>
+    (
+      await db.query<{ id: string }>(
+        "select id_en_proveedor as id from control.proveedor_cuenta where cuenta_id = $1 and proveedor = 'google' and estado = 'activo'",
+        [cuenta],
+      )
+    ).rows.map((f) => f.id);
+  const nuevo = () => `sub-${crypto.randomUUID()}`;
+
+  it("RF-TAL-55: el primero se suma, y repetirlo no suma otro", async () => {
+    const cuenta = await cuentaDePrueba(db);
+    const google = nuevo();
+    assert.isTrue(await sumar(cuenta, google));
+    assert.isTrue(await sumar(cuenta, google));
+    assert.deepEqual(await losDe(cuenta), [google]);
+  });
+
+  it("RF-TAL-01: un segundo Google no entra, ni por la puerta ni escribiéndolo directo", async () => {
+    const cuenta = await cuentaDePrueba(db);
+    const primero = nuevo();
+    assert.isTrue(await sumar(cuenta, primero));
+    assert.isFalse(await sumar(cuenta, nuevo()));
+    await enTransaccion(db, async () => {
+      await db.exec("set local role coddvisor_autenticacion");
+      assert.equal(
+        await codigoDeError(
+          db,
+          "insert into control.proveedor_cuenta (id, cuenta_id, proveedor, id_en_proveedor) values (gen_random_uuid(), $1, 'google', $2)",
+          [cuenta, nuevo()],
+        ),
+        "23505",
+      );
+    });
+    assert.deepEqual(await losDe(cuenta), [primero]);
+  });
+
+  it("RF-TAL-01: el Google de otra cuenta no se suma, ni a una suspendida, olvidada o que no existe", async () => {
+    const google = nuevo();
+    assert.isTrue(await sumar(await cuentaDePrueba(db), google));
+    const otra = await cuentaDePrueba(db);
+    assert.isFalse(await sumar(otra, google));
+    assert.deepEqual(await losDe(otra), []);
+    await db.query("update control.cuenta set situacion = 'suspendida' where id = $1", [otra]);
+    assert.isFalse(await sumar(otra, nuevo()));
+    const olvidada = await cuentaDePrueba(db);
+    await db.query("update control.cuenta set estado = 'eliminado' where id = $1", [olvidada]);
+    assert.isFalse(await sumar(olvidada, nuevo()));
+    assert.isFalse(await sumar(crypto.randomUUID(), nuevo()));
+  });
+
+  it("RF-TAL-01: la aplicación no suma un Google", async () => {
+    await enTransaccion(db, async () => {
+      await comoRol(db, "coddvisor_app");
+      assert.equal(
+        await codigoDeError(db, "select identidad.sumar_google($1, 'x', null)", [
+          crypto.randomUUID(),
+        ]),
+        "42501",
+      );
     });
   });
 });

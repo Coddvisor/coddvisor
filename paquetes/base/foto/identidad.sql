@@ -2788,6 +2788,46 @@ end
 $function$
 ;
 
+-- Anota el identificador de Google en la cuenta activa que no tiene ninguno, y dice si quedó con él (RF-TAL-01, RF-TAL-55). Repetirlo con el mismo responde lo mismo. Falso, sin cambiar nada: si la cuenta ya tiene otro Google, si ese Google es de otra cuenta, o si la cuenta no existe, está suspendida u olvidada. La llama Better Auth, solo cuando Google asegura de quién es el correo; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.sumar_google(p_cuenta uuid, p_id_en_proveedor text, p_alcance text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_de uuid;
+begin
+  if p_cuenta is null or pg_catalog.btrim(coalesce(p_id_en_proveedor, '')) = '' then
+    raise exception 'Sumar un Google pide la cuenta y su identificador' using errcode = '22004';
+  end if;
+  -- En fila con otro Google que llega a la misma cuenta, y con olvidarla.
+  perform 1 from control.cuenta c
+    where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa'
+    for no key update;
+  if not found then
+    return false;
+  end if;
+  select p.cuenta_id into v_de from control.proveedor_cuenta p
+    where p.proveedor = 'google' and p.id_en_proveedor = p_id_en_proveedor;
+  if found then
+    return v_de = p_cuenta;
+  end if;
+  if exists (select 1 from control.proveedor_cuenta p
+             where p.cuenta_id = p_cuenta and p.proveedor = 'google' and p.estado <> 'eliminado') then
+    return false;
+  end if;
+  insert into control.proveedor_cuenta (id, cuenta_id, proveedor, id_en_proveedor, alcance)
+    values (nucleo.uuid_nuevo(), p_cuenta, 'google', p_id_en_proveedor, p_alcance);
+  return true;
+exception when unique_violation then
+  -- Ese Google se anotó en otra cuenta mientras tanto.
+  return false;
+end
+$function$
+;
+
 -- Cuántos minutos sin uso y cuántos en total aguanta hoy la sesión de la cuenta en ese sistema: los más cortos entre los de sus roles en todos sus negocios con el sistema, con lo que eligió cada negocio o, si no eligió, lo de fábrica. Un rol sin tiempos, o quien no trabaja en ninguno, usa los más cortos del catálogo. Recorre cada negocio con su seguridad por fila y deja el contexto como estaba.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.tiempos_de_sesion(p_cuenta uuid, p_sistema text, OUT minutos_sin_uso integer, OUT minutos_de_tope integer)

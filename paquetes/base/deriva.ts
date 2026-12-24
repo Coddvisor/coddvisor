@@ -44,6 +44,9 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la usa corregir el identificador, que solo existe en la base pública",
   "identidad.cambiar_identificador_tributario":
     "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
+  // Entrar con el correo y un código (R47 de Talento): solo existe en Talento.
+  "identidad.sumar_google":
+    "le suma su Google a una cuenta que nació con un código, y así solo nace en Talento; en la base del ERP ninguna cuenta nace entrando",
 };
 
 /**

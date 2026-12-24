@@ -32,9 +32,9 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   Hecho cuando: pasan «con un código no abre, ni dando el segundo paso» y «una sesión que no
   dice cómo nació tampoco», y las pruebas de hoy del equipo. Si R50 ya se unió, vale también
   para la entrada sin la app de códigos, y conserva la firma de las partes. (hecha por FA, 2026-12-24)
-- [ ] T5 Un solo Google por cuenta, en la común, y `identidad.sumar_google` para la cuenta que
+- [x] T5 Un solo Google por cuenta, en la común, y `identidad.sumar_google` para la cuenta que
   no tiene ninguno, en la de Talento. Necesita: T3. Cumple: RF-TAL-01, RF-TAL-55.
-  Hecho cuando: pasan «el primero se suma» y «un segundo Google no entra, ni a la vez».
+  Hecho cuando: pasan «el primero se suma» y «un segundo Google no entra, ni a la vez». (hecha por FA, 2026-12-24)
 - [ ] T6 `identidad.puede_nacer(correo)`, y el disparador del alta la usa. Cumple: RF-TAL-01.
   Hecho cuando: pasa «dice lo mismo que el disparador», con alta vigente, vencida y sin ella.
 - [ ] T7 `control.codigo_de_entrada`, con para qué se pidió; sus números en `identidad.regla`;

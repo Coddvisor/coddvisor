@@ -480,11 +480,12 @@ create table control.proveedor_cuenta (
 CREATE INDEX proveedor_cuenta_cuenta ON control.proveedor_cuenta USING btree (cuenta_id);
 CREATE UNIQUE INDEX proveedor_cuenta_pkey ON control.proveedor_cuenta USING btree (id);
 CREATE UNIQUE INDEX proveedor_cuenta_unica ON control.proveedor_cuenta USING btree (proveedor, id_en_proveedor);
+CREATE UNIQUE INDEX proveedor_cuenta_uno_por_cuenta ON control.proveedor_cuenta USING btree (cuenta_id, proveedor) WHERE (estado <> 'eliminado'::text);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.proveedor_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.proveedor_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.proveedor_cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
--- permisos de coddvisor_puertas_identidad: SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
 -- tabla control.rol_del_equipo (clase control; seguridad por fila: no): Los roles del equipo de Coddvisor, con fecha. Un negocio no los ve ni los da: son del equipo y los cambia una migración que aprueba un administrador del repositorio.
 create table control.rol_del_equipo (
