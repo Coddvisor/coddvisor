@@ -1,7 +1,7 @@
 // Las rutas de los integrantes de un negocio (Talento R6, RF-TAL-18): los
 // permisos de la cuenta, la lista del equipo, invitar y cancelar, ver y
-// aceptar una invitación, cambiar el rol o la situación de un integrante y
-// sumar un local. Quien decide es la base: cada ruta abre el negocio activo con
+// aceptar una invitación, cambiar el rol o la situación de un integrante, sumar
+// un local y borrar la dirección de todos (RF-TAL-16). Quien decide es la base: cada ruta abre el negocio activo con
 // el portero y llama a su puerta. Lo ajeno responde 404, nunca 403.
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
@@ -16,6 +16,7 @@ import {
   InvitacionHecha,
   InvitacionVista,
   Invitar,
+  LocalesOlvidados,
   MisPermisos,
   PaginaDeIntegrantes,
   SumarLocal,
@@ -94,6 +95,12 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
       return (e as { detail?: unknown }).detail === "de_baja"
         ? { status: 409, clave: "identidad.errores.de_baja_se_invita" }
         : { status: 409, clave: "identidad.errores.paso_no_permitido" };
+    case "CV195":
+      // Con otra persona en el negocio, la dirección no es solo de quien se va.
+      return { status: 403, clave: "identidad.errores.negocio_con_otra_persona" };
+    case "CV196":
+      // Borrar la dirección pide haber pedido antes que olviden a la persona.
+      return { status: 409, clave: "identidad.errores.falta_olvidar_sus_datos" };
     case "CV038":
     case "22003":
     case "22021":
@@ -252,6 +259,23 @@ const rutaSumarLocal = createRoute({
     401: problema("Sin sesión"),
     403: problema("Sin permiso de administrar en todo el negocio"),
     404: problema("Sin negocio activo o sin membresía vigente"),
+  },
+});
+
+const rutaOlvidarLocales = createRoute({
+  method: "post",
+  path: "/api/negocio/locales/olvidar",
+  request: cuerpo(ConOperacion),
+  responses: {
+    200: json(
+      LocalesOlvidados,
+      "Los locales quedaron sin nombre, dirección ni distrito, y sus avisos, cerrados. No se deshace; el mismo op_id da lo mismo",
+    ),
+    400: problema("Datos inválidos"),
+    401: problema("Sin sesión"),
+    403: problema("Sin permiso de administrar, o hay otra persona en el negocio"),
+    404: problema("Sin negocio activo o sin membresía vigente"),
+    409: problema("Falta pedir antes que olviden sus datos, o el op_id con otra operación"),
   },
 });
 
@@ -544,6 +568,20 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
     });
     if ("fallo" in r) return fallar(r.fallo);
     return c.json({ id: r.ok }, 201);
+  });
+
+  app.openapi(rutaOlvidarLocales, async (c) => {
+    const { opId } = c.req.valid("json");
+    const r = await enNegocio(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ locales: number }>(
+        "select identidad.olvidar_locales($1) as locales",
+        [opId],
+      );
+      if (!f) throw new Error("identidad.olvidar_locales no dijo cuántos locales olvidó");
+      return f.locales;
+    });
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.json({ locales: r.ok }, 200);
   });
 
   return app;

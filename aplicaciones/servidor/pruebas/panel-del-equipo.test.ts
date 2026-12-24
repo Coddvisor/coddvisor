@@ -15,6 +15,7 @@ import type { Navegador } from "./apoyo.ts";
 import { entornoDePrueba } from "./apoyo.ts";
 import { aceptada, cancelarDelNegocio, postulacionCon, seguimiento } from "./entrevistas-apoyo.ts";
 import {
+  avisoEnviado,
   avisoVisible,
   type Escenario,
   entrar,
@@ -342,5 +343,32 @@ describe("RF-TAL-06, RF-TAL-14 y RF-TAL-17: un caso de cada tipo se decide desde
       body: JSON.stringify({ decision: "rechazar", motivo: await motivo() }),
     });
     expect(r.status, await r.clone().text()).toBe(200);
+  });
+});
+
+describe("RF-TAL-16: el caso de un local cuya dirección se borró (R21, T41)", () => {
+  it("RF-TAL-16: el caso y la cola se leen sin el nombre, la dirección ni el distrito", async () => {
+    const g = await negocio(e);
+    const { id: aviso } = await avisoEnviado(g);
+    const [caso] = await e.dueno<{ id: string }>(
+      "select id from control.revision_del_equipo where aviso_id = $1",
+      [aviso],
+    );
+    const post = (ruta: string) =>
+      g.n.pedir(ruta, {
+        method: "POST",
+        body: JSON.stringify({ opId: crypto.randomUUID() }),
+      });
+    expect((await post("/api/talento/olvidarme")).status).toBe(200);
+    expect((await post("/api/negocio/locales/olvidar")).status).toBe(200);
+    const revisor = await delEquipo("revisor");
+    const r = await revisor.pedir(`${PANEL}/revisiones/${caso?.id}`);
+    expect(r.status, await r.clone().text()).toBe(200);
+    const leido = (await r.json()) as Record<string, unknown>;
+    expect(leido).toMatchObject({ situacion: "cerrada_por_el_negocio", distrito: null });
+    expect(leido.direccionDelLocal).toMatchObject({
+      nombre: null,
+      direccion: null,
+    });
   });
 });

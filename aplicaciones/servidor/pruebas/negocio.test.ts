@@ -12,6 +12,16 @@ import {
   type Servidor,
   servidorEnPGlite,
 } from "./apoyo.ts";
+import {
+  avisoEnviado,
+  avisoVisible,
+  type Escenario,
+  escenarioEnPGlite,
+  integrante,
+  type Negocio,
+  negocio,
+  problema,
+} from "./postulaciones-apoyo.ts";
 
 let google: GoogleFalso;
 let s: Servidor & { pg: PGlite };
@@ -351,5 +361,127 @@ describe("RF-TAL-02: el RUC se revisa al abrir el negocio, antes de tocar la bas
     const r = await abrir(n, { ...pedidoConRuc("20131312956"), opId: "no-es-un-uuid" });
     expect(r.status).toBe(400);
     expect(((await r.json()) as { clave: string }).clave).toBe("identidad.errores.datos_invalidos");
+  });
+});
+
+// R21 de Talento, T44 a T47: la única persona de un negocio, que ya pidió que la
+// olviden, borra además la dirección de sus locales.
+describe("RF-TAL-16, RF-TAL-32: borrar la dirección de los locales por el servidor", () => {
+  let e: Escenario;
+  beforeAll(async () => {
+    e = await escenarioEnPGlite(google);
+  });
+  const post = (g: Negocio, ruta: string, cuerpo: unknown) =>
+    g.n.pedir(ruta, { method: "POST", body: JSON.stringify(cuerpo) });
+  const olvidarme = async (g: Negocio) => {
+    const r = await post(g, "/api/talento/olvidarme", { opId: crypto.randomUUID() });
+    expect(r.status, await r.clone().text()).toBe(200);
+  };
+  const olvidarLocales = (g: Negocio, opId: string = crypto.randomUUID()) =>
+    post(g, "/api/negocio/locales/olvidar", { opId });
+  const uso = (g: Negocio, local = g.localId) =>
+    g.n.pedir(`/api/talento/negocio/locales/${local}/uso`);
+  const locales = async (g: Negocio) =>
+    ((await (await g.n.pedir("/api/negocio")).json()) as { locales: { id: string }[] }).locales;
+
+  it("RF-TAL-16: borra los locales y dice cuántos; el mismo op_id responde lo mismo", async () => {
+    const g = await negocio(e);
+    await olvidarme(g);
+    const opId = crypto.randomUUID();
+    const primera = await olvidarLocales(g, opId);
+    expect(primera.status, await primera.clone().text()).toBe(200);
+    expect(await primera.json()).toEqual({ locales: 1 });
+    const segunda = await olvidarLocales(g, opId);
+    expect(segunda.status).toBe(200);
+    expect(await segunda.json()).toEqual({ locales: 1 });
+    const filas = await e.dueno<{ olvidados: number }>(
+      "select count(*)::int as olvidados from nucleo.establecimiento where tenant_id = $1 and olvidado_en is not null and nombre is null",
+      [g.negocioId],
+    );
+    expect(filas).toEqual([{ olvidados: 1 }]);
+  });
+
+  it("RF-TAL-16: sin su op_id responde 400 y no borra nada", async () => {
+    const g = await negocio(e);
+    await olvidarme(g);
+    for (const cuerpo of [{}, { opId: "no-es-un-uuid" }]) {
+      const r = await post(g, "/api/negocio/locales/olvidar", cuerpo);
+      expect(r.status).toBe(400);
+      expect((await problema(r)).clave).toBe("identidad.errores.datos_invalidos");
+    }
+    expect(await locales(g)).toHaveLength(1);
+  });
+
+  it("RF-TAL-16: quien no es la única persona del negocio recibe 403, y quien no administra, también", async () => {
+    const g = await negocio(e);
+    const encargada = await integrante(e, g, "encargado");
+    await olvidarme(g);
+    const r = await olvidarLocales(g);
+    expect(r.status).toBe(403);
+    expect((await problema(r)).clave).toBe("identidad.errores.negocio_con_otra_persona");
+    const suya = await olvidarLocales(encargada);
+    expect(suya.status).toBe(403);
+    expect((await problema(suya)).clave).toBe("identidad.errores.sin_permiso");
+    expect(await locales(g)).toHaveLength(1);
+  });
+
+  it("RF-TAL-16: quien no pidió antes que la olviden recibe 409 y no borra nada", async () => {
+    const g = await negocio(e);
+    const r = await olvidarLocales(g);
+    expect(r.status).toBe(409);
+    expect((await problema(r)).clave).toBe("identidad.errores.falta_olvidar_sus_datos");
+    expect(await locales(g)).toHaveLength(1);
+  });
+
+  it("RF-TAL-16: dice antes lo que cierra: los avisos abiertos y las citas en el local, sin guardarse en caché", async () => {
+    const g = await negocio(e);
+    await avisoVisible(e, g);
+    const r = await uso(g);
+    expect(r.status, await r.clone().text()).toBe(200);
+    expect(r.headers.get("cache-control")).toBe("private, no-store");
+    expect(await r.json()).toEqual({
+      revisado: false,
+      avisosAbiertos: 1,
+      citasPendientes: 0,
+      postulantesEnCurso: 0,
+    });
+  });
+
+  it("RF-TAL-16: el uso de un local ajeno responde 404, sin permiso 403 y con un id inválido 400", async () => {
+    const [g, otro] = [await negocio(e), await negocio(e)];
+    const ajeno = await uso(g, otro.localId);
+    expect(ajeno.status).toBe(404);
+    expect((await problema(ajeno)).clave).toBe("identidad.errores.no_encontrado");
+    const encargada = await integrante(e, g, "encargado");
+    const sinPermiso = await uso(encargada);
+    expect(sinPermiso.status).toBe(403);
+    expect((await problema(sinPermiso)).clave).toBe("identidad.errores.sin_permiso");
+    expect((await uso(g, "no-es-un-uuid")).status).toBe(400);
+  });
+
+  it("RF-TAL-32: un negocio sin locales lo dice con la lista vacía, no publica y puede sumar uno", async () => {
+    const g = await negocio(e);
+    const { id: aviso, situacion } = await avisoEnviado(g);
+    expect(situacion).toBe("en_revision");
+    await olvidarme(g);
+    expect((await olvidarLocales(g)).status).toBe(200);
+    expect(await locales(g)).toEqual([]);
+
+    const publicar = await post(g, `/api/talento/avisos/${aviso}/publicar`, {
+      opId: crypto.randomUUID(),
+    });
+    expect(publicar.status).toBe(409);
+    expect((await problema(publicar)).clave).toBe("talento.errores.aviso_sin_local");
+
+    const suma = await post(g, "/api/negocio/locales", {
+      opId: crypto.randomUUID(),
+      nombre: "Local nuevo",
+      direccion: "Jirón Unión 200",
+      distrito: "Breña",
+      zonaHoraria: "America/Lima",
+    });
+    expect(suma.status, await suma.clone().text()).toBe(201);
+    const { id } = (await suma.json()) as { id: string };
+    expect(await locales(g)).toMatchObject([{ id }]);
   });
 });

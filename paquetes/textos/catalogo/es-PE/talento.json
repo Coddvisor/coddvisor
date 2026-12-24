@@ -200,6 +200,8 @@
   "talento.errores.conversacion_cerrada_por_bloqueo": "Usted bloqueó a este negocio: la conversación quedó cerrada.",
   "talento.errores.conversacion_cerrada_por_retiro": "Nuestro equipo retiró este aviso: la conversación quedó cerrada.",
   "talento.errores.aviso_retirado_por_el_equipo": "Nuestro equipo retiró este aviso. Sus postulaciones ya no se pueden abrir.",
+  "talento.errores.aviso_sin_local": "El local de este aviso ya no está. Sume un local, elíjalo en el aviso y vuelva a publicarlo.",
+  "talento.errores.local_ya_no_esta": "Ese local ya no está. La entrevista puede ser por llamada.",
   "talento.errores.faltan_terminos": "Antes de seguir, lea y acepte los términos de Coddvisor Talento.",
   "talento.errores.terminos_cambiaron": "Los términos cambiaron desde que los abrió. Lea los de ahora y acéptelos para seguir.",
   "talento.errores.terminos_no_disponibles": "Por ahora no hay términos que aceptar en su país. Vuelva a intentarlo más tarde.",
