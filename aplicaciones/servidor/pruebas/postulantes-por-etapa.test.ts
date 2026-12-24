@@ -277,3 +277,95 @@ describe("RF-TAL-10: el nombre, solo de lo que el negocio ya abrió", () => {
     });
   });
 });
+
+/** En qué va la postulación, mirado contra el contrato. */
+async function seguir(g: Persona, id: string) {
+  const r = await seguimiento(g, id);
+  expect(r.status, await r.clone().text()).toBe(200);
+  return Seguimiento.parse(await r.json());
+}
+
+describe("RF-TAL-12 y RF-TAL-49: responder desde la lista, con lo que dice el seguimiento", () => {
+  it("RF-TAL-49: una que nadie abrió no trae con qué responder y se rechaza; abierta, trae lo mismo que la ficha", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g, { pideExperiencia: true });
+    const id = await postulada(e, await personaConPerfil(e), aviso);
+    const sinAbrir = await seguir(g, id);
+    expect(sinAbrir).toMatchObject({ abierta: false, pasos: [], motivos: [] });
+    const r = await responder(g, id, "me_interesa", sinAbrir.version);
+    expect(r.status).toBe(409);
+    expect((await problema(r)).clave).toBe("talento.errores.sin_leer");
+    expect(await vistas()).toBe(0);
+
+    const leida = (await (await leer(g, id)).json()) as { pasos: unknown[]; motivos: unknown[] };
+    expect(leida.pasos.length).toBeGreaterThan(0);
+    expect(leida.motivos.length).toBeGreaterThan(0);
+    expect(await seguir(g, id)).toMatchObject({
+      abierta: true,
+      pasos: leida.pasos,
+      motivos: leida.motivos,
+    });
+    expect(await vistas()).toBe(1);
+  });
+
+  it("RF-TAL-49: otro día y sin lecturas disponibles, la ya abierta se responde desde la lista sin gastar ninguna", async () => {
+    await e.dueno(
+      "update configuracion.derecho set valor = 1 where plan_codigo = 'gratis' and clave = 'talento.lecturas_al_dia'",
+    );
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const deAyer = await postulada(e, await personaConPerfil(e), aviso);
+    const deHoy = await postulada(e, await personaConPerfil(e), aviso);
+    // La abrió ayer: lo anotado no se cambia, así que se anota directamente con esa fecha.
+    await e.dueno(
+      `insert into control.postulacion_vista (id, negocio_id, postulacion_id, membresia_id, leido_en, fecha_local, usa_cupo, puerta)
+       select gen_random_uuid(), $1, $2, m.id, now() - interval '1 day', current_date - 2, true, 'leer_postulaciones'
+         from identidad.membresia m where m.tenant_id = $1 and m.cuenta_id = $3`,
+      [g.negocioId, deAyer, g.cuenta],
+    );
+    await e.dueno(
+      "update empleo.postulacion set vista_primera_en = now() - interval '1 day' where id = $1",
+      [deAyer],
+    );
+    await abrir(g, deHoy);
+    const antes = await vistas();
+    // Abrirla otra vez pediría otra lectura, y hoy ya no queda.
+    expect((await leer(g, deAyer)).status).toBe(422);
+
+    const { version, pasos } = await seguir(g, deAyer);
+    expect(pasos?.map((p) => p.toque)).toContain("me_interesa");
+    expect((await responder(g, deAyer, "me_interesa", version)).status).toBe(200);
+    expect(await cuantas(g, aviso)).toEqual({ nuevos: 1, me_interesan: 1 });
+    expect(await vistas()).toBe(antes);
+  });
+
+  it("RF-TAL-49 y RF-TAL-14: con una entrevista en curso, el seguimiento trae la que hay que mandar para responder", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const id = await postulada(e, await personaConPerfil(e), aviso);
+    await abrir(g, id, "me_interesa");
+    await propuesta(g, id);
+    const { version, entrevista } = await seguir(g, id);
+    // Quien no dice qué entrevista vio no la cancela sin saberlo.
+    const aCiegas = await responder(g, id, "para_la_proxima", version);
+    expect(aCiegas.status).toBe(409);
+    expect((await problema(aCiegas)).clave).toBe("talento.errores.no_se_respondio");
+    expect(await cuantas(g, aviso)).toEqual({ entrevista: 1 });
+    const vista = entrevista && { id: entrevista.id, version: entrevista.version };
+    expect(vista).not.toBeNull();
+    const r = await responder(g, id, "para_la_proxima", version, null, undefined, vista);
+    expect(r.status, await r.clone().text()).toBe(200);
+    expect(await cuantas(g, aviso)).toEqual({ para_la_proxima: 1 });
+  });
+
+  it("RF-TAL-12: a la que ya no le queda ninguna respuesta no le ofrece toques ni motivos", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const id = await postulada(e, await personaConPerfil(e), aviso);
+    await abrir(g, id, "esta_vez_no", "otra_persona");
+    expect(await seguir(g, id)).toMatchObject({ abierta: true, pasos: [], motivos: [] });
+    expect((await pagina(g, aviso)).postulaciones).toMatchObject([
+      { id, etapa: "esta_vez_no", sePuedeResponder: false },
+    ]);
+  });
+});

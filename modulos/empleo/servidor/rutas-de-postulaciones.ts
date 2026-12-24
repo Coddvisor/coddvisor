@@ -383,7 +383,7 @@ const rutaSeguimiento = createRoute({
   responses: {
     200: json(
       Seguimiento,
-      "En qué va la postulación y su entrevista vigente, sin datos personales ni gastar lecturas",
+      "En qué va la postulación, su entrevista vigente y, si ya se abrió, los toques y los motivos que se pueden dar, sin datos personales ni gastar lecturas",
     ),
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("No es de un aviso del negocio, o ya no está a la vista"),
@@ -559,6 +559,9 @@ interface JsonDelSeguimiento {
   situacion: SituacionDePostulacion;
   motivo: string | null;
   version: number;
+  abierta: boolean;
+  pasos: PasoDelNegocio[];
+  motivos: MotivoDeRespuesta[];
   primeraEntrevista: boolean;
   enLocal: Seguimiento["enLocal"];
   entrevista: {
@@ -1049,6 +1052,9 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         situacion: s.situacion,
         motivo: s.motivo,
         version: s.version,
+        abierta: s.abierta,
+        pasos: s.pasos,
+        motivos: s.motivos,
         primeraEntrevista: s.primeraEntrevista,
         enLocal: s.enLocal,
         entrevista: s.entrevista && {

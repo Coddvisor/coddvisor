@@ -375,13 +375,23 @@ export const EventoDelSeguimiento = EventoDePostulacion.extend({
 }).openapi("EventoDelSeguimiento");
 export type EventoDelSeguimiento = z.infer<typeof EventoDelSeguimiento>;
 
-/** En qué va una postulación, para el negocio: sin datos personales y sin gastar lecturas. */
+/**
+ * En qué va una postulación, para el negocio: sin datos personales y sin gastar
+ * lecturas. Desde R41 (RF-TAL-49) dice además con qué se responde, para hacerlo
+ * desde la lista: se manda su versión y la entrevista que trae.
+ */
 export const Seguimiento = z
   .object({
     id: z.uuid(),
     situacion: SituacionDePostulacion,
     motivo: z.string().nullable(),
     version: z.number().int(),
+    /** Si el negocio ya la abrió: sin abrirla no se responde. El servidor siempre lo manda, como los dos que siguen. */
+    abierta: z.boolean().optional(),
+    /** Los toques que puede dar hoy; vacío si nadie la abrió o si no le queda ninguno. */
+    pasos: z.array(PasoDelNegocio).optional(),
+    /** Los motivos que respalda la versión del aviso que aceptó la persona; vacío como el anterior. */
+    motivos: z.array(MotivoDeRespuesta).optional(),
     /**
      * Desde el 12-dic-2026 (RF-TAL-14): si la entrevista que se propondría es la
      * primera (todavía no hubo una realizada). La primera es por llamada.

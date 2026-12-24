@@ -28,9 +28,9 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 - [x] T6 Los contratos y la ruta de la lista por etapa. Necesita: T3. Cumple:
   RF-TAL-49, RF-TAL-10, RF-TAL-21. Hecho cuando: `nada-automatico` recorre las
   etapas, y el pedido de la web de hoy responde igual que antes. (hecha por FA, 2026-12-24)
-- [ ] T7 El seguimiento ampliado y la carrera de dos respuestas. Necesita: T4.
+- [x] T7 El seguimiento ampliado y la carrera de dos respuestas. Necesita: T4.
   Cumple: RF-TAL-12, RF-TAL-49. Hecho cuando: la segunda recibe 409 y lee la
-  etapa en que quedó.
+  etapa en que quedó. (hecha por FA, 2026-12-24)
 - [ ] T8 La ruta que dice a qué aviso lleva el menú. Necesita: T3. Cumple:
   RF-TAL-49. Hecho cuando: pasan los casos del que más espera, el empate, ninguno
   y el integrante de un solo local.
