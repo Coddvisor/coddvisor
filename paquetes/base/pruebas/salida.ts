@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { assert } from "vitest";
 import { comoRol, cuentaDePrueba } from "./apoyo.ts";
-import { appEn, probarQuienEs, sesionDe } from "./app-apoyo.ts";
+import { appEn, sesionQueProbo } from "./app-apoyo.ts";
 import {
   aceptar,
   avisoVisible,
@@ -430,7 +430,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     ? await appEn(db, pConEntrevista.cuenta, "sin_fecha")
     : crypto.randomUUID();
   const sesionProbada = conEspera
-    ? await probarQuienEs(db, pPropuesta.cuenta, await sesionDe(db, pPropuesta.cuenta))
+    ? await sesionQueProbo(db, pPropuesta.cuenta)
     : crypto.randomUUID();
   const opcionDeA = (await opcionDe(db, avisoA)).opcion;
   const opcionDeB = (await opcionDe(db, avisoB)).opcion;

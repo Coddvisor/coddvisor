@@ -45,6 +45,23 @@ export async function probarQuienEs(
   return nueva;
 }
 
+/**
+ * Una sesión que acaba de probar quién es, escrita directo y sin el papel de la
+ * entrada: la comprobación de aislamiento contra la base real siembra con quien
+ * migra, que no lo tiene.
+ */
+export async function sesionQueProbo(db: PGlite, cuenta: string): Promise<string> {
+  const deAntes = await sesionDe(db, cuenta);
+  const nueva = await sesionDe(db, cuenta);
+  await db.query("update control.sesion set estado = 'eliminado' where id = $1", [deAntes]);
+  await db.query(
+    `insert into control.prueba_de_quien_es (id, cuenta_id, sesion_id, sesion_de_antes_id, motivo, vence_en)
+       values (gen_random_uuid(), $1, $2, $3, 'preparar_app', now() + interval '10 minutes')`,
+    [cuenta, nueva, deAntes],
+  );
+  return nueva;
+}
+
 /** El código de error de una llamada con la persona abierta, o null si pasó. */
 export async function fallaEnPersona(
   db: PGlite,
