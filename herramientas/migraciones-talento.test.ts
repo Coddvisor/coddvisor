@@ -52,6 +52,7 @@ const LO_QUE_LLEGA_A_LA_BASE_PUBLICA = [
   "paquetes/base/sql.ts",
   "paquetes/base/migrar.ts",
   "paquetes/paises/pe/semillas.ts",
+  "paquetes/paises/pe/distritos.json",
   "aplicaciones/servidor/src/migrar-talento.ts",
   ".github/workflows/migraciones-talento.yml",
 ];
@@ -77,7 +78,7 @@ function importadosPor(ruta: string, vistos = new Set<string>()): Set<string> {
   if (vistos.has(ruta)) return vistos;
   vistos.add(ruta);
   const carpeta = ruta.slice(0, ruta.lastIndexOf("/") + 1);
-  for (const [, otro] of leer(ruta).matchAll(/from "\.\/([^"]+\.ts)"/g))
+  for (const [, otro] of leer(ruta).matchAll(/from "\.\/([^"]+\.(?:ts|json))"/g))
     importadosPor(`${carpeta}${otro}`, vistos);
   return vistos;
 }
