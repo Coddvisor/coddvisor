@@ -150,8 +150,8 @@ test("EX-18: a 320 px nada se sale de la pantalla", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
-// Los tres lados, con su menú (T28; EX-10, EX-18, EX-26).
-const LADOS = ["LaVisita", "QuienBuscaTrabajo", "ElNegocio"] as const;
+// Los tres lados, y mientras no se sabe quién mira, con su menú (T28; EX-10, EX-18, EX-26).
+const LADOS = ["LaVisita", "MientrasNoSeSabeQuienMira", "QuienBuscaTrabajo", "ElNegocio"] as const;
 
 test("EX-26: cada lado, en claro y en oscuro, a 375 y a 1280: un solo menú a la vista, una sola pestaña marcada en el teléfono, lo que se toca mide 48 y sin faltas de axe", async ({
   page,
