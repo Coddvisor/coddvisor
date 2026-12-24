@@ -73,6 +73,8 @@ function PorQueEntro({ motivo }: { readonly motivo: string }) {
 type Estado =
   | { paso: "fuera" }
   | { paso: "sin_la_cola" }
+  // Su rol no revisa avisos y ve las cifras, ya abiertas: esa es su parte del panel.
+  | { paso: "a_las_cifras" }
   | { paso: "anotar" }
   // `pendiente`: preparó su app y todavía no la confirmó con un código; puede preparar otra.
   | { paso: "codigo"; direccion: string | null; pendiente: boolean }
@@ -90,11 +92,18 @@ async function estadoDelEquipo(): Promise<Estado> {
   );
   if (app.estado === 401) throw redirect({ to: "/entrar" });
   if (!app.ok) return { paso: "fuera" };
-  // Es del equipo. Si su rol no ve la cola, el código no se la abre: se dice y no
-  // se le pide, o lo pediría sin fin. Si la cuenta no responde, se sigue al código.
+  // Es del equipo. Si su rol no ve la cola, el código no se la abre. Si ve las
+  // cifras, va a ellas; si todavía están cerradas, el código las abre. Sin ninguna
+  // de las dos se dice, y no se le pide el código, o lo pediría sin fin. Si la
+  // cuenta no responde, se sigue al código.
   const cuenta = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
-  if (cuenta.ok && cuenta.datos.partesDelEquipo?.includes("cola") === false)
-    return { paso: "sin_la_cola" };
+  const partes = cuenta.ok ? cuenta.datos.partesDelEquipo : undefined;
+  if (partes?.includes("cola") === false) {
+    if (!partes.includes("cifras")) return { paso: "sin_la_cola" };
+    // Cerradas responden 404. Con cualquier otro fallo, la pantalla de las cifras lo dice: el código no lo arregla.
+    const lasCifras = await pedir("/api/equipo/talento/cifras?periodo=dia");
+    if (lasCifras.ok || lasCifras.estado !== 404) return { paso: "a_las_cifras" };
+  }
   return app.datos.situacion === "sin_anotar"
     ? { paso: "anotar" }
     : { paso: "codigo", direccion: null, pendiente: app.datos.situacion === "pendiente" };
@@ -245,7 +254,10 @@ function Equipo() {
           refDelTitulo={tituloDelPaso}
           alTerminar={async () => {
             setError(null);
-            setEstado(await estadoDelEquipo());
+            const nuevo = await estadoDelEquipo();
+            if (nuevo.paso === "a_las_cifras")
+              return void (await router.navigate({ to: "/equipo/cifras" }));
+            setEstado(nuevo);
             await router.invalidate();
           }}
         />
@@ -424,7 +436,11 @@ export const equipo = createRoute({
   path: "/equipo",
   // Angosta, como en la maqueta: anotar la app y dar el código se llenan, y la cola entra en ese ancho.
   staticData: { lado: "equipo", pestana: "revision", ancho: "angosta" },
-  loader: estadoDelEquipo,
+  loader: async () => {
+    const estado = await estadoDelEquipo();
+    if (estado.paso === "a_las_cifras") throw redirect({ to: "/equipo/cifras" });
+    return estado;
+  },
   component: Equipo,
 });
 

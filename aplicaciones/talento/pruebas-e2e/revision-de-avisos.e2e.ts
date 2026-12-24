@@ -121,20 +121,22 @@ async function mandarAPublicar(page: Page, puesto: string): Promise<string> {
   return id;
 }
 
-test("RF-TAL-25: quien del equipo solo ve las cifras, con su código ya dado, lee que la revisión no está en su rol y no se le pide el código otra vez", async ({
+test("RF-TAL-25: quien del equipo solo ve las cifras, con su código ya dado, llega a las cifras y no se le pide el código otra vez", async ({
   page,
 }) => {
   await entrarComo(page, PERSONAS.equipoSoloCifras);
   await alEquipo(page, PERSONAS.equipoSoloCifras, "solo_cifras");
 
   await page.goto("/equipo");
-  await expect(page.getByText(texto("talento.equipo.sin_la_cola"))).toBeVisible();
+  await expect(page).toHaveURL(/\/equipo\/cifras$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: texto("talento.cifras.titulo") }),
+  ).toBeVisible();
   await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
 
   // Con la dirección de un caso llega a lo mismo.
   await page.goto(`/equipo/${crypto.randomUUID()}`);
-  await expect(page).toHaveURL(/\/equipo$/);
-  await expect(page.getByText(texto("talento.equipo.sin_la_cola"))).toBeVisible();
+  await expect(page).toHaveURL(/\/equipo\/cifras$/);
   await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
 });
 

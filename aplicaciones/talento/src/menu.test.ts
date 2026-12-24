@@ -18,12 +18,14 @@ import {
 
 const persona: Quien = { ...VISITA, entro: true };
 const revisora: Quien = { ...persona, revisaAvisos: true };
+const deCifras: Quien = { ...persona, veCifras: true };
 const duena: Quien = {
   entro: true,
   tieneNegocio: true,
   veSuEquipo: true,
   publica: true,
   revisaAvisos: false,
+  veCifras: false,
 };
 const encargada: Quien = {
   entro: true,
@@ -31,6 +33,7 @@ const encargada: Quien = {
   veSuEquipo: false,
   publica: false,
   revisaAvisos: false,
+  veCifras: false,
 };
 
 const rutas = Object.values(router.routesById);
@@ -182,6 +185,7 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     expect(de("/negocio/equipo")).toMatchObject({ lado: "negocio", pestana: "su_equipo" });
     for (const camino of ["/equipo", "/equipo/$id"])
       expect(de(camino)).toMatchObject({ lado: "equipo", pestana: "revision" });
+    expect(de("/equipo/cifras")).toMatchObject({ lado: "equipo", pestana: "cifras" });
   });
 
   it("EX-20: solo la portada se ve sin esperar la cuenta, y lo dicen también las rutas que van dentro de ella", () => {
@@ -270,6 +274,12 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     expect(fuera.lado).toBe("persona");
     expect(hrefs(fuera)).not.toContain("/equipo");
     expect(hrefs(menuDeLaRuta(ruta("equipo"), revisora))).toEqual(["/equipo"]);
+    // Cada quien del equipo ve solo las filas de su rol (RF-TAL-25).
+    expect(hrefs(menuDeLaRuta(ruta("equipo"), deCifras))).toEqual(["/equipo/cifras"]);
+    expect(hrefs(menuDeLaRuta(ruta("equipo"), { ...revisora, veCifras: true }))).toEqual([
+      "/equipo/cifras",
+      "/equipo",
+    ]);
   });
 
   it("RF-TAL-19, EX-26: marca una sola pestaña, la de la ruta, y ninguna si la página no tiene fila", () => {

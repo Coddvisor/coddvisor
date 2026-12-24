@@ -69,6 +69,8 @@ const entorno = {
   BASE_DE_DATOS_URL: "postgres://no-se-usa",
   BASE_DE_DATOS_URL_AUTENTICACION: "postgres://no-se-usa",
   PUERTO,
+  // Donde opera Talento: sin él, el equipo no ve sus cifras (RF-TAL-24).
+  TALENTO_PAIS: "PE",
   REPORTES_POR_IP_POR_HORA: 30,
   VISITAS_POR_IP_POR_HORA: 300,
   CABECERA_DE_LA_IP: "cf-connecting-ip",
