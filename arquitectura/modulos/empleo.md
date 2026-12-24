@@ -294,6 +294,25 @@ Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/entrevistas` y
 `POST /api/talento/entrevistas/{id}/aceptar` y `/cancelar`.
 
+Quienes postulan, por etapa (R41, RF-TAL-49), son tres `GET` que no gastan
+lecturas ni anotan vistas:
+
+- `GET /api/talento/negocio/avisos/{id}/postulaciones?por=etapa` trae siempre
+  las seis etapas, en su orden: las primeras de cada una, cuántas tiene en total
+  y por dónde sigue. Lo que sigue se pide con `?etapa=nuevos&cursor=`. Sin nada,
+  la misma ruta da todas, como antes de R41. Pedir las dos cosas a la vez, una
+  etapa que no existe o seguir desde una postulación de otro aviso es 400.
+- `GET /api/talento/negocio/postulaciones/{id}/seguimiento` dice además si ya se
+  abrió, los toques y los motivos, para responder desde la lista. Se responde
+  con esa versión y esa entrevista: si otra persona respondió antes, 409, y se
+  vuelve a leer dónde quedó.
+- `GET /api/talento/negocio/postulantes` da los avisos de los locales donde la
+  cuenta revisa hoy, hasta los 200 publicados más recientemente. El primero es a
+  donde lleva «Postulantes» del menú: el que más personas tiene esperando y, si
+  empatan, el publicado más recientemente. Uno que el equipo no dejó publicar va
+  después de los demás con las mismas personas esperando. A quien no revisa, la
+  lista vacía.
+
 Negocio: `GET` y `POST /api/negocio/identificador` (R29): dice si la dueña
 principal todavía puede corregir su RUC, y lo corrige diciendo cuál vio
 (`visto`). Vive en empleo porque la regla mira los avisos.
