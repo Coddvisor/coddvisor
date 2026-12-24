@@ -15,6 +15,7 @@ create function identidad.sumar_google(p_cuenta uuid, p_id_en_proveedor text, p_
 as $$
 declare
   v_de uuid;
+  v_vivo boolean;
 begin
   if p_cuenta is null or pg_catalog.btrim(coalesce(p_id_en_proveedor, '')) = '' then
     raise exception 'Sumar un Google pide la cuenta y su identificador' using errcode = '22004';
@@ -26,10 +27,10 @@ begin
   if not found then
     return false;
   end if;
-  select p.cuenta_id into v_de from control.proveedor_cuenta p
+  select p.cuenta_id, p.estado = 'activo' into v_de, v_vivo from control.proveedor_cuenta p
     where p.proveedor = 'google' and p.id_en_proveedor = p_id_en_proveedor;
   if found then
-    return v_de = p_cuenta;
+    return v_de = p_cuenta and v_vivo;
   end if;
   if exists (select 1 from control.proveedor_cuenta p
              where p.cuenta_id = p_cuenta and p.proveedor = 'google' and p.estado <> 'eliminado') then

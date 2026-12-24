@@ -22,7 +22,7 @@ comment on column control.sesion.entro_con is 'Cómo nació: google, codigo (un 
 -- La puerta que anota qué sesión abrió un código mira que haya nacido así.
 grant select (entro_con) on control.sesion to coddvisor_puertas_identidad;
 
--- reemplaza: identidad.revisar_sesion_del_sistema() (20261227090000_entrar_y_usar_esperan_a_sus_negocios.sql). Mismo cuerpo; una sesión tampoco cambia cómo nació.
+-- reemplaza: identidad.revisar_sesion_del_sistema() (20261227090000_entrar_y_usar_esperan_a_sus_negocios.sql). Mismo cuerpo; una sesión tampoco cambia cómo nació, y la de un código no vuelve a abrirse.
 create or replace function identidad.revisar_sesion_del_sistema() returns trigger
   language plpgsql
   security definer
@@ -41,6 +41,10 @@ begin
     end if;
     if new.entro_con is distinct from old.entro_con then
       raise exception 'Una sesión no cambia cómo nació' using errcode = 'CV143';
+    end if;
+    -- La que nació con un código, tampoco: de cada código queda una sola viva.
+    if old.entro_con = 'codigo' and old.estado <> 'activo' and new.estado = 'activo' then
+      raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
     end if;
     if v_pide then
       -- Cerrada, no vuelve a abrirse; y no se alarga sin un uso nuevo, que solo
@@ -69,4 +73,4 @@ begin
   return new;
 end
 $$;
-comment on function identidad.revisar_sesion_del_sistema() is 'Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o cómo nació, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.';
+comment on function identidad.revisar_sesion_del_sistema() is 'Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o cómo nació, una que nació con un código y vuelve a abrirse, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.';

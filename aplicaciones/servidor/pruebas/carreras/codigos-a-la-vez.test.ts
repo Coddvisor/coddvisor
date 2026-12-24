@@ -200,6 +200,48 @@ describe("RF-TAL-55: entrar con un código, a la vez", () => {
   });
 });
 
+describe("RF-TAL-55: lo que halló la revisión adversaria", () => {
+  it("RF-TAL-55: suspender una cuenta mientras entra no deja una sesión viva", async () => {
+    await cienVueltas(async () => {
+      const { correo, cuenta } = await conCuenta();
+      const { id } = await pedir({ correo });
+      const [resultado] = await Promise.all([
+        entrar(id, correo),
+        b.dueno.begin(async (tx) => {
+          await tx`update control.cuenta set situacion = 'suspendida' where id = ${cuenta}`;
+          await tx`update control.sesion set estado = 'eliminado' where cuenta_id = ${cuenta}`;
+        }),
+      ]);
+      expect(["entra", "suspendida"]).toContain(resultado);
+      expect(await sesionesVivas(correo)).toBe(0);
+    });
+  });
+
+  it("RF-TAL-55: corregir el correo en dos pestañas a la vez deja un solo código", async () => {
+    await cienVueltas(async () => {
+      const mal = await pedir({ correo: `mal-${nuevo()}@example.com` });
+      const correo = `bien-${nuevo()}@example.com`;
+      const r = await Promise.all([
+        pedir({ correo, anterior: mal.id }),
+        pedir({ correo, anterior: mal.id }),
+      ]);
+      expect(r.map((x) => x.resultado).sort()).toEqual(["espera", "pedido"]);
+    });
+  });
+
+  it("RF-TAL-55: el mismo op_id con dos correos a la vez responde CV051", async () => {
+    await cienVueltas(async () => {
+      const op = nuevo();
+      const r = await Promise.allSettled([
+        pedir({ correo: `una-${op}@example.com`, op }),
+        pedir({ correo: `otra-${op}@example.com`, op }),
+      ]);
+      const errores = r.flatMap((x) => (x.status === "rejected" ? [x.reason.code] : []));
+      expect(errores).toEqual(["CV051"]);
+    });
+  });
+});
+
 describe("RF-TAL-55, RF-TAL-16: entrar mientras se olvida", () => {
   it("RF-TAL-55, RF-TAL-16: no queda ninguna huella ni una sesión viva, gane quien gane", async () => {
     await cienVueltas(async () => {

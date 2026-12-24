@@ -6,7 +6,8 @@
 -- se guarda resumida.
 --
 -- Repetir la operación que lo usó, porque su respuesta se perdió, cierra la sesión
--- que había abierto y deja abrir otra: siempre queda una sola viva.
+-- que había abierto y deja abrir otra: siempre queda una sola viva. Si esa sesión
+-- ya se cerró, no abre ninguna.
 -- Error propio: CV380, la sesión que se quiere anotar no es la que abrió ese código.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
@@ -18,7 +19,7 @@ create function identidad.resolver_codigo(p_id uuid, p_op_id uuid, p_correo text
 as $$
 declare
   v_codigo control.codigo_de_entrada;
-  v_correo text := pg_catalog.lower(pg_catalog.btrim(p_correo));
+  v_correo text := identidad.correo_en_limpio(p_correo);
   v_cuenta uuid;
   v_puede_entrar boolean;
   v_repite boolean;
@@ -45,7 +46,9 @@ begin
   end if;
 
   select c.id, c.estado = 'activo' and c.situacion = 'activa' into v_cuenta, v_puede_entrar
-    from control.cuenta c where c.correo = v_correo and c.estado <> 'eliminado';
+    from control.cuenta c where c.correo = v_correo and c.estado <> 'eliminado'
+    -- Quien suspende la cuenta espera a que nazca la sesión, y así también la cierra.
+    for share;
   v_resultado := case
     when v_cuenta is not null and v_puede_entrar then 'entra'
     when v_cuenta is not null then 'suspendida'
@@ -63,7 +66,12 @@ begin
       return pg_catalog.jsonb_build_object('resultado',
         case when v_resultado in ('suspendida', 'sin_invitacion') then v_resultado else 'usado' end);
     end if;
-    update control.sesion set estado = 'eliminado' where id = v_codigo.sesion_id and estado <> 'eliminado';
+    -- Si esa sesión ya se cerró, la respuesta sí llegó: quien salió no vuelve a
+    -- entrar repitiendo la operación.
+    update control.sesion set estado = 'eliminado' where id = v_codigo.sesion_id and estado = 'activo';
+    if not found then
+      return pg_catalog.jsonb_build_object('resultado', 'usado');
+    end if;
     update control.codigo_de_entrada set sesion_id = null where id = p_id;
     -- La cuenta de esa sesión ya existe: si no está, se olvidó.
     if v_cuenta is null then
@@ -77,7 +85,7 @@ begin
     else pg_catalog.jsonb_build_object('resultado', v_resultado) end;
 end
 $$;
-comment on function identidad.resolver_codigo(uuid, uuid, text, boolean) is 'Dice qué toca con un código ya acertado (RF-TAL-55), que tiene que ser de ese correo: entra, con su cuenta; suspendida; sin_invitacion, si no hay cuenta ni alta vigente (se sabe antes de pedir el nombre); falta_nombre, con cuántos segundos quedan para decirlo, y no se gasta; o nace, si ya lo dijo: el servidor crea la cuenta en esta misma transacción. También vencido, usado o no_vale. Repetir la operación que lo usó cierra la sesión que había abierto y vuelve a decir entra. Después de entra o nace, el servidor anota la sesión con identidad.anotar_sesion_del_codigo. La llama Better Auth; la aplicación no la ejecuta.';
+comment on function identidad.resolver_codigo(uuid, uuid, text, boolean) is 'Dice qué toca con un código ya acertado (RF-TAL-55), que tiene que ser de ese correo: entra, con su cuenta; suspendida; sin_invitacion, si no hay cuenta ni alta vigente (se sabe antes de pedir el nombre); falta_nombre, con cuántos segundos quedan para decirlo, y no se gasta; o nace, si ya lo dijo: el servidor crea la cuenta en esta misma transacción. También vencido, usado o no_vale. Repetir la operación que lo usó cierra la sesión que había abierto, si sigue viva, y vuelve a decir entra; si ya se cerró, usado. Después de entra o nace, el servidor anota la sesión con identidad.anotar_sesion_del_codigo. La llama Better Auth; la aplicación no la ejecuta.';
 select nucleo.preparar_puerta('identidad.resolver_codigo(uuid, uuid, text, boolean)');
 grant execute on function identidad.resolver_codigo(uuid, uuid, text, boolean) to coddvisor_autenticacion;
 
@@ -89,6 +97,7 @@ begin
   update control.codigo_de_entrada c set sesion_id = p_sesion
    where c.id = p_id and c.situacion = 'usado' and c.entrada_op_id = p_op_id and c.sesion_id is null
      and c.vaciado_en is null
+     and not exists (select 1 from control.codigo_de_entrada o where o.sesion_id = p_sesion)
      and exists (select 1 from control.sesion s join control.cuenta u on u.id = s.cuenta_id
                   where s.id = p_sesion and s.estado = 'activo' and s.entro_con = 'codigo'
                     and u.estado = 'activo' and u.situacion = 'activa'

@@ -23,9 +23,9 @@
       "de_quien": "De quien pidió un código para entrar: una huella de su dirección de internet, firmada con el secreto del servidor. Nunca la dirección.",
       "para": "Contar el tope de códigos por conexión (RF-TAL-55).",
       "plazo": {
-        "regla": "Un día desde que se pidió; la vacía el trabajo limpiar_codigos."
+        "regla": "La primera vuelta del trabajo limpiar_codigos desde que cumple un día: menos de dos."
       },
-      "al_olvidar": "Se vacía en todos los códigos de su correo (identidad.olvidar_codigos_de), también si fue integrante de un negocio."
+      "al_olvidar": "Se vacía en todos los códigos de su correo (identidad.olvidar_codigos_de), también si fue integrante de un negocio. Un código que se pide para ese correo después de olvidarla es un pedido nuevo: se vacía a su plazo."
     },
     {
       "columna": "control.codigo_de_entrada.huella_del_correo",
@@ -37,7 +37,7 @@
       "plazo": {
         "regla": "30 días desde que se pidió (identidad.dias_para_vaciar_un_codigo); la vacía el trabajo limpiar_codigos."
       },
-      "al_olvidar": "Se vacía en todos los códigos de su correo (identidad.olvidar_codigos_de), también si fue integrante de un negocio."
+      "al_olvidar": "Se vacía en todos los códigos de su correo (identidad.olvidar_codigos_de), también si fue integrante de un negocio. Un código que se pide para ese correo después de olvidarla es un pedido nuevo: se vacía a su plazo."
     },
     {
       "columna": "control.codigo_de_entrada.resumen_del_codigo",

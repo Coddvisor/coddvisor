@@ -59,12 +59,13 @@ create table control.codigo_de_entrada (
   constraint codigo_de_entrada_sesion_fkey foreign key (sesion_id) references control.sesion (id) on delete restrict,
   constraint codigo_de_entrada_vence_despues check (vence_en > pedido_en),
   constraint codigo_de_entrada_acertado_entero check ((acertado_en is null) = (acertado_vence_en is null)),
-  constraint codigo_de_entrada_acertado_con_fecha check (situacion not in ('acertado', 'usado') or acertado_en is not null),
+  constraint codigo_de_entrada_acertado_con_fecha check (situacion not in ('acertado', 'usado') or acertado_en is not null or vaciado_en is not null),
   constraint codigo_de_entrada_usado_con_su_operacion check ((situacion = 'usado') = (entrada_op_id is not null)),
   constraint codigo_de_entrada_sesion_de_uno_usado check (sesion_id is null or situacion = 'usado'),
   constraint codigo_de_entrada_vacio_entero check (
     case when vaciado_en is null then huella_del_correo is not null and resumen_del_codigo is not null
-         else huella_del_correo is null and huella_de_la_conexion is null and resumen_del_codigo is null and sesion_id is null end),
+         else huella_del_correo is null and huella_de_la_conexion is null and resumen_del_codigo is null and sesion_id is null
+              and acertado_en is null end),
   constraint codigo_de_entrada_sellos_sin_quien check (creado_por is null and actualizado_por is null)
 );
 comment on table control.codigo_de_entrada is 'Cada código pedido para entrar a Talento con el correo (RF-TAL-55): sus huellas, cómo va y sus fechas. De aquí salen también los topes. Nunca guarda el correo, el código, el nombre ni la dirección de internet. La escriben y la leen solo las puertas de identidad.';
@@ -72,19 +73,19 @@ comment on column control.codigo_de_entrada.id is 'UUIDv7 que crea el servidor: 
 comment on column control.codigo_de_entrada.op_id is 'El número de la operación de pedirlo, que manda la pantalla: repetirlo devuelve el mismo código.';
 comment on column control.codigo_de_entrada.para is 'Para qué se pidió: entrar. Un código pedido para una cosa no sirve para otra.';
 comment on column control.codigo_de_entrada.huella_del_correo is '[personal] La huella del correo, firmada con el secreto de la base (identidad.huella_del_correo). Con ella se cuentan sus topes y se encuentran sus códigos al olvidar a la persona. Vacía al vaciar la fila.';
-comment on column control.codigo_de_entrada.huella_de_la_conexion is '[personal] La huella de la dirección de internet desde donde se pidió, firmada con el secreto del servidor: las direcciones se pueden probar todas. Con ella se cuenta el tope por conexión. Se vacía pasado un día.';
+comment on column control.codigo_de_entrada.huella_de_la_conexion is '[personal] La huella de la dirección de internet desde donde se pidió, firmada con el secreto del servidor: las direcciones se pueden probar todas. Con ella se cuenta el tope por conexión. Se vacía en la primera limpieza desde que cumple un día.';
 comment on column control.codigo_de_entrada.resumen_del_codigo is '[sensible] El resumen del código, firmado con el secreto del servidor y atado a este id: sin ese secreto, probar todos los números no lo descubre. Vacío al vaciar la fila.';
 comment on column control.codigo_de_entrada.situacion is 'pendiente: espera que lo escriban. acertado: lo escribieron bien y falta que la persona diga su nombre. usado: ya se resolvió, con una sesión o con un no. reemplazado: el mismo navegador pidió otro. agotado: se escribió mal demasiadas veces. Vencido no es una situación: lo dicen las fechas. Su ciclo de vida, aparte de estado.';
 comment on column control.codigo_de_entrada.envio is 'Si el correo salió: sin_saber (todavía no se dijo, o el proveedor no respondió), salio o no_salio. Uno que no salió no gasta el tope del correo, y sí el de la conexión.';
 comment on column control.codigo_de_entrada.intentos_fallidos is 'Cuántas veces se escribió mal.';
 comment on column control.codigo_de_entrada.pedido_en is 'Cuándo se pidió. De aquí corren los topes, la espera para pedir otro y los plazos para vaciar.';
 comment on column control.codigo_de_entrada.vence_en is 'Hasta cuándo se puede escribir, sin incluirlo.';
-comment on column control.codigo_de_entrada.acertado_en is 'Cuándo se escribió bien. Vacío si nunca.';
-comment on column control.codigo_de_entrada.acertado_vence_en is 'Hasta cuándo sirve haberlo acertado, sin incluirlo: para decir el nombre o para repetir la misma operación.';
+comment on column control.codigo_de_entrada.acertado_en is 'Cuándo se escribió bien. Vacío si nunca, y al vaciar la fila: es la misma hora en que nació su sesión, y con ella se encontraría a la persona.';
+comment on column control.codigo_de_entrada.acertado_vence_en is 'Hasta cuándo sirve haberlo acertado, sin incluirlo: para decir el nombre o para repetir la misma operación. Vacío con acertado_en.';
 comment on column control.codigo_de_entrada.ultimo_error_op_id is 'La operación del último intento que no coincidió: repetirla responde lo mismo, sin mirar el código y sin gastar otro intento.';
 comment on column control.codigo_de_entrada.entrada_op_id is 'La operación que lo usó: solo ella, repetida, puede cerrar la sesión que abrió y abrir otra.';
 comment on column control.codigo_de_entrada.sesion_id is 'La sesión que abrió. Vacía si no abrió ninguna o al vaciar la fila.';
-comment on column control.codigo_de_entrada.vaciado_en is 'Cuándo se vaciaron sus huellas, su resumen y su sesión. Vacío mientras los guarda.';
+comment on column control.codigo_de_entrada.vaciado_en is 'Cuándo se vaciaron sus huellas, su resumen, su sesión y cuándo se acertó. Vacío mientras los guarda. Al olvidar es la misma hora de control.olvido, que solo se lee con acceso directo a la base.';
 comment on column control.codigo_de_entrada.creado_en is 'Cuándo se anotó. Lo pone la base.';
 comment on column control.codigo_de_entrada.creado_por is 'Siempre vacío: quien pide un código todavía no es nadie. Lo exige una regla.';
 comment on column control.codigo_de_entrada.actualizado_en is 'Cuándo cambió por última vez. Lo pone la base.';
@@ -110,7 +111,8 @@ create index codigo_de_entrada_de_la_conexion on control.codigo_de_entrada (huel
 create index codigo_de_entrada_conexion_por_vaciar on control.codigo_de_entrada (pedido_en, id)
   where huella_de_la_conexion is not null;
 create index codigo_de_entrada_por_vaciar on control.codigo_de_entrada (pedido_en, id) where vaciado_en is null;
-create index codigo_de_entrada_de_la_sesion on control.codigo_de_entrada (sesion_id) where sesion_id is not null;
+-- Una sesión la abre un solo código.
+create unique index codigo_de_entrada_de_la_sesion on control.codigo_de_entrada (sesion_id) where sesion_id is not null;
 
 grant select, insert, update on control.codigo_de_entrada to coddvisor_puertas_identidad;
 
@@ -129,7 +131,7 @@ begin
      or (new.huella_de_la_conexion is not null and new.huella_de_la_conexion is distinct from old.huella_de_la_conexion)
      or (new.resumen_del_codigo is not null and new.resumen_del_codigo is distinct from old.resumen_del_codigo)
      or new.intentos_fallidos < old.intentos_fallidos
-     or (old.acertado_en is not null
+     or (old.acertado_en is not null and new.vaciado_en is null
          and (new.acertado_en, new.acertado_vence_en) is distinct from (old.acertado_en, old.acertado_vence_en))
      or (old.entrada_op_id is not null and new.entrada_op_id is distinct from old.entrada_op_id)
      or (old.envio = 'salio' and new.envio <> 'salio')

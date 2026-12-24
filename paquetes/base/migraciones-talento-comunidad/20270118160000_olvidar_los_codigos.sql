@@ -27,6 +27,7 @@ begin
   perform identidad.trabar_codigos_de(v_correo);
   update control.codigo_de_entrada
      set huella_del_correo = null, huella_de_la_conexion = null, resumen_del_codigo = null, sesion_id = null,
+         acertado_en = null, acertado_vence_en = null,
          vaciado_en = pg_catalog.now(), estado = 'eliminado'
    where huella_del_correo = v_correo;
   get diagnostics v_cuantos = row_count;

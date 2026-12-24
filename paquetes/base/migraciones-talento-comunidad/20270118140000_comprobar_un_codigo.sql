@@ -42,11 +42,16 @@ begin
   if v_ahora >= (case v_codigo.situacion when 'acertado' then v_codigo.acertado_vence_en else v_codigo.vence_en end) then
     return pg_catalog.jsonb_build_object('resultado', 'vencido');
   end if;
+  -- El tope de hoy, aunque haya bajado con el código en camino.
+  if v_codigo.intentos_fallidos >= v_intentos then
+    update control.codigo_de_entrada set situacion = 'agotado' where id = p_id;
+    return pg_catalog.jsonb_build_object('resultado', 'agotado');
+  end if;
   -- El mismo intento equivocado, repetido: responde lo mismo sin gastar otro y sin
   -- mirar el código, para que nadie pruebe varios con una sola operación.
   if v_codigo.ultimo_error_op_id = p_op_id then
     return pg_catalog.jsonb_build_object('resultado', 'no_coincide',
-      'quedan', greatest(v_intentos - v_codigo.intentos_fallidos, 0));
+      'quedan', v_intentos - v_codigo.intentos_fallidos);
   end if;
   if v_codigo.resumen_del_codigo = p_resumen_del_codigo then
     if v_codigo.situacion = 'pendiente' then

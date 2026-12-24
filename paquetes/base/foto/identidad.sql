@@ -746,7 +746,7 @@ end
 $function$
 ;
 
--- Dice si el correo de ese código salió o no. Lo que salió queda así. Si el proveedor no respondió no se sabe, y entonces no se llama: cuenta como si hubiera salido. La llama Better Auth; la aplicación no la ejecuta.
+-- Dice si el correo de ese código salió o no. Lo que salió queda así, y uno que ya se acertó no pasa a no haber salido. Si el proveedor no respondió no se sabe, y entonces no se llama: cuenta como si hubiera salido. La llama Better Auth; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.anotar_envio_del_codigo(p_id uuid, p_salio boolean)
  RETURNS void
@@ -756,6 +756,8 @@ CREATE OR REPLACE FUNCTION identidad.anotar_envio_del_codigo(p_id uuid, p_salio 
 AS $function$
   update control.codigo_de_entrada set envio = case when p_salio then 'salio' else 'no_salio' end
    where id = p_id and p_salio is not null and envio <> 'salio' and vaciado_en is null
+     -- Uno que se acertó llegó, diga lo que diga el proveedor.
+     and (p_salio or situacion not in ('acertado', 'usado'))
 $function$
 ;
 
@@ -830,6 +832,7 @@ begin
   update control.codigo_de_entrada c set sesion_id = p_sesion
    where c.id = p_id and c.situacion = 'usado' and c.entrada_op_id = p_op_id and c.sesion_id is null
      and c.vaciado_en is null
+     and not exists (select 1 from control.codigo_de_entrada o where o.sesion_id = p_sesion)
      and exists (select 1 from control.sesion s join control.cuenta u on u.id = s.cuenta_id
                   where s.id = p_sesion and s.estado = 'activo' and s.entro_con = 'codigo'
                     and u.estado = 'activo' and u.situacion = 'activa'
@@ -1241,7 +1244,7 @@ begin
      or (new.huella_de_la_conexion is not null and new.huella_de_la_conexion is distinct from old.huella_de_la_conexion)
      or (new.resumen_del_codigo is not null and new.resumen_del_codigo is distinct from old.resumen_del_codigo)
      or new.intentos_fallidos < old.intentos_fallidos
-     or (old.acertado_en is not null
+     or (old.acertado_en is not null and new.vaciado_en is null
          and (new.acertado_en, new.acertado_vence_en) is distinct from (old.acertado_en, old.acertado_vence_en))
      or (old.entrada_op_id is not null and new.entrada_op_id is distinct from old.entrada_op_id)
      or (old.envio = 'salio' and new.envio <> 'salio')
@@ -1291,11 +1294,16 @@ begin
   if v_ahora >= (case v_codigo.situacion when 'acertado' then v_codigo.acertado_vence_en else v_codigo.vence_en end) then
     return pg_catalog.jsonb_build_object('resultado', 'vencido');
   end if;
+  -- El tope de hoy, aunque haya bajado con el código en camino.
+  if v_codigo.intentos_fallidos >= v_intentos then
+    update control.codigo_de_entrada set situacion = 'agotado' where id = p_id;
+    return pg_catalog.jsonb_build_object('resultado', 'agotado');
+  end if;
   -- El mismo intento equivocado, repetido: responde lo mismo sin gastar otro y sin
   -- mirar el código, para que nadie pruebe varios con una sola operación.
   if v_codigo.ultimo_error_op_id = p_op_id then
     return pg_catalog.jsonb_build_object('resultado', 'no_coincide',
-      'quedan', greatest(v_intentos - v_codigo.intentos_fallidos, 0));
+      'quedan', v_intentos - v_codigo.intentos_fallidos);
   end if;
   if v_codigo.resumen_del_codigo = p_resumen_del_codigo then
     if v_codigo.situacion = 'pendiente' then
@@ -1386,6 +1394,16 @@ begin
   return null;
 end
 $function$
+;
+
+-- Un correo en minúsculas y sin los espacios, tabuladores ni saltos de línea de los lados: así se compara en los códigos para entrar. Solo baja las letras de la A a la Z: otra que se le parece (el signo de kelvin, U+212A) no pasa por una k y no lleva a la cuenta de otra persona.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.correo_en_limpio(p_correo text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select pg_catalog.lower(pg_catalog.regexp_replace(p_correo, '^\s+|\s+$', '', 'g') collate "C") $function$
 ;
 
 -- Anota que la cuenta abierta dio un código válido en su sesión (el servidor lo revisó): confirma la app si estaba pendiente y abre el segundo paso por las horas de su ajuste. Un paso igual o anterior al último usado es CV053. La sesión tiene que ser de la cuenta y del sistema de la llave con que abrió el portero (CV052): la llave de un sistema no da el segundo paso en una sesión del otro.
@@ -1747,7 +1765,7 @@ CREATE OR REPLACE FUNCTION identidad.huella_del_correo(p_correo text)
  STABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  select nucleo.firma_del_contexto('identidad.codigo_de_entrada|' || pg_catalog.lower(pg_catalog.btrim(p_correo)))
+  select nucleo.firma_del_contexto('identidad.codigo_de_entrada|' || identidad.correo_en_limpio(p_correo))
 $function$
 ;
 
@@ -1903,6 +1921,7 @@ begin
   -- Lo que alguien tiene trabado queda para la próxima vuelta: el trabajo no espera.
   update control.codigo_de_entrada
      set huella_del_correo = null, huella_de_la_conexion = null, resumen_del_codigo = null, sesion_id = null,
+         acertado_en = null, acertado_vence_en = null,
          vaciado_en = v_ahora, estado = 'eliminado'
    where id in (select c.id from control.codigo_de_entrada c
                  where c.vaciado_en is null and c.pedido_en <= v_ahora - pg_catalog.make_interval(days => v_dias)
@@ -2142,6 +2161,7 @@ begin
   perform identidad.trabar_codigos_de(v_correo);
   update control.codigo_de_entrada
      set huella_del_correo = null, huella_de_la_conexion = null, resumen_del_codigo = null, sesion_id = null,
+         acertado_en = null, acertado_vence_en = null,
          vaciado_en = pg_catalog.now(), estado = 'eliminado'
    where huella_del_correo = v_correo;
   get diagnostics v_cuantos = row_count;
@@ -2405,7 +2425,7 @@ end
 $function$
 ;
 
--- Anota un código para entrar con ese correo y anula el anterior del mismo navegador (RF-TAL-55). El id, la huella de la conexión y el resumen los trae el servidor; la huella del correo la calcula la base. Devuelve resultado «pedido» con su id, cuándo vence y en cuántos segundos se puede pedir otro; «espera», si el anterior de este navegador para el mismo correo es de hace menos de identidad.segundos_entre_codigos, u otra pestaña lo reemplazó hace menos; o «tope», si el correo o la conexión llegaron al suyo (por hora o por día), con cuántos segundos faltan. Lo rechazado no escribe nada. Uno que no salió no gasta el tope del correo ni hace esperar, y sí gasta el de la conexión. Repetir el op_id devuelve el mismo código, con «repetido» y su situación; con otro correo, CV051. Nunca mira si el correo tiene cuenta, alta o invitación. Fuera de read committed, CV055. La llama Better Auth; la aplicación no la ejecuta.
+-- Anota un código para entrar con ese correo y anula el anterior del mismo navegador (RF-TAL-55). El id, la huella de la conexión y el resumen los trae el servidor; la huella del correo la calcula la base. Devuelve resultado «pedido» con su id, cuándo vence y en cuántos segundos se puede pedir otro; «espera», si el anterior de este navegador para el mismo correo es de hace menos de identidad.segundos_entre_codigos, u otra pestaña lo reemplazó hace menos; o «tope», si el correo o la conexión llegaron al suyo (por hora o por día), con cuántos segundos faltan. Lo rechazado no escribe nada. Uno que no salió no gasta el tope del correo ni hace esperar, y sí gasta el de la conexión. Repetir el op_id devuelve el mismo código, con «repetido» y su situación; con otro correo, CV051. Nunca mira si el correo tiene cuenta, alta o invitación. La conexión o el resumen que no llegan resumidos, 22023, sin repetirlos. Fuera de read committed, CV055. La llama Better Auth; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.pedir_codigo(p_op_id uuid, p_id uuid, p_para text, p_correo text, p_huella_de_la_conexion text, p_resumen_del_codigo text, p_anterior uuid)
  RETURNS jsonb
@@ -2421,15 +2441,21 @@ declare
   v_espera interval := pg_catalog.make_interval(secs => identidad.regla_de('identidad.segundos_entre_codigos'));
   v_libera timestamptz;
 begin
-  if p_op_id is null or p_id is null or p_para is null or pg_catalog.btrim(coalesce(p_correo, '')) = ''
+  if p_op_id is null or p_id is null or p_para is null or coalesce(identidad.correo_en_limpio(p_correo), '') = ''
      or p_huella_de_la_conexion is null or p_resumen_del_codigo is null then
     raise exception 'Pedir un código pide su operación, su id, para qué es, el correo, la conexión y el resumen' using errcode = '22004';
+  end if;
+  -- La forma se mira aquí y no en la tabla: el error de una regla repite la fila
+  -- entera, con la dirección o el código si llegaran sin resumir.
+  if p_para not in ('entrar') or p_huella_de_la_conexion !~ '^[0-9a-f]{64}$' or p_resumen_del_codigo !~ '^[0-9a-f]{64}$' then
+    raise exception 'Pedir un código pide un fin conocido, y la conexión y el código ya resumidos' using errcode = '22023';
   end if;
   -- Contar y después anotar solo es seguro leyendo lo último confirmado.
   if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
     raise exception 'Pedir un código va en read committed' using errcode = 'CV055';
   end if;
   v_correo := identidad.huella_del_correo(p_correo);
+  perform identidad.trabar_codigos_de(p_op_id::text);
   perform identidad.trabar_codigos_de(v_correo);
   perform identidad.trabar_codigos_de(p_huella_de_la_conexion);
 
@@ -2445,15 +2471,18 @@ begin
   end if;
 
   -- El anterior de este mismo navegador. La espera corre solo si fue para este
-  -- correo: quien corrigió su correo no espera por el que escribió mal. Tampoco si
-  -- no pudo salir. Uno ya reemplazado es de otra pestaña que acaba de pedir: la
-  -- espera corre desde que lo reemplazó, y así sale un solo correo.
+  -- correo y pudo salir: quien corrigió su correo no espera por el que escribió
+  -- mal. Uno ya reemplazado es de otra pestaña que acaba de pedir: si pidió para
+  -- este correo, en ese mismo instante, la espera corre desde ahí y sale uno solo.
   if p_anterior is not null then
     select * into v_anterior from control.codigo_de_entrada c
       where c.id = p_anterior and c.para = p_para and c.vaciado_en is null for update;
-    if found and v_anterior.huella_del_correo = v_correo then
-      v_libera := case when v_anterior.situacion = 'reemplazado' then v_anterior.actualizado_en
-                       when v_anterior.envio <> 'no_salio' then v_anterior.pedido_en end + v_espera;
+    if found then
+      v_libera := v_espera + case
+        when v_anterior.situacion = 'reemplazado' then
+          (select max(c.pedido_en) from control.codigo_de_entrada c
+            where c.huella_del_correo = v_correo and c.pedido_en = v_anterior.actualizado_en and c.envio <> 'no_salio')
+        when v_anterior.huella_del_correo = v_correo and v_anterior.envio <> 'no_salio' then v_anterior.pedido_en end;
       if v_ahora < v_libera then
         return pg_catalog.jsonb_build_object('resultado', 'espera', 'segundos', identidad.segundos_hasta(v_libera));
       end if;
@@ -2603,7 +2632,7 @@ end
 $function$
 ;
 
--- Dice qué toca con un código ya acertado (RF-TAL-55), que tiene que ser de ese correo: entra, con su cuenta; suspendida; sin_invitacion, si no hay cuenta ni alta vigente (se sabe antes de pedir el nombre); falta_nombre, con cuántos segundos quedan para decirlo, y no se gasta; o nace, si ya lo dijo: el servidor crea la cuenta en esta misma transacción. También vencido, usado o no_vale. Repetir la operación que lo usó cierra la sesión que había abierto y vuelve a decir entra. Después de entra o nace, el servidor anota la sesión con identidad.anotar_sesion_del_codigo. La llama Better Auth; la aplicación no la ejecuta.
+-- Dice qué toca con un código ya acertado (RF-TAL-55), que tiene que ser de ese correo: entra, con su cuenta; suspendida; sin_invitacion, si no hay cuenta ni alta vigente (se sabe antes de pedir el nombre); falta_nombre, con cuántos segundos quedan para decirlo, y no se gasta; o nace, si ya lo dijo: el servidor crea la cuenta en esta misma transacción. También vencido, usado o no_vale. Repetir la operación que lo usó cierra la sesión que había abierto, si sigue viva, y vuelve a decir entra; si ya se cerró, usado. Después de entra o nace, el servidor anota la sesión con identidad.anotar_sesion_del_codigo. La llama Better Auth; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.resolver_codigo(p_id uuid, p_op_id uuid, p_correo text, p_dijo_su_nombre boolean)
  RETURNS jsonb
@@ -2613,7 +2642,7 @@ CREATE OR REPLACE FUNCTION identidad.resolver_codigo(p_id uuid, p_op_id uuid, p_
 AS $function$
 declare
   v_codigo control.codigo_de_entrada;
-  v_correo text := pg_catalog.lower(pg_catalog.btrim(p_correo));
+  v_correo text := identidad.correo_en_limpio(p_correo);
   v_cuenta uuid;
   v_puede_entrar boolean;
   v_repite boolean;
@@ -2640,7 +2669,9 @@ begin
   end if;
 
   select c.id, c.estado = 'activo' and c.situacion = 'activa' into v_cuenta, v_puede_entrar
-    from control.cuenta c where c.correo = v_correo and c.estado <> 'eliminado';
+    from control.cuenta c where c.correo = v_correo and c.estado <> 'eliminado'
+    -- Quien suspende la cuenta espera a que nazca la sesión, y así también la cierra.
+    for share;
   v_resultado := case
     when v_cuenta is not null and v_puede_entrar then 'entra'
     when v_cuenta is not null then 'suspendida'
@@ -2658,7 +2689,12 @@ begin
       return pg_catalog.jsonb_build_object('resultado',
         case when v_resultado in ('suspendida', 'sin_invitacion') then v_resultado else 'usado' end);
     end if;
-    update control.sesion set estado = 'eliminado' where id = v_codigo.sesion_id and estado <> 'eliminado';
+    -- Si esa sesión ya se cerró, la respuesta sí llegó: quien salió no vuelve a
+    -- entrar repitiendo la operación.
+    update control.sesion set estado = 'eliminado' where id = v_codigo.sesion_id and estado = 'activo';
+    if not found then
+      return pg_catalog.jsonb_build_object('resultado', 'usado');
+    end if;
     update control.codigo_de_entrada set sesion_id = null where id = p_id;
     -- La cuenta de esa sesión ya existe: si no está, se olvidó.
     if v_cuenta is null then
@@ -2919,7 +2955,7 @@ end
 $function$
 ;
 
--- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o cómo nació, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o cómo nació, una que nació con un código y vuelve a abrirse, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
@@ -2940,6 +2976,10 @@ begin
     end if;
     if new.entro_con is distinct from old.entro_con then
       raise exception 'Una sesión no cambia cómo nació' using errcode = 'CV143';
+    end if;
+    -- La que nació con un código, tampoco: de cada código queda una sola viva.
+    if old.entro_con = 'codigo' and old.estado <> 'activo' and new.estado = 'activo' then
+      raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
     end if;
     if v_pide then
       -- Cerrada, no vuelve a abrirse; y no se alarga sin un uso nuevo, que solo
@@ -3192,6 +3232,7 @@ CREATE OR REPLACE FUNCTION identidad.sumar_google(p_cuenta uuid, p_id_en_proveed
 AS $function$
 declare
   v_de uuid;
+  v_vivo boolean;
 begin
   if p_cuenta is null or pg_catalog.btrim(coalesce(p_id_en_proveedor, '')) = '' then
     raise exception 'Sumar un Google pide la cuenta y su identificador' using errcode = '22004';
@@ -3203,10 +3244,10 @@ begin
   if not found then
     return false;
   end if;
-  select p.cuenta_id into v_de from control.proveedor_cuenta p
+  select p.cuenta_id, p.estado = 'activo' into v_de, v_vivo from control.proveedor_cuenta p
     where p.proveedor = 'google' and p.id_en_proveedor = p_id_en_proveedor;
   if found then
-    return v_de = p_cuenta;
+    return v_de = p_cuenta and v_vivo;
   end if;
   if exists (select 1 from control.proveedor_cuenta p
              where p.cuenta_id = p_cuenta and p.proveedor = 'google' and p.estado <> 'eliminado') then
@@ -3351,7 +3392,7 @@ AS $function$
   $function$
 ;
 
--- El candado de los códigos de una huella, de un correo o de una conexión: pedir otro, contar su tope y olvidar van en fila. Con los dos, primero el del correo.
+-- El candado de los códigos de una huella, de un correo o de una conexión, o de una operación de pedir: pedir otro, contar su tope y olvidar van en fila. En orden: la operación, el correo y la conexión.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.trabar_codigos_de(p_huella text)
  RETURNS void

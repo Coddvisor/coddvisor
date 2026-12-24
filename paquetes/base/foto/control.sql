@@ -131,19 +131,19 @@ create table control.codigo_de_entrada (
   op_id uuid not null,  -- El número de la operación de pedirlo, que manda la pantalla: repetirlo devuelve el mismo código.
   para text not null default 'entrar'::text,  -- Para qué se pidió: entrar. Un código pedido para una cosa no sirve para otra.
   huella_del_correo text (estadísticas 0),  -- [personal] La huella del correo, firmada con el secreto de la base (identidad.huella_del_correo). Con ella se cuentan sus topes y se encuentran sus códigos al olvidar a la persona. Vacía al vaciar la fila.
-  huella_de_la_conexion text (estadísticas 0),  -- [personal] La huella de la dirección de internet desde donde se pidió, firmada con el secreto del servidor: las direcciones se pueden probar todas. Con ella se cuenta el tope por conexión. Se vacía pasado un día.
+  huella_de_la_conexion text (estadísticas 0),  -- [personal] La huella de la dirección de internet desde donde se pidió, firmada con el secreto del servidor: las direcciones se pueden probar todas. Con ella se cuenta el tope por conexión. Se vacía en la primera limpieza desde que cumple un día.
   resumen_del_codigo text (estadísticas 0),  -- [sensible] El resumen del código, firmado con el secreto del servidor y atado a este id: sin ese secreto, probar todos los números no lo descubre. Vacío al vaciar la fila.
   situacion text not null default 'pendiente'::text,  -- pendiente: espera que lo escriban. acertado: lo escribieron bien y falta que la persona diga su nombre. usado: ya se resolvió, con una sesión o con un no. reemplazado: el mismo navegador pidió otro. agotado: se escribió mal demasiadas veces. Vencido no es una situación: lo dicen las fechas. Su ciclo de vida, aparte de estado.
   envio text not null default 'sin_saber'::text,  -- Si el correo salió: sin_saber (todavía no se dijo, o el proveedor no respondió), salio o no_salio. Uno que no salió no gasta el tope del correo, y sí el de la conexión.
   intentos_fallidos smallint not null default 0,  -- Cuántas veces se escribió mal.
   pedido_en timestamp with time zone not null,  -- Cuándo se pidió. De aquí corren los topes, la espera para pedir otro y los plazos para vaciar.
   vence_en timestamp with time zone not null,  -- Hasta cuándo se puede escribir, sin incluirlo.
-  acertado_en timestamp with time zone,  -- Cuándo se escribió bien. Vacío si nunca.
-  acertado_vence_en timestamp with time zone,  -- Hasta cuándo sirve haberlo acertado, sin incluirlo: para decir el nombre o para repetir la misma operación.
+  acertado_en timestamp with time zone,  -- Cuándo se escribió bien. Vacío si nunca, y al vaciar la fila: es la misma hora en que nació su sesión, y con ella se encontraría a la persona.
+  acertado_vence_en timestamp with time zone,  -- Hasta cuándo sirve haberlo acertado, sin incluirlo: para decir el nombre o para repetir la misma operación. Vacío con acertado_en.
   ultimo_error_op_id uuid,  -- La operación del último intento que no coincidió: repetirla responde lo mismo, sin mirar el código y sin gastar otro intento.
   entrada_op_id uuid,  -- La operación que lo usó: solo ella, repetida, puede cerrar la sesión que abrió y abrir otra.
   sesion_id uuid,  -- La sesión que abrió. Vacía si no abrió ninguna o al vaciar la fila.
-  vaciado_en timestamp with time zone,  -- Cuándo se vaciaron sus huellas, su resumen y su sesión. Vacío mientras los guarda.
+  vaciado_en timestamp with time zone,  -- Cuándo se vaciaron sus huellas, su resumen, su sesión y cuándo se acertó. Vacío mientras los guarda. Al olvidar es la misma hora de control.olvido, que solo se lee con acceso directo a la base.
   creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: quien pide un código todavía no es nadie. Lo exige una regla.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
@@ -151,7 +151,7 @@ create table control.codigo_de_entrada (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
--- regla codigo_de_entrada_acertado_con_fecha: CHECK (((situacion <> ALL (ARRAY['acertado'::text, 'usado'::text])) OR (acertado_en IS NOT NULL)))
+-- regla codigo_de_entrada_acertado_con_fecha: CHECK (((situacion <> ALL (ARRAY['acertado'::text, 'usado'::text])) OR (acertado_en IS NOT NULL) OR (vaciado_en IS NOT NULL)))
 -- regla codigo_de_entrada_acertado_entero: CHECK (((acertado_en IS NULL) = (acertado_vence_en IS NULL)))
 -- regla codigo_de_entrada_codigo_es_resumen: CHECK ((resumen_del_codigo ~ '^[0-9a-f]{64}$'::text))
 -- regla codigo_de_entrada_conexion_es_huella: CHECK ((huella_de_la_conexion ~ '^[0-9a-f]{64}$'::text))
@@ -170,13 +170,13 @@ create table control.codigo_de_entrada (
 -- regla codigo_de_entrada_vacio_entero: CHECK (
 CASE
     WHEN (vaciado_en IS NULL) THEN ((huella_del_correo IS NOT NULL) AND (resumen_del_codigo IS NOT NULL))
-    ELSE ((huella_del_correo IS NULL) AND (huella_de_la_conexion IS NULL) AND (resumen_del_codigo IS NULL) AND (sesion_id IS NULL))
+    ELSE ((huella_del_correo IS NULL) AND (huella_de_la_conexion IS NULL) AND (resumen_del_codigo IS NULL) AND (sesion_id IS NULL) AND (acertado_en IS NULL))
 END)
 -- regla codigo_de_entrada_vacio_es_eliminado: CHECK (((estado = 'eliminado'::text) = (vaciado_en IS NOT NULL)))
 -- regla codigo_de_entrada_vence_despues: CHECK ((vence_en > pedido_en))
 CREATE INDEX codigo_de_entrada_conexion_por_vaciar ON control.codigo_de_entrada USING btree (pedido_en, id) WHERE (huella_de_la_conexion IS NOT NULL);
 CREATE INDEX codigo_de_entrada_de_la_conexion ON control.codigo_de_entrada USING btree (huella_de_la_conexion, pedido_en) WHERE (huella_de_la_conexion IS NOT NULL);
-CREATE INDEX codigo_de_entrada_de_la_sesion ON control.codigo_de_entrada USING btree (sesion_id) WHERE (sesion_id IS NOT NULL);
+CREATE UNIQUE INDEX codigo_de_entrada_de_la_sesion ON control.codigo_de_entrada USING btree (sesion_id) WHERE (sesion_id IS NOT NULL);
 CREATE INDEX codigo_de_entrada_del_correo ON control.codigo_de_entrada USING btree (huella_del_correo, pedido_en) WHERE (huella_del_correo IS NOT NULL);
 CREATE UNIQUE INDEX codigo_de_entrada_op_id_unico ON control.codigo_de_entrada USING btree (op_id);
 CREATE UNIQUE INDEX codigo_de_entrada_pkey ON control.codigo_de_entrada USING btree (id);
