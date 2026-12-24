@@ -130,9 +130,10 @@ const deLaListaCerrada = (nombre: string) => nombre.replace(/[(:].*$/, "") in DE
 
 /**
  * Las filas de fábrica que una migración de Talento suma a una tabla de las
- * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29).
+ * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29) y los siete
+ * plazos de la app de códigos (RF-NEG-15).
  */
-const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = { "identidad.regla": 1 };
+const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = { "identidad.regla": 8 };
 
 /** De qué tabla es una relación (esquema.nombre:clase): una tabla, de sí misma; un índice o una secuencia, de la suya. Lo dice una base donde existe. */
 async function tablaDe(db: PGlite, relacion: string): Promise<string | undefined> {
@@ -304,14 +305,27 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
       fuera.filter((f) => !f.startsWith("empleo.") && !deLaListaCerrada(f)),
       [],
     );
-    assert.deepStrictEqual(sobra.funciones, []);
+    // Las dos de los códigos equivocados cambiaron de firma en la pública (RF-NEG-15).
+    assert.deepStrictEqual(sobra.funciones, [
+      "identidad.codigo_equivocado()",
+      "identidad.mi_codigo_equivocado()",
+    ]);
     // Dos se van a sumar: identidad.encender_modulo, cuando el ERP escriba su
     // versión (D5: nace en migraciones-gestion/), e identidad.regla_prendida,
     // que nace con una versión en cada base («Entró y salió», D7).
-    assert.deepStrictEqual(
+    assert.sameMembers(
       cambiadas(antes, despues),
       [
         "nucleo.rol_de_puertas(p_esquema name)",
+        // La espera de la app de códigos vive solo en la pública (RF-NEG-15); el paso 12 la lleva al ERP.
+        "identidad.exigir_permiso(p_permiso text, p_local uuid, p_en_todo boolean, p_sesion uuid, p_da_acceso boolean)",
+        "identidad.decidir_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_rol text)",
+        "identidad.aceptar_invitacion(p_negocio uuid, p_token_resumen text)",
+        "identidad.anotar_mi_segundo_paso(p_secreto_cifrado text)",
+        "identidad.ver_invitacion(p_negocio uuid, p_token_resumen text)",
+        "identidad.pedir_acceso(p_op_id uuid, p_cuenta uuid, p_destino text)",
+        "identidad.responder_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_sesion uuid, p_secreto_cifrado text)",
+        "identidad.dar_mi_segundo_paso(p_sesion uuid, p_paso bigint)",
         // El tope de negocios por cuenta es solo de Talento (R29, RF-TAL-02).
         "identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)",
       ],

@@ -299,6 +299,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.pedido_de_acceso",
   "control.postulacion_vista",
   "control.proveedor_cuenta",
+  "control.prueba_de_quien_es",
   "control.reporte_contado_de_cuenta",
   "control.reporte_de_aviso",
   "control.reportes_del_dia",
@@ -317,6 +318,72 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "nucleo.tabla_registrada",
 ];
 const CON_NEGOCIO = "('raiz', 'negocio', 'libro', 'custodia')";
+
+/**
+ * RF-NEG-15: toda función que escribe quién entra a dónde (la membresía, su rol,
+ * una invitación, un pedido, el equipo de Coddvisor, un alta o el sistema de un
+ * negocio), y cómo cuida la app de códigos de quien da el acceso. Una función
+ * que no está aquí es una falta: se suma con su revisión, en la misma solicitud.
+ *
+ * - «mira»: da un acceso. Su texto llama a una de LO_QUE_MIRA_LA_APP.
+ * - «no da»: no le da un acceso a otra persona, y dice por qué.
+ */
+export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly noDa: string }>> =
+  {
+    "identidad.invitar": "mira",
+    "identidad.cambiar_rol": "mira",
+    "identidad.cambiar_situacion": "mira",
+    "identidad.aceptar_invitacion": "mira",
+    "identidad.pedir_acceso": "mira",
+    "identidad.decidir_pedido": "mira",
+    "identidad.responder_pedido": "mira",
+    "identidad.abrir_negocio": {
+      noDa: "la persona abre su propio negocio: no le da acceso a otra",
+    },
+    "identidad.cancelar_invitacion": { noDa: "quita: en una emergencia no se espera" },
+    "identidad.vencer_invitaciones": { noDa: "quita las vencidas" },
+    "identidad.vaciar_invitaciones_vencidas": { noDa: "vacía el correo de las vencidas" },
+    "identidad.olvidar_correo_de_invitacion": { noDa: "vacía el correo de una ya cerrada" },
+    "identidad.olvidar_cuenta": { noDa: "olvidar a una persona cierra lo suyo" },
+    "control.rol_del_equipo_espera_decisiones": {
+      noDa: "devuelve al destino los pedidos cuyo rol dejó de ofrecerse",
+    },
+  };
+/** Lo que revisa la app de códigos de quien da el acceso (o, al responder un pedido, la propia). */
+const LO_QUE_MIRA_LA_APP =
+  "identidad\\.(exigir_app_que_vale|exigir_permiso|invito_con_una_app_que_sirve|app_de)\\(";
+/** Escribir en una de las tablas que dicen quién entra a dónde. */
+const ESCRIBE_UN_ACCESO =
+  "(insert\\s+into|update)\\s+(identidad\\.(membresia|asignacion|invitacion)|control\\.(equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio))\\M";
+
+/** Las faltas a la lista cerrada de las puertas que dan acceso (RF-NEG-15), una por línea. */
+export async function revisarPuertasQueDanAcceso(consultar: Consultar): Promise<string[]> {
+  const escriben = await consultar<{ funcion: string; mira: boolean }>(
+    `select n.nspname || '.' || p.proname as funcion, bool_and(p.prosrc ~* '${LO_QUE_MIRA_LA_APP}') as mira
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where ${PROPIO("n")} and p.prosrc ~* '${ESCRIBE_UN_ACCESO}'
+      group by 1 order by 1`,
+  );
+  const faltas: string[] = [];
+  for (const { funcion, mira } of escriben) {
+    const como = PUERTAS_QUE_DAN_ACCESO[funcion];
+    if (como === undefined)
+      faltas.push(
+        `${funcion}: escribe quién entra a dónde y no está en PUERTAS_QUE_DAN_ACCESO del verificador (RF-NEG-15)`,
+      );
+    else if (como === "mira" && !mira)
+      faltas.push(
+        `${funcion}: da un acceso y no mira la app de códigos de quien lo da (RF-NEG-15)`,
+      );
+  }
+  const nombres = new Set(escriben.map((f) => f.funcion));
+  for (const funcion of Object.keys(PUERTAS_QUE_DAN_ACCESO))
+    if (!nombres.has(funcion))
+      faltas.push(
+        `${funcion}: está en PUERTAS_QUE_DAN_ACCESO del verificador y ya no escribe quién entra; se quita de la lista`,
+      );
+  return faltas;
+}
 
 /** «esquema.nombre…» → [esquema, nombre]. */
 const partirNombre = (n: string): [string, string] => {
@@ -1089,6 +1156,10 @@ export async function revisarCatalogo(consultar: Consultar, base: Base): Promise
                                where r.oid = x.grantee and r.rolname like 'coddvisor\\_%')))`,
     "deja crear a la aplicación, a un rol de puertas o a PUBLIC",
   );
+
+  // La espera de la app de códigos vive solo en la base de Talento (RF-NEG-15,
+  // decisión 1 de «Estrenar el segundo paso»); en la del ERP la sumará el paso 12.
+  if (base === "talento-comunidad") faltas.push(...(await revisarPuertasQueDanAcceso(consultar)));
 
   return faltas;
 }

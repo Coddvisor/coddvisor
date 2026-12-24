@@ -61,7 +61,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     assert.deepStrictEqual(derivaEntreLasFotos(publica, erp), []);
   });
 
-  it("la lista cerrada: rol_de_puertas, lo de la migración de distritos, unida antes del paso 7 (D3), y lo del tope de negocios, corregir el RUC y la razón social (R29 de Talento); y el rol de las puertas de Talento", () => {
+  it("la lista cerrada: rol_de_puertas, lo de la migración de distritos, unida antes del paso 7 (D3), y lo del tope de negocios, corregir el RUC y la razón social (R29 de Talento), y la espera de la app de códigos (RF-NEG-15); y el rol de las puertas de Talento", () => {
     assert.deepStrictEqual(Object.keys(DERIVA_PERMITIDA), [
       "nucleo.rol_de_puertas",
       "nucleo.division_territorial",
@@ -71,6 +71,32 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "nucleo.anotar_razon_social",
       "identidad.es_la_duena_principal",
       "identidad.cambiar_identificador_tributario",
+      "control.prueba_de_quien_es",
+      "identidad.anotar_prueba",
+      "identidad.app_de",
+      "identidad.comprobar_mi_app",
+      "identidad.cuidar_la_app",
+      "identidad.empezar_la_espera",
+      "identidad.exigir_app_que_vale",
+      "identidad.invito_con_una_app_que_sirve",
+      "identidad.mi_app",
+      "identidad.no_fui_yo",
+      "identidad.poner_app_pendiente",
+      "identidad.preparar_mi_app",
+      "identidad.puede_dar_accesos",
+      "identidad.quitar_la_app",
+      "identidad.sellar_la_app",
+      "control.segundo_paso",
+      "identidad.aceptar_invitacion",
+      "identidad.anotar_mi_segundo_paso",
+      "identidad.codigo_equivocado",
+      "identidad.dar_mi_segundo_paso",
+      "identidad.decidir_pedido",
+      "identidad.exigir_permiso",
+      "identidad.mi_codigo_equivocado",
+      "identidad.pedir_acceso",
+      "identidad.responder_pedido",
+      "identidad.ver_invitacion",
     ]);
     assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
   });
