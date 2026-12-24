@@ -9,7 +9,7 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
--- contraer: empleo.postulaciones_del_aviso suma un dato optativo (la etapa) y tres columnas al final, y eso no se puede reemplazar: se elimina y se crea otra vez con los mismos permisos. El servidor de antes la llama con tres datos y arma su respuesta campo por campo: con esta sigue funcionando. Un pedido suyo que justo cruce el cambio puede fallar una vez; es una lectura, y volver a pedirla funciona.
+-- contraer: empleo.postulaciones_del_aviso suma un dato optativo (la etapa) y tres columnas al final, y eso no se puede reemplazar: se elimina y se crea otra vez con los mismos permisos. El servidor de antes la llama con tres datos y pide sus columnas por su nombre: sigue funcionando.
 drop function empleo.postulaciones_del_aviso(uuid, uuid, integer);
 create function empleo.postulaciones_del_aviso(p_aviso uuid, p_cursor uuid, p_limite integer, p_etapa text default null)
   returns table (id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, enviada_en timestamptz,
