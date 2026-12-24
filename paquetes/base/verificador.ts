@@ -196,8 +196,12 @@ export async function leerEsquemaDeProveedor(
 export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
   "empleo.retirar_postulacion":
     "la persona retira su postulación a cualquier negocio: lee su postulación sin saber de qué negocio es, y después firma ese negocio para vaciarla",
+  "empleo.olvidar_persona":
+    "reconoce el mismo pedido de olvidar por su op_id y lo anota sin la cuenta (RF-TAL-16): la fila no es de nadie; la abre para esa consulta, que da un sí o un no, y para agregar esa fila",
   "empleo.olvidar_persona_de":
     "olvidar a una persona vacía lo suyo en todos los negocios a los que postuló",
+  "empleo.operacion_de_persona_hecha":
+    "reconoce el op_id de un pedido que ya se olvidó, cuya fila no tiene cuenta y no es de nadie (RF-TAL-16); la abre para una sola consulta, que da un sí o un no, nunca una fila",
   "empleo.trabajo_anonimizar_vencidos":
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
   "empleo.trabajo_negocios_por_revisar":
