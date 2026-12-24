@@ -10,6 +10,7 @@ export { BarraDeAvance } from "./BarraDeAvance.tsx";
 export { BarraDePasos, Paso } from "./BarraDePasos.tsx";
 export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
 export { BotonDeGoogle, type PropsDelBotonDeGoogle } from "./BotonDeGoogle.tsx";
+export { CampoConSugerencias, type Sugerencia } from "./CampoConSugerencias.tsx";
 export {
   AreaDeTexto,
   CampoDeTexto,
@@ -20,6 +21,7 @@ export {
   Selector,
 } from "./Campos.tsx";
 export {
+  Apartado,
   ConIcono,
   type Dato,
   FilaDeBotones,
@@ -55,6 +57,7 @@ export {
   IconoAlerta,
   IconoBillete,
   IconoBuscar,
+  IconoCandado,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,
@@ -63,10 +66,12 @@ export {
   IconoMaletin,
   IconoMas,
   IconoOpciones,
+  IconoPin,
   IconoSalir,
   IconoTienda,
   IconoUsuario,
   IconoUsuarios,
+  IconoVolver,
 } from "./Iconos.tsx";
 export { ConIniciales, Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
 export { Lema } from "./Lema.tsx";

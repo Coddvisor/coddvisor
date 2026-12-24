@@ -24,6 +24,7 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, type Perfil } from "./escenario.ts";
+import { yaCargo } from "./mientras-carga.ts";
 import { ORIGEN } from "./personas.ts";
 import { PERSONAS_DE_LAS_RUTAS as PERSONAS } from "./personas-de-las-rutas.ts";
 import { revisarConAxe, revisarMarco } from "./revisar.ts";
@@ -185,7 +186,7 @@ async function sembrar(browser: Browser): Promise<{ paginas: Paginas; datos: Dat
  * La franja y la portada (RF-TAL-19, EX-17, R36). La portada la pone la página, no la raíz: una que la
  * olvide, que la ponga dentro de su columna o que deje la franja de la cabecera a la vista se ve rota.
  */
-async function revisarPortada(page: Page, ponePortada: boolean, donde: string) {
+async function revisarPortada(page: Page, conPortada: boolean, donde: string) {
   await expect(page.getByRole("heading", { level: 1 }), `${donde}: un solo título`).toHaveCount(1);
   const franjas = page.locator("[aria-hidden='true']:has(> span:nth-child(7)):visible");
   const deArriba = await franjas.evaluateAll((es) =>
@@ -196,8 +197,8 @@ async function revisarPortada(page: Page, ponePortada: boolean, donde: string) {
         tonos: new Set([...e.children].map((c) => getComputedStyle(c).backgroundColor)).size,
       })),
   );
-  expect(deArriba, `${donde}: una sola franja`).toEqual([{ dePortada: ponePortada, tonos: 7 }]);
-  if (!ponePortada) return;
+  expect(deArriba, `${donde}: una sola franja`).toEqual([{ dePortada: conPortada, tonos: 7 }]);
+  if (!conPortada) return;
   const borde = (l: Locator) =>
     l.evaluate((e) => {
       const { left } = e.getBoundingClientRect();
@@ -234,6 +235,19 @@ async function revisarPortada(page: Page, ponePortada: boolean, donde: string) {
     expect(await borde(elemento), `${donde}: ${cual} empieza donde la portada`).toBe(comun);
 }
 
+/**
+ * Si la página que se está viendo pone su portada. Una dirección que lleva a otra (`llevaA`) termina en la
+ * otra: la que se mira es esa, con su portada, y no la que se abrió.
+ */
+function ponePortada(camino: string): boolean {
+  const ruta =
+    DONDE[camino] ??
+    Object.entries(DONDE).find(([c]) =>
+      new RegExp(`^${c.replaceAll(/\$\w+/g, "[^/]+")}$`).test(camino),
+    )?.[1];
+  return ruta?.portada === true;
+}
+
 /** Abre una página y revisa el Marco a los dos anchos y axe en claro y en oscuro. */
 async function revisarLaRuta(page: Page, visita: Visita, datos: Datos, quien: string) {
   const direccion = direccionDe(visita.camino, datos);
@@ -244,6 +258,7 @@ async function revisarLaRuta(page: Page, visita: Visita, datos: Datos, quien: st
     page.getByRole("heading", { level: 1 }).first(),
     `${donde}: su título`,
   ).toBeVisible();
+  await yaCargo(page);
   // Debe quedarse donde se la abrió; una redirección vieja que se declara (`llevaA`) puede terminar en la
   // dirección nueva.
   const llevaA = DONDE[visita.camino]?.llevaA;
@@ -266,7 +281,7 @@ async function revisarLaRuta(page: Page, visita: Visita, datos: Datos, quien: st
     } catch (falta) {
       throw new Error(`${donde}, a ${ancho}: falta algo del Marco. ${String(falta)}`);
     }
-    await revisarPortada(page, DONDE[visita.camino]?.portada === true, `${donde}, a ${ancho}`);
+    await revisarPortada(page, ponePortada(camino), `${donde}, a ${ancho}`);
   }
   await revisarConAxe(page, donde);
 }

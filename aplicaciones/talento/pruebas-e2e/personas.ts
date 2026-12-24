@@ -7,6 +7,23 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // EX-20: quien abre la portada con su cuenta demorada (portada-sin-esperar.e2e.ts).
+  portadaSinEsperar: {
+    correo: "persona-con-la-portada-demorada@example.com",
+    nombre: "Persona de Prueba",
+  },
+  // R30, T4: postular sin cuenta vuelve al aviso (postular-al-volver.e2e.ts).
+  postulaAlVolver: { correo: "postula-al-volver@example.com", nombre: "Persona de Prueba" },
+  postulaSinPerfil: { correo: "postula-sin-perfil@example.com", nombre: "Persona de Prueba" },
+  yaPostulo: { correo: "ya-postulo-al-aviso@example.com", nombre: "Persona de Prueba" },
+  sesionVencidaAlEnviar: {
+    correo: "sesion-vencida-al-enviar@example.com",
+    nombre: "Persona de Prueba",
+  },
+  entraConOtraCosa: { correo: "entra-con-otra-cosa@example.com", nombre: "Persona de Prueba" },
+  // R30, revisión: un enlace armado en otro sitio (enlace-de-otro-sitio.e2e.ts).
+  equipoDelEnlace: { correo: "equipo-del-enlace-ajeno@example.com", nombre: "Equipo de Prueba" },
+  personaDelEnlace: { correo: "persona-del-enlace@example.com", nombre: "Persona de Prueba" },
   // R12, T64 a T67: Publicar un aviso con el armado de la maqueta (publicar.e2e.ts). Cada caso abre su negocio.
   duenaPublicarPasos: { correo: "duena-de-los-pasos@example.com", nombre: "Dueña de Prueba" },
   duenaPublicarEnCelular: { correo: "duena-del-limite-360@example.com", nombre: "Dueña de Prueba" },
@@ -32,6 +49,10 @@ export const PERSONAS = {
   equipoRevision: { correo: "equipo-de-la-revision@example.com", nombre: "Equipo de Prueba" },
   duenaTablaDeRevision: { correo: "duena-de-la-tabla@example.com", nombre: "Dueña de Prueba" },
   equipoTablaDeRevision: { correo: "equipo-de-la-tabla@example.com", nombre: "Equipo de Prueba" },
+  // RF-TAL-06: quien del equipo pierde la clave antes del primer código, y quien además se bloquea.
+  equipoSinSuClave: { correo: "equipo-sin-su-clave@example.com", nombre: "Equipo de Prueba" },
+  equipoEnDosPestanas: { correo: "equipo-en-dos-pestanas@example.com", nombre: "Equipo de Prueba" },
+  equipoBloqueado: { correo: "equipo-bloqueado@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-02: la que abre su negocio, sale y vuelve a entrar.
   duenaQueVuelve: { correo: "duena-que-vuelve@example.com", nombre: "Dueña de Prueba" },
   recorrido: { correo: "duena-del-recorrido@example.com", nombre: "Dueña de Prueba" },
@@ -40,6 +61,48 @@ export const PERSONAS = {
   paginas: { correo: "persona-de-las-paginas@example.com", nombre: "Persona de Prueba" },
   // R12, T83: la persona con su perfil listo que todavía no postuló; mide «Quiero postular» (herramientas/medir.ts).
   personaQueMide: { correo: "persona-que-mide@example.com", nombre: "Persona Mide" },
+  // R36, T12: quien va de una página con portada a otra (portada.e2e.ts).
+  portada: { correo: "persona-de-la-portada@example.com", nombre: "Persona de Prueba" },
+  // R36, T12: quienes registran su negocio (registre-su-negocio.e2e.ts); dos usan el mismo RUC, a una se le
+  // cae la conexión con el formulario abierto, a otra le vence la sesión, a otra se le pierde la respuesta y a
+  // otra se le demora la base.
+  registroConTeclado: { correo: "duena-con-teclado@example.com", nombre: "Dueña de Prueba" },
+  registroPrimero: { correo: "duena-que-llego-primero@example.com", nombre: "Dueña de Prueba" },
+  registroRepetido: { correo: "duena-del-ruc-repetido@example.com", nombre: "Dueña de Prueba" },
+  registroOtraVez: { correo: "duena-que-abre-otra-vez@example.com", nombre: "Dueña de Prueba" },
+  registroSesionVencida: { correo: "duena-sin-sesion@example.com", nombre: "Dueña de Prueba" },
+  registroSinRespuesta: { correo: "duena-sin-respuesta@example.com", nombre: "Dueña de Prueba" },
+  registroConDemora: { correo: "duena-con-la-base-lenta@example.com", nombre: "Dueña de Prueba" },
+  registroEnElTelefono: { correo: "duena-en-el-telefono@example.com", nombre: "Dueña de Prueba" },
+  registroVistaPrevia: { correo: "duena-de-la-vista@example.com", nombre: "Dueña de Prueba" },
+  registroConVersionVieja: {
+    correo: "duena-con-version-vieja@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  registroSinConexion: { correo: "duena-sin-conexion@example.com", nombre: "Dueña de Prueba" },
+  registroMientrasBaja: { correo: "duena-mientras-baja@example.com", nombre: "Dueña de Prueba" },
+  registroDelSegundo: { correo: "duena-de-dos-negocios@example.com", nombre: "Dueña de Prueba" },
+  // La que sale a ver su señal y vuelve; la que lo dejó escrito en un navegador compartido y la que entró después; y
+  // las que abren el registro en Safari y con una conexión que se corta a la mitad.
+  registroAlVolver: {
+    correo: "duena-que-vuelve-a-la-pestana@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  // La que, tras perder la respuesta, registra con otro RUC y vuelve a la pestaña con ese envío en camino.
+  registroConOtroRuc: { correo: "duena-con-otro-ruc@example.com", nombre: "Dueña de Prueba" },
+  registroQueSeQuedo: { correo: "duena-que-dejo-escrito@example.com", nombre: "Dueña de Prueba" },
+  registroQueEntro: {
+    correo: "duena-que-entro-despues@example.com",
+    nombre: "Otra Dueña de Prueba",
+  },
+  // Lo mismo, y la primera vuelve sin tocar el botón.
+  registroQueVolvio: { correo: "duena-que-volvio@example.com", nombre: "Dueña de Prueba" },
+  registroQueLlego: {
+    correo: "duena-que-llego-despues@example.com",
+    nombre: "Otra Dueña de Prueba",
+  },
+  registroEnSafari: { correo: "duena-en-safari@example.com", nombre: "Dueña de Prueba" },
+  registroAMedias: { correo: "duena-con-la-red-a-medias@example.com", nombre: "Dueña de Prueba" },
   // R12, T57: Mi perfil con el diseño de la maqueta.
   perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
@@ -227,6 +290,11 @@ export const PERSONAS = {
     nombre: "Persona del Marco",
   },
   personaTeclado: { correo: "persona-del-teclado@example.com", nombre: "Persona del Marco" },
+  letraGrandeMarco: {
+    correo: "persona-con-letra-grande@example.com",
+    nombre: "Persona del Marco",
+  },
+  duenaLetraGrande: { correo: "duena-con-letra-grande@example.com", nombre: "Dueña del Marco" },
   duenaMarco: { correo: "duena-del-marco@example.com", nombre: "Dueña del Marco" },
   duenaQueInvita: { correo: "duena-que-invita-en-el-marco@example.com", nombre: "Dueña del Marco" },
   duenaDosLados: { correo: "duena-con-los-dos-lados@example.com", nombre: "Dueña del Marco" },
@@ -300,6 +368,12 @@ export const PERSONAS = {
   },
   // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
   cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
+  // RF-TAL-16: la dueña que se olvida, pierde la respuesta y vuelve a pedirlo (cuenta.e2e.ts).
+  duenaQueSeOlvida: { correo: "duena-que-se-olvida@example.com", nombre: "Dueña de Prueba" },
+  quienConfirmaOlvidar: { correo: "quien-confirma-olvidar@example.com", nombre: "Ana de Prueba" },
+  quienEntroDespues: { correo: "quien-entro-despues@example.com", nombre: "Beto de Prueba" },
+  // R36: a quien una página se le cae y la vuelve a pedir (pagina-abierta.e2e.ts).
+  paginaQueCae: { correo: "persona-de-cuenta-caida@example.com", nombre: "Persona de Prueba" },
   // R35, RF-TAL-43: las que eligen cómo se ve Talento (apariencia.e2e.ts). Cada caso entra con la suya.
   aparienciaElige: { correo: "persona-que-elige-oscuro@example.com", nombre: "Persona de Prueba" },
   aparienciaDispositivo: {
@@ -343,4 +417,18 @@ export const PERSONAS = {
   proximaAtras: { correo: "persona-proxima-de-atras@example.com", nombre: "Persona Proxima" },
   noSigueAtras: { correo: "persona-no-sigue-de-atras@example.com", nombre: "Persona No Sigue" },
   retiradaAtras: { correo: "persona-retirada-de-atras@example.com", nombre: "Persona Retirada" },
+  // R36, T10: el escenario otra vez, para el armado de las cinco pantallas (cinco-pantallas.e2e.ts).
+  duenaCinco: { correo: "duena-de-las-cinco@example.com", nombre: "Dueña de Prueba" },
+  equipoCinco: { correo: "equipo-de-las-cinco@example.com", nombre: "Equipo de Prueba" },
+  enviadaCinco: { correo: "persona-enviada-de-las-cinco@example.com", nombre: "Persona Enviada" },
+  interesaCinco: {
+    correo: "persona-interesa-de-las-cinco@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaCinco: { correo: "persona-proxima-de-las-cinco@example.com", nombre: "Persona Proxima" },
+  noSigueCinco: { correo: "persona-no-sigue-de-las-cinco@example.com", nombre: "Persona No Sigue" },
+  retiradaCinco: {
+    correo: "persona-retirada-de-las-cinco@example.com",
+    nombre: "Persona Retirada",
+  },
 } as const;

@@ -3,6 +3,7 @@
 // Quien ya entró no necesita el botón de Google: va a su cuenta, desde donde abre su negocio.
 import { texto } from "@coddvisor/textos";
 import { createRoute } from "@tanstack/react-router";
+import { useDelMarco } from "../cuenta-que-mira.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { EntradaConGoogle } from "../piezas/entrada-con-google.tsx";
 import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
@@ -12,7 +13,7 @@ import { raiz } from "./raiz.tsx";
 
 function ParaNegocios() {
   // Si entró ya lo leyó el marco (raiz.tsx): no se pregunta otra vez.
-  const conCuenta = raiz.useLoaderData().quien.entro;
+  const conCuenta = useDelMarco()?.quien.entro === true;
   const { error } = paraNegocios.useSearch();
   return (
     <TarjetaDeEntrada lado="negocio" yaEntro={conCuenta}>

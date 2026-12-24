@@ -239,7 +239,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
 `empleo.exigir_terminos` nace sin que nadie la llame. Pasa por
 `/revision-adversaria`, `revisor-concurrencia` y `revisor-estados-imposibles`.
 
-- [ ] T16 La prueba que falla de los estados imposibles:
+- [x] T16 La prueba que falla de los estados imposibles:
   `paquetes/base/pruebas/terminos-estados-imposibles.test.ts`. Cubre una
   versión 1 que no es de fondo; una versión nueva que rige antes que una
   anterior de su serie; cambiar una versión después de nacer (su fecha, su
@@ -248,8 +248,8 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   anterior a la fecha desde la que rige su versión; una aceptación sin cuenta
   que no está olvidada; y dos aceptaciones de la misma cuenta o del mismo
   negocio para la misma versión. Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque las tablas no existen.
-- [ ] T17 `empleo.terminos_version` (fila 4), en una migración de Talento. Es
+  Hecho cuando: la prueba falla porque las tablas no existen. (hecha por FA, 2026-12-23)
+- [x] T17 `empleo.terminos_version` (fila 4), en una migración de Talento. Es
   de clase `catalogo`, como `empleo.consentimiento_version`, y guarda parte,
   país, número, desde cuándo rige, si es de fondo y la huella. Lleva la regla
   «la versión 1 de cada parte y país es de fondo»; un disparador al insertar,
@@ -258,8 +258,8 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   `control.olvido`, que no deja cambiar una versión salvo su `estado`. Nace
   vacía: la siembra llega con los textos (T99). Necesita: T16.
   Cumple: RF-TAL-34.
-  Hecho cuando: los casos de versiones de T16 pasan.
-- [ ] T18 Las aceptaciones (fila 5): `empleo.terminos_aceptados`, de clase
+  Hecho cuando: los casos de versiones de T16 pasan. (hecha por FA, 2026-12-23)
+- [x] T18 Las aceptaciones (fila 5): `empleo.terminos_aceptados`, de clase
   `persona` (la cuenta en vez del negocio, clave `(id)`, sellos sin
   `creado_por`), guarda versión, cuándo y `olvidado_en`;
   `empleo.terminos_aceptados_por_negocio`, un libro, guarda negocio, versión
@@ -269,8 +269,8 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   una regla exige que se aceptó cuando la versión ya regía. Necesita: T17.
   Cumple: RF-TAL-34.
   Hecho cuando: `terminos-estados-imposibles.test.ts` pasa y sus columnas
-  marcadas están en el inventario.
-- [ ] T19 La prueba que falla de aceptar:
+  marcadas están en el inventario. (hecha por FA, 2026-12-23)
+- [x] T19 La prueba que falla de aceptar:
   `paquetes/base/pruebas/terminos.test.ts`. Aceptar una versión que no rige
   se rechaza. Aceptar dos veces, con el mismo `op_id` o con otro, deja una
   fila y responde la misma aceptación. El mismo `op_id`, repetido después de
@@ -278,8 +278,8 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   rechazo. Un integrante sin `talento.publicar_avisos` no acepta por el
   negocio. Queda quién aceptó, en `creado_por`. Necesita: T18.
   Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque las puertas no existen.
-- [ ] T20 `empleo.aceptar_terminos_de_persona(op_id, pais, numero)` (fila 6):
+  Hecho cuando: la prueba falla porque las puertas no existen. (hecha por FA, 2026-12-23)
+- [x] T20 `empleo.aceptar_terminos_de_persona(op_id, pais, numero)` (fila 6):
   empieza con `empleo.trabar_persona_viva`, como postular (CV058 si la
   olvidaron mientras esperaba); busca el `op_id` antes de revisar si la
   versión rige; y acepta solo la versión que rige de la parte de la persona.
@@ -288,27 +288,27 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   con el molde de `escribir-y-olvidar-a-la-vez.test.ts`, en la imagen
   `supabase/postgres` 17. Necesita: T19. Cumple: RF-TAL-34.
   Hecho cuando: los casos de la persona de T19 y la carrera pasan: ninguna
-  aceptación queda activa con la cuenta de una persona olvidada.
-- [ ] T21 `empleo.aceptar_terminos_del_negocio(op_id, pais, numero)` (fila 6),
+  aceptación queda activa con la cuenta de una persona olvidada. (hecha por FA, 2026-12-23)
+- [x] T21 `empleo.aceptar_terminos_del_negocio(op_id, pais, numero)` (fila 6),
   que pide `talento.publicar_avisos` (decisión 9) y busca el `op_id` antes de
   revisar si la versión rige. Necesita: T19. Cumple: RF-TAL-34.
-  Hecho cuando: los casos del negocio de T19 pasan.
-- [ ] T22 La carrera
+  Hecho cuando: los casos del negocio de T19 pasan. (hecha por FA, 2026-12-23)
+- [x] T22 La carrera
   `aplicaciones/servidor/pruebas/carreras/aceptar-terminos-a-la-vez.test.ts`:
   dos integrantes aceptan a la vez por el negocio, y la misma persona acepta
   dos veces a la vez, en la imagen `supabase/postgres` 17. Necesita: T21.
   Cumple: RF-TAL-34.
   Hecho cuando: la prueba pasa, queda una sola fila en cada caso, y las dos
-  respuestas son 200 y nombran la misma aceptación (no un 23505 ni un 500).
-- [ ] T23 Olvidar las aceptaciones (fila 8). El caso va primero en
+  respuestas son 200 y nombran la misma aceptación (no un 23505 ni un 500). (hecha por FA, 2026-12-23)
+- [x] T23 Olvidar las aceptaciones (fila 8). El caso va primero en
   `olvidar.test.ts`: `empleo.olvidar_persona_de` vacía la cuenta en sus
   aceptaciones, pone `olvidado_en` y las deja `eliminado`. Si R27 ya redefinió
   `empleo.olvidar_persona_de`, se parte de su cuerpo. Necesita: T18.
   Cumple: RF-TAL-34, RF-TAL-16.
   Hecho cuando: el caso nuevo pasa, y `olvidar-ninguna-columna.test.ts`,
   `salida-olvidar.test.ts` y `olvidar-integrantes-y-equipo.test.ts` pasan sin
-  cambios.
-- [ ] T24 El freno como función, sin que nadie la llame todavía (fila 7):
+  cambios. (hecha por FA, 2026-12-23)
+- [x] T24 El freno como función, sin que nadie la llame todavía (fila 7):
   `empleo.exigir_terminos(parte, pais)` y su código CV nuevo, con la versión
   vigente en el detalle. Exige una aceptación igual o posterior a la última
   versión de fondo que ya rige, de la propia parte, y lee la hora dentro de la
@@ -321,25 +321,25 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   fondo; con un cambio de fondo solo en la parte del negocio, la parte de la
   persona no lo pide y la del negocio sí. Postular y publicar la llaman en T101
   y T102. Necesita: T18. Cumple: RF-TAL-34.
-  Hecho cuando: esos casos pasan llamando a la función.
-- [ ] T25 La prueba que falla de las rutas (fila 9):
+  Hecho cuando: esos casos pasan llamando a la función. (hecha por FA, 2026-12-23)
+- [x] T25 La prueba que falla de las rutas (fila 9):
   `aplicaciones/servidor/pruebas/terminos.test.ts`. Cubre lo que rige, en los
   catálogos públicos y con caché; la lectura privada, sin caché, de si la
   cuenta o el negocio ya aceptó; aceptar, por la persona y por el negocio; una
   respuesta tipada, 400 con un cuerpo inválido, 403 sin permiso y el mismo
   `op_id` dos veces; y el código del freno, traducido.
   Necesita: T20, T21, T24. Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque las rutas no existen.
-- [ ] T26 Los contratos en `modulos/empleo/contratos/`: `Catalogos`
+  Hecho cuando: la prueba falla porque las rutas no existen. (hecha por FA, 2026-12-23)
+- [x] T26 Los contratos en `modulos/empleo/contratos/`: `Catalogos`
   (`aviso.ts:198-210`) suma lo que rige, por parte; la lectura de si ya
   aceptó; aceptar con `op_id`. Necesita: T25. Cumple: RF-TAL-34.
-  Hecho cuando: los casos de forma de T25 (respuesta tipada y 400) pasan.
-- [ ] T27 Las rutas en `modulos/empleo/servidor/`, con la skill `ruta-de-api`.
+  Hecho cuando: los casos de forma de T25 (respuesta tipada y 400) pasan. (hecha por FA, 2026-12-23)
+- [x] T27 Las rutas en `modulos/empleo/servidor/`, con la skill `ruta-de-api`.
   Necesita: T26. Cumple: RF-TAL-34.
-  Hecho cuando: la prueba de T25 pasa, salvo el caso del código del freno.
-- [ ] T28 El código del freno, traducido donde #588 reúne los errores.
+  Hecho cuando: la prueba de T25 pasa, salvo el caso del código del freno. (hecha por FA, 2026-12-23)
+- [x] T28 El código del freno, traducido donde #588 reúne los errores.
   Necesita: T27. Cumple: RF-TAL-34.
-  Hecho cuando: `aplicaciones/servidor/pruebas/terminos.test.ts` pasa entera.
+  Hecho cuando: `aplicaciones/servidor/pruebas/terminos.test.ts` pasa entera. (hecha por FA, 2026-12-23)
 
 ### Solicitud 3: el local olvidado (filas 20, 28 a 32, 34 y 35)
 
@@ -1175,17 +1175,19 @@ porque enciende el freno en postular y publicar.
   van primero en `marco-en-todas-las-rutas.e2e.ts` y en
   `paginas-legales.e2e.ts`. Necesita: T97. Cumple: RF-TAL-34.
   Hecho cuando: las dos pruebas pasan.
-- [ ] T105 El consentimiento del abogado como versión 2 (fila 11): una fila
-  nueva de `empleo.consentimiento_version`, su clave en `talento.json` y su
-  huella en `paquetes/textos/pruebas/consentimientos-congelados.ts`. La
-  versión 1 no cambia. El caso va primero en
-  `paquetes/base/pruebas/postular.test.ts`: con la versión 2 vigente, una
-  postulación nueva la guarda, y las hechas con la 1 siguen diciendo la 1.
+- [ ] T105 El consentimiento del abogado como versión 3 (fila 11; era la 2, que
+  desde el 23-dic-2026 es la de R45): una fila nueva de
+  `empleo.consentimiento_version`, su clave en `talento.json` y su huella en
+  `paquetes/textos/pruebas/consentimientos-congelados.ts`. La 1 y la 2 no
+  cambian, y la fila dice si incluye lo del perfil a toques, como la 2. El caso
+  va primero en `paquetes/base/pruebas/postular.test.ts`: con la versión 3
+  vigente, una postulación nueva la guarda, y las hechas con la 1 o la 2 siguen
+  diciendo la suya.
   Necesita: T96. Cumple: RF-TAL-08, RF-TAL-34.
   Hecho cuando: el caso pasa, y `consentimiento-en-la-base.test.ts` (de #616)
   y `paquetes/textos/pruebas/consentimiento-congelado.test.ts` pasan con la
-  versión 2.
-- [ ] T106 La pantalla de postular dice la versión 2, con su caso primero en
+  versión 3.
+- [ ] T106 La pantalla de postular dice la versión 3, con su caso primero en
   `aceptar-terminos.e2e.ts`. Necesita: T92, T105. Cumple: RF-TAL-08.
   Hecho cuando: el caso pasa.
 - [ ] T107 El plazo de aviso previo de un cambio de fondo, como un dato con
@@ -1208,7 +1210,8 @@ decisiones 13, 17 y 25 están tomadas. Sus tareas siguen a las de esta lista.
   además las pausas a lo que una restauración vuelve a aplicar, como esta
   entrega hace con las bajas de integrantes y los roles del equipo cerrados
   (decisión 25): su propio tipo en la lista y en `control.acceso_retirado`,
-  o lo que esa parte decida con su porqué. Quien la aprueba pone al día la
+  o lo que esa parte decida con su porqué. El flujo que abre se niega con la
+  regla de R50 puesta (RF-TAL-33). Quien la aprueba pone al día la
   única línea «Aprobó:» del plan con sus iniciales y la fecha nueva; no se
   suma una segunda. Cumple: RF-TAL-01, RF-TAL-28, RF-TAL-33, RF-TAL-35.
   Hecho cuando: la segunda parte está en `main`, la línea «Aprobó:» del plan

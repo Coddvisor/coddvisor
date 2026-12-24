@@ -6,6 +6,18 @@ Fecha: 2026-12-23
 Van en cuatro solicitudes de código, en este orden. Cada tarea empieza por su
 prueba, que falla.
 
+**Lo que toca `.github/workflows/` va en su propia solicitud,** porque la revisión
+«Plan antes del código» no deja unirlo con código: T19 después de la solicitud 1; el
+número de tareas del reloj, que hoy el ensayo tiene escrito, antes de T27; y los dos
+valores de Resend de T33. (Cambio del 23-dic-2026, al planear «Estrenar el segundo
+paso».)
+
+**Lo que R49 pide a esta ronda** (nota del 23-dic-2026, al planear
+`../r49-que-puede-cada-rol/`): su historial anotará también el cambio de un permiso, que
+es de un rol y no de una persona. Por eso, en T2 «a quién» puede ir vacío, y en T12, T29 y
+T39 el tipo de cambio no se cierra a los de hoy. En T38, más adelante, quien tenga el
+permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, nada cambia.
+
 ## Solicitud 1: la base y el primer administrador
 
 - [ ] T1 Lo que existe en las dos bases: el origen `panel`, sus dos columnas,
@@ -70,7 +82,7 @@ prueba, que falla.
   Cumple: RF-TAL-06. Hecho cuando: el ensayo pasa dos veces en la imagen de
   Supabase.
 - [ ] T20 La página `identidad.md` y la revisión adversaria de la base. Necesita:
-  T13, T17, T19. Cumple: RF-TAL-52. Hecho cuando: cada hallazgo que se reproduce
+  T13, T17, T18. Cumple: RF-TAL-52. Hecho cuando: cada hallazgo que se reproduce
   tiene su prueba y su arreglo.
 
 ## Solicitud 2: el correo y las rutas
@@ -147,7 +159,8 @@ prueba, que falla.
 
 ## Solicitud 4: encender
 
-Espera la primera entrega de «Estrenar el segundo paso» en `main`.
+Espera las solicitudes 1 a 5 de «Estrenar el segundo paso» en `main`
+(`../../../funciones/2026-12-23-estrenar-el-segundo-paso/tareas.md`, T1 a T48).
 
 - [ ] T44 El recorrido entero, que falla: invita, acepta, no ve nada, otra persona
   confirma y aprueba un aviso; también con el correo apagado. Necesita: T43.

@@ -17,17 +17,56 @@ export interface EnrutadorQueSeSigue {
   ): () => void;
 }
 
-/** Sigue las páginas que se pintan. Devuelve cómo dejar de seguir. */
-export function seguirLaPagina(router: EnrutadorQueSeSigue): () => void {
+/** Lleva el foco al título de la página. Lo que la página ya enfocó, o un diálogo abierto, mandan. */
+function enfocarElTitulo(): void {
+  const contenido = document.getElementById("contenido");
+  if (!contenido || contenido.contains(document.activeElement)) return;
+  if (document.querySelector("dialog[open]")) return;
+  const titulo = contenido.querySelector<HTMLElement>("h1");
+  titulo?.setAttribute("tabindex", "-1");
+  (titulo ?? contenido).focus({ preventScroll: true });
+}
+
+/**
+ * Si lo que tenía el foco se fue (la página cayó en error, o volvió al reintentar), sigue desde el título y no
+ * desde el principio. Quien todavía no tocó nada no perdió ninguno.
+ */
+export function recuperarElFoco(): void {
+  if (document.activeElement === document.body && navigator.userActivation?.hasBeenActive)
+    enfocarElTitulo();
+}
+
+/**
+ * Sigue las páginas que se pintan. Devuelve cómo dejar de seguir. `falta` dice si la página, ya abierta, todavía
+ * espera algo para mostrar su título (la cuenta, en raiz.tsx): se nombra, y toma el foco, cuando llega.
+ */
+export function seguirLaPagina(
+  router: EnrutadorQueSeSigue,
+  falta: () => Promise<unknown> | null = () => null,
+): () => void {
   const marca = texto("talento.marco.nombre");
   const deLaPuerta = document.title === marca ? null : document.title;
   let primera: string | null = null;
   let anterior: string | null = null;
+  let abiertas = 0;
   return router.subscribe("onRendered", ({ toLocation: { pathname } }) => {
     primera ??= pathname;
-    const contenido = document.getElementById("contenido");
-    const titulo = contenido?.querySelector<HTMLElement>("h1") ?? null;
-    const nombre = titulo?.textContent?.trim();
+    const cambio = anterior !== null && anterior !== pathname;
+    anterior = pathname;
+    abiertas += 1;
+    const esta = abiertas;
+    const pendiente = falta();
+    if (!pendiente) return alMostrarse(pathname, cambio);
+    // Al llegar, React la pinta antes de este turno. Si la persona ya está en otra, no se la pisa.
+    void pendiente.then(() =>
+      setTimeout(() => {
+        if (esta === abiertas) alMostrarse(pathname, cambio);
+      }),
+    );
+  });
+
+  function alMostrarse(pathname: string, cambio: boolean) {
+    const nombre = document.getElementById("contenido")?.querySelector("h1")?.textContent?.trim();
     if (deLaPuerta !== null && pathname === primera) document.title = deLaPuerta;
     else if (pathname === "/" || !nombre) document.title = marca;
     // «Entre a Coddvisor Talento» ya la dice.
@@ -36,12 +75,6 @@ export function seguirLaPagina(router: EnrutadorQueSeSigue): () => void {
         ? nombre
         : texto("talento.enlace.pestana", { nombre, marca });
 
-    const cambio = anterior !== null && anterior !== pathname;
-    anterior = pathname;
-    // Lo que la página ya enfocó, o un diálogo abierto, mandan.
-    if (!cambio || !contenido || contenido.contains(document.activeElement)) return;
-    if (document.querySelector("dialog[open]")) return;
-    titulo?.setAttribute("tabindex", "-1");
-    (titulo ?? contenido).focus({ preventScroll: true });
-  });
+    if (cambio) enfocarElTitulo();
+  }
 }

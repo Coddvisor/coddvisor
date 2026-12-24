@@ -93,5 +93,21 @@
   "20270113090000_lo_que_espera_al_negocio.sql": "19e5c997df49d40bfeb8c313cd780bd3bff5eab391f094e690e90f3330eb5712",
   "20270113100000_mis_postulaciones_a_tiempo.sql": "2d9a470f01737761175d386453441342013e2bab7e84f18f2744ebf8d257647e",
   "20270114090000_contacto_para_responder.sql": "23919a15c6008ca44a742427d613fb5dc4466557d9c1b3913bb2d3593882df88",
-  "20270114100000_escribirle_a_coddvisor.sql": "3a76185a1f2e5ec5e27f507be0c0dea7e1718ed1e8c4c78faf69890277c335d7"
+  "20270114100000_escribirle_a_coddvisor.sql": "3a76185a1f2e5ec5e27f507be0c0dea7e1718ed1e8c4c78faf69890277c335d7",
+  "20270115090000_versiones_de_los_terminos.sql": "ddf27fc39e40290be772d80ef08855e185ff890271bb73244bc27e1f46df7529",
+  "20270115100000_quien_acepto_los_terminos.sql": "429846d763e54f047fd696a0a017f31c09e548b87167fb8ba923ed80583b78d7",
+  "20270115110000_la_persona_acepta_los_terminos.sql": "0067a643093d0111d3a96f53aa0a41e6f96c516d72b39d7f64796a8adc869bb5",
+  "20270115120000_el_negocio_acepta_los_terminos.sql": "a37bde7c22e1026a1b6337a03604602395e2f96be03fb51539d10cc9a3eb63d5",
+  "20270115130000_olvidar_lo_aceptado.sql": "77610cb54f27f8d7cf6d4b029d49023f6f0f2db4f41c20563dfe0b5acad5e5d0",
+  "20270115140000_el_freno_de_los_terminos.sql": "797e0b9bc922669162b78a059fc8190c764eadf7275c9aa2880f3769c617d7a7",
+  "20270115150000_leer_si_ya_acepto.sql": "a0d1d0d8e22b67fc4cbb6ddbac3f4ceddc5eb41d67ec2b273ebde21a1ac76f3d",
+  "20270116090000_lo_que_ve_el_negocio.sql": "16a6f1ca1f84d9be7c5307bb46340da0c0e439a4afbe3d06ae1be844457ff369",
+  "20270117090000_etapa_de_postulacion.sql": "3b02e603dbd32417e4a68ceb22a0135adaacc0eb5b9b65fcef13795eceb8d4cc",
+  "20270117093000_la_lista_dice_la_etapa.sql": "3d8b10f88bbb8a3cebf2820ebad78f1c7c9470c19ee7eb614ca7d4b3eb450026",
+  "20270117100000_postulantes_por_etapa.sql": "0ea3d1bd400387aaf67823f05fa16f810e619b0d4a434bba18d84127750e8293",
+  "20270117103000_seguimiento_con_sus_respuestas.sql": "dbdede4f2584800ebbd30db4d4fe17f65fd9e9c345c975a1c41a36f150a0be13",
+  "20270117110000_lo_olvidado_no_vuelve_con_un_reintento.sql": "bed17202eb1ec3936f5c3f417e4ae0e47557961aca61f0c439664c70e78f1f8e",
+  "20270117120000_quien_abre_sin_negocio.sql": "d3022411d0aaef8cf27b38393b7a21f0f2baed84993b0ee2ba6fdffc87524d71",
+  "20270117130000_olvidar_repetido_no_borra_lo_nuevo.sql": "ef0b2f8fb0265ab881bb264a1430896534c1c3ea50a55a10d3034014467293b5",
+  "20270117140000_el_reporte_contado_recuerda_su_pedido.sql": "5e93a43461ffed61ca0f28d12aa7672cc718262860b02ff86692e2286d4cc8fe"
 }

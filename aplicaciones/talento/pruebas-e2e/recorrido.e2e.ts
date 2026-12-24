@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
+import { yaCargo } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import {
   ponerModo,
@@ -229,7 +230,7 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
   };
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await yaCargo(page);
   await revisar("inicio");
 
   await page.goto("/entrar");
@@ -298,7 +299,7 @@ test("RF-TAL-02: si su negocio no se puede leer, la cuenta lo dice y no ofrece r
   await revisarMarco(page);
 });
 
-test("RF-TAL-02: sin internet, el formulario dice que no se registró y conserva lo escrito", async ({
+test("RF-TAL-02: sin internet, el formulario dice que no recibió respuesta y conserva lo escrito", async ({
   page,
   context,
 }) => {

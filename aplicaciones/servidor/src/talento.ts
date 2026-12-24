@@ -41,14 +41,28 @@ export const LIBRES_DE_TALENTO: readonly Ruta[] = [
 ];
 
 /**
- * Lo de quien busca trabajo: su perfil, postular, sus postulaciones, sus
- * entrevistas y olvidarse. No es de ningún negocio y en Talento no se compara
- * nada, tampoco quién es: quien busca trabajo no nota ningún cambio.
+ * Lo de quien busca trabajo: su perfil, sus términos, postular, sus
+ * postulaciones y sus entrevistas. No es de ningún negocio y en
+ * Talento no se compara nada, tampoco quién es: quien busca trabajo no nota
+ * ningún cambio. Los términos del negocio (/api/talento/negocio/terminos) sí se
+ * comparan.
  */
 export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
   { camino: /^\/api\/talento\/perfil$/ },
+  { camino: /^\/api\/talento\/terminos(\/aceptar)?$/ },
   { metodo: "POST", camino: /^\/api\/talento\/postulaciones$/ },
   { camino: /^\/api\/talento\/mis-postulaciones(\/|$)/ },
   { metodo: "POST", camino: /^\/api\/talento\/entrevistas\// },
+];
+
+/**
+ * Lo de la persona que sí compara quién es, si la pestaña lo dice: escribirle a
+ * Coddvisor (RF-TAL-47). Con otra cuenta abierta en otra pestaña, el mensaje
+ * saldría a nombre de otra persona y el equipo le respondería a ella. Y olvidarse
+ * (RF-TAL-16): olvidaría a la otra, y eso no se deshace. No compara el negocio:
+ * también quien tiene uno escribe y se olvida como persona.
+ */
+export const DE_LA_PERSONA_CON_SU_CUENTA: readonly Ruta[] = [
+  { metodo: "POST", camino: /^\/api\/talento\/mensajes$/ },
   { metodo: "POST", camino: /^\/api\/talento\/olvidarme$/ },
 ];

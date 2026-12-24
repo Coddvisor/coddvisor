@@ -43,12 +43,20 @@ import {
   VerificarDireccion,
 } from "../contratos/equipo.ts";
 import {
+  type Escribanos,
+  EscribirACoddvisor,
+  MensajeACoddvisor,
+  MensajeRecibido,
+  MensajeRespondido,
+} from "../contratos/escribanos.ts";
+import {
   CorreccionDelIdentificador,
   CorregirIdentificador,
   IdentificadorCorregido,
 } from "../contratos/identificador.ts";
 import type { ConsultasPorPais, RevisarIdentificadorTributario } from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
+import type { ParteDeLosTerminos } from "../contratos/terminos.ts";
 import { AnotarVisita } from "../contratos/visita.ts";
 import { cabeceraDeAviso, cabeceraDeLoQueNoEsta } from "./cabecera.ts";
 import { ConId, crearContextos, cuerpo, fecha, json, problema, SIN_SESION } from "./comun.ts";
@@ -64,6 +72,8 @@ import {
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
+import { rutasDeTerminos } from "./rutas-de-terminos.ts";
+import { rutasParaPublicar } from "./rutas-para-publicar.ts";
 
 export interface DependenciasDeEmpleo {
   readonly base: BaseDeEmpleo;
@@ -135,7 +145,12 @@ async function avisoDe(tx: Transaccion, referencia: string): Promise<string | nu
 const rutaCatalogos = createRoute({
   method: "get",
   path: "/api/talento/publico/catalogos",
-  responses: { 200: json(Catalogos, "Las unidades, los oficios y los motivos del equipo") },
+  responses: {
+    200: json(
+      Catalogos,
+      "Las unidades, los oficios, los motivos, y el consentimiento y los términos que rigen",
+    ),
+  },
 });
 const rutaDistritos = createRoute({
   method: "get",
@@ -319,6 +334,47 @@ const rutaCerrar = createRoute({
     409: problema("El mismo número de operación, con otros datos"),
   },
 });
+const rutaEscribir = createRoute({
+  method: "post",
+  path: "/api/talento/mensajes",
+  request: cuerpo(EscribirACoddvisor),
+  responses: {
+    201: json(MensajeRecibido, "Recibido. Repetirlo con el mismo opId no guarda otro"),
+    400: problema("Datos inválidos, un asunto fuera de la lista, o muy corto o muy largo"),
+    403: problema("Sin sesión"),
+    409: problema("El opId se usó con otros datos, o la sesión ya es de otra persona"),
+    429: problema("Llegó a su tope del día: el detalle dice cuándo se libera"),
+    503: problema("El país no tiene su política o su zona horaria"),
+  },
+});
+
+const rutaMensaje = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/mensajes/{id}",
+  request: { params: ConId },
+  responses: {
+    200: json(MensajeACoddvisor, "El mensaje, con quién lo escribió. La lectura queda anotada"),
+    403: problema("Sin sesión"),
+    404: problema(
+      "No existe o ya se vació, o no es del equipo, sin segundo paso o no es de su rol",
+    ),
+  },
+});
+
+const rutaMensajeRespondido = createRoute({
+  method: "post",
+  path: "/api/equipo/talento/mensajes/{id}/respondido",
+  request: { params: ConId },
+  responses: {
+    200: json(MensajeRespondido, "Marcado como respondido. Queda anotado y no se deshace"),
+    403: problema("Sin sesión"),
+    404: problema(
+      "No existe o ya se vació, o no es del equipo, sin segundo paso o no es de su rol",
+    ),
+    409: problema("Otra persona del equipo ya lo respondió"),
+  },
+});
+
 const rutaCola = createRoute({
   method: "get",
   path: "/api/equipo/talento/revisiones",
@@ -422,6 +478,18 @@ const CLAVES_DEL_RUC = {
   "talento.errores.no_encontrado": "talento.errores.sin_negocio_abierto",
 };
 const PEDIDO_INVALIDO: Fallo = { status: 400, clave: "talento.errores.datos_invalidos" };
+/** Los fallos de escribirle a Coddvisor, con sus palabras y no las de publicar o postular. */
+const CLAVES_DE_ESCRIBIR = {
+  "talento.errores.publicar_no_disponible": "talento.errores.escribir_no_disponible",
+  "talento.errores.postular_no_disponible": "talento.errores.escribir_no_disponible",
+};
+
+/** Los de un mensaje en manos del equipo, que no es un caso ni un aviso. */
+const CLAVES_DEL_MENSAJE = {
+  "talento.errores.no_encontrado": "talento.errores.mensaje_no_encontrado",
+  "talento.errores.caso_resuelto": "talento.errores.mensaje_ya_respondido",
+};
+
 /** Sin el dato con fecha del país (CV040), el panel no habla de publicar: dice que falta el país. */
 const CLAVES_DEL_PANEL = {
   "talento.errores.publicar_no_disponible": "talento.errores.panel_sin_pais",
@@ -545,6 +613,54 @@ export function leerCursor(cursor: string): { publicadoEn: string; id: string } 
   return { publicadoEn, id };
 }
 
+/**
+ * El largo que rige hoy para escribirle a Coddvisor (RF-TAL-47), por país: el
+ * de cada uno, y lo que no tenga, el de todo país (la fila sin país).
+ */
+async function largosDelMensaje(tx: Transaccion): Promise<Escribanos["largos"]> {
+  return tx.consultar<Escribanos["largos"][number]>(
+    `with rige as (
+       select distinct on (p.pais_codigo, p.clave) p.pais_codigo as pais, p.clave, p.valor
+         from empleo.politica p
+        where p.clave in ('talento.letras_minimas_del_mensaje', 'talento.letras_maximas_del_mensaje')
+          and p.estado = 'activo' and p.vigente_desde <= (pg_catalog.now() at time zone 'UTC')::date
+        order by p.pais_codigo, p.clave, p.vigente_desde desc),
+     de_cada_uno as (
+       select x.pais,
+              (select r.valor from rige r where r.clave = 'talento.letras_minimas_del_mensaje'
+                  and (r.pais = x.pais or r.pais is null) order by r.pais is null limit 1) as minimo,
+              (select r.valor from rige r where r.clave = 'talento.letras_maximas_del_mensaje'
+                  and (r.pais = x.pais or r.pais is null) order by r.pais is null limit 1) as maximo
+         from (select distinct r.pais from rige r) x)
+     select pais, minimo, maximo from de_cada_uno
+      where minimo is not null and maximo is not null order by pais nulls first`,
+  );
+}
+
+/** Espacios y letras que no se ven: la base no las cuenta para el mínimo (empleo.escribir_a_coddvisor). */
+const NO_SE_VEN =
+  /[\s\p{Cc}\p{Cf}\u115f\u1160\u2800\u3164\uffa0]|\p{Variation_Selector}|\u034f|\u17b4|\u17b5/gu;
+
+/** Si un mensaje que la base rechazó es muy corto o muy largo, y cuánto pide la política; si no fue por eso, null. */
+function falloDelLargo(texto: string, pais: string, largos: Escribanos["largos"]): Fallo | null {
+  const largo = largos.find((l) => l.pais === pais) ?? largos.find((l) => l.pais === null);
+  if (!largo) return null;
+  const letras = (t: string) => [...t].length;
+  if (letras(texto.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "")) > largo.maximo)
+    return {
+      status: 400,
+      clave: "talento.errores.mensaje_largo",
+      detalle: [String(largo.maximo)],
+    };
+  if (letras(texto.replace(NO_SE_VEN, "")) < largo.minimo)
+    return {
+      status: 400,
+      clave: "talento.errores.mensaje_corto",
+      detalle: [String(largo.minimo)],
+    };
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Las rutas.
 // ---------------------------------------------------------------------------
@@ -559,7 +675,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   const borde = d.segundosEnElBorde ?? 60;
   const publico = { "cache-control": `public, max-age=${borde}, s-maxage=${borde}` } as const;
 
-  const { conNegocio, conEquipo } = crearContextos(d);
+  const { conNegocio, conEquipo, conPersona } = crearContextos(d);
   const freno = d.frenoDeReportes;
   /** Lo que responde reportar no va a la caché, aunque viva bajo /publico. */
   const sinCache = (r: Response): Response => {
@@ -578,6 +694,10 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         oficios: await leer("empleo.oficio"),
         motivosDelEquipo: await leer("empleo.motivo_del_equipo"),
         motivosDeReporte: await leer("empleo.motivo_de_reporte"),
+        escribanos: {
+          asuntos: await leer("empleo.asunto_de_mensaje"),
+          largos: await largosDelMensaje(tx),
+        },
         motivosDeRespuesta: await tx.consultar<{
           codigo: string;
           clave: string;
@@ -593,6 +713,20 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
                 where estado = 'activo' and vigente_desde <= now() order by numero desc limit 1`,
             )
           )[0] ?? null,
+        // La que rige en cada parte y país (RF-TAL-34): la misma que elige
+        // empleo.version_de_los_terminos, que la aplicación no ejecuta.
+        terminos: (
+          await tx.consultar<{
+            parte: ParteDeLosTerminos;
+            pais: string;
+            numero: number;
+            vigenteDesde: Date | string;
+          }>(
+            `select distinct on (parte, pais_codigo) parte, pais_codigo as pais, numero, vigente_desde as "vigenteDesde"
+               from empleo.terminos_version where estado = 'activo' and vigente_desde <= now()
+              order by parte, pais_codigo, vigente_desde desc`,
+          )
+        ).map((t) => ({ ...t, vigenteDesde: new Date(t.vigenteDesde).toISOString() })),
       };
     });
     return c.json(catalogos, 200, publico);
@@ -1140,9 +1274,65 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     return c.json(ResultadoDeCerrar.parse({ id, ...r.ok }), 200);
   });
 
-  app.openapi(rutaCola, async (c) => {
+  app.openapi(rutaEscribir, async (c) => {
+    const { opId, pais, asunto, texto } = c.req.valid("json");
+    const r = await conPersona(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ r: string }>(
+        "select empleo.escribir_a_coddvisor($1, $2, $3, $4) as r",
+        [opId, pais, asunto, texto],
+      );
+      if (f?.r !== "recibido") throw new Error("empleo.escribir_a_coddvisor no devolvió recibido");
+    });
+    if ("fallo" in r) {
+      // La base decide, y reconoce antes que nada un envío repetido. Si lo rechazó
+      // por sus datos, aquí se mira si fue el largo, para decir cuánto pide.
+      const porElLargo =
+        r.fallo.clave === "talento.errores.datos_invalidos"
+          ? falloDelLargo(texto, pais, await d.base.enTransaccion(largosDelMensaje))
+          : null;
+      return sinCache(respuesta(porElLargo ?? conOtraClave(r.fallo, CLAVES_DE_ESCRIBIR))) as never;
+    }
+    return c.json({ recibido: true as const }, 201, { "cache-control": "private, no-store" });
+  });
+
+  app.openapi(rutaMensaje, async (c) => {
+    const { id } = c.req.valid("param");
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ m: MensajeACoddvisor }>(
+        "select empleo.leer_mensaje_a_coddvisor($1) as m",
+        [id],
+      );
+      if (!f?.m) throw new Error("empleo.leer_mensaje_a_coddvisor no devolvió el mensaje");
+      return f.m;
+    });
+    if ("fallo" in r)
+      return sinCache(respuesta(conOtraClave(r.fallo, CLAVES_DEL_MENSAJE))) as never;
+    return c.json(
+      {
+        ...r.ok,
+        enviadoEn: new Date(r.ok.enviadoEn).toISOString(),
+        respondidoEn: fecha(r.ok.respondidoEn),
+      },
+      200,
+      { "cache-control": "private, no-store" },
+    );
+  });
+
+  app.openapi(rutaMensajeRespondido, async (c) => {
+    const { id } = c.req.valid("param");
     const r = await conEquipo(c.req.raw.headers, (tx) =>
-      tx.consultar<{
+      tx.consultar("select empleo.responder_mensaje_a_coddvisor($1)", [id]),
+    );
+    if ("fallo" in r)
+      return sinCache(respuesta(conOtraClave(r.fallo, CLAVES_DEL_MENSAJE))) as never;
+    return c.json({ id, situacion: "respondido" as const }, 200, {
+      "cache-control": "private, no-store",
+    });
+  });
+
+  app.openapi(rutaCola, async (c) => {
+    const r = await conEquipo(c.req.raw.headers, async (tx) => ({
+      casos: await tx.consultar<{
         revision_id: string;
         motivo_de_entrada: string;
         puesto: string;
@@ -1151,11 +1341,17 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         reportes: number;
         motivo_mas_grave: string | null;
       }>("select * from empleo.cola_del_equipo($1)", [50]),
-    );
+      // Con su propio límite: muchos mensajes no tapan los avisos que esperan.
+      mensajes: await tx.consultar<{
+        mensaje_id: string;
+        asunto: string;
+        enviado_en: Date | string;
+      }>("select * from empleo.mensajes_del_equipo($1)", [50]),
+    }));
     if ("fallo" in r) return respuesta(r.fallo) as never;
     return c.json(
       {
-        casos: r.ok.map((f) => ({
+        casos: r.ok.casos.map((f) => ({
           id: f.revision_id,
           motivoDeEntrada: f.motivo_de_entrada,
           puesto: f.puesto,
@@ -1163,6 +1359,11 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           entroEn: new Date(f.entro_en).toISOString(),
           reportes: f.reportes,
           motivoMasGrave: f.motivo_mas_grave,
+        })),
+        mensajes: r.ok.mensajes.map((m) => ({
+          id: m.mensaje_id,
+          asunto: m.asunto,
+          enviadoEn: new Date(m.enviado_en).toISOString(),
         })),
       },
       200,
@@ -1382,6 +1583,8 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   });
 
   app.route("/", rutasDePostulaciones(d));
+  app.route("/", rutasParaPublicar(d));
+  app.route("/", rutasDeTerminos(d));
   return app;
 }
 

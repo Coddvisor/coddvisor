@@ -77,3 +77,18 @@ describe("RF-TAL-17 y RF-TAL-13: retirar y bloquear tienen cada uno su texto", (
     expect(falloDeLaBase({ code })).toEqual({ status: 409, clave });
   });
 });
+
+describe("RF-TAL-34: los términos, en palabras de quien los lee", () => {
+  it("RF-TAL-34: CV193 (falta aceptar) y CV194 (ya no es la que rige) salen 409 con la versión que rige", () => {
+    expect(falloDeLaBase({ code: "CV193", detail: "2" })).toEqual({
+      status: 409,
+      clave: "talento.errores.faltan_terminos",
+      detalle: ["2"],
+    });
+    expect(falloDeLaBase({ code: "CV194", detail: "2" })).toEqual({
+      status: 409,
+      clave: "talento.errores.terminos_cambiaron",
+      detalle: ["2"],
+    });
+  });
+});

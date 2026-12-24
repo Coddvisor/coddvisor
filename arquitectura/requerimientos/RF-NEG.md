@@ -41,7 +41,8 @@ antes, la regla no decía quién del equipo, ni qué pasa con un negocio de
 Talento o con quien abre un segundo negocio.) Desde Coddvisor Talento no cambia: entrar con Google crea solo la
 cuenta, sin invitación, y el negocio nace al publicar su primer aviso
 (RF-TAL-02); si Google no responde, se dice en palabras del dueño y se deja
-reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
+reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.) A Talento se entra también
+con un código al correo, que crea solo la cuenta (RF-TAL-55; cambio del 23-dic-2026, R47).
 
 **De fábrica.** Nada: es igual en toda tienda.
 
@@ -392,7 +393,9 @@ escribe, y quien lo administra lo acepta o lo rechaza. Si lo acepta, elige el
 rol que ese sistema da: el rol del origen solo informa y no viaja. La persona
 también tiene que aceptar. Aceptar pide el segundo paso. Un acceso que se
 consiguió por un pedido no sirve para pedir accesos a un tercer sistema, sin
-excepciones. La persona da el segundo paso al aceptar si ya tiene su app. Hay
+excepciones. La persona da el segundo paso al aceptar; si no tiene su app, la
+prepara antes, en la misma pantalla, y entra cuando otra persona la confirma
+(RF-NEG-15). (Cambio del 23-dic-2026: antes la anotaba al aceptar.) Hay
 un tope de pedidos por día. Cada pedido y cada decisión quedan anotados, con
 quién y cuándo. Cada persona del equipo ve en un solo lugar a qué sistemas
 entra y con qué rol, y quien administra puede suspender todos sus accesos de
@@ -420,7 +423,7 @@ del equipo; esos números los cambia un administrador del repositorio.
   haber dado el segundo paso, entonces no se acepta.
 - Dado un pedido que el administrador del destino aceptó, cuando la persona no
   lo ha aceptado, entonces todavía no entra.
-- Dada una persona que ya usa su app de códigos, cuando acepta un pedido sin dar el código, entonces no se acepta; si no la tiene, la anota al aceptar.
+- Dada una persona que ya usa su app de códigos, cuando acepta un pedido sin dar el código, entonces no se acepta; si no la tiene, tampoco, hasta que la prepare y dé su primer código.
 - Dado un pedido que venció, cuando se pide de nuevo, entonces se acepta de inmediato como pedido nuevo.
 - Dado un pedido para una persona sin acceso en el origen, cuando se envía, entonces no se acepta.
 - Dado un pedido, cuando se elige un rol que el destino no ofrece por pedido, entonces no se acepta.
@@ -590,11 +593,15 @@ esperan nunca. El sistema y Coddvisor Talento tienen cada uno su app, con las mi
 reglas, y los avisos llegan también al correo cuando exista quien los entregue.
 (Requerimiento nuevo del 23-dic-2026, aprobado por FA ese día. Antes bastaba una
 sesión abierta para anotar la primera app, y no estaba construido cómo recuperarla.)
+En Talento, y solo hasta antes de abrirlo al público, las cifras, la lista de negocios
+y la revisión de avisos se abren sin el segundo paso (RF-TAL-06): para eso no hace falta
+una app confirmada. Con un caso abierto no se abre nada. (Cambio del 23-dic-2026, R50 de
+Talento, aprobado por FA.)
 
-**De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, con su fecha, y los
+**De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, y los
 cambia un administrador del repositorio: la prueba de quién es vale 10 minutos; la
 espera es de 48 horas; el aviso queda 7 días después; la alarma del equipo suena con el
-segundo «No fui yo» en 30 días y con un caso de 2 días sin respuesta; y lo anotado se
+segundo «No fui yo» o «Cambié o perdí mi celular» en 30 días, y con un caso de 2 días sin respuesta; y lo anotado se
 guarda 2 años.
 
 **Casos que cubre su prueba:**
@@ -620,7 +627,8 @@ guarda 2 años.
   accesos por primera vez, entonces la espera se cuenta desde ese momento y el aviso
   vuelve a salir.
 - Dada una persona nueva del equipo de Coddvisor, cuando nadie confirmó su app,
-  entonces no abre el panel aunque pasen las 48 horas, ni con una app que ya valía.
+  entonces no abre lo que pide el código aunque pasen las 48 horas, ni con una app que
+  ya valía. (R50 de Talento.)
   Nadie se confirma a sí mismo. Si antes hubo otra app, quien confirma lo lee. Con
   «No fue él», la app se quita si todavía espera, o se abre un caso si ya valía.
 - Dada una app del equipo confirmada que todavía espera, cuando intenta confirmar a
@@ -631,6 +639,8 @@ guarda 2 años.
   una invitación que ella envió, entonces no puede. Si la cuenta es del equipo, su
   panel está cerrado. Si alguien vuelve a pedirlo, no se abre otro caso ni se cierra
   ninguna sesión.
+- Dado un caso abierto en una cuenta del equipo de Talento, cuando acaba de entrar con
+  Google, entonces no abre ninguna parte del panel. (R50 de Talento.)
 - Dada una persona que administra el equipo, cuando resuelve un caso, entonces solo
   puede quitar la app o dejarla, y no puede resolver el de su propia cuenta. Para
   eso y para confirmar una app escribe un código en ese momento. Si la app de
@@ -643,7 +653,8 @@ guarda 2 años.
 - Dada una copia de respaldo que se restaura, entonces una app quitada no vuelve a
   valer.
 - Dada una app anotada antes de esta regla, entonces sigue valiendo y su aviso queda
-  7 días. Si es de una persona del equipo, el panel espera a que se la confirmen. Si
+  7 días. Si es de una persona del equipo, lo que pide el código espera a que
+  se la confirmen. Si
   nunca recibió su primer código, se quita.
 - Dada una cuenta con el código bloqueado por equivocaciones, cuando la dueña toca «No
   fui yo» o pide ayuda, entonces puede.

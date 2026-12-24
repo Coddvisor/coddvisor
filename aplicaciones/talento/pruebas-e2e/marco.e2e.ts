@@ -19,6 +19,7 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, type Perfil, perfilDe } from "./escenario.ts";
+import { yaCargo } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import { revisarReglasVisuales } from "./revisar.ts";
 
@@ -77,7 +78,7 @@ async function revisarElMenu(page: Page, caso: Caso, quien: string) {
   for (const ancho of ANCHOS) {
     await page.setViewportSize(ancho);
     await page.goto(caso.ruta);
-    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await yaCargo(page);
     const donde = `${quien} en ${caso.ruta}, a ${ancho.width}`;
     const menu = await elMenu(page, donde);
 
@@ -289,7 +290,7 @@ test("RF-TAL-19, EX-26: si la cuenta no responde, se ve el menú de la visita, c
   for (const ancho of ANCHOS) {
     await page.setViewportSize(ancho);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await yaCargo(page);
     const donde = `sin cuenta, a ${ancho.width}`;
     const lleva = await destinos(await elMenu(page, donde));
     expect(lleva, `${donde}: el menú de la visita`).toContain("/");
@@ -300,6 +301,78 @@ test("RF-TAL-19, EX-26: si la cuenta no responde, se ve el menú de la visita, c
     await expect(entrar, `${donde}: «Entrar»`).toHaveText(texto("talento.menu.entrar"));
     await expect(entrar, `${donde}: «Entrar»`).toHaveClass(/\bbg-secondary\b/);
   }
+});
+
+/**
+ * Lo que se sale, se parte o deja de leerse en la barra de abajo con la letra del navegador grande, en los anchos
+ * donde «Mis postulaciones» llegó a empujar a las otras. Con la letra de verdad de la app.
+ */
+async function faltasConLetraGrande(page: Page, rutas: readonly string[], seLeenTodas: boolean) {
+  const cdp = await page.context().newCDPSession(page);
+  const faltas: string[] = [];
+  for (const [letra, width] of [
+    [16, 320],
+    [24, 320],
+    [24, 360],
+    [28, 375],
+    [30, 390],
+    [32, 320],
+    [32, 375],
+    [32, 430],
+  ] as const) {
+    await cdp.send("Page.setFontSizes", { fontSizes: { standard: letra, fixed: letra } });
+    await page.setViewportSize({ width, height: 812 });
+    for (const ruta of rutas) {
+      await page.goto(ruta);
+      const todas = pestanas(page.getByRole("navigation"));
+      await expect(todas).toHaveCount(3);
+      const ve = await todas.evaluateAll(
+        (lista, conTodas) =>
+          lista.flatMap((p) => {
+            const nombre = p.querySelector(":scope > span");
+            const dice = nombre?.textContent ?? "";
+            const { left, right } = p.getBoundingClientRect();
+            const texto = document.createRange();
+            if (nombre) texto.selectNodeContents(nombre);
+            const lineas = new Set([...texto.getClientRects()].map((c) => Math.round(c.top))).size;
+            const seVe = (nombre?.getBoundingClientRect().width ?? 0) > 1;
+            const debeVerse = conTodas || p.getAttribute("aria-current");
+            return [
+              ...(left < -0.5 || right > innerWidth + 0.5 ? [`«${dice}» se sale`] : []),
+              ...(seVe && lineas > dice.split(" ").length ? [`«${dice}» parte su palabra`] : []),
+              ...(!seVe && debeVerse ? [`«${dice}» no dice su nombre`] : []),
+            ];
+          }),
+        seLeenTodas,
+      );
+      faltas.push(...ve.map((f) => `letra ${letra}, a ${width}, en ${ruta}: ${f}`));
+    }
+  }
+  return faltas;
+}
+
+test("RF-TAL-19, EX-18: con la letra del navegador grande, ninguna pestaña de la barra se sale ni parte su palabra", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await entrarComo(page, perfilDe(PERSONAS.letraGrandeMarco));
+  expect(await faltasConLetraGrande(page, ["/mis-postulaciones", "/cuenta"], false)).toEqual([]);
+  // El nombre que no se ve se sigue oyendo.
+  await page.setViewportSize({ width: 320, height: 812 });
+  await expect(
+    page
+      .getByRole("navigation")
+      .getByRole("link", { name: texto("talento.mis_postulaciones.titulo"), exact: true }),
+  ).toBeVisible();
+});
+
+test("RF-TAL-19, EX-18: con la letra del navegador grande, la visita y la dueña leen los tres nombres de su barra", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  expect(await faltasConLetraGrande(page, ["/", "/para-negocios", "/entrar"], true)).toEqual([]);
+  await abrirSuNegocio(page, perfilDe(PERSONAS.duenaLetraGrande), "Bodega del Marco S.A.C.");
+  expect(await faltasConLetraGrande(page, ["/avisos", "/negocio/equipo"], true)).toEqual([]);
 });
 
 test("RF-TAL-19, EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco", async ({

@@ -3,6 +3,7 @@
 /** Todas las variables CSS que trae el tema, en orden alfabético de su token. */
 export const variables = [
   "--breakpoint-desktop",
+  "--breakpoint-tabbar",
   "--breakpoint-tablet",
   "--breakpoint-wide",
   "--background",
@@ -226,6 +227,7 @@ export const variables = [
   "--size-radio",
   "--size-sidebar",
   "--size-sidebar-collapsed",
+  "--size-suggestions",
   "--size-tabbar",
   "--size-table-first",
   "--size-table-header",

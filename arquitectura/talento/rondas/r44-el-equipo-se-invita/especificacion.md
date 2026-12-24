@@ -182,7 +182,7 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
 - **RF-TAL-52** (nuevo): invitar, cambiar y quitar a quien es del equipo desde
   el panel. Entra a la ola 5, que está abierta: lo aprueba un administrador del
   repositorio y suma a la estimación de la ola.
-- **RF-TAL-06:** quien revisa sigue entrando con el segundo paso, y cada lectura
+- **RF-TAL-06:** quien revisa entra como dice esa regla (R50), y cada lectura
   queda anotada. Cambia cómo entra una persona a la lista.
 - **RF-TAL-25:** los tres roles no cambian. Cambia que la lista también se puede
   mover desde el panel.
@@ -211,7 +211,9 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
 
 - **Entrar sin la app de códigos,** o con contraseña como en el sitio. El
   segundo paso es obligatorio para el equipo (RF-TAL-06), que ve el RUC y la
-  dirección de los negocios.
+  dirección de los negocios. (Cambio del 23-dic-2026: R50 deja revisar avisos sin
+  ella hasta antes de abrir Talento. Aceptar la invitación e invitar la siguen
+  pidiendo.)
 - **Quitar o cambiar la app de códigos de otra persona.** Es de «Estrenar el
   segundo paso» (`../../../funciones/2026-12-23-estrenar-el-segundo-paso/`).
 - **Unir el equipo del sitio con el de Talento** en una sola lista. Son dos
@@ -273,7 +275,8 @@ Ninguna.
 - Al aclarar, el 23-dic-2026. No se preguntó: ya lo responde otra regla.
   - Aceptar no abre el panel por sí solo: otra persona que administra confirma la
     app, por «Estrenar el segundo paso», punto 5. Antes, esta especificación
-    decía que se entraba al aceptar.
+    decía que se entraba al aceptar. (Cambio del 23-dic-2026, R50: hasta antes de
+    abrir Talento, revisar sí se abre al aceptar, con Google.)
   - El correo y el nombre de quien no aceptó se vacían al cerrarse su
     invitación, como en «Dar acceso por invitación».
   - La pantalla es la de «Quién ve el panel» de R13, para no tener dos.
@@ -296,3 +299,8 @@ Ninguna.
   en el plan, en las tareas y en RF-TAL-52.
 - La ronda se llamó R41 y su requerimiento RF-TAL-49 por unas horas: otra
   solicitud abierta ya los usaba.
+- ¿Qué es «la primera entrega» para encender? Las cinco primeras solicitudes de su
+  plan, que cierran el hueco. Las otras dos (recuperar la app desde el panel, y los
+  plazos) llegan después. FA, 2026-12-23.
+- (Cambio del 23-dic-2026, R47.) Desde que se entre también con un código al correo,
+  la invitación al equipo se sigue aceptando solo con Google, como el panel.

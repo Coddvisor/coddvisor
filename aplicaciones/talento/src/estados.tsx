@@ -6,8 +6,8 @@
 // no llegó, y la franja vuelve a la cabecera (R36). Por eso cada uno va en una
 // Pagina con el ancho de su ruta: una página con portada pone la suya, y al fallar
 // no alcanzó a ponerla. Si ya están dentro de una, manda esa. La página cuya
-// portada no depende de lo que se pide la pone también mientras carga, en su
-// `pendingComponent`, como el inicio: así nada salta al llegar los datos.
+// portada no depende de lo que se pide la pone en una ruta aparte, sin `loader`,
+// como el inicio: se ve desde el primer momento y nada salta al llegar los datos.
 import { existe, texto } from "@coddvisor/textos";
 import {
   Anuncio,
@@ -21,9 +21,11 @@ import {
   Vacio,
 } from "@coddvisor/ui-web";
 import { useMatches, useRouter } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
+import { intentarOtraVez } from "./archivo-aparte.ts";
 import { BotonALaPagina } from "./enlaces.ts";
 import { YA_NO_TIENE_ACCESO } from "./negocio.ts";
+import { recuperarElFoco } from "./pagina-abierta.ts";
 
 /** La Pagina de la ruta donde está la persona, con su ancho. */
 function EnSuPagina({ children }: { readonly children: ReactNode }) {
@@ -44,6 +46,8 @@ export function Cargando() {
 /** El error de una página: el de su clave si llegó del servidor; si no, «algo falló». */
 export function ErrorDeLaPagina({ error }: { error: unknown }) {
   const router = useRouter();
+  // Lo que tenía el foco se fue con la página que cayó.
+  useEffect(recuperarElFoco, []);
   const clave =
     error instanceof Error && existe(error.message)
       ? error.message
@@ -64,7 +68,15 @@ export function ErrorDeLaPagina({ error }: { error: unknown }) {
     <EnSuPagina>
       <Vacio nivel={1} icono={<IconoAlerta />} titulo={texto("talento.error.titulo")}>
         <AvisoDeError>{texto(clave)}</AvisoDeError>
-        <Boton intent="secundario" ancho="completo" onClick={() => router.invalidate()}>
+        <Boton
+          intent="secundario"
+          ancho="completo"
+          // Si la página vuelve, este botón se va con el error. Con `sync` se espera a que vuelva: si lo que falló fue
+          // el archivo de la pantalla y no sus datos, sin él se buscaría el foco antes de tiempo.
+          onClick={() =>
+            intentarOtraVez(() => router.invalidate({ sync: true })).then(recuperarElFoco)
+          }
+        >
           {texto("talento.error.reintentar")}
         </Boton>
       </Vacio>

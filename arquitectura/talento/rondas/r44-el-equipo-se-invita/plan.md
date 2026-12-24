@@ -46,7 +46,9 @@ cuenta, y no podría entrar a leerlo.
    descartó: usar el pedido de acceso, que pide una cuenta; la invitación a un
    negocio, que pide un negocio; y una sola tabla con la del sistema, que lleva
    país, nota y plan. Se rompe si: «Dar acceso» llega primero. Entonces esta
-   ronda suma su columna y no crea ni la bandeja ni el paquete.
+   ronda suma su columna y no crea ni la bandeja ni el paquete. R47 («Entrar con
+   el correo y un código») también crea `paquetes/correo` si llega primero, sin
+   la bandeja: entonces T21 y T22 solo suman lo que falte.
 2. **Cada cambio cierra una fila del equipo y abre otra.** Se decidió: cambiar
    el rol o devolver el acceso abre una fila que dice de cuál viene. La fila que
    vio la pantalla sirve de versión: si ya se cerró, la segunda persona lee que
@@ -127,7 +129,7 @@ cuenta, y no podría entrar a leerlo.
 | S1 | La base y el primer administrador | Un administrador del repositorio nombra a quien administra |
 | S2 | El correo y las rutas | Nada a la vista: se prueba sola |
 | S3 | Las pantallas | La lista, el historial y corregir nombres. Quitar sirve para quien entró por un pedido: hoy todos son del piso, que no se mueve desde aquí |
-| S4 | Encender | Invitar, cambiar roles y devolver el acceso. Espera la primera entrega de «Estrenar el segundo paso» en `main` |
+| S4 | Encender | Invitar, cambiar roles y devolver el acceso. Espera las solicitudes 1 a 5 de «Estrenar el segundo paso» en `main` |
 
 ## Pruebas
 
@@ -138,7 +140,7 @@ Cada una nombra RF-TAL-52. «Base» es `paquetes/base/pruebas/`; «Servidor»,
 | Caso | Prueba |
 |---|---|
 | Invita: sale un correo y el enlace se ve una vez | Base `equipo-invitar`, Servidor `correo-del-equipo`, Web `equipo-de-coddvisor` |
-| Acepta, otra persona confirma y ve lo de su rol; antes, nada | Base `equipo-aceptar`, Servidor `equipo-encendido` (S4) |
+| Acepta, otra persona confirma y ve lo de su rol; antes, solo lo que R50 abre con Google | Base `equipo-aceptar`, Servidor `equipo-encendido` (S4) |
 | Sin la confirmación, invitar se rechaza | Base `equipo-invitar`, Servidor `equipo-personas` |
 | Vencida o cancelada no guarda el correo ni el nombre | Base `equipo-vaciar` |
 | Con otra cuenta no entra ni lee el correo | Base `equipo-aceptar`, Servidor `equipo-invitacion`, Web `invitacion-al-equipo` |
@@ -148,7 +150,7 @@ Cada una nombra RF-TAL-52. «Base» es `paquetes/base/pruebas/`; «Servidor»,
 | Corregir un nombre, también el propio | Base `equipo-administrar`, Web `equipo-de-coddvisor` |
 | Un código que falta o ya se usó | Base `equipo-invitar` y `equipo-administrar`, Servidor `equipo-personas` |
 | Quitar con el panel abierto | Servidor `equipo-personas` |
-| Devolver: el mismo rol, sin invitación, y entra cuando confirman su app | Base `equipo-administrar`, Servidor `equipo-encendido` (S4) |
+| Devolver: el mismo rol, sin invitación, y abre lo que pide el código cuando confirman su app | Base `equipo-administrar`, Servidor `equipo-encendido` (S4) |
 | Quien no tiene cuenta entra con su invitación; vencida, no | Base `equipo-aceptar`, Servidor `equipo-invitacion` |
 | Al restaurar una copia, las pendientes se cancelan | Base `equipo-vaciar` |
 | Uno mismo y el piso: la base lo impide | Base `equipo-administrar`, escribiendo directo |
