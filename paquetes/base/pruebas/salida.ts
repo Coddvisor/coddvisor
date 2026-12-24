@@ -6,15 +6,18 @@
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { assert } from "vitest";
-import { comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { comoRol, conLaEsperaDeLaApp, cuentaDePrueba } from "./apoyo.ts";
+import { appEn, conSuPrueba } from "./app-apoyo.ts";
 import {
   aceptar,
   avisoVisible,
+  conAppQueVale,
   direccionVerificada,
   type Equipo,
   enDias,
   enNegocio,
   enPersona,
+  filasDe,
   guardarPerfil,
   integrante,
   LLAVE,
@@ -90,7 +93,7 @@ export async function conPlan(db: PGlite, g: Negocio, plan = "contrata_seguido")
   );
 }
 
-/** Una sesión de la cuenta con su segundo paso dado y vigente. */
+/** Una sesión de la cuenta con su app de códigos, que ya vale, y su segundo paso dado y vigente. */
 export async function sesionConSegundoPaso(db: PGlite, cuenta: string): Promise<string> {
   const sesion = crypto.randomUUID();
   await db.query(
@@ -101,6 +104,7 @@ export async function sesionConSegundoPaso(db: PGlite, cuenta: string): Promise<
     "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
     [cuenta, sesion],
   );
+  await conAppQueVale(db, cuenta);
   return sesion;
 }
 
@@ -406,11 +410,23 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   ).rows[0]?.id as string;
   const enlaceDeA = await invitarConEnlace(db, a, pPropuesta.correo);
   const sesionDeA = await sesionConSegundoPaso(db, a.cuenta);
-  for (const cuenta of [a.cuenta, t.cuenta])
+  // El equipo, con una app pendiente: así responden anotar otra y dar su primer código.
+  const conEspera = await conLaEsperaDeLaApp(filasDe(db));
+  if (conEspera)
     await db.query(
-      "insert into control.segundo_paso (id, cuenta_id, secreto_cifrado) values (gen_random_uuid(), $1, 'secreto cifrado de prueba')",
-      [cuenta],
+      "update control.segundo_paso set estado = 'eliminado', secreto_cifrado = null, quitada_en = now(), quitada_como = 'administrador' where cuenta_id = $1 and estado = 'activo'",
+      [t.cuenta],
     );
+  await db.query(
+    "insert into control.segundo_paso (id, cuenta_id, secreto_cifrado) values (gen_random_uuid(), $1, 'secreto cifrado de prueba')",
+    [t.cuenta],
+  );
+  // Una persona con su app en espera, que puede quitar, y otra que acaba de probar quién es.
+  // Una base migrada solo hasta antes de la espera no tiene ninguna de las dos cosas.
+  const appDePersona = conEspera
+    ? await appEn(db, pConEntrevista.cuenta, "sin_fecha")
+    : crypto.randomUUID();
+  const sesionProbada = conEspera ? await conSuPrueba(db, pPropuesta.cuenta) : crypto.randomUUID();
   const opcionDeA = (await opcionDe(db, avisoA)).opcion;
   const opcionDeB = (await opcionDe(db, avisoB)).opcion;
 
@@ -457,6 +473,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     enlaceDeA.id,
     sesionDeA,
     t.sesion,
+    appDePersona,
+    sesionProbada,
     ...cobro.idsDeA.slice(-1),
     pSinLeer.cuenta,
     pConEntrevista.cuenta,
@@ -554,6 +572,7 @@ async function textosDelCamino(
     // Me interesa no lleva motivo, ni aprobar un caso.
     "empleo.responder.p_motivo": null,
     "empleo.resolver_revision.p_motivo": null,
+    "identidad.no_fui_yo.p_motivo": "no_fui_yo",
     "configuracion.derecho_del_negocio.p_clave": await uno(
       "select clave as v from configuracion.derecho where plan_codigo = $1 order by clave limit 1",
       [plan],
@@ -914,7 +933,7 @@ export function enContextoDelBarrido<T>(db: PGlite, c: Contexto, fn: () => Promi
  * conversación, y la que tiene una entrevista propuesta y la invitación de A.
  * Ninguna tiene nada con B. Son dos y no todas: cada barrido suma errores, y
  * PGlite 0.4.6 deja de responder pasados unos 12 400 errores por base
- * («ERRORDATA_STACK_SIZE exceeded»).
+ * («ERRORDATA_STACK_SIZE exceeded»). Por eso el del equipo corre en la suya.
  */
 export const personasDeA = (r: DosNegocios): string[] => [
   r.conEntrevista.p.cuenta,

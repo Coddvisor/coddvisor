@@ -258,7 +258,9 @@ function rutasDelSegundoPaso(prefijo: "/api/equipo" | "/api/cuenta", quien: stri
       responses: {
         204: { description: "El segundo paso quedó dado en esta sesión" },
         400: problema("El código no corresponde o ya se usó"),
-        429: problema("Demasiados códigos equivocados: la app de códigos está bloqueada un rato"),
+        429: problema(
+          "Demasiados códigos equivocados: la app de códigos está bloqueada un rato; si este llegó al tope, además se cerró la sesión",
+        ),
         401: problema("Sin sesión"),
         403: problema("No es del equipo de Coddvisor"),
       },
@@ -544,7 +546,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         if (conocido) return conocido;
         throw e;
       });
-    if (fallo) return respuestaDeProblema(fallo.status, fallo.clave) as never;
+    if (fallo) return respuestaDeProblema(fallo.status, fallo.clave, fallo.detalle) as never;
     await anotarNegocioActivo(c.req.raw.headers, s.token, negocioId);
     return c.json({ negocioId }, 200);
   });
@@ -674,6 +676,13 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     app.openapi(rutas.dar, async (c) => {
       const { codigo } = c.req.valid("json");
       const r = await comoPersona(c.req.raw.headers, async (tx, s) => {
+        // El candado de la app, antes de leerla: el código se revisa con la app
+        // que se anota. Sin él, otra sesión la reemplazaría entre las dos cosas y
+        // un código de la app vieja confirmaría la nueva (RF-NEG-15).
+        await tx.consultar(
+          "select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('segundo_paso|' || $1, 0))",
+          [s.cuenta],
+        );
         const app_ = await leerApp(tx);
         if (app_.situacion === "sin_anotar" || app_.secreto_cifrado === null)
           return { estado: 400 };
@@ -681,9 +690,11 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         const secreto = descifrar(app_.secreto_cifrado, d.segundoPaso.llave, s.cuenta);
         const paso = pasoDelCodigo(secreto, codigo, ahora(), Number(app_.ultimo_paso ?? 0));
         if (paso === null) {
-          // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea un rato.
+          // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea
+          // un rato y se cierra la sesión que los mandó (RF-NEG-15).
           const [b] = await tx.consultar<{ bloqueada: boolean }>(
-            `select ${puerta.equivocado}() as bloqueada`,
+            `select ${puerta.equivocado}($1) as bloqueada`,
+            [s.sesion],
           );
           return { estado: b?.bloqueada ? 429 : 400 };
         }

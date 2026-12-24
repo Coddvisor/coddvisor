@@ -7,14 +7,15 @@
 // maneje al Google falso, /__prueba/codigo (el código de un solo uso de un
 // perfil) y /__prueba/google-caido (Google deja de responder), y
 // /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor,
-// /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan, y
+// /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan,
+// /__prueba/app-que-vale, que pasa la espera de su app de códigos, y
 // /__prueba/ruc y /__prueba/ruc-caida, que cambian lo que responde la consulta
 // falsa del RUC, y /__prueba/razones-sociales, que hace la carga del día: lo
 // que en la vida real hacen el equipo, quien cobra y la SUNAT, fuera del
 // servidor.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { baseMigrada, MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
+import { baseMigrada, conLaAppQueYaVale, MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import {
   CLIENTE,
   iniciarGoogleFalso,
@@ -125,6 +126,25 @@ app.post("/__prueba/plan", async (c) => {
     await pg.exec("set role coddvisor_autenticacion");
   }
   return c.json({ correo, plan });
+});
+app.post("/__prueba/app-que-vale", async (c) => {
+  const { correo } = (await c.req.json()) as { correo: string };
+  // Solo la app de códigos de una persona inventada de la prueba: pasa su espera de 48 horas.
+  if (!PERSONAS_DE_PRUEBA.some((p) => p.correo === correo)) return c.json({}, 400);
+  await pg.exec("reset role");
+  try {
+    const { rows } = await pg.query<{ id: string }>(
+      "select id from control.cuenta where correo = $1",
+      [correo],
+    );
+    await conLaAppQueYaVale(
+      async <T>(sql: string, params: unknown[] = []) => (await pg.query<T>(sql, params)).rows,
+      rows[0]?.id ?? "",
+    );
+  } finally {
+    await pg.exec("set role coddvisor_autenticacion");
+  }
+  return c.json({ correo });
 });
 app.post("/__prueba/ruc", async (c) => {
   const { ruc, situacion } = (await c.req.json()) as { ruc: string; situacion: SituacionDelRuc };

@@ -8,6 +8,7 @@ import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import {
   avisoVisible,
+  conAppQueVale,
   type Equipo,
   enDias,
   enNegocio,
@@ -43,11 +44,13 @@ async function sesionConSegundoPaso(cuenta: string, dado = true): Promise<string
     "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
     [sesion, cuenta, resumen(sesion)],
   );
-  if (dado)
+  if (dado) {
     await db.query(
       "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
       [cuenta, sesion],
     );
+    await conAppQueVale(db, cuenta);
+  }
   return sesion;
 }
 

@@ -360,7 +360,7 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
     });
   });
 
-  it("RF-NEG-12: de los pedidos, la puerta lee solo las columnas que usa y no las de decisión (BD-14)", async () => {
+  it("RF-NEG-12: de los pedidos, la puerta lee solo las columnas que usa (BD-14)", async () => {
     const lee = async (columna: string) =>
       (
         await db.query<{ p: boolean }>(
@@ -377,17 +377,15 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
       "rechazado_en",
       // T10: responder_pedido lee el rol que eligió el destino.
       "rol_dado",
+      // RF-NEG-15: decidir y responder miran la app de quien pidió y de quien aceptó.
+      "pedido_por",
+      "creado_en",
+      "decidio_por",
+      "decidio_en",
     ]) {
       assert.isTrue(await lee(usada), `la puerta no lee ${usada}`);
     }
-    for (const ajena of [
-      "pedido_por",
-      "rol_de_origen",
-      "decidio_por",
-      "decidio_en",
-      "persona_respondio_en",
-      "acceso_id",
-    ]) {
+    for (const ajena of ["rol_de_origen", "persona_respondio_en", "acceso_id"]) {
       assert.isFalse(await lee(ajena), `la puerta lee ${ajena}`);
     }
   });

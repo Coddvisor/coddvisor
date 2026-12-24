@@ -65,6 +65,8 @@ De `identidad`:
 | `control.verificacion` | `control` | Verificaciones de un solo uso y con vencimiento: el identificador resumido y el valor en claro. La entrada web ya no la usa: empezar a entrar no escribe en la base (R32; vea «Lo que se decidió al construir R1»). Quedan las filas de antes, y la función que la use después dice cuándo deja de guardar lo suyo |
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
 | `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y exige segundo paso. Se llama así para no confundirla con un integrante de un negocio |
+| `control.segundo_paso` | `control` | La app de códigos de cada cuenta, con su clave cifrada, cuándo dio su primer código, desde cuándo da accesos, hasta cuándo se avisa y, si se quitó, cuándo y por dónde. Una sola viva por cuenta (RF-NEG-15) |
+| `control.prueba_de_quien_es` | `control` | Cada vez que alguien volvió a probar quién es para anotar su app: vale unos minutos, una vez y solo desde la sesión que nació. Solo en la base pública (RF-NEG-15) |
 | `identidad.rol`, `identidad.permiso`, `identidad.permiso_de_rol` | `catalogo` | Los cuatro roles de fábrica y sus permisos, con los dos de Talento (RF-NEG-05). El código pregunta por el permiso, nunca por el rol |
 | `identidad.membresia` | `custodia` | La cuenta en un negocio. Su ciclo de vida (invitada, activa, suspendida, de baja) va en `situacion`. Un índice único parcial impide dos dueños principales, y un disparador diferido impide cero (RF-NEG-04) |
 | `identidad.asignacion` | `custodia` | Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia para que la aplicación no se dé a sí misma el rol de dueño: la escriben solo las puertas de identidad |
@@ -324,7 +326,8 @@ código de una app de códigos (TOTP, RFC 6238), obligatorio. Rutas:
 /api/equipo/segundo-paso/app` (anota una app nueva y devuelve la dirección
 otpauth) y `POST /api/equipo/segundo-paso` (da el código). El secreto se
 guarda cifrado con `SEGUNDO_PASO_LLAVE`; una app ya confirmada no se cambia
-desde la aplicación. `portero.abrir_equipo` abre a la persona solo si dio el
+desde la aplicación, y una nueva espera antes de dar accesos («La app de
+códigos espera», abajo). `portero.abrir_equipo` abre a la persona solo si dio el
 código en esta sesión y no venció. Correo y clave para personas y negocios
 llegan en una rebanada propia después de R7 (decisión de la fundadora del
 7-dic-2026).
@@ -334,7 +337,9 @@ de R2). Cuántos intentos y cuántos minutos de bloqueo son datos de la fila del
 equipo (`intentos_del_segundo_paso`, de 3 a 10, de fábrica 5;
 `minutos_de_bloqueo`, de 1 a 1440, de fábrica 15). Mientras dura, la ruta
 responde 429 con `identidad.errores.demasiados_codigos`, aunque el código sea
-bueno. Un código correcto vuelve a cero la cuenta de intentos.
+bueno. Un código correcto vuelve a cero la cuenta de intentos. El código que
+llega al tope cierra además la sesión que los mandó, y ninguna otra (cambio del
+24-dic-2026, RF-NEG-15).
 
 ## Integrantes (R6, 8-dic-2026)
 
@@ -369,7 +374,8 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
   `cancelada:<id>` en lugar del correo. Al aceptar, la base revisa otra vez que
   quien invitó siga activo, pueda dar ese rol y tenga todavía
   `identidad.invitar` en el local de la invitación (sin local, en todo el
-  negocio) (si no, CV085) y que el tope del
+  negocio), que la app de códigos con que invitó siga siendo la suya
+  (RF-NEG-15) (si no, CV085) y que el tope del
   plan alcance (CV084). Si la persona está ocupada en otra operación de empleo,
   aceptar no espera: responde «intente de nuevo» (503). Repetir aceptar cuando
   ya no es integrante responde CV085 y no deja el negocio abierto en la sesión. Si vence sin aceptarse, el trabajo
@@ -427,6 +433,49 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
   segundo paso (403), CV089 solo el principal (403), CV090 sin membresía o no
   es del negocio (404), CV091 ya es integrante (409), CV092 un paso que no se
   hace o la propia (409).
+
+## La app de códigos espera (24-dic-2026)
+
+(RF-NEG-15. Plan: `../funciones/2026-12-23-estrenar-el-segundo-paso/`. Esto es su
+solicitud 1, la base. Vive solo en la base de Talento; la del ERP sigue con la versión
+de antes hasta el paso 12 de `../propuestas/bases-por-producto.md`.)
+
+- **Por qué.** Anotar la primera app pedía solo una sesión abierta: quien encontraba la
+  computadora de la dueña anotaba su propio celular y daba accesos en el momento.
+- **La situación no se guarda.** La dice una sola función, `identidad.app_de`:
+  `no_tiene` (ninguna, o una sin su primer código), `espera` o `vale`. Toda puerta
+  pregunta ahí.
+- **La espera.** Empieza con el primer código o, si la cuenta todavía no da accesos
+  (`identidad.puede_dar_accesos`), la primera vez que da un código o mira su app después
+  de poder darlos. Hasta que la solicitud 2 traiga la pantalla de la app, eso es al dar
+  el siguiente código. La fecha se guarda
+  una vez en `vale_desde` y un disparador impide moverla: cambiar las 48 horas no toca a
+  quien ya esperaba. Las apps de antes siguen valiendo si su cuenta ya daba accesos.
+- **Quién mira la app.** Invitar, cambiar un rol y reactivar (`identidad.exigir_permiso`
+  llama a `identidad.exigir_app_que_vale`), pedir y aceptar un pedido de acceso, y ver o
+  aceptar una invitación, que miran la app de quien invitó. Suspender, dar de baja y
+  cancelar no la miran: en una emergencia no se espera. La lista está cerrada en
+  `PUERTAS_QUE_DAN_ACCESO` (`paquetes/base/verificador.ts`): una función nueva que
+  escriba quién entra a dónde y no esté ahí hace fallar la revisión.
+- **Lo que ya está en la base y todavía no tiene ruta** (llega con la solicitud 2):
+  probar quién es (`anotar_prueba`), preparar con esa prueba (`preparar_mi_app`), lo que
+  lee la pantalla (`mi_app`), «No fui yo» (`no_fui_yo`) y «Comprobar que es la mía»
+  (`comprobar_mi_app`). Hasta entonces, anotar la app sigue pidiendo solo la sesión, pero
+  esa app ya espera.
+- **Los pedidos de acceso** valen mientras quien pidió y quien aceptó en el destino sigan
+  con la app con que lo hicieron; si no, CV108 y se pide otra vez.
+- **El candado.** `segundo_paso|cuenta`, después de los integrantes, la operación y el
+  pedido. Quien da un acceso lo toma
+  compartido; quien prepara, confirma o quita la app, entero. La ruta que recibe un
+  código lo toma antes de leer la app: si no, un código de la app que otra sesión acaba
+  de reemplazar confirmaría la nueva.
+- **Errores nuevos.** Los que ya responde la base: CV360 no tiene una app que sirva
+  (403), CV361 espera (403, con el instante desde el que vale en `detalle`), CV363 falta
+  probar quién es (403), CV364 la app ya vale (409) y CV365 la app cambió (409). Los
+  demás son de las solicitudes que siguen, y el servidor ya los traduce: CV362 en un caso
+  (403), CV366 falta que otra persona la confirme (403), CV367 es lo propio (403), CV368
+  invitación en pausa (409) y CV369 caso ya resuelto (409). La clave que manda el
+  servidor se entiende sola; con el instante, la web dice «hoy» o el día completo.
 
 ## Las puertas, con dueño de su área (R10, 9-dic-2026)
 

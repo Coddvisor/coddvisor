@@ -5,7 +5,13 @@
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { assert } from "vitest";
-import { columnaVigente, comoRol, cuentaDePrueba, MIRAR_RAZONES_SOCIALES } from "./apoyo.ts";
+import {
+  columnaVigente,
+  comoRol,
+  conLaAppQueYaVale,
+  cuentaDePrueba,
+  MIRAR_RAZONES_SOCIALES,
+} from "./apoyo.ts";
 
 export const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 export const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -143,6 +149,24 @@ export function enEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promis
   );
 }
 
+/** Consulta en PGlite y devuelve las filas, para las ayudas que también sirven a PostgreSQL. */
+export const filasDe =
+  (db: PGlite) =>
+  async <T>(sql: string, params: unknown[] = []): Promise<T[]> =>
+    (await db.query<T>(sql, params)).rows;
+
+/**
+ * La cuenta tiene una app de códigos que ya vale para dar accesos (RF-NEG-15).
+ * Si ya tiene una viva, no la toca.
+ */
+export async function conAppQueVale(db: PGlite, cuenta: string): Promise<void> {
+  const { rows } = await db.query(
+    "select 1 from control.segundo_paso where cuenta_id = $1 and estado = 'activo'",
+    [cuenta],
+  );
+  if (rows.length === 0) await conLaAppQueYaVale(filasDe(db), cuenta);
+}
+
 /** Una persona del equipo de Coddvisor con su rol (por defecto, revisor) y, si se pide, su segundo paso dado. */
 export async function equipo(
   db: PGlite,
@@ -178,6 +202,7 @@ export async function equipo(
       "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
       [cuenta, sesion],
     );
+    await conAppQueVale(db, cuenta);
   }
   return { cuenta, sesion };
 }

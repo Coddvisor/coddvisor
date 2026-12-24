@@ -25,7 +25,8 @@ async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
 /** Entra con el Google falso: vuelve al servidor con un código de un solo uso. */
 async function entrarComo(page: Page, persona: Persona) {
   const perfil = {
-    sub: `sub-${crypto.randomUUID()}`,
+    // El mismo Google cada vez: quien entra otra vez vuelve a su cuenta.
+    sub: `sub-${persona.correo}`,
     email: persona.correo,
     email_verified: true,
     name: persona.nombre,
@@ -244,11 +245,15 @@ test("RF-TAL-06: con la app bloqueada por códigos equivocados no se prepara otr
     page.getByRole("alert").filter({ hasText: texto("identidad.errores.app_ya_anotada") }),
   ).toBeVisible();
 
-  // Bloqueada: ni un código más ni otra clave, hasta que pase el rato.
+  // Bloqueada: ni un código más ni otra clave, hasta que pase el rato. El que llegó al tope
+  // cierra la sesión que los mandó (RF-NEG-15); entrar otra vez no desbloquea la app.
   await page.reload();
   const respuestas: number[] = [];
   for (let i = 0; i < 5; i++) respuestas.push(await darCodigo(page, "000000"));
   expect(respuestas).toEqual([400, 400, 400, 400, 429]);
+  expect((await api(page, "/api/cuenta")).estado).toBe(401);
+  await entrarComo(page, PERSONAS.equipoBloqueado);
+  await page.goto("/equipo");
   await deNuevo.click();
   await expect(
     page

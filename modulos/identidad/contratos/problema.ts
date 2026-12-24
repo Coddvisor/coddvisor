@@ -8,7 +8,10 @@ export const Problema = z
     title: z.string(),
     status: z.number().int(),
     clave: z.string(),
-    /** En un error de un campo, el nombre de ese campo en la pantalla (por ejemplo, «ruc»). */
+    /**
+     * El dato de la frase. En un error de un campo, el nombre de ese campo en la pantalla (por
+     * ejemplo, «ruc»); en una app de códigos que espera, el instante desde el que vale.
+     */
     detalle: z.array(z.string()).optional(),
   })
   .openapi("Problema");

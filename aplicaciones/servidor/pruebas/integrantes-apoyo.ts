@@ -3,6 +3,7 @@
 // plan, suma un local e invita; la persona invitada entra con Google (el alta
 // la da la invitación) y acepta. Todo por las rutas del servidor; lo único que
 // va directo a la base es el plan, que lo pone quien cobra.
+import { conLaAppQueYaVale } from "@coddvisor/base/pruebas";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { expect } from "vitest";
 import { Navegador, perfil } from "./apoyo.ts";
@@ -10,9 +11,8 @@ import type { Escenario, Negocio, Persona } from "./postulaciones-apoyo.ts";
 
 const yaConPaso = new WeakSet<Navegador>();
 
-/** Anota la app de códigos de la persona y da su segundo paso en esta sesión. */
-export async function darSegundoPaso(n: Navegador): Promise<void> {
-  if (yaConPaso.has(n)) return;
+/** Anota la app de códigos de la persona y da su primer código en esta sesión: la app queda en espera. */
+export async function prepararLaApp(n: Navegador): Promise<void> {
   const anotada = await n.pedir("/api/cuenta/segundo-paso/app", { method: "POST" });
   expect(anotada.status, await anotada.clone().text()).toBe(201);
   const { direccion } = (await anotada.json()) as { direccion: string };
@@ -22,6 +22,14 @@ export async function darSegundoPaso(n: Navegador): Promise<void> {
     body: JSON.stringify({ codigo: codigoDelPaso(secreto, pasoDe(Date.now())) }),
   });
   expect(r.status, await r.clone().text()).toBe(204);
+}
+
+/** Da el segundo paso de la persona en esta sesión, con una app que ya pasó su espera (RF-NEG-15). */
+export async function darSegundoPaso(e: Pick<Escenario, "dueno">, n: Navegador): Promise<void> {
+  if (yaConPaso.has(n)) return;
+  await prepararLaApp(n);
+  const { id } = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
+  await conLaAppQueYaVale(e.dueno, id);
   yaConPaso.add(n);
 }
 
@@ -76,7 +84,7 @@ export async function invitada(
   rol: string,
   localId: string | null,
 ): Promise<Negocio & { membresiaId: string }> {
-  await darSegundoPaso(g.n);
+  await darSegundoPaso(e, g.n);
   const p = perfil();
   const r = await invitar(g, p.email, rol, localId);
   expect(r.status, await r.clone().text()).toBe(201);

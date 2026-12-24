@@ -511,12 +511,12 @@ vale el segundo paso, cuántos códigos equivocados aguanta y cuántos minutos s
 bloquea son datos de `identidad.regla` (para el equipo, los de su fila). Lo de
 arriba (aal2, CV224) es del sistema de `sistema/`.
 
-**Lo que falta en el monorepo nuevo.** La fase 2, que en `sistema/` va antes de
-cualquier ruta que invite, no se cumplió al sumar estas rutas: anotar la primera app
-pide solo una sesión abierta, y no está construido cómo quitar una app que ya vale. Lo
-cerrará RF-NEG-15 si se aprueba y se construye
-(`../funciones/2026-12-23-estrenar-el-segundo-paso/`). Deja fuera, a propósito, los
-códigos de respaldo. (Nota del 23-dic-2026.)
+**La app de códigos también espera** (cambio del 24-dic-2026, RF-NEG-15). En la base de
+Talento, dar un acceso pide además que la app ya valga: una nueva espera 48 horas (CV361),
+y sin ninguna que sirva es CV360. Anotarla todavía pide solo una sesión abierta, y no está
+construido cómo quitar una app que ya vale: son las solicitudes 2 a 6 de
+`../funciones/2026-12-23-estrenar-el-segundo-paso/`. Deja fuera, a propósito, los códigos
+de respaldo. La base del ERP lo recibe en el paso 12.
 
 ## Las puertas de la comunidad
 
@@ -1622,9 +1622,10 @@ de las cuentas y las 9 tablas del ERP que esperan en la base pública al paso
 11 dicen lo mismo en las dos, salvo una lista cerrada con su porqué
 (`DERIVA_PERMITIDA`, BD-14): hoy `nucleo.rol_de_puertas`, el catálogo de
 distritos `nucleo.division_territorial` con la función de su disparador, que
-llegaron en una migración de Talento unida antes del paso 7, y lo de R29 de
+llegaron en una migración de Talento unida antes del paso 7, lo de R29 de
 Talento (el tope de negocios, la corrección del identificador y la razón
-social del padrón). El disparador que
+social del padrón) y la espera de la app de códigos (RF-NEG-15; cambio del
+24-dic-2026). El disparador que
 ejecuta una función de esa lista no hace derivar la tabla donde vive; lo demás
 de esa tabla se sigue comparando. Los roles de una sola base (`ROLES` de
 `paquetes/base/destinos.ts`, con su dueño) y sus permisos no cuentan como
@@ -1879,6 +1880,17 @@ plazo. No es de la clase `persona`, porque esa clase le abriría al equipo una
 puerta sin negocio a lo de quien busca trabajo (plan de R39, decisión 2).
 Excepción a BD-09: sus sellos no repiten a la persona. Pendiente de la
 aprobación de un administrador.
+
+Con «Estrenar el segundo paso» (24-dic-2026) entra a la lista de control, solo en la
+base pública, `control.prueba_de_quien_es`: cada vez que una persona volvió a probar
+quién es para anotar su app de códigos, con la sesión que nació, la que se cerró y si
+ya se usó (RF-NEG-15). Es de una cuenta y no de un negocio, porque la app sirve en
+todos los suyos. La aplicación no la lee ni la escribe: solo las puertas. Excepción a
+BD-09: sus sellos, y desde aquí los de `control.segundo_paso`, no dicen quién, porque
+la persona ya está en `cuenta_id`. Vaciarla pasados los años de
+`identidad.anos_de_la_app_quitada` lo construye la solicitud 7 (T62). Su porqué está en
+`../funciones/2026-12-23-estrenar-el-segundo-paso/plan.md`. Pendiente de la aprobación
+de un administrador.
 
 Con la solicitud 2 de R13 (11-dic-2026) entra a la lista de control
 `control.visita_por_hora`: cuántas visitas tuvo Talento en cada hora del día

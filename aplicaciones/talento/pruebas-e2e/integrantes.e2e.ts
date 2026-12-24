@@ -1,6 +1,6 @@
 // Talento R6 de punta a punta, en Chromium a 375 px (RF-TAL-18): la dueña suma
-// un local desde su equipo, da el código de su app de códigos e invita a una
-// encargada de ese local. La encargada abre el enlace en su propio navegador,
+// un local desde su equipo, da el código de su app de códigos y, pasada la
+// espera de una app nueva (RF-NEG-15), invita a una encargada de ese local. La encargada abre el enlace en su propio navegador,
 // entra con Google desde la invitación, vuelve a ella y la acepta: ve solo el
 // aviso de su local. La dueña la suspende, y la pantalla siguiente de la
 // encargada dice que ya no tiene acceso a ese negocio. Su equipo y la
@@ -218,7 +218,17 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await panel.getByLabel(texto("talento.integrantes.local")).selectOption({ label: local });
   await revisarReglasVisuales(page, "invitar a alguien");
   await revisarConAxe(page, "invitar a alguien");
-  await panel.getByRole("button", { name: texto("talento.integrantes.crear_invitacion") }).click();
+  // Su app es nueva: todavía no da accesos, y lee desde cuándo podrá (RF-NEG-15).
+  const crear = panel.getByRole("button", { name: texto("talento.integrantes.crear_invitacion") });
+  await crear.click();
+  await expect(panel.getByRole("alert")).toHaveText(
+    /podrá dar accesos a su gente desde el \d{2}\/\d{2}\/\d{4} a las \d{2}:\d{2}\./,
+  );
+  await revisarReglasVisuales(page, "invitar con la app en espera");
+  await revisarConAxe(page, "invitar con la app en espera");
+  // Pasada la espera, con lo mismo que ya escribió.
+  await alServidor("/__prueba/app-que-vale", { correo: duena.email });
+  await crear.click();
   const enlace = ((await panel.getByText(`${ORIGEN}/invitacion#`).textContent()) ?? "").trim();
   const whatsapp = await panel
     .getByRole("link", { name: texto("talento.integrantes.whatsapp") })

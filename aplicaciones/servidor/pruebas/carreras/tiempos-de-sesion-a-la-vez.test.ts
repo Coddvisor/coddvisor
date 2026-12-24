@@ -10,6 +10,7 @@
 // cosa tiene también su cruce. En la imagen de Supabase (PostgreSQL 17, la de la
 // base real), con los roles de la aplicación y de Better Auth.
 import { createHash } from "node:crypto";
+import { conLaAppQueYaVale } from "@coddvisor/base/pruebas";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
@@ -42,6 +43,10 @@ afterAll(async () => {
   await b?.dueno.end();
   await b?.contenedor.stop();
 });
+
+/** Consulta como el dueño de la base y devuelve las filas. */
+const comoDueno = async <T>(sql: string, p: unknown[] = []): Promise<T[]> =>
+  (await b.dueno.unsafe(sql, p as never[])) as unknown as T[];
 
 /** Una cuenta que ya entró, como la deja Better Auth. */
 async function cuenta(): Promise<string> {
@@ -142,6 +147,8 @@ async function pasarAContadora(n: Negocio) {
     "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
     [n.duena, deLaDuena],
   );
+  // Con una app de códigos que ya pasó su espera (RF-NEG-15).
+  await conLaAppQueYaVale(comoDueno, n.duena);
   const m = await membresiaDe(n);
   return async (t: postgres.TransactionSql) => {
     await abrirComoDuena(t, n);
@@ -369,6 +376,7 @@ describe("RF-NEG-13: cambiar a una integrante mientras el negocio acorta", () =>
       ]);
     });
     const enlace = resumen(crypto.randomUUID());
+    await conLaAppQueYaVale(comoDueno, n.duena);
     await b.dueno.unsafe(
       `insert into identidad.invitacion (tenant_id, id, correo, token_resumen, rol_codigo, vence_en, invito_membresia_id)
        select m.tenant_id, gen_random_uuid(), c.correo, $3, 'contador', now() + interval '1 day', m.id
