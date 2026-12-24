@@ -377,7 +377,7 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   su porqué. Cumple: RF-TAL-16.
   Hecho cuando: los casos pasan en la base de Talento, el verificador pasa, y
   los casos de olvidar de hoy siguen pasando. (hecha por FA, 2026-12-24)
-- [ ] T30 La prueba que falla de los estados imposibles del local:
+- [x] T30 La prueba que falla de los estados imposibles del local:
   `paquetes/base/pruebas/locales-estados-imposibles.test.ts`. Cubre un local
   olvidado con la calle, el distrito, su código o el nombre llenos, o que no
   está `eliminado`; un local con algo de eso vacío y sin `olvidado_en`;
@@ -389,8 +389,8 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   olvidado, porque devuelve la fila sin tocarla cuando el código del distrito
   es nulo. Cumple: RF-TAL-16, RF-TAL-32.
   Hecho cuando: la prueba falla porque `olvidado_en` no existe, y el caso del
-  disparador de #603 pasa.
-- [ ] T31 El local olvidado en la tabla (fila 28, decisión 20), en una
+  disparador de #603 pasa. (hecha por FA, 2026-12-24)
+- [x] T31 El local olvidado en la tabla (fila 28, decisión 20), en una
   migración común: `nucleo.establecimiento` suma `olvidado_en`; el nombre y la
   dirección aceptan vacío solo si el local está olvidado, con `-- contraer:`
   acotada a los dos `not null`, como en
@@ -401,12 +401,12 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   (`foto/nucleo.sql:99-100`) pasan a valer solo para un local no olvidado.
   `nucleo.distrito_de_la_lista` no cambia. Necesita: T30.
   Cumple: RF-TAL-16, RF-TAL-32.
-  Hecho cuando: los casos de forma del local de T30 pasan en las dos bases.
-- [ ] T32 El disparador `enable always` que impide quitar la fecha, volver a
+  Hecho cuando: los casos de forma del local de T30 pasan en las dos bases. (hecha por FA, 2026-12-24)
+- [x] T32 El disparador `enable always` que impide quitar la fecha, volver a
   llenar o reactivar un local olvidado, en una migración común. Necesita: T31.
   Cumple: RF-TAL-16, RF-TAL-32.
   Hecho cuando: `locales-estados-imposibles.test.ts` pasa entera en las dos
-  bases.
+  bases. (hecha por FA, 2026-12-24)
 - [ ] T33 La prueba que falla de la puerta:
   `paquetes/base/pruebas/olvidar-locales.test.ts`, con los casos de
   `identidad`. La única persona borra, y la calle, el distrito, su código y el
