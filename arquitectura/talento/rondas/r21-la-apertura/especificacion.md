@@ -366,3 +366,7 @@ Ninguna.
   quitada y el caso abierto son un tipo más de lo que se vuelve a quitar al restaurar
   (`control.acceso_retirado`). Lo suma quien llegue segundo: esa función, en su T64, o
   esta ronda (`../../../funciones/2026-12-23-estrenar-el-segundo-paso/tareas.md`).
+- (Cambio del 23-dic-2026, R50.) El flujo que abre Talento se niega mientras alguna
+  parte del panel del equipo se abra sin el segundo paso (RF-TAL-33): una fila activa en
+  `control.entrada_sin_codigo` cuyo fin no llegó, haya empezado o no. La tabla la trae
+  R50 (`../r50-revisar-sin-el-codigo/`), y cerrarla es su T16.
