@@ -9,6 +9,8 @@ import {
   enNegocio,
   enPersona,
   equipo,
+  equipoSinAbrir,
+  LLAVE,
   type Negocio,
   negocioNuevo,
   sembrarTalento,
@@ -25,7 +27,7 @@ beforeAll(async () => {
   revisa = await equipo(db);
   otra = await equipo(db);
   cifras = await equipo(db, "solo_cifras");
-  sinPaso = await equipo(db, "revisor", false);
+  sinPaso = await equipoSinAbrir(db);
 });
 afterAll(async () => {
   await db.close();
@@ -265,7 +267,7 @@ describe("RF-TAL-47: escribirle a Coddvisor", () => {
     ]);
   });
 
-  it("RF-TAL-47, RF-TAL-25: solo cifras, sin segundo paso, un negocio o una persona no reciben nada", async () => {
+  it("RF-TAL-47, RF-TAL-25: solo cifras, sin el código y con una entrada vieja, un negocio o una persona no reciben nada", async () => {
     const id = await enviado(await cuentaDePrueba(db));
     const puertas = [
       ["select * from empleo.mensajes_del_equipo(10)", []],
@@ -289,6 +291,42 @@ describe("RF-TAL-47: escribirle a Coddvisor", () => {
       ),
       "42501",
     );
+  });
+
+  it("RF-TAL-47: recién entrada con Google y sin el código, ve que llegó; abrirlo y marcarlo piden el código y no se anota nada", async () => {
+    const id = await enviado(await cuentaDePrueba(db));
+    for (const rol of ["revisor", "administrador"]) {
+      const sinCodigo = await equipo(db, rol, false);
+      assert.isDefined(
+        (await cola(sinCodigo)).find((m) => m.mensaje_id === id),
+        rol,
+      );
+      for (const puerta of ["leer_mensaje_a_coddvisor", "responder_mensaje_a_coddvisor"])
+        assert.strictEqual(
+          await enEquipo(db, sinCodigo, () =>
+            codigoDeError(db, `select empleo.${puerta}($1)`, [id]),
+          ),
+          "CV052",
+          `${rol}: ${puerta}`,
+        );
+      // Tampoco por la ayuda que da el nombre y el correo, aunque otra puerta de empleo la llame.
+      await enTransaccion(db, async () => {
+        await db.query("select portero.abrir_equipo($1, $2, $3)", [
+          LLAVE,
+          sinCodigo.cuenta,
+          sinCodigo.sesion,
+        ]);
+        await db.exec("set local role coddvisor_puertas_empleo");
+        assert.strictEqual(
+          await codigoDeError(db, "select * from identidad.contacto_para_responder($1)", [
+            sinCodigo.cuenta,
+          ]),
+          "CV052",
+        );
+      });
+    }
+    assert.deepStrictEqual(await anotado(id), []);
+    assert.isNull(await responder(await equipo(db, "administrador"), id), "con el código, sí");
   });
 
   it("RF-TAL-47: el mensaje no cambia, no se borra y no guarda la cuenta en sus sellos", async () => {
