@@ -20,15 +20,15 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 
 ## Solicitud 1: la base y el primer administrador
 
-- [ ] T1 Lo que existe en las dos bases: el origen `panel`, sus dos columnas,
+- [x] T1 Lo que existe en las dos bases: el origen `panel`, sus dos columnas,
   `es_ofrecible_al_invitar`, nadie se mueve a sí mismo, y `sumar_al_equipo` no va
   en un rol que se da por pedido. Cumple: RF-TAL-52, RF-TAL-25, RF-TAL-06.
   Hecho cuando: pasan «con una cuenta abierta nadie cambia su fila ni el piso,
-  aunque escriba directo» y las pruebas de hoy del equipo.
-- [ ] T2 Las cuatro tablas, sus sellos sin quién (excepción a BD-09, como la de
+  aunque escriba directo» y las pruebas de hoy del equipo. (hecha por FA, 2026-12-23)
+- [x] T2 Las cuatro tablas, sus sellos sin quién (excepción a BD-09, como la de
   `control.lectura_del_equipo`) y el inventario. Necesita: T1. Cumple: RF-TAL-52,
   RNF-PRI-06. Hecho cuando: pasan «la aplicación no lee ni escribe ninguna» y «el
-  correo y el nombre solo viven mientras espera», y el verificador no da faltas.
+  correo y el nombre solo viven mientras espera», y el verificador no da faltas. (hecha por FA, 2026-12-23)
 - [ ] T3 Los valores, los roles que se ofrecen (revisa y administra) y la parte
   sin rol. Necesita: T2. Cumple: RF-TAL-52. Hecho cuando: pasa «nace apagada:
   ningún rol tiene sumar_al_equipo».

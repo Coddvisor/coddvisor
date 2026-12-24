@@ -1800,6 +1800,21 @@ del sistema destino y del rol dado. Su porqué está en
 `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
 aprobación de un administrador.
 
+Con la invitación al equipo de Coddvisor (R44 de Talento, T1 y T2, 23-dic-2026)
+entran a la lista de control `control.invitacion_al_equipo` (a quién se invitó y
+con qué rol; el correo y el nombre viven solo mientras espera),
+`control.nombre_del_equipo` (cada nombre con que se mostró a una persona),
+`control.cambio_del_equipo` (el historial, un libro que solo lleva
+identificadores) y `control.envio_de_correo` (la bandeja de los correos por
+mandar, sin el correo ni el enlace). Son del plano de control porque no son de
+ningún negocio. La aplicación no lee nada de ellas: solo las puertas, que llegan
+con las tareas que siguen. Excepción a BD-09: sus sellos, y los que suma
+`control.equipo_coddvisor`, no dicen quién. El quién vive solo en el historial,
+donde se vacía pasados los años de `identidad.anos_de_retencion_del_equipo`; en
+los sellos quedaría para siempre. Los pone `control.sellar_sin_quien`. Su porqué
+está en `../talento/rondas/r44-el-equipo-se-invita/plan.md`, decisiones 1, 2 y 6.
+Pendiente de la aprobación de un administrador.
+
 Con «Entrar con Google» (12-dic-2026) entra a la lista de control
 `control.sistema_del_negocio`: qué negocio tiene qué sistema, desde cuándo y
 quién se lo dio, sin períodos cruzados. El acceso al sistema es del negocio y no

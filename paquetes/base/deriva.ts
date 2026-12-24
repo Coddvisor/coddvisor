@@ -44,6 +44,24 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la usa corregir el identificador, que solo existe en la base pública",
   "identidad.cambiar_identificador_tributario":
     "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
+  // Las de 20270118100000_las_tablas_del_equipo.sql (R44 T2, RF-TAL-52): el
+  // equipo de Coddvisor se invita desde el panel de Talento, y en la base del
+  // ERP nadie invita a nadie. Una tabla nueva de las cuentas nace en la pública
+  // (regla 6 de 02), con las funciones de sus disparadores.
+  "control.invitacion_al_equipo":
+    "una tabla nueva de las cuentas nace en la base pública; al equipo se invita desde el panel de Talento",
+  "control.invitacion_al_equipo_sigue_su_ciclo":
+    "la función del disparador de control.invitacion_al_equipo, que solo existe en la base pública",
+  "control.nombre_del_equipo":
+    "una tabla nueva de las cuentas nace en la base pública; el nombre se muestra en el panel de Talento",
+  "control.nombre_del_equipo_solo_se_cierra":
+    "la función del disparador de control.nombre_del_equipo, que solo existe en la base pública",
+  "control.cambio_del_equipo":
+    "una tabla nueva de las cuentas nace en la base pública; es el historial del panel de Talento",
+  "control.cambio_solo_vacia_la_persona":
+    "la función del disparador de control.cambio_del_equipo, que solo existe en la base pública",
+  "control.envio_de_correo":
+    "una tabla nueva de las cuentas nace en la base pública; hoy solo manda la invitación al equipo de Talento",
 };
 
 /**

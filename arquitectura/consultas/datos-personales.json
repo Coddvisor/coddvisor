@@ -91,6 +91,30 @@
       "al_olvidar": "Hoy no se vacía. Con el local olvidado de R21 se vacía y la marca lleva su fecha de olvido (plan de R21, fila 30)."
     },
     {
+      "columna": "control.invitacion_al_equipo.correo",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona invitada al equipo de Coddvisor.",
+      "para": "Mandarle la invitación y reconocerla cuando entra a aceptarla (RF-TAL-52).",
+      "plazo": {
+        "regla": "Solo mientras la invitación está pendiente: se vacía al aceptarla, cancelarla o vencer."
+      },
+      "al_olvidar": "Ninguna puerta escribe todavía esta tabla: nace vacía. Vaciarlo al olvidar es la tarea T14 de R44, y va antes de que se pueda invitar."
+    },
+    {
+      "columna": "control.invitacion_al_equipo.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona invitada al equipo de Coddvisor. Lo escribe quien invita.",
+      "para": "Saludarla en el correo y mostrar a quién se invitó mientras responde (RF-TAL-52).",
+      "plazo": {
+        "regla": "Solo mientras la invitación está pendiente: se vacía al aceptarla, cancelarla o vencer."
+      },
+      "al_olvidar": "Ninguna puerta escribe todavía esta tabla: nace vacía. Vaciarlo al olvidar es la tarea T14 de R44, y va antes de que se pueda invitar."
+    },
+    {
       "columna": "control.mensaje_a_coddvisor.cuenta_id",
       "bases": [
         "coddvisor-talento-comunidad"
@@ -113,6 +137,18 @@
         "regla": "180 días desde que el equipo lo marca como respondido (talento.dias_de_mensajes_respondidos) o 365 desde que llegó, si nadie lo respondió (talento.dias_de_mensajes_sin_responder); lo vacía el trabajo anonimizar_vencidos."
       },
       "al_olvidar": "Se vacía (empleo.olvidar_persona_de), también si nadie lo respondió."
+    },
+    {
+      "columna": "control.nombre_del_equipo.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona del equipo de Coddvisor.",
+      "para": "Mostrar en el panel quién es cada persona, y cómo se llamaba cuando se anotó un cambio (RF-TAL-52).",
+      "plazo": {
+        "regla": "El de hoy, mientras sea del equipo. El anterior, 2 años después de cambiarlo (identidad.anos_de_retencion_del_equipo)."
+      },
+      "al_olvidar": "Ninguna puerta escribe todavía esta tabla: nace vacía. Vaciarlo al olvidar es la tarea T14 de R44, y va antes de que se pueda invitar."
     },
     {
       "columna": "control.olvido.resumen",
