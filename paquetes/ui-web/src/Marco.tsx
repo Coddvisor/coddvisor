@@ -7,8 +7,9 @@
 // El menú (EX-26): el del lado donde está la persona, que le llega ya armado, con sus pestañas y la que va
 // marcada. En la computadora va en la cabecera; en el teléfono, en la barra de abajo, donde siempre hay
 // una pestaña marcada y solo una: la de la página o, si la página no tiene la suya, la última, que es la
-// cuenta (o la acción, para quien no entró). A la derecha de la cabecera, la acción, secundaria (EX-10),
-// y la cuenta, con sus iniciales, que abre su menú.
+// cuenta (o la acción, para quien no entró). Si con la letra grande sus nombres no caben («Mis
+// postulaciones»), la barra lo dice y la receta deja a la vista solo el de la marcada. A la derecha de la
+// cabecera, la acción, secundaria (EX-10), y la cuenta, con sus iniciales, que abre su menú.
 import { boton, marco, type PropsDePagina } from "@coddvisor/ui-recetas";
 import type { ReactElement, ReactNode } from "react";
 import { BotonEnlace } from "./Boton.tsx";
@@ -90,6 +91,13 @@ export interface PropsDelMarco {
   readonly children: ReactNode;
 }
 
+/**
+ * Las letras que caben en la barra de abajo en el teléfono más angosto (320 px) con la letra al doble. De cada
+ * nombre cuenta su palabra más larga, que es lo menos que mide su pestaña: el resto baja a otra línea.
+ */
+const LETRAS_QUE_CABEN = 21;
+const palabraMasLarga = (nombre: string) => Math.max(...nombre.split(" ").map((p) => p.length));
+
 export function Marco({
   nombre,
   producto,
@@ -114,6 +122,8 @@ export function Marco({
   // Una sola marcada: la de la página; en el teléfono, si no hay, la última.
   const marcada = pestanas.findIndex((p) => p.marcada);
   const ultimaMarcada = marcada === -1;
+  const enLaBarra = [...pestanas.map((p) => p.texto), cuenta?.pestana ?? accion?.texto ?? ""];
+  const letras = enLaBarra.reduce((suma, n) => suma + palabraMasLarga(n), 0);
   return (
     <NavegacionDelCatalogo.Provider value={alNavegar}>
       <ProveedorDeMensajes>
@@ -186,7 +196,12 @@ export function Marco({
             </div>
           </footer>
           {conBarra ? (
-            <nav aria-label={nombreDelMenu} data-barra-de-abajo="" className={s.barra()}>
+            <nav
+              aria-label={nombreDelMenu}
+              data-barra-de-abajo=""
+              data-nombres-largos={letras > LETRAS_QUE_CABEN ? "" : undefined}
+              className={s.barra()}
+            >
               {pestanas.map((p, i) => (
                 <EnlaceDeLaPagina
                   key={p.href}

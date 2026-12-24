@@ -7,15 +7,28 @@ import {
   parrafo,
   titulo,
 } from "@coddvisor/ui-recetas";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 export function Titulo({ nivel = 1, children }: { readonly children: ReactNode } & PropsDeTitulo) {
   const Etiqueta = nivel === 2 ? "h2" : "h1";
   return <Etiqueta className={titulo({ nivel })}>{children}</Etiqueta>;
 }
 
-export function Parrafo({ tono, children }: { readonly children: ReactNode } & PropsDeParrafo) {
-  return <p className={parrafo({ tono })}>{children}</p>;
+export function Parrafo({
+  tono,
+  icono,
+  children,
+}: {
+  /** Un ícono del catálogo al lado, decorativo: «La dirección de su local», con un lugar en el mapa. */
+  readonly icono?: ReactElement;
+  readonly children: ReactNode;
+} & Pick<PropsDeParrafo, "tono">) {
+  return (
+    <p className={parrafo({ tono, conIcono: icono !== undefined })}>
+      {icono}
+      {icono ? <span>{children}</span> : children}
+    </p>
+  );
 }
 
 /** Un pedazo de una cifra ya escrita. El orden es del país: el símbolo puede ir detrás. */
