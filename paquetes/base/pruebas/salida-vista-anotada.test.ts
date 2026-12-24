@@ -62,12 +62,25 @@ const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
   "empleo.leer_postulaciones": "la entrega al negocio y anota la vista (puerta leer_postulaciones)",
   "empleo.celular_de_postulacion":
     "entrega el celular al negocio y anota la vista (puerta contacto) y empleo.celular_visto",
-  "empleo.postulaciones_del_aviso": "no la entrega: la lista del aviso no trae datos de la persona",
+  "empleo.postulaciones_del_aviso":
+    "entrega el nombre de lo que el negocio ya abrió (NOMBRE_DE_LO_YA_ABIERTO), y nada de lo demás",
+  "empleo.postulantes_por_etapa":
+    "entrega el nombre de lo que el negocio ya abrió (NOMBRE_DE_LO_YA_ABIERTO), y nada de lo demás",
   "empleo.mi_postulacion": "es de la persona: le muestra su propia copia",
   "empleo.seguimiento_de_postulacion": "es de la persona: su línea de tiempo",
   "empleo.postular": "la escribe y devuelve solo el id",
   "empleo.retirar_postulacion": "la vacía y devuelve solo la situación",
 };
+
+/**
+ * Las puertas de la lista de quienes postulan: entregan el nombre, y solo el nombre, de una postulación que el
+ * negocio ya abrió y cuya vista ya quedó anotada (RF-TAL-10, R41). Cualquier otro dato por ahí, o el nombre de
+ * una que nadie abrió, sigue siendo una lectura sin su vista.
+ */
+const NOMBRE_DE_LO_YA_ABIERTO: ReadonlySet<string> = new Set([
+  "empleo.postulaciones_del_aviso",
+  "empleo.postulantes_por_etapa",
+]);
 
 /**
  * Lo único que el equipo recibe de una persona, con su motivo: lo que ella misma le escribió y a quién responderle.
@@ -98,8 +111,12 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
     "RF-TAL-10: toda llamada con A abierto que entrega algo de la persona deja una vista nueva de esa postulación",
     async () => {
       const casos = [
-        { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p) },
-        { id: r.conEntrevista.id, marcas: marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje) },
+        { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p), yaAbierta: null },
+        {
+          id: r.conEntrevista.id,
+          marcas: marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje),
+          yaAbierta: r.conEntrevista.p.nombre,
+        },
       ];
       // La de la entrevista ya se leyó, pero hoy nadie vio su celular ni su conversación.
       const puertas = await db.query<{ puerta: string }>(
@@ -113,12 +130,17 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
       const firmas = await funcionesDeLaApp(db);
       const sinVista: string[] = [];
       const entregaron = new Set<string>();
+      const dijeronElNombre = new Set<string>();
       await comoNegocio(db, r.a, async () => {
         const antes = new Map<string, number>();
         for (const c of casos) antes.set(c.id, await vistas(r.a.negocio, c.id));
         await enCadaLlamada(db, llamadas(firmas, r.camino), async (l, salida) => {
           for (const c of casos) {
-            const vio = halladas(salida, queNoLlevaba(l.params, c.marcas));
+            const todo = halladas(salida, queNoLlevaba(l.params, c.marcas));
+            const vio = NOMBRE_DE_LO_YA_ABIERTO.has(l.funcion)
+              ? todo.filter((m) => m !== c.yaAbierta)
+              : todo;
+            if (vio.length < todo.length) dijeronElNombre.add(l.funcion);
             if (vio.length === 0) continue;
             entregaron.add(l.funcion);
             if ((await vistas(r.a.negocio, c.id)) <= (antes.get(c.id) ?? 0))
@@ -137,6 +159,8 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
           "empleo.mensajes_del_negocio",
         ],
       );
+      // La excepción se usó: el barrido llegó a leer el nombre por cada puerta de la lista.
+      assert.sameMembers([...dijeronElNombre], [...NOMBRE_DE_LO_YA_ABIERTO]);
     },
     BARRIDO,
   );

@@ -180,11 +180,19 @@ describe("RF-TAL-40 y RF-TAL-51: Mis avisos por páginas", () => {
       expect((await pedir(g, q)).status, q).toBe(400);
   });
 
-  it("RF-TAL-40: un cursor con una fecha que la base no entiende es 400, no una falla nuestra", async () => {
-    for (const f of ["Foo 1", "2026-02-30", "2026-02-30T10:00:00.000000Z", "2026-12-23"]) {
-      const c = Buffer.from(`${f}|00000000-0000-4000-8000-000000000000`).toString("base64url");
-      expect((await pedir(g, `?cursor=${c}`)).status, f).toBe(400);
-      expect((await g.n.pedir(`/api/talento/publico/avisos?cursor=${c}`)).status, f).toBe(400);
+  it("RF-TAL-40: un cursor con una fecha o un id que la base no entiende es 400, no una falla nuestra", async () => {
+    const ID = "00000000-0000-4000-8000-000000000000";
+    for (const crudo of [
+      `Foo 1|${ID}`,
+      `2026-02-30|${ID}`,
+      `2026-02-30T10:00:00.000000Z|${ID}`,
+      `2026-12-23|${ID}`,
+      `0000-01-01T00:00:00.000000Z|${ID}`,
+      `2026-12-23T10:00:00.000000Z|${"-".repeat(36)}`,
+    ]) {
+      const c = Buffer.from(crudo).toString("base64url");
+      expect((await pedir(g, `?cursor=${c}`)).status, crudo).toBe(400);
+      expect((await g.n.pedir(`/api/talento/publico/avisos?cursor=${c}`)).status, crudo).toBe(400);
     }
   });
 
@@ -220,6 +228,19 @@ describe("RF-TAL-18 y RF-TAL-51: cada quien, sus locales", () => {
     const l = await lista(encargado, "?grupo=todos");
     expect(l.cuentas).toEqual({ abiertos: 1, porVencer: 0, cerrados: 1, todos: 2 });
     expect(ids(l)).toEqual([publicado, suyo].sort());
+    // De a uno por página: en ninguna aparece uno de otro local.
+    const porPaginas: string[] = [];
+    let cursor: string | null = "";
+    while (cursor !== null) {
+      const p: Awaited<ReturnType<typeof lista>> = await lista(
+        encargado,
+        `?grupo=todos&limite=1${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      );
+      porPaginas.push(...ids(p));
+      expect(porPaginas.length).toBeLessThanOrEqual(2);
+      cursor = p.siguiente;
+    }
+    expect(porPaginas.sort()).toEqual([publicado, suyo].sort());
     expect((await lista(g, "?grupo=todos")).cuentas?.todos).toBe(5);
     const nada = { abiertos: 0, porVencer: 0, cerrados: 0, todos: 0 };
     expect((await lista(await integrante(e, g, "vendedor"))).cuentas).toEqual(nada);

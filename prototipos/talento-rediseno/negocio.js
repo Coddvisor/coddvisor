@@ -106,13 +106,14 @@
   };
 
   // ---------- Mis avisos ----------
+  // En el teléfono, «Postulantes» se esconde como «Vence», y lo que dice baja bajo el puesto (EX-29).
   const filaAviso = (a) => {
     const total = postularon(a);
     const nuevos = sinRespuesta(a), sigue = esperan(a);
     const linea = abierto(a) ? (nuevos ? `${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'}` : 'Sin nuevos') : sigue ? `${sigue} ${sigue === 1 ? 'sigue' : 'siguen'} esperando su respuesta` : 'Nadie espera su respuesta';
     return `<tr>
-      <td><div class="doble"><a href="#postulantes-${a.id}">${esc(a.puesto)}</a><span>${C.sedes(a.negocio).length > 1 || C.lugar(a).estado ? `${esc(C.lugar(a).nombre)}${C.lugar(a).estado ? ' (quitado)' : ''}, ` : ''}${esc(C.donde(C.lugar(a)))}. ${esc(a.turno)}. ${C.pagoLargo(a)}</span></div></td>
-      <td><div class="doble"><span class="cuenta-t">${total}</span><span>${linea}</span></div></td>
+      <td><div class="doble"><a href="#postulantes-${a.id}">${esc(a.puesto)}</a><span>${C.sedes(a.negocio).length > 1 || C.lugar(a).estado ? `${esc(C.lugar(a).nombre)}${C.lugar(a).estado ? ' (quitado)' : ''}, ` : ''}${esc(C.donde(C.lugar(a)))}. ${esc(a.turno)}. ${C.pagoLargo(a)}</span><span class="solo-cel">${total} ${total === 1 ? 'postulante' : 'postulantes'}. ${linea}</span></div></td>
+      <td class="ocultar-cel"><div class="doble"><span class="cuenta-t">${total}</span><span>${linea}</span></div></td>
       <td class="ocultar-cel">${a.estado === 'cerrado' ? '<span class="suave">—</span>' : `<span class="nw">${C.dia(a.vence)}</span>`}</td>
       <td>${estadoAviso(a)}</td>
       <td class="der"><button class="btn-ico" data-accion="menu-aviso" data-id="${a.id}" aria-label="Opciones de ${esc(a.puesto)}" aria-haspopup="menu">${ic('puntos')}</button></td>
@@ -161,7 +162,7 @@
         ${C.pildoras('filtro-av', Object.entries(GRUPOS).map(([v, g]) => ({ v, t: g.t, n: todos.filter(g.es).length })), elegido, { leyenda: 'Mostrar', cambio: 'filtro-av' })}
         ${suyos.length ? '' : `<p class="medio">${GRUPOS[elegido].sin}</p>`}
         <div class="tabla-caja"${suyos.length ? '' : ' hidden'}><div class="tabla-scroll"><table class="tabla">
-          <thead><tr><th>Aviso</th><th>Postulantes</th><th class="ocultar-cel">Vence</th><th>Estado</th><th><span class="oculto">Opciones</span></th></tr></thead>
+          <thead><tr><th>Aviso</th><th class="ocultar-cel">Postulantes</th><th class="ocultar-cel">Vence</th><th>Estado</th><th><span class="oculto">Opciones</span></th></tr></thead>
           <tbody>${C.aLaVista(suyos, D.paginaDeAvisos).map(filaAviso).join('')}</tbody>
         </table></div></div>
         ${C.verMas(suyos, D.paginaDeAvisos, 'mas-avisos', 'Ver más avisos')}

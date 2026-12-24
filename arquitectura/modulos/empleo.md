@@ -765,7 +765,8 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
 - **Una sola cuenta de lo que espera al negocio.**
   `empleo.lo_que_espera_al_negocio(uuid[])` dice, por aviso, cuántas personas
   esperan su primera respuesta y en cuántas conversaciones de Me interesa
-  escribió la persona lo último. Quién espera lo dice
+  escribió la persona lo último; desde R43, también cuántas postularon. Quién
+  espera lo dice
   `empleo.esperan_respuesta`, la de cerrar con motivo (R8): Mis avisos y la
   confirmación de cerrar no pueden decir números distintos. La T36 de R8 ya no
   necesita otra puerta: su número es el de esta.
@@ -779,8 +780,8 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
   aviso. Un aviso ajeno, o de un local sin ese permiso, no trae fila ni da
   error; la ruta lo entrega como nulo, que es «no le toca verlo» y no es cero.
 - **Hasta 200 avisos distintos por vez** (22023 si son más). La ruta pasa solo
-  los avisos que ya trajo. Cuando Mis avisos vaya por páginas (R31), cada
-  página pide los suyos: los números son por aviso, no un total del negocio.
+  los avisos que ya trajo: cada página de Mis avisos pide los suyos (R43). Los
+  números son por aviso, no un total del negocio.
 - **Cuánto cuesta.** Medido en un PostgreSQL 17 local y desechable, con la
   cuenta de `esperan_respuesta`: 800 postulaciones esperando, 20
   milisegundos; 10.000, 0,2 segundos; 39.800 (200 avisos con 200 cada uno),

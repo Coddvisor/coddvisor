@@ -179,6 +179,9 @@ oye la página. Una tabla corta y completa, como «Cómo le pagaron» o la cuent
 de una caja, sigue con su total al pie. (Cambio del 11-dic-2026, pedido al
 revisar la maqueta del Básico: «hay que hacer paginados en las tablas». Antes,
 cada lista crecía de a 50 con «Ver más», y su pie repetía la cifra de arriba.)
+En Talento, Mis avisos crece con «Ver más avisos» (RF-TAL-40): son decenas,
+se leen en el teléfono y sus filtros ya dicen cuántos hay. El foco va al
+primero de los que llegaron. (Escrito el 23-dic-2026, R43; ya era así.)
 
 No son tabla: las tareas del inicio (EX-07), una tarjeta con su cifra
 (EX-21), los productos que se tocan para vender, el carrito mientras se

@@ -313,7 +313,7 @@ test("RF-TAL-39, EX-08: en el teléfono, los postulantes van debajo del puesto, 
   ).toBeVisible();
 });
 
-test("RF-TAL-39: ve 3 que esperan, responde una y, al volver, ve 2", async ({ page }) => {
+test("RF-TAL-39: al volver a Mis avisos, los que esperan se leen de nuevo", async ({ page }) => {
   let esperan = 3;
   await page.setViewportSize({ width: 1280, height: 800 });
   await simular(page, PUBLICA_Y_REVISA, () => ({

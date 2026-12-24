@@ -579,7 +579,10 @@ entrevista aceptada. Una entrevista cuya hora ya pasó no se marca. Una
 conversación silenciada, o con un negocio que la persona bloqueó, no marca
 sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
 20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, la lista decía solo
-la situación y había que abrir cada postulación para ver una invitación.)
+la situación y había que abrir cada postulación para ver una invitación.) Una
+invitación que ofrece varias horas dice su día y que elija una hora, sin nombrar
+ninguna, y se marca mientras le quede una libre. (Cambio del 23-dic-2026, R48:
+antes, toda propuesta tenía una sola hora.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -599,6 +602,9 @@ la situación y había que abrir cada postulación para ver una invitación.)
 - Dado una postulación con una entrevista propuesta, cuando la persona abre
   Mis postulaciones, entonces esa fila dice que tiene una entrevista por
   responder, con su día y su hora en el huso del local.
+- Dada una invitación de 15:00 a 18:00, cuando son las 16:00 y le quedan horas
+  libres, entonces la fila la marca y pide elegir una hora; sin horas libres, no la
+  marca.
 - Dado una entrevista aceptada, entonces la fila dice su día y su hora; dado
   una cancelada, o una propuesta o aceptada cuya hora ya pasó, la fila ya no
   la marca.
@@ -776,7 +782,8 @@ cada lado en una postulación (180).
 Ola: 5
 
 **La regla.** El negocio propone una entrevista con su día, las horas que ofrece
-y su lugar, y la persona la acepta eligiendo una hora (RF-TAL-56), o la cancela.
+y su lugar, y la persona la acepta eligiendo una hora o dice que ninguna le acomoda
+(RF-TAL-56). Aceptada, la puede cancelar.
 (Cambio del 23-dic-2026, R48: antes decía «con día, hora y lugar», y la hora era
 una sola, la del negocio.) Hay una sola entrevista vigente por
 postulación: para proponer otra, la anterior se cancela; una que se quedó sin horas
@@ -821,8 +828,9 @@ la clase de cada prefijo del RUC, con su fuente.
 
 **Casos que cubre su prueba:**
 
-- Dado una entrevista propuesta, cuando el negocio propone otra sin cancelar
-  la primera, entonces la base lo impide.
+- Dado una entrevista propuesta a la que le queda alguna hora libre, cuando el negocio
+  propone otra sin cancelarla, entonces la base lo impide; si no le queda ninguna, se
+  cierra sola y la nueva se propone.
 - Dado una entrevista aceptada, cuando la persona la cancela, entonces el
   negocio lo ve en la línea de tiempo.
 - Dado una postulación en Me interesa sin entrevista a la vista, cuando otra
@@ -931,7 +939,8 @@ rol del equipo ni las sesiones, y la copia de cada noche se describía «hasta
 no devuelve el acceso que se quitó después de ella. Antes de que alguien
 pueda entrar, vuelve a quitar las bajas, las suspensiones y los cambios de
 rol de integrantes (RF-TAL-18), los roles del equipo de Coddvisor cerrados
-(RF-TAL-25), y las postulaciones retiradas (RF-TAL-09), las entrevistas
+(RF-TAL-25), los permisos quitados a un rol
+(RF-TAL-57), y las postulaciones retiradas (RF-TAL-09), las entrevistas
 canceladas (RF-TAL-14) y los bloqueos (RF-TAL-13) de quien postula; y
 cancela las invitaciones pendientes. Cada uno queda en la lista que se
 guarda fuera de la base, junto a los olvidados, con la huella de su
@@ -1522,15 +1531,17 @@ el navegador marca «same-site»: la web de Talento siempre pide desde su
 propio origen.)
 
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
-cambia un administrador del repositorio. Los 2 años del nombre en lo
+cambia un administrador del repositorio. Cuatro de esas casillas las mueve también
+quien administra, desde el panel (RF-TAL-57). (Cambio del 23-dic-2026, R49, aprobado por FA: antes, solo un
+administrador del repositorio.) Los 2 años del nombre en lo
 anotado también son un dato.
 
 **Casos que cubre su prueba:**
 
-- Dado una persona del equipo con el rol de solo cifras, cuando abre el
-  panel, entonces su menú y sus pedidos solo llegan a las cifras.
-- Dado una persona del equipo que revisa, cuando pide quién ve el panel,
-  entonces no lo recibe; un administrador del equipo, sí.
+- Dado una persona del equipo con el rol de solo cifras y los permisos de fábrica,
+  cuando abre el panel, entonces su menú y sus pedidos solo llegan a las cifras.
+- Dado una persona del equipo que revisa, con los permisos de fábrica, cuando
+  pide quién ve el panel, entonces no lo recibe; un administrador del equipo, sí.
 - Dado una persona del equipo que aprueba un caso de la cola, entonces queda
   anotado con su nombre, el día y lo que decidió, y nadie puede cambiar ni
   quitar esa anotación.
@@ -1885,8 +1896,9 @@ llevan el mismo nombre, sin mirar mayúsculas ni espacios de más.
 
 El nombre se corrige siempre. La dirección y el distrito se corrigen aunque el
 local tenga avisos publicados, pero no mientras haya en él una entrevista en el
-local, propuesta o aceptada, que aún no pasó; las entrevistas por llamada no lo
-impiden, ni para corregir ni para quitar. Cancelar una para corregir cuenta
+local, propuesta o aceptada, que aún no pasó; una invitación con varias horas no
+pasó mientras no pase la última que ofreció (RF-TAL-56). Las entrevistas por llamada
+no lo impiden, ni para corregir ni para quitar. Cancelar una para corregir cuenta
 como cualquier cancelación (RF-TAL-14), y la pantalla lo dice antes. Al cambiar
 la dirección o el distrito, la marca de dirección revisada deja de valer, lo
 público muestra el distrito nuevo sin gastar una publicación, y quien aceptó ese
@@ -2421,8 +2433,10 @@ Ola: 5
 
 **La regla.** En Mis avisos, cada aviso dice, sin abrir nada, cuántas
 postulaciones esperan su primera respuesta y en cuántas conversaciones
-abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Son solo
-dos números por aviso: ningún nombre, ninguna copia y ningún dato de una
+abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Dice
+también cuántas personas postularon en total. (Cambio del 23-dic-2026, R43:
+antes eran solo los dos primeros.) Son solo
+tres números por aviso: ningún nombre, ninguna copia y ningún dato de una
 persona. Contar no es leer: no pasa por la puerta de RF-TAL-10, no anota
 vistas ni gasta lecturas del día, porque no entrega ninguna postulación. Cada
 integrante ve los números solo de los avisos de los locales donde revisa
@@ -3083,8 +3097,9 @@ datos, y los textos están en el catálogo.
 - Dado quien administra, cuando intenta cambiarse el rol, quitarse o mover a
   alguien del piso fijo, entonces la base lo impide, aunque el programa lo
   intente.
-- Dado quien revisa o solo ve cifras, cuando pide la lista del equipo o invita,
-  entonces se rechaza.
+- Dado quien revisa o solo ve cifras, cuando invita, entonces se rechaza; cuando
+  pide la lista del equipo, también, salvo que su rol tenga el permiso de verla
+  (RF-TAL-57).
 - Dado el tope del día cumplido, cuando se invita a otra persona, entonces se
   rechaza y dice desde cuándo se puede.
 - Dado que el servicio de correo no responde, cuando se invita, entonces la
@@ -3360,21 +3375,26 @@ solo día: desde cuándo, hasta cuándo y cada cuántos minutos, o una sola hora
 persona ve las que quedan libres y elige una: con eso la acepta. Las horas se
 cuentan en el huso del local.
 
-Cada entrevista ocupa los minutos con que se ofreció. Una hora que otra persona ya
-aceptó en ese local, o que se le cruza, no se ofrece a nadie más; las de otro local
-del negocio van aparte. Si dos la eligen a la vez, es de la primera, y la segunda lee
-que se acaba de ocupar y elige otra. Una hora que ya pasó no se puede elegir.
+Cada entrevista ocupa los minutos con que se ofreció, y la última hora termina a más
+tardar cuando acaba el rango. Un rango donde no cabe ninguna no se envía, y se dice.
+Una hora que otra persona ya aceptó en ese local, o que se le cruza, no se ofrece a
+nadie más; las de otro local del negocio van aparte. Si dos la eligen a la vez, es de
+la primera, y la segunda lee que se acaba de ocupar y elige otra. Una hora que ya pasó
+no se puede elegir. Una invitación con todas sus horas ocupadas no se envía.
 
 La persona puede decir que ninguna le acomoda. La invitación termina, no cuenta en
 contra de nadie, la postulación sigue en Me interesa y el negocio puede ofrecer otras
 horas. Mientras no elige, no se le ofrece cancelar: esa salida es para una hora ya
-elegida. Si a una hora ya tiene otra entrevista aceptada en otro local, se le avisa a
-ella sola y puede elegirla igual. Una invitación con todas sus horas ocupadas no se
-envía. Si la invitación se queda sin horas libres, los dos lo leen y el negocio puede
-hacer lo mismo.
+elegida. Si la dirección del local dejó de estar revisada (RF-TAL-14), no ve horas:
+lee por qué, y puede decir que ninguna le acomoda.
 
-**De fábrica.** Datos de Coddvisor: cada cuántos minutos se puede ofrecer (15, 20,
-30 o 60) y el valor con que abre (20).
+Si una hora se cruza con otra entrevista que la persona ya aceptó en otro local, se le
+avisa a ella sola y puede elegirla igual. Si la invitación se queda sin horas libres,
+los dos lo leen y el negocio puede ofrecer otras, sin cancelarla antes.
+
+**De fábrica.** Con fecha y por país, datos de Coddvisor: cada cuántos minutos se
+puede ofrecer (hoy, 15, 20, 30 o 60) y el valor con que abre (20). Un cambio no toca
+lo ya ofrecido.
 
 **Casos que cubre su prueba:**
 
@@ -3388,12 +3408,17 @@ hacer lo mismo.
   no le acomoda.
 - Dada una hora que otra persona ya aceptó en ese local, entonces no se ofrece; si su
   entrevista se cancela, vuelve a ofrecerse.
-- Dada una entrevista aceptada a las 15:20 por 20 minutos, entonces a otra persona de
-  ese local no se le ofrecen las 15:30.
+- Dada una entrevista aceptada a las 15:20 por 20 minutos, cuando a otra persona de ese
+  local se le ofrecen horas cada 30 minutos desde las 15:00, entonces no ve las 15:00 ni
+  las 15:30, y sí las 16:00.
+- Dado un rango de 15:00 a 17:50 cada 20 minutos, entonces la última hora es la de las
+  17:20.
+- Dada una primera entrevista en el local cuya dirección dejó de estar revisada, entonces
+  la persona no ve horas, lee por qué y puede decir que ninguna le acomoda.
 - Dado un negocio que ofrece solo horas ya ocupadas en ese local, entonces la invitación
   no se envía y se le dice; si alguna está libre, se envía con las que quedan.
-- Dada una persona con otra entrevista aceptada a esa hora en otro local, cuando va a
-  elegirla, entonces lee que ya tiene una, puede elegirla igual y ninguna puerta del
+- Dada una persona con otra entrevista aceptada en otro local que se cruza con una hora,
+  cuando va a elegirla, entonces lee que ya tiene una, puede elegirla igual y ninguna puerta del
   negocio deja saberlo.
 - Dada una persona con otra entrevista aceptada a esa hora en el mismo local, por otro
   aviso, entonces esa hora no se le ofrece.
@@ -3415,3 +3440,60 @@ hacer lo mismo.
   persona la acepta como una invitación con una sola hora.
 
 (Escrito el 23-dic-2026 con R48, desde la maqueta de `prototipos/talento/`.)
+
+## RF-TAL-57 Cambiar qué puede cada rol desde el panel
+
+Ola: 5
+
+**La regla.** Quien administra el equipo de Coddvisor en Talento ve en una tabla
+qué puede hacer cada rol de RF-TAL-25, y cambia desde ahí cuatro casillas: a quien
+revisa, ver las cifras, ver los negocios y ver el equipo; a quien solo ve cifras, ver
+el equipo. Las demás se ven fijas y la base impide moverlas. Cada rol conserva
+siempre lo que le da nombre: quien revisa, revisar avisos; quien solo ve cifras,
+verlas; quien administra, todo. Quien solo ve cifras nunca recibe la cola ni los
+negocios. Administrar el equipo, dar acceso al sistema, decidir de quién es un RUC y
+configurar son solo de quien administra. Dar un permiso pide un código nuevo de la
+app; quitarlo, no. El cambio vale desde el pedido siguiente de cada persona con ese
+rol. Un permiso se mueve solo si existe su pantalla. Ver el equipo muestra el nombre,
+el rol y la última vez de cada persona, sin su correo, el historial ni lo que leyó.
+Mientras no exista la confirmación de la app (RF-NEG-15), como en RF-TAL-52, la tabla
+se ve y nadie la cambia. Cada cambio queda anotado con quién, qué rol, qué permiso y
+cuándo. (Escrito el 23-dic-2026 con R49, aprobado por FA ese día.)
+
+**De fábrica.** Cada rol puede lo mismo que antes de esta regla: solo cifras ve las
+cifras; quien revisa, además, revisa avisos y ve los negocios; quien administra, todo.
+Lo anotado guarda el quién por 2 años, como en RF-TAL-25. Los permisos de cada rol y
+qué casillas se mueven son datos, y los textos están en el catálogo.
+
+**Casos que cubre su prueba:**
+
+- Dado quien administra, cuando quita un permiso a un rol, entonces una persona con
+  ese rol y el panel abierto deja de recibir esa parte en su pedido siguiente.
+- Dado quien administra, cuando da un permiso con un código nuevo, entonces quienes
+  tienen ese rol reciben esa parte, y nada más.
+- Dado un código que falta o que ya se usó, cuando se da un permiso, entonces no se
+  da; quitar uno no lo pide.
+- Dado quien administra con su app todavía en espera (RF-NEG-15), cuando da un permiso,
+  entonces no se da y lee desde cuándo podrá.
+- Dado que la confirmación de la app no existe todavía, cuando alguien da o quita un
+  permiso, también sin la pantalla, entonces se rechaza, y la tabla se ve.
+- Dado una casilla fija, cuando alguien intenta moverla, entonces la base lo impide,
+  aunque el programa lo intente.
+- Dado un permiso cuya pantalla no existe todavía, cuando alguien lo da o lo quita,
+  entonces no se hace, y su fila dice que no está lista.
+- Dado quien revisa o solo ve cifras, cuando pide la tabla o cambia un permiso,
+  entonces se rechaza.
+- Dado un rol con el permiso de ver el equipo, cuando una persona de ese rol lo abre,
+  entonces ve quiénes son, sin el correo ni el historial, y no puede cambiar nada.
+- Dado quien revisa sin el permiso de ver los negocios, cuando abre un caso, entonces
+  ve los datos de ese negocio que hacen falta para decidir, y no la lista.
+- Dado dos personas que administran y cambian lo mismo a la vez, entonces vale la
+  primera y la otra ve cómo quedó.
+- Dado el mismo pedido enviado dos veces, entonces queda un solo cambio anotado.
+- Dado un cambio de permiso, entonces queda anotado con quién, qué rol, qué permiso y
+  cuándo, y quien administra lo lee en el historial; pasado el plazo, la anotación
+  sigue, sin quién.
+- Dado un permiso que se quitó después de la última copia, cuando se restaura esa
+  copia, entonces sigue quitado antes de que alguien pueda entrar.
+- Dado el día en que esto se publica, entonces cada rol puede lo mismo que el día
+  anterior.

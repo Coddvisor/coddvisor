@@ -2021,6 +2021,13 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
     assert.deepEqual([antes.desborda, antes.fuera], [false, []]);
     const boton = await celular.evaluar(() => { const r = document.querySelector('#app [data-accion="mas-avisos"]').getBoundingClientRect(); return { alto: r.height, ancho: r.width }; });
     assert.ok(boton.alto >= 48 && boton.ancho >= 48, JSON.stringify(boton));
+    // EX-29: en el teléfono «Postulantes» se esconde, y lo que dice baja bajo el puesto.
+    const enElPuesto = await celular.evaluar(() => {
+      const fila = document.querySelector('#app tbody tr'), se = (e) => e.getClientRects().length > 0;
+      return { columna: se(fila.querySelector('.cuenta-t')), dice: fila.querySelector('.solo-cel').innerText, total: fila.querySelector('.cuenta-t').textContent };
+    });
+    assert.equal(enElPuesto.columna, false);
+    assert.ok(enElPuesto.dice.startsWith(`${enElPuesto.total} postulante`), enElPuesto.dice);
     await tocar(celular, '#app [data-accion="mas-avisos"]');
     const despues = await medir();
     assert.deepEqual([despues.desborda, despues.fuera], [false, []]);

@@ -116,8 +116,13 @@ export async function verMisAvisos(
   page: Page,
   permisos: readonly string[],
   puestoDe: (s: string) => string = puesto,
+  /** Lo que llevan además los que ya salieron a la vista. */
+  conNumeros: (s: string) => Record<string, unknown> = () => ({}),
 ) {
-  await simular(page, permisos, enUnaPagina(avisos(puestoDe)));
+  const lista = avisos(puestoDe).map((a) =>
+    YA_SALIO.has(a.situacion) ? { ...a, ...conNumeros(a.situacion) } : a,
+  );
+  await simular(page, permisos, enUnaPagina(lista));
   await page.goto("/avisos");
   await expect(page.getByRole("link", { name: puestoDe("publicado") })).toBeVisible();
 }

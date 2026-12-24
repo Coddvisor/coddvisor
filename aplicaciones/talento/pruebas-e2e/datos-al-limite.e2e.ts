@@ -38,12 +38,25 @@ const PUESTO_SIN_ESPACIOS = conPalabraLarga("Ayudante de cocina y atención ", 1
 const puestoAlLimite = (s: string) => (s === "publicado" ? PUESTO_SIN_ESPACIOS : puesto(s));
 
 for (const ancho of [360, 1280]) {
-  test(`RF-TAL-18, EX-18: Mis avisos con un puesto de 120 caracteres, a ${ancho} px`, async ({
+  test(`RF-TAL-18, RF-TAL-51, EX-18: Mis avisos con un puesto de 120 caracteres y todos sus números, a ${ancho} px`, async ({
     page,
   }) => {
     expect(PUESTO_SIN_ESPACIOS).toHaveLength(120);
     await page.setViewportSize({ width: ancho, height: 800 });
-    await verMisAvisos(page, ["talento.publicar_avisos"], puestoAlLimite);
+    await verMisAvisos(
+      page,
+      ["talento.publicar_avisos", "talento.revisar_postulantes"],
+      puestoAlLimite,
+      (s) => ({
+        postularon: 98765,
+        esperanRespuesta: 87654,
+        leEscribieron: 76543,
+        ...(s === "publicado" ? { diasParaVencer: 3, porVencer: true } : {}),
+      }),
+    );
+    await expect(
+      page.getByRole("link", { name: texto("talento.avisos.postularon", { n: "98,765" }) }).first(),
+    ).toBeVisible();
 
     // La página no se desliza de lado, y la tabla cabe en su caja: no hay nada que correr.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -54,7 +67,7 @@ for (const ancho of [360, 1280]) {
 
     // El puesto baja de renglón sin salirse de su celda.
     const celda = page.getByRole("rowheader").filter({ hasText: PUESTO_SIN_ESPACIOS });
-    const enlace = celda.getByRole("link");
+    const enlace = celda.getByRole("link", { name: PUESTO_SIN_ESPACIOS });
     const c = await celda.boundingBox();
     const e = await enlace.boundingBox();
     expect(e && c && e.x >= c.x && e.x + e.width <= c.x + c.width + 0.5).toBe(true);
@@ -71,7 +84,12 @@ for (const ancho of [360, 1280]) {
       const estado = page
         .getByRole("row")
         .filter({ hasText: puestoAlLimite(s) })
-        .getByText(texto(`talento.situaciones.${s}`), { exact: true });
+        .getByText(
+          s === "publicado"
+            ? texto("talento.avisos.vence_en", { n: "3" })
+            : texto(`talento.situaciones.${s}`),
+          { exact: true },
+        );
       altos.add(Math.round((await estado.boundingBox())?.height ?? 0));
     }
     expect([...altos], "el alto de las pastillas").toHaveLength(1);

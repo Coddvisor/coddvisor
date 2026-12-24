@@ -33,6 +33,7 @@ import {
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { quienMira } from "../al-volver.ts";
 import {
   CON_POSTULACIONES,
   dejarLeido,
@@ -261,11 +262,14 @@ export function ListaDeMisAvisos({
   async function elegir(grupo: GrupoDeAvisos) {
     const mio = ++turno.current;
     const lugar = router.state.location.href;
+    const quien = quienMira(router);
     setTocado(grupo);
     setError(null);
     const r = await pedir<MisAvisos>(rutaDeMisAvisos(grupo));
     // Se tocó otro mientras tanto, o la persona ya va a otra página: no se le trae de vuelta.
     if (mio !== turno.current || router.state.location.href !== lugar) return;
+    // Entró otra cuenta en esta pestaña: lo leído era de la de antes, y su marco se pone al día solo.
+    if (quienMira(router) !== quien) return;
     if (!r.ok) {
       setTocado(null);
       return setError(texto(r.clave));
