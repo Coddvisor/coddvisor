@@ -385,3 +385,7 @@ computadora que ella dejó abierta.
 - ¿Cuánto espera R44 para encender? Las cinco primeras solicitudes del plan, no las siete. FA,
   2026-12-23.
 - ¿Por dónde suena la alarma del equipo? Por la revisión de cada día. FA, 2026-12-23.
+- (Cambio del 23-dic-2026, R50 de Talento, aprobado por FA.) Hasta antes de abrir Talento, su
+  revisión de avisos se abre entrando con Google, sin app
+  (`../../talento/rondas/r50-revisar-sin-el-codigo/`). El punto 5 vale para lo que pide el
+  código: los accesos y quién ve el panel. Con un caso abierto, el panel sigue cerrado entero.

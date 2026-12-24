@@ -180,8 +180,13 @@ mostrar uno pausado.
 ## El panel del equipo de Coddvisor
 
 Decidido por la fundadora el 10-dic-2026, para probar la experiencia antes de
-construirlo (la ronda R13, en `arquitectura/talento/rondas/`). Primero pide el
-código de la app de códigos, como en producción. Después, según el rol:
+construirlo (la ronda R13, en `arquitectura/talento/rondas/`). Desde el 23-dic-2026
+(R50, `arquitectura/talento/rondas/r50-revisar-sin-el-codigo/`) se entra solo con
+Google para ver las cifras, los negocios y la cola; «Quién lo ve» pide además el
+código de la app. Es hasta antes de abrir Talento al público. En la barra de la
+maqueta, **Hace 13 horas** muestra lo que se lee cuando la entrada ya no alcanza, y
+**Otra cuenta**, a quien entró con un Google que no está en el equipo.
+Según el rol:
 
 | Pantalla | Qué tiene | Quién la ve |
 |---|---|---|

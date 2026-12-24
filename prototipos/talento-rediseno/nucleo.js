@@ -253,7 +253,7 @@
       sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'todos', elegidosQ: [], filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
       borrador: C.borradorVacio(),
       // El panel del equipo de Coddvisor: quién del equipo mira, si dio el código de su app y lo que decidió.
-      eq: { como: D.equipoCoddvisor.personas[0].id, codigo: false, resueltos: {}, lecturas: [], filtroV: 'vencer' },
+      eq: { como: D.equipoCoddvisor.personas[0].id, codigo: false, entrada: 'reciente', prefiereCodigo: false, resueltos: {}, lecturas: [], filtroV: 'vencer' },
     };
   }
   C.deFabrica = inicial;
@@ -386,7 +386,7 @@
     const nav = E.rol === 'equipo' ? { ...NAV.equipo, cel: navEquipo(NAV.equipo.cel) } : NAV[E.rol];
     const enlaces = (E.rol === 'visita' ? [['avisos', 'Avisos'], ['entrar-negocio', 'Para negocios']]
       : E.rol === 'persona' ? [['avisos', 'Avisos'], ['postulaciones', 'Mis postulaciones'], ['camino', 'Mi camino'], ['guardados', 'Guardados']]
-        : E.rol === 'equipo' ? (C.E.eq.codigo ? navEquipo(NAV.equipo.menu).map(([h, t]) => [h, t]) : [])
+        : E.rol === 'equipo' ? (C.equipoAdentro() ? navEquipo(NAV.equipo.menu).map(([h, t]) => [h, t]) : [])
           : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Quienes postulan'], ['mi-gente', 'Mi gente']]);
     const inicio = INICIO[E.rol];
     const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar" aria-label="Entrar">${C.ic('entrar')}<span>Entrar</span></a>`
@@ -409,7 +409,7 @@
           <span class="fin">${E.rol === 'negocio' || E.rol === 'equipo' ? '' : C.discreto('tienda', 'Para negocios', { href: '#entrar-negocio' })}${C.discreto('correo', 'Escríbanos', { accion: 'escribanos' })}${C.discreto('documento', 'Términos', { accion: 'no-maqueta' })}${C.discreto('candado', 'Privacidad', { href: D.enlaces.privacidad, datos: AFUERA })}${C.discreto('libro', 'Libro de reclamaciones', { href: D.enlaces.libro, datos: AFUERA, clase: 'libro' })}</span>
         </div></footer>
       </div>
-      ${E.rol === 'equipo' && !C.E.eq.codigo ? '' : `<nav class="tabs-cel" aria-label="Menú">${pestanasCel(nav.cel, ruta)}</nav>`}
+      ${E.rol === 'equipo' && !C.equipoAdentro() ? '' : `<nav class="tabs-cel" aria-label="Menú">${pestanasCel(nav.cel, ruta)}</nav>`}
     </div>`;
   }
 
@@ -419,7 +419,7 @@
     document.getElementById('prueba').innerHTML = `
       <div class="prueba__marca"><img src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span>Maqueta de Talento</span></div>
       <div class="prueba__grupo"><span class="prueba__texto suave">Ver como</span>${seg('rol', [['visita', 'Visita'], ['persona', 'Carlos, busca trabajo'], ['negocio', 'Rosa, contrata'], ['equipo', 'Equipo de Coddvisor']], E.rol, 'Ver como')}</div>
-      ${E.rol === 'equipo' ? `<div class="prueba__grupo"><span class="prueba__texto suave">Quién</span>${seg('equipo-como', D.equipoCoddvisor.personas.map((p) => [p.id, p.nombre.split(' ')[0], D.equipoCoddvisor.roles[p.rol].nombre]), E.eq.como, 'Quién del equipo')}</div>` : ''}
+      ${E.rol === 'equipo' ? `<div class="prueba__grupo"><span class="prueba__texto suave">Quién</span>${seg('equipo-como', D.equipoCoddvisor.personas.map((p) => [p.id, p.nombre.split(' ')[0], D.equipoCoddvisor.roles[p.rol].nombre]), E.eq.como, 'Quién del equipo')}</div><div class="prueba__grupo">${seg('equipo-entrada', [['reciente', 'Recién entró'], ['vieja', 'Hace 13 horas'], ['afuera', 'Otra cuenta']], E.eq.entrada, 'Cuándo entró')}</div>` : ''}
       ${seg('vista', [['compu', 'Computadora'], ['cel', 'Celular']], E.vista, 'Pantalla')}
       <div class="prueba__fin">
         <button class="btn btn-3" data-accion="pantallas" aria-haspopup="menu">${C.ic('pantallas')}<span class="prueba__texto">Pantallas</span></button>
@@ -595,8 +595,9 @@
     cerrar: () => C.cerrar(),
     prueba: (el) => {
       const { campo, valor } = el.dataset;
-      // Otra persona del equipo: entra con su cuenta y vuelve a pedir el código.
-      if (campo === 'equipo-como') { if (E.eq.como !== valor) { E.eq.como = valor; E.eq.codigo = false; C.cerrarTodo(); C.ir(INICIO.equipo); } return; }
+      // Otra persona del equipo: entra con su cuenta de Google, sin haber dado ningún código.
+      if (campo === 'equipo-entrada') { if (E.eq.entrada !== valor) { E.eq.entrada = valor; E.eq.codigo = false; E.eq.prefiereCodigo = false; aplicar(); C.cerrarTodo(); C.ir(INICIO.equipo); } return; }
+      if (campo === 'equipo-como') { if (E.eq.como !== valor) { E.eq.como = valor; E.eq.codigo = false; E.eq.entrada = 'reciente'; E.eq.prefiereCodigo = false; C.cerrarTodo(); C.ir(INICIO.equipo); } return; }
       if (E[campo] === valor) return;
       E[campo] = valor;
       aplicar();

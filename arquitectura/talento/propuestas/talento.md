@@ -166,7 +166,10 @@ La fundadora decidió cuatro cosas:
   fundadora y un administrador del repositorio, con un rol del equipo fuera de
   los negocios (`control.equipo_coddvisor`), segundo paso obligatorio y cada
   lectura anotada. No ven postulaciones, salvo las de un aviso reportado
-  (RF-TAL-06).
+  (RF-TAL-06). (Cambio del 23-dic-2026, R50, aprobado por FA: hasta antes de abrir
+  Talento, revisar avisos se abre entrando con Google, sin el segundo paso. Se paga
+  que quien tenga el Google de una persona del equipo puede revisar como ella. Los
+  accesos lo siguen pidiendo. `../rondas/r50-revisar-sin-el-codigo/`.)
 
 **Construir no es abrir.** Hasta que se cumpla toda esta lista, nadie fuera de
 la lista de invitados crea una cuenta en Talento. Cumplir la prueba de la ola 5
@@ -294,7 +297,10 @@ Lo que se contrata y se decide (lo pide un administrador del repositorio):
   administrador.
 - El padrón de SUNAT vive en la base, guardado solo con lo que responde la
   consulta (R9, decidido el 8-dic-2026).
-- Quién atiende la cola del equipo, con segundo paso.
+- Quién atiende la cola del equipo, con segundo paso. Desde R50 (23-dic-2026) la cola
+  se abre sin él mientras Talento está cerrado: antes de abrir se cierra esa regla
+  (`../rondas/r50-revisar-sin-el-codigo/tareas.md`, T16) y cada persona del equipo
+  prepara su app una semana antes.
 - El CV y su escáner quedan fuera de la ola y no bloquean abrir.
 - El plan Team de GitHub (US$ 16 al mes con 4 integrantes), antes de la
   primera persona de fuera del equipo: enciende la copia de cada noche, que
