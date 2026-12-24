@@ -61,6 +61,8 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
   "identidad.anotar_envio_del_codigo":
     "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.comprobar_codigo":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
 };
 
 /**

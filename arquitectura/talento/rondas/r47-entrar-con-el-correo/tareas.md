@@ -47,9 +47,9 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   Hecho cuando: pasan los topes por hora y por día de un correo y de una conexión, «lo
   rechazado no escribe», «lo que no salió gasta el de la conexión y no el del correo» y
   «cambiar el número cambia el tope». (hecha por FA, 2026-12-24)
-- [ ] T9 Comprobar un código: los intentos, vencido, usado, reemplazado y agotado. Necesita:
+- [x] T9 Comprobar un código: los intentos, vencido, usado, reemplazado y agotado. Necesita:
   T8. Cumple: RF-TAL-55.
-  Hecho cuando: pasan los cinco casos, «un código pedido para otra cosa no entra» y «agotado, ni el correcto lo abre».
+  Hecho cuando: pasan los cinco casos, «un código pedido para otra cosa no entra» y «agotado, ni el correcto lo abre». (hecha por FA, 2026-12-24)
 - [ ] T10 Del código acertado a la sesión: quien tiene cuenta y quien falta que diga su nombre,
   con sus 10 minutos. Necesita: T6, T9. Cumple: RF-TAL-55.
   Hecho cuando: pasan «sin decir el nombre no nace nada», «con la cuenta suspendida no abre»,

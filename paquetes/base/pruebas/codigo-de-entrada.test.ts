@@ -400,3 +400,125 @@ describe("RF-TAL-55: los topes de códigos", () => {
     });
   });
 });
+
+interface Respuesta {
+  resultado: string;
+  quedan?: number;
+  segundos?: number;
+  cuentaId?: string;
+}
+/** Comprueba un código como el servidor: con lo que escribió la persona. */
+const comprobar = (id: string, escrito: string, op = crypto.randomUUID(), para = "entrar") =>
+  comoElServidor(
+    async () =>
+      (
+        await una<{ r: Respuesta }>("select identidad.comprobar_codigo($1, $2, $3, $4) as r", [
+          id,
+          op,
+          para,
+          resumenDe(id, escrito),
+        ])
+      ).r,
+  );
+
+describe("RF-TAL-55: comprobar un código", () => {
+  it("RF-TAL-55: el correcto queda acertado, con 10 minutos para seguir, y no se estira al repetirlo", async () => {
+    const { id } = await pedir();
+    assert.deepEqual(await comprobar(id, BIEN), { resultado: "acertado", segundos: 600 });
+    assert.equal((await codigo(id)).situacion, "acertado");
+    const vence = String((await codigo(id)).acertado_vence_en);
+    assert.equal((await comprobar(id, BIEN)).resultado, "acertado");
+    assert.equal(String((await codigo(id)).acertado_vence_en), vence);
+  });
+
+  it("RF-TAL-55: el que no coincide dice cuántos quedan, y con 5 se agota: ni el correcto lo abre", async () => {
+    const { id } = await pedir();
+    for (const quedan of [4, 3, 2, 1])
+      assert.deepEqual(await comprobar(id, MAL), { resultado: "no_coincide", quedan });
+    assert.deepEqual(await comprobar(id, MAL), { resultado: "agotado" });
+    assert.deepEqual(await comprobar(id, BIEN), { resultado: "agotado" });
+    assert.equal((await codigo(id)).intentos_fallidos, 5);
+  });
+
+  it("RF-TAL-55: cuántos intentos deja es un dato", async () => {
+    const { id } = await pedir();
+    await conRegla("identidad.intentos_del_codigo", 2, async () => {
+      assert.deepEqual(await comprobar(id, MAL), { resultado: "no_coincide", quedan: 1 });
+      assert.deepEqual(await comprobar(id, MAL), { resultado: "agotado" });
+    });
+  });
+
+  it("RF-TAL-55: repetir el mismo intento gasta uno, y con una sola operación no se prueban varios códigos", async () => {
+    const { id } = await pedir();
+    const op = crypto.randomUUID();
+    assert.deepEqual(await comprobar(id, MAL, op), { resultado: "no_coincide", quedan: 4 });
+    assert.deepEqual(await comprobar(id, MAL, op), { resultado: "no_coincide", quedan: 4 });
+    // La misma operación con el código correcto tampoco lo abre: no lo mira.
+    assert.deepEqual(await comprobar(id, BIEN, op), { resultado: "no_coincide", quedan: 4 });
+    assert.equal((await codigo(id)).intentos_fallidos, 1);
+    assert.equal((await comprobar(id, BIEN)).resultado, "acertado");
+  });
+
+  it("RF-TAL-55: uno vencido no abre, ni recién acertado pasados sus 10 minutos", async () => {
+    const { id } = await pedir();
+    await pasaron(id, "10 minutes");
+    assert.deepEqual(await comprobar(id, BIEN), { resultado: "vencido" });
+    const otro = await pedir();
+    await comprobar(otro.id, BIEN);
+    await pasaron(otro.id, "10 minutes");
+    assert.deepEqual(await comprobar(otro.id, BIEN), { resultado: "vencido" });
+  });
+
+  it("RF-TAL-55: uno reemplazado no abre, y el nuevo sí", async () => {
+    const correo = correoNuevo();
+    const uno = await pedir({ correo });
+    await pasaron(uno.id, "2 minutes");
+    const dos = await pedir({ correo, anterior: uno.id });
+    assert.deepEqual(await comprobar(uno.id, BIEN), { resultado: "reemplazado" });
+    assert.equal((await comprobar(dos.id, BIEN)).resultado, "acertado");
+  });
+
+  it("RF-TAL-55: un código pedido para otra cosa no entra, ni gasta un intento", async () => {
+    const { id } = await pedir();
+    assert.deepEqual(await comprobar(id, BIEN, crypto.randomUUID(), "probar_quien_es"), {
+      resultado: "no_vale",
+    });
+    // Y al revés: uno que se pidió para otra cosa no sirve para entrar.
+    await db.exec(
+      "alter table control.codigo_de_entrada drop constraint codigo_de_entrada_para_valido",
+    );
+    try {
+      await aMano(id, "para = 'probar_quien_es'");
+      assert.deepEqual(await comprobar(id, BIEN), { resultado: "no_vale" });
+      assert.equal((await codigo(id)).intentos_fallidos, 0);
+    } finally {
+      await aMano(id, "para = 'entrar'");
+      await db.exec(
+        "alter table control.codigo_de_entrada add constraint codigo_de_entrada_para_valido check (para in ('entrar'))",
+      );
+    }
+  });
+
+  it("RF-TAL-55: uno que no existe no vale, y la base no deja que uno vuelva atrás", async () => {
+    assert.deepEqual(await comprobar(crypto.randomUUID(), BIEN), { resultado: "no_vale" });
+    const { id } = await pedir();
+    await comprobar(id, MAL);
+    await comprobar(id, BIEN);
+    await enTransaccion(db, async () => {
+      for (const cambio of [
+        "situacion = 'pendiente'",
+        "intentos_fallidos = 0",
+        "vence_en = vence_en + interval '1 hour'",
+        "acertado_vence_en = acertado_vence_en + interval '1 hour'",
+        "huella_del_correo = repeat('a', 64)",
+      ])
+        assert.equal(
+          await codigoDeError(db, `update control.codigo_de_entrada set ${cambio} where id = $1`, [
+            id,
+          ]),
+          "CV002",
+          cambio,
+        );
+    });
+  });
+});
