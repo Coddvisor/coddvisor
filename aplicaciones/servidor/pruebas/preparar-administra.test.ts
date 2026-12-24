@@ -256,6 +256,68 @@ describe("R44: el flujo nombra a quien administra", () => {
     assert.lengthOf(await anotados(id), 0);
   });
 
+  it("RF-TAL-06: a quien ya administra y está suspendida no le dice que no tiene su lugar", async () => {
+    const correo = "suspendida-despues@example.com";
+    const id = await cuenta(correo);
+    await preparar({ administra: correo });
+    await db.query("update control.cuenta set situacion = 'suspendida' where id = $1", [id]);
+    const antes = dicho.length;
+    assert.strictEqual((await preparar({ administra: correo })).administra, "no_activa");
+    assert.match(dicho.slice(antes).join(" "), /no está activa.*su lugar no se tocó/);
+    assert.deepStrictEqual(await abiertos(id), [["administrador", "piso"]]);
+  });
+
+  it("RF-TAL-06: lo que su lugar exigía del segundo paso sigue igual al pasar a administrar", async () => {
+    const correo = "estricta@example.com";
+    const id = await cuenta(correo);
+    await lugar(id, "revisor");
+    await db.query(
+      "update control.equipo_coddvisor set horas_del_segundo_paso = 1, intentos_del_segundo_paso = 3, minutos_de_bloqueo = 60 where cuenta_id = $1",
+      [id],
+    );
+    const ajuste = async () =>
+      (await db.query("select * from identidad.ajuste_del_segundo_paso($1)", [id])).rows[0];
+    const antes = await ajuste();
+    await preparar({ administra: correo });
+    assert.deepStrictEqual(await ajuste(), antes);
+  });
+
+  it("RF-TAL-06: si administrar ya no lee la cola, no dice que la cola sigue atendida", async () => {
+    const correo = "sin-cola@example.com";
+    await lugar(await cuenta(correo), "revisor");
+    const parte = (hasta: string) =>
+      db.exec(
+        `update control.parte_del_rol_del_equipo set vigente_hasta = ${hasta} where rol_codigo = 'administrador' and parte = 'cola'`,
+      );
+    await parte("now()");
+    try {
+      assert.strictEqual((await preparar({ administra: correo, cola: correo })).cola, "otro_rol");
+    } finally {
+      await parte("null");
+    }
+  });
+
+  it("RF-TAL-06: con el rol de administrar vencido se detiene, y no cierra el lugar que servía", async () => {
+    const correo = "rol-vencido@example.com";
+    const id = await cuenta(correo);
+    await lugar(id, "revisor");
+    const rol = (hasta: string) =>
+      db.exec(
+        `update control.rol_del_equipo set vigente_hasta = ${hasta} where codigo = 'administrador'`,
+      );
+    await rol("now()");
+    let mensaje = "";
+    try {
+      await preparar({ administra: correo });
+    } catch (e) {
+      mensaje = (e as Error).message;
+    } finally {
+      await rol("null");
+    }
+    assert.match(mensaje, /No se tocó la base/);
+    assert.deepStrictEqual(await abiertos(id), [["revisor", "piso"]]);
+  });
+
   it("RF-TAL-52: entero o nada: si algo falla al final, sigue revisando y no queda anotado", async () => {
     const correo = "a-medias@example.com";
     const id = await cuenta(correo);
@@ -331,6 +393,28 @@ describe("R44: lo que dice la corrida", () => {
       await aparte.close();
     }
   }, 120_000);
+
+  // pg_stat_statements cambia por «$1» los valores de un insert o un select, pero
+  // guarda tal cual el texto de un bloque «do», y olvidar a la persona no llega ahí.
+  it("RNF-PRI-06: el correo no va escrito dentro del bloque, que la base guarda en sus estadísticas", async () => {
+    const e = ejecutorDe(db);
+    let guion = "";
+    await prepararCuentas(
+      {
+        ...e,
+        aplicar: (g) => {
+          guion = g;
+          return e.aplicar(g);
+        },
+      },
+      { invitadas: [], administra: "estadisticas@example.com" },
+      informar,
+    );
+    const bloques = guion.match(/^do (\$\w*\$)[\s\S]*?\1;/gm) ?? [];
+    assert.lengthOf(bloques, 1);
+    assert.include(guion, "estadisticas@example.com");
+    for (const b of bloques) assert.notInclude(b, "@");
+  });
 
   it("RF-TAL-06: ningún correo ni nombre sale en el registro", () => {
     assert.isAbove(dicho.length, 0);

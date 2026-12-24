@@ -8,7 +8,8 @@
 --     fila y abre otra que dice de cuál viene (decisión 2 del plan).
 --   * Cada rol dice si se ofrece al invitar. Nace en falso: lo siembra T3.
 --   * Con una cuenta abierta nadie se mueve a sí mismo, el piso no se toca y un
---     lugar solo se cierra: no se reabre, no se alarga ni cambia lo que decía.
+--     lugar solo se cierra, y en ese momento: no se reabre, no se alarga, no se cierra
+--     con otra fecha ni cambia lo que decía.
 --   * La parte «sumar_al_equipo», como «accesos», no va en un rol que se da por un
 --     pedido: quien entró por un pedido no suma a nadie.
 --   * La lista se edita (se cierra), así que lleva sus sellos (BD-09), sin quién:
@@ -47,6 +48,7 @@ alter table control.rol_del_equipo enable always trigger espera_decisiones;
 -- De dónde viene un lugar dado desde el panel.
 -- ---------------------------------------------------------------------------
 alter table control.equipo_coddvisor add column invitacion_id uuid, add column viene_de_id uuid;
+comment on table control.equipo_coddvisor is 'Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio), lo que da un pedido de acceso entre sistemas y lo que se da desde el panel (RF-TAL-52). No son de ningún negocio y siempre con segundo paso. Se llama así para no confundirla con un integrante de un negocio.';
 comment on column control.equipo_coddvisor.invitacion_id is 'La invitación que dio este lugar. Solo con el origen panel, y vacía si viene de un lugar anterior. Una invitación da un solo lugar.';
 comment on column control.equipo_coddvisor.viene_de_id is 'El lugar anterior de la misma persona, al que este sigue: se le cambió el rol o se le devolvió el acceso. Solo con el origen panel, y vacío si viene de una invitación. A un lugar lo sigue uno solo.';
 comment on column control.equipo_coddvisor.origen is 'De dónde viene el acceso: piso (la fundadora y un administrador del repositorio, que solo cambian por migración o por el flujo revisado), pedido (un pedido de acceso entre sistemas aceptado por las dos partes) o panel (una invitación, o un cambio hecho por quien administra). No cambia nunca. Sin valor por omisión: cada alta lo dice.';
@@ -69,13 +71,14 @@ create function control.sellar_sin_quien() returns trigger
   set search_path = pg_catalog, pg_temp
 as $$
 begin
+  -- La hora del reloj, no la del comienzo: quien esperó un candado anota después de lo que esperó.
   if tg_op = 'INSERT' then
-    new.creado_en := pg_catalog.now();
+    new.creado_en := pg_catalog.clock_timestamp();
     new.actualizado_en := new.creado_en;
     new.version := 1;
   else
     new.creado_en := old.creado_en;
-    new.actualizado_en := pg_catalog.now();
+    new.actualizado_en := pg_catalog.clock_timestamp();
     new.version := old.version + 1;
   end if;
   new.creado_por := null;
@@ -125,16 +128,18 @@ begin
      or (tg_op = 'INSERT' and new.viene_de_id is not null and new.cuenta_id = v_cuenta) then
     raise exception 'Nadie cambia su propio lugar en el equipo' using errcode = '42501';
   end if;
+  -- Se cierra ahora: ni uno que ya terminó, ni con una fecha pasada, ni para más adelante.
   if tg_op = 'UPDATE' and (
-       new.vigente_hasta is null
-       or new.vigente_hasta >= coalesce(old.vigente_hasta, 'infinity'::timestamptz)
+       old.vigente_hasta <= pg_catalog.clock_timestamp()
+       or new.vigente_hasta is null
+       or new.vigente_hasta not between pg_catalog.now() and pg_catalog.clock_timestamp()
        or (pg_catalog.to_jsonb(new) - 'vigente_hasta') is distinct from (pg_catalog.to_jsonb(old) - 'vigente_hasta')) then
-    raise exception 'Un lugar del equipo solo se cierra: no se reabre, no se alarga ni cambia' using errcode = '42501';
+    raise exception 'Un lugar del equipo solo se cierra, y en ese momento: no se reabre, no se alarga ni cambia' using errcode = '42501';
   end if;
   return case when tg_op = 'DELETE' then old else new end;
 end
 $$;
-comment on function control.proteger_el_piso() is 'Con una cuenta abierta nadie cambia el piso del equipo de Coddvisor ni su propio lugar, y un lugar ajeno solo se cierra (42501). El origen de una fila no cambia nunca (23514). Las migraciones y el flujo revisado corren sin cuenta abierta.';
+comment on function control.proteger_el_piso() is 'Con una cuenta abierta nadie cambia el piso del equipo de Coddvisor ni su propio lugar, y un lugar ajeno solo se cierra, en ese momento (42501). El origen de una fila no cambia nunca (23514). Las migraciones y el flujo revisado corren sin cuenta abierta.';
 
 -- reemplaza: control.equipo_con_rol_activo() (20261228110000_nombres_que_dicen_que_guardan.sql). Misma firma. Un lugar dado desde el panel lleva un rol que se ofrece al invitar, o el mismo que la persona ya tenía.
 create or replace function control.equipo_con_rol_activo() returns trigger

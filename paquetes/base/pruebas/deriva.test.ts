@@ -78,6 +78,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "control.cambio_del_equipo",
       "control.cambio_solo_vacia_la_persona",
       "control.envio_de_correo",
+      "control.envio_de_correo_sale_una_vez",
     ]);
     assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
   });

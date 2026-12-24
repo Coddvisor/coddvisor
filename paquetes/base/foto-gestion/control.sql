@@ -147,7 +147,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.entrada_por_dia FOR EACH ST
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre veces: UPDATE
 
--- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio) y lo que da un pedido de acceso entre sistemas. No son de ningún negocio y siempre con segundo paso. Se llama así para no confundirla con un integrante de un negocio.
+-- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio), lo que da un pedido de acceso entre sistemas y lo que se da desde el panel (RF-TAL-52). No son de ningún negocio y siempre con segundo paso. Se llama así para no confundirla con un integrante de un negocio.
 create table control.equipo_coddvisor (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
@@ -962,7 +962,7 @@ end
 $function$
 ;
 
--- Con una cuenta abierta nadie cambia el piso del equipo de Coddvisor ni su propio lugar, y un lugar ajeno solo se cierra (42501). El origen de una fila no cambia nunca (23514). Las migraciones y el flujo revisado corren sin cuenta abierta.
+-- Con una cuenta abierta nadie cambia el piso del equipo de Coddvisor ni su propio lugar, y un lugar ajeno solo se cierra, en ese momento (42501). El origen de una fila no cambia nunca (23514). Las migraciones y el flujo revisado corren sin cuenta abierta.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.proteger_el_piso()
  RETURNS trigger
@@ -986,11 +986,13 @@ begin
      or (tg_op = 'INSERT' and new.viene_de_id is not null and new.cuenta_id = v_cuenta) then
     raise exception 'Nadie cambia su propio lugar en el equipo' using errcode = '42501';
   end if;
+  -- Se cierra ahora: ni uno que ya terminó, ni con una fecha pasada, ni para más adelante.
   if tg_op = 'UPDATE' and (
-       new.vigente_hasta is null
-       or new.vigente_hasta >= coalesce(old.vigente_hasta, 'infinity'::timestamptz)
+       old.vigente_hasta <= pg_catalog.clock_timestamp()
+       or new.vigente_hasta is null
+       or new.vigente_hasta not between pg_catalog.now() and pg_catalog.clock_timestamp()
        or (pg_catalog.to_jsonb(new) - 'vigente_hasta') is distinct from (pg_catalog.to_jsonb(old) - 'vigente_hasta')) then
-    raise exception 'Un lugar del equipo solo se cierra: no se reabre, no se alarga ni cambia' using errcode = '42501';
+    raise exception 'Un lugar del equipo solo se cierra, y en ese momento: no se reabre, no se alarga ni cambia' using errcode = '42501';
   end if;
   return case when tg_op = 'DELETE' then old else new end;
 end
@@ -1065,13 +1067,14 @@ CREATE OR REPLACE FUNCTION control.sellar_sin_quien()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
+  -- La hora del reloj, no la del comienzo: quien esperó un candado anota después de lo que esperó.
   if tg_op = 'INSERT' then
-    new.creado_en := pg_catalog.now();
+    new.creado_en := pg_catalog.clock_timestamp();
     new.actualizado_en := new.creado_en;
     new.version := 1;
   else
     new.creado_en := old.creado_en;
-    new.actualizado_en := pg_catalog.now();
+    new.actualizado_en := pg_catalog.clock_timestamp();
     new.version := old.version + 1;
   end if;
   new.creado_por := null;

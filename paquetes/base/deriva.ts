@@ -62,6 +62,8 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la función del disparador de control.cambio_del_equipo, que solo existe en la base pública",
   "control.envio_de_correo":
     "una tabla nueva de las cuentas nace en la base pública; hoy solo manda la invitación al equipo de Talento",
+  "control.envio_de_correo_sale_una_vez":
+    "la función del disparador de control.envio_de_correo, que solo existe en la base pública",
 };
 
 /**

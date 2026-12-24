@@ -332,6 +332,11 @@ type Pedido = {
   readonly cola?: string | undefined;
 };
 
+/** La parte del rol rige hoy, y el rol también. Lo mismo que mira el panel al abrir (identidad.equipo_puede). */
+const PARTE_VIGENTE = `p.estado = 'activo' and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or p.vigente_hasta > pg_catalog.now())
+          and exists (select 1 from control.rol_del_equipo r where r.codigo = p.rol_codigo and r.estado = 'activo'
+                       and r.vigente_desde <= pg_catalog.now() and (r.vigente_hasta is null or r.vigente_hasta > pg_catalog.now()))`;
+
 /** El lugar con que debe quedar quien administra: ese rol, en el piso, empezado y sin fecha de fin. */
 const LUGAR_QUE_ADMINISTRA = `e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo'
          and e.rol_del_equipo = ${literal(ROL_QUE_ADMINISTRA)} and e.origen = 'piso'
@@ -356,26 +361,35 @@ async function lugarQueAdministra(ejecutor: Ejecutor, correo: string) {
  * dice que lo hizo una cuenta. Va en un solo bloque para que lo que se anota sea lo
  * que se cambió, aunque la persona entre con Google mientras corre. Los candados,
  * en el orden de las puertas: el de olvidar a la persona, el de su lugar y su cuenta.
+ *
+ * El correo le llega por un ajuste de la transacción y no va escrito en el bloque:
+ * pg_stat_statements guarda tal cual el texto de un «do», y ahí quedaría después de
+ * olvidar a la persona. Los valores de un select sí los cambia por «$1».
  */
-const nombrarAQuienAdministra = (correo: string) => `do $nombrar$
+const nombrarAQuienAdministra = (
+  correo: string,
+) => `select pg_catalog.set_config('preparar_talento.correo', ${literal(correo)}, true);
+do $nombrar$
 declare
+  v_correo text := pg_catalog.current_setting('preparar_talento.correo');
   v_cuenta uuid;
   v_ahora timestamptz;
-  v_rol_antes text;
+  v_antes control.equipo_coddvisor;
+  v_nuevo uuid := nucleo.uuid_nuevo();
 begin
-  select c.id into v_cuenta from control.cuenta c where c.correo = ${literal(correo)} and c.estado = 'activo';
+  select c.id into v_cuenta from control.cuenta c where c.correo = v_correo and c.estado = 'activo';
   if not found then
     return;
   end if;
   perform empleo.trabar_persona(v_cuenta);
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || v_cuenta::text));
-  perform 1 from control.cuenta c where c.id = v_cuenta and c.correo = ${literal(correo)} and c.estado = 'activo' and c.situacion = 'activa' for share;
+  perform 1 from control.cuenta c where c.id = v_cuenta and c.correo = v_correo and c.estado = 'activo' and c.situacion = 'activa' for share;
   if not found or exists (select 1 from control.equipo_coddvisor e where e.cuenta_id = v_cuenta and ${LUGAR_QUE_ADMINISTRA}) then
     return;
   end if;
   -- La hora del reloj, ya con los candados: la del comienzo puede ser anterior a lo que se esperó.
   v_ahora := pg_catalog.clock_timestamp();
-  select e.rol_del_equipo into v_rol_antes from control.equipo_coddvisor e
+  select e.* into v_antes from control.equipo_coddvisor e
    where e.cuenta_id = v_cuenta and e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo'
      and e.vigente_desde < v_ahora and (e.vigente_hasta is null or e.vigente_hasta > v_ahora);
   update control.equipo_coddvisor e set vigente_hasta = v_ahora
@@ -386,23 +400,31 @@ begin
    where e.cuenta_id = v_cuenta and e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo'
      and e.vigente_desde >= v_ahora;
   insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen)
-    values (nucleo.uuid_nuevo(), v_cuenta, ${literal(ROL_QUE_ADMINISTRA)}, v_ahora, ${literal(SISTEMA_DE_TALENTO)}, 'piso');
+    values (v_nuevo, v_cuenta, ${literal(ROL_QUE_ADMINISTRA)}, v_ahora, ${literal(SISTEMA_DE_TALENTO)}, 'piso');
+  -- Lo que su lugar exigía del segundo paso no se afloja al cambiar de rol.
+  if v_antes.id is not null then
+    update control.equipo_coddvisor e
+       set horas_del_segundo_paso = v_antes.horas_del_segundo_paso,
+           intentos_del_segundo_paso = v_antes.intentos_del_segundo_paso,
+           minutos_de_bloqueo = v_antes.minutos_de_bloqueo
+     where e.id = v_nuevo;
+  end if;
   insert into control.cambio_del_equipo (id, sistema, origen, tipo, cuenta_id, rol_antes, rol_despues)
     values (nucleo.uuid_nuevo(), ${literal(SISTEMA_DE_TALENTO)}, 'flujo',
-            case when v_rol_antes is null then 'acceso_dado'
+            case when v_antes.id is null then 'acceso_dado'
                  -- Ya administraba, pero por otro camino o con fecha de fin.
-                 when v_rol_antes = ${literal(ROL_QUE_ADMINISTRA)} then 'acceso_fijado'
+                 when v_antes.rol_del_equipo = ${literal(ROL_QUE_ADMINISTRA)} then 'acceso_fijado'
                  else 'rol_cambiado' end,
-            v_cuenta, v_rol_antes, ${literal(ROL_QUE_ADMINISTRA)});
+            v_cuenta, v_antes.rol_del_equipo, ${literal(ROL_QUE_ADMINISTRA)});
 end
-$nombrar$;`;
+$nombrar$;
+select pg_catalog.set_config('preparar_talento.correo', '', true);`;
 
-/** Si el rol del equipo ve hoy esa parte del panel. La base lo dice, y puede cambiar. */
+/** Si el rol del equipo rige y ve hoy esa parte del panel. La base lo dice, y puede cambiar. */
 async function elRolVe(ejecutor: Ejecutor, rol: string, parte: string): Promise<boolean> {
   const [fila] = await ejecutor.consultar(
     `select count(*)::text from control.parte_del_rol_del_equipo p
-        where p.rol_codigo = ${literal(rol)} and p.parte = ${literal(parte)} and p.estado = 'activo'
-          and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or p.vigente_hasta > pg_catalog.now())`,
+        where p.rol_codigo = ${literal(rol)} and p.parte = ${literal(parte)} and ${PARTE_VIGENTE}`,
   );
   return fila?.[0] === "1";
 }
@@ -415,6 +437,7 @@ async function lugarEnLaCola(ejecutor: Ejecutor, correo: string) {
         when not exists (select 1 from control.cuenta c where c.correo = ${literal(correo)} and c.estado = 'activo' and c.situacion = 'activa') then 'no_activa'
         when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
                        join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo and p.parte = ${literal(PARTE_DE_LA_COLA)}
+                       and ${PARTE_VIGENTE}
                       where c.correo = ${literal(correo)} and ${ACCESO_ABIERTO}) then 'con_cola'
         when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
                       where c.correo = ${literal(correo)} and ${ACCESO_ABIERTO}) then 'otro_rol'
@@ -472,6 +495,8 @@ async function prepararCuentasConCandado(
     ...(pedido.administra ? [nombrarAQuienAdministra(pedido.administra)] : []),
     ...(pedido.cola
       ? [
+          // Con el candado de olvidar a la persona: el insert que sigue ya ve si se olvidó.
+          `select empleo.trabar_persona(c.id) from control.cuenta c where c.correo = ${literal(pedido.cola)} and c.estado = 'activo';`,
           `insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen)
   select nucleo.uuid_nuevo(), c.id, ${literal(ROL_DE_LA_COLA)}, pg_catalog.now(), ${literal(SISTEMA_DE_TALENTO)}, 'piso'
     from control.cuenta c
@@ -579,11 +604,12 @@ function comoQuedoQuienAdministra(
 
 const DICHO_DE_QUIEN_ADMINISTRA: Record<Exclude<QuienAdministra, "ninguna">, string> = {
   espera:
-    "Quien administra el equipo todavía no entró con Google: ya puede hacerlo. Cuando haya entrado, corra esto otra vez y quedará administrando.",
+    "Quien administra el equipo todavía no tiene su lugar: primero entra con Google, que ya puede hacerlo. Cuando haya entrado, corra esto otra vez y quedará administrando.",
   no_activa:
-    "La cuenta de quien administra el equipo no está activa: no se le dio su lugar. Cuando esté activa, corra esto otra vez.",
-  nombrada: "Quien administra el equipo quedó con su lugar, y el cambio quedó anotado.",
-  ya: "Quien administra el equipo ya tenía su lugar: no cambió nada.",
+    "La cuenta de quien administra el equipo no está activa: así no entra al panel, y su lugar no se tocó. Cuando esté activa, corra esto otra vez.",
+  nombrada:
+    "Quien administra el equipo ya tiene su lugar de administrar, y el cambio quedó anotado. Desde el panel no se le puede quitar ni cambiar.",
+  ya: "Quien administra el equipo ya tenía su lugar de administrar: no cambió nada.",
 };
 
 // ---------------------------------------------------------------------------

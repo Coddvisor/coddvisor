@@ -296,4 +296,46 @@ describe("RNF-PRO-05: dos prepararCuentas a la vez, y la persona que entra", () 
     ]);
     expect(await cambiosDe(c)).toEqual(["acceso_dado"]);
   }, 60_000);
+
+  // Olvidar toma el candado de la persona (empleo.trabar_persona), y no olvida a
+  // quien es del equipo (CV072). Darle un lugar toma el mismo, para no dárselo a
+  // una cuenta que se está olvidando.
+  it.each(["administra", "cola"] as const)(
+    "RF-TAL-16: si la persona se olvida en ese instante, no queda con un lugar en el equipo (%s)",
+    async (quien) => {
+      const c = correo(`se-olvida-${quien}`);
+      await conElQueMigra((e) => prepararCuentas(e, { invitadas: [c] }, () => {}));
+      const [persona] = await dueno.unsafe<{ id: string }[]>(
+        "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values (gen_random_uuid(), 'Persona de Prueba', $1, true) returning id",
+        [c],
+      );
+      const id = persona?.id as string;
+      let soltar: () => void = () => {};
+      const espera = new Promise<void>((r) => {
+        soltar = r;
+      });
+      let olvidada: () => void = () => {};
+      const yaOlvidada = new Promise<void>((r) => {
+        olvidada = r;
+      });
+      const olvidar = dueno.begin(async (tx) => {
+        await tx.unsafe("select empleo.trabar_persona($1)", [id]);
+        await tx.unsafe("select identidad.olvidar_cuenta($1)", [id]);
+        olvidada();
+        await espera;
+      });
+      await yaOlvidada;
+      const dar = conElQueMigra((e) => prepararCuentas(e, { invitadas: [], [quien]: c }, () => {}));
+      await new Promise((r) => setTimeout(r, 800));
+      soltar();
+      await olvidar;
+      await dar;
+      const [l] = await dueno.unsafe<{ n: number }[]>(
+        "select count(*)::int as n from control.equipo_coddvisor where cuenta_id = $1",
+        [id],
+      );
+      expect(l?.n).toBe(0);
+    },
+    60_000,
+  );
 });

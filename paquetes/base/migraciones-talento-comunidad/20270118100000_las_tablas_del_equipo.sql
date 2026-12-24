@@ -22,7 +22,7 @@
 -- esa tabla existe en las dos bases y la invitación en una. Que coincidan lo exige
 -- el disparador de T4, que vive aquí.
 --
--- Errores propios: ninguno (usa CV002, 23502 y 23514).
+-- Errores propios: ninguno (usa CV002, 23502, 23514 y 23P01).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -70,7 +70,7 @@ comment on column control.invitacion_al_equipo.huella_del_enlace is 'Un resumen 
 comment on column control.invitacion_al_equipo.numero_de_envio is 'Cuántas veces se envió. Sirve de versión: quien mira un envío viejo lee que ya cambió.';
 comment on column control.invitacion_al_equipo.vence_en is 'Hasta cuándo vale, sin incluirlo.';
 comment on column control.invitacion_al_equipo.situacion is 'pendiente, aceptada, vencida o cancelada. Sale de pendiente una sola vez.';
-comment on column control.invitacion_al_equipo.cerrada_en is 'Cuándo dejó de esperar. Vacío mientras espera.';
+comment on column control.invitacion_al_equipo.cerrada_en is 'Cuándo dejó de esperar. Vacío mientras espera. Lo pone la base.';
 comment on column control.invitacion_al_equipo.invitada_por is 'Quién invitó. Se vacía pasados los años de identidad.anos_de_retencion_del_equipo.';
 comment on column control.invitacion_al_equipo.aceptada_por is 'Quién la aceptó. Se vacía pasados los años de identidad.anos_de_retencion_del_equipo.';
 comment on column control.invitacion_al_equipo.creado_en is 'Cuándo se invitó. Lo pone la base.';
@@ -96,12 +96,29 @@ create function control.invitacion_al_equipo_sigue_su_ciclo() returns trigger
   set search_path = pg_catalog, pg_temp
 as $$
 begin
+  if tg_op = 'INSERT' then
+    if new.invitada_por is null then
+      raise exception 'Una invitación dice quién la hizo' using errcode = '23502';
+    end if;
+    if not exists (select 1 from control.rol_del_equipo r where r.codigo = new.rol_del_equipo and r.sistema = new.sistema) then
+      raise exception 'El rol % no es del sistema %', new.rol_del_equipo, new.sistema using errcode = '23514';
+    end if;
+    return new;
+  end if;
   -- Mientras espera: se envía otra vez (enlace, envío y plazo) o se cierra, vaciando a la persona.
   if old.situacion = 'pendiente' then
     if (new.id, new.sistema, new.rol_del_equipo, new.invitada_por, new.estado)
          is not distinct from (old.id, old.sistema, old.rol_del_equipo, old.invitada_por, old.estado)
        and (new.situacion <> 'pendiente' or (new.correo, new.nombre) is not distinct from (old.correo, old.nombre))
-       and new.numero_de_envio >= old.numero_de_envio then
+       -- Un enlace nuevo es un envío nuevo: quien mira el anterior lee que ya cambió.
+       and new.numero_de_envio = old.numero_de_envio + (new.huella_del_enlace <> old.huella_del_enlace)::integer then
+      if new.situacion = 'aceptada' and (new.aceptada_por is null or pg_catalog.clock_timestamp() >= old.vence_en) then
+        raise exception 'Una invitación se acepta antes de vencer, y dice quién la aceptó' using errcode = '23514';
+      end if;
+      if new.situacion <> 'pendiente' then
+        -- La hora la pone la base: desde ella se cuentan los años de retención.
+        new.cerrada_en := pg_catalog.clock_timestamp();
+      end if;
       return new;
     end if;
     raise exception 'Una invitación que espera solo se envía otra vez o se cierra' using errcode = 'CV002';
@@ -117,9 +134,9 @@ begin
   raise exception 'Una invitación cerrada no vuelve a cambiar' using errcode = 'CV002';
 end
 $$;
-comment on function control.invitacion_al_equipo_sigue_su_ciclo() is 'Frena todo cambio de una invitación al equipo que no sea enviarla otra vez o cerrarla mientras espera, o vaciar quién pasados los años de retención (CV002; RF-TAL-52).';
+comment on function control.invitacion_al_equipo_sigue_su_ciclo() is 'Una invitación al equipo nace con quien la hizo y un rol de su sistema, y se acepta antes de vencer, por alguien (23502, 23514). Frena todo cambio de una invitación al equipo que no sea enviarla otra vez o cerrarla mientras espera, o vaciar quién pasados los años de retención (CV002; RF-TAL-52).';
 revoke execute on function control.invitacion_al_equipo_sigue_su_ciclo() from public;
-create trigger sigue_su_ciclo before update on control.invitacion_al_equipo
+create trigger sigue_su_ciclo before insert or update on control.invitacion_al_equipo
   for each row execute function control.invitacion_al_equipo_sigue_su_ciclo();
 alter table control.invitacion_al_equipo enable always trigger sigue_su_ciclo;
 
@@ -140,6 +157,7 @@ create table control.nombre_del_equipo (
   constraint nombre_del_equipo_pkey primary key (id),
   constraint nombre_del_equipo_cuenta_fkey foreign key (cuenta_id) references control.cuenta (id) on delete restrict,
   constraint nombre_del_equipo_vigencia check (vigente_hasta is null or vigente_hasta > vigente_desde),
+  constraint nombre_del_equipo_uno_a_la_vez exclude using gist (cuenta_id with =, tstzrange(vigente_desde, vigente_hasta, '[)') with &&),
   constraint nombre_del_equipo_sin_quien check (creado_por is null and actualizado_por is null)
 );
 comment on table control.nombre_del_equipo is 'Cada nombre con que se mostró a una persona del equipo de Coddvisor, con su vigencia (RF-TAL-52). El historial lo nombra por su id, así al olvidar a la persona se vacía aquí y el historial sigue.';
@@ -160,7 +178,6 @@ select nucleo.prohibir_borrado('control.nombre_del_equipo');
 create trigger sello before insert or update on control.nombre_del_equipo
   for each row execute function control.sellar_sin_quien();
 alter table control.nombre_del_equipo enable always trigger sello;
-create unique index nombre_del_equipo_uno_a_la_vez on control.nombre_del_equipo (cuenta_id) where vigente_hasta is null;
 create index nombre_del_equipo_cuenta on control.nombre_del_equipo (cuenta_id, vigente_desde);
 
 create function control.nombre_del_equipo_solo_se_cierra() returns trigger
@@ -233,6 +250,8 @@ comment on column control.cambio_del_equipo.version is 'Sube al vaciar las perso
 
 select nucleo.preparar_tabla('control.cambio_del_equipo', 'control');
 select nucleo.prohibir_borrado('control.cambio_del_equipo');
+-- Es un libro: sus filas no se desactivan ni se eliminan (BD-10).
+alter table control.cambio_del_equipo add constraint cambio_del_equipo_siempre_activo check (estado = 'activo');
 create trigger sello before insert or update on control.cambio_del_equipo
   for each row execute function control.sellar_sin_quien();
 alter table control.cambio_del_equipo enable always trigger sello;
@@ -321,3 +340,23 @@ create trigger sello before insert or update on control.envio_de_correo
   for each row execute function control.sellar_sin_quien();
 alter table control.envio_de_correo enable always trigger sello;
 create index envio_de_correo_por_mandar on control.envio_de_correo (proximo_intento_en, id) where situacion = 'pendiente';
+
+create function control.envio_de_correo_sale_una_vez() returns trigger
+  language plpgsql
+  set search_path = pg_catalog, pg_temp
+as $$
+begin
+  if old.situacion = 'pendiente'
+     and (new.id, new.motivo, new.invitacion_id, new.numero_de_envio, new.estado)
+       is not distinct from (old.id, old.motivo, old.invitacion_id, old.numero_de_envio, old.estado)
+     and new.intentos >= old.intentos then
+    return new;
+  end if;
+  raise exception 'Un correo de la bandeja sale de pendiente una sola vez y no cambia de invitación' using errcode = 'CV002';
+end
+$$;
+comment on function control.envio_de_correo_sale_una_vez() is 'Frena todo cambio de un correo de la bandeja que ya salió, falló o quedó sin efecto, y que uno pendiente cambie de invitación o de envío (CV002; RF-TAL-52): ninguno sale dos veces.';
+revoke execute on function control.envio_de_correo_sale_una_vez() from public;
+create trigger sale_una_vez before update on control.envio_de_correo
+  for each row execute function control.envio_de_correo_sale_una_vez();
+alter table control.envio_de_correo enable always trigger sale_una_vez;

@@ -116,6 +116,26 @@ describe("R44: con una cuenta abierta nadie cambia su fila ni el piso, aunque es
         "42501",
         hasta,
       );
+    // Uno abierto se cierra ahora: ni con una fecha pasada, ni para dentro de un siglo.
+    const abierto = await delPanel();
+    await db.query(
+      "update control.equipo_coddvisor set vigente_hasta = now() + interval '1 hour' where id = $1",
+      [abierto.acceso],
+    );
+    for (const hasta of ["vigente_desde + interval '1 microsecond'", "now() + interval '1 minute'"])
+      assert.equal(
+        await escribir(
+          administra,
+          `update control.equipo_coddvisor set vigente_hasta = ${hasta} where id = $1`,
+          [abierto.acceso],
+        ),
+        "42501",
+        hasta,
+      );
+    assert.isNull(await escribir(administra, CERRAR, [abierto.acceso]), "uno con fin se adelanta");
+    // Y lo que ya terminó no se vuelve a fechar.
+    await db.query(CERRAR, [otra.acceso]);
+    assert.equal(await escribir(administra, CERRAR, [otra.acceso]), "42501");
     // El rol, la persona o el origen ni siquiera tienen permiso de columna.
     assert.equal(
       await escribir(

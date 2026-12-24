@@ -23,12 +23,16 @@ afterAll(async () => {
 });
 
 /** Una invitación pendiente. Devuelve su id. */
-async function invitacion(quien: string, correo = `${crypto.randomUUID()}@example.com`) {
+async function invitacion(
+  quien: string | null,
+  correo = `${crypto.randomUUID()}@example.com`,
+  rol = "revisor",
+) {
   const id = crypto.randomUUID();
   await db.query(
     `insert into control.invitacion_al_equipo (id, sistema, correo, nombre, rol_del_equipo, huella_del_enlace, vence_en, invitada_por)
-       values ($1, 'talento', $2, 'Lucía', 'revisor', $3, now() + interval '7 days', $4)`,
-    [id, correo, HUELLA, quien],
+       values ($1, 'talento', $2, 'Lucía', $5, $3, now() + interval '7 days', $4)`,
+    [id, correo, HUELLA, quien, rol],
   );
   return id;
 }
@@ -71,6 +75,7 @@ describe("R44: el correo y el nombre solo viven mientras espera", () => {
     codigoDeError(
       db,
       `update control.invitacion_al_equipo set situacion = $2, cerrada_en = now()
+         ${situacion === "aceptada" ? ", aceptada_por = invitada_por" : ""}
          ${vaciando ? ", correo = null, nombre = null" : ""} where id = $1`,
       [id, situacion],
     );
@@ -157,18 +162,77 @@ describe("R44: el correo y el nombre solo viven mientras espera", () => {
   });
 });
 
+describe("R44: lo que una invitación dice siempre", () => {
+  const cambiar = (id: string, que: string) =>
+    codigoDeError(db, `update control.invitacion_al_equipo set ${que} where id = $1`, [id]);
+  const ACEPTAR = "situacion = 'aceptada', correo = null, nombre = null";
+
+  it("RF-TAL-52: nace con quien invita y con un rol de su sistema", async () => {
+    const falla = async (nacer: () => Promise<unknown>) => {
+      await db.exec("begin");
+      try {
+        await nacer();
+        return null;
+      } catch (e) {
+        return (e as { code?: string }).code ?? "";
+      } finally {
+        await db.exec("rollback");
+      }
+    };
+    assert.equal(await falla(() => invitacion(null)), "23502");
+    assert.equal(
+      await falla(async () => {
+        await db.exec(`insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema)
+          values ('de_ensayo', 'identidad.roles_del_equipo.revisor', 9, now(), 'sistema')`);
+        await invitacion(await cuentaDePrueba(db), undefined, "de_ensayo");
+      }),
+      "23514",
+    );
+  });
+
+  it("RF-TAL-52: aceptada dice quién la aceptó, y vencida ya no se acepta", async () => {
+    await enTransaccion(db, async () => {
+      const id = await invitacion(await cuentaDePrueba(db));
+      assert.equal(await cambiar(id, ACEPTAR), "23514");
+      assert.isNull(await cambiar(id, "vence_en = now()"));
+      assert.equal(await cambiar(id, `${ACEPTAR}, aceptada_por = invitada_por`), "23514");
+    });
+  });
+
+  it("RF-TAL-52: un enlace nuevo sube el número de envío, y el número no sube solo", async () => {
+    await enTransaccion(db, async () => {
+      const id = await invitacion(await cuentaDePrueba(db));
+      assert.equal(await cambiar(id, "huella_del_enlace = repeat('b', 64)"), "CV002");
+      assert.equal(await cambiar(id, "numero_de_envio = 2"), "CV002");
+    });
+  });
+
+  it("RNF-PRI-06: cuándo se cerró lo pone la base: nadie adelanta el plazo de retención", async () => {
+    await enTransaccion(db, async () => {
+      const id = await invitacion(await cuentaDePrueba(db));
+      assert.isNull(
+        await cambiar(
+          id,
+          "situacion = 'cancelada', cerrada_en = now() - interval '3 years', correo = null, nombre = null",
+        ),
+      );
+      assert.equal(await cambiar(id, "invitada_por = null"), "CV002");
+    });
+  });
+});
+
 describe("R44: el nombre que se muestra vive aparte del historial", () => {
   it("RF-TAL-52: una persona tiene un solo nombre a la vez, y el anterior solo se cierra o se vacía", async () => {
     await enTransaccion(db, async () => {
       const cuenta = await cuentaDePrueba(db);
-      const poner = (nombre: string) =>
+      const poner = (nombre: string, desde = "0") =>
         codigoDeError(
           db,
-          "insert into control.nombre_del_equipo (id, cuenta_id, nombre, vigente_desde) values (gen_random_uuid(), $1, $2, now())",
-          [cuenta, nombre],
+          "insert into control.nombre_del_equipo (id, cuenta_id, nombre, vigente_desde) values (gen_random_uuid(), $1, $2, now() + $3::interval)",
+          [cuenta, nombre, desde],
         );
       assert.isNull(await poner("Lucia"));
-      assert.equal(await poner("Lucía"), "23505");
+      assert.equal(await poner("Lucía"), "23P01");
       const cambiar = (que: string) =>
         codigoDeError(db, `update control.nombre_del_equipo set ${que} where cuenta_id = $1`, [
           cuenta,
@@ -177,12 +241,29 @@ describe("R44: el nombre que se muestra vive aparte del historial", () => {
       assert.isNull(await cambiar("vigente_hasta = now() + interval '1 second'"));
       assert.equal(await cambiar("vigente_hasta = null"), "CV002");
       assert.isNull(await cambiar("nombre = null"));
-      assert.isNull(await poner("Lucía"));
+      assert.equal(await poner("Lucía"), "23P01", "ni por un momento tiene dos");
+      assert.isNull(await poner("Lucía", "1 second"));
     });
   });
 });
 
 describe("R44: el historial solo se anexa", () => {
+  it("BD-10: es un libro: nada nace desactivado ni eliminado", async () => {
+    await enTransaccion(db, async () => {
+      const lucia = await cuentaDePrueba(db);
+      for (const estado of ["inactivo", "eliminado"])
+        assert.equal(
+          await codigoDeError(
+            db,
+            "insert into control.cambio_del_equipo (id, sistema, origen, tipo, cuenta_id, estado) values (gen_random_uuid(), 'talento', 'flujo', 'acceso_dado', $1, $2)",
+            [lucia, estado],
+          ),
+          "23514",
+          estado,
+        );
+    });
+  });
+
   it("RF-TAL-52: lo del panel dice quién lo hizo; lo del flujo revisado, que no lo hizo una cuenta", async () => {
     await enTransaccion(db, async () => {
       const marta = await cuentaDePrueba(db);
@@ -245,6 +326,27 @@ describe("R44: el historial solo se anexa", () => {
 });
 
 describe("R44: la bandeja de correos", () => {
+  it("RF-TAL-52: un correo que ya salió no vuelve a la cola, y uno pendiente no cambia de invitación", async () => {
+    await enTransaccion(db, async () => {
+      const una = await invitacion(await cuentaDePrueba(db));
+      const otra = await invitacion(await cuentaDePrueba(db));
+      await db.query(
+        "insert into control.envio_de_correo (id, motivo, invitacion_id, numero_de_envio) values (gen_random_uuid(), 'invitacion_al_equipo', $1, 1)",
+        [una],
+      );
+      const cambiar = (que: string) =>
+        codigoDeError(db, `update control.envio_de_correo set ${que} where invitacion_id = $1`, [
+          una,
+        ]);
+      assert.equal(await cambiar(`invitacion_id = '${otra}'`), "CV002");
+      assert.isNull(
+        await cambiar("intentos = 1, proximo_intento_en = now() + interval '1 minute'"),
+      );
+      assert.isNull(await cambiar("situacion = 'enviado', enviado_en = now()"));
+      assert.equal(await cambiar("situacion = 'pendiente', enviado_en = null"), "CV002");
+    });
+  });
+
   it("RF-TAL-52: cada envío de una invitación se anota una sola vez, sin el correo ni el enlace", async () => {
     await enTransaccion(db, async () => {
       const id = await invitacion(await cuentaDePrueba(db));
