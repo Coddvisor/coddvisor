@@ -36,14 +36,36 @@ export function recuperarElFoco(): void {
     enfocarElTitulo();
 }
 
-/** Sigue las páginas que se pintan. Devuelve cómo dejar de seguir. */
-export function seguirLaPagina(router: EnrutadorQueSeSigue): () => void {
+/**
+ * Sigue las páginas que se pintan. Devuelve cómo dejar de seguir. `falta` dice si la página, ya abierta, todavía
+ * espera algo para mostrar su título (la cuenta, en raiz.tsx): se nombra, y toma el foco, cuando llega.
+ */
+export function seguirLaPagina(
+  router: EnrutadorQueSeSigue,
+  falta: () => Promise<unknown> | null = () => null,
+): () => void {
   const marca = texto("talento.marco.nombre");
   const deLaPuerta = document.title === marca ? null : document.title;
   let primera: string | null = null;
   let anterior: string | null = null;
+  let abiertas = 0;
   return router.subscribe("onRendered", ({ toLocation: { pathname } }) => {
     primera ??= pathname;
+    const cambio = anterior !== null && anterior !== pathname;
+    anterior = pathname;
+    abiertas += 1;
+    const esta = abiertas;
+    const pendiente = falta();
+    if (!pendiente) return alMostrarse(pathname, cambio);
+    // Al llegar, React la pinta antes de este turno. Si la persona ya está en otra, no se la pisa.
+    void pendiente.then(() =>
+      setTimeout(() => {
+        if (esta === abiertas) alMostrarse(pathname, cambio);
+      }),
+    );
+  });
+
+  function alMostrarse(pathname: string, cambio: boolean) {
     const nombre = document.getElementById("contenido")?.querySelector("h1")?.textContent?.trim();
     if (deLaPuerta !== null && pathname === primera) document.title = deLaPuerta;
     else if (pathname === "/" || !nombre) document.title = marca;
@@ -53,8 +75,6 @@ export function seguirLaPagina(router: EnrutadorQueSeSigue): () => void {
         ? nombre
         : texto("talento.enlace.pestana", { nombre, marca });
 
-    const cambio = anterior !== null && anterior !== pathname;
-    anterior = pathname;
     if (cambio) enfocarElTitulo();
-  });
+  }
 }
