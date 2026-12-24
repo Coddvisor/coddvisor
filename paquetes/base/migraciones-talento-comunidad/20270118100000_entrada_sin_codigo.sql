@@ -61,8 +61,8 @@ create or replace function identidad.partes_de_la_entrada(p_cuenta uuid, p_sesio
   language sql security definer
   set search_path = pg_catalog, pg_temp
 as $$
-  -- La hora del reloj, la misma con que se pregunta la parte: una regla que se cierra
-  -- mientras la transacción espera ya no abre nada.
+  -- La hora del reloj, la misma con que se pregunta la parte: una regla que ya
+  -- se cerró no abre nada, aunque la transacción haya empezado antes.
   select coalesce(pg_catalog.array_agg(r.parte order by r.parte), '{}'::text[])
     from (select pg_catalog.clock_timestamp() as ahora) h
     join control.sesion s on s.id = p_sesion and s.cuenta_id = p_cuenta and s.sistema_codigo = p_sistema

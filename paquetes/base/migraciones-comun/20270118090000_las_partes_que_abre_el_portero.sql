@@ -151,7 +151,7 @@ as $$
       limit 1
     ), false)
 $$;
-comment on function identidad.equipo_puede(text) is 'Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.';
+comment on function identidad.equipo_puede(text) is 'Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, mensajes, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.';
 
 create function identidad.mis_partes_sin_codigo() returns text[]
   language sql stable security definer
@@ -166,7 +166,7 @@ grant execute on function identidad.mis_partes_sin_codigo() to coddvisor_app;
 -- ---------------------------------------------------------------------------
 -- Quién ve el panel: la última vez cuenta también la entrada
 -- ---------------------------------------------------------------------------
--- reemplaza: identidad.vigentes_del_equipo() (20261221120000_panel_del_equipo.sql). Misma firma; la última vez es lo más reciente entre su último código y su última entrada a ese sistema. Así se nota una entrada que no fue de la persona.
+-- reemplaza: identidad.vigentes_del_equipo() (20261221120000_panel_del_equipo.sql). Misma firma; la última vez es lo más reciente entre su último código y su última entrada a ese sistema desde que tiene el rol. Así se nota una entrada que no fue de la persona, y no se dice cuándo usó el sistema antes de ser del equipo.
 create or replace function identidad.vigentes_del_equipo()
   returns table (cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamptz, ultima_vez timestamptz)
   language sql stable security definer
@@ -175,7 +175,8 @@ as $$
     select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
            greatest((select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id),
                     (select max(s.creado_en) from control.sesion s
-                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema))
+                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema
+                        and s.creado_en >= e.vigente_desde))
     from control.equipo_coddvisor e
     join control.cuenta c on c.id = e.cuenta_id
     join control.rol_del_equipo r on r.codigo = e.rol_del_equipo
@@ -189,7 +190,7 @@ as $$
                    where p.rol_codigo = r.codigo and p.estado = 'activo'
                      and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta))
 $$;
-comment on function identidad.vigentes_del_equipo() is 'Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema (vacía si nunca entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.';
+comment on function identidad.vigentes_del_equipo() is 'Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema desde que tiene ese rol (vacía si todavía no entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.';
 
 -- ---------------------------------------------------------------------------
 -- Lo que la base decía del código, al día

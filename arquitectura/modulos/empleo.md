@@ -141,7 +141,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con la parte «cola» abierta | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
 | `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
-| `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con la parte «cola» abierta | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones salvo las de un aviso reportado |
+| `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con la parte «cola» abierta | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones |
 
 ### Olvidarme: integrantes y equipo
 

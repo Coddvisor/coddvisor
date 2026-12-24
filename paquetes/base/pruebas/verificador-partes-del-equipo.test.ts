@@ -43,6 +43,14 @@ describe("RF-TAL-25: toda función del equipo pregunta su parte", () => {
   for (const [cual, cuerpo] of [
     ["mira a la persona", "if nucleo.equipo_actual() is null then return; end if;"],
     ["mira el sistema", "if nucleo.equipo_sistema_actual() is null then return; end if;"],
+    [
+      "pregunta si la cuenta es del equipo",
+      "if not identidad.es_del_equipo_en(nucleo.cuenta_actual(), 'talento') then return; end if;",
+    ],
+    [
+      "mira las partes de su rol",
+      "if not 'accesos' = any (identidad.mis_partes_del_equipo()) then return; end if;",
+    ],
     ["lee la firma", "perform pg_catalog.current_setting('coddvisor.equipo', true);"],
     [
       "solo nombra la pregunta en un comentario",

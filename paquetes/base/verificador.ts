@@ -239,18 +239,29 @@ export const ABRE_SIN_EL_CODIGO: Readonly<Record<string, string>> = {
 const PARTES_SIN_CODIGO: readonly string[] = ["cola", "cifras", "negocios"];
 
 /**
- * Las que mandan sobre la persona del equipo abierta y por eso no preguntan la
- * parte: la leen, o contestan la pregunta.
+ * Las que saben de la persona del equipo sin preguntar la parte, cada una con su
+ * porqué: la firman o la leen, contestan la pregunta, o son de su propia cuenta.
  */
-const LEEN_AL_EQUIPO: readonly string[] = [
-  "nucleo.equipo_actual",
-  "nucleo.equipo_sistema_actual",
-  "nucleo.firmar_equipo",
-  "nucleo.firmar_equipo_de",
-  "nucleo.firmar_partes_del_equipo",
-  "nucleo.partes_abiertas_del_equipo",
-  "identidad.equipo_puede",
-];
+const SIN_PREGUNTAR_LA_PARTE: Readonly<Record<string, string>> = {
+  "nucleo.equipo_actual": "lee la firma",
+  "nucleo.equipo_sistema_actual": "lee la firma",
+  "nucleo.partes_abiertas_del_equipo": "lee la firma",
+  "nucleo.firmar_equipo": "firma",
+  "nucleo.firmar_equipo_de": "firma",
+  "nucleo.firmar_partes_del_equipo": "firma",
+  "portero.abrir_equipo_de": "abre a la persona, antes de que haya una parte",
+  "identidad.equipo_puede": "contesta la pregunta",
+  "identidad.mis_partes_sin_codigo": "dice qué ofrecer a la propia cuenta; no abre nada",
+  "identidad.responder_pedido": "la persona responde el pedido de acceso que es para ella",
+  "identidad.segundo_paso_de_la_cuenta": "la app de códigos de la propia cuenta",
+  "identidad.anotar_segundo_paso": "la app de códigos de la propia cuenta",
+  "identidad.dar_segundo_paso": "la app de códigos de la propia cuenta",
+  "identidad.codigo_equivocado": "la app de códigos de la propia cuenta",
+};
+
+/** Las formas de saber que alguien es del equipo: la persona abierta, su firma, o si una cuenta lo es. */
+const SABE_DEL_EQUIPO =
+  /\bequipo_(?:sistema_)?actual\b|coddvisor\.equipo|\bes_del_equipo(?:_en)?\b|\bmis_partes_del_equipo\b/i;
 
 /** Una función con su cuerpo, como lo guarda el catálogo. */
 interface Cuerpo {
@@ -263,7 +274,7 @@ interface Cuerpo {
  * pide una parte que se abre sin el código. Sigue las llamadas: una función que
  * llama a otra que pide la parte, también la pide. Para señalar mira el cuerpo
  * entero; para dar por hecha la pregunta, sin sus comentarios. No ve un nombre
- * armado en SQL dinámico.
+ * armado en SQL dinámico, ni a quien lea la tabla control.equipo_coddvisor directo.
  */
 function partesDelEquipo(funciones: readonly Cuerpo[]) {
   const sinComentarios = (c: string) =>
@@ -295,8 +306,8 @@ function partesDelEquipo(funciones: readonly Cuerpo[]) {
     sinPreguntar: funciones
       .filter(
         (f) =>
-          /\bequipo_(?:sistema_)?actual\b|coddvisor\.equipo/i.test(f.cuerpo) &&
-          !LEEN_AL_EQUIPO.includes(f.donde) &&
+          SABE_DEL_EQUIPO.test(f.cuerpo) &&
+          !Object.hasOwn(SIN_PREGUNTAR_LA_PARTE, f.donde) &&
           !preguntan.has(f.donde),
       )
       .map((f) => f.donde),

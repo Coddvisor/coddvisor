@@ -1383,7 +1383,7 @@ AS $function$
   $function$
 ;
 
--- Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.
+-- Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, mensajes, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
@@ -3120,7 +3120,7 @@ end
 $function$
 ;
 
--- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema (vacía si nunca entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
+-- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema desde que tiene ese rol (vacía si todavía no entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  RETURNS TABLE(cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamp with time zone, ultima_vez timestamp with time zone)
@@ -3131,7 +3131,8 @@ AS $function$
     select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
            greatest((select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id),
                     (select max(s.creado_en) from control.sesion s
-                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema))
+                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema
+                        and s.creado_en >= e.vigente_desde))
     from control.equipo_coddvisor e
     join control.cuenta c on c.id = e.cuenta_id
     join control.rol_del_equipo r on r.codigo = e.rol_del_equipo

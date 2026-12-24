@@ -1463,7 +1463,7 @@ AS $function$
   $function$
 ;
 
--- Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.
+-- Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, mensajes, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
@@ -2113,8 +2113,8 @@ CREATE OR REPLACE FUNCTION identidad.partes_de_la_entrada(p_cuenta uuid, p_sesio
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  -- La hora del reloj, la misma con que se pregunta la parte: una regla que se cierra
-  -- mientras la transacción espera ya no abre nada.
+  -- La hora del reloj, la misma con que se pregunta la parte: una regla que ya
+  -- se cerró no abre nada, aunque la transacción haya empezado antes.
   select coalesce(pg_catalog.array_agg(r.parte order by r.parte), '{}'::text[])
     from (select pg_catalog.clock_timestamp() as ahora) h
     join control.sesion s on s.id = p_sesion and s.cuenta_id = p_cuenta and s.sistema_codigo = p_sistema
@@ -3225,7 +3225,7 @@ end
 $function$
 ;
 
--- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema (vacía si nunca entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
+-- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema desde que tiene ese rol (vacía si todavía no entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  RETURNS TABLE(cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamp with time zone, ultima_vez timestamp with time zone)
@@ -3236,7 +3236,8 @@ AS $function$
     select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
            greatest((select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id),
                     (select max(s.creado_en) from control.sesion s
-                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema))
+                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema
+                        and s.creado_en >= e.vigente_desde))
     from control.equipo_coddvisor e
     join control.cuenta c on c.id = e.cuenta_id
     join control.rol_del_equipo r on r.codigo = e.rol_del_equipo

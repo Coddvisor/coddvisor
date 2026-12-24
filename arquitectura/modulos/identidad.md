@@ -361,7 +361,7 @@ cambiada a mano, no hay ninguna.
   código y no está en `ABRE_SIN_EL_CODIGO`, con su porqué.
 - **Qué ofrecer en la página:** `identidad.mis_partes_sin_codigo()`.
 - **«Quién ve el panel»** dice la última vez de cada persona: lo más reciente
-  entre su último código y su última entrada.
+  entre su último código y su última entrada a Talento desde que tiene el rol.
 - **Se cierra** poniéndole fin a las dos filas, en una migración. Talento no se
   abre al público con la regla puesta (RF-TAL-33).
 
