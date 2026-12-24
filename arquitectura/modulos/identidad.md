@@ -107,7 +107,7 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.ceder_principal` | Todavía no existe | La cesión del principal (RF-NEG-04). Pendiente |
 | `identidad.menu_de_la_persona` | El servidor, con el negocio abierto, en `GET /api/menu`. Llega con «La web arranca» | Las filas del menú que la persona puede ver, de entre las pantallas que trae la web. Ver «El menú de la persona» |
 | `identidad.puede` | Las rutas y las puertas de otros módulos | Si la membresía activa tiene un permiso, en todo el negocio o en un local |
-| `identidad.olvidar_cuenta` | Solo `empleo.olvidar_persona_de`, que la llama al final de olvidar a una persona (al pedir Olvidarme o desde el trabajo `anonimizar_vencidos`), después de vaciar lo de empleo | Vacía el navegador de las sesiones y, si la cuenta nunca fue integrante de un negocio, olvida su identidad. La aplicación no la ejecuta |
+| `identidad.olvidar_cuenta` | Solo `empleo.olvidar_persona_de`, que la llama al final de olvidar a una persona (al pedir Olvidarme o desde el trabajo `anonimizar_vencidos`), después de vaciar lo de empleo | Vacía el navegador de las sesiones, cierra siempre las de la app del teléfono y, si la cuenta nunca fue integrante de un negocio, olvida su identidad y cierra las demás. La aplicación no la ejecuta |
 | `identidad.ultima_entrada_antes_de` | Solo `empleo.trabajo_anonimizar_vencidos` (RF-TAL-20), al elegir los perfiles sin uso y otra vez con el candado de la persona tomado | De las cuentas que recibe, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces. Así empleo no lee `control.sesion` |
 | `identidad.es_integrante` | Solo `empleo.trabajo_anonimizar_vencidos` | Si la cuenta tiene hoy una membresía activa en algún negocio: su perfil sin uso no se olvida |
 | `identidad.vaciar_invitaciones_vencidas` | Solo `empleo.trabajo_anonimizar_vencidos`, sin contexto (R6) | Las invitaciones que vencieron sin aceptarse quedan vencidas y sin correo, y su alta permitida, inactiva y sin el correo (RF-TAL-20). Salta sin esperar el negocio que está invitando o aceptando |
@@ -553,6 +553,30 @@ parte F.)
   una del sistema que se alarga sin un uso nuevo o vuelve a abrirse (CV143).
   Better Auth no puede cambiar el sistema ni el último uso: su permiso va por
   columnas.
+- **Una sesión es de la web o de la app del teléfono** (`control.sesion.medio`,
+  R16 de Talento, RF-TAL-28). Se dice al crearla y no cambia (CV143); la que no
+  lo dice es de la web. La de la app dura más, así que su límite lo pone la
+  base:
+  - No vence después de hoy más los días de `identidad.dias_de_sesion_de_la_app`
+    (90), renovados con el uso. La que pide más queda cortada; una sin fecha se
+    rechaza (23502). Una que ya venció no se alarga (CV143): se entra otra vez.
+  - Está abierta (`activo`) o cerrada (`eliminado`), nunca `inactivo`, que el
+    adaptador de Better Auth da por viva. Cerrada, no vuelve a abrirse (CV143).
+  - Olvidar a la persona las cierra siempre, también las de quien es o fue
+    integrante de un negocio, que conserva las de la web. Entrar con la app y
+    olvidar van en fila, con el candado de las sesiones de la cuenta
+    (`identidad.trabar_sesiones_de`): la que se estaba creando también se
+    cierra, y una cuenta que ya no está activa no abre otra (CV058). Una
+    integrante conserva su cuenta: si entra después de olvidarse, es una entrada
+    nueva.
+  - En la base del ERP no nace ninguna: ahí no está su regla (CV041). Sin la
+    regla tampoco se alarga ninguna, pero sí se acorta y se cierra: suspender o
+    dar de baja a alguien no falla por eso.
+  - «Salir de todas» todavía no toma ese candado: a la vez que se olvida a la
+    persona, las dos pueden esperarse en círculo (40P01), una se deshace entera
+    y se repite. Ya pasaba con las de la web.
+
+  La entrada de la app todavía no está: hoy todas son de la web. (24-dic-2026.)
 - **La entrada del sistema** (`pideAcceso`): ninguna cuenta nace al entrar, y la
   sesión nace solo si `identidad.entrada_al_sistema` dice que entra; si no,
   vuelve a la entrada con `?error=sin_acceso` o `?error=sin_negocio`. Better

@@ -214,7 +214,7 @@
       "plazo": {
         "regla": "Mientras la sesión exista: una sesión cerrada o vencida no se borra (BD-10)."
       },
-      "al_olvidar": "No se vacía. Si nunca fue integrante de un negocio, sus sesiones se cierran (identidad.olvidar_cuenta)."
+      "al_olvidar": "No se vacía. Sus sesiones de la app del teléfono se cierran siempre; las de la web, si nunca fue integrante de un negocio (identidad.olvidar_cuenta)."
     },
     {
       "columna": "empleo.aviso_publicado.distrito",
