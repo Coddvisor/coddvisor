@@ -103,6 +103,6 @@ Ninguna.
   nombran a una persona: son una parte propia del panel, «mensajes»
   (`../r50-revisar-sin-el-codigo/`). Si la pantalla de T12 se construye después, lo pide ahí.
 - (Cambio del 23-dic-2026.) El buzón es el del equipo, `equipo@coddvisor.com`, que ya
-  existe; le falta la regla de los 180 días. Y el aviso de privacidad que nombra estos
+  existe y tiene la regla de los 180 días desde ese día. Y el aviso de privacidad que nombra estos
   mensajes es el de Talento, que todavía no existe: pasa a R21 (`../r21-la-apertura/`,
   T96), antes de la primera persona de fuera del equipo y de abrir.

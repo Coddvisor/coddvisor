@@ -109,10 +109,10 @@ mensaje sin olvidar.
 
 ## Antes de publicarlo
 
-- FA pone en el buzón del equipo, `equipo@coddvisor.com`, la regla de borrar a los
-  180 días, solo para las respuestas a estos mensajes y lo que la persona conteste:
-  ahí llegan también otros correos, como los pedidos sobre datos personales. Con la
-  regla puesta, el inventario dice que el buzón guarda esas respuestas y su plazo.
+- El buzón del equipo, `equipo@coddvisor.com`, tiene la regla de borrar a los 180 días,
+  solo para las respuestas a estos mensajes y lo que la persona conteste: ahí llegan
+  también otros correos, como los pedidos sobre datos personales. Hecho el 23-dic-2026,
+  y el inventario lo dice.
 - Un administrador confirma que Talento sigue cerrado (RF-TAL-33) y que nadie de fuera
   del equipo tiene cuenta. Si alguien la tiene, el aviso de privacidad va primero.
   Vale hasta que se publique ese aviso: mientras tanto nadie invita a alguien de fuera
