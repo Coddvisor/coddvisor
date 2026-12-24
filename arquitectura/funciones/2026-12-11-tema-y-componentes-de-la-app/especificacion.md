@@ -3,7 +3,7 @@
 Autor: DR
 Fecha: 2026-12-11
 Cumple: EX-17, EX-18, EX-26, EX-29
-Aprobó: FA, 2026-12-20
+Aprobó: DR, 2026-12-23
 
 ## Para qué
 
@@ -141,3 +141,8 @@ Ninguna.
   tienen pestaña en la barra. EX-26 se pone al día en la solicitud de
   documentos de «La web arranca» (`../2026-12-11-la-web-arranca/`). FA,
   2026-12-20 (modo cambio; se le avisa a DR, que lo escribió).
+- Al empezar S0: ¿con qué versión de Storybook se hace la prueba T9? Con la
+  del catálogo de versiones (`pnpm-workspace.yaml`), que es la que usa la web,
+  y su informe dice cuál fue. El plan y T2 decían 10.6.9, la del día en que se
+  planeó; el catálogo subió a la 11 el 16-dic-2026. react-native-web sigue en
+  la 0.21, que es la que pide el SDK 58. DR, 2026-12-23 (modo cambio).
