@@ -8,10 +8,10 @@ falla. Las fechas de las migraciones se ponen al construir, después de la últi
 
 ## Solicitud 1: la base
 
-- [ ] T1 El portero firma las partes que abre, todavía solo con el código, y
+- [x] T1 El portero firma las partes que abre, todavía solo con el código, y
   `identidad.partes_de_la_entrada` no devuelve ninguna. Va en lo común, y ordena sin cambiar lo que
   hace. Cumple: RF-TAL-25. Hecho cuando: pasan sin tocarlas las pruebas de hoy del equipo, y «una
-  firma cambiada a mano no abre ninguna parte».
+  firma cambiada a mano no abre ninguna parte». (hecha por FA, 2026-12-23)
 - [ ] T2 El verificador frena una función que mira a la persona del equipo sin preguntar la parte, y
   una que pide `cola` o `cifras` fuera de la lista cerrada. Necesita: T1. Cumple: RF-TAL-25. Hecho
   cuando: frena las dos de prueba, una de ellas con `empleo.revisar_equipo()`, y no señala ninguna de

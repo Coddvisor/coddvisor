@@ -1463,7 +1463,7 @@ AS $function$
   $function$
 ;
 
--- Si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió y a la hora del reloj, un rol que ve esa parte del panel (cifras, cola, quienes o accesos). Sin persona o sin sistema abiertos, falso: falla cerrado.
+-- Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
@@ -1479,6 +1479,7 @@ AS $function$
       cross join (select pg_catalog.clock_timestamp() as ahora) h
       where e.cuenta_id = nucleo.equipo_actual()
         and e.sistema = nucleo.equipo_sistema_actual()
+        and nucleo.partes_abiertas_del_equipo() && array['*', p_parte]
         and e.estado = 'activo'
         and e.vigente_desde <= h.ahora
         and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
@@ -1491,7 +1492,7 @@ AS $function$
         and (p.vigente_hasta is null or h.ahora < p.vigente_hasta)
       limit 1
     ), false)
-  $function$
+$function$
 ;
 
 -- Si la cuenta es hoy del equipo de Coddvisor (control.equipo_coddvisor vigente).
@@ -2085,6 +2086,18 @@ begin
   end if;
   raise exception 'Una operación solo se anexa: lo único que cambia es su cuenta, que se vacía pasados los años de retención' using errcode = 'CV002';
 end
+$function$
+;
+
+-- Qué partes del panel del equipo abre esa sesión sin el código de la app. En esta base, ninguna: el código se pide siempre.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
+CREATE OR REPLACE FUNCTION identidad.partes_de_la_entrada(p_cuenta uuid, p_sesion uuid, p_sistema text)
+ RETURNS text[]
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select '{}'::text[]
 $function$
 ;
 
