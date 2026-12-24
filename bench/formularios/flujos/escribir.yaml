@@ -1,0 +1,81 @@
+# Escribe en un campo de texto de una versión del formulario y deja a la vista
+# lo que la app midió: cuántas veces se dibujó cada parte y cuánto tardó cada
+# tecla. Lo corre medir/telefono.mjs, una vez por caso, y lee lo que este flujo
+# imprime. La app es la versión final (medir/construir.mjs).
+#
+# VARIANTE: a-mano, rhf, tanstack o tanstack-por-campo.
+# VALIDAR: al-enviar o al-cambiar. CONTROL: controlado o no-controlado.
+# CARGA: 0 o 100, los milisegundos de trabajo de más por tecla.
+# ENVIAR_ANTES: «si» envía el formulario vacío antes de escribir.
+# COMO: «despacio» escribe letra por letra; «corrido», todo de una vez.
+# CASO: el nombre con que medir/telefono.mjs reconoce lo que este flujo imprime.
+appId: com.coddvisor.bench.formularios
+name: "T4: escribir en un campo y leer lo medido"
+env:
+  CASO: ${CASO || 'suelto'}
+  VARIANTE: ${VARIANTE || 'rhf'}
+  VALIDAR: ${VALIDAR || 'al-enviar'}
+  CONTROL: ${CONTROL || 'controlado'}
+  CARGA: ${CARGA || '0'}
+  ENVIAR_ANTES: ${ENVIAR_ANTES || 'no'}
+  COMO: ${COMO || 'despacio'}
+  TEXTO: ${TEXTO || 'veinteletrasseguidas'}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: leer
+    timeout: 30000
+- tapOn:
+    id: ${VALIDAR}
+- tapOn:
+    id: ${CONTROL}
+- tapOn:
+    id: carga-${CARGA}
+- tapOn:
+    id: ${VARIANTE}
+- runFlow:
+    when:
+      true: ${ENVIAR_ANTES == 'si'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: enviar
+          direction: DOWN
+      - tapOn:
+          id: enviar
+      - scrollUntilVisible:
+          element:
+            id: campo-razonSocial
+          direction: UP
+- tapOn:
+    id: campo-razonSocial
+- tapOn:
+    id: cero
+- runFlow:
+    when:
+      true: ${COMO == 'corrido'}
+    commands:
+      - inputText: ${TEXTO}
+- runFlow:
+    when:
+      true: ${COMO != 'corrido'}
+    commands:
+      - evalScript: ${output.letra = 0}
+      - repeat:
+          times: ${TEXTO.length}
+          commands:
+            - inputText: ${TEXTO.charAt(output.letra)}
+            - evalScript: ${output.letra = output.letra + 1}
+- tapOn:
+    id: leer
+- copyTextFrom:
+    id: medido
+- evalScript: ${console.log('MEDIDO ' + CASO + ' ' + maestro.copiedText)}
+- copyTextFrom:
+    id: campo-razonSocial
+- evalScript: ${console.log('ESCRITO ' + CASO + ' ' + maestro.copiedText)}
+- copyTextFrom:
+    id: aparato
+- evalScript: ${console.log('APARATO ' + maestro.copiedText)}

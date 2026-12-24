@@ -1,0 +1,213 @@
+# Comprueba en el aparato que una versión del formulario valida y envía: al
+# enviarlo vacío, cada campo muestra su error; al llenarlo bien, no queda
+# ningún error y sale lo que devuelve el esquema. Lo corre medir/telefono.mjs,
+# que compara cada frase con la del catálogo de textos. Lo que se escribe llega
+# de medir/datos-de-prueba.json.
+#
+# Después de escribir en un campo, toca «teclado», el botón fijo de la pantalla
+# de la prueba que cierra el teclado: si no, el teclado tapa lo que sigue y el
+# toque cae sobre una tecla.
+appId: com.coddvisor.bench.formularios
+name: "T4: el formulario valida y envía"
+env:
+  CASO: ${CASO || 'suelto'}
+  VARIANTE: ${VARIANTE || 'rhf'}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: leer
+    timeout: 30000
+- tapOn:
+    id: ${VARIANTE}
+- scrollUntilVisible:
+    element:
+      id: enviar
+    direction: DOWN
+- tapOn:
+    id: enviar
+- scrollUntilVisible:
+    element:
+      id: error-ruc
+    direction: UP
+- copyTextFrom:
+    id: error-ruc
+- evalScript: ${console.log('ERROR ' + CASO + ' ruc ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: error-razonSocial
+    direction: DOWN
+- copyTextFrom:
+    id: error-razonSocial
+- evalScript: ${console.log('ERROR ' + CASO + ' razonSocial ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: error-correo
+    direction: DOWN
+- copyTextFrom:
+    id: error-correo
+- evalScript: ${console.log('ERROR ' + CASO + ' correo ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: error-celular
+    direction: DOWN
+- copyTextFrom:
+    id: error-celular
+- evalScript: ${console.log('ERROR ' + CASO + ' celular ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: error-sueldo
+    direction: DOWN
+- copyTextFrom:
+    id: error-sueldo
+- evalScript: ${console.log('ERROR ' + CASO + ' sueldo ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: error-presentacion
+    direction: DOWN
+- copyTextFrom:
+    id: error-presentacion
+- evalScript: ${console.log('ERROR ' + CASO + ' presentacion ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: error-rol
+    direction: DOWN
+- copyTextFrom:
+    id: error-rol
+- evalScript: ${console.log('ERROR ' + CASO + ' rol ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: error-unidad
+    direction: DOWN
+- copyTextFrom:
+    id: error-unidad
+- evalScript: ${console.log('ERROR ' + CASO + ' unidad ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: error-oficios
+    direction: DOWN
+- copyTextFrom:
+    id: error-oficios
+- evalScript: ${console.log('ERROR ' + CASO + ' oficios ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: error-acepta
+    direction: DOWN
+- copyTextFrom:
+    id: error-acepta
+- evalScript: ${console.log('ERROR ' + CASO + ' acepta ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: aviso
+    direction: DOWN
+- copyTextFrom:
+    id: aviso
+- evalScript: ${console.log('ERROR ' + CASO + ' aviso ' + maestro.copiedText)}
+- scrollUntilVisible:
+    element:
+      id: campo-ruc
+    direction: UP
+- tapOn:
+    id: campo-ruc
+- inputText: ${RUC}
+- tapOn:
+    id: teclado
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: campo-razonSocial
+    direction: DOWN
+- tapOn:
+    id: campo-razonSocial
+- inputText: ${RAZON_SOCIAL}
+- tapOn:
+    id: teclado
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: campo-correo
+    direction: DOWN
+- tapOn:
+    id: campo-correo
+- inputText: ${CORREO}
+- tapOn:
+    id: teclado
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: campo-celular
+    direction: DOWN
+- tapOn:
+    id: campo-celular
+- inputText: ${CELULAR}
+- tapOn:
+    id: teclado
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: campo-sueldo
+    direction: DOWN
+- tapOn:
+    id: campo-sueldo
+- inputText: ${SUELDO}
+- tapOn:
+    id: teclado
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: campo-presentacion
+    direction: DOWN
+- tapOn:
+    id: campo-presentacion
+- inputText: ${PRESENTACION}
+- tapOn:
+    id: teclado
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: campo-rol-${ROL}
+    direction: DOWN
+- tapOn:
+    id: campo-rol-${ROL}
+- scrollUntilVisible:
+    element:
+      id: campo-unidad-${UNIDAD}
+    direction: DOWN
+- tapOn:
+    id: campo-unidad-${UNIDAD}
+- scrollUntilVisible:
+    element:
+      id: campo-oficios-${OFICIO_1}
+    direction: DOWN
+- tapOn:
+    id: campo-oficios-${OFICIO_1}
+- scrollUntilVisible:
+    element:
+      id: campo-oficios-${OFICIO_2}
+    direction: DOWN
+- tapOn:
+    id: campo-oficios-${OFICIO_2}
+- scrollUntilVisible:
+    element:
+      id: campo-acepta
+    direction: DOWN
+- tapOn:
+    id: campo-acepta
+- scrollUntilVisible:
+    element:
+      id: enviar
+    direction: DOWN
+- assertNotVisible:
+    id: aviso
+- tapOn:
+    id: enviar
+- copyTextFrom:
+    id: enviado
+- evalScript: ${console.log('ENVIADO ' + CASO + ' ' + maestro.copiedText)}

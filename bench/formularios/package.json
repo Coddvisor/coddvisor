@@ -1,0 +1,43 @@
+{
+  "name": "coddvisor-bench-formularios",
+  "private": true,
+  "version": "0.0.0",
+  "description": "La prueba T4 de la investigación del stack: el mismo formulario con React Hook Form y con TanStack Form, en el navegador (Vite) y en el teléfono (Expo 58). No es parte del sistema.",
+  "main": "index.js",
+  "scripts": {
+    "tipos": "node medir/tipos.mjs",
+    "web:construir": "vite build",
+    "web:medir": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON medir/web.mjs",
+    "peso": "node medir/peso.mjs",
+    "iphone:construir": "node medir/construir.mjs ios",
+    "iphone:rearmar": "node medir/construir.mjs ios --solo-javascript",
+    "iphone:medir": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON medir/telefono.mjs ios",
+    "android:construir": "node medir/construir.mjs android",
+    "android:medir": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON medir/telefono.mjs android"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "7.0.21",
+    "@tanstack/react-form": "1.33.6",
+    "expo": "58.1.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.92.0",
+    "react-native": "0.88.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "playwright-core": "1.66.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  },
+  "expo": {
+    "install": {
+      "exclude": [
+        "react"
+      ]
+    }
+  }
+}

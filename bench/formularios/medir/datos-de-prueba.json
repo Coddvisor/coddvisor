@@ -1,0 +1,40 @@
+{
+  "validos": {
+    "ruc": "12345678901",
+    "razonSocial": "  Bodega de prueba  ",
+    "correo": "prueba@example.com",
+    "celular": "987654321",
+    "sueldo": "1300.50",
+    "presentacion": "Texto de prueba",
+    "rol": "encargado",
+    "unidad": "mes",
+    "oficios": ["caja", "ventas"],
+    "acepta": true
+  },
+  "enviado": {
+    "ruc": "12345678901",
+    "razonSocial": "Bodega de prueba",
+    "correo": "prueba@example.com",
+    "celular": "987654321",
+    "sueldo": "1300.50",
+    "presentacion": "Texto de prueba",
+    "rol": "encargado",
+    "unidad": "mes",
+    "oficios": ["caja", "ventas"],
+    "acepta": true
+  },
+  "alEnviarVacio": {
+    "ruc": "obligatorio",
+    "razonSocial": "obligatorio",
+    "correo": "correo",
+    "celular": "celular",
+    "sueldo": "sueldo",
+    "presentacion": "obligatorio",
+    "rol": "obligatorio",
+    "unidad": "obligatorio",
+    "oficios": "obligatorio",
+    "acepta": "acepta"
+  },
+  "paraEscribir": "veinteletrasseguidas",
+  "campoDondeSeEscribe": "razonSocial"
+}
