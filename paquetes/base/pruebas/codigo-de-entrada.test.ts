@@ -6,7 +6,7 @@
 import { createHash, createHmac } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import { sembrarTalento } from "./talento.ts";
 
 let db: PGlite;
@@ -519,6 +519,264 @@ describe("RF-TAL-55: comprobar un código", () => {
           "CV002",
           cambio,
         );
+    });
+  });
+});
+
+/** Una cuenta de ese correo, con su alta, como la deja Better Auth. */
+const cuentaDeCorreo = (correo: string) => cuentaDePrueba(db, correo);
+const invitar = (correo: string, hasta: string | null = null) =>
+  db.query(
+    "insert into control.alta_permitida (id, correo, vigente_desde, vigente_hasta) values (nucleo.uuid_nuevo(), $1, now() - interval '1 day', now() + $2::interval)",
+    [correo, hasta],
+  );
+const cuentasDe = async (correo: string) =>
+  (
+    await una<{ n: number }>("select count(*)::int as n from control.cuenta where correo = $1", [
+      correo,
+    ])
+  ).n;
+
+const resolver = async (id: string, op: string, correo: string, nombre = false) =>
+  (
+    await una<{ r: Respuesta }>("select identidad.resolver_codigo($1, $2, $3, $4) as r", [
+      id,
+      op,
+      correo,
+      nombre,
+    ])
+  ).r;
+/** Crea la sesión de esa cuenta y la anota en el código, como el servidor, en la transacción abierta. */
+async function abrirSesion(id: string, op: string, cuenta: string, entroCon = "codigo") {
+  const sesion = crypto.randomUUID();
+  await db.query(
+    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values ($1, $2, $3, now() + interval '7 days', $4)",
+    [sesion, cuenta, sha(sesion), entroCon],
+  );
+  await db.query("select identidad.anotar_sesion_del_codigo($1, $2, $3)", [id, op, sesion]);
+  return sesion;
+}
+/** Lo que hace la ruta de comprobar, entera y en una transacción: comprobar, resolver y abrir la sesión. */
+const entrar = (id: string, correo: string, op = crypto.randomUUID(), escrito = BIEN) =>
+  comoElServidor(async () => {
+    const c = (
+      await una<{ r: Respuesta }>("select identidad.comprobar_codigo($1, $2, 'entrar', $3) as r", [
+        id,
+        op,
+        resumenDe(id, escrito),
+      ])
+    ).r;
+    if (c.resultado !== "acertado") return c.resultado;
+    const r = await resolver(id, op, correo);
+    if (r.resultado === "entra") await abrirSesion(id, op, r.cuentaId as string);
+    return r.resultado;
+  });
+/** Lo que hace la ruta del nombre: resolver, crear la cuenta si nace, y abrir la sesión. */
+const decirElNombre = (id: string, correo: string, op = crypto.randomUUID()) =>
+  comoElServidor(async () => {
+    const r = await resolver(id, op, correo, true);
+    let cuenta = r.cuentaId;
+    if (r.resultado === "nace") {
+      cuenta = crypto.randomUUID();
+      await db.query(
+        "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'Rosa Quispe', $2, true)",
+        [cuenta, correo],
+      );
+    }
+    if (cuenta) await abrirSesion(id, op, cuenta);
+    return r.resultado;
+  });
+const sesionesVivas = async (correo: string) =>
+  (
+    await db.query<{ id: string }>(
+      `select s.id from control.sesion s join control.cuenta c on c.id = s.cuenta_id
+        where c.correo = $1 and s.estado = 'activo'`,
+      [correo],
+    )
+  ).rows.map((f) => f.id);
+
+describe("RF-TAL-55, RF-TAL-01: del código acertado a la sesión", () => {
+  it("RF-TAL-55: quien ya tiene cuenta entra a la misma, sin que se le pregunte el nombre", async () => {
+    const correo = correoNuevo();
+    await cuentaDeCorreo(correo);
+    const { id } = await pedir({ correo });
+    // Con mayúsculas y espacios es el mismo correo.
+    assert.equal(await entrar(id, ` ${correo.toUpperCase()}`), "entra");
+    assert.lengthOf(await sesionesVivas(correo), 1);
+    assert.equal(await cuentasDe(correo), 1);
+    assert.equal(await entrar(id, correo), "usado");
+    assert.lengthOf(await sesionesVivas(correo), 1);
+  });
+
+  it("RF-TAL-55: sin decir el nombre no nace nada, y al decirlo nace la cuenta una sola vez", async () => {
+    const correo = correoNuevo();
+    await invitar(correo);
+    const { id } = await pedir({ correo });
+    assert.equal(await entrar(id, correo), "falta_nombre");
+    assert.equal(await cuentasDe(correo), 0);
+    assert.equal((await codigo(id)).situacion, "acertado");
+    assert.equal(await decirElNombre(id, correo), "nace");
+    assert.equal(await cuentasDe(correo), 1);
+    assert.lengthOf(await sesionesVivas(correo), 1);
+    assert.equal(await decirElNombre(id, correo), "usado");
+    assert.equal(await cuentasDe(correo), 1);
+  });
+
+  it("RF-TAL-55: pasados los 10 minutos para decir el nombre, pide otro código", async () => {
+    const correo = correoNuevo();
+    await invitar(correo);
+    const { id } = await pedir({ correo });
+    await entrar(id, correo);
+    await pasaron(id, "10 minutes");
+    assert.equal(await decirElNombre(id, correo), "vencido");
+    assert.equal(await cuentasDe(correo), 0);
+  });
+
+  it("RF-TAL-55: con la cuenta suspendida no abre", async () => {
+    const correo = correoNuevo();
+    const cuenta = await cuentaDeCorreo(correo);
+    await db.query("update control.cuenta set situacion = 'suspendida' where id = $1", [cuenta]);
+    const { id } = await pedir({ correo });
+    assert.equal(await entrar(id, correo), "suspendida");
+    assert.lengthOf(await sesionesVivas(correo), 0);
+    assert.equal((await codigo(id)).situacion, "usado");
+  });
+
+  it("RF-TAL-55: sin invitación se sabe antes del nombre", async () => {
+    const correo = correoNuevo();
+    const { id } = await pedir({ correo });
+    assert.equal(await entrar(id, correo), "sin_invitacion");
+    assert.equal(await cuentasDe(correo), 0);
+  });
+
+  it("RF-TAL-55: si la invitación venció mientras tanto, no nace nada", async () => {
+    const correo = correoNuevo();
+    await invitar(correo, "1 hour");
+    const { id } = await pedir({ correo });
+    assert.equal(await entrar(id, correo), "falta_nombre");
+    await db.query("update control.alta_permitida set vigente_hasta = now() where correo = $1", [
+      correo,
+    ]);
+    assert.equal(await decirElNombre(id, correo), "sin_invitacion");
+    assert.equal(await cuentasDe(correo), 0);
+  });
+
+  it("RF-TAL-55: si mientras decía su nombre entró con Google, entra a esa cuenta y no nace otra", async () => {
+    const correo = correoNuevo();
+    await invitar(correo);
+    const { id } = await pedir({ correo });
+    assert.equal(await entrar(id, correo), "falta_nombre");
+    await cuentaDeCorreo(correo);
+    assert.equal(await decirElNombre(id, correo), "entra");
+    assert.equal(await cuentasDe(correo), 1);
+  });
+
+  it("RF-TAL-55: repetir la misma operación deja una sola sesión viva, entrando y al nacer", async () => {
+    const correo = correoNuevo();
+    await cuentaDeCorreo(correo);
+    const { id } = await pedir({ correo });
+    const op = crypto.randomUUID();
+    assert.equal(await entrar(id, correo, op), "entra");
+    const [primera] = await sesionesVivas(correo);
+    assert.equal(await entrar(id, correo, op), "entra");
+    const despues = await sesionesVivas(correo);
+    assert.lengthOf(despues, 1);
+    assert.notEqual(despues[0], primera);
+    // Con otro código escrito, la misma operación no abre nada.
+    assert.equal(await entrar(id, correo, op, MAL), "usado");
+    assert.deepEqual(await sesionesVivas(correo), despues);
+
+    const nuevo = correoNuevo();
+    await invitar(nuevo);
+    const otro = await pedir({ correo: nuevo });
+    await entrar(otro.id, nuevo);
+    const opDelNombre = crypto.randomUUID();
+    assert.equal(await decirElNombre(otro.id, nuevo, opDelNombre), "nace");
+    assert.equal(await decirElNombre(otro.id, nuevo, opDelNombre), "entra");
+    assert.lengthOf(await sesionesVivas(nuevo), 1);
+    assert.equal(await cuentasDe(nuevo), 1);
+  });
+
+  it("RF-TAL-55: si se corta al crear la sesión, el código sigue sirviendo", async () => {
+    const correo = correoNuevo();
+    await cuentaDeCorreo(correo);
+    const { id } = await pedir({ correo });
+    await comoElServidor(async () => {
+      const op = crypto.randomUUID();
+      await db.query("select identidad.comprobar_codigo($1, $2, 'entrar', $3)", [
+        id,
+        op,
+        resumenDe(id, BIEN),
+      ]);
+      await resolver(id, op, correo);
+      throw new Error("se cortó");
+    }).then(
+      () => assert.fail("no se cortó"),
+      (e: Error) => assert.equal(e.message, "se cortó"),
+    );
+    assert.equal((await codigo(id)).situacion, "pendiente");
+    assert.equal(await entrar(id, correo), "entra");
+  });
+
+  it("RF-TAL-55: sin acertarlo no se resuelve, y con otro correo tampoco", async () => {
+    const correo = correoNuevo();
+    await cuentaDeCorreo(correo);
+    const { id } = await pedir({ correo });
+    const op = crypto.randomUUID();
+    assert.deepEqual(await comoElServidor(() => resolver(id, op, correo, true)), {
+      resultado: "no_vale",
+    });
+    await comprobar(id, BIEN);
+    const ajeno = correoNuevo();
+    await cuentaDeCorreo(ajeno);
+    assert.equal(await decirElNombre(id, ajeno), "no_vale");
+    assert.lengthOf(await sesionesVivas(ajeno), 0);
+    assert.equal((await codigo(id)).situacion, "acertado");
+  });
+
+  it("RF-TAL-55: un código solo anota la sesión que nació con él, de su cuenta y una sola", async () => {
+    const correo = correoNuevo();
+    const cuenta = await cuentaDeCorreo(correo);
+    const ajena = await cuentaDeCorreo(correoNuevo());
+    const casos: [string, string][] = [
+      [ajena, "codigo"],
+      [cuenta, "google"],
+    ];
+    for (const [de, entroCon] of casos) {
+      const { id } = await pedir({ correo });
+      const op = crypto.randomUUID();
+      await comoElServidor(async () => {
+        await db.query("select identidad.comprobar_codigo($1, $2, 'entrar', $3)", [
+          id,
+          op,
+          resumenDe(id, BIEN),
+        ]);
+        await resolver(id, op, correo);
+        await abrirSesion(id, op, de, entroCon);
+      }).then(
+        () => assert.fail("anotó una sesión que no es la suya"),
+        (e: { code?: string }) => assert.equal(e.code, "CV380"),
+      );
+    }
+    const { id } = await pedir({ correo });
+    const op = crypto.randomUUID();
+    assert.equal(await entrar(id, correo, op), "entra");
+    await comoElServidor(() => abrirSesion(id, op, cuenta)).then(
+      () => assert.fail("anotó dos sesiones"),
+      (e: { code?: string }) => assert.equal(e.code, "CV380"),
+    );
+    assert.lengthOf(await sesionesVivas(correo), 1);
+  });
+
+  it("RF-TAL-55: la aplicación no comprueba, no resuelve ni anota sesiones", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("set local role coddvisor_app");
+      for (const sql of [
+        "select identidad.comprobar_codigo(gen_random_uuid(), gen_random_uuid(), 'entrar', repeat('a', 64))",
+        "select identidad.resolver_codigo(gen_random_uuid(), gen_random_uuid(), 'a@example.com', true)",
+        "select identidad.anotar_sesion_del_codigo(gen_random_uuid(), gen_random_uuid(), gen_random_uuid())",
+      ])
+        assert.equal(await codigoDeError(db, sql), "42501", sql);
     });
   });
 });

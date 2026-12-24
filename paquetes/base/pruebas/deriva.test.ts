@@ -80,6 +80,8 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.segundos_hasta",
       "identidad.anotar_envio_del_codigo",
       "identidad.comprobar_codigo",
+      "identidad.resolver_codigo",
+      "identidad.anotar_sesion_del_codigo",
     ]);
     assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
   });

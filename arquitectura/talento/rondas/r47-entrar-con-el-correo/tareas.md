@@ -50,11 +50,11 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 - [x] T9 Comprobar un código: los intentos, vencido, usado, reemplazado y agotado. Necesita:
   T8. Cumple: RF-TAL-55.
   Hecho cuando: pasan los cinco casos, «un código pedido para otra cosa no entra» y «agotado, ni el correcto lo abre». (hecha por FA, 2026-12-24)
-- [ ] T10 Del código acertado a la sesión: quien tiene cuenta y quien falta que diga su nombre,
+- [x] T10 Del código acertado a la sesión: quien tiene cuenta y quien falta que diga su nombre,
   con sus 10 minutos. Necesita: T6, T9. Cumple: RF-TAL-55.
   Hecho cuando: pasan «sin decir el nombre no nace nada», «con la cuenta suspendida no abre»,
   «sin invitación se sabe antes del nombre» y
-  «repetir la misma operación deja una sola sesión viva».
+  «repetir la misma operación deja una sola sesión viva». (hecha por FA, 2026-12-24)
 - [ ] T11 Olvidar a la persona vacía sus huellas de los códigos. Necesita: T7. Cumple:
   RF-TAL-55.
   Hecho cuando: pasa «una persona olvidada no deja huella en ningún código», pedido por ella o
