@@ -407,7 +407,7 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   Cumple: RF-TAL-16, RF-TAL-32.
   Hecho cuando: `locales-estados-imposibles.test.ts` pasa entera en las dos
   bases. (hecha por FA, 2026-12-24)
-- [ ] T33 La prueba que falla de la puerta:
+- [x] T33 La prueba que falla de la puerta:
   `paquetes/base/pruebas/olvidar-locales.test.ts`, con los casos de
   `identidad`. La única persona borra, y la calle, el distrito, su código y el
   nombre de cada local quedan vacíos, y el local, `eliminado` y con su fecha;
@@ -418,8 +418,8 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   huella de `identidad.operacion` del negocio coincide con la de un pedido que
   lleve alguno de ellos (tampoco la de `corregir_local`, si R20 ya la unió).
   Necesita: T32. Cumple: RF-TAL-16.
-  Hecho cuando: la prueba falla porque la puerta no existe.
-- [ ] T34 El núcleo `identidad.olvidar_local_de(negocio, local)` (fila 29), en
+  Hecho cuando: la prueba falla porque la puerta no existe. (hecha por FA, 2026-12-24)
+- [x] T34 El núcleo `identidad.olvidar_local_de(negocio, local)` (fila 29), en
   una migración de Talento con su línea en `DERIVA_PERMITIDA` (llena tablas de
   las cuentas, hallazgo 10). Vacía el local y lo deja `eliminado` con su
   fecha. Rehace la huella de `agregar_local` en `identidad.operacion` sin el
@@ -429,14 +429,14 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   si R20 ya la unió). No anota en `control.olvido` ni nombra nada de Talento:
   eso lo hace el disparador de T39 (decisión 22).
   Necesita: T33. Cumple: RF-TAL-16.
-  Hecho cuando: los casos del local de T33 pasan llamando al núcleo.
-- [ ] T35 La puerta `identidad.olvidar_locales(op_id)` (fila 29), en una
+  Hecho cuando: los casos del local de T33 pasan llamando al núcleo. (hecha por FA, 2026-12-24)
+- [x] T35 La puerta `identidad.olvidar_locales(op_id)` (fila 29), en una
   migración de Talento con su línea en `DERIVA_PERMITIDA`. Toma el candado
   `identidad.integrantes|negocio` y sigue solo si es la única persona:
   cuentan las membresías activas y suspendidas, no las de baja (decisión 19).
   Cancela las invitaciones pendientes y llama al núcleo por cada local.
   Necesita: T34. Cumple: RF-TAL-16.
-  Hecho cuando: los casos de `identidad` de `olvidar-locales.test.ts` pasan.
+  Hecho cuando: los casos de `identidad` de `olvidar-locales.test.ts` pasan. (hecha por FA, 2026-12-24)
 - [ ] T36 La carrera
   `aplicaciones/servidor/pruebas/carreras/olvidar-locales-e-invitacion.test.ts`:
   la dueña borra mientras otra persona acepta su invitación. Necesita: T35.

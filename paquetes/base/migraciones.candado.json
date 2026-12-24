@@ -108,5 +108,7 @@
   "20270117103000_seguimiento_con_sus_respuestas.sql": "dbdede4f2584800ebbd30db4d4fe17f65fd9e9c345c975a1c41a36f150a0be13",
   "20270119090000_la_lista_de_olvidados_dice_que_es.sql": "c47ac54063076c2621dd6dfbcd197b5fcbedaadbee5b277a0d8f293601f9c60e",
   "20270119100000_el_local_olvidado.sql": "844dc79a03ec5094f75475cc5df5786b5a805cefdf2806fdd9b415b186403113",
-  "20270119110000_lo_olvidado_del_local_no_vuelve.sql": "820cf926e2ff024580b32acae3ed8003974f9c7074545ffecd4b0b0755023369"
+  "20270119110000_lo_olvidado_del_local_no_vuelve.sql": "820cf926e2ff024580b32acae3ed8003974f9c7074545ffecd4b0b0755023369",
+  "20270119120000_quien_vacia_el_local_olvidado.sql": "4dabcba8e238fa508579fb3341d5cc2114a50c0a14440d7e9fc7754b4fa37e30",
+  "20270119130000_olvidar_los_locales.sql": "7ca43f34e55287a131142b279054027808dbec0035df4bd4f11138a4a79dc67f"
 }

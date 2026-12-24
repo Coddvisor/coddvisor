@@ -123,6 +123,12 @@ CREATE TRIGGER zona_horaria BEFORE INSERT OR UPDATE OF zona_horaria ON nucleo.es
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre direccion: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre distrito: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre division_territorial: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre estado: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre nombre: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre olvidado_en: UPDATE
 
 -- tabla nucleo.moneda (clase catalogo; seguridad por fila: no): Las monedas con sus decimales. Igual para todos los negocios; solo la cambia una migración. Los decimales de una moneda en uso no cambian: lo impide la clave de cada tabla con importes.
 create table nucleo.moneda (
