@@ -101,5 +101,7 @@
   "20270115130000_olvidar_lo_aceptado.sql": "77610cb54f27f8d7cf6d4b029d49023f6f0f2db4f41c20563dfe0b5acad5e5d0",
   "20270115140000_el_freno_de_los_terminos.sql": "797e0b9bc922669162b78a059fc8190c764eadf7275c9aa2880f3769c617d7a7",
   "20270115150000_leer_si_ya_acepto.sql": "a0d1d0d8e22b67fc4cbb6ddbac3f4ceddc5eb41d67ec2b273ebde21a1ac76f3d",
-  "20270116090000_lo_que_ve_el_negocio.sql": "16a6f1ca1f84d9be7c5307bb46340da0c0e439a4afbe3d06ae1be844457ff369"
+  "20270116090000_lo_que_ve_el_negocio.sql": "16a6f1ca1f84d9be7c5307bb46340da0c0e439a4afbe3d06ae1be844457ff369",
+  "20270117090000_estrenar_la_app_de_codigos.sql": "6cd0b3a85250152dadc091457b2cdd2d2afb312e60dac7af43d43976db3bcf41",
+  "20270117100000_las_puertas_miran_la_app.sql": "f54b728099e3918f8d6d36b74bf4d20013fe1b1548ed019d648445adaed10f08"
 }
