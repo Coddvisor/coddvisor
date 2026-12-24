@@ -65,7 +65,7 @@
   "talento.escribanos.ayuda": "Cuéntenos qué pasó o qué necesita.",
   "talento.escribanos.letras": "{n} de {maximo}",
   "talento.escribanos.sospechoso": "Si es por un aviso, ábralo y toque «Reportar este aviso»: así llega más rápido a quien puede retirarlo.",
-  "talento.escribanos.sin_claves": "No escriba claves ni números de tarjeta.",
+  "talento.escribanos.sin_claves": "No escriba claves ni datos de su banco.",
   "talento.escribanos.reclamo": "Para un reclamo formal, use el {libro}.",
   "talento.escribanos.libro": "libro de reclamaciones",
   "talento.escribanos.enviar": "Enviar mensaje",
