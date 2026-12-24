@@ -55,6 +55,8 @@ export const sesion = control.table("sesion", {
   sistemaCodigo: text("sistema_codigo").notNull(),
   // Lo escriben solo las puertas de identidad; Better Auth no puede.
   ultimoUsoEn: timestamp("ultimo_uso_en", { withTimezone: true }),
+  // Cómo nació (google, codigo o contrasena). Se dice al crearla y no cambia (RF-TAL-55).
+  entroCon: text("entro_con"),
   estado,
   ...cuandoCambia,
 });

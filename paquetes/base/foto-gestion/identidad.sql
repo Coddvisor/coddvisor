@@ -2444,7 +2444,7 @@ end
 $function$
 ;
 
--- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema o de cuenta, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o cómo nació, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
@@ -2462,6 +2462,9 @@ begin
   if tg_op = 'UPDATE' then
     if new.sistema_codigo is distinct from old.sistema_codigo or new.cuenta_id is distinct from old.cuenta_id then
       raise exception 'Una sesión no cambia de sistema ni de cuenta' using errcode = 'CV143';
+    end if;
+    if new.entro_con is distinct from old.entro_con then
+      raise exception 'Una sesión no cambia cómo nació' using errcode = 'CV143';
     end if;
     if v_pide then
       -- Cerrada, no vuelve a abrirse; y no se alarga sin un uso nuevo, que solo

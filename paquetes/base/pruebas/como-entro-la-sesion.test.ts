@@ -1,0 +1,124 @@
+// R47 de Talento, T3 a T6 (RF-TAL-55, RF-TAL-01): lo común a las dos bases para
+// entrar con un código. Cada sesión dice cómo nació, el panel del equipo exige
+// Google, una cuenta tiene un solo Google, y una sola función dice si un correo
+// puede crear su cuenta. Corre con PGlite.
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
+import {
+  baseMigrada,
+  baseVacia,
+  codigoDeError,
+  crearMigrador,
+  cuentaDePrueba,
+  enTransaccion,
+  MIGRADOR,
+} from "./apoyo.ts";
+import { resumen, sembrarTalento } from "./talento.ts";
+
+const COMO_ENTRO = "20270118090000_como_entro_la_sesion.sql";
+
+let db: PGlite;
+beforeAll(async () => {
+  db = await baseMigrada();
+  await sembrarTalento(db);
+});
+afterAll(async () => {
+  await db.close();
+});
+
+/** Una sesión de Talento de esa cuenta, que nació así. */
+async function sesionQueEntroCon(cuenta: string, entroCon: string | null): Promise<string> {
+  const id = crypto.randomUUID();
+  await db.query(
+    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values ($1, $2, $3, now() + interval '1 hour', $4)",
+    [id, cuenta, resumen(id), entroCon],
+  );
+  return id;
+}
+
+/** La base pública con las migraciones de antes de una, para probar qué hace esa con lo que ya había. */
+async function baseAntesDe(nombre: string) {
+  const todas = await migracionesDe("talento-comunidad");
+  assert.isTrue(
+    todas.some((m) => m.nombre === nombre),
+    `falta ${nombre}`,
+  );
+  const vieja = await baseVacia();
+  await crearMigrador(vieja);
+  await aplicarMigraciones(
+    (sql) => vieja.exec(sql),
+    todas.filter((m) => m.nombre < nombre),
+    MIGRADOR,
+  );
+  return {
+    vieja,
+    seguir: () =>
+      aplicarMigraciones(
+        (sql) => vieja.exec(sql),
+        todas.filter((m) => m.nombre >= nombre),
+        MIGRADOR,
+      ),
+  };
+}
+
+describe("RF-TAL-55: cada sesión dice cómo nació", () => {
+  it("RF-TAL-55: una sesión de antes dice google, y migrar no toca su fila", async () => {
+    const { vieja, seguir } = await baseAntesDe(COMO_ENTRO);
+    try {
+      const cuenta = await cuentaDePrueba(vieja);
+      const id = crypto.randomUUID();
+      await vieja.query(
+        "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '7 days')",
+        [id, cuenta, resumen(id)],
+      );
+      const fila = async (columnas: string) =>
+        (
+          await vieja.query<Record<string, unknown>>(
+            `select ${columnas} from control.sesion where id = $1`,
+            [id],
+          )
+        ).rows[0];
+      const antes = await fila("ctid::text, xmin::text, version");
+      await seguir();
+      assert.deepEqual(await fila("ctid::text, xmin::text, version"), antes);
+      assert.deepEqual(await fila("entro_con"), { entro_con: "google" });
+    } finally {
+      await vieja.close();
+    }
+  }, 180_000);
+
+  it("RF-TAL-55: una sesión nueva que no lo dice queda sin decirlo, y solo valen google, codigo y contrasena", async () => {
+    const cuenta = await cuentaDePrueba(db);
+    const id = crypto.randomUUID();
+    await db.query(
+      "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+      [id, cuenta, resumen(id)],
+    );
+    const r = await db.query("select entro_con from control.sesion where id = $1", [id]);
+    assert.deepEqual(r.rows, [{ entro_con: null }]);
+    for (const c of ["google", "codigo", "contrasena"]) await sesionQueEntroCon(cuenta, c);
+    await enTransaccion(db, async () => {
+      assert.equal(
+        await codigoDeError(
+          db,
+          "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values (gen_random_uuid(), $1, $2, now() + interval '1 hour', 'otra')",
+          [cuenta, resumen("otra")],
+        ),
+        "23514",
+      );
+    });
+  });
+
+  it("RF-TAL-55: Better Auth no puede cambiarlo, y la base tampoco deja que otro lo cambie", async () => {
+    const id = await sesionQueEntroCon(await cuentaDePrueba(db), "codigo");
+    const CAMBIAR = "update control.sesion set entro_con = 'google' where id = $1";
+    await enTransaccion(db, async () => {
+      await db.exec("set local role coddvisor_autenticacion");
+      assert.equal(await codigoDeError(db, CAMBIAR, [id]), "42501");
+    });
+    await enTransaccion(db, async () => {
+      assert.equal(await codigoDeError(db, CAMBIAR, [id]), "CV143");
+    });
+  });
+});

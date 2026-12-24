@@ -23,11 +23,11 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 
 ## Solicitud 2: la base
 
-- [ ] T3 `control.sesion.entro_con`, en una migración común y con el servidor que lo escribe: lo
+- [x] T3 `control.sesion.entro_con`, en una migración común y con el servidor que lo escribe: lo
   anterior queda en `google`, por el valor de la columna y sin tocar las filas, y entrar con
   Google lo dice desde esta solicitud. Cumple: RF-TAL-55.
   Hecho cuando: pasan «una sesión de antes dice google», «entrar con Google deja google» y
-  «Better Auth no puede cambiarlo».
+  «Better Auth no puede cambiarlo». (hecha por FA, 2026-12-24)
 - [ ] T4 `portero.abrir_equipo_de` exige `google`. Necesita: T3. Cumple: RF-TAL-55.
   Hecho cuando: pasan «con un código no abre, ni dando el segundo paso» y «una sesión que no
   dice cómo nació tampoco», y las pruebas de hoy del equipo. Si R50 ya se unió, vale también
