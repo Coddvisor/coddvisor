@@ -26,7 +26,7 @@ a un cliente. Se guarda para que cualquiera repita las cifras.
 | `formularios/` | La prueba T4 del 23-dic-2026: el mismo formulario de diez campos, uno por tipo de campo, con Zod y las claves de error del catálogo de textos, hecho con React Hook Form y con TanStack Form, en el navegador (Vite) y en el teléfono (Expo 58, en un simulador de iPhone y en el emulador de Android). Mide los dibujos por tecla, el peso en Hermes, los tipos con TypeScript 7, la demora del campo controlado y sin controlar, y los nombres de `inputMode`, `autoComplete` y `enterKeyHint`. Tiene su propio `package.json`, pide Node 26 y se repite con su `LEEME.md`. Su informe está en `resultados/formularios.md` |
 | `catalogo-movil/` | La prueba T9 del 23-dic-2026: el catálogo de los componentes del teléfono en el navegador, con Storybook 11, React Native Web y Uniwind, y un tema del teléfono armado desde los tokens de verdad. Mide claro y oscuro, las esquinas cambiadas con la vista abierta, axe, una captura a 375 píxeles, el tiempo de construir, si Uniwind entiende las variables encadenadas, si `updateCSSVariables` repinta lo ya dibujado, si jest-expo resuelve `className` y cuántas clases de las recetas de verdad llegan al teléfono. Tiene su propio `package.json` y su `LEEME.md`: se instala y se corre desde su carpeta. Su informe es `resultados/catalogo-movil.md`. Lo usa `arquitectura/funciones/2026-12-11-tema-y-componentes-de-la-app/` |
 | `resumir.mjs` | Arma las tablas del informe a partir de `resultados/` |
-| `resultados/` | Lo que salió el 30-nov-2026, en JSON (formato de datos en texto) |
+| `resultados/` | Lo que salió de cada medición, en JSON (formato de datos en texto), y los informes de las dos pruebas del 23-dic-2026 |
 
 ## El freno de CPU: por qué no se usa el de DevTools
 
@@ -230,7 +230,10 @@ carpeta y sus propias dependencias. Cada una se repite con las órdenes de su
 
 ## Límites
 
-- Chromium en Linux, no Safari ni un teléfono. Nada de esto prueba el iPhone.
+- Lo del 30-nov-2026 es Chromium en Linux, no Safari ni un teléfono. Las dos
+  pruebas del 23-dic-2026 corrieron en una Mac: `formularios/`, también en un
+  simulador de iPhone y en un emulador de Android. Ninguna, en un teléfono de
+  verdad.
 - El cierre brusco mata procesos; no corta la luz. En Linux lo escrito queda en
   la memoria del sistema operativo aunque el navegador muera, así que un corte
   de batería puede ser peor que lo medido.
