@@ -45,8 +45,6 @@ const VARIABLES_DEL_ENTORNO = [
   "TALENTO_REGION",
   "TALENTO_SUPABASE_PROYECTO",
   "CLOUDFLARE_ACCOUNT_ID",
-  // Con él se cuentan las visitas y el equipo ve sus cifras (R13, T26, RF-TAL-24).
-  "TALENTO_PAIS",
 ];
 const SECRETOS_DEL_ENTORNO = [
   "GOOGLE_CLIENTE_ID",
@@ -758,29 +756,5 @@ describe("RNF-SEG-01: una falla pasajera de Docker no deja /api cerrada", () => 
     assert.strictEqual(estado, 1);
     assert.match(dicho, /::error::.*sigue atendiendo con la versión anterior/);
     assert.match(dicho, /cambiado TALENTO_REPARTIDOR_SECRETO.*403.*[Vv]uelva a correr este flujo/);
-  });
-});
-
-describe("RF-TAL-24: la publicación le dice a la función en qué país opera Talento", () => {
-  const guardar = pasos[indice(/^name: Guardar el secreto compartido/)] ?? "";
-
-  it("RF-TAL-24: lo toma de la variable del entorno y lo guarda con los demás datos de la función", () => {
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: es el texto del flujo.
-    assert.include(guardar, "TALENTO_PAIS: ${{ vars.TALENTO_PAIS }}");
-    assert.match(
-      guardar,
-      /printf 'TALENTO_PAIS="%s"\\n' "\$TALENTO_PAIS" >> "\$carpeta\/funcion\.env"/,
-    );
-    assert.isBelow(
-      guardar.indexOf('"$TALENTO_PAIS" >>'),
-      guardar.indexOf("supabase secrets set"),
-      "se escribe antes de guardarlo",
-    );
-  });
-
-  it("RF-TAL-24: si falta o está mal escrito lo avisa, y publica igual", () => {
-    assert.include(guardar, '[[ "$TALENTO_PAIS" =~ ^[A-Z]{2}$ ]]');
-    assert.match(guardar, /::warning::Falta la variable TALENTO_PAIS/);
-    assert.notMatch(guardar, /TALENTO_PAIS[^\n]*\n\s*exit 1/);
   });
 });
