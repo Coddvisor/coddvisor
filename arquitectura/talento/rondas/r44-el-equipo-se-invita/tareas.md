@@ -75,9 +75,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [ ] T17 Carreras: el tope, invitar mientras el flujo suma, aceptar mientras se
   olvida. Necesita: T14, T16. Cumple: RF-TAL-52. Hecho cuando: no se pasa el tope y
   ningún par se traba.
-- [ ] T18 «Preparar la base de Talento» nombra a quien administra. Necesita: T1,
+- [x] T18 «Preparar la base de Talento» nombra a quien administra. Necesita: T1,
   T2. Cumple: RF-TAL-06, RF-TAL-52. Hecho cuando: sube de revisar a administrar,
-  repetirlo no cambia nada, queda anotado y ningún correo sale en el registro.
+  repetirlo no cambia nada, queda anotado y ningún correo sale en el registro. (hecha por FA, 2026-12-24)
 - [ ] T19 El flujo, su ensayo y la guía, con el secreto nuevo. Necesita: T18.
   Cumple: RF-TAL-06. Hecho cuando: el ensayo pasa dos veces en la imagen de
   Supabase.

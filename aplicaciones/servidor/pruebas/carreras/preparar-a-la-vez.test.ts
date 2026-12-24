@@ -141,6 +141,22 @@ describe("RNF-PRO-05: dos prepararClaves a la vez se esperan una a la otra", () 
 
 describe("RNF-PRO-05: dos prepararCuentas a la vez, y la persona que entra", () => {
   const correo = (n: string) => `${n}@example.com`;
+  const lugaresDe = async (c: string) =>
+    (
+      await dueno.unsafe<{ rol: string; abierto: boolean }[]>(
+        `select e.rol_del_equipo as rol, e.vigente_hasta is null as abierto
+           from control.equipo_coddvisor e join control.cuenta u on u.id = e.cuenta_id
+          where u.correo = $1 order by e.vigente_desde`,
+        [c],
+      )
+    ).map((l) => ({ ...l }));
+  const cambiosDe = async (c: string) =>
+    (
+      await dueno.unsafe<{ tipo: string }[]>(
+        "select h.tipo from control.cambio_del_equipo h join control.cuenta u on u.id = h.cuenta_id where u.correo = $1 order by h.creado_en",
+        [c],
+      )
+    ).map((l) => l.tipo);
 
   it("lo que cuentan las dos corridas suma lo que de verdad se invitó (no el doble)", async () => {
     const lista = [correo("ana"), correo("luis"), correo("rosa")];
@@ -191,5 +207,93 @@ describe("RNF-PRO-05: dos prepararCuentas a la vez, y la persona que entra", () 
     );
     expect(lugar?.n, "el lugar sí quedó (una sola fila)").toBe(1);
     expect(r.cola, `dijo: ${dicho.join(" / ")}`).toBe("atendida");
+  }, 60_000);
+
+  // R44, T18 (RF-TAL-06, RF-TAL-52): quien administra. Dos corridas a la vez no
+  // abren dos lugares ni lo anotan dos veces.
+  it("RF-TAL-06: dos corridas nombran a la misma persona a la vez: un solo lugar abierto y un solo cambio anotado", async () => {
+    const c = correo("administra");
+    await conElQueMigra((e) => prepararCuentas(e, { invitadas: [c] }, () => {}));
+    await dueno.unsafe(
+      "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values (gen_random_uuid(), 'Persona de Prueba', $1, true)",
+      [c],
+    );
+    await conElQueMigra((e) => prepararCuentas(e, { invitadas: [], cola: c }, () => {}));
+    const p = puertaQueSeRinde(2, 3_000);
+    const res = await Promise.all(
+      [0, 1].map(() =>
+        conElQueMigra((e) =>
+          prepararCuentas(
+            conPuertaAntesDeAplicar(e, p),
+            { invitadas: [], administra: c, cola: c },
+            () => {},
+          ),
+        ),
+      ),
+    );
+    expect(res.map((r) => r.administra).sort()).toEqual(["nombrada", "ya"]);
+    expect(await lugaresDe(c)).toEqual([
+      { rol: "revisor", abierto: false },
+      { rol: "administrador", abierto: true },
+    ]);
+    expect(await cambiosDe(c)).toEqual(["rol_cambiado"]);
+  }, 60_000);
+
+  it("RF-TAL-06: la persona entra justo antes de escribir: su lugar y lo anotado van juntos", async () => {
+    const c = correo("entra-a-administrar");
+    await conElQueMigra((e) => prepararCuentas(e, { invitadas: [], administra: c }, () => {}));
+    const r = await conElQueMigra((e) =>
+      prepararCuentas(
+        {
+          consultar: (s, params) => e.consultar(s, params),
+          async aplicar(guion) {
+            await dueno.unsafe(
+              "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values (gen_random_uuid(), 'Persona de Prueba', $1, true)",
+              [c],
+            );
+            return e.aplicar(guion);
+          },
+        },
+        { invitadas: [], administra: c },
+        () => {},
+      ),
+    );
+    expect(r.administra).toBe("nombrada");
+    expect(await lugaresDe(c)).toEqual([{ rol: "administrador", abierto: true }]);
+    expect(await cambiosDe(c)).toEqual(["acceso_dado"]);
+  }, 60_000);
+
+  it("RF-TAL-06: si otra puerta le cierra el lugar mientras el flujo espera, lo anotado dice lo que había al escribir", async () => {
+    const c = correo("se-cruza");
+    await conElQueMigra((e) => prepararCuentas(e, { invitadas: [c] }, () => {}));
+    await dueno.unsafe(
+      "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values (gen_random_uuid(), 'Persona de Prueba', $1, true)",
+      [c],
+    );
+    await conElQueMigra((e) => prepararCuentas(e, { invitadas: [], cola: c }, () => {}));
+    // Otra sesión tiene el candado del lugar de esa persona y lo cierra.
+    let soltar: () => void = () => {};
+    const espera = new Promise<void>((r) => {
+      soltar = r;
+    });
+    const otra = dueno.begin(async (tx) => {
+      await tx.unsafe(
+        "update control.equipo_coddvisor set vigente_hasta = clock_timestamp() where vigente_hasta is null and cuenta_id = (select id from control.cuenta where correo = $1)",
+        [c],
+      );
+      await espera;
+    });
+    const nombrar = conElQueMigra((e) =>
+      prepararCuentas(e, { invitadas: [], administra: c }, () => {}),
+    );
+    await new Promise((r) => setTimeout(r, 800));
+    soltar();
+    await otra;
+    expect((await nombrar).administra).toBe("nombrada");
+    expect(await lugaresDe(c)).toEqual([
+      { rol: "revisor", abierto: false },
+      { rol: "administrador", abierto: true },
+    ]);
+    expect(await cambiosDe(c)).toEqual(["acceso_dado"]);
   }, 60_000);
 });
