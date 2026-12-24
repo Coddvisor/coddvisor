@@ -363,6 +363,12 @@ Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP est
   equipo de Coddvisor (`identidad.exigir_app_que_vale`). Suspender, dar de baja, cancelar y
   todo lo demás sigue igual. La app tiene que valer también a la hora en que empezó la
   operación, que es la que queda escrita: si la espera termina a la mitad, todavía no se da.
+- **Quitar una app cierra lo que abrió.** La app es una sola para Talento y para el sistema.
+  «No fui yo» cierra todas las sesiones del sistema donde se toca; en los demás, las que dieron
+  un código con esa app (`identidad.quitar_la_app`). Así el panel del equipo no sigue abierto
+  con una app que ya no está. (Lo encontró la revisión adversaria, 24-dic-2026.)
+- **Con la llave del sistema** solo se miran los negocios que lo tienen. A quien da accesos solo
+  en una tienda de Talento, la espera le empieza al entrar a Talento.
 - **Una invitación vale lo que la app con que se mandó.** Si después se quita, ya no se
   puede aceptar (CV085), aunque quien invitó anote otra.
 - **Las apps de antes** siguen valiendo si su cuenta ya daba accesos. Las que nunca dieron
@@ -376,8 +382,10 @@ Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP est
 - **Los plazos** son datos de `identidad.regla`: minutos de la prueba, horas de espera y días
   del aviso, entre otros.
 - **El candado** `segundo_paso|cuenta` va al final, después de los integrantes, la operación
-  y las filas. Quien da un acceso lo toma compartido; quien prepara, confirma o quita la app,
-  entero.
+  y las filas. Quien da un acceso lo toma compartido; quien prepara, confirma, comprueba o quita
+  la app, y quien cuenta un código equivocado, entero. Después de él va el de las sesiones de la
+  cuenta (`identidad.trabar_sesiones_de`), que también toman primero `anotar_prueba` y
+  `olvidar_cuenta`.
 - **Errores.** CV360 no tiene app que sirva (403), CV361 espera (403, con el instante desde el
   que vale en `detalle`, si ya lo tiene), CV362 en un caso (403), CV363 la prueba falta, venció
   o ya se usó (403), CV364 la app ya vale (409), CV365 la app cambió (409), CV366 falta que

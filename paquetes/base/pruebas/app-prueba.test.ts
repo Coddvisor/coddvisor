@@ -2,7 +2,7 @@
 // 10 minutos, una sola vez, y nunca con la cuenta de otra persona.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, cuentaDePrueba } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import { comoLaEntrada, fallaEnPersona, miApp, probarQuienEs, sesionDe } from "./app-apoyo.ts";
 import { enPersona, negocioNuevo, sembrarTalento } from "./talento.ts";
 
@@ -30,11 +30,15 @@ const sesion = async (id: string) =>
   ).rows[0];
 
 /** Como si la prueba de esa sesión se hubiera hecho hace tantos minutos. */
-const envejecer = (id: string, minutos: number) =>
-  db.query(
+const envejecer = async (id: string, minutos: number) => {
+  // La base no deja mover su vencimiento: el freno se apaga solo aquí.
+  await db.exec("alter table control.prueba_de_quien_es disable trigger cuidar_la_prueba");
+  await db.query(
     "update control.prueba_de_quien_es set vence_en = vence_en - make_interval(mins => $2) where sesion_id = $1",
     [id, minutos],
   );
+  await db.exec("alter table control.prueba_de_quien_es enable always trigger cuidar_la_prueba");
+};
 
 describe("RF-NEG-15: la prueba de quién es", () => {
   it("RF-NEG-15: cierra la sesión de antes y conserva el negocio que estaba abierto", async () => {
@@ -61,6 +65,36 @@ describe("RF-NEG-15: la prueba de quién es", () => {
       (await sesion(antes))?.estado,
       "activo",
       "una prueba fallida no cierra nada",
+    );
+  });
+
+  it("RF-NEG-15: no se alarga, no pasa a otra sesión, no se gasta sin decir en qué app y, usada, no vuelve", async () => {
+    const cuenta = await cuentaDePrueba(db);
+    const s = await probarQuienEs(db, cuenta, await sesionDe(db, cuenta));
+    const otra = await sesionDe(db, cuenta);
+    const cambia = (que: string, p: unknown[] = []) =>
+      enTransaccion(db, () =>
+        codigoDeError(db, `update control.prueba_de_quien_es set ${que} where sesion_id = $1`, [
+          s,
+          ...p,
+        ]),
+      );
+    assert.strictEqual(await cambia("vence_en = vence_en + interval '1 day'"), "23514");
+    assert.strictEqual(await cambia("sesion_id = $2", [otra]), "23514");
+    assert.strictEqual(await cambia("gastada_en = now()"), "23514");
+    assert.isNull(await preparar(cuenta, s));
+    assert.strictEqual(await cambia("gastada_en = null, app_id = null"), "23514");
+  });
+
+  it("RF-NEG-15 y BD-14: el rol de las puertas solo anota en ella que se usó", async () => {
+    const r = await db.query<{ c: string }>(
+      `select a.attname as c from pg_attribute a
+        where a.attrelid = 'control.prueba_de_quien_es'::regclass and a.attnum > 0
+          and has_column_privilege('coddvisor_puertas_identidad', a.attrelid, a.attnum, 'update') order by 1`,
+    );
+    assert.deepStrictEqual(
+      r.rows.map((f) => f.c),
+      ["app_id", "gastada_en"],
     );
   });
 

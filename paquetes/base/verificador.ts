@@ -354,32 +354,78 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     },
   };
 /** Lo que revisa la app de códigos de quien da el acceso (o, al responder un pedido, la propia). */
-const LO_QUE_MIRA_LA_APP =
-  "identidad\\.(exigir_app_que_vale|exigir_permiso|invito_con_una_app_que_sirve|app_de)\\(";
+const MIRA_LA_APP = /\bidentidad\.(exigir_app_que_vale|invito_con_una_app_que_sirve|app_de)\s*\(/;
 /** Escribir en una de las tablas que dicen quién entra a dónde. */
 const ESCRIBE_UN_ACCESO =
-  "(insert\\s+into|update)\\s+(identidad\\.(membresia|asignacion|invitacion)|control\\.(equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio))\\M";
+  /\b(insert\s+into|merge\s+into|update)\s+(only\s+)?(identidad\.(membresia|asignacion|invitacion)|control\.(equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio))\b/;
+/** Una orden armada en el momento: no se puede leer qué escribe. */
+const ORDEN_ARMADA = /\bexecute\s+(?!(on\s+)?(function|procedure)\b)/;
+
+/** El texto de una función como lo lee esta revisión: sin comentarios ni comillas de nombres, en minúsculas. */
+const sinAdornos = (texto: string): string =>
+  texto
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/--[^\n]*/g, " ")
+    .replaceAll('"', "")
+    .toLowerCase();
+
+/** El último argumento de cada llamada a identidad.exigir_permiso: si la operación da un acceso. */
+function siDaAcceso(texto: string): string[] {
+  const ultimos: string[] = [];
+  for (const m of texto.matchAll(/\bidentidad\.exigir_permiso\s*\(/g)) {
+    let hondo = 0;
+    let desde = m.index + m[0].length;
+    for (let i = desde; i < texto.length; i++) {
+      const letra = texto[i];
+      if (letra === "(") hondo++;
+      else if (letra === "," && hondo === 0) desde = i + 1;
+      else if (letra === ")" && hondo-- === 0) {
+        ultimos.push(texto.slice(desde, i).trim());
+        break;
+      }
+    }
+  }
+  return ultimos;
+}
+
+/** Si la función mira la app de quien da el acceso, ella misma o pidiendo el permiso de algo que lo da. */
+const miraLaApp = (texto: string): boolean =>
+  MIRA_LA_APP.test(texto) || siDaAcceso(texto).some((ultimo) => ultimo !== "false");
 
 /** Las faltas a la lista cerrada de las puertas que dan acceso (RF-NEG-15), una por línea. */
 export async function revisarPuertasQueDanAcceso(consultar: Consultar): Promise<string[]> {
-  const escriben = await consultar<{ funcion: string; mira: boolean }>(
-    `select n.nspname || '.' || p.proname as funcion, bool_and(p.prosrc ~* '${LO_QUE_MIRA_LA_APP}') as mira
-       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where ${PROPIO("n")} and p.prosrc ~* '${ESCRIBE_UN_ACCESO}'
-      group by 1 order by 1`,
-  );
+  const funciones = (
+    await consultar<{ funcion: string; esquema: string; texto: string }>(
+      `select n.nspname || '.' || p.proname as funcion, n.nspname as esquema, pg_get_functiondef(p.oid) as texto
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where ${PROPIO("n")} and p.prokind in ('f', 'p')
+        order by 1`,
+    )
+  ).map((f) => ({ ...f, texto: sinAdornos(f.texto) }));
+  const escriben = funciones.filter((f) => ESCRIBE_UN_ACCESO.test(f.texto));
   const faltas: string[] = [];
-  for (const { funcion, mira } of escriben) {
+  for (const { funcion, texto } of escriben) {
     const como = PUERTAS_QUE_DAN_ACCESO[funcion];
     if (como === undefined)
       faltas.push(
         `${funcion}: escribe quién entra a dónde y no está en PUERTAS_QUE_DAN_ACCESO del verificador (RF-NEG-15)`,
       );
-    else if (como === "mira" && !mira)
+    else if (como === "mira" && !miraLaApp(texto))
       faltas.push(
         `${funcion}: da un acceso y no mira la app de códigos de quien lo da (RF-NEG-15)`,
       );
   }
+  for (const { funcion, esquema, texto } of funciones)
+    if ((esquema === "identidad" || esquema === "control") && ORDEN_ARMADA.test(texto))
+      faltas.push(
+        `${funcion}: arma una orden en el momento, y no se puede revisar si da un acceso (RF-NEG-15)`,
+      );
+  // Si la función del permiso no está, las que dan acceso tampoco: lo dice su propia falta.
+  const permiso = funciones.find((f) => f.funcion === "identidad.exigir_permiso");
+  if (permiso && !permiso.texto.includes("identidad.exigir_app_que_vale("))
+    faltas.push(
+      "identidad.exigir_permiso: dejó de mirar la app de códigos, y con ella invitar, cambiar un rol y reactivar (RF-NEG-15)",
+    );
   const nombres = new Set(escriben.map((f) => f.funcion));
   for (const funcion of Object.keys(PUERTAS_QUE_DAN_ACCESO))
     if (!nombres.has(funcion))

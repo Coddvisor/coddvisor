@@ -56,6 +56,9 @@ beforeAll(async () => {
     await app(cuentas[c] as string, "activo");
   await app(cuentas.aMedias as string, "pendiente");
   await app(cuentas.duena as string, "pendiente", "eliminado");
+  // Ninguna puerta deja una así, pero la migración no se cae si existe.
+  cuentas.apagada = await cuentaDePrueba(db);
+  await app(cuentas.apagada as string, "activo", "inactivo");
   await aplicar(todas.slice(i));
 }, 180_000);
 afterAll(async () => {
@@ -96,5 +99,14 @@ describe("RF-NEG-15: las apps de antes", () => {
   it("RF-NEG-15: la que ya estaba reemplazada también pierde su clave", async () => {
     const vieja = (await filas("duena")).find((f) => f.estado === "eliminado");
     assert.deepInclude(vieja, { sin_clave: true, quitada_como: "sin_primer_codigo" });
+  });
+
+  it("RF-NEG-15: una que dio su código y ya no estaba en uso queda quitada, y la migración corre", async () => {
+    assert.deepInclude((await filas("apagada"))[0], {
+      estado: "eliminado",
+      situacion: "activo",
+      confirmada: true,
+      sin_clave: true,
+    });
   });
 });

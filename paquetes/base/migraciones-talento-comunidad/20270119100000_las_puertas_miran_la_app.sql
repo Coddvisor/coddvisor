@@ -162,6 +162,7 @@ begin
   return v_id;
 end
 $function$;
+comment on function identidad.aceptar_invitacion(uuid, text) is 'La cuenta abierta acepta la invitación de su enlace, si sigue pendiente y vigente al reloj (CV085), es para su correo (CV086), quien invitó sigue activo y todavía da ese rol con identidad.invitar en ese local (identidad.puede_dar; si no, CV085), la app de códigos con que invitó sigue siendo la suya (RF-NEG-15; si no, CV085) y el plan la admite (CV084): nace su membresía activa con el rol y el local de la invitación, o vuelve la suya si estaba de baja (si está activa o suspendida, CV091). Vacía el correo de la invitación, el de su alta (aceptada:<id>) y la huella de invitar. Repetirla con la misma cuenta devuelve la misma membresía si sigue activa; si no, CV085 sin dejar el negocio abierto. Prueba primero el candado de la persona sin esperar (55P03 si está ocupado: «intente de nuevo»). Deja abierto ese negocio, como abrir_negocio; el portero lo revisa otra vez en cada pedido.';
 
 -- reemplaza: identidad.ver_invitacion(uuid, text). Misma firma y mismos errores; no muestra como vigente la que ya no se puede aceptar (CV085).
 CREATE OR REPLACE FUNCTION identidad.ver_invitacion(p_negocio uuid, p_token_resumen text)
@@ -209,6 +210,7 @@ begin
   return query select v_negocio, v_invitacion.rol_codigo, v_rol_clave, v_local, v_invitacion.vence_en, v_situacion;
 end
 $function$;
+comment on function identidad.ver_invitacion(uuid, text) is 'La cuenta abierta (sin negocio) mira la invitación de su enlace: el nombre del negocio, el rol, el local y hasta cuándo vale. No existe, CV090; venció, se canceló, la usó otra cuenta o se quitó la app de códigos con que se mandó (RF-NEG-15), CV085; es para otro correo, CV086. No deja el negocio abierto.';
 
 -- reemplaza: identidad.pedir_acceso(uuid, uuid, text). Misma firma; quien pide tiene una app que vale (CV360, CV361).
 CREATE OR REPLACE FUNCTION identidad.pedir_acceso(p_op_id uuid, p_cuenta uuid, p_destino text)
@@ -318,6 +320,7 @@ begin
   return v_pedido;
 end
 $function$;
+comment on function identidad.pedir_acceso(uuid, uuid, text) is 'Quien administra el equipo de Coddvisor en el sistema en que se abrió pide que una persona del equipo, con su acceso allí, entre también al sistema destino. El origen sale del contexto firmado, no de un parámetro. Sin cadenas (CV102), solo cuentas que existen (CV100) con su acceso en el origen (CV101), no a quien ya tiene acceso (CV103) ni con un pedido abierto (CV104); un rechazo espera sus horas (CV105); hay un tope por día y sistema (CV106); quien pide tiene una app de códigos que ya da accesos (RF-NEG-15: ninguna que sirva, CV360; una que espera, CV361); un pedido vencido se marca y se pide de inmediato. Repetir con el mismo op_id da el mismo pedido; con otros datos, CV051. Devuelve el pedido.';
 
 -- reemplaza: identidad.decidir_pedido(uuid, uuid, boolean, text). Misma firma; quien acepta tiene una app que vale (CV360, CV361). Rechazar no la pide.
 CREATE OR REPLACE FUNCTION identidad.decidir_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_rol text)
@@ -413,6 +416,7 @@ begin
   return v_hacia;
 end
 $function$;
+comment on function identidad.decidir_pedido(uuid, uuid, boolean, text) is 'Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema y rija hoy, con sus partes: CV110; y mientras la cuenta siga activa, CV100, y no tenga ya acceso en este sistema, CV103) o lo rechaza. Aceptar pide una app de códigos que ya dé accesos (RF-NEG-15: ninguna que sirva, CV360; una que espera, CV361); rechazar, no. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.';
 
 -- reemplaza: identidad.responder_pedido(uuid, uuid, boolean, uuid, text). Misma firma; aceptar ya no anota la app: sin una que haya dado su primer código, CV111 o CV112, aunque llegue el secreto, que ya no se usa.
 CREATE OR REPLACE FUNCTION identidad.responder_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_sesion uuid, p_secreto_cifrado text)

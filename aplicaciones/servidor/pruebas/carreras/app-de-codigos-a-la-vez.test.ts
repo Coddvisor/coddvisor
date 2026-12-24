@@ -230,7 +230,8 @@ describe("RF-NEG-15: dar un acceso mientras se quita la app", () => {
         () => quitar(d.cuenta, app),
       );
       vistos.add(invito);
-      expect(["hecho", "CV360"], `vuelta ${i}`).toContain(invito);
+      // Al quitarla se cierra también la sesión que dio un código con ella.
+      expect(["hecho", "CV088"], `vuelta ${i}`).toContain(invito);
       if (invito === "hecho") {
         const acepto = await comoTermino(
           enPersona(
@@ -244,7 +245,7 @@ describe("RF-NEG-15: dar un acceso mientras se quita la app", () => {
       await b.dueno`update identidad.invitacion set situacion = 'cancelada', correo = null
         where correo = ${c.correo} and situacion = 'pendiente'`;
     }
-    expect([...vistos].sort()).toEqual(["CV360", "hecho"]);
+    expect([...vistos].sort()).toEqual(["CV088", "hecho"]);
   }, 120_000);
 
   it("RF-NEG-15 y RF-NEG-05: cien vueltas de aceptar mientras se quita: o entra antes de que se quite, o no entra", async () => {

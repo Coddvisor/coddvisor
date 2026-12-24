@@ -781,6 +781,7 @@ create table control.prueba_de_quien_es (
 -- regla prueba_de_quien_es_app_fkey: FOREIGN KEY (app_id) REFERENCES control.segundo_paso(id) ON DELETE RESTRICT
 -- regla prueba_de_quien_es_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla prueba_de_quien_es_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla prueba_de_quien_es_gastada_en_una_app: CHECK (((motivo <> 'preparar_app'::text) OR ((gastada_en IS NULL) = (app_id IS NULL))))
 -- regla prueba_de_quien_es_motivo_valido: CHECK ((motivo = ANY (ARRAY['preparar_app'::text, 'pedir_ayuda'::text])))
 -- regla prueba_de_quien_es_otra_sesion: CHECK ((sesion_id <> sesion_de_antes_id))
 -- regla prueba_de_quien_es_pkey: PRIMARY KEY (id)
@@ -792,10 +793,13 @@ CREATE INDEX prueba_de_quien_es_cuenta ON control.prueba_de_quien_es USING btree
 CREATE UNIQUE INDEX prueba_de_quien_es_pkey ON control.prueba_de_quien_es USING btree (id);
 CREATE INDEX prueba_de_quien_es_sesion_de_antes ON control.prueba_de_quien_es USING btree (sesion_de_antes_id);
 CREATE UNIQUE INDEX prueba_de_quien_es_una_por_sesion ON control.prueba_de_quien_es USING btree (sesion_id);
+CREATE TRIGGER cuidar_la_prueba BEFORE UPDATE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION identidad.cuidar_la_prueba();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION identidad.sellar_la_app();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.prueba_de_quien_es FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre app_id: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre gastada_en: UPDATE
 
 -- tabla control.reporte_contado_de_cuenta (clase control; seguridad por fila: no): Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia), y su op_id para no contarlo otra vez si se repite. Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.
 create table control.reporte_contado_de_cuenta (

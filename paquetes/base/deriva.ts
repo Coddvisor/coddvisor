@@ -32,6 +32,7 @@ const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
   "identidad.app_de": NACIO_CON_LA_ESPERA,
   "identidad.comprobar_mi_app": NACIO_CON_LA_ESPERA,
   "identidad.cuidar_la_app": NACIO_CON_LA_ESPERA,
+  "identidad.cuidar_la_prueba": NACIO_CON_LA_ESPERA,
   "identidad.empezar_la_espera": NACIO_CON_LA_ESPERA,
   "identidad.exigir_app_que_vale": NACIO_CON_LA_ESPERA,
   "identidad.invito_con_una_app_que_sirve": NACIO_CON_LA_ESPERA,
@@ -50,6 +51,8 @@ const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
   "identidad.decidir_pedido": MIRA_LA_ESPERA,
   "identidad.exigir_permiso": MIRA_LA_ESPERA,
   "identidad.mi_codigo_equivocado": MIRA_LA_ESPERA,
+  "identidad.olvidar_cuenta":
+    "toma primero el candado de las sesiones de la persona, para no trabarse con identidad.anotar_prueba, que vive solo en la base pública (RF-NEG-15); lo demás es igual. La del ERP lo recibe con el paso 12",
   "identidad.pedir_acceso": MIRA_LA_ESPERA,
   "identidad.responder_pedido": MIRA_LA_ESPERA,
   "identidad.ver_invitacion": MIRA_LA_ESPERA,

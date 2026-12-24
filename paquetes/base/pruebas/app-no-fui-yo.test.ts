@@ -98,6 +98,13 @@ describe("RF-NEG-15: «No fui yo»", () => {
     assert.strictEqual((await miApp(db, g.cuenta)).situacion, "espera");
   });
 
+  it("RF-NEG-15: sin decir qué app, no quita ni cierra nada", async () => {
+    const cuenta = await cuentaDePrueba(db);
+    await sesionDe(db, cuenta);
+    assert.strictEqual(await fallaEnPersona(db, cuenta, NO_FUI_YO, [null, "no_fui_yo"]), "22004");
+    assert.strictEqual(await sesionesVivas(cuenta), 1);
+  });
+
   it("RF-NEG-15: quien no da accesos la quita cuando quiera", async () => {
     const cuenta = await cuentaDePrueba(db);
     const app = await appEn(db, cuenta, "sin_fecha");
@@ -108,11 +115,16 @@ describe("RF-NEG-15: «No fui yo»", () => {
 describe("RF-NEG-15: «Comprobar que es la mía»", () => {
   it("RF-NEG-15: gasta el código y no da el segundo paso", async () => {
     const g = await negocioNuevo(db);
-    await appEn(db, g.cuenta, "espera");
+    const app = await appEn(db, g.cuenta, "espera");
     const s = await sesionDe(db, g.cuenta);
-    const comprobar = "select identidad.comprobar_mi_app($1)";
-    assert.isNull(await fallaEnPersona(db, g.cuenta, comprobar, [500]));
-    assert.strictEqual(await fallaEnPersona(db, g.cuenta, comprobar, [500]), "CV053");
+    const comprobar = "select identidad.comprobar_mi_app($1, 500)";
+    assert.strictEqual(
+      await fallaEnPersona(db, g.cuenta, comprobar, [crypto.randomUUID()]),
+      "CV365",
+      "el código se revisó con otra app",
+    );
+    assert.isNull(await fallaEnPersona(db, g.cuenta, comprobar, [app]));
+    assert.strictEqual(await fallaEnPersona(db, g.cuenta, comprobar, [app]), "CV053");
     assert.strictEqual(
       await fallaEnPersona(db, g.cuenta, "select identidad.dar_mi_segundo_paso($1, 500)", [s]),
       "CV053",
@@ -130,14 +142,14 @@ describe("RF-NEG-15: «Comprobar que es la mía»", () => {
 
   it("RF-NEG-15: sin una app confirmada, o bloqueada, no hay qué comprobar", async () => {
     const cuenta = await cuentaDePrueba(db);
-    const comprobar = "select identidad.comprobar_mi_app(500)";
-    assert.strictEqual(await fallaEnPersona(db, cuenta, comprobar, []), "CV053");
+    const comprobar = "select identidad.comprobar_mi_app($1, 500)";
+    assert.strictEqual(await fallaEnPersona(db, cuenta, comprobar, [crypto.randomUUID()]), "CV053");
     const app = await appEn(db, cuenta, "sin_fecha");
     await db.query(
       "update control.segundo_paso set bloqueado_hasta = now() + interval '15 minutes' where id = $1",
       [app],
     );
-    assert.strictEqual(await fallaEnPersona(db, cuenta, comprobar, []), "CV056");
+    assert.strictEqual(await fallaEnPersona(db, cuenta, comprobar, [app]), "CV056");
   });
 });
 

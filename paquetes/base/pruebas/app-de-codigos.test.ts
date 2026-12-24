@@ -161,6 +161,8 @@ describe("RF-NEG-15: lo que la base no deja que una app sea", () => {
       assert.strictEqual(await cambia("confirmada_en = now()"), "23514");
       assert.strictEqual(await cambia("aviso_hasta = aviso_hasta - interval '1 hour'"), "23514");
       assert.strictEqual(await cambia("cuenta_id = gen_random_uuid()"), "23514");
+      // Cambiarle la clave sería otro celular, sin su espera.
+      assert.strictEqual(await cambia("secreto_cifrado = 'la de otro celular'"), "23514");
       assert.isNull(await cambia("aviso_hasta = aviso_hasta + interval '1 hour'"));
       assert.isNull(await cambia("ultimo_paso = 7"));
       assert.isNull(

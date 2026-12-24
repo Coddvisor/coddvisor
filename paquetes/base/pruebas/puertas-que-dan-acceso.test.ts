@@ -207,6 +207,69 @@ describe("RF-NEG-15, RF-NEG-05: la lista cerrada de las puertas que dan acceso",
     });
   });
 
+  it.each([
+    [
+      "update only",
+      "language sql set search_path = pg_catalog, pg_temp as $f$ update only identidad.asignacion set rol_codigo = 'dueno' where id = p $f$",
+    ],
+    [
+      "merge",
+      "language sql set search_path = pg_catalog, pg_temp as $f$ merge into identidad.asignacion a using (select p as x) q on a.id = q.x when matched then update set rol_codigo = 'dueno' $f$",
+    ],
+    [
+      "el nombre entre comillas",
+      `language sql set search_path = pg_catalog, pg_temp as $f$ update "identidad"."asignacion" set rol_codigo = 'dueno' where id = p $f$`,
+    ],
+    [
+      "una orden armada en el momento",
+      "language plpgsql set search_path = pg_catalog, pg_temp as $f$ begin execute format('update %I.%I set rol_codigo = ''dueno''', 'identidad', 'asignacion'); end $f$",
+    ],
+    [
+      "begin atomic",
+      "language sql set search_path = pg_catalog, pg_temp begin atomic update identidad.asignacion set rol_codigo = 'dueno' where id = p; end",
+    ],
+  ])("RF-NEG-15: ve también la que escribe con %s", async (_, cuerpo) => {
+    await enTransaccion(db, async () => {
+      await db.exec(`create function identidad.sumar_sin_mirar(p uuid) returns void ${cuerpo}`);
+      const faltas = await revisarPuertasQueDanAcceso(consultar);
+      assert.lengthOf(faltas, 1);
+      assert.include(faltas[0], "identidad.sumar_sin_mirar");
+    });
+  });
+
+  it.each([
+    [
+      "identidad.invitar",
+      "pide el permiso sin decir que da un acceso",
+      "p_local is null, p_sesion, true)",
+      "p_local is null, p_sesion, false)",
+    ],
+    [
+      "identidad.decidir_pedido",
+      "solo la nombra en un comentario",
+      "perform identidad.exigir_app_que_vale(v_actor);",
+      "-- identidad.exigir_app_que_vale(v_actor)",
+    ],
+    [
+      "identidad.exigir_permiso",
+      "vuelve a la versión de antes",
+      "perform identidad.exigir_app_que_vale(v_cuenta);",
+      "",
+    ],
+  ])("RF-NEG-15: ve que %s ya no mira la app si %s", async (funcion, _, de, a) => {
+    await enTransaccion(db, async () => {
+      const [f] = await consultar<{ d: string }>(
+        `select pg_get_functiondef('${funcion}'::regproc) as d`,
+      );
+      const nueva = (f?.d ?? "").replace(de, a);
+      assert.notStrictEqual(nueva, f?.d, "la prueba no cambió nada");
+      await db.exec(nueva);
+      const faltas = await revisarPuertasQueDanAcceso(consultar);
+      assert.lengthOf(faltas, 1);
+      assert.include(faltas[0], funcion);
+    });
+  });
+
   it("RF-NEG-15: una puerta de la lista que deja de mirar la app también", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`create or replace function identidad.invitar(p_op_id uuid, p_sesion uuid, p_correo text, p_rol text, p_local uuid)
