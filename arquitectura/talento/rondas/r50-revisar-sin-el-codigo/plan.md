@@ -32,8 +32,8 @@ Todo es de `identidad`, menos la página. La tabla de dependencias de
 | 9. La página: «Entre otra vez con Google», la segunda opción, y con qué cuenta entró. «Entrar con otra cuenta» le pide a Google que deje elegir (`prompt=select_account`), solo desde ese botón | `aplicaciones/talento/src/rutas/equipo.tsx`, `regreso.ts`, `paquetes/cliente-web/cliente.ts` y los textos | RF-TAL-06, RNF-USA-01, EX-04 |
 | 10. La maqueta, ya dibujada con este plan | `prototipos/talento-rediseno/` | RF-TAL-25 |
 
-**Lo que la base impide en `control.entrada_sin_codigo`:** otra parte que no sea `cola` o
-`cifras`; otro sistema que no sea Talento; menos de 1 hora o más de 24; dos reglas abiertas
+**Lo que la base impide en `control.entrada_sin_codigo`:** otra parte que no sea `cola`,
+`cifras` o `negocios` (la de R49); otro sistema que no sea Talento; menos de 1 hora o más de 24; dos reglas abiertas
 para lo mismo; borrar una fila. La aplicación no la lee ni la escribe.
 
 **La ruta no cambia para lo demás.** `conEquipo` (`modulos/empleo/servidor/comun.ts:101`)
@@ -164,11 +164,12 @@ la regla.
   | R50, si es la última | Conserva lo que encuentre, con un caso de prueba por cada una |
 - **R39 llega antes o después.** Si su pantalla de mensajes ya está, T14 le suma el código. Si no,
   lo hace R39 en su T12, que ya lo dice.
-- **R49** (Coddvisor/coddvisor#749, por unir) deja cambiar desde el panel qué partes tiene cada rol.
-  No choca: el rol dice qué puede, y esta ronda, con qué se abre. Sus partes nuevas (`negocios`,
-  `configurar`) piden el código. En su tabla, `mensajes` va en la fila «Revisar avisos», y si
-  `negocios` se separa de `cola`, la solicitud que llegue segunda dice si esa lista se abre con
-  Google, como hoy. La segunda lo escribe.
+- **R49** (`../r49-que-puede-cada-rol/`) deja cambiar desde el panel qué partes tiene cada rol. No
+  choca: el rol dice qué puede, y esta ronda, con qué se abre. Sus partes `ver_equipo`, `configurar`
+  y `mover_permisos` piden el código sin hacer nada. Dos cruces, que concilia quien llegue segunda:
+  - `negocios` se separa de `cola`, y esa lista se abre con Google: lleva su fila en la tabla, igual
+    a la de `cola`. Si no, quien revisa dejaría de verla sin el código.
+  - `mensajes` va en su fila «Revisar avisos», junto con `cola`.
 - **R44 nace con partes nuevas** (`sumar_al_equipo`) y RF-NEG-15 con `apps`: piden el código sin
   hacer nada, porque no están en la tabla.
 
