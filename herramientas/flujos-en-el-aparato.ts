@@ -58,8 +58,29 @@ export function leerCorridas(texto: string): Corrida[] {
   });
 }
 
-/** El simulador que esté abierto, cuando nadie dice cuál. */
-const EL_ABIERTO = "booted";
+/**
+ * El código del único simulador abierto, de lo que responde «xcrun simctl list
+ * devices booted -j». Con ninguno o con más de uno se detiene: la zona iría a
+ * uno y Maestro podría usar otro.
+ */
+export function simuladorAbierto(lista: string): string {
+  const { devices } = JSON.parse(lista) as {
+    devices: Record<string, readonly { readonly udid: string; readonly name: string }[]>;
+  };
+  const abiertos = Object.values(devices).flat();
+  const [uno] = abiertos;
+  if (uno === undefined) {
+    throw new Error("No hay un simulador de iPhone abierto: abra uno con la app instalada.");
+  }
+  if (abiertos.length > 1) {
+    throw new Error(
+      `Hay ${abiertos.length} simuladores abiertos. Diga cuál con SIMULADOR=<código>:\n${abiertos
+        .map(({ udid, name }) => `  ${udid}  ${name}`)
+        .join("\n")}`,
+    );
+  }
+  return uno.udid;
+}
 
 function enElSimulador(simulador: string, ...orden: string[]): string[] {
   return ["xcrun", "simctl", "spawn", simulador, ...orden];
@@ -142,8 +163,13 @@ export function ordenes(
   {
     app,
     salida,
-    simulador = EL_ABIERTO,
-  }: { readonly app: string; readonly salida: string; readonly simulador?: string },
+    simulador = "",
+  }: {
+    readonly app: string;
+    readonly salida: string;
+    /** El código del simulador, solo en el iPhone. */
+    readonly simulador?: string;
+  },
 ): Paso[] {
   const ios = plataforma === "ios";
   return corridas.map((corrida, i) => {
@@ -158,7 +184,7 @@ export function ordenes(
         : ["adb", "shell", "getprop", "persist.sys.timezone"],
       maestro: [
         "maestro",
-        ...(ios && simulador !== EL_ABIERTO ? ["--udid", simulador] : []),
+        ...(ios ? ["--udid", simulador] : []),
         "test",
         `${app}/flujos`,
         "--format",
@@ -173,4 +199,67 @@ export function ordenes(
       informe,
     };
   });
+}
+
+/** Lo que el programa le pide a la computadora y al aparato. */
+export interface Aparato {
+  /** Corre una orden a la vista. Verdadero si terminó bien. */
+  readonly correr: (orden: readonly string[], entorno?: Record<string, string>) => boolean;
+  /** Lo que responde una orden. */
+  readonly leer: (orden: readonly string[]) => string;
+  readonly esperar: () => void;
+  /** El informe JUnit de una corrida, o null si Maestro no lo dejó. */
+  readonly leerInforme: (ruta: string) => string | null;
+  readonly decir: (texto: string) => void;
+}
+
+/**
+ * Corre todas las corridas aunque una falle, para que el informe las vea todas.
+ * Una corrida pasa si el aparato quedó en su zona, Maestro terminó bien y su
+ * informe trae flujos: que Maestro diga que sí no alcanza. La zona se lee del
+ * aparato y no de la app: los flujos no la notan, porque revisan justamente que
+ * «Hoy» y «Ayer» no cambien con ella.
+ */
+export function correrLasCorridas({
+  plataforma,
+  corridas,
+  app,
+  salida,
+  simulador = "",
+  entorno,
+  aparato,
+}: {
+  readonly plataforma: Plataforma;
+  readonly corridas: readonly Corrida[];
+  readonly app: string;
+  readonly salida: string;
+  readonly simulador?: string;
+  readonly entorno: Readonly<Record<string, string | undefined>>;
+  readonly aparato: Aparato;
+}): { readonly pasaron: boolean; readonly informes: string[] } {
+  const { correr, leer, esperar, leerInforme, decir } = aparato;
+  const informes: string[] = [];
+  let pasaron = true;
+  if (plataforma === "ios") correr(permisoDelEnlace(simulador));
+  for (const paso of ordenes(plataforma, corridas, { app, salida, simulador })) {
+    const { nombre, pais, zona } = paso.corrida;
+    decir(`\n== ${nombre} (${pais}, ${zona})`);
+    // Poner la zona termina bien aunque no cambie: se lee la que quedó.
+    correr(paso.zona);
+    const leida = zonaQueQuedo(zona, () => leer(paso.comprobar), esperar);
+    if (!esLaZona(leida, zona)) {
+      decir(`El aparato quedó en «${leida}», no en ${zona}: la corrida no vale.`);
+      pasaron = false;
+      continue;
+    }
+    if (!correr(paso.maestro, entornoDeMaestro(plataforma, entorno))) pasaron = false;
+    const informe = leerInforme(paso.informe);
+    if (informe !== null) informes.push(paso.informe);
+    if (informe === null || !/<testcase\b/.test(informe)) {
+      decir(`${nombre}: Maestro no corrió ningún flujo, o no dejó su informe.`);
+      pasaron = false;
+    }
+  }
+  if (plataforma === "ios") correr(quitarLaZona(simulador));
+  return { pasaron, informes };
 }

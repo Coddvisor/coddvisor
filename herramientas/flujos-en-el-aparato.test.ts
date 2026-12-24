@@ -7,12 +7,14 @@ import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
 import {
   type Corrida,
+  correrLasCorridas,
   entornoDeMaestro,
   esLaZona,
   leerCorridas,
   ordenes,
   permisoDelEnlace,
   quitarLaZona,
+  simuladorAbierto,
   zonaQueQuedo,
 } from "./flujos-en-el-aparato.ts";
 
@@ -85,16 +87,27 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
     assert.notMatch(JSON.stringify(pasos), /sudo|systemsetup|localtime/);
   });
 
-  it("RNF-PRO-08: en el iPhone, Maestro usa el simulador que se le dice, aunque haya otro abierto", () => {
-    const maestro = (simulador?: string) =>
-      ordenes("ios", corridas, {
-        app: "aplicaciones/movil",
-        salida: "/tmp/f",
-        ...(simulador === undefined ? {} : { simulador }),
-      })[0]?.maestro.slice(0, 4);
-    assert.deepStrictEqual(maestro("UDID"), ["maestro", "--udid", "UDID", "test"]);
-    // Sin decirle cuál, el que esté abierto.
-    assert.deepStrictEqual(maestro()?.slice(0, 2), ["maestro", "test"]);
+  it("RNF-PRO-08: en el iPhone, Maestro usa siempre el simulador que recibió la zona", () => {
+    for (const paso of ordenes("ios", corridas, {
+      app: "a",
+      salida: "/tmp/f",
+      simulador: "UDID",
+    })) {
+      assert.deepStrictEqual(paso.maestro.slice(0, 4), ["maestro", "--udid", "UDID", "test"]);
+    }
+  });
+
+  it("RNF-PRO-08: sin decirle cuál, usa el único simulador abierto; con ninguno o con dos, frena", () => {
+    const lista = (...abiertos: string[]) =>
+      JSON.stringify({
+        devices: {
+          "iOS-27-3": abiertos.map((udid) => ({ udid, name: `iPhone ${udid}` })),
+          "iOS-26": [],
+        },
+      });
+    assert.strictEqual(simuladorAbierto(lista("A")), "A");
+    assert.throws(() => simuladorAbierto(lista()), /No hay un simulador de iPhone abierto/);
+    assert.throws(() => simuladorAbierto(lista("A", "B")), /SIMULADOR=.*\n.*A.*\n.*B/s);
   });
 
   it("RNF-PRO-08: en el iPhone, la pregunta «¿Abrir en Coddvisor?» queda respondida antes de correr", () => {
@@ -116,10 +129,6 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
       `com.apple.CoreSimulator.CoreSimulatorBridge-->${esquema}`,
       app,
     ]);
-    const programa = readFileSync(join(raiz, "herramientas/flujos-en-el-aparato.mjs"), "utf8");
-    const permiso = programa.indexOf("correr(permisoDelEnlace(");
-    assert.isAbove(permiso, 0);
-    assert.isBelow(permiso, programa.indexOf("correr(paso.maestro"));
   });
 
   it("RNF-PRO-08: espera a que el aparato muestre la zona que se le puso antes de dar la corrida por mala", () => {
@@ -168,12 +177,95 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
     assert.isFalse(esLaZona("Antarctica/America/Lima", "America/Lima"));
   });
 
-  it("RNF-PRO-08: una corrida con la zona equivocada no vale, y cada vez deja sus informes en una carpeta nueva", () => {
+  describe("RNF-PRO-08: las corridas, con un aparato de mentira", () => {
+    const CON_FLUJOS = '<testsuite><testcase name="EX-19" status="SUCCESS"/></testsuite>';
+    /** Corre las tres y devuelve qué órdenes salieron, en orden, y si pasaron. */
+    const probar = (
+      plataforma: "android" | "ios",
+      falla: { zona?: string; maestro?: string; informe?: string | null } = {},
+    ) => {
+      const hechas: string[] = [];
+      const dichos: string[] = [];
+      const entornos: object[] = [];
+      let zona = "";
+      const { pasaron, informes } = correrLasCorridas({
+        plataforma,
+        corridas,
+        app: "aplicaciones/movil",
+        salida: "/tmp/f",
+        simulador: "UDID",
+        entorno: {},
+        aparato: {
+          correr: (orden, entorno = {}) => {
+            hechas.push(orden.join(" "));
+            if (orden[0] === "maestro") entornos.push(entorno);
+            if (/setenv TZ|call alarm/.test(orden.join(" "))) zona = orden.at(-1) ?? "";
+            return !(orden[0] === "maestro" && orden.includes(`PAIS=${falla.maestro}`));
+          },
+          leer: () => (zona === falla.zona ? "Etc/UTC" : zona),
+          esperar: () => {},
+          leerInforme: (ruta) =>
+            falla.informe !== undefined && ruta.endsWith("2.xml") ? falla.informe : CON_FLUJOS,
+          decir: (texto) => dichos.push(texto),
+        },
+      });
+      return { pasaron, informes, hechas, entornos, dichos: dichos.join("\n") };
+    };
+    const maestros = (hechas: string[]) => hechas.filter((una) => una.startsWith("maestro"));
+
+    it("RNF-PRO-08: en el iPhone responde la pregunta primero, corre las tres y al final quita la zona", () => {
+      const { pasaron, informes, hechas, entornos } = probar("ios");
+      assert.isTrue(pasaron);
+      assert.strictEqual(informes.length, 3);
+      assert.strictEqual(hechas[0], permisoDelEnlace("UDID").join(" "));
+      assert.strictEqual(hechas.at(-1), quitarLaZona("UDID").join(" "));
+      assert.strictEqual(maestros(hechas).length, 3);
+      // Maestro recibe la espera larga de su controlador en las tres.
+      assert.deepStrictEqual(
+        entornos,
+        corridas.map(() => entornoDeMaestro("ios", {})),
+      );
+      // Todas las órdenes van al mismo simulador.
+      for (const una of hechas) assert.include(una, " UDID ");
+    });
+
+    it("RNF-PRO-08: en Android no corre ninguna orden del iPhone", () => {
+      const { pasaron, hechas } = probar("android");
+      assert.isTrue(pasaron);
+      assert.notMatch(hechas.join("\n"), /xcrun|udid/);
+      assert.strictEqual(maestros(hechas).length, 3);
+    });
+
+    it("RNF-PRO-08: si la zona no es la pedida, esa corrida no vale: Maestro no la corre y el programa falla", () => {
+      const { pasaron, informes, hechas, dichos } = probar("ios", { zona: "Asia/Tokyo" });
+      assert.isFalse(pasaron);
+      assert.strictEqual(maestros(hechas).length, 2);
+      assert.strictEqual(informes.length, 2);
+      assert.include(dichos, "El aparato quedó en «Etc/UTC», no en Asia/Tokyo");
+      // Aunque una falle, el simulador no se queda con la zona puesta.
+      assert.strictEqual(hechas.at(-1), quitarLaZona("UDID").join(" "));
+    });
+
+    it("RNF-PRO-08: si un flujo falla, corre las demás y el programa falla", () => {
+      const { pasaron, informes, hechas } = probar("ios", { maestro: "CL" });
+      assert.isFalse(pasaron);
+      assert.strictEqual(maestros(hechas).length, 3);
+      assert.strictEqual(informes.length, 3);
+    });
+
+    it("RNF-PRO-08: una corrida que no deja su informe, o lo deja sin flujos, no pasa aunque Maestro diga que sí", () => {
+      for (const informe of [null, "<testsuites></testsuites>"]) {
+        const { pasaron, informes, dichos } = probar("ios", { informe });
+        assert.isFalse(pasaron, String(informe));
+        assert.strictEqual(informes.length, informe === null ? 2 : 3);
+        assert.include(dichos, "Chile: Maestro no corrió ningún flujo");
+      }
+    });
+  });
+
+  it("RNF-PRO-08: cada vez deja sus informes en una carpeta nueva, fuera del repositorio", () => {
+    // Un informe viejo no puede pasar por el de hoy.
     const programa = readFileSync(join(raiz, "herramientas/flujos-en-el-aparato.mjs"), "utf8");
-    const revisa = programa.indexOf("!esLaZona(leida, paso.corrida.zona)");
-    assert.isAbove(revisa, 0);
-    assert.isBelow(revisa, programa.indexOf("correr(paso.maestro"));
-    // Un informe viejo no puede pasar por el de hoy, ni quedar en el repositorio.
     assert.match(programa, /mkdtempSync\(join\(process\.env\.RUNNER_TEMP \?\? tmpdir\(\)/);
   });
 
@@ -186,11 +278,6 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
     // Lo que ya venga puesto se respeta, y Android no lo necesita.
     assert.deepEqual(entornoDeMaestro("ios", { MAESTRO_DRIVER_STARTUP_TIMEOUT: "60000" }), {});
     assert.deepEqual(entornoDeMaestro("android", {}), {});
-  });
-
-  it("RNF-PRO-08: el programa le pasa ese entorno a Maestro", () => {
-    const programa = readFileSync(join(raiz, "herramientas/flujos-en-el-aparato.mjs"), "utf8");
-    assert.include(programa, "entornoDeMaestro(plataforma, process.env)");
   });
 
   it("RNF-PRO-08: una corrida mal escrita frena", () => {
