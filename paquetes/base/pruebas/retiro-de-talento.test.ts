@@ -130,10 +130,11 @@ const deLaListaCerrada = (nombre: string) => nombre.replace(/[(:].*$/, "") in DE
 
 /**
  * Las filas de fábrica que una migración de Talento suma a una tabla de las
- * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29).
+ * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29) y los días de
+ * la sesión de la app (R16, RF-TAL-28).
  */
 const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = {
-  "identidad.regla": 1,
+  "identidad.regla": 2,
   // «mensajes», de quien revisa y de quien administra en Talento (R50, RF-TAL-47).
   "control.parte_del_rol_del_equipo": 2,
 };
