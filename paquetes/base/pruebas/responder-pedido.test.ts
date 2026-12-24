@@ -1,13 +1,13 @@
 // Acceso entre sistemas, T10 (RF-NEG-12): la puerta identidad.responder_pedido.
 // La persona del equipo a quien se le pidió un acceso, y cuyo pedido ya aceptó
-// el destino, lo acepta o lo rechaza. Aceptar pide el segundo paso: si ya usa su
-// app de códigos, da el código en la sesión; si no la tiene, la anota al aceptar.
+// el destino, lo acepta o lo rechaza. Aceptar pide su app de códigos, con su
+// primer código dado antes, y el código en la sesión (RF-NEG-15): aceptar no la anota.
 // Sin la aceptación de la persona no entra. Corre con PGlite, como coddvisor_app.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { pedidoDePrueba } from "./acceso.ts";
 import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
-import { equipo, LLAVE, negocioNuevo, sembrarTalento } from "./talento.ts";
+import { conAppQueVale, equipo, LLAVE, negocioNuevo, sembrarTalento } from "./talento.ts";
 
 describe("RF-NEG-12: la persona responde a un pedido de acceso", () => {
   let db: PGlite;
@@ -44,15 +44,10 @@ describe("RF-NEG-12: la persona responde a un pedido de acceso", () => {
     const persona = await equipo(
       db,
       "cifras_de_sistema",
-      opciones.conCodigo ?? opciones.conApp ?? true,
+      (opciones.conApp ?? true) && (opciones.conCodigo ?? true),
       "sistema",
     );
-    if (opciones.conApp ?? true) {
-      await db.query(
-        "insert into control.segundo_paso (id, cuenta_id, secreto_cifrado, situacion, ultimo_paso) values (gen_random_uuid(), $1, 'secreto-cifrado-de-prueba', 'activo', 1)",
-        [persona.cuenta],
-      );
-    }
+    if (opciones.conApp ?? true) await conAppQueVale(db, persona.cuenta);
     const pidio = await cuentaDePrueba(db);
     const pedido = await pedidoDePrueba(db, {
       cuenta: persona.cuenta,
@@ -196,7 +191,7 @@ describe("RF-NEG-12: la persona responde a un pedido de acceso", () => {
     });
   });
 
-  it("RF-NEG-12: sin app, la persona la anota al aceptar (queda pendiente de confirmar); sin el secreto no se acepta (CV111)", async () => {
+  it("RF-NEG-12, RF-NEG-15: sin app no se acepta (CV111), aunque llegue un secreto: aceptar no anota ninguna", async () => {
     await conTransaccion(async () => {
       const { persona, pedido } = await escena({ conApp: false });
       await abrirPersona(persona.cuenta);
@@ -205,23 +200,21 @@ describe("RF-NEG-12: la persona responde a un pedido de acceso", () => {
         "CV111",
       );
       assert.equal(
-        await responderYLeer(
+        await responder(
           crypto.randomUUID(),
           pedido.id,
           true,
           persona.sesion,
           "secreto-cifrado-nuevo",
         ),
-        "aceptado",
+        "CV111",
       );
       await db.exec("reset role");
-      const app = (
-        await db.query<{ situacion: string }>(
-          "select situacion from control.segundo_paso where cuenta_id = $1 and estado = 'activo'",
-          [persona.cuenta],
-        )
-      ).rows;
-      assert.deepEqual(app, [{ situacion: "pendiente" }]);
+      const app = await db.query("select 1 from control.segundo_paso where cuenta_id = $1", [
+        persona.cuenta,
+      ]);
+      assert.lengthOf(app.rows, 0);
+      assert.deepEqual(await accesos(persona.cuenta, "talento"), []);
     });
   });
 
