@@ -184,6 +184,14 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
       expect(de(camino)).toMatchObject({ lado: "equipo", pestana: "revision" });
   });
 
+  it("EX-20: solo la portada se ve sin esperar la cuenta, y lo dicen también las rutas que van dentro de ella", () => {
+    const sinEsperar = rutas.filter((r) => declarado(r)?.sinEsperarLaCuenta).map((r) => r.fullPath);
+    expect(new Set(sinEsperar)).toEqual(new Set(["/"]));
+    // La hoja de la portada es la que se mira al cargar: si ella no lo dijera, la raíz esperaría.
+    const hoja = rutas.find((r) => r.id !== "__root__" && r.to === "/" && !r.children);
+    expect(declarado(hoja as (typeof rutas)[number])).toMatchObject({ sinEsperarLaCuenta: true });
+  });
+
   it("EX-08, EX-26: Entrar va en la página de entrar; «Para negocios» tiene su fila y también (R12, T43 y T44)", () => {
     const de = (camino: string) =>
       rutas.find((x) => x.id !== "__root__" && x.fullPath === camino)?.options.staticData;
@@ -300,6 +308,25 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
       ["talento.menu.buscar_trabajo", "/"],
       ["talento.menu.ir_a_mi_negocio", "/avisos"],
     ]);
+  });
+
+  it("EX-20, EX-26: mientras no se sabe quién mira, el menú solo dice lo que vale para todos, y guarda los otros lugares", () => {
+    const m = menuDeLaRuta(ruta("persona", "avisos"), null);
+    expect(hrefs(m)).toEqual(["/"]);
+    expect(m.pestanas[0]?.marcada).toBe(true);
+    // Ni «Entrar» ni la cuenta: cualquiera de los dos podría ser falso.
+    expect(m.accion).toBeNull();
+    expect(m.otrosLados).toEqual([]);
+    // Los lugares de la barra del teléfono son los mismos al llegar la cuenta, haya entrado o no: nada salta.
+    const lugares = (de: Quien) => {
+      const despues = menuDeLaRuta(ruta("persona", "avisos"), de);
+      return despues.pestanas.length + 1;
+    };
+    for (const quien of [VISITA, persona, duena, revisora])
+      expect(m.pestanas.length + m.porLlegar).toBe(lugares(quien));
+    // Al saberse quién mira, ya no falta nada.
+    for (const quien of [VISITA, persona, duena])
+      expect(menuDeLaRuta(ruta("persona", "avisos"), quien).porLlegar).toBe(0);
   });
 
   it("RF-TAL-19, EX-26: si la cuenta no responde, el menú es el de la visita, con «Entrar» y sin otro lado", () => {
