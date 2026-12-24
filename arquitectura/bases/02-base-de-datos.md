@@ -1657,9 +1657,9 @@ nombre con una fecha después de esa, se quita su línea vieja de cada sello y
 se vuelve a sellar (`pnpm candado` en el monorepo nuevo, `npm run candado` en
 `sistema/`). No hace
 falta exigir que toda solicitud esté al día con `main`: dos solicitudes que
-sellan una migración nueva para una misma base siempre chocan en las últimas
-líneas de su sello, así que la segunda tiene que traer `main` y su revisión
-vuelve a correr. En el monorepo nuevo, una común y una del ERP chocan en el
+sellan una migración nueva para una misma base, si ninguna sale de la rama de
+la otra, siempre chocan en las últimas líneas de su sello, así que la segunda
+tiene que traer `main` y su revisión vuelve a correr. En el monorepo nuevo, una común y una del ERP chocan en el
 sello del ERP; una común y una pública, en el de la base pública; dos del ERP,
 en el del ERP; y dos comunes, en los dos. Una pública y una del ERP no chocan:
 nunca llegan a la misma base. Una prueba de CT-01 lo comprueba con git, en los
@@ -1678,13 +1678,18 @@ sello, y dos solicitudes con una migración cada una chocaban siempre.)
 En el monorepo nuevo, que `main` avance mientras una solicitud espera no es una
 falta de esa solicitud. Una migración que no está como en `main` se frena solo
 si la cambió la rama. Eso se sabe comparándola con el `main` que la rama ya
-trae: su ancestro común con `origin/main`. Editar o borrar una ya unida se
-frena siempre (`paquetes/base/pruebas/main-avanza.test.ts`), y una nueva se
-compara con la última del `main` de ahora, como dice el párrafo de arriba. Esta
-revisión depende de la historia de git y no solo de los archivos, así que corre
-siempre, sin la memoria de Turbo. (Cambio del 23-dic-2026: antes una solicitud
-sin migraciones salía en rojo si otra unía las suyas mientras GitHub la
-probaba. Pasó dos veces ese día.)
+trae: su ancestro común con `origin/main`. Editar o borrar una que `main` ya
+tenía cuando corrió la revisión se frena
+(`paquetes/base/pruebas/main-avanza.test.ts`), y una nueva se compara con la
+última del `main` de ahora, como dice el párrafo de arriba. Esta revisión
+depende de la historia de git y no solo de los archivos, así que corre siempre,
+sin la memoria de Turbo. Hay algo que no ve: una rama que sale de otra y se
+revisa antes de que esa otra entre a `main`. Si cambia, borra o pone fuera de
+orden una migración respecto de la rama de abajo, después se une sin chocar y
+sin volver a revisarse, porque GitHub no exige que la rama esté al día. Ya era
+así, y cómo cerrarlo está pendiente de decisión. (Cambio del 23-dic-2026: antes
+una solicitud sin migraciones salía en rojo si otra unía las suyas mientras
+GitHub la probaba. Pasó dos veces ese día.)
 
 Ninguna común se une sin aplicarse antes en las bases de pruebas de las dos,
 armadas como nacerán (`nace-gestion.test.ts` y su carrera). Qué se hace si

@@ -17,6 +17,7 @@ import {
   NOMBRES_DE_BASES,
 } from "../bases.ts";
 import { sellar, textoDelCandado } from "../candado.ts";
+import { ambienteSinGit } from "../contra-main.ts";
 
 export const PUBLICA = "migraciones-talento-comunidad";
 export const ERP = "migraciones-gestion";
@@ -62,7 +63,13 @@ export async function repositorioDePrueba(): Promise<RepositorioDePrueba> {
           "user.email=prueba@example.com",
           ...args,
         ],
-        { cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+        {
+          cwd: raiz,
+          encoding: "utf8",
+          // Sin esto, corrida desde un gancho escribiría en el repositorio de quien la llama.
+          env: ambienteSinGit(),
+          stdio: ["ignore", "pipe", "pipe"],
+        },
       ),
     escribir: (carpeta, archivo, texto) =>
       writeFile(

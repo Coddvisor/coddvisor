@@ -6,9 +6,17 @@
 //
 // Cada caso arma sus ramas en un repositorio temporal (repositorio.ts) y mira
 // las dos bases con lo mismo que corre de verdad: revisarContraMain.
-import { rm } from "node:fs/promises";
-import { afterEach, assert, beforeEach, describe, it } from "vitest";
-import { type Base, COMUN, carpetaDe, DESPACHADO, NOMBRES_DE_BASES } from "../bases.ts";
+import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { afterEach, assert, beforeEach, describe, it, vi } from "vitest";
+import {
+  archivoDe,
+  BASES,
+  type Base,
+  COMUN,
+  carpetaDe,
+  DESPACHADO,
+  NOMBRES_DE_BASES,
+} from "../bases.ts";
 import { revisarContraMain } from "../contra-main.ts";
 import { type RepositorioDePrueba, repositorioDePrueba } from "./repositorio.ts";
 
@@ -22,6 +30,7 @@ beforeEach(async () => {
   mainEsLaDe("main");
 });
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await repo?.borrar();
 });
 
@@ -56,6 +65,22 @@ async function editar(carpeta: string, archivo: string): Promise<void> {
 async function borrar(carpeta: string, archivo: string): Promise<void> {
   await rm(`${carpetaDe(carpeta, repo.raiz)}${archivo}`);
   await repo.sellarDeNuevo();
+}
+
+/**
+ * GitHub mezcla la rama apilada con el main de ese momento, y después entra a
+ * main la de abajo. Quedan dos ancestros comunes: ese main y la rama de abajo.
+ */
+function laDeAbajoEntra(): void {
+  repo.git("checkout", "-q", "main");
+  repo.git("commit", "-q", "--allow-empty", "-m", "otra cosa en main");
+  repo.git("checkout", "-q", "-b", "mezcla");
+  repo.git("merge", "-q", "--no-ff", "--no-edit", "apilada");
+  repo.git("checkout", "-q", "main");
+  repo.git("merge", "-q", "--no-ff", "--no-edit", "de-abajo");
+  mainEsLaDe("main");
+  repo.git("checkout", "-q", "mezcla");
+  assert.lengthOf(repo.git("merge-base", "--all", "HEAD", "origin/main").trim().split("\n"), 2);
 }
 
 const faltas = (base: Base) => revisarContraMain(base, repo.raiz);
@@ -174,7 +199,6 @@ describe("RNF-PRO-05: lo ya unido no se edita ni se borra, avance o no main", ()
     await frena(EDITADA(DE_MAIN));
   });
 
-  // Dos ancestros comunes: el main de la mezcla y la rama de abajo, que ya se unió.
   for (const [como, cambiar] of [
     ["edita", editar],
     ["borra", borrar],
@@ -187,24 +211,64 @@ describe("RNF-PRO-05: lo ya unido no se edita ni se borra, avance o no main", ()
       repo.git("checkout", "-q", "-b", "apilada");
       await cambiar(COMUN, DE_MAIN);
       repo.guardar(`${como} la de abajo`);
-      // Main siguió por su lado antes de que las dos se probaran.
-      repo.git("checkout", "-q", "main");
-      repo.git("commit", "-q", "--allow-empty", "-m", "otra cosa en main");
-      repo.git("checkout", "-q", "-b", "mezcla");
-      repo.git("merge", "-q", "--no-ff", "--no-edit", "apilada");
-      repo.git("checkout", "-q", "main");
-      repo.git("merge", "-q", "--no-ff", "--no-edit", "de-abajo");
-      mainEsLaDe("main");
-      repo.git("checkout", "-q", "mezcla");
-      assert.lengthOf(repo.git("merge-base", "--all", "HEAD", "origin/main").trim().split("\n"), 2);
+      laDeAbajoEntra();
       await frena(EDITADA(DE_MAIN));
     });
   }
 
+  // Git une archivos, no sellos: si la rama de abajo se apiló con el sello sin
+  // rehacer, el sello de ese commit no dice qué archivo tenía.
+  it("una rama apilada que borra la de abajo cuando todavía no estaba sellada es una falta", async () => {
+    salirDeMain("de-abajo");
+    await repo.escribir(COMUN, DE_MAIN, "de la rama de abajo");
+    repo.guardar("la migración de abajo, sin sellar");
+    repo.git("branch", "apilada");
+    await repo.sellarLasDos();
+    repo.guardar("la sella");
+    repo.git("checkout", "-q", "apilada");
+    await borrar(COMUN, DE_MAIN);
+    repo.guardar("la quita");
+    laDeAbajoEntra();
+    await frena(EDITADA(DE_MAIN));
+  });
+
+  it("una rama apilada que edita la de abajo cuando su sello era de otro texto es una falta", async () => {
+    salirDeMain("de-abajo");
+    await repo.escribir(COMUN, DE_MAIN, "uno");
+    await repo.sellarLasDos();
+    repo.guardar("uno, sellada");
+    await repo.escribir(COMUN, DE_MAIN, "dos");
+    repo.guardar("dos, con el sello de uno");
+    repo.git("branch", "apilada");
+    await repo.sellarDeNuevo();
+    repo.guardar("la sella");
+    repo.git("checkout", "-q", "apilada");
+    await repo.escribir(COMUN, DE_MAIN, "uno");
+    repo.guardar("vuelve a uno");
+    laDeAbajoEntra();
+    await frena(EDITADA(DE_MAIN));
+  });
+
+  it("las variables de git de quien llama (un gancho, rebase --exec) no cambian la respuesta", async () => {
+    vi.stubEnv("GIT_DIR", `${repo.raiz}de-otro-repositorio`);
+    salirDeMain("rama");
+    await editar(DESPACHADO, PRIMERA);
+    repo.guardar("edita la primera");
+    await frena(EDITADA(PRIMERA));
+  });
+
+  it("una etiqueta que se llama origin/main no reemplaza a main", async () => {
+    salirDeMain("rama");
+    await editar(DESPACHADO, PRIMERA);
+    repo.guardar("edita la primera");
+    repo.git("tag", "origin/main", "rama");
+    await frena(EDITADA(PRIMERA));
+  });
+
   /** Las dos bases fallan, en vez de dar por buenas unas migraciones que nadie comparó. */
-  async function noSabe(porque: RegExp): Promise<void> {
+  async function noSabe(porque: RegExp, raiz = repo.raiz): Promise<void> {
     for (const base of NOMBRES_DE_BASES) {
-      const error = await faltas(base).then(
+      const error = await revisarContraMain(base, raiz).then(
         () => undefined,
         (e: unknown) => e,
       );
@@ -221,5 +285,24 @@ describe("RNF-PRO-05: lo ya unido no se edita ni se borra, avance o no main", ()
   it("sin origin/main no hay con qué comparar: falla y dice qué hacer", async () => {
     repo.git("update-ref", "-d", "refs/remotes/origin/main");
     await noSabe(/no tiene origin\/main.*git fetch origin main/);
+  });
+
+  it("si main no tiene el sello en esta carpeta no hay con qué comparar: falla, no pasa", async () => {
+    const otra = `${repo.raiz}otra/`;
+    await mkdir(otra);
+    for (const e of await readdir(repo.raiz)) {
+      if (e !== ".git" && e !== "otra") await rename(`${repo.raiz}${e}`, `${otra}${e}`);
+    }
+    repo.guardar("la carpeta cambia de nombre");
+    await noSabe(/origin\/main no tiene migraciones\.candado\.json en esta carpeta/, otra);
+  });
+
+  it("si el sello de main no se puede leer, falla y dice cuál es", async () => {
+    repo.git("checkout", "-q", "-b", "roto");
+    await writeFile(archivoDe(BASES["talento-comunidad"].sello, repo.raiz), "{ roto");
+    repo.guardar("un sello que no se lee");
+    mainEsLaDe("roto");
+    repo.git("checkout", "-q", "main");
+    await noSabe(/migraciones\.candado\.json de [0-9a-f]{40} no se puede leer/);
   });
 });

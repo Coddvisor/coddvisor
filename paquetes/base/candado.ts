@@ -584,6 +584,11 @@ export interface Revision {
    * rama trae el main de ahora y toda diferencia es suya.
    */
   readonly candadosQueTrae?: readonly [Candado, ...Candado[]];
+  /**
+   * Los archivos que un ancestro común tenía y la rama cambió o quitó, aunque el
+   * sello de ese ancestro no lo diga: su diferencia con main es de la rama.
+   */
+  readonly cambiadasEnLaRama?: ReadonlySet<string>;
   readonly correcciones: readonly Correccion[];
 }
 
@@ -692,6 +697,7 @@ export function revisarCandado(r: Revision): string[] {
   // Una migración está en la rama igual que en el main que trae, o falta en los
   // dos: si main dice otra cosa, es que avanzó, y git la une al traerlo.
   const comoLaTrajo = (nombre: string): boolean => {
+    if (r.cambiadasEnLaRama?.has(nombre)) return false;
     const traidas = (r.candadosQueTrae ?? [r.candadoDeMain])
       .map((c) => c[nombre])
       .filter((h) => h !== undefined);

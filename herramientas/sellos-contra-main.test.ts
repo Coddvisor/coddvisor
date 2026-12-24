@@ -7,6 +7,7 @@
 // de Turbo. Lo que contesta depende de la historia de git: el mismo código está
 // bien en una corrida vieja de main y mal en una rama que deshace las migraciones
 // que entraron después. Con la memoria, la rama heredaría el resultado de main.
+import { readFileSync } from "node:fs";
 import { assert, describe, it } from "vitest";
 import { NOMBRES_DE_BASES } from "../paquetes/base/bases.ts";
 import { revisarContraMain } from "../paquetes/base/contra-main.ts";
@@ -17,4 +18,17 @@ describe("RNF-PRO-05: las migraciones de verdad, en cada base", () => {
       assert.deepStrictEqual(await revisarContraMain(base), []);
     });
   }
+
+  // Con la historia cortada, git no ve un ancestro común que sí existe, y una
+  // rama apilada que borra la migración de la de abajo pasaría.
+  it("RNF-PRO-05: GitHub baja toda la historia en los dos trabajos que corren esta revisión", () => {
+    const flujo = readFileSync(
+      new URL("../.github/workflows/cimientos.yml", import.meta.url),
+      "utf8",
+    );
+    for (const nombre of ["antes", "partes"]) {
+      const trabajo = flujo.split(/^ {2}(?=[\w-]+:$)/m).find((t) => t.startsWith(`${nombre}:\n`));
+      assert.match(trabajo ?? "", /^ {10}fetch-depth: 0$/m, `${nombre}: no baja toda la historia`);
+    }
+  });
 });
