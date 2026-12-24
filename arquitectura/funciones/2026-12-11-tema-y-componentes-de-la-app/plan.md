@@ -233,7 +233,9 @@ en `ui-web`.
   que toda R16 esperaba y que estaba en pausa. Con el cambio de ese día, R16
   se retoma y lo suyo que no dibuja nada en el teléfono se adelanta:
   `../../talento/rondas/r16-entrar-en-la-app/plan.md`, «Antes de esta
-  ronda».)
+  ronda». Ese mismo cambio le suma a R16 otra tarea sobre `ui-movil`, su T34:
+  el campo del código, el separador y la espera del `Boton` de este plan, para
+  entrar con el correo y un código.)
 
 **12. «Reducir movimiento» en el teléfono.**
 - Se decidió: la capa del toque tiene la variante `movimiento` (`normal` o
@@ -354,7 +356,8 @@ Una prueba que vive en `aplicaciones/talento/` nombra un RF-TAL, como pide
 - Cómo se ve Talento, su `Marco` y sus pruebas.
 - Que la web siga al equipo cuando no lleva `data-tema`. `Tema` de `ui-web`
   abre en claro, pero ninguna pantalla de hoy lo usa todavía.
-- Las piezas de la entrada de Talento en el teléfono (R16, T27).
+- Las piezas de la entrada de Talento en el teléfono (R16, T27 y, desde el
+  23-dic-2026, T34).
 - La tarjeta con una cifra y las píldoras, el color del negocio, la pantalla de
   Ajustes, el buscador y «Crear» del Marco, las vistas guardadas de la tabla
   (TanStack Table llega con la primera pantalla) y la medición de T6.

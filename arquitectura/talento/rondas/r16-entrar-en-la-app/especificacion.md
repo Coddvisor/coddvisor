@@ -5,10 +5,11 @@ Fecha: 2026-12-15
 Cumple: RF-TAL-28, RF-TAL-55, EX-04, EX-10, EX-17, EX-18, EX-20
 Aprobó: DR, 2026-12-23
 
-(Cambio del 23-dic-2026: se quita la pausa y la app entra también con el
-correo y un código. Lo aprobó DR ese día; antes, la aprobación era del
-15-dic-2026. Qué aprobó y qué se escribió después está junto en
-«Aclaraciones».)
+(Cambio del 23-dic-2026: se quita la pausa. Lo aprobó DR ese día; antes, la
+aprobación era del 15-dic-2026. Ese día DR decidió además que la app entre
+también con el correo y un código: lo que eso cambia en este documento se
+escribió después de su aprobación, y lo lee al unir la solicitud. Qué aprobó
+y qué falta que lea está junto en «Aclaraciones».)
 
 ## Para qué
 
@@ -45,8 +46,9 @@ Las preguntas de la brújula (20.1) que pesan aquí:
   que recibe las notificaciones, y así Talento avisa a tiempo (punto 17).
 - **¿Cuánto cuesta en el plan Básico?** Entrar con Google no cuesta por uso.
   Cada código sí es un correo que se envía, por el mismo servicio que usa la
-  web. Lo que más cuesta es la app: cada pantalla de Talento se hace dos veces, en la
-  web y en la app, y las tiendas cobran al publicar, que no es de esta ronda.
+  web. Lo que más cuesta es la app: cada pantalla de Talento se hace dos veces,
+  en la web y en la app, y las tiendas cobran al publicar, que no es de esta
+  ronda.
 - **¿Se entiende sin nadie que explique?** Se prueba con cinco personas que
   buscan trabajo: al menos cuatro entran solas.
 - **¿Qué mide?** Conteos sin persona: entró, Google no respondió, no tenía
@@ -114,9 +116,10 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 RF-TAL-28: entrar en la app, con las reglas de la cuenta de RF-TAL-01 y lo que
 en la app reemplaza la cookie y el origen. Los casos están en
 `../../RF-TAL.md`. RF-TAL-55: entrar con el correo y un código, con sus reglas
-y sus números, en la app (suma del 23-dic-2026; RF-TAL-28 cambia con ella). Las reglas de experiencia: un error dice qué hacer (EX-04),
-una acción principal (EX-10), las medidas del tema (EX-17), claro y oscuro y
-legible (EX-18) y la velocidad en un Android de gama baja (EX-20).
+y sus números, en la app (suma del 23-dic-2026; RF-TAL-28 cambia con ella). Las
+reglas de experiencia: un error dice qué hacer (EX-04), una acción principal
+(EX-10), las medidas del tema (EX-17), claro y oscuro y legible (EX-18) y la
+velocidad en un Android de gama baja (EX-20).
 
 ## Fuera de alcance
 
@@ -211,13 +214,22 @@ retomar la ronda, el 23-dic-2026, se respondieron en «Aclaraciones».
     al retomarla»).
 
   DR, 2026-12-23.
-- ¿Qué se escribió después de esa aprobación? Lo que pide su respuesta a la
-  tercera duda: que la app entre también con el correo y un código. Son los
-  puntos 4, 5 y 12 de «Lo que hace», el cambio de RF-TAL-28, la decisión M del
-  plan y su parte S3, con las tareas T32 a T36. DR decidió el qué; el cómo lo
-  escribió la sesión después, y lo ve quien une la solicitud. También se puso
-  al día lo del iPhone, que desde ese mismo día se prueba en una Mac del
-  equipo y no en GitHub («La app arranca», decisión 8).
+- ¿Qué se escribió después de esa aprobación, y falta que DR lea? Lo que pide
+  su respuesta sobre el correo y el código. DR decidió que la app entre
+  también así; cómo queda escrito no lo vio todavía, y lo lee al unir la
+  solicitud. Es esto:
+  - En esta especificación: el ejemplo de Rosa y el costo del correo, en «Para
+    qué»; quien no usa Google, en «Quién lo usa»; los puntos 2, 4, 5, 10 y 12
+    de «Lo que hace»; RF-TAL-55, en la cabecera y en «Lo que cumple»; y lo que
+    se sumó a «Fuera de alcance» y a «Terminado cuando».
+  - En `../../RF-TAL.md`: la regla de RF-TAL-28 y sus seis casos nuevos.
+  - En el plan: la decisión M, la parte S3, los casos 16 a 19 y los puntos 9 y
+    10 de «Lo que todavía no se sabe».
+  - En las tareas: T32 a T36, y que las de los documentos y las personas pasan
+    a ser T37 y T38.
+
+  También se puso al día lo del iPhone, que desde ese mismo día se prueba en
+  una Mac del equipo y no en GitHub («La app arranca», decisión 8).
 - ¿La app nativa y aparte de Talento está decidida, y quién la decidió? Sí: la
   fundadora ya la aprobó. Lo confirmó DR el 23-dic-2026; la fecha en que ella
   lo dijo no quedó escrita. El 30-nov-2026 ella había decidido la web
@@ -267,14 +279,13 @@ retomar la ronda, el 23-dic-2026, se respondieron en «Aclaraciones».
   entera. Lo pidió DR el 23-dic-2026: lanzar ya lo que no espera a los
   componentes del teléfono. Cambia su respuesta del 15-dic-2026. A «La app
   arranca» le faltan dos tareas, las corridas en el simulador de iPhone de una
-  Mac, que ya están en revisión. «Tema y componentes de la app» está aprobada
-  y su primera parte se
-  lanzó el 23-dic-2026; los componentes del teléfono llegan con su última
-  parte. Se adelanta lo que no dibuja nada en el teléfono: el taller, el
-  servidor, la base y, de la app, sus paquetes sin pantalla y su esqueleto.
-  Las pantallas (la entrada, «Su cuenta», la de actualizar y sus recorridos en
-  el teléfono) esperan a los componentes del teléfono. Qué tarea es cada cosa
-  lo dice `tareas.md`.
+  Mac, que ya están en revisión. «Tema y componentes de la app» está aprobada y
+  su primera parte se lanzó el 23-dic-2026; los componentes del teléfono llegan
+  con su última parte. Se adelanta lo que no dibuja nada en el teléfono: el
+  taller, el servidor, la base y, de la app, sus paquetes sin pantalla y su
+  esqueleto. Las pantallas (la entrada, «Su cuenta», la de actualizar y sus
+  recorridos en el teléfono) esperan a los componentes del teléfono. Qué tarea
+  es cada cosa lo dice `tareas.md`.
 - ¿Qué cambia por «La entrada no llena la base» (R32)? Lo decidió R32, que
   aprobó FA el 22-dic-2026, y aquí solo se sigue: dejó escrito que la entrada
   de la app, al retomarse, hace lo que ella decidió

@@ -1671,11 +1671,11 @@ Ola: 7
 ERP, que se baja de la tienda de Android (10 o superior) y de la de
 iPhone. En ella se entra con la misma cuenta de Coddvisor que en la web, con
 Google o con el correo y un código (RF-TAL-55), desde su primera versión. De
-RF-TAL-01 valen las reglas de la cuenta: a la persona se la reconoce por el
-identificador que le da Google, nunca por su correo; la cuenta nace con el
-correo verificado y, mientras Talento esté cerrado, solo con un alta permitida
-vigente (RF-TAL-33); entrar nunca crea un
-negocio; no se guardan los tokens de Google, y la sesión se guarda resumida.
+RF-TAL-01 valen las reglas de la cuenta: a quien entra con Google se le
+reconoce por el identificador que le da Google, nunca por su correo; la cuenta
+nace con el correo verificado y, mientras Talento esté cerrado, solo con un
+alta permitida vigente (RF-TAL-33); entrar nunca crea un negocio; no se guardan
+los tokens de Google, y la sesión se guarda resumida.
 De RF-TAL-55 valen las reglas del código, con sus mismos números y sus mismos
 avisos: donde esa regla dice «el navegador que lo pidió», en la app es el
 teléfono que lo pidió. Mientras el envío de correos no esté encendido, la app
@@ -1745,6 +1745,9 @@ solo con Google.)
   abre la sesión.
 - Dado que la persona salió de la app para leer el correo, cuando vuelve,
   entonces sigue en el paso del código, con su correo puesto.
+- Dado una cuenta que nació con un código, cuando la persona entra en la app
+  con el Google de ese mismo correo y Google asegura de quién es, entonces
+  entra a esa misma cuenta.
 - Dado una cuenta que nació con un código, cuando la persona entra en la app
   con un Google cuyo correo Google no asegura, entonces no entra ni se une, y
   la app le ofrece el código.

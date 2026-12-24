@@ -2559,13 +2559,13 @@ En este orden. Lo que puede cambiar la estructura va primero.
       páginas, y quien recibe un aviso compartido por WhatsApp tiene que
       poder verlo sin instalar nada. La aplicación y las páginas usan el
       mismo servicio y la misma base.
-    - **Cómo se construye: cambió el 15-dic-2026** a una app nativa y
-      aparte, no la web envuelta («Lo que se propone el 15 de diciembre de
-      2026: la app del teléfono, nativa y aparte»). La fundadora ya lo
-      aprobó, y lo confirmó DR el 23-dic-2026: el párrafo que sigue queda
-      solo como constancia, y lo demás de este punto sigue vigente. (Cambio
-      del 23-dic-2026: antes decía «propuesto cambiar» y «si la fundadora lo
-      aprueba».)
+    - **Cómo se construye: una app nativa y aparte,** no la web envuelta.
+      Se propuso el 15-dic-2026 («Lo que se propone el 15 de diciembre de
+      2026: la app del teléfono, nativa y aparte») y la fundadora ya lo
+      aprobó. Lo confirmó DR el 23-dic-2026; la fecha en que ella lo dijo no
+      quedó escrita. El párrafo que sigue queda solo como constancia, y lo
+      demás de este punto sigue vigente. (Cambio del 23-dic-2026: antes decía
+      «propuesto cambiar el 15-dic-2026» y «si la fundadora lo aprueba».)
     - **Cómo se construye**, decidido el 30-nov-2026 después de investigarlo
       a fondo: **las mismas páginas web, envueltas en una aplicación de
       Android y otra de iPhone** (con Capacitor, una herramienta que pone
@@ -2609,10 +2609,11 @@ En este orden. Lo que puede cambiar la estructura va primero.
       días hábiles y Google, hasta 30 días). Una cuenta personal pondría el
       nombre, y en Google la dirección, de una persona como vendedora. Son
       dos fichas, una de Talento y otra de la caja, hechas con la misma
-      envoltura (propuesto el 15-dic-2026: dos apps nativas con los mismos
-      cimientos): si Apple rechaza una, la otra sigue. Como las cuentas
-      llegan de 2 a 6 semanas después de inscribir la empresa, Talento abre
-      primero en la web, y las aplicaciones llegan cuando estén aprobadas.
+      envoltura (desde la propuesta del 15-dic-2026, que la fundadora ya
+      aprobó: dos apps nativas con los mismos cimientos): si Apple rechaza
+      una, la otra sigue. Como las cuentas llegan de 2 a 6 semanas después de
+      inscribir la empresa, Talento abre primero en la web, y las aplicaciones
+      llegan cuando estén aprobadas.
     - **Lo que muestra una notificación con el celular bloqueado** no junta
       el nombre de quien postula con su sueldo ni con el negocio: cualquiera
       que mire la pantalla lo vería.

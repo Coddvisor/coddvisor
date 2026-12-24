@@ -4,10 +4,11 @@ Autor: DR
 Fecha: 2026-12-15
 Aprobó: DR, 2026-12-23
 
-(Cambio del 20-dic-2026, papel al día; aprobado con el del 23-dic-2026.) Se quita una cosa que el código ya hizo: el arreglo del pase
-suelto (abajo, «Antes de esta ronda», punto 2). Y se reduce otra: la decisión
-F, el negocio en «Su cuenta». La solicitud #538 hizo que, en la web, quien
-tiene un solo negocio entre directo, y quien tiene dos o más lo trata R24
+(Cambio del 20-dic-2026, papel al día; aprobado con el del 23-dic-2026.) Se
+quita una cosa que el código ya hizo: el arreglo del pase suelto (abajo,
+«Antes de esta ronda», punto 2). Y se reduce otra: la decisión F, el negocio
+en «Su cuenta». La solicitud #538 hizo que, en la web, quien tiene un solo
+negocio entre directo, y quien tiene dos o más lo trata R24
 (`../r24-elegir-negocio/`). A R16 le queda lo de la app: que la sesión de la
 app reciba el mismo negocio por la misma ruta y que su pantalla lo muestre
 (decisión F, caso 15 y tarea T16, con ese alcance menor).
@@ -36,9 +37,9 @@ todos los cimientos de la app.) Qué espera a qué:
      está en `main`, salvo dos tareas, sus T31 y T41: las tres corridas de los
      flujos en el simulador de iPhone de una Mac. Están en la solicitud 664,
      en revisión. Desde el 23-dic-2026 el iPhone se prueba así, en una Mac del
-     equipo, y ya no en GitHub (su decisión 8). Las necesitan T22, T31 y T36,
-     que se comprueban en ese simulador, y T5 parte del programa de los flujos
-     que deje la 664.
+     equipo, y ya no en GitHub (su decisión 8). Las necesitan T6, T22, T31 y
+     T36, que se comprueban en ese simulador, y T5 parte del programa de los
+     flujos que deje la 664.
    - **«Tema y componentes de la app»**
      (`../../../funciones/2026-12-11-tema-y-componentes-de-la-app/`) está
      aprobada, y su primera parte se lanzó el 23-dic-2026: ninguna de sus 41
@@ -62,10 +63,17 @@ todos los cimientos de la app.) Qué espera a qué:
    (`../r47-entrar-con-el-correo/`), para la parte S3. Está aprobada, con 2 de
    45 tareas hechas: el envío de correos, que nace apagado. S3 no tiene base,
    correo, números ni textos propios: usa los de R47, y cada tarea dice de
-   cuáles de las suyas depende. Lo que no es de las sesiones: contratar el
-   envío de correos, preparar su dominio y cargar su llave lo hace un
-   administrador (sus T42 y T43). Hasta entonces, la app muestra solo el botón
-   de Google, y la entrada con el correo se prueba con el correo falso.
+   cuáles de las suyas depende.
+   - Las pantallas de R47 (su solicitud 4, de donde salen los componentes y
+     los textos que usan T34 y T35) empiezan con R25 en `main`, «Cada pantalla
+     al abrirla», que tiene 0 de 4 tareas hechas, y después de su solicitud 3.
+   - Lo que no es de las sesiones: contratar el envío de correos y preparar
+     su dominio lo hace un administrador, fuera de las tareas de R47 (su
+     especificación, «Fuera de alcance»). Encenderlo es su solicitud 5: el
+     aviso de privacidad lo nombra (su T42) y las llaves entran al flujo (su
+     T43), con toda la web de R47 ya hecha (su T41). Hasta entonces, la app
+     muestra solo el botón de Google, y la entrada con el correo se prueba con
+     el correo falso.
 
 ## Lo que se construye
 
@@ -93,7 +101,7 @@ cambió al retomarla».
 | S1 | Otra migración, en `paquetes/base/migraciones-talento-comunidad/`, con fecha posterior: `identidad.regla` | La fila `identidad.dias_de_sesion_de_la_app`, con 90 (23-dic-2026: iba en la misma migración; una común no llena una tabla de las cuentas, regla 6 de BD-15) | RF-TAL-28 |
 | S1 | Esa migración de `migraciones-talento-comunidad/`: `identidad.olvidar_cuenta`, con `paquetes/base/deriva.ts` y su prueba | Cierra siempre las sesiones de la app, también las de quien es o fue integrante de un negocio, antes de su salida temprana. Su cuerpo llena tablas de las cuentas, así que se reemplaza solo en la base de Talento y suma su línea a la lista de lo que puede decir distinto en las dos bases, `DERIVA_PERMITIDA` (23-dic-2026) | RF-TAL-28, RF-TAL-16 |
 | S1 | Por decidir («Lo que todavía no se sabe», punto 6): `control.entrada_por_dia` e `identidad.contar_entrada` | Suman el medio y los resultados `sin_alta`, `cuenta_ya_existe`, `pase_invalido` y `actualizar`, sin persona (23-dic-2026: con dos bases no puede ir como estaba) | RF-TAL-28 |
-| S1 | `modulos/identidad/servidor/autenticacion.ts` | La entrada de una aplicación tiene dos formas: la web, con su cookie `__Host-`, y la app. La de la app: ruta `/api/app/auth`, el plugin `bearer` con firma, la duración de la regla, renovada a lo más una vez al día, solo con pase de Google, y sin `Set-Cookie` | RF-TAL-28 |
+| S1 | `modulos/identidad/servidor/autenticacion.ts` | La entrada de una aplicación tiene dos formas: la web, con su cookie `__Host-`, y la app. La de la app: ruta `/api/app/auth`, el plugin `bearer` con firma, la duración de la regla, renovada a lo más una vez al día, solo con pase de Google, y sin `Set-Cookie`. Con S3 deja de ser «solo con pase»: suma el código de R47 (23-dic-2026) | RF-TAL-28 |
 | S1 | `modulos/identidad/servidor/verificar-pase.ts` (nuevo) | Reemplaza la revisión del pase de Better Auth: emisor Google y firma RS256, con las llaves guardadas según su `Cache-Control`; `aud` del cliente web o del de iOS; `azp` de la app de Talento y no de la del ERP; `exp`, `iat` de menos de 1 hora, y el nonce gastado una sola vez | RF-TAL-28 |
 | S1 | `modulos/identidad/servidor/adaptador.ts` | Filtra y sella por `medio`, como hoy por sistema; `medio` entra en lo que solo pone la base. El adaptador es el mismo para Talento y para el sistema, cada uno sobre su base (23-dic-2026) | RF-TAL-28 |
 | S1 | `modulos/identidad/servidor/rutas-de-la-app.ts` (nuevo) | `POST /api/app/entrada`: entrega el nonce, que vence a los 10 minutos, sin escribir en la base, como pide R32. Cómo se gasta una sola vez, cuándo deja de guardarse lo gastado y dónde va su freno están por decidir («Lo que todavía no se sabe», punto 5) (23-dic-2026: antes se guardaba al darlo, resumido en `control.verificacion`, con el freno por dirección) | RF-TAL-28 |
@@ -254,8 +262,8 @@ Talento no cuenta nada. Cómo cuenta la app, con dos bases, es el punto 6 de
   números.
 - Se rompe si: R47 cambia sus rutas, sus respuestas o sus textos sin mirar a
   la app, porque los dos lados usan lo mismo. Y si el envío de correos no se
-  contrata: lo hace un administrador (R47, T42 y T43), y hasta entonces la app
-  muestra solo el botón de Google.
+  contrata y se enciende: lo hace un administrador («Antes de esta ronda»,
+  punto 3), y hasta entonces la app muestra solo el botón de Google.
 
 ## Pruebas
 
@@ -292,11 +300,13 @@ pruebas de S3 nombran también RF-TAL-55.)
 | 18 | Nació con un código y llega con Google (23-dic-2026) | Si Google asegura ese correo, entra a la misma cuenta; si no, no entra ni se une, y la pantalla le ofrece el código | S, J |
 | 19 | El envío de correos, apagado (23-dic-2026) | `GET /api/entrada` dice que no se puede entrar con el correo, y la app muestra solo el botón de Google | S, J |
 
-Las reglas de experiencia: EX-10, la entrada tiene un solo botón (J); EX-17,
-solo componentes del catálogo, que frena la regla de Biome; EX-18, claro y
-oscuro con la letra al máximo (J y capturas de M); EX-04, cada clave de error
-dice qué hacer, revisada con la skill `textos`; EX-20 todavía no se comprueba
-solo: se mide a mano en el aparato de referencia, y el principio 7 lo dice.
+Las reglas de experiencia: EX-10, la entrada tiene un solo botón (J), y desde
+S3, un solo botón principal en cada paso, junto al de Google, como en la web
+(23-dic-2026); EX-17, solo componentes del catálogo, que frena la regla de
+Biome; EX-18, claro y oscuro con la letra al máximo (J y capturas de M); EX-04,
+cada clave de error dice qué hacer, revisada con la skill `textos`; EX-20
+todavía no se comprueba solo: se mide a mano en el aparato de referencia, y el
+principio 7 lo dice.
 
 Los flujos de Maestro: entra y ve su cuenta; cierra la app, la abre y sigue
 dentro; Salir la deja en la entrada; Google caído; app vieja. Con S3, uno más:
@@ -327,6 +337,8 @@ entra con su correo y un código.
   que ya está dentro sale.
 - **Una persona sin ayuda.** Un solo botón, la hoja de Google que ya conoce, y
   cada error dice qué hacer. Se prueba con cinco personas que buscan trabajo.
+  (Cambio del 23-dic-2026: con S3 son dos formas de entrar, como en la web, y
+  la del correo tiene tres pasos.)
 - **Teléfonos sin Google Play.** No instalan desde Google Play: R16 no los
   alcanza.
 - **La renovación de fondo.** Si las notificaciones llegan a renovar la sesión
@@ -412,10 +424,10 @@ lo que responda T1.
    pide sin cookies (decisión C). Falta decidir qué la reemplaza y dónde se
    guarda en el teléfono, de modo que R47 y la app sigan usando la misma tabla
    y las mismas reglas. Esperan T32 y T33.
-10. **Dónde viven los textos de los tres pasos y del correo,** para que la web
-    y la app lean los mismos. Los escribe R47 (sus T17 y T32), y una entrada
-    de `paquetes/textos` junta archivos enteros: si quedan en `talento.json`,
-    la app cargaría todo el catálogo de la web. Espera T35.
+10. **Dónde viven los textos de los tres pasos,** para que la web y la app
+    lean los mismos. Los escribe R47 (su T32), y una entrada de
+    `paquetes/textos` junta archivos enteros: si quedan en `talento.json`, la
+    app cargaría todo el catálogo de la web. Espera T35.
 
 ## Qué no cambia
 
