@@ -9,12 +9,13 @@ import {
   DosColumnas,
   Encabezado,
   GraficoDeBarras,
+  IconoLista,
   ListaConBarras,
-  ListaDeDatos,
   Parrafo,
   Pila,
   PildorasDeEnlaces,
   Tarjeta,
+  Vacio,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect } from "@tanstack/react-router";
 import { barrasDe, sumaDe } from "../cifras.ts";
@@ -36,34 +37,54 @@ const periodoDe = (v: unknown): Periodo =>
 
 /** Lo que entrega el servidor por código, con el nombre del catálogo; uno que la web no conoce, «Otro». */
 function PorCodigo({
-  nombre,
+  titulo,
   grupo,
   filas,
 }: {
-  readonly nombre: string;
+  /** La clave de su nombre en el catálogo: titula la tarjeta y nombra la lista. */
+  readonly titulo: string;
   readonly grupo: "paginas" | "origenes" | "equipos";
   readonly filas: CifrasDeTalento["paginas"];
 }) {
-  if (filas.length === 0)
-    return <Parrafo tono="suave">{texto("talento.cifras.sin_visitas")}</Parrafo>;
   return (
-    <ListaConBarras
-      nombre={nombre}
-      filas={filas.map((f) => {
-        const clave = `talento.equipo.${grupo}.${f.codigo}`;
-        return {
-          id: f.codigo,
-          texto: texto(existe(clave) ? clave : "talento.cifras.otro"),
-          valor: f.visitas,
-          valorTexto: numero(f.visitas),
-        };
-      })}
-    />
+    <Tarjeta titulo={texto(titulo)}>
+      <ListaConBarras
+        nombre={texto(titulo)}
+        filas={filas.map((f) => {
+          const clave = `talento.equipo.${grupo}.${f.codigo}`;
+          return {
+            id: f.codigo,
+            texto: texto(existe(clave) ? clave : "talento.cifras.otro"),
+            valor: f.visitas,
+            valorTexto: numero(f.visitas),
+          };
+        })}
+      />
+    </Tarjeta>
+  );
+}
+
+/** Una cifra en su tarjeta, con lo que dice de ella una nota (EX-21). Todo por su clave en el catálogo. */
+function UnaCifra({
+  titulo,
+  cuanto,
+  nota,
+}: {
+  readonly titulo: string;
+  readonly cuanto: number;
+  readonly nota: string;
+}) {
+  return (
+    <Tarjeta titulo={texto(titulo)}>
+      <Cifra numero={numero(cuanto)} />
+      <Parrafo tono="suave">{texto(nota)}</Parrafo>
+    </Tarjeta>
   );
 }
 
 function Cifras() {
   const c = cifras.useLoaderData();
+  const visitas = sumaDe(c.serie, "visitas");
   const grafico = texto(
     c.periodo === "dia" ? "talento.cifras.visitas_por_hora" : "talento.cifras.visitas_por_dia",
   );
@@ -72,7 +93,8 @@ function Cifras() {
     <Pila espacio="grande">
       <Encabezado
         titulo={texto("talento.cifras.titulo")}
-        bajada={texto(PERIODOS[c.periodo].bajada)}
+        // Cuántos días son lo dice la serie que mandó el servidor, no el texto.
+        bajada={texto(PERIODOS[c.periodo].bajada, { dias: numero(c.serie.length) })}
       />
       <PildorasDeEnlaces
         nombre={texto("talento.cifras.periodo")}
@@ -85,78 +107,67 @@ function Cifras() {
       <DosColumnas
         nombreDelLado={texto("talento.cifras.en_numeros")}
         arriba={
-          <Tarjeta titulo={texto("talento.cifras.visitas")}>
-            <Cifra numero={numero(sumaDe(c.serie, "visitas"))} />
-            <GraficoDeBarras
-              // Con otro período empieza de cero: la barra elegida era de otra serie.
-              key={c.periodo}
-              nombre={grafico}
-              barras={barras.barras}
-              {...(barras.actual ? { destacada: barras.actual } : {})}
-            />
-            <Parrafo tono="suave">{texto("talento.cifras.como_se_cuentan")}</Parrafo>
-          </Tarjeta>
-        }
-        lado={
+          // La cifra y el gráfico que la explica van cada uno en su tarjeta (EX-21).
           <Pila espacio="grande">
-            <Tarjeta titulo={texto("talento.cifras.postulaciones")}>
-              <ListaDeDatos
-                datos={[
-                  {
-                    etiqueta: texto("talento.cifras.enviadas"),
-                    valor: numero(sumaDe(c.serie, "postulaciones")),
-                  },
-                  {
-                    etiqueta: texto("talento.cifras.respondidas_a_tiempo"),
-                    valor: numero(sumaDe(c.serie, "respondidasATiempo")),
-                  },
-                ]}
-              />
-            </Tarjeta>
-            <Tarjeta titulo={texto("talento.cifras.ahora")}>
-              <ListaDeDatos
-                datos={[
-                  {
-                    etiqueta: texto("talento.cifras.negocios_verificados"),
-                    valor: numero(c.negociosVerificados),
-                  },
-                  {
-                    etiqueta: texto("talento.cifras.avisos_abiertos"),
-                    valor: numero(c.avisosAbiertos),
-                  },
-                  {
-                    etiqueta: texto("talento.cifras.avisos_pausados"),
-                    valor: numero(c.avisosPausados),
-                  },
-                ]}
+            <UnaCifra
+              titulo="talento.cifras.visitas"
+              cuanto={visitas}
+              nota="talento.cifras.como_se_cuentan"
+            />
+            <Tarjeta titulo={grafico}>
+              <GraficoDeBarras
+                // Con otro período empieza de cero: la barra elegida era de otra serie.
+                key={c.periodo}
+                nombre={grafico}
+                barras={barras.barras}
+                {...(barras.actual ? { destacada: barras.actual } : {})}
               />
             </Tarjeta>
           </Pila>
         }
-      >
-        <Pila espacio="grande">
-          <Tarjeta titulo={texto("talento.cifras.lo_mas_visto")}>
-            <PorCodigo
-              nombre={texto("talento.cifras.lo_mas_visto")}
-              grupo="paginas"
-              filas={c.paginas}
+        lado={
+          <Pila espacio="grande">
+            <UnaCifra
+              titulo="talento.cifras.postulaciones"
+              cuanto={sumaDe(c.serie, "postulaciones")}
+              nota="talento.cifras.enviadas"
             />
-          </Tarjeta>
-          <Tarjeta titulo={texto("talento.cifras.de_donde_llegan")}>
+            <UnaCifra
+              titulo="talento.cifras.respondidas"
+              cuanto={sumaDe(c.serie, "respondidasATiempo")}
+              nota="talento.cifras.respondidas_a_tiempo"
+            />
+            <UnaCifra
+              titulo="talento.cifras.negocios_verificados"
+              cuanto={c.negociosVerificados}
+              nota="talento.cifras.ahora"
+            />
+            <UnaCifra
+              titulo="talento.cifras.avisos_abiertos"
+              cuanto={c.avisosAbiertos}
+              nota="talento.cifras.ahora"
+            />
+            <UnaCifra
+              titulo="talento.cifras.avisos_pausados"
+              cuanto={c.avisosPausados}
+              nota="talento.cifras.ahora"
+            />
+          </Pila>
+        }
+      >
+        {visitas === 0 ? (
+          <Vacio nivel={2} icono={<IconoLista />} titulo={texto("talento.cifras.sin_visitas")} />
+        ) : (
+          <Pila espacio="grande">
+            <PorCodigo titulo="talento.cifras.lo_mas_visto" grupo="paginas" filas={c.paginas} />
             <PorCodigo
-              nombre={texto("talento.cifras.de_donde_llegan")}
+              titulo="talento.cifras.de_donde_llegan"
               grupo="origenes"
               filas={c.origenes}
             />
-          </Tarjeta>
-          <Tarjeta titulo={texto("talento.cifras.desde_que_equipo")}>
-            <PorCodigo
-              nombre={texto("talento.cifras.desde_que_equipo")}
-              grupo="equipos"
-              filas={c.equipos}
-            />
-          </Tarjeta>
-        </Pila>
+            <PorCodigo titulo="talento.cifras.desde_que_equipo" grupo="equipos" filas={c.equipos} />
+          </Pila>
+        )}
       </DosColumnas>
     </Pila>
   );

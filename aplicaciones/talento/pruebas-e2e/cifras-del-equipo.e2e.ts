@@ -40,8 +40,12 @@ async function entrarComo(page: Page, persona: Persona) {
 
 const titulo = (page: Page) =>
   page.getByRole("heading", { level: 1, name: texto("talento.cifras.titulo") });
+/** La tarjeta de una cifra: una región con el nombre de su título. */
 const dato = (page: Page, clave: string) =>
-  page.locator("dt", { hasText: texto(clave) }).locator("xpath=following-sibling::dd");
+  page
+    .getByRole("region", { name: texto(clave), exact: true })
+    .locator("p")
+    .first();
 
 test("RF-TAL-24, RF-TAL-25: quien revisa, entrada solo con Google, va del menú a las cifras y las mira por día, semana y mes", async ({
   page,
@@ -53,8 +57,26 @@ test("RF-TAL-24, RF-TAL-25: quien revisa, entrada solo con Google, va del menú 
   await page.getByRole("link", { name: texto("talento.cifras.titulo"), exact: true }).click();
   await expect(page).toHaveURL(/\/equipo\/cifras$/);
   await expect(titulo(page)).toBeVisible();
-  await expect(page.getByText(texto("talento.cifras.bajada_semana"))).toBeVisible();
+  await expect(page.getByText(texto("talento.cifras.bajada_semana", { dias: "7" }))).toBeVisible();
   await revisar(page, "las cifras del servidor de verdad");
+
+  // Sin ninguna visita lo dice una sola vez, y no en cada lista.
+  await page.route(
+    "**/api/equipo/talento/cifras?*",
+    async (r) => {
+      const respuesta = await r.fetch();
+      const c = await respuesta.json();
+      const serie = c.serie.map((p: object) => ({ ...p, visitas: 0 }));
+      await r.fulfill({
+        response: respuesta,
+        json: { ...c, serie, paginas: [], origenes: [], equipos: [] },
+      });
+    },
+    { times: 1 },
+  );
+  await page.reload();
+  await expect(page.getByText(texto("talento.cifras.sin_visitas"))).toHaveCount(1);
+  await revisar(page, "las cifras sin visitas");
 
   // Con cifras conocidas: se lee la suma, la barra de hoy y los nombres del catálogo.
   await page.route("**/api/equipo/talento/cifras?*", async (r) => {
@@ -90,8 +112,8 @@ test("RF-TAL-24, RF-TAL-25: quien revisa, entrada solo con Google, va del menú 
   await expect(grafico).toHaveAttribute("aria-valuetext", "Hoy: 1,200 visitas");
   await grafico.press("ArrowLeft");
   await expect(grafico).toHaveAttribute("aria-valuetext", "Ayer: 0 visitas");
-  await expect(dato(page, "talento.cifras.enviadas")).toHaveText("14");
-  await expect(dato(page, "talento.cifras.respondidas_a_tiempo")).toHaveText("7");
+  await expect(dato(page, "talento.cifras.postulaciones")).toHaveText("14");
+  await expect(dato(page, "talento.cifras.respondidas")).toHaveText("7");
   await expect(dato(page, "talento.cifras.avisos_abiertos")).toHaveText("63");
   const llegan = page.getByRole("list", { name: texto("talento.cifras.de_donde_llegan") });
   await expect(llegan.getByRole("listitem")).toHaveText([/WhatsApp.*1,100/, /Otro.*100/]);
@@ -105,7 +127,9 @@ test("RF-TAL-24, RF-TAL-25: quien revisa, entrada solo con Google, va del menú 
       .getByRole("group", { name: texto("talento.cifras.periodo") })
       .getByRole("link", { name: texto(`talento.cifras.${periodo}`) })
       .click();
-    await expect(page.getByText(texto(`talento.cifras.bajada_${periodo}`))).toBeVisible();
+    await expect(
+      page.getByText(texto(`talento.cifras.bajada_${periodo}`, { dias: "30" })),
+    ).toBeVisible();
     if (barras) await expect(page.locator("[data-barra]")).toHaveCount(barras);
     await revisar(page, `las cifras por ${periodo}`);
   }
@@ -125,6 +149,8 @@ test("RF-TAL-24: quien solo ve las cifras y entró hace 13 horas prepara su app,
   });
   await page.goto("/equipo/cifras");
   await expect(page).toHaveURL(/\/equipo$/);
+  // La página lleva el nombre de lo suyo, no el de la revisión, que su rol no trae.
+  await expect(titulo(page)).toBeVisible();
   await page.getByRole("button", { name: texto("talento.equipo.anotar") }).click();
   const clave = (
     (await page

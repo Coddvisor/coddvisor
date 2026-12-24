@@ -75,9 +75,10 @@ type Estado =
   | { paso: "sin_la_cola" }
   // Su rol no revisa avisos y ve las cifras, ya abiertas: esa es su parte del panel.
   | { paso: "a_las_cifras" }
-  | { paso: "anotar" }
+  // `deCifras`: su rol solo ve las cifras; la página lleva ese nombre, que es el de su fila (EX-22).
+  | { paso: "anotar"; deCifras: boolean }
   // `pendiente`: preparó su app y todavía no la confirmó con un código; puede preparar otra.
-  | { paso: "codigo"; direccion: string | null; pendiente: boolean }
+  | { paso: "codigo"; direccion: string | null; pendiente: boolean; deCifras: boolean }
   | { paso: "cola"; cola: Cola; cat: Catalogos };
 
 async function estadoDelEquipo(): Promise<Estado> {
@@ -98,15 +99,21 @@ async function estadoDelEquipo(): Promise<Estado> {
   // cuenta no responde, se sigue al código.
   const cuenta = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
   const partes = cuenta.ok ? cuenta.datos.partesDelEquipo : undefined;
-  if (partes?.includes("cola") === false) {
+  const deCifras = partes?.includes("cola") === false;
+  if (partes && deCifras) {
     if (!partes.includes("cifras")) return { paso: "sin_la_cola" };
     // Cerradas responden 404. Con cualquier otro fallo, la pantalla de las cifras lo dice: el código no lo arregla.
     const lasCifras = await pedir("/api/equipo/talento/cifras?periodo=dia");
     if (lasCifras.ok || lasCifras.estado !== 404) return { paso: "a_las_cifras" };
   }
   return app.datos.situacion === "sin_anotar"
-    ? { paso: "anotar" }
-    : { paso: "codigo", direccion: null, pendiente: app.datos.situacion === "pendiente" };
+    ? { paso: "anotar", deCifras }
+    : {
+        paso: "codigo",
+        direccion: null,
+        pendiente: app.datos.situacion === "pendiente",
+        deCifras,
+      };
 }
 
 // Lo que dice un caso ya resuelto, según la palabra con que terminó, que ya
@@ -208,6 +215,8 @@ function Equipo() {
     if (preparadas > 0) tituloDelPaso.current?.focus();
   }, [preparadas]);
 
+  const deCifras = "deCifras" in estado && estado.deCifras;
+
   async function anotar() {
     setOcupado(true);
     setError(null);
@@ -218,14 +227,19 @@ function Equipo() {
     if (!r.ok) setError(texto(r.clave));
     // Con 409 la confirmó en otra pestaña: ya no se cambia, falta solo el código.
     if (!r.ok && r.estado !== 409) return;
-    setEstado({ paso: "codigo", direccion: r.ok ? r.datos.direccion : null, pendiente: r.ok });
+    setEstado({
+      paso: "codigo",
+      direccion: r.ok ? r.datos.direccion : null,
+      pendiente: r.ok,
+      deCifras,
+    });
     setPreparadas((n) => n + 1);
   }
 
   return (
     <>
       <Encabezado
-        titulo={texto("talento.equipo.titulo")}
+        titulo={texto(deCifras ? "talento.cifras.titulo" : "talento.equipo.titulo")}
         bajada={estado.paso === "cola" ? texto("talento.equipo.bajada") : undefined}
       />
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
