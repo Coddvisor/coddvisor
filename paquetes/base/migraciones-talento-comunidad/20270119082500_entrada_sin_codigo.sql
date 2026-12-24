@@ -5,7 +5,7 @@
 -- cerrar la regla es ponerle fin a sus filas, en una migración revisada, y desde
 -- ese instante todo vuelve a pedir el código, sin publicar la web ni el servidor.
 -- Aquí la tabla nace sin filas: todavía no se abre nada. Las pone
--- 20270118130000_revisar_entrando_con_google.sql.
+-- 20270119085500_revisar_entrando_con_google.sql.
 --
 -- Va solo en la base pública (decisión 5): la del ERP pide el código siempre.
 -- Son las tres líneas nuevas de DERIVA_PERMITIDA.
@@ -56,7 +56,7 @@ alter table control.entrada_sin_codigo
   where (estado = 'activo');
 grant select (sistema_codigo, parte, vigente_desde, vigente_hasta, horas, estado) on control.entrada_sin_codigo to coddvisor_puertas_identidad;
 
--- reemplaza: identidad.partes_de_la_entrada(uuid, uuid, text) (20270118090000_las_partes_que_abre_el_portero.sql). Misma firma y mismos permisos; aquí lee la tabla y la hora en que nació la sesión.
+-- reemplaza: identidad.partes_de_la_entrada(uuid, uuid, text) (20270119081500_las_partes_que_abre_el_portero.sql). Misma firma y mismos permisos; aquí lee la tabla y la hora en que nació la sesión.
 create or replace function identidad.partes_de_la_entrada(p_cuenta uuid, p_sesion uuid, p_sistema text) returns text[]
   language sql security definer
   set search_path = pg_catalog, pg_temp
@@ -73,7 +73,7 @@ as $$
 $$;
 comment on function identidad.partes_de_la_entrada(uuid, uuid, text) is 'Qué partes del panel del equipo abre esa sesión sin el código de la app: las de control.entrada_sin_codigo que rigen hoy en el sistema, si la sesión es de la cuenta, de ese sistema, sigue abierta y nació hace menos de las horas de la regla. Cuenta desde que nació (creado_en, que pone la base): usarla no la hace reciente. La llama solo el portero.';
 
--- reemplaza: identidad.mis_partes_sin_codigo() (20270118090000_las_partes_que_abre_el_portero.sql). Misma firma y mismos permisos; aquí cruza las partes del rol con las de la tabla.
+-- reemplaza: identidad.mis_partes_sin_codigo() (20270119081500_las_partes_que_abre_el_portero.sql). Misma firma y mismos permisos; aquí cruza las partes del rol con las de la tabla.
 create or replace function identidad.mis_partes_sin_codigo() returns text[]
   language sql stable security definer
   set search_path = pg_catalog, pg_temp

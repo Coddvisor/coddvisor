@@ -1,5 +1,5 @@
 // El negocio ve la copia, nunca el perfil (RF-TAL-10). La lista de un aviso no
-// trae datos personales ni gasta lecturas; abrir una postulación pasa por una
+// gasta lecturas ni trae de la persona más que el nombre de lo ya abierto; abrir una postulación pasa por una
 // sola puerta, que revisa el permiso, traba y cuenta las lecturas del día,
 // anota la vista y recién entrega.
 import type { PGlite } from "@electric-sql/pglite";

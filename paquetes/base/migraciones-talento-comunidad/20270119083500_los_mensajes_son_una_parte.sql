@@ -8,7 +8,7 @@
 -- cuándo llegó, sigue en «cola».
 --
 -- La otra pieza, el nombre y el correo de quien escribió, va en
--- 20270118120000_a_quien_se_responde_con_el_codigo.sql, después de esta: así nadie
+-- 20270119084500_a_quien_se_responde_con_el_codigo.sql, después de esta: así nadie
 -- se queda sin leer un mensaje entre una y otra.
 --
 -- Errores propios: ninguno (usa CV043, CV052 y CV054).

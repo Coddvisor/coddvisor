@@ -46,7 +46,7 @@ const NUCLEO_QUE_LLAMA_A_UN_MODULO: Readonly<Record<string, string>> = {
   "identidad.es_del_equipo_en(uuid,text)":
     "el portero del equipo con sistema (portero.abrir_equipo_de) pregunta si la cuenta tiene acceso en ese sistema (20261219090000_portero_del_equipo_con_sistema.sql)",
   "identidad.partes_de_la_entrada(uuid,uuid,text)":
-    "el portero del equipo (portero.abrir_equipo_de) pregunta qué partes del panel abre una sesión sin el código de la app; en la base del ERP, ninguna (20270118090000_las_partes_que_abre_el_portero.sql, R50 de Talento)",
+    "el portero del equipo (portero.abrir_equipo_de) pregunta qué partes del panel abre una sesión sin el código de la app; en la base del ERP, ninguna (20270119081500_las_partes_que_abre_el_portero.sql, R50 de Talento)",
 };
 
 /** La tabla «Qué depende de qué» de 05-modulos.md: cada módulo y los que usa. */
