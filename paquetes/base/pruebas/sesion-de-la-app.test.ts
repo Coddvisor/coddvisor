@@ -3,7 +3,8 @@
 // y no cambia. La de la app dura los días de identidad.dias_de_sesion_de_la_app,
 // renovados con el uso, y la base corta la que pida más. La de la web y la del
 // sistema siguen como estaban. La base del ERP tiene la columna y no la regla:
-// ahí una sesión de la app no nace.
+// ahí una sesión de la app no nace. Olvidar a una persona cierra siempre las de
+// la app, también las de quien es o fue integrante de un negocio (T8).
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones, migracionesDe } from "../publico.ts";
@@ -17,7 +18,14 @@ import {
   MIGRADOR,
 } from "./apoyo.ts";
 import { darElSistema, sembrarElSistema } from "./sistema.ts";
-import { negocioNuevo, resumen, sembrarTalento } from "./talento.ts";
+import {
+  enPersona,
+  integrante,
+  negocioNuevo,
+  personaConPerfil,
+  resumen,
+  sembrarTalento,
+} from "./talento.ts";
 
 const LA_COMUN = "20270119085600_la_sesion_dice_su_medio.sql";
 const REGLA = "identidad.dias_de_sesion_de_la_app";
@@ -286,6 +294,75 @@ describe("RF-TAL-28: la del sistema sigue con sus propios tiempos", () => {
     await db.query(DEL_SISTEMA, [app, g.cuenta, resumen(app), "app"]);
     assert.isBelow(await dias(web), 90, "control de la prueba: manda el tiempo del rol");
     assert.closeTo(await dias(app), await dias(web), 0.01);
+  });
+});
+
+describe("RF-TAL-28: olvidar a una persona cierra sus sesiones de la app", () => {
+  const olvidar = (cuenta: string) =>
+    enPersona(db, cuenta, () => db.query("select empleo.olvidar_persona(gen_random_uuid())"));
+
+  const estadoDe = async (id: string) =>
+    (await db.query<{ estado: string }>("select estado from control.sesion where id = $1", [id]))
+      .rows[0]?.estado;
+
+  const suCuenta = async (id: string) =>
+    (
+      await db.query<{ nombre: string; correo: string; estado: string }>(
+        "select nombre, correo, estado from control.cuenta where id = $1",
+        [id],
+      )
+    ).rows[0];
+
+  for (const situacion of ["activa", "suspendida", "de_baja"]) {
+    it(`RF-TAL-28: olvidar a una integrante cierra sus sesiones de la app (${situacion}), y deja las de la web y su cuenta`, async () => {
+      const cuenta = await integrante(db, await negocioNuevo(db), "dueno");
+      await db.query("update identidad.membresia set situacion = $2 where cuenta_id = $1", [
+        cuenta,
+        situacion,
+      ]);
+      const telefono = await sesion("app", "90 days", db, cuenta);
+      const otroTelefono = await sesion("app", "10 days", db, cuenta);
+      const web = await sesion("web", "7 days", db, cuenta);
+      const deOtra = await sesion("app");
+      const antes = await suCuenta(cuenta);
+
+      await olvidar(cuenta);
+
+      assert.equal(await estadoDe(telefono), "eliminado", "su teléfono");
+      assert.equal(await estadoDe(otroTelefono), "eliminado", "su otro teléfono");
+      assert.equal(await estadoDe(web), "activo", "la de la web");
+      assert.equal(await estadoDe(deOtra), "activo", "la de otra persona");
+      assert.deepEqual(await suCuenta(cuenta), antes, "su cuenta sigue: el negocio la nombra");
+    });
+  }
+
+  it("RF-TAL-28: a quien no es integrante se le cierran todas, las de la app y las de la web", async () => {
+    const cuenta = await personaConPerfil(db);
+    const app = await sesion("app", "90 days", db, cuenta);
+    const web = await sesion("web", "7 days", db, cuenta);
+    await olvidar(cuenta);
+    assert.equal(await estadoDe(app), "eliminado");
+    assert.equal(await estadoDe(web), "eliminado");
+  });
+
+  it("RF-TAL-28: si la integrante vuelve a entrar con la app y pide olvidar otra vez, también se cierra", async () => {
+    const cuenta = await integrante(db, await negocioNuevo(db), "dueno");
+    await olvidar(cuenta);
+    const nueva = await sesion("app", "90 days", db, cuenta);
+    await olvidar(cuenta);
+    assert.equal(await estadoDe(nueva), "eliminado");
+  });
+
+  it("RF-TAL-28: olvidar no lee la regla de los días: si falta, las sesiones de la app igual se cierran", async () => {
+    const cuenta = await integrante(db, await negocioNuevo(db), "dueno");
+    const app = await sesion("app", "90 days", db, cuenta);
+    await db.query("update identidad.regla set estado = 'inactivo' where clave = $1", [REGLA]);
+    try {
+      await olvidar(cuenta);
+    } finally {
+      await db.query("update identidad.regla set estado = 'activo' where clave = $1", [REGLA]);
+    }
+    assert.equal(await estadoDe(app), "eliminado");
   });
 });
 

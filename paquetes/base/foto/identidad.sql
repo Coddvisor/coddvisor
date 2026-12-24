@@ -1986,7 +1986,7 @@ end
 $function$
 ;
 
--- Vacía el navegador de las sesiones de la cuenta, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
+-- Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen hasta que vencen. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
  RETURNS boolean
@@ -2005,6 +2005,9 @@ begin
   -- Sus sesiones no guardan el navegador ni el aparato, sea o no integrante.
   -- La IP ya nunca se guarda en la sesión (sesion_sin_ip).
   update control.sesion set agente = null where cuenta_id = p_cuenta and agente is not null;
+  -- Las de la app se cierran siempre, sea o no integrante: duran meses.
+  update control.sesion set estado = 'eliminado'
+    where cuenta_id = p_cuenta and medio = 'app' and estado <> 'eliminado';
   select c.correo into v_correo from control.cuenta c where c.id = p_cuenta and c.estado <> 'eliminado';
   -- Sus invitaciones pendientes no la nombran en ningún libro: se vencen y se
   -- vacían, en cada negocio (abierto solo para eso, sin cuenta). Se encuentran

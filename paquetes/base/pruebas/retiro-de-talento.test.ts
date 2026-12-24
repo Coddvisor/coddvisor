@@ -319,6 +319,8 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
         "nucleo.rol_de_puertas(p_esquema name)",
         // El tope de negocios por cuenta es solo de Talento (R29, RF-TAL-02).
         "identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)",
+        // Olvidar cierra siempre las sesiones de la app, que son solo de Talento (R16, RF-TAL-28).
+        "identidad.olvidar_cuenta(p_cuenta uuid)",
         // Lo que se abre sin el código de la app es solo de Talento (R50, RF-TAL-06).
         "identidad.partes_de_la_entrada(p_cuenta uuid, p_sesion uuid, p_sistema text)",
         "identidad.mis_partes_sin_codigo()",
