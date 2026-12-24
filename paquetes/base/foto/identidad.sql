@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE, coddvisor_trabajos: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -1879,6 +1879,41 @@ begin
   perform identidad.anotar_operacion(p_op_id, 'invitar', v_huella,
     pg_catalog.jsonb_build_object('id', v_id, 'venceEn', v_vence));
   return query select v_id, v_vence, v_token;
+end
+$function$
+;
+
+-- Una vuelta de la limpieza de los códigos para entrar (RF-TAL-55, RNF-PRI-06): vacía hasta p_lote (de 1 a 1000) pedidos hace identidad.dias_para_vaciar_un_codigo o más, y la huella de la conexión de hasta otros tantos pedidos hace un día o más, los más viejos primero. Lo trabado queda para la próxima vuelta. Devuelve cuántos cambió: cero, cuando ya no queda nada. La llama solo el trabajo de cada día; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_trabajos
+CREATE OR REPLACE FUNCTION identidad.limpiar_codigos(p_lote integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_dias integer := identidad.regla_de('identidad.dias_para_vaciar_un_codigo');
+  v_codigos integer;
+  v_conexiones integer;
+begin
+  if p_lote is null or p_lote < 1 or p_lote > 1000 then
+    raise exception 'El lote va de 1 a 1000' using errcode = '22023';
+  end if;
+  -- Lo que alguien tiene trabado queda para la próxima vuelta: el trabajo no espera.
+  update control.codigo_de_entrada
+     set huella_del_correo = null, huella_de_la_conexion = null, resumen_del_codigo = null, sesion_id = null,
+         vaciado_en = v_ahora, estado = 'eliminado'
+   where id in (select c.id from control.codigo_de_entrada c
+                 where c.vaciado_en is null and c.pedido_en <= v_ahora - pg_catalog.make_interval(days => v_dias)
+                 order by c.pedido_en, c.id limit p_lote for update skip locked);
+  get diagnostics v_codigos = row_count;
+  update control.codigo_de_entrada set huella_de_la_conexion = null
+   where id in (select c.id from control.codigo_de_entrada c
+                 where c.huella_de_la_conexion is not null and c.pedido_en <= v_ahora - interval '1 day'
+                 order by c.pedido_en, c.id limit p_lote for update skip locked);
+  get diagnostics v_conexiones = row_count;
+  return v_codigos + v_conexiones;
 end
 $function$
 ;

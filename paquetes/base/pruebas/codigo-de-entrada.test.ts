@@ -884,3 +884,87 @@ describe("RF-TAL-55, RF-TAL-16: una persona olvidada no deja huella en ningún c
     });
   });
 });
+
+describe("RF-TAL-55, RNF-PRI-06: vaciar los códigos viejos", () => {
+  async function limpiar(lote = 1000): Promise<number> {
+    await db.exec("begin; set local role coddvisor_trabajos;");
+    try {
+      const r = await una<{ n: number }>("select identidad.limpiar_codigos($1) as n", [lote]);
+      await db.exec("commit");
+      return r.n;
+    } catch (e) {
+      await db.exec("rollback");
+      throw e;
+    }
+  }
+  /** Limpia hasta que no quede nada, y dice en cuántas vueltas. */
+  async function limpiarTodo(lote?: number): Promise<number> {
+    for (let vueltas = 0; vueltas < 50; vueltas++) if ((await limpiar(lote)) === 0) return vueltas;
+    return assert.fail("la limpieza no termina");
+  }
+  const estado = (id: string) =>
+    una<{ correo: boolean; conexion: boolean; codigo: boolean; estado: string }>(
+      `select huella_del_correo is not null as correo, huella_de_la_conexion is not null as conexion,
+              resumen_del_codigo is not null as codigo, estado from control.codigo_de_entrada where id = $1`,
+      [id],
+    );
+
+  it("RF-TAL-55: la huella de la conexión, pasado un día; antes no", async () => {
+    const hoy = await pedir();
+    await pasaron(hoy.id, "23 hours 59 minutes");
+    const ayer = await pedir();
+    await pasaron(ayer.id, "24 hours");
+    await limpiarTodo();
+    assert.deepEqual(await estado(hoy.id), {
+      correo: true,
+      conexion: true,
+      codigo: true,
+      estado: "activo",
+    });
+    assert.deepEqual(await estado(ayer.id), {
+      correo: true,
+      conexion: false,
+      codigo: true,
+      estado: "activo",
+    });
+  });
+
+  it("RNF-PRI-06: el código entero, a los 30 días; antes no; y el plazo es un dato", async () => {
+    const correo = correoNuevo();
+    await cuentaDePrueba(db, correo);
+    const usado = await pedir({ correo });
+    assert.equal(await entrar(usado.id, correo), "entra");
+    await pasaron(usado.id, "30 days");
+    const casi = await pedir();
+    await pasaron(casi.id, "29 days 23 hours");
+    await limpiarTodo();
+    const vacio = { correo: false, conexion: false, codigo: false, estado: "eliminado" };
+    assert.deepEqual(await estado(usado.id), vacio);
+    assert.include(await codigo(usado.id), { situacion: "usado", sesion_id: null });
+    assert.include(await estado(casi.id), { correo: true, codigo: true, estado: "activo" });
+    await conRegla("identidad.dias_para_vaciar_un_codigo", 7, () => limpiarTodo());
+    assert.deepEqual(await estado(casi.id), vacio);
+  });
+
+  it("RF-TAL-55: correrla dos veces deja lo mismo, y va por lotes", async () => {
+    for (let i = 0; i < 5; i++) await pasaron((await pedir()).id, "31 days");
+    assert.isAtLeast(await limpiarTodo(2), 3);
+    const foto = () => db.query("select * from control.codigo_de_entrada order by id");
+    const antes = (await foto()).rows;
+    assert.equal(await limpiar(), 0);
+    assert.deepEqual((await foto()).rows, antes);
+  });
+
+  it("RF-TAL-55: solo la llaman los trabajos, con un lote de 1 a 1000", async () => {
+    for (const lote of [0, 1001])
+      await limpiar(lote).then(
+        () => assert.fail(`aceptó un lote de ${lote}`),
+        (e: { code?: string }) => assert.equal(e.code, "22023"),
+      );
+    for (const rol of ["coddvisor_app", "coddvisor_autenticacion"])
+      await enTransaccion(db, async () => {
+        await db.exec(`set local role ${rol}`);
+        assert.equal(await codigoDeError(db, "select identidad.limpiar_codigos(10)"), "42501", rol);
+      });
+  });
+});
