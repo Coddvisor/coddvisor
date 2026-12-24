@@ -4,19 +4,17 @@ Autor: DR
 Fecha: 2026-12-15
 
 Las tareas de `plan.md`, en este orden: S0, el taller; S1, el servidor y la
-base; S2, la app; S3, los documentos y la prueba con personas; y S4, la app de
-Talento en el flujo de iPhone. El arreglo que apaga el pase de Google suelto
-en la web ya está hecho (plan, «Antes de esta ronda»; cambio del 20-dic-2026,
-que se aprueba junto con el del 23-dic-2026). Cada tarea empieza por su
+base; S2, la app; S3, la entrada con el correo y un código; y S4, los
+documentos y la prueba con personas. El arreglo que apaga el pase de Google
+suelto en la web ya está hecho (plan, «Antes de esta ronda»; cambio del
+20-dic-2026, aprobado con el del 23-dic-2026). Cada tarea empieza por su
 prueba, que nombra RF-TAL-28. Si el ensayo de T1 cambia algo del plan, se
 vuelve a `/especificar` en modo cambio antes de seguir.
 
-(Cambio del 23-dic-2026, todavía sin aprobar: se quita la pausa.) La ronda
-estuvo en pausa desde el 15-dic-2026, y este cambio la retoma; el porqué está
-en «Aclaraciones» de `especificacion.md`. Antes, ninguna tarea empezaba hasta
-que estuvieran unidos todos los cimientos de la app. Con este cambio en
-`main`, y respondida la segunda duda de la especificación, que las frena a
-todas:
+(Cambio del 23-dic-2026: se quita la pausa.) La ronda estuvo en pausa desde el
+15-dic-2026, y este cambio la retoma; el porqué está en «Aclaraciones» de
+`especificacion.md`. Antes, ninguna tarea empezaba hasta que estuvieran unidos
+todos los cimientos de la app. Con este cambio en `main`:
 
 - **Empiezan ya,** sin esperar a ninguna otra tarea: T1 a T4, T7 con T8, T10 y
   T11.
@@ -24,20 +22,32 @@ todas:
   T19; y de la app, lo que no dibuja nada en el teléfono, T20 a T26. T21 y T22
   se escriben antes, pero se comprueban y se marcan con T25.
 - **Esperan una decisión del plan** («Lo que todavía no se sabe», puntos 5 a
-  8), que se toma con `/especificar` en modo cambio junto con lo que responda
-  T1: T9, T12, T15 y T31. Detrás de T15 van T16, T17 y T18. Cada una lo repite.
+  10), que se toma con `/especificar` en modo cambio junto con lo que responda
+  T1: T9, T12, T15, T31, T32, T33, T35 y T36. Detrás de T15 van T16, T17 y
+  T18. Cada una lo repite.
 - **Esperan a los componentes del teléfono,** `paquetes/ui-movil`, que nace en
-  la parte S3 de «Tema y componentes de la app»: T27 a T31, y con ellas T32,
-  T33 y T34. Cada una dice qué pieza de ese plan espera.
-- **Esperan una respuesta de la especificación** («Dudas»): T29, la primera, y
-  T15 y T28, la tercera.
-- **Lo que una sesión no hace sola.** T1, T21, T22 y T33 piden un Android y un
+  la parte S3 de «Tema y componentes de la app»: T27 a T31 y T34 a T36, y con
+  ellas T37 y T38. Cada una dice qué pieza de ese plan espera.
+- **Esperan a R47,** «Entrar con el correo y un código»
+  (`../r47-entrar-con-el-correo/`): las de S3, T32 a T36. Cada una dice de qué
+  tareas de R47 depende.
+- **Lo que una sesión no hace sola.** T1, T21, T22 y T38 piden un Android y un
   iPhone con una cuenta de Google de verdad, y T1, los clientes de Google que
-  crea un administrador.
+  crea un administrador. Contratar el envío de correos y cargar su llave lo
+  hace un administrador (R47, T42 y T43): hasta entonces, la app muestra solo
+  el botón de Google y S3 se prueba con el correo falso.
+- **El iPhone se prueba en una Mac del equipo,** no en GitHub («La app
+  arranca», decisión 8): quien cambia la app corre los flujos en el simulador
+  y lo anota en «Cómo se comprobó» de su solicitud.
 - **Qué viaja junto.** Una parte puede ir en una solicitud o en varias. Una
   solicitud con código de `aplicaciones/`, `paquetes/` o `modulos/` no cambia
-  `.github/workflows/`: por eso T5 y T6 van sin código, con `herramientas/`, y
-  T34 va sola. T7 y T8 comparten una migración y van juntas.
+  `.github/workflows/`: por eso T5 y T6 van sin código, con `herramientas/`.
+  T7 y T8 comparten una migración y van juntas.
+
+(Cambio del 23-dic-2026, después de la aprobación de DR.) S3 es nueva: DR
+decidió ese día que la app entre también con el correo y un código. Por eso
+las tareas de los documentos y de las personas, que eran T32 y T33, pasan a
+ser T37 y T38: van después.
 
 ## S0, el taller
 
@@ -54,10 +64,10 @@ todas:
   (Cambio del 23-dic-2026) La lista dice también dónde deja cada app lo compilado, que los dos trabajos necesitan.
 - [ ] T5 `turbo.json` y el trabajo «App en Android» de `cimientos.yml` recorren la lista de apps, cada una con su compilación guardada y sus flujos. Necesita: T4. Cumple: RF-TAL-28.
   Hecho cuando: la prueba que lee el flujo comprueba que corre los flujos de cada app que cambió, y en la solicitud S0 el trabajo dice que no hay app de Talento que probar.
-  (Cambio del 23-dic-2026) Por app van también el paso de `revisar-tienda`, el paquete con los resultados de los flujos y la salida que lee la verificación, que hoy son de una sola app. En `turbo.json` entra a la huella lo que lea la lista: las dos entradas de la app de Talento llegan con T25, porque su prueba exige que el paquete exista. Con el flujo cambian `herramientas/flujos-en-el-aparato.mjs`, donde hoy está fija la app, `correr-flujos` y `herramientas/app-en-github.test.ts`. No toca `aplicaciones/movil/` ni ninguna otra carpeta de código. Como cambia el programa de los flujos, su solicitud también arranca «App en iPhone».
+  (Cambio del 23-dic-2026) Por app van también el paso de `revisar-tienda`, el paquete con los resultados de los flujos y la salida que lee la verificación, que hoy son de una sola app. En `turbo.json` entra a la huella lo que lea la lista: las dos entradas de la app de Talento llegan con T25, porque su prueba exige que el paquete exista. Con el flujo cambian `herramientas/flujos-en-el-aparato.mjs`, donde hoy está fija la app, `correr-flujos` y `herramientas/app-en-github.test.ts`. No toca `aplicaciones/movil/` ni ninguna otra carpeta de código. Parte del programa de los flujos que deje la solicitud 664, que lo hace correr las tres corridas en el simulador de una Mac.
 - [ ] T6 `app-iphone.yml` recorre la misma lista. Necesita: T4. Cumple: RF-TAL-28.
-  Hecho cuando: la prueba que lee el flujo comprueba las dos apps, y en su solicitud, donde arranca solo porque cambia, dice que no hay app de Talento que probar.
-  (Cambio del 23-dic-2026: decía «lanzado a mano en la rama de S0», y una sesión no lanza flujos.) Si el programa de los flujos pasa a leer el archivo de la lista de T4, ese archivo entra en las rutas que arrancan el flujo, como exige su prueba. La carpeta de la app de Talento no entra todavía en esas rutas, porque no existe: es T34. Conviene que antes esté unida la T31 de «La app arranca» (solicitud 664), que deja pasando en el iPhone los flujos de la app del ERP: sin ella, la corrida sale en rojo por otra cosa.
+  Hecho cuando: la prueba que lee el flujo comprueba las dos apps, y el programa de los flujos, corrido en el simulador de una Mac del equipo, dice que no hay app de Talento que probar.
+  (Cambio del 23-dic-2026: decía «lanzado a mano en la rama de S0». Desde ese día el flujo de GitHub arranca solo con un botón, que una sesión no puede tocar, y el iPhone se prueba en una Mac: «La app arranca», decisión 8.) Si el programa de los flujos pasa a leer el archivo de la lista de T4, la prueba del flujo lo tiene que saber. Conviene que antes esté unida la solicitud 664, que cierra «La app arranca» y deja pasando en el iPhone los flujos de la app del ERP.
 
 ## S1, el servidor y la base
 
@@ -85,7 +95,7 @@ todas:
   Hecho cuando: las pruebas de los casos 1, 7 y 14 del plan pasan: nace solo la cuenta, ninguna respuesta de `/api/app/*` trae `Set-Cookie`, y la base no guarda el pase ni el token.
 - [ ] T15 `aplicaciones/servidor/src/app.ts`, `talento.ts` y `entorno.ts`: las dos instancias, quién lee la sesión según el pedido (400 con cookie y bearer a la vez), la revisión del origen y los clientes de Google de Android y de iOS. Necesita: T14. Cumple: RF-TAL-28.
   Hecho cuando: las pruebas de los casos 2, 3, 4, 5 y 6 del plan pasan, y `pase-suelto.test.ts` sigue pasando.
-  (Cambio del 23-dic-2026: decía «también “la web y el sistema rechazan todo pase suelto”», que es esa prueba y está hecha desde el 15-dic-2026.) Espera la tercera duda de la especificación, por lo que el servidor le responde a la app a quien nació con un código, y los puntos 5 y 7 de «Lo que todavía no se sabe» del plan: el caso 5 pide el nonce de T12, y unir esta tarea publica el servidor real, que hoy no arranca si le falta un valor de su configuración, como los dos clientes de Google. Quién lee la sesión se decide en los cuatro montajes que hoy la leen, y el 400 va antes de la comprobación de la pestaña. Las rutas nuevas se anotan como libres para la pestaña y como públicas en la prueba de las puertas.
+  (Cambio del 23-dic-2026: decía «también “la web y el sistema rechazan todo pase suelto”», que es esa prueba y está hecha desde el 15-dic-2026.) Espera los puntos 5 y 7 de «Lo que todavía no se sabe» del plan: el caso 5 pide el nonce de T12, y unir esta tarea publica el servidor real, que hoy no arranca si le falta un valor de su configuración, como los dos clientes de Google. Quién lee la sesión se decide en los cuatro montajes que hoy la leen, y el 400 va antes de la comprobación de la pestaña. Las rutas nuevas se anotan como libres para la pestaña y como públicas en la prueba de las puertas.
 - [ ] T16 La sesión de la app entra al único negocio vigente de la cuenta, como la de la web. Necesita: T15. Cumple: RF-TAL-28.
   Hecho cuando: la prueba del caso 15 del plan pasa en el servidor: `GET /api/cuenta` con la sesión de la app (con `Authorization`), con un negocio, lo trae y lo anota en la sesión; con dos, ninguno. (Cambio del 20-dic-2026: la web ya lo hace, #538, y quien tiene dos o más lo trata R24; esta tarea solo lo comprueba y lo ajusta para la sesión de la app.)
   (Cambio del 23-dic-2026) Para eso `rutasDeIdentidad` recibe, según el pedido, quién lee la sesión, quién anota en ella el negocio y quién olvida lo leído. Con solo cambiar quién lee, el negocio se anotaría con la instancia de la web, que no ve la sesión de la app.
@@ -107,8 +117,8 @@ todas:
   Hecho cuando: compila en el trabajo «App en Android» y, a mano en un Android, devuelve un pase con el nonce dado.
   (Cambio del 23-dic-2026) El trabajo compila apps, no paquetes: esto se comprueba cuando la app de T25 ya usa el módulo y T5 está unida. Hasta entonces la tarea no se marca.
 - [ ] T22 `google-movil` en iPhone, con GoogleSignIn 9 o más nuevo y nonce propio. Necesita: T20. Cumple: RF-TAL-28.
-  Hecho cuando: compila en `app-iphone.yml` y, a mano en un iPhone, devuelve un pase con el nonce dado.
-  (Cambio del 23-dic-2026) Como T21, con la app de T25 y con T6 unida. «App en iPhone» arranca solo en la solicitud que cambia `pnpm-lock.yaml` y, después de T34, también en la que cambia la carpeta del módulo: nadie lo lanza a mano.
+  Hecho cuando: compila para el simulador de iPhone en una Mac del equipo y, a mano en un iPhone, devuelve un pase con el nonce dado.
+  (Cambio del 23-dic-2026: decía «compila en `app-iphone.yml`». El iPhone ya no se prueba en GitHub.) Como T21, se comprueba cuando la app de T25 ya usa el módulo.
 - [ ] T23 `paquetes/cliente-movil`: el token en el almacén protegido con `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, los encabezados de la app y de su versión, y los pedidos sin cookies. Necesita: T3. Cumple: RF-TAL-28.
   Hecho cuando: la prueba de jest-expo del caso 7 del plan pasa: el token solo vive en el almacén protegido.
   (Cambio del 23-dic-2026: suma T3 a lo que necesita, por lo mismo que T20. Los dos encabezados llevan nombres que no usen ya el Worker de Talento, `x-coddvisor-version` y `x-coddvisor-que-version`, ni la pestaña, `x-coddvisor-cuenta` y `x-coddvisor-negocio`.)
@@ -125,27 +135,45 @@ todas:
   (Cambio del 23-dic-2026) Espera a la parte S3 de «Tema y componentes de la app»: `paquetes/ui-movil` nace en su T26, y la prueba de paridad es su «prueba de la misma lista», `herramientas/paridad-de-componentes.test.ts`, de su T33. Espera también sus recetas partidas (sus T10 a T12) y `Tema`, `Titulo`, `Parrafo` y `Boton` (sus T27 y T28). Los cinco pares de la web ya existen: falta el lado del teléfono.
 - [ ] T28 La pantalla de entrada: título, línea y el botón de Google, única acción; los errores con su texto y el mismo botón para reintentar. Necesita: T20, T24, T25, T26, T27. Cumple: RF-TAL-28, EX-04, EX-10, EX-18.
   Hecho cuando: las pruebas de jest-expo de los casos 3, 4 y 13 del plan pasan, y la de «un solo botón».
-  (Cambio del 23-dic-2026) Con esta pantalla la app conecta el tema de Talento: el tema del teléfono, sus letras y `Tema` en la raíz, como hace la T35 de «Tema y componentes de la app» con la app del ERP. Ninguna tarea lo decía. Espera de ese plan el tema del teléfono de Talento y sus letras (sus T5 a T7) y `Tema`, `Titulo`, `Parrafo` y `Boton` (sus T27 y T28). Lo que la pantalla le dice a quien nació con un código espera la tercera duda de la especificación.
+  (Cambio del 23-dic-2026) Con esta pantalla la app conecta el tema de Talento: el tema del teléfono, sus letras y `Tema` en la raíz, como hace la T35 de «Tema y componentes de la app» con la app del ERP. Ninguna tarea lo decía. Espera de ese plan el tema del teléfono de Talento y sus letras (sus T5 a T7) y `Tema`, `Titulo`, `Parrafo` y `Boton` (sus T27 y T28). El correo y el código llegan a esta misma pantalla con T35.
 - [ ] T29 «Su cuenta»: nombre, correo y, si lo tiene, el nombre de su negocio; y Salir. Necesita: T28. Cumple: RF-TAL-28, EX-18.
   Hecho cuando: las pruebas de jest-expo de los casos 12 y 15 del plan pasan en la pantalla: con la cuenta de un negocio, «Su cuenta» muestra su nombre; con dos negocios y con ninguno, no muestra nada.
-  (Cambio del 23-dic-2026) Espera la primera duda de la especificación: si la app deja elegir el negocio a quien trabaja en dos o más ya en esta ronda. Mientras no se responda, vale lo de arriba.
+  (Cambio del 23-dic-2026) DR respondió ese día que la app todavía no deja elegir el negocio a quien trabaja en dos o más: vale lo de arriba.
 - [ ] T30 La capa de actualizar, que no desmonta la pantalla y abre la tienda, y la marca de primera vez del iPhone. Necesita: T24, T25. Cumple: RF-TAL-28, EX-04.
   Hecho cuando: la prueba de jest-expo del caso 11 del plan pasa con lo escrito intacto en la pantalla de prueba, y la de «sin la marca, la app cierra la sesión que encuentra».
   (Cambio del 23-dic-2026) La capa y su pantalla de prueba esperan a `paquetes/ui-movil`, de donde salen su botón y su campo (las T28 y T29 de «Tema y componentes de la app»). La marca de primera vez del iPhone, no.
 - [ ] T31 Los cinco flujos de Maestro (entra, sigue dentro, Salir, Google caído, app vieja), con capturas en claro y en oscuro, y `revisar-tienda` frena una versión para las tiendas con el Google falso. Necesita: T6, T28, T29, T30. Cumple: RF-TAL-28, EX-18.
-  Hecho cuando: en su solicitud el trabajo «App en Android» corre los cinco flujos y el informe por ola los muestra.
-  (Cambio del 23-dic-2026: decía «y lanzados a mano pasan en el simulador de iPhone». Nadie los lanza a mano: en el iPhone los comprueba T34.) Espera el punto 8 de «Lo que todavía no se sabe» del plan: quién arranca en GitHub el servidor de prueba que piden los flujos, y cómo suben las capturas. Las capturas en oscuro esperan la T39 de «Tema y componentes de la app». `herramientas/revisar-tienda.ts` prohíbe hoy los textos de Talento a toda app: con esta tarea, lo prohibido se dice por app.
+  Hecho cuando: en su solicitud el trabajo «App en Android» corre los cinco flujos y el informe por ola los muestra, y corridos en el simulador de iPhone de una Mac del equipo pasan, con el resultado en «Cómo se comprobó».
+  (Cambio del 23-dic-2026: decía «lanzados a mano pasan en el simulador de iPhone». Ya no se lanzan en GitHub: se corren en una Mac, como dice la decisión 8 de «La app arranca».) Espera el punto 8 de «Lo que todavía no se sabe» del plan: quién arranca en GitHub el servidor de prueba que piden los flujos, y cómo suben las capturas. Las capturas en oscuro esperan la T39 de «Tema y componentes de la app». `herramientas/revisar-tienda.ts` prohíbe hoy los textos de Talento a toda app: con esta tarea, lo prohibido se dice por app.
 
-## S3, los documentos y las personas
+## S3, la entrada con el correo y un código
 
-- [ ] T32 `arquitectura/modulos/identidad.md`, `empleo.md`, `arquitectura/talento/CLAUDE.md`, los principios 1 y 7 de `RF-TAL.md` y `propuestas/talento.md` dicen lo que hace el código. Necesita: T31. Cumple: RF-TAL-28.
+(Parte nueva del 23-dic-2026, por decisión de DR, escrita después de su
+aprobación.) Reusa todo lo de R47 (`../r47-entrar-con-el-correo/`): su tabla
+de códigos, su correo, sus números, sus reglas y sus textos. Aquí va solo el
+lado de la app. Sus pruebas nombran RF-TAL-28 y RF-TAL-55.
+
+- [ ] T32 La entrada de la app sirve el código de R47: pedir, comprobar y decir el nombre, y `GET /api/entrada`, en la instancia de la app, con la sesión de medio `app` y sin `Set-Cookie`. El Google que llega después vale igual para el pase de la app. Necesita: T15. Cumple: RF-TAL-28, RF-TAL-55.
+  Hecho cuando: las pruebas de los casos 16, 17, 18 y 19 del plan pasan en el servidor, y ninguna respuesta de la app trae `Set-Cookie`.
+  (Nueva el 23-dic-2026.) Espera de R47 sus tareas T10 y T16 a T21: del código a la sesión, sus rutas y el Google que llega después. Y espera el punto 9 de «Lo que todavía no se sabe» del plan: qué ata en la app el código al teléfono que lo pidió, que en la web es una cookie. Se une antes que T43 de R47, que enciende el envío, o después: sin envío, la entrada con el correo queda apagada también en la app.
+- [ ] T33 `paquetes/cliente-movil` pide el código, lo comprueba y dice el nombre, guarda en el almacén protegido lo que ata el código a ese teléfono, y entiende las respuestas de R47: cuántos intentos quedan, cuánto esperar, vencido y el envío apagado. Necesita: T24, T32. Cumple: RF-TAL-28, RF-TAL-55, EX-04.
+  Hecho cuando: las pruebas de jest-expo «pide, comprueba y entra», «al volver a la app sigue en el paso del código» y «con el envío apagado no ofrece el correo» pasan.
+  (Nueva el 23-dic-2026.) Espera el punto 9 del plan, como T32.
+- [ ] T34 En `paquetes/ui-movil`, los pares de `CampoDeCodigo`, `Separador` y la espera del `Boton`. Necesita: T27. Cumple: RF-TAL-28, EX-10, EX-17, EX-18.
+  Hecho cuando: la prueba de la misma lista pasa con los tres, y cada uno tiene su historia en claro y en oscuro.
+  (Nueva el 23-dic-2026.) Espera de R47 sus tareas T30 y T31, que dejan las recetas y el lado de la web, y de «Tema y componentes de la app» lo mismo que T27, más su `CampoDeTexto` (su T29), para el correo y el nombre.
+- [ ] T35 Los tres pasos en la pantalla de entrada: el correo, debajo del botón de Google; el código; y el nombre, la primera vez. Con sus errores, con volver sin perder lo escrito y con el aviso a quien llega con un Google que no asegura su correo. Los textos son los de R47. Necesita: T28, T33, T34. Cumple: RF-TAL-28, RF-TAL-55, EX-04, EX-10, EX-18.
+  Hecho cuando: las pruebas de jest-expo de los casos 16 a 19 del plan pasan en la pantalla, y la de «un solo botón principal en cada paso».
+  (Nueva el 23-dic-2026.) Espera de R47 sus tareas T17 y T32, que escriben esos textos, y el punto 10 del plan: dónde viven para que la web y la app lean los mismos.
+- [ ] T36 El flujo de Maestro «entra con su correo y un código», con el correo falso de `paquetes/correo`. Necesita: T31, T35. Cumple: RF-TAL-28, RF-TAL-55, EX-18.
+  Hecho cuando: en su solicitud el trabajo «App en Android» corre el flujo y el informe por ola lo muestra, y corrido en el simulador de iPhone de una Mac del equipo pasa, con el resultado en «Cómo se comprobó».
+  (Nueva el 23-dic-2026.) Espera el punto 8 del plan: el servidor de prueba de los flujos tiene que dejar leer el código que salió.
+
+## S4, los documentos y las personas
+
+- [ ] T37 `arquitectura/modulos/identidad.md`, `empleo.md`, `arquitectura/talento/CLAUDE.md`, los principios 1 y 7 de `RF-TAL.md` y `propuestas/talento.md` dicen lo que hace el código. Necesita: T31, T36. Cumple: RF-TAL-28.
   Hecho cuando: la revisión de reglas del proyecto no encuentra nada y `pnpm verificar` pasa.
-- [ ] T33 La prueba con cinco personas que buscan trabajo, con el Google de verdad en un Android y en un iPhone, y el tiempo de abrir la app medido en el aparato de referencia. Necesita: T31. Cumple: RF-TAL-28, EX-20.
-  Hecho cuando: al menos cuatro de cinco entran solas, anotado sin datos de nadie en la solicitud de S3, con el tiempo medido.
-  (Cambio del 23-dic-2026) Son personas de fuera del equipo que entran a Talento de verdad: esperan lo que `../../propuestas/talento-ensayo-de-salida.md`, «Cuándo se hace», pide antes de la primera (lo legal, la primera entrega de R21 y la copia de cada noche), y su alta permitida.
-
-## S4, la app de Talento en el flujo de iPhone
-
-- [ ] T34 Las carpetas `aplicaciones/talento-movil/`, `paquetes/google-movil/` y `paquetes/cliente-movil/` entran en el bloque «on:» de `app-iphone.yml` y en la lista que fija `herramientas/app-en-github.test.ts`. Va sin código, porque el candado no junta un flujo con código, y después de la solicitud que crea las carpetas, porque la prueba exige que cada ruta exista. Necesita: T6, T25, T31. Cumple: RF-TAL-28, EX-18.
-  Hecho cuando: la prueba que lee el flujo pasa con las rutas nuevas, y en su solicitud «App en iPhone» arranca solo y los cinco flujos de Talento pasan en el simulador de iPhone.
-  (Nueva el 23-dic-2026. La decisión 8 de «La app arranca» ya decía que esta ruta la suma una solicitud sin código, y ninguna tarea lo hacía.)
+  (Cambio del 23-dic-2026: era T32, y suma T36 a lo que necesita.)
+- [ ] T38 La prueba con cinco personas que buscan trabajo, con el Google de verdad en un Android y en un iPhone, y el tiempo de abrir la app medido en el aparato de referencia. Necesita: T31, T36. Cumple: RF-TAL-28, EX-20.
+  Hecho cuando: al menos cuatro de cinco entran solas, anotado sin datos de nadie en la solicitud de S4, con el tiempo medido.
+  (Cambio del 23-dic-2026: era T33, decía «en la solicitud de S3» y suma T36 a lo que necesita.) Son personas de fuera del equipo que entran a Talento de verdad: esperan lo que `../../propuestas/talento-ensayo-de-salida.md`, «Cuándo se hace», pide antes de la primera (lo legal, la primera entrega de R21 y la copia de cada noche), y su alta permitida. Prueban las dos formas de entrar si el envío de correos ya está encendido; si no, con Google.

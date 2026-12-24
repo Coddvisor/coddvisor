@@ -31,7 +31,8 @@ citan sus secciones «Módulos y tablas» o «El orden» hablan de esa versión.
    ola 0 y la ola 5 cumplen su prueba y están hechos los habilitadores de la
    ola 1. Antes: ninguna ola empezaba con otra abierta. Cambio del
    11-dic-2026: antes, la ola 1 no esperaba a sus habilitadores. Cambio del
-   15-dic-2026, propuesto con R16 de Talento y a aprobar por la fundadora: la
+   15-dic-2026, propuesto con R16 de Talento y aprobado por la fundadora (lo
+   confirmó DR el 23-dic-2026; antes decía «a aprobar por la fundadora»): la
    ola 7, Talento en el teléfono, corre al lado de las demás. Empieza cuando
    están hechos los cimientos de la app (HAB-07), con las olas 0 y 5 abiertas
    o cerradas, no frena a ninguna y ninguna la espera. Cambio del 23-dic-2026,

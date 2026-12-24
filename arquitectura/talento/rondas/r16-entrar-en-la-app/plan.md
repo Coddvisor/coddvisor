@@ -2,14 +2,9 @@
 
 Autor: DR
 Fecha: 2026-12-15
-Aprobó: DR, 2026-12-15
+Aprobó: DR, 2026-12-23
 
-(Cambio del 23-dic-2026, todavía sin aprobar. La línea «Aprobó:» de arriba es
-la del 15-dic-2026. Cuando DR apruebe el cambio, pasa a ese día y esta nota se
-quita.)
-
-(Cambio del 20-dic-2026, papel al día; se aprueba junto con el del
-23-dic-2026.) Se quita una cosa que el código ya hizo: el arreglo del pase
+(Cambio del 20-dic-2026, papel al día; aprobado con el del 23-dic-2026.) Se quita una cosa que el código ya hizo: el arreglo del pase
 suelto (abajo, «Antes de esta ronda», punto 2). Y se reduce otra: la decisión
 F, el negocio en «Su cuenta». La solicitud #538 hizo que, en la web, quien
 tiene un solo negocio entre directo, y quien tiene dos o más lo trata R24
@@ -21,7 +16,9 @@ app reciba el mismo negocio por la misma ruta y que su pantalla lo muestre
 15-dic-2026, y este cambio la retoma. El porqué de la pausa y el de retomarla
 están en «Aclaraciones» de `especificacion.md`. Al retomarla se revisó este
 plan contra el código de ese día, y lo que cambió está en «Lo que cambió al
-retomarla», al final. Cada cambio lleva esa fecha donde ocurre.
+retomarla», al final. Cada cambio lleva esa fecha donde ocurre. DR lo aprobó
+ese día y decidió además que la app entre también con el correo y un código:
+eso se escribió después de su aprobación, y es la decisión M y la parte S3.
 
 El plan sale de la especificación aprobada (`especificacion.md`) y de la
 revisión del subagente `arquitecto` sobre el código del 15-dic-2026. El
@@ -36,11 +33,12 @@ todos los cimientos de la app.) Qué espera a qué:
 
 1. **Los cimientos de la app** (HAB-07).
    - **«La app arranca»** (`../../../funciones/2026-12-11-la-app-arranca/`)
-     está en `main`, salvo una tarea, su T31: la corrida de los flujos en el
-     simulador de iPhone en GitHub (solicitud 664, abierta). La necesitan T22 y
-     T34, que se comprueban en ese simulador. Conviene que esté unida antes de
-     T5 y T6, cuyas solicitudes también lo arrancan: sin ella, la corrida sale
-     en rojo por otra cosa.
+     está en `main`, salvo dos tareas, sus T31 y T41: las tres corridas de los
+     flujos en el simulador de iPhone de una Mac. Están en la solicitud 664,
+     en revisión. Desde el 23-dic-2026 el iPhone se prueba así, en una Mac del
+     equipo, y ya no en GitHub (su decisión 8). Las necesitan T22, T31 y T36,
+     que se comprueban en ese simulador, y T5 parte del programa de los flujos
+     que deje la 664.
    - **«Tema y componentes de la app»**
      (`../../../funciones/2026-12-11-tema-y-componentes-de-la-app/`) está
      aprobada, y su primera parte se lanzó el 23-dic-2026: ninguna de sus 41
@@ -50,30 +48,40 @@ todos los cimientos de la app.) Qué espera a qué:
    - **A «Tema y componentes» no lo espera** lo que no dibuja nada en el
      teléfono: S0 y S1 y, de S2, los paquetes `google-movil` y
      `cliente-movil`, el esqueleto de la app y la entrada de sus textos (T20 a
-     T26).
-   - **Lo esperan** las pantallas y sus piezas (T27 a T31), y con ellas S3 y
-     S4. Cada tarea dice qué pieza de «Tema y componentes» espera.
+     T26). De S3, tampoco lo que va en el servidor y en el cliente (T32 y
+     T33).
+   - **Lo esperan** las pantallas y sus piezas (T27 a T31 y T34 a T36), y con
+     ellas S4. Cada tarea dice qué pieza de «Tema y componentes» espera.
 2. ~~Un arreglo de la entrada web~~ **Hecho** (quitado el 20-dic-2026). Hoy
    `crearAutenticacion` (`modulos/identidad/servidor/autenticacion.ts`) pone
    `disableIdTokenSignIn: true`: la web de Talento y la del sistema rechazan
    todo pase de Google suelto, y las dos pruebas que entraban así entran con el
    código (`google.codigoPara`). Lo comprueba
    `aplicaciones/servidor/pruebas/pase-suelto.test.ts`. R16 ya no lo pide.
+3. **R47, «Entrar con el correo y un código»**
+   (`../r47-entrar-con-el-correo/`), para la parte S3. Está aprobada, con 2 de
+   45 tareas hechas: el envío de correos, que nace apagado. S3 no tiene base,
+   correo, números ni textos propios: usa los de R47, y cada tarea dice de
+   cuáles de las suyas depende. Lo que no es de las sesiones: contratar el
+   envío de correos, preparar su dominio y cargar su llave lo hace un
+   administrador (sus T42 y T43). Hasta entonces, la app muestra solo el botón
+   de Google, y la entrada con el correo se prueba con el correo falso.
 
 ## Lo que se construye
 
 R16 va en cuatro solicitudes: S0, el taller; S1, el servidor y la base; S2, la
 app; y S3, los documentos.
 
-(Cambio del 23-dic-2026.) S0 a S3 son partes, en ese orden, y una parte puede
-ir en una solicitud o en varias: donde una tarea dice «en la solicitud S0»,
-vale la solicitud que traiga esa tarea. Se suma S4, la app de Talento en el
-flujo de iPhone. Lo que no puede viajar junto lo fija el candado
+(Cambio del 23-dic-2026.) Son partes, en orden, y una parte puede ir en una
+solicitud o en varias: donde una tarea dice «en la solicitud S0», vale la
+solicitud que traiga esa tarea. Se suma una parte, S3, la entrada con el
+correo y un código, y los documentos y la prueba con personas pasan a ser S4.
+Lo que no puede viajar junto lo fija el candado
 (`../../../funciones/LEEME.md`): una solicitud con código de `aplicaciones/`,
 `paquetes/` o `modulos/` no cambia `.github/workflows/`. S0 no toca esas
-carpetas, y por eso sus flujos viajan con `herramientas/`. S4 va aparte por lo
-mismo. Las filas que cambiaron ese día lo dicen al final de su celda, y el
-detalle está en «Lo que cambió al retomarla».
+carpetas, y por eso sus flujos viajan con `herramientas/`. Las filas que
+cambiaron ese día lo dicen al final de su celda, y el detalle está en «Lo que
+cambió al retomarla».
 
 | Solicitud | Qué se toca | Qué hace | Cubre |
 |---|---|---|---|
@@ -99,8 +107,11 @@ detalle está en «Lo que cambió al retomarla».
 | S2 | `aplicaciones/talento-movil` (nuevo), con `herramientas/revisar-tienda.ts`, `.gitignore`, `turbo.json`, `aplicaciones/LEEME.md` y `paquetes/LEEME.md` | Expo, identificador `com.coddvisor.talento`, «Talento» bajo el ícono. Rutas: la entrada, su cuenta y la capa de actualizar. La variante de pruebas con el Google falso. jest-expo, los flujos de Maestro, `revisar-tienda` y su `CLAUDE.md`. `revisar-tienda` prohíbe hoy los textos de Talento a toda app: lo prohibido pasa a decirse por app (23-dic-2026: se suman los archivos que nacieron con la app del ERP) | RF-TAL-28, EX-10, EX-17, EX-18, EX-20 |
 | S2 | `paquetes/ui-movil` y su par en `paquetes/ui-web` | Lo que «Tema y componentes» no traiga: el botón de Google con su logo oficial, el marco de la entrada, el aviso de error, la tarjeta y la lista de datos. Espera a la parte S3 de «Tema y componentes», donde nace `ui-movil`; los cinco pares de la web ya existen (23-dic-2026) | EX-17, EX-18 |
 | S2 | `paquetes/textos` | La entrada `talento-movil`, la quinta del paquete, y las claves `talento.app.*` en su propio archivo del catálogo, como las del CV. Una entrada junta archivos enteros: con `talento.json`, la app cargaría todo el catálogo de la web (23-dic-2026: decía `catalogo/es-PE/talento.json`) | EX-04 |
-| S3 | `arquitectura/modulos/identidad.md`, `empleo.md`, `arquitectura/talento/CLAUDE.md`, los principios 1 y 7 de `RF-TAL.md` y `propuestas/talento.md` | Lo que hace el código: la entrada de la app, las rutas por cookie o encabezado, la app entre lo que es de Talento y los paquetes que comparte, el principio 1 con la carpeta de la app, y que EX-20 en la app aún se mide a mano | RF-TAL-28 |
-| S4 | `.github/workflows/app-iphone.yml` y `herramientas/app-en-github.test.ts` | La carpeta de la app de Talento y las de sus dos paquetes entran en las rutas que arrancan «App en iPhone». Va sin código y después de la solicitud que crea esas carpetas, porque la prueba exige que cada ruta exista (decisión 8 de «La app arranca») (23-dic-2026: nueva) | RF-TAL-28 |
+| S3 | `modulos/identidad/servidor/` y `aplicaciones/servidor/src/` | La entrada de la app sirve también el código de R47: pedir, comprobar, decir el nombre y `GET /api/entrada`, en la instancia de la app, con la sesión de medio `app` y sin `Set-Cookie`. El Google que llega después vale igual para el pase de la app. Qué ata el código al teléfono que lo pidió está por decidir («Lo que todavía no se sabe», punto 9) (23-dic-2026: nueva) | RF-TAL-28, RF-TAL-55 |
+| S3 | `paquetes/cliente-movil` | Pide el código, lo comprueba y dice el nombre, y entiende las respuestas de R47: cuántos intentos quedan, cuánto esperar, vencido y el envío apagado. Con `GET /api/entrada` sabe si ofrecer el correo (23-dic-2026: nueva) | RF-TAL-28, RF-TAL-55, EX-04 |
+| S3 | `paquetes/ui-movil` | Los pares de `CampoDeCodigo`, `Separador` y la espera del `Boton`, que la web suma en R47 (23-dic-2026: nueva) | EX-10, EX-17, EX-18 |
+| S3 | `aplicaciones/talento-movil` y `paquetes/textos` | Los tres pasos, en la pantalla de entrada: el correo, debajo del botón de Google; el código; y el nombre, la primera vez. Con los textos de R47. Dónde viven para que la web y la app usen los mismos está por decidir (punto 10) (23-dic-2026: nueva) | RF-TAL-28, RF-TAL-55, EX-04, EX-10, EX-18 |
+| S4 | `arquitectura/modulos/identidad.md`, `empleo.md`, `arquitectura/talento/CLAUDE.md`, los principios 1 y 7 de `RF-TAL.md` y `propuestas/talento.md` | Lo que hace el código: la entrada de la app, las rutas por cookie o encabezado, la app entre lo que es de Talento y los paquetes que comparte, el principio 1 con la carpeta de la app, y que EX-20 en la app aún se mide a mano (23-dic-2026: era S3) | RF-TAL-28 |
 
 La tabla de dependencias de `05-modulos.md` no cambia: `identidad` sigue
 usando solo `nucleo` y `configuracion`. La app importa los `contratos` de
@@ -191,9 +202,9 @@ usando solo `nucleo` y `configuracion`. La app importa los `contratos` de
 - (Cambio del 23-dic-2026.) R24 ya dejó en el servidor la lista de los
   negocios y la ruta para elegir, y `GET /api/cuenta` dice además si falta
   elegir. Sus pantallas todavía no están. R24 dejó escrito que la app, al
-  retomarse, «elige el negocio igual que aquí»: si lo hace ya en esta ronda es
-  la primera duda de la especificación. Mientras no se responda, vale lo de
-  arriba, y T29 la espera.
+  retomarse, «elige el negocio igual que aquí». DR respondió ese día que
+  todavía no: vale lo de arriba, y la lista llega con la primera ronda de la
+  app que traiga algo del negocio.
 - Se descartó: una pantalla para elegir el negocio en R16, y no mostrarlo, que
   cambia la especificación aprobada.
 - Se rompe si: el negocio deja de estar vigente mientras la sesión vive. Ya lo
@@ -229,16 +240,35 @@ se cuenta. (Cambio del 23-dic-2026: hoy cuenta solo la entrada del sistema, y
 Talento no cuenta nada. Cómo cuenta la app, con dos bases, es el punto 6 de
 «Lo que todavía no se sabe».)
 
+**M. La app entra también con el correo y un código.** (Decisión de DR del
+23-dic-2026, escrita después de su aprobación.)
+- Se decidió: las dos formas de entrar desde la primera versión, con todo lo
+  de R47 (`../r47-entrar-con-el-correo/`): su tabla de códigos, su correo, sus
+  números, sus reglas y sus textos. Aquí va solo el lado de la app: que su
+  entrada sirva las mismas rutas, que el cliente del teléfono las pida y que
+  la pantalla tenga los tres pasos. La app no tiene otra forma propia de hacer
+  lo mismo.
+- Se descartó: que quien creó su cuenta con un código entrara desde la web
+  hasta que la app tuviera esa entrada en su propia ronda, que era lo que la
+  sesión recomendaba; y un código propio de la app, con otra tabla y otros
+  números.
+- Se rompe si: R47 cambia sus rutas, sus respuestas o sus textos sin mirar a
+  la app, porque los dos lados usan lo mismo. Y si el envío de correos no se
+  contrata: lo hace un administrador (R47, T42 y T43), y hasta entonces la app
+  muestra solo el botón de Google.
+
 ## Pruebas
 
 S es Vitest en `aplicaciones/servidor/pruebas/`; B, la base, en
 `paquetes/base/pruebas/`; J, jest-expo en la app; M, Maestro, en Android en
 GitHub y en el simulador de iPhone a pedido. Toda prueba nombra RF-TAL-28,
-también las que cubren un EX (principio 1). (Cambio del 23-dic-2026: desde el
-22-dic-2026 el simulador de iPhone corre también solo, en la solicitud que
-cambia la app, sus versiones, el flujo o su programa, como dice la decisión 8
-de «La app arranca». Una sesión no lanza flujos de GitHub: donde una tarea
-decía «lanzado a mano», vale la corrida que arranca sola.)
+también las que cubren un EX (principio 1). (Cambio del 23-dic-2026: el
+simulador de iPhone ya no corre en GitHub. Desde ese día los flujos se corren
+en una Mac del equipo, con el mismo programa que en Android, y el resultado va
+en «Cómo se comprobó» de la solicitud, como dice la decisión 8 de «La app
+arranca». El flujo de GitHub queda con un botón, que una sesión no puede
+tocar: donde una tarea decía «lanzado a mano», vale la corrida en una Mac. Las
+pruebas de S3 nombran también RF-TAL-55.)
 
 | # | Caso de RF-TAL-28 | Prueba | Dónde |
 |---|---|---|---|
@@ -256,7 +286,11 @@ decía «lanzado a mano», vale la corrida que arranca sola.)
 | 12 | Salir | Después, 401, y el almacén ya no tiene la sesión; sin red, queda «por cerrar» y se cierra al volver la red | S, J |
 | 13 | Google no responde o no hay red | Sin las llaves con que Google firma sus pases, 503 con `google_no_responde`, como problema, para que el Worker de Talento no la reemplace (23-dic-2026); si falla el módulo o falta la red, la pantalla lo dice y el mismo botón reintenta | S, J, M |
 | 14 | Ningún token de Google, sesión resumida | `token_resumido` es el resumen SHA-256; el registro no trae el `sub` ni el pase | S |
-| 15 | El negocio en «Su cuenta» | Una dueña con un solo negocio entra en la app: `GET /api/cuenta` con su sesión de la app trae el negocio y «Su cuenta» lo muestra; con dos negocios, ninguno (lo trata R24). En la web ya lo prueban las pruebas de #538 (cambio del 20-dic-2026). Con dos negocios, el caso espera la primera duda de la especificación (23-dic-2026) | S, M |
+| 15 | El negocio en «Su cuenta» | Una dueña con un solo negocio entra en la app: `GET /api/cuenta` con su sesión de la app trae el negocio y «Su cuenta» lo muestra; con dos negocios, ninguno (lo trata R24). En la web ya lo prueban las pruebas de #538 (cambio del 20-dic-2026). Con dos negocios no muestra ninguno: DR respondió el 23-dic-2026 que la app todavía no deja elegir | S, M |
+| 16 | Entra con su correo y un código (23-dic-2026) | El código acertado abre una sesión de medio `app` que entró con un código; quien no tenía cuenta dice su nombre y nace solo su cuenta; es la misma cuenta que en la web | S, J, M |
+| 17 | El código es del teléfono que lo pidió (23-dic-2026) | Un código pedido en un teléfono no abre en otro; al volver a la app, la pantalla sigue en el paso del código, con el correo puesto | S, J |
+| 18 | Nació con un código y llega con Google (23-dic-2026) | Si Google asegura ese correo, entra a la misma cuenta; si no, no entra ni se une, y la pantalla le ofrece el código | S, J |
+| 19 | El envío de correos, apagado (23-dic-2026) | `GET /api/entrada` dice que no se puede entrar con el correo, y la app muestra solo el botón de Google | S, J |
 
 Las reglas de experiencia: EX-10, la entrada tiene un solo botón (J); EX-17,
 solo componentes del catálogo, que frena la regla de Biome; EX-18, claro y
@@ -265,7 +299,8 @@ dice qué hacer, revisada con la skill `textos`; EX-20 todavía no se comprueba
 solo: se mide a mano en el aparato de referencia, y el principio 7 lo dice.
 
 Los flujos de Maestro: entra y ve su cuenta; cierra la app, la abre y sigue
-dentro; Salir la deja en la entrada; Google caído; app vieja.
+dentro; Salir la deja en la entrada; Google caído; app vieja. Con S3, uno más:
+entra con su correo y un código.
 
 ## Riesgos
 
@@ -319,9 +354,11 @@ La primera tarea es un ensayo de una tarde que lo responde:
 Además, un administrador crea los clientes de Android y de iOS en el proyecto
 de Google. No cuesta, pero es su cuenta.
 
-(Cambio del 23-dic-2026.) Al retomar la ronda quedaron cuatro puntos del cómo
-sin decidir. Ninguno frena el plan: solo esperan las tareas que se nombran. Se
-deciden con `/especificar` en modo cambio, junto con lo que responda T1.
+(Cambio del 23-dic-2026.) Al retomar la ronda quedaron seis puntos del cómo
+sin decidir: los cuatro primeros, de la revisión; los dos últimos, de la
+entrada con el correo y un código. Ninguno frena el plan: solo esperan las
+tareas que se nombran. Se deciden con `/especificar` en modo cambio, junto con
+lo que responda T1.
 
 5. **El nonce, sin guardar nada al empezar (R32).** Falta decidir cómo se
    gasta una sola vez sin una fila por intento. Lo que se sabe:
@@ -366,8 +403,19 @@ deciden con `/especificar` en modo cambio, junto con lo que responda T1.
    el Google falso es el de las pruebas de la web, que arranca Playwright.
    Piden también capturas en claro y en oscuro: los trabajos suben solo los
    resultados, y la corrida en oscuro llega con la T39 de «Tema y
-   componentes». Espera T31. Lo que pida cambiar los trabajos va en una
-   solicitud sin código, como S4.
+   componentes». Y el flujo del correo y el código tiene que poder leer el
+   código que salió por el correo falso. Esperan T31 y T36. Lo que pida
+   cambiar los trabajos va en una solicitud sin código.
+9. **Qué ata el código al teléfono que lo pidió.** En la web es una cookie
+   cifrada que la página no puede leer (R47, decisión 2 y su T16): por ella un
+   extraño no gasta los intentos de otra persona ni le anula el código. La app
+   pide sin cookies (decisión C). Falta decidir qué la reemplaza y dónde se
+   guarda en el teléfono, de modo que R47 y la app sigan usando la misma tabla
+   y las mismas reglas. Esperan T32 y T33.
+10. **Dónde viven los textos de los tres pasos y del correo,** para que la web
+    y la app lean los mismos. Los escribe R47 (sus T17 y T32), y una entrada
+    de `paquetes/textos` junta archivos enteros: si quedan en `talento.json`,
+    la app cargaría todo el catálogo de la web. Espera T35.
 
 ## Qué no cambia
 
@@ -390,6 +438,10 @@ app: tiene que quedar cerrada mientras no tenga sus clientes de Google (punto
 también disparan esa publicación, aunque la web no los use. Y las migraciones
 de T7 y T8 llegan a la base real de Talento al unirse.
 
+(Cambio del 23-dic-2026, con la parte S3.) De R47 no cambia nada por la app:
+ni su tabla de códigos, ni sus rutas de la web, ni sus números, ni sus textos.
+Lo que la app necesite distinto se decide con R47, no aparte (punto 9).
+
 ## Skills y revisores
 
 - Skills: `ruta-de-api`, `base-de-datos`, `sin-conexion` (lo que se guarda en
@@ -402,28 +454,31 @@ de T7 y T8 llegan a la base real de Talento al unirse.
   `revisor-de-pantallas`, `revisor-reglas-del-proyecto` y `verificador`.
 - `/revision-adversaria`: en S0, porque cambia revisiones obligatorias, y en
   S1, porque toca la entrada, una tabla de cuentas y datos personales. (Cambio
-  del 23-dic-2026: decía también «en el arreglo previo», que ya está hecho.)
+  del 23-dic-2026: decía también «en el arreglo previo», que ya está hecho. Y
+  se suma S3, que toca la entrada.)
 
 ## Lo que cambió al retomarla (23-dic-2026)
 
 Al quitar la pausa, `/especificar` en modo cambio revisó este plan contra
-`main` de ese día, dos veces. Primero contra el commit `a26828ad`: `arquitecto`
-miró el servidor, `revisor-de-base` la base, y una tercera lectura, el taller y
-la app. Después, con `revisor-reglas-del-proyecto`, contra `26dff41d`, al que
-ya le habían entrado R47 y el arreglo del conteo de entradas del sistema. Lo
-que sigue es lo que ya no era cierto y dónde quedó corregido. `main` se mueve
-varias veces por hora: quien tome una tarea mira antes qué cambió en sus
-archivos.
+`main` de ese día, tres veces. Primero contra el commit `a26828ad`:
+`arquitecto` miró el servidor, `revisor-de-base` la base, y una tercera
+lectura, el taller y la app. Después, con `revisor-reglas-del-proyecto`,
+contra `26dff41d`, al que ya le habían entrado R47 y el arreglo del conteo de
+entradas del sistema. Y, con las respuestas de DR, contra `95a8c494`, que trae
+el envío de correos de R47 y el iPhone en una Mac. Lo que sigue es lo que ya
+no era cierto y dónde quedó corregido. `main` se mueve varias veces por hora:
+quien tome una tarea mira antes qué cambió en sus archivos.
 
 - **Cuándo empieza.** Ya no espera a que estén hechos todos los cimientos de
   la app: lo que no dibuja nada en el teléfono se adelanta, y las pantallas
   esperan a los componentes del teléfono («Antes de esta ronda»).
 - **Qué viaja junto.** El candado no deja que una solicitud con código cambie
-  un flujo de GitHub. S0 pasa porque no toca carpetas de código. La ruta de la
-  app de Talento en el flujo de iPhone no cabía en ninguna parte: es S4, nueva.
-- **El iPhone, sin lanzarlo a mano.** Una sesión no lanza flujos. Desde el
-  22-dic-2026, «App en iPhone» arranca solo en la solicitud que cambia la app,
-  sus versiones, el flujo o su programa («Pruebas», T5, T6, T22, T31 y T34).
+  un flujo de GitHub. S0 pasa porque no toca carpetas de código.
+- **El iPhone, en una Mac.** Una sesión no lanza flujos de GitHub. El 22 y el
+  23-dic-2026 «App en iPhone» arrancó solo en las solicitudes de la app, y
+  GitHub muchas veces no tuvo una máquina que darle. Desde el 23 los flujos se
+  corren en el simulador de una Mac del equipo, y el de GitHub queda con un
+  botón («Pruebas», T6, T22, T31 y T36).
 - **El taller.** La app fija no está en `herramientas/requisitos.ts`, sino en
   `herramientas/flujos-en-el-aparato.mjs`. `turbo.json` no recorre ninguna
   lista: tiene dos entradas con el nombre de la app del ERP. Y el trabajo de
@@ -458,12 +513,13 @@ archivos.
   pestaña puede leerla antes que la ruta: por eso la puerta de versión y el
   400 van antes. Hay pruebas que frenan una ruta de `/api` sin anotar. El
   negocio se anota con la instancia que leyó la sesión (filas de `rutas.ts` y
-  de `app.ts`, decisión F y la primera duda de la especificación).
-- **R47, entrar con el correo y un código,** aprobada el 23-dic-2026 y sin
-  empezar. Deja fuera la app. Toca los mismos tres archivos de identidad que
-  S1 y suma otra columna a la sesión, también en una común: la que se
-  construya segunda parte de la otra. Cambia la regla de la cuenta, y qué lee
-  en la app quien nació con un código es la tercera duda de la especificación.
+  de `app.ts`, y decisión F).
+- **R47, entrar con el correo y un código,** aprobada el 23-dic-2026, con su
+  envío de correos ya en `main`, apagado. Deja fuera la app. Toca los mismos
+  tres archivos de identidad que S1 y suma otra columna a la sesión, también
+  en una común: la que se construya segunda parte de la otra. Cambia la regla
+  de la cuenta. DR decidió ese día que la app entre también así: es la
+  decisión M y la parte S3, que se apoya en R47 tarea por tarea.
 - **El Worker de Talento,** que nació después del plan. Reemplaza los errores
   que no llegan como problema y responde tres claves propias (fila de
   `contratos/app.ts`, caso 13 y T11).
@@ -479,7 +535,7 @@ archivos.
 - **El pase suelto,** hecho desde el 15-dic-2026: lo seguían pidiendo el caso
   5, T15 y «Skills y revisores».
 - **La prueba con cinco personas** espera lo que hoy se pide antes de la
-  primera persona de fuera del equipo (T33).
+  primera persona de fuera del equipo (T38).
 
 **Lo que este cambio decide del cómo.** Va junto para que quien aprueba lo
 vea, y puede cambiarlo:
@@ -502,10 +558,20 @@ vea, y puede cambiarlo:
   que existan los componentes: lo frena la regla de Biome del teléfono.
 - La prueba de la versión mínima que compara con `main` vive en
   `herramientas/` (decisión E).
-- T34 es nueva, y T20 y T23 suman T3 a lo que necesitan.
+- T20 y T23 suman T3 a lo que necesitan.
 
-Quedan sin decidir los puntos 5 a 8 de «Lo que todavía no se sabe» y las tres
-dudas de la especificación.
+**Lo que decidió DR el 23-dic-2026,** al responder las tres dudas de la
+especificación:
+
+- La app nativa y aparte ya la había aprobado la fundadora.
+- La app todavía no deja elegir negocio (decisión F).
+- La app entra también con el correo y un código (decisión M). Esto se
+  escribió después de su aprobación: son la parte S3, con las tareas T32 a
+  T36, los casos 16 a 19 y los puntos 9 y 10. Los documentos y la prueba con
+  personas pasan a ser S4, y sus tareas, de T32 y T33 a T37 y T38, porque van
+  después.
+
+Quedan sin decidir los puntos 5 a 10 de «Lo que todavía no se sabe».
 
 Sigue como estaba, comprobado ese día: las decisiones A, C, D, G, H, I, J, K y
 L; los casos 1 a 4, 7 a 10, 12 y 14; la línea de Expo 58 con React Native
