@@ -595,7 +595,10 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   // -------------------------------------------------------------------------
   const ahora = d.segundoPaso.ahora ?? Date.now;
   const NO_ES_DEL_EQUIPO = "identidad.errores.no_es_del_equipo";
-  type DelEquipo<T> = { ok: T } | { estado: 400 | 401 | 403 | 409 | 429 };
+  type DelEquipo<T> =
+    | { ok: T }
+    /** La clave, si no es la de siempre para ese estado. */
+    | { estado: 400 | 401 | 403 | 409 | 429; clave?: string };
   const comoPersona = async <T>(
     headers: Headers,
     fn: (
@@ -618,17 +621,19 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         throw e;
       });
   };
-  const fallo = (estado: 400 | 401 | 403 | 409 | 429) => {
+  const fallo = (estado: 400 | 401 | 403 | 409 | 429, propia?: string) => {
     const clave =
-      estado === 429
-        ? "identidad.errores.demasiados_codigos"
-        : estado === 401
-          ? "identidad.errores.sin_sesion"
-          : estado === 403
-            ? NO_ES_DEL_EQUIPO
-            : estado === 409
-              ? "identidad.errores.app_ya_anotada"
-              : "identidad.errores.codigo_no_vale";
+      propia !== undefined
+        ? propia
+        : estado === 429
+          ? "identidad.errores.demasiados_codigos"
+          : estado === 401
+            ? "identidad.errores.sin_sesion"
+            : estado === 403
+              ? NO_ES_DEL_EQUIPO
+              : estado === 409
+                ? "identidad.errores.app_ya_anotada"
+                : "identidad.errores.codigo_no_vale";
     return respuestaDeProblema(estado, clave);
   };
   type FilaSegundoPaso = {
@@ -694,12 +699,15 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
                 s.sesion,
               ])
             : tx.consultar<{ bloqueada: boolean }>(`select ${puerta.equivocado}() as bloqueada`));
-          return { estado: b?.bloqueada ? 429 : 400 };
+          if (!b?.bloqueada) return { estado: 400 };
+          return d.segundoPaso.cierraLaSesionEquivocada
+            ? { estado: 429, clave: "identidad.errores.sesion_cerrada_por_codigos" }
+            : { estado: 429 };
         }
         await tx.consultar(`select ${puerta.dar}($1, $2)`, [s.sesion, paso]);
         return { ok: true };
       });
-      if ("estado" in r) return fallo(r.estado === 409 ? 400 : r.estado) as never;
+      if ("estado" in r) return fallo(r.estado === 409 ? 400 : r.estado, r.clave) as never;
       return c.body(null, 204);
     });
   }

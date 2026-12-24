@@ -1806,8 +1806,8 @@ para anotar su app de códigos o pedir ayuda con ella, con solo identificadores 
 Es del plano de control porque es de la cuenta y no de ningún negocio, y porque apunta a
 `control.cuenta`, `control.sesion` y `control.segundo_paso`. La aplicación no lee nada de
 ella: solo las puertas. Lleva sellos sin quién, igual que desde ahora
-`control.segundo_paso` (excepción a BD-09): la persona ya está en `cuenta_id`, y así se
-puede vaciar pasados los años. Vive solo en la base pública. Su porqué está en
+`control.segundo_paso` (excepción a BD-09): la persona ya está en `cuenta_id`, la única
+columna que habrá que vaciar pasados los años. Vaciarla llega con la solicitud 7 (T62). Vive solo en la base pública. Su porqué está en
 `../funciones/2026-12-23-estrenar-el-segundo-paso/plan.md`. Pendiente de la aprobación de
 un administrador.
 

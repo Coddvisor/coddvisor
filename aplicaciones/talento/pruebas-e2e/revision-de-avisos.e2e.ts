@@ -22,10 +22,10 @@ async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
   return r.json();
 }
 
-/** Entra con el Google falso: vuelve al servidor con un código de un solo uso. */
-async function entrarComo(page: Page, persona: Persona) {
+/** Entra con el Google falso: vuelve al servidor con un código de un solo uso. Para entrar otra vez, el mismo «sub». */
+async function entrarComo(page: Page, persona: Persona, sub = `sub-${crypto.randomUUID()}`) {
   const perfil = {
-    sub: `sub-${crypto.randomUUID()}`,
+    sub,
     email: persona.correo,
     email_verified: true,
     name: persona.nombre,
@@ -215,7 +215,8 @@ test("RF-TAL-06: quien del equipo perdió la clave antes de su primer código pr
 test("RF-TAL-06: con la app bloqueada por códigos equivocados no se prepara otra, y la página lo dice; confirmada en otra pestaña, pide su código", async ({
   page,
 }) => {
-  await entrarComo(page, PERSONAS.equipoBloqueado);
+  const sub = `sub-${crypto.randomUUID()}`;
+  await entrarComo(page, PERSONAS.equipoBloqueado, sub);
   await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoBloqueado.correo });
   const deNuevo = page.getByRole("button", {
     name: texto("talento.integrantes.preparar_de_nuevo"),
@@ -249,6 +250,12 @@ test("RF-TAL-06: con la app bloqueada por códigos equivocados no se prepara otr
   const respuestas: number[] = [];
   for (let i = 0; i < 5; i++) respuestas.push(await darCodigo(page, "000000"));
   expect(respuestas).toEqual([400, 400, 400, 400, 429]);
+  // Al llegar al tope se cerró la sesión que los mandó (RF-NEG-15), y la página lo dice.
+  await expect(page.getByText(texto("identidad.errores.sesion_cerrada_por_codigos"))).toBeVisible();
+  expect((await api(page, "/api/cuenta")).estado).toBe(401);
+  // Entra otra vez: la app sigue bloqueada.
+  await entrarComo(page, PERSONAS.equipoBloqueado, sub);
+  await page.goto("/equipo");
   await deNuevo.click();
   await expect(
     page

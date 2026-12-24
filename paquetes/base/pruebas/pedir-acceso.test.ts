@@ -7,6 +7,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { pedidoDePrueba } from "./acceso.ts";
 import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { ponerEnEspera, quitarSuApp } from "./app-apoyo.ts";
 import { llaveDe, sembrarElSistema } from "./sistema.ts";
 import { enNegocio, equipo, LLAVE, negocioNuevo, sembrarTalento } from "./talento.ts";
 
@@ -158,6 +159,19 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
       await comoRol(db, "coddvisor_app");
       await db.query("select portero.abrir_persona($1, $2)", [LLAVE, admin.cuenta]);
       assert.equal(await pedir(crypto.randomUUID(), persona.cuenta, "talento"), "CV052");
+    });
+  });
+
+  it("RF-NEG-15 y RF-NEG-12: con la app de códigos en espera no se pide un acceso (CV361), ni sin una (CV360)", async () => {
+    await conTransaccion(async () => {
+      const { admin, persona } = await escena();
+      await ponerEnEspera(db, admin.cuenta);
+      await abrir(admin, "sistema");
+      assert.strictEqual(await pedir(crypto.randomUUID(), persona.cuenta, "talento"), "CV361");
+      await db.exec("reset role");
+      await quitarSuApp(db, admin.cuenta);
+      await comoRol(db, "coddvisor_app");
+      assert.strictEqual(await pedir(crypto.randomUUID(), persona.cuenta, "talento"), "CV360");
     });
   });
 

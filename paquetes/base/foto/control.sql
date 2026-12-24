@@ -985,7 +985,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.secreto_del_portero FOR EAC
 -- tabla control.segundo_paso (clase control; seguridad por fila: no): La app de códigos de cada cuenta que la anotó: obligatoria para el equipo de Coddvisor, y para lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). Una recién anotada espera antes de dar accesos (RF-NEG-15). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos. Una quitada pierde su secreto y no vuelve.
 create table control.segundo_paso (
   id uuid not null,  -- UUIDv7.
-  cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
+  cuenta_id uuid not null,  -- La cuenta de la app: del equipo de Coddvisor o de quien da accesos en un negocio.
   secreto_cifrado text (estadísticas 0),  -- [sensible] El secreto de la app de códigos, cifrado con la llave del servidor (AES-256-GCM). Nunca en claro. Vacío solo en una app quitada.
   situacion text not null default 'pendiente'::text,  -- pendiente (se anotó y falta confirmarlo con un código) o activo.
   ultimo_paso bigint not null default 0,  -- El último paso de 30 segundos que se usó: un código no sirve dos veces.

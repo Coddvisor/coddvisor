@@ -14,7 +14,7 @@
 --
 -- Errores propios: ninguno. Un estado imposible es 23514.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
--- contraer: las dos funciones de códigos equivocados cambian de firma y suman la sesión, con la de antes todavía valiendo sin ella. secreto_cifrado admite vacío, porque una app quitada pierde su clave; una viva la sigue exigiendo. Y el sello de control.segundo_paso se cambia por uno que no dice quién: la dueña de la app ya está en cuenta_id, y así se puede vaciar a los años.
+-- contraer: las dos funciones de códigos equivocados cambian de firma y suman la sesión, con la de antes todavía valiendo sin ella. secreto_cifrado admite vacío, porque una app quitada pierde su clave; una viva la sigue exigiendo. Y el sello de control.segundo_paso se cambia por uno que no dice quién: la dueña de la app ya está en cuenta_id, la única columna que habrá que vaciar a los años (T62).
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 -- Rellena filas de una tabla en uso: primero todas las que toca o lee.
@@ -89,6 +89,7 @@ alter table control.segundo_paso
   add column quitada_como text;
 alter table control.segundo_paso alter column secreto_cifrado drop not null;
 comment on table control.segundo_paso is 'La app de códigos de cada cuenta que la anotó: obligatoria para el equipo de Coddvisor, y para lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). Una recién anotada espera antes de dar accesos (RF-NEG-15). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos. Una quitada pierde su secreto y no vuelve.';
+comment on column control.segundo_paso.cuenta_id is 'La cuenta de la app: del equipo de Coddvisor o de quien da accesos en un negocio.';
 comment on column control.segundo_paso.secreto_cifrado is '[sensible] El secreto de la app de códigos, cifrado con la llave del servidor (AES-256-GCM). Nunca en claro. Vacío solo en una app quitada.';
 comment on column control.segundo_paso.confirmada_en is 'Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes de que existiera la espera, cuándo se anotó.';
 comment on column control.segundo_paso.vale_desde is 'Desde cuándo sirve para dar accesos. Se fija una sola vez, con las horas de espera de ese día. Vacío si la cuenta todavía no los da: se fija cuando pueda darlos.';
@@ -118,7 +119,7 @@ begin
   return new;
 end
 $function$;
-comment on function identidad.sellar_la_app() is 'Los sellos de las tablas de la app de códigos (BD-09), sin quién: la persona está en su columna, que se vacía pasados los años de identidad.anos_de_la_app_quitada.';
+comment on function identidad.sellar_la_app() is 'Los sellos de las tablas de la app de códigos (BD-09), sin quién: la persona está en su columna, la única que habrá que vaciar pasados los años de identidad.anos_de_la_app_quitada. Vaciarla llega con la solicitud 7 de «Estrenar el segundo paso» (T62); hoy no se puede.';
 revoke execute on function identidad.sellar_la_app() from public;
 drop trigger sello on control.segundo_paso;
 create trigger sello before insert or update on control.segundo_paso
@@ -660,7 +661,7 @@ comment on function identidad.comprobar_mi_app(uuid, bigint) is 'Anota que la cu
 select nucleo.preparar_puerta('identidad.comprobar_mi_app(uuid, bigint)');
 grant execute on function identidad.comprobar_mi_app(uuid, bigint) to coddvisor_app;
 
--- Una sola firma (HAB-05). La sesión es opcional: el servidor que todavía no la
+-- Una sola firma, para que ninguna llamada quede con dos candidatas. La sesión es opcional: el servidor que todavía no la
 -- manda sigue contando sus códigos equivocados mientras llega el nuevo.
 drop function identidad.codigo_equivocado();
 drop function identidad.mi_codigo_equivocado();

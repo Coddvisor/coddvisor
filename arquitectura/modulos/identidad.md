@@ -74,7 +74,7 @@ De `identidad`:
 | `identidad.invitacion` | `custodia` | Las invitaciones a sumarse a un negocio, con el token guardado resumido, su correo (solo mientras está pendiente) y su vencimiento. Es custodia, no `negocio`: la escriben solo las puertas de identidad (R6) |
 | `identidad.operacion` | `custodia` | Cada operación de identidad ya hecha en un negocio, por su `op_id`, con la huella de lo pedido y lo que respondió, sin datos de personas (R6) |
 | `identidad.rol_que_se_da` | `catalogo` | Qué rol da cada rol al invitar o cambiar un rol (RF-NEG-05). De fábrica, el dueño da los cuatro; el de dueño, solo el principal (R6) |
-| `identidad.regla` | `catalogo` | Las reglas de identidad iguales en todo negocio, como números: días de la invitación, horas del segundo paso, intentos y minutos de bloqueo (R6), y los negocios que abre una cuenta (R29 de Talento) |
+| `identidad.regla` | `catalogo` | Las reglas de identidad iguales en todo negocio, como números: días de la invitación, horas del segundo paso, intentos y minutos de bloqueo (R6), los plazos de la app de códigos (RF-NEG-15), y los negocios que abre una cuenta (R29 de Talento) |
 | `identidad.entrada` | `libro` | Quién entró a qué negocio y cuándo, solo con identificadores |
 | `identidad.entrada_red` | `negocio` | La IP de cada entrada, fuera del libro y con plazo, para poder borrarla al vencer sin tocar el libro |
 | `control.alta_de_negocio` | `control` | Cada alta de negocio ya hecha, por cuenta y `op_id`, con solo el negocio que abrió: repetirla devuelve lo mismo. Reemplaza a `identidad.operacion` para el alta: antes del alta no hay negocio al que la fila pueda pertenecer |
@@ -359,8 +359,9 @@ Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP est
 - **Quién espera.** Solo quien puede dar accesos (`identidad.puede_dar_accesos`). A quien
   todavía no puede, la espera le empieza cuando pueda: al dar un código o al leer
   `identidad.mi_app`.
-- **Qué frena.** Invitar, cambiar un rol, reactivar, y pedir o aceptar un acceso para el
-  equipo de Coddvisor (`identidad.exigir_app_que_vale`). Suspender, dar de baja, cancelar y
+- **Qué frena.** Invitar, cambiar un rol, reactivar y, para el equipo de Coddvisor, pedir un
+  acceso y aceptarlo en el destino (`identidad.exigir_app_que_vale`). La persona que recibe el
+  acceso no espera: le basta una app con su primer código dado. Suspender, dar de baja, cancelar y
   todo lo demás sigue igual. La app tiene que valer también a la hora en que empezó la
   operación, que es la que queda escrita: si la espera termina a la mitad, todavía no se da.
 - **Quitar una app cierra lo que abrió.** La app es una sola para Talento y para el sistema.
@@ -378,7 +379,8 @@ Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP est
   (`comprobar_mi_app`). Las usan las solicitudes 2 y siguientes.
 - **La lista cerrada** `PUERTAS_QUE_DAN_ACCESO` (`paquetes/base/verificador.ts`) nombra toda
   función que escribe un acceso. Una nueva que no esté, o que esté y no mire la app, hace
-  fallar la revisión.
+  fallar la revisión. Lee el texto de cada función sin comentarios, y no acepta una orden armada
+  en el momento (`execute`), porque no se puede leer qué escribe.
 - **Los plazos** son datos de `identidad.regla`: minutos de la prueba, horas de espera y días
   del aviso, entre otros.
 - **El candado** `segundo_paso|cuenta` va al final, después de los integrantes, la operación

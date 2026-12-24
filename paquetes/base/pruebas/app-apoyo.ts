@@ -114,3 +114,17 @@ export async function appEn(
   );
   return id;
 }
+
+/** Quita la app viva de la cuenta, escrito directo: sus sesiones siguen como estaban. */
+export async function quitarSuApp(db: PGlite, cuenta: string): Promise<void> {
+  await db.query(
+    "update control.segundo_paso set estado = 'eliminado', secreto_cifrado = null, quitada_en = now(), quitada_como = 'administrador' where cuenta_id = $1 and estado = 'activo'",
+    [cuenta],
+  );
+}
+
+/** La cuenta cambia su app por una nueva, que todavía espera; su código de la sesión sigue dado. */
+export async function ponerEnEspera(db: PGlite, cuenta: string): Promise<void> {
+  await quitarSuApp(db, cuenta);
+  await appEn(db, cuenta, "espera");
+}

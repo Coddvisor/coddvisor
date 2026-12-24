@@ -7,6 +7,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { pedidoDePrueba } from "./acceso.ts";
 import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { ponerEnEspera } from "./app-apoyo.ts";
 import { llaveDe, sembrarElSistema } from "./sistema.ts";
 import { equipo, LLAVE, sembrarTalento } from "./talento.ts";
 
@@ -172,6 +173,19 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
       ).rows[0]?.ok;
       assert.isFalse(abierto);
       assert.equal(await decidir(crypto.randomUUID(), pedido.id, true, "solo_cifras"), "CV052");
+    });
+  });
+
+  it("RF-NEG-15 y RF-NEG-12: con la app de códigos en espera no se acepta un pedido (CV361), y rechazarlo sí se puede", async () => {
+    await conTransaccion(async () => {
+      const { admin, pedido } = await escena();
+      await ponerEnEspera(db, admin.cuenta);
+      await abrir(admin, "talento");
+      assert.strictEqual(
+        await decidir(crypto.randomUUID(), pedido.id, true, "solo_cifras"),
+        "CV361",
+      );
+      assert.isNull(await decidir(crypto.randomUUID(), pedido.id, false, null));
     });
   });
 

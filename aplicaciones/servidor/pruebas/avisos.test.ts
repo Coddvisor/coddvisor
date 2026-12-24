@@ -686,7 +686,7 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
     for (let i = 1; i < (limite?.intentos ?? 0); i++) expect((await dar(malo)).status).toBe(400);
     const ultimo = await dar(malo);
     expect(ultimo.status).toBe(429);
-    expect((await problema(ultimo)).clave).toBe("identidad.errores.demasiados_codigos");
+    expect((await problema(ultimo)).clave).toBe("identidad.errores.sesion_cerrada_por_codigos");
     // La sesión que los mandó queda cerrada (RF-NEG-15): ya ni el bueno se le recibe.
     expect((await dar(bueno)).status).toBe(401);
     // Y desde otra sesión de la misma persona, la app sigue bloqueada.
@@ -697,6 +697,7 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
       body: JSON.stringify({ codigo: bueno }),
     });
     expect(desdeOtra.status).toBe(429);
+    expect((await problema(desdeOtra)).clave).toBe("identidad.errores.demasiados_codigos");
   });
 
   it("RF-TAL-03: el equipo ve el sueldo con los decimales de su moneda, aunque se escribiera sin ellos", async () => {

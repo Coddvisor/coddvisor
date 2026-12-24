@@ -3209,7 +3209,7 @@ end
 $function$
 ;
 
--- Los sellos de las tablas de la app de códigos (BD-09), sin quién: la persona está en su columna, que se vacía pasados los años de identidad.anos_de_la_app_quitada.
+-- Los sellos de las tablas de la app de códigos (BD-09), sin quién: la persona está en su columna, la única que habrá que vaciar pasados los años de identidad.anos_de_la_app_quitada. Vaciarla llega con la solicitud 7 de «Estrenar el segundo paso» (T62); hoy no se puede.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.sellar_la_app()
  RETURNS trigger
