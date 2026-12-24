@@ -60,7 +60,16 @@ import {
   Toque,
 } from "../contratos/postulacion.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
-import { ConId, crearContextos, cuerpo, type EnContexto, fecha, json, problema } from "./comun.ts";
+import {
+  AVISOS_POR_VEZ,
+  ConId,
+  crearContextos,
+  cuerpo,
+  type EnContexto,
+  fecha,
+  json,
+  problema,
+} from "./comun.ts";
 import { conOtraClave, type Fallo, respuesta } from "./problema.ts";
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo } from "./puertas.ts";
 
@@ -602,11 +611,11 @@ interface JsonDelSeguimiento {
 }
 
 /**
- * A qué aviso lleva el menú (RF-TAL-49). Los 200 publicados más recientemente,
- * que son los que la base cuenta por vez, solo de los locales donde la cuenta
- * revisa hoy (RF-TAL-18). También los que volvieron a revisión: alguien puede
- * seguir esperando. Uno que el equipo no dejó publicar va después de los demás
- * con las mismas personas esperando.
+ * A qué aviso lleva el menú (RF-TAL-49). Los publicados más recientemente, solo
+ * de los locales donde la cuenta revisa hoy (RF-TAL-18). También los que
+ * volvieron a revisión: alguien puede seguir esperando. Con las mismas personas
+ * esperando, uno que no está publicado, pausado ni cerrado va después: el equipo
+ * pudo retirarlo, y su lista estaría vacía aunque el negocio lo guarde otra vez.
  */
 const POSTULANTES_DEL_MENU = `
   with recientes as materialized (
@@ -615,11 +624,12 @@ const POSTULANTES_DEL_MENU = `
      where a.estado = 'activo' and a.publicado_en is not null
        and a.establecimiento_id in (select identidad.locales_con_permiso('talento.revisar_postulantes'))
      order by a.publicado_en desc, a.id desc
-     limit 200)
+     limit $1)
   select r.*, coalesce(e.esperan_respuesta, 0) as esperan_respuesta
     from recientes r
     left join empleo.lo_que_espera_al_negocio(array(select x.id from recientes x)) e on e.aviso_id = r.id
-   order by esperan_respuesta desc, r.situacion = 'rechazado', r.publicado_en desc, r.id desc`;
+   order by esperan_respuesta desc, r.situacion not in ('publicado', 'pausado', 'cerrado'),
+            r.publicado_en desc, r.id desc`;
 
 const iso = (v: Date | string): string => new Date(v).toISOString();
 
@@ -911,7 +921,7 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
 
   app.openapi(rutaPostulantes, async (c) => {
     const r = await conNegocio(c.req.raw.headers, (tx) =>
-      tx.consultar<FilaDelMenu>(POSTULANTES_DEL_MENU),
+      tx.consultar<FilaDelMenu>(POSTULANTES_DEL_MENU, [AVISOS_POR_VEZ]),
     );
     if (es(r)) return fallar(r.fallo, DE_REVISAR);
     return c.json(

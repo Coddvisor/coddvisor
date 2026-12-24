@@ -59,7 +59,16 @@ import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
 import type { ParteDeLosTerminos } from "../contratos/terminos.ts";
 import { AnotarVisita } from "../contratos/visita.ts";
 import { cabeceraDeAviso, cabeceraDeLoQueNoEsta } from "./cabecera.ts";
-import { ConId, crearContextos, cuerpo, fecha, json, problema, SIN_SESION } from "./comun.ts";
+import {
+  AVISOS_POR_VEZ,
+  ConId,
+  crearContextos,
+  cuerpo,
+  fecha,
+  json,
+  problema,
+  SIN_SESION,
+} from "./comun.ts";
 import type { FrenoPorIp } from "./freno.ts";
 import {
   conOtraClave,
@@ -1030,9 +1039,10 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   app.openapi(rutaMisAvisos, async (c) => {
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
       const filas = await tx.consultar<FilaDeAviso>(
-        `${SELECT_AVISO} order by a.creado_en desc, a.id desc limit 200`,
+        `${SELECT_AVISO} order by a.creado_en desc, a.id desc limit $1`,
+        [AVISOS_POR_VEZ],
       );
-      // Solo los avisos de esta respuesta: la base cuenta hasta 200 por vez (RF-TAL-39).
+      // Solo los avisos de esta respuesta (RF-TAL-39).
       const esperas = await tx.consultar<FilaDeEspera>(
         "select * from empleo.lo_que_espera_al_negocio($1::uuid[])",
         [filas.map((f) => f.id)],

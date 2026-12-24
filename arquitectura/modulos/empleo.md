@@ -309,9 +309,9 @@ lecturas ni anotan vistas:
 - `GET /api/talento/negocio/postulantes` da los avisos de los locales donde la
   cuenta revisa hoy, hasta los 200 publicados más recientemente. El primero es a
   donde lleva «Postulantes» del menú: el que más personas tiene esperando y, si
-  empatan, el publicado más recientemente. Uno que el equipo no dejó publicar va
-  después de los demás con las mismas personas esperando. A quien no revisa, la
-  lista vacía.
+  empatan, el publicado más recientemente. En un empate, uno que hoy no está
+  publicado, pausado ni cerrado va después: el equipo pudo retirarlo. A quien no
+  revisa, la lista vacía.
 
 Negocio: `GET` y `POST /api/negocio/identificador` (R29): dice si la dueña
 principal todavía puede corregir su RUC, y lo corrige diciendo cuál vio

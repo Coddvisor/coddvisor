@@ -283,6 +283,10 @@ export type PostulacionEnLista = z.infer<typeof PostulacionEnLista>;
 export const PostulacionesDelAviso = z
   .object({
     postulaciones: z.array(PostulacionEnLista),
+    /**
+     * El cursor de la página que sigue, si esta vino llena: esa puede venir vacía.
+     * En una etapa, si queda alguien lo dice cuantas (PostulacionesPorEtapa).
+     */
     siguiente: z.uuid().nullable(),
   })
   .openapi("PostulacionesDelAviso");

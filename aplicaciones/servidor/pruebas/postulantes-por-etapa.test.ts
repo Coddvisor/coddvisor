@@ -316,15 +316,16 @@ describe("RF-TAL-12 y RF-TAL-49: responder desde la lista, con lo que dice el se
     const aviso = await avisoVisible(e, g);
     const deAyer = await postulada(e, await personaConPerfil(e), aviso);
     const deHoy = await postulada(e, await personaConPerfil(e), aviso);
-    // La abrió ayer: lo anotado no se cambia, así que se anota directamente con esa fecha.
+    // La abrió otro día: lo anotado no se cambia, así que se anota directamente con esa fecha. Dos días antes
+    // en la hora de la base es otro día también en la del local.
     await e.dueno(
       `insert into control.postulacion_vista (id, negocio_id, postulacion_id, membresia_id, leido_en, fecha_local, usa_cupo, puerta)
-       select gen_random_uuid(), $1, $2, m.id, now() - interval '1 day', current_date - 2, true, 'leer_postulaciones'
+       select gen_random_uuid(), $1, $2, m.id, now() - interval '2 days', current_date - 2, true, 'leer_postulaciones'
          from identidad.membresia m where m.tenant_id = $1 and m.cuenta_id = $3`,
       [g.negocioId, deAyer, g.cuenta],
     );
     await e.dueno(
-      "update empleo.postulacion set vista_primera_en = now() - interval '1 day' where id = $1",
+      "update empleo.postulacion set vista_primera_en = now() - interval '2 days' where id = $1",
       [deAyer],
     );
     await abrir(g, deHoy);

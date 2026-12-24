@@ -126,6 +126,37 @@ describe("RF-TAL-49: a qué aviso lleva «Postulantes» del menú", () => {
     expect(await orden(otro)).toEqual([]);
   });
 
+  it("RF-TAL-49: el que retiró el equipo sigue al final aunque el negocio lo guarde otra vez", async () => {
+    const g = await negocio(e);
+    const abierto = await avisoVisible(e, g);
+    const retirado = await avisoVisible(e, g);
+    await postulada(e, await personaConPerfil(e), retirado);
+    expect((await retirarAviso(e, retirado)).status).toBe(200);
+    const { version } = (await (await g.n.pedir(`/api/talento/avisos/${retirado}`)).json()) as {
+      version: number;
+    };
+    const guardado = await g.n.pedir(`/api/talento/avisos/${retirado}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        opId: crypto.randomUUID(),
+        version,
+        establecimientoId: g.localId,
+        oficio: "cocina",
+        puesto: "Ayudante de cocina",
+        tareas: "Picar y lavar.",
+        pideExperiencia: false,
+        opciones: [
+          { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+        ],
+      }),
+    });
+    expect(guardado.status, await guardado.clone().text()).toBe(200);
+    expect((await delMenu(g)).map((a) => [a.id, a.situacion])).toEqual([
+      [abierto, "publicado"],
+      [retirado, "borrador"],
+    ]);
+  });
+
   it("RF-TAL-49 y RF-TAL-18: quien revisa en un solo local recibe solo sus avisos, aunque en otro esperen más; quien no revisa, ninguno; sin negocio, 404", async () => {
     const g = await negocio(e);
     await conPlan(e, g);
