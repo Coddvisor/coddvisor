@@ -194,9 +194,10 @@ las tareas que se nombran.
     muestra la web real, cerrada.
   - **El ensayo cerrado, sin constancia de que haya empezado.** No hay ninguna
     nota suya en el repositorio, y la comprobación que va antes de invitar a
-    nadie (T49 de R9) sigue pendiente. Desde el 23-dic-2026, con el padrón cargado, el equipo ya
-    puede hacer su primer tiempo, con sus propias cuentas
-    (`../../propuestas/talento-ensayo-de-salida.md`, «Cuándo se hace»).
+    nadie (T49 de R9) sigue pendiente. Desde el 23-dic-2026, con el padrón
+    cargado, el equipo ya puede hacer su primer tiempo, con sus propias
+    cuentas (`../../propuestas/talento-ensayo-de-salida.md`, «Cuándo se
+    hace»).
   - **El motivo de la pausa ya no pesa igual.** A R9 le quedan 2 de sus 50
     tareas, T46 y T49: son comprobaciones en la base real que corre un
     administrador, no trabajo de las sesiones.
