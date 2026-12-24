@@ -44,6 +44,13 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la usa corregir el identificador, que solo existe en la base pública",
   "identidad.cambiar_identificador_tributario":
     "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
+  // Las tres de 20270119082500_entrada_sin_codigo.sql (R50 de Talento, RF-TAL-06).
+  "control.entrada_sin_codigo":
+    "qué partes del panel de Talento se abren sin el código de la app: una regla de Talento, y por ahora; en la base del ERP el código se pide siempre",
+  "identidad.partes_de_la_entrada":
+    "en la base pública lee control.entrada_sin_codigo; en la del ERP no devuelve ninguna parte",
+  "identidad.mis_partes_sin_codigo":
+    "en la base pública lee control.entrada_sin_codigo; en la del ERP no devuelve ninguna parte",
 };
 
 /**

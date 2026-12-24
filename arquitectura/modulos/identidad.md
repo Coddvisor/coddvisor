@@ -64,7 +64,8 @@ De `identidad`:
 | `control.sesion` | `control` | Las sesiones, con el token guardado resumido, su vencimiento y su cierre |
 | `control.verificacion` | `control` | Verificaciones de un solo uso y con vencimiento: el identificador resumido y el valor en claro. La entrada web ya no la usa: empezar a entrar no escribe en la base (R32; vea «Lo que se decidió al construir R1»). Quedan las filas de antes, y la función que la use después dice cuándo deja de guardar lo suyo |
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
-| `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y exige segundo paso. Se llama así para no confundirla con un integrante de un negocio |
+| `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y entra con el código de su app, salvo a lo que diga `control.entrada_sin_codigo`. Se llama así para no confundirla con un integrante de un negocio |
+| `control.entrada_sin_codigo` | `control` | Qué partes del panel de Talento se abren entrando con Google, sin el código, por cuántas horas y desde cuándo hasta cuándo (R50 de Talento). Solo en la base pública. La aplicación no la lee ni la escribe |
 | `identidad.rol`, `identidad.permiso`, `identidad.permiso_de_rol` | `catalogo` | Los cuatro roles de fábrica y sus permisos, con los dos de Talento (RF-NEG-05). El código pregunta por el permiso, nunca por el rol |
 | `identidad.membresia` | `custodia` | La cuenta en un negocio. Su ciclo de vida (invitada, activa, suspendida, de baja) va en `situacion`. Un índice único parcial impide dos dueños principales, y un disparador diferido impide cero (RF-NEG-04) |
 | `identidad.asignacion` | `custodia` | Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia para que la aplicación no se dé a sí misma el rol de dueño: la escriben solo las puertas de identidad |
@@ -319,13 +320,15 @@ los siembra `empleo`, con su propia migración, y identidad deja de nombrarlos.
 ## El segundo paso del equipo de Coddvisor (R2, 7-dic-2026)
 
 El equipo (`control.equipo_coddvisor`) entra con Google y además con un
-código de una app de códigos (TOTP, RFC 6238), obligatorio. Rutas:
+código de una app de códigos (TOTP, RFC 6238). Desde R50 de Talento, revisar
+avisos y ver las cifras se abre solo con Google por un tiempo («Qué se abre
+sin el código», abajo); lo demás lo pide siempre. Rutas:
 `GET /api/equipo/segundo-paso` (si tiene app), `POST
 /api/equipo/segundo-paso/app` (anota una app nueva y devuelve la dirección
 otpauth) y `POST /api/equipo/segundo-paso` (da el código). El secreto se
 guarda cifrado con `SEGUNDO_PASO_LLAVE`; una app ya confirmada no se cambia
-desde la aplicación. `portero.abrir_equipo` abre a la persona solo si dio el
-código en esta sesión y no venció. Correo y clave para personas y negocios
+desde la aplicación. Con el código dado en esta sesión y sin vencer,
+`portero.abrir_equipo` abre todas las partes del panel. Correo y clave para personas y negocios
 llegan en una rebanada propia después de R7 (decisión de la fundadora del
 7-dic-2026).
 
@@ -335,6 +338,32 @@ equipo (`intentos_del_segundo_paso`, de 3 a 10, de fábrica 5;
 `minutos_de_bloqueo`, de 1 a 1440, de fábrica 15). Mientras dura, la ruta
 responde 429 con `identidad.errores.demasiados_codigos`, aunque el código sea
 bueno. Un código correcto vuelve a cero la cuenta de intentos.
+
+**Qué se abre sin el código** (R50 de Talento, 23-dic-2026; cambia la decisión
+D4). El portero firma, con la persona y la transacción, qué partes del panel
+abrió (`nucleo.firmar_partes_del_equipo`): todas con el código; sin él, solo las
+que diga `identidad.partes_de_la_entrada`. `identidad.equipo_puede(parte)` pide
+las dos cosas: que el rol tenga la parte y que esté abierta. Sin firma, o
+cambiada a mano, no hay ninguna.
+
+- **En la base pública,** esa función lee `control.entrada_sin_codigo` y la hora
+  en que nació la sesión (`control.sesion.creado_en`, que pone la base). Hoy
+  tiene dos filas: `cola` y `cifras` de Talento, por 12 horas. Usar la sesión no
+  las alarga; entrar otra vez con Google crea una sesión nueva.
+- **En la base del ERP** no devuelve ninguna: el código se pide siempre. Son tres
+  líneas de `DERIVA_PERMITIDA` (`paquetes/base/deriva.ts`).
+- **Lo que siempre pide el código:** `quienes`, `accesos`, `mensajes` (abrir y
+  marcar lo que alguien le escribió a Coddvisor, con su nombre y su correo) y
+  toda parte nueva. La tabla no acepta otra parte que `cola`, `cifras` o
+  `negocios`, otro sistema que Talento ni más de 24 horas.
+- **Una función nueva del equipo** pregunta su parte. El verificador frena la que
+  mira a la persona sin preguntarla, y la que pide una parte que se abre sin el
+  código y no está en `ABRE_SIN_EL_CODIGO`, con su porqué.
+- **Qué ofrecer en la página:** `identidad.mis_partes_sin_codigo()`.
+- **«Quién ve el panel»** dice la última vez de cada persona: lo más reciente
+  entre su último código y su última entrada a Talento desde que tiene el rol.
+- **Se cierra** poniéndole fin a las dos filas, en una migración. Talento no se
+  abre al público con la regla puesta (RF-TAL-33).
 
 ## Integrantes (R6, 8-dic-2026)
 

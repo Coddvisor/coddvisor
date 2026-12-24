@@ -19,6 +19,7 @@ import {
   enEquipo,
   enNegocio,
   equipo,
+  equipoSinAbrir,
   LLAVE,
   negocioNuevo,
   postulacionCon,
@@ -174,14 +175,13 @@ describe("RF-TAL-24: quién recibe las cifras", () => {
     assert.equal(await contar(), antes);
   });
 
-  it("RF-TAL-24: una cuenta que no es del equipo, o una del equipo sin su segundo paso, no las recibe (CV052)", async () => {
+  it("RF-TAL-24: una cuenta que no es del equipo, o una del equipo sin el código y con una entrada vieja, no las recibe (CV052); recién entrada, sí", async () => {
     const hoy = await hoyMenos(0);
     const pedirSin = async (abrir?: Equipo): Promise<string | null> => {
       await db.exec("begin");
       try {
         await comoRol(db, "coddvisor_app");
         if (abrir) {
-          // El portero abre a la persona aunque no haya dado su segundo paso: la puerta la frena.
           await db.query("select portero.abrir_equipo($1, $2, $3)", [
             LLAVE,
             abrir.cuenta,
@@ -199,9 +199,10 @@ describe("RF-TAL-24: quién recibe las cifras", () => {
     };
     assert.equal(await pedirSin(), "CV052", "sin nadie del equipo abierto");
     assert.equal(
-      await pedirSin(await equipo(db, "solo_cifras", false)),
+      await pedirSin(await equipoSinAbrir(db, "solo_cifras")),
       "CV052",
-      "sin su segundo paso",
+      "sin el código, 13 horas después de entrar",
     );
+    assert.isNull(await pedirSin(await equipo(db, "solo_cifras", false)), "recién entrada");
   });
 });

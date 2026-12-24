@@ -6,7 +6,8 @@
 // Además de /api, atiende rutas que solo existen aquí: dos para que la prueba
 // maneje al Google falso, /__prueba/codigo (el código de un solo uso de un
 // perfil) y /__prueba/google-caido (Google deja de responder), y
-// /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor,
+// /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor (y, si
+// se le pide, deja su entrada como de hace unas horas),
 // /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan, y
 // /__prueba/ruc y /__prueba/ruc-caida, que cambian lo que responde la consulta
 // falsa del RUC, y /__prueba/razones-sociales, que hace la carga del día: lo
@@ -97,7 +98,11 @@ app.post("/__prueba/google-caido", async (c) => {
   return c.json({ caido: google.caido });
 });
 app.post("/__prueba/equipo", async (c) => {
-  const { correo, rol = "revisor" } = (await c.req.json()) as { correo: string; rol?: string };
+  const {
+    correo,
+    rol = "revisor",
+    horas = 0,
+  } = (await c.req.json()) as { correo: string; rol?: string; horas?: number };
   // Solo las personas inventadas de la prueba, y como dueño de la base de prueba.
   if (!PERSONAS_DE_PRUEBA.some((p) => p.correo === correo)) return c.json({}, 400);
   await pg.exec("reset role");
@@ -106,6 +111,16 @@ app.post("/__prueba/equipo", async (c) => {
       "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) select nucleo.uuid_nuevo(), id, $2, now() - interval '1 minute', 'talento', 'piso' from control.cuenta where correo = $1",
       [correo, rol],
     );
+    // Con horas, sus sesiones quedan como nacidas hace tanto: una entrada reciente con Google abre
+    // la revisión sin el código (RF-TAL-06). La hora la ponen los sellos de la base: se apagan un momento.
+    if (horas > 0) {
+      await pg.exec("alter table control.sesion disable trigger sello");
+      await pg.query(
+        "update control.sesion s set creado_en = now() - make_interval(hours => $2) from control.cuenta c where c.id = s.cuenta_id and c.correo = $1",
+        [correo, horas],
+      );
+      await pg.exec("alter table control.sesion enable trigger sello");
+    }
   } finally {
     await pg.exec("set role coddvisor_autenticacion");
   }
