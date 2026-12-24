@@ -614,29 +614,6 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   8-dic-2026: antes, solo `leer_postulaciones` la frenaba y la lista no la
   marcaba.)
 
-## Quienes postulan, por etapa (R41, 23-dic-2026)
-
-- **La etapa se calcula en un solo lugar**, `empleo.etapa_de_postulacion`, por
-  cómo se lee hoy la postulación y su última entrevista: `nuevos`,
-  `me_interesan`, `entrevista`, `para_la_proxima`, `esta_vez_no` o `cerradas`
-  (RF-TAL-49). No se guarda: un aviso vence sin que nada escriba. Una situación
-  que no conoce falla, en vez de esconder a alguien.
-- **Dos puertas la entregan**, con las mismas filas y las mismas reglas
-  (`empleo.postulaciones_con_etapa`): `postulantes_por_etapa` da las primeras de
-  cada etapa y cuántas son; `postulaciones_del_aviso`, la lista, toda o de una
-  etapa, por páginas. Ninguna gasta lecturas ni anota vistas.
-- **De la persona dicen solo el nombre, y solo si el negocio ya la abrió** por
-  `leer_postulaciones` (RF-TAL-10). Hasta R41 la lista no decía ninguno.
-- **La última entrevista es la vigente, si hay una**; si no, la que se propuso
-  más tarde (`empleo.ultima_entrevista`).
-- **`seguimiento_de_postulacion` trae con qué se responde** (los toques y los
-  motivos) si ya se abrió, para responder desde la lista otro día sin gastar
-  otra lectura.
-- Medido en PostgreSQL 17 con 10,000 postulaciones en un aviso y un millón en la
-  tabla, con y sin entrevistas: una página, bajo 50 ms; todas las etapas con sus
-  cantidades, de 160 a 280 ms. Casi todo es preguntar por cada una si el negocio
-  la ve (`empleo.la_ve_el_negocio`). No se copió esa regla para ganar tiempo.
-
 ## Las puertas, con dueño de su área (R10, 9-dic-2026)
 
 - **Su dueño es `coddvisor_puertas_empleo`** (BD-14). Hasta R10 las 41
@@ -648,10 +625,9 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   migración que la crea.
 - **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
   pruebas: las tablas de `control`, que no tienen seguridad por fila.
-- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las doce puertas
+- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las once puertas
   que leen lo de la persona como negocio (`leer_postulaciones`,
-  `postulaciones_del_aviso`, `postulantes_por_etapa` (R41), `lo_que_espera_al_negocio` (R30),
-  `celular_de_postulacion`, `responder`,
+  `postulaciones_del_aviso`, `lo_que_espera_al_negocio` (R30), `celular_de_postulacion`, `responder`,
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
   `proponer_entrevista`, `cancelar_entrevista_del_negocio`,
   `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
@@ -708,9 +684,8 @@ solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
   que pase: su plazo, el del aviso o el de corregir), lo de la persona
   (`mis_postulaciones` y `mi_postulacion`, con `situacion_a_la_vista` y
   `corregir_hasta`) y lo del negocio (`leer_postulaciones`,
-  `postulaciones_del_aviso`, `postulantes_por_etapa` y
-  `seguimiento_de_postulacion`, con `situacion_a_la_vista`; lo terminado no
-  ofrece pasos). Lee con la hora de
+  `postulaciones_del_aviso` y `seguimiento_de_postulacion`, con
+  `situacion_a_la_vista`; lo terminado no ofrece pasos). Lee con la hora de
   la transacción; una puerta que decide después de esperar una fila le pasa
   la hora de después de la espera (`p_ahora`, `clock_timestamp()`):
   `responder` lo hace, para no escribirle a quien ya leyó «terminó su plazo».
