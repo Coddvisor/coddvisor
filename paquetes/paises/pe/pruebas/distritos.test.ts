@@ -22,6 +22,7 @@ describe("RF-TAL-32: la lista oficial de distritos del Perú", () => {
     assert.deepEqual(codigos, [...new Set(codigos)].sort());
     // Los del directorio del 03/12/2026. Si una lista nueva trae otra cantidad, la solicitud lo dice.
     assert.lengthOf(codigos, 1893);
+    assert.strictEqual(LISTA_DE_DISTRITOS.cuantos, 1893);
   });
 
   it("RF-TAL-32: ningún nombre trae las notas al pie, los espacios ni las mayúsculas de más de la fuente", () => {
@@ -111,9 +112,12 @@ describe("RF-TAL-32 y RF-TAL-02: la lista en la base", () => {
   });
 
   it("RF-TAL-32: lo que sale de la lista queda inactivo, nunca borrado, y vuelve si la lista lo trae otra vez", async () => {
-    const ejecutar = (q: string, v: readonly unknown[]) => db.query(q, [...v]);
     const [primero, ...resto] = DISTRITOS;
-    await sembrarDistritos(ejecutar, { ...LISTA_DE_DISTRITOS, distritos: resto });
+    await sembrarDistritos(ejecutar, {
+      ...LISTA_DE_DISTRITOS,
+      cuantos: resto.length,
+      distritos: resto,
+    });
     const estado = () =>
       uno<{ estado: string }>(
         "select estado from nucleo.division_territorial where pais_codigo = $1 and codigo = $2",
@@ -139,5 +143,58 @@ describe("RF-TAL-32 y RF-TAL-02: la lista en la base", () => {
       ).estado,
       "activo",
     );
+  });
+
+  // Lo que sigue lo halló la revisión de la base (T19): cada caso dejaba mal la lista o frenaba la publicación.
+  const conNombres = (cambios: Readonly<Record<string, string>>) => ({
+    ...LISTA_DE_DISTRITOS,
+    distritos: DISTRITOS.map((d) => ({ ...d, nombre: cambios[d.codigo] ?? d.nombre })),
+  });
+  const vista = async (codigo: string) =>
+    (
+      await uno<{ v: string }>(
+        "select nombre_a_la_vista as v from nucleo.division_territorial where pais_codigo = $1 and codigo = $2",
+        [PAIS, codigo],
+      )
+    ).v;
+  const ejecutar = (q: string, v: readonly unknown[]) => db.query(q, [...v]);
+
+  it("RF-TAL-32: una lista nueva que mueve un nombre de un código a otro se siembra igual", async () => {
+    // 150121 es Pueblo Libre y 150122, Miraflores: los dos de Lima.
+    await sembrarDistritos(
+      ejecutar,
+      conNombres({ "150121": "Miraflores", "150122": "Pueblo Libre" }),
+    );
+    assert.strictEqual(await vista("150121"), "Miraflores, Lima");
+    assert.strictEqual(await vista("150122"), "Pueblo Libre, Lima");
+    await sembrar();
+    await sembrarDistritos(
+      ejecutar,
+      conNombres({ "150121": "Miraflores", "150122": "Nombre Nuevo" }),
+    );
+    assert.strictEqual(await vista("150122"), "Nombre Nuevo, Lima");
+    await sembrar();
+    assert.strictEqual((await cuenta("activo")).n, DISTRITOS.length);
+  });
+
+  it("RF-TAL-32: una lista vacía o cortada se niega y no desactiva nada", async () => {
+    for (const distritos of [[], DISTRITOS.slice(0, 900)]) {
+      let dijo = "";
+      await sembrarDistritos(ejecutar, { ...LISTA_DE_DISTRITOS, distritos }).catch((e: Error) => {
+        dijo = e.message;
+      });
+      assert.match(dijo, /dice traer 1893 distritos y trae/);
+      assert.strictEqual((await cuenta("activo")).n, DISTRITOS.length);
+    }
+  });
+
+  it("BD-18: un distrito que una migración dejó «eliminado» no vuelve con la siembra", async () => {
+    await db.query(
+      "update nucleo.division_territorial set estado = 'eliminado' where pais_codigo = $1 and codigo = '150121'",
+      [PAIS],
+    );
+    await sembrar();
+    assert.strictEqual((await cuenta("eliminado")).n, 1);
+    assert.strictEqual((await cuenta("activo")).n, DISTRITOS.length - 1);
   });
 });

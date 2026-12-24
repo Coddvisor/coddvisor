@@ -7,6 +7,7 @@ export {
   type DistritoDeLaLista,
   LISTA_DE_DISTRITOS,
   type ListaDeDistritosDelPais,
+  sembrarDistritos,
 } from "./distritos.ts";
 export type { EstadoEnPadron, LineaDelPadron, RucEnPadron } from "./padron.ts";
 export {

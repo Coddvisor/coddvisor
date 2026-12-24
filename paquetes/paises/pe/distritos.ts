@@ -5,9 +5,12 @@
 //   Promete: después de sembrar, los distritos activos del Perú son los de la
 //     lista, cada uno con su provincia a la vista y sus nombres conocidos. Lo
 //     que ya no está en ella queda inactivo, nunca borrado: los locales que lo
-//     tienen lo conservan. Repetirla no cambia ninguna fila.
+//     tienen lo conservan. Repetirla no cambia ninguna fila. Una lista que no
+//     trae los que dice traer se niega entera: cortada por error, apagaría los
+//     demás distritos sin que nadie lo note.
 //   Asume: la lista manda. Para retirar o corregir un distrito se cambia la
-//     lista, no la base: la siembra corre en cada despliegue.
+//     lista, no la base: la siembra corre en cada despliegue. Lo único que
+//     respeta es lo que una migración dejó «eliminado».
 import lista from "./distritos.json" with { type: "json" };
 
 export interface DistritoDeLaLista {
@@ -23,6 +26,8 @@ export interface ListaDeDistritosDelPais {
   readonly fuente: string;
   /** La fecha que dice la fuente, no la de la descarga. */
   readonly fecha: string;
+  /** Cuántos distritos trae. Va escrito aparte a propósito: si no cuadra, la lista llegó cortada. */
+  readonly cuantos: number;
   readonly distritos: readonly DistritoDeLaLista[];
   /** Cómo llama la gente a un lugar sin que sea su nombre oficial: «Gamarra» para La Victoria. */
   readonly nombresConocidos: readonly { readonly codigo: string; readonly nombre: string }[];
@@ -41,10 +46,15 @@ export async function sembrarDistritos(
     pais,
     fuente,
     fecha,
+    cuantos,
     distritos,
     nombresConocidos,
   }: ListaDeDistritosDelPais = LISTA_DE_DISTRITOS,
 ): Promise<void> {
+  if (distritos.length === 0 || distritos.length !== cuantos)
+    throw new Error(
+      `La lista de distritos de ${pais} dice traer ${cuantos} distritos y trae ${distritos.length}: no se sembró ninguno.`,
+    );
   const otros = new Map<string, string[]>();
   for (const { codigo, nombre } of nombresConocidos)
     otros.set(codigo, [...(otros.get(codigo) ?? []), nombre]);
@@ -56,12 +66,15 @@ export async function sembrarDistritos(
       otros: otros.get(d.codigo) ?? [],
     })),
   );
-  // Primero lo que sale: así su nombre a la vista queda libre para el que lo toma.
+  // Primero se desactiva lo que sale y lo que cambia de nombre: así cada nombre a
+  // la vista queda libre para quien lo toma, también si dos se lo intercambian.
+  // Lo que solo cambió de nombre vuelve a quedar activo en la segunda sentencia.
   // Va como texto y la base lo lee como JSON, igual que los medios de cobro.
   await ejecutar(
     `update nucleo.division_territorial d set estado = 'inactivo'
       where d.pais_codigo = $1 and d.estado = 'activo'
-        and d.codigo not in (select x.codigo from jsonb_to_recordset($2::text::jsonb) as x(codigo text))`,
+        and not exists (select 1 from jsonb_to_recordset($2::text::jsonb) as x(codigo text, vista text)
+                         where x.codigo = d.codigo and lower(x.vista) = lower(d.nombre_a_la_vista))`,
     [pais, filas],
   );
   await ejecutar(
@@ -73,7 +86,8 @@ export async function sembrarDistritos(
        set nombre = excluded.nombre, nombre_a_la_vista = excluded.nombre_a_la_vista,
            otros_nombres = excluded.otros_nombres, fuente = excluded.fuente,
            fecha_de_la_fuente = excluded.fecha_de_la_fuente, estado = 'activo'
-       where (d.nombre, d.nombre_a_la_vista, d.otros_nombres, d.fuente, d.fecha_de_la_fuente, d.estado)
+       where d.estado <> 'eliminado'
+         and (d.nombre, d.nombre_a_la_vista, d.otros_nombres, d.fuente, d.fecha_de_la_fuente, d.estado)
          is distinct from
          (excluded.nombre, excluded.nombre_a_la_vista, excluded.otros_nombres, excluded.fuente,
           excluded.fecha_de_la_fuente, 'activo')`,

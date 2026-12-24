@@ -1450,8 +1450,10 @@ nuevas del ERP que viven en su mismo esquema, como la caja, van solo en
 
 La siembra de cada país sigue la misma regla. En el Perú, `sembrarPeru`
 (`paquetes/paises/pe/semillas.ts`) siembra la base pública con lo común (la
-moneda y los parámetros legales) y con los medios de cobro de fábrica, que
-siguen ahí, como sus tablas, hasta el paso 11. `sembrarGestionPeru`
+moneda y los parámetros legales), con los medios de cobro de fábrica, que
+siguen ahí, como sus tablas, hasta el paso 11, y con la lista oficial de
+distritos, que manda sobre su catálogo: lo que sale de ella queda inactivo, y
+solo una migración lo deja eliminado (cambio del 23-dic-2026, R20 de Talento). `sembrarGestionPeru`
 (`semillas-de-gestion.ts`) siembra la del ERP con lo mismo y con lo que sume
 el ERP, que nunca llega a la base pública. Cada siembra es todo o nada, y
 repetirla no cambia nada (`paquetes/paises/pe/pruebas/semillas.test.ts` y

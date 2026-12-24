@@ -3,7 +3,8 @@
   "pais": "PE",
   "fuente": "INEI, Directorio Nacional de Municipalidades Provinciales y Distritales 2026",
   "fecha": "2026-12-03",
-  "direccion": "https://www.gob.pe/institucion/inei/informes-publicaciones/3908763-directorio-nacional-de-municipalidades-provinciales-y-distritales-mayo-2024",
+  "cuantos": 1893,
+  "direccion": "https://cdn.www.gob.pe/uploads/document/file/4147047/3908763-directorio-nacional-de-municipalidades-provinciales-y-distritales-diciembre-2026.xlsx",
   "corregidos": ["050512", "050513", "050621", "101006", "150135", "160508", "221006", "230110"],
   "nombresConocidos": [
     { "codigo": "040129", "nombre": "Avelino Cáceres" },
