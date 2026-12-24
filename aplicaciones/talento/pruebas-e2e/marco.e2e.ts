@@ -19,6 +19,7 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, type Perfil, perfilDe } from "./escenario.ts";
+import { yaCargo } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import { revisarReglasVisuales } from "./revisar.ts";
 
@@ -77,7 +78,7 @@ async function revisarElMenu(page: Page, caso: Caso, quien: string) {
   for (const ancho of ANCHOS) {
     await page.setViewportSize(ancho);
     await page.goto(caso.ruta);
-    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await yaCargo(page);
     const donde = `${quien} en ${caso.ruta}, a ${ancho.width}`;
     const menu = await elMenu(page, donde);
 
@@ -290,7 +291,7 @@ test("RF-TAL-19, EX-26: si la cuenta no responde, se ve el menú de la visita, c
   for (const ancho of ANCHOS) {
     await page.setViewportSize(ancho);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await yaCargo(page);
     const donde = `sin cuenta, a ${ancho.width}`;
     const lleva = await destinos(await elMenu(page, donde));
     expect(lleva, `${donde}: el menú de la visita`).toContain("/");
