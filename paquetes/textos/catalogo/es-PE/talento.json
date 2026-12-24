@@ -387,6 +387,8 @@
   "talento.equipo.cola_vacia": "No hay nada esperando su revisión.",
   "talento.equipo.que_espera": "Qué espera",
   "talento.equipo.mensaje.nombre": "Mensaje",
+  "talento.equipo.mensaje.pide_codigo": "Un mensaje dice quién lo escribió. Para abrirlo hace falta el código de su app.",
+  "talento.equipo.mensaje.abrir": "Abrir el mensaje",
   "talento.equipo.mensaje.lo_que_escribio": "Lo que escribió",
   "talento.equipo.mensaje.quien": "Quién escribió",
   "talento.equipo.mensaje.persona": "Nombre",

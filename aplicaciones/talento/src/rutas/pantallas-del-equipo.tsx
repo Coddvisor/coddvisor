@@ -109,6 +109,7 @@ const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
 };
 
 function SegundoPaso({
+  boton,
   direccion,
   pendiente,
   ocupado,
@@ -117,6 +118,8 @@ function SegundoPaso({
   alTerminar,
   refDelTitulo,
 }: {
+  /** Lo que abre el código: la revisión o el mensaje. */
+  boton: string;
   direccion: string | null;
   pendiente: boolean;
   ocupado: boolean;
@@ -161,20 +164,25 @@ function SegundoPaso({
           error={error ?? undefined}
         />
         <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado}>
-          {texto("talento.equipo.dar_codigo")}
+          {boton}
         </Boton>
       </Formulario>
     </Tarjeta>
   );
 }
 
-/** El panel: el segundo paso o la cola, según lo que `leer` diga de quien mira. */
+/**
+ * El panel: el segundo paso o la cola, según lo que `leer` diga de quien mira. Para un mensaje (RF-TAL-47) es
+ * solo el segundo paso: al darlo, su ruta se vuelve a leer y muestra el mensaje.
+ */
 export function Equipo({
   inicial,
   leer,
+  paraUnMensaje = false,
 }: {
   readonly inicial: Estado;
-  readonly leer: () => Promise<Estado>;
+  readonly leer?: () => Promise<Estado>;
+  readonly paraUnMensaje?: boolean;
 }) {
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>(inicial);
@@ -205,10 +213,18 @@ export function Equipo({
 
   return (
     <>
-      <Encabezado
-        titulo={texto("talento.equipo.titulo")}
-        bajada={estado.paso === "cola" ? texto("talento.equipo.bajada") : undefined}
-      />
+      {paraUnMensaje ? (
+        <Encabezado
+          titulo={texto("talento.equipo.mensaje.nombre")}
+          bajada={texto("talento.equipo.mensaje.pide_codigo")}
+          volver={{ texto: texto("talento.equipo.volver"), href: "/equipo" }}
+        />
+      ) : (
+        <Encabezado
+          titulo={texto("talento.equipo.titulo")}
+          bajada={estado.paso === "cola" ? texto("talento.equipo.bajada") : undefined}
+        />
+      )}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {estado.paso === "fuera" ? (
         <Vacio icono={<IconoEscudo />} titulo={texto("talento.equipo.no_es_del_equipo")} />
@@ -227,6 +243,9 @@ export function Equipo({
         <SegundoPaso
           // Con otra clave empieza de cero: el código y el error eran de la anterior.
           key={estado.direccion ?? ""}
+          boton={texto(
+            paraUnMensaje ? "talento.equipo.mensaje.abrir" : "talento.equipo.dar_codigo",
+          )}
           direccion={estado.direccion}
           pendiente={estado.pendiente}
           ocupado={ocupado}
@@ -235,7 +254,7 @@ export function Equipo({
           refDelTitulo={tituloDelPaso}
           alTerminar={async () => {
             setError(null);
-            setEstado(await leer());
+            if (leer) setEstado(await leer());
             await router.invalidate();
           }}
         />
@@ -342,9 +361,8 @@ export function MensajeDelEquipo({
       metodo: "POST",
     });
     setOcupado(false);
-    // Sin el segundo paso vigente, el panel vuelve a preguntar por el código.
-    if (!r.ok && r.clave === "talento.errores.panel_no_encontrado")
-      return router.navigate({ to: "/equipo" });
+    // Sin el segundo paso vigente, esta misma página vuelve a pedir el código.
+    if (!r.ok && r.clave === "talento.errores.panel_no_encontrado") return router.invalidate();
     const otra = !r.ok && r.clave === "talento.errores.mensaje_ya_respondido";
     if (!r.ok && !otra) return setError(texto(r.clave));
     setPreguntando(false);

@@ -19,6 +19,14 @@ const MensajeDelEquipo = lazyRouteComponent(
   "MensajeDelEquipo",
 );
 
+type SituacionDeLaApp = "sin_anotar" | "pendiente" | "activo";
+type PasoDeLaApp = Extract<Estado, { paso: "anotar" | "codigo" }>;
+
+const pasoDeLaApp = (situacion: SituacionDeLaApp): PasoDeLaApp =>
+  situacion === "sin_anotar"
+    ? { paso: "anotar" }
+    : { paso: "codigo", direccion: null, pendiente: situacion === "pendiente" };
+
 async function estadoDelEquipo(): Promise<Estado> {
   const cola = await pedir<Cola>("/api/equipo/talento/revisiones");
   if (cola.ok) return { paso: "cola", cola: cola.datos, cat: await catalogos() };
@@ -26,9 +34,7 @@ async function estadoDelEquipo(): Promise<Estado> {
   // cola responde que no existe (R13, decisión 6). El segundo paso dice si es del
   // equipo, y la cuenta, qué partes ve su rol.
   if (cola.estado !== 404) throw new Error(cola.clave);
-  const app = await pedir<{ situacion: "sin_anotar" | "pendiente" | "activo" }>(
-    "/api/equipo/segundo-paso",
-  );
+  const app = await pedir<{ situacion: SituacionDeLaApp }>("/api/equipo/segundo-paso");
   if (app.estado === 401) throw redirect({ to: "/entrar" });
   if (!app.ok) return { paso: "fuera" };
   // Es del equipo. Si su rol no ve la cola, el código no se la abre: se dice y no
@@ -36,9 +42,23 @@ async function estadoDelEquipo(): Promise<Estado> {
   const cuenta = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
   if (cuenta.ok && cuenta.datos.partesDelEquipo?.includes("cola") === false)
     return { paso: "sin_la_cola" };
-  return app.datos.situacion === "sin_anotar"
-    ? { paso: "anotar" }
-    : { paso: "codigo", direccion: null, pendiente: app.datos.situacion === "pendiente" };
+  return pasoDeLaApp(app.datos.situacion);
+}
+
+/**
+ * Lo que falta para abrir un mensaje que está en la cola: el código de la app. La cola se abre con una entrada
+ * reciente con Google, y un mensaje no, porque dice quién lo escribió (RF-TAL-06, R50). Nulo si no es eso: ya no
+ * está en la cola, o el rol no ve los mensajes y el código no se los abriría.
+ */
+async function loQueFaltaParaElMensaje(id: string): Promise<PasoDeLaApp | null> {
+  const [cola, app, cuenta] = await Promise.all([
+    pedir<Cola>("/api/equipo/talento/revisiones"),
+    pedir<{ situacion: SituacionDeLaApp }>("/api/equipo/segundo-paso"),
+    pedir<CuentaActual>("/api/cuenta", { sinCache: true }),
+  ]);
+  if (!cola.ok || !cola.datos.mensajes?.some((m) => m.id === id) || !app.ok) return null;
+  if (cuenta.ok && cuenta.datos.partesDelEquipo?.includes("mensajes") === false) return null;
+  return pasoDeLaApp(app.datos.situacion);
 }
 
 export const equipo = createRoute({
@@ -84,16 +104,20 @@ export const mensajeDelEquipo = createRoute({
   getParentRoute: () => raiz,
   path: "/equipo/mensaje/$id",
   staticData: { lado: "equipo", pestana: "revision", ancho: "angosta" },
-  loader: async ({ params }): Promise<{ mensaje: MensajeACoddvisor; cat: Catalogos }> => {
+  loader: async ({
+    params,
+  }): Promise<{ mensaje: MensajeACoddvisor; cat: Catalogos } | { falta: PasoDeLaApp }> => {
     const [r, cat] = await Promise.all([
       pedir<MensajeACoddvisor>(`/api/equipo/talento/mensajes/${params.id}`),
       catalogos(),
       MensajeDelEquipo.preload?.(),
     ]);
     if (!r.ok) {
-      // Sin el segundo paso vigente, o uno que ya se vació: la cola dice cuál es.
-      if (r.estado === 404) throw redirect({ to: "/equipo" });
-      throw new Error(r.clave);
+      if (r.estado !== 404) throw new Error(r.clave);
+      // Sin el segundo paso vigente se pide aquí mismo; uno que ya no está, o nadie del equipo, va a la cola.
+      const falta = await loQueFaltaParaElMensaje(params.id);
+      if (!falta) throw redirect({ to: "/equipo" });
+      return { falta };
     }
     return { mensaje: r.datos, cat };
   },
@@ -101,6 +125,8 @@ export const mensajeDelEquipo = createRoute({
   gcTime: 0,
   component: function PaginaDelMensaje() {
     const datos = mensajeDelEquipo.useLoaderData();
+    const { id } = mensajeDelEquipo.useParams();
+    if ("falta" in datos) return <Equipo key={id} inicial={datos.falta} paraUnMensaje />;
     return <MensajeDelEquipo key={datos.mensaje.id} {...datos} />;
   },
 });

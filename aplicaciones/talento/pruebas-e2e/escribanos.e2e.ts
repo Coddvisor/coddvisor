@@ -1,9 +1,17 @@
 // «Escríbanos» de punta a punta (RF-TAL-47, R39): en Mi cuenta se elige sobre qué, se escribe y se envía; quien
 // revisa del equipo lo ve en su cola, lo abre, responde por correo y lo marca. En el teléfono, y revisado también en
 // la computadora, en claro y en oscuro.
+import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { api, entrarComo, entrarComoEquipo, otraPagina, perfilDe } from "./escenario.ts";
+import {
+  alServidor,
+  api,
+  entrarComo,
+  entrarComoEquipo,
+  otraPagina,
+  perfilDe,
+} from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";
 import { revisar } from "./revisar.ts";
 
@@ -231,4 +239,47 @@ test("RF-TAL-47, RNF-SEG-01: si en otra pestaña entró otra persona, el mensaje
   await entrarComo(segunda, perfilDe(PERSONAS.escribeLaOtra));
   const [pedido] = await Promise.all([primera.waitForResponse(RUTA), enviar(primera)]);
   expect(pedido.status()).toBe(409);
+});
+
+test("RF-TAL-47, RF-TAL-06: quien del equipo ve la cola solo con Google da su código al abrir un mensaje, ahí mismo", async ({
+  page,
+  browser,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.escribeAlEquipoSinCodigo));
+  await sobreQue(page).selectOption("algo_sospechoso");
+  await mensaje(page).fill("Quiero saber qué guardan de mí.");
+  await enviar(page);
+  await expect(recibido(page, PERSONAS.escribeAlEquipoSinCodigo.correo)).toBeVisible();
+
+  const equipo = await otraPagina(browser);
+  await entrarComo(equipo, perfilDe(PERSONAS.equipoSinCodigo));
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoSinCodigo.correo });
+  await equipo.goto("/equipo");
+  const fila = equipo
+    .getByRole("table", { name: texto("talento.equipo.titulo") })
+    .getByRole("link", { name: texto("talento.escribanos.asuntos.algo_sospechoso") });
+  await fila.click();
+  const main = equipo.getByRole("main");
+  // Dice por qué lo pide, y lo que escribió no se ve todavía.
+  await expect(main.getByText(texto("talento.equipo.mensaje.pide_codigo"))).toBeVisible();
+  await expect(equipo).toHaveURL(/\/equipo\/mensaje\//);
+  await expect(main).not.toContainText("Quiero saber qué guardan de mí.");
+  await revisar(equipo, "un mensaje que pide preparar la app");
+  await equipo.getByRole("button", { name: texto("talento.equipo.anotar") }).click();
+  const codigo = equipo.getByRole("textbox", { name: texto("talento.equipo.codigo") });
+  await expect(codigo).toBeVisible();
+  await revisar(equipo, "un mensaje que pide el código");
+  const clave = await equipo
+    .getByText(texto("talento.equipo.clave"), { exact: true })
+    .locator("xpath=following-sibling::*[1]")
+    .textContent();
+  await codigo.fill(codigoDelPaso(deBase32((clave ?? "").trim()), pasoDe(Date.now())));
+  await equipo.getByRole("button", { name: texto("talento.equipo.mensaje.abrir") }).click();
+  // Con el código, el mensaje se abre en la misma página.
+  await expect(main).toContainText("Quiero saber qué guardan de mí.");
+  await expect(equipo).toHaveURL(/\/equipo\/mensaje\//);
+  await expect(codigo).toHaveCount(0);
+  // Uno que no está en la cola no pide nada: lleva a la cola, como antes.
+  await equipo.goto(`/equipo/mensaje/${crypto.randomUUID()}`);
+  await expect(equipo).toHaveURL(/\/equipo$/);
 });

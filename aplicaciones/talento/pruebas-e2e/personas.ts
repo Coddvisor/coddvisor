@@ -378,6 +378,12 @@ export const PERSONAS = {
   escribeYEntraOtra: { correo: "persona-con-otra-pestana@example.com", nombre: "Persona Primera" },
   escribeLaOtra: { correo: "persona-de-la-otra-pestana@example.com", nombre: "Persona Segunda" },
   equipoResponde: { correo: "equipo-que-responde@example.com", nombre: "Equipo de Prueba" },
+  // R39 y R50: a quien le escriben, y quien del equipo ve la cola solo con Google y abre el mensaje con su código.
+  escribeAlEquipoSinCodigo: {
+    correo: "persona-que-espera@example.com",
+    nombre: "Persona que Espera",
+  },
+  equipoSinCodigo: { correo: "equipo-abre-con-codigo@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-16: la dueña que se olvida, pierde la respuesta y vuelve a pedirlo (cuenta.e2e.ts).
   duenaQueSeOlvida: { correo: "duena-que-se-olvida@example.com", nombre: "Dueña de Prueba" },
   quienConfirmaOlvidar: { correo: "quien-confirma-olvidar@example.com", nombre: "Ana de Prueba" },
