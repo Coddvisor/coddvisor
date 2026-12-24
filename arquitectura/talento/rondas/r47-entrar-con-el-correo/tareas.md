@@ -65,9 +65,9 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 - [x] T13 Las carreras en PostgreSQL real: el mismo código dos veces, dos pedidos a la vez y el
   tope. Necesita: T10. Cumple: RF-TAL-55.
   Hecho cuando: cien vueltas de cada una dejan una sola sesión y no más códigos que el tope. (hecha por FA, 2026-12-24)
-- [ ] T14 La revisión adversaria de la base. Necesita: T4, T5, T11, T12, T13. Cumple:
+- [x] T14 La revisión adversaria de la base. Necesita: T4, T5, T11, T12, T13. Cumple:
   RF-TAL-55.
-  Hecho cuando: no queda un hallazgo sin su prueba.
+  Hecho cuando: no queda un hallazgo sin su prueba. (hecha por FA, 2026-12-24)
 
 ## Solicitud 3: el servidor
 
