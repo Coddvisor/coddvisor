@@ -53,6 +53,7 @@ import { enOrden } from "../cola-en-orden.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { dia, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
+import { recuperarElFoco } from "../pagina-abierta.ts";
 import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
 import { PrepararDeNuevo } from "../piezas/preparar-de-nuevo.tsx";
 
@@ -255,7 +256,9 @@ export function Equipo({
           alTerminar={async () => {
             setError(null);
             if (leer) setEstado(await leer());
-            await router.invalidate();
+            // Hasta que se ve lo que abrió: si no, un segundo toque repetiría un código que ya valió.
+            await router.invalidate({ sync: true });
+            recuperarElFoco();
           }}
         />
       ) : null}
@@ -362,7 +365,8 @@ export function MensajeDelEquipo({
     });
     setOcupado(false);
     // Sin el segundo paso vigente, esta misma página vuelve a pedir el código.
-    if (!r.ok && r.clave === "talento.errores.panel_no_encontrado") return router.invalidate();
+    if (!r.ok && r.clave === "talento.errores.panel_no_encontrado")
+      return router.invalidate({ sync: true }).then(recuperarElFoco);
     const otra = !r.ok && r.clave === "talento.errores.mensaje_ya_respondido";
     if (!r.ok && !otra) return setError(texto(r.clave));
     setPreguntando(false);

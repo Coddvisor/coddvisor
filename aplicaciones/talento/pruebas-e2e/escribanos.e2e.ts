@@ -3,7 +3,7 @@
 // la computadora, en claro y en oscuro.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { texto } from "@coddvisor/textos";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, type Route, test } from "@playwright/test";
 import {
   alServidor,
   api,
@@ -274,11 +274,47 @@ test("RF-TAL-47, RF-TAL-06: quien del equipo ve la cola solo con Google da su c�
     .locator("xpath=following-sibling::*[1]")
     .textContent();
   await codigo.fill(codigoDelPaso(deBase32((clave ?? "").trim()), pasoDe(Date.now())));
-  await equipo.getByRole("button", { name: texto("talento.equipo.mensaje.abrir") }).click();
+  const UN_MENSAJE = "**/api/equipo/talento/mensajes/*";
+  // El mensaje tarda: mientras tanto el botón sigue ocupado, y no se manda dos veces un código que ya valió.
+  let soltar = () => {};
+  const tarda = new Promise<void>((listo) => {
+    soltar = listo;
+  });
+  await equipo.route(
+    UN_MENSAJE,
+    async (r) => {
+      await tarda;
+      await r.continue();
+    },
+    { times: 1 },
+  );
+  const pedido = equipo.waitForRequest(UN_MENSAJE);
+  const abrir = equipo.getByRole("button", { name: texto("talento.equipo.mensaje.abrir") });
+  await abrir.click();
+  await pedido;
+  await expect(abrir).toHaveAttribute("aria-busy", "true");
+  soltar();
   // Con el código, el mensaje se abre en la misma página.
   await expect(main).toContainText("Quiero saber qué guardan de mí.");
   await expect(equipo).toHaveURL(/\/equipo\/mensaje\//);
   await expect(codigo).toHaveCount(0);
+  // El campo que tenía el foco ya no está: queda en el título, que ahora nombra la pestaña.
+  const asunto = texto("talento.escribanos.asuntos.algo_sospechoso");
+  await expect(equipo.getByRole("heading", { level: 1, name: asunto })).toBeFocused();
+  await expect(equipo).toHaveTitle(new RegExp(asunto));
+  // Al marcarlo con el código y la entrada vencidos, esta misma página lo vuelve a pedir.
+  const vencido = (r: Route) =>
+    r.fulfill({
+      status: 404,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ clave: "talento.errores.panel_no_encontrado" }),
+    });
+  await equipo.route("**/api/equipo/talento/**", vencido);
+  await equipo.getByRole("button", { name: texto("talento.equipo.mensaje.marcar") }).click();
+  await equipo.getByRole("button", { name: texto("talento.equipo.mensaje.confirmar") }).click();
+  await expect(codigo).toBeVisible();
+  await expect(equipo).toHaveURL(/\/equipo\/mensaje\//);
+  await equipo.unroute("**/api/equipo/talento/**", vencido);
   // Uno que no está en la cola no pide nada: lleva a la cola, como antes.
   await equipo.goto(`/equipo/mensaje/${crypto.randomUUID()}`);
   await expect(equipo).toHaveURL(/\/equipo$/);

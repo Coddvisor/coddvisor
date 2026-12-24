@@ -47,8 +47,9 @@ async function estadoDelEquipo(): Promise<Estado> {
 
 /**
  * Lo que falta para abrir un mensaje que está en la cola: el código de la app. La cola se abre con una entrada
- * reciente con Google, y un mensaje no, porque dice quién lo escribió (RF-TAL-06, R50). Nulo si no es eso: ya no
- * está en la cola, o el rol no ve los mensajes y el código no se los abriría.
+ * reciente con Google, y un mensaje no, porque dice quién lo escribió (RF-TAL-06, R50). Si esa entrada también
+ * venció, el código abre las dos. Nulo si no es eso: ya no está en la cola, no es del equipo, o el rol no ve los
+ * mensajes y el código no se los abriría. Si algo no respondió, lo dice: no se sabe qué falta.
  */
 async function loQueFaltaParaElMensaje(id: string): Promise<PasoDeLaApp | null> {
   const [cola, app, cuenta] = await Promise.all([
@@ -56,7 +57,12 @@ async function loQueFaltaParaElMensaje(id: string): Promise<PasoDeLaApp | null> 
     pedir<{ situacion: SituacionDeLaApp }>("/api/equipo/segundo-paso"),
     pedir<CuentaActual>("/api/cuenta", { sinCache: true }),
   ]);
-  if (!cola.ok || !cola.datos.mensajes?.some((m) => m.id === id) || !app.ok) return null;
+  for (const r of [cola, app, cuenta])
+    if (!r.ok && ![401, 403, 404].includes(r.estado)) throw new Error(r.clave);
+  const puedeEstar = cola.ok
+    ? cola.datos.mensajes?.some((m) => m.id === id) === true
+    : cola.estado === 404;
+  if (!puedeEstar || !app.ok) return null;
   if (cuenta.ok && cuenta.datos.partesDelEquipo?.includes("mensajes") === false) return null;
   return pasoDeLaApp(app.datos.situacion);
 }
