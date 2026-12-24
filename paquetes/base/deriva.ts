@@ -51,6 +51,16 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "una tabla nueva de las cuentas nace en la base pública (regla 6 de 02); el ERP tendrá sus propios códigos, con los de su contraseña",
   "identidad.codigo_solo_avanza":
     "la función del disparador de control.codigo_de_entrada, que solo existe en la base pública",
+  "identidad.huella_del_correo":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.trabar_codigos_de":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.pedir_codigo":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.segundos_hasta":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.anotar_envio_del_codigo":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
 };
 
 /**

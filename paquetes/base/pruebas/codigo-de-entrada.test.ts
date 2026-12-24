@@ -131,3 +131,272 @@ describe("RF-TAL-55, RNF-PRI-06: lo que guarda un código", () => {
     });
   });
 });
+
+// --- Las puertas, llamadas como las llama el servidor: con el rol de Better Auth ---
+
+/** Corre fn con el rol de Better Auth, y confirma. */
+async function comoElServidor<T>(fn: () => Promise<T>): Promise<T> {
+  await db.exec("begin");
+  try {
+    await db.exec("set local role coddvisor_autenticacion");
+    const v = await fn();
+    await db.exec("commit");
+    return v;
+  } catch (e) {
+    await db.exec("rollback");
+    throw e;
+  }
+}
+
+interface Pedido {
+  resultado: "pedido" | "espera" | "tope";
+  id: string;
+  repetido?: boolean;
+  situacion?: string;
+  envio?: string;
+  segundos: number;
+}
+interface QuePido {
+  correo?: string;
+  conexion?: string;
+  anterior?: string | null;
+  op?: string;
+  codigo?: string;
+}
+
+/** Pide un código como el servidor. Sin decir nada más: un correo y una conexión nuevos. */
+function pedir(p: QuePido = {}): Promise<Pedido> {
+  const id = crypto.randomUUID();
+  return comoElServidor(
+    async () =>
+      (
+        await una<{ r: Pedido }>(
+          "select identidad.pedir_codigo($1, $2, 'entrar', $3, $4, $5, $6) as r",
+          [
+            p.op ?? crypto.randomUUID(),
+            id,
+            p.correo ?? correoNuevo(),
+            p.conexion ?? conexionNueva(),
+            resumenDe(id, p.codigo ?? BIEN),
+            p.anterior ?? null,
+          ],
+        )
+      ).r,
+  );
+}
+const anotarEnvio = (id: string, salio: boolean) =>
+  comoElServidor(() => db.query("select identidad.anotar_envio_del_codigo($1, $2)", [id, salio]));
+
+/** Cómo está un código. */
+const codigo = (id: string) =>
+  una<Record<string, string | number | null>>(
+    "select * from control.codigo_de_entrada where id = $1",
+    [id],
+  );
+const cuantos = async () =>
+  (await una<{ n: number }>("select count(*)::int as n from control.codigo_de_entrada")).n;
+
+/** Cambia a mano lo que la base no deja cambiar: solo para que en la prueba pase el tiempo. */
+async function aMano(id: string, cambio: string): Promise<void> {
+  await db.exec("alter table control.codigo_de_entrada disable trigger solo_avanza");
+  await db.query(`update control.codigo_de_entrada set ${cambio} where id = $1`, [id]);
+  await db.exec("alter table control.codigo_de_entrada enable always trigger solo_avanza");
+}
+/** Hace como si ese código se hubiera pedido (y acertado) hace tanto más. */
+const pasaron = (id: string, cuanto: string) =>
+  aMano(
+    id,
+    `pedido_en = pedido_en - interval '${cuanto}', vence_en = vence_en - interval '${cuanto}',
+     acertado_en = acertado_en - interval '${cuanto}', acertado_vence_en = acertado_vence_en - interval '${cuanto}'`,
+  );
+/** Corre fn con una regla en otro número, y la deja como estaba. */
+async function conRegla<T>(clave: string, valor: number, fn: () => Promise<T>): Promise<T> {
+  const antes = (
+    await una<{ valor: number }>("select valor from identidad.regla where clave = $1", [clave])
+  ).valor;
+  await db.query("update identidad.regla set valor = $2 where clave = $1", [clave, valor]);
+  try {
+    return await fn();
+  } finally {
+    await db.query("update identidad.regla set valor = $2 where clave = $1", [clave, antes]);
+  }
+}
+
+describe("RF-TAL-55: pedir un código", () => {
+  it("RF-TAL-55: queda pendiente, vence a los 10 minutos y dice que se puede pedir otro en 60 segundos", async () => {
+    const correo = correoNuevo();
+    const r = await pedir({ correo });
+    assert.include(r, {
+      resultado: "pedido",
+      repetido: false,
+      situacion: "pendiente",
+      segundos: 60,
+    });
+    const f = await una<{ minutos: number; quien: string | null }>(
+      "select extract(epoch from vence_en - pedido_en)::int / 60 as minutos, creado_por as quien from control.codigo_de_entrada where id = $1",
+      [r.id],
+    );
+    assert.deepEqual(f, { minutos: 10, quien: null });
+    assert.notInclude(JSON.stringify(await codigo(r.id)), correo);
+    assert.notInclude(JSON.stringify(await codigo(r.id)), BIEN);
+  });
+
+  it("RF-TAL-55: dos toques son un solo código; el mismo op_id con otro correo, CV051", async () => {
+    const op = crypto.randomUUID();
+    const correo = correoNuevo();
+    const uno = await pedir({ op, correo });
+    const dos = await pedir({ op, correo: ` ${correo.toUpperCase()} ` });
+    assert.deepEqual(
+      { ...dos, repetido: null, segundos: null },
+      { ...uno, repetido: null, segundos: null },
+    );
+    assert.isTrue(dos.repetido);
+    await pedir({ op }).then(
+      () => assert.fail("aceptó otro correo con el mismo op_id"),
+      (e: { code?: string }) => assert.equal(e.code, "CV051"),
+    );
+  });
+
+  it("RF-TAL-55: pedir otro en el mismo navegador espera un minuto y después anula el anterior", async () => {
+    const correo = correoNuevo();
+    const uno = await pedir({ correo });
+    const muyPronto = await pedir({ correo, anterior: uno.id });
+    assert.equal(muyPronto.resultado, "espera");
+    assert.isAtLeast(muyPronto.segundos, 1);
+    assert.isAtMost(muyPronto.segundos, 60);
+    assert.equal((await codigo(uno.id)).situacion, "pendiente");
+    await pasaron(uno.id, "61 seconds");
+    const dos = await pedir({ correo, anterior: uno.id });
+    assert.equal(dos.resultado, "pedido");
+    assert.equal((await codigo(uno.id)).situacion, "reemplazado");
+    assert.equal((await codigo(dos.id)).situacion, "pendiente");
+  });
+
+  it("RF-TAL-55: quien corrige su correo no espera, y el código del correo mal escrito se anula", async () => {
+    const mal = await pedir();
+    const bien = await pedir({ anterior: mal.id });
+    assert.equal(bien.resultado, "pedido");
+    assert.equal((await codigo(mal.id)).situacion, "reemplazado");
+  });
+
+  it("RF-TAL-55: otro navegador que pide para el mismo correo no anula el código de nadie", async () => {
+    const correo = correoNuevo();
+    const deRosa = await pedir({ correo });
+    assert.equal((await pedir({ correo })).resultado, "pedido");
+    assert.equal((await codigo(deRosa.id)).situacion, "pendiente");
+  });
+});
+
+describe("RF-TAL-55: los topes de códigos", () => {
+  /** Pide n códigos seguidos con lo mismo, como n navegadores distintos. Devuelve sus ids. */
+  async function llenar(n: number, p: QuePido, hace?: string): Promise<string[]> {
+    const ids: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const r = await pedir(p);
+      assert.equal(r.resultado, "pedido", `el código ${i + 1} de ${n}`);
+      ids.push(r.id);
+      if (hace) await pasaron(r.id, hace);
+    }
+    return ids;
+  }
+  /** Espera ese tope con cuánto falta, y que no se haya escrito nada. */
+  async function topa(p: QuePido, desde: number, hasta: number): Promise<void> {
+    const antes = await cuantos();
+    const r = await pedir(p);
+    assert.equal(r.resultado, "tope");
+    assert.isAtLeast(r.segundos, desde);
+    assert.isAtMost(r.segundos, hasta);
+    assert.equal(await cuantos(), antes, "lo rechazado escribió");
+  }
+
+  it("RF-TAL-55: por correo, 5 por hora: el sexto no sale, dice cuánto falta y otro correo sigue pudiendo", async () => {
+    const correo = correoNuevo();
+    const [primero = ""] = await llenar(5, { correo });
+    await pasaron(primero, "20 minutes");
+    await topa({ correo }, 40 * 60 - 60, 40 * 60);
+    assert.equal((await pedir()).resultado, "pedido");
+    // Al cumplirse la hora del primero, se libera su lugar.
+    await pasaron(primero, "41 minutes");
+    assert.equal((await pedir({ correo })).resultado, "pedido");
+  });
+
+  it("RF-TAL-55: por correo, 10 al día", async () => {
+    const correo = correoNuevo();
+    await llenar(5, { correo }, "5 hours");
+    await llenar(5, { correo }, "3 hours");
+    await topa({ correo }, 19 * 3600 - 60, 19 * 3600);
+  });
+
+  it("RF-TAL-55: por conexión, por hora y por día, con los números de identidad.regla", async () => {
+    const conexion = conexionNueva();
+    await conRegla("identidad.codigos_por_conexion_por_hora", 3, async () => {
+      await llenar(3, { conexion });
+      await topa({ conexion }, 3600 - 60, 3600);
+      assert.equal((await pedir()).resultado, "pedido", "otra conexión sigue pudiendo");
+    });
+    const otra = conexionNueva();
+    await conRegla("identidad.codigos_por_conexion_al_dia", 3, async () => {
+      await llenar(3, { conexion: otra }, "2 hours");
+      await topa({ conexion: otra }, 22 * 3600 - 60, 22 * 3600);
+    });
+    // De fábrica caben los de una conexión compartida.
+    assert.equal((await pedir({ conexion })).resultado, "pedido");
+  });
+
+  it("RF-TAL-55: cambiar el número cambia el tope", async () => {
+    const correo = correoNuevo();
+    await llenar(2, { correo });
+    await conRegla("identidad.codigos_por_correo_por_hora", 2, () => topa({ correo }, 3500, 3600));
+    assert.equal((await pedir({ correo })).resultado, "pedido");
+  });
+
+  it("RF-TAL-55: lo rechazado no escribe ni anula el código que ya tenía", async () => {
+    const correo = correoNuevo();
+    const ids = await llenar(5, { correo });
+    const mio = ids[4] as string;
+    await pasaron(mio, "2 minutes");
+    await topa({ correo, anterior: mio }, 1, 3600);
+    assert.equal((await codigo(mio)).situacion, "pendiente");
+  });
+
+  it("RF-TAL-55: lo que no salió gasta el de la conexión y no el del correo, y no hace esperar", async () => {
+    const correo = correoNuevo();
+    const conexion = conexionNueva();
+    await conRegla("identidad.codigos_por_correo_por_hora", 1, () =>
+      conRegla("identidad.codigos_por_conexion_por_hora", 2, async () => {
+        const uno = await pedir({ correo, conexion });
+        await anotarEnvio(uno.id, false);
+        assert.equal((await codigo(uno.id)).envio, "no_salio");
+        const dos = await pedir({ correo, conexion, anterior: uno.id });
+        assert.equal(dos.resultado, "pedido", "ni la espera ni el tope del correo lo frenan");
+        await anotarEnvio(dos.id, false);
+        await topa({ correo, conexion, anterior: dos.id }, 3500, 3600);
+      }),
+    );
+  });
+
+  it("RF-TAL-55: uno del que no se sabe si salió cuenta, y uno que salió no pasa a no haber salido", async () => {
+    const correo = correoNuevo();
+    await conRegla("identidad.codigos_por_correo_por_hora", 1, async () => {
+      const { id } = await pedir({ correo });
+      assert.equal((await codigo(id)).envio, "sin_saber");
+      await topa({ correo }, 3500, 3600);
+      await anotarEnvio(id, true);
+      await anotarEnvio(id, false);
+      assert.equal((await codigo(id)).envio, "salio");
+      await topa({ correo }, 3500, 3600);
+    });
+  });
+
+  it("RF-TAL-55: la aplicación no pide códigos ni dice si salieron", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("set local role coddvisor_app");
+      for (const sql of [
+        "select identidad.pedir_codigo(gen_random_uuid(), gen_random_uuid(), 'entrar', 'a@example.com', repeat('a', 64), repeat('b', 64), null)",
+        "select identidad.anotar_envio_del_codigo(gen_random_uuid(), true)",
+        "select identidad.huella_del_correo('a@example.com')",
+      ])
+        assert.equal(await codigoDeError(db, sql), "42501", sql);
+    });
+  });
+});

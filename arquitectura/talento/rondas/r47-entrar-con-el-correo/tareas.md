@@ -42,11 +42,11 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   Cumple: RF-TAL-55, RNF-PRI-06.
   Hecho cuando: pasan «no tiene dónde guardar el correo, el código ni la dirección» y «la
   aplicación no la lee ni la escribe», y el verificador y la deriva no dan faltas. (hecha por FA, 2026-12-24)
-- [ ] T8 Pedir un código: la base calcula la huella del correo, anula el anterior del mismo
+- [x] T8 Pedir un código: la base calcula la huella del correo, anula el anterior del mismo
   navegador, espera un minuto y cuenta los topes. Necesita: T7. Cumple: RF-TAL-55.
   Hecho cuando: pasan los topes por hora y por día de un correo y de una conexión, «lo
   rechazado no escribe», «lo que no salió gasta el de la conexión y no el del correo» y
-  «cambiar el número cambia el tope».
+  «cambiar el número cambia el tope». (hecha por FA, 2026-12-24)
 - [ ] T9 Comprobar un código: los intentos, vencido, usado, reemplazado y agotado. Necesita:
   T8. Cumple: RF-TAL-55.
   Hecho cuando: pasan los cinco casos, «un código pedido para otra cosa no entra» y «agotado, ni el correcto lo abre».
