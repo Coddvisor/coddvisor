@@ -33,17 +33,23 @@ async function acceso(cuenta: string): Promise<string> {
   return rows[0]?.id as string;
 }
 
-/** Una persona del equipo que entró por el panel: su lugar viene de uno anterior, ya cerrado. */
+/**
+ * Una persona del equipo que entró por el panel hace un minuto: su lugar viene de
+ * uno anterior, ya cerrado. Hace un minuto y no ahora, porque el reloj de PGlite va
+ * de milisegundo en milisegundo: abrir y cerrar seguidos caería en el mismo instante,
+ * y un lugar no termina cuando empieza.
+ */
 async function delPanel(rol = "revisor"): Promise<Equipo & { acceso: string }> {
   const t = await equipo(db, rol);
   const anterior = await acceso(t.cuenta);
-  await db.query("update control.equipo_coddvisor set vigente_hasta = now() where id = $1", [
-    anterior,
-  ]);
+  await db.query(
+    "update control.equipo_coddvisor set vigente_hasta = now() - interval '1 minute' where id = $1",
+    [anterior],
+  );
   const id = crypto.randomUUID();
   await db.query(
     `insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, viene_de_id)
-       values ($1, $2, $3, now(), 'talento', 'panel', $4)`,
+       values ($1, $2, $3, now() - interval '1 minute', 'talento', 'panel', $4)`,
     [id, t.cuenta, rol, anterior],
   );
   return { ...t, acceso: id };
@@ -167,8 +173,17 @@ describe("R44: de dónde viene un lugar dado desde el panel", () => {
 
   it("RF-TAL-52: a un lugar lo sigue uno solo, aunque dos personas lo cambien a la vez", async () => {
     const otra = await delPanel();
-    await db.query(CERRAR, [otra.acceso]);
-    assert.isNull(await directo(ABRIR, [otra.cuenta, "revisor", otra.acceso]));
+    await db.query(
+      "update control.equipo_coddvisor set vigente_hasta = now() - interval '30 seconds' where id = $1",
+      [otra.acceso],
+    );
+    assert.isNull(
+      await directo(ABRIR.replace("now()", "now() - interval '30 seconds'"), [
+        otra.cuenta,
+        "revisor",
+        otra.acceso,
+      ]),
+    );
     await db.query(
       "update control.equipo_coddvisor set vigente_hasta = now() where viene_de_id = $1",
       [otra.acceso],

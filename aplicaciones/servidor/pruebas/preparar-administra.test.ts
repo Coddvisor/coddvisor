@@ -192,9 +192,9 @@ describe("R44: el flujo nombra a quien administra", () => {
     const id = await cuenta(correo);
     await lugar(id, "administrador", "talento", null);
     await db.exec(`begin;
-      update control.equipo_coddvisor set vigente_hasta = now() where cuenta_id = '${id}';
+      update control.equipo_coddvisor set vigente_hasta = now() - interval '1 minute' where cuenta_id = '${id}';
       insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, viene_de_id)
-        select nucleo.uuid_nuevo(), cuenta_id, 'administrador', now(), 'talento', 'panel', id
+        select nucleo.uuid_nuevo(), cuenta_id, 'administrador', now() - interval '1 minute', 'talento', 'panel', id
           from control.equipo_coddvisor where cuenta_id = '${id}';
       commit;`);
     assert.deepStrictEqual(await abiertos(id), [["administrador", "panel"]]);
