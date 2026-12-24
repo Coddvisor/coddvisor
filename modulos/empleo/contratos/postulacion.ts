@@ -5,7 +5,7 @@
 import { z } from "@hono/zod-openapi";
 import { Operacion } from "./aviso.ts";
 import { EntrevistaDelNegocio, MiEntrevista, SituacionDeEntrevista } from "./entrevista.ts";
-import { CELULAR, LIMITES_DEL_PERFIL } from "./valores.ts";
+import { CELULAR, ETAPAS_DE_POSTULACION, LIMITES_DEL_PERFIL } from "./valores.ts";
 
 const Codigo = z.string().regex(/^[a-z_]+$/);
 const Fecha = z.string();
@@ -242,7 +242,14 @@ export type Olvidada = z.infer<typeof Olvidada>;
 // Lo que ve el negocio.
 // ---------------------------------------------------------------------------
 
-/** Una postulación en la lista de un aviso: sin datos personales. Verla no gasta lecturas. */
+/** En qué etapa de Postulantes está (RF-TAL-49): una de las de valores.ts. */
+export const EtapaDePostulacion = z.enum(ETAPAS_DE_POSTULACION);
+export type EtapaDePostulacion = z.infer<typeof EtapaDePostulacion>;
+
+/**
+ * Una postulación en la lista de un aviso: de la persona, solo el nombre, y solo
+ * si el negocio ya la abrió (RF-TAL-10). Verla no gasta lecturas.
+ */
 export const PostulacionEnLista = z
   .object({
     id: z.uuid(),
@@ -263,6 +270,12 @@ export const PostulacionEnLista = z
      * de quién es otra. El servidor siempre lo manda.
      */
     esSuya: z.boolean().optional(),
+    /** Desde R41, en qué etapa está. El servidor siempre lo manda, como los dos que siguen. */
+    etapa: EtapaDePostulacion.optional(),
+    /** El nombre que envió, si el negocio ya la abrió; null si no, o si es de quien mira. */
+    nombre: z.string().nullable().optional(),
+    /** Si se puede responder desde la lista: ya se abrió, no es de quien mira y le queda un toque. */
+    sePuedeResponder: z.boolean().optional(),
   })
   .openapi("PostulacionEnLista");
 export type PostulacionEnLista = z.infer<typeof PostulacionEnLista>;
@@ -274,6 +287,27 @@ export const PostulacionesDelAviso = z
   })
   .openapi("PostulacionesDelAviso");
 export type PostulacionesDelAviso = z.infer<typeof PostulacionesDelAviso>;
+
+/**
+ * Las primeras de cada etapa y cuántas tiene (RF-TAL-49). Vienen siempre todas
+ * las etapas, en su orden, también las que no tienen a nadie. Un servidor
+ * anterior a R41 responde a este pedido con PostulacionesDelAviso, sin etapas.
+ */
+export const PostulacionesPorEtapa = z
+  .object({
+    etapas: z.array(
+      z.object({
+        etapa: EtapaDePostulacion,
+        /** Cuántas tiene en total, no solo las que vienen aquí. */
+        cuantas: z.number().int().min(0),
+        postulaciones: z.array(PostulacionEnLista),
+        /** El cursor de lo que sigue, que se pide con la etapa, o null si no hay más. */
+        siguiente: z.uuid().nullable(),
+      }),
+    ),
+  })
+  .openapi("PostulacionesPorEtapa");
+export type PostulacionesPorEtapa = z.infer<typeof PostulacionesPorEtapa>;
 
 /** Un toque que el negocio puede dar desde la situación de hoy, del catálogo de pasos. */
 export const PasoDelNegocio = z

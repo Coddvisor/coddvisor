@@ -32,6 +32,7 @@ import {
 } from "../contratos/mensaje.ts";
 import {
   type Copia,
+  EtapaDePostulacion,
   type EventoDelSeguimiento,
   type EventoDePostulacion,
   MiPerfil,
@@ -45,7 +46,9 @@ import {
   type Perfil,
   PerfilGuardado,
   PerfilParaGuardar,
+  type PostulacionEnLista,
   PostulacionesDelAviso,
+  PostulacionesPorEtapa,
   PostulacionLeida,
   PostulacionRetirada,
   Postulado,
@@ -212,10 +215,23 @@ const rutaOlvidarme = createRoute({
 const rutaDelAviso = createRoute({
   method: "get",
   path: "/api/talento/negocio/avisos/{id}/postulaciones",
-  request: { params: ConId, query: z.object(Pagina) },
+  request: {
+    params: ConId,
+    // Por etapa vienen las primeras de cada una; lo que sigue se pide con su etapa.
+    query: z
+      .object({
+        ...Pagina,
+        por: z.literal("etapa").optional(),
+        etapa: EtapaDePostulacion.optional(),
+      })
+      .refine((q) => !q.por || (!q.etapa && !q.cursor)),
+  },
   responses: {
-    200: json(PostulacionesDelAviso, "Las postulaciones del aviso, sin datos personales"),
-    400: problema("Cursor o límite inválido"),
+    200: json(
+      z.union([PostulacionesDelAviso, PostulacionesPorEtapa]),
+      "Las postulaciones del aviso, todas o las de una etapa, de a una página; con por=etapa, las primeras de cada etapa y cuántas tiene. De la persona, solo el nombre de quien el negocio ya abrió",
+    ),
+    400: problema("Una etapa que no existe, o cursor o límite inválido"),
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("Sin negocio activo, o el aviso no es del negocio"),
   },
@@ -511,6 +527,9 @@ interface FilaDelAviso {
   entrevista_situacion: SituacionDeEntrevista | null;
   entrevista_en: Date | string | null;
   es_suya: boolean;
+  etapa: EtapaDePostulacion;
+  nombre: string | null;
+  se_puede_responder: boolean;
 }
 interface FilaLeida {
   id: string;
@@ -561,6 +580,42 @@ const iso = (v: Date | string): string => new Date(v).toISOString();
 /** La página y el cursor de la siguiente: el id de la última, si vino llena. */
 const siguienteDe = <T extends { id: string }>(filas: T[], limite: number) =>
   filas.length === limite ? (filas.at(-1)?.id ?? null) : null;
+
+/** Una fila de la lista del negocio, al contrato. */
+const enLaLista = (f: FilaDelAviso): PostulacionEnLista => ({
+  id: f.id,
+  opcionId: f.opcion_publicada_id,
+  situacion: f.situacion,
+  motivo: f.motivo_codigo,
+  enviadaEn: iso(f.enviada_en),
+  vistaPrimeraEn: fecha(f.vista_primera_en),
+  respondidaEn: fecha(f.respondida_en),
+  version: f.version,
+  entrevistaSituacion: f.entrevista_situacion,
+  entrevistaEn: fecha(f.entrevista_en),
+  esSuya: f.es_suya,
+  etapa: f.etapa,
+  nombre: f.nombre,
+  sePuedeResponder: f.se_puede_responder,
+});
+
+/** Las filas de empleo.postulantes_por_etapa, repartidas en todas las etapas (RF-TAL-49). */
+function porEtapa(filas: (FilaDelAviso & { cuantas: number })[]): PostulacionesPorEtapa {
+  const etapas = EtapaDePostulacion.options.map((etapa) => {
+    const suyas = filas.filter((f) => f.etapa === etapa);
+    const cuantas = suyas[0]?.cuantas ?? 0;
+    return {
+      etapa,
+      cuantas,
+      postulaciones: suyas.map(enLaLista),
+      siguiente: cuantas > suyas.length ? (suyas.at(-1)?.id ?? null) : null,
+    };
+  });
+  // Una etapa que el servidor no conoce falla en vez de esconder a alguien (RF-TAL-21).
+  if (etapas.reduce((n, x) => n + x.postulaciones.length, 0) !== filas.length)
+    throw new Error("empleo.postulantes_por_etapa devolvió una etapa que el contrato no conoce");
+  return { etapas };
+}
 
 /** Las filas de la conversación al contrato, con el cursor de la siguiente página. */
 const conversacion = (filas: FilaDeMensaje[], limite: number) => ({
@@ -782,32 +837,28 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
   // --- El negocio -----------------------------------------------------------
   app.openapi(rutaDelAviso, async (c) => {
     const { id } = c.req.valid("param");
-    const { cursor, limite = LIMITE } = c.req.valid("query");
+    const { cursor, limite = LIMITE, por, etapa } = c.req.valid("query");
+    if (por) {
+      const r = await conNegocio(c.req.raw.headers, (tx) =>
+        tx.consultar<FilaDelAviso & { cuantas: number }>(
+          "select * from empleo.postulantes_por_etapa($1, $2)",
+          [id, limite],
+        ),
+      );
+      if (es(r)) return fallar(r.fallo, DE_REVISAR);
+      return c.json(porEtapa(r.ok), 200);
+    }
     const r = await conNegocio(c.req.raw.headers, (tx) =>
-      tx.consultar<FilaDelAviso>("select * from empleo.postulaciones_del_aviso($1, $2, $3)", [
+      tx.consultar<FilaDelAviso>("select * from empleo.postulaciones_del_aviso($1, $2, $3, $4)", [
         id,
         cursor ?? null,
         limite,
+        etapa ?? null,
       ]),
     );
     if (es(r)) return fallar(r.fallo, DE_REVISAR);
     return c.json(
-      {
-        postulaciones: r.ok.map((f) => ({
-          id: f.id,
-          opcionId: f.opcion_publicada_id,
-          situacion: f.situacion,
-          motivo: f.motivo_codigo,
-          enviadaEn: iso(f.enviada_en),
-          vistaPrimeraEn: fecha(f.vista_primera_en),
-          respondidaEn: fecha(f.respondida_en),
-          version: f.version,
-          entrevistaSituacion: f.entrevista_situacion,
-          entrevistaEn: fecha(f.entrevista_en),
-          esSuya: f.es_suya,
-        })),
-        siguiente: siguienteDe(r.ok, limite),
-      },
+      { postulaciones: r.ok.map(enLaLista), siguiente: siguienteDe(r.ok, limite) },
       200,
     );
   });

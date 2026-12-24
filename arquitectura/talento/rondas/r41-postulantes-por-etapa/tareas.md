@@ -25,9 +25,9 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
   la revisión adversaria de la S1. Necesita: T3, T4. Cumple: RF-TAL-49,
   RF-TAL-10. Hecho cuando: la solicitud dice el tiempo, bajo 200 ms, y cada
   hallazgo está corregido o anotado.
-- [ ] T6 Los contratos y la ruta de la lista por etapa. Necesita: T3. Cumple:
+- [x] T6 Los contratos y la ruta de la lista por etapa. Necesita: T3. Cumple:
   RF-TAL-49, RF-TAL-10, RF-TAL-21. Hecho cuando: `nada-automatico` recorre las
-  etapas, y el pedido de la web de hoy responde igual que antes.
+  etapas, y el pedido de la web de hoy responde igual que antes. (hecha por FA, 2026-12-24)
 - [ ] T7 El seguimiento ampliado y la carrera de dos respuestas. Necesita: T4.
   Cumple: RF-TAL-12, RF-TAL-49. Hecho cuando: la segunda recibe 409 y lee la
   etapa en que quedó.
