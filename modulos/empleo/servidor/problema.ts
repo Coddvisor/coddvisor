@@ -201,6 +201,12 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV193":
       // Nadie postula ni publica sin aceptar los términos (RF-TAL-34): el detalle dice la versión que rige.
       return con({ status: 409, clave: "talento.errores.faltan_terminos" });
+    case "CV197":
+      // El local de la cita se borró: no hay adónde ir (RF-TAL-16).
+      return { status: 409, clave: "talento.errores.local_ya_no_esta" };
+    case "CV198":
+      // El aviso está en un local que ya no está: no se publica, ni se renueva, ni vuelve de la pausa (RF-TAL-32).
+      return { status: 409, clave: "talento.errores.aviso_sin_local" };
     case "CV194":
       // La versión de los términos que se acepta no es la que rige: el detalle dice cuál.
       return con({ status: 409, clave: "talento.errores.terminos_cambiaron" });

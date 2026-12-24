@@ -62,6 +62,28 @@ function barrido(c: Contexto): ReturnType<typeof fugasDeB> {
   return b;
 }
 
+/**
+ * Las funciones que le responden al equipo. Lo que ve el equipo lo revisa
+ * salida-vista-anotada (no ve a ninguna persona); aquí solo se cuenta. Va en
+ * su propia base: con los otros tres contextos, los errores del barrido pasan
+ * del límite de PGlite por base (personasDeA, en salida.ts), y las pruebas
+ * que siguen leerían de una base que ya no responde.
+ */
+async function respondenAlEquipo(): Promise<Set<string>> {
+  const otra = await baseMigrada();
+  try {
+    await sembrarTalento(otra);
+    const suEquipo = await equipo(otra);
+    const susNegocios = await dosNegocios(otra, suEquipo);
+    const firmas = await funcionesDeLaApp(otra);
+    return await enContextoDelBarrido(otra, { tipo: "equipo", t: suEquipo }, () =>
+      enCadaLlamada(otra, llamadas(firmas, susNegocios.camino), async () => {}),
+    );
+  } finally {
+    await otra.close();
+  }
+}
+
 /** Cada tabla de cualquier esquema con una columna que dice de qué negocio es la fila. */
 async function tablasDeUnNegocio(): Promise<{ tabla: string; columna: string }[]> {
   const q = await db.query<{ tabla: string; columna: string }>(
@@ -189,12 +211,7 @@ describe("RNF-SEG-01: dos negocios no ven nada del otro (salida de la ola 5)", (
       const respondieron = new Set<string>();
       for (const c of contextosDelBarrido(r, t)) {
         const deEste =
-          c.tipo === "equipo"
-            ? // El equipo lo revisa salida-vista-anotada (no ve a ninguna persona); aquí solo se cuenta.
-              await enContextoDelBarrido(db, c, () =>
-                enCadaLlamada(db, llamadas(firmas, r.camino), async () => {}),
-              )
-            : (await barrido(c)).respondieron;
+          c.tipo === "equipo" ? await respondenAlEquipo() : (await barrido(c)).respondieron;
         for (const f of deEste) respondieron.add(f);
       }
       const todas = [...new Set(firmas.map((f) => f.funcion))];

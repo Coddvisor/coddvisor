@@ -110,5 +110,15 @@
   "20270117120000_quien_abre_sin_negocio.sql": "d3022411d0aaef8cf27b38393b7a21f0f2baed84993b0ee2ba6fdffc87524d71",
   "20270117130000_olvidar_repetido_no_borra_lo_nuevo.sql": "ef0b2f8fb0265ab881bb264a1430896534c1c3ea50a55a10d3034014467293b5",
   "20270117140000_el_reporte_contado_recuerda_su_pedido.sql": "5e93a43461ffed61ca0f28d12aa7672cc718262860b02ff86692e2286d4cc8fe",
-  "20270118090000_la_entrevista_vigente_primero.sql": "c3c984f885f782bab3e3054b5e16e31cbbd385a113a02b87fe755e9397831251"
+  "20270118090000_la_entrevista_vigente_primero.sql": "c3c984f885f782bab3e3054b5e16e31cbbd385a113a02b87fe755e9397831251",
+  "20270119090000_la_lista_de_olvidados_dice_que_es.sql": "c47ac54063076c2621dd6dfbcd197b5fcbedaadbee5b277a0d8f293601f9c60e",
+  "20270119100000_el_local_olvidado.sql": "844dc79a03ec5094f75475cc5df5786b5a805cefdf2806fdd9b415b186403113",
+  "20270119110000_lo_olvidado_del_local_no_vuelve.sql": "820cf926e2ff024580b32acae3ed8003974f9c7074545ffecd4b0b0755023369",
+  "20270119120000_quien_vacia_el_local_olvidado.sql": "4dabcba8e238fa508579fb3341d5cc2114a50c0a14440d7e9fc7754b4fa37e30",
+  "20270119130000_olvidar_los_locales.sql": "29767fe96665dd81f77a9c06f0c91ff7ee7cbf6e800a73c7325d55b6c7224bc4",
+  "20270119140000_cerrar_y_cancelar_sin_puerta.sql": "d7154e528f349e482477c0e1fc2389f5922b8bc173de9df49b3ce93b34b81cf8",
+  "20270119150000_lo_de_talento_del_local_olvidado.sql": "543d38b676123d51b0f59a7f5c8656cb775d65209a378e6119fc89b3c16a6931",
+  "20270119160000_nada_en_un_local_olvidado.sql": "01e98bff7db6c9f07282b270c0093a1904ff46d1da82baeb3526d13adb8734ec",
+  "20270119170000_publicar_pide_un_local_activo.sql": "cdb477a3d714fdc975f81f3752dd4edb4c415ce489403a3a373ecbaab4ba45a5",
+  "20270119180000_uso_del_local.sql": "9d55a3e9ecc0eaa56f681fe254b81d117d4401b95de6fc091b5fd122d56febf9"
 }

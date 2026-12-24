@@ -692,6 +692,8 @@ export const NO_RESPONDEN: Readonly<Record<string, string>> = {
     "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz, su rechazo y su cursor los prueba panel-del-equipo.test.ts. No lee nada de un negocio: lo anotado es del plano de control y solo dice el id del caso.",
   "empleo.quienes_ven_el_panel":
     "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz y su rechazo los prueban panel-del-equipo.test.ts y roles-del-equipo.test.ts. No lee nada de un negocio: es del plano de control.",
+  "identidad.olvidar_locales":
+    "RF-TAL-16 (R21): solo la responde la única persona del negocio que ya pidió que la olviden, y el recorrido no olvida a sus dueñas: el resto del barrido las necesita. Su camino feliz, su rechazo a quien no es la única, su repetición y que no toca los locales de otro negocio los prueban olvidar-locales.test.ts y olvidar-locales-sin-rastro.test.ts. Devuelve solo cuántos locales olvidó en el negocio abierto.",
   "identidad.responder_pedido":
     "RF-NEG-12: la responde la persona del equipo a quien se le pidió el acceso, con un pedido que el destino ya aceptó y, si ya usa su app de códigos, su código en la sesión; el barrido no arma ese pedido. Su camino feliz, su rechazo por contexto y su idempotencia los prueba responder-pedido.test.ts. Escribe el acceso de esa persona y su pedido, ambos del plano de control: no toca nada de un negocio.",
   "identidad.decidir_pedido":

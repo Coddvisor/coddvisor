@@ -145,3 +145,8 @@ export const SumarLocal = z
     zonaHoraria: z.string().trim().min(1).max(64),
   })
   .openapi("SumarLocal");
+
+/** Cuántos locales se quedaron sin su nombre, su dirección ni su distrito (RF-TAL-16). */
+export const LocalesOlvidados = z
+  .object({ locales: z.number().int().min(0) })
+  .openapi("LocalesOlvidados");

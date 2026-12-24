@@ -236,10 +236,13 @@ const PROPIO = (n: string) =>
  * Tablas de control que solo se anexan: llevan los candados de un libro. El
  * registro de tablas también (D13 del paso 7): solo una migración que contrae
  * borra sus filas, las de lo que ella misma retira, apagando y volviendo a
- * encender su candado en la misma transacción.
+ * encender su candado en la misma transacción. La lista de olvidados, desde R21
+ * de Talento: si una fila se pudiera cambiar o borrar, restaurar una copia
+ * devolvería a quien pidió que lo olvidaran (RF-TAL-16).
  */
 export const TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN = [
   "control.migracion_aplicada",
+  "control.olvido",
   "nucleo.tabla_registrada",
 ] as const;
 
@@ -273,7 +276,7 @@ export const NEGOCIO_SOLO_POR_PUERTA: Readonly<Record<string, string>> = {
   "nucleo.empresa":
     "la empresa nace solo por identidad.abrir_negocio; editarla espera a su puerta, con identidad.administrar",
   "nucleo.establecimiento":
-    "un local se suma solo por las puertas de identidad (agregar_local pide identidad.administrar); editarlo espera a su puerta",
+    "un local se suma solo por las puertas de identidad (agregar_local) y se vacía al borrar su dirección (olvidar_locales), que piden identidad.administrar; corregirlo espera a su puerta",
 };
 // BD-16: la lista cerrada del plano de control. Una tabla de clase control que
 // no figura aquí es una falta; para agregar una se cambia la lista con su

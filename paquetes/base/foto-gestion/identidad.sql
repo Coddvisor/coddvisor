@@ -136,8 +136,8 @@ create table identidad.operacion (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
-  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local, encender_modulo o cambiar_tiempo_de_sesion.
-  huella text not null (estadísticas 0),  -- [personal] La huella de lo pedido, firmada con el secreto de la base (identidad.huella): el mismo op_id con otros datos es CV051. La de invitar lleva el correo mientras la invitación está pendiente; al vaciarla, pasa a la huella sin el correo.
+  tipo text not null,  -- Qué operación: invitar, cancelar_invitacion, cambiar_rol, cambiar_situacion, agregar_local, olvidar_locales, encender_modulo o cambiar_tiempo_de_sesion.
+  huella text not null (estadísticas 0),  -- [personal] La huella de lo pedido, firmada con el secreto de la base (identidad.huella): el mismo op_id con otros datos es CV051. La de invitar lleva el correo mientras la invitación está pendiente; al vaciarla, pasa a la huella sin el correo. La de agregar un local lleva su nombre y su dirección hasta que el local se olvida.
   resultado jsonb not null,  -- Lo que respondió: identificadores y versiones, nunca un correo.
   creado_en timestamp with time zone not null,  -- Cuándo se hizo. Lo pone la base.
   creado_por uuid,  -- Quién la hizo. Lo pone la base.

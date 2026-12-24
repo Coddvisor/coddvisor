@@ -85,8 +85,8 @@ create table nucleo.establecimiento (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
   empresa_id uuid not null,  -- La empresa a la que pertenece.
-  nombre text not null (estadísticas 0),  -- [personal] El nombre con que el dueño reconoce el local. El de una microempresa suele llevar el nombre de su dueña. Lo ven la persona citada a una entrevista en el local y el equipo que revisa la dirección; lo público no lo muestra.
-  direccion text not null (estadísticas 0),  -- [personal] La dirección exacta. Nunca sale en lo público: el local de una microempresa suele ser la casa de la persona.
+  nombre text (estadísticas 0),  -- [personal] El nombre con que el dueño reconoce el local. El de una microempresa suele llevar el nombre de su dueña. Lo ven la persona citada a una entrevista en el local y el equipo que revisa la dirección; lo público no lo muestra. Vacío solo en un local olvidado.
+  direccion text (estadísticas 0),  -- [personal] La dirección exacta. Nunca sale en lo público: el local de una microempresa suele ser la casa de la persona. Vacía solo en un local olvidado.
   division_territorial text (estadísticas 0),  -- [personal] El código de su división territorial (el ubigeo en el Perú), si se eligió del catálogo del paquete del país. Vacío mientras ese catálogo no llega (R2). Junto con la dirección, dice dónde vive la persona.
   zona_horaria text not null,  -- La zona horaria IANA del local: de ella sale el día de cada hecho.
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
@@ -95,21 +95,26 @@ create table nucleo.establecimiento (
   actualizado_por uuid,  -- La cuenta que lo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  distrito text (estadísticas 0)  -- [personal] El nombre de su distrito, como lo escribe el dueño. Lo público muestra el distrito, nunca la dirección. Junto con la dirección, dice dónde vive la persona.
+  distrito text (estadísticas 0),  -- [personal] El nombre de su distrito, como lo escribe el dueño. Lo público muestra el distrito, nunca la dirección. Junto con la dirección, dice dónde vive la persona.
+  olvidado_en timestamp with time zone  -- Cuándo se olvidó el local: su única persona pidió que la olviden y borró la dirección (RF-TAL-16). Con esta fecha, el nombre, la dirección, el distrito y su código están vacíos y el local está eliminado; sin ella, ninguno falta. No se quita.
 );
 -- regla establecimiento_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla establecimiento_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla establecimiento_direccion_presente: CHECK (((olvidado_en IS NOT NULL) OR (direccion IS NOT NULL)))
 -- regla establecimiento_distrito_presente: CHECK (((distrito IS NULL) OR (btrim(distrito) <> ''::text)))
 -- regla establecimiento_division_territorial_presente: CHECK (((division_territorial IS NULL) OR (btrim(division_territorial) <> ''::text)))
 -- regla establecimiento_empresa_fkey: FOREIGN KEY (tenant_id, empresa_id) REFERENCES nucleo.empresa(tenant_id, id) ON DELETE RESTRICT
 -- regla establecimiento_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla establecimiento_lugar_presente: CHECK (((distrito IS NOT NULL) OR (division_territorial IS NOT NULL)))
--- regla establecimiento_nombre_presente: CHECK ((btrim(nombre) <> ''::text))
+-- regla establecimiento_lugar_presente: CHECK (((olvidado_en IS NOT NULL) OR (distrito IS NOT NULL) OR (division_territorial IS NOT NULL)))
+-- regla establecimiento_nombre_presente: CHECK (((olvidado_en IS NOT NULL) OR ((nombre IS NOT NULL) AND (btrim(nombre) <> ''::text))))
+-- regla establecimiento_olvido: CHECK (((olvidado_en IS NULL) OR ((nombre IS NULL) AND (direccion IS NULL) AND (distrito IS NULL) AND (division_territorial IS NULL) AND (estado = 'eliminado'::text))))
 -- regla establecimiento_pkey: PRIMARY KEY (tenant_id, id)
 CREATE INDEX establecimiento_empresa ON nucleo.establecimiento USING btree (tenant_id, empresa_id);
 CREATE UNIQUE INDEX establecimiento_pkey ON nucleo.establecimiento USING btree (tenant_id, id);
 CREATE TRIGGER distrito_de_la_lista BEFORE INSERT OR UPDATE OF division_territorial, distrito ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.distrito_de_la_lista();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON nucleo.establecimiento FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER olvidado_en_talento AFTER UPDATE OF olvidado_en ON nucleo.establecimiento FOR EACH ROW WHEN (((old.olvidado_en IS NULL) AND (new.olvidado_en IS NOT NULL))) EXECUTE FUNCTION empleo.al_olvidar_un_local();
+CREATE TRIGGER olvidado_no_cambia BEFORE UPDATE ON nucleo.establecimiento FOR EACH ROW WHEN ((old.olvidado_en IS NOT NULL)) EXECUTE FUNCTION nucleo.local_olvidado_no_cambia();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.establecimiento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -119,6 +124,13 @@ CREATE TRIGGER zona_horaria BEFORE INSERT OR UPDATE OF zona_horaria ON nucleo.es
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo sobre version: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre direccion: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre distrito: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre division_territorial: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre estado: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre nombre: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre olvidado_en: UPDATE
 
 -- tabla nucleo.moneda (clase catalogo; seguridad por fila: no): Las monedas con sus decimales. Igual para todos los negocios; solo la cambia una migración. Los decimales de una moneda en uso no cambian: lo impide la clave de cada tabla con importes.
 create table nucleo.moneda (
@@ -600,6 +612,26 @@ begin
     return null;
   end if;
   return v_partes[3];
+end
+$function$
+;
+
+-- Frena (CV004) todo cambio en un local olvidado: ni quitarle su fecha, ni volver a llenarlo, ni reactivarlo (RF-TAL-16, RF-TAL-32).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.local_olvidado_no_cambia()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if (new.empresa_id, new.nombre, new.direccion, new.distrito, new.division_territorial, new.zona_horaria, new.estado,
+      new.olvidado_en)
+     is distinct from
+     (old.empresa_id, old.nombre, old.direccion, old.distrito, old.division_territorial, old.zona_horaria, old.estado,
+      old.olvidado_en) then
+    raise exception 'Un local olvidado no cambia: para volver a tener uno, el negocio suma otro' using errcode = 'CV004';
+  end if;
+  return new;
 end
 $function$
 ;

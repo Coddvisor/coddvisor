@@ -73,6 +73,7 @@ import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./p
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 import { rutasDeTerminos } from "./rutas-de-terminos.ts";
+import { rutasDelLocal } from "./rutas-del-local.ts";
 import { rutasParaPublicar } from "./rutas-para-publicar.ts";
 
 export interface DependenciasDeEmpleo {
@@ -1585,6 +1586,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   app.route("/", rutasDePostulaciones(d));
   app.route("/", rutasParaPublicar(d));
   app.route("/", rutasDeTerminos(d));
+  app.route("/", rutasDelLocal(d));
   return app;
 }
 
