@@ -10,6 +10,7 @@
 // cosa tiene también su cruce. En la imagen de Supabase (PostgreSQL 17, la de la
 // base real), con los roles de la aplicación y de Better Auth.
 import { createHash } from "node:crypto";
+import { appQueVale } from "@coddvisor/base/pruebas";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
@@ -142,6 +143,7 @@ async function pasarAContadora(n: Negocio) {
     "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
     [n.duena, deLaDuena],
   );
+  await b.dueno.unsafe(appQueVale(n.duena));
   const m = await membresiaDe(n);
   return async (t: postgres.TransactionSql) => {
     await abrirComoDuena(t, n);

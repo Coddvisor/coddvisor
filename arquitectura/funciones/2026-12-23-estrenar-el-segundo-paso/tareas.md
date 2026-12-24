@@ -37,8 +37,8 @@ invitaciones del equipo.
   el primer código no se acepta, y CV111 ya no anota una app. (hecha por FA, 2026-12-24)
 - [x] T12 `PUERTAS_QUE_DAN_ACCESO` en el verificador. Necesita: T10, T11. Cumple: RF-NEG-15,
   RF-NEG-05. Hecho cuando: una puerta inventada que suma a alguien hace fallar la revisión. (hecha por FA, 2026-12-24)
-- [ ] T13 El servidor traduce CV360 a CV369, con sus textos. Necesita: T10. Cumple: RF-NEG-15,
-  EX-04. Hecho cuando: invitar en espera responde con una frase, no con un 500.
+- [x] T13 El servidor traduce CV360 a CV369, con sus textos. Necesita: T10. Cumple: RF-NEG-15,
+  EX-04. Hecho cuando: invitar en espera responde con una frase, no con un 500. (hecha por FA, 2026-12-24)
 - [ ] T14 Carreras: dos apps, «No fui yo» al terminar la espera, y dar mientras se quita.
   Necesita: T8, T10. Cumple: RF-NEG-15. Hecho cuando: cien vueltas dejan una sola situación.
 - [ ] T15 El inventario, `DERIVA_PERMITIDA`, `identidad.md` y la revisión adversaria. Necesita:

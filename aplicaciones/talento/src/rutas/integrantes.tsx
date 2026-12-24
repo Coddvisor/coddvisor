@@ -41,6 +41,7 @@ import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useId, useMemo, useState } from "react";
 import { operar, pedir } from "../cliente.ts";
 import { useCuentaQueMira } from "../cuenta-que-mira.ts";
+import { textoDelFallo } from "../fallo.ts";
 import { fecha, frase } from "../formato.ts";
 import { misPermisos, puede, puedeEnTodo, sinNegocio, veSuEquipo } from "../negocio.ts";
 import { zonas } from "../pais.ts";
@@ -125,7 +126,7 @@ function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["sit
     setOcupado(false);
     // Ya la tenía preparada: falta solo el código.
     if (!r.ok && r.estado === 409) return setPreparada(true);
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok) return setError(textoDelFallo(r));
     setDireccion(r.datos.direccion);
     setPreparada(true);
   }
@@ -308,7 +309,7 @@ function PanelDeInvitar({
     if (!r.ok) {
       // La sesión perdió el segundo paso: la página lo vuelve a leer y lo pide.
       if (r.clave === "identidad.errores.falta_segundo_paso") return alInvitar();
-      return setError(texto(r.clave));
+      return setError(textoDelFallo(r));
     }
     setHecha(r.datos);
     await alInvitar();
@@ -410,7 +411,10 @@ function Persona({
     });
     setOcupado(null);
     if (!r.ok)
-      return setError({ en: accion === "dar-de-baja" ? "baja" : "acceso", texto: texto(r.clave) });
+      return setError({
+        en: accion === "dar-de-baja" ? "baja" : "acceso",
+        texto: textoDelFallo(r),
+      });
     setPreguntando(false);
     const hecho = {
       suspender: "talento.integrantes.suspendido",
@@ -428,7 +432,7 @@ function Persona({
       cuerpo: { version: i.version, ...rolDelFormulario(new FormData(e.currentTarget), permisos) },
     });
     setOcupado(null);
-    if (!r.ok) return setError({ en: "rol", texto: texto(r.clave) });
+    if (!r.ok) return setError({ en: "rol", texto: textoDelFallo(r) });
     await alTerminar(texto("talento.integrantes.rol_guardado"));
   }
 
@@ -570,7 +574,7 @@ function PanelDelLocal({
       },
     });
     setOcupado(false);
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok) return setError(textoDelFallo(r));
     await alTerminar(texto("talento.integrantes.local_sumado", { nombre: valor("nombre") }));
   }
 
@@ -657,7 +661,7 @@ function SuEquipo() {
     setCargando(true);
     const r = await pedir<Integrantes>(rutaDeLaLista(siguiente), { sinCache: true });
     setCargando(false);
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok) return setError(textoDelFallo(r));
     setMas((m) => ({
       integrantes: [...(m?.integrantes ?? []), ...r.datos.integrantes],
       siguiente: r.datos.siguiente,
@@ -673,7 +677,7 @@ function SuEquipo() {
         cuerpo: {},
       },
     );
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok) return setError(textoDelFallo(r));
     setMensaje(texto("talento.integrantes.invitacion_cancelada", { correo }));
     await releer();
   }

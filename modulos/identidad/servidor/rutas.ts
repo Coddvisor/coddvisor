@@ -71,6 +71,12 @@ export interface DependenciasDeIdentidad {
   readonly segundoPaso: {
     readonly llave: string;
     readonly emisor: string;
+    /**
+     * Verdadero donde la base cierra la sesión que mandó demasiados códigos
+     * equivocados (Talento, RF-NEG-15): se le dice cuál fue. Si falta, falso: la
+     * base del ERP todavía no lo hace, y su función no recibe la sesión.
+     */
+    readonly cierraLaSesionEquivocada?: boolean;
     /** El reloj, para las pruebas. */
     readonly ahora?: () => number;
   };
@@ -544,7 +550,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         if (conocido) return conocido;
         throw e;
       });
-    if (fallo) return respuestaDeProblema(fallo.status, fallo.clave) as never;
+    if (fallo) return respuestaDeProblema(fallo.status, fallo.clave, fallo.detalle) as never;
     await anotarNegocioActivo(c.req.raw.headers, s.token, negocioId);
     return c.json({ negocioId }, 200);
   });
@@ -681,10 +687,13 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         const secreto = descifrar(app_.secreto_cifrado, d.segundoPaso.llave, s.cuenta);
         const paso = pasoDelCodigo(secreto, codigo, ahora(), Number(app_.ultimo_paso ?? 0));
         if (paso === null) {
-          // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea un rato.
-          const [b] = await tx.consultar<{ bloqueada: boolean }>(
-            `select ${puerta.equivocado}() as bloqueada`,
-          );
+          // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea un
+          // rato y, en Talento, se cierra la sesión que los mandó.
+          const [b] = await (d.segundoPaso.cierraLaSesionEquivocada
+            ? tx.consultar<{ bloqueada: boolean }>(`select ${puerta.equivocado}($1) as bloqueada`, [
+                s.sesion,
+              ])
+            : tx.consultar<{ bloqueada: boolean }>(`select ${puerta.equivocado}() as bloqueada`));
           return { estado: b?.bloqueada ? 429 : 400 };
         }
         await tx.consultar(`select ${puerta.dar}($1, $2)`, [s.sesion, paso]);

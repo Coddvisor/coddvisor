@@ -237,3 +237,31 @@ export const MIRAR_RAZONES_SOCIALES = `do $$ begin
                     where v.negocio_id = e.tenant_id and not v.es_persona_natural);
   end if;
 end $$`;
+
+/**
+ * La app de códigos de la cuenta ya vale para dar accesos, desde hace casi un mes
+ * (RF-NEG-15): si preparó una y dio su primer código, corre su fecha; si no tiene
+ * ninguna, le pone una. Se corre como dueño de la base. La fecha no se mueve
+ * nunca (identidad.cuidar_la_app): aquí ese freno se apaga dentro de la misma
+ * orden y vuelve antes de que nadie más la vea. En una base que no mira la espera
+ * (la del ERP, o una migrada solo hasta antes) no hace nada.
+ */
+export function appQueVale(cuenta: string): string {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(cuenta))
+    throw new Error("appQueVale pide el id de una cuenta");
+  return `do $$ begin
+  if not exists (select 1 from pg_catalog.pg_attribute a
+                  where a.attrelid = 'control.segundo_paso'::regclass and a.attname = 'vale_desde') then
+    return;
+  end if;
+  alter table control.segundo_paso disable trigger cuidar_la_app;
+  update control.segundo_paso
+     set confirmada_en = now() - interval '30 days', vale_desde = now() - interval '28 days'
+   where cuenta_id = '${cuenta}' and estado = 'activo' and situacion = 'activo';
+  if not found then
+    insert into control.segundo_paso (id, cuenta_id, secreto_cifrado, situacion, ultimo_paso, confirmada_en, vale_desde, aviso_hasta)
+      values (gen_random_uuid(), '${cuenta}', 'cifrado', 'activo', 1, now() - interval '30 days', now() - interval '28 days', now() - interval '21 days');
+  end if;
+  alter table control.segundo_paso enable always trigger cuidar_la_app;
+end $$`;
+}

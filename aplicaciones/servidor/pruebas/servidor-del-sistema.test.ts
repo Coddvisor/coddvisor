@@ -7,7 +7,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { leerEntornoDelSistema } from "../src/entorno.ts";
 import { crearAppDelSistema, revisarLaLlaveDelSistema } from "../src/sistema.ts";
 import { entornoDePrueba, negocioEnPeru, resumen } from "./apoyo.ts";
-import { codigoDelEnlace, conPlan, darSegundoPaso, invitar } from "./integrantes-apoyo.ts";
+import {
+  anotarApp,
+  codigoDelEnlace,
+  conPlan,
+  darSegundoPaso,
+  invitar,
+} from "./integrantes-apoyo.ts";
 import {
   escenarioDelSistemaEnPGlite,
   integranteDelSistema,
@@ -169,7 +175,7 @@ describe("RNF-SEG-01: con la llave del sistema no se entra a un negocio sin el s
   it("RNF-SEG-01: aceptar una invitación a un negocio que ya no tiene el sistema es 404, como lo ajeno", async () => {
     const duena = await negocioDelSistema(e);
     await conPlan(e, duena);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     // Quien acepta ya entra al sistema: trabaja en otro negocio que lo tiene.
     const invitada = await integranteDelSistema(e, await negocioDelSistema(e), "vendedor");
     const r = await invitar(duena, invitada.p.email, "vendedor", duena.localId);
@@ -194,5 +200,19 @@ describe("RNF-SEG-01: con la llave del sistema no se entra a un negocio sin el s
     );
     const conElSistema = await aceptar();
     expect(conElSistema.status, await conElSistema.clone().text()).toBe(200);
+  });
+});
+
+describe("RF-NEG-01: el segundo paso del sistema", () => {
+  // La base del ERP todavía no mira la sesión de los códigos equivocados
+  // (decisión 1 del plan de «Estrenar el segundo paso»): el servidor no se la manda.
+  it("RF-NEG-01: un código equivocado se cuenta y responde 400, no un 500", async () => {
+    const duena = await negocioDelSistema(e);
+    const bueno = await anotarApp(duena.n);
+    const r = await duena.n.pedir("/api/cuenta/segundo-paso", {
+      method: "POST",
+      body: JSON.stringify({ codigo: bueno === "000000" ? "111111" : "000000" }),
+    });
+    expect(r.status, await r.clone().text()).toBe(400);
   });
 });
