@@ -89,8 +89,10 @@ mismos nombres de rol. La pantalla se dibuja primero en la maqueta
 
 ## Fuera de alcance
 
-- **La app del teléfono (R16),** en pausa. Cuando se retome, elige el negocio
-  igual que aquí.
+- **La app del teléfono (R16).** Cuando se retome, elige el negocio igual que
+  aquí. (Cambio del 23-dic-2026: decía «en pausa». R16 se retoma con el cambio
+  de ese día. DR respondió entonces que su primera ronda todavía no deja
+  elegir: llega con la primera pantalla de negocio de la app.)
 - **Sumar un segundo negocio propio desde Talento.** Hoy se ofrece registrar
   un negocio solo a quien no tiene ninguno, y eso no cambia.
 - **Elegir local dentro de un negocio:** es de R20.
