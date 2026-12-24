@@ -10,7 +10,8 @@
 -- es o fue integrante de un negocio no se le cerraba ninguna: su cuenta sigue,
 -- porque los libros del negocio la nombran. Las de la web siguen así, y vencen en
 -- días si nadie las usa. La de la app dura meses, en un teléfono que puede ya no
--- ser suyo.
+-- ser suyo. También la que se está creando a la vez: olvidar toma el candado de
+-- las sesiones de la cuenta, y entrar con la app también.
 --
 -- Va solo a la base pública: la regla es una fila de las cuentas, y
 -- identidad.olvidar_cuenta llena tablas de las cuentas (regla 6 de BD-15). En la
@@ -25,7 +26,7 @@ set local statement_timeout = '30s';
 insert into identidad.regla (clave, valor) values
   ('identidad.dias_de_sesion_de_la_app', 90);
 
--- reemplaza: identidad.olvidar_cuenta(uuid) (20261212090000_integrantes.sql). Mismo cuerpo; además cierra siempre las sesiones de la app, antes de la salida de quien es o fue integrante.
+-- reemplaza: identidad.olvidar_cuenta(uuid) (20261212090000_integrantes.sql). Mismo cuerpo; además toma el candado de las sesiones de la cuenta y cierra siempre las de la app, antes de la salida de quien es o fue integrante.
 create or replace function identidad.olvidar_cuenta(p_cuenta uuid) returns boolean
   language plpgsql
   security definer
@@ -39,12 +40,16 @@ begin
   if p_cuenta is null then
     raise exception 'Olvidar pide la cuenta' using errcode = '22004';
   end if;
+  -- Sus sesiones, en fila con entrar con la app y con lo que las acorta.
+  perform identidad.trabar_sesiones_de(p_cuenta);
   -- Sus sesiones no guardan el navegador ni el aparato, sea o no integrante.
-  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip).
-  update control.sesion set agente = null where cuenta_id = p_cuenta and agente is not null;
-  -- Las de la app se cierran siempre, sea o no integrante: duran meses.
-  update control.sesion set estado = 'eliminado'
-    where cuenta_id = p_cuenta and medio = 'app' and estado <> 'eliminado';
+  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip). Las de la app se
+  -- cierran siempre, sea o no integrante: duran meses. En una sola pasada: con
+  -- dos, «salir de todas» a la vez se trababa en círculo con esta (40P01).
+  update control.sesion
+     set agente = null, estado = case when medio = 'app' then 'eliminado' else estado end
+   where cuenta_id = p_cuenta
+     and (agente is not null or (medio = 'app' and estado <> 'eliminado'));
   select c.correo into v_correo from control.cuenta c where c.id = p_cuenta and c.estado <> 'eliminado';
   -- Sus invitaciones pendientes no la nombran en ningún libro: se vencen y se
   -- vacían, en cada negocio (abierto solo para eso, sin cuenta). Se encuentran

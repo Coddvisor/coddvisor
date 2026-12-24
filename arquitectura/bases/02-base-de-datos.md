@@ -1624,9 +1624,12 @@ de las cuentas y las 9 tablas del ERP que esperan en la base pública al paso
 distritos `nucleo.division_territorial` con la función de su disparador, que
 llegaron en una migración de Talento unida antes del paso 7, lo de R29 de
 Talento (el tope de negocios, la corrección del identificador y la razón
-social del padrón) y lo de R16 de Talento (`identidad.olvidar_cuenta`, que en
-la base pública cierra siempre las sesiones de la app del teléfono; en la del
-ERP no nace ninguna). El disparador que
+social del padrón), lo de R50 de Talento (`control.entrada_sin_codigo`,
+`identidad.partes_de_la_entrada` e `identidad.mis_partes_sin_codigo`: qué
+partes del panel se abren sin el código; en la del ERP se pide siempre) y lo
+de R16 de Talento (`identidad.olvidar_cuenta`, que en la base pública cierra
+siempre las sesiones de la app del teléfono; en la del ERP no nace ninguna).
+El disparador que
 ejecuta una función de esa lista no hace derivar la tabla donde vive; lo demás
 de esa tabla se sigue comparando. Los roles de una sola base (`ROLES` de
 `paquetes/base/destinos.ts`, con su dueño) y sus permisos no cuentan como
@@ -1639,7 +1642,8 @@ en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
 el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
 (Cambio del 20-dic-2026, D7. Cambio del 21-dic-2026: el catálogo de distritos
 y la regla del disparador, al traer a `main` la migración de distritos. Cambio
-del 22-dic-2026: lo de R29. Cambio del 23-dic-2026: lo de R16.)
+del 22-dic-2026: lo de R29. Cambio del 23-dic-2026: lo de R16. Cambio del
+24-dic-2026: lo de R50, que estaba en la lista y aquí no se nombraba.)
 
 Una migración nueva va después de todas las que `main` ya tiene selladas en
 cada base que la recibe: la fecha y hora de su nombre es posterior a la de la
