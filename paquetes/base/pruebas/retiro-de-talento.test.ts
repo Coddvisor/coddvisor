@@ -326,6 +326,8 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
         "identidad.pedir_acceso(p_op_id uuid, p_cuenta uuid, p_destino text)",
         "identidad.responder_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_sesion uuid, p_secreto_cifrado text)",
         "identidad.dar_mi_segundo_paso(p_sesion uuid, p_paso bigint)",
+        // Toma primero el candado de las sesiones, para no trabarse con identidad.anotar_prueba (RF-NEG-15).
+        "identidad.olvidar_cuenta(p_cuenta uuid)",
         // El tope de negocios por cuenta es solo de Talento (R29, RF-TAL-02).
         "identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)",
       ],
