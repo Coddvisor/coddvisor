@@ -12,7 +12,8 @@ ola. S4 y S5 se suman el 22-dic-2026, por el cambio a la decisión 8 del plan:
 S4 toca el flujo de iPhone y ningún código; S5, solo la LEEME de
 `aplicaciones/`, que cuenta como código. S6 se suma el 23-dic-2026, por la
 decisión 13: toca el archivo de Dependabot, sus pruebas y la guía, y ningún
-código.
+código. S7 y S8 se suman ese mismo día, por el segundo cambio a la decisión 8:
+el iPhone se prueba en una Mac del equipo.
 
 ## S1, el taller
 
@@ -82,8 +83,8 @@ código.
   Hecho cuando: la prueba de `revisar-tienda` frena una versión con la muestra, y en la solicitud S3 el trabajo de Android la corre y pasa. (hecha por DR, 2026-12-17)
 - [x] T30 `aplicaciones/LEEME.md` y `paquetes/LEEME.md`: las carpetas también nacen con un habilitador; `movil/` y cómo se prueba. Necesita: T25. Cumple: FR-01.
   Hecho cuando: las dos LEEME dicen lo que propone la propuesta, y la revisión de reglas del proyecto no encuentra nada. (hecha por DR, 2026-12-15)
-- [ ] T31 El trabajo de iPhone corre una vez con la muestra. Necesita: T14, T28. Cumple: EX-19, PL-04.
-  Hecho cuando: en GitHub, lanzado a mano o por una solicitud, corre los tres flujos en el simulador de iPhone y terminan bien.
+- [ ] T31 Las tres corridas pasan con la muestra en un simulador de iPhone. Necesita: T28. Cumple: EX-19, PL-04.
+  Hecho cuando: las tres corridas terminan bien en una Mac del equipo, con la app de esa rama y un simulador recién creado. La solicitud lo dice con su registro.
 
 ## S4, el iPhone arranca solo
 
@@ -109,3 +110,13 @@ código.
   Hecho cuando: lo dicen, y la revisión de reglas del proyecto no encuentra nada. (hecha por DR, 2026-12-23)
 - [x] T39 La primera corrida de Dependabot con las reglas nuevas, que arranca al unir S6. Se marca en una solicitud aparte, después de unir S6. Si la corrida sale distinta, esa solicitud dice qué pasó, y el arreglo va en su propio cambio. Necesita: T36, T37. Cumple: EX-19.
   Hecho cuando: en GitHub, su registro no saca ningún paquete del grupo de Expo ni ofrece otra línea; lo que ofrece de Expo llega en una sola solicitud; y esa solicitud pasa la prueba del catálogo, o la prueba dice qué paquete no coincide. (hecha por DR, 2026-12-23)
+
+## S7, el botón del iPhone
+
+- [x] T40 El flujo `app-iphone.yml` arranca únicamente con el botón: ninguna solicitud lo arranca, tampoco la que cierra una ola. No toca código. Necesita: T32. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba que lee el flujo fija su bloque «on:» entero, sin «pull_request». (hecha por DR, 2026-12-23)
+
+## S8, el iPhone en una Mac
+
+- [ ] T41 El programa de los flujos corre las tres corridas en el simulador de una Mac: le pone la zona solo al simulador, deja respondida la pregunta del enlace y usa el simulador que se le dice. Las dos LEEME dicen quién lo corre y cómo. Va con T31. Necesita: T28, T40. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba de las órdenes pasa, ninguna pide la clave ni cambia la hora de la Mac, y las dos LEEME lo dicen.
