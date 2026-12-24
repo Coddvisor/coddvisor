@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/rea
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { loQueFalta } from "./en-camino.ts";
 import { router as base } from "./enrutador.ts";
 import { Cargando, ErrorDeLaPagina, NoExiste } from "./estados.tsx";
 
@@ -56,6 +57,8 @@ const dibujar = (r: ReturnType<typeof enrutadorEn>) =>
 async function pintar(ruta: string): Promise<string> {
   const r = enrutadorEn(ruta);
   await r.load();
+  // La portada no espera la cuenta: aquí se mira lo que queda cuando ya llegó.
+  await loQueFalta(r.state.matches[0]?.loaderData);
   return dibujar(r);
 }
 

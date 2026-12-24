@@ -1,6 +1,10 @@
 // RF-TAL-16: olvidarme. La persona pide que la olviden: su perfil y la copia
 // de sus postulaciones quedan vacíos, el negocio deja de verlas y su sesión
 // queda cerrada. Lo que el negocio ya gastó en lecturas no vuelve.
+import {
+  CLAVE_DE_OTRA_PERSONA,
+  ENCABEZADO_DE_LA_CUENTA,
+} from "@coddvisor/identidad/contratos/pestana";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -94,6 +98,23 @@ describe("RF-TAL-16: olvidarme", () => {
     const texto = JSON.stringify(await e.dueno("select * from empleo.postulacion_evento"));
     expect(texto).not.toContain(p.cuenta);
     expect(texto).not.toContain(PERFIL_COMPLETO.nombre);
+  });
+
+  it("RF-TAL-16, RNF-SEG-01: si la sesión ya es de otra persona, no la olvida a ella", async () => {
+    const [ana, beto] = [await personaConPerfil(e), await personaConPerfil(e)];
+    // La pantalla de Ana, en una computadora donde ya entró Beto.
+    const r = await beto.n.pedir("/api/talento/olvidarme", {
+      method: "POST",
+      headers: { [ENCABEZADO_DE_LA_CUENTA]: ana.cuenta },
+      body: JSON.stringify({ opId: crypto.randomUUID() }),
+    });
+    expect(r.status).toBe(409);
+    expect(((await r.json()) as { clave: string }).clave).toBe(CLAVE_DE_OTRA_PERSONA);
+    const [perfiles] = await e.dueno<{ n: number }>(
+      "select count(*)::int as n from empleo.perfil_postulante where cuenta_id = any($1::uuid[])",
+      [[ana.cuenta, beto.cuenta]],
+    );
+    expect(perfiles?.n).toBe(2);
   });
 
   it("RF-TAL-16: sin sesión no olvida a nadie", async () => {

@@ -9,12 +9,23 @@
 // - Guardar el perfil por primera vez a la vez: guardar_perfil ya pasó por el
 //   portero; al recibir el candado no vuelve a mirar la cuenta y guarda los
 //   datos personales de una cuenta olvidada.
+// - Repetir un pedido de antes: quien es integrante de un negocio conserva su
+//   cuenta activa, así que el reintento que esperaba detrás de olvidar pasaba y
+//   traía de vuelta su perfil. Con el candado en la mano ve lo que olvidar dejó
+//   y reconoce el op_id.
 // Corre sobre la imagen de Supabase.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { negocioEnPeru } from "../apoyo.ts";
-import { entrar, guardarPerfil, type Persona } from "../postulaciones-apoyo.ts";
+import {
+  entrar,
+  guardarPerfil,
+  negocio,
+  PERFIL_COMPLETO,
+  type Persona,
+  problema,
+} from "../postulaciones-apoyo.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
 let google: GoogleFalso;
@@ -31,18 +42,15 @@ afterAll(async () => {
   await google?.cerrar();
 });
 
-const olvidarme = (p: Persona) =>
-  p.n.pedir("/api/talento/olvidarme", {
-    method: "POST",
-    body: JSON.stringify({ opId: crypto.randomUUID() }),
-  });
+const olvidarme = (p: Persona, opId: string = crypto.randomUUID()) =>
+  p.n.pedir("/api/talento/olvidarme", { method: "POST", body: JSON.stringify({ opId }) });
 
 /** Olvidar entra primero en la fila del candado de la persona; la otra, después. */
-async function olvidarPrimero(p: Persona, otra: () => Promise<Response>) {
+async function olvidarPrimero(p: Persona, otra: () => Promise<Response>, opId?: string) {
   const candado = await t.b.dueno.reserve();
   await candado`begin`;
   await candado`select pg_advisory_xact_lock(hashtextextended(${`empleo.persona|${p.cuenta}`}, 0))`;
-  const olvido = olvidarme(p);
+  const olvido = olvidarme(p, opId);
   await t.esperarEsperas(1);
   const segunda = otra();
   await t.esperarEsperas(2);
@@ -93,5 +101,57 @@ describe("RF-TAL-16: olvidar mientras se guarda el perfil", () => {
       [p.cuenta],
     );
     expect({ guardado: guardado.status, perfiles }).toMatchObject({ perfiles: [] });
+  });
+});
+
+describe("RF-TAL-16: olvidar mientras espera el reintento de un pedido de antes", () => {
+  it("RF-TAL-16: el reintento de una integrante no trae de vuelta su perfil, y uno nuevo sí lo guarda", async () => {
+    const g = await negocio(t);
+    const op = crypto.randomUUID();
+    expect((await guardarPerfil(g, PERFIL_COMPLETO, null, op)).status).toBe(200);
+
+    const [olvido, reintento] = await olvidarPrimero(g, () =>
+      guardarPerfil(g, PERFIL_COMPLETO, null, op),
+    );
+    expect(olvido.status).toBe(200);
+    expect(reintento.status).toBe(409);
+    expect((await problema(reintento)).clave).toBe("talento.errores.pedido_repetido");
+    const suyos = () =>
+      t.dueno<{ celular: string | null }>(
+        "select celular from empleo.perfil_postulante where cuenta_id = $1",
+        [g.cuenta],
+      );
+    expect(await suyos()).toEqual([]);
+
+    // Su cuenta y su sesión siguen: un pedido nuevo funciona.
+    expect((await guardarPerfil(g)).status).toBe(200);
+    expect(await suyos()).toEqual([{ celular: PERFIL_COMPLETO.celular }]);
+  });
+});
+
+describe("RF-TAL-16: el mismo pedido de olvidar, dos veces", () => {
+  it("RF-TAL-16: a la vez responden lo mismo y queda anotado una sola vez; más tarde no borra lo nuevo", async () => {
+    const g = await negocio(t);
+    const op = crypto.randomUUID();
+    const [uno, dos] = await olvidarPrimero(g, () => olvidarme(g, op), op);
+    expect(uno.status).toBe(200);
+    expect(dos.status).toBe(200);
+    expect(await dos.json()).toEqual(await uno.json());
+    const anotados = await t.dueno<{ n: number }>(
+      "select count(*)::int as n from empleo.operacion_de_persona where op_id = $1",
+      [op],
+    );
+    expect(anotados).toEqual([{ n: 1 }]);
+
+    expect((await guardarPerfil(g)).status).toBe(200);
+    // Con algo guardado después, no dice que la olvidó: pide confirmarlo con otro número.
+    const tarde = await olvidarme(g, op);
+    expect(tarde.status).toBe(409);
+    expect((await problema(tarde)).clave).toBe("talento.errores.pedido_repetido");
+    const suyos = await t.dueno<{ celular: string | null }>(
+      "select celular from empleo.perfil_postulante where cuenta_id = $1",
+      [g.cuenta],
+    );
+    expect(suyos).toEqual([{ celular: PERFIL_COMPLETO.celular }]);
   });
 });

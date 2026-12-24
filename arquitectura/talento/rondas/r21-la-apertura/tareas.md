@@ -1210,7 +1210,8 @@ decisiones 13, 17 y 25 están tomadas. Sus tareas siguen a las de esta lista.
   además las pausas a lo que una restauración vuelve a aplicar, como esta
   entrega hace con las bajas de integrantes y los roles del equipo cerrados
   (decisión 25): su propio tipo en la lista y en `control.acceso_retirado`,
-  o lo que esa parte decida con su porqué. Quien la aprueba pone al día la
+  o lo que esa parte decida con su porqué. El flujo que abre se niega con la
+  regla de R50 puesta (RF-TAL-33). Quien la aprueba pone al día la
   única línea «Aprobó:» del plan con sus iniciales y la fecha nueva; no se
   suma una segunda. Cumple: RF-TAL-01, RF-TAL-28, RF-TAL-33, RF-TAL-35.
   Hecho cuando: la segunda parte está en `main`, la línea «Aprobó:» del plan

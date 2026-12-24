@@ -81,14 +81,20 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   firmado el contexto con que se abrió. Sin negocio firmado no abre (CV098).
 - `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
   mientras está abierta la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`). La abren solo cinco puertas, las de
+  (`nucleo.abrir_puerta_sin_negocio`). La abren solo siete puertas, las de
   la lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
-  olvidar a una persona, anonimizar lo vencido, el trabajo que revisa el RUC
-  y las cifras del equipo de Coddvisor. El trabajo del RUC busca los negocios
+  olvidar a una persona (la puerta, que reconoce su pedido repetido, y el núcleo
+  que vacía lo suyo), anonimizar lo vencido, el trabajo que revisa el RUC,
+  las cifras del equipo de Coddvisor y la que reconoce un pedido ya hecho por
+  su `op_id`. El trabajo del RUC busca los negocios
   con alguien en Me interesa y devuelve solo ids de negocios (R8,
   RF-TAL-23). Las cifras solo suman las postulaciones de todos los negocios y
-  nunca devuelven una fila, un nombre ni un id (R13, RF-TAL-24). (Cambio del
-  22-dic-2026: antes eran cuatro; faltaba la del RUC.)
+  nunca devuelven una fila, un nombre ni un id (R13, RF-TAL-24). La del
+  `op_id` (`empleo.operacion_de_persona_hecha`) mira si es de un pedido que ya
+  se olvidó, cuya fila quedó sin cuenta, y solo sabe si está o no (RF-TAL-16).
+  (Cambio del 22-dic-2026: antes eran cuatro; faltaba la del RUC. Cambio del
+  23-dic-2026: antes eran cinco; se suman la del `op_id` y la puerta de
+  olvidar.)
 
 Una puerta de la persona empieza sin nada escrito en la puerta (CV099): con
 una puerta abierta y no cerrada, olvidar o retirar no vería lo de la persona y
@@ -1853,7 +1859,8 @@ cuentan por motivo, sin cuenta). Su porqué está en `../modulos/empleo.md`.
 Pendiente de la aprobación de un administrador. Con la revisión adversaria
 de R5 entran además `control.reporte_contado_de_cuenta` (la cuenta y la hora
 de lo que solo se contó, para que cuente en el tope de la cuenta, y que se
-vacía pasado el día) y `control.intento_de_revisar_ruc` (cuándo el trabajo
+vacía pasado el día; desde el 23-dic-2026, también el número del pedido, para no
+contarlo dos veces) y `control.intento_de_revisar_ruc` (cuándo el trabajo
 planeó por última vez consultar el RUC de cada negocio, para que uno que no
 se puede consultar no tape a los demás). Pendiente de la aprobación de un
 administrador.

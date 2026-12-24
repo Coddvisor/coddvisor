@@ -1,6 +1,7 @@
 /* Talento, maqueta del rediseño: el panel del equipo de Coddvisor.
    Decidido por la fundadora el 10-dic-2026: cuatro pantallas (las cifras y el tráfico, los negocios con
-   su Ficha RUC, la cola y quién ve el panel), tres roles y el código de la app antes de entrar.
+   su Ficha RUC, la cola y quién ve el panel) y tres roles. Desde el 23-dic-2026 (R50) se revisa entrando con
+   Google; el código de la app queda para administrar, y como segunda opción a las 12 horas.
    La lista de quién ve el panel la cambia un administrador del repositorio, no esta pantalla. Desde el
    11-dic-2026 la Ficha es opcional y no hay plazo; con «obligatoria: true», el plazo es parejo para todos
    y el equipo no lo alarga. */
@@ -15,6 +16,9 @@
   const rol = () => Q.roles[yo().rol];
   C.equipoPuede = (parte) => rol().ve.includes(parte);
   C.equipoYo = yo;
+  // Con el código se abre todo lo de su rol; con una entrada reciente, solo lo de la lista (R50).
+  const conGoogle = (parte) => eq().entrada === 'reciente' && Q.sinCodigo.partes.includes(parte);
+  C.equipoAdentro = () => eq().codigo || (eq().entrada === 'reciente' && rol().ve.some((p) => Q.sinCodigo.partes.includes(p)));
   const neg = (id) => C.neg(id) || Q.nuevos.find((n) => n.id === id);
   const persona = (id) => Q.personas.find((p) => p.id === id);
   const resuelto = (id) => eq().resueltos[id];
@@ -31,6 +35,25 @@
   const conPlazo = () => Q.fichaRuc.obligatoria;
   const anotar = (que) => { eq().lecturas.unshift({ quien: yo().id, hace: 0, que }); };
 
+  // Pasaron las horas de su entrada: vuelve a entrar con Google o, si prefiere, escribe su código.
+  function otraVez() {
+    return {
+      titulo: 'Entre otra vez',
+      html: `<div class="pagina pagina-angosta"><div class="enc"><div><h1>Entre otra vez con Google</h1><p class="enc__bajada">Para cuidar a los negocios, cada cierto tiempo se vuelve a entrar. Sigue donde estaba.</p></div></div>
+        <div class="tarjeta bloque">
+          <button class="btn btn-3 btn-ancho" data-accion="eq-google">${ic('google')}Seguir con Google</button>
+          <button class="btn btn-2 btn-ancho" data-accion="eq-con-codigo">Prefiero usar mi app de códigos</button>
+        </div></div>`,
+    };
+  }
+  // Entró con un Google que no tiene lugar en el equipo: se le dice con cuál.
+  function otraCuenta() {
+    return {
+      titulo: 'Esta cuenta no está en el equipo',
+      html: `<div class="pagina pagina-angosta"><div class="enc"><div><h1>Esta cuenta no está en el equipo</h1><p class="enc__bajada">Entró con ${esc(Q.cuentaDeAfuera)}, y esa cuenta no está en el equipo de Coddvisor.</p></div></div>
+        <div class="tarjeta bloque"><button class="btn btn-3 btn-ancho" data-accion="eq-google">${ic('google')}Entrar con otra cuenta</button></div></div>`,
+    };
+  }
   // Lo que se muestra sin el código, o sin el rol que hace falta.
   function codigo() {
     return {
@@ -48,8 +71,13 @@
       html: `<div class="pagina pagina-angosta"><div class="vacio">${ic('escudo', 'ic-24')}<p><b>Esta parte no está en su rol.</b></p><p>Su rol es «${esc(rol().nombre)}»: ${esc(rol().texto.toLowerCase())}</p><a class="btn btn-2" href="#cifras">Ver las cifras</a></div></div>`,
     };
   }
-  // Cada pantalla del equipo pide el código y su parte del rol.
-  const pantalla = (parte, titulo, fn) => (param) => (!eq().codigo ? codigo() : !C.equipoPuede(parte) ? sinRol(titulo) : fn(param));
+  // Cada pantalla pide su parte del rol. Lo de revisar se abre con Google; lo de administrar, con el código.
+  const pantalla = (parte, titulo, fn) => (param) => {
+    if (eq().entrada === 'afuera') return otraCuenta();
+    if (!C.equipoPuede(parte)) return sinRol(titulo);
+    if (eq().codigo || conGoogle(parte)) return fn(param);
+    return Q.sinCodigo.partes.includes(parte) && !eq().prefiereCodigo ? otraVez() : codigo();
+  };
 
   // ---------- Las cifras y el tráfico ----------
   function barras(xs, etiqueta) {
@@ -190,7 +218,7 @@
     return {
       titulo: 'Quién lo ve',
       html: `<div class="pagina">
-        <div class="enc"><div><h1>Quién lo ve</h1><p class="enc__bajada">Todos entran con Google y el código de su app de códigos.</p></div></div>
+        <div class="enc"><div><h1>Quién lo ve</h1><p class="enc__bajada">Todos entran con Google. Para ver esto y para dar accesos hace falta además el código de su app.</p></div></div>
         <div class="aviso-s info">${ic('info')}<span>Esta lista la cambia un administrador del repositorio, con una solicitud revisada. Aquí solo se ve.</span></div>
         <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
           <thead><tr><th>Persona</th><th>Rol</th><th>Última vez</th></tr></thead>
@@ -237,6 +265,10 @@
       decidir(k.id, 'rechazar', motivos[Number(elegido.value)]);
     },
   });
+  Object.assign(C.A, {
+    'eq-google': () => { eq().entrada = 'reciente'; eq().prefiereCodigo = false; C.render(); C.toast('Entró con Google.'); },
+    'eq-con-codigo': () => { eq().prefiereCodigo = true; C.render(); },
+  });
   Object.assign(C.CAMBIOS, {
     'filtro-v': (el, e) => { eq().filtroV = e.target.value; C.render(); },
     'periodo-eq': (el, e) => { eq().periodo = e.target.value; C.render(); },
@@ -245,7 +277,7 @@
     'codigo-eq': (f) => {
       const v = f.elements.codigo.value.trim();
       if (!new RegExp(`^\\d{${Q.segundoPaso.digitos}}$`).test(v)) { f.elements.codigo.setAttribute('aria-invalid', 'true'); f.elements.codigo.focus(); C.toast(`Escriba los ${Q.segundoPaso.digitos} números que muestra su app.`, { icono: 'info' }); return; }
-      eq().codigo = true; C.render(); C.toast('Entró al panel del equipo.');
+      eq().codigo = true; eq().prefiereCodigo = false; C.render(); C.toast('Entró al panel del equipo.');
     },
   });
 

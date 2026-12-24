@@ -73,6 +73,8 @@ export interface PropsDelMarco {
   readonly logo?: string | undefined;
   /** El logotipo horizontal para fondo oscuro, que reemplaza al gato y al nombre desde la tableta. */
   readonly logotipo?: string | undefined;
+  /** Lo que mide el archivo del logotipo: con eso guarda su sitio mientras llega, y el menú no se corre. */
+  readonly medidasDelLogotipo?: { readonly width: number; readonly height: number } | undefined;
   readonly hrefInicio: string;
   readonly enlacesDelPie: readonly EnlaceDelPieDelMarco[];
   /** El nombre del menú para quien no lo ve: «Menú». */
@@ -81,6 +83,13 @@ export interface PropsDelMarco {
   readonly pestanas?: readonly PestanaDelMarco[] | undefined;
   readonly accion?: AccionDelMarco | undefined;
   readonly cuenta?: CuentaDelMarco | undefined;
+  /**
+   * Cuántos sitios guarda la barra de abajo, al final, para lo que todavía no se sabe (si la persona entró o
+   * no). Van vacíos y quien usa lector de pantalla no los oye: al llegar lo suyo, nada cambia de lugar.
+   */
+  readonly porLlegar?: number | undefined;
+  /** La página ya se ve y todavía le falta lo que empuja el pie: no se muestra hasta saber dónde va, y no salta. */
+  readonly pieEnCamino?: boolean | undefined;
   /**
    * El ancho de la página que lleva (Pagina). Con el común, la cabecera, la portada y el pie miden lo
    * mismo que ella; con cualquier otro, van a lo ancho.
@@ -105,12 +114,15 @@ export function Marco({
   textoSaltar,
   logo,
   logotipo,
+  medidasDelLogotipo,
   hrefInicio,
   enlacesDelPie,
   nombreDelMenu,
   pestanas = [],
   accion,
   cuenta,
+  porLlegar = 0,
+  pieEnCamino = false,
   ancho,
   alNavegar,
   children,
@@ -118,7 +130,7 @@ export function Marco({
   const conLogotipo = Boolean(logotipo && producto);
   const accionEnLaBarra = Boolean(accion && !cuenta);
   const conBarra = pestanas.length > 0 || cuenta !== undefined || accion !== undefined;
-  const s = marco({ conLogotipo, conBarra, accionEnLaBarra });
+  const s = marco({ conLogotipo, conBarra, accionEnLaBarra, pieEnCamino });
   // Una sola marcada: la de la página; en el teléfono, si no hay, la última.
   const marcada = pestanas.findIndex((p) => p.marcada);
   const ultimaMarcada = marcada === -1;
@@ -137,7 +149,9 @@ export function Marco({
             </div>
             <div className={s.cabeceraDentro()}>
               <EnlaceDeLaPagina href={hrefInicio} aria-label={nombre} className={s.firma()}>
-                {conLogotipo ? <img src={logotipo} alt="" className={s.logotipo()} /> : null}
+                {conLogotipo ? (
+                  <img src={logotipo} {...medidasDelLogotipo} alt="" className={s.logotipo()} />
+                ) : null}
                 {logo ? <img src={logo} alt="" className={s.isotipo()} /> : null}
                 {conLogotipo ? <span aria-hidden="true" className={s.divisor()} /> : null}
                 <span className={s.nombre()}>{nombre}</span>
@@ -236,6 +250,9 @@ export function Marco({
                   <span>{accion.texto}</span>
                 </EnlaceDeLaPagina>
               ) : null}
+              {Array.from({ length: porLlegar }, (_, i) => (
+                <span key={i} aria-hidden="true" className={s.porLlegar()} />
+              ))}
             </nav>
           ) : null}
         </div>

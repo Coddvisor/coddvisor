@@ -21,7 +21,8 @@ No espera a ninguna otra ronda y no cambia lo que ve nadie.
   faltas en las listas de las dos bases.
 - [ ] T3 «Ver los negocios» aparte, en la base y en su ruta. Necesita: T2. Cumple:
   RF-TAL-57, RF-TAL-25. Hecho cuando: sin ese permiso no se recibe la lista, y un caso
-  de la cola se abre igual con los datos de su negocio.
+  de la cola se abre igual con los datos de su negocio. Si R50 ya se unió, la parte
+  lleva su fila en `control.entrada_sin_codigo` y la lista se abre con Google, como antes.
 - [ ] T4 El disparador deja mover solo las casillas que el catálogo permite, con pantalla y
   de un rol de Talento. Necesita: T2, T3. Cumple: RF-TAL-57. Hecho cuando: pasa
   `permisos-fijos`, casilla por casilla, escribiendo directo en la base.

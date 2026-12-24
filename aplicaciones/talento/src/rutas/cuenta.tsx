@@ -29,7 +29,7 @@ import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { APARIENCIAS, elegir, useApariencia } from "../apariencia.ts";
 import { olvidarBorradoresDeAvisos } from "../borradores-de-avisos.ts";
-import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
+import { olvidarOperacion, olvidarOperaciones, operar, pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import { olvidarBorrador } from "./perfil.tsx";
@@ -111,7 +111,18 @@ function Cuenta() {
   async function olvidarme() {
     setOlvidando(true);
     setErrorAlOlvidar(null);
-    const r = await operar<Olvidada>("olvidarme", "/api/talento/olvidarme", {});
+    // Dice de quién es, porque no se deshace: si en otra pestaña entró otra persona, no la olvida a ella.
+    const pedirlo = () =>
+      operar<Olvidada>("olvidarme", "/api/talento/olvidarme", { deLaCuenta: cuenta.id });
+    let r = await pedirlo();
+    // Un pedido de antes sí llegó, se perdió su respuesta y la persona guardó algo
+    // después: con el mismo número la base no lo borra. Lo que acaba de confirmar
+    // vale también para eso, con otro número: se suelta aquí, porque `operar` lo
+    // conserva si la pestaña no sabe quién es.
+    if (!r.ok && r.clave === "talento.errores.pedido_repetido") {
+      olvidarOperacion("olvidarme");
+      r = await pedirlo();
+    }
     setOlvidando(false);
     // CV072: es del equipo de Coddvisor; se dice dentro de la pregunta, que sigue abierta.
     if (!r.ok) return setErrorAlOlvidar(texto(r.clave));
