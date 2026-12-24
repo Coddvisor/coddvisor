@@ -186,9 +186,9 @@
       "de_quien": "De la persona que anotó su app de códigos: el equipo de Coddvisor y quien da acceso en un negocio.",
       "para": "Pedirle el código del segundo paso. Va cifrado con la llave del servidor, que no está en la base.",
       "plazo": {
-        "regla": "Mientras la cuenta exista."
+        "regla": "En la base de Talento, mientras la app esté viva: al quitarla se vacía en la misma operación (RF-NEG-15). En la del ERP, mientras la cuenta exista."
       },
-      "al_olvidar": "Hoy no se vacía: identidad.olvidar_cuenta no lo toca. Sin la llave del servidor no sirve; por confirmar si se vacía al olvidar."
+      "al_olvidar": "Hoy no se vacía: identidad.olvidar_cuenta no lo toca. Lo vacía la solicitud 7 de «Estrenar el segundo paso» (su T61). Sin la llave del servidor no sirve."
     },
     {
       "columna": "control.sesion.agente",
