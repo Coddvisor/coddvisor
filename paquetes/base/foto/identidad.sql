@@ -1715,7 +1715,7 @@ AS $function$
   $function$
 ;
 
--- Frena a quien va a dar un acceso con una app de códigos que todavía no sirve: ninguna, CV360; una que espera, CV361, con el día desde el que vale en el detalle. Toma compartido el candado de la app hasta el fin de la transacción: quitarla espera, y al revés.
+-- Frena a quien va a dar un acceso con una app de códigos que todavía no sirve: ninguna, CV360; una que espera, o que empezó a valer a mitad de la operación, CV361, con el día desde el que vale en el detalle. Toma compartido el candado de la app hasta el fin de la transacción: quitarla espera, y al revés.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.exigir_app_que_vale(p_cuenta uuid)
  RETURNS void
@@ -1729,7 +1729,10 @@ begin
   -- entero, así que ningún acceso nace mientras se quita.
   perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('segundo_paso|' || p_cuenta::text, 0));
   select * into v_app from identidad.app_de(p_cuenta);
-  if v_app.situacion = 'espera' then
+  -- También con la hora en que empezó la operación, que es la que queda escrita
+  -- en lo que se da: si la espera termina a la mitad, todavía no se da. Si no,
+  -- nacería una invitación de antes de que la app valiera, que nadie puede aceptar.
+  if v_app.situacion = 'espera' or v_app.vale_desde > pg_catalog.now() then
     raise exception 'La app de códigos todavía no da accesos' using errcode = 'CV361',
       detail = coalesce(pg_catalog.to_char(v_app.vale_desde at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '');
   elsif v_app.situacion <> 'vale' then

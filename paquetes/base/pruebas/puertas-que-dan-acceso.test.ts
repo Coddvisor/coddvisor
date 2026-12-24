@@ -106,6 +106,20 @@ describe("RF-NEG-15, RF-NEG-05: dar un acceso pide una app que valga", () => {
     assert.strictEqual(await enTienda(g, INVITAR, [op(), sinCodigo, "ana@example.com"]), "CV361");
   });
 
+  it("RF-NEG-15: si la espera termina a mitad de la operación, todavía no se da: la invitación nacería sin valer", async () => {
+    const { g, sesion } = await tienda("ninguna");
+    const app = await appEn(db, g.cuenta, "sin_fecha");
+    await db.query(
+      "update control.segundo_paso set vale_desde = clock_timestamp() + interval '300 milliseconds' where id = $1",
+      [app],
+    );
+    const falla = await enNegocio(db, g, async () => {
+      await db.query("select pg_sleep(0.6)");
+      return codigoDeError(db, INVITAR, [op(), sesion, "a-mitad@example.com"]);
+    });
+    assert.strictEqual(falla, "CV361");
+  });
+
   it("RF-NEG-15: mientras espera, la tienda sigue: publica sus avisos", async () => {
     const { g } = await tienda("espera");
     assert.isString(await avisoVisible(db, g, await equipo(db)));
