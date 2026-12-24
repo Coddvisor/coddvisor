@@ -87,7 +87,7 @@ alter table control.segundo_paso
 alter table control.segundo_paso alter column secreto_cifrado drop not null;
 comment on table control.segundo_paso is 'La app de códigos de cada cuenta que la anotó: obligatoria para el equipo de Coddvisor, y para lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). Una recién anotada espera antes de dar accesos (RF-NEG-15). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos. Una quitada pierde su secreto y no vuelve.';
 comment on column control.segundo_paso.secreto_cifrado is '[sensible] El secreto de la app de códigos, cifrado con la llave del servidor (AES-256-GCM). Nunca en claro. Vacío solo en una app quitada.';
-comment on column control.segundo_paso.confirmada_en is 'Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes del 17-ene-2027, cuándo se anotó.';
+comment on column control.segundo_paso.confirmada_en is 'Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes de que existiera la espera, cuándo se anotó.';
 comment on column control.segundo_paso.vale_desde is 'Desde cuándo sirve para dar accesos. Se fija una sola vez, con las horas de espera de ese día. Vacío si la cuenta todavía no los da: se fija cuando pueda darlos.';
 comment on column control.segundo_paso.aviso_hasta is 'Hasta cuándo se le avisa a la persona que se preparó esta app. Solo se alarga. Vacío en una app de antes: su aviso empieza la primera vez que la persona entra.';
 comment on column control.segundo_paso.quitada_en is 'Cuándo se quitó. Vacío mientras está viva.';

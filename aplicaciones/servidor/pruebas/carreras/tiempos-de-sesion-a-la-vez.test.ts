@@ -371,6 +371,7 @@ describe("RF-NEG-13: cambiar a una integrante mientras el negocio acorta", () =>
       ]);
     });
     const enlace = resumen(crypto.randomUUID());
+    await b.dueno.unsafe(appQueVale(n.duena));
     await b.dueno.unsafe(
       `insert into identidad.invitacion (tenant_id, id, correo, token_resumen, rol_codigo, vence_en, invito_membresia_id)
        select m.tenant_id, gen_random_uuid(), c.correo, $3, 'contador', now() + interval '1 day', m.id

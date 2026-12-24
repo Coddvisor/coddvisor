@@ -993,7 +993,7 @@ create table control.segundo_paso (
   actualizado_por uuid,  -- Siempre vacío: por dónde se quitó lo dice quitada_como. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  confirmada_en timestamp with time zone,  -- Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes del 17-ene-2027, cuándo se anotó.
+  confirmada_en timestamp with time zone,  -- Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes de que existiera la espera, cuándo se anotó.
   vale_desde timestamp with time zone,  -- Desde cuándo sirve para dar accesos. Se fija una sola vez, con las horas de espera de ese día. Vacío si la cuenta todavía no los da: se fija cuando pueda darlos.
   aviso_hasta timestamp with time zone,  -- Hasta cuándo se le avisa a la persona que se preparó esta app. Solo se alarga. Vacío en una app de antes: su aviso empieza la primera vez que la persona entra.
   quitada_en timestamp with time zone,  -- Cuándo se quitó. Vacío mientras está viva.
