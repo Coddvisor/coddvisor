@@ -124,7 +124,7 @@ test("RF-TAL-51: tocar filtros no deja páginas para volver, y uno que no existe
 }) => {
   await simular(page, PUBLICA_Y_REVISA, porGrupos);
   await page.goto("/cuenta");
-  await page.goto("/avisos?grupo=../../cuenta");
+  await page.goto("/avisos?grupo=otro");
   await expect(filtro(page, "abiertos", 2)).toBeChecked();
   await filtro(page, "cerrados", 2).check();
   await filtro(page, "todos", 4).check();

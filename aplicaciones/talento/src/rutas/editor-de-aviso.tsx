@@ -47,6 +47,12 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import {
+  CON_POSTULACIONES,
+  localDelAviso,
+  notaDelAviso,
+  SITUACIONES,
+} from "../avisos-del-negocio.ts";
+import {
   abiertos,
   borradores,
   type CampoDeOpcion,
@@ -67,7 +73,6 @@ import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { claveSegunCantidad } from "../plural.ts";
 import { vueltaAMisAvisos } from "../vuelta-a-mis-avisos.ts";
-import { CON_POSTULACIONES, localDelAviso, notaDelAviso, SITUACIONES } from "./avisos.tsx";
 
 const opcionVacia = (unidad: string): OpcionEnPantalla => ({
   clave: crypto.randomUUID(),

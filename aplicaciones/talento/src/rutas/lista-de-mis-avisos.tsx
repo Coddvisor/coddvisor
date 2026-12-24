@@ -33,6 +33,15 @@ import {
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import {
+  CON_POSTULACIONES,
+  dejarLeido,
+  type LoCargado,
+  localDelAviso,
+  notaDelAviso,
+  rutaDeMisAvisos,
+  SITUACIONES,
+} from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { dia, frase, numero } from "../formato.ts";
@@ -40,15 +49,6 @@ import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { claveSegunCantidad } from "../plural.ts";
 import { vioElGrupo } from "../vuelta-a-mis-avisos.ts";
-import {
-  CON_POSTULACIONES,
-  dejarLeido,
-  type LoCargado,
-  localDelAviso,
-  notaDelAviso,
-  ruta,
-  SITUACIONES,
-} from "./avisos.tsx";
 
 /** El tono de cada situación: con él, la pastilla pone su ícono (EX-18). */
 const TONOS = {
@@ -263,7 +263,7 @@ export function ListaDeMisAvisos({
     const lugar = router.state.location.href;
     setTocado(grupo);
     setError(null);
-    const r = await pedir<MisAvisos>(ruta(grupo));
+    const r = await pedir<MisAvisos>(rutaDeMisAvisos(grupo));
     // Se tocó otro mientras tanto, o la persona ya va a otra página: no se le trae de vuelta.
     if (mio !== turno.current || router.state.location.href !== lugar) return;
     if (!r.ok) {
@@ -279,7 +279,7 @@ export function ListaDeMisAvisos({
     setCargando(true);
     setError(null);
     const mio = turno.current;
-    const r = await pedir<MisAvisos>(ruta(lista.grupo, siguiente));
+    const r = await pedir<MisAvisos>(rutaDeMisAvisos(lista.grupo, siguiente));
     setCargando(false);
     // Se tocó otro filtro mientras tanto: estos ya no van aquí.
     if (mio !== turno.current) return;
