@@ -397,6 +397,22 @@ describe("RF-TAL-28: la sesión de la app dura los días de la regla, renovados 
     });
   });
 
+  it("RF-TAL-28: la que vence mientras el cambio espera tampoco se alarga: cuenta la hora de verdad, no la del comienzo de la transacción", async () => {
+    const cuenta = await cuentaDePrueba(db);
+    await enTransaccion(db, async () => {
+      const id = await sesion("app", "50 milliseconds", db, cuenta);
+      await db.query("select pg_sleep(0.1)");
+      assert.equal(
+        await codigoDeError(
+          db,
+          "update control.sesion set vence_en = now() + interval '90 days' where id = $1",
+          [id],
+        ),
+        "CV143",
+      );
+    });
+  });
+
   it("RF-TAL-28: ninguna fecha, zona horaria ni alta repetida la deja pasar de 90 días", async () => {
     const cuenta = await cuentaDePrueba(db);
     for (const zona of ["UTC", "America/New_York", "America/Lima", "Pacific/Apia"])
@@ -453,7 +469,7 @@ describe("RF-TAL-28: la sesión de la app dura los días de la regla, renovados 
     });
   });
 
-  it("RF-TAL-28: sin la regla, ninguna sesión de la app nace ni se renueva (CV041), y se puede cerrar", async () => {
+  it("RF-TAL-28: sin la regla, ninguna sesión de la app nace ni se renueva (CV041), y se puede acortar y cerrar", async () => {
     const id = await sesion("app");
     const cuenta = await cuentaDePrueba(db);
     await enTransaccion(db, async () => {
@@ -471,6 +487,16 @@ describe("RF-TAL-28: la sesión de la app dura los días de la regla, renovados 
         ),
         "CV041",
       );
+      // Suspender o dar de baja a una integrante acorta sus sesiones en la misma
+      // transacción: si acortar fallara, no se la podría sacar del negocio.
+      assert.isNull(
+        await codigoDeError(
+          db,
+          "update control.sesion set vence_en = now() + interval '5 minutes' where id = $1",
+          [id],
+        ),
+      );
+      assert.closeTo((await dias(id)) * 24 * 60, 5, 0.5);
       assert.isNull(
         await codigoDeError(db, "update control.sesion set estado = 'eliminado' where id = $1", [
           id,

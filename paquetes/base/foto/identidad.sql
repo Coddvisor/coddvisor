@@ -2007,7 +2007,10 @@ begin
   -- Sus sesiones no guardan el navegador ni el aparato, sea o no integrante.
   -- La IP ya nunca se guarda en la sesión (sesion_sin_ip). Las de la app se
   -- cierran siempre, sea o no integrante: duran meses. En una sola pasada: con
-  -- dos, «salir de todas» a la vez se trababa en círculo con esta (40P01).
+  -- dos, «salir de todas» a la vez se trababa en círculo con esta (40P01) aunque
+  -- las dos fueran en el mismo orden. Si la base las recorre en órdenes distintos
+  -- todavía pasa, como antes: eso se cierra cuando «salir de todas» tome también
+  -- el candado de las sesiones de la cuenta.
   update control.sesion
      set agente = null, estado = case when medio = 'app' then 'eliminado' else estado end
    where cuenta_id = p_cuenta
@@ -2581,7 +2584,7 @@ end
 $function$
 ;
 
--- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o de medio, una de la app que sale de eliminado o se alarga ya vencida, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041; sin fecha, 23502. La de la app de Talento nace en fila con olvidar a la persona, con el candado de las sesiones de la cuenta, y no nace si la cuenta ya no está activa (CV058).
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o de medio, una de la app que sale de eliminado o se alarga ya vencida, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041, salvo que se acorte; sin fecha, 23502. La de la app de Talento nace en fila con olvidar a la persona, con el candado de las sesiones de la cuenta, y no nace si la cuenta ya no está activa (CV058).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
@@ -2608,8 +2611,9 @@ begin
       if old.estado = 'eliminado' and new.estado <> 'eliminado' then
         raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
       end if;
-      -- Vencida, pasó sus días sin uso: se entra otra vez.
-      if old.vence_en <= pg_catalog.now() and new.vence_en > old.vence_en then
+      -- Vencida, pasó sus días sin uso: se entra otra vez. Con la hora de este
+      -- momento, no la del comienzo de la transacción: pudo esperar un candado.
+      if old.vence_en <= pg_catalog.clock_timestamp() and new.vence_en > old.vence_en then
         raise exception 'Una sesión vencida no se alarga' using errcode = 'CV143';
       end if;
     end if;
@@ -2622,8 +2626,15 @@ begin
     if new.vence_en is null then
       raise exception 'Una sesión de la app dice cuándo vence' using errcode = '23502';
     end if;
-    new.vence_en := least(new.vence_en,
-      pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_sesion_de_la_app')));
+    -- Sin la regla no nace ni se alarga (CV041), pero sí se acorta: suspender o
+    -- dar de baja a una integrante lo hace en su misma transacción, y no puede
+    -- fallar por esto.
+    if tg_op = 'INSERT' or new.vence_en > old.vence_en
+       or exists (select 1 from identidad.regla r
+                   where r.clave = 'identidad.dias_de_sesion_de_la_app' and r.estado = 'activo') then
+      new.vence_en := least(new.vence_en,
+        pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_sesion_de_la_app')));
+    end if;
   end if;
   if tg_op = 'UPDATE' then
     if v_pide then

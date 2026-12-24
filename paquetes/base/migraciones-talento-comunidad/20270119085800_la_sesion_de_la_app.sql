@@ -45,7 +45,10 @@ begin
   -- Sus sesiones no guardan el navegador ni el aparato, sea o no integrante.
   -- La IP ya nunca se guarda en la sesión (sesion_sin_ip). Las de la app se
   -- cierran siempre, sea o no integrante: duran meses. En una sola pasada: con
-  -- dos, «salir de todas» a la vez se trababa en círculo con esta (40P01).
+  -- dos, «salir de todas» a la vez se trababa en círculo con esta (40P01) aunque
+  -- las dos fueran en el mismo orden. Si la base las recorre en órdenes distintos
+  -- todavía pasa, como antes: eso se cierra cuando «salir de todas» tome también
+  -- el candado de las sesiones de la cuenta.
   update control.sesion
      set agente = null, estado = case when medio = 'app' then 'eliminado' else estado end
    where cuenta_id = p_cuenta

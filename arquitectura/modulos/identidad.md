@@ -569,7 +569,12 @@ parte F.)
     cierra, y una cuenta que ya no está activa no abre otra (CV058). Una
     integrante conserva su cuenta: si entra después de olvidarse, es una entrada
     nueva.
-  - En la base del ERP no nace ninguna: ahí no está su regla (CV041).
+  - En la base del ERP no nace ninguna: ahí no está su regla (CV041). Sin la
+    regla tampoco se alarga ninguna, pero sí se acorta y se cierra: suspender o
+    dar de baja a alguien no falla por eso.
+  - «Salir de todas» todavía no toma ese candado: a la vez que se olvida a la
+    persona, las dos pueden esperarse en círculo (40P01), una se deshace entera
+    y se repite. Ya pasaba con las de la web.
 
   La entrada de la app todavía no está: hoy todas son de la web. (24-dic-2026.)
 - **La entrada del sistema** (`pideAcceso`): ninguna cuenta nace al entrar, y la

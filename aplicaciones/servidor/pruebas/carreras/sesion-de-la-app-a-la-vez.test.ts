@@ -2,8 +2,8 @@
 // Olvidar promete cerrarlas siempre, también las de quien es o fue integrante de
 // un negocio, y una sesión que otra conexión está creando no se ve hasta que
 // confirma: entrar con la app y olvidar van en fila, con el candado de las
-// sesiones de la cuenta. Y olvidar escribe sus sesiones en una sola pasada, para
-// no trabarse en círculo con «salir de todas». En la imagen de Supabase
+// sesiones de la cuenta. Y olvidar escribe sus sesiones en una sola pasada: con
+// dos se trababa en círculo con «salir de todas». En la imagen de Supabase
 // (PostgreSQL 17, la de la base real), con los roles de la aplicación y de Better
 // Auth, y con el orden forzado: sin la protección fallan siempre. (Revisión
 // adversaria de R16, T7 y T8.)
@@ -213,7 +213,11 @@ describe("RF-TAL-28: usar la app y olvidar a la vez", () => {
   }
 });
 
-describe("RF-TAL-28: olvidar y «salir de todas» a la vez no se traban en círculo (40P01)", () => {
+// Falta un caso, que ya existe en la web: si la base recorre las sesiones en un
+// orden para olvidar y en otro para «salir de todas», las dos todavía se traban y
+// una se deshace entera. Se cierra cuando «salir de todas» tome el candado de las
+// sesiones de la cuenta, en el adaptador de la entrada.
+describe("RF-TAL-28: olvidar pasa una sola vez por las sesiones, y «salir de todas» en el mismo orden no se traba con ella (40P01)", () => {
   /** Cierra todas las de la cuenta, como Better Auth, en el orden en que vencen. Sin confirmar. */
   async function empezarASalirDeTodas(c: Conexion, cuenta: string): Promise<string | null> {
     await c.sql.unsafe("begin");
