@@ -2034,8 +2034,8 @@ end
 $function$
 ;
 
--- El núcleo de olvidar un local (RF-TAL-16): vacía su nombre, su dirección, su distrito y el código de su distrito, lo deja eliminado con su fecha de olvido y rehace la huella con que se sumó, sin esos datos. Devuelve si lo olvidó: uno ya olvidado no cambia. Uno que no es de ese negocio, CV043. Firma ese negocio con la cuenta de quien llamó, si hay una, y vuelve al contexto de antes. No revisa quién lo pide: eso lo hace identidad.olvidar_locales. La aplicación no lo ejecuta.
--- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+-- El núcleo de olvidar un local (RF-TAL-16): vacía su nombre, su dirección, su distrito y el código de su distrito, lo deja eliminado con su fecha de olvido y rehace la huella con que se sumó, sin esos datos. Devuelve si lo olvidó: uno ya olvidado no cambia. Uno que no es de ese negocio, CV043. Firma ese negocio con la cuenta de quien llamó, si hay una, y vuelve al contexto de antes. No revisa quién lo pide: eso lo hace identidad.olvidar_locales. La aplicación no lo ejecuta. Quien olvide varios en una sola transacción los traba todos antes, por id.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.olvidar_local_de(p_negocio uuid, p_local uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2111,15 +2111,11 @@ begin
                and m.situacion in ('activa', 'suspendida') and m.estado = 'activo') then
     raise exception 'El negocio tiene otra persona: sus locales no se borran' using errcode = 'CV195';
   end if;
-  for v_id in
-    select i.id from identidad.invitacion i
-     where i.tenant_id = v_tenant and i.situacion = 'pendiente' and i.estado = 'activo'
-     order by i.id
-     for update
-  loop
-    update identidad.invitacion set situacion = 'cancelada', correo = null where tenant_id = v_tenant and id = v_id;
-    perform identidad.olvidar_correo_de_invitacion(v_id, 'cancelada');
-  end loop;
+  -- Todos los locales de una vez, antes de vaciar el primero: quien guarda un
+  -- aviso traba su local y después el aviso, y olvidar uno traba todos los
+  -- avisos del negocio. De a uno, con dos locales se esperarían en círculo.
+  perform 1 from nucleo.establecimiento l
+    where l.tenant_id = v_tenant and l.olvidado_en is null order by l.id for no key update;
   -- También los desactivados y los eliminados: guardan la misma dirección.
   for v_id in
     select l.id from nucleo.establecimiento l
@@ -2129,6 +2125,18 @@ begin
     if identidad.olvidar_local_de(v_tenant, v_id) then
       v_olvidados := v_olvidados + 1;
     end if;
+  end loop;
+  -- Las invitaciones, después de los locales: olvidar a una persona traba primero
+  -- sus postulaciones y después sus invitaciones, y si va al revés se esperan en
+  -- círculo con alguien que postuló y está invitado.
+  for v_id in
+    select i.id from identidad.invitacion i
+     where i.tenant_id = v_tenant and i.situacion = 'pendiente' and i.estado = 'activo'
+     order by i.id
+     for update
+  loop
+    update identidad.invitacion set situacion = 'cancelada', correo = null where tenant_id = v_tenant and id = v_id;
+    perform identidad.olvidar_correo_de_invitacion(v_id, 'cancelada');
   end loop;
   perform identidad.anotar_operacion(p_op_id, 'olvidar_locales', v_huella,
     pg_catalog.jsonb_build_object('locales', v_olvidados));
