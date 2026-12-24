@@ -120,9 +120,11 @@ npm run iphone:rearmar
 
 ### En un emulador de Android (lo que falta)
 
-El 23-dic-2026 no se corrió: la Mac donde se midió no tiene el kit de Android.
-Las órdenes quedan listas. Hacen falta el kit de Android con un emulador
-encendido, `adb` y Maestro. Escribe `formularios-android.json`:
+El 23-dic-2026 no se corrió: la Mac donde se midió no tenía el kit de Android
+al medir. Las órdenes quedan listas, sin probar. Hacen falta el kit de Android
+con un emulador encendido, Maestro y Java 17. `ANDROID_HOME` tiene que apuntar
+al kit, y `adb` tiene que estar en el PATH. La primera compilación baja varios
+GB. Escribe `formularios-android.json`:
 
 ```bash
 npm run android:construir

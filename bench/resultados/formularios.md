@@ -39,9 +39,9 @@ medido. Los datos están al lado, en los archivos `formularios-*.json`.
   y en el teléfono. **`autoComplete` se llama igual, pero no acepta lo mismo:**
   dos de los nueve valores que la web usa hoy no existen en el teléfono. Leído
   en los tipos.
-- **Falta Android.** Esta Mac no tiene el kit de Android. Lo que pedía un
-  teléfono se midió en un simulador de iPhone, y las órdenes para el emulador
-  quedaron escritas.
+- **Falta Android.** Lo que pedía un teléfono se midió en un simulador de
+  iPhone. Al medir, esta Mac no tenía el kit de Android. Llegó el mismo día,
+  más tarde, y las órdenes para el emulador quedaron escritas.
 
 ## Cómo leer las cifras
 
@@ -490,8 +490,10 @@ Hook Form.
 
 ## Lo que no se midió
 
-- **El emulador de Android**, que es lo que pide la tarea. Esta Mac no tiene el
-  kit de Android. Falta correr en él lo mismo que en el simulador de iPhone.
+- **El emulador de Android**, que es lo que pide la tarea. Al medir, esta Mac
+  no tenía el kit de Android. Llegó el 23-dic-2026 por la noche, todavía sin
+  su primera compilación, que baja varios GB. Falta correr en el emulador lo
+  mismo que en el simulador de iPhone.
   Sobre todo, la demora del campo controlado y sin controlar. Las órdenes están en `bench/formularios/LEEME.md`. El peso en
   Hermes para Android sí se midió, porque no pide aparato.
 - **Un Android de gama baja de verdad.** El simulador corre en un procesador
