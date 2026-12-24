@@ -210,7 +210,9 @@ const rutaOlvidarme = createRoute({
   responses: {
     200: json(Olvidada, "Los datos de Talento quedaron vacíos; dice si la sesión quedó cerrada"),
     403: problema("Sin sesión"),
-    409: problema("Es del equipo de Coddvisor con su rol vigente: primero se cierra su rol"),
+    409: problema(
+      "Es del equipo de Coddvisor con su rol vigente: primero se cierra su rol; o el op_id es de un olvido anterior y después se guardó algo: se confirma con otro",
+    ),
   },
 });
 const rutaDelAviso = createRoute({
