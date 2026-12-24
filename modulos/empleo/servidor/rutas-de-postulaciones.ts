@@ -8,7 +8,7 @@
 // sin negocio; las del negocio, el negocio activo. Las reglas las revisa la
 // base; aquí solo se traduce. Nada se guarda en caché (lo pone la app).
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { Operacion } from "../contratos/aviso.ts";
+import { Operacion, type SituacionDelAviso } from "../contratos/aviso.ts";
 import {
   CambioDeEntrevista,
   Contacto,
@@ -31,6 +31,7 @@ import {
   Silenciar,
 } from "../contratos/mensaje.ts";
 import {
+  AvisosConPostulantes,
   type Copia,
   EtapaDePostulacion,
   type EventoDelSeguimiento,
@@ -234,6 +235,18 @@ const rutaDelAviso = createRoute({
     400: problema("Una etapa que no existe, o cursor o límite inválido"),
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("Sin negocio activo, o el aviso no es del negocio"),
+  },
+});
+const rutaPostulantes = createRoute({
+  method: "get",
+  path: "/api/talento/negocio/postulantes",
+  responses: {
+    200: json(
+      AvisosConPostulantes,
+      "Los avisos de los locales donde la cuenta revisa, el que más personas tiene esperando primero",
+    ),
+    403: problema("Sin sesión"),
+    404: problema("Sin negocio activo"),
   },
 });
 // Leer gasta una lectura del día: es un POST con su op_id, nunca un GET que
@@ -531,6 +544,14 @@ interface FilaDelAviso {
   nombre: string | null;
   se_puede_responder: boolean;
 }
+interface FilaDelMenu {
+  id: string;
+  establecimiento_id: string;
+  puesto: string;
+  situacion: SituacionDelAviso;
+  publicado_en: Date | string;
+  esperan_respuesta: number;
+}
 interface FilaLeida {
   id: string;
   aviso_publicado_id: string;
@@ -577,6 +598,26 @@ interface JsonDelSeguimiento {
   } | null;
   eventos: EventoDelSeguimiento[];
 }
+
+/**
+ * A qué aviso lleva el menú (RF-TAL-49). Los 200 publicados más recientemente,
+ * que son los que la base cuenta por vez, solo de los locales donde la cuenta
+ * revisa hoy (RF-TAL-18). También los que volvieron a revisión: alguien puede
+ * seguir esperando. Uno que el equipo no dejó publicar va después de los demás
+ * con las mismas personas esperando.
+ */
+const POSTULANTES_DEL_MENU = `
+  with recientes as materialized (
+    select a.id, a.establecimiento_id, a.puesto, a.situacion, a.publicado_en
+      from empleo.aviso a
+     where a.estado = 'activo' and a.publicado_en is not null
+       and a.establecimiento_id in (select identidad.locales_con_permiso('talento.revisar_postulantes'))
+     order by a.publicado_en desc, a.id desc
+     limit 200)
+  select r.*, coalesce(e.esperan_respuesta, 0) as esperan_respuesta
+    from recientes r
+    left join empleo.lo_que_espera_al_negocio(array(select x.id from recientes x)) e on e.aviso_id = r.id
+   order by esperan_respuesta desc, r.situacion = 'rechazado', r.publicado_en desc, r.id desc`;
 
 const iso = (v: Date | string): string => new Date(v).toISOString();
 
@@ -862,6 +903,26 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
     if (es(r)) return fallar(r.fallo, DE_REVISAR);
     return c.json(
       { postulaciones: r.ok.map(enLaLista), siguiente: siguienteDe(r.ok, limite) },
+      200,
+    );
+  });
+
+  app.openapi(rutaPostulantes, async (c) => {
+    const r = await conNegocio(c.req.raw.headers, (tx) =>
+      tx.consultar<FilaDelMenu>(POSTULANTES_DEL_MENU),
+    );
+    if (es(r)) return fallar(r.fallo, DE_REVISAR);
+    return c.json(
+      {
+        avisos: r.ok.map((f) => ({
+          id: f.id,
+          establecimientoId: f.establecimiento_id,
+          puesto: f.puesto,
+          situacion: f.situacion,
+          publicadoEn: iso(f.publicado_en),
+          esperanRespuesta: f.esperan_respuesta,
+        })),
+      },
       200,
     );
   });

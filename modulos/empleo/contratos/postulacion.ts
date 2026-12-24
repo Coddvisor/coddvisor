@@ -3,7 +3,7 @@
 // lee y responde, y olvidarme. Lo que el negocio ve nunca trae la cuenta, el
 // celular ni la fecha de nacimiento de la persona.
 import { z } from "@hono/zod-openapi";
-import { Operacion } from "./aviso.ts";
+import { Operacion, SituacionDelAviso } from "./aviso.ts";
 import { EntrevistaDelNegocio, MiEntrevista, SituacionDeEntrevista } from "./entrevista.ts";
 import { CELULAR, ETAPAS_DE_POSTULACION, LIMITES_DEL_PERFIL } from "./valores.ts";
 
@@ -308,6 +308,28 @@ export const PostulacionesPorEtapa = z
   })
   .openapi("PostulacionesPorEtapa");
 export type PostulacionesPorEtapa = z.infer<typeof PostulacionesPorEtapa>;
+
+/**
+ * Los avisos cuyos postulantes puede revisar la persona (RF-TAL-49), ya en
+ * orden: el primero es a donde lleva «Postulantes» del menú, y todos llenan el
+ * selector. Vacía si no revisa en ningún local o si ninguno se publicó todavía.
+ */
+export const AvisosConPostulantes = z
+  .object({
+    avisos: z.array(
+      z.object({
+        id: z.uuid(),
+        establecimientoId: z.uuid(),
+        puesto: z.string(),
+        situacion: SituacionDelAviso,
+        publicadoEn: Fecha,
+        /** Cuántas esperan su primera respuesta: el mismo número de Mis avisos (RF-TAL-39). */
+        esperanRespuesta: z.number().int().min(0),
+      }),
+    ),
+  })
+  .openapi("AvisosConPostulantes");
+export type AvisosConPostulantes = z.infer<typeof AvisosConPostulantes>;
 
 /** Un toque que el negocio puede dar desde la situación de hoy, del catálogo de pasos. */
 export const PasoDelNegocio = z

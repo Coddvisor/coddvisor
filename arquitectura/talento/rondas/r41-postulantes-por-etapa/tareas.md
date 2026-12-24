@@ -31,9 +31,9 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 - [x] T7 El seguimiento ampliado y la carrera de dos respuestas. Necesita: T4.
   Cumple: RF-TAL-12, RF-TAL-49. Hecho cuando: la segunda recibe 409 y lee la
   etapa en que quedó. (hecha por FA, 2026-12-24)
-- [ ] T8 La ruta que dice a qué aviso lleva el menú. Necesita: T3. Cumple:
+- [x] T8 La ruta que dice a qué aviso lleva el menú. Necesita: T3. Cumple:
   RF-TAL-49. Hecho cuando: pasan los casos del que más espera, el empate, ninguno
-  y el integrante de un solo local.
+  y el integrante de un solo local. (hecha por FA, 2026-12-24)
 - [ ] T9 La revisión adversaria de la S2 y `empleo.md` al día. Necesita: T5, T6,
   T7, T8. Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: cada hallazgo está
   corregido o anotado, y la página del módulo nombra las rutas.
