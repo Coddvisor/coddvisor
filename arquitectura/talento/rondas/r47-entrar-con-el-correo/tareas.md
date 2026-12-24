@@ -37,11 +37,11 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   Hecho cuando: pasan «el primero se suma» y «un segundo Google no entra, ni a la vez». (hecha por FA, 2026-12-24)
 - [x] T6 `identidad.puede_nacer(correo)`, y el disparador del alta la usa. Cumple: RF-TAL-01.
   Hecho cuando: pasa «dice lo mismo que el disparador», con alta vigente, vencida y sin ella. (hecha por FA, 2026-12-24)
-- [ ] T7 `control.codigo_de_entrada`, con para qué se pidió; sus números en `identidad.regla`;
+- [x] T7 `control.codigo_de_entrada`, con para qué se pidió; sus números en `identidad.regla`;
   sus filas del inventario, de `destinos.ts` y de `DERIVA_PERMITIDA`; y su excepción en BD-09.
   Cumple: RF-TAL-55, RNF-PRI-06.
   Hecho cuando: pasan «no tiene dónde guardar el correo, el código ni la dirección» y «la
-  aplicación no la lee ni la escribe», y el verificador y la deriva no dan faltas.
+  aplicación no la lee ni la escribe», y el verificador y la deriva no dan faltas. (hecha por FA, 2026-12-24)
 - [ ] T8 Pedir un código: la base calcula la huella del correo, anula el anterior del mismo
   navegador, espera un minuto y cuenta los topes. Necesita: T7. Cumple: RF-TAL-55.
   Hecho cuando: pasan los topes por hora y por día de un correo y de una conexión, «lo

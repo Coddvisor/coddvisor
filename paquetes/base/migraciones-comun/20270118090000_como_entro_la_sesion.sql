@@ -19,6 +19,8 @@ alter table control.sesion add column entro_con text default 'google'
 -- contraer: quita solo el valor inicial de la columna recién sumada; no se pierde ningún dato.
 alter table control.sesion alter column entro_con drop default;
 comment on column control.sesion.entro_con is 'Cómo nació: google, codigo (un código al correo, en Talento) o contrasena (en el sistema de gestión). Las de antes de esta columna dicen google. Vacío: quien la creó no lo dijo, y no abre el panel del equipo. No cambia (CV143).';
+-- La puerta que anota qué sesión abrió un código mira que haya nacido así.
+grant select (entro_con) on control.sesion to coddvisor_puertas_identidad;
 
 -- reemplaza: identidad.revisar_sesion_del_sistema() (20261227090000_entrar_y_usar_esperan_a_sus_negocios.sql). Mismo cuerpo; una sesión tampoco cambia cómo nació.
 create or replace function identidad.revisar_sesion_del_sistema() returns trigger

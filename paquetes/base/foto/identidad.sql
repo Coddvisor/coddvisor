@@ -1187,6 +1187,38 @@ end
 $function$
 ;
 
+-- Frena un cambio de control.codigo_de_entrada que lo haga volver a servir, recuperar intentos, vencer más tarde o ser de otro correo (CV002), y todo cambio de uno ya vaciado (CV004) (RF-TAL-55).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.codigo_solo_avanza()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if old.vaciado_en is not null then
+    raise exception 'Un código ya vaciado no cambia' using errcode = 'CV004';
+  end if;
+  if (new.id, new.op_id, new.para, new.pedido_en, new.vence_en)
+       is distinct from (old.id, old.op_id, old.para, old.pedido_en, old.vence_en)
+     -- Una huella solo se vacía.
+     or (new.huella_del_correo is not null and new.huella_del_correo is distinct from old.huella_del_correo)
+     or (new.huella_de_la_conexion is not null and new.huella_de_la_conexion is distinct from old.huella_de_la_conexion)
+     or (new.resumen_del_codigo is not null and new.resumen_del_codigo is distinct from old.resumen_del_codigo)
+     or new.intentos_fallidos < old.intentos_fallidos
+     or (old.acertado_en is not null
+         and (new.acertado_en, new.acertado_vence_en) is distinct from (old.acertado_en, old.acertado_vence_en))
+     or (old.entrada_op_id is not null and new.entrada_op_id is distinct from old.entrada_op_id)
+     or (old.envio = 'salio' and new.envio <> 'salio')
+     or (new.situacion <> old.situacion
+         and not (old.situacion = 'pendiente'
+                  or (old.situacion = 'acertado' and new.situacion <> 'pendiente'))) then
+    raise exception 'Un código solo avanza: no vuelve a servir, no recupera intentos y no cambia de correo' using errcode = 'CV002';
+  end if;
+  return new;
+end
+$function$
+;
+
 -- El nombre y el correo de una cuenta activa, para que el equipo de Coddvisor le responda lo que escribió (RF-TAL-47); vacíos si la cuenta no existe o se olvidó. Pide una persona del equipo abierta cuyo rol ve la parte «cola» (CV052). No anota: la llama solo la puerta que lee el mensaje, que sí anota la lectura. La aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.contacto_para_responder(p_cuenta uuid, OUT nombre text, OUT correo text)

@@ -1215,7 +1215,8 @@ Los pone la base, no el programa, así que no se pueden falsear. `version`
 sube en cada cambio y permite avisar cuando dos personas editan lo mismo.
 Vale también para una tabla de custodia, para una común (con el candado de su
 `id`; cambio del 27-nov-2026, etapa 1 de la comunidad) y para una tabla de
-control que alguien edita.
+control que alguien edita. Unas pocas tablas de control dejan vacío quién, a
+propósito: cada una dice su excepción y su porqué en BD-16.
 
 **BD-10. Un libro solo se anexa.**
 No se edita, no se borra y no se vacía, ni siquiera por el dueño de la base.
@@ -1632,7 +1633,9 @@ diferencia: el de Talento, que el retiro quita, y el de cada área nueva del
 ERP, que se suma ahí en la misma solicitud que la migración que lo crea. Si una
 foto dice distinto que la otra, alguien escribió algo de las dos bases en la
 carpeta de una sola, y la otra base no lo va a recibir
-(`paquetes/base/pruebas/deriva.test.ts`). Una tabla nueva de las cuentas nace
+(`paquetes/base/pruebas/deriva.test.ts`). Desde el 24-dic-2026 la lista lleva
+también lo de entrar con un código (R47 de Talento): la tabla de los códigos y
+sus puertas. Una tabla nueva de las cuentas nace
 en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
 el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
 (Cambio del 20-dic-2026, D7. Cambio del 21-dic-2026: el catálogo de distritos
@@ -1936,6 +1939,19 @@ una cuenta es una fila de `identidad.regla`, así que la versión de
 `identidad.abrir_negocio` que lo cuenta vive también solo en la base pública:
 en la del ERP nadie registra un negocio. Su porqué está en el plan de R29,
 decisiones 2, 3 y 4.
+
+Con R47 de Talento (24-dic-2026) entra a la lista de control
+`control.codigo_de_entrada`: cada código pedido para entrar con el correo
+(RF-TAL-55). Es de las cuentas y no de un negocio, y quien lo pide todavía no es
+nadie. Guarda la huella del correo, la de la conexión (las dos `[personal]`) y el
+resumen del código (`[sensible]`), y nunca el correo, el código, el nombre ni la
+dirección de internet. No la leen ni la escriben la aplicación, Better Auth ni los
+trabajos: solo las puertas de identidad. De sus filas salen los topes. La huella
+de la conexión se vacía pasado un día, y lo demás, a los 30 días o al olvidar a
+la persona. Vive solo en la base pública. Excepción a BD-09: sus sellos no dicen
+quién (`creado_por` y `actualizado_por` quedan vacíos, y una regla lo exige). Su
+porqué está en `../talento/rondas/r47-entrar-con-el-correo/plan.md`, decisiones 1,
+2 y 6. Pendiente de la aprobación de un administrador.
 
 **Cada base, su plano de control.** En el monorepo nuevo las listas cerradas
 del verificador (`TABLAS_DE_CONTROL`, `CONTROL_QUE_APUNTA_FUERA` y

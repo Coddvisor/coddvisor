@@ -47,6 +47,10 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
   // Entrar con el correo y un código (R47 de Talento): solo existe en Talento.
   "identidad.sumar_google":
     "le suma su Google a una cuenta que nació con un código, y así solo nace en Talento; en la base del ERP ninguna cuenta nace entrando",
+  "control.codigo_de_entrada":
+    "una tabla nueva de las cuentas nace en la base pública (regla 6 de 02); el ERP tendrá sus propios códigos, con los de su contraseña",
+  "identidad.codigo_solo_avanza":
+    "la función del disparador de control.codigo_de_entrada, que solo existe en la base pública",
 };
 
 /**

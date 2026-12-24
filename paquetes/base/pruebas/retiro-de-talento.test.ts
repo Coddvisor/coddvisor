@@ -130,9 +130,10 @@ const deLaListaCerrada = (nombre: string) => nombre.replace(/[(:].*$/, "") in DE
 
 /**
  * Las filas de fábrica que una migración de Talento suma a una tabla de las
- * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29).
+ * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29) y los diez
+ * números del código al correo (R47).
  */
-const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = { "identidad.regla": 1 };
+const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = { "identidad.regla": 11 };
 
 /** De qué tabla es una relación (esquema.nombre:clase): una tabla, de sí misma; un índice o una secuencia, de la suya. Lo dice una base donde existe. */
 async function tablaDe(db: PGlite, relacion: string): Promise<string | undefined> {

@@ -43,6 +43,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "control.anotacion_del_equipo",
       "control.aviso_publicado_de",
       "control.cancelacion_del_negocio",
+      "control.codigo_de_entrada",
       "control.correccion_del_identificador",
       "control.cuenta",
       "control.direccion_verificada",
