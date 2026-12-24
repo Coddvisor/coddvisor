@@ -8,6 +8,7 @@ import { baseMigrada, codigoDeError, cuentaDePrueba } from "./apoyo.ts";
 import {
   aceptar,
   avisoVisible,
+  bloquear,
   direccionVerificada,
   type Equipo,
   enDias,
@@ -25,6 +26,7 @@ import {
   proponer,
   responder,
   resumen,
+  retirarAviso,
   sembrarTalento,
 } from "./talento.ts";
 
@@ -863,6 +865,26 @@ describe("RF-TAL-16: lo que cierra borrar la dirección, dicho antes", () => {
     assert.deepStrictEqual(await uso(g), { ...abierto, citas_pendientes: 0 });
     // Un local más, sin nada: cada uno dice lo suyo.
     assert.deepInclude(await uso(g, await sumarLocal(g, SEGUNDO)), { avisos_abiertos: 0 });
+  });
+
+  it("RF-TAL-13, RF-TAL-17: no cuenta a quien bloqueó al negocio ni lo que el equipo retiró, ni sus citas", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    await direccionVerificada(db, g, t);
+    const personas = [await enMeInteresa(g, aviso), await enMeInteresa(g, aviso)];
+    for (const p of personas)
+      await enNegocio(db, g, () => proponer(db, p.id, enDias(1), "10:00", undefined, "en_local"));
+    assert.deepInclude(await uso(g), { citas_pendientes: 2, postulantes_en_curso: 2 });
+    const [quienBloquea] = personas;
+    assert.isDefined(quienBloquea);
+    await bloquear(db, quienBloquea.cuenta, quienBloquea.id);
+    assert.deepInclude(await uso(g), { citas_pendientes: 1, postulantes_en_curso: 1 });
+    await retirarAviso(db, t, aviso);
+    assert.deepInclude(await uso(g), {
+      avisos_abiertos: 0,
+      citas_pendientes: 0,
+      postulantes_en_curso: 0,
+    });
   });
 
   it("RF-TAL-16: el local de otro negocio, el olvidado y quien no administra no lo leen", async () => {
