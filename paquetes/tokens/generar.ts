@@ -13,6 +13,8 @@
 //   variable y cambia en toda la pantalla (skill sistema-de-diseno).
 // - generado/nombres.ts: la lista tipada de las variables, los modos, las
 //   escalas de radio y lo que el color del negocio puede cambiar.
+// - generado/correo.ts: los colores de un correo, en claro y ya resueltos,
+//   porque un correo no lee variables CSS (paquetes/correo).
 //
 // Lo generado no se edita: se cambia fuente/ y se corre «pnpm --filter
 // @coddvisor/tokens generar». Una prueba exige que lo guardado sea lo que sale
@@ -307,6 +309,55 @@ function nombresTs(tokens: Record<string, TokenNormalized>, contextos: Contextos
   ].join("\n");
 }
 
+/** Los papeles que usa un correo (paquetes/correo). Uno nuevo se suma aquí. */
+const PAPELES_DEL_CORREO = [
+  "border",
+  "brand-stripe-1",
+  "brand-stripe-2",
+  "brand-stripe-3",
+  "brand-stripe-4",
+  "brand-stripe-5",
+  "brand-stripe-6",
+  "brand-stripe-7",
+  "card",
+  "emphasis",
+  "foreground",
+  "muted",
+  "muted-foreground",
+  "primary",
+  "primary-foreground",
+  "secondary",
+  "subtle-foreground",
+] as const;
+
+/** Un color opaco como #RRGGBB, la única forma que leen todos los programas de correo. */
+function hexadecimal(id: string, token: TokenNormalized | undefined): string {
+  const valor = token?.$type === "color" ? token.$value : undefined;
+  if (valor?.colorSpace !== "srgb" || (valor.alpha ?? 1) !== 1)
+    throw new Error(`${id}: un correo necesita un color sRGB opaco`);
+  const canal = (c: number | null) =>
+    Math.round((c ?? 0) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${valor.components.map((c) => canal(typeof c === "number" ? c : 0)).join("")}`.toUpperCase();
+}
+
+function correoTs(tokens: Record<string, TokenNormalized>): string {
+  return [
+    `// ${CABECERA("fuente/")}`,
+    "",
+    "/** Los colores de un correo, en claro y ya resueltos: un correo no lee variables CSS. Cada uno",
+    " * lleva el nombre de su papel. Los usa solo paquetes/correo: una pantalla usa su clase. */",
+    "export const coloresDelCorreo = {",
+    ...PAPELES_DEL_CORREO.map(
+      (papel) =>
+        `  ${JSON.stringify(papel)}: ${JSON.stringify(hexadecimal(papel, tokens[`color.${papel}`]))},`,
+    ),
+    "} as const;",
+    "",
+  ].join("\n");
+}
+
 /** La separación de las letras se escribe en la fuente como número (DTCG no
  * tiene em), y la variable sale ya en em: letter-spacing: var(--tracking-title)
  * vale tal cual, sin multiplicar. */
@@ -375,6 +426,7 @@ function complementoPropio(contextos: Contextos): Plugin {
     build({ tokens, outputFile }) {
       outputFile("tema.web.css", temaWeb(tokens, contextos));
       outputFile("nombres.ts", nombresTs(tokens, contextos));
+      outputFile("correo.ts", correoTs(tokens));
     },
   };
 }
