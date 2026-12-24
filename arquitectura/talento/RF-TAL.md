@@ -49,7 +49,8 @@ aquí, que son los principios 2, 8 y 9.)
    (Cambio del 22-dic-2026, papel al día: antes decía «con su prueba todavía
    por escribir»; la prueba existe desde el 12-dic-2026, R10 T28.)
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
-   número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
+   número de operación da lo mismo que uno; el de antes de olvidarse se rechaza,
+   para que nada vuelva (RF-TAL-16). Se comprueba: RF-TAL-02, 08 y 16,
    y el peso de cada página, RF-TAL-27. Lo que tarda un toque se mide aparte
    (RF-TAL-41). El borrador que se guarda sin red todavía no se comprueba.
 8. El primer día no se cuenta fuera de Talento. Todavía no se comprueba:
@@ -413,8 +414,12 @@ Ola: 5
 **La regla.** El primer aviso de cada negocio no sale al público sin la
 revisión del equipo de Coddvisor. Lo leen la fundadora, un administrador del
 repositorio y quien ellos sumen con el rol de revisar o de administrar
-(RF-TAL-52), con un rol del equipo que no es de ningún negocio y con segundo
-paso obligatorio. Cada lectura del equipo queda anotada, con quién, cuándo y
+(RF-TAL-52), con un rol del equipo que no es de ningún negocio. Mientras Talento
+está cerrado (RF-TAL-33), revisar se abre con haber entrado con Google hace menos
+de 12 horas, o con el segundo paso, que es el código de su app; antes de abrirlo,
+el segundo paso vuelve a ser obligatorio. Usar la página no alarga las 12 horas.
+(Cambio del 23-dic-2026, R50, aprobado por FA: antes, el segundo paso era
+obligatorio siempre.) Cada lectura del equipo queda anotada, con quién, cuándo y
 por qué puerta. El equipo no ve postulaciones, salvo las de un aviso
 reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
@@ -433,14 +438,28 @@ fundadora y un administrador del repositorio): ningún pedido de acceso entre
 sistemas la quita. Además entran quienes tienen un pedido aceptado por las dos
 partes (RF-NEG-12). (Cambio del 10-dic-2026: antes, la lista era la única forma
 de entrar al equipo.) También entra quien acepta una invitación de quien
-administra (RF-TAL-52). (Cambio del 23-dic-2026, R44, aprobado por FA.)
+administra (RF-TAL-52). (Cambio del 23-dic-2026, R44, aprobado por FA.) Qué
+partes del panel se abren sin el segundo paso, por cuántas horas y hasta cuándo son
+datos con fecha, que cambia un administrador del repositorio por el flujo revisado.
+(R50.)
 
 **Casos que cubre su prueba:**
 
 - Dado el primer aviso de un negocio, cuando se publica, entonces queda en la
   cola del equipo y no sale en lo público.
-- Dado una persona del equipo sin el segundo paso, cuando abre la cola,
-  entonces no la ve.
+- Dado una persona del equipo que entró con Google hace menos de 12 horas, sin el
+  segundo paso, cuando abre la cola, entonces la ve y puede resolver un caso; a las
+  12 horas ya no, aunque haya seguido usando la página, hasta que entra otra vez o
+  da el segundo paso. (R50, aprobado por FA el 23-dic-2026: antes, sin el segundo
+  paso no la veía.)
+- Dada la regla de R50 cerrada, cuando una persona del equipo abre la cola sin el
+  segundo paso, entonces no la ve, aunque acabe de entrar.
+- Dada una cuenta de Google sin lugar en el equipo, cuando abre la revisión,
+  entonces no ve nada de ella, y lee con qué correo entró. (R50.)
+- Dado una persona del equipo que perdió la clave antes de su primer código,
+  cuando abre la cola, entonces puede preparar otra y la anterior ya no sirve;
+  con la app ya confirmada, no se le ofrece. (23-dic-2026, a aprobar con su
+  solicitud.)
 - Dado una persona del equipo, cuando lee un caso de la cola, entonces queda
   anotada su lectura.
 - Dado una persona del equipo, cuando pide las postulaciones de un aviso sin
@@ -575,7 +594,10 @@ entrevista aceptada. Una entrevista cuya hora ya pasó no se marca. Una
 conversación silenciada, o con un negocio que la persona bloqueó, no marca
 sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
 20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, la lista decía solo
-la situación y había que abrir cada postulación para ver una invitación.)
+la situación y había que abrir cada postulación para ver una invitación.) Una
+invitación que ofrece varias horas dice su día y que elija una hora, sin nombrar
+ninguna, y se marca mientras le quede una libre. (Cambio del 23-dic-2026, R48:
+antes, toda propuesta tenía una sola hora.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -595,6 +617,9 @@ la situación y había que abrir cada postulación para ver una invitación.)
 - Dado una postulación con una entrevista propuesta, cuando la persona abre
   Mis postulaciones, entonces esa fila dice que tiene una entrevista por
   responder, con su día y su hora en el huso del local.
+- Dada una invitación de 15:00 a 18:00, cuando son las 16:00 y le quedan horas
+  libres, entonces la fila la marca y pide elegir una hora; sin horas libres, no la
+  marca.
 - Dado una entrevista aceptada, entonces la fila dice su día y su hora; dado
   una cancelada, o una propuesta o aceptada cuya hora ya pasó, la fila ya no
   la marca.
@@ -771,9 +796,13 @@ cada lado en una postulación (180).
 
 Ola: 5
 
-**La regla.** El negocio propone una entrevista con día, hora y lugar, y la
-persona la acepta o la cancela. Hay una sola entrevista vigente por
-postulación: para proponer otra, la anterior se cancela. Al proponerla, el
+**La regla.** El negocio propone una entrevista con su día, las horas que ofrece
+y su lugar, y la persona la acepta eligiendo una hora o dice que ninguna le acomoda
+(RF-TAL-56). Aceptada, la puede cancelar.
+(Cambio del 23-dic-2026, R48: antes decía «con día, hora y lugar», y la hora era
+una sola, la del negocio.) Hay una sola entrevista vigente por
+postulación: para proponer otra, la anterior se cancela; una que se quedó sin horas
+libres se cierra sola al ofrecer otras (RF-TAL-56). Al proponerla, el
 negocio elige la modalidad: en el local del aviso o por llamada al celular de
 la persona. Nadie escribe enlaces ni direcciones a mano, y la persona ve la
 modalidad antes de aceptar. Si un negocio cancela 3 entrevistas aceptadas en
@@ -814,8 +843,9 @@ la clase de cada prefijo del RUC, con su fuente.
 
 **Casos que cubre su prueba:**
 
-- Dado una entrevista propuesta, cuando el negocio propone otra sin cancelar
-  la primera, entonces la base lo impide.
+- Dado una entrevista propuesta a la que le queda alguna hora libre, cuando el negocio
+  propone otra sin cancelarla, entonces la base lo impide; si no le queda ninguna, se
+  cierra sola y la nueva se propone.
 - Dado una entrevista aceptada, cuando la persona la cancela, entonces el
   negocio lo ve en la línea de tiempo.
 - Dado una postulación en Me interesa sin entrevista a la vista, cuando otra
@@ -850,7 +880,8 @@ la clase de cada prefijo del RUC, con su fuente.
   cuenta como realizada.
 - Dado un negocio que mira la postulación, entonces ve si la que propondría es
   la primera y si puede ser en el local, sin la dirección.
-- Dado una persona del equipo sin el segundo paso, o un negocio que es persona
+- Dado una persona del equipo sin el segundo paso ni una entrada con Google de hace
+  menos de 12 horas (RF-TAL-06, R50), o un negocio que es persona
   natural, cuando intenta verificar la dirección, entonces no se acepta;
   repetir lo mismo no anota otra vez.
 - Dada una dirección que cambió entre que el equipo leyó el caso y la
@@ -924,7 +955,8 @@ rol del equipo ni las sesiones, y la copia de cada noche se describía «hasta
 no devuelve el acceso que se quitó después de ella. Antes de que alguien
 pueda entrar, vuelve a quitar las bajas, las suspensiones y los cambios de
 rol de integrantes (RF-TAL-18), los roles del equipo de Coddvisor cerrados
-(RF-TAL-25), y las postulaciones retiradas (RF-TAL-09), las entrevistas
+(RF-TAL-25), los permisos quitados a un rol
+(RF-TAL-57), y las postulaciones retiradas (RF-TAL-09), las entrevistas
 canceladas (RF-TAL-14) y los bloqueos (RF-TAL-13) de quien postula; y
 cancela las invitaciones pendientes. Cada uno queda en la lista que se
 guarda fuera de la base, junto a los olvidados, con la huella de su
@@ -948,7 +980,18 @@ celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 - Dado una persona olvidada, entonces los libros siguen iguales.
 - Dado una cuenta que es integrante de un negocio, cuando pide que la olviden
   en Talento, entonces su membresía sigue.
-- Dado un pedido de olvidar repetido, entonces da lo mismo que uno.
+- Dado un pedido de olvidar repetido, entonces da lo mismo que uno; si la persona
+  guardó algo después, no lo borra ni dice que la olvidó: se rechaza, y si ella
+  lo confirma otra vez en la pantalla, se borra. (Cambio del 23-dic-2026: antes,
+  el repetido borraba lo nuevo.)
+- Dado una integrante de un negocio que se olvidó y conserva su cuenta, cuando
+  llega otra vez un pedido suyo de antes con el mismo número de operación,
+  entonces no se hace y nada suyo vuelve; un pedido nuevo sí se hace. Tampoco se
+  hace el de una postulación que vació el trabajo de cada noche. (Caso
+  sumado el 23-dic-2026: antes, el reintento traía de vuelta lo olvidado.)
+- Dado que en la misma computadora entró otra persona, cuando la primera confirma
+  «Olvidar mis datos» en su pestaña, entonces no se olvida a nadie. (Caso sumado
+  el 23-dic-2026.)
 - Dado una persona olvidada, entonces su identificador resumido queda en la
   lista para volver a olvidar.
 - Dado una persona olvidada después de la última copia, cuando se restaura esa
@@ -1068,10 +1111,14 @@ calendario del país, como en las lecturas: en el Perú empieza a la medianoche
 de Lima. (Cambio del 9-dic-2026, R10: antes no decía qué día, y la base
 contaba las últimas 24 horas para la cuenta y el día UTC para el aviso.)
 Pasado el tope del día, el reporte se cuenta por motivo y su motivo sube igual la prioridad del caso; el primer
-reporte de un caso nuevo se guarda siempre. Lo que solo se cuenta no guarda su
-número de operación: repetirlo suma otra vez a la cuenta de ese día, porque
-guardarlo sería una fila por reporte, lo que el tope evita (D3); lo decide la
-fundadora. El servidor frena además, en su memoria y sin guardarla, la IP que
+reporte de un caso nuevo se guarda siempre. Lo que solo se cuenta y vino sin
+cuenta no guarda su número de operación: repetirlo suma otra vez a la cuenta de
+ese día, porque guardarlo sería una fila por reporte, lo que el tope evita (D3);
+lo decide la fundadora. Con cuenta esa fila ya existe, para el tope de la
+cuenta, y guarda también el número, sin el aviso ni el motivo: repetirlo no suma
+otro. (Cambio del 23-dic-2026, a aprobar por la fundadora: antes, tampoco con
+cuenta se guardaba, y repetirlo después de olvidarse volvía a anotar la cuenta,
+RF-TAL-16.) El servidor frena además, en su memoria y sin guardarla, la IP que
 reporta demasiado. Cuenta una IPv4 entera y una IPv6 por su red /64, la misma
 clave con que cuenta la puerta de Talento: un hogar o un teléfono recibe una
 red /64 entera, y contar cada dirección dejaría saltar el freno cambiando de
@@ -1087,6 +1134,11 @@ dirección aparte.)
   los diez.
 - Dado el mismo número de operación repetido, entonces no suma otro
   reporte; con otros datos, se rechaza.
+- Dado un reporte con cuenta que solo se contó, cuando llega otra vez con el
+  mismo número de operación, entonces no suma otro (de ese no se guarda qué
+  aviso ni qué motivo era, así que tampoco se compara); y si su cuenta ya se
+  vació, porque se olvidó o porque pasaron los dos días, se rechaza y su cuenta
+  no vuelve a anotarse.
 - Dado un aviso cerrado, vencido o que no existe, cuando se reporta desde la
   ficha, entonces responde 404.
 - Dado un motivo que no es de la lista, entonces se rechaza.
@@ -1425,10 +1477,19 @@ El día es el del país donde opera Talento. Contar una visita nunca frena ni
 rompe la página que se visita: una visita que no se pudo anotar se pierde. (Decidido por la fundadora el
 10-dic-2026: `propuestas/talento.md`, «Lo que se decidió el 10 de diciembre
 de 2026: el panel del equipo (R13)».)
+De dónde llega una visita se reconoce primero por la marca del enlace. Además
+del cartel de la puerta, se reconocen las marcas que pone
+www.coddvisor.com: una herramienta, una guía o un artículo, la portada, el
+menú o el pie del sitio, y un enlace que se compartió. Una marca que no está en
+el catálogo no rompe nada: la visita se reconoce por el dominio, como antes.
+La vuelta de Google después de entrar no es una visita nueva y no se cuenta.
+(Cambio del 22-dic-2026, R38, aprobado por FA el 23-dic-2026: antes solo se reconocía el cartel, y
+una visita desde www con su marca se contaba como «Otro sitio».)
 
 **De fábrica.** Qué cuenta como robot es una lista que cambia un
 administrador del repositorio. La zona horaria del día es la del país, un
-dato.
+dato. Las marcas que se reconocen y su nombre en las cifras son un catálogo
+con fecha, que cambia una migración revisada.
 
 **Casos que cubre su prueba:**
 
@@ -1446,7 +1507,18 @@ dato.
 - Dado una persona del equipo con el rol de solo cifras, cuando pide la cola
   o la lista de negocios, entonces no la recibe.
 - Dado una cuenta que no es del equipo, o una del equipo sin el segundo paso
-  de esta sesión, cuando pide las cifras, entonces no las recibe.
+  de esta sesión ni una entrada con Google de hace menos de 12 horas (RF-TAL-06,
+  R50), cuando pide las cifras, entonces no las recibe.
+- Dado una visita que llega desde www.coddvisor.com con la marca
+  `herramienta`, `articulo`, `sitio` o `compartido`, cuando el equipo mira de
+  dónde llegan, entonces la ve con el nombre de esa marca y no como «Otro
+  sitio». (R38, aprobado por FA el 23-dic-2026.)
+- Dado una visita con una marca que no está en el catálogo, entonces se
+  reconoce por el dominio de donde viene, como si no trajera marca. (R38,
+  aprobado por FA el 23-dic-2026.)
+- Dado una persona que vuelve de Google después de entrar, cuando se pinta la
+  página a la que vuelve, entonces esa apertura no se cuenta, ni como visita
+  ni como llegada desde los buscadores. (R38, aprobado por FA el 23-dic-2026.)
 
 ## RF-TAL-25 Quién ve el panel del equipo, y lo que leyó
 
@@ -1456,7 +1528,12 @@ Ola: 5
 dice qué parte del panel ve: solo las cifras (RF-TAL-24); además, los
 negocios y la cola que revisa (RF-TAL-06, 14 y 17); o, además, quién ve el
 panel. Revisar y administrar son de quienes nombra RF-TAL-06. Todos entran
-con Google y con el segundo paso de RF-TAL-06. Quién forma el equipo y con
+con Google. Las cifras, la lista de negocios y la cola se abren como dice RF-TAL-06.
+Todo lo demás pide siempre el segundo paso: quién ve el panel, lo que leyó cada
+uno, los accesos, y toda parte nueva mientras una decisión escrita no la saque de
+ahí. La base impide anotar que una parte que da accesos se abra sin él.
+(Cambio del 23-dic-2026, R50, aprobado por FA: antes, todo el panel pedía el
+segundo paso.) Quién forma el equipo y con
 qué rol lo cambia un administrador del repositorio, por un flujo revisado, o
 quien administra el equipo, desde el panel (RF-TAL-52); nunca a mano en la base.
 A quien ya es del equipo de Coddvisor en otro sistema se le puede sumar también
@@ -1496,15 +1573,24 @@ el navegador marca «same-site»: la web de Talento siempre pide desde su
 propio origen.)
 
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
-cambia un administrador del repositorio. Los 2 años del nombre en lo
+cambia un administrador del repositorio. Cuatro de esas casillas las mueve también
+quien administra, desde el panel (RF-TAL-57). (Cambio del 23-dic-2026, R49, aprobado por FA: antes, solo un
+administrador del repositorio.) Los 2 años del nombre en lo
 anotado también son un dato.
 
 **Casos que cubre su prueba:**
 
-- Dado una persona del equipo con el rol de solo cifras, cuando abre el
-  panel, entonces su menú y sus pedidos solo llegan a las cifras.
-- Dado una persona del equipo que revisa, cuando pide quién ve el panel,
-  entonces no lo recibe; un administrador del equipo, sí.
+- Dado una persona del equipo con el rol de solo cifras y los permisos de fábrica,
+  cuando abre el panel, entonces su menú y sus pedidos solo llegan a las cifras.
+- Dado una persona del equipo que revisa, con los permisos de fábrica, cuando
+  pide quién ve el panel, entonces no lo recibe; un administrador del equipo, sí.
+- Dada una persona que entró solo con Google, cuando quien administra mira quién ve
+  el panel, entonces lee la hora en que entró. (R50.)
+- Dado un administrador del equipo que entró con Google sin dar el segundo paso,
+  cuando pide quién ve el panel, lo que leyó cada uno o dar un acceso, entonces se
+  rechaza, aunque lo pida sin la pantalla; con el segundo paso, no. (R50.)
+- Dada una parte nueva del panel, cuando se pide sin el segundo paso, entonces se
+  rechaza sin que nadie haya escrito nada para ella. (R50.)
 - Dado una persona del equipo que aprueba un caso de la cola, entonces queda
   anotado con su nombre, el día y lo que decidió, y nadie puede cambiar ni
   quitar esa anotación.
@@ -1725,7 +1811,10 @@ de postular, y puede postular siempre. Lo que el aviso pide queda en su
 versión: lo que la persona aceptó no cambia después, y lo ve en el detalle de
 su postulación. Marcar requisitos no
 ordena, filtra, cuenta ni esconde a nadie (principio 2 y RF-TAL-21): la lista
-de postulantes y lo que el negocio ve de cada persona quedan igual. No hay
+de postulantes y lo que el negocio ve de cada persona quedan igual. Lo que la
+persona marcó en su perfil viaja entero en su copia (RF-TAL-53), sin compararlo
+con lo que pide el aviso. (Cambio del 23-dic-2026, R45, aprobado por FA: antes, la
+persona no podía marcar en su perfil lo que sabe hacer.) No hay
 preguntas al postular. Sin inteligencia artificial. (Escrito el 16-dic-2026
 con R18: `propuestas/talento.md`, «Lo que se decidió el 16 de diciembre de
 2026: los requisitos del aviso».)
@@ -1856,8 +1945,9 @@ llevan el mismo nombre, sin mirar mayúsculas ni espacios de más.
 
 El nombre se corrige siempre. La dirección y el distrito se corrigen aunque el
 local tenga avisos publicados, pero no mientras haya en él una entrevista en el
-local, propuesta o aceptada, que aún no pasó; las entrevistas por llamada no lo
-impiden, ni para corregir ni para quitar. Cancelar una para corregir cuenta
+local, propuesta o aceptada, que aún no pasó; una invitación con varias horas no
+pasó mientras no pase la última que ofreció (RF-TAL-56). Las entrevistas por llamada
+no lo impiden, ni para corregir ni para quitar. Cancelar una para corregir cuenta
 como cualquier cancelación (RF-TAL-14), y la pantalla lo dice antes. Al cambiar
 la dirección o el distrito, la marca de dirección revisada deja de valer, lo
 público muestra el distrito nuevo sin gastar una publicación, y quien aceptó ese
@@ -1970,7 +2060,9 @@ Se puede volver a cerrar: nadie nuevo entra sin alta, y quien ya tiene cuenta
 sigue igual. Abrir y cerrar no borra ni mueve ningún dato, y no cambia ninguna
 otra regla: la edad mínima, el RUC, el primer aviso que lee el equipo y los
 cupos siguen iguales. Vale para la web y para la app. (Escrito el 17-dic-2026,
-a aprobar por la fundadora.)
+a aprobar por la fundadora.) No se abre mientras alguna parte del panel del equipo
+se abra sin el segundo paso (RF-TAL-06). (Cambio del 23-dic-2026, R50, aprobado por
+FA.)
 
 **De fábrica.** Cerrado.
 
@@ -1991,6 +2083,10 @@ a aprobar por la fundadora.)
   cuenta, entonces no recibe esa orden.
 - Dado que no se puede leer si está abierto, cuando entra una persona sin alta,
   entonces no nace la cuenta.
+- Dada la revisión de avisos abierta sin el segundo paso (RF-TAL-06), hoy o con una
+  fecha que todavía no llega, cuando se pide abrir Talento, entonces no se abre y dice
+  qué falta. (R50; lo construye la segunda
+  entrega de R21.)
 
 ## RF-TAL-34 La privacidad y los términos, a la vista y aceptados
 
@@ -2045,7 +2141,9 @@ invita a nadie de fuera del equipo ni se abre.
 Ola: 5
 
 **La regla.** Una persona del equipo de Coddvisor, con segundo paso, pausa un
-negocio con un motivo de una lista cerrada, y lo vuelve a activar. Mientras
+negocio con un motivo de una lista cerrada, y lo vuelve a activar. Es una parte
+propia del panel, distinta de la cola, y pide siempre el segundo paso (RF-TAL-25;
+cambio del 23-dic-2026, R50, aprobado por FA). Mientras
 está pausado, sus avisos no se ven ni reciben postulaciones, no publica,
 renueva ni vuelve a la vista ninguno, no propone entrevistas ni escribe, y sus
 entrevistas vigentes se cancelan por Coddvisor, como al retirar un aviso
@@ -2577,6 +2675,88 @@ esté en oscuro.
 
 (Escrito el 23-dic-2026 con R35, según la maqueta de «Mi cuenta».)
 
+## RF-TAL-44 Quien viene a publicar vuelve a «Publicar un aviso»
+
+Ola: 5
+
+**La regla.** Quien abre «Publicar un aviso» sin sesión entra con Google y,
+después de entrar, vuelve a «Publicar un aviso», no a su cuenta. Si la cuenta
+todavía no tiene negocio, va a registrarlo y, al terminar, vuelve a «Publicar
+un aviso». La acción de «Para negocios» lleva al mismo lugar. El regreso lo
+arma la propia página con el mismo mecanismo de la vuelta al aviso de
+RF-TAL-08 (R30): la dirección solo lleva una marca fija que dice «venía a
+publicar», y la página la cambia por un destino de una lista cerrada; nunca
+usa una dirección que llegó escrita en el pedido. Una marca que no es esa se
+ignora y la persona llega a su cuenta, como antes. Si Google falla o la
+persona cancela, vuelve a la página de entrar con la misma marca, para el
+siguiente intento. Quien registra un negocio desde su cuenta sigue llegando a
+su cuenta. Volver a postular a un aviso es de RF-TAL-08, no de esta regla.
+(Escrito el 22-dic-2026 con R38, aprobado por FA el 23-dic-2026; cambio del 23-dic-2026: la vuelta
+al aviso salió de aquí porque ya la decidió R30, y esta regla usa su mismo
+mecanismo.)
+
+**De fábrica.** Nada: es igual para todos. Los destinos a los que se vuelve
+están en un solo lugar del código (`regreso.ts`, el de R30) y los cambia una
+solicitud revisada, porque son una defensa, no una preferencia.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona sin sesión, cuando abre «Publicar un aviso» y entra con
+  Google, entonces vuelve a «Publicar un aviso».
+- Dado una cuenta sin negocio, cuando abre «Publicar un aviso», entonces va a
+  registrar su negocio y, al terminar, vuelve a «Publicar un aviso».
+- Dado una cuenta con negocio, cuando registra otro desde su cuenta, entonces
+  sigue llegando a su cuenta, como antes.
+- Dado una persona sin sesión, cuando toca la acción de «Para negocios» y
+  entra con Google, entonces llega a «Publicar un aviso».
+- Dado una entrada o un registro de negocio que reciben, en lugar de la marca
+  de publicar, otra palabra, una dirección u otro texto, cuando terminan,
+  entonces la persona llega a su cuenta y nunca a lo que venía escrito.
+- Dado que Google falla o la persona cancela, cuando vuelve a la página de
+  entrar y reintenta, entonces después de entrar llega a «Publicar un aviso».
+- Dado Talento cerrado y una persona sin alta, cuando entra para publicar,
+  entonces lee por qué no puede entrar, como en RF-TAL-33.
+- Dado la vuelta después de entrar, entonces la dirección no lleva ningún dato
+  de la persona ni del negocio.
+
+## RF-TAL-45 Talento y www.coddvisor.com se enlazan
+
+Ola: 5
+
+**La regla.** Talento devuelve a www.coddvisor.com a quien todavía no encuentra
+lo que busca, y lleva al dueño que viene a publicar directo a publicar. La
+lista de avisos vacía ofrece «Mientras tanto, arme su CV y su mensaje», hacia
+las herramientas para buscar trabajo de www. El pie de cada página de Talento
+lleva «Guías para buscar trabajo», hacia la sección de www para quien busca
+trabajo, y una línea de confianza: «Coddvisor Talento nunca le pide dinero ni
+le escribe primero por WhatsApp.» «Para negocios» lleva a «Publicar un
+aviso», con la vuelta de RF-TAL-44. Los textos y los destinos salen del
+catálogo de textos, nunca de una página. Un enlace hacia www lleva a lo sumo
+una marca fija de campaña, la misma para todos, para que www sepa que llegó
+desde Talento: nunca un dato de la persona, de un aviso ni de un negocio. Se
+abre en la misma pestaña. Esto no cambia nada de www: lo que www enlaza a
+Talento lo decide su bandera, en su propio repositorio. (Escrito el
+22-dic-2026 con R38, aprobado por FA el 23-dic-2026.)
+
+**De fábrica.** Los textos y las direcciones de destino, en el catálogo de
+textos del país.
+
+**Casos que cubre su prueba:**
+
+- Dado una lista pública sin avisos, cuando alguien la abre, entonces lee que
+  todavía no hay avisos y ve el enlace «Mientras tanto, arme su CV y su
+  mensaje», que lleva a las herramientas para buscar trabajo de www.
+- Dado una lista pública con avisos, entonces no muestra ese enlace.
+- Dado cada página de Talento, cuando se abre, entonces su pie lleva «Guías
+  para buscar trabajo» hacia www y la línea de confianza, además de lo que
+  pide RF-TAL-19.
+- Dado los enlaces hacia www, entonces su texto y su destino salen del
+  catálogo de textos, y el destino no lleva más que la marca fija de campaña.
+- Dado una persona con sesión, cuando abre «Para negocios», entonces su acción
+  lleva a «Publicar un aviso». (Sin sesión, lo cubre RF-TAL-44.)
+- Dado la página con el enlace de vuelta, cuando la revisa la prueba de
+  accesibilidad, entonces no encuentra faltas.
+
 ## RF-TAL-46 Avisos por correo
 
 Ola: 5
@@ -2700,7 +2880,9 @@ el correo de Coddvisor para esto y, después de confirmarlo, lo marca como
 respondido, que no se deshace. Talento no manda la respuesta ni la guarda: la
 copia que queda en ese correo se borra a los mismos días que el mensaje, por una
 regla de ese buzón que cuida quien lo administra, y Privacidad lo dice. Abrir un mensaje y marcarlo quedan anotados, como toda lectura del
-equipo que nombra a una persona. Un mensaje no es un reporte (RF-TAL-17) ni un
+equipo que nombra a una persona. Abrirlo pide siempre el segundo paso, aunque la
+cola se abra sin él (RF-TAL-06): la lista dice solo el asunto y cuándo llegó.
+(Cambio del 23-dic-2026, R50, aprobado por FA.) Un mensaje no es un reporte (RF-TAL-17) ni un
 reclamo formal: la tarjeta lleva al libro de reclamaciones, y un mensaje sobre un
 aviso sospechoso no lo retira ni lo pausa. Enviarlo dos veces con el mismo
 número de operación guarda uno solo. Ningún negocio ve que alguien escribió.
@@ -2730,8 +2912,13 @@ uno que nadie respondió (365), pendientes de confirmar con el abogado.
   enviarlo guarda uno solo.
 - Dada una cuenta que llegó a su tope del día, entonces responde 429 y dice
   desde cuándo puede volver a escribir.
-- Dado una persona del equipo con el rol de solo cifras, o sin el segundo paso,
-  entonces no recibe los mensajes ni pidiéndolos al servidor.
+- Dado una persona del equipo con el rol de solo cifras, entonces no recibe los
+  mensajes ni pidiéndolos al servidor.
+- Dado quien revisa, que entró con Google hace menos de 12 horas y no dio el segundo
+  paso, mientras la cola se abra así (RF-TAL-06), entonces ve en la lista el asunto y
+  cuándo llegó, y no puede abrir el mensaje ni marcarlo, tampoco pidiéndolo al
+  servidor, y no queda anotada ninguna lectura; sin esa entrada, tampoco ve la lista.
+  (R50.)
 - Dado quien revisa, cuando abre un mensaje, entonces queda anotada su lectura.
 - Dadas dos personas del equipo que marcan el mismo mensaje a la vez, entonces
   vale la primera y la otra ve que ya se respondió.
@@ -2928,7 +3115,9 @@ mientras esa confirmación no exista. A quien se le devuelve el acceso se le
 confirma la app otra vez; a quien se le cambia el rol, no. Al restaurar una
 copia, las invitaciones pendientes se cancelan. El correo y el nombre de quien
 no aceptó se vacían al vencer o cancelar su invitación. (Escrito el 23-dic-2026
-con R44, aprobado por FA ese día.)
+con R44, aprobado por FA ese día.) Mientras revisar se abra sin el segundo paso
+(RF-TAL-06), lo que se abre así se ve al aceptar, y la confirmación de la app hace
+falta para lo demás. (Cambio del 23-dic-2026, R50, aprobado por FA.)
 
 **De fábrica.** La invitación vale 7 días y el tope es de 10 por día, contando
 las que se envían otra vez. Las personas y las invitaciones se ven de 10 en 10,
@@ -2942,7 +3131,8 @@ datos, y los textos están en el catálogo.
   entonces sale un correo para ella y se ve el enlace una vez.
 - Dado una persona invitada que entró con la cuenta de ese correo, preparó su app
   y aceptó, cuando otra persona que administra confirma su app, entonces ve lo
-  que su rol deja, y nada más; antes de eso no ve nada del panel.
+  que su rol deja, y nada más; antes de eso ve solo lo que se abre sin el segundo paso
+  (RF-TAL-06, R50).
 - Dado que la confirmación de la app no existe todavía, cuando alguien invita,
   cambia un rol o devuelve un acceso, también sin la pantalla, entonces se
   rechaza.
@@ -2972,8 +3162,9 @@ datos, y los textos están en el catálogo.
 - Dado quien administra, cuando intenta cambiarse el rol, quitarse o mover a
   alguien del piso fijo, entonces la base lo impide, aunque el programa lo
   intente.
-- Dado quien revisa o solo ve cifras, cuando pide la lista del equipo o invita,
-  entonces se rechaza.
+- Dado quien revisa o solo ve cifras, cuando invita, entonces se rechaza; cuando
+  pide la lista del equipo, también, salvo que su rol tenga el permiso de verla
+  (RF-TAL-57).
 - Dado el tope del día cumplido, cuando se invita a otra persona, entonces se
   rechaza y dice desde cuándo se puede.
 - Dado que el servicio de correo no responde, cuando se invita, entonces la
@@ -2984,6 +3175,88 @@ datos, y los textos están en el catálogo.
 - Dado una invitación, un cambio de rol o un acceso quitado o devuelto, entonces
   queda anotado con quién, a quién, qué y cuándo; pasado el plazo, la anotación
   sigue, sin nombres.
+
+## RF-TAL-53 El perfil se arma a toques
+
+Ola: 5
+
+**La regla.** Quien busca trabajo arma su perfil eligiendo de listas: los
+oficios que busca, sus estudios, sus años de experiencia, dónde trabajó antes
+(qué hizo, en qué tipo de negocio y cuánto tiempo, nunca el nombre del
+negocio), cuándo puede, qué jornada busca, a qué distritos puede ir y lo que
+sabe hacer. Lo que sabe hacer sale de la lista de requisitos de los avisos
+(RF-TAL-30), según los oficios que busca, sin lo que solo se enseña en el local
+ni lo que la lista marca como que no va en un perfil. El distrito donde vive y
+los distritos a los que puede ir se eligen de la lista oficial del país
+(RF-TAL-32); si no se pudo bajar, el suyo se escribe.
+Un solo cuadro de texto, corto, queda para lo que no entra en las listas.
+Todo eso es opcional: postular pide lo mismo que siempre (RF-TAL-08). La
+pantalla muestra cómo la verá el negocio mientras elige, y es lo mismo que el
+negocio recibe en la copia (RF-TAL-10): nunca el correo, el celular ni la fecha
+de nacimiento, y lo que no llenó no se menciona. La copia lleva solo lo que dice
+la versión del consentimiento que la persona aceptó. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
+del perfil lo ve solo la persona: no llega al negocio ni cambia nada para ella.
+Nada de esto se compara con lo que pide el aviso, ni ordena, filtra, puntúa o
+esconde a nadie (RF-TAL-21). (Escrito el 23-dic-2026 con R45; lo
+aprobó FA.)
+
+**De fábrica.** Las listas son datos de cada país, que cambia Coddvisor con una
+solicitud: estudios, experiencia, tiempos, tipos de negocio, horarios y
+jornadas. Los estudios, los tiempos y los horarios son los mismos del CV a
+toques (RF-TAL-29). Con fecha, en la política de Talento: cuántos oficios se
+buscan (5), cuántos trabajos anteriores (3), cuántos distritos (5) y los días
+que dura «Puedo empezar ya» (14).
+
+**Casos que cubre su prueba:**
+
+- Dado un perfil con solo el nombre, la fecha de nacimiento, el distrito y el
+  celular, cuando la persona postula, entonces la postulación sale.
+- Dado una persona que elige de cada lista y guarda, cuando vuelve a entrar,
+  entonces todo sigue como lo dejó.
+- Dado ese perfil, cuando postula, entonces el negocio lee en la copia lo mismo
+  que ella vio en «Así le ven los negocios», y la copia no lleva su correo, su
+  celular ni su fecha de nacimiento.
+- Dado una postulación enviada, cuando la persona cambia su perfil, entonces la
+  copia no cambia.
+- Dado una postulación de antes de este cambio, entonces el negocio la lee como
+  se envió, sin espacios vacíos por lo nuevo.
+- Dado una persona que aceptó el texto anterior, cuando postula otra vez,
+  entonces acepta la versión nueva, y sus postulaciones de antes conservan la
+  suya.
+- Dado más oficios, trabajos anteriores o distritos que su tope, cuando se
+  guarda, entonces la pantalla dice cuál es el máximo, y la base lo rechaza
+  aunque llegue sin pasar por la pantalla.
+- Dado una persona que ya tenía 7 oficios cuando el tope pasó a 5, entonces guarda
+  un cambio en su celular sin quitar ninguno, puede quitar oficios y no puede sumar
+  otro hasta tener menos de 5.
+- Dado un valor que no está en su lista, cuando se guarda, entonces se rechaza.
+  Dado uno que Coddvisor retiró después, entonces quien ya lo tenía lo sigue
+  viendo y puede guardar lo demás, y nadie más lo puede marcar.
+- Dado una persona que cambia los oficios que busca, entonces lo que sabe hacer
+  ofrece lo de sus oficios nuevos, y lo que ya había marcado no se pierde sin que
+  ella lo quite.
+- Dado «Puedo empezar ya» marcado hace más de su plazo, entonces su perfil ya no
+  lo dice, y una postulación nueva tampoco.
+- Dado un distrito escrito a mano antes de este cambio, entonces la persona puede
+  postular con él, y la pantalla le pide elegirlo de la lista.
+- Dado que la lista de distritos no se pudo bajar, entonces la persona escribe el
+  suyo y guarda todo lo demás.
+- Dado una persona que marca «Sin experiencia», entonces su perfil puede quedar
+  completo sin trabajos anteriores, y si tenía alguno, no viaja en la copia.
+- Dado lo que una persona escribió en «Dónde trabajó antes» antes de este cambio,
+  entonces lo ve y viaja en su copia, y cuando lo quita deja de viajar.
+- Dado una página abierta desde antes de este cambio, cuando guarda, entonces nada
+  de lo nuevo se borra; y cuando postula con el texto anterior, se le pide aceptar
+  el nuevo.
+- Dado una postulación con «Puedo empezar ya», cuando el negocio la lee semanas
+  después, entonces lee que podía empezar ya cuando postuló.
+- Dado un perfil al que le falta algo para postular, entonces el avance lo dice
+  antes que lo opcional.
+- Dado un aviso con tres postulaciones, una con el perfil completo y dos con lo
+  mínimo, cuando el negocio pide la lista, entonces ve las tres de la más
+  reciente a la más antigua, sin marcas ni avance.
+- Dado una persona olvidada, entonces no queda nada de lo que eligió, ni en su
+  perfil ni en sus copias.
 
 ## RF-TAL-54 Mi negocio: la ficha que ve quien busca trabajo
 
@@ -3082,7 +3355,8 @@ antes de abrir).
   se guarda y dice por qué.
 - Dado un integrante dado de baja con la sesión abierta, cuando pide la ficha,
   entonces responde 404; y cancelar el cambio de otro negocio, también.
-- Dado una persona del equipo sin el rol de revisar o sin el segundo paso,
+- Dado una persona del equipo sin el rol de revisar, o sin el segundo paso ni una
+  entrada con Google de hace menos de 12 horas (RF-TAL-06, R50),
   entonces no ve ni resuelve el cambio; con ellos, su lectura queda anotada.
 - Dado la única persona de un negocio que pide borrar su dirección (RF-TAL-16),
   entonces su frase queda vacía, también en sus avisos, y el cambio en espera,
@@ -3157,3 +3431,135 @@ por día, porque muchos celulares pueden compartir una dirección de internet.
 - Dado una persona olvidada, entonces no queda su correo en ningún código.
 - Dado el correo que se envía, entonces no lleva nombres, enlaces ni imágenes que
   cuenten quién lo abrió, y el asunto no lleva el código.
+
+## RF-TAL-56 La persona elige la hora de su entrevista
+
+Ola: 5
+
+**La regla.** Al proponer una entrevista (RF-TAL-14), el negocio ofrece horas de un
+solo día: desde cuándo, hasta cuándo y cada cuántos minutos, o una sola hora. La
+persona ve las que quedan libres y elige una: con eso la acepta. Las horas se
+cuentan en el huso del local.
+
+Cada entrevista ocupa los minutos con que se ofreció, y la última hora termina a más
+tardar cuando acaba el rango. Un rango donde no cabe ninguna no se envía, y se dice.
+Una hora que otra persona ya aceptó en ese local, o que se le cruza, no se ofrece a
+nadie más; las de otro local del negocio van aparte. Si dos la eligen a la vez, es de
+la primera, y la segunda lee que se acaba de ocupar y elige otra. Una hora que ya pasó
+no se puede elegir. Una invitación con todas sus horas ocupadas no se envía.
+
+La persona puede decir que ninguna le acomoda. La invitación termina, no cuenta en
+contra de nadie, la postulación sigue en Me interesa y el negocio puede ofrecer otras
+horas. Mientras no elige, no se le ofrece cancelar: esa salida es para una hora ya
+elegida. Si la dirección del local dejó de estar revisada (RF-TAL-14), no ve horas:
+lee por qué, y puede decir que ninguna le acomoda.
+
+Si una hora se cruza con otra entrevista que la persona ya aceptó en otro local, se le
+avisa a ella sola y puede elegirla igual. Si la invitación se queda sin horas libres,
+los dos lo leen y el negocio puede ofrecer otras, sin cancelarla antes.
+
+**De fábrica.** Con fecha y por país, datos de Coddvisor: cada cuántos minutos se
+puede ofrecer (hoy, 15, 20, 30 o 60) y el valor con que abre (20). Un cambio no toca
+lo ya ofrecido.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio que ofrece de 15:00 a 18:00 cada 20 minutos, cuando la persona
+  abre la invitación, entonces ve 9 horas, de 15:00 a 17:40.
+- Dada una hora de las ofrecidas, cuando la persona la elige, entonces la entrevista
+  queda aceptada a esa hora y los dos la ven igual.
+- Dada una hora que el negocio no ofreció, cuando alguien la pide sin pasar por la
+  pantalla, entonces se rechaza.
+- Dado un negocio que ofrece una sola hora, entonces la persona la acepta o dice que
+  no le acomoda.
+- Dada una hora que otra persona ya aceptó en ese local, entonces no se ofrece; si su
+  entrevista se cancela, vuelve a ofrecerse.
+- Dada una entrevista aceptada a las 15:20 por 20 minutos, cuando a otra persona de ese
+  local se le ofrecen horas cada 30 minutos desde las 15:00, entonces no ve las 15:00 ni
+  las 15:30, y sí las 16:00.
+- Dado un rango de 15:00 a 17:50 cada 20 minutos, entonces la última hora es la de las
+  17:20.
+- Dada una primera entrevista en el local cuya dirección dejó de estar revisada, entonces
+  la persona no ve horas, lee por qué y puede decir que ninguna le acomoda.
+- Dado un negocio que ofrece solo horas ya ocupadas en ese local, entonces la invitación
+  no se envía y se le dice; si alguna está libre, se envía con las que quedan.
+- Dada una persona con otra entrevista aceptada en otro local que se cruza con una hora,
+  cuando va a elegirla, entonces lee que ya tiene una, puede elegirla igual y ninguna puerta del
+  negocio deja saberlo.
+- Dada una persona con otra entrevista aceptada a esa hora en el mismo local, por otro
+  aviso, entonces esa hora no se le ofrece.
+- Dada una invitación que el negocio cambió mientras la persona elegía, entonces su
+  elección se rechaza y ve lo que hay ahora.
+- Dada una hora tomada en un local, entonces en otro local del mismo negocio se sigue
+  ofreciendo.
+- Dadas dos personas que eligen la misma hora a la vez, entonces queda con la
+  primera, y la segunda lee que se ocupó y ve las que quedan.
+- Dada una hora que ya pasó en el huso del local, cuando la persona la elige,
+  entonces se rechaza y ve las que quedan.
+- Dada una persona que dice que ninguna le acomoda, entonces la invitación termina,
+  el negocio lo ve, puede ofrecer otras horas y ninguna cancelación se cuenta.
+- Dada una invitación sin horas libres, entonces los dos lo leen y el negocio puede
+  ofrecer otras.
+- Dada una elección repetida con el mismo número de operación, entonces da lo mismo
+  que una.
+- Dada una entrevista propuesta a una hora fija antes de este cambio, entonces la
+  persona la acepta como una invitación con una sola hora.
+
+(Escrito el 23-dic-2026 con R48, desde la maqueta de `prototipos/talento/`.)
+
+## RF-TAL-57 Cambiar qué puede cada rol desde el panel
+
+Ola: 5
+
+**La regla.** Quien administra el equipo de Coddvisor en Talento ve en una tabla
+qué puede hacer cada rol de RF-TAL-25, y cambia desde ahí cuatro casillas: a quien
+revisa, ver las cifras, ver los negocios y ver el equipo; a quien solo ve cifras, ver
+el equipo. Las demás se ven fijas y la base impide moverlas. Cada rol conserva
+siempre lo que le da nombre: quien revisa, revisar avisos; quien solo ve cifras,
+verlas; quien administra, todo. Quien solo ve cifras nunca recibe la cola ni los
+negocios. Administrar el equipo, dar acceso al sistema, decidir de quién es un RUC y
+configurar son solo de quien administra. Dar un permiso pide un código nuevo de la
+app; quitarlo, no. El cambio vale desde el pedido siguiente de cada persona con ese
+rol. Un permiso se mueve solo si existe su pantalla. Ver el equipo muestra el nombre,
+el rol y la última vez de cada persona, sin su correo, el historial ni lo que leyó.
+Mientras no exista la confirmación de la app (RF-NEG-15), como en RF-TAL-52, la tabla
+se ve y nadie la cambia. Cada cambio queda anotado con quién, qué rol, qué permiso y
+cuándo. (Escrito el 23-dic-2026 con R49, aprobado por FA ese día.)
+
+**De fábrica.** Cada rol puede lo mismo que antes de esta regla: solo cifras ve las
+cifras; quien revisa, además, revisa avisos y ve los negocios; quien administra, todo.
+Lo anotado guarda el quién por 2 años, como en RF-TAL-25. Los permisos de cada rol y
+qué casillas se mueven son datos, y los textos están en el catálogo.
+
+**Casos que cubre su prueba:**
+
+- Dado quien administra, cuando quita un permiso a un rol, entonces una persona con
+  ese rol y el panel abierto deja de recibir esa parte en su pedido siguiente.
+- Dado quien administra, cuando da un permiso con un código nuevo, entonces quienes
+  tienen ese rol reciben esa parte, y nada más.
+- Dado un código que falta o que ya se usó, cuando se da un permiso, entonces no se
+  da; quitar uno no lo pide.
+- Dado quien administra con su app todavía en espera (RF-NEG-15), cuando da un permiso,
+  entonces no se da y lee desde cuándo podrá.
+- Dado que la confirmación de la app no existe todavía, cuando alguien da o quita un
+  permiso, también sin la pantalla, entonces se rechaza, y la tabla se ve.
+- Dado una casilla fija, cuando alguien intenta moverla, entonces la base lo impide,
+  aunque el programa lo intente.
+- Dado un permiso cuya pantalla no existe todavía, cuando alguien lo da o lo quita,
+  entonces no se hace, y su fila dice que no está lista.
+- Dado quien revisa o solo ve cifras, cuando pide la tabla o cambia un permiso,
+  entonces se rechaza.
+- Dado un rol con el permiso de ver el equipo, cuando una persona de ese rol lo abre,
+  entonces ve quiénes son, sin el correo ni el historial, y no puede cambiar nada.
+- Dado quien revisa sin el permiso de ver los negocios, cuando abre un caso, entonces
+  ve los datos de ese negocio que hacen falta para decidir, y no la lista.
+- Dado dos personas que administran y cambian lo mismo a la vez, entonces vale la
+  primera y la otra ve cómo quedó.
+- Dado el mismo pedido enviado dos veces, entonces queda un solo cambio anotado.
+- Dado un cambio de permiso, entonces queda anotado con quién, qué rol, qué permiso y
+  cuándo, y quien administra lo lee en el historial; pasado el plazo, la anotación
+  sigue, sin quién.
+- Dado un permiso que se quitó después de la última copia, cuando se restaura esa
+  copia, entonces sigue quitado antes de que alguien pueda entrar.
+- Dado el día en que esto se publica, entonces cada rol puede lo mismo que el día
+  anterior.

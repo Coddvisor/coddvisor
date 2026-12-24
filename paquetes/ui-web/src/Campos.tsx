@@ -42,9 +42,13 @@ export function CampoDeTexto({
   etiqueta,
   ayuda,
   error,
+  medida,
   ...resto
-}: Comunes & Omit<ComponentProps<"input">, "className" | "style" | "id">) {
-  const s = campo();
+}: Comunes & {
+  /** «identificador»: el número del contribuyente, el RUC. No se estira: su ancho dice cuántos números lleva. */
+  readonly medida?: "identificador";
+} & Omit<ComponentProps<"input">, "className" | "style" | "id">) {
+  const s = campo({ medida });
   const d = useDescripcion(ayuda, error);
   return (
     <div className={s.raiz()}>
