@@ -106,8 +106,17 @@ describe("CT-01: main avanzó con una migración que la rama no tiene", () => {
     repo.guardar("la migración de la rama");
     await mainAvanza();
     await frena(
-      /^20270101090000_de_la_rama\.sql: .*20270201090000_de_main\.sql.* esta rama todavía no la tiene.*traiga main/,
+      /^20270101090000_de_la_rama\.sql: .*20270201090000_de_main\.sql.* esta rama todavía no la tiene.*Traiga main/,
     );
+  });
+
+  it("una migración nueva con la misma fecha y hora que la que entró tampoco va después", async () => {
+    salirDeMain("rama");
+    await repo.escribir(COMUN, "20270201090000_z_de_la_rama.sql", "de la rama");
+    await repo.sellarLasDos();
+    repo.guardar("la migración de la rama");
+    await mainAvanza();
+    await frena(/^20270201090000_z_de_la_rama\.sql: es nueva .*esta rama todavía no la tiene/);
   });
 });
 
@@ -192,18 +201,25 @@ describe("RNF-PRO-05: lo ya unido no se edita ni se borra, avance o no main", ()
     });
   }
 
-  it("sin historia en común con main no hay con qué comparar: falla y dice qué hacer", async () => {
-    repo.git("checkout", "-q", "--orphan", "suelta");
-    repo.guardar("una historia aparte");
+  /** Las dos bases fallan, en vez de dar por buenas unas migraciones que nadie comparó. */
+  async function noSabe(porque: RegExp): Promise<void> {
     for (const base of NOMBRES_DE_BASES) {
       const error = await faltas(base).then(
         () => undefined,
         (e: unknown) => e,
       );
-      assert.match(
-        String(error),
-        /no tiene historia en común con origin\/main.*git fetch --unshallow/,
-      );
+      assert.match(String(error), porque, base);
     }
+  }
+
+  it("sin historia en común con main no hay con qué comparar: falla y dice qué hacer", async () => {
+    repo.git("checkout", "-q", "--orphan", "suelta");
+    repo.guardar("una historia aparte");
+    await noSabe(/no tiene historia en común con origin\/main.*git fetch --unshallow/);
+  });
+
+  it("sin origin/main no hay con qué comparar: falla y dice qué hacer", async () => {
+    repo.git("update-ref", "-d", "refs/remotes/origin/main");
+    await noSabe(/no tiene origin\/main.*git fetch origin main/);
   });
 });

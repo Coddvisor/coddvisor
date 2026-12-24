@@ -21,6 +21,18 @@ const git = (raiz: string, ...args: string[]): string =>
     stdio: ["ignore", "pipe", "pipe"],
   });
 
+/** El commit de origin/main, como lo dejó el último git fetch. */
+function commitDeMain(raiz: string): string {
+  try {
+    return git(raiz, "rev-parse", "--verify", "origin/main^{commit}").trim();
+  } catch (e) {
+    throw new Error(
+      "Esta copia no tiene origin/main, y sin él no se sabe qué está ya unido. Corra git fetch origin main",
+      { cause: e },
+    );
+  }
+}
+
 /** Un sello en un commit, o undefined si ese commit todavía no lo tiene. */
 function selloEn(raiz: string, commit: string, sello: string): Candado | undefined {
   try {
@@ -68,7 +80,7 @@ export async function revisarContraMain(base: Base, raiz = RAIZ_DE_LA_BASE): Pro
   const { sello, correcciones } = BASES[base];
   const donde = await carpetaDeCadaMigracion(raiz);
   // Un solo main para todo: otra sesión puede mover origin/main con su git fetch.
-  const main = git(raiz, "rev-parse", "--verify", "origin/main^{commit}").trim();
+  const main = commitDeMain(raiz);
   const en = (commit: string) => selloDeMain(base, (s) => selloEn(raiz, commit, s), donde);
   const [primero, ...otros] = loQueTrae(raiz, main);
   return revisarCandado({

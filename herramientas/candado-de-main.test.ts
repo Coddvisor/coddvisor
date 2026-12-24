@@ -6,8 +6,11 @@
 // sellos-contra-main.test.ts, que corre siempre, sin la memoria de Turbo: ninguna
 // prueba de paquetes/base lee ya origin/main. CANDADO_DE_MAIN sobra desde ese día
 // y se quita en su propia solicitud, porque una que cambia código no toca los
-// flujos de GitHub. Mientras esté, sigue entera: cimientos.yml la llena con la
-// huella de todos los sellos de main y turbo.json la suma a la de esas pruebas.
+// flujos de GitHub. Ese día cambia también memoria-de-pruebas.test.ts, que pide
+// una variable a todo paquete que nombra a git: las pruebas de la base lo usan
+// solo en repositorios temporales. Mientras esté, sigue entera: cimientos.yml la
+// llena con la huella de todos los sellos de main y turbo.json la suma a la de
+// esas pruebas.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";

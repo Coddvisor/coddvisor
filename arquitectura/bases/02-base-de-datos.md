@@ -1676,11 +1676,11 @@ leer. Pendiente de aprobación. Cambio del 20-dic-2026, D2: antes había un solo
 sello, y dos solicitudes con una migración cada una chocaban siempre.)
 
 En el monorepo nuevo, que `main` avance mientras una solicitud espera no es una
-falta de esa solicitud. Una migración que no está como en `main` se frena si la
-cambió la rama: si tampoco está como en el `main` que la rama ya trae (su
-ancestro común con `origin/main`). Editar o borrar una ya unida se frena
-siempre (`paquetes/base/pruebas/main-avanza.test.ts`), y una nueva se compara
-con la última del `main` de ahora, como dice el párrafo de arriba. Esta
+falta de esa solicitud. Una migración que no está como en `main` se frena solo
+si la cambió la rama. Eso se sabe comparándola con el `main` que la rama ya
+trae: su ancestro común con `origin/main`. Editar o borrar una ya unida se
+frena siempre (`paquetes/base/pruebas/main-avanza.test.ts`), y una nueva se
+compara con la última del `main` de ahora, como dice el párrafo de arriba. Esta
 revisión depende de la historia de git y no solo de los archivos, así que corre
 siempre, sin la memoria de Turbo. (Cambio del 23-dic-2026: antes una solicitud
 sin migraciones salía en rojo si otra unía las suyas mientras GitHub la

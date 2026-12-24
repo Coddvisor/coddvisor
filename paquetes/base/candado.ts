@@ -726,16 +726,20 @@ export function revisarCandado(r: Revision): string[] {
     ultimaDeMain !== undefined &&
     r.candado[ultimaDeMain] === undefined &&
     comoLaTrajo(ultimaDeMain);
+  // Los 14 primeros signos son la fecha y la hora. Con la misma que la última, el
+  // orden lo decidiría la descripción, y BD-15 pide una posterior.
+  const fecha = (nombre: string) => nombre.slice(0, 14);
   for (const m of r.migraciones) {
     if (
       r.candadoDeMain[m.nombre] === undefined &&
       ultimaDeMain !== undefined &&
-      m.nombre < ultimaDeMain
+      fecha(m.nombre) <= fecha(ultimaDeMain)
     ) {
+      const falta = `${m.nombre}: es nueva y su fecha es anterior o igual a la de ${ultimaDeMain}`;
       faltas.push(
         faltaTraerla
-          ? `${m.nombre}: es nueva y su fecha es anterior a ${ultimaDeMain}, que ya entró a main y esta rama todavía no la tiene; traiga main (git fetch origin main, git merge origin/main), póngale una fecha posterior, quite su línea vieja de cada sello y corra «pnpm candado»`
-          : `${m.nombre}: es nueva y su fecha es anterior a ${ultimaDeMain}; las migraciones nuevas van al final`,
+          ? `${falta}, que ya entró a main y esta rama todavía no la tiene. Traiga main (git fetch origin main, git merge origin/main) y deje los sellos como los tiene main. Después póngale a la suya una fecha posterior y corra «pnpm candado» y «pnpm foto»`
+          : `${falta}; las migraciones nuevas van al final`,
       );
     }
   }
