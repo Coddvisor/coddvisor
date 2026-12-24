@@ -7,6 +7,11 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // EX-20: quien abre la portada con su cuenta demorada (portada-sin-esperar.e2e.ts).
+  portadaSinEsperar: {
+    correo: "persona-con-la-portada-demorada@example.com",
+    nombre: "Persona de Prueba",
+  },
   // R30, T4: postular sin cuenta vuelve al aviso (postular-al-volver.e2e.ts).
   postulaAlVolver: { correo: "postula-al-volver@example.com", nombre: "Persona de Prueba" },
   postulaSinPerfil: { correo: "postula-sin-perfil@example.com", nombre: "Persona de Prueba" },
