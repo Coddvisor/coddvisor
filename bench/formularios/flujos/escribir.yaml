@@ -5,9 +5,10 @@
 #
 # VARIANTE: a-mano, rhf, tanstack o tanstack-por-campo.
 # VALIDAR: al-enviar o al-cambiar. CONTROL: controlado o no-controlado.
-# CARGA: 0 o 100, los milisegundos de trabajo de más por tecla.
+# CARGA: los milisegundos de trabajo de más por tecla: 0, o la carga de la prueba.
 # ENVIAR_ANTES: «si» envía el formulario vacío antes de escribir.
 # COMO: «despacio» escribe letra por letra; «corrido», todo de una vez.
+# CAMPO: el nombre del campo de texto donde se escribe. TEXTO: lo que se escribe.
 # CASO: el nombre con que medir/telefono.mjs reconoce lo que este flujo imprime.
 appId: com.coddvisor.bench.formularios
 name: "T4: escribir en un campo y leer lo medido"
@@ -19,6 +20,7 @@ env:
   CARGA: ${CARGA || '0'}
   ENVIAR_ANTES: ${ENVIAR_ANTES || 'no'}
   COMO: ${COMO || 'despacio'}
+  CAMPO: ${CAMPO || 'razonSocial'}
   TEXTO: ${TEXTO || 'veinteletrasseguidas'}
 ---
 - launchApp:
@@ -47,10 +49,10 @@ env:
           id: enviar
       - scrollUntilVisible:
           element:
-            id: campo-razonSocial
+            id: campo-${CAMPO}
           direction: UP
 - tapOn:
-    id: campo-razonSocial
+    id: campo-${CAMPO}
 - tapOn:
     id: cero
 - runFlow:
@@ -70,11 +72,17 @@ env:
             - evalScript: ${output.letra = output.letra + 1}
 - tapOn:
     id: leer
+# Con JavaScript ocupado, lo medido tarda en aparecer: se espera a que esté.
+- extendedWaitUntil:
+    visible:
+      id: medido
+      text: .*teclas.*
+    timeout: 60000
 - copyTextFrom:
     id: medido
 - evalScript: ${console.log('MEDIDO ' + CASO + ' ' + maestro.copiedText)}
 - copyTextFrom:
-    id: campo-razonSocial
+    id: campo-${CAMPO}
 - evalScript: ${console.log('ESCRITO ' + CASO + ' ' + maestro.copiedText)}
 - copyTextFrom:
     id: aparato

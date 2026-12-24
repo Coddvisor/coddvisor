@@ -18,7 +18,7 @@ en `../resultados/formularios.md`, con sus datos en los archivos
 |---|---|
 | `comun/definicion.ts` | El formulario como datos: diez campos, uno por cada tipo de campo del catálogo de la web, y el campo de texto con cada teclado |
 | `comun/esquema.ts` | Las reglas, una sola vez, con Zod. El mensaje de cada regla es una clave del catálogo de textos |
-| `comun/textos.ts` | Lee el catálogo de verdad (`paquetes/textos`). La prueba no escribe ninguna frase |
+| `comun/textos.ts` | Lee las frases del catálogo de verdad (`paquetes/textos/catalogo/es-PE/`). La prueba no escribe ninguna frase |
 | `comun/controles.ts` | El contrato de los controles: las mismas opciones en la web y en el teléfono |
 | `comun/a-mano.tsx` | El formulario sin librería: la referencia |
 | `comun/con-rhf.tsx` | El formulario con React Hook Form |
@@ -27,8 +27,13 @@ en `../resultados/formularios.md`, con sus datos en los archivos
 | `web/` | La página del navegador (Vite) y sus controles. `con-rhf-registro.tsx` es React Hook Form con «register», que solo existe en la web |
 | `movil/` | La app del teléfono (Expo) y sus controles. `solo/` trae las tres entradas de una sola versión, para pesarlas |
 | `flujos/` | Los flujos de Maestro que manejan la app en el aparato |
-| `medir/` | Los programas que miden, y `datos-de-prueba.json`, lo que se escribe en el formulario |
-| `medir/tipos/` | Lo que los tipos de cada librería atrapan, y la comparación de las tres opciones del teclado. Solo se compila |
+| `medir/` | Los programas que miden; `datos-de-prueba.json`, con lo que se escribe en el formulario, en qué campo, cuántas veces y con cuánta carga; y `tablas.mjs`, que arma las tablas del informe |
+| `medir/tipos/` | Lo que los tipos de cada librería atrapan, y la comparación de las tres opciones del teclado. Solo se compila. `nodenext/` revisa las dos librerías como compila la web del monorepo |
+
+Los controles son los mínimos para llenar, tocar y medir: no son los del
+catálogo. Los botones de arriba de la pantalla del teléfono llevan como rótulo
+el nombre con que los flujos los tocan: `rhf`, `al-enviar`, `cero`, `leer`.
+Son las órdenes de la prueba, no textos del producto.
 
 ## Las versiones del formulario
 
@@ -50,8 +55,8 @@ ya usa `bench/package.json`. Lo que el repositorio no tenía:
 
 El `package-lock.json` se armó el 23-dic-2026 con
 `npm install --before=2026-12-16T23:00:00Z`: ninguna dependencia, ni las de
-adentro, tenía menos de siete días. Ningún paquete corre scripts al instalarse
-(`.npmrc`).
+adentro, tenía menos de siete días. `.npmrc` deja escrita esa espera para lo
+que se sume después, y no deja que ningún paquete corra scripts al instalarse.
 
 ## Cómo se repite
 
@@ -136,23 +141,49 @@ npm run android:medir -- --aparato=<serie>
 Los flujos y la app son los mismos que en el iPhone. Si un paso de un flujo no
 encuentra algo en Android, es el flujo lo que se ajusta, no la medición.
 
+### Las tablas del informe
+
+Después de medir, las tablas de `../resultados/formularios.md` se vuelven a
+escribir con lo medido, cada una entre sus marcas. Si ya existe
+`formularios-android.json`, arma también sus tablas, y avisa de las que el
+informe todavía no tiene dónde poner:
+
+```bash
+npm run tablas
+```
+
 ## Lo que no está en el repositorio
 
-`.gitignore` deja fuera lo que se instala o se arma: `node_modules/`, lo nativo
-que genera Expo (`ios/`, `android/`), `dist/` (la página y la app compilada) y
-`salida/` (lo que exporta Expo para pesar y lo que deja Maestro).
+`.gitignore` deja fuera lo que se instala o se arma:
+
+- `node_modules/`;
+- `ios/` y `android/`, lo nativo que genera Expo;
+- `dist/`, con la página y la app compilada;
+- `salida/`, con lo que exporta Expo para pesar y lo que deja Maestro.
 
 ## Límites
 
-- El teléfono es un simulador de iPhone en una Mac con procesador M4, mucho más
-  rápido que el Android de gama baja que usa una tienda. Los milisegundos del
+- El teléfono es un simulador de iPhone en una Mac con procesador M4. Es mucho
+  más rápido que el Android de gama baja que usa una tienda. Los milisegundos del
   simulador sirven para comparar las versiones entre sí, no para saber cuánto
-  tarda un teléfono de verdad. Eso lo dice una medición en el aparato de
-  referencia (T6).
-- En Android no se midió nada todavía: ni el emulador ni un aparato.
+  tarda un teléfono de verdad.
+- En Android no se midió nada todavía: ni el emulador ni un aparato. Ninguna
+  tarea tiene hoy a su cargo medir el campo de texto en el aparato de
+  referencia: T6 mide la tabla.
+- Se mide el tiempo de JavaScript y que lo escrito llegue entero, no cuánto
+  tarda la letra en pintarse. React Native mide hasta el pintado algunos
+  eventos, pero el cambio de texto de un campo no está entre ellos.
+- En el navegador, el freno es el de las herramientas de Chromium.
+  `bench/LEEME.md` explica por qué no sirve cuando hay Workers; este
+  formulario no los usa. No equivale a ningún teléfono.
 - El formulario tiene diez campos. Un formulario de cincuenta puede comportarse
   distinto.
-- Los controles son los mínimos para medir: no son los del catálogo
-  (`paquetes/ui-web`, y `paquetes/ui-movil` cuando exista).
-- No se midió la validación que espera a un servidor, ni los campos que se
-  repiten en una lista (las líneas de una venta).
+- En el teléfono, el selector y la elección de una son el mismo control: una
+  fila de botones. React Native no trae una lista desplegable, y la del
+  catálogo todavía no existe.
+- `comun/textos.ts` lee dos archivos de frases de `paquetes/textos` por su
+  ruta. Si el catálogo los mueve, la prueba deja de compilar y `pnpm verificar`
+  no avisa, porque no mira esta carpeta.
+- No se midió la validación que espera a un servidor. Tampoco los campos que
+  se repiten en una lista, como las líneas de una venta. Ni un campo que cambia
+  lo que se escribe, como pasarlo a mayúsculas o dejar solo números.

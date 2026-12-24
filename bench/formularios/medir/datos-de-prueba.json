@@ -8,7 +8,10 @@
     "presentacion": "Texto de prueba",
     "rol": "encargado",
     "unidad": "mes",
-    "oficios": ["caja", "ventas"],
+    "oficios": [
+      "caja",
+      "ventas"
+    ],
     "acepta": true
   },
   "enviado": {
@@ -20,7 +23,10 @@
     "presentacion": "Texto de prueba",
     "rol": "encargado",
     "unidad": "mes",
-    "oficios": ["caja", "ventas"],
+    "oficios": [
+      "caja",
+      "ventas"
+    ],
     "acepta": true
   },
   "alEnviarVacio": {
@@ -36,5 +42,8 @@
     "acepta": "acepta"
   },
   "paraEscribir": "veinteletrasseguidas",
-  "campoDondeSeEscribe": "razonSocial"
+  "campoDondeSeEscribe": "razonSocial",
+  "vecesDeCorridoEnElTelefono": 2,
+  "vecesEnElNavegador": 5,
+  "cargaMs": 100
 }

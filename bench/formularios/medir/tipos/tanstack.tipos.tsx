@@ -45,7 +45,10 @@ export function Casos() {
         const noEsSiONo: boolean = campo.state.value;
         // @ts-expect-error: a «ruc» no se le pone un número.
         campo.handleChange(5);
-        return `${unTexto}${noEsSiONo}`;
+        // 7. El error es lo que devuelve Zod, y su mensaje es un texto cualquiera:
+        // los tipos no saben que es una clave del catálogo.
+        const mensaje: string | undefined = campo.state.meta.errors[0]?.message;
+        return `${unTexto}${noEsSiONo}${mensaje}`;
       }}
     </formulario.AppField>
   );

@@ -4,8 +4,9 @@
 // control de cada tipo a su registro.
 //
 // Las etiquetas, las ayudas y las opciones son claves que ya existen en el
-// catálogo. Las reglas de abajo (cuántos números lleva un RUC o un celular)
-// son datos de la prueba: en el sistema llegan con el país del negocio.
+// catálogo. Las reglas de abajo (cuántos números lleva un RUC o un celular, y
+// cómo se escribe un importe) son datos de la prueba: en el sistema llegan con
+// el país del negocio y su moneda.
 import type { Clave } from "./textos.ts";
 
 /** Una opción de una lista: su valor y la clave de su texto. */
@@ -44,7 +45,7 @@ export const REGLAS = {
   oficiosComoMinimo: 1,
 } as const;
 
-/** Los valores del teclado que valen igual en la web y en el teléfono (medir/nombres.tipos.ts). */
+/** Los valores del teclado que valen igual en la web y en el teléfono (medir/tipos/nombres.tipos.ts). */
 export type ModoDeEntrada = "text" | "numeric" | "decimal" | "tel" | "email";
 export type Autocompletar = "off" | "organization" | "email" | "tel";
 export type TeclaDeSeguir = "next" | "done";

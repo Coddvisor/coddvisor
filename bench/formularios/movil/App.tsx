@@ -4,8 +4,10 @@
 // corre con el dedo: los botones para elegir qué versión del formulario se mide
 // y cómo, y el formulario.
 //
-// Los rótulos de los botones son los nombres de las versiones que se comparan,
-// no textos del producto: por eso no salen del catálogo.
+// Los rótulos de los botones no son textos del producto, y por eso no salen del
+// catálogo: son los nombres con que los flujos de Maestro los tocan. Cuatro son
+// las versiones que se comparan; los demás, los modos y las órdenes de la
+// prueba (cuándo valida, cómo es el campo, la carga, cero, leer y teclado).
 import { type ComponentType, useCallback, useMemo, useState } from "react";
 import {
   Keyboard,
@@ -25,6 +27,7 @@ import { crearFormularioConRHF } from "../comun/con-rhf.tsx";
 import { crearFormularioConTanStack } from "../comun/con-tanstack.tsx";
 import type { CuandoValidar, PropsDeFormulario } from "../comun/controles.ts";
 import { leerMedicionCorta, ponerCarga, reiniciarMedicion } from "../comun/medicion.ts";
+import datos from "../medir/datos-de-prueba.json";
 import { ajustes, controles } from "./controles.tsx";
 
 const FORMULARIOS: Readonly<Record<string, ComponentType<PropsDeFormulario>>> = {
@@ -51,8 +54,8 @@ function leerAparato(): string {
   });
 }
 
-/** Los milisegundos de trabajo de más por tecla que se pueden elegir. */
-const CARGAS = [0, 100] as const;
+/** Los milisegundos de trabajo de más por tecla que se pueden elegir: sin carga, o la de la prueba. */
+const CARGAS = [0, datos.cargaMs] as const;
 
 const s = StyleSheet.create({
   pantalla: { flex: 1, paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0 },

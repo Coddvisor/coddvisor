@@ -88,8 +88,8 @@ function redondear(ms: number): number {
 function resumir(valores: readonly number[]): Resumen {
   if (valores.length === 0) return { cuantas: 0, mediana: 0, p95: 0, maximo: 0 };
   const orden = [...valores].sort((a, b) => a - b);
-  const en = (parte: number) =>
-    orden[Math.min(orden.length - 1, Math.floor(parte * orden.length))] ?? 0;
+  // Por el rango más cercano: de 20 muestras, la mediana es la 10.ª y el p95 la 19.ª.
+  const en = (parte: number) => orden[Math.max(0, Math.ceil(parte * orden.length) - 1)] ?? 0;
   return {
     cuantas: orden.length,
     mediana: redondear(en(0.5)),

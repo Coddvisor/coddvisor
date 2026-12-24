@@ -208,6 +208,11 @@ env:
     id: aviso
 - tapOn:
     id: enviar
+- extendedWaitUntil:
+    visible:
+      id: enviado
+      text: .*ruc.*
+    timeout: 30000
 - copyTextFrom:
     id: enviado
 - evalScript: ${console.log('ENVIADO ' + CASO + ' ' + maestro.copiedText)}

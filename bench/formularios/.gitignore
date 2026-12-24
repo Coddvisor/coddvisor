@@ -4,16 +4,15 @@
 # Lo que se instala con npm.
 node_modules/
 
-# Lo nativo que Expo genera al compilar (unos 5 GB para iPhone) y lo que deja
-# Expo al trabajar.
+# Lo nativo que Expo genera al compilar (cerca de 2 GB para iPhone) y lo que
+# deja Expo al trabajar.
 ios/
 android/
 .expo/
 expo-env.d.ts
 
-# Lo que arma Vite, lo que exporta Expo para pesar y la app ya compilada.
+# Lo que arma Vite y la app ya compilada.
 dist/
-salida/
 
-# Lo que deja Maestro al correr los flujos.
-informes-de-maestro/
+# Lo que exporta Expo para pesar y lo que deja Maestro al correr los flujos.
+salida/

@@ -13,7 +13,8 @@
     "iphone:rearmar": "node medir/construir.mjs ios --solo-javascript",
     "iphone:medir": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON medir/telefono.mjs ios",
     "android:construir": "node medir/construir.mjs android",
-    "android:medir": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON medir/telefono.mjs android"
+    "android:medir": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON medir/telefono.mjs android",
+    "tablas": "node medir/tablas.mjs --escribir"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.21",

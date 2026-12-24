@@ -4,5 +4,5 @@
     "lib": ["esnext", "dom"],
     "customConditions": ["react-native"]
   },
-  "include": ["medir/tipos/**/*.ts", "medir/tipos/**/*.tsx"]
+  "include": ["medir/tipos/*.ts", "medir/tipos/*.tsx"]
 }

@@ -1,10 +1,13 @@
 // Arma las tablas del informe (../resultados/formularios.md) a partir de lo
-// medido (../resultados/formularios-*.json) y las imprime en Markdown, listas
-// para pegar. Así ninguna cifra del informe se copia a mano.
+// medido (../resultados/formularios-*.json). Así ninguna cifra de una tabla se
+// copia a mano.
 //
-//   node medir/tablas.mjs
+//   node medir/tablas.mjs             las imprime
+//   node medir/tablas.mjs --escribir  las pone en el informe, cada una con su
+//                                     título, entre sus marcas:
+//                                     <!-- tabla:nombre --> y <!-- fin:nombre -->
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,8 +20,8 @@ const web = leer("formularios-web.json");
 const peso = leer("formularios-peso.json");
 const tipos = leer("formularios-tipos.json");
 const telefonos = [
-  ["simulador de iPhone", leer("formularios-iphone.json")],
-  ["emulador de Android", leer("formularios-android.json")],
+  ["iphone", "simulador de iPhone", leer("formularios-iphone.json")],
+  ["android", "emulador de Android", leer("formularios-android.json")],
 ];
 
 const NOMBRES = {
@@ -39,7 +42,9 @@ const tabla = (titulos, filas) =>
     `|${titulos.map(() => "---").join("|")}|`,
     ...filas.map((f) => `| ${f.join(" | ")} |`),
   ].join("\n");
-const seccion = (titulo, cuerpo) => console.log(`\n### ${titulo}\n\n${cuerpo}`);
+/** Cada tabla, con el nombre de su marca en el informe. */
+const tablas = new Map();
+const seccion = (nombre, titulo, cuerpo) => tablas.set(nombre, { titulo, cuerpo });
 
 const MOMENTOS = [
   ["al-enviar", "antes de enviar", "Antes de enviar"],
@@ -54,6 +59,7 @@ const dibujos = (m) =>
 if (web !== null) {
   const sinFreno = web.alEscribir.filter((m) => m.freno === 1);
   seccion(
+    "web-dibujos",
     `Dibujos por tecla en el navegador (${web.navegador}; formulario + el campo + los otros nueve)`,
     tabla(
       ["Versión", ...MOMENTOS.map((m) => m[2])],
@@ -66,6 +72,7 @@ if (web !== null) {
     ),
   );
   seccion(
+    "web-errores",
     "Errores a la vista en los otros nueve campos después de escribir, validando en cada cambio (navegador)",
     tabla(
       ["Versión", "Errores a la vista"],
@@ -83,6 +90,7 @@ if (web !== null) {
       ? `${numero(m.milisegundosPorTecla.hastaDibujar.mediana, 2)} (${numero(m.milisegundosPorTecla.hastaDibujar.p95, 2)})`
       : `no dibuja; ${numero(m.milisegundosPorTecla.enElManejador.mediana, 2)} (${numero(m.milisegundosPorTecla.enElManejador.p95, 2)}) en el manejador`;
   seccion(
+    "web-milisegundos",
     "Milisegundos por tecla en el navegador, después de un envío con errores: mediana (p95)",
     tabla(
       ["Versión", ...frenos.map((f) => (f === 1 ? "Sin freno" : `Con freno ×${f}`))],
@@ -99,6 +107,7 @@ if (web !== null) {
     ),
   );
   seccion(
+    "web-peso",
     "Peso en el navegador: lo que cada versión suma a la página con el formulario a mano",
     tabla(
       ["Versión", "KiB", "KiB con gzip"],
@@ -114,6 +123,7 @@ if (web !== null) {
 if (peso !== null) {
   for (const [plataforma, medido] of Object.entries(peso.plataformas)) {
     seccion(
+      `peso-${plataforma}`,
       `Peso en Hermes, exportado para ${plataforma === "ios" ? "iPhone" : "Android"} (KiB del archivo .hbc)`,
       tabla(
         ["Versión", "La app entera", "Suma sobre el formulario a mano", "Suma con gzip", "Módulos"],
@@ -131,6 +141,7 @@ if (peso !== null) {
 
 if (tipos !== null) {
   seccion(
+    "tipos",
     `Tipos con TypeScript ${tipos.typescript.replace("Version ", "")}`,
     tabla(
       ["Versión", "Pasa", "Pasa sin saltarse los tipos de la librería", "Tipos", "Instancias", "Segundos de revisión"],
@@ -146,10 +157,11 @@ if (tipos !== null) {
   );
 }
 
-for (const [nombre, medido] of telefonos) {
+for (const [marca, nombre, medido] of telefonos) {
   if (medido === null) continue;
   const letraPorLetra = medido.alEscribir.filter((m) => m.comoSeEscribe === "letra por letra");
   seccion(
+    `${marca}-dibujos`,
     `Dibujos por tecla en el ${nombre} (${medido.donde}; formulario + el campo + los otros nueve)`,
     tabla(
       ["Versión", ...MOMENTOS.map((m) => m[2])],
@@ -166,66 +178,93 @@ for (const [nombre, medido] of telefonos) {
     ),
   );
   const deCorrido = medido.alEscribir.filter((m) => m.comoSeEscribe === "todo de corrido");
-  const celda = (m) =>
+  const versiones = Object.keys(NOMBRES).filter((v) => deCorrido.some((m) => m.variante === v));
+  // La carga de la prueba: la mayor de las que se midieron.
+  const carga = Math.max(...deCorrido.map((m) => m.cargaMs));
+  const caso = (v, campo, cargaMs) =>
+    deCorrido.find((m) => m.variante === v && m.campo === campo && m.cargaMs === cargaMs);
+  const ms = (m, cual) =>
     m === undefined || m.medido === false
       ? "sin medir"
-      : `${numero(m.milisegundosPorTecla.hastaDibujar.mediana, 2)} (${numero(m.milisegundosPorTecla.hastaDibujar.p95, 2)}); ${m.llegoCompleto ? "llegó entero" : `NO llegó entero: «${m.escrito}»`}`;
+      : `${numero(m.milisegundosPorTecla[cual].mediana, 2)} (${numero(m.milisegundosPorTecla[cual].p95, 2)})`;
   seccion(
-    `Milisegundos por tecla en el ${nombre}, escribiendo de corrido: mediana (p95), y si lo escrito llegó entero`,
-    tabla(
-      ["Versión", "Controlado", "No controlado", "Controlado, con 100 ms de carga", "No controlado, con 100 ms de carga"],
-      Object.keys(NOMBRES)
-        .filter((v) => deCorrido.some((m) => m.variante === v))
-        .map((v) => [
-          NOMBRES[v],
-          ...[
-            ["controlado", 0],
-            ["no-controlado", 0],
-            ["controlado", 100],
-            ["no-controlado", 100],
-          ].map(([campo, carga]) =>
-            celda(deCorrido.find((m) => m.variante === v && m.campo === campo && m.cargaMs === carga)),
-          ),
-        ]),
-    ),
-  );
-  seccion(
-    `Con 100 ms de carga en el ${nombre}: cambios que recibió JavaScript y veces que se dibujó el campo, de ${deCorrido[0]?.letras ?? "?"} letras`,
+    `${marca}-milisegundos`,
+    `Milisegundos por tecla en el ${nombre}, escribiendo de corrido y sin carga: mediana (p95)`,
     tabla(
       ["Versión", "Controlado", "No controlado"],
-      Object.keys(NOMBRES)
-        .filter((v) => deCorrido.some((m) => m.variante === v))
-        .map((v) => [
-          NOMBRES[v],
-          ...["controlado", "no-controlado"].map((campo) => {
-            const m = deCorrido.find((x) => x.variante === v && x.campo === campo && x.cargaMs === 100);
-            return m === undefined || m.medido === false
-              ? "sin medir"
-              : `${m.cambiosQueRecibioJavaScript} cambios, ${m.dibujos.elCampo} dibujos`;
-          }),
-        ]),
+      versiones.map((v) => [
+        NOMBRES[v],
+        ms(caso(v, "controlado", 0), "hastaDibujar"),
+        ms(caso(v, "no-controlado", 0), "hastaDibujar"),
+      ]),
+    ),
+  );
+  const conCarga = (m) =>
+    m === undefined || m.medido === false
+      ? "sin medir"
+      : `${m.llegoCompleto ? "Llegó entero" : `NO llegó entero: «${m.escrito}»`}; ${m.cambiosQueRecibioJavaScript} cambios, ${m.dibujos.elCampo} dibujos del campo`;
+  seccion(
+    `${marca}-carga`,
+    `Con ${carga} ms de trabajo de más por tecla en el ${nombre}: si llegaron las ${deCorrido[0]?.letras ?? "?"} letras, cuántos cambios recibió JavaScript y cuántas veces dibujó el campo`,
+    tabla(
+      ["Versión", "Controlado", "No controlado"],
+      versiones.map((v) => [
+        NOMBRES[v],
+        conCarga(caso(v, "controlado", carga)),
+        conCarga(caso(v, "no-controlado", carga)),
+      ]),
     ),
   );
   seccion(
+    `${marca}-espera`,
     `Espera de la tecla antes de llegar a JavaScript en el ${nombre}, sin carga: mediana (p95) en milisegundos`,
     tabla(
       ["Versión", "Controlado", "No controlado"],
-      Object.keys(NOMBRES)
-        .filter((v) => deCorrido.some((m) => m.variante === v))
-        .map((v) => [
-          NOMBRES[v],
-          ...["controlado", "no-controlado"].map((campo) => {
-            const m = deCorrido.find((x) => x.variante === v && x.campo === campo && x.cargaMs === 0);
-            return m === undefined || m.medido === false
-              ? "sin medir"
-              : `${numero(m.milisegundosPorTecla.desdeElEvento.mediana, 2)} (${numero(m.milisegundosPorTecla.desdeElEvento.p95, 2)})`;
-          }),
-        ]),
+      versiones.map((v) => [
+        NOMBRES[v],
+        ms(caso(v, "controlado", 0), "desdeElEvento"),
+        ms(caso(v, "no-controlado", 0), "desdeElEvento"),
+      ]),
     ),
   );
-  console.log(
-    `\nFunciona en el ${nombre}: ${Object.entries(medido.funciona)
-      .map(([v, r]) => `${v} ${r.funciona ? "sí" : "NO"}`)
-      .join(", ")}. App: ${JSON.stringify(medido.app)}`,
+  seccion(
+    `${marca}-funciona`,
+    `Valida y envía en el ${nombre}`,
+    tabla(
+      ["Versión", "Enviar vacío muestra cada error con su frase, y enviar lleno entrega lo del esquema"],
+      Object.entries(medido.funciona).map(([v, r]) => [NOMBRES[v], r.funciona ? "sí" : "NO"]),
+    ),
   );
+}
+
+if (process.argv.includes("--escribir")) {
+  const informe = join(resultados, "formularios.md");
+  let texto = readFileSync(informe, "utf8");
+  const sinUsar = [];
+  for (const [nombre, { titulo, cuerpo }] of tablas) {
+    const abre = `<!-- tabla:${nombre} -->`;
+    const cierra = `<!-- fin:${nombre} -->`;
+    const desde = texto.indexOf(abre);
+    const hasta = texto.indexOf(cierra);
+    if (desde < 0 || hasta < desde) {
+      sinUsar.push(nombre);
+      continue;
+    }
+    texto = `${texto.slice(0, desde + abre.length)}\n**${titulo}**\n\n${cuerpo}\n${texto.slice(hasta)}`;
+  }
+  // Una marca del informe sin su tabla es un dato que falta medir.
+  const sinTabla = [...texto.matchAll(/<!-- tabla:([\w-]+) -->/g)]
+    .map((m) => m[1])
+    .filter((nombre) => !tablas.has(nombre));
+  writeFileSync(informe, texto);
+  console.log(`Escrito: ${informe}`);
+  if (sinUsar.length > 0) console.log(`Tablas que el informe no usa: ${sinUsar.join(", ")}`);
+  if (sinTabla.length > 0) {
+    console.error(`Marcas del informe sin datos: ${sinTabla.join(", ")}`);
+    process.exit(1);
+  }
+} else {
+  for (const [nombre, { titulo, cuerpo }] of tablas) {
+    console.log(`\n### ${titulo} [${nombre}]\n\n${cuerpo}`);
+  }
 }

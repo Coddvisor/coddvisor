@@ -13,8 +13,10 @@
 // Escribe ../resultados/formularios-web.json.
 //
 //   node medir/web.mjs [--veces=5] [--freno=4]
+//
+// Lo que se escribe, en qué campo y cuántas veces está en datos-de-prueba.json.
 
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { cpus } from "node:os";
 import { extname, join, normalize } from "node:path";
@@ -33,8 +35,12 @@ const opcion = (nombre, deFabrica) => {
 };
 const FRENO = opcion("freno", 4);
 // Cuántas veces seguidas se escribe el texto de la prueba en el campo.
-const VECES = opcion("veces", 5);
+const VECES = opcion("veces", datos.vecesEnElNavegador);
 const TEXTO = datos.paraEscribir.repeat(VECES);
+if (!existsSync(join(sitio, ".vite/manifest.json"))) {
+  console.error("Falta la página armada: corra primero «npm run web:construir».");
+  process.exit(1);
+}
 const VARIANTES = ["a-mano", "rhf", "rhf-registro", "tanstack", "tanstack-por-campo"];
 const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json" };
 
@@ -123,6 +129,8 @@ function pesar() {
 }
 
 const errorDe = (pagina, campo) => pagina.getByTestId(`error-${campo}`);
+/** La etiqueta del campo donde se escribe, como la dice el catálogo. */
+const etiquetaDelCampo = frase(CAMPOS.find((c) => c.nombre === datos.campoDondeSeEscribe).etiqueta);
 
 /** Enviar vacío muestra cada error con su frase; enviar lleno entrega lo del esquema. */
 async function comprobar(pagina, origen, variante) {
@@ -136,6 +144,11 @@ async function comprobar(pagina, origen, variante) {
   }
   const aviso = (await pagina.getByTestId("aviso").textContent({ timeout: 3000 }).catch(() => null))?.trim();
   if (aviso !== frase(TEXTOS_DEL_FORMULARIO.faltan)) fallas.push({ campo: "aviso", visto: aviso });
+  // Dónde queda el foco después del envío que falla: el nombre del campo, o nada si se quedó en el botón.
+  await pagina.waitForTimeout(200);
+  const focoTrasElEnvioVacio = await pagina.evaluate(
+    () => document.activeElement?.getAttribute("name") ?? null,
+  );
 
   // Los nombres de las tres opciones del teclado, como quedaron en la página.
   const opciones = {};
@@ -170,7 +183,7 @@ async function comprobar(pagina, origen, variante) {
   if (enviado === null || JSON.stringify(JSON.parse(enviado)) !== JSON.stringify(datos.enviado)) {
     fallas.push({ campo: "enviado", visto: enviado, esperado: datos.enviado });
   }
-  return { funciona: fallas.length === 0, fallas, opciones };
+  return { funciona: fallas.length === 0, fallas, focoTrasElEnvioVacio, opciones };
 }
 
 /** Escribe en un campo y devuelve lo que se dibujó y lo que tardó, por tecla. */
@@ -178,13 +191,20 @@ async function escribir(pagina, origen, { variante, validar, despuesDeEnviar, fr
   await pagina.goto(`${origen}/?variante=${variante}&validar=${validar}`);
   const cdp = await pagina.context().newCDPSession(pagina);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: freno });
-  if (despuesDeEnviar) await pagina.getByTestId("enviar").click();
+  if (despuesDeEnviar) {
+    await pagina.getByTestId("enviar").click();
+    // Con «register», React Hook Form lleva el foco al primer campo con error
+    // cuando termina de revisar: se espera a que termine antes de elegir el campo.
+    await pagina.getByTestId("aviso").waitFor();
+    await pagina.waitForTimeout(200);
+  }
   const campo = datos.campoDondeSeEscribe;
   await pagina.getByTestId(`campo-${campo}`).focus();
   await pagina.evaluate(() => window.medicion.reiniciar());
   await pagina.keyboard.type(TEXTO, { delay: 40 });
   const medido = await pagina.evaluate(() => window.medicion.leer());
   const escrito = await pagina.getByTestId(`campo-${campo}`).inputValue();
+  const conElFoco = await pagina.evaluate(() => document.activeElement?.getAttribute("name"));
   const erroresALaVista = await pagina.locator('[data-testid^="error-"]').count();
   await cdp.detach();
   const teclas = medido.teclas;
@@ -197,7 +217,7 @@ async function escribir(pagina, origen, { variante, validar, despuesDeEnviar, fr
     momento: despuesDeEnviar ? "después de un envío con errores" : "antes de enviar",
     freno,
     teclas,
-    llegoCompleto: escrito === TEXTO && teclas === TEXTO.length,
+    llegoCompleto: escrito === TEXTO && teclas === TEXTO.length && conElFoco === campo,
     dibujosPorTecla: {
       formulario: (medido.dibujos.formulario ?? 0) / teclas,
       elCampo: (medido.dibujos[`campo:${campo}`] ?? 0) / teclas,
@@ -222,7 +242,7 @@ const resultado = {
   maquina: `${cpus()[0]?.model}, ${cpus().length} núcleos`,
   comoSeMide: {
     dibujos:
-      `Cada componente suma uno cada vez que React lo dibuja. Se escriben ${TEXTO.length} letras, una por una, en «Nombre de su negocio», y se divide entre las teclas.`,
+      `Cada componente suma uno cada vez que React lo dibuja. Se escriben ${TEXTO.length} letras, una por una, en «${etiquetaDelCampo}», y se divide entre las teclas.`,
     milisegundos:
       "Desde que JavaScript recibe el cambio hasta que React termina de dibujar el campo. No incluye lo que tarda el navegador en pintar.",
     freno: `Con freno, Chromium corre ${FRENO} veces más lento (Emulation.setCPUThrottlingRate). No equivale a ningún teléfono.`,
@@ -280,6 +300,11 @@ console.table(
     "ms manejador": m.milisegundosPorTecla.enElManejador.mediana,
   })),
 );
+const incompletos = resultado.alEscribir.filter((m) => !m.llegoCompleto);
+if (incompletos.length > 0) {
+  console.error(`Lo escrito no llegó entero en ${incompletos.length} casos:`, incompletos);
+  process.exit(1);
+}
 if (!VARIANTES.every((v) => resultado.funciona[v].funciona) || resultado.erroresDeLaPagina.length > 0) {
   console.error(JSON.stringify({ funciona: resultado.funciona, errores: resultado.erroresDeLaPagina }, null, 2));
   process.exit(1);

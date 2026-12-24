@@ -7,8 +7,11 @@
 //      por letra: antes de enviar, después de un envío con errores y validando
 //      en cada cambio;
 //   3. mide cuánto tarda cada tecla con el campo controlado y sin controlar,
-//      sin carga y con 100 ms de trabajo de más por tecla, y revisa que lo
-//      escrito llegue entero.
+//      sin carga y con trabajo de más por tecla, y revisa que lo escrito
+//      llegue entero.
+//
+// Lo que se escribe, en qué campo, cuántas veces y cuánta es la carga está en
+// datos-de-prueba.json.
 //
 // Escribe ../resultados/formularios-iphone.json o formularios-android.json.
 //
@@ -16,13 +19,15 @@
 //   node medir/telefono.mjs android --aparato=<serie del emulador>
 //
 // Con --solo=funciona o --solo=escribir corre una sola parte, sin escribir el resultado.
+// Con --releer no mide: vuelve a leer lo que dejó la última corrida de Maestro
+// (salida/) y escribe el resultado otra vez.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ERRORES, TEXTOS_DEL_FORMULARIO } from "../comun/definicion.ts";
+import { CAMPOS, ERRORES, TEXTOS_DEL_FORMULARIO } from "../comun/definicion.ts";
 
 const carpeta = fileURLToPath(new URL("../", import.meta.url));
 const raizDelRepositorio = join(carpeta, "../..");
@@ -36,6 +41,7 @@ const opcion = (nombre) =>
 const aparato =
   opcion("aparato") ?? (plataforma === "ios" ? process.env.SIMULADOR : process.env.ANDROID_SERIAL);
 const solo = opcion("solo");
+const releer = process.argv.includes("--releer");
 if ((plataforma !== "ios" && plataforma !== "android") || !aparato) {
   console.error("Uso: node medir/telefono.mjs ios|android --aparato=<UDID o serie>");
   process.exit(1);
@@ -80,7 +86,7 @@ for (const variante of VARIANTES) {
   casosDeEscribir.push({ ...base, validar: "al-enviar", enviarAntes: "si" });
   casosDeEscribir.push({ ...base, validar: "al-cambiar", enviarAntes: "no" });
   for (const control of ["controlado", "no-controlado"]) {
-    for (const carga of [0, 100]) {
+    for (const carga of [0, datos.cargaMs]) {
       casosDeEscribir.push({
         variante,
         control,
@@ -94,7 +100,13 @@ for (const variante of VARIANTES) {
 }
 casosDeEscribir.forEach((caso, i) => {
   caso.id = `e${i}`;
+  // De corrido se escribe más, para que el resumen de los milisegundos tenga más teclas.
+  caso.texto = datos.paraEscribir.repeat(
+    caso.como === "corrido" ? datos.vecesDeCorridoEnElTelefono : 1,
+  );
 });
+/** La etiqueta del campo donde se escribe, como la dice el catálogo. */
+const etiquetaDelCampo = frase(CAMPOS.find((c) => c.nombre === datos.campoDondeSeEscribe).etiqueta);
 const casosDeFunciona = VARIANTES.map((variante, i) => ({ id: `f${i}`, variante }));
 
 function armarFlujo() {
@@ -133,7 +145,8 @@ function armarFlujo() {
           CARGA: String(caso.carga),
           ENVIAR_ANTES: caso.enviarAntes,
           COMO: caso.como,
-          TEXTO: datos.paraEscribir,
+          CAMPO: datos.campoDondeSeEscribe,
+          TEXTO: caso.texto,
         },
       });
     }
@@ -161,14 +174,21 @@ function instalar() {
       console.error("Falta la app compilada: corra primero «npm run iphone:construir».");
       process.exit(1);
     }
-    correr("xcrun", ["simctl", "bootstatus", aparato, "-b"]);
-    correr("xcrun", ["simctl", "install", aparato, app]);
+    if (!releer) {
+      correr("xcrun", ["simctl", "bootstatus", aparato, "-b"]);
+      correr("xcrun", ["simctl", "install", aparato, app]);
+    }
     const lista = JSON.parse(
       correr("xcrun", ["simctl", "list", "devices", "-j"], { guardar: true }).stdout,
     );
     for (const [sistema, aparatos] of Object.entries(lista.devices)) {
       const este = aparatos.find((a) => a.udid === aparato);
-      if (este) return `Simulador de ${este.name}, ${sistema.split(".").pop().replaceAll("-", " ")}`;
+      if (este) {
+        const modelo = este.deviceTypeIdentifier.split(".").pop().replaceAll("-", " ");
+        // «iOS-27-3» es iOS 27.3.
+        const [nombreDelSistema, ...numeros] = sistema.split(".").pop().split("-");
+        return `Simulador de ${modelo}, ${nombreDelSistema} ${numeros.join(".")}`;
+      }
     }
     return "Simulador de iPhone";
   }
@@ -177,7 +197,7 @@ function instalar() {
     console.error("Falta la app compilada: corra primero «npm run android:construir».");
     process.exit(1);
   }
-  correr("adb", ["-s", aparato, "install", "-r", apk]);
+  if (!releer) correr("adb", ["-s", aparato, "install", "-r", apk]);
   const dato = (nombre) =>
     correr("adb", ["-s", aparato, "shell", "getprop", nombre], { guardar: true }).stdout.trim();
   return `Emulador de Android ${dato("ro.build.version.release")} (${dato("ro.product.model")}, ${dato("ro.product.cpu.abi")})`;
@@ -208,22 +228,25 @@ function leerRegistro(registro) {
 const resumen = ([cuantas, mediana, p95, maximo]) => ({ cuantas, mediana, p95, maximo });
 
 const donde = instalar();
-armarFlujo();
 const depuracion = join(carpeta, `salida/maestro-${plataforma}`);
-rmSync(depuracion, { recursive: true, force: true });
-const corrida = correr(
-  "maestro",
-  [
-    "--udid",
-    aparato,
-    "test",
-    "--debug-output",
-    depuracion,
-    "--flatten-debug-output",
-    "salida/todos-los-casos.yaml",
-  ],
-  { seguir: true },
-);
+let corrida = { status: 0 };
+if (!releer) {
+  armarFlujo();
+  rmSync(depuracion, { recursive: true, force: true });
+  corrida = correr(
+    "maestro",
+    [
+      "--udid",
+      aparato,
+      "test",
+      "--debug-output",
+      depuracion,
+      "--flatten-debug-output",
+      "salida/todos-los-casos.yaml",
+    ],
+    { seguir: true },
+  );
+}
 const { porCaso, delAparato } = leerRegistro(join(depuracion, "maestro.log"));
 
 const funciona = {};
@@ -266,9 +289,9 @@ for (const caso of solo === "funciona" ? [] : casosDeEscribir) {
     campo: caso.control,
     cargaMs: caso.carga,
     comoSeEscribe: caso.como === "corrido" ? "todo de corrido" : "letra por letra",
-    letras: datos.paraEscribir.length,
+    letras: caso.texto.length,
     cambiosQueRecibioJavaScript: m.teclas,
-    llegoCompleto: visto.escrito === datos.paraEscribir,
+    llegoCompleto: visto.escrito === caso.texto,
     escrito: visto.escrito ?? null,
     dibujos: { formulario: m.formulario, elCampo: m.campo, losOtrosNueve: m.otros },
     dibujosPorTecla: {
@@ -285,25 +308,30 @@ for (const caso of solo === "funciona" ? [] : casosDeEscribir) {
   });
 }
 
+// Al releer no hay corrida de Maestro que diga si pasó: vale que cada caso haya dejado su dato.
+const pasaron = releer
+  ? Object.values(funciona).every((r) => r.funciona) && alEscribir.every((m) => m.medido !== false)
+  : corrida.status === 0;
+
 const resultado = {
-  fecha: new Date().toISOString(),
+  fecha: statSync(join(depuracion, "maestro.log")).mtime.toISOString(),
   donde,
   app: delAparato,
   maquina: `${cpus()[0]?.model}, ${cpus().length} núcleos`,
   maestro: correr("maestro", ["--version"], { guardar: true }).stdout.trim().split("\n").pop(),
   comoSeMide: {
     dibujos:
-      "Cada componente suma uno cada vez que React lo dibuja. Maestro escribe en «Nombre de su negocio» y la app divide entre los cambios de texto que recibió.",
+      `Cada componente suma uno cada vez que React lo dibuja. Maestro escribe en «${etiquetaDelCampo}» y la app divide entre los cambios de texto que recibió.`,
     milisegundos:
       "Desde que JavaScript recibe el cambio hasta que React termina de dibujar el campo. No incluye lo que tarda el aparato en pintar.",
     desdeElEvento:
       "La hora que trae el evento de React Native contra el reloj de JavaScript al recibirlo: lo que esperó la tecla antes de llegar a JavaScript.",
     carga:
-      "Con carga, cada tecla ocupa a JavaScript 100 ms de más, para ver si el campo pierde letras cuando JavaScript no da abasto.",
+      `Con carga, cada tecla ocupa a JavaScript ${datos.cargaMs} ms de más, para ver si el campo pierde letras cuando JavaScript no da abasto.`,
   },
   funciona,
   alEscribir,
-  todosLosFlujosPasaron: corrida.status === 0,
+  todosLosFlujosPasaron: pasaron,
 };
 
 console.table(
@@ -335,7 +363,7 @@ if (solo === undefined) {
   console.log(`Escrito: ${destino}`);
 }
 const todoBien =
-  corrida.status === 0 &&
+  pasaron &&
   Object.values(funciona).every((r) => r.funciona) &&
   alEscribir.every((m) => m.medido !== false);
 process.exit(todoBien ? 0 : 1);

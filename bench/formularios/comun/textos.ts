@@ -6,18 +6,19 @@
 // («identidad») y el de Talento, que hoy tiene los formularios más completos.
 // La app de verdad no carga el de Talento: aquí pesa igual en las tres
 // versiones del formulario, así que no cambia la comparación.
-import { crearCatalogo } from "../../../paquetes/textos/armar-catalogo.ts";
 import identidad from "../../../paquetes/textos/catalogo/es-PE/identidad.json";
 import talento from "../../../paquetes/textos/catalogo/es-PE/talento.json";
 
 /** Una clave que existe en el catálogo. */
 export type Clave = keyof typeof identidad | keyof typeof talento;
 
-const catalogo = crearCatalogo([identidad, talento]);
+// Solo se leen los dos archivos de frases: la prueba no usa el código de
+// paquetes/textos, para no depender de cómo está armado por dentro.
+const frases: Readonly<Record<string, string>> = { ...identidad, ...talento };
 
 /** La frase de una clave. */
 export function texto(clave: Clave): string {
-  return catalogo.texto(clave);
+  return frases[clave] as string;
 }
 
 /** Las opciones de una lista, cada una con su frase. */
@@ -32,7 +33,7 @@ export function opcionesConTexto(
  * comprueba que ese texto sea una clave antes de pedir su frase.
  */
 export function esClave(valor: unknown): valor is Clave {
-  return typeof valor === "string" && catalogo.existe(valor);
+  return typeof valor === "string" && Object.hasOwn(frases, valor);
 }
 
 /** La frase de un error que llega de una librería, o nada si no hay error. */

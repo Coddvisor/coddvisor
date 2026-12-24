@@ -10,8 +10,8 @@
 //
 //   node medir/construir.mjs ios --solo-javascript
 //
-// Lo nativo que genera Expo (ios/ o android/) ocupa unos 5 GB: se puede borrar
-// apenas termina, porque la app compilada queda en dist/.
+// Lo nativo que genera Expo (ios/ o android/) ocupa cerca de 2 GB en iPhone: se
+// puede borrar apenas termina, porque la app compilada queda en dist/.
 
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
