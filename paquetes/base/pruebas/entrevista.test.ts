@@ -8,6 +8,7 @@ import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   aceptar,
   type Caso,
+  corridaA,
   direccionVerificada,
   type Equipo,
   enDias,
@@ -152,7 +153,7 @@ describe("RF-TAL-14: una entrevista vigente por postulación", () => {
     const e = await enNegocio(db, c.g, () => proponer(db, c.id));
     const vieja = (await entrevista(db, e)).version;
     await db.query(
-      "update empleo.entrevista set inicia_en = inicia_en + interval '1 hour' where id = $1",
+      `update empleo.entrevista set ${corridaA("inicia_en + interval '1 hour'")} where id = $1`,
       [e],
     );
     const r = await enPersona(db, c.cuenta, () =>
@@ -164,7 +165,7 @@ describe("RF-TAL-14: una entrevista vigente por postulación", () => {
     );
     assert.strictEqual(r, "CV076");
     await db.query(
-      "update empleo.entrevista set inicia_en = now() - interval '1 hour' where id = $1",
+      `update empleo.entrevista set ${corridaA("now() - interval '1 hour'")} where id = $1`,
       [e],
     );
     const actual = (await entrevista(db, e)).version;

@@ -398,6 +398,25 @@ export async function postulacionCon(
 }
 
 /**
+ * Lo que se escribe en empleo.entrevista para correrla a otro momento (un instante en SQL), sin pasar por una
+ * puerta: se mueve entera, con lo que ofrece y cuándo termina, que la tabla no deja a medias (RF-TAL-56).
+ */
+export const corridaA = (cuando: string) =>
+  `inicia_en = ${cuando}, ofrece_desde = ${cuando} + (ofrece_desde - inicia_en),
+   ofrece_hasta = ${cuando} + (ofrece_hasta - inicia_en), termina_en = ${cuando} + (termina_en - inicia_en)`;
+
+/** Otra persona que postuló al mismo aviso y le interesa al negocio. */
+export async function otraPostulacion(db: PGlite, c: Caso): Promise<Caso> {
+  const cuenta = await personaConPerfil(db);
+  const id = await postularComo(db, cuenta, c.aviso);
+  await enNegocio(db, c.g, async () => {
+    await leer(db, [id]);
+    await responder(db, id, "me_interesa");
+  });
+  return { ...c, cuenta, id };
+}
+
+/**
  * El negocio propone una entrevista, con el negocio abierto. Devuelve su id.
  * Por llamada de fábrica: la primera entrevista en el local pide la dirección
  * verificada (direccionVerificada), desde la decisión del 12-dic-2026.
@@ -415,6 +434,40 @@ export async function proponer(
     [op, id, fecha, hora, modalidad],
   );
   return r.rows[0]?.e as string;
+}
+
+/** El negocio ofrece varias horas de un día (RF-TAL-56), con el negocio abierto. Devuelve el id de la entrevista. */
+export async function ofrecer(
+  db: PGlite,
+  id: string,
+  desde: string,
+  hasta: string | null,
+  minutos: number | null = 20,
+  fecha = enDias(1),
+  op: string = crypto.randomUUID(),
+): Promise<string> {
+  const r = await db.query<{ e: string }>(
+    "select empleo.proponer_entrevista($1, $2, $3::date, $4::time, 'por_llamada', $5::time, $6) as e",
+    [op, id, fecha, desde, hasta, minutos],
+  );
+  return r.rows[0]?.e as string;
+}
+
+/** La persona elige una hora, con la persona abierta y su versión de ahora. */
+export async function elegir(
+  db: PGlite,
+  e: string,
+  hora: string | Date,
+  op: string = crypto.randomUUID(),
+): Promise<string> {
+  const v = await entrevistaVisible(db, e);
+  const r = await db.query<{ s: string }>("select empleo.aceptar_entrevista($1, $2, $3, $4) as s", [
+    op,
+    e,
+    v,
+    hora,
+  ]);
+  return r.rows[0]?.s as string;
 }
 
 /** La situación y la versión de una entrevista, leídas sin puertas. */

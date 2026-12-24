@@ -8,6 +8,7 @@ import {
   aceptar,
   bloquear,
   type Caso,
+  corridaA,
   type Equipo,
   enDias,
   enNegocio,
@@ -76,7 +77,7 @@ const silenciar = (c: Caso, si: boolean) =>
 /** Corre la hora de la entrevista al pasado, sin pasar por una puerta. */
 const yaPaso = (id: string) =>
   db.query(
-    "update empleo.entrevista set inicia_en = now() - interval '1 hour', propuesta_en = now() - interval '2 days' where id = $1",
+    `update empleo.entrevista set ${corridaA("now() - interval '1 hour'")}, propuesta_en = now() - interval '2 days' where id = $1`,
     [id],
   );
 

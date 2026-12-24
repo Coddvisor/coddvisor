@@ -11,6 +11,7 @@ import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   aceptar,
   type Caso,
+  corridaA,
   direccionVerificada,
   type Equipo,
   enDias,
@@ -81,7 +82,9 @@ async function otroLocal(g: Negocio): Promise<string> {
 
 /** La entrevista ya aceptada pasa a tener su hora en el pasado: se hizo. */
 const yaPaso = (e: string) =>
-  db.query("update empleo.entrevista set inicia_en = now() - interval '1 hour' where id = $1", [e]);
+  db.query(`update empleo.entrevista set ${corridaA("now() - interval '1 hour'")} where id = $1`, [
+    e,
+  ]);
 
 const seguimiento = (c: Caso) =>
   enNegocio(

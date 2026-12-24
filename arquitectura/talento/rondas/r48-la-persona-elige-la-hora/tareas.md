@@ -8,21 +8,21 @@ pantallas (T16 a T23). Cada una espera a que la anterior esté unida.
 
 ## S1: la base
 
-- [ ] T1 La prueba de la migración con entrevistas de antes: una propuesta a hora fija y
+- [x] T1 La prueba de la migración con entrevistas de antes: una propuesta a hora fija y
   dos aceptadas que ya se cruzan en el mismo local. Cumple: RF-TAL-56. Hecho cuando:
-  falla porque las columnas no existen.
-- [ ] T2 Las cinco columnas de `empleo.entrevista`, sus revisiones y la restricción
+  falla porque las columnas no existen. (hecha por FA, 2026-12-24)
+- [x] T2 Las cinco columnas de `empleo.entrevista`, sus revisiones y la restricción
   `entrevista_sin_cruces`. Necesita: T1. Cumple: RF-TAL-56, RF-TAL-14, RF-TAL-16. Hecho
   cuando: la prueba de T1 pasa; una de 15:20 por 20 minutos choca con 15:00 y con 15:30
   por 30, y no con 15:40; una aceptada nueva sin decir cuándo termina se rechaza; y se
-  puede olvidar a quien dijo que ninguna le acomodaba.
+  puede olvidar a quien dijo que ninguna le acomodaba. (hecha por FA, 2026-12-24)
 - [ ] T3 Los minutos que se pueden ofrecer y el de fábrica, como datos con fecha y por
   país. Necesita: T2. Cumple: RF-TAL-56, EX-13. Hecho cuando: una prueba dice que el de
   fábrica está en la lista y que un cambio con fecha no toca lo ya ofrecido.
-- [ ] T4 `empleo.horas_de_la_entrevista`: qué horas quedan, sin las pasadas, las ocupadas
+- [x] T4 `empleo.horas_de_la_entrevista`: qué horas quedan, sin las pasadas, las ocupadas
   ni las que se cruzan. Necesita: T2, T3. Cumple: RF-TAL-56. Hecho cuando: de 15:00 a
   18:00 cada 20 minutos da 9, de 15:00 a 17:50 termina en 17:20, otro local del negocio no
-  las tapa, una cancelada vuelve, y una de las 23:50 tapa las 00:00.
+  las tapa, una cancelada vuelve, y una de las 23:50 tapa las 00:00. (hecha por FA, 2026-12-24)
 - [ ] T5 La envoltura con que la persona lee sus horas libres. Necesita: T4. Cumple:
   RF-TAL-56. Hecho cuando: como `coddvisor_app`, Carlos no recibe la hora que tomó Ana ni
   nada de ella, y el contexto queda como estaba.

@@ -10,6 +10,7 @@ import {
   aceptar,
   avisoVisible,
   type Caso,
+  corridaA,
   direccionVerificada,
   type Equipo,
   enDias,
@@ -194,12 +195,12 @@ describe("RF-TAL-11: el celular, con ventana y rastro (decisión 2)", () => {
     await enPersona(db, c.cuenta, () => aceptar(db, e));
     assert.isNull(await contacto(c), "aceptada y antes de la hora, se entrega");
     await db.query(
-      "update empleo.entrevista set inicia_en = now() - interval '23 hours' where id = $1",
+      `update empleo.entrevista set ${corridaA("now() - interval '23 hours'")} where id = $1`,
       [e],
     );
     assert.isNull(await contacto(c), "a las 23 horas de la entrevista, todavía");
     await db.query(
-      "update empleo.entrevista set inicia_en = now() - interval '25 hours' where id = $1",
+      `update empleo.entrevista set ${corridaA("now() - interval '25 hours'")} where id = $1`,
       [e],
     );
     assert.strictEqual(await contacto(c), "CV079", "pasadas las 24 horas, ya no");

@@ -3,6 +3,7 @@
 // pasó), adoptada como permanente, y las de lo que se corrigió con ella: el
 // texto de una entrevista que ya pasó para los dos lados, la política sin
 // valor vigente, la conversación cerrada al bloquear y las horas del celular.
+import { corridaA } from "@coddvisor/base/pruebas/talento";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { texto } from "@coddvisor/textos";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,7 +46,7 @@ describe("Revisión adversaria R4: una entrevista que ya pasó", () => {
     const { g, p, id } = await postulacionCon(e);
     const entrevista = await propuesta(g, id);
     await e.dueno(
-      "update empleo.entrevista set inicia_en = now() - interval '1 hour' where id = $1",
+      `update empleo.entrevista set ${corridaA("now() - interval '1 hour'")} where id = $1`,
       [entrevista],
     );
     const vista = await miEntrevista(p, id);
@@ -61,7 +62,7 @@ describe("Revisión adversaria R4: una entrevista que ya pasó", () => {
     const { g, p, id } = await postulacionCon(e);
     const entrevista = await aceptada(g, p, id);
     await e.dueno(
-      "update empleo.entrevista set inicia_en = now() - interval '1 hour' where id = $1",
+      `update empleo.entrevista set ${corridaA("now() - interval '1 hour'")} where id = $1`,
       [entrevista],
     );
     const vista = await miEntrevista(p, id);

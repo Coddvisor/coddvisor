@@ -10,6 +10,7 @@ import { columnas, restosDeLaCuenta, sha256 } from "./salida.ts";
 import {
   aceptar,
   type Caso,
+  corridaA,
   direccionVerificada,
   type Equipo,
   enDias,
@@ -293,7 +294,7 @@ describe("Revisión de R15: la dirección que recibe la persona es la que se ver
     const primera = await enNegocio(db, c.g, () => proponer(db, c.id, enDias(1)));
     await enPersona(db, c.cuenta, () => aceptar(db, primera));
     await db.query(
-      "update empleo.entrevista set inicia_en = now() - interval '1 hour' where id = $1",
+      `update empleo.entrevista set ${corridaA("now() - interval '1 hour'")} where id = $1`,
       [primera],
     );
     const segunda = await enNegocio(db, c.g, () =>

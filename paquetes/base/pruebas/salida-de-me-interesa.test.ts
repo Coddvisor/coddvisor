@@ -9,6 +9,7 @@ import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   aceptar,
+  corridaA,
   type Equipo,
   enNegocio,
   enPersona,
@@ -131,7 +132,7 @@ describe("RF-TAL-14: Esta vez no sobre una entrevista aceptada", () => {
     const e = await enNegocio(db, c.g, () => proponer(db, c.id));
     await enPersona(db, c.cuenta, () => aceptar(db, e));
     await db.query(
-      "update empleo.entrevista set inicia_en = now() - interval '2 hours' where id = $1",
+      `update empleo.entrevista set ${corridaA("now() - interval '2 hours'")} where id = $1`,
       [e],
     );
     await enNegocio(db, c.g, () => responder(db, c.id, "para_la_proxima"));

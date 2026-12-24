@@ -8,6 +8,7 @@ import { baseMigrada, codigoDeError, comoRol } from "./apoyo.ts";
 import {
   aceptar,
   type Caso,
+  corridaA,
   direccionVerificada,
   type Equipo,
   enNegocio,
@@ -170,8 +171,7 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
     // La ventana termina medio segundo después de ahora.
     await db.query(
       `update empleo.entrevista set propuesta_en = now() - interval '3 days', aceptada_en = now() - interval '2 days',
-              inicia_en = clock_timestamp() + interval '500 milliseconds'
-                - make_interval(hours => empleo.horas_celular_despues('XA', now() - interval '2 days'))
+              ${corridaA("statement_timestamp() + interval '500 milliseconds' - make_interval(hours => empleo.horas_celular_despues('XA', now() - interval '2 days'))")}
         where id = $1`,
       [e],
     );

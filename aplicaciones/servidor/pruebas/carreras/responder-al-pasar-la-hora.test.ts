@@ -41,8 +41,10 @@ it("RF-TAL-14: si la espera cruza la hora de la entrevista, queda realizada y no
     await candado`alter table empleo.entrevista disable trigger sello`;
     await candado`
       update empleo.entrevista
-         set inicia_en = (select min(a.xact_start) from pg_stat_activity a where a.wait_event_type = 'Lock')
-                         + interval '50 milliseconds'
+         set inicia_en = c.x, ofrece_desde = c.x + (ofrece_desde - inicia_en),
+             ofrece_hasta = c.x + (ofrece_hasta - inicia_en), termina_en = c.x + (termina_en - inicia_en)
+        from (select min(a.xact_start) + interval '50 milliseconds' as x
+                from pg_stat_activity a where a.wait_event_type = 'Lock') c
        where id = ${e}`;
     await candado`alter table empleo.entrevista enable trigger sello`;
     await candado`select pg_sleep(0.3)`;

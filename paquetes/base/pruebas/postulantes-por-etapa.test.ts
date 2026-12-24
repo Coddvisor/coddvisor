@@ -8,6 +8,7 @@ import {
   aceptar,
   avisoVisible,
   bloquear,
+  corridaA,
   type Equipo,
   enNegocio,
   enPersona,
@@ -85,7 +86,7 @@ const retira = (p: P) =>
 const yaPaso = (e: string) =>
   db.query(
     `update empleo.entrevista set propuesta_en = now() - interval '3 days', aceptada_en = now() - interval '2 days',
-       inicia_en = now() - interval '1 hour' where id = $1`,
+       ${corridaA("now() - interval '1 hour'")} where id = $1`,
     [e],
   );
 

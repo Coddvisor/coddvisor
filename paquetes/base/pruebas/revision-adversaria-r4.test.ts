@@ -8,6 +8,7 @@ import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   aceptar,
   type Caso,
+  corridaA,
   direccionVerificada,
   type Equipo,
   enDias,
@@ -112,7 +113,7 @@ async function aceptadaQuePaso(
   );
   await enPersona(db, c.cuenta, () => aceptar(db, e));
   await db.query(
-    "update empleo.entrevista set inicia_en = now() - make_interval(hours => $2) where id = $1",
+    `update empleo.entrevista set ${corridaA("now() - make_interval(hours => $2)")} where id = $1`,
     [e, horas],
   );
   return e;
@@ -209,7 +210,7 @@ describe("Revisión adversaria R4: una entrevista aceptada que ya pasó", () => 
     const d = await postulacionCon(db, t);
     const p = await enNegocio(db, d.g, () => proponer(db, d.id));
     await db.query(
-      "update empleo.entrevista set inicia_en = now() - interval '1 hour' where id = $1",
+      `update empleo.entrevista set ${corridaA("now() - interval '1 hour'")} where id = $1`,
       [p],
     );
     const a = await enPersona(db, d.cuenta, async () => {
@@ -314,7 +315,7 @@ describe("Revisión adversaria R4: el celular, con su rastro y su ventana", () =
     await enPersona(db, c.cuenta, () => aceptar(db, e));
     // Aceptó hace tres días, con la ventana de 24 horas; la entrevista fue hace 30 horas.
     await db.query(
-      "update empleo.entrevista set aceptada_en = now() - interval '3 days', inicia_en = now() - interval '30 hours' where id = $1",
+      `update empleo.entrevista set aceptada_en = now() - interval '3 days', ${corridaA("now() - interval '30 hours'")} where id = $1`,
       [e],
     );
     // Hoy la política cambia a 72 horas.
