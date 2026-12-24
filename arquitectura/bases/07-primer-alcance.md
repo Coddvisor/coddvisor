@@ -36,9 +36,13 @@ citan sus secciones «Módulos y tablas» o «El orden» hablan de esa versión.
    están hechos los cimientos de la app (HAB-07), con las olas 0 y 5 abiertas
    o cerradas, no frena a ninguna y ninguna la espera. Cambio del 23-dic-2026,
    al retomar R16 (`../talento/rondas/r16-entrar-en-la-app/`): de su primera
-   ronda empieza antes lo que no se ve en el teléfono y no usa esos cimientos,
-   que son el taller, el servidor y la base. Sus pantallas siguen esperando a
-   HAB-07.)
+   ronda se adelanta lo que no dibuja nada en el teléfono, que es el taller,
+   el servidor, la base y, de la app, sus paquetes sin pantalla y su
+   esqueleto, sobre lo ya hecho de esos cimientos. Sus pantallas esperan a los
+   componentes del teléfono, que son parte de HAB-07. Como con HAB-09, no saca
+   nada de la ola 7 ni la abre: RF-TAL-28 sigue en ella, que lo comprueba con
+   sus pantallas, y `../requerimientos/olas.json` la sigue anotando
+   pendiente.)
 3. **Ninguna ola tiene fecha comprometida ni límite.** Sus fechas son
    estimaciones (abajo, «Las fechas»). No se corta nada para llegar a una
    fecha: lo que entra en una ola no sale de ella para llegar antes. Sí puede
@@ -118,7 +122,7 @@ ola 0.)
 | Habilitadores | Sin fecha propia: la ola 0 no cumple su prueba sin ellos | No aplica |
 | 0. Cimientos | Entre el martes 5-ene-2027 y el martes 26-ene-2027, sin contar lo que espera afuera. El cálculo está abajo, en «La ola 0, al 12-dic-2026», con lo que sumaron R21 el 21-dic-2026 y RF-NEG-15 el 23-dic-2026 | 23-dic-2026 (el conteo de lo demás es del 12-dic-2026) |
 | 5. Talento: publicar y postular | Sin estimar. El equipo la estima requerimiento por requerimiento en la solicitud que la abre. Corre antes de la ola 1 y mueve su estimación, que se recalcula. El 11-dic-2026 sale RF-TAL-26, la Ficha RUC obligatoria, y entra RNF-SEG-07, que no obliga a nada todavía: la ola sigue sin estimar. El 16-dic-2026 entran RF-TAL-29, el CV a toques (R17), y RF-TAL-30, los requisitos del aviso: la ola sigue sin estimar. El 20-dic-2026 entra RF-TAL-38, el dueño real de un RUC pide que le pasen su negocio (R27, a aprobar por la fundadora), y RF-TAL-40, buscar avisos por oficio y distrito y ver todos los propios (R31, aprobado por FA el 22-dic-2026): la ola sigue sin estimar. El 22-dic-2026 entran RF-TAL-44, quien viene a publicar vuelve a «Publicar un aviso» después de entrar, y RF-TAL-45, Talento y www.coddvisor.com se enlazan (R38, aprobado por FA el 23-dic-2026): la ola sigue sin estimar | 22-dic-2026 |
-| 7. Talento en el teléfono | Sin estimar. Se estima ronda por ronda, empezando por R16, cuando estén hechos los cimientos de la app. Corre al lado de las demás y no las frena, aunque el mismo equipo reparte su tiempo entre ellas | 15-dic-2026 |
+| 7. Talento en el teléfono | Sin estimar. Se estima ronda por ronda, empezando por R16, cuando estén hechos los cimientos de la app. Corre al lado de las demás y no las frena, aunque el mismo equipo reparte su tiempo entre ellas. El 23-dic-2026 R16 se retomó y adelanta lo que no dibuja nada en el teléfono: sigue sin estimar | 15-dic-2026 |
 | Habilitadores de la ola 1 | Sin fecha propia: la ola 1 no se abre sin ellos. Salvo HAB-09, el primer corte web: unas 150 tareas, 9 días hábiles a 16 tareas por día, el ritmo de los últimos días (sábado 2-ene-2027), y entre 6 y 12 días a 26 o a 13 (del lunes 28-dic-2026 al martes 5-ene-2027), con el equipo dedicado y sin el 25-dic ni el 1-ene. Con la mitad del equipo, el doble. Es solo construcción del corte, sin la ficha (RNF-DIS-04), que no está estimada: la apertura la fijan ella, lo legal y las llaves, que no tienen plazo. Las migraciones por base, que tampoco estaban estimadas, se hicieron el 20-dic-2026 | 20-dic-2026 para HAB-09; los demás, no aplica |
 | 1. Vender sin complicarse | Sin estimar. El alcance cambió el 10-dic-2026, y la estimación del 3-dic-2026 era de lo que hoy son las olas 1 y 6 juntas, con la web como segunda pantalla. Se estima requerimiento por requerimiento antes de abrirla. La ola 5 va antes y la mueve. También la mueven sus habilitadores: HAB-02 espera la compra del aparato de referencia y de un iPhone de prueba. El 12-dic-2026 entra RF-NEG-14, de dónde llega cada negocio, y el 20-dic-2026 RNF-DIS-04, que la tienda siga si Talento se cae: se estiman con lo demás | 20-dic-2026 |
 | 6. Vender todo el día | Sin estimar. Se estima junto con la ola 1 | 10-dic-2026 |

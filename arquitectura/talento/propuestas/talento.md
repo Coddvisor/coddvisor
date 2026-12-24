@@ -1055,9 +1055,10 @@ Hasta entonces, rige el punto 17. La primera ronda es
 7. **Primero, los cimientos compartidos.** Se terminan «La app arranca» y «Tema
    y componentes de la app», y la app de Talento va encima: nada se hace dos
    veces, y la app del ERP los hereda. (Cambio del 23-dic-2026, al retomar
-   R16: de la primera ronda empieza antes lo que no se ve en el teléfono, que
-   es el taller, el servidor y la base. Las pantallas siguen yendo encima de
-   los cimientos. `rondas/r16-entrar-en-la-app/especificacion.md`,
+   R16: de la primera ronda se adelanta lo que no dibuja nada en el teléfono,
+   que es el taller, el servidor, la base y, de la app, sus paquetes sin
+   pantalla y su esqueleto. Las pantallas siguen yendo encima de los
+   componentes del teléfono. `../rondas/r16-entrar-en-la-app/especificacion.md`,
    «Aclaraciones».)
 8. **El nombre:** «Coddvisor Talento» en las tiendas y «Talento» bajo el ícono,
    donde caben unas 12 letras.

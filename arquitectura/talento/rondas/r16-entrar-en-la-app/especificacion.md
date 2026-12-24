@@ -5,6 +5,10 @@ Fecha: 2026-12-15
 Cumple: RF-TAL-28, EX-04, EX-10, EX-17, EX-18, EX-20
 Aprobó: DR, 2026-12-15
 
+(Cambio del 23-dic-2026, todavía sin aprobar: quita la pausa. La línea
+«Aprobó:» de arriba es la del 15-dic-2026. Cuando DR apruebe el cambio, pasa a
+ese día y esta nota se quita. Qué se aprueba está junto en «Aclaraciones».)
+
 ## Para qué
 
 Talento tendrá su propia app para el teléfono, nativa, en la tienda de Android
@@ -19,9 +23,9 @@ postula, no se ve en qué va una postulación ni se publica un aviso, y todas la
 rondas que siguen la necesitan.
 
 Va sobre los cimientos que comparte con la app del ERP: «La app arranca» y
-«Tema y componentes de la app». Lo que no se ve en el teléfono empieza sin
-esperarlos enteros; las pantallas esperan a los componentes del teléfono.
-(Cambio del 23-dic-2026: antes, toda la ronda empezaba cuando los dos
+«Tema y componentes de la app». Lo que no dibuja nada en el teléfono se
+adelanta, sin esperarlos enteros; las pantallas esperan a los componentes del
+teléfono. (Cambio del 23-dic-2026: antes, toda la ronda empezaba cuando los dos
 estuvieran hechos. El porqué está en «Aclaraciones».)
 
 Ejemplo: Lucía busca trabajo de vendedora. Ya postuló desde la web, con su
@@ -102,8 +106,8 @@ legible (EX-18) y la velocidad en un Android de gama baja (EX-20).
 - Publicar en las tiendas, sus fichas y sus cuentas: las abre la empresa
   inscrita, con su D-U-N-S, cuando lo pida la fundadora.
 - Los cimientos que comparte con la app del ERP: los construyen sus propios
-  planes. Las pantallas de esta ronda los esperan. (Cambio del 23-dic-2026:
-  antes decía «antes de esta ronda».)
+  planes. Las pantallas de esta ronda esperan a sus componentes del teléfono.
+  (Cambio del 23-dic-2026: antes decía «antes de esta ronda».)
 - El ícono final: lo aprueba la fundadora, porque toca la identidad. Mientras
   tanto, la app lleva el que se elija para probar.
 
@@ -118,8 +122,9 @@ legible (EX-18) y la velocidad en un Android de gama baja (EX-20).
 ## Dudas
 
 Las cinco de la especificación se respondieron en «Aclaraciones». Al retomar
-la ronda, el 23-dic-2026, aparecieron dos. Ninguna frena el plan: solo esperan
-las tareas que se nombran.
+la ronda, el 23-dic-2026, aparecieron tres. La segunda frena todas las tareas,
+y por eso lleva la marca que no deja unir este cambio hasta que se responda.
+Las otras dos solo frenan las tareas que nombran.
 
 1. **¿La app deja elegir el negocio a quien trabaja en dos o más, ya en esta
    ronda?** Para DR. R24 dejó escrito que la app, cuando se retome, «elige el
@@ -131,19 +136,34 @@ las tareas que se nombran.
    la persona trabaja en uno solo, y ninguno si trabaja en dos o más. La lista
    llega con la primera ronda de la app que traiga algo del negocio, igual que
    en R24. Espera T29.
-2. **¿Dónde queda anotado que la app nativa y aparte está decidida?** Para DR
-   y la fundadora. La propuesta del 15-dic-2026 (`../../propuestas/talento.md`,
-   «la app del teléfono, nativa y aparte», y su punto 17),
-   `../../../bases/07-primer-alcance.md` y RF-TAL-28 siguen diciendo que la
-   decide la fundadora al aprobar esta especificación, y que hasta entonces
-   rige la web envuelta que ella decidió el 30-nov-2026. Esta especificación la
-   aprobó DR, que propuso la app, y desde el 20-dic-2026 una ronda la aprueba
-   cualquier integrante activo (`../LEEME.md`). El mismo 15-dic-2026 la
-   fundadora decidió el ícono y el arranque de la app de Talento
-   (`../../../brujula/21-decisiones-abiertas-cambios-reglas.md`, C27 y C28),
-   pero su respuesta a la propuesta no quedó escrita. Recomendado: anotarla en
-   esos tres lugares, con quién la decidió y cuándo, antes de la primera
-   solicitud de código. Si no, espera T32, que pone al día `talento.md`.
+2. **[NECESITA ACLARACIÓN: ¿la app nativa y aparte de Talento está decidida, y
+   quién la decidió?]** Para la fundadora, o para DR si ella ya respondió. El
+   30-nov-2026 la fundadora decidió que la app de Talento sería la web
+   envuelta. El 15-dic-2026 DR propuso cambiarla por una app nativa y aparte.
+   Esa propuesta (`../../propuestas/talento.md`, «la app del teléfono, nativa y
+   aparte», y su punto 17), `../../../bases/07-primer-alcance.md` y RF-TAL-28
+   siguen diciendo que la decide la fundadora al aprobar esta especificación, y
+   que hasta entonces rige la web envuelta. Esta especificación la aprobó DR
+   ese mismo día, cuando las rondas de Talento las aprobaba la fundadora; desde
+   el 20-dic-2026 las aprueba cualquier integrante activo (`../LEEME.md`). El
+   15-dic-2026 la fundadora sí decidió el ícono y el arranque de la app de
+   Talento (`../../../brujula/21-decisiones-abiertas-cambios-reglas.md`, C27 y
+   C28), pero su respuesta a la propuesta no quedó escrita. Caben tres
+   respuestas: que ella ya la aprobó, y se anota con su fecha; que la decide
+   quien aprueba este cambio, con la regla del 20-dic-2026; o que hay que
+   preguntarle antes de construir. Con la respuesta se ponen al día esos tres
+   lugares, en esta misma solicitud. Esperan todas las tareas.
+3. **¿Qué lee en la app quien creó su cuenta con el correo y un código?** Para
+   DR y FA. R47, «Entrar con el correo y un código», se aprobó el 23-dic-2026 y
+   deja fuera la app (`../r47-entrar-con-el-correo/especificacion.md`, «Fuera
+   de alcance»). Cambia la regla de la cuenta: quien nació con un código entra
+   a esa misma cuenta con Google solo si Google asegura de quién es el correo;
+   a los demás, la web les pide el código. En la app de esta ronda se entra
+   solo con Google, y no hay dónde escribir un código. Recomendado: que la
+   pantalla le diga que entre desde la web con su código, hasta que la app
+   tenga esa entrada en su propia ronda. Espera T28, que escribe lo que dice la
+   pantalla. Lo que responde el servidor lo trae la ronda que se construya
+   segunda, R47 o esta.
 
 ## Aclaraciones
 
@@ -185,58 +205,72 @@ las tareas que se nombran.
   y ninguno si tiene dos o más, como la web de ese día. Lo que queda de R16 es
   la parte de la app, con su prueba (tarea T16 y el caso 15 del plan). Si la
   app deja elegir a quien tiene dos o más es la primera duda de arriba.
+- ¿Qué aprueba quien firma el cambio del 23-dic-2026? Cinco cosas, que aquí van
+  juntas. Lo que sigue lo escribió la sesión con `/especificar` en modo cambio
+  (la forma de cambiar un plan ya aprobado), y nada de esto está aprobado hasta
+  que la cabecera lleve el «Aprobó:» nuevo.
+  - Retomar la ronda sin que el ensayo cerrado haya empezado.
+  - Adelantar lo que no dibuja nada en el teléfono, sin esperar a que los
+    cimientos de la app estén hechos. Cambia una nota de
+    `../../../bases/07-primer-alcance.md`, el punto 7 de la propuesta del
+    15-dic-2026 en `../../propuestas/talento.md` y la decisión 11 del plan de
+    «Tema y componentes de la app».
+  - Los cambios del 20-dic-2026, que esperaban aprobación.
+  - El plan como quedó, con lo que decide del cómo (`plan.md`, «Lo que cambió
+    al retomarla»).
+  - Según se responda la segunda duda, la propuesta de la app nativa y la
+    ola 7.
 - ¿Por qué se retoma el 23-dic-2026, si la pausa pedía dos cosas? Por decisión
-  de DR de ese día, sin esperar la que falta, para que la app tenga su entrada.
-  (Cambio del 23-dic-2026, con `/especificar` en modo cambio.) Cómo está cada
-  cosa ese día:
-  - **La primera publicación real, cumplida.** Se hizo el 16-dic-2026 (A10 de
-    R9), y desde el 17 la web se publica sola al unir. talento.coddvisor.com
-    muestra la web real, cerrada.
+  de DR de ese día, sin esperar la que falta, para adelantar lo que la entrada
+  de la app necesita por dentro. La pantalla de entrada no se adelanta: sigue
+  esperando a los componentes del teléfono. Cómo está cada cosa ese día:
+  - **La primera publicación real, cumplida.** Se hizo el 16-dic-2026 (es el
+    paso A10 del plan de R9), y desde el 17 la web se publica sola al unir.
+    talento.coddvisor.com muestra la web real, cerrada.
   - **El ensayo cerrado, sin constancia de que haya empezado.** No hay ninguna
-    nota suya en el repositorio, y la comprobación que va antes de invitar a
-    nadie (T49 de R9) sigue pendiente. Desde el 23-dic-2026, con el padrón
-    cargado, el equipo ya puede hacer su primer tiempo, con sus propias
-    cuentas (`../../propuestas/talento-ensayo-de-salida.md`, «Cuándo se
-    hace»).
+    nota suya en el repositorio, y sigue pendiente la tarea T49 de R9, que
+    comprueba todo en la base real antes de invitar a nadie. Desde el
+    23-dic-2026, con el padrón cargado, el equipo ya puede hacer su primer
+    tiempo, con sus propias cuentas
+    (`../../propuestas/talento-ensayo-de-salida.md`, «Cuándo se hace»).
   - **El motivo de la pausa ya no pesa igual.** A R9 le quedan 2 de sus 50
     tareas, T46 y T49: son comprobaciones en la base real que corre un
     administrador, no trabajo de las sesiones.
   - **Lo que se paga.** Las sesiones se reparten entre la app y lo que falta
     para abrir la web, sobre todo R21, la apertura. La propuesta del
-    11-dic-2026 de no abrir planes nuevos nunca se decidió: su casilla sigue
-    sin marcar.
+    11-dic-2026 de no abrir planes nuevos sigue sin decidir: su casilla, que
+    es de las que decide la fundadora, está sin marcar.
+  - **Quién pidió la pausa.** La pidió quien lleva Talento. Este cambio no
+    trae su parecer: la retoma DR.
 - ¿La ronda sigue esperando a que los cimientos estén hechos para empezar? No
-  entera. (Cambio del 23-dic-2026: cambia la respuesta del 15-dic-2026.) «La
-  app arranca» está hecha salvo su última tarea, la corrida en el simulador de
-  iPhone en GitHub. «Tema y componentes de la app» se aprobó el 20-dic-2026 y
-  su primera parte se lanzó el 23; los componentes del teléfono llegan con su
-  última parte. Lo
-  que no dibuja nada en el teléfono (el taller, el servidor, la base y lo que
-  la app usa por dentro) empieza ya. Las pantallas (la entrada, «Su cuenta»,
-  la de actualizar y sus recorridos en el teléfono) esperan a los componentes.
-  Qué tarea es cada cosa lo dice `tareas.md`. Con esto cambian también, en la
-  misma solicitud, la nota de la ola 7 en
-  `../../../bases/07-primer-alcance.md`, que decía que la ola empieza cuando
-  están hechos los cimientos de la app; el punto 7 de la propuesta del
-  15-dic-2026 en `../../propuestas/talento.md`; y la decisión 11 del plan de
-  «Tema y componentes de la app».
-- ¿Qué cambia por «La entrada no llena la base» (R32, 22-dic-2026)? R32 dejó
-  escrito que la entrada de la app, al retomarse, sigue lo que ella decidió
+  entera. Lo pidió DR el 23-dic-2026: lanzar ya lo que no espera a los
+  componentes del teléfono. Cambia su respuesta del 15-dic-2026. «La app
+  arranca» está hecha salvo una tarea, la corrida en el simulador de iPhone en
+  GitHub. «Tema y componentes de la app» está aprobada y su primera parte se
+  lanzó el 23-dic-2026; los componentes del teléfono llegan con su última
+  parte. Se adelanta lo que no dibuja nada en el teléfono: el taller, el
+  servidor, la base y, de la app, sus paquetes sin pantalla y su esqueleto.
+  Las pantallas (la entrada, «Su cuenta», la de actualizar y sus recorridos en
+  el teléfono) esperan a los componentes del teléfono. Qué tarea es cada cosa
+  lo dice `tareas.md`.
+- ¿Qué cambia por «La entrada no llena la base» (R32)? Lo decidió R32, que
+  aprobó FA el 22-dic-2026, y aquí solo se sigue: dejó escrito que la entrada
+  de la app, al retomarse, hace lo que ella decidió
   (`../r32-la-entrada-no-llena-la-base/especificacion.md`, «Fuera de
-  alcance»): empezar a entrar no guarda nada en la base y tiene su propio
+  alcance»). Empezar a entrar no guarda nada en la base y tiene su propio
   freno por conexión. La persona no nota nada. El cómo está en el plan
-  (decisión B). (Cambio del 23-dic-2026.)
+  (decisión B).
 - ¿Cuándo se hace la prueba con cinco personas? Son personas de fuera del
   equipo que entran a Talento de verdad, con su cuenta. Esperan lo mismo que
   la primera persona de fuera del equipo en la web: lo legal, la primera
   entrega de R21 y la copia de cada noche
   (`../../propuestas/talento-ensayo-de-salida.md`, «Cuándo se hace»). Ninguna
-  otra tarea la espera. (Cambio del 23-dic-2026: lo de R21 y
-  la copia se decidió el 17 y el 21-dic-2026, después de esta especificación.)
+  otra tarea la espera. Lo de R21 y la copia se decidió el 17 y el
+  21-dic-2026, después de esta especificación.
 - ¿Qué más cambió desde el 15-dic-2026? Lo demás es del cómo y está en el
   plan: en qué carpeta va la migración desde que cada producto tiene su base,
   qué puede viajar junto en una solicitud y cómo corren las pruebas en el
-  iPhone. (Cambio del 23-dic-2026.)
+  iPhone.
 - ¿Quién aprueba los cambios del 20-dic-2026, que decían «a aprobar por la
   fundadora»? Así se aprobaba una ronda hasta ese día. Desde el 20-dic-2026 la
   aprueba cualquier integrante activo (`../LEEME.md`): se aprueban junto con

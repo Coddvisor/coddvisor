@@ -110,8 +110,8 @@ espere, y la base no guarda nada de esos intentos.
 - Cambiar el freno general de Talento.
 - La entrada de la app del teléfono (R16): también guarda en esa tabla. Al
   retomarse, sigue lo que decida esta ronda. (Cambio del 23-dic-2026: decía
-  «en pausa». R16 se retomó ese día, y su plan ya no guarda nada al empezar a
-  entrar: su decisión B.)
+  «en pausa». R16 se retomó con el cambio de ese día, que deja de guardar al
+  empezar a entrar: su decisión B.)
 - El freno y la regla del borde del sistema de gestión. Lo que cambie en el
   código de identidad (puntos 1 y 4) le llega igual, porque su entrada usa el
   mismo, y lo cubre su prueba (RF-NEG-01).
