@@ -44,7 +44,7 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la usa corregir el identificador, que solo existe en la base pública",
   "identidad.cambiar_identificador_tributario":
     "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
-  // Las de 20270118100000_las_tablas_del_equipo.sql (R44 T2, RF-TAL-52): el
+  // Las de 20270118120000_las_tablas_del_equipo.sql (R44 T2, RF-TAL-52): el
   // equipo de Coddvisor se invita desde el panel de Talento, y en la base del
   // ERP nadie invita a nadie. Una tabla nueva de las cuentas nace en la pública
   // (regla 6 de 02), con las funciones de sus disparadores.
