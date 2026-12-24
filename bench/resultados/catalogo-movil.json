@@ -90,30 +90,30 @@
       "criterio": "El tiempo de construir",
       "resultado": "pasa",
       "orden": "node medir/tiempo-de-construir.mjs --rep=5",
-      "evidencia": "10046 ms la primera vez y 10508 ms de mediana en las 5 siguientes, con 7 historias.",
+      "evidencia": "2970 ms la primera vez y 785 ms de mediana en las 5 siguientes, con 7 historias.",
       "tope": "120000 ms: lo que esperan las pruebas del navegador de la web a que su catálogo construya y se sirva (paquetes/ui-web/playwright.config.ts). El plan no fijó uno.",
       "cifras": {
         "orden": "storybook build --output-dir .storybook-construido",
         "repeticiones": 5,
-        "sinCacheMs": 10046,
+        "sinCacheMs": 2970,
         "conCacheMs": [
-          11723,
-          10508,
-          6858,
-          8640,
-          12534
+          804,
+          806,
+          785,
+          770,
+          733
         ],
-        "medianaMs": 10508,
-        "medianaDeLaVistaMs": 6090,
+        "medianaMs": 785,
+        "medianaDeLaVistaMs": 479,
         "historias": 7,
         "construido": {
           "archivos": 82,
-          "bytes": 6023243,
+          "bytes": 6023242,
           "bytesDeLasHistorias": 1538228,
           "bytesDeLaHoja": 27580
         },
-        "encadenadoMs": 13706,
-        "cargaDelEquipo": 70.87841796875
+        "encadenadoMs": 663,
+        "cargaDelEquipo": 3.369140625
       }
     },
     {
@@ -171,35 +171,35 @@
     "navegador": {
       "orden": "playwright test",
       "salida": 0,
-      "ms": 60305,
+      "ms": 8857,
       "pasaron": 78,
       "total": 78
     },
     "jestDeFabrica": {
       "orden": "jest --config jest.config.cjs --json --outputFile=.corridas/jest-de-fabrica.json",
       "salida": 0,
-      "ms": 3905,
+      "ms": 1214,
       "pasaron": 2,
       "total": 2
     },
     "jestPreparado": {
       "orden": "jest --config jest.preparado.config.cjs --json --outputFile=.corridas/jest-preparado.json",
       "salida": 0,
-      "ms": 8186,
+      "ms": 1212,
       "pasaron": 23,
       "total": 23
     },
     "tipos": {
       "orden": "tsc",
       "salida": 0,
-      "ms": 1135
+      "ms": 957
     }
   },
   "modoDeDesarrollo": {
     "arranca": true,
     "orden": "storybook dev --port <libre> --exact-port --no-open --ci",
-    "arranqueMs": 10057,
-    "primeraHistoriaMs": 1734,
+    "arranqueMs": 1560,
+    "primeraHistoriaMs": 533,
     "coloresDelOtroModo": true,
     "esquinasConLaVistaAbierta": true,
     "erroresDeConsola": [],

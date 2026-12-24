@@ -56,7 +56,7 @@ Si esa computadora no tiene el Chromium de Playwright 1.66.0:
 npx playwright install chromium
 ```
 
-La prueba entera (entre uno y dos minutos). Escribe
+La prueba entera (menos de un minuto con la máquina libre). Escribe
 `../resultados/catalogo-movil.json` y las dos capturas, y dice «pasa» o «falla»
 en cada criterio:
 
@@ -153,5 +153,6 @@ acepta).
   Uniwind puede moverlo.
 - Las letras de verdad (Geist) todavía no están en `marca/fuentes/`: llegan con
   la tarea T7. Las capturas salen con la letra del sistema de esa computadora.
-- El tiempo de construir es de una Mac con Apple M4, y depende de qué más esté
-  corriendo. La cifra del informe dice con cuánta carga se midió.
+- El tiempo de construir es de una Mac con Apple M4, y depende mucho de qué más
+  esté corriendo: mire la carga antes de medir (`sysctl -n vm.loadavg`). La
+  cifra del informe dice con cuánta carga se midió.

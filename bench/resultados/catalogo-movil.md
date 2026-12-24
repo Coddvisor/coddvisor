@@ -69,13 +69,13 @@ veces lo que debe. Está en «Las recetas de verdad en el teléfono».
 | 2 | Las esquinas cambiadas con la vista abierta | **Pasa** | 6 de 6 pruebas. Las tres escalas, sin recargar ni volver a montar |
 | 3 | axe | **Pasa** | 17 de 17 pruebas. 7 historias por 2 modos sin faltas, y 2 casos de control |
 | 4 | Una captura a 375 | **Pasa** | 2 de 2 pruebas. Una por modo, de 375 por 812 píxeles |
-| 5 | El tiempo de construir | **Pasa** | 10.0 s la primera vez y 10.5 s de mediana, con la Mac saturada por otras sesiones. Con la Mac tranquila, 0.8 s |
+| 5 | El tiempo de construir | **Pasa** | 3.0 s la primera vez, recién instalado todo, y 0.8 s de mediana en las 5 siguientes, con la Mac libre |
 | 6 | Uniwind entiende `@theme inline reference` y las variables encadenadas | **Pasa** | 38 de 38 pruebas en el navegador y 7 de 7 en el programa del teléfono |
 | 7 | `updateCSSVariables` repinta lo ya dibujado | **Pasa**, sin comprobar en un aparato | 12 de 12 pruebas en el navegador y 5 de 5 en el programa del teléfono |
 | 8 | jest-expo resuelve `className` | **Pasa**, preparado. De fábrica, no | 23 de 23 pruebas con jest-expo preparado. De fábrica, 2 pruebas dejan escrito que no |
 
-Todo se corre con `npm run medir`, dentro de `bench/catalogo-movil/`. Tarda
-entre uno y dos minutos, según qué más corra en la máquina.
+Todo se corre con `npm run medir`, dentro de `bench/catalogo-movil/`. Con la
+máquina libre tarda menos de un minuto.
 
 ### 1. Claro y oscuro
 
@@ -143,21 +143,17 @@ Orden: `node medir/tiempo-de-construir.mjs --rep=5`. Es el reloj de pared de
 
 | Corrida del 23-dic-2026 | Carga de la máquina | Historias | Primera vez | Mediana de las 5 siguientes |
 |---|---|---|---|---|
-| La guardada en `catalogo-movil.json` | 71 | 7 | 10.0 s | 10.5 s |
-| Otra, antes de la revisión | 7 | 6 | 1.1 s | 0.8 s |
-| La más tranquila del día | sin anotar | 6 | 1.0 s | 0.7 s |
+| La guardada en `catalogo-movil.json` | 3.4 | 7 | 3.0 s | 0.8 s |
 
-- La carga es el promedio del último minuto en una Mac de 10 núcleos, leído
-  antes de construir. Una carga de 71 quiere decir que otras sesiones tenían la
-  máquina saturada (un simulador de iPhone, una máquina virtual y otra
-  revisión): la cifra guardada no sirve como medida de velocidad. Sirve para
-  saber que, aun así, construye en unos 10 segundos.
-- Solo la primera fila quedó guardada. Las otras dos son de corridas anteriores
-  del mismo día, con una historia menos. La revisión de esta prueba, en su
-  propia copia y con carga 10, midió 5.5 s la primera vez y 1.2 s de mediana.
-- **Falta** volver a correr `npm run medir` con la máquina libre, para que la
-  cifra guardada sea la buena. Es una orden y tarda menos de un minuto.
-
+- Se midió con la Mac libre. La carga es el promedio del último minuto en una
+  Mac de 10 núcleos, leído justo antes de construir.
+- La primera vez es la primera construcción después de instalar todo de cero
+  (`npm ci`), sin la caché de Storybook. Las cinco siguientes tardaron entre
+  0.73 y 0.81 s. De la mediana, 0.5 s son de Vite armando la vista de las
+  historias; el resto es de Storybook.
+- **El tiempo depende mucho de qué más corra en la máquina.** Más temprano el
+  mismo día, con otras sesiones saturándola (carga 71), la misma orden tardó
+  unos 10 segundos. Esa corrida ya no está guardada.
 - El plan no fijó un tope, así que «pasa» dice poco: construye, y muy por
   debajo de los 120 segundos que las pruebas del navegador de la web esperan a
   su catálogo (`paquetes/ui-web/playwright.config.ts`). Lo que vale es la cifra.
@@ -390,8 +386,8 @@ Todo medido, salvo donde dice leído. Es lo que cambia en las tareas que siguen.
   midió.
 - **Qué hace el teléfono** con `cursor-*`, `transition-*` y `sr-only`, que
   llegan a la hoja compilada.
-- **El tiempo de construir sin otra cosa corriendo** en la corrida guardada, y
-  contra el Storybook de la web.
+- **El tiempo de construir contra el del Storybook de la web**: esta copia de
+  trabajo no tiene instalado el monorepo.
 - **Uniwind 1.14.1**, por si ya arregla el borde del botón, y las versiones de
   Storybook posteriores a la 11.0.6.
 - **«Controls» y «Docs» de Storybook** con TypeScript 7.
