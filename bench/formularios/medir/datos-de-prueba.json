@@ -45,5 +45,8 @@
   "campoDondeSeEscribe": "razonSocial",
   "vecesDeCorridoEnElTelefono": 2,
   "vecesEnElNavegador": 5,
-  "cargaMs": 100
+  "cargaMs": {
+    "ios": 100,
+    "android": 400
+  }
 }

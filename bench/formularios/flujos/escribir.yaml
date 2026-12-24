@@ -81,6 +81,15 @@ env:
 - copyTextFrom:
     id: medido
 - evalScript: ${console.log('MEDIDO ' + CASO + ' ' + maestro.copiedText)}
+# Con el teclado cerrado, el campo queda a la vista en cualquier pantalla.
+- tapOn:
+    id: teclado
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: campo-${CAMPO}
+    direction: UP
 - copyTextFrom:
     id: campo-${CAMPO}
 - evalScript: ${console.log('ESCRITO ' + CASO + ' ' + maestro.copiedText)}

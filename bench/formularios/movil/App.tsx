@@ -8,7 +8,7 @@
 // catálogo: son los nombres con que los flujos de Maestro los tocan. Cuatro son
 // las versiones que se comparan; los demás, los modos y las órdenes de la
 // prueba (cuándo valida, cómo es el campo, la carga, cero, leer y teclado).
-import { type ComponentType, useCallback, useMemo, useState } from "react";
+import { type ComponentType, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Keyboard,
   Platform,
@@ -54,8 +54,34 @@ function leerAparato(): string {
   });
 }
 
-/** Los milisegundos de trabajo de más por tecla que se pueden elegir: sin carga, o la de la prueba. */
-const CARGAS = [0, datos.cargaMs] as const;
+/**
+ * El alto que ocupa el teclado en Android. Ahí el teclado tapa la pantalla en
+ * vez de achicarla, y el campo donde se escribe queda escondido: la pantalla le
+ * deja su lugar a mano, y el campo con el foco sube solo a la vista. En iPhone
+ * ya lo hace la lista (automaticallyAdjustKeyboardInsets), y esto da siempre 0.
+ */
+function useLugarDelTeclado(): number {
+  const [alto, setAlto] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const alMostrar = Keyboard.addListener("keyboardDidShow", (e) =>
+      setAlto(e.endCoordinates.height),
+    );
+    const alOcultar = Keyboard.addListener("keyboardDidHide", () => setAlto(0));
+    return () => {
+      alMostrar.remove();
+      alOcultar.remove();
+    };
+  }, []);
+  return alto;
+}
+
+/**
+ * Los milisegundos de trabajo de más por tecla que se pueden elegir: sin carga,
+ * o la de la prueba. La carga tiene que durar más que el tiempo entre dos teclas
+ * de Maestro, o JavaScript nunca se atrasa: por eso cada sistema tiene la suya.
+ */
+const CARGAS = [0, Platform.OS === "android" ? datos.cargaMs.android : datos.cargaMs.ios] as const;
 
 const s = StyleSheet.create({
   pantalla: { flex: 1, paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0 },
@@ -113,6 +139,7 @@ export default function App() {
   const [medido, setMedido] = useState("");
   const [enviado, setEnviado] = useState("");
   const [aparato] = useState(leerAparato);
+  const lugarDelTeclado = useLugarDelTeclado();
 
   /** Cada elección monta el formulario de nuevo, con la medición en cero. */
   function elegir(cambio: () => void) {
@@ -134,7 +161,7 @@ export default function App() {
   }, [Formulario, vez, validar, controlado, carga, alEnviar]);
 
   return (
-    <SafeAreaView style={s.pantalla}>
+    <SafeAreaView style={[s.pantalla, { paddingBottom: lugarDelTeclado }]}>
       <View style={s.fija}>
         <View style={s.fila}>
           {/* «cero» no cambia nada de la pantalla: así no cuenta ningún dibujo. */}

@@ -52,7 +52,7 @@ const MOMENTOS = [
   ["al-cambiar", "antes de enviar", "Validando en cada cambio"],
 ];
 const dibujos = (m) =>
-  m === undefined
+  m === undefined || m.medido === false
     ? "sin medir"
     : `${veces(m.dibujosPorTecla.formulario)} + ${veces(m.dibujosPorTecla.elCampo)} + ${veces(m.dibujosPorTecla.losOtrosNueve)}`;
 
@@ -162,7 +162,7 @@ for (const [marca, nombre, medido] of telefonos) {
   const letraPorLetra = medido.alEscribir.filter((m) => m.comoSeEscribe === "letra por letra");
   seccion(
     `${marca}-dibujos`,
-    `Dibujos por tecla en el ${nombre} (${medido.donde.replace(/^(Simulador|Emulador) de /, "")}; formulario + el campo + los otros nueve)`,
+    `Dibujos por tecla en el ${nombre} (${medido.donde.replace(/^(Simulador|Emulador) de /, "").replace(" (", ", ").replace(")", "")}; formulario + el campo + los otros nueve)`,
     tabla(
       ["Versión", ...MOMENTOS.map((m) => m[2])],
       Object.keys(NOMBRES)
@@ -177,9 +177,54 @@ for (const [marca, nombre, medido] of telefonos) {
         ]),
     ),
   );
+  // Con más programas esperando procesador que núcleos rápidos, la máquina estaba cargada: esa cifra lleva su marca.
+  const limite =
+    medido.cargaDeLaMaquina?.nucleosRapidos ??
+    medido.cargaDeLaMaquina?.nucleos ??
+    Number.POSITIVE_INFINITY;
+  const cargada = (m) => typeof m.cargaDeLaMaquina === "number" && m.cargaDeLaMaquina > limite;
+  const medidos = medido.alEscribir.filter((m) => m.medido !== false);
+  /** La nota del título de una tabla, si alguna de sus cifras se midió con la computadora cargada. */
+  const conMarca = (casos) =>
+    casos.some((m) => m.medido !== false && cargada(m))
+      ? ". Con «*», lo medido con la computadora cargada"
+      : "";
+  const ms = (m, cual) =>
+    m === undefined || m.medido === false
+      ? "sin medir"
+      : `${numero(m.milisegundosPorTecla[cual].mediana, 2)} (${numero(m.milisegundosPorTecla[cual].p95, 2)})${cargada(m) ? " *" : ""}`;
+  // Los casos de los que el informe da milisegundos: los que no llevan trabajo de más por tecla.
+  const deTiempos = medidos.filter(
+    (m) => m.cargaMs === 0 && typeof m.cargaDeLaMaquina === "number",
+  );
+  if (deTiempos.length > 0) {
+    const cargas = deTiempos.map((m) => m.cargaDeLaMaquina);
+    seccion(
+      `${marca}-carga-de-la-maquina`,
+      `Carga de la computadora mientras se medían los milisegundos por tecla en el ${nombre}`,
+      tabla(
+        [
+          "La más baja",
+          "La más alta",
+          "Núcleos rápidos de la computadora",
+          "Casos medidos",
+          "Casos con la computadora cargada (llevan «*»)",
+        ],
+        [
+          [
+            numero(Math.min(...cargas), 1),
+            numero(Math.max(...cargas), 1),
+            String(limite),
+            String(deTiempos.length),
+            String(deTiempos.filter(cargada).length),
+          ],
+        ],
+      ),
+    );
+  }
   seccion(
     `${marca}-milisegundos-por-momento`,
-    `Milisegundos por tecla en el ${nombre}, letra por letra, con el campo controlado: mediana (p95)`,
+    `Milisegundos por tecla en el ${nombre}, letra por letra, con el campo controlado: mediana (p95)${conMarca(letraPorLetra)}`,
     tabla(
       ["Versión", ...MOMENTOS.map((m) => m[2])],
       Object.keys(NOMBRES)
@@ -190,9 +235,7 @@ for (const [marca, nombre, medido] of telefonos) {
             const m = letraPorLetra.find(
               (x) => x.variante === v && x.validar === validar && x.momento === momento,
             );
-            return m === undefined || m.medido === false
-              ? "sin medir"
-              : `${numero(m.milisegundosPorTecla.hastaDibujar.mediana, 2)} (${numero(m.milisegundosPorTecla.hastaDibujar.p95, 2)})`;
+            return ms(m, "hastaDibujar");
           }),
         ]),
     ),
@@ -203,13 +246,11 @@ for (const [marca, nombre, medido] of telefonos) {
   const carga = Math.max(...deCorrido.map((m) => m.cargaMs));
   const caso = (v, campo, cargaMs) =>
     deCorrido.find((m) => m.variante === v && m.campo === campo && m.cargaMs === cargaMs);
-  const ms = (m, cual) =>
-    m === undefined || m.medido === false
-      ? "sin medir"
-      : `${numero(m.milisegundosPorTecla[cual].mediana, 2)} (${numero(m.milisegundosPorTecla[cual].p95, 2)})`;
+  const sinCarga = deCorrido.filter((m) => m.cargaMs === 0);
+  const conLaCarga = deCorrido.filter((m) => m.cargaMs === carga);
   seccion(
     `${marca}-milisegundos`,
-    `Milisegundos por tecla en el ${nombre}, escribiendo de corrido y sin carga: mediana (p95)`,
+    `Milisegundos por tecla en el ${nombre}, escribiendo de corrido y sin carga: mediana (p95)${conMarca(sinCarga)}`,
     tabla(
       ["Versión", "Controlado", "No controlado"],
       versiones.map((v) => [
@@ -219,13 +260,16 @@ for (const [marca, nombre, medido] of telefonos) {
       ]),
     ),
   );
+  // La espera dice si JavaScript se atrasó de verdad: sin atraso, es la misma que sin carga.
+  // Los dibujos son los que había al leer lo medido: con JavaScript atrasado, alguno llega después.
+  const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   const conCarga = (m) =>
     m === undefined || m.medido === false
       ? "sin medir"
-      : `${m.llegoCompleto ? "Llegó entero" : `NO llegó entero: «${m.escrito}»`}; ${m.cambiosQueRecibioJavaScript} cambios, ${m.dibujos.elCampo} dibujos del campo`;
+      : `${m.llegoCompleto ? "Llegó entero" : `NO llegó entero: «${m.escrito}»`}; ${cuantos(m.cambiosQueRecibioJavaScript, "cambio", "cambios")}, ${cuantos(m.dibujos.elCampo, "dibujo", "dibujos")} del campo; espera de ${numero(m.milisegundosPorTecla.desdeElEvento.mediana)} ms${cargada(m) ? " *" : ""}`;
   seccion(
     `${marca}-carga`,
-    `Con ${carga} ms de trabajo de más por tecla en el ${nombre}, al escribir ${deCorrido[0]?.letras ?? "?"} letras de corrido`,
+    `Con ${carga} ms de trabajo de más por tecla en el ${nombre}, al escribir ${deCorrido[0]?.letras ?? "?"} letras de corrido. La espera es la mediana de lo que esperó cada tecla antes de llegar a JavaScript${conMarca(conLaCarga)}`,
     tabla(
       ["Versión", "Controlado", "No controlado"],
       versiones.map((v) => [
@@ -237,7 +281,7 @@ for (const [marca, nombre, medido] of telefonos) {
   );
   seccion(
     `${marca}-espera`,
-    `Espera de la tecla antes de llegar a JavaScript en el ${nombre}, sin carga: mediana (p95) en milisegundos`,
+    `Espera de la tecla antes de llegar a JavaScript en el ${nombre}, sin carga: mediana (p95) en milisegundos${conMarca(sinCarga)}`,
     tabla(
       ["Versión", "Controlado", "No controlado"],
       versiones.map((v) => [
@@ -255,6 +299,78 @@ for (const [marca, nombre, medido] of telefonos) {
       Object.entries(medido.funciona).map(([v, r]) => [NOMBRES[v], r.funciona ? "sí" : "NO"]),
     ),
   );
+}
+
+// El ritmo de Maestro: cuánto tarda en escribir de corrido, sin carga. De ahí sale
+// cuánta carga hace falta para que JavaScript se atrase.
+{
+  const filas = [];
+  for (const [, nombre, medido] of telefonos) {
+    if (medido === null) continue;
+    const casos = medido.alEscribir.filter(
+      (m) =>
+        m.medido !== false &&
+        m.comoSeEscribe === "todo de corrido" &&
+        m.cargaMs === 0 &&
+        typeof m.segundosQueTardoMaestroEnEscribir === "number",
+    );
+    const donde = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+    if (casos.length === 0) {
+      filas.push([donde, "sin medir", "sin medir", "sin medir"]);
+      continue;
+    }
+    const orden = casos.map((m) => m.segundosQueTardoMaestroEnEscribir).sort((a, b) => a - b);
+    const mediana = orden[Math.ceil(orden.length / 2) - 1];
+    const letras = casos[0].letras;
+    filas.push([
+      donde,
+      String(letras),
+      numero(mediana, 1),
+      numero((mediana * 1000) / letras),
+    ]);
+  }
+  if (filas.length > 0) {
+    seccion(
+      "telefonos-ritmo",
+      "Cuánto tarda Maestro en escribir de corrido, sin carga: la mediana de los casos",
+      tabla(["Dónde", "Letras", "Segundos en escribirlas", "Milisegundos por letra"], filas),
+    );
+  }
+}
+
+// Cuántas veces tarda una versión lo que tarda otra: el cociente de sus medianas.
+{
+  const filas = [];
+  for (const [, nombre, medido] of telefonos) {
+    if (medido === null) continue;
+    const mediana = (v, [validar, momento]) => {
+      const m = medido.alEscribir.find(
+        (x) =>
+          x.comoSeEscribe === "letra por letra" &&
+          x.variante === v &&
+          x.validar === validar &&
+          x.momento === momento,
+      );
+      return m === undefined || m.medido === false
+        ? null
+        : m.milisegundosPorTecla.hastaDibujar.mediana;
+    };
+    filas.push([
+      nombre.charAt(0).toUpperCase() + nombre.slice(1),
+      ...MOMENTOS.map((momento) => {
+        const entero = mediana("tanstack", momento);
+        const rhf = mediana("rhf", momento);
+        return entero === null || rhf === null || rhf === 0 ? "sin medir" : numero(entero / rhf, 1);
+      }),
+    ]);
+  }
+  if (filas.length > 0) {
+    seccion(
+      "telefonos-veces",
+      "TanStack Form con el esquema entero frente a React Hook Form: cuántas veces tarda, según las medianas de las dos tablas de arriba",
+      tabla(["Dónde", ...MOMENTOS.map((m) => m[2])], filas),
+    );
+  }
 }
 
 if (process.argv.includes("--escribir")) {
