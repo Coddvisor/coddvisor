@@ -132,8 +132,8 @@ datos corriendo en Docker, en GitHub, en cada solicitud que los toca:
   se borra;
 - con el reloj del teléfono adelantado un día, después de una vez con red
   «Hoy» sigue siendo el día del local, también sin red;
-- todo pasa en un emulador de Android en GitHub, y en el simulador de iPhone
-  del trabajo de macOS.
+- todo pasa en un emulador de Android en GitHub, y en un simulador de iPhone en
+  una Mac del equipo («La app arranca», decisión 8).
 
 ## Dudas
 
