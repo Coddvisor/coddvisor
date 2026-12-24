@@ -6,7 +6,7 @@
 // La prueba retiene una lectura hasta soltarla: así mira la pantalla en ese
 // momento sin depender de lo rápida que sea la máquina.
 import { texto } from "@coddvisor/textos";
-import type { Locator, Page, Route } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 
 /**
  * Retiene las lecturas (GET) cuya dirección calza con `patron` hasta
@@ -30,6 +30,17 @@ export async function retenerLaLectura(page: Page, patron: RegExp) {
     await ruta.fallback();
   });
   return { llego, soltar };
+}
+
+/**
+ * Espera la página entera. Que se vea su título no lo dice: el de la portada
+ * sale antes de que llegue nada (EX-20). Está entera cuando ya no dice que está
+ * cargando y la barra de abajo no guarda sitio para lo que depende de la cuenta.
+ */
+export async function yaCargo(page: Page) {
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(page.getByText(texto("talento.cargando"), { exact: true })).toHaveCount(0);
+  await expect(page.locator("[data-barra-de-abajo] > span[aria-hidden]")).toHaveCount(0);
 }
 
 /**

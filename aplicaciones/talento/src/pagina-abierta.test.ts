@@ -84,6 +84,41 @@ describe("RF-TAL-19: el título y el foco de cada página", () => {
     expect(d.enfocados).toEqual(["Ayudante de panadería"]);
   });
 
+  it("RF-TAL-19, EX-20: una página que todavía espera saber quién mira se nombra, y toma el foco, cuando muestra su título", async () => {
+    const d = documento();
+    const { router, abrir } = enrutador();
+    let mostrarse = () => {};
+    let falta: Promise<void> | null = null;
+    seguirLaPagina(router, () => falta);
+    d.h1 = "Trabajo cerca de su casa";
+    abrir("/");
+    falta = new Promise((listo) => {
+      mostrarse = listo;
+    });
+    d.h1 = null;
+    abrir("/aviso/ayudante-de-panaderia-1");
+    expect(d.enfocados).toEqual([]);
+    d.h1 = "Ayudante de panadería";
+    mostrarse();
+    await vi.waitFor(() => expect(d.title).toBe("Ayudante de panadería, en Coddvisor Talento"));
+    expect(d.enfocados).toEqual(["Ayudante de panadería"]);
+  });
+
+  it("RF-TAL-19, EX-20: si la persona se fue antes de que se mostrara, la página que esperaba no nombra ni toma el foco de la otra", async () => {
+    const d = documento();
+    const { router, abrir } = enrutador();
+    let falta: Promise<void> | null = Promise.resolve();
+    seguirLaPagina(router, () => falta);
+    abrir("/aviso/ayudante-de-panaderia-1");
+    falta = null;
+    d.h1 = "Para negocios";
+    abrir("/para-negocios");
+    d.h1 = "Otro título";
+    await new Promise((r) => setTimeout(r, 20));
+    expect(d.title).toBe("Para negocios, en Coddvisor Talento");
+    expect(d.enfocados).toEqual(["Para negocios"]);
+  });
+
   it("RF-TAL-19: el inicio se llama como la marca", () => {
     const d = documento();
     const { router, abrir } = enrutador();
