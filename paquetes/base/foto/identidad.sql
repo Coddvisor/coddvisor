@@ -1986,7 +1986,7 @@ end
 $function$
 ;
 
--- Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen hasta que vencen. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
+-- Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen abiertas. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
  RETURNS boolean
@@ -2577,7 +2577,7 @@ end
 $function$
 ;
 
--- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o de medio, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041.
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o de medio, una de la app que vuelve a abrirse, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
@@ -2599,10 +2599,17 @@ begin
     if new.medio is distinct from old.medio then
       raise exception 'Una sesión no cambia de medio' using errcode = 'CV143';
     end if;
+    -- La de la app, cerrada, no vuelve a abrirse: olvidar a una persona la
+    -- cierra para siempre.
+    if old.medio = 'app' and old.estado <> 'activo' and new.estado = 'activo' then
+      raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
+    end if;
   end if;
   -- La de la app, al nacer y cada vez que cambia su fecha. Cerrarla o anotarle
-  -- el negocio no lee la regla.
-  if new.medio = 'app' and (tg_op = 'INSERT' or new.vence_en is distinct from old.vence_en) then
+  -- el negocio no lee la regla. Una fecha vacía sigue vacía, y la tabla la
+  -- rechaza: no recibe el plazo entero.
+  if new.medio = 'app' and new.vence_en is not null
+     and (tg_op = 'INSERT' or new.vence_en is distinct from old.vence_en) then
     new.vence_en := least(new.vence_en,
       pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_sesion_de_la_app')));
   end if;

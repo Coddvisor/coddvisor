@@ -121,6 +121,19 @@ describe("RF-TAL-28: la sesión dice si es de la web o de la app", () => {
     });
   });
 
+  it("RF-TAL-28: una sesión de la app cerrada no vuelve a abrirse, tampoco por Better Auth", async () => {
+    const REABRIR =
+      "update control.sesion set estado = 'activo', vence_en = now() + interval '90 days' where id = $1";
+    for (const cerrada of ["eliminado", "inactivo"]) {
+      const id = await sesion("app");
+      await db.query("update control.sesion set estado = $2 where id = $1", [id, cerrada]);
+      await enTransaccion(db, async () => {
+        await db.exec("set local role coddvisor_autenticacion");
+        assert.equal(await codigoDeError(db, REABRIR, [id]), "CV143", cerrada);
+      });
+    }
+  });
+
   it("RF-TAL-28: la que no dice su medio es de la web, y no hay otro medio ni uno vacío", async () => {
     const cuenta = await cuentaDePrueba(db);
     const id = crypto.randomUUID();
@@ -208,6 +221,26 @@ describe("RF-TAL-28: la sesión de la app dura los días de la regla, renovados 
   it("RF-TAL-28: la de 90 días justos y la más corta quedan como se pidieron", async () => {
     assert.closeTo(await dias(await sesion("app", "90 days")), 90, 0.01);
     assert.closeTo(await dias(await sesion("app", "7 days")), 7, 0.01);
+  });
+
+  it("RF-TAL-28: una sin vencimiento se rechaza, como la de la web: no recibe los 90 días", async () => {
+    const cuenta = await cuentaDePrueba(db);
+    for (const medio of ["app", "web"] as const) {
+      const id = await sesion(medio, "1 day");
+      await enTransaccion(db, async () => {
+        const otra = crypto.randomUUID();
+        assert.equal(
+          await codigoDeError(db, NUEVA, [otra, cuenta, resumen(otra), null, medio]),
+          "23502",
+          `${medio}, al nacer`,
+        );
+        assert.equal(
+          await codigoDeError(db, "update control.sesion set vence_en = null where id = $1", [id]),
+          "23502",
+          `${medio}, al cambiarla`,
+        );
+      });
+    }
   });
 
   it("RF-TAL-28: usarla la lleva otra vez a 90 días, sin un tope desde que nació", async () => {

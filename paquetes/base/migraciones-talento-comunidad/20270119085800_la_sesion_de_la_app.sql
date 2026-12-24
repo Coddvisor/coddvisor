@@ -8,8 +8,9 @@
 --
 -- Olvidar a una persona cierra siempre sus sesiones de la app. Hasta hoy, a quien
 -- es o fue integrante de un negocio no se le cerraba ninguna: su cuenta sigue,
--- porque los libros del negocio la nombran, y las de la web vencen en días. La de
--- la app dura meses, en un teléfono que puede ya no ser suyo.
+-- porque los libros del negocio la nombran. Las de la web siguen así, y vencen en
+-- días si nadie las usa. La de la app dura meses, en un teléfono que puede ya no
+-- ser suyo.
 --
 -- Va solo a la base pública: la regla es una fila de las cuentas, y
 -- identidad.olvidar_cuenta llena tablas de las cuentas (regla 6 de BD-15). En la
@@ -88,4 +89,4 @@ begin
   return true;
 end
 $$;
-comment on function identidad.olvidar_cuenta(uuid) is 'Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen hasta que vencen. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.';
+comment on function identidad.olvidar_cuenta(uuid) is 'Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen abiertas. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.';

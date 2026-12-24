@@ -13,6 +13,9 @@
 -- (regla 6 de BD-15). En la del ERP, que no la tiene, una sesión de la app no
 -- nace (CV041), y las de la web siguen como siempre.
 --
+-- Y cerrada, no vuelve a abrirse (CV143): dura tanto que la base no se fía solo
+-- del adaptador, que ya no encuentra una sesión cerrada.
+--
 -- La columna llega a las dos bases porque el adaptador de la entrada es el mismo
 -- para Talento y para el sistema.
 --
@@ -23,13 +26,15 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
+-- No reescribe la tabla. La comprobación sí lee sus filas una vez, con la tabla
+-- trabada: hoy son las sesiones de pocas personas.
 alter table control.sesion add column medio text not null default 'web'
   constraint sesion_medio_valido check (medio in ('web', 'app'));
 comment on column control.sesion.medio is 'Por dónde entró: web (el navegador; la de antes de esta columna y la que no lo dice) o app (la app del teléfono). Se dice al crearla y no cambia (CV143). La de la app no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app.';
 -- Olvidar a una persona cierra sus sesiones de la app, y las busca por aquí.
 grant select (medio) on control.sesion to coddvisor_puertas_identidad;
 
--- reemplaza: identidad.revisar_sesion_del_sistema() (20261227090000_entrar_y_usar_esperan_a_sus_negocios.sql). Mismo cuerpo; una sesión tampoco cambia de medio, y la de la app no vence después de hoy más los días de su regla.
+-- reemplaza: identidad.revisar_sesion_del_sistema() (20261227090000_entrar_y_usar_esperan_a_sus_negocios.sql). Mismo cuerpo; una sesión tampoco cambia de medio, y la de la app no vuelve a abrirse ni vence después de hoy más los días de su regla.
 create or replace function identidad.revisar_sesion_del_sistema() returns trigger
   language plpgsql
   security definer
@@ -49,10 +54,17 @@ begin
     if new.medio is distinct from old.medio then
       raise exception 'Una sesión no cambia de medio' using errcode = 'CV143';
     end if;
+    -- La de la app, cerrada, no vuelve a abrirse: olvidar a una persona la
+    -- cierra para siempre.
+    if old.medio = 'app' and old.estado <> 'activo' and new.estado = 'activo' then
+      raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
+    end if;
   end if;
   -- La de la app, al nacer y cada vez que cambia su fecha. Cerrarla o anotarle
-  -- el negocio no lee la regla.
-  if new.medio = 'app' and (tg_op = 'INSERT' or new.vence_en is distinct from old.vence_en) then
+  -- el negocio no lee la regla. Una fecha vacía sigue vacía, y la tabla la
+  -- rechaza: no recibe el plazo entero.
+  if new.medio = 'app' and new.vence_en is not null
+     and (tg_op = 'INSERT' or new.vence_en is distinct from old.vence_en) then
     new.vence_en := least(new.vence_en,
       pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_sesion_de_la_app')));
   end if;
@@ -84,4 +96,4 @@ begin
   return new;
 end
 $$;
-comment on function identidad.revisar_sesion_del_sistema() is 'Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o de medio, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041.';
+comment on function identidad.revisar_sesion_del_sistema() is 'Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o de medio, una de la app que vuelve a abrirse, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041.';
