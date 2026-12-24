@@ -25,22 +25,8 @@ env:
       id: muestra-pantalla
     timeout: 30000
 - openLink: coddvisor://muestra?pais=${PAIS}
-# El iPhone pregunta antes de abrir un enlace de la app («¿Abrir en "Coddvisor"?»),
-# en el idioma del aparato. Pregunta solo hasta que se le responde una vez. En un
-# simulador nuevo, como el de GitHub, sale en el primer flujo, y este paso la
-# responde. Después ya no sale, ni al reiniciar el simulador: el paso espera sus
-# 30 segundos y sigue. Android no pregunta, y no espera.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - extendedWaitUntil:
-          visible: "Abrir|Open"
-          timeout: 30000
-          optional: true
-      - tapOn:
-          text: "Abrir|Open"
-          optional: true
+# En el iPhone, la pregunta «¿Abrir en "Coddvisor"?» ya la dejó respondida el
+# programa que corre los flujos (herramientas/flujos-en-el-aparato.ts).
 - extendedWaitUntil:
     visible:
       id: muestra-pantalla

@@ -7,11 +7,12 @@ import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
 import {
   type Corrida,
-  corridasDeAqui,
   entornoDeMaestro,
   esLaZona,
   leerCorridas,
   ordenes,
+  permisoDelEnlace,
+  quitarLaZona,
   zonaQueQuedo,
 } from "./flujos-en-el-aparato.ts";
 
@@ -66,54 +67,65 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
     );
   });
 
-  it("RNF-PRO-08: en el iPhone, la zona es la de la Mac antes de arrancar el simulador", () => {
-    const [primero] = ordenes("ios", corridas, { app: "aplicaciones/movil", salida: "/tmp/f" });
-    assert.deepStrictEqual(primero?.zona, ["sudo", "systemsetup", "-settimezone", "America/Lima"]);
-    assert.include(primero?.maestro ?? [], "--test-suite-name");
-  });
-
-  it("RNF-PRO-08: en el iPhone, la zona que quedó se lee sin pedir la clave de la Mac", () => {
-    const [primero] = ordenes("ios", corridas, { app: "aplicaciones/movil", salida: "/tmp/f" });
-    assert.deepStrictEqual(primero?.comprobar, ["readlink", "/etc/localtime"]);
-  });
-
-  it("RNF-PRO-08: en la computadora de quien trabaja, el iPhone corre solo las corridas de su zona y no toca la Mac", () => {
-    // readlink /etc/localtime, como lo da una Mac en Lima.
-    const { corren, quedan } = corridasDeAqui(corridas, "/var/db/timezone/zoneinfo/America/Lima\n");
-    assert.deepStrictEqual(
-      corren.map((c) => c.nombre),
-      ["Perú en Lima"],
-    );
-    assert.deepStrictEqual(
-      quedan.map((c) => c.zona),
-      ["America/Santiago", "Asia/Tokyo"],
-    );
-    const pasos = ordenes("ios", corren, {
+  it("RNF-PRO-08: en el iPhone, la zona se le pone solo al simulador: corren las tres sin tocar la Mac", () => {
+    const pasos = ordenes("ios", corridas, {
       app: "aplicaciones/movil",
       salida: "/tmp/f",
-      sinCambiarLaZona: true,
+      simulador: "UDID",
     });
+    const dentro = ["xcrun", "simctl", "spawn", "UDID", "launchctl"];
     assert.deepStrictEqual(
       pasos.map((p) => p.zona),
-      [[]],
+      corridas.map((c) => [...dentro, "setenv", "TZ", c.zona]),
     );
-    assert.notInclude(JSON.stringify(pasos), "sudo");
-    // Una Mac en otra zona no corre ninguna: no hay nada que confundir con Lima.
-    assert.deepStrictEqual(
-      corridasDeAqui(corridas, "/var/db/timezone/zoneinfo/Europe/Madrid").corren,
-      [],
-    );
+    assert.deepStrictEqual(pasos[0]?.comprobar, [...dentro, "getenv", "TZ"]);
+    // Al terminar, el simulador vuelve a la zona de la Mac.
+    assert.deepStrictEqual(quitarLaZona("UDID"), [...dentro, "unsetenv", "TZ"]);
+    // Ni la clave ni la hora de la Mac: corre en la computadora de quien trabaja.
+    assert.notMatch(JSON.stringify(pasos), /sudo|systemsetup|localtime/);
   });
 
-  it("RNF-PRO-08: espera a que la Mac muestre la zona que se le puso antes de dar la corrida por mala", () => {
-    // La corrida 51212417484 de «App en iPhone»: «systemsetup» terminó y
-    // /etc/localtime todavía no había cambiado. Primero no respondió nada y
-    // después respondió la zona de la corrida anterior.
-    const lecturas = [
-      "",
-      "/var/db/timezone/zoneinfo/America/Lima\n",
-      "/var/db/timezone/zoneinfo/America/Santiago\n",
-    ];
+  it("RNF-PRO-08: en el iPhone, Maestro usa el simulador que se le dice, aunque haya otro abierto", () => {
+    const maestro = (simulador?: string) =>
+      ordenes("ios", corridas, {
+        app: "aplicaciones/movil",
+        salida: "/tmp/f",
+        ...(simulador === undefined ? {} : { simulador }),
+      })[0]?.maestro.slice(0, 4);
+    assert.deepStrictEqual(maestro("UDID"), ["maestro", "--udid", "UDID", "test"]);
+    // Sin decirle cuál, el que esté abierto.
+    assert.deepStrictEqual(maestro()?.slice(0, 2), ["maestro", "test"]);
+  });
+
+  it("RNF-PRO-08: en el iPhone, la pregunta «¿Abrir en Coddvisor?» queda respondida antes de correr", () => {
+    // El iPhone la hace la primera vez que alguien abre un enlace de la app, y
+    // tapa la pantalla. La respuesta es del esquema y la app de app.config.ts.
+    const configuracion = readFileSync(join(raiz, "aplicaciones/movil/app.config.ts"), "utf8");
+    const esquema = /scheme: "([^"]+)"/.exec(configuracion)?.[1];
+    const app = /bundleIdentifier: "([^"]+)"/.exec(configuracion)?.[1];
+    assert.isDefined(esquema);
+    assert.isDefined(app);
+    assert.deepStrictEqual(permisoDelEnlace("UDID"), [
+      "xcrun",
+      "simctl",
+      "spawn",
+      "UDID",
+      "defaults",
+      "write",
+      "com.apple.launchservices.schemeapproval",
+      `com.apple.CoreSimulator.CoreSimulatorBridge-->${esquema}`,
+      app,
+    ]);
+    const programa = readFileSync(join(raiz, "herramientas/flujos-en-el-aparato.mjs"), "utf8");
+    const permiso = programa.indexOf("correr(permisoDelEnlace(");
+    assert.isAbove(permiso, 0);
+    assert.isBelow(permiso, programa.indexOf("correr(paso.maestro"));
+  });
+
+  it("RNF-PRO-08: espera a que el aparato muestre la zona que se le puso antes de dar la corrida por mala", () => {
+    // Poner la zona puede terminar antes de que el aparato la muestre: primero
+    // no responde nada y después, la de la corrida anterior.
+    const lecturas = ["", "America/Lima\n", "America/Santiago\n"];
     let esperas = 0;
     const leida = zonaQueQuedo(
       "America/Santiago",
@@ -122,7 +134,7 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
         esperas += 1;
       },
     );
-    assert.strictEqual(leida, "/var/db/timezone/zoneinfo/America/Santiago");
+    assert.strictEqual(leida, "America/Santiago");
     assert.strictEqual(esperas, 2);
     assert.isTrue(esLaZona(leida, "America/Santiago"));
   });
@@ -134,35 +146,35 @@ describe("RNF-PRO-08: flujos-en-el-aparato", () => {
       "Asia/Tokyo",
       () => {
         lecturas += 1;
-        return "/var/db/timezone/zoneinfo/America/Lima\n";
+        return "America/Lima\n";
       },
       () => {
         esperas += 1;
       },
       5,
     );
-    assert.strictEqual(leida, "/var/db/timezone/zoneinfo/America/Lima");
+    assert.strictEqual(leida, "America/Lima");
     assert.strictEqual(lecturas, 5);
     // Espera entre una lectura y la siguiente, no después de la última.
     assert.strictEqual(esperas, 4);
     assert.isFalse(esLaZona(leida, "Asia/Tokyo"));
   });
 
-  it("RNF-PRO-08: la zona leída es la pedida entera, como la da una Mac o un Android", () => {
-    assert.isTrue(esLaZona("/var/db/timezone/zoneinfo/America/Lima\n", "America/Lima"));
+  it("RNF-PRO-08: la zona leída es la pedida entera", () => {
     assert.isTrue(esLaZona("America/Lima\n", "America/Lima"));
     assert.isFalse(esLaZona("", "America/Lima"));
-    // Una zona cuyo nombre empieza igual no es la misma.
-    assert.isFalse(esLaZona("/var/db/timezone/zoneinfo/Etc/GMT+5", "Etc/GMT"));
-    assert.isFalse(esLaZona("/var/db/timezone/zoneinfo/Antarctica/Lima", "America/Lima"));
+    // Una zona cuyo nombre empieza o termina igual no es la misma.
+    assert.isFalse(esLaZona("Etc/GMT+5", "Etc/GMT"));
+    assert.isFalse(esLaZona("Antarctica/America/Lima", "America/Lima"));
   });
 
-  it("RNF-PRO-08: el programa espera la zona antes de arrancar el simulador", () => {
+  it("RNF-PRO-08: una corrida con la zona equivocada no vale, y cada vez deja sus informes en una carpeta nueva", () => {
     const programa = readFileSync(join(raiz, "herramientas/flujos-en-el-aparato.mjs"), "utf8");
-    const espera = programa.indexOf("zonaQueQuedo(");
-    assert.isAbove(espera, -1, "el programa ya no espera a que la zona cambie");
-    assert.isBelow(espera, programa.indexOf('"simctl", "boot"'));
-    assert.notInclude(programa, ".includes(paso.corrida.zona)");
+    const revisa = programa.indexOf("!esLaZona(leida, paso.corrida.zona)");
+    assert.isAbove(revisa, 0);
+    assert.isBelow(revisa, programa.indexOf("correr(paso.maestro"));
+    // Un informe viejo no puede pasar por el de hoy, ni quedar en el repositorio.
+    assert.match(programa, /mkdtempSync\(join\(process\.env\.RUNNER_TEMP \?\? tmpdir\(\)/);
   });
 
   it("RNF-PRO-08: en el iPhone, Maestro espera más que de fábrica a su controlador", () => {

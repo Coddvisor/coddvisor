@@ -6,10 +6,10 @@
 // Promete: por cada corrida, la orden que pone la zona horaria del aparato y la
 // de Maestro, que deja su informe JUnit con el nombre de la corrida
 // (--test-suite-name) y le pasa el país a los flujos (-e PAIS=..). Asume: los
-// flujos viven en <app>/flujos. En el iPhone, el simulador toma la zona de la
-// Mac al arrancar (por confirmar en T31). Por eso, en GitHub, cada corrida le
-// cambia la zona a la Mac; en la computadora de quien trabaja no se toca: corren
-// solo las corridas de su zona, y las demás quedan para GitHub.
+// flujos viven en <app>/flujos, y el aparato ya está arrancado con la app
+// instalada. En el iPhone, la zona se le pone solo al simulador (la variable TZ,
+// que toda app lee al abrir): la Mac no cambia, y las tres corren en la
+// computadora de quien trabaja.
 
 export type Plataforma = "android" | "ios";
 
@@ -23,7 +23,7 @@ export interface Corrida {
 
 export interface Paso {
   readonly corrida: Corrida;
-  /** La orden que pone la zona. Vacía cuando la zona no se toca. */
+  /** La orden que pone la zona. */
   readonly zona: readonly string[];
   /** La orden que lee la zona que quedó: la de poner la zona termina bien aunque falle. */
   readonly comprobar: readonly string[];
@@ -58,21 +58,16 @@ export function leerCorridas(texto: string): Corrida[] {
   });
 }
 
-function ordenQueLeeLaZona(plataforma: Plataforma): string[] {
-  if (plataforma === "android") return ["adb", "shell", "getprop", "persist.sys.timezone"];
-  // Sin «sudo»: /etc/localtime apunta a la zona de la Mac, como
-  // /var/db/timezone/zoneinfo/America/Lima.
-  return ["readlink", "/etc/localtime"];
+/** El simulador que esté abierto, cuando nadie dice cuál. */
+const EL_ABIERTO = "booted";
+
+function enElSimulador(simulador: string, ...orden: string[]): string[] {
+  return ["xcrun", "simctl", "spawn", simulador, ...orden];
 }
 
-/**
- * ¿Lo que respondió la orden que lee la zona es la zona pedida? Una Mac
- * responde su ruta (/var/db/timezone/zoneinfo/America/Lima) y un Android, el
- * nombre solo.
- */
+/** ¿Lo que respondió la orden que lee la zona es la zona pedida? */
 export function esLaZona(leida: string, zona: string): boolean {
-  const limpia = leida.trim();
-  return limpia === zona || limpia.endsWith(`/${zona}`);
+  return leida.trim() === zona;
 }
 
 /** Cuántas veces se lee la zona, con una espera entre una lectura y la siguiente. */
@@ -80,9 +75,9 @@ const LECTURAS_DE_LA_ZONA = 30;
 
 /**
  * La zona en la que quedó el aparato después de ponérsela, sin el salto de
- * línea. En la Mac de GitHub, «systemsetup» termina antes de que
- * /etc/localtime cambie: se vuelve a leer hasta que sea la pedida o se acaben
- * las lecturas. Devuelve la última lectura, sea o no la pedida.
+ * línea. Ponerla puede terminar antes de que el aparato la muestre: se vuelve a
+ * leer hasta que sea la pedida o se acaben las lecturas. Devuelve la última
+ * lectura, sea o no la pedida.
  */
 export function zonaQueQuedo(
   zona: string,
@@ -97,22 +92,6 @@ export function zonaQueQuedo(
     if (esLaZona(leida, zona)) break;
   }
   return leida;
-}
-
-/**
- * En la computadora de quien trabaja: las corridas de la zona de la Mac, que
- * corren sin tocarla, y las que quedan para GitHub. `zonaLeida` es lo que
- * responde la orden que lee la zona.
- */
-export function corridasDeAqui(
-  corridas: readonly Corrida[],
-  zonaLeida: string,
-): { readonly corren: Corrida[]; readonly quedan: Corrida[] } {
-  const deAqui = (corrida: Corrida) => esLaZona(zonaLeida, corrida.zona);
-  return {
-    corren: corridas.filter(deAqui),
-    quedan: corridas.filter((corrida) => !deAqui(corrida)),
-  };
 }
 
 /**
@@ -134,11 +113,26 @@ export function entornoDeMaestro(
   return { MAESTRO_DRIVER_STARTUP_TIMEOUT: ESPERA_DEL_CONTROLADOR_DEL_IPHONE };
 }
 
-function ordenDeLaZona(plataforma: Plataforma, zona: string): string[] {
-  if (plataforma === "android") {
-    return ["adb", "shell", "service", "call", "alarm", "3", "s16", zona];
-  }
-  return ["sudo", "systemsetup", "-settimezone", zona];
+/**
+ * Deja respondida la pregunta «¿Abrir en "Coddvisor"?», que el iPhone hace la
+ * primera vez que alguien abre un enlace de la app y que taparía la pantalla. Si
+ * un iOS nuevo guarda la respuesta en otro lado, la pregunta vuelve a salir y
+ * los flujos fallan: no pasa callado.
+ */
+export function permisoDelEnlace(simulador: string): string[] {
+  return enElSimulador(
+    simulador,
+    "defaults",
+    "write",
+    "com.apple.launchservices.schemeapproval",
+    "com.apple.CoreSimulator.CoreSimulatorBridge-->coddvisor",
+    "com.coddvisor.app",
+  );
+}
+
+/** Le quita la zona al simulador: vuelve a usar la de la Mac. */
+export function quitarLaZona(simulador: string): string[] {
+  return enElSimulador(simulador, "launchctl", "unsetenv", "TZ");
 }
 
 /** Las órdenes de cada corrida, en orden. */
@@ -148,17 +142,23 @@ export function ordenes(
   {
     app,
     salida,
-    sinCambiarLaZona = false,
-  }: { readonly app: string; readonly salida: string; readonly sinCambiarLaZona?: boolean },
+    simulador = EL_ABIERTO,
+  }: { readonly app: string; readonly salida: string; readonly simulador?: string },
 ): Paso[] {
+  const ios = plataforma === "ios";
   return corridas.map((corrida, i) => {
     const informe = `${salida}/${i + 1}.xml`;
     return {
       corrida,
-      zona: sinCambiarLaZona ? [] : ordenDeLaZona(plataforma, corrida.zona),
-      comprobar: ordenQueLeeLaZona(plataforma),
+      zona: ios
+        ? enElSimulador(simulador, "launchctl", "setenv", "TZ", corrida.zona)
+        : ["adb", "shell", "service", "call", "alarm", "3", "s16", corrida.zona],
+      comprobar: ios
+        ? enElSimulador(simulador, "launchctl", "getenv", "TZ")
+        : ["adb", "shell", "getprop", "persist.sys.timezone"],
       maestro: [
         "maestro",
+        ...(ios && simulador !== EL_ABIERTO ? ["--udid", simulador] : []),
         "test",
         `${app}/flujos`,
         "--format",
