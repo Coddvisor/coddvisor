@@ -109,5 +109,6 @@
   "20270117110000_lo_olvidado_no_vuelve_con_un_reintento.sql": "bed17202eb1ec3936f5c3f417e4ae0e47557961aca61f0c439664c70e78f1f8e",
   "20270117120000_quien_abre_sin_negocio.sql": "d3022411d0aaef8cf27b38393b7a21f0f2baed84993b0ee2ba6fdffc87524d71",
   "20270117130000_olvidar_repetido_no_borra_lo_nuevo.sql": "ef0b2f8fb0265ab881bb264a1430896534c1c3ea50a55a10d3034014467293b5",
-  "20270117140000_el_reporte_contado_recuerda_su_pedido.sql": "5e93a43461ffed61ca0f28d12aa7672cc718262860b02ff86692e2286d4cc8fe"
+  "20270117140000_el_reporte_contado_recuerda_su_pedido.sql": "5e93a43461ffed61ca0f28d12aa7672cc718262860b02ff86692e2286d4cc8fe",
+  "20270118090000_la_entrevista_vigente_primero.sql": "c3c984f885f782bab3e3054b5e16e31cbbd385a113a02b87fe755e9397831251"
 }
