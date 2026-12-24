@@ -12,6 +12,12 @@ número de tareas del reloj, que hoy el ensayo tiene escrito, antes de T27; y lo
 valores de Resend de T33. (Cambio del 23-dic-2026, al planear «Estrenar el segundo
 paso».)
 
+**Lo que R49 pide a esta ronda** (nota del 23-dic-2026, al planear
+`../r49-que-puede-cada-rol/`): su historial anotará también el cambio de un permiso, que
+es de un rol y no de una persona. Por eso, en T2 «a quién» puede ir vacío, y en T12, T29 y
+T39 el tipo de cambio no se cierra a los de hoy. En T38, más adelante, quien tenga el
+permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, nada cambia.
+
 ## Solicitud 1: la base y el primer administrador
 
 - [ ] T1 Lo que existe en las dos bases: el origen `panel`, sus dos columnas,

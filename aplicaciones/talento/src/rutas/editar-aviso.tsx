@@ -4,6 +4,7 @@
 import type { Aviso } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
+import { siYaNoEsta } from "../archivo-aparte.ts";
 import {
   abrirElQueYaSeCreo,
   enCamino,
@@ -44,7 +45,10 @@ async function cargar(id: string | null) {
 }
 
 /** El editor, que baja junto con los datos de su página: al abrir ya está. */
-const Editor = lazyRouteComponent(() => import("./editor-de-aviso.tsx"), "Editor");
+const Editor = lazyRouteComponent(
+  siYaNoEsta(() => import("./editor-de-aviso.tsx")),
+  "Editor",
+);
 
 export const nuevoAviso = createRoute({
   getParentRoute: () => raiz,

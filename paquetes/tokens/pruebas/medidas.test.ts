@@ -156,6 +156,13 @@ describe("EX-17: los cortes y los anchos con nombre", () => {
     );
   });
 
+  it("RF-TAL-19 (R36): la barra de abajo tiene su corte aparte, más angosto que todo teléfono con la letra normal", async () => {
+    const barra = px(await tokens(), "breakpoint.tabbar");
+    // 320 px es la pantalla más angosta que se atiende. Con la letra al doble son 160 de estos.
+    assert.isBelow(barra, 320);
+    assert.isAbove(barra, 375 / 2);
+  });
+
   it("los anchos de las páginas, de los lados y de los paneles tienen su nombre", async () => {
     const t = await tokens();
     const anchos: Record<string, number> = {
