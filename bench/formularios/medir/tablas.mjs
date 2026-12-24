@@ -302,7 +302,8 @@ for (const [marca, nombre, medido] of telefonos) {
 }
 
 // El ritmo de Maestro: cuánto tarda en escribir de corrido, sin carga. De ahí sale
-// cuánta carga hace falta para que JavaScript se atrase.
+// cuánta carga hace falta para que JavaScript se atrase. Es un tope: cuenta toda
+// la orden de escribir, con su arranque y su cierre, no solo el tiempo entre letras.
 {
   const filas = [];
   for (const [, nombre, medido] of telefonos) {
@@ -333,7 +334,10 @@ for (const [marca, nombre, medido] of telefonos) {
     seccion(
       "telefonos-ritmo",
       "Cuánto tarda Maestro en escribir de corrido, sin carga: la mediana de los casos",
-      tabla(["Dónde", "Letras", "Segundos en escribirlas", "Milisegundos por letra"], filas),
+      tabla(
+        ["Dónde", "Letras", "Segundos de toda la orden", "Milisegundos por letra, como mucho"],
+        filas,
+      ),
     );
   }
 }

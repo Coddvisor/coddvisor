@@ -13,8 +13,9 @@
 // Lo que se escribe, en qué campo, cuántas veces y cuánta es la carga está en
 // datos-de-prueba.json. La carga es una por sistema: tiene que durar más que el
 // tiempo entre dos teclas de Maestro, o JavaScript nunca se atrasa. En el
-// emulador de Android llega una tecla cada 130 ms; en el simulador de iPhone,
-// mucho más seguidas.
+// emulador de Android llega una tecla cada 130 ms como mucho, y con 100 ms de
+// carga JavaScript no se atrasaba. En el simulador de iPhone llegan mucho más
+// seguidas.
 //
 // Escribe ../resultados/formularios-iphone.json o formularios-android.json.
 //
@@ -66,7 +67,9 @@ const CON_VALOR = ["aparato", "solo", "versiones", "partes", "esperar-calma"];
 const SIN_VALOR = ["releer"];
 for (const argumento of process.argv.slice(3)) {
   const [nombre, valor] = argumento.startsWith("--") ? argumento.slice(2).split("=") : [];
-  const vale = valor === undefined ? SIN_VALOR.includes(nombre) : CON_VALOR.includes(nombre);
+  // Una opción con «=» y sin valor tampoco vale: «--esperar-calma=» no esperaría.
+  const vale =
+    valor === undefined ? SIN_VALOR.includes(nombre) : valor !== "" && CON_VALOR.includes(nombre);
   if (!vale) {
     console.error(
       `No se entiende «${argumento}». Las opciones son ${CON_VALOR.map((o) => `--${o}=…`).join(", ")} y ${SIN_VALOR.map((o) => `--${o}`).join(", ")}.`,

@@ -368,20 +368,23 @@ da abasto. Y revisa que lo escrito llegue entero. La carga es de mentira: ocupa
 a JavaScript, no al aparato.
 
 La carga tiene que durar más que el tiempo entre dos teclas, o JavaScript nunca
-se atrasa. Ese tiempo depende de cómo escribe Maestro en cada aparato:
+se atrasa. Ese tiempo depende de cómo escribe Maestro en cada aparato. La
+tabla da un tope: lo que tardó toda la orden de escribir, repartido entre las
+letras. El tiempo entre dos letras es menor.
 
 <!-- tabla:telefonos-ritmo -->
 **Cuánto tarda Maestro en escribir de corrido, sin carga: la mediana de los casos**
 
-| Dónde | Letras | Segundos en escribirlas | Milisegundos por letra |
+| Dónde | Letras | Segundos de toda la orden | Milisegundos por letra, como mucho |
 |---|---|---|---|
 | Simulador de iPhone | 40 | 2.4 | 60 |
 | Emulador de Android | 40 | 5.4 | 134 |
 <!-- fin:telefonos-ritmo -->
 
-En el emulador de Android, con 100 ms de carga, JavaScript atiende cada tecla
-antes de que llegue la siguiente. Por eso ahí la carga es de 400 ms. En el
-simulador de iPhone las letras llegan mucho más seguidas, y alcanzan 100 ms.
+En el emulador de Android se probó primero con 100 ms de carga. JavaScript no
+se atrasó: cada tecla esperó lo mismo que sin carga. Por eso ahí la carga es
+de 400 ms. En el simulador de iPhone las letras llegan mucho más seguidas, y
+alcanzan 100 ms.
 
 La espera de cada celda dice cuánto se atrasó JavaScript: es la mediana de lo
 que esperó cada tecla antes de que JavaScript la atendiera. Los dibujos son los
@@ -545,6 +548,15 @@ que 4.
 Una medición anterior del iPhone, de las 20:08, se descartó. Se hizo con la
 Mac cargada y sin anotar la carga de cada caso. Sus datos quedaron en la
 historia de la rama.
+
+Lo demás que se descartó no está en el repositorio:
+
+- las primeras tandas que se repitieron;
+- la prueba de Android con 100 ms de carga;
+- la carga de la Mac durante la medición de las 20:08.
+
+Lo que este informe dice de ellas no se puede comprobar con los datos de al
+lado.
 
 Con 20 o 40 teclas por caso, las diferencias de décimas entre versiones no
 dicen nada. Lo que salió igual en el navegador, en el simulador de iPhone y en

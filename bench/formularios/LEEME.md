@@ -160,10 +160,11 @@ intentos.
 Los casos con carga le suman a cada tecla un trabajo de mentira, para ver si el
 campo pierde letras cuando JavaScript se atrasa. Ese trabajo tiene que durar
 más que el tiempo entre dos teclas de Maestro, o JavaScript nunca se atrasa.
-En el emulador de Android, Maestro manda una letra cada 130 ms, y hacen falta
-400 ms. En el simulador de iPhone las manda mucho más seguidas, y alcanzan
-100. Está en `medir/datos-de-prueba.json`. Como el número va dentro de la app,
-cambiarlo pide compilar otra vez.
+En el emulador de Android, Maestro manda una letra cada 130 ms como mucho. Con
+100 ms de carga JavaScript no se atrasó, y hacen falta 400. En el simulador de
+iPhone las manda mucho más seguidas, y alcanzan 100. Está en
+`medir/datos-de-prueba.json`. Como el número va dentro de la app, cambiarlo
+pide compilar otra vez.
 
 ### Si la computadora estaba ocupada
 
