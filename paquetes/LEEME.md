@@ -14,6 +14,7 @@ Se escribe una vez y lo usan la app, la web y a veces el servidor.
 | `ui-movil/`       | Los componentes de la app                                                     | F4   |
 | `ui-web/`         | Los componentes de la web                                                     | F5   |
 | `cliente-web/`    | Lo que las webs piden al servidor: `pedir`, `operar` y el viaje a Google      | F5   |
+| `correo/`         | Mandar un correo: el puerto, Resend, el apagado y uno falso para las pruebas  | F2   |
 | `paises/pe/`      | Lo propio del Perú como datos: SUNAT, ubigeo, formatos                        | F1   |
 
 Hoy existen `nucleo/`, con el Dinero exacto, y `base/`, con el núcleo de la
@@ -28,7 +29,9 @@ textos de Talento) y la de las pruebas (`@coddvisor/textos/pruebas`, con
 Chile, que no llega al producto). `cliente-web/` salió de Talento con «Entrar con
 Google», para que las dos webs pidan igual: cada web le pasa con qué claves de
 texto se dicen sus errores y a qué entrada vuelve Google, porque un paquete no
-usa un módulo ni conoce las rutas de una aplicación. Los componentes de `ui-web/` se ven en Storybook
+usa un módulo ni conoce las rutas de una aplicación. `correo/` nació con «Entrar
+con el correo y un código» (R47 de Talento) y lo usa todo el que manda un correo:
+no sabe de quién es ni qué dice. Los componentes de `ui-web/` se ven en Storybook
 (`pnpm --dir paquetes/ui-web historias`), y sus pruebas en el navegador
 (`pnpm --filter @coddvisor/ui-web e2e`) abren esas historias en Chromium: el
 teclado, lo que mide cada cosa, «reducir movimiento» y axe, de noche y de día. Un paquete pide cada herramienta con `catalog:` (la versión está en `pnpm-workspace.yaml`)
