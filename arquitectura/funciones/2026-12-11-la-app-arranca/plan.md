@@ -26,6 +26,14 @@ decisión 8:
 - **S5, la LEEME:** `aplicaciones/LEEME.md`, que cuenta como código y por eso
   no va con el flujo (decisión 1).
 
+El 23-dic-2026 la decisión 8 volvió a cambiar: el iPhone se prueba en la
+computadora de quien trabaja. Se suman dos solicitudes:
+
+- **S7, el botón:** el flujo de iPhone deja de arrancar solo, sin tocar
+  `aplicaciones/`, `paquetes/` ni `modulos/`. Va con este cambio del plan.
+- **S8, las tres corridas en una Mac:** el programa, los flujos y la LEEME de
+  `aplicaciones/`, y con ellos T31.
+
 Desde el 23-dic-2026 se suma una más, por la decisión 13:
 
 - **S6, las versiones nuevas de Expo:** el archivo de Dependabot, sus pruebas
@@ -57,6 +65,8 @@ Desde el 23-dic-2026 se suma una más, por la decisión 13:
 | S6 | `.github/dependabot.yml` | El grupo de Expo junta todos sus paquetes en una solicitud, y Dependabot deja de ofrecer otra línea de Expo, de React Native y de React (decisión 13) | EX-19 |
 | S6 | `herramientas/` | El lector del archivo de Dependabot y del catálogo; la prueba del grupo y de las reglas; y la prueba de que el catálogo es lo que pide el Expo instalado | EX-19 |
 | S6 | `herramientas/LEEME.md` y `pnpm-workspace.yaml` | La guía y el comentario del catálogo dicen cómo llegan las versiones nuevas | — |
+| S7 | `.github/workflows/app-iphone.yml` y `herramientas/app-en-github.test.ts` | El flujo de iPhone arranca únicamente con el botón (decisión 8, cambio del 23-dic-2026) | RNF-PRO-08 |
+| S8 | `herramientas/flujos-en-el-aparato.ts` y `.mjs`, `aplicaciones/movil/flujos/`, `aplicaciones/LEEME.md` y `herramientas/LEEME.md` | Las tres corridas en un simulador de iPhone de una Mac, con la zona puesta solo al simulador | EX-19, PL-04, RNF-PRO-08 |
 
 **Lo que deja listo para las otras dos funciones:**
 
@@ -140,7 +150,7 @@ Desde el 23-dic-2026 se suma una más, por la decisión 13:
   versión de Android; y llevar la base de zonas horarias dentro de la app, que
   pesa (EX-20).
 - Se rompe si: el Hermes de iOS no sabe partir una fecha por zona (por
-  confirmar). Lo detecta el trabajo de iPhone.
+  confirmar). Lo detectan las corridas del iPhone.
 
 **5. React y Expo 58, con la espera de 7 días.**
 - Se decidió: React 19.3.1, el que ya tiene el catálogo, para la web y la app.
@@ -204,36 +214,28 @@ Desde el 23-dic-2026 se suma una más, por la decisión 13:
 - Se rompe si: GitHub cambia la imagen o el emulador falla sin que cambie el
   código. La huella incluye la imagen, y existe la pausa.
 
-**8. El iPhone en macOS, a pedido y en las solicitudes de la app.**
-- Se decidió: un flujo de GitHub en macOS que arranca de tres formas: a mano;
-  cuando una solicitud cambia `arquitectura/requerimientos/olas.json`, que es
-  como se cierra una ola; y cuando una solicitud cambia la carpeta de la app
-  (`aplicaciones/movil/`), sus versiones (`pnpm-lock.yaml`), el propio flujo o
-  el programa que corre los flujos en el aparato (cambio del 22-dic-2026). Las
-  versiones van aparte porque la app las pide todas al catálogo: subir Expo no
-  toca su carpeta. Con ellas, corre en cada solicitud que cambia una
-  dependencia, sea o no de la app. Su resultado queda a la vista en esa
-  solicitud, y quien aprueba el cierre de una ola revisa que pasó. Compila
-  para el simulador, que no pide firma (por confirmar), y corre los mismos
-  tres flujos. No es una revisión obligatoria: ninguna solicitud espera por
-  él.
-- Se descartó: hacerla obligatoria con un filtro de rutas, que deja esperando
-  a las demás solicitudes; dejarla solo a pedido, como estuvo hasta el
-  22-dic-2026, porque una sesión no lanza flujos de GitHub y cada corrida
-  esperaba a una persona (así quedaron sin probar T14 y T31); dejar que las
-  sesiones lancen flujos, que abre también los que llegan a la base real;
-  dejar fuera las versiones, porque así entró Expo 59 el 22-dic-2026, con la
-  solicitud 627, sin pasar por un iPhone; y arrancarla con la huella de Turbo,
-  como en Android, que la correría por todo lo que la app usa, también en casi
-  cada solicitud de Talento, que cambia los textos, y obliga a tocar
-  `cimientos.yml`, donde vive la revisión obligatoria.
-- Se rompe si: una diferencia que solo pasa en iOS entra por otro paquete que
-  la app usa (los textos, el núcleo), que no arranca el flujo. Queda para
-  quien aprueba el cierre de la ola, o para quien lance el flujo a mano en esa
-  solicitud. También si nace otra carpeta que es solo del teléfono
-  (`paquetes/ui-movil`, o la app de Talento, en R16) y nadie suma su ruta: la
-  suma una solicitud sin código, después de la que trae la carpeta, porque el
-  candado no junta el flujo con código y la prueba exige que la ruta exista.
+**8. El iPhone se prueba en la computadora de quien trabaja.**
+- Se decidió (cambio del 23-dic-2026): los flujos corren en un simulador de
+  iPhone en una Mac del equipo, con el mismo programa y las mismas tres
+  corridas que en Android. Los corre quien cambia la carpeta de la app, su
+  versión de Expo o la forma de correr los flujos, y quien cierra una ola; el
+  resultado va en «Cómo se comprobó» de su solicitud. Cuando es Dependabot
+  quien sube Expo, los corre una sesión en una Mac antes de que se una: así
+  entró Expo 59 el 22-dic-2026, sin pasar por un iPhone. El programa le pone la
+  zona solo al simulador: no toca la hora de la Mac ni pide su clave. El flujo
+  de GitHub en macOS queda con un botón, para quien no tenga una Mac: nunca
+  arranca solo y nada lo espera.
+- Se descartó: que arranque solo en las solicitudes de la app, como estuvo
+  desde el 22-dic-2026. GitHub muchas veces no tiene una máquina que darle:
+  de los cuatro intentos en la solicitud 664, tres se cortaron en la cola, a
+  los 16 a 20 minutos, y el otro tardó 43. Lo único que falló en ese fue de la
+  propia máquina: Maestro no alcanzó a arrancar. Y borrarlo del todo, que deja
+  sin iPhone a quien no tiene una Mac.
+- Se rompe si: alguien cambia la app, no corre los flujos en un iPhone y no lo
+  dice: ninguna máquina lo frena. Lo ve quien aprueba, porque falta en «Cómo
+  se comprobó», y a más tardar quien cierra la ola. También si el equipo
+  crece y casi nadie tiene una Mac: entonces se vuelve a mirar una máquina
+  propia o contratada.
 
 **9. Maestro no es obligatorio.**
 - Se decidió: Maestro, Java y Android pasan a «recomendados» desde que existe
@@ -365,11 +367,12 @@ porque el informe lo contaría como probado en la ola 1.
 | 13 | Maestro: la muestra abre | EX-19 | Abre en Android y en iPhone |
 | 14 | Maestro: los formatos, con el Perú, con Chile y con el Perú en otra zona | EX-19, PL-04 | Lima, otra zona y Chile, en Android y en iPhone |
 | 15 | La versión para las tiendas no tiene la muestra, Chile ni Talento | EX-19 | La muestra no llega a una dueña |
-| 16 | El flujo de iPhone: su bloque «on:» entero, letra por letra, para que no arranque con nada más; que cada ruta que lo arranca exista; y que el programa que corre, con todo lo que lee, esté entre ellas | RNF-PRO-08 | El iPhone arranca solo |
+| 16 | El flujo de iPhone: su bloque «on:» entero, letra por letra, para que arranque únicamente con el botón (cambio del 23-dic-2026) | RNF-PRO-08 | El iPhone de GitHub no arranca solo |
 | 17 | El catálogo de la app contra el Expo instalado: cada paquete que Expo nombra está en la versión que pide; y los paquetes de React Native y de React llevan su misma menor. Falla con React Native de otra línea, con un paquete en otra versión menor y con el catálogo que quedó en `main` el 22-dic-2026 | EX-19 | Una subida a medias sale en rojo |
 | 18 | Los grupos de Dependabot: cada paquete del catálogo cabe en un solo grupo, y el de Expo junta todos los suyos. Falla con el archivo del 22-dic-2026, que dejaba once fuera | EX-19 | Lo de la app llega en una sola solicitud |
 | 19 | Las reglas de «ignore»: frenan otra línea de Expo, de React Native y de React, y ninguna frena sus arreglos. Falla sin cada regla, con una regla sin tipos y con una que nombra versiones. Lo que Expo pide en una versión exacta y no es de la línea se frena entero | EX-19 | Solo llegan versiones de la línea en uso |
 | 20 | El lector del archivo de Dependabot y del catálogo: acepta comentarios y comillas, y falla ante lo que no sabe leer, diciendo el renglón. También ante una clave que no conoce y ante un espacio que no es el común | EX-19 | Las tres pruebas anteriores no pasan por error |
+| 21 | Las órdenes de las tres corridas en el iPhone: la zona, solo en el simulador; sin la clave ni la hora de la Mac; y la pregunta del enlace, respondida antes | RNF-PRO-08 | El iPhone se prueba en una Mac |
 
 ## Riesgos
 
@@ -378,9 +381,8 @@ porque el informe lo contaría como probado en la ola 1.
   puede estar vieja para Chile: las pruebas de Chile evitan las semanas del
   cambio de hora.
 - **Hermes distinto en Android y en iOS.** `Intl` queda solo para la hora del
-  local. iOS corre a pedido y en las solicitudes que cambian la carpeta de la
-  app o sus versiones (decisión 8): lo que se escape por otro paquete que la
-  app usa queda para el cierre de la ola.
+  local. El iPhone lo prueba en una Mac quien cambia la app (decisión 8): lo que
+  se escape por otro paquete que la app usa queda para el cierre de la ola.
 - **`Intl` con un texto en vez de un número.** No pasa: el importe nunca pasa
   por `Intl` (decisión 3). La prueba 3 avisa si cambia lo que muestra la web.
 - **Mover el formateador rompe Talento.** Talento conserva los nombres de sus
@@ -389,8 +391,8 @@ porque el informe lo contaría como probado en la ola 1.
 - **Las solicitudes esperan más.** Sin cambios en la app, unos 2 minutos más,
   por la instalación y la búsqueda de la huella. Con cambios solo de
   JavaScript, unos 8 a 12 minutos; si cambia lo nativo, 20 a 30 (por
-  confirmar). El iPhone no hace esperar a ninguna: no es una revisión
-  obligatoria (decisión 8).
+  confirmar). El iPhone no hace esperar a ninguna: se prueba en la
+  computadora de quien trabaja (decisión 8).
 - **Expo con los paquetes del monorepo.** Los paquetes importan archivos `.ts`
   con su extensión y JSON con su tipo, y TypeScript 7 tiene que aceptar la
   configuración de Expo (por confirmar). La primera tarea de S3 lo prueba.
@@ -435,7 +437,7 @@ porque el informe lo contaría como probado en la ola 1.
 - **`/revision-adversaria`:** sí. En S1, porque cambia una revisión obligatoria
   y en qué resultados confía el informe. En S2, porque toca dinero. En S4 y
   S5, no: no cambian una revisión obligatoria ni los resultados en que confía
-  el informe. Las revisa `revisor-reglas-del-proyecto`. En S6, tampoco: no
+  el informe. Las revisa `revisor-reglas-del-proyecto`, igual que a S7 y S8. En S6, tampoco: no
   toca código de producto ni datos. Sí cambia cómo leen las pruebas de
   Dependabot que ya había, sin cambiar lo que comprueban, y suma un lector y
   pruebas que frenan una solicitud. Por eso `revisor-reglas-del-proyecto` la
