@@ -46,7 +46,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("EX-20: lo que está en camino", () => {
+describe("EX-20, RF-TAL-07: lo que está en camino", () => {
   it("EX-20: no dice nada hasta que llega, y después lo que llegó; lo ya leído es lo que es", async () => {
     let llegar = (_: string) => {};
     const e = enCamino(
@@ -66,7 +66,7 @@ describe("EX-20: lo que está en camino", () => {
   });
 });
 
-describe("EX-20: la portada no espera la cuenta", () => {
+describe("EX-20, RF-TAL-07: la portada no espera la cuenta", () => {
   it("EX-20, RF-TAL-19: el inicio termina de cargar con la cuenta en camino, y mientras tanto no se sabe quién mira", async () => {
     const s = servidor();
     const r = enrutadorEn("/");

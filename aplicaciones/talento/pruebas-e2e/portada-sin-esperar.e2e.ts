@@ -264,7 +264,7 @@ test("RF-TAL-19: si la lista falla al pintarse, lo dice bajo la portada, y la p�
   await expect(titular(page)).toHaveText(texto("talento.inicio.titulo"));
 });
 
-test("EX-20: en la computadora, el logotipo guarda su sitio mientras llega: el menú no se corre", async ({
+test("EX-20, RF-TAL-19: en la computadora, el logotipo guarda su sitio mientras llega: el menú no se corre", async ({
   page,
 }) => {
   await page.setViewportSize(COMPUTADORA);
@@ -324,7 +324,7 @@ async function bajar(page: Page, cuanto: number) {
   await expect.poll(() => desplazada(page)).toBe(cuanto);
 }
 
-test("EX-20, EX-22: si la persona baja mientras la lista carga, la página no vuelve arriba sola al llegar, y con «Atrás» sigue ahí", async ({
+test("EX-20, EX-22, RF-TAL-07: si la persona baja mientras la lista carga, la página no vuelve arriba sola al llegar, y con «Atrás» sigue ahí", async ({
   page,
 }) => {
   await page.setViewportSize(TELEFONO_BAJO);
@@ -349,7 +349,7 @@ test("EX-20, EX-22: si la persona baja mientras la lista carga, la página no vu
   await expect.poll(() => desplazada(page)).toBe(120);
 });
 
-test("EX-22: quien toca «Avisos» y vuelve con «Atrás» antes de que llegue la lista sigue donde estaba", async ({
+test("EX-22, RF-TAL-07: quien toca «Avisos» y vuelve con «Atrás» antes de que llegue la lista sigue donde estaba", async ({
   page,
 }) => {
   await page.setViewportSize(TELEFONO_BAJO);
@@ -366,7 +366,7 @@ test("EX-22: quien toca «Avisos» y vuelve con «Atrás» antes de que llegue l
   await expect.poll(() => desplazada(page)).toBe(200);
 });
 
-test("EX-20, EX-22: al recargar estando abajo, con la lista en camino, la página vuelve a donde estaba", async ({
+test("EX-20, EX-22, RF-TAL-07: al recargar estando abajo, con la lista en camino, la página vuelve a donde estaba", async ({
   page,
 }) => {
   await page.setViewportSize(TELEFONO_BAJO);
