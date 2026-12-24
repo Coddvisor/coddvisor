@@ -1,23 +1,26 @@
--- La forma de la app de códigos (RF-NEG-15; «Estrenar el segundo paso», T1 a T3).
+-- La forma de la app de códigos (RF-NEG-15; «Estrenar el segundo paso», T1 a T9).
 --
 -- Una app recién anotada todavía no da accesos: espera. Desde aquí cada app dice
 -- cuándo dio su primer código, desde cuándo vale para dar accesos, hasta cuándo
 -- se avisa y, si se quitó, cuándo y por dónde. Su situación no se guarda: se
--- deduce de estas fechas (identidad.app_de, en la migración que sigue).
+-- deduce de estas fechas (identidad.app_de, más abajo).
 --
 -- La fecha prometida se guarda una vez y no se mueve: cambiar las 48 horas no
 -- atrasa a quien ya esperaba. Vacía en quien todavía no da accesos: su espera
--- empieza el día que pueda darlos.
+-- empieza la primera vez que da un código o mira su app después de poder darlos.
 --
 -- Vive solo en la base de Talento (decisión 1 del plan): la del ERP conserva la
 -- forma de antes, con su línea en DERIVA_PERMITIDA.
 --
--- Errores propios: ninguno. Un estado imposible es 23514.
+-- Errores propios: CV360, CV361, CV363, CV364 y CV365. Un estado imposible es 23514.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 -- contraer: las dos funciones de códigos equivocados cambian de firma y suman la sesión, con la de antes todavía valiendo sin ella. secreto_cifrado admite vacío, porque una app quitada pierde su clave; una viva la sigue exigiendo. Y el sello de control.segundo_paso se cambia por uno que no dice quién: la dueña de la app ya está en cuenta_id, y así se puede vaciar a los años.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
--- Rellena filas de una tabla en uso: primero todas las que toca o lee.
+-- Rellena filas de una tabla en uso: primero todas las que toca o lee. Las dos
+-- primeras, por las claves foráneas de control.prueba_de_quien_es: tomarlas
+-- después de la app se cruzaría con quien edita una sesión y luego lee su app.
+lock table control.cuenta, control.sesion in share row exclusive mode;
 lock table control.segundo_paso in access exclusive mode;
 
 insert into identidad.regla (clave, valor) values
@@ -38,6 +41,7 @@ create function identidad.puede_dar_accesos(p_cuenta uuid)
  set search_path = pg_catalog, pg_temp
 as $function$
 declare
+  v_sistema text := nucleo.sistema_firmado();
   v_contexto record;
   v_membresia record;
   v_puede boolean := false;
@@ -53,10 +57,13 @@ begin
   end if;
   -- Un negocio donde su rol lleva un permiso grave. Se abre cada uno solo para
   -- mirar, y al final queda abierto lo que estaba.
+  -- Con la llave de un sistema solo se miran los negocios que lo tienen: los
+  -- demás no se abren con ella (CV148).
   select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
   for v_membresia in
     select m.negocio_id, m.membresia_id from control.membresia_de_cuenta m
      where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
+       and (v_sistema is null or nucleo.negocio_con_el_sistema(m.negocio_id, v_sistema))
      order by m.negocio_id
   loop
     perform nucleo.firmar_contexto(v_membresia.negocio_id, null);
@@ -71,7 +78,7 @@ begin
   return v_puede;
 end
 $function$;
-comment on function identidad.puede_dar_accesos(uuid) is 'Si la cuenta puede dar accesos hoy: su rol en algún negocio lleva un permiso grave, o administra los accesos del equipo de Coddvisor. Abre cada negocio solo para mirar y deja abierto el que estaba. La usan las puertas de la app de códigos: la espera corre solo para quien da accesos.';
+comment on function identidad.puede_dar_accesos(uuid) is 'Si la cuenta puede dar accesos hoy: su rol en algún negocio lleva un permiso grave, o administra los accesos del equipo de Coddvisor. Con la llave de un sistema mira solo los negocios que lo tienen. Abre cada negocio solo para mirar y deja abierto el que estaba. La usan las puertas de la app de códigos: la espera corre solo para quien da accesos.';
 revoke execute on function identidad.puede_dar_accesos(uuid) from public;
 grant execute on function identidad.puede_dar_accesos(uuid) to coddvisor_puertas_identidad;
 
@@ -87,11 +94,11 @@ alter table control.segundo_paso
 alter table control.segundo_paso alter column secreto_cifrado drop not null;
 comment on table control.segundo_paso is 'La app de códigos de cada cuenta que la anotó: obligatoria para el equipo de Coddvisor, y para lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). Una recién anotada espera antes de dar accesos (RF-NEG-15). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos. Una quitada pierde su secreto y no vuelve.';
 comment on column control.segundo_paso.secreto_cifrado is '[sensible] El secreto de la app de códigos, cifrado con la llave del servidor (AES-256-GCM). Nunca en claro. Vacío solo en una app quitada.';
-comment on column control.segundo_paso.confirmada_en is 'Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes del 17-ene-2027, cuándo se anotó.';
-comment on column control.segundo_paso.vale_desde is 'Desde cuándo sirve para dar accesos. Se fija una sola vez, con las horas de espera de ese día. Vacío si la cuenta todavía no los da: se fija cuando pueda darlos.';
+comment on column control.segundo_paso.confirmada_en is 'Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes de que existiera la espera, cuándo se anotó.';
+comment on column control.segundo_paso.vale_desde is 'Desde cuándo sirve para dar accesos. Se fija una sola vez, con las horas de espera de ese día. Vacío si la cuenta todavía no los da: se fija la primera vez que da un código o mira su app después de poder darlos.';
 comment on column control.segundo_paso.aviso_hasta is 'Hasta cuándo se le avisa a la persona que se preparó esta app. Solo se alarga. Vacío en una app de antes: su aviso empieza la primera vez que la persona entra.';
 comment on column control.segundo_paso.quitada_en is 'Cuándo se quitó. Vacío mientras está viva.';
-comment on column control.segundo_paso.quitada_como is 'Por dónde se quitó: no_fui_yo o cambio_de_celular (la persona, durante la espera), no_fue_la_persona (otra persona del equipo dijo que no era suya), caso (el equipo resolvió su caso), administrador (el flujo del repositorio) o sin_primer_codigo (se descartó antes de confirmarse).';
+comment on column control.segundo_paso.quitada_como is 'Por dónde se quitó: no_fui_yo o cambio_de_celular (la persona, durante la espera), no_fue_la_persona (otra persona del equipo dijo que no era suya), caso (el equipo resolvió su caso), administrador (el flujo del repositorio), olvidada (se olvidó la cuenta) o sin_primer_codigo (se descartó antes de confirmarse).';
 comment on column control.segundo_paso.creado_por is 'Siempre vacío: la dueña de la app ya está en cuenta_id. Lo pone la base.';
 comment on column control.segundo_paso.actualizado_por is 'Siempre vacío: por dónde se quitó lo dice quitada_como. Lo pone la base.';
 
@@ -115,11 +122,12 @@ begin
   return new;
 end
 $function$;
-comment on function identidad.sellar_la_app() is 'Los sellos de las tablas de la app de códigos (BD-09), sin quién: la persona está en su columna, que se vacía pasados los años de identidad.anos_de_la_app_quitada.';
+comment on function identidad.sellar_la_app() is 'Los sellos de las tablas de la app de códigos (BD-09), sin quién: la persona está en su columna, y repetirla en el sello impediría vaciarla.';
 revoke execute on function identidad.sellar_la_app() from public;
 drop trigger sello on control.segundo_paso;
 create trigger sello before insert or update on control.segundo_paso
   for each row execute function identidad.sellar_la_app();
+alter table control.segundo_paso enable always trigger sello;
 
 -- ---------------------------------------------------------------------------
 -- Las apps de antes.
@@ -127,7 +135,8 @@ create trigger sello before insert or update on control.segundo_paso
 -- La que nunca dio su primer código, y la que otra ya reemplazó, se quitan.
 update control.segundo_paso
    set estado = 'eliminado', secreto_cifrado = null, bloqueado_hasta = null,
-       quitada_en = actualizado_en, quitada_como = 'sin_primer_codigo'
+       confirmada_en = case when situacion = 'activo' then creado_en end,
+       quitada_en = actualizado_en, quitada_como = case when situacion = 'activo' then 'administrador' else 'sin_primer_codigo' end
  where situacion = 'pendiente' or estado <> 'activo';
 -- Las demás siguen valiendo solo si su cuenta ya daba accesos: a quien abra su
 -- negocio después le toca la espera, como a cualquiera.
@@ -149,7 +158,7 @@ alter table control.segundo_paso
        and (quitada_en is null) = (quitada_como is null)
        and (quitada_en is null) = (secreto_cifrado is not null)),
   add constraint segundo_paso_quitada_como_valida
-    check (quitada_como in ('no_fui_yo', 'cambio_de_celular', 'no_fue_la_persona', 'caso', 'administrador', 'sin_primer_codigo'));
+    check (quitada_como in ('no_fui_yo', 'cambio_de_celular', 'no_fue_la_persona', 'caso', 'administrador', 'olvidada', 'sin_primer_codigo'));
 
 create function identidad.cuidar_la_app()
  returns trigger
@@ -163,6 +172,9 @@ begin
   if new.id <> old.id or new.cuenta_id is distinct from old.cuenta_id then
     raise exception 'Una app de códigos no cambia de cuenta' using errcode = '23514';
   end if;
+  if new.secreto_cifrado is not null and new.secreto_cifrado is distinct from old.secreto_cifrado then
+    raise exception 'La clave de una app de códigos no se cambia: se prepara otra app' using errcode = '23514';
+  end if;
   if old.confirmada_en is not null and new.confirmada_en is distinct from old.confirmada_en then
     raise exception 'El día del primer código de una app no cambia' using errcode = '23514';
   end if;
@@ -175,7 +187,7 @@ begin
   return new;
 end
 $function$;
-comment on function identidad.cuidar_la_app() is 'Frena lo que una app de códigos no puede hacer (23514): cambiar de cuenta, mover el día de su primer código o la fecha desde la que vale, acortar su aviso, o volver después de quitada.';
+comment on function identidad.cuidar_la_app() is 'Frena lo que una app de códigos no puede hacer (23514): cambiar de cuenta o de clave, mover el día de su primer código o la fecha desde la que vale, acortar su aviso, o volver después de quitada.';
 revoke execute on function identidad.cuidar_la_app() from public;
 create trigger cuidar_la_app before update on control.segundo_paso
   for each row execute function identidad.cuidar_la_app();
@@ -234,7 +246,10 @@ select nucleo.prohibir_borrado('control.prueba_de_quien_es');
 drop trigger if exists sello on control.prueba_de_quien_es;
 create trigger sello before insert or update on control.prueba_de_quien_es
   for each row execute function identidad.sellar_la_app();
-grant select, insert, update on control.prueba_de_quien_es to coddvisor_puertas_identidad;
+alter table control.prueba_de_quien_es enable always trigger sello;
+-- Una prueba no cambia de persona, de sesión ni de plazo: solo se gasta (BD-14).
+grant select, insert on control.prueba_de_quien_es to coddvisor_puertas_identidad;
+grant update (gastada_en, app_id) on control.prueba_de_quien_es to coddvisor_puertas_identidad;
 
 create function identidad.anotar_prueba(p_sesion uuid, p_sesion_de_antes uuid, p_motivo text)
  returns void
@@ -293,7 +308,7 @@ begin
     else 'vale' end;
 end
 $function$;
-comment on function identidad.app_de(uuid) is 'La app de códigos viva de una cuenta y su situación: no_tiene (ninguna, o una sin su primer código), espera (todavía no da accesos) o vale. No se guarda en ningún lado: toda puerta la pregunta aquí.';
+comment on function identidad.app_de(uuid) is 'La app de códigos viva de una cuenta y su situación: no_tiene (ninguna, o una sin su primer código), espera (todavía no da accesos) o vale. No se guarda en ningún lado: las puertas la preguntan aquí.';
 revoke execute on function identidad.app_de(uuid) from public;
 grant execute on function identidad.app_de(uuid) to coddvisor_puertas_identidad;
 
@@ -309,7 +324,9 @@ begin
   -- entero, así que ningún acceso nace mientras se quita.
   perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('segundo_paso|' || p_cuenta::text, 0));
   select * into v_app from identidad.app_de(p_cuenta);
-  if v_app.situacion = 'espera' then
+  -- También espera quien empezó antes de esa hora: lo que diera llevaría la hora
+  -- en que empezó, y nacería como dado con una app que todavía no valía.
+  if v_app.situacion = 'espera' or v_app.vale_desde > pg_catalog.now() then
     raise exception 'La app de códigos todavía no da accesos' using errcode = 'CV361',
       detail = coalesce(pg_catalog.to_char(v_app.vale_desde at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '');
   elsif v_app.situacion <> 'vale' then
@@ -563,6 +580,9 @@ begin
     raise exception 'Esa app ya sirve: la quita el equipo de Coddvisor' using errcode = 'CV364';
   end if;
   perform identidad.quitar_la_app(p_app, p_motivo);
+  -- En el mismo orden que anotar_prueba, para no trabarse con otra pestaña.
+  perform 1 from control.sesion s where s.cuenta_id = v_cuenta and s.estado = 'activo'
+     and s.sistema_codigo = nucleo.sistema_firmado() order by s.id for update;
   -- Todas, también la de quien lo tocó: no se sabe cuál es la de la otra persona.
   update control.sesion set estado = 'eliminado'
    where cuenta_id = v_cuenta and estado = 'activo' and sistema_codigo = nucleo.sistema_firmado();
@@ -629,7 +649,7 @@ begin
   returning coalesce(s.bloqueado_hasta > pg_catalog.now(), false) into v_bloqueada;
   if v_bloqueada then
     update control.sesion set estado = 'eliminado'
-     where id = p_sesion and cuenta_id = v_cuenta and estado = 'activo';
+     where id = p_sesion and cuenta_id = v_cuenta and estado = 'activo' and sistema_codigo = nucleo.sistema_firmado();
   end if;
   return coalesce(v_bloqueada, false);
 end

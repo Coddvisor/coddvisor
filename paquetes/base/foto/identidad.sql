@@ -438,7 +438,7 @@ end
 $function$
 ;
 
--- La cuenta abierta acepta la invitación de su enlace, si sigue pendiente y vigente al reloj (CV085), es para su correo (CV086), quien invitó sigue activo y todavía da ese rol con identidad.invitar en ese local (identidad.puede_dar; si no, CV085) y el plan la admite (CV084): nace su membresía activa con el rol y el local de la invitación, o vuelve la suya si estaba de baja (si está activa o suspendida, CV091). Vacía el correo de la invitación, el de su alta (aceptada:<id>) y la huella de invitar. Repetirla con la misma cuenta devuelve la misma membresía si sigue activa; si no, CV085 sin dejar el negocio abierto. Prueba primero el candado de la persona sin esperar (55P03 si está ocupado: «intente de nuevo»). Deja abierto ese negocio, como abrir_negocio; el portero lo revisa otra vez en cada pedido.
+-- La cuenta abierta acepta la invitación de su enlace, si sigue pendiente y vigente al reloj (CV085), es para su correo (CV086), quien invitó sigue activo y todavía da ese rol con identidad.invitar en ese local (identidad.puede_dar; si no, CV085) y el plan la admite (CV084): nace su membresía activa con el rol y el local de la invitación, o vuelve la suya si estaba de baja (si está activa o suspendida, CV091). Vacía el correo de la invitación, el de su alta (aceptada:<id>) y la huella de invitar. Repetirla con la misma cuenta devuelve la misma membresía si sigue activa; si no, CV085 sin dejar el negocio abierto. Prueba primero el candado de la persona sin esperar (55P03 si está ocupado: «intente de nuevo»). Deja abierto ese negocio, como abrir_negocio; el portero lo revisa otra vez en cada pedido. La app de códigos con que se invitó tiene que seguir siendo la de quien invitó; si no, CV085 (RF-NEG-15).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.aceptar_invitacion(p_negocio uuid, p_token_resumen text)
  RETURNS uuid
@@ -901,7 +901,7 @@ end
 $function$
 ;
 
--- La app de códigos viva de una cuenta y su situación: no_tiene (ninguna, o una sin su primer código), espera (todavía no da accesos) o vale. No se guarda en ningún lado: toda puerta la pregunta aquí.
+-- La app de códigos viva de una cuenta y su situación: no_tiene (ninguna, o una sin su primer código), espera (todavía no da accesos) o vale. No se guarda en ningún lado: las puertas la preguntan aquí.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.app_de(p_cuenta uuid, OUT app_id uuid, OUT situacion text, OUT confirmada_en timestamp with time zone, OUT vale_desde timestamp with time zone, OUT aviso_hasta timestamp with time zone, OUT bloqueada boolean)
  RETURNS record
@@ -986,7 +986,7 @@ end
 $function$
 ;
 
--- La cuenta con identidad.administrar, con su segundo paso en esta sesión (CV088), le da a otro integrante un rol que puede dar (CV087, CV089) en lugar del que tenía, sobre la versión que vio (CV057). Nunca la propia ni la del principal; a otro dueño, solo el principal (revisar_sobre). Devuelve la versión nueva de la membresía. El mismo op_id devuelve lo mismo.
+-- La cuenta con identidad.administrar, con su segundo paso en esta sesión (CV088), le da a otro integrante un rol que puede dar (CV087, CV089) en lugar del que tenía, sobre la versión que vio (CV057). Nunca la propia ni la del principal; a otro dueño, solo el principal (revisar_sobre). Devuelve la versión nueva de la membresía. El mismo op_id devuelve lo mismo. Su app de códigos tiene que valer: sin ninguna, CV360; en su espera, CV361, con el día en el detalle (RF-NEG-15).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.cambiar_rol(p_op_id uuid, p_sesion uuid, p_membresia uuid, p_version integer, p_rol text, p_local uuid)
  RETURNS integer
@@ -1039,7 +1039,7 @@ end
 $function$
 ;
 
--- La cuenta con identidad.administrar suspende, reactiva (solo a quien está suspendido) o da de baja a otro integrante, sobre la versión que vio (CV057). Suspender y dar de baja no piden el segundo paso y cancelan sus invitaciones pendientes; reactivar pide el segundo paso (CV088) y cuenta en el tope del plan (CV084). Dar de baja archiva sus roles; a quien está de baja no se lo reactiva: se le invita otra vez (CV092 con de_baja en el detalle). Nunca la propia ni la del principal; a otro dueño, solo el principal. Un paso que no está en la lista es CV092. Vale desde el pedido siguiente: el portero revisa la membresía en cada uno. Devuelve la versión nueva.
+-- La cuenta con identidad.administrar suspende, reactiva (solo a quien está suspendido) o da de baja a otro integrante, sobre la versión que vio (CV057). Suspender y dar de baja no piden el segundo paso y cancelan sus invitaciones pendientes; reactivar pide el segundo paso (CV088) y cuenta en el tope del plan (CV084). Dar de baja archiva sus roles; a quien está de baja no se lo reactiva: se le invita otra vez (CV092 con de_baja en el detalle). Nunca la propia ni la del principal; a otro dueño, solo el principal. Un paso que no está en la lista es CV092. Vale desde el pedido siguiente: el portero revisa la membresía en cada uno. Devuelve la versión nueva. Para reactivar, su app de códigos tiene que valer: sin ninguna, CV360; en su espera, CV361 (RF-NEG-15). Suspender y dar de baja no la miran.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.cambiar_situacion(p_op_id uuid, p_sesion uuid, p_membresia uuid, p_version integer, p_hacia text)
  RETURNS integer
@@ -1337,7 +1337,7 @@ end
 $function$
 ;
 
--- Frena lo que una app de códigos no puede hacer (23514): cambiar de cuenta, mover el día de su primer código o la fecha desde la que vale, acortar su aviso, o volver después de quitada.
+-- Frena lo que una app de códigos no puede hacer (23514): cambiar de cuenta o de clave, mover el día de su primer código o la fecha desde la que vale, acortar su aviso, o volver después de quitada.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.cuidar_la_app()
  RETURNS trigger
@@ -1350,6 +1350,9 @@ begin
   end if;
   if new.id <> old.id or new.cuenta_id is distinct from old.cuenta_id then
     raise exception 'Una app de códigos no cambia de cuenta' using errcode = '23514';
+  end if;
+  if new.secreto_cifrado is not null and new.secreto_cifrado is distinct from old.secreto_cifrado then
+    raise exception 'La clave de una app de códigos no se cambia: se prepara otra app' using errcode = '23514';
   end if;
   if old.confirmada_en is not null and new.confirmada_en is distinct from old.confirmada_en then
     raise exception 'El día del primer código de una app no cambia' using errcode = '23514';
@@ -1434,7 +1437,7 @@ end
 $function$
 ;
 
--- Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema y rija hoy, con sus partes: CV110; y mientras la cuenta siga activa, CV100, y no tenga ya acceso en este sistema, CV103) o lo rechaza. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
+-- Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema y rija hoy, con sus partes: CV110; y mientras la cuenta siga activa, CV100, y no tenga ya acceso en este sistema, CV103) o lo rechaza. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido. Para aceptar, su app de códigos tiene que valer (CV360, CV361) y la de quien pidió seguir siendo la suya (CV108) (RF-NEG-15). Rechazar no mira ninguna.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.decidir_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_rol text)
  RETURNS text
@@ -1479,7 +1482,7 @@ begin
   -- Mismo candado de la pareja que pedir_acceso, y después la fila.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('identidad.equipo.acceso|' || v_pedido.cuenta_id::text || '|' || v_sistema, 0));
-  select p.cuenta_id, p.situacion, p.vence_en into v_pedido from control.pedido_de_acceso p
+  select p.cuenta_id, p.situacion, p.vence_en, p.pedido_por, p.creado_en into v_pedido from control.pedido_de_acceso p
     where p.id = p_pedido and p.sistema_destino = v_sistema for update;
   if v_pedido.situacion <> 'pendiente_destino' then
     raise exception 'El pedido ya no espera la decisión de este sistema' using errcode = 'CV108';
@@ -1514,6 +1517,10 @@ begin
       raise exception 'Ese rol no se da por pedido en este sistema' using errcode = 'CV110';
     end if;
     perform identidad.exigir_app_que_vale(v_actor);
+    -- Un pedido hecho con una app que después se quitó no da acceso: se pide otra vez.
+    if not identidad.dio_con_una_app_que_sirve(v_pedido.pedido_por, v_pedido.creado_en) then
+      raise exception 'La app de códigos con que se pidió ya no es de quien pidió' using errcode = 'CV108';
+    end if;
     v_hacia := 'pendiente_persona';
     update control.pedido_de_acceso set situacion = v_hacia, rol_dado = p_rol, decidio_por = v_actor, decidio_en = pg_catalog.now()
       where id = p_pedido;
@@ -1527,6 +1534,24 @@ begin
   insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
     values (nucleo.uuid_nuevo(), v_actor, p_op_id, 'decidir', v_huella, pg_catalog.jsonb_build_object('situacion', v_hacia));
   return v_hacia;
+end
+$function$
+;
+
+-- Si la app de códigos con que esa cuenta invitó, pidió o aceptó en ese momento sigue siendo la suya. Lo que se dio con una app que después se quitó ya no da acceso. Toma compartido el candado de esa app.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.dio_con_una_app_que_sirve(p_cuenta uuid, p_en timestamp with time zone)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if p_cuenta is null or p_en is null then
+    return false;
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('segundo_paso|' || p_cuenta::text, 0));
+  -- La que valía en ese momento y sigue viva. Si se quitó y hay otra, la otra vale desde después.
+  return (select a.situacion = 'vale' and a.vale_desde <= p_en from identidad.app_de(p_cuenta) a);
 end
 $function$
 ;
@@ -1729,7 +1754,9 @@ begin
   -- entero, así que ningún acceso nace mientras se quita.
   perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('segundo_paso|' || p_cuenta::text, 0));
   select * into v_app from identidad.app_de(p_cuenta);
-  if v_app.situacion = 'espera' then
+  -- También espera quien empezó antes de esa hora: lo que diera llevaría la hora
+  -- en que empezó, y nacería como dado con una app que todavía no valía.
+  if v_app.situacion = 'espera' or v_app.vale_desde > pg_catalog.now() then
     raise exception 'La app de códigos todavía no da accesos' using errcode = 'CV361',
       detail = coalesce(pg_catalog.to_char(v_app.vale_desde at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '');
   elsif v_app.situacion <> 'vale' then
@@ -1764,7 +1791,11 @@ begin
   if p_da_acceso and exists (select 1 from identidad.permiso p where p.codigo = p_permiso and p.es_grave and p.estado = 'activo') then
     -- Con una app que espera, pedirle un código no sirve: se le dice desde cuándo.
     perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('segundo_paso|' || v_cuenta::text, 0));
-    if (identidad.app_de(v_cuenta)).situacion <> 'espera' and not identidad.segundo_paso_vigente(p_sesion) then
+    if (identidad.app_de(v_cuenta)).situacion = 'espera' then
+      perform identidad.exigir_app_que_vale(v_cuenta);
+    end if;
+    -- Si la espera terminó justo ahora, el código se pide igual.
+    if not identidad.segundo_paso_vigente(p_sesion) then
       raise exception 'Falta el segundo paso de esta sesión' using errcode = 'CV088';
     end if;
     perform identidad.exigir_app_que_vale(v_cuenta);
@@ -1854,7 +1885,7 @@ end
 $function$
 ;
 
--- La cuenta con identidad.invitar en el negocio abierto, con su segundo paso en esta sesión (CV088), invita un correo con un rol que puede dar (CV087, CV089) y su local si lo pide (22023). Frena a quien ya es integrante o ya está invitado (CV091) y el tope de integrantes del plan (CV084). Anota el alta permitida del correo hasta que venza. Devuelve el token del enlace, que la base deriva del op_id con su secreto (identidad.token_de_invitacion) y guarda solo resumido. El mismo op_id, a la vez o después (aunque ya se haya aceptado o cancelado), devuelve lo mismo, con el mismo enlace; con otros datos, CV051 mientras la invitación está pendiente. Ya vaciada (aceptada, cancelada o vencida), su huella no lleva el correo: el mismo op_id con otro correo y el mismo rol y local devuelve la invitación original y no invita a nadie (el precio de no guardar el correo).
+-- La cuenta con identidad.invitar en el negocio abierto, con su segundo paso en esta sesión (CV088), invita un correo con un rol que puede dar (CV087, CV089) y su local si lo pide (22023). Frena a quien ya es integrante o ya está invitado (CV091) y el tope de integrantes del plan (CV084). Anota el alta permitida del correo hasta que venza. Devuelve el token del enlace, que la base deriva del op_id con su secreto (identidad.token_de_invitacion) y guarda solo resumido. El mismo op_id, a la vez o después (aunque ya se haya aceptado o cancelado), devuelve lo mismo, con el mismo enlace; con otros datos, CV051 mientras la invitación está pendiente. Ya vaciada (aceptada, cancelada o vencida), su huella no lleva el correo: el mismo op_id con otro correo y el mismo rol y local devuelve la invitación original y no invita a nadie (el precio de no guardar el correo). Su app de códigos tiene que valer: sin ninguna, CV360; en su espera, CV361, con el día en el detalle (RF-NEG-15).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.invitar(p_op_id uuid, p_sesion uuid, p_correo text, p_rol text, p_local uuid)
  RETURNS TABLE(id uuid, vence_en timestamp with time zone, token text)
@@ -1916,25 +1947,17 @@ end
 $function$
 ;
 
--- Si la app de códigos con que esa persona invitó en ese momento sigue siendo la suya. Una invitación mandada con una app que después se quitó no da acceso. Toma compartido el candado de la app de quien invitó.
+-- Si la app de códigos con que esa persona invitó en ese momento sigue siendo la suya (identidad.dio_con_una_app_que_sirve). Una invitación mandada con una app que después se quitó no da acceso.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.invito_con_una_app_que_sirve(p_membresia uuid, p_invito_en timestamp with time zone)
  RETURNS boolean
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-declare
-  v_cuenta uuid;
 begin
-  select m.cuenta_id into v_cuenta from identidad.membresia m
-   where m.tenant_id = nucleo.tenant_actual() and m.id = p_membresia;
-  if v_cuenta is null then
-    return false;
-  end if;
-  perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('segundo_paso|' || v_cuenta::text, 0));
-  -- La que valía al invitar y sigue viva. Si se quitó y hay otra, la otra vale desde después.
-  return exists (select 1 from control.segundo_paso s
-                 where s.cuenta_id = v_cuenta and s.estado = 'activo' and s.vale_desde <= p_invito_en);
+  return identidad.dio_con_una_app_que_sirve(
+    (select m.cuenta_id from identidad.membresia m where m.tenant_id = nucleo.tenant_actual() and m.id = p_membresia),
+    p_invito_en);
 end
 $function$
 ;
@@ -2035,7 +2058,7 @@ begin
   returning coalesce(s.bloqueado_hasta > pg_catalog.now(), false) into v_bloqueada;
   if v_bloqueada then
     update control.sesion set estado = 'eliminado'
-     where id = p_sesion and cuenta_id = v_cuenta and estado = 'activo';
+     where id = p_sesion and cuenta_id = v_cuenta and estado = 'activo' and sistema_codigo = nucleo.sistema_firmado();
   end if;
   return coalesce(v_bloqueada, false);
 end
@@ -2203,6 +2226,9 @@ begin
     raise exception 'Esa app ya sirve: la quita el equipo de Coddvisor' using errcode = 'CV364';
   end if;
   perform identidad.quitar_la_app(p_app, p_motivo);
+  -- En el mismo orden que anotar_prueba, para no trabarse con otra pestaña.
+  perform 1 from control.sesion s where s.cuenta_id = v_cuenta and s.estado = 'activo'
+     and s.sistema_codigo = nucleo.sistema_firmado() order by s.id for update;
   -- Todas, también la de quien lo tocó: no se sabe cuál es la de la otra persona.
   update control.sesion set estado = 'eliminado'
    where cuenta_id = v_cuenta and estado = 'activo' and sistema_codigo = nucleo.sistema_firmado();
@@ -2372,7 +2398,7 @@ end
 $function$
 ;
 
--- Quien administra el equipo de Coddvisor en el sistema en que se abrió pide que una persona del equipo, con su acceso allí, entre también al sistema destino. El origen sale del contexto firmado, no de un parámetro. Sin cadenas (CV102), solo cuentas que existen (CV100) con su acceso en el origen (CV101), no a quien ya tiene acceso (CV103) ni con un pedido abierto (CV104); un rechazo espera sus horas (CV105); hay un tope por día y sistema (CV106); un pedido vencido se marca y se pide de inmediato. Repetir con el mismo op_id da el mismo pedido; con otros datos, CV051. Devuelve el pedido.
+-- Quien administra el equipo de Coddvisor en el sistema en que se abrió pide que una persona del equipo, con su acceso allí, entre también al sistema destino. El origen sale del contexto firmado, no de un parámetro. Sin cadenas (CV102), solo cuentas que existen (CV100) con su acceso en el origen (CV101), no a quien ya tiene acceso (CV103) ni con un pedido abierto (CV104); un rechazo espera sus horas (CV105); hay un tope por día y sistema (CV106); un pedido vencido se marca y se pide de inmediato. Repetir con el mismo op_id da el mismo pedido; con otros datos, CV051. Devuelve el pedido. Su app de códigos tiene que valer: sin ninguna, CV360; en su espera, CV361, con el día en el detalle (RF-NEG-15).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.pedir_acceso(p_op_id uuid, p_cuenta uuid, p_destino text)
  RETURNS uuid
@@ -2596,7 +2622,7 @@ AS $function$
   $function$
 ;
 
--- Si la cuenta puede dar accesos hoy: su rol en algún negocio lleva un permiso grave, o administra los accesos del equipo de Coddvisor. Abre cada negocio solo para mirar y deja abierto el que estaba. La usan las puertas de la app de códigos: la espera corre solo para quien da accesos.
+-- Si la cuenta puede dar accesos hoy: su rol en algún negocio lleva un permiso grave, o administra los accesos del equipo de Coddvisor. Con la llave de un sistema mira solo los negocios que lo tienen. Abre cada negocio solo para mirar y deja abierto el que estaba. La usan las puertas de la app de códigos: la espera corre solo para quien da accesos.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.puede_dar_accesos(p_cuenta uuid)
  RETURNS boolean
@@ -2604,6 +2630,7 @@ CREATE OR REPLACE FUNCTION identidad.puede_dar_accesos(p_cuenta uuid)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
+  v_sistema text := nucleo.sistema_firmado();
   v_contexto record;
   v_membresia record;
   v_puede boolean := false;
@@ -2619,10 +2646,13 @@ begin
   end if;
   -- Un negocio donde su rol lleva un permiso grave. Se abre cada uno solo para
   -- mirar, y al final queda abierto lo que estaba.
+  -- Con la llave de un sistema solo se miran los negocios que lo tienen: los
+  -- demás no se abren con ella (CV148).
   select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
   for v_membresia in
     select m.negocio_id, m.membresia_id from control.membresia_de_cuenta m
      where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
+       and (v_sistema is null or nucleo.negocio_con_el_sistema(m.negocio_id, v_sistema))
      order by m.negocio_id
   loop
     perform nucleo.firmar_contexto(v_membresia.negocio_id, null);
@@ -2738,7 +2768,8 @@ begin
   if v_pedido.rol_dado is not null then
     perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || v_pedido.rol_dado, 0));
   end if;
-  select p.sistema_origen, p.sistema_destino, p.situacion, p.vence_en, p.rol_dado into v_pedido
+  select p.sistema_origen, p.sistema_destino, p.situacion, p.vence_en, p.rol_dado, p.pedido_por, p.creado_en, p.decidio_por, p.decidio_en
+    into v_pedido
     from control.pedido_de_acceso p where p.id = p_pedido and p.cuenta_id = v_cuenta for update;
   if v_pedido.situacion <> 'pendiente_persona' then
     raise exception 'El pedido ya no espera su respuesta' using errcode = 'CV108';
@@ -2781,6 +2812,11 @@ begin
       raise exception 'La app de códigos está bloqueada un rato' using errcode = 'CV056';
     elsif not identidad.segundo_paso_vigente(p_sesion) then
       raise exception 'Falta el segundo paso de esta sesión' using errcode = 'CV088';
+    end if;
+    -- Quien pidió y quien aceptó en el destino siguen con la app con que lo hicieron.
+    if not identidad.dio_con_una_app_que_sirve(v_pedido.pedido_por, v_pedido.creado_en)
+       or not identidad.dio_con_una_app_que_sirve(v_pedido.decidio_por, v_pedido.decidio_en) then
+      raise exception 'La app de códigos con que se pidió o se aceptó este acceso ya no es de esa persona' using errcode = 'CV108';
     end if;
     -- El rol que eligió el destino tiene que regir todavía (su candado de aviso ya se tomó arriba).
     select r.estado, r.sistema, r.es_ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
@@ -3147,7 +3183,7 @@ end
 $function$
 ;
 
--- Los sellos de las tablas de la app de códigos (BD-09), sin quién: la persona está en su columna, que se vacía pasados los años de identidad.anos_de_la_app_quitada.
+-- Los sellos de las tablas de la app de códigos (BD-09), sin quién: la persona está en su columna, y repetirla en el sello impediría vaciarla.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.sellar_la_app()
  RETURNS trigger
@@ -3558,7 +3594,7 @@ end
 $function$
 ;
 
--- La cuenta abierta (sin negocio) mira la invitación de su enlace: el nombre del negocio, el rol, el local y hasta cuándo vale. No existe, CV090; venció, se canceló o la usó otra cuenta, CV085; es para otro correo, CV086. No deja el negocio abierto.
+-- La cuenta abierta (sin negocio) mira la invitación de su enlace: el nombre del negocio, el rol, el local y hasta cuándo vale. No existe, CV090; venció, se canceló o la usó otra cuenta, CV085; es para otro correo, CV086. No deja el negocio abierto. La app de códigos con que se invitó tiene que seguir siendo la de quien invitó; si no, CV085 (RF-NEG-15).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.ver_invitacion(p_negocio uuid, p_token_resumen text)
  RETURNS TABLE(negocio text, rol_codigo text, rol_clave text, local text, vence_en timestamp with time zone, situacion text)

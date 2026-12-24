@@ -680,10 +680,10 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.pedido_de_acceso FOR EACH S
 -- permisos de coddvisor_puertas_identidad sobre acceso_id: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre decidio_en: UPDATE
--- permisos de coddvisor_puertas_identidad sobre decidio_por: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre decidio_en: SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad sobre decidio_por: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre pedido_por: INSERT
+-- permisos de coddvisor_puertas_identidad sobre pedido_por: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre persona_respondio_en: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rechazado_en: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rol_dado: SELECT, UPDATE
@@ -795,7 +795,9 @@ CREATE UNIQUE INDEX prueba_de_quien_es_una_por_sesion ON control.prueba_de_quien
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION identidad.sellar_la_app();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.prueba_de_quien_es FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre app_id: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre gastada_en: UPDATE
 
 -- tabla control.reporte_contado_de_cuenta (clase control; seguridad por fila: no): Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia). Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.
 create table control.reporte_contado_de_cuenta (
@@ -991,11 +993,11 @@ create table control.segundo_paso (
   actualizado_por uuid,  -- Siempre vacío: por dónde se quitó lo dice quitada_como. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  confirmada_en timestamp with time zone,  -- Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes del 17-ene-2027, cuándo se anotó.
-  vale_desde timestamp with time zone,  -- Desde cuándo sirve para dar accesos. Se fija una sola vez, con las horas de espera de ese día. Vacío si la cuenta todavía no los da: se fija cuando pueda darlos.
+  confirmada_en timestamp with time zone,  -- Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes de que existiera la espera, cuándo se anotó.
+  vale_desde timestamp with time zone,  -- Desde cuándo sirve para dar accesos. Se fija una sola vez, con las horas de espera de ese día. Vacío si la cuenta todavía no los da: se fija la primera vez que da un código o mira su app después de poder darlos.
   aviso_hasta timestamp with time zone,  -- Hasta cuándo se le avisa a la persona que se preparó esta app. Solo se alarga. Vacío en una app de antes: su aviso empieza la primera vez que la persona entra.
   quitada_en timestamp with time zone,  -- Cuándo se quitó. Vacío mientras está viva.
-  quitada_como text  -- Por dónde se quitó: no_fui_yo o cambio_de_celular (la persona, durante la espera), no_fue_la_persona (otra persona del equipo dijo que no era suya), caso (el equipo resolvió su caso), administrador (el flujo del repositorio) o sin_primer_codigo (se descartó antes de confirmarse).
+  quitada_como text  -- Por dónde se quitó: no_fui_yo o cambio_de_celular (la persona, durante la espera), no_fue_la_persona (otra persona del equipo dijo que no era suya), caso (el equipo resolvió su caso), administrador (el flujo del repositorio), olvidada (se olvidó la cuenta) o sin_primer_codigo (se descartó antes de confirmarse).
 );
 -- regla segundo_paso_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla segundo_paso_confirmada_con_su_dia: CHECK (((situacion = 'activo'::text) = (confirmada_en IS NOT NULL)))
@@ -1004,7 +1006,7 @@ create table control.segundo_paso (
 -- regla segundo_paso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla segundo_paso_intentos_validos: CHECK ((intentos_fallidos >= 0))
 -- regla segundo_paso_pkey: PRIMARY KEY (id)
--- regla segundo_paso_quitada_como_valida: CHECK ((quitada_como = ANY (ARRAY['no_fui_yo'::text, 'cambio_de_celular'::text, 'no_fue_la_persona'::text, 'caso'::text, 'administrador'::text, 'sin_primer_codigo'::text])))
+-- regla segundo_paso_quitada_como_valida: CHECK ((quitada_como = ANY (ARRAY['no_fui_yo'::text, 'cambio_de_celular'::text, 'no_fue_la_persona'::text, 'caso'::text, 'administrador'::text, 'olvidada'::text, 'sin_primer_codigo'::text])))
 -- regla segundo_paso_quitada_entera: CHECK ((((quitada_en IS NULL) = (estado = 'activo'::text)) AND ((quitada_en IS NULL) = (quitada_como IS NULL)) AND ((quitada_en IS NULL) = (secreto_cifrado IS NOT NULL))))
 -- regla segundo_paso_secreto_presente: CHECK ((btrim(secreto_cifrado) <> ''::text))
 -- regla segundo_paso_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'activo'::text])))

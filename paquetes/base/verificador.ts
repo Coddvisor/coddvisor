@@ -349,19 +349,34 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
       noDa: "devuelve al destino los pedidos cuyo rol dejó de ofrecerse",
     },
   };
-/** Lo que revisa la app de códigos de quien da el acceso (o, al responder un pedido, la propia). */
+/**
+ * Lo que revisa la app de códigos de quien da el acceso (o, al responder un
+ * pedido, la propia). exigir_permiso cuenta solo cuando se le dice que da un
+ * acceso: su último dato es «true», o la variable que lo decide.
+ */
 const LO_QUE_MIRA_LA_APP =
-  "identidad\\.(exigir_app_que_vale|exigir_permiso|invito_con_una_app_que_sirve|app_de)\\(";
-/** Escribir en una de las tablas que dicen quién entra a dónde. */
-const ESCRIBE_UN_ACCESO =
-  "(insert\\s+into|update)\\s+(identidad\\.(membresia|asignacion|invitacion)|control\\.(equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio))\\M";
+  "identidad\\.((exigir_app_que_vale|dio_con_una_app_que_sirve|invito_con_una_app_que_sirve)\\(|exigir_permiso\\([^;]*,\\s*(true|v_da_acceso)\\s*\\))";
+/** Las tablas que dicen quién entra a dónde. */
+const DE_IDENTIDAD = "membresia|asignacion|invitacion";
+const DE_CONTROL = "equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio";
+/** Escribir en una de ellas, con cualquiera de las tres sentencias que suman o cambian una fila. */
+const ESCRIBE_UN_ACCESO = `(insert\\s+into|update|merge\\s+into)\\s+(only\\s+)?(identidad\\s*\\.\\s*(${DE_IDENTIDAD})|control\\s*\\.\\s*(${DE_CONTROL}))\\M`;
+/** SQL armado que nombra una de ellas: no se puede leer qué escribe, así que también se declara. */
+const ARMA_SQL = "\\mexecute\\M";
+const NOMBRA_UN_ACCESO = `\\m(${DE_IDENTIDAD}|${DE_CONTROL})\\M`;
 
 /** Las faltas a la lista cerrada de las puertas que dan acceso (RF-NEG-15), una por línea. */
 export async function revisarPuertasQueDanAcceso(consultar: Consultar): Promise<string[]> {
+  // El cuerpo sin comentarios ni comillas de nombres: nombrar una función en un
+  // comentario no es llamarla, y "identidad"."membresia" es la misma tabla.
   const escriben = await consultar<{ funcion: string; mira: boolean }>(
-    `select n.nspname || '.' || p.proname as funcion, bool_and(p.prosrc ~* '${LO_QUE_MIRA_LA_APP}') as mira
-       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where ${PROPIO("n")} and p.prosrc ~* '${ESCRIBE_UN_ACCESO}'
+    `select funcion, bool_and(cuerpo ~* '${LO_QUE_MIRA_LA_APP}') as mira
+       from (select n.nspname || '.' || p.proname as funcion,
+                    replace(regexp_replace(regexp_replace(case when p.prosrc = '' then pg_get_functiondef(p.oid) else p.prosrc end, '/\\*.*?\\*/', ' ', 'g'), '--[^\\n]*', ' ', 'g'), '"', '') as cuerpo
+               from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+              where ${PROPIO("n")}) f
+      where cuerpo ~* '${ESCRIBE_UN_ACCESO}'
+         or (cuerpo ~* '${ARMA_SQL}' and cuerpo ~* '${NOMBRA_UN_ACCESO}')
       group by 1 order by 1`,
   );
   const faltas: string[] = [];

@@ -446,7 +446,9 @@ de antes hasta el paso 12 de `../propuestas/bases-por-producto.md`.)
   `no_tiene` (ninguna, o una sin su primer código), `espera` o `vale`. Toda puerta
   pregunta ahí.
 - **La espera.** Empieza con el primer código o, si la cuenta todavía no da accesos
-  (`identidad.puede_dar_accesos`), la primera vez que puede darlos. La fecha se guarda
+  (`identidad.puede_dar_accesos`), la primera vez que da un código o mira su app después
+  de poder darlos. Hasta que la solicitud 2 traiga la pantalla de la app, eso es al dar
+  el siguiente código. La fecha se guarda
   una vez en `vale_desde` y un disparador impide moverla: cambiar las 48 horas no toca a
   quien ya esperaba. Las apps de antes siguen valiendo si su cuenta ya daba accesos.
 - **Quién mira la app.** Invitar, cambiar un rol y reactivar (`identidad.exigir_permiso`
@@ -460,7 +462,10 @@ de antes hasta el paso 12 de `../propuestas/bases-por-producto.md`.)
   lee la pantalla (`mi_app`), «No fui yo» (`no_fui_yo`) y «Comprobar que es la mía»
   (`comprobar_mi_app`). Hasta entonces, anotar la app sigue pidiendo solo la sesión, pero
   esa app ya espera.
-- **El candado.** `segundo_paso|cuenta`, siempre al final. Quien da un acceso lo toma
+- **Los pedidos de acceso** valen mientras quien pidió y quien aceptó en el destino sigan
+  con la app con que lo hicieron; si no, CV108 y se pide otra vez.
+- **El candado.** `segundo_paso|cuenta`, después de los integrantes, la operación y el
+  pedido. Quien da un acceso lo toma
   compartido; quien prepara, confirma o quita la app, entero. La ruta que recibe un
   código lo toma antes de leer la app: si no, un código de la app que otra sesión acaba
   de reemplazar confirmaría la nueva.

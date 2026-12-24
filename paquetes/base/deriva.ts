@@ -26,12 +26,15 @@ const NACIO_CON_LA_ESPERA =
   "nació en la base pública con la espera de la app de códigos (RF-NEG-15; decisión 1 de «Estrenar el segundo paso»); en la base del ERP todavía nadie entra";
 const MIRA_LA_ESPERA =
   "mira la app de códigos que espera (RF-NEG-15), que vive solo en la base pública; la del ERP sigue con la versión de antes hasta el paso 12";
+const DICE_LA_ESPERA =
+  "su comentario dice que mira la app de códigos (RF-NEG-15), a través de identidad.exigir_permiso; el cuerpo es el mismo en las dos bases";
 const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
   "control.prueba_de_quien_es": NACIO_CON_LA_ESPERA,
   "identidad.anotar_prueba": NACIO_CON_LA_ESPERA,
   "identidad.app_de": NACIO_CON_LA_ESPERA,
   "identidad.comprobar_mi_app": NACIO_CON_LA_ESPERA,
   "identidad.cuidar_la_app": NACIO_CON_LA_ESPERA,
+  "identidad.dio_con_una_app_que_sirve": NACIO_CON_LA_ESPERA,
   "identidad.empezar_la_espera": NACIO_CON_LA_ESPERA,
   "identidad.exigir_app_que_vale": NACIO_CON_LA_ESPERA,
   "identidad.invito_con_una_app_que_sirve": NACIO_CON_LA_ESPERA,
@@ -42,6 +45,8 @@ const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
   "identidad.puede_dar_accesos": NACIO_CON_LA_ESPERA,
   "identidad.quitar_la_app": NACIO_CON_LA_ESPERA,
   "identidad.sellar_la_app": NACIO_CON_LA_ESPERA,
+  "control.pedido_de_acceso":
+    "decidir y responder un pedido leen ahí quién lo pidió y quién lo aceptó, para mirar su app (RF-NEG-15); solo cambian los permisos de lectura, y solo en la base pública",
   "control.segundo_paso": MIRA_LA_ESPERA,
   "identidad.aceptar_invitacion": MIRA_LA_ESPERA,
   "identidad.anotar_mi_segundo_paso": MIRA_LA_ESPERA,
@@ -53,6 +58,9 @@ const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
   "identidad.pedir_acceso": MIRA_LA_ESPERA,
   "identidad.responder_pedido": MIRA_LA_ESPERA,
   "identidad.ver_invitacion": MIRA_LA_ESPERA,
+  "identidad.cambiar_rol": DICE_LA_ESPERA,
+  "identidad.cambiar_situacion": DICE_LA_ESPERA,
+  "identidad.invitar": DICE_LA_ESPERA,
 };
 
 /**

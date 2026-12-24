@@ -76,6 +76,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.app_de",
       "identidad.comprobar_mi_app",
       "identidad.cuidar_la_app",
+      "identidad.dio_con_una_app_que_sirve",
       "identidad.empezar_la_espera",
       "identidad.exigir_app_que_vale",
       "identidad.invito_con_una_app_que_sirve",
@@ -86,6 +87,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.puede_dar_accesos",
       "identidad.quitar_la_app",
       "identidad.sellar_la_app",
+      "control.pedido_de_acceso",
       "control.segundo_paso",
       "identidad.aceptar_invitacion",
       "identidad.anotar_mi_segundo_paso",
@@ -97,6 +99,9 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.pedir_acceso",
       "identidad.responder_pedido",
       "identidad.ver_invitacion",
+      "identidad.cambiar_rol",
+      "identidad.cambiar_situacion",
+      "identidad.invitar",
     ]);
     assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
   });

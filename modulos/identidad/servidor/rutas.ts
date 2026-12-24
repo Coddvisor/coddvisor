@@ -258,7 +258,9 @@ function rutasDelSegundoPaso(prefijo: "/api/equipo" | "/api/cuenta", quien: stri
       responses: {
         204: { description: "El segundo paso quedó dado en esta sesión" },
         400: problema("El código no corresponde o ya se usó"),
-        429: problema("Demasiados códigos equivocados: la app de códigos está bloqueada un rato"),
+        429: problema(
+          "Demasiados códigos equivocados: la app de códigos está bloqueada un rato; si este llegó al tope, además se cerró la sesión",
+        ),
         401: problema("Sin sesión"),
         403: problema("No es del equipo de Coddvisor"),
       },
