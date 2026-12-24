@@ -5,6 +5,7 @@
 import type { GrupoDeAvisos, MisAvisos } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
+import { siYaNoEsta } from "../archivo-aparte.ts";
 import { type LoCargado, rutaDeMisAvisos, tomarLeido } from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
 import { misPermisos, sinNegocio } from "../negocio.ts";
@@ -21,7 +22,10 @@ async function misAvisos(grupo?: GrupoDeAvisos): Promise<MisAvisos> {
 }
 
 /** La pantalla, que baja junto con sus datos: al abrir ya está. */
-const Lista = lazyRouteComponent(() => import("./lista-de-mis-avisos.tsx"), "ListaDeMisAvisos");
+const Lista = lazyRouteComponent(
+  siYaNoEsta(() => import("./lista-de-mis-avisos.tsx")),
+  "ListaDeMisAvisos",
+);
 
 const avisos_ = createRoute({
   getParentRoute: () => raiz,

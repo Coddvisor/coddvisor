@@ -16,6 +16,7 @@ const APARTE = [
   { que: "el editor de avisos", archivo: "editor-de-aviso" }, // R12, S6c
   { que: "el registro de un negocio", archivo: "registro-de-negocio" }, // R36, T12
   { que: "Mis avisos", archivo: "lista-de-mis-avisos" }, // R43, T11
+  { que: "Su equipo", archivo: "integrantes" }, // R43, T11
 ] as const;
 
 /** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo. */
