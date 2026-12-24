@@ -274,7 +274,7 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
   it("RNF-SEG-01: un pedido puede decir de qué cuenta es, aunque la pestaña no lo diga, y no dice el negocio", async () => {
     const { operar, pedir } = conPestana(null);
     respuestas.push(json(201, {}), json(200, {}));
-    await operar("escribir:ana", "/api/de-la-persona", { cuerpo: {}, cuenta: "ana" });
+    await operar("escribir:ana", "/api/de-la-persona", { cuerpo: {}, deLaCuenta: "ana" });
     await pedir("/api/otra-cosa");
     assert.deepEqual(encabezados(0), { "content-type": "application/json", "x-cuenta": "ana" });
     assert.deepEqual(encabezados(1), {});
@@ -430,6 +430,34 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
     ]);
     assert.equal(sinSaber, primero);
     assert.notEqual(despues, primero);
+  });
+
+  it("RF-TAL-16, RNF-SEG-01: un pedido que dice de qué cuenta es lo dice aunque la pestaña no lo sepa", async () => {
+    const c = conPestana(null);
+    respuestas.push(json(200, {}));
+    await c.operar("olvidarme", "/api/mis/olvidarme", { deLaCuenta: "la-de-ana" });
+    assert.deepEqual(pedidos[0]?.opciones.headers, {
+      "content-type": "application/json",
+      "x-cuenta": "la-de-ana",
+    });
+  });
+
+  // Lo que hace «Olvidar mis datos» en Mi cuenta: el servidor dice que ese número ya se usó, y la persona
+  // lo acaba de confirmar. Sin soltarlo, sin saber quién es lo repetiría siempre.
+  it("RF-TAL-16: tras un «pedido repetido», soltar la operación da otro número aunque no se sepa quién es", async () => {
+    const c = conPestana(PANADERIA);
+    const repetido = () => json(409, { clave: "x.pedido_repetido" });
+    respuestas.push(sinRed(), repetido(), repetido(), json(200, {}));
+    const olvidarme = () => c.operar("olvidarme", "/api/mis/olvidarme", {});
+    await olvidarme();
+    c.pestana.cual = null;
+    await olvidarme();
+    await olvidarme();
+    c.olvidarOperacion("olvidarme");
+    await olvidarme();
+    const [primero, segundo, sinSoltar, suelto] = pedidos.map((x) => x.cuerpo?.opId);
+    assert.deepEqual([segundo, sinSoltar], [primero, primero]);
+    assert.notEqual(suelto, primero);
   });
 
   it("RNF-DIS-03: olvidar una operación olvida la de quien mira, y la de otra persona sigue", async () => {

@@ -371,6 +371,10 @@ export const PERSONAS = {
   escribeYEntraOtra: { correo: "persona-con-otra-pestana@example.com", nombre: "Persona Primera" },
   escribeLaOtra: { correo: "persona-de-la-otra-pestana@example.com", nombre: "Persona Segunda" },
   equipoResponde: { correo: "equipo-que-responde@example.com", nombre: "Equipo de Prueba" },
+  // RF-TAL-16: la dueña que se olvida, pierde la respuesta y vuelve a pedirlo (cuenta.e2e.ts).
+  duenaQueSeOlvida: { correo: "duena-que-se-olvida@example.com", nombre: "Dueña de Prueba" },
+  quienConfirmaOlvidar: { correo: "quien-confirma-olvidar@example.com", nombre: "Ana de Prueba" },
+  quienEntroDespues: { correo: "quien-entro-despues@example.com", nombre: "Beto de Prueba" },
   // R36: a quien una página se le cae y la vuelve a pedir (pagina-abierta.e2e.ts).
   paginaQueCae: { correo: "persona-de-cuenta-caida@example.com", nombre: "Persona de Prueba" },
   // R35, RF-TAL-43: las que eligen cómo se ve Talento (apariencia.e2e.ts). Cada caso entra con la suya.

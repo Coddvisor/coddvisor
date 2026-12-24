@@ -80,7 +80,7 @@ De la persona (clase `persona`):
 | `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe, no le propone entrevistas ni ve sus postulaciones, y ella no postula a sus avisos (desde R28) |
 | `empleo.postulacion_vista` | Quién leyó cada postulación, cuándo y por qué puerta. La escribe la puerta de lectura antes de entregar |
 | `empleo.terminos_aceptados` | La parte de los términos que aceptó cada persona, y cuándo: una por versión. Al olvidarla queda sin su cuenta y eliminada (desde R21) |
-| `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado |
+| `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado. Al olvidarla queda el `op_id` sin su cuenta, para no volver a hacer un pedido de antes |
 
 Del plano de control:
 
@@ -94,7 +94,7 @@ Del plano de control:
 | `control.mensaje_a_coddvisor` | Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (R39): su asunto, de una lista cerrada (`empleo.asunto_de_mensaje`), y su texto. El texto no cambia; solo se responde o se vacía. La cuenta y el texto se vacían al olvidarla y a su plazo |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
-| `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: solo la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`). Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
+| `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`), y el `op_id`, para no contarlo otra vez si se repite. Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
 | `control.intento_de_revisar_ruc` | Cuándo el trabajo `revisar_ruc` planeó por última vez consultar el RUC de cada negocio: uno cuyo país no tiene consulta, o cuya consulta no responde, va al final de la fila y no tapa a los demás |
 | `control.padron_bloque` | El padrón de la SUNAT: 2 bits por número de RUC (no existe, activo y habido, no habido, de baja), en bloques de 8 KB. Ni nombres ni direcciones. De ningún negocio; lo escribe solo la carga de cada día |
 | `control.padron_carga` | Cada carga del padrón: de qué fecha es, hasta cuándo vale, su huella y cuántas filas trajo |
@@ -139,7 +139,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
 | `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección. La primera es por llamada, salvo el local verificado de una persona jurídica (CV170, CV171); se mira otra vez al aceptar, y si la marca dejó de valer, la persona no ve la dirección (`direccionPorRevisar`) |
 | `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con el segundo paso | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
-| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir. Ver «Olvidarme: integrantes y equipo», abajo |
+| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
 | `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con segundo paso | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones salvo las de un aviso reportado |
 
@@ -159,6 +159,28 @@ Se decidió en la revisión de base de R3 (RF-TAL-08 y RF-TAL-16):
 - **Olvidar sella como el sistema.** Mientras olvida, el contexto se firma sin
   cuenta: ninguna fila que toca (las vistas de los negocios, sus sesiones, su
   cuenta, su alta) queda con la cuenta olvidada en `actualizado_por`.
+- **Un pedido de antes de olvidar no se hace otra vez.** Quien es o fue
+  integrante conserva su cuenta activa, así que CV058 no la frena. Si llega el
+  reintento de un pedido viejo, `empleo.operacion_de_persona_hecha` reconoce su
+  `op_id`, que quedó guardado sin la cuenta, y responde CV051, igual que con
+  otros datos. Un pedido nuevo trae otro y funciona. Vale también para una
+  postulación que vació el trabajo de cada noche, aunque la persona no se haya
+  olvidado. Toda puerta de la persona que anota su operación la busca antes con
+  esa función (`paquetes/base/pruebas/olvidar-y-reintentar.test.ts`). Los
+  límites: un pedido que nunca llegó a hacerse antes de olvidar llega como
+  nuevo; y quien lee la base entera puede juntar la fila vaciada con su cuenta
+  por la hora en que se olvidó, como en las demás tablas que se vacían a la vez.
+  (Cambio del 23-dic-2026: antes el reintento lo hacía otra vez y lo olvidado
+  volvía.)
+- **Olvidar repetido da lo mismo que uno.** `empleo.olvidar_persona` anota su
+  `op_id` en `empleo.operacion_de_persona`, sin la cuenta. Repetido sin nada
+  nuevo, la olvida igual. Si la persona guardó algo después, responde CV051 y no
+  toca nada: cuando responde sin error, siempre la olvidó. La web reusa el
+  número si se perdió la respuesta; ante ese 409, y porque la persona lo acaba
+  de confirmar, lo pide otra vez con uno nuevo. Una invitación que otro negocio
+  mandó después no cuenta como algo que ella guardó: el repetido la vence, como
+  todo olvido. (Cambio del 23-dic-2026: antes no guardaba el `op_id`, y el
+  reintento borraba el perfil nuevo.)
 - **Postular se le niega a un integrante activo o suspendido** del negocio del
   aviso (CV071): membresía `activa` o `suspendida` y fila `activo`. Quien fue
   integrante y está de baja postula como cualquier persona.
@@ -221,7 +243,13 @@ Reglas de todas las rutas:
   olvidarme y leer una postulación (que gasta una lectura del día: es un POST,
   nunca un GET). El mismo `op_id` repetido responde lo mismo que la primera
   vez (la base guarda la huella de lo pedido y lo que respondió); con otros
-  datos, CV051.
+  datos, CV051. Tres casos se apartan (23-dic-2026): un pedido de antes de
+  olvidarse es CV051 aunque lleve los mismos datos; olvidarme repetido es CV051
+  si la persona guardó algo después; y un reporte con cuenta que solo se contó
+  responde lo mismo sin comparar los datos, que no se guardan.
+- Olvidarme dice siempre de qué cuenta es, con el encabezado de la pestaña: si en
+  la computadora ya entró otra persona, responde 409 y no olvida a nadie. No se
+  deshace, y la web lo pide dos veces cuando se perdió la primera respuesta.
 - Los errores van como problem+json con una clave de texto.
 - Lo ajeno responde 404, nunca 403.
 - Todo lo que no es `/publico` responde `Cache-Control: private, no-store`.
@@ -608,11 +636,13 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
   anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
   postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
-  postulación. Solo cinco abren la puerta sin negocio
+  postulación. Solo siete abren la puerta sin negocio
   (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion`,
+  `olvidar_persona`, que reconoce su pedido repetido (RF-TAL-16),
   `olvidar_persona_de`, `trabajo_anonimizar_vencidos`,
-  `trabajo_negocios_por_revisar`, que solo devuelve ids de negocios (R8), y
-  `cifras_de_talento`, que solo suma (R13), la lista
+  `trabajo_negocios_por_revisar`, que solo devuelve ids de negocios (R8),
+  `cifras_de_talento`, que solo suma (R13), y `operacion_de_persona_hecha`,
+  que solo mira si un `op_id` es de un pedido ya olvidado (RF-TAL-16), la lista
   `APERTURAS_SIN_NEGOCIO` del verificador. Una puerta de la persona empieza
   sin nada escrito en la puerta (CV099): olvidar o retirar con una puerta
   abierta y no cerrada no queda a medias. Lo prueban

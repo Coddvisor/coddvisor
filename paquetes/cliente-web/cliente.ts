@@ -66,17 +66,17 @@ export interface OpcionesDelPedido {
   /** Saltar la caché del navegador: lo público se guarda un rato y a veces hace falta lo vigente. */
   readonly sinCache?: boolean;
   /**
-   * De qué cuenta es lo que se manda, aunque la pestaña no lo diga en los demás pedidos: si en otra
-   * pestaña entró otra persona, el servidor no lo hace a nombre de ella (RNF-SEG-01).
+   * De qué persona es este pedido, aunque la pestaña no lo sepa: si la sesión ya es de otra, el servidor
+   * no hace nada y responde «otra persona». Para lo que no se deshace o sale a su nombre.
    */
-  readonly cuenta?: string;
+  readonly deLaCuenta?: string;
 }
 
 export interface OpcionesDeLaOperacion {
   readonly metodo?: "POST" | "PUT";
   readonly cuerpo?: Record<string, unknown>;
-  /** De qué cuenta es lo que se manda (ver OpcionesDelPedido). */
-  readonly cuenta?: string;
+  /** Como en OpcionesDelPedido. */
+  readonly deLaCuenta?: string;
 }
 
 export interface ClienteWeb {
@@ -136,7 +136,7 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
 
   async function pedir<T>(
     ruta: string,
-    { metodo = "GET", cuerpo, sinCache = false, cuenta }: OpcionesDelPedido = {},
+    { metodo = "GET", cuerpo, sinCache = false, deLaCuenta }: OpcionesDelPedido = {},
   ): Promise<Respuesta<T>> {
     let r: Response;
     const salioDe = laPestana();
@@ -148,7 +148,9 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
         headers: {
           ...(cuerpo === undefined ? {} : { "content-type": "application/json" }),
           ...deLaPestana(ruta),
-          ...(cuenta && pestana ? { [pestana.encabezados.cuenta]: cuenta } : {}),
+          ...(deLaCuenta !== undefined && pestana
+            ? { [pestana.encabezados.cuenta]: deLaCuenta }
+            : {}),
         },
         body: cuerpo === undefined ? null : JSON.stringify(cuerpo),
       });
@@ -212,7 +214,7 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
   async function operar<T>(
     clave: string,
     ruta: string,
-    { metodo = "POST", cuerpo = {}, cuenta }: OpcionesDeLaOperacion,
+    { metodo = "POST", cuerpo = {}, deLaCuenta }: OpcionesDeLaOperacion,
   ): Promise<Respuesta<T>> {
     const firma = JSON.stringify(cuerpo);
     const cual = laPestana();
@@ -226,7 +228,7 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     const r = await pedir<T>(ruta, {
       metodo,
       cuerpo: { ...cuerpo, opId },
-      ...(cuenta === undefined ? {} : { cuenta }),
+      ...(deLaCuenta === undefined ? {} : { deLaCuenta }),
     });
     // Sin saber si se hizo, el número se guarda para reintentar.
     const seRespondio = r.ok || (!prestado && !quedoSinSaberse(r) && !noCoincide(r.clave));

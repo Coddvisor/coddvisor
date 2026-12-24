@@ -91,7 +91,7 @@ export function TarjetaEscribanos({
     // Dice de quién es: con otra cuenta abierta en otra pestaña, no sale a nombre de ella.
     const r = await operar<MensajeRecibido>(`escribanos:${cuenta.id}`, RUTA, {
       cuerpo: { pais, asunto, texto: mensaje },
-      cuenta: cuenta.id,
+      deLaCuenta: cuenta.id,
     });
     setEnviando(false);
     if (!r.ok) {

@@ -568,13 +568,13 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.operacion FOR EACH STATEMENT
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
--- tabla empleo.operacion_de_persona (clase persona; seguridad por fila: forzada): Las operaciones ya hechas por la persona, por su op_id: repetir una devuelve lo mismo que la primera vez (resultado), y con otros datos (otra huella) es CV051. Se vacía al olvidarla.
+-- tabla empleo.operacion_de_persona (clase persona; seguridad por fila: forzada): Las operaciones ya hechas por la persona, por su op_id: repetir una devuelve lo mismo que la primera vez (resultado), y con otros datos (otra huella) es CV051. Al olvidarla se vacían la cuenta, la huella y el resultado, y queda el op_id: repetir un pedido de antes de olvidar también es CV051 (RF-TAL-16). La del propio pedido de olvidar (olvidar_persona) nace sin la cuenta, para no borrar lo que la persona guardó después si se repite.
 create table empleo.operacion_de_persona (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid,  -- La cuenta. Vacía al olvidarla.
-  op_id uuid not null,  -- El número de la operación, que manda el cliente.
-  tipo text not null,  -- Qué operación fue: guardar_perfil, postular, retirar_postulacion, aceptar_entrevista, cancelar_entrevista, escribir_mensaje, silenciar_conversacion, bloquear_negocio o aceptar_terminos.
-  resultado_id uuid not null,  -- El identificador de lo que resultó: el perfil, la postulación, la entrevista o la aceptación de los términos.
+  op_id uuid not null,  -- El número de la operación, que manda el cliente. No se vacía al olvidarla: con él se reconoce un pedido de antes de olvidar y no se hace otra vez (empleo.operacion_de_persona_hecha). La fila olvidada no nombra a nadie, pero quien lee la base entera puede juntarla con su cuenta por la hora en que se olvidó (actualizado_en).
+  tipo text not null,  -- Qué operación fue: guardar_perfil, postular, retirar_postulacion, aceptar_entrevista, cancelar_entrevista, escribir_mensaje, silenciar_conversacion, bloquear_negocio, aceptar_terminos u olvidar_persona.
+  resultado_id uuid not null,  -- El identificador de lo que resultó: el perfil, la postulación, la entrevista o la aceptación de los términos. En olvidar_persona, el de la propia fila: no lleva a nada.
   huella text (estadísticas 0),  -- [personal] SHA-256 de lo que pidió la operación (empleo.huella): el mismo op_id con otros datos es CV051. Vacía al olvidarla. No lleva secreto, y lo pedido lleva el celular, la fecha de nacimiento o los mensajes de la persona: confirma el dato a quien lo adivine.
   resultado jsonb,  -- Lo que respondió la primera vez, para responder lo mismo al repetirla: el id y la versión, o la situación. Vacío al olvidarla.
   creado_en timestamp with time zone not null,  -- Cuándo se hizo. Lo pone la base.
@@ -1247,7 +1247,7 @@ AS $function$
   $function$
 ;
 
--- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos: CV051), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta y su hora en control.reporte_contado_de_cuenta. Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
+-- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos, o de lo que solo se contó y ya se vació: CV051; de lo que solo se contó con la misma cuenta, recibido sin comparar los datos, que no se guardan), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta, su op_id y su hora en control.reporte_contado_de_cuenta (sin cuenta no deja fila: repetirlo suma otra vez, D3). Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.anotar_reporte(p_op_id uuid, p_aviso uuid, p_motivo text, p_cuenta uuid, p_origen text, p_solo_visible boolean)
  RETURNS text
@@ -1269,6 +1269,8 @@ declare
   v_dias integer;
   v_gravedad smallint;
   v_nuevo boolean := false;
+  v_cuenta_del_contado uuid;
+  v_es_el_mismo boolean;
 begin
   if p_op_id is null or p_aviso is null or p_motivo is null then
     raise exception 'Reportar pide su op_id, el aviso y el motivo' using errcode = '22004';
@@ -1281,11 +1283,23 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.reporte|' || p_op_id::text, 0));
   select * into v_hecho from control.reporte_de_aviso r where r.op_id = p_op_id;
   if found then
-    if v_hecho.aviso_publicado_id = p_aviso and v_hecho.motivo_codigo = p_motivo
-       and v_hecho.cuenta_id is not distinct from p_cuenta and v_hecho.origen = p_origen then
-      return 'recibido';
+    v_es_el_mismo := v_hecho.aviso_publicado_id = p_aviso and v_hecho.motivo_codigo = p_motivo
+      and v_hecho.cuenta_id is not distinct from p_cuenta and v_hecho.origen = p_origen;
+  else
+    -- Lo que solo se contó, si vino de una cuenta. La fila no dice qué aviso fue,
+    -- a propósito: basta con que sea de la misma cuenta. Vaciada (se olvidó a la
+    -- persona, o pasó el día), no es de nadie: contarlo otra vez volvería a
+    -- anotar su cuenta (RF-TAL-16).
+    select c.cuenta_id into v_cuenta_del_contado from control.reporte_contado_de_cuenta c where c.op_id = p_op_id;
+    if found then
+      v_es_el_mismo := coalesce(v_cuenta_del_contado = p_cuenta, false);
     end if;
-    raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+  end if;
+  if v_es_el_mismo then
+    return 'recibido';
+  elsif not v_es_el_mismo then
+    -- Sin el op_id: el registro de la base no dice con qué número fue.
+    raise exception 'El op_id ya se usó con otros datos' using errcode = 'CV051';
   end if;
 
   -- El aviso: a la vista y sin vencer desde la ficha; desde una postulación, aunque ya no lo esté.
@@ -1370,10 +1384,11 @@ begin
       values (v_caso.id, v_hoy, p_aviso, p_motivo, 1)
       on conflict (revision_id, fecha_local, motivo_codigo) do update
         set de_mas = control.reportes_del_dia.de_mas + 1;
-    -- Con cuenta, su cuenta y su hora quedan para su tope del día.
+    -- Con cuenta, su cuenta y su hora quedan para su tope del día, y su op_id
+    -- para reconocer el pedido repetido.
     if p_cuenta is not null then
-      insert into control.reporte_contado_de_cuenta (id, cuenta_id, reportado_en)
-        values (nucleo.uuid_nuevo(), p_cuenta, pg_catalog.clock_timestamp());
+      insert into control.reporte_contado_de_cuenta (id, cuenta_id, op_id, reportado_en)
+        values (nucleo.uuid_nuevo(), p_cuenta, p_op_id, pg_catalog.clock_timestamp());
     end if;
   else
     insert into control.reporte_de_aviso (id, op_id, aviso_publicado_id, negocio_id, revision_id, motivo_codigo, origen,
@@ -4022,7 +4037,7 @@ end
 $function$
 ;
 
--- Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus entrevistas (olvidadas, sin su cuenta), sus conversaciones enteras (también lo que escribió el negocio, y la huella de su texto que el negocio guardó para repetirlo), las veces que se vio su celular, sus silencios y sus bloqueos (sin su cuenta y eliminados), la cuenta de sus reportes (que quedan en su caso), la de los términos que aceptó (eliminados), lo que le escribió a Coddvisor, sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Sella como el sistema: su cuenta no queda en actualizado_por de nada. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad y el alta de su correo. Devuelve si la cuenta quedó olvidada (y su sesión cerrada). Pide su op_id; se puede repetir.
+-- Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus entrevistas (olvidadas, sin su cuenta), sus conversaciones enteras (también lo que escribió el negocio, y la huella de su texto que el negocio guardó para repetirlo), las veces que se vio su celular, sus silencios y sus bloqueos (sin su cuenta y eliminados), la cuenta de sus reportes (que quedan en su caso), la de los términos que aceptó (eliminados), lo que le escribió a Coddvisor, sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Sella como el sistema: su cuenta no queda en actualizado_por de nada. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad y el alta de su correo. Devuelve si la cuenta quedó olvidada (y su sesión cerrada). Pide su op_id y lo anota sin la cuenta: el mismo pedido repetido la olvida igual si no guardó nada después y, si guardó algo, es CV051 y no toca nada; con otro op_id, la olvida otra vez. Cuando responde, siempre la olvidó.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.olvidar_persona(p_op_id uuid)
  RETURNS boolean
@@ -4032,13 +4047,39 @@ CREATE OR REPLACE FUNCTION empleo.olvidar_persona(p_op_id uuid)
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
+  v_fila uuid := nucleo.uuid_nuevo();
+  v_repetido boolean := false;
+  v_olvidada boolean;
 begin
-  -- Olvidar se puede repetir sin daño: el op_id no se guarda (lo que lo
-  -- guardaría se vacía al olvidar), pero se pide como en toda escritura.
   if p_op_id is null then
     raise exception 'Una operación de empleo pide su op_id' using errcode = '22004';
   end if;
-  return empleo.olvidar_persona_de(v_cuenta, true);
+  -- El candado va antes de buscar: de dos iguales a la vez, la segunda ve lo
+  -- que anotó la primera.
+  perform empleo.trabar_persona(v_cuenta);
+  if exists (select 1 from control.olvido o where o.resumen =
+       pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_cuenta::text, 'UTF8')), 'hex')) then
+    perform nucleo.abrir_puerta_sin_negocio('empleo.olvidar_persona');
+    v_repetido := exists (select 1 from empleo.operacion_de_persona o
+                          where o.cuenta_id is null and o.op_id = p_op_id and o.tipo = 'olvidar_persona');
+    perform nucleo.cerrar_puerta();
+  end if;
+  -- Repetido, y con algo que guardó después: ni lo borra ni dice que la olvidó.
+  if v_repetido
+     and (exists (select 1 from empleo.operacion_de_persona o where o.cuenta_id = v_cuenta)
+          or exists (select 1 from control.reporte_de_aviso r where r.cuenta_id = v_cuenta)
+          or exists (select 1 from control.reporte_contado_de_cuenta k where k.cuenta_id = v_cuenta)
+          or exists (select 1 from control.mensaje_a_coddvisor m where m.cuenta_id = v_cuenta)) then
+    raise exception 'El op_id ya se usó con otros datos' using errcode = 'CV051';
+  end if;
+  v_olvidada := empleo.olvidar_persona_de(v_cuenta, true);
+  if not v_repetido then
+    perform nucleo.abrir_puerta_sin_negocio('empleo.olvidar_persona');
+    insert into empleo.operacion_de_persona (id, op_id, tipo, resultado_id, estado)
+      values (v_fila, p_op_id, 'olvidar_persona', v_fila, 'eliminado');
+    perform nucleo.cerrar_puerta();
+  end if;
+  return v_olvidada;
 end
 $function$
 ;
@@ -4114,30 +4155,43 @@ end
 $function$
 ;
 
--- Lo que respondió la primera vez la operación de la persona con ese op_id, o vacío si no se hizo. Con otro tipo u otros datos (otra huella), CV051. Se llama con el candado de la persona tomado.
+-- Lo que respondió la primera vez la operación de la persona con ese op_id, o vacío si no se hizo. Con otro tipo u otros datos (otra huella), CV051. También CV051, sin distinguirse, si ese op_id es de un pedido que ya se olvidó o se vació (su fila quedó sin cuenta, RF-TAL-16): repetirlo no trae de vuelta lo olvidado. Para saberlo abre la puerta sin negocio solo en esa consulta, que da un sí o un no, y la cierra. Se llama con el candado de la persona tomado y sin una puerta abierta (CV099).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.operacion_de_persona_hecha(p_cuenta uuid, p_op_id uuid, p_tipo text, p_huella text)
  RETURNS jsonb
  LANGUAGE plpgsql
- STABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tipo text;
   v_huella text;
   v_resultado jsonb;
+  v_no_vale boolean;
 begin
   if p_op_id is null then
     raise exception 'Una operación de empleo pide su op_id' using errcode = '22004';
   end if;
+  if nucleo.hay_puerta() then
+    raise exception 'El op_id se busca sin una puerta abierta: al terminar quedaría cerrada' using errcode = 'CV099';
+  end if;
   select o.tipo, o.huella, o.resultado into v_tipo, v_huella, v_resultado from empleo.operacion_de_persona o
     where o.cuenta_id = p_cuenta and o.op_id = p_op_id and o.estado = 'activo';
-  if not found then
-    return null;
+  if found then
+    v_no_vale := v_tipo <> p_tipo or v_huella is distinct from p_huella;
+  else
+    -- Un pedido de antes de olvidar (RF-TAL-16): su fila quedó con el op_id y
+    -- sin la cuenta. Hacerlo otra vez traería de vuelta lo olvidado.
+    perform nucleo.abrir_puerta_sin_negocio('empleo.operacion_de_persona_hecha');
+    v_no_vale := exists (select 1 from empleo.operacion_de_persona o
+                         where o.cuenta_id is null and o.op_id = p_op_id);
+    perform nucleo.cerrar_puerta();
   end if;
-  if v_tipo <> p_tipo or v_huella is distinct from p_huella then
-    raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+  -- Un solo error para los dos casos, sin el op_id: el registro de la base no
+  -- distingue un pedido olvidado.
+  if v_no_vale then
+    raise exception 'El op_id ya se usó con otros datos' using errcode = 'CV051';
   end if;
+  -- Vacío si no se hizo.
   return v_resultado;
 end
 $function$
@@ -5164,7 +5218,7 @@ end
 $function$
 ;
 
--- Cualquiera, con su cuenta abierta por el portero o sin ninguna, reporta un aviso a la vista y sin vencer (CV043 si no) con un motivo de empleo.motivo_de_reporte (22023 si no). Con cuenta, toma su candado y cuenta su tope del día (CV082). Responde recibido sin decir si se sumó a un caso. El mismo op_id con lo mismo responde lo mismo; con otros datos, CV051. Nunca guarda la IP (RF-TAL-17).
+-- Cualquiera, con su cuenta abierta por el portero o sin ninguna, reporta un aviso a la vista y sin vencer (CV043 si no) con un motivo de empleo.motivo_de_reporte (22023 si no). Con cuenta, toma su candado y cuenta su tope del día (CV082). Responde recibido sin decir si se sumó a un caso. El mismo op_id con lo mismo responde lo mismo; con otros datos, CV051. De lo que solo se contó no se guardan los datos: con la misma cuenta responde recibido sin compararlos ni sumar otro, y sin cuenta suma otra vez. Nunca guarda la IP (RF-TAL-17).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.reportar_aviso(p_op_id uuid, p_aviso uuid, p_motivo text)
  RETURNS text
@@ -5219,7 +5273,8 @@ CREATE OR REPLACE FUNCTION empleo.reporte_contado_solo_vacia_la_cuenta()
 AS $function$
 begin
   if new.cuenta_id is null and old.cuenta_id is not null
-     and (new.id, new.reportado_en, new.estado) is not distinct from (old.id, old.reportado_en, old.estado) then
+     and (new.id, new.op_id, new.reportado_en, new.estado)
+         is not distinct from (old.id, old.op_id, old.reportado_en, old.estado) then
     return new;
   end if;
   raise exception 'Un reporte contado solo se anexa: lo único que cambia es su cuenta, que se vacía' using errcode = 'CV002';
