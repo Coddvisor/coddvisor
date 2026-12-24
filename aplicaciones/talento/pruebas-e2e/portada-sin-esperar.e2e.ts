@@ -155,7 +155,7 @@ for (const [donde, tamano] of [
 }
 
 /** La misma cuenta de Google cada vez que entra, también si la prueba se repite. */
-const PERSONA = { ...perfilDe(PERSONAS.personaDeLaPortada), sub: "sub-persona-de-la-portada" };
+const PERSONA = { ...perfilDe(PERSONAS.portadaSinEsperar), sub: "sub-portada-sin-esperar" };
 
 /** Una página nueva con la sesión de la persona, sin nada retenido todavía. */
 async function conSesion(browser: Browser, viewport: { width: number; height: number }) {
