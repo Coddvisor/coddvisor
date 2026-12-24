@@ -6,8 +6,8 @@
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { assert } from "vitest";
-import { comoRol, cuentaDePrueba } from "./apoyo.ts";
-import { appEn, probarQuienEs, sesionDe } from "./app-apoyo.ts";
+import { comoRol, conLaEsperaDeLaApp, cuentaDePrueba } from "./apoyo.ts";
+import { appEn, conSuPrueba } from "./app-apoyo.ts";
 import {
   aceptar,
   avisoVisible,
@@ -17,6 +17,7 @@ import {
   enDias,
   enNegocio,
   enPersona,
+  filasDe,
   guardarPerfil,
   integrante,
   LLAVE,
@@ -410,21 +411,22 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const enlaceDeA = await invitarConEnlace(db, a, pPropuesta.correo);
   const sesionDeA = await sesionConSegundoPaso(db, a.cuenta);
   // El equipo, con una app pendiente: así responden anotar otra y dar su primer código.
-  await db.query(
-    "update control.segundo_paso set estado = 'eliminado', secreto_cifrado = null, quitada_en = now(), quitada_como = 'administrador' where cuenta_id = $1 and estado = 'activo'",
-    [t.cuenta],
-  );
+  const conEspera = await conLaEsperaDeLaApp(filasDe(db));
+  if (conEspera)
+    await db.query(
+      "update control.segundo_paso set estado = 'eliminado', secreto_cifrado = null, quitada_en = now(), quitada_como = 'administrador' where cuenta_id = $1 and estado = 'activo'",
+      [t.cuenta],
+    );
   await db.query(
     "insert into control.segundo_paso (id, cuenta_id, secreto_cifrado) values (gen_random_uuid(), $1, 'secreto cifrado de prueba')",
     [t.cuenta],
   );
   // Una persona con su app en espera, que puede quitar, y otra que acaba de probar quién es.
-  const appDePersona = await appEn(db, pConEntrevista.cuenta, "sin_fecha");
-  const sesionProbada = await probarQuienEs(
-    db,
-    pPropuesta.cuenta,
-    await sesionDe(db, pPropuesta.cuenta),
-  );
+  // Una base migrada solo hasta antes de la espera no tiene ninguna de las dos cosas.
+  const appDePersona = conEspera
+    ? await appEn(db, pConEntrevista.cuenta, "sin_fecha")
+    : crypto.randomUUID();
+  const sesionProbada = conEspera ? await conSuPrueba(db, pPropuesta.cuenta) : crypto.randomUUID();
   const opcionDeA = (await opcionDe(db, avisoA)).opcion;
   const opcionDeB = (await opcionDe(db, avisoB)).opcion;
 

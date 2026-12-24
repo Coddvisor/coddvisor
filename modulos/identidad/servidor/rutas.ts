@@ -544,7 +544,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         if (conocido) return conocido;
         throw e;
       });
-    if (fallo) return respuestaDeProblema(fallo.status, fallo.clave) as never;
+    if (fallo) return respuestaDeProblema(fallo.status, fallo.clave, fallo.detalle) as never;
     await anotarNegocioActivo(c.req.raw.headers, s.token, negocioId);
     return c.json({ negocioId }, 200);
   });
@@ -681,9 +681,11 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         const secreto = descifrar(app_.secreto_cifrado, d.segundoPaso.llave, s.cuenta);
         const paso = pasoDelCodigo(secreto, codigo, ahora(), Number(app_.ultimo_paso ?? 0));
         if (paso === null) {
-          // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea un rato.
+          // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea
+          // un rato y se cierra la sesión que los mandó (RF-NEG-15).
           const [b] = await tx.consultar<{ bloqueada: boolean }>(
-            `select ${puerta.equivocado}() as bloqueada`,
+            `select ${puerta.equivocado}($1) as bloqueada`,
+            [s.sesion],
           );
           return { estado: b?.bloqueada ? 429 : 400 };
         }

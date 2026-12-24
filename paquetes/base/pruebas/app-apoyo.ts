@@ -55,6 +55,22 @@ export async function fallaEnPersona(
   return enPersona(db, cuenta, () => codigoDeError(db, sql, p));
 }
 
+/**
+ * Lo mismo, escrito como el dueño de la base: para la siembra, que también
+ * corre contra la base real (aislamiento-en-talento.ts), donde quien migra no
+ * puede ponerse el rol de la entrada.
+ */
+export async function conSuPrueba(db: PGlite, cuenta: string): Promise<string> {
+  const deAntes = await sesionDe(db, cuenta);
+  const nueva = await sesionDe(db, cuenta);
+  await db.query("update control.sesion set estado = 'eliminado' where id = $1", [deAntes]);
+  await db.query(
+    "insert into control.prueba_de_quien_es (id, cuenta_id, sesion_id, sesion_de_antes_id, motivo, vence_en) values (gen_random_uuid(), $1, $2, $3, 'preparar_app', now() + interval '10 minutes')",
+    [cuenta, nueva, deAntes],
+  );
+  return nueva;
+}
+
 export interface MiApp {
   app_id: string | null;
   situacion: string;

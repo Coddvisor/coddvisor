@@ -122,7 +122,7 @@ describe("RF-TAL-02: el GET que elige el único no pisa lo que se eligió mientr
 
   it("GET a la vez que aceptar una invitación: queda el negocio de la invitación", async () => {
     const duena = await negocio(e);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     await conPlan(e, duena);
     const p = await personaNueva();
     const suyo = await abrir(await entrarDeNuevo(p));

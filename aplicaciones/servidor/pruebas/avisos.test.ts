@@ -46,12 +46,16 @@ async function comoDueno<T>(fn: () => Promise<T>): Promise<T> {
 const consultar = <T>(sql: string, params: unknown[] = []) =>
   comoDueno(async () => (await s.pg.query<T>(sql, params)).rows);
 
-async function personaQueEntro(): Promise<{ n: Navegador; correo: string }> {
+async function personaQueEntro(): Promise<{
+  n: Navegador;
+  correo: string;
+  volverAEntrar: () => Promise<Response>;
+}> {
   const p = perfil();
   await comoDueno(() => permitirAlta((q, v) => s.pg.query(q, v), p.email));
   const n = new Navegador(s.app);
   await n.entrar(google, p);
-  return { n, correo: p.email };
+  return { n, correo: p.email, volverAEntrar: () => n.entrar(google, p) };
 }
 
 interface Negocio {
@@ -661,7 +665,7 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
   });
 
   it("RF-TAL-06: tras varios códigos equivocados, la app de códigos se bloquea un rato aunque llegue el bueno", async () => {
-    const { n } = await personaQueEntro();
+    const { n, volverAEntrar } = await personaQueEntro();
     const cuenta = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
     await consultar(
       "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')",
@@ -683,6 +687,9 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
     const ultimo = await dar(malo);
     expect(ultimo.status).toBe(429);
     expect((await problema(ultimo)).clave).toBe("identidad.errores.demasiados_codigos");
+    // La sesión que los mandó se cierra (RF-NEG-15). Entrar otra vez no desbloquea la app.
+    expect((await dar(bueno)).status).toBe(401);
+    await volverAEntrar();
     expect((await dar(bueno)).status).toBe(429);
   });
 

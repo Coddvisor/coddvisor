@@ -237,3 +237,36 @@ export const MIRAR_RAZONES_SOCIALES = `do $$ begin
                     where v.negocio_id = e.tenant_id and not v.es_persona_natural);
   end if;
 end $$`;
+
+type Consultar = <T>(sql: string, params?: unknown[]) => Promise<T[]>;
+
+/** Si la base ya tiene «Estrenar el segundo paso» (RF-NEG-15): la del ERP no, ni una migrada solo hasta antes. */
+export async function conLaEsperaDeLaApp(consultar: Consultar): Promise<boolean> {
+  const [forma] = await consultar<{ n: number }>(
+    "select count(*)::int as n from information_schema.columns where table_schema = 'control' and table_name = 'segundo_paso' and column_name = 'vale_desde'",
+  );
+  return (forma?.n ?? 0) > 0;
+}
+
+/**
+ * La cuenta tiene una app de códigos que ya vale para dar accesos desde hace un
+ * mes (RF-NEG-15). La base no deja mover la fecha de una app: si ya tiene una,
+ * se quita y se pone otra con la misma clave y sus fechas de antes. En una base
+ * sin la espera no hace nada. Corre como el dueño de la base.
+ */
+export async function conLaAppQueYaVale(consultar: Consultar, cuenta: string): Promise<void> {
+  if (!(await conLaEsperaDeLaApp(consultar))) return;
+  const [app] = await consultar<{ clave: string; paso: string }>(
+    "select secreto_cifrado as clave, ultimo_paso::text as paso from control.segundo_paso where cuenta_id = $1 and estado = 'activo'",
+    [cuenta],
+  );
+  await consultar(
+    "update control.segundo_paso set estado = 'eliminado', secreto_cifrado = null, quitada_en = now(), quitada_como = 'cambio_de_celular' where cuenta_id = $1 and estado = 'activo'",
+    [cuenta],
+  );
+  await consultar(
+    `insert into control.segundo_paso (id, cuenta_id, secreto_cifrado, situacion, ultimo_paso, confirmada_en, vale_desde, aviso_hasta)
+       values (gen_random_uuid(), $1, $2, 'activo', $3, now() - interval '30 days', now() - interval '28 days', now() - interval '21 days')`,
+    [cuenta, app?.clave ?? "cifrado", app?.paso ?? "1"],
+  );
+}

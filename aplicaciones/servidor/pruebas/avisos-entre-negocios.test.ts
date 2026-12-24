@@ -61,12 +61,16 @@ async function comoDueno<T>(fn: () => Promise<T>): Promise<T> {
 const consultar = <T>(sql: string, params: unknown[] = []) =>
   comoDueno(async () => (await s.pg.query<T>(sql, params)).rows);
 
-async function personaQueEntro(): Promise<{ n: Navegador; correo: string }> {
+async function personaQueEntro(): Promise<{
+  n: Navegador;
+  correo: string;
+  volverAEntrar: () => Promise<Response>;
+}> {
   const p = perfil();
   await comoDueno(() => permitirAlta((q, v) => s.pg.query(q, v), p.email));
   const n = new Navegador(s.app);
   await n.entrar(google, p);
-  return { n, correo: p.email };
+  return { n, correo: p.email, volverAEntrar: () => n.entrar(google, p) };
 }
 
 interface Negocio {
@@ -334,7 +338,7 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
   });
 
   it("RF-TAL-06: los códigos fallidos del segundo paso tienen un tope por cuenta", async () => {
-    const { n } = await personaQueEntro();
+    const { n, volverAEntrar } = await personaQueEntro();
     const cuenta = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
     await consultar(
       "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')",
@@ -358,6 +362,8 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
       });
       // Equivocado (400) o, pasado el tope, bloqueado (429).
       expect([400, 429]).toContain(r.status);
+      // Al bloquearse se cierra la sesión (RF-NEG-15): el ataque sigue con otra.
+      if (r.status === 429) await volverAEntrar();
     }
     // Después de cien fallos seguidos, el código bueno ya no debería abrir la cola.
     const r = await n.pedir("/api/equipo/segundo-paso", {
@@ -365,7 +371,7 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
       body: JSON.stringify({ codigo: codigoDelPaso(secreto, pasoDe(Date.now())) }),
     });
     const cola = await n.pedir("/api/equipo/talento/revisiones");
-    expect(r.status).not.toBe(204);
+    expect(r.status).toBe(429);
     // Sin el segundo paso, la cola responde que no existe (R13, decisión 6).
     expect(cola.status).toBe(404);
   });

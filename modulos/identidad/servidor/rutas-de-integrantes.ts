@@ -50,6 +50,8 @@ export interface DependenciasDeIntegrantes {
 export interface Fallo {
   readonly status: 400 | 401 | 403 | 404 | 409 | 410 | 422 | 503;
   readonly clave: string;
+  /** El dato que la pantalla pone en la frase. Hoy, solo desde cuándo vale una app que espera. */
+  readonly detalle?: readonly string[];
 }
 export const NO_ENCONTRADO: Fallo = { status: 404, clave: "identidad.errores.no_encontrado" };
 export const SIN_SESION: Fallo = { status: 401, clave: "identidad.errores.sin_sesion" };
@@ -94,6 +96,34 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
       return (e as { detail?: unknown }).detail === "de_baja"
         ? { status: 409, clave: "identidad.errores.de_baja_se_invita" }
         : { status: 409, clave: "identidad.errores.paso_no_permitido" };
+    // La app de códigos (RF-NEG-15): CV360 a CV369.
+    case "CV360":
+      return { status: 403, clave: "identidad.errores.app_que_falta" };
+    case "CV361": {
+      // La base dice desde cuándo vale; vacío si su espera todavía no empezó.
+      const desde = (e as { detail?: unknown }).detail;
+      return {
+        status: 403,
+        clave: "identidad.errores.app_en_espera",
+        ...(typeof desde === "string" && desde !== "" ? { detalle: [desde] } : {}),
+      };
+    }
+    case "CV362":
+      return { status: 403, clave: "identidad.errores.app_en_un_caso" };
+    case "CV363":
+      return { status: 403, clave: "identidad.errores.falta_probar_quien_es" };
+    case "CV364":
+      return { status: 409, clave: "identidad.errores.app_ya_vale" };
+    case "CV365":
+      return { status: 409, clave: "identidad.errores.app_cambio" };
+    case "CV366":
+      return { status: 403, clave: "identidad.errores.app_sin_confirmar" };
+    case "CV367":
+      return { status: 403, clave: "identidad.errores.es_lo_propio" };
+    case "CV368":
+      return { status: 409, clave: "identidad.errores.invitacion_en_pausa" };
+    case "CV369":
+      return { status: 409, clave: "identidad.errores.caso_ya_resuelto" };
     case "CV038":
     case "22003":
     case "22021":
@@ -167,7 +197,9 @@ const rutaInvitar = createRoute({
     ),
     400: problema("Datos inválidos, o un rol de un local sin su local"),
     401: problema("Sin sesión"),
-    403: problema("Sin permiso, sin el segundo paso de esta sesión o un rol que no da"),
+    403: problema(
+      "Sin permiso, sin el segundo paso de esta sesión, un rol que no da, o su app de códigos todavía espera (detalle: desde cuándo vale)",
+    ),
     404: problema("Sin negocio activo, o el local no es suyo"),
     409: problema("Ya es integrante o ya tiene una invitación, o el op_id con otros datos"),
     422: problema("El negocio llegó al tope de integrantes de su plan"),
@@ -222,7 +254,9 @@ const rutaRol = createRoute({
     200: json(IntegranteCambiado, "La versión nueva del integrante"),
     400: problema("Datos inválidos, o un rol de un local sin su local"),
     401: problema("Sin sesión"),
-    403: problema("Sin permiso, sin el segundo paso, un rol que no da o solo el principal"),
+    403: problema(
+      "Sin permiso, sin el segundo paso, un rol que no da, solo el principal, o su app de códigos todavía espera (detalle: desde cuándo vale)",
+    ),
     404: problema("El integrante no es del negocio activo"),
     409: problema("Cambió desde que se abrió, es la propia o está de baja"),
   },
@@ -234,7 +268,9 @@ const rutaSituacion = createRoute({
   responses: {
     200: json(IntegranteCambiado, "La versión nueva del integrante"),
     401: problema("Sin sesión"),
-    403: problema("Sin permiso, solo el principal, o reactivar sin el segundo paso"),
+    403: problema(
+      "Sin permiso, solo el principal, o reactivar sin el segundo paso o con una app de códigos que todavía espera (detalle: desde cuándo vale)",
+    ),
     404: problema("El integrante no es del negocio activo"),
     409: problema(
       "Cambió desde que se abrió, es la propia, ese paso no se hace o está de baja (se la invita otra vez)",
@@ -337,7 +373,7 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
     headers: Headers,
     fn: (tx: Transaccion, s: SesionDeIntegrantes) => Promise<T>,
   ) => correr(d.sesion, headers, (tx, s) => d.portero.abrirPersona(tx, s.cuenta), fn);
-  const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave) as never;
+  const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave, f.detalle) as never;
 
   app.openapi(rutaPermisos, async (c) => {
     const r = await enNegocio(c.req.raw.headers, async (tx, s) => {

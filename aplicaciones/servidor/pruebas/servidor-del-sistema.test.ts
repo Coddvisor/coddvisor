@@ -169,7 +169,7 @@ describe("RNF-SEG-01: con la llave del sistema no se entra a un negocio sin el s
   it("RNF-SEG-01: aceptar una invitación a un negocio que ya no tiene el sistema es 404, como lo ajeno", async () => {
     const duena = await negocioDelSistema(e);
     await conPlan(e, duena);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     // Quien acepta ya entra al sistema: trabaja en otro negocio que lo tiene.
     const invitada = await integranteDelSistema(e, await negocioDelSistema(e), "vendedor");
     const r = await invitar(duena, invitada.p.email, "vendedor", duena.localId);

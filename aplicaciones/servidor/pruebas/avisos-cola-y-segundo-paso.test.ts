@@ -46,12 +46,16 @@ async function comoDueno<T>(fn: () => Promise<T>): Promise<T> {
 const consultar = <T>(sql: string, params: unknown[] = []) =>
   comoDueno(async () => (await s.pg.query<T>(sql, params)).rows);
 
-async function personaQueEntro(): Promise<{ n: Navegador; correo: string }> {
+async function personaQueEntro(): Promise<{
+  n: Navegador;
+  correo: string;
+  volverAEntrar: () => Promise<Response>;
+}> {
   const p = perfil();
   await comoDueno(() => permitirAlta((q, v) => s.pg.query(q, v), p.email));
   const n = new Navegador(s.app);
   await n.entrar(google, p);
-  return { n, correo: p.email };
+  return { n, correo: p.email, volverAEntrar: () => n.entrar(google, p) };
 }
 
 interface Negocio {
@@ -245,7 +249,7 @@ describe("empleo: el aviso pausado, la cola y el segundo paso", () => {
   });
 
   it("RF-TAL-06: el segundo paso deja de aceptar códigos tras muchos intentos fallidos", async () => {
-    const { n } = await personaQueEntro();
+    const { n, volverAEntrar } = await personaQueEntro();
     const cuenta = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
     await consultar(
       "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')",
@@ -263,11 +267,13 @@ describe("empleo: el aviso pausado, la cola y el segundo paso", () => {
         body: JSON.stringify({ codigo: malo }),
       });
     }
+    // La sesión que los mandó se cerró (RF-NEG-15): con otra, el código bueno tampoco vale.
+    await volverAEntrar();
     const r = await n.pedir("/api/equipo/segundo-paso", {
       method: "POST",
       body: JSON.stringify({ codigo: bueno }),
     });
-    expect(r.status).not.toBe(204);
+    expect(r.status).toBe(429);
   });
 });
 

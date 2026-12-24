@@ -12,6 +12,7 @@
 // que antes (la cuenta, sin negocio). Abrir uno ya no: los cinco suben a
 // alFallar, que responde el mismo 503 y deja la línea en el registro
 // (base-lenta.test.ts, por HTTP).
+import { texto } from "@coddvisor/textos";
 import { describe, expect, it } from "vitest";
 import { entrarAlUnicoEsperaOtroPedido } from "../servidor/rutas.ts";
 import { falloDeIdentidad } from "../servidor/rutas-de-integrantes.ts";
@@ -50,6 +51,48 @@ describe("RF-NEG-01: lo que la base frena a mitad de un pedido no es un 500", ()
         status: 503,
         clave: "identidad.errores.intente_de_nuevo",
       });
+  });
+});
+
+describe("RF-NEG-15: lo que la base dice de la app de códigos no es un 500", () => {
+  it.each([
+    ["CV360", 403, "app_que_falta"],
+    ["CV361", 403, "app_en_espera"],
+    ["CV362", 403, "app_en_un_caso"],
+    ["CV363", 403, "falta_probar_quien_es"],
+    ["CV364", 409, "app_ya_vale"],
+    ["CV365", 409, "app_cambio"],
+    ["CV366", 403, "app_sin_confirmar"],
+    ["CV367", 403, "es_lo_propio"],
+    ["CV368", 409, "invitacion_en_pausa"],
+    ["CV369", 409, "caso_ya_resuelto"],
+  ])(
+    "RF-NEG-15, EX-04: %s responde %i, con una frase que se entiende sola",
+    (code, status, fin) => {
+      const clave = `identidad.errores.${fin}`;
+      expect(falloDeIdentidad({ code })).toEqual({ status, clave });
+      // Quien la muestre sin el dato no deja un hueco a la vista.
+      expect(texto(clave)).not.toMatch(/[{}]/);
+    },
+  );
+
+  it("RF-NEG-15, EX-19: la espera (CV361) dice desde cuándo, en el detalle", () => {
+    expect(falloDeIdentidad({ code: "CV361", detail: "2027-01-20T15:00:00Z" })).toEqual({
+      status: 403,
+      clave: "identidad.errores.app_en_espera",
+      detalle: ["2027-01-20T15:00:00Z"],
+    });
+  });
+
+  it("RF-NEG-15: la espera sin fecha todavía (quien recién puede dar accesos) no manda un detalle vacío", () => {
+    expect(falloDeIdentidad({ code: "CV361", detail: "" })).toEqual({
+      status: 403,
+      clave: "identidad.errores.app_en_espera",
+    });
+  });
+
+  it("RF-NEG-15: el detalle de otro error de la base no sale", () => {
+    expect(falloDeIdentidad({ code: "CV360", detail: "interno" })).not.toHaveProperty("detalle");
   });
 });
 

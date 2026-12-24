@@ -207,6 +207,7 @@ test("RF-TAL-19, EX-26: la encargada de un local ve el menú del negocio sin su 
   await abrirSuNegocio(page, duena, "Pollería del Marco S.A.C.");
   await alServidor("/__prueba/plan", { correo: duena.email, plan: "varias_sedes" });
   await segundoPaso(page, "/api/cuenta");
+  await alServidor("/__prueba/app-que-vale", { correo: duena.email });
   const negocio = await api<{ locales: { id: string }[] }>(page, "/api/negocio");
   const encargada = perfilDe(PERSONAS.encargadaMarco);
   const invitacion = await api<{ enlace: string }>(page, "/api/negocio/invitaciones", "POST", {
