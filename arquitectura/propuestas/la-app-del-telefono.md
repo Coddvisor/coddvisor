@@ -142,8 +142,9 @@ Lo que dicen sobre tiempos y costos de GitHub se confirma al especificar.
    El simulador de iPhone corre en GitHub, en macOS, cuando alguien lo pide
    y antes de cerrar cada ola. (Cambio del 22-dic-2026: también en la
    solicitud que cambia la carpeta de la app, sus versiones o la forma de
-   correr sus flujos, sin ser obligatoria. Lo dice la decisión 8 de
-   `../funciones/2026-12-11-la-app-arranca/`.)
+   correr sus flujos, sin ser obligatoria. Cambio del
+   23-dic-2026: corre en una Mac del equipo y, en GitHub, únicamente con su
+   botón. Lo dice la decisión 8 de `../funciones/2026-12-11-la-app-arranca/`.)
    - Gana: el informe por ola ve los flujos de la app sin que nadie se
      acuerde de correrlos.
    - Paga: una solicitud que cambia la app espera más. `cimientos.yml` hoy
