@@ -14,8 +14,8 @@ prueba.
 
 - [ ] T1 La prueba T4 en `bench/formularios/`: el mismo formulario con React Hook Form y con TanStack Form, en Vite y en Expo 58 con el emulador, con Zod, las claves de error del catálogo y un campo por tipo. Cumple: EX-17.
   Hecho cuando: su informe en `bench/resultados/` dice, para las dos, cuántas veces se vuelve a dibujar por tecla, el peso en Hermes, si los tipos pasan con TypeScript 7, la demora al escribir en un `TextInput` controlado y si `inputMode`, `autoComplete` y `enterKeyHint` se llaman igual en la web y en el teléfono.
-- [ ] T2 La prueba T9 en `bench/catalogo-movil/`: Storybook 10.6.9 con `@storybook/react-native-web-vite`, `uniwind/vite` y un tema del teléfono armado a mano desde los tokens de verdad. Cumple: EX-17, EX-18.
-  Hecho cuando: su informe dice pasa o falla en cada criterio de la decisión 4 del plan: claro y oscuro, las esquinas cambiadas con la vista abierta, axe, una captura a 375, el tiempo de construir, si Uniwind entiende `@theme inline reference` y las variables encadenadas, si `updateCSSVariables` repinta lo ya dibujado y si jest-expo resuelve `className`.
+- [ ] T2 La prueba T9 en `bench/catalogo-movil/`: el Storybook del catálogo (`pnpm-workspace.yaml`) con `@storybook/react-native-web-vite`, `uniwind/vite` y un tema del teléfono armado a mano desde los tokens de verdad. Cumple: EX-17, EX-18.
+  Hecho cuando: su informe dice con qué versión de Storybook probó, y pasa o falla en cada criterio de la decisión 4 del plan: claro y oscuro, las esquinas cambiadas con la vista abierta, axe, una captura a 375, el tiempo de construir, si Uniwind entiende `@theme inline reference` y las variables encadenadas, si `updateCSSVariables` repinta lo ya dibujado y si jest-expo resuelve `className`.
 - [ ] T3 El resultado de T4 y T9 en `arquitectura/consultas/stack.json` (D4 dice si entra el visor del navegador; la librería de formularios queda elegida), en la sección 8 de `investigacion-del-stack-indice.md` y, si ganó TanStack Form, en la skill `pantalla`. Necesita: T1, T2. Cumple: EX-17.
   Hecho cuando: `pnpm verificar` pasa y la página «Consultar stack» muestra las dos decisiones con su fecha.
 
