@@ -7,20 +7,20 @@ Tres solicitudes, en orden: S1, la base (T1 a T5); S2, el servidor (T6 a T9), y
 S3, la web (T10 a T17). La S1 y la S2 no cambian nada a la vista. La S3 espera a
 que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 
-- [ ] T1 La etapa de cada postulación y las filas que el negocio ve, en
+- [x] T1 La etapa de cada postulación y las filas que el negocio ve, en
   `postulantes-por-etapa.test.ts`. Cumple: RF-TAL-49, RF-TAL-21. Hecho cuando:
   cada situación del catálogo está en una sola etapa, y pasan los casos de la
-  entrevista cancelada y del aviso cerrado o vencido.
-- [ ] T2 La lista con su etapa, el nombre de lo ya abierto y el rechazo a seguir
+  entrevista cancelada y del aviso cerrado o vencido. (hecha por FA, 2026-12-23)
+- [x] T2 La lista con su etapa, el nombre de lo ya abierto y el rechazo a seguir
   desde otro aviso. Necesita: T1. Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: sin
   abrir no trae nombre, abierta lo trae para otro integrante sin otra vista, y
-  `salida-vista-anotada` acepta solo eso.
-- [ ] T3 Las primeras de cada etapa y cuántas son. Necesita: T2. Cumple:
+  `salida-vista-anotada` acepta solo eso. (hecha por FA, 2026-12-23)
+- [x] T3 Las primeras de cada etapa y cuántas son. Necesita: T2. Cumple:
   RF-TAL-49, RF-TAL-21. Hecho cuando: las cantidades suman la lista, ninguna se
-  repite ni falta al pasar de página, y retirarse o bloquear baja la cantidad.
-- [ ] T4 El seguimiento trae los toques posibles y sus motivos. Cumple:
+  repite ni falta al pasar de página, y retirarse o bloquear baja la cantidad. (hecha por FA, 2026-12-23)
+- [x] T4 El seguimiento trae los toques posibles y sus motivos. Cumple:
   RF-TAL-12, RF-TAL-49. Hecho cuando: leerlo no gasta lecturas, y una que nadie
-  abrió no trae ninguno.
+  abrió no trae ninguno. (hecha por FA, 2026-12-23)
 - [ ] T5 La medida con 10,000 postulaciones en un aviso y un millón en la tabla, y
   la revisión adversaria de la S1. Necesita: T3, T4. Cumple: RF-TAL-49,
   RF-TAL-10. Hecho cuando: la solicitud dice el tiempo, bajo 200 ms, y cada
