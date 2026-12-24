@@ -33,7 +33,7 @@
         "coddvisor-talento-comunidad"
       ],
       "de_quien": "De quien pidió un código para entrar: una huella de su correo, firmada con el secreto de la base. Nunca el correo.",
-      "para": "Contar el tope de códigos por correo, comprobar que el código es de ese correo y encontrarlo al olvidar a la persona (RF-TAL-55).",
+      "para": "Contar el tope de códigos por correo, comprobar que el código es de ese correo y encontrarlo al olvidar a la persona (RF-TAL-55). La misma fila dice qué sesión abrió (sesion_id), y se vacía con ella.",
       "plazo": {
         "regla": "30 días desde que se pidió (identidad.dias_para_vaciar_un_codigo); la vacía el trabajo limpiar_codigos."
       },

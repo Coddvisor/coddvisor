@@ -139,7 +139,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
 | `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección. La primera es por llamada, salvo el local verificado de una persona jurídica (CV170, CV171); se mira otra vez al aceptar, y si la marca dejó de valer, la persona no ve la dirección (`direccionPorRevisar`) |
 | `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con el segundo paso | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
-| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
+| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, el navegador de sus sesiones y sus códigos para entrar con el correo (RF-TAL-55); deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
 | `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con segundo paso | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones salvo las de un aviso reportado |
 
@@ -614,6 +614,29 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   8-dic-2026: antes, solo `leer_postulaciones` la frenaba y la lista no la
   marcaba.)
 
+## Quienes postulan, por etapa (R41, 23-dic-2026)
+
+- **La etapa se calcula en un solo lugar**, `empleo.etapa_de_postulacion`, por
+  cómo se lee hoy la postulación y su última entrevista: `nuevos`,
+  `me_interesan`, `entrevista`, `para_la_proxima`, `esta_vez_no` o `cerradas`
+  (RF-TAL-49). No se guarda: un aviso vence sin que nada escriba. Una situación
+  que no conoce falla, en vez de esconder a alguien.
+- **Dos puertas la entregan**, con las mismas filas y las mismas reglas
+  (`empleo.postulaciones_con_etapa`): `postulantes_por_etapa` da las primeras de
+  cada etapa y cuántas son; `postulaciones_del_aviso`, la lista, toda o de una
+  etapa, por páginas. Ninguna gasta lecturas ni anota vistas.
+- **De la persona dicen solo el nombre, y solo si el negocio ya la abrió** por
+  `leer_postulaciones` (RF-TAL-10). Hasta R41 la lista no decía ninguno.
+- **La última entrevista es la vigente, si hay una**; si no, la que se propuso
+  más tarde (`empleo.ultima_entrevista`).
+- **`seguimiento_de_postulacion` trae con qué se responde** (los toques y los
+  motivos) si ya se abrió, para responder desde la lista otro día sin gastar
+  otra lectura.
+- Medido en PostgreSQL 17 con 10,000 postulaciones en un aviso y un millón en la
+  tabla, con y sin entrevistas: una página, bajo 50 ms; todas las etapas con sus
+  cantidades, de 160 a 280 ms. Casi todo es preguntar por cada una si el negocio
+  la ve (`empleo.la_ve_el_negocio`). No se copió esa regla para ganar tiempo.
+
 ## Las puertas, con dueño de su área (R10, 9-dic-2026)
 
 - **Su dueño es `coddvisor_puertas_empleo`** (BD-14). Hasta R10 las 41
@@ -625,9 +648,10 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   migración que la crea.
 - **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
   pruebas: las tablas de `control`, que no tienen seguridad por fila.
-- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las once puertas
+- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las doce puertas
   que leen lo de la persona como negocio (`leer_postulaciones`,
-  `postulaciones_del_aviso`, `lo_que_espera_al_negocio` (R30), `celular_de_postulacion`, `responder`,
+  `postulaciones_del_aviso`, `postulantes_por_etapa` (R41), `lo_que_espera_al_negocio` (R30),
+  `celular_de_postulacion`, `responder`,
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
   `proponer_entrevista`, `cancelar_entrevista_del_negocio`,
   `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
@@ -660,8 +684,8 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 - **Lo de identidad, por sus puertas.** Empleo no lee los permisos ni las
   sesiones: ejecuta `identidad.tiene_permiso`, `es_integrante`,
   `membresia_vigente`, `ultima_entrada_antes_de`,
-  `vaciar_invitaciones_vencidas` y `olvidar_cuenta`, que son puertas de
-  identidad.
+  `vaciar_invitaciones_vencidas`, `olvidar_cuenta` y, desde el 24-dic-2026,
+  `olvidar_codigos_de` (R47), que son puertas de identidad.
 - **Medido antes del cambio:** con el rol que migra saltándose la seguridad
   por fila y las puertas todavía a su nombre, ninguna prueba existente
   fallaba (472 de la base y 282 del servidor). Las puertas ya filtraban por
@@ -684,8 +708,9 @@ solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
   que pase: su plazo, el del aviso o el de corregir), lo de la persona
   (`mis_postulaciones` y `mi_postulacion`, con `situacion_a_la_vista` y
   `corregir_hasta`) y lo del negocio (`leer_postulaciones`,
-  `postulaciones_del_aviso` y `seguimiento_de_postulacion`, con
-  `situacion_a_la_vista`; lo terminado no ofrece pasos). Lee con la hora de
+  `postulaciones_del_aviso`, `postulantes_por_etapa` y
+  `seguimiento_de_postulacion`, con `situacion_a_la_vista`; lo terminado no
+  ofrece pasos). Lee con la hora de
   la transacción; una puerta que decide después de esperar una fila le pasa
   la hora de después de la espera (`p_ahora`, `clock_timestamp()`):
   `responder` lo hace, para no escribirle a quien ya leyó «terminó su plazo».

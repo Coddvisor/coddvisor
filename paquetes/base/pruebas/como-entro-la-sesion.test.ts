@@ -17,7 +17,7 @@ import {
 } from "./apoyo.ts";
 import { equipo, LLAVE, resumen, sembrarTalento } from "./talento.ts";
 
-const COMO_ENTRO = "20270118090000_como_entro_la_sesion.sql";
+const COMO_ENTRO = "20270119090000_como_entro_la_sesion.sql";
 
 let db: PGlite;
 beforeAll(async () => {

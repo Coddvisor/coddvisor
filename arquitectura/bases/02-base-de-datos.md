@@ -1634,8 +1634,11 @@ ERP, que se suma ahí en la misma solicitud que la migración que lo crea. Si un
 foto dice distinto que la otra, alguien escribió algo de las dos bases en la
 carpeta de una sola, y la otra base no lo va a recibir
 (`paquetes/base/pruebas/deriva.test.ts`). Desde el 24-dic-2026 la lista lleva
-también lo de entrar con un código (R47 de Talento): la tabla de los códigos y
-sus puertas. Una tabla nueva de las cuentas nace
+también lo de entrar con un código (R47 de Talento): la tabla de los códigos, sus
+puertas y la que le suma su Google a una cuenta (`identidad.sumar_google`). Los
+permisos que esas puertas usan sobre las tablas de las cuentas, y el de los
+trabajos sobre el esquema `identidad`, van en una común aunque la base del ERP no
+tenga quién los use: las dos fotos dicen lo mismo de lo que comparten. Una tabla nueva de las cuentas nace
 en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
 el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
 (Cambio del 20-dic-2026, D7. Cambio del 21-dic-2026: el catálogo de distritos
@@ -1946,9 +1949,11 @@ Con R47 de Talento (24-dic-2026) entra a la lista de control
 nadie. Guarda la huella del correo, la de la conexión (las dos `[personal]`) y el
 resumen del código (`[sensible]`), y nunca el correo, el código, el nombre ni la
 dirección de internet. No la leen ni la escriben la aplicación, Better Auth ni los
-trabajos: solo las puertas de identidad. De sus filas salen los topes. La huella
-de la conexión se vacía pasado un día, y lo demás, a los 30 días o al olvidar a
-la persona. Vive solo en la base pública. Excepción a BD-09: sus sellos no dicen
+trabajos: solo las puertas de identidad. De sus filas salen los topes. También
+dice qué sesión abrió (`sesion_id`), para que repetir la operación no deje dos:
+por ahí se llega a la cuenta, así que se vacía con lo demás, junto con la hora en
+que se acertó. La huella de la conexión se vacía en la primera limpieza desde que
+cumple un día, y lo demás, a los 30 días o al olvidar a la persona. Vive solo en la base pública. Excepción a BD-09: sus sellos no dicen
 quién (`creado_por` y `actualizado_por` quedan vacíos, y una regla lo exige). Su
 porqué está en `../talento/rondas/r47-entrar-con-el-correo/plan.md`, decisiones 1,
 2 y 6. Pendiente de la aprobación de un administrador.

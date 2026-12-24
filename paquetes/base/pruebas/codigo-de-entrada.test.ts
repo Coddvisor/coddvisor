@@ -93,7 +93,7 @@ describe("RF-TAL-55, RNF-PRI-06: lo que guarda un código", () => {
     });
   });
 
-  it("RNF-PRI-06: las dos huellas y el resumen están marcados, sin resúmenes de la base", async () => {
+  it("RNF-PRI-06: las dos huellas y el resumen están marcados", async () => {
     const marcas = Object.fromEntries((await columnas()).map((x) => [x.c, x.dice]));
     assert.match(marcas.huella_del_correo ?? "", /^\[personal\]/);
     assert.match(marcas.huella_de_la_conexion ?? "", /^\[personal\]/);

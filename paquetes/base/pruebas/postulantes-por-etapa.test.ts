@@ -3,7 +3,7 @@
 // entrega algo se llama con el rol de la aplicación y el negocio abierto por el portero, como el servidor.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import {
   aceptar,
   avisoVisible,
@@ -98,8 +98,8 @@ async function etapas(c: ConPostulaciones): Promise<Record<string, string>> {
   return Object.fromEntries(r.rows.map((f) => [f.id, f.etapa]));
 }
 
-/** Suma al equipo del negocio a una cuenta que ya existe: quien había postulado antes. */
-async function sumarAlNegocio(g: Negocio, cuenta: string) {
+/** Suma al equipo del negocio a una cuenta que ya existe, en todo el negocio o en un solo local. */
+async function sumarAlNegocio(g: Negocio, cuenta: string, local: string | null = null) {
   const m = crypto.randomUUID();
   await db.query("insert into identidad.membresia (tenant_id, id, cuenta_id) values ($1, $2, $3)", [
     g.negocio,
@@ -107,8 +107,8 @@ async function sumarAlNegocio(g: Negocio, cuenta: string) {
     cuenta,
   ]);
   await db.query(
-    "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, gen_random_uuid(), $2, 'encargado')",
-    [g.negocio, m],
+    "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, establecimiento_id) values ($1, gen_random_uuid(), $2, 'encargado', $3)",
+    [g.negocio, m, local],
   );
 }
 
@@ -120,6 +120,7 @@ interface Fila {
   se_puede_responder: boolean;
   es_suya: boolean;
   version: number;
+  entrevista_situacion: string | null;
 }
 /** La lista del aviso por su puerta: toda, o la de una etapa. */
 const lista = (
@@ -214,6 +215,21 @@ describe("RF-TAL-49: cada postulación está en una sola etapa", () => {
     assert.strictEqual(await etapa(), "entrevista", "otra propuesta");
     await cancela(c.g, segunda);
     assert.strictEqual(await etapa(), "me_interesan", "la última, cancelada");
+  });
+
+  it("RF-TAL-49 y RF-TAL-14: la vigente manda aunque otra, ya cancelada, se haya anotado con una hora posterior", async () => {
+    // Pasa si una propuesta empieza antes y entra después: propuesta_en es la hora en que empezó.
+    const c = await conPostulaciones(1);
+    const p = persona(c, 0);
+    await daElToque(c.g, p.id, "me_interesa");
+    await cancela(c.g, await propone(c.g, p.id));
+    const vigente = await propone(c.g, p.id);
+    await db.query(
+      "update empleo.entrevista set propuesta_en = propuesta_en - interval '1 hour' where id = $1",
+      [vigente],
+    );
+    const [f] = await lista(c);
+    assert.deepEqual([f?.etapa, f?.entrevista_situacion], ["entrevista", "propuesta"]);
   });
 
   it("RF-TAL-49 y RF-TAL-12: quien recibió otra respuesta sale de Entrevista", async () => {
@@ -488,6 +504,39 @@ describe("RF-TAL-49: cuántas hay en cada etapa", () => {
       );
     assert.strictEqual(await codigo(c.g, await integrante(db, c.g, "vendedor")), "CV044");
     assert.strictEqual(await codigo(otro.g, otro.g.cuenta), "CV043");
+  });
+
+  it("RF-TAL-10, RF-TAL-49 y RF-TAL-18: quien revisa solo en otro local no recibe ninguna de las dos listas", async () => {
+    const c = await conPostulaciones(1);
+    const otro = crypto.randomUUID();
+    await db.query(
+      `insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, zona_horaria)
+       select tenant_id, $2, empresa_id, 'Segundo local', 'Calle 2', 'Distrito 2', 'UTC'
+         from nucleo.establecimiento where tenant_id = $1 and id = $3`,
+      [c.g.negocio, otro, c.g.local],
+    );
+    const cuenta = await cuentaDePrueba(db);
+    await sumarAlNegocio(c.g, cuenta, otro);
+    for (const llamada of [
+      "select * from empleo.postulantes_por_etapa($1, 50)",
+      "select * from empleo.postulaciones_del_aviso($1, null, 50)",
+    ])
+      assert.strictEqual(
+        await enNegocio(db, c.g, () => codigoDeError(db, llamada, [c.aviso]), cuenta),
+        "CV043",
+      );
+  });
+
+  it("RF-TAL-49, RF-TAL-16 y RF-TAL-23: Cerradas también se cuenta, y a quien pidió el olvido no", async () => {
+    const c = await conPostulaciones(3);
+    await enPersona(db, persona(c, 0).cuenta, () =>
+      db.query("select empleo.olvidar_persona($1)", [op()]),
+    );
+    await db.query(
+      "update empleo.aviso_publicado set publicado_en = now() - interval '40 days', vence_en = now() - interval '1 minute' where id = $1",
+      [c.aviso],
+    );
+    assert.deepEqual(cantidades(await porEtapa(c)), { cerradas: 2 });
   });
 
   it("RF-TAL-49: un aviso sin postulaciones no trae ninguna", async () => {
