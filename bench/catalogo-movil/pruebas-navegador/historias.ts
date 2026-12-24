@@ -17,7 +17,10 @@ interface Valor {
 interface Tema {
   readonly modos: readonly { readonly nombre: string; readonly uniwind: string }[];
   readonly escalasDeRadio: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  /** Por modo: las claves de Tailwind y las variables con su nombre de la web que cambian con él. */
   readonly valores: Readonly<Record<string, Readonly<Record<string, Valor>>>>;
+  /** Las variables con su nombre de la web que no cambian con el modo. */
+  readonly variablesSinClase: Readonly<Record<string, Valor>>;
 }
 
 export const tema: Tema = JSON.parse(
@@ -33,6 +36,7 @@ export const HISTORIAS = [
   ["Teléfono/Boton", "Principal"],
   ["Teléfono/Boton", "Secundario"],
   ["Teléfono/Boton", "Deshabilitado"],
+  ["Teléfono/Bordes", "DelBotonPrincipal"],
   ["Teléfono/Cadenas", "DeVariables"],
   ["Teléfono/Esquinas", "ConLaVistaAbierta"],
   ["Teléfono/Muestra", "Todo"],
@@ -81,11 +85,55 @@ export async function cambiarEnLaBarra(page: Page, globales: Record<string, stri
   }, globales);
 }
 
-/** El valor de una clave del tema en un modo. */
+/** El valor de una clave o de una variable del tema en un modo. */
 export function valorDe(modo: string, clave: string): Valor {
-  const valor = tema.valores[modo]?.[clave];
+  const valor = tema.valores[modo]?.[clave] ?? tema.variablesSinClase[clave];
   if (!valor) throw new Error(`El tema no trae ${clave} en ${modo}`);
   return valor;
+}
+
+/** Una sombra ya pintada: su color, hacia dónde cae y si va hacia adentro. */
+export interface Sombra {
+  readonly canales: readonly [number, number, number, number];
+  readonly x: number;
+  readonly y: number;
+  readonly difusa: number;
+  readonly haciaAdentro: boolean;
+}
+
+/**
+ * La sombra propia de una pieza: la última de su lista. Tailwind arma
+ * box-shadow con cinco, y las cuatro primeras son las de los anillos, vacías.
+ */
+export async function sombraPropia(pieza: Locator): Promise<Sombra> {
+  const texto = await pieza.evaluate((elemento) => getComputedStyle(elemento).boxShadow);
+  const ultima = texto.split(/,(?![^(]*\))/).at(-1)?.trim() ?? "";
+  const color = /rgba?\(([^)]+)\)/.exec(ultima)?.[1]?.split(",").map(Number) ?? [];
+  const medidas = [...ultima.replace(/rgba?\([^)]+\)/, "").matchAll(/(-?[\d.]+)px/g)].map((m) =>
+    Number(m[1]),
+  );
+  const [r = Number.NaN, g = Number.NaN, b = Number.NaN, a = 1] = color;
+  const [x = Number.NaN, y = Number.NaN, difusa = Number.NaN] = medidas;
+  return { canales: [r, g, b, a], x, y, difusa, haciaAdentro: ultima.includes("inset") };
+}
+
+/** La sombra propia de la pieza es la que dan los tokens: ese color, esa caída y hacia adentro. */
+export async function esperarSombra(pieza: Locator, modo: string, color: string, caida: number) {
+  const { canales } = valorDe(modo, color);
+  if (!canales) throw new Error(`${color} no es un color`);
+  await expect
+    .poll(async () => {
+      const sombra = await sombraPropia(pieza);
+      // La opacidad, con el redondeo del navegador.
+      return { ...sombra, canales: sombra.canales.map((c, i) => (i === 3 ? Number(c.toFixed(2)) : c)) };
+    })
+    .toEqual({
+      canales: canales.map((c, i) => (i === 3 ? Number(c.toFixed(2)) : c)),
+      x: 0,
+      y: caida,
+      difusa: 0,
+      haciaAdentro: true,
+    });
 }
 
 /** Como el navegador escribe un color ya calculado. */

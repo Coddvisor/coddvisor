@@ -18,8 +18,12 @@ capturas, en `catalogo-movil-375-claro.png` y `catalogo-movil-375-oscuro.png`.
 
 Los ocho criterios pasan. Para llegar ahí hubo que acomodar cómo se escribe el
 tema (sin eso, el catálogo no construye o sale sin colores) y preparar
-jest-expo. Está en «Lo que hubo que hacer», y es lo que más les sirve a las
-tareas que siguen.
+jest-expo.
+
+Lo que más pesa para las tareas que siguen no es un criterio: **las recetas de
+hoy no llegan enteras al teléfono.** De sus 564 clases, 137 quedan fuera sin
+que Uniwind avise, y una llega mal: el borde del botón principal mide diez
+veces lo que debe. Está en «Las recetas de verdad en el teléfono».
 
 ## Cómo leer las cifras
 
@@ -33,46 +37,49 @@ tareas que siguen.
 
 | Herramienta | Versión | De dónde sale |
 |---|---|---|
-| Storybook y `@storybook/react-native-web-vite` | 11.0.6 | Storybook, la del repositorio; su paquete para React Native Web, la misma |
-| Vite | 8.4.4 | La del repositorio |
-| Tailwind y `@tailwindcss/vite` | 4.3.5 | La del repositorio |
+| Storybook y `@storybook/react-native-web-vite` | 11.0.6 | Storybook, la del catálogo de versiones; su paquete para React Native Web, la misma |
+| Vite | 8.4.4 | La del catálogo |
+| Tailwind y `@tailwindcss/vite` | 4.3.5 | La del catálogo |
 | Uniwind | 1.14.0 | La que nombra `arquitectura/consultas/stack.json`. Lleva por dentro Tailwind 4.3.3 |
-| React y React DOM | 19.3.1 | La del repositorio |
-| React Native | 0.88.2 | La del repositorio |
-| react-native-web | 0.21.4 | La última que acepta el paquete de Storybook |
-| Expo, jest-expo y Jest | 58.1.4, 58.0.17 y 30.5.2 | Las del repositorio |
-| Playwright y axe | 1.66.0 y 4.14.1 | Las del repositorio, con Chromium 160 |
-| TypeScript | 7.0.2 | La del repositorio |
+| React y React DOM | 19.3.1 | La del catálogo |
+| React Native | 0.88.2 | La del catálogo |
+| react-native-web | 0.21.4 | La que pide Expo 58, y la última que acepta el paquete de Storybook |
+| Expo, jest-expo y Jest | 58.1.4, 58.0.17 y 30.5.2 | Las del catálogo |
+| Playwright y axe | 1.66.0 y 4.14.1 | Las del catálogo, con Chromium 160 |
+| TypeScript | 7.0.2 | La del catálogo |
 
-- **El plan dice Storybook 10.6.9 y se usó la 11.0.6**, que es la que usa hoy la
-  web. `@storybook/react-native-web-vite` existe para la 11.0.6 (leído en npm) y
-  funciona (medido).
-- **react-native-web 0.22.0 no sirve todavía.** Ninguna versión del paquete de
-  Storybook la acepta, tampoco la 11.1.0 ni la 11.2.0-alpha.1 (leído en npm el
-  23-dic-2026). El plan ya decía 0.21.
-- Uniwind 1.14.1 salió el 7-dic-2026 (leído). No se probó: la prueba va con la
-  versión que nombra `stack.json`.
+- **Se probó con Storybook 11.0.6**, el del catálogo de versiones
+  (`pnpm-workspace.yaml`), como pide la tarea. `@storybook/react-native-web-vite`
+  existe para esa versión (leído en npm) y funciona (medido).
+- **react-native-web va en la 0.21.4.** Es la que pide Expo 58.1.4 (leído en su
+  lista de módulos, `bundledNativeModules.json`: `~0.21.4`). La 0.22.0 no sirve
+  todavía: ninguna versión del paquete de Storybook la acepta, tampoco la
+  11.1.0 ni la 11.2.0-alpha.1 (leído en npm el 23-dic-2026).
+- Uniwind 1.14.1 salió el 7-dic-2026 con cuatro arreglos: la caché de Metro,
+  el lector de clases, los tipos de su configuración y los temas extra en
+  Windows (leído en sus notas). No se probó: la prueba va con la versión que
+  nombra `stack.json`.
 - El equipo: una Mac con Apple M4, 10 núcleos y 16 GB, con Node 26.15.0.
 
 ## Criterio por criterio
 
 | # | Criterio | Resultado | Evidencia (medido) |
 |---|---|---|---|
-| 1 | Claro y oscuro | **Pasa** | 10 de 10 pruebas. Cada pieza, con el color y la medida de los tokens en los dos modos |
+| 1 | Claro y oscuro | **Pasa** | 15 de 15 pruebas. Cada pieza, con el color, la medida y las sombras de los tokens en los dos modos |
 | 2 | Las esquinas cambiadas con la vista abierta | **Pasa** | 6 de 6 pruebas. Las tres escalas, sin recargar ni volver a montar |
-| 3 | axe | **Pasa** | 15 de 15 pruebas. 6 historias por 2 modos sin faltas, y 2 casos de control |
+| 3 | axe | **Pasa** | 17 de 17 pruebas. 7 historias por 2 modos sin faltas, y 2 casos de control |
 | 4 | Una captura a 375 | **Pasa** | 2 de 2 pruebas. Una por modo, de 375 por 812 píxeles |
-| 5 | El tiempo de construir | **Pasa** | 1.1 s la primera vez y 0.8 s de mediana, con 6 historias |
-| 6 | Uniwind entiende `@theme inline reference` y las variables encadenadas | **Pasa** | 31 de 31 pruebas en el navegador y 6 de 6 en el programa del teléfono |
+| 5 | El tiempo de construir | **Pasa** | 10.0 s la primera vez y 10.5 s de mediana, con la Mac saturada por otras sesiones. Con la Mac tranquila, 0.8 s |
+| 6 | Uniwind entiende `@theme inline reference` y las variables encadenadas | **Pasa** | 38 de 38 pruebas en el navegador y 7 de 7 en el programa del teléfono |
 | 7 | `updateCSSVariables` repinta lo ya dibujado | **Pasa**, sin comprobar en un aparato | 12 de 12 pruebas en el navegador y 5 de 5 en el programa del teléfono |
-| 8 | jest-expo resuelve `className` | **Pasa**, preparado. De fábrica, no | 16 de 16 pruebas con jest-expo preparado. De fábrica, 2 pruebas dejan escrito que no |
+| 8 | jest-expo resuelve `className` | **Pasa**, preparado. De fábrica, no | 23 de 23 pruebas con jest-expo preparado. De fábrica, 2 pruebas dejan escrito que no |
 
 Todo se corre con `npm run medir`, dentro de `bench/catalogo-movil/`. Tarda
-menos de un minuto.
+entre uno y dos minutos, según qué más corra en la máquina.
 
 ### 1. Claro y oscuro
 
-Orden: `npm run e2e` (`pruebas-navegador/modos.e2e.ts`).
+Orden: `npm run e2e` (`pruebas-navegador/modos.e2e.ts` y `bordes.e2e.ts`).
 
 - La vista de muestra se pinta con los colores de los tokens. En claro: fondo
   `#f7f9fc`, tarjeta `#fff` con borde `#d9dfec`, botón principal `#ff8f1f` con
@@ -81,12 +88,14 @@ Orden: `npm run e2e` (`pruebas-navegador/modos.e2e.ts`).
   leen del tema armado desde los tokens.
 - Las medidas también: el botón mide 48 píxeles de alto como mínimo, con 24 de
   relleno a cada lado; su letra, 16 píxeles con renglón de 24.8 y peso 500.
+- Las sombras hacia adentro de las recetas salen bien en el navegador: el
+  borde tostado del botón principal (4 píxeles, `#b05008`) y la luz de la
+  tarjeta (1 píxel).
 - El modo pedido manda sobre el del equipo: con el navegador en oscuro, el
   catálogo pedido en claro se ve claro, y al revés (plan, decisión 7).
-- El catálogo también funciona mientras se trabaja (`storybook dev`): arranca
-  en 1.6 s, abre la primera historia en 0.5 s, en el otro modo, y cambia las
-  esquinas con la vista abierta, sin errores en la consola
-  (`node medir/modo-de-desarrollo.mjs`).
+- El catálogo también funciona mientras se trabaja (`storybook dev`): arranca,
+  abre una historia en el otro modo y cambia las esquinas con la vista
+  abierta, sin errores en la consola (`node medir/modo-de-desarrollo.mjs`).
 
 ### 2. Las esquinas cambiadas con la vista abierta
 
@@ -107,7 +116,7 @@ Orden: `npm run e2e` (`pruebas-navegador/axe.e2e.ts`).
 
 - Las mismas reglas que la web (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`,
   `wcag22aa` y `best-practice`), con `@axe-core/playwright`, contra el Storybook
-  construido. Las 6 historias, en los dos modos, no tienen faltas.
+  construido. Las 7 historias, en los dos modos, no tienen faltas.
 - Dos casos de control comprueban que axe ve lo que pintan React Native Web y
   Uniwind: con la letra del botón en un tono casi igual al de su fondo, axe
   marca `color-contrast`; con el campo sin su etiqueta, marca `label`.
@@ -124,30 +133,36 @@ Orden: `npm run e2e` (`pruebas-navegador/captura.e2e.ts`).
 - Dos capturas seguidas salen iguales, byte por byte: sirven para comparar en
   una misma máquina.
 - Salen con la letra del sistema de esta Mac. Las de verdad (Geist) llegan con
-  la tarea T7. Ver «Lo que no se pudo comprobar».
+  la tarea T7. En otra computadora cambian, y cada corrida las vuelve a
+  escribir.
 
 ### 5. El tiempo de construir
 
 Orden: `node medir/tiempo-de-construir.mjs --rep=5`. Es el reloj de pared de
-`storybook build` entero, con 6 historias.
+`storybook build` entero, con 7 historias.
 
-| Corrida del 23-dic-2026 | Carga de la máquina | Primera vez | Mediana de las 5 siguientes |
-|---|---|---|---|
-| La guardada en `catalogo-movil.json` | 7.1 | 1.1 s | 0.8 s |
-| Otra, recién instalado todo | 5.7 | 2.4 s | 0.8 s |
-| Otra, con más carga | 9.7 | 2.2 s | 2.5 s |
-| Otra, con la mayor carga | cerca de 12 | 2.9 s | 1.9 s |
+| Corrida del 23-dic-2026 | Carga de la máquina | Historias | Primera vez | Mediana de las 5 siguientes |
+|---|---|---|---|---|
+| La guardada en `catalogo-movil.json` | 71 | 7 | 10.0 s | 10.5 s |
+| Otra, antes de la revisión | 7 | 6 | 1.1 s | 0.8 s |
+| La más tranquila del día | sin anotar | 6 | 1.0 s | 0.7 s |
 
 - La carga es el promedio del último minuto en una Mac de 10 núcleos, leído
-  antes de construir (en la última fila, al terminar). Otra sesión medía a la
-  vez en la misma Mac, así que las cifras son pesimistas. Una corrida suelta,
-  sin la carga anotada, dio 1.0 s la primera vez y 0.7 s de mediana.
-- El plan no fijó un tope. Se tomó el que ya usa la web: sus pruebas del
-  navegador esperan hasta 120 segundos a que su catálogo construya y se sirva
-  (`paquetes/ui-web/playwright.config.ts`). La construcción más lenta de todas
-  tardó 3.6 s.
-- Lo construido pesa 6.0 MB en 81 archivos. De eso, 1.5 MB son el JavaScript de
-  las historias y 20 KB, la hoja de estilos.
+  antes de construir. Una carga de 71 quiere decir que otras sesiones tenían la
+  máquina saturada (un simulador de iPhone, una máquina virtual y otra
+  revisión): la cifra guardada no sirve como medida de velocidad. Sirve para
+  saber que, aun así, construye en unos 10 segundos.
+- Solo la primera fila quedó guardada. Las otras dos son de corridas anteriores
+  del mismo día, con una historia menos. La revisión de esta prueba, en su
+  propia copia y con carga 10, midió 5.5 s la primera vez y 1.2 s de mediana.
+- **Falta** volver a correr `npm run medir` con la máquina libre, para que la
+  cifra guardada sea la buena. Es una orden y tarda menos de un minuto.
+
+- El plan no fijó un tope, así que «pasa» dice poco: construye, y muy por
+  debajo de los 120 segundos que las pruebas del navegador de la web esperan a
+  su catálogo (`paquetes/ui-web/playwright.config.ts`). Lo que vale es la cifra.
+- Lo construido pesa 6.0 MB en 82 archivos. De eso, 1.5 MB son el JavaScript de
+  las historias y 28 KB, la hoja de estilos.
 - No se comparó con el Storybook de la web: esta copia de trabajo no tiene
   instalado el monorepo.
 
@@ -162,11 +177,18 @@ Orden: `npm run e2e` (el proyecto «encadenado») y `npm run pruebas:preparado`
   `@theme inline reference`, y esa variable lee otra (`bg-primary` lee
   `--primary`, que lee `--palette-amber`).
 - **Uniwind entiende la encadenada, en el navegador y en el teléfono.** Da los
-  mismos colores, medidas y esquinas que la resuelta, también en cadenas de
-  cuatro eslabones, y las esquinas se cambian igual.
-- **El plan no necesita cambiar.** La resuelta sigue siendo la mejor para el
-  teléfono: su hoja compilada pesa 21 KB contra 29 KB de la encadenada, y no
-  deja cadenas que resolver con la app abierta.
+  mismos colores, medidas, esquinas y sombras que la resuelta, también en
+  cadenas de cuatro eslabones, y las esquinas se cambian igual. Un caso de
+  control en cada lado comprueba que la hoja cargada es de verdad la encadenada.
+- **La resuelta no sale más chica.** Las recetas leen algunas variables por
+  su nombre de la web (`var(--primary-edge)` dentro de una sombra), así que el
+  tema resuelto tiene que declarar también esas variables, además de las de
+  cada clase. Con todas, su hoja compilada para el teléfono pesa 34 KB, contra
+  32 KB de la encadenada.
+- **Para quien cambia el plan:** la decisión 2 pedía valores resueltos por si
+  Uniwind no entendía las cadenas. Las entiende. Escribir el tema del teléfono
+  como el de la web, con las mismas variables, es otra salida que funciona y
+  no repite nada.
 - **El tema de la web tal cual no sirve** (`node medir/tema-de-la-web.cjs`).
   Primero, no compila: le falta `--spacing`. Con él, compila, pero Uniwind lee
   los bloques `[data-tema="oscuro"]` y `[data-radio="redondo"]` como variables
@@ -184,10 +206,11 @@ escrituras del tema) y `npm run pruebas:preparado`
   navegador repinta. Es el criterio 2.
 - **En el programa del teléfono de Uniwind**, bajo jest-expo, también: al
   cambiar las esquinas, el botón y la tarjeta ya montados se vuelven a dibujar
-  con el valor nuevo. Se montan una sola vez, y quien los envuelve no se vuelve
-  a dibujar. La hoja compilada lo explica: cada clase que lee una variable
-  queda anotada como dependiente de las variables, y Uniwind avisa a esas piezas
-  (leído en `uniwind/src/core/native/` y visto en la hoja compilada).
+  con el valor nuevo. React no los vuelve a montar, ni a ellos ni a lo que
+  llevan adentro, y quien los envuelve no se vuelve a dibujar. La hoja
+  compilada lo explica: cada clase que lee una variable queda anotada como
+  dependiente de las variables, y Uniwind avisa a esas piezas (leído en
+  `uniwind/src/core/native/` y visto en la hoja compilada).
 - **Sin comprobar en un aparato.** Lo de arriba corre sobre Node, sin Hermes y
   sin pantalla. Lo cierra el primer flujo de Maestro del catálogo, «recto y
   redondo con la app abierta» (plan, prueba 16).
@@ -203,7 +226,7 @@ Orden: `npm run pruebas:de-fabrica` y `npm run pruebas:preparado`.
   en su documentación y en su paquete).
 - **Preparado, sí**, con tres piezas (`bench/catalogo-movil/jest.preparado.config.cjs`):
   1. un resolvedor que lleva `react-native` a los componentes de Uniwind cuando
-     lo pide la app, como hace Uniwind en Metro (unas 15 líneas);
+     lo pide un archivo de la app (unas 15 líneas);
   2. `uniwind` en la lista de lo que Babel transforma;
   3. la hoja compilada para el teléfono antes de correr, con el transformador
      de Metro de Uniwind.
@@ -216,10 +239,67 @@ Orden: `npm run pruebas:de-fabrica` y `npm run pruebas:preparado`.
   versión nueva puede moverlo. Si eso pasa, queda el camino que el plan ya
   tenía: jest prueba el comportamiento, y el aspecto lo prueban Maestro y la
   prueba del contraste.
+- **El resolvedor es más angosto que el de Metro.** El de Uniwind en Metro
+  también les cambia `react-native` a las librerías instaladas. Si una
+  librería, como la lista de la tabla, tiene que entender `className` en una
+  prueba, hay que ampliarlo.
 - La hoja compilada es la misma para iPhone y para Android (medido).
-- Una historia se usa en jest-expo tal cual, sin cargar Storybook: es un
-  componente (`pruebas/preparado/encadenado.test.tsx`). Es lo que la decisión 4
-  espera de la ruta del catálogo en el teléfono.
+- Una historia se arma en jest-expo con sus opciones, sin cargar Storybook: su
+  componente, con lo que la historia le da (`pruebas/preparado/clases.test.tsx`).
+  Las historias de esta prueba no llevan un marco propio; eso no se probó.
+
+## Las recetas de verdad en el teléfono
+
+No es un criterio de la tarea. Salió de la revisión de esta prueba, y cambia lo
+que necesitan saber las tareas de las recetas y de los componentes.
+
+Orden: `node medir/recetas-de-verdad.cjs`. Lee `paquetes/ui-recetas/recetas.ts`
+sin cambiarlo, toma las clases que la web entiende con su tema y mira cuáles
+quedan en la hoja que Uniwind compila para el teléfono.
+
+- **De 564 clases, 427 llegan al teléfono y 137 no.** Uniwind las deja fuera
+  sin avisar: cero avisos al compilar (medido).
+- De las 137, **58 son de lo que el plan ya cuenta como «solo de la web»**
+  (decisión 3): `hover:`, `focus-visible:`, `motion-*:` y `has-*`.
+- **Las otras 79 no están en esa lista.** Por familia:
+
+| Familia | Clases | Ejemplos |
+|---|---|---|
+| Lo que mira a los hijos | 21 | `[&>svg]:shrink-0`, `[&>button]:px-0` |
+| La rejilla y las medidas que el teléfono no tiene | 15 | `grid-cols-1`, `desktop:col-start-1`, `sticky`, `w-fit`, `w-max` |
+| Lo que mira un atributo `aria` | 14 | `aria-invalid:border-error`, `aria-busy:cursor-progress`, `disabled:not-aria-busy:opacity-(--opacity-disabled)` |
+| Lo que dibuja una pieza de más | 13 | `before:absolute`, `after:inset-0`, `backdrop:bg-foreground` |
+| Lo que mira al grupo | 10 | `group-data-[ancho=comun]/marco:max-w-content-common` |
+| El lugar entre hermanos y lo que se abre | 6 | `first:rounded-t-card`, `last:border-b-0`, `open:flex` |
+
+- **Al revés también pasa.** De lo que el plan cuenta como solo de la web, 21
+  clases sí quedan en la hoja del teléfono, como estilos de React Native:
+  `cursor-pointer`, `transition-*`, `sr-only`, `min-h-dvh` y las de «reducir
+  movimiento». Qué hace el teléfono con las primeras no se midió. Uniwind no
+  frena ninguna: las tiene que frenar la lista de la prueba 8 del plan.
+- **Las 9 de «reducir movimiento» se aplican sin mirar ese ajuste.** La hoja
+  del teléfono guarda `motion-safe:` y `motion-reduce:` sin su condición.
+  `motion-reduce:hidden`, que la receta de la pausa usa para esconder algo solo
+  a quien pidió menos movimiento, lo escondería siempre. El plan ya lo evita
+  con la variante `movimiento` (decisión 12): esto confirma por qué.
+- **Llegar no es valer lo mismo: el borde del botón principal sale mal.** La
+  receta lo escribe
+  `shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]`.
+  En el navegador mide 4 píxeles. En el programa del teléfono de Uniwind 1.14.0
+  mide 40: al compilar, Uniwind pega al `-1` el valor que le sigue en la sombra,
+  y `-1` con `0` queda `-10`. Con los factores al revés,
+  `calc(-1*var(--line-primary-edge))`, sale bien en los dos lados
+  (`pruebas/preparado/bordes.test.tsx` y `pruebas-navegador/bordes.e2e.ts`). La
+  primera prueba deja escrito el defecto: si un día falla, Uniwind lo arregló.
+- **Las variables que una receta lee por su nombre tienen que existir en el
+  tema del teléfono.** La luz de la tarjeta lee `--line-width` y
+  `--card-highlight`; el borde del botón, `--line-primary-edge` y
+  `--primary-edge`. La primera versión del tema de esta prueba no las
+  declaraba, y esas dos sombras salían vacías.
+- **Qué llevan las piezas de esta prueba.** El botón, el título, el párrafo, la
+  tarjeta y el campo usan clases de sus recetas, y cada archivo dice cuáles
+  deja fuera. No son las recetas enteras: son una muestra. Por eso esta
+  medición lee `recetas.ts` directamente.
 
 ## Lo que hubo que hacer
 
@@ -231,21 +311,22 @@ Todo medido, salvo donde dice leído. Es lo que cambia en las tareas que siguen.
    la web no la declara a propósito, para que no existan los pasos fuera de la
    escala. En los tokens es `--space-1`.
    - **Con ella, en el teléfono vuelven a existir esos pasos** (`p-5`, `h-9`,
-     `mt-7`). Lo demás de fábrica sigue sin existir: colores, esquinas, tamaños
-     de letra, sombras y cortes de pantalla (`node medir/clases-de-fabrica.mjs`).
+     `mt-7`), también en la hoja compilada para el teléfono. Lo demás de
+     fábrica sigue sin existir: colores, esquinas, tamaños de letra, sombras y
+     cortes de pantalla (`node medir/clases-de-fabrica.mjs`).
    - Una receta que use `p-5` no haría nada en la web y sí en el teléfono. La
      prueba de la parte común de las recetas (plan, prueba 8) tendría que
      frenarlo.
 2. **El tema va antes que Uniwind, dentro de la capa `theme`.** La guía de
    Uniwind pone a Uniwind primero. Con ese orden, Tailwind deja las variables
    del tema fuera de toda capa, le ganan a las de cada modo y en el navegador
-   todos los colores se pierden. En el teléfono no pasa
-   (`node medir/orden-de-la-hoja.cjs`).
+   una caja con `bg-card` no toma su color en ningún modo. En el teléfono no
+   pasa (`node medir/orden-de-la-hoja.cjs`, que lo mira en Chromium).
 3. **El tema se importa por el nombre de su paquete**, no por su ruta: en la
    app será `@import "@coddvisor/tokens/tema.movil.css"`. Antes de construir,
    Uniwind revisa la hoja compilando solo lo que no se importa por ruta (leído
    en `uniwind/src/bundler/artifacts/css/themes.ts`). Si `--spacing` llega por
-   un archivo importado por ruta, esa revisión falla.
+   un archivo importado por ruta, esa revisión falla (medido en la misma orden).
 4. **No se importa el Tailwind de fábrica entero** (`@import "tailwindcss"`,
    como dice la guía de Uniwind). Con él existen todas las clases de fábrica:
    `bg-red-500`, `rounded-lg`, `text-xl`, `shadow-md` y `md:`. Se importan solo
@@ -265,18 +346,29 @@ Todo medido, salvo donde dice leído. Es lo que cambia en las tareas que siguen.
    pierden al pasar al otro. Y un texto como `"12px"` queda como texto, que
    React Native no acepta como esquina. `radios.movil.ts` (tarea T6) ya las
    pensaba en píxeles.
-8. **`Tema` pone el modo antes del primer dibujo.** Con el aparato en oscuro,
-   Uniwind abre en oscuro. Si `Tema` llama a `Uniwind.setTheme` al dibujarse
-   por primera vez, lo de adentro ya nace en claro
+8. **`Tema` pone el modo en un efecto, antes de dibujar lo de adentro.** Con
+   el aparato en oscuro, Uniwind abre en oscuro. Si `Tema` espera a poner el
+   modo y las esquinas para dibujar lo de adentro, eso ya nace en claro
    (`pruebas/preparado/modo.test.tsx`).
-9. **Uniwind escribe dentro de `node_modules/uniwind/`** cada vez que construye:
-   una hoja con la lista de las variables del último tema (leído en su código).
-   Quien compile con Tailwind a secas lee la última que quedó: pasó una vez al
-   medir, y por eso `medir/clases-de-fabrica.mjs` le pide a Uniwind rehacerla
-   antes. Dos construcciones a la vez con temas de variables distintas se
-   pisarían (sin comprobar). En el monorepo, lo que construya con Uniwind en
-   paralelo tiene que usar las mismas variables.
-10. **Storybook avisa que con TypeScript 7 no muestra las opciones de cada
+   - No sirve ponerlos durante el dibujo de `Tema`: Uniwind avisa a las piezas
+     ya montadas, y React se queja (`pruebas/preparado/tema.test.tsx`). Así
+     estaba la primera versión de esta prueba.
+   - El modo y las esquinas de Uniwind son de toda la app. Un `Tema` dentro de
+     otro cambia también lo de afuera.
+9. **Tailwind y Uniwind no buscan las clases en las mismas carpetas.** En el
+   navegador, Tailwind lee por su cuenta toda la carpeta desde donde se
+   construye; Uniwind, para el teléfono, lee la carpeta de la hoja y lo que
+   diga `@source`. La hoja de esta prueba lo iguala con `source(none)` y dos
+   `@source`. La de la app tendrá que nombrar con `@source` la carpeta de
+   `ui-recetas` y la de `ui-movil`.
+10. **Uniwind escribe dentro de `node_modules/uniwind/`** cada vez que
+    construye: una hoja con la lista de las variables del último tema (leído en
+    su código). Quien compile con Tailwind a secas lee la última que quedó: pasó
+    una vez al medir, y por eso `medir/clases-de-fabrica.mjs` le pide a Uniwind
+    rehacerla antes. Dos construcciones a la vez con temas de variables
+    distintas se pisarían (sin comprobar). En el monorepo, lo que construya con
+    Uniwind en paralelo tiene que usar las mismas variables.
+11. **Storybook avisa que con TypeScript 7 no muestra las opciones de cada
     componente** en «Controls» ni en la tabla de «Docs». No es de React Native
     Web: es de Storybook con TypeScript 7. Las historias y las pruebas no lo
     necesitan. Los tipos pasan con TypeScript 7.0.2, y `className` en los
@@ -289,13 +381,19 @@ Todo medido, salvo donde dice leído. Es lo que cambia en las tareas que siguen.
   la letra al máximo. Esta prueba se hizo sin teléfono, como pedía el encargo.
 - **Android.** Esta Mac no tiene emulador ni `adb`. Solo se comprobó que la
   hoja compilada es la misma que para iPhone.
+- **El modo «como el teléfono»** de la decisión 7 (`aparato`). El `Tema` de
+  esta prueba solo pide claro u oscuro. Sí se vio que, sin pedirle nada,
+  Uniwind sigue al aparato.
 - **Las letras de verdad.** Geist todavía no está en `marca/fuentes/`.
 - **El lector de pantalla** (TalkBack y VoiceOver) y **lo presionado**
   (`active:`). La hoja compilada trae la condición de lo presionado, pero no se
   midió.
-- **El tiempo de construir sin otra cosa corriendo**, y contra el Storybook de
-  la web.
-- **Uniwind 1.14.1** y las versiones de Storybook posteriores a la 11.0.6.
+- **Qué hace el teléfono** con `cursor-*`, `transition-*` y `sr-only`, que
+  llegan a la hoja compilada.
+- **El tiempo de construir sin otra cosa corriendo** en la corrida guardada, y
+  contra el Storybook de la web.
+- **Uniwind 1.14.1**, por si ya arregla el borde del botón, y las versiones de
+  Storybook posteriores a la 11.0.6.
 - **«Controls» y «Docs» de Storybook** con TypeScript 7.
 
 ## Lo que este resultado le dice al plan
@@ -305,17 +403,27 @@ El plan no se tocó. Esto es para quien lo cambia y para la tarea T3.
 - **Decisión 4:** T9 pasa. Quedan los dos visores, el del teléfono y el del
   navegador.
 - **Decisión 2:** su «se rompe si» no se cumplió. Las esquinas siguen con
-  `updateCSSVariables` y no pasan a temas. Falta el aparato.
-- **La versión:** donde el plan y las tareas dicen Storybook 10.6.9, hoy es la
-  11.0.6. `stack.json` dice 11.0.0.
+  `updateCSSVariables` y no pasan a temas. Falta el aparato. Y los «valores ya
+  resueltos, sin variables encadenadas» ya no son obligados: ver el criterio 6.
+- **Decisión 3 y la tarea T12** (la parte común de las recetas): la lista de lo
+  que solo sirve en la web se queda corta. Faltan las seis familias de «Las
+  recetas de verdad en el teléfono», y los pasos fuera de la escala del punto 1.
+  Uniwind no avisa de ninguna.
+- **Las tareas T10, T11 y T18** (partir las recetas en capas): el borde del
+  botón principal, tal como está escrito hoy, sale mal en el teléfono con
+  Uniwind 1.14.0. Con los factores al revés sale bien en los dos lados, pero
+  cambia el texto de la clase, y la tarea T8 lo congela antes.
 - **La tarea T5** (el tema generado) y **la T35** (la hoja de la app): los
-  puntos 1 a 6 de «Lo que hubo que hacer». `tema/armar-tema.mjs` es un ejemplo
-  que funciona, no el generador.
-- **La tarea T12** (la parte común de las recetas): frenar también los pasos
-  fuera de la escala, por el punto 1.
+  puntos 1 a 6 y el 9 de «Lo que hubo que hacer», y que el tema declare las
+  variables que las recetas leen por su nombre. `tema/armar-tema.mjs` es un
+  ejemplo que funciona, no el generador.
 - **La tarea T25** (el catálogo de versiones): react-native-web 0.21.4 y
-  `@storybook/react-native-web-vite` en la versión de Storybook. Las dos pasan
-  la espera de 7 días.
+  `@storybook/react-native-web-vite` en la versión de Storybook; las dos pasan
+  la espera de 7 días. `vite-plugin-rnw` 0.0.13 trae por dentro
+  `@vitejs/plugin-react` 5.2.0, y el catálogo tiene la 6.3.1: quedarían las dos.
 - **La tarea T26** (jest-expo en `ui-movil`): las tres piezas del criterio 8, y
   decidir si se acepta cargar el transformador de Uniwind por su ruta.
-- **La tarea T27** (`Tema`): los puntos 7 y 8.
+- **Las tareas T27 y T38** (`Tema` y la ruta del catálogo): los puntos 7 y 8.
+- **Las tareas T28 y T29** (el botón y el campo): el borde del botón; `w-fit`
+  del botón discreto, que no llega; y el borde del error del campo, que la
+  receta pinta con `aria-invalid:` y el teléfono no entiende.

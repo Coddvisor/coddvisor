@@ -2,7 +2,7 @@
 // hace falta para medir: pone el modo con Uniwind.setTheme y las esquinas con
 // Uniwind.updateCSSVariables. Los nombres salen de los tokens
 // (tema/tema.movil.json); aquí no se escribe ningún valor.
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useState } from "react";
 import { Uniwind } from "uniwind";
 import tema from "../tema/tema.movil.json";
 
@@ -46,15 +46,13 @@ interface Props {
 }
 
 export function Tema({ modo = MODO_DE_FABRICA, radios = ESCALA_DE_FABRICA, children }: Props) {
-  // Antes del primer dibujo: lo de adentro ya nace con su modo y sus esquinas.
-  const primerDibujo = useRef(true);
-  if (primerDibujo.current) {
-    primerDibujo.current = false;
-    ponerModo(modo);
-    ponerRadios(radios);
-  }
-  // Después, cuando cambian, con lo de adentro ya dibujado.
+  // Lo de adentro no se dibuja hasta que el modo y las esquinas estén puestos:
+  // así nace con ellos. Se ponen en un efecto, antes de que la pantalla pinte,
+  // y no durante el dibujo: Uniwind avisa a las piezas ya montadas, y React no
+  // deja hacer eso mientras se dibuja otra pieza.
+  const [puesto, setPuesto] = useState(false);
   useLayoutEffect(() => ponerModo(modo), [modo]);
   useLayoutEffect(() => ponerRadios(radios), [radios]);
-  return children;
+  useLayoutEffect(() => setPuesto(true), []);
+  return puesto ? children : null;
 }

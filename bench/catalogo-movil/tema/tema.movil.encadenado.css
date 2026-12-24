@@ -6,6 +6,7 @@
   /* Los cortes y la letra de fábrica, como en tema.web.css. */
   @theme {
     --breakpoint-desktop: 61.25rem;
+    --breakpoint-tabbar: 13.5rem;
     --breakpoint-tablet: 47.5rem;
     --breakpoint-wide: 75rem;
     --default-font-family: var(--font-family-sans);
@@ -124,6 +125,7 @@
     --spacing-radio: var(--size-radio);
     --spacing-sidebar: var(--size-sidebar);
     --spacing-sidebar-collapsed: var(--size-sidebar-collapsed);
+    --spacing-suggestions: var(--size-suggestions);
     --spacing-tabbar: var(--size-tabbar);
     --spacing-table-first: var(--size-table-first);
     --spacing-table-header: var(--size-table-header);
@@ -203,6 +205,7 @@
   :root {
     /* Los valores y lo que no cambia con el modo, con sus cadenas. */
     --breakpoint-desktop: 61.25rem;
+    --breakpoint-tabbar: 13.5rem;
     --breakpoint-tablet: 47.5rem;
     --breakpoint-wide: 75rem;
     --duration-hover-in: 150ms;
@@ -369,6 +372,7 @@
     --size-radio: 1.125rem;
     --size-sidebar: 15.5rem;
     --size-sidebar-collapsed: 5rem;
+    --size-suggestions: 320px;
     --size-tabbar: 4rem;
     --size-table-first: 6.5rem;
     --size-table-header: 2.5rem;

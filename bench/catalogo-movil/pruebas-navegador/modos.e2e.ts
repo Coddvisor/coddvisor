@@ -66,6 +66,33 @@ for (const modo of tema.modos) {
   });
 }
 
+test("caso de control: la hoja de cada catálogo es la de su escritura del tema", async ({
+  page,
+}, prueba) => {
+  // Si el catálogo «encadenado» cargara el tema resuelto, todo lo demás seguiría
+  // pasando. Aquí se lee la regla de la clase: en la encadenada lee la variable
+  // con su nombre de la web; en la resuelta, la clave de Tailwind.
+  await abrir(page, "Teléfono/Boton", "Principal");
+  const leida = await page.evaluate(() => {
+    const buscar = (reglas: CSSRuleList): string | undefined => {
+      for (const regla of Array.from(reglas)) {
+        if (regla instanceof CSSStyleRule && regla.selectorText === ".bg-primary") {
+          return regla.style.getPropertyValue("background-color");
+        }
+        const dentro = "cssRules" in regla ? buscar(regla.cssRules as CSSRuleList) : undefined;
+        if (dentro) return dentro;
+      }
+      return undefined;
+    };
+    return Array.from(document.styleSheets)
+      .map((hoja) => buscar(hoja.cssRules))
+      .find(Boolean);
+  });
+  expect(leida).toBe(
+    prueba.project.name === "encadenado" ? "var(--primary)" : "var(--color-primary)",
+  );
+});
+
 const [claro, oscuro] = tema.modos.map((modo) => modo.nombre) as [string, string];
 
 test("con el equipo en oscuro, el catálogo pedido en claro sigue en claro", async ({ page }) => {

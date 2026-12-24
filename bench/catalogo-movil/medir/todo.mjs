@@ -6,7 +6,7 @@
 //
 // Uso, desde bench/catalogo-movil/:  node medir/todo.mjs [--rep=5]
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { cpus, loadavg, platform, release, totalmem } from "node:os";
 import { join, relative } from "node:path";
@@ -19,6 +19,7 @@ const requerir = createRequire(import.meta.url);
 const { escribir } = requerir("./estilos-del-telefono.cjs");
 const { medirElTemaDeLaWeb } = requerir("./tema-de-la-web.cjs");
 const { medirElOrdenDeLaHoja } = requerir("./orden-de-la-hoja.cjs");
+const { medirLasRecetasDeVerdad } = requerir("./recetas-de-verdad.cjs");
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const RESULTADOS = fileURLToPath(new URL("../../resultados/", import.meta.url));
@@ -31,6 +32,9 @@ if (process.cwd() !== RAIZ.replace(/\/$/, "")) {
   console.error(`Corra esto desde ${RAIZ}: Uniwind busca su hoja desde donde se corre.`);
   process.exit(1);
 }
+
+// Lo de una corrida anterior no cuenta: cada vez se empieza sin nada.
+rmSync(CORRIDAS, { recursive: true, force: true });
 mkdirSync(CORRIDAS, { recursive: true });
 
 /** Corre una orden de node_modules/.bin y dice cómo salió. */
@@ -45,34 +49,52 @@ function correr(programa, argumentos, entorno = {}) {
     orden: [programa, ...argumentos].join(" "),
     salida: corrida.status,
     ms: Math.round(performance.now() - inicio),
-    texto: `${corrida.stdout}\n${corrida.stderr}`,
   };
 }
 
 const leer = (ruta) => JSON.parse(readFileSync(ruta, "utf8"));
+/** Lo que dejó escrito una corrida, o nada si no llegó a escribirlo. */
+const leerSiEsta = (ruta) => (existsSync(ruta) ? leer(ruta) : undefined);
 const version = (paquete) => leer(join(RAIZ, "node_modules", paquete, "package.json")).version;
+const enOrden = (pruebas) =>
+  [...pruebas].sort((a, b) =>
+    `${a.archivo} ${a.proyecto ?? ""} ${a.titulo}`.localeCompare(
+      `${b.archivo} ${b.proyecto ?? ""} ${b.titulo}`,
+    ),
+  );
 
 // --- 1. El tema guardado es el que sale hoy de los tokens ---------------------
-console.log("1 de 10. El tema, contra los tokens de hoy...");
+console.log("1 de 11. El tema, contra los tokens de hoy...");
 const revisionDelTema = spawnSync(process.execPath, ["tema/armar-tema.mjs", "--revisar"], {
   cwd: RAIZ,
   encoding: "utf8",
 });
-const temaAlDia = revisionDelTema.status === 0;
+if (revisionDelTema.status !== 0) {
+  // Medir con un tema viejo daría un resultado que no es de los tokens de hoy.
+  console.error(
+    "Los tokens cambiaron desde que se armó el tema. Corra «npm run tema» y vuelva a medir.",
+  );
+  process.exit(1);
+}
 
 // --- 2. El tiempo de construir ------------------------------------------------
-console.log(`2 de 10. El tiempo de construir, ${repeticiones} veces...`);
+console.log(`2 de 11. El tiempo de construir, ${repeticiones} veces...`);
 // Cuánto trabajo tenía la máquina en el último minuto: si otra sesión mide a la
 // vez, la cifra sale más lenta de lo que es.
 const [cargaDelEquipo] = loadavg();
 const construccion = medirConstruccion({ repeticiones });
 const encadenado = construirEncadenado();
 
-// --- 3. El navegador: Playwright y axe contra el catálogo construido ----------
-console.log("3 de 10. El catálogo mientras se trabaja (storybook dev)...");
+console.log("3 de 11. El catálogo mientras se trabaja (storybook dev)...");
 const desarrollo = await medirElModoDeDesarrollo();
+const desarrolloBien =
+  desarrollo.arranca === true &&
+  desarrollo.coloresDelOtroModo === true &&
+  desarrollo.esquinasConLaVistaAbierta === true &&
+  desarrollo.erroresDeConsola.length === 0;
 
-console.log("4 de 10. Las pruebas del navegador...");
+// --- 3. El navegador: Playwright y axe contra el catálogo construido ----------
+console.log("4 de 11. Las pruebas del navegador...");
 const navegador = correr("playwright", ["test"]);
 const pruebasDelNavegador = [];
 (function recoger(grupos) {
@@ -90,17 +112,17 @@ const pruebasDelNavegador = [];
     }
     recoger(grupo.suites);
   }
-})(leer(join(CORRIDAS, "navegador.json")).suites);
+})(leerSiEsta(join(CORRIDAS, "navegador.json"))?.suites);
 
 // --- 4. jest-expo, de fábrica y preparado -------------------------------------
-console.log("5 de 10. jest-expo de fábrica...");
+console.log("5 de 11. jest-expo de fábrica...");
 const jestDeFabrica = correr("jest", [
   "--config",
   "jest.config.cjs",
   "--json",
   "--outputFile=.corridas/jest-de-fabrica.json",
 ]);
-console.log("6 de 10. jest-expo preparado...");
+console.log("6 de 11. jest-expo preparado...");
 const jestPreparado = correr("jest", [
   "--config",
   "jest.preparado.config.cjs",
@@ -108,7 +130,7 @@ const jestPreparado = correr("jest", [
   "--outputFile=.corridas/jest-preparado.json",
 ]);
 const pruebasDeJest = (archivo) =>
-  leer(join(CORRIDAS, archivo)).testResults.flatMap((resultado) =>
+  (leerSiEsta(join(CORRIDAS, archivo))?.testResults ?? []).flatMap((resultado) =>
     resultado.assertionResults.map((prueba) => ({
       archivo: relative(RAIZ, resultado.name),
       titulo: prueba.fullName,
@@ -119,7 +141,7 @@ const deFabrica = pruebasDeJest("jest-de-fabrica.json");
 const preparado = pruebasDeJest("jest-preparado.json");
 
 // --- 5. Los tipos, y lo que queda para el teléfono ----------------------------
-console.log("7 de 10. Los tipos con TypeScript...");
+console.log("7 de 11. Los tipos con TypeScript...");
 const tipos = correr("tsc", []);
 // La hoja para Android primero: la de iPhone queda guardada al final, que es la que usa jest-expo.
 const hojaDeAndroid = await escribir("src/global.css", "android");
@@ -128,15 +150,18 @@ const hojaEncadenada = await escribir("src/global.encadenado.css", "ios");
 const iguales =
   readFileSync(hojaDeAndroid.destino, "utf8") === readFileSync(hojaDelTelefono.destino, "utf8");
 
-// --- 6. El tema de la web, tal cual -------------------------------------------
-console.log("8 de 10. El tema de la web tal cual, para el teléfono...");
+// --- 6. Lo que explica cómo hay que escribir el tema y las recetas ------------
+console.log("8 de 11. El tema de la web tal cual, para el teléfono...");
 const temaDeLaWeb = await medirElTemaDeLaWeb();
 
-console.log("9 de 10. El orden de la hoja y cómo se importa el tema...");
+console.log("9 de 11. El orden de la hoja y cómo se importa el tema...");
 const ordenDeLaHoja = await medirElOrdenDeLaHoja();
 
-console.log("10 de 10. Las clases de fábrica de Tailwind que existen con cada tema...");
+console.log("10 de 11. Las clases de fábrica de Tailwind que existen con cada tema...");
 const clasesDeFabrica = await medirLasClasesDeFabrica();
+
+console.log("11 de 11. Las clases de las recetas de verdad que llegan al teléfono...");
+const recetasDeVerdad = await medirLasRecetasDeVerdad();
 
 // --- Cada criterio ------------------------------------------------------------
 const cuenta = (pruebas) => {
@@ -144,11 +169,15 @@ const cuenta = (pruebas) => {
   return { pasaron: contadas.filter((p) => p.paso).length, total: contadas.length };
 };
 const todas = ({ pasaron, total }) => total > 0 && pasaron === total;
-const resultado = (...cuentas) => (cuentas.every(todas) ? "pasa" : "falla");
-const delNavegador = (archivo, proyecto) =>
+/** «pasa» si la orden que corrió esas pruebas terminó bien y pasaron todas. */
+const resultado = (ordenes, ...cuentas) =>
+  ordenes.every((orden) => orden.salida === 0) && cuentas.every(todas) ? "pasa" : "falla";
+const delNavegador = (archivos, proyecto) =>
   cuenta(
     pruebasDelNavegador.filter(
-      (p) => p.archivo.endsWith(archivo) && (proyecto === undefined || p.proyecto === proyecto),
+      (p) =>
+        archivos.some((archivo) => p.archivo.endsWith(archivo)) &&
+        (proyecto === undefined || p.proyecto === proyecto),
     ),
   );
 const deJest = (pruebas, archivo) => cuenta(pruebas.filter((p) => p.archivo.endsWith(archivo)));
@@ -165,93 +194,104 @@ const capturas = tema.modos.map((modo) => {
   };
 });
 
-// El plan no fijó un tope para construir. Se toma el que ya usa la web: sus
-// pruebas del navegador esperan hasta dos minutos a que el catálogo construya
-// y se sirva (paquetes/ui-web/playwright.config.ts, webServer.timeout).
-const TOPE_DE_LA_WEB_MS = 120_000;
+// El plan no fijó un tope para construir. Se lee el que ya usa la web: lo que
+// sus pruebas del navegador esperan a que su catálogo construya y se sirva.
+const configuracionDeLaWeb = "paquetes/ui-web/playwright.config.ts";
+const esperaDeLaWeb = /webServer:\s*\{[\s\S]*?timeout:\s*([\d_]+)/.exec(
+  readFileSync(join(RAIZ, "../..", configuracionDeLaWeb), "utf8"),
+)?.[1];
+if (!esperaDeLaWeb) throw new Error(`${configuracionDeLaWeb} ya no dice cuánto espera`);
+const topeDeLaWebMs = Number(esperaDeLaWeb.replaceAll("_", ""));
 
-const modos = delNavegador("modos.e2e.ts", "resuelto");
-const esquinas = delNavegador("esquinas.e2e.ts", "resuelto");
-const axe = delNavegador("axe.e2e.ts", "resuelto");
-const captura = delNavegador("captura.e2e.ts", "resuelto");
-const encadenadoEnElNavegador = cuenta(pruebasDelNavegador.filter((p) => p.proyecto === "encadenado"));
+// Los modos y las sombras de las recetas: las dos cosas se miran en claro y en oscuro.
+const modos = delNavegador(["modos.e2e.ts", "bordes.e2e.ts"], "resuelto");
+const esquinas = delNavegador(["esquinas.e2e.ts"], "resuelto");
+const axe = delNavegador(["axe.e2e.ts"], "resuelto");
+const captura = delNavegador(["captura.e2e.ts"], "resuelto");
+const encadenadoEnElNavegador = cuenta(
+  pruebasDelNavegador.filter((p) => p.proyecto === "encadenado"),
+);
 const encadenadoEnElTelefono = deJest(preparado, "encadenado.test.tsx");
+const esquinasEnLosDos = delNavegador(["esquinas.e2e.ts"]);
 const esquinasEnElTelefono = deJest(preparado, "esquinas.test.tsx");
-const clasesEnElTelefono = deJest(preparado, "clases.test.tsx");
-const modoEnElTelefono = deJest(preparado, "modo.test.tsx");
 const fabrica = cuenta(deFabrica);
+const todoLoPreparado = cuenta(preparado);
+// De fábrica no resuelve className si pasan las dos pruebas que lo dejan escrito.
+const deFabricaResuelve = !(jestDeFabrica.salida === 0 && todas(fabrica));
 
 const criterios = [
   {
     criterio: "Claro y oscuro",
-    resultado: resultado(modos),
-    orden: "npm run e2e (pruebas-navegador/modos.e2e.ts, proyecto «resuelto»)",
+    resultado: resultado([navegador], modos),
+    orden: "npm run e2e (modos.e2e.ts y bordes.e2e.ts, proyecto «resuelto»)",
     pruebas: modos,
     evidencia:
-      "Cada pieza se pinta con el color y la medida de los tokens en los dos modos, y el modo pedido manda sobre el del equipo.",
+      "Cada pieza se pinta con el color, la medida y las sombras de los tokens en los dos modos, y el modo pedido manda sobre el del equipo.",
   },
   {
     criterio: "Las esquinas cambiadas con la vista abierta",
-    resultado: resultado(esquinas),
-    orden: "npm run e2e (pruebas-navegador/esquinas.e2e.ts, proyecto «resuelto»)",
+    resultado: resultado([navegador], esquinas),
+    orden: "npm run e2e (esquinas.e2e.ts, proyecto «resuelto»)",
     pruebas: esquinas,
     evidencia:
       "Las tres escalas, por un toque dentro de la historia y por la barra de Storybook, sin recargar ni volver a montar lo ya dibujado.",
   },
   {
     criterio: "axe",
-    resultado: resultado(axe),
-    orden: "npm run e2e (pruebas-navegador/axe.e2e.ts, proyecto «resuelto»)",
+    resultado: resultado([navegador], axe),
+    orden: "npm run e2e (axe.e2e.ts, proyecto «resuelto»)",
     pruebas: axe,
     evidencia: `${construccion.historias} historias por ${tema.modos.length} modos sin faltas de WCAG 2.2 AA, y dos casos de control en que axe sí encuentra la falta puesta a propósito.`,
   },
   {
     criterio: "Una captura a 375",
-    resultado: resultado(captura),
-    orden: "npm run e2e (pruebas-navegador/captura.e2e.ts)",
+    resultado: resultado([navegador], captura),
+    orden: "npm run e2e (captura.e2e.ts)",
     pruebas: captura,
     evidencia: "Una por modo, sin desplazamiento horizontal, y dos capturas seguidas salen iguales.",
     capturas,
   },
   {
     criterio: "El tiempo de construir",
-    resultado: construccion.sinCacheMs < TOPE_DE_LA_WEB_MS ? "pasa" : "falla",
+    // Sin tope en el plan, «pasa» dice poco: construye, y muy por debajo de lo
+    // que la web espera a su catálogo. Lo que vale es la cifra.
+    resultado: construccion.sinCacheMs < topeDeLaWebMs ? "pasa" : "falla",
     orden: `node medir/tiempo-de-construir.mjs --rep=${repeticiones}`,
     evidencia: `${construccion.sinCacheMs} ms la primera vez y ${construccion.medianaMs} ms de mediana en las ${repeticiones} siguientes, con ${construccion.historias} historias.`,
-    tope: `${TOPE_DE_LA_WEB_MS} ms: lo que esperan las pruebas del navegador de la web a que su catálogo construya y se sirva. El plan no fijó uno.`,
+    tope: `${topeDeLaWebMs} ms: lo que esperan las pruebas del navegador de la web a que su catálogo construya y se sirva (${configuracionDeLaWeb}). El plan no fijó uno.`,
     cifras: { ...construccion, encadenadoMs: encadenado.ms, cargaDelEquipo },
   },
   {
     criterio: "Uniwind entiende «@theme inline reference» y las variables encadenadas",
-    resultado: resultado(encadenadoEnElNavegador, encadenadoEnElTelefono),
-    orden:
-      "npm run e2e (proyecto «encadenado») y npm run pruebas:preparado (pruebas/preparado/encadenado.test.tsx)",
+    resultado: resultado(
+      [navegador, jestPreparado],
+      encadenadoEnElNavegador,
+      encadenadoEnElTelefono,
+    ),
+    orden: "npm run e2e (proyecto «encadenado») y npm run pruebas:preparado (encadenado.test.tsx)",
     pruebas: { navegador: encadenadoEnElNavegador, telefono: encadenadoEnElTelefono },
     evidencia:
-      "La escritura encadenada del tema (tema/tema.movil.encadenado.css) da los mismos colores, medidas y esquinas que la resuelta, en el navegador y en el programa del teléfono de Uniwind.",
+      "La escritura encadenada del tema (tema/tema.movil.encadenado.css) da los mismos colores, medidas, esquinas y sombras que la resuelta, en el navegador y en el programa del teléfono de Uniwind. Un caso de control en cada lado comprueba que la hoja cargada es la encadenada.",
   },
   {
     criterio: "updateCSSVariables repinta lo ya dibujado",
-    resultado: resultado(delNavegador("esquinas.e2e.ts"), esquinasEnElTelefono),
+    resultado: resultado([navegador, jestPreparado], esquinasEnLosDos, esquinasEnElTelefono),
     orden:
-      "npm run e2e (pruebas-navegador/esquinas.e2e.ts, los dos proyectos) y npm run pruebas:preparado (pruebas/preparado/esquinas.test.tsx)",
-    pruebas: { navegador: delNavegador("esquinas.e2e.ts"), telefono: esquinasEnElTelefono },
+      "npm run e2e (esquinas.e2e.ts, los dos proyectos) y npm run pruebas:preparado (esquinas.test.tsx)",
+    pruebas: { navegador: esquinasEnLosDos, telefono: esquinasEnElTelefono },
     evidencia:
-      "En el navegador cambian las mismas piezas, sin volver a montarse. En el programa del teléfono de Uniwind, bajo jest-expo, las piezas montadas se vuelven a dibujar con las esquinas nuevas y se montan una sola vez.",
+      "En el navegador cambian las mismas piezas, sin volver a montarse. En el programa del teléfono de Uniwind, bajo jest-expo, las piezas montadas se vuelven a dibujar con las esquinas nuevas: React no las vuelve a montar ni a ellas ni a lo que llevan adentro.",
     noSePudoComprobar:
       "En un aparato de verdad (Hermes y la pantalla). Aquí corre el mismo programa de Uniwind para el teléfono, pero sobre Node.",
   },
   {
     criterio: "jest-expo resuelve className",
-    resultado: resultado(clasesEnElTelefono, modoEnElTelefono, cuenta(preparado)),
+    resultado: resultado([jestDeFabrica, jestPreparado], fabrica, todoLoPreparado),
     orden: "npm run pruebas:de-fabrica y npm run pruebas:preparado",
-    pruebas: {
-      deFabrica: fabrica,
-      preparado: { clases: clasesEnElTelefono, modo: modoEnElTelefono, todas: cuenta(preparado) },
-    },
+    pruebas: { deFabrica: fabrica, preparado: todoLoPreparado },
     evidencia:
       "De fábrica, no: className pasa de largo y Uniwind ni siquiera carga (las dos pruebas de pruebas/de-fabrica lo dejan escrito). Preparado con tres piezas (jest.preparado.config.cjs), sí: cada pieza da el estilo de los tokens en claro y en oscuro.",
-    deFabricaResuelve: false,
+    deFabricaResuelve,
   },
 ];
 
@@ -292,15 +332,20 @@ const informe = {
   tailwindDentroDeUniwind: leer(
     join(RAIZ, "node_modules/uniwind/node_modules/@tailwindcss/node/package.json"),
   ).version,
-  temaAlDiaConLosTokens: temaAlDia,
+  // El complemento de React Native Web para Vite trae su propio complemento de React.
+  pluginDeReactDeRnw: version("@vitejs/plugin-react"),
   criterios,
   corridas: {
-    navegador: { orden: navegador.orden, salida: navegador.salida, ms: navegador.ms, ...cuenta(pruebasDelNavegador) },
-    jestDeFabrica: { orden: jestDeFabrica.orden, salida: jestDeFabrica.salida, ms: jestDeFabrica.ms, ...fabrica },
-    jestPreparado: { orden: jestPreparado.orden, salida: jestPreparado.salida, ms: jestPreparado.ms, ...cuenta(preparado) },
-    tipos: { orden: tipos.orden, salida: tipos.salida, ms: tipos.ms },
+    navegador: { ...navegador, ...cuenta(pruebasDelNavegador) },
+    jestDeFabrica: { ...jestDeFabrica, ...fabrica },
+    jestPreparado: { ...jestPreparado, ...todoLoPreparado },
+    tipos,
   },
-  modoDeDesarrollo: { ...desarrollo, comoSeCorre: "node medir/modo-de-desarrollo.mjs" },
+  modoDeDesarrollo: {
+    ...desarrollo,
+    bien: desarrolloBien,
+    comoSeCorre: "node medir/modo-de-desarrollo.mjs",
+  },
   hojaParaElTelefono: {
     orden: "node medir/estilos-del-telefono.cjs src/global.css ios",
     resueltaBytes: hojaDelTelefono.bytes,
@@ -308,10 +353,15 @@ const informe = {
     igualEnAndroidYEnIphone: iguales,
     avisosDeUniwind: [...hojaDelTelefono.avisos, ...hojaEncadenada.avisos, ...hojaDeAndroid.avisos],
   },
+  recetasDeVerdad: { orden: "node medir/recetas-de-verdad.cjs", ...recetasDeVerdad },
   temaDeLaWebTalCual: { orden: "node medir/tema-de-la-web.cjs", hojas: temaDeLaWeb },
   ordenDeLaHoja: { orden: "node medir/orden-de-la-hoja.cjs", hojas: ordenDeLaHoja },
   clasesDeFabricaDeTailwind: { orden: "node medir/clases-de-fabrica.mjs", ...clasesDeFabrica },
-  pruebas: { navegador: pruebasDelNavegador, jestDeFabrica: deFabrica, jestPreparado: preparado },
+  pruebas: {
+    navegador: enOrden(pruebasDelNavegador),
+    jestDeFabrica: enOrden(deFabrica),
+    jestPreparado: enOrden(preparado),
+  },
 };
 
 writeFileSync(join(RESULTADOS, "catalogo-movil.json"), `${JSON.stringify(informe, null, 2)}\n`);
@@ -320,12 +370,10 @@ console.log("\nCriterio por criterio:");
 for (const { criterio, resultado: como, evidencia } of criterios) {
   console.log(`  ${como === "pasa" ? "PASA " : "FALLA"}  ${criterio}\n         ${evidencia}`);
 }
-console.log(`\nQuedó en bench/resultados/catalogo-movil.json`);
+console.log("\nQuedó en bench/resultados/catalogo-movil.json");
 
 const fallas = [
-  !temaAlDia && "el tema guardado no es el de los tokens",
-  !(desarrollo.arranca && desarrollo.coloresDelOtroModo && desarrollo.esquinasConLaVistaAbierta) &&
-    "el catálogo mientras se trabaja",
+  !desarrolloBien && "el catálogo mientras se trabaja",
   navegador.salida !== 0 && "las pruebas del navegador",
   jestDeFabrica.salida !== 0 && "jest-expo de fábrica",
   jestPreparado.salida !== 0 && "jest-expo preparado",

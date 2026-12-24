@@ -3,6 +3,8 @@
 // (tema/tema.movil.encadenado.css), compilada para el teléfono, da los mismos
 // estilos que la resuelta. Cada clase lee su variable (bg-primary lee
 // --primary) y esa variable lee otra (--primary lee --palette-amber).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { act, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
@@ -74,6 +76,16 @@ for (const modo of MODOS) {
 }
 
 describe("la escritura encadenada", () => {
+  it("caso de control: la hoja que cargan estas pruebas es de verdad la encadenada", () => {
+    // Si src/global.encadenado.css importara el tema resuelto, todo lo demás
+    // seguiría pasando. Aquí se mira la hoja compilada: en la encadenada,
+    // --primary lee --palette-amber con la app abierta; en la resuelta, nadie.
+    const hoja = (nombre: string) =>
+      readFileSync(join(process.cwd(), ".estilos-del-telefono", `${nombre}.ios.js`), "utf8");
+    expect(hoja("global.encadenado")).toContain('"--primary": vars => vars["--palette-amber"]');
+    expect(hoja("global")).not.toContain('vars["--palette-amber"]');
+  });
+
   it("las medidas también llegan por su cadena, ya en píxeles", async () => {
     await render(<Boton testID="guardar">Guardar</Boton>);
     expect(estiloDe(screen.getByTestId("guardar"))).toMatchObject({

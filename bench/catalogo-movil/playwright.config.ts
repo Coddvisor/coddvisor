@@ -26,6 +26,11 @@ export default defineConfig({
   fullyParallel: true,
   retries: 0,
   forbidOnly: true,
+  // Más espera que la de fábrica (30 y 5 segundos): esta prueba se corre en la
+  // computadora de quien la repite, que puede estar ocupada con otra cosa. Con
+  // la máquina saturada, las pruebas se cortaban por tiempo, no por lo que miden.
+  timeout: 180_000,
+  expect: { timeout: 30_000 },
   reporter: [["list"], ["json", { outputFile: ".corridas/navegador.json" }]],
   use: {
     ...devices["Desktop Chrome"],
@@ -43,6 +48,6 @@ export default defineConfig({
     command: "npm run construir && npm run construir:encadenado && node pruebas-navegador/servir.mjs",
     url: `${origen}/.storybook-construido-encadenado/index.json`,
     reuseExistingServer: false,
-    timeout: 180_000,
+    timeout: 600_000,
   },
 });

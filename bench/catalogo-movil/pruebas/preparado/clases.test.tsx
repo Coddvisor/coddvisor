@@ -7,11 +7,21 @@ import { act, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { Uniwind } from "uniwind";
 import { Boton } from "../../src/Boton";
+import historiasDelBoton, { Secundario } from "../../src/Boton.stories";
 import { CampoDeTexto } from "../../src/CampoDeTexto";
 import { Tarjeta } from "../../src/Tarjeta";
 import { Parrafo, Titulo } from "../../src/Texto";
 import { cargarEstilos } from "../apoyo/estilos";
-import { color, MODO_DE_FABRICA, MODOS, pixeles, sinClase, valor } from "../apoyo/tema";
+import {
+  color,
+  MODO_DE_FABRICA,
+  MODOS,
+  pixeles,
+  pixelesSinClase,
+  sinClase,
+  sombraPropia,
+  valor,
+} from "../apoyo/tema";
 
 cargarEstilos("global");
 
@@ -63,6 +73,16 @@ for (const modo of MODOS) {
         color: color(m, "--color-foreground"),
       });
     });
+
+    it("la luz de la tarjeta lee su medida y su color de variables con su nombre de la web", async () => {
+      await act(async () => Uniwind.setTheme(modo.uniwind as never));
+      await render(<Vista />);
+      // La receta la escribe «shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]».
+      const linea = pixelesSinClase("--line-width");
+      expect(sombraPropia(estiloDe(screen.getByTestId("tarjeta")))).toBe(
+        `inset 0px ${linea}px 0px ${color(modo.nombre, "--card-highlight", { conOpacidad: true })}`,
+      );
+    });
   });
 }
 
@@ -94,7 +114,21 @@ describe("las medidas", () => {
       borderRadius: pixeles("--radius-control"),
     });
     // Lo principal se toca sin esfuerzo: 48 de alto como mínimo (EX-18).
-    expect(pixeles("--spacing-control")).toBeGreaterThanOrEqual(pixeles("--spacing-touch"));
+    expect(estiloDe(screen.getByTestId("guardar")).minHeight).toBeGreaterThanOrEqual(
+      pixeles("--spacing-touch"),
+    );
+  });
+
+  it("una historia se arma con sus opciones, sin cargar Storybook", async () => {
+    // Lo que hará la ruta del catálogo en el teléfono (plan, decisión 4): el
+    // componente de la historia, con las opciones que la historia le da.
+    const Pieza = historiasDelBoton.component;
+    const opciones = Secundario.args as Parameters<typeof Pieza>[0];
+    await render(<Pieza {...opciones} />);
+    expect(estiloDe(screen.getByTestId(String(opciones.testID))).backgroundColor).toBe(
+      color(MODO_DE_FABRICA.nombre, "--color-secondary"),
+    );
+    expect(screen.getByText(opciones.children)).toBeTruthy();
   });
 
   it("lo apagado se ve apagado, con el valor que las recetas leen por su variable", async () => {

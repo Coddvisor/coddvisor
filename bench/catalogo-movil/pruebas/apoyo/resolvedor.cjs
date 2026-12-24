@@ -1,8 +1,13 @@
-// Hace en Jest lo que el resolvedor de Uniwind hace en Metro
+// Hace en Jest una parte de lo que el resolvedor de Uniwind hace en Metro
 // (uniwind/src/bundler/adapters/metro/resolvers.ts): cuando un archivo de la
 // app, fuera de node_modules, pide «react-native», recibe los componentes de
-// Uniwind, que son los que entienden className. Lo de adentro de node_modules
-// (React Native y el propio Uniwind) sigue recibiendo React Native.
+// Uniwind, que son los que entienden className. Todo lo de adentro de
+// node_modules sigue recibiendo React Native.
+//
+// Es más angosto que el de Metro: aquel también les cambia «react-native» a
+// las librerías instaladas (menos a React Native y al propio Uniwind). Si una
+// librería, como una lista, tiene que entender className en una prueba, este
+// resolvedor hay que ampliarlo.
 const path = require("node:path");
 const deReactNative = require("@react-native/jest-preset/jest/resolver.js");
 

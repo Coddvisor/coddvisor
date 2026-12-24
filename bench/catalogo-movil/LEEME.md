@@ -24,15 +24,16 @@ monorepo. Los tokens de `paquetes/tokens/` se leen; no se cambian.
 | `tema/tema.movil.css` | El tema como lo decidió el plan (decisión 2): los modos con los nombres de Uniwind (`light` y `dark`), cada valor ya resuelto y una sola letra por familia |
 | `tema/tema.movil.encadenado.css` | El mismo tema escrito como la web: las clases leen su variable con `@theme inline reference` y las variables se encadenan. Mide si Uniwind lo entiende |
 | `tema/tema.movil.json` | Lo que leen las historias y las pruebas: los modos, cada escala de esquinas en píxeles y lo que debe verse en cada modo |
-| `src/` | Cinco piezas de prueba (botón, título, párrafo, tarjeta y campo de texto) con las clases de sus recetas de verdad, `Tema` (el modo y las esquinas), sus historias y las dos hojas del catálogo, una por cada escritura del tema |
+| `src/` | Cinco piezas de prueba (botón, título, párrafo, tarjeta y campo de texto) con clases de sus recetas de verdad (cada archivo dice cuáles deja fuera), `Tema` (el modo y las esquinas), sus historias y las dos hojas del catálogo, una por cada escritura del tema |
 | `.storybook/` | Storybook para React Native Web con Vite, Tailwind 4 y Uniwind |
-| `pruebas-navegador/` | Playwright con axe contra el catálogo construido, igual que en `paquetes/ui-web`: los modos, las esquinas, axe y la captura a 375 píxeles |
+| `pruebas-navegador/` | Playwright con axe contra el catálogo construido, igual que en `paquetes/ui-web`: los modos, las esquinas, las sombras de las recetas, axe y la captura a 375 píxeles |
 | `pruebas/de-fabrica/` | jest-expo como está hoy en `aplicaciones/movil`: deja escrito que así no ve `className` |
-| `pruebas/preparado/` | jest-expo con las tres piezas que hacen falta (`jest.preparado.config.cjs`): los estilos, las esquinas con la vista abierta, el modo y la escritura encadenada |
+| `pruebas/preparado/` | jest-expo con las tres piezas que hacen falta (`jest.preparado.config.cjs`): los estilos, las esquinas con la vista abierta, el modo, `Tema`, la escritura encadenada y el borde del botón, que Uniwind 1.14.0 compila mal |
 | `pruebas/apoyo/` | Esas tres piezas: el resolvedor, la hoja compilada antes de correr y cómo se carga |
 | `medir/estilos-del-telefono.cjs` | Compila una hoja para el teléfono con el transformador de Metro de Uniwind, sin Metro ni aparato |
 | `medir/tiempo-de-construir.mjs` | Cuánto tarda `storybook build`, varias veces |
 | `medir/modo-de-desarrollo.mjs` | Si el catálogo también funciona mientras se trabaja (`storybook dev`) |
+| `medir/recetas-de-verdad.cjs` | Cuántas clases de las recetas de verdad (`paquetes/ui-recetas/recetas.ts`, que solo se lee) llegan al teléfono, y cuáles deja fuera Uniwind sin avisar |
 | `medir/tema-de-la-web.cjs` | Si el tema de la web sirve tal cual en el teléfono |
 | `medir/orden-de-la-hoja.cjs` | Qué pasa si Uniwind se importa antes que el tema, o si el tema se importa por su ruta |
 | `medir/hojas/` | Las hojas de esas sondas |
@@ -55,8 +56,9 @@ Si esa computadora no tiene el Chromium de Playwright 1.66.0:
 npx playwright install chromium
 ```
 
-La prueba entera (menos de un minuto). Escribe `../resultados/catalogo-movil.json`
-y las dos capturas, y dice «pasa» o «falla» en cada criterio:
+La prueba entera (entre uno y dos minutos). Escribe
+`../resultados/catalogo-movil.json` y las dos capturas, y dice «pasa» o «falla»
+en cada criterio:
 
 ```bash
 npm run medir
@@ -93,6 +95,10 @@ node medir/modo-de-desarrollo.mjs
 ```
 
 ```bash
+node medir/recetas-de-verdad.cjs
+```
+
+```bash
 node medir/tema-de-la-web.cjs
 ```
 
@@ -113,7 +119,13 @@ npm run historias
 
 `npm run e2e` construye el catálogo dos veces, una por cada escritura del tema,
 una después de la otra. No corra dos construcciones a la vez: Uniwind reescribe
-su hoja dentro de `node_modules/uniwind/` en cada una.
+su hoja dentro de `node_modules/uniwind/` en cada una. También vuelve a
+escribir las dos capturas de `../resultados/`: en otra computadora cambian,
+porque salen con la letra de su sistema.
+
+Si los tokens cambiaron desde la última vez, `npm run medir` se detiene y lo
+dice. El tema guardado en `tema/` es una foto de los tokens del día en que se
+armó: se rehace con `npm run tema`, y después se mide.
 
 ## Cómo se instaló
 
@@ -128,7 +140,8 @@ Donde el repositorio ya usa una herramienta, esta carpeta usa la misma versión
 (`pnpm-workspace.yaml`). Lo que el repositorio todavía no tiene: Uniwind
 1.14.0 (la que nombra `arquitectura/consultas/stack.json`),
 `@storybook/react-native-web-vite` 11.0.6 (la de Storybook) y
-react-native-web 0.21.4 (la última que ese paquete acepta).
+react-native-web 0.21.4 (la que pide Expo 58, y la última que ese paquete
+acepta).
 
 ## Límites
 

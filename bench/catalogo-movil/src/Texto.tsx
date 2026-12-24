@@ -1,5 +1,7 @@
-// El título y el párrafo de la prueba, con las clases de sus recetas de verdad
-// («titulo» y «parrafo»), sin lo que solo sirve en la web.
+// El título y el párrafo de la prueba, con clases de sus recetas de verdad
+// («titulo» y «parrafo»). Quedan fuera text-balance, text-pretty y
+// wrap-anywhere, que acomodan el renglón en la web, y el anillo del título
+// que recibe el foco.
 import { Text } from "react-native";
 
 interface PropsDeTitulo {

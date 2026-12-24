@@ -7,8 +7,13 @@
    ruta para saber si la hoja compila. */
 @import "coddvisor-bench-catalogo-movil/tema.movil.encadenado.css";
 @import "tailwindcss/preflight.css" layer(base);
-@import "tailwindcss/utilities.css" layer(utilities);
+/* «source(none)»: Tailwind no busca clases por su cuenta en toda la carpeta de
+   la prueba (lo haría en el navegador, y encontraría las que nombran los
+   programas de medir). Lee solo lo que se le dice abajo. Uniwind, para el
+   teléfono, lee siempre la carpeta de esta hoja, y además lo de abajo. */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "uniwind";
 
-/* Las clases viven en los componentes de esta carpeta. */
+/* Las clases viven en las piezas de esta carpeta y en el marco de cada historia. */
 @source "./";
+@source "../.storybook";

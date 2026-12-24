@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { act, render, screen } from "@testing-library/react-native";
 import { type ReactNode, useEffect } from "react";
-import { StyleSheet } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Uniwind } from "uniwind";
 import { Boton } from "../../src/Boton";
 import { Tarjeta } from "../../src/Tarjeta";
@@ -18,31 +18,34 @@ cargarEstilos("global");
 const radioDe = (id: string) =>
   (StyleSheet.flatten(screen.getByTestId(id).props.style) as { borderRadius?: unknown }).borderRadius;
 
-let montajes = 0;
-let dibujos = 0;
+let montajesDeAdentro = 0;
+let dibujosDeAfuera = 0;
 
-/** Cuenta cuántas veces se monta y cuántas se dibuja lo que envuelve. */
-function Vigia({ children }: { readonly children: ReactNode }) {
-  dibujos += 1;
+/** Va dentro de la pieza: si la pieza se volviera a montar, él también. */
+function VigiaDeAdentro() {
   useEffect(() => {
-    montajes += 1;
+    montajesDeAdentro += 1;
   }, []);
+  return null;
+}
+
+/** Envuelve a las piezas: cuenta cuántas veces se dibuja quien no lee ninguna variable. */
+function Envoltura({ children }: { readonly children: ReactNode }) {
+  dibujosDeAfuera += 1;
   return children;
 }
 
 function Vista() {
   return (
-    <Vigia>
-      <Tarjeta testID="tarjeta">
-        <Boton testID="boton">Guardar</Boton>
-      </Tarjeta>
-    </Vigia>
+    <Tarjeta testID="tarjeta">
+      <Boton testID="boton">Guardar</Boton>
+    </Tarjeta>
   );
 }
 
 afterEach(async () => {
-  montajes = 0;
-  dibujos = 0;
+  montajesDeAdentro = 0;
+  dibujosDeAfuera = 0;
   await act(async () => {
     Uniwind.setTheme(MODO_DE_FABRICA.uniwind as never);
     ponerRadios(ESCALA_DE_FABRICA);
@@ -54,18 +57,43 @@ const OTRAS = (Object.keys(ESCALAS) as Escala[]).filter((escala) => escala !== E
 describe("las esquinas, con la vista abierta", () => {
   for (const escala of OTRAS) {
     it(`pasar a ${escala} repinta el botón y la tarjeta ya dibujados, sin volver a montarlos`, async () => {
-      await render(<Vista />);
+      // Las piezas de React Native con las clases de la tarjeta y del botón. React
+      // le entrega cada pieza a su «ref» una vez al montarla; si la volviera a
+      // montar, se la entregaría otra vez.
+      const tarjetas: unknown[] = [];
+      const botones: unknown[] = [];
+      await render(
+        <Envoltura>
+          <View
+            ref={(pieza) => void tarjetas.push(pieza)}
+            testID="tarjeta"
+            className="flex-col gap-4 rounded-card border border-border bg-card p-6"
+          >
+            <Pressable
+              ref={(pieza) => void botones.push(pieza)}
+              testID="boton"
+              className="min-h-control rounded-button bg-primary px-6"
+            >
+              <Text className="font-sans text-body text-primary-foreground">Guardar</Text>
+              <VigiaDeAdentro />
+            </Pressable>
+          </View>
+        </Envoltura>,
+      );
       expect(radioDe("boton")).toBe(ESCALAS[ESCALA_DE_FABRICA]["--radius-button"]);
       expect(radioDe("tarjeta")).toBe(ESCALAS[ESCALA_DE_FABRICA]["--radius-card"]);
-      const dibujosAntes = dibujos;
+      const dibujosAntes = dibujosDeAfuera;
 
       await act(async () => ponerRadios(escala));
 
       expect(radioDe("boton")).toBe(ESCALAS[escala]["--radius-button"]);
       expect(radioDe("tarjeta")).toBe(ESCALAS[escala]["--radius-card"]);
-      expect(montajes).toBe(1);
+      // Ni la tarjeta ni el botón se montaron otra vez, ni lo que llevan adentro.
+      expect(tarjetas).toHaveLength(1);
+      expect(botones).toHaveLength(1);
+      expect(montajesDeAdentro).toBe(1);
       // Solo se vuelve a dibujar lo que lee la variable: quien lo envuelve, no.
-      expect(dibujos).toBe(dibujosAntes);
+      expect(dibujosDeAfuera).toBe(dibujosAntes);
     });
   }
 
@@ -79,7 +107,6 @@ describe("las esquinas, con la vista abierta", () => {
       (StyleSheet.flatten(screen.getByTestId("tarjeta").props.style) as { backgroundColor?: string })
         .backgroundColor,
     ).toBe(color(OTRO_MODO.nombre, "--color-card"));
-    expect(montajes).toBe(1);
   });
 
   it("escritas en un solo modo, las esquinas se pierden al pasar al otro", async () => {

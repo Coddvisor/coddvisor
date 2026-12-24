@@ -3,7 +3,8 @@
 //   1. El orden. Con el tema antes que Uniwind, Tailwind deja las variables del
 //      tema dentro de la capa «theme», debajo de las de cada modo. Con Uniwind
 //      antes (el orden de su guía), quedan fuera de toda capa, le ganan a las de
-//      cada modo y en el navegador los colores se pierden.
+//      cada modo y en el navegador los colores se pierden. Se mira en la hoja
+//      compilada y en Chromium, con una caja pintada en cada modo.
 //   2. Cómo se importa el tema. Antes de construir, Uniwind compila solo lo que
 //      la hoja no importa por ruta. Si el tema, que trae --spacing, se importa
 //      por ruta, esa revisión falla.
@@ -68,7 +69,33 @@ async function probar(hoja) {
   const css = compilador.build(["bg-card"]);
   // Una variable del tema de cada clase: la de un color que cambia con el modo.
   resultado.variablesDelTemaFueraDeSuCapa = /--color-card:\s*unset/.test(sinLaCapa(css, "theme"));
+  // Y lo que se ve: la hoja cargada en Chromium, con una caja de esa clase en cada modo.
+  resultado.coloresBienEnElNavegador = await coloresEnElNavegador(css);
   return resultado;
+}
+
+/** Si una caja con la clase «bg-card» se pinta con el color de los tokens en cada modo. */
+async function coloresEnElNavegador(css) {
+  const { chromium } = require("@playwright/test");
+  const navegador = await chromium.launch();
+  try {
+    const bien = [];
+    for (const modo of tema.modos) {
+      const pagina = await navegador.newPage();
+      await pagina.setContent(
+        `<!doctype html><html class="${modo.uniwind}"><head><style>${css}</style></head><body><div class="bg-card">x</div></body></html>`,
+      );
+      const visto = await pagina.evaluate(
+        () => getComputedStyle(document.querySelector(".bg-card")).backgroundColor,
+      );
+      const [r, g, b] = tema.valores[modo.nombre]["--color-card"].canales;
+      bien.push(visto === `rgb(${r}, ${g}, ${b})`);
+      await pagina.close();
+    }
+    return bien.every(Boolean);
+  } finally {
+    await navegador.close();
+  }
 }
 
 async function medirElOrdenDeLaHoja() {

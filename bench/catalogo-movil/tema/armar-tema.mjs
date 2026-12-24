@@ -138,13 +138,24 @@ for (const clave of clavesFijas) {
   if (valores.size !== 1) throw new Error(`${clave} cambia con el modo y quedó entre las fijas`);
 }
 
-// Lo que las recetas leen por su variable, sin clase propia de Tailwind:
-// duration-(--duration-press), opacity-(--opacity-disabled). La escena de la
-// entrada de Talento y su gato no entran: son de R16.
-const SIN_CLASE = ["--duration-", "--focus-", "--line-", "--motion-", "--opacity-"];
-const variablesSinClase = [...raiz.keys()].filter((nombre) =>
-  SIN_CLASE.some((prefijo) => nombre.startsWith(prefijo)),
+// Las variables de los tokens con su nombre de la web. Las recetas leen algunas
+// por ese nombre, sin pasar por una clave de Tailwind: var(--primary-edge)
+// dentro de una sombra, duration-(--duration-press). Por eso la escritura
+// resuelta también las declara, todas, con su valor ya resuelto. Una lista
+// escrita a mano de «las que hacen falta» se queda corta: lo encontró la
+// revisión de esta prueba.
+const variablesDelModo = [...raiz.keys()].filter(
+  (nombre) => temas.some((tema) => delModo[tema].has(nombre)) || cambiaConElModo(raiz.get(nombre)),
 );
+const variablesFijas = [...raiz.keys()].filter((nombre) => !variablesDelModo.includes(nombre));
+// Las que ya van como clave de Tailwind con el mismo nombre (--radius-button) no se repiten.
+const yaEsClave = (nombre) => clavesFijas.includes(nombre) || clavesDelModo.includes(nombre);
+const sueltasFijas = variablesFijas.filter((nombre) => !yaEsClave(nombre));
+const sueltasDelModo = variablesDelModo.filter((nombre) => !yaEsClave(nombre));
+const conUnaLetra = (nombre, valor) => (esLetra(nombre) ? unaSolaLetra(valor) : valor);
+/** El valor de una variable suelta en un modo, ya resuelto. */
+const sueltaResuelta = (nombre, tema) =>
+  conUnaLetra(nombre, resolver(`var(${nombre})`, capasDe(tema)));
 
 // Uniwind lo pide: sus utilidades del área segura (m-safe-or-4) llaman a
 // --spacing(), y Tailwind no compila una hoja que las trae si el tema no
@@ -181,18 +192,23 @@ ${declarar(
   }
 
   :root {
-    /* Lo que las recetas leen por su variable, sin clase propia. */
+    /* Las variables de los tokens con su nombre de la web, para lo que las
+       recetas leen por su variable y no por una clase. */
 ${declarar(
-  variablesSinClase.map((nombre) => [nombre, resolver(raiz.get(nombre), capasDe(modoDeFabrica))]),
+  sueltasFijas.map((nombre) => [nombre, sueltaResuelta(nombre, modoDeFabrica)]),
   "    ",
 )}
 
-    /* Lo que cambia con el modo, con los nombres de Uniwind. */
+    /* Lo que cambia con el modo, con los nombres de Uniwind: primero las claves
+       de Tailwind y después las variables con su nombre de la web. */
 ${temas
   .map(
     (tema) => `    @variant ${MODO_DE_UNIWIND[tema]} {
 ${declarar(
-  clavesDelModo.map((clave) => [clave, porModo[tema].get(clave)]),
+  [
+    ...clavesDelModo.map((clave) => [clave, porModo[tema].get(clave)]),
+    ...sueltasDelModo.map((nombre) => [nombre, sueltaResuelta(nombre, tema)]),
+  ],
   "      ",
 )}
     }`,
@@ -203,20 +219,21 @@ ${declarar(
        Sin el archivo de la letra, cae a la del sistema, como la web, y no a la
        de fábrica del navegador. En el teléfono queda el nombre solo de arriba. */
     @variant web {
-${declarar(letrasEnteras, "      ")}
+${declarar(
+  [
+    ...letrasEnteras,
+    ...sueltasFijas
+      .filter(esLetra)
+      .map((nombre) => [nombre, resolver(raiz.get(nombre), capasDe(modoDeFabrica))]),
+  ],
+  "      ",
+)}
     }
   }
 }
 `;
 
 // --- La escritura encadenada, como la web ------------------------------------
-
-/** Las variables de la raíz que algún modo vuelve a declarar. */
-const variablesDelModo = [...raiz.keys()].filter((nombre) =>
-  temas.some((tema) => delModo[tema].has(nombre)),
-);
-const variablesFijas = [...raiz.keys()].filter((nombre) => !variablesDelModo.includes(nombre));
-const conUnaLetra = (nombre, valor) => (esLetra(nombre) ? unaSolaLetra(valor) : valor);
 
 const temaEncadenado = `/* ${AVISO}
    Esta es la escritura encadenada: la misma información que tema.movil.css, escrita como la web. */
@@ -308,17 +325,22 @@ const datos = {
     temas.map((tema) => [
       tema,
       Object.fromEntries(
-        [...porModo[tema]].map(([clave, valor]) => [
+        [
+          ...porModo[tema],
+          // Y las variables que las recetas leen por su nombre de la web.
+          ...sueltasDelModo.map((nombre) => [nombre, sueltaResuelta(nombre, tema)]),
+        ].map(([clave, valor]) => [
           clave,
           { valor, canales: canales(valor), pixeles: pixeles(valor) },
         ]),
       ),
     ]),
   ),
+  // Las variables que no cambian con el modo y que las recetas leen por su nombre.
   variablesSinClase: Object.fromEntries(
-    variablesSinClase.map((nombre) => {
-      const valor = resolver(raiz.get(nombre), capasDe(modoDeFabrica));
-      return [nombre, { valor, pixeles: pixeles(valor) }];
+    sueltasFijas.map((nombre) => {
+      const valor = sueltaResuelta(nombre, modoDeFabrica);
+      return [nombre, { valor, canales: canales(valor), pixeles: pixeles(valor) }];
     }),
   ),
 };
@@ -343,6 +365,6 @@ if (process.argv.includes("--revisar")) {
 } else {
   for (const [nombre, contenido] of archivos) writeFileSync(new URL(nombre, AQUI), contenido);
   console.log(
-    `Tema armado: ${clavesFijas.length} claves fijas, ${clavesDelModo.length} por modo, ${variablesSinClase.length} variables sin clase y ${escalasDeRadio.length} escalas de esquinas.`,
+    `Tema armado: ${clavesFijas.length} claves fijas y ${clavesDelModo.length} por modo; ${sueltasFijas.length} variables con su nombre de la web y ${sueltasDelModo.length} por modo; ${escalasDeRadio.length} escalas de esquinas.`,
   );
 }

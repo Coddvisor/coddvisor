@@ -35,12 +35,13 @@ test("caso de control: axe ve una letra que no se lee sobre su fondo", async ({ 
     content: `[data-testid="boton"] * { color: ${casiElFondo} !important; }`,
   });
   const faltas = await faltasDeAxe(page);
-  expect(faltas.join("\n")).toContain("color-contrast");
+  // Cada falta empieza por el nombre de su regla.
+  expect(faltas.filter((falta) => falta.startsWith("color-contrast:"))).toHaveLength(1);
 });
 
 test("caso de control: axe ve un campo sin nombre", async ({ page }) => {
   await abrir(page, "Teléfono/Muestra", "Todo");
   await page.getByTestId("campo").evaluate((campo) => campo.removeAttribute("aria-labelledby"));
   const faltas = await faltasDeAxe(page);
-  expect(faltas.join("\n")).toContain("label");
+  expect(faltas.filter((falta) => falta.startsWith("label:"))).toHaveLength(1);
 });

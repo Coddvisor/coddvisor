@@ -5,11 +5,19 @@
 //
 // Uso, desde bench/catalogo-movil/:  node medir/clases-de-fabrica.mjs
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { compile } from "@tailwindcss/node";
 
+const requerir = createRequire(import.meta.url);
+const { compilar } = requerir("./estilos-del-telefono.cjs");
+const { entregado } = requerir("./tema-de-la-web.cjs");
+
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const BASE = fileURLToPath(new URL("../src/", import.meta.url));
+// La misma lista, pedida a mano en una hoja, para compilarla como la compila el teléfono.
+const HOJA_DEL_TELEFONO = "medir/hojas/clases-de-fabrica.css";
 
 /**
  * Uniwind guarda dentro de node_modules/uniwind/ una hoja con la lista de las
@@ -57,7 +65,22 @@ const HOJAS = {
 @import "uniwind";`,
 };
 
+/** Las clases de la lista que quedan en la hoja compilada para el teléfono, con el transformador de Uniwind. */
+async function enElTelefono() {
+  const pedidas = /@source inline\("([^"]+)"\)/.exec(
+    readFileSync(new URL(`../${HOJA_DEL_TELEFONO}`, import.meta.url), "utf8"),
+  )?.[1];
+  if (pedidas?.split(" ").sort().join(" ") !== Object.keys(CLASES).sort().join(" ")) {
+    throw new Error(`${HOJA_DEL_TELEFONO} ya no pide las mismas clases que este programa`);
+  }
+  const { codigo } = await compilar(HOJA_DEL_TELEFONO, "ios");
+  const { stylesheet } = entregado(codigo);
+  return Object.fromEntries(Object.keys(CLASES).map((clase) => [clase, clase in stylesheet]));
+}
+
 export async function medirLasClasesDeFabrica() {
+  // Primero el teléfono: su compilación rehace la hoja de Uniwind para otra hoja.
+  const telefono = await enElTelefono();
   rehacerLaHojaDeUniwind();
   const resultado = {};
   for (const [nombre, hoja] of Object.entries(HOJAS)) {
@@ -69,6 +92,7 @@ export async function medirLasClasesDeFabrica() {
       }),
     );
   }
+  resultado["el tema del teléfono, en la hoja compilada para el teléfono"] = telefono;
   return { clases: CLASES, existe: resultado };
 }
 

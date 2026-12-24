@@ -1,5 +1,7 @@
-// El campo de texto de la prueba, con las clases de su receta de verdad
-// («campo»): la etiqueta, el control y la ayuda o el error.
+// El campo de texto de la prueba, con clases de su receta de verdad («campo»):
+// la etiqueta, el control y la ayuda o el error. La receta pinta el borde del
+// error con «aria-invalid:border-error», que el teléfono no entiende
+// (medir/recetas-de-verdad.cjs): aquí el borde lo elige la pieza.
 import { useId } from "react";
 import { Text, TextInput, View } from "react-native";
 
