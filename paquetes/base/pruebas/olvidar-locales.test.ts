@@ -287,8 +287,8 @@ describe("RF-TAL-16: la única persona de un negocio borra la dirección de sus 
       ).rows[0]?.olvidado;
     await db.exec("begin");
     try {
-      // Como lo llama volver a olvidar (T51): con el rol de las puertas de empleo y sin nadie abierto.
-      await db.exec("set local role coddvisor_puertas_empleo");
+      // Con el rol de las puertas y sin nadie abierto, como lo hará volver a olvidar (T51).
+      await db.exec("set local role coddvisor_puertas_identidad");
       assert.isTrue(await nucleo(segundo));
       assert.isFalse(await nucleo(segundo), "olvidó dos veces el mismo local");
       const c = await db.query("select tenant, cuenta from nucleo.contexto_firmado()");
@@ -468,6 +468,60 @@ describe("RF-TAL-16: al borrar la dirección, los avisos del negocio se cierran"
     );
     assert.deepStrictEqual(r.rows, [
       { situacion: "aviso_cerrado", pasos: ["enviada:persona", "aviso_cerrado:aviso"] },
+    ]);
+  });
+
+  it("RF-TAL-16, RF-TAL-23: uno cerrado para corregir termina también: quien esperaba lo lee y el negocio ya no le responde", async () => {
+    // Lo trajo la revisión adversaria: esperaba hasta que venciera el plazo.
+    const g = await negocioQueSeVa();
+    const aviso = await avisoVisible(db, g, t);
+    const cuenta = await personaConPerfil(db);
+    const id = await postularComo(db, cuenta, aviso);
+    await enNegocio(db, g, () =>
+      db.query("select empleo.cerrar_aviso(gen_random_uuid(), $1, 'corregir', 'publicado')", [
+        aviso,
+      ]),
+    );
+    await olvidarLocales(g);
+    const suya = await enPersona(db, cuenta, () =>
+      db.query(
+        "select situacion_a_la_vista, ocupa_cupo, corregir_hasta from empleo.mis_postulaciones(null, 50)",
+      ),
+    );
+    assert.deepStrictEqual(suya.rows, [
+      { situacion_a_la_vista: "aviso_cerrado", ocupa_cupo: false, corregir_hasta: null },
+    ]);
+    assert.strictEqual(
+      await enNegocio(db, g, () =>
+        codigoDeError(
+          db,
+          "select empleo.responder(gen_random_uuid(), $1, 'me_interesa', null, (select version from empleo.leer_postulaciones(gen_random_uuid(), array[$1::uuid])))",
+          [id],
+        ),
+      ),
+      "CV094",
+    );
+  });
+
+  it("RF-TAL-16, RF-TAL-17: uno que el equipo retiró sigue retirado, con su motivo, y pierde las palabras de su enlace", async () => {
+    // Lo trajo la revisión adversaria: cerrar no deshace un retiro (RF-TAL-23).
+    const g = await negocioQueSeVa();
+    const aviso = await avisoVisible(db, g, t);
+    await retirarAviso(db, t, aviso);
+    await olvidarLocales(g);
+    const r = await db.query(
+      `select a.situacion, a.motivo_del_equipo, p.situacion as publico, d.palabras
+         from empleo.aviso a join empleo.aviso_publicado p on p.id = a.id
+         join empleo.direccion_de_aviso d on d.id = a.id where a.id = $1`,
+      [aviso],
+    );
+    assert.deepStrictEqual(r.rows, [
+      {
+        situacion: "rechazado",
+        motivo_del_equipo: "no_es_un_trabajo",
+        publico: "cerrado",
+        palabras: "",
+      },
     ]);
   });
 
@@ -719,7 +773,7 @@ describe("RF-TAL-16: el local entra en la lista para volver a olvidar", () => {
     await enPersona(db, p.cuenta, () => aceptar(db, e));
     await db.exec("begin");
     try {
-      await db.exec("set local role coddvisor_puertas_empleo");
+      await db.exec("set local role coddvisor_puertas_identidad");
       await db.query("select identidad.olvidar_local_de($1, $2)", [g.negocio, g.local]);
       await db.exec("commit");
     } catch (error) {

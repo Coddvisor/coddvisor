@@ -22,8 +22,9 @@ set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
 -- Trabar una fila para compartir pide poder cambiar alguna columna suya. Se da
--- solo version, que la base vuelve a poner en cada cambio: con esto, empleo no
--- puede escribir nada en un local.
+-- solo version, que la base vuelve a poner en cada cambio: con esto, lo más que
+-- empleo podría hacer en un local es subirle la versión, nunca cambiar su
+-- nombre, su dirección ni su estado.
 grant update (version) on nucleo.establecimiento to coddvisor_puertas_empleo;
 
 create function empleo.local_de_la_entrevista_olvidado(p_negocio uuid, p_local uuid, p_cuenta uuid, p_tenant_previo uuid)

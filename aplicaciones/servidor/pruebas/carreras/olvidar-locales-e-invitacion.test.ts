@@ -6,7 +6,7 @@ import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/prueb
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Navegador, perfil } from "../apoyo.ts";
 import { codigoDelEnlace, conPlan, darSegundoPaso, invitar } from "../integrantes-apoyo.ts";
-import { type Negocio, negocio, problema } from "../postulaciones-apoyo.ts";
+import { type Negocio, negocio, olvidarLocales, problema } from "../postulaciones-apoyo.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
 let google: GoogleFalso;
@@ -59,11 +59,7 @@ async function enFila(
   candado.release();
   return Promise.all([uno, dos]);
 }
-const borrar = (g: Negocio) => () =>
-  g.n.pedir("/api/negocio/locales/olvidar", {
-    method: "POST",
-    body: JSON.stringify({ opId: crypto.randomUUID() }),
-  });
+const borrar = (g: Negocio) => () => olvidarLocales(g);
 const aceptar = (n: Navegador, codigo: string) => () =>
   n.pedir("/api/invitaciones/aceptar", { method: "POST", body: JSON.stringify({ codigo }) });
 const comoQuedo = async (g: Negocio) =>

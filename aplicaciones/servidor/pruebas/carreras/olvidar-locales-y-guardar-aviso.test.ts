@@ -4,7 +4,13 @@
 // primero, el olvido lo encuentra y lo cierra. Corre sobre la imagen de Supabase.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { avisoVisible, type Negocio, negocio, problema } from "../postulaciones-apoyo.ts";
+import {
+  avisoVisible,
+  type Negocio,
+  negocio,
+  olvidarLocales,
+  problema,
+} from "../postulaciones-apoyo.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
 let google: GoogleFalso;
@@ -23,8 +29,7 @@ afterAll(async () => {
 
 const post = (g: Negocio, ruta: string, cuerpo: unknown) =>
   g.n.pedir(ruta, { method: "POST", body: JSON.stringify(cuerpo) });
-const borrar = (g: Negocio) =>
-  post(g, "/api/negocio/locales/olvidar", { opId: crypto.randomUUID() });
+const borrar = (g: Negocio) => olvidarLocales(g);
 const datos = (g: Negocio) => ({
   opId: crypto.randomUUID(),
   establecimientoId: g.localId,

@@ -112,6 +112,8 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
     case "23514":
       return { status: 400, clave: "identidad.errores.datos_invalidos" };
     case "CV041":
+    // Falta la política de Talento que cuenta las citas canceladas (al borrar la dirección).
+    case "CV070":
     case "CV055":
       // Falta un dato con fecha, o la base frenó por su cuenta: nada quedó a
       // medias y se puede repetir con el mismo op_id. Los cinco fallos de la
@@ -271,11 +273,13 @@ const rutaOlvidarLocales = createRoute({
       LocalesOlvidados,
       "Los locales quedaron sin nombre, dirección ni distrito, y sus avisos, cerrados. No se deshace; el mismo op_id da lo mismo",
     ),
-    400: problema("Datos inválidos"),
+    400: problema("Datos inválidos, o la pestaña no dice en qué cuenta y en qué negocio está"),
     401: problema("Sin sesión"),
     403: problema("Sin permiso de administrar, o hay otra persona en el negocio"),
     404: problema("Sin negocio activo o sin membresía vigente"),
-    409: problema("Falta pedir antes que olviden sus datos, o el op_id con otra operación"),
+    409: problema(
+      "Falta pedir antes que olviden sus datos, la pestaña está en otro negocio, o el op_id con otra operación",
+    ),
   },
 });
 

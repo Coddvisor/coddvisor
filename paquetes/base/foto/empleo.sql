@@ -1225,7 +1225,7 @@ end
 $function$
 ;
 
--- Lo que Talento hace cuando un local se olvida (RF-TAL-16), en la misma transacción. Si lo pide una cuenta que no pidió antes que la olviden, CV196 y todo sigue igual; el sistema, sin cuenta, pasa. Cierra todo aviso del negocio que no esté cerrado, con quien esperaba respuesta y su caso en la cola; cancela por el negocio las citas en ese local que no pasaron, y las cuenta (las de llamada siguen); vacía la huella de su dirección verificada y las palabras del enlace de todo aviso del negocio; y anota el local en control.olvido con tipo «local». Corre como el dueño de las puertas de empleo: identidad, que vacía el local, no lee empleo.
+-- Lo que Talento hace cuando un local se olvida (RF-TAL-16), en la misma transacción. Si lo pide una cuenta que no pidió antes que la olviden, CV196 y todo sigue igual; el sistema, sin cuenta, pasa. Cierra todo aviso del negocio que no esté cerrado, y el que se cerró para corregir y sigue en su plazo, con quien esperaba respuesta y su caso en la cola; uno que el equipo retiró sigue retirado, con su motivo; cancela por el negocio las citas en ese local que no pasaron, y las cuenta (las de llamada siguen); vacía la huella de su dirección verificada y las palabras del enlace de todo aviso del negocio; y anota el local en control.olvido con tipo «local». Corre como el dueño de las puertas de empleo: identidad, que vacía el local, no lee empleo.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.al_olvidar_un_local()
  RETURNS trigger
@@ -1265,8 +1265,18 @@ begin
 
   -- Todo lo que va a cambiar se traba antes, en el orden de toda puerta: los
   -- avisos, su cara pública y las postulaciones, cada uno por su id.
+  -- Todo aviso que no esté cerrado, y el cerrado para corregir mientras corre su
+  -- plazo: ya nadie lo va a volver a publicar, y quien esperaba lo lee ahora
+  -- (RF-TAL-23). Uno que el equipo retiró sigue retirado, con su motivo: cerrar
+  -- no deshace un retiro (RF-TAL-17).
   v_avisos := array(select a.id from empleo.aviso a
-                     where a.tenant_id = new.tenant_id and a.situacion <> 'cerrado' and a.estado = 'activo'
+                     where a.tenant_id = new.tenant_id and a.estado = 'activo'
+                       and (a.situacion <> 'cerrado'
+                            or exists (select 1 from empleo.aviso_publicado p
+                                        where p.id = a.id and p.corregir_hasta > pg_catalog.clock_timestamp()))
+                       and not (a.situacion = 'rechazado'
+                                and empleo.retirada_por_el_equipo(new.tenant_id, a.id,
+                                      (select p.numero_de_version from empleo.aviso_publicado p where p.id = a.id)))
                      order by a.id for update);
   perform 1 from empleo.aviso_publicado p where p.id = any (v_avisos) order by p.id for no key update;
   perform nucleo.abrir_puerta('empleo.al_olvidar_un_local');

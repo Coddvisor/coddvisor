@@ -209,7 +209,8 @@ misma transacción:
   una copia, pasa.
 - Cierra todo aviso del negocio que no esté cerrado, en cualquier situación, como
   quien cierra porque terminó: quien esperaba respuesta lo lee, y su caso sale de
-  la cola del equipo.
+  la cola del equipo. También termina el que se cerró para corregir y sigue en su
+  plazo. Uno que el equipo retiró sigue retirado, con su motivo (RF-TAL-17).
 - Cancela por el negocio las citas en ese local que no pasaron, y las cuenta
   (RF-TAL-14). Las de llamada siguen.
 - Vacía la huella de la dirección verificada y las palabras del enlace de todo
@@ -746,8 +747,8 @@ solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
   restaurar. Todo sale con 23514: si salta, una puerta tiene un error.
 - **Puertas.** `responder` rechaza lo que ya se lee cerrado (CV094, «La
   postulación ya terminó») y, desde Me interesa, cancela la entrevista
-  vigente que vio quien responde (CV076 si cambió) con `empleo.cancelar_entrevista_por_el_negocio`, el mismo núcleo
-  que `cancelar_entrevista_del_negocio`: una aceptada que todavía no ocurre
+  vigente que vio quien responde (CV076 si cambió) con `empleo.cancelar_entrevista_por_el_negocio`, la misma
+  función que usa `cancelar_entrevista_del_negocio`: una aceptada que todavía no ocurre
   cuenta como cancelación del negocio y puede llevarlo a la cola; una cuya
   hora pasó queda realizada. `retirar_postulacion(op_id, id, desde)`
   reemplaza la firma sin `desde` (BD-14): si la postulación ya no está como

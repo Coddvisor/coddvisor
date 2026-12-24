@@ -22,6 +22,7 @@ import {
   escenarioEnPGlite,
   leer,
   negocio,
+  olvidarLocales,
   personaConPerfil,
   postulada,
   responder,
@@ -360,7 +361,7 @@ describe("RF-TAL-16: el caso de un local cuya dirección se borró (R21, T41)", 
         body: JSON.stringify({ opId: crypto.randomUUID() }),
       });
     expect((await post("/api/talento/olvidarme")).status).toBe(200);
-    expect((await post("/api/negocio/locales/olvidar")).status).toBe(200);
+    expect((await olvidarLocales(g)).status).toBe(200);
     const revisor = await delEquipo("revisor");
     const r = await revisor.pedir(`${PANEL}/revisiones/${caso?.id}`);
     expect(r.status, await r.clone().text()).toBe(200);

@@ -14,6 +14,7 @@ export {
   DE_LA_PERSONA_EN_IDENTIDAD,
   exigirLaPestana,
   LIBRES_DE_IDENTIDAD,
+  SIN_VUELTA_ATRAS_EN_IDENTIDAD,
 } from "./pestana.ts";
 export type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 export { CAMINO_DE_BUSQUEDA, crearPortero, ESPERA_POR_UN_CANDADO } from "./portero.ts";

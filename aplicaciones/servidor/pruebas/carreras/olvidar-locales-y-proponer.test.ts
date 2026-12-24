@@ -14,7 +14,7 @@ import {
   proponer,
   propuesta,
 } from "../entrevistas-apoyo.ts";
-import { problema } from "../postulaciones-apoyo.ts";
+import { olvidarLocales, problema } from "../postulaciones-apoyo.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
 let google: GoogleFalso;
@@ -42,11 +42,7 @@ async function casoQueSeVa(): Promise<Caso> {
   expect(r.status, await r.clone().text()).toBe(200);
   return c;
 }
-const borrar = (c: Caso) => () =>
-  c.g.n.pedir("/api/negocio/locales/olvidar", {
-    method: "POST",
-    body: JSON.stringify({ opId: crypto.randomUUID() }),
-  });
+const borrar = (c: Caso) => () => olvidarLocales(c.g);
 const citarEnElLocal = (c: Caso) => () =>
   proponer(c.g, c.id, undefined, undefined, undefined, "en_local");
 

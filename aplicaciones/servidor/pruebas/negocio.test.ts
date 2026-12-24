@@ -1,12 +1,14 @@
 // Abrir el negocio por el servidor, y elegirlo como negocio activo.
 
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { ENCABEZADO_DE_LA_CUENTA, ENCABEZADO_DEL_NEGOCIO } from "@coddvisor/identidad/servidor";
 import { PAIS, RUC_DE_PRUEBA, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Navegador,
   negocioDePrueba,
+  negocioEnPeru,
   perfil,
   permitirAlta,
   type Servidor,
@@ -20,6 +22,7 @@ import {
   integrante,
   type Negocio,
   negocio,
+  olvidarLocales,
   problema,
 } from "./postulaciones-apoyo.ts";
 
@@ -377,8 +380,6 @@ describe("RF-TAL-16, RF-TAL-32: borrar la dirección de los locales por el servi
     const r = await post(g, "/api/talento/olvidarme", { opId: crypto.randomUUID() });
     expect(r.status, await r.clone().text()).toBe(200);
   };
-  const olvidarLocales = (g: Negocio, opId: string = crypto.randomUUID()) =>
-    post(g, "/api/negocio/locales/olvidar", { opId });
   const uso = (g: Negocio, local = g.localId) =>
     g.n.pedir(`/api/talento/negocio/locales/${local}/uso`);
   const locales = async (g: Negocio) =>
@@ -405,7 +406,11 @@ describe("RF-TAL-16, RF-TAL-32: borrar la dirección de los locales por el servi
     const g = await negocio(e);
     await olvidarme(g);
     for (const cuerpo of [{}, { opId: "no-es-un-uuid" }]) {
-      const r = await post(g, "/api/negocio/locales/olvidar", cuerpo);
+      const r = await g.n.pedir("/api/negocio/locales/olvidar", {
+        method: "POST",
+        headers: { [ENCABEZADO_DE_LA_CUENTA]: g.cuenta, [ENCABEZADO_DEL_NEGOCIO]: g.negocioId },
+        body: JSON.stringify(cuerpo),
+      });
       expect(r.status).toBe(400);
       expect((await problema(r)).clave).toBe("identidad.errores.datos_invalidos");
     }
@@ -431,6 +436,33 @@ describe("RF-TAL-16, RF-TAL-32: borrar la dirección de los locales por el servi
     expect(r.status).toBe(409);
     expect((await problema(r)).clave).toBe("identidad.errores.falta_olvidar_sus_datos");
     expect(await locales(g)).toHaveLength(1);
+  });
+
+  it("RF-TAL-16, RNF-SEG-01: repetido con otro negocio activo, o sin decir en cuál está, no borra los locales de ninguno más", async () => {
+    // Lo trajo la revisión adversaria: el pedido lleva solo su op_id, y borrar no se deshace.
+    const bodega = await negocio(e);
+    const abierto = await post(bodega, "/api/negocios", negocioEnPeru(rucDePrueba("activo")));
+    expect(abierto.status, await abierto.clone().text()).toBe(201);
+    const { negocioId: taller } = (await abierto.json()) as { negocioId: string };
+    const activar = async (negocioId: string) =>
+      expect((await post(bodega, "/api/sesion/negocio", { negocioId })).status).toBe(200);
+    await olvidarme(bodega);
+    await activar(bodega.negocioId);
+    const opId = crypto.randomUUID();
+    expect(await (await olvidarLocales(bodega, opId)).json()).toEqual({ locales: 1 });
+    // En otra pestaña pasó al taller, y la primera repite el mismo pedido.
+    await activar(taller);
+    const repetida = await olvidarLocales(bodega, opId);
+    expect(repetida.status).toBe(409);
+    expect((await problema(repetida)).clave).toBe("identidad.errores.otro_negocio_activo");
+    const sinDecirlo = await post(bodega, "/api/negocio/locales/olvidar", { opId });
+    expect(sinDecirlo.status).toBe(400);
+    expect((await problema(sinDecirlo)).clave).toBe("identidad.errores.pestana_sin_datos");
+    const vivos = await e.dueno<{ n: number }>(
+      "select count(*)::int as n from nucleo.establecimiento where tenant_id = $1 and estado = 'activo'",
+      [taller],
+    );
+    expect(vivos).toEqual([{ n: 1 }]);
   });
 
   it("RF-TAL-16: dice antes lo que cierra: los avisos abiertos y las citas en el local, sin guardarse en caché", async () => {

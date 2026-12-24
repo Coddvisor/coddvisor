@@ -44,8 +44,8 @@ describe("RF-NEG-01: lo que la base frena a mitad de un pedido no es un 500", ()
     expect(falloDeIdentidad({ code })).toBeNull();
   });
 
-  it("RNF-DIS-03: lo propio de identidad sigue en 503: CV041 (falta un dato con fecha) y CV055", () => {
-    for (const code of ["CV041", "CV055"])
+  it("RNF-DIS-03: lo propio de identidad sigue en 503: CV041 y CV070 (falta un dato con fecha) y CV055", () => {
+    for (const code of ["CV041", "CV070", "CV055"])
       expect(falloDeIdentidad({ code }), code).toEqual({
         status: 503,
         clave: "identidad.errores.intente_de_nuevo",
