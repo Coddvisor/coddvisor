@@ -2405,7 +2405,7 @@ end
 $function$
 ;
 
--- Anota un código para entrar con ese correo y anula el anterior del mismo navegador (RF-TAL-55). El id, la huella de la conexión y el resumen los trae el servidor; la huella del correo la calcula la base. Devuelve resultado «pedido» con su id, cuándo vence y en cuántos segundos se puede pedir otro; «espera», si el anterior de este navegador para el mismo correo es de hace menos de identidad.segundos_entre_codigos; o «tope», si el correo o la conexión llegaron al suyo (por hora o por día), con cuántos segundos faltan. Lo rechazado no escribe nada. Uno que no salió no gasta el tope del correo ni hace esperar, y sí gasta el de la conexión. Repetir el op_id devuelve el mismo código, con «repetido» y su situación; con otro correo, CV051. Nunca mira si el correo tiene cuenta, alta o invitación. Fuera de read committed, CV055. La llama Better Auth; la aplicación no la ejecuta.
+-- Anota un código para entrar con ese correo y anula el anterior del mismo navegador (RF-TAL-55). El id, la huella de la conexión y el resumen los trae el servidor; la huella del correo la calcula la base. Devuelve resultado «pedido» con su id, cuándo vence y en cuántos segundos se puede pedir otro; «espera», si el anterior de este navegador para el mismo correo es de hace menos de identidad.segundos_entre_codigos, u otra pestaña lo reemplazó hace menos; o «tope», si el correo o la conexión llegaron al suyo (por hora o por día), con cuántos segundos faltan. Lo rechazado no escribe nada. Uno que no salió no gasta el tope del correo ni hace esperar, y sí gasta el de la conexión. Repetir el op_id devuelve el mismo código, con «repetido» y su situación; con otro correo, CV051. Nunca mira si el correo tiene cuenta, alta o invitación. Fuera de read committed, CV055. La llama Better Auth; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.pedir_codigo(p_op_id uuid, p_id uuid, p_para text, p_correo text, p_huella_de_la_conexion text, p_resumen_del_codigo text, p_anterior uuid)
  RETURNS jsonb
@@ -2445,14 +2445,18 @@ begin
   end if;
 
   -- El anterior de este mismo navegador. La espera corre solo si fue para este
-  -- correo y pudo salir: quien corrigió su correo no espera por el que escribió mal.
+  -- correo: quien corrigió su correo no espera por el que escribió mal. Tampoco si
+  -- no pudo salir. Uno ya reemplazado es de otra pestaña que acaba de pedir: la
+  -- espera corre desde que lo reemplazó, y así sale un solo correo.
   if p_anterior is not null then
     select * into v_anterior from control.codigo_de_entrada c
       where c.id = p_anterior and c.para = p_para and c.vaciado_en is null for update;
-    if found and v_anterior.huella_del_correo = v_correo and v_anterior.envio <> 'no_salio'
-       and v_ahora < v_anterior.pedido_en + v_espera then
-      return pg_catalog.jsonb_build_object('resultado', 'espera',
-        'segundos', identidad.segundos_hasta(v_anterior.pedido_en + v_espera));
+    if found and v_anterior.huella_del_correo = v_correo then
+      v_libera := case when v_anterior.situacion = 'reemplazado' then v_anterior.actualizado_en
+                       when v_anterior.envio <> 'no_salio' then v_anterior.pedido_en end + v_espera;
+      if v_ahora < v_libera then
+        return pg_catalog.jsonb_build_object('resultado', 'espera', 'segundos', identidad.segundos_hasta(v_libera));
+      end if;
     end if;
   end if;
 

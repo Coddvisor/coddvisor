@@ -279,6 +279,17 @@ describe("RF-TAL-55: pedir un código", () => {
     assert.equal((await codigo(mal.id)).situacion, "reemplazado");
   });
 
+  it("RF-TAL-55: dos pestañas del mismo navegador que piden otro a la vez: sale uno solo", async () => {
+    const correo = correoNuevo();
+    const viejo = await pedir({ correo });
+    await pasaron(viejo.id, "2 minutes");
+    assert.equal((await pedir({ correo, anterior: viejo.id })).resultado, "pedido");
+    // La segunda pestaña todavía trae el código viejo.
+    const segunda = await pedir({ correo, anterior: viejo.id });
+    assert.equal(segunda.resultado, "espera");
+    assert.isAtMost(segunda.segundos, 60);
+  });
+
   it("RF-TAL-55: otro navegador que pide para el mismo correo no anula el código de nadie", async () => {
     const correo = correoNuevo();
     const deRosa = await pedir({ correo });

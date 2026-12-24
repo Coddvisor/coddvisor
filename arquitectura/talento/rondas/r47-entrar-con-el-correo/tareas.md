@@ -62,9 +62,9 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 - [x] T12 La puerta que limpia: la huella de la conexión al día siguiente y el código a los 30
   días. Necesita: T7. Cumple: RF-TAL-55, RNF-PRI-06.
   Hecho cuando: pasan los dos plazos y «correrla dos veces deja lo mismo». (hecha por FA, 2026-12-24)
-- [ ] T13 Las carreras en PostgreSQL real: el mismo código dos veces, dos pedidos a la vez y el
+- [x] T13 Las carreras en PostgreSQL real: el mismo código dos veces, dos pedidos a la vez y el
   tope. Necesita: T10. Cumple: RF-TAL-55.
-  Hecho cuando: cien vueltas de cada una dejan una sola sesión y no más códigos que el tope.
+  Hecho cuando: cien vueltas de cada una dejan una sola sesión y no más códigos que el tope. (hecha por FA, 2026-12-24)
 - [ ] T14 La revisión adversaria de la base. Necesita: T4, T5, T11, T12, T13. Cumple:
   RF-TAL-55.
   Hecho cuando: no queda un hallazgo sin su prueba.
