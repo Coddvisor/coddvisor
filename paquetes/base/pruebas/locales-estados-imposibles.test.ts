@@ -7,6 +7,15 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { NOMBRES_DE_BASES } from "../bases.ts";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
+import {
+  avisoVisible,
+  direccionVerificada,
+  type Equipo,
+  equipo,
+  type Negocio,
+  negocioNuevo,
+  sembrarTalento,
+} from "./talento.ts";
 
 interface LocalDePrueba {
   tenant: string;
@@ -49,6 +58,9 @@ for (const base of NOMBRES_DE_BASES) {
              values ($1, $2, $3, 'Bodega de Rosa', 'Jr. Las Flores 123', 'Comas', 'XA-01', 'UTC')`,
           [l.tenant, l.local, l.empresa],
         );
+        // Con su negocio abierto, como lo deja el núcleo: en la base pública, un
+        // disparador de empleo hace lo suyo y sin negocio no puede (CV098).
+        await db.query("select nucleo.firmar_contexto($1, null)", [l.tenant]);
         await fn(l);
       } finally {
         await db.exec("rollback");
@@ -195,5 +207,97 @@ describe("RF-TAL-32: la lista de distritos no repone el de un local olvidado", (
     } finally {
       await db.exec("rollback");
     }
+  });
+});
+
+describe("RF-TAL-16, RF-TAL-31: lo de Talento que cuelga de un local olvidado", () => {
+  let db: PGlite;
+  let t: Equipo;
+  let g: Negocio;
+  let aviso: string;
+  beforeAll(async () => {
+    db = await baseMigrada();
+    await sembrarTalento(db);
+    t = await equipo(db);
+    g = await negocioNuevo(db);
+    aviso = await avisoVisible(db, g, t);
+    await direccionVerificada(db, g, t);
+  });
+  afterAll(async () => {
+    await db?.close();
+  });
+  /** Corre fn en una transacción que se deshace. */
+  async function deshacer(fn: () => Promise<void>): Promise<void> {
+    await db.exec("begin");
+    try {
+      await fn();
+    } finally {
+      await db.exec("rollback");
+    }
+  }
+  const marcar = (huella: string | null, estado: string, olvidada: string | null) =>
+    codigoDeError(
+      db,
+      `insert into control.direccion_verificada (id, negocio_id, establecimiento_id, huella_de_la_direccion,
+          esta_verificada, fuente, verificada_por, verificada_en, estado, olvidado_en)
+        values (gen_random_uuid(), $1, $2, $3, true, 'equipo', $4, now(), $5, $6)`,
+      [g.negocio, g.local, huella, t.cuenta, estado, olvidada],
+    );
+  const cambiarMarca = (sql: string) =>
+    codigoDeError(db, `update control.direccion_verificada set ${sql} where negocio_id = $1`, [
+      g.negocio,
+    ]);
+  const VACIA = "huella_de_la_direccion = null, olvidado_en = now(), estado = 'eliminado'";
+
+  it("RF-TAL-16: una marca de dirección sin huella dice cuándo se olvidó, y una olvidada no tiene huella ni sigue activa", async () => {
+    await deshacer(async () => {
+      const huella = "a".repeat(64);
+      assert.isNull(await marcar(huella, "activo", null), "la tabla rechazó una marca buena");
+      assert.strictEqual(await marcar(null, "activo", null), "23514");
+      assert.strictEqual(await marcar(null, "eliminado", null), "23514");
+      assert.strictEqual(await marcar(huella, "eliminado", "2026-12-24"), "23514");
+      assert.strictEqual(await marcar(null, "activo", "2026-12-24"), "23514");
+      assert.strictEqual(await marcar("no es una huella", "activo", null), "23514");
+    });
+  });
+
+  it("RF-TAL-16: la huella se vacía una sola vez, y solo si el local está olvidado", async () => {
+    await deshacer(async () => {
+      assert.strictEqual(await cambiarMarca(VACIA), "CV002", "se vació con el local vivo");
+      // El local olvidado a mano, sin su disparador de empleo, que ya la vacía.
+      await db.exec("alter table nucleo.establecimiento disable trigger olvidado_en_talento");
+      await db.query(
+        `update nucleo.establecimiento set ${VACIAR} where tenant_id = $1 and id = $2`,
+        [g.negocio, g.local],
+      );
+      assert.strictEqual(await cambiarMarca(`${VACIA}, esta_verificada = false`), "CV002");
+      assert.isNull(await cambiarMarca(VACIA));
+      for (const sql of [
+        VACIA.replace("now()", "now() + interval '1 day'"),
+        "olvidado_en = null, huella_de_la_direccion = repeat('a', 64), estado = 'activo'",
+      ])
+        assert.strictEqual(await cambiarMarca(sql), "CV002", sql);
+    });
+  });
+
+  it("RF-TAL-31: las palabras de una dirección solo cambian a vacío; el código y el aviso, nunca", async () => {
+    const cambiar = (sql: string) =>
+      codigoDeError(db, `update empleo.direccion_de_aviso set ${sql} where id = $1`, [aviso]);
+    await deshacer(async () => {
+      for (const sql of [
+        "palabras = 'otro-puesto'",
+        "codigo = 'aaaaaa'",
+        "palabras = '', codigo = 'aaaaaa'",
+        "estado = 'inactivo'",
+      ]) {
+        assert.strictEqual(await cambiar(sql), "CV002", sql);
+        await db.exec("set local session_replication_role = replica");
+        assert.strictEqual(await cambiar(sql), "CV002", `${sql}, en modo réplica`);
+        await db.exec("set local session_replication_role = origin");
+      }
+      assert.strictEqual(await cambiar("id = gen_random_uuid()"), "CV001");
+      assert.isNull(await cambiar("palabras = ''"));
+      assert.strictEqual(await cambiar("palabras = 'ayudante-de-cocina'"), "CV002");
+    });
   });
 });

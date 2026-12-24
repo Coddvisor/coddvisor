@@ -1899,8 +1899,11 @@ Con la primera entrevista por llamada (decisión de la fundadora del
 dirección de un local, con la huella de la dirección y no la dirección, que
 solo se anexa y en la que manda la última. La huella va firmada con el secreto
 de la base y es `[personal]` (BD-17): sin el secreto, una lista de direcciones
-no la confirma. Lo único que cambia es quién marcó, que se vacía pasados los
-años de lo anotado por el equipo, como en `control.lectura_del_equipo`. No es
+no la confirma. Cambian solo dos cosas: quién marcó, que se vacía pasados los
+años de lo anotado por el equipo, como en `control.lectura_del_equipo`, y la
+huella, que se vacía una vez, con su fecha, cuando se borra la dirección del
+local (RF-TAL-16). (Cambio del 24-dic-2026, R21 de Talento: antes, lo único que
+cambiaba era quién marcó.) No es
 de un negocio: el negocio no la escribe ni la lee, y sin una marca vigente su
 primera entrevista no es en el local. Su porqué está en `../talento/propuestas/talento.md`, «Lo que se decidió
 el 12 de diciembre de 2026: la primera entrevista». Pendiente de la aprobación
@@ -2032,6 +2035,16 @@ datos ni a estar activa: solo admite vaciarse más. Lo que queda
 no falla. Es lo que ya hacían `comunidad.olvidar_perfil` y la clase `persona`.
 En un libro se vacía la columna y la fila sigue `activo` (BD-10); otro
 disparador (CV005) impide anexar una fila que nazca vacía.
+
+En el monorepo nuevo, el local de un negocio también se olvida: su única
+persona, que ya pidió que la olviden, borra la dirección (RF-TAL-16). Quedan
+vacíos el nombre, la dirección, el distrito y su código, con la fecha en
+`olvidado_en`, y la misma regla y el mismo disparador (CV004) valen para él. Una
+excepción a la vista: las palabras del enlace de un aviso
+(`empleo.direccion_de_aviso.palabras`), que llevan el distrito, se vacían y la
+fila sigue `activo`, porque el enlace tiene que seguir abriendo por su código
+(RF-TAL-31). Un disparador deja cambiar solo eso, y solo a vacío. (Cambio del
+24-dic-2026, plan de R21 de Talento, decisiones 17 y 20.)
 
 **Las huellas vencidas se borran.** En `control.cupo_usado` y
 `control.alta_permitida` cada fila es entera la huella de una persona (una IP,

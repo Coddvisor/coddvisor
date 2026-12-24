@@ -113,6 +113,7 @@ CREATE INDEX establecimiento_empresa ON nucleo.establecimiento USING btree (tena
 CREATE UNIQUE INDEX establecimiento_pkey ON nucleo.establecimiento USING btree (tenant_id, id);
 CREATE TRIGGER distrito_de_la_lista BEFORE INSERT OR UPDATE OF division_territorial, distrito ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.distrito_de_la_lista();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON nucleo.establecimiento FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER olvidado_en_talento AFTER UPDATE OF olvidado_en ON nucleo.establecimiento FOR EACH ROW WHEN (((old.olvidado_en IS NULL) AND (new.olvidado_en IS NOT NULL))) EXECUTE FUNCTION empleo.al_olvidar_un_local();
 CREATE TRIGGER olvidado_no_cambia BEFORE UPDATE ON nucleo.establecimiento FOR EACH ROW WHEN ((old.olvidado_en IS NOT NULL)) EXECUTE FUNCTION nucleo.local_olvidado_no_cambia();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -123,6 +124,7 @@ CREATE TRIGGER zona_horaria BEFORE INSERT OR UPDATE OF zona_horaria ON nucleo.es
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo sobre version: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre direccion: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre distrito: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre division_territorial: UPDATE

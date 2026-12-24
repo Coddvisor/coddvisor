@@ -88,7 +88,7 @@ Del plano de control:
 |---|---|
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
 | `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso. Un aviso retirado guarda además qué versión se retiró (desde R28) |
-| `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado. Sin ella, la primera entrevista es por llamada |
+| `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado, y la huella, al borrar la dirección del local. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
 | `control.mensaje_a_coddvisor` | Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (R39): su asunto, de una lista cerrada (`empleo.asunto_de_mensaje`), y su texto. El texto no cambia; solo se responde o se vacía. La cuenta y el texto se vacían al olvidarla y a su plazo |
@@ -173,6 +173,37 @@ Se decidió en la revisión de base de R3 (RF-TAL-08 y RF-TAL-16):
   `control.membresia_de_cuenta` toman el mismo candado de la persona. Olvidar y
   `empleo.leer_postulaciones` traban las postulaciones en orden de id antes de
   tocarlas: una vista nunca queda apuntando a una persona ya olvidada.
+
+### Borrar la dirección (R21, RF-TAL-16)
+
+La única persona de un negocio, que ya pidió que la olviden, puede borrar además
+la dirección de sus locales. La puerta es de identidad
+(`identidad.olvidar_locales`), que no lee `empleo`. Lo de Talento lo hace
+`empleo.al_olvidar_un_local`, un disparador sobre el local que se olvida, en la
+misma transacción:
+
+- Si la cuenta que lo pide no está en `control.olvido`, lo rechaza (CV196) y todo
+  sigue igual. El sistema, que vuelve a olvidar sin cuenta después de restaurar
+  una copia, pasa.
+- Cierra todo aviso del negocio que no esté cerrado, en cualquier situación, como
+  quien cierra porque terminó: quien esperaba respuesta lo lee, y su caso sale de
+  la cola del equipo.
+- Cancela por el negocio las citas en ese local que no pasaron, y las cuenta
+  (RF-TAL-14). Las de llamada siguen.
+- Vacía la huella de la dirección verificada y las palabras del enlace de todo
+  aviso del negocio, y anota el local en `control.olvido` con tipo `local`.
+
+Queda el distrito de cada aviso (`empleo.aviso_publicado.distrito`), que lee solo
+quien postuló. Lo comprueba `olvidar-locales-sin-rastro.test.ts`, columna por
+columna.
+
+Cerrar y cancelar tienen un solo núcleo, sin permiso ni `op_id`
+(`empleo.cerrar_aviso_trabado` y `empleo.cancelar_entrevista_trabada`), que usan
+las puertas de siempre y este disparador. Proponer y aceptar una cita toman el
+candado del negocio (`empleo.publicaciones`), y guardar un aviso traba el local:
+nada queda pendiente en un local vacío. En un local olvidado no se cita (CV197)
+ni se publica, renueva o vuelve de la pausa (CV198). `empleo.uso_del_local` dice
+antes qué se cierra, y no cuenta borradores ni rechazados, que nadie ve.
 
 La cola de la base (el esquema `cola`, encima de pgmq) queda solo para
 `revisar_ruc` y `anonimizar_vencidos`, con argumentos que son solo
@@ -259,6 +290,10 @@ Términos (R21): `GET /api/talento/terminos?pais=` y
 abierto. Qué versión rige se lee sin cuenta en los catálogos públicos
 (`terminos`).
 
+Los locales (R21): `GET /api/talento/negocio/locales/{id}/uso`, con
+`identidad.administrar`: si su dirección está revisada, sus avisos abiertos, sus
+citas en el local y sus postulaciones en curso. Solo números.
+
 Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/leer` (con `op_id`; anota la vista),
 `POST /api/talento/negocio/postulaciones/{id}/toques`, `GET` y
@@ -330,7 +365,8 @@ distinto, manda el inventario y esta tabla se corrige.
 Cada aviso publicado tiene `talento.coddvisor.com/aviso/<palabras>-<código>`.
 La guarda `empleo.direccion_de_aviso`, que llena la base cuando el aviso se
 publica por primera vez; no cambia al cerrarlo, corregirlo ni volver a
-publicarlo. Se busca solo por el código (6 letras y cifras); las palabras son
+publicarlo. Solo pierde sus palabras, cuando se borra la dirección del local
+(R21). Se busca solo por el código (6 letras y cifras); las palabras son
 el puesto y el distrito de ese día y son para leerla.
 
 Lo que sale de Talento lo decide `empleo.puede_viajar`: un puesto con un

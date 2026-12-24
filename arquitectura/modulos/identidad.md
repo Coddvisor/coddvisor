@@ -100,6 +100,8 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.es_la_duena_principal` | El servidor y las puertas de empleo, con el negocio abierto | Dice si la cuenta abierta es la dueña principal, con su membresía vigente en ese momento (R29 de Talento). Solo en la base pública |
 | `identidad.quedan_duenos` | Las puertas que quitan o ceden | Dice si el negocio sigue con un dueño principal |
 | `identidad.invitar`, `identidad.cancelar_invitacion`, `identidad.cambiar_rol`, `identidad.cambiar_situacion`, `identidad.agregar_local` | El servidor, con el negocio abierto. Cada una revisa el permiso con `identidad.exigir_permiso` | Invitar con un rol, cancelar, cambiar el rol, suspender, reactivar o dar de baja, y sumar un local (RF-TAL-18, R6). Ver «Integrantes (R6)» |
+| `identidad.olvidar_locales` | El servidor, con el negocio abierto, y solo para su única persona (CV195 con otra activa o suspendida) | Borra la dirección de todos los locales (RF-TAL-16, R21): cancela las invitaciones pendientes y llama a `identidad.olvidar_local_de` por cada uno. No se deshace. Solo en la base pública |
+| `identidad.olvidar_local_de` | `identidad.olvidar_locales` y, después de restaurar una copia, volver a olvidar (R21); la aplicación no la ejecuta | El núcleo: vacía el nombre, la dirección, el distrito y su código, deja el local `eliminado` con su fecha y rehace la huella con que se sumó. Un local olvidado ya no cambia (CV004). Lo de Talento lo hace un disparador de empleo (`empleo.md`, «Borrar la dirección»). Solo en la base pública |
 | `identidad.encender_modulo` | El servidor, con el negocio abierto. Revisa el permiso `configuracion.modulos` | Enciende o apaga un módulo del negocio (RF-REG-03). Ver «Encender y apagar módulos» |
 | `identidad.ver_invitacion`, `identidad.aceptar_invitacion` | El servidor, con la persona abierta, sin negocio | Mirar y aceptar la invitación del enlace (R6) |
 | `identidad.membresia_vigente`, `identidad.locales_con_permiso`, `identidad.mis_permisos`, `identidad.roles_que_doy`, `identidad.integrantes`, `identidad.invitaciones_pendientes` | El servidor y las puertas de otros módulos | Lo que se lee: la membresía activa de este momento, dónde vale un permiso, los permisos y roles que da la cuenta, y la lista del equipo (R6) |
@@ -403,6 +405,10 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
 - **Sumar un local.** `POST /api/negocio/locales`, con `identidad.administrar`
   en todo el negocio (hoy, solo el dueño). No pide el segundo paso: no da
   acceso.
+- **Borrar la dirección de los locales.** `POST /api/negocio/locales/olvidar`
+  (R21), con el mismo permiso y solo para la única persona del negocio (403 con
+  otra), que ya pidió que olviden sus datos de Talento (409 si no). El negocio
+  queda sin locales, `GET /api/negocio` los devuelve vacíos, y puede sumar uno.
 - **El segundo paso de cualquier cuenta.** `GET /api/cuenta/segundo-paso`,
   `POST /api/cuenta/segundo-paso/app` y `POST /api/cuenta/segundo-paso`: la
   misma app de códigos del equipo, con las horas, intentos y minutos de

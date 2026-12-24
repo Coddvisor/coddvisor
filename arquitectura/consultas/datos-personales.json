@@ -88,7 +88,7 @@
       "plazo": {
         "regla": "Solo se anexa: cada marca queda mientras el local exista (BD-10)."
       },
-      "al_olvidar": "Hoy no se vacía. Con el local olvidado de R21 se vacía y la marca lleva su fecha de olvido (plan de R21, fila 30)."
+      "al_olvidar": "Se vacía al borrar la dirección del local (identidad.olvidar_locales), y la marca queda eliminada con su fecha de olvido (empleo.al_olvidar_un_local)."
     },
     {
       "columna": "control.mensaje_a_coddvisor.cuenta_id",
@@ -226,7 +226,7 @@
       "plazo": {
         "regla": "Mientras el aviso exista: un aviso cerrado deja de mostrarse y la fila no se borra (BD-10)."
       },
-      "al_olvidar": "Hoy no se vacía: es del negocio, y olvidar a una persona no lo toca. El local olvidado de R21 cierra los avisos del negocio y su cara pública (plan de R21, fila 30)."
+      "al_olvidar": "No se vacía: es del negocio, y olvidar a una persona no lo toca. Al borrar la dirección del local, el aviso se cierra y su distrito queda solo para quien postuló, que lo ve en su postulación (RF-TAL-16; decisión 17 del plan de R21)."
     },
     {
       "columna": "empleo.aviso_publicado.nombre_publico",
@@ -260,9 +260,9 @@
       "de_quien": "Del negocio: el puesto y el distrito del primer día en que se publicó el aviso, solo lo que puede viajar.",
       "para": "Que la dirección del aviso se pueda leer (talento.coddvisor.com/aviso/<palabras>-<código>). Se busca solo por el código (RF-TAL-31).",
       "plazo": {
-        "regla": "No cambia mientras el aviso exista (RF-TAL-31)."
+        "regla": "Mientras el aviso exista, salvo que se borre la dirección del local (RF-TAL-31)."
       },
-      "al_olvidar": "Hoy no se vacía. Con el local olvidado de R21 se vacían las palabras de todo aviso del negocio, y el enlace sigue abriendo por su código (plan de R21, decisión 17 y fila 30)."
+      "al_olvidar": "Se vacían las de todo aviso del negocio al borrar la dirección de sus locales, y el enlace sigue abriendo por su código (empleo.al_olvidar_un_local)."
     },
     {
       "columna": "empleo.mensaje.texto",
@@ -443,7 +443,7 @@
       "plazo": {
         "regla": "Mientras el negocio exista: nada se borra (BD-10). La de invitar deja de llevar el correo al aceptar, cancelar o vencer la invitación."
       },
-      "al_olvidar": "La de invitar pasa a la huella sin el correo (identidad.olvidar_correo_de_invitacion). La de agregar un local sigue con su dirección hasta que llegue el local olvidado de R21 (plan de R21, fila 29)."
+      "al_olvidar": "La de invitar pasa a la huella sin el correo (identidad.olvidar_correo_de_invitacion). La de agregar un local pasa a la huella sin su nombre ni su dirección al borrarla (identidad.olvidar_local_de)."
     },
     {
       "columna": "nucleo.empresa.identificador_tributario",
@@ -482,7 +482,7 @@
       "plazo": {
         "regla": "Mientras el local exista: nada se borra (BD-10)."
       },
-      "al_olvidar": "Hoy no se vacía. Borrarla cuando la única persona de un negocio pide que la olviden llega con R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+      "al_olvidar": "Se vacía cuando la única persona del negocio, que ya pidió que la olviden, borra la dirección de sus locales; el local queda eliminado con su fecha de olvido (RF-TAL-16, identidad.olvidar_locales)."
     },
     {
       "columna": "nucleo.establecimiento.distrito",
@@ -495,7 +495,7 @@
       "plazo": {
         "regla": "Mientras el local exista: nada se borra (BD-10)."
       },
-      "al_olvidar": "Hoy no se vacía. Se vacía con la dirección del local, cuando llegue R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+      "al_olvidar": "Se vacía con la dirección del local (RF-TAL-16, identidad.olvidar_locales)."
     },
     {
       "columna": "nucleo.establecimiento.division_territorial",
@@ -508,7 +508,7 @@
       "plazo": {
         "regla": "Mientras el local exista: nada se borra (BD-10)."
       },
-      "al_olvidar": "Hoy no se vacía. Se vacía con la dirección del local, cuando llegue R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+      "al_olvidar": "Se vacía con la dirección del local (RF-TAL-16, identidad.olvidar_locales)."
     },
     {
       "columna": "nucleo.establecimiento.nombre",
@@ -521,7 +521,7 @@
       "plazo": {
         "regla": "Mientras el local exista: nada se borra (BD-10)."
       },
-      "al_olvidar": "Hoy no se vacía. Se vacía con la dirección del local, cuando llegue el local olvidado de R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+      "al_olvidar": "Se vacía con la dirección del local (RF-TAL-16, identidad.olvidar_locales)."
     },
     {
       "columna": "nucleo.tenant.nombre",
