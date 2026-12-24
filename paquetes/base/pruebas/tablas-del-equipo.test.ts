@@ -275,6 +275,19 @@ describe("R44: el historial solo se anexa", () => {
     });
   });
 
+  it("RF-TAL-52: lo anotado lleva la hora en que pasó, no la del comienzo de la transacción", async () => {
+    await enTransaccion(db, async () => {
+      const lucia = await cuentaDePrueba(db);
+      await db.exec("select pg_sleep(0.02)");
+      assert.isNull(await anotar({ origen: "flujo", actor: null, aQuien: lucia }));
+      const { rows } = await db.query<{ despues: boolean }>(
+        "select creado_en >= now() + interval '20 milliseconds' as despues from control.cambio_del_equipo where cuenta_id = $1",
+        [lucia],
+      );
+      assert.isTrue(rows[0]?.despues);
+    });
+  });
+
   it("RF-TAL-52: admite un cambio que no es de una persona, y los tipos no se cierran a los de hoy", async () => {
     await enTransaccion(db, async () => {
       const marta = await cuentaDePrueba(db);
