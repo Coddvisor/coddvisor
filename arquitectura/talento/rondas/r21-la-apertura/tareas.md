@@ -437,13 +437,13 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   Cancela las invitaciones pendientes y llama al núcleo por cada local.
   Necesita: T34. Cumple: RF-TAL-16.
   Hecho cuando: los casos de `identidad` de `olvidar-locales.test.ts` pasan. (hecha por FA, 2026-12-24)
-- [ ] T36 La carrera
+- [x] T36 La carrera
   `aplicaciones/servidor/pruebas/carreras/olvidar-locales-e-invitacion.test.ts`:
   la dueña borra mientras otra persona acepta su invitación. Necesita: T35.
   Cumple: RF-TAL-16.
   Hecho cuando: la prueba pasa: o se borra y la invitación ya no vale, o se
-  rechaza porque ya no es la única.
-- [ ] T37 Los casos de `empleo`, primero, en `olvidar-locales.test.ts`: la
+  rechaza porque ya no es la única. (hecha por FA, 2026-12-24)
+- [x] T37 Los casos de `empleo`, primero, en `olvidar-locales.test.ts`: la
   única persona que no pidió antes que la olviden no borra (el disparador lo
   rechaza y todo sigue igual); los avisos del negocio se cierran, con un caso
   por cada situación que no es cerrado (borrador, en revisión, publicado,
@@ -457,8 +457,8 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   local olvidado, y verificar su dirección. Con un aviso abierto y una cita
   pendiente en el local, el olvido pasa con R20 en `main` y sin ella
   (decisión 24). Necesita: T29, T35. Cumple: RF-TAL-16.
-  Hecho cuando: esos casos fallan porque el disparador y los vetos no existen.
-- [ ] T38 El disparador de `empleo` sobre el local olvidado (fila 30), en una
+  Hecho cuando: esos casos fallan porque el disparador y los vetos no existen. (hecha por FA, 2026-12-24)
+- [x] T38 El disparador de `empleo` sobre el local olvidado (fila 30), en una
   migración de Talento. Primero rechaza el olvido que pide una cuenta cuya
   huella no está en `control.olvido` con tipo `cuenta` (el sistema, sin
   cuenta, pasa). Después cierra todo aviso del negocio que no esté cerrado y
@@ -471,8 +471,8 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   siguen pasando. Necesita: T37. Cumple: RF-TAL-16.
   Hecho cuando: los casos de avisos, citas y olvido previo de T37 pasan con la
   puerta, y el de T51 pasa con el rol del flujo y sin contexto. Con el cierre
-  de R8, se vuelven a correr sin cambios.
-- [ ] T39 El mismo disparador vacía la huella de
+  de R8, se vuelven a correr sin cambios. (hecha por FA, 2026-12-24)
+- [x] T39 El mismo disparador vacía la huella de
   `control.direccion_verificada` y anota el local en `control.olvido` con tipo
   `local`. Esa tabla no es un libro y su huella no acepta vacío: la migración
   de Talento le suma `olvidado_en`, con la regla «huella vacía si y solo si
@@ -489,8 +489,8 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   Necesita: T38. Cumple: RF-TAL-16.
   Hecho cuando: los casos de la huella y de la lista de T37, y los de la marca
   de T30, pasan y, con #578 en `main`, `paquetes/base/pruebas/deriva.test.ts`
-  pasa con el local olvidado igual en las dos fotos.
-- [ ] T40 Los vetos en lo que ya existe (fila 31), en una migración de Talento
+  pasa con el local olvidado igual en las dos fotos. (hecha por FA, 2026-12-24)
+- [x] T40 Los vetos en lo que ya existe (fila 31), en una migración de Talento
   con `-- reemplaza:`: proponer o aceptar una cita en un local olvidado,
   verificar su dirección, y `empleo.mi_entrevista`, que responde sin
   dirección. Proponer y aceptar toman el mismo candado que el núcleo del
@@ -505,14 +505,14 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   Hecho cuando: los casos de vetos y de lectura de T37 pasan; en la primera
   carrera ninguna cita queda pendiente en un local olvidado, y en la segunda
   el aviso se rechaza, o se guarda antes y el olvido lo cierra con las
-  palabras de su dirección vacías.
-- [ ] T41 El contrato del caso del equipo acepta el nombre y la dirección
+  palabras de su dirección vacías. (hecha por FA, 2026-12-24)
+- [x] T41 El contrato del caso del equipo acepta el nombre y la dirección
   vacíos (`modulos/empleo/contratos/equipo.ts:73-74`, fila 31). El caso va
   primero en `aplicaciones/servidor/pruebas/panel-del-equipo.test.ts`.
   Necesita: T35. Cumple: RF-TAL-16.
   Hecho cuando: el caso del equipo de un local olvidado se lee por la ruta sin
-  error.
-- [ ] T42 Los avisos de un local olvidado y su enlace (decisión 17; FA,
+  error. (hecha por FA, 2026-12-24)
+- [x] T42 Los avisos de un local olvidado y su enlace (decisión 17; FA,
   2026-12-21). Los casos van primero. En `olvidar-locales.test.ts`: las
   palabras de la dirección de todo aviso del negocio
   (`empleo.direccion_de_aviso.palabras`) quedan vacías; el enlace viejo, con
@@ -534,8 +534,8 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   el de las postulaciones no se vacían. Necesita: T38.
   Cumple: RF-TAL-16, RF-TAL-31.
   Hecho cuando: esos casos pasan, y quien no es el dueño de la función no
-  puede cambiar las palabras.
-- [ ] T43 `paquetes/base/pruebas/olvidar-locales-sin-rastro.test.ts`: se
+  puede cambiar las palabras. (hecha por FA, 2026-12-24)
+- [x] T43 `paquetes/base/pruebas/olvidar-locales-sin-rastro.test.ts`: se
   siembra un nombre, una calle y un distrito únicos y, después de borrar, ni
   su texto, ni las palabras de la dirección de los avisos del negocio, ni una
   huella de `identidad.operacion` del negocio que coincida con la de un pedido
@@ -545,22 +545,22 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   que la prueba nombra una por una. Si el nombre, la calle o el distrito
   aparecen en otra columna, la tarea se detiene y se suma otra tarea, a la
   vista. Necesita: T39, T40, T42. Cumple: RF-TAL-16.
-  Hecho cuando: la prueba pasa.
-- [ ] T44 La prueba que falla de la ruta `POST /api/negocio/locales/olvidar` y
+  Hecho cuando: la prueba pasa. (hecha por FA, 2026-12-24)
+- [x] T44 La prueba que falla de la ruta `POST /api/negocio/locales/olvidar` y
   de lo que cierra (`empleo.uso_del_local`: avisos abiertos y citas
   pendientes), en `aplicaciones/servidor/pruebas/negocio.test.ts`, donde ya se
   prueban `GET /api/negocio` y `POST /api/negocio/locales` (fila 32). Cubre
   una respuesta tipada, 400, 403 a quien no es la única persona, el rechazo a
   quien no pidió antes que la olviden y el mismo `op_id` dos veces.
   Necesita: T35, T38. Cumple: RF-TAL-16.
-  Hecho cuando: la prueba falla porque la ruta no existe.
-- [ ] T45 `empleo.uso_del_local`, con el contrato que planea R20, o la de R20
+  Hecho cuando: la prueba falla porque la ruta no existe. (hecha por FA, 2026-12-24)
+- [x] T45 `empleo.uso_del_local`, con el contrato que planea R20, o la de R20
   si ya está en `main`. Necesita: T44. Cumple: RF-TAL-16.
-  Hecho cuando: los casos de lo que cierra de T44 pasan.
-- [ ] T46 La ruta en `modulos/identidad/servidor/`, con la skill
+  Hecho cuando: los casos de lo que cierra de T44 pasan. (hecha por FA, 2026-12-24)
+- [x] T46 La ruta en `modulos/identidad/servidor/`, con la skill
   `ruta-de-api`. Necesita: T45. Cumple: RF-TAL-16.
-  Hecho cuando: la prueba de T44 pasa.
-- [ ] T47 Un negocio sin locales, del lado del servidor (fila 34). Los casos
+  Hecho cuando: la prueba de T44 pasa. (hecha por FA, 2026-12-24)
+- [x] T47 Un negocio sin locales, del lado del servidor (fila 34). Los casos
   van primero en `olvidar-locales.test.ts` y en
   `aplicaciones/servidor/pruebas/negocio.test.ts`: `GET /api/negocio`
   devuelve la lista vacía; el negocio puede sumar un local; no publica hasta
@@ -572,12 +572,12 @@ olvida (decisión 24); si R20 llega después, lo suma ella. Pasa por `/revision-
   existe quitar un local: el caso «fuera del olvido, quitar el último local
   activo se rechaza» es de R20 y no va aquí. Necesita: T35.
   Cumple: RF-TAL-32.
-  Hecho cuando: esos casos pasan y comprueban el código.
-- [ ] T48 El contrato para el paso 12 (fila 35), en
+  Hecho cuando: esos casos pasan y comprueban el código. (hecha por FA, 2026-12-24)
+- [x] T48 El contrato para el paso 12 (fila 35), en
   `arquitectura/propuestas/bases-por-producto.md`: un local olvidado viaja en
   la ficha como olvidado; el ERP vacía su copia y nunca lo devuelve; el ERP no
   ofrece borrar la dirección hasta entonces. Cumple: RF-TAL-16.
-  Hecho cuando: el paso 12 lo dice y `pnpm verificar` pasa.
+  Hecho cuando: el paso 12 lo dice y `pnpm verificar` pasa. (hecha por FA, 2026-12-24)
 
 ### Solicitud 4: volver a olvidar en la base (filas 21, 22, 24, 37 y 38)
 

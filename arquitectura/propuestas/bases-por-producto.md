@@ -518,6 +518,14 @@ los 10 puntos de «La ficha». Cada punto tiene su respuesta propuesta en
 - Desde dónde se envían las invitaciones: su bandeja y su llave viven en el registro,
   junto a Talento. Los códigos y los avisos de la contraseña ya no: salen del ERP, con su
   propia bandeja y su propio equipo de Resend (22-dic-2026).
+- **El local olvidado** (R21 de Talento, su fila 35; 24-dic-2026). La base del ERP ya
+  tiene su forma: `nucleo.establecimiento.olvidado_en`, con el nombre, la dirección, el
+  distrito y su código vacíos. El contrato es este. Un local olvidado viaja en la ficha
+  como olvidado, solo con su identificador y su fecha. El ERP vacía su copia al recibirlo
+  y nunca lo devuelve lleno al registro, tampoco si le llega tarde o repetido. El ERP no
+  ofrece borrar la dirección hasta que este paso esté construido. Y mientras un negocio
+  use el sistema de gestión, borrarla se rechaza: ese veto lo suma este paso donde está el
+  de Talento, en `empleo.al_olvidar_un_local` (decisión 21 de R21).
 - Quien abrió su negocio sin Google crea su contraseña en el ERP, y eso recién funciona
   cuando su ficha llegó. Al recibir la primera, el ERP le envía «Su tienda está lista», una
   sola vez: la ficha llama a `identidad.avisar_tienda_lista` («Correo y contraseña»,
