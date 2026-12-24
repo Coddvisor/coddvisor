@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, posix } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
 
@@ -259,74 +259,12 @@ describe("RNF-PRO-08: el flujo del iPhone", () => {
   const iphone = existsSync(join(raiz, ruta)) ? leer(ruta) : "";
   /** Cuándo arranca: desde «on:» hasta «permissions:». */
   const al = iphone.slice(iphone.indexOf("\non:"), iphone.indexOf("\npermissions:"));
-  /** Lo que captura un patrón cada vez que aparece en un texto. */
-  const capturas = (texto: string, patron: RegExp): string[] =>
-    [...texto.matchAll(patron)].flatMap(([, captura]) => (captura === undefined ? [] : [captura]));
-  /** Las rutas de una solicitud que lo arrancan, como las escribe el flujo. */
-  const rutas = capturas(al, /^ {6}- (\S+)$/gm);
 
-  it("RNF-PRO-08: corre a mano y en la solicitud que cierra una ola o cambia la app, sus versiones, el flujo o el programa que corre los flujos, y en nada más", () => {
+  it("RNF-PRO-08: arranca únicamente con el botón: ninguna solicitud lo arranca", () => {
     assert.notStrictEqual(iphone, "", `falta ${ruta}`);
-    const esperadas = [
-      "arquitectura/requerimientos/olas.json",
-      "aplicaciones/movil/**",
-      "pnpm-lock.yaml",
-      ruta,
-      "herramientas/flujos-en-el-aparato.mjs",
-      "herramientas/flujos-en-el-aparato.ts",
-      "herramientas/flujos-corridos.ts",
-      "herramientas/corridas-de-flujos.json",
-    ];
-    // El bloque entero, letra por letra: ni otro evento, ni otra clave de
-    // «pull_request:» (types, branches), ni una ruta escrita de otra forma.
-    assert.strictEqual(
-      al,
-      [
-        "",
-        "on:",
-        "  workflow_dispatch:",
-        "  pull_request:",
-        "    paths:",
-        ...esperadas.map((una) => `      - ${una}`),
-        "",
-      ].join("\n"),
-    );
-    assert.deepStrictEqual(rutas, esperadas);
-  });
-
-  it("RNF-PRO-08: cada ruta que lo arranca existe: una lista vieja lo dejaría sin correr", () => {
-    assert.isAbove(rutas.length, 0);
-    for (const una of rutas) {
-      assert.isTrue(existsSync(join(raiz, una.replace(/\/\*\*$/, ""))), `no existe ${una}`);
-    }
-  });
-
-  it("RNF-PRO-08: el programa que corre y lo que ese programa lee también lo arrancan", () => {
-    /** Si un archivo cae en alguna ruta: la ruta entera, o lo de adentro de «carpeta/**». */
-    const arranca = (archivo: string) =>
-      rutas.some((una) =>
-        una.endsWith("/**") ? archivo.startsWith(una.slice(0, -2)) : archivo === una,
-      );
-    /** Lo que un programa lee: sus imports, de corrido, y los JSON que nombra. */
-    const loQueLee = (programa: string, vistos = new Set<string>()): Set<string> => {
-      if (vistos.has(programa)) return vistos;
-      vistos.add(programa);
-      const texto = leer(programa);
-      for (const relativa of capturas(texto, /\b(?:from|import)\s*\(?\s*"(\.{1,2}\/[^"]+)"/g)) {
-        const leido = posix.join(posix.dirname(programa), relativa);
-        if (leido.endsWith(".json")) vistos.add(leido);
-        else loQueLee(leido, vistos);
-      }
-      for (const json of capturas(texto, /"(herramientas\/[\w./-]+\.json)"/g)) vistos.add(json);
-      return vistos;
-    };
-    const programas = capturas(iphone, /node (herramientas\/[\w./-]+)/g);
-    assert.isAbove(programas.length, 0);
-    for (const programa of programas) {
-      const leidos = [...loQueLee(programa)];
-      assert.isAbove(leidos.length, 1, programa);
-      for (const leido of leidos) assert.isTrue(arranca(leido), `${programa} lee ${leido}`);
-    }
+    // El bloque entero, letra por letra: el iPhone se prueba en una Mac del
+    // equipo, y GitHub muchas veces no tiene una máquina que darle (decisión 8).
+    assert.strictEqual(al, "\non:\n  workflow_dispatch:\n");
   });
 
   it("RNF-PRO-08: corre en macOS, compila para el simulador y corre los mismos flujos", () => {
@@ -359,7 +297,7 @@ describe("RNF-PRO-08: el flujo del iPhone", () => {
   it("RNF-PRO-08: sin app, dice que no hay app que probar y no hace nada más", () => {
     assert.match(iphone, /\[ -d aplicaciones\/movil \]/);
     assert.match(iphone, /No hay app que probar/);
-    // Solo los pasos: las rutas de «on:» se escriben con la misma sangría.
+    // Solo los pasos, sin lo que va antes.
     const pasos = iphone
       .slice(iphone.indexOf("\n    steps:\n"))
       .split(/\n {6}- /)
