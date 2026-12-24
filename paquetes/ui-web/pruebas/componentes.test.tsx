@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
 import {
+  Apartado,
   AreaDeTexto,
   AvisoDeError,
   AvisoFijo,
@@ -44,6 +45,7 @@ import {
   Menu,
   Pagina,
   PanelLateral,
+  Parrafo,
   Pastilla,
   type PestanaDelMarco,
   type PropsDelMarco,
@@ -760,6 +762,23 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notMatch(pie(conMenu({})), /\binvisible\b/);
   });
 
+  it("RF-TAL-19, EX-18: la barra de abajo se marca solo si, con la letra grande, no le caben sus nombres", () => {
+    const marcada = (extra: Partial<PropsDelMarco>) =>
+      /^<nav[^>]*\sdata-nombres-largos/.test(navs(conMenu(extra))[1] ?? "");
+    const avisos = { texto: "Avisos", href: "/" };
+    const accion = { texto: "Entrar", href: "/entrar" };
+    assert.isFalse(marcada({ pestanas, cuenta }));
+    assert.isFalse(
+      marcada({ pestanas: [avisos, { texto: "Para negocios", href: "/para-negocios" }], accion }),
+    );
+    // Cuenta la palabra más larga de cada nombre, no el nombre entero: usa dos líneas.
+    const suyas = { texto: "Mis postulaciones", href: "/mis-postulaciones" };
+    assert.isTrue(marcada({ pestanas: [avisos, suyas], cuenta }));
+    assert.isFalse(marcada({ pestanas: [suyas], cuenta }));
+    // La cabecera, que solo se ve en la computadora, nunca.
+    assert.notInclude(navs(conMenu({ pestanas: [avisos, suyas], cuenta }))[0], "nombres-largos");
+  });
+
   it("EX-26: sin menú, la página no lleva ninguno, ni la barra de abajo", () => {
     assert.lengthOf(navs(conMenu({})), 0);
   });
@@ -773,6 +792,17 @@ describe("ui-web: los componentes del catálogo", () => {
     const describe = /aria-describedby="([^"]+)"/.exec(h)?.[1]?.split(" ") ?? [];
     assert.lengthOf(describe, 2);
     for (const d of describe) assert.include(h, `id="${d}"`);
+  });
+
+  it("EX-08, RF-TAL-02: el campo de un identificador (el RUC) no se estira: su ancho es una medida con nombre", () => {
+    const control = (h: string) =>
+      (/<input[^>]*class="([^"]*)"/.exec(h)?.[1] ?? "").split(/\s+/).filter(Boolean);
+    const corto = control(html(<CampoDeTexto etiqueta="RUC" medida="identificador" />));
+    assert.include(corto, "max-w-tax-id-field");
+    // Sigue siendo el campo de siempre: en un teléfono angosto llena su lugar y mide 48 px de alto.
+    assert.include(corto, "w-full");
+    assert.include(corto, "min-h-control");
+    assert.notInclude(control(html(<CampoDeTexto etiqueta="Distrito" />)), "max-w-tax-id-field");
   });
 
   it("RF-TAL-19: el selector lleva su etiqueta y sus opciones", () => {
@@ -948,6 +978,38 @@ describe("ui-web: los componentes del catálogo", () => {
       </Tarjeta>,
     );
     assert.match(h, /<span[^>]*aria-hidden="true"[^>]*>1<\/span><h2[^>]*>El puesto<\/h2>/);
+  });
+
+  it("EX-08, EX-18: un apartado no lleva caja: una línea lo separa de lo que tiene encima, y su región lleva el nombre de su título", () => {
+    const h = html(
+      <Apartado titulo="Su empresa">
+        <p>Su RUC</p>
+      </Apartado>,
+    );
+    const id = /<h2[^>]*\sid="([^"]+)"[^>]*>Su empresa<\/h2>/.exec(h)?.[1];
+    assert.isString(id);
+    const seccion = new RegExp(`<section[^>]*aria-labelledby="${id}"[^>]*>`).exec(h)?.[0] ?? "";
+    assert.match(seccion, /border-t/);
+    assert.notMatch(seccion, /rounded-card|bg-card/);
+    assert.match(h, /<h2[^>]*>Su empresa<\/h2><p>Su RUC<\/p>/);
+  });
+
+  it("EX-18: un párrafo puede llevar un ícono al lado, que acompaña y no se anuncia", () => {
+    assert.match(
+      html(<Parrafo icono={<IconoMaletin />}>Un local</Parrafo>),
+      /^<p[^>]*><svg[^>]*aria-hidden="true"[^>]*>.*<\/svg><span[^>]*>Un local<\/span><\/p>$/,
+    );
+    assert.match(html(<Parrafo>Un local</Parrafo>), /^<p[^>]*>Un local<\/p>$/);
+  });
+
+  it("EX-08, EX-17: lo destacado y lo que falta escribir van del mismo tamaño, para que nada salte al escribirlo", () => {
+    const clases = (h: string) => (/class="([^"]*)"/.exec(h)?.[1] ?? "").split(/\s+/);
+    const escrito = clases(html(<Parrafo tono="destacado">Bodega</Parrafo>));
+    const falta = clases(html(<Parrafo tono="porEscribir">El nombre</Parrafo>));
+    const sinColor = (c: string[]) => c.filter((x) => !/^text-(muted-)?foreground$/.test(x));
+    assert.deepEqual(sinColor(falta), sinColor(escrito));
+    assert.include(escrito, "text-foreground");
+    assert.include(falta, "text-muted-foreground");
   });
 
   it("EX-08: la cifra grande dice su número y, al lado, su unidad; sin unidad, solo el número", () => {

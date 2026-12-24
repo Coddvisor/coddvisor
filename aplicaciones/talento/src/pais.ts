@@ -1,11 +1,37 @@
-// El país del negocio y sus zonas horarias, como datos: el país sale del
-// catálogo que se sirve (es-PE) y sus zonas, de los datos de CLDR que trae el
+// El país del negocio, el RUC de sus empresas y sus zonas horarias, como datos:
+// el país sale del catálogo que se sirve (es-PE); con qué empieza el RUC de una
+// empresa, de su formato; y sus zonas, de los datos de CLDR que trae el
 // navegador. Nunca «si el país es Perú».
-import { IDIOMA } from "@coddvisor/textos";
+import { formatoDe, IDIOMA } from "@coddvisor/textos";
 
 /** El código del país del catálogo que se sirve: «PE» para es-PE. */
 export function paisDelCatalogo(idioma = IDIOMA): string {
   return new Intl.Locale(idioma).maximize().region ?? "";
+}
+
+/**
+ * Con qué empieza el RUC de una empresa, o undefined si el país no lo dice en su formato
+ * (paquetes/paises/<país>/formato.json).
+ */
+export const prefijoDeEmpresa = () => formatoDe(paisDelCatalogo()).prefijoDeEmpresa;
+
+/**
+ * Si el RUC que se está escribiendo es de una persona: su negocio no se muestra por su nombre (RF-TAL-07). Que
+ * diga lo mismo que @coddvisor/pais-pe, que no baja a la web, lo mide pais.test.ts. Es solo para la vista
+ * previa: quien decide es el servidor.
+ */
+export function esRucDePersona(escrito: string, prefijo: string | undefined): boolean {
+  const numeros = escrito.replace(/\D/g, "");
+  return prefijo !== undefined && numeros.length >= prefijo.length && !numeros.startsWith(prefijo);
+}
+
+/**
+ * Si los dos dicen el mismo RUC, aunque uno traiga los espacios o los guiones con que se pegó: el servidor lo
+ * guarda limpio. Cuentan las letras, que otros países usan en el suyo.
+ */
+export function esElMismoRuc(uno: string, otro: string): boolean {
+  const [a, b] = [uno, otro].map((r) => r.replace(/[^\p{L}\p{N}]/gu, "").toUpperCase());
+  return a === b;
 }
 
 interface LocaleConZonas {

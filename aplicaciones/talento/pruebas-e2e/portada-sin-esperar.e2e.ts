@@ -365,3 +365,19 @@ test("EX-22: quien toca «Avisos» y vuelve con «Atrás» antes de que llegue l
   await expect(titular(page)).not.toHaveText(texto("talento.inicio.titulo"));
   await expect.poll(() => desplazada(page)).toBe(200);
 });
+
+test("EX-20, EX-22: al recargar estando abajo, con la lista en camino, la página vuelve a donde estaba", async ({
+  page,
+}) => {
+  await page.setViewportSize(TELEFONO_BAJO);
+  await conAvisos(page, 12);
+  await page.goto("/");
+  await yaCargo(page);
+  await bajar(page, 900);
+  const lista = await retenerLaLectura(page, LISTA);
+  await page.reload({ waitUntil: "commit" });
+  await lista.llego;
+  await expect(titular(page)).toHaveText(texto("talento.inicio.titulo"));
+  lista.soltar();
+  await expect.poll(() => desplazada(page)).toBe(900);
+});

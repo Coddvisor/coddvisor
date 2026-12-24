@@ -209,6 +209,11 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     expect(de("/cuenta")).toMatchObject({ ancho: "entrar" });
   });
 
+  it("EX-08: Registre su negocio va en el ancho común, con su portada (R36, T12)", () => {
+    const suya = rutas.find((x) => x.id !== "__root__" && x.fullPath === "/abrir-negocio");
+    expect(suya?.options.staticData).toMatchObject({ ancho: "comun", portada: true });
+  });
+
   it("EX-08: Mi perfil va en la página ancha, con sus dos columnas (R12, T57)", () => {
     const de = (camino: string) =>
       rutas.find((x) => x.id !== "__root__" && x.fullPath === camino)?.options.staticData;
