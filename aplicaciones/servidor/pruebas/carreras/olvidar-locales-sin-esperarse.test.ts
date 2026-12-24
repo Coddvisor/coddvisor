@@ -7,7 +7,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { conPlan, darSegundoPaso, invitar, sumarLocal } from "../integrantes-apoyo.ts";
 import {
   avisoVisible,
-  type Negocio,
   negocio,
   olvidarLocales,
   type Persona,
