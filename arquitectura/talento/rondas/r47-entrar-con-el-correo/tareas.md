@@ -55,10 +55,10 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   Hecho cuando: pasan «sin decir el nombre no nace nada», «con la cuenta suspendida no abre»,
   «sin invitación se sabe antes del nombre» y
   «repetir la misma operación deja una sola sesión viva». (hecha por FA, 2026-12-24)
-- [ ] T11 Olvidar a la persona vacía sus huellas de los códigos. Necesita: T7. Cumple:
+- [x] T11 Olvidar a la persona vacía sus huellas de los códigos. Necesita: T7. Cumple:
   RF-TAL-55.
   Hecho cuando: pasa «una persona olvidada no deja huella en ningún código», pedido por ella o
-  por el trabajo que olvida solo.
+  por el trabajo que olvida solo. (hecha por FA, 2026-12-24)
 - [ ] T12 La puerta que limpia: la huella de la conexión al día siguiente y el código a los 30
   días. Necesita: T7. Cumple: RF-TAL-55, RNF-PRI-06.
   Hecho cuando: pasan los dos plazos y «correrla dos veces deja lo mismo».

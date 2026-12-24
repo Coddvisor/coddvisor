@@ -7,7 +7,7 @@ import { createHash, createHmac } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
-import { sembrarTalento } from "./talento.ts";
+import { enPersona, negocioNuevo, personaConPerfil, sembrarTalento } from "./talento.ts";
 
 let db: PGlite;
 beforeAll(async () => {
@@ -777,6 +777,110 @@ describe("RF-TAL-55, RF-TAL-01: del código acertado a la sesión", () => {
         "select identidad.anotar_sesion_del_codigo(gen_random_uuid(), gen_random_uuid(), gen_random_uuid())",
       ])
         assert.equal(await codigoDeError(db, sql), "42501", sql);
+    });
+  });
+});
+
+describe("RF-TAL-55, RF-TAL-16: una persona olvidada no deja huella en ningún código", () => {
+  const personales = (id: string) =>
+    una<Record<string, unknown>>(
+      `select huella_del_correo as correo, huella_de_la_conexion as conexion, resumen_del_codigo as codigo,
+              sesion_id as sesion, estado from control.codigo_de_entrada where id = $1`,
+      [id],
+    );
+  const VACIO = { correo: null, conexion: null, codigo: null, sesion: null, estado: "eliminado" };
+  /** Una persona con su perfil, un código con el que entró y otro que todavía sirve. */
+  async function personaConCodigos() {
+    const cuenta = await personaConPerfil(db);
+    const { correo } = await una<{ correo: string }>(
+      "select correo from control.cuenta where id = $1",
+      [cuenta],
+    );
+    const usado = await pedir({ correo });
+    assert.equal(await entrar(usado.id, correo), "entra");
+    const pendiente = await pedir({ correo });
+    return { cuenta, correo, ids: [usado.id, pendiente.id] };
+  }
+  /** Que ninguna fila guarde la huella de ese correo. */
+  const conSuHuella = async (correo: string) =>
+    (
+      await una<{ n: number }>(
+        "select count(*)::int as n from control.codigo_de_entrada where huella_del_correo = identidad.huella_del_correo($1)",
+        [correo],
+      )
+    ).n;
+
+  it("RF-TAL-55: pedido por ella: se vacían todos, y el que servía ya no abre; los de otros siguen", async () => {
+    const p = await personaConCodigos();
+    const ajeno = await pedir();
+    await enPersona(db, p.cuenta, () =>
+      db.query("select empleo.olvidar_persona(gen_random_uuid())"),
+    );
+    for (const id of p.ids) assert.deepEqual(await personales(id), VACIO);
+    assert.equal(await conSuHuella(p.correo), 0);
+    assert.deepEqual(await comprobar(p.ids[1] as string, BIEN), { resultado: "no_vale" });
+    assert.equal((await personales(ajeno.id)).estado, "activo");
+  });
+
+  it("RF-TAL-55: por el trabajo que olvida solo, igual", async () => {
+    const p = await personaConCodigos();
+    // Dos años sin entrar.
+    await db.exec("alter table control.cuenta disable trigger sello");
+    await db.exec("alter table control.sesion disable trigger sello");
+    await db.query(
+      "update control.cuenta set creado_en = now() - interval '731 days' where id = $1",
+      [p.cuenta],
+    );
+    await db.query(
+      "update control.sesion set creado_en = now() - interval '731 days', actualizado_en = now() - interval '731 days' where cuenta_id = $1",
+      [p.cuenta],
+    );
+    await db.exec("alter table control.cuenta enable trigger sello");
+    await db.exec("alter table control.sesion enable trigger sello");
+    await db.exec("begin; set local role coddvisor_trabajos;");
+    await db.query("select empleo.trabajo_anonimizar_vencidos(500, null)");
+    await db.exec("commit");
+    assert.equal(
+      (await una<{ estado: string }>("select estado from control.cuenta where id = $1", [p.cuenta]))
+        .estado,
+      "eliminado",
+      "control de la prueba: el trabajo no la olvidó",
+    );
+    for (const id of p.ids) assert.deepEqual(await personales(id), VACIO);
+  });
+
+  it("RF-TAL-55: también si es integrante de un negocio y su cuenta conserva el correo", async () => {
+    const g = await negocioNuevo(db);
+    const { correo } = await una<{ correo: string }>(
+      "select correo from control.cuenta where id = $1",
+      [g.cuenta],
+    );
+    const { id } = await pedir({ correo });
+    await enPersona(db, g.cuenta, () =>
+      db.query("select empleo.olvidar_persona(gen_random_uuid())"),
+    );
+    assert.equal(
+      (await una<{ correo: string }>("select correo from control.cuenta where id = $1", [g.cuenta]))
+        .correo,
+      correo,
+    );
+    assert.deepEqual(await personales(id), VACIO);
+  });
+
+  it("RF-TAL-55: uno vaciado no vuelve a tener datos", async () => {
+    const p = await personaConCodigos();
+    await enPersona(db, p.cuenta, () =>
+      db.query("select empleo.olvidar_persona(gen_random_uuid())"),
+    );
+    await enTransaccion(db, async () => {
+      assert.equal(
+        await codigoDeError(
+          db,
+          "update control.codigo_de_entrada set huella_del_correo = repeat('a', 64) where id = $1",
+          [p.ids[0]],
+        ),
+        "CV004",
+      );
     });
   });
 });
