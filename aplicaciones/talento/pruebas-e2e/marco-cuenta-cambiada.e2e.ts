@@ -2,6 +2,7 @@
 // otra (revisión adversaria de R12, solicitud 3, fuga F3): al volver a la pestaña se lee quién mira otra vez.
 import { expect, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
+import { yaCargo } from "./mientras-carga.ts";
 import { PERSONAS } from "./personas.ts";
 
 test("RF-TAL-19: tras entrar otra persona en otra pestaña, esta pestaña no sigue diciendo el nombre de la primera", async ({
@@ -15,7 +16,7 @@ test("RF-TAL-19: tras entrar otra persona en otra pestaña, esta pestaña no sig
 
   await entrarComo(a, ana);
   await a.goto("/");
-  await expect(a.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await yaCargo(a);
   expect(await a.content(), "control: la pestaña de A dice el nombre de A").toContain(ana.name);
 
   // La misma sesión del navegador pasa a ser de B (otra pestaña).
