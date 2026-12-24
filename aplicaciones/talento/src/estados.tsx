@@ -6,8 +6,8 @@
 // no llegó, y la franja vuelve a la cabecera (R36). Por eso cada uno va en una
 // Pagina con el ancho de su ruta: una página con portada pone la suya, y al fallar
 // no alcanzó a ponerla. Si ya están dentro de una, manda esa. La página cuya
-// portada no depende de lo que se pide la pone también mientras carga, en su
-// `pendingComponent`, como el inicio: así nada salta al llegar los datos.
+// portada no depende de lo que se pide la pone en una ruta aparte, sin `loader`,
+// como el inicio: se ve desde el primer momento y nada salta al llegar los datos.
 import { existe, texto } from "@coddvisor/textos";
 import {
   Anuncio,

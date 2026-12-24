@@ -11,10 +11,11 @@ import "./estilos.css";
 import { seguirLaApariencia } from "./apariencia.ts";
 import { router } from "./enrutador.ts";
 import { seguirLaPagina } from "./pagina-abierta.ts";
+import { loQueEsperaLaPagina } from "./rutas/raiz.tsx";
 
 document.documentElement.lang = IDIOMA;
 seguirLaApariencia();
-seguirLaPagina(router);
+seguirLaPagina(router, () => loQueEsperaLaPagina(router.state.matches));
 
 const nodo = document.getElementById("raiz");
 if (nodo)

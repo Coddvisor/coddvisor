@@ -742,6 +742,26 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
+  it("EX-20, EX-26: mientras no se sabe quién mira, la barra de abajo guarda los lugares que faltan, vacíos y sin nombre", () => {
+    const uno = [{ texto: "Avisos", href: "/", marcada: true }];
+    const [arriba, abajo] = navs(conMenu({ pestanas: uno, porLlegar: 2 }));
+    const guardados = /<span aria-hidden="true" class="[^"]*\bflex-1\b[^"]*"><\/span>/g;
+    assert.lengthOf([...(abajo ?? "").matchAll(guardados)], 2);
+    assert.lengthOf(marcadas(abajo ?? ""), 1);
+    // En la cabecera lo que falta entra a la derecha: no hay nada que guardar.
+    assert.lengthOf([...(arriba ?? "").matchAll(guardados)], 0);
+    assert.lengthOf([...(navs(conMenu({ pestanas: uno }))[1] ?? "").matchAll(guardados)], 0);
+    // En otra página, la suya es una de las que faltan: no se marca una que no es.
+    const deOtra = conMenu({ pestanas: [{ texto: "Avisos", href: "/" }], porLlegar: 2 });
+    assert.lengthOf(marcadas(navs(deOtra)[1] ?? ""), 0);
+  });
+
+  it("EX-20: el pie no se muestra mientras falta lo que lo empuja, y después sí", () => {
+    const pie = (h: string) => /<footer[^>]*>/.exec(h)?.[0] ?? "";
+    assert.match(pie(conMenu({ pieEnCamino: true })), /class="[^"]*\binvisible\b/);
+    assert.notMatch(pie(conMenu({})), /\binvisible\b/);
+  });
+
   it("RF-TAL-19, EX-18: la barra de abajo se marca solo si, con la letra grande, no le caben sus nombres", () => {
     const marcada = (extra: Partial<PropsDelMarco>) =>
       /^<nav[^>]*\sdata-nombres-largos/.test(navs(conMenu(extra))[1] ?? "");
@@ -888,6 +908,7 @@ describe("ui-web: los componentes del catálogo", () => {
         textoSaltar="Ir al contenido"
         logo="/gato-fondo-oscuro.svg"
         logotipo="/logotipo-fondo-oscuro.svg"
+        medidasDelLogotipo={{ width: 445, height: 67 }}
         hrefInicio="/"
         enlacesDelPie={[]}
       >
@@ -904,6 +925,8 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<img[^>]*src="\/logotipo-fondo-oscuro.svg"[^>]*class="[^"]*hidden tablet:block/,
     );
+    // Con sus medidas, el logotipo guarda su sitio mientras llega (EX-20).
+    assert.match(h, /<img[^>]*src="\/logotipo-fondo-oscuro.svg"[^>]*width="445" height="67"/);
   });
 
   it("RF-TAL-19: el marco empieza con un enlace para ir al contenido", () => {
