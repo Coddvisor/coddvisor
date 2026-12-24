@@ -342,8 +342,8 @@ Ninguna.
   - **Cambiar un ajuste no borra lo escrito en «Escríbanos»** (EX-12). Mejora
     la maqueta sin cambiar cómo se ve.
 - Lo que se resolvió al construir Registre su negocio (T12, 23-dic-2026), sin
-  preguntarlo, porque el lienzo no lo dibuja o dice otra cosa. FA lo confirma
-  al revisar la solicitud:
+  preguntarlo, porque el lienzo no lo dibuja o dice otra cosa. Pendiente: FA lo
+  confirma al aprobar el código de la entrega 3 (T10 a T12):
   - **Si el registro se queda sin respuesta, la pantalla dice que no lo sabe**
     y conserva lo escrito. Repetirlo no crea otro negocio: si el primero sí se
     guardó, pasa a Mi cuenta, que lo muestra. También pasa sin tocar nada, si
@@ -372,8 +372,9 @@ Ninguna.
     porque «Mis postulaciones» no deja lugar a los otros dos. Las otras
     pestañas quedan con su ícono, y el lector de pantalla las nombra. Empieza
     con la letra al 150 % en un teléfono de 320 px; con la letra al doble, pasa
-    en casi todos. Las barras de la visita y del negocio dicen siempre sus tres
-    nombres. Vale para todo Talento.
+    en casi todos. Las barras de la visita y del negocio dicen hoy todos sus
+    nombres. Cuando R41 sume «Postulantes» a la del negocio, esa también dirá
+    uno solo con la letra así de grande. Vale para todo Talento.
   - **Estas medidas siguen la escala del catálogo y no el lienzo.** Cambiarlas
     ahí cambia las demás pantallas:
     - Los títulos de los grupos miden 24 px. En el lienzo, los grupos y los
@@ -388,7 +389,7 @@ Ninguna.
       tienen encima, como un campo de otro. En el lienzo es algo más.
     - Ninguna línea separa el botón del registro de su formulario.
 - Lo que cambió al traer `main` el 23-dic-2026 con la pantalla ya hecha (T12).
-  FA lo confirma al revisar la solicitud:
+  Pendiente: FA lo confirma al aprobar el código de la entrega 3 (T10 a T12):
   - **El registro baja en su propio archivo**, como el editor de avisos (R12), y
     lleva también «Corregir mi RUC», que hace la misma persona. Quien busca
     trabajo no lo descarga (RF-TAL-27). Se paga esto: si se publicó otra versión
@@ -402,9 +403,10 @@ Ninguna.
     pedir un archivo que falló. Sin conexión no recarga: dice que no hay internet.
   - **Quien tiene otro negocio puede leer que su propio RUC es de otro.** Si el
     RUC ya tiene un negocio, el registro mira si es el de su sesión, el único que
-    dice su RUC. Con otro negocio suyo, responde «Ese RUC ya tiene un negocio
-    registrado. Pídale a quien lo maneja…» en dos casos, vistos en la
-    pantalla (el primero, dejando la sesión como quedaría tras el corte):
+    dice su RUC. Si es de otro negocio suyo, responde «Ese RUC ya tiene un
+    negocio registrado. Pídale a quien lo maneja…». Pasa, por ejemplo, si
+    registra dos y vuelve a escribir el RUC del primero. En la pantalla se vieron
+    otros dos casos (el primero, dejando la sesión como quedaría tras el corte):
     - el segundo negocio quedó guardado, pero la base se cortó antes de anotarlo
       en la sesión, que sigue en el primero;
     - trabaja en dos o más, no eligió ninguno y vuelve a registrar uno que ya
@@ -426,17 +428,14 @@ Ninguna.
     cuenta. Solo lo cierra el servidor: `POST /api/negocios` está en su lista de lo
     que no compara la persona de la pestaña, y la T13 de R24 no lo cambia.
 - Lo que se resolvió al construir el Inicio y la ficha del trabajo (T13 a T15,
-  23-dic-2026) y no es como en el lienzo. FA lo confirma al revisar la
-  solicitud:
+  23-dic-2026) y no es como en el lienzo. Pendiente: FA lo confirma al aprobar
+  el código de la entrega 4 (T13 a T15):
   - **El panel «Opciones de pago» dice además «Postular no le cuesta nada.»**
     Ya lo decía la ficha de R12, y protege a quien busca trabajo de los avisos
     falsos que cobran.
   - **Con más de tres opciones, el panel dice cuántas son** («Son 20
     opciones.»). En la computadora la lista se desplaza dentro del panel, y sin
     el número parecería que son solo las que se ven.
-  - **El título de la ficha mide 48 px en la computadora**; en el lienzo, 40. La
-    escala de títulos tiene 30 y 48, y todas las portadas usan los mismos dos,
-    también la de Registre su negocio.
   - **El sueldo va en negrita**; en el lienzo, un paso menos. Es la regla de la
     marca: la cifra grande va en negrita, como los importes de coddvisor.com
     (17-dic-2026).

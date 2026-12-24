@@ -19,11 +19,13 @@ teléfono y no hay dinero.
 | `empleo.horas_de_la_entrevista`, interna: la única que dice qué horas quedan libres, y su envoltura para la persona | Migración | RF-TAL-56 |
 | `empleo.proponer_entrevista` recibe hasta cuándo y cada cuántos minutos; `empleo.aceptar_entrevista` recibe la hora elegida. Los dos datos son optativos | Migración | RF-TAL-56, RF-TAL-14 |
 | `empleo.ninguna_me_acomoda`, nueva | Migración | RF-TAL-56, EX-11 |
-| Las lecturas: `mi_entrevista`, `mi_postulacion`, `mis_postulaciones`, `seguimiento_de_postulacion` y `postulaciones_del_aviso` | Migración | RF-TAL-56, RF-TAL-14, RF-TAL-11 |
+| Las lecturas: `mi_entrevista`, `mi_postulacion`, `mis_postulaciones`, `seguimiento_de_postulacion` y `postulaciones_del_aviso`. Cada paso de la línea de tiempo dice cómo terminó su invitación | Migración | RF-TAL-56, RF-TAL-14, RF-TAL-11, RF-TAL-09 |
+| Olvidar a la persona vacía lo nuevo, y `ofrece_hasta` queda para quien cuida la dirección de un local (R20) | Migración | RF-TAL-16, RF-TAL-32 |
 | Los contratos, y `horasOfrecidas()`, que cuenta las horas de un rango | `modulos/empleo/contratos/entrevista.ts`, `postulacion.ts` y `valores.ts` | RF-TAL-56 |
 | Las rutas y sus errores | `modulos/empleo/servidor/rutas-de-postulaciones.ts` y `problema.ts` | RF-TAL-56, EX-04 |
 | El diálogo de invitar, la tarjeta de la entrevista y «Ofrecer otras horas» | `aplicaciones/talento/src/entrevista-del-negocio.tsx` y `rutas/postulaciones.tsx` | RF-TAL-56, EX-13, EX-18 |
 | Elegir la hora y «Ninguna me acomoda» | `aplicaciones/talento/src/rutas/una-postulacion.tsx` | RF-TAL-56, EX-11, EX-18 |
+| La fila de Mis postulaciones y la de quienes postulan | `aplicaciones/talento/src/rutas/mis-postulaciones.tsx` y `src/postulaciones.ts` (`filaAnotada`) | RF-TAL-09, RF-TAL-56 |
 | Los textos, la maqueta aprobada y la página del módulo | `talento.json`, `prototipos/talento-rediseno/` y `arquitectura/modulos/empleo.md` | RF-TAL-56 |
 
 No falta ninguna pieza: las píldoras (`Eleccion`), el diálogo, la confirmación y
@@ -50,44 +52,65 @@ los campos ya existen.
 2. **Que dos no se crucen lo cuidan dos cosas a la vez.**
    - Se decidió: la puerta toma una traba por local, al final y siempre en el
      mismo orden (la persona, la postulación, la entrevista, el local), y vuelve a
-     mirar la hora. De respaldo, la tabla tiene una restricción de exclusión por
-     negocio, local y rango de tiempo, sobre las aceptadas y las realizadas.
-     `btree_gist` ya está instalada.
+     mirar la hora. La traba va en una sentencia propia, antes de leer: juntas, se
+     leería lo de antes de esperar. De respaldo, la tabla tiene una restricción de
+     exclusión por negocio, local y rango de tiempo, sobre las aceptadas y las
+     realizadas que dicen cuándo terminan. `btree_gist` ya está instalada.
+   - Cómo ve la persona lo ocupado: con su sesión solo ve lo suyo, así que contaría
+     todo como libre (probado). La envoltura firma el negocio de esa entrevista, abre la
+     puerta, lee las horas, cierra y devuelve el contexto. No usa la que abre todos los
+     negocios. Si ya tiene otra cita se calcula con la puerta cerrada.
+   - Lo ocupado se busca por cruce de rangos, no por día: una de las 23:50 sigue hasta
+     pasada la medianoche.
+   - Al elegir, se revisa en este orden: que se haya ofrecido, que no haya pasado y que
+     no esté ocupada. Al revés, alguien podría preguntar hora por hora y averiguar la
+     agenda del local.
    - Se descartó: solo la traba, que un camino futuro olvidaría; solo la
      restricción, que con dos a la vez puede terminar en un fallo sin explicación; y
      una tabla de horas tomadas, que habría que cuidar en cada camino que cancela.
    - Se rompe si: un local entrevista a dos personas a la vez, con dos encargadas.
      Vale también para las llamadas. Se quita con otra migración.
-   - La persona recibe solo horas libres, nunca de quién es una tomada, y el error
-     se responde sin el detalle de la base. Que ella ya tiene otra cita se calcula
-     con sus propias filas, y ninguna lectura del negocio lo lleva.
+   - La persona recibe solo horas libres, nunca de quién es una tomada. El error de la
+     restricción trae la otra cita: se atrapa en la puerta y se responde sin ese detalle.
+     Que ella ya tiene otra cita, ninguna lectura del negocio lo lleva.
 3. **Las entrevistas aceptadas antes no se rellenan.**
    - Se decidió: quedan fuera de la restricción, así la migración pasa aunque dos ya
      se crucen. Para no ofrecer su hora, cuentan con los minutos de fábrica. Una
-     propuesta de antes recibe sus minutos al aceptarse.
+     propuesta de antes recibe sus minutos al aceptarse. Una revisión que no mira lo de
+     antes (`not valid`) exige que toda aceptada nueva diga cuándo termina: sin ella, la
+     restricción no la ve y dos se cruzan calladas (probado).
    - Se descartó: ponerles una duración, que fallaría si dos se cruzan.
    - Se rompe si: alguien da por hecho que toda aceptada dice cuándo termina.
 4. **«Ninguna me acomoda» es una invitación cancelada que dice por qué.**
    - Se decidió: `cancelada`, por la persona, con `cierre_sin_hora` en
      `ninguna_acomoda`. No se cuenta como cancelación del negocio, y la etapa
      vuelve sola a Me interesan. La ficha, la lista y la línea de tiempo dicen
-     «Ninguna hora le acomodó», no «cancelada».
+     «Ninguna hora le acomodó», no «cancelada». La revisión de `cierre_sin_hora` admite
+     también una entrevista `olvidada`: si pide `cancelada`, esa persona no se puede
+     olvidar (probado).
    - Se descartó: una situación nueva. La web que alguien tenga abierta no la
      conocería, y habría que tocar todos los catálogos cerrados.
    - Se rompe si: alguien cuenta cancelaciones de la persona sin mirar esa columna.
      Lo dice su comentario y lo cuida una prueba.
 5. **Una invitación sin horas la cierra la siguiente.**
    - Se decidió: si a la vigente no le queda ninguna hora libre, ofrecer otras la
-     cierra con `sin_horas` y crea la nueva, en la misma operación.
+     cierra con `sin_horas` y crea la nueva, en la misma operación. Queda `cancelada`,
+     por el negocio, que es quien ofrece otras. Toda lectura mira `cierre_sin_hora` antes
+     que el lado, y los dos leen «La invitación se quedó sin horas».
    - Se descartó: pedirle al negocio que cancele antes. La persona leería «El
      negocio canceló».
    - Se rompe si: se libera una hora justo antes. Entonces responde, como hoy, que ya
      hay una invitación.
 6. **Se amplían las puertas de hoy; no se hacen otras.**
-   - Se decidió: los datos nuevos son optativos. El servidor publicado sigue
+   - Se decidió: los datos nuevos son optativos. Cada puerta se quita con su firma de
+     antes y se crea con la nueva en la misma migración: con las dos, la llamada de hoy
+     falla (probado). El servidor publicado sigue
      llamando igual, y la web que alguien tenga abierta acepta la hora que mostraba.
      La huella de la operación suma lo nuevo solo si viene, para que un reintento a
      mitad de la publicación no se rechace.
+   - Los errores nuevos se traducen en el servidor en la misma solicitud que la base. Aun
+     así, la base cambia unos minutos antes que el servidor: en ese rato, una hora que se
+     cruza responde un error general, y no se propone ni se acepta nada.
    - Se descartó: puertas gemelas. Serían dos caminos para entregar un celular.
    - Se rompe si: alguien vuelve obligatoria la hora con webs viejas abiertas.
 7. **Los minutos son un dato con fecha.**
@@ -115,12 +138,17 @@ Cada una nombra su código. Los casos son los de RF-TAL-56, salvo que diga otro.
 
 | Caso | Dónde |
 |---|---|
-| De 15:00 a 18:00 cada 20 minutos son 9 horas, hasta las 17:40: igual en la pantalla y en la base | Base, servidor y unitaria |
+| De 15:00 a 18:00 cada 20 minutos son 9 horas, hasta las 17:40; a 17:50, la última es la de las 17:20. Igual en la pantalla y en la base, también con un cambio de reloj a mitad del rango (America/Santiago) | Base, servidor y unitaria |
 | Elegir una la deja aceptada, y los dos ven la misma | Servidor y punta a punta |
 | Una hora no ofrecida se rechaza, por la ruta y con SQL directo | Base y servidor |
 | Una sola hora: se acepta o se dice que no | Servidor y punta a punta |
 | Una tomada no se ofrece; cancelada, retirada, bloqueada u olvidada, vuelve | Base |
-| 15:20 por 20 minutos tapa las 15:30 y no las 15:40 | Base |
+| 15:20 por 20 minutos tapa las 15:00 y las 15:30 de quien tiene horas cada 30, y no las 16:00 | Base |
+| Como `coddvisor_app`, la persona no recibe una hora que tomó otra | Base |
+| RF-TAL-16: se olvida a quien dijo que ninguna le acomodaba | Base |
+| La dirección del local dejó de estar revisada: no ve horas y puede decir que ninguna | Servidor y punta a punta |
+| RF-TAL-09: la fila pide elegir una hora mientras quede alguna libre | Base y punta a punta |
+| RF-TAL-32: la dirección no se corrige hasta que pase la última hora ofrecida | Base, cuando R20 construya ese impedimento |
 | Otra cita suya en otro local: lo lee, puede elegir, y el negocio no lo recibe. En el mismo local, esa hora no se le ofrece | Base y servidor |
 | Una invitación con todas sus horas ocupadas no se envía; con algunas, sí | Base, servidor y punta a punta |
 | La invitación cambió mientras elegía | Servidor y punta a punta |
@@ -151,7 +179,11 @@ Cada una nombra su código. Los casos son los de RF-TAL-56, salvo que diga otro.
   de espera corto y se reintenta.
 - **Otras rondas tocan lo mismo.** R41 cambia dos de las lecturas: la que llegue
   segunda suma sus campos. R37 (los correos) tendrá que distinguir «ninguna me
-  acomoda» de cancelar. R21 debe mirar hasta cuándo se ofrece, no la primera hora.
+  acomoda» de cancelar. R20 (T12 y T15) y R21 deben mirar hasta cuándo se ofrece, no la
+  primera hora. R30 T7 dibuja la fila de Mis postulaciones: la que llegue segunda pone
+  el texto de elegir una hora.
+- **Las trabas en cadena.** No se halló un ciclo leyendo las puertas, pero no se probó con
+  dos a la vez: lo confirma la prueba de carreras.
 
 ## Qué no cambia
 

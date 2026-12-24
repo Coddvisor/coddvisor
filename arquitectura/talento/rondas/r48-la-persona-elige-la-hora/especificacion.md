@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-56, RF-TAL-14, RF-TAL-11, EX-04, EX-11, EX-13, EX-18
+Cumple: RF-TAL-56, RF-TAL-14, RF-TAL-11, RF-TAL-09, RF-TAL-32, RF-TAL-16, EX-04, EX-11, EX-13, EX-18
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -32,7 +32,8 @@ dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
    ofreciendo («9 horas: de 15:00 a 17:40») y abre con valores ya puestos, que se
    pueden cambiar. Cómo será (por llamada o en el local) se elige como hoy. Todas
    las horas son futuras y caben en el plazo que ya existe para proponer; el rango
-   no pasa de la medianoche.
+   no pasa de la medianoche. La última hora termina a más tardar cuando acaba el
+   rango: de 15:00 a 17:50 cada 20 minutos, la última es la de las 17:20.
 2. **También puede ofrecer una sola hora.** Rosa solo puede el martes a las 10:
    ofrece esa, y se dice «una sola hora». Dice también cuánto dura, para que no se
    le cruce con otra. Si todas las horas que ofrece ya están ocupadas en ese local, la
@@ -44,10 +45,10 @@ dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
    dirección se liberan, y los dos ven el día y la hora.
 4. **Una hora ya tomada en ese local no se ofrece, ni otra que se le cruce.** Cada
    entrevista ocupa los minutos con que se ofreció: si Ana aceptó las 15:20 por 20
-   minutos, Carlos no ve las 15:20 ni las 15:30. Si la de Ana se cancela, su hora
-   vuelve a quedar libre. Si los dos eligen la misma a la vez, es de quien llegó
-   primero: el otro lee que esa hora se acaba de ocupar y ve las que quedan, sin
-   perder nada. Si el negocio tiene otro local, las horas de cada uno van aparte.
+   minutos, Carlos, con horas cada 30, no ve las 15:00 ni las 15:30. Si la de Ana
+   se cancela, su hora vuelve a quedar libre. Si los dos eligen la misma a la vez, es
+   de quien llegó primero: el otro lee que esa hora se acaba de ocupar y ve las que
+   quedan, sin perder nada. Si el negocio tiene otro local, las horas de cada uno van aparte.
 5. **«Ninguna me acomoda».** La persona lo toca y se le pregunta antes de
    enviarlo. La invitación termina ahí, sin contar en contra de nadie. El negocio
    lo ve en la ficha, dicho sin reproche, con «Ofrecer otras horas» a la mano. La
@@ -61,8 +62,8 @@ dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
 7. **Mientras nadie elige**, el negocio ve qué ofreció y que espera a que la
    persona elija. Puede cancelar la invitación, como hoy, y eso no cuenta como una
    entrevista aceptada que se canceló.
-8. **Si a esa hora la persona ya tiene otra entrevista aceptada** en otro local, del
-   mismo negocio o de otro, se le dice, y puede elegirla igual. El negocio no se
+8. **Si una hora se cruza con otra entrevista que la persona ya aceptó** en otro
+   local, del mismo negocio o de otro, se le dice, y puede elegirla igual. El negocio no se
    entera. Si es en el mismo local, esa hora no se le ofrece.
 9. **Si la invitación cambió mientras la persona elegía** (el negocio la canceló o
    le ofreció otras horas), lee que cambió y ve lo que hay ahora.
@@ -75,6 +76,11 @@ dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
 - RF-TAL-14: cambia. La entrevista se propone con las horas de un día, no con una
   hora fija. Lo demás no cambia: una vigente por postulación, la primera por
   llamada salvo un local revisado, y las cancelaciones que cuentan.
+- RF-TAL-09: cambia. En Mis postulaciones, la fila de una invitación con varias horas
+  dice el día y que elija una, y se marca mientras quede alguna libre.
+- RF-TAL-32: cambia. Una invitación en el local impide corregir su dirección mientras
+  no pase la última hora que ofreció.
+- RF-TAL-16: olvidar a una persona suelta su hora y vacía cómo terminó su invitación.
 - RF-TAL-11: el celular se libera al elegir la hora, y las horas para verlo se
   cuentan desde la hora elegida.
 - EX-13: cada campo abre con un valor puesto. EX-04 y EX-11: lo que falla dice qué
@@ -92,7 +98,8 @@ dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
   direcciones a mano, y no cambia.
 - **Contratar** desde la ficha: tiene su propia ronda anotada en R41.
 - **Confirmar el celular con un SMS** antes de elegir la primera hora.
-- Avisar por correo o por celular: es de R30 y R37.
+- Avisar por correo, que es de R37, o por el celular, que todavía no es de ninguna
+  ronda.
 
 ## Terminado cuando
 
