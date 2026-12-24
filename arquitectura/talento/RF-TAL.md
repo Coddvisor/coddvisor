@@ -49,7 +49,8 @@ aquí, que son los principios 2, 8 y 9.)
    (Cambio del 22-dic-2026, papel al día: antes decía «con su prueba todavía
    por escribir»; la prueba existe desde el 12-dic-2026, R10 T28.)
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
-   número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
+   número de operación da lo mismo que uno; el de antes de olvidarse se rechaza,
+   para que nada vuelva (RF-TAL-16). Se comprueba: RF-TAL-02, 08 y 16,
    y el peso de cada página, RF-TAL-27. Lo que tarda un toque se mide aparte
    (RF-TAL-41). El borrador que se guarda sin red todavía no se comprueba.
 8. El primer día no se cuenta fuera de Talento. Todavía no se comprueba:
@@ -979,7 +980,18 @@ celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 - Dado una persona olvidada, entonces los libros siguen iguales.
 - Dado una cuenta que es integrante de un negocio, cuando pide que la olviden
   en Talento, entonces su membresía sigue.
-- Dado un pedido de olvidar repetido, entonces da lo mismo que uno.
+- Dado un pedido de olvidar repetido, entonces da lo mismo que uno; si la persona
+  guardó algo después, no lo borra ni dice que la olvidó: se rechaza, y si ella
+  lo confirma otra vez en la pantalla, se borra. (Cambio del 23-dic-2026: antes,
+  el repetido borraba lo nuevo.)
+- Dado una integrante de un negocio que se olvidó y conserva su cuenta, cuando
+  llega otra vez un pedido suyo de antes con el mismo número de operación,
+  entonces no se hace y nada suyo vuelve; un pedido nuevo sí se hace. Tampoco se
+  hace el de una postulación que vació el trabajo de cada noche. (Caso
+  sumado el 23-dic-2026: antes, el reintento traía de vuelta lo olvidado.)
+- Dado que en la misma computadora entró otra persona, cuando la primera confirma
+  «Olvidar mis datos» en su pestaña, entonces no se olvida a nadie. (Caso sumado
+  el 23-dic-2026.)
 - Dado una persona olvidada, entonces su identificador resumido queda en la
   lista para volver a olvidar.
 - Dado una persona olvidada después de la última copia, cuando se restaura esa
@@ -1099,10 +1111,14 @@ calendario del país, como en las lecturas: en el Perú empieza a la medianoche
 de Lima. (Cambio del 9-dic-2026, R10: antes no decía qué día, y la base
 contaba las últimas 24 horas para la cuenta y el día UTC para el aviso.)
 Pasado el tope del día, el reporte se cuenta por motivo y su motivo sube igual la prioridad del caso; el primer
-reporte de un caso nuevo se guarda siempre. Lo que solo se cuenta no guarda su
-número de operación: repetirlo suma otra vez a la cuenta de ese día, porque
-guardarlo sería una fila por reporte, lo que el tope evita (D3); lo decide la
-fundadora. El servidor frena además, en su memoria y sin guardarla, la IP que
+reporte de un caso nuevo se guarda siempre. Lo que solo se cuenta y vino sin
+cuenta no guarda su número de operación: repetirlo suma otra vez a la cuenta de
+ese día, porque guardarlo sería una fila por reporte, lo que el tope evita (D3);
+lo decide la fundadora. Con cuenta esa fila ya existe, para el tope de la
+cuenta, y guarda también el número, sin el aviso ni el motivo: repetirlo no suma
+otro. (Cambio del 23-dic-2026, a aprobar por la fundadora: antes, tampoco con
+cuenta se guardaba, y repetirlo después de olvidarse volvía a anotar la cuenta,
+RF-TAL-16.) El servidor frena además, en su memoria y sin guardarla, la IP que
 reporta demasiado. Cuenta una IPv4 entera y una IPv6 por su red /64, la misma
 clave con que cuenta la puerta de Talento: un hogar o un teléfono recibe una
 red /64 entera, y contar cada dirección dejaría saltar el freno cambiando de
@@ -1118,6 +1134,11 @@ dirección aparte.)
   los diez.
 - Dado el mismo número de operación repetido, entonces no suma otro
   reporte; con otros datos, se rechaza.
+- Dado un reporte con cuenta que solo se contó, cuando llega otra vez con el
+  mismo número de operación, entonces no suma otro (de ese no se guarda qué
+  aviso ni qué motivo era, así que tampoco se compara); y si su cuenta ya se
+  vació, porque se olvidó o porque pasaron los dos días, se rechaza y su cuenta
+  no vuelve a anotarse.
 - Dado un aviso cerrado, vencido o que no existe, cuando se reporta desde la
   ficha, entonces responde 404.
 - Dado un motivo que no es de la lista, entonces se rechaza.
