@@ -18,7 +18,7 @@ end
 $function$
 ;
 
--- Abre a la persona del equipo de Coddvisor en el sistema de la llave, sin abrir ningún negocio, si el sistema pedido es ese, si hoy tiene su acceso en él y si dio su segundo paso en esta sesión y sigue vigente. Firma el sistema con la persona, y antes el sistema de la llave: con la de un sistema que pide acceso, ninguna puerta abre después un negocio que no lo tiene (CV148). Si no, no abre nada y devuelve falso: la llave de un servidor no abre al equipo en otro sistema. El sistema lo pone la aplicación, nunca la solicitud.
+-- Abre a la persona del equipo de Coddvisor en el sistema de la llave, sin abrir ningún negocio, si el sistema pedido es ese, si hoy tiene su acceso en él, si entró con Google y si dio su segundo paso en esta sesión y sigue vigente. Una sesión que nació con un código o con una contraseña, o que no dice cómo nació, no abre (RF-TAL-55). Firma el sistema con la persona, y antes el sistema de la llave: con la de un sistema que pide acceso, ninguna puerta abre después un negocio que no lo tiene (CV148). Si no, no abre nada y devuelve falso: la llave de un servidor no abre al equipo en otro sistema. El sistema lo pone la aplicación, nunca la solicitud.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_equipo_de(p_llave text, p_cuenta uuid, p_sesion uuid, p_sistema text)
  RETURNS boolean
@@ -40,7 +40,8 @@ begin
                     join control.sesion s on s.id = d.sesion_id
                     where d.cuenta_id = p_cuenta and d.sesion_id = p_sesion and d.estado = 'activo'
                       and d.vence_en > pg_catalog.now()
-                      and s.cuenta_id = p_cuenta and s.estado = 'activo' and s.vence_en > pg_catalog.now()) then
+                      and s.cuenta_id = p_cuenta and s.estado = 'activo' and s.vence_en > pg_catalog.now()
+                      and s.entro_con = 'google') then
     return false;
   end if;
   perform nucleo.firmar_contexto(null, p_cuenta);

@@ -1052,6 +1052,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_identidad sobre ultimo_uso_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vence_en: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre cuenta_id: SELECT
+-- permisos de coddvisor_puertas_nucleo sobre entro_con: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre estado: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre id: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre vence_en: SELECT

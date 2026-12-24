@@ -9,12 +9,13 @@ import {
   baseMigrada,
   baseVacia,
   codigoDeError,
+  comoRol,
   crearMigrador,
   cuentaDePrueba,
   enTransaccion,
   MIGRADOR,
 } from "./apoyo.ts";
-import { resumen, sembrarTalento } from "./talento.ts";
+import { equipo, LLAVE, resumen, sembrarTalento } from "./talento.ts";
 
 const COMO_ENTRO = "20270118090000_como_entro_la_sesion.sql";
 
@@ -119,6 +120,54 @@ describe("RF-TAL-55: cada sesión dice cómo nació", () => {
     });
     await enTransaccion(db, async () => {
       assert.equal(await codigoDeError(db, CAMBIAR, [id]), "CV143");
+    });
+  });
+});
+
+describe("RF-TAL-55, RF-TAL-06: el panel del equipo pide una sesión de Google", () => {
+  /** Si el portero abre el panel a esa persona del equipo, con esa sesión y como la aplicación. */
+  const abre = (cuenta: string, sesion: string) =>
+    enTransaccion(db, async () => {
+      await comoRol(db, "coddvisor_app");
+      const r = await db.query<{ ok: boolean }>(
+        "select portero.abrir_equipo($1, $2, $3) as ok",
+        [LLAVE, cuenta, sesion],
+      );
+      const quien = await db.query<{ c: string | null }>("select nucleo.equipo_actual() as c");
+      return { ok: r.rows[0]?.ok, quien: quien.rows[0]?.c };
+    });
+  /** Otra sesión de la misma persona del equipo, que nació así y ya dio su segundo paso. */
+  async function otraSesion(cuenta: string, entroCon: string | null) {
+    const sesion = await sesionQueEntroCon(cuenta, entroCon);
+    await db.query(
+      "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
+      [cuenta, sesion],
+    );
+    return sesion;
+  }
+
+  it("RF-TAL-55: con Google y el segundo paso, abre como siempre", async () => {
+    const t = await equipo(db);
+    assert.deepEqual(await abre(t.cuenta, t.sesion), { ok: true, quien: t.cuenta });
+  });
+
+  it("RF-TAL-55: con un código no abre, ni dando el segundo paso", async () => {
+    const t = await equipo(db);
+    assert.deepEqual(await abre(t.cuenta, await otraSesion(t.cuenta, "codigo")), {
+      ok: false,
+      quien: null,
+    });
+    assert.deepEqual(await abre(t.cuenta, await otraSesion(t.cuenta, "contrasena")), {
+      ok: false,
+      quien: null,
+    });
+  });
+
+  it("RF-TAL-55: una sesión que no dice cómo nació tampoco", async () => {
+    const t = await equipo(db);
+    assert.deepEqual(await abre(t.cuenta, await otraSesion(t.cuenta, null)), {
+      ok: false,
+      quien: null,
     });
   });
 });

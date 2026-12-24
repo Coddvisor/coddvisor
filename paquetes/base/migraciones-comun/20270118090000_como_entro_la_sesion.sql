@@ -16,6 +16,7 @@ set local statement_timeout = '30s';
 
 alter table control.sesion add column entro_con text default 'google'
   constraint sesion_entro_con_valido check (entro_con in ('google', 'codigo', 'contrasena'));
+-- contraer: quita solo el valor inicial de la columna recién sumada; no se pierde ningún dato.
 alter table control.sesion alter column entro_con drop default;
 comment on column control.sesion.entro_con is 'Cómo nació: google, codigo (un código al correo, en Talento) o contrasena (en el sistema de gestión). Las de antes de esta columna dicen google. Vacío: quien la creó no lo dijo, y no abre el panel del equipo. No cambia (CV143).';
 

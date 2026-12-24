@@ -28,10 +28,10 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   Google lo dice desde esta solicitud. Cumple: RF-TAL-55.
   Hecho cuando: pasan «una sesión de antes dice google», «entrar con Google deja google» y
   «Better Auth no puede cambiarlo». (hecha por FA, 2026-12-24)
-- [ ] T4 `portero.abrir_equipo_de` exige `google`. Necesita: T3. Cumple: RF-TAL-55.
+- [x] T4 `portero.abrir_equipo_de` exige `google`. Necesita: T3. Cumple: RF-TAL-55.
   Hecho cuando: pasan «con un código no abre, ni dando el segundo paso» y «una sesión que no
   dice cómo nació tampoco», y las pruebas de hoy del equipo. Si R50 ya se unió, vale también
-  para la entrada sin la app de códigos, y conserva la firma de las partes.
+  para la entrada sin la app de códigos, y conserva la firma de las partes. (hecha por FA, 2026-12-24)
 - [ ] T5 Un solo Google por cuenta, en la común, y `identidad.sumar_google` para la cuenta que
   no tiene ninguno, en la de Talento. Necesita: T3. Cumple: RF-TAL-01, RF-TAL-55.
   Hecho cuando: pasan «el primero se suma» y «un segundo Google no entra, ni a la vez».
