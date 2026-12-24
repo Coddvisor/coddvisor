@@ -2,11 +2,12 @@
 // memoria de las pruebas. Se lee como texto: cada prueba busca lo que el plan
 // pide (arquitectura/funciones/2026-12-20-cada-migracion-dice-su-base/).
 //
-// Las pruebas de paquetes/base comparan cada sello con el suyo en origin/main.
-// Eso no está en ningún archivo del paquete, así que Turbo no lo ve: cimientos.yml
-// lo pone en CANDADO_DE_MAIN, que entra en la huella de esas pruebas
-// (turbo.json). Si la huella toma un solo sello, unir a main un cambio de la
-// otra base no las vuelve a correr, y una solicitud pasa con la memoria de antes.
+// Desde el 23-dic-2026 las migraciones de verdad se comparan con main en
+// sellos-contra-main.test.ts, que corre siempre, sin la memoria de Turbo: ninguna
+// prueba de paquetes/base lee ya origin/main. CANDADO_DE_MAIN sobra desde ese día
+// y se quita en su propia solicitud, porque una que cambia código no toca los
+// flujos de GitHub. Mientras esté, sigue entera: cimientos.yml la llena con la
+// huella de todos los sellos de main y turbo.json la suma a la de esas pruebas.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";

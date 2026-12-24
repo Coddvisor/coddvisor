@@ -20,7 +20,6 @@ import {
   selloDeMain,
   textoDelCandado,
 } from "../candado.ts";
-import { revisarContraMain } from "../contra-main.ts";
 
 const m = (nombre: string, sql = "set local lock_timeout = '1s';\nselect 1;"): Migracion => ({
   nombre,
@@ -75,6 +74,29 @@ describe("BD-15, CT-01: cada base contra su sello de main (D2)", () => {
         sellado(DESPACHADA),
       );
       assert.include(faltas.join("\n"), `${vieja.nombre}: es nueva y su fecha es anterior`);
+    });
+
+    // main corrigió una migración, con su anotación (la excepción de BD-15).
+    const corregida = m(DESPACHADA.nombre, "select 'corregida';");
+    const conLoQueTrae = (enLaRama: Migracion, trae: Candado): string[] =>
+      revisarCandado({
+        base,
+        migraciones: [enLaRama],
+        candado: sellado(enLaRama),
+        candadoDeMain: sellado(corregida),
+        candadosQueTrae: [trae],
+        correcciones: [],
+        textoDelArchivo: textoDelCandado(sellado(enLaRama)),
+      });
+
+    it(`${base}: si main corrigió una migración y la rama trae la de antes, sin tocarla, no es una falta`, () => {
+      assert.deepStrictEqual(conLoQueTrae(DESPACHADA, sellado(DESPACHADA)), []);
+    });
+
+    it(`${base}: si la rama ya trae la corregida y vuelve a la de antes, es una falta`, () => {
+      const faltas = conLoQueTrae(DESPACHADA, sellado(corregida));
+      assert.lengthOf(faltas, 1);
+      assert.include(faltas[0] ?? "", `${DESPACHADA.nombre}: ya estaba sellada en main`);
     });
 
     it(`${base}: un sello mal escrito nombra ${sello}`, () => {
@@ -186,13 +208,10 @@ describe("BD-15: lo que está en los dos sellos (D2, T6)", () => {
   });
 });
 
-describe("RNF-PRO-05: las migraciones de verdad, en cada base", () => {
-  for (const base of NOMBRES_DE_BASES) {
-    it(`${base}: están selladas, solo agregan y no cambian lo que ya está en main`, async () => {
-      assert.deepStrictEqual(await revisarContraMain(base), []);
-    });
-  }
-
+// «Las migraciones de verdad» contra main corre en
+// herramientas/sellos-contra-main.test.ts, sin la memoria de Turbo. Aquí queda lo
+// que solo depende de los archivos.
+describe("RNF-PRO-05: los sellos de verdad", () => {
   it("lo que está en los dos sellos tiene la misma huella y es exactamente lo despachado más lo común", async () => {
     const donde = await carpetaDeCadaMigracion();
     const deLasDos = new Set(

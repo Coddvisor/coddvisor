@@ -577,6 +577,13 @@ export interface Revision {
   readonly textoDelArchivo: string;
   /** El candado de main: lo ya unido. */
   readonly candadoDeMain: Candado;
+  /**
+   * El candado del main que la rama trae: el de cada ancestro común con main.
+   * Main puede haber avanzado desde ahí, y eso no es una falta de la rama. Nunca
+   * vacío: sin ancestro no se sabe quién hizo la diferencia. Por omisión, la
+   * rama trae el main de ahora y toda diferencia es suya.
+   */
+  readonly candadosQueTrae?: readonly [Candado, ...Candado[]];
   readonly correcciones: readonly Correccion[];
 }
 
@@ -682,10 +689,20 @@ export function revisarCandado(r: Revision): string[] {
       );
   }
 
+  // Una migración está en la rama igual que en el main que trae, o falta en los
+  // dos: si main dice otra cosa, es que avanzó, y git la une al traerlo.
+  const comoLaTrajo = (nombre: string): boolean => {
+    const traidas = (r.candadosQueTrae ?? [r.candadoDeMain])
+      .map((c) => c[nombre])
+      .filter((h) => h !== undefined);
+    const ahora = r.candado[nombre];
+    return traidas.length === 0 ? ahora === undefined : traidas.every((h) => h === ahora);
+  };
+
   // Lo unido en main no cambia, salvo una corrección anotada con su huella de antes y de después.
   for (const [nombre, deMain] of Object.entries(r.candadoDeMain)) {
     const ahora = r.candado[nombre];
-    if (ahora === deMain) continue;
+    if (ahora === deMain || comoLaTrajo(nombre)) continue;
     const anotada =
       ahora !== undefined &&
       r.correcciones.some(
@@ -702,8 +719,13 @@ export function revisarCandado(r: Revision): string[] {
     }
   }
 
-  // Una migración nueva va después de todas las ya unidas.
+  // Una migración nueva va después de todas las ya unidas, también de las que
+  // entraron a main después de que salió la rama: el migrador se negaría.
   const ultimaDeMain = Object.keys(r.candadoDeMain).sort().at(-1);
+  const faltaTraerla =
+    ultimaDeMain !== undefined &&
+    r.candado[ultimaDeMain] === undefined &&
+    comoLaTrajo(ultimaDeMain);
   for (const m of r.migraciones) {
     if (
       r.candadoDeMain[m.nombre] === undefined &&
@@ -711,7 +733,9 @@ export function revisarCandado(r: Revision): string[] {
       m.nombre < ultimaDeMain
     ) {
       faltas.push(
-        `${m.nombre}: es nueva y su fecha es anterior a ${ultimaDeMain}; las migraciones nuevas van al final`,
+        faltaTraerla
+          ? `${m.nombre}: es nueva y su fecha es anterior a ${ultimaDeMain}, que ya entró a main y esta rama todavía no la tiene; traiga main (git fetch origin main, git merge origin/main), póngale una fecha posterior, quite su línea vieja de cada sello y corra «pnpm candado»`
+          : `${m.nombre}: es nueva y su fecha es anterior a ${ultimaDeMain}; las migraciones nuevas van al final`,
       );
     }
   }

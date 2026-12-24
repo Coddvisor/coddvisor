@@ -30,6 +30,8 @@ export interface RepositorioDePrueba {
   escribir(carpeta: string, archivo: string, texto: string): Promise<void>;
   /** Sella las dos bases, como `pnpm candado`. */
   sellarLasDos(): Promise<void>;
+  /** Rehace los dos sellos desde cero: lo que `pnpm candado` no deja hacer, para ensayar a quien lo escribe a mano. */
+  sellarDeNuevo(): Promise<void>;
   /** Guarda todo lo que cambió en un commit. */
   guardar(mensaje: string): void;
   borrar(): Promise<void>;
@@ -48,6 +50,12 @@ export async function repositorioDePrueba(): Promise<RepositorioDePrueba> {
           "core.hooksPath=/dev/null",
           "-c",
           "commit.gpgsign=false",
+          // Su mantenimiento sigue en segundo plano después de una unión, y
+          // escribe en la carpeta mientras se borra.
+          "-c",
+          "maintenance.auto=false",
+          "-c",
+          "gc.auto=0",
           "-c",
           "user.name=Prueba",
           "-c",
@@ -68,6 +76,10 @@ export async function repositorioDePrueba(): Promise<RepositorioDePrueba> {
         const { candado } = sellar(await migracionesDe(base, raiz), antes);
         await writeFile(archivo, textoDelCandado(candado));
       }
+    },
+    async sellarDeNuevo() {
+      for (const base of NOMBRES_DE_BASES) await rm(archivoDe(BASES[base].sello, raiz));
+      await repo.sellarLasDos();
     },
     guardar(mensaje) {
       repo.git("add", "-A");
