@@ -255,7 +255,7 @@ test("RF-TAL-19: si la lista falla al pintarse, lo dice bajo la portada, y la pÃ
   await page.route(CATALOGOS, async (ruta) => {
     const respuesta = await ruta.fetch();
     const cat = (await respuesta.json()) as Catalogos;
-    const oficios = cat.oficios.map((o) => ({ ...o, clave: "talento.oficios.todavia_no_existe" }));
+    const oficios = cat.oficios.map((o) => ({ ...o, clave: `${o.clave}_nuevo` }));
     await ruta.fulfill({ response: respuesta, json: { ...cat, oficios } });
   });
   await page.goto("/");
