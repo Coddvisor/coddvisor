@@ -8,7 +8,8 @@
     "./cv": "./cv.ts",
     "./movil": "./movil.ts",
     "./pruebas": "./pruebas.ts",
-    "./publicar": "./publicar.ts"
+    "./publicar": "./publicar.ts",
+    "./documentos": "./documentos.ts"
   },
   "scripts": {
     "tipos": "tsc",

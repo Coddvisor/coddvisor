@@ -124,6 +124,22 @@ describe("RNF-SEG-01: la configuración del Worker coddvisor-talento", () => {
     const otra = await repartir(new Request("https://talento-provisional.ejemplo.workers.dev/"), env, opciones);
     assert.equal(otra.status, 404, "ninguna dirección provisional existe");
   });
+
+  it("RF-TAL-34: las páginas legales, que son archivos fijos, también llevan noindex mientras Talento esté cerrado", async () => {
+    const { vars } = configuracion() as { vars: Record<string, string> };
+    const env = {
+      ...vars,
+      [DEL_WORKER.secretoDeTalento]: "t".repeat(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto),
+      [DEL_WORKER.paginas]: { fetch: () => Promise.resolve(new Response("<html>legal</html>", { headers: { "content-type": "text/html" } })) },
+      [DEL_WORKER.frenoDeLaApi]: { limit: () => Promise.resolve({ success: true }) },
+    } as EntornoDelRepartidor;
+    const opciones = { anotar: () => undefined, pedirALaFuncion: () => Promise.reject(new Error("una página no va a la función")) };
+    for (const ruta of ["/privacidad/", "/terminos/"]) {
+      const r = await repartir(new Request(`${ORIGEN}${ruta}`), env, opciones);
+      assert.equal(r.headers.get("x-robots-tag"), "noindex", ruta);
+      assert.equal(await r.text(), "<html>legal</html>", ruta);
+    }
+  });
 });
 
 describe("RNF-SEG-01: lo que no se arma, y por qué", () => {

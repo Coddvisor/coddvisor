@@ -52,7 +52,10 @@ fundadora; el detalle está en `../talento/propuestas/talento-su-proximo-paso.md
 palabras. Un término técnico se explica la primera vez que aparece. Donde la
 explicación no cabe, el término lleva un subrayado de puntos y se explica con
 un toque: el texto sale del catálogo y lo que se toca mide al menos 24 por 24
-píxeles (EX-18). (Cambio del 4-dic-2026.)
+píxeles (EX-18). (Cambio del 4-dic-2026.) El texto legal que entrega el
+abogado, en `paquetes/textos/documentos/`, no se reescribe y queda fuera del
+tope de palabras; solo esa carpeta. (Cambio del 25-dic-2026, plan de la ronda
+R21 de Talento, decisión 1.)
 
 **EX-03. El menú usa la palabra del negocio; los botones, un verbo.** El menú
 dice «Ventas», «Compras», «Le deben»: son las palabras con que el dueño
