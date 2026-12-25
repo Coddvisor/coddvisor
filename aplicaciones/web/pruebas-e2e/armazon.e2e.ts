@@ -29,12 +29,12 @@ test("RNF-POR-02: la página cabe en la pantalla, sin moverse de lado", async ({
   expect(sobra).toBe(0);
 });
 
-test("EX-04: una dirección que no existe lo dice en palabras y lleva a la entrada", async ({
+test("EX-04: una dirección que no existe lo dice en palabras y lleva al inicio, que sin sesión es la entrada", async ({
   page,
 }) => {
   await page.goto("/no-existe");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta página no existe");
-  await page.getByRole("link", { name: "Ir a la entrada" }).click();
+  await page.getByRole("link", { name: "Ir al inicio" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Entre a su negocio");
 });

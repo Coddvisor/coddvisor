@@ -27,7 +27,8 @@ const delEnsayo: Plugin = {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), delCatalogo, mode === "ensayo" && delEnsayo],
-  publicDir: false,
+  // Un solo archivo, que va suelto y tal cual: antes-de-pintar.js.
+  publicDir: "publico",
   server: { proxy: { "/api": "http://localhost:8787" } },
   // Ningún archivo va metido como data: dentro del programa: la página se sirve
   // con «img-src 'self'» y el navegador los bloquearía (saldría sin logos).

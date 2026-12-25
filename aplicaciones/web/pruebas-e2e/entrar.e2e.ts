@@ -180,3 +180,146 @@ test("EX-18: la entrada y la página de adentro pasan axe de noche y de día, y 
     );
   }
 });
+
+test("RF-NEG-01: apenas sale, lo suyo deja de verse aunque la entrada tarde en cargar", async ({
+  page,
+}) => {
+  // Con otra página en camino, Playwright deja de mirar esta: ella misma anota lo que muestra.
+  let visto = "";
+  page.on("console", (m) => {
+    if (m.text().startsWith("VISTO ")) visto = m.text();
+  });
+  await page.addInitScript(() => {
+    setInterval(() => console.log(`VISTO ${document.title} ${document.body.textContent}`), 50);
+  });
+  await entrarComo(page, "rosa");
+  await expect.poll(() => visto).toContain(rosa.nombre);
+  let soltar = () => {};
+  const espera = new Promise<void>((r) => {
+    soltar = r;
+  });
+  await page.route("**/entrar", async (ruta) => {
+    await espera;
+    await ruta.continue();
+  });
+  await page.getByRole("button", { name: "Salir" }).click({ noWaitAfter: true });
+  await expect.poll(() => visto).toContain("Un momento… | Coddvisor");
+  expect(visto).not.toContain(rosa.nombre);
+  expect(visto).not.toContain(rosa.negocios[0].nombre);
+  soltar();
+  await expect(botonDeGoogle(page)).toBeVisible();
+});
+
+test("RF-NEG-01: quien ya tiene su sesión abierta no ve la entrada: va a su negocio", async ({
+  page,
+}) => {
+  await entrarComo(page, "rosa");
+  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  await page.goto("/entrar");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(rosa.negocios[0].nombre);
+  await page.goto("/no-existe");
+  await page.getByRole("link", { name: "Ir al inicio" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(rosa.negocios[0].nombre);
+});
+
+test("RF-NEG-01: si la sesión se cierra mientras carga, va a la entrada y no a una página de error", async ({
+  page,
+}) => {
+  await entrarComo(page, "rosa");
+  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  await page.route("**/api/negocios", (ruta) =>
+    ruta.fulfill({ status: 401, contentType: "application/problem+json", body: "{}" }),
+  );
+  await page.route("**/api/cuenta", async (ruta) => {
+    await ruta.continue();
+    await page.context().clearCookies();
+  });
+  await page.reload();
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(botonDeGoogle(page)).toBeVisible();
+});
+
+test("RF-NEG-01: si el servidor falla al decir dónde pedir acceso, el enlace llega solo", async ({
+  page,
+}) => {
+  let fallas = 0;
+  await page.route("**/api/entrada", async (ruta) => {
+    fallas += 1;
+    if (fallas === 1) await ruta.fulfill({ status: 502, body: "" });
+    else await ruta.continue();
+  });
+  await page.goto("/entrar?error=sin_acceso");
+  await expect(page.getByRole("alert")).toContainText("Pídalo");
+  await expect(page.getByRole("link", { name: "Pida su acceso" })).toBeVisible({ timeout: 10_000 });
+});
+
+test("EX-17: el botón de Google no se mueve cuando llega «Pida su acceso»", async ({ page }) => {
+  let soltar = () => {};
+  const espera = new Promise<void>((r) => {
+    soltar = r;
+  });
+  await page.route("**/api/entrada", async (ruta) => {
+    await espera;
+    await ruta.continue();
+  });
+  await page.goto("/entrar");
+  await expect(botonDeGoogle(page)).toBeVisible();
+  const antes = await botonDeGoogle(page).boundingBox();
+  soltar();
+  await expect(page.getByRole("link", { name: "Pida su acceso" })).toBeVisible();
+  expect(await botonDeGoogle(page).boundingBox()).toEqual(antes);
+});
+
+test("EX-04: adentro, el aviso de «No hay internet» se va solo cuando la red vuelve", async ({
+  page,
+  context,
+}) => {
+  await entrarComo(page, "rosa");
+  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Salir" }).click();
+  await expect(page.getByRole("alert")).toHaveText(/No hay internet/);
+  await context.setOffline(false);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  // No salió sola: eso lo decide la persona.
+  await expect(page.getByRole("button", { name: "Salir" })).toBeEnabled();
+});
+
+test("EX-04: la página que no abrió por falta de internet abre sola cuando vuelve", async ({
+  page,
+}) => {
+  await entrarComo(page, "rosa");
+  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  await page.route("**/api/**", (ruta) => ruta.abort("internetdisconnected"));
+  await page.reload();
+  await expect(page.getByRole("alert")).toHaveText(/No hay internet/);
+  await page.unroute("**/api/**");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(rosa.negocios[0].nombre, {
+    timeout: 10_000,
+  });
+});
+
+test("EX-18: al cambiar de página o reintentar, el foco sigue en el título", async ({ page }) => {
+  const titulo = page.getByRole("heading", { level: 1 });
+  await page.goto("/no-existe");
+  await page.getByRole("link", { name: "Ir al inicio" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(titulo).toHaveText("Entre a su negocio");
+  await expect(titulo).toBeFocused();
+
+  await page.route("**/api/cuenta", (ruta) => ruta.fulfill({ status: 502, body: "" }));
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: "Intentar otra vez" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(titulo).toBeFocused();
+});
+
+test("EX-18: quien eligió el día no ve la noche mientras carga la web", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: "Modo día" }).click();
+  // El programa no llega: lo que se ve es solo lo que trae la página.
+  await page.route(/\/assets\/.*\.js$/, (ruta) => ruta.abort());
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "claro");
+});

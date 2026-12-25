@@ -108,7 +108,8 @@ app.get(`${ELEGIR}/:que`, (c) => {
 });
 
 app.all("/api/*", (c) => api.fetch(c.req.raw));
-app.use("/assets/*", serveStatic({ root: ARMADA }));
+// Los archivos de la web armada, los que haya.
+app.use("*", serveStatic({ root: ARMADA }));
 // Cualquier otra página es la web: la elige su enrutador.
 app.get("*", (c) => c.html(indice));
 

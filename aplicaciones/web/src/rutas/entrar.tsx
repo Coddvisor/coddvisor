@@ -7,26 +7,49 @@
 import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
 import { texto } from "@coddvisor/textos/web";
 import { AvisoDeError, BotonDeGoogle, Enlace, Parrafo } from "@coddvisor/ui-web";
-import { createRoute } from "@tanstack/react-router";
+import { createRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { entrarConGoogle, pedir, SIN_RED } from "../cliente.ts";
 import { TarjetaDeEntrada } from "../piezas/tarjeta-de-entrada.tsx";
-import { type Red, useRed } from "../red.ts";
+import { CADA_CUANTO, type Red, useRed } from "../red.ts";
 import { raiz } from "./raiz.tsx";
 
-/** A dónde lleva «Pida su acceso»: es un dato del servidor. Si no llegó por la red, se pide al volver. */
+/** Quien ya tiene su sesión abierta no entra otra vez: va adentro. Se pregunta sin demorar la entrada. */
+function useSiYaEntro(preguntar: boolean): void {
+  const ir = useNavigate();
+  useEffect(() => {
+    if (!preguntar) return;
+    let sigue = true;
+    void pedir("/api/cuenta").then((r) => {
+      if (sigue && r.ok) void ir({ to: "/", replace: true });
+    });
+    return () => {
+      sigue = false;
+    };
+  }, [preguntar, ir]);
+}
+
+/**
+ * A dónde lleva «Pida su acceso»: es un dato del servidor. Mientras no llegue se vuelve a
+ * pedir: sin él, «Pídalo y le enviaremos una invitación» no tiene dónde.
+ */
 function useDondePedirAcceso({ hay, seFue }: Red): string | null {
   const [donde, setDonde] = useState<string | null>(null);
   useEffect(() => {
     if (!hay || donde !== null) return;
     let sigue = true;
-    void pedir<{ pedirAcceso: string }>("/api/entrada").then((r) => {
+    let otraVez: ReturnType<typeof setTimeout> | undefined;
+    const preguntar = async () => {
+      const r = await pedir<{ pedirAcceso: string }>("/api/entrada");
       if (!sigue) return;
       if (r.ok) setDonde(r.datos.pedirAcceso);
       else if (r.estado === 0) seFue();
-    });
+      else otraVez = setTimeout(preguntar, CADA_CUANTO);
+    };
+    void preguntar();
     return () => {
       sigue = false;
+      clearTimeout(otraVez);
     };
   }, [hay, donde, seFue]);
   return donde;
@@ -37,6 +60,7 @@ function Entrar() {
   const [clave, setClave] = useState(error === undefined ? null : claveDelErrorAlEntrar(error));
   const red = useRed();
   const pedirAcceso = useDondePedirAcceso(red);
+  useSiYaEntro(error === undefined);
   // Un solo aviso: sin internet, lo demás no importa todavía.
   const dicho = red.hay ? clave : SIN_RED;
 
@@ -55,12 +79,12 @@ function Entrar() {
       <Parrafo tono="suave">{texto("entrada.entrar.texto")}</Parrafo>
       {dicho === null ? null : <AvisoDeError>{texto(dicho)}</AvisoDeError>}
       <BotonDeGoogle alTocar={irAGoogle}>{texto("entrada.entrar.con_google")}</BotonDeGoogle>
-      {pedirAcceso === null ? null : (
-        <Parrafo tono="suave">
-          {texto("entrada.entrar.sin_cuenta")}{" "}
-          <Enlace href={pedirAcceso}>{texto("entrada.entrar.pedir_acceso")}</Enlace>
-        </Parrafo>
-      )}
+      {/* El enlace guarda su lugar desde el principio, sin llevar a ningún lado hasta que llega el dato:
+          si apareciera después, la tarjeta crecería y el botón se movería bajo el dedo (EX-17). */}
+      <Parrafo tono="suave">
+        {texto("entrada.entrar.sin_cuenta")}{" "}
+        <Enlace href={pedirAcceso ?? undefined}>{texto("entrada.entrar.pedir_acceso")}</Enlace>
+      </Parrafo>
     </TarjetaDeEntrada>
   );
 }

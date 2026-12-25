@@ -36,7 +36,7 @@ nacieron en la maqueta del ERP, `prototipos/erp/`.)
 
 | | Web (oficina) | App (caja y dueño) |
 |---|---|---|
-| Ruta | `aplicaciones/web/src/routes/` (TanStack Router) | `aplicaciones/movil/app/` (Expo Router) |
+| Ruta | `aplicaciones/web/src/rutas/` (TanStack Router) | `aplicaciones/movil/app/` (Expo Router) |
 | Pantalla | `aplicaciones/web/src/modulos/<modulo>/` | `aplicaciones/movil/src/modulos/<modulo>/` |
 | Datos | Cliente de Hono con TanStack Query | SQLite local con las consultas de PowerSync |
 | Componentes | `paquetes/ui-web` | `paquetes/ui-movil` |

@@ -29,6 +29,9 @@ export interface Pestana {
   readonly negocio: string | null;
 }
 
+/** Cuánto se espera al servidor, en milisegundos, antes de decir que no hay internet. */
+const TOPE_DE_UN_PEDIDO = 15_000;
+
 let pestana: Pestana | null = null;
 
 /** Dice en qué persona y en qué negocio está la pestaña; null si no entró nadie. */
@@ -46,6 +49,7 @@ const DE_LA_PERSONA = /^\/api\/(cuenta|negocios|sesion|invitaciones|segundo-paso
 const cliente = crearClienteWeb({
   claves: { sinRed: SIN_RED, algoFallo: claveDelErrorAlEntrar(null) },
   rutaDeEntrar: RUTA_DE_ENTRAR,
+  tope: TOPE_DE_UN_PEDIDO,
   pestana: {
     cual: () => pestana,
     encabezados: { cuenta: ENCABEZADO_DE_LA_CUENTA, negocio: ENCABEZADO_DEL_NEGOCIO },

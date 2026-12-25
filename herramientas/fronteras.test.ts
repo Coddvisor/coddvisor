@@ -132,6 +132,36 @@ describe("EX-20: la web del sistema y los textos de Talento", () => {
       "web-entra-a-los-textos-de-talento: aplicaciones/web/src/mal.ts → paquetes/textos/publico.ts",
     ]);
   }, 60_000);
+
+  it("EX-20: otra entrada de textos que no es la suya, también frena", () => {
+    const { violaciones } = enUnaCopia({
+      "paquetes/textos/publicar.ts": "export const texto = 1;\n",
+      "aplicaciones/web/src/mal.ts":
+        'import { texto } from "../../../paquetes/textos/publicar.ts";\nexport const x = texto;\n',
+    });
+    assert.deepStrictEqual(violaciones, [
+      "web-entra-a-los-textos-de-talento: aplicaciones/web/src/mal.ts → paquetes/textos/publicar.ts",
+    ]);
+  }, 60_000);
+});
+
+describe("RNF-SEG-01: un solo cliente en la web del sistema", () => {
+  it("RNF-SEG-01: la pantalla que arma el suyo frena, por la ruta o con un import que espera; src/cliente.ts pasa", () => {
+    const { violaciones } = enUnaCopia({
+      "paquetes/cliente-web/publico.ts": "export const crear = 1;\n",
+      "aplicaciones/web/src/cliente.ts":
+        'import { crear } from "../../../paquetes/cliente-web/publico.ts";\nexport const x = crear;\n',
+      "aplicaciones/web/src/rutas/una.ts":
+        'import { crear } from "../../../../paquetes/cliente-web/publico.ts";\nexport const x = crear;\n',
+      "aplicaciones/web/src/rutas/otra.ts":
+        'export const x = () => import("../../../../paquetes/cliente-web/publico.ts");\n',
+    });
+    const regla = "web-arma-su-propio-cliente: aplicaciones/web/src/rutas";
+    assert.sameMembers(violaciones, [
+      `${regla}/una.ts → paquetes/cliente-web/publico.ts`,
+      `${regla}/otra.ts → paquetes/cliente-web/publico.ts`,
+    ]);
+  }, 60_000);
 });
 
 const PERU = { "paquetes/paises/pe/publico.ts": "export const peru = 1;\n" };

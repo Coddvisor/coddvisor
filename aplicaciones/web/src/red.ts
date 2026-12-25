@@ -7,8 +7,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { pedir } from "./cliente.ts";
 
-/** Cada cuánto se pregunta si volvió, en milisegundos. Solo mientras no hay red. */
-const CADA_CUANTO = 4_000;
+/** Cada cuánto se vuelve a preguntar lo que no llegó, en milisegundos. */
+export const CADA_CUANTO = 4_000;
 
 export interface Red {
   readonly hay: boolean;
@@ -16,8 +16,9 @@ export interface Red {
   readonly seFue: () => void;
 }
 
-export function useRed(): Red {
-  const [hay, setHay] = useState(() => navigator.onLine);
+/** `cayo`: ya se sabe que no hay, porque un pedido no salió antes de mostrar esto. */
+export function useRed(cayo = false): Red {
+  const [hay, setHay] = useState(() => navigator.onLine && !cayo);
 
   useEffect(() => {
     const seCorto = () => setHay(false);

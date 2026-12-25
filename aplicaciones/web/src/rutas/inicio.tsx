@@ -6,43 +6,56 @@ import { texto } from "@coddvisor/textos/web";
 import { AvisoDeError, Boton, Parrafo } from "@coddvisor/ui-web";
 import { createRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { olvidarOperaciones, pedir, ponerLaPestana } from "../cliente.ts";
+import { flushSync } from "react-dom";
+import { olvidarOperaciones, pedir, ponerLaPestana, type Respuesta, SIN_RED } from "../cliente.ts";
+import { Cargando } from "../estados.tsx";
 import { FalloDeLaPagina } from "../fallo-de-la-pagina.ts";
 import { TarjetaDeEntrada } from "../piezas/tarjeta-de-entrada.tsx";
+import { useRed } from "../red.ts";
 import { raiz } from "./raiz.tsx";
 
 interface QuienEntro extends NegociosDeLaCuenta {
   readonly nombre: string;
 }
 
-/** La persona que entró y sus negocios. Sin sesión, a la entrada. */
+/** Lo que respondió el servidor. Sin sesión, a la entrada; ante otra falla, a la página de error. */
+function loQueDijo<T>(r: Respuesta<T>): T {
+  if (r.ok) return r.datos;
+  if (r.estado !== 401) throw new FalloDeLaPagina(r.clave);
+  ponerLaPestana(null);
+  throw redirect({ to: "/entrar", replace: true });
+}
+
+/** La persona que entró y sus negocios. */
 async function quienEntro(): Promise<QuienEntro> {
-  const cuenta = await pedir<CuentaActual>("/api/cuenta");
-  if (!cuenta.ok) {
-    if (cuenta.estado !== 401) throw new FalloDeLaPagina(cuenta.clave);
-    ponerLaPestana(null);
-    throw redirect({ to: "/entrar", replace: true });
-  }
-  const { id, nombre, negocioActivo } = cuenta.datos;
+  const { id, nombre, negocioActivo } = loQueDijo(await pedir<CuentaActual>("/api/cuenta"));
   ponerLaPestana({ cuenta: id, negocio: negocioActivo });
-  const suyos = await pedir<NegociosDeLaCuenta>("/api/negocios");
-  if (!suyos.ok) throw new FalloDeLaPagina(suyos.clave);
-  return { nombre, negocios: suyos.datos.negocios };
+  const { negocios } = loQueDijo(await pedir<NegociosDeLaCuenta>("/api/negocios"));
+  return { nombre, negocios };
 }
 
 function Inicio() {
   const { nombre, negocios }: QuienEntro = inicio.useLoaderData();
   const [clave, setClave] = useState<string | null>(null);
   const [saliendo, setSaliendo] = useState(false);
+  const [tapada, setTapada] = useState(false);
+  const red = useRed();
+  const dicho = red.hay ? clave : SIN_RED;
   const [unico, otro] = negocios;
 
-  // El navegador puede traer esta página de su memoria al volver con «atrás»: quizás ya salió.
+  // El navegador puede guardar esta página como está y mostrarla al volver con «atrás», cuando quizás
+  // ya salió. Se tapa antes de que la guarde, y al volver se carga otra vez.
   useEffect(() => {
+    const alIrse = () => flushSync(() => setTapada(true));
     const alVolver = (e: PageTransitionEvent) => {
       if (e.persisted) window.location.reload();
     };
+    window.addEventListener("pagehide", alIrse);
     window.addEventListener("pageshow", alVolver);
-    return () => window.removeEventListener("pageshow", alVolver);
+    return () => {
+      window.removeEventListener("pagehide", alIrse);
+      window.removeEventListener("pageshow", alVolver);
+    };
   }, []);
 
   async function salir() {
@@ -50,16 +63,20 @@ function Inicio() {
     setSaliendo(true);
     const r = await pedir("/api/auth/sign-out", { metodo: "POST", cuerpo: {} });
     if (!r.ok) {
-      setClave(r.clave);
+      if (r.clave === SIN_RED) red.seFue();
+      else setClave(r.clave);
       setSaliendo(false);
       return;
     }
     ponerLaPestana(null);
     olvidarOperaciones();
+    // Ya salió: lo suyo deja de verse ahora, no cuando termine de cargar la entrada.
+    setTapada(true);
     // Carga la web de nuevo, en el lugar de esta página: no queda nada en la memoria ni en «atrás».
     window.location.replace("/entrar");
   }
 
+  if (tapada) return <Cargando />;
   return (
     <TarjetaDeEntrada
       titulo={unico && !otro ? unico.nombre : texto("entrada.adentro.sus_negocios")}
@@ -68,7 +85,7 @@ function Inicio() {
       {unico ? null : <Parrafo>{texto("identidad.entrar.errores.sin_negocio")}</Parrafo>}
       {otro ? negocios.map((n) => <Parrafo key={n.id}>{n.nombre}</Parrafo>) : null}
       <Parrafo tono="suave">{texto("entrada.adentro.entro_como", { nombre })}</Parrafo>
-      {clave === null ? null : <AvisoDeError>{texto(clave)}</AvisoDeError>}
+      {dicho === null ? null : <AvisoDeError>{texto(dicho)}</AvisoDeError>}
       <Boton intent="secundario" cargando={saliendo} onClick={salir}>
         {texto("entrada.adentro.salir")}
       </Boton>

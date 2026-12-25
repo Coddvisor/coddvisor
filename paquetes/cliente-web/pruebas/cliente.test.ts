@@ -102,6 +102,32 @@ describe("EX-04: pedir", () => {
     respuestas.push(sinRed());
     assert.deepEqual(await pedir("/api/algo"), { ok: false, estado: 0, clave: CLAVES.sinRed });
   });
+
+  /** Una respuesta que nunca llega, o que llega y no termina; se corta solo si el pedido trae cómo. */
+  const colgado = (empezo: boolean) => () => {
+    const señal = pedidos.at(-1)?.opciones.signal;
+    const alCortar = (cortar: (e: unknown) => void) =>
+      señal?.addEventListener("abort", () => cortar(señal.reason));
+    if (!empezo) return new Promise<Response>((_, rechazar) => alCortar(rechazar));
+    const cuerpo = new ReadableStream({ start: (c) => alCortar((e) => c.error(e)) });
+    return Promise.resolve(new Response(cuerpo, { status: 200 }));
+  };
+
+  it.each([
+    ["no responde", false],
+    ["empieza a responder y no termina", true],
+  ])("con tope, un servidor que %s se dice como «sin red»", async (_, empezo) => {
+    const { pedir } = crearClienteWeb({ claves: CLAVES, rutaDeEntrar: "/entrar", tope: 30 });
+    respuestas.push(colgado(empezo));
+    assert.deepEqual(await pedir("/api/algo"), { ok: false, estado: 0, clave: CLAVES.sinRed });
+  });
+
+  it("sin tope, el pedido sale como siempre", async () => {
+    const { pedir } = crearClienteWeb({ claves: CLAVES, rutaDeEntrar: "/entrar" });
+    respuestas.push(json(200, {}));
+    await pedir("/api/algo");
+    assert.isNull(pedidos[0]?.opciones.signal);
+  });
 });
 
 describe("EX-04: operar con su op_id", () => {

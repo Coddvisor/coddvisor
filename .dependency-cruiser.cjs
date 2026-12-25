@@ -95,10 +95,21 @@ module.exports = {
     {
       name: "web-entra-a-los-textos-de-talento",
       comment:
-        "La web del sistema no usa la entrada de textos de Talento: tiene la suya, paquetes/textos/web.ts, que trae solo los espacios de sus pantallas (EX-20).",
+        "La web del sistema tiene su entrada de textos, paquetes/textos/web.ts, que trae solo los espacios de sus pantallas (EX-20). Las demás traen los de Talento: cualquiera que se agregue nace cerrada. La de pruebas la cuida su propia regla.",
       severity: "error",
       from: { path: "^aplicaciones/web/" },
-      to: { path: "^paquetes/textos/publico\\.ts$" },
+      to: { path: "^paquetes/textos/", pathNot: "^paquetes/textos/(web|pruebas)\\.ts$" },
+    },
+    {
+      name: "web-arma-su-propio-cliente",
+      comment:
+        "En la web del sistema solo src/cliente.ts arma un cliente: dice en qué persona y en qué negocio está la pestaña (RNF-SEG-01). Mira el archivo al que se llega, no cómo se escribió el import; pedir-en-la-web.grit lo avisa además al escribir.",
+      severity: "error",
+      from: {
+        path: "^aplicaciones/web/",
+        pathNot: ["^aplicaciones/web/src/cliente\\.ts$", "\\.test\\.[cm]?[jt]sx?$"],
+      },
+      to: { path: "^paquetes/cliente-web/" },
     },
     {
       name: "nadie-importa-pruebas",

@@ -115,11 +115,16 @@ describe("RNF-SEG-01: en la web del sistema nadie pide sin «pedir»", () => {
       { cwd: carpeta, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
     const informe = JSON.parse(r.stdout) as {
-      diagnostics: { message: string; location: { path: string | { file: string } } }[];
+      diagnostics: {
+        severity: string;
+        message: string;
+        location: { path: string | { file: string } };
+      }[];
     };
     avisos = new Set(
       informe.diagnostics
-        .filter((d) => d.message.includes(REGLA))
+        // Un aviso que no es error no frena nada: no cuenta.
+        .filter((d) => d.severity === "error" && d.message.includes(REGLA))
         .map(({ location: { path } }) => (typeof path === "string" ? path : path.file)),
     );
   }, 60_000);
