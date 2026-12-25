@@ -777,7 +777,11 @@ su entrevista vigente con él queda cancelada por ella. Tampoco puede postular
 a los avisos de ese negocio, y el negocio deja de ver y de leer todas las
 postulaciones de ella a sus avisos, como si se hubiera retirado; lo que ella
 ve no cambia. (Cambio del 20-dic-2026, R28, aprobado por FA el 22-dic-2026:
-antes, bloquear solo cortaba escribir y proponer.) Los mensajes no tienen
+antes, bloquear solo cortaba escribir y proponer.) Ninguna puerta del negocio
+responde distinto por un bloqueo que por un retiro de la persona, tampoco
+cuando el equipo retira el aviso. (Arreglo del 23-dic-2026: antes, escribir y
+proponer decían que la persona no recibía nada del negocio, y el retiro del
+equipo separaba a quien bloqueó de quien se retiró.) Los mensajes no tienen
 un tope a la vista, pero un freno contra el abuso corta a cada lado en los
 mensajes del día por postulación, en el día del local. (Cambio del
 9-dic-2026, R10: la base ya lo hacía desde el 7-dic-2026, decisión 4 de R4,
@@ -804,6 +808,9 @@ cada lado en una postulación (180).
   ese negocio, entonces se rechaza, lee que lo bloqueó y su cupo no cambia.
 - Dado una persona que bloqueó a un negocio y tenía otra postulación a otro
   aviso suyo, entonces el negocio no la ve en su lista ni puede leer su copia.
+- Dado un aviso con una persona que se retiró y otra que bloqueó al negocio,
+  entonces cada puerta del negocio responde lo mismo de las dos, con un pedido
+  nuevo y con uno repetido, antes y después de que el equipo retire el aviso.
 
 ## RF-TAL-14 Una entrevista vigente por postulación
 
@@ -1079,7 +1086,8 @@ equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
 Coddvisor. Desde el retiro, el negocio ya no lee, no responde ni escribe en
 las postulaciones que el aviso recibió hasta ese momento, ni lee su
 conversación, y lee que el equipo retiró el aviso; eso sigue aunque el aviso
-vuelva a publicarse. (Cambio del 20-dic-2026, R28, aprobado por FA el
+vuelva a publicarse. De quien ya se había retirado o lo bloqueó, sigue leyendo
+que esa postulación no está (RF-TAL-13). (Cambio del 20-dic-2026, R28, aprobado por FA el
 22-dic-2026: antes, retirar no cortaba lo que el negocio leía ni su
 conversación.) El equipo puede retirar un aviso con un reporte pendiente
 aunque el negocio ya lo haya cerrado, haya vencido o se esté corrigiendo, y

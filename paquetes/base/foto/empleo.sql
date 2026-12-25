@@ -189,7 +189,7 @@ CREATE TRIGGER sello BEFORE INSERT ON empleo.aviso_version FOR EACH ROW EXECUTE 
 -- permisos de coddvisor_libros: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
--- tabla empleo.bloqueo (clase persona; seguridad por fila: forzada): La persona bloqueó a un negocio (RF-TAL-13, decisión 4 del 7-dic-2026): desde entonces el negocio no le escribe ni le propone entrevistas (CV080), y su entrevista vigente con él quedó cancelada por ella. Uno vigente por persona y negocio. Desbloquear y reportar al negocio (RF-TAL-17) llegan después.
+-- tabla empleo.bloqueo (clase persona; seguridad por fila: forzada): La persona bloqueó a un negocio (RF-TAL-13, decisión 4 del 7-dic-2026): desde entonces el negocio no ve sus postulaciones, no le escribe ni le propone entrevistas (CV064, como si se hubiera retirado), y su entrevista vigente con él quedó cancelada por ella. Uno vigente por persona y negocio. Desbloquear y reportar al negocio (RF-TAL-17) llegan después.
 create table empleo.bloqueo (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid,  -- La cuenta de quien bloqueó. Vacía al olvidarla.
@@ -1562,7 +1562,7 @@ end
 $function$
 ;
 
--- La persona abierta por el portero bloquea al negocio del aviso de una postulación suya (CV043 si no lo es): desde entonces el negocio no le escribe ni le propone entrevistas (CV080), ella tampoco le escribe (CV081), y su entrevista vigente con él se cancela por ella (una aceptada cuya hora ya pasó queda realizada) y se anota en la línea de tiempo. Bloquear otra vez no cambia nada. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051. Reportar al negocio llega con RF-TAL-17.
+-- La persona abierta por el portero bloquea al negocio del aviso de una postulación suya (CV043 si no lo es): desde entonces el negocio no ve sus postulaciones, no le escribe ni le propone entrevistas (CV064, como si se hubiera retirado), ella tampoco le escribe (CV081), y su entrevista vigente con él se cancela por ella (una aceptada cuya hora ya pasó queda realizada) y se anota en la línea de tiempo. Bloquear otra vez no cambia nada. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051. Reportar al negocio llega con RF-TAL-17.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.bloquear_negocio(p_op_id uuid, p_postulacion uuid)
  RETURNS text
@@ -1626,7 +1626,7 @@ end
 $function$
 ;
 
--- El negocio abierto cancela una entrevista vigente de una postulación a un aviso suyo (CV064), con su membresía vigente y el permiso de revisar en el local (CV042, CV044, CV043), revisados después de cada espera, y la versión que vio (CV076 si cambió o ya no está vigente). Una aceptada cuya hora ya pasó ya se hizo: CV077 con ya_paso en el detalle, y no se anota nada. Desde entonces el celular deja de entregarse. Anota el paso en la línea de tiempo. Si la persona ya la había aceptado, con el candado empleo.cancelaciones del negocio la anota en control.cancelacion_del_negocio con la hora del reloj y, con talento.cancelaciones_para_revisar en talento.dias_de_cancelaciones días, deja al negocio en la cola del equipo (empleo.revisar_cancelaciones). El mismo op_id repetido devuelve lo mismo; con otra entrevista, CV051.
+-- El negocio abierto cancela una entrevista vigente de una postulación a un aviso suyo a la vista (CV064, también si la persona bloqueó al negocio, RF-TAL-13), con su membresía vigente y el permiso de revisar en el local (CV042, CV044, CV043), revisados después de cada espera, y la versión que vio (CV076 si cambió o ya no está vigente). Una aceptada cuya hora ya pasó ya se hizo: CV077 con ya_paso en el detalle, y no se anota nada. Desde entonces el celular deja de entregarse. Anota el paso en la línea de tiempo. Si la persona ya la había aceptado, con el candado empleo.cancelaciones del negocio la anota en control.cancelacion_del_negocio con la hora del reloj y, con talento.cancelaciones_para_revisar en talento.dias_de_cancelaciones días, deja al negocio en la cola del equipo (empleo.revisar_cancelaciones). El mismo op_id repetido devuelve lo mismo; con otra entrevista, CV051.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.cancelar_entrevista_del_negocio(p_op_id uuid, p_entrevista uuid, p_version integer)
  RETURNS text
@@ -1767,7 +1767,7 @@ end
 $function$
 ;
 
--- El celular que envió la persona, para el negocio abierto, solo con una entrevista aceptada y vigente de un aviso cuyo proceso sigue, aunque esté cerrado o vencido (empleo.el_proceso_sigue), y hasta las horas de talento.horas_celular_despues vigentes el día en que la persona aceptó, contadas desde la hora de la entrevista (CV079 si no; cancelada, deja de entregarse en el acto). Pide el permiso de revisar en el local (CV044) y una postulación a un aviso suyo a la vista (CV064). Anota cada entrega, también la de un op_id repetido, en empleo.celular_visto, que la persona ve, y la lectura del negocio (puerta contacto) una vez por día, sin gastar lecturas. El mismo op_id repetido no anota otra operación; con otra postulación, CV051. Es la única puerta que lo lee y lo anota (RF-TAL-11); empleo.contacto_de_postulacion solo la llama. Con él devuelve hasta cuándo se puede ver (visible_hasta) y la hora en que se entregó, la misma que queda anotada (visto_en): con las dos, la pantalla cuenta lo que falta sin creerle a su reloj y deja de mostrarlo a tiempo.
+-- El celular que envió la persona, para el negocio abierto, solo con una entrevista aceptada y vigente de un aviso cuyo proceso sigue, aunque esté cerrado o vencido (empleo.el_proceso_sigue), y hasta las horas de talento.horas_celular_despues vigentes el día en que la persona aceptó, contadas desde la hora de la entrevista (CV079 si no; cancelada, deja de entregarse en el acto). Pide el permiso de revisar en el local (CV044) y una postulación a un aviso suyo a la vista (CV064, también si la persona bloqueó al negocio, RF-TAL-13). Anota cada entrega, también la de un op_id repetido, en empleo.celular_visto, que la persona ve, y la lectura del negocio (puerta contacto) una vez por día, sin gastar lecturas. El mismo op_id repetido no anota otra operación; con otra postulación, CV051. Es la única puerta que lo lee y lo anota (RF-TAL-11); empleo.contacto_de_postulacion solo la llama. Con él devuelve hasta cuándo se puede ver (visible_hasta) y la hora en que se entregó, la misma que queda anotada (visto_en): con las dos, la pantalla cuenta lo que falta sin creerle a su reloj y deja de mostrarlo a tiempo.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.celular_de_postulacion(p_op_id uuid, p_postulacion uuid)
  RETURNS TABLE(celular text, visible_hasta timestamp with time zone, visto_en timestamp with time zone)
@@ -1932,10 +1932,12 @@ begin
     update empleo.aviso_publicado set corregir_hasta = null where id = p_aviso_id;
   end if;
 
-  -- Terminar lo ya terminado no cambió nada. Mira las postulaciones que pasaron
-  -- (v_ids) y no avisadas, que no cuenta a quien bloqueó al negocio.
+  -- Terminar lo ya terminado no cambió nada. Mira avisadas, que no cuenta a quien
+  -- bloqueó al negocio: con las que pasaron (v_ids), un aviso cerrado antes de R8
+  -- diría que alguien más esperaba, y solo de quien lo bloqueó (RF-TAL-13). A esa
+  -- persona el cierre le llega igual.
   v_resultado := pg_catalog.jsonb_build_object('situacion', 'cerrado', 'avisadas', v_avisadas,
-    'yaEstaba', v_aviso.situacion = 'cerrado' and pg_catalog.cardinality(v_ids) = 0
+    'yaEstaba', v_aviso.situacion = 'cerrado' and v_avisadas = 0
                 and not coalesce(v_publico.corregir_hasta > v_ahora, false));
   perform empleo.anotar_operacion_del_negocio(p_op_id, 'cerrar_aviso', p_aviso_id, v_huella, v_resultado);
   return v_resultado;
@@ -2467,7 +2469,7 @@ end
 $function$
 ;
 
--- El negocio abierto escribe en la conversación de una postulación a un aviso suyo a la vista (CV064), con el permiso de revisar en el local (CV044), solo en Me interesa (CV074), si la persona no lo bloqueó (CV080), de 1 a 1000 caracteres (22023) y hasta el freno del día de talento.mensajes_por_dia (CV078). Nunca sabe si la persona silenció la conversación. El mismo op_id repetido devuelve el mismo mensaje; con otros datos, CV051. Devuelve su id.
+-- El negocio abierto escribe en la conversación de una postulación a un aviso suyo a la vista (CV064, también si la persona bloqueó al negocio, RF-TAL-13; CV174 si el equipo retiró el aviso, RF-TAL-17), con el permiso de revisar en el local (CV044), solo en Me interesa (CV074), de 1 a 1000 caracteres (22023) y hasta el freno del día de talento.mensajes_por_dia (CV078). Nunca sabe si la persona silenció la conversación. El mismo op_id repetido devuelve el mismo mensaje; con otros datos, o si la persona se retiró o bloqueó al negocio después, CV051. Devuelve su id.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.escribir_mensaje_del_negocio(p_op_id uuid, p_postulacion uuid, p_texto text)
  RETURNS uuid
@@ -2491,20 +2493,25 @@ begin
   v_texto := empleo.texto_de_mensaje(p_texto);
   v_huella := empleo.huella(pg_catalog.jsonb_build_object('postulacion', p_postulacion, 'texto', v_texto));
   v_hecha := empleo.operacion_del_negocio_hecha(p_op_id, 'escribir_mensaje', v_huella);
+  perform nucleo.abrir_puerta('empleo.escribir_mensaje_del_negocio');
   if v_hecha is not null then
+    -- Al retirarse la persona, lo guardado para repetir el mensaje se vacía y
+    -- repetirlo da CV051. Si bloqueó al negocio, lo mismo: devolver su id diría
+    -- cuál de las dos fue (RF-TAL-13). El mensaje se mira aquí, después de lo
+    -- guardado: si la persona se fue en medio, de una forma o de la otra, ya se ve.
+    if not exists (select 1 from empleo.mensaje m
+                   where m.id = (v_hecha ->> 'id')::uuid and m.estado = 'activo'
+                     and not empleo.negocio_bloqueado(m.cuenta_id, v_tenant)) then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    perform nucleo.cerrar_puerta();
     return (v_hecha ->> 'id')::uuid;
   end if;
-  perform nucleo.abrir_puerta('empleo.escribir_mensaje_del_negocio');
   v_postulacion := empleo.trabar_postulacion_del_negocio(v_tenant, p_postulacion);
   select * into strict v_local from empleo.local_de_la_postulacion(v_tenant, v_postulacion.aviso_publicado_id);
   perform empleo.revisar_permiso('talento.revisar_postulantes', v_local.establecimiento_id);
   if v_postulacion.situacion <> 'me_interesa' then
     raise exception 'La postulación no está en Me interesa' using errcode = 'CV074';
-  end if;
-  -- Con la postulación trabada: bloquear a la vez espera o ya terminó. Después
-  -- de CV074, para que una postulación fuera de Me interesa no delate el bloqueo.
-  if empleo.negocio_bloqueado(v_postulacion.cuenta_id, v_tenant) then
-    raise exception 'La persona no recibe mensajes de este negocio' using errcode = 'CV080';
   end if;
   perform empleo.revisar_tope_de_mensajes(p_postulacion, 'negocio', v_local.pais_codigo, v_local.zona_horaria);
   v_id := nucleo.uuid_nuevo();
@@ -3165,7 +3172,7 @@ end
 $function$
 ;
 
--- Entrega hasta 20 postulaciones a un negocio abierto, en una sola transacción: revisa la membresía y el permiso de revisar en el local de cada aviso (CV042, CV044, CV043), que todas sean de sus avisos y sigan a la vista (empleo.la_ve_el_negocio, CV064; si el equipo retiró el aviso de alguna, CV174, RF-TAL-17) y que ninguna sea de quien lee (CV093), traba y cuenta las lecturas del día de su plan (CV068, sin entregar ninguna), revisa otra vez la membresía y el permiso con el candado tomado, anota cada vista y recién entrega la copia, si cumple la edad, cómo se lee hoy (empleo.postulacion_a_la_vista), los toques que el negocio puede dar desde esa lectura (empleo.transicion: ninguno sobre lo que ya se lee cerrado, RF-TAL-23) y los motivos que respalda la versión del aviso que aceptó la persona. Releer la misma el mismo día no gasta otra lectura, y el mismo op_id repetido no gasta ni anota (con otras postulaciones, CV051). Nunca la cuenta, el celular ni la fecha de nacimiento.
+-- Entrega hasta 20 postulaciones a un negocio abierto, en una sola transacción: revisa la membresía y el permiso de revisar en el local de cada aviso (CV042, CV044, CV043), que todas sean de sus avisos y sigan a la vista (empleo.la_ve_el_negocio, CV064; si el equipo retiró el aviso de alguna que la persona no retiró ni escondió bloqueando al negocio, CV174, RF-TAL-17) y que ninguna sea de quien lee (CV093), traba y cuenta las lecturas del día de su plan (CV068, sin entregar ninguna), revisa otra vez la membresía y el permiso con el candado tomado, anota cada vista y recién entrega la copia, si cumple la edad, cómo se lee hoy (empleo.postulacion_a_la_vista), los toques que el negocio puede dar desde esa lectura (empleo.transicion: ninguno sobre lo que ya se lee cerrado, RF-TAL-23) y los motivos que respalda la versión del aviso que aceptó la persona. Releer la misma el mismo día no gasta otra lectura, y el mismo op_id repetido no gasta ni anota (con otras postulaciones, CV051). Nunca la cuenta, el celular ni la fecha de nacimiento.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.leer_postulaciones(p_op_id uuid, p_ids uuid[])
  RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, copia jsonb, cumple_la_edad boolean, enviada_en timestamp with time zone, respondida_en timestamp with time zone, version integer, pasos jsonb, motivos jsonb, situacion_a_la_vista text)
@@ -3207,10 +3214,12 @@ begin
     order by p.id
     for update;
   -- Lo enviado a un aviso que el equipo retiró se dice con su propio código,
-  -- ya con las filas trabadas. Lo que la persona retiró sigue siendo CV064.
+  -- ya con las filas trabadas. Lo que la persona retiró sigue siendo CV064, y
+  -- lo de quien bloqueó al negocio, también: si no, se distinguirían (RF-TAL-13).
   if exists (select 1 from empleo.postulacion p
              where p.id = any(v_ids) and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
                and p.quitada_en is null
+               and not empleo.negocio_bloqueado(p.cuenta_id, v_tenant)
                and empleo.retirada_por_el_equipo(v_tenant, p.aviso_publicado_id, p.numero_de_version_del_aviso)) then
     raise exception 'El equipo de Coddvisor retiró este aviso' using errcode = 'CV174';
   end if;
@@ -4869,7 +4878,7 @@ end
 $function$
 ;
 
--- El negocio abierto propone una entrevista en_local (el local del aviso) o por_llamada (22023 si es otra), el día y la hora dados en el huso del local. Pide el permiso de revisar en el local (CV044), una postulación a un aviso suyo a la vista (CV064) cuyo proceso sigue, aunque el aviso esté cerrado o vencido (empleo.el_proceso_sigue; si no, CV043), en Me interesa (CV074), sin otra entrevista vigente (CV075; una aceptada cuya hora ya pasó queda realizada y no cuenta), de una persona que no bloqueó al negocio (CV080). La primera entrevista (todavía no hubo una realizada) es en el local solo si el negocio es persona jurídica según la última consulta de su RUC (CV170) y el equipo verificó la dirección de ese local tal como está hoy (CV171). El momento no puede haber pasado ni quedar más allá de los días de talento.dias_maximos_para_entrevista (CV077, con los días en el detalle; sin política, CV070). Anota los pasos en la línea de tiempo. El mismo op_id repetido devuelve la misma entrevista; con otros datos, CV051. Guarda el local, que no cambia aunque el aviso pase a otro. Devuelve su id.
+-- El negocio abierto propone una entrevista en_local (el local del aviso) o por_llamada (22023 si es otra), el día y la hora dados en el huso del local. Pide el permiso de revisar en el local (CV044), una postulación a un aviso suyo a la vista (CV064, también si la persona bloqueó al negocio, RF-TAL-13; CV174 si el equipo retiró el aviso, RF-TAL-17) cuyo proceso sigue, aunque el aviso esté cerrado o vencido (empleo.el_proceso_sigue; si no, CV043), en Me interesa (CV074), sin otra entrevista vigente (CV075; una aceptada cuya hora ya pasó queda realizada y no cuenta). La primera entrevista (todavía no hubo una realizada) es en el local solo si el negocio es persona jurídica según la última consulta de su RUC (CV170) y el equipo verificó la dirección de ese local tal como está hoy (CV171). El momento no puede haber pasado ni quedar más allá de los días de talento.dias_maximos_para_entrevista (CV077, con los días en el detalle; sin política, CV070). Anota los pasos en la línea de tiempo. El mismo op_id repetido devuelve la misma entrevista; con otros datos, CV051. Guarda el local, que no cambia aunque el aviso pase a otro. Devuelve su id.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.proponer_entrevista(p_op_id uuid, p_postulacion uuid, p_fecha date, p_hora time without time zone, p_modalidad text)
  RETURNS uuid
@@ -4929,10 +4938,6 @@ begin
   end if;
   if v_vigente.id is not null then
     raise exception 'La postulación ya tiene una entrevista vigente' using errcode = 'CV075';
-  end if;
-  -- Después de CV074 y CV075, para que una postulación fuera de Me interesa no delate el bloqueo.
-  if empleo.negocio_bloqueado(v_postulacion.cuenta_id, v_tenant) then
-    raise exception 'La persona no recibe propuestas de este negocio' using errcode = 'CV080';
   end if;
   -- La primera entrevista es por llamada; en el local, solo persona jurídica con
   -- la dirección de ese local verificada (decisión del 12-dic-2026).
@@ -6131,7 +6136,7 @@ end
 $function$
 ;
 
--- Para el negocio abierto, con el permiso de revisar en el local (CV044): en qué va una postulación a un aviso suyo a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de quien bloqueó al negocio: CV064; ni de un aviso que el equipo retiró en esa versión o en una posterior: CV174, RF-TAL-17), con cómo se lee hoy (empleo.postulacion_a_la_vista, RF-TAL-23), que no es de quien mira (CV093), si la entrevista que se propondría es la primera y si puede ser en el local (enLocal: permitido y su motivo, persona_natural o direccion_sin_verificar), su entrevista vigente con su modalidad (realizada si era aceptada y su hora ya pasó) y si es una primera en el local cuyo local, el de la entrevista, ya no la permite (direccionPorRevisar: la persona no la acepta ni recibe la dirección), su línea de tiempo, con los pasos de la entrevista y quién los dio, y, si el negocio ya la abrió (abierta), los toques que puede dar (empleo.pasos_del_negocio) y los motivos que respalda el aviso, los mismos de empleo.leer_postulaciones, para responderla desde la lista sin gastar otra lectura (RF-TAL-49); vacíos si nadie la abrió o si ya no le queda ninguno. Sin datos personales (ni la copia, ni el celular, ni la cuenta, ni el silencio de la persona), sin la dirección del local y sin gastar lecturas.
+-- Para el negocio abierto, con el permiso de revisar en el local (CV044): en qué va una postulación a un aviso suyo a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de quien bloqueó al negocio, mirado antes que el retiro del equipo y otra vez al terminar: CV064; ni de un aviso que el equipo retiró en esa versión o en una posterior: CV174, RF-TAL-17), con cómo se lee hoy (empleo.postulacion_a_la_vista, RF-TAL-23), que no es de quien mira (CV093), si la entrevista que se propondría es la primera y si puede ser en el local (enLocal: permitido y su motivo, persona_natural o direccion_sin_verificar), su entrevista vigente con su modalidad (realizada si era aceptada y su hora ya pasó) y si es una primera en el local cuyo local, el de la entrevista, ya no la permite (direccionPorRevisar: la persona no la acepta ni recibe la dirección), su línea de tiempo, con los pasos de la entrevista y quién los dio, y, si el negocio ya la abrió (abierta), los toques que puede dar (empleo.pasos_del_negocio) y los motivos que respalda el aviso, los mismos de empleo.leer_postulaciones, para responderla desde la lista sin gastar otra lectura (RF-TAL-49); vacíos si nadie la abrió o si ya no le queda ninguno. Sin datos personales (ni la copia, ni el celular, ni la cuenta, ni el silencio de la persona), sin la dirección del local y sin gastar lecturas.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.seguimiento_de_postulacion(p_id uuid)
  RETURNS jsonb
@@ -6156,9 +6161,14 @@ begin
     raise exception 'La cuenta no tiene el permiso talento.revisar_postulantes' using errcode = 'CV044';
   end if;
   perform nucleo.abrir_puerta('empleo.seguimiento_de_postulacion');
+  -- Quien bloqueó al negocio deja de estar a su vista, como si se hubiera
+  -- retirado (RF-TAL-13). Se mira en la misma sentencia que busca la fila, que
+  -- no se traba: en otra, si la persona pide el olvido en medio, su bloqueo ya
+  -- no se vería y saldría CV174.
   select p.* into v_postulacion from empleo.postulacion p
     where p.id = p_id and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
       and p.quitada_en is null
+      and not empleo.negocio_bloqueado(p.cuenta_id, v_tenant)
       and p.aviso_publicado_id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
   if not found then
     raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
@@ -6168,11 +6178,14 @@ begin
   end if;
   -- En una sentencia aparte: ve un retiro que confirmó después de leer la fila.
   if empleo.retirada_por_el_equipo(v_tenant, v_postulacion.aviso_publicado_id, v_postulacion.numero_de_version_del_aviso) then
+    -- Si la persona se fue después de leer la fila, manda eso: retirarse y
+    -- bloquear al negocio responden lo mismo, también en este cruce.
+    if not exists (select 1 from empleo.postulacion p
+                   where p.id = p_id and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
+                     and p.quitada_en is null and not empleo.negocio_bloqueado(p.cuenta_id, v_tenant)) then
+      raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
+    end if;
     raise exception 'El equipo de Coddvisor retiró este aviso' using errcode = 'CV174';
-  end if;
-  -- Quien bloqueó al negocio deja de estar a su vista, como si se hubiera retirado (RF-TAL-13).
-  if empleo.negocio_bloqueado(v_postulacion.cuenta_id, v_tenant) then
-    raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
   end if;
   select * into strict v_local from empleo.local_de_la_postulacion(v_tenant, v_postulacion.aviso_publicado_id);
   perform empleo.revisar_permiso('talento.revisar_postulantes', v_local.establecimiento_id);
@@ -6222,10 +6235,11 @@ begin
         from empleo.postulacion_evento x
         where x.postulacion_id = v_postulacion.id and x.estado = 'activo'), '[]'::jsonb))
     into v_resultado;
-  -- Si la persona se retiró o pidió el olvido mientras se armaba, sus pasos ya dirían que se fue: se responde como
-  -- si no estuviera. En una sentencia aparte, que ve todo lo que vio la anterior.
+  -- Si la persona se retiró, pidió el olvido o bloqueó al negocio mientras se armaba, sus pasos ya dirían cuál de
+  -- las tres fue: se responde como si no estuviera. En una sentencia aparte, que ve todo lo que vio la anterior.
   if not exists (select 1 from empleo.postulacion p
-                 where p.id = p_id and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')) then
+                 where p.id = p_id and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
+                   and p.quitada_en is null and not empleo.negocio_bloqueado(p.cuenta_id, v_tenant)) then
     raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
   end if;
   perform nucleo.cerrar_puerta();
@@ -6724,7 +6738,7 @@ end
 $function$
 ;
 
--- Los negocios con avisos a la vista y sin vencer, o con alguien en Me interesa aunque su aviso ya no se vea (RF-TAL-23), cuya última consulta del RUC es más vieja que talento.horas_entre_revisiones_de_ruc de su país, vigente hoy (sin una, CV070): primero el que hace más que no se consulta ni se intenta, hasta el lote (de 1 a 1000). Anota el intento de cada uno en control.intento_de_revisar_ruc: uno que no se puede consultar no tapa a los demás. Solo coddvisor_trabajos sin contexto (CV083).
+-- Los negocios con avisos a la vista y sin vencer, o con alguien en Me interesa que no lo bloqueó (RF-TAL-13), aunque su aviso ya no se vea (RF-TAL-23), cuya última consulta del RUC es más vieja que talento.horas_entre_revisiones_de_ruc de su país, vigente hoy (sin una, CV070): primero el que hace más que no se consulta ni se intenta, hasta el lote (de 1 a 1000). Anota el intento de cada uno en control.intento_de_revisar_ruc: uno que no se puede consultar no tapa a los demás. Solo coddvisor_trabajos sin contexto (CV083).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_negocios_por_revisar(p_lote integer)
  RETURNS SETOF uuid
@@ -6741,6 +6755,11 @@ begin
   -- Quien sigue en Me interesa puede recibir una entrevista y entregar su
   -- celular aunque el aviso ya no se vea: el RUC de ese negocio se sigue
   -- mirando (R8, decisión 6). Una entrevista vigente siempre está en Me interesa.
+  -- Quien bloqueó al negocio ya no recibe nada de él: no cuenta, como quien se
+  -- retiró. Si contara, el RUC se seguiría mirando solo por un bloqueo, y el
+  -- negocio lo notaría en lo que ese RUC le deja hacer (RF-TAL-13). Va escrito
+  -- aquí y no con empleo.negocio_bloqueado, que se llamaría una vez por fila en
+  -- una consulta de todos los negocios.
   perform nucleo.abrir_puerta_sin_negocio('empleo.trabajo_negocios_por_revisar');
   -- Primero el que hace más que no se consulta ni se intenta: uno que no se
   -- puede consultar queda al final de la fila hasta que le toque otra vez.
@@ -6755,6 +6774,8 @@ begin
         from empleo.postulacion p
         join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
         where p.situacion = 'me_interesa' and p.estado = 'activo'
+          and not exists (select 1 from empleo.bloqueo b
+                          where b.cuenta_id = p.cuenta_id and b.negocio_id = p.negocio_id and b.estado = 'activo')
     )
     select v.negocio_id from vistos v
       cross join lateral (select max(r.consultado_en) as ultima from control.verificacion_negocio r
@@ -6851,7 +6872,7 @@ end
 $function$
 ;
 
--- Traba con «for update» una postulación a un aviso del negocio que sigue a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista), o CV064; si es de quien actúa (postuló y después se sumó al negocio), CV093; si el equipo retiró el aviso en esa versión o en una posterior, CV174 (RF-TAL-17). No mira si la persona bloqueó al negocio: escribir y proponer responden CV080, y las demás lo miran ellas (RF-TAL-13). Se llama con la puerta firmada abierta; la usan solo las puertas del negocio.
+-- Traba con «for update» una postulación a un aviso del negocio que sigue a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de quien bloqueó al negocio, RF-TAL-13), o CV064; si es de quien actúa (postuló y después se sumó al negocio), CV093; si el equipo retiró el aviso en esa versión o en una posterior, CV174 (RF-TAL-17). El bloqueo se mira antes que el retiro del equipo: si no, al retirar el aviso, quien bloqueó pasaría a CV174 y quien se retiró seguiría en CV064. Se llama con la puerta firmada abierta; la usan solo las puertas del negocio.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.trabar_postulacion_del_negocio(p_tenant uuid, p_postulacion uuid)
  RETURNS empleo.postulacion
@@ -6867,6 +6888,13 @@ begin
       and p.aviso_publicado_id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = p_tenant)
     for update;
   if not found then
+    raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
+  end if;
+  -- Quien bloqueó al negocio deja de estar a su vista, como si se hubiera
+  -- retirado (RF-TAL-13): va antes que todo lo demás, para que ninguna puerta
+  -- diga de ella algo distinto. En una sentencia aparte, ya con la fila trabada:
+  -- si el bloqueo la hizo esperar, aquí ya se ve.
+  if empleo.negocio_bloqueado(v_postulacion.cuenta_id, p_tenant) then
     raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
   end if;
   if v_postulacion.cuenta_id = nucleo.cuenta_actual() then
