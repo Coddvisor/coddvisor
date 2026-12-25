@@ -137,10 +137,13 @@ fue y cuánto sin correr nada. La primera columna mide como mucho el 40 % del
 ancho, y su texto baja a un segundo renglón en vez de cortarse.
 
 En Talento, la tabla del teléfono esconde primero sus columnas secundarias
-(en Mis avisos, «Vence»); si aun así no
-cabe, se desliza como las demás. (Cambio del 17-dic-2026, decisión de la
+(en Mis avisos, «Vence» y «Postulantes»); si aun así no
+cabe, se desliza como las demás. Lo que la persona necesita para actuar no se
+pierde al esconderse: baja a la primera columna, con su palabra («8
+postulantes»). (Cambio del 17-dic-2026, decisión de la
 fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
-Talento.)
+Talento. Cambio del 23-dic-2026, R43: «Postulantes» también se esconde y baja;
+con su columna, el puesto se partía a media palabra.)
 
 Una sola lista es distinta en el teléfono: «Quienes postulan», también de
 Talento. En la computadora es una tabla; en el teléfono, o donde su caja sea
@@ -179,6 +182,9 @@ oye la página. Una tabla corta y completa, como «Cómo le pagaron» o la cuent
 de una caja, sigue con su total al pie. (Cambio del 11-dic-2026, pedido al
 revisar la maqueta del Básico: «hay que hacer paginados en las tablas». Antes,
 cada lista crecía de a 50 con «Ver más», y su pie repetía la cifra de arriba.)
+En Talento, Mis avisos crece con «Ver más avisos» (RF-TAL-40): son decenas,
+se leen en el teléfono y sus filtros ya dicen cuántos hay. El foco va al
+primero de los que llegaron. (Escrito el 23-dic-2026, R43; ya era así.)
 
 No son tabla: las tareas del inicio (EX-07), una tarjeta con su cifra
 (EX-21), los productos que se tocan para vender, el carrito mientras se

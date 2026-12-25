@@ -1664,7 +1664,8 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
 /**
  * RF-TAL-40 en la maqueta (R31 T1): la lista pública se busca con dos campos, «Oficio» y «Distrito», y Mis avisos
  * trae una página y «Ver más avisos». Lo demás que dibujaba la maqueta (texto libre, «Toda Lima», atajos,
- * «Más filtros», «Ordenar por», las pestañas de Mis avisos) sale de la pantalla: la especificación lo deja fuera.
+ * «Más filtros», «Ordenar por») sale de la pantalla: la especificación lo deja fuera. Los filtros de Mis avisos volvieron
+ * con R43 (RF-TAL-51).
  * Se mira a 375 px, el ancho de la tarea, y en computadora. Ninguna espera es un tiempo fijo: se espera la condición.
  */
 describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
@@ -1982,6 +1983,7 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
       const total = await nav.evaluar(() => window.C.E.avisos.filter((a) => a.negocio === window.D.negocioSesion).length);
       const pagina = await nav.evaluar(() => window.D.paginaDeAvisos);
       assert.ok(pagina >= 1 && pagina < total, `la maqueta necesita más avisos (${total}) que una página (${pagina}) para mostrar «Ver más»`);
+      await tocar(nav, '#app label:has(input[name="filtro-av"][value="todos"])');
       const primera = await filas(nav);
       assert.equal(primera.length, pagina);
       assert.equal(await texto(nav, '#app [data-accion="mas-avisos"]'), 'Ver más avisos');
@@ -1995,21 +1997,42 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
     }
   });
 
-  test('RF-TAL-40: Mis avisos ya no se filtra por pestañas y vuelve a su primera página al volver', async () => {
+  test('RF-TAL-51: Mis avisos se filtra, y cada filtro dice cuántos tiene, contados todos', async () => {
+    const elegir = (nav, v) => tocar(nav, `#app label:has(input[name="filtro-av"][value="${v}"])`);
     for (const nav of cadaUna()) {
       await abrir(nav, 'negocio', 'mis-avisos');
-      assert.equal(await nav.evaluar(() => document.querySelectorAll('#app input[name="filtro-av"], #app .pildoras').length), 0, 'sin pestañas de situación');
-      assert.doesNotMatch(await texto(nav, '#app'), /Por vencer|Cerrados\s+\d|Abiertos\s+\d/);
+      const suyos = await nav.evaluar(() => window.C.E.avisos.filter((a) => a.negocio === window.D.negocioSesion).map((a) => ({ id: a.id, estado: a.estado ?? '', vence: a.vence })));
+      const esAbierto = (a) => ['', 'pausado'].includes(a.estado);
+      const espera = { abiertos: suyos.filter(esAbierto), por_vencer: suyos.filter((a) => !a.estado && a.vence <= 5), cerrados: suyos.filter((a) => !esAbierto(a)), todos: suyos };
+      assert.ok(espera.abiertos.length && espera.cerrados.length && espera.por_vencer.length, 'los datos de la maqueta muestran cada filtro con algo');
+      const cuentas = await nav.evaluar(() => Object.fromEntries([...document.querySelectorAll('#app input[name="filtro-av"]')].map((i) => [i.value, Number(i.closest('label').querySelector('.cuenta').textContent)])));
+      assert.deepEqual(cuentas, Object.fromEntries(Object.entries(espera).map(([v, l]) => [v, l.length])));
+      assert.equal(await nav.evaluar(() => document.querySelector('#app input[name="filtro-av"]:checked').value), 'abiertos', 'al entrar, los abiertos');
+      for (const v of ['por_vencer', 'cerrados']) {
+        await elegir(nav, v);
+        const ids = new Set(espera[v].map((a) => a.id));
+        const vistos = await filas(nav);
+        assert.ok(vistos.length > 0 && vistos.every((id) => ids.has(id)), `${v}: ${vistos}`);
+      }
+    }
+  });
+
+  test('RF-TAL-40: Mis avisos vuelve a su primera página al volver', async () => {
+    for (const nav of cadaUna()) {
+      await abrir(nav, 'negocio', 'mis-avisos');
+      await tocar(nav, '#app label:has(input[name="filtro-av"][value="todos"])');
       await tocar(nav, '#app [data-accion="mas-avisos"]');
       assert.equal((await filas(nav)).length, 5);
       await irEnMaqueta(nav, 'negocio', 'panel');
       await irEnMaqueta(nav, 'negocio', 'mis-avisos');
+      await tocar(nav, '#app label:has(input[name="filtro-av"][value="todos"])');
       assert.equal((await filas(nav)).length, await nav.evaluar(() => window.D.paginaDeAvisos));
     }
   });
 
   test('RF-TAL-40: a 375 px Mis avisos, con su «Ver más avisos», cabe y el botón se toca', async () => {
     await abrir(celular, 'negocio', 'mis-avisos');
+    await tocar(celular, '#app label:has(input[name="filtro-av"][value="todos"])');
     // La tabla se desliza de lado dentro de su caja, como en todo Mis avisos de hoy: se mide la caja, no cada columna.
     const medir = () => celular.evaluar(cabeEnElMarco, '#app h1, #app [data-accion="mas-avisos"], #app .tabla-caja');
     const antes = await medir();
@@ -2017,6 +2040,13 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
     assert.deepEqual([antes.desborda, antes.fuera], [false, []]);
     const boton = await celular.evaluar(() => { const r = document.querySelector('#app [data-accion="mas-avisos"]').getBoundingClientRect(); return { alto: r.height, ancho: r.width }; });
     assert.ok(boton.alto >= 48 && boton.ancho >= 48, JSON.stringify(boton));
+    // EX-29: en el teléfono «Postulantes» se esconde, y lo que dice baja bajo el puesto.
+    const enElPuesto = await celular.evaluar(() => {
+      const fila = document.querySelector('#app tbody tr'), se = (e) => e.getClientRects().length > 0;
+      return { columna: se(fila.querySelector('.cuenta-t')), dice: fila.querySelector('.solo-cel').innerText, total: fila.querySelector('.cuenta-t').textContent };
+    });
+    assert.equal(enElPuesto.columna, false);
+    assert.ok(enElPuesto.dice.startsWith(`${enElPuesto.total} postulante`), enElPuesto.dice);
     await tocar(celular, '#app [data-accion="mas-avisos"]');
     const despues = await medir();
     assert.deepEqual([despues.desborda, despues.fuera], [false, []]);
