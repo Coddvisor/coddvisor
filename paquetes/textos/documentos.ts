@@ -17,7 +17,6 @@ import { IDIOMA } from "./idioma.ts";
 
 export { convertirDocumento } from "./convertir.ts";
 
-
 export const DOCUMENTOS = ["privacidad", "terminos-persona", "terminos-negocio"] as const;
 export type Documento = (typeof DOCUMENTOS)[number];
 
@@ -64,9 +63,7 @@ export function leerDocumentos(carpeta: string = CARPETA_DE_DOCUMENTOS): Documen
   ) as VersionDeDocumento[];
   const enOrden = [...registro].sort(
     (a, b) =>
-      a.documento.localeCompare(b.documento) ||
-      a.pais.localeCompare(b.pais) ||
-      a.numero - b.numero,
+      a.documento.localeCompare(b.documento) || a.pais.localeCompare(b.pais) || a.numero - b.numero,
   );
   let anterior: VersionDeDocumento | undefined;
   const leidos = enOrden.map((v) => {

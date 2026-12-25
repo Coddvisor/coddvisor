@@ -6,7 +6,7 @@ import { convertirDocumento } from "../convertir.ts";
 describe("RF-TAL-34: el convertidor de los documentos legales", () => {
   it("RF-TAL-34: un título, un párrafo, una lista y un <script> escrito como texto", () => {
     const h = convertirDocumento(
-      "# Título\n\nUn párrafo\nen dos renglones.\n\n- Uno\n- Dos\n\n<script>alert(\"x\")</script>\n",
+      '# Título\n\nUn párrafo\nen dos renglones.\n\n- Uno\n- Dos\n\n<script>alert("x")</script>\n',
       2,
     );
     assert.strictEqual(
@@ -16,7 +16,10 @@ describe("RF-TAL-34: el convertidor de los documentos legales", () => {
   });
 
   it("RF-TAL-34: los títulos bajan desde el nivel que se pide", () => {
-    assert.strictEqual(convertirDocumento("# A\n## B\n### C", 3), "<h3>A</h3>\n<h4>B</h4>\n<h5>C</h5>");
+    assert.strictEqual(
+      convertirDocumento("# A\n## B\n### C", 3),
+      "<h3>A</h3>\n<h4>B</h4>\n<h5>C</h5>",
+    );
   });
 
   it("RF-TAL-34: una lista numerada conserva sus números, también partida por un párrafo", () => {
@@ -27,6 +30,9 @@ describe("RF-TAL-34: el convertidor de los documentos legales", () => {
   });
 
   it("RF-TAL-34: el renglón con sangría sigue en su punto de la lista", () => {
-    assert.strictEqual(convertirDocumento("- Uno\n  que sigue.\r\n- Dos", 2), "<ul><li>Uno que sigue.</li><li>Dos</li></ul>");
+    assert.strictEqual(
+      convertirDocumento("- Uno\n  que sigue.\r\n- Dos", 2),
+      "<ul><li>Uno que sigue.</li><li>Dos</li></ul>",
+    );
   });
 });

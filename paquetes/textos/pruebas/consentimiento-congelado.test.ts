@@ -7,9 +7,9 @@
 // fila en la base, y sumar su huella en consentimientos-congelados.ts. Lo mismo pide RF-TAL-34 para la
 // privacidad y los términos.
 import { assert, describe, it } from "vitest";
+import { huellaDelTexto as huella } from "../huella.ts";
 import { todas } from "../publico.ts";
 import { CONSENTIMIENTOS_CONGELADOS as CONGELADAS } from "./consentimientos-congelados.ts";
-import { huellaDelTexto as huella } from "../huella.ts";
 
 const VERSION = /^talento\.consentimiento\.v\d+$/;
 
