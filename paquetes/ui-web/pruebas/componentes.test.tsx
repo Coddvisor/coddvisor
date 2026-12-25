@@ -1188,6 +1188,26 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notMatch(filas, /rounded-pill/);
   });
 
+  it("EX-08, EX-18: la píldora dice su nombre y su número, también en cero, y sin número no deja un hueco", () => {
+    const filtros = html(
+      <Eleccion
+        forma="pildoras"
+        leyenda="Mostrar"
+        name="filtro"
+        opciones={[
+          { valor: "a", texto: "Abiertos", cuenta: "3" },
+          { valor: "b", texto: "Por vencer", cuenta: "0" },
+          { valor: "c", texto: "Otros" },
+        ]}
+      />,
+    );
+    // El número va dentro de la etiqueta del control: quien no la ve oye «Abiertos 3».
+    const etiquetas = [...filtros.matchAll(/<label[^>]*>(.*?)<\/label>/g)].map((m) =>
+      (m[1] ?? "").replace(/<[^>]+>/g, ""),
+    );
+    assert.deepEqual(etiquetas, ["Abiertos 3", "Por vencer 0", "Otros"]);
+  });
+
   it("RF-TAL-08: un grupo de casillas o de opciones va en un fieldset con su leyenda", () => {
     const opciones = [
       { valor: "a", texto: "Cocina" },

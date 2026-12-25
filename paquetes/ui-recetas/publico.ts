@@ -12,6 +12,7 @@ export {
   botonDeGoogle,
   campo,
   cartel,
+  celdaConDetalle,
   cifra,
   codigoQR,
   confirmacion,

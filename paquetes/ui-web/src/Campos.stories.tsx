@@ -109,6 +109,23 @@ export const PildorasDeOpciones: StoryObj<typeof Eleccion> = {
   ),
 };
 
+/** Cada filtro con cuántos hay, también en cero. */
+export const PildorasConSuCuenta: StoryObj<typeof Eleccion> = {
+  render: () => (
+    <Eleccion
+      forma="pildoras"
+      leyenda="Mostrar"
+      name="filtro"
+      elegida="abiertos"
+      opciones={[
+        { valor: "abiertos", texto: "Abiertos", cuenta: "1" },
+        { valor: "por_vencer", texto: "Por vencer", cuenta: "0" },
+        { valor: "todos", texto: "Todos", cuenta: "1,204" },
+      ]}
+    />
+  ),
+};
+
 /** Lo elegido vale en el momento, sin un botón de guardar. */
 export const PildorasQueAvisan: StoryObj<typeof Eleccion> = {
   render: function Historia() {
