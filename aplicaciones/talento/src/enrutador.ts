@@ -5,6 +5,7 @@ import { seAcomodaAlTerminar } from "./desplazamiento.ts";
 import { Cargando, ErrorDeLaPagina, NoExiste } from "./estados.tsx";
 import { abrirNegocio } from "./rutas/abrir-negocio.tsx";
 import { avisos } from "./rutas/avisos.tsx";
+import { cifras } from "./rutas/cifras.tsx";
 import { corregirRuc } from "./rutas/corregir-ruc.tsx";
 import { cuenta } from "./rutas/cuenta.tsx";
 import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
@@ -40,6 +41,7 @@ export const router = createRouter({
     ficha,
     fichaDeAntes,
     equipo,
+    cifras,
     casoDelEquipo,
     perfil,
     misPostulaciones,

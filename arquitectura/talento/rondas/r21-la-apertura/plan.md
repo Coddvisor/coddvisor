@@ -341,6 +341,8 @@ cuando el paso 12 la necesite (fila 35). Lo reparte `destinos.ts` (decisión
     lo dice (hallazgo 3), y la especificación lo pide en «Terminado cuando»;
   - que digan el envío a Brasil y a Estados Unidos, quién recibe los datos, y
     que se puede borrar la dirección del local, con lo que queda;
+  - que el aviso de privacidad nombre los mensajes de «Escríbanos» (RF-TAL-47),
+    sus plazos y el buzón desde el que se responde, con cuánto guarda la copia;
   - que no prometan lo que Talento no hace (correo de avisos, puntaje,
     permisos aparte);
   - que traigan la razón social, el RUC y el domicilio, vacíos el 30-nov

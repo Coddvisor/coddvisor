@@ -163,8 +163,8 @@ solo que el catálogo no deja claves sin uso.)
   solo cifras que ya dio su segundo paso: llega a la primera parte que su rol
   ve y no vuelve a pedir el código (hoy lo pide sin fin, porque `equipo.tsx`
   decide con el 404 de la cola y no con las partes de su rol).
-- [ ] T26 La pantalla de cifras, con el período día, semana o mes. Necesita:
-  T25. Cumple: RF-TAL-24. Hecho cuando: la parte de cifras de T25 pasa.
+- [x] T26 La pantalla de cifras, con el período día, semana o mes. Necesita:
+  T25. Cumple: RF-TAL-24. Hecho cuando: la parte de cifras de T25 pasa. (hecha por FA, 2026-12-23)
 - [ ] T27 La pantalla de negocios y la de quién ve el panel, con lo anotado.
   Necesita: T25. Cumple: RF-TAL-25, RF-TAL-04. Hecho cuando: su parte de
   T25 pasa.

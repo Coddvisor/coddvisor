@@ -104,6 +104,14 @@ module.exports = {
       to: { path: ["(^|/)(pruebas|pruebas-e2e)/", "\\.test\\.[cm]?[jt]sx?$"] },
     },
     {
+      name: "nadie-importa-el-correo-falso",
+      comment:
+        "El correo falso (@coddvisor/correo/pruebas) da por enviado lo que no sale: solo lo importan las pruebas.",
+      severity: "error",
+      from: { pathNot: ["(^|/)(pruebas|pruebas-e2e)/", "\\.test\\.[cm]?[jt]sx?$"] },
+      to: { path: "^paquetes/correo/falso\\.ts$" },
+    },
+    {
       name: "nadie-importa-la-entrada-de-pruebas-de-textos",
       comment:
         "La entrada de pruebas de textos trae a Chile (FR-01): solo la importan pruebas y la pantalla de muestra de la app, que es de pruebas: solo existe en la variante de pruebas, y revisar-tienda frena una versión para las tiendas con ella o con Chile. Ni una aplicación ni otro paquete la usan.",

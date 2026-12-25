@@ -22,6 +22,7 @@ import {
   IconoEntrar,
   IconoEnviar,
   IconoLibro,
+  IconoLista,
   IconoMaletin,
   IconoMas,
   IconoSalir,
@@ -58,6 +59,7 @@ const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   mis_postulaciones: <IconoEnviar />,
   mis_avisos: <IconoMaletin />,
   su_equipo: <IconoUsuarios />,
+  cifras: <IconoLista />,
   revision: <IconoMaletin />,
 };
 
@@ -113,6 +115,7 @@ async function leerQuienMira(): Promise<DelMarco> {
         publica: permisosLeidos ? puede(permisosLeidos, PUBLICAR_AVISOS) : false,
         // Un servidor de antes no manda la lista: se queda sin el menú del equipo.
         revisaAvisos: c.datos.partesDelEquipo?.includes("cola") === true,
+        veCifras: c.datos.partesDelEquipo?.includes("cifras") === true,
       },
     };
   } catch {

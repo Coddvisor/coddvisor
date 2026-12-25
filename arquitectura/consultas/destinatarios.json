@@ -38,7 +38,7 @@
       "empresa": "Zoho",
       "encargado": true,
       "para": "Lleva el buzón del equipo, equipo@coddvisor.com.",
-      "que_recibe": "Los correos que una persona o un negocio le escribe al equipo, con lo que cuenten en ellos, también los pedidos sobre sus datos.",
+      "que_recibe": "Los correos que una persona o un negocio le escribe al equipo, con lo que cuenten en ellos, también los pedidos sobre sus datos. Y las respuestas del equipo a los mensajes de «Escríbanos», con el correo de la persona.",
       "pais": "Por confirmar (el registro mx.zoho.com suele ser su centro de Estados Unidos)",
       "desde": "Antes de Talento: el buzón es del equipo; R21 lo anota"
     }

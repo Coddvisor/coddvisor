@@ -305,7 +305,7 @@ describe("la memoria de Turbo", () => {
     assert.deepStrictEqual(
       sinHuella,
       [],
-      "Lo que responde git (por ejemplo, el candado de origin/main) no está en ningún archivo del paquete. Póngalo en una variable de «env» de su tarea en turbo.json y llénela en cimientos.yml.",
+      "Lo que responde git no está en ningún archivo del paquete. Póngalo en una variable de «env» de su tarea en turbo.json y llénela en cimientos.yml. Si depende de la historia (qué cambió la rama), va en una prueba de herramientas/, que corre siempre.",
     );
   });
 
