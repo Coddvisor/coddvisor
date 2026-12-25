@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
 import { huellaDelTexto } from "./huella.ts";
 import { IDIOMA } from "./idioma.ts";
 
+export { convertirDocumento } from "./convertir.ts";
+
 
 export const DOCUMENTOS = ["privacidad", "terminos-persona", "terminos-negocio"] as const;
 export type Documento = (typeof DOCUMENTOS)[number];
