@@ -511,12 +511,21 @@ vale el segundo paso, cuántos códigos equivocados aguanta y cuántos minutos s
 bloquea son datos de `identidad.regla` (para el equipo, los de su fila). Lo de
 arriba (aal2, CV224) es del sistema de `sistema/`.
 
+**Una app de códigos recién anotada espera antes de dar accesos** (RF-NEG-15,
+24-dic-2026, solo en la base pública). El código no alcanza: la app tiene que valer
+ya. Sin una que sirva, CV360; con una que espera, CV361. Cuántas horas espera es un
+dato de `identidad.regla`. Toda función que da acceso figura en la lista cerrada
+`PUERTAS_QUE_DAN_ACCESO` del verificador; una que lo dé sin estar en ella, o sin mirar
+la app, hace fallar la revisión. Cómo funciona: `../modulos/identidad.md`, «La app de
+códigos espera antes de dar accesos».
+
 **Lo que falta en el monorepo nuevo.** La fase 2, que en `sistema/` va antes de
-cualquier ruta que invite, no se cumplió al sumar estas rutas: anotar la primera app
-pide solo una sesión abierta, y no está construido cómo quitar una app que ya vale. Lo
-cerrará RF-NEG-15 si se aprueba y se construye
-(`../funciones/2026-12-23-estrenar-el-segundo-paso/`). Deja fuera, a propósito, los
-códigos de respaldo. (Nota del 23-dic-2026.)
+cualquier ruta que invite, no se cumplió al sumar estas rutas. La espera ya frena a quien
+anota su propio celular con una sesión ajena, pero preparar la primera app todavía pide
+solo una sesión abierta, ninguna pantalla ofrece aún «No fui yo» y no está construido
+cómo quitar una app que ya vale. Lo cierran las solicitudes 2 a 6 de
+`../funciones/2026-12-23-estrenar-el-segundo-paso/`. Deja fuera, a propósito, los
+códigos de respaldo. (Nota del 23-dic-2026, puesta al día el 24.)
 
 ## Las puertas de la comunidad
 
@@ -1825,6 +1834,17 @@ fronteras (RF-TAL-10) no deja que una tabla de `control` apunte a una de
 `identidad`. La aplicación no lee nada de ella: solo las puertas. Su porqué está
 en `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
 aprobación de un administrador.
+
+Con la espera de la app de códigos (RF-NEG-15, 24-dic-2026) entra a la lista de
+control `control.prueba_de_quien_es`: cada vez que una persona vuelve a probar quién es
+para anotar su app de códigos o pedir ayuda con ella, con solo identificadores y fechas.
+Es del plano de control porque es de la cuenta y no de ningún negocio, y porque apunta a
+`control.cuenta`, `control.sesion` y `control.segundo_paso`. La aplicación no lee nada de
+ella: solo las puertas. Lleva sellos sin quién, igual que desde ahora
+`control.segundo_paso` (excepción a BD-09): la persona ya está en `cuenta_id`, la única
+columna que habrá que vaciar pasados los años. Vaciarla llega con la solicitud 7 (T62). Vive solo en la base pública. Su porqué está en
+`../funciones/2026-12-23-estrenar-el-segundo-paso/plan.md`. Pendiente de la aprobación de
+un administrador.
 
 Con el pedido de acceso entre sistemas (T4 a T6, 11-dic-2026) entran a la lista de
 control `control.pedido_de_acceso` (cada pedido y su ciclo de vida),

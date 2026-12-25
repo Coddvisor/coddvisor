@@ -212,8 +212,8 @@
           </div>
         </div>
         <aside class="det-cap__der">
-          <section class="det__opciones" aria-labelledby="op-t"><h2 id="op-t">Opciones de pago</h2><p class="chico medio">${opcionesDe(a).length > D.opcionesALaVista ? `Son ${opcionesDe(a).length} opciones. ` : ''}${opcionesDe(a).length > 1 ? 'Usted elige la opción al postular.' : 'Esto es lo que paga el puesto.'}</p>
-            <div class="det__ops"${opcionesDe(a).length > D.opcionesALaVista ? ' tabindex="0" role="group" aria-label="Todas las opciones de pago"' : ''}>${opsDe(opcionesDe(a))}</div></section>
+          <section class="det__opciones" aria-labelledby="op-t"><h2 id="op-t">Opciones de sueldo</h2><p class="chico medio">${opcionesDe(a).length > D.opcionesALaVista ? `Son ${opcionesDe(a).length} opciones. ` : ''}${opcionesDe(a).length > 1 ? 'Usted elige la opción al postular.' : 'Esto es lo que paga el puesto.'}</p>
+            <div class="det__ops"${opcionesDe(a).length > D.opcionesALaVista ? ' tabindex="0" role="group" aria-label="Todas las opciones de sueldo"' : ''}>${opsDe(opcionesDe(a))}</div></section>
           <div class="pie-det">${accion}</div>
           ${notas}
         </aside>
@@ -276,8 +276,8 @@
         <p class="bajada">Hay ${nuevosCerca} avisos nuevos cerca de ${esc(E.persona.distrito)} desde el ${C.fecha(-3)}. Postular no le cuesta nada.</p>${cifrasV}${aSuCuenta}</div>
         ${C.tarjetaFlotante(persona)}</div>`
       : `<div class="portada-pasos"><div class="portada-v__texto"><h1>Encuentre gente para su negocio.</h1>
-          ${E.rol === 'negocio' ? `<p class="bajada">Su negocio ya está registrado. Publique sus avisos de trabajo desde «Mis avisos».</p>${aSuCuenta}`
-      : '<p class="bajada">Si tiene un negocio, entre y regístrelo para publicar avisos de trabajo.</p><div><a class="btn btn-1" href="#entrar-negocio">Entrar o crear su cuenta</a></div>'}</div>
+          ${E.rol === 'negocio' ? `<p class="bajada">Si tiene un negocio, publique aquí sus avisos de trabajo.</p>${aSuCuenta}`
+      : '<p class="bajada">Si tiene un negocio, publique aquí sus avisos de trabajo.</p><div><a class="btn btn-1" href="#entrar-negocio">Entrar o crear su cuenta</a></div>'}</div>
         <ol class="pasos-cap">${pasos.map(([t, d], i) => `<li><span aria-hidden="true">${i + 1}</span><p><b>${t}</b><br>${d}</p></li>`).join('')}</ol></div>`;
     return {
       titulo: 'Avisos', corto: 'Avisos', angosta: true,
@@ -1076,7 +1076,7 @@
       decidir: ['R31 deja fuera de esta pantalla el texto libre, «Toda Lima», «Cerca de mi casa», los atajos, «Más filtros» y «Ordenar por», que antes dibujaba la maqueta: no se aprueba lo que no se hará. ¿Se aprueba así, o alguno se deja marcado como futuro?', '¿El título y el resultado llevan «Distrito, Provincia» (Comas, Lima), como todo Talento, o solo el distrito (Comas), como pone la especificación de ejemplo?', '¿Los avisos de negocios sin RUC verificado salen al mismo nivel?'],
     },
     aviso: {
-      mejora: ['Las opciones de pago van a un lado, con el botón «Postular» junto a ellas.', 'La experiencia y lo que hará se leen primero; el resto del aviso sigue debajo.', 'En el celular, «Postular» queda a la vista mientras se lee.'],
+      mejora: ['Las opciones de sueldo van a un lado, con el botón «Postular» junto a ellas.', 'La experiencia y lo que hará se leen primero; el resto del aviso sigue debajo.', 'En el celular, «Postular» queda a la vista mientras se lee.'],
       nuevo: ['El negocio de una persona con RUC no dice su nombre: dice «Negocio de una persona con RUC».', 'Al postular, ninguna opción viene elegida, y la persona acepta lo que el negocio verá.', '«Guardar», «Compartir» y «Reportar este aviso», juntos y discretos: el único botón en ámbar es «Postular».', '«Reportar este aviso» pide un motivo de una lista cerrada, también sin cuenta. No hay dónde escribir y el negocio no sabe quién reportó.', '«Lo que hará»: las tareas del día, una por línea, con el horario y el distrito.', '«Lo que se lleva a casa»: el sueldo, el pago por hora y los beneficios.', '«Qué le piden»: lo indispensable, lo que suma y lo que se enseña allí. Puede postular siempre.', 'La zona de la sede en un mapa: el círculo, nunca la dirección exacta.', 'RF-TAL-04 (R29): debajo del nombre, «Razón social en la SUNAT» si el RUC es de una empresa. Con RUC de persona natural (Ferretería El Tornillo Feliz) no sale nada.'],
       decidir: ['¿El descuento de pensión muestra ONP y AFP, o solo ONP como referencia?', 'Las fotos del local: ¿las sube el negocio o se toman en la verificación?'],
     },

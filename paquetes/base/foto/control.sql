@@ -962,10 +962,10 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.pedido_de_acceso FOR EACH S
 -- permisos de coddvisor_puertas_identidad sobre acceso_id: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre decidio_en: UPDATE
--- permisos de coddvisor_puertas_identidad sobre decidio_por: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre decidio_en: SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad sobre decidio_por: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre pedido_por: INSERT
+-- permisos de coddvisor_puertas_identidad sobre pedido_por: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre persona_respondio_en: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rechazado_en: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rol_dado: SELECT, UPDATE
@@ -1042,6 +1042,47 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.proveedor_cuenta FOR EACH ROW
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.proveedor_cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
+
+-- tabla control.prueba_de_quien_es (clase control; seguridad por fila: no): Cada vez que una persona volvió a probar quién es para anotar su app de códigos o pedir ayuda con ella (RF-NEG-15): la sesión nueva que nació, la que se cerró, y si ya se usó. Vale unos minutos y una sola vez.
+create table control.prueba_de_quien_es (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid not null,  -- La cuenta que probó quién es.
+  sesion_id uuid not null,  -- La sesión que nació al probarlo. Solo desde ella se usa la prueba: quien copió la de antes no la gasta.
+  sesion_de_antes_id uuid not null,  -- La sesión que tenía, que se cerró en la misma operación.
+  motivo text not null,  -- Para qué: preparar_app o pedir_ayuda. Una no sirve para lo otro.
+  vence_en timestamp with time zone not null,  -- Hasta cuándo se puede usar, y hasta cuándo la app que se preparó con ella puede dar su primer código.
+  gastada_en timestamp with time zone,  -- Cuándo se usó. Vacío si todavía no.
+  app_id uuid,  -- La app que se preparó con ella.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo probó quién es. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: la persona ya está en cuenta_id. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla prueba_de_quien_es_app_al_gastarla: CHECK (((app_id IS NULL) OR ((gastada_en IS NOT NULL) AND (motivo = 'preparar_app'::text))))
+-- regla prueba_de_quien_es_app_fkey: FOREIGN KEY (app_id) REFERENCES control.segundo_paso(id) ON DELETE RESTRICT
+-- regla prueba_de_quien_es_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla prueba_de_quien_es_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla prueba_de_quien_es_gastada_en_una_app: CHECK (((motivo <> 'preparar_app'::text) OR ((gastada_en IS NULL) = (app_id IS NULL))))
+-- regla prueba_de_quien_es_motivo_valido: CHECK ((motivo = ANY (ARRAY['preparar_app'::text, 'pedir_ayuda'::text])))
+-- regla prueba_de_quien_es_otra_sesion: CHECK ((sesion_id <> sesion_de_antes_id))
+-- regla prueba_de_quien_es_pkey: PRIMARY KEY (id)
+-- regla prueba_de_quien_es_sesion_de_antes_fkey: FOREIGN KEY (sesion_de_antes_id) REFERENCES control.sesion(id) ON DELETE RESTRICT
+-- regla prueba_de_quien_es_sesion_fkey: FOREIGN KEY (sesion_id) REFERENCES control.sesion(id) ON DELETE RESTRICT
+-- regla prueba_de_quien_es_una_por_sesion: UNIQUE (sesion_id)
+CREATE INDEX prueba_de_quien_es_app ON control.prueba_de_quien_es USING btree (app_id);
+CREATE INDEX prueba_de_quien_es_cuenta ON control.prueba_de_quien_es USING btree (cuenta_id);
+CREATE UNIQUE INDEX prueba_de_quien_es_pkey ON control.prueba_de_quien_es USING btree (id);
+CREATE INDEX prueba_de_quien_es_sesion_de_antes ON control.prueba_de_quien_es USING btree (sesion_de_antes_id);
+CREATE UNIQUE INDEX prueba_de_quien_es_una_por_sesion ON control.prueba_de_quien_es USING btree (sesion_id);
+CREATE TRIGGER cuidar_la_prueba BEFORE UPDATE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION identidad.cuidar_la_prueba();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION identidad.sellar_la_app();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.prueba_de_quien_es FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre app_id: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre gastada_en: UPDATE
 
 -- tabla control.reporte_contado_de_cuenta (clase control; seguridad por fila: no): Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia), y su op_id para no contarlo otra vez si se repite. Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.
 create table control.reporte_contado_de_cuenta (
@@ -1226,34 +1267,46 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.secreto_del_portero FOR EACH 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.secreto_del_portero FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_nucleo: SELECT
 
--- tabla control.segundo_paso (clase control; seguridad por fila: no): La app de códigos de cada cuenta que la anotó: la pide el panel del equipo de Coddvisor, salvo las partes que se abren solo con la entrada, y lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos.
+-- tabla control.segundo_paso (clase control; seguridad por fila: no): La app de códigos de cada cuenta que la anotó: obligatoria para el equipo de Coddvisor, y para lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). Una recién anotada espera antes de dar accesos (RF-NEG-15). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos. Una quitada pierde su secreto y no vuelve.
 create table control.segundo_paso (
   id uuid not null,  -- UUIDv7.
-  cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
-  secreto_cifrado text not null (estadísticas 0),  -- [sensible] El secreto de la app de códigos, cifrado con la llave del servidor (AES-256-GCM). Nunca en claro.
+  cuenta_id uuid not null,  -- La cuenta de la app: del equipo de Coddvisor o de quien da accesos en un negocio.
+  secreto_cifrado text (estadísticas 0),  -- [sensible] El secreto de la app de códigos, cifrado con la llave del servidor (AES-256-GCM). Nunca en claro. Vacío solo en una app quitada.
   situacion text not null default 'pendiente'::text,  -- pendiente (se anotó y falta confirmarlo con un código) o activo.
   ultimo_paso bigint not null default 0,  -- El último paso de 30 segundos que se usó: un código no sirve dos veces.
   intentos_fallidos smallint not null default 0,  -- Códigos equivocados seguidos desde el último bueno o el último bloqueo.
   bloqueado_hasta timestamp with time zone,  -- Hasta cuándo no se acepta ningún código, ni el bueno. Vacío si no está bloqueada.
   creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
-  creado_por uuid,  -- Quién lo anotó. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: la dueña de la app ya está en cuenta_id. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
-  actualizado_por uuid,  -- Quién lo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: por dónde se quitó lo dice quitada_como. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  confirmada_en timestamp with time zone,  -- Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes de que existiera la espera, cuándo se anotó.
+  vale_desde timestamp with time zone,  -- Desde cuándo sirve para dar accesos. Se fija una sola vez, con las horas de espera de ese día. Vacío si la cuenta todavía no los da: se fija cuando pueda darlos.
+  aviso_hasta timestamp with time zone,  -- Hasta cuándo se le avisa a la persona que se preparó esta app. Solo se alarga. Vacío en una app de antes: su aviso empieza la primera vez que la persona entra.
+  quitada_en timestamp with time zone,  -- Cuándo se quitó. Vacío mientras está viva.
+  quitada_como text  -- Por dónde se quitó: no_fui_yo o cambio_de_celular (la persona, durante la espera), no_fue_la_persona (otra persona del equipo dijo que no era suya), caso (el equipo resolvió su caso), administrador (el flujo del repositorio) o sin_primer_codigo (se descartó antes de confirmarse).
 );
 -- regla segundo_paso_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla segundo_paso_confirmada_con_su_dia: CHECK (((situacion = 'activo'::text) = (confirmada_en IS NOT NULL)))
 -- regla segundo_paso_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla segundo_paso_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla segundo_paso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla segundo_paso_intentos_validos: CHECK ((intentos_fallidos >= 0))
 -- regla segundo_paso_pkey: PRIMARY KEY (id)
+-- regla segundo_paso_quitada_como_valida: CHECK ((quitada_como = ANY (ARRAY['no_fui_yo'::text, 'cambio_de_celular'::text, 'no_fue_la_persona'::text, 'caso'::text, 'administrador'::text, 'sin_primer_codigo'::text])))
+-- regla segundo_paso_quitada_entera: CHECK ((((quitada_en IS NULL) = (estado = 'activo'::text)) AND ((quitada_en IS NULL) = (quitada_como IS NULL)) AND ((quitada_en IS NULL) = (secreto_cifrado IS NOT NULL))))
 -- regla segundo_paso_secreto_presente: CHECK ((btrim(secreto_cifrado) <> ''::text))
 -- regla segundo_paso_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'activo'::text])))
 -- regla segundo_paso_ultimo_paso_valido: CHECK ((ultimo_paso >= 0))
+-- regla segundo_paso_vale_despues_de_confirmada: CHECK (((vale_desde IS NULL) OR ((confirmada_en IS NOT NULL) AND (vale_desde >= confirmada_en))))
+CREATE INDEX segundo_paso_de_la_cuenta ON control.segundo_paso USING btree (cuenta_id, quitada_en);
 CREATE UNIQUE INDEX segundo_paso_pkey ON control.segundo_paso USING btree (id);
+CREATE INDEX segundo_paso_quitada ON control.segundo_paso USING btree (quitada_en) WHERE (quitada_en IS NOT NULL);
 CREATE UNIQUE INDEX segundo_paso_uno_por_cuenta ON control.segundo_paso USING btree (cuenta_id) WHERE (estado = 'activo'::text);
-CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER cuidar_la_app BEFORE UPDATE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION identidad.cuidar_la_app();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION identidad.sellar_la_app();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.segundo_paso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE

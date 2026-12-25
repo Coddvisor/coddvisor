@@ -3,6 +3,7 @@
 // plan, suma un local e invita; la persona invitada entra con Google (el alta
 // la da la invitación) y acepta. Todo por las rutas del servidor; lo único que
 // va directo a la base es el plan, que lo pone quien cobra.
+import { appQueVale } from "@coddvisor/base/pruebas";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { expect } from "vitest";
 import { Navegador, perfil } from "./apoyo.ts";
@@ -10,18 +11,33 @@ import type { Escenario, Negocio, Persona } from "./postulaciones-apoyo.ts";
 
 const yaConPaso = new WeakSet<Navegador>();
 
-/** Anota la app de códigos de la persona y da su segundo paso en esta sesión. */
-export async function darSegundoPaso(n: Navegador): Promise<void> {
-  if (yaConPaso.has(n)) return;
+/**
+ * Anota la app de códigos de la persona y da su segundo paso en esta sesión.
+ * La app queda en espera: todavía no da accesos (RF-NEG-15). Devuelve el código que dio.
+ */
+export async function anotarApp(n: Navegador): Promise<string> {
   const anotada = await n.pedir("/api/cuenta/segundo-paso/app", { method: "POST" });
   expect(anotada.status, await anotada.clone().text()).toBe(201);
   const { direccion } = (await anotada.json()) as { direccion: string };
   const secreto = deBase32(new URL(direccion).searchParams.get("secret") ?? "");
+  const codigo = codigoDelPaso(secreto, pasoDe(Date.now()));
   const r = await n.pedir("/api/cuenta/segundo-paso", {
     method: "POST",
-    body: JSON.stringify({ codigo: codigoDelPaso(secreto, pasoDe(Date.now())) }),
+    body: JSON.stringify({ codigo }),
   });
   expect(r.status, await r.clone().text()).toBe(204);
+  return codigo;
+}
+
+/**
+ * La persona tiene su app de códigos desde hace semanas, ya vale para dar
+ * accesos, y dio su segundo paso en esta sesión.
+ */
+export async function darSegundoPaso(e: Pick<Escenario, "dueno">, n: Navegador): Promise<void> {
+  if (yaConPaso.has(n)) return;
+  await anotarApp(n);
+  const yo = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
+  await e.dueno(appQueVale(yo.id));
   yaConPaso.add(n);
 }
 
@@ -76,7 +92,7 @@ export async function invitada(
   rol: string,
   localId: string | null,
 ): Promise<Negocio & { membresiaId: string }> {
-  await darSegundoPaso(g.n);
+  await darSegundoPaso(e, g.n);
   const p = perfil();
   const r = await invitar(g, p.email, rol, localId);
   expect(r.status, await r.clone().text()).toBe(201);

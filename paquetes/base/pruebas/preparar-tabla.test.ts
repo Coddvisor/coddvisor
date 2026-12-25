@@ -68,6 +68,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "control.pedido_de_acceso",
       "control.postulacion_vista",
       "control.proveedor_cuenta",
+      "control.prueba_de_quien_es",
       "control.reporte_contado_de_cuenta",
       "control.reporte_de_aviso",
       "control.reportes_del_dia",

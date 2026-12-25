@@ -9,6 +9,7 @@
 // al lado o en su página.
 import { listaYDetalle } from "@coddvisor/ui-recetas";
 import { type ReactNode, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { Parrafo } from "./Texto.tsx";
 import { Vacio } from "./Vacio.tsx";
 
 export interface ElementoDeLaLista {
@@ -35,6 +36,10 @@ export interface PropsDeListaYDetalle {
   readonly claveDelDetalle?: string | undefined;
   /** El detalle son varias piezas sueltas y no lleva barra al pie: van separadas y con aire abajo. */
   readonly detalleEnPiezas?: boolean;
+  /**
+   * Sin nada elegido, la lista toma todo el ancho, como una tabla, y qué hacer va en una línea debajo.
+   */
+  readonly listaAncha?: boolean;
   /** Lo que dice el lado del detalle mientras no hay nada elegido. */
   readonly sinElegir: string;
   /** Un ícono del catálogo para el lado sin elegir; decorativo. */
@@ -53,8 +58,13 @@ export function ListaYDetalle({
   detalleEnPiezas,
   sinElegir,
   iconoSinElegir,
+  listaAncha = false,
 }: PropsDeListaYDetalle) {
-  const s = listaYDetalle({ elegido: detalle !== null, enPiezas: detalleEnPiezas });
+  const s = listaYDetalle({
+    elegido: detalle !== null,
+    enPiezas: detalleEnPiezas,
+    anchaSinElegir: listaAncha,
+  });
   const lado = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (claveDelDetalle !== undefined && lado.current) lado.current.scrollTop = 0;
@@ -76,7 +86,12 @@ export function ListaYDetalle({
         {pie}
       </div>
       <aside ref={lado} className={s.detalle()} aria-label={nombreDelDetalle}>
-        {detalle ?? <Vacio titulo={sinElegir} icono={iconoSinElegir} />}
+        {detalle ??
+          (listaAncha ? (
+            <Parrafo tono="suave">{sinElegir}</Parrafo>
+          ) : (
+            <Vacio titulo={sinElegir} icono={iconoSinElegir} />
+          ))}
       </aside>
     </div>
   );

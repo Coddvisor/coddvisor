@@ -2,6 +2,7 @@
 // de ensayo, con quien lo pide y a quién se lo pide, creado como quien migra.
 import type { PGlite } from "@electric-sql/pglite";
 import { cuentaDePrueba } from "./apoyo.ts";
+import { conAppQueVale } from "./talento.ts";
 
 export interface PedidoDePrueba {
   readonly id: string;
@@ -30,6 +31,8 @@ export async function pedidoDePrueba(
 ): Promise<PedidoDePrueba> {
   const cuenta = opciones.cuenta ?? (await cuentaDePrueba(db));
   const pidio = opciones.pidio ?? (await cuentaDePrueba(db));
+  // Quien pide, que aquí también decide, tiene una app de códigos que vale (RF-NEG-15).
+  await conAppQueVale(db, pidio);
   const destino = opciones.destino ?? "talento";
   const rol = opciones.rol ?? "revisor";
   const situacion = opciones.situacion ?? "pendiente_destino";

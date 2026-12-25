@@ -587,6 +587,13 @@ export const barraDeAccion = tv({
         raiz: "bg-background -mx-4 px-4 tablet:-mx-6 tablet:px-6 wide:-mx-8 wide:px-8",
       },
       panel: { raiz: "bg-card -mx-6 px-6" },
+      // Dentro de una tarjeta que ya va a la vista: no queda fija ni tapa lo que sigue.
+      tarjeta: { raiz: "static min-h-0 border-t-0 py-0" },
+      // Dentro del lado de DosColumnas: en la computadora va con él; en el teléfono, al final de la página y
+      // fija abajo mientras se lee.
+      lado: {
+        raiz: "bg-background max-desktop:order-last -mx-4 px-4 tablet:-mx-6 tablet:px-6 desktop:mx-0 desktop:px-0 desktop:border-t-0",
+      },
       // Junto a otra columna (un formulario con su vista al lado) no corre hacia los lados: la pisaría.
       columna: { raiz: "bg-background" },
     },
@@ -741,9 +748,9 @@ export const pastilla = tv({
 export type PropsDePastilla = VariantProps<typeof pastilla>;
 
 /**
- * Una tarjeta con su cifra (EX-08, EX-21): una cifra primero y grande, con su unidad al lado; el título, que
- * es el enlace de la tarjeta entera; sus datos en una línea apagada; y, si la cosa trae varias partes, las
- * primeras en una lista corta y cuántas más hay. Toda la tarjeta se toca: el enlace del título la cubre con
+ * Una tarjeta con sus cifras (EX-08, EX-21): el título, que es el enlace de la tarjeta entera; sus datos en
+ * una línea apagada; cada opción con su cifra grande y su unidad al lado, las primeras y cuántas más hay; y
+ * al pie, lo que la acompaña y lo que se hace al tocarla. Toda la tarjeta se toca: el enlace del título la cubre con
  * su ::after, y el anillo del foco rodea la tarjeta. La elegida (la que se ve al lado de una lista) lleva el
  * borde del enlace, hacia adentro: no es una sombra en reposo (EX-17).
  */
@@ -756,17 +763,17 @@ export const tarjetaDeCifra = tv({
       "hover:border-border-strong hover:duration-(--duration-hover-in)",
       "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
     ],
-    cifra: "flex flex-wrap items-baseline gap-x-2 min-w-0",
-    numero: "font-sans text-card-title-wide font-bold tabular-nums text-foreground wrap-anywhere",
-    unidad: "text-small text-muted-foreground",
-    titulo: "m-0 min-w-0 text-body leading-body font-medium text-foreground wrap-anywhere",
+    titulo: "m-0 min-w-0 text-card-title-wide font-medium text-foreground wrap-anywhere",
     enlace: [
       "flex items-center min-h-control text-foreground no-underline hover:underline underline-offset-4",
       "after:absolute after:inset-0 after:rounded-card focus-visible:outline-none",
     ],
     datos: "flex flex-wrap gap-x-3 gap-y-1 m-0 text-small text-muted-foreground wrap-anywhere",
-    lista: "flex flex-col gap-1 m-0 mt-2 ps-6 list-disc text-small text-foreground wrap-anywhere",
-    resto: "m-0 text-small text-muted-foreground",
+    resto: "m-0 pt-2 border-t border-border text-small font-medium text-foreground",
+    // Al pie, aunque la tarjeta de al lado sea más alta.
+    pie: "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-auto pt-3 border-t border-border text-small text-muted-foreground",
+    accion:
+      "inline-flex items-center gap-1 ms-auto text-body font-medium text-link [&>svg]:size-icon-sm",
   },
   variants: {
     // Una muestra no se toca: no responde al puntero.
@@ -786,30 +793,42 @@ export type PropsDeTarjetaDeCifra = VariantProps<typeof tarjetaDeCifra>;
  * vista al bajar por la lista y se lee por su cuenta. Nada va elegido de entrada: el lado del detalle dice
  * qué hacer. En el teléfono no hay lado: va la lista o, si hay algo elegido, solo el detalle.
  */
+// Las dos columnas y la caja del lado. Van aparte porque aquí no se mezclan clases que se pisan: sin nada
+// elegido, la lista ancha no las lleva.
+const AL_LADO = {
+  raiz: [
+    "desktop:grid-cols-[minmax(0,var(--size-master-narrow))_minmax(0,1fr)]",
+    "wide:grid-cols-[minmax(0,var(--size-master))_minmax(0,1fr)]",
+  ],
+  detalle: [
+    "desktop:sticky desktop:top-0 desktop:max-h-dvh desktop:overflow-y-auto",
+    "desktop:rounded-card desktop:border desktop:border-border desktop:bg-card desktop:px-6 desktop:pt-6",
+  ],
+};
+
 export const listaYDetalle = tv({
   slots: {
-    raiz: [
-      "grid grid-cols-1 items-start gap-4",
-      "desktop:grid-cols-[minmax(0,var(--size-master-narrow))_minmax(0,1fr)] desktop:gap-6",
-      "wide:grid-cols-[minmax(0,var(--size-master))_minmax(0,1fr)]",
-    ],
+    raiz: "grid grid-cols-1 items-start gap-4 desktop:gap-6",
     lista: "flex flex-col gap-3 min-w-0",
     elementos: "flex flex-col gap-3 m-0 p-0 list-none",
-    detalle: [
-      "min-w-0 flex flex-col",
-      "desktop:sticky desktop:top-0 desktop:max-h-dvh desktop:overflow-y-auto",
-      "desktop:rounded-card desktop:border desktop:border-border desktop:bg-card desktop:px-6 desktop:pt-6",
-    ],
+    detalle: "min-w-0 flex flex-col",
   },
   variants: {
     elegido: {
       true: { lista: "max-desktop:hidden" },
-      false: { detalle: "max-desktop:hidden desktop:pb-6" },
+      false: { detalle: "max-desktop:hidden" },
     },
+    // Sin nada elegido, la lista toma todo el ancho (una tabla) y el lado solo dice qué hacer, debajo.
+    anchaSinElegir: { true: {}, false: {} },
     // El detalle hecho de varias piezas, sin barra al pie: van separadas y con aire abajo.
     enPiezas: { true: { detalle: "gap-4 desktop:pb-6" } },
   },
-  defaultVariants: { elegido: false },
+  compoundVariants: [
+    { anchaSinElegir: false, class: AL_LADO },
+    { anchaSinElegir: true, elegido: true, class: AL_LADO },
+    { anchaSinElegir: false, elegido: false, class: { detalle: "desktop:pb-6" } },
+  ],
+  defaultVariants: { elegido: false, anchaSinElegir: false },
 });
 
 /**
@@ -980,8 +999,15 @@ export const dosColumnas = tv({
     },
     // El lado solo acompaña en la computadora: en el teléfono se guarda para cuando toca.
     ladoSoloEnComputadora: { true: { lado: "max-desktop:hidden" }, false: {} },
+    // El lado trae la barra de la acción: en el teléfono no hace caja, y la barra se queda abajo de la página.
+    conBarra: { true: { lado: "max-desktop:contents" }, false: {} },
   },
-  defaultVariants: { espacio: "medio", conArriba: false, ladoSoloEnComputadora: false },
+  defaultVariants: {
+    espacio: "medio",
+    conArriba: false,
+    ladoSoloEnComputadora: false,
+    conBarra: false,
+  },
 });
 
 /**
@@ -1428,6 +1454,7 @@ export const encabezado = tv({
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
     bajada: "m-0 text-pretty wrap-anywhere",
+    bajadaAparte: "block",
     // Lo que explica la portada alta, tras una línea. En el teléfono no va: la página empieza antes.
     lado: "max-desktop:hidden shrink-0 w-aside border-l border-border-strong ps-8",
   },
@@ -1537,19 +1564,28 @@ export const tabla = tv({
   slots: {
     caja: ["overflow-x-auto rounded-card border border-border bg-card", FOCO],
     tabla: "w-full border-collapse text-left text-body",
+    cabecera: "",
+    cuerpo: "",
     titulo: "py-3 text-label font-medium text-muted-foreground border-b border-border align-bottom",
     fila: "border-b border-border last:border-b-0",
-    celda: "py-3 align-middle font-normal",
+    celda: "py-3 align-middle",
     nota: "px-3 pb-3",
     oculto: "sr-only",
+    // El enlace de una fila que se toca entera: su ::after la cubre (la fila es su referencia).
+    // Mide lo que un control (EX-18) y el anillo del foco rodea la fila entera.
+    enlace: [
+      "flex min-h-control items-center text-foreground no-underline wrap-anywhere",
+      "after:absolute after:inset-0 focus-visible:outline-none",
+    ],
+    detalle: "block text-small font-regular text-muted-foreground",
   },
   variants: {
     primera: {
       true: {
         titulo: "sticky left-0 z-1 bg-card",
-        celda: "sticky left-0 z-1 bg-card w-full min-w-table-first wrap-anywhere",
+        celda: "w-full min-w-table-first wrap-anywhere",
       },
-      false: { celda: "tablet:whitespace-nowrap" },
+      false: {},
     },
     secundaria: {
       true: { titulo: "hidden tablet:table-cell", celda: "hidden tablet:table-cell" },
@@ -1559,6 +1595,90 @@ export const tabla = tv({
       true: { titulo: "w-px px-1", celda: "w-px px-1 text-right" },
       false: { titulo: "px-3", celda: "px-3" },
     },
+    // Con la caja angosta (más angosta que una tableta), cada fila es un bloque con sus celdas una debajo de otra y sin
+    // los títulos de las columnas (EX-29). Manda el ancho de la caja, no el de la pantalla. En el teléfono
+    // va de borde a borde.
+    enAngosto: {
+      filas: {
+        caja: "@container max-tablet:-mx-4 max-tablet:rounded-none max-tablet:border-x-0",
+        tabla: "@max-[theme(--breakpoint-tablet)]:block",
+        cabecera: "@max-[theme(--breakpoint-tablet)]:hidden",
+        cuerpo: "@max-[theme(--breakpoint-tablet)]:block",
+        fila: "relative @max-[theme(--breakpoint-tablet)]:flex @max-[theme(--breakpoint-tablet)]:flex-col @max-[theme(--breakpoint-tablet)]:gap-1 @max-[theme(--breakpoint-tablet)]:px-4 @max-[theme(--breakpoint-tablet)]:py-3 has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:-outline-offset-(--focus-ring-width) has-[a:focus-visible]:outline-ring has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)]",
+        celda:
+          "@max-[theme(--breakpoint-tablet)]:block @max-[theme(--breakpoint-tablet)]:w-auto @max-[theme(--breakpoint-tablet)]:min-w-0 @max-[theme(--breakpoint-tablet)]:p-0",
+        nota: "@max-[theme(--breakpoint-tablet)]:block",
+      },
+      deslizar: {},
+    },
   },
-  defaultVariants: { accion: false },
+  // Solo la que se desliza deja fija su primera columna: en la de filas, una celda fija no dejaría que la
+  // fila entera se toque.
+  compoundVariants: [
+    { enAngosto: "deslizar", primera: true, class: { celda: "sticky left-0 z-1 bg-card" } },
+    { enAngosto: "deslizar", primera: false, class: { celda: "tablet:whitespace-nowrap" } },
+    // En filas y con la caja ancha pasa lo mismo, y manda el ancho de la caja: solo la primera baja de
+    // renglón. El nombre de la fila pesa como un enlace; no en negrita, como un título de la tabla.
+    {
+      enAngosto: "filas",
+      primera: false,
+      class: { celda: "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap" },
+    },
+    { enAngosto: "filas", primera: true, class: { celda: "font-medium" } },
+  ],
+  defaultVariants: { accion: false, enAngosto: "deslizar" },
+});
+
+/**
+ * Tarjetas en dos columnas desde la computadora y en una en el teléfono (EX-08, R36). Cada una llena el
+ * alto de su fila: sus pies quedan a la misma altura.
+ */
+export const rejilla = tv({
+  slots: {
+    raiz: "grid grid-cols-1 gap-3 m-0 p-0 list-none desktop:grid-cols-2 desktop:gap-4",
+    elemento: "grid min-w-0",
+  },
+});
+
+/** Los pasos para hacer algo, numerados: cada uno con su nombre y una frase (R36, la portada del inicio). */
+export const listaDePasos = tv({
+  slots: {
+    raiz: "flex flex-col gap-4 m-0 p-0 list-none",
+    paso: "flex gap-3",
+    numero: [
+      "flex shrink-0 items-center justify-center size-8 rounded-pill border border-border-strong",
+      "text-small font-bold tabular-nums",
+    ],
+    cuerpo: "flex flex-col min-w-0",
+    nombre: "m-0 font-medium wrap-anywhere",
+    texto: "m-0 text-small text-subtle-foreground wrap-anywhere",
+  },
+});
+
+/**
+ * Opciones con su cifra, una debajo de otra (EX-08, R36): la cifra grande con su unidad y, debajo, su
+ * detalle en letra normal. Muchas, al lado de algo que se decide, se desplazan dentro de su caja en la
+ * computadora, para que lo que se toca siga a la vista.
+ */
+export const listaDeCifras = tv({
+  slots: {
+    raiz: ["flex flex-col m-0 p-0 list-none", FOCO],
+    opcion: "flex flex-col gap-1 py-2 border-t border-border first:border-t-0 wrap-anywhere",
+    detalle: "m-0 text-small text-muted-foreground",
+  },
+  variants: {
+    conTope: { true: { raiz: "desktop:max-h-suggestions desktop:overflow-y-auto" }, false: {} },
+  },
+  defaultVariants: { conTope: false },
+});
+
+/** Una línea de datos cortos, cada uno con su ícono (R36): bajo la portada de una página. */
+export const lineaDeDatos = tv({
+  slots: {
+    raiz: "flex flex-wrap items-center gap-x-4 gap-y-2 m-0 p-0 list-none",
+    dato: [
+      "inline-flex items-center gap-2 min-w-0 text-small text-muted-foreground wrap-anywhere",
+      "[&>svg]:size-icon-sm [&>svg]:shrink-0",
+    ],
+  },
 });
