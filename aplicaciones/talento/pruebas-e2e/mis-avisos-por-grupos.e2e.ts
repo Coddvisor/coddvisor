@@ -1,7 +1,7 @@
 // Mis avisos como la maqueta (R43; RF-TAL-51, RF-TAL-40, RF-TAL-39): los filtros con su número, cuántas personas
 // postularon y esperan, el plazo, «Ver más avisos» y copiar el enlace. La lista va simulada por filtro y por
 // página: cómo se cuentan de verdad lo prueba aplicaciones/servidor/pruebas/mis-avisos-por-grupos.test.ts.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { avisoCon, DIRECCION, puesto, simular } from "./avisos-simulados.ts";
 import { ORIGEN } from "./personas.ts";
@@ -100,7 +100,12 @@ test("RF-TAL-51, EX-12: el filtro sigue al recargar, y al abrir un aviso y volve
   await simular(page, PUBLICA_Y_REVISA, porGrupos);
   await page.route(`**/api/talento/avisos/${cerrado.id}`, (r) => r.fulfill({ json: cerrado }));
   await page.route("**/api/negocio", (r) =>
-    r.fulfill({ json: { locales: [{ id: cerrado.establecimientoId, nombre: "Local" }] } }),
+    r.fulfill({
+      json: {
+        locales: [{ id: cerrado.establecimientoId, nombre: "Local" }],
+        empresa: { paisCodigo: "PE" },
+      },
+    }),
   );
   await page.goto("/avisos");
   await filtro(page, "cerrados", 2).check();
