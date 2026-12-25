@@ -496,7 +496,7 @@ window.D = {
   enlaces: { libro: 'https://www.coddvisor.com/libro-de-reclamaciones/', privacidad: 'https://talento.coddvisor.com/privacidad/', terminos: 'https://talento.coddvisor.com/terminos/' },
   // R21: lo que se acepta y en qué versión va. Las líneas de «Qué cambió» son de ejemplo: las escribe el abogado.
   legales: {
-    consentimiento: 2,
+    consentimiento: 3,
     persona: { de: 'para quien busca trabajo', cambio: 'cómo se guarda lo que envía al postular.' },
     negocio: { de: 'para el negocio', cambio: 'qué hace Coddvisor con los datos de quienes postulan.' },
   },

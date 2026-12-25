@@ -3330,7 +3330,10 @@ describe('la privacidad, los términos y olvidar en la maqueta (R21, T86 a T88)'
     const casilla = await casillaDeTerminos();
     assert.deepEqual([casilla?.parte, casilla?.marcada, casilla?.enlaces], ['persona', false, [TERMINOS]]);
     assert.doesNotMatch(casilla.dice, /Qué cambió/);
-    assert.match(await leer('#capas .panel .version-consentimiento'), /versión 2 .*versión 1/);
+    // Cada versión se dice una sola vez: la de los términos, en su casilla.
+    assert.match(await leer('#capas .panel .version-consentimiento'), /versión 3 de su texto\.$/);
+    assert.equal((await leer('#capas .panel')).match(/versión 1\b/g)?.length, 1, 'la versión de los términos se dice dos veces');
+    assert.match(casilla.dice, /versión 1/);
     const cuantas = () => nav.evaluar(() => window.C.E.postulaciones.length);
     const antes = await cuantas();
     await nav.evaluar(() => { for (const t of document.querySelectorAll('#capas [data-pregunta]')) t.value = 'Sí.'; document.querySelector('#capas input[name="opcion-pago"]')?.click(); });
@@ -3353,7 +3356,7 @@ describe('la privacidad, los términos y olvidar en la maqueta (R21, T86 a T88)'
     await abrir('persona', 'aviso-a2');
     await tocar(nav, '#app [data-accion="postular"]');
     assert.equal(await casillaDeTerminos(), null);
-    assert.match(await leer('#capas .panel .version-consentimiento'), /versión 1/);
+    assert.match(await leer('#capas .panel .version-consentimiento'), /versión 3 .*versión 1/);
     await abrir('persona', 'aviso-a2', CON_CAMBIO);
     await tocar(nav, '#app [data-accion="postular"]');
     assert.match((await casillaDeTerminos()).dice, /Qué cambió: .*versión 2/);
@@ -3420,6 +3423,34 @@ describe('la privacidad, los términos y olvidar en la maqueta (R21, T86 a T88)'
     for (const parte of [...locales, `Se cierran ${avisos} avisos`, citas === 1 ? 'se cancela 1 cita' : `se cancelan ${citas} citas`, razon, ruc, 'copias de cada noche', 'unos 57 días', 'más si dejan de salir', 'impreso o compartido', 'Esto no se puede deshacer.']) assert.ok(dice.includes(parte), `no dice «${parte}»: ${dice}`);
     await tocar(nav, '#app [data-accion="locales-dejar"]');
     assert.ok(!(await tarjetas()).includes(PREGUNTA));
+  });
+
+  /** El elemento con el foco: qué dice y si se ve entero, sin el aviso flotante encima. */
+  const enfocado = () => nav.evaluar(() => {
+    const e = document.activeElement;
+    if (!e || e === document.body) return { dice: '', aLaVista: false };
+    const r = e.getBoundingClientRect(), encima = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { dice: globalThis.__ver.plano(e.innerText), aLaVista: r.top >= 0 && r.bottom <= innerHeight && !!encima && (e === encima || e.contains(encima)) };
+  });
+
+  test('RF-TAL-16, EX-18: la pregunta por los locales y lo que se responde quedan a la vista y con el foco', async () => {
+    for (const ancho of [360, 1280]) {
+      for (const respuesta of ['locales-borrar', 'locales-dejar']) {
+        await abrirEnMarco(nav, servidor.origen, 'negocio', 'cuenta', { ancho });
+        await olvidar();
+        assert.deepEqual(await enfocado(), { dice: PREGUNTA, aLaVista: true }, `a ${ancho} px`);
+        await tocar(nav, `#app [data-accion="${respuesta}"]`);
+        assert.deepEqual(await enfocado(), { dice: 'Su negocio', aLaVista: true }, `${respuesta} a ${ancho} px`);
+      }
+    }
+  });
+
+  test('RF-TAL-16: un negocio que ya quedó sin locales no vuelve a recibir la pregunta', async () => {
+    await abrir('negocio', 'cuenta');
+    await olvidar();
+    await tocar(nav, '#app [data-accion="locales-borrar"]');
+    await olvidar();
+    assert.ok(!(await tarjetas()).includes(PREGUNTA), 'ofrece borrar locales que ya se borraron');
   });
 
   test('RF-TAL-16: con otra persona en el negocio, olvidar no pregunta por los locales', async () => {

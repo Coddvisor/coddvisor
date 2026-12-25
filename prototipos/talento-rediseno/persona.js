@@ -323,6 +323,8 @@
       });
       return;
     }
+    // La versión de los términos la dice su casilla; si no sale, la línea del consentimiento (EX-31).
+    const casilla = C.casillaTerminos('persona');
     C.abrirPanel({
       titulo: `Postular a ${a.puesto}`,
       cuerpo: `
@@ -346,8 +348,8 @@
           ${a.preguntas.map((q, i) => `<div class="campo"><label for="rp${i}">${esc(q)}</label><textarea class="entrada" id="rp${i}" data-pregunta rows="2" placeholder="Una o dos líneas bastan"></textarea></div>`).join('')}</section>` : ''}
         <div><label class="casilla"><input type="checkbox" id="mandar-cv" checked><span>Enviar mi CV<br><span class="chico suave">${p.cv ? esc(p.cv.nombre) : 'El que Coddvisor arma con su perfil'}</span></span></label></div>
         <div><label class="casilla"><input type="checkbox" id="acepta-postular"><span>Acepto que el negocio vea mi nombre, mi distrito, mis oficios y lo que cuento de mí, solo para este aviso.</span></label>
-          <p class="chico medio version-consentimiento">Consentimiento: versión ${D.legales.consentimiento} de su texto. Términos ${D.legales.persona.de}: versión ${E.terminos.rigen.persona}.</p></div>
-        ${C.casillaTerminos('persona')}
+          <p class="chico medio version-consentimiento">Consentimiento: versión ${D.legales.consentimiento} de su texto.${casilla ? '' : ` Términos ${D.legales.persona.de}: versión ${E.terminos.rigen.persona}.`}</p></div>
+        ${casilla}
         <p class="chico medio">Tendrá ${abiertas + 1} de ${D.cupo} postulaciones abiertas. Cuando una se cierre, se libera un lugar.</p>`,
       pie: `<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" data-accion="enviar-postulacion" data-id="${a.id}">Enviar postulación</button>`,
     });
@@ -679,11 +681,11 @@
   // RF-TAL-16 (R21): la segunda pregunta, aparte, después de olvidar y solo para la única persona de su negocio. Dice antes
   // lo que se va, lo que queda y que no se deshace.
   function preguntaPorLocales(n) {
-    if (!C.E.pideOlvido || C.E.equipo.length !== 1) return '';
+    if (!C.E.pideOlvido || C.E.sinLocales || C.E.equipo.length !== 1) return '';
     const locales = C.sedes(n.id).map((l) => l.nombre);
     const suyos = C.E.avisos.filter((a) => a.negocio === n.id && a.estado !== 'cerrado' && a.estado !== 'vencido');
     const citas = C.E.postulantes.filter((x) => x.etapa === 'entrevista' && x.cita && x.cita.modo !== 'llamada' && x.cita.dias >= 0 && suyos.some((a) => a.id === x.aviso)).length;
-    return `<section class="tarjeta bloque olvidar-locales"><h2>¿Borrar también la dirección de sus locales?</h2>
+    return `<section class="tarjeta bloque olvidar-locales"><h2 id="olvidar-locales-titulo" tabindex="-1">¿Borrar también la dirección de sus locales?</h2>
       <p>Usted es la única persona de su negocio. Puede borrar la dirección de: ${esc(C.yLista(locales))}.</p>
       <p>${suyos.length === 1 ? 'Se cierra 1 aviso' : `Se cierran ${suyos.length} avisos`} y ${citas === 1 ? 'se cancela 1 cita' : `se cancelan ${citas} citas`} en el local.</p>
       <p>Quedan el nombre de su negocio, ${esc(n.nombre)}, su razón social y su RUC, ${esc(C.E.ruc)}.</p>
@@ -693,6 +695,12 @@
   }
   // Con un negocio, lo mismo que la web: sus tarjetas, en su orden y con sus textos (talento.cuenta y talento.olvidarme).
   // «Escríbanos» todavía no está ahí: la suma R39. «Salir» es discreto (EX-18); en la web todavía es un enlace.
+  // Lo que aparece o queda tras responder se trae a la vista y recibe el foco: el botón que se tocó ya no está (EX-18).
+  function llevarA(selector) {
+    const el = document.querySelector(selector);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: 'start' });
+  }
   function cuentaDelNegocio() {
     const n = C.neg(D.negocioSesion), duena = C.E.equipo.find((x) => x.nombre === n.duena), sinLocales = C.E.sinLocales;
     const dato = (rotulo, valor) => `<div class="dato"><dt>${rotulo}</dt><dd>${esc(valor)}</dd></div>`;
@@ -701,7 +709,7 @@
       html: `<div class="pagina pagina-angosta cuenta-negocio">
         <div class="enc"><div><h1>Mi cuenta</h1><p class="enc__bajada">Cómo entra, su negocio, cómo se ve Talento y sus datos.</p></div></div>
         <section class="tarjeta bloque"><h2>Cómo entra</h2><div class="fila-c"><span class="cuadro">${ic('entrar')}</span><div><b>Con su cuenta de Google</b><p class="chico">${esc(duena.nombre)}</p><p class="chico medio">${esc(duena.correo)}</p><p class="chico medio">No usa contraseña: menos cosas que olvidar y menos que le puedan robar. Su correo de Google se cambia en Google.</p></div></div></section>
-        <section class="tarjeta bloque"><h2>Su negocio</h2>
+        <section class="tarjeta bloque"><h2 id="su-negocio-titulo" tabindex="-1">Su negocio</h2>
           <dl class="datos">${dato('Razón social', n.nombre)}${dato('RUC', C.E.ruc)}${sinLocales ? '' : C.sedes(n.id).map((l) => dato('Local', `${l.nombre}, ${l.direccion}`) + dato('Distrito', C.donde(l))).join('')}</dl>
           ${C.sePuedeCorregir() ? C.CORREGIR_RUC : ''}
           <p class="chico medio">${sinLocales ? 'Su negocio no tiene locales. Sume un local para publicar avisos.' : 'Su negocio ya está registrado. Publique sus avisos de trabajo desde «Mis avisos».'}</p>
@@ -867,9 +875,9 @@
       cuerpo: '<p>Se borra: su perfil, lo que envió a cada negocio y la historia de sus postulaciones.</p><p>No se borra: si es parte de un negocio, su nombre y su correo siguen en los registros de ese negocio.</p><p><b>Esto no se puede deshacer.</b></p>',
       pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-3" data-accion="olvidarme-si">Sí, olvidar mis datos</button>',
     }),
-    'olvidarme-si': () => { C.cerrar(); if (C.E.rol === 'negocio') { C.E.pideOlvido = true; C.render(); } C.toast('En la maqueta no se borra nada. En el sistema, aquí se borran sus datos de Talento.', { icono: 'info' }); },
-    'locales-dejar': () => { C.E.pideOlvido = false; C.render(); },
-    'locales-borrar': () => { C.E.pideOlvido = false; C.E.sinLocales = true; C.render(); C.toast('En la maqueta no se borra nada. Así queda Mi cuenta de un negocio sin locales.', { icono: 'info' }); },
+    'olvidarme-si': () => { C.cerrar(); if (C.E.rol === 'negocio') { C.E.pideOlvido = true; C.render(); llevarA(document.querySelector('#olvidar-locales-titulo') ? '#olvidar-locales-titulo' : '[data-accion="olvidarme"]'); } C.toast('En la maqueta no se borra nada. En el sistema, aquí se borran sus datos de Talento.', { icono: 'info' }); },
+    'locales-dejar': () => { C.E.pideOlvido = false; C.render(); llevarA('#su-negocio-titulo'); },
+    'locales-borrar': () => { C.E.pideOlvido = false; C.E.sinLocales = true; C.render(); llevarA('#su-negocio-titulo'); C.toast('En la maqueta no se borra nada. Así queda Mi cuenta de un negocio sin locales.', { icono: 'info' }); },
     'confirmar-cita': (el) => { const p = C.E.postulaciones.find((x) => x.id === el.dataset.id); p.confirmada = true; C.render(); C.toast('Confirmado. El negocio ya sabe que va.'); },
     'no-puedo': (el) => C.abrirDialogo({
       titulo: 'Proponer otro día',
