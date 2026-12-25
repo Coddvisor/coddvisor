@@ -58,4 +58,4 @@ const cliente = crearClienteWeb({
   },
 });
 
-export const { pedir, operar, olvidarOperaciones, quedoSinSaberse } = cliente;
+export const { pedir, operar, olvidarOperaciones, quedoSinSaberse, entrarConGoogle } = cliente;

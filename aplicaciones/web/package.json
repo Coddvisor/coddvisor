@@ -21,6 +21,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
     "@coddvisor/base": "workspace:*",
     "@coddvisor/pais-pe": "workspace:*",
     "@coddvisor/servidor": "workspace:*",
