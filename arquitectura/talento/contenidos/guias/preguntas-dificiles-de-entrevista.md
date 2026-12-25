@@ -101,7 +101,7 @@ Si puede, agregue un caso real: un reclamo en la feria, una discusión en un tra
 - **Reparto:** «En ese tiempo busqué trabajo y ayudé a un familiar con sus entregas. Ahora puedo cumplir turno completo y busco algo estable.»
 - **Limpieza:** «En ese tiempo cuidé a un familiar. Ya organizamos su cuidado y ahora puedo cumplir un horario fijo.»
 
-Diga solo lo que sea cierto. Consejo de Coddvisor: no hace falta contar detalles privados. Si le preguntan más por su familia o su salud, [vea cómo responder preguntas sobre su vida privada](/talento/guias/hableme-de-usted-como-responder/).
+Diga solo lo que sea cierto. Consejo de Coddvisor: no hace falta contar detalles privados. Si le preguntan más por su familia o su salud, [vea cómo responder preguntas sobre su vida privada](/talento/guias/hableme-de-usted-como-responder/#si-le-preguntan-por-sus-hijos-su-estado-civil-su-salud-o-su-religión).
 
 **Evite:** inventar un trabajo, hablar mal de quien no lo llamó o pedir perdón por ese tiempo.
 

@@ -11,6 +11,7 @@ import { EscenaDeEntrada } from "./EscenaDeEntrada.tsx";
 import { ListaParaElegir } from "./ListaParaElegir.tsx";
 import { MarcoDeEntrada } from "./MarcoDeEntrada.tsx";
 import { Parrafo, Titulo } from "./Texto.tsx";
+import { TextoLegal } from "./TextoLegal.tsx";
 
 const meta: Meta<typeof MarcoDeEntrada> = {
   title: "Entrada/Marco de entrada",
@@ -106,4 +107,14 @@ export const ConContrasena: Historia = {
       </>
     ),
   },
+};
+
+/** Una página que se arma al compilar, sin programa (las legales): sin botones y con el fondo quieto. */
+export const SinControles: Historia = {
+  render: () => (
+    <MarcoDeEntrada nombre="Coddvisor" logo={logoDia} logoOscuro={logoNoche} textos={null}>
+      <Titulo>Aviso de privacidad</Titulo>
+      <TextoLegal html="<h2>Qué guardamos</h2><ul><li>Su correo.</li><li>Su nombre.</li></ul>" />
+    </MarcoDeEntrada>
+  ),
 };

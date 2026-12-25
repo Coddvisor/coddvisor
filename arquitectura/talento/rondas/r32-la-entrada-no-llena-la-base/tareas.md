@@ -46,26 +46,30 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
 
 ## Solicitud 2: el freno de empezar a entrar
 
-- [ ] T6 `FRENO_DE_ENTRAR` en la configuración del Worker de Talento: 30 en 60
+- [x] T6 `FRENO_DE_ENTRAR` en la configuración del Worker de Talento: 30 en 60
   segundos, espacio `1005`. Prueba primero: «el Worker de Talento se publica con
   sus dos frenos» y «sin el freno de entrar, dice que falta». Las cuatro pruebas
   que arman ese Worker suman el freno (plan, «Pruebas»). Cumple: RF-TAL-01.
   Hecho cuando: esas pruebas pasan y las del panel siguen pasando sin cambiar.
-- [ ] T7 El Worker aplica el freno a `/api/auth/sign-in`, después del general, y
+  (hecha por FA, 2026-12-25)
+- [x] T7 El Worker aplica el freno a `/api/auth/sign-in`, después del general, y
   anota cada corte sin la IP. Prueba primero: «el intento 31 recibe 429 y la
   función no se llama», más otra IP, la misma /64, la vuelta de Google que no lo
   gasta y el freno que falla. Necesita: T6. Cumple: RF-TAL-01.
   Hecho cuando: esos casos pasan en `talento.test.ts` del repartidor.
-- [ ] T8 Un 429 sin clave dice «demasiados intentos»: la clave optativa en
+  (hecha por FA, 2026-12-25)
+- [x] T8 Un 429 sin clave dice «demasiados intentos»: la clave optativa en
   `paquetes/cliente-web` y su valor en Talento. Prueba primero: «un 429 con HTML
   se lee demasiados intentos». Cumple: RF-TAL-01.
   Hecho cuando: esa prueba y la de punta a punta en Entrar y en «Para negocios»
   pasan, y la web del sistema se comporta como hoy.
-- [ ] T9 La guía del Worker (`sistema/herramientas/repartidor/LEEME.md`): el
+  (hecha por FA, 2026-12-25)
+- [x] T9 La guía del Worker (`sistema/herramientas/repartidor/LEEME.md`): el
   freno nuevo de Talento y la regla de Cloudflare propuesta, con su número y lo
   que cuesta. Necesita: T7. Cumple: RF-TAL-01.
   Hecho cuando: la guía dice los dos frenos de Talento, y la solicitud trae la
   regla lista para que un administrador la ponga.
+  (hecha por FA, 2026-12-25)
 - [ ] T10 La revisión adversaria de S2. Que R32 está construida lo dice «La lista
   para abrir» en la solicitud que se una de última, sea S1 o S2: así ninguna
   espera a la otra. Necesita: T7, T8, T9. Cumple: RF-TAL-01.

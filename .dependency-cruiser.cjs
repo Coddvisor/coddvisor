@@ -37,7 +37,7 @@ module.exports = {
       name: "pantalla-entra-a-base-o-servidor",
       comment: "Una pantalla usa los contratos y el dominio de un módulo (skill pantalla).",
       severity: "error",
-      from: { path: ["^aplicaciones/talento/src/", "^aplicaciones/movil/(app|src)/"] },
+      from: { path: ["^aplicaciones/(talento|web)/src/", "^aplicaciones/movil/(app|src)/"] },
       to: { path: ["^modulos/[^/]+/(base|servidor)/", "^aplicaciones/servidor/", "^paquetes/base/"] },
     },
     {
@@ -93,6 +93,25 @@ module.exports = {
       to: { path: "^paquetes/textos/publico\\.ts$" },
     },
     {
+      name: "web-entra-a-los-textos-de-talento",
+      comment:
+        "La web del sistema tiene su entrada de textos, paquetes/textos/web.ts, que trae solo los espacios de sus pantallas (EX-20). Las demás traen los de Talento: cualquiera que se agregue nace cerrada. La de pruebas la cuida su propia regla.",
+      severity: "error",
+      from: { path: "^aplicaciones/web/" },
+      to: { path: "^paquetes/textos/", pathNot: "^paquetes/textos/(web|pruebas)\\.ts$" },
+    },
+    {
+      name: "web-arma-su-propio-cliente",
+      comment:
+        "En la web del sistema solo src/cliente.ts arma un cliente: dice en qué persona y en qué negocio está la pestaña (RNF-SEG-01). Mira el archivo al que se llega, no cómo se escribió el import; pedir-en-la-web.grit lo avisa además al escribir.",
+      severity: "error",
+      from: {
+        path: "^aplicaciones/web/",
+        pathNot: ["^aplicaciones/web/src/cliente\\.ts$", "\\.test\\.[cm]?[jt]sx?$"],
+      },
+      to: { path: "^paquetes/cliente-web/" },
+    },
+    {
       name: "nadie-importa-pruebas",
       comment:
         "El código de producto de una aplicación no importa pruebas (FR-03): no sirven de puente a un país.",
@@ -136,7 +155,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    exclude: { path: "(^|/)(node_modules|dist|\\.storybook-construido|\\.turbo)/" },
+    exclude: { path: "(^|/)(node_modules|dist|dist-ensayo|\\.storybook-construido|\\.turbo)/" },
     // TypeScript 7 no trae la interfaz de JavaScript que dependency-cruiser
     // usa: lee los .ts y .tsx con SWC, que ve también las importaciones de tipos.
     parser: "swc",

@@ -15,6 +15,7 @@ function montar(responde: () => Promise<Response> = () => Promise.resolve(Respon
   const env: Record<string, unknown> = {
     [VARIABLES.paginas]: { fetch: () => Promise.resolve(new Response("<html>", { headers: { "content-type": "text/html" } })) },
     [VARIABLES.frenoDeLaApi]: { limit: () => Promise.resolve({ success: true }) },
+    [VARIABLES.frenoDeEntrar]: { limit: () => Promise.resolve({ success: true }) },
     [VARIABLES.talento]: DIRECCION, [VARIABLES.funcionDeTalento]: FUNCION, [VARIABLES.regionDeTalento]: "xx-ejemplo-9", [VARIABLES.secretoDeTalento]: SECRETO,
     ...cambios,
   };

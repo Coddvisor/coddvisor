@@ -46,7 +46,11 @@ export const esDeUnNegocio = (ruta: string): boolean =>
 
 const cliente = crearClienteWeb({
   // Lo desconocido es nuestro: «Algo falló de nuestro lado».
-  claves: { sinRed: SIN_RED, algoFallo: claveDelErrorAlEntrar(null) },
+  claves: {
+    sinRed: SIN_RED,
+    algoFallo: claveDelErrorAlEntrar(null),
+    demasiados: "talento.errores.demasiados_pedidos",
+  },
   rutaDeEntrar: "/entrar",
   pestana: {
     cual: () => pestana,

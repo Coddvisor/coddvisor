@@ -1,0 +1,10 @@
+/* Sonda: la hoja del catálogo con una lista fija de clases, para ver cuáles
+   existen en la hoja compilada para el teléfono. La lee
+   medir/clases-de-fabrica.mjs, que saca de aquí la lista. */
+@layer theme, base, components, utilities;
+@import "coddvisor-bench-catalogo-movil/tema.movil.css";
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "uniwind";
+
+@source inline("p-4 bg-primary p-5 h-9 mt-7 bg-red-500 rounded-lg text-xl shadow-md md:p-4");

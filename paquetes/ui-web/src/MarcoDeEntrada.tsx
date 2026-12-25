@@ -6,7 +6,10 @@
 //
 // Abre de noche (EX-18), y lo que la persona elige (el modo y la pausa) se recuerda en ese equipo. El
 // modo va también en la raíz de la página: con el equipo en oscuro, «claro» solo vale ahí.
-import { type Tema, temas } from "@coddvisor/tokens";
+//
+// La letra la dice quien lo usa (producto, una variante de los tokens), porque es quien la carga: la web del
+// sistema pide la de la entrada, Outfit, y adentro sigue con la suya. Sin decirla, queda la de la página.
+import { type Producto, type Tema, temas } from "@coddvisor/tokens";
 import { marcoDeEntrada } from "@coddvisor/ui-recetas";
 import { createContext, type ReactNode, useLayoutEffect, useState } from "react";
 import { Boton } from "./Boton.tsx";
@@ -41,7 +44,14 @@ export interface PropsDelMarcoDeEntrada {
   /** El logo de palabra para el día y para la noche. */
   readonly logo: string;
   readonly logoOscuro: string;
-  readonly textos: TextosDelMarcoDeEntrada;
+  /**
+   * Los textos de los dos botones (modo y pausa), o null en una página que se arma al compilar y no lleva programa,
+   * como las legales (RF-TAL-34): el marco va de noche, con el fondo quieto, y no ofrece botones que no
+   * funcionarían (WCAG 2.2.2: lo que no se puede detener, no se mueve).
+   */
+  readonly textos: TextosDelMarcoDeEntrada | null;
+  /** El producto cuya letra lleva el marco. Sin él, la de su página. Quien lo pide carga esa letra. */
+  readonly producto?: Producto;
   /** El gato (EscenaDeEntrada), sobre la tarjeta. Es adorno: sin él, la pantalla se usa entera. */
   readonly escena?: ReactNode;
   /** La frase de la marca, bajo la tarjeta. */
@@ -73,13 +83,14 @@ export function MarcoDeEntrada({
   logo,
   logoOscuro,
   textos,
+  producto,
   escena,
   lema,
   enlacesDelPie = [],
   children,
 }: PropsDelMarcoDeEntrada) {
   const [modo, setModo] = useState<Tema>(() => (leer(RECUERDA_MODO) === claro ? claro : oscuro));
-  const [quieto, setQuieto] = useState(() => leer(RECUERDA_FONDO) === QUIETO);
+  const [quieto, setQuieto] = useState(() => textos === null || leer(RECUERDA_FONDO) === QUIETO);
 
   useLayoutEffect(() => {
     const raiz = document.documentElement;
@@ -110,6 +121,7 @@ export function MarcoDeEntrada({
       <div
         data-tema={modo}
         data-radio="redondo"
+        data-producto={producto}
         data-fondo={quieto ? QUIETO : VIVO}
         className={s.raiz()}
       >
@@ -122,30 +134,32 @@ export function MarcoDeEntrada({
         <header className={s.cabecera()}>
           <img src={logo} alt={nombre} className={s.logoDia()} />
           <img src={logoOscuro} alt={nombre} className={s.logoNoche()} />
-          <div className={s.acciones()}>
-            <Boton
-              intent="secundario"
-              icono={modo === oscuro ? <IconoSol /> : <IconoLuna />}
-              onClick={cambiarModo}
-            >
-              <span className={s.textoDeUnBoton()}>
-                {modo === oscuro ? textos.aDia : textos.aNoche}
-              </span>
-            </Boton>
-            {/* La pausa del fondo (WCAG 2.2.2), a la vista y entre los primeros Tab. Con «reducir
-                movimiento» nada se mueve, y no se ofrece. */}
-            <span className={s.lugarDeLaPausa()}>
+          {textos ? (
+            <div className={s.acciones()}>
               <Boton
                 intent="secundario"
-                icono={quieto ? <IconoSeguir /> : <IconoPausa />}
-                onClick={cambiarFondo}
+                icono={modo === oscuro ? <IconoSol /> : <IconoLuna />}
+                onClick={cambiarModo}
               >
                 <span className={s.textoDeUnBoton()}>
-                  {quieto ? textos.moverFondo : textos.detenerFondo}
+                  {modo === oscuro ? textos.aDia : textos.aNoche}
                 </span>
               </Boton>
-            </span>
-          </div>
+              {/* La pausa del fondo (WCAG 2.2.2), a la vista y entre los primeros Tab. Con «reducir
+                  movimiento» nada se mueve, y no se ofrece. */}
+              <span className={s.lugarDeLaPausa()}>
+                <Boton
+                  intent="secundario"
+                  icono={quieto ? <IconoSeguir /> : <IconoPausa />}
+                  onClick={cambiarFondo}
+                >
+                  <span className={s.textoDeUnBoton()}>
+                    {quieto ? textos.moverFondo : textos.detenerFondo}
+                  </span>
+                </Boton>
+              </span>
+            </div>
+          ) : null}
         </header>
         <main className={s.principal()}>
           <div className={s.escenario()}>

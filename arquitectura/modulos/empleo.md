@@ -138,10 +138,10 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.celular_de_postulacion` (hasta el 23-dic-2026, `empleo.contacto_de_postulacion`, que queda solo para el servidor publicado y se quita en otra migración) | Un integrante con permiso para revisar | La que entrega el celular, con la entrevista aceptada y hasta las horas de la política. Dice hasta cuándo se puede ver y la hora en que lo entregó, para que la pantalla deje de mostrarlo a tiempo (RF-TAL-11, 23-dic-2026) |
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
 | `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección. La primera es por llamada, salvo el local verificado de una persona jurídica (CV170, CV171); se mira otra vez al aceptar, y si la marca dejó de valer, la persona no ve la dirección (`direccionPorRevisar`) |
-| `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con el segundo paso | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
-| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
+| `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con la parte «cola» abierta | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
+| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones y sus códigos para entrar con el correo (RF-TAL-55); cierra las de la app del teléfono; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
-| `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con segundo paso | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones salvo las de un aviso reportado |
+| `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con la parte «cola» abierta | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones |
 
 ### Olvidarme: integrantes y equipo
 
@@ -151,11 +151,13 @@ Se decidió en la revisión de base de R3 (RF-TAL-08 y RF-TAL-16):
   `suspendida` o `de_baja`; una invitación que no aceptó no cuenta) olvida todo lo de Talento: su perfil, la copia y el celular de sus
   postulaciones, sus eventos, sus operaciones guardadas, las vistas de los
   negocios y el navegador de sus sesiones. Conserva el nombre y el correo de su
-  cuenta, porque los libros del negocio la nombran.
+  cuenta, porque los libros del negocio la nombran. Sus sesiones de la web
+  siguen abiertas; las de la app del teléfono se cierran siempre, porque duran
+  meses (RF-TAL-28). (Cambio del 24-dic-2026: antes no se cerraba ninguna.)
 - **Quien nunca fue integrante** olvida, además, su identidad: su nombre, su
   correo, su imagen, su identificador en el proveedor y el correo de su alta
-  permitida (que pasa a `olvidado:<id>` y queda `eliminado`), y se cierran sus
-  sesiones.
+  permitida (que pasa a `olvidado:<id>` y queda `eliminado`), y se cierran
+  todas sus sesiones, las de la web y las de la app.
 - **Olvidar sella como el sistema.** Mientras olvida, el contexto se firma sin
   cuenta: ninguna fila que toca (las vistas de los negocios, sus sesiones, su
   cuenta, su alta) queda con la cuenta olvidada en `actualizado_por`.
@@ -293,6 +295,25 @@ Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/mensajes`,
 `POST /api/talento/negocio/postulaciones/{id}/entrevistas` y
 `POST /api/talento/entrevistas/{id}/aceptar` y `/cancelar`.
+
+Quienes postulan, por etapa (R41, RF-TAL-49), son tres `GET` que no gastan
+lecturas ni anotan vistas:
+
+- `GET /api/talento/negocio/avisos/{id}/postulaciones?por=etapa` trae siempre
+  las seis etapas, en su orden: las primeras de cada una, cuántas tiene en total
+  y por dónde sigue. Lo que sigue se pide con `?etapa=nuevos&cursor=`. Sin nada,
+  la misma ruta da todas, como antes de R41. Pedir las dos cosas a la vez, una
+  etapa que no existe o seguir desde una postulación de otro aviso es 400.
+- `GET /api/talento/negocio/postulaciones/{id}/seguimiento` dice además si ya se
+  abrió, los toques y los motivos, para responder desde la lista. Se responde
+  con esa versión y esa entrevista: si otra persona respondió antes, 409, y se
+  vuelve a leer dónde quedó.
+- `GET /api/talento/negocio/postulantes` da los avisos de los locales donde la
+  cuenta revisa hoy, hasta los 200 publicados más recientemente. El primero es a
+  donde lleva «Postulantes» del menú: el que más personas tiene esperando y, si
+  empatan, el publicado más recientemente. En un empate, uno que hoy no está
+  publicado, pausado ni cerrado va después: el equipo pudo retirarlo. A quien no
+  revisa, la lista vacía.
 
 Negocio: `GET` y `POST /api/negocio/identificador` (R29): dice si la dueña
 principal todavía puede corregir su RUC, y lo corrige diciendo cuál vio
@@ -502,14 +523,20 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   (AES-256-GCM, atado a la cuenta, con `SEGUNDO_PASO_LLAVE`); el servidor
   revisa el código y la base anota el paso usado, para que no valga dos
   veces, y el segundo paso dado por sesión, que vence según la fila del
-  equipo. La cola y cada caso se leen por funciones que abren el negocio solo
+  equipo. Desde R50 (23-dic-2026), revisar avisos y ver las cifras se abre
+  también con una entrada con Google de hace menos de 12 horas, sin el código,
+  hasta que Talento abra (`identidad.md`, «Qué se abre sin el código»). Lo que
+  no es revisar pide su propia parte, nunca `empleo.revisar_equipo()`. La cola y
+  cada caso se leen por funciones que abren el negocio solo
   dentro de la llamada, y cada lectura queda en `control.lectura_del_equipo`.
 - **Lo que la gente le escribe a Coddvisor (R39, 23-dic-2026).**
   `empleo.escribir_a_coddvisor` guarda el mensaje de quien entró en
   `control.mensaje_a_coddvisor`, con un tope por día. El equipo lo ve por tres
   puertas: `empleo.mensajes_del_equipo` da la lista sin decir quién ni qué,
   `empleo.leer_mensaje_a_coddvisor` lo da entero, con el nombre y el correo de
-  quien escribió, y `empleo.responder_mensaje_a_coddvisor` lo marca. Leer y
+  quien escribió, y `empleo.responder_mensaje_a_coddvisor` lo marca. La lista va
+  con la parte «cola»; leer y marcar, con la parte «mensajes»
+  (`empleo.revisar_mensajes`), que pide siempre el código (R50). Leer y
   marcar quedan en `control.lectura_del_equipo`. La respuesta va por correo,
   fuera de Talento. El texto y la cuenta se vacían al olvidar a la persona y a
   su plazo (RF-TAL-47).
@@ -684,8 +711,8 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 - **Lo de identidad, por sus puertas.** Empleo no lee los permisos ni las
   sesiones: ejecuta `identidad.tiene_permiso`, `es_integrante`,
   `membresia_vigente`, `ultima_entrada_antes_de`,
-  `vaciar_invitaciones_vencidas` y `olvidar_cuenta`, que son puertas de
-  identidad.
+  `vaciar_invitaciones_vencidas`, `olvidar_cuenta` y, desde el 24-dic-2026,
+  `olvidar_codigos_de` (R47), que son puertas de identidad.
 - **Medido antes del cambio:** con el rol que migra saltándose la seguridad
   por fila y las puertas todavía a su nombre, ninguna prueba existente
   fallaba (472 de la base y 282 del servidor). Las puertas ya filtraban por
@@ -820,7 +847,8 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
 - **Una sola cuenta de lo que espera al negocio.**
   `empleo.lo_que_espera_al_negocio(uuid[])` dice, por aviso, cuántas personas
   esperan su primera respuesta y en cuántas conversaciones de Me interesa
-  escribió la persona lo último. Quién espera lo dice
+  escribió la persona lo último; desde R43, también cuántas postularon. Quién
+  espera lo dice
   `empleo.esperan_respuesta`, la de cerrar con motivo (R8): Mis avisos y la
   confirmación de cerrar no pueden decir números distintos. La T36 de R8 ya no
   necesita otra puerta: su número es el de esta.
@@ -834,8 +862,8 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
   aviso. Un aviso ajeno, o de un local sin ese permiso, no trae fila ni da
   error; la ruta lo entrega como nulo, que es «no le toca verlo» y no es cero.
 - **Hasta 200 avisos distintos por vez** (22023 si son más). La ruta pasa solo
-  los avisos que ya trajo. Cuando Mis avisos vaya por páginas (R31), cada
-  página pide los suyos: los números son por aviso, no un total del negocio.
+  los avisos que ya trajo: cada página de Mis avisos pide los suyos (R43). Los
+  números son por aviso, no un total del negocio.
 - **Cuánto cuesta.** Medido en un PostgreSQL 17 local y desechable, con la
   cuenta de `esperan_respuesta`: 800 postulaciones esperando, 20
   milisegundos; 10.000, 0,2 segundos; 39.800 (200 avisos con 200 cada uno),
@@ -928,6 +956,34 @@ textos del abogado.
   - que la prueba del registro (T98) ponga un tope a las fechas futuras: una
     versión cargada con el año equivocado no deja entrar otra antes que ella,
     ni retirada.
+
+## Mis avisos por grupos y por páginas (R43, 23-dic-2026)
+
+Plan: `../talento/rondas/r43-mis-avisos-como-la-maqueta/`. Falta su segunda
+solicitud: la frase y la barra de las publicaciones del mes.
+
+- **El grupo de cada aviso se decide una vez, en la consulta de la ruta.** De
+  ella salen la página y los cuatro números, en la misma sentencia, para que
+  cuadren. «Cerrados» trae lo cerrado y lo vencido, también un pausado vencido.
+  «Abiertos», todo lo demás: también el borrador, el que está en revisión y el
+  no publicado, aunque guarden la fecha vieja de cuando salieron.
+- **«Por vencer» es una política,** `talento.dias_por_vencer`, cinco de fábrica.
+  El servidor la lee por `empleo.dias_por_vencer`, que da solo ese valor. Los
+  días se cuentan por el calendario del local.
+- **Sin filtro en el pedido, el servidor elige:** los abiertos o, si no hay,
+  todos, y dice cuál. Los números van solo en la primera página.
+- **El total de quienes postularon copia la condición de
+  `empleo.la_ve_el_negocio`.** Llamarla por cada postulación duplicaba lo que
+  tarda la pantalla (de 0.3 a 0.6 segundos con 20 avisos de 500). Es la única
+  copia, y `lo-que-espera-al-negocio.test.ts` la compara con la lista en cada
+  forma de salir de ella.
+- **Lo que se está corrigiendo va en «Cerrados»** mientras la web no pregunte por
+  qué se cierra. R8 (T39) lo pasa a «Abiertos».
+- **La pantalla baja aparte** (`lista-de-mis-avisos.tsx`), como el editor: quien
+  busca trabajo no la descarga (RF-TAL-27). Cambiar de filtro lee sin salir de la
+  pantalla y no suma una visita.
+- **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
+  los abiertos hasta que recargue.
 
 ## Lo que no hace
 

@@ -74,6 +74,10 @@ test("RF-TAL-48: cuántas hay se anuncia, y si no hay ninguna se lee qué hacer"
   await expect(page.getByRole("listbox")).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveText(/No está en la lista/);
   expect((await page.getByRole("status").boundingBox())?.height).toBeGreaterThan(10);
+  // Al salir del campo no se va: si no, el botón que se toca se movería justo en ese momento.
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await expect(page.getByRole("status")).toHaveText(/No está en la lista/);
+  await expect(page.getByText("Enviado 1 veces")).toBeVisible();
 });
 
 test.describe("con el dedo", () => {

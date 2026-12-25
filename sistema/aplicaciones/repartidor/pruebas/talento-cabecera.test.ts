@@ -40,6 +40,7 @@ function montar({ responde = (): Promise<Response> => Promise.resolve(Response.j
       },
     },
     [VARIABLES.frenoDeLaApi]: { limit: () => Promise.resolve({ success: ++pedidos <= pasan }) } satisfies Freno,
+    [VARIABLES.frenoDeEntrar]: { limit: () => Promise.resolve({ success: true }) } satisfies Freno,
     [VARIABLES.talento]: DIRECCION,
     [VARIABLES.funcionDeTalento]: FUNCION,
     [VARIABLES.regionDeTalento]: "xx-ejemplo-9",

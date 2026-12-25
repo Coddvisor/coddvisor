@@ -7,7 +7,10 @@
     ".": "./publico.ts",
     "./cv": "./cv.ts",
     "./movil": "./movil.ts",
-    "./pruebas": "./pruebas.ts"
+    "./pruebas": "./pruebas.ts",
+    "./publicar": "./publicar.ts",
+    "./web": "./web.ts",
+    "./documentos": "./documentos.ts"
   },
   "scripts": {
     "tipos": "tsc",

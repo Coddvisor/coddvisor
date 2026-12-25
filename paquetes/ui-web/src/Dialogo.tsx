@@ -76,7 +76,7 @@ export interface PropsDelDialogo {
   /** El verbo de cerrar sin hacer nada: «Volver». */
   readonly volver: ReactNode;
   readonly alVolver: () => void;
-  /** El botón que envía: queda a la vista aunque lo de arriba se corra. */
+  /** El botón que envía: queda a la vista aunque lo de arriba se corra. Vacío si solo hay algo que leer. */
   readonly pie: ReactNode;
   /** Mientras envía, no se cierra. */
   readonly ocupado?: boolean;
@@ -122,9 +122,11 @@ function Abierto({
         </Boton>
       </div>
       <div className={s.cuerpo()}>{children}</div>
-      <div data-pie="" className={s.pie()}>
-        {pie}
-      </div>
+      {pie == null ? null : (
+        <div data-pie="" className={s.pie()}>
+          {pie}
+        </div>
+      )}
     </CajaDeDialogo>
   );
 }

@@ -19,6 +19,7 @@ import {
   type Equipo,
   enEquipo,
   enNegocio,
+  envejecerSesion,
   equipo,
   type Negocio,
   negocioNuevo,
@@ -194,6 +195,35 @@ describe("RF-TAL-25: quién ve el panel y lo anotado", () => {
     assert.equal(porCuenta.get(revisa.cuenta)?.rol, "revisor");
     assert.equal(porCuenta.get(cifras.cuenta)?.rol, "solo_cifras");
     assert.isNotNull(porCuenta.get(administra.cuenta)?.ultimaVez);
+  });
+
+  it("RF-TAL-25: la última vez es lo más reciente entre su último código y su última entrada", async () => {
+    const soloGoogle = await equipo(db, "revisor", false);
+    const conCodigo = await equipo(db, "revisor");
+    // Entró a Talento como particular, y después le dieron su rol: eso no se cuenta.
+    const antesDelRol = await equipo(db, "revisor", false);
+    await comoSuperusuario(db);
+    await db.query(
+      "update control.equipo_coddvisor set vigente_desde = now() - interval '1 day' where cuenta_id = any ($1)",
+      [[soloGoogle.cuenta, conCodigo.cuenta]],
+    );
+    await envejecerSesion(db, antesDelRol.sesion, 5);
+    await envejecerSesion(db, soloGoogle.sesion, 5);
+    await envejecerSesion(db, conCodigo.sesion, 5);
+    await db.query("update control.sesion set estado = 'eliminado' where id = $1", [
+      soloGoogle.sesion,
+    ]);
+    const horas = await enEquipo(db, administra, async () => {
+      const r = await db.query<{ cuenta: string; horas: number | null }>(
+        `select x ->> 'cuentaId' as cuenta,
+                round(extract(epoch from now() - (x ->> 'ultimaVez')::timestamptz) / 3600)::int as horas
+           from jsonb_array_elements(empleo.quienes_ven_el_panel()) x`,
+      );
+      return new Map(r.rows.map((f) => [f.cuenta, f.horas]));
+    });
+    assert.equal(horas.get(soloGoogle.cuenta), 5, "la hora en que entró, aunque ya salió");
+    assert.equal(horas.get(conCodigo.cuenta), 0, "su código es más reciente");
+    assert.isNull(horas.get(antesDelRol.cuenta), "todavía no entró como parte del equipo");
   });
 
   it("RF-TAL-25: una persona del equipo de otro sistema no figura entre quienes ven el panel de Talento", async () => {
