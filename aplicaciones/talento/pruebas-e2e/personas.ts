@@ -53,6 +53,13 @@ export const PERSONAS = {
   equipoSinSuClave: { correo: "equipo-sin-su-clave@example.com", nombre: "Equipo de Prueba" },
   equipoEnDosPestanas: { correo: "equipo-en-dos-pestanas@example.com", nombre: "Equipo de Prueba" },
   equipoBloqueado: { correo: "equipo-bloqueado@example.com", nombre: "Equipo de Prueba" },
+  // RF-TAL-24: quien mira las cifras del panel.
+  equipoQueMiraCifras: { correo: "equipo-que-mira-cifras@example.com", nombre: "Equipo de Prueba" },
+  personaSinCifras: { correo: "persona-sin-cifras@example.com", nombre: "Persona de Prueba" },
+  equipoDeCifrasSinCodigo: {
+    correo: "equipo-de-cifras-sin-codigo@example.com",
+    nombre: "Equipo de Prueba",
+  },
   // RF-TAL-06: quien del equipo revisa entrando solo con Google.
   equipoSoloConGoogle: { correo: "equipo-solo-con-google@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-02: la que abre su negocio, sale y vuelve a entrar.
