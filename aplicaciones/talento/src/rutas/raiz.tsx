@@ -139,9 +139,9 @@ function Disposicion() {
   const marco = useLoQueLlego(raiz.useLoaderData());
   const nombre = marco?.nombre ?? null;
   const datos = useMatches({ select: (m) => m.at(-1)?.staticData }) ?? SIN_DATOS;
-  // Bajo la portada, la lista es la ruta madre de lo que se abre a su lado: es ella la que empuja el pie.
+  // Bajo la portada, lo que llega después (la lista del inicio) es lo que empuja el pie.
   const listaEnCamino = useMatches({
-    select: (m) => m.slice(0, -1).some((ruta) => ruta.status === "pending"),
+    select: (m) => m.some((ruta) => ruta.status === "pending"),
   });
   useEffect(() => seguirLasVisitas(router), [router]);
   // Entró otra cuenta en otra pestaña: hasta que llega lo suyo, no se ve nada de la primera (RF-TAL-10).

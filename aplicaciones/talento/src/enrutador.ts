@@ -11,12 +11,7 @@ import { cuenta } from "./rutas/cuenta.tsx";
 import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
 import { casoDelEquipo, equipo, mensajeDelEquipo } from "./rutas/equipo.tsx";
-import {
-  avisosPublicos,
-  esperarAntesDeQuitarLaAnterior,
-  inicio,
-  portadaDelInicio,
-} from "./rutas/inicio.tsx";
+import { esperarAntesDeQuitarLaAnterior, inicio, portadaDelInicio } from "./rutas/inicio.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
 import { paraNegocios } from "./rutas/para-negocios.tsx";
@@ -29,7 +24,7 @@ import { miPostulacion } from "./rutas/una-postulacion.tsx";
 
 export const router = createRouter({
   routeTree: raiz.addChildren([
-    portadaDelInicio.addChildren([avisosPublicos.addChildren([inicio])]),
+    portadaDelInicio.addChildren([inicio]),
     entrar,
     paraNegocios,
     cuenta,

@@ -73,6 +73,7 @@ export {
   IconoMas,
   IconoOpciones,
   IconoPin,
+  IconoReloj,
   IconoSalir,
   IconoTienda,
   IconoUsuario,
@@ -81,12 +82,19 @@ export {
 } from "./Iconos.tsx";
 export { ConIniciales, Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
 export { Lema } from "./Lema.tsx";
+export { LineaDeDatos, type PropsDeLaLineaDeDatos } from "./LineaDeDatos.tsx";
+export {
+  ListaDeCifras,
+  type OpcionConCifra,
+  type PropsDeLaListaDeCifras,
+} from "./ListaDeCifras.tsx";
 export {
   type FilaDeAcceso,
   type FilaDeLista,
   ListaDeFilas,
   type PropsDeListaDeFilas,
 } from "./ListaDeFilas.tsx";
+export { ListaDePasos, type PropsDeLaListaDePasos } from "./ListaDePasos.tsx";
 export {
   ListaParaElegir,
   type OpcionParaElegir,
@@ -124,6 +132,7 @@ export { esClicSimple } from "./navegacion.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";
+export { type PropsDeLaRejilla, Rejilla } from "./Rejilla.tsx";
 export {
   CeldaConDetalle,
   type ColumnaDeTabla,

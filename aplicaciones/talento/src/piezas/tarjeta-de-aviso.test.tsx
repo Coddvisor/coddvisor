@@ -40,14 +40,20 @@ const aviso = (n: number): AvisoPublico => ({
 const dibujar = (a: AvisoPublico) =>
   renderToStaticMarkup(<TarjetaDeAviso aviso={a} cat={CAT} href={`/aviso/${a.direccion}`} />);
 
+/** Lo que se lee, sin las marcas: la cifra llega en partes (R36). */
+const leido = (h: string) => h.replaceAll(/<[^>]+>/g, " ").replaceAll(/\s+/g, " ");
+
 describe("RF-TAL-07, EX-08: la tarjeta de un aviso", () => {
-  it("RF-TAL-07: con una opción, lo que paga va primero, después el puesto, sus datos y su jornada; sin el negocio", () => {
+  it("RF-TAL-07: con una opción, el puesto, sus datos, lo que paga con su jornada y al pie cuándo se publicó; sin el negocio", () => {
     const h = dibujar(aviso(1));
-    assert.match(h, /S\/\s1,130\.00<\/span><span[^>]*>al mes<\/span>.*Ayudante de cocina/s);
-    assert.include(h, "San Juan de Lurigancho");
+    assert.match(
+      leido(h),
+      /Ayudante de cocina.*San Juan de Lurigancho.*S\/\s?1,130 ?\.00 al mes.*Publicado hoy.*Ver el aviso/s,
+    );
     assert.include(h, texto("talento.oficios.cocina"));
     assert.include(h, texto("talento.publico.publicado_hoy"));
-    assert.equal(h.match(/<li>/g)?.length, 1);
+    assert.include(h, texto("talento.avisos.abrir"));
+    assert.equal(h.match(/<li[ >]/g)?.length, 1);
     assert.include(h, "48 horas por semana, en 6 días, para 1 persona");
     assert.notInclude(h, "opciones más");
     assert.notInclude(h, "opción más");
@@ -55,11 +61,12 @@ describe("RF-TAL-07, EX-08: la tarjeta de un aviso", () => {
     assert.notInclude(h, texto("talento.publico.negocio"));
   });
 
-  it("EX-08: con veinte opciones, muestra las tres primeras con su sueldo y cuántas más hay", () => {
+  it("EX-08: con veinte opciones, muestra las tres primeras, cada una con su cifra, y cuántas más hay", () => {
     const h = dibujar(aviso(20));
-    assert.equal(h.match(/<li>/g)?.length, 3);
-    assert.match(h, /S\/\s1,150\.00 al mes/);
-    assert.notMatch(h, /1,160\.00/);
+    assert.equal(h.match(/<li[ >]/g)?.length, 3);
+    for (const monto of ["1,130", "1,140", "1,150"])
+      assert.match(h, new RegExp(`>[^<]*${monto}<`), `la cifra de ${monto} va en su propia caja`);
+    assert.notMatch(h, /1,160/);
     assert.include(h, texto("talento.publico.opciones_mas.varias", { n: "17" }));
   });
 

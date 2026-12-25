@@ -31,18 +31,20 @@ import {
   Encabezado,
   esClicSimple,
   FilaDeBotones,
-  type FilaDeLista,
+  type FilaDeTabla,
   Formulario,
   hayLadoALado,
+  IconoCandado,
   IconoUsuario,
   LineaDeTiempo,
   ListaDeDatos,
-  ListaDeFilas,
   ListaYDetalle,
+  Pagina,
   PanelLateral,
   Parrafo,
   Pastilla,
   Pila,
+  Tabla,
   Tarjeta,
   Titulo,
   useLadoALado,
@@ -133,6 +135,11 @@ const TARJETA = {
   ayer: "talento.postulantes.tarjeta_ayer",
   otro: "talento.postulantes.tarjeta",
 } as const;
+const A_LAS = {
+  hoy: "talento.postulantes.a_las",
+  ayer: "talento.postulantes.a_las",
+  otro: "talento.postulantes.a_las",
+} as const;
 const ABIERTA = {
   hoy: "talento.postulantes.abierta_hoy",
   ayer: "talento.postulantes.abierta_ayer",
@@ -141,16 +148,24 @@ const ABIERTA = {
 
 /** La entrevista de una fila, si tiene: en qué va y cuándo. */
 function EntrevistaDeLaFila({ p }: { p: PostulacionEnLista }) {
+  const con = (tono: "espera" | "correcto" | "cerrado", dice: string) => (
+    <Pastilla tono={tono} forma="texto">
+      {dice}
+    </Pastilla>
+  );
   if (p.entrevistaSituacion === "propuesta" && p.entrevistaEn)
-    return <Pastilla tono="espera">{frase(PROPUESTA, p.entrevistaEn)}</Pastilla>;
+    return con("espera", frase(PROPUESTA, p.entrevistaEn));
   if (p.entrevistaSituacion === "aceptada" && p.entrevistaEn)
-    return <Pastilla tono="correcto">{frase(ACEPTADA, p.entrevistaEn)}</Pastilla>;
+    return con("correcto", frase(ACEPTADA, p.entrevistaEn));
   if (p.entrevistaSituacion === "realizada" && p.entrevistaEn)
-    return <Pastilla tono="cerrado">{frase(REALIZADA, p.entrevistaEn)}</Pastilla>;
+    return con("cerrado", frase(REALIZADA, p.entrevistaEn));
   if (p.entrevistaSituacion === "cancelada")
-    return <Pastilla tono="cerrado">{texto("talento.postulantes.entrevista_cancelada")}</Pastilla>;
+    return con("cerrado", texto("talento.postulantes.entrevista_cancelada"));
   return null;
 }
+
+/** En la lista del negocio, «Para la próxima» no parece pendiente: su ícono no es el de la que espera. */
+const TONO_EN_LA_LISTA = { ...TONO, para_la_proxima: "cerrado" } as const;
 
 const rutaDeLaLista = (aviso: string, cursor?: string) =>
   `/api/talento/negocio/avisos/${aviso}/postulaciones${
@@ -167,6 +182,19 @@ const LaLista = createContext<{
 
 const direccionDeLaFicha = (aviso: string, id: string) => `/avisos/${aviso}/postulaciones/${id}`;
 
+const columnas = () => [
+  { clave: "postulacion", titulo: texto("talento.postulantes.columna_postulacion") },
+  { clave: "va", titulo: texto("talento.postulantes.columna_va") },
+  { clave: "abierta", titulo: texto("talento.postulantes.columna_abierta") },
+];
+
+/** Cuándo se abrió por primera vez, o que nadie la abrió. De la suya no se dice (CV093): la raya (EX-19). */
+function abiertaDe(p: PostulacionEnLista): string {
+  if (p.esSuya) return texto("formato.dato.falta");
+  if (p.vistaPrimeraEn) return frase(ABIERTA, p.vistaPrimeraEn);
+  return texto("talento.postulantes.sin_abrir");
+}
+
 /** Una fila: lo que la lista trae, sin datos personales y sin gastar lecturas. */
 function filaDe(
   p: PostulacionEnLista,
@@ -174,27 +202,31 @@ function filaDe(
   publicadas: FichaPublica["opciones"],
   elegida: string | undefined,
   alTocar: (e: MouseEvent<HTMLAnchorElement>, id: string) => void,
-): FilaDeLista {
+): FilaDeTabla {
   // Solo por su identificador, que lo dice la ficha pública: el aviso pudo cambiar después, y una fila nunca
   // dice un sueldo al que la persona no postuló.
   const opcion = publicadas.find((o) => o.id === p.opcionId);
   const resumen = opcion ? resumenDeOpcion(opcion) : "";
   return {
     id: p.id,
-    titulo: frase(TARJETA, p.enviadaEn),
-    detalles: [
-      ...(resumen ? [resumen] : []),
-      ...(p.vistaPrimeraEn && !p.esSuya ? [frase(ABIERTA, p.vistaPrimeraEn)] : []),
-    ],
-    estado: (
-      <>
-        <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
-        <EntrevistaDeLaFila p={p} />
-        {p.esSuya ? (
-          <Pastilla tono="cerrado">{texto("talento.postulantes.es_suya")}</Pastilla>
-        ) : null}
-      </>
-    ),
+    detalles: [frase(A_LAS, p.enviadaEn), ...(resumen ? [resumen] : [])],
+    celdas: {
+      postulacion: frase(TARJETA, p.enviadaEn),
+      va: (
+        <Pila>
+          <Pastilla tono={TONO_EN_LA_LISTA[p.situacion]} forma="texto">
+            {texto(PARA_EL_NEGOCIO[p.situacion])}
+          </Pastilla>
+          <EntrevistaDeLaFila p={p} />
+          {p.esSuya ? (
+            <Pastilla tono="cerrado" forma="texto">
+              {texto("talento.postulantes.es_suya")}
+            </Pastilla>
+          ) : null}
+        </Pila>
+      ),
+      abierta: abiertaDe(p),
+    },
     // La que postuló antes de sumarse al negocio: no la lee ni la toca (CV093).
     ...(p.esSuya
       ? { nota: texto("talento.postulantes.es_suya_texto") }
@@ -214,7 +246,12 @@ interface LoLeido {
   readonly publicadas: FichaPublica["opciones"];
 }
 
-function Lista() {
+interface DeLaPortada {
+  readonly puesto: string;
+  readonly volver: { readonly texto: string; readonly href: string };
+}
+
+function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
   const datos = postulacionesDelAviso.useLoaderData();
   const { id } = postulacionesDelAviso.useParams();
   const router = useRouter();
@@ -351,86 +388,98 @@ function Lista() {
   const vacia = filas?.length === 0 && !hayFicha;
   return (
     <LaLista value={laLista}>
-      <Encabezado
-        titulo={texto("talento.postulantes.titulo")}
-        bajada={datos.aviso.puesto}
+      {portada({
+        puesto: datos.aviso.puesto,
         // La ficha en columna, ya en una pantalla angosta, tapa la lista: se vuelve a ella desde aquí.
-        volver={
+        volver:
           enColumna && !ladoALado
             ? { texto: texto("talento.postulante.volver"), href: `/avisos/${id}/postulaciones` }
-            : { texto: texto("talento.postulantes.volver"), href: `/avisos/${id}` }
-        }
-      />
-      {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
-      {fallo ? (
-        <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
-      ) : vacia ? (
-        <Tarjeta>
-          <Parrafo>{texto("talento.postulantes.vacio")}</Parrafo>
-        </Tarjeta>
-      ) : filas ? (
-        <>
-          <Parrafo>{texto("talento.postulantes.texto")}</Parrafo>
-          {/* Se dice antes de abrir, mientras quede alguna sin abrir (RF-TAL-10). */}
-          {filas.some((p) => !p.vistaPrimeraEn && !p.esSuya) ? (
-            <Parrafo tono="suave">{texto("talento.postulantes.gasta")}</Parrafo>
-          ) : null}
-        </>
-      ) : !errorDeLaLista && !hayFicha ? (
-        <Cargando />
-      ) : null}
-      {/* Si no se pudo volver a leer, se dice también encima de las filas que ya había. */}
-      {errorDeLaLista ? (
-        <>
-          <AvisoDeError>{errorDeLaLista}</AvisoDeError>
-          <Boton intent="secundario" ancho="completo" onClick={() => void traer()}>
-            {texto("talento.error.reintentar")}
-          </Boton>
-        </>
-      ) : null}
-      {fallo || vacia || !filas ? (
-        // Sin lista que mostrar al lado, la ficha que se abrió por su dirección va sola.
-        enColumna ? (
-          <Pila>
-            <Outlet />
-          </Pila>
-        ) : null
-      ) : (
-        <ListaYDetalle
-          nombreDeLaLista={texto("talento.postulantes.titulo")}
-          lista={
-            <ListaDeFilas
-              nombre={texto("talento.postulantes.titulo")}
-              filas={filas.map((p) => filaDe(p, datos.aviso, publicadas, elegida, alTocar))}
-            />
-          }
-          pie={
-            <>
-              {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-              {siguiente ? (
-                <Boton intent="secundario" ancho="completo" cargando={cargando} onClick={mas}>
-                  {texto("talento.postulantes.mas")}
-                </Boton>
-              ) : null}
-            </>
-          }
-          nombreDelDetalle={texto("talento.postulantes.elegida")}
-          detalle={enColumna ? <Outlet /> : null}
-          claveDelDetalle={elegida}
-          detalleEnPiezas
-          sinElegir={texto("talento.postulantes.elija")}
-          iconoSinElegir={<IconoUsuario />}
-        />
-      )}
-      {/* En el teléfono no hay lado: la ficha va en un panel encima de la lista. */}
-      <PanelLateral
-        abierto={enPanel}
-        titulo={texto("talento.postulantes.ficha")}
-        cerrar={texto("talento.postulantes.cerrar_ficha")}
-        alCerrar={cerrar}
-      >
-        <Outlet />
-      </PanelLateral>
+            : { texto: texto("talento.postulantes.volver"), href: `/avisos/${id}` },
+      })}
+      <Pagina ancho="comun">
+        {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
+        {fallo ? (
+          <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
+        ) : vacia ? (
+          <Tarjeta>
+            <Parrafo>{texto("talento.postulantes.vacio")}</Parrafo>
+          </Tarjeta>
+        ) : filas ? (
+          <>
+            {/* Una sola nota: que aquí no hay datos personales y, mientras quede alguna sin abrir, que
+              abrirla cuenta para el tope; se dice antes de abrir (RF-TAL-10). */}
+            <Parrafo tono="suave" icono={<IconoCandado />}>
+              {[
+                texto("talento.postulantes.texto"),
+                filas.some((p) => !p.vistaPrimeraEn && !p.esSuya)
+                  ? texto("talento.postulantes.gasta")
+                  : "",
+              ]
+                .join(" ")
+                .trim()}
+            </Parrafo>
+          </>
+        ) : !errorDeLaLista && !hayFicha ? (
+          <Cargando />
+        ) : null}
+        {/* Si no se pudo volver a leer, se dice también encima de las filas que ya había. */}
+        {errorDeLaLista ? (
+          <>
+            <AvisoDeError>{errorDeLaLista}</AvisoDeError>
+            <Boton intent="secundario" ancho="completo" onClick={() => void traer()}>
+              {texto("talento.error.reintentar")}
+            </Boton>
+          </>
+        ) : null}
+        {fallo || vacia || !filas ? (
+          // Sin lista que mostrar al lado, la ficha que se abrió por su dirección va sola.
+          enColumna ? (
+            <Pila>
+              <Outlet />
+            </Pila>
+          ) : null
+        ) : (
+          <ListaYDetalle
+            nombreDeLaLista={texto("talento.postulantes.titulo")}
+            lista={
+              <Tabla
+                filasEnAngosto
+                nombre={texto("talento.postulantes.titulo")}
+                columnas={columnas()}
+                filas={filas.map((p) => filaDe(p, datos.aviso, publicadas, elegida, alTocar))}
+              />
+            }
+            pie={
+              <>
+                {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+                {siguiente ? (
+                  <FilaDeBotones>
+                    <Boton intent="secundario" cargando={cargando} onClick={mas}>
+                      {texto("talento.postulantes.mas")}
+                    </Boton>
+                  </FilaDeBotones>
+                ) : null}
+              </>
+            }
+            nombreDelDetalle={texto("talento.postulantes.elegida")}
+            detalle={enColumna ? <Outlet /> : null}
+            claveDelDetalle={elegida}
+            detalleEnPiezas
+            listaAncha
+            sinElegir={texto("talento.postulantes.elija")}
+            iconoSinElegir={<IconoUsuario />}
+          />
+        )}
+        {/* En el teléfono no hay lado: la ficha va en un panel encima de la lista. */}
+        <PanelLateral
+          abierto={enPanel}
+          titulo={texto("talento.postulantes.ficha")}
+          cerrar={texto("talento.postulantes.cerrar_ficha")}
+          alCerrar={cerrar}
+        >
+          <Outlet />
+        </PanelLateral>
+      </Pagina>
     </LaLista>
   );
 }
@@ -438,7 +487,19 @@ function Lista() {
 /** Otro aviso es otra lista: empieza de nuevo. */
 function Postulantes() {
   const { id } = postulacionesDelAviso.useParams();
-  return <Lista key={id} />;
+  return (
+    <Lista
+      key={id}
+      portada={({ puesto, volver }) => (
+        <Encabezado
+          portada="baja"
+          titulo={texto("talento.postulantes.titulo")}
+          bajada={puesto}
+          volver={volver}
+        />
+      )}
+    />
+  );
 }
 
 /**
@@ -454,7 +515,7 @@ async function opcionesPublicadas(aviso: Aviso): Promise<FichaPublica["opciones"
 export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha" },
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "comun", portada: true },
   loader: async ({
     params,
     location,
@@ -911,7 +972,7 @@ function Detalle() {
 export const postulacion = createRoute({
   getParentRoute: () => postulacionesDelAviso,
   path: "$postulacion",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha" },
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "comun", portada: true },
   // Nunca antes de tocarla: pedirla gasta una lectura (RF-TAL-10).
   preload: false,
   // Al salir de ella no queda en la memoria: ni sus datos personales, ni en qué iba la última vez.

@@ -1,7 +1,7 @@
-// La tarjeta de un aviso en la lista pública (RF-TAL-07, EX-08): lo que paga primero y grande, el puesto, el
-// distrito, el oficio y cuándo se publicó. Nunca el negocio: la lista no lo trae, y la tarjeta no lo busca
-// en otro lado. Si el aviso tiene varias opciones, muestra las tres primeras, cada una con su sueldo, y
-// cuántas más hay: el puesto de 120 caracteres con sus 20 opciones entra en su caja.
+// La tarjeta de un aviso en la lista pública (RF-TAL-07, EX-08): el puesto, el distrito y el oficio, cada
+// opción con su sueldo grande, y al pie cuándo se publicó y «Ver el aviso». Nunca el negocio: la lista no lo
+// trae, y la tarjeta no lo busca en otro lado. Muestra las tres primeras opciones y cuántas más hay: el
+// puesto de 120 caracteres con sus 20 opciones entra en su caja.
 //
 // Junta piezas del catálogo con datos de Talento: la forma es la de TarjetaDeCifra. La usan la lista de
 // Avisos y «Así se verá» al publicar (R12, decisión 4): la muestra recibe lo que ya se escribió, sin enlace.
@@ -12,7 +12,7 @@ import { TarjetaDeCifra } from "@coddvisor/ui-web";
 import type { MouseEvent } from "react";
 import { nombre } from "../catalogos.ts";
 import { frase } from "../formato.ts";
-import { detalleDeOpcion, partesDelSueldo, resumenDeOpcion } from "../opciones.ts";
+import { cifraDelSueldo, detalleDeOpcion } from "../opciones.ts";
 
 /** Cuántas opciones se ven en la tarjeta; las demás se cuentan. */
 export const OPCIONES_A_LA_VISTA = 3;
@@ -29,16 +29,22 @@ const MAS = {
   varias: "talento.publico.opciones_mas.varias",
 } as const;
 
-/** Lo que la tarjeta lista: con una opción, su jornada; con varias, las primeras con su sueldo. */
-function partesDe(opciones: readonly DeOpcion[]): string[] {
-  if (opciones.length === 1) {
-    const detalle = opciones[0] ? detalleDeOpcion(opciones[0]) : null;
-    return detalle ? [detalle] : [];
-  }
-  return opciones
-    .slice(0, OPCIONES_A_LA_VISTA)
-    .map(resumenDeOpcion)
-    .filter((t) => t !== "");
+/**
+ * Las primeras opciones, cada una con su sueldo y su jornada; la que todavía no tiene nada no va. En la
+ * vista previa, la que no tiene sueldo lo dice, también cuando ninguna tiene.
+ */
+function opcionesDe(opciones: readonly DeOpcion[], muestra: boolean) {
+  const porDefinir = muestra ? texto("talento.editor.sueldo_por_definir") : undefined;
+  const salen = opciones.slice(0, OPCIONES_A_LA_VISTA).map((o) => {
+    const sueldo = cifraDelSueldo(o);
+    return {
+      cifra: sueldo?.numero ?? porDefinir,
+      unidad: sueldo?.unidad,
+      detalle: detalleDeOpcion(o) ?? undefined,
+    };
+  });
+  if (muestra && salen.length === 0) return [{ cifra: porDefinir }];
+  return salen.filter((o) => o.cifra !== undefined || o.detalle !== undefined);
 }
 
 export function TarjetaDeAviso({
@@ -61,23 +67,19 @@ export function TarjetaDeAviso({
   readonly elegida?: boolean;
   readonly alTocar?: (e: MouseEvent<HTMLAnchorElement>) => void;
 }) {
-  const sueldo = aviso.opciones[0] ? partesDelSueldo(aviso.opciones[0]) : null;
   const ocultas = aviso.opciones.length - OPCIONES_A_LA_VISTA;
   return (
     <TarjetaDeCifra
-      cifra={sueldo?.monto ?? (muestra ? texto("talento.editor.sueldo_por_definir") : "")}
-      unidad={sueldo?.unidad}
+      nivel={3}
       titulo={aviso.puesto}
       href={href}
       muestra={muestra}
       elegida={elegida}
       alTocar={alTocar}
-      datos={[
-        aviso.distrito,
-        nombre(cat.oficios, aviso.oficio),
-        aviso.publicadoEn ? frase(PUBLICADO, aviso.publicadoEn) : "",
-      ].filter((d) => d !== "")}
-      partes={partesDe(aviso.opciones)}
+      datos={[aviso.distrito, nombre(cat.oficios, aviso.oficio)].filter((d) => d !== "")}
+      opciones={opcionesDe(aviso.opciones, muestra)}
+      pie={aviso.publicadoEn ? frase(PUBLICADO, aviso.publicadoEn) : undefined}
+      accion={texto("talento.avisos.abrir")}
       resto={
         ocultas > 0
           ? texto(ocultas === 1 ? MAS.una : MAS.varias, { n: String(ocultas) })

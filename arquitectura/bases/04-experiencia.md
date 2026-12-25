@@ -240,6 +240,12 @@ y después con su barra: la barra acompaña, nunca va sola. (Regla nueva del
 6-dic-2026. Lleva el número 21 aunque vive aquí, porque los códigos no se
 renumeran.)
 
+Una excepción: un aviso de trabajo lleva en una sola tarjeta una cifra por
+cada opción de sueldo (la tarjeta de la lista y el panel del aviso). Son la
+misma medida, lo que paga el mismo puesto, y la persona las compara para
+elegir a cuál postular; en tarjetas separadas parecerían avisos distintos.
+(Cambio del 25-dic-2026, ronda R36 de Talento.)
+
 La comparación con el período anterior, dicha en palabras y con su porcentaje
 («Sube 12 % frente al martes pasado»), acompaña a su cifra y no cuenta como
 otra. Lleva ícono y texto en el color del texto, nunca un color de estado:

@@ -1,16 +1,26 @@
 // La página de un aviso (RF-TAL-07): se ve sin cuenta. Lo que muestra está en piezas/aviso.tsx.
+import { Pagina } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect } from "@tanstack/react-router";
 import { AvisoNoEsta } from "../estados.tsx";
-import { AvisoAbierto, leerAviso } from "../piezas/aviso.tsx";
+import { AvisoAbierto, leerAviso, PortadaDelAviso } from "../piezas/aviso.tsx";
 import { siguePostulando } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
 
 function Ficha() {
   const { ficha: a, cat } = ficha.useLoaderData();
-  return <AvisoAbierto key={a.id} ficha={a} cat={cat} />;
+  return (
+    <>
+      <PortadaDelAviso ficha={a} />
+      <Pagina ancho={lugar.ancho}>
+        <AvisoAbierto key={a.id} ficha={a} cat={cat} />
+      </Pagina>
+    </>
+  );
 }
 
-const lugar = { lado: "persona", pestana: "avisos", ancho: "angosta" } as const;
+const lugar = { lado: "persona", pestana: "avisos", ancho: "comun", portada: true } as const;
+// La de antes solo lleva a la otra: no pone portada.
+const lugarDeAntes = { lado: "persona", pestana: "avisos", ancho: "angosta" } as const;
 
 /** Lo que acaba de leer la dirección de antes: la de ahora no lo pide otra vez. Se usa una vez. */
 let recienLeido: Awaited<ReturnType<typeof leerAviso>> = null;
@@ -39,7 +49,7 @@ export const ficha = createRoute({
 export const fichaDeAntes = createRoute({
   getParentRoute: () => raiz,
   path: "/trabajos/$id",
-  staticData: lugar,
+  staticData: lugarDeAntes,
   validateSearch: (s: Record<string, unknown>): { postular?: 1 } =>
     s.postular === 1 ? { postular: 1 } : {},
   beforeLoad: ({ params, search }) => {
