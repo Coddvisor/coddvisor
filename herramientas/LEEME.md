@@ -75,10 +75,12 @@ en `sistema/LEEME.md`.
    sirve más de 26 horas desde entonces (`VIGENCIA_H`). (Cambio del
    23-dic-2026: antes `main` corría todo en cada unión.) Lo que la memoria tiene que ver y no está en la carpeta
    del paquete se declara en `turbo.json`: un archivo compartido, en
-   `globalDependencies`; lo que responde git, en el `env` de la tarea (el
-   candado de `main`, en las pruebas de la base); y un paquete cuyas pruebas
+   `globalDependencies`; lo que responde git, en el `env` de la tarea; y un paquete cuyas pruebas
    leen todo el repositorio corre sin memoria (`"cache": false`, las de
-   `paquetes/textos`). `memoria-de-pruebas.test.ts` frena si falta algo.
+   `paquetes/textos`). `memoria-de-pruebas.test.ts` frena si falta algo. Lo que
+   depende de la historia de git no se declara: va en una prueba de esta carpeta,
+   que corre siempre, como `sellos-contra-main.test.ts`, que compara las
+   migraciones con las de `main`.
    Declare solo lo que un paquete lee: un archivo compartido que cambia repite
    las pruebas de todos. Por eso `marca/taller/`, donde se dibuja, no está.
 

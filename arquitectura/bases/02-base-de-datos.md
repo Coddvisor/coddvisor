@@ -1375,7 +1375,7 @@ huella, y una de una sola base, solo en el suyo. Lo que está en los dos sellos
 es exactamente lo ya despachado más lo común, con la misma huella. La revisión
 automática compara cada base con su sello de `main`; si `main` todavía no
 tiene el del ERP, usa el de la base pública sin lo que es solo de ella
-(`sellos-por-base.test.ts`). El sello de la base pública no cambió ni un byte
+(`herramientas/sellos-contra-main.test.ts`). El sello de la base pública no cambió ni un byte
 con este cambio: es la prueba de que recibe lo mismo que antes, nombre por
 nombre y huella por huella (`bases.test.ts`). (Cambio del 20-dic-2026, plan
 «Cada migración dice para qué base es», D2 y D3: antes la cadena de
@@ -1486,7 +1486,8 @@ lee también lo que corre un `EXECUTE`) frena:
   sus bases.
 
 Lo prueban `paquetes/base/pruebas/regla-6-en-el-texto.test.ts`,
-`bases.test.ts` y `sellos-por-base.test.ts`. En el catálogo de cada base de
+`bases.test.ts`, `sellos-por-base.test.ts` y
+`herramientas/sellos-contra-main.test.ts`. En el catálogo de cada base de
 pruebas (`revisarDuenos`), todo esquema, tabla y función tiene dueño; la base
 pública no tiene ningún esquema, tabla ni vista del ERP fuera de las 9 tablas y
 su esquema, y cada una sigue existiendo; y la del ERP no tiene ningún esquema, tabla, función ni rol de
@@ -1662,9 +1663,9 @@ nombre con una fecha después de esa, se quita su línea vieja de cada sello y
 se vuelve a sellar (`pnpm candado` en el monorepo nuevo, `npm run candado` en
 `sistema/`). No hace
 falta exigir que toda solicitud esté al día con `main`: dos solicitudes que
-sellan una migración nueva para una misma base siempre chocan en las últimas
-líneas de su sello, así que la segunda tiene que traer `main` y su revisión
-vuelve a correr. En el monorepo nuevo, una común y una del ERP chocan en el
+sellan una migración nueva para una misma base, si ninguna sale de la rama de
+la otra, siempre chocan en las últimas líneas de su sello, así que la segunda
+tiene que traer `main` y su revisión vuelve a correr. En el monorepo nuevo, una común y una del ERP chocan en el
 sello del ERP; una común y una pública, en el de la base pública; dos del ERP,
 en el del ERP; y dos comunes, en los dos. Una pública y una del ERP no chocan:
 nunca llegan a la misma base. Una prueba de CT-01 lo comprueba con git, en los
@@ -1679,6 +1680,22 @@ excepción de abajo no cuenta como nueva: el archivo ya está en `main`. (Cambio
 del 29-nov-2026, por la revisión de la solicitud que abre la comunidad para
 leer. Pendiente de aprobación. Cambio del 20-dic-2026, D2: antes había un solo
 sello, y dos solicitudes con una migración cada una chocaban siempre.)
+
+En el monorepo nuevo, que `main` avance mientras una solicitud espera no es una
+falta de esa solicitud. Una migración que no está como en `main` se frena solo
+si la cambió la rama. Eso se sabe comparándola con el `main` que la rama ya
+trae: su ancestro común con `origin/main`. Editar o borrar una que `main` ya
+tenía cuando corrió la revisión se frena
+(`paquetes/base/pruebas/main-avanza.test.ts`), y una nueva se compara con la
+última del `main` de ahora, como dice el párrafo de arriba. Esta revisión
+depende de la historia de git y no solo de los archivos, así que corre siempre,
+sin la memoria de Turbo. Hay algo que no ve: una rama que sale de otra y se
+revisa antes de que esa otra entre a `main`. Si cambia, borra o pone fuera de
+orden una migración respecto de la rama de abajo, después se une sin chocar y
+sin volver a revisarse, porque GitHub no exige que la rama esté al día. Ya era
+así, y cómo cerrarlo está pendiente de decisión. (Cambio del 23-dic-2026: antes
+una solicitud sin migraciones salía en rojo si otra unía las suyas mientras
+GitHub la probaba. Pasó dos veces ese día.)
 
 Ninguna común se une sin aplicarse antes en las bases de pruebas de las dos,
 armadas como nacerán (`nace-gestion.test.ts` y su carrera). Qué se hace si
