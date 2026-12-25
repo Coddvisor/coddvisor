@@ -26,7 +26,7 @@ export const perfilDe = (p: Persona): Perfil => ({
   name: p.nombre,
 });
 
-async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
+export async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
   const r = await fetch(`${ORIGEN}${ruta}`, {
     method: "POST",
     headers: { "content-type": "application/json" },

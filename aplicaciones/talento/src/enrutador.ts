@@ -10,7 +10,7 @@ import { corregirRuc } from "./rutas/corregir-ruc.tsx";
 import { cuenta } from "./rutas/cuenta.tsx";
 import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
-import { casoDelEquipo, equipo } from "./rutas/equipo.tsx";
+import { casoDelEquipo, equipo, mensajeDelEquipo } from "./rutas/equipo.tsx";
 import {
   avisosPublicos,
   esperarAntesDeQuitarLaAnterior,
@@ -43,6 +43,7 @@ export const router = createRouter({
     equipo,
     cifras,
     casoDelEquipo,
+    mensajeDelEquipo,
     perfil,
     misPostulaciones,
     miPostulacion,
