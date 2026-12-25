@@ -8,6 +8,7 @@ import {
   LIMITES_DEL_PERFIL,
   type MiPostulacion,
 } from "@coddvisor/empleo/contratos";
+import { fechaCompleta, formatoDe } from "@coddvisor/textos";
 import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar, puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
@@ -296,5 +297,55 @@ for (const ancho of [360, 1280]) {
     await page.getByRole("button", { name: texto("talento.editor.guardar") }).click();
     await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();
     await sinDesliz();
+  });
+}
+
+for (const ancho of [360, 375, 1280]) {
+  test(`RF-TAL-09, EX-18: Mis postulaciones con el puesto de 120 caracteres y la entrevista por responder, a ${ancho} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await entrar(page);
+    const base = postulacionAlLimite([]);
+    const iniciaEn = "2026-12-28T15:00:00Z";
+    await page.route(
+      (url) => url.pathname === "/api/talento/mis-postulaciones",
+      (r) =>
+        r.fulfill({
+          json: {
+            postulaciones: [
+              {
+                id: base.id,
+                avisoId: base.avisoId,
+                opcionId: base.opcionId,
+                puesto: base.puesto,
+                distrito: base.distrito,
+                situacion: "me_interesa",
+                motivo: null,
+                enviadaEn: base.enviadaEn,
+                venceEn: base.venceEn,
+                respondidaEn: base.respondidaEn,
+                ocupaCupo: false,
+                entrevista: { situacion: "propuesta", iniciaEn, zonaHoraria: "America/Lima" },
+                ultimoMensajeDe: null,
+                loPrimero: "responder_entrevista",
+              },
+            ],
+            siguiente: null,
+            cupo: { cupo: 5, ocupadas: 0, seLiberaEn: null },
+          },
+        }),
+    );
+    await page.clock.setFixedTime(RELOJ_DE_LA_PRUEBA);
+    await page.goto("/mis-postulaciones");
+    await expect(
+      page.getByText(
+        texto("talento.mis_postulaciones.responder_entrevista", {
+          fecha: fechaCompleta(iniciaEn, "America/Lima", formatoDe("PE")),
+          hora: "10:00",
+        }),
+      ),
+    ).toBeVisible();
+    await nadaSeSale(page, ancho);
   });
 }
