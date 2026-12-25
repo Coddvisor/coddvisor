@@ -206,13 +206,34 @@ describe("RNF-SEG-01: con la llave del sistema no se entra a un negocio sin el s
 describe("RF-NEG-01: el segundo paso del sistema", () => {
   // La base del ERP todavía no mira la sesión de los códigos equivocados
   // (decisión 1 del plan de «Estrenar el segundo paso»): el servidor no se la manda.
-  it("RF-NEG-01: un código equivocado se cuenta y responde 400, no un 500", async () => {
+  it("RF-NEG-01: un código equivocado se cuenta y responde 400, no un 500; al llegar al tope, 429 y la sesión sigue", async () => {
     const duena = await negocioDelSistema(e);
     const bueno = await anotarApp(duena.n);
-    const r = await duena.n.pedir("/api/cuenta/segundo-paso", {
-      method: "POST",
-      body: JSON.stringify({ codigo: bueno === "000000" ? "111111" : "000000" }),
-    });
+    const equivocarse = () =>
+      duena.n.pedir("/api/cuenta/segundo-paso", {
+        method: "POST",
+        body: JSON.stringify({ codigo: bueno === "000000" ? "111111" : "000000" }),
+      });
+    const app = async () =>
+      (
+        await e.dueno<{ fallidos: number; bloqueada: boolean }>(
+          `select intentos_fallidos::int as fallidos, coalesce(bloqueado_hasta > now(), false) as bloqueada
+             from control.segundo_paso where cuenta_id = $1 and estado = 'activo'`,
+          [duena.cuenta],
+        )
+      )[0];
+    const r = await equivocarse();
     expect(r.status, await r.clone().text()).toBe(400);
+    expect(await app()).toEqual({ fallidos: 1, bloqueada: false });
+
+    let ultima = r;
+    for (let i = 0; i < 20 && ultima.status === 400; i++) ultima = await equivocarse();
+    expect(ultima.status, await ultima.clone().text()).toBe(429);
+    // Aquí la frase no dice que se cerró la sesión, porque no se cerró.
+    expect(((await ultima.json()) as { clave: string }).clave).toBe(
+      "identidad.errores.demasiados_codigos",
+    );
+    expect((await app())?.bloqueada).toBe(true);
+    expect((await duena.n.pedir("/api/cuenta")).status).toBe(200);
   });
 });

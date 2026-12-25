@@ -17,7 +17,10 @@
 -- contraer: las dos funciones de códigos equivocados cambian de firma y suman la sesión, con la de antes todavía valiendo sin ella. secreto_cifrado admite vacío, porque una app quitada pierde su clave; una viva la sigue exigiendo. Y el sello de control.segundo_paso se cambia por uno que no dice quién: la dueña de la app ya está en cuenta_id, la única columna que habrá que vaciar a los años (T62).
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
--- Rellena filas de una tabla en uso: primero todas las que toca o lee.
+-- Rellena filas de una tabla en uso: primero todas las que toca o lee. La cuenta y
+-- la sesión, porque control.prueba_de_quien_es las enlaza más abajo: trabarlas
+-- después de la app se cruzaría con quien cambia una sesión y luego lee su app.
+lock table control.cuenta, control.sesion in share row exclusive mode;
 lock table control.segundo_paso in access exclusive mode;
 
 insert into identidad.regla (clave, valor) values

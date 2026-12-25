@@ -5,9 +5,13 @@
 // (una cuenta o una lista del negocio entero delataría un bloqueo), tiene que
 // estar aquí, probada con un retiro y con un bloqueo, o dicha como de otro
 // lado con su porqué. Una puerta nueva que nadie revisó hace fallar la prueba.
+//
+// Bloquear se ve igual que retirarse (RF-TAL-13; arreglo del 23-dic-2026): cada
+// puerta se compara con dos personas del mismo aviso, una que se retiró y otra
+// que bloqueó, antes y después de que el equipo retire el aviso.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
+import { baseMigrada, enTransaccion } from "./apoyo.ts";
 import {
   aceptar,
   bloquear,
@@ -17,9 +21,14 @@ import {
   enNegocio,
   enPersona,
   equipo,
+  leer,
+  personaConPerfil,
   postulacionCon,
+  postularComo,
   proponer,
+  responder,
   retirarAviso,
+  retirarse,
   sembrarTalento,
 } from "./talento.ts";
 
@@ -27,41 +36,55 @@ interface CasoConEntrevista extends Caso {
   /** La entrevista aceptada; null en la puerta que propone, que no puede tener otra vigente. */
   entrevista: string | null;
 }
+/** Todo lo que un error de la base le dice a quien llamó. */
+interface Fallo {
+  codigo: string;
+  mensaje: string;
+  detalle: string | undefined;
+}
 interface Puerta {
-  /** Lo que responde a quien la llama con el negocio abierto: el código, o null si funcionó. */
-  llamar: (c: CasoConEntrevista) => Promise<string | null>;
-  /** Con la persona que bloqueó al negocio. */
-  conBloqueo: string;
+  /** Lo que responde a quien la llama con el negocio abierto, o null si funcionó. */
+  llamar: (c: CasoConEntrevista, opId?: string) => Promise<Fallo | null>;
   sinEntrevista?: true;
 }
 
 let db: PGlite;
 let t: Equipo;
 const op = () => crypto.randomUUID();
-const codigo = (sql: string, valores: unknown[]) => codigoDeError(db, sql, valores);
+/** Lo que falla al llamar una puerta, entero: el código, el mensaje y el detalle. */
+async function fallo(sql: string, valores: unknown[]): Promise<Fallo | null> {
+  await db.exec("savepoint puerta");
+  try {
+    await db.query(sql, valores);
+    await db.exec("release savepoint puerta");
+    return null;
+  } catch (e) {
+    await db.exec("rollback to savepoint puerta");
+    const { code, message, detail } = e as { code?: string; message: string; detail?: string };
+    if (typeof code !== "string") throw e;
+    return { codigo: code, mensaje: message, detalle: detail };
+  }
+}
 
 const RETIRADO = "CV174";
-/** Las que muestran: responden como si la postulación no existiera. */
+/** Como si la postulación no existiera: lo que se responde de quien se retiró y de quien bloqueó. */
 const NO_EXISTE = "CV064";
-/** Las que escriben: dicen lo mismo que antes de R28 (aclaración 5). */
-const NO_RECIBE = "CV080";
 
 /** Cada puerta del negocio que recibe una postulación, una lista o una entrevista. */
 const PUERTAS: Record<string, Puerta> = {
   leer_postulaciones: {
-    llamar: (c) =>
-      codigo("select * from empleo.leer_postulaciones($1, array[$2]::uuid[])", [op(), c.id]),
-    conBloqueo: NO_EXISTE,
+    llamar: (c, opId = op()) =>
+      fallo("select * from empleo.leer_postulaciones($1, array[$2]::uuid[])", [opId, c.id]),
   },
   responder: {
-    llamar: async (c) => {
+    llamar: async (c, opId = op()) => {
       // La versión se lee por fuera de la puerta: aquí importa quién la deja pasar.
       const v = await db.query<{ v: number }>(
         "select version as v from empleo.seguimiento_de_prueba where id = $1",
         [c.id],
       );
-      return codigo("select empleo.responder($1, $2, 'para_la_proxima', null, $3, $4, $5)", [
-        op(),
+      return fallo("select empleo.responder($1, $2, 'para_la_proxima', null, $3, $4, $5)", [
+        opId,
         c.id,
         v.rows[0]?.v,
         c.entrevista,
@@ -69,48 +92,41 @@ const PUERTAS: Record<string, Puerta> = {
         2,
       ]);
     },
-    conBloqueo: NO_EXISTE,
   },
   seguimiento_de_postulacion: {
-    llamar: (c) => codigo("select empleo.seguimiento_de_postulacion($1)", [c.id]),
-    conBloqueo: NO_EXISTE,
+    llamar: (c) => fallo("select empleo.seguimiento_de_postulacion($1)", [c.id]),
   },
   mensajes_del_negocio: {
-    llamar: (c) => codigo("select * from empleo.mensajes_del_negocio($1, null, null)", [c.id]),
-    conBloqueo: NO_EXISTE,
+    llamar: (c) => fallo("select * from empleo.mensajes_del_negocio($1, null, null)", [c.id]),
   },
   escribir_mensaje_del_negocio: {
-    llamar: (c) =>
-      codigo("select empleo.escribir_mensaje_del_negocio($1, $2, 'Hola')", [op(), c.id]),
-    conBloqueo: NO_RECIBE,
+    llamar: (c, opId = op()) =>
+      fallo("select empleo.escribir_mensaje_del_negocio($1, $2, 'Hola')", [opId, c.id]),
   },
   proponer_entrevista: {
-    llamar: (c) =>
-      codigo("select empleo.proponer_entrevista($1, $2, $3::date, '10:00', 'por_llamada')", [
-        op(),
+    llamar: (c, opId = op()) =>
+      fallo("select empleo.proponer_entrevista($1, $2, $3::date, '10:00', 'por_llamada')", [
+        opId,
         c.id,
         enDias(1),
       ]),
-    conBloqueo: NO_RECIBE,
     sinEntrevista: true,
   },
   cancelar_entrevista_del_negocio: {
-    llamar: (c) =>
-      codigo("select empleo.cancelar_entrevista_del_negocio($1, $2, $3)", [
-        op(),
+    llamar: (c, opId = op()) =>
+      fallo("select empleo.cancelar_entrevista_del_negocio($1, $2, $3)", [
+        opId,
         c.entrevista,
         // Aceptada una vez: su versión es la segunda.
         2,
       ]),
-    conBloqueo: "CV076",
   },
   celular_de_postulacion: {
-    llamar: (c) => codigo("select empleo.celular_de_postulacion($1, $2)", [op(), c.id]),
-    conBloqueo: "CV079",
+    llamar: (c, opId = op()) => fallo("select empleo.celular_de_postulacion($1, $2)", [opId, c.id]),
   },
   contacto_de_postulacion: {
-    llamar: (c) => codigo("select empleo.contacto_de_postulacion($1, $2)", [op(), c.id]),
-    conBloqueo: "CV079",
+    llamar: (c, opId = op()) =>
+      fallo("select empleo.contacto_de_postulacion($1, $2)", [opId, c.id]),
   },
 };
 
@@ -177,13 +193,28 @@ const sinRevisar = async () =>
 
 /** Una postulación en Me interesa, con su entrevista aceptada si la puerta la necesita. */
 async function caso(p?: Puerta): Promise<CasoConEntrevista> {
-  const c = await postulacionCon(db, t);
+  return conEntrevista(await postulacionCon(db, t), p);
+}
+async function conEntrevista(c: Caso, p?: Puerta): Promise<CasoConEntrevista> {
   if (p?.sinEntrevista) return { ...c, entrevista: null };
   const entrevista = await enNegocio(db, c.g, () => proponer(db, c.id));
   await enPersona(db, c.cuenta, () => aceptar(db, entrevista));
   return { ...c, entrevista };
 }
-const llama = (p: Puerta, c: CasoConEntrevista) => enNegocio(db, c.g, () => p.llamar(c));
+const responde = (p: Puerta, c: CasoConEntrevista, opId?: string) =>
+  enNegocio(db, c.g, () => p.llamar(c, opId));
+const llama = async (p: Puerta, c: CasoConEntrevista) => (await responde(p, c))?.codigo ?? null;
+
+/** Otra persona en el mismo aviso, ya abierta por el negocio y respondida con el mismo toque. */
+async function otraEnElAviso(c: Caso, toque: string | null = "me_interesa"): Promise<Caso> {
+  const cuenta = await personaConPerfil(db);
+  const id = await postularComo(db, cuenta, c.aviso);
+  await enNegocio(db, c.g, async () => {
+    await leer(db, [id]);
+    if (toque) await responder(db, id, toque, toque === "esta_vez_no" ? "otra_persona" : null);
+  });
+  return { ...c, cuenta, id };
+}
 const lista = (llamada: string, c: Caso) =>
   enNegocio(db, c.g, async () =>
     (await db.query<{ id: string }>(llamada, [c.aviso])).rows.map((f) => f.id),
@@ -261,20 +292,87 @@ describe("RF-TAL-13 y RF-TAL-17: toda puerta del negocio frena con un retiro y c
 
       const bloqueado = await caso(p);
       await bloquear(db, bloqueado.cuenta, bloqueado.id);
-      assert.strictEqual(await llama(p, bloqueado), p.conBloqueo, "con el negocio bloqueado");
+      assert.strictEqual(await llama(p, bloqueado), NO_EXISTE, "con el negocio bloqueado");
 
-      // Los dos a la vez, en cualquier orden: manda el retiro, y nunca se delata el bloqueo.
+      // Los dos a la vez, en cualquier orden: manda el bloqueo, dicho como un retiro de la
+      // persona. Hasta el 23-dic-2026 mandaba CV174, para no delatar el bloqueo con un código
+      // propio (CV080). Pero quien se retiró seguía en CV064, y ese cambio lo delataba.
       const primeroElBloqueo = await caso(p);
       await bloquear(db, primeroElBloqueo.cuenta, primeroElBloqueo.id);
       await retirarAviso(db, t, primeroElBloqueo.aviso);
-      assert.strictEqual(await llama(p, primeroElBloqueo), RETIRADO, "bloqueado y retirado");
+      assert.strictEqual(await llama(p, primeroElBloqueo), NO_EXISTE, "bloqueado y retirado");
 
       const primeroElRetiro = await caso(p);
       await retirarAviso(db, t, primeroElRetiro.aviso);
       await bloquear(db, primeroElRetiro.cuenta, primeroElRetiro.id);
-      assert.strictEqual(await llama(p, primeroElRetiro), RETIRADO, "retirado y bloqueado");
+      assert.strictEqual(await llama(p, primeroElRetiro), NO_EXISTE, "retirado y bloqueado");
     });
+
+    it(`RF-TAL-13: ${nombre} responde lo mismo de quien se retiró y de quien bloqueó, antes y después de que el equipo retire el aviso`, async () => {
+      const seRetiro = await caso(p);
+      const bloqueo = await conEntrevista(await otraEnElAviso(seRetiro), p);
+      // Lo que el negocio guardó de antes: un pedido que sí se hizo, con su op_id.
+      const guardado = { seRetiro: op(), bloqueo: op() };
+      assert.isNull(await responde(p, seRetiro, guardado.seRetiro), "control");
+      assert.isNull(await responde(p, bloqueo, guardado.bloqueo), "control");
+      await retirarse(db, seRetiro.cuenta, seRetiro.id);
+      await bloquear(db, bloqueo.cuenta, bloqueo.id);
+
+      const comparar = async (cuando: string) => {
+        const nuevo = await responde(p, seRetiro);
+        assert.strictEqual(nuevo?.codigo, NO_EXISTE, cuando);
+        assert.deepEqual(await responde(p, bloqueo), nuevo, `${cuando}, un pedido nuevo`);
+        // El mensaje de un op_id repetido nombra ese op_id: es lo único que puede variar.
+        const repetido = async (c: CasoConEntrevista, opId: string) => {
+          const f = await responde(p, c, opId);
+          return f && { ...f, mensaje: f.mensaje.replace(opId, "op") };
+        };
+        assert.deepEqual(
+          await repetido(bloqueo, guardado.bloqueo),
+          await repetido(seRetiro, guardado.seRetiro),
+          `${cuando}, un pedido repetido`,
+        );
+      };
+      await comparar("con el aviso a la vista");
+      await retirarAviso(db, t, seRetiro.aviso);
+      await comparar("con el aviso retirado por el equipo");
+    });
+
+    // Sin entrevista no hay nada que cancelar.
+    for (const toque of [null, "para_la_proxima", "esta_vez_no"])
+      it.skipIf(nombre === "cancelar_entrevista_del_negocio")(
+        `RF-TAL-13: ${nombre} tampoco los distingue desde ${toque ?? "enviada"}`,
+        async () => {
+          const seRetiro = { ...(await postulacionCon(db, t, toque)), entrevista: null };
+          const bloqueo = { ...(await otraEnElAviso(seRetiro, toque)), entrevista: null };
+          await retirarse(db, seRetiro.cuenta, seRetiro.id);
+          await bloquear(db, bloqueo.cuenta, bloqueo.id);
+          assert.strictEqual(await llama(p, seRetiro), NO_EXISTE);
+          assert.deepEqual(await responde(p, bloqueo), await responde(p, seRetiro));
+          await retirarAviso(db, t, seRetiro.aviso);
+          assert.strictEqual(await llama(p, seRetiro), NO_EXISTE);
+          assert.deepEqual(await responde(p, bloqueo), await responde(p, seRetiro));
+        },
+      );
   }
+
+  it("RF-TAL-13 y RF-TAL-17: leer varias a la vez responde lo mismo con quien se retiró que con quien bloqueó", async () => {
+    const seRetiro = await caso();
+    const bloqueo = await otraEnElAviso(seRetiro);
+    const sigue = await otraEnElAviso(seRetiro);
+    await retirarse(db, seRetiro.cuenta, seRetiro.id);
+    await bloquear(db, bloqueo.cuenta, bloqueo.id);
+    const juntas = (id: string) =>
+      enNegocio(db, seRetiro.g, () =>
+        fallo("select * from empleo.leer_postulaciones($1, $2::uuid[])", [op(), [id, sigue.id]]),
+      );
+    assert.strictEqual((await juntas(seRetiro.id))?.codigo, NO_EXISTE);
+    assert.deepEqual(await juntas(bloqueo.id), await juntas(seRetiro.id));
+    // Con el aviso retirado, la que sigue se dice retirada, vaya con quien vaya.
+    await retirarAviso(db, t, seRetiro.aviso);
+    assert.strictEqual((await juntas(seRetiro.id))?.codigo, RETIRADO);
+    assert.deepEqual(await juntas(bloqueo.id), await juntas(seRetiro.id));
+  });
 
   for (const [nombre, llamada] of Object.entries(LISTAS))
     it(`RF-TAL-13 y RF-TAL-17: ${nombre} quita la postulación con el retiro y con el bloqueo`, async () => {

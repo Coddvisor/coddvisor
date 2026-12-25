@@ -6,7 +6,7 @@ import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import { baseVacia, crearMigrador, cuentaDePrueba, MIGRADOR } from "./apoyo.ts";
 import { equipo, integrante, negocioNuevo, sembrarTalento } from "./talento.ts";
 
-const LA_FORMA = "20270119220000_estrenar_la_app_de_codigos.sql";
+const LA_FORMA = "20270121090000_estrenar_la_app_de_codigos.sql";
 
 let db: PGlite;
 const cuentas: Record<string, string> = {};
