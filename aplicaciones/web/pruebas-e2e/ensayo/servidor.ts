@@ -9,7 +9,7 @@
 // el navegador: es lo que corre «pnpm --filter @coddvisor/web ensayo».
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import {
   CLIENTE,
@@ -108,7 +108,7 @@ app.get(`${ELEGIR}/:que`, (c) => {
 });
 
 app.all("/api/*", (c) => api.fetch(c.req.raw));
-app.use("/assets/*", serveStatic({ root: relative(process.cwd(), ARMADA) || "." }));
+app.use("/assets/*", serveStatic({ root: ARMADA }));
 // Cualquier otra página es la web: la elige su enrutador.
 app.get("*", (c) => c.html(indice));
 
