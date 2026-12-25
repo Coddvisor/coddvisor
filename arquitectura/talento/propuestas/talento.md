@@ -741,7 +741,8 @@ requerimiento:
   - volver al aviso después de entrar.
 - **El negocio:**
   - el inicio con «Por resolver»;
-  - las cifras de Mis avisos;
+  - las cifras de Mis avisos (las toma R43, desde el 23-dic-2026: quedan fuera
+    las vistas de cada aviso);
   - las pestañas y las columnas por etapa de Postulantes (las toma R41, desde el
     23-dic-2026);
   - Planes y pagos;

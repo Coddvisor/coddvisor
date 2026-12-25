@@ -73,7 +73,7 @@ export interface OpcionesDelPedido {
   readonly sinCache?: boolean;
   /**
    * De qué persona es este pedido, aunque la pestaña no lo sepa: si la sesión ya es de otra, el servidor
-   * no hace nada y responde «otra persona». Para lo que no se deshace.
+   * no hace nada y responde «otra persona». Para lo que no se deshace o sale a su nombre.
    */
   readonly deLaCuenta?: string;
 }

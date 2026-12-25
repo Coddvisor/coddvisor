@@ -2527,8 +2527,10 @@ Ola: 5
 
 **La regla.** En Mis avisos, cada aviso dice, sin abrir nada, cuántas
 postulaciones esperan su primera respuesta y en cuántas conversaciones
-abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Son solo
-dos números por aviso: ningún nombre, ninguna copia y ningún dato de una
+abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Dice
+también cuántas personas postularon en total. (Cambio del 23-dic-2026, R43:
+antes eran solo los dos primeros.) Son solo
+tres números por aviso: ningún nombre, ninguna copia y ningún dato de una
 persona. Contar no es leer: no pasa por la puerta de RF-TAL-10, no anota
 vistas ni gasta lecturas del día, porque no entrega ninguna postulación. Cada
 integrante ve los números solo de los avisos de los locales donde revisa
