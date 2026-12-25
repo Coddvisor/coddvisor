@@ -370,3 +370,7 @@ Ninguna.
   parte del panel del equipo se abra sin el segundo paso (RF-TAL-33): una fila activa en
   `control.entrada_sin_codigo` cuyo fin no llegó, haya empezado o no. La tabla la trae
   R50 (`../r50-revisar-sin-el-codigo/`), y cerrarla es su T16.
+- (Cambio del 23-dic-2026, R39.) El aviso de privacidad nombra también los mensajes
+  de «Escríbanos» (RF-TAL-47), sus plazos y el buzón desde el que se responde. Lo
+  coteja T96. Era un pendiente de R39 antes de publicar su tarjeta, pero el aviso de
+  Talento todavía no existe: sale de aquí, con los textos del abogado (RF-TAL-34).
