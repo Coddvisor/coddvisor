@@ -830,14 +830,29 @@ T3 (lo que la base cuida del ciclo), que espera una decisión.
   una versión retirada, ni de quien lo bloqueó. Una cuenta que no la use
   delata el bloqueo.
 - **Qué responde cada puerta.** Con el aviso retirado, toda puerta del negocio
-  da CV174 y la persona que escribe, CV175. Con el negocio bloqueado, leer,
-  responder, los mensajes y el seguimiento dan CV064, como si no existiera;
-  escribir y proponer siguen con CV080. Postular a un negocio bloqueado da
-  CV176, antes de contar el cupo. Si pasan las dos cosas, el negocio lee el
-  retiro y la persona, que ella lo bloqueó (CV081).
+  da CV174 y la persona que escribe, CV175. Con el negocio bloqueado, toda
+  puerta del negocio da CV064, lo mismo que si la persona se hubiera
+  retirado. Postular a un negocio bloqueado da CV176, antes de contar el cupo.
+  Si pasan las dos cosas, el negocio lee CV064 y la persona, que ella lo
+  bloqueó (CV081).
+- **Bloquear no se distingue de retirarse** (arreglo del 23-dic-2026). El
+  bloqueo se mira al buscar la postulación, antes que el retiro del equipo
+  (`empleo.trabar_postulacion_del_negocio`, y lo mismo en el seguimiento y al
+  leer): si no, cuando el equipo retira el aviso, quien se retiró sigue en
+  CV064 y quien bloqueó pasa a CV174. R28 miraba primero el retiro del equipo
+  porque escribir y proponer decían el bloqueo con su propio código, CV080;
+  ese código ya no lo da ninguna puerta. Repetir el `op_id` de un mensaje ya
+  escrito da CV051 en los dos casos, y el seguimiento vuelve a mirar al
+  terminar si la persona se fue mientras se armaba. Fuera de las puertas,
+  quien bloqueó tampoco cuenta para la revisión diaria del RUC
+  (`trabajo_negocios_por_revisar`), y el `yaEstaba` de `cerrar_aviso` mira
+  solo a quienes el negocio ve. Con esto se cierra lo que R28 dejó anotado en
+  su aclaración 5. Lo que sí se nota sale de la regla: bloquear esconde a la
+  vez todas las postulaciones de esa persona, y retirarse, solo una.
 - **Una puerta nueva se revisa.** `todas-las-puertas-del-negocio.test.ts` saca
   del catálogo de la base toda función que la aplicación llama con un id, o
-  que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó.
+  que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó. A
+  cada una la compara con quien se retiró y con quien bloqueó.
 
 ## Lo que se decidió en R30 (enterarse a tiempo, 22-dic-2026)
 
