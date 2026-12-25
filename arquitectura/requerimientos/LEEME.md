@@ -4,11 +4,11 @@ Lo que el sistema debe hacer (requerimientos funcionales, RF) y cómo debe
 comportarse siempre (requerimientos no funcionales, RNF), con la ola en que
 entra cada uno. Hoy están completos los de las olas 0, 5, 1 y 6, en ese orden.
 Los de las olas 2 a 4 se pasan aquí al empezar cada una, y los de la ola 7,
-Talento en el teléfono, ronda por ronda. El orden de las olas
-está en `../bases/07-primer-alcance.md`. (Cambio del 15-dic-2026, propuesto
-con R16: nace la ola 7. Cambio del 10-dic-2026: la ola 6 sale
-de la ola 1. Cambio del 6-dic-2026: antes, solo las olas 0 y 1 estaban
-completas, y no había ola 5.)
+Talento en el teléfono, ronda por ronda. El orden de las olas está en
+`../bases/07-primer-alcance.md`. (Cambio del 15-dic-2026, propuesto con R16 y
+aprobado por la fundadora, como confirmó DR el 23-dic-2026: nace la ola 7.
+Cambio del 10-dic-2026: la ola 6 sale de la ola 1. Cambio del 6-dic-2026:
+antes, solo las olas 0 y 1 estaban completas, y no había ola 5.)
 
 ## Esta carpeta manda
 

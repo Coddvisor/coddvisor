@@ -37,7 +37,7 @@ pueden ir a la vez después de T2, mientras sigue T3.
   un retiro y con un bloqueo. Necesita: T2. Cumple: RF-TAL-13, RF-TAL-17.
   Hecho cuando: la prueba pasa y una puerta nueva sin el filtro la haría
   fallar. (hecha por FA, 2026-12-22)
-- [ ] T6 Las pantallas dicen el hecho: postular, la conversación de la persona
+- [x] T6 Las pantallas dicen el hecho: postular, la conversación de la persona
   y las postulaciones del negocio muestran los tres textos con su mensaje de
   error de hoy. Necesita: T4. Cumple: RF-TAL-13, RF-TAL-17. Hecho cuando: una
-  prueba de pantalla de cada una muestra su texto, y `pnpm verificar` pasa.
+  prueba de pantalla de cada una muestra su texto, y `pnpm verificar` pasa. (hecha por FA, 2026-12-22)

@@ -64,7 +64,8 @@ De `identidad`:
 | `control.sesion` | `control` | Las sesiones, con el token guardado resumido, su vencimiento y su cierre |
 | `control.verificacion` | `control` | Verificaciones de un solo uso y con vencimiento: el identificador resumido y el valor en claro. La entrada web ya no la usa: empezar a entrar no escribe en la base (R32; vea «Lo que se decidió al construir R1»). Quedan las filas de antes, y la función que la use después dice cuándo deja de guardar lo suyo |
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
-| `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y exige segundo paso. Se llama así para no confundirla con un integrante de un negocio |
+| `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y entra con el código de su app, salvo a lo que diga `control.entrada_sin_codigo`. Se llama así para no confundirla con un integrante de un negocio |
+| `control.entrada_sin_codigo` | `control` | Qué partes del panel de Talento se abren entrando con Google, sin el código, por cuántas horas y desde cuándo hasta cuándo (R50 de Talento). Solo en la base pública. La aplicación no la lee ni la escribe |
 | `control.segundo_paso` | `control` | La app de códigos de cada cuenta: su clave cifrada, cuándo dio su primer código, desde cuándo da accesos, hasta cuándo se avisa y, si se quitó, cuándo y por dónde. Una viva por cuenta; una quitada pierde su clave y no vuelve (RF-NEG-15) |
 | `control.segundo_paso_dado` | `control` | Cada código dado en una sesión y hasta cuándo vale |
 | `control.prueba_de_quien_es` | `control` | Cada vez que la persona volvió a probar quién es: la sesión que nació, la que se cerró, para qué y si ya se usó. Vale unos minutos y una vez. Solo en la base pública (RF-NEG-15) |
@@ -109,7 +110,7 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.ceder_principal` | Todavía no existe | La cesión del principal (RF-NEG-04). Pendiente |
 | `identidad.menu_de_la_persona` | El servidor, con el negocio abierto, en `GET /api/menu`. Llega con «La web arranca» | Las filas del menú que la persona puede ver, de entre las pantallas que trae la web. Ver «El menú de la persona» |
 | `identidad.puede` | Las rutas y las puertas de otros módulos | Si la membresía activa tiene un permiso, en todo el negocio o en un local |
-| `identidad.olvidar_cuenta` | Solo `empleo.olvidar_persona_de`, que la llama al final de olvidar a una persona (al pedir Olvidarme o desde el trabajo `anonimizar_vencidos`), después de vaciar lo de empleo | Vacía el navegador de las sesiones y, si la cuenta nunca fue integrante de un negocio, olvida su identidad. La aplicación no la ejecuta |
+| `identidad.olvidar_cuenta` | Solo `empleo.olvidar_persona_de`, que la llama al final de olvidar a una persona (al pedir Olvidarme o desde el trabajo `anonimizar_vencidos`), después de vaciar lo de empleo | Vacía el navegador de las sesiones, cierra siempre las de la app del teléfono y, si la cuenta nunca fue integrante de un negocio, olvida su identidad y cierra las demás. La aplicación no la ejecuta |
 | `identidad.ultima_entrada_antes_de` | Solo `empleo.trabajo_anonimizar_vencidos` (RF-TAL-20), al elegir los perfiles sin uso y otra vez con el candado de la persona tomado | De las cuentas que recibe, las vivas que nacieron antes de la fecha y no entraron ni usaron una sesión desde entonces. Así empleo no lee `control.sesion` |
 | `identidad.es_integrante` | Solo `empleo.trabajo_anonimizar_vencidos` | Si la cuenta tiene hoy una membresía activa en algún negocio: su perfil sin uso no se olvida |
 | `identidad.vaciar_invitaciones_vencidas` | Solo `empleo.trabajo_anonimizar_vencidos`, sin contexto (R6) | Las invitaciones que vencieron sin aceptarse quedan vencidas y sin correo, y su alta permitida, inactiva y sin el correo (RF-TAL-20). Salta sin esperar el negocio que está invitando o aceptando |
@@ -322,13 +323,15 @@ los siembra `empleo`, con su propia migración, y identidad deja de nombrarlos.
 ## El segundo paso del equipo de Coddvisor (R2, 7-dic-2026)
 
 El equipo (`control.equipo_coddvisor`) entra con Google y además con un
-código de una app de códigos (TOTP, RFC 6238), obligatorio. Rutas:
+código de una app de códigos (TOTP, RFC 6238). Desde R50 de Talento, revisar
+avisos y ver las cifras se abre solo con Google por un tiempo («Qué se abre
+sin el código», abajo); lo demás lo pide siempre. Rutas:
 `GET /api/equipo/segundo-paso` (si tiene app), `POST
 /api/equipo/segundo-paso/app` (anota una app nueva y devuelve la dirección
 otpauth) y `POST /api/equipo/segundo-paso` (da el código). El secreto se
 guarda cifrado con `SEGUNDO_PASO_LLAVE`; una app ya confirmada no se cambia
-desde la aplicación. `portero.abrir_equipo` abre a la persona solo si dio el
-código en esta sesión y no venció. Correo y clave para personas y negocios
+desde la aplicación. Con el código dado en esta sesión y sin vencer,
+`portero.abrir_equipo` abre todas las partes del panel. Correo y clave para personas y negocios
 llegan en una rebanada propia después de R7 (decisión de la fundadora del
 7-dic-2026).
 
@@ -343,6 +346,32 @@ Desde el 24-dic-2026, en Talento, llegar al tope además cierra la sesión que m
 los códigos equivocados; las demás de la persona siguen (RF-NEG-15). La puerta recibe
 la sesión solo donde la base la sabe usar (`segundoPaso.cierraLaSesionEquivocada`, en
 `rutas.ts`): la del ERP todavía no.
+
+**Qué se abre sin el código** (R50 de Talento, 23-dic-2026; cambia la decisión
+D4). El portero firma, con la persona y la transacción, qué partes del panel
+abrió (`nucleo.firmar_partes_del_equipo`): todas con el código; sin él, solo las
+que diga `identidad.partes_de_la_entrada`. `identidad.equipo_puede(parte)` pide
+las dos cosas: que el rol tenga la parte y que esté abierta. Sin firma, o
+cambiada a mano, no hay ninguna.
+
+- **En la base pública,** esa función lee `control.entrada_sin_codigo` y la hora
+  en que nació la sesión (`control.sesion.creado_en`, que pone la base). Hoy
+  tiene dos filas: `cola` y `cifras` de Talento, por 12 horas. Usar la sesión no
+  las alarga; entrar otra vez con Google crea una sesión nueva.
+- **En la base del ERP** no devuelve ninguna: el código se pide siempre. Son tres
+  líneas de `DERIVA_PERMITIDA` (`paquetes/base/deriva.ts`).
+- **Lo que siempre pide el código:** `quienes`, `accesos`, `mensajes` (abrir y
+  marcar lo que alguien le escribió a Coddvisor, con su nombre y su correo) y
+  toda parte nueva. La tabla no acepta otra parte que `cola`, `cifras` o
+  `negocios`, otro sistema que Talento ni más de 24 horas.
+- **Una función nueva del equipo** pregunta su parte. El verificador frena la que
+  mira a la persona sin preguntarla, y la que pide una parte que se abre sin el
+  código y no está en `ABRE_SIN_EL_CODIGO`, con su porqué.
+- **Qué ofrecer en la página:** `identidad.mis_partes_sin_codigo()`.
+- **«Quién ve el panel»** dice la última vez de cada persona: lo más reciente
+  entre su último código y su última entrada a Talento desde que tiene el rol.
+- **Se cierra** poniéndole fin a las dos filas, en una migración. Talento no se
+  abre al público con la regla puesta (RF-TAL-33).
 
 ## La app de códigos espera antes de dar accesos (RF-NEG-15, 24-dic-2026)
 
@@ -372,6 +401,9 @@ Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP est
   en una tienda de Talento, la espera le empieza al entrar a Talento.
 - **Una invitación vale lo que la app con que se mandó.** Si después se quita, ya no se
   puede aceptar (CV085), aunque quien invitó anote otra.
+- **Un pedido de acceso, igual.** Si quien lo pidió o quien lo aceptó en el destino quita
+  después su app, ese pedido ya no se puede aceptar ni decidir (CV108): se pide de nuevo
+  (`identidad.dio_con_una_app_que_sirve`).
 - **Las apps de antes** siguen valiendo si su cuenta ya daba accesos. Las que nunca dieron
   su primer código quedaron quitadas.
 - **Las puertas que ya están y todavía no tienen ruta:** preparar con la prueba de quién es
@@ -583,6 +615,30 @@ parte F.)
   una del sistema que se alarga sin un uso nuevo o vuelve a abrirse (CV143).
   Better Auth no puede cambiar el sistema ni el último uso: su permiso va por
   columnas.
+- **Una sesión es de la web o de la app del teléfono** (`control.sesion.medio`,
+  R16 de Talento, RF-TAL-28). Se dice al crearla y no cambia (CV143); la que no
+  lo dice es de la web. La de la app dura más, así que su límite lo pone la
+  base:
+  - No vence después de hoy más los días de `identidad.dias_de_sesion_de_la_app`
+    (90), renovados con el uso. La que pide más queda cortada; una sin fecha se
+    rechaza (23502). Una que ya venció no se alarga (CV143): se entra otra vez.
+  - Está abierta (`activo`) o cerrada (`eliminado`), nunca `inactivo`, que el
+    adaptador de Better Auth da por viva. Cerrada, no vuelve a abrirse (CV143).
+  - Olvidar a la persona las cierra siempre, también las de quien es o fue
+    integrante de un negocio, que conserva las de la web. Entrar con la app y
+    olvidar van en fila, con el candado de las sesiones de la cuenta
+    (`identidad.trabar_sesiones_de`): la que se estaba creando también se
+    cierra, y una cuenta que ya no está activa no abre otra (CV058). Una
+    integrante conserva su cuenta: si entra después de olvidarse, es una entrada
+    nueva.
+  - En la base del ERP no nace ninguna: ahí no está su regla (CV041). Sin la
+    regla tampoco se alarga ninguna, pero sí se acorta y se cierra: suspender o
+    dar de baja a alguien no falla por eso.
+  - «Salir de todas» todavía no toma ese candado: a la vez que se olvida a la
+    persona, las dos pueden esperarse en círculo (40P01), una se deshace entera
+    y se repite. Ya pasaba con las de la web.
+
+  La entrada de la app todavía no está: hoy todas son de la web. (24-dic-2026.)
 - **La entrada del sistema** (`pideAcceso`): ninguna cuenta nace al entrar, y la
   sesión nace solo si `identidad.entrada_al_sistema` dice que entra; si no,
   vuelve a la entrada con `?error=sin_acceso` o `?error=sin_negocio`. Better

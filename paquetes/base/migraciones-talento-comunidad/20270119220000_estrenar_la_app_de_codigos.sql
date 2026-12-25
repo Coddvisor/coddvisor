@@ -124,6 +124,7 @@ revoke execute on function identidad.sellar_la_app() from public;
 drop trigger sello on control.segundo_paso;
 create trigger sello before insert or update on control.segundo_paso
   for each row execute function identidad.sellar_la_app();
+alter table control.segundo_paso enable always trigger sello;
 
 -- ---------------------------------------------------------------------------
 -- Las apps de antes.
@@ -243,6 +244,7 @@ select nucleo.prohibir_borrado('control.prueba_de_quien_es');
 drop trigger if exists sello on control.prueba_de_quien_es;
 create trigger sello before insert or update on control.prueba_de_quien_es
   for each row execute function identidad.sellar_la_app();
+alter table control.prueba_de_quien_es enable always trigger sello;
 grant select, insert on control.prueba_de_quien_es to coddvisor_puertas_identidad;
 grant update (gastada_en, app_id) on control.prueba_de_quien_es to coddvisor_puertas_identidad;
 
@@ -722,68 +724,3 @@ $function$;
 comment on function identidad.codigo_equivocado(uuid) is 'Cuenta un código equivocado de la persona del equipo abierta. Al llegar al tope de su fila del equipo, bloquea la app de códigos por sus minutos de bloqueo y cierra la sesión que los mandó (RF-NEG-15). Devuelve si quedó bloqueada.';
 select nucleo.preparar_puerta('identidad.codigo_equivocado(uuid)');
 grant execute on function identidad.codigo_equivocado(uuid) to coddvisor_app;
-
--- reemplaza: identidad.olvidar_cuenta(uuid). Misma firma y lo mismo que hacía; primero toma el candado de sus sesiones, para no trabarse con identidad.anotar_prueba, que cierra una y toca otra.
-CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
- RETURNS boolean
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$
-declare
-  v_correo text;
-  v_contexto record;
-  v_alta record;
-begin
-  if p_cuenta is null then
-    raise exception 'Olvidar pide la cuenta' using errcode = '22004';
-  end if;
-  -- Sus sesiones, en fila con probar quién es y con lo que las cierra o las acorta.
-  perform identidad.trabar_sesiones_de(p_cuenta);
-  -- Sus sesiones no guardan el navegador ni el aparato, sea o no integrante.
-  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip).
-  update control.sesion set agente = null where cuenta_id = p_cuenta and agente is not null;
-  select c.correo into v_correo from control.cuenta c where c.id = p_cuenta and c.estado <> 'eliminado';
-  -- Sus invitaciones pendientes no la nombran en ningún libro: se vencen y se
-  -- vacían, en cada negocio (abierto solo para eso, sin cuenta). Se encuentran
-  -- por sus altas, que son del plano de control. Con el candado de la persona
-  -- tomado: aceptar lo prueba antes de trabar la invitación.
-  if v_correo is not null then
-    select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
-    for v_alta in
-      select a.invitacion_id, a.negocio_id from control.alta_permitida a
-        where a.correo = pg_catalog.lower(v_correo) and a.invitacion_id is not null
-        order by a.negocio_id, a.invitacion_id
-    loop
-      perform nucleo.firmar_contexto(v_alta.negocio_id, null);
-      update identidad.invitacion set situacion = 'vencida', correo = null
-        where tenant_id = v_alta.negocio_id and id = v_alta.invitacion_id
-          and situacion = 'pendiente' and estado = 'activo';
-      perform identidad.olvidar_correo_de_invitacion(v_alta.invitacion_id, 'vencida');
-    end loop;
-    perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
-  end if;
-  -- Quien es o fue integrante de un negocio (activa, suspendida o de baja)
-  -- sigue con su nombre y su correo: los libros del negocio lo nombran. Una
-  -- invitación que no aceptó no la nombra en ningún libro. Se lee con el
-  -- candado de la persona tomado: una membresía que nace a la vez espera, y al
-  -- seguir ve la cuenta olvidada (CV073).
-  if exists (select 1 from control.membresia_de_cuenta m
-             where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia in ('activa', 'suspendida', 'de_baja')) then
-    return false;
-  end if;
-  if v_correo is null then
-    return true;
-  end if;
-  -- El alta permitida de su correo tampoco lo guarda: su correo no admite
-  -- vacío, así que se cambia por un marcador que no es el correo, y el alta
-  -- queda eliminada (volver a entrar pide un alta nueva).
-  update control.alta_permitida set correo = 'olvidado:' || id::text, estado = 'eliminado' where correo = v_correo;
-  update control.cuenta set nombre = '', correo = 'olvidado:' || id::text, imagen = null, estado = 'eliminado'
-    where id = p_cuenta;
-  update control.proveedor_cuenta set id_en_proveedor = 'olvidado:' || id::text, estado = 'eliminado'
-    where cuenta_id = p_cuenta;
-  update control.sesion set estado = 'eliminado' where cuenta_id = p_cuenta and estado <> 'eliminado';
-  return true;
-end
-$function$;

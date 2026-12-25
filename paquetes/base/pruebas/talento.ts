@@ -166,6 +166,26 @@ export async function conAppQueVale(db: PGlite, cuenta: string): Promise<void> {
   );
 }
 
+/**
+ * Una sesión de una hora que nació con Google, como la del equipo (RF-TAL-55).
+ * En una base migrada solo hasta antes de R47, la sesión no lo dice.
+ */
+export async function sesionConGoogle(db: PGlite, cuenta: string): Promise<string> {
+  const sesion = crypto.randomUUID();
+  const loDice = (
+    await db.query(
+      "select 1 from pg_attribute where attrelid = 'control.sesion'::regclass and attname = 'entro_con'",
+    )
+  ).rows.length;
+  await db.query(
+    loDice
+      ? "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values ($1, $2, $3, now() + interval '1 hour', 'google')"
+      : "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+    [sesion, cuenta, resumen(sesion)],
+  );
+  return sesion;
+}
+
 /** Una persona del equipo de Coddvisor con su rol (por defecto, revisor) y, si se pide, su segundo paso dado. */
 export async function equipo(
   db: PGlite,
@@ -174,7 +194,6 @@ export async function equipo(
   sistema = "talento",
 ): Promise<Equipo> {
   const cuenta = await cuentaDePrueba(db);
-  const sesion = crypto.randomUUID();
   // Algunas pruebas corren sobre una base migrada solo hasta una migración vieja, antes de que existan sistema y origen.
   const conSistema = (
     await db.query<{ n: number }>(
@@ -192,10 +211,7 @@ export async function equipo(
       [cuenta, rol],
     );
   }
-  await db.query(
-    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
-    [sesion, cuenta, resumen(sesion)],
-  );
+  const sesion = await sesionConGoogle(db, cuenta);
   if (conSegundoPaso) {
     await db.query(
       "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
@@ -204,6 +220,27 @@ export async function equipo(
     await conAppQueVale(db, cuenta);
   }
   return { cuenta, sesion };
+}
+
+/**
+ * Deja la sesión como nacida hace esas horas. La base no lo permite (creado_en lo
+ * ponen sus sellos), así que aquí se apagan un momento, como dueño de la base:
+ * sirve para probar lo que vale una entrada con el paso de las horas (R50).
+ */
+export async function envejecerSesion(db: PGlite, sesion: string, horas: number): Promise<void> {
+  await db.exec("alter table control.sesion disable trigger sello");
+  await db.query(
+    "update control.sesion set creado_en = now() - make_interval(hours => $2) where id = $1",
+    [sesion, horas],
+  );
+  await db.exec("alter table control.sesion enable trigger sello");
+}
+
+/** Una persona del equipo que no dio el código y entró hace 13 horas: no abre nada. */
+export async function equipoSinAbrir(db: PGlite, rol = "revisor"): Promise<Equipo> {
+  const t = await equipo(db, rol, false);
+  await envejecerSesion(db, t.sesion, 13);
+  return t;
 }
 
 /** Un aviso del negocio, publicado y, si hace falta, aprobado por el equipo: visible. */

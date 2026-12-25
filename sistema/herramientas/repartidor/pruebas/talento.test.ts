@@ -76,6 +76,13 @@ describe("RNF-SEG-01: la configuración del Worker coddvisor-talento", () => {
     assert.equal(JSON.stringify(c).includes(DEL_WORKER.frenoDeBuscar), false);
   });
 
+  it("RF-TAL-01: el Worker de Talento se publica con sus dos frenos: el de /api y el de empezar a entrar, 30 en 60 segundos, cada uno con su espacio", () => {
+    assert.deepEqual(configuracion()["ratelimits"], [
+      { name: "FRENO_DE_LA_API", namespace_id: "1004", simple: { limit: 600, period: 60 } },
+      { name: "FRENO_DE_ENTRAR", namespace_id: "1005", simple: { limit: 30, period: 60 } },
+    ]);
+  });
+
   it("RNF-SEG-01: las variables del Worker salen del entorno: la dirección, la función «talento» del proyecto y su región; el secreto no va", () => {
     const c = configuracion() as { vars: Record<string, string> };
     assert.deepEqual(c.vars, {
@@ -113,6 +120,7 @@ describe("RNF-SEG-01: la configuración del Worker coddvisor-talento", () => {
       [DEL_WORKER.secretoDeTalento]: "t".repeat(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto),
       [DEL_WORKER.paginas]: { fetch: () => Promise.resolve(new Response("<html>web</html>", { headers: { "content-type": "text/html" } })) },
       [DEL_WORKER.frenoDeLaApi]: { limit: () => Promise.resolve({ success: true }) },
+      [DEL_WORKER.frenoDeEntrar]: { limit: () => Promise.resolve({ success: true }) },
     } as EntornoDelRepartidor;
     const opciones = { anotar: () => undefined, pedirALaFuncion: (p: Request) => { funcion.push(p); return Promise.resolve(Response.json({})); } };
     const pagina = await repartir(new Request(`${ORIGEN}/avisos/12`), env, opciones);
@@ -123,6 +131,22 @@ describe("RNF-SEG-01: la configuración del Worker coddvisor-talento", () => {
     assert.equal((funcion[0] as Request).headers.get(ENCABEZADOS.region), REGION);
     const otra = await repartir(new Request("https://talento-provisional.ejemplo.workers.dev/"), env, opciones);
     assert.equal(otra.status, 404, "ninguna dirección provisional existe");
+  });
+
+  it("RF-TAL-34: las páginas legales, que son archivos fijos, también llevan noindex mientras Talento esté cerrado", async () => {
+    const { vars } = configuracion() as { vars: Record<string, string> };
+    const env = {
+      ...vars,
+      [DEL_WORKER.secretoDeTalento]: "t".repeat(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto),
+      [DEL_WORKER.paginas]: { fetch: () => Promise.resolve(new Response("<html>legal</html>", { headers: { "content-type": "text/html" } })) },
+      [DEL_WORKER.frenoDeLaApi]: { limit: () => Promise.resolve({ success: true }) },
+    } as EntornoDelRepartidor;
+    const opciones = { anotar: () => undefined, pedirALaFuncion: () => Promise.reject(new Error("una página no va a la función")) };
+    for (const ruta of ["/privacidad/", "/terminos/"]) {
+      const r = await repartir(new Request(`${ORIGEN}${ruta}`), env, opciones);
+      assert.equal(r.headers.get("x-robots-tag"), "noindex", ruta);
+      assert.equal(await r.text(), "<html>legal</html>", ruta);
+    }
   });
 });
 

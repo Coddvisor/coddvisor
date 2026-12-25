@@ -16,6 +16,42 @@
       "al_olvidar": "Pasa a olvidado:<id> y la fila queda eliminado; la de una invitación pendiente, a vencida:<id> (identidad.olvidar_cuenta)."
     },
     {
+      "columna": "control.codigo_de_entrada.huella_de_la_conexion",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien pidió un código para entrar: una huella de su dirección de internet, firmada con el secreto del servidor. Nunca la dirección.",
+      "para": "Contar el tope de códigos por conexión (RF-TAL-55).",
+      "plazo": {
+        "regla": "La primera vuelta del trabajo limpiar_codigos desde que cumple un día: menos de dos."
+      },
+      "al_olvidar": "Se vacía en todos los códigos de su correo (identidad.olvidar_codigos_de), también si fue integrante de un negocio. Un código que se pide para ese correo después de olvidarla es un pedido nuevo: se vacía a su plazo."
+    },
+    {
+      "columna": "control.codigo_de_entrada.huella_del_correo",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien pidió un código para entrar: una huella de su correo, firmada con el secreto de la base. Nunca el correo.",
+      "para": "Contar el tope de códigos por correo, comprobar que el código es de ese correo y encontrarlo al olvidar a la persona (RF-TAL-55). La misma fila dice qué sesión abrió (sesion_id), y se vacía con ella.",
+      "plazo": {
+        "regla": "30 días desde que se pidió (identidad.dias_para_vaciar_un_codigo); la vacía el trabajo limpiar_codigos."
+      },
+      "al_olvidar": "Se vacía en todos los códigos de su correo (identidad.olvidar_codigos_de), también si fue integrante de un negocio. Un código que se pide para ese correo después de olvidarla es un pedido nuevo: se vacía a su plazo."
+    },
+    {
+      "columna": "control.codigo_de_entrada.resumen_del_codigo",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien pidió un código para entrar: el resumen del código, firmado con el secreto del servidor. Nunca el código.",
+      "para": "Comprobar que el código que escribe la persona es el que se le envió (RF-TAL-55).",
+      "plazo": {
+        "regla": "30 días desde que se pidió (identidad.dias_para_vaciar_un_codigo); lo vacía el trabajo limpiar_codigos. El código deja de servir a los 10 minutos (identidad.minutos_del_codigo)."
+      },
+      "al_olvidar": "Se vacía en todos los códigos de su correo (identidad.olvidar_codigos_de), también si fue integrante de un negocio."
+    },
+    {
       "columna": "control.correccion_del_identificador.identificador_anterior",
       "bases": [
         "coddvisor-talento-comunidad"
@@ -214,7 +250,7 @@
       "plazo": {
         "regla": "Mientras la sesión exista: una sesión cerrada o vencida no se borra (BD-10)."
       },
-      "al_olvidar": "No se vacía. Si nunca fue integrante de un negocio, sus sesiones se cierran (identidad.olvidar_cuenta)."
+      "al_olvidar": "No se vacía. Sus sesiones de la app del teléfono se cierran siempre; las de la web, si nunca fue integrante de un negocio (identidad.olvidar_cuenta)."
     },
     {
       "columna": "empleo.aviso_publicado.distrito",
@@ -568,10 +604,10 @@
     },
     {
       "lugar": "La puerta de Cloudflare (el Worker coddvisor-talento)",
-      "que": "Todo lo que viaja entre el navegador y el servidor. La cabecera de un aviso se guarda en el borde, por su código; el registro del Worker anota solo cuando falla.",
+      "que": "Todo lo que viaja entre el navegador y el servidor. La cabecera de un aviso se guarda en el borde, por su código; el registro del Worker anota solo cuando algo falla, o cuando el freno de entrar de Talento corta un pedido.",
       "para": "Publicar la web de Talento y pasar /api a la función de Supabase.",
       "plazo": {
-        "regla": "La caché del borde, 60 segundos. El registro del Worker, cuando falla: por confirmar cuánto lo guarda Cloudflare y si suma la dirección del pedido."
+        "regla": "La caché del borde, 60 segundos. El registro del Worker, cuando algo falla o cuando el freno de entrar de Talento corta un pedido: por confirmar cuánto lo guarda Cloudflare y si suma la dirección del pedido."
       },
       "pais": "Estados Unidos, con su red en muchos países",
       "empresa": "Cloudflare",
@@ -656,10 +692,10 @@
     },
     {
       "lugar": "El buzón del equipo (equipo@coddvisor.com)",
-      "que": "Los correos que una persona o un negocio le escribe al equipo, con lo que cuenten en ellos.",
+      "que": "Los correos que una persona o un negocio le escribe al equipo, con lo que cuenten en ellos. Y las respuestas del equipo a los mensajes de «Escríbanos» (RF-TAL-47), con el correo de la persona y lo que ella conteste.",
       "para": "Atender preguntas y pedidos sobre sus datos.",
       "plazo": {
-        "regla": "Por confirmar: no hay una regla escrita de cuánto se guardan."
+        "regla": "Las respuestas a los mensajes de «Escríbanos» y lo que la persona conteste: 180 días, por una regla del buzón (desde el 23-dic-2026). Lo demás, por confirmar: no hay una regla escrita de cuánto se guarda."
       },
       "pais": "Por confirmar (el registro mx.zoho.com suele ser su centro de Estados Unidos)",
       "empresa": "Zoho",

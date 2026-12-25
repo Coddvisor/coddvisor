@@ -1,0 +1,1309 @@
+{
+  "fecha": "2026-12-24T00:23:59.204Z",
+  "donde": "Chromium, sin ventana, manejado con Playwright; la página es la versión final (vite build)",
+  "navegador": "160.0.8195.19",
+  "maquina": "Apple M4, 10 núcleos",
+  "comoSeMide": {
+    "dibujos": "Cada componente suma uno cada vez que React lo dibuja. Se escriben 100 letras, una por una, en «Nombre de su negocio», y se divide entre las teclas.",
+    "milisegundos": "Desde que JavaScript recibe el cambio hasta que React termina de dibujar el campo. No incluye lo que tarda el navegador en pintar.",
+    "freno": "Con freno, Chromium corre 4 veces más lento (Emulation.setCPUThrottlingRate). No equivale a ningún teléfono."
+  },
+  "funciona": {
+    "a-mano": {
+      "funciona": true,
+      "fallas": [],
+      "focoTrasElEnvioVacio": null,
+      "opciones": {
+        "ruc": {
+          "inputmode": "numeric",
+          "autocomplete": "off",
+          "enterkeyhint": "next"
+        },
+        "razonSocial": {
+          "inputmode": "text",
+          "autocomplete": "organization",
+          "enterkeyhint": "next"
+        },
+        "correo": {
+          "inputmode": "email",
+          "autocomplete": "email",
+          "enterkeyhint": "next"
+        },
+        "celular": {
+          "inputmode": "tel",
+          "autocomplete": "tel",
+          "enterkeyhint": "next"
+        },
+        "sueldo": {
+          "inputmode": "decimal",
+          "autocomplete": "off",
+          "enterkeyhint": "done"
+        }
+      }
+    },
+    "rhf": {
+      "funciona": true,
+      "fallas": [],
+      "focoTrasElEnvioVacio": null,
+      "opciones": {
+        "ruc": {
+          "inputmode": "numeric",
+          "autocomplete": "off",
+          "enterkeyhint": "next"
+        },
+        "razonSocial": {
+          "inputmode": "text",
+          "autocomplete": "organization",
+          "enterkeyhint": "next"
+        },
+        "correo": {
+          "inputmode": "email",
+          "autocomplete": "email",
+          "enterkeyhint": "next"
+        },
+        "celular": {
+          "inputmode": "tel",
+          "autocomplete": "tel",
+          "enterkeyhint": "next"
+        },
+        "sueldo": {
+          "inputmode": "decimal",
+          "autocomplete": "off",
+          "enterkeyhint": "done"
+        }
+      }
+    },
+    "rhf-registro": {
+      "funciona": true,
+      "fallas": [],
+      "focoTrasElEnvioVacio": "ruc",
+      "opciones": {
+        "ruc": {
+          "inputmode": "numeric",
+          "autocomplete": "off",
+          "enterkeyhint": "next"
+        },
+        "razonSocial": {
+          "inputmode": "text",
+          "autocomplete": "organization",
+          "enterkeyhint": "next"
+        },
+        "correo": {
+          "inputmode": "email",
+          "autocomplete": "email",
+          "enterkeyhint": "next"
+        },
+        "celular": {
+          "inputmode": "tel",
+          "autocomplete": "tel",
+          "enterkeyhint": "next"
+        },
+        "sueldo": {
+          "inputmode": "decimal",
+          "autocomplete": "off",
+          "enterkeyhint": "done"
+        }
+      }
+    },
+    "tanstack": {
+      "funciona": true,
+      "fallas": [],
+      "focoTrasElEnvioVacio": null,
+      "opciones": {
+        "ruc": {
+          "inputmode": "numeric",
+          "autocomplete": "off",
+          "enterkeyhint": "next"
+        },
+        "razonSocial": {
+          "inputmode": "text",
+          "autocomplete": "organization",
+          "enterkeyhint": "next"
+        },
+        "correo": {
+          "inputmode": "email",
+          "autocomplete": "email",
+          "enterkeyhint": "next"
+        },
+        "celular": {
+          "inputmode": "tel",
+          "autocomplete": "tel",
+          "enterkeyhint": "next"
+        },
+        "sueldo": {
+          "inputmode": "decimal",
+          "autocomplete": "off",
+          "enterkeyhint": "done"
+        }
+      }
+    },
+    "tanstack-por-campo": {
+      "funciona": true,
+      "fallas": [],
+      "focoTrasElEnvioVacio": null,
+      "opciones": {
+        "ruc": {
+          "inputmode": "numeric",
+          "autocomplete": "off",
+          "enterkeyhint": "next"
+        },
+        "razonSocial": {
+          "inputmode": "text",
+          "autocomplete": "organization",
+          "enterkeyhint": "next"
+        },
+        "correo": {
+          "inputmode": "email",
+          "autocomplete": "email",
+          "enterkeyhint": "next"
+        },
+        "celular": {
+          "inputmode": "tel",
+          "autocomplete": "tel",
+          "enterkeyhint": "next"
+        },
+        "sueldo": {
+          "inputmode": "decimal",
+          "autocomplete": "off",
+          "enterkeyhint": "done"
+        }
+      }
+    }
+  },
+  "alEscribir": [
+    {
+      "variante": "a-mano",
+      "validar": "al-enviar",
+      "momento": "antes de enviar",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 1,
+        "elCampo": 1,
+        "losOtrosNueve": 9
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.185,
+          "p95": 0.365,
+          "maximo": 0.575
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.015,
+          "p95": 0.02,
+          "maximo": 0.03
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.075,
+          "p95": 0.145,
+          "maximo": 0.18
+        }
+      }
+    },
+    {
+      "variante": "a-mano",
+      "validar": "al-enviar",
+      "momento": "después de un envío con errores",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 1,
+        "elCampo": 1,
+        "losOtrosNueve": 9
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.255,
+          "p95": 0.45,
+          "maximo": 0.625
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.1,
+          "p95": 0.165,
+          "maximo": 0.315
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.07,
+          "p95": 0.135,
+          "maximo": 0.15
+        }
+      }
+    },
+    {
+      "variante": "a-mano",
+      "validar": "al-cambiar",
+      "momento": "antes de enviar",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 1,
+        "elCampo": 1,
+        "losOtrosNueve": 9
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.27,
+          "p95": 0.5,
+          "maximo": 0.84
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.105,
+          "p95": 0.18,
+          "maximo": 0.375
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.075,
+          "p95": 0.15,
+          "maximo": 0.18
+        }
+      }
+    },
+    {
+      "variante": "a-mano",
+      "validar": "al-enviar",
+      "momento": "antes de enviar",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 1,
+        "elCampo": 1,
+        "losOtrosNueve": 9
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.74,
+          "p95": 1.43,
+          "maximo": 2.48
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.015,
+          "p95": 0.12,
+          "maximo": 0.87
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.34,
+          "p95": 0.885,
+          "maximo": 0.985
+        }
+      }
+    },
+    {
+      "variante": "a-mano",
+      "validar": "al-enviar",
+      "momento": "después de un envío con errores",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 1,
+        "elCampo": 1,
+        "losOtrosNueve": 9
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 1.11,
+          "p95": 2.005,
+          "maximo": 3.365
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.43,
+          "p95": 1.235,
+          "maximo": 1.52
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.165,
+          "p95": 0.855,
+          "maximo": 1.295
+        }
+      }
+    },
+    {
+      "variante": "a-mano",
+      "validar": "al-cambiar",
+      "momento": "antes de enviar",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 1,
+        "elCampo": 1,
+        "losOtrosNueve": 9
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 1.13,
+          "p95": 1.775,
+          "maximo": 4.565
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.48,
+          "p95": 0.985,
+          "maximo": 1.96
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.09,
+          "p95": 0.88,
+          "maximo": 1.36
+        }
+      }
+    },
+    {
+      "variante": "rhf",
+      "validar": "al-enviar",
+      "momento": "antes de enviar",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.165,
+          "p95": 0.285,
+          "maximo": 0.47
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.05,
+          "p95": 0.085,
+          "maximo": 0.17
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.07,
+          "p95": 0.14,
+          "maximo": 0.215
+        }
+      }
+    },
+    {
+      "variante": "rhf",
+      "validar": "al-enviar",
+      "momento": "después de un envío con errores",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1.01,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.275,
+          "p95": 0.43,
+          "maximo": 0.5
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.165,
+          "p95": 0.265,
+          "maximo": 0.325
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.065,
+          "p95": 0.13,
+          "maximo": 0.145
+        }
+      }
+    },
+    {
+      "variante": "rhf",
+      "validar": "al-cambiar",
+      "momento": "antes de enviar",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.275,
+          "p95": 0.49,
+          "maximo": 0.82
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.165,
+          "p95": 0.28,
+          "maximo": 0.585
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.07,
+          "p95": 0.145,
+          "maximo": 0.19
+        }
+      }
+    },
+    {
+      "variante": "rhf",
+      "validar": "al-enviar",
+      "momento": "antes de enviar",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.79,
+          "p95": 1.345,
+          "maximo": 2.465
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.06,
+          "p95": 0.7,
+          "maximo": 1.08
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.375,
+          "p95": 0.99,
+          "maximo": 1.76
+        }
+      }
+    },
+    {
+      "variante": "rhf",
+      "validar": "al-enviar",
+      "momento": "después de un envío con errores",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1.01,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 1.18,
+          "p95": 1.815,
+          "maximo": 2.125
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.735,
+          "p95": 1.195,
+          "maximo": 1.54
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.095,
+          "p95": 0.885,
+          "maximo": 1.015
+        }
+      }
+    },
+    {
+      "variante": "rhf",
+      "validar": "al-cambiar",
+      "momento": "antes de enviar",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 1.225,
+          "p95": 1.81,
+          "maximo": 2.625
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.755,
+          "p95": 1.165,
+          "maximo": 1.705
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.08,
+          "p95": 0.885,
+          "maximo": 0.91
+        }
+      }
+    },
+    {
+      "variante": "rhf-registro",
+      "validar": "al-enviar",
+      "momento": "antes de enviar",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 0,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 100,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 0,
+          "mediana": 0,
+          "p95": 0,
+          "maximo": 0
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.035,
+          "p95": 0.065,
+          "maximo": 0.085
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.075,
+          "p95": 0.165,
+          "maximo": 0.495
+        }
+      }
+    },
+    {
+      "variante": "rhf-registro",
+      "validar": "al-enviar",
+      "momento": "después de un envío con errores",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 0.01,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 100,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 0,
+          "mediana": 0,
+          "p95": 0,
+          "maximo": 0
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.155,
+          "p95": 0.26,
+          "maximo": 0.655
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.07,
+          "p95": 0.135,
+          "maximo": 0.16
+        }
+      }
+    },
+    {
+      "variante": "rhf-registro",
+      "validar": "al-cambiar",
+      "momento": "antes de enviar",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 0,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 100,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 0,
+          "mediana": 0,
+          "p95": 0,
+          "maximo": 0
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.16,
+          "p95": 0.285,
+          "maximo": 0.375
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.07,
+          "p95": 0.14,
+          "maximo": 0.16
+        }
+      }
+    },
+    {
+      "variante": "rhf-registro",
+      "validar": "al-enviar",
+      "momento": "antes de enviar",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 0,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 100,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 0,
+          "mediana": 0,
+          "p95": 0,
+          "maximo": 0
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.03,
+          "p95": 0.615,
+          "maximo": 0.785
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.125,
+          "p95": 0.925,
+          "maximo": 2.19
+        }
+      }
+    },
+    {
+      "variante": "rhf-registro",
+      "validar": "al-enviar",
+      "momento": "después de un envío con errores",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 0.01,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 100,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 0,
+          "mediana": 0,
+          "p95": 0,
+          "maximo": 0
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.68,
+          "p95": 1.125,
+          "maximo": 1.53
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.085,
+          "p95": 0.83,
+          "maximo": 0.965
+        }
+      }
+    },
+    {
+      "variante": "rhf-registro",
+      "validar": "al-cambiar",
+      "momento": "antes de enviar",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 0,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 100,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 0,
+          "mediana": 0,
+          "p95": 0,
+          "maximo": 0
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.7,
+          "p95": 1.115,
+          "maximo": 2.55
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.11,
+          "p95": 0.9,
+          "maximo": 1
+        }
+      }
+    },
+    {
+      "variante": "tanstack",
+      "validar": "al-enviar",
+      "momento": "antes de enviar",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.235,
+          "p95": 0.43,
+          "maximo": 0.495
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.125,
+          "p95": 0.22,
+          "maximo": 0.3
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.07,
+          "p95": 0.14,
+          "maximo": 0.24
+        }
+      }
+    },
+    {
+      "variante": "tanstack",
+      "validar": "al-enviar",
+      "momento": "después de un envío con errores",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 9
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.49,
+          "p95": 1.18,
+          "maximo": 1.935
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.23,
+          "p95": 0.55,
+          "maximo": 0.895
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.07,
+          "p95": 0.155,
+          "maximo": 0.235
+        }
+      }
+    },
+    {
+      "variante": "tanstack",
+      "validar": "al-cambiar",
+      "momento": "antes de enviar",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 9
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.425,
+          "p95": 0.88,
+          "maximo": 1.78
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.205,
+          "p95": 0.405,
+          "maximo": 0.9
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.065,
+          "p95": 0.13,
+          "maximo": 0.18
+        }
+      }
+    },
+    {
+      "variante": "tanstack",
+      "validar": "al-enviar",
+      "momento": "antes de enviar",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.91,
+          "p95": 1.47,
+          "maximo": 1.855
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.46,
+          "p95": 0.955,
+          "maximo": 1.19
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.09,
+          "p95": 0.925,
+          "maximo": 0.975
+        }
+      }
+    },
+    {
+      "variante": "tanstack",
+      "validar": "al-enviar",
+      "momento": "después de un envío con errores",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 9
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 2.235,
+          "p95": 3.24,
+          "maximo": 3.985
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 1.015,
+          "p95": 1.725,
+          "maximo": 2.35
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.08,
+          "p95": 0.8,
+          "maximo": 1.005
+        }
+      }
+    },
+    {
+      "variante": "tanstack",
+      "validar": "al-cambiar",
+      "momento": "antes de enviar",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 9
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 2.005,
+          "p95": 3.265,
+          "maximo": 6.505
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.89,
+          "p95": 1.535,
+          "maximo": 3.265
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.105,
+          "p95": 0.815,
+          "maximo": 0.935
+        }
+      }
+    },
+    {
+      "variante": "tanstack-por-campo",
+      "validar": "al-enviar",
+      "momento": "antes de enviar",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.225,
+          "p95": 0.4,
+          "maximo": 1.56
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.11,
+          "p95": 0.21,
+          "maximo": 0.415
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.065,
+          "p95": 0.135,
+          "maximo": 0.29
+        }
+      }
+    },
+    {
+      "variante": "tanstack-por-campo",
+      "validar": "al-enviar",
+      "momento": "después de un envío con errores",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.24,
+          "p95": 0.465,
+          "maximo": 0.945
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.125,
+          "p95": 0.255,
+          "maximo": 0.745
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.07,
+          "p95": 0.155,
+          "maximo": 0.175
+        }
+      }
+    },
+    {
+      "variante": "tanstack-por-campo",
+      "validar": "al-cambiar",
+      "momento": "antes de enviar",
+      "freno": 1,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.235,
+          "p95": 0.42,
+          "maximo": 1.16
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.12,
+          "p95": 0.215,
+          "maximo": 0.655
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.07,
+          "p95": 0.145,
+          "maximo": 0.235
+        }
+      }
+    },
+    {
+      "variante": "tanstack-por-campo",
+      "validar": "al-enviar",
+      "momento": "antes de enviar",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.895,
+          "p95": 1.5,
+          "maximo": 3.05
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.45,
+          "p95": 0.965,
+          "maximo": 1.82
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.09,
+          "p95": 0.935,
+          "maximo": 1.09
+        }
+      }
+    },
+    {
+      "variante": "tanstack-por-campo",
+      "validar": "al-enviar",
+      "momento": "después de un envío con errores",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 9,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 0.95,
+          "p95": 1.405,
+          "maximo": 2.26
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.545,
+          "p95": 0.93,
+          "maximo": 1.115
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.09,
+          "p95": 0.84,
+          "maximo": 0.97
+        }
+      }
+    },
+    {
+      "variante": "tanstack-por-campo",
+      "validar": "al-cambiar",
+      "momento": "antes de enviar",
+      "freno": 4,
+      "teclas": 100,
+      "llegoCompleto": true,
+      "dibujosPorTecla": {
+        "formulario": 0,
+        "elCampo": 1,
+        "losOtrosNueve": 0
+      },
+      "erroresALaVista": 0,
+      "teclasSinDibujar": 0,
+      "milisegundosPorTecla": {
+        "hastaDibujar": {
+          "cuantas": 100,
+          "mediana": 1.07,
+          "p95": 1.72,
+          "maximo": 2.855
+        },
+        "enElManejador": {
+          "cuantas": 100,
+          "mediana": 0.57,
+          "p95": 1.16,
+          "maximo": 1.74
+        },
+        "desdeElEvento": {
+          "cuantas": 100,
+          "mediana": 0.335,
+          "p95": 0.955,
+          "maximo": 1.52
+        }
+      }
+    }
+  ],
+  "peso": {
+    "pagina": {
+      "bytes": 296614,
+      "gzip": 88494,
+      "archivos": [
+        {
+          "archivo": "assets/index-BF4wWITg.js",
+          "bytes": 213790,
+          "gzip": 66354
+        },
+        {
+          "archivo": "assets/jsx-runtime-CMm4eTji.js",
+          "bytes": 78571,
+          "gzip": 21004
+        },
+        {
+          "archivo": "assets/controles-C5H5w7I7.js",
+          "bytes": 4253,
+          "gzip": 1136
+        }
+      ]
+    },
+    "a-mano": {
+      "bytes": 80906,
+      "gzip": 23158,
+      "archivos": [
+        {
+          "archivo": "assets/a-mano-CoXuzSuO.js",
+          "bytes": 1778,
+          "gzip": 773
+        },
+        {
+          "archivo": "assets/esquema-2rSNAvQm.js",
+          "bytes": 79128,
+          "gzip": 22385
+        }
+      ]
+    },
+    "rhf": {
+      "bytes": 45243,
+      "gzip": 15356,
+      "archivos": [
+        {
+          "archivo": "assets/con-rhf-DhH1Zr6r.js",
+          "bytes": 62,
+          "gzip": 82
+        },
+        {
+          "archivo": "assets/con-rhf-Bxru2MhZ.js",
+          "bytes": 45181,
+          "gzip": 15274
+        }
+      ]
+    },
+    "rhf-registro": {
+      "bytes": 46594,
+      "gzip": 15962,
+      "archivos": [
+        {
+          "archivo": "assets/con-rhf-registro-BfdWszgV.js",
+          "bytes": 1413,
+          "gzip": 688
+        },
+        {
+          "archivo": "assets/con-rhf-Bxru2MhZ.js",
+          "bytes": 45181,
+          "gzip": 15274
+        }
+      ]
+    },
+    "tanstack": {
+      "bytes": 68828,
+      "gzip": 16805,
+      "archivos": [
+        {
+          "archivo": "assets/con-tanstack--4tS1HI0.js",
+          "bytes": 68828,
+          "gzip": 16805
+        }
+      ]
+    }
+  },
+  "relojFino": true,
+  "erroresDeLaPagina": []
+}

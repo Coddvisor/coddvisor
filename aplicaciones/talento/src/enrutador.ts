@@ -5,24 +5,25 @@ import { seAcomodaAlTerminar } from "./desplazamiento.ts";
 import { Cargando, ErrorDeLaPagina, NoExiste } from "./estados.tsx";
 import { abrirNegocio } from "./rutas/abrir-negocio.tsx";
 import { avisos } from "./rutas/avisos.tsx";
+import { cifras } from "./rutas/cifras.tsx";
 import { corregirRuc } from "./rutas/corregir-ruc.tsx";
 import { cuenta } from "./rutas/cuenta.tsx";
 import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
-import { casoDelEquipo, equipo } from "./rutas/equipo.tsx";
+import { casoDelEquipo, equipo, mensajeDelEquipo } from "./rutas/equipo.tsx";
 import {
   avisosPublicos,
   esperarAntesDeQuitarLaAnterior,
   inicio,
   portadaDelInicio,
 } from "./rutas/inicio.tsx";
-import { integrantes } from "./rutas/integrantes.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
 import { paraNegocios } from "./rutas/para-negocios.tsx";
 import { perfil } from "./rutas/perfil.tsx";
 import { postulacion, postulacionDeAntes, postulacionesDelAviso } from "./rutas/postulaciones.tsx";
 import { raiz } from "./rutas/raiz.tsx";
+import { integrantes } from "./rutas/su-equipo.tsx";
 import { ficha, fichaDeAntes } from "./rutas/trabajos.tsx";
 import { miPostulacion } from "./rutas/una-postulacion.tsx";
 
@@ -40,7 +41,9 @@ export const router = createRouter({
     ficha,
     fichaDeAntes,
     equipo,
+    cifras,
     casoDelEquipo,
+    mensajeDelEquipo,
     perfil,
     misPostulaciones,
     miPostulacion,

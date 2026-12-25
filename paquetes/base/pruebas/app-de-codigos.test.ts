@@ -26,7 +26,8 @@ const daAccesos = async (cuenta: string) =>
 describe("RF-NEG-15, RNF-CFG-01: los plazos de la app son datos", () => {
   it("RNF-CFG-01: los siete están en identidad.regla, con su valor de fábrica", async () => {
     const r = await db.query<{ clave: string; valor: number }>(
-      "select clave, valor from identidad.regla where clave like '%\\_app%' or clave like '%prueba%' or clave like '%caso%' order by clave",
+      // La de los días de la sesión de la app del teléfono es de otra función (R16, RF-TAL-28).
+      "select clave, valor from identidad.regla where (clave like '%\\_app%' or clave like '%prueba%' or clave like '%caso%') and clave <> 'identidad.dias_de_sesion_de_la_app' order by clave",
     );
     assert.deepStrictEqual(Object.fromEntries(r.rows.map((f) => [f.clave, f.valor])), {
       "identidad.anos_de_la_app_quitada": 2,

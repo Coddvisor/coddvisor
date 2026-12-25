@@ -10,6 +10,7 @@ import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ENVEJECER_SESIONES,
   Navegador,
   negocioEnPeru,
   perfil,
@@ -624,10 +625,11 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
     expect(cola.casos.map((c) => c.puesto)).toEqual(["Ayudante de cocina"]);
   });
 
-  it("RF-TAL-06: una persona del equipo sin el segundo paso no ve la cola", async () => {
+  it("RF-TAL-06: sin el código, a las 13 horas de entrar con Google, una persona del equipo no ve la cola", async () => {
     const g = await negocioQuePublica();
     await publicar(g, await guardar(g));
     const equipo = await personaDelEquipo(false);
+    await consultar(ENVEJECER_SESIONES);
     // Responde que no existe, como a quien no es del equipo (R13, decisión 6): la
     // pantalla pregunta después por el segundo paso (/api/equipo/segundo-paso).
     const r = await equipo.pedir("/api/equipo/talento/revisiones");

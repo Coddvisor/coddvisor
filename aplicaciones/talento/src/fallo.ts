@@ -41,6 +41,10 @@ const DESDE: Readonly<Record<string, ClavesDeFecha>> = {
     hoy: "identidad.errores.app_en_espera_hoy",
     otro: "identidad.errores.app_en_espera_hasta",
   },
+  "talento.errores.tope_de_mensajes_a_coddvisor": {
+    hoy: "talento.errores.tope_de_mensajes_a_coddvisor_hoy",
+    otro: "talento.errores.tope_de_mensajes_a_coddvisor",
+  },
 };
 
 export function textoDelFallo(f: Fallo): string {

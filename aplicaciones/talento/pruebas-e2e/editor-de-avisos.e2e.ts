@@ -3,11 +3,11 @@
 // igual: tocar otra vez no lo hace dos veces ni dice que otra persona cambió el
 // aviso.
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";
-import { alPago, aRevisar } from "./publicar-ayudas.ts";
+import { alPago, aRevisar, campo, elegirOficio } from "./publicar-ayudas.ts";
 
 /** Abre su negocio con un RUC activo de prueba. */
 async function abrirNegocio(page: Page, razonSocial: string) {
@@ -22,7 +22,6 @@ async function abrirNegocio(page: Page, razonSocial: string) {
   ).toBeVisible();
 }
 
-const campo = (page: Page, clave: string) => page.getByLabel(texto(clave));
 const boton = (page: Page, clave: string) => page.getByRole("button", { name: texto(clave) });
 
 /** Pasa del puesto al pago y completa una opción que se puede publicar. */
@@ -120,6 +119,7 @@ test("RF-TAL-03: si se pierde la respuesta al guardar, tocar otra vez guarda sin
 
   // 1. Aviso nuevo: llega, pero la respuesta no. El mismo pedido, otra vez.
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await puesto.fill("Ayudante de panadería");
   await perderLaRespuesta(page, "POST", AVISOS);
   await guardar.click();
@@ -176,6 +176,7 @@ test("RF-TAL-03: si se pierde la respuesta al guardar, tocar otra vez guarda sin
 
   // 5. Lo mismo en un aviso nuevo: queda uno solo, con lo último.
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await puesto.fill("Cajera");
   await perderLaRespuesta(page, "POST", AVISOS);
   await guardar.click();
@@ -196,6 +197,7 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
   const envios = anotarEnvios(page);
 
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await campo(page, "talento.editor.puesto").fill("Repartidor");
   await completarLaOpcion(page);
   await aRevisar(page);
@@ -263,6 +265,7 @@ test("RF-TAL-03: lo escrito en el editor sigue ahí al volver, hasta que se guar
   const sueldos = campo(page, "talento.editor.sueldo");
 
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await puesto.fill("Mozo");
   await tareas.fill("Servir las mesas");
   await completarLaOpcion(page);
@@ -329,6 +332,7 @@ test("RF-TAL-03: un aviso nuevo que quedó sin respuesta no se pisa al volver a 
 
   // El pedido no salió: el aviso no existe y se sigue en el formulario nuevo.
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await puesto.fill("Almacenero");
   await page.route(AVISOS, (r) => (r.request().method() === "POST" ? r.abort() : r.fallback()), {
     times: 1,
@@ -356,6 +360,7 @@ test("RF-TAL-03: un aviso nuevo que quedó sin respuesta no se pisa al volver a 
   await otroAviso(page);
   await expect(puesto).toHaveValue("");
   await puesto.fill("Estibador");
+  await elegirOficio(page);
   await guardar.click();
   await expect(guardado).toBeVisible();
   expect((await puestos(page)).sort()).toEqual(["Almacenero", "Estibador"]);
@@ -375,6 +380,7 @@ test("RF-TAL-03: lo escrito después de un guardado sin respuesta sigue ahí al 
   const deOtro = page.getByText(texto("talento.errores.aviso_cambio"));
 
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await puesto.fill("Conductor");
   await guardar.click();
   await expect(guardado).toBeVisible();
@@ -427,6 +433,7 @@ test("RF-TAL-03: lo escrito después de un guardado sin respuesta sigue ahí al 
   await volver(page);
   await otroAviso(page);
   await puesto.fill("Cargador");
+  await elegirOficio(page);
   await perderLaRespuesta(page, "POST", AVISOS);
   await guardar.click();
   await expect(sinRespuesta).toBeVisible();
@@ -458,6 +465,7 @@ test("RF-TAL-03: un 502 o un 504 del camino no es un no: repetir no acusa a otra
   const deOtro = page.getByText(texto("talento.errores.aviso_cambio"));
 
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await puesto.fill("Jardinero");
   await perderLaRespuesta(page, "POST", AVISOS, { estado: 504 });
   await guardar.click();
@@ -490,6 +498,7 @@ test("RF-TAL-03: al salir de la cuenta no queda lo escrito en el editor (EX-12)"
   await abrirNegocio(page, "Librería que Sale S.A.C.");
   const puesto = campo(page, "talento.editor.puesto");
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await puesto.fill("Lo que dejó a medias");
 
   // Sale desde «Mi cuenta» sin recargar la página.
@@ -516,6 +525,7 @@ test("RF-TAL-03: si otra cuenta entra en otra pestaña, el editor abierto no le 
   await abrirNegocio(page, "Taller que Deja el Editor S.A.C.");
   const puesto = campo(page, "talento.editor.puesto");
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await puesto.fill("Lo que dejó la primera");
 
   // Otra persona entra en otra pestaña del mismo navegador, con su propio negocio.
@@ -551,6 +561,7 @@ test("RF-TAL-03: salir y volver mientras el guardado va en camino no deja el avi
   const deOtro = page.getByText(texto("talento.errores.aviso_cambio"));
 
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await puesto.fill("Bodeguero");
   // El alta llega al servidor recién cuando la persona ya volvió; su respuesta se pierde.
   let soltar!: () => void;
@@ -619,6 +630,7 @@ test("RF-TAL-18: con más de un local, la lista y el aviso publicado dicen de cu
   });
 
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await campo(page, "talento.editor.puesto").fill("Cajera del turno noche");
   await page.getByRole("radio", { name: texto("talento.editor.experiencia_si") }).check();
   await completarLaOpcion(page);
@@ -645,6 +657,7 @@ test("RF-TAL-03: las tareas se escriben una por línea: Enter no publica, y el a
   const tareas = campo(page, "talento.editor.tareas");
 
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await campo(page, "talento.editor.puesto").fill("Vendedor");
   await tareas.fill("Atender el mostrador");
   await tareas.press("Enter");
@@ -670,6 +683,7 @@ test("RF-TAL-04: si «Publicar otra vez» pide cambiar el aviso, se dice que hay
   await entrarComo(page, perfilDe(PERSONAS.duenaOtraVez));
   await abrirNegocio(page, "Lavandería de Otra Vez S.A.C.");
   await page.goto("/avisos/nuevo");
+  await elegirOficio(page);
   await campo(page, "talento.editor.puesto").fill("Planchadora");
   await boton(page, "talento.editor.guardar").click();
   await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();

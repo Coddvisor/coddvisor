@@ -158,7 +158,7 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
     });
   });
 
-  it("RF-NEG-12: sin segundo paso no se acepta: quien no lo dio no abre y la puerta no lo deja decidir (CV052)", async () => {
+  it("RF-NEG-12: sin el código no se acepta: recién entrado con Google el portero abre solo la revisión, y la puerta no lo deja decidir (CV052)", async () => {
     await conTransaccion(async () => {
       const { pedido } = await escena();
       const sinPaso = await equipo(db, "administrador", false, "talento");
@@ -171,7 +171,7 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
           "talento",
         ])
       ).rows[0]?.ok;
-      assert.isFalse(abierto);
+      assert.isTrue(abierto, "abre la revisión (RF-TAL-06)");
       assert.equal(await decidir(crypto.randomUUID(), pedido.id, true, "solo_cifras"), "CV052");
     });
   });

@@ -33,6 +33,7 @@ const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
   "identidad.comprobar_mi_app": NACIO_CON_LA_ESPERA,
   "identidad.cuidar_la_app": NACIO_CON_LA_ESPERA,
   "identidad.cuidar_la_prueba": NACIO_CON_LA_ESPERA,
+  "identidad.dio_con_una_app_que_sirve": NACIO_CON_LA_ESPERA,
   "identidad.empezar_la_espera": NACIO_CON_LA_ESPERA,
   "identidad.exigir_app_que_vale": NACIO_CON_LA_ESPERA,
   "identidad.invito_con_una_app_que_sirve": NACIO_CON_LA_ESPERA,
@@ -43,6 +44,8 @@ const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
   "identidad.puede_dar_accesos": NACIO_CON_LA_ESPERA,
   "identidad.quitar_la_app": NACIO_CON_LA_ESPERA,
   "identidad.sellar_la_app": NACIO_CON_LA_ESPERA,
+  "control.pedido_de_acceso":
+    "decidir y responder un pedido leen ahí quién lo pidió y quién lo aceptó, para mirar su app (RF-NEG-15); solo cambian los permisos de lectura, y solo en la base pública",
   "control.segundo_paso": MIRA_LA_ESPERA,
   "identidad.aceptar_invitacion": MIRA_LA_ESPERA,
   "identidad.anotar_mi_segundo_paso": MIRA_LA_ESPERA,
@@ -51,8 +54,6 @@ const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
   "identidad.decidir_pedido": MIRA_LA_ESPERA,
   "identidad.exigir_permiso": MIRA_LA_ESPERA,
   "identidad.mi_codigo_equivocado": MIRA_LA_ESPERA,
-  "identidad.olvidar_cuenta":
-    "toma primero el candado de las sesiones de la persona, para no trabarse con identidad.anotar_prueba, que vive solo en la base pública (RF-NEG-15); lo demás es igual. La del ERP lo recibe con el paso 12",
   "identidad.pedir_acceso": MIRA_LA_ESPERA,
   "identidad.responder_pedido": MIRA_LA_ESPERA,
   "identidad.ver_invitacion": MIRA_LA_ESPERA,
@@ -85,6 +86,45 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la usa corregir el identificador, que solo existe en la base pública",
   "identidad.cambiar_identificador_tributario":
     "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
+  // Entrar con el correo y un código (R47 de Talento): solo existe en Talento.
+  "identidad.sumar_google":
+    "le suma su Google a una cuenta que nació con un código, y así solo nace en Talento; en la base del ERP ninguna cuenta nace entrando",
+  "control.codigo_de_entrada":
+    "una tabla nueva de las cuentas nace en la base pública (regla 6 de 02); el ERP tendrá sus propios códigos, con los de su contraseña",
+  "identidad.codigo_solo_avanza":
+    "la función del disparador de control.codigo_de_entrada, que solo existe en la base pública",
+  "identidad.huella_del_correo":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.trabar_codigos_de":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.pedir_codigo":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.segundos_hasta":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.anotar_envio_del_codigo":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.comprobar_codigo":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.resolver_codigo":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.anotar_sesion_del_codigo":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.olvidar_codigos_de":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.limpiar_codigos":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.correo_en_limpio":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  // Las tres de 20270119082500_entrada_sin_codigo.sql (R50 de Talento, RF-TAL-06).
+  "control.entrada_sin_codigo":
+    "qué partes del panel de Talento se abren sin el código de la app: una regla de Talento, y por ahora; en la base del ERP el código se pide siempre",
+  "identidad.partes_de_la_entrada":
+    "en la base pública lee control.entrada_sin_codigo; en la del ERP no devuelve ninguna parte",
+  "identidad.mis_partes_sin_codigo":
+    "en la base pública lee control.entrada_sin_codigo; en la del ERP no devuelve ninguna parte",
+  // La de 20270119085800_la_sesion_de_la_app.sql (R16 de Talento, RF-TAL-28).
+  "identidad.olvidar_cuenta":
+    "en la base pública cierra siempre las sesiones de la app; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). En la del ERP no nace ninguna sesión de la app, y sigue con la versión anterior",
   ...LA_APP_QUE_ESPERA,
 };
 

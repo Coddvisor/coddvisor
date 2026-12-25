@@ -1,0 +1,9 @@
+/* Sonda: la hoja del catálogo con el tema importado por su ruta, y no por el
+   nombre del paquete. La lee medir/orden-de-la-hoja.cjs. */
+@layer theme, base, components, utilities;
+@import "../../tema/tema.movil.css";
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "uniwind";
+
+@source "../../src";

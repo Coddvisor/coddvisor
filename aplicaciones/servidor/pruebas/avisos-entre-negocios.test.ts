@@ -8,6 +8,7 @@ import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ENVEJECER_SESIONES,
   Navegador,
   negocioEnPeru,
   perfil,
@@ -376,6 +377,8 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
       method: "POST",
       body: JSON.stringify({ codigo: codigoDelPaso(secreto, pasoDe(Date.now())) }),
     });
+    // Pasadas las horas de su entrada con Google, que abre la cola sin el código (R50).
+    await consultar(ENVEJECER_SESIONES);
     const cola = await n.pedir("/api/equipo/talento/revisiones");
     expect(r.status).toBe(429);
     // Sin el segundo paso, la cola responde que no existe (R13, decisión 6).

@@ -275,7 +275,9 @@ Lo técnico:
   aprobada por FA el 22-dic-2026): empezar a entrar deja de escribir en la base
   y tiene un tope de 30 veces por minuto por conexión. Sin esto, desde afuera se
   puede llenar la base y dejar a Talento sin servicio. La regla de Cloudflare
-  que suma esa ronda es una capa más, no parte de este requisito.
+  que suma esa ronda es una capa más, no parte de este requisito. (Construida el
+  25-dic-2026, en dos solicitudes. La revisión adversaria de la segunda, T10,
+  sigue sin marcar en la ronda, y fuera del código quedan T11 a T13.)
 - Estrenar el segundo paso (RF-NEG-15,
   `../../funciones/2026-12-23-estrenar-el-segundo-paso/`, a aprobar): anotar la app
   de códigos pide probar otra vez quién es y espera antes de dar accesos, y el
@@ -741,7 +743,8 @@ requerimiento:
   - volver al aviso después de entrar.
 - **El negocio:**
   - el inicio con «Por resolver»;
-  - las cifras de Mis avisos;
+  - las cifras de Mis avisos (las toma R43, desde el 23-dic-2026: quedan fuera
+    las vistas de cada aviso);
   - las pestañas y las columnas por etapa de Postulantes (las toma R41, desde el
     23-dic-2026);
   - Planes y pagos;
@@ -1020,11 +1023,13 @@ decisión 17.
 
 ## Lo que se propone el 15 de diciembre de 2026: la app del teléfono, nativa y aparte
 
-Lo propone DR, quien lleva la app, el 15-dic-2026. **Todavía no está
-decidido:** cambia lo que se decidió el 30-nov-2026 (punto 17, «Cómo se
-construye»), y lo decide la fundadora al aprobar la especificación de R16.
-Hasta entonces, rige el punto 17. La primera ronda es
-`rondas/r16-entrar-en-la-app/`; su regla, RF-TAL-28.
+Lo propuso DR, quien lleva la app, el 15-dic-2026. **Decidido: la fundadora
+ya lo aprobó.** Lo confirmó DR el 23-dic-2026; la fecha en que ella lo dijo no
+quedó escrita. Cambia lo que se decidió el 30-nov-2026 (punto 17, «Cómo se
+construye»), que queda como constancia. (Cambio del 23-dic-2026: antes decía
+«Todavía no está decidido», que lo decidía la fundadora al aprobar la
+especificación de R16 y que hasta entonces regía el punto 17.) La primera
+ronda es `rondas/r16-entrar-en-la-app/`; su regla, RF-TAL-28.
 
 1. **Talento tiene su propia app para el teléfono**, nativa, que se baja de la
    tienda de Android y de la de iPhone. Hace lo mismo que la web, ronda por
@@ -1054,9 +1059,20 @@ Hasta entonces, rige el punto 17. La primera ronda es
    ERP no la espera (`../../bases/07-primer-alcance.md`).
 7. **Primero, los cimientos compartidos.** Se terminan «La app arranca» y «Tema
    y componentes de la app», y la app de Talento va encima: nada se hace dos
-   veces, y la app del ERP los hereda.
+   veces, y la app del ERP los hereda. (Cambio del 23-dic-2026, al retomar
+   R16: de la primera ronda se adelanta lo que no dibuja nada en el teléfono,
+   que es el taller, el servidor, la base y, de la app, sus paquetes sin
+   pantalla y su esqueleto. Las pantallas siguen yendo encima de los
+   componentes del teléfono. `../rondas/r16-entrar-en-la-app/especificacion.md`,
+   «Aclaraciones».)
 8. **El nombre:** «Coddvisor Talento» en las tiendas y «Talento» bajo el ícono,
    donde caben unas 12 letras.
+9. **Se entra con Google o con el correo y un código, desde la primera
+   versión.** Lo decidió DR el 23-dic-2026, al retomar R16. La app no tiene
+   una forma propia: usa los códigos, el correo, los números y los textos de
+   la web (R47, RF-TAL-55). Mientras un administrador no encienda el envío de
+   correos, la app ofrece solo Google. Se descartó que quien creó su cuenta
+   con un código tuviera que entrar desde la web.
 
 ## Lo que encontró la investigación
 
@@ -2546,11 +2562,13 @@ En este orden. Lo que puede cambiar la estructura va primero.
       páginas, y quien recibe un aviso compartido por WhatsApp tiene que
       poder verlo sin instalar nada. La aplicación y las páginas usan el
       mismo servicio y la misma base.
-    - **Cómo se construye: propuesto cambiar el 15-dic-2026** por una app
-      nativa y aparte, no la web envuelta («Lo que se propone el 15 de
-      diciembre de 2026: la app del teléfono, nativa y aparte»). Si la
-      fundadora lo aprueba, el párrafo que sigue queda solo como constancia;
-      lo demás de este punto sigue vigente.
+    - **Cómo se construye: una app nativa y aparte,** no la web envuelta.
+      Se propuso el 15-dic-2026 («Lo que se propone el 15 de diciembre de
+      2026: la app del teléfono, nativa y aparte») y la fundadora ya lo
+      aprobó. Lo confirmó DR el 23-dic-2026; la fecha en que ella lo dijo no
+      quedó escrita. El párrafo que sigue queda solo como constancia, y lo
+      demás de este punto sigue vigente. (Cambio del 23-dic-2026: antes decía
+      «propuesto cambiar el 15-dic-2026» y «si la fundadora lo aprueba».)
     - **Cómo se construye**, decidido el 30-nov-2026 después de investigarlo
       a fondo: **las mismas páginas web, envueltas en una aplicación de
       Android y otra de iPhone** (con Capacitor, una herramienta que pone
@@ -2594,10 +2612,11 @@ En este orden. Lo que puede cambiar la estructura va primero.
       días hábiles y Google, hasta 30 días). Una cuenta personal pondría el
       nombre, y en Google la dirección, de una persona como vendedora. Son
       dos fichas, una de Talento y otra de la caja, hechas con la misma
-      envoltura (propuesto el 15-dic-2026: dos apps nativas con los mismos
-      cimientos): si Apple rechaza una, la otra sigue. Como las cuentas
-      llegan de 2 a 6 semanas después de inscribir la empresa, Talento abre
-      primero en la web, y las aplicaciones llegan cuando estén aprobadas.
+      envoltura (desde la propuesta del 15-dic-2026, que la fundadora ya
+      aprobó: dos apps nativas con los mismos cimientos): si Apple rechaza
+      una, la otra sigue. Como las cuentas llegan de 2 a 6 semanas después de
+      inscribir la empresa, Talento abre primero en la web, y las aplicaciones
+      llegan cuando estén aprobadas.
     - **Lo que muestra una notificación con el celular bloqueado** no junta
       el nombre de quien postula con su sueldo ni con el negocio: cualquiera
       que mire la pantalla lo vería.

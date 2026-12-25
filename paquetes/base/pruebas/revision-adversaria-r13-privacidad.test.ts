@@ -44,7 +44,7 @@ async function delEquipo(roles: string[]): Promise<Equipo> {
     );
   }
   await db.query(
-    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values ($1, $2, $3, now() + interval '1 hour', 'google')",
     [sesion, cuenta, resumen(sesion)],
   );
   await db.query(

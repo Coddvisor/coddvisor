@@ -23,6 +23,8 @@ export interface ClavesDeError {
   readonly sinRed: string;
   /** Lo que el servidor no dijo con su clave: es nuestro, no de Google ni de su internet. */
   readonly algoFallo: string;
+  /** Un 429 que no trae clave: lo que corta antes de llegar al servidor. Si falta, se dice «algo falló». */
+  readonly demasiados?: string;
 }
 
 /** Por qué el servidor no hizo lo que pidió la pestaña: la sesión está en otro negocio, o es de otra persona. */
@@ -67,7 +69,7 @@ export interface OpcionesDelPedido {
   readonly sinCache?: boolean;
   /**
    * De qué persona es este pedido, aunque la pestaña no lo sepa: si la sesión ya es de otra, el servidor
-   * no hace nada y responde «otra persona». Para lo que no se deshace.
+   * no hace nada y responde «otra persona». Para lo que no se deshace o sale a su nombre.
    */
   readonly deLaCuenta?: string;
 }
@@ -166,10 +168,11 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
       if (ultima?.cuenta === desmentida) ultima = null;
     }
     if (motivo) pestana?.alNoCoincidir(motivo);
+    const sinClave = r.status === 429 ? (claves.demasiados ?? claves.algoFallo) : claves.algoFallo;
     return {
       ok: false,
       estado: r.status,
-      clave: typeof clave === "string" ? clave : claves.algoFallo,
+      clave: typeof clave === "string" ? clave : sinClave,
       ...(Array.isArray(detalle) ? { detalle: detalle.filter((d) => typeof d === "string") } : {}),
     };
   }

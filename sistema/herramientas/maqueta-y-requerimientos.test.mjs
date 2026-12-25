@@ -727,6 +727,25 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     }
   });
 
+  test('RF-TAL-48: elegir un puesto llena su oficio y sus tareas, no borra las que se escribieron, y arriba dice cuántas quedan', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'publicar');
+    assert.match(await texto(celular, '#pub-quedan'), /Le quedan? \d+ publicaci/);
+    await elegir(celular, '#pb-puesto', 'Cajero');
+    assert.equal(await valor(celular, '#pb-oficio'), 'caja');
+    assert.match(await valor(celular, '#pb-funciones'), /Cobrar y dar vuelto/);
+    assert.match(await celular.evaluar(() => document.querySelector('#pub-prev').textContent), /Cuadrar la caja al cierre/);
+    await elegir(celular, 'input[name="frecuente"][value="Almacenero"]');
+    assert.equal(await valor(celular, '#pb-puesto'), 'Almacenero');
+    assert.match(await valor(celular, '#pb-funciones'), /Recibir mercadería/);
+    await elegir(celular, '#pb-funciones', 'Abrir el almacén');
+    await elegir(celular, 'input[name="frecuente"][value="Cajero"]');
+    assert.equal(await valor(celular, '#pb-oficio'), 'caja');
+    assert.equal(await valor(celular, '#pb-funciones'), 'Abrir el almacén');
+    await tocar(celular, '#pub-tareas [data-accion="pub-usar-tareas"]');
+    assert.match(await valor(celular, '#pb-funciones'), /Cobrar y dar vuelto/);
+    assert.equal(await texto(celular, '#pub-tareas'), '');
+  });
+
   test('RF-TAL-30: el editor ofrece los requisitos del oficio y los comunes, cada uno en sus grupos, y no deja escribir otros', async () => {
     await abrirPublicar(celular, 'cocina');
     const cocina = await ofrecidos(celular);
@@ -1645,7 +1664,8 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
 /**
  * RF-TAL-40 en la maqueta (R31 T1): la lista pública se busca con dos campos, «Oficio» y «Distrito», y Mis avisos
  * trae una página y «Ver más avisos». Lo demás que dibujaba la maqueta (texto libre, «Toda Lima», atajos,
- * «Más filtros», «Ordenar por», las pestañas de Mis avisos) sale de la pantalla: la especificación lo deja fuera.
+ * «Más filtros», «Ordenar por») sale de la pantalla: la especificación lo deja fuera. Los filtros de Mis avisos volvieron
+ * con R43 (RF-TAL-51).
  * Se mira a 375 px, el ancho de la tarea, y en computadora. Ninguna espera es un tiempo fijo: se espera la condición.
  */
 describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
@@ -1963,6 +1983,7 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
       const total = await nav.evaluar(() => window.C.E.avisos.filter((a) => a.negocio === window.D.negocioSesion).length);
       const pagina = await nav.evaluar(() => window.D.paginaDeAvisos);
       assert.ok(pagina >= 1 && pagina < total, `la maqueta necesita más avisos (${total}) que una página (${pagina}) para mostrar «Ver más»`);
+      await tocar(nav, '#app label:has(input[name="filtro-av"][value="todos"])');
       const primera = await filas(nav);
       assert.equal(primera.length, pagina);
       assert.equal(await texto(nav, '#app [data-accion="mas-avisos"]'), 'Ver más avisos');
@@ -1976,21 +1997,42 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
     }
   });
 
-  test('RF-TAL-40: Mis avisos ya no se filtra por pestañas y vuelve a su primera página al volver', async () => {
+  test('RF-TAL-51: Mis avisos se filtra, y cada filtro dice cuántos tiene, contados todos', async () => {
+    const elegir = (nav, v) => tocar(nav, `#app label:has(input[name="filtro-av"][value="${v}"])`);
     for (const nav of cadaUna()) {
       await abrir(nav, 'negocio', 'mis-avisos');
-      assert.equal(await nav.evaluar(() => document.querySelectorAll('#app input[name="filtro-av"], #app .pildoras').length), 0, 'sin pestañas de situación');
-      assert.doesNotMatch(await texto(nav, '#app'), /Por vencer|Cerrados\s+\d|Abiertos\s+\d/);
+      const suyos = await nav.evaluar(() => window.C.E.avisos.filter((a) => a.negocio === window.D.negocioSesion).map((a) => ({ id: a.id, estado: a.estado ?? '', vence: a.vence })));
+      const esAbierto = (a) => ['', 'pausado'].includes(a.estado);
+      const espera = { abiertos: suyos.filter(esAbierto), por_vencer: suyos.filter((a) => !a.estado && a.vence <= 5), cerrados: suyos.filter((a) => !esAbierto(a)), todos: suyos };
+      assert.ok(espera.abiertos.length && espera.cerrados.length && espera.por_vencer.length, 'los datos de la maqueta muestran cada filtro con algo');
+      const cuentas = await nav.evaluar(() => Object.fromEntries([...document.querySelectorAll('#app input[name="filtro-av"]')].map((i) => [i.value, Number(i.closest('label').querySelector('.cuenta').textContent)])));
+      assert.deepEqual(cuentas, Object.fromEntries(Object.entries(espera).map(([v, l]) => [v, l.length])));
+      assert.equal(await nav.evaluar(() => document.querySelector('#app input[name="filtro-av"]:checked').value), 'abiertos', 'al entrar, los abiertos');
+      for (const v of ['por_vencer', 'cerrados']) {
+        await elegir(nav, v);
+        const ids = new Set(espera[v].map((a) => a.id));
+        const vistos = await filas(nav);
+        assert.ok(vistos.length > 0 && vistos.every((id) => ids.has(id)), `${v}: ${vistos}`);
+      }
+    }
+  });
+
+  test('RF-TAL-40: Mis avisos vuelve a su primera página al volver', async () => {
+    for (const nav of cadaUna()) {
+      await abrir(nav, 'negocio', 'mis-avisos');
+      await tocar(nav, '#app label:has(input[name="filtro-av"][value="todos"])');
       await tocar(nav, '#app [data-accion="mas-avisos"]');
       assert.equal((await filas(nav)).length, 5);
       await irEnMaqueta(nav, 'negocio', 'panel');
       await irEnMaqueta(nav, 'negocio', 'mis-avisos');
+      await tocar(nav, '#app label:has(input[name="filtro-av"][value="todos"])');
       assert.equal((await filas(nav)).length, await nav.evaluar(() => window.D.paginaDeAvisos));
     }
   });
 
   test('RF-TAL-40: a 375 px Mis avisos, con su «Ver más avisos», cabe y el botón se toca', async () => {
     await abrir(celular, 'negocio', 'mis-avisos');
+    await tocar(celular, '#app label:has(input[name="filtro-av"][value="todos"])');
     // La tabla se desliza de lado dentro de su caja, como en todo Mis avisos de hoy: se mide la caja, no cada columna.
     const medir = () => celular.evaluar(cabeEnElMarco, '#app h1, #app [data-accion="mas-avisos"], #app .tabla-caja');
     const antes = await medir();
@@ -1998,6 +2040,13 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
     assert.deepEqual([antes.desborda, antes.fuera], [false, []]);
     const boton = await celular.evaluar(() => { const r = document.querySelector('#app [data-accion="mas-avisos"]').getBoundingClientRect(); return { alto: r.height, ancho: r.width }; });
     assert.ok(boton.alto >= 48 && boton.ancho >= 48, JSON.stringify(boton));
+    // EX-29: en el teléfono «Postulantes» se esconde, y lo que dice baja bajo el puesto.
+    const enElPuesto = await celular.evaluar(() => {
+      const fila = document.querySelector('#app tbody tr'), se = (e) => e.getClientRects().length > 0;
+      return { columna: se(fila.querySelector('.cuenta-t')), dice: fila.querySelector('.solo-cel').innerText, total: fila.querySelector('.cuenta-t').textContent };
+    });
+    assert.equal(enElPuesto.columna, false);
+    assert.ok(enElPuesto.dice.startsWith(`${enElPuesto.total} postulante`), enElPuesto.dice);
     await tocar(celular, '#app [data-accion="mas-avisos"]');
     const despues = await medir();
     assert.deepEqual([despues.desborda, despues.fuera], [false, []]);
@@ -3254,5 +3303,218 @@ describe('Mi cuenta de la maqueta conserva el diseño de producción (FA, 2026-1
     await irEnMaqueta(nav, 'persona', 'cuenta');
     assert.deepEqual(await carta(), ['', 0, '0']);
     return faltas;
+  });
+});
+
+describe('la privacidad, los términos y olvidar en la maqueta (R21, T86 a T88)', () => {
+  let servidor, nav;
+  before(async () => {
+    servidor = await servirCarpeta(RAIZ);
+    nav = await abrirChrome({ ancho: 1500, alto: 900, antes: AYUDAS, zona: 'America/Lima', menosMovimiento: true });
+  });
+  after(async () => {
+    await nav?.cerrar();
+    await servidor?.cerrar();
+  });
+
+  const abrir = (rol, ruta, estado) => abrirMaqueta(nav, servidor.origen, rol, ruta, estado);
+  const leer = (selector) => leerDe(nav, selector);
+  const PRIVACIDAD = 'https://talento.coddvisor.com/privacidad/';
+  const TERMINOS = 'https://talento.coddvisor.com/terminos/';
+  /** Sin haber aceptado, o con un cambio de fondo sobre lo ya aceptado. */
+  const SIN_ACEPTAR = { terminos: { rigen: { persona: 1, negocio: 1 }, acepto: { persona: 0, negocio: 0 } } };
+  const CON_CAMBIO = { terminos: { rigen: { persona: 2, negocio: 2 }, acepto: { persona: 1, negocio: 1 } } };
+  const estado = () => nav.evaluar(() => window.C.E.terminos.acepto);
+  /** La casilla de los términos en lo que se ve: en un panel o diálogo, o en la pantalla. */
+  const casillaDeTerminos = () => nav.evaluar(() => {
+    const c = [...document.querySelectorAll('#capas [data-terminos], #app [data-terminos]')].find((x) => globalThis.__ver.visible(x.closest('label')));
+    if (!c) return null;
+    const bloque = c.closest('.terminos');
+    return { parte: c.dataset.terminos, marcada: c.checked, dice: globalThis.__ver.plano(bloque.innerText), enlaces: [...bloque.querySelectorAll('a')].map((a) => a.href) };
+  });
+
+  test('RF-TAL-34: el pie de cada pantalla enlaza el aviso de privacidad y los términos de Talento', async () => {
+    for (const [rol, ruta] of [['visita', 'avisos'], ['visita', 'aviso-a1'], ['visita', 'entrar'], ['visita', 'cv'], ['persona', 'cuenta'], ['persona', 'perfil'], ['negocio', 'panel'], ['negocio', 'publicar'], ['equipo', 'cifras'], ['visita', 'no-existe']]) {
+      await abrir(rol, ruta);
+      const pie = await nav.evaluar(() => [...document.querySelectorAll('footer.pie-v a')].filter(globalThis.__ver.visible).map((a) => a.href));
+      for (const enlace of [PRIVACIDAD, TERMINOS]) assert.ok(pie.includes(enlace), `${rol}, ${ruta}: el pie no enlaza ${enlace}`);
+    }
+  });
+
+  test('RF-TAL-34: la entrada lleva la privacidad antes del botón de Google y ya no da los términos por aceptados', async () => {
+    for (const ruta of ['entrar', 'entrar-negocio']) {
+      await abrir('visita', ruta);
+      const { antes, texto } = await nav.evaluar((href) => {
+        const enlace = [...document.querySelectorAll('.pagina-entrar a')].find((a) => a.href === href && globalThis.__ver.visible(a));
+        const google = document.querySelector('.pagina-entrar [data-accion="entrar-google"]');
+        return { antes: !!enlace && !!(enlace.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING), texto: globalThis.__ver.plano(document.querySelector('.pagina-entrar').innerText) };
+      }, PRIVACIDAD);
+      assert.ok(antes, `${ruta}: no enlaza la privacidad antes del botón de Google`);
+      assert.doesNotMatch(texto, /Al entrar acepta/);
+    }
+  });
+
+  test('RF-TAL-34, RF-TAL-08: al postular, la casilla de los términos va sin marcar, aparte del consentimiento, y sin ella no sale', async () => {
+    await abrir('persona', 'aviso-a2', SIN_ACEPTAR);
+    await tocar(nav, '#app [data-accion="postular"]');
+    const casilla = await casillaDeTerminos();
+    assert.deepEqual([casilla?.parte, casilla?.marcada, casilla?.enlaces], ['persona', false, [TERMINOS]]);
+    assert.doesNotMatch(casilla.dice, /Qué cambió/);
+    // Cada versión se dice una sola vez: la de los términos, en su casilla.
+    assert.match(await leer('#capas .panel .version-consentimiento'), /versión 3 de su texto\.$/);
+    assert.equal((await leer('#capas .panel')).match(/versión 1\b/g)?.length, 1, 'la versión de los términos se dice dos veces');
+    assert.match(casilla.dice, /versión 1/);
+    const cuantas = () => nav.evaluar(() => window.C.E.postulaciones.length);
+    const antes = await cuantas();
+    await nav.evaluar(() => { for (const t of document.querySelectorAll('#capas [data-pregunta]')) t.value = 'Sí.'; document.querySelector('#capas input[name="opcion-pago"]')?.click(); });
+    await tocar(nav, '#capas #acepta-postular', '[data-accion="enviar-postulacion"]');
+    assert.equal(await cuantas(), antes, 'salió sin aceptar los términos');
+    assert.match(await leer('#capas .panel'), /Para postular, acepte los términos\./);
+    await tocar(nav, '#capas [data-terminos]', '[data-accion="enviar-postulacion"]');
+    assert.equal(await cuantas(), antes + 1);
+    assert.deepEqual(await estado(), { persona: 1, negocio: 0 });
+  });
+
+  caso('EX-17, R21: al postular en un teléfono, ninguna casilla encima su texto con lo que sigue', {}, async () => {
+    await abrirEnMarco(nav, servidor.origen, 'persona', 'aviso-a2', { ancho: 360 });
+    await nav.evaluar(async (e) => { window.C.E.terminos = e; }, CON_CAMBIO.terminos);
+    await tocar(nav, '#app [data-accion="postular"]');
+    return nav.evaluar(() => [...document.querySelectorAll('#capas .panel label.casilla')].filter((l) => l.scrollHeight > l.clientHeight + 1).map((l) => `«${globalThis.__ver.plano(l.innerText).slice(0, 40)}» mide ${l.clientHeight} px y su texto ${l.scrollHeight}`));
+  });
+
+  test('RF-TAL-34: quien ya aceptó no ve la casilla, y ante un cambio de fondo una línea dice qué cambió', async () => {
+    await abrir('persona', 'aviso-a2');
+    await tocar(nav, '#app [data-accion="postular"]');
+    assert.equal(await casillaDeTerminos(), null);
+    assert.match(await leer('#capas .panel .version-consentimiento'), /versión 3 .*versión 1/);
+    await abrir('persona', 'aviso-a2', CON_CAMBIO);
+    await tocar(nav, '#app [data-accion="postular"]');
+    assert.match((await casillaDeTerminos()).dice, /Qué cambió: .*versión 2/);
+  });
+
+  test('RF-TAL-34: publicar un aviso pide al negocio aceptar sus términos', async () => {
+    await abrir('negocio', 'mis-avisos', { ...SIN_ACEPTAR });
+    await nav.evaluar(async () => {
+      window.C.A.duplicar({ dataset: { id: 'a1' } });
+      window.C.E.borrador.paso = 3;
+      window.C.render();
+      await globalThis.__ver.quieta();
+    });
+    const casilla = await casillaDeTerminos();
+    assert.deepEqual([casilla?.parte, casilla?.marcada, casilla?.enlaces], ['negocio', false, [TERMINOS]]);
+    const cuantos = () => nav.evaluar(() => window.C.E.avisos.length);
+    const antes = await cuantos();
+    await tocar(nav, '#app [type="submit"][form="form-pub"]');
+    assert.equal(await cuantos(), antes, 'se publicó sin aceptar los términos');
+    assert.match(await leer('#app #form-pub'), /Para publicar, acepte los términos\./);
+    await tocar(nav, '#app [data-terminos]', '#app [type="submit"][form="form-pub"]');
+    // Con el cupo del plan lleno, primero pregunta si publica uno más.
+    if (await leer('#capas .dialogo')) await tocar(nav, '#capas [data-accion="publicar-suelta"]');
+    assert.equal(await cuantos(), antes + 1);
+    assert.deepEqual(await estado(), { persona: 0, negocio: 1 });
+  });
+
+  test('RF-TAL-34: publicar otra vez, un aviso que terminó o uno pausado, también lo pide', async () => {
+    for (const situacion of ['cerrado', 'pausado']) {
+      await abrir('negocio', 'mis-avisos', CON_CAMBIO);
+      const accion = situacion === 'cerrado' ? 'volver-a-publicar' : 'publicar-otra-vez';
+      await nav.evaluar(async (s, a) => {
+        window.C.aviso('a1').estado = s;
+        window.C.A[a]({ dataset: { id: 'a1' } });
+        await globalThis.__ver.quieta();
+      }, situacion, accion);
+      const casilla = await casillaDeTerminos();
+      assert.deepEqual([casilla?.parte, casilla?.marcada], ['negocio', false], situacion);
+      assert.match(casilla.dice, /Qué cambió: /);
+      const si = `#capas [data-accion="${accion}-si"]`;
+      await tocar(nav, si);
+      assert.equal(await nav.evaluar(() => window.C.aviso('a1').estado), situacion, 'volvió sin aceptar');
+      await tocar(nav, '#capas [data-terminos]', si);
+      assert.equal(await nav.evaluar(() => window.C.aviso('a1').estado ?? null), null);
+      assert.deepEqual(await estado(), { persona: 1, negocio: 2 });
+    }
+  });
+
+  const PREGUNTA = '¿Borrar también la dirección de sus locales?';
+  const olvidar = async () => tocar(nav, '#app [data-accion="olvidarme"]', '#capas [data-accion="olvidarme-si"]');
+  const tarjetas = () => nav.evaluar(titulosDeTarjetas);
+
+  test('RF-TAL-16: después de olvidar, la única persona ve aparte la pregunta por sus locales, con lo que se va y lo que queda', async () => {
+    await abrir('negocio', 'cuenta');
+    assert.ok(!(await tarjetas()).includes(PREGUNTA), 'pregunta antes de que pida olvidar');
+    await olvidar();
+    assert.ok((await tarjetas()).includes(PREGUNTA));
+    const dice = await leer('#principal .olvidar-locales');
+    const { locales, avisos, citas, razon, ruc } = await nav.evaluar(() => {
+      const { C, D } = window, n = C.neg(D.negocioSesion), suyos = C.E.avisos.filter((a) => a.negocio === n.id && a.estado !== 'cerrado' && a.estado !== 'vencido');
+      return { locales: C.sedes(n.id).map((s) => s.nombre), avisos: suyos.length, citas: C.E.postulantes.filter((x) => x.etapa === 'entrevista' && x.cita && x.cita.modo !== 'llamada' && x.cita.dias >= 0 && suyos.some((a) => a.id === x.aviso)).length, razon: n.nombre, ruc: C.E.ruc };
+    });
+    assert.ok(avisos > 0 && citas > 0);
+    for (const parte of [...locales, `Se cierran ${avisos} avisos`, citas === 1 ? 'se cancela 1 cita' : `se cancelan ${citas} citas`, razon, ruc, 'copias de cada noche', 'unos 57 días', 'más si dejan de salir', 'impreso o compartido', 'Esto no se puede deshacer.']) assert.ok(dice.includes(parte), `no dice «${parte}»: ${dice}`);
+    await tocar(nav, '#app [data-accion="locales-dejar"]');
+    assert.ok(!(await tarjetas()).includes(PREGUNTA));
+  });
+
+  /** El elemento con el foco: qué dice y si se ve entero, sin el aviso flotante encima. */
+  const enfocado = () => nav.evaluar(() => {
+    const e = document.activeElement;
+    if (!e || e === document.body) return { dice: '', aLaVista: false };
+    const r = e.getBoundingClientRect(), encima = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { dice: globalThis.__ver.plano(e.innerText), aLaVista: r.top >= 0 && r.bottom <= innerHeight && !!encima && (e === encima || e.contains(encima)) };
+  });
+
+  test('RF-TAL-16, EX-18: la pregunta por los locales y lo que se responde quedan a la vista y con el foco', async () => {
+    for (const ancho of [360, 1280]) {
+      for (const respuesta of ['locales-borrar', 'locales-dejar']) {
+        await abrirEnMarco(nav, servidor.origen, 'negocio', 'cuenta', { ancho });
+        await olvidar();
+        assert.deepEqual(await enfocado(), { dice: PREGUNTA, aLaVista: true }, `a ${ancho} px`);
+        await tocar(nav, `#app [data-accion="${respuesta}"]`);
+        assert.deepEqual(await enfocado(), { dice: 'Su negocio', aLaVista: true }, `${respuesta} a ${ancho} px`);
+      }
+    }
+  });
+
+  test('RF-TAL-16: un negocio que ya quedó sin locales no vuelve a recibir la pregunta', async () => {
+    await abrir('negocio', 'cuenta');
+    await olvidar();
+    await tocar(nav, '#app [data-accion="locales-borrar"]');
+    await olvidar();
+    assert.ok(!(await tarjetas()).includes(PREGUNTA), 'ofrece borrar locales que ya se borraron');
+  });
+
+  test('RF-TAL-16: con otra persona en el negocio, olvidar no pregunta por los locales', async () => {
+    await abrir('negocio', 'cuenta');
+    await nav.evaluar(() => { window.C.E.equipo.push({ nombre: 'Luis Ramos', correo: 'luis.ejemplo@gmail.com', papel: 'Revisa postulantes' }); });
+    await olvidar();
+    assert.ok(!(await tarjetas()).includes(PREGUNTA));
+  });
+
+  caso('RF-TAL-32, EX-08: Mi cuenta de un negocio sin locales dice que sume uno para publicar, y cabe', {}, async () => {
+    await abrir('negocio', 'cuenta');
+    await olvidar();
+    await tocar(nav, '#app [data-accion="locales-borrar"]');
+    const dice = await leer('#principal');
+    assert.ok(dice.includes('Sume un local para publicar avisos.'), dice);
+    assert.ok(!(await nav.evaluar(() => window.D.sedes.some((s) => s.negocio === window.D.negocioSesion && document.querySelector('#principal').innerText.includes(s.direccion)))), 'todavía muestra una dirección');
+    assert.deepEqual(await nav.evaluar(() => [...document.querySelectorAll('#principal .btn-1')].map((b) => globalThis.__ver.plano(b.innerText))), ['Sumar un local']);
+    const faltas = [];
+    for (const ancho of [320, 1440]) {
+      await abrirEnMarco(nav, servidor.origen, 'negocio', 'cuenta', { ancho });
+      await nav.evaluar(async () => { window.C.E.sinLocales = true; window.C.E.pideOlvido = true; window.C.render(); await globalThis.__ver.quieta(); });
+      faltas.push(...(await nav.evaluar(desbordes, `a ${ancho} px`)), ...Object.values(await nav.evaluar(faltasDeBases, `a ${ancho} px`, MEDIDAS)).flat());
+    }
+    await tocar(nav, '#app [data-accion="sede-nueva"]');
+    assert.match(await leer('#capas .panel'), /local/i);
+    return faltas;
+  });
+
+  test('R21: el menú «Pantallas» lleva a la casilla, al cambio en los términos y a un negocio sin locales', async () => {
+    for (const [accion, ver] of [['ver-postular-sin-aceptar', '#capas [data-terminos="persona"]'], ['ver-publicar-sin-aceptar', '#app [data-terminos="negocio"]'], ['ver-cambio-terminos', '#capas [data-terminos="persona"]'], ['ver-sin-locales', '#principal [data-accion="sede-nueva"]']]) {
+      await abrir('visita', 'avisos');
+      await tocar(nav, '#prueba [data-accion="pantallas"]', `[data-accion="${accion}"]`);
+      await nav.evaluar(async () => { await new Promise((listo) => setTimeout(listo, 200)); await globalThis.__ver.quieta(); });
+      assert.ok(await nav.evaluar((s) => !!document.querySelector(s), ver), accion);
+    }
   });
 });

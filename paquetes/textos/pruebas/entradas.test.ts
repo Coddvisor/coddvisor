@@ -1,4 +1,4 @@
-// Las tres entradas de @coddvisor/textos («La app arranca», decisión 12): la web
+// Las entradas de @coddvisor/textos («La app arranca», decisión 12): la web
 // (con Talento), la app (sin Talento) y las pruebas (con Chile). Cada una junta
 // los espacios del catálogo que le tocan y el formato de los países que le tocan.
 import { readFileSync } from "node:fs";
@@ -8,6 +8,7 @@ import { assert, describe, it } from "vitest";
 import * as cv from "../cv.ts";
 import * as movil from "../movil.ts";
 import * as pruebas from "../pruebas.ts";
+import * as publicar from "../publicar.ts";
 import * as web from "../publico.ts";
 
 const aqui = import.meta.dirname;
@@ -61,13 +62,26 @@ describe("EX-19: las tres entradas de textos", () => {
     );
   });
 
-  it("FR-01: el paquete abre cuatro puertas: la web, el CV, la app y las pruebas", () => {
+  it("FR-01: el paquete abre seis puertas: la web, el CV, publicar un aviso, la app, las pruebas y los documentos legales", () => {
     assert.deepStrictEqual(paquete.exports, {
       ".": "./publico.ts",
       "./cv": "./cv.ts",
       "./movil": "./movil.ts",
       "./pruebas": "./pruebas.ts",
+      "./publicar": "./publicar.ts",
+      // Solo para armar las páginas legales al compilar (RF-TAL-34): lee archivos.
+      "./documentos": "./documentos.ts",
     });
+  });
+
+  it("RF-TAL-27: los textos del editor de avisos no viajan con la web; su entrada los trae, y también los de la web", () => {
+    assert.isFalse(web.existe("talento.editor.sueldo"));
+    assert.strictEqual(
+      publicar.texto("talento.editor.sueldo"),
+      pruebas.texto("talento.editor.sueldo"),
+    );
+    assert.strictEqual(publicar.texto("talento.oficios.caja"), web.texto("talento.oficios.caja"));
+    assert.throws(() => publicar.texto("talento.editor.no_existe"));
   });
 
   it("RF-TAL-27: la entrada del CV trae solo sus palabras: nada del catálogo de Talento, y la web no trae las del CV", () => {

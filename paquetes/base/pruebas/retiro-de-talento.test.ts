@@ -130,10 +130,15 @@ const deLaListaCerrada = (nombre: string) => nombre.replace(/[(:].*$/, "") in DE
 
 /**
  * Las filas de fábrica que una migración de Talento suma a una tabla de las
- * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29) y los siete
- * plazos de la app de códigos (RF-NEG-15).
+ * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29), los días de la
+ * sesión de la app (R16, RF-TAL-28), los diez números del código al correo (R47)
+ * y los siete plazos de la app de códigos (RF-NEG-15).
  */
-const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = { "identidad.regla": 8 };
+const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = {
+  "identidad.regla": 19,
+  // «mensajes», de quien revisa y de quien administra en Talento (R50, RF-TAL-47).
+  "control.parte_del_rol_del_equipo": 2,
+};
 
 /** De qué tabla es una relación (esquema.nombre:clase): una tabla, de sí misma; un índice o una secuencia, de la suya. Lo dice una base donde existe. */
 async function tablaDe(db: PGlite, relacion: string): Promise<string | undefined> {
@@ -326,10 +331,13 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
         "identidad.pedir_acceso(p_op_id uuid, p_cuenta uuid, p_destino text)",
         "identidad.responder_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_sesion uuid, p_secreto_cifrado text)",
         "identidad.dar_mi_segundo_paso(p_sesion uuid, p_paso bigint)",
-        // Toma primero el candado de las sesiones, para no trabarse con identidad.anotar_prueba (RF-NEG-15).
-        "identidad.olvidar_cuenta(p_cuenta uuid)",
         // El tope de negocios por cuenta es solo de Talento (R29, RF-TAL-02).
         "identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)",
+        // Olvidar cierra siempre las sesiones de la app, que son solo de Talento (R16, RF-TAL-28).
+        "identidad.olvidar_cuenta(p_cuenta uuid)",
+        // Lo que se abre sin el código de la app es solo de Talento (R50, RF-TAL-06).
+        "identidad.partes_de_la_entrada(p_cuenta uuid, p_sesion uuid, p_sistema text)",
+        "identidad.mis_partes_sin_codigo()",
       ],
       "una función dice algo distinto en cada base. Si un plan pide que el ERP tenga su versión, súmela a esta lista en la misma solicitud; si no, el cambio va en una migración común",
     );

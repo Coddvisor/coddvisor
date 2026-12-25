@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE, coddvisor_trabajos: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -749,6 +749,21 @@ end
 $function$
 ;
 
+-- Dice si el correo de ese código salió o no. Lo que salió queda así, y uno que ya se acertó no pasa a no haber salido. Si el proveedor no respondió no se sabe, y entonces no se llama: cuenta como si hubiera salido. La llama Better Auth; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.anotar_envio_del_codigo(p_id uuid, p_salio boolean)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  update control.codigo_de_entrada set envio = case when p_salio then 'salio' else 'no_salio' end
+   where id = p_id and p_salio is not null and envio <> 'salio' and vaciado_en is null
+     -- Uno que se acertó llegó, diga lo que diga el proveedor.
+     and (p_salio or situacion not in ('acertado', 'usado'))
+$function$
+;
+
 -- Anota el secreto cifrado de la app de códigos de la cuenta abierta, pendiente de confirmar. Una ya activa no se cambia desde la aplicación (CV053); bloqueada, tampoco (CV056).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.anotar_mi_segundo_paso(p_secreto_cifrado text)
@@ -834,6 +849,30 @@ begin
     raise exception 'La cuenta no es del equipo de Coddvisor' using errcode = 'CV052';
   end if;
   perform identidad.anotar_mi_segundo_paso(p_secreto_cifrado);
+end
+$function$
+;
+
+-- Anota qué sesión abrió un código, en la misma transacción en que nace (RF-TAL-55). La sesión tiene que decir que nació con un código y ser de la cuenta activa de ese correo, y el código no puede tener otra: si no, CV380, y se deshace todo. Así un código nunca deja dos sesiones vivas. La llama Better Auth; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.anotar_sesion_del_codigo(p_id uuid, p_op_id uuid, p_sesion uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  update control.codigo_de_entrada c set sesion_id = p_sesion
+   where c.id = p_id and c.situacion = 'usado' and c.entrada_op_id = p_op_id and c.sesion_id is null
+     and c.vaciado_en is null
+     and not exists (select 1 from control.codigo_de_entrada o where o.sesion_id = p_sesion)
+     and exists (select 1 from control.sesion s join control.cuenta u on u.id = s.cuenta_id
+                  where s.id = p_sesion and s.estado = 'activo' and s.entro_con = 'codigo'
+                    and u.estado = 'activo' and u.situacion = 'activa'
+                    and identidad.huella_del_correo(u.correo) = c.huella_del_correo);
+  if not found then
+    raise exception 'Esa sesión no es la que abrió ese código' using errcode = 'CV380';
+  end if;
 end
 $function$
 ;
@@ -1240,6 +1279,107 @@ end
 $function$
 ;
 
+-- Frena un cambio de control.codigo_de_entrada que lo haga volver a servir, recuperar intentos, vencer más tarde o ser de otro correo (CV002), y todo cambio de uno ya vaciado (CV004) (RF-TAL-55).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.codigo_solo_avanza()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if old.vaciado_en is not null then
+    raise exception 'Un código ya vaciado no cambia' using errcode = 'CV004';
+  end if;
+  if (new.id, new.op_id, new.para, new.pedido_en, new.vence_en)
+       is distinct from (old.id, old.op_id, old.para, old.pedido_en, old.vence_en)
+     -- Una huella solo se vacía.
+     or (new.huella_del_correo is not null and new.huella_del_correo is distinct from old.huella_del_correo)
+     or (new.huella_de_la_conexion is not null and new.huella_de_la_conexion is distinct from old.huella_de_la_conexion)
+     or (new.resumen_del_codigo is not null and new.resumen_del_codigo is distinct from old.resumen_del_codigo)
+     or new.intentos_fallidos < old.intentos_fallidos
+     or (old.acertado_en is not null and new.vaciado_en is null
+         and (new.acertado_en, new.acertado_vence_en) is distinct from (old.acertado_en, old.acertado_vence_en))
+     or (old.entrada_op_id is not null and new.entrada_op_id is distinct from old.entrada_op_id)
+     or (old.envio = 'salio' and new.envio <> 'salio')
+     or (new.situacion <> old.situacion
+         and not (old.situacion = 'pendiente'
+                  or (old.situacion = 'acertado' and new.situacion <> 'pendiente'))) then
+    raise exception 'Un código solo avanza: no vuelve a servir, no recupera intentos y no cambia de correo' using errcode = 'CV002';
+  end if;
+  return new;
+end
+$function$
+;
+
+-- Compara el resumen de lo que escribió la persona con el de ese código, y responde (RF-TAL-55): acertado, con cuántos segundos quedan para resolverlo (identidad.resolver_codigo, en la misma transacción o al decir el nombre); no_coincide, con cuántos intentos quedan; agotado, con identidad.intentos_del_codigo fallidos, y desde ahí ni el correcto lo abre; vencido; usado; reemplazado; o no_vale, si no existe, se vació o se pidió para otra cosa. Repetir una operación que no coincidió no gasta otro intento ni vuelve a mirar el código. Repetir la que lo usó, con el código correcto y a tiempo, vuelve a decir acertado. Quien la llama tiene que confirmar la transacción aunque no coincida, para que el intento cuente. La llama Better Auth; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.comprobar_codigo(p_id uuid, p_op_id uuid, p_para text, p_resumen_del_codigo text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_codigo control.codigo_de_entrada;
+  v_intentos integer := identidad.regla_de('identidad.intentos_del_codigo');
+begin
+  if p_id is null or p_op_id is null or p_para is null or p_resumen_del_codigo is null then
+    raise exception 'Comprobar un código pide su id, la operación, para qué es y el resumen' using errcode = '22004';
+  end if;
+  select * into v_codigo from control.codigo_de_entrada c where c.id = p_id for update;
+  -- Uno que no existe, que se vació o que se pidió para otra cosa responde lo mismo.
+  if not found or v_codigo.vaciado_en is not null or v_codigo.para <> p_para then
+    return pg_catalog.jsonb_build_object('resultado', 'no_vale');
+  end if;
+  if v_codigo.situacion in ('reemplazado', 'agotado') then
+    return pg_catalog.jsonb_build_object('resultado', v_codigo.situacion);
+  end if;
+  if v_codigo.situacion = 'usado' then
+    -- La misma operación, repetida porque su respuesta se perdió.
+    if v_codigo.entrada_op_id = p_op_id and v_codigo.resumen_del_codigo = p_resumen_del_codigo
+       and v_ahora < v_codigo.acertado_vence_en then
+      return pg_catalog.jsonb_build_object('resultado', 'acertado',
+        'segundos', identidad.segundos_hasta(v_codigo.acertado_vence_en));
+    end if;
+    return pg_catalog.jsonb_build_object('resultado', 'usado');
+  end if;
+  if v_ahora >= (case v_codigo.situacion when 'acertado' then v_codigo.acertado_vence_en else v_codigo.vence_en end) then
+    return pg_catalog.jsonb_build_object('resultado', 'vencido');
+  end if;
+  -- El tope de hoy, aunque haya bajado con el código en camino.
+  if v_codigo.intentos_fallidos >= v_intentos then
+    update control.codigo_de_entrada set situacion = 'agotado' where id = p_id;
+    return pg_catalog.jsonb_build_object('resultado', 'agotado');
+  end if;
+  -- El mismo intento equivocado, repetido: responde lo mismo sin gastar otro y sin
+  -- mirar el código, para que nadie pruebe varios con una sola operación.
+  if v_codigo.ultimo_error_op_id = p_op_id then
+    return pg_catalog.jsonb_build_object('resultado', 'no_coincide',
+      'quedan', v_intentos - v_codigo.intentos_fallidos);
+  end if;
+  if v_codigo.resumen_del_codigo = p_resumen_del_codigo then
+    if v_codigo.situacion = 'pendiente' then
+      update control.codigo_de_entrada set situacion = 'acertado', acertado_en = v_ahora,
+          acertado_vence_en = v_ahora + pg_catalog.make_interval(mins => identidad.regla_de('identidad.minutos_para_decir_el_nombre'))
+        where id = p_id
+        returning * into v_codigo;
+    end if;
+    return pg_catalog.jsonb_build_object('resultado', 'acertado',
+      'segundos', identidad.segundos_hasta(v_codigo.acertado_vence_en));
+  end if;
+  update control.codigo_de_entrada set intentos_fallidos = intentos_fallidos + 1, ultimo_error_op_id = p_op_id,
+      situacion = case when intentos_fallidos + 1 >= v_intentos then 'agotado' else situacion end
+    where id = p_id
+    returning * into v_codigo;
+  if v_codigo.situacion = 'agotado' then
+    return pg_catalog.jsonb_build_object('resultado', 'agotado');
+  end if;
+  return pg_catalog.jsonb_build_object('resultado', 'no_coincide', 'quedan', v_intentos - v_codigo.intentos_fallidos);
+end
+$function$
+;
+
 -- Anota que la cuenta abierta comprobó que la app es la suya, con un código que el servidor ya revisó. Dice con qué app se revisó: si ya es otra, CV365. Gasta el código (CV053 si ya se usó) y no da el segundo paso.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.comprobar_mi_app(p_app uuid, p_paso bigint)
@@ -1273,7 +1413,7 @@ end
 $function$
 ;
 
--- El nombre y el correo de una cuenta activa, para que el equipo de Coddvisor le responda lo que escribió (RF-TAL-47); vacíos si la cuenta no existe o se olvidó. Pide una persona del equipo abierta cuyo rol ve la parte «cola» (CV052). No anota: la llama solo la puerta que lee el mensaje, que sí anota la lectura. La aplicación no la ejecuta.
+-- El nombre y el correo de una cuenta activa, para que el equipo de Coddvisor le responda lo que escribió (RF-TAL-47); vacíos si la cuenta no existe o se olvidó. Pide una persona del equipo abierta con la parte «mensajes», que se abre con el código de la app (CV052). No anota: la llama solo la puerta que lee el mensaje, que sí anota la lectura. La aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.contacto_para_responder(p_cuenta uuid, OUT nombre text, OUT correo text)
  RETURNS record
@@ -1282,8 +1422,8 @@ CREATE OR REPLACE FUNCTION identidad.contacto_para_responder(p_cuenta uuid, OUT 
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
-  if nucleo.equipo_actual() is null or not identidad.equipo_puede('cola') then
-    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que revisa, ve a quién responde' using errcode = 'CV052';
+  if nucleo.equipo_actual() is null or not identidad.equipo_puede('mensajes') then
+    raise exception 'Solo el equipo de Coddvisor, con el código de su app y el rol que revisa, ve a quién responde' using errcode = 'CV052';
   end if;
   select c.nombre, c.correo into nombre, correo
     from control.cuenta c where c.id = p_cuenta and c.estado = 'activo';
@@ -1340,6 +1480,16 @@ begin
   return null;
 end
 $function$
+;
+
+-- Un correo en minúsculas y sin los espacios, tabuladores ni saltos de línea de los lados: así se compara en los códigos para entrar. Solo baja las letras de la A a la Z: otra que se le parece (el signo de kelvin, U+212A) no pasa por una k y no lleva a la cuenta de otra persona.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.correo_en_limpio(p_correo text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select pg_catalog.lower(pg_catalog.regexp_replace(p_correo, '^\s+|\s+$', '', 'g') collate "C") $function$
 ;
 
 -- Frena lo que una app de códigos no puede hacer (23514): cambiar de cuenta o de clave, mover el día de su primer código o la fecha desde la que vale, acortar su aviso, o volver después de quitada.
@@ -1463,7 +1613,7 @@ end
 $function$
 ;
 
--- Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema y rija hoy, con sus partes: CV110; y mientras la cuenta siga activa, CV100, y no tenga ya acceso en este sistema, CV103) o lo rechaza. Aceptar pide una app de códigos que ya dé accesos (RF-NEG-15: ninguna que sirva, CV360; una que espera, CV361); rechazar, no. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
+-- Quien administra el equipo de Coddvisor en el sistema destino de un pedido, con su segundo paso, lo acepta eligiendo el rol (solo uno que se ofrezca por pedido en este sistema y rija hoy, con sus partes: CV110; y mientras la cuenta siga activa, CV100, y no tenga ya acceso en este sistema, CV103) o lo rechaza. Aceptar pide una app de códigos que ya dé accesos (RF-NEG-15: ninguna que sirva, CV360; una que espera, CV361) y que la de quien pidió siga siendo la suya (CV108); rechazar, no. Aceptar deja el pedido esperando a la persona; rechazar inicia la espera de 24 horas. Para quien administra otro sistema el pedido no existe (CV107); uno ya decidido es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.decidir_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_rol text)
  RETURNS text
@@ -1508,7 +1658,7 @@ begin
   -- Mismo candado de la pareja que pedir_acceso, y después la fila.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('identidad.equipo.acceso|' || v_pedido.cuenta_id::text || '|' || v_sistema, 0));
-  select p.cuenta_id, p.situacion, p.vence_en into v_pedido from control.pedido_de_acceso p
+  select p.cuenta_id, p.situacion, p.vence_en, p.pedido_por, p.creado_en into v_pedido from control.pedido_de_acceso p
     where p.id = p_pedido and p.sistema_destino = v_sistema for update;
   if v_pedido.situacion <> 'pendiente_destino' then
     raise exception 'El pedido ya no espera la decisión de este sistema' using errcode = 'CV108';
@@ -1524,6 +1674,10 @@ begin
     end if;
     if identidad.es_del_equipo_en(v_pedido.cuenta_id, v_sistema) then
       raise exception 'La persona ya tiene acceso en este sistema' using errcode = 'CV103';
+    end if;
+    -- Un pedido hecho con una app que después se quitó no da acceso: se pide otra vez.
+    if not identidad.dio_con_una_app_que_sirve(v_pedido.pedido_por, v_pedido.creado_en) then
+      raise exception 'La app de códigos con que se pidió ya no es de quien pidió' using errcode = 'CV108';
     end if;
     -- El rol lo elige el destino, entre los que se ofrecen por pedido en este sistema y rigen hoy.
     -- El candado de aviso del rol va primero: el catálogo no lo cambia a mitad de la decisión.
@@ -1556,6 +1710,24 @@ begin
   insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
     values (nucleo.uuid_nuevo(), v_actor, p_op_id, 'decidir', v_huella, pg_catalog.jsonb_build_object('situacion', v_hacia));
   return v_hacia;
+end
+$function$
+;
+
+-- Si la app de códigos con que esa cuenta invitó, pidió o aceptó en ese momento sigue siendo la suya. Lo que se dio con una app que después se quitó ya no da acceso. Toma compartido el candado de esa app.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.dio_con_una_app_que_sirve(p_cuenta uuid, p_en timestamp with time zone)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if p_cuenta is null or p_en is null then
+    return false;
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('segundo_paso|' || p_cuenta::text, 0));
+  -- La que valía en ese momento y sigue viva. Si se quitó y hay otra, la otra vale desde después.
+  return (select a.situacion = 'vale' and a.vale_desde <= p_en from identidad.app_de(p_cuenta) a);
 end
 $function$
 ;
@@ -1640,7 +1812,7 @@ AS $function$
   $function$
 ;
 
--- Si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió y a la hora del reloj, un rol que ve esa parte del panel (cifras, cola, quienes o accesos). Sin persona o sin sistema abiertos, falso: falla cerrado.
+-- Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, mensajes, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
@@ -1656,6 +1828,7 @@ AS $function$
       cross join (select pg_catalog.clock_timestamp() as ahora) h
       where e.cuenta_id = nucleo.equipo_actual()
         and e.sistema = nucleo.equipo_sistema_actual()
+        and nucleo.partes_abiertas_del_equipo() && array['*', p_parte]
         and e.estado = 'activo'
         and e.vigente_desde <= h.ahora
         and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
@@ -1668,7 +1841,7 @@ AS $function$
         and (p.vigente_hasta is null or h.ahora < p.vigente_hasta)
       limit 1
     ), false)
-  $function$
+$function$
 ;
 
 -- Si la cuenta es hoy del equipo de Coddvisor (control.equipo_coddvisor vigente).
@@ -1816,6 +1989,18 @@ CREATE OR REPLACE FUNCTION identidad.huella(p_pedido jsonb)
 AS $function$ select nucleo.firma_del_contexto('identidad.huella|' || p_pedido::text) $function$
 ;
 
+-- La huella de un correo en los códigos para entrar, firmada con el secreto de la base: sin él, una lista de correos no la confirma (BD-17). Las mayúsculas y los espacios de los lados no la cambian. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.huella_del_correo(p_correo text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select nucleo.firma_del_contexto('identidad.codigo_de_entrada|' || identidad.correo_en_limpio(p_correo))
+$function$
+;
+
 -- Los integrantes del negocio abierto, de a una página por cursor (de 1 a 50): su nombre y correo, su situación, si es el principal o quien pide, su versión y sus roles con su clave de texto y su local. Solo para quien invita o administra (CV044).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.integrantes(p_despues_de timestamp with time zone, p_despues_id uuid, p_limite integer)
@@ -1948,25 +2133,53 @@ end
 $function$
 ;
 
--- Si la app de códigos con que esa persona invitó en ese momento sigue siendo la suya. Una invitación mandada con una app que después se quitó no da acceso. Toma compartido el candado de la app de quien invitó.
+-- Si la app de códigos con que esa persona invitó en ese momento sigue siendo la suya (identidad.dio_con_una_app_que_sirve). Una invitación mandada con una app que después se quitó no da acceso.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.invito_con_una_app_que_sirve(p_membresia uuid, p_invito_en timestamp with time zone)
  RETURNS boolean
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-declare
-  v_cuenta uuid;
 begin
-  select m.cuenta_id into v_cuenta from identidad.membresia m
-   where m.tenant_id = nucleo.tenant_actual() and m.id = p_membresia;
-  if v_cuenta is null then
-    return false;
+  return identidad.dio_con_una_app_que_sirve(
+    (select m.cuenta_id from identidad.membresia m where m.tenant_id = nucleo.tenant_actual() and m.id = p_membresia),
+    p_invito_en);
+end
+$function$
+;
+
+-- Una vuelta de la limpieza de los códigos para entrar (RF-TAL-55, RNF-PRI-06): vacía hasta p_lote (de 1 a 1000) pedidos hace identidad.dias_para_vaciar_un_codigo o más, y la huella de la conexión de hasta otros tantos pedidos hace un día o más, los más viejos primero. Lo trabado queda para la próxima vuelta. Devuelve cuántos cambió: cero, cuando ya no queda nada. La llama solo el trabajo de cada día; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_trabajos
+CREATE OR REPLACE FUNCTION identidad.limpiar_codigos(p_lote integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_dias integer := identidad.regla_de('identidad.dias_para_vaciar_un_codigo');
+  v_codigos integer;
+  v_conexiones integer;
+begin
+  if p_lote is null or p_lote < 1 or p_lote > 1000 then
+    raise exception 'El lote va de 1 a 1000' using errcode = '22023';
   end if;
-  perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('segundo_paso|' || v_cuenta::text, 0));
-  -- La que valía al invitar y sigue viva. Si se quitó y hay otra, la otra vale desde después.
-  return exists (select 1 from control.segundo_paso s
-                 where s.cuenta_id = v_cuenta and s.estado = 'activo' and s.vale_desde <= p_invito_en);
+  -- Lo que alguien tiene trabado queda para la próxima vuelta: el trabajo no espera.
+  update control.codigo_de_entrada
+     set huella_del_correo = null, huella_de_la_conexion = null, resumen_del_codigo = null, sesion_id = null,
+         acertado_en = null, acertado_vence_en = null,
+         vaciado_en = v_ahora, estado = 'eliminado'
+   where id in (select c.id from control.codigo_de_entrada c
+                 where c.vaciado_en is null and c.pedido_en <= v_ahora - pg_catalog.make_interval(days => v_dias)
+                 order by c.pedido_en, c.id limit p_lote for update skip locked);
+  get diagnostics v_codigos = row_count;
+  update control.codigo_de_entrada set huella_de_la_conexion = null
+   where id in (select c.id from control.codigo_de_entrada c
+                 where c.huella_de_la_conexion is not null and c.pedido_en <= v_ahora - interval '1 day'
+                 order by c.pedido_en, c.id limit p_lote for update skip locked);
+  get diagnostics v_conexiones = row_count;
+  return v_codigos + v_conexiones;
 end
 $function$
 ;
@@ -2133,6 +2346,22 @@ AS $function$
   $function$
 ;
 
+-- Qué partes del panel del equipo puede abrir la cuenta abierta entrando otra vez con Google, sin el código de la app: las de su rol que hoy están en control.entrada_sin_codigo, en el sistema de la llave. Dice qué ofrecer y no abre nada: no mira si la sesión de ahora es reciente. Sin persona, sin rol o con la regla cerrada, lista vacía.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.mis_partes_sin_codigo()
+ RETURNS text[]
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select coalesce(pg_catalog.array_agg(r.parte order by r.parte), '{}'::text[])
+    from control.entrada_sin_codigo r
+   where r.sistema_codigo = nucleo.sistema_firmado() and r.estado = 'activo'
+     and r.vigente_desde <= pg_catalog.now() and (r.vigente_hasta is null or pg_catalog.now() < r.vigente_hasta)
+     and r.parte = any (identidad.mis_partes_del_equipo())
+$function$
+;
+
 -- Los permisos que tiene hoy la cuenta abierta en el negocio abierto: en todo el negocio (locales vacío) o en sus locales. Para que la pantalla esconda lo que no puede; quien decide sigue siendo cada puerta. Sin membresía vigente, CV090.
 -- dueño: migrador; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.mis_permisos()
@@ -2268,6 +2497,35 @@ AS $function$
   $function$
 ;
 
+-- Vacía todos los códigos para entrar del correo de esa cuenta, sirvan o no todavía, y devuelve cuántos (RF-TAL-55, RF-TAL-16). Va antes de vaciar la cuenta: sin su correo ya no se encuentran. La llama solo empleo.olvidar_persona_de; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.olvidar_codigos_de(p_cuenta uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_correo text;
+  v_cuantos integer;
+begin
+  select c.correo into v_correo from control.cuenta c where c.id = p_cuenta and c.estado <> 'eliminado';
+  if v_correo is null then
+    return 0;
+  end if;
+  v_correo := identidad.huella_del_correo(v_correo);
+  perform identidad.trabar_codigos_de(v_correo);
+  update control.codigo_de_entrada
+     set huella_del_correo = null, huella_de_la_conexion = null, resumen_del_codigo = null, sesion_id = null,
+         acertado_en = null, acertado_vence_en = null,
+         vaciado_en = pg_catalog.now(), estado = 'eliminado'
+   where huella_del_correo = v_correo;
+  get diagnostics v_cuantos = row_count;
+  return v_cuantos;
+end
+$function$
+;
+
 -- Lo que queda del correo de una invitación que dejó de estar pendiente (RF-TAL-20): su alta permitida pasa a <marcador>:<id> y queda inactiva, y la huella de la operación invitar pasa a la que no lleva el correo. La invitación misma la vacía quien llama. Con el negocio de la invitación abierto.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.olvidar_correo_de_invitacion(p_invitacion uuid, p_marcador text)
@@ -2294,7 +2552,7 @@ end
 $function$
 ;
 
--- Vacía el navegador de las sesiones de la cuenta, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
+-- Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen abiertas. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
  RETURNS boolean
@@ -2310,11 +2568,19 @@ begin
   if p_cuenta is null then
     raise exception 'Olvidar pide la cuenta' using errcode = '22004';
   end if;
-  -- Sus sesiones, en fila con probar quién es y con lo que las cierra o las acorta.
+  -- Sus sesiones, en fila con entrar con la app y con lo que las acorta.
   perform identidad.trabar_sesiones_de(p_cuenta);
   -- Sus sesiones no guardan el navegador ni el aparato, sea o no integrante.
-  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip).
-  update control.sesion set agente = null where cuenta_id = p_cuenta and agente is not null;
+  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip). Las de la app se
+  -- cierran siempre, sea o no integrante: duran meses. En una sola pasada: con
+  -- dos, «salir de todas» a la vez se trababa en círculo con esta (40P01) aunque
+  -- las dos fueran en el mismo orden. Si la base las recorre en órdenes distintos
+  -- todavía pasa, como antes: eso se cierra cuando «salir de todas» tome también
+  -- el candado de las sesiones de la cuenta.
+  update control.sesion
+     set agente = null, estado = case when medio = 'app' then 'eliminado' else estado end
+   where cuenta_id = p_cuenta
+     and (agente is not null or (medio = 'app' and estado <> 'eliminado'));
   select c.correo into v_correo from control.cuenta c where c.id = p_cuenta and c.estado <> 'eliminado';
   -- Sus invitaciones pendientes no la nombran en ningún libro: se vencen y se
   -- vacían, en cada negocio (abierto solo para eso, sin cuenta). Se encuentran
@@ -2412,6 +2678,26 @@ begin
   end if;
   raise exception 'Una operación solo se anexa: lo único que cambia es su cuenta, que se vacía pasados los años de retención' using errcode = 'CV002';
 end
+$function$
+;
+
+-- Qué partes del panel del equipo abre esa sesión sin el código de la app: las de control.entrada_sin_codigo que rigen hoy en el sistema, si la sesión es de la cuenta, de ese sistema, sigue abierta y nació hace menos de las horas de la regla. Cuenta desde que nació (creado_en, que pone la base): usarla no la hace reciente. La llama solo el portero.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
+CREATE OR REPLACE FUNCTION identidad.partes_de_la_entrada(p_cuenta uuid, p_sesion uuid, p_sistema text)
+ RETURNS text[]
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  -- La hora del reloj, la misma con que se pregunta la parte: una regla que ya
+  -- se cerró no abre nada, aunque la transacción haya empezado antes.
+  select coalesce(pg_catalog.array_agg(r.parte order by r.parte), '{}'::text[])
+    from (select pg_catalog.clock_timestamp() as ahora) h
+    join control.sesion s on s.id = p_sesion and s.cuenta_id = p_cuenta and s.sistema_codigo = p_sistema
+      and s.estado = 'activo' and s.vence_en > h.ahora
+    join control.entrada_sin_codigo r on r.sistema_codigo = p_sistema and r.estado = 'activo'
+      and r.vigente_desde <= h.ahora and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
+      and h.ahora < s.creado_en + pg_catalog.make_interval(hours => r.horas)
 $function$
 ;
 
@@ -2522,6 +2808,107 @@ begin
   insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
     values (nucleo.uuid_nuevo(), v_actor, p_op_id, 'pedir', v_huella, pg_catalog.jsonb_build_object('pedido', v_pedido));
   return v_pedido;
+end
+$function$
+;
+
+-- Anota un código para entrar con ese correo y anula el anterior del mismo navegador (RF-TAL-55). El id, la huella de la conexión y el resumen los trae el servidor; la huella del correo la calcula la base. Devuelve resultado «pedido» con su id, cuándo vence y en cuántos segundos se puede pedir otro; «espera», si el anterior de este navegador para el mismo correo es de hace menos de identidad.segundos_entre_codigos, u otra pestaña lo reemplazó hace menos; o «tope», si el correo o la conexión llegaron al suyo (por hora o por día), con cuántos segundos faltan. Lo rechazado no escribe nada. Uno que no salió no gasta el tope del correo ni hace esperar, y sí gasta el de la conexión. Repetir el op_id devuelve el mismo código, con «repetido» y su situación; con otro correo, CV051. Nunca mira si el correo tiene cuenta, alta o invitación. La conexión o el resumen que no llegan resumidos, 22023, sin repetirlos. Fuera de read committed, CV055. La llama Better Auth; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.pedir_codigo(p_op_id uuid, p_id uuid, p_para text, p_correo text, p_huella_de_la_conexion text, p_resumen_del_codigo text, p_anterior uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_correo text;
+  v_hecho control.codigo_de_entrada;
+  v_anterior control.codigo_de_entrada;
+  v_espera interval := pg_catalog.make_interval(secs => identidad.regla_de('identidad.segundos_entre_codigos'));
+  v_libera timestamptz;
+begin
+  if p_op_id is null or p_id is null or p_para is null or coalesce(identidad.correo_en_limpio(p_correo), '') = ''
+     or p_huella_de_la_conexion is null or p_resumen_del_codigo is null then
+    raise exception 'Pedir un código pide su operación, su id, para qué es, el correo, la conexión y el resumen' using errcode = '22004';
+  end if;
+  -- La forma se mira aquí y no en la tabla: el error de una regla repite la fila
+  -- entera, con la dirección o el código si llegaran sin resumir.
+  if p_para not in ('entrar') or p_huella_de_la_conexion !~ '^[0-9a-f]{64}$' or p_resumen_del_codigo !~ '^[0-9a-f]{64}$' then
+    raise exception 'Pedir un código pide un fin conocido, y la conexión y el código ya resumidos' using errcode = '22023';
+  end if;
+  -- Contar y después anotar solo es seguro leyendo lo último confirmado.
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'Pedir un código va en read committed' using errcode = 'CV055';
+  end if;
+  v_correo := identidad.huella_del_correo(p_correo);
+  perform identidad.trabar_codigos_de(p_op_id::text);
+  perform identidad.trabar_codigos_de(v_correo);
+  perform identidad.trabar_codigos_de(p_huella_de_la_conexion);
+
+  -- Dos toques, o un reintento: el mismo código.
+  select * into v_hecho from control.codigo_de_entrada c where c.op_id = p_op_id;
+  if found then
+    if v_hecho.huella_del_correo is distinct from v_correo or v_hecho.para <> p_para then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    return pg_catalog.jsonb_build_object('resultado', 'pedido', 'id', v_hecho.id, 'repetido', true,
+      'situacion', v_hecho.situacion, 'envio', v_hecho.envio, 'venceEn', v_hecho.vence_en,
+      'segundos', identidad.segundos_hasta(v_hecho.pedido_en + v_espera));
+  end if;
+
+  -- El anterior de este mismo navegador. La espera corre solo si fue para este
+  -- correo y pudo salir: quien corrigió su correo no espera por el que escribió
+  -- mal. Uno ya reemplazado es de otra pestaña que acaba de pedir: si pidió para
+  -- este correo, en ese mismo instante, la espera corre desde ahí y sale uno solo.
+  if p_anterior is not null then
+    select * into v_anterior from control.codigo_de_entrada c
+      where c.id = p_anterior and c.para = p_para and c.vaciado_en is null for update;
+    if found then
+      v_libera := v_espera + case
+        when v_anterior.situacion = 'reemplazado' then
+          (select max(c.pedido_en) from control.codigo_de_entrada c
+            where c.huella_del_correo = v_correo and c.pedido_en = v_anterior.actualizado_en and c.envio <> 'no_salio')
+        when v_anterior.huella_del_correo = v_correo and v_anterior.envio <> 'no_salio' then v_anterior.pedido_en end;
+      if v_ahora < v_libera then
+        return pg_catalog.jsonb_build_object('resultado', 'espera', 'segundos', identidad.segundos_hasta(v_libera));
+      end if;
+    end if;
+  end if;
+
+  -- Los cuatro topes. Cada uno busca el código que lo llena: cuando ese deja de
+  -- contar, se libera un lugar. Manda el que más tarda.
+  select max(t.libera) into v_libera from (
+    (select c.pedido_en + interval '1 hour' as libera from control.codigo_de_entrada c
+      where c.huella_del_correo = v_correo and c.envio <> 'no_salio' and c.pedido_en > v_ahora - interval '1 hour'
+      order by c.pedido_en desc offset identidad.regla_de('identidad.codigos_por_correo_por_hora') - 1 limit 1)
+    union all
+    (select c.pedido_en + interval '1 day' from control.codigo_de_entrada c
+      where c.huella_del_correo = v_correo and c.envio <> 'no_salio' and c.pedido_en > v_ahora - interval '1 day'
+      order by c.pedido_en desc offset identidad.regla_de('identidad.codigos_por_correo_al_dia') - 1 limit 1)
+    union all
+    (select c.pedido_en + interval '1 hour' from control.codigo_de_entrada c
+      where c.huella_de_la_conexion = p_huella_de_la_conexion and c.pedido_en > v_ahora - interval '1 hour'
+      order by c.pedido_en desc offset identidad.regla_de('identidad.codigos_por_conexion_por_hora') - 1 limit 1)
+    union all
+    (select c.pedido_en + interval '1 day' from control.codigo_de_entrada c
+      where c.huella_de_la_conexion = p_huella_de_la_conexion and c.pedido_en > v_ahora - interval '1 day'
+      order by c.pedido_en desc offset identidad.regla_de('identidad.codigos_por_conexion_al_dia') - 1 limit 1)
+  ) t;
+  if v_libera is not null then
+    return pg_catalog.jsonb_build_object('resultado', 'tope', 'segundos', identidad.segundos_hasta(v_libera));
+  end if;
+
+  if v_anterior.id is not null and v_anterior.situacion in ('pendiente', 'acertado') then
+    update control.codigo_de_entrada set situacion = 'reemplazado' where id = v_anterior.id;
+  end if;
+  insert into control.codigo_de_entrada (id, op_id, para, huella_del_correo, huella_de_la_conexion, resumen_del_codigo, pedido_en, vence_en)
+    values (p_id, p_op_id, p_para, v_correo, p_huella_de_la_conexion, p_resumen_del_codigo, v_ahora,
+            v_ahora + pg_catalog.make_interval(mins => identidad.regla_de('identidad.minutos_del_codigo')))
+    returning * into v_hecho;
+  return pg_catalog.jsonb_build_object('resultado', 'pedido', 'id', v_hecho.id, 'repetido', false,
+    'situacion', v_hecho.situacion, 'envio', v_hecho.envio, 'venceEn', v_hecho.vence_en,
+    'segundos', identidad.segundos_hasta(v_hecho.pedido_en + v_espera));
 end
 $function$
 ;
@@ -2685,6 +3072,21 @@ end
 $function$
 ;
 
+-- Si ese correo, en minúsculas, puede crear hoy su cuenta: tiene un alta permitida vigente (RF-TAL-01). La usan el disparador del alta y las puertas de identidad. Ni la aplicación ni Better Auth la ejecutan: diría quién está invitado.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.puede_nacer(p_correo text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select exists (select 1 from control.alta_permitida a
+                 where a.correo = p_correo and a.estado = 'activo'
+                   and a.vigente_desde <= pg_catalog.now()
+                   and (a.vigente_hasta is null or pg_catalog.now() < a.vigente_hasta))
+$function$
+;
+
 -- Si el negocio sigue con su dueño principal: la membresía principal activa, con su asignación activa del rol dueno en todo el negocio. La usan la revisión del final de la transacción y las puertas que quitan o ceden.
 -- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.quedan_duenos(p_tenant uuid)
@@ -2749,7 +3151,85 @@ end
 $function$
 ;
 
--- La persona del equipo a quien se le pidió el acceso, con su cuenta abierta y sin negocio, acepta o rechaza el pedido que el destino ya aceptó. Aceptar pide su app de códigos con su primer código dado (sin ninguna, CV111; sin confirmar, CV112) y el código de esta sesión (CV088); el secreto que llega ya no se usa (RF-NEG-15). Se vuelve a mirar que siga con su acceso en el origen (CV101), que no haya entrado ya al destino (CV103) y que el rol elegido siga rigiendo (CV110); crea su acceso por pedido con ese rol y anota la respuesta. Para otra persona el pedido no existe (CV107); uno que no espera su respuesta es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
+-- Dice qué toca con un código ya acertado (RF-TAL-55), que tiene que ser de ese correo: entra, con su cuenta; suspendida; sin_invitacion, si no hay cuenta ni alta vigente (se sabe antes de pedir el nombre); falta_nombre, con cuántos segundos quedan para decirlo, y no se gasta; o nace, si ya lo dijo: el servidor crea la cuenta en esta misma transacción. También vencido, usado o no_vale. Repetir la operación que lo usó cierra la sesión que había abierto, si sigue viva, y vuelve a decir entra; si ya se cerró, usado. Después de entra o nace, el servidor anota la sesión con identidad.anotar_sesion_del_codigo. La llama Better Auth; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.resolver_codigo(p_id uuid, p_op_id uuid, p_correo text, p_dijo_su_nombre boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_codigo control.codigo_de_entrada;
+  v_correo text := identidad.correo_en_limpio(p_correo);
+  v_cuenta uuid;
+  v_puede_entrar boolean;
+  v_repite boolean;
+  v_resultado text;
+begin
+  if p_id is null or p_op_id is null or coalesce(v_correo, '') = '' or p_dijo_su_nombre is null then
+    raise exception 'Resolver un código pide su id, la operación, el correo y si ya dijo su nombre' using errcode = '22004';
+  end if;
+  select * into v_codigo from control.codigo_de_entrada c where c.id = p_id for update;
+  if not found or v_codigo.vaciado_en is not null or v_codigo.para <> 'entrar'
+     or v_codigo.huella_del_correo <> identidad.huella_del_correo(v_correo) then
+    return pg_catalog.jsonb_build_object('resultado', 'no_vale');
+  end if;
+  v_repite := v_codigo.situacion = 'usado' and v_codigo.entrada_op_id = p_op_id;
+  if v_codigo.situacion = 'usado' and not v_repite then
+    return pg_catalog.jsonb_build_object('resultado', 'usado');
+  end if;
+  if not v_repite and v_codigo.situacion <> 'acertado' then
+    -- Nadie lo acertó, o ya no sirve.
+    return pg_catalog.jsonb_build_object('resultado', 'no_vale');
+  end if;
+  if pg_catalog.now() >= v_codigo.acertado_vence_en then
+    return pg_catalog.jsonb_build_object('resultado', 'vencido');
+  end if;
+
+  select c.id, c.estado = 'activo' and c.situacion = 'activa' into v_cuenta, v_puede_entrar
+    from control.cuenta c where c.correo = v_correo and c.estado <> 'eliminado'
+    -- Quien suspende la cuenta espera a que nazca la sesión, y así también la cierra.
+    for share;
+  v_resultado := case
+    when v_cuenta is not null and v_puede_entrar then 'entra'
+    when v_cuenta is not null then 'suspendida'
+    when not identidad.puede_nacer(v_correo) then 'sin_invitacion'
+    when p_dijo_su_nombre then 'nace'
+    else 'falta_nombre' end;
+  if v_resultado = 'falta_nombre' and not v_repite then
+    return pg_catalog.jsonb_build_object('resultado', v_resultado,
+      'segundos', identidad.segundos_hasta(v_codigo.acertado_vence_en));
+  end if;
+
+  if v_repite then
+    if v_codigo.sesion_id is null then
+      -- La primera vez terminó en un no. Si ahora sería un sí, pide otro código.
+      return pg_catalog.jsonb_build_object('resultado',
+        case when v_resultado in ('suspendida', 'sin_invitacion') then v_resultado else 'usado' end);
+    end if;
+    -- Si esa sesión ya se cerró, la respuesta sí llegó: quien salió no vuelve a
+    -- entrar repitiendo la operación.
+    update control.sesion set estado = 'eliminado' where id = v_codigo.sesion_id and estado = 'activo';
+    if not found then
+      return pg_catalog.jsonb_build_object('resultado', 'usado');
+    end if;
+    update control.codigo_de_entrada set sesion_id = null where id = p_id;
+    -- La cuenta de esa sesión ya existe: si no está, se olvidó.
+    if v_cuenta is null then
+      return pg_catalog.jsonb_build_object('resultado', 'usado');
+    end if;
+  else
+    update control.codigo_de_entrada set situacion = 'usado', entrada_op_id = p_op_id where id = p_id;
+  end if;
+  return case when v_resultado = 'entra'
+    then pg_catalog.jsonb_build_object('resultado', 'entra', 'cuentaId', v_cuenta)
+    else pg_catalog.jsonb_build_object('resultado', v_resultado) end;
+end
+$function$
+;
+
+-- La persona del equipo a quien se le pidió el acceso, con su cuenta abierta y sin negocio, acepta o rechaza el pedido que el destino ya aceptó. Aceptar pide su app de códigos con su primer código dado (sin ninguna, CV111; sin confirmar, CV112) y el código de esta sesión (CV088); el secreto que llega ya no se usa (RF-NEG-15). Se vuelve a mirar que siga con su acceso en el origen (CV101), que no haya entrado ya al destino (CV103), que el rol elegido siga rigiendo (CV110) y que quien pidió y quien aceptó sigan con la app con que lo hicieron (CV108); crea su acceso por pedido con ese rol y anota la respuesta. Para otra persona el pedido no existe (CV107); uno que no espera su respuesta es CV108 y uno vencido, CV109. Repetir con el mismo op_id da lo mismo; con otros datos, CV051. Devuelve la situación nueva del pedido.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.responder_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_sesion uuid, p_secreto_cifrado text)
  RETURNS text
@@ -2800,7 +3280,8 @@ begin
   if v_pedido.rol_dado is not null then
     perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || v_pedido.rol_dado, 0));
   end if;
-  select p.sistema_origen, p.sistema_destino, p.situacion, p.vence_en, p.rol_dado into v_pedido
+  select p.sistema_origen, p.sistema_destino, p.situacion, p.vence_en, p.rol_dado, p.pedido_por, p.creado_en, p.decidio_por, p.decidio_en
+    into v_pedido
     from control.pedido_de_acceso p where p.id = p_pedido and p.cuenta_id = v_cuenta for update;
   if v_pedido.situacion <> 'pendiente_persona' then
     raise exception 'El pedido ya no espera su respuesta' using errcode = 'CV108';
@@ -2830,6 +3311,11 @@ begin
     end if;
     if identidad.es_del_equipo_en(v_cuenta, v_pedido.sistema_destino) then
       raise exception 'La persona ya tiene acceso en este sistema' using errcode = 'CV103';
+    end if;
+    -- Quien pidió y quien aceptó en el destino siguen con la app con que lo hicieron.
+    if not identidad.dio_con_una_app_que_sirve(v_pedido.pedido_por, v_pedido.creado_en)
+       or not identidad.dio_con_una_app_que_sirve(v_pedido.decidio_por, v_pedido.decidio_en) then
+      raise exception 'La app de códigos con que se pidió o se aceptó este acceso ya no es de esa persona' using errcode = 'CV108';
     end if;
     -- Su app de códigos ya dio su primer código, y el de esta sesión sigue vigente.
     -- No tiene que haber pasado la espera: entra cuando otra persona la confirme.
@@ -2882,10 +3368,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_alta_de_cuenta()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
-  if not exists (select 1 from control.alta_permitida a
-                 where a.correo = new.correo and a.estado = 'activo'
-                   and a.vigente_desde <= pg_catalog.now()
-                   and (a.vigente_hasta is null or pg_catalog.now() < a.vigente_hasta)) then
+  if not identidad.puede_nacer(new.correo) then
     raise exception 'El correo no tiene un alta permitida vigente' using errcode = 'CV039';
   end if;
   return new;
@@ -2992,7 +3475,7 @@ end
 $function$
 ;
 
--- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema o de cuenta, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta, de medio o cómo nació, una que nació con un código y vuelve a abrirse, una de la app que sale de eliminado o se alarga ya vencida, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041, salvo que se acorte; sin fecha, 23502. La de la app de Talento nace en fila con olvidar a la persona, con el candado de las sesiones de la cuenta, y no nace si la cuenta ya no está activa (CV058).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
@@ -3011,6 +3494,47 @@ begin
     if new.sistema_codigo is distinct from old.sistema_codigo or new.cuenta_id is distinct from old.cuenta_id then
       raise exception 'Una sesión no cambia de sistema ni de cuenta' using errcode = 'CV143';
     end if;
+    if new.medio is distinct from old.medio then
+      raise exception 'Una sesión no cambia de medio' using errcode = 'CV143';
+    end if;
+    if new.entro_con is distinct from old.entro_con then
+      raise exception 'Una sesión no cambia cómo nació' using errcode = 'CV143';
+    end if;
+    -- La que nació con un código, tampoco: de cada código queda una sola viva.
+    if old.entro_con = 'codigo' and old.estado <> 'activo' and new.estado = 'activo' then
+      raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
+    end if;
+    if old.medio = 'app' then
+      -- Cerrada, no sale de ahí: olvidar a una persona la cierra para siempre.
+      if old.estado = 'eliminado' and new.estado <> 'eliminado' then
+        raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
+      end if;
+      -- Vencida, pasó sus días sin uso: se entra otra vez. Con la hora de este
+      -- momento, no la del comienzo de la transacción: pudo esperar un candado.
+      if old.vence_en <= pg_catalog.clock_timestamp() and new.vence_en > old.vence_en then
+        raise exception 'Una sesión vencida no se alarga' using errcode = 'CV143';
+      end if;
+    end if;
+  end if;
+  -- La de la app, al nacer y cada vez que cambia su fecha. Cerrarla o anotarle
+  -- el negocio no lee la regla. Una fecha vacía se rechaza aquí: least no la
+  -- cuenta, y recibiría el plazo entero, o el de su rol en un sistema que pide
+  -- acceso.
+  if new.medio = 'app' and (tg_op = 'INSERT' or new.vence_en is distinct from old.vence_en) then
+    if new.vence_en is null then
+      raise exception 'Una sesión de la app dice cuándo vence' using errcode = '23502';
+    end if;
+    -- Sin la regla no nace ni se alarga (CV041), pero sí se acorta: suspender o
+    -- dar de baja a una integrante lo hace en su misma transacción, y no puede
+    -- fallar por esto.
+    if tg_op = 'INSERT' or new.vence_en > old.vence_en
+       or exists (select 1 from identidad.regla r
+                   where r.clave = 'identidad.dias_de_sesion_de_la_app' and r.estado = 'activo') then
+      new.vence_en := least(new.vence_en,
+        pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_sesion_de_la_app')));
+    end if;
+  end if;
+  if tg_op = 'UPDATE' then
     if v_pide then
       -- Cerrada, no vuelve a abrirse; y no se alarga sin un uso nuevo, que solo
       -- anotan las puertas de identidad.
@@ -3024,6 +3548,16 @@ begin
     return new;
   end if;
   if not v_pide then
+    -- Entrar con la app va en fila con olvidar: o la sesión ya se confirmó y
+    -- olvidar la cierra, o entrar espera y una cuenta olvidada ya no la abre.
+    -- Aquí, y no al comienzo: donde se pide acceso, el candado de los negocios
+    -- va antes que el de la cuenta.
+    if new.medio = 'app' then
+      perform identidad.trabar_sesiones_de(new.cuenta_id);
+      if not exists (select 1 from control.cuenta c where c.id = new.cuenta_id and c.estado = 'activo') then
+        raise exception 'La cuenta ya no está activa' using errcode = 'CV058';
+      end if;
+    end if;
     new.ultimo_uso_en := null;
     return new;
   end if;
@@ -3186,6 +3720,18 @@ AS $function$
   $function$
 ;
 
+-- Cuántos segundos faltan para ese momento, hacia arriba, o cero si ya pasó: lo que la pantalla dice que hay que esperar.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.segundos_hasta(p_cuando timestamp with time zone)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select greatest(0, pg_catalog.ceil(extract(epoch from p_cuando - pg_catalog.now())))::integer
+$function$
+;
+
 -- Los sellos de control.entrada_por_dia (BD-09), sin la hora ni quién: el instante de una entrada no se guarda.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.sellar_entrada()
@@ -3260,6 +3806,47 @@ begin
     select v_tenant, nucleo.uuid_nuevo(), r.rol_codigo, r.minutos_sin_uso, pg_catalog.now()
       from identidad.sesion_de_rol r where r.estado = 'activo';
   return found;
+end
+$function$
+;
+
+-- Anota el identificador de Google en la cuenta activa que no tiene ninguno, y dice si quedó con él (RF-TAL-01, RF-TAL-55). Repetirlo con el mismo responde lo mismo. Falso, sin cambiar nada: si la cuenta ya tiene otro Google, si ese Google es de otra cuenta, o si la cuenta no existe, está suspendida u olvidada. La llama Better Auth, solo cuando Google asegura de quién es el correo; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.sumar_google(p_cuenta uuid, p_id_en_proveedor text, p_alcance text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_de uuid;
+  v_vivo boolean;
+begin
+  if p_cuenta is null or pg_catalog.btrim(coalesce(p_id_en_proveedor, '')) = '' then
+    raise exception 'Sumar un Google pide la cuenta y su identificador' using errcode = '22004';
+  end if;
+  -- En fila con otro Google que llega a la misma cuenta, y con olvidarla.
+  perform 1 from control.cuenta c
+    where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa'
+    for no key update;
+  if not found then
+    return false;
+  end if;
+  select p.cuenta_id, p.estado = 'activo' into v_de, v_vivo from control.proveedor_cuenta p
+    where p.proveedor = 'google' and p.id_en_proveedor = p_id_en_proveedor;
+  if found then
+    return v_de = p_cuenta and v_vivo;
+  end if;
+  if exists (select 1 from control.proveedor_cuenta p
+             where p.cuenta_id = p_cuenta and p.proveedor = 'google' and p.estado <> 'eliminado') then
+    return false;
+  end if;
+  insert into control.proveedor_cuenta (id, cuenta_id, proveedor, id_en_proveedor, alcance)
+    values (nucleo.uuid_nuevo(), p_cuenta, 'google', p_id_en_proveedor, p_alcance);
+  return true;
+exception when unique_violation then
+  -- Ese Google se anotó en otra cuenta mientras tanto.
+  return false;
 end
 $function$
 ;
@@ -3391,6 +3978,15 @@ AS $function$
                       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
                       and nucleo.negocio_con_el_sistema(m.negocio_id, p_sistema))
   $function$
+;
+
+-- El candado de los códigos de una huella, de un correo o de una conexión, o de una operación de pedir: pedir otro, contar su tope y olvidar van en fila. En orden: la operación, el correo y la conexión.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_codigos_de(p_huella text)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.codigo|' || p_huella, 0)) $function$
 ;
 
 -- El candado de la gente de un negocio, que se toma antes que el de cada cuenta. Lo que acorta a todo el negocio lo toma sin compartir antes de leer su gente; quien se suma o cambia de rol lo toma compartido. Así ninguno de los dos calcula sin ver el cambio del otro (revisión de base de «Entrar con Google», hallazgo 5).
@@ -3669,7 +4265,7 @@ end
 $function$
 ;
 
--- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su último segundo paso (vacío si nunca lo dio). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
+-- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema desde que tiene ese rol (vacía si todavía no entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  RETURNS TABLE(cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamp with time zone, ultima_vez timestamp with time zone)
@@ -3678,7 +4274,10 @@ CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
-           (select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id)
+           greatest((select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id),
+                    (select max(s.creado_en) from control.sesion s
+                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema
+                        and s.creado_en >= e.vigente_desde))
     from control.equipo_coddvisor e
     join control.cuenta c on c.id = e.cuenta_id
     join control.rol_del_equipo r on r.codigo = e.rol_del_equipo
@@ -3691,5 +4290,5 @@ AS $function$
       and exists (select 1 from control.parte_del_rol_del_equipo p
                    where p.rol_codigo = r.codigo and p.estado = 'activo'
                      and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta))
-  $function$
+$function$
 ;
