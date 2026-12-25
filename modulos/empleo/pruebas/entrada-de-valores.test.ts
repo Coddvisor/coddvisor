@@ -15,6 +15,7 @@ describe("RF-TAL-27: la entrada de empleo sin Zod", () => {
     expect(Object.keys(valores).sort()).toEqual([
       "CELULAR",
       "CLAVE_DEL_MOTIVO_DE_ENTRADA",
+      "ETAPAS_DE_POSTULACION",
       "HORAS_DE_UN_DIA",
       "HORA_DE_ENTREVISTA",
       "LARGO_DEL_MENSAJE",

@@ -3039,7 +3039,9 @@ se responde.
 
 Quien revisa postulantes llega desde el menú: abre el aviso con más personas
 esperando su primera respuesta o, si nadie espera, el publicado más
-recientemente, entre los de los locales donde revisa.
+recientemente, entre los de los locales donde revisa. Si empatan, un aviso que
+hoy no está publicado, pausado ni cerrado va después: el equipo pudo retirarlo, y
+ahí no hay a quién ver. (Cambio del 24-dic-2026, revisión adversaria de R41.)
 
 **De fábrica.** Nada: las etapas son las del catálogo de situaciones y son
 iguales para todo negocio.
@@ -3070,6 +3072,8 @@ iguales para todo negocio.
   él.
 - Dado un integrante que no revisa postulantes, entonces no ve «Postulantes» en
   el menú.
+- Dado un aviso que retiró el equipo, aunque el negocio lo guarde otra vez,
+  cuando nadie espera en ninguno, entonces el menú abre el que sigue publicado.
 
 (Escrito el 23-dic-2026 con R41, desde la maqueta aprobada y la anterior.)
 
