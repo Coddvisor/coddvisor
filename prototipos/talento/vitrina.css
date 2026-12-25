@@ -154,6 +154,7 @@
 .vitrina .banda-v .buscador { background: var(--fondo); border-color: transparent; }
 .vitrina .banda-v .buscador .entrada { background: var(--tarjeta); }
 .vitrina #lista-titulo { scroll-margin-top: 96px; }
+.vitrina #olvidar-locales-titulo, .vitrina #su-negocio-titulo { scroll-margin-top: 96px; }
 .vitrina #lista-titulo:focus-visible { outline-offset: 4px; }
 .vitrina .banda-v { position: relative; isolation: isolate; overflow: hidden; }
 .vitrina .banda-v::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(40rem 26rem at 88% 18%, color-mix(in srgb, var(--celeste) 22%, transparent), transparent 65%), radial-gradient(30rem 22rem at 4% 100%, color-mix(in srgb, var(--celeste) 16%, transparent), transparent 70%); }
