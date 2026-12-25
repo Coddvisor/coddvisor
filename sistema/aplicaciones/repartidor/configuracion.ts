@@ -620,6 +620,9 @@ export const FRENOS_DE_TALENTO = {
   entrar: { binding: VARIABLES.frenoDeEntrar, espacio: "1005", pedidos: 30, periodoS: 60 },
 } as const;
 
+/** Empezar a entrar: este camino y lo que cuelga de él. La vuelta de Google va por otro (/api/auth/callback) y no cuenta. */
+export const CAMINO_DE_ENTRAR = "/api/auth/sign-in";
+
 /** La clave del freno cuando Cloudflare no dijo la IP (no debería pasar detrás de Cloudflare). */
 export const SIN_IP = "sin-ip";
 

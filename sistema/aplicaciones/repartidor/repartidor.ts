@@ -84,7 +84,7 @@
  * que llegan como opciones.
  */
 import {
-  API_RETIRADA, ARCHIVO_CON_HUELLA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
+  API_RETIRADA, ARCHIVO_CON_HUELLA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_ENTRAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
   ENCABEZADOS_DE_LAS_CACHES, ENCABEZADOS_DE_SUPABASE, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, METODOS_DE_LA_COMUNIDAD, NO_SE_REENVIAN,
   PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
   PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, REGION_DE_SUPABASE, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
@@ -969,6 +969,10 @@ async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, opcion
       funcion: talento.funcion, region: talento.region, secreto: talento.secreto, otroSecreto: null,
       entrada: "/", errores: ERRORES_DE_TALENTO, encabezados: SIN_BUSCADORES_HASTA_ABRIR,
       tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeTalento, clave: ERRORES_DE_TALENTO.largo },
+      frenoAparte: {
+        freno: talento.frenoDeEntrar, nombre: VARIABLES.frenoDeEntrar,
+        cuenta: (camino) => camino === CAMINO_DE_ENTRAR || camino.startsWith(`${CAMINO_DE_ENTRAR}/`),
+      },
     }, anotar, pedirALaFuncion);
   }
   const paraLeer = pedido.method === "GET" || pedido.method === "HEAD";
@@ -1230,6 +1234,8 @@ interface DestinoDeLaApi {
    * sin leerlo.
    */
   readonly tope: { readonly largo: number; readonly clave: string };
+  /** Un segundo freno por IP, solo para los caminos que dice, después del de /api; null si no hay. */
+  readonly frenoAparte: { readonly freno: Freno; readonly nombre: string; readonly cuenta: (camino: string) => boolean } | null;
 }
 
 /**
@@ -1254,7 +1260,8 @@ function quitarLoDeSupabase(encabezados: Headers): void {
  * /api de una web con la función de Supabase que la atiende: solo por https (si
  * no, a la misma dirección por https, sin leer nada), con el freno por IP de /api,
  * a la función con su región, la IP de la persona, su propio secreto y el cuerpo
- * hasta su tope. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
+ * hasta su tope. Los caminos del freno aparte pasan además por ese, y cada corte
+ * suyo deja una línea en el registro, sin la IP. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
  * sin lo que agrega Supabase y sin las cookies que el navegador rechazaría. Si
  * el freno corta, el cuerpo pasa del tope o no se puede leer, el freno o la
  * función no responden, o responde Supabase en su lugar con su propia falla
@@ -1281,6 +1288,15 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   const pasa = await pasaElFreno(frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, anotar);
   if (pasa === null) return error(503, destino.errores.sinServidor);
   if (!pasa) return error(429, destino.errores.demasiados, { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) });
+  const aparte = destino.frenoAparte;
+  if (aparte !== null && aparte.cuenta(direccion.pathname)) {
+    const tambien = await pasaElFreno(aparte.freno, claveDelFreno(ip), aparte.nombre, anotar);
+    if (tambien === null) return error(503, destino.errores.sinServidor);
+    if (!tambien) {
+      anotar(`El freno ${aparte.nombre} cortó un pedido.`);
+      return error(429, destino.errores.demasiados, { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) });
+    }
+  }
   // La consulta va entera, menos el parámetro con que Supabase deja elegir la región.
   const pedida = new URL(direccion.href);
   for (const nombre of [...pedida.searchParams.keys()]) if (nombre.toLowerCase() === PARAMETRO_DE_LA_REGION.toLowerCase()) pedida.searchParams.delete(nombre);
@@ -1348,6 +1364,7 @@ function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Ge
     // El tope del servidor del sistema, más ancho que el de Talento: por qué, en
     // LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA (aplicaciones/servidor/src/sistema.ts).
     tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeGestion, clave: ERRORES_DE_LA_WEB.largo },
+    frenoAparte: null,
   }, anotar, pedirALaFuncion);
 }
 
