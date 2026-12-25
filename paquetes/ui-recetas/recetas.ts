@@ -549,6 +549,19 @@ export const tarjetaConExtras = tv({
   defaultVariants: { conIcono: false },
 });
 
+/**
+ * El texto de un documento legal (RF-TAL-34), que llega como HTML ya escapado: sus títulos, párrafos y listas
+ * toman los tamaños de siempre. Una palabra larga se parte antes que salirse (EX-18).
+ */
+export const textoLegal = tv({
+  base: [
+    "flex flex-col gap-3 text-body leading-body text-foreground text-pretty wrap-anywhere",
+    "[&_h2]:text-h2 [&_h2]:font-medium [&_h2]:tracking-title",
+    "[&_h3]:text-lead [&_h3]:font-medium [&_h4]:font-medium [&_h5]:font-medium",
+    "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ps-6 [&_ol]:ps-6",
+  ],
+});
+
 /** Un bloque sin caja (EX-08, R36): una línea lo separa de lo que tiene encima, como los grupos de un formulario. */
 export const apartado = tv({ base: "flex flex-col gap-4 border-t border-border pt-6" });
 
@@ -672,6 +685,8 @@ export const grupo = tv({
     // Solo en la casilla suelta que trabaja: su reloj, al final de la fila.
     espera: "ms-auto size-icon-md shrink-0",
     texto: "text-body leading-body text-foreground",
+    // Cuántos hay de cada opción. Hereda el color: en la píldora elegida el fondo es la tinta.
+    cuenta: "ms-1 font-regular tabular-nums",
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
   },
@@ -1505,6 +1520,19 @@ export type PropsDePagina = VariantProps<typeof pagina>;
 // La primera columna nunca se angosta más que su mínimo: antes, la tabla se desliza (EX-29). Desde el
 // corte «tablet», donde sobra ancho, solo ella baja de renglón: las demás van en uno, así un estado no
 // se parte. En el teléfono las demás sí bajan de renglón, para dejarle el ancho al nombre de la fila.
+/** Una celda con su dato y, debajo, lo que lo explica, más suave. */
+export const celdaConDetalle = tv({
+  slots: {
+    raiz: "flex flex-col items-start gap-1 text-left",
+    // Un enlace trae aire a los lados para tocarlo: sin esto, su texto no empieza donde el de abajo.
+    dato: "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start",
+    detalle: "text-small leading-small font-regular text-muted-foreground",
+    // Lo que en la tabla ancha va en una columna secundaria: el mismo corte que la esconde.
+    telefono:
+      "[&>a]:-ms-1 tablet:hidden flex flex-col items-start gap-1 text-small leading-small font-regular text-muted-foreground",
+  },
+});
+
 export const tabla = tv({
   slots: {
     caja: ["overflow-x-auto rounded-card border border-border bg-card", FOCO],

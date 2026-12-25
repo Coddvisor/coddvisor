@@ -114,9 +114,6 @@ Las preguntas de la brújula (sección 20):
 - **Que el negocio no pueda distinguir un bloqueo de un retiro de la
   persona.** Escribir y proponer siguen diciendo que ella no recibe nada; que
   todo responda como a una postulación retirada se decide junto con R30.
-  (Cambio del 23-dic-2026: ya no se
-  distinguen; toda puerta del negocio responde como a un retiro. Lo explica
-  «Retirar y bloquear cortan el acceso» en `../../../modulos/empleo.md`.)
 - **El paso de «Me interesa» a «Para la próxima» o «Esta vez no»** que
   RF-TAL-12 pide desde el 8-dic-2026: el catálogo todavía no lo tiene, y
   responder tampoco cancela la entrevista vigente en la misma operación. Es
@@ -182,6 +179,4 @@ Ninguna.
   hoy: escribir y proponer siguen diciendo que ella no recibe nada, así que
   quien guardó el enlace de una postulación todavía puede distinguirlo. Que
   todo responda como a una postulación retirada queda anotado para decidirlo
-  junto con R30. (FA, 2026-12-22) (Cambio del 23-dic-2026: ya no se
-  distinguen; toda puerta del negocio responde como a un retiro. Lo explica
-  «Retirar y bloquear cortan el acceso» en `../../../modulos/empleo.md`.)
+  junto con R30. (FA, 2026-12-22)

@@ -164,7 +164,7 @@ interface Leida {
 }
 
 /** El negocio abre la postulación (gasta una lectura) y da un toque: devuelve la versión nueva. */
-async function toca(duena: Page, id: string, toque: string): Promise<void> {
+export async function toca(duena: Page, id: string, toque: string): Promise<void> {
   const leida = await api<Leida>(duena, `/api/talento/negocio/postulaciones/${id}/leer`, "POST", {
     opId: crypto.randomUUID(),
   });

@@ -7,6 +7,7 @@ import type { Autenticacion } from "../servidor/autenticacion.ts";
 import {
   autenticacionDePrueba,
   baseDeEntrada,
+  comoAdmin,
   entrar,
   ORIGEN,
   perfil,
@@ -74,5 +75,38 @@ describe("RNF-SEG-01: cerrar sesiones", () => {
     expect((await pedir("revoke-session", a, { token: otra?.token })).status).toBe(200);
     expect(await sesionActual(auth, a)).not.toBeNull();
     expect(await sesionActual(auth, b)).toBeNull();
+  });
+});
+
+describe("RF-TAL-55: la sesión dice cómo nació", () => {
+  const comoNacieron = () =>
+    comoAdmin(
+      pg,
+      async () =>
+        (
+          await pg.query<{ entro: string | null }>(
+            "select entro_con as entro from control.sesion order by creado_en",
+          )
+        ).rows,
+    );
+
+  test("RF-TAL-55: entrar con Google deja google", async () => {
+    await dosSesiones();
+    expect(await comoNacieron()).toEqual([{ entro: "google" }, { entro: "google" }]);
+  });
+
+  test("RF-TAL-55: Better Auth no puede cambiarlo: ni por su ruta ni por el adaptador", async () => {
+    const { a } = await dosSesiones();
+    const r = await pedir("update-session", a, { entroCon: "codigo" });
+    expect(r.status).not.toBe(200);
+    const contexto = await auth.$context;
+    const token = (await sesionActual(auth, a))?.session.token ?? "";
+    const quedo = await contexto.adapter.update<{ entroCon: string }>({
+      model: "session",
+      where: [{ field: "token", value: token }],
+      update: { entroCon: "codigo", updatedAt: new Date() },
+    });
+    expect(quedo?.entroCon).toBe("google");
+    expect(await comoNacieron()).toEqual([{ entro: "google" }, { entro: "google" }]);
   });
 });

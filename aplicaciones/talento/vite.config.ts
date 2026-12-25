@@ -6,6 +6,7 @@ import { IDIOMA, texto } from "@coddvisor/textos";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { paginasLegales } from "./paginas-legales/complemento.ts";
 
 /** El idioma y el nombre de la página salen del catálogo, ya en el HTML que llega. */
 const delCatalogo: Plugin = {
@@ -84,6 +85,8 @@ export default defineConfig({
     sinLosTextosDeLaCaja,
     imagenParaCompartir,
     antesDePintar(),
+    // /privacidad/ y /terminos/, desde el registro y los documentos (RF-TAL-34).
+    paginasLegales(),
   ],
   publicDir: false,
   server: { proxy: { "/api": "http://localhost:8787" } },

@@ -214,6 +214,8 @@
     pagina = { hasta: antes + tamano, enfocar: lista[antes]?.id || '' };
     C.render();
   };
+  // Un filtro que no va en la dirección vuelve a la primera página al cambiar.
+  C.primeraPagina = () => { pagina = PRIMERA; };
   C.enfocarLaNueva = (raiz, selectorDe) => {
     if (pagina.enfocar) raiz.querySelector(selectorDe(pagina.enfocar))?.focus();
     pagina = { ...pagina, enfocar: '' };
@@ -250,6 +252,11 @@
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
       sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'todos', elegidosQ: [], filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
       borrador: C.borradorVacio(),
+      // R21: la versión de cada parte de los términos que pide aceptar y la que ya se aceptó. De fábrica están aceptadas:
+      // la casilla y el cambio se ven desde «Pantallas».
+      terminos: { rigen: { persona: 1, negocio: 1 }, acepto: { persona: 1, negocio: 1 } },
+      // RF-TAL-16: ya pidió que olviden sus datos y falta responder por sus locales. Y un negocio que quedó sin locales.
+      pideOlvido: false, sinLocales: false,
       // El panel del equipo de Coddvisor: quién del equipo mira, si dio el código de su app y lo que decidió.
       eq: { como: D.equipoCoddvisor.personas[0].id, codigo: false, entrada: 'reciente', prefiereCodigo: false, resueltos: {}, lecturas: [], filtroV: 'vencer' },
     };
@@ -261,6 +268,32 @@
   E.selQ = null;
   Object.defineProperty(C, 'E', { get: () => E });
   C.guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch { /* sin almacenamiento: la maqueta sigue, sin recordar */ } };
+
+  // ---------- Los términos (R21, RF-TAL-34) ----------
+  const faltaAceptar = (parte) => E.terminos.acepto[parte] < E.terminos.rigen[parte];
+  // La casilla sale solo si falta aceptar, sin marcar y aparte del consentimiento. Si ya había aceptado, una línea dice qué cambió.
+  C.casillaTerminos = (parte) => {
+    if (!faltaAceptar(parte)) return '';
+    const t = D.legales[parte], version = E.terminos.rigen[parte];
+    return `<div class="terminos">
+      ${E.terminos.acepto[parte] ? `<p class="aviso-s info">${C.ic('info')}<span>Qué cambió: ${C.esc(t.cambio)} Es la versión ${version}.</span></p>` : ''}
+      <label class="casilla"><input type="checkbox" data-terminos="${parte}"><span>Acepto los términos ${t.de}, versión ${version}.</span></label>
+      <div>${C.discreto('documento', 'Leer los términos', { href: D.enlaces.terminos, datos: 'target="_blank" rel="noopener"' })}</div>
+    </div>`;
+  };
+  // Lo que falta antes de enviar: marcar la casilla que esté a la vista. Devuelve false y lo dice si no la marcó.
+  C.pedirTerminos = (donde, para) => {
+    const c = donde.querySelector('[data-terminos]');
+    if (!c) return true;
+    donde.querySelector('.terminos .error-campo')?.remove();
+    c.removeAttribute('aria-invalid');
+    if (c.checked) return true;
+    c.setAttribute('aria-invalid', 'true');
+    c.closest('label').insertAdjacentHTML('afterend', `<p class="error-campo">${C.ic('alerta', 'ic-16')}Para ${para}, acepte los términos.</p>`);
+    c.focus();
+    return false;
+  };
+  C.aceptarTerminos = (parte) => { E.terminos.acepto[parte] = E.terminos.rigen[parte]; };
 
   // ---------- Rutas ----------
   const R = (C.RUTAS = {
@@ -404,7 +437,7 @@
         <main id="principal">${v.html}</main>
         <footer class="pie-v" data-tema="oscuro"><div class="pie-v__dentro">
           <span><b>Talento</b>, trabajo cerca de su casa. Una parte de Coddvisor.</span>
-          <span class="fin">${E.rol === 'negocio' || E.rol === 'equipo' ? '' : C.discreto('tienda', 'Para negocios', { href: '#entrar-negocio' })}${C.discreto('correo', 'Escríbanos', { accion: 'escribanos' })}${C.discreto('documento', 'Términos', { accion: 'no-maqueta' })}${C.discreto('candado', 'Privacidad', { href: D.enlaces.privacidad, datos: AFUERA })}${C.discreto('libro', 'Libro de reclamaciones', { href: D.enlaces.libro, datos: AFUERA, clase: 'libro' })}</span>
+          <span class="fin">${E.rol === 'negocio' || E.rol === 'equipo' ? '' : C.discreto('tienda', 'Para negocios', { href: '#entrar-negocio' })}${C.discreto('correo', 'Escríbanos', { accion: 'escribanos' })}${C.discreto('documento', 'Términos', { href: D.enlaces.terminos, datos: AFUERA })}${C.discreto('candado', 'Privacidad', { href: D.enlaces.privacidad, datos: AFUERA })}${C.discreto('libro', 'Libro de reclamaciones', { href: D.enlaces.libro, datos: AFUERA, clase: 'libro' })}</span>
         </div></footer>
       </div>
       ${E.rol === 'equipo' && !C.equipoAdentro() ? '' : `<nav class="tabs-cel" aria-label="Menú">${pestanasCel(nav.cel, ruta)}</nav>`}
@@ -627,6 +660,8 @@
         { t: 'Guardados', ic: 'corazon', ir: 'guardados' }, { t: 'Mi perfil', ic: 'usuario', ir: 'perfil' },
         { t: 'Mi cuenta', ic: 'ajustes', accion: 'ver-como', datos: 'data-rol="persona" data-ir="cuenta"' }, { t: 'La página de un negocio', ic: 'tienda', ir: 'negocio-trigo' },
         { t: 'Entrar', ic: 'salir', ir: 'entrar' },
+        { t: 'Postular sin haber aceptado los términos', ic: 'enviar', accion: 'ver-postular-sin-aceptar' },
+        { t: 'Postular con un cambio en los términos', ic: 'info', accion: 'ver-cambio-terminos' },
       ]) + '<hr>' + g('Quien contrata', [
         { t: 'Inicio', ic: 'casa', ir: 'panel' }, { t: 'Mis avisos', ic: 'maletin', ir: 'mis-avisos' },
         { t: 'Quienes postulan', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
@@ -636,6 +671,8 @@
         { t: 'Corregir mi RUC', ic: 'nota', accion: 'ver-corregir-ruc' }, { t: 'Publicar con un RUC que no figura', ic: 'alerta', accion: 'ver-ruc-no-figura' },
         { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
         { t: 'Mi cuenta, con un negocio', ic: 'ajustes', accion: 'ver-como', datos: 'data-rol="negocio" data-ir="cuenta"' },
+        { t: 'Mi cuenta, de un negocio sin locales', ic: 'pin', accion: 'ver-sin-locales' },
+        { t: 'Publicar sin haber aceptado los términos', ic: 'mas', accion: 'ver-publicar-sin-aceptar' },
       ]) + '<hr>' + g('El equipo de Coddvisor', [
         { t: 'Cifras', ic: 'grafico', ir: 'cifras' }, { t: 'Negocios', ic: 'escudo', ir: 'verificacion' },
         { t: 'La cola', ic: 'bandeja', ir: 'cola' }, { t: 'Quién lo ve', ic: 'usuarios', ir: 'quienes' },
@@ -644,6 +681,9 @@
     // Una pantalla que ven dos papeles, abierta como el que se pidió.
     'ver-como': (el) => { E.rol = el.dataset.rol; C.ir(el.dataset.ir); },
     'ir-postular': () => { E.rol = 'persona'; C.ir('aviso-a2'); setTimeout(() => C.A.postular({ dataset: { id: 'a2' } }), 60); },
+    'ver-postular-sin-aceptar': () => { E.terminos = { rigen: { persona: 1, negocio: 1 }, acepto: { ...E.terminos.acepto, persona: 0 } }; C.A['ir-postular'](); },
+    'ver-cambio-terminos': () => { E.terminos = { rigen: { persona: 2, negocio: 2 }, acepto: { persona: 1, negocio: 1 } }; C.A['ir-postular'](); },
+    'ver-sin-locales': () => { E.rol = 'negocio'; E.sinLocales = true; C.ir('cuenta'); },
     'menu-cuenta': (el) => C.abrirMenu(el, E.rol === 'equipo'
       ? `<p class="menu__titulo">${C.esc(C.equipoYo().nombre)}, ${C.esc(D.equipoCoddvisor.roles[C.equipoYo().rol].nombre.toLowerCase())}</p>` + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
       : E.rol === 'persona'

@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { assert, describe, it } from "vitest";
+import { leerDocumentos } from "../documentos.ts";
 // La entrada de pruebas junta todos los espacios del catálogo: también el de la
 // app (movil), que la entrada de la web no trae.
 import { existe, todas } from "../pruebas.ts";
@@ -47,6 +48,18 @@ const codigo = DONDE_SE_USAN.flatMap((d) => archivos(join(RAIZ, d)))
 const CLAVE_USADA =
   /["'`]((?:configuracion|identidad|talento|tesoreria|formato|movil)(?:\.[a-z][a-z0-9_]*){2,})["'`]/g;
 
+const oraciones = (frase: string): string[] => frase.split(/[.!?]\s+/);
+const palabrasDe = (oracion: string): number => oracion.trim().split(/\s+/).filter(Boolean).length;
+
+/** Las reglas de frases cortas (EX-02), sobre claves y frases del catálogo. */
+function revisarLasFrases(frases: Readonly<Record<string, string>>) {
+  for (const [clave, frase] of Object.entries(frases)) {
+    assert.notInclude(frase, "·", clave);
+    for (const oracion of oraciones(frase))
+      assert.isAtMost(palabrasDe(oracion), 25, `${clave}: «${oracion}»`);
+  }
+}
+
 describe("textos: las reglas del catálogo", () => {
   it("BD-15: recorre las cuatro carpetas de migraciones", () => {
     for (const c of [
@@ -59,13 +72,16 @@ describe("textos: las reglas del catálogo", () => {
   });
 
   it("RF-TAL-19: ninguna frase pasa de 25 palabras ni lleva «·»", () => {
-    for (const [clave, frase] of Object.entries(todas())) {
-      assert.notInclude(frase, "·", clave);
-      for (const oracion of frase.split(/[.!?]\s+/)) {
-        const palabras = oracion.trim().split(/\s+/).filter(Boolean).length;
-        assert.isAtMost(palabras, 25, `${clave}: «${oracion}»`);
-      }
-    }
+    revisarLasFrases(todas());
+  });
+
+  it("RF-TAL-34: una frase larga pasa en un documento del abogado y falla en el catálogo", () => {
+    // Los documentos de prueba traen a propósito una: documentos/ no pasa por este tope (EX-02).
+    const larga = leerDocumentos(join(import.meta.dirname, "documentos-de-prueba"))
+      .flatMap((d) => d.texto.split("\n").flatMap(oraciones))
+      .find((o) => palabrasDe(o) > 25);
+    assert.isDefined(larga);
+    assert.throws(() => revisarLasFrases({ "talento.de_prueba.larga": larga as string }), /larga/);
   });
 
   it("RF-TAL-19: trata de usted, sin formas de tú", () => {

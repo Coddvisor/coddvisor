@@ -13,7 +13,8 @@
 // falsa del RUC, y /__prueba/razones-sociales, que hace la carga del día: lo
 // que en la vida real hacen el equipo, quien cobra y la SUNAT, fuera del
 // servidor.
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { baseMigrada, MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import {
@@ -33,6 +34,8 @@ import { entradaDeTalento } from "@coddvisor/servidor/talento";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import { build } from "vite";
+import { paginasLegales } from "../paginas-legales/complemento.ts";
 import { ORIGEN, PERSONAS, PUERTO } from "./personas.ts";
 import { PERSONAS_DE_LAS_RUTAS } from "./personas-de-las-rutas.ts";
 
@@ -90,6 +93,21 @@ const api = crearApp({
 
 const DIST = join(import.meta.dirname, "..", "dist");
 const indice = readFileSync(join(DIST, "index.html"), "utf8");
+
+// Las páginas legales, con los documentos de prueba: el registro real está vacío y
+// no publica ninguna. Las arma la misma compilación de la web (vite.config.ts), en
+// una carpeta aparte, para no tocar dist/, que comparten los dos trozos.
+const LEGALES = mkdtempSync(join(tmpdir(), "talento-legales-"));
+await build({
+  root: join(import.meta.dirname, ".."),
+  logLevel: "error",
+  build: { outDir: LEGALES },
+  plugins: [
+    paginasLegales(
+      join(import.meta.dirname, "../../../paquetes/textos/pruebas/documentos-de-prueba"),
+    ),
+  ],
+});
 
 const app = new Hono();
 app.post("/__prueba/codigo", async (c) =>
@@ -166,6 +184,10 @@ app.post("/__prueba/razones-sociales", async (c) => {
 });
 app.all("/api/*", (c) => api.fetch(c.req.raw));
 app.use("/assets/*", serveStatic({ root: DIST }));
+// Lo que solo usan las páginas legales (su copia de los logos) y ellas.
+app.use("/assets/*", serveStatic({ root: LEGALES }));
+for (const pagina of ["privacidad", "terminos"])
+  app.get(`/${pagina}/`, (c) => c.html(readFileSync(join(LEGALES, pagina, "index.html"), "utf8")));
 // Cualquier otra página es la web: la elige su enrutador.
 app.get("*", (c) => c.html(indice));
 

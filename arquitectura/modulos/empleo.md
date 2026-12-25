@@ -139,7 +139,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
 | `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección. La primera es por llamada, salvo el local verificado de una persona jurídica (CV170, CV171); se mira otra vez al aceptar, y si la marca dejó de valer, la persona no ve la dirección (`direccionPorRevisar`) |
 | `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con la parte «cola» abierta | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
-| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; cierra las de la app del teléfono; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
+| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones y sus códigos para entrar con el correo (RF-TAL-55); cierra las de la app del teléfono; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
 | `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con la parte «cola» abierta | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones |
 
@@ -711,8 +711,8 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 - **Lo de identidad, por sus puertas.** Empleo no lee los permisos ni las
   sesiones: ejecuta `identidad.tiene_permiso`, `es_integrante`,
   `membresia_vigente`, `ultima_entrada_antes_de`,
-  `vaciar_invitaciones_vencidas` y `olvidar_cuenta`, que son puertas de
-  identidad.
+  `vaciar_invitaciones_vencidas`, `olvidar_cuenta` y, desde el 24-dic-2026,
+  `olvidar_codigos_de` (R47), que son puertas de identidad.
 - **Medido antes del cambio:** con el rol que migra saltándose la seguridad
   por fila y las puertas todavía a su nombre, ninguna prueba existente
   fallaba (472 de la base y 282 del servidor). Las puertas ya filtraban por
@@ -862,7 +862,8 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
 - **Una sola cuenta de lo que espera al negocio.**
   `empleo.lo_que_espera_al_negocio(uuid[])` dice, por aviso, cuántas personas
   esperan su primera respuesta y en cuántas conversaciones de Me interesa
-  escribió la persona lo último. Quién espera lo dice
+  escribió la persona lo último; desde R43, también cuántas postularon. Quién
+  espera lo dice
   `empleo.esperan_respuesta`, la de cerrar con motivo (R8): Mis avisos y la
   confirmación de cerrar no pueden decir números distintos. La T36 de R8 ya no
   necesita otra puerta: su número es el de esta.
@@ -876,8 +877,8 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
   aviso. Un aviso ajeno, o de un local sin ese permiso, no trae fila ni da
   error; la ruta lo entrega como nulo, que es «no le toca verlo» y no es cero.
 - **Hasta 200 avisos distintos por vez** (22023 si son más). La ruta pasa solo
-  los avisos que ya trajo. Cuando Mis avisos vaya por páginas (R31), cada
-  página pide los suyos: los números son por aviso, no un total del negocio.
+  los avisos que ya trajo: cada página de Mis avisos pide los suyos (R43). Los
+  números son por aviso, no un total del negocio.
 - **Cuánto cuesta.** Medido en un PostgreSQL 17 local y desechable, con la
   cuenta de `esperan_respuesta`: 800 postulaciones esperando, 20
   milisegundos; 10.000, 0,2 segundos; 39.800 (200 avisos con 200 cada uno),
@@ -970,6 +971,34 @@ textos del abogado.
   - que la prueba del registro (T98) ponga un tope a las fechas futuras: una
     versión cargada con el año equivocado no deja entrar otra antes que ella,
     ni retirada.
+
+## Mis avisos por grupos y por páginas (R43, 23-dic-2026)
+
+Plan: `../talento/rondas/r43-mis-avisos-como-la-maqueta/`. Falta su segunda
+solicitud: la frase y la barra de las publicaciones del mes.
+
+- **El grupo de cada aviso se decide una vez, en la consulta de la ruta.** De
+  ella salen la página y los cuatro números, en la misma sentencia, para que
+  cuadren. «Cerrados» trae lo cerrado y lo vencido, también un pausado vencido.
+  «Abiertos», todo lo demás: también el borrador, el que está en revisión y el
+  no publicado, aunque guarden la fecha vieja de cuando salieron.
+- **«Por vencer» es una política,** `talento.dias_por_vencer`, cinco de fábrica.
+  El servidor la lee por `empleo.dias_por_vencer`, que da solo ese valor. Los
+  días se cuentan por el calendario del local.
+- **Sin filtro en el pedido, el servidor elige:** los abiertos o, si no hay,
+  todos, y dice cuál. Los números van solo en la primera página.
+- **El total de quienes postularon copia la condición de
+  `empleo.la_ve_el_negocio`.** Llamarla por cada postulación duplicaba lo que
+  tarda la pantalla (de 0.3 a 0.6 segundos con 20 avisos de 500). Es la única
+  copia, y `lo-que-espera-al-negocio.test.ts` la compara con la lista en cada
+  forma de salir de ella.
+- **Lo que se está corrigiendo va en «Cerrados»** mientras la web no pregunte por
+  qué se cierra. R8 (T39) lo pasa a «Abiertos».
+- **La pantalla baja aparte** (`lista-de-mis-avisos.tsx`), como el editor: quien
+  busca trabajo no la descarga (RF-TAL-27). Cambiar de filtro lee sin salir de la
+  pantalla y no suma una visita.
+- **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
+  los abiertos hasta que recargue.
 
 ## Lo que no hace
 

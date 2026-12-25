@@ -119,7 +119,7 @@ describe("RF-TAL-06: la cola de Talento exige un acceso vigente a Talento", () =
     await pedidoDePrueba(db, { cuenta, situacion: "aceptado", rol: "revisor" });
     const sesion = crypto.randomUUID();
     await db.query(
-      "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+      "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values ($1, $2, $3, now() + interval '1 hour', 'google')",
       [sesion, cuenta, resumen(sesion)],
     );
     await db.query(

@@ -12,6 +12,7 @@ export {
   botonDeGoogle,
   campo,
   cartel,
+  celdaConDetalle,
   cifra,
   codigoQR,
   confirmacion,
@@ -68,6 +69,7 @@ export {
   tarjeta,
   tarjetaConExtras,
   tarjetaDeCifra,
+  textoLegal,
   titulo,
   vacio,
 } from "./recetas.ts";

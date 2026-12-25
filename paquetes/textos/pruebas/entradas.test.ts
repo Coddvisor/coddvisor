@@ -62,13 +62,15 @@ describe("EX-19: las tres entradas de textos", () => {
     );
   });
 
-  it("FR-01: el paquete abre cinco puertas: la web, el CV, publicar un aviso, la app y las pruebas", () => {
+  it("FR-01: el paquete abre seis puertas: la web, el CV, publicar un aviso, la app, las pruebas y los documentos legales", () => {
     assert.deepStrictEqual(paquete.exports, {
       ".": "./publico.ts",
       "./cv": "./cv.ts",
       "./movil": "./movil.ts",
       "./pruebas": "./pruebas.ts",
       "./publicar": "./publicar.ts",
+      // Solo para armar las páginas legales al compilar (RF-TAL-34): lee archivos.
+      "./documentos": "./documentos.ts",
     });
   });
 
