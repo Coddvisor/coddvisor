@@ -1,0 +1,36 @@
+// La segunda frontera de la web del sistema (aplicaciones/web): nadie pide datos
+// al servidor sin «pedir», el de src/cliente.ts, que dice en qué persona y en qué
+// negocio está la pestaña (RNF-SEG-01). biome.json la aplica solo a esa carpeta.
+// Qué frena y qué deja pasar: herramientas/pedir-en-la-web.test.ts.
+language js
+
+or {
+  // fetch(...), new XMLHttpRequest(), const salir = fetch
+  JsReferenceIdentifier() as $aviso where {
+    $aviso <: r"fetch|XMLHttpRequest|EventSource|WebSocket"
+  },
+  // window.fetch(...), navigator.sendBeacon(...)
+  JsStaticMemberExpression(member=$quien) as $aviso where {
+    $quien <: r"fetch|XMLHttpRequest|EventSource|WebSocket|sendBeacon"
+  },
+  // window["fetch"](...)
+  JsComputedMemberExpression(member=$quien) as $aviso where {
+    $quien <: r"[\x22\x27\x60](?:fetch|XMLHttpRequest|EventSource|WebSocket|sendBeacon)[\x22\x27\x60]"
+  },
+  // const { fetch: salir } = window
+  JsObjectBindingPatternProperty(member=$quien) as $aviso where {
+    $quien <: r"fetch|XMLHttpRequest|EventSource|WebSocket|sendBeacon"
+  },
+  // const { fetch } = window
+  JsObjectBindingPatternShorthandProperty(identifier=$quien) as $aviso where {
+    $quien <: r"fetch|XMLHttpRequest|EventSource|WebSocket|sendBeacon"
+  },
+  // Un cliente propio no sabe de la pestaña: hay uno, en src/cliente.ts.
+  JsModuleSource() as $aviso where {
+    $aviso <: r"[\x22\x27]@coddvisor/cliente-web[\x22\x27]",
+    not $filename <: r"(?:.*/)?aplicaciones/web/src/cliente\.ts"
+  }
+} where {
+  not $filename <: r".*\.test\.[cm]?[jt]sx?",
+  register_diagnostic(span=$aviso, message="aplicaciones/web: nadie pide datos sin «pedir», el de src/cliente.ts. Él dice en qué persona y en qué negocio está la pestaña: sin eso, con dos pestañas abiertas se guardaría en el negocio que no es (RNF-SEG-01).", severity="error")
+}

@@ -85,6 +85,13 @@ const marco = (extra: Partial<React.ComponentProps<typeof MarcoDeEntrada>> = {})
   );
 
 describe("EX-17, EX-18: el marco de la entrada", () => {
+  it("lleva la letra del producto que le digan; si no le dicen, no pone ninguna y queda la de su página", () => {
+    const raiz = (h: string) => /<div[^>]*>/.exec(h)?.[0] ?? "";
+    assert.include(raiz(marco({ producto: "entrada" })), 'data-producto="entrada"');
+    // Las páginas legales de Talento usan este marco con la letra de Talento (RF-TAL-34).
+    assert.notInclude(raiz(marco()), "data-producto");
+  });
+
   it("abre de noche, con la escala de radios redonda, y ofrece el día a un toque", () => {
     const h = marco();
     // React pone antes el aviso para precargar los logos: el marco es el primer <div>.

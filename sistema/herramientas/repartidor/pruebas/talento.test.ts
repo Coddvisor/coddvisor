@@ -140,6 +140,7 @@ describe("RNF-SEG-01: la configuración del Worker coddvisor-talento", () => {
       [DEL_WORKER.secretoDeTalento]: "t".repeat(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto),
       [DEL_WORKER.paginas]: { fetch: () => Promise.resolve(new Response("<html>legal</html>", { headers: { "content-type": "text/html" } })) },
       [DEL_WORKER.frenoDeLaApi]: { limit: () => Promise.resolve({ success: true }) },
+      [DEL_WORKER.frenoDeEntrar]: { limit: () => Promise.resolve({ success: true }) },
     } as EntornoDelRepartidor;
     const opciones = { anotar: () => undefined, pedirALaFuncion: () => Promise.reject(new Error("una página no va a la función")) };
     for (const ruta of ["/privacidad/", "/terminos/"]) {

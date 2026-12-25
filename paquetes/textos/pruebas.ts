@@ -4,6 +4,7 @@
 // con punto y su hora cambia en el año. Sirve para probar que nada del
 // formateador es fijo en el Perú. Ningún código de producto la importa.
 import configuracion from "./catalogo/es-PE/configuracion.json" with { type: "json" };
+import entrada from "./catalogo/es-PE/entrada.json" with { type: "json" };
 import formato from "./catalogo/es-PE/formato.json" with { type: "json" };
 import identidad from "./catalogo/es-PE/identidad.json" with { type: "json" };
 import movil from "./catalogo/es-PE/movil.json" with { type: "json" };
@@ -21,6 +22,16 @@ export { cualDia, diaEn, fechaCompleta, hora, hoyEn } from "./fechas.ts";
 export { IDIOMA } from "./idioma.ts";
 export { CONSENTIMIENTOS_CONGELADOS } from "./pruebas/consentimientos-congelados.ts";
 export const { conFecha, existe, formatoDe, importe, numero, texto, todas } = crearEntrada(
-  [configuracion, identidad, talento, talentoCv, talentoPublicar, tesoreria, movil, formato],
+  [
+    configuracion,
+    identidad,
+    talento,
+    talentoCv,
+    talentoPublicar,
+    tesoreria,
+    movil,
+    entrada,
+    formato,
+  ],
   { ...FORMATOS_DEL_PRODUCTO, CL: leerFormatoDePais(chile, "cl") },
 );

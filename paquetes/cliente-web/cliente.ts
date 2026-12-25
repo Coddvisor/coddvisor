@@ -32,7 +32,8 @@ export type NoCoincide = "otro_negocio" | "otra_persona";
 
 interface EnLaPestana {
   readonly cuenta: string;
-  readonly negocio: string;
+  /** null: ya entró y todavía no eligió en cuál de sus negocios. */
+  readonly negocio: string | null;
 }
 
 /** Lo que una pestaña le dice al servidor de sí misma (RNF-SEG-01). */
@@ -58,6 +59,11 @@ export interface OpcionesDelCliente {
   readonly claves: ClavesDeError;
   /** La página a la que vuelve Google cuando la entrada falla (con ?error=). */
   readonly rutaDeEntrar: string;
+  /**
+   * Cuánto se espera una respuesta, en milisegundos. Con el wifi conectado y sin internet, un pedido
+   * puede no fallar nunca: pasado el tope, se dice «sin red». Si falta, se espera lo que espere el navegador.
+   */
+  readonly tope?: number;
   /** Si falta, los pedidos no dicen de qué pestaña salen. */
   readonly pestana?: PestanaDelCliente;
 }
@@ -105,7 +111,12 @@ export interface ClienteWeb {
   entrarConGoogle(volverA: string, siFalla?: string): Promise<string>;
 }
 
-export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCliente): ClienteWeb {
+export function crearClienteWeb({
+  claves,
+  rutaDeEntrar,
+  tope,
+  pestana,
+}: OpcionesDelCliente): ClienteWeb {
   /**
    * La última persona y el último negocio que se supieron (ver lo pendiente,
    * abajo), y a quién desmintió el servidor con «otra persona». La desmentida no
@@ -120,13 +131,16 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     return cual;
   }
 
-  /** Los encabezados de la pestaña: los dos, o ninguno. */
+  /** Los encabezados de la pestaña: la persona y su negocio, solo la persona si no eligió, o ninguno. */
   function deLaPestana(ruta: string): Record<string, string> {
     if (!pestana || ruta.startsWith("/api/auth/") || pestana.esPublica(ruta)) return {};
     const cual = laPestana();
     if (!cual) return {};
     const { cuenta, negocio } = pestana.encabezados;
-    return { [cuenta]: cual.cuenta, [negocio]: cual.negocio };
+    return {
+      [cuenta]: cual.cuenta,
+      ...(cual.negocio === null ? {} : { [negocio]: cual.negocio }),
+    };
   }
 
   /** Por la clave y no por el 409: ese número también lo dan otros motivos. */
@@ -142,6 +156,7 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
   ): Promise<Respuesta<T>> {
     let r: Response;
     const salioDe = laPestana();
+    const vence = tope === undefined ? null : AbortSignal.timeout(tope);
     try {
       r = await fetch(ruta, {
         method: metodo,
@@ -155,11 +170,18 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
             : {}),
         },
         body: cuerpo === undefined ? null : JSON.stringify(cuerpo),
+        signal: vence,
       });
     } catch {
       return { ok: false, estado: 0, clave: claves.sinRed };
     }
-    const datos: unknown = await r.json().catch(() => null);
+    let cortado = false;
+    const datos: unknown = await r.json().catch(() => {
+      cortado = vence?.aborted ?? false;
+      return null;
+    });
+    // Empezó a responder y no terminó: no se sabe qué dijo.
+    if (cortado) return { ok: false, estado: 0, clave: claves.sinRed };
     if (r.ok) return { ok: true, estado: r.status, datos: datos as T };
     const { clave, detalle } = (datos ?? {}) as { clave?: unknown; detalle?: unknown };
     const motivo = typeof clave === "string" ? noCoincide(clave) : null;

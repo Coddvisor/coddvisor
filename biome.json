@@ -51,6 +51,10 @@
   },
   "overrides": [
     {
+      "includes": ["aplicaciones/web/src/**"],
+      "plugins": ["./herramientas/fronteras/pedir-en-la-web.grit"]
+    },
+    {
       "includes": ["aplicaciones/**", "modulos/**"],
       "linter": {
         "rules": {
