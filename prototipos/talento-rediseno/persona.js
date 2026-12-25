@@ -410,13 +410,22 @@
       ? `<a class="flota" href="#postulacion-${p.id}" data-tema="${C.temaVisto()}">${cuerpo}</a>`
       : `<div class="flota" aria-hidden="true" data-tema="${C.temaVisto()}">${cuerpo}</div>`;
   };
+  // Lo que la fila pide hacer, una sola línea y en este orden (RF-TAL-09, R30): la entrevista por responder, el
+  // mensaje del negocio y la entrevista aceptada.
+  const pideHacer = (p) => {
+    const cita = p.etapa === 'entrevista' && p.cita;
+    const cuando = (antes, despues) => C.frase(cita.dias, { hoy: `${antes} hoy a las ${cita.hora}.${despues}`, otro: (f) => `${antes} el ${f} a las ${cita.hora}.${despues}` });
+    if (cita && !p.confirmada) return `<b>${cuando('Le proponen una entrevista', ' Respóndala.')}</b>`;
+    if (p.chat.length && p.chat[p.chat.length - 1].de === 'negocio') return 'El negocio le escribió.';
+    return cita ? cuando('Entrevista', '') : '';
+  };
   const siguePost = (p) => {
     const lee = C.lectura(p);
     if (lee === 'cerrada') return `${esc(p.cierre)} ${esc(p.paso || '')}`;
     if (LEE[lee]) return `${LEE[lee]} ${puedeOtraVez(p) ? 'Lo publicaron otra vez: puede postular de nuevo.' : 'Le mostramos avisos parecidos.'}`;
     if (corrigiendo(p)) return '<b>El negocio está corrigiendo este aviso.</b> Usted sigue esperando: no tiene que hacer nada.';
     if (cambios(p).length) return '<b>El negocio cambió el aviso.</b> Mire qué cambió de lo que usted aceptó.';
-    return `<b>Lo que sigue:</b> ${esc(p.sigue)}`;
+    return pideHacer(p) || `<b>Lo que sigue:</b> ${esc(p.sigue)}`;
   };
   const filaPost = (p) => {
     const a = C.aviso(p.aviso), n = C.neg(a.negocio), [cl, icono, txt, k] = ETAPA[C.lectura(p)];
