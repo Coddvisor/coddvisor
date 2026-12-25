@@ -1,0 +1,4 @@
+/* El paso de la escala, leído de su variable de los tokens. */
+@theme inline reference {
+  --spacing: var(--space-1);
+}

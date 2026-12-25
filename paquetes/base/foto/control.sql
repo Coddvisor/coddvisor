@@ -1046,12 +1046,15 @@ create table control.sesion (
   actualizado_por uuid,  -- Quién la cambió por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.
   version integer not null default 1,  -- Sube en cada cambio. La pone la base.
   sistema_codigo text not null default 'talento'::text,  -- El sistema de la sesión: talento (la de antes de esta columna y la que no lo dice) o sistema. Cada aplicación ve solo las suyas, y ninguna cambia de sistema ni de cuenta (CV143). Una del sistema nace solo para quien trabaja en un negocio que lo tiene (CV142).
-  ultimo_uso_en timestamp with time zone (estadísticas 0)  -- [personal] Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.
+  ultimo_uso_en timestamp with time zone (estadísticas 0),  -- [personal] Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.
+  medio text not null default 'web'::text  -- Por dónde entró: web (el navegador; la de antes de esta columna y la que no lo dice) o app (la app del teléfono). Se dice al crearla y no cambia (CV143). La de la app no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app, y cerrada no vuelve a abrirse: su estado es activo o eliminado, nunca inactivo.
 );
 -- regla sesion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sesion_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sesion_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sesion_de_la_app_sin_inactivo: CHECK (((medio <> 'app'::text) OR (estado <> 'inactivo'::text)))
 -- regla sesion_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sesion_medio_valido: CHECK ((medio = ANY (ARRAY['web'::text, 'app'::text])))
 -- regla sesion_negocio_activo_fkey: FOREIGN KEY (negocio_activo_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 -- regla sesion_pkey: PRIMARY KEY (id)
 -- regla sesion_sin_ip: CHECK ((direccion_ip IS NULL))
@@ -1080,6 +1083,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
 -- permisos de coddvisor_puertas_identidad sobre id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre medio: SELECT
 -- permisos de coddvisor_puertas_identidad sobre negocio_activo_id: SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema_codigo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre ultimo_uso_en: SELECT

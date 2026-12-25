@@ -51,6 +51,9 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "en la base pública lee control.entrada_sin_codigo; en la del ERP no devuelve ninguna parte",
   "identidad.mis_partes_sin_codigo":
     "en la base pública lee control.entrada_sin_codigo; en la del ERP no devuelve ninguna parte",
+  // La de 20270119085800_la_sesion_de_la_app.sql (R16 de Talento, RF-TAL-28).
+  "identidad.olvidar_cuenta":
+    "en la base pública cierra siempre las sesiones de la app; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). En la del ERP no nace ninguna sesión de la app, y sigue con la versión anterior",
 };
 
 /**

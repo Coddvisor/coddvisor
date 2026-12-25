@@ -53,6 +53,13 @@ export const PERSONAS = {
   equipoSinSuClave: { correo: "equipo-sin-su-clave@example.com", nombre: "Equipo de Prueba" },
   equipoEnDosPestanas: { correo: "equipo-en-dos-pestanas@example.com", nombre: "Equipo de Prueba" },
   equipoBloqueado: { correo: "equipo-bloqueado@example.com", nombre: "Equipo de Prueba" },
+  // RF-TAL-24: quien mira las cifras del panel.
+  equipoQueMiraCifras: { correo: "equipo-que-mira-cifras@example.com", nombre: "Equipo de Prueba" },
+  personaSinCifras: { correo: "persona-sin-cifras@example.com", nombre: "Persona de Prueba" },
+  equipoDeCifrasSinCodigo: {
+    correo: "equipo-de-cifras-sin-codigo@example.com",
+    nombre: "Equipo de Prueba",
+  },
   // RF-TAL-06: quien del equipo revisa entrando solo con Google.
   equipoSoloConGoogle: { correo: "equipo-solo-con-google@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-02: la que abre su negocio, sale y vuelve a entrar.
@@ -375,7 +382,10 @@ export const PERSONAS = {
   escribeSinRed: { correo: "persona-que-escribe-sin-red@example.com", nombre: "Persona de Prueba" },
   escribeMucho: { correo: "persona-que-escribe-mucho@example.com", nombre: "Persona de Prueba" },
   escribeRaro: { correo: "persona-que-escribe-codigo@example.com", nombre: "Persona con Código" },
-  escribeYEntraOtra: { correo: "persona-con-otra-pestana@example.com", nombre: "Persona Primera" },
+  escribeYEntraOtra: {
+    correo: "persona-que-escribe-en-otra-pestana@example.com",
+    nombre: "Persona Primera",
+  },
   escribeLaOtra: { correo: "persona-de-la-otra-pestana@example.com", nombre: "Persona Segunda" },
   equipoResponde: { correo: "equipo-que-responde@example.com", nombre: "Equipo de Prueba" },
   // R39 y R50: a quien le escriben, y quien del equipo ve la cola solo con Google y abre el mensaje con su código.

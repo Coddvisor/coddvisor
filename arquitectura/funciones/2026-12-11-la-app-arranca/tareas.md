@@ -83,8 +83,8 @@ el iPhone se prueba en una Mac del equipo.
   Hecho cuando: la prueba de `revisar-tienda` frena una versión con la muestra, y en la solicitud S3 el trabajo de Android la corre y pasa. (hecha por DR, 2026-12-17)
 - [x] T30 `aplicaciones/LEEME.md` y `paquetes/LEEME.md`: las carpetas también nacen con un habilitador; `movil/` y cómo se prueba. Necesita: T25. Cumple: FR-01.
   Hecho cuando: las dos LEEME dicen lo que propone la propuesta, y la revisión de reglas del proyecto no encuentra nada. (hecha por DR, 2026-12-15)
-- [ ] T31 Las tres corridas pasan con la muestra en un simulador de iPhone. Necesita: T28. Cumple: EX-19, PL-04.
-  Hecho cuando: las tres corridas terminan bien en una Mac del equipo, con la app de esa rama y un simulador recién creado. La solicitud lo dice con su registro.
+- [x] T31 Las tres corridas pasan con la muestra en un simulador de iPhone. Necesita: T28. Cumple: EX-19, PL-04.
+  Hecho cuando: las tres corridas terminan bien en una Mac del equipo, con la app de esa rama y un simulador recién creado. La solicitud lo dice con su registro. (hecha por DR, 2026-12-23)
 
 ## S4, el iPhone arranca solo
 
@@ -118,5 +118,5 @@ el iPhone se prueba en una Mac del equipo.
 
 ## S8, el iPhone en una Mac
 
-- [ ] T41 El programa de los flujos corre las tres corridas en el simulador de una Mac: le pone la zona solo al simulador, deja respondida la pregunta del enlace y usa el simulador que se le dice. Las dos LEEME dicen quién lo corre y cómo. Va con T31. Necesita: T28, T40. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba de las órdenes pasa, ninguna pide la clave ni cambia la hora de la Mac, y las dos LEEME lo dicen.
+- [x] T41 El programa de los flujos corre las tres corridas en el simulador de una Mac: le pone la zona solo al simulador, deja respondida la pregunta del enlace y usa el simulador que se le dice. Las dos LEEME dicen quién lo corre y cómo. Va con T31. Necesita: T28, T40. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba de las órdenes pasa, ninguna pide la clave ni cambia la hora de la Mac, y las dos LEEME lo dicen. (hecha por DR, 2026-12-23)

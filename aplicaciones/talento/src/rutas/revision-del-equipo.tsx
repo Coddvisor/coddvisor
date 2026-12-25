@@ -8,9 +8,12 @@
 // (RF-TAL-17) dice cuántos por motivo y cuándo, nunca quién: se desestima, y
 // el aviso sigue a la vista, o se retira con un motivo de la lista. Quien no es
 // del equipo no ve nada.
+// La misma cola trae los mensajes a Coddvisor (RF-TAL-47): se abre uno, se responde
+// por correo y se marca como respondido.
 // En el primer aviso de una persona jurídica, el equipo ve la dirección del
 // local y la marca como revisada o le quita la marca: sin ella, la primera
 // entrevista del negocio es por llamada (decisión del 12-dic-2026).
+// Baja en su propio archivo: quien busca trabajo no la descarga (RF-TAL-27, EX-20). Sus rutas: equipo.tsx.
 import type {
   Caso,
   Catalogos,
@@ -22,6 +25,7 @@ import type {
   Resuelto,
 } from "@coddvisor/empleo/contratos";
 import { CLAVE_DEL_MOTIVO_DE_ENTRADA } from "@coddvisor/empleo/contratos/valores";
+import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   Anuncio,
@@ -45,17 +49,68 @@ import {
   Tarjeta,
   Vacio,
 } from "@coddvisor/ui-web";
-import { useRouter } from "@tanstack/react-router";
+import { getRouteApi, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
-import { nombre } from "../catalogos.ts";
+import { catalogos, nombre } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { enOrden } from "../cola-en-orden.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
+import {
+  type Estado,
+  estadoDelEquipo,
+  type PasoDeLaApp,
+  pasoDeLaApp,
+  type SituacionDeLaApp,
+} from "../estado-del-equipo.ts";
 import { dia, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { recuperarElFoco } from "../pagina-abierta.ts";
 import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
 import { PrepararDeNuevo } from "../piezas/preparar-de-nuevo.tsx";
+
+const equipo = getRouteApi("/equipo");
+const casoDelEquipo = getRouteApi("/equipo/$id");
+const mensajeDelEquipo = getRouteApi("/equipo/mensaje/$id");
+
+/**
+ * Lo que falta para abrir un mensaje que está en la cola: el código de la app. La cola se abre con una entrada
+ * reciente con Google, y un mensaje no, porque dice quién lo escribió (RF-TAL-06, R50). Si esa entrada también
+ * venció, el código abre las dos. Nulo si no es eso: ya no está en la cola, no es del equipo, o el rol no ve los
+ * mensajes y el código no se los abriría. Si algo no respondió, lo dice: no se sabe qué falta.
+ */
+async function loQueFaltaParaElMensaje(id: string): Promise<PasoDeLaApp | null> {
+  const [cola, app, cuenta] = await Promise.all([
+    pedir<Cola>("/api/equipo/talento/revisiones"),
+    pedir<{ situacion: SituacionDeLaApp }>("/api/equipo/segundo-paso"),
+    pedir<CuentaActual>("/api/cuenta", { sinCache: true }),
+  ]);
+  for (const r of [cola, app, cuenta])
+    if (!r.ok && ![401, 403, 404].includes(r.estado)) throw new Error(r.clave);
+  const puedeEstar = cola.ok
+    ? cola.datos.mensajes?.some((m) => m.id === id) === true
+    : cola.estado === 404;
+  if (!puedeEstar || !app.ok) return null;
+  if (cuenta.ok && cuenta.datos.partesDelEquipo?.includes("mensajes") === false) return null;
+  return pasoDeLaApp(app.datos.situacion, false);
+}
+
+/** Lo que pinta la página de un mensaje: el mensaje, o lo que falta para abrirlo. */
+export async function leerElMensaje(
+  id: string,
+): Promise<{ mensaje: MensajeACoddvisor; cat: Catalogos } | { falta: PasoDeLaApp }> {
+  const [r, cat] = await Promise.all([
+    pedir<MensajeACoddvisor>(`/api/equipo/talento/mensajes/${id}`),
+    catalogos(),
+  ]);
+  if (!r.ok) {
+    if (r.estado !== 404) throw new Error(r.clave);
+    // Sin el segundo paso vigente se pide aquí mismo; uno que ya no está, o nadie del equipo, va a la cola.
+    const falta = await loQueFaltaParaElMensaje(id);
+    if (!falta) throw redirect({ to: "/equipo" });
+    return { falta };
+  }
+  return { mensaje: r.datos, cat };
+}
 
 /** El motivo de entrada, si la pantalla lo conoce; uno nuevo no se confunde con otro. */
 const conocido = (m: string): MotivoDeEntrada | null =>
@@ -76,14 +131,6 @@ function PorQueEntro({ motivo }: { readonly motivo: string }) {
     </Pastilla>
   );
 }
-
-export type Estado =
-  | { paso: "fuera" }
-  | { paso: "sin_la_cola" }
-  | { paso: "anotar" }
-  // `pendiente`: preparó su app y todavía no la confirmó con un código; puede preparar otra.
-  | { paso: "codigo"; direccion: string | null; pendiente: boolean }
-  | { paso: "cola"; cola: Cola; cat: Catalogos };
 
 // Lo que dice un caso ya resuelto, según la palabra con que terminó, que ya
 // dice de qué tipo de caso es (R10, decisión 12).
@@ -172,17 +219,27 @@ function SegundoPaso({
   );
 }
 
+export function Equipo() {
+  return <ElPanel inicial={equipo.useLoaderData()} />;
+}
+
+/** La página de un mensaje: el mensaje o, si falta, el código para abrirlo. */
+export function MensajeDelEquipo() {
+  const datos = mensajeDelEquipo.useLoaderData();
+  const { id } = mensajeDelEquipo.useParams();
+  if ("falta" in datos) return <ElPanel key={id} inicial={datos.falta} paraUnMensaje />;
+  return <UnMensaje key={datos.mensaje.id} {...datos} />;
+}
+
 /**
- * El panel: el segundo paso o la cola, según lo que `leer` diga de quien mira. Para un mensaje (RF-TAL-47) es
- * solo el segundo paso: al darlo, su ruta se vuelve a leer y muestra el mensaje.
+ * El panel: el segundo paso o la cola, según quién mira. Para un mensaje (RF-TAL-47) es solo el segundo paso: al
+ * darlo, su ruta se vuelve a leer y muestra el mensaje.
  */
-export function Equipo({
+function ElPanel({
   inicial,
-  leer,
   paraUnMensaje = false,
 }: {
   readonly inicial: Estado;
-  readonly leer?: () => Promise<Estado>;
   readonly paraUnMensaje?: boolean;
 }) {
   const router = useRouter();
@@ -198,6 +255,8 @@ export function Equipo({
     if (preparadas > 0) tituloDelPaso.current?.focus();
   }, [preparadas]);
 
+  const deCifras = "deCifras" in estado && estado.deCifras;
+
   async function anotar() {
     setOcupado(true);
     setError(null);
@@ -208,7 +267,12 @@ export function Equipo({
     if (!r.ok) setError(texto(r.clave));
     // Con 409 la confirmó en otra pestaña: ya no se cambia, falta solo el código.
     if (!r.ok && r.estado !== 409) return;
-    setEstado({ paso: "codigo", direccion: r.ok ? r.datos.direccion : null, pendiente: r.ok });
+    setEstado({
+      paso: "codigo",
+      direccion: r.ok ? r.datos.direccion : null,
+      pendiente: r.ok,
+      deCifras,
+    });
     setPreparadas((n) => n + 1);
   }
 
@@ -222,7 +286,7 @@ export function Equipo({
         />
       ) : (
         <Encabezado
-          titulo={texto("talento.equipo.titulo")}
+          titulo={texto(deCifras ? "talento.cifras.titulo" : "talento.equipo.titulo")}
           bajada={estado.paso === "cola" ? texto("talento.equipo.bajada") : undefined}
         />
       )}
@@ -255,7 +319,13 @@ export function Equipo({
           refDelTitulo={tituloDelPaso}
           alTerminar={async () => {
             setError(null);
-            if (leer) setEstado(await leer());
+            // Para un mensaje no se lee el panel: su ruta se vuelve a leer y muestra lo que el código abrió.
+            if (!paraUnMensaje) {
+              const nuevo = await estadoDelEquipo();
+              if (nuevo.paso === "a_las_cifras")
+                return void (await router.navigate({ to: "/equipo/cifras" }));
+              setEstado(nuevo);
+            }
             // Hasta que se ve lo que abrió: si no, un segundo toque repetiría un código que ya valió.
             await router.invalidate({ sync: true });
             recuperarElFoco();
@@ -343,7 +413,7 @@ function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos })
  * Un mensaje a Coddvisor (RF-TAL-47): lo que escribió, quién y a dónde responderle. La respuesta va por correo,
  * fuera de Talento; después se marca, que pregunta antes porque no se deshace (EX-11).
  */
-export function MensajeDelEquipo({
+function UnMensaje({
   mensaje: m,
   cat,
 }: {
@@ -582,7 +652,8 @@ function DireccionDelLocal({
   );
 }
 
-export function CasoDelEquipo({ caso, cat }: { readonly caso: Caso; readonly cat: Catalogos }) {
+export function CasoDelEquipo() {
+  const { caso, cat } = casoDelEquipo.useLoaderData();
   const router = useRouter();
   const [resultado, setResultado] = useState<Resuelto["situacion"] | null>(null);
   const [error, setError] = useState<string | null>(null);
