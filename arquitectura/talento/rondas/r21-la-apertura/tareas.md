@@ -1006,18 +1006,18 @@ está vacío. Pasa por `pantalla`, `sistema-de-diseno`, `textos` y
 Espera #600. Pasa por `design-taste-frontend` y `sistema-de-diseno`. Las
 pantallas esperan a que la fundadora la apruebe.
 
-- [ ] T86 La maqueta del pie y de la entrada. El pie lleva la privacidad y los
+- [x] T86 La maqueta del pie y de la entrada. El pie lleva la privacidad y los
   términos. La entrada lleva la privacidad antes del botón de Google y ya no
   dice «Al entrar acepta los Términos…»
   (`prototipos/talento-rediseno/persona.js:675`). Cumple: RF-TAL-34.
   Hecho cuando: `sistema/herramientas/maqueta-y-requerimientos.test.mjs`
-  revisa los enlaces y pasa.
-- [ ] T87 La maqueta de la casilla: propia y sin marcar, aparte del
+  revisa los enlaces y pasa. (hecha por FA, 2026-12-25)
+- [x] T87 La maqueta de la casilla: propia y sin marcar, aparte del
   consentimiento, en postular y en los dos caminos de publicar. Ante un cambio
   de fondo, una línea dice qué cambió. Postular dice la versión del
   consentimiento y de los términos que la persona acepta. Necesita: T86.
   Cumple: RF-TAL-34, RF-TAL-08.
-  Hecho cuando: `maqueta-y-requerimientos.test.mjs` revisa la casilla y pasa.
+  Hecho cuando: `maqueta-y-requerimientos.test.mjs` revisa la casilla y pasa. (hecha por FA, 2026-12-25)
 - [ ] T88 La maqueta de la segunda pregunta de olvidar, aparte y solo para la
   única persona, con lo que nombra la fila 33, y la de Mi cuenta de un negocio
   sin locales. Necesita: T86, T87. Cumple: RF-TAL-16, RF-TAL-32.

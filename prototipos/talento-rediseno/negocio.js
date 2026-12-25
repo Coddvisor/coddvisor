@@ -497,6 +497,7 @@
             </section>
             <div id="pub-frases" class="bloque" style="gap:8px"></div>
             <button class="btn btn-3 btn-ancho" type="button" data-accion="borrador-guardar">Guardar borrador</button>
+            ${paso < 3 ? '' : C.casillaTerminos('negocio')}
             <div id="pub-error" role="alert"></div>
             <div class="botones-pub">${paso > 1 ? `<button class="btn btn-3" type="button" data-accion="pub-paso" data-paso="${paso - 1}">Atrás</button>` : ''}${paso < 3 ? `<button class="btn btn-1" type="button" data-accion="pub-paso" data-paso="${paso + 1}">${paso === 1 ? 'Siguiente: dónde, horario y pago' : 'Siguiente: revisar'}</button>` : `<button class="btn btn-1" type="submit" form="form-pub">${corrige ? 'Publicar la corrección' : 'Publicar el aviso'}</button>`}</div>
           </form>
@@ -530,6 +531,7 @@
   // aviso gratis. Quien esperaba sigue esperando (RF-TAL-05, RF-TAL-23).
   function publicarCorreccion(a) {
     const E = C.E;
+    C.aceptarTerminos('negocio');
     Object.assign(a, datosDelBorrador(E.borrador));
     delete a.estado; delete a.corregirHasta;
     E.borrador = C.borradorVacio();
@@ -539,6 +541,7 @@
   }
   function crearAviso(pagado) {
     const E = C.E, b = E.borrador;
+    C.aceptarTerminos('negocio');
     const id = 'a' + (100 + E.avisos.length);
     E.avisos.push({ id, negocio: D.negocioSesion, ...datosDelBorrador(b), area: b.puesto.trim(), hace: 0, vence: 30, cifras: { vistas: 0, postulan: 0 }, ...(E.recien ? { deRecien: true } : {}) });
     C.direccion(E.avisos.at(-1)); // las palabras de la dirección quedan con lo que se publicó primero
@@ -584,7 +587,7 @@
       <button type="button" class="btn btn-3 btn-chico" data-accion="${s.estado ? 'sede-volver' : 'sede-editar'}" data-id="${s.id}">${s.estado ? 'Volver a activar' : 'Corregir'}</button></div>`;
   };
   C.V.locales = () => {
-    const todos = C.E.sedes.filter((s) => s.negocio === D.negocioSesion), quitados = todos.filter((s) => s.estado);
+    const todos = C.E.sedes.filter((s) => s.negocio === D.negocioSesion), quitados = todos.filter((s) => s.estado && s.estado !== 'olvidado');
     return {
       titulo: 'Sus locales', corto: 'Locales',
       html: `<div class="pagina">
@@ -965,13 +968,36 @@
     'ir-pestana': (el) => { C.E.pestanaQ = el.dataset.v; C.E.bandeja = 'lista'; C.ir('postulantes-a1'); },
     'cita-ok': (el) => { const p = q(el.dataset.id); p.citaOk = true; C.render(); C.toast(`Entrevista confirmada. ${primero(p.nombre)} recibe un recordatorio el día anterior.`); },
     // Pausado por el RUC: la maqueta da el RUC por regularizado y lo vuelve a mostrar sin gastar otra publicación.
-    'publicar-otra-vez': (el) => { const a = C.aviso(el.dataset.id); delete a.estado; C.render(); C.toast('Su aviso está otra vez a la vista.'); },
+    'publicar-otra-vez': (el) => {
+      // Si falta aceptar los términos, primero se piden (R21).
+      const casilla = C.casillaTerminos('negocio');
+      if (!casilla) { C.A['publicar-otra-vez-si'](el); return; }
+      C.cerrarTodo();
+      C.abrirDialogo({
+        titulo: `¿Publicar otra vez «${C.aviso(el.dataset.id).puesto}»?`,
+        cuerpo: casilla,
+        pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="publicar-otra-vez-si" data-id="${el.dataset.id}">Publicar otra vez</button>`,
+      });
+    },
+    'publicar-otra-vez-si': (el) => {
+      const dialogo = C.capaArriba();
+      if (dialogo && !C.pedirTerminos(dialogo, 'publicar')) return;
+      C.aceptarTerminos('negocio');
+      delete C.aviso(el.dataset.id).estado;
+      C.cerrarTodo(); C.render(); C.toast('Su aviso está otra vez a la vista.');
+    },
     // Para ver el estado: el RUC del negocio deja de figurar activo y habido, y sus avisos abiertos se pausan. Un negocio recién
     // registrado no tiene avisos que pausar: antes vuelve a ser el de siempre.
     'ver-pausado': () => { if (C.E.recien) negocioDeSiempre(); misAvisos().filter((a) => !a.estado).forEach((a) => { a.estado = 'pausado'; }); C.E.rol = 'negocio'; C.ir('postulantes-a1'); },
     // R29. Para ver lo que ve un negocio recién registrado, que no envió ningún aviso y se equivocó en su RUC. Cambia solo el lado
     // de Rosa: sus avisos y sus postulantes se apartan hasta «Empezar de cero» o hasta «Un aviso pausado por el RUC», que los necesita.
     'ver-corregir-ruc': () => { recienRegistrado(D.ruc.noFigura); C.ir('corregir-ruc'); },
+    'ver-publicar-sin-aceptar': () => {
+      C.E.rol = 'negocio';
+      C.E.terminos.acepto.negocio = 0;
+      C.E.borrador = { ...borradorDe(C.aviso('a1')), paso: 3 };
+      C.ir('publicar');
+    },
     'ver-ruc-no-figura': () => {
       recienRegistrado(D.ruc.noFigura);
       // Solo el último paso publica (R12), y el RUC se revisa al publicar.
@@ -1038,7 +1064,7 @@
       C.abrirDialogo({
         titulo: `¿Publicar otra vez «${a.puesto}»?`,
         cuerpo: `<p>Vuelve a la vista por 30 días y ${quedan > 0 ? 'usa una publicación de su plan' : `cuesta ${soles(D.publicacionSuelta)}`}.</p>
-          <p class="chico medio">Quienes ya leyeron que el aviso se cerró no vuelven a esperar. Si postularon sin respuesta, pueden postular otra vez.</p>`,
+          <p class="chico medio">Quienes ya leyeron que el aviso se cerró no vuelven a esperar. Si postularon sin respuesta, pueden postular otra vez.</p>${C.casillaTerminos('negocio')}`,
         pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="volver-a-publicar-si" data-id="${a.id}">Publicar otra vez</button>`,
       });
     },
@@ -1046,6 +1072,8 @@
       const E = C.E, a = C.aviso(el.dataset.id);
       if (a.estado !== 'cerrado' && a.estado !== 'vencido') { C.cerrarTodo(); C.render(); return; }
       if (C.lugar(a).estado) { C.cerrarTodo(); C.A['volver-a-publicar'](el); return; }
+      if (!C.pedirTerminos(C.capaArriba(), 'publicar')) return;
+      C.aceptarTerminos('negocio');
       if (E.usadas < plan().publicaciones) E.usadas++;
       else E.pagos.unshift({ dias: 0, que: `Publicación suelta: ${a.puesto}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000044' });
       sinRespuestaDe(a).forEach((x) => { x.etapa = 'no'; x.cerro = true; });
@@ -1399,6 +1427,8 @@
       const radio = C.tipoLocal(datos.tipoLocal).radio, zona = punto ? C.sortearZona(punto, radio, zonaEnCurso) : null;
       if (!s) {
         const nuevo = { id: 's' + (E.sedes.length + 1) + Date.now().toString(36).slice(-3), negocio: D.negocioSesion, ...datos, punto, zona };
+        // El negocio que quedó sin locales vuelve a tener uno: los de antes ya no cuentan (RF-TAL-32).
+        if (E.sinLocales) { C.sedes(D.negocioSesion).forEach((x) => { x.estado = 'olvidado'; }); E.sinLocales = false; }
         E.sedes.push(nuevo);
         if (C.leer().ruta === 'publicar') E.borrador.sede = nuevo.id;
         C.cerrar(); C.guardar(); C.render(); C.toast(`Sumamos ${nombre}.`);
@@ -1465,6 +1495,8 @@
         volverAlPaso(donde);
         document.getElementById(primero)?.focus(); C.toast('Revise lo marcado en rojo antes de publicar.', { icono: 'alerta' }); return;
       }
+      // R21: publicar pide al negocio haber aceptado sus términos.
+      if (!C.pedirTerminos(f, 'publicar')) return;
       const corrige = b.corrige && C.aviso(b.corrige);
       if (corrige && corrige.estado === 'corrigiendo') { publicarCorreccion(corrige); return; }
       // R29 (RF-TAL-04): un RUC bien escrito que no está en la lista de la SUNAT. El enlace, solo si todavía lo puede corregir.
