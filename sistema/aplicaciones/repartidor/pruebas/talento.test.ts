@@ -58,6 +58,7 @@ function montar({ responde = (): Promise<Response> => Promise.resolve(Response.j
       },
     },
     [VARIABLES.frenoDeLaApi]: { limit: ({ key }: { key: string }) => { claves.push(key); return Promise.resolve({ success: claves.length <= pasan }); } } satisfies Freno,
+    [VARIABLES.frenoDeEntrar]: { limit: () => Promise.resolve({ success: true }) } satisfies Freno,
     [VARIABLES.talento]: DIRECCION,
     [VARIABLES.funcionDeTalento]: FUNCION,
     [VARIABLES.regionDeTalento]: REGION,
@@ -449,6 +450,8 @@ describe("RNF-SEG-01: un Worker incompleto no reenvía nada y dice qué falta, s
     [VARIABLES.secretoDeTalento, { [VARIABLES.secretoDeTalento]: "corto" }],
     [VARIABLES.paginas, { [VARIABLES.paginas]: undefined }],
     [VARIABLES.frenoDeLaApi, { [VARIABLES.frenoDeLaApi]: undefined }],
+    // Sin el freno de entrar, dice que falta (R32).
+    [VARIABLES.frenoDeEntrar, { [VARIABLES.frenoDeEntrar]: undefined }],
   ];
   for (const [falta, cambio] of FALTAS) {
     it(`RNF-SEG-01: con ${falta} mal puesta, 503 «interno» en la web y en /api, y el registro la nombra`, async () => {

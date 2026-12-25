@@ -234,6 +234,8 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
 export interface ConfiguracionDeTalento {
   readonly paginas: ArchivosFijos;
   readonly frenoDeLaApi: Freno;
+  /** El de empezar a entrar (R32), que cuenta aparte del de /api. */
+  readonly frenoDeEntrar: Freno;
   /** El nombre de la dirección que atiende (talento.coddvisor.com): ninguna otra existe. */
   readonly direccion: string;
   readonly funcion: URL;
@@ -274,8 +276,10 @@ export function leerEntornoDeTalento(env: EntornoDelRepartidor): LecturaDeTalent
   const faltas: string[] = [];
   const paginas = env[VARIABLES.paginas];
   const frenoDeLaApi = env[VARIABLES.frenoDeLaApi];
+  const frenoDeEntrar = env[VARIABLES.frenoDeEntrar];
   if (!tieneFetch(paginas)) faltas.push(`${VARIABLES.paginas}: faltan los archivos fijos de la web`);
   if (!tieneLimit(frenoDeLaApi)) faltas.push(`${VARIABLES.frenoDeLaApi}: falta el freno de /api`);
+  if (!tieneLimit(frenoDeEntrar)) faltas.push(`${VARIABLES.frenoDeEntrar}: falta el freno de empezar a entrar`);
 
   const direccion = texto(env[VARIABLES.talento]);
   if (!NOMBRE_DE_DIRECCION.test(direccion)) faltas.push(`${VARIABLES.talento}: falta, o no es el nombre de una dirección (talento.ejemplo.test)`);
@@ -291,8 +295,8 @@ export function leerEntornoDeTalento(env: EntornoDelRepartidor): LecturaDeTalent
     faltas.push(`${VARIABLES.talento}: este Worker es de Talento y también trae variables del panel (${delPanel.join(", ")}): un Worker es de uno o del otro`);
   }
 
-  if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi)) return { ok: false, faltas };
-  return { ok: true, valor: { paginas, frenoDeLaApi, direccion, funcion, region, secreto } };
+  if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi) || !tieneLimit(frenoDeEntrar)) return { ok: false, faltas };
+  return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeEntrar, direccion, funcion, region, secreto } };
 }
 
 /** Una dirección https sin consulta, fragmento ni usuario, o null. */

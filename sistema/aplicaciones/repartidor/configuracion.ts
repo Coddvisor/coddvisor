@@ -16,6 +16,8 @@ export const VARIABLES = {
   paginas: "ASSETS",
   /** El freno por IP de todo /api (enlace de límite de velocidad de Workers). */
   frenoDeLaApi: "FRENO_DE_LA_API",
+  /** Solo de Talento: el freno de empezar a entrar (R32, RF-TAL-01). */
+  frenoDeEntrar: "FRENO_DE_ENTRAR",
   /** El freno por IP de la búsqueda de la comunidad, la página que más le cuesta a la base. */
   frenoDeBuscar: "FRENO_DE_BUSCAR",
   /** La dirección de la función «servicio»: https://<ref>.supabase.co/functions/v1/servicio. */
@@ -605,13 +607,17 @@ export const FRENOS = {
 } as const;
 
 /**
- * El freno de /api de Talento. Lleva el mismo nombre de enlace que el del panel
- * (el Worker lo lee de ahí), pero su propio espacio: son dos Workers y cada uno
- * cuenta lo suyo. Talento no tiene la búsqueda de la comunidad, así que no lleva
- * el segundo. El espacio es propio de la cuenta de Cloudflare.
+ * Los frenos de Talento. El de /api lleva el mismo nombre de enlace que el del
+ * panel (el Worker lo lee de ahí), pero su propio espacio: son dos Workers y
+ * cada uno cuenta lo suyo. El de entrar corta a quien empieza a entrar muchas
+ * veces seguidas desde una conexión, además del de /api (R32, RF-TAL-01): 30 por
+ * minuto es la mitad del de la búsqueda de la comunidad, por la IP que comparte
+ * una operadora de celular. Talento no tiene la búsqueda, así que no lleva ese.
+ * El espacio es propio de la cuenta de Cloudflare.
  */
 export const FRENOS_DE_TALENTO = {
   api: { ...FRENOS.api, espacio: "1004" },
+  entrar: { binding: VARIABLES.frenoDeEntrar, espacio: "1005", pedidos: 30, periodoS: 60 },
 } as const;
 
 /** La clave del freno cuando Cloudflare no dijo la IP (no debería pasar detrás de Cloudflare). */
