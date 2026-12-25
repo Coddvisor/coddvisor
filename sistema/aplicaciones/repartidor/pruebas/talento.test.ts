@@ -595,6 +595,31 @@ describe("RF-TAL-01: empezar a entrar tiene su propio freno por conexión (R32)"
     assert.equal(m.funcion.length, 1);
   });
 
+  it("RF-TAL-01: lo que otra web hace pedir a cualquier otro /api no gasta el freno general ni llega a la función", async () => {
+    const ajeno = (encabezados: Record<string, string>, metodo = "GET"): Request =>
+      new Request(`${WEB}/api/salud`, { method: metodo, headers: { "cf-connecting-ip": IP, ...encabezados }, ...(metodo === "POST" ? { body: "{}" } : {}) });
+    const m = montar();
+    for (const [caso, pedido] of [
+      ["una imagen", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors", "sec-fetch-dest": "image" })],
+      ["un fetch", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors", "sec-fetch-dest": "empty" })],
+      ["un marco", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "iframe" })],
+      ["un formulario", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", origin: "https://otra.example" }, "POST")],
+      ["otra dirección de la misma zona", ajeno({ "sec-fetch-site": "same-site", "sec-fetch-dest": "image" })],
+      ["solo el Origin de otra web", ajeno({ origin: "https://otra.example" }, "POST")],
+    ] as const) {
+      assert.deepEqual(await problemaDe(await m.pedir(pedido)), { estado: 403, clave: ERRORES_DE_TALENTO.otroOrigen, tipo: TIPO_DEL_PROBLEMA }, caso);
+    }
+    assert.deepEqual(m.claves, []);
+    assert.equal(m.funcion.length, 0);
+  });
+
+  it("RF-TAL-01: un enlace desde otra web, que carga la página entera, sigue pasando", async () => {
+    const m = montar();
+    const r = await m.pedir(new Request(`${WEB}/api/salud`, { headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", accept: NAVEGACION } }));
+    assert.equal(r.status, 200);
+    assert.equal(m.claves.length, 1);
+  });
+
   it("RF-TAL-01: corre después del freno general: lo que ese ya cortó no gasta el de entrar", async () => {
     const m = montar({ pasan: 0 });
     assert.equal((await m.pedir(entrar(IP))).status, 429);

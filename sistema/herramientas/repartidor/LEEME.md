@@ -406,6 +406,14 @@ de Talento (403), con la clave `identidad.errores.otro_origen`: así otra web no
 gasta el cupo de quien la visita con imágenes o formularios. Sin esos dos
 encabezados, el pedido sigue.
 
+A todo lo demás de `/api` de Talento, desde el 25-dic-2026, tampoco le cuenta lo
+que otra web pide por detrás (una imagen, un marco, un formulario o un programa de
+su página): sale 403 antes de contar. Una página entera pedida con `GET` desde
+fuera (un enlace, la vuelta de Google) pasa y cuenta. La página de un aviso
+(`/aviso/...`) sigue la misma regla: a lo pedido por detrás le sale la web sin
+cabecera, sin gastar el cupo. Quedan fuera los navegadores que no mandan
+`Sec-Fetch-Site` y `/api` del panel.
+
 El de entrar corre después del general y cuenta igual: la IPv4 entera o la red
 `/64` de una IPv6. La vuelta de Google (`/api/auth/callback`) no lo gasta. Quien
 pasa el tope recibe 429, con `retry-after: 60` y la clave
