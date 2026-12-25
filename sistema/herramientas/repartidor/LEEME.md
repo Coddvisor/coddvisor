@@ -290,7 +290,7 @@ solo se veía en vivo, mientras alguien lo tenía abierto.
   más cuesta 0,25 USD (developers.cloudflare.com/observability/pricing/, leída
   el 29-nov-2026). Hasta el 30-nov-2026 eran 200 000 líneas al día y tres días
   en el plan gratuito. No se llega al tope: el Worker anota solo cuando algo
-  falla. Aun si cada uno de los 100 000 pedidos que permite el plan gratuito
+  falla, o cuando el freno de entrar de Talento corta un pedido. Aun si cada uno de los 100 000 pedidos que permite el plan gratuito
   en un día dejara una línea de 2 KB, serían 0,2 GB.
 - **Lo que no guarda.** Cloudflare puede escribir sola, además, una línea por
   cada pedido, con la dirección pedida (y con ella lo que alguien busca en la
@@ -302,7 +302,8 @@ solo se veía en vivo, mientras alguien lo tenía abierto.
   con cada falla que el Worker anota. Lo que no se sabe es si Cloudflare le
   agrega a cada una de esas líneas la dirección del pedido en que pasó («Lo que
   no está confirmado», abajo). Una página que salió bien no deja rastro en el
-  registro: lo que se ve son las fallas. Para contar pedidos están las métricas
+  registro: lo que se ve son las fallas y los cortes del freno de entrar de
+  Talento. Para contar pedidos están las métricas
   (paso 8.7, «Una mirada cada lunes»).
 
 ## El freno por IP
@@ -420,7 +421,7 @@ administra Cloudflare, en **Security → WAF → Rate limiting rules**:
 | Qué hace | Bloquear 10 segundos |
 
 Lo que cuesta: en el plan gratuito no se paga, pero es la **única** regla de la
-zona, la misma que abajo se guarda como alternativa para la búsqueda de la
+zona, la misma que arriba se guarda como alternativa para la búsqueda de la
 comunidad; y como mira solo el camino, vale también para `app.coddvisor.com`.
 Con ese ritmo el freno del Worker ya cortó: la regla solo evita que lo que pasa
 de ahí cuente para el tope diario. Si corta, la pantalla dice «demasiados
