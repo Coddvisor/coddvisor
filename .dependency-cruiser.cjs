@@ -144,7 +144,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    exclude: { path: "(^|/)(node_modules|dist|\\.storybook-construido|\\.turbo)/" },
+    exclude: { path: "(^|/)(node_modules|dist|dist-ensayo|\\.storybook-construido|\\.turbo)/" },
     // TypeScript 7 no trae la interfaz de JavaScript que dependency-cruiser
     // usa: lee los .ts y .tsx con SWC, que ve también las importaciones de tipos.
     parser: "swc",

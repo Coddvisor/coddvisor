@@ -61,8 +61,8 @@ base vive») y qué llaves no se comparten («Las llaves del servidor»).
   Hecho cuando: pasan «la pantalla se usa entera sin la escena», «se detiene fuera de la vista y con la pestaña oculta», «con reducir movimiento no se mueve» y la lista se usa solo con el teclado. (hecha por DR, 2026-12-12)
 - [x] T22 El armazón de `aplicaciones/web`: rutas, letra Outfit con su licencia y las dos fronteras. Necesita: T17. Cumple: RNF-POR-01.
   Hecho cuando: arma y muestra una página, y una pantalla que importa el servidor, o que pide sin `pedir`, no pasa la revisión. (hecha por FA, 2026-12-25)
-- [ ] T23 El ensayo local de la web: el servidor del sistema con el Google falso, negocios de ensayo y una pantalla con un formulario que solo existe ahí. Necesita: T14, T22. Cumple: RNF-POR-01.
-  Hecho cuando: un comando la abre en el navegador, y una prueba comprueba que la pantalla de ensayo no sale en lo que se arma para publicar.
+- [x] T23 El ensayo local de la web: el servidor del sistema con el Google falso, negocios de ensayo y una pantalla con un formulario que solo existe ahí. Necesita: T14, T22. Cumple: RNF-POR-01.
+  Hecho cuando: un comando la abre en el navegador, y una prueba comprueba que la pantalla de ensayo no sale en lo que se arma para publicar. (hecha por FA, 2026-12-25)
 - [ ] T24 `/entrar`: la entrada con Google, sus errores y sus textos. Necesita: T19, T21, T23. Cumple: RF-NEG-01, EX-04, EX-10, RNF-USA-01.
   Hecho cuando: Playwright cubre entrar y salir, «atrás» después de salir, un Google sin acceso, cancelar, Google que falla al volver, sin internet y dos toques seguidos, a 375 y 1280 píxeles, en Chrome y en Edge.
 - [ ] T25 `/pedir-acceso`. Necesita: T23. Cumple: RF-NEG-01, RNF-USA-01.

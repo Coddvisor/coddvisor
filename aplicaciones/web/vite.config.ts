@@ -13,18 +13,30 @@ const delCatalogo: Plugin = {
     html.replaceAll("%IDIOMA%", IDIOMA).replaceAll("%NOMBRE%", texto("entrada.marco.nombre")),
 };
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), delCatalogo],
+/**
+ * El ensayo («vite build --mode ensayo»): la misma web, más la pantalla de
+ * ensayo. Se arma en otra carpeta, que no se publica (pruebas/ensayo.test.ts).
+ */
+const delEnsayo: Plugin = {
+  name: "coddvisor-del-ensayo",
+  transformIndexHtml: {
+    order: "pre",
+    handler: (html) => html.replace("/src/main.tsx", "/pruebas-e2e/ensayo/main.tsx"),
+  },
+};
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), delCatalogo, mode === "ensayo" && delEnsayo],
   publicDir: false,
   server: { proxy: { "/api": "http://localhost:8787" } },
   // Ningún archivo va metido como data: dentro del programa: la página se sirve
   // con «img-src 'self'» y el navegador los bloquearía (saldría sin logos).
   build: {
-    outDir: "dist",
+    outDir: mode === "ensayo" ? "dist-ensayo" : "dist",
     emptyOutDir: true,
     assetsInlineLimit: 0,
     // Armar una receta de ui-recetas (tv) no hace nada más: la que ninguna
     // pantalla usa no baja al navegador (EX-20).
     rolldownOptions: { treeshake: { manualPureFunctions: ["tv"] } },
   },
-});
+}));

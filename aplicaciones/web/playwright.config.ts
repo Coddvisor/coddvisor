@@ -1,4 +1,5 @@
-// La prueba de punta a punta de la web del sistema, contra la web construida, en
+// La prueba de punta a punta de la web del sistema, contra la web construida y
+// el servidor del sistema sobre PGlite, con el Google falso (ensayo/servidor.ts), en
 // la computadora (1280 px) y en el navegador del celular (375 px). De fábrica
 // corre en el Chromium de Playwright, el motor de Chrome y de Edge (RNF-POR-01).
 // En el Chrome o el Edge de esta computadora, sin bajar nada:
@@ -33,9 +34,9 @@ export default defineConfig({
     { name: "celular", use: { viewport: { width: 375, height: 812 } } },
   ],
   webServer: {
-    command: `vite preview --host localhost --strictPort --port ${PUERTO}`,
-    url: ORIGEN,
+    command: "node pruebas-e2e/ensayo/servidor.ts",
+    url: `${ORIGEN}/api/salud`,
     reuseExistingServer: false,
-    timeout: 60_000,
+    timeout: 120_000,
   },
 });

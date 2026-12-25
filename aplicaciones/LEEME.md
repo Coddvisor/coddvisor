@@ -75,6 +75,19 @@ revisa `pnpm verificar`:
   persona y en qué negocio está la pestaña
   (`../herramientas/fronteras/pedir-en-la-web.grit`).
 
+Para verla y tocarla en su computadora, sin internet, sin llaves y sin ninguna
+cuenta real:
+
+```
+pnpm --filter @coddvisor/web ensayo
+```
+
+Arma la web, prende el servidor del sistema con una base que vive en la memoria
+y la abre en el navegador. Ábrala en Chrome o en Edge: Safari no guarda la
+sesión en una dirección que no es https. En vez de Google aparece una lista de
+personas inventadas (`web/pruebas-e2e/ensayo/personas.ts`). Al apagarlo no queda
+nada. Trae además una pantalla que solo existe ahí, `/ensayo/formulario`.
+
 Las herramientas de cada una y para qué sirven están en «Consultar stack»
 (`arquitectura/consultas/stack.html`). Cómo se arma una pantalla lo dice la
 skill `pantalla`, y una ruta, la skill `ruta-de-api`.
