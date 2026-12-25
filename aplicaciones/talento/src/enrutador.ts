@@ -17,13 +17,13 @@ import {
   inicio,
   portadaDelInicio,
 } from "./rutas/inicio.tsx";
-import { integrantes } from "./rutas/integrantes.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
 import { paraNegocios } from "./rutas/para-negocios.tsx";
 import { perfil } from "./rutas/perfil.tsx";
 import { postulacion, postulacionDeAntes, postulacionesDelAviso } from "./rutas/postulaciones.tsx";
 import { raiz } from "./rutas/raiz.tsx";
+import { integrantes } from "./rutas/su-equipo.tsx";
 import { ficha, fichaDeAntes } from "./rutas/trabajos.tsx";
 import { miPostulacion } from "./rutas/una-postulacion.tsx";
 
