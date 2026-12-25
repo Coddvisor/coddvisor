@@ -478,7 +478,9 @@ test("RF-TAL-51: lo que no está a la vista no ofrece su enlace", async ({ page 
 });
 
 for (const ancho of [360, 1280])
-  test(`EX-08, EX-18: Mis avisos con sus filtros cabe y se lee a ${ancho} px`, async ({ page }) => {
+  test(`RF-TAL-51, EX-08, EX-18: Mis avisos con sus filtros cabe y se lee a ${ancho} px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: ancho, height: 800 });
     await simular(page, PUBLICA_Y_REVISA, porGrupos);
     await page.goto("/avisos?grupo=todos");
