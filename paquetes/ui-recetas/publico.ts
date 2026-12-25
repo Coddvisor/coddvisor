@@ -67,6 +67,8 @@ export {
   tarjeta,
   tarjetaConExtras,
   tarjetaDeCifra,
+  rejilla,
+  listaDePasos,
   titulo,
   vacio,
 } from "./recetas.ts";

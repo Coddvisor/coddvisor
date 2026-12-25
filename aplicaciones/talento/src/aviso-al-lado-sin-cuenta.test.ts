@@ -1,5 +1,6 @@
-// El aviso elegido al lado, con la cuenta en camino (EX-20, RF-TAL-10): no ofrece postular ni reportar hasta
-// saber quién mira.
+// La página de un aviso, con la cuenta en camino (EX-20, RF-TAL-10): no ofrece postular ni reportar hasta
+// saber quién mira. Nació con el aviso al lado de la lista (R12); desde R36 es la página del aviso, a la que
+// también lleva una dirección con `?aviso=` (aviso-al-lado.e2e.ts).
 import { texto } from "@coddvisor/textos";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { createElement } from "react";
@@ -25,7 +26,7 @@ const FICHA = {
   opciones: [],
 };
 
-it("EX-20, RF-TAL-10: con la cuenta en camino, el aviso al lado no ofrece postular ni reportar; al llegar, sí", async () => {
+it("EX-20, RF-TAL-10: con la cuenta en camino, la página del aviso no ofrece postular ni reportar; al llegar, sí", async () => {
   let responder = () => {};
   const suelta = new Promise<void>((listo) => {
     responder = listo;
@@ -44,14 +45,16 @@ it("EX-20, RF-TAL-10: con la cuenta en camino, el aviso al lado no ofrece postul
   });
   const r = createRouter({
     routeTree: base.routeTree,
-    history: createMemoryHistory({ initialEntries: ["/?aviso=x1"] }),
+    history: createMemoryHistory({ initialEntries: ["/aviso/ayudante-x"] }),
   });
-  await r.load();
+  const cargando = r.load();
+  await new Promise((listo) => setTimeout(listo, 50));
   const dibujar = () => renderToString(createElement(RouterProvider, { router: r as never }));
   const antes = dibujar();
   expect(antes).not.toContain(texto("talento.postular.boton"));
   expect(antes).not.toContain(texto("talento.reportes.boton"));
   responder();
+  await cargando;
   await vi.waitFor(() => expect(dibujar()).toContain(texto("talento.postular.boton")));
   expect(dibujar()).toContain(texto("talento.reportes.boton"));
 });

@@ -1,6 +1,6 @@
 // Un aviso abierto (RF-TAL-07, RF-TAL-08, RF-TAL-17): lo que dice el aviso, con el nombre del negocio
 // (nunca el de una persona con RUC 10) y la insignia; postular, que se abre en el mismo aviso; y reportar,
-// sin cuenta. Lo usan la página de un aviso (rutas/trabajos.tsx) y, compacto, Avisos (rutas/inicio.tsx).
+// sin cuenta. Lo usa la página de un aviso (rutas/trabajos.tsx).
 //
 // Postular: sin cuenta, a entrar; con el perfil incompleto, al perfil; si no, se elige la opción, se acepta
 // el consentimiento vigente y se envía. De entrar y del perfil se vuelve aquí a seguir ese mismo paso
@@ -33,7 +33,6 @@ import {
   Pastilla,
   Pila,
   Tarjeta,
-  Titulo,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
@@ -68,31 +67,18 @@ const conValor = <T extends { valor: string }>(datos: T[]) => datos.filter((d) =
 /**
  * El aviso entero, como lo ve quien busca trabajo (EX-08, EX-10): arriba el puesto y lo que paga, grande;
  * el negocio con su insignia; un bloque con su ícono por cada cosa que el aviso trae; reportar; y al pie,
- * fija, la barra con «Quiero postular». Compacto es el que va al lado de la lista: su título es de segundo
- * nivel, porque la página ya tiene el suyo, y en vez de volver lleva a la página del aviso.
+ * fija, la barra con «Quiero postular».
  */
-export function AvisoAbierto({
-  ficha: a,
-  cat,
-  compacto = false,
-}: {
-  ficha: FichaPublica;
-  cat: Catalogos;
-  compacto?: boolean;
-}) {
+export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
   const cuenta = useCuentaQueMira();
   const primera = a.opciones[0];
   const sueldo = primera ? cifraDelSueldo(primera) : null;
   return (
     <Pila>
-      {compacto ? (
-        <Titulo nivel={2}>{a.puesto}</Titulo>
-      ) : (
-        <Encabezado
-          titulo={a.puesto}
-          volver={{ texto: texto("talento.publico.volver"), href: "/" }}
-        />
-      )}
+      <Encabezado
+        titulo={a.puesto}
+        volver={{ texto: texto("talento.publico.volver"), href: "/" }}
+      />
       {sueldo ? <Cifra {...sueldo} /> : null}
       <Pila espacio="chico">
         <Parrafo>{a.nombrePublico ?? texto("talento.publico.negocio_persona")}</Parrafo>
@@ -106,11 +92,6 @@ export function AvisoAbierto({
         ) : null}
         <Parrafo tono="suave">{frase(PUBLICADO, a.publicadoEn)}</Parrafo>
       </Pila>
-      {compacto ? (
-        <EnlaceALaPagina to="/aviso/$direccion" params={{ direccion: a.direccion }}>
-          {texto("talento.publico.ver")}
-        </EnlaceALaPagina>
-      ) : null}
       <Tarjeta titulo={texto("talento.publico.tareas")} icono={<IconoMaletin />}>
         <Parrafo>{a.tareas}</Parrafo>
         <ListaDeDatos
@@ -137,7 +118,7 @@ export function AvisoAbierto({
         ruta={`/api/talento/publico/avisos/${a.id}/reportes`}
         cat={cat}
       />
-      <Postular key={cuenta} cuenta={cuenta} ficha={a} cat={cat} compacto={compacto} />
+      <Postular key={cuenta} cuenta={cuenta} ficha={a} cat={cat} />
     </Pila>
   );
 }
@@ -223,12 +204,10 @@ async function yaPostulo(aviso: string): Promise<boolean> {
 function Postular({
   ficha: a,
   cat,
-  compacto,
   cuenta,
 }: {
   ficha: FichaPublica;
   cat: Catalogos;
-  compacto: boolean;
   /** Con qué cuenta se abrió (al-volver.ts, huellaDe). */
   cuenta: string;
 }) {
@@ -270,7 +249,7 @@ function Postular({
   // Al volver de entrar o del perfil, sigue el mismo paso que el botón, una sola vez. Es de cuando se abre la
   // ficha: lo que `abrir` use de después no la vuelve a correr.
   useEffect(() => {
-    if (!compacto && tocaSeguir(a.id)) void abrir(true);
+    if (tocaSeguir(a.id)) void abrir(true);
   }, []);
 
   // Al cerrar, el foco vuelve a «Quiero postular», que vuelve a estar.
@@ -362,11 +341,7 @@ function Postular({
     <>
       {abierta ? null : (
         // Lo que salió mal, o que ya postuló, va en la barra, que siempre está a la vista (EX-04).
-        <BarraDeAccion
-          dentro={compacto ? "panel" : "pagina"}
-          mensaje={aviso}
-          nota={texto("talento.postular.gratis")}
-        >
+        <BarraDeAccion mensaje={aviso} nota={texto("talento.postular.gratis")}>
           <Boton
             ref={quiero}
             intent="principal"

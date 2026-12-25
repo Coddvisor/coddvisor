@@ -740,7 +740,8 @@ export const tarjetaDeCifra = tv({
     resto: "m-0 pt-2 border-t border-border text-small font-medium text-foreground",
     // Al pie, aunque la tarjeta de al lado sea más alta.
     pie: "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-auto pt-3 border-t border-border text-small text-muted-foreground",
-    accion: "inline-flex items-center gap-1 ms-auto text-body font-medium text-link [&>svg]:size-icon-sm",
+    accion:
+      "inline-flex items-center gap-1 ms-auto text-body font-medium text-link [&>svg]:size-icon-sm",
   },
   variants: {
     // Una muestra no se toca: no responde al puntero.
@@ -1522,4 +1523,30 @@ export const tabla = tv({
     },
   },
   defaultVariants: { accion: false },
+});
+
+/**
+ * Tarjetas en dos columnas desde la computadora y en una en el teléfono (EX-08, R36). Cada una llena el
+ * alto de su fila: sus pies quedan a la misma altura.
+ */
+export const rejilla = tv({
+  slots: {
+    raiz: "grid grid-cols-1 gap-3 m-0 p-0 list-none desktop:grid-cols-2 desktop:gap-4",
+    elemento: "grid min-w-0",
+  },
+});
+
+/** Los pasos para hacer algo, numerados: cada uno con su nombre y una frase (R36, la portada del inicio). */
+export const listaDePasos = tv({
+  slots: {
+    raiz: "flex flex-col gap-4 m-0 p-0 list-none",
+    paso: "flex gap-3",
+    numero: [
+      "flex shrink-0 items-center justify-center size-8 rounded-pill border border-border-strong",
+      "text-small font-bold tabular-nums",
+    ],
+    cuerpo: "flex flex-col min-w-0",
+    nombre: "m-0 font-medium wrap-anywhere",
+    texto: "m-0 text-small text-subtle-foreground wrap-anywhere",
+  },
 });

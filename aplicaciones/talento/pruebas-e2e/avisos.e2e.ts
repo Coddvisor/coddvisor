@@ -153,33 +153,27 @@ test("RF-TAL-07: la tarjeta de la lista no dice el negocio; el aviso sí, con su
   await expect(insignia.locator("xpath=..").locator("svg[data-icono]")).toHaveCount(1);
 });
 
-test("RF-TAL-07, EX-08: desde 980 px la lista y el aviso van lado a lado, sin ninguno elegido de entrada", async ({
+test("RF-TAL-07, EX-08: en la computadora las tarjetas van en dos columnas, y cada una abre la página de su aviso", async ({
   page,
 }) => {
   await page.setViewportSize(COMPUTADORA);
   await page.goto("/");
-  const elegido = page.getByRole("complementary", { name: texto("talento.publico.elegido") });
-  await expect(elegido).toBeVisible();
-  await expect(elegido).toContainText(texto("talento.publico.sin_elegir"));
-  await expect(elegido.getByRole("heading", { name: "Cajera" })).toHaveCount(0);
-
-  await tarjetaDe(page, "Cajera").getByRole("link", { name: "Cajera" }).click();
-  await expect(page).toHaveURL(new RegExp(`/\\?aviso=${CORTO}$`));
-  await expect(elegido.getByRole("heading", { level: 2, name: "Cajera" })).toBeVisible();
-  // La lista sigue a la izquierda, y el aviso a su lado.
-  const lista = await tarjetaDe(page, "Cajera").boundingBox();
-  const aviso = await elegido.boundingBox();
-  expect(aviso?.x ?? 0).toBeGreaterThanOrEqual((lista?.x ?? 0) + (lista?.width ?? 0));
-  // Una sola página con su título: el aviso elegido no lleva otro h1.
+  const lista = page.getByRole("list", { name: texto("talento.publico.titulo") });
+  await expect(lista).toBeVisible();
+  const izquierdas = await lista
+    .locator("article")
+    .evaluateAll((t) => new Set(t.map((e) => Math.round(e.getBoundingClientRect().x))).size);
+  expect(izquierdas).toBe(2);
+  // Una sola página con su título.
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await revisar(page, "Avisos con un aviso elegido");
+  await revisar(page, "Avisos en la computadora");
 
-  // En el teléfono no hay lado: tocar un aviso lleva a su página.
-  await page.setViewportSize(TELEFONO);
-  await page.goto("/");
-  await expect(elegido).toBeHidden();
-  await tarjetaDe(page, "Cajera").getByRole("link", { name: "Cajera" }).click();
-  await expect(page).toHaveURL(new RegExp(`/aviso/${CORTO}$`));
+  for (const tamano of [COMPUTADORA, TELEFONO]) {
+    await page.setViewportSize(tamano);
+    await page.goto("/");
+    await tarjetaDe(page, "Cajera").getByRole("link", { name: "Cajera" }).click();
+    await expect(page).toHaveURL(new RegExp(`/aviso/${CORTO}$`));
+  }
 });
 
 test("RF-TAL-07, EX-18: el puesto de 120 caracteres con 20 opciones no se sale de su caja; la tarjeta muestra tres y «y N más»", async ({
@@ -199,12 +193,8 @@ test("RF-TAL-07, EX-18: el puesto de 120 caracteres con 20 opciones no se sale d
     await nadaSeSale(page, `el aviso, a ${tamano.width}`);
   }
   await page.goto(`/?aviso=${AL_LIMITE}`);
-  await expect(
-    page
-      .getByRole("complementary", { name: texto("talento.publico.elegido") })
-      .getByRole("heading", { level: 2, name: PUESTO_LARGO }),
-  ).toBeVisible();
-  await nadaSeSale(page, "el aviso elegido, a 1280");
+  await expect(page.getByRole("heading", { level: 1, name: PUESTO_LARGO })).toBeVisible();
+  await nadaSeSale(page, "el aviso de una dirección con `?aviso=`, a 1280");
 });
 
 test("RF-TAL-07, EX-08, EX-10: un aviso trae «Volver a los avisos», el pago grande, un bloque con ícono por cada cosa y el pie con «Quiero postular»", async ({

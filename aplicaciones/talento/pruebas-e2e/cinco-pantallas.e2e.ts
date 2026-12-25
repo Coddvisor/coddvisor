@@ -396,7 +396,6 @@ test.describe("El Inicio", () => {
       `la tarjeta no dice «${texto("talento.avisos.abrir")}»`,
     );
 
-    test.fail(true, "Hasta T14 (R36): el Inicio sigue con el armado de antes.");
     expect(faltas).toEqual([]);
   });
 
@@ -413,7 +412,6 @@ test.describe("El Inicio", () => {
     pide((await cajasDe(aSuCuenta)).length === 1, "la portada no tiene «Ir a su cuenta»");
     expect((await medir(page)).ambar.length, "un ámbar como mucho").toBeLessThanOrEqual(1);
 
-    test.fail(true, "Hasta T14 (R36): el Inicio sigue con el armado de antes.");
     expect(faltas).toEqual([]);
   });
 });

@@ -112,7 +112,8 @@ for (const [donde, tamano] of [
       // Ninguno respondió, y el encabezado entero ya está.
       await expect(titular(page)).toHaveText(texto("talento.inicio.titulo"));
       await expect(titular(page)).toBeInViewport();
-      await expect(page.getByText(texto("talento.inicio.antetitulo"))).toBeVisible();
+      // Desde R36 la portada no lleva antetítulo: lo demás que dice es su botón (y, en la computadora, los pasos).
+      await expect(page.getByRole("link", { name: texto("talento.inicio.entrar") })).toBeVisible();
       await expect(page.getByText(texto("talento.inicio.bajada"))).toBeVisible();
       await expect(page.getByText(texto("talento.cargando"))).toBeVisible();
       await vigilar(page);
