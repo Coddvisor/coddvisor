@@ -210,6 +210,26 @@ test("RF-NEG-01: apenas sale, lo suyo deja de verse aunque la entrada tarde en c
   await expect(botonDeGoogle(page)).toBeVisible();
 });
 
+test("RF-NEG-01: al irse, la página se tapa antes de que el navegador la guarde para «atrás»", async ({
+  page,
+}) => {
+  await entrarComo(page, "rosa");
+  await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
+  // Lo que queda en la página cuando termina «pagehide» es lo que el navegador guarda.
+  const guardado = await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    return `${document.title} ${document.body.textContent}`;
+  });
+  expect(guardado).toContain("Un momento… | Coddvisor");
+  expect(guardado).not.toContain(rosa.nombre);
+  expect(guardado).not.toContain(rosa.negocios[0].nombre);
+  // Y si vuelve de esa memoria, se carga otra vez.
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(rosa.negocios[0].nombre);
+});
+
 test("RF-NEG-01: quien ya tiene su sesión abierta no ve la entrada: va a su negocio", async ({
   page,
 }) => {

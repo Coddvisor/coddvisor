@@ -1,5 +1,8 @@
 // «Atrás» después de salir (RF-NEG-01), con la memoria del navegador prendida: Chrome guarda la página como
 // estaba y la muestra tal cual. Playwright la apaga de fábrica, por eso esto va en su archivo.
+//
+// El Chromium sin ventana que trae Playwright no tiene esa memoria: esto corre en el Chrome o el Edge de la
+// computadora (WEB_E2E_NAVEGADOR). En GitHub cuida lo mismo «al irse, la página se tapa», de entrar.e2e.ts.
 import { expect, test } from "@playwright/test";
 import { entrarComo } from "./ayudas.ts";
 import { PERSONAS } from "./ensayo/personas.ts";
@@ -8,6 +11,11 @@ test.use({
   launchOptions: { ignoreDefaultArgs: ["--disable-back-forward-cache"] },
   trace: "off",
 });
+
+test.skip(
+  !process.env.WEB_E2E_NAVEGADOR,
+  "El Chromium de Playwright no guarda páginas: corra con WEB_E2E_NAVEGADOR=chrome",
+);
 
 test("RF-NEG-01: al volver con «atrás» a una página guardada, nada de la persona se ve, ni con la red lenta", async ({
   page,
