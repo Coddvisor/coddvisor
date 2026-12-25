@@ -50,25 +50,25 @@ T15) y S5 (T16 a T18). S1 y S2 pueden ir a la vez.
   Necesita: T10. Cumple: EX-08.
   Hecho cuando: la vista cambia al escribir, dice «Negocio de una persona con
   RUC» con un RUC que no empieza en 20, y el RUC repetido sigue frenado. (hecha por FA, 2026-12-23)
-- [ ] T13 `TarjetaDeCifra` con una cifra por opción y su pie. Necesita: T7.
+- [x] T13 `TarjetaDeCifra` con una cifra por opción y su pie. Necesita: T7.
   Cumple: EX-08.
-  Hecho cuando: `tarjeta-de-aviso.test.tsx` pasa con 1 y con 20 opciones.
-- [ ] T14 Inicio: la portada alta y las tarjetas en dos columnas, y
+  Hecho cuando: `tarjeta-de-aviso.test.tsx` pasa con 1 y con 20 opciones. (hecha por FA, 2026-12-25)
+- [x] T14 Inicio: la portada alta y las tarjetas en dos columnas, y
   `aviso-al-lado.e2e.ts` reescrita de página a página. Necesita: T10, T13.
   Cumple: EX-08, EX-10.
   Hecho cuando: hay dos columnas a 1440 y una a 375, y la prueba reescrita
-  conserva sus 11 casos.
-- [ ] T15 Ficha del trabajo, con el panel de pago y «Postular» fijo en el
+  conserva sus 11 casos. (hecha por FA, 2026-12-25)
+- [x] T15 Ficha del trabajo, con el panel de pago y «Postular» fijo en el
   teléfono. Necesita: T7, T10. Cumple: EX-08, EX-10.
   Hecho cuando: `postular.e2e.ts` y `reportar.e2e.ts` pasan con el mismo
-  número de comprobaciones.
-- [ ] T16 `Tabla` que pasa a filas según su caja, y el estado sin fondo.
+  número de comprobaciones. (hecha por FA, 2026-12-25)
+- [x] T16 `Tabla` que pasa a filas según su caja, y el estado sin fondo.
   Cumple: EX-08, EX-18.
   Hecho cuando: `tabla.e2e.ts` la ve como tabla en una caja de 960 px y como
-  filas en una de 420 px.
-- [ ] T17 Quienes postulan. Necesita: T10, T16. Cumple: EX-08, EX-18.
+  filas en una de 420 px. (hecha por FA, 2026-12-25)
+- [x] T17 Quienes postulan. Necesita: T10, T16. Cumple: EX-08, EX-18.
   Hecho cuando: sale «Sin abrir», el aviso del tope va una vez, y ninguna
-  lectura se pide sin tocar «Abrir».
+  lectura se pide sin tocar «Abrir». (hecha por FA, 2026-12-25)
 - [ ] T18 El cierre: la comparación con el lienzo a 375 y a 1440, Safari, los
   revisores y `talento.md`. Necesita: T3, T11, T12, T14, T15, T17.
   Cumple: RF-TAL-19, EX-26.
