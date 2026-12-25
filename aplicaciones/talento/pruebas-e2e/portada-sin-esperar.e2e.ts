@@ -15,6 +15,8 @@ const LISTA = /\/api\/talento\/publico\/avisos(\?|$)/;
 const CATALOGOS = /\/api\/talento\/publico\/catalogos(\?|$)/;
 const TELEFONO = { width: 375, height: 812 } as const;
 const COMPUTADORA = { width: 1280, height: 800 } as const;
+// El más angosto que se prueba: aquí una línea de más en la portada aparece con cualquier letra.
+const ANGOSTO = { width: 360, height: 800 } as const;
 
 const titular = (page: Page) => page.getByRole("heading", { level: 1 });
 const menuALaVista = (page: Page) => page.locator("nav:visible");
@@ -112,7 +114,8 @@ for (const [donde, tamano] of [
       // Ninguno respondió, y el encabezado entero ya está.
       await expect(titular(page)).toHaveText(texto("talento.inicio.titulo"));
       await expect(titular(page)).toBeInViewport();
-      await expect(page.getByText(texto("talento.inicio.antetitulo"))).toBeVisible();
+      // Desde R36 la portada no lleva antetítulo: lo demás que dice es su botón (y, en la computadora, los pasos).
+      await expect(page.getByRole("link", { name: texto("talento.inicio.entrar") })).toBeVisible();
       await expect(page.getByText(texto("talento.inicio.bajada"))).toBeVisible();
       await expect(page.getByText(texto("talento.cargando"))).toBeVisible();
       await vigilar(page);
@@ -168,7 +171,7 @@ async function conSesion(browser: Browser, viewport: { width: number; height: nu
 test("EX-20, RF-TAL-19, EX-26: a quien entró, la cabecera no le ofrece «Entrar» mientras su cuenta llega, y nada salta", async ({
   browser,
 }) => {
-  for (const tamano of [TELEFONO, COMPUTADORA]) {
+  for (const tamano of [ANGOSTO, TELEFONO, COMPUTADORA]) {
     const { contexto, page } = await conSesion(browser, tamano);
     await conAvisos(page, 3);
     const pedidos = await abrirDemorada(page);
@@ -212,6 +215,7 @@ test("EX-20, EX-22, RF-TAL-08: tocar un aviso antes de que llegue la cuenta la e
         tareas: "Ayudar en la cocina.",
         pideExperiencia: false,
         publicadoEn: "2026-12-01T12:00:00Z",
+        venceEn: "2026-12-31T12:00:00Z",
         nombrePublico: null,
         razonSocial: null,
         rucActivoYHabido: false,
