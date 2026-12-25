@@ -1,7 +1,8 @@
 // RF-TAL-13 y 14: la persona bloquea al negocio mientras un integrante le
 // propone una entrevista. Las dos puertas traban la postulación con «for
 // update»: si la propuesta pasa primero, bloquear la cancela; si bloquear
-// pasa primero, la propuesta ve el bloqueo y responde CV080. Nunca queda una
+// pasa primero, la propuesta ve el bloqueo y responde CV064, como si
+// la persona se hubiera retirado. Nunca queda una
 // entrevista vigente después del bloqueo. La prueba traba antes la
 // postulación y la suelta cuando las dos esperan. Corre sobre la imagen de Supabase.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
@@ -44,9 +45,9 @@ describe("RF-TAL-13: bloquear y proponer a la vez", () => {
     const [bloqueo, propuesta] = await ambas;
 
     expect(bloqueo.status, await bloqueo.clone().text()).toBe(200);
-    expect([201, 409]).toContain(propuesta.status);
-    if (propuesta.status === 409)
-      expect((await problema(propuesta)).clave).toBe("talento.errores.no_recibe_del_negocio");
+    expect([201, 404]).toContain(propuesta.status);
+    if (propuesta.status === 404)
+      expect((await problema(propuesta)).clave).toBe("talento.errores.postulacion_no_encontrada");
     const [f] = await t.dueno<{ n: number }>(
       "select count(*)::int as n from empleo.entrevista where postulacion_id = $1 and situacion in ('propuesta', 'aceptada')",
       [id],

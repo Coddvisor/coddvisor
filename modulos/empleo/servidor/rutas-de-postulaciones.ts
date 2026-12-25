@@ -288,7 +288,7 @@ const rutaResponder = createRoute({
     200: json(Respondida, "La postulación respondida"),
     400: problema("Datos inválidos"),
     403: problema("Sin permiso de revisar en ese local"),
-    404: problema("No es de un aviso del negocio"),
+    404: problema("No es de un aviso del negocio, o ya no está a la vista"),
     409: problema(
       "Otra persona ya respondió, la entrevista no es la que vio, el paso no se puede, no la leyó, el equipo retiró el aviso, o el op_id se usó con otros datos",
     ),
@@ -422,9 +422,9 @@ const rutaProponer = createRoute({
     201: json(EntrevistaPropuesta, "La entrevista propuesta (la misma si el op_id se repite)"),
     400: problema("Datos inválidos"),
     403: problema("Sin permiso de revisar en ese local"),
-    404: problema("No es de un aviso publicado del negocio"),
+    404: problema("No es de un aviso publicado del negocio, o ya no está a la vista"),
     409: problema(
-      "No está en Me interesa, ya tiene una entrevista vigente, la persona bloqueó al negocio, el equipo retiró el aviso, o el op_id se usó con otros datos",
+      "No está en Me interesa, ya tiene una entrevista vigente, el equipo retiró el aviso, o el op_id se usó con otros datos",
     ),
     422: problema(
       "El día ya pasó o queda fuera del plazo (detalle: los días del plazo), o la primera entrevista en el local no se puede: el negocio es persona natural o la dirección del local no está verificada",
@@ -443,7 +443,7 @@ const rutaCancelarDelNegocio = createRoute({
     ),
     400: problema("Datos inválidos"),
     403: problema("Sin permiso de revisar en ese local"),
-    404: problema("No es de una postulación del negocio"),
+    404: problema("No es de una postulación del negocio, o ya no está a la vista"),
     409: problema(
       "La entrevista cambió o ya no está vigente, el equipo retiró el aviso, o el op_id se usó con otra entrevista",
     ),
@@ -461,7 +461,7 @@ const rutaContacto = createRoute({
     200: json(Contacto, "El celular de la persona, con la entrevista aceptada; no gasta lecturas"),
     400: problema("Datos inválidos"),
     403: problema("Sin permiso de revisar en ese local"),
-    404: problema("No es de un aviso del negocio"),
+    404: problema("No es de un aviso del negocio, o ya no está a la vista"),
     409: problema(
       "Sin una entrevista aceptada, con el aviso pausado o cerrado, pasadas las horas de la política después de su hora, el equipo retiró el aviso, o el op_id se usó con otra postulación",
     ),
@@ -490,7 +490,7 @@ const rutaEscribirDelNegocio = createRoute({
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("No es de un aviso del negocio, o ya no está a la vista"),
     409: problema(
-      "La postulación no está en Me interesa, la persona bloqueó al negocio, el equipo retiró el aviso, o el op_id se usó con otros datos",
+      "La postulación no está en Me interesa, el equipo retiró el aviso, o el op_id se usó con otros datos",
     ),
     422: problema("El negocio ya escribió los mensajes del día (detalle: el tope)"),
     503: problema("La conversación no está disponible"),

@@ -461,6 +461,22 @@ describe("RF-TAL-16: la lista de olvidados dice qué se olvidó y solo se anexa"
     assert.deepStrictEqual(r.rows, [{ tipo: "cuenta", estado: "activo" }]);
   });
 
+  it("RF-TAL-16, RF-TAL-55: la misma orden vacía sus códigos para entrar y la anota como «cuenta»", async () => {
+    const { cuenta } = await personaConTodo();
+    const codigo = crypto.randomUUID();
+    await db.query(
+      "select identidad.pedir_codigo(gen_random_uuid(), $1, 'entrar', (select correo from control.cuenta where id = $2), $3, $4, null)",
+      [codigo, cuenta, "a".repeat(64), "b".repeat(64)],
+    );
+    await olvidar(cuenta);
+    const r = await db.query(
+      `select o.tipo, c.huella_del_correo as huella, c.estado
+         from control.olvido o, control.codigo_de_entrada c where o.resumen = $1 and c.id = $2`,
+      [resumen(cuenta), codigo],
+    );
+    assert.deepStrictEqual(r.rows, [{ tipo: "cuenta", huella: null, estado: "eliminado" }]);
+  });
+
   it("RF-TAL-16: una fila sin tipo, con otro tipo o que no está activa se rechaza", async () => {
     for (const tipo of ["cuenta", "local"])
       assert.isNull(await intentar(ANOTAR, fila(tipo)), `la lista rechazó «${tipo}»`);

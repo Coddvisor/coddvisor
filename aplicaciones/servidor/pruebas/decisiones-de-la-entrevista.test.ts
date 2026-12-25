@@ -148,7 +148,7 @@ describe("RF-TAL-13: silenciar y bloquear, por las rutas", () => {
     expect((await pedir(c, "silenciar", { silenciada: true })).status).toBe(400);
   });
 
-  it("RF-TAL-13: bloqueado, el negocio recibe CV080 al escribir y al proponer, y la entrevista vigente queda cancelada", async () => {
+  it("RF-TAL-13: bloqueado, el negocio recibe al escribir y al proponer lo mismo que si no existiera, y la entrevista vigente queda cancelada", async () => {
     const c = await postulacionCon(e);
     const entrevista = await aceptada(c.g, c.p, c.id);
     const opId = crypto.randomUUID();
@@ -160,14 +160,14 @@ describe("RF-TAL-13: silenciar y bloquear, por las rutas", () => {
     const vista = await miPostulacion(c);
     expect(vista.negocioBloqueado).toBe(true);
     expect((await miEntrevista(c.p, c.id))?.canceladaPor).toBe("persona");
-    expect((await contacto(c.g, c.id)).status).toBe(409);
+    expect((await contacto(c.g, c.id)).status).toBe(404);
 
     const escribe = await escribir(c.g, "negocio", c.id, "¿Sigue ahí?");
-    expect(escribe.status).toBe(409);
-    expect((await problema(escribe)).clave).toBe("talento.errores.no_recibe_del_negocio");
+    expect(escribe.status).toBe(404);
+    expect((await problema(escribe)).clave).toBe("talento.errores.postulacion_no_encontrada");
     const propone = await proponer(c.g, c.id);
-    expect(propone.status).toBe(409);
-    expect((await problema(propone)).clave).toBe("talento.errores.no_recibe_del_negocio");
+    expect(propone.status).toBe(404);
+    expect((await problema(propone)).clave).toBe("talento.errores.postulacion_no_encontrada");
 
     // Desde R28 el negocio tampoco la sigue: responde igual que con una que no existe, y nunca dice bloqueo.
     const suya = await seguimiento(c.g, c.id);

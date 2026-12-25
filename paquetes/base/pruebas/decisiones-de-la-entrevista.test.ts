@@ -470,7 +470,7 @@ describe("RF-TAL-13: mensajes sin tope visible, silenciar y bloquear (decisión 
     assert.deepStrictEqual(r, ["CV043", "CV043"]);
   });
 
-  it("RF-TAL-13: bloqueado, el negocio no le escribe ni le propone (CV080), y su entrevista vigente se cancela por ella", async () => {
+  it("RF-TAL-13: bloqueado, el negocio no le escribe ni le propone (CV064, como si se hubiera retirado), y su entrevista vigente se cancela por ella", async () => {
     const c = await postulacionCon(db, t);
     const e = await enNegocio(db, c.g, () => proponer(db, c.id));
     await enPersona(db, c.cuenta, () => aceptar(db, e));
@@ -494,9 +494,9 @@ describe("RF-TAL-13: mensajes sin tope visible, silenciar y bloquear (decisión 
 
     const x = await entrevista(db, e);
     assert.deepStrictEqual([x.situacion, x.lado_que_cancelo], ["cancelada", "persona"]);
-    assert.strictEqual(await contacto(c), "CV079", "el celular se oculta");
-    assert.strictEqual(await escribeNegocio(c), "CV080");
-    assert.strictEqual(await intentarProponer(c), "CV080");
+    assert.strictEqual(await contacto(c), "CV064", "el celular se oculta");
+    assert.strictEqual(await escribeNegocio(c), "CV064");
+    assert.strictEqual(await intentarProponer(c), "CV064");
     // Cancelada por la persona: no cuenta para la cola del negocio.
     assert.deepStrictEqual(await casosDeCancelaciones(c.g.negocio), []);
     assert.isTrue((await miPostulacion(c)).negocioBloqueado);
@@ -514,7 +514,7 @@ describe("RF-TAL-13: mensajes sin tope visible, silenciar y bloquear (decisión 
     await enPersona(db, c.cuenta, () =>
       db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), c.id]),
     );
-    assert.strictEqual(await escribeNegocio(c), "CV080");
+    assert.strictEqual(await escribeNegocio(c), "CV064");
     assert.isNull(await escribeNegocio({ ...otroNegocio, cuenta: c.cuenta, id }));
   });
 });
@@ -568,7 +568,7 @@ describe("RF-TAL-16: olvidar vacía el rastro del celular, los silencios y los b
 });
 
 describe("RF-TAL-13: el bloqueo no se delata fuera de Me interesa (revisión de base)", () => {
-  it("RF-TAL-13: en otra postulación de la misma persona que no está en Me interesa, el negocio recibe CV074, no CV080", async () => {
+  it("RF-TAL-13: en otra postulación de la misma persona que no está en Me interesa, el negocio recibe lo mismo (CV064)", async () => {
     const c = await postulacionCon(db, t);
     const otroAviso = await avisoVisible(db, c.g, t);
     const id = await postularComo(db, c.cuenta, otroAviso);
@@ -577,9 +577,9 @@ describe("RF-TAL-13: el bloqueo no se delata fuera de Me interesa (revisión de 
       db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), c.id]),
     );
     const otra = { ...c, aviso: otroAviso, id };
-    assert.strictEqual(await escribeNegocio(otra), "CV074");
-    assert.strictEqual(await intentarProponer(otra), "CV074");
-    assert.strictEqual(await escribeNegocio(c), "CV080");
+    assert.strictEqual(await escribeNegocio(otra), "CV064");
+    assert.strictEqual(await intentarProponer(otra), "CV064");
+    assert.strictEqual(await escribeNegocio(c), "CV064");
   });
 });
 

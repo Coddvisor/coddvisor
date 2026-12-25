@@ -7,7 +7,7 @@
 -- después de restaurar una copia. Las puertas pasan a llamarlos: hay una sola
 -- forma de cerrar y una sola de cancelar.
 --
--- reemplaza: empleo.cerrar_aviso(uuid, uuid, text, text), de 20270110090000 (R8).
+-- reemplaza: empleo.cerrar_aviso(uuid, uuid, text, text), de 20270120090000.
 -- Lo que hace después de decidir que cierra pasa a empleo.cerrar_aviso_trabado,
 -- letra por letra. Lo que revisa antes es igual.
 -- reemplaza: empleo.cancelar_entrevista_por_el_negocio(uuid, empleo.postulacion, empleo.entrevista, uuid, text), de 20270105150000 (R8).
@@ -71,10 +71,12 @@ begin
     update empleo.aviso_publicado set corregir_hasta = null where id = p_aviso.id;
   end if;
 
-  -- Terminar lo ya terminado no cambió nada. Mira las postulaciones que pasaron
-  -- (v_ids) y no avisadas, que no cuenta a quien bloqueó al negocio.
+  -- Terminar lo ya terminado no cambió nada. Mira avisadas, que no cuenta a quien
+  -- bloqueó al negocio: con las que pasaron (v_ids), un aviso cerrado antes de R8
+  -- diría que alguien más esperaba, y solo de quien lo bloqueó (RF-TAL-13). A esa
+  -- persona el cierre le llega igual.
   return pg_catalog.jsonb_build_object('situacion', 'cerrado', 'avisadas', v_avisadas,
-    'yaEstaba', p_aviso.situacion = 'cerrado' and pg_catalog.cardinality(v_ids) = 0
+    'yaEstaba', p_aviso.situacion = 'cerrado' and v_avisadas = 0
                 and not coalesce(p_publico.corregir_hasta > v_ahora, false));
 end
 $function$;

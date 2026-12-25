@@ -27,6 +27,7 @@ import {
   responder,
   resumen,
   retirarAviso,
+  retirarse,
   sembrarTalento,
 } from "./talento.ts";
 
@@ -687,6 +688,31 @@ describe("RF-TAL-16: las citas en el local se cancelan y las de llamada siguen",
       ),
       "CV197",
     );
+  });
+
+  it("RF-TAL-13, RF-TAL-16: en un local olvidado, proponer responde de quien bloqueó lo mismo que de quien se retiró", async () => {
+    const g = await negocioQueSeVa();
+    const aviso = await avisoVisible(db, g, t);
+    const sigue = await enMeInteresa(g, aviso);
+    const seRetiro = await enMeInteresa(g, aviso);
+    const bloqueo = await enMeInteresa(g, aviso);
+    await olvidarLocales(g);
+    await retirarse(db, seRetiro.cuenta, seRetiro.id);
+    await bloquear(db, bloqueo.cuenta, bloqueo.id);
+    const proponerle = (postulacion: string, modalidad: string) =>
+      enNegocio(db, g, () =>
+        codigoDeError(
+          db,
+          "select empleo.proponer_entrevista(gen_random_uuid(), $1, $2::date, '11:00', $3)",
+          [postulacion, enDias(2), modalidad],
+        ),
+      );
+    // De quien sigue, lo que falta es el local; de quien se fue, no se dice nada más.
+    assert.strictEqual(await proponerle(sigue.id, "en_local"), "CV197");
+    for (const modalidad of ["en_local", "por_llamada"]) {
+      assert.strictEqual(await proponerle(seRetiro.id, modalidad), "CV064", modalidad);
+      assert.strictEqual(await proponerle(bloqueo.id, modalidad), "CV064", modalidad);
+    }
   });
 
   it("RF-TAL-16: la huella de la dirección verificada queda vacía, con su fecha, y no se verifica otra vez", async () => {

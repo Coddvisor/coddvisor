@@ -3,7 +3,7 @@
 --
 -- Lo que ya existe y no debe actuar sobre un local olvidado, ni cruzarse con él.
 --
--- reemplaza: empleo.proponer_entrevista(uuid, uuid, date, time, text), de 20270110100000 (R8).
+-- reemplaza: empleo.proponer_entrevista(uuid, uuid, date, time, text), de 20270120090000.
 -- Suma el candado del negocio y el rechazo de una cita en un local olvidado.
 -- reemplaza: empleo.aceptar_entrevista(uuid, uuid, integer), de 20270110100000 (R8).
 -- Suma lo mismo.
@@ -109,10 +109,6 @@ begin
   if v_vigente.id is not null then
     raise exception 'La postulación ya tiene una entrevista vigente' using errcode = 'CV075';
   end if;
-  -- Después de CV074 y CV075, para que una postulación fuera de Me interesa no delate el bloqueo.
-  if empleo.negocio_bloqueado(v_postulacion.cuenta_id, v_tenant) then
-    raise exception 'La persona no recibe propuestas de este negocio' using errcode = 'CV080';
-  end if;
   -- En un local olvidado no se cita a nadie, sea o no la primera; por llamada, sí.
   if p_modalidad = 'en_local'
      and exists (select 1 from nucleo.establecimiento l
@@ -150,7 +146,7 @@ begin
   return v_id;
 end
 $function$;
-comment on function empleo.proponer_entrevista(uuid, uuid, date, time, text) is 'El negocio abierto propone una entrevista en_local (el local del aviso) o por_llamada (22023 si es otra), el día y la hora dados en el huso del local. Pide el permiso de revisar en el local (CV044), una postulación a un aviso suyo a la vista (CV064) cuyo proceso sigue, aunque el aviso esté cerrado o vencido (empleo.el_proceso_sigue; si no, CV043), en Me interesa (CV074), sin otra entrevista vigente (CV075; una aceptada cuya hora ya pasó queda realizada y no cuenta), de una persona que no bloqueó al negocio (CV080). En un local olvidado no se propone (CV197); por llamada, sí. La primera entrevista (todavía no hubo una realizada) es en el local solo si el negocio es persona jurídica según la última consulta de su RUC (CV170) y el equipo verificó la dirección de ese local tal como está hoy (CV171). El momento no puede haber pasado ni quedar más allá de los días de talento.dias_maximos_para_entrevista (CV077, con los días en el detalle; sin política, CV070). Anota los pasos en la línea de tiempo. El mismo op_id repetido devuelve la misma entrevista; con otros datos, CV051. Guarda el local, que no cambia aunque el aviso pase a otro. Devuelve su id.';
+comment on function empleo.proponer_entrevista(uuid, uuid, date, time, text) is 'El negocio abierto propone una entrevista en_local (el local del aviso) o por_llamada (22023 si es otra), el día y la hora dados en el huso del local. Pide el permiso de revisar en el local (CV044), una postulación a un aviso suyo a la vista (CV064, también si la persona bloqueó al negocio, RF-TAL-13; CV174 si el equipo retiró el aviso, RF-TAL-17) cuyo proceso sigue, aunque el aviso esté cerrado o vencido (empleo.el_proceso_sigue; si no, CV043), en Me interesa (CV074), sin otra entrevista vigente (CV075; una aceptada cuya hora ya pasó queda realizada y no cuenta). En un local olvidado no se propone (CV197); por llamada, sí. La primera entrevista (todavía no hubo una realizada) es en el local solo si el negocio es persona jurídica según la última consulta de su RUC (CV170) y el equipo verificó la dirección de ese local tal como está hoy (CV171). El momento no puede haber pasado ni quedar más allá de los días de talento.dias_maximos_para_entrevista (CV077, con los días en el detalle; sin política, CV070). Anota los pasos en la línea de tiempo. El mismo op_id repetido devuelve la misma entrevista; con otros datos, CV051. Guarda el local, que no cambia aunque el aviso pase a otro. Devuelve su id.';
 
 create or replace function empleo.aceptar_entrevista(p_op_id uuid, p_entrevista uuid, p_version integer)
  RETURNS text
