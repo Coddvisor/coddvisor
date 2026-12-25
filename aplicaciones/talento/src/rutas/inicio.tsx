@@ -43,11 +43,13 @@ const DATOS = {
 } as const;
 
 /** Los tres pasos de un negocio, junto al título en la computadora. */
-const pasos = () =>
-  (["registre", "publique", "responda"] as const).map((p) => ({
-    nombre: texto(`talento.inicio.paso_${p}`),
-    texto: texto(`talento.inicio.paso_${p}_texto`),
-  }));
+const PASOS = [
+  { nombre: "talento.inicio.paso_registre", texto: "talento.inicio.paso_registre_texto" },
+  { nombre: "talento.inicio.paso_publique", texto: "talento.inicio.paso_publique_texto" },
+  { nombre: "talento.inicio.paso_responda", texto: "talento.inicio.paso_responda_texto" },
+] as const;
+
+const pasos = () => PASOS.map((p) => ({ nombre: texto(p.nombre), texto: texto(p.texto) }));
 
 function Inicio() {
   const quien = useDelMarco()?.quien;
