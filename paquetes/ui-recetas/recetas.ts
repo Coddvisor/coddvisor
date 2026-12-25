@@ -1319,6 +1319,9 @@ export const mensajePasajero = tv({
     region: [
       "pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center px-4",
       "max-desktop:bottom-[calc(var(--size-tabbar)+var(--space-4))]",
+      // Con la barra de la acción al pie, encima de ella: lo que pasó no tapa el botón de seguir.
+      "in-[html:has([data-barra-de-accion])]:bottom-[calc(var(--size-actionbar)+var(--space-4))]",
+      "max-desktop:in-[html:has([data-barra-de-accion])]:bottom-[calc(var(--size-tabbar)+var(--size-actionbar)+var(--space-4))]",
     ],
     mensaje: [
       "pointer-events-auto flex max-w-full items-center gap-3 min-h-control rounded-panel border border-border",

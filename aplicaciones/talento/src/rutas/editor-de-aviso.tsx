@@ -1,7 +1,8 @@
 // Publicar o cambiar un aviso (RF-TAL-03 a 06), en tres pasos, uno por vez, como la maqueta anterior
 // (R12, T87 a T90, EX-08): qué puesto busca; dónde, horario y pago; y revisar. Es un solo formulario: los
 // tres siguen puestos y se ve uno, así ir y volver no borra nada y el envío es el mismo. Al lado, «Así se
-// verá» con la misma tarjeta de la lista pública; en el teléfono, dentro del último paso. Lleva el puesto, qué hará la persona y una o más opciones con su sueldo,
+// verá» con la misma tarjeta de la lista pública y las tareas; en el teléfono, dentro del último paso. Elegir un
+// puesto de la lista del país llena su nombre, su oficio y sus tareas (RF-TAL-48). Lleva una o más opciones con su sueldo,
 // cada cuánto paga, sus horas y cuántas personas busca. «Publicar» guarda y publica; si falta un dato o un
 // sueldo queda bajo el mínimo, la pantalla marca la opción. El id del aviso
 // nace aquí y cada envío repite su op_id mientras no llegue la respuesta
@@ -14,6 +15,7 @@ import type {
   Catalogos,
   CorreccionDelIdentificador,
   DatosDelAviso,
+  ParaPublicar,
   ResultadoDeCerrar,
   ResultadoDePublicar,
 } from "@coddvisor/empleo/contratos";
@@ -22,15 +24,18 @@ import {
   horasCabenEnLosDias,
   LIMITES_DE_OPCION,
 } from "@coddvisor/empleo/contratos/valores";
+import { revisarMinimo } from "@coddvisor/empleo/dominio";
 import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/publicar";
 import {
   Anuncio,
   AreaDeTexto,
   AvisoDeError,
+  AvisoFijo,
   BarraDeAccion,
   BarraDePasos,
   Boton,
+  CampoConSugerencias,
   CampoDeTexto,
   DosColumnas,
   Eleccion,
@@ -43,9 +48,10 @@ import {
   Pila,
   Selector,
   Tarjeta,
+  useMensajePasajero,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   abiertos,
   borradores,
@@ -66,6 +72,9 @@ import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { claveSegunCantidad } from "../plural.ts";
+import { crearBuscadorDePuestos } from "../puestos/buscar.ts";
+import { type Puesto, type PuestosDePais, tareasDelPuesto } from "../puestos/datos.ts";
+import { alEscribirElPuesto, elegirPuesto, elQueSeLlama } from "../puestos/elegir.ts";
 import { CON_POSTULACIONES, localDelAviso, notaDelAviso, SITUACIONES } from "./avisos.tsx";
 
 const opcionVacia = (unidad: string): OpcionEnPantalla => ({
@@ -77,17 +86,15 @@ const opcionVacia = (unidad: string): OpcionEnPantalla => ({
   personas: "1",
 });
 
+/**
+ * El local y la experiencia, que el formulario lleva solo. El puesto, el oficio y las tareas no se
+ * leen de aquí: elegir un puesto los llena, y en ese momento la página todavía muestra lo de antes.
+ */
 function leerCampos(form: HTMLFormElement, antes: Campos): Campos {
   const f = new FormData(form);
   // Con un solo local no hay campo de local: se queda el de antes.
   const de = (n: keyof Campos) => String(f.get(n) ?? antes[n]);
-  return {
-    local: de("local"),
-    oficio: de("oficio"),
-    puesto: de("puesto"),
-    tareas: de("tareas"),
-    experiencia: de("experiencia"),
-  };
+  return { ...antes, local: de("local"), experiencia: de("experiencia") };
 }
 
 /**
@@ -202,6 +209,8 @@ export function Editor({
   catalogos: cat,
   aviso,
   permisos,
+  puestos,
+  paraPublicar,
   recienGuardado = false,
   pasoInicial = 1,
 }: {
@@ -209,6 +218,10 @@ export function Editor({
   catalogos: Catalogos;
   aviso: Aviso | null;
   permisos: MisPermisos;
+  /** Los puestos del país del negocio, o null si no tiene lista o no llegó. */
+  puestos: PuestosDePais | null;
+  /** Las publicaciones que quedan y con qué se compara un sueldo, o null si no se pudo leer. */
+  paraPublicar: ParaPublicar | null;
   /** Llega de guardar el aviso nuevo: la página lo dice al abrir. */
   recienGuardado?: boolean;
   /** El paso desde el que se guardó el aviso nuevo: su página sigue ahí. */
@@ -237,7 +250,7 @@ export function Editor({
   const [partida] = useState(() => ({
     campos: {
       local: aviso?.establecimientoId ?? negocio.locales[0]?.id ?? "",
-      oficio: aviso?.oficio ?? cat.oficios[0]?.codigo ?? "",
+      oficio: aviso?.oficio ?? "",
       puesto: aviso?.puesto ?? "",
       tareas: aviso?.tareas ?? "",
       experiencia: aviso?.pideExperiencia ? "si" : "no",
@@ -321,8 +334,111 @@ export function Editor({
       });
   }, [clave, claveNueva, id, version, campos, opciones, paso]);
 
-  const cambiar = (i: number, campo: keyof Omit<OpcionEnPantalla, "clave">, valor: string) =>
+  function cambiar(i: number, campo: keyof Omit<OpcionEnPantalla, "clave">, valor: string) {
     setOpciones((os) => os.map((o, j) => (j === i ? { ...o, [campo]: valor } : o)));
+    // Lo que se dijo de esta opción era de lo escrito antes: su mínimo cambia con cada dato.
+    const deEsta = (lugar: string) => lugar.startsWith(`${i + 1}:`);
+    setMalos((antes) => new Map([...antes].filter(([lugar]) => !deEsta(lugar))));
+    setBajo((antes) => new Set([...antes].filter((n) => n !== i + 1)));
+  }
+
+  const escribir = (campo: keyof Campos, valor: string) =>
+    setCampos((antes) => ({ ...antes, [campo]: valor }));
+
+  const buscarPuesto = useMemo(() => (puestos ? crearBuscadorDePuestos(puestos) : null), [puestos]);
+  const hallados = buscarPuesto?.(campos.puesto) ?? [];
+  // El puesto que llenó lo que se ve. Se deduce, así vale también para un aviso que se abre
+  // después: se marca el frecuente solo si de verdad llenó, y si no, tocarlo llena.
+  const conEseNombre = puestos?.puestos.find((p) => p.nombre === campos.puesto.trim());
+  const elElegido =
+    conEseNombre?.oficio === campos.oficio && campos.tareas.trim() !== "" ? conEseNombre : null;
+  const [lleno, setLleno] = useState<Puesto | null>(null);
+  // Las tareas del puesto que se eligió sobre unas ya escritas: se ofrecen, no se imponen.
+  const [ofrecido, setOfrecido] = useState<Puesto | null>(null);
+  const avisar = useMensajePasajero();
+  const yaNoFalta = (...cuales: string[]) =>
+    setFaltan((antes) => new Set([...antes].filter((c) => !cuales.includes(c))));
+
+  /** Dice lo que se llenó, que en el teléfono queda más abajo, y deja volver a lo de antes. */
+  function avisarConDeshacer(clave: string, puesto: Puesto) {
+    const { puesto: elPuesto, oficio, tareas } = campos;
+    const [antesLleno, antesOfrecido] = [lleno, ofrecido];
+    avisar({
+      texto: texto(clave, { puesto: puesto.nombre }),
+      deshacer: {
+        texto: texto("talento.mensaje.deshacer"),
+        alElegir: () => {
+          setCampos((c) => ({ ...c, puesto: elPuesto, oficio, tareas }));
+          setLleno(antesLleno);
+          setOfrecido(antesOfrecido);
+        },
+      },
+    });
+  }
+  function elegir(codigo: string) {
+    const elegido = puestos?.puestos.find((p) => p.codigo === codigo);
+    if (!puestos || !elegido) return;
+    const { aviso: armado, ofrecerTareas } = elegirPuesto(puestos, elegido, campos.tareas);
+    setCampos((antes) => ({ ...antes, ...armado }));
+    setLleno(elegido);
+    setOfrecido(ofrecerTareas ? elegido : null);
+    yaNoFalta("puesto", "oficio");
+    avisarConDeshacer(
+      ofrecerTareas ? "talento.editor.llenamos_el_oficio" : "talento.editor.llenamos_todo",
+      elegido,
+    );
+  }
+  function escribirElPuesto(escrito: string) {
+    yaNoFalta("puesto");
+    if (!puestos || !lleno) return escribir("puesto", escrito);
+    const { aviso: queda, sigue } = alEscribirElPuesto(puestos, lleno, {
+      puesto: escrito,
+      oficio: campos.oficio,
+      tareas: campos.tareas,
+    });
+    setCampos((antes) => ({ ...antes, ...queda }));
+    if (!sigue) {
+      setLleno(null);
+      setOfrecido(null);
+    }
+  }
+  /** Quien escribe «Cajero» entero, sin tocar la lista, también lo eligió. */
+  function elegirLoEscrito(): boolean {
+    const suyo = puestos && campos.oficio === "" ? elQueSeLlama(puestos, campos.puesto) : null;
+    if (suyo) elegir(suyo.codigo);
+    return Boolean(suyo);
+  }
+
+  // Lo que se sabe antes de publicar, para el local elegido: su mes y su mínimo.
+  const delLocal = paraPublicar?.grupos.find((g) => g.locales.includes(campos.local)) ?? null;
+  /** Si una opción ya se puede comparar con el mínimo, si llega y cuánto es. Decide el servidor. */
+  function minimoDe(o: OpcionEnPantalla) {
+    const s = sueldo(o.sueldo);
+    const horas = publicable(o.horas, LIMITES_DE_OPCION.horasPorSemana);
+    const dias = publicable(o.dias, LIMITES_DE_OPCION.diasPorSemana);
+    if (!delLocal?.minimo || s === null || horas === null || dias === null) return null;
+    if (!horasCabenEnLosDias(horas, dias)) return null;
+    const r = revisarMinimo(delLocal.minimo, {
+      sueldo: s,
+      unidad: o.unidad,
+      horasPorSemana: horas,
+      diasPorSemana: dias,
+    });
+    if (!r) return null;
+    const minimo = sueldoDeOpcion({
+      sueldo: r.minimo,
+      moneda: r.moneda,
+      unidad: o.unidad,
+      horasPorSemana: horas,
+      personas: null,
+    });
+    return {
+      llega: r.llega,
+      dicho: texto(r.llega ? "talento.editor.minimo_llega" : "talento.editor.minimo_no_llega", {
+        minimo: minimo ?? "",
+      }),
+    };
+  }
 
   /** Lo que la persona escribió, como lo pide el servidor; y lo que falta, por campo. */
   function leer(form: HTMLFormElement): {
@@ -334,7 +450,7 @@ export function Editor({
     const valor = (n: string) => String(f.get(n) ?? "").trim();
     const vacios = new Set<string>();
     const fuera = new Map<string, string>();
-    for (const n of ["puesto"]) if (valor(n) === "") vacios.add(n);
+    for (const n of ["puesto", "oficio"]) if (valor(n) === "") vacios.add(n);
     const numero = (escrito: string, lugar: string, l: { desde: number; hasta: number }) => {
       const n = entero(escrito);
       if (escrito.trim() !== "" && (n === null || !dentro(n, l)))
@@ -403,6 +519,11 @@ export function Editor({
     const deAqui = (lugar: string) => pasoDe(lugar) === paso;
     const faltanAqui = new Set([...vacios].filter(deAqui));
     const malosAqui = new Map([...fuera].filter(([lugar]) => deAqui(lugar)));
+    if (paso === 2)
+      for (const [i, o] of opciones.entries()) {
+        const m = minimoDe(o);
+        if (m && !m.llega) malosAqui.set(`${i + 1}:sueldo`, m.dicho);
+      }
     setFaltan(faltanAqui);
     setMalos(malosAqui);
     setBajo(new Set());
@@ -422,6 +543,8 @@ export function Editor({
     setBajo(new Set());
     setError(null);
     setRecuperado(false);
+    setLleno(null);
+    setOfrecido(null);
     setDescartes((n) => n + 1);
     irAlPaso(1);
   }
@@ -634,6 +757,12 @@ export function Editor({
       ? texto("talento.editor.bajo_el_minimo")
       : falta(`${i + 1}:${campo}`));
 
+  /** Si la opción llega al mínimo, con su ícono. Si el sueldo ya lleva su error, no se dice dos veces. */
+  function elMinimo(i: number, o: OpcionEnPantalla) {
+    const m = errorDeOpcion(i, "sueldo") === undefined ? minimoDe(o) : null;
+    return m ? <AvisoFijo tono={m.llega ? "correcto" : "aviso"}>{m.dicho}</AvisoFijo> : null;
+  }
+
   const volver = { texto: texto("talento.editor.volver"), href: "/avisos" };
   const distritoDe = (localId: string) =>
     todoElNegocio.locales.find((l) => l.id === localId)?.distrito ?? "";
@@ -770,8 +899,22 @@ export function Editor({
           opciones: deMuestra,
         }}
       />
+      <ListaDeDatos
+        datos={[
+          { etiqueta: texto("talento.editor.tareas"), valor: campos.tareas.trim() },
+          {
+            etiqueta: texto("talento.editor.experiencia"),
+            valor: texto(
+              campos.experiencia === "si"
+                ? "talento.editor.experiencia_si"
+                : "talento.editor.experiencia_no",
+            ),
+          },
+        ]}
+      />
     </Tarjeta>
   );
+  const quedan = delLocal?.publicaciones;
   return (
     <DosColumnas
       nombreDelLado={texto("talento.editor.asi_se_vera")}
@@ -794,6 +937,19 @@ export function Editor({
             bajada={texto(bajada)}
           />
           {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
+          {quedan ? (
+            <Parrafo tono="suave">
+              {quedan.quedan > 0
+                ? texto(
+                    claveSegunCantidad(quedan.quedan, {
+                      una: "talento.editor.quedan.una",
+                      varias: "talento.editor.quedan.varias",
+                    }),
+                    { cuantas: String(quedan.quedan) },
+                  )
+                : texto("talento.editor.quedan.ninguna")}
+            </Parrafo>
+          ) : null}
           {recuperado && huella(campos, opciones) !== guardada.current ? (
             <Pila espacio="chico">
               <Parrafo tono="suave">{texto("talento.editor.sin_guardar")}</Parrafo>
@@ -815,33 +971,95 @@ export function Editor({
         onSubmit={(e) => {
           e.preventDefault();
           // «Ir» en un campo hace lo del botón de su paso: solo el último publica.
+          // Con «Cajero» escrito entero y sin oficio, primero se llena, a la vista.
+          if (paso === 1 && elegirLoEscrito()) return;
           if (paso < PASOS.length) avanzar(e.currentTarget);
           else void guardar(e.currentTarget, true);
         }}
       >
         <Paso aLaVista={paso === 1}>
-          <CampoDeTexto
+          <CampoConSugerencias
             name="puesto"
             etiqueta={texto("talento.editor.puesto")}
-            ayuda={texto("talento.editor.puesto_ayuda")}
-            defaultValue={inicial.puesto}
+            ayuda={texto(
+              puestos ? "talento.editor.puesto_ayuda" : "talento.editor.puesto_ayuda_sin_lista",
+            )}
+            value={campos.puesto}
+            onChange={(e) => escribirElPuesto(e.currentTarget.value)}
+            onBlur={elegirLoEscrito}
             error={falta("puesto")}
             maxLength={120}
+            sugerencias={hallados.map(({ puesto: p, otroNombre }) => ({
+              valor: p.codigo,
+              texto: p.nombre,
+              ...(otroNombre ? { detalle: otroNombre } : {}),
+            }))}
+            resultado={
+              // Con el oficio ya elegido, lo escrito a mano no necesita que se le diga más.
+              !puestos ||
+              campos.puesto.trim() === "" ||
+              (hallados.length === 0 && campos.oficio !== "")
+                ? null
+                : hallados.length > 0
+                  ? texto(
+                      claveSegunCantidad(hallados.length, {
+                        una: "talento.editor.puestos_hallados.uno",
+                        varias: "talento.editor.puestos_hallados.varios",
+                      }),
+                      { cuantos: String(hallados.length) },
+                    )
+                  : texto("talento.editor.puestos_hallados.ninguno")
+            }
+            alElegir={elegir}
           />
+          {puestos ? (
+            <Eleccion
+              name="frecuente"
+              forma="pildoras"
+              leyenda={texto("talento.editor.puestos_frecuentes")}
+              elegida={elElegido?.codigo ?? null}
+              alElegir={elegir}
+              opciones={puestos.frecuentes.flatMap((codigo) => {
+                const p = puestos.puestos.find((x) => x.codigo === codigo);
+                return p ? [{ valor: p.codigo, texto: p.nombre }] : [];
+              })}
+            />
+          ) : null}
           <Eleccion
             name="oficio"
             forma="pildoras"
             leyenda={texto("talento.editor.oficio")}
-            elegida={inicial.oficio}
+            elegida={campos.oficio}
+            alElegir={(valor) => {
+              escribir("oficio", valor);
+              yaNoFalta("oficio");
+            }}
+            error={falta("oficio")}
             opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
           />
           <AreaDeTexto
             name="tareas"
             etiqueta={texto("talento.editor.tareas")}
             ayuda={texto("talento.editor.tareas_ayuda")}
-            defaultValue={inicial.tareas}
+            value={campos.tareas}
+            onChange={(e) => escribir("tareas", e.currentTarget.value)}
             maxLength={2000}
           />
+          {puestos && ofrecido ? (
+            <Boton
+              type="button"
+              intent="secundario"
+              onClick={(e) => {
+                avisarConDeshacer("talento.editor.pusimos_las_tareas", ofrecido);
+                escribir("tareas", tareasDelPuesto(puestos, ofrecido));
+                setOfrecido(null);
+                // El botón se va: el foco pasa a lo que llenó.
+                e.currentTarget.form?.querySelector<HTMLElement>('[name="tareas"]')?.focus();
+              }}
+            >
+              {texto("talento.editor.usar_tareas", { puesto: ofrecido.nombre })}
+            </Boton>
+          ) : null}
           <Eleccion
             name="experiencia"
             forma="pildoras"
@@ -909,6 +1127,7 @@ export function Editor({
                 error={errorDeOpcion(i, "diasPorSemana")}
                 maxLength={1}
               />
+              <Anuncio>{elMinimo(i, o)}</Anuncio>
               <CampoDeTexto
                 etiqueta={texto("talento.editor.personas")}
                 inputMode="numeric"
@@ -949,15 +1168,6 @@ export function Editor({
                   etiqueta: texto("talento.editor.oficio"),
                   valor: nombre(cat.oficios, campos.oficio),
                 },
-                { etiqueta: texto("talento.editor.tareas"), valor: campos.tareas.trim() },
-                {
-                  etiqueta: texto("talento.editor.experiencia"),
-                  valor: texto(
-                    campos.experiencia === "si"
-                      ? "talento.editor.experiencia_si"
-                      : "talento.editor.experiencia_no",
-                  ),
-                },
                 { etiqueta: texto("talento.editor.donde"), valor: elLocal?.nombre ?? "" },
               ]}
             />
@@ -981,6 +1191,17 @@ export function Editor({
               />
             </Tarjeta>
           ))}
+          {delLocal && delLocal.publicaciones.quedan > 0 ? (
+            <Parrafo tono="suave">
+              {texto(
+                claveSegunCantidad(delLocal.diasPublicado, {
+                  una: "talento.editor.gasta_una.un_dia",
+                  varias: "talento.editor.gasta_una.varios_dias",
+                }),
+                { dias: String(delLocal.diasPublicado) },
+              )}
+            </Parrafo>
+          ) : null}
         </Paso>
         <Boton
           type="button"

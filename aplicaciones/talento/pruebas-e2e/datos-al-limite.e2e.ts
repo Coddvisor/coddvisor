@@ -8,10 +8,10 @@ import {
   LIMITES_DEL_PERFIL,
   type MiPostulacion,
 } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar, puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
-import { alPago, aRevisar, irAPublicar, vista } from "./publicar-ayudas.ts";
+import { alPago, aRevisar, campo, irAPublicar, vista } from "./publicar-ayudas.ts";
 
 // Cada texto largo termina en una palabra de 40 caracteres sin espacios, con su propia letra: es lo más
 // difícil de partir, y la letra dice cuál se salió de su caja.
@@ -261,7 +261,7 @@ for (const ancho of [360, 1280]) {
       `San Juan ${"d".repeat(40)}`,
     );
     const puesto = `${"Ayudante de cocina y atención ".repeat(4).slice(0, 80)}${"p".repeat(40)}`;
-    await page.getByLabel(texto("talento.editor.puesto")).fill(puesto);
+    await campo(page, "talento.editor.puesto").fill(puesto);
     await alPago(page);
     const agregar = page.getByRole("button", { name: texto("talento.editor.agregar_opcion") });
     for (let i = 1; i < 20; i++) await agregar.click();
