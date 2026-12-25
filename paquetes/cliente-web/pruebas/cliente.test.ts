@@ -545,3 +545,42 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
     assert.notEqual(pedidos[0]?.cuerpo?.opId, pedidos[1]?.cuerpo?.opId);
   });
 });
+
+describe("RF-TAL-01: un 429 que no trae clave, como el que responde el borde antes del servidor", () => {
+  const html = () => () =>
+    Promise.resolve(
+      new Response("<!doctype html><title>429</title>", {
+        status: 429,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+  const conDemasiados = () =>
+    crearClienteWeb({
+      claves: { ...CLAVES, demasiados: "prueba.demasiados" },
+      rutaDeEntrar: "/entrar",
+    });
+
+  it("RF-TAL-01: un 429 con HTML se lee «demasiados intentos», también al entrar con Google", async () => {
+    const c = conDemasiados();
+    respuestas.push(html(), html());
+    assert.deepEqual(await c.pedir("/api/algo"), {
+      ok: false,
+      estado: 429,
+      clave: "prueba.demasiados",
+    });
+    assert.equal(await c.entrarConGoogle("/mi-cuenta"), "prueba.demasiados");
+  });
+
+  it("RF-TAL-01: un 429 con clave sigue diciendo la suya, y otro estado sin clave sigue siendo «algo falló»", async () => {
+    const { pedir } = conDemasiados();
+    respuestas.push(json(429, { clave: "empleo.errores.otra" }), json(403, null));
+    assert.equal(((await pedir("/api/algo")) as { clave: string }).clave, "empleo.errores.otra");
+    assert.equal(((await pedir("/api/algo")) as { clave: string }).clave, CLAVES.algoFallo);
+  });
+
+  it("RF-TAL-01: la web que no da esa clave, la del sistema, sigue diciendo «algo falló»", async () => {
+    const { pedir } = crearClienteWeb({ claves: CLAVES, rutaDeEntrar: "/entrar" });
+    respuestas.push(html());
+    assert.equal(((await pedir("/api/algo")) as { clave: string }).clave, CLAVES.algoFallo);
+  });
+});
