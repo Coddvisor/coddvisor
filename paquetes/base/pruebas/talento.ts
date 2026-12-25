@@ -182,6 +182,27 @@ export async function equipo(
   return { cuenta, sesion };
 }
 
+/**
+ * Deja la sesión como nacida hace esas horas. La base no lo permite (creado_en lo
+ * ponen sus sellos), así que aquí se apagan un momento, como dueño de la base:
+ * sirve para probar lo que vale una entrada con el paso de las horas (R50).
+ */
+export async function envejecerSesion(db: PGlite, sesion: string, horas: number): Promise<void> {
+  await db.exec("alter table control.sesion disable trigger sello");
+  await db.query(
+    "update control.sesion set creado_en = now() - make_interval(hours => $2) where id = $1",
+    [sesion, horas],
+  );
+  await db.exec("alter table control.sesion enable trigger sello");
+}
+
+/** Una persona del equipo que no dio el código y entró hace 13 horas: no abre nada. */
+export async function equipoSinAbrir(db: PGlite, rol = "revisor"): Promise<Equipo> {
+  const t = await equipo(db, rol, false);
+  await envejecerSesion(db, t.sesion, 13);
+  return t;
+}
+
 /** Un aviso del negocio, publicado y, si hace falta, aprobado por el equipo: visible. */
 export async function avisoVisible(
   db: PGlite,

@@ -47,6 +47,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "control.cuenta",
       "control.direccion_verificada",
       "control.entrada_por_dia",
+      "control.entrada_sin_codigo",
       "control.equipo_coddvisor",
       "control.intento_de_revisar_ruc",
       "control.lectura_del_equipo",

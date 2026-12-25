@@ -18,6 +18,7 @@ import {
   enNegocio,
   enPersona,
   equipo,
+  equipoSinAbrir,
   huellaDeHoy,
   type Negocio,
   postulacionCon,
@@ -227,11 +228,13 @@ describe("RF-TAL-14: la primera entrevista es por llamada", () => {
 });
 
 describe("RF-TAL-25: el equipo verifica la dirección del local", () => {
-  it("RF-TAL-25: sin el segundo paso no verifica (CV052)", async () => {
+  it("RF-TAL-14: sin el código y con una entrada de hace 13 horas no verifica (CV052); recién entrada, sí", async () => {
     const c = await postulacionCon(db, t);
-    const sinSegundoPaso = await equipo(db, "revisor", false);
-    assert.strictEqual(await verificar(c.g, c.g.local, true, sinSegundoPaso), "CV052");
+    assert.strictEqual(await verificar(c.g, c.g.local, true, await equipoSinAbrir(db)), "CV052");
     assert.strictEqual(await marcas(c.g), 0);
+    const conGoogle = await equipo(db, "revisor", false);
+    assert.notStrictEqual(await verificar(c.g, c.g.local, true, conGoogle), "CV052");
+    assert.strictEqual(await marcas(c.g), 1);
   });
 
   it("RF-TAL-25: un local que no es de ese negocio no existe (CV042)", async () => {

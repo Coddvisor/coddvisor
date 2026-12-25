@@ -99,8 +99,9 @@ export function crearContextos(d: Dependencias) {
       );
     },
     /**
-     * Con la persona del equipo de Coddvisor, si dio su segundo paso en esta
-     * sesión. Si no, 404, igual que a quien no es del equipo (R13, decisión 6):
+     * Con la persona del equipo de Coddvisor, si en esta sesión dio su segundo
+     * paso o entró hace poco con Google (R50): qué partes abre cada una lo dice
+     * la base. Si no, 404, igual que a quien no es del equipo (R13, decisión 6):
      * el panel no dice qué existe. La pantalla sabe si falta el segundo paso
      * por /api/equipo/segundo-paso.
      */
