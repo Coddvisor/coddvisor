@@ -106,22 +106,34 @@
   };
 
   // ---------- Mis avisos ----------
+  // En el teléfono, «Postulantes» se esconde como «Vence», y lo que dice baja bajo el puesto (EX-29).
   const filaAviso = (a) => {
     const total = postularon(a);
     const nuevos = sinRespuesta(a), sigue = esperan(a);
     const linea = abierto(a) ? (nuevos ? `${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'}` : 'Sin nuevos') : sigue ? `${sigue} ${sigue === 1 ? 'sigue' : 'siguen'} esperando su respuesta` : 'Nadie espera su respuesta';
     return `<tr>
-      <td><div class="doble"><a href="#postulantes-${a.id}">${esc(a.puesto)}</a><span>${C.sedes(a.negocio).length > 1 || C.lugar(a).estado ? `${esc(C.lugar(a).nombre)}${C.lugar(a).estado ? ' (quitado)' : ''}, ` : ''}${esc(C.donde(C.lugar(a)))}. ${esc(a.turno)}. ${C.pagoLargo(a)}</span></div></td>
-      <td><div class="doble"><span class="cuenta-t">${total}</span><span>${linea}</span></div></td>
-      <td class="ocultar-cel num">${C.num(a.cifras.vistas)}</td>
+      <td><div class="doble"><a href="#postulantes-${a.id}">${esc(a.puesto)}</a><span>${C.sedes(a.negocio).length > 1 || C.lugar(a).estado ? `${esc(C.lugar(a).nombre)}${C.lugar(a).estado ? ' (quitado)' : ''}, ` : ''}${esc(C.donde(C.lugar(a)))}. ${esc(a.turno)}. ${C.pagoLargo(a)}</span><span class="solo-cel">${total} ${total === 1 ? 'postulante' : 'postulantes'}. ${linea}</span></div></td>
+      <td class="ocultar-cel"><div class="doble"><span class="cuenta-t">${total}</span><span>${linea}</span></div></td>
       <td class="ocultar-cel">${a.estado === 'cerrado' ? '<span class="suave">—</span>' : `<span class="nw">${C.dia(a.vence)}</span>`}</td>
       <td>${estadoAviso(a)}</td>
       <td class="der"><button class="btn-ico" data-accion="menu-aviso" data-id="${a.id}" aria-label="Opciones de ${esc(a.puesto)}" aria-haspopup="menu">${ic('puntos')}</button></td>
     </tr>`;
   };
-  // RF-TAL-40: Mis avisos trae una página y «Ver más avisos» hasta el último. Ya no se corta en silencio ni se filtra por
-  // situación (Abiertos, Por vencer, Cerrados, Todos): el estado de cada aviso se lee en su fila, y filtrar Mis avisos y sus
-  // cifras está fuera de R31. Del más nuevo al más viejo, como hoy; un aviso recién publicado sale arriba.
+  // RF-TAL-40: Mis avisos trae una página y «Ver más avisos» hasta el último, del más nuevo al más viejo.
+  // RF-TAL-51: se filtra por abiertos, por vencer, cerrados o todos, y cada filtro dice cuántos tiene, contados todos y no
+  // solo los de la página. Un pausado sigue abierto: se puede terminar. «Por vencer» sale también en «Abiertos». (Cambio del
+  // 23-dic-2026, R43: R31 los había quitado y preguntaba si se aprobaba así.) Las vistas de cada aviso esperan su ronda.
+  const GRUPOS = {
+    abiertos: { t: 'Abiertos', es: abierto, sin: 'No tiene avisos abiertos. Los que cerró o vencieron están en «Cerrados».' },
+    por_vencer: { t: 'Por vencer', es: (a) => !a.estado && a.vence <= 5, sin: 'Ninguno de sus avisos está por vencer.' },
+    cerrados: { t: 'Cerrados', es: (a) => !abierto(a), sin: 'No tiene avisos cerrados.' },
+    todos: { t: 'Todos', es: () => true, sin: '' },
+  };
+  let grupo = ''; // el filtro tocado; vacío, los abiertos o, si no hay, todos
+  const elElegido = (todos) => grupo || (todos.some(abierto) ? 'abiertos' : 'todos');
+  const delGrupo = () => ordenados().filter(GRUPOS[elElegido(misAvisos())].es);
+  // Al salir de Mis avisos, la próxima vez se abre con el filtro de entrada (nucleo.js vuelve a su primera página).
+  window.addEventListener('hashchange', () => { if (C.leer().ruta !== 'mis-avisos') grupo = ''; });
   const ordenados = () => [...misAvisos()].sort((x, y) => x.hace - y.hace);
   // «Quienes postulan» abre con su portada también sin avisos (R36).
   const sinAvisos = (titulo, portada) => ({
@@ -133,6 +145,7 @@
   });
   C.V['mis-avisos'] = () => {
     const E = C.E, todos = ordenados(), p = plan();
+    const elegido = elElegido(todos), suyos = delGrupo();
     // Sin ningún aviso (no es un filtro sin resultados), la pantalla enseña qué hacer: el ícono, lo que verá aquí y
     // «Publicar un aviso» como su primer paso y su única acción principal, así que el encabezado no la repite
     // (EX-10, EX-14, RF-TAL-06). Es la misma forma que `Vacio` en producción (regla 4 de arquitectura/talento/CLAUDE.md,
@@ -146,16 +159,18 @@
         <div class="enc"><div><h1>Mis avisos</h1><p class="enc__bajada">Plan ${p.nombre}: usó ${E.usadas} de ${p.publicaciones} publicaciones de diciembre.</p></div>
           <div class="enc__acciones"><a class="btn btn-1" href="#publicar">${ic('mas')}Publicar un aviso</a></div></div>
         ${C.barraMeta(E.usadas, p.publicaciones, 'Publicaciones usadas')}
-        <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
-          <thead><tr><th>Aviso</th><th>Postulantes</th><th class="ocultar-cel">Vistas</th><th class="ocultar-cel">Vence</th><th>Estado</th><th><span class="oculto">Opciones</span></th></tr></thead>
-          <tbody>${C.aLaVista(todos, D.paginaDeAvisos).map(filaAviso).join('')}</tbody>
+        ${C.pildoras('filtro-av', Object.entries(GRUPOS).map(([v, g]) => ({ v, t: g.t, n: todos.filter(g.es).length })), elegido, { leyenda: 'Mostrar', cambio: 'filtro-av' })}
+        ${suyos.length ? '' : `<p class="medio">${GRUPOS[elegido].sin}</p>`}
+        <div class="tabla-caja"${suyos.length ? '' : ' hidden'}><div class="tabla-scroll"><table class="tabla">
+          <thead><tr><th>Aviso</th><th class="ocultar-cel">Postulantes</th><th class="ocultar-cel">Vence</th><th>Estado</th><th><span class="oculto">Opciones</span></th></tr></thead>
+          <tbody>${C.aLaVista(suyos, D.paginaDeAvisos).map(filaAviso).join('')}</tbody>
         </table></div></div>
-        ${C.verMas(todos, D.paginaDeAvisos, 'mas-avisos', 'Ver más avisos')}
+        ${C.verMas(suyos, D.paginaDeAvisos, 'mas-avisos', 'Ver más avisos')}
       </div>`,
       despues: (raiz) => C.enfocarLaNueva(raiz, (id) => `tbody a[href="#postulantes-${id}"]`),
     };
   };
-  Object.assign(C.A, { 'mas-avisos': () => C.traerMas(ordenados(), D.paginaDeAvisos) });
+  Object.assign(C.A, { 'mas-avisos': () => C.traerMas(delGrupo(), D.paginaDeAvisos) });
 
   // ---------- Postulantes: la bandeja ----------
   function ficha(p, a) {
@@ -364,12 +379,28 @@
   const aFake = (b) => ({ id: 'borrador', sede: sedeElegida(b), negocio: D.negocioSesion, puesto: b.puesto.trim() || 'Nombre del puesto', turno: b.turno.trim() || b.jornada, jornada: b.jornada, pago: { min: +b.min || 0, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim() || 'Horario por definir', sinExperiencia: !b.experiencia, hace: 0, vence: 30, horasSemana: +b.horasSemana || 48, dias: +b.dias || 6, noche: b.noche, requisitos: b.requisitos, noPide: b.noPide, resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: b.beneficios });
   // Las tareas se escriben una por línea; se guardan como lista, sin líneas vacías y hasta seis.
   const tareas = (txt) => txt.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6);
+  // RF-TAL-48: elegir un puesto llena su nombre, su oficio y sus tareas. Las que el negocio escribió no se tocan: se ofrecen.
+  const deLaLista = (txt) => D.puestos.some((p) => p.tareas.join('\n') === tareas(txt).join('\n'));
+  function ofrecerTareas(p) {
+    document.getElementById('pub-tareas').innerHTML = p ? `<button type="button" class="btn btn-3 btn-chico" data-accion="pub-usar-tareas" data-p="${esc(p.nombre)}">Usar las tareas de ${esc(p.nombre)}</button>` : '';
+  }
+  function ponerTareas(p) {
+    C.E.borrador.funciones = p.tareas.join('\n'); document.getElementById('pb-funciones').value = C.E.borrador.funciones; ofrecerTareas(null);
+  }
+  function elegirPuesto(p) {
+    const b = C.E.borrador, campo = document.getElementById('pb-puesto'), oficio = document.getElementById('pb-oficio');
+    b.puesto = p.nombre; campo.value = p.nombre; campo.removeAttribute('aria-invalid');
+    oficio.value = p.oficio; C.CAMBIOS['borr-oficio'](oficio);
+    if (!b.funciones.trim() || deLaLista(b.funciones)) ponerTareas(p); else ofrecerTareas(p);
+    actualizarPublicar(); C.guardar();
+  }
   const PEDIDOS = (t) => D.pedidosDePago.filter((x) => C.norm(t).includes(C.norm(x)));
   function actualizarPublicar() {
     const r = document.getElementById('app');
     if (!r.querySelector('#form-pub')) return;
     const b = C.E.borrador;
-    r.querySelector('#pub-prev').innerHTML = C.tarjetaAviso(aFake(b));
+    r.querySelector('#pub-prev').innerHTML = `${C.tarjetaAviso(aFake(b))}<div class="bloque"><p class="chico medio">Lo que hará</p>${tareas(b.funciones).length ? `<ul>${tareas(b.funciones).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>—</p>'}<p class="chico medio">¿Pide experiencia?</p><p>${b.experiencia ? 'Sí, pide experiencia' : 'No, le enseñamos'}</p></div>`;
+    r.querySelectorAll('input[name="frecuente"]').forEach((x) => { x.checked = x.value === b.puesto.trim(); });
     // Las horas y los días de la semana deciden el mínimo: sin ellos, o si no caben, no hay mínimo que mostrar.
     const h = +b.horasSemana, d = +b.dias, v = parseFloat(b.min);
     const jornadaBien = Number.isInteger(h) && h >= 1 && Number.isInteger(d) && d >= 1 && d <= 7;
@@ -383,7 +414,7 @@
       const porElMes = min > C.minimo(b.por, 0, d, b.noche) ? ' Con media jornada o más al día, lo que paga en el mes tampoco puede bajar del sueldo mínimo mensual.' : '';
       if (!b.min) m = `<div class="aviso-s info">${ic('info')}<span>Con ${de}, el mínimo legal es <b>${soles(min)} ${C.POR[b.por]}</b>, desde el ${D.minimo.desde}.${porElMes}</span></div>`;
       else if (v < min) m = `<div class="aviso-s error" id="err-min">${ic('alerta')}<span>${soles(v)} es menos que el mínimo legal con ${de}: <b>${soles(min)} ${C.POR[b.por]}</b>. Suba el pago a ${soles(min)} o más.${porElMes}</span></div>`;
-      else m = `<div class="aviso-s ok">${ic('checkCirculo')}<span>Cumple el mínimo legal: ${soles(min)} ${C.POR[b.por]} con ${de}.</span></div>`;
+      else m = `<div class="aviso-s ok">${ic('checkCirculo')}<span>Llega al mínimo legal: ${soles(min)} ${C.POR[b.por]} con ${de}.</span></div>`;
     }
     r.querySelector('#pub-min').innerHTML = m;
     const ref = D.sueldoReferencia[b.puesto.trim()];
@@ -426,11 +457,12 @@
       html: `<div class="pagina">
         <div class="enc"><a class="volver" href="#mis-avisos">${ic('izq', 'ic-16')}Mis avisos</a>
           <div class="pasos-pub"><span aria-hidden="true">${[1, 2, 3].map((n) => `<i${n <= paso ? ' class="h"' : ''}></i>`).join('')}</span><p class="chico medio">Paso ${paso} de 3</p></div>
-          <div><h1 class="rotulo-pub">${corrige ? 'Corregir el aviso' : 'Publicar un aviso'}</h1><h2 class="pregunta-pub" id="pub-pregunta" tabindex="-1">${pregunta}</h2><p class="enc__bajada">${corrige ? `${C.frase(corrige.corregirHasta, { hoy: 'Publíquelo hoy y no gasta una publicación.', otro: (f) => `Publíquelo antes del ${f} y no gasta una publicación.` })} ${C.frase(corrige.vence, { hoy: 'Sigue venciendo hoy.', otro: (f) => `Sigue venciendo el ${f}.` })}` : bajada}</p></div></div>
+          <div><h1 class="rotulo-pub">${corrige ? 'Corregir el aviso' : 'Publicar un aviso'}</h1><h2 class="pregunta-pub" id="pub-pregunta" tabindex="-1">${pregunta}</h2><p class="enc__bajada">${corrige ? `${C.frase(corrige.corregirHasta, { hoy: 'Publíquelo hoy y no gasta una publicación.', otro: (f) => `Publíquelo antes del ${f} y no gasta una publicación.` })} ${C.frase(corrige.vence, { hoy: 'Sigue venciendo hoy.', otro: (f) => `Sigue venciendo el ${f}.` })}` : bajada}</p>${corrige ? '' : `<p class="chico medio" id="pub-quedan">${quedan > 0 ? `Le ${quedan === 1 ? 'queda 1 publicación' : `quedan ${quedan} publicaciones`} este mes.` : 'Ya usó las publicaciones de su plan este mes. Puede preparar el aviso y guardarlo sin publicar.'}</p>`}</div></div>
         <div class="dos-col">
           <form id="form-pub" class="bloque" data-enviar="publicar" novalidate>
             <section class="tarjeta paso"${oculto(1)}>
-              ${campo('puesto', 'Nombre del puesto', `maxlength="120" list="pb-lista" placeholder="Por ejemplo: Ayudante de panadería" autocomplete="off"`)}<datalist id="pb-lista">${[...D.masPedidos, 'Ayudante de panadería'].map((x) => `<option value="${x}">`).join('')}</datalist>
+              ${campo('puesto', 'Nombre del puesto', `maxlength="120" list="pb-lista" placeholder="Por ejemplo: cajero" autocomplete="off"`, 'Escriba unas letras y elija el suyo: le llenamos el oficio y las tareas.')}<datalist id="pb-lista">${D.puestos.map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
+              <div class="campo"><span class="rotulo-campo">Puestos frecuentes</span>${C.pildoras('frecuente', D.puestos.map((x) => ({ v: x.nombre, t: x.nombre })), b.puesto.trim(), { leyenda: 'Puestos frecuentes', cambio: 'pub-frecuente' })}</div>
               <div class="campo"><label for="pb-oficio">Oficio</label><select class="entrada" id="pb-oficio" data-cambio="borr-oficio"><option value="">Elija el oficio</option>${[...D.cv.oficios, D.cv.otro].map((o) => `<option value="${o.v}"${o.v === b.oficio ? ' selected' : ''}>${o.t}</option>`).join('')}</select></div>
               ${campo('turno', 'Turno o detalle <span class="suave">(opcional)</span>', 'placeholder="Por ejemplo: turno de madrugada"')}
               <div class="campo"><span class="rotulo-campo">Tipo de trabajo</span>${C.pildoras('tipo', D.tipos.filter((t) => t.clave).map((t) => ({ v: t.clave, t: t.texto })), b.tipo, { leyenda: 'Tipo de trabajo', cambio: 'borr-radio' })}</div>
@@ -438,7 +470,7 @@
               <div class="campo"><label for="pb-resumen">En pocas palabras</label><textarea class="entrada" id="pb-resumen" data-entrada="borr" data-k="resumen" rows="2" maxlength="${RESUMEN_MAX}" aria-describedby="pb-resumen-ayuda" placeholder="Por ejemplo: Buscamos a alguien que nos ayude con el pan de la mañana. Le enseñamos desde el primer día.">${esc(b.resumen)}</textarea>
                 <p class="ayuda fila-ayuda" id="pb-resumen-ayuda"><span>Es lo primero que se lee del aviso, también en la lista.</span><span id="pb-resumen-n" class="nw">${b.resumen.length} de ${RESUMEN_MAX}</span></p></div>
               <div class="campo"><label for="pb-funciones">Lo que hará</label><textarea class="entrada" id="pb-funciones" data-entrada="borr" data-k="funciones" rows="4" placeholder="Preparar la masa del pan&#10;Sacar las bandejas del horno&#10;Ordenar el mostrador antes de abrir">${esc(b.funciones)}</textarea>
-                <p class="ayuda">Una tarea por línea, hasta seis. Con tres ya se entiende el puesto.</p></div>
+                <p class="ayuda">Una tarea por línea, hasta seis. Con tres ya se entiende el puesto.</p><div id="pub-tareas"></div></div>
               <fieldset class="campo"><legend class="rotulo-campo">Lo que pide</legend>
                 <p class="ayuda">Marque solo lo que de verdad hace falta, con ${D.indispensablesPorAviso} indispensables como máximo. Cada requisito de más deja fuera a alguien.</p>
                 <div class="req-editor" id="pb-reqs">${filasDeRequisitos(b)}</div>
@@ -476,7 +508,7 @@
             </section>
             <section class="tarjeta paso"${oculto(3)}>
               <div class="aviso-s info">${ic('reloj')}<span>Tiene ${D.plazoRespuesta} días para responder a cada postulante. Si no lo hace, la postulación se cierra sola y se lo decimos a la persona.</span></div>
-              <p class="chico medio">${corrige ? 'Es una corrección: no gasta una publicación.' : quedan > 0 ? `Le quedan ${quedan} ${quedan === 1 ? 'publicación' : 'publicaciones'} ${p.precio ? 'de su plan' : 'gratis'} en diciembre.` : `Ya usó las ${p.publicaciones} de diciembre. Esta cuesta ${soles(D.publicacionSuelta)}.`}</p>
+              <p class="chico medio">${corrige ? 'Es una corrección: no gasta una publicación.' : quedan > 0 ? 'Publicar gasta una de sus publicaciones del mes. Desde que sale, el aviso se ve 30 días.' : `Ya usó las ${p.publicaciones} de diciembre. Esta cuesta ${soles(D.publicacionSuelta)}.`}</p>
             </section>
             <div id="pub-frases" class="bloque" style="gap:8px"></div>
             <button class="btn btn-3 btn-ancho" type="button" data-accion="borrador-guardar">Guardar borrador</button>
@@ -971,7 +1003,7 @@
         a.estado === 'corrigiendo' ? C.itemMenu({ t: 'Corregir y publicar', ic: 'nota', accion: 'corregir-aviso', datos: d }) : '',
         a.estado === 'cerrado' || a.estado === 'vencido' ? C.itemMenu({ t: 'Publicar otra vez', ic: 'subir', accion: 'volver-a-publicar', datos: d }) : '',
         C.itemMenu({ t: 'Ver a quienes postulan', ic: 'bandeja', ir: 'postulantes-' + a.id }),
-        C.itemMenu({ t: 'Ver como lo ven', ic: 'ojo', ir: 'aviso-' + a.id }),
+        C.itemMenu({ t: 'Cómo lo ven', ic: 'ojo', ir: 'aviso-' + a.id }),
         !a.estado ? C.itemMenu({ t: 'Imprimir el cartel', ic: 'qr', accion: 'cartel', datos: d }) : '',
         C.itemMenu({ t: 'Copiar el enlace', ic: 'copiar', accion: 'compartir', datos: d }),
         C.itemMenu({ t: 'Duplicar', ic: 'documento', accion: 'duplicar', datos: d }),
@@ -1155,6 +1187,10 @@
     },
     'ben-toggle': (el) => { const b = C.E.borrador, v = el.dataset.v, i = b.beneficios.indexOf(v); if (i >= 0) b.beneficios.splice(i, 1); else b.beneficios.push(v); el.setAttribute('aria-pressed', i < 0); actualizarPublicar(); C.guardar(); },
     // Del paso 1 no se pasa sin el puesto; lo demás se revisa al publicar, que vuelve al paso de lo que falta.
+    'pub-usar-tareas': (el) => {
+      ponerTareas(D.puestos.find((p) => p.nombre === el.dataset.p)); actualizarPublicar(); C.guardar();
+      document.getElementById('pb-funciones').focus();
+    },
     'pub-paso': (el) => {
       const b = C.E.borrador, n = +el.dataset.paso, puesto = document.getElementById('pb-puesto');
       if (n === 2 && !b.puesto.trim()) { puesto.setAttribute('aria-invalid', 'true'); puesto.focus(); return; }
@@ -1274,6 +1310,7 @@
     C.render();
   }
   Object.assign(C.CAMBIOS, {
+    'filtro-av': (el, e) => { grupo = e.target.value; C.primeraPagina(); C.render(); },
     'filtro-gente': (el, e) => { C.E.filtroGente = e.target.value; C.render(); },
     'elegir-q': (el) => { const E = C.E, id = el.dataset.id, i = E.elegidosQ.indexOf(id); if (el.checked && i < 0) E.elegidosQ.push(id); if (!el.checked && i >= 0) E.elegidosQ.splice(i, 1); C.render(); },
     // Elige las que están a la vista: nadie responde a una postulación que todavía no salió con «Ver más».
@@ -1316,6 +1353,7 @@
       decirDeRequisitos(fuera.length ? `Desmarcamos lo que no es de este oficio: ${C.yLista(fuera.map((x) => C.requisito(x.r).nombre))}.` : '');
       actualizarPublicar(); C.guardar();
     },
+    'pub-frecuente': (el, e) => elegirPuesto(D.puestos.find((p) => p.nombre === e.target.value)),
     'borr-experiencia': (el) => { C.E.borrador.experiencia = el.value === 'si'; actualizarPublicar(); C.guardar(); },
     'borr-sede': (el) => { C.E.borrador.sede = el.value; document.querySelector('#pub-donde .error-campo')?.remove(); document.getElementById('pub-sede').innerHTML = detalleSede(C.sede(el.value)); actualizarPublicar(); C.guardar(); },
     'sede-mapa': () => actualizarSede(),
@@ -1341,7 +1379,11 @@
         ? hallados.map((d) => `<button type="button" class="btn btn-3 btn-ancho" data-accion="distrito-elegir" data-id="${d.id}">${esc(d.nombre)}, ${esc(d.provincia)}</button>`).join('')
         : '<p class="chico medio">No hallamos ese distrito. Pruebe con otra parte del nombre.</p>';
     },
-    borr: (el) => { C.E.borrador[el.dataset.k] = el.value; el.removeAttribute('aria-invalid'); actualizarPublicar(); C.guardar(); },
+    borr: (el) => {
+      C.E.borrador[el.dataset.k] = el.value; el.removeAttribute('aria-invalid'); actualizarPublicar(); C.guardar();
+      const p = el.dataset.k === 'puesto' && D.puestos.find((x) => x.nombre === el.value);
+      if (p) elegirPuesto(p);
+    },
     'sede-mapa': () => actualizarSede(),
     'borr-pregunta': (el) => { C.E.borrador.preguntas[+el.dataset.i] = el.value; actualizarPublicar(); C.guardar(); },
     'nota-q': (el) => { C.E.notas[el.dataset.id] = el.value; C.guardar(); },
@@ -1511,9 +1553,9 @@
       decidir: ['¿Qué cifra mira primero la dueña: postulantes nuevos o tiempo de respuesta?'],
     },
     'mis-avisos': {
-      mejora: ['Tabla con filas de 56 px: aviso, postulantes, vistas, vencimiento y estado.', 'Un menú por fila con todo lo que se hace con un aviso.', 'RF-TAL-40: trae una página de avisos y «Ver más avisos» hasta el último, del más nuevo al más viejo. Antes se cortaba en 200 sin decirlo. La maqueta trae 3 por página para que se vea «Ver más» con 5 avisos; en producción es el tamaño de las demás listas.'],
+      mejora: ['Tabla con filas de 56 px: aviso, postulantes, vencimiento y estado.', 'RF-TAL-51: cuatro filtros con su número, Abiertos, Por vencer, Cerrados y Todos. Al entrar se ven los abiertos.', 'Un menú por fila con todo lo que se hace con un aviso.', 'RF-TAL-40: trae una página de avisos y «Ver más avisos» hasta el último, del más nuevo al más viejo. Antes se cortaba en 200 sin decirlo. La maqueta trae 3 por página para que se vea «Ver más» con 5 avisos; en producción es el tamaño de las demás listas.'],
       nuevo: ['Imprimir el cartel, copiar el enlace y duplicar.', 'Renovar con «Deshacer».', 'Cerrar pregunta por qué. Si ya terminó, avisa solo a quien sigue sin respuesta; si lo va a corregir, no avisa a nadie y lo publica sin gastar antes de su plazo. No se deshace.', 'Lo que no recibe postulaciones dice cuántas personas siguen esperando su respuesta.', 'El uso del plan arriba, como barra.', 'Pausado por el RUC: el aviso lo dice y ofrece «Publicar otra vez». Se ve en Pantallas, «Un aviso pausado por el RUC».'],
-      decidir: ['¿Renovar gasta una publicación del plan? La maqueta dice que no.', 'R31 quita de esta pantalla las pestañas Abiertos, Por vencer, Cerrados y Todos: filtrar Mis avisos por situación y sus cifras queda fuera de la ronda, y la pantalla de producción no las tiene. ¿Se aprueba así?'],
+      decidir: ['¿Renovar gasta una publicación del plan? La maqueta dice que no.'],
     },
     postulantes: {
       mejora: ['La lista no muestra nombres ni datos: cada fila dice cuándo postuló, en qué va y si ya se abrió. Ninguna ficha se abre sola: abrir una usa una lectura del día, y la pantalla lo dice antes.', 'Tres decisiones por persona: No sigue, Le interesa e Invitar a entrevista.'],

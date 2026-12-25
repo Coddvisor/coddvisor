@@ -1,6 +1,6 @@
 // Lo que comparten las pruebas de «Publicar un aviso»: entrar, abrir un negocio y llegar al formulario.
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";
@@ -32,8 +32,23 @@ export const vista = (page: Page) =>
 
 const siguiente = (page: Page, clave: string) =>
   page.getByRole("button", { name: texto(clave) }).click();
-/** Del paso 1 al 2, con «Siguiente», como lo hace la persona. */
-export const alPago = (page: Page) => siguiente(page, "talento.editor.siguiente_pago");
+/** Un campo del editor por la clave de su etiqueta, se vea o no su paso. El puesto sugiere: es el único combobox. */
+export const campo = (page: Page, clave: string) =>
+  clave === "talento.editor.puesto"
+    ? page.getByRole("combobox", { name: texto(clave), exact: true, includeHidden: true })
+    : page.getByLabel(texto(clave));
+/** Toca un oficio. En un aviso nuevo ninguno viene marcado (RF-TAL-48). */
+export const elegirOficio = (page: Page, oficio = "otro") =>
+  page
+    .getByRole("group", { name: texto("talento.editor.oficio"), exact: true })
+    .getByRole("radio", { name: texto(`talento.oficios.${oficio}`), exact: true })
+    .check();
+/** Del paso 1 al 2, con «Siguiente», como lo hace la persona; si no tocó un oficio, toca «Otro oficio». */
+export async function alPago(page: Page) {
+  const oficios = page.getByRole("group", { name: texto("talento.editor.oficio"), exact: true });
+  if ((await oficios.getByRole("radio", { checked: true }).count()) === 0) await elegirOficio(page);
+  await siguiente(page, "talento.editor.siguiente_pago");
+}
 /** Del paso 2 al 3. */
 export const aRevisar = (page: Page) => siguiente(page, "talento.editor.siguiente_revisar");
 export const atras = (page: Page) => siguiente(page, "talento.editor.atras");

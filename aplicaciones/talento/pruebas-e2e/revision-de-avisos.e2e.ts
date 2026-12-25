@@ -121,20 +121,22 @@ async function mandarAPublicar(page: Page, puesto: string): Promise<string> {
   return id;
 }
 
-test("RF-TAL-25: quien del equipo solo ve las cifras, con su código ya dado, lee que la revisión no está en su rol y no se le pide el código otra vez", async ({
+test("RF-TAL-25: quien del equipo solo ve las cifras, con su código ya dado, llega a las cifras y no se le pide el código otra vez", async ({
   page,
 }) => {
   await entrarComo(page, PERSONAS.equipoSoloCifras);
   await alEquipo(page, PERSONAS.equipoSoloCifras, "solo_cifras");
 
   await page.goto("/equipo");
-  await expect(page.getByText(texto("talento.equipo.sin_la_cola"))).toBeVisible();
+  await expect(page).toHaveURL(/\/equipo\/cifras$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: texto("talento.cifras.titulo") }),
+  ).toBeVisible();
   await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
 
   // Con la dirección de un caso llega a lo mismo.
   await page.goto(`/equipo/${crypto.randomUUID()}`);
-  await expect(page).toHaveURL(/\/equipo$/);
-  await expect(page.getByText(texto("talento.equipo.sin_la_cola"))).toBeVisible();
+  await expect(page).toHaveURL(/\/equipo\/cifras$/);
   await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
 });
 
@@ -163,7 +165,7 @@ test("RF-TAL-06: quien del equipo perdió la clave antes de su primer código pr
   page,
 }) => {
   await entrarComo(page, PERSONAS.equipoSinSuClave);
-  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoSinSuClave.correo });
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoSinSuClave.correo, horas: 13 });
   const deNuevo = page.getByRole("button", {
     name: texto("talento.integrantes.preparar_de_nuevo"),
   });
@@ -216,7 +218,7 @@ test("RF-TAL-06: con la app bloqueada por códigos equivocados no se prepara otr
   page,
 }) => {
   await entrarComo(page, PERSONAS.equipoBloqueado);
-  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoBloqueado.correo });
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoBloqueado.correo, horas: 13 });
   const deNuevo = page.getByRole("button", {
     name: texto("talento.integrantes.preparar_de_nuevo"),
   });
@@ -264,7 +266,7 @@ test("RF-TAL-06: con otra pestaña que preparó otra clave, la primera ofrece sa
   page,
 }) => {
   await entrarComo(page, PERSONAS.equipoEnDosPestanas);
-  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoEnDosPestanas.correo });
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoEnDosPestanas.correo, horas: 13 });
   const deNuevo = page.getByRole("button", {
     name: texto("talento.integrantes.preparar_de_nuevo"),
   });
@@ -396,6 +398,17 @@ test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el mot
   await duena.context().close();
 });
 
+test("RF-TAL-06: quien del equipo acaba de entrar con Google ve la revisión sin escribir ningún código", async ({
+  page,
+}) => {
+  await entrarComo(page, PERSONAS.equipoSoloConGoogle);
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoSoloConGoogle.correo });
+  await page.goto("/equipo");
+  await expect(page.getByText(texto("talento.equipo.bajada"))).toBeVisible();
+  await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: texto("talento.equipo.anotar") })).toHaveCount(0);
+});
+
 test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, y quien no es del equipo no ve nada", async ({
   browser,
   page,
@@ -410,6 +423,7 @@ test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, 
   await alServidor("/__prueba/equipo", {
     correo: PERSONAS.equipoTablaDeRevision.correo,
     rol: "revisor",
+    horas: 13,
   });
 
   // Antes de la cola, anotar la app y dar el código van en la página angosta, como en la maqueta: en la

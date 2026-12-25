@@ -234,3 +234,49 @@ test("RF-TAL-18, EX-11: mientras crea la invitación el panel no se cierra, y al
   await expect(panel.getByText("https://ejemplo.pe/i#uno")).toBeVisible();
   await expect(panel.getByRole("status").first()).toBeFocused();
 });
+
+test("RF-TAL-27, EX-04: con la versión de antes abierta en Safari, Su equipo y Mis avisos se recargan solos una vez y se abren", async ({
+  page,
+}) => {
+  await page.route(
+    (u) => u.pathname === "/api/talento/avisos",
+    (r) =>
+      r.fulfill({
+        json: {
+          avisos: [],
+          grupo: "todos",
+          cuentas: { abiertos: 0, porVencer: 0, cerrados: 0, todos: 0 },
+          siguiente: null,
+        },
+      }),
+  );
+  await abrirSuEquipo(page);
+  let cargas = 0;
+  page.on("load", () => {
+    cargas += 1;
+  });
+  for (const [archivo, desde, clave] of [
+    ["lista-de-mis-avisos", "/negocio/equipo", "talento.avisos.titulo"],
+    ["integrantes", "/avisos", "talento.integrantes.titulo"],
+  ] as const) {
+    await page.goto(desde);
+    const pestana = page
+      .getByRole("link", { name: texto(clave), exact: true })
+      .filter({ visible: true });
+    await expect(pestana).toBeVisible();
+    // Por un archivo que ya no existe llega la página de entrada, y Safari lo dice con este error, que lo nombra.
+    await page.route(
+      `**/assets/${archivo}-*.js`,
+      (r) =>
+        r.fulfill({
+          contentType: "text/javascript",
+          body: `throw new TypeError("'text/html' is not a valid JavaScript MIME type for module script '${archivo}'.")`,
+        }),
+      { times: 1 },
+    );
+    cargas = 0;
+    await pestana.click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto(clave));
+    expect(cargas, archivo).toBe(1);
+  }
+});

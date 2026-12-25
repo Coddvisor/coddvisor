@@ -22,6 +22,16 @@ export interface PropsDeCopiarEnlace {
   readonly compartir?: { readonly texto: ReactNode; readonly href: string } | undefined;
 }
 
+/** Copia un texto y dice si pudo: el navegador puede no dejar (sin permiso, dentro de otra aplicación). */
+export async function copiarAlPortapapeles(texto: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function CopiarEnlace({
   etiqueta,
   enlace,
@@ -33,12 +43,7 @@ export function CopiarEnlace({
   const [hecho, setHecho] = useState<"copiado" | "no_se_pudo" | null>(null);
   const s = copiarEnlace();
   async function alCopiar() {
-    try {
-      await navigator.clipboard.writeText(enlace);
-      setHecho("copiado");
-    } catch {
-      setHecho("no_se_pudo");
-    }
+    setHecho((await copiarAlPortapapeles(enlace)) ? "copiado" : "no_se_pudo");
   }
   return (
     <div className={s.raiz()}>

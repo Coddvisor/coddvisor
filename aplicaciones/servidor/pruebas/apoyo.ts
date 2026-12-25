@@ -182,3 +182,14 @@ export const negocioDePrueba = (opId = crypto.randomUUID(), nombre = "Bodega de 
     zonaHoraria: "UTC",
   },
 });
+
+/**
+ * Deja todas las sesiones como nacidas hace 13 horas. La base no lo permite
+ * (creado_en lo ponen sus sellos), así que aquí se apagan un momento: para probar
+ * que una entrada con Google deja de abrir la revisión (RF-TAL-06, R50).
+ */
+export const ENVEJECER_SESIONES = `do $$ begin
+  alter table control.sesion disable trigger sello;
+  update control.sesion set creado_en = now() - interval '13 hours';
+  alter table control.sesion enable trigger sello;
+end $$`;

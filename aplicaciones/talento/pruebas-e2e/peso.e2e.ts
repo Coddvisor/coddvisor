@@ -11,10 +11,14 @@ const TECHO = 570 * 1024;
 /** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo lo de APARTE. */
 const PAGINAS = ["/", "/entrar", "/no-existe"] as const;
 
-/** Lo que usa solo quien tiene un negocio, o lo registra: baja en su propio archivo, junto con los datos de su página. */
+/** Lo que usa solo quien tiene un negocio, lo registra, o es del equipo de Coddvisor: baja en su propio archivo, junto con los datos de su página. */
 const APARTE = [
   { que: "el editor de avisos", archivo: "editor-de-aviso" }, // R12, S6c
   { que: "el registro de un negocio", archivo: "registro-de-negocio" }, // R36, T12
+  { que: "Mis avisos", archivo: "lista-de-mis-avisos" }, // R43, T11
+  { que: "Su equipo", archivo: "integrantes" }, // R43, T11
+  { que: "la revisión del equipo", archivo: "revision-del-equipo" }, // R13, T26, y los mensajes de R39
+  { que: "las cifras del equipo", archivo: "las-cifras" }, // R13, T26
 ] as const;
 
 /** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo. */
@@ -85,6 +89,17 @@ for (const { que, archivo } of APARTE) {
     expect(suyos, que).toHaveLength(1);
   });
 }
+
+test("RF-TAL-27, RF-TAL-48: quien busca trabajo no descarga la lista de puestos de ningún país, que va en un archivo por país", async ({
+  browser,
+}) => {
+  const contexto = await browser.newContext();
+  const page = await contexto.newPage();
+  const { archivos } = await jsDe(page, "/");
+  await contexto.close();
+  expect(archivos.filter((a) => /\/[A-Z]{2}-/.test(a))).toEqual([]);
+  expect(readdirSync("dist/assets").filter((a) => /^PE-.*\.js$/.test(a))).toHaveLength(1);
+});
 
 test("RF-TAL-27 y EX-20: 100 KiB de JavaScript de más pasan el techo, así que la prueba frena el peso", async ({
   browser,

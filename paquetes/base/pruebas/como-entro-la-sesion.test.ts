@@ -17,7 +17,7 @@ import {
 } from "./apoyo.ts";
 import { equipo, LLAVE, resumen, sembrarTalento } from "./talento.ts";
 
-const COMO_ENTRO = "20270119090000_como_entro_la_sesion.sql";
+const COMO_ENTRO = "20270119130000_como_entro_la_sesion.sql";
 
 let db: PGlite;
 beforeAll(async () => {
@@ -162,6 +162,15 @@ describe("RF-TAL-55, RF-TAL-06: el panel del equipo pide una sesión de Google",
       ok: false,
       quien: null,
     });
+  });
+
+  it("RF-TAL-55, RF-TAL-06: sin el código de la app, las partes que abre una entrada reciente son solo de la de Google", async () => {
+    const t = await equipo(db, "revisor", false);
+    assert.deepEqual(await abre(t.cuenta, t.sesion), { ok: true, quien: t.cuenta });
+    for (const entroCon of ["codigo", "contrasena", null]) {
+      const sesion = await sesionQueEntroCon(t.cuenta, entroCon);
+      assert.deepEqual(await abre(t.cuenta, sesion), { ok: false, quien: null }, String(entroCon));
+    }
   });
 
   it("RF-TAL-55: una sesión que no dice cómo nació tampoco", async () => {

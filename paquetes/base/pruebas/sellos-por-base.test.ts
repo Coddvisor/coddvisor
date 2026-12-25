@@ -1,12 +1,9 @@
 // Un sello por base (plan del paso 7, D2). Cada sello lista lo que recibe su
 // base, y revisarCandado corre una vez por base, contra el sello de esa base en
 // main. Un cambio común entra en los dos sellos con la misma huella.
-import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import { assert, describe, it } from "vitest";
 import type { Migracion } from "../aplicar.ts";
 import {
-  archivoDe,
   BASES,
   type Base,
   COMUN,
@@ -16,16 +13,13 @@ import {
 } from "../bases.ts";
 import {
   type Candado,
-  type Correccion,
   huella,
   leerCandado,
-  leerJson,
   revisarCandado,
   revisarSellos,
   selloDeMain,
   textoDelCandado,
 } from "../candado.ts";
-import { migracionesDe } from "../publico.ts";
 
 const m = (nombre: string, sql = "set local lock_timeout = '1s';\nselect 1;"): Migracion => ({
   nombre,
@@ -80,6 +74,29 @@ describe("BD-15, CT-01: cada base contra su sello de main (D2)", () => {
         sellado(DESPACHADA),
       );
       assert.include(faltas.join("\n"), `${vieja.nombre}: es nueva y su fecha es anterior`);
+    });
+
+    // main corrigió una migración, con su anotación (la excepción de BD-15).
+    const corregida = m(DESPACHADA.nombre, "select 'corregida';");
+    const conLoQueTrae = (enLaRama: Migracion, trae: Candado): string[] =>
+      revisarCandado({
+        base,
+        migraciones: [enLaRama],
+        candado: sellado(enLaRama),
+        candadoDeMain: sellado(corregida),
+        candadosQueTrae: [trae],
+        correcciones: [],
+        textoDelArchivo: textoDelCandado(sellado(enLaRama)),
+      });
+
+    it(`${base}: si main corrigió una migración y la rama trae la de antes, sin tocarla, no es una falta`, () => {
+      assert.deepStrictEqual(conLoQueTrae(DESPACHADA, sellado(DESPACHADA)), []);
+    });
+
+    it(`${base}: si la rama ya trae la corregida y vuelve a la de antes, es una falta`, () => {
+      const faltas = conLoQueTrae(DESPACHADA, sellado(corregida));
+      assert.lengthOf(faltas, 1);
+      assert.include(faltas[0] ?? "", `${DESPACHADA.nombre}: ya estaba sellada en main`);
     });
 
     it(`${base}: un sello mal escrito nombra ${sello}`, () => {
@@ -191,38 +208,10 @@ describe("BD-15: lo que está en los dos sellos (D2, T6)", () => {
   });
 });
 
-/** El sello de una base en origin/main, o undefined si main todavía no lo tiene. */
-function deOrigenMain(sello: string): Candado | undefined {
-  try {
-    return JSON.parse(
-      execFileSync("git", ["show", `origin/main:paquetes/base/${sello}`], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      }),
-    ) as Candado;
-  } catch (e) {
-    const texto = String((e as { stderr?: unknown }).stderr ?? e);
-    if (/does not exist|exists on disk, but not in/.test(texto)) return undefined;
-    throw new Error(`No se pudo leer ${sello} de origin/main (¿falta git fetch?): ${texto}`);
-  }
-}
-
-describe("RNF-PRO-05: las migraciones de verdad, en cada base", () => {
-  for (const base of NOMBRES_DE_BASES) {
-    it(`${base}: están selladas, solo agregan y no cambian lo que ya está en main`, async () => {
-      const { sello, correcciones } = BASES[base];
-      const faltas = revisarCandado({
-        base,
-        migraciones: await migracionesDe(base),
-        candado: await leerCandado(base),
-        textoDelArchivo: await readFile(archivoDe(sello), "utf8"),
-        candadoDeMain: selloDeMain(base, deOrigenMain, await carpetaDeCadaMigracion()),
-        correcciones: await leerJson<Correccion[]>(archivoDe(correcciones), []),
-      });
-      assert.deepStrictEqual(faltas, []);
-    });
-  }
-
+// «Las migraciones de verdad» contra main corre en
+// herramientas/sellos-contra-main.test.ts, sin la memoria de Turbo. Aquí queda lo
+// que solo depende de los archivos.
+describe("RNF-PRO-05: los sellos de verdad", () => {
   it("lo que está en los dos sellos tiene la misma huella y es exactamente lo despachado más lo común", async () => {
     const donde = await carpetaDeCadaMigracion();
     const deLasDos = new Set(

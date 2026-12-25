@@ -472,6 +472,11 @@ export const campo = tv({
       "focus-visible:border-ring aria-invalid:border-error",
     ],
     ayuda: "text-small text-muted-foreground",
+    // La ayuda con la cuenta de letras al otro extremo: «12 de 1000».
+    // La ayuda cede y parte en renglones; con la letra muy grande, la cuenta baja al suyo (RF-TAL-19).
+    conCuenta: "flex flex-wrap justify-between gap-x-4 gap-y-1",
+    ayudaConCuenta: "flex-1 basis-32 text-small text-muted-foreground",
+    cuenta: "ml-auto text-small text-muted-foreground tabular-nums whitespace-nowrap",
     error: "flex items-start gap-2 text-small text-error",
     // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
     conBoton: "flex items-end gap-2 [&>textarea]:min-w-0 [&>textarea]:flex-1 [&>button]:shrink-0",
@@ -629,6 +634,14 @@ export const anuncio = tv({
   variants: { vacio: { true: "sr-only", false: "flex flex-col gap-4" } },
 });
 
+/**
+ * Un enlace dentro de una frase: del tamaño de su frase y sin aire a los lados. Su alto para el dedo (EX-18) sale de
+ * un relleno que no separa los renglones, porque el enlace es parte del texto.
+ */
+export const enlaceEnFrase = tv({
+  base: ["py-4 rounded-control font-medium text-link underline underline-offset-4", FOCO],
+});
+
 /** Un área para escribir varias líneas: la forma del campo, con relleno arriba y abajo. */
 export const areaDeTexto = tv({
   base: [
@@ -659,6 +672,8 @@ export const grupo = tv({
     // Solo en la casilla suelta que trabaja: su reloj, al final de la fila.
     espera: "ms-auto size-icon-md shrink-0",
     texto: "text-body leading-body text-foreground",
+    // Cuántos hay de cada opción. Hereda el color: en la píldora elegida el fondo es la tinta.
+    cuenta: "ms-1 font-regular tabular-nums",
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
   },
@@ -1319,6 +1334,9 @@ export const mensajePasajero = tv({
     region: [
       "pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center px-4",
       "max-desktop:bottom-[calc(var(--size-tabbar)+var(--space-4))]",
+      // Con la barra de la acción al pie, encima de ella: lo que pasó no tapa el botón de seguir.
+      "in-[html:has([data-barra-de-accion])]:bottom-[calc(var(--size-actionbar)+var(--space-4))]",
+      "max-desktop:in-[html:has([data-barra-de-accion])]:bottom-[calc(var(--size-tabbar)+var(--size-actionbar)+var(--space-4))]",
     ],
     mensaje: [
       "pointer-events-auto flex max-w-full items-center gap-3 min-h-control rounded-panel border border-border",
@@ -1489,6 +1507,19 @@ export type PropsDePagina = VariantProps<typeof pagina>;
 // La primera columna nunca se angosta más que su mínimo: antes, la tabla se desliza (EX-29). Desde el
 // corte «tablet», donde sobra ancho, solo ella baja de renglón: las demás van en uno, así un estado no
 // se parte. En el teléfono las demás sí bajan de renglón, para dejarle el ancho al nombre de la fila.
+/** Una celda con su dato y, debajo, lo que lo explica, más suave. */
+export const celdaConDetalle = tv({
+  slots: {
+    raiz: "flex flex-col items-start gap-1 text-left",
+    // Un enlace trae aire a los lados para tocarlo: sin esto, su texto no empieza donde el de abajo.
+    dato: "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start",
+    detalle: "text-small leading-small font-regular text-muted-foreground",
+    // Lo que en la tabla ancha va en una columna secundaria: el mismo corte que la esconde.
+    telefono:
+      "[&>a]:-ms-1 tablet:hidden flex flex-col items-start gap-1 text-small leading-small font-regular text-muted-foreground",
+  },
+});
+
 export const tabla = tv({
   slots: {
     caja: ["overflow-x-auto rounded-card border border-border bg-card", FOCO],

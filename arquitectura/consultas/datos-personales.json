@@ -250,7 +250,7 @@
       "plazo": {
         "regla": "Mientras la sesión exista: una sesión cerrada o vencida no se borra (BD-10)."
       },
-      "al_olvidar": "No se vacía. Si nunca fue integrante de un negocio, sus sesiones se cierran (identidad.olvidar_cuenta)."
+      "al_olvidar": "No se vacía. Sus sesiones de la app del teléfono se cierran siempre; las de la web, si nunca fue integrante de un negocio (identidad.olvidar_cuenta)."
     },
     {
       "columna": "empleo.aviso_publicado.distrito",
@@ -692,10 +692,10 @@
     },
     {
       "lugar": "El buzón del equipo (equipo@coddvisor.com)",
-      "que": "Los correos que una persona o un negocio le escribe al equipo, con lo que cuenten en ellos.",
+      "que": "Los correos que una persona o un negocio le escribe al equipo, con lo que cuenten en ellos. Y las respuestas del equipo a los mensajes de «Escríbanos» (RF-TAL-47), con el correo de la persona y lo que ella conteste.",
       "para": "Atender preguntas y pedidos sobre sus datos.",
       "plazo": {
-        "regla": "Por confirmar: no hay una regla escrita de cuánto se guardan."
+        "regla": "Las respuestas a los mensajes de «Escríbanos» y lo que la persona conteste: 180 días, por una regla del buzón (desde el 23-dic-2026). Lo demás, por confirmar: no hay una regla escrita de cuánto se guarda."
       },
       "pais": "Por confirmar (el registro mx.zoho.com suele ser su centro de Estados Unidos)",
       "empresa": "Zoho",
