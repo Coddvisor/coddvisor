@@ -15,6 +15,8 @@ const PAGINAS = ["/", "/entrar", "/no-existe"] as const;
 const APARTE = [
   { que: "el editor de avisos", archivo: "editor-de-aviso" }, // R12, S6c
   { que: "el registro de un negocio", archivo: "registro-de-negocio" }, // R36, T12
+  { que: "Mis avisos", archivo: "lista-de-mis-avisos" }, // R43, T11
+  { que: "Su equipo", archivo: "integrantes" }, // R43, T11
   { que: "la revisión del equipo", archivo: "revision-del-equipo" }, // R13, T26, y los mensajes de R39
   { que: "las cifras del equipo", archivo: "las-cifras" }, // R13, T26
 ] as const;

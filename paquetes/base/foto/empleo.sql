@@ -694,9 +694,9 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.perfil_postulante FOR EACH S
 create table empleo.politica (
   id uuid not null,  -- UUIDv7.
   pais_codigo text,  -- El país donde rige, en ISO 3166-1 de dos letras. Vacío: rige en todo país que no tenga la suya.
-  clave text not null,  -- El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes, talento.anios_con_nombre_en_lo_anotado, talento.dias_para_corregir, talento.mensajes_a_coddvisor_al_dia, talento.dias_de_mensajes_respondidos, talento.dias_de_mensajes_sin_responder, talento.letras_minimas_del_mensaje o talento.letras_maximas_del_mensaje.
+  clave text not null,  -- El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes, talento.anios_con_nombre_en_lo_anotado, talento.dias_para_corregir, talento.mensajes_a_coddvisor_al_dia, talento.dias_de_mensajes_respondidos, talento.dias_de_mensajes_sin_responder, talento.letras_minimas_del_mensaje, talento.letras_maximas_del_mensaje o talento.dias_por_vencer.
   vigente_desde date not null,  -- Primer día en que rige. Rige hasta el día anterior a la fila siguiente de la misma clave y país.
-  valor integer not null,  -- El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, para corregir un aviso cerrado, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día, o cuántos mensajes a Coddvisor en un día, cuántos días se guardan y cuántas letras llevan (RF-TAL-47).
+  valor integer not null,  -- El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, para corregir un aviso cerrado, para decir que un aviso está por vencer, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día, o cuántos mensajes a Coddvisor en un día, cuántos días se guardan y cuántas letras llevan (RF-TAL-47).
   fuente text not null,  -- De dónde sale: la decisión o el documento que lo fija.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se cargó la fila.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
@@ -705,6 +705,7 @@ create table empleo.politica (
 -- regla politica_clave_valida: CHECK ((clave ~ '^[a-z][a-z_]*\.[a-z][a-z_]*$'::text))
 -- regla politica_dias_desde_uno: CHECK (((clave <> 'talento.dias_sin_respuesta'::text) OR (valor >= 1)))
 -- regla politica_dias_para_corregir_desde_uno: CHECK (((clave <> 'talento.dias_para_corregir'::text) OR (valor >= 1)))
+-- regla politica_dias_por_vencer_desde_uno: CHECK (((clave <> 'talento.dias_por_vencer'::text) OR (valor >= 1)))
 -- regla politica_entrevista_y_mensajes_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.dias_maximos_para_entrevista'::text, 'talento.mensajes_por_dia'::text])) OR (valor >= 1)))
 -- regla politica_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla politica_fuente_presente: CHECK ((btrim(fuente) <> ''::text))
@@ -2236,6 +2237,16 @@ end;
 $function$
 ;
 
+-- Con cuántos días o menos un aviso a la vista está «por vencer» en Mis avisos (RF-TAL-51): la política talento.dias_por_vencer que rige hoy en ese país. No lee nada de un negocio ni de una persona.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.dias_por_vencer(p_pais_codigo text)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select empleo.politica_de_hoy(p_pais_codigo, 'talento.dias_por_vencer') $function$
+;
+
 -- El disparador que le da su dirección a un aviso cuando se publica por primera vez.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.direccion_al_publicar()
@@ -2970,7 +2981,7 @@ CREATE OR REPLACE FUNCTION empleo.inicio_de_hoy(p_zona text)
 AS $function$ select pg_catalog.date_trunc('day', pg_catalog.now() at time zone p_zona) at time zone p_zona $function$
 ;
 
--- Si el negocio ve una postulación a un aviso suyo: ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de una versión que el equipo retiró (RF-TAL-17), ni de una persona que lo bloqueó (RF-TAL-13). Es la condición de toda lista o cuenta de postulaciones del negocio: una nueva la usa en vez de repetirla, o la cuenta delataría el bloqueo. No dice de quién es el aviso: eso lo filtra quien la llama, con la puerta firmada abierta. La usan las puertas; la aplicación no la ejecuta.
+-- Si el negocio ve una postulación a un aviso suyo: ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de una versión que el equipo retiró (RF-TAL-17), ni de una persona que lo bloqueó (RF-TAL-13). Es la condición de toda lista o cuenta de postulaciones del negocio: una nueva la usa en vez de repetirla, o la cuenta delataría el bloqueo. Hay una sola copia, a sabiendas y por velocidad: el total de empleo.lo_que_espera_al_negocio (RF-TAL-51). Si cambia aquí, cambia allá. No dice de quién es el aviso: eso lo filtra quien la llama, con la puerta firmada abierta. La usan las puertas; la aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.la_ve_el_negocio(p_negocio uuid, p_postulacion empleo.postulacion)
  RETURNS boolean
@@ -3336,10 +3347,10 @@ end
 $function$
 ;
 
--- Por cada aviso pedido del negocio abierto donde la cuenta revisa postulantes (RF-TAL-18, RF-TAL-39): cuántas postulaciones esperan su primera respuesta (enviadas que todavía se pueden responder, con empleo.esperan_respuesta, la misma cuenta de cerrar el aviso) y en cuántas conversaciones de Me interesa el último mensaje es de la persona. Cuenta solo las que ve el negocio (empleo.la_ve_el_negocio), las mismas de empleo.postulaciones_del_aviso: retirar, olvidar, bloquear y el retiro del equipo dejan de contar a la vez que salen de la lista. Que la persona silencie no cambia nada. Un aviso ajeno, o de un local sin el permiso, no trae fila y no da error; uno sin nadie trae ceros. Hasta 200 avisos distintos por vez (22023). Solo dos números: ni nombres, ni ids de postulaciones. No abre, no anota y no gasta lecturas (RF-TAL-10).
+-- Por cada aviso pedido del negocio abierto donde la cuenta revisa postulantes (RF-TAL-18, RF-TAL-39): cuántas postulaciones esperan su primera respuesta (enviadas que todavía se pueden responder, con empleo.esperan_respuesta, la misma cuenta de cerrar el aviso) y en cuántas conversaciones de Me interesa el último mensaje es de la persona. Y cuántas postularon: el total de esa lista. Cuenta solo las que ve el negocio (empleo.la_ve_el_negocio), las mismas de empleo.postulaciones_del_aviso: retirar, olvidar, bloquear y el retiro del equipo dejan de contar a la vez que salen de la lista. Que la persona silencie no cambia nada. Un aviso ajeno, o de un local sin el permiso, no trae fila y no da error; uno sin nadie trae ceros. Hasta 200 avisos distintos por vez (22023). Solo tres números: ni nombres, ni ids de postulaciones. No abre, no anota y no gasta lecturas (RF-TAL-10).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.lo_que_espera_al_negocio(p_avisos uuid[])
- RETURNS TABLE(aviso_id uuid, esperan_respuesta integer, le_escribieron integer)
+ RETURNS TABLE(aviso_id uuid, esperan_respuesta integer, le_escribieron integer, postularon integer)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
@@ -3381,7 +3392,20 @@ begin
               and (select m.quien from empleo.mensaje m
                    where m.postulacion_id = p.id and m.estado = 'activo'
                    order by m.escrito_en desc, m.id desc limit 1) = 'persona'
-              and empleo.la_ve_el_negocio(v_tenant, p))
+              and empleo.la_ve_el_negocio(v_tenant, p)),
+           -- El total de la lista. La condición de empleo.la_ve_el_negocio va escrita aquí, a sabiendas: llamarla
+           -- por cada postulación haría Mis avisos más lento con cada respuesta. Si una cambia, cambia la otra:
+           -- lo-que-espera-al-negocio.test.ts compara este total con la lista en cada forma de salir de ella.
+           (select pg_catalog.count(*)::integer
+            from empleo.postulacion p
+            where p.aviso_publicado_id = v.id and p.negocio_id = v_tenant and p.estado = 'activo'
+              and p.situacion not in ('retirada', 'olvidada') and p.quitada_en is null
+              and not exists (select 1 from control.revision_del_equipo r
+                              where r.negocio_id = v_tenant and r.aviso_id = p.aviso_publicado_id
+                                and r.situacion = 'retirada_por_el_equipo'
+                                and r.numero_de_version_retirada >= p.numero_de_version_del_aviso)
+              and not exists (select 1 from empleo.bloqueo b
+                              where b.cuenta_id = p.cuenta_id and b.negocio_id = v_tenant and b.estado = 'activo'))
     from pg_catalog.unnest(v_avisos) v (id);
   perform nucleo.cerrar_puerta();
 end

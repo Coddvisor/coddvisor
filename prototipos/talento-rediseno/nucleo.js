@@ -214,6 +214,8 @@
     pagina = { hasta: antes + tamano, enfocar: lista[antes]?.id || '' };
     C.render();
   };
+  // Un filtro que no va en la dirección vuelve a la primera página al cambiar.
+  C.primeraPagina = () => { pagina = PRIMERA; };
   C.enfocarLaNueva = (raiz, selectorDe) => {
     if (pagina.enfocar) raiz.querySelector(selectorDe(pagina.enfocar))?.focus();
     pagina = { ...pagina, enfocar: '' };
