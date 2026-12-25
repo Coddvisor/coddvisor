@@ -1,0 +1,9 @@
+/* Sonda: el tema de la web tal cual (paquetes/tokens/generado/tema.web.css),
+   con Uniwind. La lee medir/tema-de-la-web.cjs. */
+@layer theme, base, components, utilities;
+@import "../../../../paquetes/tokens/generado/tema.web.css";
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "uniwind";
+
+@source "../../src";

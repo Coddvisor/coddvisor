@@ -1106,11 +1106,16 @@ porque enciende el freno en postular y publicar.
   que esas copias van a GitHub, en Estados Unidos. Que digan el envío a
   Brasil y a Estados Unidos, quién recibe
   los datos y que se puede borrar la dirección del local, con lo que queda.
+  Que el aviso nombre los mensajes de «Escríbanos» (RF-TAL-47): que los lee el
+  equipo para responder, que se guardan 180 días después de responder o un año
+  si nadie respondió, y que la respuesta sale de `equipo@coddvisor.com`, que
+  lleva Zoho, con cuánto se guarda ahí la copia.
   Que no prometan lo que Talento no hace: correo de avisos, puntaje o permisos
   aparte. Que traigan la razón social, el RUC y el domicilio. Que el
   consentimiento de cada postulación quepa en su casilla, una frase de hasta
   25 palabras (decisión 1). Las notas van en un `*.local.md`. La sesión no
-  reescribe el texto del abogado. Necesita: T9. Cumple: RF-TAL-34, RF-TAL-08.
+  reescribe el texto del abogado. Necesita: T9. Cumple: RF-TAL-34, RF-TAL-08,
+  RF-TAL-47.
   Hecho cuando: cada punto dice «calza» o «vuelve al abogado» y un
   administrador lo confirma (A1). Si algo vuelve, las tareas que siguen
   esperan.

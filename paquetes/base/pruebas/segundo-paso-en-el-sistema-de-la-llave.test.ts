@@ -14,7 +14,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoRol } from "./apoyo.ts";
 import { darElSistema, LLAVE_DEL_SISTEMA, sembrarElSistema, sesionDelSistema } from "./sistema.ts";
-import { equipo, LLAVE, negocioNuevo, sembrarTalento } from "./talento.ts";
+import { equipoSinAbrir, LLAVE, negocioNuevo, sembrarTalento } from "./talento.ts";
 
 describe("RNF-SEG-01: el segundo paso se da solo en una sesión del sistema de la llave", () => {
   let db: PGlite;
@@ -102,7 +102,8 @@ describe("RNF-SEG-01: el segundo paso se da solo en una sesión del sistema de l
   }
 
   it("RF-TAL-06: con la llave del sistema no se da el segundo paso en una sesión de Talento, y el panel de Talento no se abre", async () => {
-    const t = await equipo(db, "revisor", false, "talento");
+    // Con una entrada de hace 13 horas: una reciente abre la revisión sin el código (RF-TAL-06).
+    const t = await equipoSinAbrir(db);
     await conApp(t.cuenta);
     const abrirEnTalento = () =>
       abreElPortero("select portero.abrir_equipo($1, $2, $3) as ok", [LLAVE, t.cuenta, t.sesion]);
@@ -125,7 +126,7 @@ describe("RNF-SEG-01: el segundo paso se da solo en una sesión del sistema de l
         p.sesion,
       ]),
     );
-    const t = await equipo(db, "revisor", false, "talento");
+    const t = await equipoSinAbrir(db);
     await conApp(t.cuenta);
     assert.isNull(await darElPasoCon(LLAVE, t.cuenta, t.sesion, "dar_segundo_paso"));
     assert.isTrue(

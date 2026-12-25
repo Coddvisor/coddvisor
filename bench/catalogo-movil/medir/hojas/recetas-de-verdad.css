@@ -1,0 +1,10 @@
+/* Sonda: la hoja del catálogo leyendo las recetas de verdad
+   (paquetes/ui-recetas/recetas.ts) en vez de las piezas de la prueba. La lee
+   medir/recetas-de-verdad.cjs. */
+@layer theme, base, components, utilities;
+@import "coddvisor-bench-catalogo-movil/tema.movil.css";
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "uniwind";
+
+@source "../../../../paquetes/ui-recetas/recetas.ts";

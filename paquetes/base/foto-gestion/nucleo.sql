@@ -319,7 +319,7 @@ CREATE OR REPLACE FUNCTION nucleo.cuenta_actual()
 AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
 ;
 
--- La persona del equipo de Coddvisor que abrió el portero en esta transacción, con su segundo paso vigente. Sin eso, NULL: falla cerrado.
+-- La persona del equipo de Coddvisor que abrió el portero en esta transacción, con el código de su app o con una entrada que abre alguna parte. No dice qué puede: cada función pregunta su parte con identidad.equipo_puede. Sin persona abierta, NULL: falla cerrado.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.equipo_actual()
  RETURNS uuid
@@ -447,6 +447,24 @@ declare
   v_texto text := coalesce(p_cuenta::text, '') || '|equipo_sistema|' || coalesce(p_sistema, '') || '|' || nucleo.marca_de_transaccion();
 begin
   perform pg_catalog.set_config('coddvisor.equipo_sistema', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
+end
+$function$
+;
+
+-- Fija qué partes del panel abrió el portero a la persona del equipo, firmadas con ella y con la transacción: todas («*») o solo las de la lista. Solo la llama portero.abrir_equipo_de; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.firmar_partes_del_equipo(p_cuenta uuid, p_todas boolean, p_partes text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_texto text := coalesce(p_cuenta::text, '') || '|equipo_partes|'
+    || case when p_todas then '*' else coalesce(pg_catalog.array_to_string(p_partes, ','), '') end
+    || '|' || nucleo.marca_de_transaccion();
+begin
+  perform pg_catalog.set_config('coddvisor.equipo_partes', v_texto || '|' || nucleo.firma_del_contexto(v_texto), true);
 end
 $function$
 ;
@@ -716,6 +734,36 @@ begin
       using errcode = 'CV040';
   end if;
   return v_fila;
+end
+$function$
+;
+
+-- Las partes del panel que el portero abrió a la persona del equipo en esta transacción: «*» si dio su código, o solo las de su entrada. Sin persona abierta, sin firma o con la firma rota, ninguna: falla cerrado. La usa identidad.equipo_puede, que pide además que el rol tenga la parte.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION nucleo.partes_abiertas_del_equipo()
+ RETURNS text[]
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_valor text := pg_catalog.current_setting('coddvisor.equipo_partes', true);
+  v_partes text[];
+begin
+  if v_valor is null or v_valor = '' then
+    return '{}';
+  end if;
+  v_partes := pg_catalog.string_to_array(v_valor, '|');
+  if pg_catalog.array_length(v_partes, 1) <> 5 or v_partes[2] <> 'equipo_partes'
+     or v_partes[4] is distinct from nucleo.marca_de_transaccion()
+     or nucleo.firma_del_contexto(pg_catalog.array_to_string(v_partes[1:4], '|')) is distinct from v_partes[5] then
+    return '{}';
+  end if;
+  -- Las partes valen solo para la persona del equipo que abrió el portero.
+  if v_partes[1] = '' or v_partes[1]::uuid is distinct from nucleo.equipo_actual() then
+    return '{}';
+  end if;
+  return pg_catalog.string_to_array(v_partes[3], ',');
 end
 $function$
 ;
