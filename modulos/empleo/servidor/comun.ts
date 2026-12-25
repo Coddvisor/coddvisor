@@ -31,6 +31,12 @@ export const cuerpo = <T extends z.ZodType>(schema: T) => ({
 });
 export const ConId = z.object({ id: z.uuid() });
 
+/**
+ * Cuántos avisos trae de una vez una lista del negocio con lo que lo espera: los
+ * que cuenta empleo.lo_que_espera_al_negocio, que rechaza más (22023).
+ */
+export const AVISOS_POR_VEZ = 200;
+
 /** Una fecha de la base como texto ISO, o null. */
 export const fecha = (v: Date | string | null): string | null =>
   v === null ? null : new Date(v).toISOString();

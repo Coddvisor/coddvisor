@@ -3,6 +3,12 @@ export type { ConsultaDelRuc, FamiliaDeRuc, ResultadoDelRuc, SituacionDelRuc } f
 export { consultaFalsaDelRuc, esRucDePrueba, RUC_DE_PRUEBA, rucDePrueba } from "./consulta.ts";
 export type { PreguntarALaBase } from "./consulta-del-padron.ts";
 export { consultaDelPadron } from "./consulta-del-padron.ts";
+export {
+  type DistritoDeLaLista,
+  LISTA_DE_DISTRITOS,
+  type ListaDeDistritosDelPais,
+  sembrarDistritos,
+} from "./distritos.ts";
 export type { EstadoEnPadron, LineaDelPadron, RucEnPadron } from "./padron.ts";
 export {
   DIAS_DE_VIGENCIA_DEL_PADRON,

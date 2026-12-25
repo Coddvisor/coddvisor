@@ -293,6 +293,19 @@ window.D = {
     { clave: 'profesional', texto: 'Profesionales' }, { clave: 'practicas', texto: 'Prácticas' },
   ],
   distritosCerca: { 'Los Olivos': ['Los Olivos', 'Comas', 'San Martín de Porres', 'Independencia'] },
+  // RF-TAL-48: los puestos frecuentes, con lo que llenan. Los mismos de paquetes/paises/pe/puestos.json, que trae todos.
+  puestos: [
+    { nombre: 'Atención en tienda', oficio: 'tienda', tareas: ['Atender y orientar a los clientes', 'Cobrar en efectivo, con billetera digital o con tarjeta', 'Reponer y ordenar los productos'] },
+    { nombre: 'Cajero', oficio: 'caja', tareas: ['Cobrar y dar vuelto', 'Emitir boletas', 'Cuadrar la caja al cierre'] },
+    { nombre: 'Atención en mesas', oficio: 'mesas', tareas: ['Tomar pedidos', 'Servir y recoger mesas', 'Cobrar la cuenta'] },
+    { nombre: 'Repartidor en moto', oficio: 'reparto', tareas: ['Recoger y entregar pedidos', 'Cobrar contra entrega', 'Cuidar la mercadería'] },
+    { nombre: 'Ayudante de cocina', oficio: 'cocina', tareas: ['Preparar ingredientes', 'Mantener limpia la cocina', 'Apoyar en el despacho de platos'] },
+    { nombre: 'Almacenero', oficio: 'almacen', tareas: ['Recibir mercadería', 'Ordenar el almacén', 'Preparar pedidos'] },
+    { nombre: 'Personal de limpieza', oficio: 'limpieza', tareas: ['Limpiar el local', 'Ordenar los ambientes'] },
+    { nombre: 'Asistente de oficina', oficio: 'otro', tareas: ['Atender llamadas y mensajes', 'Ordenar documentos', 'Registrar ventas y gastos'] },
+    { nombre: 'Conductor', oficio: 'reparto', tareas: ['Conducir y cuidar el vehículo', 'Cargar y entregar mercadería', 'Llevar el control de rutas y combustible'] },
+    { nombre: 'Seguridad de local', oficio: 'otro', tareas: ['Controlar el ingreso y salida', 'Hacer rondas y anotar lo que ocurra', 'Avisar de inmediato ante un incidente'] },
+  ],
   masPedidos: ['Almacén', 'Ayudante de cocina', 'Caja', 'Atención en tienda', 'Ayudante de panadería', 'Reparto', 'Limpieza', 'Mozo o moza'],
 
   persona: {

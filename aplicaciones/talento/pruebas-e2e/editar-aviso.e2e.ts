@@ -9,10 +9,10 @@
 // Las ayudas (entrar con el Google falso, pedir a la API) son las de
 // reportar.e2e.ts.
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
-import { alPago, aRevisar, atras } from "./publicar-ayudas.ts";
+import { alPago, aRevisar, atras, campo } from "./publicar-ayudas.ts";
 import { revisarConAxe } from "./revisar.ts";
 
 async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
@@ -127,7 +127,7 @@ test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo
 
   // 1. La opción por hora, con más horas de las que caben en 2 días: lo dice la pantalla.
   await page.goto("/avisos/nuevo");
-  await page.getByLabel(texto("talento.editor.puesto")).fill("Ayudante de bodega");
+  await campo(page, "talento.editor.puesto").fill("Ayudante de bodega");
   await alPago(page);
   await page.getByLabel(texto("talento.editor.sueldo")).fill("5.13");
   await page.getByRole("radio", { name: texto("talento.unidades.hora") }).check();
@@ -146,9 +146,10 @@ test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo
   await horas.fill("40");
   await dias.fill("5");
   await aRevisar(page);
-  await publicar.click();
-  await expect(page.getByText(texto("talento.editor.bajo_el_minimo"))).toBeVisible();
-  await expect(page.getByText(texto("talento.errores.bajo_el_minimo"))).toBeVisible();
+  await expect(
+    page.getByText(texto("talento.editor.minimo_no_llega", { minimo: "S/\u00a05.98 por hora" })),
+  ).toBeVisible();
+  await expect(publicar).toHaveCount(0);
   await revisarConAxe(page, "editor con el sueldo bajo el mínimo");
 
   // 3. Con S/ 5.98 la hora alcanza: el primer aviso va a la revisión del equipo.
@@ -170,7 +171,7 @@ test("RF-TAL-03: el editor hace una cosa a la vez: mientras guarda, «Ir» en un
   // Un aviso que se puede publicar, guardado una vez: desde aquí, cada pedido
   // lleva la versión del aviso.
   await page.goto("/avisos/nuevo");
-  const puesto = page.getByLabel(texto("talento.editor.puesto"));
+  const puesto = campo(page, "talento.editor.puesto");
   await puesto.fill("Ayudante de almacén");
   await alPago(page);
   await page.getByLabel(texto("talento.editor.sueldo")).fill("5.98");

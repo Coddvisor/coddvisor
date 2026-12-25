@@ -90,6 +90,17 @@ for (const { que, archivo } of APARTE) {
   });
 }
 
+test("RF-TAL-27, RF-TAL-48: quien busca trabajo no descarga la lista de puestos de ningún país, que va en un archivo por país", async ({
+  browser,
+}) => {
+  const contexto = await browser.newContext();
+  const page = await contexto.newPage();
+  const { archivos } = await jsDe(page, "/");
+  await contexto.close();
+  expect(archivos.filter((a) => /\/[A-Z]{2}-/.test(a))).toEqual([]);
+  expect(readdirSync("dist/assets").filter((a) => /^PE-.*\.js$/.test(a))).toHaveLength(1);
+});
+
 test("RF-TAL-27 y EX-20: 100 KiB de JavaScript de más pasan el techo, así que la prueba frena el peso", async ({
   browser,
 }) => {
