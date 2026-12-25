@@ -543,6 +543,21 @@ test.describe("La ficha del trabajo", () => {
 
     expect(faltas).toEqual([]);
   });
+
+  test("EX-10, EX-19, RF-TAL-07: en una computadora de poco alto «Postular» no queda fijo, y el plazo dice su hora", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: COMPUTADORA, height: 900 });
+    await abrir(page);
+    await page.setViewportSize({ width: 1280, height: 560 });
+    // Fijo abajo taparía las opciones de sueldo del panel.
+    await expect(page.locator("[data-barra-de-accion]")).toHaveCSS("position", "static");
+    await expect(page.getByRole("main")).toContainText(
+      /Puede postular hasta el \d{2}\/\d{2}\/\d{4} a las \d{1,2}:\d{2}\./,
+    );
+    const gratis = page.getByText(texto("talento.postular.gratis"), { exact: true });
+    await expect(gratis.locator("xpath=..").locator(":scope > svg")).toHaveCount(1);
+  });
 });
 
 // ----------------------------------------------------------------------------------------- Quienes postulan
@@ -695,5 +710,22 @@ test.describe("Quienes postulan", () => {
     expect(leidas, "ninguna lectura sin tocar «Abrir»").toEqual([]);
 
     expect(faltas).toEqual([]);
+  });
+
+  test("EX-19, EX-29, RF-TAL-10: cuándo se abrió dice el día, con el nombre de su columna en las filas, y la fila se ve tocable", async ({
+    page,
+  }) => {
+    await abrir(page);
+    const { paraLaProxima, enviada } = e.postulaciones;
+    const COLUMNA = "Abierta por primera vez";
+    await aLoAncho(page, COMPUTADORA);
+    await expect(filaDe(page, paraLaProxima.id).getByRole("cell").last()).toHaveText(/Hoy$/);
+    await expect(page.locator("main")).not.toContainText("La abrió");
+    await aLoAncho(page, TELEFONO);
+    const laSuya = filas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
+    for (const fila of [filaDe(page, enviada.id), laSuya])
+      await expect(fila.getByText(COLUMNA, { exact: true })).toBeVisible();
+    await expect(filaDe(page, enviada.id).locator('a svg[data-icono="ir"]')).toBeVisible();
+    await expect(laSuya.locator('svg[data-icono="ir"]')).toHaveCount(0);
   });
 });
