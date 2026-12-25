@@ -9,7 +9,7 @@
 import { assert, describe, it } from "vitest";
 import { todas } from "../publico.ts";
 import { CONSENTIMIENTOS_CONGELADOS as CONGELADAS } from "./consentimientos-congelados.ts";
-import { huellaDelTexto as huella } from "./huella-del-texto.ts";
+import { huellaDelTexto as huella } from "../huella.ts";
 
 const VERSION = /^talento\.consentimiento\.v\d+$/;
 
