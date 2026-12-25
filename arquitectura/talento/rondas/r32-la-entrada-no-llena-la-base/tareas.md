@@ -58,11 +58,12 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
   gasta y el freno que falla. Necesita: T6. Cumple: RF-TAL-01.
   Hecho cuando: esos casos pasan en `talento.test.ts` del repartidor.
   (hecha por FA, 2026-12-25)
-- [ ] T8 Un 429 sin clave dice «demasiados intentos»: la clave optativa en
+- [x] T8 Un 429 sin clave dice «demasiados intentos»: la clave optativa en
   `paquetes/cliente-web` y su valor en Talento. Prueba primero: «un 429 con HTML
   se lee demasiados intentos». Cumple: RF-TAL-01.
   Hecho cuando: esa prueba y la de punta a punta en Entrar y en «Para negocios»
   pasan, y la web del sistema se comporta como hoy.
+  (hecha por FA, 2026-12-25)
 - [ ] T9 La guía del Worker (`sistema/herramientas/repartidor/LEEME.md`): el
   freno nuevo de Talento y la regla de Cloudflare propuesta, con su número y lo
   que cuesta. Necesita: T7. Cumple: RF-TAL-01.
