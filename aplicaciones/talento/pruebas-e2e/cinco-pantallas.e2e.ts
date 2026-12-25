@@ -667,7 +667,6 @@ test.describe("Quienes postulan", () => {
     );
     expect(leidas, "ninguna lectura sin tocar «Abrir»").toEqual([]);
 
-    test.fail(true, "Hasta T17 (R36): Quienes postulan sigue con el armado de antes.");
     expect(faltas).toEqual([]);
   });
 });
