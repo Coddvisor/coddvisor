@@ -293,7 +293,7 @@ describe("RF-TAL-06: la cuenta dice qué partes del equipo tiene en este sistema
     const antes = await cuentaDe(n);
     expect(antes.partesDelEquipo).toEqual([]);
     await darAcceso(antes.id, "revisor", "talento");
-    expect((await cuentaDe(n)).partesDelEquipo).toEqual(["cifras", "cola"]);
+    expect((await cuentaDe(n)).partesDelEquipo).toEqual(["cifras", "cola", "mensajes"]);
   });
 
   it("RF-TAL-06: el rol de solo cifras no trae la cola", async () => {

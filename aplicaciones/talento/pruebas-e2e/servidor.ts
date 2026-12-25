@@ -6,13 +6,15 @@
 // Además de /api, atiende rutas que solo existen aquí: dos para que la prueba
 // maneje al Google falso, /__prueba/codigo (el código de un solo uso de un
 // perfil) y /__prueba/google-caido (Google deja de responder), y
-// /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor,
+// /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor (y, si
+// se le pide, deja su entrada como de hace unas horas),
 // /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan, y
 // /__prueba/ruc y /__prueba/ruc-caida, que cambian lo que responde la consulta
 // falsa del RUC, y /__prueba/razones-sociales, que hace la carga del día: lo
 // que en la vida real hacen el equipo, quien cobra y la SUNAT, fuera del
 // servidor.
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { baseMigrada, MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import {
@@ -32,6 +34,8 @@ import { entradaDeTalento } from "@coddvisor/servidor/talento";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import { build } from "vite";
+import { paginasLegales } from "../paginas-legales/complemento.ts";
 import { ORIGEN, PERSONAS, PUERTO } from "./personas.ts";
 import { PERSONAS_DE_LAS_RUTAS } from "./personas-de-las-rutas.ts";
 
@@ -68,6 +72,8 @@ const entorno = {
   BASE_DE_DATOS_URL: "postgres://no-se-usa",
   BASE_DE_DATOS_URL_AUTENTICACION: "postgres://no-se-usa",
   PUERTO,
+  // Donde opera Talento: sin él, el equipo no ve sus cifras (RF-TAL-24).
+  TALENTO_PAIS: "PE",
   REPORTES_POR_IP_POR_HORA: 30,
   VISITAS_POR_IP_POR_HORA: 300,
   CABECERA_DE_LA_IP: "cf-connecting-ip",
@@ -88,6 +94,21 @@ const api = crearApp({
 const DIST = join(import.meta.dirname, "..", "dist");
 const indice = readFileSync(join(DIST, "index.html"), "utf8");
 
+// Las páginas legales, con los documentos de prueba: el registro real está vacío y
+// no publica ninguna. Las arma la misma compilación de la web (vite.config.ts), en
+// una carpeta aparte, para no tocar dist/, que comparten los dos trozos.
+const LEGALES = mkdtempSync(join(tmpdir(), "talento-legales-"));
+await build({
+  root: join(import.meta.dirname, ".."),
+  logLevel: "error",
+  build: { outDir: LEGALES },
+  plugins: [
+    paginasLegales(
+      join(import.meta.dirname, "../../../paquetes/textos/pruebas/documentos-de-prueba"),
+    ),
+  ],
+});
+
 const app = new Hono();
 app.post("/__prueba/codigo", async (c) =>
   c.json({ codigo: google.codigoPara((await c.req.json()) as Perfil) }),
@@ -97,7 +118,11 @@ app.post("/__prueba/google-caido", async (c) => {
   return c.json({ caido: google.caido });
 });
 app.post("/__prueba/equipo", async (c) => {
-  const { correo, rol = "revisor" } = (await c.req.json()) as { correo: string; rol?: string };
+  const {
+    correo,
+    rol = "revisor",
+    horas = 0,
+  } = (await c.req.json()) as { correo: string; rol?: string; horas?: number };
   // Solo las personas inventadas de la prueba, y como dueño de la base de prueba.
   if (!PERSONAS_DE_PRUEBA.some((p) => p.correo === correo)) return c.json({}, 400);
   await pg.exec("reset role");
@@ -106,6 +131,16 @@ app.post("/__prueba/equipo", async (c) => {
       "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) select nucleo.uuid_nuevo(), id, $2, now() - interval '1 minute', 'talento', 'piso' from control.cuenta where correo = $1",
       [correo, rol],
     );
+    // Con horas, sus sesiones quedan como nacidas hace tanto: una entrada reciente con Google abre
+    // la revisión sin el código (RF-TAL-06). La hora la ponen los sellos de la base: se apagan un momento.
+    if (horas > 0) {
+      await pg.exec("alter table control.sesion disable trigger sello");
+      await pg.query(
+        "update control.sesion s set creado_en = now() - make_interval(hours => $2) from control.cuenta c where c.id = s.cuenta_id and c.correo = $1",
+        [correo, horas],
+      );
+      await pg.exec("alter table control.sesion enable trigger sello");
+    }
   } finally {
     await pg.exec("set role coddvisor_autenticacion");
   }
@@ -149,6 +184,10 @@ app.post("/__prueba/razones-sociales", async (c) => {
 });
 app.all("/api/*", (c) => api.fetch(c.req.raw));
 app.use("/assets/*", serveStatic({ root: DIST }));
+// Lo que solo usan las páginas legales (su copia de los logos) y ellas.
+app.use("/assets/*", serveStatic({ root: LEGALES }));
+for (const pagina of ["privacidad", "terminos"])
+  app.get(`/${pagina}/`, (c) => c.html(readFileSync(join(LEGALES, pagina, "index.html"), "utf8")));
 // Cualquier otra página es la web: la elige su enrutador.
 app.get("*", (c) => c.html(indice));
 

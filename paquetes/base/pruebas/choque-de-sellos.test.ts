@@ -5,118 +5,53 @@
 // vuelve a sellar. Una de la base pública y una del ERP nunca llegan a la
 // misma base: no chocan, y ninguna tiene que esperar a la otra.
 //
-// Se arma un repositorio temporal con las cuatro carpetas y los dos sellos, y
-// cada rama sella como lo hace `pnpm candado`: con migracionesDe, sellar y
-// textoDelCandado, base por base.
-import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+// Se arma un repositorio temporal con las cuatro carpetas y los dos sellos
+// (repositorio.ts), y cada rama sella como lo hace `pnpm candado`.
+import { readFile } from "node:fs/promises";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import {
-  archivoDe,
-  BASES,
-  CARPETAS_DE_MIGRACIONES,
-  COMUN,
-  carpetaDe,
-  DESPACHADO,
-  migracionesDe,
-  NOMBRES_DE_BASES,
-} from "../bases.ts";
-import { sellar, textoDelCandado } from "../candado.ts";
+import { archivoDe, BASES, COMUN } from "../bases.ts";
+import { ERP, PUBLICA, type RepositorioDePrueba, repositorioDePrueba } from "./repositorio.ts";
 
-const PUBLICA = "migraciones-talento-comunidad";
-const ERP = "migraciones-gestion";
 const SELLO_PUBLICO = BASES["talento-comunidad"].sello;
 const SELLO_DEL_ERP = BASES.gestion.sello;
 
-let raiz: string;
-
-/** Git en el repositorio temporal, sin los ganchos ni la firma de quien corre la prueba. */
-function git(...args: string[]): string {
-  return execFileSync(
-    "git",
-    [
-      "-c",
-      "core.hooksPath=/dev/null",
-      "-c",
-      "commit.gpgsign=false",
-      "-c",
-      "user.name=Prueba",
-      "-c",
-      "user.email=prueba@example.com",
-      ...args,
-    ],
-    { cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-  );
-}
-
-/** Sella las dos bases, como `pnpm candado`. */
-async function sellarLasDos(): Promise<void> {
-  for (const base of NOMBRES_DE_BASES) {
-    const archivo = archivoDe(BASES[base].sello, raiz);
-    const antes = JSON.parse(await readFile(archivo, "utf8").catch(() => "{}"));
-    const { candado } = sellar(await migracionesDe(base, raiz), antes);
-    await writeFile(archivo, textoDelCandado(candado));
-  }
-}
+let repo: RepositorioDePrueba;
 
 /** Una rama desde main con una migración en la carpeta dada, sellada. */
 async function rama(nombre: string, carpeta: string, archivo: string): Promise<void> {
-  git("checkout", "-q", "-b", nombre, "main");
-  await writeFile(
-    `${carpetaDe(carpeta, raiz)}${archivo}`,
-    `set local lock_timeout = '1s';\nselect '${nombre}';\n`,
-  );
-  await sellarLasDos();
-  git("add", "-A");
-  git("commit", "-q", "-m", nombre);
-  git("checkout", "-q", "main");
+  repo.git("checkout", "-q", "-b", nombre, "main");
+  await repo.escribir(carpeta, archivo, nombre);
+  await repo.sellarLasDos();
+  repo.guardar(nombre);
+  repo.git("checkout", "-q", "main");
 }
 
 /** Une las dos ramas, una después de la otra, y dice en qué archivos chocan. Deja main como estaba. */
 function chocanEn(primera: string, segunda: string): string[] {
-  git("checkout", "-q", "-b", `union-${primera}-${segunda}`, "main");
+  repo.git("checkout", "-q", "-b", `union-${primera}-${segunda}`, "main");
   try {
     // La primera siempre entra: sale de main.
-    git("merge", "-q", "--no-edit", primera);
+    repo.git("merge", "-q", "--no-edit", primera);
     try {
-      git("merge", "-q", "--no-edit", segunda);
+      repo.git("merge", "-q", "--no-edit", segunda);
       return [];
     } catch {
-      const chocan = git("diff", "--name-only", "--diff-filter=U")
+      const chocan = repo
+        .git("diff", "--name-only", "--diff-filter=U")
         .trim()
         .split("\n")
         .filter(Boolean);
-      git("merge", "--abort");
+      repo.git("merge", "--abort");
       return chocan.sort();
     }
   } finally {
-    git("checkout", "-q", "-f", "main");
+    repo.git("checkout", "-q", "-f", "main");
   }
 }
 
 describe("CT-01: el choque en git, en los cinco pares", () => {
   beforeAll(async () => {
-    raiz = `${await mkdtemp(join(tmpdir(), "coddvisor-choque-"))}/`;
-    for (const c of CARPETAS_DE_MIGRACIONES) await mkdir(carpetaDe(c, raiz), { recursive: true });
-    // Lo despachado: dos migraciones, en las dos bases.
-    for (const n of ["20261101090000_primera.sql", "20261102090000_segunda.sql"])
-      await writeFile(
-        `${carpetaDe(DESPACHADO, raiz)}${n}`,
-        `set local lock_timeout = '1s';\nselect '${n}';\n`,
-      );
-    // El retiro, como en el repositorio: el ERP ya tiene algo suyo.
-    await writeFile(
-      `${carpetaDe(ERP, raiz)}20261103090000_lo_del_erp.sql`,
-      "set local lock_timeout = '1s';\nselect 'erp';\n",
-    );
-    for (const c of CARPETAS_DE_MIGRACIONES) await writeFile(`${carpetaDe(c, raiz)}.gitkeep`, "");
-    await sellarLasDos();
-    git("init", "-q", "-b", "main");
-    git("add", "-A");
-    git("commit", "-q", "-m", "punto de partida");
-
+    repo = await repositorioDePrueba();
     await rama("comun-a", COMUN, "20270201090000_comun_a.sql");
     await rama("comun-b", COMUN, "20270201100000_comun_b.sql");
     await rama("publica", PUBLICA, "20270201110000_publica.sql");
@@ -125,12 +60,12 @@ describe("CT-01: el choque en git, en los cinco pares", () => {
   }, 60_000);
 
   afterAll(async () => {
-    if (raiz) await rm(raiz, { recursive: true, force: true });
+    await repo?.borrar();
   });
 
   it("el punto de partida: el sello del ERP lleva lo despachado y lo suyo; el público, solo lo despachado", async () => {
-    const publico = JSON.parse(await readFile(archivoDe(SELLO_PUBLICO, raiz), "utf8"));
-    const delErp = JSON.parse(await readFile(archivoDe(SELLO_DEL_ERP, raiz), "utf8"));
+    const publico = JSON.parse(await readFile(archivoDe(SELLO_PUBLICO, repo.raiz), "utf8"));
+    const delErp = JSON.parse(await readFile(archivoDe(SELLO_DEL_ERP, repo.raiz), "utf8"));
     assert.deepStrictEqual(Object.keys(publico), [
       "20261101090000_primera.sql",
       "20261102090000_segunda.sql",

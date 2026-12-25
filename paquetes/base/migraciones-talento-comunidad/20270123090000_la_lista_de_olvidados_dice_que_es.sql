@@ -12,7 +12,7 @@
 -- como control.migracion_aplicada: su estado es siempre «activo» y sus
 -- candados están siempre encendidos.
 --
--- reemplaza: empleo.olvidar_persona_de(uuid, boolean), de 20270115130000 (R21).
+-- reemplaza: empleo.olvidar_persona_de(uuid, boolean), de 20270119200000 (R21).
 -- Cambia una orden: anota la cuenta con su tipo. Lo demás es igual, letra por
 -- letra.
 --
@@ -103,9 +103,12 @@ begin
       values (nucleo.uuid_nuevo(), 'cuenta', pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_cuenta::text, 'UTF8')), 'hex'))
       on conflict (resumen) do nothing;
   end if;
+  -- Sus códigos para entrar, por la huella de su correo: antes de vaciarlo, que
+  -- después ya no se encuentran (RF-TAL-55).
+  perform identidad.olvidar_codigos_de(p_cuenta);
   v_olvidada := identidad.olvidar_cuenta(p_cuenta);
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return v_olvidada;
 end
 $function$;
-comment on function empleo.olvidar_persona_de(uuid, boolean) is 'El núcleo de olvidar a una persona (RF-TAL-16), con su candado: si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía cada postulación suya (empleo.vaciar_postulacion), las vistas de los negocios (la lectura sigue contada), sus bloqueos, la cuenta de sus reportes, lo que le escribió a Coddvisor, los términos que aceptó, su perfil y sus operaciones guardadas, sin tocar los libros. Sella como el sistema y vuelve al contexto de quien llamó. Si se pide, anota el resumen de su cuenta en control.olvido, con tipo «cuenta». Olvida su identidad si nunca fue integrante de un negocio (identidad.olvidar_cuenta) y devuelve si quedó olvidada. La llaman empleo.olvidar_persona y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.';
+comment on function empleo.olvidar_persona_de(uuid, boolean) is 'El núcleo de olvidar a una persona (RF-TAL-16), con su candado: si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía cada postulación suya (empleo.vaciar_postulacion), las vistas de los negocios (la lectura sigue contada), sus bloqueos, la cuenta de sus reportes, lo que le escribió a Coddvisor, los términos que aceptó, su perfil, sus operaciones guardadas y sus códigos para entrar (identidad.olvidar_codigos_de), sin tocar los libros. Sella como el sistema y vuelve al contexto de quien llamó. Si se pide, anota el resumen de su cuenta en control.olvido, con tipo «cuenta». Olvida su identidad si nunca fue integrante de un negocio (identidad.olvidar_cuenta) y devuelve si quedó olvidada. La llaman empleo.olvidar_persona y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.';

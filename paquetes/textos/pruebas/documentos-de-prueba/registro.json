@@ -1,0 +1,35 @@
+[
+  {
+    "documento": "privacidad",
+    "pais": "PE",
+    "numero": 1,
+    "rigeDesde": "2026-12-01T00:00:00-05:00",
+    "deFondo": true,
+    "huella": "d690ba36e2fba8041c923d19970ebba57ec6fff374842ab603e56ba767a381cd"
+  },
+  {
+    "documento": "privacidad",
+    "pais": "PE",
+    "numero": 2,
+    "rigeDesde": "2099-01-01T00:00:00-05:00",
+    "deFondo": true,
+    "huella": "9ce7d18b6948f0a4e30d7b85ab2a899acf587da5f758ec2450462fb51c4f4b16",
+    "queCambio": "talento.legal.privacidad"
+  },
+  {
+    "documento": "terminos-persona",
+    "pais": "PE",
+    "numero": 1,
+    "rigeDesde": "2026-12-02T00:00:00-05:00",
+    "deFondo": true,
+    "huella": "0cc05d28e2a5f2fdc1de76d851ac5dc366b7bf1c127c6e5ec80703eff6ca169a"
+  },
+  {
+    "documento": "terminos-negocio",
+    "pais": "PE",
+    "numero": 1,
+    "rigeDesde": "2026-12-03T00:00:00-05:00",
+    "deFondo": true,
+    "huella": "8a2eb3e00c339ec2a9da7ac4f8497a26dbacfba1c311284d64ff92e0bb8052f7"
+  }
+]

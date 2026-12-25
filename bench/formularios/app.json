@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Formularios",
+    "slug": "bench-formularios",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.coddvisor.bench.formularios",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.coddvisor.bench.formularios"
+    }
+  }
+}

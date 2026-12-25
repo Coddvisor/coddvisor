@@ -40,6 +40,7 @@
   --font-family-google: "Google Sans", "Roboto", "Geist", system-ui, sans-serif;
   --font-family-grotesk: "Space Grotesk", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
   --font-family-mono: "Geist Mono", ui-monospace, "Menlo", monospace;
+  --font-family-outfit: "Outfit", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
   --font-family-sans: "Geist", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
   --font-family-space-mono: "Space Mono", ui-monospace, "Menlo", monospace;
   --font-size-body: 1rem;
@@ -412,6 +413,16 @@
   --font-family-google: "Google Sans", "Roboto", "Space Grotesk", system-ui, sans-serif;
   --font-family-grotesk: "Space Grotesk", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
   --font-family-mono: var(--font-family-space-mono);
+  --font-family-outfit: "Outfit", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
   --font-family-sans: var(--font-family-grotesk);
+  --font-family-space-mono: "Space Mono", ui-monospace, "Menlo", monospace;
+}
+
+[data-producto="entrada"] {
+  --font-family-google: "Google Sans", "Roboto", "Outfit", system-ui, sans-serif;
+  --font-family-grotesk: "Space Grotesk", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
+  --font-family-mono: "Geist Mono", ui-monospace, "Menlo", monospace;
+  --font-family-outfit: "Outfit", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
+  --font-family-sans: var(--font-family-outfit);
   --font-family-space-mono: "Space Mono", ui-monospace, "Menlo", monospace;
 }

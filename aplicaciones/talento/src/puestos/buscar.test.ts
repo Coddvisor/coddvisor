@@ -4,7 +4,7 @@ import { crearBuscadorDePuestos } from "./buscar.ts";
 import peru from "./generado/PE.json" with { type: "json" };
 
 const buscar = crearBuscadorDePuestos(peru);
-const nombres = (texto: string) => buscar(texto).map((p) => p.nombre);
+const nombres = (texto: string) => buscar(texto).map((h) => h.puesto.nombre);
 
 describe("RF-TAL-48: buscar un puesto al escribir", () => {
   it("RF-TAL-48: «caj» ofrece primero «Cajero»; en mayúsculas o con tilde, lo mismo", () => {
@@ -19,6 +19,11 @@ describe("RF-TAL-48: buscar un puesto al escribir", () => {
     assert.strictEqual(nombres("mozo")[0], "Atención en mesas");
     assert.strictEqual(nombres("niñera")[0], "Cuidado de niños");
     assert.strictEqual(nombres("secretaria")[0], "Asistente de secretaría");
+  });
+
+  it("RF-TAL-48: si salió por otro nombre, lo dice", () => {
+    assert.strictEqual(buscar("mozo")[0]?.otroNombre, "Mozo");
+    assert.isUndefined(buscar("cajero")[0]?.otroNombre);
   });
 
   it("RF-TAL-48: sin nada escrito, o sin parecido, no ofrece ninguno", () => {

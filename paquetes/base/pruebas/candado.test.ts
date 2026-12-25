@@ -118,7 +118,7 @@ describe("RNF-PRO-05: la revisión de las migraciones", () => {
 });
 
 // «Las migraciones de verdad» (están selladas, solo agregan y no cambian lo de
-// main) corre ahora una vez por base: pruebas/sellos-por-base.test.ts (paso 7, D2).
+// main) corre una vez por base (paso 7, D2): herramientas/sellos-contra-main.test.ts.
 
 describe("RNF-PRO-05: lo que el candado no se deja esconder (revisión adversaria del 6-dic-2026)", () => {
   const frena = (sql: string) => {

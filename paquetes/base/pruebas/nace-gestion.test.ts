@@ -4,8 +4,8 @@
 // una migración nueva va al final de las dos. Si una común llega con fecha
 // anterior a lo último que ya aplicó la base del ERP, o una del ERP con fecha
 // anterior a una común ya aplicada, el migrador se niega sin tocar la base.
-// Lo frena antes la revisión de los sellos (sellos-por-base.test.ts); esta es
-// la segunda defensa.
+// Lo frena antes la revisión de los sellos (herramientas/sellos-contra-main.test.ts);
+// esta es la segunda defensa.
 
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import type { Migracion } from "../aplicar.ts";

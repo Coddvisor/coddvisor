@@ -1,0 +1,16 @@
+{
+  "$description": "La variante de las pantallas de entrar al sistema: solo cambia la letra. Las de trabajo siguen con Geist (D10).",
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "sans": {
+        "$value": "{font.family.outfit}",
+        "$description": "La letra de la entrada."
+      },
+      "google": {
+        "$value": ["Google Sans", "Roboto", "Outfit", "system-ui", "sans-serif"],
+        "$description": "El texto del botón para entrar con Google en la entrada: la de sus reglas de marca y, si el equipo no la tiene, la de la página, que su web carga."
+      }
+    }
+  }
+}

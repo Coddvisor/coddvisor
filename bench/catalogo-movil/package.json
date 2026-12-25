@@ -1,0 +1,47 @@
+{
+  "name": "coddvisor-bench-catalogo-movil",
+  "private": true,
+  "type": "module",
+  "description": "La prueba T9 de la investigación del stack (23-dic-2026): el catálogo de los componentes del teléfono en el navegador, con Storybook, React Native Web y Uniwind. No es parte del sistema.",
+  "exports": {
+    "./tema.movil.css": "./tema/tema.movil.css",
+    "./tema.movil.encadenado.css": "./tema/tema.movil.encadenado.css",
+    "./paso.css": "./medir/hojas/paso.css",
+    "./reinicio.css": "./medir/hojas/reinicio.css"
+  },
+  "scripts": {
+    "tema": "node tema/armar-tema.mjs",
+    "historias": "storybook dev --port 6007 --no-open",
+    "construir": "storybook build --output-dir .storybook-construido",
+    "construir:encadenado": "TEMA=encadenado storybook build --output-dir .storybook-construido-encadenado",
+    "e2e": "playwright test",
+    "pruebas:de-fabrica": "jest --config jest.config.cjs",
+    "pruebas:preparado": "jest --config jest.preparado.config.cjs",
+    "tipos": "tsc",
+    "medir": "node medir/todo.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@jest/globals": "30.5.2",
+    "@playwright/test": "1.66.0",
+    "@react-native/jest-preset": "0.88.2",
+    "@storybook/react-native-web-vite": "11.0.6",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/react-native": "14.1.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "expo": "58.1.4",
+    "jest": "30.5.2",
+    "jest-expo": "58.0.17",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-native": "0.88.2",
+    "react-native-web": "0.21.4",
+    "storybook": "11.0.6",
+    "tailwindcss": "4.3.5",
+    "test-renderer": "1.3.3",
+    "typescript": "7.0.2",
+    "uniwind": "1.14.0",
+    "vite": "8.4.4"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"]
+  },
+  "include": ["comun/**/*.ts", "comun/**/*.tsx", "web/**/*.ts", "web/**/*.tsx"]
+}

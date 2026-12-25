@@ -1,7 +1,7 @@
 {
   "name": "@coddvisor/pais-pe",
   "private": true,
-  "description": "Lo propio del Perú como datos: el RUC y su consulta, el sueldo mínimo con su norma y su fecha, la regla para convertirlo por hora, día o semana, y la moneda. Ningún módulo lo importa: lo conecta el servidor.",
+  "description": "Lo propio del Perú como datos: el RUC y su consulta, el sueldo mínimo con su norma y su fecha, la regla para convertirlo por hora, día o semana, la moneda y la lista oficial de distritos. Ningún módulo lo importa: lo conecta el servidor.",
   "type": "module",
   "exports": {
     ".": "./publico.ts",

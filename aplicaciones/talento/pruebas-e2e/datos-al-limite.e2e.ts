@@ -8,10 +8,11 @@ import {
   LIMITES_DEL_PERFIL,
   type MiPostulacion,
 } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { fechaCompleta, formatoDe } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar, puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
-import { alPago, aRevisar, irAPublicar, vista } from "./publicar-ayudas.ts";
+import { alPago, aRevisar, campo, irAPublicar, vista } from "./publicar-ayudas.ts";
 
 // Cada texto largo termina en una palabra de 40 caracteres sin espacios, con su propia letra: es lo más
 // difícil de partir, y la letra dice cuál se salió de su caja.
@@ -38,12 +39,25 @@ const PUESTO_SIN_ESPACIOS = conPalabraLarga("Ayudante de cocina y atención ", 1
 const puestoAlLimite = (s: string) => (s === "publicado" ? PUESTO_SIN_ESPACIOS : puesto(s));
 
 for (const ancho of [360, 1280]) {
-  test(`RF-TAL-18, EX-18: Mis avisos con un puesto de 120 caracteres, a ${ancho} px`, async ({
+  test(`RF-TAL-18, RF-TAL-51, EX-18: Mis avisos con un puesto de 120 caracteres y todos sus números, a ${ancho} px`, async ({
     page,
   }) => {
     expect(PUESTO_SIN_ESPACIOS).toHaveLength(120);
     await page.setViewportSize({ width: ancho, height: 800 });
-    await verMisAvisos(page, ["talento.publicar_avisos"], puestoAlLimite);
+    await verMisAvisos(
+      page,
+      ["talento.publicar_avisos", "talento.revisar_postulantes"],
+      puestoAlLimite,
+      (s) => ({
+        postularon: 98765,
+        esperanRespuesta: 87654,
+        leEscribieron: 76543,
+        ...(s === "publicado" ? { diasParaVencer: 3, porVencer: true } : {}),
+      }),
+    );
+    await expect(
+      page.getByRole("link", { name: texto("talento.avisos.postularon", { n: "98,765" }) }).first(),
+    ).toBeVisible();
 
     // La página no se desliza de lado, y la tabla cabe en su caja: no hay nada que correr.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -54,7 +68,7 @@ for (const ancho of [360, 1280]) {
 
     // El puesto baja de renglón sin salirse de su celda.
     const celda = page.getByRole("rowheader").filter({ hasText: PUESTO_SIN_ESPACIOS });
-    const enlace = celda.getByRole("link");
+    const enlace = celda.getByRole("link", { name: PUESTO_SIN_ESPACIOS });
     const c = await celda.boundingBox();
     const e = await enlace.boundingBox();
     expect(e && c && e.x >= c.x && e.x + e.width <= c.x + c.width + 0.5).toBe(true);
@@ -71,7 +85,12 @@ for (const ancho of [360, 1280]) {
       const estado = page
         .getByRole("row")
         .filter({ hasText: puestoAlLimite(s) })
-        .getByText(texto(`talento.situaciones.${s}`), { exact: true });
+        .getByText(
+          s === "publicado"
+            ? texto("talento.avisos.vence_en", { n: "3" })
+            : texto(`talento.situaciones.${s}`),
+          { exact: true },
+        );
       altos.add(Math.round((await estado.boundingBox())?.height ?? 0));
     }
     expect([...altos], "el alto de las pastillas").toHaveLength(1);
@@ -261,7 +280,7 @@ for (const ancho of [360, 1280]) {
       `San Juan ${"d".repeat(40)}`,
     );
     const puesto = `${"Ayudante de cocina y atención ".repeat(4).slice(0, 80)}${"p".repeat(40)}`;
-    await page.getByLabel(texto("talento.editor.puesto")).fill(puesto);
+    await campo(page, "talento.editor.puesto").fill(puesto);
     await alPago(page);
     const agregar = page.getByRole("button", { name: texto("talento.editor.agregar_opcion") });
     for (let i = 1; i < 20; i++) await agregar.click();
@@ -278,5 +297,55 @@ for (const ancho of [360, 1280]) {
     await page.getByRole("button", { name: texto("talento.editor.guardar") }).click();
     await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();
     await sinDesliz();
+  });
+}
+
+for (const ancho of [360, 375, 1280]) {
+  test(`RF-TAL-09, EX-18: Mis postulaciones con el puesto de 120 caracteres y la entrevista por responder, a ${ancho} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await entrar(page);
+    const base = postulacionAlLimite([]);
+    const iniciaEn = "2026-12-28T15:00:00Z";
+    await page.route(
+      (url) => url.pathname === "/api/talento/mis-postulaciones",
+      (r) =>
+        r.fulfill({
+          json: {
+            postulaciones: [
+              {
+                id: base.id,
+                avisoId: base.avisoId,
+                opcionId: base.opcionId,
+                puesto: base.puesto,
+                distrito: base.distrito,
+                situacion: "me_interesa",
+                motivo: null,
+                enviadaEn: base.enviadaEn,
+                venceEn: base.venceEn,
+                respondidaEn: base.respondidaEn,
+                ocupaCupo: false,
+                entrevista: { situacion: "propuesta", iniciaEn, zonaHoraria: "America/Lima" },
+                ultimoMensajeDe: null,
+                loPrimero: "responder_entrevista",
+              },
+            ],
+            siguiente: null,
+            cupo: { cupo: 5, ocupadas: 0, seLiberaEn: null },
+          },
+        }),
+    );
+    await page.clock.setFixedTime(RELOJ_DE_LA_PRUEBA);
+    await page.goto("/mis-postulaciones");
+    await expect(
+      page.getByText(
+        texto("talento.mis_postulaciones.responder_entrevista", {
+          fecha: fechaCompleta(iniciaEn, "America/Lima", formatoDe("PE")),
+          hora: "10:00",
+        }),
+      ),
+    ).toBeVisible();
+    await nadaSeSale(page, ancho);
   });
 }

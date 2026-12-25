@@ -10,10 +10,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import {
   avisoVisible,
   escenarioEnPGlite,
+  leer,
   type Negocio,
   negocio,
   personaConPerfil,
   postulada,
+  responder,
 } from "./postulaciones-apoyo.ts";
 
 let google: GoogleFalso;
@@ -129,6 +131,42 @@ describe("RF-TAL-21: nada automático ordena, filtra ni esconde a quien postula"
 
     const { postulaciones } = await listaDelAviso(g, aviso);
     expect(postulaciones.map((p) => p.id)).toEqual([tercera, primera]);
+  });
+
+  it("RF-TAL-21: agrupadas por etapa, cada una está en una sola, la más reciente primero, y juntas son las mismas de la lista", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g, { pideExperiencia: true });
+    // Una sí y una no tienen lo que el aviso pide: su etapa no depende de eso.
+    const ids: string[] = [];
+    for (let i = 0; i < 6; i++)
+      ids.push(
+        await postulada(
+          e,
+          await personaConPerfil(e, i % 2 ? { experiencia: "", oficios: ["limpieza"] } : {}),
+          aviso,
+        ),
+      );
+    // El negocio responde a dos, una de cada clase: solo eso las cambia de etapa.
+    for (const id of [ids[0] ?? "", ids[3] ?? ""]) {
+      const leida = (await (await leer(g, id)).json()) as { version: number };
+      expect((await responder(g, id, "me_interesa", leida.version)).status).toBe(200);
+    }
+
+    const r = await g.n.pedir(`/api/talento/negocio/avisos/${aviso}/postulaciones?por=etapa`);
+    expect(r.status, await r.clone().text()).toBe(200);
+    const { etapas } = (await r.json()) as {
+      etapas: { etapa: string; cuantas: number; postulaciones: { id: string }[] }[];
+    };
+    const de = (etapa: string) =>
+      etapas.find((x) => x.etapa === etapa)?.postulaciones.map((p) => p.id);
+    expect(de("nuevos")).toEqual([ids[5], ids[4], ids[2], ids[1]]);
+    expect(de("me_interesan")).toEqual([ids[3], ids[0]]);
+
+    const todas = (await listaDelAviso(g, aviso)).postulaciones.map((p) => String(p.id));
+    const agrupadas = etapas.flatMap((x) => x.postulaciones.map((p) => p.id));
+    expect(agrupadas).toHaveLength(todas.length);
+    expect([...agrupadas].sort()).toEqual([...todas].sort());
+    expect(etapas.reduce((n, x) => n + x.cuantas, 0)).toBe(todas.length);
   });
 
   it("RF-TAL-21: la postulación vaciada por plazo (RF-TAL-20) sale de la lista, queda eliminada y no se borra; las de otro aviso siguen en su orden", async () => {

@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Solo dice que esta carpeta se revisa como un módulo de Node, igual que los paquetes de la web del monorepo. No se instala ni se publica."
+}

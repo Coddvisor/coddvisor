@@ -164,8 +164,8 @@ Son ejemplos inventados. Cambie los datos por los suyos y no copie lo que no sea
 ## Paso 8: Guárdelo en PDF
 
 1. Abra una aplicación para escribir documentos y escriba su CV. Por ejemplo, Documentos de Google, que pide una cuenta de Google (Gmail).
-2. En Documentos de Google, toque los tres puntos (arriba a la derecha), luego «Compartir y exportar», «Guardar como» y elija **PDF**. Los nombres cambian según la versión: también puede decir «Enviar una copia» o «Descargar».
-3. Póngale un nombre claro: «CV», su nombre y apellido, y el trabajo que busca. Ejemplo: «CV [su nombre y apellido] ayudante de cocina». Cambie lo que está entre corchetes.
+2. Póngale un nombre claro: «CV», su nombre y apellido, y el trabajo que busca. Ejemplo: «CV [su nombre y apellido] ayudante de cocina». Cambie lo que está entre corchetes.
+3. En Documentos de Google, toque los tres puntos (arriba a la derecha), luego «Compartir y exportar», «Guardar como» y elija **PDF**. Los nombres cambian según la versión: también puede decir «Enviar una copia» o «Descargar». Antes de enviarlo, compruebe que el archivo termine en .pdf.
 
 Guárdelo en la carpeta «Descargas» o «Documentos». Envíese una copia por WhatsApp a su propio número: así la tiene a mano en su chat. Si va a cambiar de celular, haga antes una copia de seguridad de WhatsApp. Si el celular es compartido, borre el archivo y el mensaje después de enviarlo.
 

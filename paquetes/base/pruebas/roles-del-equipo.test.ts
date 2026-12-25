@@ -7,7 +7,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
-import { type Equipo, enEquipo, equipo, sembrarTalento } from "./talento.ts";
+import { type Equipo, enEquipo, equipo, equipoSinAbrir, sembrarTalento } from "./talento.ts";
 
 const ROLES = { cifras: "solo_cifras", revisa: "revisor", administra: "administrador" } as const;
 
@@ -40,9 +40,14 @@ describe("R13: los roles del equipo de Coddvisor", () => {
     assert.isNull(await pedirLaCola(db, t));
   });
 
-  it("RF-TAL-25: una cuenta sin el segundo paso de esta sesión no recibe nada, sea cual sea su rol", async () => {
-    const t = await equipo(db, ROLES.revisa, false);
-    assert.equal(await pedirLaCola(db, t), "CV052");
+  it("RF-TAL-25: una cuenta sin el código, que entró hace 13 horas, no recibe nada, sea cual sea su rol", async () => {
+    for (const rol of Object.values(ROLES))
+      assert.equal(await pedirLaCola(db, await equipoSinAbrir(db, rol)), "CV052", rol);
+  });
+
+  it("RF-TAL-06: recién entrada con Google y sin el código, recibe la cola quien la tiene en su rol", async () => {
+    assert.isNull(await pedirLaCola(db, await equipo(db, ROLES.revisa, false)));
+    assert.equal(await pedirLaCola(db, await equipo(db, ROLES.cifras, false)), "CV052");
   });
 
   it("RF-TAL-25: quien revisa no recibe quién ve el panel, y quien administra sí", async () => {

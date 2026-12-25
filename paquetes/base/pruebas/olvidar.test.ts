@@ -518,7 +518,7 @@ describe("RF-TAL-16: la lista de olvidados dice qué se olvidó y solo se anexa"
   });
 
   it("RF-TAL-16: lo que ya estaba en la lista queda como «cuenta»", async () => {
-    const ESTA = "20270119090000_la_lista_de_olvidados_dice_que_es.sql";
+    const ESTA = "20270123090000_la_lista_de_olvidados_dice_que_es.sql";
     const todas = await migracionesDe("talento-comunidad");
     assert.isTrue(
       todas.some((m) => m.nombre === ESTA),

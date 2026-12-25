@@ -375,7 +375,7 @@ describe("RF-TAL-25: el panel del equipo no dice qué existe", () => {
     });
   }
 
-  it("RF-TAL-06: alguien del equipo en una sesión sin su segundo paso no ve la cola y recibe 404", async () => {
+  it("RF-TAL-06: alguien del equipo con una sesión que no existe no ve la cola y recibe 404", async () => {
     const sinPaso = { ...equipo, sesion: crypto.randomUUID() };
     const r = await s.pedir("/api/equipo/talento/revisiones", sinPaso);
     assert.strictEqual(r.status, 404);

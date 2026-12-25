@@ -1,0 +1,12 @@
+/* Sonda: el tema de la web tal cual, más el paso de la escala que Uniwind
+   pide (--spacing), leído de los tokens. El paso se importa por el nombre del
+   paquete: importado por su ruta, Uniwind no lo ve al revisar si la hoja
+   compila. La lee medir/tema-de-la-web.cjs. */
+@layer theme, base, components, utilities;
+@import "../../../../paquetes/tokens/generado/tema.web.css";
+@import "coddvisor-bench-catalogo-movil/paso.css";
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "uniwind";
+
+@source "../../src";

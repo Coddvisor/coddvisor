@@ -31,7 +31,7 @@ que Talento agrega es poco y se construye en un solo módulo, `empleo`.
 | **Dinero exacto** (pagos, subvención, planes) | `nucleo.importe`, cuatro decimales con su moneda | Construido | Nada |
 | **El mínimo legal, feriados, distritos** | El paquete del país (`sistema/paquetes/pe`): parámetros con vigencia | Construido el esqueleto | Los parámetros de empleo van al paquete, con fecha. El sueldo mínimo sube en 2027: es un dato con vigencia, no una cifra en el código |
 | **Datos personales** | N-18, N-21, N-22, R-57, R-58 y el aviso de privacidad ya publicado | Decidido, en parte propuesto | Ver «Dónde chocan» |
-| **Android modesto, iPhone y computadora, instalable desde un enlace** | R-55 | Decidido, ola 1 | Talento usa el mismo envoltorio instalable. Propuesto el 15-dic-2026, a aprobar por la fundadora: su propia app nativa, con los mismos cimientos que la del ERP (`talento.md`, «Lo que se propone el 15 de diciembre de 2026») |
+| **Android modesto, iPhone y computadora, instalable desde un enlace** | R-55 | Decidido, ola 1 | Talento tiene su propia app nativa, con los mismos cimientos que la del ERP (`talento.md`, «Lo que se propone el 15 de diciembre de 2026»). Se propuso el 15-dic-2026 y la fundadora ya la aprobó; lo confirmó DR el 23-dic-2026. Antes decía que Talento usaba el mismo envoltorio instalable y que la app nativa estaba «a aprobar por la fundadora» |
 | **Nada de inteligencia artificial al comienzo** | R-59 | Decidido | Coincide: no hay puntaje ni orden automático, y la cola de sugerencias es de reglas |
 
 Lo que Talento **no** toma: caja sin conexión (R-56), ventas, comprobantes,

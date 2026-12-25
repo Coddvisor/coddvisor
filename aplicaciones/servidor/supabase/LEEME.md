@@ -66,6 +66,7 @@ Variables (**Environment variables**; no son secretas):
 | `TALENTO_REGION`            | `sa-east-1`                                             | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04)              |
 | `TALENTO_ORIGEN`            | `https://talento.coddvisor.com`                         | Desplegar                                                                            |
 | `CLOUDFLARE_ACCOUNT_ID`     | La cuenta de Cloudflare del Worker                      | Desplegar                                                                            |
+| `TALENTO_PAIS`              | `PE`: el país donde opera, en dos letras mayúsculas     | Desplegar. Sin ella no se cuentan las visitas ni se ven las cifras (RF-TAL-24)       |
 
 Secretos (**Environment secrets**):
 

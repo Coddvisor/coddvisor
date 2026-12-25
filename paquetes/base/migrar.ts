@@ -420,16 +420,31 @@ export async function migrar(o: OpcionesDeMigrar): Promise<string[]> {
   informar(`Listo: ${aplicadas.length} migraciones aplicadas y anotadas.`);
 
   if (o.sembrar) {
-    // El país entero o nada: sin esto, una caída a la mitad deja la moneda sin sus medios de cobro.
-    await o.ejecutor.consultar("begin");
-    try {
-      await o.sembrar((sql, params) => o.ejecutor.consultar(sql, params));
-      await o.ejecutor.consultar("commit");
-    } catch (error) {
-      await o.ejecutor.consultar("rollback").catch(() => undefined);
-      throw error;
+    for (let intento = 1; ; intento += 1) {
+      // El país entero o nada: sin esto, una caída a la mitad deja la moneda sin sus medios de cobro.
+      await o.ejecutor.consultar("begin");
+      try {
+        // Como una migración: una corrida a la vez, y sin esperar un candado más de lo debido.
+        await o.ejecutor.consultar(`set local lock_timeout = '${ESPERA_POR_UN_CANDADO}'`);
+        await o.ejecutor.consultar(
+          "select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext($1))::text",
+          [CANDADO_DEL_MIGRADOR],
+        );
+        await o.sembrar((sql, params) => o.ejecutor.consultar(sql, params));
+        await o.ejecutor.consultar("commit");
+        break;
+      } catch (error) {
+        await o.ejecutor.consultar("rollback").catch(() => undefined);
+        if (!esEsperaPorUnCandado(error) || intento >= INTENTOS_POR_UN_CANDADO) throw error;
+        informar(
+          `  la siembra esperó un candado que no se soltó (intento ${intento} de ${INTENTOS_POR_UN_CANDADO}): se espera y se vuelve a intentar`,
+        );
+        await new Promise((r) => setTimeout(r, o.pausaEntreIntentos ?? PAUSA_ENTRE_INTENTOS_MS));
+      }
     }
-    informar("Sembrado el país: se agregó lo que faltaba y lo que ya estaba no cambió.");
+    informar(
+      "Sembrado el país: la base quedó como dicen sus listas. Lo que ya estaba igual no cambió.",
+    );
   }
   return aplicadas;
 }

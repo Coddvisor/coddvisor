@@ -947,23 +947,23 @@ que vive solo en las pruebas: hasta los textos (solicitud 10), el registro
 está vacío. Pasa por `pantalla`, `sistema-de-diseno`, `textos` y
 `revisor-de-pantallas`.
 
-- [ ] T77 La prueba que falla
+- [x] T77 La prueba que falla
   `paquetes/textos/pruebas/documentos-congelados.test.ts`. Cada documento da
   la huella de su registro, y un texto que cambió sin subir su versión hace
   fallar la prueba. El registro dice documento, país, número, desde cuándo
   rige, si es de fondo, la huella y la clave de «qué cambió». La versión 1 de
   cada serie es de fondo. La huella de la privacidad, que no entra a la base,
   la congela solo esta prueba (decisión 4). Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque el registro no existe.
-- [ ] T78 El registro `paquetes/textos/documentos/registro.json`, vacío, y su
+  Hecho cuando: la prueba falla porque el registro no existe. (hecha por FA, 2026-12-25)
+- [x] T78 El registro `paquetes/textos/documentos/registro.json`, vacío, y su
   lector. Necesita: T77. Cumple: RF-TAL-34.
   Hecho cuando: `documentos-congelados.test.ts` pasa con el documento de
-  prueba.
-- [ ] T79 El convertidor propio de títulos, párrafos y listas, sin librería
+  prueba. (hecha por FA, 2026-12-25)
+- [x] T79 El convertidor propio de títulos, párrafos y listas, sin librería
   nueva, que escapa todo lo demás. Su prueba va primero. Cumple: RF-TAL-34.
   Hecho cuando: su prueba pasa con un título, un párrafo, una lista y un
-  `<script>`, que sale escrito como texto.
-- [ ] T80 La excepción del texto del abogado (decisión 1). Primero cambia la
+  `<script>`, que sale escrito como texto. (hecha por FA, 2026-12-25)
+- [x] T80 La excepción del texto del abogado (decisión 1). Primero cambia la
   base: EX-02 de `arquitectura/bases/04-experiencia.md` («Ninguna pasa de
   veinticinco palabras») suma, con su nota «(Cambio del …: …)», que el texto
   legal que entrega el abogado, en `paquetes/textos/documentos/`, no se
@@ -972,52 +972,52 @@ está vacío. Pasa por `pantalla`, `sistema-de-diseno`, `textos` y
   `documentos/`, y solo en esa carpeta. Cumple: RF-TAL-34.
   Hecho cuando: EX-02 lo dice, y `reglas-del-catalogo.test.ts` y
   `palabras.test.ts` pasan con una frase larga en un documento de prueba y
-  fallan con la misma frase en `talento.json`.
-- [ ] T81 La prueba que falla
+  fallan con la misma frase en `talento.json`. (hecha por FA, 2026-12-25)
+- [x] T81 La prueba que falla
   `aplicaciones/talento/pruebas-e2e/paginas-legales.e2e.ts`. Primero
   comprueba que `MarcoDeEntrada` se pinta al compilar. Después, que
   `/privacidad/` y `/terminos/` se leen sin cuenta, no traen JavaScript y
   dicen su versión y su fecha, y que los términos tienen sus dos secciones,
   persona y negocio, cada una con la suya. Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque las páginas no existen.
-- [ ] T82 `MarcoDeEntrada`, pintado al compilar (decisión 2). Si necesita el
+  Hecho cuando: la prueba falla porque las páginas no existen. (hecha por FA, 2026-12-25)
+- [x] T82 `MarcoDeEntrada`, pintado al compilar (decisión 2). Si necesita el
   navegador, la tarea se detiene: la salida es la entrada aparte con React, y
   ese cambio de plan va en su propia solicitud. Necesita: T81.
   Cumple: RF-TAL-34.
-  Hecho cuando: el primer caso de `paginas-legales.e2e.ts` pasa.
-- [ ] T83 Las páginas, armadas en `aplicaciones/talento/vite.config.ts` junto
+  Hecho cuando: el primer caso de `paginas-legales.e2e.ts` pasa. (hecha por FA, 2026-12-25)
+- [x] T83 Las páginas, armadas en `aplicaciones/talento/vite.config.ts` junto
   a `delCatalogo`, a partir del registro y de los documentos. La línea
   «Versión {numero}, rige desde {fecha}» va en `talento.json`, y una versión
   con fecha futura se muestra como «rige desde…» (decisión 7).
   Necesita: T78, T79, T82. Cumple: RF-TAL-34.
-  Hecho cuando: `paginas-legales.e2e.ts` pasa con el documento de prueba.
-- [ ] T84 El noindex de las páginas legales mientras Talento esté cerrado, con
+  Hecho cuando: `paginas-legales.e2e.ts` pasa con el documento de prueba. (hecha por FA, 2026-12-25)
+- [x] T84 El noindex de las páginas legales mientras Talento esté cerrado, con
   su caso en `sistema/herramientas/repartidor/pruebas/talento.test.ts`. El
   Worker ya lo pone en todo (`sistema/aplicaciones/repartidor/repartidor.ts:58-65`).
   Necesita: T83. Cumple: RF-TAL-34.
-  Hecho cuando: el caso pasa.
-- [ ] T85 El peso: las páginas legales no suman peso a las demás (RF-TAL-27).
+  Hecho cuando: el caso pasa. (hecha por FA, 2026-12-25)
+- [x] T85 El peso: las páginas legales no suman peso a las demás (RF-TAL-27).
   Necesita: T83. Cumple: RF-TAL-34.
   Hecho cuando: `peso.e2e.ts` pasa con las páginas armadas, sin cambiar su
-  techo de 570 KiB.
+  techo de 570 KiB. (hecha por FA, 2026-12-25)
 
 ### Solicitud 8: la maqueta (fila 12)
 
 Espera #600. Pasa por `design-taste-frontend` y `sistema-de-diseno`. Las
 pantallas esperan a que la fundadora la apruebe.
 
-- [ ] T86 La maqueta del pie y de la entrada. El pie lleva la privacidad y los
+- [x] T86 La maqueta del pie y de la entrada. El pie lleva la privacidad y los
   términos. La entrada lleva la privacidad antes del botón de Google y ya no
   dice «Al entrar acepta los Términos…»
   (`prototipos/talento-rediseno/persona.js:675`). Cumple: RF-TAL-34.
   Hecho cuando: `sistema/herramientas/maqueta-y-requerimientos.test.mjs`
-  revisa los enlaces y pasa.
-- [ ] T87 La maqueta de la casilla: propia y sin marcar, aparte del
+  revisa los enlaces y pasa. (hecha por FA, 2026-12-25)
+- [x] T87 La maqueta de la casilla: propia y sin marcar, aparte del
   consentimiento, en postular y en los dos caminos de publicar. Ante un cambio
   de fondo, una línea dice qué cambió. Postular dice la versión del
   consentimiento y de los términos que la persona acepta. Necesita: T86.
   Cumple: RF-TAL-34, RF-TAL-08.
-  Hecho cuando: `maqueta-y-requerimientos.test.mjs` revisa la casilla y pasa.
+  Hecho cuando: `maqueta-y-requerimientos.test.mjs` revisa la casilla y pasa. (hecha por FA, 2026-12-25)
 - [ ] T88 La maqueta de la segunda pregunta de olvidar, aparte y solo para la
   única persona, con lo que nombra la fila 33, y la de Mi cuenta de un negocio
   sin locales. Necesita: T86, T87. Cumple: RF-TAL-16, RF-TAL-32.
@@ -1106,11 +1106,16 @@ porque enciende el freno en postular y publicar.
   que esas copias van a GitHub, en Estados Unidos. Que digan el envío a
   Brasil y a Estados Unidos, quién recibe
   los datos y que se puede borrar la dirección del local, con lo que queda.
+  Que el aviso nombre los mensajes de «Escríbanos» (RF-TAL-47): que los lee el
+  equipo para responder, que se guardan 180 días después de responder o un año
+  si nadie respondió, y que la respuesta sale de `equipo@coddvisor.com`, que
+  lleva Zoho, con cuánto se guarda ahí la copia.
   Que no prometan lo que Talento no hace: correo de avisos, puntaje o permisos
   aparte. Que traigan la razón social, el RUC y el domicilio. Que el
   consentimiento de cada postulación quepa en su casilla, una frase de hasta
   25 palabras (decisión 1). Las notas van en un `*.local.md`. La sesión no
-  reescribe el texto del abogado. Necesita: T9. Cumple: RF-TAL-34, RF-TAL-08.
+  reescribe el texto del abogado. Necesita: T9. Cumple: RF-TAL-34, RF-TAL-08,
+  RF-TAL-47.
   Hecho cuando: cada punto dice «calza» o «vuelve al abogado» y un
   administrador lo confirma (A1). Si algo vuelve, las tareas que siguen
   esperan.

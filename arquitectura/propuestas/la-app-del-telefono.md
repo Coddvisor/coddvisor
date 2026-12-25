@@ -177,8 +177,8 @@ pasa por las siete fases.
 | HAB-03: lo que sube sin red | Su forma y su versión en el núcleo, su `op_id`, la versión de la configuración con que se hizo, y las reglas para aceptarlo, marcarlo para revisión o rechazarlo. Una caja es de una sola sede | T2 | Lo que sube cada pantalla |
 | T10: buscar rápido | Una prenda entre 5,000 variantes en menos de 100 ms, sin internet (RF-CAT-04, RNF-REN-02) | Los aparatos | Cómo busca la pantalla Vender |
 | T6: la tabla | La tabla de EX-29 en un Android de gama baja: React Native Reusables no la trae | Los aparatos | La tabla de `ui-movil` (pieza 3) |
-| T4: los formularios | React Hook Form o TanStack Form, con un componente por tipo de campo | Nada | El campo de `ui-movil` y `ui-web` (pieza 3) |
-| T9: Storybook | Storybook con React Native Web y Uniwind | Nada | Si el catálogo visual de la app entra con el primer componente (D4) |
+| T4: los formularios | **Hecha el 23-dic-2026: React Hook Form,** con un componente por tipo de campo (`../../bench/resultados/formularios.md`) | Nada | El campo de `ui-movil` y `ui-web` (pieza 3) |
+| T9: Storybook | **Hecha el 23-dic-2026: entra.** Storybook con React Native Web y Uniwind (`../../bench/resultados/catalogo-movil.md`) | Nada | Si el catálogo visual de la app entra con el primer componente (D4) |
 | El aparato desconectado | Que un aparato desconectado (RF-NEG-08) borre lo que bajó, y cómo se protege el SQLite del teléfono, que guarda deudas y datos de personas (RNF-PRI-01, RNF-PRI-05) | T2 | Lo que hace la app al desconectarla |
 
 Para instalar una prueba propia en un iPhone hace falta una Mac con Xcode o la
@@ -243,8 +243,8 @@ las columnas que se esconden (`.col-ancha`), por EX-29.
    componentes» y de «La sincronización» van adelantadas en la misma
    solicitud, para que `07` las pueda enlazar; sus planes y sus tareas irán en
    su propia solicitud.
-3. **Las pruebas de riesgo:** T2, T4 y T9 primero; HAB-02, T10 y T6 cuando
-   estén T2 y los aparatos.
+3. **Las pruebas de riesgo:** T2 primero (T4 y T9 ya están hechas); HAB-02,
+   T10 y T6 cuando estén T2 y los aparatos.
 4. **HAB-03**, la forma de lo que sube sin red.
 5. **La sincronización en la app** (pieza 6).
 6. **La clave de caja y vincular un aparato**, en la ola que diga la

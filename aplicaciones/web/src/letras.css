@@ -1,0 +1,12 @@
+/* La letra de las pantallas de entrar, Outfit, con su licencia al lado (SIL Open
+   Font License, fuentes/LICENCIA.txt). Vive aquí y no en marca/fuentes: solo la
+   usa esta web («Entrar con Google», decisión 8). Quién la lleva lo dicen los
+   tokens (la variante «entrada») y la pone el MarcoDeEntrada. La de las
+   pantallas de trabajo, Geist, llega con la primera (D10). */
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fuentes/outfit-latin-wght.woff2") format("woff2");
+}

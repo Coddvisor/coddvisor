@@ -1,0 +1,5 @@
+/* El reinicio que trae el tema de la web: nada de lo que Tailwind trae de
+   fábrica. Lo usa medir/clases-de-fabrica.mjs para ver si se puede dejar. */
+@theme {
+  --*: initial;
+}

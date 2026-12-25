@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Pastilla } from "./Estados.tsx";
 import { IconoOpciones } from "./Iconos.tsx";
 import { Menu } from "./Menu.tsx";
-import { Tabla } from "./Tabla.tsx";
+import { CeldaConDetalle, Tabla } from "./Tabla.tsx";
 
 const meta: Meta<typeof Tabla> = {
   title: "Composición/Tabla",
@@ -31,6 +31,31 @@ export default meta;
 type Historia = StoryObj<typeof Tabla>;
 
 export const TresColumnas: Historia = {};
+
+/** Celdas de dos renglones: en el teléfono, lo de la columna que se esconde baja a la primera. */
+export const ConDetalle: Historia = {
+  args: {
+    columnas: [
+      { clave: "aviso", titulo: "Aviso" },
+      { clave: "personas", titulo: "Personas", secundaria: true },
+      { clave: "estado", titulo: "Estado" },
+    ],
+    filas: [
+      {
+        id: "1",
+        celdas: {
+          aviso: (
+            <CeldaConDetalle detalles={["S/ 1,300.00 al mes"]} enElTelefono="8 personas">
+              Ayudante de cocina
+            </CeldaConDetalle>
+          ),
+          personas: <CeldaConDetalle detalles={["4 esperan"]}>8</CeldaConDetalle>,
+          estado: <Pastilla tono="correcto">Publicado</Pastilla>,
+        },
+      },
+    ],
+  },
+};
 
 export const SieteColumnas: Historia = {
   args: {

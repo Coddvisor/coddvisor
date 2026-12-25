@@ -1,12 +1,20 @@
 // «Publicar un aviso» en tres pasos, uno por vez, como la maqueta anterior (R12, T87 a T90): qué puesto
 // busca; dónde, horario y pago; y revisar. «Así se verá» va al lado en la computadora y en el último paso en
 // el teléfono; y lo publicado se ve de solo lectura (EX-08). Sus datos al límite, en datos-al-limite.e2e.ts.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
-import { alPago, aRevisar, atras, irAPublicar, pregunta, vista } from "./publicar-ayudas.ts";
+import {
+  alPago,
+  aRevisar,
+  atras,
+  campo,
+  elegirOficio,
+  irAPublicar,
+  pregunta,
+  vista,
+} from "./publicar-ayudas.ts";
 import { revisarConAxe } from "./revisar.ts";
 
-const campo = (page: Page, clave: string) => page.getByLabel(texto(clave));
 const boton = (page: Page, clave: string) => page.getByRole("button", { name: texto(clave) });
 const paso = (page: Page, n: number) =>
   page.getByText(texto("talento.editor.paso_de", { paso: String(n), total: "3" }));
@@ -77,15 +85,19 @@ test("RF-TAL-03, EX-08, EX-12: un paso a la vista por vez; ir y volver no borra 
   await revisarConAxe(page, "publicar, paso 3");
 });
 
-test("RF-TAL-03, EX-04: un sueldo bajo el mínimo vuelve al paso 2, y un doble toque en «Siguiente» no publica", async ({
+test("RF-TAL-03, EX-04: si el mínimo no se pudo leer se avanza y decide el servidor: vuelve al paso 2; y un doble toque en «Siguiente» no publica", async ({
   page,
 }) => {
+  await page.route("**/api/talento/para-publicar", (r) => r.abort());
   await irAPublicar(page, "duenaPublicarMinimo");
+  // Sin saber cuántas quedan, la página no lo inventa.
+  await expect(page.getByText(/publicaciones este mes/)).toHaveCount(0);
   let publicaciones = 0;
   page.on("request", (r) => {
     if (r.method() === "POST" && r.url().endsWith("/publicar")) publicaciones++;
   });
   await campo(page, "talento.editor.puesto").fill("Ayudante de panadería");
+  await elegirOficio(page);
   // Dos toques seguidos avanzan un solo paso.
   await boton(page, "talento.editor.siguiente_pago").dblclick();
   await expect(paso(page, 2)).toBeVisible();
@@ -104,6 +116,66 @@ test("RF-TAL-03, EX-04: un sueldo bajo el mínimo vuelve al paso 2, y un doble t
   await expect(campo(page, "talento.editor.sueldo")).toBeFocused();
   await expect(vista(page)).toBeHidden();
   expect(publicaciones).toBe(1);
+});
+
+test("RF-TAL-03, RF-TAL-05, EX-12: cuánto es lo mínimo se lee al escribir y frena el paso; guardar sí se puede, y dice cuántas publicaciones quedan", async ({
+  page,
+}) => {
+  await irAPublicar(page, "duenaPublicarBajoElMinimo");
+  await expect(
+    page.getByText(texto("talento.editor.quedan.varias", { cuantas: "3" })),
+  ).toBeVisible();
+  await campo(page, "talento.editor.puesto").fill("Ayudante");
+  await alPago(page);
+  await campo(page, "talento.editor.sueldo").fill("1000");
+  await campo(page, "talento.editor.horas").fill("48");
+  const noLlega = page.getByText(
+    texto("talento.editor.minimo_no_llega", { minimo: "S/\u00a01,230.00 al mes" }),
+  );
+  await expect(noLlega).toHaveCount(0);
+  await campo(page, "talento.editor.dias").fill("6");
+  await expect(noLlega).toBeVisible();
+  await aRevisar(page);
+  await expect(paso(page, 2)).toBeVisible();
+  await expect(noLlega).toHaveCount(1);
+  await expect(campo(page, "talento.editor.sueldo")).toBeFocused();
+  // El error es de lo que se escribió: al cambiar cada cuánto paga, dice lo de ahora.
+  await page.getByRole("radio", { name: texto("talento.unidades.hora") }).check();
+  await expect(noLlega).toHaveCount(0);
+  await expect(page.getByText(texto("talento.editor.minimo_llega"))).toBeVisible();
+  await page.getByRole("radio", { name: texto("talento.unidades.mes") }).check();
+  await expect(noLlega).toBeVisible();
+  await revisarConAxe(page, "publicar, paso 2, bajo el mínimo");
+  await boton(page, "talento.editor.guardar").click();
+  await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();
+
+  await campo(page, "talento.editor.sueldo").fill("1230");
+  await expect(page.getByText(texto("talento.editor.minimo_llega"))).toBeVisible();
+  await aRevisar(page);
+  await expect(paso(page, 3)).toBeVisible();
+  await expect(
+    page.getByText(texto("talento.editor.gasta_una.varios_dias", { dias: "30" })),
+  ).toBeVisible();
+});
+
+test("RF-TAL-05: con las publicaciones del mes usadas se sabe desde el principio, y el aviso se guarda", async ({
+  page,
+}) => {
+  await page.route("**/api/talento/para-publicar", async (r) => {
+    const respuesta = await r.fetch();
+    const datos = await respuesta.json();
+    for (const g of datos.grupos) g.publicaciones = { delMes: 3, usadas: 3, quedan: 0 };
+    await r.fulfill({ response: respuesta, json: datos });
+  });
+  await irAPublicar(page, "duenaPublicarSinCupo");
+  await expect(page.getByText(texto("talento.editor.quedan.ninguna"))).toBeVisible();
+  await campo(page, "talento.editor.puesto").fill("Ayudante");
+  await alPago(page);
+  await aRevisar(page);
+  // No se contradice: sin ninguna, no dice que publicar gasta una.
+  await expect(page.getByText(/Publicar gasta una/)).toHaveCount(0);
+  await boton(page, "talento.editor.guardar").click();
+  await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();
 });
 
 test("RF-TAL-03, EX-08, EX-18: el oficio, la experiencia y cada cuánto paga se eligen tocando su botón, de 48 px", async ({
@@ -268,7 +340,7 @@ test("RF-TAL-03, EX-04, EX-11, EX-12: revisar dice lo que falta; «Atrás» no a
   await page.getByRole("link", { name: texto("talento.editor.volver") }).click();
   await page.getByRole("link", { name: "Mozo", exact: true }).click();
   await expect(paso(page, 3)).toBeVisible();
-  await expect(page.getByRole("definition").first()).toHaveText("Mozo de salón");
+  await expect(page.getByRole("definition").filter({ hasText: /^Mozo de salón$/ })).toBeVisible();
   await boton(page, "talento.editor.descartar").click();
   await expect(paso(page, 1)).toBeVisible();
   await expect(pregunta(page, "talento.editor.paso_puesto")).toBeFocused();

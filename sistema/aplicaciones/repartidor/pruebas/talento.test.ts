@@ -14,7 +14,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  ENCABEZADOS, ERRORES, ERRORES_DE_TALENTO, LIMITES_DEL_REPARTIDOR, pedirLaCopia, repartir, SEGURIDAD_DE_LAS_PAGINAS, SIN_GUARDAR_EN_EL_CAMINO, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA,
+  ENCABEZADOS, ERRORES, ERRORES_DE_TALENTO, FRENOS_DE_TALENTO, LIMITES_DEL_REPARTIDOR, pedirLaCopia, repartir, SEGURIDAD_DE_LAS_PAGINAS, SIN_GUARDAR_EN_EL_CAMINO, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA,
   VARIABLES, type EntornoDelRepartidor, type Freno,
 } from "../publico.ts";
 
@@ -35,6 +35,7 @@ interface Montaje {
   readonly funcion: Request[];
   readonly paginas: string[];
   readonly claves: string[];
+  readonly clavesDeEntrar: string[];
   readonly anotado: string[];
   readonly pedir: (pedido: Request) => Promise<Response>;
 }
@@ -45,11 +46,12 @@ interface Montaje {
  * como pide una web de una sola página), el freno de /api y las cuatro variables
  * de Talento. Nada del panel.
  */
-function montar({ responde = (): Promise<Response> => Promise.resolve(Response.json({ ok: true })), pasan = Number.POSITIVE_INFINITY, cambios = {} as Record<string, unknown> } = {}): Montaje {
+function montar({ responde = (): Promise<Response> => Promise.resolve(Response.json({ ok: true })), pasan = Number.POSITIVE_INFINITY, entran = Number.POSITIVE_INFINITY, cambios = {} as Record<string, unknown> } = {}): Montaje {
   const funcion: Request[] = [];
   const paginas: string[] = [];
   const claves: string[] = [];
   const anotado: string[] = [];
+  const clavesDeEntrar: string[] = [];
   const env: Record<string, unknown> = {
     [VARIABLES.paginas]: {
       fetch(p: Request): Promise<Response> {
@@ -58,6 +60,8 @@ function montar({ responde = (): Promise<Response> => Promise.resolve(Response.j
       },
     },
     [VARIABLES.frenoDeLaApi]: { limit: ({ key }: { key: string }) => { claves.push(key); return Promise.resolve({ success: claves.length <= pasan }); } } satisfies Freno,
+    // Cuenta por clave, como el de Cloudflare: cada conexión tiene su tope.
+    [VARIABLES.frenoDeEntrar]: { limit: ({ key }: { key: string }) => { clavesDeEntrar.push(key); return Promise.resolve({ success: clavesDeEntrar.filter((c) => c === key).length <= entran }); } } satisfies Freno,
     [VARIABLES.talento]: DIRECCION,
     [VARIABLES.funcionDeTalento]: FUNCION,
     [VARIABLES.regionDeTalento]: REGION,
@@ -68,7 +72,7 @@ function montar({ responde = (): Promise<Response> => Promise.resolve(Response.j
     anotar: (mensaje: string): void => { anotado.push(mensaje); },
     pedirALaFuncion: (p: Request): Promise<Response> => { funcion.push(p); return responde(); },
   };
-  return { env, funcion, paginas, claves, anotado, pedir: (p) => repartir(p, env as EntornoDelRepartidor, opciones) };
+  return { env, funcion, paginas, claves, clavesDeEntrar, anotado, pedir: (p) => repartir(p, env as EntornoDelRepartidor, opciones) };
 }
 
 /** Lo que trae un problema del Worker: su estado, la clave de su texto y su tipo. */
@@ -449,6 +453,8 @@ describe("RNF-SEG-01: un Worker incompleto no reenvía nada y dice qué falta, s
     [VARIABLES.secretoDeTalento, { [VARIABLES.secretoDeTalento]: "corto" }],
     [VARIABLES.paginas, { [VARIABLES.paginas]: undefined }],
     [VARIABLES.frenoDeLaApi, { [VARIABLES.frenoDeLaApi]: undefined }],
+    // Sin el freno de entrar, dice que falta (R32).
+    [VARIABLES.frenoDeEntrar, { [VARIABLES.frenoDeEntrar]: undefined }],
   ];
   for (const [falta, cambio] of FALTAS) {
     it(`RNF-SEG-01: con ${falta} mal puesta, 503 «interno» en la web y en /api, y el registro la nombra`, async () => {
@@ -502,5 +508,56 @@ describe("RNF-SEG-01: un Worker incompleto no reenvía nada y dice qué falta, s
     await pedirLaCopia(montar().env as EntornoDelRepartidor, { anotar: (m) => { anotado.push(m); }, pedirALaFuncion: (p) => { pedidos.push(p); return Promise.resolve(new Response()); } });
     assert.deepEqual(anotado, []);
     assert.deepEqual(pedidos, []);
+  });
+});
+
+describe("RF-TAL-01: empezar a entrar tiene su propio freno por conexión (R32)", () => {
+  const TOPE = FRENOS_DE_TALENTO.entrar.pedidos;
+  const entrar = (ip: string, camino = "/api/auth/sign-in/social"): Request =>
+    new Request(`${WEB}${camino}`, { method: "POST", headers: { "cf-connecting-ip": ip, "content-type": "application/json" }, body: "{}" });
+  const hastaElTope = async (m: Montaje, ip: string): Promise<void> => {
+    for (let i = 0; i < TOPE; i++) assert.equal((await m.pedir(entrar(ip))).status, 200, `intento ${String(i + 1)}`);
+  };
+
+  it("RF-TAL-01: el intento 31 recibe 429 con «demasiados intentos» y cuánto esperar, la función no se llama, y el registro no lleva la IP", async () => {
+    const m = montar({ entran: TOPE });
+    await hastaElTope(m, IP);
+    const r = await m.pedir(entrar(IP));
+    assert.equal(r.headers.get("retry-after"), String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS));
+    assert.deepEqual(await problemaDe(r), { estado: 429, clave: ERRORES_DE_TALENTO.demasiados, tipo: TIPO_DEL_PROBLEMA });
+    assert.equal(m.funcion.length, TOPE);
+    assert.deepEqual(m.anotado, ["El freno FRENO_DE_ENTRAR cortó un pedido."]);
+  });
+
+  it("RF-TAL-01: desde otra conexión se entra, y dos direcciones IPv6 de la misma /64 comparten el tope", async () => {
+    const m = montar({ entran: TOPE });
+    await hastaElTope(m, "2001:db8:1:2::1");
+    assert.equal((await m.pedir(entrar("2001:db8:1:2:ffff:ffff:ffff:ffff"))).status, 429);
+    assert.equal((await m.pedir(entrar("198.51.100.4"))).status, 200);
+  });
+
+  it("RF-TAL-01: la vuelta de Google y el resto de /api no gastan el freno de entrar", async () => {
+    const m = montar({ entran: 0 });
+    for (const camino of ["/api/auth/callback/google?code=x&state=y", "/api/auth/get-session", "/api/auth/sign-out", "/api/auth/sign-inx", "/api/avisos"]) {
+      assert.equal((await m.pedir(new Request(`${WEB}${camino}`, { headers: { "cf-connecting-ip": IP } }))).status, 200, camino);
+    }
+    assert.deepEqual(m.clavesDeEntrar, []);
+    for (const camino of ["/api/auth/sign-in", "/api/auth/sign-in/social", "/api/auth/sign-in/email"]) {
+      assert.equal((await m.pedir(entrar(IP, camino))).status, 429, camino);
+    }
+  });
+
+  it("RF-TAL-01: corre después del freno general: lo que ese ya cortó no gasta el de entrar", async () => {
+    const m = montar({ pasan: 0 });
+    assert.equal((await m.pedir(entrar(IP))).status, 429);
+    assert.deepEqual(m.clavesDeEntrar, []);
+  });
+
+  it("RF-TAL-01: si el freno de entrar falla, 503 con la clave de «sin servidor»; la función no se llama", async () => {
+    const m = montar({ cambios: { [VARIABLES.frenoDeEntrar]: { limit: () => Promise.reject(new Error("freno caído con datos de alguien")) } } });
+    const r = await m.pedir(entrar(IP));
+    assert.deepEqual(await problemaDe(r), { estado: 503, clave: ERRORES_DE_TALENTO.sinServidor, tipo: TIPO_DEL_PROBLEMA });
+    assert.equal(m.funcion.length, 0);
+    assert.ok(!m.anotado.join("\n").includes("datos de alguien"));
   });
 });

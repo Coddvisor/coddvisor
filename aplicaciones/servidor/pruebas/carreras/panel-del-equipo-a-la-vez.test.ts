@@ -63,7 +63,7 @@ async function delEquipo(rol: string): Promise<Persona> {
     [c, rol],
   );
   await b.dueno.unsafe(
-    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values ($1, $2, $3, now() + interval '1 hour', 'google')",
     [sesion, c, resumen(sesion)],
   );
   await b.dueno.unsafe(

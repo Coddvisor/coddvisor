@@ -149,7 +149,9 @@ test("RF-TAL-06 y EX-19: la página de un aviso publicado dice cuándo vence", a
   await verMisAvisos(page, ["talento.publicar_avisos"]);
   const publicado = avisos(puesto).find((a) => a.situacion === "publicado");
   await page.route("**/api/negocio", (ruta) =>
-    ruta.fulfill({ json: { locales: [{ id: local, nombre: "Local" }] } }),
+    ruta.fulfill({
+      json: { locales: [{ id: local, nombre: "Local" }], empresa: { paisCodigo: "PE" } },
+    }),
   );
   await page.route(`**/api/talento/avisos/${publicado?.id}`, (ruta) =>
     ruta.fulfill({ json: publicado }),

@@ -4,10 +4,10 @@
 // negocio ya envió un aviso. Cubre también RF-TAL-04: al publicar con un RUC
 // que no está en la lista, el error lleva a corregirlo.
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Route, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
-import { alPago, aRevisar } from "./publicar-ayudas.ts";
+import { alPago, aRevisar, campo } from "./publicar-ayudas.ts";
 import { revisar } from "./revisar.ts";
 
 async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
@@ -57,7 +57,7 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   // Ese RUC no está en la lista de la SUNAT: publicar lo dice y lleva a corregirlo.
   await alServidor("/__prueba/ruc", { ruc: equivocado, situacion: "no_existe" });
   await page.goto("/avisos/nuevo");
-  await page.getByLabel(texto("talento.editor.puesto")).fill("Ayudante de bodega");
+  await campo(page, "talento.editor.puesto").fill("Ayudante de bodega");
   await alPago(page);
   await page.getByLabel(texto("talento.editor.sueldo")).fill("1500");
   await page.getByLabel(texto("talento.editor.horas")).fill("48");
@@ -84,13 +84,13 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await expect(page.getByLabel(texto("talento.corregir_ruc.campo"))).toBeVisible();
   await revisar(page, "corregir el RUC");
   const bueno = rucDePrueba();
-  const campo = page.getByLabel(texto("talento.corregir_ruc.campo"));
+  const elRuc = page.getByLabel(texto("talento.corregir_ruc.campo"));
   // El mismo dato, del mismo largo que al registrar (EX-08, EX-17).
-  expect((await campo.boundingBox())?.width).toBe(anchoAlRegistrar);
-  await campo.fill(`${bueno.slice(0, 10)}${(Number(bueno[10]) + 1) % 10}`);
+  expect((await elRuc.boundingBox())?.width).toBe(anchoAlRegistrar);
+  await elRuc.fill(`${bueno.slice(0, 10)}${(Number(bueno[10]) + 1) % 10}`);
   await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
   await expect(page.getByText(texto("identidad.errores.ruc_mal_escrito"))).toBeVisible();
-  await expect(campo).toBeFocused();
+  await expect(elRuc).toBeFocused();
 
   // Uno que ya tiene negocio: también se corrige en el campo.
   await page.route("**/api/negocio/identificador", (r) =>
@@ -99,12 +99,12 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
       json: { clave: "identidad.errores.identificador_con_otro_negocio" },
     }),
   );
-  await campo.fill(bueno);
+  await elRuc.fill(bueno);
   await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
-  await expect(campo).toHaveAccessibleDescription(
+  await expect(elRuc).toHaveAccessibleDescription(
     new RegExp(texto("identidad.errores.identificador_con_otro_negocio").slice(0, 20)),
   );
-  await expect(campo).toBeFocused();
+  await expect(elRuc).toBeFocused();
   await page.unroute("**/api/negocio/identificador");
 
   // El negocio abierto ya no tiene el RUC que muestra la página: lo dice y no cambia nada.
@@ -118,7 +118,7 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   // Se guarda y la respuesta se pierde, por la red o en el camino: no afirma que no se cambió, y tocar otra vez lo
   // termina.
   expect(texto("talento.corregir_ruc.sin_red")).toContain("no sabemos si su RUC se cambió");
-  await campo.fill(`${bueno.slice(0, 2)} ${bueno.slice(2)}`);
+  await elRuc.fill(`${bueno.slice(0, 2)} ${bueno.slice(2)}`);
   const guardar = page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") });
   for (const sePierde of [
     (r: Route) => r.abort(),

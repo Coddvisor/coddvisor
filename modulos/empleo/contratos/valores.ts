@@ -87,3 +87,16 @@ export const CLAVE_DEL_MOTIVO_DE_ENTRADA: Readonly<
   reporte: "talento.equipo.motivo_de_entrada.reporte",
   aviso_retirado: "talento.equipo.motivo_de_entrada.aviso_retirado",
 };
+
+/**
+ * Las etapas de Postulantes, en el orden en que se muestran (RF-TAL-49). En cuál
+ * está cada postulación lo decide solo la base (empleo.etapa_de_postulacion).
+ */
+export const ETAPAS_DE_POSTULACION = [
+  "nuevos",
+  "me_interesan",
+  "entrevista",
+  "para_la_proxima",
+  "esta_vez_no",
+  "cerradas",
+] as const;

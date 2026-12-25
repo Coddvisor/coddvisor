@@ -290,7 +290,7 @@ solo se veía en vivo, mientras alguien lo tenía abierto.
   más cuesta 0,25 USD (developers.cloudflare.com/observability/pricing/, leída
   el 29-nov-2026). Hasta el 30-nov-2026 eran 200 000 líneas al día y tres días
   en el plan gratuito. No se llega al tope: el Worker anota solo cuando algo
-  falla. Aun si cada uno de los 100 000 pedidos que permite el plan gratuito
+  falla, o cuando el freno de entrar de Talento corta un pedido. Aun si cada uno de los 100 000 pedidos que permite el plan gratuito
   en un día dejara una línea de 2 KB, serían 0,2 GB.
 - **Lo que no guarda.** Cloudflare puede escribir sola, además, una línea por
   cada pedido, con la dirección pedida (y con ella lo que alguien busca en la
@@ -302,7 +302,8 @@ solo se veía en vivo, mientras alguien lo tenía abierto.
   con cada falla que el Worker anota. Lo que no se sabe es si Cloudflare le
   agrega a cada una de esas líneas la dirección del pedido en que pasó («Lo que
   no está confirmado», abajo). Una página que salió bien no deja rastro en el
-  registro: lo que se ve son las fallas. Para contar pedidos están las métricas
+  registro: lo que se ve son las fallas y los cortes del freno de entrar de
+  Talento. Para contar pedidos están las métricas
   (paso 8.7, «Una mirada cada lunes»).
 
 ## El freno por IP
@@ -387,6 +388,48 @@ haría una sola, para la búsqueda de la comunidad, en **Security → WAF → Ra
 limiting rules**, y se quitarían los frenos del código en el mismo cambio. (Hasta
 el 11-dic-2026 habría sido para `/api/entrar/` y `/api/abrir/`.)
 Esa regla vive en el panel, no en el repositorio: por eso no es la primera opción.
+
+### Los dos frenos de Talento
+
+El Worker `coddvisor-talento` es otro programa, con sus propios números
+(`FRENOS_DE_TALENTO`, en `aplicaciones/repartidor/configuracion.ts`):
+
+| Freno | A qué | Cuántos, por minuto |
+|---|---|---|
+| `FRENO_DE_LA_API` | Todo `/api` | 600 |
+| `FRENO_DE_ENTRAR` | Además, empezar a entrar: `/api/auth/sign-in` y lo que cuelga de él (R32, RF-TAL-01, desde el 25-dic-2026) | 30 |
+
+El de entrar corre después del general y cuenta igual: la IPv4 entera o la red
+`/64` de una IPv6. La vuelta de Google (`/api/auth/callback`) no lo gasta. Quien
+pasa el tope recibe 429, con `retry-after: 60` y la clave
+`talento.errores.demasiados_pedidos`, y el pedido no llega a la función. Cada
+corte deja en el registro del Worker una línea sin la IP, «El freno
+FRENO_DE_ENTRAR cortó un pedido.» (**Workers & Pages → coddvisor-talento →
+Observability**): contarlas es contar los cortes. El número se cambia en un solo
+lugar, si se ve que corta a personas detrás de la IP compartida de una operadora.
+Sin alguno de los dos frenos, el Worker responde 503 y anota cuál falta.
+
+**La regla de Cloudflare que se propone** (R32, decisión 6) es una capa más,
+antes del Worker. Nada del código depende de ella. La decide y la pone quien
+administra Cloudflare, en **Security → WAF → Rate limiting rules**:
+
+| Qué | Valor |
+|---|---|
+| Camino | `/api/auth/sign-in/social` |
+| Cuenta por | IP |
+| Cuántos pedidos | 30 en 10 segundos |
+| Qué hace | Bloquear 10 segundos |
+
+Lo que cuesta: en el plan gratuito no se paga, pero es la **única** regla de la
+zona, la misma que arriba se guarda como alternativa para la búsqueda de la
+comunidad; y como mira solo el camino, vale también para `app.coddvisor.com`.
+Con ese ritmo el freno del Worker ya cortó: la regla solo evita que lo que pasa
+de ahí cuente para el tope diario. Si corta, la pantalla dice «demasiados
+intentos» (el 429 llega sin clave y la web de Talento lo lee así). Falta
+confirmar qué plan tiene la zona y qué anota Cloudflare de cada pedido que corta
+(la IP y por cuánto tiempo); eso entra en la lista de quién recibe datos
+(RNF-PRI-03). Los límites del plan gratuito se leyeron el 22-dic-2026
+(developers.cloudflare.com/waf/rate-limiting-rules/).
 
 ## Lo que hace el fundador
 

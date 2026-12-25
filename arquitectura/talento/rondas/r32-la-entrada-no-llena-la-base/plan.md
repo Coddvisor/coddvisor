@@ -291,7 +291,8 @@ igual. Donde dice otra cosa que el texto de arriba, vale esto.
 - La sesión, su cookie, el alta permitida y lo que se pide a Google.
 - El freno general de Talento, y ningún freno del panel ni de la comunidad.
 - Los plazos de otras funciones que guarden en esa tabla, como el pase de la app
-  (R16, en pausa): cada una trae cuándo deja de guardar lo suyo.
+  (R16, que se retoma con el cambio del 23-dic-2026; antes decía «en pausa»):
+  cada una trae cuándo deja de guardar lo suyo.
 
 ## Skills y revisores
 

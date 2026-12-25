@@ -1,0 +1,131 @@
+{
+  "fecha": "2026-12-24T01:00:00.595Z",
+  "comoSeMide": "«expo export» de la app con una sola versión del formulario (EXPO_PUBLIC_SOLO), sin aparato. El archivo .hbc es el código de bytes de Hermes que viaja dentro de la app. El peso de cada librería es lo que su versión suma sobre la del formulario a mano. El gzip es una idea de lo que suma a la descarga.",
+  "versiones": {
+    "expo": "58.1.4",
+    "react-native": "0.88.2",
+    "hermes-compiler": "260318099.0.5",
+    "react-hook-form": "7.92.0",
+    "@hookform/resolvers": "7.0.21",
+    "@standard-schema/utils": "0.3.0",
+    "@tanstack/react-form": "1.33.6",
+    "@tanstack/form-core": "1.33.6",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@tanstack/pacer-lite": "0.1.1",
+    "@tanstack/devtools-event-client": "0.5.1",
+    "zod": "4.6.7"
+  },
+  "queTraeCadaUna": {
+    "a-mano": [],
+    "rhf": [
+      "react-hook-form",
+      "@hookform/resolvers",
+      "@standard-schema/utils"
+    ],
+    "tanstack": [
+      "@tanstack/react-form",
+      "@tanstack/form-core",
+      "@tanstack/react-store",
+      "@tanstack/store",
+      "@tanstack/pacer-lite",
+      "@tanstack/devtools-event-client"
+    ]
+  },
+  "plataformas": {
+    "android": {
+      "a-mano": {
+        "bytes": 1850084,
+        "gzip": 784093,
+        "esDeHermes": true,
+        "modulosEnTotal": 689,
+        "modulosPorPaquete": {
+          "zod": 94
+        },
+        "masQueAMano": null
+      },
+      "rhf": {
+        "bytes": 2040660,
+        "gzip": 862293,
+        "esDeHermes": true,
+        "modulosEnTotal": 693,
+        "modulosPorPaquete": {
+          "@hookform/resolvers": 2,
+          "react-hook-form": 2,
+          "zod": 94
+        },
+        "masQueAMano": {
+          "bytes": 190576,
+          "gzip": 78200
+        }
+      },
+      "tanstack": {
+        "bytes": 1997188,
+        "gzip": 847434,
+        "esDeHermes": true,
+        "modulosEnTotal": 738,
+        "modulosPorPaquete": {
+          "@tanstack/react-form": 9,
+          "@tanstack/form-core": 13,
+          "@tanstack/store": 6,
+          "@tanstack/pacer-lite": 6,
+          "@tanstack/devtools-event-client": 3,
+          "@tanstack/react-store": 8,
+          "zod": 94
+        },
+        "masQueAMano": {
+          "bytes": 147104,
+          "gzip": 63341
+        }
+      }
+    },
+    "ios": {
+      "a-mano": {
+        "bytes": 1846092,
+        "gzip": 781564,
+        "esDeHermes": true,
+        "modulosEnTotal": 691,
+        "modulosPorPaquete": {
+          "zod": 94
+        },
+        "masQueAMano": null
+      },
+      "rhf": {
+        "bytes": 2036548,
+        "gzip": 859299,
+        "esDeHermes": true,
+        "modulosEnTotal": 695,
+        "modulosPorPaquete": {
+          "@hookform/resolvers": 2,
+          "react-hook-form": 2,
+          "zod": 94
+        },
+        "masQueAMano": {
+          "bytes": 190456,
+          "gzip": 77735
+        }
+      },
+      "tanstack": {
+        "bytes": 1993412,
+        "gzip": 845266,
+        "esDeHermes": true,
+        "modulosEnTotal": 740,
+        "modulosPorPaquete": {
+          "@tanstack/react-form": 9,
+          "@tanstack/form-core": 13,
+          "@tanstack/store": 6,
+          "@tanstack/pacer-lite": 6,
+          "@tanstack/devtools-event-client": 3,
+          "@tanstack/react-store": 8,
+          "zod": 94
+        },
+        "masQueAMano": {
+          "bytes": 147320,
+          "gzip": 63702
+        }
+      }
+    }
+  },
+  "cadaVersionTraeSoloSuLibreria": true,
+  "fallas": []
+}

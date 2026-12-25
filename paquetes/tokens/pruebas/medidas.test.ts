@@ -195,3 +195,17 @@ describe("EX-17: la variante de producto talento", () => {
     assert.equal(valor<string[]>(talento, "font.family.mono")[0], "Space Mono");
   });
 });
+
+describe("EX-17: la variante entrada, la letra de las pantallas de entrar", () => {
+  it("solo cambia la letra de leer y la del botón de Google: Outfit", async () => {
+    const base = await tokens();
+    const entrada = await tokens(temas[0], escalasDeRadio[0], "entrada");
+    const cambian = Object.keys(base).filter(
+      (id) => JSON.stringify(base[id]?.$value) !== JSON.stringify(entrada[id]?.$value),
+    );
+    assert.deepEqual(cambian, ["font.family.google", "font.family.sans"]);
+    assert.equal(valor<string[]>(entrada, "font.family.sans")[0], "Outfit");
+    // Las pantallas de trabajo siguen con Geist (D10).
+    assert.equal(valor<string[]>(base, "font.family.sans")[0], "Geist");
+  });
+});

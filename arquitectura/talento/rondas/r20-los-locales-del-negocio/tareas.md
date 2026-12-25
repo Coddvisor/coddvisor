@@ -113,12 +113,12 @@ R8 T23, y T13 a R26 y a R8 T33. Cada tarea empieza por su prueba, que falla.
   local quitado. Antes: R12 S5 (#548) y R26 unidas. Necesita: T13, T16.
   Cumple: RF-TAL-32.
   Hecho cuando: la prueba de navegador lee el antes y el ahora.
-- [ ] T19 La lista oficial de distritos del Perú y sus nombres conocidos, con
+- [x] T19 La lista oficial de distritos del Perú y sus nombres conocidos, con
   fuente y fecha. Antes se pide permiso a un administrador para descargarla
   del INEI y se aprueba una lista corta de nombres conocidos (unos 20 a 30).
   Necesita: T4. Cumple: RF-TAL-32, RF-TAL-02.
   Hecho cuando: la semilla carga la lista, la prueba halla «Gamarra» en La
-  Victoria y correrla otra vez no duplica nada.
+  Victoria y correrla otra vez no duplica nada. (hecha por FA, 2026-12-23)
 - [ ] T20 Exigir el código de distrito cuando Talento abre (RF-TAL-33): el
   registro y sumar un local lo piden si el país tiene lista, y la base rechaza
   el distrito escrito; cerrado, se acepta como hoy. Va antes de que R21 abra.

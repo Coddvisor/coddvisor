@@ -54,8 +54,9 @@ begin
     perform empleo.padron_anotar_razones_sociales('PE', array[c_ruc], array['EMPRESA INVENTADA S.A.C.']);
     insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen)
       values (gen_random_uuid(), v_revisora, 'revisor', now() - interval '1 hour', 'talento', 'piso');
-    insert into control.sesion (id, cuenta_id, token_resumido, vence_en)
-      values (v_sesion, v_revisora, encode(sha256(v_sesion::text::bytea), 'hex'), now() + interval '1 hour');
+    -- El equipo entra con Google: otra sesión no abre su panel (RF-TAL-55).
+    insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con)
+      values (v_sesion, v_revisora, encode(sha256(v_sesion::text::bytea), 'hex'), now() + interval '1 hour', 'google');
     insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en)
       values (gen_random_uuid(), v_revisora, v_sesion, now() + interval '1 hour');
     perform portero.poner_llave(encode(sha256(c_llave::bytea), 'hex'));

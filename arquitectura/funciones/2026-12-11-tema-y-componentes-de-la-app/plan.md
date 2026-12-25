@@ -227,9 +227,15 @@ en `ui-web`.
 - Se descartó: sumar las cinco piezas de R16 aquí, que vuelve a aprobar una
   especificación diez piezas más grande y mete la entrada de Talento (el logo
   de Google, la noche con el gato) en los cimientos del ERP.
-- Se rompe si: R16 empieza antes de que S3 esté en `main`. Su plan ya lo
-  impide: espera a esta función. Además, R16 está en pausa desde el
-  15-dic-2026, y al retomarse revisa que estos cimientos sigan como los espera.
+- Se rompe si: la tarea T27 de R16, que trae esas cinco piezas, empieza antes
+  de que S3 esté en `main`. Su plan lo impide: T27 y sus pantallas esperan a
+  los componentes del teléfono, que trae S3. (Cambio del 23-dic-2026: decía
+  que toda R16 esperaba y que estaba en pausa. Con el cambio de ese día, R16
+  se retoma y lo suyo que no dibuja nada en el teléfono se adelanta:
+  `../../talento/rondas/r16-entrar-en-la-app/plan.md`, «Antes de esta
+  ronda». Ese mismo cambio le suma a R16 otra tarea sobre `ui-movil`, su T34:
+  el campo del código, el separador y la espera del `Boton` de este plan, para
+  entrar con el correo y un código.)
 
 **12. «Reducir movimiento» en el teléfono.**
 - Se decidió: la capa del toque tiene la variante `movimiento` (`normal` o
@@ -350,7 +356,8 @@ Una prueba que vive en `aplicaciones/talento/` nombra un RF-TAL, como pide
 - Cómo se ve Talento, su `Marco` y sus pruebas.
 - Que la web siga al equipo cuando no lleva `data-tema`. `Tema` de `ui-web`
   abre en claro, pero ninguna pantalla de hoy lo usa todavía.
-- Las piezas de la entrada de Talento en el teléfono (R16, T27).
+- Las piezas de la entrada de Talento en el teléfono (R16, T27 y, desde el
+  23-dic-2026, T34).
 - La tarjeta con una cifra y las píldoras, el color del negocio, la pantalla de
   Ajustes, el buscador y «Crear» del Marco, las vistas guardadas de la tabla
   (TanStack Table llega con la primera pantalla) y la medición de T6.

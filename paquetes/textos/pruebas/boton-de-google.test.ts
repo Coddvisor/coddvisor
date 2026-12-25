@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { assert, describe, it } from "vitest";
-import { todas } from "../publico.ts";
+import { todas } from "../pruebas.ts";
 
 const RAIZ = join(import.meta.dirname, "..", "..", "..");
 const CARPETAS = ["aplicaciones", "modulos", "paquetes"];

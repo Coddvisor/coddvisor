@@ -13,6 +13,7 @@ import {
   enEquipo,
   enNegocio,
   equipo,
+  equipoSinAbrir,
   negocioNuevo,
   sembrarTalento,
 } from "./talento.ts";
@@ -91,10 +92,20 @@ describe("RF-TAL-25: sin contexto, con un negocio o con el sistema equivocado", 
       assert.equal(await enNegocio(db, g, () => codigoDeError(db, sql)), "CV052", sql);
   });
 
-  it("RF-TAL-25: administrador sin segundo paso: CV052 en todas", async () => {
-    const sin = await equipo(db, "administrador", false);
+  it("RF-TAL-25: administrador sin el código, que entró hace 13 horas: CV052 en todas", async () => {
+    const sin = await equipoSinAbrir(db, "administrador");
     for (const sql of PUERTAS)
       assert.equal(await enEquipo(db, sin, () => codigoDeError(db, sql)), "CV052", sql);
+  });
+
+  it("RF-TAL-25, RF-TAL-06: administrador recién entrado y sin el código: solo la lista de negocios", async () => {
+    const sin = await equipo(db, "administrador", false);
+    for (const sql of PUERTAS)
+      assert.equal(
+        await enEquipo(db, sin, () => codigoDeError(db, sql)),
+        sql.includes("negocios_del_equipo") ? null : "CV052",
+        sql,
+      );
   });
 
   it("RF-TAL-25: solo cifras: CV052 en todas", async () => {

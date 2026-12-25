@@ -26,7 +26,7 @@ export const perfilDe = (p: Persona): Perfil => ({
   name: p.nombre,
 });
 
-async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
+export async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
   const r = await fetch(`${ORIGEN}${ruta}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -164,7 +164,7 @@ interface Leida {
 }
 
 /** El negocio abre la postulación (gasta una lectura) y da un toque: devuelve la versión nueva. */
-async function toca(duena: Page, id: string, toque: string): Promise<void> {
+export async function toca(duena: Page, id: string, toque: string): Promise<void> {
   const leida = await api<Leida>(duena, `/api/talento/negocio/postulaciones/${id}/leer`, "POST", {
     opId: crypto.randomUUID(),
   });

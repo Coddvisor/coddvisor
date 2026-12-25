@@ -1,6 +1,6 @@
 {
   "titulo": "El stack de Coddvisor",
-  "actualizado": "2026-12-08",
+  "actualizado": "2026-12-23",
   "fuentes": [
     "arquitectura/research_notes/investigacion-del-stack-indice.md, sección 4",
     "arquitectura/research_notes/mapa-del-stack-2026-12-01.html",
@@ -200,9 +200,10 @@
         },
         {
           "nombre": "React Hook Form",
-          "para": "Formularios",
+          "version": "7.92.0",
+          "para": "Formularios en la web y en el teléfono, con las reglas de Zod dadas una sola vez",
           "fase": "F4",
-          "tema": "T4"
+          "decision": "D11"
         },
         {
           "nombre": "Zustand",
@@ -456,11 +457,10 @@
         },
         {
           "nombre": "Storybook",
-          "version": "11.0.0",
-          "para": "Catálogo visual de los componentes; entra con el primer componente",
+          "version": "11.0.6",
+          "para": "Catálogo visual de los componentes de la web y del teléfono, en el navegador",
           "fase": "F4",
-          "decision": "D4",
-          "tema": "T9"
+          "decision": "D4"
         },
         {
           "nombre": "Playwright y axe",
@@ -609,8 +609,15 @@
       "id": "D4",
       "estado": "tomada",
       "que": "Cuándo entra Storybook",
-      "decidido": "Entra con el primer componente del catálogo, en la ola 0, después de la prueba T9. Si la T9 falla, al principio solo para la web",
-      "fecha": "2026-12-03"
+      "decidido": "Entra con el primer componente del catálogo, en la ola 0, también para los del teléfono: la prueba T9 pasó en sus ocho criterios, con React Native Web y Uniwind. Falta verlo en un aparato",
+      "fecha": "2026-12-23"
+    },
+    {
+      "id": "D11",
+      "estado": "tomada",
+      "que": "Con qué librería se hacen los formularios",
+      "decidido": "React Hook Form, en la web y en el teléfono: con las reglas dadas una sola vez en Zod, cada tecla vuelve a dibujar solo el campo donde se escribe. El campo de texto del teléfono sigue controlado. Falta medirlo en un Android de gama baja",
+      "fecha": "2026-12-23"
     },
     {
       "id": "D5",

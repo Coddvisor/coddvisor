@@ -14,7 +14,10 @@ programador. Las reglas de fondo están en `arquitectura/bases/04-experiencia.md
 - Trata de **usted**.
 - Primero la palabra común; después, si hace falta, la del contador:
   «Lo que le deben», no «Cuentas por cobrar».
-- Frases cortas, una idea por frase, ninguna de más de 25 palabras.
+- Frases cortas, una idea por frase, ninguna de más de 25 palabras. Las reglas
+  de frases cortas no se aplican en `paquetes/textos/documentos/`, y solo en
+  esa carpeta: es el texto legal que entrega el abogado y no se reescribe
+  (EX-02, cambio del 25-dic-2026).
 - El menú usa la palabra del negocio («Ventas», «Le deben»); los botones, un
   verbo («Cobrar», «Guardar»). (Cambio del 9-dic-2026: el ejemplo decía
   «Cobros y pagos», una fila que se quitó por EX-22.)

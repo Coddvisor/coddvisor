@@ -37,7 +37,7 @@ export interface Portero {
   abrirPersona(tx: Transaccion, cuenta: string): Promise<boolean>;
   /** Abre el negocio si la cuenta tiene hoy una membresía activa en él. Falso: 404. */
   abrirNegocio(tx: Transaccion, cuenta: string, negocio: string): Promise<boolean>;
-  /** Abre a la persona del equipo de Coddvisor si dio su segundo paso en esta sesión. Falso: 403. */
+  /** Abre a la persona del equipo de Coddvisor si dio su segundo paso en esta sesión, o las partes que abre una entrada reciente con Google (R50). Falso si no abre ninguna. */
   abrirEquipo(tx: Transaccion, cuenta: string, sesion: string): Promise<boolean>;
 }
 

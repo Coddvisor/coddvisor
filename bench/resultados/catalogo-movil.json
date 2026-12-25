@@ -1,0 +1,1581 @@
+{
+  "prueba": "T9: el catálogo del teléfono en el navegador, con Storybook, React Native Web y Uniwind",
+  "tarea": "T2 de «El tema y los primeros componentes de la app» (EX-17, EX-18)",
+  "fecha": "2026-12-23",
+  "equipo": {
+    "procesador": "Apple M4",
+    "nucleos": 10,
+    "memoriaGB": 16,
+    "sistema": "darwin 27.2.0",
+    "node": "v26.15.0"
+  },
+  "versiones": {
+    "storybook": "11.0.6",
+    "@storybook/react-native-web-vite": "11.0.6",
+    "vite-plugin-rnw": "0.0.13",
+    "vite": "8.4.4",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/vite": "4.3.5",
+    "uniwind": "1.14.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-native": "0.88.2",
+    "react-native-web": "0.21.4",
+    "expo": "58.1.4",
+    "jest-expo": "58.0.17",
+    "jest": "30.5.2",
+    "@testing-library/react-native": "14.1.1",
+    "@playwright/test": "1.66.0",
+    "@axe-core/playwright": "4.14.1",
+    "typescript": "7.0.2"
+  },
+  "tailwindDentroDeUniwind": "4.3.3",
+  "pluginDeReactDeRnw": "5.2.0",
+  "criterios": [
+    {
+      "criterio": "Claro y oscuro",
+      "resultado": "pasa",
+      "orden": "npm run e2e (modos.e2e.ts y bordes.e2e.ts, proyecto «resuelto»)",
+      "pruebas": {
+        "pasaron": 15,
+        "total": 15
+      },
+      "evidencia": "Cada pieza se pinta con el color, la medida y las sombras de los tokens en los dos modos, y el modo pedido manda sobre el del equipo."
+    },
+    {
+      "criterio": "Las esquinas cambiadas con la vista abierta",
+      "resultado": "pasa",
+      "orden": "npm run e2e (esquinas.e2e.ts, proyecto «resuelto»)",
+      "pruebas": {
+        "pasaron": 6,
+        "total": 6
+      },
+      "evidencia": "Las tres escalas, por un toque dentro de la historia y por la barra de Storybook, sin recargar ni volver a montar lo ya dibujado."
+    },
+    {
+      "criterio": "axe",
+      "resultado": "pasa",
+      "orden": "npm run e2e (axe.e2e.ts, proyecto «resuelto»)",
+      "pruebas": {
+        "pasaron": 17,
+        "total": 17
+      },
+      "evidencia": "7 historias por 2 modos sin faltas de WCAG 2.2 AA, y dos casos de control en que axe sí encuentra la falta puesta a propósito."
+    },
+    {
+      "criterio": "Una captura a 375",
+      "resultado": "pasa",
+      "orden": "npm run e2e (captura.e2e.ts)",
+      "pruebas": {
+        "pasaron": 2,
+        "total": 2
+      },
+      "evidencia": "Una por modo, sin desplazamiento horizontal, y dos capturas seguidas salen iguales.",
+      "capturas": [
+        {
+          "archivo": "bench/resultados/catalogo-movil-375-claro.png",
+          "ancho": 375,
+          "alto": 812,
+          "bytes": 33407
+        },
+        {
+          "archivo": "bench/resultados/catalogo-movil-375-oscuro.png",
+          "ancho": 375,
+          "alto": 812,
+          "bytes": 33640
+        }
+      ]
+    },
+    {
+      "criterio": "El tiempo de construir",
+      "resultado": "pasa",
+      "orden": "node medir/tiempo-de-construir.mjs --rep=5",
+      "evidencia": "2970 ms la primera vez y 785 ms de mediana en las 5 siguientes, con 7 historias.",
+      "tope": "120000 ms: lo que esperan las pruebas del navegador de la web a que su catálogo construya y se sirva (paquetes/ui-web/playwright.config.ts). El plan no fijó uno.",
+      "cifras": {
+        "orden": "storybook build --output-dir .storybook-construido",
+        "repeticiones": 5,
+        "sinCacheMs": 2970,
+        "conCacheMs": [
+          804,
+          806,
+          785,
+          770,
+          733
+        ],
+        "medianaMs": 785,
+        "medianaDeLaVistaMs": 479,
+        "historias": 7,
+        "construido": {
+          "archivos": 82,
+          "bytes": 6023242,
+          "bytesDeLasHistorias": 1538228,
+          "bytesDeLaHoja": 27580
+        },
+        "encadenadoMs": 663,
+        "cargaDelEquipo": 3.369140625
+      }
+    },
+    {
+      "criterio": "Uniwind entiende «@theme inline reference» y las variables encadenadas",
+      "resultado": "pasa",
+      "orden": "npm run e2e (proyecto «encadenado») y npm run pruebas:preparado (encadenado.test.tsx)",
+      "pruebas": {
+        "navegador": {
+          "pasaron": 38,
+          "total": 38
+        },
+        "telefono": {
+          "pasaron": 7,
+          "total": 7
+        }
+      },
+      "evidencia": "La escritura encadenada del tema (tema/tema.movil.encadenado.css) da los mismos colores, medidas, esquinas y sombras que la resuelta, en el navegador y en el programa del teléfono de Uniwind. Un caso de control en cada lado comprueba que la hoja cargada es la encadenada."
+    },
+    {
+      "criterio": "updateCSSVariables repinta lo ya dibujado",
+      "resultado": "pasa",
+      "orden": "npm run e2e (esquinas.e2e.ts, los dos proyectos) y npm run pruebas:preparado (esquinas.test.tsx)",
+      "pruebas": {
+        "navegador": {
+          "pasaron": 12,
+          "total": 12
+        },
+        "telefono": {
+          "pasaron": 5,
+          "total": 5
+        }
+      },
+      "evidencia": "En el navegador cambian las mismas piezas, sin volver a montarse. En el programa del teléfono de Uniwind, bajo jest-expo, las piezas montadas se vuelven a dibujar con las esquinas nuevas: React no las vuelve a montar ni a ellas ni a lo que llevan adentro.",
+      "noSePudoComprobar": "En un aparato de verdad (Hermes y la pantalla). Aquí corre el mismo programa de Uniwind para el teléfono, pero sobre Node."
+    },
+    {
+      "criterio": "jest-expo resuelve className",
+      "resultado": "pasa",
+      "orden": "npm run pruebas:de-fabrica y npm run pruebas:preparado",
+      "pruebas": {
+        "deFabrica": {
+          "pasaron": 2,
+          "total": 2
+        },
+        "preparado": {
+          "pasaron": 23,
+          "total": 23
+        }
+      },
+      "evidencia": "De fábrica, no: className pasa de largo y Uniwind ni siquiera carga (las dos pruebas de pruebas/de-fabrica lo dejan escrito). Preparado con tres piezas (jest.preparado.config.cjs), sí: cada pieza da el estilo de los tokens en claro y en oscuro.",
+      "deFabricaResuelve": false
+    }
+  ],
+  "corridas": {
+    "navegador": {
+      "orden": "playwright test",
+      "salida": 0,
+      "ms": 8857,
+      "pasaron": 78,
+      "total": 78
+    },
+    "jestDeFabrica": {
+      "orden": "jest --config jest.config.cjs --json --outputFile=.corridas/jest-de-fabrica.json",
+      "salida": 0,
+      "ms": 1214,
+      "pasaron": 2,
+      "total": 2
+    },
+    "jestPreparado": {
+      "orden": "jest --config jest.preparado.config.cjs --json --outputFile=.corridas/jest-preparado.json",
+      "salida": 0,
+      "ms": 1212,
+      "pasaron": 23,
+      "total": 23
+    },
+    "tipos": {
+      "orden": "tsc",
+      "salida": 0,
+      "ms": 957
+    }
+  },
+  "modoDeDesarrollo": {
+    "arranca": true,
+    "orden": "storybook dev --port <libre> --exact-port --no-open --ci",
+    "arranqueMs": 1560,
+    "primeraHistoriaMs": 533,
+    "coloresDelOtroModo": true,
+    "esquinasConLaVistaAbierta": true,
+    "erroresDeConsola": [],
+    "bien": true,
+    "comoSeCorre": "node medir/modo-de-desarrollo.mjs"
+  },
+  "hojaParaElTelefono": {
+    "orden": "node medir/estilos-del-telefono.cjs src/global.css ios",
+    "resueltaBytes": 33839,
+    "encadenadaBytes": 32130,
+    "igualEnAndroidYEnIphone": true,
+    "avisosDeUniwind": []
+  },
+  "recetasDeVerdad": {
+    "orden": "node medir/recetas-de-verdad.cjs",
+    "recetas": "paquetes/ui-recetas/recetas.ts",
+    "clasesQueEntiendeLaWeb": 564,
+    "lleganAlTelefono": 427,
+    "noLlegan": 137,
+    "avisosDeUniwind": [],
+    "elPlanYaNombra": [
+      "hover:",
+      "focus-visible:",
+      "motion-",
+      "cursor-",
+      "sr-only",
+      "transition-",
+      "has-",
+      "min-h-dvh"
+    ],
+    "noLleganYElPlanYaLasNombra": 58,
+    "noLleganYElPlanNoLasNombra": 79,
+    "delPlanQueSiLlegan": [
+      "cursor-pointer",
+      "disabled:cursor-not-allowed",
+      "max-tablet:sr-only",
+      "min-h-dvh",
+      "motion-reduce:hidden",
+      "motion-safe:active:scale-(--motion-press-scale)",
+      "motion-safe:duration-(--scene-reply-lid)",
+      "motion-safe:duration-(--scene-reply-look)",
+      "motion-safe:duration-(--scene-reply-tilt)",
+      "motion-safe:transition-[opacity]",
+      "motion-safe:transition-[rotate]",
+      "motion-safe:transition-[scale]",
+      "motion-safe:transition-[translate]",
+      "sr-only",
+      "transition-[background-color,color]",
+      "transition-[background-color]",
+      "transition-[border-color]",
+      "transition-[color,scale]",
+      "transition-[opacity,translate]",
+      "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color]",
+      "transition-[translate,scale,background-color]"
+    ],
+    "movimientoQueSeAplicaSinMirarElAjuste": [
+      "motion-reduce:hidden",
+      "motion-safe:active:scale-(--motion-press-scale)",
+      "motion-safe:duration-(--scene-reply-lid)",
+      "motion-safe:duration-(--scene-reply-look)",
+      "motion-safe:duration-(--scene-reply-tilt)",
+      "motion-safe:transition-[opacity]",
+      "motion-safe:transition-[rotate]",
+      "motion-safe:transition-[scale]",
+      "motion-safe:transition-[translate]"
+    ],
+    "fueraDelPlanPorFamilia": {
+      "lo que mira a los hijos ([&>svg]:, [&_a]:)": {
+        "cuantas": 21,
+        "ejemplos": [
+          "[&>a]:self-start",
+          "[&>button]:px-0",
+          "[&>button]:self-start",
+          "[&>button]:shrink-0"
+        ]
+      },
+      "lo que dibuja una pieza de más (before:, after:, backdrop:)": {
+        "cuantas": 13,
+        "ejemplos": [
+          "after:absolute",
+          "after:inset-0",
+          "after:rounded-card",
+          "backdrop:bg-foreground"
+        ]
+      },
+      "lo que mira un atributo aria (aria-invalid:, aria-busy:, not-aria-busy:)": {
+        "cuantas": 14,
+        "ejemplos": [
+          "aria-[current=page]:before:block",
+          "aria-[current=page]:bg-foreground",
+          "aria-[current=page]:bg-secondary",
+          "aria-[current=page]:border-foreground"
+        ]
+      },
+      "la rejilla y las medidas que el teléfono no tiene (grid-cols-1, sticky, w-fit)": {
+        "cuantas": 15,
+        "ejemplos": [
+          "desktop:col-start-1",
+          "desktop:col-start-2",
+          "desktop:grid-rows-[auto_1fr]",
+          "desktop:row-span-2"
+        ]
+      },
+      "el lugar entre hermanos y lo que se abre (first:, last:, open:, starting:)": {
+        "cuantas": 6,
+        "ejemplos": [
+          "first:rounded-t-card",
+          "last:border-b-0",
+          "last:rounded-b-card",
+          "open:flex"
+        ]
+      },
+      "lo que mira al grupo (group-data-*, group-has-*)": {
+        "cuantas": 10,
+        "ejemplos": [
+          "group-data-[ancho=comun]/marco:max-w-content-common",
+          "group-data-[animo=contento]/gato:[scale:1_1]",
+          "group-data-[animo=contento]/gato:opacity-[1]",
+          "group-data-[animo=duda]/gato:-rotate-7"
+        ]
+      }
+    },
+    "fueraDelPlanPorVariante": {
+      "[&_a]:": [
+        "[&_a]:relative"
+      ],
+      "[&_button]:": [
+        "[&_button]:relative"
+      ],
+      "[&>a]:": [
+        "[&>a]:self-start"
+      ],
+      "[&>button]:": [
+        "[&>button]:px-0",
+        "[&>button]:self-start",
+        "[&>button]:shrink-0",
+        "[&>button]:text-left"
+      ],
+      "[&>span]:": [
+        "[&>span]:break-words",
+        "[&>span]:line-clamp-2",
+        "[&>span]:max-w-full",
+        "[&>span]:text-center"
+      ],
+      "[&>svg]:": [
+        "[&>svg]:h-lh",
+        "[&>svg]:shrink-0",
+        "[&>svg]:size-full",
+        "[&>svg]:size-icon-lg",
+        "[&>svg]:size-icon-md",
+        "[&>svg]:size-icon-sm",
+        "[&>svg]:text-muted-foreground",
+        "[&>svg]:w-icon-md"
+      ],
+      "[&>textarea]:": [
+        "[&>textarea]:flex-1",
+        "[&>textarea]:min-w-0"
+      ],
+      "after:": [
+        "after:absolute",
+        "after:inset-0",
+        "after:rounded-card"
+      ],
+      "aria-[current=page]:": [
+        "aria-[current=page]:bg-foreground",
+        "aria-[current=page]:bg-secondary",
+        "aria-[current=page]:border-foreground",
+        "aria-[current=page]:text-background",
+        "aria-[current=page]:text-foreground"
+      ],
+      "aria-[current=page]:before:": [
+        "aria-[current=page]:before:block"
+      ],
+      "aria-disabled:not-aria-busy:": [
+        "aria-disabled:not-aria-busy:opacity-(--opacity-disabled)"
+      ],
+      "aria-expanded:": [
+        "aria-expanded:text-foreground"
+      ],
+      "aria-invalid:": [
+        "aria-invalid:border-error"
+      ],
+      "aria-selected:": [
+        "aria-selected:bg-muted",
+        "aria-selected:font-medium"
+      ],
+      "backdrop:": [
+        "backdrop:bg-foreground",
+        "backdrop:opacity-(--opacity-disabled)"
+      ],
+      "before:": [
+        "before:absolute",
+        "before:bg-foreground",
+        "before:h-(--line-selected)",
+        "before:hidden",
+        "before:inset-x-3",
+        "before:rounded-pill",
+        "before:top-0"
+      ],
+      "dark:backdrop:": [
+        "dark:backdrop:bg-background"
+      ],
+      "desktop:": [
+        "desktop:col-start-1",
+        "desktop:col-start-2",
+        "desktop:grid-rows-[auto_1fr]",
+        "desktop:row-span-2",
+        "desktop:row-start-1",
+        "desktop:row-start-2",
+        "desktop:sticky"
+      ],
+      "disabled:not-aria-busy:": [
+        "disabled:not-aria-busy:opacity-(--opacity-disabled)"
+      ],
+      "enabled:not-aria-disabled:active:": [
+        "enabled:not-aria-disabled:active:shadow-none"
+      ],
+      "first:": [
+        "first:rounded-t-card"
+      ],
+      "forced-colors:aria-[current=page]:": [
+        "forced-colors:aria-[current=page]:border-4"
+      ],
+      "grid-cols-1": [
+        "grid-cols-1"
+      ],
+      "group-data-[ancho=comun]/marco:": [
+        "group-data-[ancho=comun]/marco:max-w-content-common"
+      ],
+      "group-data-[animo=contento]/gato:": [
+        "group-data-[animo=contento]/gato:[scale:1_1]",
+        "group-data-[animo=contento]/gato:opacity-[1]"
+      ],
+      "group-data-[animo=duda]/gato:": [
+        "group-data-[animo=duda]/gato:-rotate-7"
+      ],
+      "group-data-[fondo=quieto]/entrada:": [
+        "group-data-[fondo=quieto]/entrada:[animation-play-state:paused]"
+      ],
+      "group-data-[quieta]/gato:": [
+        "group-data-[quieta]/gato:[animation-play-state:paused]"
+      ],
+      "group-data-[tapa]/gato:": [
+        "group-data-[tapa]/gato:[scale:1_1]",
+        "group-data-[tapa]/gato:opacity-[1]"
+      ],
+      "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:": [
+        "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:min-w-0"
+      ],
+      "group-has-[[data-portada]:not([style*='none'])]/marco:": [
+        "group-has-[[data-portada]:not([style*='none'])]/marco:hidden"
+      ],
+      "last:": [
+        "last:border-b-0",
+        "last:rounded-b-card"
+      ],
+      "list-disc": [
+        "list-disc"
+      ],
+      "max-w-max": [
+        "max-w-max"
+      ],
+      "min-w-min": [
+        "min-w-min"
+      ],
+      "open:": [
+        "open:flex"
+      ],
+      "place-items-center": [
+        "place-items-center"
+      ],
+      "starting:": [
+        "starting:opacity-0"
+      ],
+      "starting:open:": [
+        "starting:open:opacity-0"
+      ],
+      "sticky": [
+        "sticky"
+      ],
+      "w-fit": [
+        "w-fit"
+      ],
+      "w-max": [
+        "w-max"
+      ]
+    },
+    "noLleganPorVariante": {
+      "[&_a]:": [
+        "[&_a]:relative"
+      ],
+      "[&_button]:": [
+        "[&_button]:relative"
+      ],
+      "[&>a]:": [
+        "[&>a]:self-start"
+      ],
+      "[&>button]:": [
+        "[&>button]:px-0",
+        "[&>button]:self-start",
+        "[&>button]:shrink-0",
+        "[&>button]:text-left"
+      ],
+      "[&>span]:": [
+        "[&>span]:break-words",
+        "[&>span]:line-clamp-2",
+        "[&>span]:max-w-full",
+        "[&>span]:text-center"
+      ],
+      "[&>svg]:": [
+        "[&>svg]:h-lh",
+        "[&>svg]:shrink-0",
+        "[&>svg]:size-full",
+        "[&>svg]:size-icon-lg",
+        "[&>svg]:size-icon-md",
+        "[&>svg]:size-icon-sm",
+        "[&>svg]:text-muted-foreground",
+        "[&>svg]:w-icon-md"
+      ],
+      "[&>textarea]:": [
+        "[&>textarea]:flex-1",
+        "[&>textarea]:min-w-0"
+      ],
+      "after:": [
+        "after:absolute",
+        "after:inset-0",
+        "after:rounded-card"
+      ],
+      "aria-[current=page]:": [
+        "aria-[current=page]:bg-foreground",
+        "aria-[current=page]:bg-secondary",
+        "aria-[current=page]:border-foreground",
+        "aria-[current=page]:text-background",
+        "aria-[current=page]:text-foreground"
+      ],
+      "aria-[current=page]:before:": [
+        "aria-[current=page]:before:block"
+      ],
+      "aria-busy:": [
+        "aria-busy:cursor-progress"
+      ],
+      "aria-disabled:not-aria-busy:": [
+        "aria-disabled:not-aria-busy:cursor-not-allowed",
+        "aria-disabled:not-aria-busy:opacity-(--opacity-disabled)"
+      ],
+      "aria-expanded:": [
+        "aria-expanded:text-foreground"
+      ],
+      "aria-invalid:": [
+        "aria-invalid:border-error"
+      ],
+      "aria-selected:": [
+        "aria-selected:bg-muted",
+        "aria-selected:font-medium"
+      ],
+      "backdrop:": [
+        "backdrop:bg-foreground",
+        "backdrop:opacity-(--opacity-disabled)"
+      ],
+      "before:": [
+        "before:absolute",
+        "before:bg-foreground",
+        "before:h-(--line-selected)",
+        "before:hidden",
+        "before:inset-x-3",
+        "before:rounded-pill",
+        "before:top-0"
+      ],
+      "dark:backdrop:": [
+        "dark:backdrop:bg-background"
+      ],
+      "desktop:": [
+        "desktop:col-start-1",
+        "desktop:col-start-2",
+        "desktop:grid-rows-[auto_1fr]",
+        "desktop:row-span-2",
+        "desktop:row-start-1",
+        "desktop:row-start-2",
+        "desktop:sticky"
+      ],
+      "disabled:not-aria-busy:": [
+        "disabled:not-aria-busy:opacity-(--opacity-disabled)"
+      ],
+      "enabled:hover:": [
+        "enabled:hover:decoration-(length:--line-selected)"
+      ],
+      "enabled:not-aria-disabled:active:": [
+        "enabled:not-aria-disabled:active:shadow-none"
+      ],
+      "enabled:not-aria-disabled:hover:": [
+        "enabled:not-aria-disabled:hover:bg-google-hover",
+        "enabled:not-aria-disabled:hover:bg-muted",
+        "enabled:not-aria-disabled:hover:bg-primary-pressed"
+      ],
+      "first:": [
+        "first:rounded-t-card"
+      ],
+      "focus-visible:": [
+        "focus-visible:absolute",
+        "focus-visible:bg-card",
+        "focus-visible:border-ring",
+        "focus-visible:inline-flex",
+        "focus-visible:items-center",
+        "focus-visible:left-2",
+        "focus-visible:min-h-control",
+        "focus-visible:not-sr-only",
+        "focus-visible:outline-(length:--focus-ring-width)",
+        "focus-visible:outline-none",
+        "focus-visible:outline-offset-(--focus-ring-offset)",
+        "focus-visible:outline-ring",
+        "focus-visible:outline-solid",
+        "focus-visible:px-4",
+        "focus-visible:rounded-control",
+        "focus-visible:top-2",
+        "focus-visible:z-10"
+      ],
+      "forced-colors:aria-[current=page]:": [
+        "forced-colors:aria-[current=page]:border-4"
+      ],
+      "forced-colors:has-[a[aria-current=true]]:": [
+        "forced-colors:has-[a[aria-current=true]]:border-l-4",
+        "forced-colors:has-[a[aria-current=true]]:pl-3"
+      ],
+      "forced-colors:has-checked:": [
+        "forced-colors:has-checked:border-4"
+      ],
+      "grid-cols-1": [
+        "grid-cols-1"
+      ],
+      "group-data-[ancho=comun]/marco:": [
+        "group-data-[ancho=comun]/marco:max-w-content-common"
+      ],
+      "group-data-[animo=contento]/gato:": [
+        "group-data-[animo=contento]/gato:[scale:1_1]",
+        "group-data-[animo=contento]/gato:opacity-[1]"
+      ],
+      "group-data-[animo=duda]/gato:": [
+        "group-data-[animo=duda]/gato:-rotate-7"
+      ],
+      "group-data-[fondo=quieto]/entrada:": [
+        "group-data-[fondo=quieto]/entrada:[animation-play-state:paused]"
+      ],
+      "group-data-[quieta]/gato:": [
+        "group-data-[quieta]/gato:[animation-play-state:paused]"
+      ],
+      "group-data-[tapa]/gato:": [
+        "group-data-[tapa]/gato:[scale:1_1]",
+        "group-data-[tapa]/gato:opacity-[1]"
+      ],
+      "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:": [
+        "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:min-w-0"
+      ],
+      "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:[&>span]:": [
+        "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:[&>span]:sr-only"
+      ],
+      "group-has-[[data-portada]:not([style*='none'])]/marco:": [
+        "group-has-[[data-portada]:not([style*='none'])]/marco:hidden"
+      ],
+      "has-[a:focus-visible]:": [
+        "has-[a:focus-visible]:outline-(length:--focus-ring-width)",
+        "has-[a:focus-visible]:outline-offset-(--focus-ring-offset)",
+        "has-[a:focus-visible]:outline-ring",
+        "has-[a:focus-visible]:outline-solid"
+      ],
+      "has-[a:hover]:": [
+        "has-[a:hover]:bg-muted",
+        "has-[a:hover]:duration-(--duration-hover-in)"
+      ],
+      "has-[a[aria-current=true]]:": [
+        "has-[a[aria-current=true]]:bg-muted",
+        "has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)]"
+      ],
+      "has-aria-busy:": [
+        "has-aria-busy:cursor-progress"
+      ],
+      "has-checked:": [
+        "has-checked:bg-foreground",
+        "has-checked:border-foreground",
+        "has-checked:text-background"
+      ],
+      "has-focus-visible:": [
+        "has-focus-visible:outline-(length:--focus-ring-width)",
+        "has-focus-visible:outline-offset-(--focus-ring-offset)",
+        "has-focus-visible:outline-ring",
+        "has-focus-visible:outline-solid"
+      ],
+      "hover:": [
+        "hover:bg-background/25",
+        "hover:bg-muted",
+        "hover:bg-secondary",
+        "hover:border-border",
+        "hover:border-border-strong",
+        "hover:duration-(--duration-hover-in)",
+        "hover:text-foreground",
+        "hover:underline"
+      ],
+      "last:": [
+        "last:border-b-0",
+        "last:rounded-b-card"
+      ],
+      "list-disc": [
+        "list-disc"
+      ],
+      "max-w-max": [
+        "max-w-max"
+      ],
+      "min-w-min": [
+        "min-w-min"
+      ],
+      "motion-reduce:enabled:not-aria-disabled:active:": [
+        "motion-reduce:enabled:not-aria-disabled:active:bg-google-pressed",
+        "motion-reduce:enabled:not-aria-disabled:active:bg-primary-pressed"
+      ],
+      "motion-safe:enabled:not-aria-disabled:active:": [
+        "motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--line-primary-edge)",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset)"
+      ],
+      "motion-safe:starting:": [
+        "motion-safe:starting:translate-y-(--motion-panel-drop)"
+      ],
+      "motion-safe:starting:open:": [
+        "motion-safe:starting:open:-translate-y-(--motion-panel-drop)"
+      ],
+      "open:": [
+        "open:flex"
+      ],
+      "place-items-center": [
+        "place-items-center"
+      ],
+      "starting:": [
+        "starting:opacity-0"
+      ],
+      "starting:open:": [
+        "starting:open:opacity-0"
+      ],
+      "sticky": [
+        "sticky"
+      ],
+      "w-fit": [
+        "w-fit"
+      ],
+      "w-max": [
+        "w-max"
+      ]
+    }
+  },
+  "temaDeLaWebTalCual": {
+    "orden": "node medir/tema-de-la-web.cjs",
+    "hojas": [
+      {
+        "hoja": "medir/hojas/tema-de-la-web.css",
+        "compila": false,
+        "error": "The --spacing(…) function requires that the `--spacing` theme variable exists, but it was not found."
+      },
+      {
+        "hoja": "medir/hojas/tema-de-la-web-con-paso.css",
+        "compila": true,
+        "avisos": [],
+        "porModo": {
+          "claro": {
+            "fondoDeLaTarjeta": {
+              "visto": "#0b1841",
+              "esperado": "#ffffff"
+            },
+            "esquinasDelBoton": {
+              "visto": 999,
+              "esperado": 8
+            }
+          },
+          "oscuro": {
+            "fondoDeLaTarjeta": {
+              "visto": "#0b1841",
+              "esperado": "#0b1841"
+            },
+            "esquinasDelBoton": {
+              "visto": 999,
+              "esperado": 8
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ordenDeLaHoja": {
+    "orden": "node medir/orden-de-la-hoja.cjs",
+    "hojas": {
+      "el tema antes que Uniwind (la del catálogo)": {
+        "hoja": "src/global.css",
+        "compilaParaElTelefono": true,
+        "coloresBienEnElTelefono": true,
+        "variablesDelTemaFueraDeSuCapa": false,
+        "coloresBienEnElNavegador": true
+      },
+      "Uniwind antes que el tema": {
+        "hoja": "medir/hojas/uniwind-primero.css",
+        "compilaParaElTelefono": true,
+        "coloresBienEnElTelefono": true,
+        "variablesDelTemaFueraDeSuCapa": true,
+        "coloresBienEnElNavegador": false
+      },
+      "el tema importado por su ruta": {
+        "hoja": "medir/hojas/tema-por-ruta.css",
+        "compilaParaElTelefono": false,
+        "error": "The --spacing(…) function requires that the `--spacing` theme variable exists, but it was not found."
+      }
+    }
+  },
+  "clasesDeFabricaDeTailwind": {
+    "orden": "node medir/clases-de-fabrica.mjs",
+    "clases": {
+      "p-4": "un paso de la escala de los tokens",
+      "bg-primary": "un color de los tokens",
+      "p-5": "un paso de espacio fuera de la escala",
+      "h-9": "una altura fuera de la escala",
+      "mt-7": "un margen fuera de la escala",
+      "bg-red-500": "un color de fábrica",
+      "rounded-lg": "una esquina de fábrica",
+      "text-xl": "un tamaño de letra de fábrica",
+      "shadow-md": "una sombra de fábrica",
+      "md:p-4": "un corte de pantalla de fábrica"
+    },
+    "existe": {
+      "el tema de la web": {
+        "p-4": true,
+        "bg-primary": true,
+        "p-5": false,
+        "h-9": false,
+        "mt-7": false,
+        "bg-red-500": false,
+        "rounded-lg": false,
+        "text-xl": false,
+        "shadow-md": false,
+        "md:p-4": false
+      },
+      "el tema del teléfono con Uniwind": {
+        "p-4": true,
+        "bg-primary": true,
+        "p-5": true,
+        "h-9": true,
+        "mt-7": true,
+        "bg-red-500": false,
+        "rounded-lg": false,
+        "text-xl": false,
+        "shadow-md": false,
+        "md:p-4": false
+      },
+      "el tema del teléfono con el reinicio delante": {
+        "p-4": true,
+        "bg-primary": true,
+        "p-5": true,
+        "h-9": true,
+        "mt-7": true,
+        "bg-red-500": false,
+        "rounded-lg": false,
+        "text-xl": false,
+        "shadow-md": false,
+        "md:p-4": false
+      },
+      "el tema del teléfono con el Tailwind de fábrica": {
+        "p-4": true,
+        "bg-primary": true,
+        "p-5": true,
+        "h-9": true,
+        "mt-7": true,
+        "bg-red-500": true,
+        "rounded-lg": true,
+        "text-xl": true,
+        "shadow-md": true,
+        "md:p-4": true
+      },
+      "el tema del teléfono, en la hoja compilada para el teléfono": {
+        "p-4": true,
+        "bg-primary": true,
+        "p-5": true,
+        "h-9": true,
+        "mt-7": true,
+        "bg-red-500": false,
+        "rounded-lg": false,
+        "text-xl": false,
+        "shadow-md": false,
+        "md:p-4": false
+      }
+    }
+  },
+  "pruebas": {
+    "navegador": [
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "caso de control: axe ve un campo sin nombre",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "caso de control: axe ve una letra que no se lee sobre su fondo",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "la lista de historias que revisa axe es la del catálogo",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Bordes, DelBotonPrincipal, en claro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Bordes, DelBotonPrincipal, en oscuro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Deshabilitado, en claro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Deshabilitado, en oscuro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Principal, en claro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Principal, en oscuro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Secundario, en claro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Secundario, en oscuro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Cadenas, DeVariables, en claro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Cadenas, DeVariables, en oscuro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Esquinas, ConLaVistaAbierta, en claro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Esquinas, ConLaVistaAbierta, en oscuro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Muestra, Todo, en claro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Muestra, Todo, en oscuro: axe no encuentra faltas",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "caso de control: axe ve un campo sin nombre",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "caso de control: axe ve una letra que no se lee sobre su fondo",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "la lista de historias que revisa axe es la del catálogo",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Bordes, DelBotonPrincipal, en claro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Bordes, DelBotonPrincipal, en oscuro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Deshabilitado, en claro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Deshabilitado, en oscuro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Principal, en claro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Principal, en oscuro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Secundario, en claro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Boton, Secundario, en oscuro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Cadenas, DeVariables, en claro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Cadenas, DeVariables, en oscuro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Esquinas, ConLaVistaAbierta, en claro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Esquinas, ConLaVistaAbierta, en oscuro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Muestra, Todo, en claro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "axe.e2e.ts",
+        "titulo": "Teléfono/Muestra, Todo, en oscuro: axe no encuentra faltas",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "bordes.e2e.ts",
+        "titulo": "el borde del botón principal y la luz de la tarjeta, en claro",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "bordes.e2e.ts",
+        "titulo": "el borde del botón principal y la luz de la tarjeta, en oscuro",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "bordes.e2e.ts",
+        "titulo": "las dos maneras de escribir el borde dan lo mismo en el navegador, en claro",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "bordes.e2e.ts",
+        "titulo": "las dos maneras de escribir el borde dan lo mismo en el navegador, en oscuro",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "bordes.e2e.ts",
+        "titulo": "el borde del botón principal y la luz de la tarjeta, en claro",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "bordes.e2e.ts",
+        "titulo": "el borde del botón principal y la luz de la tarjeta, en oscuro",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "bordes.e2e.ts",
+        "titulo": "las dos maneras de escribir el borde dan lo mismo en el navegador, en claro",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "bordes.e2e.ts",
+        "titulo": "las dos maneras de escribir el borde dan lo mismo en el navegador, en oscuro",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "captura.e2e.ts",
+        "titulo": "la captura a 375 en claro",
+        "proyecto": "encadenado",
+        "paso": false,
+        "saltada": true
+      },
+      {
+        "archivo": "captura.e2e.ts",
+        "titulo": "la captura a 375 en oscuro",
+        "proyecto": "encadenado",
+        "paso": false,
+        "saltada": true
+      },
+      {
+        "archivo": "captura.e2e.ts",
+        "titulo": "la captura a 375 en claro",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "captura.e2e.ts",
+        "titulo": "la captura a 375 en oscuro",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "abre con las esquinas de la escala recto",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "abre con las esquinas de la escala redondo",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "abre con las esquinas de la escala suave",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "la barra de Storybook cambia las esquinas con la vista abierta",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "las esquinas elegidas siguen al cambiar de modo, y el modo cambia con la vista abierta",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "un toque cambia las esquinas de lo ya dibujado, sin volver a montarlo",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "abre con las esquinas de la escala recto",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "abre con las esquinas de la escala redondo",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "abre con las esquinas de la escala suave",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "la barra de Storybook cambia las esquinas con la vista abierta",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "las esquinas elegidas siguen al cambiar de modo, y el modo cambia con la vista abierta",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "esquinas.e2e.ts",
+        "titulo": "un toque cambia las esquinas de lo ya dibujado, sin volver a montarlo",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "cada medida es la de los tokens",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "cada medida es la de los tokens",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "cada pieza se pinta con el color de los tokens",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "cada pieza se pinta con el color de los tokens",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "caso de control: la hoja de cada catálogo es la de su escritura del tema",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "con el equipo en claro, el catálogo pedido en oscuro se ve oscuro",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "con el equipo en oscuro, el catálogo pedido en claro sigue en claro",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "la raíz lleva el nombre que Uniwind le da al modo",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "la raíz lleva el nombre que Uniwind le da al modo",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "las cadenas de variables llegan a su color en claro",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "las cadenas de variables llegan a su color en oscuro",
+        "proyecto": "encadenado",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "cada medida es la de los tokens",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "cada medida es la de los tokens",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "cada pieza se pinta con el color de los tokens",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "cada pieza se pinta con el color de los tokens",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "caso de control: la hoja de cada catálogo es la de su escritura del tema",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "con el equipo en claro, el catálogo pedido en oscuro se ve oscuro",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "con el equipo en oscuro, el catálogo pedido en claro sigue en claro",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "la raíz lleva el nombre que Uniwind le da al modo",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "la raíz lleva el nombre que Uniwind le da al modo",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "las cadenas de variables llegan a su color en claro",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      },
+      {
+        "archivo": "modos.e2e.ts",
+        "titulo": "las cadenas de variables llegan a su color en oscuro",
+        "proyecto": "resuelto",
+        "paso": true,
+        "saltada": false
+      }
+    ],
+    "jestDeFabrica": [
+      {
+        "archivo": "pruebas/de-fabrica/clases.test.tsx",
+        "titulo": "de fábrica, className pasa como una opción más y no da ningún estilo",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/de-fabrica/clases.test.tsx",
+        "titulo": "de fábrica, Uniwind no carga: llega al teléfono como TypeScript y jest-expo no lo transforma",
+        "paso": true
+      }
+    ],
+    "jestPreparado": [
+      {
+        "archivo": "pruebas/preparado/bordes.test.tsx",
+        "titulo": "con los factores al revés, el borde sale con su medida y su color",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/bordes.test.tsx",
+        "titulo": "defecto de Uniwind 1.14.0: el borde como está en la receta mide diez veces lo que debe",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/clases.test.tsx",
+        "titulo": "en claro cada pieza lleva el color de los tokens",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/clases.test.tsx",
+        "titulo": "en claro la luz de la tarjeta lee su medida y su color de variables con su nombre de la web",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/clases.test.tsx",
+        "titulo": "en oscuro cada pieza lleva el color de los tokens",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/clases.test.tsx",
+        "titulo": "en oscuro la luz de la tarjeta lee su medida y su color de variables con su nombre de la web",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/clases.test.tsx",
+        "titulo": "las medidas lo apagado se ve apagado, con el valor que las recetas leen por su variable",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/clases.test.tsx",
+        "titulo": "las medidas son las de los tokens, ya en píxeles",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/clases.test.tsx",
+        "titulo": "las medidas una historia se arma con sus opciones, sin cargar Storybook",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/encadenado.test.tsx",
+        "titulo": "la escritura encadenada cambiar las esquinas repinta igual: la variable nueva le gana a la cadena",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/encadenado.test.tsx",
+        "titulo": "la escritura encadenada caso de control: la hoja que cargan estas pruebas es de verdad la encadenada",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/encadenado.test.tsx",
+        "titulo": "la escritura encadenada las medidas también llegan por su cadena, ya en píxeles",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/encadenado.test.tsx",
+        "titulo": "la escritura encadenada, en claro las cadenas largas llegan a su color",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/encadenado.test.tsx",
+        "titulo": "la escritura encadenada, en claro las clases leen su variable y llegan al color de los tokens",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/encadenado.test.tsx",
+        "titulo": "la escritura encadenada, en oscuro las cadenas largas llegan a su color",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/encadenado.test.tsx",
+        "titulo": "la escritura encadenada, en oscuro las clases leen su variable y llegan al color de los tokens",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/esquinas.test.tsx",
+        "titulo": "las esquinas, con la vista abierta el valor tiene que llegar como número: un texto con «px» queda como texto",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/esquinas.test.tsx",
+        "titulo": "las esquinas, con la vista abierta escritas en un solo modo, las esquinas se pierden al pasar al otro",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/esquinas.test.tsx",
+        "titulo": "las esquinas, con la vista abierta las esquinas siguen al cambiar de modo, porque se escriben en los dos",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/esquinas.test.tsx",
+        "titulo": "las esquinas, con la vista abierta pasar a recto repinta el botón y la tarjeta ya dibujados, sin volver a montarlos",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/esquinas.test.tsx",
+        "titulo": "las esquinas, con la vista abierta pasar a redondo repinta el botón y la tarjeta ya dibujados, sin volver a montarlos",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/modo.test.tsx",
+        "titulo": "con el aparato en oscuro Uniwind abre en oscuro, y Tema deja lo de adentro en el modo de fábrica desde su primer dibujo",
+        "paso": true
+      },
+      {
+        "archivo": "pruebas/preparado/tema.test.tsx",
+        "titulo": "montar un Tema con otra pieza ya dibujada cambia el modo y las esquinas sin que React avise",
+        "paso": true
+      }
+    ]
+  }
+}

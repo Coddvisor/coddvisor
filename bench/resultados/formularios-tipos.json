@@ -1,0 +1,144 @@
+{
+  "fecha": "2026-12-24T01:25:41.296Z",
+  "typescript": "Version 7.0.2",
+  "exigencias": {
+    "target": "esnext",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "types": [],
+    "skipLibCheck": true
+  },
+  "exigenciasComoLaWeb": {
+    "target": "es2024",
+    "lib": [
+      "es2024",
+      "dom",
+      "dom.iterable"
+    ],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": [],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  "comoSeMide": "tsc --extendedDiagnostics sobre cada versión del formulario sola. Las instancias son las veces que el compilador tuvo que armar un tipo genérico: cuanto más altas, más trabajo le da la librería.",
+  "proyectos": {
+    "web": {
+      "archivo": "tsconfig.web.json",
+      "pasa": true,
+      "errores": [],
+      "segundosEnTotal": 0.077,
+      "sinSaltarseLosTiposDeLasLibrerias": {
+        "pasa": true,
+        "erroresPorPaquete": {},
+        "erroresDeLasLibreriasDeFormularios": 0
+      }
+    },
+    "telefono": {
+      "archivo": "tsconfig.movil.json",
+      "pasa": true,
+      "errores": [],
+      "segundosEnTotal": 0.059,
+      "sinSaltarseLosTiposDeLasLibrerias": {
+        "pasa": false,
+        "erroresPorPaquete": {
+          "@types/react": 1,
+          "@typescript/typescript-darwin-arm64": 25,
+          "react-native": 46
+        },
+        "erroresDeLasLibreriasDeFormularios": 0
+      }
+    },
+    "pruebasDeTipos": {
+      "archivo": "tsconfig.tipos.json",
+      "pasa": true,
+      "errores": [],
+      "segundosEnTotal": 0.052,
+      "sinSaltarseLosTiposDeLasLibrerias": {
+        "pasa": false,
+        "erroresPorPaquete": {
+          "@types/react": 1,
+          "@typescript/typescript-darwin-arm64": 25,
+          "react-native": 46
+        },
+        "erroresDeLasLibreriasDeFormularios": 0
+      }
+    },
+    "lasDosLibreriasComoLaWeb": {
+      "archivo": "medir/tipos/nodenext/tsconfig.json",
+      "pasa": true,
+      "errores": [],
+      "segundosEnTotal": 0.032,
+      "sinSaltarseLosTiposDeLasLibrerias": {
+        "pasa": true,
+        "erroresPorPaquete": {},
+        "erroresDeLasLibreriasDeFormularios": 0
+      }
+    }
+  },
+  "casoDeControl": {
+    "frena": true,
+    "errores": [
+      "salida/tipos/control/falso.ts(4,14): error TS2322: Type 'true' is not assignable to type 'false'."
+    ]
+  },
+  "porVersion": {
+    "a-mano": {
+      "archivo": "comun/a-mano.tsx",
+      "pasa": true,
+      "tipos": 12647,
+      "instancias": 6728,
+      "segundosDeRevision": 0.01,
+      "segundosEnTotal": 0.03,
+      "memoriaEnKB": 49362,
+      "conLosTiposDeLasLibrerias": {
+        "pasa": true,
+        "errores": []
+      }
+    },
+    "rhf": {
+      "archivo": "comun/con-rhf.tsx",
+      "pasa": true,
+      "tipos": 21281,
+      "instancias": 29401,
+      "segundosDeRevision": 0.018,
+      "segundosEnTotal": 0.04,
+      "memoriaEnKB": 58186,
+      "conLosTiposDeLasLibrerias": {
+        "pasa": true,
+        "errores": []
+      }
+    },
+    "tanstack": {
+      "archivo": "comun/con-tanstack.tsx",
+      "pasa": true,
+      "tipos": 14835,
+      "instancias": 17568,
+      "segundosDeRevision": 0.012,
+      "segundosEnTotal": 0.034,
+      "memoriaEnKB": 56795,
+      "conLosTiposDeLasLibrerias": {
+        "pasa": true,
+        "errores": []
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+# Lo que esta prueba arma y no entra al repositorio. node_modules/, el
+# Storybook construido de la escritura resuelta (.storybook-construido/) y lo
+# que deja Playwright (test-results/) ya los deja fuera el .gitignore de la raíz.
+
+# El Storybook construido con la escritura encadenada del tema.
+.storybook-construido-encadenado/
+
+# La hoja compilada para el teléfono (medir/estilos-del-telefono.cjs).
+.estilos-del-telefono/
+
+# Lo que dejó la última corrida de Playwright y de Jest, antes de resumirse
+# en bench/resultados/catalogo-movil.json.
+.corridas/
+
+# Los tipos que Uniwind escribe cada vez que construye, con la lista de modos.
+uniwind-types.d.ts

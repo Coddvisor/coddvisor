@@ -53,6 +53,15 @@ export const PERSONAS = {
   equipoSinSuClave: { correo: "equipo-sin-su-clave@example.com", nombre: "Equipo de Prueba" },
   equipoEnDosPestanas: { correo: "equipo-en-dos-pestanas@example.com", nombre: "Equipo de Prueba" },
   equipoBloqueado: { correo: "equipo-bloqueado@example.com", nombre: "Equipo de Prueba" },
+  // RF-TAL-24: quien mira las cifras del panel.
+  equipoQueMiraCifras: { correo: "equipo-que-mira-cifras@example.com", nombre: "Equipo de Prueba" },
+  personaSinCifras: { correo: "persona-sin-cifras@example.com", nombre: "Persona de Prueba" },
+  equipoDeCifrasSinCodigo: {
+    correo: "equipo-de-cifras-sin-codigo@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  // RF-TAL-06: quien del equipo revisa entrando solo con Google.
+  equipoSoloConGoogle: { correo: "equipo-solo-con-google@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-02: la que abre su negocio, sale y vuelve a entrar.
   duenaQueVuelve: { correo: "duena-que-vuelve@example.com", nombre: "Dueña de Prueba" },
   recorrido: { correo: "duena-del-recorrido@example.com", nombre: "Dueña de Prueba" },
@@ -124,6 +133,10 @@ export const PERSONAS = {
   duenaEntrevista: { correo: "duena-que-entrevista@example.com", nombre: "Dueña de Prueba" },
   equipoEntrevista: { correo: "equipo-de-entrevista@example.com", nombre: "Equipo de Prueba" },
   personaEntrevista: { correo: "persona-entrevistada@example.com", nombre: "Persona de Prueba" },
+  // R30: la entrevista y el mensaje, en la fila de Mis postulaciones.
+  duenaEnLaLista: { correo: "duena-en-la-lista@example.com", nombre: "Dueña de Prueba" },
+  equipoEnLaLista: { correo: "equipo-en-la-lista@example.com", nombre: "Equipo de Prueba" },
+  rosaEnLaLista: { correo: "rosa-en-la-lista@example.com", nombre: "Rosa Prueba" },
   // R5: el reporte de un aviso, desde la ficha y sin cuenta, y quien del equipo lo revisa.
   duenaReporte: { correo: "duena-reportada@example.com", nombre: "Dueña de Prueba" },
   equipoReporte: { correo: "equipo-de-reportes@example.com", nombre: "Equipo de Prueba" },
@@ -368,6 +381,23 @@ export const PERSONAS = {
   },
   // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
   cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
+  // R39, RF-TAL-47: las que le escriben a Coddvisor, y quien del equipo responde (escribanos.e2e.ts).
+  escribeUna: { correo: "persona-que-escribe@example.com", nombre: "Persona que Escribe" },
+  escribeSinRed: { correo: "persona-que-escribe-sin-red@example.com", nombre: "Persona de Prueba" },
+  escribeMucho: { correo: "persona-que-escribe-mucho@example.com", nombre: "Persona de Prueba" },
+  escribeRaro: { correo: "persona-que-escribe-codigo@example.com", nombre: "Persona con Código" },
+  escribeYEntraOtra: {
+    correo: "persona-que-escribe-en-otra-pestana@example.com",
+    nombre: "Persona Primera",
+  },
+  escribeLaOtra: { correo: "persona-de-la-otra-pestana@example.com", nombre: "Persona Segunda" },
+  equipoResponde: { correo: "equipo-que-responde@example.com", nombre: "Equipo de Prueba" },
+  // R39 y R50: a quien le escriben, y quien del equipo ve la cola solo con Google y abre el mensaje con su código.
+  escribeAlEquipoSinCodigo: {
+    correo: "persona-que-espera@example.com",
+    nombre: "Persona que Espera",
+  },
+  equipoSinCodigo: { correo: "equipo-abre-con-codigo@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-16: la dueña que se olvida, pierde la respuesta y vuelve a pedirlo (cuenta.e2e.ts).
   duenaQueSeOlvida: { correo: "duena-que-se-olvida@example.com", nombre: "Dueña de Prueba" },
   quienConfirmaOlvidar: { correo: "quien-confirma-olvidar@example.com", nombre: "Ana de Prueba" },
@@ -417,6 +447,21 @@ export const PERSONAS = {
   proximaAtras: { correo: "persona-proxima-de-atras@example.com", nombre: "Persona Proxima" },
   noSigueAtras: { correo: "persona-no-sigue-de-atras@example.com", nombre: "Persona No Sigue" },
   retiradaAtras: { correo: "persona-retirada-de-atras@example.com", nombre: "Persona Retirada" },
+  // R40, RF-TAL-48, RF-TAL-03 y 05: las que arman su aviso con un puesto de la lista.
+  duenaPuestoElegido: { correo: "duena-puesto-elegido@example.com", nombre: "Dueña de Prueba" },
+  duenaPuestoTeclado: { correo: "duena-puesto-teclado@example.com", nombre: "Dueña de Prueba" },
+  duenaPuestoSuyo: { correo: "duena-puesto-suyo@example.com", nombre: "Dueña de Prueba" },
+  duenaPuestoEscrito: { correo: "duena-puesto-escrito@example.com", nombre: "Dueña de Prueba" },
+  duenaPuestoCallada: { correo: "duena-puesto-callada@example.com", nombre: "Dueña de Prueba" },
+  duenaPuestoSinLista: { correo: "duena-puesto-sin-lista@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarBajoElMinimo: {
+    correo: "duena-publicar-bajo-el-minimo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaPublicarSinCupo: {
+    correo: "duena-publicar-sin-cupo@example.com",
+    nombre: "Dueña de Prueba",
+  },
   // R36, T10: el escenario otra vez, para el armado de las cinco pantallas (cinco-pantallas.e2e.ts).
   duenaCinco: { correo: "duena-de-las-cinco@example.com", nombre: "Dueña de Prueba" },
   equipoCinco: { correo: "equipo-de-las-cinco@example.com", nombre: "Equipo de Prueba" },

@@ -3,8 +3,9 @@
 // los nombres conocidos que no son oficiales («sjl», «surco», «gamarra»). Si no halla nada, devuelve vacío
 // y la pantalla lo dice.
 //
-// La lista de abajo es de prueba, chica y a propósito: no es la oficial del INEI (esa la trae T18, con
-// permiso). Los códigos son inventados. Lo que se prueba es la búsqueda, no la lista.
+// La lista de abajo es de prueba, chica y a propósito, con códigos inventados: ahí se prueba la búsqueda.
+// Al final se busca también en la oficial del INEI, la del paquete del Perú (T19).
+import { LISTA_DE_DISTRITOS } from "@coddvisor/pais-pe";
 import { assert, describe, it } from "vitest";
 import {
   crearBuscadorDeDistritos,
@@ -292,5 +293,39 @@ describe("RF-TAL-32: plegarParaBuscar", () => {
     assert.strictEqual(plegarParaBuscar("  ÁÉÍÓÚ  Ñandú-Über, S.A. "), "aeiou nandu uber s a");
     assert.strictEqual(plegarParaBuscar(""), "");
     assert.strictEqual(plegarParaBuscar(" - "), "");
+  });
+});
+
+describe("RF-TAL-32: sobre la lista oficial del Perú (R20, T19)", () => {
+  const { distritos, nombresConocidos } = LISTA_DE_DISTRITOS;
+  const enElPeru = crearBuscadorDeDistritos(distritos, nombresConocidos);
+  const primero = (texto: string) => {
+    const d = enElPeru(texto)[0]?.distrito;
+    return d && `${d.nombre}, ${d.provincia}`;
+  };
+
+  it("RF-TAL-32: halla «Gamarra» en La Victoria, aunque haya un distrito con ese nombre", () => {
+    const hallados = enElPeru("gamarra").map(
+      (r) => `${r.distrito.nombre}, ${r.distrito.provincia}`,
+    );
+    assert.include(hallados, "La Victoria, Lima");
+    assert.include(hallados, "Gamarra, Grau");
+  });
+
+  it("RF-TAL-32: cada nombre conocido halla su distrito entre lo que se ofrece", () => {
+    for (const { codigo, nombre } of nombresConocidos)
+      assert.include(
+        enElPeru(nombre.toLowerCase()).map((r) => r.distrito.codigo),
+        codigo,
+        nombre,
+      );
+  });
+
+  it("RF-TAL-32: lo que la gente escribe halla su distrito primero", () => {
+    assert.strictEqual(primero("sjl"), "San Juan de Lurigancho, Lima");
+    assert.strictEqual(primero("san martin de porres"), "San Martín de Porres, Lima");
+    assert.strictEqual(primero("breña"), "Breña, Lima");
+    assert.strictEqual(primero("chosica"), "Lurigancho, Lima");
+    assert.strictEqual(primero("cusco"), "Cusco, Cusco");
   });
 });

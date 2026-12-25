@@ -22,6 +22,8 @@
     "pruebas/**/*.ts",
     "pruebas-e2e/**/*.ts",
     "herramientas/**/*.ts",
+    "paginas-legales/**/*.ts",
+    "paginas-legales/**/*.tsx",
     "*.ts"
   ]
 }

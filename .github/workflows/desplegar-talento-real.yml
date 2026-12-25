@@ -347,6 +347,7 @@ jobs:
         if: steps.vigente.outputs.publicar == 'true'
         env:
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+          TALENTO_PAIS: ${{ vars.TALENTO_PAIS }}
           TALENTO_ORIGEN: ${{ vars.TALENTO_ORIGEN }}
           GOOGLE_CLIENTE_ID: ${{ secrets.GOOGLE_CLIENTE_ID }}
           GOOGLE_CLIENTE_SECRETO: ${{ secrets.GOOGLE_CLIENTE_SECRETO }}
@@ -360,6 +361,13 @@ jobs:
           trap 'rm -f "$carpeta/funcion.env"' EXIT
           printf 'REPARTIDOR_SECRETO="%s"\nTALENTO_ORIGEN="%s"\nGOOGLE_CLIENTE_ID="%s"\nGOOGLE_CLIENTE_SECRETO="%s"\n' \
             "$TALENTO_REPARTIDOR_SECRETO" "$TALENTO_ORIGEN" "$GOOGLE_CLIENTE_ID" "$GOOGLE_CLIENTE_SECRETO" > "$carpeta/funcion.env"
+          # El país donde opera Talento, un dato: con él se cuentan las visitas y el equipo ve sus
+          # cifras (RF-TAL-24). Sin él la web se ve igual, así que falta con un aviso y no frena.
+          if [[ "$TALENTO_PAIS" =~ ^[A-Z]{2}$ ]]; then
+            printf 'TALENTO_PAIS="%s"\n' "$TALENTO_PAIS" >> "$carpeta/funcion.env"
+          else
+            echo "::warning::Falta la variable TALENTO_PAIS del entorno «talento» (dos letras mayúsculas, como PE). Esta publicación no toca el país de la función: si nunca se puso, las visitas no se cuentan y el equipo no ve sus cifras."
+          fi
           printf '{"CODDVISOR_TALENTO_SECRETO":"%s"}' "$TALENTO_REPARTIDOR_SECRETO" > "$carpeta/worker.json"
           supabase secrets set --project-ref "$TALENTO_SUPABASE_PROYECTO" --env-file "$carpeta/funcion.env"
       # Sin el pase de Supabase en el encabezado, como pide config.toml: la puerta

@@ -1,0 +1,5 @@
+# El texto de cada documento legal queda congelado por la huella de sus bytes
+# (RF-TAL-34). En Windows, Git lo bajaría con CRLF y ni las pruebas ni la web se
+# armarían.
+paquetes/textos/documentos/** text eol=lf
+paquetes/textos/pruebas/documentos-de-prueba/** text eol=lf

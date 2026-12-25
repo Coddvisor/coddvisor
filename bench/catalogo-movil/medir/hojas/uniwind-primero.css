@@ -1,0 +1,9 @@
+/* Sonda: la hoja del catálogo con Uniwind importado antes que el tema, que es
+   el orden de la guía de Uniwind. La lee medir/orden-de-la-hoja.cjs. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "uniwind";
+@import "coddvisor-bench-catalogo-movil/tema.movil.css";
+
+@source "../../src";

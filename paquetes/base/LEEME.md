@@ -180,5 +180,10 @@ pnpm --filter @coddvisor/base pruebas
 
 Las pruebas corren en PGlite 0.4, que es PostgreSQL 17, el de Supabase.
 PGlite es superusuario y se salta la seguridad por fila: toda prueba de
-permisos pasa por `comoRol()` (`pruebas/apoyo.ts`). La prueba del candado
-compara con `origin/main`, así que necesita la historia (`git fetch`).
+permisos pasa por `comoRol()` (`pruebas/apoyo.ts`).
+
+Las migraciones de verdad se comparan con `origin/main` en
+`herramientas/sellos-contra-main.test.ts`, que corre siempre con
+`pnpm verificar` y necesita la historia (`git fetch`). Lo hace con
+`contra-main.ts`: si `main` avanzó y la rama todavía no lo trae, no es una
+falta. (Cambio del 23-dic-2026: antes corría con las pruebas de este paquete.)

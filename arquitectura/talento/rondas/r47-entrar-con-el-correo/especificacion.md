@@ -171,7 +171,11 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
   se le invita con otro correo.
 - **Probar quién es para anotar la app de códigos.** Es de «Estrenar el segundo paso»
   (RF-NEG-15), que puede usar el código de esta ronda.
-- **La app del teléfono** (RF-TAL-28).
+- **La app del teléfono** (RF-TAL-28). (Cambio del 23-dic-2026: la app también
+  entra con el correo y un código, por decisión de DR. No lo trae esta ronda:
+  lo trae R16, en su parte S3, reusando lo de aquí. Quien cambie estas rutas,
+  sus respuestas o sus textos mira también a la app,
+  `../r16-entrar-en-la-app/plan.md`, decisión M.)
 - **Cambiar el correo de una cuenta.**
 - **Contratar el proveedor, preparar el dominio y poner la llave.** Lo hace un
   administrador del repositorio, y es lo mismo que espera R37.

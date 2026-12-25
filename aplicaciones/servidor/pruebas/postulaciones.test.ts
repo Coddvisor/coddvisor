@@ -300,7 +300,7 @@ describe("RF-TAL-09: mis postulaciones y retirar", () => {
 });
 
 describe("RF-TAL-10: el negocio ve la lista y lee", () => {
-  it("RF-TAL-10: la lista del aviso no trae datos personales ni gasta lecturas", async () => {
+  it("RF-TAL-10: la lista del aviso no trae datos personales de quien nadie abrió ni gasta lecturas", async () => {
     const g = await negocio(e);
     const aviso = await avisoVisible(e, g);
     const p = await personaConPerfil(e);

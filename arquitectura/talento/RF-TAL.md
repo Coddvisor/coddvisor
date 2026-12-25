@@ -1669,12 +1669,17 @@ Ola: 7
 
 **La regla.** Talento tiene su propia app para el teléfono, aparte de la del
 ERP, que se baja de la tienda de Android (10 o superior) y de la de
-iPhone. En ella se entra con la misma cuenta de Coddvisor que en la web. De
-RF-TAL-01 valen las reglas de la cuenta: a la persona se la reconoce por el
-identificador que le da Google, nunca por su correo; la cuenta nace con el
-correo verificado y, mientras Talento esté cerrado, solo con un alta permitida
-vigente (RF-TAL-33); entrar nunca crea un
-negocio; no se guardan los tokens de Google, y la sesión se guarda resumida.
+iPhone. En ella se entra con la misma cuenta de Coddvisor que en la web, con
+Google o con el correo y un código (RF-TAL-55), desde su primera versión. De
+RF-TAL-01 valen las reglas de la cuenta: a quien entra con Google se le
+reconoce por el identificador que le da Google, nunca por su correo; la cuenta
+nace con el correo verificado y, mientras Talento esté cerrado, solo con un
+alta permitida vigente (RF-TAL-33); entrar nunca crea un negocio; no se guardan
+los tokens de Google, y la sesión se guarda resumida.
+De RF-TAL-55 valen las reglas del código, con sus mismos números y sus mismos
+avisos: donde esa regla dice «el navegador que lo pidió», en la app es el
+teléfono que lo pidió. Mientras el envío de correos no esté encendido, la app
+ofrece solo Google.
 La cookie y el origen de RF-TAL-01 son de la web; en la app los reemplaza
 esto: la sesión de la app se guarda en el lugar protegido del teléfono, donde
 otra app no la lee, y cada pedido la lleva. Es solo de Talento: no abre el
@@ -1687,15 +1692,19 @@ las sesiones de la app. Sin red, la app lo dice y deja reintentar. Una app
 más vieja que la versión mínima que el servidor acepta no muestra errores: pide
 actualizarla, con un botón a su tienda. La app usa los cimientos
 de la app del ERP («La app arranca» y «Tema y componentes de la app»), que
-son habilitadores de la ola 1 (HAB-07). (Escrito el 15-dic-2026 con R16, a
-aprobar por la fundadora: `propuestas/talento.md`, «Lo que se propone el 15 de
-diciembre de 2026». Abre la ola 7, Talento en el teléfono.)
+son habilitadores de la ola 1 (HAB-07). (Escrito el 15-dic-2026 con R16:
+`propuestas/talento.md`, «Lo que se propone el 15 de diciembre de 2026». Abre
+la ola 7, Talento en el teléfono. La fundadora ya lo aprobó: lo confirmó DR el
+23-dic-2026, y antes decía «a aprobar por la fundadora». Cambio del
+23-dic-2026, al retomar R16 y por decisión de DR: antes, en la app se entraba
+solo con Google.)
 
 **De fábrica.** Datos de Coddvisor, iguales para toda persona:
 
 - la sesión de la app dura 90 días y se renueva con el uso;
 - la versión mínima de la app que el servidor acepta, que sube cuando un
-  cambio deja de servirle a una app más vieja.
+  cambio deja de servirle a una app más vieja;
+- los números del código, que son los de RF-TAL-55.
 
 **Casos que cubre su prueba:**
 
@@ -1729,6 +1738,21 @@ diciembre de 2026». Abre la ola 7, Talento en el teléfono.)
   entonces la pantalla se lo dice en palabras del dueño y le deja reintentar.
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
+- Dado quien no usa Google, cuando escribe en la app su correo y el código que
+  le llega, entonces entra a su cuenta, la misma que vería en la web; y si no
+  tenía cuenta, nace cuando dice su nombre, con las condiciones de RF-TAL-55.
+- Dado un código pedido en un teléfono, cuando se escribe en otro, entonces no
+  abre la sesión.
+- Dado que la persona salió de la app para leer el correo, cuando vuelve,
+  entonces sigue en el paso del código, con su correo puesto.
+- Dado una cuenta que nació con un código, cuando la persona entra en la app
+  con el Google de ese mismo correo y Google asegura de quién es, entonces
+  entra a esa misma cuenta.
+- Dado una cuenta que nació con un código, cuando la persona entra en la app
+  con un Google cuyo correo Google no asegura, entonces no entra ni se une, y
+  la app le ofrece el código.
+- Dado que el envío de correos no está encendido, cuando la persona abre la
+  app, entonces ve solo el botón de Google.
 
 ## RF-TAL-29 Armar el CV a toques, sin cuenta
 
@@ -2503,8 +2527,10 @@ Ola: 5
 
 **La regla.** En Mis avisos, cada aviso dice, sin abrir nada, cuántas
 postulaciones esperan su primera respuesta y en cuántas conversaciones
-abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Son solo
-dos números por aviso: ningún nombre, ninguna copia y ningún dato de una
+abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Dice
+también cuántas personas postularon en total. (Cambio del 23-dic-2026, R43:
+antes eran solo los dos primeros.) Son solo
+tres números por aviso: ningún nombre, ninguna copia y ningún dato de una
 persona. Contar no es leer: no pasa por la puerta de RF-TAL-10, no anota
 vistas ni gasta lecturas del día, porque no entrega ninguna postulación. Cada
 integrante ve los números solo de los avisos de los locales donde revisa
@@ -3015,7 +3041,9 @@ se responde.
 
 Quien revisa postulantes llega desde el menú: abre el aviso con más personas
 esperando su primera respuesta o, si nadie espera, el publicado más
-recientemente, entre los de los locales donde revisa.
+recientemente, entre los de los locales donde revisa. Si empatan, un aviso que
+hoy no está publicado, pausado ni cerrado va después: el equipo pudo retirarlo, y
+ahí no hay a quién ver. (Cambio del 24-dic-2026, revisión adversaria de R41.)
 
 **De fábrica.** Nada: las etapas son las del catálogo de situaciones y son
 iguales para todo negocio.
@@ -3046,6 +3074,8 @@ iguales para todo negocio.
   él.
 - Dado un integrante que no revisa postulantes, entonces no ve «Postulantes» en
   el menú.
+- Dado un aviso que retiró el equipo, aunque el negocio lo guarde otra vez,
+  cuando nadie espera en ninguno, entonces el menú abre el que sigue publicado.
 
 (Escrito el 23-dic-2026 con R41, desde la maqueta aprobada y la anterior.)
 

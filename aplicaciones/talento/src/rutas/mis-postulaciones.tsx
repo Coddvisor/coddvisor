@@ -2,7 +2,7 @@
 // de la persona como barra y cuándo se libera un lugar. Cada fila se toca
 // entera, con su situación y su camino compacto (R12, T50). Cada postulación se abre en Una
 // postulación (una-postulacion.tsx). Sin sesión, a entrar.
-import type { MisPostulaciones } from "@coddvisor/empleo/contratos";
+import type { MiPostulacionEnLista, MisPostulaciones } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
@@ -40,6 +40,42 @@ const RESPONDE_HASTA = {
   hoy: "talento.mis_postulaciones.responde_hasta_hoy",
   otro: "talento.mis_postulaciones.responde_hasta",
 } as const;
+
+const RESPONDER_ENTREVISTA = {
+  hoy: "talento.mis_postulaciones.responder_entrevista_hoy",
+  otro: "talento.mis_postulaciones.responder_entrevista",
+} as const;
+const IR_A_LA_ENTREVISTA = {
+  hoy: "talento.mis_postulaciones.ir_a_la_entrevista_hoy",
+  otro: "talento.mis_postulaciones.ir_a_la_entrevista",
+} as const;
+
+/**
+ * La línea del final de la fila (RF-TAL-09): lo que pide hacer, o si no, el
+ * plazo del negocio. Cuál va primero lo dice la base (loPrimero). El día y la
+ * hora son los del local de la entrevista (EX-19).
+ */
+function notaDe(p: MiPostulacionEnLista) {
+  if (p.loPrimero === "leer_mensaje") return texto("talento.mis_postulaciones.le_escribio");
+  const e = p.entrevista;
+  if (p.loPrimero && e) {
+    const porResponder = p.loPrimero === "responder_entrevista";
+    const dice = frase(
+      porResponder ? RESPONDER_ENTREVISTA : IR_A_LA_ENTREVISTA,
+      e.iniciaEn,
+      {},
+      e.zonaHoraria,
+    );
+    return porResponder ? (
+      <Pastilla tono="aviso" forma="texto">
+        {dice}
+      </Pastilla>
+    ) : (
+      dice
+    );
+  }
+  return p.ocupaCupo ? frase(RESPONDE_HASTA, p.venceEn) : undefined;
+}
 
 const ruta = (cursor?: string) =>
   `/api/talento/mis-postulaciones?pais=${encodeURIComponent(paisDelCatalogo())}${
@@ -127,7 +163,7 @@ function Lista() {
                 <Camino compacto postulacion={{ situacion: p.situacion }} />
               </>
             ),
-            nota: p.ocupaCupo ? frase(RESPONDE_HASTA, p.venceEn) : undefined,
+            nota: notaDe(p),
           }))}
         />
       )}
