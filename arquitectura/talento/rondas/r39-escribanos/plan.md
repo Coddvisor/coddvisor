@@ -109,8 +109,20 @@ mensaje sin olvidar.
 
 ## Antes de publicarlo
 
-- FA crea el buzón de Coddvisor, con su regla de 180 días.
-- La página de privacidad nombra estos mensajes, su plazo y ese correo.
+- El buzón del equipo, `equipo@coddvisor.com`, tiene la regla de borrar a los 180 días,
+  solo para las respuestas a estos mensajes y lo que la persona conteste: ahí llegan
+  también otros correos, como los pedidos sobre datos personales. Hecho el 23-dic-2026,
+  y el inventario lo dice.
+- Un administrador confirma que Talento sigue cerrado (RF-TAL-33) y que nadie de fuera
+  del equipo tiene cuenta. Si alguien la tiene, el aviso de privacidad va primero.
+  Vale hasta que se publique ese aviso: mientras tanto nadie invita a alguien de fuera
+  (RF-TAL-34), tampoco un negocio a su equipo, porque esa invitación deja entrar aunque
+  Talento esté cerrado.
+
+El aviso de privacidad nombra estos mensajes, su plazo y ese correo antes de que entre la
+primera persona de fuera del equipo y de abrir Talento, no antes de publicar la tarjeta:
+lo coteja la T96 de R21 (`../r21-la-apertura/tareas.md`). (Cambio del 23-dic-2026: antes,
+el buzón estaba por crear y la página de privacidad iba antes de publicar.)
 
 ## Skills y revisores
 

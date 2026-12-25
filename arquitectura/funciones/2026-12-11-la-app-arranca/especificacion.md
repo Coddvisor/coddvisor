@@ -70,10 +70,10 @@ Ejemplo: una persona del equipo cambia algo de la app y abre su solicitud.
    solicitud que cambia la app o algo de lo que la app depende, como los
    textos, el tema o el núcleo.
    - Los flujos en el teléfono corren en GitHub, en un emulador de Android.
-   - En un simulador de iPhone corren en GitHub, en macOS: cuando alguien lo
-     pide, en la solicitud que cierra una ola y en la que cambia la carpeta de
-     la app, sus versiones o la forma de correr sus flujos. Quien aprueba el
-     cierre de una ola revisa que pasaron. Ninguna solicitud espera por ellos.
+   - En un simulador de iPhone corren en una Mac del equipo. Los corre quien
+     cambia la app, su versión de Expo o la forma de correr sus flujos, y quien
+     cierra una ola. Su solicitud dice cómo salieron. En GitHub corren
+     únicamente si alguien aprieta el botón.
    - Sus resultados llegan al informe por ola como los de la web.
    - Una solicitud que no cambia nada de eso no espera por ellas.
 6. **Nadie más tiene que instalar nada.** Quien trabaja solo en la web o en
@@ -126,7 +126,7 @@ cada uno se pruebe en la app (RNF-POR-03).
 - Un flujo en el teléfono ve, en la zona de Lima: «S/ 1,234.50», «S/
   1,234,567.89», «11/12/2026», «Hoy», «Ayer» al cruzar la medianoche y «—» en
   el dato que falta. Corre en Android en cada solicitud que cambia la app o lo
-  que la app usa, y en iPhone en el trabajo de macOS.
+  que la app usa, y en iPhone, en una Mac del equipo.
 - Con el teléfono en otra zona horaria, «Hoy» sigue siendo el día de Lima.
 - S/ 1.0050 se ve S/ 1.01, S/ 1.0049 se ve S/ 1.00, -S/ 1.0050 se ve -S/ 1.01
   y -S/ 0.0049 se ve S/ 0.00, igual en la app y en la web.
@@ -141,9 +141,8 @@ cada uno se pruebe en la app (RNF-POR-03).
 - Talento pasa todas sus pruebas y se ve igual que antes.
 - Una solicitud que no cambia la app, lo que la app usa ni la forma de correr
   sus flujos no los corre.
-- En una solicitud que cambia la carpeta de la app o sus versiones, los flujos
-  arrancan solos en el simulador de iPhone, sin que nadie los lance, y la
-  solicitud no espera por ellos.
+- Una orden corre las tres corridas en un simulador de iPhone de una Mac, sin
+  cambiarle la hora ni pedir su clave. En GitHub, el iPhone no arranca solo.
 - Una solicitud que deja una pieza de la app en una versión que las demás no
   piden, o en otra línea, sale en rojo y dice cuál.
 - Las versiones nuevas de esas piezas que llegan solas son de la línea en uso,
@@ -157,10 +156,10 @@ Ninguna.
 
 - ¿Un administrador aprueba los cimientos de la app como «Habilitadores de la ola 1» (decisión 1 de la propuesta)? Sí: DR la aprueba como administrador del repositorio. DR, 2026-12-11.
 - ¿Cuál es el segundo país de prueba? Chile, solo en las pruebas: su peso no lleva decimales, escribe los miles con punto y su hora cambia en el año. DR, 2026-12-11.
-- ¿Dónde corren los flujos en un simulador de iPhone? En GitHub, en macOS, cuando alguien lo pide y antes de cerrar cada ola. DR, 2026-12-11. (Cambiada el 22-dic-2026: también en la solicitud que cambia la carpeta de la app, sus versiones o la forma de correr sus flujos; lo dice la última aclaración.)
+- ¿Dónde corren los flujos en un simulador de iPhone? En GitHub, en macOS, cuando alguien lo pide y antes de cerrar cada ola. DR, 2026-12-11. (Cambiada el 22-dic-2026: también en la solicitud que cambia la carpeta de la app, sus versiones o la forma de correr sus flujos. Cambiada otra vez el 23-dic-2026: en una Mac del equipo; lo dice la última aclaración.)
 - ¿Cómo se redondea al mostrar un importe de cuatro decimales? Desde la mitad hacia arriba (S/ 1.0050 se ve S/ 1.01), con el modo como dato de la moneda o del país; lo guardado no cambia. DR, 2026-12-11. (Cambiada al planear: desde la mitad, lejos del cero, y el modo es un dato del país.)
 - ¿«Solo en la versión de desarrollo» incluye lo que prueba GitHub? Sí: la pantalla de muestra existe en toda versión que no va a una tienda de aplicaciones. DR, 2026-12-11.
-- ¿Qué cuenta como «tocar la app» para correr sus flujos? La app y todo lo que usa: textos, tema, componentes y núcleo. DR, 2026-12-11. (Cambiada el 22-dic-2026: eso vale para Android. En el simulador de iPhone los arrancan solo la carpeta de la app, sus versiones y la forma de correrlos; lo dice la última aclaración.)
+- ¿Qué cuenta como «tocar la app» para correr sus flujos? La app y todo lo que usa: textos, tema, componentes y núcleo. DR, 2026-12-11. (Cambiada el 22-dic-2026: eso vale para Android. En el iPhone, desde el 23-dic-2026, los corre a mano quien cambia la app; lo dice la última aclaración.)
 - ¿FR-01 es la regla de no usar lo propio del teléfono fuera de su lugar? No: FR-01 dice qué capa usa a cuál, y por ella la app no importa el paquete de un país por su nombre. Lo del teléfono lo pide la skill `sistema-de-diseno`. DR, 2026-12-11.
 - ¿«Hoy» cambia si el teléfono tiene otra zona o el reloj mal? No: se cuenta con el día del local (EX-19). DR, 2026-12-11. (Cambiada al planear: aquí se cumple lo de la zona; el reloj mal es de la sincronización.)
 - Al planear: ¿cómo se ve un importe negativo, como -S/ 1.0050? -S/ 1.01: se redondea desde la mitad, lejos del cero, igual que el positivo y como la web muestra hoy. DR, 2026-12-11.
@@ -169,7 +168,7 @@ Ninguna.
 - Al planear: ¿dónde vive el formateador y de dónde saca el país? En `paquetes/textos`, con el formato de cada país como dato, juntado sin nombrar ningún país (plan, decisión 2). DR, 2026-12-11.
 - Al revisar las tareas: ¿con qué signo se ve un negativo, y qué pasa con uno que redondea a cero? Con el guion que la web usa hoy (-S/ 1.01), y -S/ 0.0049 se ve S/ 0.00, sin signo. DR, 2026-12-11.
 - Al revisar las tareas: ¿qué ve la dueña cuando las filas redondeadas no suman el total? Las filas se muestran repartidas para que sumen el total que se ve; lo hace la tabla, en `2026-12-11-tema-y-componentes-de-la-app`. Cobrar sigue exigiendo el importe exacto. DR, 2026-12-11.
-- Al revisar las tareas: ¿quién asegura que los flujos corrieron en iPhone antes de cerrar una ola? Corren en la solicitud que cierra la ola, y quien aprueba ese cierre revisa que pasaron. DR, 2026-12-11.
+- Al revisar las tareas: ¿quién asegura que los flujos corrieron en iPhone antes de cerrar una ola? Corren en la solicitud que cierra la ola, y quien aprueba ese cierre revisa que pasaron. DR, 2026-12-11. (Cambiada el 23-dic-2026: los corre en su Mac quien cierra la ola, y su solicitud lo dice.)
 - Al revisar las tareas: ¿qué cumplen las tareas del taller (el reporter, el conversor, el informe y los trabajos de GitHub)? RNF-PRO-08, el informe por ola. Se suma a «Cumple». DR, 2026-12-11.
 - Al terminar S3: ¿quién arranca los flujos en el simulador de iPhone? Hasta
   hoy, una persona, a mano, o la solicitud que cierra una ola. Una sesión no
@@ -198,3 +197,11 @@ Ninguna.
   subida a medias (plan, decisión 13; tareas T34 a T39). Se suma el punto 7 de
   «Lo que hace», con sus dos líneas en «Terminado cuando». DR, 2026-12-23
   (modo cambio).
+- Al probar T31: ¿hace falta que los flujos corran en el iPhone de GitHub? No:
+  basta con una Mac del equipo. Desde el 22-dic-2026 arrancaban solos, y GitHub
+  muchas veces no tuvo una máquina: de cuatro intentos en la solicitud 664,
+  tres se cortaron en la cola. Desde hoy GitHub no los arranca solo. Las tres
+  corridas se hacen en un simulador de una Mac, y la zona se le pone solo a él
+  (plan, decisión 8; tareas T31, T40 y T41). Se pierde que una máquina lo haga
+  sin que nadie se acuerde: lo cubre quien aprueba, que mira «Cómo se
+  comprobó». DR, 2026-12-23 (modo cambio).

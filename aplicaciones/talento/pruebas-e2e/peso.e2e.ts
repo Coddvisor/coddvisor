@@ -11,12 +11,14 @@ const TECHO = 570 * 1024;
 /** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo lo de APARTE. */
 const PAGINAS = ["/", "/entrar", "/no-existe"] as const;
 
-/** Lo que usa solo quien tiene un negocio, o lo registra: baja en su propio archivo, junto con los datos de su página. */
+/** Lo que usa solo quien tiene un negocio, lo registra, o es del equipo: baja en su propio archivo, junto con los datos de su página. */
 const APARTE = [
   { que: "el editor de avisos", archivo: "editor-de-aviso" }, // R12, S6c
   { que: "el registro de un negocio", archivo: "registro-de-negocio" }, // R36, T12
   { que: "Mis avisos", archivo: "lista-de-mis-avisos" }, // R43, T11
   { que: "Su equipo", archivo: "integrantes" }, // R43, T11
+  { que: "la revisión del equipo", archivo: "revision-del-equipo" }, // R13, T26
+  { que: "las cifras del equipo", archivo: "las-cifras" }, // R13, T26
 ] as const;
 
 /** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo. */

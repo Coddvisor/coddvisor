@@ -23,8 +23,10 @@ a un cliente. Se guarda para que cualquiera repita las cifras.
 | `base/negocio-activo.mjs` | PostgreSQL 17 (PGlite 0.4.6, como Supabase) frente a 18 (PGlite 0.5.17): el negocio activo con `set_config` y `nullif`, `uuidv7()` y `WITHOUT OVERLAPS`, `numeric` con `Infinity` y `NaN`, y que el superusuario se salta la seguridad por fila forzada. Lo usa `arquitectura/research_notes/skills-y-agentes-2026-12-01.md` |
 | `comprobante/valor-resumen.mjs` | Si la caja, sin red y sin la llave, calcula el «valor resumen» del QR de la boleta: 100 boletas con una plantilla canónica y SHA-1, firmadas después con xml-crypto; qué cambios de un intermediario rompen el resumen, y el tamaño del QR. Se corre con `node comprobante/valor-resumen.mjs`. Lo usa `arquitectura/research_notes/comprobante-electronico-2026-12-02.md` |
 | `diseno/` | La prueba de diseño a ciegas del 2-dic-2026: el encargo y los datos ficticios, cuatro versiones de cuatro pantallas (una con el estilo actual y tres con skills de diseño de terceros), `medir.mjs` (contraste y tamaños con axe-core, peso y velocidad con la CPU frenada) y `armar-comparacion.mjs`, que arma `comparar.html`. En `diseno/sitio/`, la portada de hoy contra la de `design-taste-frontend` con su kit completo. La ronda de letras (D10) la arma `armar-letras.mjs` y se compara en `comparar-letras.html`. Lo usa `arquitectura/research_notes/prueba-de-diseno-2026-12-02.md` |
+| `formularios/` | La prueba T4 del 23-dic-2026: el mismo formulario de diez campos, uno por tipo de campo, con Zod y las claves de error del catálogo de textos, hecho con React Hook Form y con TanStack Form, en el navegador (Vite) y en el teléfono (Expo 58, en un simulador de iPhone y en el emulador de Android). Mide los dibujos por tecla, el peso en Hermes, los tipos con TypeScript 7, la demora del campo controlado y sin controlar, y los nombres de `inputMode`, `autoComplete` y `enterKeyHint`. Tiene su propio `package.json`, pide Node 26 y se repite con su `LEEME.md`. Su informe está en `resultados/formularios.md` |
+| `catalogo-movil/` | La prueba T9 del 23-dic-2026: el catálogo de los componentes del teléfono en el navegador, con Storybook 11, React Native Web y Uniwind, y un tema del teléfono armado desde los tokens de verdad. Mide claro y oscuro, las esquinas cambiadas con la vista abierta, axe, una captura a 375 píxeles, el tiempo de construir, si Uniwind entiende las variables encadenadas, si `updateCSSVariables` repinta lo ya dibujado, si jest-expo resuelve `className` y cuántas clases de las recetas de verdad llegan al teléfono. Tiene su propio `package.json` y su `LEEME.md`: se instala y se corre desde su carpeta. Su informe es `resultados/catalogo-movil.md`. Lo usa `arquitectura/funciones/2026-12-11-tema-y-componentes-de-la-app/` |
 | `resumir.mjs` | Arma las tablas del informe a partir de `resultados/` |
-| `resultados/` | Lo que salió el 30-nov-2026, en JSON (formato de datos en texto) |
+| `resultados/` | Lo que salió de cada medición, en JSON (formato de datos en texto), y los informes de las dos pruebas del 23-dic-2026 |
 
 ## El freno de CPU: por qué no se usa el de DevTools
 
@@ -220,9 +222,18 @@ git fetch origin claude/brave-bohr-bha9ff
 git archive cc02a6e bench/diseno/sitio/actual bench/diseno/sitio/design-taste-frontend | tar -x
 ```
 
+## Las dos pruebas de los componentes del teléfono
+
+Las del 23-dic-2026, `formularios/` (T4) y `catalogo-movil/` (T9), tienen su propia
+carpeta y sus propias dependencias. Cada una se repite con las órdenes de su
+`LEEME.md` y deja su informe en `resultados/`.
+
 ## Límites
 
-- Chromium en Linux, no Safari ni un teléfono. Nada de esto prueba el iPhone.
+- Lo del 30-nov-2026 es Chromium en Linux, no Safari ni un teléfono. Las dos
+  pruebas del 23-dic-2026 corrieron en una Mac: `formularios/`, también en un
+  simulador de iPhone y en un emulador de Android. Ninguna, en un teléfono de
+  verdad.
 - El cierre brusco mata procesos; no corta la luz. En Linux lo escrito queda en
   la memoria del sistema operativo aunque el navegador muera, así que un corte
   de batería puede ser peor que lo medido.
