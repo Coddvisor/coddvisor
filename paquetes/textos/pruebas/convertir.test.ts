@@ -35,4 +35,22 @@ describe("RF-TAL-34: el convertidor de los documentos legales", () => {
       "<ul><li>Uno que sigue.</li><li>Dos</li></ul>",
     );
   });
+
+  it("RF-TAL-34: un renglón cortado que empieza con un número no abre una lista", () => {
+    assert.strictEqual(
+      convertirDocumento("Según la Ley N.°\n29733. Usted puede pedirlo.", 2),
+      "<p>Según la Ley N.° 29733. Usted puede pedirlo.</p>",
+    );
+    assert.strictEqual(
+      convertirDocumento("El plazo es de\n10) días hábiles.", 2),
+      "<p>El plazo es de 10) días hábiles.</p>",
+    );
+  });
+
+  it("RF-TAL-34: una lista que empieza en 1 o con guion sigue a su párrafo sin renglón en blanco", () => {
+    assert.strictEqual(
+      convertirDocumento("Usted puede:\n1. Pedir\n2. Borrar\nTambién:\n- Salir", 2),
+      "<p>Usted puede:</p>\n<ol><li>Pedir</li><li>Borrar</li></ol>\n<p>También:</p>\n<ul><li>Salir</li></ul>",
+    );
+  });
 });

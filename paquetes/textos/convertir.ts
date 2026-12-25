@@ -49,7 +49,10 @@ export function convertirDocumento(texto: string, nivel: 2 | 3): string {
   for (const renglon of texto.split(/\r?\n/)) {
     const limpio = renglon.trim();
     const titulo = TITULO.exec(limpio);
-    const punto = PUNTO.exec(limpio);
+    let punto = PUNTO.exec(limpio);
+    // Como en CommonMark: a un párrafo solo lo corta una lista que empieza en 1. Así «Ley N.°»
+    // seguido de «29733. …» en el renglón de abajo sigue siendo el párrafo, con su número.
+    if (bloque?.tipo === "p" && punto?.[1] !== undefined && punto[1] !== "1") punto = null;
     if (limpio === "") cerrar();
     else if (titulo) {
       cerrar();
