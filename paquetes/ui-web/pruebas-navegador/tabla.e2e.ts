@@ -73,3 +73,22 @@ test("EX-08, EX-29: en una caja de 960 px es una tabla y en una de 420 px, filas
   expect(await izquierdas(), "una celda debajo de otra").toBe(1);
   await sinFaltasDeAxe(page, "Tabla en 420");
 });
+
+test("EX-08, EX-18: en una caja ancha, lo corto no se parte palabra por palabra, y solo el nombre pesa", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await abrir(page, "Composición/Tabla", "FilasConDetalleLargo");
+  const renglones = await page.locator("#storybook-root tbody td").evaluateAll((es) =>
+    es.map((e) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      return new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size;
+    }),
+  );
+  expect(Math.max(...renglones), `renglones por celda: ${renglones}`).toBeLessThanOrEqual(2);
+  const caja = page.getByRole("region", { name: "Quienes postulan" });
+  expect(await caja.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(page.getByRole("link")).toHaveCSS("font-weight", "500");
+  await expect(page.getByText("A las 10:30")).toHaveCSS("font-weight", "400");
+});

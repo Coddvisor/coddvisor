@@ -574,6 +574,8 @@ export const barraDeAccion = tv({
         raiz: "bg-background -mx-4 px-4 tablet:-mx-6 tablet:px-6 wide:-mx-8 wide:px-8",
       },
       panel: { raiz: "bg-card -mx-6 px-6" },
+      // Dentro de una tarjeta que ya va a la vista: no queda fija ni tapa lo que sigue.
+      tarjeta: { raiz: "static min-h-0 border-t-0 py-0" },
       // Dentro del lado de DosColumnas: en la computadora va con él; en el teléfono, al final de la página y
       // fija abajo mientras se lee.
       lado: {
@@ -1439,6 +1441,7 @@ export const encabezado = tv({
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
     bajada: "m-0 text-pretty wrap-anywhere",
+    bajadaAparte: "block",
     // Lo que explica la portada alta, tras una línea. En el teléfono no va: la página empieza antes.
     lado: "max-desktop:hidden shrink-0 w-aside border-l border-border-strong ps-8",
   },
@@ -1552,7 +1555,7 @@ export const tabla = tv({
     cuerpo: "",
     titulo: "py-3 text-label font-medium text-muted-foreground border-b border-border align-bottom",
     fila: "border-b border-border last:border-b-0",
-    celda: "py-3 align-middle font-normal",
+    celda: "py-3 align-middle",
     nota: "px-3 pb-3",
     oculto: "sr-only",
     // El enlace de una fila que se toca entera: su ::after la cubre (la fila es su referencia).
@@ -1561,7 +1564,7 @@ export const tabla = tv({
       "flex min-h-control items-center text-foreground no-underline wrap-anywhere",
       "after:absolute after:inset-0 focus-visible:outline-none",
     ],
-    detalle: "block text-small text-muted-foreground",
+    detalle: "block text-small font-regular text-muted-foreground",
   },
   variants: {
     primera: {
@@ -1601,6 +1604,14 @@ export const tabla = tv({
   compoundVariants: [
     { enAngosto: "deslizar", primera: true, class: { celda: "sticky left-0 z-1 bg-card" } },
     { enAngosto: "deslizar", primera: false, class: { celda: "tablet:whitespace-nowrap" } },
+    // En filas y con la caja ancha pasa lo mismo, y manda el ancho de la caja: solo la primera baja de
+    // renglón. El nombre de la fila pesa como un enlace; no en negrita, como un título de la tabla.
+    {
+      enAngosto: "filas",
+      primera: false,
+      class: { celda: "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap" },
+    },
+    { enAngosto: "filas", primera: true, class: { celda: "font-medium" } },
   ],
   defaultVariants: { accion: false, enAngosto: "deslizar" },
 });

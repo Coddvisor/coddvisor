@@ -188,10 +188,11 @@ const columnas = () => [
   { clave: "abierta", titulo: texto("talento.postulantes.columna_abierta") },
 ];
 
-/** Cuándo se abrió por primera vez, o que nadie la abrió. La suya no la abre quien la mira. */
+/** Cuándo se abrió por primera vez, o que nadie la abrió. De la suya no se dice (CV093): la raya (EX-19). */
 function abiertaDe(p: PostulacionEnLista): string {
+  if (p.esSuya) return texto("formato.dato.falta");
   if (p.vistaPrimeraEn) return frase(ABIERTA, p.vistaPrimeraEn);
-  return p.esSuya ? "" : texto("talento.postulantes.sin_abrir");
+  return texto("talento.postulantes.sin_abrir");
 }
 
 /** Una fila: lo que la lista trae, sin datos personales y sin gastar lecturas. */

@@ -157,3 +157,23 @@ export const FilasEnCajaAngosta: Historia = {
     </div>
   ),
 };
+
+/** Con un detalle largo bajo el nombre: la primera columna no aplasta a las demás. */
+export const FilasConDetalleLargo: Historia = {
+  args: {
+    ...postulaciones,
+    filas: postulaciones.filas.map((f) => ({
+      ...f,
+      detalles: [
+        "A las 10:30",
+        "S/ 1,300.00 al mes, 48 horas por semana, en 6 días, por la mañana y por la tarde, para 2 personas",
+      ],
+      celdas: { ...f.celdas, abierta: "La abrió por primera vez el 05/12/2026." },
+    })),
+  },
+  render: (args) => (
+    <div style={{ width: 960 }}>
+      <Tabla {...args} />
+    </div>
+  ),
+};

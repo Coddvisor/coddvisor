@@ -330,6 +330,15 @@ test.describe("El Inicio", () => {
     await cumpleLoComun(page, "El Inicio");
   });
 
+  test("EX-19, RF-TAL-19: a quien ya entró y no tiene negocio, el Inicio no le pide que entre", async ({
+    page,
+  }) => {
+    await entrar(page);
+    await page.goto("/");
+    await expect(page.getByText(texto("talento.inicio.bajada_sin_negocio"))).toBeVisible();
+    await expect(page.getByText(texto("talento.inicio.bajada"))).toHaveCount(0);
+  });
+
   test("EX-08, EX-10, EX-18, RF-TAL-19: el Inicio de una visita, con el armado del lienzo", async ({
     page,
   }) => {
@@ -377,10 +386,8 @@ test.describe("El Inicio", () => {
       "a 1440 las tarjetas no van en dos columnas",
     );
     pide(
-      (await page
-        .getByRole("complementary", { name: texto("talento.publico.elegido") })
-        .count()) === 0,
-      "todavía está «El aviso elegido» al lado de la lista",
+      (await page.getByRole("main").getByRole("complementary").count()) === 0,
+      "todavía hay un aviso al lado de la lista",
     );
 
     // Cada opción con su sueldo grande, más que sus horas; al pie, cuándo se publicó y «Ver el aviso».
@@ -490,15 +497,15 @@ test.describe("La ficha del trabajo", () => {
     // El panel de pago, al lado: cada opción con su sueldo grande, «Postular» y lo que conviene saber antes.
     const panel = page
       .locator("main :is(aside, section, [role=region])")
-      .filter({ has: page.getByRole("heading", { name: "Opciones de pago", exact: true }) })
+      .filter({ has: page.getByRole("heading", { name: "Opciones de sueldo", exact: true }) })
       .last();
     const seLee = (await panel.allTextContents()).join(" ");
-    pide(seLee !== "", "falta el panel «Opciones de pago»");
+    pide(seLee !== "", "falta el panel «Opciones de sueldo»");
     const queHara = main.getByText("Qué hará", { exact: true });
-    const opciones = page.getByRole("heading", { name: "Opciones de pago", exact: true });
+    const opciones = page.getByRole("heading", { name: "Opciones de sueldo", exact: true });
     pide(
       (await aLaDerecha(queHara, panel)) && (await unoDebajoDeOtro(opciones, postular(page))),
-      "a 1440 el panel de pago, con «Postular» debajo, no va al lado",
+      "a 1440 el panel de sueldo, con «Postular» debajo, no va al lado",
     );
     const horas = await letraDe(panel, "horas por semana");
     for (const cifra of ["1,300", "60", "1,500"])
@@ -513,6 +520,20 @@ test.describe("La ficha del trabajo", () => {
       "Antes de enviar, usted acepta lo que el negocio verá.",
     ])
       pide(dice.includes(t), `no dice «${t}»`);
+    // En la computadora, «Postular» va dentro del panel, después de las opciones, y no tapa lo que se lee
+    // antes de tocarlo: ni fijo ni encima de esas frases.
+    const [boton] = await cajasDe(postular(page));
+    for (const t of [
+      texto("talento.postular.gratis"),
+      "Puede postular hasta el",
+      "Antes de enviar, usted acepta lo que el negocio verá.",
+    ]) {
+      const [frase] = await cajasDe(panel.getByText(t));
+      pide(
+        boton !== undefined && frase !== undefined && boton.abajo <= frase.arriba + 1,
+        `«Postular» no va antes de «${t}» sin taparla`,
+      );
+    }
     await aLoAncho(page, TELEFONO);
     pide(
       (await cajasDe(panel)).length === 1 && !(await aLaDerecha(queHara, panel)),
@@ -551,9 +572,12 @@ test.describe("Quienes postulan", () => {
       (url) => url.pathname === `/api/talento/negocio/avisos/${e.aviso}/postulaciones`,
       async (ruta) => {
         const lista = (await (await ruta.fetch()).json()) as PostulacionesDelAviso;
-        const suya = lista.postulaciones
-          .slice(0, 1)
-          .map((p) => ({ ...p, id: crypto.randomUUID(), esSuya: true }));
+        const suya = lista.postulaciones.slice(0, 1).map((p) => ({
+          ...p,
+          id: crypto.randomUUID(),
+          esSuya: true,
+          vistaPrimeraEn: new Date().toISOString(),
+        }));
         const con: PostulacionesDelAviso = {
           ...lista,
           postulaciones: [...lista.postulaciones, ...suya],
@@ -575,9 +599,11 @@ test.describe("Quienes postulan", () => {
     page,
   }) => {
     const leidas = await abrir(page);
-    await expect(filas(page).filter({ hasText: texto("talento.postulantes.es_suya") })).toHaveCount(
-      1,
-    );
+    const laSuya = filas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
+    await expect(laSuya).toHaveCount(1);
+    // La suya no dice cuándo la abrieron (CV093): la raya de lo que no se muestra (EX-19).
+    await expect(laSuya).toContainText(texto("formato.dato.falta"));
+    await expect(laSuya).not.toContainText(/La abrió|Sin abrir/);
     expect((await loQueDice(page)).split(TOPE).length - 1, "el tope se dice una vez").toBe(1);
     expect(await loQueNoCabeAlDoble(page)).toEqual([]);
     for (const ancho of [COMPUTADORA, TELEFONO]) {

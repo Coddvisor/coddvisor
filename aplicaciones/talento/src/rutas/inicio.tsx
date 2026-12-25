@@ -53,14 +53,17 @@ const pasos = () => PASOS.map((p) => ({ nombre: texto(p.nombre), texto: texto(p.
 
 function Inicio() {
   const quien = useDelMarco()?.quien;
+  const bajada = quien?.tieneNegocio
+    ? "talento.inicio.bajada_con_negocio"
+    : quien?.entro
+      ? "talento.inicio.bajada_sin_negocio"
+      : "talento.inicio.bajada";
   return (
     <>
       <Encabezado
         portada="alta"
         titulo={texto("talento.inicio.titulo")}
-        bajada={texto(
-          quien?.tieneNegocio ? "talento.inicio.bajada_con_negocio" : "talento.inicio.bajada",
-        )}
+        bajada={texto(bajada)}
         acciones={
           quien?.entro ? (
             <BotonALaPagina to="/cuenta" intent="secundario">

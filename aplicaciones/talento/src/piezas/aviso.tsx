@@ -35,6 +35,7 @@ import {
   Parrafo,
   Pastilla,
   Tarjeta,
+  useLadoALado,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -71,23 +72,24 @@ export function PortadaDelAviso({ ficha: a }: { readonly ficha: FichaPublica }) 
     <Encabezado
       portada="baja"
       titulo={a.puesto}
-      bajada={
-        <>
-          {negocioDe(a)}
-          {a.razonSocial ? (
-            <span className="block">
-              {texto("talento.publico.razon_social", { nombre: a.razonSocial })}
-            </span>
-          ) : null}
-        </>
+      bajada={negocioDe(a)}
+      bajadaAparte={
+        a.razonSocial ? texto("talento.publico.razon_social", { nombre: a.razonSocial }) : undefined
       }
       volver={{ texto: texto("talento.publico.volver"), href: "/" }}
     />
   );
 }
 
-/** El panel de pago: cada opción con su sueldo grande y lo que conviene saber antes de postular. */
-function OpcionesDePago({ ficha: a }: { readonly ficha: FichaPublica }) {
+/** El panel de sueldo: cada opción con su sueldo grande y lo que conviene saber antes de postular. */
+function OpcionesDePago({
+  ficha: a,
+  barra,
+}: {
+  readonly ficha: FichaPublica;
+  /** «Postular», en la computadora: va aquí, después de las opciones y antes de lo que conviene saber. */
+  readonly barra?: ReactNode;
+}) {
   const muchas = a.opciones.length >= MUCHAS_OPCIONES;
   const de = [
     muchas ? texto("talento.publico.opciones_son", { n: String(a.opciones.length) }) : "",
@@ -107,6 +109,7 @@ function OpcionesDePago({ ficha: a }: { readonly ficha: FichaPublica }) {
         })}
         nombreSiSeDesplaza={muchas ? texto("talento.publico.todas_las_opciones") : undefined}
       />
+      {barra}
       <Parrafo tono="suave">{texto("talento.postular.gratis")}</Parrafo>
       <Parrafo tono="suave" icono={<IconoReloj />}>
         {frase(HASTA, a.venceEn)}
@@ -120,11 +123,12 @@ function OpcionesDePago({ ficha: a }: { readonly ficha: FichaPublica }) {
 
 /**
  * El aviso, como lo ve quien busca trabajo (EX-08, EX-10), bajo su portada: en una línea el sello del RUC, el
- * distrito y cuándo se publicó; la experiencia y lo que hará; y al lado, el panel de pago con «Postular»,
- * que en el teléfono queda fijo abajo.
+ * distrito y cuándo se publicó; la experiencia y lo que hará; y al lado, el panel de sueldo con «Postular»
+ * dentro. En el teléfono, «Postular» queda fijo abajo.
  */
 export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
   const cuenta = useCuentaQueMira();
+  const ladoALado = useLadoALado();
   const datos = [
     ...(a.rucActivoYHabido
       ? [
@@ -147,8 +151,8 @@ export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Cata
         <DosColumnas
           nombreDelLado={texto("talento.publico.opciones_de_pago")}
           arriba={<LineaDeDatos datos={datos} />}
-          lado={<OpcionesDePago ficha={a} />}
-          barra={barra}
+          lado={<OpcionesDePago ficha={a} barra={ladoALado ? barra : undefined} />}
+          barra={ladoALado ? undefined : barra}
         >
           <Tarjeta titulo={texto("talento.publico.experiencia")} icono={<IconoLibro />}>
             <Parrafo>
@@ -275,6 +279,7 @@ function Postular({
   children: (barra: ReactNode) => ReactNode;
 }) {
   const router = useRouter();
+  const ladoALado = useLadoALado();
   const [abierta, setAbierta] = useState(false);
   const [vigente, setVigente] = useState<Vigente | null>(null);
   const [revisando, setRevisando] = useState(false);
@@ -405,7 +410,7 @@ function Postular({
       {children(
         abierta ? null : (
           // Lo que salió mal, o que ya postuló, va en la barra, que siempre está a la vista (EX-04).
-          <BarraDeAccion dentro="lado" mensaje={aviso}>
+          <BarraDeAccion dentro={ladoALado ? "tarjeta" : "lado"} mensaje={aviso}>
             <Boton
               ref={quiero}
               intent="principal"

@@ -493,6 +493,13 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notInclude(solo, "<p");
   });
 
+  it("EX-08, EX-17: la segunda línea de la bajada la pone el catálogo, en su propio renglón", () => {
+    const h = html(
+      <Encabezado portada="baja" titulo="Cocina" bajada="Bodega" bajadaAparte="Razón social" />,
+    );
+    assert.match(h, /<p[^>]*>Bodega<span class="block">Razón social<\/span><\/p>/);
+  });
+
   it("EX-08: la portada es un bloque oscuro, con el título grande y su bajada, baja y alta", () => {
     const textos = { titulo: "Trabajos cerca de usted", bajada: "Sin pagar nada." };
     for (const [portada, nodo] of [
