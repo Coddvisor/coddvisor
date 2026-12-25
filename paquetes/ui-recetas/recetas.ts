@@ -544,6 +544,19 @@ export const tarjetaConExtras = tv({
   defaultVariants: { conIcono: false },
 });
 
+/**
+ * El texto de un documento legal (RF-TAL-34), que llega como HTML ya escapado: sus títulos, párrafos y listas
+ * toman los tamaños de siempre. Una palabra larga se parte antes que salirse (EX-18).
+ */
+export const textoLegal = tv({
+  base: [
+    "flex flex-col gap-3 text-body leading-body text-foreground text-pretty wrap-anywhere",
+    "[&_h2]:text-h2 [&_h2]:font-medium [&_h2]:tracking-title",
+    "[&_h3]:text-lead [&_h3]:font-medium [&_h4]:font-medium [&_h5]:font-medium",
+    "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ps-6 [&_ol]:ps-6",
+  ],
+});
+
 /** Un bloque sin caja (EX-08, R36): una línea lo separa de lo que tiene encima, como los grupos de un formulario. */
 export const apartado = tv({ base: "flex flex-col gap-4 border-t border-border pt-6" });
 

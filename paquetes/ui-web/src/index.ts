@@ -127,4 +127,5 @@ export {
   type PropsDeLaCifra,
   Titulo,
 } from "./Texto.tsx";
+export { TextoLegal } from "./TextoLegal.tsx";
 export { type PropsDelVacio, Vacio } from "./Vacio.tsx";

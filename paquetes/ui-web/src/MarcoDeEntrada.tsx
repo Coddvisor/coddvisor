@@ -41,7 +41,12 @@ export interface PropsDelMarcoDeEntrada {
   /** El logo de palabra para el día y para la noche. */
   readonly logo: string;
   readonly logoOscuro: string;
-  readonly textos: TextosDelMarcoDeEntrada;
+  /**
+   * Los textos de los dos botones (modo y pausa), o null en una página que se arma al compilar y no lleva programa,
+   * como las legales (RF-TAL-34): el marco va de noche, con el fondo quieto, y no ofrece botones que no
+   * funcionarían (WCAG 2.2.2: lo que no se puede detener, no se mueve).
+   */
+  readonly textos: TextosDelMarcoDeEntrada | null;
   /** El gato (EscenaDeEntrada), sobre la tarjeta. Es adorno: sin él, la pantalla se usa entera. */
   readonly escena?: ReactNode;
   /** La frase de la marca, bajo la tarjeta. */
@@ -79,7 +84,7 @@ export function MarcoDeEntrada({
   children,
 }: PropsDelMarcoDeEntrada) {
   const [modo, setModo] = useState<Tema>(() => (leer(RECUERDA_MODO) === claro ? claro : oscuro));
-  const [quieto, setQuieto] = useState(() => leer(RECUERDA_FONDO) === QUIETO);
+  const [quieto, setQuieto] = useState(() => textos === null || leer(RECUERDA_FONDO) === QUIETO);
 
   useLayoutEffect(() => {
     const raiz = document.documentElement;
@@ -122,30 +127,32 @@ export function MarcoDeEntrada({
         <header className={s.cabecera()}>
           <img src={logo} alt={nombre} className={s.logoDia()} />
           <img src={logoOscuro} alt={nombre} className={s.logoNoche()} />
-          <div className={s.acciones()}>
-            <Boton
-              intent="secundario"
-              icono={modo === oscuro ? <IconoSol /> : <IconoLuna />}
-              onClick={cambiarModo}
-            >
-              <span className={s.textoDeUnBoton()}>
-                {modo === oscuro ? textos.aDia : textos.aNoche}
-              </span>
-            </Boton>
-            {/* La pausa del fondo (WCAG 2.2.2), a la vista y entre los primeros Tab. Con «reducir
-                movimiento» nada se mueve, y no se ofrece. */}
-            <span className={s.lugarDeLaPausa()}>
+          {textos ? (
+            <div className={s.acciones()}>
               <Boton
                 intent="secundario"
-                icono={quieto ? <IconoSeguir /> : <IconoPausa />}
-                onClick={cambiarFondo}
+                icono={modo === oscuro ? <IconoSol /> : <IconoLuna />}
+                onClick={cambiarModo}
               >
                 <span className={s.textoDeUnBoton()}>
-                  {quieto ? textos.moverFondo : textos.detenerFondo}
+                  {modo === oscuro ? textos.aDia : textos.aNoche}
                 </span>
               </Boton>
-            </span>
-          </div>
+              {/* La pausa del fondo (WCAG 2.2.2), a la vista y entre los primeros Tab. Con «reducir
+                  movimiento» nada se mueve, y no se ofrece. */}
+              <span className={s.lugarDeLaPausa()}>
+                <Boton
+                  intent="secundario"
+                  icono={quieto ? <IconoSeguir /> : <IconoPausa />}
+                  onClick={cambiarFondo}
+                >
+                  <span className={s.textoDeUnBoton()}>
+                    {quieto ? textos.moverFondo : textos.detenerFondo}
+                  </span>
+                </Boton>
+              </span>
+            </div>
+          ) : null}
         </header>
         <main className={s.principal()}>
           <div className={s.escenario()}>
