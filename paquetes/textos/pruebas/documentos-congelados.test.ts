@@ -3,6 +3,7 @@
 // versión pondría a todas las aceptaciones viejas a decir otra cosa. La huella
 // de la privacidad, que no entra a la base, la cuida solo esta prueba
 // (decisión 4 del plan de R21).
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,6 +44,18 @@ describe("RF-TAL-34: los documentos legales están congelados", () => {
     const leidos = leerDocumentos(DE_PRUEBA);
     assert.lengthOf(leidos, 4);
     for (const d of leidos) assert.strictEqual(huellaDelTexto(d.texto), d.huella);
+  });
+
+  it("RF-TAL-34: los textos bajan con el fin de línea de su huella, también en Windows", () => {
+    for (const carpeta of [DE_PRUEBA, CARPETA_DE_DOCUMENTOS]) {
+      // git responde por la regla aunque el archivo todavía no exista.
+      const regla = execFileSync(
+        "git",
+        ["check-attr", "eol", "--", join(carpeta, "es-PE/privacidad/1.md")],
+        { cwd: carpeta, encoding: "utf8" },
+      );
+      assert.match(regla, /eol: lf/);
+    }
   });
 
   it("RF-TAL-34: el registro real se lee entero", () => {
