@@ -8,7 +8,7 @@ export { AvisoFijo } from "./AvisoFijo.tsx";
 export { BarraDeAccion, type PropsDeLaBarraDeAccion } from "./BarraDeAccion.tsx";
 export { BarraDeAvance } from "./BarraDeAvance.tsx";
 export { BarraDePasos, Paso } from "./BarraDePasos.tsx";
-export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
+export { Boton, BotonEnlace, Enlace, EnlaceEnFrase, type PropsDelBoton } from "./Boton.tsx";
 export { BotonDeGoogle, type PropsDelBotonDeGoogle } from "./BotonDeGoogle.tsx";
 export { CampoConSugerencias, type Sugerencia } from "./CampoConSugerencias.tsx";
 export {
@@ -17,6 +17,7 @@ export {
   Casilla,
   Eleccion,
   GrupoDeCasillas,
+  letrasDe,
   type Opcion,
   Selector,
 } from "./Campos.tsx";
@@ -37,7 +38,11 @@ export {
   type MensajeDeLaConversacion,
   type PropsDeConversacion,
 } from "./Conversacion.tsx";
-export { CopiarEnlace, type PropsDeCopiarEnlace } from "./CopiarEnlace.tsx";
+export {
+  CopiarEnlace,
+  copiarAlPortapapeles,
+  type PropsDeCopiarEnlace,
+} from "./CopiarEnlace.tsx";
 export { Dialogo, type PropsDelDialogo } from "./Dialogo.tsx";
 export { DosColumnas, EnElTelefono, type PropsDeDosColumnas } from "./DosColumnas.tsx";
 export { Encabezado, type PropsDelEncabezado } from "./Encabezado.tsx";
@@ -58,6 +63,7 @@ export {
   IconoBillete,
   IconoBuscar,
   IconoCandado,
+  IconoCorrecto,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,
@@ -127,7 +133,13 @@ export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";
 export { type PropsDeLaRejilla, Rejilla } from "./Rejilla.tsx";
-export { type ColumnaDeTabla, type FilaDeTabla, type PropsDeLaTabla, Tabla } from "./Tabla.tsx";
+export {
+  CeldaConDetalle,
+  type ColumnaDeTabla,
+  type FilaDeTabla,
+  type PropsDeLaTabla,
+  Tabla,
+} from "./Tabla.tsx";
 export { type PropsDeLaTarjetaDeCifra, TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
 export {
   Cifra,

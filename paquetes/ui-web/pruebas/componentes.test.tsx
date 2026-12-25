@@ -1154,6 +1154,18 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<textarea[^>]*aria-invalid="true"/);
   });
 
+  it("EX-08, RF-TAL-47: el área con su cuenta la lee con la ayuda, antes que el error", () => {
+    const h = html(
+      <AreaDeTexto etiqueta="Su mensaje" ayuda="Cuéntenos" cuenta="12 de 1000" error="Falta" />,
+    );
+    const ids = (/<textarea[^>]*aria-describedby="([^"]+)"/.exec(h)?.[1] ?? "").split(" ");
+    const dice = ids.map(
+      (id) => new RegExp(`id="${id}"[^>]*>(?:<svg.*?</svg>)?([^<]*)`).exec(h)?.[1],
+    );
+    assert.deepStrictEqual(dice, ["Cuéntenos", "12 de 1000", "Falta"]);
+    assert.notInclude(h, "aria-live");
+  });
+
   it("RF-TAL-08: la casilla lleva su texto como etiqueta y su error leído con ella", () => {
     const h = html(<Casilla etiqueta="Acepto" error="Marque la casilla" name="acepto" />);
     const id = /<input[^>]*\sid="([^"]+)"/.exec(h)?.[1];
@@ -1184,6 +1196,26 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.include(fila.split(" "), "rounded-pill");
     assert.include(fila.split(" "), "min-h-control");
     assert.notMatch(filas, /rounded-pill/);
+  });
+
+  it("EX-08, EX-18: la píldora dice su nombre y su número, también en cero, y sin número no deja un hueco", () => {
+    const filtros = html(
+      <Eleccion
+        forma="pildoras"
+        leyenda="Mostrar"
+        name="filtro"
+        opciones={[
+          { valor: "a", texto: "Abiertos", cuenta: "3" },
+          { valor: "b", texto: "Por vencer", cuenta: "0" },
+          { valor: "c", texto: "Otros" },
+        ]}
+      />,
+    );
+    // El número va dentro de la etiqueta del control: quien no la ve oye «Abiertos 3».
+    const etiquetas = [...filtros.matchAll(/<label[^>]*>(.*?)<\/label>/g)].map((m) =>
+      (m[1] ?? "").replace(/<[^>]+>/g, ""),
+    );
+    assert.deepEqual(etiquetas, ["Abiertos 3", "Por vencer 0", "Otros"]);
   });
 
   it("RF-TAL-08: un grupo de casillas o de opciones va en un fieldset con su leyenda", () => {

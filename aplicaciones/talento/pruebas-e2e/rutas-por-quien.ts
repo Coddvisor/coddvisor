@@ -13,6 +13,7 @@ export interface Datos {
   readonly aviso: string;
   readonly postulacion: string;
   readonly caso: string;
+  readonly mensaje: string;
 }
 
 /** Cada ruta con un parámetro (`$id`), y de qué cosa es lo que se pone en su lugar. */
@@ -26,6 +27,7 @@ export const IDENTIFICADOR: Readonly<Record<string, (d: Datos) => string>> = {
   "/postulaciones/$id": (d) => d.postulacion,
   "/mis-postulaciones/$id": (d) => d.postulacion,
   "/equipo/$id": (d) => d.caso,
+  "/equipo/mensaje/$id": (d) => d.mensaje,
 };
 
 interface Entrada {
@@ -67,6 +69,7 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/equipo": { quien: ["equipo"] },
   "/equipo/cifras": { quien: ["equipo"] },
   "/equipo/$id": { quien: ["equipo"] },
+  "/equipo/mensaje/$id": { quien: ["equipo"] },
 };
 
 /**

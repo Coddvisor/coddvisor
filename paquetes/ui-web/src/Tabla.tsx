@@ -2,7 +2,7 @@
 // esconden en el teléfono. Si aun así no cabe, se desliza dentro de su caja, que se alcanza con Tab.
 // La nota de una fila va en su propio renglón, unida al nombre de su fila (headers): quien no ve la
 // tabla la oye con ese nombre, no bajo todas las columnas.
-import { tabla } from "@coddvisor/ui-recetas";
+import { celdaConDetalle, tabla } from "@coddvisor/ui-recetas";
 import { Fragment, type MouseEvent, type ReactNode, useId } from "react";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
@@ -40,6 +40,33 @@ export interface PropsDeLaTabla {
    * la caja: la misma tabla junto a una ficha abierta va en filas.
    */
   readonly filasEnAngosto?: boolean;
+}
+
+/**
+ * Una celda de dos renglones: el dato (un enlace, una cifra) y, debajo, lo que lo explica. `enElTelefono` es lo
+ * que en la tabla ancha va en una columna secundaria: ahí la columna no se ve, y esto sí.
+ */
+export function CeldaConDetalle({
+  children,
+  detalles = [],
+  enElTelefono,
+}: {
+  readonly children: ReactNode;
+  readonly detalles?: readonly string[];
+  readonly enElTelefono?: ReactNode;
+}) {
+  const s = celdaConDetalle();
+  return (
+    <div className={s.raiz()}>
+      <div className={s.dato()}>{children}</div>
+      {detalles.map((d) => (
+        <span key={d} className={s.detalle()}>
+          {d}
+        </span>
+      ))}
+      {enElTelefono ? <div className={s.telefono()}>{enElTelefono}</div> : null}
+    </div>
+  );
 }
 
 export function Tabla({ nombre, columnas, filas, filasEnAngosto = false }: PropsDeLaTabla) {
