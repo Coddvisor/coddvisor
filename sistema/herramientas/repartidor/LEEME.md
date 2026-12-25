@@ -388,6 +388,48 @@ limiting rules**, y se quitarían los frenos del código en el mismo cambio. (Ha
 el 11-dic-2026 habría sido para `/api/entrar/` y `/api/abrir/`.)
 Esa regla vive en el panel, no en el repositorio: por eso no es la primera opción.
 
+### Los dos frenos de Talento
+
+El Worker `coddvisor-talento` es otro programa, con sus propios números
+(`FRENOS_DE_TALENTO`, en `aplicaciones/repartidor/configuracion.ts`):
+
+| Freno | A qué | Cuántos, por minuto |
+|---|---|---|
+| `FRENO_DE_LA_API` | Todo `/api` | 600 |
+| `FRENO_DE_ENTRAR` | Además, empezar a entrar: `/api/auth/sign-in` y lo que cuelga de él (R32, RF-TAL-01, desde el 25-dic-2026) | 30 |
+
+El de entrar corre después del general y cuenta igual: la IPv4 entera o la red
+`/64` de una IPv6. La vuelta de Google (`/api/auth/callback`) no lo gasta. Quien
+pasa el tope recibe 429, con `retry-after: 60` y la clave
+`talento.errores.demasiados_pedidos`, y el pedido no llega a la función. Cada
+corte deja en el registro del Worker una línea sin la IP, «El freno
+FRENO_DE_ENTRAR cortó un pedido.» (**Workers & Pages → coddvisor-talento →
+Observability**): contarlas es contar los cortes. El número se cambia en un solo
+lugar, si se ve que corta a personas detrás de la IP compartida de una operadora.
+Sin alguno de los dos frenos, el Worker responde 503 y anota cuál falta.
+
+**La regla de Cloudflare que se propone** (R32, decisión 6) es una capa más,
+antes del Worker. Nada del código depende de ella. La decide y la pone quien
+administra Cloudflare, en **Security → WAF → Rate limiting rules**:
+
+| Qué | Valor |
+|---|---|
+| Camino | `/api/auth/sign-in/social` |
+| Cuenta por | IP |
+| Cuántos pedidos | 30 en 10 segundos |
+| Qué hace | Bloquear 10 segundos |
+
+Lo que cuesta: en el plan gratuito no se paga, pero es la **única** regla de la
+zona, la misma que abajo se guarda como alternativa para la búsqueda de la
+comunidad; y como mira solo el camino, vale también para `app.coddvisor.com`.
+Con ese ritmo el freno del Worker ya cortó: la regla solo evita que lo que pasa
+de ahí cuente para el tope diario. Si corta, la pantalla dice «demasiados
+intentos» (el 429 llega sin clave y la web de Talento lo lee así). Falta
+confirmar qué plan tiene la zona y qué anota Cloudflare de cada pedido que corta
+(la IP y por cuánto tiempo); eso entra en la lista de quién recibe datos
+(RNF-PRI-03). Los límites del plan gratuito se leyeron el 22-dic-2026
+(developers.cloudflare.com/waf/rate-limiting-rules/).
+
 ## Lo que hace el fundador
 
 Los secretos **nunca pasan por el chat, un correo, un archivo ni el
