@@ -1,0 +1,18 @@
+# Lo que la prueba de formularios arma y no entra al repositorio.
+# Ver «Lo que no está en el repositorio» en LEEME.md.
+
+# Lo que se instala con npm.
+node_modules/
+
+# Lo nativo que Expo genera al compilar (cerca de 2 GB para iPhone) y lo que
+# deja Expo al trabajar.
+ios/
+android/
+.expo/
+expo-env.d.ts
+
+# Lo que arma Vite y la app ya compilada.
+dist/
+
+# Lo que exporta Expo para pesar y lo que deja Maestro al correr los flujos.
+salida/

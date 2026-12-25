@@ -2,6 +2,8 @@
 // ve el negocio, lo que ve cualquiera sin entrar y lo que lee el equipo.
 // El sueldo viaja como texto exacto («1300.50»), nunca como número.
 import { z } from "@hono/zod-openapi";
+import { Escribanos } from "./escribanos.ts";
+import { TerminosQueRigen } from "./terminos.ts";
 import { horasCabenEnLosDias, LIMITES_DE_OPCION } from "./valores.ts";
 
 /** Un monto exacto escrito con punto, hasta 4 decimales. La base revisa los de su moneda. */
@@ -257,6 +259,10 @@ export const Catalogos = z
     consentimiento: z.object({ numero: z.number().int(), clave: z.string() }).nullable(),
     /** Desde R5: los motivos para reportar un aviso (RF-TAL-17), en su orden. */
     motivosDeReporte: z.array(DeCatalogo),
+    /** Desde R39: lo que hace falta para escribirle a Coddvisor (RF-TAL-47). Un servidor de antes no lo trae. */
+    escribanos: Escribanos.optional(),
+    /** Desde R21: la versión de los términos que rige en cada parte y país (RF-TAL-34). Vacía mientras no haya textos. */
+    terminos: z.array(TerminosQueRigen),
   })
   .openapi("Catalogos");
 export type Catalogos = z.infer<typeof Catalogos>;

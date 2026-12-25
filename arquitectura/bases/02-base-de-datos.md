@@ -81,14 +81,20 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   firmado el contexto con que se abrió. Sin negocio firmado no abre (CV098).
 - `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
   mientras está abierta la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`). La abren solo cinco puertas, las de
+  (`nucleo.abrir_puerta_sin_negocio`). La abren solo siete puertas, las de
   la lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
-  olvidar a una persona, anonimizar lo vencido, el trabajo que revisa el RUC
-  y las cifras del equipo de Coddvisor. El trabajo del RUC busca los negocios
+  olvidar a una persona (la puerta, que reconoce su pedido repetido, y el núcleo
+  que vacía lo suyo), anonimizar lo vencido, el trabajo que revisa el RUC,
+  las cifras del equipo de Coddvisor y la que reconoce un pedido ya hecho por
+  su `op_id`. El trabajo del RUC busca los negocios
   con alguien en Me interesa y devuelve solo ids de negocios (R8,
   RF-TAL-23). Las cifras solo suman las postulaciones de todos los negocios y
-  nunca devuelven una fila, un nombre ni un id (R13, RF-TAL-24). (Cambio del
-  22-dic-2026: antes eran cuatro; faltaba la del RUC.)
+  nunca devuelven una fila, un nombre ni un id (R13, RF-TAL-24). La del
+  `op_id` (`empleo.operacion_de_persona_hecha`) mira si es de un pedido que ya
+  se olvidó, cuya fila quedó sin cuenta, y solo sabe si está o no (RF-TAL-16).
+  (Cambio del 22-dic-2026: antes eran cuatro; faltaba la del RUC. Cambio del
+  23-dic-2026: antes eran cinco; se suman la del `op_id` y la puerta de
+  olvidar.)
 
 Una puerta de la persona empieza sin nada escrito en la puerta (CV099): con
 una puerta abierta y no cerrada, olvidar o retirar no vería lo de la persona y
@@ -1369,7 +1375,7 @@ huella, y una de una sola base, solo en el suyo. Lo que está en los dos sellos
 es exactamente lo ya despachado más lo común, con la misma huella. La revisión
 automática compara cada base con su sello de `main`; si `main` todavía no
 tiene el del ERP, usa el de la base pública sin lo que es solo de ella
-(`sellos-por-base.test.ts`). El sello de la base pública no cambió ni un byte
+(`herramientas/sellos-contra-main.test.ts`). El sello de la base pública no cambió ni un byte
 con este cambio: es la prueba de que recibe lo mismo que antes, nombre por
 nombre y huella por huella (`bases.test.ts`). (Cambio del 20-dic-2026, plan
 «Cada migración dice para qué base es», D2 y D3: antes la cadena de
@@ -1480,7 +1486,8 @@ lee también lo que corre un `EXECUTE`) frena:
   sus bases.
 
 Lo prueban `paquetes/base/pruebas/regla-6-en-el-texto.test.ts`,
-`bases.test.ts` y `sellos-por-base.test.ts`. En el catálogo de cada base de
+`bases.test.ts`, `sellos-por-base.test.ts` y
+`herramientas/sellos-contra-main.test.ts`. En el catálogo de cada base de
 pruebas (`revisarDuenos`), todo esquema, tabla y función tiene dueño; la base
 pública no tiene ningún esquema, tabla ni vista del ERP fuera de las 9 tablas y
 su esquema, y cada una sigue existiendo; y la del ERP no tiene ningún esquema, tabla, función ni rol de
@@ -1616,9 +1623,14 @@ de las cuentas y las 9 tablas del ERP que esperan en la base pública al paso
 11 dicen lo mismo en las dos, salvo una lista cerrada con su porqué
 (`DERIVA_PERMITIDA`, BD-14): hoy `nucleo.rol_de_puertas`, el catálogo de
 distritos `nucleo.division_territorial` con la función de su disparador, que
-llegaron en una migración de Talento unida antes del paso 7, y lo de R29 de
+llegaron en una migración de Talento unida antes del paso 7, lo de R29 de
 Talento (el tope de negocios, la corrección del identificador y la razón
-social del padrón). El disparador que
+social del padrón), lo de R50 de Talento (`control.entrada_sin_codigo`,
+`identidad.partes_de_la_entrada` e `identidad.mis_partes_sin_codigo`: qué
+partes del panel se abren sin el código; en la del ERP se pide siempre) y lo
+de R16 de Talento (`identidad.olvidar_cuenta`, que en la base pública cierra
+siempre las sesiones de la app del teléfono; en la del ERP no nace ninguna).
+El disparador que
 ejecuta una función de esa lista no hace derivar la tabla donde vive; lo demás
 de esa tabla se sigue comparando. Los roles de una sola base (`ROLES` de
 `paquetes/base/destinos.ts`, con su dueño) y sus permisos no cuentan como
@@ -1631,7 +1643,8 @@ en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
 el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
 (Cambio del 20-dic-2026, D7. Cambio del 21-dic-2026: el catálogo de distritos
 y la regla del disparador, al traer a `main` la migración de distritos. Cambio
-del 22-dic-2026: lo de R29.)
+del 22-dic-2026: lo de R29. Cambio del 23-dic-2026: lo de R16. Cambio del
+24-dic-2026: lo de R50, que estaba en la lista y aquí no se nombraba.)
 
 Una migración nueva va después de todas las que `main` ya tiene selladas en
 cada base que la recibe: la fecha y hora de su nombre es posterior a la de la
@@ -1650,9 +1663,9 @@ nombre con una fecha después de esa, se quita su línea vieja de cada sello y
 se vuelve a sellar (`pnpm candado` en el monorepo nuevo, `npm run candado` en
 `sistema/`). No hace
 falta exigir que toda solicitud esté al día con `main`: dos solicitudes que
-sellan una migración nueva para una misma base siempre chocan en las últimas
-líneas de su sello, así que la segunda tiene que traer `main` y su revisión
-vuelve a correr. En el monorepo nuevo, una común y una del ERP chocan en el
+sellan una migración nueva para una misma base, si ninguna sale de la rama de
+la otra, siempre chocan en las últimas líneas de su sello, así que la segunda
+tiene que traer `main` y su revisión vuelve a correr. En el monorepo nuevo, una común y una del ERP chocan en el
 sello del ERP; una común y una pública, en el de la base pública; dos del ERP,
 en el del ERP; y dos comunes, en los dos. Una pública y una del ERP no chocan:
 nunca llegan a la misma base. Una prueba de CT-01 lo comprueba con git, en los
@@ -1667,6 +1680,22 @@ excepción de abajo no cuenta como nueva: el archivo ya está en `main`. (Cambio
 del 29-nov-2026, por la revisión de la solicitud que abre la comunidad para
 leer. Pendiente de aprobación. Cambio del 20-dic-2026, D2: antes había un solo
 sello, y dos solicitudes con una migración cada una chocaban siempre.)
+
+En el monorepo nuevo, que `main` avance mientras una solicitud espera no es una
+falta de esa solicitud. Una migración que no está como en `main` se frena solo
+si la cambió la rama. Eso se sabe comparándola con el `main` que la rama ya
+trae: su ancestro común con `origin/main`. Editar o borrar una que `main` ya
+tenía cuando corrió la revisión se frena
+(`paquetes/base/pruebas/main-avanza.test.ts`), y una nueva se compara con la
+última del `main` de ahora, como dice el párrafo de arriba. Esta revisión
+depende de la historia de git y no solo de los archivos, así que corre siempre,
+sin la memoria de Turbo. Hay algo que no ve: una rama que sale de otra y se
+revisa antes de que esa otra entre a `main`. Si cambia, borra o pone fuera de
+orden una migración respecto de la rama de abajo, después se une sin chocar y
+sin volver a revisarse, porque GitHub no exige que la rama esté al día. Ya era
+así, y cómo cerrarlo está pendiente de decisión. (Cambio del 23-dic-2026: antes
+una solicitud sin migraciones salía en rojo si otra unía las suyas mientras
+GitHub la probaba. Pasó dos veces ese día.)
 
 Ninguna común se une sin aplicarse antes en las bases de pruebas de las dos,
 armadas como nacerán (`nace-gestion.test.ts` y su carrera). Qué se hace si
@@ -1844,7 +1873,8 @@ cuentan por motivo, sin cuenta). Su porqué está en `../modulos/empleo.md`.
 Pendiente de la aprobación de un administrador. Con la revisión adversaria
 de R5 entran además `control.reporte_contado_de_cuenta` (la cuenta y la hora
 de lo que solo se contó, para que cuente en el tope de la cuenta, y que se
-vacía pasado el día) y `control.intento_de_revisar_ruc` (cuándo el trabajo
+vacía pasado el día; desde el 23-dic-2026, también el número del pedido, para no
+contarlo dos veces) y `control.intento_de_revisar_ruc` (cuándo el trabajo
 planeó por última vez consultar el RUC de cada negocio, para que uno que no
 se puede consultar no tape a los demás). Pendiente de la aprobación de un
 administrador.
@@ -1947,6 +1977,16 @@ cuentas serán una copia en la base del ERP lo decide la ficha, en el paso 12
 de `../propuestas/bases-por-producto.md`. (Cambio del 20-dic-2026, plan «Cada
 migración dice para qué base es», D8: antes había una sola base y el
 verificador revisaba solo esa.)
+
+Con R50 de Talento (23-dic-2026) entra a la lista de control
+`control.entrada_sin_codigo`: qué partes del panel del equipo se abren entrando
+con Google, sin el código de la app, por cuántas horas y desde cuándo hasta
+cuándo. Es del plano de control porque dice quién entra al panel de Coddvisor y
+no es de ningún negocio. Vive solo en la base pública, y la aplicación no la lee
+ni la escribe: la lee la puerta `identidad.partes_de_la_entrada`, y cada fila la
+pone y la cierra una migración. La base no deja anotar una parte que dé accesos.
+Su porqué está en `../talento/rondas/r50-revisar-sin-el-codigo/plan.md`,
+decisión 3. Pendiente de la aprobación de un administrador.
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los

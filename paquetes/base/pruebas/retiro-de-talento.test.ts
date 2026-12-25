@@ -43,7 +43,14 @@ const CONTROL_DE_TALENTO = Object.entries(DESTINOS.control?.tablas ?? {})
 /** Lo que retiró 20270102090000_el_erp_nace_sin_talento.sql: está sellado, así que este número no cambia. */
 const RETIRADAS = 42;
 /** Las tablas de Talento que nacieron después del retiro: nunca llegaron al ERP. Una nueva se suma aquí. */
-const NACIDAS_DESPUES = ["control.mensaje_a_coddvisor", "empleo.asunto_de_mensaje"];
+const NACIDAS_DESPUES = [
+  "control.mensaje_a_coddvisor",
+  "empleo.asunto_de_mensaje",
+  // R21 (RF-TAL-34).
+  "empleo.terminos_aceptados",
+  "empleo.terminos_aceptados_por_negocio",
+  "empleo.terminos_version",
+];
 
 interface Inventario {
   esquemas: Set<string>;
@@ -123,9 +130,14 @@ const deLaListaCerrada = (nombre: string) => nombre.replace(/[(:].*$/, "") in DE
 
 /**
  * Las filas de fábrica que una migración de Talento suma a una tabla de las
- * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29).
+ * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29) y los días de
+ * la sesión de la app (R16, RF-TAL-28).
  */
-const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = { "identidad.regla": 1 };
+const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = {
+  "identidad.regla": 2,
+  // «mensajes», de quien revisa y de quien administra en Talento (R50, RF-TAL-47).
+  "control.parte_del_rol_del_equipo": 2,
+};
 
 /** De qué tabla es una relación (esquema.nombre:clase): una tabla, de sí misma; un índice o una secuencia, de la suya. Lo dice una base donde existe. */
 async function tablaDe(db: PGlite, relacion: string): Promise<string | undefined> {
@@ -307,6 +319,11 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
         "nucleo.rol_de_puertas(p_esquema name)",
         // El tope de negocios por cuenta es solo de Talento (R29, RF-TAL-02).
         "identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)",
+        // Olvidar cierra siempre las sesiones de la app, que son solo de Talento (R16, RF-TAL-28).
+        "identidad.olvidar_cuenta(p_cuenta uuid)",
+        // Lo que se abre sin el código de la app es solo de Talento (R50, RF-TAL-06).
+        "identidad.partes_de_la_entrada(p_cuenta uuid, p_sesion uuid, p_sistema text)",
+        "identidad.mis_partes_sin_codigo()",
       ],
       "una función dice algo distinto en cada base. Si un plan pide que el ERP tenga su versión, súmela a esta lista en la misma solicitud; si no, el cambio va en una migración común",
     );
@@ -330,7 +347,8 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
 
   it("lo que queda tiene las mismas filas en las dos bases: las de fábrica, y nada más", () => {
     // El registro de tablas es la única que cambia: pierde las 42 filas de lo
-    // retirado y gana una por cada tabla propia del ERP. Las de la lista cerrada
+    // retirado, no tiene las de Talento que nacieron después y gana una por
+    // cada tabla propia del ERP. Las de la lista cerrada
     // de la deriva nunca estuvieron en el ERP. Las tablas propias del ERP no
     // tienen con qué compararse: solo existen ahí, y las de alguien nacen vacías.
     assert.deepStrictEqual(sobra.conFilas, []);

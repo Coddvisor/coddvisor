@@ -4,6 +4,7 @@
 // habla al negocio al final de la lista (EX-08, RF-TAL-19).
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
+import { yaCargo } from "./mientras-carga.ts";
 
 /** La tarjeta: lo que envuelve al título de la página. */
 const laTarjeta = (page: Page) => page.getByRole("heading", { level: 1 }).locator("xpath=..");
@@ -73,7 +74,7 @@ test("RF-TAL-19: la portada ya no le habla al negocio al final de la lista; lo d
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await yaCargo(page);
   await expect(
     page.getByRole("main").getByText(texto("talento.entrar.bajada_negocio")),
   ).toHaveCount(0);

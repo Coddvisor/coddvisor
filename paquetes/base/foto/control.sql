@@ -249,12 +249,47 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.entrada_por_dia FOR EACH ST
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre veces: UPDATE
 
--- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio) y lo que da un pedido de acceso entre sistemas. No son de ningún negocio y siempre con segundo paso. Se llama así para no confundirla con un integrante de un negocio.
+-- tabla control.entrada_sin_codigo (clase control; seguridad por fila: no): Qué partes del panel del equipo de Coddvisor se abren entrando con Google, sin el código de la app, por cuántas horas y desde cuándo hasta cuándo (RF-TAL-06). Una parte que no está aquí pide el código. Cada fila la pone y la cierra una migración que aprueba un administrador del repositorio; la aplicación no la lee ni la escribe. Talento no se abre al público con una fila sin cerrar (RF-TAL-33).
+create table control.entrada_sin_codigo (
+  sistema_codigo text not null,  -- El sistema del panel. Solo Talento.
+  parte text not null,  -- La parte del panel que se abre: cola, cifras o negocios. Las que dan accesos, dicen quién entra o muestran los datos de una persona no caben.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo rige, como instante.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
+  horas smallint not null,  -- Cuántas horas vale una entrada, desde que nació la sesión. Usarla no las alarga. De 1 a 24.
+  creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
+  creado_por uuid,  -- Vacío: la anota una migración, sin cuenta. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Vacío: la cambia una migración, sin cuenta. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla entrada_sin_codigo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla entrada_sin_codigo_horas_validas: CHECK (((horas >= 1) AND (horas <= 24)))
+-- regla entrada_sin_codigo_pkey: PRIMARY KEY (sistema_codigo, parte, vigente_desde)
+-- regla entrada_sin_codigo_sin_cruces: EXCLUDE USING gist (sistema_codigo WITH =, parte WITH =, tstzrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE ((estado = 'activo'::text))
+-- regla entrada_sin_codigo_sistema_fkey: FOREIGN KEY (sistema_codigo) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
+-- regla entrada_sin_codigo_solo_revisar: CHECK ((parte = ANY (ARRAY['cola'::text, 'cifras'::text, 'negocios'::text])))
+-- regla entrada_sin_codigo_solo_talento: CHECK ((sistema_codigo = 'talento'::text))
+-- regla entrada_sin_codigo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE UNIQUE INDEX entrada_sin_codigo_pkey ON control.entrada_sin_codigo USING btree (sistema_codigo, parte, vigente_desde);
+CREATE INDEX entrada_sin_codigo_sin_cruces ON control.entrada_sin_codigo USING gist (sistema_codigo, parte, tstzrange(vigente_desde, vigente_hasta, '[)'::text)) WHERE (estado = 'activo'::text);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.entrada_sin_codigo FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.entrada_sin_codigo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.entrada_sin_codigo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+-- permisos de coddvisor_puertas_identidad sobre estado: SELECT
+-- permisos de coddvisor_puertas_identidad sobre horas: SELECT
+-- permisos de coddvisor_puertas_identidad sobre parte: SELECT
+-- permisos de coddvisor_puertas_identidad sobre sistema_codigo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
+-- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
+
+-- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio) y lo que da un pedido de acceso entre sistemas. No son de ningún negocio. Entran con el código de su app; qué partes del panel se abren sin él lo dice identidad.partes_de_la_entrada. Se llama así para no confundirla con un integrante de un negocio.
 create table control.equipo_coddvisor (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
   rol_del_equipo text not null,  -- Qué hace en el equipo: un rol de control.rol_del_equipo (solo_cifras, revisor o administrador), que dice qué parte del panel ve.
-  requiere_segundo_paso boolean not null default true,  -- Siempre verdadero: nadie del equipo entra sin segundo paso.
+  requiere_segundo_paso boolean not null default true,  -- Siempre verdadero: a nadie del equipo se le quita el código entero. Las partes del panel que se abren solo con la entrada, y por cuánto, van aparte (identidad.partes_de_la_entrada).
   vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: sin fin.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
@@ -428,7 +463,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.membresia_de_cuenta FOR EAC
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
--- tabla control.mensaje_a_coddvisor (clase control; seguridad por fila: no): Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (RF-TAL-47). Lo lee solo el equipo que revisa la cola, por su puerta, que anota la lectura. El texto no cambia: solo se responde o se vacía, al olvidar a la persona o a su plazo. Ningún negocio sabe que alguien escribió.
+-- tabla control.mensaje_a_coddvisor (clase control; seguridad por fila: no): Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (RF-TAL-47). Lo lee solo el equipo con la parte «mensajes», por su puerta, que anota la lectura. El texto no cambia: solo se responde o se vacía, al olvidar a la persona o a su plazo. Ningún negocio sabe que alguien escribió.
 create table control.mensaje_a_coddvisor (
   id uuid not null,  -- UUIDv7.
   op_id uuid not null,  -- El número de la operación, que manda quien escribe: repetirlo con lo mismo no guarda otro; con otros datos, CV051. Es único por cuenta. Queda al vaciar, para que un reintento tardío no reviva el texto: es un número al azar, sin nombre.
@@ -590,10 +625,10 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.padron_carga FOR EACH STATE
 CREATE TRIGGER solo_cambia_estado BEFORE UPDATE ON control.padron_carga FOR EACH ROW EXECUTE FUNCTION nucleo.padron_carga_solo_cambia_estado();
 -- permisos de coddvisor_puertas_nucleo: INSERT, SELECT
 
--- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola o quienes. El código pregunta por la parte, nunca por el nombre del rol.
+-- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola, mensajes, quienes o accesos. El código pregunta por la parte, nunca por el nombre del rol.
 create table control.parte_del_rol_del_equipo (
   rol_codigo text not null,  -- El rol del equipo.
-  parte text not null,  -- La parte del panel: cifras, cola o quienes.
+  parte text not null,  -- La parte del panel: cifras, cola, mensajes (abrir y marcar lo que alguien le escribió a Coddvisor), quienes o accesos.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo el rol ve esta parte, como instante.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
@@ -760,7 +795,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.proveedor_cuenta FOR EACH S
 -- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad: SELECT, UPDATE
 
--- tabla control.reporte_contado_de_cuenta (clase control; seguridad por fila: no): Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia). Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.
+-- tabla control.reporte_contado_de_cuenta (clase control; seguridad por fila: no): Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia), y su op_id para no contarlo otra vez si se repite. Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.
 create table control.reporte_contado_de_cuenta (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid (estadísticas 0),  -- [personal] La cuenta que reportó. Vacía si se olvidó a la persona o si ya pasó el día que cuenta para su tope. El equipo nunca la ve.
@@ -770,7 +805,8 @@ create table control.reporte_contado_de_cuenta (
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió (solo al vaciar la cuenta). Lo pone la base.
   actualizado_por uuid,  -- Siempre vacío: se vacía como el sistema. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  op_id uuid  -- El número de la operación, que manda el cliente, para no contar otra vez el mismo pedido. No se vacía con la cuenta: repetido después de vaciarla (al olvidar a la persona, o a los dos días) es CV051 (RF-TAL-16). Vacío en lo anotado antes de 20270117140000.
 );
 -- regla reporte_contado_de_cuenta_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla reporte_contado_de_cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
@@ -778,6 +814,7 @@ create table control.reporte_contado_de_cuenta (
 CREATE INDEX reporte_contado_con_cuenta ON control.reporte_contado_de_cuenta USING btree (reportado_en) WHERE (cuenta_id IS NOT NULL);
 CREATE UNIQUE INDEX reporte_contado_de_cuenta_pkey ON control.reporte_contado_de_cuenta USING btree (id);
 CREATE INDEX reporte_contado_de_la_cuenta ON control.reporte_contado_de_cuenta USING btree (cuenta_id, reportado_en) WHERE (cuenta_id IS NOT NULL);
+CREATE UNIQUE INDEX reporte_contado_de_un_pedido ON control.reporte_contado_de_cuenta USING btree (op_id) WHERE (op_id IS NOT NULL);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.reporte_contado_de_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.reporte_contado_de_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.reporte_contado_de_cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -822,7 +859,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.reporte_de_aviso FOR EACH S
 CREATE TRIGGER solo_vacia_la_cuenta BEFORE UPDATE ON control.reporte_de_aviso FOR EACH ROW EXECUTE FUNCTION empleo.reporte_solo_vacia_la_cuenta();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
--- tabla control.reportes_del_dia (clase control; seguridad por fila: no): Los reportes de un aviso que llegaron pasado el tope del día (talento.reportes_por_aviso_al_dia, decisión D3): solo se cuentan por motivo, sin cuenta y sin fila propia, para que una avalancha no llene la base. Su motivo sigue subiendo la gravedad del caso. El equipo ve cuántos fueron. El op_id de lo que solo se cuenta no se guarda: repetirlo suma otra vez (desvío anotado en RF-TAL-17).
+-- tabla control.reportes_del_dia (clase control; seguridad por fila: no): Los reportes de un aviso que llegaron pasado el tope del día (talento.reportes_por_aviso_al_dia, decisión D3): solo se cuentan por motivo, sin cuenta y sin fila propia, para que una avalancha no llene la base. Su motivo sigue subiendo la gravedad del caso. El equipo ve cuántos fueron. Si vino sin cuenta, su op_id no se guarda y repetirlo suma otra vez; con cuenta, queda en control.reporte_contado_de_cuenta y no suma otro (RF-TAL-17).
 create table control.reportes_del_dia (
   revision_id uuid not null,  -- El caso al que se sumaron.
   fecha_local date not null,  -- El día, en la zona del local del aviso, en que llegaron. Antes de 20261228130000, el día UTC.
@@ -939,7 +976,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.secreto_del_portero FOR EACH 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.secreto_del_portero FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_nucleo: SELECT
 
--- tabla control.segundo_paso (clase control; seguridad por fila: no): La app de códigos de cada cuenta que la anotó: obligatoria para el equipo de Coddvisor, y para lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos.
+-- tabla control.segundo_paso (clase control; seguridad por fila: no): La app de códigos de cada cuenta que la anotó: la pide el panel del equipo de Coddvisor, salvo las partes que se abren solo con la entrada, y lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos.
 create table control.segundo_paso (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
@@ -1009,12 +1046,15 @@ create table control.sesion (
   actualizado_por uuid,  -- Quién la cambió por última vez, si actuó una cuenta abierta por el portero. Lo pone la base.
   version integer not null default 1,  -- Sube en cada cambio. La pone la base.
   sistema_codigo text not null default 'talento'::text,  -- El sistema de la sesión: talento (la de antes de esta columna y la que no lo dice) o sistema. Cada aplicación ve solo las suyas, y ninguna cambia de sistema ni de cuenta (CV143). Una del sistema nace solo para quien trabaja en un negocio que lo tiene (CV142).
-  ultimo_uso_en timestamp with time zone (estadísticas 0)  -- [personal] Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.
+  ultimo_uso_en timestamp with time zone (estadísticas 0),  -- [personal] Cuándo la persona la usó por última vez, según lo que hizo y no lo que la pantalla actualizó sola. En una del sistema, nace con la sesión y lo cambian solo las puertas de identidad; Better Auth no puede. Vacío en Talento.
+  medio text not null default 'web'::text  -- Por dónde entró: web (el navegador; la de antes de esta columna y la que no lo dice) o app (la app del teléfono). Se dice al crearla y no cambia (CV143). La de la app no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app, y cerrada no vuelve a abrirse: su estado es activo o eliminado, nunca inactivo.
 );
 -- regla sesion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sesion_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sesion_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla sesion_de_la_app_sin_inactivo: CHECK (((medio <> 'app'::text) OR (estado <> 'inactivo'::text)))
 -- regla sesion_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla sesion_medio_valido: CHECK ((medio = ANY (ARRAY['web'::text, 'app'::text])))
 -- regla sesion_negocio_activo_fkey: FOREIGN KEY (negocio_activo_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 -- regla sesion_pkey: PRIMARY KEY (id)
 -- regla sesion_sin_ip: CHECK ((direccion_ip IS NULL))
@@ -1043,6 +1083,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
 -- permisos de coddvisor_puertas_identidad sobre id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre medio: SELECT
 -- permisos de coddvisor_puertas_identidad sobre negocio_activo_id: SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema_codigo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre ultimo_uso_en: SELECT

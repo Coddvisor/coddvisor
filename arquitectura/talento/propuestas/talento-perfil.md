@@ -145,4 +145,5 @@ pide `04-experiencia.md`.
 - Preguntar a la autoridad de datos personales por la foto en bolsas de
   trabajo.
 - Definir el umbral de la cola de sugerencias con datos del piloto.
-- Decidir si el tope de oficios por persona es cinco.
+- Decidir si el tope de oficios por persona es cinco. (Decidido el 23-dic-2026,
+  R45: sí, como un dato con fecha.)

@@ -31,6 +31,7 @@ const BASE = {
   producto: "Talento",
   logo: gato,
   logotipo,
+  medidasDelLogotipo: { width: 445, height: 67 },
   lineaPrivada: "Servicio privado de Coddvisor. No es del Estado.",
   textoSaltar: "Ir al contenido",
   hrefInicio: "#inicio",
@@ -141,6 +142,17 @@ export const LaVisita: StoryObj<typeof Marco> = {
         { texto: "Para negocios", href: "#para-negocios", icono: <IconoTienda /> },
       ]}
       accion={{ texto: "Entrar", href: "#entrar", icono: <IconoEntrar /> }}
+    />
+  ),
+};
+
+/** Mientras no se sabe si la persona entró: solo lo que vale para todos, y la barra guarda los otros sitios. */
+export const MientrasNoSeSabeQuienMira: StoryObj<typeof Marco> = {
+  render: () => (
+    <ConNavegacion
+      pestanas={[{ texto: "Avisos", href: "#avisos", icono: <IconoBuscar />, marcada: true }]}
+      porLlegar={2}
+      pieEnCamino
     />
   ),
 };

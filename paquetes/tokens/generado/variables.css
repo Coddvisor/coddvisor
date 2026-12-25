@@ -15,6 +15,7 @@
   --brand-stripe-7: var(--palette-amber-toasted);
   --brand-stripe-line: var(--background);
   --breakpoint-desktop: 61.25rem;
+  --breakpoint-tabbar: 13.5rem;
   --breakpoint-tablet: 47.5rem;
   --breakpoint-wide: 75rem;
   --card: var(--palette-white);
@@ -221,6 +222,7 @@
   --size-radio: 1.125rem;
   --size-sidebar: 15.5rem;
   --size-sidebar-collapsed: 5rem;
+  --size-suggestions: 320px;
   --size-tabbar: 4rem;
   --size-table-first: 6.5rem;
   --size-table-header: 2.5rem;

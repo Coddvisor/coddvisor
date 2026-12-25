@@ -7,8 +7,9 @@
 // El menú (EX-26): el del lado donde está la persona, que le llega ya armado, con sus pestañas y la que va
 // marcada. En la computadora va en la cabecera; en el teléfono, en la barra de abajo, donde siempre hay
 // una pestaña marcada y solo una: la de la página o, si la página no tiene la suya, la última, que es la
-// cuenta (o la acción, para quien no entró). A la derecha de la cabecera, la acción, secundaria (EX-10),
-// y la cuenta, con sus iniciales, que abre su menú.
+// cuenta (o la acción, para quien no entró). Si con la letra grande sus nombres no caben («Mis
+// postulaciones»), la barra lo dice y la receta deja a la vista solo el de la marcada. A la derecha de la
+// cabecera, la acción, secundaria (EX-10), y la cuenta, con sus iniciales, que abre su menú.
 import { boton, marco, type PropsDePagina } from "@coddvisor/ui-recetas";
 import type { ReactElement, ReactNode } from "react";
 import { BotonEnlace } from "./Boton.tsx";
@@ -72,6 +73,8 @@ export interface PropsDelMarco {
   readonly logo?: string | undefined;
   /** El logotipo horizontal para fondo oscuro, que reemplaza al gato y al nombre desde la tableta. */
   readonly logotipo?: string | undefined;
+  /** Lo que mide el archivo del logotipo: con eso guarda su sitio mientras llega, y el menú no se corre. */
+  readonly medidasDelLogotipo?: { readonly width: number; readonly height: number } | undefined;
   readonly hrefInicio: string;
   readonly enlacesDelPie: readonly EnlaceDelPieDelMarco[];
   /** El nombre del menú para quien no lo ve: «Menú». */
@@ -80,6 +83,13 @@ export interface PropsDelMarco {
   readonly pestanas?: readonly PestanaDelMarco[] | undefined;
   readonly accion?: AccionDelMarco | undefined;
   readonly cuenta?: CuentaDelMarco | undefined;
+  /**
+   * Cuántos sitios guarda la barra de abajo, al final, para lo que todavía no se sabe (si la persona entró o
+   * no). Van vacíos y quien usa lector de pantalla no los oye: al llegar lo suyo, nada cambia de lugar.
+   */
+  readonly porLlegar?: number | undefined;
+  /** La página ya se ve y todavía le falta lo que empuja el pie: no se muestra hasta saber dónde va, y no salta. */
+  readonly pieEnCamino?: boolean | undefined;
   /**
    * El ancho de la página que lleva (Pagina). Con el común, la cabecera, la portada y el pie miden lo
    * mismo que ella; con cualquier otro, van a lo ancho.
@@ -90,6 +100,13 @@ export interface PropsDelMarco {
   readonly children: ReactNode;
 }
 
+/**
+ * Las letras que caben en la barra de abajo en el teléfono más angosto (320 px) con la letra al doble. De cada
+ * nombre cuenta su palabra más larga, que es lo menos que mide su pestaña: el resto baja a otra línea.
+ */
+const LETRAS_QUE_CABEN = 21;
+const palabraMasLarga = (nombre: string) => Math.max(...nombre.split(" ").map((p) => p.length));
+
 export function Marco({
   nombre,
   producto,
@@ -97,12 +114,15 @@ export function Marco({
   textoSaltar,
   logo,
   logotipo,
+  medidasDelLogotipo,
   hrefInicio,
   enlacesDelPie,
   nombreDelMenu,
   pestanas = [],
   accion,
   cuenta,
+  porLlegar = 0,
+  pieEnCamino = false,
   ancho,
   alNavegar,
   children,
@@ -110,10 +130,12 @@ export function Marco({
   const conLogotipo = Boolean(logotipo && producto);
   const accionEnLaBarra = Boolean(accion && !cuenta);
   const conBarra = pestanas.length > 0 || cuenta !== undefined || accion !== undefined;
-  const s = marco({ conLogotipo, conBarra, accionEnLaBarra });
+  const s = marco({ conLogotipo, conBarra, accionEnLaBarra, pieEnCamino });
   // Una sola marcada: la de la página; en el teléfono, si no hay, la última.
   const marcada = pestanas.findIndex((p) => p.marcada);
   const ultimaMarcada = marcada === -1;
+  const enLaBarra = [...pestanas.map((p) => p.texto), cuenta?.pestana ?? accion?.texto ?? ""];
+  const letras = enLaBarra.reduce((suma, n) => suma + palabraMasLarga(n), 0);
   return (
     <NavegacionDelCatalogo.Provider value={alNavegar}>
       <ProveedorDeMensajes>
@@ -127,7 +149,9 @@ export function Marco({
             </div>
             <div className={s.cabeceraDentro()}>
               <EnlaceDeLaPagina href={hrefInicio} aria-label={nombre} className={s.firma()}>
-                {conLogotipo ? <img src={logotipo} alt="" className={s.logotipo()} /> : null}
+                {conLogotipo ? (
+                  <img src={logotipo} {...medidasDelLogotipo} alt="" className={s.logotipo()} />
+                ) : null}
                 {logo ? <img src={logo} alt="" className={s.isotipo()} /> : null}
                 {conLogotipo ? <span aria-hidden="true" className={s.divisor()} /> : null}
                 <span className={s.nombre()}>{nombre}</span>
@@ -186,7 +210,12 @@ export function Marco({
             </div>
           </footer>
           {conBarra ? (
-            <nav aria-label={nombreDelMenu} data-barra-de-abajo="" className={s.barra()}>
+            <nav
+              aria-label={nombreDelMenu}
+              data-barra-de-abajo=""
+              data-nombres-largos={letras > LETRAS_QUE_CABEN ? "" : undefined}
+              className={s.barra()}
+            >
               {pestanas.map((p, i) => (
                 <EnlaceDeLaPagina
                   key={p.href}
@@ -221,6 +250,9 @@ export function Marco({
                   <span>{accion.texto}</span>
                 </EnlaceDeLaPagina>
               ) : null}
+              {Array.from({ length: porLlegar }, (_, i) => (
+                <span key={i} aria-hidden="true" className={s.porLlegar()} />
+              ))}
             </nav>
           ) : null}
         </div>

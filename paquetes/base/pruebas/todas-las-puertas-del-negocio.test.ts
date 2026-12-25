@@ -60,10 +60,13 @@ const PUERTAS: Record<string, Puerta> = {
         "select version as v from empleo.seguimiento_de_prueba where id = $1",
         [c.id],
       );
-      return codigo("select empleo.responder($1, $2, 'para_la_proxima', null, $3)", [
+      return codigo("select empleo.responder($1, $2, 'para_la_proxima', null, $3, $4, $5)", [
         op(),
         c.id,
         v.rows[0]?.v,
+        c.entrevista,
+        // Aceptada una vez: su versión es la segunda.
+        2,
       ]);
     },
     conBloqueo: NO_EXISTE,
@@ -101,6 +104,10 @@ const PUERTAS: Record<string, Puerta> = {
       ]),
     conBloqueo: "CV076",
   },
+  celular_de_postulacion: {
+    llamar: (c) => codigo("select empleo.celular_de_postulacion($1, $2)", [op(), c.id]),
+    conBloqueo: "CV079",
+  },
   contacto_de_postulacion: {
     llamar: (c) => codigo("select empleo.contacto_de_postulacion($1, $2)", [op(), c.id]),
     conBloqueo: "CV079",
@@ -109,6 +116,8 @@ const PUERTAS: Record<string, Puerta> = {
 
 /** Las que no le entregan nada de una postulación al negocio. */
 const DE_OTRO_LADO: Record<string, string> = {
+  aceptar_terminos_de_persona: "la persona, sobre lo suyo",
+  aceptar_terminos_del_negocio: "el negocio, sobre los términos: no entrega postulaciones",
   aceptar_entrevista: "la persona, sobre lo suyo",
   bloquear_negocio: "la persona, sobre lo suyo",
   cancelar_mi_entrevista: "la persona, sobre lo suyo",
@@ -139,8 +148,12 @@ const DE_OTRO_LADO: Record<string, string> = {
   vista_del_cierre:
     "el negocio, sobre su aviso: da un número que no cuenta lo bloqueado ni lo retirado (cerrar-un-aviso.test.ts)",
 };
-/** Recibe un aviso y entrega sus postulaciones: no rechaza, las quita de la lista. */
-const LISTA = "postulaciones_del_aviso";
+/** Reciben un aviso y entregan sus postulaciones: no rechazan, las quitan de la lista. Con su llamada. */
+const LISTAS: Readonly<Record<string, string>> = {
+  postulaciones_del_aviso: "select id from empleo.postulaciones_del_aviso($1, null, 50)",
+  // Cada etapa con sus primeras y cuántas son (R41, RF-TAL-49).
+  postulantes_por_etapa: "select id from empleo.postulantes_por_etapa($1, 50)",
+};
 /** Recibe avisos y cuenta sus postulaciones: no rechaza, deja de contarlas (R30, RF-TAL-39). */
 const CUENTA = "lo_que_espera_al_negocio";
 
@@ -159,7 +172,7 @@ const porRevisar = async () =>
 
 const sinRevisar = async () =>
   (await porRevisar()).filter(
-    (n) => !(n in PUERTAS) && !(n in DE_OTRO_LADO) && n !== LISTA && n !== CUENTA,
+    (n) => !(n in PUERTAS) && !(n in DE_OTRO_LADO) && !(n in LISTAS) && n !== CUENTA,
   );
 
 /** Una postulación en Me interesa, con su entrevista aceptada si la puerta la necesita. */
@@ -171,14 +184,9 @@ async function caso(p?: Puerta): Promise<CasoConEntrevista> {
   return { ...c, entrevista };
 }
 const llama = (p: Puerta, c: CasoConEntrevista) => enNegocio(db, c.g, () => p.llamar(c));
-const lista = (c: Caso) =>
+const lista = (llamada: string, c: Caso) =>
   enNegocio(db, c.g, async () =>
-    (
-      await db.query<{ id: string }>(
-        "select id from empleo.postulaciones_del_aviso($1, null, 50)",
-        [c.aviso],
-      )
-    ).rows.map((f) => f.id),
+    (await db.query<{ id: string }>(llamada, [c.aviso])).rows.map((f) => f.id),
   );
 
 beforeAll(async () => {
@@ -198,9 +206,12 @@ describe("RF-TAL-13 y RF-TAL-17: toda puerta del negocio frena con un retiro y c
     const enLaBase = await porRevisar();
     assert.deepEqual(await sinRevisar(), []);
     assert.deepEqual(
-      [...Object.keys(PUERTAS), ...Object.keys(DE_OTRO_LADO), LISTA, CUENTA].filter(
-        (n) => !enLaBase.includes(n),
-      ),
+      [
+        ...Object.keys(PUERTAS),
+        ...Object.keys(DE_OTRO_LADO),
+        ...Object.keys(LISTAS),
+        CUENTA,
+      ].filter((n) => !enLaBase.includes(n)),
       [],
     );
   });
@@ -265,16 +276,17 @@ describe("RF-TAL-13 y RF-TAL-17: toda puerta del negocio frena con un retiro y c
     });
   }
 
-  it("RF-TAL-13 y RF-TAL-17: la lista del aviso quita la postulación con el retiro y con el bloqueo", async () => {
-    const libre = await caso();
-    assert.deepEqual(await lista(libre), [libre.id], "control");
-    const retirado = await caso();
-    await retirarAviso(db, t, retirado.aviso);
-    assert.deepEqual(await lista(retirado), []);
-    const bloqueado = await caso();
-    await bloquear(db, bloqueado.cuenta, bloqueado.id);
-    assert.deepEqual(await lista(bloqueado), []);
-  });
+  for (const [nombre, llamada] of Object.entries(LISTAS))
+    it(`RF-TAL-13 y RF-TAL-17: ${nombre} quita la postulación con el retiro y con el bloqueo`, async () => {
+      const libre = await caso();
+      assert.deepEqual(await lista(llamada, libre), [libre.id], "control");
+      const retirado = await caso();
+      await retirarAviso(db, t, retirado.aviso);
+      assert.deepEqual(await lista(llamada, retirado), []);
+      const bloqueado = await caso();
+      await bloquear(db, bloqueado.cuenta, bloqueado.id);
+      assert.deepEqual(await lista(llamada, bloqueado), []);
+    });
 
   it("RF-TAL-39, RF-TAL-13 y RF-TAL-17: la cuenta del aviso deja de contar la conversación con el retiro y con el bloqueo", async () => {
     const cuenta = (c: Caso) =>

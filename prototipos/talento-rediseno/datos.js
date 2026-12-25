@@ -168,10 +168,12 @@ window.D = {
       beneficios: ['Desayuno en el turno', 'Uniforme sin costo', 'Pago quincenal'],
       turno: 'Turno de madrugada', area: 'Panadería', tipo: 'oficio', jornada: 'Tiempo completo',
       pago: { min: 1250, max: 1450, por: 'mes' }, horario: 'De 4:00 a 12:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      // Dos formas de pago: Quienes postulan dice a cuál postuló cada persona. La primera es `pago`.
+      opciones: [{ min: 1250, max: 1450, por: 'mes', horasSemana: 48, dias: 6, personas: 1 }, { min: 80, por: 'dia', horasSemana: 24, dias: 3, personas: 1 }],
       personas: 2, hace: 4, vence: 26, horasSemana: 48, dias: 6,
       oficio: 'panaderia', requisitos: [{ r: 'carne_de_sanidad', g: 'indispensable' }, { r: 'fines_de_semana', g: 'indispensable' }, { r: 'atender_clientes', g: 'suma' }, { r: 'masas_y_horno', g: 'ensena' }, { r: 'higiene_al_preparar', g: 'ensena' }],
       preguntas: ['¿Puede llegar a las 4:00 de lunes a sábado?', '¿Ha trabajado antes con hornos o masas?'],
-      escalera: { a: 'Maestro panadero', sueldo: 2100, casos: 2, meses: 14 }, cifras: { vistas: 212, postulan: 7 } },
+      escalera: { a: 'Maestro panadero', sueldo: 2100, casos: 2, meses: 14 }, cifras: { vistas: 212, postulan: 8 } },
     { id: 'a2', sede: 's2', negocio: 'trigo', puesto: 'Atención en tienda',
       resumen: 'Para atender el mostrador los sábados y domingos, cuando más clientas llegan.',
       funciones: ['Atender a las clientas en el mostrador', 'Cobrar en efectivo, con Yape o con Plin', 'Reponer el pan y los pasteles en las vitrinas'],
@@ -220,6 +222,8 @@ window.D = {
       beneficios: ['Cena en el turno'],
       turno: 'Para la cena', area: 'Cocina', tipo: 'oficio', jornada: 'Tiempo completo',
       pago: { min: 1300, por: 'mes' }, horario: 'De 15:00 a 23:00, de martes a domingo', modalidad: 'Presencial', sinExperiencia: false,
+      // opciones: un aviso puede ofrecer más de una forma de pago y quien postula elige. La primera es `pago`.
+      opciones: [{ min: 1300, por: 'mes', horasSemana: 48, dias: 6, personas: 1 }, { min: 80, por: 'dia', horasSemana: 24, dias: 3, personas: 2 }, { min: 1500, por: 'mes', horasSemana: 48, dias: 6, personas: 1 }],
       personas: 1, hace: 5, vence: 25, horasSemana: 48, dias: 6, oficio: 'cocina', requisitos: [{ r: 'carne_de_sanidad', g: 'indispensable' }, { r: 'usar_freidora_o_plancha', g: 'suma' }, { r: 'higiene_al_preparar', g: 'ensena' }, { r: 'recetas_de_la_casa', g: 'ensena' }], preguntas: [], cifras: { vistas: 45, postulan: 2 } },
     { id: 'a9', sede: 's7', negocio: 'norte', puesto: 'Mozo o moza',
       resumen: 'Para atender las mesas en el almuerzo, de martes a domingo.',
@@ -334,7 +338,7 @@ window.D = {
     nuevas: [
       { t: 'Panadería Trigo Dorado le escribió', d: '¿Podría venir a conocernos el jueves?', h: 'Hoy, 9:12', ir: 'postulacion-p1' },
       { t: 'Un aviso nuevo para usted', d: 'Caja en minimarket, medio tiempo, en Santiago de Surco.', h: 'Ayer', ir: 'aviso-a5' },
-      { t: 'Ferretería El Tornillo Feliz vio su postulación', d: 'Le responden a más tardar el 12/12/2026.', h: '05/12/2026', ir: 'postulacion-p2' },
+      { t: 'Un negocio vio su postulación', d: 'Ayudante de ferretería. Le responden a más tardar el 12/12/2026.', h: '05/12/2026', ir: 'postulacion-p2' },
     ],
   },
   // Las novedades de Rosa, del lado del negocio.
@@ -345,7 +349,8 @@ window.D = {
       { t: 'Valore a Bruno León', d: 'Dejó de trabajar con usted el 03/12/2026. Se publica cuando las dos partes valoren.', ir: 'mi-gente' },
     ],
     nuevas: [
-      { t: 'Jorge Rojas postuló a Ayudante de panadería', d: 'Entre a ver su experiencia y sus respuestas.', h: 'Ayer', ir: 'postulantes-a1' },
+      // No dice quién: el nombre se ve al abrir la postulación, y abrirla cuenta para el tope del día (RF-TAL-10).
+      { t: 'Una persona postuló a Ayudante de panadería', d: 'Abra su postulación para conocerla.', h: 'Ayer', ir: 'postulantes-a1' },
       { t: 'Atención en tienda vence en 3 días', d: 'Renuévelo si sigue buscando o ciérrelo si ya encontró a alguien.', h: 'Hoy', ir: 'mis-avisos' },
     ],
   },
@@ -366,27 +371,40 @@ window.D = {
 
   // Los postulantes del aviso a1, como los ve Rosa. etapa: nuevo, interesa, entrevista, contratado, reserva, no.
   postulantes: [
+    // opcion: a cuál de las opciones de pago del aviso postuló (su lugar, desde 0).
     // realizadas: las entrevistas que ya tuvo con este negocio; con una, la siguiente puede ser en el local.
-    { id: 'q1', aviso: 'a1', realizadas: 1, nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', km: 1.2, exp: 'Almacén, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'interesa', hace: 3,
+    { id: 'q1', aviso: 'a1', opcion: 0, hora: '15:40', realizadas: 1, nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', km: 1.2, exp: 'Almacén, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'interesa', hace: 3, abierta: 2,
       tiene: ['Carné de sanidad vigente'], foco: 'Al postular tenía 7 abiertas: 3 de panadería.', cv: true,
       respuestas: ['Sí, vivo a 15 minutos caminando.', 'No con hornos, pero sí con masas en casa.'] },
-    { id: 'q2', aviso: 'a1', nombre: 'Jorge Rojas', inicial: 'JR', distrito: 'San Martín de Porres', km: 3.4, exp: 'Panadería, menos de 1 año', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 1,
+    { id: 'q2', aviso: 'a1', opcion: 1, hora: '11:05', nombre: 'Jorge Rojas', inicial: 'JR', distrito: 'San Martín de Porres', km: 3.4, exp: 'Panadería, menos de 1 año', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 1,
       tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 2 abiertas: las dos de panadería.', cv: true,
       respuestas: ['Sí, tengo movilidad propia.', 'Sí, seis meses en una panadería de mi barrio.'] },
-    { id: 'q3', aviso: 'a1', nombre: 'Lucía Paredes', inicial: 'LP', distrito: 'Los Olivos', km: 0.8, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 2,
+    { id: 'q3', aviso: 'a1', opcion: 1, hora: '08:12', nombre: 'Lucía Paredes', inicial: 'LP', distrito: 'Los Olivos', km: 0.8, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 2,
       tiene: ['Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 1 abierta: esta.', cv: false,
       respuestas: ['Sí.', 'No, pero quiero aprender el oficio.'] },
-    { id: 'q4', aviso: 'a1', nombre: 'Marco Huamán', inicial: 'MH', distrito: 'Comas', km: 4.1, exp: 'Cocina, de 1 a 3 años', estudios: 'Técnica completa', etapa: 'nuevo', hace: 2,
+    { id: 'q4', aviso: 'a1', opcion: 0, hora: '18:48', nombre: 'Marco Huamán', inicial: 'MH', distrito: 'Comas', km: 4.1, exp: 'Cocina, de 1 a 3 años', estudios: 'Técnica completa', etapa: 'nuevo', hace: 2,
       tiene: ['Carné de sanidad vigente'], foco: 'Al postular tenía 9 abiertas: 2 de panadería.', cv: true,
       respuestas: ['Sí, pero los sábados llego 4:15.', 'Sí, en cocina de restaurante.'] },
-    { id: 'q5', aviso: 'a1', nombre: 'Ana Torres', inicial: 'AT', distrito: 'Independencia', km: 5.0, exp: 'Panadería, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'entrevista', hace: 6,
+    { id: 'q5', aviso: 'a1', opcion: 0, hora: '10:20', nombre: 'Ana Torres', inicial: 'AT', distrito: 'Independencia', km: 5.0, exp: 'Panadería, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'entrevista', hace: 6, abierta: 5,
       tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 3 abiertas: las tres de panadería.', cv: true, cita: { dias: 3, hora: '10:00' },
       respuestas: ['Sí.', 'Sí, dos años en una panadería de Independencia.'] },
-    { id: 'q6', aviso: 'a1', nombre: 'Sara Quispe', inicial: 'SQ', distrito: 'Comas', km: 3.0, exp: 'Panadería, más de 3 años', estudios: 'Secundaria completa', etapa: 'contratado', hace: 15,
+    { id: 'q6', aviso: 'a1', opcion: 0, hora: '09:30', nombre: 'Sara Quispe', inicial: 'SQ', distrito: 'Comas', km: 3.0, exp: 'Panadería, más de 3 años', estudios: 'Secundaria completa', etapa: 'contratado', hace: 15, abierta: 14,
       tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: '', cv: true, primerDia: { dias: 7, hora: '4:00' },
       respuestas: ['Sí.', 'Sí, más de tres años.'] },
-    { id: 'q7', aviso: 'a1', nombre: 'Milagros Chávez', inicial: 'MC', distrito: 'Ate', km: 18, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'no', hace: 8,
+    { id: 'q7', aviso: 'a1', opcion: 1, hora: '16:05', nombre: 'Milagros Chávez', inicial: 'MC', distrito: 'Ate', km: 18, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'no', hace: 8, abierta: 7,
       tiene: [], foco: '', cv: false, motivo: 'El horario del puesto no coincide con el que marcó', respuestas: ['No, vivo lejos.', 'No.'] },
+  ],
+  // La postulación de quien mira, de antes de sumarse al negocio: está en la lista, pero no la abre ni la responde
+  // (RF-TAL-10). Aquí es de Rosa para que se vea; en el sistema la ve quien postuló y después entró al equipo.
+  postulacionPropia: { aviso: 'a1', opcion: 0, hora: '18:20', hace: 4 },
+  // Por qué se reporta un aviso: la lista cerrada de RF-TAL-17, con las palabras de producción (talento.reportes.motivos.*).
+  motivosDeReporte: [
+    { clave: 'cobra_a_quien_postula', texto: 'Cobra o pide dinero a quien postula' },
+    { clave: 'discrimina', texto: 'Discrimina por edad, sexo, origen, apariencia u otra razón' },
+    { clave: 'no_es_un_trabajo', texto: 'No es un trabajo con sueldo' },
+    { clave: 'sueldo_o_datos_distintos', texto: 'El sueldo o los datos no son los que dice el aviso' },
+    { clave: 'pide_datos_sensibles', texto: 'Pide datos que no debería pedir, como claves, fotos o documentos' },
+    { clave: 'posible_trata', texto: 'Puede ser trata o explotación de personas' },
   ],
   motivos: [
     { clave: 'requisito', texto: 'Un requisito publicado en el aviso', persona: 'Pedían {requisito}. Cuando lo tenga, márquelo y podrá volver a postular aquí.' },
@@ -403,13 +421,19 @@ window.D = {
   etiquetasSugeridas: ['Vive cerca', 'Puede empezar ya', 'Volver a llamar', 'Buen trato'],
 
   negocioSesion: 'trigo',
-  // R29: cómo es un RUC. En producción es del paquete del país (paquetes/paises/pe/ruc.ts). noFigura: uno bien escrito que no está
+  // R29: cómo es un RUC. En producción es del paquete del país (paquetes/paises/pe/ruc.ts). deEmpresa: el único comienzo que es de
+  // una empresa; los demás llevan el nombre de una persona, y no se publica. noFigura: uno bien escrito que no está
   // en la lista de la SUNAT, para ver qué pasa al publicar con él.
-  ruc: { largo: 11, prefijos: ['10', '15', '16', '17', '20'], pesos: [5, 4, 3, 2, 7, 6, 5, 4, 3, 2], noFigura: '20000000192' },
+  ruc: { largo: 11, prefijos: ['10', '15', '16', '17', '20'], deEmpresa: '20', pesos: [5, 4, 3, 2, 7, 6, 5, 4, 3, 2], noFigura: '20000000192' },
   negociosPorCuenta: { tope: 3, abiertos: 1 }, // cuántos puede registrar una cuenta (en producción, una regla con fecha) y cuántos lleva Rosa
   // RF-TAL-40: cuántos avisos trae Mis avisos por página antes de «Ver más avisos». En producción es el tamaño de página de
   // las demás listas (20); aquí es 3 para que se vea «Ver más» con los 5 avisos de la panadería.
   paginaDeAvisos: 3,
+  // La lista pública y Quienes postulan, con la misma idea: chicas, para que «Ver más» se vea con estos ejemplos.
+  paginaDeTrabajos: 6,
+  paginaDePostulaciones: 6,
+  // Cuántas opciones de pago dice la tarjeta de un trabajo. Las demás se cuentan y se ven al abrir el aviso.
+  opcionesALaVista: 3,
   miGente: [
     { nombre: 'Diego Ramos', inicial: 'DR', grupo: 'gente', d: 'Trabajó en la campaña de Navidad 2025. Confirmó: atención en mostrador.', acepto: 'Hasta junio de 2027' },
     { nombre: 'Sara Quispe', inicial: 'SQ', grupo: 'gente', d: 'Empieza el 14/12/2026 como ayudante de panadería.', acepto: 'Hasta diciembre de 2027' },
@@ -482,13 +506,17 @@ window.D = {
       { id: 'diego', nombre: 'Diego Salas', rol: 'revisor', ultima: 1 },
       { id: 'marta', nombre: 'Marta Ríos', rol: 'lector', ultima: 3 },
     ],
-    // Qué ve cada rol. Todos entran con Google y el código de su app de códigos.
+    // Qué ve cada rol. Todos entran con Google (R50, 23-dic-2026): con eso se revisa. Administrar pide además el código.
     roles: {
       lector: { nombre: 'Solo cifras', ve: ['cifras'], texto: 'Ve las cifras y el tráfico, sin nombres de personas ni de negocios.' },
       revisor: { nombre: 'Revisor', ve: ['cifras', 'verificacion', 'cola'], texto: 'Además, revisa los negocios, las Fichas RUC y la cola.' },
       administrador: { nombre: 'Administrador', ve: ['cifras', 'verificacion', 'cola', 'quienes'], texto: 'Además, ve quién entra al panel y lo que leyó cada uno.' },
     },
     segundoPaso: { digitos: 6, horas: 12 },
+    // Lo que se abre entrando con Google, y por cuántas horas (R50). Lo que no está aquí pide el código. Es hasta
+    // antes de abrir Talento al público: con la lista vacía, todo vuelve a pedirlo.
+    cuentaDeAfuera: 'lucia.ejemplo@gmail.com',
+    sinCodigo: { partes: ['cifras', 'verificacion', 'cola'], horas: 12 },
     registroAnios: 2, // cuánto guarda lo anotado el nombre de quien leyó o decidió (aclarado el 10-dic-2026)
     // El mismo dato del prototipo. Desde el 11-dic-2026 la Ficha es opcional (RNF-SEG-07): sin plazo ni avisos
     // pausados. Con «obligatoria: true» vuelven los 30 días desde que verificó, urgente en la última semana.

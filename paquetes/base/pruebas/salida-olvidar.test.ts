@@ -40,6 +40,7 @@ import {
   responder,
   sembrarTalento,
 } from "./talento.ts";
+import { paisNuevo, sembrarVersion } from "./terminos-apoyo.ts";
 
 let db: PGlite;
 let t: Equipo;
@@ -70,6 +71,13 @@ async function recorridoCompleto(): Promise<Recorrido> {
   await db.query(
     "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, agente) values (gen_random_uuid(), $1, $2, now() + interval '1 hour', $3)",
     [p.cuenta, sha256(crypto.randomUUID()), agente],
+  );
+
+  // Acepta los términos de Talento (R21, RF-TAL-34).
+  const pais = paisNuevo();
+  await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-1 day" });
+  await enPersona(db, p.cuenta, () =>
+    db.query("select empleo.aceptar_terminos_de_persona(gen_random_uuid(), $1, 1)", [pais]),
   );
 
   // Un negocio la lee, la entrevista, conversan, ve su celular; ella silencia,

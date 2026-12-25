@@ -1,5 +1,5 @@
 // El negocio ve la copia, nunca el perfil (RF-TAL-10). La lista de un aviso no
-// trae datos personales ni gasta lecturas; abrir una postulación pasa por una
+// gasta lecturas ni trae de la persona más que el nombre de lo ya abierto; abrir una postulación pasa por una
 // sola puerta, que revisa el permiso, traba y cuenta las lecturas del día,
 // anota la vista y recién entrega.
 import type { PGlite } from "@electric-sql/pglite";
@@ -88,6 +88,9 @@ describe("RF-TAL-10: el negocio ve la copia, nunca el perfil", () => {
       assert.notProperty(f, "copia");
       assert.notProperty(f, "cuenta_id");
       assert.notProperty(f, "celular_enviado");
+      // Nadie las abrió: tampoco el nombre, que la lista dice solo de lo ya abierto (R41).
+      assert.isNull(f.nombre);
+      assert.notInclude(JSON.stringify(f), PERFIL_COMPLETO.nombre as string);
     }
     assert.deepStrictEqual(await vistas(g), { total: 0, gastan: 0 });
   });

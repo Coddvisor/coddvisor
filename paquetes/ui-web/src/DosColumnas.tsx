@@ -20,6 +20,8 @@ export interface PropsDeDosColumnas {
   readonly arriba?: ReactNode;
   /** En el teléfono el lado no se ve: la pantalla lo pone donde toca, con `EnElTelefono`. */
   readonly ladoSoloEnComputadora?: boolean;
+  /** Lo que separa a los bloques en el teléfono: «grande» en un formulario, como un campo de otro. */
+  readonly espacio?: "medio" | "grande";
 }
 
 /**
@@ -36,8 +38,9 @@ export function DosColumnas({
   nombreDelLado,
   arriba,
   ladoSoloEnComputadora = false,
+  espacio,
 }: PropsDeDosColumnas) {
-  const s = dosColumnas({ conArriba: arriba != null, ladoSoloEnComputadora });
+  const s = dosColumnas({ conArriba: arriba != null, ladoSoloEnComputadora, espacio });
   return (
     <div className={s.raiz()}>
       {arriba != null ? <div className={s.arriba()}>{arriba}</div> : null}

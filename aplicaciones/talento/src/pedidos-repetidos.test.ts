@@ -80,6 +80,9 @@ describe("RF-TAL-07: el inicio no pregunta dos veces quién mira", () => {
       history: createMemoryHistory({ initialEntries: ["/"] }),
     });
     await router.load();
+    // La portada no espera la cuenta: el menú sale cuando llega.
+    const { loQueFalta } = await import("./en-camino.ts");
+    await loQueFalta(router.state.matches[0]?.loaderData);
     const html = renderToString(createElement(RouterProvider, { router }));
     expect(s.veces("/api/cuenta")).toBe(1);
     expect(html).toContain(texto("talento.menu.su_cuenta"));

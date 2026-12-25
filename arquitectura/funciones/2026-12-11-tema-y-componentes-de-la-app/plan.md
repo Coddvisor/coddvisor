@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-15
-Aprobó: FA, 2026-12-20
+Aprobó: DR, 2026-12-23
 
 El plan de `especificacion.md`. Sale de la revisión del subagente `arquitecto`
 sobre el código de `main` del 15-dic-2026. Lo marcado «por confirmar» es
@@ -31,7 +31,7 @@ El código va en **cuatro solicitudes**, en este orden (decisión 1):
 |---|---|---|---|
 | Plan | `especificacion.md` | Suma el título y el párrafo a los componentes (decisión 11), con su aclaración; se vuelve a aprobar | EX-17 |
 | S0 | `bench/formularios/` (nuevo) | La prueba T4: React Hook Form frente a TanStack Form, en Vite y en Expo 58 con el emulador. Mide el registro por tipo de campo con Zod, las claves de error del catálogo, cuántas veces se vuelve a dibujar por tecla, el peso en Hermes, los tipos con TypeScript 7 y la demora al escribir en un `TextInput` controlado | EX-17 |
-| S0 | `bench/catalogo-movil/` (nuevo) | La prueba T9: Storybook 10.6.9 con `@storybook/react-native-web-vite`, `uniwind/vite` y el tema del teléfono salido de los tokens de verdad. Mide claro y oscuro, el cambio de esquinas con la app abierta, axe, una captura a 375, el tiempo de construir, si Uniwind entiende las variables encadenadas y si jest-expo resuelve `className` | EX-17, EX-18 |
+| S0 | `bench/catalogo-movil/` (nuevo) | La prueba T9: el Storybook del catálogo (`pnpm-workspace.yaml`) con `@storybook/react-native-web-vite`, `uniwind/vite` y el tema del teléfono salido de los tokens de verdad. Mide claro y oscuro, el cambio de esquinas con la app abierta, axe, una captura a 375, el tiempo de construir, si Uniwind entiende las variables encadenadas y si jest-expo resuelve `className` | EX-17, EX-18 |
 | S0 | `arquitectura/consultas/stack.json`, `arquitectura/research_notes/investigacion-del-stack-indice.md` (sección 8) y la skill `pantalla` si gana TanStack Form | El resultado de T4 y T9; D4 dice si el catálogo del navegador entra | EX-17 |
 | S1 | `paquetes/nucleo` | `repartirParaMostrar`: las filas de una tabla, redondeadas para mostrarse de modo que sumen el total que se ve (decisión 6). Lo guardado no cambia | EX-29, PL-04 |
 | S1 | `paquetes/tokens` (`generar.ts`, `fuente/`, `generado/`) | `generado/tema.movil.css` en el formato de Uniwind, uno por producto (`tema.movil.talento.css`), con el mismo vocabulario de clases que la web; `generado/radios.movil.ts`, cada escala de esquinas en píxeles; y en cada letra, sus archivos por peso (decisiones 2 y 8) | EX-17, EX-18 |
@@ -109,8 +109,8 @@ en `ui-web`.
   - **en el navegador, si pasa T9:** Storybook para React Native Web, con axe y
     una captura a 375, como `ui-web`.
 - Se descartó: solo el navegador, que no es el teléfono (ni Hermes ni la letra
-  del sistema); y Storybook dentro del aparato, que pide otra versión de
-  Storybook, otro arranque de la app y no corre en GitHub.
+  del sistema); y Storybook dentro del aparato, que pide otro arranque de la
+  app y no corre en GitHub.
 - Se rompe si: T9 falla. Queda solo el visor del teléfono, como dice D4 («si la
   T9 falla, al principio solo para la web»).
 
@@ -227,9 +227,15 @@ en `ui-web`.
 - Se descartó: sumar las cinco piezas de R16 aquí, que vuelve a aprobar una
   especificación diez piezas más grande y mete la entrada de Talento (el logo
   de Google, la noche con el gato) en los cimientos del ERP.
-- Se rompe si: R16 empieza antes de que S3 esté en `main`. Su plan ya lo
-  impide: espera a esta función. Además, R16 está en pausa desde el
-  15-dic-2026, y al retomarse revisa que estos cimientos sigan como los espera.
+- Se rompe si: la tarea T27 de R16, que trae esas cinco piezas, empieza antes
+  de que S3 esté en `main`. Su plan lo impide: T27 y sus pantallas esperan a
+  los componentes del teléfono, que trae S3. (Cambio del 23-dic-2026: decía
+  que toda R16 esperaba y que estaba en pausa. Con el cambio de ese día, R16
+  se retoma y lo suyo que no dibuja nada en el teléfono se adelanta:
+  `../../talento/rondas/r16-entrar-en-la-app/plan.md`, «Antes de esta
+  ronda». Ese mismo cambio le suma a R16 otra tarea sobre `ui-movil`, su T34:
+  el campo del código, el separador y la espera del `Boton` de este plan, para
+  entrar con el correo y un código.)
 
 **12. «Reducir movimiento» en el teléfono.**
 - Se decidió: la capa del toque tiene la variante `movimiento` (`normal` o
@@ -308,10 +314,11 @@ Una prueba que vive en `aplicaciones/talento/` nombra un RF-TAL, como pide
 - **Las versiones.** Uniwind pide React Native 0.81 o más nuevo y React 19:
   con React Native 0.88.2 y React 19.3.1 lo confirma T9. Uniwind lleva por
   dentro Tailwind 4.3.3 y la web, la 4.3.5: la prueba 8 deja en la parte común
-  solo lo que entienden los dos. react-native-web 0.22 no sirve a Storybook
-  10.6.9. Hay una solicitud de Dependabot abierta que sube Storybook a 11: si
-  se une antes de S3, el visor del navegador sube con ella. Todo con la espera
-  de 7 días.
+  solo lo que entienden los dos. react-native-web 0.22 no le sirve a
+  `@storybook/react-native-web-vite`: se usa la 0.21, que es la que pide el SDK
+  58. Al planear, el catálogo de versiones tenía Storybook 10.6.9; subió a la
+  11 el 16-dic-2026, y T9 prueba con la que tenga `pnpm-workspace.yaml`. Todo
+  con la espera de 7 días.
 - **La S3 de «La app arranca» no está unida.** S1 y S2 avanzan solas; S3 la
   espera (decisión 1).
 - **Talento cambia de aspecto.** Lo cuidan las pruebas 6, 7 y 18, y S1 pasa por
@@ -349,7 +356,8 @@ Una prueba que vive en `aplicaciones/talento/` nombra un RF-TAL, como pide
 - Cómo se ve Talento, su `Marco` y sus pruebas.
 - Que la web siga al equipo cuando no lleva `data-tema`. `Tema` de `ui-web`
   abre en claro, pero ninguna pantalla de hoy lo usa todavía.
-- Las piezas de la entrada de Talento en el teléfono (R16, T27).
+- Las piezas de la entrada de Talento en el teléfono (R16, T27 y, desde el
+  23-dic-2026, T34).
 - La tarjeta con una cifra y las píldoras, el color del negocio, la pantalla de
   Ajustes, el buscador y «Crear» del Marco, las vistas guardadas de la tabla
   (TanStack Table llega con la primera pantalla) y la medición de T6.

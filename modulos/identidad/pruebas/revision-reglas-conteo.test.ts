@@ -48,7 +48,7 @@ const deHoy = async () =>
 describe("RF-NEG-01: cuántos entran", () => {
   test("RF-NEG-01: una vuelta de Google sin sesión no suma «entró»", async () => {
     // Better Auth responde a un POST a la vuelta con un 302 a la misma vuelta
-    // por GET: no es un error, y contar() lo toma como «entró».
+    // por GET: no es un error, y antes se contaba como «entró».
     const r = await sistema.handler(
       new Request(`${ORIGEN_DEL_SISTEMA}/api/auth/callback/google`, { method: "POST" }),
     );

@@ -12,7 +12,7 @@ import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/prueb
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Navegador } from "./apoyo.ts";
-import { entornoDePrueba } from "./apoyo.ts";
+import { ENVEJECER_SESIONES, entornoDePrueba } from "./apoyo.ts";
 import { aceptada, cancelarDelNegocio, postulacionCon, seguimiento } from "./entrevistas-apoyo.ts";
 import {
   avisoVisible,
@@ -107,25 +107,90 @@ describe("RF-TAL-25: cada ruta según el rol, y 404 a lo que no ve", () => {
     });
   });
 
+  it("RF-TAL-47, RF-TAL-25: un mensaje a Coddvisor lo abre y lo marca quien revisa o administra, y a nadie más le dice que existe", async () => {
+    const { n: quien, cuenta } = await entrar(e);
+    const enviado = await quien.pedir("/api/talento/mensajes", {
+      method: "POST",
+      body: JSON.stringify({
+        opId: crypto.randomUUID(),
+        pais: "PE",
+        asunto: "una_consulta",
+        texto: "¿Cómo cambio mi correo?",
+      }),
+    });
+    expect(enviado.status).toBe(201);
+    const [f] = await e.dueno<{ id: string }>(
+      "select id from control.mensaje_a_coddvisor where cuenta_id = $1",
+      [cuenta],
+    );
+    const ruta = `${PANEL}/mensajes/${f?.id}`;
+    const marcar = { method: "POST" };
+    for (const n of [quien, await delEquipo("solo_cifras")]) {
+      expect((await n.pedir(ruta)).status).toBe(404);
+      expect((await n.pedir(`${ruta}/respondido`, marcar)).status).toBe(404);
+    }
+    // Recién entrada con Google y sin el código: ve que llegó, y no lo abre ni lo marca (R50).
+    const sinCodigo = await entrar(e);
+    await e.dueno(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'administrador', now() - interval '1 minute', 'talento', 'piso')",
+      [sinCodigo.cuenta],
+    );
+    const avisada = (await (await sinCodigo.n.pedir(PARTES.cola)).json()) as {
+      mensajes: { id: string }[];
+    };
+    expect(avisada.mensajes.map((m) => m.id)).toContain(f?.id);
+    expect((await sinCodigo.n.pedir(ruta)).status).toBe(404);
+    expect((await sinCodigo.n.pedir(`${ruta}/respondido`, marcar)).status).toBe(404);
+    const administra = await delEquipo("administrador");
+    expect((await administra.pedir(ruta)).status).toBe(200);
+    const revisa = await delEquipo("revisor");
+    const cola = (await (await revisa.pedir(PARTES.cola)).json()) as { mensajes: { id: string }[] };
+    expect(cola.mensajes.map((m) => m.id)).toContain(f?.id);
+    expect((await revisa.pedir(ruta)).status).toBe(200);
+    expect((await revisa.pedir(`${ruta}/respondido`, marcar)).status).toBe(200);
+    expect((await administra.pedir(`${ruta}/respondido`, marcar)).status).toBe(409);
+  });
+
+  it("RF-TAL-47, RNF-SEG-01: con otra cuenta abierta en otra pestaña, el mensaje no sale a nombre de esa persona", async () => {
+    const ana = await entrar(e);
+    // La sesión del navegador ya es de Beto; la pestaña sigue siendo de Ana.
+    const beto = await entrar(e);
+    const enviarDesde = (cuenta: string) =>
+      beto.n.pedir("/api/talento/mensajes", {
+        method: "POST",
+        headers: { "x-coddvisor-cuenta": cuenta },
+        body: JSON.stringify({
+          opId: crypto.randomUUID(),
+          pais: "PE",
+          asunto: "una_consulta",
+          texto: "Una consulta",
+        }),
+      });
+    const guardados = () =>
+      e.dueno("select 1 from control.mensaje_a_coddvisor where cuenta_id = $1", [beto.cuenta]);
+    expect((await enviarDesde(ana.cuenta)).status).toBe(409);
+    expect(await guardados()).toHaveLength(0);
+    expect((await enviarDesde(beto.cuenta)).status).toBe(201);
+    expect(await guardados()).toHaveLength(1);
+  });
+
   it("RF-TAL-24, RF-TAL-25: una cuenta que no es del equipo no recibe nada, y no sabe qué existe", async () => {
     const { n } = await entrar(e);
     const r = await estados(n);
     expect(r).toEqual({ cifras: 404, negocios: 404, cola: 404, quienes: 404, anotado: 404 });
   });
 
-  it("RF-TAL-24: una persona del equipo sin el segundo paso de esta sesión no recibe las cifras", async () => {
+  it("RF-TAL-06, RF-TAL-24, RF-TAL-25: sin el código, quien administra revisa y ve las cifras hasta 12 horas después de entrar; lo demás, nunca", async () => {
     const { n, cuenta } = await entrar(e);
     await e.dueno(
       "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'administrador', now() - interval '1 minute', 'talento', 'piso')",
       [cuenta],
     );
-    expect(await estados(n)).toEqual({
-      cifras: 404,
-      negocios: 404,
-      cola: 404,
-      quienes: 404,
-      anotado: 404,
-    });
+    const sinCodigo = { quienes: 404, anotado: 404 };
+    expect(await estados(n)).toEqual({ cifras: 200, negocios: 200, cola: 200, ...sinCodigo });
+    // El menú ofrece lo de su rol; el servidor dice que lo demás no existe.
+    await e.dueno(ENVEJECER_SESIONES);
+    expect(await estados(n)).toEqual({ cifras: 404, negocios: 404, cola: 404, ...sinCodigo });
   });
 
   it("RF-TAL-24: las cifras se piden por día, semana o mes, y otro período es un dato inválido", async () => {

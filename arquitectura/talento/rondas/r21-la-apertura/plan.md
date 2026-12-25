@@ -4,6 +4,10 @@ Autor: FA
 Fecha: 2026-12-21
 Aprobó: FA, 2026-12-22
 
+(Cambio del 23-dic-2026, FA: donde este plan dice «versión 2 del consentimiento»,
+ahora es la 3. La 2 es la del perfil a toques, R45,
+`../r45-mi-perfil-como-la-maqueta/`. Los términos no cambian.)
+
 Este plan es la **primera entrega** de la ronda: los puntos 1 a 4 de «Lo que
 hace» de `especificacion.md`, junto a este archivo. La segunda entrega (puntos
 5 a 7: pausar un negocio, abrir y cerrar, los buscadores) se suma a este mismo
@@ -337,6 +341,8 @@ cuando el paso 12 la necesite (fila 35). Lo reparte `destinos.ts` (decisión
     lo dice (hallazgo 3), y la especificación lo pide en «Terminado cuando»;
   - que digan el envío a Brasil y a Estados Unidos, quién recibe los datos, y
     que se puede borrar la dirección del local, con lo que queda;
+  - que el aviso de privacidad nombre los mensajes de «Escríbanos» (RF-TAL-47),
+    sus plazos y el buzón desde el que se responde, con cuánto guarda la copia;
   - que no prometan lo que Talento no hace (correo de avisos, puntaje,
     permisos aparte);
   - que traigan la razón social, el RUC y el domicilio, vacíos el 30-nov

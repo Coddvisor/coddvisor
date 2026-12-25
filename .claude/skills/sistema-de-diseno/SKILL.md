@@ -22,6 +22,18 @@ toda la web y en toda la app, porque hay un solo campo de texto.
    importe principal, con las medidas `--size-table-header` y
    `--size-table-row`. Si el catálogo todavía no la tiene, nace aquí, para la
    web y la app a la vez.
+4. Tres casos que ya tienen su forma, para no crear otra pieza (cambio del
+   23-dic-2026, ronda R36 de Talento: sin esto, cada pantalla dibujaba la suya):
+   - **Volver, salir, reportar:** el botón discreto, que es una variante de
+     `Boton` y no un componente aparte. Lleva siempre ícono y palabra, los dos
+     en `--texto-2` y nunca en el azul de los enlaces, sin relleno ni
+     subrayado, con 48 px de alto (EX-18).
+   - **«Quienes postulan»:** la misma `Tabla`, que pasa a filas que se tocan
+     enteras según el ancho de su caja, no el de la pantalla. Es la única lista
+     de registros que lo hace en el teléfono (EX-29).
+   - **La franja al pie de un bloque cobalto:** es del bloque, con su línea fina
+     entre los dos. Cómo va lo dice la guía de marca, «La franja de siete
+     tonos»; ninguna pantalla la pinta por su cuenta.
 
 ## Dónde vive cada pieza
 

@@ -6,7 +6,7 @@
 // - Una página que no es de ningún lado (Mi cuenta, Abrir su negocio, la invitación, Entrar) muestra el
 //   menú de quien busca trabajo, y no marca ninguna pestaña.
 // - Cada quien ve el menú de su lado solo si lo tiene: el del negocio, con un negocio; el del equipo, con un rol
-//   que deja revisar avisos. Si no, ve el de quien busca trabajo, que es el de la visita.
+//   que deja ver las cifras o revisar avisos, y solo con esas filas. Si no, ve el de quien busca trabajo, que es el de la visita.
 // - La pestaña de una ruta es la de su fila, o ninguna si la página no tiene fila: Publicar y cambiar un
 //   aviso son parte de Mis avisos, y Mi perfil no tiene fila.
 import type { PropsDeLaPagina } from "@coddvisor/ui-web";
@@ -45,6 +45,7 @@ export const PESTANAS = {
   },
   mis_avisos: { lado: "negocio", href: "/avisos", texto: "talento.avisos.titulo" },
   su_equipo: { lado: "negocio", href: "/negocio/equipo", texto: "talento.integrantes.titulo" },
+  cifras: { lado: "equipo", href: "/equipo/cifras", texto: "talento.cifras.titulo" },
   revision: { lado: "equipo", href: "/equipo", texto: "talento.equipo.titulo" },
 } as const satisfies Readonly<Record<string, Pestana>>;
 export type ClaveDePestana = keyof typeof PESTANAS;
@@ -61,7 +62,15 @@ export interface DatosDeLaRuta {
    * El ancho «comun» es de estas páginas: la cabecera se angosta con él.
    */
   readonly portada?: true;
-  /** Ella misma dice que entró otra cuenta en otra pestaña (el perfil): no se esconde mientras llega lo suyo. */
+  /**
+   * Se ve sin saber todavía quién mira (la portada, EX-20): la raíz no espera la cuenta, y mientras llega el
+   * menú solo lleva lo que vale para todos.
+   */
+  readonly sinEsperarLaCuenta?: true;
+  /**
+   * Ella misma dice que entró otra cuenta en otra pestaña (el perfil, el registro de un negocio): no se esconde
+   * mientras llega lo suyo, y lo escrito sigue ahí si la cuenta es la misma.
+   */
   readonly diceSiCambio?: boolean;
 }
 
@@ -98,6 +107,8 @@ export interface Quien {
   readonly publica: boolean;
   /** Su rol en el equipo de Coddvisor le deja revisar avisos. */
   readonly revisaAvisos: boolean;
+  /** Su rol en el equipo de Coddvisor le deja ver las cifras. */
+  readonly veCifras: boolean;
 }
 
 export const VISITA: Quien = {
@@ -106,6 +117,7 @@ export const VISITA: Quien = {
   veSuEquipo: false,
   publica: false,
   revisaAvisos: false,
+  veCifras: false,
 };
 
 /** La acción de la cabecera, secundaria (EX-10). */
@@ -162,18 +174,24 @@ export interface MenuDeLaPagina {
   readonly accion: AccionDelMenu | null;
   /** Lo que el menú de la cuenta ofrece para pasar al otro lado. */
   readonly otrosLados: readonly OtroLado[];
+  /** Los sitios que la barra de abajo guarda hasta saber quién mira, para que nada salte; 0 si ya se sabe. */
+  readonly porLlegar: number;
 }
 
 /** El lado cuyo menú ve esta persona en una página de este lado. */
 export function ladoDelMenu(lado: Lado, quien: Quien): LadoConMenu {
   if (lado === "negocio" && quien.tieneNegocio) return "negocio";
-  if (lado === "equipo" && quien.revisaAvisos) return "equipo";
+  if (lado === "equipo" && (quien.revisaAvisos || quien.veCifras)) return "equipo";
   return "persona";
 }
 
 function clavesDe(lado: LadoConMenu, quien: Quien): readonly ClaveDePestana[] {
   if (lado === "negocio") return quien.veSuEquipo ? ["mis_avisos", "su_equipo"] : ["mis_avisos"];
-  if (lado === "equipo") return ["revision"];
+  if (lado === "equipo")
+    return [
+      ...(quien.veCifras ? (["cifras"] as const) : []),
+      ...(quien.revisaAvisos ? (["revision"] as const) : []),
+    ];
   return quien.entro ? ["avisos", "mis_postulaciones"] : ["avisos", "para_negocios"];
 }
 
@@ -182,17 +200,28 @@ function accionDe(lado: LadoConMenu, quien: Quien): AccionDelMenu | null {
   return lado === "negocio" && quien.publica ? ACCIONES.publicar : null;
 }
 
-/** El menú de una página, con su pestaña marcada: una sola, o ninguna si la página no tiene fila. */
-export function menuDeLaRuta(datos: DatosDeLaRuta, quien: Quien): MenuDeLaPagina {
-  const lado = ladoDelMenu(datos.lado, quien);
+/**
+ * Mientras no se sabe quién mira: Avisos vale para todos. La otra pestaña y «Entrar» o «Cuenta» dependen de la
+ * cuenta; quien entró y quien no tienen las mismas dos, así que se guarda su sitio.
+ */
+const SIN_SABER_QUIEN = { claves: ["avisos"], porLlegar: 2 } as const;
+
+/**
+ * El menú de una página, con su pestaña marcada: una sola, o ninguna si la página no tiene fila. Con `quien` en
+ * null todavía no se sabe quién mira: no se ofrece entrar a quien quizá ya entró, ni al revés.
+ */
+export function menuDeLaRuta(datos: DatosDeLaRuta, quien: Quien | null): MenuDeLaPagina {
+  const lado = quien ? ladoDelMenu(datos.lado, quien) : "persona";
+  const claves = quien ? clavesDe(lado, quien) : SIN_SABER_QUIEN.claves;
   return {
     lado,
-    pestanas: clavesDe(lado, quien).map((clave) => ({
+    pestanas: claves.map((clave) => ({
       ...PESTANAS[clave],
       clave,
       marcada: clave === datos.pestana,
     })),
-    accion: accionDe(lado, quien),
-    otrosLados: otrosLadosDe(lado, quien),
+    accion: quien ? accionDe(lado, quien) : null,
+    otrosLados: quien ? otrosLadosDe(lado, quien) : [],
+    porLlegar: quien ? 0 : SIN_SABER_QUIEN.porLlegar,
   };
 }

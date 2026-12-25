@@ -182,6 +182,27 @@ export async function equipo(
   return { cuenta, sesion };
 }
 
+/**
+ * Deja la sesión como nacida hace esas horas. La base no lo permite (creado_en lo
+ * ponen sus sellos), así que aquí se apagan un momento, como dueño de la base:
+ * sirve para probar lo que vale una entrada con el paso de las horas (R50).
+ */
+export async function envejecerSesion(db: PGlite, sesion: string, horas: number): Promise<void> {
+  await db.exec("alter table control.sesion disable trigger sello");
+  await db.query(
+    "update control.sesion set creado_en = now() - make_interval(hours => $2) where id = $1",
+    [sesion, horas],
+  );
+  await db.exec("alter table control.sesion enable trigger sello");
+}
+
+/** Una persona del equipo que no dio el código y entró hace 13 horas: no abre nada. */
+export async function equipoSinAbrir(db: PGlite, rol = "revisor"): Promise<Equipo> {
+  const t = await equipo(db, rol, false);
+  await envejecerSesion(db, t.sesion, 13);
+  return t;
+}
+
 /** Un aviso del negocio, publicado y, si hace falta, aprobado por el equipo: visible. */
 export async function avisoVisible(
   db: PGlite,
@@ -323,7 +344,23 @@ export async function leer(db: PGlite, ids: string[]) {
   ).rows;
 }
 
-/** Responde una postulación con su versión de ahora, con el negocio abierto. */
+/** La entrevista que ve el negocio y su versión: lo que manda al responder (RF-TAL-14). */
+export interface EntrevistaVista {
+  id: string;
+  version: number;
+}
+
+/** La entrevista que el negocio abierto ve hoy en el seguimiento, o null. */
+export async function entrevistaALaVista(db: PGlite, id: string): Promise<EntrevistaVista | null> {
+  const r = await db.query<{ e: EntrevistaVista | null }>(
+    "select empleo.seguimiento_de_postulacion($1) -> 'entrevista' as e",
+    [id],
+  );
+  const e = r.rows[0]?.e;
+  return e ? { id: e.id, version: e.version } : null;
+}
+
+/** Responde una postulación con su versión y su entrevista de ahora, con el negocio abierto. */
 export async function responder(
   db: PGlite,
   id: string,
@@ -339,14 +376,13 @@ export async function responder(
         [[id]],
       )
     ).rows[0]?.version;
+  const vista = await entrevistaALaVista(db, id);
+  // Sin entrevista a la vista no se dice: así también siembra una base de antes de la firma nueva.
   return (
-    await db.query<{ s: string }>("select empleo.responder($1, $2, $3, $4, $5) as s", [
-      crypto.randomUUID(),
-      id,
-      toque,
-      motivo,
-      v,
-    ])
+    await db.query<{ s: string }>(
+      `select empleo.responder($1, $2, $3, $4, $5${vista ? ", $6, $7" : ""}) as s`,
+      [crypto.randomUUID(), id, toque, motivo, v, ...(vista ? [vista.id, vista.version] : [])],
+    )
   ).rows[0]?.s;
 }
 

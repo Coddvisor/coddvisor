@@ -166,7 +166,10 @@ La fundadora decidió cuatro cosas:
   fundadora y un administrador del repositorio, con un rol del equipo fuera de
   los negocios (`control.equipo_coddvisor`), segundo paso obligatorio y cada
   lectura anotada. No ven postulaciones, salvo las de un aviso reportado
-  (RF-TAL-06).
+  (RF-TAL-06). (Cambio del 23-dic-2026, R50, aprobado por FA: hasta antes de abrir
+  Talento, revisar avisos se abre entrando con Google, sin el segundo paso. Se paga
+  que quien tenga el Google de una persona del equipo puede revisar como ella. Los
+  accesos lo siguen pidiendo. `../rondas/r50-revisar-sin-el-codigo/`.)
 
 **Construir no es abrir.** Hasta que se cumpla toda esta lista, nadie fuera de
 la lista de invitados crea una cuenta en Talento. Cumplir la prueba de la ola 5
@@ -294,7 +297,10 @@ Lo que se contrata y se decide (lo pide un administrador del repositorio):
   administrador.
 - El padrón de SUNAT vive en la base, guardado solo con lo que responde la
   consulta (R9, decidido el 8-dic-2026).
-- Quién atiende la cola del equipo, con segundo paso.
+- Quién atiende la cola del equipo, con segundo paso. Desde R50 (23-dic-2026) la cola
+  se abre sin él mientras Talento está cerrado: antes de abrir se cierra esa regla
+  (`../rondas/r50-revisar-sin-el-codigo/tareas.md`, T16) y cada persona del equipo
+  prepara su app una semana antes.
 - El CV y su escáner quedan fuera de la ola y no bloquean abrir.
 - El plan Team de GitHub (US$ 16 al mes con 4 integrantes), antes de la
   primera persona de fuera del equipo: enciende la copia de cada noche, que
@@ -736,7 +742,8 @@ requerimiento:
 - **El negocio:**
   - el inicio con «Por resolver»;
   - las cifras de Mis avisos;
-  - las pestañas y las columnas por etapa de Postulantes;
+  - las pestañas y las columnas por etapa de Postulantes (las toma R41, desde el
+    23-dic-2026);
   - Planes y pagos;
   - Mi negocio;
   - los campos nuevos de Publicar;
@@ -1013,11 +1020,13 @@ decisión 17.
 
 ## Lo que se propone el 15 de diciembre de 2026: la app del teléfono, nativa y aparte
 
-Lo propone DR, quien lleva la app, el 15-dic-2026. **Todavía no está
-decidido:** cambia lo que se decidió el 30-nov-2026 (punto 17, «Cómo se
-construye»), y lo decide la fundadora al aprobar la especificación de R16.
-Hasta entonces, rige el punto 17. La primera ronda es
-`rondas/r16-entrar-en-la-app/`; su regla, RF-TAL-28.
+Lo propuso DR, quien lleva la app, el 15-dic-2026. **Decidido: la fundadora
+ya lo aprobó.** Lo confirmó DR el 23-dic-2026; la fecha en que ella lo dijo no
+quedó escrita. Cambia lo que se decidió el 30-nov-2026 (punto 17, «Cómo se
+construye»), que queda como constancia. (Cambio del 23-dic-2026: antes decía
+«Todavía no está decidido», que lo decidía la fundadora al aprobar la
+especificación de R16 y que hasta entonces regía el punto 17.) La primera
+ronda es `rondas/r16-entrar-en-la-app/`; su regla, RF-TAL-28.
 
 1. **Talento tiene su propia app para el teléfono**, nativa, que se baja de la
    tienda de Android y de la de iPhone. Hace lo mismo que la web, ronda por
@@ -1047,9 +1056,20 @@ Hasta entonces, rige el punto 17. La primera ronda es
    ERP no la espera (`../../bases/07-primer-alcance.md`).
 7. **Primero, los cimientos compartidos.** Se terminan «La app arranca» y «Tema
    y componentes de la app», y la app de Talento va encima: nada se hace dos
-   veces, y la app del ERP los hereda.
+   veces, y la app del ERP los hereda. (Cambio del 23-dic-2026, al retomar
+   R16: de la primera ronda se adelanta lo que no dibuja nada en el teléfono,
+   que es el taller, el servidor, la base y, de la app, sus paquetes sin
+   pantalla y su esqueleto. Las pantallas siguen yendo encima de los
+   componentes del teléfono. `../rondas/r16-entrar-en-la-app/especificacion.md`,
+   «Aclaraciones».)
 8. **El nombre:** «Coddvisor Talento» en las tiendas y «Talento» bajo el ícono,
    donde caben unas 12 letras.
+9. **Se entra con Google o con el correo y un código, desde la primera
+   versión.** Lo decidió DR el 23-dic-2026, al retomar R16. La app no tiene
+   una forma propia: usa los códigos, el correo, los números y los textos de
+   la web (R47, RF-TAL-55). Mientras un administrador no encienda el envío de
+   correos, la app ofrece solo Google. Se descartó que quien creó su cuenta
+   con un código tuviera que entrar desde la web.
 
 ## Lo que encontró la investigación
 
@@ -2539,11 +2559,13 @@ En este orden. Lo que puede cambiar la estructura va primero.
       páginas, y quien recibe un aviso compartido por WhatsApp tiene que
       poder verlo sin instalar nada. La aplicación y las páginas usan el
       mismo servicio y la misma base.
-    - **Cómo se construye: propuesto cambiar el 15-dic-2026** por una app
-      nativa y aparte, no la web envuelta («Lo que se propone el 15 de
-      diciembre de 2026: la app del teléfono, nativa y aparte»). Si la
-      fundadora lo aprueba, el párrafo que sigue queda solo como constancia;
-      lo demás de este punto sigue vigente.
+    - **Cómo se construye: una app nativa y aparte,** no la web envuelta.
+      Se propuso el 15-dic-2026 («Lo que se propone el 15 de diciembre de
+      2026: la app del teléfono, nativa y aparte») y la fundadora ya lo
+      aprobó. Lo confirmó DR el 23-dic-2026; la fecha en que ella lo dijo no
+      quedó escrita. El párrafo que sigue queda solo como constancia, y lo
+      demás de este punto sigue vigente. (Cambio del 23-dic-2026: antes decía
+      «propuesto cambiar el 15-dic-2026» y «si la fundadora lo aprueba».)
     - **Cómo se construye**, decidido el 30-nov-2026 después de investigarlo
       a fondo: **las mismas páginas web, envueltas en una aplicación de
       Android y otra de iPhone** (con Capacitor, una herramienta que pone
@@ -2587,10 +2609,11 @@ En este orden. Lo que puede cambiar la estructura va primero.
       días hábiles y Google, hasta 30 días). Una cuenta personal pondría el
       nombre, y en Google la dirección, de una persona como vendedora. Son
       dos fichas, una de Talento y otra de la caja, hechas con la misma
-      envoltura (propuesto el 15-dic-2026: dos apps nativas con los mismos
-      cimientos): si Apple rechaza una, la otra sigue. Como las cuentas
-      llegan de 2 a 6 semanas después de inscribir la empresa, Talento abre
-      primero en la web, y las aplicaciones llegan cuando estén aprobadas.
+      envoltura (desde la propuesta del 15-dic-2026, que la fundadora ya
+      aprobó: dos apps nativas con los mismos cimientos): si Apple rechaza
+      una, la otra sigue. Como las cuentas llegan de 2 a 6 semanas después de
+      inscribir la empresa, Talento abre primero en la web, y las aplicaciones
+      llegan cuando estén aprobadas.
     - **Lo que muestra una notificación con el celular bloqueado** no junta
       el nombre de quien postula con su sueldo ni con el negocio: cualquiera
       que mire la pantalla lo vería.
@@ -2748,7 +2771,10 @@ construirlo y decidió:
    curso. Se paga tocar dos veces algunas pantallas.
 2. **Entran las cinco pantallas del lienzo y sus piezas comunes** (la portada
    cobalto, el botón discreto, el sueldo grande). Las demás pantallas van en
-   otra ronda, cuando se vean y se aprueben sus dibujos.
+   otra ronda, cuando se vean y se aprueben sus dibujos. (Cambio del
+   23-dic-2026, decisión de FA: Mi cuenta sale de la ronda y conserva el diseño
+   que ya está en producción, sin portada. Quedan cuatro pantallas. Ver
+   `../rondas/r39-escribanos/`.)
 3. **No frena la apertura.** El diseño entra por partes. Se paga que las
    primeras personas puedan ver el diseño de hoy unas semanas.
 
@@ -2764,3 +2790,23 @@ dejó o tiene pendiente:
    negocios», los tres pasos se mudan ahí.
 6. **El botón de la ficha se llama «Postular».** El formulario no cambia por
    dentro; el panel lateral sigue siendo de R12.
+
+## Lo que se decidió el 23 de diciembre de 2026: el perfil a toques (R45)
+
+FA pidió que Mi perfil siga la maqueta navegable y decidió:
+
+1. **Entran el diseño y los datos que se eligen a toques:** estudios, experiencia,
+   trabajos anteriores, horarios, distritos y lo que sabe hacer. Los documentos, el
+   CV, las confirmaciones y el sueldo anterior van en otras rondas. Se descartó
+   hacer solo el diseño, que no le dice nada nuevo al negocio.
+2. **Postular pide lo mismo que hoy.** Todo lo nuevo es opcional.
+3. **«Lo que sabe hacer» usa la lista de requisitos de los avisos** (R18). El
+   negocio lee lo que la persona marcó, sin compararlo con el aviso.
+4. **La lista oficial de distritos se baja del INEI,** con el permiso de FA, y va
+   antes que esta ronda.
+5. **El consentimiento sube a la versión 2,** y la del abogado pasa a ser la 3. Él
+   recibe la lista de lo que ahora se envía y la revisa antes de abrir al público.
+6. **Lo que alguien ya escribió en «Dónde trabajó antes» se conserva** y viaja hasta
+   que lo quite.
+
+El plan: `../rondas/r45-mi-perfil-como-la-maqueta/`.

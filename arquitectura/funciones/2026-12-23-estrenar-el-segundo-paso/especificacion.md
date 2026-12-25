@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-NEG-15, RF-NEG-05, RF-NEG-12, RF-TAL-06, RF-TAL-16, RF-TAL-18, RF-TAL-25, RNF-CFG-01, RNF-PRI-06, RNF-USA-01, EX-04, EX-19
+Cumple: RF-NEG-15, RF-NEG-05, RF-NEG-12, RF-TAL-06, RF-TAL-16, RF-TAL-18, RF-TAL-25, RF-TAL-20, RNF-CFG-01, RNF-PRI-06, RNF-SEG-07, RNF-USA-01, EX-04, EX-19
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -81,7 +81,8 @@ Las preguntas de la brújula (20.1) que pesan aquí:
   ninguna dueña se entera de la otra tienda por aquí.
 - **¿Puede cortar una venta?** Casi nunca. «No fui yo» cierra las sesiones de Rosa, no las de
   su gente. Al volver a entrar, su venta a medias sigue ahí, y lo vendido sin red sube igual.
-- **¿Qué valor está escrito a mano?** Ninguno: los plazos son datos con su fecha.
+- **¿Qué valor está escrito a mano?** Ninguno: los plazos son datos, y la fecha prometida se
+  guarda en cada app.
 - **¿Se ve bien en el teléfono?** Son pocas pantallas, con componentes del catálogo. El plan
   lleva sus capturas a 375 px, en claro y oscuro.
 - **¿Asusta?** No. El aviso dice qué pasó y qué tocar, sin la palabra «ataque».
@@ -114,7 +115,9 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
    - Con otra cuenta de Google no vale, y Rosa no cambia de cuenta: «Ese es otro Google. Entre
      con el que usa para abrir su tienda».
    - Quien no usa Google escribe el código que le llega a su correo. Vale desde que exista
-     «Correo y contraseña» (RF-NEG-02); hoy todos entran con Google.
+     «Correo y contraseña» (RF-NEG-02) y, en Talento, desde «Entrar con el correo y un código»
+     (RF-TAL-55), con un código pedido para eso. (Cambio del 23-dic-2026, R47: antes decía «hoy
+     todos entran con Google».)
    - **Vale en todas las puertas donde se anota una app:** la de quien tiene un negocio, la
      del equipo de Coddvisor y la de aceptar un pedido de acceso (RF-NEG-12).
 2. **La app nueva espera 48 horas antes de poder dar accesos.** Se cuentan desde su primer código
@@ -247,7 +250,9 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
 - **RF-TAL-06 y RF-TAL-25:** al panel del equipo no se entra con una app que nadie confirmó.
 - **RF-TAL-16 y RNF-PRI-06:** olvidar vacía también la app, restaurar no la devuelve, y lo nuevo
   que se guarda entra al inventario con su plazo.
-- **RNF-CFG-01:** los plazos son datos con fecha.
+- **RNF-CFG-01:** los plazos son datos.
+- **RF-TAL-20 y RNF-SEG-07:** lo anotado se vacía a los 2 años, y la Ficha RUC solo dice si ese
+  RUC es de la persona.
 - **RNF-USA-01, EX-04 y EX-19:** cada aviso dice qué pasó y qué hacer, de usted y con su fecha
   completa.
 
@@ -364,3 +369,23 @@ computadora que ella dejó abierta.
   entera solo cuando entra. FA, 2026-12-23.
 - R44 de Talento (`../../talento/rondas/r44-el-equipo-se-invita/`) espera la primera entrega para
   encender las invitaciones del equipo, y usa la confirmación del punto 5.
+- Al planear, el 23-dic-2026, se halló y se resolvió así:
+  - «Una app de antes sigue valiendo» solo si su cuenta ya daba accesos ese día. Si no, espera
+    desde que pueda darlos, como cualquiera.
+  - A quien no da accesos (quien revisa avisos o busca trabajo) la espera no le pone una fecha:
+    puede cambiar de celular sin pedir ayuda.
+  - «La primera la confirma el flujo» vale para todas mientras nadie administre el equipo desde el
+    panel, que es lo que pasa hoy.
+  - «Cambié o perdí mi celular» durante la espera cuenta para la alarma igual que «No fui yo»: si
+    no, Luis podría atrasar a Rosa sin que nadie se entere.
+  - La sesión nueva conserva el negocio que estaba abierto.
+  - Al olvidar una cuenta entera no quedan invitaciones en pausa que cancelar: quien invitó en un
+    negocio es su integrante, y esa cuenta no se olvida.
+  - El mensaje de qué hacer después de «No fui yo» se queda 7 días, o hasta preparar otra app.
+- ¿Cuánto espera R44 para encender? Las cinco primeras solicitudes del plan, no las siete. FA,
+  2026-12-23.
+- ¿Por dónde suena la alarma del equipo? Por la revisión de cada día. FA, 2026-12-23.
+- (Cambio del 23-dic-2026, R50 de Talento, aprobado por FA.) Hasta antes de abrir Talento, su
+  revisión de avisos se abre entrando con Google, sin app
+  (`../../talento/rondas/r50-revisar-sin-el-codigo/`). El punto 5 vale para lo que pide el
+  código: los accesos y quién ve el panel. Con un caso abierto, el panel sigue cerrado entero.

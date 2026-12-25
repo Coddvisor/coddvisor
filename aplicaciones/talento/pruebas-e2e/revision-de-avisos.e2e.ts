@@ -121,21 +121,193 @@ async function mandarAPublicar(page: Page, puesto: string): Promise<string> {
   return id;
 }
 
-test("RF-TAL-25: quien del equipo solo ve las cifras, con su código ya dado, lee que la revisión no está en su rol y no se le pide el código otra vez", async ({
+test("RF-TAL-25: quien del equipo solo ve las cifras, con su código ya dado, llega a las cifras y no se le pide el código otra vez", async ({
   page,
 }) => {
   await entrarComo(page, PERSONAS.equipoSoloCifras);
   await alEquipo(page, PERSONAS.equipoSoloCifras, "solo_cifras");
 
   await page.goto("/equipo");
-  await expect(page.getByText(texto("talento.equipo.sin_la_cola"))).toBeVisible();
+  await expect(page).toHaveURL(/\/equipo\/cifras$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: texto("talento.cifras.titulo") }),
+  ).toBeVisible();
   await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
 
   // Con la dirección de un caso llega a lo mismo.
   await page.goto(`/equipo/${crypto.randomUUID()}`);
-  await expect(page).toHaveURL(/\/equipo$/);
-  await expect(page.getByText(texto("talento.equipo.sin_la_cola"))).toBeVisible();
+  await expect(page).toHaveURL(/\/equipo\/cifras$/);
   await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
+});
+
+/** La clave que se ve para llevarla a la app: lo que sigue a su nombre. */
+const claveALaVista = async (page: Page) =>
+  (
+    (await page
+      .getByText(texto("talento.equipo.clave"), { exact: true })
+      .locator("xpath=following-sibling::*[1]")
+      .textContent()) ?? ""
+  ).trim();
+
+const codigoDe = (clave: string) => codigoDelPaso(deBase32(clave), pasoDe(Date.now()));
+
+/** Escribe un código y espera la respuesta: el estado con que contestó el servidor. */
+async function darCodigo(page: Page, codigo: string): Promise<number> {
+  await page.getByRole("textbox", { name: texto("talento.equipo.codigo") }).fill(codigo);
+  const respuesta = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/api/equipo/segundo-paso"),
+  );
+  await page.getByRole("button", { name: texto("talento.equipo.dar_codigo") }).click();
+  return (await respuesta).status();
+}
+
+test("RF-TAL-06: quien del equipo perdió la clave antes de su primer código prepara otra en la misma página, y con la app ya confirmada no se le ofrece", async ({
+  page,
+}) => {
+  await entrarComo(page, PERSONAS.equipoSinSuClave);
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoSinSuClave.correo, horas: 13 });
+  const deNuevo = page.getByRole("button", {
+    name: texto("talento.integrantes.preparar_de_nuevo"),
+  });
+
+  await page.goto("/equipo");
+  await page.getByRole("button", { name: texto("talento.equipo.anotar") }).click();
+  const perdida = await claveALaVista(page);
+  // Con la clave a la vista no hace falta otra: el botón no invita a cambiarla sin querer.
+  await expect(deNuevo).toHaveCount(0);
+
+  // Recargar la pierde: el servidor no la vuelve a mostrar, y la página ofrece preparar otra.
+  await page.reload();
+  await expect(page.getByText(texto("talento.equipo.clave"), { exact: true })).toHaveCount(0);
+  await expect(deNuevo).toBeVisible();
+  await revisar(page, "el código de la app, con la clave perdida");
+
+  // Un código equivocado y, después, un error al preparar: al salir bien, ninguno se queda en la página.
+  expect(await darCodigo(page, "000000")).toBe(400);
+  await expect(page.getByText(texto("talento.equipo.codigo_no_vale"))).toBeVisible();
+  await page.route("**/api/equipo/segundo-paso/app", (r) => r.abort(), { times: 1 });
+  await deNuevo.click();
+  await expect(page.getByRole("alert").first()).toBeVisible();
+  await deNuevo.click();
+  await expect(page.getByText(texto("talento.equipo.clave"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByText(texto("talento.equipo.codigo_no_vale"))).toHaveCount(0);
+
+  // El botón que tocó ya no está: el foco queda en el título del paso, no al principio de la página.
+  await expect(
+    page.getByRole("heading", { name: texto("talento.equipo.segundo_paso_titulo") }),
+  ).toBeFocused();
+
+  // La clave es otra: la perdida ya no sirve y la nueva abre la revisión.
+  const nueva = await claveALaVista(page);
+  expect(nueva).not.toBe(perdida);
+  expect(await darCodigo(page, codigoDe(perdida))).toBe(400);
+  expect(await darCodigo(page, codigoDe(nueva))).toBe(204);
+  await expect(page.getByText(texto("talento.equipo.bajada"))).toBeVisible();
+
+  // Al vencer su entrada se le pide el código, y ya no se le ofrece cambiar una app confirmada.
+  await page.route("**/api/equipo/talento/revisiones", (r) =>
+    r.fulfill({ status: 404, contentType: "application/problem+json", body: "{}" }),
+  );
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toBeVisible();
+  await expect(deNuevo).toHaveCount(0);
+});
+
+test("RF-TAL-06: con la app bloqueada por códigos equivocados no se prepara otra, y la página lo dice; confirmada en otra pestaña, pide su código", async ({
+  page,
+}) => {
+  await entrarComo(page, PERSONAS.equipoBloqueado);
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoBloqueado.correo, horas: 13 });
+  const deNuevo = page.getByRole("button", {
+    name: texto("talento.integrantes.preparar_de_nuevo"),
+  });
+  const app = await api<{ direccion: string }>(page, "/api/equipo/segundo-paso/app", "POST");
+  const clave = new URL(app.datos.direccion).searchParams.get("secret") ?? "";
+
+  // Otra pestaña la confirma mientras esta todavía ofrece prepararla: no la cambia, pide su código.
+  await page.goto("/equipo");
+  await expect(deNuevo).toBeVisible();
+  await page.route(
+    "**/api/equipo/segundo-paso/app",
+    (r) =>
+      r.fulfill({
+        status: 409,
+        contentType: "application/problem+json",
+        body: JSON.stringify({ status: 409, clave: "identidad.errores.app_ya_anotada" }),
+      }),
+    { times: 1 },
+  );
+  await deNuevo.click();
+  await expect(deNuevo).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toBeVisible();
+  // Y dice por qué el botón se fue.
+  await expect(
+    page.getByRole("alert").filter({ hasText: texto("identidad.errores.app_ya_anotada") }),
+  ).toBeVisible();
+
+  // Bloqueada: ni un código más ni otra clave, hasta que pase el rato.
+  await page.reload();
+  const respuestas: number[] = [];
+  for (let i = 0; i < 5; i++) respuestas.push(await darCodigo(page, "000000"));
+  expect(respuestas).toEqual([400, 400, 400, 400, 429]);
+  await deNuevo.click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: texto("identidad.errores.demasiados_codigos") })
+      .first(),
+  ).toBeVisible();
+  await expect(page.getByText(texto("talento.equipo.clave"), { exact: true })).toHaveCount(0);
+  expect(await darCodigo(page, codigoDe(clave))).toBe(429);
+});
+
+test("RF-TAL-06: con otra pestaña que preparó otra clave, la primera ofrece salida; y preparar y dar el código no salen a la vez", async ({
+  page,
+}) => {
+  await entrarComo(page, PERSONAS.equipoEnDosPestanas);
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoEnDosPestanas.correo, horas: 13 });
+  const deNuevo = page.getByRole("button", {
+    name: texto("talento.integrantes.preparar_de_nuevo"),
+  });
+  await page.goto("/equipo");
+  await page.getByRole("button", { name: texto("talento.equipo.anotar") }).click();
+  const primera = await claveALaVista(page);
+
+  // Otra pestaña prepara otra: la clave que esta sigue mostrando ya no sirve, y al fallar ofrece salida.
+  const otra = await api<{ direccion: string }>(page, "/api/equipo/segundo-paso/app", "POST");
+  expect(otra.estado).toBe(201);
+  expect(await darCodigo(page, codigoDe(primera))).toBe(400);
+  await expect(deNuevo).toBeVisible();
+
+  // Mientras prepara, el código espera: uno de la clave anterior podría confirmar la nueva.
+  let soltar = () => {};
+  const espera = new Promise<void>((listo) => {
+    soltar = listo;
+  });
+  await page.route("**/api/equipo/segundo-paso/app", async (r) => {
+    await espera;
+    await r.continue();
+  });
+  const enviados: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/api/equipo/segundo-paso"))
+      enviados.push(r.url());
+  });
+  await deNuevo.click();
+  const dar = page.getByRole("button", { name: texto("talento.equipo.dar_codigo") });
+  await expect(dar).toHaveAttribute("aria-busy", "true");
+  const clave = new URL(otra.datos.direccion).searchParams.get("secret") ?? "";
+  const campo = page.getByRole("textbox", { name: texto("talento.equipo.codigo") });
+  await campo.fill(codigoDe(clave));
+  await campo.press("Enter");
+  soltar();
+  await expect(deNuevo).toHaveCount(0);
+  expect(enviados).toEqual([]);
+  const ultima = await claveALaVista(page);
+  expect([primera, clave]).not.toContain(ultima);
+  expect(await darCodigo(page, codigoDe(ultima))).toBe(204);
+  await expect(page.getByText(texto("talento.equipo.bajada"))).toBeVisible();
 });
 
 test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el motivo; ninguno viene puesto", async ({
@@ -226,6 +398,17 @@ test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el mot
   await duena.context().close();
 });
 
+test("RF-TAL-06: quien del equipo acaba de entrar con Google ve la revisión sin escribir ningún código", async ({
+  page,
+}) => {
+  await entrarComo(page, PERSONAS.equipoSoloConGoogle);
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoSoloConGoogle.correo });
+  await page.goto("/equipo");
+  await expect(page.getByText(texto("talento.equipo.bajada"))).toBeVisible();
+  await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: texto("talento.equipo.anotar") })).toHaveCount(0);
+});
+
 test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, y quien no es del equipo no ve nada", async ({
   browser,
   page,
@@ -240,6 +423,7 @@ test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, 
   await alServidor("/__prueba/equipo", {
     correo: PERSONAS.equipoTablaDeRevision.correo,
     rol: "revisor",
+    horas: 13,
   });
 
   // Antes de la cola, anotar la app y dar el código van en la página angosta, como en la maqueta: en la
@@ -252,12 +436,8 @@ test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, 
   await anotar.click();
   const campo = page.getByRole("textbox", { name: texto("talento.equipo.codigo") });
   expect(await anchoDe(campo)).toBeLessThanOrEqual(ANGOSTA);
-  // La clave es lo que sigue a su nombre, se muestre como dato o como algo que se copia.
-  const clave = await page
-    .getByText(texto("talento.equipo.clave"), { exact: true })
-    .locator("xpath=following-sibling::*[1]")
-    .textContent();
-  await campo.fill(codigoDelPaso(deBase32((clave ?? "").trim()), pasoDe(Date.now())));
+  const clave = await claveALaVista(page);
+  await campo.fill(codigoDe(clave));
   await page.getByRole("button", { name: texto("talento.equipo.dar_codigo") }).click();
   await page.setViewportSize({ width: 375, height: 812 });
 

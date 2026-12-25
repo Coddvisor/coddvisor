@@ -1187,7 +1187,7 @@ end
 $function$
 ;
 
--- El nombre y el correo de una cuenta activa, para que el equipo de Coddvisor le responda lo que escribió (RF-TAL-47); vacíos si la cuenta no existe o se olvidó. Pide una persona del equipo abierta cuyo rol ve la parte «cola» (CV052). No anota: la llama solo la puerta que lee el mensaje, que sí anota la lectura. La aplicación no la ejecuta.
+-- El nombre y el correo de una cuenta activa, para que el equipo de Coddvisor le responda lo que escribió (RF-TAL-47); vacíos si la cuenta no existe o se olvidó. Pide una persona del equipo abierta con la parte «mensajes», que se abre con el código de la app (CV052). No anota: la llama solo la puerta que lee el mensaje, que sí anota la lectura. La aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.contacto_para_responder(p_cuenta uuid, OUT nombre text, OUT correo text)
  RETURNS record
@@ -1196,8 +1196,8 @@ CREATE OR REPLACE FUNCTION identidad.contacto_para_responder(p_cuenta uuid, OUT 
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
-  if nucleo.equipo_actual() is null or not identidad.equipo_puede('cola') then
-    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que revisa, ve a quién responde' using errcode = 'CV052';
+  if nucleo.equipo_actual() is null or not identidad.equipo_puede('mensajes') then
+    raise exception 'Solo el equipo de Coddvisor, con el código de su app y el rol que revisa, ve a quién responde' using errcode = 'CV052';
   end if;
   select c.nombre, c.correo into nombre, correo
     from control.cuenta c where c.id = p_cuenta and c.estado = 'activo';
@@ -1463,7 +1463,7 @@ AS $function$
   $function$
 ;
 
--- Si la persona del equipo abierta por el portero tiene, en el sistema en que se abrió y a la hora del reloj, un rol que ve esa parte del panel (cifras, cola, quienes o accesos). Sin persona o sin sistema abiertos, falso: falla cerrado.
+-- Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, mensajes, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
  RETURNS boolean
@@ -1479,6 +1479,7 @@ AS $function$
       cross join (select pg_catalog.clock_timestamp() as ahora) h
       where e.cuenta_id = nucleo.equipo_actual()
         and e.sistema = nucleo.equipo_sistema_actual()
+        and nucleo.partes_abiertas_del_equipo() && array['*', p_parte]
         and e.estado = 'activo'
         and e.vigente_desde <= h.ahora
         and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
@@ -1491,7 +1492,7 @@ AS $function$
         and (p.vigente_hasta is null or h.ahora < p.vigente_hasta)
       limit 1
     ), false)
-  $function$
+$function$
 ;
 
 -- Si la cuenta es hoy del equipo de Coddvisor (control.equipo_coddvisor vigente).
@@ -1850,6 +1851,22 @@ AS $function$
   $function$
 ;
 
+-- Qué partes del panel del equipo puede abrir la cuenta abierta entrando otra vez con Google, sin el código de la app: las de su rol que hoy están en control.entrada_sin_codigo, en el sistema de la llave. Dice qué ofrecer y no abre nada: no mira si la sesión de ahora es reciente. Sin persona, sin rol o con la regla cerrada, lista vacía.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.mis_partes_sin_codigo()
+ RETURNS text[]
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select coalesce(pg_catalog.array_agg(r.parte order by r.parte), '{}'::text[])
+    from control.entrada_sin_codigo r
+   where r.sistema_codigo = nucleo.sistema_firmado() and r.estado = 'activo'
+     and r.vigente_desde <= pg_catalog.now() and (r.vigente_hasta is null or pg_catalog.now() < r.vigente_hasta)
+     and r.parte = any (identidad.mis_partes_del_equipo())
+$function$
+;
+
 -- Los permisos que tiene hoy la cuenta abierta en el negocio abierto: en todo el negocio (locales vacío) o en sus locales. Para que la pantalla esconda lo que no puede; quien decide sigue siendo cada puerta. Sin membresía vigente, CV090.
 -- dueño: migrador; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.mis_permisos()
@@ -1969,7 +1986,7 @@ end
 $function$
 ;
 
--- Vacía el navegador de las sesiones de la cuenta, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
+-- Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen abiertas. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
  RETURNS boolean
@@ -1985,9 +2002,19 @@ begin
   if p_cuenta is null then
     raise exception 'Olvidar pide la cuenta' using errcode = '22004';
   end if;
+  -- Sus sesiones, en fila con entrar con la app y con lo que las acorta.
+  perform identidad.trabar_sesiones_de(p_cuenta);
   -- Sus sesiones no guardan el navegador ni el aparato, sea o no integrante.
-  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip).
-  update control.sesion set agente = null where cuenta_id = p_cuenta and agente is not null;
+  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip). Las de la app se
+  -- cierran siempre, sea o no integrante: duran meses. En una sola pasada: con
+  -- dos, «salir de todas» a la vez se trababa en círculo con esta (40P01) aunque
+  -- las dos fueran en el mismo orden. Si la base las recorre en órdenes distintos
+  -- todavía pasa, como antes: eso se cierra cuando «salir de todas» tome también
+  -- el candado de las sesiones de la cuenta.
+  update control.sesion
+     set agente = null, estado = case when medio = 'app' then 'eliminado' else estado end
+   where cuenta_id = p_cuenta
+     and (agente is not null or (medio = 'app' and estado <> 'eliminado'));
   select c.correo into v_correo from control.cuenta c where c.id = p_cuenta and c.estado <> 'eliminado';
   -- Sus invitaciones pendientes no la nombran en ningún libro: se vencen y se
   -- vacían, en cada negocio (abierto solo para eso, sin cuenta). Se encuentran
@@ -2085,6 +2112,26 @@ begin
   end if;
   raise exception 'Una operación solo se anexa: lo único que cambia es su cuenta, que se vacía pasados los años de retención' using errcode = 'CV002';
 end
+$function$
+;
+
+-- Qué partes del panel del equipo abre esa sesión sin el código de la app: las de control.entrada_sin_codigo que rigen hoy en el sistema, si la sesión es de la cuenta, de ese sistema, sigue abierta y nació hace menos de las horas de la regla. Cuenta desde que nació (creado_en, que pone la base): usarla no la hace reciente. La llama solo el portero.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
+CREATE OR REPLACE FUNCTION identidad.partes_de_la_entrada(p_cuenta uuid, p_sesion uuid, p_sistema text)
+ RETURNS text[]
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  -- La hora del reloj, la misma con que se pregunta la parte: una regla que ya
+  -- se cerró no abre nada, aunque la transacción haya empezado antes.
+  select coalesce(pg_catalog.array_agg(r.parte order by r.parte), '{}'::text[])
+    from (select pg_catalog.clock_timestamp() as ahora) h
+    join control.sesion s on s.id = p_sesion and s.cuenta_id = p_cuenta and s.sistema_codigo = p_sistema
+      and s.estado = 'activo' and s.vence_en > h.ahora
+    join control.entrada_sin_codigo r on r.sistema_codigo = p_sistema and r.estado = 'activo'
+      and r.vigente_desde <= h.ahora and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
+      and h.ahora < s.creado_en + pg_catalog.make_interval(hours => r.horas)
 $function$
 ;
 
@@ -2537,7 +2584,7 @@ end
 $function$
 ;
 
--- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema o de cuenta, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o de medio, una de la app que sale de eliminado o se alarga ya vencida, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041, salvo que se acorte; sin fecha, 23502. La de la app de Talento nace en fila con olvidar a la persona, con el candado de las sesiones de la cuenta, y no nace si la cuenta ya no está activa (CV058).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
@@ -2556,6 +2603,40 @@ begin
     if new.sistema_codigo is distinct from old.sistema_codigo or new.cuenta_id is distinct from old.cuenta_id then
       raise exception 'Una sesión no cambia de sistema ni de cuenta' using errcode = 'CV143';
     end if;
+    if new.medio is distinct from old.medio then
+      raise exception 'Una sesión no cambia de medio' using errcode = 'CV143';
+    end if;
+    if old.medio = 'app' then
+      -- Cerrada, no sale de ahí: olvidar a una persona la cierra para siempre.
+      if old.estado = 'eliminado' and new.estado <> 'eliminado' then
+        raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
+      end if;
+      -- Vencida, pasó sus días sin uso: se entra otra vez. Con la hora de este
+      -- momento, no la del comienzo de la transacción: pudo esperar un candado.
+      if old.vence_en <= pg_catalog.clock_timestamp() and new.vence_en > old.vence_en then
+        raise exception 'Una sesión vencida no se alarga' using errcode = 'CV143';
+      end if;
+    end if;
+  end if;
+  -- La de la app, al nacer y cada vez que cambia su fecha. Cerrarla o anotarle
+  -- el negocio no lee la regla. Una fecha vacía se rechaza aquí: least no la
+  -- cuenta, y recibiría el plazo entero, o el de su rol en un sistema que pide
+  -- acceso.
+  if new.medio = 'app' and (tg_op = 'INSERT' or new.vence_en is distinct from old.vence_en) then
+    if new.vence_en is null then
+      raise exception 'Una sesión de la app dice cuándo vence' using errcode = '23502';
+    end if;
+    -- Sin la regla no nace ni se alarga (CV041), pero sí se acorta: suspender o
+    -- dar de baja a una integrante lo hace en su misma transacción, y no puede
+    -- fallar por esto.
+    if tg_op = 'INSERT' or new.vence_en > old.vence_en
+       or exists (select 1 from identidad.regla r
+                   where r.clave = 'identidad.dias_de_sesion_de_la_app' and r.estado = 'activo') then
+      new.vence_en := least(new.vence_en,
+        pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_sesion_de_la_app')));
+    end if;
+  end if;
+  if tg_op = 'UPDATE' then
     if v_pide then
       -- Cerrada, no vuelve a abrirse; y no se alarga sin un uso nuevo, que solo
       -- anotan las puertas de identidad.
@@ -2569,6 +2650,16 @@ begin
     return new;
   end if;
   if not v_pide then
+    -- Entrar con la app va en fila con olvidar: o la sesión ya se confirmó y
+    -- olvidar la cierra, o entrar espera y una cuenta olvidada ya no la abre.
+    -- Aquí, y no al comienzo: donde se pide acceso, el candado de los negocios
+    -- va antes que el de la cuenta.
+    if new.medio = 'app' then
+      perform identidad.trabar_sesiones_de(new.cuenta_id);
+      if not exists (select 1 from control.cuenta c where c.id = new.cuenta_id and c.estado = 'activo') then
+        raise exception 'La cuenta ya no está activa' using errcode = 'CV058';
+      end if;
+    end if;
     new.ultimo_uso_en := null;
     return new;
   end if;
@@ -3188,7 +3279,7 @@ end
 $function$
 ;
 
--- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su último segundo paso (vacío si nunca lo dio). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
+-- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema desde que tiene ese rol (vacía si todavía no entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  RETURNS TABLE(cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamp with time zone, ultima_vez timestamp with time zone)
@@ -3197,7 +3288,10 @@ CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
-           (select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id)
+           greatest((select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id),
+                    (select max(s.creado_en) from control.sesion s
+                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema
+                        and s.creado_en >= e.vigente_desde))
     from control.equipo_coddvisor e
     join control.cuenta c on c.id = e.cuenta_id
     join control.rol_del_equipo r on r.codigo = e.rol_del_equipo
@@ -3210,5 +3304,5 @@ AS $function$
       and exists (select 1 from control.parte_del_rol_del_equipo p
                    where p.rol_codigo = r.codigo and p.estado = 'activo'
                      and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta))
-  $function$
+$function$
 ;
