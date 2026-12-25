@@ -52,12 +52,17 @@
       "default": "suave"
     },
     "producto": {
-      "description": "El producto que usa la pantalla. Su nombre es el valor de data-producto. De fábrica, el sistema; Talento cambia solo la letra.",
+      "description": "El producto que usa la pantalla. Su nombre es el valor de data-producto. De fábrica, el sistema; Talento y la entrada del sistema cambian solo la letra.",
       "contexts": {
         "sistema": [],
         "talento": [
           {
             "$ref": "producto.talento.json"
+          }
+        ],
+        "entrada": [
+          {
+            "$ref": "producto.entrada.json"
           }
         ]
       },

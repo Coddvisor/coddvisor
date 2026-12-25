@@ -6,7 +6,10 @@
 //
 // Abre de noche (EX-18), y lo que la persona elige (el modo y la pausa) se recuerda en ese equipo. El
 // modo va también en la raíz de la página: con el equipo en oscuro, «claro» solo vale ahí.
-import { type Tema, temas } from "@coddvisor/tokens";
+//
+// La letra la dice quien lo usa (producto, una variante de los tokens), porque es quien la carga: la web del
+// sistema pide la de la entrada, Outfit, y adentro sigue con la suya. Sin decirla, queda la de la página.
+import { type Producto, type Tema, temas } from "@coddvisor/tokens";
 import { marcoDeEntrada } from "@coddvisor/ui-recetas";
 import { createContext, type ReactNode, useLayoutEffect, useState } from "react";
 import { Boton } from "./Boton.tsx";
@@ -47,6 +50,8 @@ export interface PropsDelMarcoDeEntrada {
    * funcionarían (WCAG 2.2.2: lo que no se puede detener, no se mueve).
    */
   readonly textos: TextosDelMarcoDeEntrada | null;
+  /** El producto cuya letra lleva el marco. Sin él, la de su página. Quien lo pide carga esa letra. */
+  readonly producto?: Producto;
   /** El gato (EscenaDeEntrada), sobre la tarjeta. Es adorno: sin él, la pantalla se usa entera. */
   readonly escena?: ReactNode;
   /** La frase de la marca, bajo la tarjeta. */
@@ -78,6 +83,7 @@ export function MarcoDeEntrada({
   logo,
   logoOscuro,
   textos,
+  producto,
   escena,
   lema,
   enlacesDelPie = [],
@@ -115,6 +121,7 @@ export function MarcoDeEntrada({
       <div
         data-tema={modo}
         data-radio="redondo"
+        data-producto={producto}
         data-fondo={quieto ? QUIETO : VIVO}
         className={s.raiz()}
       >

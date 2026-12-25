@@ -75,6 +75,7 @@ export const variables = [
   "--font-family-google",
   "--font-family-grotesk",
   "--font-family-mono",
+  "--font-family-outfit",
   "--font-family-sans",
   "--font-family-space-mono",
   "--font-size-body",
@@ -289,6 +290,7 @@ export type EscalaDeRadio = (typeof escalasDeRadio)[number];
 export const productos = [
   "sistema",
   "talento",
+  "entrada",
 ] as const;
 
 export type Producto = (typeof productos)[number];
