@@ -30,7 +30,8 @@ export type NoCoincide = "otro_negocio" | "otra_persona";
 
 interface EnLaPestana {
   readonly cuenta: string;
-  readonly negocio: string;
+  /** null: ya entró y todavía no eligió en cuál de sus negocios. */
+  readonly negocio: string | null;
 }
 
 /** Lo que una pestaña le dice al servidor de sí misma (RNF-SEG-01). */
@@ -118,13 +119,16 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     return cual;
   }
 
-  /** Los encabezados de la pestaña: los dos, o ninguno. */
+  /** Los encabezados de la pestaña: la persona y su negocio, solo la persona si no eligió, o ninguno. */
   function deLaPestana(ruta: string): Record<string, string> {
     if (!pestana || ruta.startsWith("/api/auth/") || pestana.esPublica(ruta)) return {};
     const cual = laPestana();
     if (!cual) return {};
     const { cuenta, negocio } = pestana.encabezados;
-    return { [cuenta]: cual.cuenta, [negocio]: cual.negocio };
+    return {
+      [cuenta]: cual.cuenta,
+      ...(cual.negocio === null ? {} : { [negocio]: cual.negocio }),
+    };
   }
 
   /** Por la clave y no por el 409: ese número también lo dan otros motivos. */

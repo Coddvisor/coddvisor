@@ -252,7 +252,7 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
   const BOUTIQUE = { cuenta: "ana", negocio: "boutique" } as const;
 
   /** Un cliente cuya pestaña cambia cuando la prueba lo dice, y lo que avisó. */
-  function conPestana(al: { cuenta: string; negocio: string } | null) {
+  function conPestana(al: { cuenta: string; negocio: string | null } | null) {
     const pestana = { cual: al };
     const avisos: string[] = [];
     const cliente = crearClienteWeb({
@@ -285,6 +285,19 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
       "x-cuenta": "ana",
       "x-negocio": "panaderia",
     });
+  });
+
+  // Quien trabaja en dos negocios ya entró y todavía no eligió: se sabe quién es, no dónde está.
+  it("RNF-SEG-01: antes de elegir negocio manda solo la persona, y el 409 llega aparte igual", async () => {
+    const c = conPestana({ cuenta: "ana", negocio: null });
+    respuestas.push(json(200, {}), json(409, { clave: DE_LA_PESTANA.otraPersona }), json(200, {}));
+    await c.pedir("/api/mis/uso", { metodo: "POST" });
+    assert.deepEqual(encabezados(0), { "x-cuenta": "ana" });
+    assert.isFalse((await c.pedir("/api/mis/uso", { metodo: "POST" })).ok);
+    assert.deepEqual(c.avisos, ["otra_persona"]);
+    c.pestana.cual = PANADERIA;
+    await c.pedir("/api/negocio");
+    assert.deepEqual(encabezados(2), { "x-cuenta": "ana", "x-negocio": "panaderia" });
   });
 
   it("RNF-SEG-01: lo público y lo de entrar salen sin ellos", async () => {

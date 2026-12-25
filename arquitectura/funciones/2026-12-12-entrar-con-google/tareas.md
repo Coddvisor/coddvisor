@@ -49,8 +49,8 @@ base vive») y qué llaves no se comparten («Las llaves del servidor»).
 
 - [x] T16 `paquetes/cliente-web`: `pedir`, `operar` y el viaje a Google salen de Talento sin cambiar lo que hacen. Cada web le pasa cómo se dice un error, porque un paquete no usa un módulo. Es un commit que solo ordena. Cumple: EX-04.
   Hecho cuando: las pruebas de Talento pasan sin tocarlas, Talento ya no tiene su copia, y la revisión de fronteras pasa. (hecha por DR, 2026-12-12)
-- [ ] T17 `pedir` manda la persona y el negocio de la pestaña, y devuelve aparte el 409 de la pestaña. Necesita: T12, T16. Cumple: RNF-SEG-01.
-  Hecho cuando: su prueba cubre con y sin negocio. (Cambio del 23-dic-2026: antes decía también «y Talento sigue sin mandarlos». La ronda R24 de Talento ya lo trajo a `paquetes/cliente-web`, en su T7, y su web los manda desde su T13: aquí solo se usa.)
+- [x] T17 `pedir` manda la persona y el negocio de la pestaña, y devuelve aparte el 409 de la pestaña. Necesita: T12, T16. Cumple: RNF-SEG-01.
+  Hecho cuando: su prueba cubre con y sin negocio. (Cambio del 23-dic-2026: antes decía también «y Talento sigue sin mandarlos». La ronda R24 de Talento ya lo trajo a `paquetes/cliente-web`, en su T7, y su web los manda desde su T13: aquí solo se usa.) (hecha por FA, 2026-12-25)
 - [x] T18 Los tokens de la escena, de la noche de la entrada y del botón de Google, con su porqué en la lista de excepciones de la marca. Cumple: EX-17, EX-18.
   Hecho cuando: pasan «lo que responde a la persona en la escena no pasa de 500 ms» y «lo que se repite en el fondo dura segundos», la prueba de 200 ms sigue igual para lo demás, y el contraste de cada par llega a WCAG AA de noche y de día. (hecha por DR, 2026-12-12)
 - [x] T19 `BotonDeGoogle`, con el logo oficial y las reglas de marca de Google leídas ese día. Necesita: T18. Cumple: EX-10, EX-18.
