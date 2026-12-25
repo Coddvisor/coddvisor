@@ -8,7 +8,6 @@
 import type {
   Catalogos,
   FichaPublica,
-  ListaPublica,
   MisPostulaciones,
   Postulado,
 } from "@coddvisor/empleo/contratos";
@@ -20,22 +19,25 @@ import {
   BarraDeAccion,
   Boton,
   Casilla,
-  Cifra,
+  DosColumnas,
   Eleccion,
   Encabezado,
   Formulario,
-  IconoBillete,
+  IconoCandado,
+  IconoLibro,
   IconoLista,
-  IconoMaletin,
+  IconoPin,
+  IconoReloj,
+  LineaDeDatos,
+  ListaDeCifras,
   ListaDeDatos,
   PanelLateral,
   Parrafo,
   Pastilla,
-  Pila,
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { huellaDe } from "../al-volver.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
@@ -44,82 +46,140 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
 import { olvidarAviso } from "../lo-cargado.ts";
-import { cifraDelSueldo, detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { cifraDelSueldo, detalleDeOpcion, resumenDeOpcion } from "../opciones.ts";
 import { paisDelCatalogo } from "../pais.ts";
 import { conAviso, tocaSeguir } from "../regreso.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "../rutas/perfil.tsx";
-import { PUBLICADO } from "./tarjeta-de-aviso.tsx";
+import { OPCIONES_A_LA_VISTA, PUBLICADO } from "./tarjeta-de-aviso.tsx";
 
-type Opciones = ListaPublica["avisos"][number]["opciones"];
+/** A partir de cuántas opciones el panel dice cuántas son y, en la computadora, se desplazan. */
+const MUCHAS_OPCIONES = OPCIONES_A_LA_VISTA + 1;
 
-/** Cada opción del aviso: su jornada como rótulo y lo que paga como el dato que resalta. */
-function datosDeLasOpciones(opciones: Opciones) {
-  return opciones.map((o) => ({
-    etiqueta: detalleDeOpcion(o) ?? "",
-    valor: sueldoDeOpcion(o) ?? "",
-  }));
+const HASTA = {
+  hoy: "talento.publico.hasta_hoy",
+  ayer: "talento.publico.hasta_hoy",
+  otro: "talento.publico.hasta",
+} as const;
+
+/** El negocio de un aviso: su nombre, o que es de una persona con RUC (nunca el suyo). */
+const negocioDe = (a: FichaPublica) => a.nombrePublico ?? texto("talento.publico.negocio_persona");
+
+/** La portada de la ficha: el puesto y el negocio, con su razón social si la SUNAT la da. */
+export function PortadaDelAviso({ ficha: a }: { readonly ficha: FichaPublica }) {
+  return (
+    <Encabezado
+      portada="baja"
+      titulo={a.puesto}
+      bajada={
+        <>
+          {negocioDe(a)}
+          {a.razonSocial ? (
+            <span className="block">
+              {texto("talento.publico.razon_social", { nombre: a.razonSocial })}
+            </span>
+          ) : null}
+        </>
+      }
+      volver={{ texto: texto("talento.publico.volver"), href: "/" }}
+    />
+  );
 }
 
-/** Un dato vacío no se muestra: un rótulo sin valor no le dice nada a nadie. */
-const conValor = <T extends { valor: string }>(datos: T[]) => datos.filter((d) => d.valor !== "");
+/** El panel de pago: cada opción con su sueldo grande y lo que conviene saber antes de postular. */
+function OpcionesDePago({ ficha: a }: { readonly ficha: FichaPublica }) {
+  const muchas = a.opciones.length >= MUCHAS_OPCIONES;
+  const de = [
+    muchas ? texto("talento.publico.opciones_son", { n: String(a.opciones.length) }) : "",
+    texto(a.opciones.length > 1 ? "talento.publico.opcion_elegir" : "talento.publico.opcion_unica"),
+  ];
+  return (
+    <Tarjeta titulo={texto("talento.publico.opciones_de_pago")}>
+      <Parrafo tono="suave">{de.filter((t) => t !== "").join(" ")}</Parrafo>
+      <ListaDeCifras
+        opciones={a.opciones.map((o) => {
+          const sueldo = cifraDelSueldo(o);
+          return {
+            cifra: sueldo?.numero,
+            unidad: sueldo?.unidad,
+            detalle: detalleDeOpcion(o) ?? undefined,
+          };
+        })}
+        nombreSiSeDesplaza={muchas ? texto("talento.publico.todas_las_opciones") : undefined}
+      />
+      <Parrafo tono="suave">{texto("talento.postular.gratis")}</Parrafo>
+      <Parrafo tono="suave" icono={<IconoReloj />}>
+        {frase(HASTA, a.venceEn)}
+      </Parrafo>
+      <Parrafo tono="suave" icono={<IconoCandado />}>
+        {texto("talento.publico.antes_de_enviar")}
+      </Parrafo>
+    </Tarjeta>
+  );
+}
 
 /**
- * El aviso entero, como lo ve quien busca trabajo (EX-08, EX-10): arriba el puesto y lo que paga, grande;
- * el negocio con su insignia; un bloque con su ícono por cada cosa que el aviso trae; reportar; y al pie,
- * fija, la barra con «Quiero postular».
+ * El aviso, como lo ve quien busca trabajo (EX-08, EX-10), bajo su portada: en una línea el sello del RUC, el
+ * distrito y cuándo se publicó; la experiencia y lo que hará; y al lado, el panel de pago con «Postular»,
+ * que en el teléfono queda fijo abajo.
  */
 export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
   const cuenta = useCuentaQueMira();
-  const primera = a.opciones[0];
-  const sueldo = primera ? cifraDelSueldo(primera) : null;
+  const datos = [
+    ...(a.rucActivoYHabido
+      ? [
+          {
+            clave: "ruc",
+            dato: (
+              <Pastilla tono="correcto" forma="texto">
+                {texto("talento.publico.insignia")}
+              </Pastilla>
+            ),
+          },
+        ]
+      : []),
+    { clave: "distrito", icono: <IconoPin />, dato: a.distrito },
+    { clave: "publicado", icono: <IconoReloj />, dato: frase(PUBLICADO, a.publicadoEn) },
+  ];
   return (
-    <Pila>
-      <Encabezado
-        titulo={a.puesto}
-        volver={{ texto: texto("talento.publico.volver"), href: "/" }}
-      />
-      {sueldo ? <Cifra {...sueldo} /> : null}
-      <Pila espacio="chico">
-        <Parrafo>{a.nombrePublico ?? texto("talento.publico.negocio_persona")}</Parrafo>
-        {a.razonSocial ? (
-          <Parrafo tono="suave">
-            {texto("talento.publico.razon_social", { nombre: a.razonSocial })}
-          </Parrafo>
-        ) : null}
-        {a.rucActivoYHabido ? (
-          <Pastilla tono="correcto">{texto("talento.publico.insignia")}</Pastilla>
-        ) : null}
-        <Parrafo tono="suave">{frase(PUBLICADO, a.publicadoEn)}</Parrafo>
-      </Pila>
-      <Tarjeta titulo={texto("talento.publico.tareas")} icono={<IconoMaletin />}>
-        <Parrafo>{a.tareas}</Parrafo>
-        <ListaDeDatos
-          datos={conValor([
-            { etiqueta: texto("talento.publico.distrito"), valor: a.distrito },
-            { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, a.oficio) },
-          ])}
-        />
-      </Tarjeta>
-      <Tarjeta titulo={texto("talento.publico.piden")} icono={<IconoLista />}>
-        <Parrafo>
-          {texto(
-            a.pideExperiencia ? "talento.editor.experiencia_si" : "talento.editor.experiencia_no",
-          )}
-        </Parrafo>
-      </Tarjeta>
-      <Tarjeta titulo={texto("talento.publico.paga")} icono={<IconoBillete />}>
-        <ListaDeDatos datos={datosDeLasOpciones(a.opciones)} />
-      </Tarjeta>
-      <ReportarAviso
-        // Con su nombre delante: su hermano, postular, lleva la misma cuenta como llave.
-        key={`reportar ${cuenta}`}
-        clave={`reportar:${a.id}`}
-        ruta={`/api/talento/publico/avisos/${a.id}/reportes`}
-        cat={cat}
-      />
-      <Postular key={cuenta} cuenta={cuenta} ficha={a} cat={cat} />
-    </Pila>
+    <Postular key={cuenta} cuenta={cuenta} ficha={a} cat={cat}>
+      {(barra) => (
+        <DosColumnas
+          nombreDelLado={texto("talento.publico.opciones_de_pago")}
+          arriba={<LineaDeDatos datos={datos} />}
+          lado={<OpcionesDePago ficha={a} />}
+          barra={barra}
+        >
+          <Tarjeta titulo={texto("talento.publico.experiencia")} icono={<IconoLibro />}>
+            <Parrafo>
+              {texto(
+                a.pideExperiencia
+                  ? "talento.editor.experiencia_si"
+                  : "talento.editor.experiencia_no",
+              )}
+            </Parrafo>
+          </Tarjeta>
+          <Tarjeta titulo={texto("talento.publico.hara")} icono={<IconoLista />}>
+            <Parrafo>{a.tareas}</Parrafo>
+            <ListaDeDatos
+              datos={[
+                {
+                  etiqueta: texto("talento.publico.oficio"),
+                  valor: nombre(cat.oficios, a.oficio),
+                },
+              ]}
+            />
+          </Tarjeta>
+          <ReportarAviso
+            // Con su nombre delante: su hermano, postular, lleva la misma cuenta como llave.
+            key={`reportar ${cuenta}`}
+            clave={`reportar:${a.id}`}
+            ruta={`/api/talento/publico/avisos/${a.id}/reportes`}
+            cat={cat}
+          />
+        </DosColumnas>
+      )}
+    </Postular>
   );
 }
 
@@ -198,18 +258,21 @@ async function yaPostulo(aviso: string): Promise<boolean> {
 
 /**
  * Postular: el panel que se abre encima del aviso, sin perderlo (R12, decisión 9). Cerrado, es la barra del
- * pie con «Quiero postular»; abierto, la barra no está y el panel no lleva botón ámbar: el envío va en su
+ * pie con «Postular»; abierto, la barra no está y el panel no lleva botón ámbar: el envío va en su
  * pie, junto a lo que haya salido mal.
  */
 function Postular({
   ficha: a,
   cat,
   cuenta,
+  children,
 }: {
   ficha: FichaPublica;
   cat: Catalogos;
   /** Con qué cuenta se abrió (al-volver.ts, huellaDe). */
   cuenta: string;
+  /** La página, con la barra de «Postular» donde ella la ponga. */
+  children: (barra: ReactNode) => ReactNode;
 }) {
   const router = useRouter();
   const [abierta, setAbierta] = useState(false);
@@ -252,7 +315,7 @@ function Postular({
     if (tocaSeguir(a.id)) void abrir(true);
   }, []);
 
-  // Al cerrar, el foco vuelve a «Quiero postular», que vuelve a estar.
+  // Al cerrar, el foco vuelve a «Postular», que vuelve a estar.
   useEffect(() => {
     if (!abierta && seCerro.current) quiero.current?.focus();
     seCerro.current = abierta;
@@ -339,19 +402,21 @@ function Postular({
 
   return (
     <>
-      {abierta ? null : (
-        // Lo que salió mal, o que ya postuló, va en la barra, que siempre está a la vista (EX-04).
-        <BarraDeAccion mensaje={aviso} nota={texto("talento.postular.gratis")}>
-          <Boton
-            ref={quiero}
-            intent="principal"
-            ancho="completo"
-            cargando={revisando}
-            onClick={() => abrir(false)}
-          >
-            {texto("talento.postular.boton")}
-          </Boton>
-        </BarraDeAccion>
+      {children(
+        abierta ? null : (
+          // Lo que salió mal, o que ya postuló, va en la barra, que siempre está a la vista (EX-04).
+          <BarraDeAccion dentro="lado" mensaje={aviso}>
+            <Boton
+              ref={quiero}
+              intent="principal"
+              ancho="completo"
+              cargando={revisando}
+              onClick={() => abrir(false)}
+            >
+              {texto("talento.postular.boton")}
+            </Boton>
+          </BarraDeAccion>
+        ),
       )}
       <PanelLateral
         abierto={abierta}

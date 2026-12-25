@@ -19,6 +19,7 @@ const FICHA = {
   tareas: "Ayudar.",
   pideExperiencia: false,
   publicadoEn: "2026-12-01T12:00:00Z",
+  venceEn: "2026-12-31T12:00:00Z",
   nombrePublico: null,
   razonSocial: null,
   rucActivoYHabido: false,

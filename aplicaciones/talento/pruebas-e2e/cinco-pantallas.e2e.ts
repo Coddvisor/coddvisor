@@ -519,7 +519,6 @@ test.describe("La ficha del trabajo", () => {
       "a 375 no va una columna con el panel de pago",
     );
 
-    test.fail(true, "Hasta T15 (R36): la ficha del trabajo sigue con el armado de antes.");
     expect(faltas).toEqual([]);
   });
 });

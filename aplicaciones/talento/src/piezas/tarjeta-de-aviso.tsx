@@ -29,19 +29,22 @@ const MAS = {
   varias: "talento.publico.opciones_mas.varias",
 } as const;
 
-/** Las primeras opciones, cada una con su sueldo y su jornada; la que todavía no tiene nada no va. */
-function opcionesDe(opciones: readonly DeOpcion[]) {
-  return opciones
-    .slice(0, OPCIONES_A_LA_VISTA)
-    .map((o) => {
-      const sueldo = cifraDelSueldo(o);
-      return {
-        cifra: sueldo?.numero,
-        unidad: sueldo?.unidad,
-        detalle: detalleDeOpcion(o) ?? undefined,
-      };
-    })
-    .filter((o) => o.cifra !== undefined || o.detalle !== undefined);
+/**
+ * Las primeras opciones, cada una con su sueldo y su jornada; la que todavía no tiene nada no va. En la
+ * vista previa, la que no tiene sueldo lo dice, también cuando ninguna tiene.
+ */
+function opcionesDe(opciones: readonly DeOpcion[], muestra: boolean) {
+  const porDefinir = muestra ? texto("talento.editor.sueldo_por_definir") : undefined;
+  const salen = opciones.slice(0, OPCIONES_A_LA_VISTA).map((o) => {
+    const sueldo = cifraDelSueldo(o);
+    return {
+      cifra: sueldo?.numero ?? porDefinir,
+      unidad: sueldo?.unidad,
+      detalle: detalleDeOpcion(o) ?? undefined,
+    };
+  });
+  if (muestra && salen.length === 0) return [{ cifra: porDefinir }];
+  return salen.filter((o) => o.cifra !== undefined || o.detalle !== undefined);
 }
 
 export function TarjetaDeAviso({
@@ -64,10 +67,7 @@ export function TarjetaDeAviso({
   readonly elegida?: boolean;
   readonly alTocar?: (e: MouseEvent<HTMLAnchorElement>) => void;
 }) {
-  const opciones = opcionesDe(aviso.opciones);
   const ocultas = aviso.opciones.length - OPCIONES_A_LA_VISTA;
-  // En la vista previa, mientras no haya sueldo, lo dice.
-  const sinSueldo = muestra && !opciones.some((o) => o.cifra !== undefined);
   return (
     <TarjetaDeCifra
       nivel={3}
@@ -77,9 +77,7 @@ export function TarjetaDeAviso({
       elegida={elegida}
       alTocar={alTocar}
       datos={[aviso.distrito, nombre(cat.oficios, aviso.oficio)].filter((d) => d !== "")}
-      opciones={
-        sinSueldo ? [{ cifra: texto("talento.editor.sueldo_por_definir") }, ...opciones] : opciones
-      }
+      opciones={opcionesDe(aviso.opciones, muestra)}
       pie={aviso.publicadoEn ? frase(PUBLICADO, aviso.publicadoEn) : undefined}
       accion={texto("talento.avisos.abrir")}
       resto={

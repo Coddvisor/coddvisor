@@ -213,6 +213,7 @@ test("EX-20, EX-22, RF-TAL-08: tocar un aviso antes de que llegue la cuenta la e
         tareas: "Ayudar en la cocina.",
         pideExperiencia: false,
         publicadoEn: "2026-12-01T12:00:00Z",
+        venceEn: "2026-12-31T12:00:00Z",
         nombrePublico: null,
         razonSocial: null,
         rucActivoYHabido: false,

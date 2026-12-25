@@ -8,7 +8,7 @@
 // - EX-18: con el puesto de 120 caracteres y las 20 opciones que acepta el contrato, nada se sale de su caja,
 //   a 360 y a 1280 px; la tarjeta muestra tres opciones y «y N más».
 // - EX-08, EX-10: un aviso trae «Volver a los avisos», el pago grande, un bloque con ícono por cada cosa que
-//   trae y el pie con «Quiero postular».
+//   trae y el pie con «Postular».
 //
 // El plan de fábrica deja publicar hasta tres opciones por aviso, y el contrato acepta veinte: para ver la
 // pantalla con los datos al límite, la lista y el aviso salen de la respuesta que arma esta prueba, con la
@@ -197,7 +197,7 @@ test("RF-TAL-07, EX-18: el puesto de 120 caracteres con 20 opciones no se sale d
   await nadaSeSale(page, "el aviso de una dirección con `?aviso=`, a 1280");
 });
 
-test("RF-TAL-07, EX-08, EX-10: un aviso trae «Volver a los avisos», el pago grande, un bloque con ícono por cada cosa y el pie con «Quiero postular»", async ({
+test("RF-TAL-07, EX-08, EX-10: un aviso trae «Volver a los avisos», el pago grande, un bloque con ícono por cada cosa y el pie con «Postular»", async ({
   page,
 }) => {
   await page.setViewportSize(TELEFONO);
@@ -212,17 +212,16 @@ test("RF-TAL-07, EX-08, EX-10: un aviso trae «Volver a los avisos», el pago gr
   const pago = page.getByText(/S\/\s?1,130\.00/).first();
   const tamano = await pago.evaluate((e) => Number.parseFloat(getComputedStyle(e).fontSize));
   expect(tamano).toBeGreaterThan(16);
-  // Un bloque con su ícono por cada cosa que el aviso trae.
-  for (const bloque of [
-    texto("talento.publico.tareas"),
-    texto("talento.publico.piden"),
-    texto("talento.publico.paga"),
-  ]) {
+  // Un bloque con su ícono por cada cosa que el aviso trae. Lo que paga va en su panel, con sus notas.
+  await expect(
+    page.getByRole("region", { name: texto("talento.publico.opciones_de_pago") }),
+  ).toBeVisible();
+  for (const bloque of [texto("talento.publico.experiencia"), texto("talento.publico.hara")]) {
     const region = page.getByRole("region", { name: bloque });
     await expect(region, bloque).toBeVisible();
     await expect(region.locator("svg[data-icono]").first(), bloque).toBeAttached();
   }
-  // El pie lleva «Quiero postular», fijo abajo mientras se lee, sobre la barra de pestañas.
+  // El pie lleva «Postular», fijo abajo mientras se lee, sobre la barra de pestañas.
   const postular = page.getByRole("button", { name: texto("talento.postular.boton") });
   await expect(postular).toBeVisible();
   const pie = postular.locator("xpath=ancestor::*[@data-barra-de-accion][1]");

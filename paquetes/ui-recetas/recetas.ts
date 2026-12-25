@@ -569,6 +569,11 @@ export const barraDeAccion = tv({
         raiz: "bg-background -mx-4 px-4 tablet:-mx-6 tablet:px-6 wide:-mx-8 wide:px-8",
       },
       panel: { raiz: "bg-card -mx-6 px-6" },
+      // Dentro del lado de DosColumnas: en la computadora va con él; en el teléfono, al final de la página y
+      // fija abajo mientras se lee.
+      lado: {
+        raiz: "bg-background max-desktop:order-last -mx-4 px-4 tablet:-mx-6 tablet:px-6 desktop:mx-0 desktop:px-0 desktop:border-t-0",
+      },
       // Junto a otra columna (un formulario con su vista al lado) no corre hacia los lados: la pisaría.
       columna: { raiz: "bg-background" },
     },
@@ -734,9 +739,6 @@ export const tarjetaDeCifra = tv({
       "after:absolute after:inset-0 after:rounded-card focus-visible:outline-none",
     ],
     datos: "flex flex-wrap gap-x-3 gap-y-1 m-0 text-small text-muted-foreground wrap-anywhere",
-    opciones: "flex flex-col m-0 mt-2 p-0 list-none",
-    opcion: "flex flex-col gap-1 py-2 border-t border-border first:border-t-0 wrap-anywhere",
-    detalle: "m-0 text-small text-muted-foreground",
     resto: "m-0 pt-2 border-t border-border text-small font-medium text-foreground",
     // Al pie, aunque la tarjeta de al lado sea más alta.
     pie: "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-auto pt-3 border-t border-border text-small text-muted-foreground",
@@ -955,8 +957,15 @@ export const dosColumnas = tv({
     },
     // El lado solo acompaña en la computadora: en el teléfono se guarda para cuando toca.
     ladoSoloEnComputadora: { true: { lado: "max-desktop:hidden" }, false: {} },
+    // El lado trae la barra de la acción: en el teléfono no hace caja, y la barra se queda abajo de la página.
+    conBarra: { true: { lado: "max-desktop:contents" }, false: {} },
   },
-  defaultVariants: { espacio: "medio", conArriba: false, ladoSoloEnComputadora: false },
+  defaultVariants: {
+    espacio: "medio",
+    conArriba: false,
+    ladoSoloEnComputadora: false,
+    conBarra: false,
+  },
 });
 
 /**
@@ -1548,5 +1557,33 @@ export const listaDePasos = tv({
     cuerpo: "flex flex-col min-w-0",
     nombre: "m-0 font-medium wrap-anywhere",
     texto: "m-0 text-small text-subtle-foreground wrap-anywhere",
+  },
+});
+
+/**
+ * Opciones con su cifra, una debajo de otra (EX-08, R36): la cifra grande con su unidad y, debajo, su
+ * detalle en letra normal. Muchas, al lado de algo que se decide, se desplazan dentro de su caja en la
+ * computadora, para que lo que se toca siga a la vista.
+ */
+export const listaDeCifras = tv({
+  slots: {
+    raiz: ["flex flex-col m-0 p-0 list-none", FOCO],
+    opcion: "flex flex-col gap-1 py-2 border-t border-border first:border-t-0 wrap-anywhere",
+    detalle: "m-0 text-small text-muted-foreground",
+  },
+  variants: {
+    conTope: { true: { raiz: "desktop:max-h-80 desktop:overflow-y-auto" }, false: {} },
+  },
+  defaultVariants: { conTope: false },
+});
+
+/** Una línea de datos cortos, cada uno con su ícono (R36): bajo la portada de una página. */
+export const lineaDeDatos = tv({
+  slots: {
+    raiz: "flex flex-wrap items-center gap-x-5 gap-y-2 m-0 p-0 list-none",
+    dato: [
+      "inline-flex items-center gap-2 min-w-0 text-small text-muted-foreground wrap-anywhere",
+      "[&>svg]:size-icon-sm [&>svg]:shrink-0",
+    ],
   },
 });

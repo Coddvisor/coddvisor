@@ -8,17 +8,8 @@
 import { type PropsDeTarjetaDeCifra, tarjetaDeCifra } from "@coddvisor/ui-recetas";
 import type { MouseEvent } from "react";
 import { IconoIr } from "./Iconos.tsx";
+import { ListaDeCifras, type OpcionConCifra } from "./ListaDeCifras.tsx";
 import { EnlaceDeLaPagina, esClicSimple } from "./navegacion.tsx";
-import { Cifra, type PropsDeLaCifra } from "./Texto.tsx";
-
-export interface OpcionDeLaTarjeta {
-  /** La cifra, ya escrita por el formateador del país, entera o en partes (Cifra). */
-  readonly cifra?: PropsDeLaCifra["numero"] | undefined;
-  /** De qué es la cifra, junto a ella: «al mes». */
-  readonly unidad?: string | undefined;
-  /** Lo que la acompaña, debajo, en letra normal: las horas y las personas. */
-  readonly detalle?: string | undefined;
-}
 
 export interface PropsDeLaTarjetaDeCifra extends PropsDeTarjetaDeCifra {
   /** El nombre de la cosa: es el enlace que abre la tarjeta. */
@@ -32,7 +23,7 @@ export interface PropsDeLaTarjetaDeCifra extends PropsDeTarjetaDeCifra {
   /** Datos cortos que la acompañan, en una línea apagada: el lugar, el oficio. */
   readonly datos?: readonly string[];
   /** Las opciones que la tarjeta muestra, ya recortadas por quien la arma. */
-  readonly opciones?: readonly OpcionDeLaTarjeta[];
+  readonly opciones?: readonly OpcionConCifra[];
   /** Cuántas más hay y no se muestran: «y 17 opciones más». */
   readonly resto?: string | undefined;
   /** Al pie: cuándo se publicó. */
@@ -83,18 +74,7 @@ export function TarjetaDeCifra({
           ))}
         </p>
       ) : null}
-      {opciones.length > 0 ? (
-        <ul className={s.opciones()}>
-          {opciones.map((o, i) => (
-            <li key={i} className={s.opcion()}>
-              {o.cifra === undefined ? null : (
-                <Cifra numero={o.cifra} unidad={o.unidad} tamano="mediana" />
-              )}
-              {o.detalle ? <p className={s.detalle()}>{o.detalle}</p> : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {opciones.length > 0 ? <ListaDeCifras opciones={opciones} /> : null}
       {resto ? <p className={s.resto()}>{resto}</p> : null}
       {pie || accion ? (
         <p className={s.pie()}>

@@ -67,6 +67,7 @@ export {
   IconoMas,
   IconoOpciones,
   IconoPin,
+  IconoReloj,
   IconoSalir,
   IconoTienda,
   IconoUsuario,
@@ -115,6 +116,12 @@ export {
 } from "./MensajePasajero.tsx";
 export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
 export { esClicSimple } from "./navegacion.tsx";
+export { LineaDeDatos, type PropsDeLaLineaDeDatos } from "./LineaDeDatos.tsx";
+export {
+  ListaDeCifras,
+  type OpcionConCifra,
+  type PropsDeLaListaDeCifras,
+} from "./ListaDeCifras.tsx";
 export { ListaDePasos, type PropsDeLaListaDePasos } from "./ListaDePasos.tsx";
 export { type PropsDeLaRejilla, Rejilla } from "./Rejilla.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
