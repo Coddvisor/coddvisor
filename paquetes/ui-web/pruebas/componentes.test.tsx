@@ -241,39 +241,49 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.lengthOf([...h.matchAll(/role="status"/g)], 1);
   });
 
-  it("EX-08, EX-21: la tarjeta con su cifra lleva la cifra primero, el título como enlace de toda la tarjeta, sus datos y sus partes con cuántas más hay", () => {
+  it("EX-08, EX-21: la tarjeta lleva el título como enlace de toda la tarjeta, sus datos, una cifra por opción, cuántas más hay y su pie", () => {
     const h = html(
       <TarjetaDeCifra
-        cifra="S/ 1,300.00"
-        unidad="al mes"
         titulo="Cajera"
         href="/trabajos/1"
-        datos={["Comas", "Publicado hoy"]}
-        partes={["Una", "Dos", "Tres"]}
+        datos={["Comas", "Caja"]}
+        opciones={[
+          { cifra: "S/ 1,300.00", unidad: "al mes", detalle: "Una" },
+          { cifra: "S/ 60.00", unidad: "por día", detalle: "Dos" },
+          { cifra: "S/ 1,500.00", unidad: "al mes" },
+        ]}
         resto="y 17 opciones más"
+        pie="Publicado hoy"
+        accion="Ver el aviso"
       />,
     );
-    // La cifra va antes del título; el título es un h2 con el enlace dentro.
-    assert.match(
-      h,
-      /^<article[^>]*><p[^>]*><span[^>]*>S\/ 1,300\.00<\/span><span[^>]*>al mes<\/span><\/p><h2[^>]*><a[^>]*href="\/trabajos\/1"[^>]*>Cajera<\/a><\/h2>/,
-    );
+    // El título va primero; es un h2 con el enlace dentro.
+    assert.match(h, /^<article[^>]*><h2[^>]*><a[^>]*href="\/trabajos\/1"[^>]*>Cajera<\/a><\/h2>/);
     // Toda la tarjeta se toca: el enlace la cubre, y la tarjeta muestra el anillo del foco.
     assert.match(h, /<a[^>]*class="[^"]*after:absolute[^"]*after:inset-0/);
     assert.match(h, /<article[^>]*class="[^"]*relative[^"]*has-\[a:focus-visible\]:outline-solid/);
-    // Los datos no son una lista: la lista es solo de las partes, y después cuántas más.
-    assert.equal(h.match(/<li>/g)?.length, 3);
-    assert.match(h, /<\/ul><p[^>]*>y 17 opciones más<\/p><\/article>$/);
+    // Los datos no son una lista: la lista es solo de las opciones, cada una con su cifra y su unidad.
+    assert.equal(h.match(/<li[ >]/g)?.length, 3);
+    for (const [cifra, unidad] of [
+      ["S/ 1,300.00", "al mes"],
+      ["S/ 60.00", "por día"],
+      ["S/ 1,500.00", "al mes"],
+    ])
+      assert.match(h, new RegExp(`>${cifra}</span><span[^>]*>${unidad}</span>`));
+    // Después, cuántas más hay y el pie. «Ver el aviso» no es otro enlace ni se oye dos veces.
+    assert.match(h, /<\/ul><p[^>]*>y 17 opciones más<\/p><p[^>]*><span>Publicado hoy<\/span>/);
+    assert.match(h, /<span[^>]*aria-hidden="true"[^>]*>Ver el aviso<svg/);
+    assert.equal(h.match(/<a /g)?.length, 1);
     // Ni una sombra en reposo: solo la luz hacia adentro.
     assert.notMatch(h, /shadow-(sm|md|lg)\b/);
   });
 
-  it("EX-08: la tarjeta elegida lo dice con aria-current y el borde del enlace; sin partes, no hay lista", () => {
-    const elegida = html(<TarjetaDeCifra cifra="S/ 60.00" titulo="Cajera" href="/x" elegida />);
+  it("EX-08: la tarjeta elegida lo dice con aria-current y el borde del enlace; sin opciones, no hay lista", () => {
+    const elegida = html(<TarjetaDeCifra titulo="Cajera" href="/x" elegida />);
     assert.match(elegida, /<a[^>]*aria-current="true"/);
     assert.match(elegida, /<article[^>]*class="[^"]*border-link/);
     assert.notMatch(elegida, /<ul|<li/);
-    const comun = html(<TarjetaDeCifra cifra="S/ 60.00" titulo="Cajera" href="/x" nivel={3} />);
+    const comun = html(<TarjetaDeCifra titulo="Cajera" href="/x" nivel={3} />);
     assert.notMatch(comun, /aria-current/);
     assert.match(comun, /<h3[^>]*><a/);
   });
@@ -481,6 +491,13 @@ describe("ui-web: los componentes del catálogo", () => {
     const solo = html(<Encabezado titulo="Su cuenta" />);
     assert.notInclude(solo, "<a");
     assert.notInclude(solo, "<p");
+  });
+
+  it("EX-08, EX-17: la segunda línea de la bajada la pone el catálogo, en su propio renglón", () => {
+    const h = html(
+      <Encabezado portada="baja" titulo="Cocina" bajada="Bodega" bajadaAparte="Razón social" />,
+    );
+    assert.match(h, /<p[^>]*>Bodega<span class="block">Razón social<\/span><\/p>/);
   });
 
   it("EX-08: la portada es un bloque oscuro, con el título grande y su bajada, baja y alta", () => {
@@ -1094,7 +1111,7 @@ describe("ui-web: los componentes del catálogo", () => {
     const numero = (h: string) => /<span class="([^"]*)">S\/ 1,130.00<\/span>/.exec(h)?.[1] ?? "";
     for (const h of [
       html(<Cifra numero="S/ 1,130.00" unidad="al mes" />),
-      html(<TarjetaDeCifra cifra="S/ 1,130.00" titulo="Cajera" href="/x" />),
+      html(<TarjetaDeCifra titulo="Cajera" href="/x" opciones={[{ cifra: "S/ 1,130.00" }]} />),
     ]) {
       const c = numero(h).split(/\s+/);
       assert.include(c, "font-sans", h);
