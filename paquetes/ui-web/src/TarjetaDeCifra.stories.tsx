@@ -8,38 +8,44 @@ const meta: Meta<typeof TarjetaDeCifra> = {
   component: TarjetaDeCifra,
   parameters: { layout: "padded" },
   args: {
-    cifra: "S/ 1,300.00",
-    unidad: "al mes",
     titulo: "Cajera",
     href: "#aviso",
-    datos: ["Comas", "Caja", "Publicado hoy"],
+    datos: ["Comas", "Caja"],
+    opciones: [
+      {
+        cifra: "S/ 1,300.00",
+        unidad: "al mes",
+        detalle: "48 horas por semana, en 6 días, para 1 persona",
+      },
+    ],
+    pie: "Publicado hoy",
+    accion: "Ver el aviso",
   },
 };
 export default meta;
 type Historia = StoryObj<typeof TarjetaDeCifra>;
 
-export const UnaParte: Historia = {
-  args: { partes: ["48 horas por semana, en 6 días, para 1 persona"] },
-};
+export const UnaParte: Historia = {};
 export const VeintePartes: Historia = {
   args: {
-    partes: [
-      "S/ 1,130.00 al mes, 48 horas por semana, en 6 días, para 1 persona",
-      "S/ 1,140.00 al mes, 48 horas por semana, en 6 días, para 2 personas",
-      "S/ 1,150.00 al mes, 48 horas por semana, en 6 días, para 3 personas",
-    ],
+    opciones: [1130, 1140, 1150].map((monto, i) => ({
+      cifra: `S/ ${monto.toLocaleString("en-US")}.00`,
+      unidad: "al mes",
+      detalle: `48 horas por semana, en 6 días, para ${i + 1} personas`,
+    })),
     resto: "y 17 opciones más",
   },
 };
 /** La vista previa al publicar: igual, sin enlace. */
 export const Muestra: Historia = {
-  args: { muestra: true, cifra: "Sueldo por definir", unidad: "" },
+  args: { muestra: true, opciones: [{ cifra: "Sueldo por definir" }], pie: undefined },
 };
 export const Elegida: Historia = { args: { elegida: true } };
 export const TituloLargo: Historia = {
   args: {
     titulo:
       "Ayudante de cocina y de atención en el mostrador de una pollería de barrio, con turno rotativo de lunes a sábado........",
-    datos: ["San Juan de Lurigancho", "Cocina", "Publicado el 09/12/2026"],
+    datos: ["San Juan de Lurigancho", "Cocina"],
+    pie: "Publicado el 09/12/2026",
   },
 };

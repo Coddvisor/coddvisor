@@ -713,9 +713,9 @@ export const pastilla = tv({
 export type PropsDePastilla = VariantProps<typeof pastilla>;
 
 /**
- * Una tarjeta con su cifra (EX-08, EX-21): una cifra primero y grande, con su unidad al lado; el título, que
- * es el enlace de la tarjeta entera; sus datos en una línea apagada; y, si la cosa trae varias partes, las
- * primeras en una lista corta y cuántas más hay. Toda la tarjeta se toca: el enlace del título la cubre con
+ * Una tarjeta con sus cifras (EX-08, EX-21): el título, que es el enlace de la tarjeta entera; sus datos en
+ * una línea apagada; cada opción con su cifra grande y su unidad al lado, las primeras y cuántas más hay; y
+ * al pie, lo que la acompaña y lo que se hace al tocarla. Toda la tarjeta se toca: el enlace del título la cubre con
  * su ::after, y el anillo del foco rodea la tarjeta. La elegida (la que se ve al lado de una lista) lleva el
  * borde del enlace, hacia adentro: no es una sombra en reposo (EX-17).
  */
@@ -728,17 +728,19 @@ export const tarjetaDeCifra = tv({
       "hover:border-border-strong hover:duration-(--duration-hover-in)",
       "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
     ],
-    cifra: "flex flex-wrap items-baseline gap-x-2 min-w-0",
-    numero: "font-sans text-card-title-wide font-bold tabular-nums text-foreground wrap-anywhere",
-    unidad: "text-small text-muted-foreground",
-    titulo: "m-0 min-w-0 text-body leading-body font-medium text-foreground wrap-anywhere",
+    titulo: "m-0 min-w-0 text-card-title-wide font-medium text-foreground wrap-anywhere",
     enlace: [
       "flex items-center min-h-control text-foreground no-underline hover:underline underline-offset-4",
       "after:absolute after:inset-0 after:rounded-card focus-visible:outline-none",
     ],
     datos: "flex flex-wrap gap-x-3 gap-y-1 m-0 text-small text-muted-foreground wrap-anywhere",
-    lista: "flex flex-col gap-1 m-0 mt-2 ps-6 list-disc text-small text-foreground wrap-anywhere",
-    resto: "m-0 text-small text-muted-foreground",
+    opciones: "flex flex-col m-0 mt-2 p-0 list-none",
+    opcion: "flex flex-col gap-1 py-2 border-t border-border first:border-t-0 wrap-anywhere",
+    detalle: "m-0 text-small text-muted-foreground",
+    resto: "m-0 pt-2 border-t border-border text-small font-medium text-foreground",
+    // Al pie, aunque la tarjeta de al lado sea más alta.
+    pie: "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mt-auto pt-3 border-t border-border text-small text-muted-foreground",
+    accion: "inline-flex items-center gap-1 ms-auto text-body font-medium text-link [&>svg]:size-icon-sm",
   },
   variants: {
     // Una muestra no se toca: no responde al puntero.
