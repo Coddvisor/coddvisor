@@ -136,7 +136,7 @@ describe("RF-TAL-17: retirar un aviso a la vez que otra cosa", () => {
 
 describe("RF-TAL-13 y RF-TAL-17: el negocio, bloqueado y su aviso retirado a la vez", () => {
   it.each(["retirar", "bloquear"])(
-    "RF-TAL-13 y RF-TAL-17: primero %s: las dos pasan, sin trabarse, y manda el retiro",
+    "RF-TAL-13 y RF-TAL-17: primero %s: las dos pasan, sin trabarse, y el negocio lee lo mismo que si la persona se hubiera retirado",
     async (primero) => {
       const { g, p, aviso, id } = await postulacionCon(t);
       const otra = await postulada(t, p, await avisoVisible(t, g));
@@ -150,8 +150,12 @@ describe("RF-TAL-13 y RF-TAL-17: el negocio, bloqueado y su aviso retirado a la 
           : await enFila(LA_POSTULACION, id, bloquea, retirar);
       expect(a.status, await a.clone().text()).toBe(200);
       expect(b.status, await b.clone().text()).toBe(200);
-      await esElRetiro(await leer(g, id));
-      expect((await leer(g, otra)).status).toBe(404);
+      // No el retiro del equipo: quien se retiró sigue en 404, y la diferencia delataría el bloqueo.
+      for (const x of [id, otra]) {
+        const r = await leer(g, x);
+        expect(r.status, await r.clone().text()).toBe(404);
+        expect((await problema(r)).clave).toBe("talento.errores.postulacion_no_encontrada");
+      }
     },
   );
 });
