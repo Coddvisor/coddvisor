@@ -66,6 +66,9 @@ lo que sale de `fuente/`.
   Space Mono, y `font.family.google`, que sin la letra de Google cae a Space
   Grotesk, la que la web de Talento carga, y no a Geist.
   Un radio, un peso o un color en esa variante lo frena `generar.ts`.
+  `data-producto="entrada"` hace lo mismo con las pantallas de entrar al
+  sistema: Outfit. Lo pone `MarcoDeEntrada` en su propia raíz, y la letra la
+  carga `aplicaciones/web`; las pantallas de trabajo siguen con Geist.
 
 ## Cómo se usa en la web
 

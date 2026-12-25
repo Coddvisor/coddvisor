@@ -1,0 +1,13 @@
+{
+  "entrada.marco.nombre": "Coddvisor",
+  "entrada.marco.lema": "Sepa cuánto gana su negocio, cada día.",
+  "entrada.marco.a_dia": "Modo día",
+  "entrada.marco.a_noche": "Modo noche",
+  "entrada.marco.detener_fondo": "Detener el fondo",
+  "entrada.marco.mover_fondo": "Mover el fondo",
+  "entrada.entrar.titulo": "Entre a su negocio",
+  "entrada.no_existe.titulo": "Esta página no existe",
+  "entrada.no_existe.ir_a_la_entrada": "Ir a la entrada",
+  "entrada.error.titulo": "No pudimos abrir esta página",
+  "entrada.error.reintentar": "Intentar otra vez"
+}

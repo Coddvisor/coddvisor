@@ -59,8 +59,8 @@ base vive») y qué llaves no se comparten («Las llaves del servidor»).
   Hecho cuando: sus historias pasan axe en los dos modos a 375 y 1280 píxeles, el modo y la pausa se recuerdan en el equipo, y con «reducir movimiento» el fondo está quieto. (hecha por DR, 2026-12-12)
 - [x] T21 `EscenaDeEntrada` (el gato) y `ListaParaElegir`. Necesita: T20. Cumple: EX-17, EX-18.
   Hecho cuando: pasan «la pantalla se usa entera sin la escena», «se detiene fuera de la vista y con la pestaña oculta», «con reducir movimiento no se mueve» y la lista se usa solo con el teclado. (hecha por DR, 2026-12-12)
-- [ ] T22 El armazón de `aplicaciones/web`: rutas, letra Outfit con su licencia y las dos fronteras. Necesita: T17. Cumple: RNF-POR-01.
-  Hecho cuando: arma y muestra una página, y una pantalla que importa el servidor, o que pide sin `pedir`, no pasa la revisión.
+- [x] T22 El armazón de `aplicaciones/web`: rutas, letra Outfit con su licencia y las dos fronteras. Necesita: T17. Cumple: RNF-POR-01.
+  Hecho cuando: arma y muestra una página, y una pantalla que importa el servidor, o que pide sin `pedir`, no pasa la revisión. (hecha por FA, 2026-12-25)
 - [ ] T23 El ensayo local de la web: el servidor del sistema con el Google falso, negocios de ensayo y una pantalla con un formulario que solo existe ahí. Necesita: T14, T22. Cumple: RNF-POR-01.
   Hecho cuando: un comando la abre en el navegador, y una prueba comprueba que la pantalla de ensayo no sale en lo que se arma para publicar.
 - [ ] T24 `/entrar`: la entrada con Google, sus errores y sus textos. Necesita: T19, T21, T23. Cumple: RF-NEG-01, EX-04, EX-10, RNF-USA-01.

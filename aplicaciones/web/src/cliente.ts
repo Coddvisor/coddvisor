@@ -1,0 +1,61 @@
+// Lo que la web del sistema pide al servidor: el cliente que comparten las webs
+// de Coddvisor (paquetes/cliente-web), con los errores dichos como los dice
+// identidad y la vuelta de Google a /entrar.
+//
+// Es el único lugar por donde sale un pedido (RNF-SEG-01): dice en qué persona y
+// en qué negocio está la pestaña, y el servidor no hace nada si la sesión ya es
+// otra. Una pantalla que pide por otro lado no pasa la revisión
+// (herramientas/fronteras/pedir-en-la-web.grit).
+import { crearClienteWeb } from "@coddvisor/cliente-web";
+import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
+import {
+  CLAVE_DE_OTRA_PERSONA,
+  CLAVE_DE_OTRO_NEGOCIO,
+  ENCABEZADO_DE_LA_CUENTA,
+  ENCABEZADO_DEL_NEGOCIO,
+} from "@coddvisor/identidad/contratos/pestana";
+
+export type { Respuesta } from "@coddvisor/cliente-web";
+
+/** Sin red el pedido ni salió: se dice así, no «algo falló de nuestro lado». */
+export const SIN_RED = "identidad.errores.sin_red";
+
+/** A dónde vuelve Google cuando la entrada falla. */
+const RUTA_DE_ENTRAR = "/entrar";
+
+/** La persona de la pestaña, y su negocio si ya eligió uno. */
+export interface Pestana {
+  readonly cuenta: string;
+  readonly negocio: string | null;
+}
+
+let pestana: Pestana | null = null;
+
+/** Dice en qué persona y en qué negocio está la pestaña; null si no entró nadie. */
+export function ponerLaPestana(cual: Pestana | null): void {
+  pestana = cual;
+}
+
+/**
+ * Lo que no es de un negocio: quién es la persona, la lista de sus negocios, cuál
+ * elige y si sigue ahí. Lo demás es del negocio de la pestaña, también lo que
+ * todavía no existe: así lo mira el servidor (modulos/identidad/servidor/pestana.ts).
+ */
+const DE_LA_PERSONA = /^\/api\/(cuenta|negocios|sesion|invitaciones|segundo-paso)([/?]|$)/;
+
+const cliente = crearClienteWeb({
+  claves: { sinRed: SIN_RED, algoFallo: claveDelErrorAlEntrar(null) },
+  rutaDeEntrar: RUTA_DE_ENTRAR,
+  pestana: {
+    cual: () => pestana,
+    encabezados: { cuenta: ENCABEZADO_DE_LA_CUENTA, negocio: ENCABEZADO_DEL_NEGOCIO },
+    esPublica: (ruta) => ruta === "/api/entrada" || ruta === "/api/salud",
+    esDeUnNegocio: (ruta) => !DE_LA_PERSONA.test(ruta),
+    claves: { otroNegocio: CLAVE_DE_OTRO_NEGOCIO, otraPersona: CLAVE_DE_OTRA_PERSONA },
+    // Qué hace la web cuando otra pestaña cambió de negocio o de persona lo pone
+    // la pantalla de elegir negocio (T27). Quien pidió recibe igual su respuesta.
+    alNoCoincidir: () => {},
+  },
+});
+
+export const { pedir, operar, olvidarOperaciones, quedoSinSaberse } = cliente;

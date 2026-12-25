@@ -1,5 +1,6 @@
 // Las entradas de @coddvisor/textos («La app arranca», decisión 12): la web
-// (con Talento), la app (sin Talento) y las pruebas (con Chile). Cada una junta
+// (con Talento), la app (sin Talento), la web del sistema (sin Talento) y las
+// pruebas (con Chile). Cada una junta
 // los espacios del catálogo que le tocan y el formato de los países que le tocan.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,6 +11,7 @@ import * as movil from "../movil.ts";
 import * as pruebas from "../pruebas.ts";
 import * as publicar from "../publicar.ts";
 import * as web from "../publico.ts";
+import * as sistema from "../web.ts";
 
 const aqui = import.meta.dirname;
 const paquete = JSON.parse(readFileSync(join(aqui, "..", "package.json"), "utf8")) as {
@@ -62,14 +64,25 @@ describe("EX-19: las tres entradas de textos", () => {
     );
   });
 
-  it("FR-01: el paquete abre cinco puertas: la web, el CV, publicar un aviso, la app y las pruebas", () => {
+  it("FR-01: el paquete abre seis puertas: la web, el CV, publicar un aviso, la app, la web del sistema y las pruebas", () => {
     assert.deepStrictEqual(paquete.exports, {
       ".": "./publico.ts",
       "./cv": "./cv.ts",
       "./movil": "./movil.ts",
       "./pruebas": "./pruebas.ts",
       "./publicar": "./publicar.ts",
+      "./web": "./web.ts",
     });
+  });
+
+  it("EX-20: la web del sistema trae su entrada y no baja los textos de Talento, ni Talento los suyos", () => {
+    const claves = Object.keys(sistema.todas());
+    assert.isEmpty(claves.filter((c) => /^(talento|movil|tesoreria|configuracion)\./.test(c)));
+    assert.isTrue(sistema.existe("entrada.entrar.titulo"));
+    assert.isTrue(sistema.existe("identidad.entrar.errores.sin_acceso"));
+    assert.isFalse(web.existe("entrada.entrar.titulo"));
+    const fuente = readFileSync(join(aqui, "..", "web.ts"), "utf8");
+    assert.notMatch(fuente, /talento\.json|from "\.\/(publico|textos)\.ts"/);
   });
 
   it("RF-TAL-27: los textos del editor de avisos no viajan con la web; su entrada los trae, y también los de la web", () => {

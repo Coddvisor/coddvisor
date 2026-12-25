@@ -82,6 +82,58 @@ function enUnaCopia(archivos: Record<string, string>): { carpeta: string; violac
   }
 }
 
+describe("RNF-SEG-01: las pantallas de la web del sistema", () => {
+  const SERVIDOR = {
+    "aplicaciones/servidor/src/sistema.ts": "export const servidor = 1;\n",
+    "modulos/identidad/servidor/publico.ts": "export const rutas = 1;\n",
+    "modulos/identidad/contratos/errores.ts": "export const clave = 1;\n",
+    "paquetes/base/publico.ts": "export const base = 1;\n",
+  };
+
+  it("RNF-SEG-01: una que importa el servidor, un módulo por dentro o la base, frena", () => {
+    const { violaciones } = enUnaCopia({
+      ...SERVIDOR,
+      "aplicaciones/web/src/rutas/entrar.tsx": [
+        'import { servidor } from "../../../servidor/src/sistema.ts";',
+        'import { rutas } from "../../../../modulos/identidad/servidor/publico.ts";',
+        'import { base } from "../../../../paquetes/base/publico.ts";',
+        "export const x = [servidor, rutas, base];\n",
+      ].join("\n"),
+    });
+    const regla = "pantalla-entra-a-base-o-servidor: aplicaciones/web/src/rutas/entrar.tsx →";
+    assert.sameMembers(violaciones, [
+      `${regla} aplicaciones/servidor/src/sistema.ts`,
+      `${regla} modulos/identidad/servidor/publico.ts`,
+      `${regla} paquetes/base/publico.ts`,
+    ]);
+  }, 60_000);
+
+  it("RNF-SEG-01: una que usa los contratos de un módulo, pasa", () => {
+    const { violaciones } = enUnaCopia({
+      ...SERVIDOR,
+      "aplicaciones/web/src/rutas/entrar.tsx":
+        'import { clave } from "../../../../modulos/identidad/contratos/errores.ts";\nexport const x = clave;\n',
+    });
+    assert.deepStrictEqual(violaciones, []);
+  }, 60_000);
+});
+
+describe("EX-20: la web del sistema y los textos de Talento", () => {
+  it("EX-20: la que importa la entrada de textos de Talento, frena; la que importa la suya, pasa", () => {
+    const { violaciones } = enUnaCopia({
+      "paquetes/textos/publico.ts": "export const texto = 1;\n",
+      "paquetes/textos/web.ts": "export const texto = 2;\n",
+      "aplicaciones/web/src/mal.ts":
+        'import { texto } from "../../../paquetes/textos/publico.ts";\nexport const x = texto;\n',
+      "aplicaciones/web/src/bien.ts":
+        'import { texto } from "../../../paquetes/textos/web.ts";\nexport const x = texto;\n',
+    });
+    assert.deepStrictEqual(violaciones, [
+      "web-entra-a-los-textos-de-talento: aplicaciones/web/src/mal.ts → paquetes/textos/publico.ts",
+    ]);
+  }, 60_000);
+});
+
 const PERU = { "paquetes/paises/pe/publico.ts": "export const peru = 1;\n" };
 
 describe("FR-01: ni la app ni el formateador importan un país", () => {

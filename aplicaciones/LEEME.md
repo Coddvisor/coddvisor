@@ -8,12 +8,12 @@ rutas con los paquetes y los módulos; la lógica del negocio no vive aquí.
 | `servidor/` | La API con Hono, en Node 26                                                         | F2   |
 | `talento/`  | La web de Coddvisor Talento, con React, Vite y TanStack Router                      | F5   |
 | `movil/`    | La app de Android e iPhone con Expo: la caja y todas las funciones, también sin red | F4   |
-| `web/`      | La caja y la oficina en la computadora, con React y Vite                            | F5   |
+| `web/`      | La web del sistema: la caja y la oficina en la computadora, con React y Vite        | F5   |
 
-Hoy existen `servidor/` y `talento/`, que nacieron con la ola 5, y `movil/`,
-que nació con un habilitador de la ola 1, los cimientos de la app (HAB-07).
-La carpeta de cada una de las demás nace con la primera ola que la necesita,
-o con un habilitador de esa ola, que se hace antes de abrirla. `talento/` no
+Hoy existen las cuatro. `servidor/` y `talento/` nacieron con la ola 5;
+`movil/`, con un habilitador de la ola 1, los cimientos de la app (HAB-07); y
+`web/`, con «Entrar con Google»
+(`../arquitectura/funciones/2026-12-12-entrar-con-google/`). `talento/` no
 tiene pruebas unitarias: su prueba es la de punta a punta
 (`pruebas-e2e/`, con Playwright en Chromium a 375 px, el Google falso de
 identidad y el servidor sobre PGlite), que corre en `pnpm verificar`. A
@@ -63,6 +63,17 @@ La variante se fija al compilar, con `EXPO_PUBLIC_VARIANTE`: `pruebas` trae la
 muestra; sin variante es la de las tiendas. `pnpm --filter @coddvisor/movil
 inicio` la abre en la variante de pruebas, y `construir` la arma para un
 emulador (`PLATAFORMA=android`) o un simulador (`PLATAFORMA=ios`).
+
+`web/` es la web del sistema. Hoy trae la entrada con Google y no se publica en
+ninguna parte: la publica «La web se publica sola». Tiene dos fronteras que
+revisa `pnpm verificar`:
+
+- **Una pantalla no importa el servidor ni la base** (`.dependency-cruiser.cjs`,
+  como en Talento y en la app). Tampoco los textos de Talento: usa
+  `@coddvisor/textos/web`.
+- **Nadie pide datos sin `pedir`**, el de `web/src/cliente.ts`, que dice en qué
+  persona y en qué negocio está la pestaña
+  (`../herramientas/fronteras/pedir-en-la-web.grit`).
 
 Las herramientas de cada una y para qué sirven están en «Consultar stack»
 (`arquitectura/consultas/stack.html`). Cómo se arma una pantalla lo dice la

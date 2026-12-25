@@ -79,6 +79,11 @@ const marco = (extra: Partial<React.ComponentProps<typeof MarcoDeEntrada>> = {})
   );
 
 describe("EX-17, EX-18: el marco de la entrada", () => {
+  it("lleva la letra de la entrada (la variante de los tokens), y no la de las pantallas de trabajo", () => {
+    const raiz = /<div[^>]*>/.exec(marco())?.[0] ?? "";
+    assert.include(raiz, 'data-producto="entrada"');
+  });
+
   it("abre de noche, con la escala de radios redonda, y ofrece el día a un toque", () => {
     const h = marco();
     // React pone antes el aviso para precargar los logos: el marco es el primer <div>.

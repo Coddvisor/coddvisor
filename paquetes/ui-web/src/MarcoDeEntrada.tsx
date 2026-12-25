@@ -6,6 +6,9 @@
 //
 // Abre de noche (EX-18), y lo que la persona elige (el modo y la pausa) se recuerda en ese equipo. El
 // modo va también en la raíz de la página: con el equipo en oscuro, «claro» solo vale ahí.
+//
+// La letra es la de la entrada, Outfit (data-producto="entrada", una variante de los tokens): la carga la
+// aplicación que lo usa. Adentro, las pantallas de trabajo siguen con la suya.
 import { type Tema, temas } from "@coddvisor/tokens";
 import { marcoDeEntrada } from "@coddvisor/ui-recetas";
 import { createContext, type ReactNode, useLayoutEffect, useState } from "react";
@@ -110,6 +113,7 @@ export function MarcoDeEntrada({
       <div
         data-tema={modo}
         data-radio="redondo"
+        data-producto="entrada"
         data-fondo={quieto ? QUIETO : VIVO}
         className={s.raiz()}
       >

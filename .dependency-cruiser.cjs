@@ -37,7 +37,7 @@ module.exports = {
       name: "pantalla-entra-a-base-o-servidor",
       comment: "Una pantalla usa los contratos y el dominio de un módulo (skill pantalla).",
       severity: "error",
-      from: { path: ["^aplicaciones/talento/src/", "^aplicaciones/movil/(app|src)/"] },
+      from: { path: ["^aplicaciones/(talento|web)/src/", "^aplicaciones/movil/(app|src)/"] },
       to: { path: ["^modulos/[^/]+/(base|servidor)/", "^aplicaciones/servidor/", "^paquetes/base/"] },
     },
     {
@@ -90,6 +90,14 @@ module.exports = {
       comment: "La app no usa la entrada de la web de textos, que trae Talento (decisión 12).",
       severity: "error",
       from: { path: "^aplicaciones/movil/" },
+      to: { path: "^paquetes/textos/publico\\.ts$" },
+    },
+    {
+      name: "web-entra-a-los-textos-de-talento",
+      comment:
+        "La web del sistema no usa la entrada de textos de Talento: tiene la suya, paquetes/textos/web.ts, que trae solo los espacios de sus pantallas (EX-20).",
+      severity: "error",
+      from: { path: "^aplicaciones/web/" },
       to: { path: "^paquetes/textos/publico\\.ts$" },
     },
     {
