@@ -481,6 +481,10 @@
         ],
         "$description": "Space Grotesk, la letra del sitio y de Talento (decidido el 7-dic-2026)."
       },
+      "outfit": {
+        "$value": ["Outfit", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+        "$description": "Outfit, la letra de las pantallas de entrar al sistema (11-dic-2026; plan de «Entrar con Google», decisión 8)."
+      },
       "space-mono": {
         "$value": ["Space Mono", "ui-monospace", "Menlo", "monospace"],
         "$description": "Space Mono, la letra de las cifras y los códigos de Talento."

@@ -119,11 +119,13 @@ let salida = "";
 
 beforeAll(() => {
   temporal = realpathSync(mkdtempSync(path.join(tmpdir(), "telefono-")));
-  // La configuración real, sin los complementos de valores fijos (los prueba
-  // valores-fijos.test.ts) y sin git: la copia no es un repositorio.
+  // La configuración real, sin los complementos (los de valores fijos los prueba
+  // valores-fijos.test.ts, y el de la web, pedir-en-la-web.test.ts) y sin git: la
+  // copia no es un repositorio, ni trae sus archivos.
   const configuracion = JSON.parse(readFileSync(path.join(RAIZ, "biome.json"), "utf8"));
   delete configuracion.$schema;
   delete configuracion.plugins;
+  for (const o of configuracion.overrides) delete o.plugins;
   configuracion.vcs = { enabled: false };
   writeFileSync(path.join(temporal, "biome.json"), JSON.stringify(configuracion));
   for (const [, ruta, codigo] of [...FRENA, ...PASA]) {

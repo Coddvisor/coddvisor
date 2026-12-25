@@ -46,7 +46,7 @@ const codigo = DONDE_SE_USAN.flatMap((d) => archivos(join(RAIZ, d)))
 
 /** Una clave escrita entera entre comillas: tres partes o más, desde un espacio de nombres del catálogo. */
 const CLAVE_USADA =
-  /["'`]((?:configuracion|identidad|talento|tesoreria|formato|movil)(?:\.[a-z][a-z0-9_]*){2,})["'`]/g;
+  /["'`]((?:configuracion|identidad|talento|tesoreria|formato|movil|entrada)(?:\.[a-z][a-z0-9_]*){2,})["'`]/g;
 
 const oraciones = (frase: string): string[] => frase.split(/[.!?]\s+/);
 const palabrasDe = (oracion: string): number => oracion.trim().split(/\s+/).filter(Boolean).length;
