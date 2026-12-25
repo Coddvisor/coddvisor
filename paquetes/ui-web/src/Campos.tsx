@@ -123,26 +123,36 @@ export function Selector({
   );
 }
 
-/** Escribir varias líneas (lo que cuenta de sí, su experiencia). La altura la da rows. */
+/** Cuántas letras tiene un texto, como las cuenta el servidor: un emoji es una. */
+export const letrasDe = (t: string): number => [...t].length;
+
+/**
+ * Escribir varias líneas (lo que cuenta de sí, su experiencia). La altura la da rows. Con `cuenta`, dice cuántas
+ * letras lleva: se lee al entrar al campo, junto con la ayuda, y no se anuncia en cada tecla (EX-08).
+ */
 export function AreaDeTexto({
   etiqueta,
   ayuda,
   error,
   boton,
+  cuenta,
   ...resto
 }: Comunes &
   Omit<ComponentProps<"textarea">, "className" | "style" | "id"> & {
     /** Un botón al lado del campo: el que envía lo escrito. */
     readonly boton?: ReactNode;
+    /** Cuántas letras lleva, ya escrito («12 de 1000»): lo arma la pantalla con letrasDe. */
+    readonly cuenta?: string | undefined;
   }) {
   const s = campo();
   const d = useDescripcion(ayuda, error);
+  const idCuenta = cuenta ? `${d.id}-cuenta` : undefined;
   const area = (
     <textarea
       rows={4}
       {...resto}
       id={d.id}
-      aria-describedby={d.describe}
+      aria-describedby={[d.idAyuda, idCuenta, d.idError].filter(Boolean).join(" ") || undefined}
       aria-invalid={error ? true : undefined}
       className={areaDeTexto()}
     />
@@ -160,9 +170,21 @@ export function AreaDeTexto({
       ) : (
         area
       )}
+      {cuenta ? (
+        <div className={s.conCuenta()}>
+          {ayuda ? (
+            <p id={d.idAyuda} className={s.ayudaConCuenta()}>
+              {ayuda}
+            </p>
+          ) : null}
+          <span id={idCuenta} className={s.cuenta()}>
+            {cuenta}
+          </span>
+        </div>
+      ) : null}
       <Pie
         etiqueta={etiqueta}
-        ayuda={ayuda}
+        ayuda={cuenta ? undefined : ayuda}
         error={error}
         idAyuda={d.idAyuda}
         idError={d.idError}

@@ -440,7 +440,7 @@ window.TALENTO_DATOS = {
       mensaje: 'Su mensaje',
       mensajeAyuda: 'Cuéntenos qué pasó o qué necesita.',
       letras: '{n} de {maximo}',
-      reclamo: 'Para un reclamo formal, use el {libro}. En el prototipo el mensaje no sale a ningún lado.',
+      reclamo: 'No escriba claves ni datos de su banco. Para un reclamo formal, use el {libro}. En el prototipo el mensaje no sale a ningún lado.',
       enviar: 'Enviar mensaje',
       legal: 'Aviso legal',
       legalTexto: 'Los términos de uso y el aviso legal están en preparación: los revisa un abogado antes de abrir Talento al público.',

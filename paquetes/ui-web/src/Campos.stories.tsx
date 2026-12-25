@@ -7,6 +7,7 @@ import {
   Casilla,
   Eleccion,
   GrupoDeCasillas,
+  letrasDe,
   Selector,
 } from "./Campos.tsx";
 
@@ -37,6 +38,19 @@ export const UnSelector: StoryObj<typeof Selector> = {
 export const UnArea: StoryObj<typeof AreaDeTexto> = {
   render: () => <AreaDeTexto etiqueta="Su experiencia" ayuda="Dónde trabajó y cuánto tiempo." />,
 };
+function ConCuenta() {
+  const [valor, setValor] = useState("");
+  return (
+    <AreaDeTexto
+      etiqueta="Su mensaje"
+      ayuda="Cuéntenos qué pasó o qué necesita."
+      value={valor}
+      onChange={(e) => setValor(e.currentTarget.value)}
+      cuenta={`${letrasDe(valor)} de 1000`}
+    />
+  );
+}
+export const UnAreaQueCuenta: StoryObj<typeof AreaDeTexto> = { render: () => <ConCuenta /> };
 export const UnaCasilla: StoryObj<typeof Casilla> = {
   render: () => (
     <Casilla etiqueta="Acepto que el negocio vea mis datos." error="Marque la casilla." />
