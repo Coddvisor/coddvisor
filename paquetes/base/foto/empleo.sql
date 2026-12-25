@@ -3742,7 +3742,7 @@ end
 $function$
 ;
 
--- Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23). Además (RF-TAL-09, R30): la entrevista propuesta o aceptada cuya hora no llegó, con el huso de su local (el de la entrevista, aunque el aviso haya pasado a otro); quién escribió lo último en la conversación (persona o negocio), vacío si no está en Me interesa, si la persona la silenció, si bloqueó al negocio o si el equipo retiró el aviso; y qué va primero: responder_entrevista, leer_mensaje, ir_a_la_entrevista o vacío. No entrega el texto de ningún mensaje ni la dirección de la entrevista.
+-- Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23). Además (RF-TAL-09, R30): la entrevista propuesta o aceptada cuya hora no llegó, con el huso de su local (el de la entrevista, aunque el aviso haya pasado a otro); quién escribió lo último en la conversación (persona o negocio), vacío si no está en Me interesa, si la persona la silenció, si bloqueó al negocio o si el equipo retiró el aviso; y qué va primero: responder_entrevista (solo si el proceso sigue, empleo.el_proceso_sigue: detenido, la propuesta se ve pero no se pide responderla), leer_mensaje, ir_a_la_entrevista o vacío. No entrega el texto de ningún mensaje ni la dirección de la entrevista.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::uuid, p_limite integer DEFAULT NULL::integer)
  RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone, entrevista_situacion text, entrevista_en timestamp with time zone, entrevista_zona_horaria text, ultimo_mensaje_de text, lo_primero text)
@@ -3783,7 +3783,9 @@ begin
            case when e.situacion is not null then
              (empleo.lugar_de_la_entrevista(p.negocio_id, e.establecimiento_id, v_cuenta, v_tenant, false)).zona_horaria end,
            m.quien,
-           case when e.situacion = 'propuesta' then 'responder_entrevista'
+           -- Con el proceso detenido la propuesta sigue a la vista, pero aceptarla da CV043: no se pide.
+           case when e.situacion = 'propuesta' and empleo.el_proceso_sigue(p.negocio_id, p.aviso_publicado_id)
+                  then 'responder_entrevista'
                 when m.quien = 'negocio' then 'leer_mensaje'
                 when e.situacion = 'aceptada' then 'ir_a_la_entrevista' end
     from pagina p

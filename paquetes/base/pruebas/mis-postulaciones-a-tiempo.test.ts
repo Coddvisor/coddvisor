@@ -145,6 +145,39 @@ describe("RF-TAL-09: la entrevista en la lista de la persona", () => {
   });
 });
 
+const anotarRuc = (c: Caso, situacion: string) =>
+  enNegocio(db, c.g, () =>
+    db.query(
+      `select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e
+         where e.tenant_id = nucleo.tenant_actual()), $1, false, 'prueba', clock_timestamp())`,
+      [situacion],
+    ),
+  );
+
+describe("RF-TAL-09 y RF-TAL-04: con el proceso detenido, no se pide responder", () => {
+  it("RF-TAL-09 y RF-TAL-11: con el RUC no habido, de baja o que no existe no dice que responda, y al volver sí", async () => {
+    // Un negocio aparte: su RUC detenido no alcanza a los demás casos.
+    const c = await postulacionCon(db, await equipo(db));
+    await propuesta(c);
+    for (const situacion of ["no_habido", "de_baja", "no_existe"]) {
+      await anotarRuc(c, situacion);
+      const f = await fila(c);
+      assert.strictEqual(f.entrevista_situacion, "propuesta", "control: sigue propuesta");
+      assert.isNull(f.lo_primero, `pide responder con el RUC ${situacion}`);
+    }
+    await anotarRuc(c, "activo_y_habido");
+    assert.strictEqual((await fila(c)).lo_primero, "responder_entrevista");
+  });
+
+  it("RF-TAL-09 y RF-TAL-11: detenido y con un mensaje del negocio, lo primero es leerlo", async () => {
+    const c = await postulacionCon(db, await equipo(db));
+    await escribeElNegocio(c);
+    await propuesta(c);
+    await anotarRuc(c, "no_habido");
+    assert.strictEqual((await fila(c)).lo_primero, "leer_mensaje");
+  });
+});
+
 describe("RF-TAL-09: el último mensaje en la lista de la persona", () => {
   it("RF-TAL-09: dice quién escribió lo último, y solo lo del negocio va primero", async () => {
     const c = await postulacionCon(db, t);
