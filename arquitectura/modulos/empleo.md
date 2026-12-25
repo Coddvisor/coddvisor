@@ -139,7 +139,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
 | `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección. La primera es por llamada, salvo el local verificado de una persona jurídica (CV170, CV171); se mira otra vez al aceptar, y si la marca dejó de valer, la persona no ve la dirección (`direccionPorRevisar`) |
 | `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con la parte «cola» abierta | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
-| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
+| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; cierra las de la app del teléfono; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
 | `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con la parte «cola» abierta | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones |
 
@@ -151,11 +151,13 @@ Se decidió en la revisión de base de R3 (RF-TAL-08 y RF-TAL-16):
   `suspendida` o `de_baja`; una invitación que no aceptó no cuenta) olvida todo lo de Talento: su perfil, la copia y el celular de sus
   postulaciones, sus eventos, sus operaciones guardadas, las vistas de los
   negocios y el navegador de sus sesiones. Conserva el nombre y el correo de su
-  cuenta, porque los libros del negocio la nombran.
+  cuenta, porque los libros del negocio la nombran. Sus sesiones de la web
+  siguen abiertas; las de la app del teléfono se cierran siempre, porque duran
+  meses (RF-TAL-28). (Cambio del 24-dic-2026: antes no se cerraba ninguna.)
 - **Quien nunca fue integrante** olvida, además, su identidad: su nombre, su
   correo, su imagen, su identificador en el proveedor y el correo de su alta
-  permitida (que pasa a `olvidado:<id>` y queda `eliminado`), y se cierran sus
-  sesiones.
+  permitida (que pasa a `olvidado:<id>` y queda `eliminado`), y se cierran
+  todas sus sesiones, las de la web y las de la app.
 - **Olvidar sella como el sistema.** Mientras olvida, el contexto se firma sin
   cuenta: ninguna fila que toca (las vistas de los negocios, sus sesiones, su
   cuenta, su alta) queda con la cuenta olvidada en `actualizado_por`.

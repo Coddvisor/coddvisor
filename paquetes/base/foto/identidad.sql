@@ -1986,7 +1986,7 @@ end
 $function$
 ;
 
--- Vacía el navegador de las sesiones de la cuenta, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
+-- Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen abiertas. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
  RETURNS boolean
@@ -2002,9 +2002,19 @@ begin
   if p_cuenta is null then
     raise exception 'Olvidar pide la cuenta' using errcode = '22004';
   end if;
+  -- Sus sesiones, en fila con entrar con la app y con lo que las acorta.
+  perform identidad.trabar_sesiones_de(p_cuenta);
   -- Sus sesiones no guardan el navegador ni el aparato, sea o no integrante.
-  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip).
-  update control.sesion set agente = null where cuenta_id = p_cuenta and agente is not null;
+  -- La IP ya nunca se guarda en la sesión (sesion_sin_ip). Las de la app se
+  -- cierran siempre, sea o no integrante: duran meses. En una sola pasada: con
+  -- dos, «salir de todas» a la vez se trababa en círculo con esta (40P01) aunque
+  -- las dos fueran en el mismo orden. Si la base las recorre en órdenes distintos
+  -- todavía pasa, como antes: eso se cierra cuando «salir de todas» tome también
+  -- el candado de las sesiones de la cuenta.
+  update control.sesion
+     set agente = null, estado = case when medio = 'app' then 'eliminado' else estado end
+   where cuenta_id = p_cuenta
+     and (agente is not null or (medio = 'app' and estado <> 'eliminado'));
   select c.correo into v_correo from control.cuenta c where c.id = p_cuenta and c.estado <> 'eliminado';
   -- Sus invitaciones pendientes no la nombran en ningún libro: se vencen y se
   -- vacían, en cada negocio (abierto solo para eso, sin cuenta). Se encuentran
@@ -2574,7 +2584,7 @@ end
 $function$
 ;
 
--- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema o de cuenta, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio.
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o de medio, una de la app que sale de eliminado o se alarga ya vencida, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041, salvo que se acorte; sin fecha, 23502. La de la app de Talento nace en fila con olvidar a la persona, con el candado de las sesiones de la cuenta, y no nace si la cuenta ya no está activa (CV058).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
@@ -2593,6 +2603,40 @@ begin
     if new.sistema_codigo is distinct from old.sistema_codigo or new.cuenta_id is distinct from old.cuenta_id then
       raise exception 'Una sesión no cambia de sistema ni de cuenta' using errcode = 'CV143';
     end if;
+    if new.medio is distinct from old.medio then
+      raise exception 'Una sesión no cambia de medio' using errcode = 'CV143';
+    end if;
+    if old.medio = 'app' then
+      -- Cerrada, no sale de ahí: olvidar a una persona la cierra para siempre.
+      if old.estado = 'eliminado' and new.estado <> 'eliminado' then
+        raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
+      end if;
+      -- Vencida, pasó sus días sin uso: se entra otra vez. Con la hora de este
+      -- momento, no la del comienzo de la transacción: pudo esperar un candado.
+      if old.vence_en <= pg_catalog.clock_timestamp() and new.vence_en > old.vence_en then
+        raise exception 'Una sesión vencida no se alarga' using errcode = 'CV143';
+      end if;
+    end if;
+  end if;
+  -- La de la app, al nacer y cada vez que cambia su fecha. Cerrarla o anotarle
+  -- el negocio no lee la regla. Una fecha vacía se rechaza aquí: least no la
+  -- cuenta, y recibiría el plazo entero, o el de su rol en un sistema que pide
+  -- acceso.
+  if new.medio = 'app' and (tg_op = 'INSERT' or new.vence_en is distinct from old.vence_en) then
+    if new.vence_en is null then
+      raise exception 'Una sesión de la app dice cuándo vence' using errcode = '23502';
+    end if;
+    -- Sin la regla no nace ni se alarga (CV041), pero sí se acorta: suspender o
+    -- dar de baja a una integrante lo hace en su misma transacción, y no puede
+    -- fallar por esto.
+    if tg_op = 'INSERT' or new.vence_en > old.vence_en
+       or exists (select 1 from identidad.regla r
+                   where r.clave = 'identidad.dias_de_sesion_de_la_app' and r.estado = 'activo') then
+      new.vence_en := least(new.vence_en,
+        pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_sesion_de_la_app')));
+    end if;
+  end if;
+  if tg_op = 'UPDATE' then
     if v_pide then
       -- Cerrada, no vuelve a abrirse; y no se alarga sin un uso nuevo, que solo
       -- anotan las puertas de identidad.
@@ -2606,6 +2650,16 @@ begin
     return new;
   end if;
   if not v_pide then
+    -- Entrar con la app va en fila con olvidar: o la sesión ya se confirmó y
+    -- olvidar la cierra, o entrar espera y una cuenta olvidada ya no la abre.
+    -- Aquí, y no al comienzo: donde se pide acceso, el candado de los negocios
+    -- va antes que el de la cuenta.
+    if new.medio = 'app' then
+      perform identidad.trabar_sesiones_de(new.cuenta_id);
+      if not exists (select 1 from control.cuenta c where c.id = new.cuenta_id and c.estado = 'activo') then
+        raise exception 'La cuenta ya no está activa' using errcode = 'CV058';
+      end if;
+    end if;
     new.ultimo_uso_en := null;
     return new;
   end if;
