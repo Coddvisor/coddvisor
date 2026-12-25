@@ -64,11 +64,12 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
   Hecho cuando: esa prueba y la de punta a punta en Entrar y en «Para negocios»
   pasan, y la web del sistema se comporta como hoy.
   (hecha por FA, 2026-12-25)
-- [ ] T9 La guía del Worker (`sistema/herramientas/repartidor/LEEME.md`): el
+- [x] T9 La guía del Worker (`sistema/herramientas/repartidor/LEEME.md`): el
   freno nuevo de Talento y la regla de Cloudflare propuesta, con su número y lo
   que cuesta. Necesita: T7. Cumple: RF-TAL-01.
   Hecho cuando: la guía dice los dos frenos de Talento, y la solicitud trae la
   regla lista para que un administrador la ponga.
+  (hecha por FA, 2026-12-25)
 - [ ] T10 La revisión adversaria de S2. Que R32 está construida lo dice «La lista
   para abrir» en la solicitud que se una de última, sea S1 o S2: así ninguna
   espera a la otra. Necesita: T7, T8, T9. Cumple: RF-TAL-01.
