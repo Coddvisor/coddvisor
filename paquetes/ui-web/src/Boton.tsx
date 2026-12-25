@@ -3,7 +3,7 @@
 // anuncia (aria-busy) y muestra su ícono de espera sin apagarse (EX-20). No
 // lleva disabled mientras trabaja: apagado soltaría el foco, y quien usa
 // teclado volvería al principio de la página (WCAG 2.4.3).
-import { boton, type PropsDeBoton } from "@coddvisor/ui-recetas";
+import { boton, enlaceEnFrase, type PropsDeBoton } from "@coddvisor/ui-recetas";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { IconoEspera } from "./Iconos.tsx";
 
@@ -76,6 +76,18 @@ export function BotonEnlace({ intent, ancho, icono, children, ...resto }: PropsD
 export function Enlace({ children, ...resto }: Omit<ComponentProps<"a">, "className" | "style">) {
   return (
     <a {...resto} className={boton({ intent: "enlace" })}>
+      {children}
+    </a>
+  );
+}
+
+/** Un enlace dentro de una frase, del tamaño de su frase: «use el libro de reclamaciones». */
+export function EnlaceEnFrase({
+  children,
+  ...resto
+}: Omit<ComponentProps<"a">, "className" | "style">) {
+  return (
+    <a {...resto} className={enlaceEnFrase()}>
       {children}
     </a>
   );
