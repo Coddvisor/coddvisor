@@ -592,12 +592,10 @@ test("RF-TAL-09: Rosa ve su entrevista en la lista, y el mensaje del negocio, si
   await revisar(ella, "mis-postulaciones-entrevista-por-responder");
 
   // Con la propuesta sin responder, el mensaje del negocio no le quita el lugar (una sola línea).
-  const mensaje = await api(
-    page,
-    `/api/talento/negocio/postulaciones/${id}/mensajes`,
-    "POST",
-    { opId: crypto.randomUUID(), texto: "Hola, la llamamos ese día." },
-  );
+  const mensaje = await api(page, `/api/talento/negocio/postulaciones/${id}/mensajes`, "POST", {
+    opId: crypto.randomUUID(),
+    texto: "Hola, la llamamos ese día.",
+  });
   expect(mensaje.estado, JSON.stringify(mensaje.datos)).toBe(201);
   await ella.reload();
   await expect(fila).toContainText(porResponder);
@@ -626,9 +624,7 @@ test("RF-TAL-09: Rosa ve su entrevista en la lista, y el mensaje del negocio, si
   });
   expect(respuesta.estado, JSON.stringify(respuesta.datos)).toBe(201);
   await ella.reload();
-  await expect(fila).toContainText(
-    texto("talento.mis_postulaciones.ir_a_la_entrevista", cuando),
-  );
+  await expect(fila).toContainText(texto("talento.mis_postulaciones.ir_a_la_entrevista", cuando));
   await expect(fila).not.toContainText(texto("talento.mis_postulaciones.le_escribio"));
   await revisar(ella, "mis-postulaciones-entrevista-aceptada");
   await ella.context().close();
