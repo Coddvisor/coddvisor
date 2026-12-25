@@ -9,7 +9,8 @@
     "./movil": "./movil.ts",
     "./pruebas": "./pruebas.ts",
     "./publicar": "./publicar.ts",
-    "./web": "./web.ts"
+    "./web": "./web.ts",
+    "./documentos": "./documentos.ts"
   },
   "scripts": {
     "tipos": "tsc",

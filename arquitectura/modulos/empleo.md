@@ -139,7 +139,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
 | `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección. La primera es por llamada, salvo el local verificado de una persona jurídica (CV170, CV171); se mira otra vez al aceptar, y si la marca dejó de valer, la persona no ve la dirección (`direccionPorRevisar`) |
 | `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con la parte «cola» abierta | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
-| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; cierra las de la app del teléfono; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
+| `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones y sus códigos para entrar con el correo (RF-TAL-55); cierra las de la app del teléfono; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
 | `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con la parte «cola» abierta | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones |
 
@@ -711,8 +711,8 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 - **Lo de identidad, por sus puertas.** Empleo no lee los permisos ni las
   sesiones: ejecuta `identidad.tiene_permiso`, `es_integrante`,
   `membresia_vigente`, `ultima_entrada_antes_de`,
-  `vaciar_invitaciones_vencidas` y `olvidar_cuenta`, que son puertas de
-  identidad.
+  `vaciar_invitaciones_vencidas`, `olvidar_cuenta` y, desde el 24-dic-2026,
+  `olvidar_codigos_de` (R47), que son puertas de identidad.
 - **Medido antes del cambio:** con el rol que migra saltándose la seguridad
   por fila y las puertas todavía a su nombre, ninguna prueba existente
   fallaba (472 de la base y 282 del servidor). Las puertas ya filtraban por

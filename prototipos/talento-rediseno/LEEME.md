@@ -217,6 +217,29 @@ topes están al principio de `cv.js` (`D.cv`): en producción serán datos de
 `paises/pe/cv.json`. Lo revisa el último bloque de
 `sistema/herramientas/maqueta-y-requerimientos.test.mjs`.
 
+## La privacidad, los términos y olvidar
+
+Para aprobar antes de programar las pantallas (la ronda R21, T86 a T88, en
+`arquitectura/talento/rondas/r21-la-apertura/`). El pie de cada pantalla enlaza
+los términos y la privacidad de Talento, y la entrada enlaza la privacidad
+antes del botón de Google; ya no dice «Al entrar acepta los Términos…». Las
+páginas `/terminos/` y `/privacidad/` no se dibujan aquí: su texto lo entrega el
+abogado. Las versiones y las líneas de «Qué cambió» son de ejemplo (`D.legales`).
+
+De fábrica los términos están aceptados. Los casos se abren desde
+**Pantallas**:
+
+| Qué se ve | Cómo se llega |
+|---|---|
+| La casilla propia, sin marcar y aparte del consentimiento, al postular | «Postular sin haber aceptado los términos» |
+| Lo mismo ante un cambio de fondo, con la línea que dice qué cambió | «Postular con un cambio en los términos» |
+| La casilla del negocio al publicar | «Publicar sin haber aceptado los términos». También sale en «Publicar otra vez» |
+| La segunda pregunta de olvidar, solo para la única persona de su negocio | «Mi cuenta, con un negocio», «Olvidar mis datos» y confirmar: la pregunta sale debajo |
+| Mi cuenta de un negocio sin locales | «Mi cuenta, de un negocio sin locales», o «Sí, borrar la dirección» en la pregunta |
+
+En la maqueta no se borra nada: solo Mi cuenta muestra el estado sin locales, y
+las demás pantallas siguen mostrando los locales hasta que se suma uno.
+
 ## Lo que viene de producción
 
 Lo que la fundadora pidió conservar de `prototipos/talento/` está aquí con la

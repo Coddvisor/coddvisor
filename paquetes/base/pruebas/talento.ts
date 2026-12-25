@@ -143,6 +143,26 @@ export function enEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promis
   );
 }
 
+/**
+ * Una sesión de una hora que nació con Google, como la del equipo (RF-TAL-55).
+ * En una base migrada solo hasta antes de R47, la sesión no lo dice.
+ */
+export async function sesionConGoogle(db: PGlite, cuenta: string): Promise<string> {
+  const sesion = crypto.randomUUID();
+  const loDice = (
+    await db.query(
+      "select 1 from pg_attribute where attrelid = 'control.sesion'::regclass and attname = 'entro_con'",
+    )
+  ).rows.length;
+  await db.query(
+    loDice
+      ? "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values ($1, $2, $3, now() + interval '1 hour', 'google')"
+      : "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+    [sesion, cuenta, resumen(sesion)],
+  );
+  return sesion;
+}
+
 /** Una persona del equipo de Coddvisor con su rol (por defecto, revisor) y, si se pide, su segundo paso dado. */
 export async function equipo(
   db: PGlite,
@@ -151,7 +171,6 @@ export async function equipo(
   sistema = "talento",
 ): Promise<Equipo> {
   const cuenta = await cuentaDePrueba(db);
-  const sesion = crypto.randomUUID();
   // Algunas pruebas corren sobre una base migrada solo hasta una migración vieja, antes de que existan sistema y origen.
   const conSistema = (
     await db.query<{ n: number }>(
@@ -169,10 +188,7 @@ export async function equipo(
       [cuenta, rol],
     );
   }
-  await db.query(
-    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
-    [sesion, cuenta, resumen(sesion)],
-  );
+  const sesion = await sesionConGoogle(db, cuenta);
   if (conSegundoPaso) {
     await db.query(
       "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",

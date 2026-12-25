@@ -38,6 +38,7 @@ export function TarjetaDeEntrada({
       nombre={nombre}
       logo={logo}
       logoOscuro={logoOscuro}
+      producto="entrada"
       textos={{
         aDia: texto("entrada.marco.a_dia"),
         aNoche: texto("entrada.marco.a_noche"),

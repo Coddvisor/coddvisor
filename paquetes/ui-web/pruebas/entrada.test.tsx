@@ -4,7 +4,13 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
-import { BotonDeGoogle, EscenaDeEntrada, ListaParaElegir, MarcoDeEntrada } from "../src/index.ts";
+import {
+  BotonDeGoogle,
+  EscenaDeEntrada,
+  ListaParaElegir,
+  MarcoDeEntrada,
+  TextoLegal,
+} from "../src/index.ts";
 
 const html = (nodo: React.ReactNode) => renderToStaticMarkup(nodo);
 
@@ -79,9 +85,11 @@ const marco = (extra: Partial<React.ComponentProps<typeof MarcoDeEntrada>> = {})
   );
 
 describe("EX-17, EX-18: el marco de la entrada", () => {
-  it("lleva la letra de la entrada (la variante de los tokens), y no la de las pantallas de trabajo", () => {
-    const raiz = /<div[^>]*>/.exec(marco())?.[0] ?? "";
-    assert.include(raiz, 'data-producto="entrada"');
+  it("lleva la letra del producto que le digan; si no le dicen, no pone ninguna y queda la de su página", () => {
+    const raiz = (h: string) => /<div[^>]*>/.exec(h)?.[0] ?? "";
+    assert.include(raiz(marco({ producto: "entrada" })), 'data-producto="entrada"');
+    // Las páginas legales de Talento usan este marco con la letra de Talento (RF-TAL-34).
+    assert.notInclude(raiz(marco()), "data-producto");
   });
 
   it("abre de noche, con la escala de radios redonda, y ofrece el día a un toque", () => {
@@ -92,6 +100,19 @@ describe("EX-17, EX-18: el marco de la entrada", () => {
     assert.include(raiz, 'data-radio="redondo"');
     assert.match(h, /<button[^>]*>.*Modo día(?:<\/span>)?<\/button>/s);
     assert.notInclude(h, "Modo noche");
+  });
+
+  it("RF-TAL-34: sin controles, para una página sin programa: de noche, con el fondo quieto y ningún botón", () => {
+    const h = html(
+      <MarcoDeEntrada nombre="Coddvisor" logo="/d.svg" logoOscuro="/n.svg" textos={null}>
+        <h1>Aviso</h1>
+      </MarcoDeEntrada>,
+    );
+    const raiz = /<div[^>]*>/.exec(h)?.[0] ?? "";
+    assert.include(raiz, 'data-tema="oscuro"');
+    assert.include(raiz, 'data-fondo="quieto"');
+    assert.notInclude(h, "<button");
+    assert.include(h, "<h1>Aviso</h1>");
   });
 
   it("el cielo es adorno: no se anuncia ni se toca", () => {
@@ -282,5 +303,15 @@ describe("EX-18: la lista para elegir", () => {
     assert.match(segunda ?? "", /aria-busy="true"/);
     assert.match(primera ?? "", /disabled=""/);
     assert.notMatch(primera ?? "", /aria-busy="true"/);
+  });
+});
+
+describe("RF-TAL-34: el texto legal", () => {
+  it("pone el HTML del convertidor dentro de su caja, con los estilos de título, párrafo y lista", () => {
+    const h = html(<TextoLegal html={"<h2>Uno</h2><ul><li>Dos</li></ul>"} />);
+    assert.match(
+      h,
+      /^<div class="[^"]*list-disc[^"]*"><h2>Uno<\/h2><ul><li>Dos<\/li><\/ul><\/div>$/,
+    );
   });
 });

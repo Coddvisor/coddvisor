@@ -133,6 +133,10 @@ export const PERSONAS = {
   duenaEntrevista: { correo: "duena-que-entrevista@example.com", nombre: "Dueña de Prueba" },
   equipoEntrevista: { correo: "equipo-de-entrevista@example.com", nombre: "Equipo de Prueba" },
   personaEntrevista: { correo: "persona-entrevistada@example.com", nombre: "Persona de Prueba" },
+  // R30: la entrevista y el mensaje, en la fila de Mis postulaciones.
+  duenaEnLaLista: { correo: "duena-en-la-lista@example.com", nombre: "Dueña de Prueba" },
+  equipoEnLaLista: { correo: "equipo-en-la-lista@example.com", nombre: "Equipo de Prueba" },
+  rosaEnLaLista: { correo: "rosa-en-la-lista@example.com", nombre: "Rosa Prueba" },
   // R5: el reporte de un aviso, desde la ficha y sin cuenta, y quien del equipo lo revisa.
   duenaReporte: { correo: "duena-reportada@example.com", nombre: "Dueña de Prueba" },
   equipoReporte: { correo: "equipo-de-reportes@example.com", nombre: "Equipo de Prueba" },
