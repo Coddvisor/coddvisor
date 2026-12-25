@@ -15,6 +15,8 @@ const LISTA = /\/api\/talento\/publico\/avisos(\?|$)/;
 const CATALOGOS = /\/api\/talento\/publico\/catalogos(\?|$)/;
 const TELEFONO = { width: 375, height: 812 } as const;
 const COMPUTADORA = { width: 1280, height: 800 } as const;
+// El más angosto que se prueba: aquí una línea de más en la portada aparece con cualquier letra.
+const ANGOSTO = { width: 360, height: 800 } as const;
 
 const titular = (page: Page) => page.getByRole("heading", { level: 1 });
 const menuALaVista = (page: Page) => page.locator("nav:visible");
@@ -169,7 +171,7 @@ async function conSesion(browser: Browser, viewport: { width: number; height: nu
 test("EX-20, RF-TAL-19, EX-26: a quien entró, la cabecera no le ofrece «Entrar» mientras su cuenta llega, y nada salta", async ({
   browser,
 }) => {
-  for (const tamano of [TELEFONO, COMPUTADORA]) {
+  for (const tamano of [ANGOSTO, TELEFONO, COMPUTADORA]) {
     const { contexto, page } = await conSesion(browser, tamano);
     await conAvisos(page, 3);
     const pedidos = await abrirDemorada(page);

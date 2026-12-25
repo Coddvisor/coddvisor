@@ -276,8 +276,8 @@
         <p class="bajada">Hay ${nuevosCerca} avisos nuevos cerca de ${esc(E.persona.distrito)} desde el ${C.fecha(-3)}. Postular no le cuesta nada.</p>${cifrasV}${aSuCuenta}</div>
         ${C.tarjetaFlotante(persona)}</div>`
       : `<div class="portada-pasos"><div class="portada-v__texto"><h1>Encuentre gente para su negocio.</h1>
-          ${E.rol === 'negocio' ? `<p class="bajada">Su negocio ya está registrado. Publique sus avisos de trabajo desde «Mis avisos».</p>${aSuCuenta}`
-      : '<p class="bajada">Si tiene un negocio, entre y regístrelo para publicar avisos de trabajo.</p><div><a class="btn btn-1" href="#entrar-negocio">Entrar o crear su cuenta</a></div>'}</div>
+          ${E.rol === 'negocio' ? `<p class="bajada">Si tiene un negocio, publique aquí sus avisos de trabajo.</p>${aSuCuenta}`
+      : '<p class="bajada">Si tiene un negocio, publique aquí sus avisos de trabajo.</p><div><a class="btn btn-1" href="#entrar-negocio">Entrar o crear su cuenta</a></div>'}</div>
         <ol class="pasos-cap">${pasos.map(([t, d], i) => `<li><span aria-hidden="true">${i + 1}</span><p><b>${t}</b><br>${d}</p></li>`).join('')}</ol></div>`;
     return {
       titulo: 'Avisos', corto: 'Avisos', angosta: true,

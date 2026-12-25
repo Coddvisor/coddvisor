@@ -335,8 +335,9 @@ test.describe("El Inicio", () => {
   }) => {
     await entrar(page);
     await page.goto("/");
-    await expect(page.getByText(texto("talento.inicio.bajada_sin_negocio"))).toBeVisible();
-    await expect(page.getByText(texto("talento.inicio.bajada"))).toHaveCount(0);
+    await expect(page.getByText(texto("talento.inicio.bajada"))).toBeVisible();
+    await expect(page.locator("[data-portada]")).not.toContainText(/\bentre\b/i);
+    await expect(page.getByRole("link", { name: texto("talento.inicio.entrar") })).toHaveCount(0);
   });
 
   test("EX-08, EX-10, EX-18, RF-TAL-19: el Inicio de una visita, con el armado del lienzo", async ({
@@ -359,7 +360,7 @@ test.describe("El Inicio", () => {
         tamano: "alta",
         dice: [
           "Encuentre gente para su negocio.",
-          "Si tiene un negocio, entre y regístrelo para publicar avisos de trabajo.",
+          "Si tiene un negocio, publique aquí sus avisos de trabajo.",
         ],
       }),
     );

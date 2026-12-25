@@ -4,7 +4,8 @@
 // La portada oscura es una ruta aparte, la de más arriba, y no pide nada: se ve apenas arranca el programa
 // (EX-20), sin esperar la cuenta (raiz.tsx), los avisos ni los catálogos, y sigue siendo la misma cuando
 // llegan, o si no llegan. Lo que espera es lo de abajo, y dice que está cargando desde el primer momento.
-// Le habla a quien tiene un negocio (R36): mientras no se sabe quién mira, se ve como a una visita.
+// Le habla a quien tiene un negocio (R36): mientras no se sabe quién mira, se ve como a una visita. La bajada
+// es una sola para todos: otra, más larga, agregaba una línea en el teléfono al llegar la cuenta (EX-20).
 //
 // Las tarjetas van en dos columnas en la computadora y cada una abre la página de su aviso. Una dirección
 // con `?aviso=` (un enlace compartido de cuando el aviso se abría al lado) lleva a esa página sin pedir la
@@ -53,17 +54,12 @@ const pasos = () => PASOS.map((p) => ({ nombre: texto(p.nombre), texto: texto(p.
 
 function Inicio() {
   const quien = useDelMarco()?.quien;
-  const bajada = quien?.tieneNegocio
-    ? "talento.inicio.bajada_con_negocio"
-    : quien?.entro
-      ? "talento.inicio.bajada_sin_negocio"
-      : "talento.inicio.bajada";
   return (
     <>
       <Encabezado
         portada="alta"
         titulo={texto("talento.inicio.titulo")}
-        bajada={texto(bajada)}
+        bajada={texto("talento.inicio.bajada")}
         acciones={
           quien?.entro ? (
             <BotonALaPagina to="/cuenta" intent="secundario">

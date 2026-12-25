@@ -25,7 +25,7 @@ export const Portada: Historia = {
   args: {
     portada: "alta",
     titulo: "Encuentre gente para su negocio.",
-    bajada: "Si tiene un negocio, entre y regístrelo para publicar avisos de trabajo.",
+    bajada: "Si tiene un negocio, publique aquí sus avisos de trabajo.",
     acciones: <Boton intent="principal">Entrar o crear su cuenta</Boton>,
     lado: (
       <>
