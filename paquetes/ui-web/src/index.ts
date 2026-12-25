@@ -76,12 +76,19 @@ export {
 } from "./Iconos.tsx";
 export { ConIniciales, Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
 export { Lema } from "./Lema.tsx";
+export { LineaDeDatos, type PropsDeLaLineaDeDatos } from "./LineaDeDatos.tsx";
+export {
+  ListaDeCifras,
+  type OpcionConCifra,
+  type PropsDeLaListaDeCifras,
+} from "./ListaDeCifras.tsx";
 export {
   type FilaDeAcceso,
   type FilaDeLista,
   ListaDeFilas,
   type PropsDeListaDeFilas,
 } from "./ListaDeFilas.tsx";
+export { ListaDePasos, type PropsDeLaListaDePasos } from "./ListaDePasos.tsx";
 export {
   ListaParaElegir,
   type OpcionParaElegir,
@@ -116,17 +123,10 @@ export {
 } from "./MensajePasajero.tsx";
 export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
 export { esClicSimple } from "./navegacion.tsx";
-export { LineaDeDatos, type PropsDeLaLineaDeDatos } from "./LineaDeDatos.tsx";
-export {
-  ListaDeCifras,
-  type OpcionConCifra,
-  type PropsDeLaListaDeCifras,
-} from "./ListaDeCifras.tsx";
-export { ListaDePasos, type PropsDeLaListaDePasos } from "./ListaDePasos.tsx";
-export { type PropsDeLaRejilla, Rejilla } from "./Rejilla.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";
+export { type PropsDeLaRejilla, Rejilla } from "./Rejilla.tsx";
 export { type ColumnaDeTabla, type FilaDeTabla, type PropsDeLaTabla, Tabla } from "./Tabla.tsx";
 export { type PropsDeLaTarjetaDeCifra, TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
 export {

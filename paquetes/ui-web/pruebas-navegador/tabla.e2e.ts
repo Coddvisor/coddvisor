@@ -53,3 +53,23 @@ test("EX-18: sin popover, el menú de una fila no queda recortado por la tabla",
   });
   expect(seToca).toBe(true);
 });
+
+test("EX-08, EX-29: en una caja de 960 px es una tabla y en una de 420 px, filas", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await abrir(page, "Composición/Tabla", "FilasEnCajaAncha");
+  await expect(page.getByRole("columnheader")).toHaveCount(3);
+  const izquierdas = () =>
+    page
+      .locator("#storybook-root tbody tr > *")
+      .evaluateAll((es) => new Set(es.map((e) => Math.round(e.getBoundingClientRect().left))).size);
+  expect(await izquierdas(), "cada celda en su columna").toBe(3);
+  await sinFaltasDeAxe(page, "Tabla en 960");
+
+  await abrir(page, "Composición/Tabla", "FilasEnCajaAngosta");
+  await expect(page.getByRole("columnheader")).toHaveCount(0);
+  await expect(page.getByRole("row")).toHaveCount(1);
+  expect(await izquierdas(), "una celda debajo de otra").toBe(1);
+  await sinFaltasDeAxe(page, "Tabla en 420");
+});

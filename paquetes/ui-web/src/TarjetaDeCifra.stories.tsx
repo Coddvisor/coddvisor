@@ -29,6 +29,7 @@ export const UnaParte: Historia = {};
 export const VeintePartes: Historia = {
   args: {
     opciones: [1130, 1140, 1150].map((monto, i) => ({
+      // biome-ignore lint/plugin/vf-05: es una muestra; en una pantalla la cifra la da el formateador del país
       cifra: `S/ ${monto.toLocaleString("en-US")}.00`,
       unidad: "al mes",
       detalle: `48 horas por semana, en 6 días, para ${i + 1} personas`,

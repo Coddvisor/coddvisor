@@ -763,30 +763,42 @@ export type PropsDeTarjetaDeCifra = VariantProps<typeof tarjetaDeCifra>;
  * vista al bajar por la lista y se lee por su cuenta. Nada va elegido de entrada: el lado del detalle dice
  * qué hacer. En el teléfono no hay lado: va la lista o, si hay algo elegido, solo el detalle.
  */
+// Las dos columnas y la caja del lado. Van aparte porque aquí no se mezclan clases que se pisan: sin nada
+// elegido, la lista ancha no las lleva.
+const AL_LADO = {
+  raiz: [
+    "desktop:grid-cols-[minmax(0,var(--size-master-narrow))_minmax(0,1fr)]",
+    "wide:grid-cols-[minmax(0,var(--size-master))_minmax(0,1fr)]",
+  ],
+  detalle: [
+    "desktop:sticky desktop:top-0 desktop:max-h-dvh desktop:overflow-y-auto",
+    "desktop:rounded-card desktop:border desktop:border-border desktop:bg-card desktop:px-6 desktop:pt-6",
+  ],
+};
+
 export const listaYDetalle = tv({
   slots: {
-    raiz: [
-      "grid grid-cols-1 items-start gap-4",
-      "desktop:grid-cols-[minmax(0,var(--size-master-narrow))_minmax(0,1fr)] desktop:gap-6",
-      "wide:grid-cols-[minmax(0,var(--size-master))_minmax(0,1fr)]",
-    ],
+    raiz: "grid grid-cols-1 items-start gap-4 desktop:gap-6",
     lista: "flex flex-col gap-3 min-w-0",
     elementos: "flex flex-col gap-3 m-0 p-0 list-none",
-    detalle: [
-      "min-w-0 flex flex-col",
-      "desktop:sticky desktop:top-0 desktop:max-h-dvh desktop:overflow-y-auto",
-      "desktop:rounded-card desktop:border desktop:border-border desktop:bg-card desktop:px-6 desktop:pt-6",
-    ],
+    detalle: "min-w-0 flex flex-col",
   },
   variants: {
     elegido: {
       true: { lista: "max-desktop:hidden" },
-      false: { detalle: "max-desktop:hidden desktop:pb-6" },
+      false: { detalle: "max-desktop:hidden" },
     },
+    // Sin nada elegido, la lista toma todo el ancho (una tabla) y el lado solo dice qué hacer, debajo.
+    anchaSinElegir: { true: {}, false: {} },
     // El detalle hecho de varias piezas, sin barra al pie: van separadas y con aire abajo.
     enPiezas: { true: { detalle: "gap-4 desktop:pb-6" } },
   },
-  defaultVariants: { elegido: false },
+  compoundVariants: [
+    { anchaSinElegir: false, class: AL_LADO },
+    { anchaSinElegir: true, elegido: true, class: AL_LADO },
+    { anchaSinElegir: false, elegido: false, class: { detalle: "desktop:pb-6" } },
+  ],
+  defaultVariants: { elegido: false, anchaSinElegir: false },
 });
 
 /**
@@ -1508,19 +1520,28 @@ export const tabla = tv({
   slots: {
     caja: ["overflow-x-auto rounded-card border border-border bg-card", FOCO],
     tabla: "w-full border-collapse text-left text-body",
+    cabecera: "",
+    cuerpo: "",
     titulo: "py-3 text-label font-medium text-muted-foreground border-b border-border align-bottom",
     fila: "border-b border-border last:border-b-0",
     celda: "py-3 align-middle font-normal",
     nota: "px-3 pb-3",
     oculto: "sr-only",
+    // El enlace de una fila que se toca entera: su ::after la cubre (la fila es su referencia).
+    // Mide lo que un control (EX-18) y el anillo del foco rodea la fila entera.
+    enlace: [
+      "flex min-h-control items-center text-foreground no-underline wrap-anywhere",
+      "after:absolute after:inset-0 focus-visible:outline-none",
+    ],
+    detalle: "block text-small text-muted-foreground",
   },
   variants: {
     primera: {
       true: {
         titulo: "sticky left-0 z-1 bg-card",
-        celda: "sticky left-0 z-1 bg-card w-full min-w-table-first wrap-anywhere",
+        celda: "w-full min-w-table-first wrap-anywhere",
       },
-      false: { celda: "tablet:whitespace-nowrap" },
+      false: {},
     },
     secundaria: {
       true: { titulo: "hidden tablet:table-cell", celda: "hidden tablet:table-cell" },
@@ -1530,8 +1551,30 @@ export const tabla = tv({
       true: { titulo: "w-px px-1", celda: "w-px px-1 text-right" },
       false: { titulo: "px-3", celda: "px-3" },
     },
+    // Con la caja angosta (más angosta que una tableta), cada fila es un bloque con sus celdas una debajo de otra y sin
+    // los títulos de las columnas (EX-29). Manda el ancho de la caja, no el de la pantalla. En el teléfono
+    // va de borde a borde.
+    enAngosto: {
+      filas: {
+        caja: "@container max-tablet:-mx-4 max-tablet:rounded-none max-tablet:border-x-0",
+        tabla: "@max-[theme(--breakpoint-tablet)]:block",
+        cabecera: "@max-[theme(--breakpoint-tablet)]:hidden",
+        cuerpo: "@max-[theme(--breakpoint-tablet)]:block",
+        fila: "relative @max-[theme(--breakpoint-tablet)]:flex @max-[theme(--breakpoint-tablet)]:flex-col @max-[theme(--breakpoint-tablet)]:gap-1 @max-[theme(--breakpoint-tablet)]:px-4 @max-[theme(--breakpoint-tablet)]:py-3 has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:-outline-offset-(--focus-ring-width) has-[a:focus-visible]:outline-ring has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)]",
+        celda:
+          "@max-[theme(--breakpoint-tablet)]:block @max-[theme(--breakpoint-tablet)]:w-auto @max-[theme(--breakpoint-tablet)]:min-w-0 @max-[theme(--breakpoint-tablet)]:p-0",
+        nota: "@max-[theme(--breakpoint-tablet)]:block",
+      },
+      deslizar: {},
+    },
   },
-  defaultVariants: { accion: false },
+  // Solo la que se desliza deja fija su primera columna: en la de filas, una celda fija no dejaría que la
+  // fila entera se toque.
+  compoundVariants: [
+    { enAngosto: "deslizar", primera: true, class: { celda: "sticky left-0 z-1 bg-card" } },
+    { enAngosto: "deslizar", primera: false, class: { celda: "tablet:whitespace-nowrap" } },
+  ],
+  defaultVariants: { accion: false, enAngosto: "deslizar" },
 });
 
 /**
@@ -1572,7 +1615,7 @@ export const listaDeCifras = tv({
     detalle: "m-0 text-small text-muted-foreground",
   },
   variants: {
-    conTope: { true: { raiz: "desktop:max-h-80 desktop:overflow-y-auto" }, false: {} },
+    conTope: { true: { raiz: "desktop:max-h-suggestions desktop:overflow-y-auto" }, false: {} },
   },
   defaultVariants: { conTope: false },
 });
@@ -1580,7 +1623,7 @@ export const listaDeCifras = tv({
 /** Una línea de datos cortos, cada uno con su ícono (R36): bajo la portada de una página. */
 export const lineaDeDatos = tv({
   slots: {
-    raiz: "flex flex-wrap items-center gap-x-5 gap-y-2 m-0 p-0 list-none",
+    raiz: "flex flex-wrap items-center gap-x-4 gap-y-2 m-0 p-0 list-none",
     dato: [
       "inline-flex items-center gap-2 min-w-0 text-small text-muted-foreground wrap-anywhere",
       "[&>svg]:size-icon-sm [&>svg]:shrink-0",

@@ -86,3 +86,49 @@ export const ConMenu: Historia = {
     ],
   },
 };
+
+const postulaciones = {
+  nombre: "Quienes postulan",
+  filasEnAngosto: true,
+  columnas: [
+    { clave: "postulacion", titulo: "Postulación" },
+    { clave: "va", titulo: "En qué va" },
+    { clave: "abierta", titulo: "Abierta por primera vez" },
+  ],
+  filas: [
+    {
+      id: "1",
+      href: "/uno",
+      detalles: ["A las 10:30"],
+      celdas: {
+        postulacion: "Postulación de hoy",
+        va: (
+          <Pastilla tono="espera" forma="texto">
+            Sin responder
+          </Pastilla>
+        ),
+        abierta: "Sin abrir",
+      },
+    },
+  ],
+};
+
+/** La misma tabla en una caja ancha: con sus columnas. */
+export const FilasEnCajaAncha: Historia = {
+  args: postulaciones,
+  render: (args) => (
+    <div style={{ width: 960 }}>
+      <Tabla {...args} />
+    </div>
+  ),
+};
+
+/** En una caja angosta: una fila por cada una, sin los títulos de las columnas. */
+export const FilasEnCajaAngosta: Historia = {
+  args: postulaciones,
+  render: (args) => (
+    <div style={{ width: 420 }}>
+      <Tabla {...args} />
+    </div>
+  ),
+};

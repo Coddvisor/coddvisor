@@ -4,6 +4,7 @@ import { ListaDeCifras } from "./ListaDeCifras.tsx";
 
 const opciones = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
+    // biome-ignore lint/plugin/vf-05: es una muestra; en una pantalla la cifra la da el formateador del país
     cifra: `S/ ${(1130 + i * 10).toLocaleString("en-US")}.00`,
     unidad: "al mes",
     detalle: "48 horas por semana, en 6 días, para 1 persona",

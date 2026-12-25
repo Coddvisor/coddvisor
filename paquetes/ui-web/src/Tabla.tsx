@@ -3,7 +3,8 @@
 // La nota de una fila va en su propio renglón, unida al nombre de su fila (headers): quien no ve la
 // tabla la oye con ese nombre, no bajo todas las columnas.
 import { tabla } from "@coddvisor/ui-recetas";
-import { Fragment, type ReactNode, useId } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useId } from "react";
+import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
 export interface ColumnaDeTabla {
   readonly clave: string;
@@ -19,6 +20,14 @@ export interface FilaDeTabla {
   readonly celdas: Readonly<Record<string, ReactNode>>;
   /** Una aclaración de la fila, a todo el ancho debajo de ella. */
   readonly nota?: ReactNode;
+  /** Con filasEnAngosto: a dónde lleva la fila, que se toca entera; su primera celda es el enlace. */
+  readonly href?: string | undefined;
+  /** La fila que está abierta al lado: se marca y se anuncia como la actual. */
+  readonly elegida?: boolean | undefined;
+  /** Al tocar el enlace, antes de navegar. */
+  readonly alTocar?: ((e: MouseEvent<HTMLAnchorElement>) => void) | undefined;
+  /** Lo que acompaña al nombre de la fila, debajo de él y fuera del enlace. */
+  readonly detalles?: readonly string[] | undefined;
 }
 
 export interface PropsDeLaTabla {
@@ -26,45 +35,91 @@ export interface PropsDeLaTabla {
   readonly nombre: string;
   readonly columnas: readonly ColumnaDeTabla[];
   readonly filas: readonly FilaDeTabla[];
+  /**
+   * En una caja angosta pasa a filas, una debajo de otra, en vez de deslizarse (EX-29). Manda el ancho de
+   * la caja: la misma tabla junto a una ficha abierta va en filas.
+   */
+  readonly filasEnAngosto?: boolean;
 }
 
-export function Tabla({ nombre, columnas, filas }: PropsDeLaTabla) {
+export function Tabla({ nombre, columnas, filas, filasEnAngosto = false }: PropsDeLaTabla) {
   const base = useId();
   const nombreDe = (f: FilaDeTabla) => `${base}-${f.id}`;
+  const enAngosto = filasEnAngosto ? "filas" : "deslizar";
+  const s = tabla({ enAngosto });
   const de = (c: ColumnaDeTabla, i: number) =>
-    tabla({ primera: i === 0, secundaria: c.secundaria, accion: c.accion });
+    tabla({ primera: i === 0, secundaria: c.secundaria, accion: c.accion, enAngosto });
+  // En filas, las cajas dejan de ser de tabla y algunos navegadores pierden con eso lo que son: se les dice.
+  const papel = (p: string) => (filasEnAngosto ? p : undefined);
+  const nombreDeLaFila = (f: FilaDeTabla, c: ColumnaDeTabla) => (
+    <>
+      {f.href ? (
+        <EnlaceDeLaPagina
+          href={f.href}
+          className={s.enlace()}
+          aria-current={f.elegida ? "true" : undefined}
+          onClick={f.alTocar}
+        >
+          {f.celdas[c.clave]}
+        </EnlaceDeLaPagina>
+      ) : (
+        f.celdas[c.clave]
+      )}
+      {(f.detalles ?? []).map((d) => (
+        <span key={d} className={s.detalle()}>
+          {d}
+        </span>
+      ))}
+    </>
+  );
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: lo que se desliza se alcanza con el teclado (axe).
-    <section aria-label={nombre} tabIndex={0} className={tabla().caja()}>
-      <table aria-label={nombre} className={tabla().tabla()}>
-        <thead>
-          <tr className={tabla().fila()}>
+    <section aria-label={nombre} tabIndex={0} className={s.caja()}>
+      <table aria-label={nombre} role={papel("table")} className={s.tabla()}>
+        <thead role={papel("rowgroup")} className={s.cabecera()}>
+          <tr role={papel("row")} className={s.fila()}>
             {columnas.map((c, i) => (
-              <th key={c.clave} scope="col" className={de(c, i).titulo()}>
-                {c.accion ? <span className={tabla().oculto()}>{c.titulo}</span> : c.titulo}
+              <th
+                key={c.clave}
+                scope="col"
+                role={papel("columnheader")}
+                className={de(c, i).titulo()}
+              >
+                {c.accion ? <span className={s.oculto()}>{c.titulo}</span> : c.titulo}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody role={papel("rowgroup")} className={s.cuerpo()}>
           {filas.map((f) => (
             <Fragment key={f.id}>
-              <tr className={f.nota ? undefined : tabla().fila()}>
+              <tr role={papel("row")} className={f.nota ? undefined : s.fila()}>
                 {columnas.map((c, i) =>
                   i === 0 ? (
-                    <th key={c.clave} scope="row" id={nombreDe(f)} className={de(c, i).celda()}>
-                      {f.celdas[c.clave]}
+                    <th
+                      key={c.clave}
+                      scope="row"
+                      role={papel("rowheader")}
+                      id={nombreDe(f)}
+                      className={de(c, i).celda()}
+                    >
+                      {nombreDeLaFila(f, c)}
                     </th>
                   ) : (
-                    <td key={c.clave} className={de(c, i).celda()}>
+                    <td key={c.clave} role={papel("cell")} className={de(c, i).celda()}>
                       {f.celdas[c.clave]}
                     </td>
                   ),
                 )}
               </tr>
               {f.nota ? (
-                <tr className={tabla().fila()}>
-                  <td colSpan={columnas.length} headers={nombreDe(f)} className={tabla().nota()}>
+                <tr role={papel("row")} className={s.fila()}>
+                  <td
+                    colSpan={columnas.length}
+                    headers={nombreDe(f)}
+                    role={papel("cell")}
+                    className={s.nota()}
+                  >
                     {f.nota}
                   </td>
                 </tr>
