@@ -5,6 +5,7 @@
 // función de Supabase.
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { LISTA_DE_DISTRITOS } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TOPE_DEL_PAQUETE_EN_BYTES } from "../vite.edge.config.ts";
 import { empaquetar } from "./motor/motor.ts";
@@ -65,6 +66,11 @@ describe("el paquete del servidor para el motor", () => {
     expect(codigo).not.toContain("GOOGLE_FALSO_URL");
     expect(codigo).not.toContain("consultaFalsaDelRuc");
     expect(codigo).not.toContain("new PGlite");
+  });
+
+  it("RF-TAL-32: no lleva la lista de distritos: vive en la base y la siembra quien migra", () => {
+    expect(codigo).not.toContain(LISTA_DE_DISTRITOS.fuente);
+    expect(codigo).not.toContain("Chachapoyas");
   });
 
   it("RNF-SEG-01: pesa menos que el tope de una función de Supabase", async () => {

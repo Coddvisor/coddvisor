@@ -5,6 +5,7 @@
 // migración (05, regla 5): las siembra este paquete, con quien migra, y se
 // puede repetir sin daño.
 
+import { sembrarDistritos } from "./distritos.ts";
 import { DIAS_DE_VIGENCIA_DEL_PADRON } from "./padron.ts";
 
 export const PAIS = "PE";
@@ -192,7 +193,8 @@ export type EjecutarConParametros = (sql: string, params: readonly unknown[]) =>
 // Los medios de cobro son del ERP, pero su tabla sigue en la base pública
 // hasta el paso 11, y hasta entonces llegan a las dos. Lo que sume el ERP va
 // solo en semillas-de-gestion.ts, nunca aquí: la corrida de Talento lo
-// sembraría en la base pública y, si fallara, frenaría su publicación.
+// sembraría en la base pública y, si fallara, frenaría su publicación. Los
+// distritos van solo en la pública: la del ERP no tiene su tabla.
 
 /** Siembra la moneda y los parámetros legales del Perú, lo que necesitan las dos bases. Repetirla no cambia nada. */
 export async function sembrarComunPeru(ejecutar: EjecutarConParametros): Promise<void> {
@@ -230,11 +232,12 @@ export async function sembrarMediosPeru(ejecutar: EjecutarConParametros): Promis
 }
 
 /**
- * Siembra la base pública: la moneda, los parámetros y los medios de cobro
- * del Perú, las mismas sentencias en el mismo orden que antes de partirla.
+ * Siembra la base pública: la moneda, los parámetros, los medios de cobro y
+ * los distritos del Perú, en ese orden.
  * Repetirla no cambia nada.
  */
 export async function sembrarPeru(ejecutar: EjecutarConParametros): Promise<void> {
   await sembrarComunPeru(ejecutar);
   await sembrarMediosPeru(ejecutar);
+  await sembrarDistritos(ejecutar);
 }
