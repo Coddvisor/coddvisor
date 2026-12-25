@@ -17,7 +17,8 @@
 // 6. Una sesión es de un solo sistema: cada aplicación crea las suyas con su
 //    sistema y solo ve y cambia esas. La cookie de Talento con el nombre de la
 //    del sistema, firmada con la misma llave, no encuentra ninguna sesión. Nadie
-//    cambia por aquí el sistema ni el último uso (plan de «Entrar con Google»).
+//    cambia por aquí el sistema ni el último uso (plan de «Entrar con Google»),
+//    ni cómo nació la sesión: se dice al crearla y después no cambia (RF-TAL-55).
 // Sale del ensayo de Better Auth 1.7.29 (identidad.md, «Entrar»).
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
@@ -207,11 +208,11 @@ export function envolver(
   };
 }
 
-/** Lo que nunca se guarda al cambiar una fila: los tokens del proveedor, y de la sesión la IP, el sistema y el último uso. */
+/** Lo que nunca se guarda al cambiar una fila: los tokens del proveedor, y de la sesión la IP, el sistema, el último uso y cómo nació. */
 function limpiar(model: string, datos: Record<string, unknown>): Record<string, unknown> {
   if (model === "account") return sinTokens(datos);
   if (model === SESION) {
-    const { ipAddress: _ip, ...resto } = sinLoDeLaBase(datos);
+    const { ipAddress: _ip, entroCon: _comoNacio, ...resto } = sinLoDeLaBase(datos);
     return resto;
   }
   return datos;

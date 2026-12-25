@@ -61,7 +61,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     assert.deepStrictEqual(derivaEntreLasFotos(publica, erp), []);
   });
 
-  it("la lista cerrada: rol_de_puertas, lo de la migración de distritos, unida antes del paso 7 (D3), y lo del tope de negocios, corregir el RUC y la razón social (R29 de Talento), lo que se abre sin el código (R50 de Talento) y olvidar una cuenta, que cierra las sesiones de la app (R16 de Talento, RF-TAL-28); y el rol de las puertas de Talento", () => {
+  it("la lista cerrada: rol_de_puertas, lo de la migración de distritos, unida antes del paso 7 (D3), y lo del tope de negocios, corregir el RUC y la razón social (R29 de Talento), entrar con un código (R47 de Talento), lo que se abre sin el código (R50 de Talento) y olvidar una cuenta, que cierra las sesiones de la app (R16 de Talento, RF-TAL-28); y el rol de las puertas de Talento", () => {
     assert.deepStrictEqual(Object.keys(DERIVA_PERMITIDA), [
       "nucleo.rol_de_puertas",
       "nucleo.division_territorial",
@@ -71,6 +71,20 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "nucleo.anotar_razon_social",
       "identidad.es_la_duena_principal",
       "identidad.cambiar_identificador_tributario",
+      "identidad.sumar_google",
+      "control.codigo_de_entrada",
+      "identidad.codigo_solo_avanza",
+      "identidad.huella_del_correo",
+      "identidad.trabar_codigos_de",
+      "identidad.pedir_codigo",
+      "identidad.segundos_hasta",
+      "identidad.anotar_envio_del_codigo",
+      "identidad.comprobar_codigo",
+      "identidad.resolver_codigo",
+      "identidad.anotar_sesion_del_codigo",
+      "identidad.olvidar_codigos_de",
+      "identidad.limpiar_codigos",
+      "identidad.correo_en_limpio",
       "control.entrada_sin_codigo",
       "identidad.partes_de_la_entrada",
       "identidad.mis_partes_sin_codigo",

@@ -90,7 +90,7 @@ describe("RF-TAL-06: cerrar y aprobar a la vez", () => {
       [revisora],
     );
     await b.dueno.unsafe(
-      "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+      "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values ($1, $2, $3, now() + interval '1 hour', 'google')",
       [sesion, revisora, resumen(sesion)],
     );
     await b.dueno.unsafe(
