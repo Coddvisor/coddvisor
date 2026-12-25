@@ -399,6 +399,13 @@ El Worker `coddvisor-talento` es otro programa, con sus propios números
 | `FRENO_DE_LA_API` | Todo `/api` | 600 |
 | `FRENO_DE_ENTRAR` | Además, empezar a entrar: `/api/auth/sign-in` y lo que cuelga de él (R32, RF-TAL-01, desde el 25-dic-2026) | 30 |
 
+A esos caminos solo llega un `POST` de la propia web. Antes de contar en ningún
+freno y sin llamar a la función, el Worker rechaza lo que no es `POST` (405) y lo
+que trae un `Sec-Fetch-Site` que no es `same-origin` o un `Origin` que no es el
+de Talento (403), con la clave `identidad.errores.otro_origen`: así otra web no
+gasta el cupo de quien la visita con imágenes o formularios. Sin esos dos
+encabezados, el pedido sigue.
+
 El de entrar corre después del general y cuenta igual: la IPv4 entera o la red
 `/64` de una IPv6. La vuelta de Google (`/api/auth/callback`) no lo gasta. Quien
 pasa el tope recibe 429, con `retry-after: 60` y la clave
