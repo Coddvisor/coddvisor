@@ -1,13 +1,14 @@
 // RNF-PRO-05 y RNF-SEG-05 (R9, T40 y T41; plan de R9, decisiones 9 y 14):
 // preparar la base de Talento. Nadie escribe en ella a mano: lo que el equipo
-// decide (quién entra, quién atiende la cola) y lo que nace al desplegar (las
+// decide (quién entra, quién administra, quién atiende la cola) y lo que nace al desplegar (las
 // claves con que entra el servidor y la llave del portero) va por este flujo
 // revisado, como una migración.
 //
 // Lo que promete:
 // - Se niega si la conexión no es la del proyecto de Talento (o, en ensayo, si
 //   no es de esta computadora): no toca nada y no repite la conexión.
-// - Repetido, no duplica nada: ni las invitaciones ni a quien atiende la cola.
+// - Repetido, no duplica nada: ni las invitaciones, ni a quien administra, ni a
+//   quien atiende la cola.
 // - Ningún correo, ninguna clave, ninguna dirección con clave y ninguna llave
 //   sale en lo que dice: el registro de la corrida es público.
 // - Cada paso sobre la base es una sola transacción: sale entero o no sale.
@@ -51,6 +52,8 @@ export interface EntradaDePreparar {
   readonly proyecto: string | undefined;
   /** Los correos que pueden crear su cuenta, en minúsculas y sin repetir. */
   readonly invitadas: readonly string[];
+  /** El correo de quien administra el equipo, en minúsculas (RF-TAL-06). */
+  readonly administra: string | undefined;
   /** El correo de quien atiende la cola, en minúsculas. */
   readonly cola: string | undefined;
   readonly claves: ModoDeClaves;
@@ -84,6 +87,14 @@ function leerCorreos(texto: string | undefined, variable: string): string[] {
     vistos.add(correo);
   }
   return [...vistos];
+}
+
+/** Un secreto que nombra a una sola persona. */
+function leerUnCorreo(texto: string | undefined, variable: string, deQuien: string) {
+  const correos = leerCorreos(texto, variable);
+  if (correos.length > 1)
+    throw new Error(`${variable} lleva un solo correo: el de ${deQuien}. No se tocó la base.`);
+  return correos[0];
 }
 
 /**
@@ -120,9 +131,6 @@ export function leerEntornoDePreparar(
       "TALENTO_TRABAJOS_SECRETO no sirve: lleva 32 letras, números o estos signos como mínimo: . _ ~ + / = : @ % -  (sin espacios, comillas, barras invertidas ni dólares). No se tocó la base.",
     );
 
-  const cola = leerCorreos(entorno.TALENTO_CORREO_COLA, "TALENTO_CORREO_COLA");
-  if (cola.length > 1)
-    throw new Error("TALENTO_CORREO_COLA lleva un solo correo: el de quien atiende la cola.");
   const clavesDeLosFlujos: ClavesDeLosFlujos = Object.fromEntries(
     ROLES_DE_LOS_FLUJOS.flatMap(({ rol, secreto }) => {
       const direccion = entorno[secreto]?.trim();
@@ -143,7 +151,12 @@ export function leerEntornoDePreparar(
     ensayo,
     proyecto,
     invitadas: leerCorreos(entorno.TALENTO_CUENTAS_INVITADAS, "TALENTO_CUENTAS_INVITADAS"),
-    cola: cola[0],
+    administra: leerUnCorreo(
+      entorno.TALENTO_CORREO_ADMINISTRA,
+      "TALENTO_CORREO_ADMINISTRA",
+      "quien administra el equipo",
+    ),
+    cola: leerUnCorreo(entorno.TALENTO_CORREO_COLA, "TALENTO_CORREO_COLA", "quien atiende la cola"),
     claves: argumentos.includes("--rotar-claves") ? "rotar" : "crear",
     cifrado,
     secretoDeTrabajos,
@@ -237,7 +250,7 @@ function claveDeLaDireccion(
 }
 
 // ---------------------------------------------------------------------------
-// T40: las cuentas invitadas y quien atiende la cola.
+// T40: las cuentas invitadas y quien atiende la cola. Y quien administra (R44, T18).
 // ---------------------------------------------------------------------------
 
 /** El sistema de Talento en las tablas del equipo y de las llaves del portero. */
@@ -246,12 +259,23 @@ const SISTEMA_DE_TALENTO = "talento";
 /** El rol del equipo que lee la cola. La base dice qué rol ve la parte «cola»: aquí se comprueba. */
 export const ROL_DE_LA_COLA = "revisor";
 const PARTE_DE_LA_COLA = "cola";
+/** El rol de quien administra el equipo, y la parte que lo distingue: ver quiénes lo forman. */
+const ROL_QUE_ADMINISTRA = "administrador";
+const PARTE_QUE_ADMINISTRA = "quienes";
 /** Una corrida a la vez sobre las cuentas: ni duplican una invitación ni cuentan dos veces lo mismo. */
 const CANDADO_DE_LAS_CUENTAS = "preparar-talento:cuentas";
 
 export interface ResultadoDeCuentas {
   readonly nuevas: number;
   readonly yaEstaban: number;
+  /**
+   * - ninguna: no se pidió a nadie.
+   * - espera: invitada, pero todavía no entró: no hay cuenta a la que dar el lugar.
+   * - no_activa: su cuenta existe pero no está activa: no se le dio lugar.
+   * - nombrada: quedó administrando, y en el piso.
+   * - ya: ya estaba así.
+   */
+  readonly administra: "ninguna" | "espera" | "no_activa" | "nombrada" | "ya";
   /**
    * - ninguna: no se pidió a nadie.
    * - espera: invitada, pero todavía no entró: no hay cuenta a la que dar el lugar.
@@ -264,6 +288,7 @@ export interface ResultadoDeCuentas {
 }
 
 const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
+const lista = (textos: readonly string[]) => textos.map(literal).join(", ");
 
 /**
  * Una alta vigente de ese correo, de la invitación del equipo o de la de un negocio.
@@ -301,7 +326,108 @@ async function conCandado<T>(
   }
 }
 
-type Pedido = { readonly invitadas: readonly string[]; readonly cola?: string | undefined };
+type Pedido = {
+  readonly invitadas: readonly string[];
+  readonly administra?: string | undefined;
+  readonly cola?: string | undefined;
+};
+
+/** La parte del rol rige hoy, y el rol también. Lo mismo que mira el panel al abrir (identidad.equipo_puede). */
+const PARTE_VIGENTE = `p.estado = 'activo' and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or p.vigente_hasta > pg_catalog.now())
+          and exists (select 1 from control.rol_del_equipo r where r.codigo = p.rol_codigo and r.estado = 'activo'
+                       and r.vigente_desde <= pg_catalog.now() and (r.vigente_hasta is null or r.vigente_hasta > pg_catalog.now()))`;
+
+/** El lugar con que debe quedar quien administra: ese rol, en el piso, empezado y sin fecha de fin. */
+const LUGAR_QUE_ADMINISTRA = `e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo'
+         and e.rol_del_equipo = ${literal(ROL_QUE_ADMINISTRA)} and e.origen = 'piso'
+         and e.vigente_desde <= pg_catalog.clock_timestamp() and e.vigente_hasta is null`;
+
+/** Cómo está ahora en el equipo la cuenta de quien administra. */
+async function lugarQueAdministra(ejecutor: Ejecutor, correo: string) {
+  const [fila] = await ejecutor.consultar(
+    `select case
+        when not exists (select 1 from control.cuenta c where c.correo = ${literal(correo)} and c.estado = 'activo') then 'sin_cuenta'
+        when not exists (select 1 from control.cuenta c where c.correo = ${literal(correo)} and c.estado = 'activo' and c.situacion = 'activa') then 'no_activa'
+        when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
+                      where c.correo = ${literal(correo)} and ${LUGAR_QUE_ADMINISTRA}) then 'administra'
+        else 'falta' end`,
+  );
+  return fila?.[0] as "sin_cuenta" | "no_activa" | "administra" | "falta";
+}
+
+/**
+ * Deja a la persona administrando, en el piso (R44, decisión 10): cierra el lugar
+ * que tenga en Talento, abre el de administrar y lo anota en el historial, que no
+ * dice que lo hizo una cuenta. Va en un solo bloque para que lo que se anota sea lo
+ * que se cambió, aunque la persona entre con Google mientras corre. Los candados,
+ * en el orden de las puertas: el de olvidar a la persona, el de su lugar y su cuenta.
+ *
+ * El correo le llega por un ajuste de la transacción y no va escrito en el bloque:
+ * pg_stat_statements guarda tal cual el texto de un «do», y ahí quedaría después de
+ * olvidar a la persona. Los valores de un select sí los cambia por «$1».
+ */
+const nombrarAQuienAdministra = (
+  correo: string,
+) => `select pg_catalog.set_config('preparar_talento.correo', ${literal(correo)}, true);
+do $nombrar$
+declare
+  v_correo text := pg_catalog.current_setting('preparar_talento.correo');
+  v_cuenta uuid;
+  v_ahora timestamptz;
+  v_antes control.equipo_coddvisor;
+  v_nuevo uuid := nucleo.uuid_nuevo();
+begin
+  select c.id into v_cuenta from control.cuenta c where c.correo = v_correo and c.estado = 'activo';
+  if not found then
+    return;
+  end if;
+  perform empleo.trabar_persona(v_cuenta);
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || v_cuenta::text));
+  perform 1 from control.cuenta c where c.id = v_cuenta and c.correo = v_correo and c.estado = 'activo' and c.situacion = 'activa' for share;
+  if not found or exists (select 1 from control.equipo_coddvisor e where e.cuenta_id = v_cuenta and ${LUGAR_QUE_ADMINISTRA}) then
+    return;
+  end if;
+  -- La hora del reloj, ya con los candados: la del comienzo puede ser anterior a lo que se esperó.
+  v_ahora := pg_catalog.clock_timestamp();
+  select e.* into v_antes from control.equipo_coddvisor e
+   where e.cuenta_id = v_cuenta and e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo'
+     and e.vigente_desde < v_ahora and (e.vigente_hasta is null or e.vigente_hasta > v_ahora);
+  update control.equipo_coddvisor e set vigente_hasta = v_ahora
+   where e.cuenta_id = v_cuenta and e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo'
+     and e.vigente_desde < v_ahora and (e.vigente_hasta is null or e.vigente_hasta > v_ahora);
+  -- El que todavía no empezó no se puede cerrar antes de empezar: se desactiva.
+  update control.equipo_coddvisor e set estado = 'inactivo'
+   where e.cuenta_id = v_cuenta and e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo'
+     and e.vigente_desde >= v_ahora;
+  insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen)
+    values (v_nuevo, v_cuenta, ${literal(ROL_QUE_ADMINISTRA)}, v_ahora, ${literal(SISTEMA_DE_TALENTO)}, 'piso');
+  -- Lo que su lugar exigía del segundo paso no se afloja al cambiar de rol.
+  if v_antes.id is not null then
+    update control.equipo_coddvisor e
+       set horas_del_segundo_paso = v_antes.horas_del_segundo_paso,
+           intentos_del_segundo_paso = v_antes.intentos_del_segundo_paso,
+           minutos_de_bloqueo = v_antes.minutos_de_bloqueo
+     where e.id = v_nuevo;
+  end if;
+  insert into control.cambio_del_equipo (id, sistema, origen, tipo, cuenta_id, rol_antes, rol_despues)
+    values (nucleo.uuid_nuevo(), ${literal(SISTEMA_DE_TALENTO)}, 'flujo',
+            case when v_antes.id is null then 'acceso_dado'
+                 -- Ya administraba, pero por otro camino o con fecha de fin.
+                 when v_antes.rol_del_equipo = ${literal(ROL_QUE_ADMINISTRA)} then 'acceso_fijado'
+                 else 'rol_cambiado' end,
+            v_cuenta, v_antes.rol_del_equipo, ${literal(ROL_QUE_ADMINISTRA)});
+end
+$nombrar$;
+select pg_catalog.set_config('preparar_talento.correo', '', true);`;
+
+/** Si el rol del equipo rige y ve hoy esa parte del panel. La base lo dice, y puede cambiar. */
+async function elRolVe(ejecutor: Ejecutor, rol: string, parte: string): Promise<boolean> {
+  const [fila] = await ejecutor.consultar(
+    `select count(*)::text from control.parte_del_rol_del_equipo p
+        where p.rol_codigo = ${literal(rol)} and p.parte = ${literal(parte)} and ${PARTE_VIGENTE}`,
+  );
+  return fila?.[0] === "1";
+}
 
 /** Cómo está ahora en el equipo la cuenta de quien atiende la cola. */
 async function lugarEnLaCola(ejecutor: Ejecutor, correo: string) {
@@ -311,6 +437,7 @@ async function lugarEnLaCola(ejecutor: Ejecutor, correo: string) {
         when not exists (select 1 from control.cuenta c where c.correo = ${literal(correo)} and c.estado = 'activo' and c.situacion = 'activa') then 'no_activa'
         when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
                        join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo and p.parte = ${literal(PARTE_DE_LA_COLA)}
+                       and ${PARTE_VIGENTE}
                       where c.correo = ${literal(correo)} and ${ACCESO_ABIERTO}) then 'con_cola'
         when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
                       where c.correo = ${literal(correo)} and ${ACCESO_ABIERTO}) then 'otro_rol'
@@ -319,7 +446,7 @@ async function lugarEnLaCola(ejecutor: Ejecutor, correo: string) {
   return fila?.[0] as "sin_cuenta" | "no_activa" | "sin_lugar" | "con_cola" | "otro_rol";
 }
 
-/** Invita a las cuentas y da su lugar a quien atiende la cola, una corrida a la vez. */
+/** Invita a las cuentas y da su lugar a quien administra y a quien atiende la cola, una corrida a la vez. */
 export async function prepararCuentas(
   ejecutor: Ejecutor,
   pedido: Pedido,
@@ -335,7 +462,9 @@ async function prepararCuentasConCandado(
   pedido: Pedido,
   informar: (linea: string) => void,
 ): Promise<ResultadoDeCuentas> {
-  const correos = [...new Set([...pedido.invitadas, ...(pedido.cola ? [pedido.cola] : [])])];
+  const correos = [
+    ...new Set([...pedido.invitadas, pedido.administra ?? "", pedido.cola ?? ""].filter(Boolean)),
+  ];
   for (const c of correos)
     if (!CORREO.test(c)) throw new Error("Un correo no tiene la forma de un correo.");
 
@@ -346,19 +475,14 @@ async function prepararCuentasConCandado(
     if (fila?.[0] === "true") yaEstaban += 1;
   }
 
-  let rolDeLaCola: string | undefined;
-  if (pedido.cola) {
-    const [fila] = await ejecutor.consultar(
-      `select count(*)::text from control.parte_del_rol_del_equipo p
-        where p.rol_codigo = ${literal(ROL_DE_LA_COLA)} and p.parte = ${literal(PARTE_DE_LA_COLA)}
-          and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or p.vigente_hasta > pg_catalog.now())`,
+  if (pedido.administra && !(await elRolVe(ejecutor, ROL_QUE_ADMINISTRA, PARTE_QUE_ADMINISTRA)))
+    throw new Error(
+      `El rol «${ROL_QUE_ADMINISTRA}» ya no ve quiénes forman el equipo en la base. Quien administra se nombra con otro rol: cambie ROL_QUE_ADMINISTRA en una solicitud. No se tocó la base.`,
     );
-    if (fila?.[0] !== "1")
-      throw new Error(
-        `El rol «${ROL_DE_LA_COLA}» ya no lee la cola en la base. Quien atiende la cola se elige con otro rol: cambie ROL_DE_LA_COLA en una solicitud. No se tocó la base.`,
-      );
-    rolDeLaCola = ROL_DE_LA_COLA;
-  }
+  if (pedido.cola && !(await elRolVe(ejecutor, ROL_DE_LA_COLA, PARTE_DE_LA_COLA)))
+    throw new Error(
+      `El rol «${ROL_DE_LA_COLA}» ya no lee la cola en la base. Quien atiende la cola se elige con otro rol: cambie ROL_DE_LA_COLA en una solicitud. No se tocó la base.`,
+    );
 
   const pasos = [
     "begin;",
@@ -367,10 +491,14 @@ async function prepararCuentasConCandado(
   select nucleo.uuid_nuevo(), ${literal(c)}, pg_catalog.now()
    where not ${ALTA_VIGENTE(c)};`,
     ),
-    ...(pedido.cola && rolDeLaCola
+    // Antes que la cola: si es la misma persona, su lugar de administrar ya la lee.
+    ...(pedido.administra ? [nombrarAQuienAdministra(pedido.administra)] : []),
+    ...(pedido.cola
       ? [
+          // Con el candado de olvidar a la persona: el insert que sigue ya ve si se olvidó.
+          `select empleo.trabar_persona(c.id) from control.cuenta c where c.correo = ${literal(pedido.cola)} and c.estado = 'activo';`,
           `insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen)
-  select nucleo.uuid_nuevo(), c.id, ${literal(rolDeLaCola)}, pg_catalog.now(), ${literal(SISTEMA_DE_TALENTO)}, 'piso'
+  select nucleo.uuid_nuevo(), c.id, ${literal(ROL_DE_LA_COLA)}, pg_catalog.now(), ${literal(SISTEMA_DE_TALENTO)}, 'piso'
     from control.cuenta c
    where c.correo = ${literal(pedido.cola)} and c.estado = 'activo' and c.situacion = 'activa'
      and not exists (select 1 from control.equipo_coddvisor e where e.cuenta_id = c.id and ${ACCESO_ABIERTO});`,
@@ -380,6 +508,9 @@ async function prepararCuentasConCandado(
     "",
   ];
 
+  const administrabaAntes = pedido.administra
+    ? await lugarQueAdministra(ejecutor, pedido.administra)
+    : undefined;
   const antes = pedido.cola ? await lugarEnLaCola(ejecutor, pedido.cola) : undefined;
 
   try {
@@ -395,6 +526,12 @@ async function prepararCuentasConCandado(
   const nuevas = correos.length - yaEstaban;
   // Lo que se dice sale de cómo quedó, no de cómo estaba: la persona puede entrar
   // con Google mientras esto corre.
+  const administra = pedido.administra
+    ? comoQuedoQuienAdministra(
+        administrabaAntes,
+        await lugarQueAdministra(ejecutor, pedido.administra),
+      )
+    : "ninguna";
   const despues = pedido.cola ? await lugarEnLaCola(ejecutor, pedido.cola) : undefined;
   const cola: ResultadoDeCuentas["cola"] =
     despues === undefined
@@ -409,6 +546,19 @@ async function prepararCuentasConCandado(
   informar(
     `Cuentas que pueden entrar: ${nuevas} nuevas y ${yaEstaban} que ya estaban (de ${correos.length}).`,
   );
+  if (administra !== "ninguna") informar(DICHO_DE_QUIEN_ADMINISTRA[administra]);
+  if (pedido.administra) {
+    // Las del piso solo salen por migración: si el secreto cambió de persona, que no pase en silencio.
+    const [otras] = await ejecutor.consultar(
+      `select count(*)::text from control.equipo_coddvisor e
+         join control.cuenta c on c.id = e.cuenta_id
+        where ${LUGAR_QUE_ADMINISTRA} and c.correo <> ${literal(pedido.administra)}`,
+    );
+    if (Number(otras?.[0] ?? 0) > 0)
+      informar(
+        `Hay ${otras?.[0]} cuenta(s) más que administran y que desde el panel no se pueden quitar. Esta preparación no retira a nadie: si no deben seguir, retírelas con una migración que apruebe un administrador.`,
+      );
+  }
   if (cola === "espera")
     informar(
       "Quien atiende la cola todavía no entró con Google: ya puede hacerlo. Cuando haya entrado, corra esto otra vez y quedará como quien lee la cola.",
@@ -424,12 +574,14 @@ async function prepararCuentasConCandado(
       "Quien atiende la cola ya tiene otro lugar en el equipo, uno que no lee la cola. No se le cambió: eso se hace con una migración que aprueba un administrador.",
     );
   if (pedido.cola) {
-    // Otras cuentas con lugar para leer la cola. Esta preparación no retira a nadie.
+    // Otras cuentas con lugar para leer la cola, sin contar a quien administra, que la
+    // lee por su rol. Esta preparación no retira a nadie.
+    const nombradas = [pedido.cola, ...(pedido.administra ? [pedido.administra] : [])];
     const [otras] = await ejecutor.consultar(
       `select count(*)::text from control.equipo_coddvisor e
          join control.cuenta c on c.id = e.cuenta_id
          join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo and p.parte = ${literal(PARTE_DE_LA_COLA)}
-        where ${ACCESO_ABIERTO} and c.correo <> ${literal(pedido.cola)}
+        where ${ACCESO_ABIERTO} and c.correo not in (${lista(nombradas)})
           and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or p.vigente_hasta > pg_catalog.now())`,
     );
     if (Number(otras?.[0] ?? 0) > 0)
@@ -437,8 +589,28 @@ async function prepararCuentasConCandado(
         `Hay ${otras?.[0]} cuenta(s) más con lugar para leer la cola. Esta preparación no retira a nadie: si debe atenderla una sola persona, retire las otras con una migración que apruebe un administrador.`,
       );
   }
-  return { nuevas, yaEstaban, cola };
+  return { nuevas, yaEstaban, administra, cola };
 }
+
+type QuienAdministra = ResultadoDeCuentas["administra"];
+
+function comoQuedoQuienAdministra(
+  antes: Awaited<ReturnType<typeof lugarQueAdministra>> | undefined,
+  despues: Awaited<ReturnType<typeof lugarQueAdministra>>,
+): QuienAdministra {
+  if (despues === "administra") return antes === "administra" ? "ya" : "nombrada";
+  return despues === "no_activa" ? "no_activa" : "espera";
+}
+
+const DICHO_DE_QUIEN_ADMINISTRA: Record<Exclude<QuienAdministra, "ninguna">, string> = {
+  espera:
+    "Quien administra el equipo todavía no tiene su lugar: primero entra con Google, que ya puede hacerlo. Cuando haya entrado, corra esto otra vez y quedará administrando.",
+  no_activa:
+    "La cuenta de quien administra el equipo no está activa: así no entra al panel, y su lugar no se tocó. Cuando esté activa, corra esto otra vez.",
+  nombrada:
+    "Quien administra el equipo ya tiene su lugar de administrar, y el cambio quedó anotado. Desde el panel no se le puede quitar ni cambiar.",
+  ya: "Quien administra el equipo ya tenía su lugar de administrar: no cambió nada.",
+};
 
 // ---------------------------------------------------------------------------
 // T41: las claves de los roles de entrada y la llave del portero.
@@ -504,8 +676,6 @@ export function direccionDeLaEntrada(o: {
   url.search = `?sslmode=${o.cifrado}`;
   return url.href;
 }
-
-const lista = (nombres: readonly string[]) => nombres.map(literal).join(", ");
 
 /**
  * Revisa los roles que ya existen: ninguno puede tener más de lo que esta
@@ -851,7 +1021,11 @@ export async function prepararTalento(
   const sql = await abrirConexion(entrada);
   try {
     const ejecutor = ejecutorDe(sql);
-    await prepararCuentas(ejecutor, { invitadas: entrada.invitadas, cola: entrada.cola }, informar);
+    await prepararCuentas(
+      ejecutor,
+      { invitadas: entrada.invitadas, administra: entrada.administra, cola: entrada.cola },
+      informar,
+    );
     const guardar =
       entrada.proyecto === undefined ? async () => {} : guardarConLaCli(entrada.proyecto);
     await prepararClaves(
