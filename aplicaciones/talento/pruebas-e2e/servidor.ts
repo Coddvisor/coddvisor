@@ -127,8 +127,9 @@ app.post("/__prueba/equipo", async (c) => {
   if (!PERSONAS_DE_PRUEBA.some((p) => p.correo === correo)) return c.json({}, 400);
   await pg.exec("reset role");
   try {
+    // Quien ya es del equipo no entra dos veces: se vuelve a llamar para envejecer una sesión nueva.
     await pg.query(
-      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) select nucleo.uuid_nuevo(), id, $2, now() - interval '1 minute', 'talento', 'piso' from control.cuenta where correo = $1",
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) select nucleo.uuid_nuevo(), c.id, $2, now() - interval '1 minute', 'talento', 'piso' from control.cuenta c where c.correo = $1 and not exists (select 1 from control.equipo_coddvisor e where e.cuenta_id = c.id and e.rol_del_equipo = $2)",
       [correo, rol],
     );
     // Con horas, sus sesiones quedan como nacidas hace tanto: una entrada reciente con Google abre

@@ -73,22 +73,22 @@ describe("RF-TAL-14: el plazo para proponer una entrevista, en singular y en plu
   });
 });
 
-describe("RF-NEG-15: una app de códigos que espera dice desde cuándo dará accesos", () => {
+describe("RF-TAL-18 y RF-NEG-15: una app de códigos que espera dice desde cuándo dará accesos", () => {
   const clave = "identidad.errores.app_en_espera";
 
-  it("RF-NEG-15 y EX-19: otro día, con el día, el mes, el año y la hora", () => {
+  it("RF-TAL-18, RF-NEG-15 y EX-19: otro día, con el día, el mes, el año y la hora", () => {
     const dice = textoDelFallo({ clave, detalle: ["2027-01-21T15:00:00Z"] });
     assert.match(dice, /21\/01\/2027/u);
     assert.match(dice, /10:00/u);
   });
 
-  it("RF-NEG-15 y EX-19: hoy mismo, solo con la hora", () => {
+  it("RF-TAL-18, RF-NEG-15 y EX-19: hoy mismo, solo con la hora", () => {
     const dice = textoDelFallo({ clave, detalle: [new Date().toISOString()] });
     assert.match(dice, /hoy/u);
     assert.notMatch(dice, /\{/u);
   });
 
-  it("RF-NEG-15 y EX-04: sin la fecha también se entiende, sin un hueco a la vista", () => {
+  it("RF-TAL-18, RF-NEG-15 y EX-04: sin la fecha también se entiende, sin un hueco a la vista", () => {
     assert.notMatch(textoDelFallo({ clave }), /\{/u);
   });
 });
