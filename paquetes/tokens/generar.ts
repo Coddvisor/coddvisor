@@ -15,6 +15,9 @@
 //   escalas de radio y lo que el color del negocio puede cambiar.
 // - generado/correo.ts: los colores de un correo, en claro y ya resueltos,
 //   porque un correo no lee variables CSS (paquetes/correo).
+// - generado/tema.movil.css, y uno más por producto (tema.movil.talento.css):
+//   el tema del teléfono, que lee Uniwind. Sale de variables.css y de
+//   tema.web.css, con cada valor ya resuelto (tema-movil.ts).
 //
 // Lo generado no se edita: se cambia fuente/ y se corre «pnpm --filter
 // @coddvisor/tokens generar». Una prueba exige que lo guardado sea lo que sale
@@ -24,6 +27,7 @@ import { readFile } from "node:fs/promises";
 import type { Plugin, TokenNormalized } from "@terrazzo/parser";
 import { build, defineConfig, parse } from "@terrazzo/parser";
 import css from "@terrazzo/plugin-css";
+import { archivoDelTemaMovil, temaMovil } from "./tema-movil.ts";
 
 const FUENTE = new URL("./fuente/", import.meta.url);
 const RESOLVER = new URL("resolver.json", FUENTE);
@@ -464,6 +468,27 @@ export async function generar(): Promise<Map<string, string>> {
       typeof archivo.contents === "string" ? archivo.contents : archivo.contents.toString("utf8");
     if (archivo.filename === "variables.css") contenido = variablesSinComentarios(contenido);
     archivos.set(archivo.filename, contenido.endsWith("\n") ? contenido : `${contenido}\n`);
+  }
+  // El tema del teléfono sale de lo que ya se armó para la web, uno por producto.
+  const variables = archivos.get("variables.css");
+  const temaDeLaWeb = archivos.get("tema.web.css");
+  if (variables === undefined || temaDeLaWeb === undefined) {
+    throw new Error("Faltan variables.css o tema.web.css: de ahí sale el tema del teléfono");
+  }
+  for (const producto of contextos.productos) {
+    archivos.set(
+      archivoDelTemaMovil(producto, contextos.productoDeFabrica),
+      temaMovil({
+        variables,
+        temaWeb: temaDeLaWeb,
+        temas: contextos.temas,
+        temaDeFabrica: contextos.temaDeFabrica,
+        producto,
+        productoDeFabrica: contextos.productoDeFabrica,
+        radioDeFabrica: contextos.radioDeFabrica,
+        cabecera: CABECERA("fuente/"),
+      }),
+    );
   }
   return archivos;
 }
