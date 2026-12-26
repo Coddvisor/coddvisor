@@ -21,8 +21,8 @@ prueba.
 
 ## S1, lo compartido
 
-- [ ] T4 `repartirParaMostrar` en `paquetes/nucleo`: redondea cada fila con el modo del país y reparte la diferencia por el resto más grande, sin contar lo anulado; un total que no sale de las filas vuelve como error con nombre. Cumple: EX-29, PL-04.
-  Hecho cuando: la prueba «S/ 100.00 en tres se ve 33.34 + 33.33 + 33.33» pasa, y la de mil repartos al azar con semilla (0, 2 y 4 decimales, los tres modos, negativos y signos mezclados) comprueba que las filas suman el total redondeado y ninguna se aleja más de una unidad.
+- [x] T4 `repartirParaMostrar` en `paquetes/nucleo`: redondea cada fila con el modo del país y reparte la diferencia por el resto más grande, sin contar lo anulado; un total que no sale de las filas vuelve como error con nombre. Cumple: EX-29, PL-04.
+  Hecho cuando: la prueba «S/ 100.00 en tres se ve 33.34 + 33.33 + 33.33» pasa, y la de mil repartos al azar con semilla (0, 2 y 4 decimales, los tres modos, negativos y signos mezclados) comprueba que las filas suman el total redondeado y ninguna se aleja más de una unidad. (hecha por DR, 2026-12-26)
 - [ ] T5 `generar.ts` escribe `generado/tema.movil.css` en el formato de Uniwind, uno por producto, con los modos `light` y `dark`, los valores ya resueltos y cada letra con un solo nombre. Cumple: EX-17, EX-18.
   Hecho cuando: la prueba «cada variable del teléfono existe en claro y en oscuro y vale lo mismo que la de la web» pasa en cada escala de esquinas y en cada producto, y la de lo generado igual a su fuente también.
 - [ ] T6 `generar.ts` escribe `generado/radios.movil.ts`, cada escala de esquinas en píxeles, con su tipo, para que el teléfono cambie las esquinas sin cerrarse. Necesita: T5. Cumple: EX-17.

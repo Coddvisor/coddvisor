@@ -26,7 +26,8 @@ import { err, ok, type Result } from "./result.ts";
  * nombre. Mostrar sí redondea, y solo mostrar: partesParaMostrar lleva el monto a
  * los decimales de su moneda, con enteros y con un modo de la lista cerrada que
  * dice el país (MODOS_DE_REDONDEO). El modo es un dato a la vista, no un redondeo
- * escondido, y lo guardado no cambia. Repartir trabaja en la unidad de la moneda y
+ * escondido, y lo guardado no cambia. Las filas de una tabla se redondean juntas,
+ * para que sumen el total que se ve (repartirParaMostrar). Repartir trabaja en la unidad de la moneda y
  * no pierde ni crea nada. Multiplicar por una fracción dice en su nombre hacia dónde
  * redondea (fraccionHaciaArriba). Multiplicar por una cantidad y aplicar una tasa
  * llegan con su primer uso, con el modo de redondeo siempre a la vista.
@@ -53,7 +54,8 @@ export type ErrorDinero =
   | "fraccion_no_representable"
   | "monedas_distintas"
   | "pesos_invalidos"
-  | "fraccion_invalida";
+  | "fraccion_invalida"
+  | "total_no_sale_de_las_filas";
 
 /**
  * Decimales de nucleo.importe. La prueba que exige que coincida con la base llega
@@ -421,4 +423,107 @@ function redondearAUnidades(e4: bigint, unidad: bigint, modo: ModoDeRedondeo): b
     if (sube) unidades += uno;
   }
   return negativo ? -unidades : unidades;
+}
+
+/** Una fila de una tabla, para repartirla al mostrarla: su importe exacto y si está anulada. */
+export interface FilaParaRepartir {
+  readonly importe: Dinero;
+  /** Lo anulado se ve con su propio redondeo, y el total no lo cuenta. */
+  readonly anulada?: boolean;
+}
+
+/** Lo que se ve de una tabla con total. Cada importe ya está en la unidad de su moneda. */
+export interface RepartoParaMostrar {
+  /** Una por fila, en el mismo orden. */
+  readonly filas: readonly Dinero[];
+  readonly total: Dinero;
+}
+
+/**
+ * Las filas de una tabla, redondeadas para mostrarse de modo que sumen el total
+ * que se ve: un lote de S/ 100.00 en tres prendas se ve 33.34 + 33.33 + 33.33,
+ * nunca 99.99. Solo para mostrar: lo guardado no cambia.
+ *
+ * Cada fila se redondea con el modo del país. Si así no suman el total
+ * redondeado, la unidad que falta va a la fila que más cerca estaba de recibirla
+ * (y la que sobra sale de la que más había subido), y entre iguales, a la primera,
+ * como en `repartir`. Una fila se ve siempre como su importe redondeado hacia
+ * arriba o hacia abajo: nunca se aleja una unidad entera, y la que ya es exacta
+ * se ve como es.
+ *
+ * El total es la suma exacta de las filas que cuentan. Si no lo es, vuelve
+ * `total_no_sale_de_las_filas`: una tabla que no cuadra se dice, no se acomoda.
+ * Lo anulado lleva su propio redondeo y el total no lo cuenta.
+ */
+export function repartirParaMostrar(
+  filas: readonly FilaParaRepartir[],
+  total: Dinero,
+  moneda: Moneda,
+  modo: ModoDeRedondeo,
+): Result<
+  RepartoParaMostrar,
+  "monedas_distintas" | "total_no_sale_de_las_filas" | "fuera_de_rango"
+> {
+  if (!MODOS_DE_REDONDEO.includes(modo)) {
+    throw new TypeError("No es un modo de redondeo de la lista.");
+  }
+  const { codigo, decimales } = exigirMoneda(moneda);
+  const { moneda: delTotal, e4: totalExacto } = leer(total);
+  if (!Array.isArray(filas)) throw new TypeError("Las filas de un reparto son una lista.");
+  // Una copia, y cada fila se lee una sola vez: lo que se revisa es lo que se usa.
+  // Un hueco del arreglo llega como undefined y no pasa la revisión.
+  const leidas = Array.from(filas, (fila: FilaParaRepartir) => {
+    if (typeof fila !== "object" || fila === null) throw new TypeError("No es una fila.");
+    const { importe, anulada = false } = fila;
+    if (typeof anulada !== "boolean") throw new TypeError("«anulada» es sí o no.");
+    return { ...leer(importe), anulada };
+  });
+  if (delTotal !== codigo || leidas.some((fila) => fila.moneda !== codigo)) {
+    return err("monedas_distintas");
+  }
+
+  const nada = BigInt(0);
+  const uno = BigInt(1);
+  const unidad = BigInt(10) ** BigInt(ESCALA_DE_LA_BASE - decimales);
+  const exacto = leidas.reduce((suma, fila) => (fila.anulada ? suma : suma + fila.e4), nada);
+  if (exacto !== totalExacto) return err("total_no_sale_de_las_filas");
+
+  // Cada fila, con su propio redondeo, en unidades de la moneda.
+  const vistas = leidas.map((fila) => redondearAUnidades(fila.e4, unidad, modo));
+  const totalVisto = redondearAUnidades(totalExacto, unidad, modo);
+  let falta =
+    totalVisto -
+    leidas.reduce((suma, fila, i) => (fila.anulada ? suma : suma + (vistas[i] ?? nada)), nada);
+  if (falta !== nada) {
+    const paso = falta > nada ? uno : -uno;
+    // Solo se mueve, y un solo paso, la fila que quedó del otro lado de su importe:
+    // así se ve como su otro redondeo y no se aleja una unidad entera. La que más
+    // lejos quedó va primero.
+    const candidatas = leidas
+      .map((fila, i) => ({
+        i,
+        cuenta: !fila.anulada,
+        resto: (fila.e4 - (vistas[i] ?? nada) * unidad) * paso,
+      }))
+      .filter((candidata) => candidata.cuenta && candidata.resto > nada)
+      .sort((a, b) => (a.resto === b.resto ? a.i - b.i : a.resto > b.resto ? -1 : 1));
+    for (const { i } of candidatas) {
+      if (falta === nada) break;
+      vistas[i] = (vistas[i] ?? nada) + paso;
+      falta -= paso;
+    }
+    // Cada redondeo se aleja a lo más media unidad, y el del total también: las
+    // filas que quedaron del otro lado siempre alcanzan.
+    if (falta !== nada) throw new TypeError("La suma exacta de unas filas siempre se reparte.");
+  }
+
+  const resultado: Dinero[] = [];
+  for (const unidades of vistas) {
+    const r = construir(codigo, unidades * unidad);
+    if (!r.ok) return r;
+    resultado.push(r.value);
+  }
+  const elTotal = construir(codigo, totalVisto * unidad);
+  if (!elTotal.ok) return elTotal;
+  return ok(Object.freeze({ filas: Object.freeze(resultado), total: elTotal.value }));
 }

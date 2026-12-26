@@ -17,6 +17,12 @@ decisión, en el comentario de `dinero.ts`.
   hacia arriba» o «mitad, al par». Un negativo que redondea a cero se ve sin
   signo. Lo que se cobra o se guarda sigue exacto (`dineroEnSuMoneda`,
   `dineroATexto`): lo que no se puede decir exacto es un error con nombre.
+- **Las filas de una tabla suman el total que se ve.** `repartirParaMostrar`
+  redondea juntas las filas de una tabla con total: un lote de S/ 100.00 en
+  tres prendas se ve 33.34 + 33.33 + 33.33, nunca 99.99. Cada fila se ve como
+  su importe redondeado hacia arriba o hacia abajo, lo anulado no cuenta, y un
+  total que no es la suma exacta de sus filas vuelve como
+  `total_no_sale_de_las_filas`. Lo guardado no cambia.
 - **Las monedas no se mezclan.** Sumar, restar o comparar soles con dólares
   devuelve `monedas_distintas`.
 - **Repartir no pierde céntimos.** `repartir` trabaja en la unidad de la moneda:
