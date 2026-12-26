@@ -969,9 +969,11 @@ async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, opcion
       funcion: talento.funcion, region: talento.region, secreto: talento.secreto, otroSecreto: null,
       entrada: "/", errores: ERRORES_DE_TALENTO, encabezados: SIN_BUSCADORES_HASTA_ABRIR,
       tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeTalento, clave: ERRORES_DE_TALENTO.largo },
+      otroOrigen: ERRORES_DE_TALENTO.otroOrigen,
       frenoAparte: {
         freno: talento.frenoDeEntrar, nombre: VARIABLES.frenoDeEntrar,
         cuenta: (camino) => camino === CAMINO_DE_ENTRAR || camino.startsWith(`${CAMINO_DE_ENTRAR}/`),
+        otroOrigen: ERRORES_DE_TALENTO.otroOrigen,
       },
     }, anotar, pedirALaFuncion);
   }
@@ -1059,6 +1061,8 @@ async function cabeceraDeUnAviso(pedido: Request, talento: ConfiguracionDeTalent
     if (guardada !== undefined) return (await guardada.json()) as CabeceraDeUnEnlace;
   }
   if (talento.secreto === null) return null;
+  // Las imágenes y los marcos de otra web no gastan el cupo de quien la visita.
+  if (loPideOtraWebPorDetras(pedido, new URL(pedido.url).origin)) return null;
   const ip = ipDe(pedido);
   if ((await pasaElFreno(talento.frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, anotar)) !== true) return null;
   const pedida = new URL(`${PROTOCOLO_DE_LA_API}//${talento.direccion}${CABECERA_DE_UN_AVISO.camino}${referencia}`);
@@ -1234,8 +1238,41 @@ interface DestinoDeLaApi {
    * sin leerlo.
    */
   readonly tope: { readonly largo: number; readonly clave: string };
-  /** Un segundo freno por IP, solo para los caminos que dice, después del de /api; null si no hay. */
-  readonly frenoAparte: { readonly freno: Freno; readonly nombre: string; readonly cuenta: (camino: string) => boolean } | null;
+  /**
+   * La clave con que se rechaza, antes de contar en ningún freno, lo que otra web
+   * pide por detrás (loPideOtraWebPorDetras); null si no se rechaza.
+   */
+  readonly otroOrigen: string | null;
+  /**
+   * Un segundo freno por IP, solo para los caminos que dice, después del de /api;
+   * null si no hay. A esos caminos solo llega un POST de la propia web: lo demás
+   * se rechaza antes de contar en ningún freno (deLaPropiaWeb), con 405 o 403 y
+   * la clave de otroOrigen.
+   */
+  readonly frenoAparte: { readonly freno: Freno; readonly nombre: string; readonly cuenta: (camino: string) => boolean; readonly otroOrigen: string } | null;
+}
+
+/**
+ * Si el navegador no dice que el pedido viene de otra web. Sin Sec-Fetch-Site y
+ * sin Origin se acepta: un navegador viejo no los manda, y quien no es un
+ * navegador escribe los que quiera y solo gasta el cupo de su propia conexión.
+ */
+function deLaPropiaWeb(pedido: Request, origen: string): boolean {
+  const sitio = pedido.headers.get("sec-fetch-site");
+  const desde = pedido.headers.get("origin");
+  return (sitio === null || sitio === "same-origin") && (desde === null || desde === origen);
+}
+
+/**
+ * Si otra web lo hace pedir sin que la persona salga de ella: una imagen, un
+ * marco, un formulario o un programa de su página. Una página entera pedida con
+ * GET o HEAD (un enlace, la vuelta de Google) no cuenta como eso: la persona la ve.
+ */
+function loPideOtraWebPorDetras(pedido: Request, origen: string): boolean {
+  if (deLaPropiaWeb(pedido, origen)) return false;
+  const paraLeer = pedido.method === "GET" || pedido.method === "HEAD";
+  const destino = pedido.headers.get("sec-fetch-dest");
+  return !(paraLeer && (destino === null || destino === "document"));
 }
 
 /**
@@ -1284,12 +1321,19 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
     anotar(`${destino.variableDelSecreto} es el mismo de ${destino.otroSecreto.variable}: quien tuviera uno abriría las dos funciones, y /api ${destino.lugar} no llega a ${destino.nombre}.`);
     return error(503, destino.errores.sinServidor);
   }
+  // Antes de contar: con imágenes o formularios, otra web gastaría el cupo de
+  // quien la visita. Sin anotar: cada pedido ajeno sumaría una línea.
+  const aparte = destino.frenoAparte !== null && destino.frenoAparte.cuenta(direccion.pathname) ? destino.frenoAparte : null;
+  if (aparte !== null) {
+    if (pedido.method !== "POST") return error(405, aparte.otroOrigen, { allow: "POST" });
+    if (!deLaPropiaWeb(pedido, direccion.origin)) return error(403, aparte.otroOrigen);
+  }
+  if (destino.otroOrigen !== null && loPideOtraWebPorDetras(pedido, direccion.origin)) return error(403, destino.otroOrigen);
   const ip = ipDe(pedido);
   const pasa = await pasaElFreno(frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, anotar);
   if (pasa === null) return error(503, destino.errores.sinServidor);
   if (!pasa) return error(429, destino.errores.demasiados, { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) });
-  const aparte = destino.frenoAparte;
-  if (aparte !== null && aparte.cuenta(direccion.pathname)) {
+  if (aparte !== null) {
     const tambien = await pasaElFreno(aparte.freno, claveDelFreno(ip), aparte.nombre, anotar);
     if (tambien === null) return error(503, destino.errores.sinServidor);
     if (!tambien) {
@@ -1365,6 +1409,7 @@ function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Ge
     // LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA (aplicaciones/servidor/src/sistema.ts).
     tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeGestion, clave: ERRORES_DE_LA_WEB.largo },
     frenoAparte: null,
+    otroOrigen: null,
   }, anotar, pedirALaFuncion);
 }
 
