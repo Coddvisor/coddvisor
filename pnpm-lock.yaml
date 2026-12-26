@@ -939,6 +939,9 @@ importers:
 
   paquetes/ui-recetas:
     dependencies:
+      '@coddvisor/nucleo':
+        specifier: workspace:*
+        version: link:../nucleo
       tailwind-variants:
         specifier: 'catalog:'
         version: 4.1.0

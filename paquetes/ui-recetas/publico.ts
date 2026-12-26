@@ -6,6 +6,26 @@ export type {
   PestanaMarcada,
 } from "./logica/pestana-marcada.ts";
 export { pestanaMarcada, pestanasDeLaBarra } from "./logica/pestana-marcada.ts";
+// El modelo de la tabla (EX-29): la tabla entera con su total repartido, y la tabla por páginas.
+export type {
+  BarraDePaginas,
+  FuenteDePaginas,
+  Pagina,
+  PedidoDePagina,
+  TablaDelModelo,
+  TablaEntera,
+  TablaPorPaginas,
+  TotalDeSusFilas,
+  TotalRepartido,
+} from "./logica/tabla.ts";
+export {
+  anchoDeLaPrimeraColumna,
+  barraDePaginas,
+  filasPorPagina,
+  pedidoDePagina,
+  primeraColumnaALoMas,
+  totalRepartido,
+} from "./logica/tabla.ts";
 // Las recetas del catálogo de componentes. La web las usa en paquetes/ui-web.
 export {
   anuncio,

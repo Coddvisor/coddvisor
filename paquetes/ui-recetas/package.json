@@ -12,6 +12,7 @@
     "congelar": "node pruebas/congelar-clases.ts"
   },
   "dependencies": {
+    "@coddvisor/nucleo": "workspace:*",
     "tailwind-variants": "catalog:"
   },
   "devDependencies": {
