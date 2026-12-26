@@ -255,8 +255,9 @@ test("RF-TAL-06: con la app bloqueada por códigos equivocados no se prepara otr
   // Al llegar al tope se cerró la sesión que los mandó (RF-NEG-15), y la página lo dice.
   await expect(page.getByText(texto("identidad.errores.sesion_cerrada_por_codigos"))).toBeVisible();
   expect((await api(page, "/api/cuenta")).estado).toBe(401);
-  // Entra otra vez: la app sigue bloqueada.
+  // Entra otra vez, y pasan las horas en que esa entrada abre la revisión sin código (R50): la app sigue bloqueada.
   await entrarComo(page, PERSONAS.equipoBloqueado, sub);
+  await alServidor("/__prueba/equipo", { correo: PERSONAS.equipoBloqueado.correo, horas: 13 });
   await page.goto("/equipo");
   await deNuevo.click();
   await expect(
