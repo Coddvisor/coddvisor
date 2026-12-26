@@ -170,6 +170,7 @@ function postulacionAlLimite(oficios: readonly string[]): MiPostulacion {
       local: conPalabraLarga("Local del Centro ", 120, LETRAS.local),
       direccion: conPalabraLarga("Avenida de la Prueba 1234, piso 2, ", 160, LETRAS.direccion),
       direccionPorRevisar: false,
+      procesoDetenido: false,
       canceladaPor: null,
       propuestaEn: dia(3),
       aceptadaEn: dia(4),

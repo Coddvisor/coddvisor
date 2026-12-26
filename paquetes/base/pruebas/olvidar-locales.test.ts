@@ -389,6 +389,7 @@ interface MiEntrevista {
   local: string | null;
   distrito: string | null;
   direccionPorRevisar: boolean;
+  procesoDetenido: boolean;
 }
 const miEntrevista = (cuenta: string, postulacion: string) =>
   enPersona(
@@ -692,6 +693,64 @@ describe("RF-TAL-16: las citas en el local se cancelan y las de llamada siguen",
       "CV197",
     );
   });
+
+  it("RF-TAL-09, RF-TAL-16: borrada la dirección, Mis postulaciones no pide responder una cita en ese local, sea o no la primera; una por llamada, sí", async () => {
+    // empleo.mis_postulaciones promete pedir la respuesta solo si aceptar la
+    // dejaría. No mira el local olvidado (CV197) porque aquí se cancelan todas.
+    const { g, aviso, propuesta: primera } = await conCitas();
+    // La segunda no pasa por la regla de la primera (CV171): solo la frena el local.
+    const segunda = await enMeInteresa(g, aviso);
+    const hecha = await enNegocio(db, g, () => proponer(db, segunda.id));
+    await enPersona(db, segunda.cuenta, () => aceptar(db, hecha));
+    await db.query(
+      "update empleo.entrevista set inicia_en = now() - interval '1 hour', propuesta_en = now() - interval '2 days' where id = $1",
+      [hecha],
+    );
+    await enNegocio(db, g, () =>
+      proponer(db, segunda.id, enDias(1), "10:00", undefined, "en_local"),
+    );
+    const porLlamada = await enMeInteresa(g, aviso);
+    const llamada = await enNegocio(db, g, () => proponer(db, porLlamada.id));
+    const enLaLista = (c: { cuenta: string; id: string }) =>
+      enPersona(
+        db,
+        c.cuenta,
+        async () =>
+          (
+            await db.query(
+              "select entrevista_situacion, lo_primero from empleo.mis_postulaciones(null, 50) where id = $1",
+              [c.id],
+            )
+          ).rows[0],
+      );
+    const PIDE = { entrevista_situacion: "propuesta", lo_primero: "responder_entrevista" };
+    for (const c of [primera, segunda, porLlamada]) {
+      assert.deepStrictEqual(await enLaLista(c), PIDE, "control: antes la pide");
+    }
+    await olvidarLocales(g);
+    for (const c of [primera, segunda]) {
+      assert.deepStrictEqual(await enLaLista(c), { entrevista_situacion: null, lo_primero: null });
+    }
+    assert.deepStrictEqual(await enLaLista(porLlamada), PIDE);
+    // Y lo que pide se puede: la de llamada se acepta.
+    await enPersona(db, porLlamada.cuenta, () => aceptar(db, llamada));
+  });
+
+  for (const olvidado of [false, true]) {
+    it(`RF-TAL-09, RF-TAL-16: ${olvidado ? "con el local olvidado" : "sin olvidar el local"}, su postulación dice si el proceso está detenido`, async () => {
+      const { g, aviso, aceptada } = await conCitas();
+      const p = await enMeInteresa(g, aviso);
+      await enNegocio(db, g, () => proponer(db, p.id));
+      if (olvidado) await olvidarLocales(g);
+      const detenido = async (c: { cuenta: string; id: string }) =>
+        (await miEntrevista(c.cuenta, c.id))?.procesoDetenido;
+      assert.strictEqual(await detenido(p), false);
+      await enNegocio(db, g, () => ruc("no_habido"));
+      assert.strictEqual(await detenido(p), true);
+      // Aceptada, o cancelada al olvidar el local: no hay nada que aceptar.
+      assert.strictEqual(await detenido(aceptada), false);
+    });
+  }
 
   it("RF-TAL-13, RF-TAL-16: en un local olvidado, proponer responde de quien bloqueó lo mismo que de quien se retiró", async () => {
     const g = await negocioQueSeVa();

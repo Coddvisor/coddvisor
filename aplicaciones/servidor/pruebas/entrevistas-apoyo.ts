@@ -105,6 +105,7 @@ export interface MiEntrevistaVista {
   version: number;
   direccion: string | null;
   direccionPorRevisar: boolean;
+  procesoDetenido: boolean;
   local: string | null;
   canceladaPor: string | null;
 }

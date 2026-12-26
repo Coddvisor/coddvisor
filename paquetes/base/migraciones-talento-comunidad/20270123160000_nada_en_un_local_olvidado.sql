@@ -7,7 +7,7 @@
 -- Suma el candado del negocio y el rechazo de una cita en un local olvidado.
 -- reemplaza: empleo.aceptar_entrevista(uuid, uuid, integer), de 20270110100000 (R8).
 -- Suma lo mismo.
--- reemplaza: empleo.mi_entrevista(uuid), de 20270110100000 (R8).
+-- reemplaza: empleo.mi_entrevista(uuid), de 20270120100000.
 -- De un local olvidado no dice que la dirección esté por revisar.
 -- reemplaza: empleo.guardar_aviso(uuid, uuid, uuid, text, text, text, boolean, jsonb, integer), de 20261228110000 (R10).
 -- Traba el local para compartir antes de tocar el aviso.
@@ -15,6 +15,11 @@
 --
 -- Verificar la dirección de un local olvidado ya se rechaza (CV042: pide un
 -- local activo), y espera al olvido con su mismo candado.
+--
+-- empleo.mis_postulaciones (de 20270120100000) no cambia, aunque pide responder
+-- solo lo que empleo.aceptar_entrevista dejaría aceptar: una propuesta vigente en
+-- un local olvidado no existe. Olvidarlo cancela todas las suyas en la misma
+-- transacción (empleo.al_olvidar_un_local), y después proponer se rechaza.
 --
 -- Error propio: CV197, el local de la cita se olvidó.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
@@ -280,10 +285,13 @@ begin
     'local', v_lugar.nombre, 'direccion', v_lugar.direccion, 'direccionPorRevisar', v_por_revisar,
     'canceladaPor', v_entrevista.lado_que_cancelo, 'propuestaEn', v_entrevista.propuesta_en,
     'aceptadaEn', v_entrevista.aceptada_en, 'canceladaEn', v_entrevista.cancelada_en,
-    'horasCelularDespues', v_horas);
+    'horasCelularDespues', v_horas,
+    -- Solo para la propuesta: aceptada, la persona conserva su cita.
+    'procesoDetenido', v_entrevista.situacion = 'propuesta'
+      and not empleo.el_proceso_sigue(v_negocio, v_postulacion.aviso_publicado_id));
 end
 $function$;
-comment on function empleo.mi_entrevista(uuid) is 'La última entrevista de una postulación de la persona abierta por el portero (CV043 si la postulación no es suya), o vacío: su situación (realizada si era aceptada y su hora ya pasó), versión y modalidad (la ve antes de aceptar), el día y la hora con el huso del local, el distrito y el nombre de su local (el de la entrevista, aunque el aviso haya pasado a otro), la dirección exacta solo si está aceptada o realizada, es en el local y, si se propuso como la primera, ese local todavía la permite (si no, direccionPorRevisar es verdadero y la dirección va vacía), leída al momento (RF-TAL-11), y cuántas horas después ve el negocio su celular (la política vigente al aceptar, o la de hoy; vacío sin política). Nunca quién del negocio la propuso. De un local olvidado van vacíos el distrito, el nombre y la dirección, y no está por revisar (RF-TAL-16).';
+comment on function empleo.mi_entrevista(uuid) is 'La última entrevista de una postulación de la persona abierta por el portero (CV043 si la postulación no es suya), o vacío: su situación (realizada si era aceptada y su hora ya pasó), versión y modalidad (la ve antes de aceptar), el día y la hora con el huso del local, el distrito y el nombre de su local (el de la entrevista, aunque el aviso haya pasado a otro), la dirección exacta solo si está aceptada o realizada, es en el local y, si se propuso como la primera, ese local todavía la permite (si no, direccionPorRevisar es verdadero y la dirección va vacía), leída al momento (RF-TAL-11), y cuántas horas después ve el negocio su celular (la política vigente al aceptar, o la de hoy; vacío sin política). Con la entrevista propuesta, procesoDetenido dice si el proceso está detenido (empleo.el_proceso_sigue) y por eso no se puede aceptar, sin decir el motivo. Nunca quién del negocio la propuso. De un local olvidado van vacíos el distrito, el nombre y la dirección, y no está por revisar (RF-TAL-16).';
 
 create or replace function empleo.guardar_aviso(p_op_id uuid, p_aviso_id uuid, p_establecimiento uuid, p_oficio text, p_puesto text, p_tareas text, p_pide_experiencia boolean, p_opciones jsonb, p_version integer)
  RETURNS uuid

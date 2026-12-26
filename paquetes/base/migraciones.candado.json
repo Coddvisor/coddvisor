@@ -132,6 +132,7 @@
   "20270119200000_olvidar_los_codigos.sql": "fdbfe5ee9ef472f77c7c83bee1528bbf0bf937bb6874d998b53941ac6175c389",
   "20270119210000_limpiar_los_codigos.sql": "d938db64043df1b181e8e1689fd5723b624a8dbc20204363f620b1e9ba7d9019",
   "20270120090000_bloquear_se_ve_como_retirarse.sql": "5d64549283cc3d603b2e15fa8b15d557b98641a2b388522e145941dd6aa99cdd",
+  "20270120100000_responder_solo_si_el_proceso_sigue.sql": "e3b8468b11117a5e214cee47760865f7980508adb58920534f533d5da52a9f26",
   "20270121090000_estrenar_la_app_de_codigos.sql": "c7f31d457abdfae6d9d66c6ec749bcb292fe1dfecb9b63bc6b8f39214f435e61",
   "20270121100000_las_puertas_miran_la_app.sql": "9cae1f3a99c941cbf4c93a42c6952512c50cb214c7985b0d80bf116c06a32acc",
   "20270122090000_el_equipo_se_mueve_desde_el_panel.sql": "61762bddde1cfe46f4edd330f1b466ebb74ff0cf368ee705c6762295f74a23ea",
@@ -143,7 +144,7 @@
   "20270123130000_olvidar_los_locales.sql": "29767fe96665dd81f77a9c06f0c91ff7ee7cbf6e800a73c7325d55b6c7224bc4",
   "20270123140000_cerrar_y_cancelar_sin_puerta.sql": "5e210e50dbeabe5777d0fee0a3737bebe92c5546113c9b1ba1fdb785f99d2770",
   "20270123150000_lo_de_talento_del_local_olvidado.sql": "543d38b676123d51b0f59a7f5c8656cb775d65209a378e6119fc89b3c16a6931",
-  "20270123160000_nada_en_un_local_olvidado.sql": "5e33e32e1b0addf09618d30db430c07d5f18bd54e8dcac1e46afb903b02209b8",
+  "20270123160000_nada_en_un_local_olvidado.sql": "8c4d605376c9fc4b4f9a9127bd2600c59b41c8cec6f22d4c1d1608213fe5de02",
   "20270123170000_publicar_pide_un_local_activo.sql": "cdb477a3d714fdc975f81f3752dd4edb4c415ce489403a3a373ecbaab4ba45a5",
   "20270123180000_uso_del_local.sql": "9d55a3e9ecc0eaa56f681fe254b81d117d4401b95de6fc091b5fd122d56febf9"
 }

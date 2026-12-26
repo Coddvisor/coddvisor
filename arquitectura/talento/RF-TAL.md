@@ -610,7 +610,12 @@ sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
 la situación y había que abrir cada postulación para ver una invitación.) Una
 invitación que ofrece varias horas dice su día y que elija una hora, sin nombrar
 ninguna, y se marca mientras le quede una libre. (Cambio del 23-dic-2026, R48:
-antes, toda propuesta tenía una sola hora.)
+antes, toda propuesta tenía una sola hora.) Una propuesta que no se puede
+aceptar, porque el proceso está detenido (RF-TAL-23) o porque es la primera en
+un local que ya no la permite (RF-TAL-14), no se marca como por responder, y en
+su postulación no se ofrece aceptarla; se sigue viendo y se puede cancelar.
+(Cambio del 25-dic-2026, arreglo, a aprobar por un administrador: antes, la
+lista pedía responderla y la base no dejaba aceptarla.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -638,6 +643,9 @@ antes, toda propuesta tenía una sola hora.)
   la marca.
 - Dado una entrevista propuesta y un mensaje del negocio sin responder,
   entonces la fila dice la entrevista.
+- Dado una propuesta con el proceso detenido, por el RUC o porque el aviso
+  espera al equipo, o una primera en el local cuya dirección dejó de estar
+  verificada, entonces la fila no pide responderla.
 - Dado una conversación cuyo último mensaje es del negocio, entonces la fila
   lo marca; cuando la persona responde, deja de marcarlo. Si la conversación
   está silenciada, no lo marca.

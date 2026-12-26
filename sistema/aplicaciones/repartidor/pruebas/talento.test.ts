@@ -547,6 +547,79 @@ describe("RF-TAL-01: empezar a entrar tiene su propio freno por conexión (R32)"
     }
   });
 
+  // Revisión de R32: 30 imágenes en otra web, apuntando a /api/auth/sign-in/x,
+  // gastaban el cupo de entrar de quien la visitaba.
+  const desde = (encabezados: Record<string, string>, metodo = "POST"): Request =>
+    new Request(`${WEB}/api/auth/sign-in/social`, { method: metodo, headers: { "cf-connecting-ip": IP, ...encabezados }, ...(metodo === "POST" ? { body: "{}" } : {}) });
+
+  it("RF-TAL-01: lo que manda otra web, o no es un POST, no gasta ningún freno ni llega a la función", async () => {
+    const AJENOS: ReadonlyArray<readonly [string, number, Request]> = [
+      ["una imagen de otra web", 405, desde({ "sec-fetch-site": "cross-site", accept: "image/*" }, "GET")],
+      ["un GET de la propia web", 405, desde({ "sec-fetch-site": "same-origin" }, "GET")],
+      ["un HEAD", 405, desde({}, "HEAD")],
+      ["un OPTIONS", 405, desde({}, "OPTIONS")],
+      ["un formulario de otra web", 403, desde({ "sec-fetch-site": "cross-site", origin: "https://otra.example" })],
+      ["otra dirección de la misma zona", 403, desde({ "sec-fetch-site": "same-site" })],
+      ["sin página que lo pida", 403, desde({ "sec-fetch-site": "none" })],
+      ["solo el Origin de otra web", 403, desde({ origin: "https://otra.example" })],
+      ["un Origin nulo", 403, desde({ origin: "null" })],
+      ["la web sin cifrar como Origin", 403, desde({ origin: `http://${DIRECCION}` })],
+      ["Origin propio pero Sec-Fetch-Site ajeno", 403, desde({ origin: WEB, "sec-fetch-site": "cross-site" })],
+    ];
+    const m = montar();
+    for (const [caso, estado, pedido] of AJENOS) {
+      const r = await m.pedir(pedido);
+      assert.equal(r.status, estado, caso);
+      assert.equal(r.headers.get("cache-control"), SIN_GUARDAR_EN_EL_CAMINO, caso);
+    }
+    assert.deepEqual(m.claves, []);
+    assert.deepEqual(m.clavesDeEntrar, []);
+    assert.equal(m.funcion.length, 0);
+    assert.deepEqual(m.anotado, [], "no deja una línea por cada pedido ajeno");
+    assert.deepEqual(await problemaDe(await m.pedir(desde({ origin: "https://otra.example" }))), { estado: 403, clave: ERRORES_DE_TALENTO.otroOrigen, tipo: TIPO_DEL_PROBLEMA });
+  });
+
+  it("RF-TAL-01: el pedido de la web se cuenta y llega: con sus dos encabezados, con uno o sin ninguno", async () => {
+    const m = montar();
+    for (const encabezados of [{ origin: WEB, "sec-fetch-site": "same-origin" }, { origin: WEB }, { "sec-fetch-site": "same-origin" }, {}] as Record<string, string>[]) {
+      assert.equal((await m.pedir(desde(encabezados))).status, 200, JSON.stringify(encabezados));
+    }
+    assert.equal(m.clavesDeEntrar.length, 4);
+    assert.equal(m.funcion.length, 4);
+  });
+
+  it("RF-TAL-01: la vuelta de Google, que es un GET que llega desde Google, sigue pasando", async () => {
+    const m = montar();
+    const r = await m.pedir(new Request(`${WEB}/api/auth/callback/google?code=x&state=y`, { headers: { "cf-connecting-ip": IP, "sec-fetch-site": "cross-site", accept: NAVEGACION } }));
+    assert.equal(r.status, 200);
+    assert.equal(m.funcion.length, 1);
+  });
+
+  it("RF-TAL-01: lo que otra web hace pedir a cualquier otro /api no gasta el freno general ni llega a la función", async () => {
+    const ajeno = (encabezados: Record<string, string>, metodo = "GET"): Request =>
+      new Request(`${WEB}/api/salud`, { method: metodo, headers: { "cf-connecting-ip": IP, ...encabezados }, ...(metodo === "POST" ? { body: "{}" } : {}) });
+    const m = montar();
+    for (const [caso, pedido] of [
+      ["una imagen", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors", "sec-fetch-dest": "image" })],
+      ["un fetch", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors", "sec-fetch-dest": "empty" })],
+      ["un marco", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "iframe" })],
+      ["un formulario", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", origin: "https://otra.example" }, "POST")],
+      ["otra dirección de la misma zona", ajeno({ "sec-fetch-site": "same-site", "sec-fetch-dest": "image" })],
+      ["solo el Origin de otra web", ajeno({ origin: "https://otra.example" }, "POST")],
+    ] as const) {
+      assert.deepEqual(await problemaDe(await m.pedir(pedido)), { estado: 403, clave: ERRORES_DE_TALENTO.otroOrigen, tipo: TIPO_DEL_PROBLEMA }, caso);
+    }
+    assert.deepEqual(m.claves, []);
+    assert.equal(m.funcion.length, 0);
+  });
+
+  it("RF-TAL-01: un enlace desde otra web, que carga la página entera, sigue pasando", async () => {
+    const m = montar();
+    const r = await m.pedir(new Request(`${WEB}/api/salud`, { headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", accept: NAVEGACION } }));
+    assert.equal(r.status, 200);
+    assert.equal(m.claves.length, 1);
+  });
+
   it("RF-TAL-01: corre después del freno general: lo que ese ya cortó no gasta el de entrar", async () => {
     const m = montar({ pasan: 0 });
     assert.equal((await m.pedir(entrar(IP))).status, 429);
