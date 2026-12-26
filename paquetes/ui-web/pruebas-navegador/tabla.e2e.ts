@@ -92,3 +92,24 @@ test("EX-08, EX-18: en una caja ancha, lo corto no se parte palabra por palabra,
   await expect(page.getByRole("link")).toHaveCSS("font-weight", "500");
   await expect(page.getByText("A las 10:30")).toHaveCSS("font-weight", "400");
 });
+
+test("EX-18, EX-29: en filas, cada dato dice el nombre de su columna, y la fila que lleva a algo se ve tocable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const flecha = page.locator('#storybook-root a svg[data-icono="ir"]');
+  const nombre = page.locator("#storybook-root tbody").getByText("Abierta por primera vez");
+
+  await abrir(page, "Composición/Tabla", "FilasEnCajaAncha");
+  await expect(flecha).toBeVisible();
+  await expect(nombre).toBeHidden();
+
+  await abrir(page, "Composición/Tabla", "FilasEnCajaAngosta");
+  await expect(flecha).toBeVisible();
+  await expect(nombre).toBeVisible();
+  const fila = page.getByRole("row");
+  const fondo = () => fila.evaluate((e) => getComputedStyle(e).backgroundColor);
+  const antes = await fondo();
+  await fila.hover();
+  await expect.poll(fondo).not.toBe(antes);
+});

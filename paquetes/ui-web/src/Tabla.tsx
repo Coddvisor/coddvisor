@@ -4,6 +4,7 @@
 // tabla la oye con ese nombre, no bajo todas las columnas.
 import { celdaConDetalle, tabla } from "@coddvisor/ui-recetas";
 import { Fragment, type MouseEvent, type ReactNode, useId } from "react";
+import { IconoIr } from "./Iconos.tsx";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
 export interface ColumnaDeTabla {
@@ -88,6 +89,7 @@ export function Tabla({ nombre, columnas, filas, filasEnAngosto = false }: Props
           onClick={f.alTocar}
         >
           {f.celdas[c.clave]}
+          <IconoIr clase={s.flecha()} />
         </EnlaceDeLaPagina>
       ) : (
         f.celdas[c.clave]
@@ -120,7 +122,14 @@ export function Tabla({ nombre, columnas, filas, filasEnAngosto = false }: Props
         <tbody role={papel("rowgroup")} className={s.cuerpo()}>
           {filas.map((f) => (
             <Fragment key={f.id}>
-              <tr role={papel("row")} className={f.nota ? undefined : s.fila()}>
+              <tr
+                role={papel("row")}
+                className={tabla({
+                  enAngosto,
+                  tocable: !!f.href,
+                  unida: f.nota ? "arriba" : undefined,
+                }).fila()}
+              >
                 {columnas.map((c, i) =>
                   i === 0 ? (
                     <th
@@ -134,18 +143,21 @@ export function Tabla({ nombre, columnas, filas, filasEnAngosto = false }: Props
                     </th>
                   ) : (
                     <td key={c.clave} role={papel("cell")} className={de(c, i).celda()}>
+                      {filasEnAngosto && !c.accion ? (
+                        <span className={s.rotulo()}>{c.titulo}</span>
+                      ) : null}
                       {f.celdas[c.clave]}
                     </td>
                   ),
                 )}
               </tr>
               {f.nota ? (
-                <tr role={papel("row")} className={s.fila()}>
+                <tr role={papel("row")} className={tabla({ enAngosto, unida: "abajo" }).fila()}>
                   <td
                     colSpan={columnas.length}
                     headers={nombreDe(f)}
                     role={papel("cell")}
-                    className={s.nota()}
+                    className={tabla({ enAngosto, unida: "abajo" }).nota()}
                   >
                     {f.nota}
                   </td>
