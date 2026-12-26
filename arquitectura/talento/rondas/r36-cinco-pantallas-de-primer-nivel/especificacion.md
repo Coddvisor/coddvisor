@@ -447,3 +447,10 @@ Ninguna.
   - **«Abierta por primera vez» dice solo «Hoy», «Ayer» o la fecha.** Cuando la
     tabla va en filas, cada dato lleva delante el nombre de su columna.
   - **«Puede postular hasta el…» dice también la hora** a la que vence.
+  - **En la computadora, el título de cada columna va en un solo renglón**, y en
+    el teléfono la postulación propia y su nota llevan el margen de las demás.
+  - **Queda sin hacer:** mientras la cuenta no llega, el Inicio le sigue
+    mostrando «Entrar o crear su cuenta» también a quien ya entró. En ese momento
+    la web no lo distingue de una visita, que debe ver el enlace sin esperar
+    (EX-20). Resolverlo pide una decisión: que el navegador recuerde que hay una
+    sesión.

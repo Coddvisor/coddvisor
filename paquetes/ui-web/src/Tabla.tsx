@@ -124,7 +124,11 @@ export function Tabla({ nombre, columnas, filas, filasEnAngosto = false }: Props
             <Fragment key={f.id}>
               <tr
                 role={papel("row")}
-                className={f.nota ? undefined : tabla({ enAngosto, tocable: !!f.href }).fila()}
+                className={tabla({
+                  enAngosto,
+                  tocable: !!f.href,
+                  unida: f.nota ? "arriba" : undefined,
+                }).fila()}
               >
                 {columnas.map((c, i) =>
                   i === 0 ? (
@@ -148,12 +152,12 @@ export function Tabla({ nombre, columnas, filas, filasEnAngosto = false }: Props
                 )}
               </tr>
               {f.nota ? (
-                <tr role={papel("row")} className={s.fila()}>
+                <tr role={papel("row")} className={tabla({ enAngosto, unida: "abajo" }).fila()}>
                   <td
                     colSpan={columnas.length}
                     headers={nombreDe(f)}
                     role={papel("cell")}
-                    className={s.nota()}
+                    className={tabla({ enAngosto, unida: "abajo" }).nota()}
                   >
                     {f.nota}
                   </td>

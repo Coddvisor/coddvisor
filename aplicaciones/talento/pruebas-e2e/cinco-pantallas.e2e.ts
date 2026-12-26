@@ -21,7 +21,7 @@
 import type { ListaPublica, PostulacionesDelAviso } from "@coddvisor/empleo/contratos";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   ANCHOS,
   aLaDerecha,
@@ -727,5 +727,48 @@ test.describe("Quienes postulan", () => {
       await expect(fila.getByText(COLUMNA, { exact: true })).toBeVisible();
     await expect(filaDe(page, enviada.id).locator('a svg[data-icono="ir"]')).toBeVisible();
     await expect(laSuya.locator('svg[data-icono="ir"]')).toHaveCount(0);
+  });
+
+  /** En cuántos renglones se dibuja el texto de lo que se le dé, y dónde empieza a la izquierda. */
+  const dibujo = (donde: Locator) =>
+    donde.evaluate((el) => {
+      const textos = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const cajas: DOMRect[] = [];
+      for (let t = textos.nextNode(); t; t = textos.nextNode()) {
+        const rango = document.createRange();
+        rango.selectNodeContents(t);
+        cajas.push(...rango.getClientRects());
+      }
+      return {
+        renglones: new Set(cajas.map((c) => Math.round(c.top))).size,
+        izquierda: Math.round(Math.min(...cajas.map((c) => c.left))),
+      };
+    });
+
+  test("EX-08, RF-TAL-10: en la computadora, el título de cada columna va en un solo renglón", async ({
+    page,
+  }) => {
+    await abrir(page);
+    for (const ancho of [1280, COMPUTADORA]) {
+      await aLoAncho(page, ancho);
+      for (const c of ["Postulación", "En qué va", "Abierta por primera vez"])
+        expect((await dibujo(columna(page, c))).renglones, `«${c}» a ${ancho}`).toBe(1);
+    }
+  });
+
+  test("EX-10, EX-29, RF-TAL-10: en el teléfono, la postulación propia y su nota llevan el margen de las demás", async ({
+    page,
+  }) => {
+    await abrir(page);
+    await aLoAncho(page, TELEFONO);
+    const laSuya = filas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
+    const nota = page
+      .locator("main [role=cell]")
+      .filter({ hasText: texto("talento.postulantes.es_suya_texto") });
+    const margen = (await dibujo(filaDe(page, e.postulaciones.enviada.id).getByRole("rowheader")))
+      .izquierda;
+    expect(margen, "las demás filas no van pegadas al borde").toBeGreaterThan(0);
+    expect((await dibujo(laSuya.getByRole("rowheader"))).izquierda, "la suya").toBe(margen);
+    expect((await dibujo(nota)).izquierda, "su nota").toBe(margen);
   });
 });

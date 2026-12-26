@@ -1603,6 +1603,8 @@ export const tabla = tv({
       true: { titulo: "hidden tablet:table-cell", celda: "hidden tablet:table-cell" },
     },
     tocable: { true: { fila: "hover:bg-muted" } },
+    // La fila con nota y su nota son un solo bloque: la línea va debajo de la nota.
+    unida: { arriba: { fila: "border-b-0" }, abajo: {} },
     // Con menos aire a los lados: en el teléfono, ese ancho lo necesita el nombre de la fila.
     accion: {
       true: { titulo: "w-px px-1", celda: "w-px px-1 text-right" },
@@ -1629,6 +1631,20 @@ export const tabla = tv({
   // Solo la que se desliza deja fija su primera columna: en la de filas, una celda fija no dejaría que la
   // fila entera se toque.
   compoundVariants: [
+    // En filas, entre una fila y su nota queda el mismo aire que entre dos de sus datos.
+    {
+      enAngosto: "filas",
+      unida: "arriba",
+      class: { fila: "@max-[theme(--breakpoint-tablet)]:pb-0" },
+    },
+    {
+      enAngosto: "filas",
+      unida: "abajo",
+      class: {
+        fila: "@max-[theme(--breakpoint-tablet)]:pt-1",
+        nota: "@max-[theme(--breakpoint-tablet)]:p-0",
+      },
+    },
     { enAngosto: "deslizar", primera: true, class: { celda: "sticky left-0 z-1 bg-card" } },
     { enAngosto: "deslizar", primera: false, class: { celda: "tablet:whitespace-nowrap" } },
     // En filas y con la caja ancha pasa lo mismo, y manda el ancho de la caja: solo la primera baja de
@@ -1636,7 +1652,11 @@ export const tabla = tv({
     {
       enAngosto: "filas",
       primera: false,
-      class: { celda: "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap" },
+      // Su título tampoco: la primera se queda con todo el ancho que sobra y lo partía.
+      class: {
+        celda: "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap",
+        titulo: "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap",
+      },
     },
     { enAngosto: "filas", primera: true, class: { celda: "font-medium" } },
   ],
