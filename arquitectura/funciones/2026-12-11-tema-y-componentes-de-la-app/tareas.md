@@ -27,8 +27,8 @@ prueba.
   Hecho cuando: la prueba «cada variable del teléfono existe en claro y en oscuro y vale lo mismo que la de la web» pasa en cada escala de esquinas y en cada producto, y la de lo generado igual a su fuente también. (hecha por DR, 2026-12-26)
 - [x] T6 `generar.ts` escribe `generado/radios.movil.ts`, cada escala de esquinas en píxeles, con su tipo, para que el teléfono cambie las esquinas sin cerrarse. Necesita: T5. Cumple: EX-17.
   Hecho cuando: la prueba «cada escala del teléfono tiene los mismos radios que la web» pasa. (hecha por DR, 2026-12-26)
-- [ ] T7 Las letras: Geist y Geist Mono en TTF de 400 y 500, y Space Grotesk y Space Mono en TTF, en `marca/fuentes/` con su licencia OFL; en `fuente/`, cada letra dice sus archivos por peso, y `@coddvisor/tokens` dice qué archivos lleva cada producto. Necesita: T5. Cumple: EX-17.
-  Hecho cuando: la prueba «cada letra de cada producto tiene su archivo por peso» pasa, y frena un caso de control con un peso sin archivo.
+- [x] T7 Las letras: Geist y Geist Mono en TTF de 400 y 500, y Space Grotesk y Space Mono en TTF, en `marca/fuentes/` con su licencia OFL; en `fuente/`, cada letra dice sus archivos por peso, y `@coddvisor/tokens` dice qué archivos lleva cada producto. Necesita: T5. Cumple: EX-17.
+  Hecho cuando: la prueba «cada letra de cada producto tiene su archivo por peso» pasa, y frena un caso de control con un peso sin archivo. (hecha por DR, 2026-12-26)
 - [ ] T8 La prueba que congela las clases que arma hoy cada receta en cada variante, antes de separar nada. Cumple: EX-17.
   Hecho cuando: la prueba «las clases de cada receta no cambian» pasa con las recetas de hoy y frena un caso de control con una clase de más.
 - [ ] T9 Las capturas de referencia de las pantallas principales de Talento, tomadas dentro de la imagen de Docker de Playwright, antes de separar. Cumple: RF-TAL-19.

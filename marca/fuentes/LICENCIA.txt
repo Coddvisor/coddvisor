@@ -6,3 +6,18 @@ también en sitios comerciales. Texto completo: https://openfontlicense.org
 
 Por qué están aquí y no en Google: el texto aparece antes en celulares con señal lenta (una conexión
 menos a otro servidor) y Google no se entera de cada visita al sitio.
+
+Las letras que van dentro de la app del teléfono, en TTF fijo, un archivo por peso (400, 500 y 700),
+bajadas el 26-dic-2026 de sus repositorios oficiales, con el juego de letras completo:
+
+- Geist y Geist Mono. Copyright 2026 The Geist Project Authors
+  (https://github.com/vercel/geist-font), de fonts/Geist/ttf y fonts/GeistMono/ttf.
+- Space Grotesk. Copyright 2020 The Space Grotesk Project Authors
+  (https://github.com/floriankarsten/space-grotesk), de fonts/ttf/static.
+- Space Mono. Copyright 2016 The Space Mono Project Authors
+  (https://github.com/googlefonts/spacemono), de github.com/google/fonts, ofl/spacemono. Solo
+  existe en 400 y 700: el peso 500 se ve con el archivo de 400, como en la web.
+
+Todas tienen la licencia SIL Open Font License 1.1, la misma de arriba. Van dentro de la app para
+que se vea igual sin internet. Qué archivos lleva cada producto lo dice @coddvisor/tokens
+(paquetes/tokens/generado/letras.movil.ts), y sale de paquetes/tokens/fuente/primitivos.json.
