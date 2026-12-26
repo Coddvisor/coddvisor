@@ -46,8 +46,8 @@ prueba.
 
 ## S2, la web
 
-- [ ] T15 Los contratos de opciones en `ui-recetas` (`PropsComunesDeBoton`, `DeCampoDeTexto`, `DeTitulo`, `DeParrafo`, `DeTema`, `DeMarcoConMenu`, `DeEstadoDeLaPantalla` y `DeTabla`), sin eventos, con los tipos de modo, esquinas y producto que dan los tokens. Necesita: T6. Cumple: EX-17.
-  Hecho cuando: la prueba de tipos «los componentes de la web cumplen su contrato» pasa con `Boton`, `CampoDeTexto`, `Titulo` y `Parrafo`.
+- [x] T15 Los contratos de opciones en `ui-recetas` (`PropsComunesDeBoton`, `DeCampoDeTexto`, `DeTitulo`, `DeParrafo`, `DeTema`, `DeMarcoConMenu`, `DeEstadoDeLaPantalla` y `DeTabla`), sin eventos, con los tipos de modo, esquinas y producto que dan los tokens. Necesita: T6. Cumple: EX-17.
+  Hecho cuando: la prueba de tipos «los componentes de la web cumplen su contrato» pasa con `Boton`, `CampoDeTexto`, `Titulo` y `Parrafo`. (hecha por DR, 2026-12-26)
 - [x] T16 La pestaña marcada, en `ui-recetas/logica/`: siempre una y solo una; una fila o un grupo sin pestaña (Ajustes y Ayuda, cuando no caben en la barra) marcan «Más»; una pantalla sin fila marca la cuenta si la barra la tiene, y «Más» si no. Espera a T3 de «La web arranca», que pone al día EX-26 en `04-experiencia.md`. Cumple: EX-26.
   Hecho cuando: la prueba «siempre hay una pestaña marcada, y solo una» pasa con y sin la cuenta en la barra, y sus dos casos de control, uno que quita la marca de «Más» y otro que quita la de la cuenta en una pantalla sin fila, la hacen fallar. (hecha por DR, 2026-12-26)
 - [x] T17 El modelo de la tabla, en `ui-recetas/logica/`: la tabla entera con su total repartido y la tabla por páginas con su total de la fuente; el ancho de la primera columna, a lo más el 40 %; lo anulado no cuenta; cuántas filas lleva una página es un dato. Necesita: T4. Cumple: EX-29.

@@ -942,13 +942,13 @@ importers:
       '@coddvisor/nucleo':
         specifier: workspace:*
         version: link:../nucleo
+      '@coddvisor/tokens':
+        specifier: workspace:*
+        version: link:../tokens
       tailwind-variants:
         specifier: 'catalog:'
         version: 4.1.0
     devDependencies:
-      '@coddvisor/tokens':
-        specifier: workspace:*
-        version: link:../tokens
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

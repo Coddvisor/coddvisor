@@ -1,3 +1,21 @@
+// Los contratos de opciones: lo que un componente recibe igual en la web y en el teléfono.
+export type {
+  AutoCompleteDelCampo,
+  ColumnaDeLaTabla,
+  FilaDelMarco,
+  ModoDelTema,
+  PropsComunesDeBoton,
+  PropsComunesDeCampoDeTexto,
+  PropsComunesDeEstadoDeLaPantalla,
+  PropsComunesDeMarcoConMenu,
+  PropsComunesDeParrafo,
+  PropsComunesDeTabla,
+  PropsComunesDeTema,
+  PropsComunesDeTitulo,
+  TeclaDeSeguir,
+  TecladoDelCampo,
+} from "./contratos.ts";
+export { valoresDeAutoComplete } from "./contratos.ts";
 // La lógica pura que comparten los componentes de la web y los del teléfono (EX-26).
 export type {
   BarraDeAbajo,

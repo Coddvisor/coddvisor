@@ -13,10 +13,10 @@
   },
   "dependencies": {
     "@coddvisor/nucleo": "workspace:*",
+    "@coddvisor/tokens": "workspace:*",
     "tailwind-variants": "catalog:"
   },
   "devDependencies": {
-    "@coddvisor/tokens": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
