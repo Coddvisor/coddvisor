@@ -1,3 +1,11 @@
+// La lógica pura que comparten los componentes de la web y los del teléfono (EX-26).
+export type {
+  BarraDeAbajo,
+  FilaDelMenu,
+  PestanaDeLaBarra,
+  PestanaMarcada,
+} from "./logica/pestana-marcada.ts";
+export { pestanaMarcada, pestanasDeLaBarra } from "./logica/pestana-marcada.ts";
 // Las recetas del catálogo de componentes. La web las usa en paquetes/ui-web.
 export {
   anuncio,

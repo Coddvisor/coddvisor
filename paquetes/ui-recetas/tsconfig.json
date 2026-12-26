@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["*.ts", "pruebas/**/*.ts"]
+  "include": ["*.ts", "logica/**/*.ts", "pruebas/**/*.ts"]
 }
