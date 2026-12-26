@@ -384,15 +384,33 @@ export function partesParaMostrar(
   const { moneda: suya, e4 } = leer(d);
   if (suya !== codigo) return err("monedas_distintas");
   const nada = BigInt(0);
+  const unidad = BigInt(10) ** BigInt(ESCALA_DE_LA_BASE - decimales);
+  const unidades = redondearAUnidades(e4, unidad, modo);
+  // Un negativo que redondea a cero ya no es negativo.
+  const negativo = unidades < nada;
+  const cifras = (negativo ? -unidades : unidades).toString().padStart(decimales + 1, "0");
+  return ok(
+    Object.freeze({
+      negativo,
+      enteros: decimales === 0 ? cifras : cifras.slice(0, -decimales),
+      fraccion: decimales === 0 ? "" : cifras.slice(-decimales),
+    }),
+  );
+}
+
+/**
+ * Un entero en diezmilésimas llevado a unidades enteras de su moneda, con un modo
+ * de la lista. Devuelve las unidades con su signo: 1.0050 en céntimos da 101, y
+ * -1.0050, -101 lejos del cero y -100 hacia arriba.
+ */
+function redondearAUnidades(e4: bigint, unidad: bigint, modo: ModoDeRedondeo): bigint {
   const uno = BigInt(1);
   const dos = BigInt(2);
-  const unidad = BigInt(10) ** BigInt(ESCALA_DE_LA_BASE - decimales);
-  const negativo = e4 < nada;
+  const negativo = e4 < BigInt(0);
   const absoluto = negativo ? -e4 : e4;
   let unidades = absoluto / unidad;
-  const resto = absoluto % unidad;
   // Comparar el doble del resto con la unidad dice si pasa la mitad, sin dividir.
-  const doble = resto * dos;
+  const doble = (absoluto % unidad) * dos;
   if (doble > unidad) {
     unidades += uno;
   } else if (doble === unidad) {
@@ -402,12 +420,5 @@ export function partesParaMostrar(
       (modo === "mitad-al-par" && unidades % dos === uno);
     if (sube) unidades += uno;
   }
-  const cifras = unidades.toString().padStart(decimales + 1, "0");
-  return ok(
-    Object.freeze({
-      negativo: negativo && unidades !== nada,
-      enteros: decimales === 0 ? cifras : cifras.slice(0, -decimales),
-      fraccion: decimales === 0 ? "" : cifras.slice(-decimales),
-    }),
-  );
+  return negativo ? -unidades : unidades;
 }
