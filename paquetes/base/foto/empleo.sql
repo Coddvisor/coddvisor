@@ -3569,7 +3569,7 @@ end
 $function$
 ;
 
--- La última entrevista de una postulación de la persona abierta por el portero (CV043 si la postulación no es suya), o vacío: su situación (realizada si era aceptada y su hora ya pasó), versión y modalidad (la ve antes de aceptar), el día y la hora con el huso del local, el distrito y el nombre de su local (el de la entrevista, aunque el aviso haya pasado a otro), la dirección exacta solo si está aceptada o realizada, es en el local y, si se propuso como la primera, ese local todavía la permite (si no, direccionPorRevisar es verdadero y la dirección va vacía), leída al momento (RF-TAL-11), y cuántas horas después ve el negocio su celular (la política vigente al aceptar, o la de hoy; vacío sin política). Nunca quién del negocio la propuso.
+-- La última entrevista de una postulación de la persona abierta por el portero (CV043 si la postulación no es suya), o vacío: su situación (realizada si era aceptada y su hora ya pasó), versión y modalidad (la ve antes de aceptar), el día y la hora con el huso del local, el distrito y el nombre de su local (el de la entrevista, aunque el aviso haya pasado a otro), la dirección exacta solo si está aceptada o realizada, es en el local y, si se propuso como la primera, ese local todavía la permite (si no, direccionPorRevisar es verdadero y la dirección va vacía), leída al momento (RF-TAL-11), y cuántas horas después ve el negocio su celular (la política vigente al aceptar, o la de hoy; vacío sin política). Con la entrevista propuesta, procesoDetenido dice si el proceso está detenido (empleo.el_proceso_sigue) y por eso no se puede aceptar, sin decir el motivo. Nunca quién del negocio la propuso.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mi_entrevista(p_postulacion uuid)
  RETURNS jsonb
@@ -3627,7 +3627,10 @@ begin
     'local', v_lugar.nombre, 'direccion', v_lugar.direccion, 'direccionPorRevisar', v_por_revisar,
     'canceladaPor', v_entrevista.lado_que_cancelo, 'propuestaEn', v_entrevista.propuesta_en,
     'aceptadaEn', v_entrevista.aceptada_en, 'canceladaEn', v_entrevista.cancelada_en,
-    'horasCelularDespues', v_horas);
+    'horasCelularDespues', v_horas,
+    -- Solo para la propuesta: aceptada, la persona conserva su cita.
+    'procesoDetenido', v_entrevista.situacion = 'propuesta'
+      and not empleo.el_proceso_sigue(v_negocio, v_postulacion.aviso_publicado_id));
 end
 $function$
 ;
@@ -3751,7 +3754,7 @@ end
 $function$
 ;
 
--- Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23). Además (RF-TAL-09, R30): la entrevista propuesta o aceptada cuya hora no llegó, con el huso de su local (el de la entrevista, aunque el aviso haya pasado a otro); quién escribió lo último en la conversación (persona o negocio), vacío si no está en Me interesa, si la persona la silenció, si bloqueó al negocio o si el equipo retiró el aviso; y qué va primero: responder_entrevista, leer_mensaje, ir_a_la_entrevista o vacío. No entrega el texto de ningún mensaje ni la dirección de la entrevista.
+-- Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23). Además (RF-TAL-09, R30): la entrevista propuesta o aceptada cuya hora no llegó, con el huso de su local (el de la entrevista, aunque el aviso haya pasado a otro); quién escribió lo último en la conversación (persona o negocio), vacío si no está en Me interesa, si la persona la silenció, si bloqueó al negocio o si el equipo retiró el aviso; y qué va primero: responder_entrevista (solo si empleo.aceptar_entrevista la dejaría aceptar: el proceso sigue, empleo.el_proceso_sigue, y una primera en el local todavía vale, empleo.motivo_sin_en_local; si no, la propuesta se ve pero no se pide responderla), leer_mensaje, ir_a_la_entrevista o vacío. No entrega el texto de ningún mensaje ni la dirección de la entrevista.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::uuid, p_limite integer DEFAULT NULL::integer)
  RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone, entrevista_situacion text, entrevista_en timestamp with time zone, entrevista_zona_horaria text, ultimo_mensaje_de text, lo_primero text)
@@ -3792,13 +3795,21 @@ begin
            case when e.situacion is not null then
              (empleo.lugar_de_la_entrevista(p.negocio_id, e.establecimiento_id, v_cuenta, v_tenant, false)).zona_horaria end,
            m.quien,
-           case when e.situacion = 'propuesta' then 'responder_entrevista'
+           -- Las dos negativas de empleo.aceptar_entrevista que no se ven en la fila: el proceso
+           -- detenido (CV043) y la primera en un local que ya no la permite (CV171). La propuesta
+           -- sigue a la vista, pero no se pide responderla.
+           case when e.situacion = 'propuesta' and empleo.el_proceso_sigue(p.negocio_id, p.aviso_publicado_id)
+                     and not (e.modalidad = 'en_local'
+                              and empleo.fue_propuesta_como_primera(p.id, e.id, e.propuesta_en)
+                              and empleo.motivo_sin_en_local_de_la_entrevista(p.negocio_id, e.establecimiento_id,
+                                    v_cuenta, v_tenant) is not null)
+                  then 'responder_entrevista'
                 when m.quien = 'negocio' then 'leer_mensaje'
                 when e.situacion = 'aceptada' then 'ir_a_la_entrevista' end
     from pagina p
     -- La vigente cuya hora no llegó: una propuesta pasada ya no se acepta (CV077) y una aceptada pasada ya se realizó.
     left join lateral (
-      select v.situacion, v.inicia_en, v.establecimiento_id from empleo.entrevista_vigente(p.id) v
+      select v.id, v.situacion, v.inicia_en, v.establecimiento_id, v.modalidad, v.propuesta_en from empleo.entrevista_vigente(p.id) v
       where v.inicia_en > pg_catalog.now()
     ) e on true
     -- El último mensaje, solo donde la persona todavía conversa: en Me interesa, sin silenciar, sin
