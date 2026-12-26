@@ -109,7 +109,7 @@ describe("RF-TAL-16: borrar la dirección no se espera en círculo con otra puer
   it("RF-TAL-16: quien postuló y está invitada pide que la olviden a la vez: las dos terminan", async () => {
     const g = await negocio(t);
     await conPlan(t, g);
-    await darSegundoPaso(g.n);
+    await darSegundoPaso(t, g.n);
     const aviso = await avisoVisible(t, g);
     const p = await personaConPerfil(t);
     await postulada(t, p, aviso);

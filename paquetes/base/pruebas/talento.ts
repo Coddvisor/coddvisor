@@ -143,6 +143,29 @@ export function enEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promis
   );
 }
 
+/** Si la base ya pasó por «Estrenar el segundo paso»: una migrada solo hasta antes no guarda desde cuándo vale una app. */
+export async function miraLaEspera(db: PGlite): Promise<boolean> {
+  const { rows } = await db.query<{ n: number }>(
+    "select count(*)::int as n from information_schema.columns where table_schema = 'control' and table_name = 'segundo_paso' and column_name = 'vale_desde'",
+  );
+  return (rows[0]?.n ?? 0) > 0;
+}
+
+/**
+ * La cuenta tiene una app de códigos que ya vale para dar accesos, desde hace un
+ * mes (RF-NEG-15). Si ya tiene una viva, no la toca. En una base migrada solo
+ * hasta antes de «Estrenar el segundo paso» no hace nada: ahí nadie la mira.
+ */
+export async function conAppQueVale(db: PGlite, cuenta: string): Promise<void> {
+  if (!(await miraLaEspera(db))) return;
+  await db.query(
+    `insert into control.segundo_paso (id, cuenta_id, secreto_cifrado, situacion, ultimo_paso, confirmada_en, vale_desde, aviso_hasta)
+       select gen_random_uuid(), $1, 'cifrado', 'activo', 1, now() - interval '30 days', now() - interval '28 days', now() - interval '21 days'
+        where not exists (select 1 from control.segundo_paso s where s.cuenta_id = $1 and s.estado = 'activo')`,
+    [cuenta],
+  );
+}
+
 /**
  * Una sesión de una hora que nació con Google, como la del equipo (RF-TAL-55).
  * En una base migrada solo hasta antes de R47, la sesión no lo dice.
@@ -194,6 +217,7 @@ export async function equipo(
       "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
       [cuenta, sesion],
     );
+    await conAppQueVale(db, cuenta);
   }
   return { cuenta, sesion };
 }

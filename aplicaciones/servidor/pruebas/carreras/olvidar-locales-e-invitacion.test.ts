@@ -27,7 +27,7 @@ afterAll(async () => {
 async function conInvitada(): Promise<{ g: Negocio; n: Navegador; codigo: string }> {
   const g = await negocio(t);
   await conPlan(t, g);
-  await darSegundoPaso(g.n);
+  await darSegundoPaso(t, g.n);
   const p = perfil();
   const inv = await invitar(g, p.email, "vendedor", g.localId);
   expect(inv.status, await inv.clone().text()).toBe(201);

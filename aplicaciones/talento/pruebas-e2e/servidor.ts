@@ -16,7 +16,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { baseMigrada, MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
+import { appQueVale, baseMigrada, MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import {
   CLIENTE,
   iniciarGoogleFalso,
@@ -141,6 +141,23 @@ app.post("/__prueba/equipo", async (c) => {
       );
       await pg.exec("alter table control.sesion enable trigger sello");
     }
+  } finally {
+    await pg.exec("set role coddvisor_autenticacion");
+  }
+  return c.json({ correo });
+});
+app.post("/__prueba/app-que-vale", async (c) => {
+  const { correo } = (await c.req.json()) as { correo: string };
+  // Pasaron las horas de espera de su app de códigos (RF-NEG-15): ya da accesos.
+  if (!PERSONAS_DE_PRUEBA.some((p) => p.correo === correo)) return c.json({}, 400);
+  await pg.exec("reset role");
+  try {
+    const { rows } = await pg.query<{ id: string }>(
+      "select id from control.cuenta where correo = $1",
+      [correo],
+    );
+    if (!rows[0]) return c.json({}, 404);
+    await pg.exec(appQueVale(rows[0].id));
   } finally {
     await pg.exec("set role coddvisor_autenticacion");
   }

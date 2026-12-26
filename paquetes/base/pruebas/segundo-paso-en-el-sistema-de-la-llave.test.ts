@@ -14,7 +14,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoRol } from "./apoyo.ts";
 import { darElSistema, LLAVE_DEL_SISTEMA, sembrarElSistema, sesionDelSistema } from "./sistema.ts";
-import { equipoSinAbrir, LLAVE, negocioNuevo, sembrarTalento } from "./talento.ts";
+import { conAppQueVale, equipoSinAbrir, LLAVE, negocioNuevo, sembrarTalento } from "./talento.ts";
 
 describe("RNF-SEG-01: el segundo paso se da solo en una sesión del sistema de la llave", () => {
   let db: PGlite;
@@ -33,11 +33,7 @@ describe("RNF-SEG-01: el segundo paso se da solo en una sesión del sistema de l
   });
 
   /** Ya usa su app de códigos (activa), y todavía no dio ningún código en ninguna sesión. */
-  const conApp = (cuenta: string) =>
-    db.query(
-      "insert into control.segundo_paso (id, cuenta_id, secreto_cifrado, situacion, ultimo_paso) values (gen_random_uuid(), $1, 'secreto-cifrado-de-prueba', 'activo', 1)",
-      [cuenta],
-    );
+  const conApp = (cuenta: string) => conAppQueVale(db, cuenta);
 
   /** Lo que hace el servidor dueño de esa llave: abrir al equipo. Devuelve si abrió y se deshace. */
   async function abreElPortero(sql: string, params: unknown[]): Promise<boolean | undefined> {

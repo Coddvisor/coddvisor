@@ -63,24 +63,23 @@ function barrido(c: Contexto): ReturnType<typeof fugasDeB> {
 }
 
 /**
- * Las funciones que le responden al equipo. Lo que ve el equipo lo revisa
- * salida-vista-anotada (no ve a ninguna persona); aquí solo se cuenta. Va en
- * su propia base: con los otros tres contextos, los errores del barrido pasan
- * del límite de PGlite por base (personasDeA, en salida.ts), y las pruebas
- * que siguen leerían de una base que ya no responde.
+ * Las funciones que le responden al equipo. Lo que ve lo revisa
+ * salida-vista-anotada (no ve a ninguna persona); aquí solo se cuentan. Va en
+ * su propia base: los errores de su barrido, sumados a los de A y las personas,
+ * pasan de los que PGlite aguanta en una (ver personasDeA en salida.ts).
  */
 async function respondenAlEquipo(): Promise<Set<string>> {
-  const otra = await baseMigrada();
+  const suya = await baseMigrada();
   try {
-    await sembrarTalento(otra);
-    const suEquipo = await equipo(otra);
-    const susNegocios = await dosNegocios(otra, suEquipo);
-    const firmas = await funcionesDeLaApp(otra);
-    return await enContextoDelBarrido(otra, { tipo: "equipo", t: suEquipo }, () =>
-      enCadaLlamada(otra, llamadas(firmas, susNegocios.camino), async () => {}),
+    await sembrarTalento(suya);
+    const quien = await equipo(suya);
+    const { camino } = await dosNegocios(suya, quien);
+    const todas = llamadas(await funcionesDeLaApp(suya), camino);
+    return await enContextoDelBarrido(suya, { tipo: "equipo", t: quien }, () =>
+      enCadaLlamada(suya, todas, async () => {}),
     );
   } finally {
-    await otra.close();
+    await suya.close();
   }
 }
 

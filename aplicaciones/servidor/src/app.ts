@@ -158,6 +158,7 @@ export function crearApp({
       segundoPaso: {
         llave: entorno.SEGUNDO_PASO_LLAVE,
         emisor: aplicacion.nombreParaLaAppDeCodigos,
+        cierraLaSesionEquivocada: true,
         ...(ahora ? { ahora } : {}),
       },
     }),

@@ -106,6 +106,55 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.aviso_publicado_de FOR EACH R
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.aviso_publicado_de FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
+-- tabla control.cambio_del_equipo (clase control; seguridad por fila: no): El historial de cambios del equipo de Coddvisor (RF-TAL-52, RF-TAL-25): quién, a quién, qué y cuándo. Solo se anexa y solo lleva identificadores; lo único que cambia son las personas, que se vacían pasados los años de retención.
+create table control.cambio_del_equipo (
+  id uuid not null,  -- UUIDv7.
+  sistema text not null,  -- En qué sistema.
+  origen text not null,  -- Por dónde se hizo: panel (una persona que administra, o quien aceptó su invitación) o flujo (el flujo revisado de un administrador del repositorio, que corre sin una cuenta).
+  tipo text not null,  -- Qué pasó, como rol_cambiado. No es una lista cerrada: cada puerta que anota trae los suyos.
+  actor_id uuid,  -- Quién lo hizo. Vacío en lo del flujo revisado y pasados los años de identidad.anos_de_retencion_del_equipo.
+  cuenta_id uuid,  -- A quién se refiere. Vacío si el cambio no es de una persona, si todavía no tiene cuenta o pasados los años de identidad.anos_de_retencion_del_equipo.
+  invitacion_id uuid,  -- La invitación, cuando el cambio es de una.
+  rol_antes text,  -- El rol que tenía. Vacío si no tenía o si el cambio no es de rol.
+  rol_despues text,  -- El rol con que quedó. Vacío si se quedó sin ninguno o si el cambio no es de rol.
+  nombre_antes_id uuid,  -- El nombre anterior, por su id: el nombre no se escribe aquí.
+  nombre_despues_id uuid,  -- El nombre nuevo, por su id.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo pasó. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: quién está en actor_id. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo se vaciaron las personas, o cuándo pasó. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío. Lo pone la base.
+  version integer not null default 1,  -- Sube al vaciar las personas. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla cambio_del_equipo_actor_fkey: FOREIGN KEY (actor_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla cambio_del_equipo_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla cambio_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla cambio_del_equipo_invitacion_fkey: FOREIGN KEY (invitacion_id) REFERENCES control.invitacion_al_equipo(id) ON DELETE RESTRICT
+-- regla cambio_del_equipo_nombre_antes_fkey: FOREIGN KEY (nombre_antes_id) REFERENCES control.nombre_del_equipo(id) ON DELETE RESTRICT
+-- regla cambio_del_equipo_nombre_despues_fkey: FOREIGN KEY (nombre_despues_id) REFERENCES control.nombre_del_equipo(id) ON DELETE RESTRICT
+-- regla cambio_del_equipo_origen_valido: CHECK ((origen = ANY (ARRAY['panel'::text, 'flujo'::text])))
+-- regla cambio_del_equipo_pkey: PRIMARY KEY (id)
+-- regla cambio_del_equipo_rol_antes_fkey: FOREIGN KEY (rol_antes) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
+-- regla cambio_del_equipo_rol_despues_fkey: FOREIGN KEY (rol_despues) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
+-- regla cambio_del_equipo_siempre_activo: CHECK ((estado = 'activo'::text))
+-- regla cambio_del_equipo_sin_quien: CHECK (((creado_por IS NULL) AND (actualizado_por IS NULL)))
+-- regla cambio_del_equipo_sistema_fkey: FOREIGN KEY (sistema) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
+-- regla cambio_del_equipo_tipo_valido: CHECK ((tipo ~ '^[a-z][a-z_]*$'::text))
+CREATE INDEX cambio_del_equipo_actor ON control.cambio_del_equipo USING btree (actor_id, creado_en) WHERE (actor_id IS NOT NULL);
+CREATE INDEX cambio_del_equipo_cuenta ON control.cambio_del_equipo USING btree (cuenta_id, creado_en) WHERE (cuenta_id IS NOT NULL);
+CREATE INDEX cambio_del_equipo_invitacion ON control.cambio_del_equipo USING btree (invitacion_id) WHERE (invitacion_id IS NOT NULL);
+CREATE INDEX cambio_del_equipo_nombre_antes ON control.cambio_del_equipo USING btree (nombre_antes_id) WHERE (nombre_antes_id IS NOT NULL);
+CREATE INDEX cambio_del_equipo_nombre_despues ON control.cambio_del_equipo USING btree (nombre_despues_id) WHERE (nombre_despues_id IS NOT NULL);
+CREATE UNIQUE INDEX cambio_del_equipo_pkey ON control.cambio_del_equipo USING btree (id);
+CREATE INDEX cambio_del_equipo_reciente ON control.cambio_del_equipo USING btree (sistema, creado_en, id);
+CREATE INDEX cambio_del_equipo_rol_antes ON control.cambio_del_equipo USING btree (rol_antes) WHERE (rol_antes IS NOT NULL);
+CREATE INDEX cambio_del_equipo_rol_despues ON control.cambio_del_equipo USING btree (rol_despues) WHERE (rol_despues IS NOT NULL);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.cambio_del_equipo FOR EACH ROW EXECUTE FUNCTION control.sellar_sin_quien();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.cambio_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cambio_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_vacia_la_persona BEFORE INSERT OR UPDATE ON control.cambio_del_equipo FOR EACH ROW EXECUTE FUNCTION control.cambio_solo_vacia_la_persona();
+-- permisos: solo su dueño
+
 -- tabla control.cancelacion_del_negocio (clase control; seguridad por fila: no): Cada entrevista ya aceptada que un negocio canceló (RF-TAL-14, decisión 2 del 7-dic-2026): de aquí sale la cuenta que lleva al negocio a la cola del equipo. Solo se anexa. Sin datos de la persona.
 create table control.cancelacion_del_negocio (
   entrevista_id uuid not null,  -- La entrevista cancelada.
@@ -351,7 +400,43 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.entrada_sin_codigo FOR EACH
 -- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
 
--- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio) y lo que da un pedido de acceso entre sistemas. No son de ningún negocio. Entran con el código de su app; qué partes del panel se abren sin él lo dice identidad.partes_de_la_entrada. Se llama así para no confundirla con un integrante de un negocio.
+-- tabla control.envio_de_correo (clase control; seguridad por fila: no): La bandeja de los correos por mandar (RF-TAL-52): de qué invitación, qué envío y cómo va. No guarda el correo ni el enlace: se leen de la invitación al mandarlo, y si ya se cerró no sale.
+create table control.envio_de_correo (
+  id uuid not null,  -- UUIDv7. Es también la llave que evita mandarlo dos veces.
+  motivo text not null,  -- Qué correo es, como invitacion_al_equipo. No es una lista cerrada: otra función suma el suyo.
+  invitacion_id uuid not null,  -- La invitación que se manda.
+  numero_de_envio integer not null,  -- Qué envío de esa invitación es. Uno viejo no sale: su enlace ya no sirve.
+  situacion text not null default 'pendiente'::text,  -- pendiente, enviado, fallido (no se reintenta más) o sin_efecto (la invitación se cerró o se envió otra vez).
+  intentos integer not null default 0,  -- Cuántas veces se intentó.
+  proximo_intento_en timestamp with time zone not null default now(),  -- Desde cuándo se puede intentar.
+  enviado_en timestamp with time zone,  -- Cuándo lo aceptó el servicio de correo.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: quién está en el historial. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla envio_de_correo_enviado_con_su_hora: CHECK (((situacion = 'enviado'::text) = (enviado_en IS NOT NULL)))
+-- regla envio_de_correo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla envio_de_correo_intentos_validos: CHECK ((intentos >= 0))
+-- regla envio_de_correo_invitacion_fkey: FOREIGN KEY (invitacion_id) REFERENCES control.invitacion_al_equipo(id) ON DELETE RESTRICT
+-- regla envio_de_correo_motivo_valido: CHECK ((motivo ~ '^[a-z][a-z_]*$'::text))
+-- regla envio_de_correo_numero_valido: CHECK ((numero_de_envio >= 1))
+-- regla envio_de_correo_pkey: PRIMARY KEY (id)
+-- regla envio_de_correo_sin_quien: CHECK (((creado_por IS NULL) AND (actualizado_por IS NULL)))
+-- regla envio_de_correo_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'enviado'::text, 'fallido'::text, 'sin_efecto'::text])))
+-- regla envio_de_correo_uno_por_envio: UNIQUE (invitacion_id, numero_de_envio)
+CREATE UNIQUE INDEX envio_de_correo_pkey ON control.envio_de_correo USING btree (id);
+CREATE INDEX envio_de_correo_por_mandar ON control.envio_de_correo USING btree (proximo_intento_en, id) WHERE (situacion = 'pendiente'::text);
+CREATE UNIQUE INDEX envio_de_correo_uno_por_envio ON control.envio_de_correo USING btree (invitacion_id, numero_de_envio);
+CREATE TRIGGER sale_una_vez BEFORE UPDATE ON control.envio_de_correo FOR EACH ROW EXECUTE FUNCTION control.envio_de_correo_sale_una_vez();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.envio_de_correo FOR EACH ROW EXECUTE FUNCTION control.sellar_sin_quien();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.envio_de_correo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.envio_de_correo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
+
+-- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio), lo que da un pedido de acceso entre sistemas y lo que se da desde el panel (RF-TAL-52). No son de ningún negocio. Entran con el código de su app; qué partes del panel se abren sin él lo dice identidad.partes_de_la_entrada. Se llama así para no confundirla con un integrante de un negocio.
 create table control.equipo_coddvisor (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
@@ -365,8 +450,14 @@ create table control.equipo_coddvisor (
   intentos_del_segundo_paso smallint not null default 5,  -- Cuántos códigos equivocados seguidos se aceptan antes de bloquear la app de códigos un rato.
   minutos_de_bloqueo smallint not null default 15,  -- Por cuántos minutos se bloquea la app de códigos al llegar al tope de códigos equivocados.
   sistema text not null,  -- El sistema donde tiene este rol. Las filas de antes de esta migración son de Talento. Sin valor por omisión: cada alta lo dice.
-  origen text not null,  -- De dónde viene el acceso: piso (la fundadora y un administrador del repositorio, que solo cambian por migración) o pedido (un pedido de acceso entre sistemas aceptado por las dos partes). No cambia nunca. Sin valor por omisión: cada alta lo dice.
-  pedido_id uuid  -- El pedido de acceso que dio esta fila. Vacío en el piso, y solo en el piso. Un pedido da un solo acceso.
+  origen text not null,  -- De dónde viene el acceso: piso (la fundadora y un administrador del repositorio, que solo cambian por migración o por el flujo revisado), pedido (un pedido de acceso entre sistemas aceptado por las dos partes) o panel (una invitación, o un cambio hecho por quien administra). No cambia nunca. Sin valor por omisión: cada alta lo dice.
+  pedido_id uuid,  -- El pedido de acceso que dio esta fila. Vacío en el piso, y solo en el piso. Un pedido da un solo acceso.
+  invitacion_id uuid,  -- La invitación que dio este lugar. Solo con el origen panel, y vacía si viene de un lugar anterior. Una invitación da un solo lugar.
+  viene_de_id uuid,  -- El lugar anterior de la misma persona, al que este sigue: se le cambió el rol o se le devolvió el acceso. Solo con el origen panel, y vacío si viene de una invitación. A un lugar lo sigue uno solo.
+  creado_por uuid,  -- Siempre vacío: quién dio el lugar está en el historial, que se vacía a los 2 años. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: quién lo cambió está en el historial. Lo pone la base.
+  version integer not null default 1  -- Sube en cada cambio. La pone la base.
 );
 -- regla equipo_coddvisor_con_segundo_paso: CHECK (requiere_segundo_paso)
 -- regla equipo_coddvisor_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -374,22 +465,32 @@ create table control.equipo_coddvisor (
 -- regla equipo_coddvisor_horas_validas: CHECK (((horas_del_segundo_paso >= 1) AND (horas_del_segundo_paso <= 24)))
 -- regla equipo_coddvisor_intentos_validos: CHECK (((intentos_del_segundo_paso >= 3) AND (intentos_del_segundo_paso <= 10)))
 -- regla equipo_coddvisor_minutos_de_bloqueo_validos: CHECK (((minutos_de_bloqueo >= 1) AND (minutos_de_bloqueo <= 1440)))
--- regla equipo_coddvisor_origen_valido: CHECK ((origen = ANY (ARRAY['piso'::text, 'pedido'::text])))
+-- regla equipo_coddvisor_origen_valido: CHECK ((origen = ANY (ARRAY['piso'::text, 'pedido'::text, 'panel'::text])))
+-- regla equipo_coddvisor_panel_dice_de_donde_viene: CHECK ((num_nonnulls(invitacion_id, viene_de_id) =
+CASE
+    WHEN (origen = 'panel'::text) THEN 1
+    ELSE 0
+END))
 -- regla equipo_coddvisor_pedido_fkey: FOREIGN KEY (pedido_id) REFERENCES control.pedido_de_acceso(id) ON DELETE RESTRICT
 -- regla equipo_coddvisor_pedido_solo_del_pedido: CHECK (((origen = 'pedido'::text) = (pedido_id IS NOT NULL)))
 -- regla equipo_coddvisor_pkey: PRIMARY KEY (id)
 -- regla equipo_coddvisor_rol_fkey: FOREIGN KEY (rol_del_equipo) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
+-- regla equipo_coddvisor_sin_quien: CHECK (((creado_por IS NULL) AND (actualizado_por IS NULL)))
 -- regla equipo_coddvisor_sistema_fkey: FOREIGN KEY (sistema) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
+-- regla equipo_coddvisor_viene_de_fkey: FOREIGN KEY (viene_de_id) REFERENCES control.equipo_coddvisor(id) ON DELETE RESTRICT
 -- regla equipo_coddvisor_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE INDEX equipo_coddvisor_cuenta ON control.equipo_coddvisor USING btree (cuenta_id);
+CREATE UNIQUE INDEX equipo_coddvisor_lo_sigue_uno ON control.equipo_coddvisor USING btree (viene_de_id) WHERE (viene_de_id IS NOT NULL);
 CREATE UNIQUE INDEX equipo_coddvisor_pkey ON control.equipo_coddvisor USING btree (id);
 CREATE INDEX equipo_coddvisor_rol ON control.equipo_coddvisor USING btree (rol_del_equipo);
 CREATE INDEX equipo_coddvisor_sistema ON control.equipo_coddvisor USING btree (sistema);
 CREATE UNIQUE INDEX equipo_coddvisor_un_acceso_abierto ON control.equipo_coddvisor USING btree (cuenta_id, sistema) WHERE ((estado = 'activo'::text) AND (vigente_hasta IS NULL));
+CREATE UNIQUE INDEX equipo_coddvisor_un_acceso_por_invitacion ON control.equipo_coddvisor USING btree (invitacion_id) WHERE (invitacion_id IS NOT NULL);
 CREATE UNIQUE INDEX equipo_coddvisor_un_acceso_por_pedido ON control.equipo_coddvisor USING btree (pedido_id) WHERE (pedido_id IS NOT NULL);
 CREATE TRIGGER equipo_con_rol_activo BEFORE INSERT OR UPDATE OF rol_del_equipo, sistema, origen, estado ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.equipo_con_rol_activo();
 CREATE TRIGGER equipo_de_pedido_coherente BEFORE INSERT OR UPDATE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.equipo_de_pedido_coherente();
 CREATE TRIGGER proteger_el_piso BEFORE INSERT OR DELETE OR UPDATE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.proteger_el_piso();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.sellar_sin_quien();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.equipo_coddvisor FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, sistema, vigente_desde, vigente_hasta, estado ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.un_rol_vigente_del_equipo();
@@ -411,14 +512,16 @@ CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, s
 -- permisos de coddvisor_puertas_identidad sobre horas_del_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre intentos_del_segundo_paso: SELECT
+-- permisos de coddvisor_puertas_identidad sobre invitacion_id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre minutos_de_bloqueo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre origen: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre pedido_id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre requiere_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_identidad sobre rol_del_equipo: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre viene_de_id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_desde: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
+-- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT, UPDATE
 
 -- tabla control.intento_de_revisar_ruc (clase control; seguridad por fila: no): Cuándo el trabajo revisar_ruc planeó por última vez consultar el RUC de cada negocio (RF-TAL-04), haya respondido o no la consulta. Ordena la vuelta siguiente: el negocio que no se pudo consultar va después de los que esperan, y no los tapa. Una fila por negocio, que se actualiza. Sin datos de una persona.
 create table control.intento_de_revisar_ruc (
@@ -439,6 +542,58 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.intento_de_revisar_ruc F
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.intento_de_revisar_ruc FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.intento_de_revisar_ruc FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
+
+-- tabla control.invitacion_al_equipo (clase control; seguridad por fila: no): Cada invitación al equipo de Coddvisor (RF-TAL-52): a quién, con qué rol y cómo terminó. El correo y el nombre se vacían al cerrarse; después dice que hubo una, no a quién.
+create table control.invitacion_al_equipo (
+  id uuid not null,  -- UUIDv7.
+  sistema text not null,  -- El sistema al que se invita.
+  correo text (estadísticas 0),  -- [personal] El correo invitado, en minúsculas. Vacío desde que se acepta, vence o se cancela.
+  nombre text (estadísticas 0),  -- [personal] El nombre que escribió quien invitó. Vacío desde que se acepta, vence o se cancela.
+  rol_del_equipo text not null,  -- El rol que tendrá si acepta.
+  huella_del_enlace text not null,  -- Un resumen sha256 del enlace vigente. El enlace no se guarda: se calcula. Al enviarla otra vez cambia, y el anterior deja de servir.
+  numero_de_envio integer not null default 1,  -- Cuántas veces se envió. Sirve de versión: quien mira un envío viejo lee que ya cambió.
+  vence_en timestamp with time zone not null,  -- Hasta cuándo vale, sin incluirlo.
+  situacion text not null default 'pendiente'::text,  -- pendiente, aceptada, vencida o cancelada. Sale de pendiente una sola vez.
+  cerrada_en timestamp with time zone,  -- Cuándo dejó de esperar. Vacío mientras espera. Lo pone la base.
+  invitada_por uuid,  -- Quién invitó. Se vacía pasados los años de identidad.anos_de_retencion_del_equipo.
+  aceptada_por uuid,  -- Quién la aceptó. Se vacía pasados los años de identidad.anos_de_retencion_del_equipo.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se invitó. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: quién está en invitada_por y en el historial. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: quién está en el historial. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla invitacion_al_equipo_aceptada_por_fkey: FOREIGN KEY (aceptada_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla invitacion_al_equipo_cerrada_con_su_hora: CHECK (((situacion = 'pendiente'::text) = (cerrada_en IS NULL)))
+-- regla invitacion_al_equipo_correo_en_minusculas: CHECK (((correo = lower(correo)) AND (correo ~ '^[^[:space:]@]+@[^[:space:]@]+$'::text)))
+-- regla invitacion_al_equipo_envio_valido: CHECK ((numero_de_envio >= 1))
+-- regla invitacion_al_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla invitacion_al_equipo_huella_es_resumen: CHECK ((huella_del_enlace ~ '^[0-9a-f]{64}$'::text))
+-- regla invitacion_al_equipo_invitada_por_fkey: FOREIGN KEY (invitada_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla invitacion_al_equipo_la_acepta_quien_entra: CHECK (((aceptada_por IS NULL) OR (situacion = 'aceptada'::text)))
+-- regla invitacion_al_equipo_nombre_escrito: CHECK ((nombre ~ '[^[:space:]]'::text))
+-- regla invitacion_al_equipo_persona_solo_mientras_espera: CHECK ((num_nonnulls(correo, nombre) =
+CASE
+    WHEN (situacion = 'pendiente'::text) THEN 2
+    ELSE 0
+END))
+-- regla invitacion_al_equipo_pkey: PRIMARY KEY (id)
+-- regla invitacion_al_equipo_rol_fkey: FOREIGN KEY (rol_del_equipo) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
+-- regla invitacion_al_equipo_sin_quien: CHECK (((creado_por IS NULL) AND (actualizado_por IS NULL)))
+-- regla invitacion_al_equipo_sistema_fkey: FOREIGN KEY (sistema) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
+-- regla invitacion_al_equipo_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'aceptada'::text, 'vencida'::text, 'cancelada'::text])))
+CREATE INDEX invitacion_al_equipo_aceptada_por ON control.invitacion_al_equipo USING btree (aceptada_por) WHERE (aceptada_por IS NOT NULL);
+CREATE INDEX invitacion_al_equipo_invitada_por ON control.invitacion_al_equipo USING btree (invitada_por, creado_en);
+CREATE UNIQUE INDEX invitacion_al_equipo_pkey ON control.invitacion_al_equipo USING btree (id);
+CREATE INDEX invitacion_al_equipo_por_vencer ON control.invitacion_al_equipo USING btree (vence_en, id) WHERE (situacion = 'pendiente'::text);
+CREATE INDEX invitacion_al_equipo_rol ON control.invitacion_al_equipo USING btree (rol_del_equipo);
+CREATE UNIQUE INDEX invitacion_al_equipo_una_pendiente ON control.invitacion_al_equipo USING btree (sistema, correo) WHERE (situacion = 'pendiente'::text);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.invitacion_al_equipo FOR EACH ROW EXECUTE FUNCTION control.sellar_sin_quien();
+CREATE TRIGGER sigue_su_ciclo BEFORE INSERT OR UPDATE ON control.invitacion_al_equipo FOR EACH ROW EXECUTE FUNCTION control.invitacion_al_equipo_sigue_su_ciclo();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.invitacion_al_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.invitacion_al_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos: solo su dueño
 
 -- tabla control.lectura_del_equipo (clase control; seguridad por fila: no): Cada lectura y cada decisión del equipo de Coddvisor: quién, cuándo y por qué puerta (RF-TAL-06, RF-TAL-25). Solo se anexa; la escribe la misma puerta que entrega, antes de entregar, o que decide. Lo único que cambia es su cuenta, que se vacía pasados los años de talento.anios_con_nombre_en_lo_anotado.
 create table control.lectura_del_equipo (
@@ -589,6 +744,36 @@ create table control.migracion_aplicada (
 CREATE UNIQUE INDEX migracion_aplicada_pkey ON control.migracion_aplicada USING btree (nombre);
 CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON control.migracion_aplicada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.migracion_aplicada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+-- permisos: solo su dueño
+
+-- tabla control.nombre_del_equipo (clase control; seguridad por fila: no): Cada nombre con que se mostró a una persona del equipo de Coddvisor, con su vigencia (RF-TAL-52). El historial lo nombra por su id, así al olvidar a la persona se vacía aquí y el historial sigue.
+create table control.nombre_del_equipo (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid not null,  -- De quién es el nombre.
+  nombre text (estadísticas 0),  -- [personal] El nombre que se muestra. Se vacía al olvidar la cuenta y, el anterior, pasados los años de identidad.anos_de_retencion_del_equipo.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo se muestra.
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluirlo. Vacío mientras es el de hoy.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: quién está en el historial. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: quién está en el historial. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla nombre_del_equipo_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla nombre_del_equipo_escrito: CHECK ((nombre ~ '[^[:space:]]'::text))
+-- regla nombre_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla nombre_del_equipo_pkey: PRIMARY KEY (id)
+-- regla nombre_del_equipo_sin_quien: CHECK (((creado_por IS NULL) AND (actualizado_por IS NULL)))
+-- regla nombre_del_equipo_uno_a_la_vez: EXCLUDE USING gist (cuenta_id WITH =, tstzrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&)
+-- regla nombre_del_equipo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
+CREATE INDEX nombre_del_equipo_cuenta ON control.nombre_del_equipo USING btree (cuenta_id, vigente_desde);
+CREATE UNIQUE INDEX nombre_del_equipo_pkey ON control.nombre_del_equipo USING btree (id);
+CREATE INDEX nombre_del_equipo_uno_a_la_vez ON control.nombre_del_equipo USING gist (cuenta_id, tstzrange(vigente_desde, vigente_hasta, '[)'::text));
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.nombre_del_equipo FOR EACH ROW EXECUTE FUNCTION control.sellar_sin_quien();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.nombre_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.nombre_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_se_cierra BEFORE UPDATE ON control.nombre_del_equipo FOR EACH ROW EXECUTE FUNCTION control.nombre_del_equipo_solo_se_cierra();
 -- permisos: solo su dueño
 
 -- tabla control.olvido (clase control; seguridad por fila: no): Cada cuenta o local olvidado, solo por el resumen (SHA-256) de su id, para volver a olvidarlo después de restaurar una copia (RF-TAL-16). Solo se anexa.
@@ -784,10 +969,10 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.pedido_de_acceso FOR EACH S
 -- permisos de coddvisor_puertas_identidad sobre acceso_id: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre decidio_en: UPDATE
--- permisos de coddvisor_puertas_identidad sobre decidio_por: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre decidio_en: SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad sobre decidio_por: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre pedido_por: INSERT
+-- permisos de coddvisor_puertas_identidad sobre pedido_por: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre persona_respondio_en: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rechazado_en: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rol_dado: SELECT, UPDATE
@@ -864,6 +1049,47 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.proveedor_cuenta FOR EACH ROW
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.proveedor_cuenta FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
+
+-- tabla control.prueba_de_quien_es (clase control; seguridad por fila: no): Cada vez que una persona volvió a probar quién es para anotar su app de códigos o pedir ayuda con ella (RF-NEG-15): la sesión nueva que nació, la que se cerró, y si ya se usó. Vale unos minutos y una sola vez.
+create table control.prueba_de_quien_es (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid not null,  -- La cuenta que probó quién es.
+  sesion_id uuid not null,  -- La sesión que nació al probarlo. Solo desde ella se usa la prueba: quien copió la de antes no la gasta.
+  sesion_de_antes_id uuid not null,  -- La sesión que tenía, que se cerró en la misma operación.
+  motivo text not null,  -- Para qué: preparar_app o pedir_ayuda. Una no sirve para lo otro.
+  vence_en timestamp with time zone not null,  -- Hasta cuándo se puede usar, y hasta cuándo la app que se preparó con ella puede dar su primer código.
+  gastada_en timestamp with time zone,  -- Cuándo se usó. Vacío si todavía no.
+  app_id uuid,  -- La app que se preparó con ella.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo probó quién es. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: la persona ya está en cuenta_id. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla prueba_de_quien_es_app_al_gastarla: CHECK (((app_id IS NULL) OR ((gastada_en IS NOT NULL) AND (motivo = 'preparar_app'::text))))
+-- regla prueba_de_quien_es_app_fkey: FOREIGN KEY (app_id) REFERENCES control.segundo_paso(id) ON DELETE RESTRICT
+-- regla prueba_de_quien_es_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla prueba_de_quien_es_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla prueba_de_quien_es_gastada_en_una_app: CHECK (((motivo <> 'preparar_app'::text) OR ((gastada_en IS NULL) = (app_id IS NULL))))
+-- regla prueba_de_quien_es_motivo_valido: CHECK ((motivo = ANY (ARRAY['preparar_app'::text, 'pedir_ayuda'::text])))
+-- regla prueba_de_quien_es_otra_sesion: CHECK ((sesion_id <> sesion_de_antes_id))
+-- regla prueba_de_quien_es_pkey: PRIMARY KEY (id)
+-- regla prueba_de_quien_es_sesion_de_antes_fkey: FOREIGN KEY (sesion_de_antes_id) REFERENCES control.sesion(id) ON DELETE RESTRICT
+-- regla prueba_de_quien_es_sesion_fkey: FOREIGN KEY (sesion_id) REFERENCES control.sesion(id) ON DELETE RESTRICT
+-- regla prueba_de_quien_es_una_por_sesion: UNIQUE (sesion_id)
+CREATE INDEX prueba_de_quien_es_app ON control.prueba_de_quien_es USING btree (app_id);
+CREATE INDEX prueba_de_quien_es_cuenta ON control.prueba_de_quien_es USING btree (cuenta_id);
+CREATE UNIQUE INDEX prueba_de_quien_es_pkey ON control.prueba_de_quien_es USING btree (id);
+CREATE INDEX prueba_de_quien_es_sesion_de_antes ON control.prueba_de_quien_es USING btree (sesion_de_antes_id);
+CREATE UNIQUE INDEX prueba_de_quien_es_una_por_sesion ON control.prueba_de_quien_es USING btree (sesion_id);
+CREATE TRIGGER cuidar_la_prueba BEFORE UPDATE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION identidad.cuidar_la_prueba();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION identidad.sellar_la_app();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.prueba_de_quien_es FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.prueba_de_quien_es FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre app_id: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre gastada_en: UPDATE
 
 -- tabla control.reporte_contado_de_cuenta (clase control; seguridad por fila: no): Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia), y su op_id para no contarlo otra vez si se repite. Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.
 create table control.reporte_contado_de_cuenta (
@@ -1007,7 +1233,8 @@ create table control.rol_del_equipo (
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   sistema text not null,  -- El sistema donde rige el rol. Los tres de hoy son de Talento.
-  es_ofrecible_por_pedido boolean not null default false  -- Si un pedido de acceso entre sistemas puede dar este rol. Administrador no: solo lo da el flujo revisado de un administrador del repositorio (sin cadenas).
+  es_ofrecible_por_pedido boolean not null default false,  -- Si un pedido de acceso entre sistemas puede dar este rol. Administrador no: solo lo da el flujo revisado de un administrador del repositorio (sin cadenas).
+  es_ofrecible_al_invitar boolean not null default false  -- Si quien administra puede dar este rol desde el panel, al invitar o al cambiar el de una persona (RF-TAL-52). Quien ya lo tenía lo conserva al devolverle el acceso.
 );
 -- regla rol_con_partes: TRIGGER DEFERRABLE INITIALLY DEFERRED
 -- regla rol_del_equipo_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
@@ -1017,13 +1244,14 @@ create table control.rol_del_equipo (
 -- regla rol_del_equipo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE UNIQUE INDEX rol_del_equipo_pkey ON control.rol_del_equipo USING btree (codigo);
 CREATE INDEX rol_del_equipo_sistema ON control.rol_del_equipo USING btree (sistema);
-CREATE TRIGGER espera_decisiones BEFORE UPDATE OF es_ofrecible_por_pedido, estado, sistema, vigente_desde, vigente_hasta ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.rol_del_equipo_espera_decisiones();
+CREATE TRIGGER espera_decisiones BEFORE UPDATE OF es_ofrecible_por_pedido, es_ofrecible_al_invitar, estado, sistema, vigente_desde, vigente_hasta ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.rol_del_equipo_espera_decisiones();
 CREATE CONSTRAINT TRIGGER rol_con_partes AFTER INSERT ON control.rol_del_equipo DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION control.rol_con_partes();
 CREATE TRIGGER rol_del_equipo_sin_cadenas BEFORE INSERT OR UPDATE OF es_ofrecible_por_pedido, sistema ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.rol_del_equipo_sin_cadenas();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.rol_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos: solo su dueño
 -- permisos de coddvisor_puertas_identidad sobre codigo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre es_ofrecible_al_invitar: SELECT
 -- permisos de coddvisor_puertas_identidad sobre es_ofrecible_por_pedido: SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema: SELECT
@@ -1046,34 +1274,46 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.secreto_del_portero FOR EACH 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.secreto_del_portero FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_nucleo: SELECT
 
--- tabla control.segundo_paso (clase control; seguridad por fila: no): La app de códigos de cada cuenta que la anotó: la pide el panel del equipo de Coddvisor, salvo las partes que se abren solo con la entrada, y lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos.
+-- tabla control.segundo_paso (clase control; seguridad por fila: no): La app de códigos de cada cuenta que la anotó: obligatoria para el equipo de Coddvisor, y para lo que da acceso en un negocio (invitar, cambiar el rol, reactivar). Una recién anotada espera antes de dar accesos (RF-NEG-15). El secreto lo cifra el servidor con su llave: con la base en la mano no se generan códigos. Una quitada pierde su secreto y no vuelve.
 create table control.segundo_paso (
   id uuid not null,  -- UUIDv7.
-  cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
-  secreto_cifrado text not null (estadísticas 0),  -- [sensible] El secreto de la app de códigos, cifrado con la llave del servidor (AES-256-GCM). Nunca en claro.
+  cuenta_id uuid not null,  -- La cuenta de la app: del equipo de Coddvisor o de quien da accesos en un negocio.
+  secreto_cifrado text (estadísticas 0),  -- [sensible] El secreto de la app de códigos, cifrado con la llave del servidor (AES-256-GCM). Nunca en claro. Vacío solo en una app quitada.
   situacion text not null default 'pendiente'::text,  -- pendiente (se anotó y falta confirmarlo con un código) o activo.
   ultimo_paso bigint not null default 0,  -- El último paso de 30 segundos que se usó: un código no sirve dos veces.
   intentos_fallidos smallint not null default 0,  -- Códigos equivocados seguidos desde el último bueno o el último bloqueo.
   bloqueado_hasta timestamp with time zone,  -- Hasta cuándo no se acepta ningún código, ni el bueno. Vacío si no está bloqueada.
   creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
-  creado_por uuid,  -- Quién lo anotó. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: la dueña de la app ya está en cuenta_id. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
-  actualizado_por uuid,  -- Quién lo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: por dónde se quitó lo dice quitada_como. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  confirmada_en timestamp with time zone,  -- Cuándo dio su primer código correcto. Vacío mientras está pendiente. En una app anotada antes de que existiera la espera, cuándo se anotó.
+  vale_desde timestamp with time zone,  -- Desde cuándo sirve para dar accesos. Se fija una sola vez, con las horas de espera de ese día. Vacío si la cuenta todavía no los da: se fija cuando pueda darlos.
+  aviso_hasta timestamp with time zone,  -- Hasta cuándo se le avisa a la persona que se preparó esta app. Solo se alarga. Vacío en una app de antes: su aviso empieza la primera vez que la persona entra.
+  quitada_en timestamp with time zone,  -- Cuándo se quitó. Vacío mientras está viva.
+  quitada_como text  -- Por dónde se quitó: no_fui_yo o cambio_de_celular (la persona, durante la espera), no_fue_la_persona (otra persona del equipo dijo que no era suya), caso (el equipo resolvió su caso), administrador (el flujo del repositorio) o sin_primer_codigo (se descartó antes de confirmarse).
 );
 -- regla segundo_paso_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla segundo_paso_confirmada_con_su_dia: CHECK (((situacion = 'activo'::text) = (confirmada_en IS NOT NULL)))
 -- regla segundo_paso_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla segundo_paso_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla segundo_paso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla segundo_paso_intentos_validos: CHECK ((intentos_fallidos >= 0))
 -- regla segundo_paso_pkey: PRIMARY KEY (id)
+-- regla segundo_paso_quitada_como_valida: CHECK ((quitada_como = ANY (ARRAY['no_fui_yo'::text, 'cambio_de_celular'::text, 'no_fue_la_persona'::text, 'caso'::text, 'administrador'::text, 'sin_primer_codigo'::text])))
+-- regla segundo_paso_quitada_entera: CHECK ((((quitada_en IS NULL) = (estado = 'activo'::text)) AND ((quitada_en IS NULL) = (quitada_como IS NULL)) AND ((quitada_en IS NULL) = (secreto_cifrado IS NOT NULL))))
 -- regla segundo_paso_secreto_presente: CHECK ((btrim(secreto_cifrado) <> ''::text))
 -- regla segundo_paso_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'activo'::text])))
 -- regla segundo_paso_ultimo_paso_valido: CHECK ((ultimo_paso >= 0))
+-- regla segundo_paso_vale_despues_de_confirmada: CHECK (((vale_desde IS NULL) OR ((confirmada_en IS NOT NULL) AND (vale_desde >= confirmada_en))))
+CREATE INDEX segundo_paso_de_la_cuenta ON control.segundo_paso USING btree (cuenta_id, quitada_en);
 CREATE UNIQUE INDEX segundo_paso_pkey ON control.segundo_paso USING btree (id);
+CREATE INDEX segundo_paso_quitada ON control.segundo_paso USING btree (quitada_en) WHERE (quitada_en IS NOT NULL);
 CREATE UNIQUE INDEX segundo_paso_uno_por_cuenta ON control.segundo_paso USING btree (cuenta_id) WHERE (estado = 'activo'::text);
-CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER cuidar_la_app BEFORE UPDATE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION identidad.cuidar_la_app();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION identidad.sellar_la_app();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.segundo_paso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.segundo_paso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
@@ -1319,7 +1559,56 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.visita_por_hora FOR EACH ST
 -- permisos de coddvisor_puertas_empleo sobre pais_codigo: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre tipo_de_pagina_codigo: INSERT, SELECT
 
--- Una persona del equipo activa tiene un rol activo del catálogo y de su sistema, y un pedido solo da un rol que se ofrece por pedido de acceso (23514).
+-- Lo anotado en el historial del equipo dice quién lo hizo si fue en el panel, y frena todo cambio que no sea vaciar a las personas pasados los años de retención (CV002; RF-TAL-52).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.cambio_solo_vacia_la_persona()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.origen = 'panel' and new.actor_id is null then
+      raise exception 'Lo que se hace en el panel dice quién lo hizo' using errcode = '23502';
+    end if;
+    if new.origen = 'flujo' and new.actor_id is not null then
+      raise exception 'El flujo revisado corre sin una cuenta: no dice que lo hizo una' using errcode = '23514';
+    end if;
+    return new;
+  end if;
+  if (pg_catalog.to_jsonb(new) - array['actor_id', 'cuenta_id', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'])
+       = (pg_catalog.to_jsonb(old) - array['actor_id', 'cuenta_id', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'])
+     and (new.actor_id is null or new.actor_id = old.actor_id)
+     and (new.cuenta_id is null or new.cuenta_id = old.cuenta_id)
+     and (new.actor_id, new.cuenta_id) is distinct from (old.actor_id, old.cuenta_id)
+     and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo')) then
+    return new;
+  end if;
+  raise exception 'El historial del equipo solo se anexa: lo único que cambia son las personas, que se vacían pasados los años de retención' using errcode = 'CV002';
+end
+$function$
+;
+
+-- Frena todo cambio de un correo de la bandeja que ya salió, falló o quedó sin efecto, y que uno pendiente cambie de invitación o de envío (CV002; RF-TAL-52): ninguno sale dos veces.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.envio_de_correo_sale_una_vez()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if old.situacion = 'pendiente'
+     and (new.id, new.motivo, new.invitacion_id, new.numero_de_envio, new.estado)
+       is not distinct from (old.id, old.motivo, old.invitacion_id, old.numero_de_envio, old.estado)
+     and new.intentos >= old.intentos then
+    return new;
+  end if;
+  raise exception 'Un correo de la bandeja sale de pendiente una sola vez y no cambia de invitación' using errcode = 'CV002';
+end
+$function$
+;
+
+-- Una persona del equipo activa tiene un rol activo del catálogo y de su sistema; un pedido solo da un rol que se ofrece por pedido, y el panel, uno que se ofrece al invitar o el que la persona ya tenía (23514).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.equipo_con_rol_activo()
  RETURNS trigger
@@ -1329,26 +1618,32 @@ AS $function$
 declare
   v_estado text;
   v_sistema text;
-  v_ofrecible boolean;
+  v_por_pedido boolean;
+  v_al_invitar boolean;
 begin
   if new.estado <> 'activo' then
     return new;
   end if;
-  if new.origen = 'pedido' then
-    -- El acceso por pedido lo escribe una puerta sin permiso de bloqueo sobre el catálogo: lee el rol sin
-    -- candado de fila, y el candado de aviso por rol (compartido en la puerta, exclusivo en el catálogo)
+  if new.origen in ('pedido', 'panel') then
+    -- El acceso por pedido y el del panel los escribe una puerta sin permiso de bloqueo sobre el catálogo: lee el
+    -- rol sin candado de fila, y el candado de aviso por rol (compartido en la puerta, exclusivo en el catálogo)
     -- hace que el catálogo espere a esta transacción.
-    select r.estado, r.sistema, r.es_ofrecible_por_pedido into v_estado, v_sistema, v_ofrecible
+    select r.estado, r.sistema, r.es_ofrecible_por_pedido, r.es_ofrecible_al_invitar into v_estado, v_sistema, v_por_pedido, v_al_invitar
       from control.rol_del_equipo r where r.codigo = new.rol_del_equipo;
   else
-    select r.estado, r.sistema, r.es_ofrecible_por_pedido into v_estado, v_sistema, v_ofrecible
+    select r.estado, r.sistema into v_estado, v_sistema
       from control.rol_del_equipo r where r.codigo = new.rol_del_equipo for share;
   end if;
   if not found or v_estado <> 'activo' or v_sistema <> new.sistema then
     raise exception 'El rol % del equipo no está activo en el catálogo o no es del sistema %', new.rol_del_equipo, new.sistema using errcode = '23514';
   end if;
-  if new.origen = 'pedido' and not v_ofrecible then
+  if new.origen = 'pedido' and not v_por_pedido then
     raise exception 'El rol % del equipo no se da por pedido de acceso', new.rol_del_equipo using errcode = '23514';
+  end if;
+  if new.origen = 'panel' and not v_al_invitar and not exists (
+       select 1 from control.equipo_coddvisor e
+       where e.id = new.viene_de_id and e.cuenta_id = new.cuenta_id and e.rol_del_equipo = new.rol_del_equipo) then
+    raise exception 'El rol % del equipo no se da desde el panel', new.rol_del_equipo using errcode = '23514';
   end if;
   return new;
 end
@@ -1385,7 +1680,73 @@ end
 $function$
 ;
 
--- La parte accesos no se da a un rol que se ofrece por pedido (23514): sin cadenas.
+-- Una invitación al equipo nace con quien la hizo y un rol de su sistema, y se acepta antes de vencer, por alguien (23502, 23514). Frena todo cambio de una invitación al equipo que no sea enviarla otra vez o cerrarla mientras espera, o vaciar quién pasados los años de retención (CV002; RF-TAL-52).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.invitacion_al_equipo_sigue_su_ciclo()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.invitada_por is null then
+      raise exception 'Una invitación dice quién la hizo' using errcode = '23502';
+    end if;
+    if not exists (select 1 from control.rol_del_equipo r where r.codigo = new.rol_del_equipo and r.sistema = new.sistema) then
+      raise exception 'El rol % no es del sistema %', new.rol_del_equipo, new.sistema using errcode = '23514';
+    end if;
+    return new;
+  end if;
+  -- Mientras espera: se envía otra vez (enlace, envío y plazo) o se cierra, vaciando a la persona.
+  if old.situacion = 'pendiente' then
+    if (new.id, new.sistema, new.rol_del_equipo, new.invitada_por, new.estado)
+         is not distinct from (old.id, old.sistema, old.rol_del_equipo, old.invitada_por, old.estado)
+       and (new.situacion <> 'pendiente' or (new.correo, new.nombre) is not distinct from (old.correo, old.nombre))
+       -- Un enlace nuevo es un envío nuevo: quien mira el anterior lee que ya cambió.
+       and new.numero_de_envio = old.numero_de_envio + (new.huella_del_enlace <> old.huella_del_enlace)::integer then
+      if new.situacion = 'aceptada' and (new.aceptada_por is null or pg_catalog.clock_timestamp() >= old.vence_en) then
+        raise exception 'Una invitación se acepta antes de vencer, y dice quién la aceptó' using errcode = '23514';
+      end if;
+      if new.situacion <> 'pendiente' then
+        -- La hora la pone la base: desde ella se cuentan los años de retención.
+        new.cerrada_en := pg_catalog.clock_timestamp();
+      end if;
+      return new;
+    end if;
+    raise exception 'Una invitación que espera solo se envía otra vez o se cierra' using errcode = 'CV002';
+  end if;
+  -- Cerrada: lo único que cambia es quién, que se vacía pasados los años de retención.
+  if (pg_catalog.to_jsonb(new) - array['invitada_por', 'aceptada_por', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'])
+       = (pg_catalog.to_jsonb(old) - array['invitada_por', 'aceptada_por', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'])
+     and (new.invitada_por is null or new.invitada_por = old.invitada_por)
+     and (new.aceptada_por is null or new.aceptada_por = old.aceptada_por)
+     and old.cerrada_en < pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo')) then
+    return new;
+  end if;
+  raise exception 'Una invitación cerrada no vuelve a cambiar' using errcode = 'CV002';
+end
+$function$
+;
+
+-- Frena todo cambio de un nombre del equipo que no sea cerrarlo o vaciarlo (CV002; RF-TAL-52).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.nombre_del_equipo_solo_se_cierra()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if (new.id, new.cuenta_id, new.vigente_desde, new.estado) is not distinct from (old.id, old.cuenta_id, old.vigente_desde, old.estado)
+     and (new.nombre is null or new.nombre is not distinct from old.nombre)
+     and (old.vigente_hasta is null or new.vigente_hasta is not distinct from old.vigente_hasta) then
+    return new;
+  end if;
+  raise exception 'Un nombre del equipo no se corrige: se cierra y se anota otro' using errcode = 'CV002';
+end
+$function$
+;
+
+-- Las partes accesos y sumar_al_equipo no se dan a un rol que se ofrece por pedido (23514): sin cadenas.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.parte_accesos_sin_cadenas()
  RETURNS trigger
@@ -1393,9 +1754,9 @@ CREATE OR REPLACE FUNCTION control.parte_accesos_sin_cadenas()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
-  if new.parte = 'accesos' and new.estado = 'activo' and exists (
+  if new.parte in ('accesos', 'sumar_al_equipo') and new.estado = 'activo' and exists (
        select 1 from control.rol_del_equipo r where r.codigo = new.rol_codigo and r.es_ofrecible_por_pedido for share) then
-    raise exception 'El rol % se ofrece por pedido: no puede llevar la parte accesos', new.rol_codigo using errcode = '23514';
+    raise exception 'El rol % se ofrece por pedido: no puede llevar la parte %', new.rol_codigo, new.parte using errcode = '23514';
   end if;
   return new;
 end
@@ -1518,20 +1879,37 @@ end
 $function$
 ;
 
--- El piso del equipo de Coddvisor no lo cambia nadie con una cuenta abierta (42501), y el origen de una fila no cambia nunca (23514).
+-- Con una cuenta abierta nadie cambia el piso del equipo de Coddvisor ni su propio lugar, y un lugar ajeno solo se cierra, en ese momento (42501). El origen de una fila no cambia nunca (23514). Las migraciones y el flujo revisado corren sin cuenta abierta.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.proteger_el_piso()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
+declare
+  v_cuenta uuid := nucleo.cuenta_actual();
 begin
   if tg_op = 'UPDATE' and new.origen is distinct from old.origen then
     raise exception 'El origen de una fila del equipo no cambia' using errcode = '23514';
   end if;
-  if nucleo.cuenta_actual() is not null
-     and ((tg_op = 'INSERT' and new.origen = 'piso') or (tg_op in ('UPDATE', 'DELETE') and old.origen = 'piso')) then
-    raise exception 'El piso del equipo solo cambia por migración, no con una cuenta abierta' using errcode = '42501';
+  if v_cuenta is null then
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+  if (tg_op = 'INSERT' and new.origen = 'piso') or (tg_op in ('UPDATE', 'DELETE') and old.origen = 'piso') then
+    raise exception 'El piso del equipo solo cambia por migración o por el flujo revisado, no con una cuenta abierta' using errcode = '42501';
+  end if;
+  -- Aceptar una invitación o un pedido sí lo hace la propia persona: trae invitacion_id o pedido_id.
+  if (tg_op in ('UPDATE', 'DELETE') and old.cuenta_id = v_cuenta)
+     or (tg_op = 'INSERT' and new.viene_de_id is not null and new.cuenta_id = v_cuenta) then
+    raise exception 'Nadie cambia su propio lugar en el equipo' using errcode = '42501';
+  end if;
+  -- Se cierra ahora: ni uno que ya terminó, ni con una fecha pasada, ni para más adelante.
+  if tg_op = 'UPDATE' and (
+       old.vigente_hasta <= pg_catalog.clock_timestamp()
+       or new.vigente_hasta is null
+       or new.vigente_hasta not between pg_catalog.now() and pg_catalog.clock_timestamp()
+       or (pg_catalog.to_jsonb(new) - 'vigente_hasta') is distinct from (pg_catalog.to_jsonb(old) - 'vigente_hasta')) then
+    raise exception 'Un lugar del equipo solo se cierra, y en ese momento: no se reabre, no se alarga ni cambia' using errcode = '42501';
   end if;
   return case when tg_op = 'DELETE' then old else new end;
 end
@@ -1576,7 +1954,7 @@ end
 $function$
 ;
 
--- Un rol del equipo que se ofrece por pedido no lleva la parte accesos, y un rol con personas no cambia de sistema (23514).
+-- Un rol del equipo que se ofrece por pedido no lleva las partes accesos ni sumar_al_equipo, y un rol con personas no cambia de sistema (23514).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.rol_del_equipo_sin_cadenas()
  RETURNS trigger
@@ -1586,13 +1964,38 @@ AS $function$
 begin
   if new.es_ofrecible_por_pedido and exists (
        select 1 from control.parte_del_rol_del_equipo p
-       where p.rol_codigo = new.codigo and p.parte = 'accesos' and p.estado = 'activo') then
-    raise exception 'El rol % lleva la parte accesos: no se puede ofrecer por pedido', new.codigo using errcode = '23514';
+       where p.rol_codigo = new.codigo and p.parte in ('accesos', 'sumar_al_equipo') and p.estado = 'activo') then
+    raise exception 'El rol % lleva una parte que da accesos: no se puede ofrecer por pedido', new.codigo using errcode = '23514';
   end if;
   if tg_op = 'UPDATE' and new.sistema is distinct from old.sistema and exists (
        select 1 from control.equipo_coddvisor e where e.rol_del_equipo = old.codigo) then
     raise exception 'El rol % lo tienen personas del equipo: no cambia de sistema', old.codigo using errcode = '23514';
   end if;
+  return new;
+end
+$function$
+;
+
+-- Los sellos (BD-09) de una tabla del equipo de Coddvisor, sin decir quién: la persona vive solo en el historial, que se vacía pasados los años de retención.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.sellar_sin_quien()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- La hora del reloj, no la del comienzo: quien esperó un candado anota después de lo que esperó.
+  if tg_op = 'INSERT' then
+    new.creado_en := pg_catalog.clock_timestamp();
+    new.actualizado_en := new.creado_en;
+    new.version := 1;
+  else
+    new.creado_en := old.creado_en;
+    new.actualizado_en := pg_catalog.clock_timestamp();
+    new.version := old.version + 1;
+  end if;
+  new.creado_por := null;
+  new.actualizado_por := null;
   return new;
 end
 $function$

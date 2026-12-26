@@ -7,6 +7,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, cuentaDePrueba } from "./apoyo.ts";
 import {
+  conAppQueVale,
   enNegocio,
   enPersona,
   integrante,
@@ -25,7 +26,7 @@ afterAll(async () => {
   await db.close();
 });
 
-/** Una sesión de la cuenta con su segundo paso dado y vigente. */
+/** Una sesión de la cuenta con su app de códigos, que ya vale, y su segundo paso dado y vigente. */
 async function sesionConSegundoPaso(cuenta: string): Promise<string> {
   const sesion = crypto.randomUUID();
   await db.query(
@@ -36,6 +37,7 @@ async function sesionConSegundoPaso(cuenta: string): Promise<string> {
     "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
     [cuenta, sesion],
   );
+  await conAppQueVale(db, cuenta);
   return sesion;
 }
 

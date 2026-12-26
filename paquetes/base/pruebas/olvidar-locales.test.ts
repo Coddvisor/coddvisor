@@ -9,6 +9,7 @@ import {
   aceptar,
   avisoVisible,
   bloquear,
+  conAppQueVale,
   direccionVerificada,
   type Equipo,
   enDias,
@@ -172,6 +173,8 @@ describe("RF-TAL-16: la única persona de un negocio borra la dirección de sus 
       "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
       [g.cuenta, sesion],
     );
+    // Invitar da un acceso: pide una app de códigos que ya valga (RF-NEG-15).
+    await conAppQueVale(db, g.cuenta);
     const correo = `invitada-${crypto.randomUUID()}@example.com`;
     const invitacion = (
       await enNegocio(db, g, () =>

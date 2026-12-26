@@ -99,7 +99,7 @@ export function rutasDeModulos(d: DependenciasDeModulos) {
       throw e;
     }
   };
-  const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave) as never;
+  const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave, f.detalle) as never;
 
   app.openapi(rutaModulos, async (c) => {
     const r = await enNegocio(c.req.raw.headers, (tx) =>

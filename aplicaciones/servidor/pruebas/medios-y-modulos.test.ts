@@ -158,7 +158,7 @@ describe("RF-CAJ-01 y RF-REG-03: con qué nace un negocio", () => {
     // Quien no tiene cuenta todavía nace en Talento: sistema-y-talento.test.ts.
     const g = await negocio(e);
     await conPlan(e, g);
-    await darSegundoPaso(g.n);
+    await darSegundoPaso(e, g.n);
     const nueva = await integrante(e, await negocio(e), "vendedor");
     const r = await invitar(g, nueva.p.email, "vendedor", g.localId);
     expect(r.status, await r.clone().text()).toBe(201);
@@ -425,7 +425,7 @@ describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () =
     expect((await enviar({ n }, "/api/sesion/negocio", elegido)).status).toBe(200);
     const g = await negocio(e);
     await conPlan(e, g);
-    await darSegundoPaso(g.n);
+    await darSegundoPaso(e, g.n);
     // Quien acepta ya entra al sistema: trabaja en otro negocio que lo tiene.
     const nueva = await integranteDelSistema(e, await negocio(e), "vendedor");
     const { enlace } = (await (await invitar(g, nueva.p.email, "vendedor", g.localId)).json()) as {

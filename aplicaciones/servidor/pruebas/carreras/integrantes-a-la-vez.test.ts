@@ -113,7 +113,7 @@ describe("RF-TAL-18: invitaciones a la vez", () => {
     const duena = await negocio(t);
     await conPlan(t, duena, "contrata_seguido");
     await invitada(t, duena, "vendedor", duena.localId);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(t, duena.n);
 
     const c = await tomar("select pg_advisory_xact_lock(hashtextextended($1, 0))", [
       `identidad.integrantes|${duena.negocioId}`,
@@ -138,7 +138,7 @@ describe("RF-TAL-18: invitaciones a la vez", () => {
   it("RF-TAL-18: aceptar y cancelar la misma invitación a la vez: gana una sola", async () => {
     const duena = await negocio(t);
     await conPlan(t, duena);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(t, duena.n);
     const p = perfil();
     const inv = await invitar(duena, p.email, "vendedor", duena.localId);
     expect(inv.status).toBe(201);
@@ -189,7 +189,7 @@ describe("RF-TAL-18: invitaciones a la vez", () => {
     const duena = await negocio(t);
     await conPlan(t, duena);
     const vendedor = await invitada(t, duena, "vendedor", duena.localId);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(t, duena.n);
     const version = await versionDe(duena, vendedor.membresiaId);
 
     const c = await tomar("select 1 from identidad.membresia where id = $1 for update", [
@@ -218,7 +218,7 @@ describe("RF-TAL-18: invitaciones a la vez", () => {
   it("RF-TAL-16: aceptar mientras la cuenta se olvida no espera, y después no nace la membresía y la invitación sigue pendiente", async () => {
     const duena = await negocio(t);
     await conPlan(t, duena);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(t, duena.n);
     const p = perfil();
     const inv = await invitar(duena, p.email, "vendedor", duena.localId);
     const { id: invitacion, enlace } = (await inv.json()) as { id: string; enlace: string };

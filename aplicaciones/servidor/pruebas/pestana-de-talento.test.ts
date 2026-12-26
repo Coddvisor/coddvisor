@@ -115,7 +115,7 @@ async function comoEstaLaBase(): Promise<Record<string, string>> {
 describe("RNF-SEG-01: lo que intenta una pestaña de otro negocio no se guarda", () => {
   it("RNF-SEG-01: invitar, sumar un local, guardar y publicar un aviso y responder dan 409 y la base queda igual; desde el negocio de la sesión, se guardan", async () => {
     const { g, primero } = await duenaDeDos();
-    await darSegundoPaso(g.n);
+    await darSegundoPaso(e, g.n);
     await conPlan(e, g);
     const visible = await avisoVisible(e, g);
     const postulacion = await postulada(e, await personaConPerfil(e), visible);

@@ -104,13 +104,14 @@ describe("RF-TAL-25: fugas R13", () => {
          join information_schema.tables x on x.table_schema = c.table_schema and x.table_name = c.table_name and x.table_type = 'BASE TABLE'
         where c.data_type = 'uuid' and c.table_schema in ('empleo', 'control', 'nucleo', 'identidad')`,
     );
-    // Lo que es la cuenta misma (identidad, sesión, equipo). Los sellos del
+    // Lo que es la cuenta misma (identidad, sesión, app de códigos, equipo). Los sellos del
     // negocio no se excluyen: resolver firma sin cuenta lo que escribe ahí.
     const sabido = new Set<string>();
     const propias = new Set([
       "control.cuenta",
       "control.equipo_coddvisor",
       "control.sesion",
+      "control.segundo_paso",
       "control.segundo_paso_dado",
     ]);
     const hallado: string[] = [];
