@@ -252,7 +252,7 @@ describe("RF-TAL-13: bloquear a un negocio frena postular y esconde lo que ya se
           [id],
         ),
         seguimiento: await codigoDeError(db, "select empleo.seguimiento_de_postulacion($1)", [id]),
-        // Las que escriben siguen como antes de R28 (aclaración 5).
+        // Las que escriben, igual: CV080 decía que la persona lo bloqueó (arreglo del 23-dic-2026).
         escribir: await codigoDeError(
           db,
           "select empleo.escribir_mensaje_del_negocio($1, $2, 'Hola')",
@@ -269,8 +269,8 @@ describe("RF-TAL-13: bloquear a un negocio frena postular y esconde lo que ya se
         responder: "CV064",
         mensajes: "CV064",
         seguimiento: "CV064",
-        escribir: "CV080",
-        proponer: "CV080",
+        escribir: "CV064",
+        proponer: "CV064",
       });
     }
   });
@@ -293,7 +293,7 @@ describe("RF-TAL-13: bloquear a un negocio frena postular y esconde lo que ya se
     assert.isNotNull(suyas.copia);
   });
 
-  it("RF-TAL-13 y RF-TAL-17: bloqueado y además retirado, el negocio lee que el equipo retiró el aviso, y nunca el bloqueo", async () => {
+  it("RF-TAL-13 y RF-TAL-17: bloqueado y además retirado, el negocio lee lo mismo que si la persona se hubiera retirado", async () => {
     const c = await dosPostulaciones();
     await bloquear(db, c.cuenta, c.id);
     await retirarAviso(db, t, c.aviso);
@@ -304,8 +304,9 @@ describe("RF-TAL-13: bloquear a un negocio frena postular y esconde lo que ya se
           id,
         ]),
       );
-    assert.strictEqual(await lee(c.id), "CV174");
-    // La del otro aviso, que nadie retiró, sigue escondida por el bloqueo.
+    // CV174 aquí delataría el bloqueo: quien se retiró sigue en CV064 (todas-las-puertas-del-negocio.test.ts).
+    assert.strictEqual(await lee(c.id), "CV064");
+    // La del otro aviso, que nadie retiró, también.
     assert.strictEqual(await lee(c.dos), "CV064");
   });
 });

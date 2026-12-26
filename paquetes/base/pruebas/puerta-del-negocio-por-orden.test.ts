@@ -92,7 +92,7 @@ async function comoPuertaDeA(sql: string, id: string): Promise<number | string> 
 }
 
 describe("RNF-SEG-01: la puerta del negocio escribe solo lo que sus puertas escriben", () => {
-  it("RF-TAL-13: una puerta de A no levanta el bloqueo que la persona le puso a A, y A sigue sin poder escribirle (CV080)", async () => {
+  it("RF-TAL-13: una puerta de A no levanta el bloqueo que la persona le puso a A, y A sigue sin poder escribirle (CV064)", async () => {
     const { tocadas, escribir } = await comoNegocio(db, a, async () => {
       const tocadas = await comoPuertaDeA(
         "update empleo.bloqueo set estado = 'inactivo' where postulacion_id = $1",
@@ -110,7 +110,13 @@ describe("RNF-SEG-01: la puerta del negocio escribe solo lo que sus puertas escr
       1,
       `la puerta de A levantó el bloqueo de la persona; escribirle después dio: ${escribir ?? "sin error, el mensaje se escribió"}`,
     );
-    assert.strictEqual(escribir, "CV080", "con el bloqueo levantado, A le escribió");
+    assert.strictEqual(escribir, "CV064", "con el bloqueo levantado, A le escribió");
+    // El bloqueo es de verdad y sigue: CV064 también saldría de una postulación que no existe.
+    const b = await db.query<{ estado: string }>(
+      "select estado from empleo.bloqueo where postulacion_id = $1",
+      [bloquea.id],
+    );
+    assert.deepStrictEqual(b.rows, [{ estado: "activo" }]);
   });
 
   it("RNF-SEG-01: una puerta de A no fabrica una postulación a nombre de quien nunca postuló", async () => {

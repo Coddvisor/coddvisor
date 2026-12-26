@@ -292,7 +292,7 @@ describe("RF-TAL-20: lo que el trabajo anonimizar_vencidos no debe dejar ni toca
 });
 
 describe("RF-TAL-13 y RF-TAL-20: vaciar una postulación vieja no deshace el bloqueo de la persona", () => {
-  it("RF-TAL-13: dado un bloqueo hecho desde una postulación que el trabajo vació, el negocio sigue sin poder escribirle en otra postulación vigente (CV080)", async () => {
+  it("RF-TAL-13: dado un bloqueo hecho desde una postulación que el trabajo vació, el negocio sigue sin poder escribirle en otra postulación vigente (CV064)", async () => {
     const g = await negocioNuevo(db);
     const viejo = await avisoVisible(db, g, t);
     const vigente = await avisoVisible(db, g, t);
@@ -315,7 +315,7 @@ describe("RF-TAL-13 y RF-TAL-20: vaciar una postulación vieja no deshace el blo
           p2,
         ]),
       );
-    assert.strictEqual(await escribir(), "CV080", "el bloqueo no valía antes del trabajo");
+    assert.strictEqual(await escribir(), "CV064", "el bloqueo no valía antes del trabajo");
     // El primer aviso terminó hace dos años: el trabajo vacía su postulación (y confirma).
     await avisoTerminoHace(viejo, 731);
     await db.exec("begin");
@@ -331,10 +331,16 @@ describe("RF-TAL-13 y RF-TAL-20: vaciar una postulación vieja no deshace el blo
       [p1],
     );
     assert.strictEqual(p.rows[0]?.situacion, "olvidada");
+    // La vigente sigue en pie: si no, CV064 saldría igual sin que el bloqueo valiera.
+    const v = await db.query<{ situacion: string; estado: string }>(
+      "select situacion, estado from empleo.postulacion where id = $1",
+      [p2],
+    );
+    assert.deepStrictEqual(v.rows, [{ situacion: "me_interesa", estado: "activo" }]);
     // La persona no pidió desbloquear: el negocio no le escribe.
     assert.strictEqual(
       await escribir(),
-      "CV080",
+      "CV064",
       "vaciar la postulación vieja deshizo el bloqueo: el negocio vuelve a escribirle",
     );
     const b = await db.query<{ cuenta: boolean; postulacion: string | null; estado: string }>(
