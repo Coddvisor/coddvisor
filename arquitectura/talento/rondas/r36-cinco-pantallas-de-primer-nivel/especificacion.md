@@ -439,18 +439,3 @@ Ninguna.
   - **El sueldo va en negrita**; en el lienzo, un paso menos. Es la regla de la
     marca: la cifra grande va en negrita, como los importes de coddvisor.com
     (17-dic-2026).
-- Arreglo del 25-dic-2026, sobre lo ya construido (RF-TAL-07, EX-10):
-  - **En la computadora, «Postular» no va a todo el ancho de la página ni queda
-    fijo abajo.** Va dentro del panel de pago y se desplaza con él: fijo, tapaba
-    las opciones de sueldo en una pantalla de poco alto. En el teléfono sigue
-    fijo abajo.
-  - **«Abierta por primera vez» dice solo «Hoy», «Ayer» o la fecha.** Cuando la
-    tabla va en filas, cada dato lleva delante el nombre de su columna.
-  - **«Puede postular hasta el…» dice también la hora** a la que vence.
-  - **En la computadora, el título de cada columna va en un solo renglón**, y en
-    el teléfono la postulación propia y su nota llevan el margen de las demás.
-  - **Queda sin hacer:** mientras la cuenta no llega, el Inicio le sigue
-    mostrando «Entrar o crear su cuenta» también a quien ya entró. En ese momento
-    la web no lo distingue de una visita, que debe ver el enlace sin esperar
-    (EX-20). Resolverlo pide una decisión: que el navegador recuerde que hay una
-    sesión.
