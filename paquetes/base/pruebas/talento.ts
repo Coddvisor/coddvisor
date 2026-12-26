@@ -607,3 +607,13 @@ export function bloquear(db: PGlite, cuenta: string, postulacion: string) {
     db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), postulacion]),
   );
 }
+
+/** La persona retira una postulación suya, desde como la ve hoy. */
+export function retirarse(db: PGlite, cuenta: string, postulacion: string) {
+  return enPersona(db, cuenta, () =>
+    db.query(
+      "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+      [crypto.randomUUID(), postulacion],
+    ),
+  );
+}
