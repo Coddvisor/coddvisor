@@ -8,6 +8,7 @@ import {
   aceptar,
   bloquear,
   type Caso,
+  direccionVerificada,
   type Equipo,
   enDias,
   enNegocio,
@@ -154,6 +155,15 @@ const anotarRuc = (c: Caso, situacion: string) =>
     ),
   );
 
+const miEntrevista = (c: Caso) =>
+  enPersona(db, c.cuenta, async () => {
+    const r = await db.query<{ e: { procesoDetenido: boolean } }>(
+      "select empleo.mi_entrevista($1) as e",
+      [c.id],
+    );
+    return r.rows[0]?.e as { procesoDetenido: boolean };
+  });
+
 describe("RF-TAL-09 y RF-TAL-04: con el proceso detenido, no se pide responder", () => {
   it("RF-TAL-09 y RF-TAL-11: con el RUC no habido, de baja o que no existe no dice que responda, y al volver sí", async () => {
     // Un negocio aparte: su RUC detenido no alcanza a los demás casos.
@@ -175,6 +185,62 @@ describe("RF-TAL-09 y RF-TAL-04: con el proceso detenido, no se pide responder",
     await propuesta(c);
     await anotarRuc(c, "no_habido");
     assert.strictEqual((await fila(c)).lo_primero, "leer_mensaje");
+  });
+  it("RF-TAL-09 y RF-TAL-04: esperando la revisión del equipo tampoco dice que responda", async () => {
+    const c = await postulacionCon(db, await equipo(db));
+    await propuesta(c);
+    // La otra rama de empleo.el_proceso_sigue: un caso que espera al equipo.
+    await db.query(
+      `insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada)
+         values (nucleo.uuid_nuevo(), $1, $2, 'aviso_retirado')`,
+      [c.g.negocio, c.aviso],
+    );
+    assert.isNull((await fila(c)).lo_primero);
+    assert.isTrue((await miEntrevista(c)).procesoDetenido);
+  });
+
+  it("RF-TAL-09 y RF-TAL-11: detenido, su postulación lo dice; aceptada, no cambia", async () => {
+    const c = await postulacionCon(db, await equipo(db));
+    const id = await propuesta(c);
+    assert.isFalse((await miEntrevista(c)).procesoDetenido);
+    await anotarRuc(c, "no_habido");
+    assert.isTrue((await miEntrevista(c)).procesoDetenido);
+    await anotarRuc(c, "activo_y_habido");
+    await enPersona(db, c.cuenta, () => aceptar(db, id));
+    await anotarRuc(c, "no_habido");
+    assert.isFalse((await miEntrevista(c)).procesoDetenido, "ya no hay nada que aceptar");
+  });
+});
+
+describe("RF-TAL-09 y RF-TAL-14: una primera en el local que ya no la permite", () => {
+  const enElLocal = async () => {
+    const t2 = await equipo(db);
+    const c = await postulacionCon(db, t2);
+    await direccionVerificada(db, c.g, t2);
+    await enNegocio(db, c.g, () => proponer(db, c.id, enDias(1), "10:00", op(), "en_local"));
+    assert.strictEqual((await fila(c)).lo_primero, "responder_entrevista", "control");
+    return { c, t2 };
+  };
+  const cambiarDireccion = (c: Caso) =>
+    db.query(
+      "update nucleo.establecimiento set direccion = 'Otra 123' where tenant_id = $1 and id = $2",
+      [c.g.negocio, c.g.local],
+    );
+
+  it("RF-TAL-09 y RF-TAL-14: con la dirección cambiada no dice que responda, y un mensaje sí se marca", async () => {
+    const { c } = await enElLocal();
+    await cambiarDireccion(c);
+    const f = await fila(c);
+    assert.strictEqual(f.entrevista_situacion, "propuesta", "control: sigue propuesta");
+    assert.isNull(f.lo_primero);
+    await escribeElNegocio(c);
+    assert.strictEqual((await fila(c)).lo_primero, "leer_mensaje");
+  });
+
+  it("RF-TAL-09 y RF-TAL-14: con la marca revocada no dice que responda", async () => {
+    const { c, t2 } = await enElLocal();
+    await direccionVerificada(db, c.g, t2, c.g.local, false);
+    assert.isNull((await fila(c)).lo_primero);
   });
 });
 

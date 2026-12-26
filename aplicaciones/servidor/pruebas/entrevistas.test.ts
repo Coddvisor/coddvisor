@@ -375,7 +375,11 @@ describe("RF-TAL-14: la primera entrevista es por llamada (decisión del 12-dic-
       [g.localId],
     );
     const vista = await miEntrevista(p, id);
-    expect(vista).toMatchObject({ direccion: null, direccionPorRevisar: true });
+    expect(vista).toMatchObject({
+      direccion: null,
+      direccionPorRevisar: true,
+      procesoDetenido: false,
+    });
     const r = await aceptar(p, entrevista, vista?.version ?? 0);
     expect(r.status).toBe(422);
     expect(await problema(r)).toMatchObject({

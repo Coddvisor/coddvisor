@@ -76,6 +76,11 @@ export const MiEntrevista = z
      * verificada). No se acepta y la dirección no se entrega.
      */
     direccionPorRevisar: z.boolean(),
+    /**
+     * Una propuesta cuyo proceso está detenido (RF-TAL-09, RF-TAL-23): no se
+     * acepta, y no dice por qué. Solo puede ser verdadero en una propuesta.
+     */
+    procesoDetenido: z.boolean(),
     /** coddvisor desde R5: el equipo retiró el aviso (RF-TAL-17). */
     canceladaPor: z.enum(["persona", "negocio", "coddvisor"]).nullable(),
     propuestaEn: Fecha,
