@@ -29,8 +29,8 @@ prueba.
   Hecho cuando: la prueba «cada escala del teléfono tiene los mismos radios que la web» pasa. (hecha por DR, 2026-12-26)
 - [x] T7 Las letras: Geist y Geist Mono en TTF de 400 y 500, y Space Grotesk y Space Mono en TTF, en `marca/fuentes/` con su licencia OFL; en `fuente/`, cada letra dice sus archivos por peso, y `@coddvisor/tokens` dice qué archivos lleva cada producto. Necesita: T5. Cumple: EX-17.
   Hecho cuando: la prueba «cada letra de cada producto tiene su archivo por peso» pasa, y frena un caso de control con un peso sin archivo. (hecha por DR, 2026-12-26)
-- [ ] T8 La prueba que congela las clases que arma hoy cada receta en cada variante, antes de separar nada. Cumple: EX-17.
-  Hecho cuando: la prueba «las clases de cada receta no cambian» pasa con las recetas de hoy y frena un caso de control con una clase de más.
+- [x] T8 La prueba que congela las clases que arma hoy cada receta en cada variante, antes de separar nada. Cumple: EX-17.
+  Hecho cuando: la prueba «las clases de cada receta no cambian» pasa con las recetas de hoy y frena un caso de control con una clase de más. (hecha por DR, 2026-12-26)
 - [ ] T9 Las capturas de referencia de las pantallas principales de Talento, tomadas dentro de la imagen de Docker de Playwright, antes de separar. Cumple: RF-TAL-19.
   Hecho cuando: la prueba de capturas de Talento, que nombra RF-TAL-19, corre en Docker y deja sus referencias fuera del repositorio, con la orden para repetirla en su LEEME.
 - [ ] T10 Ordenar: `ui-recetas` tiene sus entradas `.`, `./web` y `./toque`, y las recetas de los controles (`boton`, `botonDeGoogle`, `campo`, `areaDeTexto`, `grupo`, `listaParaElegir`, `copiarEnlace`) se parten en común, web y toque; `ui-web` las arma con común más web. Va en su propio commit. Necesita: T8. Cumple: EX-17.
