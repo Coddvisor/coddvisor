@@ -71,6 +71,12 @@ export interface DependenciasDeIdentidad {
   readonly segundoPaso: {
     readonly llave: string;
     readonly emisor: string;
+    /**
+     * Verdadero donde la base cierra la sesión que mandó demasiados códigos
+     * equivocados (Talento, RF-NEG-15): se le dice cuál fue. Si falta, falso: la
+     * base del ERP todavía no lo hace, y su función no recibe la sesión.
+     */
+    readonly cierraLaSesionEquivocada?: boolean;
     /** El reloj, para las pruebas. */
     readonly ahora?: () => number;
   };
@@ -544,7 +550,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         if (conocido) return conocido;
         throw e;
       });
-    if (fallo) return respuestaDeProblema(fallo.status, fallo.clave) as never;
+    if (fallo) return respuestaDeProblema(fallo.status, fallo.clave, fallo.detalle) as never;
     await anotarNegocioActivo(c.req.raw.headers, s.token, negocioId);
     return c.json({ negocioId }, 200);
   });
@@ -589,7 +595,10 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   // -------------------------------------------------------------------------
   const ahora = d.segundoPaso.ahora ?? Date.now;
   const NO_ES_DEL_EQUIPO = "identidad.errores.no_es_del_equipo";
-  type DelEquipo<T> = { ok: T } | { estado: 400 | 401 | 403 | 409 | 429 };
+  type DelEquipo<T> =
+    | { ok: T }
+    /** La clave, si no es la de siempre para ese estado. */
+    | { estado: 400 | 401 | 403 | 409 | 429; clave?: string };
   const comoPersona = async <T>(
     headers: Headers,
     fn: (
@@ -612,17 +621,19 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         throw e;
       });
   };
-  const fallo = (estado: 400 | 401 | 403 | 409 | 429) => {
+  const fallo = (estado: 400 | 401 | 403 | 409 | 429, propia?: string) => {
     const clave =
-      estado === 429
-        ? "identidad.errores.demasiados_codigos"
-        : estado === 401
-          ? "identidad.errores.sin_sesion"
-          : estado === 403
-            ? NO_ES_DEL_EQUIPO
-            : estado === 409
-              ? "identidad.errores.app_ya_anotada"
-              : "identidad.errores.codigo_no_vale";
+      propia !== undefined
+        ? propia
+        : estado === 429
+          ? "identidad.errores.demasiados_codigos"
+          : estado === 401
+            ? "identidad.errores.sin_sesion"
+            : estado === 403
+              ? NO_ES_DEL_EQUIPO
+              : estado === 409
+                ? "identidad.errores.app_ya_anotada"
+                : "identidad.errores.codigo_no_vale";
     return respuestaDeProblema(estado, clave);
   };
   type FilaSegundoPaso = {
@@ -674,6 +685,13 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     app.openapi(rutas.dar, async (c) => {
       const { codigo } = c.req.valid("json");
       const r = await comoPersona(c.req.raw.headers, async (tx, s) => {
+        // El candado de la app, antes de leerla: el código se revisa con la app
+        // que se anota. Sin él, otra sesión la reemplazaría entre las dos cosas y
+        // un código de la app vieja confirmaría la nueva (RF-NEG-15).
+        await tx.consultar(
+          "select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('segundo_paso|' || $1, 0))",
+          [s.cuenta],
+        );
         const app_ = await leerApp(tx);
         if (app_.situacion === "sin_anotar" || app_.secreto_cifrado === null)
           return { estado: 400 };
@@ -681,16 +699,22 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         const secreto = descifrar(app_.secreto_cifrado, d.segundoPaso.llave, s.cuenta);
         const paso = pasoDelCodigo(secreto, codigo, ahora(), Number(app_.ultimo_paso ?? 0));
         if (paso === null) {
-          // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea un rato.
-          const [b] = await tx.consultar<{ bloqueada: boolean }>(
-            `select ${puerta.equivocado}() as bloqueada`,
-          );
-          return { estado: b?.bloqueada ? 429 : 400 };
+          // Cada código equivocado se cuenta; al llegar al tope, la app se bloquea un
+          // rato y, en Talento, se cierra la sesión que los mandó.
+          const [b] = await (d.segundoPaso.cierraLaSesionEquivocada
+            ? tx.consultar<{ bloqueada: boolean }>(`select ${puerta.equivocado}($1) as bloqueada`, [
+                s.sesion,
+              ])
+            : tx.consultar<{ bloqueada: boolean }>(`select ${puerta.equivocado}() as bloqueada`));
+          if (!b?.bloqueada) return { estado: 400 };
+          return d.segundoPaso.cierraLaSesionEquivocada
+            ? { estado: 429, clave: "identidad.errores.sesion_cerrada_por_codigos" }
+            : { estado: 429 };
         }
         await tx.consultar(`select ${puerta.dar}($1, $2)`, [s.sesion, paso]);
         return { ok: true };
       });
-      if ("estado" in r) return fallo(r.estado === 409 ? 400 : r.estado) as never;
+      if ("estado" in r) return fallo(r.estado === 409 ? 400 : r.estado, r.clave) as never;
       return c.body(null, 204);
     });
   }

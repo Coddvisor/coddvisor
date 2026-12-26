@@ -14,7 +14,7 @@
       "empresa": "Cloudflare",
       "encargado": true,
       "para": "Publica la web de Coddvisor Talento y deja pasar los pedidos hacia el servidor.",
-      "que_recibe": "Todo lo que viaja entre el navegador y el servidor; no lo guarda.",
+      "que_recibe": "Todo lo que viaja entre el navegador y el servidor. No guarda una copia de lo que viaja, salvo 60 segundos la cabecera de un aviso; para los frenos, cuenta los pedidos de cada IP (con IPv6, de su red /64) durante un minuto; y su registro anota las fallas y los cortes del freno de entrar.",
       "pais": "Estados Unidos, con su red en muchos países",
       "desde": "R1 de la ola 5"
     },

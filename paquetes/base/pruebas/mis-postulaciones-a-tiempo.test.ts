@@ -8,6 +8,7 @@ import {
   aceptar,
   bloquear,
   type Caso,
+  direccionVerificada,
   type Equipo,
   enDias,
   enNegocio,
@@ -142,6 +143,104 @@ describe("RF-TAL-09: la entrevista en la lista de la persona", () => {
     const f = await fila(c);
     assert.strictEqual(f.entrevista_situacion, "propuesta");
     assert.deepEqual(f.entrevista_en?.toISOString().slice(0, 10), enDias(2));
+  });
+});
+
+const anotarRuc = (c: Caso, situacion: string) =>
+  enNegocio(db, c.g, () =>
+    db.query(
+      `select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e
+         where e.tenant_id = nucleo.tenant_actual()), $1, false, 'prueba', clock_timestamp())`,
+      [situacion],
+    ),
+  );
+
+const miEntrevista = (c: Caso) =>
+  enPersona(db, c.cuenta, async () => {
+    const r = await db.query<{ e: { procesoDetenido: boolean } }>(
+      "select empleo.mi_entrevista($1) as e",
+      [c.id],
+    );
+    return r.rows[0]?.e as { procesoDetenido: boolean };
+  });
+
+describe("RF-TAL-09 y RF-TAL-04: con el proceso detenido, no se pide responder", () => {
+  it("RF-TAL-09 y RF-TAL-11: con el RUC no habido, de baja o que no existe no dice que responda, y al volver sí", async () => {
+    // Un negocio aparte: su RUC detenido no alcanza a los demás casos.
+    const c = await postulacionCon(db, await equipo(db));
+    await propuesta(c);
+    for (const situacion of ["no_habido", "de_baja", "no_existe"]) {
+      await anotarRuc(c, situacion);
+      const f = await fila(c);
+      assert.strictEqual(f.entrevista_situacion, "propuesta", "control: sigue propuesta");
+      assert.isNull(f.lo_primero, `pide responder con el RUC ${situacion}`);
+    }
+    await anotarRuc(c, "activo_y_habido");
+    assert.strictEqual((await fila(c)).lo_primero, "responder_entrevista");
+  });
+
+  it("RF-TAL-09 y RF-TAL-11: detenido y con un mensaje del negocio, lo primero es leerlo", async () => {
+    const c = await postulacionCon(db, await equipo(db));
+    await escribeElNegocio(c);
+    await propuesta(c);
+    await anotarRuc(c, "no_habido");
+    assert.strictEqual((await fila(c)).lo_primero, "leer_mensaje");
+  });
+  it("RF-TAL-09 y RF-TAL-04: esperando la revisión del equipo tampoco dice que responda", async () => {
+    const c = await postulacionCon(db, await equipo(db));
+    await propuesta(c);
+    // La otra rama de empleo.el_proceso_sigue: un caso que espera al equipo.
+    await db.query(
+      `insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada)
+         values (nucleo.uuid_nuevo(), $1, $2, 'aviso_retirado')`,
+      [c.g.negocio, c.aviso],
+    );
+    assert.isNull((await fila(c)).lo_primero);
+    assert.isTrue((await miEntrevista(c)).procesoDetenido);
+  });
+
+  it("RF-TAL-09 y RF-TAL-11: detenido, su postulación lo dice; aceptada, no cambia", async () => {
+    const c = await postulacionCon(db, await equipo(db));
+    const id = await propuesta(c);
+    assert.isFalse((await miEntrevista(c)).procesoDetenido);
+    await anotarRuc(c, "no_habido");
+    assert.isTrue((await miEntrevista(c)).procesoDetenido);
+    await anotarRuc(c, "activo_y_habido");
+    await enPersona(db, c.cuenta, () => aceptar(db, id));
+    await anotarRuc(c, "no_habido");
+    assert.isFalse((await miEntrevista(c)).procesoDetenido, "ya no hay nada que aceptar");
+  });
+});
+
+describe("RF-TAL-09 y RF-TAL-14: una primera en el local que ya no la permite", () => {
+  const enElLocal = async () => {
+    const t2 = await equipo(db);
+    const c = await postulacionCon(db, t2);
+    await direccionVerificada(db, c.g, t2);
+    await enNegocio(db, c.g, () => proponer(db, c.id, enDias(1), "10:00", op(), "en_local"));
+    assert.strictEqual((await fila(c)).lo_primero, "responder_entrevista", "control");
+    return { c, t2 };
+  };
+  const cambiarDireccion = (c: Caso) =>
+    db.query(
+      "update nucleo.establecimiento set direccion = 'Otra 123' where tenant_id = $1 and id = $2",
+      [c.g.negocio, c.g.local],
+    );
+
+  it("RF-TAL-09 y RF-TAL-14: con la dirección cambiada no dice que responda, y un mensaje sí se marca", async () => {
+    const { c } = await enElLocal();
+    await cambiarDireccion(c);
+    const f = await fila(c);
+    assert.strictEqual(f.entrevista_situacion, "propuesta", "control: sigue propuesta");
+    assert.isNull(f.lo_primero);
+    await escribeElNegocio(c);
+    assert.strictEqual((await fila(c)).lo_primero, "leer_mensaje");
+  });
+
+  it("RF-TAL-09 y RF-TAL-14: con la marca revocada no dice que responda", async () => {
+    const { c, t2 } = await enElLocal();
+    await direccionVerificada(db, c.g, t2, c.g.local, false);
+    assert.isNull((await fila(c)).lo_primero);
   });
 });
 

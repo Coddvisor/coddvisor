@@ -90,7 +90,7 @@ describe("principio 7: invitar con el mismo op_id", () => {
   it("RF-TAL-18: dos invitar a la vez con el mismo op_id: el enlace de cada respuesta abre la invitación", async () => {
     const duena = await negocio(t);
     await conPlan(t, duena);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(t, duena.n);
     const p = await entrar(t);
     const correo = await correoDe(p);
     const opId = crypto.randomUUID();
@@ -134,7 +134,7 @@ describe("RF-TAL-18: suspender en una emergencia mientras corre anonimizar_venci
          vence_en = now() - interval '760 days' where id = $1`,
       [viejo],
     );
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(t, duena.n);
     const inv = await invitar(duena, await correoDe(x), "vendedor", duena.localId);
     expect(inv.status).toBe(201);
     const { enlace } = (await inv.json()) as { enlace: string };
@@ -203,7 +203,7 @@ describe("RF-TAL-16 y RF-TAL-20: olvidarse mientras el trabajo vacía su invitac
   it("RF-TAL-16: olvidarme y anonimizar_vencidos sobre la misma invitación vencida terminan los dos, sin 40P01, y el trabajo no espera", async () => {
     const duena = await negocio(t);
     await conPlan(t, duena);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(t, duena.n);
     const p = await entrar(t);
     const r = await invitar(duena, await correoDe(p), "vendedor", duena.localId);
     expect(r.status).toBe(201);

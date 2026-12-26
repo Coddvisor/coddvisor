@@ -18,6 +18,48 @@ import {
 import type { Foto } from "./foto.ts";
 
 /**
+ * La espera de la app de códigos (RF-NEG-15) vive solo en la base pública
+ * (decisión 1 de «Estrenar el segundo paso»): en la del ERP todavía nadie
+ * entra. El paso 12 la lleva allá, y con eso se quita de aquí.
+ */
+const NACIO_CON_LA_ESPERA =
+  "nació en la base pública con la espera de la app de códigos (RF-NEG-15; decisión 1 de «Estrenar el segundo paso»); en la base del ERP todavía nadie entra";
+const MIRA_LA_ESPERA =
+  "mira la app de códigos que espera (RF-NEG-15), que vive solo en la base pública; la del ERP sigue con la versión de antes hasta el paso 12";
+const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
+  "control.prueba_de_quien_es": NACIO_CON_LA_ESPERA,
+  "identidad.anotar_prueba": NACIO_CON_LA_ESPERA,
+  "identidad.app_de": NACIO_CON_LA_ESPERA,
+  "identidad.comprobar_mi_app": NACIO_CON_LA_ESPERA,
+  "identidad.cuidar_la_app": NACIO_CON_LA_ESPERA,
+  "identidad.cuidar_la_prueba": NACIO_CON_LA_ESPERA,
+  "identidad.dio_con_una_app_que_sirve": NACIO_CON_LA_ESPERA,
+  "identidad.empezar_la_espera": NACIO_CON_LA_ESPERA,
+  "identidad.exigir_app_que_vale": NACIO_CON_LA_ESPERA,
+  "identidad.invito_con_una_app_que_sirve": NACIO_CON_LA_ESPERA,
+  "identidad.mi_app": NACIO_CON_LA_ESPERA,
+  "identidad.no_fui_yo": NACIO_CON_LA_ESPERA,
+  "identidad.poner_app_pendiente": NACIO_CON_LA_ESPERA,
+  "identidad.preparar_mi_app": NACIO_CON_LA_ESPERA,
+  "identidad.puede_dar_accesos": NACIO_CON_LA_ESPERA,
+  "identidad.quitar_la_app": NACIO_CON_LA_ESPERA,
+  "identidad.sellar_la_app": NACIO_CON_LA_ESPERA,
+  "control.pedido_de_acceso":
+    "decidir y responder un pedido leen ahí quién lo pidió y quién lo aceptó, para mirar su app (RF-NEG-15); solo cambian los permisos de lectura, y solo en la base pública",
+  "control.segundo_paso": MIRA_LA_ESPERA,
+  "identidad.aceptar_invitacion": MIRA_LA_ESPERA,
+  "identidad.anotar_mi_segundo_paso": MIRA_LA_ESPERA,
+  "identidad.codigo_equivocado": MIRA_LA_ESPERA,
+  "identidad.dar_mi_segundo_paso": MIRA_LA_ESPERA,
+  "identidad.decidir_pedido": MIRA_LA_ESPERA,
+  "identidad.exigir_permiso": MIRA_LA_ESPERA,
+  "identidad.mi_codigo_equivocado": MIRA_LA_ESPERA,
+  "identidad.pedir_acceso": MIRA_LA_ESPERA,
+  "identidad.responder_pedido": MIRA_LA_ESPERA,
+  "identidad.ver_invitacion": MIRA_LA_ESPERA,
+};
+
+/**
  * La lista cerrada de la deriva: lo de las dos bases que puede decir distinto
  * en sus fotos, con su porqué. Una entrada más se suma aquí, con su porqué, en
  * la misma solicitud. Es a propósito el inventario de lo que el paso 12 tendrá
@@ -83,6 +125,7 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
   // La de 20270119085800_la_sesion_de_la_app.sql (R16 de Talento, RF-TAL-28).
   "identidad.olvidar_cuenta":
     "en la base pública cierra siempre las sesiones de la app; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). En la del ERP no nace ninguna sesión de la app, y sigue con la versión anterior",
+  ...LA_APP_QUE_ESPERA,
 };
 
 /**

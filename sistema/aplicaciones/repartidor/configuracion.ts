@@ -386,13 +386,15 @@ export const ENCABEZADOS_DE_SUPABASE: { readonly comienzos: readonly string[]; r
  * tiene la entrada de cuentas (identidad.json); la segunda, el de «demasiados
  * pedidos» (talento.json); la tercera, el de «revise los datos» (identidad.json),
  * el mismo que da el servidor a un cuerpo de más de su tope. Una prueba exige
- * que las tres estén en el catálogo (herramientas/repartidor-de-talento.test.ts,
- * en la raíz).
+ * que todas estén en el catálogo (herramientas/repartidor-de-talento.test.ts,
+ * en la raíz). La cuarta es la del servidor a un cambio pedido desde otra web:
+ * el Worker la da antes de contar en el freno de entrar.
  */
 export const ERRORES_DE_TALENTO = {
   sinServidor: "identidad.errores.sin_repartidor",
   demasiados: "talento.errores.demasiados_pedidos",
   largo: "identidad.errores.datos_invalidos",
+  otroOrigen: "identidad.errores.otro_origen",
 } as const;
 
 /**

@@ -222,9 +222,9 @@
       "de_quien": "De la persona que anotó su app de códigos: el equipo de Coddvisor y quien da acceso en un negocio.",
       "para": "Pedirle el código del segundo paso. Va cifrado con la llave del servidor, que no está en la base.",
       "plazo": {
-        "regla": "Mientras la cuenta exista."
+        "regla": "Mientras la app esté en uso. En la base pública, al quitarla se vacía en el momento (RF-NEG-15); la que nunca dio su primer código se conserva hasta que se prepare otra, y la descartará la solicitud 7 de «Estrenar el segundo paso» (T62); en la del ERP, todavía no: mientras la cuenta exista."
       },
-      "al_olvidar": "Hoy no se vacía: identidad.olvidar_cuenta no lo toca. Sin la llave del servidor no sirve; por confirmar si se vacía al olvidar."
+      "al_olvidar": "Hoy no se vacía: identidad.olvidar_cuenta no lo toca. Sin la llave del servidor no sirve. Lo vaciará la solicitud 7 de «Estrenar el segundo paso» (T61)."
     },
     {
       "columna": "control.sesion.agente",
@@ -604,10 +604,10 @@
     },
     {
       "lugar": "La puerta de Cloudflare (el Worker coddvisor-talento)",
-      "que": "Todo lo que viaja entre el navegador y el servidor. La cabecera de un aviso se guarda en el borde, por su código; el registro del Worker anota solo cuando algo falla, o cuando el freno de entrar de Talento corta un pedido.",
+      "que": "Todo lo que viaja entre el navegador y el servidor. Para los frenos, la IP de la persona (con IPv6, su red /64) se cuenta durante un minuto. La cabecera de un aviso se guarda en el borde, por su código; el registro del Worker anota solo cuando algo falla, o cuando el freno de entrar de Talento corta un pedido.",
       "para": "Publicar la web de Talento y pasar /api a la función de Supabase.",
       "plazo": {
-        "regla": "La caché del borde, 60 segundos. El registro del Worker, cuando algo falla o cuando el freno de entrar de Talento corta un pedido: por confirmar cuánto lo guarda Cloudflare y si suma la dirección del pedido."
+        "regla": "La cuenta de los frenos por IP, un minuto. La caché del borde, 60 segundos. El registro del Worker, cuando algo falla o cuando el freno de entrar de Talento corta un pedido: por confirmar cuánto lo guarda Cloudflare y si suma la dirección del pedido."
       },
       "pais": "Estados Unidos, con su red en muchos países",
       "empresa": "Cloudflare",

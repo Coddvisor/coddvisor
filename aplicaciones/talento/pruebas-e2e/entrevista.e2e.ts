@@ -402,6 +402,35 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     suEntrevista.getByRole("button", { name: texto("talento.entrevista.aceptar") }),
   ).toBeVisible();
 
+  // 3c. Con el proceso detenido (RF-TAL-09 y RF-TAL-23) la ficha no ofrece «Aceptar»: lo dice y deja
+  // cancelar. Que la base lo marque lo prueba mis-postulaciones-a-tiempo.test.ts; aquí se cambia solo la
+  // respuesta, para no detener el RUC de un negocio que sigue en la prueba.
+  const suDetalle = /\/api\/talento\/mis-postulaciones\/[0-9a-f-]{36}$/;
+  await ella.route(suDetalle, async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const cuerpo = await respuesta.json();
+    await ruta.fulfill({
+      response: respuesta,
+      json: { ...cuerpo, entrevista: { ...cuerpo.entrevista, procesoDetenido: true } },
+    });
+  });
+  await ella.reload();
+  await expect(suEntrevista.getByText(texto("talento.entrevista.proceso_detenido"))).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(
+    suEntrevista.getByRole("button", { name: texto("talento.entrevista.aceptar") }),
+  ).toHaveCount(0);
+  await expect(
+    suEntrevista.getByRole("button", { name: texto("talento.entrevista.cancelar") }),
+  ).toBeVisible();
+  await revisar(ella, "entrevista-proceso-detenido");
+  await ella.unroute(suDetalle);
+  await ella.reload();
+  await expect(
+    suEntrevista.getByRole("button", { name: texto("talento.entrevista.aceptar") }),
+  ).toBeVisible({ timeout: 15_000 });
+
   // 4. Acepta: ahora ve la dirección exacta, y que el negocio todavía no vio su celular.
   //    Mientras la página vuelve a leer su postulación, los botones de la
   //    entrevista siguen esperando: no se acepta dos veces.
