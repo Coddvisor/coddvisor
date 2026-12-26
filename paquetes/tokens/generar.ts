@@ -18,6 +18,8 @@
 // - generado/tema.movil.css, y uno más por producto (tema.movil.talento.css):
 //   el tema del teléfono, que lee Uniwind. Sale de variables.css y de
 //   tema.web.css, con cada valor ya resuelto (tema-movil.ts).
+// - generado/radios.movil.ts: las esquinas de cada escala, en píxeles. La hoja
+//   del teléfono lleva las de fábrica; la app pone las otras sin cerrarse.
 //
 // Lo generado no se edita: se cambia fuente/ y se corre «pnpm --filter
 // @coddvisor/tokens generar». Una prueba exige que lo guardado sea lo que sale
@@ -313,6 +315,56 @@ function nombresTs(tokens: Record<string, TokenNormalized>, contextos: Contextos
   ].join("\n");
 }
 
+/** Una medida en píxeles. El rem vale 16, como en el navegador y en Uniwind. */
+const PIXELES_POR_REM = 16;
+function enPixeles(token: TokenNormalized): number {
+  const valor = token.$type === "dimension" ? token.$value : undefined;
+  if (valor?.unit === "px") return valor.value;
+  if (valor?.unit === "rem") return valor.value * PIXELES_POR_REM;
+  throw new Error(`${token.id}: una esquina del teléfono va en px o en rem`);
+}
+
+/** Las esquinas de cada escala para el teléfono. `porEscala` trae los tokens resueltos de cada una. */
+function radiosMovilTs(porEscala: ReadonlyMap<string, Record<string, TokenNormalized>>): string {
+  const idsDe = (tokens: Record<string, TokenNormalized>) =>
+    Object.keys(tokens)
+      .filter((id) => id.startsWith("radius."))
+      .sort();
+  const [deFabrica] = [...porEscala.values()];
+  if (!deFabrica) throw new Error("fuente/resolver.json: no hay ninguna escala de radios");
+  const ids = idsDe(deFabrica);
+  const escalas = [...porEscala].map(([escala, tokens]) => {
+    // Cada escala cambia las mismas esquinas: si una trae otra, el teléfono la perdería al cambiar.
+    if (idsDe(tokens).join() !== ids.join()) {
+      throw new Error(`La escala ${escala} no trae las mismas esquinas que la de fábrica`);
+    }
+    const lineas = ids.map((id) => {
+      const token = tokens[id];
+      if (!token) throw new Error(id);
+      return `    ${JSON.stringify(nombreDeVariable(id))}: ${enPixeles(token)},`;
+    });
+    return `  ${JSON.stringify(escala)}: {\n${lineas.join("\n")}\n  },`;
+  });
+  return [
+    `// ${CABECERA("fuente/")}`,
+    "",
+    'import type { EscalaDeRadio } from "./nombres.ts";',
+    "",
+    "/** Las variables de las esquinas: las que cambian cuando el negocio elige otra escala. */",
+    `export const variablesDeRadio = [\n${ids.map((id) => `  ${JSON.stringify(nombreDeVariable(id))},`).join("\n")}\n] as const;`,
+    "",
+    "export type VariableDeRadio = (typeof variablesDeRadio)[number];",
+    "",
+    "/** Las esquinas de una escala, en píxeles y como número: React Native no acepta «12px». */",
+    "export type RadiosMovil = Readonly<Record<VariableDeRadio, number>>;",
+    "",
+    "/** Las esquinas del teléfono, escala por escala. La hoja del teléfono (tema.movil.css) lleva las de",
+    " * fábrica; cuando el negocio elige otra, la app pone estas con Uniwind, sin cerrarse. */",
+    `export const radiosMovil: Readonly<Record<EscalaDeRadio, RadiosMovil>> = {\n${escalas.join("\n")}\n};`,
+    "",
+  ].join("\n");
+}
+
 /** Los papeles que usa un correo (paquetes/correo). Uno nuevo se suma aquí. */
 const PAPELES_DEL_CORREO = [
   "border",
@@ -469,6 +521,22 @@ export async function generar(): Promise<Map<string, string>> {
     if (archivo.filename === "variables.css") contenido = variablesSinComentarios(contenido);
     archivos.set(archivo.filename, contenido.endsWith("\n") ? contenido : `${contenido}\n`);
   }
+  // Las esquinas del teléfono: los tokens resueltos con cada escala, en el modo y el producto de fábrica.
+  archivos.set(
+    "radios.movil.ts",
+    radiosMovilTs(
+      new Map(
+        contextos.radios.map((radio) => [
+          radio,
+          resolver.apply({
+            tema: contextos.temaDeFabrica,
+            radio,
+            producto: contextos.productoDeFabrica,
+          }),
+        ]),
+      ),
+    ),
+  );
   // El tema del teléfono sale de lo que ya se armó para la web, uno por producto.
   const variables = archivos.get("variables.css");
   const temaDeLaWeb = archivos.get("tema.web.css");

@@ -25,8 +25,8 @@ prueba.
   Hecho cuando: la prueba «S/ 100.00 en tres se ve 33.34 + 33.33 + 33.33» pasa, y la de mil repartos al azar con semilla (0, 2 y 4 decimales, los tres modos, negativos y signos mezclados) comprueba que las filas suman el total redondeado y ninguna se aleja más de una unidad. (hecha por DR, 2026-12-26)
 - [x] T5 `generar.ts` escribe `generado/tema.movil.css` en el formato de Uniwind, uno por producto, con los modos `light` y `dark`, los valores ya resueltos y cada letra con un solo nombre. Cumple: EX-17, EX-18.
   Hecho cuando: la prueba «cada variable del teléfono existe en claro y en oscuro y vale lo mismo que la de la web» pasa en cada escala de esquinas y en cada producto, y la de lo generado igual a su fuente también. (hecha por DR, 2026-12-26)
-- [ ] T6 `generar.ts` escribe `generado/radios.movil.ts`, cada escala de esquinas en píxeles, con su tipo, para que el teléfono cambie las esquinas sin cerrarse. Necesita: T5. Cumple: EX-17.
-  Hecho cuando: la prueba «cada escala del teléfono tiene los mismos radios que la web» pasa.
+- [x] T6 `generar.ts` escribe `generado/radios.movil.ts`, cada escala de esquinas en píxeles, con su tipo, para que el teléfono cambie las esquinas sin cerrarse. Necesita: T5. Cumple: EX-17.
+  Hecho cuando: la prueba «cada escala del teléfono tiene los mismos radios que la web» pasa. (hecha por DR, 2026-12-26)
 - [ ] T7 Las letras: Geist y Geist Mono en TTF de 400 y 500, y Space Grotesk y Space Mono en TTF, en `marca/fuentes/` con su licencia OFL; en `fuente/`, cada letra dice sus archivos por peso, y `@coddvisor/tokens` dice qué archivos lleva cada producto. Necesita: T5. Cumple: EX-17.
   Hecho cuando: la prueba «cada letra de cada producto tiene su archivo por peso» pasa, y frena un caso de control con un peso sin archivo.
 - [ ] T8 La prueba que congela las clases que arma hoy cada receta en cada variante, antes de separar nada. Cumple: EX-17.
