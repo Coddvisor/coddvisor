@@ -9,41 +9,41 @@ invitaciones del equipo.
 
 ## Solicitud 1: la base
 
-- [ ] T1 Los siete plazos y `identidad.puede_dar_accesos(cuenta)`. Cumple: RF-NEG-15,
+- [x] T1 Los siete plazos y `identidad.puede_dar_accesos(cuenta)`. Cumple: RF-NEG-15,
   RNF-CFG-01. Hecho cuando: dice sí para una dueña y quien administra el equipo, y no para un
-  vendedor o quien busca trabajo.
-- [ ] T2 La forma de la app, con sellos sin quién. Cumple: RF-NEG-15. Hecho cuando: pasan los
-  estados imposibles de `app-de-codigos.test.ts`.
-- [ ] T3 Las apps de antes. Necesita: T1, T2. Cumple: RF-NEG-15. Hecho cuando: las activas
+  vendedor o quien busca trabajo. (hecha por FA, 2026-12-24)
+- [x] T2 La forma de la app, con sellos sin quién. Cumple: RF-NEG-15. Hecho cuando: pasan los
+  estados imposibles de `app-de-codigos.test.ts`. (hecha por FA, 2026-12-24)
+- [x] T3 Las apps de antes. Necesita: T1, T2. Cumple: RF-NEG-15. Hecho cuando: las activas
   siguen valiendo si su cuenta ya da accesos, y las que no dieron su primer código quedan
-  quitadas y sin clave.
-- [ ] T4 La prueba de quién es y `anotar_prueba`. Necesita: T1. Cumple: RF-NEG-15. Hecho cuando:
-  cierra la sesión de antes, conserva el negocio activo y rechaza otra cuenta u otro sistema.
-- [ ] T5 `app_de` y `exigir_app_que_vale`, con su candado. Necesita: T3. Cumple: RF-NEG-15.
-  Hecho cuando: cada situación sale de una sola función.
-- [ ] T6 Preparar con la prueba y dar el primer código. Necesita: T4, T5. Cumple: RF-NEG-15.
-  Hecho cuando: pasan 11 minutos, ya usada, otra sesión y la espera de 48 horas.
-- [ ] T7 `mi_app`: lo que lee la pantalla, si hubo otra, y la fecha cuando la cuenta empieza a
+  quitadas y sin clave. (hecha por FA, 2026-12-24)
+- [x] T4 La prueba de quién es y `anotar_prueba`. Necesita: T1. Cumple: RF-NEG-15. Hecho cuando:
+  cierra la sesión de antes, conserva el negocio activo y rechaza otra cuenta u otro sistema. (hecha por FA, 2026-12-24)
+- [x] T5 `app_de` y `exigir_app_que_vale`, con su candado. Necesita: T3. Cumple: RF-NEG-15.
+  Hecho cuando: cada situación sale de una sola función. (hecha por FA, 2026-12-24)
+- [x] T6 Preparar con la prueba y dar el primer código. Necesita: T4, T5. Cumple: RF-NEG-15.
+  Hecho cuando: pasan 11 minutos, ya usada, otra sesión y la espera de 48 horas. (hecha por FA, 2026-12-24)
+- [x] T7 `mi_app`: lo que lee la pantalla, si hubo otra, y la fecha cuando la cuenta empieza a
   dar accesos. Necesita: T6. Cumple: RF-NEG-15. Hecho cuando: pasa «tenía app desde antes de
-  tener negocio».
-- [ ] T8 Quitar una app, cerrar las sesiones y `no_fui_yo`. Necesita: T6. Cumple: RF-NEG-15.
-  Hecho cuando: funciona con el código bloqueado, y sobre una app que ya vale responde CV364.
-- [ ] T9 `comprobar_mi_app`, y los códigos equivocados cierran la sesión que los mandó.
-  Necesita: T6. Cumple: RF-NEG-15. Hecho cuando: comprobar gasta el código y no da accesos.
-- [ ] T10 Las puertas del negocio miran la app. Necesita: T5. Cumple: RF-NEG-15, RF-NEG-05,
+  tener negocio». (hecha por FA, 2026-12-24)
+- [x] T8 Quitar una app, cerrar las sesiones y `no_fui_yo`. Necesita: T6. Cumple: RF-NEG-15.
+  Hecho cuando: funciona con el código bloqueado, y sobre una app que ya vale responde CV364. (hecha por FA, 2026-12-24)
+- [x] T9 `comprobar_mi_app`, y los códigos equivocados cierran la sesión que los mandó.
+  Necesita: T6. Cumple: RF-NEG-15. Hecho cuando: comprobar gasta el código y no da accesos. (hecha por FA, 2026-12-24)
+- [x] T10 Las puertas del negocio miran la app. Necesita: T5. Cumple: RF-NEG-15, RF-NEG-05,
   RF-TAL-18. Hecho cuando: con la app en espera no se invita, cambia un rol ni reactiva, y sí se
-  suspende.
-- [ ] T11 Los pedidos de acceso. Necesita: T6. Cumple: RF-NEG-15, RF-NEG-12. Hecho cuando: sin
-  el primer código no se acepta, y CV111 ya no anota una app.
-- [ ] T12 `PUERTAS_QUE_DAN_ACCESO` en el verificador. Necesita: T10, T11. Cumple: RF-NEG-15,
-  RF-NEG-05. Hecho cuando: una puerta inventada que suma a alguien hace fallar la revisión.
-- [ ] T13 El servidor traduce CV360 a CV369, con sus textos. Necesita: T10. Cumple: RF-NEG-15,
-  EX-04. Hecho cuando: invitar en espera responde con una frase, no con un 500.
-- [ ] T14 Carreras: dos apps, «No fui yo» al terminar la espera, y dar mientras se quita.
-  Necesita: T8, T10. Cumple: RF-NEG-15. Hecho cuando: cien vueltas dejan una sola situación.
-- [ ] T15 El inventario, `DERIVA_PERMITIDA`, `identidad.md` y la revisión adversaria. Necesita:
+  suspende. (hecha por FA, 2026-12-24)
+- [x] T11 Los pedidos de acceso. Necesita: T6. Cumple: RF-NEG-15, RF-NEG-12. Hecho cuando: sin
+  el primer código no se acepta, y CV111 ya no anota una app. (hecha por FA, 2026-12-24)
+- [x] T12 `PUERTAS_QUE_DAN_ACCESO` en el verificador. Necesita: T10, T11. Cumple: RF-NEG-15,
+  RF-NEG-05. Hecho cuando: una puerta inventada que suma a alguien hace fallar la revisión. (hecha por FA, 2026-12-24)
+- [x] T13 El servidor traduce CV360 a CV369, con sus textos. Necesita: T10. Cumple: RF-NEG-15,
+  EX-04. Hecho cuando: invitar en espera responde con una frase, no con un 500. (hecha por FA, 2026-12-24)
+- [x] T14 Carreras: dos apps, «No fui yo» al terminar la espera, y dar mientras se quita.
+  Necesita: T8, T10. Cumple: RF-NEG-15. Hecho cuando: cien vueltas dejan una sola situación. (hecha por FA, 2026-12-24)
+- [x] T15 El inventario, `DERIVA_PERMITIDA`, `identidad.md` y la revisión adversaria. Necesita:
   T7, T9, T12, T13, T14. Cumple: RF-NEG-15, RNF-PRI-06. Hecho cuando: cada hallazgo tiene su
-  prueba.
+  prueba. (hecha por FA, 2026-12-24)
 
 ## Solicitud 2: estrenar
 
