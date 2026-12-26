@@ -698,6 +698,7 @@
   "talento.entrevista.local": "Local",
   "talento.entrevista.direccion": "Dirección",
   "talento.entrevista.direccion_por_revisar": "La dirección de este local cambió y Coddvisor todavía no la ha revisado. No vaya hasta que el negocio le proponga otra entrevista; puede cancelar esta.",
+  "talento.entrevista.proceso_detenido": "Por ahora no puede aceptar esta entrevista. Si no va a ir, puede cancelarla.",
   "talento.entrevista.direccion_al_aceptar": "Verá la dirección exacta del local cuando acepte la entrevista. La hora es la del local.",
   "talento.entrevista.hora_del_local": "La hora es la del local. Si no puede ir, cancele la entrevista para avisarle al negocio.",
   "talento.entrevista.le_llaman": "El negocio le llamará a su celular a esa hora. Puede ser una llamada o una videollamada.",

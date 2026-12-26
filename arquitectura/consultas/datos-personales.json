@@ -640,10 +640,10 @@
     },
     {
       "lugar": "La puerta de Cloudflare (el Worker coddvisor-talento)",
-      "que": "Todo lo que viaja entre el navegador y el servidor. La cabecera de un aviso se guarda en el borde, por su código; el registro del Worker anota solo cuando algo falla, o cuando el freno de entrar de Talento corta un pedido.",
+      "que": "Todo lo que viaja entre el navegador y el servidor. Para los frenos, la IP de la persona (con IPv6, su red /64) se cuenta durante un minuto. La cabecera de un aviso se guarda en el borde, por su código; el registro del Worker anota solo cuando algo falla, o cuando el freno de entrar de Talento corta un pedido.",
       "para": "Publicar la web de Talento y pasar /api a la función de Supabase.",
       "plazo": {
-        "regla": "La caché del borde, 60 segundos. El registro del Worker, cuando algo falla o cuando el freno de entrar de Talento corta un pedido: por confirmar cuánto lo guarda Cloudflare y si suma la dirección del pedido."
+        "regla": "La cuenta de los frenos por IP, un minuto. La caché del borde, 60 segundos. El registro del Worker, cuando algo falla o cuando el freno de entrar de Talento corta un pedido: por confirmar cuánto lo guarda Cloudflare y si suma la dirección del pedido."
       },
       "pais": "Estados Unidos, con su red en muchos países",
       "empresa": "Cloudflare",
