@@ -310,7 +310,7 @@ const rutaAceptar = createRoute({
     403: problema("Sin sesión"),
     404: problema("La entrevista no es de la persona"),
     409: problema(
-      "La entrevista cambió, la postulación ya no está en Me interesa, o el op_id se usó con otra entrevista",
+      "La entrevista cambió, el proceso está detenido, la postulación ya no está en Me interesa, o el op_id se usó con otra entrevista",
     ),
     422: problema(
       "La entrevista ya pasó, o es una primera en el local cuya dirección cambió o ya no está verificada",

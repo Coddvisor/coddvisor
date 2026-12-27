@@ -77,6 +77,11 @@ export const MiEntrevista = z
      */
     direccionPorRevisar: z.boolean(),
     /**
+     * Una propuesta cuya hora ya pasó, según el reloj de la base: ya no se
+     * acepta. Solo puede ser verdadero en una propuesta.
+     */
+    yaPaso: z.boolean(),
+    /**
      * Una propuesta cuyo proceso está detenido (RF-TAL-09, RF-TAL-23): no se
      * acepta, y no dice por qué. Solo puede ser verdadero en una propuesta.
      */

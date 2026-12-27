@@ -59,8 +59,13 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     typeof error.detail === "string" && error.detail !== "" ? error.detail.split(",") : undefined;
   const con = (f: Fallo): Fallo => (detalle ? { ...f, detalle } : f);
   switch (error.code) {
-    case "CV042":
     case "CV043":
+      // Aceptar su entrevista con el proceso detenido: se dice sin el motivo. A la
+      // ajena y a la que no existe la base no les pone este detalle.
+      if (detalle?.[0] === "proceso_detenido")
+        return { status: 409, clave: "talento.entrevista.proceso_detenido" };
+      return { status: 404, clave: "talento.errores.no_encontrado" };
+    case "CV042":
       return { status: 404, clave: "talento.errores.no_encontrado" };
     case "CV044":
       return { status: 403, clave: "talento.errores.sin_permiso" };

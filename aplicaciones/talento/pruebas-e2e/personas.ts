@@ -201,6 +201,29 @@ export const PERSONAS = {
     correo: "persona-retirada-de-una-postulacion@example.com",
     nombre: "Persona Retirada",
   },
+  // RF-TAL-09 y 14: la invitación que ya no se puede aceptar (una-postulacion-entrevista.e2e.ts).
+  duenaInvitacion: { correo: "duena-de-invitacion@example.com", nombre: "Dueña de Prueba" },
+  equipoInvitacion: { correo: "equipo-de-invitacion@example.com", nombre: "Equipo de Prueba" },
+  enviadaInvitacion: {
+    correo: "persona-enviada-de-invitacion@example.com",
+    nombre: "Persona Enviada",
+  },
+  interesaInvitacion: {
+    correo: "persona-interesa-de-invitacion@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaInvitacion: {
+    correo: "persona-proxima-de-invitacion@example.com",
+    nombre: "Persona Proxima",
+  },
+  noSigueInvitacion: {
+    correo: "persona-no-sigue-de-invitacion@example.com",
+    nombre: "Persona No Sigue",
+  },
+  retiradaInvitacion: {
+    correo: "persona-retirada-de-invitacion@example.com",
+    nombre: "Persona Retirada",
+  },
   // RF-TAL-03 y 04: el editor con la respuesta perdida, lo escrito al volver, el local del aviso y
   // las tareas por línea (editor-de-avisos.e2e.ts).
   duenaReintentos: { correo: "duena-que-reintenta@example.com", nombre: "Dueña de Prueba" },
