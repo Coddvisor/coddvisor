@@ -18,6 +18,48 @@ import {
 import type { Foto } from "./foto.ts";
 
 /**
+ * La espera de la app de códigos (RF-NEG-15) vive solo en la base pública
+ * (decisión 1 de «Estrenar el segundo paso»): en la del ERP todavía nadie
+ * entra. El paso 12 la lleva allá, y con eso se quita de aquí.
+ */
+const NACIO_CON_LA_ESPERA =
+  "nació en la base pública con la espera de la app de códigos (RF-NEG-15; decisión 1 de «Estrenar el segundo paso»); en la base del ERP todavía nadie entra";
+const MIRA_LA_ESPERA =
+  "mira la app de códigos que espera (RF-NEG-15), que vive solo en la base pública; la del ERP sigue con la versión de antes hasta el paso 12";
+const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
+  "control.prueba_de_quien_es": NACIO_CON_LA_ESPERA,
+  "identidad.anotar_prueba": NACIO_CON_LA_ESPERA,
+  "identidad.app_de": NACIO_CON_LA_ESPERA,
+  "identidad.comprobar_mi_app": NACIO_CON_LA_ESPERA,
+  "identidad.cuidar_la_app": NACIO_CON_LA_ESPERA,
+  "identidad.cuidar_la_prueba": NACIO_CON_LA_ESPERA,
+  "identidad.dio_con_una_app_que_sirve": NACIO_CON_LA_ESPERA,
+  "identidad.empezar_la_espera": NACIO_CON_LA_ESPERA,
+  "identidad.exigir_app_que_vale": NACIO_CON_LA_ESPERA,
+  "identidad.invito_con_una_app_que_sirve": NACIO_CON_LA_ESPERA,
+  "identidad.mi_app": NACIO_CON_LA_ESPERA,
+  "identidad.no_fui_yo": NACIO_CON_LA_ESPERA,
+  "identidad.poner_app_pendiente": NACIO_CON_LA_ESPERA,
+  "identidad.preparar_mi_app": NACIO_CON_LA_ESPERA,
+  "identidad.puede_dar_accesos": NACIO_CON_LA_ESPERA,
+  "identidad.quitar_la_app": NACIO_CON_LA_ESPERA,
+  "identidad.sellar_la_app": NACIO_CON_LA_ESPERA,
+  "control.pedido_de_acceso":
+    "decidir y responder un pedido leen ahí quién lo pidió y quién lo aceptó, para mirar su app (RF-NEG-15); solo cambian los permisos de lectura, y solo en la base pública",
+  "control.segundo_paso": MIRA_LA_ESPERA,
+  "identidad.aceptar_invitacion": MIRA_LA_ESPERA,
+  "identidad.anotar_mi_segundo_paso": MIRA_LA_ESPERA,
+  "identidad.codigo_equivocado": MIRA_LA_ESPERA,
+  "identidad.dar_mi_segundo_paso": MIRA_LA_ESPERA,
+  "identidad.decidir_pedido": MIRA_LA_ESPERA,
+  "identidad.exigir_permiso": MIRA_LA_ESPERA,
+  "identidad.mi_codigo_equivocado": MIRA_LA_ESPERA,
+  "identidad.pedir_acceso": MIRA_LA_ESPERA,
+  "identidad.responder_pedido": MIRA_LA_ESPERA,
+  "identidad.ver_invitacion": MIRA_LA_ESPERA,
+};
+
+/**
  * La lista cerrada de la deriva: lo de las dos bases que puede decir distinto
  * en sus fotos, con su porqué. Una entrada más se suma aquí, con su porqué, en
  * la misma solicitud. Es a propósito el inventario de lo que el paso 12 tendrá
@@ -44,6 +86,35 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la usa corregir el identificador, que solo existe en la base pública",
   "identidad.cambiar_identificador_tributario":
     "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
+  // Entrar con el correo y un código (R47 de Talento): solo existe en Talento.
+  "identidad.sumar_google":
+    "le suma su Google a una cuenta que nació con un código, y así solo nace en Talento; en la base del ERP ninguna cuenta nace entrando",
+  "control.codigo_de_entrada":
+    "una tabla nueva de las cuentas nace en la base pública (regla 6 de 02); el ERP tendrá sus propios códigos, con los de su contraseña",
+  "identidad.codigo_solo_avanza":
+    "la función del disparador de control.codigo_de_entrada, que solo existe en la base pública",
+  "identidad.huella_del_correo":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.trabar_codigos_de":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.pedir_codigo":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.segundos_hasta":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.anotar_envio_del_codigo":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.comprobar_codigo":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.resolver_codigo":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.anotar_sesion_del_codigo":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.olvidar_codigos_de":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.limpiar_codigos":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.correo_en_limpio":
+    "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
   // Las tres de 20270119082500_entrada_sin_codigo.sql (R50 de Talento, RF-TAL-06).
   "control.entrada_sin_codigo":
     "qué partes del panel de Talento se abren sin el código de la app: una regla de Talento, y por ahora; en la base del ERP el código se pide siempre",
@@ -54,6 +125,27 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
   // La de 20270119085800_la_sesion_de_la_app.sql (R16 de Talento, RF-TAL-28).
   "identidad.olvidar_cuenta":
     "en la base pública cierra siempre las sesiones de la app; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). En la del ERP no nace ninguna sesión de la app, y sigue con la versión anterior",
+  ...LA_APP_QUE_ESPERA,
+  // Las de 20270122100000_las_tablas_del_equipo.sql (R44 T2, RF-TAL-52): el
+  // equipo de Coddvisor se invita desde el panel de Talento, y en la base del
+  // ERP nadie invita a nadie. Una tabla nueva de las cuentas nace en la pública
+  // (regla 6 de 02), con las funciones de sus disparadores.
+  "control.invitacion_al_equipo":
+    "una tabla nueva de las cuentas nace en la base pública; al equipo se invita desde el panel de Talento",
+  "control.invitacion_al_equipo_sigue_su_ciclo":
+    "la función del disparador de control.invitacion_al_equipo, que solo existe en la base pública",
+  "control.nombre_del_equipo":
+    "una tabla nueva de las cuentas nace en la base pública; el nombre se muestra en el panel de Talento",
+  "control.nombre_del_equipo_solo_se_cierra":
+    "la función del disparador de control.nombre_del_equipo, que solo existe en la base pública",
+  "control.cambio_del_equipo":
+    "una tabla nueva de las cuentas nace en la base pública; es el historial del panel de Talento",
+  "control.cambio_solo_vacia_la_persona":
+    "la función del disparador de control.cambio_del_equipo, que solo existe en la base pública",
+  "control.envio_de_correo":
+    "una tabla nueva de las cuentas nace en la base pública; hoy solo manda la invitación al equipo de Talento",
+  "control.envio_de_correo_sale_una_vez":
+    "la función del disparador de control.envio_de_correo, que solo existe en la base pública",
 };
 
 /**

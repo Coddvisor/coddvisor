@@ -610,7 +610,12 @@ sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
 la situación y había que abrir cada postulación para ver una invitación.) Una
 invitación que ofrece varias horas dice su día y que elija una hora, sin nombrar
 ninguna, y se marca mientras le quede una libre. (Cambio del 23-dic-2026, R48:
-antes, toda propuesta tenía una sola hora.)
+antes, toda propuesta tenía una sola hora.) Una propuesta que no se puede
+aceptar, porque el proceso está detenido (RF-TAL-23) o porque es la primera en
+un local que ya no la permite (RF-TAL-14), no se marca como por responder, y en
+su postulación no se ofrece aceptarla; se sigue viendo y se puede cancelar.
+(Cambio del 25-dic-2026, arreglo, a aprobar por un administrador: antes, la
+lista pedía responderla y la base no dejaba aceptarla.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -638,6 +643,9 @@ antes, toda propuesta tenía una sola hora.)
   la marca.
 - Dado una entrevista propuesta y un mensaje del negocio sin responder,
   entonces la fila dice la entrevista.
+- Dado una propuesta con el proceso detenido, por el RUC o porque el aviso
+  espera al equipo, o una primera en el local cuya dirección dejó de estar
+  verificada, entonces la fila no pide responderla.
 - Dado una conversación cuyo último mensaje es del negocio, entonces la fila
   lo marca; cuando la persona responde, deja de marcarlo. Si la conversación
   está silenciada, no lo marca.
@@ -777,7 +785,11 @@ su entrevista vigente con él queda cancelada por ella. Tampoco puede postular
 a los avisos de ese negocio, y el negocio deja de ver y de leer todas las
 postulaciones de ella a sus avisos, como si se hubiera retirado; lo que ella
 ve no cambia. (Cambio del 20-dic-2026, R28, aprobado por FA el 22-dic-2026:
-antes, bloquear solo cortaba escribir y proponer.) Los mensajes no tienen
+antes, bloquear solo cortaba escribir y proponer.) Ninguna puerta del negocio
+responde distinto por un bloqueo que por un retiro de la persona, tampoco
+cuando el equipo retira el aviso. (Arreglo del 23-dic-2026: antes, escribir y
+proponer decían que la persona no recibía nada del negocio, y el retiro del
+equipo separaba a quien bloqueó de quien se retiró.) Los mensajes no tienen
 un tope a la vista, pero un freno contra el abuso corta a cada lado en los
 mensajes del día por postulación, en el día del local. (Cambio del
 9-dic-2026, R10: la base ya lo hacía desde el 7-dic-2026, decisión 4 de R4,
@@ -804,6 +816,9 @@ cada lado en una postulación (180).
   ese negocio, entonces se rechaza, lee que lo bloqueó y su cupo no cambia.
 - Dado una persona que bloqueó a un negocio y tenía otra postulación a otro
   aviso suyo, entonces el negocio no la ve en su lista ni puede leer su copia.
+- Dado un aviso con una persona que se retiró y otra que bloqueó al negocio,
+  entonces cada puerta del negocio responde lo mismo de las dos, con un pedido
+  nuevo y con uno repetido, antes y después de que el equipo retire el aviso.
 
 ## RF-TAL-14 Una entrevista vigente por postulación
 
@@ -1079,7 +1094,8 @@ equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
 Coddvisor. Desde el retiro, el negocio ya no lee, no responde ni escribe en
 las postulaciones que el aviso recibió hasta ese momento, ni lee su
 conversación, y lee que el equipo retiró el aviso; eso sigue aunque el aviso
-vuelva a publicarse. (Cambio del 20-dic-2026, R28, aprobado por FA el
+vuelva a publicarse. De quien ya se había retirado o lo bloqueó, sigue leyendo
+que esa postulación no está (RF-TAL-13). (Cambio del 20-dic-2026, R28, aprobado por FA el
 22-dic-2026: antes, retirar no cortaba lo que el negocio leía ni su
 conversación.) El equipo puede retirar un aviso con un reporte pendiente
 aunque el negocio ya lo haya cerrado, haya vencido o se esté corrigiendo, y
@@ -2527,8 +2543,10 @@ Ola: 5
 
 **La regla.** En Mis avisos, cada aviso dice, sin abrir nada, cuántas
 postulaciones esperan su primera respuesta y en cuántas conversaciones
-abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Son solo
-dos números por aviso: ningún nombre, ninguna copia y ningún dato de una
+abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Dice
+también cuántas personas postularon en total. (Cambio del 23-dic-2026, R43:
+antes eran solo los dos primeros.) Son solo
+tres números por aviso: ningún nombre, ninguna copia y ningún dato de una
 persona. Contar no es leer: no pasa por la puerta de RF-TAL-10, no anota
 vistas ni gasta lecturas del día, porque no entrega ninguna postulación. Cada
 integrante ve los números solo de los avisos de los locales donde revisa

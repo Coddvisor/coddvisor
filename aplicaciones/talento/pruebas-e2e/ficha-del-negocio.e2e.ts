@@ -345,13 +345,13 @@ test("RF-TAL-14, EX-04: al volver de una invitación que falló, la tarjeta de l
   page,
 }) => {
   await abrir(page, una({ entrevista: entrevista("realizada") }), {
-    proponer: (r) => problema(r, 409, "talento.errores.no_recibe_del_negocio"),
+    proponer: (r) => problema(r, 409, "talento.errores.entrevista_vigente"),
   });
   await invitar(page);
-  await expect(page.getByText(t("talento.errores.no_recibe_del_negocio")).first()).toBeVisible();
+  await expect(page.getByText(t("talento.errores.entrevista_vigente")).first()).toBeVisible();
   await boton(page, "talento.mis_postulaciones.volver_sin_cambios").click();
   await expect(boton(page, ENVIAR)).toHaveCount(0);
-  await expect(page.getByText(t("talento.errores.no_recibe_del_negocio"))).toHaveCount(0);
+  await expect(page.getByText(t("talento.errores.entrevista_vigente"))).toHaveCount(0);
 });
 
 for (const que of ["invitar", "cancelar"] as const)
@@ -403,7 +403,7 @@ test("RF-TAL-14, EX-04: una invitación que falla con la ficha ya cerrada se dic
   const s = await servir(page, [a], {
     proponer: async (r) => {
       await espera;
-      await problema(r, 409, "talento.errores.no_recibe_del_negocio");
+      await problema(r, 409, "talento.errores.entrevista_vigente");
     },
   });
   await page.goto(s.lista);
@@ -412,7 +412,7 @@ test("RF-TAL-14, EX-04: una invitación que falla con la ficha ya cerrada se dic
   await page.goBack();
   await expect(boton(page, ENVIAR)).toHaveCount(0);
   soltar();
-  await expect(page.getByText(t("talento.errores.no_recibe_del_negocio"))).toBeVisible();
+  await expect(page.getByText(t("talento.errores.entrevista_vigente"))).toBeVisible();
 });
 
 test("RF-TAL-14: invitó bien y el seguimiento falla: no queda ocupada y el foco no se pierde", async ({

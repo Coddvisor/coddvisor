@@ -99,7 +99,7 @@ Anote qué probó y qué pasó. La guía [organizar su búsqueda en una semana](
 
 Cuando una persona lleva tiempo esperando, es más fácil que acepte cualquier respuesta. Si le piden un depósito, un pago por un «curso» de ingreso, un código que le llegó al celular o la foto de su documento de identidad, no los dé. Deje de responder. Antes de seguir con una oferta que le deja dudas, [revise la oferta](/herramientas/revise-una-oferta/).
 
-Coddvisor Talento es un servicio privado y nunca le pedirá dinero para postular.
+Coddvisor Talento es un servicio privado que todavía no está abierto al público, y nunca le pedirá dinero para postular.
 
 ## Errores comunes
 

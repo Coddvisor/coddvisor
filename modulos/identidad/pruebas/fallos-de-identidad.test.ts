@@ -12,6 +12,7 @@
 // que antes (la cuenta, sin negocio). Abrir uno ya no: los cinco suben a
 // alFallar, que responde el mismo 503 y deja la línea en el registro
 // (base-lenta.test.ts, por HTTP).
+import { existe } from "@coddvisor/textos";
 import { describe, expect, it } from "vitest";
 import { entrarAlUnicoEsperaOtroPedido } from "../servidor/rutas.ts";
 import { falloDeIdentidad } from "../servidor/rutas-de-integrantes.ts";
@@ -68,5 +69,40 @@ describe("RNF-DIS-03: entrar al único negocio responde lo mismo que antes (P5)"
   it("RNF-DIS-03: entrar al único negocio con un error del servidor: no se traga, sube a alFallar", () => {
     expect(entrarAlUnicoEsperaOtroPedido(new Error("otra cosa"))).toBe(false);
     expect(entrarAlUnicoEsperaOtroPedido({ code: "23505" })).toBe(false);
+  });
+});
+
+describe("RF-NEG-15: lo que frena la app de códigos se dice con una frase, no con un 500", () => {
+  it.each([
+    ["CV360", 403, "falta_app"],
+    ["CV361", 403, "app_en_espera"],
+    ["CV362", 403, "app_en_revision"],
+    ["CV363", 403, "falta_probar_quien_es"],
+    ["CV364", 409, "app_ya_vale"],
+    ["CV365", 409, "app_cambio"],
+    ["CV366", 403, "app_sin_confirmar"],
+    ["CV367", 403, "es_su_propia_app"],
+    ["CV368", 409, "invitacion_en_pausa"],
+    ["CV369", 409, "caso_ya_resuelto"],
+  ] as const)("RF-NEG-15 y EX-04: %s responde %i con su frase", (code, status, clave) => {
+    const fallo = falloDeIdentidad({ code });
+    expect(fallo).toEqual({ status, clave: `identidad.errores.${clave}` });
+    expect(existe(fallo?.clave ?? ""), clave).toBe(true);
+  });
+
+  it("RF-NEG-15: una app que espera (CV361) dice desde cuándo, con el instante de la base", () => {
+    expect(falloDeIdentidad({ code: "CV361", detail: "2027-01-21T15:00:00Z" })).toEqual({
+      status: 403,
+      clave: "identidad.errores.app_en_espera",
+      detalle: ["2027-01-21T15:00:00Z"],
+    });
+  });
+
+  it("RF-NEG-15: sin fecha todavía, o con algo que no es un instante, no manda el detalle de la base", () => {
+    for (const detail of ["", undefined, "Key (cuenta_id)=(1) already exists."])
+      expect(falloDeIdentidad({ code: "CV361", detail })).toEqual({
+        status: 403,
+        clave: "identidad.errores.app_en_espera",
+      });
   });
 });

@@ -131,6 +131,16 @@ const SIN_ENTRADA = new Set([
 /** Lo que Better Auth agrega al final de la consulta del regreso al cancelar. */
 const LO_QUE_AGREGA_CANCELAR = /[?&]error=access_denied(?:&error_description=[^&#]*)?(?=#|$)/;
 
+/**
+ * Cómo nace la sesión, por la ruta que la crea: la vuelta de Google es la única
+ * que dice google. Lo que no se reconoce queda sin decir, y una sesión así no
+ * abre el panel del equipo (RF-TAL-55; plan de R47, decisión 5).
+ */
+function comoSeEntro(ctx: unknown): "google" | null {
+  const pedido = ctx as { path?: string; params?: { id?: string } } | null;
+  return pedido?.path === "/callback/:id" && pedido.params?.id === "google" ? "google" : null;
+}
+
 /** Lo que responde identidad.entrada_al_sistema. */
 type Entrada = "entra" | "sin_acceso" | "sin_negocio";
 
@@ -259,6 +269,8 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
         negocioActivo: { type: "string", required: false, input: false },
         // Lo pone el adaptador con el sistema de la aplicación; nadie lo cambia.
         sistemaCodigo: { type: "string", required: false, input: false },
+        // Lo pone el gancho de la sesión, según por dónde se entró (comoSeEntro).
+        entroCon: { type: "string", required: false, input: false },
       },
     },
     account: {
@@ -353,11 +365,12 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
         create: {
           // Sin el acceso, la sesión no nace y la entrada vuelve con su código.
           // La base lo exige otra vez al insertarla (CV142).
-          before: async (sesion) => {
-            if (!a.pideAcceso) return { data: sesion };
+          before: async (sesion, ctx) => {
+            const data = { ...sesion, entroCon: comoSeEntro(ctx) };
+            if (!a.pideAcceso) return { data };
             const entrada = await entradaAlSistema(String(sesion.userId));
             if (entrada !== "entra") throw new APIError("FORBIDDEN", { code: entrada });
-            return { data: sesion };
+            return { data };
           },
         },
       },

@@ -1,7 +1,7 @@
 // Los enlaces: uno suelto o dentro de una frase, subrayado (EX-18), y uno con la forma de un botón. Los
 // textos de las historias son de muestra: las pantallas usan el catálogo.
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BotonEnlace, Enlace } from "./Boton.tsx";
+import { BotonEnlace, Enlace, EnlaceEnFrase } from "./Boton.tsx";
 import { Parrafo } from "./Texto.tsx";
 
 const meta: Meta<typeof Enlace> = {
@@ -16,7 +16,7 @@ export const Suelto: Historia = {};
 export const EnUnaFrase: Historia = {
   render: () => (
     <Parrafo>
-      Para un reclamo formal, use el <Enlace href="#">libro de reclamaciones</Enlace>.
+      Para un reclamo formal, use el <EnlaceEnFrase href="#">libro de reclamaciones</EnlaceEnFrase>.
     </Parrafo>
   ),
 };

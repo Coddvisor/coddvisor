@@ -98,3 +98,16 @@ test("RF-TAL-01, EX-04: si Google falla desde «Para negocios», se vuelve a ese
   await page.goto("/para-negocios?error=access_denied");
   await expect(page.getByRole("alert")).toBeVisible();
 });
+
+test("RF-TAL-01: si el borde corta por demasiados intentos, Entrar y «Para negocios» lo dicen", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/sign-in/social", (r) =>
+    r.fulfill({ status: 429, contentType: "text/html", body: "<h1>429</h1>" }),
+  );
+  for (const { ruta } of LADOS) {
+    await page.goto(ruta);
+    await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+    await expect(page.getByRole("alert")).toHaveText(texto("talento.errores.demasiados_pedidos"));
+  }
+});

@@ -54,7 +54,7 @@ describe("RF-TAL-18: a quien está de baja se lo vuelve a invitar", () => {
     const duena = await negocio(e);
     await conPlan(e, duena);
     const v = await invitada(e, duena, "vendedor", duena.localId);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     expect((await cambiarSituacion(duena, v.membresiaId, "dar-de-baja")).status).toBe(200);
     const r = await cambiarSituacion(duena, v.membresiaId, "reactivar");
     expect(r.status).toBe(409);
@@ -64,7 +64,7 @@ describe("RF-TAL-18: a quien está de baja se lo vuelve a invitar", () => {
   it("RF-TAL-18: repetir aceptar después de la baja responde 410 y el negocio sigue cerrado", async () => {
     const duena = await negocio(e);
     await conPlan(e, duena);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     const p = await entrar(e);
     const r = await invitar(duena, await correoDe(p.cuenta), "vendedor", duena.localId);
     const { enlace } = (await r.json()) as { enlace: string };
@@ -88,7 +88,7 @@ describe("principio 7: invitar con el mismo op_id responde lo mismo", () => {
   it("RF-TAL-18: repetir invitar con el mismo op_id da el mismo enlace, también después de aceptada", async () => {
     const duena = await negocio(e);
     await conPlan(e, duena);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     const p = await entrar(e);
     const correo = await correoDe(p.cuenta);
     const opId = crypto.randomUUID();

@@ -53,6 +53,12 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
+  CON_POSTULACIONES,
+  localDelAviso,
+  notaDelAviso,
+  SITUACIONES,
+} from "../avisos-del-negocio.ts";
+import {
   abiertos,
   borradores,
   type CampoDeOpcion,
@@ -75,7 +81,7 @@ import { claveSegunCantidad } from "../plural.ts";
 import { crearBuscadorDePuestos } from "../puestos/buscar.ts";
 import { type Puesto, type PuestosDePais, tareasDelPuesto } from "../puestos/datos.ts";
 import { alEscribirElPuesto, elegirPuesto, elQueSeLlama } from "../puestos/elegir.ts";
-import { CON_POSTULACIONES, localDelAviso, notaDelAviso, SITUACIONES } from "./avisos.tsx";
+import { vueltaAMisAvisos } from "../vuelta-a-mis-avisos.ts";
 
 const opcionVacia = (unidad: string): OpcionEnPantalla => ({
   clave: crypto.randomUUID(),
@@ -763,7 +769,7 @@ export function Editor({
     return m ? <AvisoFijo tono={m.llega ? "correcto" : "aviso"}>{m.dicho}</AvisoFijo> : null;
   }
 
-  const volver = { texto: texto("talento.editor.volver"), href: "/avisos" };
+  const volver = { texto: texto("talento.editor.volver"), href: vueltaAMisAvisos() };
   const distritoDe = (localId: string) =>
     todoElNegocio.locales.find((l) => l.id === localId)?.distrito ?? "";
 

@@ -106,7 +106,7 @@ const rutaUso = createRoute({
   },
 });
 
-const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave) as never;
+const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave, f.detalle) as never;
 type Resultado<T> = { ok: T } | { fallo: Fallo };
 /** Corre fn en una transacción; lo conocido de identidad pasa a su respuesta. */
 async function enTransaccion<T>(

@@ -11,13 +11,9 @@ import {
 import { monto, partesDelMonto } from "./formato.ts";
 
 /**
- * El sueldo de una opción en sus dos partes, para mostrarlas aparte, como la cifra grande de una tarjeta
- * y su unidad al lado: «S/ 1,300.00» y «al mes». Null si falta el sueldo o la unidad.
+ * El sueldo de una opción para la pieza Cifra, que escribe grande solo los enteros: su número, en partes, y
+ * su unidad. Null si falta el sueldo o la unidad.
  */
-export const partesDelSueldo = (o: DeOpcion): { monto: string; unidad: string } | null =>
-  sueldoEnPartes(o, monto);
-
-/** El mismo sueldo para la pieza Cifra, que escribe grande solo los enteros: su número, en partes, y su unidad. */
 export function cifraDelSueldo(o: DeOpcion) {
   const partes = sueldoEnPartes(o, partesDelMonto);
   return partes && { numero: partes.monto, unidad: partes.unidad };

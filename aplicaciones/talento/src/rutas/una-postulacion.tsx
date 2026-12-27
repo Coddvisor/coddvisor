@@ -272,6 +272,8 @@ function Detalle() {
           />
           {e.direccionPorRevisar ? (
             <Parrafo tono="suave">{texto("talento.entrevista.direccion_por_revisar")}</Parrafo>
+          ) : vigente?.procesoDetenido ? (
+            <Parrafo tono="suave">{texto("talento.entrevista.proceso_detenido")}</Parrafo>
           ) : vigente ? (
             <Parrafo tono="suave">
               {texto(
@@ -283,11 +285,13 @@ function Detalle() {
               )}
             </Parrafo>
           ) : null}
-          {vigente?.situacion === "propuesta" && horas ? (
+          {vigente?.situacion === "propuesta" && !vigente.procesoDetenido && horas ? (
             <HorasDelCelular clave="talento.entrevista.celular_al_aceptar" horas={horas} />
           ) : null}
           {errorDe("aceptar") ? <AvisoDeError>{errorDe("aceptar")}</AvisoDeError> : null}
-          {vigente?.situacion === "propuesta" && !vigente.direccionPorRevisar ? (
+          {vigente?.situacion === "propuesta" &&
+          !vigente.direccionPorRevisar &&
+          !vigente.procesoDetenido ? (
             <Boton
               intent="principal"
               ancho="completo"

@@ -1,0 +1,5 @@
+{
+  "comentario": "Las medidas de la tabla que no son de diseño sino de la regla (EX-29), las mismas en la web y en el teléfono. «filasPorPagina»: cuántas filas lleva una página, el mismo dato en todas las tablas («51 a 100 de 1,480 ventas»). «primeraColumnaALoMas»: la parte del ancho de la tabla que puede ocupar su primera columna, la que queda fija; lo que no cabe baja a un segundo renglón. Las lee logica/tabla.ts.",
+  "filasPorPagina": 50,
+  "primeraColumnaALoMas": 0.4
+}

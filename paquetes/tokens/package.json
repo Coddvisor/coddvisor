@@ -1,11 +1,13 @@
 {
   "name": "@coddvisor/tokens",
   "private": true,
-  "description": "Los tokens de diseño de Coddvisor en una sola fuente: colores, medidas, letras y movimiento en formato DTCG 2025.10. De aquí salen el tema de la web y la lista de nombres.",
+  "description": "Los tokens de diseño de Coddvisor en una sola fuente: colores, medidas, letras y movimiento en formato DTCG 2025.10. De aquí salen el tema de la web, el del teléfono y la lista de nombres.",
   "type": "module",
   "exports": {
     ".": "./publico.ts",
-    "./tema.web.css": "./generado/tema.web.css"
+    "./tema.web.css": "./generado/tema.web.css",
+    "./tema.movil.css": "./generado/tema.movil.css",
+    "./tema.movil.*.css": "./generado/tema.movil.*.css"
   },
   "scripts": {
     "generar": "node escribir.ts",

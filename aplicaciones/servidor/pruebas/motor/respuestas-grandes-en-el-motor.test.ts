@@ -8,14 +8,16 @@
 // respuesta hasta que la copia moría a los 150 s. Desde entonces, en el motor
 // postgres.js lee por las conexiones de Deno (src/edge/enchufes-de-deno.ts).
 //
-// La lista de avisos de un negocio con 200 borradores (unos 480 KB, lo más
-// que devuelve la ruta; con 80, unos 190 KB, ya fallaba casi siempre). En
-// Node, la misma lista, con los mismos datos y la misma conexión
+// La lista de avisos de un negocio con 200 borradores, página por página y con
+// la página más grande que da la ruta (50 avisos). Cuando la ruta devolvía 200
+// avisos de una vez, con 80 (unos 190 KB) ya fallaba casi siempre: por eso las
+// tareas llevan signos de 3 bytes y cada página tiene que pasar de esos 190 KB.
+// En Node, la misma lista, con los mismos datos y la misma conexión
 // (conexionPostgres), llega entera.
 //
-// Estable, no por suerte: en la red de Docker, 480 KB llegan más rápido de lo
-// que el motor los lee, así que alguna lectura llena los 64 KB. Cada prueba
-// del motor levanta su propia copia.
+// En la red de Docker, una respuesta así llega más rápido de lo que el motor la
+// lee, así que alguna lectura llena los 64 KB. Cada prueba del motor levanta su
+// propia copia.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { consultaFalsaDelRuc, sembrarPeru } from "@coddvisor/pais-pe";
 import { Network, type StartedNetwork } from "testcontainers";
@@ -36,6 +38,10 @@ import { entornoDelMotor, levantarMotor, type Motor } from "./motor.ts";
 
 const BORRADORES = 200;
 const LARGO_DE_LAS_TAREAS = 2000;
+/** La página más grande de Mis avisos (RF-TAL-40). */
+const POR_PAGINA = 50;
+/** Lo que tiene que pasar cada página para que la prueba pruebe algo. */
+const BYTES_POR_PAGINA = 190 * 1024;
 
 let red: StartedNetwork;
 let b: BaseDeSupabase;
@@ -105,8 +111,10 @@ beforeAll(async () => {
     dueno: async <T>(sql: string, params: unknown[] = []) =>
       (await b.dueno.unsafe(sql, params as never[])) as unknown as T[],
   };
-  enLetras = await negocioConBorradores(e, "atender las mesas y cobrar ");
-  enCifras = await negocioConBorradores(e, "0123456789 ");
+  // Con signos de 3 bytes, una página de 50 pesa como la lista larga de antes.
+  // Sin espacios: el contrato recorta el del final y la comparación fallaría.
+  enLetras = await negocioConBorradores(e, "cobrar€€€€€€€€€€€€€€€€€€€€");
+  enCifras = await negocioConBorradores(e, "0123456789€€€€€€€€€€€€€€€€€€€€");
   otra = await entrar(e);
   await preparar.detener();
 }, 300_000);
@@ -119,20 +127,40 @@ afterAll(async () => {
   await red?.stop();
 });
 
-/** Pide la lista tantas veces y dice qué salió mal en cada una. */
+interface Pagina {
+  readonly avisos: { id: string; tareas: string }[];
+  readonly siguiente: string | null;
+}
+
+/** Pide la lista entera tantas veces y dice qué salió mal en cada una. */
 async function pedirLaLista(n: Navegador, { esperado }: Lista, veces: number): Promise<string[]> {
   const fallas: string[] = [];
   for (let vez = 1; vez <= veces; vez++) {
     try {
-      const r = await n.pedir("/api/talento/avisos", { signal: AbortSignal.timeout(10_000) });
-      if (r.status !== 200) {
-        fallas.push(`vez ${vez}: ${r.status}`);
-        continue;
-      }
-      const { avisos } = (await r.json()) as { avisos: { id: string; tareas: string }[] };
-      const distintos = avisos.filter((a) => esperado.get(a.id) !== a.tareas).length;
-      if (avisos.length !== BORRADORES || distintos > 0)
-        fallas.push(`vez ${vez}: ${avisos.length} avisos, ${distintos} con otras tareas`);
+      const llegados = new Map<string, string>();
+      let cursor: string | null = null;
+      let pagina = 0;
+      do {
+        pagina++;
+        const desde: string = cursor === null ? "" : `&cursor=${encodeURIComponent(cursor)}`;
+        const r = await n.pedir(`/api/talento/avisos?limite=${POR_PAGINA}${desde}`, {
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (r.status !== 200) {
+          fallas.push(`vez ${vez}, página ${pagina}: ${r.status}`);
+          break;
+        }
+        const texto = await r.text();
+        const bytes = Buffer.byteLength(texto);
+        if (bytes <= BYTES_POR_PAGINA)
+          fallas.push(`vez ${vez}, página ${pagina}: solo ${bytes} bytes`);
+        const { avisos, siguiente } = JSON.parse(texto) as Pagina;
+        for (const a of avisos) llegados.set(a.id, a.tareas);
+        cursor = siguiente;
+      } while (cursor !== null && pagina < BORRADORES / POR_PAGINA);
+      const distintos = [...llegados].filter(([id, tareas]) => esperado.get(id) !== tareas).length;
+      if (llegados.size !== BORRADORES || cursor !== null || distintos > 0)
+        fallas.push(`vez ${vez}: ${llegados.size} avisos, ${distintos} con otras tareas`);
     } catch (e) {
       fallas.push(`vez ${vez}: sin respuesta en 10 s (${(e as Error).name})`);
     }

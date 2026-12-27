@@ -41,6 +41,8 @@ node_modules/
 .next/
 out/
 dist/
+# La web del sistema con su pantalla de ensayo: nunca se publica (aplicaciones/web).
+dist-ensayo/
 .astro/
 build/
 .vercel/

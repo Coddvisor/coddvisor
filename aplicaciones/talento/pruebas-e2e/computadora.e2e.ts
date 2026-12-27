@@ -50,7 +50,10 @@ async function enLaLista(page: Page) {
 }
 
 const filas = (page: Page) =>
-  page.getByRole("list", { name: texto("talento.postulantes.titulo") }).getByRole("listitem");
+  page
+    .getByRole("table", { name: texto("talento.postulantes.titulo") })
+    .getByRole("row")
+    .filter({ has: page.locator("a") });
 // Los enlaces a las fichas, por su dirección: valen con la lista armada de cualquier forma.
 const enlaces = (page: Page) => page.locator(`a[href^="/avisos/${e.aviso}/postulaciones/"]`);
 const alLado = (page: Page) =>
@@ -237,7 +240,7 @@ test("RF-TAL-10, EX-18: la fila elegida se marca con un filete, no solo con colo
   await enlace.click();
   await expect(enlace).toHaveAttribute("aria-current", "true");
   const sombra = () =>
-    enlace.evaluate((a) => getComputedStyle(a.closest("li") as HTMLElement).boxShadow);
+    enlace.evaluate((a) => getComputedStyle(a.closest("tr") as HTMLElement).boxShadow);
   await expect.poll(sombra).not.toBe("none");
 });
 

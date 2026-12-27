@@ -14,6 +14,7 @@ import {
   Catalogos,
   type DatosDelAviso,
   FichaPublica,
+  GrupoDeAvisos,
   ListaPublica,
   MisAvisos,
   PedidoDeCerrar,
@@ -59,16 +60,7 @@ import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
 import type { ParteDeLosTerminos } from "../contratos/terminos.ts";
 import { AnotarVisita } from "../contratos/visita.ts";
 import { cabeceraDeAviso, cabeceraDeLoQueNoEsta } from "./cabecera.ts";
-import {
-  AVISOS_POR_VEZ,
-  ConId,
-  crearContextos,
-  cuerpo,
-  fecha,
-  json,
-  problema,
-  SIN_SESION,
-} from "./comun.ts";
+import { ConId, crearContextos, cuerpo, fecha, json, problema, SIN_SESION } from "./comun.ts";
 import type { FrenoPorIp } from "./freno.ts";
 import {
   conOtraClave,
@@ -246,8 +238,16 @@ const rutaVisitas = createRoute({
 const rutaMisAvisos = createRoute({
   method: "get",
   path: "/api/talento/avisos",
+  request: {
+    query: z.object({
+      grupo: GrupoDeAvisos.optional(),
+      cursor: z.string().max(200).optional(),
+      limite: z.coerce.number().int().min(1).max(LIMITE_MAXIMO).optional(),
+    }),
+  },
   responses: {
-    200: json(MisAvisos, "Los avisos del negocio activo"),
+    200: json(MisAvisos, "Los avisos del negocio activo, de a una página"),
+    400: problema("Filtro, cursor o límite inválido"),
     403: problema("Sin sesión"),
     404: problema("Sin negocio activo"),
   },
@@ -550,7 +550,26 @@ interface FilaDeEspera {
   aviso_id: string;
   esperan_respuesta: number;
   le_escribieron: number;
+  postularon: number;
 }
+
+/** Las cuentas y el filtro van en todas; lo del aviso, vacío si el filtro no tiene ninguno. */
+type FilaDeMisAvisos = {
+  filtro: GrupoDeAvisos;
+  abiertos: number;
+  por_vencer: number;
+  cerrados: number;
+  todos: number;
+} & (
+  | { id: null }
+  | (FilaDeAviso & {
+      zona_horaria: string;
+      vencido: boolean;
+      dias_para_vencer: number | null;
+      esta_por_vencer: boolean;
+      cursor_en: string;
+    })
+);
 
 /** Un monto de la base («1300.0000») con los decimales de su moneda («1300.00»). */
 export function conDecimales(monto: string | null, decimales: number): string | null {
@@ -563,8 +582,10 @@ export function conDecimales(monto: string | null, decimales: number): string | 
 
 // Solo los avisos de los locales donde la cuenta publica o revisa hoy: un
 // vendedor no ve ninguno, y un encargado, los de su local (RF-TAL-18).
-const SELECT_AVISO = `
-  select a.id, a.establecimiento_id, a.oficio_codigo, a.puesto, a.tareas, a.requiere_experiencia,
+const LOCALES_DE_LA_CUENTA = `
+      select identidad.locales_con_permiso('talento.publicar_avisos')
+      union select identidad.locales_con_permiso('talento.revisar_postulantes')`;
+const COLUMNAS_DEL_AVISO = `a.id, a.establecimiento_id, a.oficio_codigo, a.puesto, a.tareas, a.requiere_experiencia,
          a.situacion, a.version, a.motivo_del_equipo, a.publicado_en, a.vence_en,
          ${direccionDe("a.id")} as direccion,
          (select json_agg(json_build_object(
@@ -572,11 +593,64 @@ const SELECT_AVISO = `
              'decimales', o.moneda_decimales, 'unidad', o.unidad_codigo,
              'horasPorSemana', o.horas_por_semana, 'diasPorSemana', o.dias_por_semana,
              'personas', o.personas) order by o.orden)
-          from empleo.aviso_opcion o where o.aviso_id = a.id and o.estado = 'activo') as opciones
+          from empleo.aviso_opcion o where o.aviso_id = a.id and o.estado = 'activo') as opciones`;
+const SELECT_AVISO = `
+  select ${COLUMNAS_DEL_AVISO}
   from empleo.aviso a where a.estado = 'activo'
-    and a.establecimiento_id in (
-      select identidad.locales_con_permiso('talento.publicar_avisos')
-      union select identidad.locales_con_permiso('talento.revisar_postulantes'))`;
+    and a.establecimiento_id in (${LOCALES_DE_LA_CUENTA})`;
+
+/**
+ * Una página de Mis avisos y las cuentas de sus filtros (RF-TAL-51 y 40), en una sola sentencia para que
+ * cuadren: $1 el filtro (o vacío), $2 y $3 el cursor, $4 cuántos. El grupo de cada aviso se decide aquí, una vez:
+ * - cerrado: se cerró, o estaba a la vista o pausado y su fecha pasó. Un borrador, uno en revisión o uno no
+ *   publicado pueden guardar la fecha vieja de cuando salieron: esa no los vence.
+ * - por_vencer: a la vista, con los días de la política o menos, por el calendario de su local.
+ * - abierto: lo demás, que todavía se puede terminar.
+ * Siempre trae al menos una fila, con las cuentas y el filtro; sin avisos, con el id vacío.
+ */
+const CONSULTA_DE_MIS_AVISOS = `
+  with locales as materialized (
+    select e.id, e.zona_horaria, empleo.dias_por_vencer(m.pais_codigo) as por_vencer
+      from nucleo.establecimiento e
+      join nucleo.empresa m on m.tenant_id = e.tenant_id and m.id = e.empresa_id
+     where e.id in (${LOCALES_DE_LA_CUENTA})),
+  con_su_plazo as (
+    select a.id, a.creado_en, a.situacion, l.zona_horaria, l.por_vencer,
+           a.situacion in ('publicado', 'pausado') and a.vence_en <= now() as vencido,
+           (a.vence_en at time zone l.zona_horaria)::date - (now() at time zone l.zona_horaria)::date as dias
+      from empleo.aviso a join locales l on l.id = a.establecimiento_id
+     where a.estado = 'activo'),
+  mios as materialized (
+    select p.id, p.creado_en, p.zona_horaria, p.vencido,
+           case when p.situacion = 'publicado' and not p.vencido then p.dias end as dias_para_vencer,
+           case when p.situacion = 'cerrado' or p.vencido then 'cerrado'
+                when p.situacion = 'publicado' and p.dias <= p.por_vencer then 'por_vencer'
+                else 'abierto' end as grupo
+      from con_su_plazo p),
+  cuentas as (
+    select count(*) filter (where grupo <> 'cerrado')::integer as abiertos,
+           count(*) filter (where grupo = 'por_vencer')::integer as por_vencer,
+           count(*) filter (where grupo = 'cerrado')::integer as cerrados,
+           count(*)::integer as todos
+      from mios),
+  elegido as (
+    select c.*, coalesce($1::text, case when c.abiertos > 0 then 'abiertos' else 'todos' end) as filtro
+      from cuentas c),
+  pagina as (
+    select m.* from mios m, elegido x
+     where case x.filtro when 'abiertos' then m.grupo <> 'cerrado' when 'por_vencer' then m.grupo = 'por_vencer'
+                         when 'cerrados' then m.grupo = 'cerrado' else true end
+       and ($2::timestamptz is null or (m.creado_en, m.id) < ($2::timestamptz, $3::uuid))
+     order by m.creado_en desc, m.id desc
+     limit $4)
+  select x.filtro, x.abiertos, x.por_vencer, x.cerrados, x.todos,
+         p.zona_horaria, p.vencido, p.dias_para_vencer, p.grupo = 'por_vencer' as esta_por_vencer,
+         to_char(p.creado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en,
+         ${COLUMNAS_DEL_AVISO}
+    from elegido x
+    left join pagina p on true
+    left join empleo.aviso a on a.id = p.id
+   order by p.creado_en desc, p.id desc`;
 
 function aAviso(f: FilaDeAviso): Aviso {
   return {
@@ -617,8 +691,15 @@ export function cursorDe(publicadoEn: string, id: string): string {
 export function leerCursor(cursor: string): { publicadoEn: string; id: string } | null {
   const [publicadoEn, id, ...resto] = Buffer.from(cursor, "base64url").toString("utf8").split("|");
   if (!publicadoEn || !id || resto.length > 0) return null;
-  if (Number.isNaN(Date.parse(publicadoEn))) return null;
-  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  // Solo como la escribe la base, y de un día que existe: lo demás lo rechazaría ella, como una falla nuestra.
+  if (!/^(?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(publicadoEn)) return null;
+  const instante = new Date(publicadoEn);
+  if (
+    Number.isNaN(instante.getTime()) ||
+    instante.toISOString().slice(0, 19) !== publicadoEn.slice(0, 19)
+  )
+    return null;
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) return null;
   return { publicadoEn, id };
 }
 
@@ -1037,20 +1118,36 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   });
 
   app.openapi(rutaMisAvisos, async (c) => {
+    const { grupo, cursor, limite = LIMITE_PUBLICO } = c.req.valid("query");
+    const desde = cursor === undefined ? null : leerCursor(cursor);
+    if (cursor !== undefined && desde === null)
+      return respuesta({ status: 400, clave: "talento.errores.datos_invalidos" }) as never;
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
-      const filas = await tx.consultar<FilaDeAviso>(
-        `${SELECT_AVISO} order by a.creado_en desc, a.id desc limit $1`,
-        [AVISOS_POR_VEZ],
-      );
-      // Solo los avisos de esta respuesta (RF-TAL-39).
+      const leidas = await tx.consultar<FilaDeMisAvisos>(CONSULTA_DE_MIS_AVISOS, [
+        grupo ?? null,
+        desde?.publicadoEn ?? null,
+        desde?.id ?? null,
+        limite + 1,
+      ]);
+      const [primera] = leidas;
+      if (!primera) throw new Error("Mis avisos no devolvió sus cuentas");
+      const llenas = leidas.filter((f) => f.id !== null);
+      const filas = llenas.slice(0, limite);
+      // Solo los avisos de esta página (RF-TAL-39).
       const esperas = await tx.consultar<FilaDeEspera>(
         "select * from empleo.lo_que_espera_al_negocio($1::uuid[])",
         [filas.map((f) => f.id)],
       );
-      return { filas, esperas: new Map(esperas.map((x) => [x.aviso_id, x])) };
+      return {
+        filas,
+        hayMas: llenas.length > limite,
+        primera,
+        esperas: new Map(esperas.map((x) => [x.aviso_id, x])),
+      };
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
-    const { filas, esperas } = r.ok;
+    const { filas, hayMas, primera, esperas } = r.ok;
+    const ultima = filas.at(-1);
     return c.json(
       {
         avisos: filas.map((f) => ({
@@ -1058,7 +1155,23 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           // Sin fila, la cuenta no revisa postulantes en ese local: null, no cero.
           esperanRespuesta: esperas.get(f.id)?.esperan_respuesta ?? null,
           leEscribieron: esperas.get(f.id)?.le_escribieron ?? null,
+          postularon: esperas.get(f.id)?.postularon ?? null,
+          vencido: f.vencido,
+          diasParaVencer: f.dias_para_vencer,
+          porVencer: f.esta_por_vencer,
+          zonaHoraria: f.zona_horaria,
         })),
+        grupo: primera.filtro,
+        cuentas:
+          desde === null
+            ? {
+                abiertos: primera.abiertos,
+                porVencer: primera.por_vencer,
+                cerrados: primera.cerrados,
+                todos: primera.todos,
+              }
+            : null,
+        siguiente: hayMas && ultima ? cursorDe(ultima.cursor_en, ultima.id) : null,
       },
       200,
     );

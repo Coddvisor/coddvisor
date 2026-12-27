@@ -511,12 +511,21 @@ vale el segundo paso, cuántos códigos equivocados aguanta y cuántos minutos s
 bloquea son datos de `identidad.regla` (para el equipo, los de su fila). Lo de
 arriba (aal2, CV224) es del sistema de `sistema/`.
 
+**Una app de códigos recién anotada espera antes de dar accesos** (RF-NEG-15,
+24-dic-2026, solo en la base pública). El código no alcanza: la app tiene que valer
+ya. Sin una que sirva, CV360; con una que espera, CV361. Cuántas horas espera es un
+dato de `identidad.regla`. Toda función que da acceso figura en la lista cerrada
+`PUERTAS_QUE_DAN_ACCESO` del verificador; una que lo dé sin estar en ella, o sin mirar
+la app, hace fallar la revisión. Cómo funciona: `../modulos/identidad.md`, «La app de
+códigos espera antes de dar accesos».
+
 **Lo que falta en el monorepo nuevo.** La fase 2, que en `sistema/` va antes de
-cualquier ruta que invite, no se cumplió al sumar estas rutas: anotar la primera app
-pide solo una sesión abierta, y no está construido cómo quitar una app que ya vale. Lo
-cerrará RF-NEG-15 si se aprueba y se construye
-(`../funciones/2026-12-23-estrenar-el-segundo-paso/`). Deja fuera, a propósito, los
-códigos de respaldo. (Nota del 23-dic-2026.)
+cualquier ruta que invite, no se cumplió al sumar estas rutas. La espera ya frena a quien
+anota su propio celular con una sesión ajena, pero preparar la primera app todavía pide
+solo una sesión abierta, ninguna pantalla ofrece aún «No fui yo» y no está construido
+cómo quitar una app que ya vale. Lo cierran las solicitudes 2 a 6 de
+`../funciones/2026-12-23-estrenar-el-segundo-paso/`. Deja fuera, a propósito, los
+códigos de respaldo. (Nota del 23-dic-2026, puesta al día el 24.)
 
 ## Las puertas de la comunidad
 
@@ -1215,7 +1224,8 @@ Los pone la base, no el programa, así que no se pueden falsear. `version`
 sube en cada cambio y permite avisar cuando dos personas editan lo mismo.
 Vale también para una tabla de custodia, para una común (con el candado de su
 `id`; cambio del 27-nov-2026, etapa 1 de la comunidad) y para una tabla de
-control que alguien edita.
+control que alguien edita. Unas pocas tablas de control dejan vacío quién, a
+propósito: cada una dice su excepción y su porqué en BD-16.
 
 **BD-10. Un libro solo se anexa.**
 No se edita, no se borra y no se vacía, ni siquiera por el dueño de la base.
@@ -1640,13 +1650,22 @@ diferencia: el de Talento, que el retiro quita, y el de cada área nueva del
 ERP, que se suma ahí en la misma solicitud que la migración que lo crea. Si una
 foto dice distinto que la otra, alguien escribió algo de las dos bases en la
 carpeta de una sola, y la otra base no lo va a recibir
-(`paquetes/base/pruebas/deriva.test.ts`). Una tabla nueva de las cuentas nace
+(`paquetes/base/pruebas/deriva.test.ts`). Desde el 24-dic-2026 la lista lleva
+también lo de entrar con un código (R47 de Talento): la tabla de los códigos, sus
+puertas y la que le suma su Google a una cuenta (`identidad.sumar_google`). Los
+permisos que esas puertas usan sobre las tablas de las cuentas, y el de los
+trabajos sobre el esquema `identidad`, van en una común aunque la base del ERP no
+tenga quién los use: las dos fotos dicen lo mismo de lo que comparten. Y lleva lo de
+la invitación al equipo (R44 de Talento): `control.invitacion_al_equipo`,
+`control.nombre_del_equipo`, `control.cambio_del_equipo` y `control.envio_de_correo`,
+con las funciones de sus disparadores. Una tabla nueva de las cuentas nace
 en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
 el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
 (Cambio del 20-dic-2026, D7. Cambio del 21-dic-2026: el catálogo de distritos
 y la regla del disparador, al traer a `main` la migración de distritos. Cambio
 del 22-dic-2026: lo de R29. Cambio del 23-dic-2026: lo de R16. Cambio del
-24-dic-2026: lo de R50, que estaba en la lista y aquí no se nombraba.)
+24-dic-2026: lo de R50, que estaba en la lista y aquí no se nombraba. Cambio del
+25-dic-2026: lo de R44.)
 
 Una migración nueva va después de todas las que `main` ya tiene selladas en
 cada base que la recibe: la fecha y hora de su nombre es posterior a la de la
@@ -1816,6 +1835,17 @@ fronteras (RF-TAL-10) no deja que una tabla de `control` apunte a una de
 en `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
 aprobación de un administrador.
 
+Con la espera de la app de códigos (RF-NEG-15, 24-dic-2026) entra a la lista de
+control `control.prueba_de_quien_es`: cada vez que una persona vuelve a probar quién es
+para anotar su app de códigos o pedir ayuda con ella, con solo identificadores y fechas.
+Es del plano de control porque es de la cuenta y no de ningún negocio, y porque apunta a
+`control.cuenta`, `control.sesion` y `control.segundo_paso`. La aplicación no lee nada de
+ella: solo las puertas. Lleva sellos sin quién, igual que desde ahora
+`control.segundo_paso` (excepción a BD-09): la persona ya está en `cuenta_id`, la única
+columna que habrá que vaciar pasados los años. Vaciarla llega con la solicitud 7 (T62). Vive solo en la base pública. Su porqué está en
+`../funciones/2026-12-23-estrenar-el-segundo-paso/plan.md`. Pendiente de la aprobación de
+un administrador.
+
 Con el pedido de acceso entre sistemas (T4 a T6, 11-dic-2026) entran a la lista de
 control `control.pedido_de_acceso` (cada pedido y su ciclo de vida),
 `control.anotacion_del_equipo` (un libro: quién pidió, decidió, respondió o
@@ -1830,6 +1860,21 @@ que se ofrecen por pedido, y un acceso por pedido que es de la misma persona,
 del sistema destino y del rol dado. Su porqué está en
 `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
 aprobación de un administrador.
+
+Con la invitación al equipo de Coddvisor (R44 de Talento, T1 y T2, 23-dic-2026)
+entran a la lista de control `control.invitacion_al_equipo` (a quién se invitó y
+con qué rol; el correo y el nombre viven solo mientras espera),
+`control.nombre_del_equipo` (cada nombre con que se mostró a una persona),
+`control.cambio_del_equipo` (el historial, un libro que solo lleva
+identificadores) y `control.envio_de_correo` (la bandeja de los correos por
+mandar, sin el correo ni el enlace). Son del plano de control porque no son de
+ningún negocio. La aplicación no lee nada de ellas: solo las puertas, que llegan
+con las tareas que siguen. Excepción a BD-09: sus sellos, y los que suma
+`control.equipo_coddvisor`, no dicen quién. El quién vive solo en el historial,
+donde se vacía pasados los años de `identidad.anos_de_retencion_del_equipo`; en
+los sellos quedaría para siempre. Los pone `control.sellar_sin_quien`. Su porqué
+está en `../talento/rondas/r44-el-equipo-se-invita/plan.md`, decisiones 1, 2 y 6.
+Pendiente de la aprobación de un administrador.
 
 Con «Entrar con Google» (12-dic-2026) entra a la lista de control
 `control.sistema_del_negocio`: qué negocio tiene qué sistema, desde cuándo y
@@ -1961,6 +2006,21 @@ una cuenta es una fila de `identidad.regla`, así que la versión de
 `identidad.abrir_negocio` que lo cuenta vive también solo en la base pública:
 en la del ERP nadie registra un negocio. Su porqué está en el plan de R29,
 decisiones 2, 3 y 4.
+
+Con R47 de Talento (24-dic-2026) entra a la lista de control
+`control.codigo_de_entrada`: cada código pedido para entrar con el correo
+(RF-TAL-55). Es de las cuentas y no de un negocio, y quien lo pide todavía no es
+nadie. Guarda la huella del correo, la de la conexión (las dos `[personal]`) y el
+resumen del código (`[sensible]`), y nunca el correo, el código, el nombre ni la
+dirección de internet. No la leen ni la escriben la aplicación, Better Auth ni los
+trabajos: solo las puertas de identidad. De sus filas salen los topes. También
+dice qué sesión abrió (`sesion_id`), para que repetir la operación no deje dos:
+por ahí se llega a la cuenta, así que se vacía con lo demás, junto con la hora en
+que se acertó. La huella de la conexión se vacía en la primera limpieza desde que
+cumple un día, y lo demás, a los 30 días o al olvidar a la persona. Vive solo en la base pública. Excepción a BD-09: sus sellos no dicen
+quién (`creado_por` y `actualizado_por` quedan vacíos, y una regla lo exige). Su
+porqué está en `../talento/rondas/r47-entrar-con-el-correo/plan.md`, decisiones 1,
+2 y 6. Pendiente de la aprobación de un administrador.
 
 **Cada base, su plano de control.** En el monorepo nuevo las listas cerradas
 del verificador (`TABLAS_DE_CONTROL`, `CONTROL_QUE_APUNTA_FUERA` y

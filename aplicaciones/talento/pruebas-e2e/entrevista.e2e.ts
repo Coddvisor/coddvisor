@@ -402,6 +402,35 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     suEntrevista.getByRole("button", { name: texto("talento.entrevista.aceptar") }),
   ).toBeVisible();
 
+  // 3c. Con el proceso detenido (RF-TAL-09 y RF-TAL-23) la ficha no ofrece «Aceptar»: lo dice y deja
+  // cancelar. Que la base lo marque lo prueba mis-postulaciones-a-tiempo.test.ts; aquí se cambia solo la
+  // respuesta, para no detener el RUC de un negocio que sigue en la prueba.
+  const suDetalle = /\/api\/talento\/mis-postulaciones\/[0-9a-f-]{36}$/;
+  await ella.route(suDetalle, async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const cuerpo = await respuesta.json();
+    await ruta.fulfill({
+      response: respuesta,
+      json: { ...cuerpo, entrevista: { ...cuerpo.entrevista, procesoDetenido: true } },
+    });
+  });
+  await ella.reload();
+  await expect(suEntrevista.getByText(texto("talento.entrevista.proceso_detenido"))).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(
+    suEntrevista.getByRole("button", { name: texto("talento.entrevista.aceptar") }),
+  ).toHaveCount(0);
+  await expect(
+    suEntrevista.getByRole("button", { name: texto("talento.entrevista.cancelar") }),
+  ).toBeVisible();
+  await revisar(ella, "entrevista-proceso-detenido");
+  await ella.unroute(suDetalle);
+  await ella.reload();
+  await expect(
+    suEntrevista.getByRole("button", { name: texto("talento.entrevista.aceptar") }),
+  ).toBeVisible({ timeout: 15_000 });
+
   // 4. Acepta: ahora ve la dirección exacta, y que el negocio todavía no vio su celular.
   //    Mientras la página vuelve a leer su postulación, los botones de la
   //    entrevista siguen esperando: no se acepta dos veces.
@@ -548,4 +577,84 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     page.getByText(texto("talento.postulantes.entrevista_aceptada", { fecha: escrito(enDias(2)) })),
   ).toBeVisible();
   await revisar(page, "lista-con-entrevista");
+});
+
+test("RF-TAL-09: Rosa ve su entrevista en la lista, y el mensaje del negocio, sin abrir la postulación", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const { id: aviso, equipo } = await avisoVisible(
+    browser,
+    page,
+    perfilDe(PERSONAS.duenaEnLaLista),
+    perfilDe(PERSONAS.equipoEnLaLista),
+    "Ayudante de la lista",
+  );
+  await equipo.context().close();
+  const persona = perfilDe(PERSONAS.rosaEnLaLista);
+  const id = await postulaPorLasRutas(browser, persona, aviso);
+
+  await page.goto(`/postulaciones/${id}`);
+  await page.getByRole("button", { name: texto("talento.postulante.me_interesa") }).click();
+  await expect(
+    page.getByRole("button", { name: texto("talento.entrevista_negocio.invitar") }),
+  ).toBeVisible();
+  const propuesta = await api(
+    page,
+    `/api/talento/negocio/postulaciones/${id}/entrevistas`,
+    "POST",
+    { opId: crypto.randomUUID(), fecha: enDias(2), hora: "10:30", modalidad: "por_llamada" },
+  );
+  expect(propuesta.estado, JSON.stringify(propuesta.datos)).toBe(201);
+
+  const ella = await otraPagina(browser);
+  await entrarComo(ella, persona);
+  const fila = ella
+    .getByRole("list", { name: texto("talento.mis_postulaciones.titulo") })
+    .getByRole("listitem")
+    .filter({ hasText: "Ayudante de la lista" });
+  const cuando = { fecha: escrito(enDias(2)), hora: "10:30" };
+  const porResponder = texto("talento.mis_postulaciones.responder_entrevista", cuando);
+  await ella.goto("/mis-postulaciones");
+  await expect(fila).toContainText(porResponder);
+  await revisar(ella, "mis-postulaciones-entrevista-por-responder");
+
+  // Con la propuesta sin responder, el mensaje del negocio no le quita el lugar (una sola línea).
+  const mensaje = await api(page, `/api/talento/negocio/postulaciones/${id}/mensajes`, "POST", {
+    opId: crypto.randomUUID(),
+    texto: "Hola, la llamamos ese día.",
+  });
+  expect(mensaje.estado, JSON.stringify(mensaje.datos)).toBe(201);
+  await ella.reload();
+  await expect(fila).toContainText(porResponder);
+  await expect(fila).not.toContainText(texto("talento.mis_postulaciones.le_escribio"));
+
+  // Acepta: ahora lo que no sabe es el mensaje.
+  const suya = await api<{ entrevista: { id: string; version: number } }>(
+    ella,
+    `/api/talento/mis-postulaciones/${id}`,
+  );
+  const aceptada = await api(
+    ella,
+    `/api/talento/entrevistas/${suya.datos.entrevista.id}/aceptar`,
+    "POST",
+    { opId: crypto.randomUUID(), version: suya.datos.entrevista.version },
+  );
+  expect(aceptada.estado, JSON.stringify(aceptada.datos)).toBe(200);
+  await ella.reload();
+  await expect(fila).toContainText(texto("talento.mis_postulaciones.le_escribio"));
+  await revisar(ella, "mis-postulaciones-le-escribio");
+
+  // Contestado el mensaje, queda la entrevista que aceptó.
+  const respuesta = await api(ella, `/api/talento/mis-postulaciones/${id}/mensajes`, "POST", {
+    opId: crypto.randomUUID(),
+    texto: "Gracias, ahí estaré.",
+  });
+  expect(respuesta.estado, JSON.stringify(respuesta.datos)).toBe(201);
+  await ella.reload();
+  await expect(fila).toContainText(texto("talento.mis_postulaciones.ir_a_la_entrevista", cuando));
+  await expect(fila).not.toContainText(texto("talento.mis_postulaciones.le_escribio"));
+  await revisar(ella, "mis-postulaciones-entrevista-aceptada");
+  await ella.context().close();
 });

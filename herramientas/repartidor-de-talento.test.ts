@@ -1,7 +1,8 @@
 // RNF-SEG-01, R9 T37: el Worker de Talento (sistema/aplicaciones/repartidor)
 // responde con claves de texto cuando no reenvía un pedido: «falla de nuestro
-// lado», «demasiados pedidos» y, desde la revisión de seguridad del
-// 22-dic-2026, «revise los datos» a un cuerpo de más del tope. La web arma la
+// lado», «demasiados pedidos», desde la revisión de seguridad del 22-dic-2026
+// «revise los datos» a un cuerpo de más del tope y, a lo que pide otra web en
+// los caminos de entrar, «no se puede hacer desde aquí». La web arma la
 // frase desde el catálogo de Talento. Si una clave no está, la persona vería la
 // clave y no una frase. Se lee la configuración como texto: el Worker vive en
 // sistema/, que usa npm, y esta prueba corre en la raíz. Aquí también se atan
@@ -27,8 +28,8 @@ const bloque =
 const claves = [...bloque.matchAll(/:\s*"([a-z_.]+)"/g)].map((m) => m[1] ?? "");
 
 describe("RNF-SEG-01: los textos del Worker de Talento", () => {
-  it("RNF-SEG-01: el Worker nombra tres claves de texto", () => {
-    assert.strictEqual(claves.length, 3);
+  it("RNF-SEG-01: el Worker nombra cuatro claves de texto", () => {
+    assert.strictEqual(claves.length, 4);
   });
 
   it("RNF-SEG-01: cada clave que pone el Worker tiene su frase en el catálogo", () => {

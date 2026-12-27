@@ -21,16 +21,16 @@ prueba.
 
 ## S1, lo compartido
 
-- [ ] T4 `repartirParaMostrar` en `paquetes/nucleo`: redondea cada fila con el modo del país y reparte la diferencia por el resto más grande, sin contar lo anulado; un total que no sale de las filas vuelve como error con nombre. Cumple: EX-29, PL-04.
-  Hecho cuando: la prueba «S/ 100.00 en tres se ve 33.34 + 33.33 + 33.33» pasa, y la de mil repartos al azar con semilla (0, 2 y 4 decimales, los tres modos, negativos y signos mezclados) comprueba que las filas suman el total redondeado y ninguna se aleja más de una unidad.
-- [ ] T5 `generar.ts` escribe `generado/tema.movil.css` en el formato de Uniwind, uno por producto, con los modos `light` y `dark`, los valores ya resueltos y cada letra con un solo nombre. Cumple: EX-17, EX-18.
-  Hecho cuando: la prueba «cada variable del teléfono existe en claro y en oscuro y vale lo mismo que la de la web» pasa en cada escala de esquinas y en cada producto, y la de lo generado igual a su fuente también.
-- [ ] T6 `generar.ts` escribe `generado/radios.movil.ts`, cada escala de esquinas en píxeles, con su tipo, para que el teléfono cambie las esquinas sin cerrarse. Necesita: T5. Cumple: EX-17.
-  Hecho cuando: la prueba «cada escala del teléfono tiene los mismos radios que la web» pasa.
-- [ ] T7 Las letras: Geist y Geist Mono en TTF de 400 y 500, y Space Grotesk y Space Mono en TTF, en `marca/fuentes/` con su licencia OFL; en `fuente/`, cada letra dice sus archivos por peso, y `@coddvisor/tokens` dice qué archivos lleva cada producto. Necesita: T5. Cumple: EX-17.
-  Hecho cuando: la prueba «cada letra de cada producto tiene su archivo por peso» pasa, y frena un caso de control con un peso sin archivo.
-- [ ] T8 La prueba que congela las clases que arma hoy cada receta en cada variante, antes de separar nada. Cumple: EX-17.
-  Hecho cuando: la prueba «las clases de cada receta no cambian» pasa con las recetas de hoy y frena un caso de control con una clase de más.
+- [x] T4 `repartirParaMostrar` en `paquetes/nucleo`: redondea cada fila con el modo del país y reparte la diferencia por el resto más grande, sin contar lo anulado; un total que no sale de las filas vuelve como error con nombre. Cumple: EX-29, PL-04.
+  Hecho cuando: la prueba «S/ 100.00 en tres se ve 33.34 + 33.33 + 33.33» pasa, y la de mil repartos al azar con semilla (0, 2 y 4 decimales, los tres modos, negativos y signos mezclados) comprueba que las filas suman el total redondeado y ninguna se aleja más de una unidad. (hecha por DR, 2026-12-26)
+- [x] T5 `generar.ts` escribe `generado/tema.movil.css` en el formato de Uniwind, uno por producto, con los modos `light` y `dark`, los valores ya resueltos y cada letra con un solo nombre. Cumple: EX-17, EX-18.
+  Hecho cuando: la prueba «cada variable del teléfono existe en claro y en oscuro y vale lo mismo que la de la web» pasa en cada escala de esquinas y en cada producto, y la de lo generado igual a su fuente también. (hecha por DR, 2026-12-26)
+- [x] T6 `generar.ts` escribe `generado/radios.movil.ts`, cada escala de esquinas en píxeles, con su tipo, para que el teléfono cambie las esquinas sin cerrarse. Necesita: T5. Cumple: EX-17.
+  Hecho cuando: la prueba «cada escala del teléfono tiene los mismos radios que la web» pasa. (hecha por DR, 2026-12-26)
+- [x] T7 Las letras: Geist y Geist Mono en TTF de 400 y 500, y Space Grotesk y Space Mono en TTF, en `marca/fuentes/` con su licencia OFL; en `fuente/`, cada letra dice sus archivos por peso, y `@coddvisor/tokens` dice qué archivos lleva cada producto. Necesita: T5. Cumple: EX-17.
+  Hecho cuando: la prueba «cada letra de cada producto tiene su archivo por peso» pasa, y frena un caso de control con un peso sin archivo. (hecha por DR, 2026-12-26)
+- [x] T8 La prueba que congela las clases que arma hoy cada receta en cada variante, antes de separar nada. Cumple: EX-17.
+  Hecho cuando: la prueba «las clases de cada receta no cambian» pasa con las recetas de hoy y frena un caso de control con una clase de más. (hecha por DR, 2026-12-26)
 - [ ] T9 Las capturas de referencia de las pantallas principales de Talento, tomadas dentro de la imagen de Docker de Playwright, antes de separar. Cumple: RF-TAL-19.
   Hecho cuando: la prueba de capturas de Talento, que nombra RF-TAL-19, corre en Docker y deja sus referencias fuera del repositorio, con la orden para repetirla en su LEEME.
 - [ ] T10 Ordenar: `ui-recetas` tiene sus entradas `.`, `./web` y `./toque`, y las recetas de los controles (`boton`, `botonDeGoogle`, `campo`, `areaDeTexto`, `grupo`, `listaParaElegir`, `copiarEnlace`) se parten en común, web y toque; `ui-web` las arma con común más web. Va en su propio commit. Necesita: T8. Cumple: EX-17.
@@ -46,12 +46,12 @@ prueba.
 
 ## S2, la web
 
-- [ ] T15 Los contratos de opciones en `ui-recetas` (`PropsComunesDeBoton`, `DeCampoDeTexto`, `DeTitulo`, `DeParrafo`, `DeTema`, `DeMarcoConMenu`, `DeEstadoDeLaPantalla` y `DeTabla`), sin eventos, con los tipos de modo, esquinas y producto que dan los tokens. Necesita: T6. Cumple: EX-17.
-  Hecho cuando: la prueba de tipos «los componentes de la web cumplen su contrato» pasa con `Boton`, `CampoDeTexto`, `Titulo` y `Parrafo`.
-- [ ] T16 La pestaña marcada, en `ui-recetas/logica/`: siempre una y solo una; una fila o un grupo sin pestaña (Ajustes y Ayuda, cuando no caben en la barra) marcan «Más»; una pantalla sin fila marca la cuenta si la barra la tiene, y «Más» si no. Espera a T3 de «La web arranca», que pone al día EX-26 en `04-experiencia.md`. Cumple: EX-26.
-  Hecho cuando: la prueba «siempre hay una pestaña marcada, y solo una» pasa con y sin la cuenta en la barra, y sus dos casos de control, uno que quita la marca de «Más» y otro que quita la de la cuenta en una pantalla sin fila, la hacen fallar.
-- [ ] T17 El modelo de la tabla, en `ui-recetas/logica/`: la tabla entera con su total repartido y la tabla por páginas con su total de la fuente; el ancho de la primera columna, a lo más el 40 %; lo anulado no cuenta; cuántas filas lleva una página es un dato. Necesita: T4. Cumple: EX-29.
-  Hecho cuando: la prueba «una tabla entera de S/ 100.00 en tres filas muestra 33.34 + 33.33 + 33.33» pasa, y la de tipos frena una tabla por páginas con total calculado de su página.
+- [x] T15 Los contratos de opciones en `ui-recetas` (`PropsComunesDeBoton`, `DeCampoDeTexto`, `DeTitulo`, `DeParrafo`, `DeTema`, `DeMarcoConMenu`, `DeEstadoDeLaPantalla` y `DeTabla`), sin eventos, con los tipos de modo, esquinas y producto que dan los tokens. Necesita: T6. Cumple: EX-17.
+  Hecho cuando: la prueba de tipos «los componentes de la web cumplen su contrato» pasa con `Boton`, `CampoDeTexto`, `Titulo` y `Parrafo`. (hecha por DR, 2026-12-26)
+- [x] T16 La pestaña marcada, en `ui-recetas/logica/`: siempre una y solo una; una fila o un grupo sin pestaña (Ajustes y Ayuda, cuando no caben en la barra) marcan «Más»; una pantalla sin fila marca la cuenta si la barra la tiene, y «Más» si no. Espera a T3 de «La web arranca», que pone al día EX-26 en `04-experiencia.md`. Cumple: EX-26.
+  Hecho cuando: la prueba «siempre hay una pestaña marcada, y solo una» pasa con y sin la cuenta en la barra, y sus dos casos de control, uno que quita la marca de «Más» y otro que quita la de la cuenta en una pantalla sin fila, la hacen fallar. (hecha por DR, 2026-12-26)
+- [x] T17 El modelo de la tabla, en `ui-recetas/logica/`: la tabla entera con su total repartido y la tabla por páginas con su total de la fuente; el ancho de la primera columna, a lo más el 40 %; lo anulado no cuenta; cuántas filas lleva una página es un dato. Necesita: T4. Cumple: EX-29.
+  Hecho cuando: la prueba «una tabla entera de S/ 100.00 en tres filas muestra 33.34 + 33.33 + 33.33» pasa, y la de tipos frena una tabla por páginas con total calculado de su página. (hecha por DR, 2026-12-26)
 - [ ] T18 Las recetas nuevas `tema`, `marcoConMenu`, `estadoDeLaPantalla` y `tabla`, con su parte común, su capa de la web y su capa del toque (con la variante `movimiento`). Necesita: T12, T14. Cumple: EX-17, EX-26, EX-29.
   Hecho cuando: las pruebas de la parte común y del contraste pasan con las cuatro, con la cabecera de la tabla, la columna fija y la pestaña sin marcar en la lista de parejas.
 - [ ] T19 `Tema` en `ui-web`: pone `data-tema`, `data-radio` y `data-producto`; de fábrica, claro y suave. Necesita: T15, T18. Cumple: EX-17, EX-18.

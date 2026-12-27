@@ -17,6 +17,7 @@ import {
   cuentaDePrueba,
   MIRAR_RAZONES_SOCIALES,
 } from "./apoyo.ts";
+import { sesionConGoogle } from "./talento.ts";
 
 const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -105,14 +106,10 @@ const habido = (db: PGlite) =>
 /** Una persona del equipo con su segundo paso dado en su sesión. */
 async function equipo(db: PGlite): Promise<{ cuenta: string; sesion: string }> {
   const cuenta = await cuentaDePrueba(db);
-  const sesion = crypto.randomUUID();
+  const sesion = await sesionConGoogle(db, cuenta);
   await db.query(
     "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour', 'talento', 'piso')",
     [cuenta],
-  );
-  await db.query(
-    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
-    [sesion, cuenta, resumen(sesion)],
   );
   await db.query(
     "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",

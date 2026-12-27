@@ -21,12 +21,12 @@ const elementos = (elegido: string | null) =>
     clave: p,
     nodo: (
       <TarjetaDeCifra
-        cifra={cifra}
-        unidad="al mes"
         titulo={p}
         href={`#${i}`}
         elegida={p === elegido}
-        datos={["Comas", "Publicado hoy"]}
+        datos={["Comas"]}
+        opciones={[{ cifra, unidad: "al mes" }]}
+        pie="Publicado hoy"
       />
     ),
   }));

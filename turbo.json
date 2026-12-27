@@ -18,7 +18,8 @@
     "arquitectura/consultas/datos-personales.json",
     "marca/**",
     "!marca/taller/**",
-    "sistema/aplicaciones/repartidor/configuracion.ts"
+    "sistema/aplicaciones/repartidor/configuracion.ts",
+    "sistema/herramientas/copias/ensayo-talento.sql"
   ],
   "globalEnv": ["VERSION_DE_NODE", "ImageOS", "ImageVersion"],
   "tasks": {

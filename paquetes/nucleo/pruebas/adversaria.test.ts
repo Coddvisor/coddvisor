@@ -9,8 +9,10 @@ import {
   dineroEnSuMoneda,
   type Moneda,
   monedaDesdeCatalogo,
+  partesParaMostrar,
   type Result,
   repartir,
+  repartirParaMostrar,
 } from "../publico.ts";
 
 const valor = <T>(r: Result<T, unknown>): T => {
@@ -129,5 +131,26 @@ describe("adversaria: dineroEnSuMoneda lee el Dinero una sola vez", () => {
     // 7.5001 cortado a «7.50» después de dar por bueno otro monto.
     assert.strictEqual(n, 1, `leyó el monto ${String(n)} veces`);
     assert.deepStrictEqual(r, { ok: true, value: "7.50" });
+  });
+});
+
+describe("adversaria: repartirParaMostrar en el borde del rango", () => {
+  it("EX-29: el mayor importe guardable, que al redondearse ya no cabe, vuelve como error con nombre y no como otra cifra", () => {
+    // De la revisión adversaria del 26-dic-2026 (solicitud 788). El mayor importe
+    // que cabe (2^63 - 1 diezmilésimas), en una moneda sin decimales, redondea
+    // hacia arriba y deja de caber en un Dinero. Solo, se puede escribir en
+    // partes; en una tabla, cada fila vuelve como Dinero: responde fuera_de_rango,
+    // el error que su firma declara, nunca una cifra recortada.
+    const sinDecimales = valor(monedaDesdeCatalogo("CLP", 0));
+    const mayor = valor(dineroDesdeTexto("CLP", "922337203685477.5807"));
+    assert.isTrue(partesParaMostrar(mayor, sinDecimales, "mitad-al-par").ok);
+    assert.deepStrictEqual(
+      repartirParaMostrar([{ importe: mayor }], mayor, sinDecimales, "mitad-al-par"),
+      { ok: false, error: "fuera_de_rango" },
+    );
+    // Una unidad más abajo, donde el redondeo ya cabe, se reparte.
+    const cabe = valor(dineroDesdeTexto("CLP", "922337203685476.5807"));
+    const r = valor(repartirParaMostrar([{ importe: cabe }], cabe, sinDecimales, "mitad-al-par"));
+    assert.strictEqual(dineroATexto(r.total), "922337203685477.0000");
   });
 });

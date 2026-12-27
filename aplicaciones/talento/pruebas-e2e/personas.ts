@@ -133,6 +133,10 @@ export const PERSONAS = {
   duenaEntrevista: { correo: "duena-que-entrevista@example.com", nombre: "Dueña de Prueba" },
   equipoEntrevista: { correo: "equipo-de-entrevista@example.com", nombre: "Equipo de Prueba" },
   personaEntrevista: { correo: "persona-entrevistada@example.com", nombre: "Persona de Prueba" },
+  // R30: la entrevista y el mensaje, en la fila de Mis postulaciones.
+  duenaEnLaLista: { correo: "duena-en-la-lista@example.com", nombre: "Dueña de Prueba" },
+  equipoEnLaLista: { correo: "equipo-en-la-lista@example.com", nombre: "Equipo de Prueba" },
+  rosaEnLaLista: { correo: "rosa-en-la-lista@example.com", nombre: "Rosa Prueba" },
   // R5: el reporte de un aviso, desde la ficha y sin cuenta, y quien del equipo lo revisa.
   duenaReporte: { correo: "duena-reportada@example.com", nombre: "Dueña de Prueba" },
   equipoReporte: { correo: "equipo-de-reportes@example.com", nombre: "Equipo de Prueba" },
@@ -377,6 +381,23 @@ export const PERSONAS = {
   },
   // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
   cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
+  // R39, RF-TAL-47: las que le escriben a Coddvisor, y quien del equipo responde (escribanos.e2e.ts).
+  escribeUna: { correo: "persona-que-escribe@example.com", nombre: "Persona que Escribe" },
+  escribeSinRed: { correo: "persona-que-escribe-sin-red@example.com", nombre: "Persona de Prueba" },
+  escribeMucho: { correo: "persona-que-escribe-mucho@example.com", nombre: "Persona de Prueba" },
+  escribeRaro: { correo: "persona-que-escribe-codigo@example.com", nombre: "Persona con Código" },
+  escribeYEntraOtra: {
+    correo: "persona-que-escribe-en-otra-pestana@example.com",
+    nombre: "Persona Primera",
+  },
+  escribeLaOtra: { correo: "persona-de-la-otra-pestana@example.com", nombre: "Persona Segunda" },
+  equipoResponde: { correo: "equipo-que-responde@example.com", nombre: "Equipo de Prueba" },
+  // R39 y R50: a quien le escriben, y quien del equipo ve la cola solo con Google y abre el mensaje con su código.
+  escribeAlEquipoSinCodigo: {
+    correo: "persona-que-espera@example.com",
+    nombre: "Persona que Espera",
+  },
+  equipoSinCodigo: { correo: "equipo-abre-con-codigo@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-16: la dueña que se olvida, pierde la respuesta y vuelve a pedirlo (cuenta.e2e.ts).
   duenaQueSeOlvida: { correo: "duena-que-se-olvida@example.com", nombre: "Dueña de Prueba" },
   quienConfirmaOlvidar: { correo: "quien-confirma-olvidar@example.com", nombre: "Ana de Prueba" },

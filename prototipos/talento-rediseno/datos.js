@@ -492,7 +492,16 @@ window.D = {
   tiempos: ['Menos de 6 meses', 'De 6 meses a 1 año', 'De 1 a 3 años', 'Más de 3 años'],
   // Escríbanos: los temas, y los enlaces que la ley pide visibles en cada página (el libro es el del sitio).
   contacto: { asuntos: ['Una consulta', 'Algo no funciona', 'Una sugerencia', 'Un aviso o un negocio sospechoso', 'Cerrar mi negocio en Talento'], maximo: 1000 },
-  enlaces: { libro: 'https://www.coddvisor.com/libro-de-reclamaciones/', privacidad: 'https://www.coddvisor.com/privacidad/' },
+  // La privacidad y los términos son los de Talento, en su dirección (RF-TAL-34, R21).
+  enlaces: { libro: 'https://www.coddvisor.com/libro-de-reclamaciones/', privacidad: 'https://talento.coddvisor.com/privacidad/', terminos: 'https://talento.coddvisor.com/terminos/' },
+  // R21: lo que se acepta y en qué versión va. Las líneas de «Qué cambió» son de ejemplo: las escribe el abogado.
+  legales: {
+    consentimiento: 3,
+    persona: { de: 'para quien busca trabajo', cambio: 'cómo se guarda lo que envía al postular.' },
+    negocio: { de: 'para el negocio', cambio: 'qué hace Coddvisor con los datos de quienes postulan.' },
+  },
+  // Cuántos días sigue la dirección en las copias, mientras salgan cada noche (RF-TAL-16).
+  diasEnLasCopias: 57,
   planActual: 'gratis', publicacionesUsadas: 1,
 
   // Frases que la revisión del aviso frena, con su cambio sugerido. En el módulo real, las confirma un abogado.

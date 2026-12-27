@@ -1,0 +1,4 @@
+/* La hoja de la web del sistema: la de los componentes. Las pantallas no
+   escriben clases: todo sale del catálogo y de los tokens. */
+@import "@coddvisor/ui-web/estilos.css";
+@import "./letras.css";

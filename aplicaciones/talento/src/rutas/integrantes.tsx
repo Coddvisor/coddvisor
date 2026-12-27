@@ -10,6 +10,8 @@
 // sesión no lo dio, el panel lo pide primero. Suspender y dar de baja no lo
 // piden (02, «Lo grave»). Solo se ofrece lo que el rol deja; quien decide es la
 // base. Dar de baja pregunta antes: no se deshace (EX-11).
+//
+// La ruta y lo que carga están en su-equipo.tsx: esta pantalla baja aparte (RF-TAL-27).
 import type {
   Integrantes,
   InvitacionHecha,
@@ -37,42 +39,22 @@ import {
   Tarjeta,
   Titulo,
 } from "@coddvisor/ui-web";
-import { createRoute, redirect, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useId, useMemo, useState } from "react";
 import { operar, pedir } from "../cliente.ts";
 import { useCuentaQueMira } from "../cuenta-que-mira.ts";
+import { textoDelFallo } from "../fallo.ts";
 import { fecha, frase } from "../formato.ts";
-import { misPermisos, puede, puedeEnTodo, sinNegocio, veSuEquipo } from "../negocio.ts";
+import { puede, puedeEnTodo } from "../negocio.ts";
 import { zonas } from "../pais.ts";
 import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
 import { PrepararDeNuevo } from "../piezas/preparar-de-nuevo.tsx";
-import { raiz } from "./raiz.tsx";
+import { type EquipoCargado, rutaDeLaLista } from "../su-equipo.ts";
 
 type Integrante = Integrantes["integrantes"][number];
 type RolDado = Integrante["roles"][number];
 type Hecha = (typeof InvitacionHecha)["_output"];
 type Locales = MiNegocio["locales"];
-
-const LIMITE = 50;
-const rutaDeLaLista = (cursor?: string) =>
-  `/api/negocio/integrantes?limite=${LIMITE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
-
-async function cargar() {
-  const permisos = await misPermisos();
-  if (!veSuEquipo(permisos)) throw new Error("identidad.errores.sin_permiso");
-  const [lista, negocio] = await Promise.all([
-    pedir<Integrantes>(rutaDeLaLista(), { sinCache: true }),
-    pedir<MiNegocio>("/api/negocio"),
-  ]);
-  for (const r of [lista, negocio]) {
-    if (r.ok) continue;
-    if (r.estado === 401) throw redirect({ to: "/entrar" });
-    if (r.estado === 404) return sinNegocio();
-    throw new Error(r.clave);
-  }
-  if (!lista.ok || !negocio.ok) throw new Error("identidad.errores.algo_fallo");
-  return { permisos, pagina: lista.datos, negocio: negocio.datos };
-}
 
 /** El nombre de un rol, desde el catálogo; uno que la pantalla no conoce, con su código. */
 const nombreDelRol = (clave: string, codigo: string) => (existe(clave) ? texto(clave) : codigo);
@@ -125,7 +107,7 @@ function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["sit
     setOcupado(false);
     // Ya la tenía preparada: falta solo el código.
     if (!r.ok && r.estado === 409) return setPreparada(true);
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok) return setError(textoDelFallo(r));
     setDireccion(r.datos.direccion);
     setPreparada(true);
   }
@@ -308,7 +290,7 @@ function PanelDeInvitar({
     if (!r.ok) {
       // La sesión perdió el segundo paso: la página lo vuelve a leer y lo pide.
       if (r.clave === "identidad.errores.falta_segundo_paso") return alInvitar();
-      return setError(texto(r.clave));
+      return setError(textoDelFallo(r));
     }
     setHecha(r.datos);
     await alInvitar();
@@ -410,7 +392,10 @@ function Persona({
     });
     setOcupado(null);
     if (!r.ok)
-      return setError({ en: accion === "dar-de-baja" ? "baja" : "acceso", texto: texto(r.clave) });
+      return setError({
+        en: accion === "dar-de-baja" ? "baja" : "acceso",
+        texto: textoDelFallo(r),
+      });
     setPreguntando(false);
     const hecho = {
       suspender: "talento.integrantes.suspendido",
@@ -428,7 +413,7 @@ function Persona({
       cuerpo: { version: i.version, ...rolDelFormulario(new FormData(e.currentTarget), permisos) },
     });
     setOcupado(null);
-    if (!r.ok) return setError({ en: "rol", texto: texto(r.clave) });
+    if (!r.ok) return setError({ en: "rol", texto: textoDelFallo(r) });
     await alTerminar(texto("talento.integrantes.rol_guardado"));
   }
 
@@ -570,7 +555,7 @@ function PanelDelLocal({
       },
     });
     setOcupado(false);
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok) return setError(textoDelFallo(r));
     await alTerminar(texto("talento.integrantes.local_sumado", { nombre: valor("nombre") }));
   }
 
@@ -622,8 +607,7 @@ function PanelDelLocal({
   );
 }
 
-function SuEquipo() {
-  const { permisos, pagina, negocio } = integrantes.useLoaderData();
+function SuEquipo({ permisos, pagina, negocio }: EquipoCargado) {
   const router = useRouter();
   const [panel, setPanel] = useState<Panel>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -657,7 +641,7 @@ function SuEquipo() {
     setCargando(true);
     const r = await pedir<Integrantes>(rutaDeLaLista(siguiente), { sinCache: true });
     setCargando(false);
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok) return setError(textoDelFallo(r));
     setMas((m) => ({
       integrantes: [...(m?.integrantes ?? []), ...r.datos.integrantes],
       siguiente: r.datos.siguiente,
@@ -673,7 +657,7 @@ function SuEquipo() {
         cuerpo: {},
       },
     );
-    if (!r.ok) return setError(texto(r.clave));
+    if (!r.ok) return setError(textoDelFallo(r));
     setMensaje(texto("talento.integrantes.invitacion_cancelada", { correo }));
     await releer();
   }
@@ -829,14 +813,6 @@ function SuEquipo() {
 }
 
 /** Con otra cuenta u otro negocio, la página empieza de cero: ni un enlace ni una clave pasan a la otra. */
-function DeQuienMira() {
-  return <SuEquipo key={useCuentaQueMira()} />;
+export function DeQuienMira(props: EquipoCargado) {
+  return <SuEquipo key={useCuentaQueMira()} {...props} />;
 }
-
-export const integrantes = createRoute({
-  getParentRoute: () => raiz,
-  path: "/negocio/equipo",
-  staticData: { lado: "negocio", pestana: "su_equipo", ancho: "ancha" },
-  loader: cargar,
-  component: DeQuienMira,
-});

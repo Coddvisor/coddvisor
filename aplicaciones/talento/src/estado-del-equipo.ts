@@ -17,6 +17,14 @@ export type Estado =
   | { paso: "codigo"; direccion: string | null; pendiente: boolean; deCifras: boolean }
   | { paso: "cola"; cola: Cola; cat: Catalogos };
 
+export type SituacionDeLaApp = "sin_anotar" | "pendiente" | "activo";
+export type PasoDeLaApp = Extract<Estado, { paso: "anotar" | "codigo" }>;
+
+export const pasoDeLaApp = (situacion: SituacionDeLaApp, deCifras: boolean): PasoDeLaApp =>
+  situacion === "sin_anotar"
+    ? { paso: "anotar", deCifras }
+    : { paso: "codigo", direccion: null, pendiente: situacion === "pendiente", deCifras };
+
 export async function estadoDelEquipo(): Promise<Estado> {
   const cola = await pedir<Cola>("/api/equipo/talento/revisiones");
   if (cola.ok) return { paso: "cola", cola: cola.datos, cat: await catalogos() };
@@ -24,9 +32,7 @@ export async function estadoDelEquipo(): Promise<Estado> {
   // cola responde que no existe (R13, decisión 6). El segundo paso dice si es del
   // equipo, y la cuenta, qué partes ve su rol.
   if (cola.estado !== 404) throw new Error(cola.clave);
-  const app = await pedir<{ situacion: "sin_anotar" | "pendiente" | "activo" }>(
-    "/api/equipo/segundo-paso",
-  );
+  const app = await pedir<{ situacion: SituacionDeLaApp }>("/api/equipo/segundo-paso");
   if (app.estado === 401) throw redirect({ to: "/entrar" });
   if (!app.ok) return { paso: "fuera" };
   // Es del equipo. Si su rol no ve la cola, el código no se la abre. Si ve las
@@ -42,12 +48,5 @@ export async function estadoDelEquipo(): Promise<Estado> {
     const lasCifras = await pedir("/api/equipo/talento/cifras?periodo=dia");
     if (lasCifras.ok || lasCifras.estado !== 404) return { paso: "a_las_cifras" };
   }
-  return app.datos.situacion === "sin_anotar"
-    ? { paso: "anotar", deCifras }
-    : {
-        paso: "codigo",
-        direccion: null,
-        pendiente: app.datos.situacion === "pendiente",
-        deCifras,
-      };
+  return pasoDeLaApp(app.datos.situacion, deCifras);
 }

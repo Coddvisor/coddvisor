@@ -1,5 +1,5 @@
-// Las rutas de la revisión del equipo de Coddvisor (RF-TAL-06): qué se lee antes de pintar y quién llega.
-// Las pantallas, en su propio archivo: revision-del-equipo.tsx.
+// Las rutas del equipo de Coddvisor (RF-TAL-06, RF-TAL-47): qué se lee antes de pintar y quién llega.
+// Las pantallas y lo que solo usa el equipo, en su propio archivo: revision-del-equipo.tsx.
 import type { Caso, Catalogos } from "@coddvisor/empleo/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { siYaNoEsta } from "../archivo-aparte.ts";
@@ -11,6 +11,7 @@ import { raiz } from "./raiz.tsx";
 const pantallas = siYaNoEsta(() => import("./revision-del-equipo.tsx"));
 const Equipo = lazyRouteComponent(pantallas, "Equipo");
 const CasoDelEquipo = lazyRouteComponent(pantallas, "CasoDelEquipo");
+const MensajeDelEquipo = lazyRouteComponent(pantallas, "MensajeDelEquipo");
 
 export const equipo = createRoute({
   getParentRoute: () => raiz,
@@ -22,6 +23,8 @@ export const equipo = createRoute({
     if (estado.paso === "a_las_cifras") throw redirect({ to: "/equipo/cifras" });
     return estado;
   },
+  // Al volver se lee de nuevo, sin mostrar antes la visita anterior: lo que se acaba de resolver ya no está.
+  gcTime: 0,
   component: Equipo,
 });
 
@@ -43,4 +46,14 @@ export const casoDelEquipo = createRoute({
     return { caso: r.datos, cat };
   },
   component: CasoDelEquipo,
+});
+
+export const mensajeDelEquipo = createRoute({
+  getParentRoute: () => raiz,
+  path: "/equipo/mensaje/$id",
+  staticData: { lado: "equipo", pestana: "revision", ancho: "angosta" },
+  loader: async ({ params }) => (await pantallas()).leerElMensaje(params.id),
+  // Lo que alguien escribió no se queda en la memoria de la página al salir de aquí.
+  gcTime: 0,
+  component: MensajeDelEquipo,
 });

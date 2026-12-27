@@ -168,7 +168,7 @@ describe("RF-TAL-06: una entrada reciente con Google abre la revisi√≥n sin el c√
     assert.deepEqual(await enEquipo(db, t, abiertas), [], "renovarla no la hace reciente");
     const nueva = crypto.randomUUID();
     await db.query(
-      "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, creado_en) values ($1, $2, $3, now() + interval '1 hour', now() + interval '5 days')",
+      "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, creado_en, entro_con) values ($1, $2, $3, now() + interval '1 hour', now() + interval '5 days', 'google')",
       [nueva, t.cuenta, resumen(nueva)],
     );
     assert.deepEqual(await enEquipo(db, { ...t, sesion: nueva }, abiertas), REVISAR);
@@ -233,7 +233,7 @@ describe("RF-TAL-06: una entrada reciente con Google abre la revisi√≥n sin el c√
     const g = await negocioNuevo(db);
     const sesion = crypto.randomUUID();
     await db.query(
-      "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+      "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values ($1, $2, $3, now() + interval '1 hour', 'google')",
       [sesion, g.cuenta, resumen(sesion)],
     );
     assert.deepEqual(await enEquipo(db, { cuenta: g.cuenta, sesion }, abiertas), []);

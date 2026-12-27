@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE, coddvisor_trabajos: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -2186,6 +2186,21 @@ AS $function$
   $function$
 ;
 
+-- Si ese correo, en minúsculas, puede crear hoy su cuenta: tiene un alta permitida vigente (RF-TAL-01). La usan el disparador del alta y las puertas de identidad. Ni la aplicación ni Better Auth la ejecutan: diría quién está invitado.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.puede_nacer(p_correo text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select exists (select 1 from control.alta_permitida a
+                 where a.correo = p_correo and a.estado = 'activo'
+                   and a.vigente_desde <= pg_catalog.now()
+                   and (a.vigente_hasta is null or pg_catalog.now() < a.vigente_hasta))
+$function$
+;
+
 -- Si el negocio sigue con su dueño principal: la membresía principal activa, con su asignación activa del rol dueno en todo el negocio. La usan la revisión del final de la transacción y las puertas que quitan o ceden.
 -- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.quedan_duenos(p_tenant uuid)
@@ -2359,10 +2374,7 @@ CREATE OR REPLACE FUNCTION identidad.revisar_alta_de_cuenta()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
-  if not exists (select 1 from control.alta_permitida a
-                 where a.correo = new.correo and a.estado = 'activo'
-                   and a.vigente_desde <= pg_catalog.now()
-                   and (a.vigente_hasta is null or pg_catalog.now() < a.vigente_hasta)) then
+  if not identidad.puede_nacer(new.correo) then
     raise exception 'El correo no tiene un alta permitida vigente' using errcode = 'CV039';
   end if;
   return new;
@@ -2469,7 +2481,7 @@ end
 $function$
 ;
 
--- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta o de medio, una de la app que sale de eliminado o se alarga ya vencida, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041, salvo que se acorte; sin fecha, 23502. La de la app de Talento nace en fila con olvidar a la persona, con el candado de las sesiones de la cuenta, y no nace si la cuenta ya no está activa (CV058).
+-- Frena (CV142) una sesión de un sistema que pide acceso, para quien no trabaja en un negocio que lo tiene; y (CV143) una que cambia de sistema, de cuenta, de medio o cómo nació, una que nació con un código y vuelve a abrirse, una de la app que sale de eliminado o se alarga ya vencida, y una del sistema que vuelve a abrirse o se alarga sin un uso nuevo. La del sistema nace con su primer uso y su vencimiento (decisión 2), con el candado de las sesiones de la cuenta; la de Talento nace sin último uso, como siempre y también para quien no tiene negocio. La de la app, al nacer y al renovarse, no vence después de hoy más los días de identidad.dias_de_sesion_de_la_app: si pide más, la corta; sin esa regla, CV041, salvo que se acorte; sin fecha, 23502. La de la app de Talento nace en fila con olvidar a la persona, con el candado de las sesiones de la cuenta, y no nace si la cuenta ya no está activa (CV058).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.revisar_sesion_del_sistema()
  RETURNS trigger
@@ -2490,6 +2502,13 @@ begin
     end if;
     if new.medio is distinct from old.medio then
       raise exception 'Una sesión no cambia de medio' using errcode = 'CV143';
+    end if;
+    if new.entro_con is distinct from old.entro_con then
+      raise exception 'Una sesión no cambia cómo nació' using errcode = 'CV143';
+    end if;
+    -- La que nació con un código, tampoco: de cada código queda una sola viva.
+    if old.entro_con = 'codigo' and old.estado <> 'activo' and new.estado = 'activo' then
+      raise exception 'Una sesión cerrada no vuelve a abrirse' using errcode = 'CV143';
     end if;
     if old.medio = 'app' then
       -- Cerrada, no sale de ahí: olvidar a una persona la cierra para siempre.

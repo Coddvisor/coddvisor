@@ -23,51 +23,51 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 
 ## Solicitud 2: la base
 
-- [ ] T3 `control.sesion.entro_con`, en una migración común y con el servidor que lo escribe: lo
+- [x] T3 `control.sesion.entro_con`, en una migración común y con el servidor que lo escribe: lo
   anterior queda en `google`, por el valor de la columna y sin tocar las filas, y entrar con
   Google lo dice desde esta solicitud. Cumple: RF-TAL-55.
   Hecho cuando: pasan «una sesión de antes dice google», «entrar con Google deja google» y
-  «Better Auth no puede cambiarlo».
-- [ ] T4 `portero.abrir_equipo_de` exige `google`. Necesita: T3. Cumple: RF-TAL-55.
+  «Better Auth no puede cambiarlo». (hecha por FA, 2026-12-24)
+- [x] T4 `portero.abrir_equipo_de` exige `google`. Necesita: T3. Cumple: RF-TAL-55.
   Hecho cuando: pasan «con un código no abre, ni dando el segundo paso» y «una sesión que no
   dice cómo nació tampoco», y las pruebas de hoy del equipo. Si R50 ya se unió, vale también
-  para la entrada sin la app de códigos, y conserva la firma de las partes.
-- [ ] T5 Un solo Google por cuenta, en la común, y `identidad.sumar_google` para la cuenta que
+  para la entrada sin la app de códigos, y conserva la firma de las partes. (hecha por FA, 2026-12-24)
+- [x] T5 Un solo Google por cuenta, en la común, y `identidad.sumar_google` para la cuenta que
   no tiene ninguno, en la de Talento. Necesita: T3. Cumple: RF-TAL-01, RF-TAL-55.
-  Hecho cuando: pasan «el primero se suma» y «un segundo Google no entra, ni a la vez».
-- [ ] T6 `identidad.puede_nacer(correo)`, y el disparador del alta la usa. Cumple: RF-TAL-01.
-  Hecho cuando: pasa «dice lo mismo que el disparador», con alta vigente, vencida y sin ella.
-- [ ] T7 `control.codigo_de_entrada`, con para qué se pidió; sus números en `identidad.regla`;
+  Hecho cuando: pasan «el primero se suma» y «un segundo Google no entra, ni a la vez». (hecha por FA, 2026-12-24)
+- [x] T6 `identidad.puede_nacer(correo)`, y el disparador del alta la usa. Cumple: RF-TAL-01.
+  Hecho cuando: pasa «dice lo mismo que el disparador», con alta vigente, vencida y sin ella. (hecha por FA, 2026-12-24)
+- [x] T7 `control.codigo_de_entrada`, con para qué se pidió; sus números en `identidad.regla`;
   sus filas del inventario, de `destinos.ts` y de `DERIVA_PERMITIDA`; y su excepción en BD-09.
   Cumple: RF-TAL-55, RNF-PRI-06.
   Hecho cuando: pasan «no tiene dónde guardar el correo, el código ni la dirección» y «la
-  aplicación no la lee ni la escribe», y el verificador y la deriva no dan faltas.
-- [ ] T8 Pedir un código: la base calcula la huella del correo, anula el anterior del mismo
+  aplicación no la lee ni la escribe», y el verificador y la deriva no dan faltas. (hecha por FA, 2026-12-24)
+- [x] T8 Pedir un código: la base calcula la huella del correo, anula el anterior del mismo
   navegador, espera un minuto y cuenta los topes. Necesita: T7. Cumple: RF-TAL-55.
   Hecho cuando: pasan los topes por hora y por día de un correo y de una conexión, «lo
   rechazado no escribe», «lo que no salió gasta el de la conexión y no el del correo» y
-  «cambiar el número cambia el tope».
-- [ ] T9 Comprobar un código: los intentos, vencido, usado, reemplazado y agotado. Necesita:
+  «cambiar el número cambia el tope». (hecha por FA, 2026-12-24)
+- [x] T9 Comprobar un código: los intentos, vencido, usado, reemplazado y agotado. Necesita:
   T8. Cumple: RF-TAL-55.
-  Hecho cuando: pasan los cinco casos, «un código pedido para otra cosa no entra» y «agotado, ni el correcto lo abre».
-- [ ] T10 Del código acertado a la sesión: quien tiene cuenta y quien falta que diga su nombre,
+  Hecho cuando: pasan los cinco casos, «un código pedido para otra cosa no entra» y «agotado, ni el correcto lo abre». (hecha por FA, 2026-12-24)
+- [x] T10 Del código acertado a la sesión: quien tiene cuenta y quien falta que diga su nombre,
   con sus 10 minutos. Necesita: T6, T9. Cumple: RF-TAL-55.
   Hecho cuando: pasan «sin decir el nombre no nace nada», «con la cuenta suspendida no abre»,
   «sin invitación se sabe antes del nombre» y
-  «repetir la misma operación deja una sola sesión viva».
-- [ ] T11 Olvidar a la persona vacía sus huellas de los códigos. Necesita: T7. Cumple:
+  «repetir la misma operación deja una sola sesión viva». (hecha por FA, 2026-12-24)
+- [x] T11 Olvidar a la persona vacía sus huellas de los códigos. Necesita: T7. Cumple:
   RF-TAL-55.
   Hecho cuando: pasa «una persona olvidada no deja huella en ningún código», pedido por ella o
-  por el trabajo que olvida solo.
-- [ ] T12 La puerta que limpia: la huella de la conexión al día siguiente y el código a los 30
+  por el trabajo que olvida solo. (hecha por FA, 2026-12-24)
+- [x] T12 La puerta que limpia: la huella de la conexión al día siguiente y el código a los 30
   días. Necesita: T7. Cumple: RF-TAL-55, RNF-PRI-06.
-  Hecho cuando: pasan los dos plazos y «correrla dos veces deja lo mismo».
-- [ ] T13 Las carreras en PostgreSQL real: el mismo código dos veces, dos pedidos a la vez y el
+  Hecho cuando: pasan los dos plazos y «correrla dos veces deja lo mismo». (hecha por FA, 2026-12-24)
+- [x] T13 Las carreras en PostgreSQL real: el mismo código dos veces, dos pedidos a la vez y el
   tope. Necesita: T10. Cumple: RF-TAL-55.
-  Hecho cuando: cien vueltas de cada una dejan una sola sesión y no más códigos que el tope.
-- [ ] T14 La revisión adversaria de la base. Necesita: T4, T5, T11, T12, T13. Cumple:
+  Hecho cuando: cien vueltas de cada una dejan una sola sesión y no más códigos que el tope. (hecha por FA, 2026-12-24)
+- [x] T14 La revisión adversaria de la base. Necesita: T4, T5, T11, T12, T13. Cumple:
   RF-TAL-55.
-  Hecho cuando: no queda un hallazgo sin su prueba.
+  Hecho cuando: no queda un hallazgo sin su prueba. (hecha por FA, 2026-12-24)
 
 ## Solicitud 3: el servidor
 

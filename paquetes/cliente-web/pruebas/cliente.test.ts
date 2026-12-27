@@ -102,6 +102,32 @@ describe("EX-04: pedir", () => {
     respuestas.push(sinRed());
     assert.deepEqual(await pedir("/api/algo"), { ok: false, estado: 0, clave: CLAVES.sinRed });
   });
+
+  /** Una respuesta que nunca llega, o que llega y no termina; se corta solo si el pedido trae cómo. */
+  const colgado = (empezo: boolean) => () => {
+    const señal = pedidos.at(-1)?.opciones.signal;
+    const alCortar = (cortar: (e: unknown) => void) =>
+      señal?.addEventListener("abort", () => cortar(señal.reason));
+    if (!empezo) return new Promise<Response>((_, rechazar) => alCortar(rechazar));
+    const cuerpo = new ReadableStream({ start: (c) => alCortar((e) => c.error(e)) });
+    return Promise.resolve(new Response(cuerpo, { status: 200 }));
+  };
+
+  it.each([
+    ["no responde", false],
+    ["empieza a responder y no termina", true],
+  ])("con tope, un servidor que %s se dice como «sin red»", async (_, empezo) => {
+    const { pedir } = crearClienteWeb({ claves: CLAVES, rutaDeEntrar: "/entrar", tope: 30 });
+    respuestas.push(colgado(empezo));
+    assert.deepEqual(await pedir("/api/algo"), { ok: false, estado: 0, clave: CLAVES.sinRed });
+  });
+
+  it("sin tope, el pedido sale como siempre", async () => {
+    const { pedir } = crearClienteWeb({ claves: CLAVES, rutaDeEntrar: "/entrar" });
+    respuestas.push(json(200, {}));
+    await pedir("/api/algo");
+    assert.isNull(pedidos[0]?.opciones.signal);
+  });
 });
 
 describe("EX-04: operar con su op_id", () => {
@@ -252,7 +278,7 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
   const BOUTIQUE = { cuenta: "ana", negocio: "boutique" } as const;
 
   /** Un cliente cuya pestaña cambia cuando la prueba lo dice, y lo que avisó. */
-  function conPestana(al: { cuenta: string; negocio: string } | null) {
+  function conPestana(al: { cuenta: string; negocio: string | null } | null) {
     const pestana = { cual: al };
     const avisos: string[] = [];
     const cliente = crearClienteWeb({
@@ -271,6 +297,15 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
   }
   const encabezados = (i: number) => pedidos[i]?.opciones.headers;
 
+  it("RNF-SEG-01: un pedido puede decir de qué cuenta es, aunque la pestaña no lo diga, y no dice el negocio", async () => {
+    const { operar, pedir } = conPestana(null);
+    respuestas.push(json(201, {}), json(200, {}));
+    await operar("escribir:ana", "/api/de-la-persona", { cuerpo: {}, deLaCuenta: "ana" });
+    await pedir("/api/otra-cosa");
+    assert.deepEqual(encabezados(0), { "content-type": "application/json", "x-cuenta": "ana" });
+    assert.deepEqual(encabezados(1), {});
+  });
+
   it("RNF-SEG-01: manda los dos cuando los sabe y ninguno cuando no", async () => {
     const c = conPestana(null);
     respuestas.push(json(200, {}), json(200, {}), json(200, {}));
@@ -285,6 +320,19 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
       "x-cuenta": "ana",
       "x-negocio": "panaderia",
     });
+  });
+
+  // Quien trabaja en dos negocios ya entró y todavía no eligió: se sabe quién es, no dónde está.
+  it("RNF-SEG-01: antes de elegir negocio manda solo la persona, y el 409 llega aparte igual", async () => {
+    const c = conPestana({ cuenta: "ana", negocio: null });
+    respuestas.push(json(200, {}), json(409, { clave: DE_LA_PESTANA.otraPersona }), json(200, {}));
+    await c.pedir("/api/mis/uso", { metodo: "POST" });
+    assert.deepEqual(encabezados(0), { "x-cuenta": "ana" });
+    assert.isFalse((await c.pedir("/api/mis/uso", { metodo: "POST" })).ok);
+    assert.deepEqual(c.avisos, ["otra_persona"]);
+    c.pestana.cual = PANADERIA;
+    await c.pedir("/api/negocio");
+    assert.deepEqual(encabezados(2), { "x-cuenta": "ana", "x-negocio": "panaderia" });
   });
 
   it("RNF-SEG-01: lo público y lo de entrar salen sin ellos", async () => {
@@ -534,5 +582,44 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
     c.olvidarOperaciones();
     await c.operar("local", "/api/locales", {});
     assert.notEqual(pedidos[0]?.cuerpo?.opId, pedidos[1]?.cuerpo?.opId);
+  });
+});
+
+describe("RF-TAL-01: un 429 que no trae clave, como el que responde el borde antes del servidor", () => {
+  const html = () => () =>
+    Promise.resolve(
+      new Response("<!doctype html><title>429</title>", {
+        status: 429,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+  const conDemasiados = () =>
+    crearClienteWeb({
+      claves: { ...CLAVES, demasiados: "prueba.demasiados" },
+      rutaDeEntrar: "/entrar",
+    });
+
+  it("RF-TAL-01: un 429 con HTML se lee «demasiados intentos», también al entrar con Google", async () => {
+    const c = conDemasiados();
+    respuestas.push(html(), html());
+    assert.deepEqual(await c.pedir("/api/algo"), {
+      ok: false,
+      estado: 429,
+      clave: "prueba.demasiados",
+    });
+    assert.equal(await c.entrarConGoogle("/mi-cuenta"), "prueba.demasiados");
+  });
+
+  it("RF-TAL-01: un 429 con clave sigue diciendo la suya, y otro estado sin clave sigue siendo «algo falló»", async () => {
+    const { pedir } = conDemasiados();
+    respuestas.push(json(429, { clave: "empleo.errores.otra" }), json(403, null));
+    assert.equal(((await pedir("/api/algo")) as { clave: string }).clave, "empleo.errores.otra");
+    assert.equal(((await pedir("/api/algo")) as { clave: string }).clave, CLAVES.algoFallo);
+  });
+
+  it("RF-TAL-01: la web que no da esa clave, la del sistema, sigue diciendo «algo falló»", async () => {
+    const { pedir } = crearClienteWeb({ claves: CLAVES, rutaDeEntrar: "/entrar" });
+    respuestas.push(html());
+    assert.equal(((await pedir("/api/algo")) as { clave: string }).clave, CLAVES.algoFallo);
   });
 });

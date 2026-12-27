@@ -21,7 +21,7 @@
 import type { ListaPublica, PostulacionesDelAviso } from "@coddvisor/empleo/contratos";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   ANCHOS,
   aLaDerecha,
@@ -330,6 +330,16 @@ test.describe("El Inicio", () => {
     await cumpleLoComun(page, "El Inicio");
   });
 
+  test("EX-19, RF-TAL-19: a quien ya entró y no tiene negocio, el Inicio no le pide que entre", async ({
+    page,
+  }) => {
+    await entrar(page);
+    await page.goto("/");
+    await expect(page.getByText(texto("talento.inicio.bajada"))).toBeVisible();
+    await expect(page.locator("[data-portada]")).not.toContainText(/\bentre\b/i);
+    await expect(page.getByRole("link", { name: texto("talento.inicio.entrar") })).toHaveCount(0);
+  });
+
   test("EX-08, EX-10, EX-18, RF-TAL-19: el Inicio de una visita, con el armado del lienzo", async ({
     page,
   }) => {
@@ -350,7 +360,7 @@ test.describe("El Inicio", () => {
         tamano: "alta",
         dice: [
           "Encuentre gente para su negocio.",
-          "Si tiene un negocio, entre y regístrelo para publicar avisos de trabajo.",
+          "Si tiene un negocio, publique aquí sus avisos de trabajo.",
         ],
       }),
     );
@@ -377,10 +387,8 @@ test.describe("El Inicio", () => {
       "a 1440 las tarjetas no van en dos columnas",
     );
     pide(
-      (await page
-        .getByRole("complementary", { name: texto("talento.publico.elegido") })
-        .count()) === 0,
-      "todavía está «El aviso elegido» al lado de la lista",
+      (await page.getByRole("main").getByRole("complementary").count()) === 0,
+      "todavía hay un aviso al lado de la lista",
     );
 
     // Cada opción con su sueldo grande, más que sus horas; al pie, cuándo se publicó y «Ver el aviso».
@@ -396,7 +404,6 @@ test.describe("El Inicio", () => {
       `la tarjeta no dice «${texto("talento.avisos.abrir")}»`,
     );
 
-    test.fail(true, "Hasta T14 (R36): el Inicio sigue con el armado de antes.");
     expect(faltas).toEqual([]);
   });
 
@@ -413,7 +420,6 @@ test.describe("El Inicio", () => {
     pide((await cajasDe(aSuCuenta)).length === 1, "la portada no tiene «Ir a su cuenta»");
     expect((await medir(page)).ambar.length, "un ámbar como mucho").toBeLessThanOrEqual(1);
 
-    test.fail(true, "Hasta T14 (R36): el Inicio sigue con el armado de antes.");
     expect(faltas).toEqual([]);
   });
 });
@@ -492,15 +498,15 @@ test.describe("La ficha del trabajo", () => {
     // El panel de pago, al lado: cada opción con su sueldo grande, «Postular» y lo que conviene saber antes.
     const panel = page
       .locator("main :is(aside, section, [role=region])")
-      .filter({ has: page.getByRole("heading", { name: "Opciones de pago", exact: true }) })
+      .filter({ has: page.getByRole("heading", { name: "Opciones de sueldo", exact: true }) })
       .last();
     const seLee = (await panel.allTextContents()).join(" ");
-    pide(seLee !== "", "falta el panel «Opciones de pago»");
+    pide(seLee !== "", "falta el panel «Opciones de sueldo»");
     const queHara = main.getByText("Qué hará", { exact: true });
-    const opciones = page.getByRole("heading", { name: "Opciones de pago", exact: true });
+    const opciones = page.getByRole("heading", { name: "Opciones de sueldo", exact: true });
     pide(
       (await aLaDerecha(queHara, panel)) && (await unoDebajoDeOtro(opciones, postular(page))),
-      "a 1440 el panel de pago, con «Postular» debajo, no va al lado",
+      "a 1440 el panel de sueldo, con «Postular» debajo, no va al lado",
     );
     const horas = await letraDe(panel, "horas por semana");
     for (const cifra of ["1,300", "60", "1,500"])
@@ -515,14 +521,42 @@ test.describe("La ficha del trabajo", () => {
       "Antes de enviar, usted acepta lo que el negocio verá.",
     ])
       pide(dice.includes(t), `no dice «${t}»`);
+    // En la computadora, «Postular» va dentro del panel, después de las opciones, y no tapa lo que se lee
+    // antes de tocarlo: ni fijo ni encima de esas frases.
+    const [boton] = await cajasDe(postular(page));
+    for (const t of [
+      texto("talento.postular.gratis"),
+      "Puede postular hasta el",
+      "Antes de enviar, usted acepta lo que el negocio verá.",
+    ]) {
+      const [frase] = await cajasDe(panel.getByText(t));
+      pide(
+        boton !== undefined && frase !== undefined && boton.abajo <= frase.arriba + 1,
+        `«Postular» no va antes de «${t}» sin taparla`,
+      );
+    }
     await aLoAncho(page, TELEFONO);
     pide(
       (await cajasDe(panel)).length === 1 && !(await aLaDerecha(queHara, panel)),
       "a 375 no va una columna con el panel de pago",
     );
 
-    test.fail(true, "Hasta T15 (R36): la ficha del trabajo sigue con el armado de antes.");
     expect(faltas).toEqual([]);
+  });
+
+  test("EX-10, EX-19, RF-TAL-07: en una computadora de poco alto «Postular» no queda fijo, y el plazo dice su hora", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: COMPUTADORA, height: 900 });
+    await abrir(page);
+    await page.setViewportSize({ width: 1280, height: 560 });
+    // Fijo abajo taparía las opciones de sueldo del panel.
+    await expect(page.locator("[data-barra-de-accion]")).toHaveCSS("position", "static");
+    await expect(page.getByRole("main")).toContainText(
+      /Puede postular hasta el \d{2}\/\d{2}\/\d{4} a las \d{1,2}:\d{2}\./,
+    );
+    const gratis = page.getByText(texto("talento.postular.gratis"), { exact: true });
+    await expect(gratis.locator("xpath=..").locator(":scope > svg")).toHaveCount(1);
   });
 });
 
@@ -554,9 +588,12 @@ test.describe("Quienes postulan", () => {
       (url) => url.pathname === `/api/talento/negocio/avisos/${e.aviso}/postulaciones`,
       async (ruta) => {
         const lista = (await (await ruta.fetch()).json()) as PostulacionesDelAviso;
-        const suya = lista.postulaciones
-          .slice(0, 1)
-          .map((p) => ({ ...p, id: crypto.randomUUID(), esSuya: true }));
+        const suya = lista.postulaciones.slice(0, 1).map((p) => ({
+          ...p,
+          id: crypto.randomUUID(),
+          esSuya: true,
+          vistaPrimeraEn: new Date().toISOString(),
+        }));
         const con: PostulacionesDelAviso = {
           ...lista,
           postulaciones: [...lista.postulaciones, ...suya],
@@ -578,9 +615,11 @@ test.describe("Quienes postulan", () => {
     page,
   }) => {
     const leidas = await abrir(page);
-    await expect(filas(page).filter({ hasText: texto("talento.postulantes.es_suya") })).toHaveCount(
-      1,
-    );
+    const laSuya = filas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
+    await expect(laSuya).toHaveCount(1);
+    // La suya no dice cuándo la abrieron (CV093): la raya de lo que no se muestra (EX-19).
+    await expect(laSuya).toContainText(texto("formato.dato.falta"));
+    await expect(laSuya).not.toContainText(/La abrió|Sin abrir/);
     expect((await loQueDice(page)).split(TOPE).length - 1, "el tope se dice una vez").toBe(1);
     expect(await loQueNoCabeAlDoble(page)).toEqual([]);
     for (const ancho of [COMPUTADORA, TELEFONO]) {
@@ -670,7 +709,66 @@ test.describe("Quienes postulan", () => {
     );
     expect(leidas, "ninguna lectura sin tocar «Abrir»").toEqual([]);
 
-    test.fail(true, "Hasta T17 (R36): Quienes postulan sigue con el armado de antes.");
     expect(faltas).toEqual([]);
+  });
+
+  test("EX-19, EX-29, RF-TAL-10: cuándo se abrió dice el día, con el nombre de su columna en las filas, y la fila se ve tocable", async ({
+    page,
+  }) => {
+    await abrir(page);
+    const { paraLaProxima, enviada } = e.postulaciones;
+    const COLUMNA = "Abierta por primera vez";
+    await aLoAncho(page, COMPUTADORA);
+    await expect(filaDe(page, paraLaProxima.id).getByRole("cell").last()).toHaveText(/Hoy$/);
+    await expect(page.locator("main")).not.toContainText("La abrió");
+    await aLoAncho(page, TELEFONO);
+    const laSuya = filas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
+    for (const fila of [filaDe(page, enviada.id), laSuya])
+      await expect(fila.getByText(COLUMNA, { exact: true })).toBeVisible();
+    await expect(filaDe(page, enviada.id).locator('a svg[data-icono="ir"]')).toBeVisible();
+    await expect(laSuya.locator('svg[data-icono="ir"]')).toHaveCount(0);
+  });
+
+  /** En cuántos renglones se dibuja el texto de lo que se le dé, y dónde empieza a la izquierda. */
+  const dibujo = (donde: Locator) =>
+    donde.evaluate((el) => {
+      const textos = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const cajas: DOMRect[] = [];
+      for (let t = textos.nextNode(); t; t = textos.nextNode()) {
+        const rango = document.createRange();
+        rango.selectNodeContents(t);
+        cajas.push(...rango.getClientRects());
+      }
+      return {
+        renglones: new Set(cajas.map((c) => Math.round(c.top))).size,
+        izquierda: Math.round(Math.min(...cajas.map((c) => c.left))),
+      };
+    });
+
+  test("EX-08, RF-TAL-10: en la computadora, el título de cada columna va en un solo renglón", async ({
+    page,
+  }) => {
+    await abrir(page);
+    for (const ancho of [1280, COMPUTADORA]) {
+      await aLoAncho(page, ancho);
+      for (const c of ["Postulación", "En qué va", "Abierta por primera vez"])
+        expect((await dibujo(columna(page, c))).renglones, `«${c}» a ${ancho}`).toBe(1);
+    }
+  });
+
+  test("EX-10, EX-29, RF-TAL-10: en el teléfono, la postulación propia y su nota llevan el margen de las demás", async ({
+    page,
+  }) => {
+    await abrir(page);
+    await aLoAncho(page, TELEFONO);
+    const laSuya = filas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
+    const nota = page
+      .locator("main [role=cell]")
+      .filter({ hasText: texto("talento.postulantes.es_suya_texto") });
+    const margen = (await dibujo(filaDe(page, e.postulaciones.enviada.id).getByRole("rowheader")))
+      .izquierda;
+    expect(margen, "las demás filas no van pegadas al borde").toBeGreaterThan(0);
+    expect((await dibujo(laSuya.getByRole("rowheader"))).izquierda, "la suya").toBe(margen);
+    expect((await dibujo(nota)).izquierda, "su nota").toBe(margen);
   });
 });

@@ -275,7 +275,9 @@ Lo técnico:
   aprobada por FA el 22-dic-2026): empezar a entrar deja de escribir en la base
   y tiene un tope de 30 veces por minuto por conexión. Sin esto, desde afuera se
   puede llenar la base y dejar a Talento sin servicio. La regla de Cloudflare
-  que suma esa ronda es una capa más, no parte de este requisito.
+  que suma esa ronda es una capa más, no parte de este requisito. (Construida el
+  25-dic-2026, en dos solicitudes. La revisión adversaria de la segunda, T10,
+  sigue sin marcar en la ronda, y fuera del código quedan T11 a T13.)
 - Estrenar el segundo paso (RF-NEG-15,
   `../../funciones/2026-12-23-estrenar-el-segundo-paso/`, a aprobar): anotar la app
   de códigos pide probar otra vez quién es y espera antes de dar accesos, y el
@@ -741,7 +743,8 @@ requerimiento:
   - volver al aviso después de entrar.
 - **El negocio:**
   - el inicio con «Por resolver»;
-  - las cifras de Mis avisos;
+  - las cifras de Mis avisos (las toma R43, desde el 23-dic-2026: quedan fuera
+    las vistas de cada aviso);
   - las pestañas y las columnas por etapa de Postulantes (las toma R41, desde el
     23-dic-2026);
   - Planes y pagos;

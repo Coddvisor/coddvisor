@@ -1,3 +1,49 @@
+// Los contratos de opciones: lo que un componente recibe igual en la web y en el teléfono.
+export type {
+  AutoCompleteDelCampo,
+  ColumnaDeLaTabla,
+  FilaDelMarco,
+  ModoDelTema,
+  PropsComunesDeBoton,
+  PropsComunesDeCampoDeTexto,
+  PropsComunesDeEstadoDeLaPantalla,
+  PropsComunesDeMarcoConMenu,
+  PropsComunesDeParrafo,
+  PropsComunesDeTabla,
+  PropsComunesDeTema,
+  PropsComunesDeTitulo,
+  TeclaDeSeguir,
+  TecladoDelCampo,
+} from "./contratos.ts";
+export { valoresDeAutoComplete } from "./contratos.ts";
+// La lógica pura que comparten los componentes de la web y los del teléfono (EX-26).
+export type {
+  BarraDeAbajo,
+  FilaDelMenu,
+  PestanaDeLaBarra,
+  PestanaMarcada,
+} from "./logica/pestana-marcada.ts";
+export { pestanaMarcada, pestanasDeLaBarra } from "./logica/pestana-marcada.ts";
+// El modelo de la tabla (EX-29): la tabla entera con su total repartido, y la tabla por páginas.
+export type {
+  BarraDePaginas,
+  FuenteDePaginas,
+  Pagina,
+  PedidoDePagina,
+  TablaDelModelo,
+  TablaEntera,
+  TablaPorPaginas,
+  TotalDeSusFilas,
+  TotalRepartido,
+} from "./logica/tabla.ts";
+export {
+  anchoDeLaPrimeraColumna,
+  barraDePaginas,
+  filasPorPagina,
+  pedidoDePagina,
+  primeraColumnaALoMas,
+  totalRepartido,
+} from "./logica/tabla.ts";
 // Las recetas del catálogo de componentes. La web las usa en paquetes/ui-web.
 export {
   anuncio,
@@ -12,6 +58,7 @@ export {
   botonDeGoogle,
   campo,
   cartel,
+  celdaConDetalle,
   cifra,
   codigoQR,
   confirmacion,
@@ -23,16 +70,20 @@ export {
   dosColumnas,
   type EstadoDelPaso,
   encabezado,
+  enlaceEnFrase,
   escenaDeEntrada,
   filaDeBotones,
   graficoDeBarras,
   grupo,
   iniciales,
   lema,
+  lineaDeDatos,
   lineaDeTiempo,
   listaConBarras,
+  listaDeCifras,
   listaDeDatos,
   listaDeFilas,
+  listaDePasos,
   listaParaElegir,
   listaYDetalle,
   marco,
@@ -60,6 +111,7 @@ export {
   pastilla,
   pila,
   pildorasDeEnlaces,
+  rejilla,
   rotulo,
   soloEnElTelefono,
   sugerencias,
@@ -67,6 +119,7 @@ export {
   tarjeta,
   tarjetaConExtras,
   tarjetaDeCifra,
+  textoLegal,
   titulo,
   vacio,
 } from "./recetas.ts";

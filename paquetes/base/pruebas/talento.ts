@@ -143,6 +143,49 @@ export function enEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promis
   );
 }
 
+/** Si la base ya pasó por «Estrenar el segundo paso»: una migrada solo hasta antes no guarda desde cuándo vale una app. */
+export async function miraLaEspera(db: PGlite): Promise<boolean> {
+  const { rows } = await db.query<{ n: number }>(
+    "select count(*)::int as n from information_schema.columns where table_schema = 'control' and table_name = 'segundo_paso' and column_name = 'vale_desde'",
+  );
+  return (rows[0]?.n ?? 0) > 0;
+}
+
+/**
+ * La cuenta tiene una app de códigos que ya vale para dar accesos, desde hace un
+ * mes (RF-NEG-15). Si ya tiene una viva, no la toca. En una base migrada solo
+ * hasta antes de «Estrenar el segundo paso» no hace nada: ahí nadie la mira.
+ */
+export async function conAppQueVale(db: PGlite, cuenta: string): Promise<void> {
+  if (!(await miraLaEspera(db))) return;
+  await db.query(
+    `insert into control.segundo_paso (id, cuenta_id, secreto_cifrado, situacion, ultimo_paso, confirmada_en, vale_desde, aviso_hasta)
+       select gen_random_uuid(), $1, 'cifrado', 'activo', 1, now() - interval '30 days', now() - interval '28 days', now() - interval '21 days'
+        where not exists (select 1 from control.segundo_paso s where s.cuenta_id = $1 and s.estado = 'activo')`,
+    [cuenta],
+  );
+}
+
+/**
+ * Una sesión de una hora que nació con Google, como la del equipo (RF-TAL-55).
+ * En una base migrada solo hasta antes de R47, la sesión no lo dice.
+ */
+export async function sesionConGoogle(db: PGlite, cuenta: string): Promise<string> {
+  const sesion = crypto.randomUUID();
+  const loDice = (
+    await db.query(
+      "select 1 from pg_attribute where attrelid = 'control.sesion'::regclass and attname = 'entro_con'",
+    )
+  ).rows.length;
+  await db.query(
+    loDice
+      ? "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values ($1, $2, $3, now() + interval '1 hour', 'google')"
+      : "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
+    [sesion, cuenta, resumen(sesion)],
+  );
+  return sesion;
+}
+
 /** Una persona del equipo de Coddvisor con su rol (por defecto, revisor) y, si se pide, su segundo paso dado. */
 export async function equipo(
   db: PGlite,
@@ -151,7 +194,6 @@ export async function equipo(
   sistema = "talento",
 ): Promise<Equipo> {
   const cuenta = await cuentaDePrueba(db);
-  const sesion = crypto.randomUUID();
   // Algunas pruebas corren sobre una base migrada solo hasta una migración vieja, antes de que existan sistema y origen.
   const conSistema = (
     await db.query<{ n: number }>(
@@ -169,15 +211,13 @@ export async function equipo(
       [cuenta, rol],
     );
   }
-  await db.query(
-    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
-    [sesion, cuenta, resumen(sesion)],
-  );
+  const sesion = await sesionConGoogle(db, cuenta);
   if (conSegundoPaso) {
     await db.query(
       "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
       [cuenta, sesion],
     );
+    await conAppQueVale(db, cuenta);
   }
   return { cuenta, sesion };
 }
@@ -589,5 +629,15 @@ export async function volverAPublicar(
 export function bloquear(db: PGlite, cuenta: string, postulacion: string) {
   return enPersona(db, cuenta, () =>
     db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), postulacion]),
+  );
+}
+
+/** La persona retira una postulación suya, desde como la ve hoy. */
+export function retirarse(db: PGlite, cuenta: string, postulacion: string) {
+  return enPersona(db, cuenta, () =>
+    db.query(
+      "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+      [crypto.randomUUID(), postulacion],
+    ),
   );
 }

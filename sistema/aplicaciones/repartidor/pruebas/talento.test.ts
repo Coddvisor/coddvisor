@@ -14,7 +14,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  ENCABEZADOS, ERRORES, ERRORES_DE_TALENTO, LIMITES_DEL_REPARTIDOR, pedirLaCopia, repartir, SEGURIDAD_DE_LAS_PAGINAS, SIN_GUARDAR_EN_EL_CAMINO, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA,
+  ENCABEZADOS, ERRORES, ERRORES_DE_TALENTO, FRENOS_DE_TALENTO, LIMITES_DEL_REPARTIDOR, pedirLaCopia, repartir, SEGURIDAD_DE_LAS_PAGINAS, SIN_GUARDAR_EN_EL_CAMINO, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA,
   VARIABLES, type EntornoDelRepartidor, type Freno,
 } from "../publico.ts";
 
@@ -35,6 +35,7 @@ interface Montaje {
   readonly funcion: Request[];
   readonly paginas: string[];
   readonly claves: string[];
+  readonly clavesDeEntrar: string[];
   readonly anotado: string[];
   readonly pedir: (pedido: Request) => Promise<Response>;
 }
@@ -45,11 +46,12 @@ interface Montaje {
  * como pide una web de una sola página), el freno de /api y las cuatro variables
  * de Talento. Nada del panel.
  */
-function montar({ responde = (): Promise<Response> => Promise.resolve(Response.json({ ok: true })), pasan = Number.POSITIVE_INFINITY, cambios = {} as Record<string, unknown> } = {}): Montaje {
+function montar({ responde = (): Promise<Response> => Promise.resolve(Response.json({ ok: true })), pasan = Number.POSITIVE_INFINITY, entran = Number.POSITIVE_INFINITY, cambios = {} as Record<string, unknown> } = {}): Montaje {
   const funcion: Request[] = [];
   const paginas: string[] = [];
   const claves: string[] = [];
   const anotado: string[] = [];
+  const clavesDeEntrar: string[] = [];
   const env: Record<string, unknown> = {
     [VARIABLES.paginas]: {
       fetch(p: Request): Promise<Response> {
@@ -58,6 +60,8 @@ function montar({ responde = (): Promise<Response> => Promise.resolve(Response.j
       },
     },
     [VARIABLES.frenoDeLaApi]: { limit: ({ key }: { key: string }) => { claves.push(key); return Promise.resolve({ success: claves.length <= pasan }); } } satisfies Freno,
+    // Cuenta por clave, como el de Cloudflare: cada conexión tiene su tope.
+    [VARIABLES.frenoDeEntrar]: { limit: ({ key }: { key: string }) => { clavesDeEntrar.push(key); return Promise.resolve({ success: clavesDeEntrar.filter((c) => c === key).length <= entran }); } } satisfies Freno,
     [VARIABLES.talento]: DIRECCION,
     [VARIABLES.funcionDeTalento]: FUNCION,
     [VARIABLES.regionDeTalento]: REGION,
@@ -68,7 +72,7 @@ function montar({ responde = (): Promise<Response> => Promise.resolve(Response.j
     anotar: (mensaje: string): void => { anotado.push(mensaje); },
     pedirALaFuncion: (p: Request): Promise<Response> => { funcion.push(p); return responde(); },
   };
-  return { env, funcion, paginas, claves, anotado, pedir: (p) => repartir(p, env as EntornoDelRepartidor, opciones) };
+  return { env, funcion, paginas, claves, clavesDeEntrar, anotado, pedir: (p) => repartir(p, env as EntornoDelRepartidor, opciones) };
 }
 
 /** Lo que trae un problema del Worker: su estado, la clave de su texto y su tipo. */
@@ -449,6 +453,8 @@ describe("RNF-SEG-01: un Worker incompleto no reenvía nada y dice qué falta, s
     [VARIABLES.secretoDeTalento, { [VARIABLES.secretoDeTalento]: "corto" }],
     [VARIABLES.paginas, { [VARIABLES.paginas]: undefined }],
     [VARIABLES.frenoDeLaApi, { [VARIABLES.frenoDeLaApi]: undefined }],
+    // Sin el freno de entrar, dice que falta (R32).
+    [VARIABLES.frenoDeEntrar, { [VARIABLES.frenoDeEntrar]: undefined }],
   ];
   for (const [falta, cambio] of FALTAS) {
     it(`RNF-SEG-01: con ${falta} mal puesta, 503 «interno» en la web y en /api, y el registro la nombra`, async () => {
@@ -502,5 +508,129 @@ describe("RNF-SEG-01: un Worker incompleto no reenvía nada y dice qué falta, s
     await pedirLaCopia(montar().env as EntornoDelRepartidor, { anotar: (m) => { anotado.push(m); }, pedirALaFuncion: (p) => { pedidos.push(p); return Promise.resolve(new Response()); } });
     assert.deepEqual(anotado, []);
     assert.deepEqual(pedidos, []);
+  });
+});
+
+describe("RF-TAL-01: empezar a entrar tiene su propio freno por conexión (R32)", () => {
+  const TOPE = FRENOS_DE_TALENTO.entrar.pedidos;
+  const entrar = (ip: string, camino = "/api/auth/sign-in/social"): Request =>
+    new Request(`${WEB}${camino}`, { method: "POST", headers: { "cf-connecting-ip": ip, "content-type": "application/json" }, body: "{}" });
+  const hastaElTope = async (m: Montaje, ip: string): Promise<void> => {
+    for (let i = 0; i < TOPE; i++) assert.equal((await m.pedir(entrar(ip))).status, 200, `intento ${String(i + 1)}`);
+  };
+
+  it("RF-TAL-01: el intento 31 recibe 429 con «demasiados intentos» y cuánto esperar, la función no se llama, y el registro no lleva la IP", async () => {
+    const m = montar({ entran: TOPE });
+    await hastaElTope(m, IP);
+    const r = await m.pedir(entrar(IP));
+    assert.equal(r.headers.get("retry-after"), String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS));
+    assert.deepEqual(await problemaDe(r), { estado: 429, clave: ERRORES_DE_TALENTO.demasiados, tipo: TIPO_DEL_PROBLEMA });
+    assert.equal(m.funcion.length, TOPE);
+    assert.deepEqual(m.anotado, ["El freno FRENO_DE_ENTRAR cortó un pedido."]);
+  });
+
+  it("RF-TAL-01: desde otra conexión se entra, y dos direcciones IPv6 de la misma /64 comparten el tope", async () => {
+    const m = montar({ entran: TOPE });
+    await hastaElTope(m, "2001:db8:1:2::1");
+    assert.equal((await m.pedir(entrar("2001:db8:1:2:ffff:ffff:ffff:ffff"))).status, 429);
+    assert.equal((await m.pedir(entrar("198.51.100.4"))).status, 200);
+  });
+
+  it("RF-TAL-01: la vuelta de Google y el resto de /api no gastan el freno de entrar", async () => {
+    const m = montar({ entran: 0 });
+    for (const camino of ["/api/auth/callback/google?code=x&state=y", "/api/auth/get-session", "/api/auth/sign-out", "/api/auth/sign-inx", "/api/avisos"]) {
+      assert.equal((await m.pedir(new Request(`${WEB}${camino}`, { headers: { "cf-connecting-ip": IP } }))).status, 200, camino);
+    }
+    assert.deepEqual(m.clavesDeEntrar, []);
+    for (const camino of ["/api/auth/sign-in", "/api/auth/sign-in/social", "/api/auth/sign-in/email"]) {
+      assert.equal((await m.pedir(entrar(IP, camino))).status, 429, camino);
+    }
+  });
+
+  // Revisión de R32: 30 imágenes en otra web, apuntando a /api/auth/sign-in/x,
+  // gastaban el cupo de entrar de quien la visitaba.
+  const desde = (encabezados: Record<string, string>, metodo = "POST"): Request =>
+    new Request(`${WEB}/api/auth/sign-in/social`, { method: metodo, headers: { "cf-connecting-ip": IP, ...encabezados }, ...(metodo === "POST" ? { body: "{}" } : {}) });
+
+  it("RF-TAL-01: lo que manda otra web, o no es un POST, no gasta ningún freno ni llega a la función", async () => {
+    const AJENOS: ReadonlyArray<readonly [string, number, Request]> = [
+      ["una imagen de otra web", 405, desde({ "sec-fetch-site": "cross-site", accept: "image/*" }, "GET")],
+      ["un GET de la propia web", 405, desde({ "sec-fetch-site": "same-origin" }, "GET")],
+      ["un HEAD", 405, desde({}, "HEAD")],
+      ["un OPTIONS", 405, desde({}, "OPTIONS")],
+      ["un formulario de otra web", 403, desde({ "sec-fetch-site": "cross-site", origin: "https://otra.example" })],
+      ["otra dirección de la misma zona", 403, desde({ "sec-fetch-site": "same-site" })],
+      ["sin página que lo pida", 403, desde({ "sec-fetch-site": "none" })],
+      ["solo el Origin de otra web", 403, desde({ origin: "https://otra.example" })],
+      ["un Origin nulo", 403, desde({ origin: "null" })],
+      ["la web sin cifrar como Origin", 403, desde({ origin: `http://${DIRECCION}` })],
+      ["Origin propio pero Sec-Fetch-Site ajeno", 403, desde({ origin: WEB, "sec-fetch-site": "cross-site" })],
+    ];
+    const m = montar();
+    for (const [caso, estado, pedido] of AJENOS) {
+      const r = await m.pedir(pedido);
+      assert.equal(r.status, estado, caso);
+      assert.equal(r.headers.get("cache-control"), SIN_GUARDAR_EN_EL_CAMINO, caso);
+    }
+    assert.deepEqual(m.claves, []);
+    assert.deepEqual(m.clavesDeEntrar, []);
+    assert.equal(m.funcion.length, 0);
+    assert.deepEqual(m.anotado, [], "no deja una línea por cada pedido ajeno");
+    assert.deepEqual(await problemaDe(await m.pedir(desde({ origin: "https://otra.example" }))), { estado: 403, clave: ERRORES_DE_TALENTO.otroOrigen, tipo: TIPO_DEL_PROBLEMA });
+  });
+
+  it("RF-TAL-01: el pedido de la web se cuenta y llega: con sus dos encabezados, con uno o sin ninguno", async () => {
+    const m = montar();
+    for (const encabezados of [{ origin: WEB, "sec-fetch-site": "same-origin" }, { origin: WEB }, { "sec-fetch-site": "same-origin" }, {}] as Record<string, string>[]) {
+      assert.equal((await m.pedir(desde(encabezados))).status, 200, JSON.stringify(encabezados));
+    }
+    assert.equal(m.clavesDeEntrar.length, 4);
+    assert.equal(m.funcion.length, 4);
+  });
+
+  it("RF-TAL-01: la vuelta de Google, que es un GET que llega desde Google, sigue pasando", async () => {
+    const m = montar();
+    const r = await m.pedir(new Request(`${WEB}/api/auth/callback/google?code=x&state=y`, { headers: { "cf-connecting-ip": IP, "sec-fetch-site": "cross-site", accept: NAVEGACION } }));
+    assert.equal(r.status, 200);
+    assert.equal(m.funcion.length, 1);
+  });
+
+  it("RF-TAL-01: lo que otra web hace pedir a cualquier otro /api no gasta el freno general ni llega a la función", async () => {
+    const ajeno = (encabezados: Record<string, string>, metodo = "GET"): Request =>
+      new Request(`${WEB}/api/salud`, { method: metodo, headers: { "cf-connecting-ip": IP, ...encabezados }, ...(metodo === "POST" ? { body: "{}" } : {}) });
+    const m = montar();
+    for (const [caso, pedido] of [
+      ["una imagen", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors", "sec-fetch-dest": "image" })],
+      ["un fetch", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors", "sec-fetch-dest": "empty" })],
+      ["un marco", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "iframe" })],
+      ["un formulario", ajeno({ "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", origin: "https://otra.example" }, "POST")],
+      ["otra dirección de la misma zona", ajeno({ "sec-fetch-site": "same-site", "sec-fetch-dest": "image" })],
+      ["solo el Origin de otra web", ajeno({ origin: "https://otra.example" }, "POST")],
+    ] as const) {
+      assert.deepEqual(await problemaDe(await m.pedir(pedido)), { estado: 403, clave: ERRORES_DE_TALENTO.otroOrigen, tipo: TIPO_DEL_PROBLEMA }, caso);
+    }
+    assert.deepEqual(m.claves, []);
+    assert.equal(m.funcion.length, 0);
+  });
+
+  it("RF-TAL-01: un enlace desde otra web, que carga la página entera, sigue pasando", async () => {
+    const m = montar();
+    const r = await m.pedir(new Request(`${WEB}/api/salud`, { headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", accept: NAVEGACION } }));
+    assert.equal(r.status, 200);
+    assert.equal(m.claves.length, 1);
+  });
+
+  it("RF-TAL-01: corre después del freno general: lo que ese ya cortó no gasta el de entrar", async () => {
+    const m = montar({ pasan: 0 });
+    assert.equal((await m.pedir(entrar(IP))).status, 429);
+    assert.deepEqual(m.clavesDeEntrar, []);
+  });
+
+  it("RF-TAL-01: si el freno de entrar falla, 503 con la clave de «sin servidor»; la función no se llama", async () => {
+    const m = montar({ cambios: { [VARIABLES.frenoDeEntrar]: { limit: () => Promise.reject(new Error("freno caído con datos de alguien")) } } });
+    const r = await m.pedir(entrar(IP));
+    assert.deepEqual(await problemaDe(r), { estado: 503, clave: ERRORES_DE_TALENTO.sinServidor, tipo: TIPO_DEL_PROBLEMA });
+    assert.equal(m.funcion.length, 0);
+    assert.ok(!m.anotado.join("\n").includes("datos de alguien"));
   });
 });

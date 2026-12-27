@@ -218,7 +218,17 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await panel.getByLabel(texto("talento.integrantes.local")).selectOption({ label: local });
   await revisarReglasVisuales(page, "invitar a alguien");
   await revisarConAxe(page, "invitar a alguien");
-  await panel.getByRole("button", { name: texto("talento.integrantes.crear_invitacion") }).click();
+  const crear = panel.getByRole("button", { name: texto("talento.integrantes.crear_invitacion") });
+  await crear.click();
+  // Su app es nueva: todavía no da accesos, y la pantalla le dice desde qué día (RF-NEG-15).
+  await expect(panel.getByRole("alert")).toHaveText(
+    /Su app de códigos es nueva\..* \d{2}\/\d{2}\/\d{4} a las /,
+  );
+  await revisarReglasVisuales(page, "invitar con la app en espera");
+  await revisarConAxe(page, "invitar con la app en espera");
+  // Pasaron las horas: el mismo formulario, sin escribirlo otra vez.
+  await alServidor("/__prueba/app-que-vale", { correo: duena.email });
+  await crear.click();
   const enlace = ((await panel.getByText(`${ORIGEN}/invitacion#`).textContent()) ?? "").trim();
   const whatsapp = await panel
     .getByRole("link", { name: texto("talento.integrantes.whatsapp") })

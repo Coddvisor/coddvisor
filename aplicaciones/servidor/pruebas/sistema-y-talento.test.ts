@@ -62,7 +62,7 @@ async function rechazo(r: Response) {
  * sistema es de «Dar acceso por invitación».)
  */
 async function invitada(g: Negocio, rol: string, localId: string | null) {
-  await darSegundoPaso(g.n);
+  await darSegundoPaso(e.talento, g.n);
   const p = perfil();
   const r = await invitar(g, p.email, rol, localId);
   expect(r.status, await r.clone().text()).toBe(201);
@@ -150,7 +150,7 @@ describe("RNF-SEG-01: con la llave del sistema no se entra a un negocio sin el s
     });
     const enTalento = { n: duena.enTalento, negocioId: soloTalento.negocioId };
     await conPlan(e.talento, enTalento as never);
-    await darSegundoPaso(enTalento.n);
+    await darSegundoPaso(e.talento, enTalento.n);
     // Quien acepta ya entra al sistema: trabaja en otro negocio que lo tiene.
     const invitada = await integranteDelSistema(
       e.sistema,

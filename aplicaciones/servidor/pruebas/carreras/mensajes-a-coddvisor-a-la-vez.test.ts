@@ -43,7 +43,7 @@ async function revisora(): Promise<{ cuenta: string; sesion: string }> {
   const c = await cuenta();
   const sesion = crypto.randomUUID();
   await b.dueno`insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), ${c}, 'revisor', now() - interval '1 hour', 'talento', 'piso')`;
-  await b.dueno`insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values (${sesion}, ${c}, ${resumen(sesion)}, now() + interval '1 hour')`;
+  await b.dueno`insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con) values (${sesion}, ${c}, ${resumen(sesion)}, now() + interval '1 hour', 'google')`;
   await b.dueno`insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), ${c}, ${sesion}, now() + interval '1 hour')`;
   return { cuenta: c, sesion };
 }

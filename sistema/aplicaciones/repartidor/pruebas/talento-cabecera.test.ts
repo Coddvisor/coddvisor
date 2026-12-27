@@ -40,6 +40,7 @@ function montar({ responde = (): Promise<Response> => Promise.resolve(Response.j
       },
     },
     [VARIABLES.frenoDeLaApi]: { limit: () => Promise.resolve({ success: ++pedidos <= pasan }) } satisfies Freno,
+    [VARIABLES.frenoDeEntrar]: { limit: () => Promise.resolve({ success: true }) } satisfies Freno,
     [VARIABLES.talento]: DIRECCION,
     [VARIABLES.funcionDeTalento]: FUNCION,
     [VARIABLES.regionDeTalento]: "xx-ejemplo-9",
@@ -114,6 +115,17 @@ describe("RF-TAL-31: la puerta pega la cabecera del aviso", () => {
     assert.equal(m.funcion.length, 1);
     assert.equal(m.guardadas.size, 1);
     assert.match([...m.guardadas.values()][0]?.headers.get("cache-control") ?? "", /s-maxage=60/);
+  });
+
+  it("RF-TAL-01: las imágenes y los marcos de otra web a un aviso no gastan el freno de /api", async () => {
+    const m = montar({ pasan: 1 });
+    for (const destino of ["image", "iframe", "empty"]) {
+      const r = await m.pedir(CAMINO, { headers: { "sec-fetch-site": "cross-site", "sec-fetch-dest": destino } });
+      assert.equal(await r.text(), PAGINA, destino);
+    }
+    assert.equal(m.funcion.length, 0);
+    const r = await m.pedir(CAMINO, { headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" } });
+    assert.match(await r.text(), /Ayudante/, "quien sigue un enlace recibe la cabecera, con el cupo entero");
   });
 
   it("RF-TAL-31: con la función caída, con su falla o con el freno, sale la web sin cabecera y nada se guarda", async () => {

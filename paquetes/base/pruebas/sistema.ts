@@ -64,11 +64,11 @@ export async function enNegocioDelSistema<T>(
   }
 }
 
-/** Una sesión del sistema de la cuenta, como la crea Better Auth: nace con su vencimiento. Devuelve su id. */
+/** Una sesión del sistema de la cuenta, como la crea Better Auth al entrar con Google: nace con su vencimiento. Devuelve su id. */
 export async function sesionDelSistema(db: PGlite, cuenta: string): Promise<string> {
   const id = crypto.randomUUID();
   await db.query(
-    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, sistema_codigo) values ($1, $2, $3, now() + interval '60 days', 'sistema')",
+    "insert into control.sesion (id, cuenta_id, token_resumido, vence_en, sistema_codigo, entro_con) values ($1, $2, $3, now() + interval '60 days', 'sistema', 'google')",
     [id, cuenta, resumen(id)],
   );
   return id;

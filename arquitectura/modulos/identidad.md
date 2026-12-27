@@ -66,13 +66,16 @@ De `identidad`:
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
 | `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y entra con el código de su app, salvo a lo que diga `control.entrada_sin_codigo`. Se llama así para no confundirla con un integrante de un negocio |
 | `control.entrada_sin_codigo` | `control` | Qué partes del panel de Talento se abren entrando con Google, sin el código, por cuántas horas y desde cuándo hasta cuándo (R50 de Talento). Solo en la base pública. La aplicación no la lee ni la escribe |
+| `control.segundo_paso` | `control` | La app de códigos de cada cuenta: su clave cifrada, cuándo dio su primer código, desde cuándo da accesos, hasta cuándo se avisa y, si se quitó, cuándo y por dónde. Una viva por cuenta; una quitada pierde su clave y no vuelve (RF-NEG-15) |
+| `control.segundo_paso_dado` | `control` | Cada código dado en una sesión y hasta cuándo vale |
+| `control.prueba_de_quien_es` | `control` | Cada vez que la persona volvió a probar quién es: la sesión que nació, la que se cerró, para qué y si ya se usó. Vale unos minutos y una vez. Solo en la base pública (RF-NEG-15) |
 | `identidad.rol`, `identidad.permiso`, `identidad.permiso_de_rol` | `catalogo` | Los cuatro roles de fábrica y sus permisos, con los dos de Talento (RF-NEG-05). El código pregunta por el permiso, nunca por el rol |
 | `identidad.membresia` | `custodia` | La cuenta en un negocio. Su ciclo de vida (invitada, activa, suspendida, de baja) va en `situacion`. Un índice único parcial impide dos dueños principales, y un disparador diferido impide cero (RF-NEG-04) |
 | `identidad.asignacion` | `custodia` | Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia para que la aplicación no se dé a sí misma el rol de dueño: la escriben solo las puertas de identidad |
 | `identidad.invitacion` | `custodia` | Las invitaciones a sumarse a un negocio, con el token guardado resumido, su correo (solo mientras está pendiente) y su vencimiento. Es custodia, no `negocio`: la escriben solo las puertas de identidad (R6) |
 | `identidad.operacion` | `custodia` | Cada operación de identidad ya hecha en un negocio, por su `op_id`, con la huella de lo pedido y lo que respondió, sin datos de personas (R6) |
 | `identidad.rol_que_se_da` | `catalogo` | Qué rol da cada rol al invitar o cambiar un rol (RF-NEG-05). De fábrica, el dueño da los cuatro; el de dueño, solo el principal (R6) |
-| `identidad.regla` | `catalogo` | Las reglas de identidad iguales en todo negocio, como números: días de la invitación, horas del segundo paso, intentos y minutos de bloqueo (R6), y los negocios que abre una cuenta (R29 de Talento) |
+| `identidad.regla` | `catalogo` | Las reglas de identidad iguales en todo negocio, como números: días de la invitación, horas del segundo paso, intentos y minutos de bloqueo (R6), los plazos de la app de códigos (RF-NEG-15), y los negocios que abre una cuenta (R29 de Talento) |
 | `identidad.entrada` | `libro` | Quién entró a qué negocio y cuándo, solo con identificadores |
 | `identidad.entrada_red` | `negocio` | La IP de cada entrada, fuera del libro y con plazo, para poder borrarla al vencer sin tocar el libro |
 | `control.alta_de_negocio` | `control` | Cada alta de negocio ya hecha, por cuenta y `op_id`, con solo el negocio que abrió: repetirla devuelve lo mismo. Reemplaza a `identidad.operacion` para el alta: antes del alta no hay negocio al que la fila pueda pertenecer |
@@ -339,6 +342,11 @@ equipo (`intentos_del_segundo_paso`, de 3 a 10, de fábrica 5;
 responde 429 con `identidad.errores.demasiados_codigos`, aunque el código sea
 bueno. Un código correcto vuelve a cero la cuenta de intentos.
 
+Desde el 24-dic-2026, en Talento, llegar al tope además cierra la sesión que mandó
+los códigos equivocados; las demás de la persona siguen (RF-NEG-15). La puerta recibe
+la sesión solo donde la base la sabe usar (`segundoPaso.cierraLaSesionEquivocada`, en
+`rutas.ts`): la del ERP todavía no.
+
 **Qué se abre sin el código** (R50 de Talento, 23-dic-2026; cambia la decisión
 D4). El portero firma, con la persona y la transacción, qué partes del panel
 abrió (`nucleo.firmar_partes_del_equipo`): todas con el código; sin él, solo las
@@ -364,6 +372,60 @@ cambiada a mano, no hay ninguna.
   entre su último código y su última entrada a Talento desde que tiene el rol.
 - **Se cierra** poniéndole fin a las dos filas, en una migración. Talento no se
   abre al público con la regla puesta (RF-TAL-33).
+
+## La app de códigos espera antes de dar accesos (RF-NEG-15, 24-dic-2026)
+
+Con una sesión ajena abierta, alguien podía anotar su propio celular como la app de la
+dueña y dar accesos enseguida. Ahora una app nueva espera, y mientras tanto la persona se
+entera y la quita. Plan: `../funciones/2026-12-23-estrenar-el-segundo-paso/`, solicitud 1.
+Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP está en
+`DERIVA_PERMITIDA`, con su porqué.
+
+- **En qué está una app no se guarda: se deduce.** Lo dice solo `identidad.app_de`:
+  `no_tiene` (ninguna, o una sin su primer código), `espera` o `vale`. Toda puerta pregunta
+  ahí. La fecha desde la que vale se fija una sola vez y no se mueve: cambiar las horas
+  no toca a quien ya esperaba.
+- **Quién espera.** Solo quien puede dar accesos (`identidad.puede_dar_accesos`). A quien
+  todavía no puede, la espera le empieza cuando pueda: al dar un código o al leer
+  `identidad.mi_app`.
+- **Qué frena.** Invitar, cambiar un rol, reactivar y, para el equipo de Coddvisor, pedir un
+  acceso y aceptarlo en el destino (`identidad.exigir_app_que_vale`). La persona que recibe el
+  acceso no espera: le basta una app con su primer código dado. Suspender, dar de baja, cancelar y
+  todo lo demás sigue igual. La app tiene que valer también a la hora en que empezó la
+  operación, que es la que queda escrita: si la espera termina a la mitad, todavía no se da.
+- **Quitar una app cierra lo que abrió.** La app es una sola para Talento y para el sistema.
+  «No fui yo» cierra todas las sesiones del sistema donde se toca; en los demás, las que dieron
+  un código con esa app (`identidad.quitar_la_app`). Así el panel del equipo no sigue abierto
+  con una app que ya no está. (Lo encontró la revisión adversaria, 24-dic-2026.)
+- **Con la llave del sistema** solo se miran los negocios que lo tienen. A quien da accesos solo
+  en una tienda de Talento, la espera le empieza al entrar a Talento.
+- **Una invitación vale lo que la app con que se mandó.** Si después se quita, ya no se
+  puede aceptar (CV085), aunque quien invitó anote otra.
+- **Un pedido de acceso, igual.** Si quien lo pidió o quien lo aceptó en el destino quita
+  después su app, ese pedido ya no se puede aceptar ni decidir (CV108): se pide de nuevo
+  (`identidad.dio_con_una_app_que_sirve`).
+- **Las apps de antes** siguen valiendo si su cuenta ya daba accesos. Las que nunca dieron
+  su primer código quedaron quitadas.
+- **Las puertas que ya están y todavía no tienen ruta:** preparar con la prueba de quién es
+  (`preparar_mi_app`), «No fui yo» (`no_fui_yo`) y «Comprobar que es la mía»
+  (`comprobar_mi_app`). Las usan las solicitudes 2 y siguientes.
+- **La lista cerrada** `PUERTAS_QUE_DAN_ACCESO` (`paquetes/base/verificador.ts`) nombra toda
+  función que escribe un acceso. Una nueva que no esté, o que esté y no mire la app, hace
+  fallar la revisión. Lee el texto de cada función sin comentarios, y no acepta una orden armada
+  en el momento (`execute`), porque no se puede leer qué escribe.
+- **Los plazos** son datos de `identidad.regla`: minutos de la prueba, horas de espera y días
+  del aviso, entre otros.
+- **El candado** `segundo_paso|cuenta` va al final, después de los integrantes, la operación
+  y las filas. Quien da un acceso lo toma compartido; quien prepara, confirma, comprueba o quita
+  la app, y quien cuenta un código equivocado, entero. Después de él va el de las sesiones de la
+  cuenta (`identidad.trabar_sesiones_de`), que también toman primero `anotar_prueba` y
+  `olvidar_cuenta`.
+- **Errores.** CV360 no tiene app que sirva (403), CV361 espera (403, con el instante desde el
+  que vale en `detalle`, si ya lo tiene), CV362 en un caso (403), CV363 la prueba falta, venció
+  o ya se usó (403), CV364 la app ya vale (409), CV365 la app cambió (409), CV366 falta que
+  otra persona la confirme (403), CV367 es lo propio (403), CV368 invitación en pausa (409),
+  CV369 caso ya resuelto (409). La base usa hoy CV360, CV361 y CV363 a CV365; los demás ya
+  tienen su frase para las solicitudes que siguen.
 
 ## Integrantes (R6, 8-dic-2026)
 

@@ -16,6 +16,8 @@ export const VARIABLES = {
   paginas: "ASSETS",
   /** El freno por IP de todo /api (enlace de límite de velocidad de Workers). */
   frenoDeLaApi: "FRENO_DE_LA_API",
+  /** Solo de Talento: el freno de empezar a entrar (R32, RF-TAL-01). */
+  frenoDeEntrar: "FRENO_DE_ENTRAR",
   /** El freno por IP de la búsqueda de la comunidad, la página que más le cuesta a la base. */
   frenoDeBuscar: "FRENO_DE_BUSCAR",
   /** La dirección de la función «servicio»: https://<ref>.supabase.co/functions/v1/servicio. */
@@ -384,13 +386,15 @@ export const ENCABEZADOS_DE_SUPABASE: { readonly comienzos: readonly string[]; r
  * tiene la entrada de cuentas (identidad.json); la segunda, el de «demasiados
  * pedidos» (talento.json); la tercera, el de «revise los datos» (identidad.json),
  * el mismo que da el servidor a un cuerpo de más de su tope. Una prueba exige
- * que las tres estén en el catálogo (herramientas/repartidor-de-talento.test.ts,
- * en la raíz).
+ * que todas estén en el catálogo (herramientas/repartidor-de-talento.test.ts,
+ * en la raíz). La cuarta es la del servidor a un cambio pedido desde otra web:
+ * el Worker la da antes de contar en el freno de entrar.
  */
 export const ERRORES_DE_TALENTO = {
   sinServidor: "identidad.errores.sin_repartidor",
   demasiados: "talento.errores.demasiados_pedidos",
   largo: "identidad.errores.datos_invalidos",
+  otroOrigen: "identidad.errores.otro_origen",
 } as const;
 
 /**
@@ -605,14 +609,21 @@ export const FRENOS = {
 } as const;
 
 /**
- * El freno de /api de Talento. Lleva el mismo nombre de enlace que el del panel
- * (el Worker lo lee de ahí), pero su propio espacio: son dos Workers y cada uno
- * cuenta lo suyo. Talento no tiene la búsqueda de la comunidad, así que no lleva
- * el segundo. El espacio es propio de la cuenta de Cloudflare.
+ * Los frenos de Talento. El de /api lleva el mismo nombre de enlace que el del
+ * panel (el Worker lo lee de ahí), pero su propio espacio: son dos Workers y
+ * cada uno cuenta lo suyo. El de entrar corta a quien empieza a entrar muchas
+ * veces seguidas desde una conexión, además del de /api (R32, RF-TAL-01): 30 por
+ * minuto es la mitad del de la búsqueda de la comunidad, por la IP que comparte
+ * una operadora de celular. Talento no tiene la búsqueda, así que no lleva ese.
+ * El espacio es propio de la cuenta de Cloudflare.
  */
 export const FRENOS_DE_TALENTO = {
   api: { ...FRENOS.api, espacio: "1004" },
+  entrar: { binding: VARIABLES.frenoDeEntrar, espacio: "1005", pedidos: 30, periodoS: 60 },
 } as const;
+
+/** Empezar a entrar: este camino y lo que cuelga de él. La vuelta de Google va por otro (/api/auth/callback) y no cuenta. */
+export const CAMINO_DE_ENTRAR = "/api/auth/sign-in";
 
 /** La clave del freno cuando Cloudflare no dijo la IP (no debería pasar detrás de Cloudflare). */
 export const SIN_IP = "sin-ip";

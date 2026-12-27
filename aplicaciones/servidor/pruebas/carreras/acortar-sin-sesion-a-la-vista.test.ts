@@ -6,6 +6,7 @@
 // real), con los roles de la aplicación y de Better Auth, y con el orden
 // forzado: sin la protección fallan siempre.
 import { createHash } from "node:crypto";
+import { appQueVale } from "@coddvisor/base/pruebas";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
@@ -101,6 +102,8 @@ async function abrir(t: postgres.TransactionSql, n: Negocio) {
 /** La dueña invita a la cuenta como vendedora. Devuelve el resumen del enlace. */
 async function invitar(n: Negocio, c: string): Promise<string> {
   const enlace = resumen(crypto.randomUUID());
+  // La app de códigos con que invita ya da accesos (RF-NEG-15).
+  await b.dueno.unsafe(appQueVale(n.duena));
   await b.dueno.unsafe(
     `insert into identidad.invitacion (tenant_id, id, correo, token_resumen, rol_codigo, vence_en, invito_membresia_id)
      select m.tenant_id, gen_random_uuid(), c.correo, $3, 'vendedor', now() + interval '1 day', m.id

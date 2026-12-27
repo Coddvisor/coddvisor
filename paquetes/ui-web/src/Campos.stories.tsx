@@ -7,6 +7,7 @@ import {
   Casilla,
   Eleccion,
   GrupoDeCasillas,
+  letrasDe,
   Selector,
 } from "./Campos.tsx";
 
@@ -37,6 +38,19 @@ export const UnSelector: StoryObj<typeof Selector> = {
 export const UnArea: StoryObj<typeof AreaDeTexto> = {
   render: () => <AreaDeTexto etiqueta="Su experiencia" ayuda="Dónde trabajó y cuánto tiempo." />,
 };
+function ConCuenta() {
+  const [valor, setValor] = useState("");
+  return (
+    <AreaDeTexto
+      etiqueta="Su mensaje"
+      ayuda="Cuéntenos qué pasó o qué necesita."
+      value={valor}
+      onChange={(e) => setValor(e.currentTarget.value)}
+      cuenta={`${letrasDe(valor)} de 1000`}
+    />
+  );
+}
+export const UnAreaQueCuenta: StoryObj<typeof AreaDeTexto> = { render: () => <ConCuenta /> };
 export const UnaCasilla: StoryObj<typeof Casilla> = {
   render: () => (
     <Casilla etiqueta="Acepto que el negocio vea mis datos." error="Marque la casilla." />
@@ -90,6 +104,23 @@ export const PildorasDeOpciones: StoryObj<typeof Eleccion> = {
           valor: "3",
           texto: "Fines de semana y feriados de 6 de la tarde a 2 de la mañana, S/ 80 al día",
         },
+      ]}
+    />
+  ),
+};
+
+/** Cada filtro con cuántos hay, también en cero. */
+export const PildorasConSuCuenta: StoryObj<typeof Eleccion> = {
+  render: () => (
+    <Eleccion
+      forma="pildoras"
+      leyenda="Mostrar"
+      name="filtro"
+      elegida="abiertos"
+      opciones={[
+        { valor: "abiertos", texto: "Abiertos", cuenta: "1" },
+        { valor: "por_vencer", texto: "Por vencer", cuenta: "0" },
+        { valor: "todos", texto: "Todos", cuenta: "1,204" },
       ]}
     />
   ),

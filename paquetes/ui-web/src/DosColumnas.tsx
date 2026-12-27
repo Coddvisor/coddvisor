@@ -18,6 +18,11 @@ export interface PropsDeDosColumnas {
   readonly nombreDelLado: string;
   /** Lo primero de lo principal: en el teléfono va antes del lado; lo demás, después. */
   readonly arriba?: ReactNode;
+  /**
+   * La barra de la acción (BarraDeAccion con `dentro="lado"`): en la computadora va en el lado; en el
+   * teléfono, fija abajo de la página. El lado deja entonces de ser una caja en el teléfono.
+   */
+  readonly barra?: ReactNode;
   /** En el teléfono el lado no se ve: la pantalla lo pone donde toca, con `EnElTelefono`. */
   readonly ladoSoloEnComputadora?: boolean;
   /** Lo que separa a los bloques en el teléfono: «grande» en un formulario, como un campo de otro. */
@@ -39,14 +44,21 @@ export function DosColumnas({
   arriba,
   ladoSoloEnComputadora = false,
   espacio,
+  barra,
 }: PropsDeDosColumnas) {
-  const s = dosColumnas({ conArriba: arriba != null, ladoSoloEnComputadora, espacio });
+  const s = dosColumnas({
+    conArriba: arriba != null,
+    ladoSoloEnComputadora,
+    espacio,
+    conBarra: barra != null,
+  });
   return (
     <div className={s.raiz()}>
       {arriba != null ? <div className={s.arriba()}>{arriba}</div> : null}
       {arriba != null ? null : <div className={s.principal()}>{children}</div>}
       <aside aria-label={nombreDelLado} className={s.lado()}>
         {lado}
+        {barra}
       </aside>
       {arriba != null ? <div className={s.principal()}>{children}</div> : null}
     </div>

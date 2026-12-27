@@ -12,6 +12,7 @@ import {
   Dialogo,
   Eleccion,
   Formulario,
+  IconoAlerta,
   Parrafo,
 } from "@coddvisor/ui-web";
 import { type FormEvent, useId, useState } from "react";
@@ -62,7 +63,7 @@ export function ReportarAviso({
         {recibido ? <Parrafo tono="suave">{texto("talento.reportes.recibido")}</Parrafo> : null}
       </Anuncio>
       {recibido ? null : (
-        <Boton intent="enlace" onClick={() => setAbierta(true)}>
+        <Boton intent="discreto" icono={<IconoAlerta />} onClick={() => setAbierta(true)}>
           {texto("talento.reportes.boton")}
         </Boton>
       )}

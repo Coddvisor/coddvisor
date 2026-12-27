@@ -49,8 +49,8 @@ base vive») y qué llaves no se comparten («Las llaves del servidor»).
 
 - [x] T16 `paquetes/cliente-web`: `pedir`, `operar` y el viaje a Google salen de Talento sin cambiar lo que hacen. Cada web le pasa cómo se dice un error, porque un paquete no usa un módulo. Es un commit que solo ordena. Cumple: EX-04.
   Hecho cuando: las pruebas de Talento pasan sin tocarlas, Talento ya no tiene su copia, y la revisión de fronteras pasa. (hecha por DR, 2026-12-12)
-- [ ] T17 `pedir` manda la persona y el negocio de la pestaña, y devuelve aparte el 409 de la pestaña. Necesita: T12, T16. Cumple: RNF-SEG-01.
-  Hecho cuando: su prueba cubre con y sin negocio. (Cambio del 23-dic-2026: antes decía también «y Talento sigue sin mandarlos». La ronda R24 de Talento ya lo trajo a `paquetes/cliente-web`, en su T7, y su web los manda desde su T13: aquí solo se usa.)
+- [x] T17 `pedir` manda la persona y el negocio de la pestaña, y devuelve aparte el 409 de la pestaña. Necesita: T12, T16. Cumple: RNF-SEG-01.
+  Hecho cuando: su prueba cubre con y sin negocio. (Cambio del 23-dic-2026: antes decía también «y Talento sigue sin mandarlos». La ronda R24 de Talento ya lo trajo a `paquetes/cliente-web`, en su T7, y su web los manda desde su T13: aquí solo se usa.) (hecha por FA, 2026-12-25)
 - [x] T18 Los tokens de la escena, de la noche de la entrada y del botón de Google, con su porqué en la lista de excepciones de la marca. Cumple: EX-17, EX-18.
   Hecho cuando: pasan «lo que responde a la persona en la escena no pasa de 500 ms» y «lo que se repite en el fondo dura segundos», la prueba de 200 ms sigue igual para lo demás, y el contraste de cada par llega a WCAG AA de noche y de día. (hecha por DR, 2026-12-12)
 - [x] T19 `BotonDeGoogle`, con el logo oficial y las reglas de marca de Google leídas ese día. Necesita: T18. Cumple: EX-10, EX-18.
@@ -59,10 +59,10 @@ base vive») y qué llaves no se comparten («Las llaves del servidor»).
   Hecho cuando: sus historias pasan axe en los dos modos a 375 y 1280 píxeles, el modo y la pausa se recuerdan en el equipo, y con «reducir movimiento» el fondo está quieto. (hecha por DR, 2026-12-12)
 - [x] T21 `EscenaDeEntrada` (el gato) y `ListaParaElegir`. Necesita: T20. Cumple: EX-17, EX-18.
   Hecho cuando: pasan «la pantalla se usa entera sin la escena», «se detiene fuera de la vista y con la pestaña oculta», «con reducir movimiento no se mueve» y la lista se usa solo con el teclado. (hecha por DR, 2026-12-12)
-- [ ] T22 El armazón de `aplicaciones/web`: rutas, letra Outfit con su licencia y las dos fronteras. Necesita: T17. Cumple: RNF-POR-01.
-  Hecho cuando: arma y muestra una página, y una pantalla que importa el servidor, o que pide sin `pedir`, no pasa la revisión.
-- [ ] T23 El ensayo local de la web: el servidor del sistema con el Google falso, negocios de ensayo y una pantalla con un formulario que solo existe ahí. Necesita: T14, T22. Cumple: RNF-POR-01.
-  Hecho cuando: un comando la abre en el navegador, y una prueba comprueba que la pantalla de ensayo no sale en lo que se arma para publicar.
+- [x] T22 El armazón de `aplicaciones/web`: rutas, letra Outfit con su licencia y las dos fronteras. Necesita: T17. Cumple: RNF-POR-01.
+  Hecho cuando: arma y muestra una página, y una pantalla que importa el servidor, o que pide sin `pedir`, no pasa la revisión. (hecha por FA, 2026-12-25)
+- [x] T23 El ensayo local de la web: el servidor del sistema con el Google falso, negocios de ensayo y una pantalla con un formulario que solo existe ahí. Necesita: T14, T22. Cumple: RNF-POR-01.
+  Hecho cuando: un comando la abre en el navegador, y una prueba comprueba que la pantalla de ensayo no sale en lo que se arma para publicar. (hecha por FA, 2026-12-25)
 - [ ] T24 `/entrar`: la entrada con Google, sus errores y sus textos. Necesita: T19, T21, T23. Cumple: RF-NEG-01, EX-04, EX-10, RNF-USA-01.
   Hecho cuando: Playwright cubre entrar y salir, «atrás» después de salir, un Google sin acceso, cancelar, Google que falla al volver, sin internet y dos toques seguidos, a 375 y 1280 píxeles, en Chrome y en Edge.
 - [ ] T25 `/pedir-acceso`. Necesita: T23. Cumple: RF-NEG-01, RNF-USA-01.

@@ -19,6 +19,8 @@ interface LoDeTodoEncabezado {
    * de una persona: de él salen el nombre de la pestaña y el foco al llegar.
    */
   readonly titulo: ReactNode;
+  /** Un segundo dato de la bajada, en su propio renglón: la razón social bajo el nombre del negocio. */
+  readonly bajadaAparte?: ReactNode;
   /** A dónde vuelve: «Volver a los avisos». */
   readonly volver?: { readonly texto: string; readonly href: string } | undefined;
   /** Los botones de la página, como «Invitar» o «Publicar». En la portada alta van bajo la bajada. */
@@ -84,6 +86,7 @@ export function Encabezado({
   antetitulo,
   titulo,
   bajada,
+  bajadaAparte,
   volver,
   acciones,
   pasos,
@@ -104,7 +107,12 @@ export function Encabezado({
       {volver.texto}
     </EnlaceDeLaPagina>
   ) : null;
-  const laBajada = bajada ? <p className={s.bajada()}>{bajada}</p> : null;
+  const laBajada = bajada ? (
+    <p className={s.bajada()}>
+      {bajada}
+      {bajadaAparte ? <span className={s.bajadaAparte()}>{bajadaAparte}</span> : null}
+    </p>
+  ) : null;
   const lasAcciones = acciones ? <div className={s.acciones()}>{acciones}</div> : null;
 
   const cuerpo =

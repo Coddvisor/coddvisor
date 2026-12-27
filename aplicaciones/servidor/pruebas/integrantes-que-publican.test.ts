@@ -81,7 +81,7 @@ describe("RF-TAL-18: invitar y aceptar con Google", () => {
   it("RF-TAL-18: la dueña invita con su segundo paso; la persona entra con ese correo y acepta", async () => {
     const duena = await negocio(e);
     await conPlan(e, duena);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     const p = perfil();
     const r = await invitar(duena, p.email.toUpperCase(), "vendedor", duena.localId);
     expect(r.status, await r.clone().text()).toBe(201);
@@ -135,7 +135,7 @@ describe("RF-TAL-18: invitar y aceptar con Google", () => {
   it("RF-TAL-18: con otro correo de Google, la invitación no se acepta", async () => {
     const duena = await negocio(e);
     await conPlan(e, duena);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     const r = await invitar(duena, "otra-persona@example.com", "vendedor", duena.localId);
     const { enlace } = (await r.json()) as { enlace: string };
     const n = new Navegador(e.app);
@@ -168,7 +168,7 @@ describe("RF-TAL-18: invitar y aceptar con Google", () => {
 
   it("RF-TAL-18: en el plan gratis la dueña no suma a nadie: el tope de integrantes", async () => {
     const duena = await negocio(e);
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     const r = await invitar(duena, "alguien@example.com", "vendedor", duena.localId);
     expect(r.status).toBe(422);
     expect((await problema(r)).clave).toBe("identidad.errores.tope_de_integrantes");
@@ -353,7 +353,7 @@ describe("RF-TAL-18: quien postuló y después se suma al negocio", () => {
     const { version } = (await leida.json()) as { version: number };
 
     // La dueña la invita como encargada y ella acepta con la misma sesión.
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     const [fila] = await e.dueno<{ correo: string }>(
       "select correo from control.cuenta where id = $1",
       [persona.cuenta],
@@ -399,7 +399,7 @@ describe("RF-TAL-18: quien postuló y después se suma al negocio", () => {
     expect(vista?.id).toBe(entrevistaPropia);
 
     // La persona de la propia pasa a ser encargada del local, con su misma sesión.
-    await darSegundoPaso(duena.n);
+    await darSegundoPaso(e, duena.n);
     const [fila] = await e.dueno<{ correo: string }>(
       "select correo from control.cuenta where id = $1",
       [propia.p.cuenta],
