@@ -15,6 +15,13 @@
 //   escalas de radio y lo que el color del negocio puede cambiar.
 // - generado/correo.ts: los colores de un correo, en claro y ya resueltos,
 //   porque un correo no lee variables CSS (paquetes/correo).
+// - generado/tema.movil.css, y uno más por producto (tema.movil.talento.css):
+//   el tema del teléfono, que lee Uniwind. Sale de variables.css y de
+//   tema.web.css, con cada valor ya resuelto (tema-movil.ts).
+// - generado/radios.movil.ts: las esquinas de cada escala, en píxeles. La hoja
+//   del teléfono lleva las de fábrica; la app pone las otras sin cerrarse.
+// - generado/letras.movil.ts: los archivos de letra que lleva la app de cada
+//   producto, uno por peso, de marca/fuentes/ (letras-movil.ts).
 //
 // Lo generado no se edita: se cambia fuente/ y se corre «pnpm --filter
 // @coddvisor/tokens generar». Una prueba exige que lo guardado sea lo que sale
@@ -24,6 +31,8 @@ import { readFile } from "node:fs/promises";
 import type { Plugin, TokenNormalized } from "@terrazzo/parser";
 import { build, defineConfig, parse } from "@terrazzo/parser";
 import css from "@terrazzo/plugin-css";
+import { type ArchivoDeLetra, type LetraDeLaFuente, letrasDeUnProducto } from "./letras-movil.ts";
+import { archivoDelTemaMovil, temaMovil } from "./tema-movil.ts";
 
 const FUENTE = new URL("./fuente/", import.meta.url);
 const RESOLVER = new URL("resolver.json", FUENTE);
@@ -309,6 +318,144 @@ function nombresTs(tokens: Record<string, TokenNormalized>, contextos: Contextos
   ].join("\n");
 }
 
+/** Una medida en píxeles. El rem vale 16, como en el navegador y en Uniwind. */
+const PIXELES_POR_REM = 16;
+function enPixeles(token: TokenNormalized): number {
+  const valor = token.$type === "dimension" ? token.$value : undefined;
+  if (valor?.unit === "px") return valor.value;
+  if (valor?.unit === "rem") return valor.value * PIXELES_POR_REM;
+  throw new Error(`${token.id}: una esquina del teléfono va en px o en rem`);
+}
+
+/** Las esquinas de cada escala para el teléfono. `porEscala` trae los tokens resueltos de cada una. */
+function radiosMovilTs(porEscala: ReadonlyMap<string, Record<string, TokenNormalized>>): string {
+  const idsDe = (tokens: Record<string, TokenNormalized>) =>
+    Object.keys(tokens)
+      .filter((id) => id.startsWith("radius."))
+      .sort();
+  const [deFabrica] = [...porEscala.values()];
+  if (!deFabrica) throw new Error("fuente/resolver.json: no hay ninguna escala de radios");
+  const ids = idsDe(deFabrica);
+  const escalas = [...porEscala].map(([escala, tokens]) => {
+    // Cada escala cambia las mismas esquinas: si una trae otra, el teléfono la perdería al cambiar.
+    if (idsDe(tokens).join() !== ids.join()) {
+      throw new Error(`La escala ${escala} no trae las mismas esquinas que la de fábrica`);
+    }
+    const lineas = ids.map((id) => {
+      const token = tokens[id];
+      if (!token) throw new Error(id);
+      return `    ${JSON.stringify(nombreDeVariable(id))}: ${enPixeles(token)},`;
+    });
+    return `  ${JSON.stringify(escala)}: {\n${lineas.join("\n")}\n  },`;
+  });
+  return [
+    `// ${CABECERA("fuente/")}`,
+    "",
+    'import type { EscalaDeRadio } from "./nombres.ts";',
+    "",
+    "/** Las variables de las esquinas: las que cambian cuando el negocio elige otra escala. */",
+    `export const variablesDeRadio = [\n${ids.map((id) => `  ${JSON.stringify(nombreDeVariable(id))},`).join("\n")}\n] as const;`,
+    "",
+    "export type VariableDeRadio = (typeof variablesDeRadio)[number];",
+    "",
+    "/** Las esquinas de una escala, en píxeles y como número: React Native no acepta «12px». */",
+    "export type RadiosMovil = Readonly<Record<VariableDeRadio, number>>;",
+    "",
+    "/** Las esquinas del teléfono, escala por escala. La hoja del teléfono (tema.movil.css) lleva las de",
+    " * fábrica; cuando el negocio elige otra, la app pone estas con Uniwind, sin cerrarse. */",
+    `export const radiosMovil: Readonly<Record<EscalaDeRadio, RadiosMovil>> = {\n${escalas.join("\n")}\n};`,
+    "",
+  ].join("\n");
+}
+
+/** Las dos letras que lleva un producto: la del texto y la de las cifras y los códigos. */
+const LETRAS_DE_UN_PRODUCTO = ["font.family.sans", "font.family.mono"] as const;
+
+/** Dónde viven los archivos de las letras, desde la raíz del repositorio. */
+const CARPETA_DE_LAS_LETRAS = "marca/fuentes";
+
+/** La primera letra de la lista de un token: su nombre. */
+function familiaDe(token: TokenNormalized | undefined): string {
+  const lista = token?.$type === "fontFamily" ? token.$value : undefined;
+  const [primera] = Array.isArray(lista) ? lista : [lista];
+  if (typeof primera !== "string") throw new Error(`${token?.id}: no es una letra`);
+  return primera;
+}
+
+/** Lo que cada letra dice de sus archivos, por su nombre. Se lee de los tokens de fábrica: en la
+ * variante de un producto, la letra del texto apunta a otra (la de Talento es Space Grotesk) y
+ * arrastra lo que decía la de fábrica. */
+function letrasDeLaFuente(
+  deFabrica: Record<string, TokenNormalized>,
+): Map<string, LetraDeLaFuente> {
+  const letras = new Map<string, LetraDeLaFuente>();
+  for (const id of Object.keys(deFabrica).filter((i) => i.startsWith("font.family."))) {
+    const familia = familiaDe(deFabrica[id]);
+    const dice = (deFabrica[id]?.$extensions as { coddvisor?: Omit<LetraDeLaFuente, "familia"> })
+      ?.coddvisor;
+    if (letras.has(familia)) {
+      throw new Error(`Dos letras de fuente/ se llaman ${familia}: sus archivos se pisarían`);
+    }
+    letras.set(familia, { familia, ...dice });
+  }
+  return letras;
+}
+
+/** Los archivos de letra que lleva la app de cada producto. `porProducto` trae los tokens resueltos
+ * de cada uno. */
+function letrasMovilTs(
+  porProducto: ReadonlyMap<string, Record<string, TokenNormalized>>,
+  productoDeFabrica: string,
+): string {
+  const deFabrica = porProducto.get(productoDeFabrica);
+  if (!deFabrica) throw new Error("fuente/resolver.json: falta el producto de fábrica");
+  const deLaFuente = letrasDeLaFuente(deFabrica);
+  const productos = [...porProducto].map(([producto, tokens]) => {
+    const letras = LETRAS_DE_UN_PRODUCTO.map((id) => {
+      const familia = familiaDe(tokens[id]);
+      return deLaFuente.get(familia) ?? { familia };
+    });
+    const pesos = Object.keys(tokens)
+      .filter((id) => id.startsWith("font.weight."))
+      .map((id) => {
+        const peso = tokens[id]?.$value;
+        // Un peso escrito como texto no se salta: dejaría a la app sin el archivo de ese peso.
+        if (typeof peso !== "number") throw new Error(`${id}: el peso de una letra es un número`);
+        return peso;
+      })
+      .sort((a, b) => a - b);
+    const archivos = letrasDeUnProducto(producto, letras, pesos);
+    if (archivos === null) return `  ${JSON.stringify(producto)}: null,`;
+    const linea = (a: ArchivoDeLetra) =>
+      `    { familia: ${JSON.stringify(a.familia)}, peso: ${a.peso}, archivo: ${JSON.stringify(a.archivo)}${a.prestadoDe === undefined ? "" : `, prestadoDe: ${a.prestadoDe}`} },`;
+    return `  ${JSON.stringify(producto)}: [\n${archivos.map(linea).join("\n")}\n  ],`;
+  });
+  return [
+    `// ${CABECERA("fuente/")}`,
+    "",
+    'import type { Producto } from "./nombres.ts";',
+    "",
+    "/** Un archivo de una letra que va dentro de la app: un TTF fijo, de un solo peso. */",
+    "export interface ArchivoDeLetra {",
+    "  readonly familia: string;",
+    "  /** El peso que pide una clase: font-regular, font-medium o font-bold. */",
+    "  readonly peso: number;",
+    "  /** El nombre del archivo, dentro de la carpeta de las letras. */",
+    "  readonly archivo: string;",
+    "  /** Si la letra no tiene ese peso: el peso del archivo con que se ve, como hace la web sola. */",
+    "  readonly prestadoDe?: number;",
+    "}",
+    "",
+    "/** Dónde viven los archivos de las letras, desde la raíz del repositorio. */",
+    `export const carpetaDeLasLetras = ${JSON.stringify(CARPETA_DE_LAS_LETRAS)};`,
+    "",
+    "/** Los archivos de letra que lleva la app de cada producto, uno por cada letra y cada peso: así se",
+    " * ve igual sin internet. null: las letras de ese producto todavía no van dentro de ninguna app. */",
+    `export const letrasMovil: Readonly<Record<Producto, readonly ArchivoDeLetra[] | null>> = {\n${productos.join("\n")}\n};`,
+    "",
+  ].join("\n");
+}
+
 /** Los papeles que usa un correo (paquetes/correo). Uno nuevo se suma aquí. */
 const PAPELES_DEL_CORREO = [
   "border",
@@ -464,6 +611,60 @@ export async function generar(): Promise<Map<string, string>> {
       typeof archivo.contents === "string" ? archivo.contents : archivo.contents.toString("utf8");
     if (archivo.filename === "variables.css") contenido = variablesSinComentarios(contenido);
     archivos.set(archivo.filename, contenido.endsWith("\n") ? contenido : `${contenido}\n`);
+  }
+  // Las esquinas del teléfono: los tokens resueltos con cada escala, en el modo y el producto de fábrica.
+  archivos.set(
+    "radios.movil.ts",
+    radiosMovilTs(
+      new Map(
+        contextos.radios.map((radio) => [
+          radio,
+          resolver.apply({
+            tema: contextos.temaDeFabrica,
+            radio,
+            producto: contextos.productoDeFabrica,
+          }),
+        ]),
+      ),
+    ),
+  );
+  // Las letras que lleva la app de cada producto, con los tokens resueltos de cada uno.
+  archivos.set(
+    "letras.movil.ts",
+    letrasMovilTs(
+      new Map(
+        contextos.productos.map((producto) => [
+          producto,
+          resolver.apply({
+            tema: contextos.temaDeFabrica,
+            radio: contextos.radioDeFabrica,
+            producto,
+          }),
+        ]),
+      ),
+      contextos.productoDeFabrica,
+    ),
+  );
+  // El tema del teléfono sale de lo que ya se armó para la web, uno por producto.
+  const variables = archivos.get("variables.css");
+  const temaDeLaWeb = archivos.get("tema.web.css");
+  if (variables === undefined || temaDeLaWeb === undefined) {
+    throw new Error("Faltan variables.css o tema.web.css: de ahí sale el tema del teléfono");
+  }
+  for (const producto of contextos.productos) {
+    archivos.set(
+      archivoDelTemaMovil(producto, contextos.productoDeFabrica),
+      temaMovil({
+        variables,
+        temaWeb: temaDeLaWeb,
+        temas: contextos.temas,
+        temaDeFabrica: contextos.temaDeFabrica,
+        producto,
+        productoDeFabrica: contextos.productoDeFabrica,
+        radioDeFabrica: contextos.radioDeFabrica,
+        cabecera: CABECERA("fuente/"),
+      }),
+    );
   }
   return archivos;
 }
