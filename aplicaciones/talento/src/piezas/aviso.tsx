@@ -24,6 +24,7 @@ import {
   Encabezado,
   Formulario,
   IconoCandado,
+  IconoEscudo,
   IconoLibro,
   IconoLista,
   IconoPin,
@@ -110,7 +111,9 @@ function OpcionesDePago({
         nombreSiSeDesplaza={muchas ? texto("talento.publico.todas_las_opciones") : undefined}
       />
       {barra}
-      <Parrafo tono="suave">{texto("talento.postular.gratis")}</Parrafo>
+      <Parrafo tono="suave" icono={<IconoEscudo />}>
+        {texto("talento.postular.gratis")}
+      </Parrafo>
       <Parrafo tono="suave" icono={<IconoReloj />}>
         {frase(HASTA, a.venceEn)}
       </Parrafo>

@@ -140,11 +140,6 @@ const A_LAS = {
   ayer: "talento.postulantes.a_las",
   otro: "talento.postulantes.a_las",
 } as const;
-const ABIERTA = {
-  hoy: "talento.postulantes.abierta_hoy",
-  ayer: "talento.postulantes.abierta_ayer",
-  otro: "talento.postulantes.abierta",
-} as const;
 
 /** La entrevista de una fila, si tiene: en qué va y cuándo. */
 function EntrevistaDeLaFila({ p }: { p: PostulacionEnLista }) {
@@ -191,7 +186,8 @@ const columnas = () => [
 /** Cuándo se abrió por primera vez, o que nadie la abrió. De la suya no se dice (CV093): la raya (EX-19). */
 function abiertaDe(p: PostulacionEnLista): string {
   if (p.esSuya) return texto("formato.dato.falta");
-  if (p.vistaPrimeraEn) return frase(ABIERTA, p.vistaPrimeraEn);
+  // Solo el día: el nombre de la columna ya dice qué pasó.
+  if (p.vistaPrimeraEn) return dia(p.vistaPrimeraEn);
   return texto("talento.postulantes.sin_abrir");
 }
 

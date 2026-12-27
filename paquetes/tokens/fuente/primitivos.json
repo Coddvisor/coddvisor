@@ -460,11 +460,25 @@
       "$type": "fontFamily",
       "sans": {
         "$value": ["Geist", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
-        "$description": "Geist, la letra de las pantallas del sistema (D10, 3-dic-2026)."
+        "$description": "Geist, la letra de las pantallas del sistema (D10, 3-dic-2026).",
+        "$extensions": {
+          "coddvisor": {
+            "archivos": { "400": "geist-400.ttf", "500": "geist-500.ttf", "700": "geist-700.ttf" }
+          }
+        }
       },
       "mono": {
         "$value": ["Geist Mono", "ui-monospace", "Menlo", "monospace"],
-        "$description": "Geist Mono, para códigos y comprobantes (D10)."
+        "$description": "Geist Mono, para códigos y comprobantes (D10).",
+        "$extensions": {
+          "coddvisor": {
+            "archivos": {
+              "400": "geist-mono-400.ttf",
+              "500": "geist-mono-500.ttf",
+              "700": "geist-mono-700.ttf"
+            }
+          }
+        }
       },
       "google": {
         "$value": ["Google Sans", "Roboto", "Geist", "system-ui", "sans-serif"],
@@ -479,7 +493,16 @@
           "Roboto",
           "sans-serif"
         ],
-        "$description": "Space Grotesk, la letra del sitio y de Talento (decidido el 7-dic-2026)."
+        "$description": "Space Grotesk, la letra del sitio y de Talento (decidido el 7-dic-2026).",
+        "$extensions": {
+          "coddvisor": {
+            "archivos": {
+              "400": "space-grotesk-400.ttf",
+              "500": "space-grotesk-500.ttf",
+              "700": "space-grotesk-700.ttf"
+            }
+          }
+        }
       },
       "outfit": {
         "$value": ["Outfit", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
@@ -487,7 +510,13 @@
       },
       "space-mono": {
         "$value": ["Space Mono", "ui-monospace", "Menlo", "monospace"],
-        "$description": "Space Mono, la letra de las cifras y los códigos de Talento."
+        "$description": "Space Mono, la letra de las cifras y los códigos de Talento.",
+        "$extensions": {
+          "coddvisor": {
+            "archivos": { "400": "space-mono-400.ttf", "700": "space-mono-700.ttf" },
+            "pesosPrestados": { "500": 400 }
+          }
+        }
       }
     },
     "weight": {

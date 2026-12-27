@@ -571,12 +571,14 @@ export const apartado = tv({ base: "flex flex-col gap-4 border-t border-border p
  * teléfono se esconde para que el botón vaya a todo el ancho. Corre hasta los bordes de lo que la
  * contiene, para que lo que pasa debajo no se asome a los lados: la página o el panel del detalle.
  */
+const BARRA_FIJA =
+  "sticky bottom-0 max-desktop:bottom-tabbar z-1 min-h-actionbar py-3 border-t border-border";
+
 export const barraDeAccion = tv({
   slots: {
-    raiz: [
-      "sticky bottom-0 max-desktop:bottom-tabbar z-1 flex flex-wrap items-center gap-x-3 gap-y-2 min-h-actionbar py-3",
-      "border-t border-border",
-    ],
+    // Lo de quedar fija y su borde van en cada variante, no aquí: tailwind-variants/lite no resuelve dos
+    // clases que se pisan, y la que no queda fija seguiría pegada.
+    raiz: "flex flex-wrap items-center gap-x-3 gap-y-2",
     nota: "m-0 text-small text-muted-foreground text-pretty max-tablet:hidden",
     mensaje: "basis-full min-w-0",
     acciones: "flex flex-1 items-center gap-2 tablet:flex-none tablet:ms-auto",
@@ -584,18 +586,24 @@ export const barraDeAccion = tv({
   variants: {
     dentro: {
       pagina: {
-        raiz: "bg-background -mx-4 px-4 tablet:-mx-6 tablet:px-6 wide:-mx-8 wide:px-8",
+        raiz: [
+          BARRA_FIJA,
+          "bg-background -mx-4 px-4 tablet:-mx-6 tablet:px-6 wide:-mx-8 wide:px-8",
+        ],
       },
-      panel: { raiz: "bg-card -mx-6 px-6" },
+      panel: { raiz: [BARRA_FIJA, "bg-card -mx-6 px-6"] },
       // Dentro de una tarjeta que ya va a la vista: no queda fija ni tapa lo que sigue.
-      tarjeta: { raiz: "static min-h-0 border-t-0 py-0" },
+      tarjeta: { raiz: "" },
       // Dentro del lado de DosColumnas: en la computadora va con él; en el teléfono, al final de la página y
       // fija abajo mientras se lee.
       lado: {
-        raiz: "bg-background max-desktop:order-last -mx-4 px-4 tablet:-mx-6 tablet:px-6 desktop:mx-0 desktop:px-0 desktop:border-t-0",
+        raiz: [
+          BARRA_FIJA,
+          "bg-background max-desktop:order-last -mx-4 px-4 tablet:-mx-6 tablet:px-6 desktop:mx-0 desktop:px-0 desktop:border-t-0",
+        ],
       },
       // Junto a otra columna (un formulario con su vista al lado) no corre hacia los lados: la pisaría.
-      columna: { raiz: "bg-background" },
+      columna: { raiz: [BARRA_FIJA, "bg-background"] },
     },
   },
   defaultVariants: { dentro: "pagina" },
@@ -1571,10 +1579,14 @@ export const tabla = tv({
     celda: "py-3 align-middle",
     nota: "px-3 pb-3",
     oculto: "sr-only",
+    // El nombre de la columna delante de su dato: solo cuando la tabla va en filas, sin sus títulos.
+    rotulo: "hidden",
+    // La flecha de la fila que lleva a algo (EX-18).
+    flecha: "size-icon-sm shrink-0 text-muted-foreground",
     // El enlace de una fila que se toca entera: su ::after la cubre (la fila es su referencia).
     // Mide lo que un control (EX-18) y el anillo del foco rodea la fila entera.
     enlace: [
-      "flex min-h-control items-center text-foreground no-underline wrap-anywhere",
+      "flex min-h-control items-center gap-2 text-foreground no-underline wrap-anywhere",
       "after:absolute after:inset-0 focus-visible:outline-none",
     ],
     detalle: "block text-small font-regular text-muted-foreground",
@@ -1590,6 +1602,9 @@ export const tabla = tv({
     secundaria: {
       true: { titulo: "hidden tablet:table-cell", celda: "hidden tablet:table-cell" },
     },
+    tocable: { true: { fila: "hover:bg-muted" } },
+    // La fila con nota y su nota son un solo bloque: la línea va debajo de la nota.
+    unida: { arriba: { fila: "border-b-0" }, abajo: {} },
     // Con menos aire a los lados: en el teléfono, ese ancho lo necesita el nombre de la fila.
     accion: {
       true: { titulo: "w-px px-1", celda: "w-px px-1 text-right" },
@@ -1608,6 +1623,7 @@ export const tabla = tv({
         celda:
           "@max-[theme(--breakpoint-tablet)]:block @max-[theme(--breakpoint-tablet)]:w-auto @max-[theme(--breakpoint-tablet)]:min-w-0 @max-[theme(--breakpoint-tablet)]:p-0",
         nota: "@max-[theme(--breakpoint-tablet)]:block",
+        rotulo: "@max-[theme(--breakpoint-tablet)]:inline me-2 text-small text-muted-foreground",
       },
       deslizar: {},
     },
@@ -1615,6 +1631,20 @@ export const tabla = tv({
   // Solo la que se desliza deja fija su primera columna: en la de filas, una celda fija no dejaría que la
   // fila entera se toque.
   compoundVariants: [
+    // En filas, entre una fila y su nota queda el mismo aire que entre dos de sus datos.
+    {
+      enAngosto: "filas",
+      unida: "arriba",
+      class: { fila: "@max-[theme(--breakpoint-tablet)]:pb-0" },
+    },
+    {
+      enAngosto: "filas",
+      unida: "abajo",
+      class: {
+        fila: "@max-[theme(--breakpoint-tablet)]:pt-1",
+        nota: "@max-[theme(--breakpoint-tablet)]:p-0",
+      },
+    },
     { enAngosto: "deslizar", primera: true, class: { celda: "sticky left-0 z-1 bg-card" } },
     { enAngosto: "deslizar", primera: false, class: { celda: "tablet:whitespace-nowrap" } },
     // En filas y con la caja ancha pasa lo mismo, y manda el ancho de la caja: solo la primera baja de
@@ -1622,7 +1652,11 @@ export const tabla = tv({
     {
       enAngosto: "filas",
       primera: false,
-      class: { celda: "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap" },
+      // Su título tampoco: la primera se queda con todo el ancho que sobra y lo partía.
+      class: {
+        celda: "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap",
+        titulo: "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap",
+      },
     },
     { enAngosto: "filas", primera: true, class: { celda: "font-medium" } },
   ],
