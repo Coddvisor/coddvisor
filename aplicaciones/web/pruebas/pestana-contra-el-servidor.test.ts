@@ -11,6 +11,7 @@ import { crearAppDelSistema } from "@coddvisor/servidor/sistema";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   escenarioDelSistemaEnPGlite,
+  type NegocioDelSistema,
   negocioDelSistema,
 } from "../../servidor/pruebas/sistema-apoyo.ts";
 import { esDeUnNegocio } from "../src/cliente.ts";
@@ -18,10 +19,14 @@ import { esDeUnNegocio } from "../src/cliente.ts";
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 180_000 });
 
 let google: GoogleFalso;
+let e: Awaited<ReturnType<typeof escenarioDelSistemaEnPGlite>>;
+let dueña: NegocioDelSistema;
 
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
   vi.stubGlobal("fetch", google.fetch);
+  e = await escenarioDelSistemaEnPGlite(google);
+  dueña = await negocioDelSistema(e);
 });
 afterAll(async () => {
   vi.unstubAllGlobals();
@@ -30,8 +35,7 @@ afterAll(async () => {
 
 describe("RNF-SEG-01: la web y el servidor dicen lo mismo de qué es de un negocio", () => {
   it("RNF-SEG-01: de cada ruta que escribe, el op_id pasa o no a otro negocio según el servidor", async () => {
-    const e = await escenarioDelSistemaEnPGlite(google);
-    const { n } = await negocioDelSistema(e);
+    const { n } = dueña;
     // Con la persona y sin el negocio, solo lo de un negocio responde que faltan datos.
     n.negocio = null;
 
