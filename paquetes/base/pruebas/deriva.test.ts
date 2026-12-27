@@ -61,7 +61,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     assert.deepStrictEqual(derivaEntreLasFotos(publica, erp), []);
   });
 
-  it("la lista cerrada: rol_de_puertas, lo de la migración de distritos, unida antes del paso 7 (D3), y lo del tope de negocios, corregir el RUC y la razón social (R29 de Talento), entrar con un código (R47 de Talento), lo que se abre sin el código (R50 de Talento), olvidar una cuenta, que cierra las sesiones de la app (R16 de Talento, RF-TAL-28), y la espera de la app de códigos (RF-NEG-15); y el rol de las puertas de Talento", () => {
+  it("la lista cerrada: rol_de_puertas, lo de la migración de distritos, unida antes del paso 7 (D3), y lo del tope de negocios, corregir el RUC y la razón social (R29 de Talento), entrar con un código (R47 de Talento), lo que se abre sin el código (R50 de Talento), olvidar una cuenta, que cierra las sesiones de la app (R16 de Talento, RF-TAL-28), la espera de la app de códigos (RF-NEG-15), y las tablas de la invitación al equipo (R44 de Talento); y el rol de las puertas de Talento", () => {
     assert.deepStrictEqual(Object.keys(DERIVA_PERMITIDA), [
       "nucleo.rol_de_puertas",
       "nucleo.division_territorial",
@@ -118,6 +118,14 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.pedir_acceso",
       "identidad.responder_pedido",
       "identidad.ver_invitacion",
+      "control.invitacion_al_equipo",
+      "control.invitacion_al_equipo_sigue_su_ciclo",
+      "control.nombre_del_equipo",
+      "control.nombre_del_equipo_solo_se_cierra",
+      "control.cambio_del_equipo",
+      "control.cambio_solo_vacia_la_persona",
+      "control.envio_de_correo",
+      "control.envio_de_correo_sale_una_vez",
     ]);
     assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
   });

@@ -1655,13 +1655,17 @@ también lo de entrar con un código (R47 de Talento): la tabla de los códigos,
 puertas y la que le suma su Google a una cuenta (`identidad.sumar_google`). Los
 permisos que esas puertas usan sobre las tablas de las cuentas, y el de los
 trabajos sobre el esquema `identidad`, van en una común aunque la base del ERP no
-tenga quién los use: las dos fotos dicen lo mismo de lo que comparten. Una tabla nueva de las cuentas nace
+tenga quién los use: las dos fotos dicen lo mismo de lo que comparten. Y lleva lo de
+la invitación al equipo (R44 de Talento): `control.invitacion_al_equipo`,
+`control.nombre_del_equipo`, `control.cambio_del_equipo` y `control.envio_de_correo`,
+con las funciones de sus disparadores. Una tabla nueva de las cuentas nace
 en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
 el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
 (Cambio del 20-dic-2026, D7. Cambio del 21-dic-2026: el catálogo de distritos
 y la regla del disparador, al traer a `main` la migración de distritos. Cambio
 del 22-dic-2026: lo de R29. Cambio del 23-dic-2026: lo de R16. Cambio del
-24-dic-2026: lo de R50, que estaba en la lista y aquí no se nombraba.)
+24-dic-2026: lo de R50, que estaba en la lista y aquí no se nombraba. Cambio del
+25-dic-2026: lo de R44.)
 
 Una migración nueva va después de todas las que `main` ya tiene selladas en
 cada base que la recibe: la fecha y hora de su nombre es posterior a la de la
@@ -1856,6 +1860,21 @@ que se ofrecen por pedido, y un acceso por pedido que es de la misma persona,
 del sistema destino y del rol dado. Su porqué está en
 `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
 aprobación de un administrador.
+
+Con la invitación al equipo de Coddvisor (R44 de Talento, T1 y T2, 23-dic-2026)
+entran a la lista de control `control.invitacion_al_equipo` (a quién se invitó y
+con qué rol; el correo y el nombre viven solo mientras espera),
+`control.nombre_del_equipo` (cada nombre con que se mostró a una persona),
+`control.cambio_del_equipo` (el historial, un libro que solo lleva
+identificadores) y `control.envio_de_correo` (la bandeja de los correos por
+mandar, sin el correo ni el enlace). Son del plano de control porque no son de
+ningún negocio. La aplicación no lee nada de ellas: solo las puertas, que llegan
+con las tareas que siguen. Excepción a BD-09: sus sellos, y los que suma
+`control.equipo_coddvisor`, no dicen quién. El quién vive solo en el historial,
+donde se vacía pasados los años de `identidad.anos_de_retencion_del_equipo`; en
+los sellos quedaría para siempre. Los pone `control.sellar_sin_quien`. Su porqué
+está en `../talento/rondas/r44-el-equipo-se-invita/plan.md`, decisiones 1, 2 y 6.
+Pendiente de la aprobación de un administrador.
 
 Con «Entrar con Google» (12-dic-2026) entra a la lista de control
 `control.sistema_del_negocio`: qué negocio tiene qué sistema, desde cuándo y
