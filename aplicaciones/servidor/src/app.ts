@@ -18,6 +18,7 @@ import {
   respuestaDeProblema,
   rutasDeIdentidad,
   rutasDeNegocios,
+  SIN_VUELTA_ATRAS_EN_IDENTIDAD,
 } from "@coddvisor/identidad/servidor";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { alFallar, SIN_CACHE } from "./al-fallar.ts";
@@ -126,7 +127,8 @@ export function crearApp({
 
   // La persona y el negocio de la pestaña, si los dice (R24, decisión 4). Va
   // después del tope del cuerpo, que a veces cambia el pedido por otro: la
-  // sesión que lee aquí es la misma que usa la ruta. Lo de la persona va con lo
+  // sesión que lee aquí es la misma que usa la ruta. Lo que no se deshace la
+  // exige siempre (R21). Lo de la persona va con lo
   // libre: tampoco compara quién es, salvo escribirle a Coddvisor.
   const sesion = lectorDeSesion(auth);
   const sesionConNegocio = lectorConSuNegocio({ base: conexion, portero, leer: sesion });
@@ -137,6 +139,7 @@ export function crearApp({
       libres: [...LIBRES_DE_IDENTIDAD, ...LIBRES_DE_TALENTO, ...DE_LA_PERSONA_EN_TALENTO],
       deLaPersona: DE_LA_PERSONA_CON_SU_CUENTA,
       soloSiLaDice: true,
+      siempre: SIN_VUELTA_ATRAS_EN_IDENTIDAD,
     }),
   );
 

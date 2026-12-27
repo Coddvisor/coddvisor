@@ -16,7 +16,8 @@ export const CasoDeLaCola = z.object({
   id: z.uuid(),
   motivoDeEntrada: z.string(),
   puesto: z.string(),
-  distrito: z.string(),
+  /** null si se borró la dirección del local (RF-TAL-16). */
+  distrito: z.string().nullable(),
   entroEn: z.string(),
   /** Desde R5: cuántos reportes tiene un caso de reporte (0 en otro) y su motivo más grave. */
   reportes: z.number().int().min(0).optional(),
@@ -53,7 +54,8 @@ export const Caso = z
     motivo: z.string().nullable(),
     entroEn: z.string(),
     negocio: z.string(),
-    distrito: z.string(),
+    /** null si se borró la dirección del local (RF-TAL-16). */
+    distrito: z.string().nullable(),
     puesto: z.string(),
     tareas: z.string(),
     oficio: z.string(),
@@ -77,8 +79,9 @@ export const Caso = z
         /** El id del negocio y el del local: los pide la ruta que verifica. */
         negocio: z.uuid(),
         local: z.uuid(),
-        nombre: z.string(),
-        direccion: z.string(),
+        /** Los dos, null si se borró la dirección del local (RF-TAL-16): ya no hay nada que revisar. */
+        nombre: z.string().nullable(),
+        direccion: z.string().nullable(),
         /** La huella de esta dirección: la ruta que verifica la pide, para marcar la que se vio. */
         huella: z.string().regex(/^[0-9a-f]{64}$/),
         verificada: z.boolean(),

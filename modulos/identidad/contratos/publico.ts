@@ -17,6 +17,7 @@ export {
   InvitacionPendiente,
   InvitacionVista,
   Invitar,
+  LocalesOlvidados,
   MisPermisos,
   SumarLocal,
 } from "./integrantes.ts";

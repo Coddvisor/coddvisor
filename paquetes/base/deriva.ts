@@ -146,6 +146,13 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "una tabla nueva de las cuentas nace en la base pública; hoy solo manda la invitación al equipo de Talento",
   "control.envio_de_correo_sale_una_vez":
     "la función del disparador de control.envio_de_correo, que solo existe en la base pública",
+  // R21 de Talento, solicitud 3 (RF-TAL-16).
+  "identidad.olvidar_local_de":
+    "llena tablas de las cuentas (el local, su operación), que viven en la base pública (regla 6 de 02). La base del ERP tiene la forma del local olvidado, pero no lo olvida ella: recibe el olvido en la ficha, con el paso 12",
+  "identidad.olvidar_locales":
+    "la puerta de borrar la dirección, que llena las invitaciones y las operaciones de las cuentas; el ERP no la ofrece hasta el paso 12, y entonces la suma con su propia migración",
+  "empleo.al_olvidar_un_local":
+    "lo que Talento hace cuando un local se olvida: cierra avisos, cancela citas y lo anota en control.olvido. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
 };
 
 /**

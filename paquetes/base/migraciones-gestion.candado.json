@@ -77,5 +77,8 @@
   "20270119140000_un_solo_google_por_cuenta.sql": "7e06468b14094a66db9157acda035ac88f17b495c44f507bc853a277416ae107",
   "20270119143000_puede_nacer.sql": "38a4082b3827c7c5d6484163b4cdeadc754acc15e10fba0b5f356284fef15371",
   "20270119145000_los_trabajos_de_identidad.sql": "2094ece4b8549d52bf5be3e38575f1a34afe98cd3904dd679bec46ce2cef1074",
-  "20270122090000_el_equipo_se_mueve_desde_el_panel.sql": "61762bddde1cfe46f4edd330f1b466ebb74ff0cf368ee705c6762295f74a23ea"
+  "20270122090000_el_equipo_se_mueve_desde_el_panel.sql": "61762bddde1cfe46f4edd330f1b466ebb74ff0cf368ee705c6762295f74a23ea",
+  "20270123100000_el_local_olvidado.sql": "844dc79a03ec5094f75475cc5df5786b5a805cefdf2806fdd9b415b186403113",
+  "20270123110000_lo_olvidado_del_local_no_vuelve.sql": "820cf926e2ff024580b32acae3ed8003974f9c7074545ffecd4b0b0755023369",
+  "20270123120000_quien_vacia_el_local_olvidado.sql": "4dabcba8e238fa508579fb3341d5cc2114a50c0a14440d7e9fc7754b4fa37e30"
 }
