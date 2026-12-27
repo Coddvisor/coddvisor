@@ -417,8 +417,12 @@ function letrasMovilTs(
     });
     const pesos = Object.keys(tokens)
       .filter((id) => id.startsWith("font.weight."))
-      .map((id) => tokens[id]?.$value)
-      .filter((peso): peso is number => typeof peso === "number")
+      .map((id) => {
+        const peso = tokens[id]?.$value;
+        // Un peso escrito como texto no se salta: dejaría a la app sin el archivo de ese peso.
+        if (typeof peso !== "number") throw new Error(`${id}: el peso de una letra es un número`);
+        return peso;
+      })
       .sort((a, b) => a - b);
     const archivos = letrasDeUnProducto(producto, letras, pesos);
     if (archivos === null) return `  ${JSON.stringify(producto)}: null,`;

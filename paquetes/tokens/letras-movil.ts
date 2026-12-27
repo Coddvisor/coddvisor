@@ -38,18 +38,36 @@ export function letrasDeUnProducto(
   letras: readonly LetraDeLaFuente[],
   pesos: readonly number[],
 ): ArchivoDeLetra[] | null {
+  if (letras.length === 0 || pesos.length === 0) {
+    throw new Error(
+      `El producto ${producto} no trae ${letras.length === 0 ? "ninguna letra" : "ningún peso"}: saldría «con sus letras» y sin ningún archivo.`,
+    );
+  }
   if (letras.some((letra) => letra.archivos === undefined)) return null;
   const lista: ArchivoDeLetra[] = [];
   for (const { familia, archivos = {}, pesosPrestados = {} } of letras) {
+    /** El archivo de un peso, solo si la letra lo dice ella misma y es un nombre de archivo. */
+    const archivoDe = (peso: unknown): string | undefined => {
+      if (typeof peso !== "number" || !Object.hasOwn(archivos, String(peso))) return undefined;
+      const archivo: unknown = archivos[String(peso)];
+      if (typeof archivo !== "string" || archivo === "") {
+        throw new Error(
+          `La letra ${familia} dice un archivo vacío para el peso ${peso}, que pide el producto ${producto}: escriba su nombre en fuente/.`,
+        );
+      }
+      return archivo;
+    };
     for (const peso of pesos) {
-      const propio = archivos[String(peso)];
+      const propio = archivoDe(peso);
       if (propio !== undefined) {
         lista.push({ familia, peso, archivo: propio });
         continue;
       }
-      const prestadoDe = pesosPrestados[String(peso)];
-      const prestado = prestadoDe === undefined ? undefined : archivos[String(prestadoDe)];
-      if (prestadoDe === undefined || prestado === undefined) {
+      const prestadoDe: unknown = Object.hasOwn(pesosPrestados, String(peso))
+        ? pesosPrestados[String(peso)]
+        : undefined;
+      const prestado = archivoDe(prestadoDe);
+      if (typeof prestadoDe !== "number" || prestado === undefined) {
         throw new Error(
           `La letra ${familia} no tiene archivo para el peso ${peso}, que pide el producto ${producto}: súmelo en marca/fuentes/ y en fuente/, o diga en «pesosPrestados» con qué peso se ve.`,
         );

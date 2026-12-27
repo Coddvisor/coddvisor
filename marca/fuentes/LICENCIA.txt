@@ -10,7 +10,7 @@ menos a otro servidor) y Google no se entera de cada visita al sitio.
 Las letras que van dentro de la app del teléfono, en TTF fijo, un archivo por peso (400, 500 y 700),
 bajadas el 26-dic-2026 de sus repositorios oficiales, con el juego de letras completo:
 
-- Geist y Geist Mono. Copyright 2026 The Geist Project Authors
+- Geist y Geist Mono. Copyright 2024 The Geist Project Authors
   (https://github.com/vercel/geist-font), de fonts/Geist/ttf y fonts/GeistMono/ttf.
 - Space Grotesk. Copyright 2020 The Space Grotesk Project Authors
   (https://github.com/floriankarsten/space-grotesk), de fonts/ttf/static.

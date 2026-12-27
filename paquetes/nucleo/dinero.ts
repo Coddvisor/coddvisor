@@ -454,6 +454,10 @@ export interface RepartoParaMostrar {
  * El total es la suma exacta de las filas que cuentan. Si no lo es, vuelve
  * `total_no_sale_de_las_filas`: una tabla que no cuadra se dice, no se acomoda.
  * Lo anulado lleva su propio redondeo y el total no lo cuenta.
+ *
+ * Cada fila vuelve como un Dinero. En el borde del rango, un importe que al
+ * redondearse hacia arriba ya no cabe vuelve como `fuera_de_rango`, nunca como
+ * otra cifra.
  */
 export function repartirParaMostrar(
   filas: readonly FilaParaRepartir[],

@@ -5,6 +5,7 @@ import type { Dinero } from "@coddvisor/nucleo";
 import type {
   FuenteDePaginas,
   Pagina,
+  PedidoDePagina,
   TablaDelModelo,
   TablaEntera,
   TablaPorPaginas,
@@ -56,3 +57,7 @@ export const sinForma: TablaDelModelo<Venta> = { filas: ventas };
 
 // @ts-expect-error la tabla entera lleva sus filas, no una fuente
 export const enteraConFuente: TablaEntera<Venta> = { forma: "entera", fuente };
+
+// El negocio sale de la sesión, nunca del pedido (de la revisión adversaria del 26-dic-2026).
+// @ts-expect-error el pedido de una página no lleva negocio
+export const pedidoConNegocio: PedidoDePagina = { cursor: null, limite: 50, tenantId: "x" };

@@ -97,13 +97,15 @@ export function totalRepartido<Fila>(
   modo: ModoDeRedondeo,
 ): Result<TotalRepartido, "monedas_distintas" | "fuera_de_rango" | "total_no_sale_de_las_filas"> {
   const { importeDe, anuladaSi } = tabla.total;
+  // Lo que diga `anuladaSi` va tal cual al núcleo, que exige un sí o un no: algo que no lo es (una
+  // fecha de anulación, por ejemplo) se lanza, en vez de contar la fila como si no estuviera anulada.
   const filas = tabla.filas.map((fila) => ({
     importe: importeDe(fila),
-    anulada: anuladaSi?.(fila) === true,
+    anulada: anuladaSi === undefined ? false : anuladaSi(fila),
   }));
   const total = sumarTodos(
     moneda,
-    filas.filter((fila) => !fila.anulada).map((fila) => fila.importe),
+    filas.filter((fila) => fila.anulada === false).map((fila) => fila.importe),
   );
   if (!total.ok) return total;
   const reparto = repartirParaMostrar(filas, total.value, moneda, modo);
@@ -116,7 +118,11 @@ export function pedidoDePagina(cursor: string | null): PedidoDePagina {
   return { cursor, limite: filasPorPagina };
 }
 
-/** Lo que dice la barra al pie de una tabla por páginas: «51 a 100 de 1,480», y a dónde se puede ir. */
+/**
+ * Lo que dice la barra al pie de una tabla por páginas: «51 a 100 de 1,480», y a dónde se puede ir.
+ * Nunca dice un rango imposible: `desde` no pasa de `hasta`, ni `hasta` de `de`. Una página que llegó
+ * sin filas (se quitó lo último mientras la persona paginaba) va con `desde` y `hasta` en cero.
+ */
 export interface BarraDePaginas {
   readonly desde: number;
   readonly hasta: number;
@@ -129,21 +135,20 @@ export interface BarraDePaginas {
 /** La barra de una página. Con todo en una sola página no hay barra: devuelve null. */
 export function barraDePaginas(pagina: Pagina<unknown>): BarraDePaginas | null {
   if (pagina.anterior === null && pagina.siguiente === null) return null;
-  return {
-    desde: pagina.desde,
-    hasta: pagina.desde + pagina.filas.length - 1,
-    de: pagina.de,
-    hayAnterior: pagina.anterior !== null,
-    haySiguiente: pagina.siguiente !== null,
-  };
+  const aDonde = { hayAnterior: pagina.anterior !== null, haySiguiente: pagina.siguiente !== null };
+  const cuantas = pagina.filas.length;
+  if (cuantas === 0) return { desde: 0, hasta: 0, de: Math.max(pagina.de, 0), ...aDonde };
+  const hasta = pagina.desde + cuantas - 1;
+  // Si la fuente contó antes de que entrara una fila, mandan las filas que se ven.
+  return { desde: pagina.desde, hasta, de: Math.max(pagina.de, hasta), ...aDonde };
 }
 
 /**
  * El ancho de la primera columna, la que queda fija: lo que pide su texto, y a lo más la parte del
- * ancho de la tabla que dice la regla. Lo que no cabe baja a un segundo renglón. En píxeles enteros,
- * hacia abajo, para no pasarse por un píxel partido.
+ * ancho de la tabla que dice la regla. Lo que no cabe baja a un segundo renglón. El tope va en píxeles
+ * enteros, hacia abajo, para no pasarse por un píxel partido; lo que pide el texto no se recorta.
  */
 export function anchoDeLaPrimeraColumna(anchoDeLaTabla: number, anchoQuePide: number): number {
   if (!(anchoDeLaTabla > 0) || !(anchoQuePide > 0)) return 0;
-  return Math.floor(Math.min(anchoQuePide, anchoDeLaTabla * primeraColumnaALoMas));
+  return Math.min(anchoQuePide, Math.floor(anchoDeLaTabla * primeraColumnaALoMas));
 }
