@@ -75,7 +75,7 @@ async function conResto(sql: string, params: unknown[]): Promise<string[]> {
 describe("RF-TAL-16: las revisiones de olvidar hallan un resto puesto a propósito", () => {
   it("RF-TAL-16: un resumen sin sal de su correo en control.olvido.resumen es resto: esa columna guarda solo el de su cuenta", async () => {
     const restos = await conResto(
-      "insert into control.olvido (id, resumen, olvidado_en) values (gen_random_uuid(), $1, now()) returning 1",
+      "insert into control.olvido (id, tipo, resumen, olvidado_en) values (gen_random_uuid(), 'cuenta', $1, now()) returning 1",
       [sha256(p.correo)],
     );
     assert.include(restos, `control.olvido.resumen: ${sha256(p.correo)}`);

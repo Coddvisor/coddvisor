@@ -6,7 +6,13 @@
 // equipo fuera del servidor: el alta permitida y quién es del equipo.
 import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import type { GoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
+import {
+  codigoDelPaso,
+  deBase32,
+  ENCABEZADO_DE_LA_CUENTA,
+  ENCABEZADO_DEL_NEGOCIO,
+  pasoDe,
+} from "@coddvisor/identidad/servidor";
 import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { expect } from "vitest";
@@ -378,4 +384,15 @@ export const bloquear = (p: Persona, id: string) =>
   p.n.pedir(`/api/talento/mis-postulaciones/${id}/bloquear`, {
     method: "POST",
     body: JSON.stringify({ opId: crypto.randomUUID() }),
+  });
+
+/**
+ * La única persona del negocio borra la dirección de sus locales (RF-TAL-16),
+ * desde una pestaña que dice en qué cuenta y en qué negocio está: esta ruta lo exige.
+ */
+export const olvidarLocales = (g: Negocio, opId: string = crypto.randomUUID()) =>
+  g.n.pedir("/api/negocio/locales/olvidar", {
+    method: "POST",
+    headers: { [ENCABEZADO_DE_LA_CUENTA]: g.cuenta, [ENCABEZADO_DEL_NEGOCIO]: g.negocioId },
+    body: JSON.stringify({ opId }),
   });

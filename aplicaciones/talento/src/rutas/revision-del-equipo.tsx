@@ -400,7 +400,7 @@ function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos })
                   </EnlaceALaPagina>
                 ),
                 porque: <PorQueEntro motivo={f.caso.motivoDeEntrada} />,
-                distrito: f.caso.distrito,
+                distrito: f.caso.distrito ?? "",
                 cuando: dia(f.cuando),
               },
             },
@@ -700,7 +700,10 @@ export function CasoDelEquipo() {
             ...(caso.empresa
               ? []
               : [{ etiqueta: texto("talento.publico.negocio"), valor: caso.negocio }]),
-            { etiqueta: texto("talento.publico.distrito"), valor: caso.distrito },
+            // Sin distrito, se borró la dirección del local (RF-TAL-16).
+            ...(caso.distrito
+              ? [{ etiqueta: texto("talento.publico.distrito"), valor: caso.distrito }]
+              : []),
             { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, caso.oficio) },
             { etiqueta: texto("talento.publico.tareas"), valor: caso.tareas },
             {
@@ -781,7 +784,10 @@ export function CasoDelEquipo() {
           pendiente={caso.situacion === "pendiente" && !resultado}
         />
       ) : null}
-      {caso.direccionDelLocal ? <DireccionDelLocal direccion={caso.direccionDelLocal} /> : null}
+      {/* Sin dirección, se borró: ya no hay nada que revisar (RF-TAL-16). */}
+      {caso.direccionDelLocal?.direccion ? (
+        <DireccionDelLocal direccion={caso.direccionDelLocal} />
+      ) : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       <Anuncio>
         {resultado ? (
