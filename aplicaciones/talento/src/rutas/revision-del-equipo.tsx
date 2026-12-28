@@ -33,7 +33,6 @@ import {
   AvisoFijo,
   Boton,
   BotonEnlace,
-  CampoDeTexto,
   Confirmacion,
   Encabezado,
   Formulario,
@@ -50,7 +49,7 @@ import {
   Vacio,
 } from "@coddvisor/ui-web";
 import { getRouteApi, redirect, useRouter } from "@tanstack/react-router";
-import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { enOrden } from "../cola-en-orden.ts";
@@ -65,8 +64,7 @@ import {
 import { dia, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { recuperarElFoco } from "../pagina-abierta.ts";
-import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
-import { PrepararDeNuevo } from "../piezas/preparar-de-nuevo.tsx";
+import { DarElCodigo, useAppDeCodigos } from "../piezas/app-de-codigos.tsx";
 
 const equipo = getRouteApi("/equipo");
 const casoDelEquipo = getRouteApi("/equipo/$id");
@@ -160,8 +158,7 @@ function SegundoPaso({
   boton,
   direccion,
   pendiente,
-  ocupado,
-  alOcupar,
+  app,
   alPreparar,
   alTerminar,
   refDelTitulo,
@@ -170,51 +167,29 @@ function SegundoPaso({
   boton: string;
   direccion: string | null;
   pendiente: boolean;
-  ocupado: boolean;
-  alOcupar: (ocupado: boolean) => void;
+  app: ReturnType<typeof useAppDeCodigos>;
   alPreparar: () => void;
   alTerminar: () => Promise<void>;
   refDelTitulo: RefObject<HTMLHeadingElement | null>;
 }) {
   const [error, setError] = useState<string | null>(null);
-  async function enviar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const codigo = String(new FormData(e.currentTarget).get("codigo") ?? "").replace(/\s/g, "");
-    alOcupar(true);
-    // Sigue ocupado hasta que se ve la revisión: mientras tanto no se prepara otra app.
-    try {
-      const r = await pedir("/api/equipo/segundo-paso", { metodo: "POST", cuerpo: { codigo } });
-      if (r.ok) return await alTerminar();
-      setError(r.estado === 400 ? texto("talento.equipo.codigo_no_vale") : texto(r.clave));
-    } finally {
-      alOcupar(false);
-    }
-  }
   return (
     <Tarjeta titulo={texto("talento.equipo.segundo_paso_titulo")} refDelTitulo={refDelTitulo}>
-      {direccion ? (
-        <ClaveParaLaApp direccion={direccion} />
-      ) : (
-        <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
-      )}
-      {pendiente && (!direccion || error) ? (
+      <DarElCodigo
+        direccion={direccion}
         // La clave se muestra una sola vez: si recargó sin guardarla, sin esto no tenía salida. Con
         // la clave a la vista sale si un código falla: pudo preparar otra en otra pestaña.
-        <PrepararDeNuevo cargando={ocupado} alPreparar={alPreparar} />
-      ) : null}
-      <Formulario onSubmit={enviar}>
-        <CampoDeTexto
-          name="codigo"
-          etiqueta={texto("talento.equipo.codigo")}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={7}
-          error={error ?? undefined}
-        />
-        <Boton type="submit" intent="principal" ancho="completo" cargando={ocupado}>
-          {boton}
-        </Boton>
-      </Formulario>
+        alPrepararDeNuevo={pendiente && (!direccion || error) ? alPreparar : null}
+        ocupado={app.ocupado}
+        error={error}
+        boton={boton}
+        intent="principal"
+        // Sigue ocupado hasta que se ve la revisión: mientras tanto no se prepara otra app.
+        alDar={async (codigo) => {
+          const noVale = await app.dar(codigo, alTerminar);
+          if (noVale) setError(noVale);
+        }}
+      />
     </Tarjeta>
   );
 }
@@ -245,9 +220,7 @@ function ElPanel({
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>(inicial);
   const [error, setError] = useState<string | null>(null);
-  // Uno solo para preparar la app y para dar el código: a la vez, un código de la clave anterior
-  // podría confirmar la nueva.
-  const [ocupado, setOcupado] = useState(false);
+  const app = useAppDeCodigos("/api/equipo/segundo-paso");
   // Al preparar, el botón que se tocó desaparece: sin esto, quien usa teclado volvería al principio.
   const [preparadas, setPreparadas] = useState(0);
   const tituloDelPaso = useRef<HTMLHeadingElement>(null);
@@ -258,12 +231,8 @@ function ElPanel({
   const deCifras = "deCifras" in estado && estado.deCifras;
 
   async function anotar() {
-    setOcupado(true);
     setError(null);
-    const r = await pedir<{ direccion: string }>("/api/equipo/segundo-paso/app", {
-      metodo: "POST",
-    });
-    setOcupado(false);
+    const r = await app.preparar();
     if (!r.ok) setError(texto(r.clave));
     // Con 409 la confirmó en otra pestaña: ya no se cambia, falta solo el código.
     if (!r.ok && r.estado !== 409) return;
@@ -299,7 +268,7 @@ function ElPanel({
       ) : null}
       {estado.paso === "anotar" ? (
         <Tarjeta titulo={texto("talento.equipo.anotar_titulo")}>
-          <Boton intent="principal" ancho="completo" cargando={ocupado} onClick={anotar}>
+          <Boton intent="principal" ancho="completo" cargando={app.ocupado} onClick={anotar}>
             {texto("talento.equipo.anotar")}
           </Boton>
         </Tarjeta>
@@ -313,8 +282,7 @@ function ElPanel({
           )}
           direccion={estado.direccion}
           pendiente={estado.pendiente}
-          ocupado={ocupado}
-          alOcupar={setOcupado}
+          app={app}
           alPreparar={anotar}
           refDelTitulo={tituloDelPaso}
           alTerminar={async () => {
