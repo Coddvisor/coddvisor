@@ -58,11 +58,11 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Necesita: T3. Cumple: RF-TAL-23.
   Hecho cuando: las dos pruebas pasan y cerrar un aviso sin retirar sigue
   respondiendo `cerrado`. (hecha por FA, 2026-12-28)
-- [ ] T7 La `/revision-adversaria` de esta solicitud y
+- [x] T7 La `/revision-adversaria` de esta solicitud y
   `arquitectura/modulos/empleo.md` al día (el retiro, `cerrado_en`, el orden de
   los candados). Necesita: T5, T6. Cumple: RF-TAL-17, RF-TAL-23, RF-TAL-20.
   Hecho cuando: no quedan hallazgos confirmados abiertos y `pnpm verificar`
-  pasa.
+  pasa. (hecha por FA, 2026-12-28)
 
 ## Solicitud 2: el equipo lee lo que se reportó
 
