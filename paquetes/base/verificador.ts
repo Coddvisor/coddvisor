@@ -482,6 +482,7 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     "identidad.cancelar_invitacion_al_equipo": {
       noDa: "quita: en una emergencia no se espera (RF-TAL-52)",
     },
+    "identidad.aceptar_invitacion_al_equipo": "mira",
     "identidad.lo_que_cuelga_de_la_invitacion": {
       noDa: "el alta sigue a su invitación al equipo; quien la escribe es la puerta que invita, y esa sí mira (RF-TAL-52)",
     },

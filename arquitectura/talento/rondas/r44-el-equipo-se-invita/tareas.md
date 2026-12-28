@@ -46,10 +46,10 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T7 Enviar otra vez y cancelar, sobre el envío visto. Necesita: T6. Cumple:
   RF-TAL-52. Hecho cuando: el enlace anterior no sirve, cancelar no pide código y
   quita el permiso de crear la cuenta, y con un envío viejo responde que ya cambió. (hecha por FA, 2026-12-28)
-- [ ] T8 Ver la invitación. Necesita: T6. Cumple: RF-TAL-52. Hecho cuando: sin
-  sesión dice solo cómo está, y con otra cuenta no dice el correo.
-- [ ] T9 Aceptar. Necesita: T8. Cumple: RF-TAL-52. Hecho cuando: pasan con app
-  nueva, con app de antes, vencida, repetida, y si quien invitó ya no puede sumar.
+- [x] T8 Ver la invitación. Necesita: T6. Cumple: RF-TAL-52. Hecho cuando: sin
+  sesión dice solo cómo está, y con otra cuenta no dice el correo. (hecha por FA, 2026-12-28)
+- [x] T9 Aceptar. Necesita: T8. Cumple: RF-TAL-52. Hecho cuando: pasan con app
+  nueva, con app de antes, vencida, repetida, y si quien invitó ya no puede sumar. (hecha por FA, 2026-12-28)
 - [ ] T10 Corregir un nombre, y que se vea en las lecturas de hoy. Necesita: T2.
   Cumple: RF-TAL-52, RF-TAL-25. Hecho cuando: alguien del piso corrige el suyo y
   lo anotado lo muestra.
