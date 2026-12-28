@@ -122,28 +122,27 @@ test("RF-TAL-19, EX-12: si se va la señal al abrir una pantalla, el Marco sigue
   expect(cargas(), "no se recargó la página").toBe(0);
 });
 
-test.fail(
-  "RF-TAL-19, RF-TAL-27: si la pantalla vieja ya no existe, la página lo dice dentro del Marco, e intentar otra vez trae la nueva",
-  async ({ page }) => {
-    const { enlace } = await antesDeSuCuenta(page);
-    // Por un archivo de la versión de antes, la puerta responde la página de entrada.
-    const pagina = await (await page.request.get("/")).text();
-    await page.route(DE_LA_CUENTA, (ruta) =>
-      ruta.fulfill({ contentType: "text/html; charset=utf-8", body: pagina }),
-    );
-    await enlace.click();
-    await expect(titulo(page, "talento.error.titulo")).toBeVisible();
-    // Hay conexión y no falló un dato: se dice lo que pasó, no «algo falló de nuestro lado».
-    await expect(mensaje(page)).toHaveText(texto("talento.error.no_bajo"));
-    await revisarMarco(page);
-    await revisarConAxe(page, "una pantalla que no bajó");
+test("RF-TAL-19, RF-TAL-27: si la pantalla vieja ya no existe, la página lo dice dentro del Marco, e intentar otra vez trae la nueva", async ({
+  page,
+}) => {
+  const { enlace } = await antesDeSuCuenta(page);
+  // Por un archivo de la versión de antes, la puerta responde la página de entrada.
+  const pagina = await (await page.request.get("/")).text();
+  await page.route(DE_LA_CUENTA, (ruta) =>
+    ruta.fulfill({ contentType: "text/html; charset=utf-8", body: pagina }),
+  );
+  await enlace.click();
+  await expect(titulo(page, "talento.error.titulo")).toBeVisible();
+  // Hay conexión y no falló un dato: se dice lo que pasó, no «algo falló de nuestro lado».
+  await expect(mensaje(page)).toHaveText(texto("talento.error.no_bajo"));
+  await revisarMarco(page);
+  await revisarConAxe(page, "una pantalla que no bajó");
 
-    await page.unroute(DE_LA_CUENTA);
-    await reintentar(page).click();
-    await expect(titulo(page, "talento.menu.mi_cuenta")).toBeVisible();
-    await expect(page).toHaveURL(/\/cuenta$/);
-  },
-);
+  await page.unroute(DE_LA_CUENTA);
+  await reintentar(page).click();
+  await expect(titulo(page, "talento.menu.mi_cuenta")).toBeVisible();
+  await expect(page).toHaveURL(/\/cuenta$/);
+});
 
 test.fail(
   "RF-TAL-27, EX-20: al pasar por un enlace ya baja su pantalla, y no se pide ningún dato antes de abrirla",

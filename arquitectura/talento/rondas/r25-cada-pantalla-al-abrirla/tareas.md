@@ -9,10 +9,10 @@ falla.
 - [x] T1 Las pruebas, como falla esperada: `pantalla-al-abrirla.e2e.ts` y la
   vigilancia de `menu.test.ts`. Cumple: RF-TAL-27, RF-TAL-19.
   Hecho cuando: fallan por el armado de hoy. (hecha por FA, 2026-12-28)
-- [ ] T2 El error de una pantalla que no bajó, dentro del Marco, con
+- [x] T2 El error de una pantalla que no bajó, dentro del Marco, con
   «Intentar otra vez» y la recarga si se publicó otra versión. Necesita: T1.
   Cumple: RF-TAL-19.
-  Hecho cuando: los casos del error de T1 pasan sin la marca.
+  Hecho cuando: los casos del error de T1 pasan sin la marca. (hecha por FA, 2026-12-28)
 - [ ] T3 `RUTAS_SIN_CUENTA` y cada ruta con cuenta con su pantalla aparte, y
   la bajada al tocar el enlace. Necesita: T1. Cumple: RF-TAL-27, EX-20.
   Hecho cuando: la vigilancia de `menu.test.ts` y el caso de `/` pasan, y

@@ -8,13 +8,17 @@ import { pedir, SIN_RED } from "./cliente.ts";
 /** Cómo empieza el error que el enrutador reconoce (isModuleNotFoundError, de TanStack Router). */
 const LO_QUE_RECONOCE = "Importing a module script failed";
 
+/** El archivo de una pantalla no llegó, con conexión: la página lo dice así, no como un error nuestro (estados.tsx). */
+export class PantallaQueNoBajo extends Error {}
+
 /** El último que se pidió no llegó, y hay conexión. */
 let falta = false;
 
 /**
  * Baja el archivo de una pantalla. Si no llega porque no hay conexión, lo dice así: recargar dejaría a la persona sin
  * la web, con el error del navegador. No basta con navigator.onLine, que dice que sí con un wifi sin internet. Si hay
- * conexión y Safari dice que llegó una página en su lugar, lo dice como lo reconoce el enrutador.
+ * conexión, lo dice con las palabras del navegador, que son las que reconoce el enrutador; las de Safari cuando llegó
+ * una página en su lugar no las reconoce, y se le dicen como sí.
  */
 export const siYaNoEsta =
   <T>(bajar: () => Promise<T>) =>
@@ -24,9 +28,11 @@ export const siYaNoEsta =
       const { estado } = await pedir("/api/cuenta", { sinCache: true });
       if (estado === 0) throw new Error(SIN_RED, { cause: e });
       falta = true;
-      if (!(e instanceof Error && e.message.includes("is not a valid JavaScript MIME type")))
-        throw e;
-      throw new Error(`${LO_QUE_RECONOCE}: ${e.message}`, { cause: e });
+      const dice = e instanceof Error ? e.message : String(e);
+      const llegoUnaPagina = dice.includes("is not a valid JavaScript MIME type");
+      throw new PantallaQueNoBajo(llegoUnaPagina ? `${LO_QUE_RECONOCE}: ${dice}` : dice, {
+        cause: e,
+      });
     });
 
 /**
