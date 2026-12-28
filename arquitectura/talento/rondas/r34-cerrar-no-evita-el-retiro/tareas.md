@@ -18,7 +18,7 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Hecho cuando: esa prueba pasa, las que envejecían
   `actualizado_en` pasan con `cerrado_en`, y `vaciar-y-volver-a-publicar`
   sigue pasando. (hecha por FA, 2026-12-28)
-- [ ] T2 Retirar esté como esté: primero `retirar-lo-que-ya-se-cerro.test.ts`
+- [x] T2 Retirar esté como esté: primero `retirar-lo-que-ya-se-cerro.test.ts`
   con cada situación del aviso, «cerrado hace 10 días y retirado hoy conserva
   su fecha» en `trabajos.test.ts`, y la prueba vieja de CV054 en
   `reportar.test.ts` cambiada con su motivo; después `resolver_revision` sin la
@@ -27,7 +27,7 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Necesita: T1. Cumple: RF-TAL-17, RF-TAL-23, RF-TAL-20.
   Hecho cuando: las siete situaciones se retiran con el mismo corte, el retiro
   de un cerrado conserva su fecha, y lo que ya se leía «El aviso se cerró» se
-  sigue leyendo así.
+  sigue leyendo así. (hecha por FA, 2026-12-28)
 - [ ] T3 Cerrar y reportar respetan el retiro: primero «cerrar después del
   retiro no cambia nada» y «otro reporte a lo retirado se suma a su caso»;
   después `cerrar_aviso` y `anotar_reporte`, que lee otra vez la cara pública

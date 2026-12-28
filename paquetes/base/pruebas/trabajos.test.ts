@@ -30,6 +30,7 @@ import {
   postulacionCon,
   postularComo,
   proponer,
+  reportado,
   sembrarTalento,
 } from "./talento.ts";
 
@@ -131,6 +132,20 @@ async function seCerroHace(aviso: string, dias: number) {
   );
   await db.exec("alter table empleo.aviso_publicado enable always trigger cerrado_en_al_cambiar");
 }
+
+/** El equipo retira el aviso por ese reporte. */
+const retirar = (caso: string) =>
+  enEquipo(db, t, () =>
+    db.query("select empleo.resolver_revision($1, false, 'no_es_un_trabajo')", [caso]),
+  );
+
+/** Los días que pasan antes de vaciar lo que se envió a un aviso terminado. */
+const plazoDeVaciar = async () =>
+  (
+    await db.query<{ n: number }>(
+      "select empleo.politica_de_hoy('XA', 'talento.dias_para_anonimizar_postulacion') as n",
+    )
+  ).rows[0]?.n as number;
 
 /**
  * Mueve al pasado el nacimiento de la cuenta (y de sus sesiones). Los sellos
@@ -470,15 +485,49 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
     assert.strictEqual(await cerradoEn(c.aviso), antes);
     await enTransaccion(db, async () => {
       // El plazo de vaciar, en su último día: falta un día, y después ya pasó.
-      const plazo = (
-        await db.query<{ n: number }>(
-          "select empleo.politica_de_hoy('XA', 'talento.dias_para_anonimizar_postulacion') as n",
-        )
-      ).rows[0]?.n as number;
+      const plazo = await plazoDeVaciar();
       await seCerroHace(c.aviso, plazo - 1);
       await anonimizarTodo();
       assert.strictEqual((await postulacion(c.id))?.situacion, "me_interesa");
       await seCerroHace(c.aviso, plazo + 1);
+      await anonimizarTodo();
+      assert.strictEqual((await postulacion(c.id))?.situacion, "olvidada");
+    });
+  });
+
+  it("RF-TAL-20 y RF-TAL-17: cerrado hace 10 días y retirado hoy conserva su fecha y se vacía el día que ya tenía", async () => {
+    const plazo = await plazoDeVaciar();
+    for (const motivo of ["termino", "corregir"] as const) {
+      const c = await postulacionCon(db, t);
+      const caso = await reportado(db, c.aviso);
+      await cerrar(c, motivo, "publicado");
+      await seCerroHace(c.aviso, 10);
+      const antes = await cerradoEn(c.aviso);
+      await retirar(caso);
+      assert.strictEqual(await cerradoEn(c.aviso), antes, `${motivo}: retirarlo corrió la fecha`);
+      await enTransaccion(db, async () => {
+        await seCerroHace(c.aviso, plazo - 1);
+        await anonimizarTodo();
+        assert.strictEqual((await postulacion(c.id))?.situacion, "me_interesa");
+        await seCerroHace(c.aviso, plazo + 1);
+        await anonimizarTodo();
+        assert.strictEqual((await postulacion(c.id))?.situacion, "olvidada");
+      });
+    }
+  });
+
+  it("RF-TAL-20 y RF-TAL-17: vencido y retirado después, se vacía contando desde que venció", async () => {
+    const plazo = await plazoDeVaciar();
+    const c = await postulacionCon(db, t);
+    const caso = await reportado(db, c.aviso);
+    await avisoTerminoHace(c.aviso, 10);
+    await retirar(caso);
+    assert.isNotNull(await cerradoEn(c.aviso), "control: retirarlo lo cerró hoy");
+    await enTransaccion(db, async () => {
+      await avisoTerminoHace(c.aviso, plazo - 1);
+      await anonimizarTodo();
+      assert.strictEqual((await postulacion(c.id))?.situacion, "me_interesa");
+      await avisoTerminoHace(c.aviso, plazo + 1);
       await anonimizarTodo();
       assert.strictEqual((await postulacion(c.id))?.situacion, "olvidada");
     });

@@ -335,3 +335,190 @@ begin
     'cursor', case when v_leidas = p_lote then v_cursor end);
 end
 $function$;
+
+-- ---------------------------------------------------------------------------
+-- T2. Retirar no mira cómo está el aviso (RF-TAL-17 y RF-TAL-23, decisiones 1, 2 y 7)
+-- ---------------------------------------------------------------------------
+-- reemplaza: empleo.resolver_revision (20270112140000_el_equipo_ve_la_razon_social.sql). Misma firma, dueño y permisos. Retirar ya no pide que el aviso siga publicado o pausado; termina la espera por otro caso y el plazo para corregir, y cierra el aviso y su cara pública antes de retirar el caso. Lo demás es igual.
+CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := empleo.revisar_equipo();
+  v_caso control.revision_del_equipo;
+  v_decision text;
+  v_negocio uuid;
+  v_motivo_de_entrada text;
+  v_espera uuid;
+  v_publico empleo.aviso_publicado;
+  v_ids uuid[];
+  v_entrevista record;
+begin
+  -- Primero el candado del negocio (el de publicar, cerrar, reportar y anotar
+  -- el RUC), después el caso: el mismo orden que las puertas del negocio.
+  select r.negocio_id, r.motivo_de_entrada into v_negocio, v_motivo_de_entrada
+    from control.revision_del_equipo r where r.id = p_revision and r.estado = 'activo';
+  if not found then
+    raise exception 'El caso no existe' using errcode = 'CV043';
+  end if;
+  -- Cada motivo de entrada termina con sus palabras (R10, decisión 12): un
+  -- reporte se desestima o el equipo retira el aviso; un caso de cancelaciones
+  -- solo se revisa; un aviso que espera se aprueba o se rechaza.
+  v_decision := case
+    when v_motivo_de_entrada = 'reporte' then
+      case when p_aprobar then 'desestimada' else 'retirada_por_el_equipo' end
+    when v_motivo_de_entrada = 'cancelaciones' then
+      case when p_aprobar then 'revisada' end
+    else case when p_aprobar then 'aprobada' else 'rechazada' end
+  end;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_negocio::text, 0));
+  -- Un caso de cancelaciones, además, con el candado que cuenta las
+  -- cancelaciones: una a la vez no cuenta las que este caso ya revisó.
+  if v_motivo_de_entrada = 'cancelaciones' then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || v_negocio::text, 0));
+  end if;
+  -- Con el candado tomado, el rol se mira otra vez: si mientras esperaba le
+  -- quitaron la cola, no decide.
+  v_cuenta := empleo.revisar_equipo();
+  select * into strict v_caso from control.revision_del_equipo r where r.id = p_revision for update;
+  -- Repetir la misma resolución da lo mismo; otra, no.
+  if v_caso.situacion <> 'pendiente' then
+    if v_caso.situacion = v_decision and v_caso.motivo_codigo is not distinct from (case when p_aprobar then null else p_motivo end) then
+      return v_caso.situacion;
+    end if;
+    raise exception 'El caso ya se resolvió' using errcode = 'CV054';
+  end if;
+  -- Un caso de cancelaciones solo se marca como revisado: no hay aviso que no publicar.
+  if v_caso.motivo_de_entrada = 'cancelaciones' and not p_aprobar then
+    raise exception 'Un caso de cancelaciones solo se marca como revisado' using errcode = '22023';
+  end if;
+  -- Rechazar pide un motivo de la lista cerrada; aprobar, ninguno.
+  if p_aprobar and p_motivo is not null then
+    raise exception 'Aprobar no lleva motivo' using errcode = '22023';
+  end if;
+  if not p_aprobar and not exists (select 1 from empleo.motivo_del_equipo m
+                                   where m.codigo = p_motivo and m.estado = 'activo') then
+    raise exception 'Rechazar pide un motivo de la lista' using errcode = '22023';
+  end if;
+  -- Lo que se escribe en las tablas del negocio se firma con el negocio y sin
+  -- cuenta, como el sistema: sus sellos no dicen quién del equipo decidió.
+  -- Quién decidió queda en el caso y en lo anotado, que lo olvidan pasados los
+  -- años de la política (R13, RF-TAL-25).
+  -- Retirar (D1 y D6) no mira cómo está el aviso (R34): a la vista, pausado,
+  -- vencido, cerrado por el negocio, en corrección o esperando al equipo, se
+  -- retira igual. Un reporte solo existe si tuvo cara pública. El orden: los
+  -- casos, el aviso, su cara pública, el caso que lo retira, las postulaciones
+  -- y sus entrevistas; así cada paso encuentra cumplido el anterior.
+  if v_caso.motivo_de_entrada = 'reporte' and not p_aprobar then
+    -- Si además esperaba al equipo por otro caso, esa espera termina aquí, con
+    -- el mismo motivo y anotada como la decisión que es: aprobarla después
+    -- volvería a mostrar lo retirado.
+    for v_espera in
+      update control.revision_del_equipo r
+        set situacion = 'rechazada', motivo_codigo = p_motivo, resuelto_por = v_cuenta, resuelto_en = pg_catalog.now()
+        where r.negocio_id = v_caso.negocio_id and r.aviso_id = v_caso.aviso_id
+          and r.motivo_de_entrada in ('primer_aviso', 'aviso_retirado')
+          and r.situacion = 'pendiente' and r.estado = 'activo'
+        returning r.id
+    loop
+      insert into control.lectura_del_equipo (id, cuenta_id, revision_id, puerta)
+        values (nucleo.uuid_nuevo(), v_cuenta, v_espera, 'decision');
+    end loop;
+    perform nucleo.firmar_contexto(v_caso.negocio_id, null);
+    update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
+      where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
+    -- La versión que se retira: lo enviado a ella o a una anterior queda
+    -- cerrado para el negocio. Con el candado de publicar tomado, no cambia
+    -- hasta que esto confirme. No «for update», como al cerrar: se trabaría con
+    -- quien quita su postulación de la lista.
+    select p.* into strict v_publico from empleo.aviso_publicado p
+      where p.id = v_caso.aviso_id
+        and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_caso.negocio_id)
+      for no key update;
+    -- El plazo para corregir termina, si todavía no llegó. Uno que ya pasó se
+    -- queda: borrarlo volvería a mostrar como enviado lo que la persona ya leyó
+    -- cerrado. La hora es la de ahora, con la fila trabada: con la del inicio se
+    -- borraría un plazo que se cumplió mientras esto esperaba.
+    update empleo.aviso_publicado set situacion = 'cerrado',
+        corregir_hasta = case when corregir_hasta <= pg_catalog.clock_timestamp() then corregir_hasta end
+      where id = v_publico.id;
+    perform nucleo.firmar_contexto(null, v_cuenta);
+  end if;
+  -- El caso de cancelaciones se sella con la hora del reloj, con el candado
+  -- tomado: una cancelación anotada antes queda antes, una después, después.
+  update control.revision_del_equipo
+    set situacion = v_decision, motivo_codigo = case when p_aprobar then null else p_motivo end,
+        resuelto_por = v_cuenta, numero_de_version_retirada = v_publico.numero_de_version,
+        resuelto_en = case when v_caso.motivo_de_entrada = 'cancelaciones' then pg_catalog.clock_timestamp()
+                           else pg_catalog.now() end
+    where id = p_revision;
+  -- La decisión queda anotada con quién, cuándo y qué caso (RF-TAL-25). Una
+  -- resolución repetida volvió arriba sin anotar otra vez; si algo de abajo
+  -- falla, la anotación se deshace con el caso.
+  insert into control.lectura_del_equipo (id, cuenta_id, revision_id, puerta)
+    values (nucleo.uuid_nuevo(), v_cuenta, p_revision, 'decision');
+  if v_caso.motivo_de_entrada = 'cancelaciones' then
+    return v_decision;
+  end if;
+
+  if v_caso.motivo_de_entrada = 'reporte' then
+    -- Desestimar: el aviso sigue como estaba; los reportes que lleguen se suman (D4).
+    if p_aprobar then
+      return v_decision;
+    end if;
+    perform nucleo.firmar_contexto(v_caso.negocio_id, null);
+    -- Retirado, sus entrevistas vigentes se cancelan por Coddvisor, con sus postulaciones
+    -- trabadas en orden de id: una propuesta o una aceptación a la vez espera o
+    -- ya terminó. Una aceptada cuya hora ya pasó ya se hizo y no se toca; el
+    -- celular deja de entregarse porque el aviso ya no está publicado.
+    perform nucleo.abrir_puerta('empleo.resolver_revision');
+    v_ids := array(select p.id from empleo.postulacion p
+                    where p.aviso_publicado_id = v_caso.aviso_id order by p.id for update);
+    for v_entrevista in
+      update empleo.entrevista e set situacion = 'cancelada', lado_que_cancelo = 'coddvisor', cancelada_en = pg_catalog.now()
+        where e.postulacion_id = any(v_ids) and e.estado = 'activo'
+          and (e.situacion = 'propuesta' or (e.situacion = 'aceptada' and e.inicia_en > pg_catalog.now()))
+        returning e.id, e.postulacion_id, e.cuenta_id
+    loop
+      insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
+        values (nucleo.uuid_nuevo(), v_entrevista.postulacion_id, v_entrevista.cuenta_id, 'entrevista_cancelada',
+                'coddvisor', pg_catalog.clock_timestamp(), v_entrevista.id);
+    end loop;
+    perform nucleo.cerrar_puerta();
+    perform nucleo.firmar_contexto(null, v_cuenta);
+    return v_decision;
+  end if;
+
+  perform nucleo.firmar_contexto(v_caso.negocio_id, null);
+  -- Un caso pendiente es de un aviso que espera: cerrarlo retira el caso, y
+  -- mientras espera no se cambia. Si no, nada se aprueba (ni el negocio queda aprobado).
+  if not exists (select 1 from empleo.aviso a
+                 where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
+                   and a.situacion = 'en_revision' and a.estado = 'activo') then
+    raise exception 'El aviso ya no espera la revisión' using errcode = 'CV054';
+  end if;
+  -- RF-TAL-06: nadie aprueba a una empresa sin haber podido comparar su nombre
+  -- con su razón social. Basta que la carga la haya mirado: si no la pudo leer,
+  -- el caso lo dice y el equipo la busca en la consulta del país.
+  if p_aprobar and v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_negocio_de_empresa(v_caso.negocio_id)
+     and exists (select 1 from empleo.aviso a
+                 join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+                 join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+                 where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
+                   and e.razon_social_mirada_en is null) then
+    raise exception 'La razón social de la empresa todavía no se miró' using errcode = 'CV115';
+  end if;
+  if p_aprobar then
+    perform empleo.exponer_aviso(v_caso.aviso_id);
+  else
+    update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
+      where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
+  end if;
+  perform nucleo.firmar_contexto(null, v_cuenta);
+  return v_decision;
+end
+$function$;
+comment on function empleo.resolver_revision(uuid, boolean, text) is 'Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue como estaba) o retira el aviso esté como esté: a la vista, pausado, vencido, cerrado por el negocio, en corrección o esperando al equipo (rechazar: queda rechazado con su motivo, su cara pública cerrada y sus entrevistas vigentes canceladas por Coddvisor, con su paso en la línea de tiempo; el caso guarda la versión de la cara pública, y el negocio ya no abre lo enviado a ella o a una anterior; si esperaba por otro caso, ese termina rechazado con el mismo motivo y anotado; si corría el plazo para corregir, termina, y uno que ya pasó se queda; RF-TAL-17 y RF-TAL-23). CV054: el caso ya se resolvió. El primer aviso de una empresa no se aprueba antes de que la carga del padrón mire su razón social (CV115). Solo con el equipo abierto y un rol que ve la cola, mirado otra vez con el candado del negocio tomado (CV052). Cuando de verdad resuelve, anota la decisión con quién en control.lectura_del_equipo; lo que escribe en las tablas del negocio se firma sin cuenta, para que sus sellos no digan quién del equipo decidió (R13, RF-TAL-25). Repetir la misma resolución da lo mismo y no anota otra vez.';
