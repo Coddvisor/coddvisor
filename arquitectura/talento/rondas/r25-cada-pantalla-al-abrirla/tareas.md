@@ -17,7 +17,7 @@ falla.
   la bajada al tocar el enlace. Necesita: T1. Cumple: RF-TAL-27, EX-20.
   Hecho cuando: la vigilancia de `menu.test.ts` y el caso de `/` pasan, y
   las pruebas de punta a punta de cada pantalla siguen pasando. (hecha por FA, 2026-12-28)
-- [ ] T4 La medida y los documentos: la base y cada pantalla en KiB, en la
+- [x] T4 La medida y los documentos: la base y cada pantalla en KiB, en la
   solicitud; RF-TAL-27 y la skill `pantalla` dicen la regla. Necesita: T3.
   Cumple: RF-TAL-27.
-  Hecho cuando: la solicitud trae la medida y los documentos dicen la regla.
+  Hecho cuando: la solicitud trae la medida y los documentos dicen la regla. (hecha por FA, 2026-12-28)
