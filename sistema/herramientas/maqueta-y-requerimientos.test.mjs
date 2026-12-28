@@ -1599,7 +1599,7 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
       await globalThis.__ver.quieta();
       return [...document.querySelectorAll('.cv-hoja h3')].map((h) => h.textContent);
     });
-    assert.deepEqual(cuatroNo, ['Trabajo que busca', 'Horarios en que puede trabajar'], 'sin secciones vacías ni estudios');
+    assert.deepEqual(cuatroNo, ['Trabajo que busca', 'Horarios en que puede trabajar', '¿Quiere agregar algo?'], 'sin secciones vacías ni estudios');
   });
 
   test('RF-TAL-29: guardar en este teléfono, que se actualice solo y que Borrar lo quite', async () => {
@@ -1665,7 +1665,7 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
     await celular.evaluar(async () => { window.C.cvEstado().nombre = 'Rosa Quispe'; location.hash = 'cv-listo'; await globalThis.__ver.quieta(); });
     await tocar(celular, '[data-accion="cv-bajar"]');
     const dice = await celular.evaluar(() => document.querySelector('#app main').textContent);
-    assert.match(dice, /baje «CV-Rosa-Quispe\.pdf»/);
+    assert.match(dice, /se llama «CV-Rosa-Quispe\.pdf»/);
     assert.match(dice, /¿No se bajó\?/);
   });
 

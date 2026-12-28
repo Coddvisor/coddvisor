@@ -98,14 +98,14 @@
   const total = (ctx) => (ctx === 'pn' ? cv.pnTareas.length + llenas(cv.propias) : cv.trabajos[+ctx].tareas.length + llenas(cv.trabajos[+ctx].propias));
   const cuentaT = (ctx) => `<p class="chico medio" data-cv-cuenta="${ctx}" aria-live="polite">Lleva ${total(ctx)} de ${T.tareas}.</p>`;
   const propias = (ruta, lista, ctx) => `<div class="bloque"><div class="campo"><span class="rotulo-campo">¿Hizo algo más?</span><p class="medio">Escríbalo con sus palabras, si quiere.</p><p class="ayuda">${AVISO_TEXTO}</p>
-      ${lista.map((v, i) => `<label for="cv-propia-${i}">Otra tarea ${i + 1}</label><input class="entrada" id="cv-propia-${i}" type="text" maxlength="${T.letrasPropia}" value="${esc(v)}" data-k="${ruta}.${i}" data-entrada="cv" data-ctx="${ctx}" autocomplete="off">`).join('')}
+      ${lista.map((v, i) => `<label for="cv-propia-${i}">Algo más que hizo ${i + 1}</label><input class="entrada" id="cv-propia-${i}" type="text" maxlength="${T.letrasPropia}" value="${esc(v)}" data-k="${ruta}.${i}" data-entrada="cv" data-ctx="${ctx}" autocomplete="off">`).join('')}
       </div></div>`;
   const cabecera = (id, i) => {
     const q = preguntas(), n = q.indexOf(id) + 1;
     const final = id === 'revisa' || id === 'listo';
     const atras = pasos()[Math.max(0, pasos().indexOf(id) - 1)];
     return `<div class="cv-cab">${C.discreto('izq', 'Atrás', { href: `#cv-${corrige && parteDe(atras) !== parteDe(id) ? 'revisa' : atras}` })}
-      ${final ? `<p class="rotulo">Último paso</p>` : `<p class="rotulo">Pregunta ${n} de ${q.length}</p>${C.barraMeta(n, q.length, `Pregunta ${n} de ${q.length}`)}`}</div>`;
+      ${id === 'listo' ? '' : final ? `<p class="rotulo">Último paso</p>` : `<p class="rotulo">Pregunta ${n} de ${q.length}</p>${C.barraMeta(n, q.length, `Pregunta ${n} de ${q.length}`)}`}</div>`;
   };
   /** Si ya respondió algo que se puede saltar: el botón dice que lo deja en blanco. */
   const hayAlgo = (id) => ({ lugar: () => cv.trabajos[+id.split('-')[1]].lugar.trim(), estudios: () => cv.estudios, propias: () => llenas(cv.propias), celular: () => cv.celular.trim(), oficios: () => cv.busca.length, horarios: () => cv.horarios.length })[idBase(id)]?.();
@@ -114,7 +114,7 @@
       ${cabecera(id)}
       <div class="cv-pregunta"><h1>${esc(titulo)}</h1>${ayuda ? `<p class="medio">${esc(ayuda)}</p>` : ''}</div>
       ${cuerpo}
-      <div class="fila-botones"><button class="btn btn-1" type="submit">${corrige && parteDe(siguiente(id)) !== parteDe(id) ? 'Volver a mi CV' : esc(sigue)}</button>${salta ? boton2('cv-saltar', hayAlgo(id) ? 'Dejar en blanco' : 'Saltar') : otro}</div>
+      <div class="fila-botones"><button class="btn btn-1" type="submit">${corrige && parteDe(siguiente(id)) !== parteDe(id) ? 'Volver a mi CV' : esc(sigue)}</button>${salta ? boton2('cv-saltar', hayAlgo(id) ? 'Dejar en blanco' : 'Saltar') : otro || (corrige && parteDe(siguiente(id)) === parteDe(id) ? boton2('cv-a-revisar', 'Volver a mi CV') : '')}</div>
     </form></div>`;
 
   // ---------- La hoja del CV: lo que se ve al revisar y lo que baja en el PDF ----------
@@ -142,6 +142,14 @@
       if (todas.length) h += seccion('Mi primer trabajo', 'vender', lista(todas));
     }
     if (cv.antes === 'si' && cv.estudios) h += seccion('Estudios', 'estudios', `<p>${esc(cv.estudios)}</p>`);
+    // Lo que se saltó se agrega desde aquí, sin repasar todo.
+    const primeras = [...cv.pnTareas, ...cv.propias.filter((x) => x.trim())];
+    const faltan = [
+      !cv.celular.trim() && ['Su celular', 'celular'], !cv.busca.length && ['Trabajo que busca', 'oficios'], !cv.horarios.length && ['Horarios en que puede trabajar', 'horarios'],
+      cv.antes === 'si' && (cv.trabajos.length < T.trabajos || cv.trabajos.some((t) => !t.oficio)) && ['Otro trabajo', 'otro'], cv.antes === 'si' && !cv.estudios && ['Estudios', 'estudios'],
+      cv.antes === 'no' && !primeras.length && ['Mi primer trabajo', 'vender'],
+    ].filter(Boolean);
+    if (faltan.length) h += `<section class="cv-seccion"><h3>¿Quiere agregar algo?</h3>${faltan.map(([que, paso]) => C.discreto('mas', que, { accion: paso === 'otro' ? 'cv-agregar-trabajo' : 'cv-corregir', datos: `data-paso="${paso}"` })).join('')}</section>`;
     return `${h}</article>`;
   }
 
@@ -157,7 +165,8 @@
           <ul class="cv-puntos">
             <li>${ic('check', 'ic-16')}<span>No necesita cuenta ni contraseña.</span></li>
             <li>${ic('check', 'ic-16')}<span>No lleva foto, edad ni DNI.</span></li>
-            <li>${ic('check', 'ic-16')}<span>Lo que escribe se queda en su teléfono. Usted decide a quién le da su CV.</span></li>
+            <li>${ic('check', 'ic-16')}<span>Lo que escribe no sale de su teléfono. Usted decide a quién le da su CV.</span></li>
+            <li>${ic('check', 'ic-16')}<span>Si cierra la página, se borra. Al final puede guardarlo en este teléfono.</span></li>
           </ul>
           ${g ? `<div class="aviso-s info">${ic('info')}<span>Tiene un CV guardado en este teléfono. Puede seguir con él o borrarlo.</span></div>` : ''}
           <div class="fila-botones">${g ? `<a class="btn btn-1" href="#cv-revisa">Seguir con mi CV</a><button class="btn btn-3" type="button" data-accion="cv-borrar-y-empezar">Borrar</button>` : '<a class="btn btn-1" href="#cv-antes">Empezar</a>'}</div>
@@ -167,7 +176,7 @@
     antes: () => ({
       titulo: '¿Ha trabajado antes?',
       html: marco('antes', {
-        titulo: '¿Ha trabajado antes?', ayuda: 'Cuente también lo que hizo por su cuenta.',
+        titulo: '¿Ha trabajado antes?', ayuda: 'Si solo trabajó en casa o por su cuenta, toque «Todavía no».',
         cuerpo: `<fieldset class="opciones"><legend class="oculto">¿Ha trabajado antes?</legend>${opcion('radio', 'antes', 'antes', 'si', 'Sí', cv.antes === 'si')}${opcion('radio', 'antes', 'antes', 'no', 'Todavía no', cv.antes === 'no')}</fieldset>`,
       }),
     }),
@@ -196,7 +205,7 @@
     tareas: (i) => ({
       titulo: '¿Qué hacía ahí?',
       html: marco(`tareas-${i}`, {
-        titulo: '¿Qué hacía ahí?', ayuda: `Toque lo que hizo. Puede elegir hasta ${T.tareas}.`,
+        titulo: '¿Qué hacía ahí?', ayuda: `Toque lo que hizo. Puede elegir hasta ${T.tareas}. Puede saltar esta pregunta.`,
         cuerpo: `<fieldset class="opciones"><legend class="oculto">Tareas que hizo</legend>${tarjetasDe(cv.trabajos[i].oficio).map((c) => opcion('checkbox', 'tarea', `trabajos.${i}.tareas`, c.id, c.t, cv.trabajos[i].tareas.includes(c.id), ` data-ctx="${i}"`)).join('')}</fieldset>${cuentaT(String(i))}${propias(`trabajos.${i}.propias`, cv.trabajos[i].propias, String(i))}`,
       }),
     }),
@@ -218,7 +227,7 @@
       return {
         titulo: q.pregunta,
         html: marco(k, {
-          titulo: q.pregunta, ayuda: 'Si dice que sí, le mostramos tareas para tocar.',
+          titulo: q.pregunta, ayuda: 'Si dice que sí, en la siguiente pantalla toca lo que hizo.',
           cuerpo: `<fieldset class="opciones"><legend class="oculto">${esc(q.pregunta)}</legend>${opcion('radio', k, `pn.${k}`, 'si', 'Sí', cv.pn[k] === 'si')}${opcion('radio', k, `pn.${k}`, 'no', 'No', cv.pn[k] === 'no')}</fieldset>`,
         }),
       };
@@ -228,7 +237,7 @@
       return {
         titulo: q.titulo,
         html: marco(`tareas-${k}`, {
-          titulo: q.titulo, ayuda: `Toque lo que hizo. Puede elegir hasta ${T.tareas} en total.`,
+          titulo: q.titulo, ayuda: `Toque lo que hizo. Puede elegir hasta ${T.tareas} en total. Puede saltar esta pregunta.`,
           cuerpo: `<fieldset class="opciones"><legend class="oculto">${esc(q.titulo)}</legend>${tarjetasPrimer(k).map((c) => opcion('checkbox', 'tarea', 'pnTareas', c.id, c.t, cv.pnTareas.includes(c.id), ' data-ctx="pn"')).join('')}</fieldset>${cuentaT('pn')}`,
         }),
       };
@@ -278,7 +287,7 @@
     revisa: () => ({
       titulo: 'Revise su CV',
       html: `<div class="pagina pagina-cv"><form class="cv-paso" data-enviar="cv" data-paso="revisa" novalidate>${cabecera('revisa')}
-        <div class="cv-pregunta"><h1>Revise su CV</h1><p class="medio">Así saldrá en el PDF. Toque «Corregir» en lo que quiera cambiar, o repase las preguntas para agregar algo.</p></div>
+        <div class="cv-pregunta"><h1>Revise su CV</h1><p class="medio">Así saldrá en el PDF. Toque «Corregir» en lo que quiera cambiar.</p></div>
         ${hoja()}
         <div class="fila-botones"><button class="btn btn-1" type="submit">Está bien, seguir</button><a class="btn btn-3" href="#cv-antes">Repasar las preguntas</a></div></form></div>`,
     }),
@@ -287,11 +296,11 @@
       return {
         titulo: 'Su CV está listo',
         html: `<div class="pagina pagina-cv"><div class="cv-paso">${cabecera('listo')}
-          <div class="cv-pregunta"><h1>Su CV está listo</h1><p class="medio">Es un PDF de una hoja, sin foto, edad ni DNI.</p></div>
+          <div class="cv-pregunta"><h1>Su CV está listo</h1><p class="medio">Es un archivo PDF de una hoja, sin foto, edad ni DNI. Puede enviarlo por mensaje o imprimirlo.</p></div>
           <div class="bloque"><div class="fila-botones"><button class="btn btn-1" type="button" data-accion="cv-bajar">${ic('descargar')}Bajar mi CV en PDF</button></div>
-            ${bajo ? `<div class="aviso-s ok" role="status">${ic('checkCirculo')}<span>Pedimos a su teléfono que baje «${esc(nombreArchivo())}». Búsquelo en sus descargas. En la maqueta no se baja ningún archivo.</span></div>` : ''}</div>
+            ${bajo ? `<div class="aviso-s ok" role="status">${ic('checkCirculo')}<span>Su CV se llama «${esc(nombreArchivo())}». Búsquelo en las descargas de su teléfono. En la maqueta no se baja ningún archivo.</span></div>` : ''}</div>
           ${bajo ? `<section class="tarjeta bloque"><h2>¿No se bajó?</h2><ul class="cv-lista"><li>Toque otra vez «Bajar mi CV en PDF». Lo que escribió sigue aquí.</li><li>Revise que su teléfono tenga espacio libre.</li><li>Si abrió esta página dentro de otra aplicación, ábrala en el navegador de su teléfono. Ahí tendrá que responder otra vez.</li></ul></section>` : ''}
-          <section class="tarjeta bloque"><h2>¿Quiere seguir otro día?</h2>
+          <section class="tarjeta bloque"><h2>¿Quiere guardarlo para otro día?</h2>
             ${cv.guardado ? '' : '<p>Si el celular es prestado, no lo guarde.</p>'}
             ${cv.guardado ? `<div class="aviso-s ok" role="status">${ic('checkCirculo')}<span>Guardado en este teléfono. Cada cambio se guarda solo.</span></div>` : ''}
             <div class="fila-botones">${cv.guardado ? '' : `<button class="btn btn-3" type="button" data-accion="cv-guardar">Guardar en este teléfono</button>`}${cv.guardado ? boton2('cv-borrar', 'Borrar') : ''}</div></section>
@@ -320,18 +329,20 @@
 
   // ---------- Lo que escribe y toca: se guarda al instante, sin volver a dibujar ----------
   const actualizarCuentas = () => document.querySelectorAll('[data-cv-cuenta]').forEach((el) => { el.textContent = `Lleva ${total(el.dataset.cvCuenta)} de ${T.tareas}.`; });
+  // En «Mi primer trabajo» las seis son entre todas las preguntas.
+  const EN_TOTAL = `Ya lleva ${T.tareas}, contando las de las otras preguntas. Quite una para agregar otra.`;
   function campo(el) {
     const ruta = el.dataset.k;
     if (!ruta) return;
     if (el.type === 'checkbox') {
       const l = tomar(ruta);
       if (el.checked) {
-        if (el.dataset.ctx && total(el.dataset.ctx) >= T.tareas) { el.checked = false; C.toast(`Ya lleva ${T.tareas}. Quite una para elegir otra.`, { icono: 'info' }); return; }
+        if (el.dataset.ctx && total(el.dataset.ctx) >= T.tareas) { el.checked = false; C.toast(el.dataset.ctx === 'pn' ? EN_TOTAL : `Ya lleva ${T.tareas}. Quite una para elegir otra.`, { icono: 'info' }); return; }
         if (!l.includes(el.value)) l.push(el.value);
       } else if (l.includes(el.value)) l.splice(l.indexOf(el.value), 1);
     } else if (el.dataset.entrada && /\.propias\.\d$|^propias\.\d$/.test(ruta)) {
       const antes = tomar(ruta);
-      if (!antes.trim() && el.value.trim() && total(el.dataset.ctx) >= T.tareas) { el.value = ''; C.toast(`Ya lleva ${T.tareas}. Quite una para escribir otra.`, { icono: 'info' }); return; }
+      if (!antes.trim() && el.value.trim() && total(el.dataset.ctx) >= T.tareas) { el.value = ''; C.toast(el.dataset.ctx === 'pn' ? EN_TOTAL : `Ya lleva ${T.tareas}. Quite una para elegir otra.`, { icono: 'info' }); return; }
       poner(ruta, el.value.slice(0, T.letrasPropia));
     } else if (ruta === 'celular') {
       const s = el.value.replace(/[^\d ]/g, '').slice(0, T.celular);
@@ -382,6 +393,14 @@
       ({ lugar: () => { cv.trabajos[+id.split('-')[1]].lugar = ''; }, estudios: () => { cv.estudios = ''; }, propias: () => { cv.propias = ['', '']; }, celular: () => { cv.celular = ''; }, oficios: () => { cv.busca = []; }, horarios: () => { cv.horarios = []; } })[idBase(id)]?.();
       persistir();
       C.ir(`cv-${haciaDonde(id)}`);
+    },
+    'cv-a-revisar': () => C.ir('cv-revisa'),
+    'cv-agregar-trabajo': () => {
+      let i = cv.trabajos.findIndex((t) => !t.oficio);
+      if (i < 0) i = cv.trabajos.push(trabajoVacio()) - 1;
+      persistir();
+      corrige = `trabajo-${i}`;
+      C.ir(`cv-oficio-${i}`);
     },
     'cv-corregir': (el) => { corrige = parteDe(el.dataset.paso); C.ir(`cv-${el.dataset.paso}`); },
     // Se arrepintió de agregar otro: vuelve a donde estaba.

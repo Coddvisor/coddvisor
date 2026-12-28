@@ -210,7 +210,7 @@ pregunta por pantalla, con «Atrás» y «Pregunta n de m»:
 | Todos | La puerta, «¿Ha trabajado antes?», nombre, distrito (escrito: la lista oficial pediría algo al servidor), celular (opcional, avisa que quien reciba el CV lo verá), trabajo que busca y horarios |
 | «Sí» | Por cada trabajo, hasta 3: oficio (los 9 de Talento y «Otro»), lugar, tiempo y tarjetas de tareas (hasta 6, y 2 propias de 120 letras); después, estudios |
 | «Todavía no» | «Mi primer trabajo»: las cuatro preguntas de sí o no, y cada «sí» abre sus tarjetas; después, «¿Quiere agregar algo más?». No pregunta estudios |
-| Al final | «Revise su CV», en el orden del PDF (cada parte se corrige y se vuelve, un trabajo se quita y se puede deshacer, y «Repasar las preguntas» agrega lo que se saltó) y «Su CV está listo»: bajar el PDF y, al tocarlo, qué hacer si no baja; «Guardar en este teléfono» y, guardado, «Borrar» a la vista; y la invitación a postular |
+| Al final | «Revise su CV», en el orden del PDF (cada parte se corrige y se vuelve, un trabajo se quita y se puede deshacer, lo que se saltó se agrega ahí mismo y «Repasar las preguntas» deja cambiar la primera respuesta) y «Su CV está listo»: bajar el PDF y, al tocarlo, qué hacer si no baja; «Guardar en este teléfono» y, guardado, «Borrar» a la vista; y la invitación a postular |
 
 Lo que se puede saltar tiene su botón: «Saltar» o, si ya respondió, «Dejar en
 blanco». «Borrar», al final, quita la copia del teléfono y deja lo que está a la
