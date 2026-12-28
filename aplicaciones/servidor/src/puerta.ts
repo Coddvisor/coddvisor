@@ -58,11 +58,12 @@ export function conPuerta(
 export const SECRETO_QUE_CIERRA = "TALENTO_CERRADO";
 
 /**
- * Mientras Talento está cerrado, ningún pedido llega a las rutas ni a la base:
- * 503 con el texto que lo dice. Se pregunta en cada pedido, no al armar la app:
- * una copia de la función que ya estaba encendida también se cierra. Va detrás
- * de la puerta del repartidor: a quien llama directo se le sigue respondiendo
- * 403, que es lo que comprueba la publicación de la función.
+ * Mientras Talento está cerrado, ningún pedido llega a las rutas ni a la base,
+ * tampoco los del reloj a la función trabajos: 503 con el texto que lo dice.
+ * Se pregunta en cada pedido, no al armar la app: una copia de la función que
+ * ya estaba encendida también se cierra. Va detrás de la puerta que pide el
+ * secreto: a quien llama directo se le sigue respondiendo 403, que es lo que
+ * comprueba la publicación de la función.
  */
 export function siNoEstaCerrado(
   leer: (nombre: string) => string | undefined,

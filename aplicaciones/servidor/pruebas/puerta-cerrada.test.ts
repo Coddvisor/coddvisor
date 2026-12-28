@@ -6,11 +6,14 @@
 import { createServer, type Server } from "node:net";
 import { texto } from "@coddvisor/textos";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { arrancarEnElMotor } from "../src/edge/servir.ts";
+import { type AvisosDelMotor, arrancarEnElMotor, type MotorQueSeUsa } from "../src/edge/servir.ts";
+import { arrancarTrabajosEnElMotor } from "../src/edge/trabajar.ts";
 import { ENCABEZADOS_DEL_REPARTIDOR, SECRETO_QUE_CIERRA } from "../src/puerta.ts";
+import { ENCABEZADO_DE_TRABAJOS } from "../src/trabajos.ts";
 import { entornoDePrueba, ORIGEN } from "./apoyo.ts";
 
 const SECRETO = "secreto-del-repartidor-de-prueba-0123456789abcdef";
+const SECRETO_DE_LOS_TRABAJOS = "secreto-de-los-trabajos-de-prueba-0123456789abcdef";
 const CERRADO = "talento.errores.cerrado_por_ahora";
 let base: Server;
 let conexiones = 0;
@@ -29,15 +32,19 @@ beforeAll(async () => {
   env.BASE_DE_DATOS_URL = `postgres://servidor:clave@127.0.0.1:${puerto}/postgres`;
   env.BASE_DE_DATOS_URL_AUTENTICACION = `postgres://autenticacion:clave@127.0.0.1:${puerto}/postgres`;
   env.REPARTIDOR_SECRETO = SECRETO;
+  env.BASE_DE_DATOS_URL_TRABAJOS = `postgres://trabajos:clave@127.0.0.1:${puerto}/postgres`;
+  env.TRABAJOS_SECRETO = SECRETO_DE_LOS_TRABAJOS;
 });
 afterAll(async () => {
   await new Promise((r) => base.close(r));
 });
 
 /** Arranca la función como el motor: lee el entorno entero una vez, y después cada valor cuando se le pide. */
-async function encender(): Promise<(pedido: Request) => Promise<Response>> {
+async function encender(
+  arrancar: (motor: MotorQueSeUsa, avisos: AvisosDelMotor) => Promise<void> = arrancarEnElMotor,
+): Promise<(pedido: Request) => Promise<Response>> {
   let atender: ((pedido: Request) => Promise<Response>) | undefined;
-  await arrancarEnElMotor(
+  await arrancar(
     {
       env: { toObject: () => ({ ...env }), get: (nombre) => env[nombre] },
       serve: (f) => {
@@ -127,5 +134,28 @@ describe("RF-TAL-16: la puerta cerrada mientras se restaura una copia", () => {
       expect(r.status).toBe(403);
       expect(await r.json()).toMatchObject({ clave: "identidad.errores.sin_repartidor" });
     });
+  });
+
+  it("RF-TAL-16: tampoco corren los trabajos del reloj, aunque ya estuvieran encendidos: 503 sin abrir la base", async () => {
+    // Los trabajos vacían postulaciones y cierran avisos: a mitad de la
+    // restauración, lo harían sobre una copia que todavía no está lista.
+    const despertar = (secreto: string) =>
+      new Request("http://motor.interno/trabajos", {
+        method: "POST",
+        headers: { [ENCABEZADO_DE_TRABAJOS]: secreto },
+      });
+    const atender = await encender(arrancarTrabajosEnElMotor);
+    await cerrando("si", async () => {
+      const antes = conexiones;
+      const r = await atender(despertar(SECRETO_DE_LOS_TRABAJOS));
+      expect(r.status).toBe(503);
+      expect(await r.json()).toMatchObject({ clave: CERRADO });
+      expect((await atender(despertar("otro"))).status, "sin su secreto").toBe(403);
+      expect(conexiones).toBe(antes);
+    });
+    const antes = conexiones;
+    // Esta base no contesta: basta con que la haya buscado.
+    await atender(despertar(SECRETO_DE_LOS_TRABAJOS)).catch(() => undefined);
+    expect(conexiones, "abierto, corre").toBeGreaterThan(antes);
   });
 });
