@@ -97,9 +97,9 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   código. Necesita: T5, T20. Cumple: RF-TAL-01, RF-TAL-55.
   Hecho cuando: pasan Gmail, una organización, un correo que Google no asegura y un segundo
   Google. (hecha por FA, 2026-12-28)
-- [ ] T22 La invitación a un equipo con la sesión de un código. Necesita: T20. Cumple:
+- [x] T22 La invitación a un equipo con la sesión de un código. Necesita: T20. Cumple:
   RF-TAL-18.
-  Hecho cuando: pasan «con el correo invitado la acepta» y «con otro, 403».
+  Hecho cuando: pasan «con el correo invitado la acepta» y «con otro, 403». (hecha por FA, 2026-12-28)
 - [ ] T23 Nada dice si un correo tiene cuenta. Necesita: T20. Cumple: RF-TAL-55.
   Hecho cuando: la respuesta y la mediana de 30 pedidos son iguales con cuenta, sin cuenta y
   sin invitación.
