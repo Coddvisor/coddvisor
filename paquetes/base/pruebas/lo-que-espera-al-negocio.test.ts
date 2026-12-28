@@ -45,8 +45,26 @@ interface Numeros {
   le_escribieron: number;
   postularon: number;
 }
-const numeros = (g: Negocio, avisos: string[], cuenta = g.cuenta) =>
-  enNegocio(db, g, async () => (await db.query<Numeros>(CONTAR, [avisos])).rows, cuenta);
+/**
+ * Los números de cada aviso. Cada vez que se piden, los que esperan se comparan con empleo.esperan_respuesta, la
+ * consulta que cierra al cerrar un aviso (R8): desde R51 se cuentan aparte, en un solo recorrido, y no pueden diferir.
+ */
+async function numeros(g: Negocio, avisos: string[], cuenta = g.cuenta) {
+  const filas = await enNegocio(
+    db,
+    g,
+    async () => (await db.query<Numeros>(CONTAR, [avisos])).rows,
+    cuenta,
+  );
+  for (const f of filas) {
+    const { rows } = await db.query<{ n: number }>(
+      "select count(*)::int as n from empleo.esperan_respuesta($1, $2, now()) e where e.la_ve",
+      [g.negocio, f.aviso_id],
+    );
+    assert.strictEqual(f.esperan_respuesta, rows[0]?.n, "no es lo que cierra empleo.cerrar_aviso");
+  }
+  return filas;
+}
 
 /** Los dos números de un aviso, como [esperan, escribieron]; undefined si no llega su fila. */
 async function de(g: Negocio, aviso: string, cuenta = g.cuenta) {
@@ -182,7 +200,8 @@ describe("RF-TAL-39: cuántas personas esperan su respuesta", () => {
       return r.rows[0]?.n;
     });
     await db.exec("reset track_functions");
-    assert.strictEqual(revisadas, 1);
+    // Desde R51, ni la que espera: todas se revisan en un solo recorrido.
+    assert.strictEqual(revisadas ?? 0, 0);
   });
 
   it("RF-TAL-39 y RF-TAL-16: retirar la postulación y olvidar a la persona dejan de contar", async () => {

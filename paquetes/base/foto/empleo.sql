@@ -2345,7 +2345,7 @@ end
 $function$
 ;
 
--- Por cada aviso: cuántas postulaciones esperan su primera respuesta (empleo.esperan_respuesta), en cuántas conversaciones de Me interesa el último mensaje es de la persona, cuántas postularon (el total de la lista) y cuándo cumple sus días sin respuesta la primera que espera (empleo.postulacion.vence_en). Cuenta solo lo que ve el negocio (empleo.la_ve_el_negocio). Es la única cuenta: la usan empleo.lo_que_espera_al_negocio (Mis avisos, RF-TAL-39) y empleo.pendientes_del_negocio (Inicio, RF-TAL-58), con la puerta de su negocio abierta y los avisos que ya revisaron. No mira de quién es el aviso ni el permiso. La aplicación no la ejecuta.
+-- Por cada aviso: cuántas postulaciones esperan su primera respuesta (las que se leen enviadas, las mismas de empleo.esperan_respuesta con la_ve, que cuenta y cierra al cerrar un aviso), en cuántas conversaciones de Me interesa el último mensaje es de la persona, cuántas postularon (el total de la lista) y cuándo cumple sus días sin respuesta la primera que espera (empleo.postulacion.vence_en). Cuenta solo lo que ve el negocio (empleo.la_ve_el_negocio). Es la única cuenta: la usan empleo.lo_que_espera_al_negocio (Mis avisos, RF-TAL-39) y empleo.pendientes_del_negocio (Inicio, RF-TAL-58), con la puerta de su negocio abierta y los avisos que ya revisaron. No mira de quién es el aviso ni el permiso. La aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.cuentas_de_avisos(p_negocio uuid, p_avisos uuid[])
  RETURNS TABLE(aviso_id uuid, esperan_respuesta integer, le_escribieron integer, postularon integer, primera_vence_en timestamp with time zone)
@@ -2353,7 +2353,7 @@ CREATE OR REPLACE FUNCTION empleo.cuentas_de_avisos(p_negocio uuid, p_avisos uui
  STABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select v.id, e.cuantas,
+    select v.id, e.esperan,
            (select pg_catalog.count(*)::integer
             from empleo.postulacion p
             where p.aviso_publicado_id = v.id and p.negocio_id = p_negocio
@@ -2364,27 +2364,29 @@ AS $function$
                    where m.postulacion_id = p.id and m.estado = 'activo'
                    order by m.escrito_en desc, m.id desc limit 1) = 'persona'
               and empleo.la_ve_el_negocio(p_negocio, p)),
-           -- El total de la lista. La condición de empleo.la_ve_el_negocio va escrita aquí, a sabiendas: llamarla
-           -- por cada postulación haría Mis avisos más lento con cada respuesta. Si una cambia, cambia la otra:
-           -- lo-que-espera-al-negocio.test.ts compara este total con la lista en cada forma de salir de ella.
-           (select pg_catalog.count(*)::integer
-            from empleo.postulacion p
-            where p.aviso_publicado_id = v.id and p.negocio_id = p_negocio and p.estado = 'activo'
-              and p.situacion not in ('retirada', 'olvidada') and p.quitada_en is null
-              and not exists (select 1 from control.revision_del_equipo r
-                              where r.negocio_id = p_negocio and r.aviso_id = p.aviso_publicado_id
-                                and r.situacion = 'retirada_por_el_equipo'
-                                and r.numero_de_version_retirada >= p.numero_de_version_del_aviso)
-              and not exists (select 1 from empleo.bloqueo b
-                              where b.cuenta_id = p.cuenta_id and b.negocio_id = p_negocio and b.estado = 'activo')),
-           e.primera_vence_en
+           e.postularon, e.primera_vence_en
     from pg_catalog.unnest(p_avisos) v (id)
-    -- La misma consulta que cuenta y cierra al cerrar el aviso (R8): los dos números no pueden diferir.
+    -- Si una enviada de este aviso todavía se lee enviada depende del aviso, no de la persona: se pregunta una vez
+    -- por aviso, como en empleo.postulaciones_con_etapa. Un aviso que nunca salió no tiene fila: nadie espera.
+    left join lateral (
+      select empleo.postulacion_a_la_vista('enviada', 'activo', a.vence_en, a.corregir_hasta) = 'enviada' as abierto
+      from empleo.aviso_publicado a where a.id = v.id) x on true
     cross join lateral (
-      select pg_catalog.count(*)::integer as cuantas, pg_catalog.min(p.vence_en) as primera_vence_en
-      from empleo.esperan_respuesta(p_negocio, v.id, pg_catalog.now()) x
-      join empleo.postulacion p on p.id = x.id
-      where x.la_ve) e
+      select pg_catalog.count(*)::integer as postularon,
+             (pg_catalog.count(*) filter (where x.abierto and p.situacion = 'enviada'))::integer as esperan,
+             pg_catalog.min(p.vence_en) filter (where x.abierto and p.situacion = 'enviada') as primera_vence_en
+      from empleo.postulacion p
+      where p.aviso_publicado_id = v.id and p.negocio_id = p_negocio
+        -- La condición de empleo.la_ve_el_negocio va escrita aquí, a sabiendas: llamarla por cada postulación
+        -- tardaba 0.3 segundos con 20,000. Si una cambia, cambia la otra: lo-que-espera-al-negocio.test.ts compara
+        -- estos números con la lista y con empleo.esperan_respuesta en cada forma de salir de ellas.
+        and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada') and p.quitada_en is null
+        and not exists (select 1 from control.revision_del_equipo r
+                        where r.negocio_id = p_negocio and r.aviso_id = p.aviso_publicado_id
+                          and r.situacion = 'retirada_por_el_equipo'
+                          and r.numero_de_version_retirada >= p.numero_de_version_del_aviso)
+        and not exists (select 1 from empleo.bloqueo b
+                        where b.cuenta_id = p.cuenta_id and b.negocio_id = p_negocio and b.estado = 'activo')) e
   $function$
 ;
 
@@ -2827,7 +2829,7 @@ end
 $function$
 ;
 
--- Las postulaciones de un aviso del negocio que a esa hora se leen enviadas (empleo.postulacion_a_la_vista): las que reciben el cierre si el aviso terminó (RF-TAL-23) y las que esperan su primera respuesta en Mis avisos (RF-TAL-39). la_ve dice si el negocio la ve (empleo.la_ve_el_negocio): los números que se le muestran cuentan solo esas, para no delatar un bloqueo. Las que cortó un retiro del equipo no están: el negocio no las cierra (RF-TAL-17). La llaman empleo.vista_del_cierre, empleo.cerrar_aviso_trabado y empleo.lo_que_espera_al_negocio, con la puerta de su negocio abierta; la aplicación no la ejecuta.
+-- Las postulaciones de un aviso del negocio que a esa hora se leen enviadas (empleo.postulacion_a_la_vista): las que reciben el cierre si el aviso terminó (RF-TAL-23). la_ve dice si el negocio la ve (empleo.la_ve_el_negocio): los números que se le muestran cuentan solo esas, para no delatar un bloqueo. Las que cortó un retiro del equipo no están: el negocio no las cierra (RF-TAL-17). La llaman empleo.vista_del_cierre y empleo.cerrar_aviso_trabado, con la puerta de su negocio abierta; la aplicación no la ejecuta. Mis avisos e Inicio cuentan lo mismo con empleo.cuentas_de_avisos, en un solo recorrido: una prueba compara las dos.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.esperan_respuesta(p_negocio uuid, p_aviso uuid, p_ahora timestamp with time zone, OUT id uuid, OUT la_ve boolean)
  RETURNS SETOF record
@@ -3226,7 +3228,7 @@ CREATE OR REPLACE FUNCTION empleo.inicio_de_hoy(p_zona text)
 AS $function$ select pg_catalog.date_trunc('day', pg_catalog.now() at time zone p_zona) at time zone p_zona $function$
 ;
 
--- Si el negocio ve una postulación a un aviso suyo: ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de una versión que el equipo retiró (RF-TAL-17), ni de una persona que lo bloqueó (RF-TAL-13). Es la condición de toda lista o cuenta de postulaciones del negocio: una nueva la usa en vez de repetirla, o la cuenta delataría el bloqueo. Hay una sola copia, a sabiendas y por velocidad: el total de empleo.cuentas_de_avisos (RF-TAL-51). Si cambia aquí, cambia allá. No dice de quién es el aviso: eso lo filtra quien la llama, con la puerta firmada abierta. La usan las puertas; la aplicación no la ejecuta.
+-- Si el negocio ve una postulación a un aviso suyo: ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de una versión que el equipo retiró (RF-TAL-17), ni de una persona que lo bloqueó (RF-TAL-13). Es la condición de toda lista o cuenta de postulaciones del negocio: una nueva la usa en vez de repetirla, o la cuenta delataría el bloqueo. Hay una sola copia, a sabiendas y por velocidad: en empleo.cuentas_de_avisos (RF-TAL-51 y RF-TAL-58). Si cambia aquí, cambia allá. No dice de quién es el aviso: eso lo filtra quien la llama, con la puerta firmada abierta. La usan las puertas; la aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.la_ve_el_negocio(p_negocio uuid, p_postulacion empleo.postulacion)
  RETURNS boolean
@@ -3594,7 +3596,7 @@ end
 $function$
 ;
 
--- Por cada aviso pedido del negocio abierto donde la cuenta revisa postulantes (RF-TAL-18, RF-TAL-39): cuántas postulaciones esperan su primera respuesta (enviadas que todavía se pueden responder, con empleo.esperan_respuesta, la misma cuenta de cerrar el aviso) y en cuántas conversaciones de Me interesa el último mensaje es de la persona. Y cuántas postularon: el total de esa lista. Cuenta solo las que ve el negocio (empleo.la_ve_el_negocio), las mismas de empleo.postulaciones_del_aviso: retirar, olvidar, bloquear y el retiro del equipo dejan de contar a la vez que salen de la lista. Que la persona silencie no cambia nada. Un aviso ajeno, o de un local sin el permiso, no trae fila y no da error; uno sin nadie trae ceros. Hasta 200 avisos distintos por vez (22023). Solo tres números: ni nombres, ni ids de postulaciones. No abre, no anota y no gasta lecturas (RF-TAL-10).
+-- Por cada aviso pedido del negocio abierto donde la cuenta revisa postulantes (RF-TAL-18, RF-TAL-39): cuántas postulaciones esperan su primera respuesta (enviadas que todavía se pueden responder) y en cuántas conversaciones de Me interesa el último mensaje es de la persona. Y cuántas postularon: el total de esa lista. Cuenta solo las que ve el negocio (empleo.la_ve_el_negocio), las mismas de empleo.postulaciones_del_aviso: retirar, olvidar, bloquear y el retiro del equipo dejan de contar a la vez que salen de la lista. Que la persona silencie no cambia nada. Los cuenta empleo.cuentas_de_avisos, la misma función de Inicio. Un aviso ajeno, o de un local sin el permiso, no trae fila y no da error; uno sin nadie trae ceros. Hasta 200 avisos distintos por vez (22023). Solo tres números: ni nombres, ni ids de postulaciones. No abre, no anota y no gasta lecturas (RF-TAL-10).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.lo_que_espera_al_negocio(p_avisos uuid[])
  RETURNS TABLE(aviso_id uuid, esperan_respuesta integer, le_escribieron integer, postularon integer)
