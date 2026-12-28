@@ -107,9 +107,9 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   que deja que un trabajo no sea de `empleo`; si no llegó, la hace antes en un commit que solo
   ordena. Necesita: T12. Cumple: RF-TAL-55.
   Hecho cuando: corre en su vuelta y el ensayo cuenta una tarea más.
-- [ ] T25 La vigía cuenta los códigos pedidos, enviados, acertados y vencidos, y avisa si no
+- [x] T25 La vigía cuenta los códigos pedidos, enviados, acertados y vencidos, y avisa si no
   salen. Necesita: T18. Cumple: RF-TAL-55.
-  Hecho cuando: pasan «no dice de quién» y «avisa cuando ninguno sale».
+  Hecho cuando: pasan «no dice de quién» y «avisa cuando ninguno sale». (hecha por FA, 2026-12-28)
 - [ ] T26 El envío en el motor de Supabase. Necesita: T18. Cumple: RF-TAL-55.
   Hecho cuando: con Resend lento, el motor responde dentro de su tiempo.
 - [ ] T27 Resend para los códigos en la lista de quién recibe datos, con su país. Necesita:

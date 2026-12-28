@@ -3,8 +3,8 @@
 // solo lee. Si algo está mal, la corrida falla y GitHub avisa por correo.
 //
 // Revisa: que haya un padrón vigente, que la cola no tenga trabajos atascados,
-// que ningún vaciado de lo vencido se haya abandonado y que la base no pase del
-// tope. No puede comprobar que el vaciado corrió: nada guarda cuándo terminó.
+// que ningún vaciado de lo vencido se haya abandonado, que los códigos para entrar
+// estén saliendo y que la base no pase del tope. No puede comprobar que el vaciado corrió: nada guarda cuándo terminó.
 //
 // El registro de la corrida es público: solo palabras y cuentas.
 import { baseDirecta, DireccionMalEscrita } from "./base-directa.ts";
@@ -18,6 +18,9 @@ export const TAMANO_MAXIMO_DE_LA_BASE = 6 * 1024 ** 3;
 const HORAS_DE_UN_TRABAJO_ATASCADO = 2;
 /** El vaciado corre cada hora: se miran los abandonados de estos días. */
 const DIAS_DE_VACIADOS_ABANDONADOS = 2;
+
+/** La vigía corre una vez al día: cuenta los códigos desde la vuelta anterior. */
+const HORAS_DE_CODIGOS = 24;
 
 const enMegas = (bytes: number) => Math.round(bytes / 1024 ** 2);
 
@@ -64,6 +67,36 @@ export async function revisarConLaVigia(
   return mal;
 }
 
+/** Los códigos para entrar con el correo del último día (RF-TAL-55). Solo cuentas: nunca de quién. */
+export interface CodigosDelDia {
+  readonly pedidos: number;
+  readonly salieron: number;
+  readonly acertados: number;
+  readonly vencidos: number;
+}
+
+export async function contarLosCodigos(base: BaseQuePregunta): Promise<CodigosDelDia> {
+  const [fila] = await base.enTransaccion((tx) =>
+    tx.consultar<{ codigos: CodigosDelDia }>("select identidad.contar_codigos($1) as codigos", [
+      HORAS_DE_CODIGOS,
+    ]),
+  );
+  if (!fila) throw new Error("La base no respondió a la vigía.");
+  return fila.codigos;
+}
+
+/** Lo que está mal con los códigos: se pidieron y no salió ninguno. */
+export const loMaloDeLosCodigos = ({ pedidos, salieron }: CodigosDelDia): string[] =>
+  pedidos > 0 && salieron === 0
+    ? [
+        `Se pidieron ${pedidos} códigos para entrar en ${HORAS_DE_CODIGOS} horas y no salió ninguno: revise la cuenta de correo de los códigos.`,
+      ]
+    : [];
+
+/** Lo que dice de los códigos la vuelta de cada día. */
+export const loQueDiceDeLosCodigos = (c: CodigosDelDia): string =>
+  `Códigos para entrar en ${HORAS_DE_CODIGOS} horas: ${c.pedidos} pedidos, ${c.salieron} enviados, ${c.acertados} acertados y ${c.vencidos} vencidos.`;
+
 /** Desde un flujo de GitHub: `node src/vigia.ts`. */
 if (import.meta.main) {
   const url = process.env.BASE_DE_DATOS_URL_TRABAJOS;
@@ -74,7 +107,10 @@ if (import.meta.main) {
   let sql: ReturnType<typeof baseDirecta> | undefined;
   try {
     sql = baseDirecta(url);
-    const mal = await revisarConLaVigia(baseDeTrabajos(sql));
+    const base = baseDeTrabajos(sql);
+    const codigos = await contarLosCodigos(base);
+    const mal = [...(await revisarConLaVigia(base)), ...loMaloDeLosCodigos(codigos)];
+    console.log(loQueDiceDeLosCodigos(codigos));
     for (const uno of mal) console.error(`✘ ${uno}`);
     if (mal.length === 0) console.log("✔ Padrón vigente, cola al día y base dentro del tope.");
     else process.exitCode = 1;
