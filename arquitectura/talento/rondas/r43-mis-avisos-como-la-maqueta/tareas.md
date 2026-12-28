@@ -73,12 +73,12 @@ y T6 no se necesitan entre sí y pueden ir a la vez.
 
 ## Solicitud 2: el uso del plan
 
-- [ ] T13 `empleo.publicaciones_del_mes`, y `publicar_aviso` decide con ella,
+- [x] T13 `empleo.publicaciones_del_mes`, y `publicar_aviso` decide con ella,
   desde su último cuerpo en `main`. Si la T11 de R40 ya está unida, su ruta
   pasa a usarla. Cumple: RF-TAL-05.
   Hecho cuando: pasan la prueba de base «publicar y la cuenta dan el mismo
   número» y todas las pruebas y carreras de publicar que ya existen, sin
-  cambiar ninguna.
+  cambiar ninguna. (hecha por FA, 2026-12-28)
 - [ ] T14 `GET /api/talento/publicaciones-del-mes`: cuántas usó, cuántas trae
   el plan, su nombre y cuándo vuelven. Necesita: T13. Cumple: RF-TAL-51,
   RF-TAL-05, RF-TAL-18.

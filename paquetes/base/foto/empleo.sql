@@ -5241,7 +5241,29 @@ end
 $function$
 ;
 
--- Publica, vuelve a mostrar o renueva un aviso del negocio abierto, solo si sigue en la situación en que lo vio la persona (p_desde, RF-TAL-04); si ya cambió, no hace nada, no gasta ni anota la operación y devuelve la situación de ahora, y una situación vacía es 22004. En una sola transacción: revisa el permiso en su local, el RUC activo y habido, que su local siga activo (CV198, RF-TAL-32), cada opción entera (con sus días por semana) y sobre el mínimo vigente a la fecha del local, por unidad y, cuando el promedio de horas al día sobre la semana laboral llega al umbral (los dos, del país), también en el total del mes con el descanso pagado en proporción, y una publicación del mes con el negocio trabado. Anexa la publicación usada y la versión. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola; un aviso que el equipo retiró por un reporte (RF-TAL-17) también, como aviso_retirado, hasta que el equipo apruebe su vuelta. El mismo op_id no publica dos veces. Devuelve la situación del aviso.
+-- Cuántas publicaciones usó el negocio abierto por el portero en el mes de ese día, contadas en su libro, y cuántas trae hoy su plan (RF-TAL-05). El día es el del local, con su zona horaria: lo dice quien la llama. Es la única cuenta: empleo.publicar_aviso decide con ella, y las pantallas que dicen cuántas usó o cuántas le quedan la leen (RF-TAL-51). Puede haber usado más de las que trae, si el plan bajó. Un día vacío es 22004, y sin un negocio abierto, CV041. No revisa el permiso de quien pregunta: eso lo hace la ruta (RF-TAL-18).
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.publicaciones_del_mes(p_dia date)
+ RETURNS TABLE(usadas integer, del_mes integer)
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- Sin el día no se sabe de qué mes: un cero diría que le quedan todas.
+  if p_dia is null then
+    raise exception 'Falta el día para saber de qué mes son las publicaciones' using errcode = '22004';
+  end if;
+  return query
+    select (select pg_catalog.count(*)::integer from empleo.publicacion_usada p
+             where p.tenant_id = nucleo.tenant_actual()
+               and p.fecha_del_mes = pg_catalog.date_trunc('month', p_dia)::date),
+           configuracion.derecho_del_negocio('talento.publicaciones_al_mes');
+end
+$function$
+;
+
+-- Publica, vuelve a mostrar o renueva un aviso del negocio abierto, solo si sigue en la situación en que lo vio la persona (p_desde, RF-TAL-04); si ya cambió, no hace nada, no gasta ni anota la operación y devuelve la situación de ahora, y una situación vacía es 22004. En una sola transacción: revisa el permiso en su local, el RUC activo y habido, que su local siga activo (CV198, RF-TAL-32), cada opción entera (con sus días por semana) y sobre el mínimo vigente a la fecha del local, por unidad y, cuando el promedio de horas al día sobre la semana laboral llega al umbral (los dos, del país), también en el total del mes con el descanso pagado en proporción, y una publicación del mes (empleo.publicaciones_del_mes) con el negocio trabado. Anexa la publicación usada y la versión. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola; un aviso que el equipo retiró por un reporte (RF-TAL-17) también, como aviso_retirado, hasta que el equipo apruebe su vuelta. El mismo op_id no publica dos veces. Devuelve la situación del aviso.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.publicar_aviso(p_op_id uuid, p_aviso_id uuid, p_desde text)
  RETURNS text
@@ -5399,8 +5421,7 @@ begin
 
   -- RF-TAL-05: una publicación del mes, contada con el negocio trabado desde el principio.
   v_mes := pg_catalog.date_trunc('month', v_fecha)::date;
-  if (select count(*) from empleo.publicacion_usada p where p.tenant_id = v_tenant and p.fecha_del_mes = v_mes)
-     >= configuracion.derecho_del_negocio('talento.publicaciones_al_mes') then
+  if (select c.usadas >= c.del_mes from empleo.publicaciones_del_mes(v_fecha) c) then
     raise exception 'El negocio ya usó las publicaciones de su plan en el mes' using errcode = 'CV050';
   end if;
   insert into empleo.publicacion_usada (tenant_id, id, aviso_id, tipo, fecha_del_mes)

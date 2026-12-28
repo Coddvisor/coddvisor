@@ -117,10 +117,7 @@ export function rutasParaPublicar(d: Parameters<typeof crearContextos>[0]) {
         dias: number;
       }>(
         `select g.pais, g.fecha::text as fecha, g.locales,
-                configuracion.derecho_del_negocio('talento.publicaciones_al_mes') as del_mes,
-                (select count(*)::int from empleo.publicacion_usada u
-                  where u.tenant_id = nucleo.tenant_actual()
-                    and u.fecha_del_mes = date_trunc('month', g.fecha)::date) as usadas,
+                c.del_mes, c.usadas,
                 configuracion.derecho_del_negocio('talento.dias_publicado') as dias
            from (select e.pais_codigo as pais, (now() at time zone l.zona_horaria)::date as fecha,
                         json_agg(l.id order by l.id) as locales
@@ -129,6 +126,7 @@ export function rutasParaPublicar(d: Parameters<typeof crearContextos>[0]) {
                   where l.tenant_id = nucleo.tenant_actual() and l.estado = 'activo'
                     and l.id in (select identidad.locales_con_permiso('talento.publicar_avisos'))
                   group by 1, 2) g
+          cross join lateral empleo.publicaciones_del_mes(g.fecha) c
           order by g.pais, g.fecha`,
       );
       const salida: ParaPublicar["grupos"] = [];
