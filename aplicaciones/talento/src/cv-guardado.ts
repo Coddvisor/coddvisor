@@ -1,0 +1,23 @@
+// El CV que la persona guardó en este teléfono (RF-TAL-29, R17): dónde queda, si hay uno y cómo se borra. Va aparte de lo
+// demás del CV porque Mi cuenta también lo usa: olvidar la cuenta en este teléfono lo borra (RF-TAL-16). Leerlo y
+// escribirlo es solo de su página (cv/guardado.ts).
+
+/** Dónde queda en este navegador. Nunca va al servidor. */
+export const CLAVE_DEL_CV = "coddvisor.talento.cv";
+
+/** Si hay uno guardado. Un navegador que no deja guardar no tiene ninguno. */
+export function hayCvGuardado(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_DEL_CV) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function borrarElCvGuardado(): void {
+  try {
+    localStorage.removeItem(CLAVE_DEL_CV);
+  } catch {
+    // Un navegador que no deja guardar tampoco tiene nada que borrar.
+  }
+}
