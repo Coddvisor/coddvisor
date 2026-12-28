@@ -17,9 +17,9 @@ const lista = JSON.parse(
 ) as { destinatarios: Destinatario[] };
 
 describe("destinatarios", () => {
-  it("RNF-PRI-03: la lista de quién recibe datos incluye a Google, Cloudflare, Supabase, GitHub y Zoho", () => {
+  it("RNF-PRI-03: la lista de quién recibe datos incluye a Google, Cloudflare, Supabase, GitHub, Zoho y Resend", () => {
     const empresas = lista.destinatarios.map((d) => d.empresa);
-    for (const e of ["Google", "Cloudflare", "Supabase", "GitHub", "Zoho"])
+    for (const e of ["Google", "Cloudflare", "Supabase", "GitHub", "Zoho", "Resend"])
       assert.include(empresas, e, `falta ${e}`);
   });
 
@@ -30,6 +30,14 @@ describe("destinatarios", () => {
       lista.destinatarios.map((d) => d.empresa),
       "Fly.io",
     );
+  });
+
+  // R47: los códigos para entrar con el correo. Tiene que estar antes del primer correo.
+  it("RNF-PRI-03: Resend dice su país, y que recibe el correo y el código, no el nombre", () => {
+    const resend = lista.destinatarios.find((d) => d.empresa === "Resend");
+    assert.strictEqual(resend?.pais, "Estados Unidos");
+    assert.match(resend?.que_recibe ?? "", /El correo de quien pide un código y el código/);
+    assert.match(resend?.que_recibe ?? "", /Nunca su nombre/);
   });
 
   it("RNF-PRI-03: cada destinatario dice para qué, qué recibe y en qué país", () => {

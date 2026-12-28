@@ -41,10 +41,18 @@
       "que_recibe": "Los correos que una persona o un negocio le escribe al equipo, con lo que cuenten en ellos, también los pedidos sobre sus datos. Y las respuestas del equipo a los mensajes de «Escríbanos», con el correo de la persona.",
       "pais": "Por confirmar (el registro mx.zoho.com suele ser su centro de Estados Unidos)",
       "desde": "Antes de Talento: el buzón es del equipo; R21 lo anota"
+    },
+    {
+      "empresa": "Resend",
+      "encargado": true,
+      "para": "Manda el correo con el código para entrar a Coddvisor Talento (RF-TAL-55). Todavía no recibe nada: está apagado hasta que un administrador lo contrate, el aviso de privacidad lo nombre y esté hecho el trámite por enviar datos a otro país (T42 a T44 de R47).",
+      "que_recibe": "El correo de quien pide un código y el código, que vale 10 minutos. Nunca su nombre, si tiene cuenta ni qué hace en Talento. El seguimiento de aperturas y de clics va apagado.",
+      "pais": "Estados Unidos",
+      "desde": "R47 de Talento, cuando se encienda"
     }
   ],
   "despues": [
     "El proveedor de mensajes (WhatsApp), cuando Talento avise por ahí.",
-    "El proveedor de correo, cuando Talento mande correos."
+    "El proveedor de correo de los avisos (R37) y el de las invitaciones al equipo (R44), cuando Talento mande esos correos. El de los códigos para entrar ya está en la lista."
   ]
 }

@@ -112,9 +112,9 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   Hecho cuando: pasan «no dice de quién» y «avisa cuando ninguno sale». (hecha por FA, 2026-12-28)
 - [x] T26 El envío en el motor de Supabase. Necesita: T18. Cumple: RF-TAL-55.
   Hecho cuando: con Resend lento, el motor responde dentro de su tiempo. (hecha por FA, 2026-12-28)
-- [ ] T27 Resend para los códigos en la lista de quién recibe datos, con su país. Necesita:
+- [x] T27 Resend para los códigos en la lista de quién recibe datos, con su país. Necesita:
   T18. Cumple: RNF-PRI-03, RNF-PRI-06.
-  Hecho cuando: las pruebas de la lista y del inventario pasan.
+  Hecho cuando: las pruebas de la lista y del inventario pasan. (hecha por FA, 2026-12-28)
 - [ ] T28 La revisión adversaria del servidor y `arquitectura/modulos/identidad.md`. Necesita:
   T21, T22, T23, T24, T25, T26, T27. Cumple: RF-TAL-55, RF-TAL-01.
   Hecho cuando: no queda un hallazgo sin su prueba y la página dice cómo se entra con un
