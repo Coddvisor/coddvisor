@@ -30,6 +30,7 @@ import { useState } from "react";
 import { APARIENCIAS, elegir, useApariencia } from "../apariencia.ts";
 import { olvidarBorradoresDeAvisos } from "../borradores-de-avisos.ts";
 import { olvidarOperacion, olvidarOperaciones, operar, pedir } from "../cliente.ts";
+import { borrarElCvGuardado, hayCvGuardado } from "../cv-guardado.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import { TarjetaEscribanos } from "../piezas/escribanos.tsx";
@@ -107,6 +108,8 @@ export function Cuenta() {
     // CV072: es del equipo de Coddvisor; se dice dentro de la pregunta, que sigue abierta.
     if (!r.ok) return setErrorAlOlvidar(texto(r.clave));
     setPreguntando(false);
+    // El CV que guardó en este teléfono, sin cuenta, también es suyo (RF-TAL-29). Salir no lo borra.
+    borrarElCvGuardado();
     // Nada de lo olvidado queda en la memoria de la página: ni el borrador del
     // perfil ni lo que el enrutador guardó (el perfil, las postulaciones).
     olvidarBorrador();
@@ -227,6 +230,7 @@ export function Cuenta() {
         error={errorAlOlvidar ?? undefined}
       >
         <Parrafo>{texto("talento.olvidarme.se_borra")}</Parrafo>
+        {hayCvGuardado() ? <Parrafo>{texto("talento.olvidarme.y_el_cv")}</Parrafo> : null}
         <Parrafo>{texto("talento.olvidarme.no_se_borra")}</Parrafo>
         <Parrafo>{texto("talento.olvidarme.no_se_deshace")}</Parrafo>
       </Confirmacion>

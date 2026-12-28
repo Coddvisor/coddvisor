@@ -665,6 +665,7 @@
   "talento.olvidarme.boton": "Olvidar mis datos",
   "talento.olvidarme.confirmar_titulo": "¿Olvidar sus datos de Talento?",
   "talento.olvidarme.se_borra": "Se borra: su perfil, lo que envió a cada negocio y la historia de sus postulaciones.",
+  "talento.olvidarme.y_el_cv": "También se borra el CV que guardó en este teléfono.",
   "talento.olvidarme.no_se_borra": "No se borra: si es parte de un negocio, su nombre y su correo siguen en los registros de ese negocio.",
   "talento.olvidarme.no_se_deshace": "Esto no se puede deshacer.",
   "talento.olvidarme.si": "Sí, olvidar mis datos",
