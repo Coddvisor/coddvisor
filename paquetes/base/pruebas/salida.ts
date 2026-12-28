@@ -549,7 +549,9 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
       ? [...marcasDeB, mensajeACoddvisor.id, mensajeACoddvisor.texto]
       : marcasDeB,
     // El nombre del negocio sale en su aviso público: lo ve todo el mundo.
-    publicasDeB: [datosDeB.nombre],
+    // Desde R46, al saberse que su RUC es de una persona, sus avisos dejan de decir su nombre
+    // y lo que esperaba al equipo se vacía (RF-TAL-04). En una base de antes, el nombre sigue.
+    publicasDeB: fichaDeB ? [] : [datosDeB.nombre],
     direccionDeB: datosDeB.direccion,
     cuentasDeB: [b.cuenta, revisorDeB, pDeB.cuenta, sinPostular.cuenta, bloquea.cuenta],
     camino: {

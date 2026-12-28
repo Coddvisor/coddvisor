@@ -368,7 +368,7 @@ async function retirarElAvisoDeB(sinNegocio = false) {
       const abre = "nucleo.abrir_puerta('empleo.resolver_revision')";
       assert.include(def, abre);
       await db.exec(
-        def.replace(abre, "nucleo.abrir_puerta_sin_negocio('empleo.resolver_revision')"),
+        def.replaceAll(abre, "nucleo.abrir_puerta_sin_negocio('empleo.resolver_revision')"),
       );
     }
     await comoRol(db, "coddvisor_app");

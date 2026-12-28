@@ -4,7 +4,7 @@
 -- Antes de su primer aviso aprobado, el nombre y la frase de un negocio cambian al
 -- momento: sin la huella, el equipo podría aprobar unos que no leyó. Se pide solo si
 -- el negocio ya guardó su ficha, así el panel de antes sigue aprobando a los demás.
--- Errores propios: ninguno. Usa CV401 (20270126170000).
+-- Errores propios: ninguno. Usa CV401 (20270130170000).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -156,9 +156,10 @@ declare
   v_decision text;
   v_negocio uuid;
   v_motivo_de_entrada text;
+  v_espera uuid;
+  v_publico empleo.aviso_publicado;
   v_ids uuid[];
   v_entrevista record;
-  v_version_retirada integer;
 begin
   -- Primero el candado del negocio (el de publicar, cerrar, reportar y anotar
   -- el RUC), después el caso: el mismo orden que las puertas del negocio.
@@ -210,28 +211,58 @@ begin
   -- cuenta, como el sistema: sus sellos no dicen quién del equipo decidió.
   -- Quién decidió queda en el caso y en lo anotado, que lo olvidan pasados los
   -- años de la política (R13, RF-TAL-25).
-  -- Retirar un aviso reportado pide que siga publicado o pausado: uno cerrado
-  -- o rechazado ya no se muestra, y solo se desestima.
+  -- Retirar (D1 y D6) no mira cómo está el aviso (R34): a la vista, pausado,
+  -- vencido, cerrado por el negocio, en corrección o esperando al equipo, se
+  -- retira igual. Un reporte solo existe si tuvo cara pública. El orden: los
+  -- casos, el aviso, su cara pública, las postulaciones, el caso que lo retira
+  -- y sus entrevistas; así cada paso encuentra cumplido el anterior.
   if v_caso.motivo_de_entrada = 'reporte' and not p_aprobar then
+    -- Si además esperaba al equipo por otro caso, esa espera termina aquí, con
+    -- el mismo motivo y anotada como la decisión que es: aprobarla después
+    -- volvería a mostrar lo retirado.
+    for v_espera in
+      update control.revision_del_equipo r
+        set situacion = 'rechazada', motivo_codigo = p_motivo, resuelto_por = v_cuenta, resuelto_en = pg_catalog.now()
+        where r.negocio_id = v_caso.negocio_id and r.aviso_id = v_caso.aviso_id
+          and r.motivo_de_entrada in ('primer_aviso', 'aviso_retirado')
+          and r.situacion = 'pendiente' and r.estado = 'activo'
+        returning r.id
+    loop
+      insert into control.lectura_del_equipo (id, cuenta_id, revision_id, puerta)
+        values (nucleo.uuid_nuevo(), v_cuenta, v_espera, 'decision');
+    end loop;
     perform nucleo.firmar_contexto(v_caso.negocio_id, null);
-    if not exists (select 1 from empleo.aviso a
-                   where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
-                     and a.situacion in ('publicado', 'pausado') and a.estado = 'activo') then
-      raise exception 'El aviso ya no está a la vista' using errcode = 'CV054';
-    end if;
+    update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
+      where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
     -- La versión que se retira: lo enviado a ella o a una anterior queda
     -- cerrado para el negocio. Con el candado de publicar tomado, no cambia
-    -- hasta que esto confirme.
-    select p.numero_de_version into strict v_version_retirada from empleo.aviso_publicado p
+    -- hasta que esto confirme. No «for update», como al cerrar: se trabaría con
+    -- quien quita su postulación de la lista.
+    select p.* into strict v_publico from empleo.aviso_publicado p
       where p.id = v_caso.aviso_id
-        and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_caso.negocio_id);
+        and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_caso.negocio_id)
+      for no key update;
+    -- Sus postulaciones, trabadas en orden de id: una propuesta o una aceptación
+    -- a la vez espera o ya terminó. Antes de decidir nada por la hora: lo que se
+    -- cumpla mientras esto espera ya pasó para quien lo está leyendo.
+    perform nucleo.abrir_puerta('empleo.resolver_revision');
+    v_ids := array(select p.id from empleo.postulacion p
+                    where p.aviso_publicado_id = v_caso.aviso_id order by p.id for update);
+    perform nucleo.cerrar_puerta();
+    -- El plazo para corregir termina, si todavía no llegó. Uno que ya pasó se
+    -- queda: borrarlo volvería a mostrar como enviado lo que la persona ya leyó
+    -- cerrado. La hora es la de ahora, con todo trabado: con la del inicio se
+    -- borraría un plazo que se cumplió mientras esto esperaba.
+    update empleo.aviso_publicado set situacion = 'cerrado',
+        corregir_hasta = case when corregir_hasta <= pg_catalog.clock_timestamp() then corregir_hasta end
+      where id = v_publico.id;
     perform nucleo.firmar_contexto(null, v_cuenta);
   end if;
   -- El caso de cancelaciones se sella con la hora del reloj, con el candado
   -- tomado: una cancelación anotada antes queda antes, una después, después.
   update control.revision_del_equipo
     set situacion = v_decision, motivo_codigo = case when p_aprobar then null else p_motivo end,
-        resuelto_por = v_cuenta, numero_de_version_retirada = v_version_retirada,
+        resuelto_por = v_cuenta, numero_de_version_retirada = v_publico.numero_de_version,
         resuelto_en = case when v_caso.motivo_de_entrada = 'cancelaciones' then pg_catalog.clock_timestamp()
                            else pg_catalog.now() end
     where id = p_revision;
@@ -245,28 +276,21 @@ begin
   end if;
 
   if v_caso.motivo_de_entrada = 'reporte' then
-    -- Desestimar: el aviso sigue a la vista; los reportes que lleguen se suman (D4).
+    -- Desestimar: el aviso sigue como estaba; los reportes que lleguen se suman (D4).
     if p_aprobar then
       return v_decision;
     end if;
-    -- Retirar (D1 y D6): el aviso queda rechazado con su motivo y deja de mostrarse.
     perform nucleo.firmar_contexto(v_caso.negocio_id, null);
-    update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
-      where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
-    update empleo.aviso_publicado set situacion = 'cerrado'
-      where id = v_caso.aviso_id
-        and id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_caso.negocio_id);
-    -- Sus entrevistas vigentes se cancelan por Coddvisor, con sus postulaciones
-    -- trabadas en orden de id: una propuesta o una aceptación a la vez espera o
-    -- ya terminó. Una aceptada cuya hora ya pasó ya se hizo y no se toca; el
-    -- celular deja de entregarse porque el aviso ya no está publicado.
+    -- Retirado, sus entrevistas vigentes se cancelan por Coddvisor, con sus
+    -- postulaciones ya trabadas arriba. Una aceptada cuya hora ya pasó ya se hizo
+    -- y no se toca, también si llegó mientras esto esperaba: por eso la hora de
+    -- ahora y no la del inicio. El celular deja de entregarse porque el aviso ya
+    -- no está publicado.
     perform nucleo.abrir_puerta('empleo.resolver_revision');
-    v_ids := array(select p.id from empleo.postulacion p
-                    where p.aviso_publicado_id = v_caso.aviso_id order by p.id for update);
     for v_entrevista in
       update empleo.entrevista e set situacion = 'cancelada', lado_que_cancelo = 'coddvisor', cancelada_en = pg_catalog.now()
         where e.postulacion_id = any(v_ids) and e.estado = 'activo'
-          and (e.situacion = 'propuesta' or (e.situacion = 'aceptada' and e.inicia_en > pg_catalog.now()))
+          and (e.situacion = 'propuesta' or (e.situacion = 'aceptada' and e.inicia_en > pg_catalog.clock_timestamp()))
         returning e.id, e.postulacion_id, e.cuenta_id
     loop
       insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
@@ -315,6 +339,6 @@ begin
   return v_decision;
 end
 $function$;
-comment on function empleo.resolver_revision(uuid, boolean, text, text) is 'Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue a la vista) o retira el aviso (rechazar: queda rechazado con su motivo, deja de mostrarse y sus entrevistas vigentes se cancelan por Coddvisor, con su paso en la línea de tiempo; si el aviso ya no está publicado ni pausado, CV054; el caso guarda la versión que estaba a la vista, y el negocio ya no abre lo enviado a ella o a una anterior, RF-TAL-17). El primer aviso de una empresa no se aprueba antes de que la carga del padrón mire su razón social (CV115). Aprobar un primer aviso dice qué nombre y qué frase se leyeron (p_huella_de_la_ficha, de empleo.leer_caso), si el negocio ya guardó su ficha: si cambiaron, CV401 (RF-TAL-54). Solo con el equipo abierto y un rol que ve la cola, mirado otra vez con el candado del negocio tomado (CV052). Cuando de verdad resuelve, anota la decisión con quién en control.lectura_del_equipo; lo que escribe en las tablas del negocio se firma sin cuenta, para que sus sellos no digan quién del equipo decidió (R13, RF-TAL-25). Repetir la misma resolución da lo mismo y no anota otra vez.';
+comment on function empleo.resolver_revision(uuid, boolean, text, text) is 'Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue como estaba) o retira el aviso esté como esté: a la vista, pausado, vencido, cerrado por el negocio, en corrección o esperando al equipo (rechazar: queda rechazado con su motivo, su cara pública cerrada y sus entrevistas vigentes canceladas por Coddvisor, con su paso en la línea de tiempo; el caso guarda la versión de la cara pública, y el negocio ya no abre lo enviado a ella o a una anterior; si esperaba por otro caso, ese termina rechazado con el mismo motivo y anotado; si corría el plazo para corregir, termina, y uno que ya pasó se queda; RF-TAL-17 y RF-TAL-23). CV054: el caso ya se resolvió. El primer aviso de una empresa no se aprueba antes de que la carga del padrón mire su razón social (CV115). Aprobar un primer aviso dice qué nombre y qué frase se leyeron (p_huella_de_la_ficha, de empleo.leer_caso), si el negocio ya guardó su ficha: si cambiaron, CV401 (RF-TAL-54). Solo con el equipo abierto y un rol que ve la cola, mirado otra vez con el candado del negocio tomado (CV052). Cuando de verdad resuelve, anota la decisión con quién en control.lectura_del_equipo; lo que escribe en las tablas del negocio se firma sin cuenta, para que sus sellos no digan quién del equipo decidió (R13, RF-TAL-25). Repetir la misma resolución da lo mismo y no anota otra vez.';
 select nucleo.preparar_puerta('empleo.resolver_revision(uuid, boolean, text, text)');
 grant execute on function empleo.resolver_revision(uuid, boolean, text, text) to coddvisor_app;

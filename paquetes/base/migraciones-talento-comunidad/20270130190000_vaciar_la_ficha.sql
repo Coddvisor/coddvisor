@@ -232,7 +232,10 @@ begin
 
   -- 1. Las postulaciones de avisos que terminaron (vencieron, o se cerraron
   -- antes) hace más que el plazo de su país vigente hoy, solo de los avisos
-  -- que todavía no se vaciaron (vaciado_en vacío, R10 decisión 9).
+  -- que todavía no se vaciaron (vaciado_en vacío, R10 decisión 9). Cuándo se
+  -- cerró lo dice cerrado_en, que no cambia mientras siga cerrado: ni retirarlo
+  -- ni cerrarlo otra vez alargan lo que se guarda (R34). Vacía si no está
+  -- cerrado, y least() no la cuenta.
   -- El plazo más corto de hoy da el rango que sirve con los índices
   -- (aviso_publicado_por_vaciar y aviso_publicado_cerrado, los dos solo con
   -- lo pendiente); después rige el de cada país. Cada rama busca con su
@@ -246,8 +249,8 @@ begin
                       where v.vaciado_en is null and v.vence_en < v_hasta
                      union
                      select c.id from empleo.aviso_publicado c
-                      where c.vaciado_en is null and c.situacion = 'cerrado' and c.actualizado_en < v_hasta)
-        and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
+                      where c.vaciado_en is null and c.situacion = 'cerrado' and c.cerrado_en < v_hasta)
+        and least(a.vence_en, a.cerrado_en)
             < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
       order by p.id
       limit p_lote
@@ -281,8 +284,8 @@ begin
                         where v.vaciado_en is null and v.vence_en < v_hasta
                        union
                        select c.id from empleo.aviso_publicado c
-                        where c.vaciado_en is null and c.situacion = 'cerrado' and c.actualizado_en < v_hasta)
-          and least(x.vence_en, case when x.situacion = 'cerrado' then x.actualizado_en end)
+                        where c.vaciado_en is null and c.situacion = 'cerrado' and c.cerrado_en < v_hasta)
+          and least(x.vence_en, x.cerrado_en)
               < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(x.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
           and not exists (select 1 from empleo.postulacion p
                            where p.aviso_publicado_id = x.id and p.situacion <> 'olvidada')
@@ -290,8 +293,8 @@ begin
         limit p_lote
         for no key update of x skip locked)
       and a.vaciado_en is null
-      and (a.vence_en < v_hasta or (a.situacion = 'cerrado' and a.actualizado_en < v_hasta))
-      and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
+      and (a.vence_en < v_hasta or a.cerrado_en < v_hasta)
+      and least(a.vence_en, a.cerrado_en)
           < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
       and not exists (select 1 from empleo.postulacion p
                        where p.aviso_publicado_id = a.id and p.situacion <> 'olvidada');
@@ -360,14 +363,16 @@ begin
     perform pg_catalog.set_config('lock_timeout', v_espera, true);
   end if;
 
-  -- 4. La cuenta de quien reportó, pasado el plazo desde que su caso se resolvió.
+  -- 4. La cuenta de quien reportó, pasado el plazo desde que su caso se resolvió,
+  -- o desde el reporte si llegó después: uno sumado a un retiro viejo (R34)
+  -- perdería su cuenta el mismo día, y con ella el tope y el op_id repetido.
   update control.reporte_de_aviso r set cuenta_id = null
     where r.id in (
       select x.id from control.reporte_de_aviso x
         join control.revision_del_equipo c on c.id = x.revision_id
         join empleo.aviso_publicado a on a.id = x.aviso_publicado_id
         where x.cuenta_id is not null and c.situacion <> 'pendiente' and c.resuelto_en is not null
-          and c.resuelto_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_reportes'))
+          and greatest(c.resuelto_en, x.reportado_en) < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_reportes'))
         order by x.id
         limit p_lote
         for update of x skip locked);
@@ -487,4 +492,4 @@ begin
     'cursor', case when v_leidas = p_lote then v_cursor end);
 end
 $function$;
-comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion), leyendo solo los avisos sin vaciado_en, y marca vaciado_en en el aviso terminado que ya no tiene nada por vaciar, mirando otra vez su fila (R10); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de dos días (el tope es del día del local, y un día puede durar 25 horas); y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13); y vacía lo que la gente le escribió a Coddvisor (control.mensaje_a_coddvisor), el respondido pasado talento.dias_de_mensajes_respondidos y el que nadie respondió pasado talento.dias_de_mensajes_sin_responder (RF-TAL-47); y vacía el texto de los cambios de nombre o de frase de un negocio resueltos hace más de talento.dias_de_cambios_de_la_ficha, con la huella de haberlos pedido (RF-TAL-54). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta; mensajes, las de la séptima; fichas, las de la octava) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';
+comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion), leyendo solo los avisos sin vaciado_en, y marca vaciado_en en el aviso terminado que ya no tiene nada por vaciar, mirando otra vez su fila (R10); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes (contado desde el reporte, si llegó con el caso ya resuelto) y la de lo que solo se contó hace más de dos días (el tope es del día del local, y un día puede durar 25 horas); y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13); y vacía lo que la gente le escribió a Coddvisor (control.mensaje_a_coddvisor), el respondido pasado talento.dias_de_mensajes_respondidos y el que nadie respondió pasado talento.dias_de_mensajes_sin_responder (RF-TAL-47); y vacía el texto de los cambios de nombre o de frase de un negocio resueltos hace más de talento.dias_de_cambios_de_la_ficha, con la huella de haberlos pedido (RF-TAL-54). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta; mensajes, las de la séptima; fichas, las de la octava) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';

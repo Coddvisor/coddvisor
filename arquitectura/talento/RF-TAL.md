@@ -1285,7 +1285,10 @@ mensajes, sus entrevistas y su historia; la postulación vista de hace más de
 su plazo, que deja de decir cuál era y sigue contando para el negocio; el
 perfil de la cuenta que no entra hace más de su plazo, que se olvida como en
 RF-TAL-16, salvo si es integrante de un negocio o del equipo de Coddvisor; y
-quién reportó, en los casos resueltos hace más de su plazo. También vacía el
+quién reportó, en los casos resueltos hace más de su plazo, que cuenta desde el
+reporte si llegó con su caso ya resuelto. (Cambio del 28-dic-2026, revisión
+adversaria de R34, por aprobar: antes, quien reportaba un aviso retirado hacía
+tiempo perdía su cuenta el mismo día, y con ella su tope.) También vacía el
 correo de una invitación a un negocio que venció sin aceptarse, y el de su
 alta permitida, que deja de valer. (Cambio del 8-dic-2026: antes, el correo
 de una invitación vencida quedaba en su alta permitida.) Lo que se vacía
@@ -1323,7 +1326,8 @@ en un caso resuelto (180) y los de la cuenta de un pedido de RF-TAL-38 resuelto
 - Dado un perfil sin entrar hace más que el plazo, entonces se olvida; si la
   cuenta es integrante de un negocio o del equipo, o entró hace poco, no.
 - Dado un caso de reportes resuelto hace más que el plazo, entonces ya no
-  dice quién reportó.
+  dice quién reportó; quien reportó con el caso ya resuelto, cuando pasa el
+  plazo desde su reporte.
 - Dado el trabajo corrido dos veces, o dos a la vez, entonces cada fila se
   vacía una sola vez.
 - Dada la persona postulando u olvidándose en ese momento, cuando corre el
