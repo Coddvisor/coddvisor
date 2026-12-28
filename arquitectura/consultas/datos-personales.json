@@ -12,7 +12,7 @@
       "plazo": {
         "regla": "No se borra: la lista solo se anexa (BD-16) y tiene que durar más que la copia más vieja que todavía devuelva ese acceso."
       },
-      "al_olvidar": "Queda: la fila que nombra deja de decir de quién es (la postulación y la entrevista pierden su cuenta, empleo.olvidar_persona_de), y la membresía es del negocio."
+      "al_olvidar": "Queda: la fila que nombra deja de decir de quién es (la postulación y la entrevista pierden su cuenta, empleo.olvidar_persona_de), y la membresía es del negocio. Un lugar del equipo de Coddvisor conserva su cuenta (control.equipo_coddvisor.cuenta_id), y esa cuenta queda sin nombre, correo ni imagen."
     },
     {
       "columna": "control.alta_permitida.correo",

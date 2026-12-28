@@ -279,7 +279,7 @@ subagente `arquitecto`. Los hallazgos que mandan en el plan:
 | 19 | Los papeles: la pregunta en `06-antes-de-unir.md` («¿guarda o manda un dato personal a un lugar nuevo? El inventario lo dice en el mismo cambio»), copiada en `.github/pull_request_template.md`; `empleo.md:239-250` enlaza el inventario; `empleo.md:282` y `:286` dejan de nombrar a Fly. RNF-PRI-06 ya nace con este plan | `arquitectura/`, `.github/pull_request_template.md` | RNF-PRI-06 |
 | 20 | `control.olvido` suma su tipo (`cuenta` o `local`), `not null` y sin valor por omisión: la migración pone `cuenta` a las filas que ya hay y quita el valor por omisión en el mismo cambio, así una fila nueva sin tipo se rechaza. En la misma migración toma la forma de una tabla de control que solo se anexa, como `control.acceso_retirado` (fila 37): `estado` siempre `activo` por una regla, los candados `inmutable` e `inmutable_al_vaciar` siempre encendidos y su nombre en `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`. Lo usa el local olvidado (fila 30). Su comentario se reescribe con otra migración cuando la lista ya vive afuera (fila 23). Los accesos retirados no van aquí: van en su propia tabla (fila 37, decisión 25) | migración de Talento | RF-TAL-16 |
 | 21 | Un rol que solo ejecuta la función que lee `control.olvido` y `control.acceso_retirado` (id, tipo, huella, cómo quedó y día), para el flujo que exporta, y las de la fila 22. Se anota con su dueño en `ROLES` de `destinos.ts` | migración de Talento, `paquetes/base/destinos.ts` | RF-TAL-16, RNF-PRO-05 |
-| 22 | `empleo.volver_a_olvidar(lista)`: primero revisa la lista entera y la rechaza entera si una entrada no tiene id, tipo conocido, huella de 64 letras, día válido o, en los accesos, un «cómo quedó» de su tipo. Después vuelve a aplicar, en el orden de su id, cada acceso retirado que `control.acceso_retirado` no tiene: si la fila de la copia todavía da más acceso que el que dice la entrada, con el núcleo de su tipo (fila 38); y anota la entrada con su mismo id, la haya aplicado o no (decisión 25). Después, por cada huella de `control.olvido` que la tabla no tiene, la cuenta o el local cuya huella coincide, con el mismo núcleo que olvidar (`empleo.olvidar_persona_de` y el del local, fila 29), y la anota con su mismo id y el día que trae la lista, también si ya estaba olvidado o no existía; devuelve, por tipo, cuántas aplicó, cuántas ya estaban y cuántas no existían; repetible. `empleo.olvidos_pendientes(lista)`: una cuenta está pendiente si algún dato de `empleo` todavía la nombra (perfil, postulaciones, operaciones, aceptaciones), no por `control.cuenta`, que sigue activa en una integrante olvidada (`identidad.olvidar_cuenta` conserva su nombre y su correo); un local, si no tiene `olvidado_en`; y toda entrada de la lista que su tabla no tiene, sea del tipo que sea. Dice además lo de `control.olvido` y de `control.acceso_retirado` que la lista perdió, y las entradas de la lista anotadas, por el tiempo de su id, más de un día antes de la última que la copia tiene en su tabla, medida en la copia como llegó, antes de migrar, y que esa tabla no tiene: como esas tablas solo se anexan, son un archivo alterado o equivocado, y el flujo se detiene y lo dice en vez de aplicarlas. Dos funciones de las cuentas: una cierra todas las sesiones (decisión 16) y otra cancela, sin correo, todas las invitaciones pendientes (decisión 25). Solo las ejecuta el rol del flujo | migración de Talento, también la de las sesiones y las invitaciones: llena tablas de las cuentas y #578 no la deja en una común (hallazgo 10), así que suma su línea a `DERIVA_PERMITIDA` | RF-TAL-16 |
+| 22 | `empleo.volver_a_olvidar(lista)`: primero revisa la lista entera y la rechaza entera si una entrada no tiene id, tipo conocido, huella de 64 letras, día válido o, en los accesos, un «cómo quedó» de su tipo. Después vuelve a aplicar, en el orden de su id, cada acceso retirado que `control.acceso_retirado` no tiene: si la fila de la copia todavía da más acceso que el que dice la entrada, con el núcleo de su tipo (fila 38); y anota la entrada con su mismo id, la haya aplicado o no (decisión 25). Después, por cada huella de `control.olvido` que la tabla no tiene, la cuenta o el local cuya huella coincide, con el mismo núcleo que olvidar (`empleo.olvidar_persona_de` y el del local, fila 29), y la anota con su mismo id y el día que trae la lista, también si ya estaba olvidado o no existía; devuelve, por tipo, cuántas aplicó, cuántas ya estaban y cuántas no existían; repetible (cambio del 28-dic-2026: el orden es por tipo, y se puede llamar por partes; «Lo que cambió al construir la solicitud 4», a, i y j). `empleo.olvidos_pendientes(lista)` (cambio del 28-dic-2026: recibe además las dos últimas entradas de la copia; e): una cuenta está pendiente si algún dato de `empleo` todavía la nombra (perfil, postulaciones, operaciones, aceptaciones), no por `control.cuenta`, que sigue activa en una integrante olvidada (`identidad.olvidar_cuenta` conserva su nombre y su correo); un local, si no tiene `olvidado_en`; y toda entrada de la lista que su tabla no tiene, sea del tipo que sea. Dice además lo de `control.olvido` y de `control.acceso_retirado` que la lista perdió, y las entradas de la lista anotadas, por el tiempo de su id, más de un día antes de la última que la copia tiene en su tabla, medida en la copia como llegó, antes de migrar, y que esa tabla no tiene: como esas tablas solo se anexan, son un archivo alterado o equivocado, y el flujo se detiene y lo dice en vez de aplicarlas. Dos funciones de las cuentas: una cierra todas las sesiones (decisión 16) y otra cancela, sin correo, todas las invitaciones pendientes (decisión 25). Solo las ejecuta el rol del flujo | migración de Talento, también la de las sesiones y las invitaciones: llena tablas de las cuentas y #578 no la deja en una común (hallazgo 10), así que suma su línea a `DERIVA_PERMITIDA` | RF-TAL-16 |
 | 23 | La lista afuera: un archivo de entradas con su id, su tipo (`cuenta` y `local` de los olvidos; `membresia`, `equipo`, `postulacion`, `entrevista` y `bloqueo` de los accesos), su huella, cómo quedó (en los accesos) y su día, en `coddvisor-copias` (decisión 13). Un flujo revisado la exporta cada hora y al empezar toda restauración, y la copia de cada noche la lleva. Se niega a escribir si la lista nueva no contiene la anterior, medida por id en los accesos y por huella y tipo en los olvidos, o si una entrada no tiene la forma de la fila 22. Escribe solo si el archivo sigue en la versión que leyó (si cambió, vuelve a leer y a unir), y los flujos que la escriben comparten un grupo de concurrencia (decisión 14) | `.github/workflows/`, `sistema/herramientas/copias/` | RF-TAL-16, RNF-PRO-05 |
 | 24 | La puerta fuera de la base: un secreto de las funciones con el que `/api` responde 503 con un texto del catálogo. La puerta lo lee en cada pedido, no al armar la app (decisión 15) | `aplicaciones/servidor/`, `talento.json` | RF-TAL-16 |
 | 25 | El flujo «Restaurar la base de Talento», en dos partes con el botón de Supabase en medio. Parte 1: cerrar la puerta (el secreto, volver a desplegar la función y varios 503 seguidos), exportar si la base responde, y exportar otra vez pasado el tiempo máximo de un pedido. Parte 2, en el entorno `talento`: anotar la última entrada de `control.olvido` y de `control.acceso_retirado` en la copia como llegó, migrar a `main`, leer la lista (si no puede, sigue cerrado y dice por qué), volver a olvidar, vencer lo vencido, cerrar las sesiones y cancelar las invitaciones pendientes, comprobar y abrir. «Preparar la base de Talento» se niega mientras queden olvidos pendientes; fuera de una restauración, exporta antes de comprobar | `.github/workflows/` (nuevo y `preparar-talento.yml`) | RF-TAL-16, RNF-PRO-05 |
@@ -294,8 +294,8 @@ subagente `arquitecto`. Los hallazgos que mandan en el plan:
 | 34 | Un negocio sin locales: `GET /api/negocio` con la lista vacía, Mi cuenta dice que sume un local para publicar (ya existe «sumar local», `SumarLocal` en `integrantes.tsx:477`), y publicar lo pide: `empleo.publicar_aviso`, con `-- reemplaza:`, rechaza con un código propio el aviso cuyo local no está activo, en sus tres caminos (publicar, renovar y volver de la pausa del RUC); si R20 ya unió su veto, se usa el suyo. «Sumar local» todavía no traduce CV192, el error del distrito (nota en #603): si ese arreglo no llegó, se coordina con quien lo tenga, sin hacerlo dos veces | `modulos/identidad`, `aplicaciones/talento`, migración de Talento | RF-TAL-32 |
 | 35 | El contrato para el paso 12 de las bases: un local olvidado viaja en la ficha como olvidado, el ERP vacía su copia y nunca lo devuelve; el ERP no ofrece borrar la dirección hasta entonces | `../../../propuestas/bases-por-producto.md` | RF-TAL-16 |
 | 36 | La segunda entrega: pausar un negocio, abrir y cerrar Talento, los buscadores | Segunda parte de este plan, en su propia solicitud (decisión 23) | RF-TAL-01, RF-TAL-28, RF-TAL-33, RF-TAL-35 |
-| 37 | Los accesos retirados (decisión 25): `control.acceso_retirado`, de clase `control`, que solo se anexa. Cada entrada es una fila que dejó de dar acceso a datos de quienes postulan, o de dejar que un negocio les escriba: su id (UUIDv7, que la lista de afuera lleva y volver a olvidar reusa); su tipo (`membresia`, `equipo`, `postulacion`, `entrevista` o `bloqueo`); en `resumen`, el SHA-256 del id de la fila que una restauración busca en la copia (la membresía, la fila del equipo, la postulación o la entrevista; en un bloqueo, la postulación desde la que se bloqueó), `[personal]` y estadísticas 0 por lo mismo que la decisión 12; cómo quedó, de una lista cerrada por tipo (`membresia`: `suspendida`, `de_baja` o `sin_rol`; `equipo`: `cerrado`; `postulacion`: `retirada`; `entrevista`: `cancelada_por_persona`, `cancelada_por_negocio` o `cancelada_por_coddvisor`; `bloqueo`: `bloqueado`); el día, en UTC, en que el acceso deja de valer; cuándo se anotó; y `estado`, siempre `activo` por una regla. La misma fila puede tener varias entradas: dos bajas el mismo día son dos. Lleva los candados `inmutable` e `inmutable_al_vaciar` siempre encendidos, y entra a `TABLAS_DE_CONTROL` y a `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN` del verificador, con su porqué en BD-16 de `../../../bases/02-base-de-datos.md`, que aprueba un administrador; al inventario; y, con #578, a `DESTINOS` como de Talento. La anota un disparador de cada módulo sobre sus propias tablas, en la misma transacción que el cambio, como `identidad.copiar_membresia` escribe `control.membresia_de_cuenta`: de `identidad`, sobre `identidad.membresia` (pasa a `suspendida` o a `de_baja` por cualquier camino) y sobre `identidad.asignacion` (un rol activo se archiva: `sin_rol`, con la huella de su membresía); de `control`, sobre `control.equipo_coddvisor` (una fila que daba acceso deja de darlo; el día es el de su `vigente_hasta`, o el de hoy si sale de `activo`); de `empleo`, sobre `empleo.postulacion` (pasa a `retirada`), `empleo.entrevista` (pasa a `cancelada`, con el lado que canceló) y `empleo.bloqueo` (nace). Un disparador no anota si ya hay una entrada del mismo tipo, huella y cómo quedó con `creado_en` igual a `now()`, el comienzo de su transacción: así volver a olvidar, que anota antes de aplicar, no deja dos. Nunca se usa una variable de la sesión para eso | migración de Talento; los disparadores de `identidad` y de `control` están sobre tablas de las cuentas y sus funciones suman su línea a `DERIVA_PERMITIDA` (decisión 22) | RF-TAL-16, RNF-PRI-06 |
-| 38 | Los núcleos que vuelven a quitar cada acceso, uno por tipo, sin contexto, sesión ni `op_id`. Cada uno sale de la puerta de hoy, que pasa a llamarlo con `-- reemplaza:`: un solo lugar dice qué es quitar cada acceso. Cada uno firma el negocio de la fila con `nucleo.firmar_contexto(negocio, null)` y vuelve al contexto de quien llamó, como `identidad.olvidar_cuenta` (las tablas de `identidad` tienen la seguridad por fila forzada y ningún rol la salta), y comprueba cuántas filas cambió. `membresia`: `identidad.quitar_acceso_de(negocio, membresia, hacia)`, con el candado `identidad.integrantes\|negocio`, hace lo que hoy hace `identidad.cambiar_situacion` al suspender o dar de baja (archiva los roles si es de baja, cambia la situación y cancela sin correo las invitaciones pendientes que mandó, hallazgo 11) y, con `sin_rol`, archiva los roles activos; nunca toca al dueño principal, que cuenta aparte; el negocio de la membresía sale de `control.membresia_de_cuenta`, que no tiene seguridad por fila. `equipo`: el cierre de la decisión 16, con `vigente_hasta` al empezar el día de la entrada si la fila valía más allá. `postulacion`: lo que hoy hace `empleo.retirar_postulacion` después de revisar quién pide. `entrevista`: el núcleo sin puerta de la fila 30, que cancela con el lado de la entrada. `bloqueo`: lo que hoy hace `empleo.bloquear_negocio` después de revisar quién pide, con la cuenta de la postulación. Y `identidad.cancelar_invitaciones_pendientes()`, negocio por negocio, con lo que hoy hace `identidad.cancelar_invitacion` después de revisar quién pide, sin correo | migración de Talento: llenan tablas de las cuentas (hallazgo 10); las de `identidad` suman su línea a `DERIVA_PERMITIDA` | RF-TAL-16 |
+| 37 | Los accesos retirados (decisión 25): `control.acceso_retirado`, de clase `control`, que solo se anexa. Cada entrada es una fila que dejó de dar acceso a datos de quienes postulan, o de dejar que un negocio les escriba: su id (UUIDv7, que la lista de afuera lleva y volver a olvidar reusa); su tipo (`membresia`, `equipo`, `postulacion`, `entrevista` o `bloqueo`); en `resumen`, el SHA-256 del id de la fila que una restauración busca en la copia (la membresía, la fila del equipo, la postulación o la entrevista; en un bloqueo, la postulación desde la que se bloqueó; cambio del 28-dic-2026: cada postulación de la persona a ese negocio), `[personal]` y estadísticas 0 por lo mismo que la decisión 12; cómo quedó, de una lista cerrada por tipo (`membresia`: `suspendida`, `de_baja` o `sin_rol`; `equipo`: `cerrado`; `postulacion`: `retirada`; `entrevista`: `cancelada_por_persona`, `cancelada_por_negocio` o `cancelada_por_coddvisor`; `bloqueo`: `bloqueado`); el día, en UTC, en que el acceso deja de valer; cuándo se anotó; y `estado`, siempre `activo` por una regla. La misma fila puede tener varias entradas: dos bajas el mismo día son dos. Lleva los candados `inmutable` e `inmutable_al_vaciar` siempre encendidos, y entra a `TABLAS_DE_CONTROL` y a `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN` del verificador, con su porqué en BD-16 de `../../../bases/02-base-de-datos.md`, que aprueba un administrador; al inventario; y, con #578, a `DESTINOS` como de Talento. La anota un disparador de cada módulo sobre sus propias tablas, en la misma transacción que el cambio, como `identidad.copiar_membresia` escribe `control.membresia_de_cuenta`: de `identidad`, sobre `identidad.membresia` (pasa a `suspendida` o a `de_baja` por cualquier camino) y sobre `identidad.asignacion` (un rol activo se archiva: `sin_rol`, con la huella de su membresía); de `control`, sobre `control.equipo_coddvisor` (una fila que daba acceso deja de darlo; el día es el de su `vigente_hasta`, o el de hoy si sale de `activo`); de `empleo`, sobre `empleo.postulacion` (pasa a `retirada` o, desde el 28-dic-2026, sale de su lista), `empleo.entrevista` (pasa a `cancelada`, con el lado que canceló) y `empleo.bloqueo` (nace). Un disparador no anota si ya hay una entrada del mismo tipo, huella y cómo quedó con `creado_en` igual a `now()`, el comienzo de su transacción: así volver a olvidar, que anota antes de aplicar, no deja dos. Nunca se usa una variable de la sesión para eso | migración de Talento; los disparadores de `identidad` y de `control` están sobre tablas de las cuentas y sus funciones suman su línea a `DERIVA_PERMITIDA` (decisión 22) | RF-TAL-16, RNF-PRI-06 |
+| 38 | Los núcleos que vuelven a quitar cada acceso, uno por tipo, sin contexto, sesión ni `op_id`. Cada uno sale de la puerta de hoy, que pasa a llamarlo con `-- reemplaza:`: un solo lugar dice qué es quitar cada acceso. Cada uno firma el negocio de la fila con `nucleo.firmar_contexto(negocio, null)` (cambio del 28-dic-2026: no todos sin cuenta; c) y vuelve al contexto de quien llamó, como `identidad.olvidar_cuenta` (las tablas de `identidad` tienen la seguridad por fila forzada y ningún rol la salta), y comprueba cuántas filas cambió. `membresia`: `identidad.quitar_acceso_de(negocio, membresia, hacia)`, con el candado `identidad.integrantes\|negocio`, hace lo que hoy hace `identidad.cambiar_situacion` al suspender o dar de baja (archiva los roles si es de baja, cambia la situación y cancela sin correo las invitaciones pendientes que mandó, hallazgo 11) y, con `sin_rol`, archiva los roles activos; nunca toca al dueño principal, que cuenta aparte; el negocio de la membresía sale de `control.membresia_de_cuenta`, que no tiene seguridad por fila. `equipo`: el cierre de la decisión 16, con `vigente_hasta` al empezar el día de la entrada si la fila valía más allá. `postulacion`: lo que hoy hace `empleo.retirar_postulacion` después de revisar quién pide. `entrevista`: el núcleo sin puerta de la fila 30, que cancela con el lado de la entrada. `bloqueo`: lo que hoy hace `empleo.bloquear_negocio` después de revisar quién pide, con la cuenta de la postulación. Y `identidad.cancelar_invitaciones_pendientes()`, negocio por negocio, con lo que hoy hace `identidad.cancelar_invitacion` después de revisar quién pide, sin correo | migración de Talento: llenan tablas de las cuentas (hallazgo 10); las de `identidad` suman su línea a `DERIVA_PERMITIDA` | RF-TAL-16 |
 
 **Módulos.** `empleo` es dueño de los términos, las aceptaciones, el freno,
 volver a olvidar, lo que se cierra y se anota cuando se olvida un local, y de
@@ -720,12 +720,16 @@ copias, con el plan Team de GitHub.**
   lista llega a unos 50 MB, que con unos 15 000 negocios pasa en un año
   [estimado]: antes de eso se parte en un archivo por mes, que la
   restauración lee entero, y la prueba de la exportación mide el tamaño.
+  Hay otro tope, más lejos: `empleo.olvidos_pendientes` recibe la lista entera
+  en un solo valor, y la base no acepta uno de más de 256 MB, cerca de un
+  millón de entradas [estimado]. (Sumado el 28-dic-2026.)
 
 **15. La puerta cerrada mientras se restaura.**
 
 - Se decidió: un secreto de las funciones de Supabase que el flujo pone antes
-  de restaurar; con él, `/api` responde 503 con un texto del catálogo. Se
-  quita solo cuando la comprobación pasa. Hoy el servidor lee su entorno una
+  de restaurar; con él, `/api` responde 503 con un texto del catálogo, y la
+  función `trabajos` no corre (sumado el 28-dic-2026). Se quita solo cuando la
+  comprobación pasa. Hoy el servidor lee su entorno una
   sola vez, al arrancar cada copia de la función
   (`aplicaciones/servidor/src/edge/servir.ts:47-51` y `:86`): una copia ya
   encendida no vería un secreto nuevo. Por eso la puerta lo lee en cada
@@ -1110,7 +1114,11 @@ anota en una tabla y se vuelve a quitar con una sola regla.**
     del RUC pausó (`empleo.anotar_verificacion_de`, `:1188`) después de la
     copia vuelve a la vista, y puede recibir postulaciones nuevas. Las
     entrevistas que ese retiro canceló sí vuelven a quedar canceladas
-    (`cancelada_por_coddvisor`). La pausa del RUC la vuelve a poner la
+    (`cancelada_por_coddvisor`). (Corrección del 28-dic-2026: sí le devuelve
+    algo al negocio. Con el aviso retirado, el negocio deja de leer a quienes
+    postularon, RF-TAL-17; al restaurar, los lee otra vez y les escribe. Vea
+    «Lo que cambió al construir la solicitud 4», «Lo que falta decidir».) La
+    pausa del RUC la vuelve a poner la
     revisión del RUC en su vuelta siguiente, que con 4 800 negocios tarda
     hasta un día; el retiro del equipo no vuelve solo, porque volver a
     aplicarlo pide el caso y el motivo, que la copia no tiene
@@ -1128,6 +1136,64 @@ anota en una tabla y se vuelve a quitar con una sola regla.**
     de su `vigente_hasta`, en UTC: unas horas antes que la fecha exacta,
     hacia el lado seguro.
   - la lista crece más de lo estimado (decisión 14).
+
+## Lo que cambió al construir la solicitud 4 (28-dic-2026)
+
+Diferencias con las filas 21, 22, 24, 37 y 38, la decisión 25 y las tareas T49 a
+T63, cada una con su motivo. Las aprueba quien une la solicitud 4.
+
+- **a. El orden es por tipo.** Entrevistas, postulaciones, bloqueos, membresías y
+  equipo; dentro de cada tipo, por su id; las cuentas y los locales, al final.
+  Retirar o bloquear da por hecha una entrevista aceptada cuya hora ya pasó: si
+  esa entrevista se había cancelado, tiene que cancelarse antes (T58).
+- **b. Un bloqueo se anota con cada postulación de la persona a ese negocio,** no
+  solo con la que usó para bloquearlo: esa puede ser posterior a la copia, y el
+  bloqueo se perdería (T55).
+- **c. Con qué cuenta actúa cada núcleo.** Retirar y bloquear actúan como la
+  persona, porque sus tablas lo piden; `quitar_acceso_de` firma el negocio con la
+  cuenta de quien llamó, para que los sellos digan quién lo hizo (T56 y T57).
+- **d. Quitar de su lista una postulación ya cerrada también se anota como
+  `retirada`,** porque también le quita al negocio lo que leía (T55).
+- **e. `olvidos_pendientes(lista, último olvido, último acceso)`.** La medida de lo
+  perdido y de lo alterado sale de la copia como llegó, antes de migrar, y esa
+  copia ya no está cuando se compara: quien restaura guarda las dos últimas
+  entradas y se las pasa (T59).
+- **f. Un lugar del equipo que empezó ese día o después queda `inactivo`:** no
+  puede terminar antes de empezar. Pidió una migración común, porque la tabla está
+  en las dos bases (T50).
+- **g. Los núcleos se prueban con el rol de las puertas** y no con el del flujo,
+  que no los ejecuta: solo ejecuta sus cinco funciones (T56 y T57).
+- **h. Las sesiones se cierran, y solo las vigentes.** Tocar una vencida cambiaría
+  su última hora, que dice cuándo entró la persona por última vez, y alargaría el
+  plazo de un perfil sin uso (RF-TAL-20) (T60).
+- **i. Volver a olvidar se llama por partes,** de hasta 500 entradas y en el orden
+  de la letra a. Cada entrada toma hasta cinco candados que duran hasta confirmar,
+  y la tabla de candados tiene un tope para toda la base. Por lo mismo, cancelar
+  las invitaciones no toma el candado de cada negocio (T58 y T60).
+- **j. Por partes, un acceso puede quedar anotado dos veces** (una baja archiva
+  también los roles). No cambia nada: una entrada de más se vuelve a aplicar sin
+  efecto.
+- **k. La puerta cerrada detiene también la función `trabajos`.** Si no, el reloj
+  vaciaría postulaciones sobre una copia que todavía no está lista. Lo que hay en
+  la cola espera (T62 y T63).
+- **l. Lo que alguien guardó mientras se olvidaba no queda pendiente.** «Antes de
+  olvidarla» se mide por el id, que nace al guardar, y no por `creado_en`, que es
+  la hora en que empezó la transacción (T59).
+
+**Lo que falta decidir.** Si el equipo retira un aviso después de la copia, al
+restaurar el negocio vuelve a leer a quienes postularon y a escribirles, y
+`olvidos_pendientes` no lo dice. Se recomienda sumarlo a los accesos retirados, con
+su tipo, su núcleo y su disparador, en su propio cambio de este plan y antes de
+abrir Talento. No está construido.
+
+**Lo que queda anotado para otras rondas.**
+
+- Un pedido de acceso al equipo que la copia devuelve en `pendiente_persona` se
+  puede volver a aceptar (`identidad.responder_pedido`). Hoy ninguna ruta la usa.
+  Es de quien traiga esa ruta (R44).
+- `control.olvido` guarda una sola entrada por persona: a una integrante que se
+  olvidó, volvió a usar Talento y se olvidó otra vez, una copia de entre los dos
+  olvidos no la vuelve a olvidar.
 
 ## Pruebas
 
@@ -1290,10 +1356,11 @@ Además:
   38): bajas, suspensiones y cambios de rol de integrantes, roles del equipo,
   postulaciones retiradas, entrevistas canceladas y bloqueos, y las
   invitaciones pendientes se cancelan al restaurar. Queda un hueco, a la
-  vista, que no es de acceso a datos ya dados: un aviso que el equipo retiró
-  después de la copia vuelve a la vista (decisión 25, «Se rompe si»). Va como
-  pregunta a la fundadora, con la recomendación de sumarlo a la segunda
-  parte, junto con las pausas.
+  vista: un aviso que el equipo retiró después de la copia vuelve a la vista
+  (decisión 25, «Se rompe si»). (Corrección del 28-dic-2026: decía que no era
+  de acceso a datos ya dados, y sí lo es: el negocio vuelve a leer a quienes
+  postularon. La recomendación ya no es dejarlo para la segunda parte: es
+  sumarlo antes de abrir. Va como pregunta a quien aprueba.)
 - **Las copias de cada noche no tienen un tope firme.** La herramienta
   guarda siempre las 4 copias más nuevas, aunque sean viejas, y si las copias
   dejan de salir no destruye ninguna hasta que sale una buena

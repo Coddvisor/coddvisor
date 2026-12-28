@@ -242,9 +242,9 @@ R21. Todo lo ejecuta un solo rol, `coddvisor_olvidos`, que no lee ninguna tabla:
 | Función | Qué hace |
 |---|---|
 | `empleo.lista_de_olvidados` | Lee la lista entera, para guardarla afuera |
-| `empleo.volver_a_olvidar` | Recibe la lista y la rechaza entera si está mal (CV420). Lo que la copia ya tenía anotado no se toca: si después volvió a entrar, sigue. De lo demás, primero quita cada acceso y después olvida cada cuenta y cada local. Anota cada entrada con su mismo id y su día. Repetirla no cambia nada |
+| `empleo.volver_a_olvidar` | Recibe la lista y la rechaza entera si está mal (CV420). Lo que la copia ya tenía anotado no se toca: si después volvió a entrar, sigue. De lo demás, primero quita cada acceso (entrevistas, postulaciones, bloqueos, membresías y equipo, en ese orden) y después olvida cada cuenta y cada local. Anota cada entrada con su mismo id y su día. Repetirla no cambia nada. Una lista larga se pasa por partes de hasta 500 entradas, en ese mismo orden: los candados de cada una duran hasta confirmar |
 | `empleo.olvidos_pendientes` | Dice, por tipo, cuántas faltan, cuántas perdió la lista y cuántas trae que la copia tendría que tener (una lista alterada). Con una pendiente, no se abre |
-| `identidad.cerrar_todas_las_sesiones` | La copia devuelve sesiones que ya se habían cerrado: cada persona vuelve a entrar |
+| `identidad.cerrar_todas_las_sesiones` | La copia devuelve sesiones que ya se habían cerrado: cada persona vuelve a entrar. Las vencidas no se tocan, para no alargar el plazo de un perfil sin uso (RF-TAL-20) |
 | `identidad.cancelar_invitaciones_pendientes` | La copia devuelve pendientes que ya se aceptaron o cancelaron: el dueño vuelve a invitar. No manda correos |
 
 Quitar cada acceso tiene un solo lugar, su núcleo, que usan la puerta de siempre
@@ -256,7 +256,8 @@ cuenta de una persona se suma a `empleo.queda_algo_de`: lo exige
 `volver-a-olvidar.test.ts`.
 
 Mientras se restaura, el secreto `TALENTO_CERRADO` de las funciones cierra `/api`:
-responde 503 y dice que Talento está cerrado por ahora. Se lee en cada pedido
+responde 503 y dice que Talento está cerrado por ahora. También cierra la función
+`trabajos`: lo que había en la cola espera a que se abra. Se lee en cada pedido
 (`aplicaciones/servidor/src/puerta.ts`), con cualquier valor cierra y se abre
 quitándolo.
 
@@ -742,12 +743,13 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   migración que la crea.
 - **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
   pruebas: las tablas de `control`, que no tienen seguridad por fila.
-- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las doce puertas
+- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las doce funciones
   que leen lo de la persona como negocio (`leer_postulaciones`,
   `postulaciones_del_aviso`, `postulantes_por_etapa` (R41), `lo_que_espera_al_negocio` (R30),
   `celular_de_postulacion`, `responder`,
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
-  `proponer_entrevista`, `cancelar_entrevista_del_negocio`,
+  `proponer_entrevista`, `cancelar_entrevista_de` (R21, el núcleo que usa
+  `cancelar_entrevista_del_negocio`),
   `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
   reportado) abren la puerta del negocio (`nucleo.abrir_puerta`): la base les
   deja ver solo las filas de su negocio, que cada fila guarda en
@@ -779,8 +781,9 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 - **Lo de identidad, por sus puertas.** Empleo no lee los permisos ni las
   sesiones: ejecuta `identidad.tiene_permiso`, `es_integrante`,
   `membresia_vigente`, `ultima_entrada_antes_de`,
-  `vaciar_invitaciones_vencidas`, `olvidar_cuenta` y, desde el 24-dic-2026,
-  `olvidar_codigos_de` (R47), que son puertas de identidad.
+  `vaciar_invitaciones_vencidas`, `olvidar_cuenta`, desde el 24-dic-2026
+  `olvidar_codigos_de` (R47) y, para volver a olvidar (R21), `quitar_acceso_de`,
+  `cerrar_lugar_del_equipo_de` y `olvidar_local_de`, que son puertas de identidad.
 - **Medido antes del cambio:** con el rol que migra saltándose la seguridad
   por fila y las puertas todavía a su nombre, ninguna prueba existente
   fallaba (472 de la base y 282 del servidor). Las puertas ya filtraban por

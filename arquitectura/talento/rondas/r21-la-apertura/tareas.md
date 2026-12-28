@@ -590,6 +590,9 @@ por `/revision-adversaria`, `revisor-privacidad`, `revisor-concurrencia` y
 `revisor-estados-imposibles`. Un administrador aprueba la tabla nueva en la
 lista cerrada del plano de control (BD-16, T53).
 
+Lo que se construyó distinto de como lo dicen estas tareas está en el plan,
+«Lo que cambió al construir la solicitud 4 (28-dic-2026)».
+
 - [x] T49 La prueba que falla `paquetes/base/pruebas/volver-a-olvidar.test.ts`.
   Simula una copia tomada antes de olvidar y vuelta a cargar después, y cubre:
   una persona olvidada después de la copia queda olvidada otra vez; volver a
@@ -874,7 +877,19 @@ un administrador. Pasa por `/revision-adversaria` y `revisor-privacidad`.
   comprobación pasa, quita el secreto de la puerta. Corre en el entorno
   `talento`, donde viven la conexión con la que se toma `coddvisor_trabajos`
   (`BASE_DE_DATOS_URL_TRABAJOS`, como en `preparar-talento.yml:127`) y la del
-  rol de T61 (A3). Necesita: T51, T58, T59, T60, T69.
+  rol de T61 (A3). Lo que se aprendió en la solicitud 4 (28-dic-2026):
+  - Las dos últimas entradas de la copia se guardan en la primera corrida. Si
+    falla después de migrar y se repite, medirlas otra vez daría las de la base
+    ya migrada.
+  - `empleo.olvidos_pendientes` se llama también antes de volver a olvidar, con
+    la lista entera: revisa la forma de todas las entradas y dice las `viejas` y
+    las `perdidas` mientras todavía se pueden ver.
+  - `empleo.volver_a_olvidar` se llama por partes de hasta 500 entradas, cada
+    una en su transacción, en el orden que dice su comentario.
+  - En un proyecto nuevo se migra antes de preparar los roles que entran:
+    `coddvisor_olvidos` no puede tener miembros cuando su migración corre
+    (CV028).
+  Necesita: T51, T58, T59, T60, T69.
   Cumple: RF-TAL-16, RNF-PRO-05.
   Hecho cuando: `volver-a-olvidar.test.mjs` pasa.
 - [ ] T71 El flujo «Restaurar la base de Talento» (fila 25), en dos partes con
