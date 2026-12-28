@@ -84,6 +84,8 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.anotar_sesion_del_codigo",
       "identidad.olvidar_codigos_de",
       "identidad.limpiar_codigos",
+      "identidad.contar_codigos",
+      "identidad.numeros_del_codigo",
       "identidad.correo_en_limpio",
       "control.entrada_sin_codigo",
       "identidad.partes_de_la_entrada",

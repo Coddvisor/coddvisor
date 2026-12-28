@@ -81,10 +81,10 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   RF-TAL-55, RNF-USA-01, EX-02.
   Hecho cuando: pasan «sin nombres ni enlaces», «el asunto no lleva el código» y «una sola
   imagen, igual para todos». (hecha por FA, 2026-12-28)
-- [ ] T18 `POST /api/auth/codigo/pedir` y `GET /api/entrada`. Necesita: T8, T17. Cumple:
+- [x] T18 `POST /api/auth/codigo/pedir` y `GET /api/entrada`. Necesita: T8, T17. Cumple:
   RF-TAL-55, EX-04.
   Hecho cuando: pasan incompleto, tope con cuánto esperar, no salió, dos toques un correo,
-  apagado, y «al volver dice el correo y la espera».
+  apagado, y «al volver dice el correo y la espera». (hecha por FA, 2026-12-28)
 - [ ] T19 `POST /api/auth/codigo/comprobar`. Necesita: T10, T18. Cumple: RF-TAL-55, RF-TAL-01.
   Hecho cuando: pasan «la cuenta de Google es la misma», los errores con cuántos quedan, el 403
   de quien no está invitado y el de la cuenta suspendida, cada uno con su texto, y «si

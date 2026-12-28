@@ -986,7 +986,12 @@ describe("RF-TAL-55: lo que leen el servidor y la vigía", () => {
       comoElServidor(
         async () => (await una<{ r: unknown }>("select identidad.numeros_del_codigo() as r")).r,
       );
-    assert.deepEqual(await leer(), { cifras: 6, minutos: 10, segundosEntreCodigos: 60 });
+    assert.deepEqual(await leer(), {
+      cifras: 6,
+      minutos: 10,
+      segundosEntreCodigos: 60,
+      intentos: 5,
+    });
     await conRegla("identidad.minutos_del_codigo", 15, async () =>
       assert.deepInclude(await leer(), { minutos: 15 }),
     );

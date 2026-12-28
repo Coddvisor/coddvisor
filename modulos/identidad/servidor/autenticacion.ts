@@ -1,4 +1,5 @@
-// Better Auth 1.7.30 solo para entrar (identidad.md, «Entrar»): solo Google,
+// Better Auth 1.7.30 solo para entrar (identidad.md, «Entrar»): con Google y, donde
+// la aplicación lo pide, con el correo y un código (entrar-con-codigo.ts);
 // tablas en español en control, ids UUIDv7, sin unir cuentas por correo, sin
 // guardar los tokens de Google, la sesión resumida, nada se borra y el gancho
 // del alta dentro de la misma transacción en que nace la cuenta. La membresía,
@@ -8,10 +9,17 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { parseCookies } from "better-auth/cookies";
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { esquema } from "../base/esquema.ts";
+import type { EntradaConCorreo } from "../contratos/codigo.ts";
 import { puedeDarseDeAlta } from "../dominio/alta.ts";
-import { enUnPedido, envolver, type Transaccion } from "./adaptador.ts";
+import { type Consultar, enUnPedido, envolver, type Transaccion } from "./adaptador.ts";
+import {
+  type EnUnaTransaccion,
+  entrarConCodigo,
+  type OpcionesDelCodigo,
+  RUTAS_QUE_ENTRAN_CON_CODIGO,
+} from "./entrar-con-codigo.ts";
 import { ESPERA_POR_UN_CANDADO } from "./portero.ts";
 import { PREFIJO_DEL_REGISTRO, registroSinDatos } from "./registro.ts";
 
@@ -75,6 +83,11 @@ export interface OpcionesDeAutenticacion {
   /** El secreto con que Better Auth firma: del entorno, nunca del repositorio. */
   readonly secreto: string;
   readonly google: { readonly clienteId: string; readonly clienteSecreto: string };
+  /**
+   * Entrar con el correo y un código (RF-TAL-55). Si falta, la aplicación no tiene
+   * esas rutas: hoy, solo Talento las tiene, y en su base están sus puertas.
+   */
+  readonly codigo?: OpcionesDelCodigo;
   /** Solo para la prueba que muestra por qué hace falta el adaptador envuelto. */
   readonly envolverAdaptador?: boolean;
 }
@@ -136,9 +149,10 @@ const LO_QUE_AGREGA_CANCELAR = /[?&]error=access_denied(?:&error_description=[^&
  * que dice google. Lo que no se reconoce queda sin decir, y una sesión así no
  * abre el panel del equipo (RF-TAL-55; plan de R47, decisión 5).
  */
-function comoSeEntro(ctx: unknown): "google" | null {
+function comoSeEntro(ctx: unknown): "google" | "codigo" | null {
   const pedido = ctx as { path?: string; params?: { id?: string } } | null;
-  return pedido?.path === "/callback/:id" && pedido.params?.id === "google" ? "google" : null;
+  if (pedido?.path === "/callback/:id" && pedido.params?.id === "google") return "google";
+  return RUTAS_QUE_ENTRAN_CON_CODIGO.has(pedido?.path ?? "") ? "codigo" : null;
 }
 
 /** Lo que responde identidad.entrada_al_sistema. */
@@ -157,6 +171,10 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
   type Opciones = Parameters<typeof adaptadorDrizzle>[0];
   // Cada transacción de Better Auth, con su adaptador y su candado: así crear
   // la cuenta se puede repetir (servidor/adaptador.ts, punto 5).
+  const consultarCon =
+    (tx: typeof o.db): Consultar =>
+    async <F>(consulta: SQL) =>
+      filasDe<F>(await tx.execute(consulta));
   const transaccion =
     (opciones: Opciones): Transaccion =>
     (cb) =>
@@ -169,6 +187,7 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
               sql`select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(${clave}, 0))`,
             );
           },
+          consultarCon(tx),
         );
       });
   const sistema = o.aplicacion.sistema;
@@ -188,6 +207,19 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     return fila?.entrada ?? "sin_acceso";
   };
   const a = o.aplicacion;
+  const enTransaccion: EnUnaTransaccion = (fn) =>
+    o.db.transaction(async (tx: typeof o.db) => {
+      await tx.execute(sql.raw(`set local lock_timeout = '${ESPERA_POR_UN_CANDADO}'`));
+      return await fn(consultarCon(tx));
+    });
+  const conCodigo =
+    o.codigo &&
+    entrarConCodigo({
+      ...o.codigo,
+      secreto: o.secreto,
+      prefijoDeLasCookies: a.cookie.prefijo,
+      enTransaccion,
+    });
   const cookieDeLaEntrada = `__Host-${a.cookie.prefijo}.oauth_state`;
 
   const auth = betterAuth({
@@ -315,6 +347,7 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
           },
         },
       },
+      ...(conCodigo ? [conCodigo.complemento] : []),
     ],
     socialProviders: {
       google: {
@@ -463,7 +496,16 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       return sinError(respuesta);
     return respuesta;
   };
-  return Object.assign(auth, { handler: manejar });
+  /**
+   * Lo que la pantalla de entrar pregunta antes de dibujarse: si se puede entrar con el
+   * correo y el código que este navegador ya pidió (RF-TAL-55).
+   */
+  const verEntrada = async (encabezados: Headers): Promise<EntradaConCorreo> => {
+    if (!conCodigo) return { conCorreo: null, pendiente: null };
+    const cookies = parseCookies(encabezados.get("cookie") ?? "");
+    return await conCodigo.verEntrada(cookies.get(conCodigo.cookie));
+  };
+  return Object.assign(auth, { handler: manejar, verEntrada });
 }
 
 export type Autenticacion = ReturnType<typeof crearAutenticacion>;

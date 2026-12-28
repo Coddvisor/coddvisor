@@ -113,6 +113,10 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
   "identidad.limpiar_codigos":
     "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.contar_codigos":
+    "puerta de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
+  "identidad.numeros_del_codigo":
+    "los números de los códigos para entrar con el correo: sus reglas están solo en la base pública",
   "identidad.correo_en_limpio":
     "puerta o ayuda de los códigos para entrar con el correo, que viven solo en la base pública (control.codigo_de_entrada)",
   // Las tres de 20270119082500_entrada_sin_codigo.sql (R50 de Talento, RF-TAL-06).

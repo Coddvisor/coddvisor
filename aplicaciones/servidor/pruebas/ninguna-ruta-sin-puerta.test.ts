@@ -97,6 +97,8 @@ const PUBLICAS: Record<string, string> = {
   "GET /api/salud": "la salud del servidor: la mira quien lo vigila, sin datos",
   "GET /api/auth/*": "la entrada con Google (Better Auth): se defiende con su propio estado",
   "POST /api/auth/*": "la entrada con Google (Better Auth): se defiende con su propio estado",
+  "GET /api/entrada":
+    "lo que la pantalla de entrar pregunta: si se entra con el correo y el código que este navegador pidió (RF-TAL-55)",
   "GET /api/talento/publico/catalogos": "los catálogos de la lista pública (RF-TAL-07)",
   "GET /api/talento/publico/paises/:pais/distritos":
     "la lista de distritos de un país, que la web pide al registrar el negocio, sin cuenta (RF-TAL-32)",
