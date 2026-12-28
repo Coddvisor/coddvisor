@@ -979,3 +979,69 @@ describe("RF-TAL-55, RNF-PRI-06: vaciar los códigos viejos", () => {
       });
   });
 });
+
+describe("RF-TAL-55: lo que leen el servidor y la vigía", () => {
+  it("RF-TAL-55: el servidor lee los números de identidad.regla, y cambiar uno cambia lo que lee", async () => {
+    const leer = () =>
+      comoElServidor(
+        async () => (await una<{ r: unknown }>("select identidad.numeros_del_codigo() as r")).r,
+      );
+    assert.deepEqual(await leer(), { cifras: 6, minutos: 10, segundosEntreCodigos: 60 });
+    await conRegla("identidad.minutos_del_codigo", 15, async () =>
+      assert.deepInclude(await leer(), { minutos: 15 }),
+    );
+  });
+
+  it("RF-TAL-55: la vigía cuenta los pedidos, los que salieron, los acertados y los vencidos, sin decir de quién", async () => {
+    type Cuenta = Record<"pedidos" | "salieron" | "acertados" | "vencidos", number>;
+    const contar = async (horas = 24): Promise<Cuenta> => {
+      await db.exec("begin; set local role coddvisor_trabajos");
+      try {
+        return (await una<{ r: Cuenta }>("select identidad.contar_codigos($1) as r", [horas])).r;
+      } finally {
+        await db.exec("rollback");
+      }
+    };
+    const antes = await contar();
+    const [acertado, vencido, noSalio, viejo] = [
+      await pedir(),
+      await pedir(),
+      await pedir(),
+      await pedir(),
+    ];
+    for (const c of [acertado, vencido, viejo]) await anotarEnvio(c.id, true);
+    await anotarEnvio(noSalio.id, false);
+    await comprobar(acertado.id, BIEN);
+    await pasaron(vencido.id, "11 minutes");
+    await pasaron(viejo.id, "25 hours");
+    const despues = await contar();
+    assert.deepEqual(Object.keys(despues).sort(), ["acertados", "pedidos", "salieron", "vencidos"]);
+    assert.deepEqual(
+      {
+        pedidos: despues.pedidos - antes.pedidos,
+        salieron: despues.salieron - antes.salieron,
+        acertados: despues.acertados - antes.acertados,
+        vencidos: despues.vencidos - antes.vencidos,
+      },
+      { pedidos: 3, salieron: 2, acertados: 1, vencidos: 1 },
+    );
+    for (const horas of [0, 30 * 24 + 1])
+      await contar(horas).then(
+        () => assert.fail(`aceptó ${horas} horas`),
+        (e: { code?: string }) => assert.equal(e.code, "22023"),
+      );
+  });
+
+  it("RF-TAL-55: cada una la ejecuta solo quien la usa", async () => {
+    for (const [rol, sql] of [
+      ["coddvisor_app", "select identidad.numeros_del_codigo()"],
+      ["coddvisor_trabajos", "select identidad.numeros_del_codigo()"],
+      ["coddvisor_app", "select identidad.contar_codigos(24)"],
+      ["coddvisor_autenticacion", "select identidad.contar_codigos(24)"],
+    ] as const)
+      await enTransaccion(db, async () => {
+        await db.exec(`set local role ${rol}`);
+        assert.equal(await codigoDeError(db, sql), "42501", `${rol}: ${sql}`);
+      });
+  });
+});

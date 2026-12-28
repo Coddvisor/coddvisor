@@ -33,7 +33,6 @@ decisión, en el comentario de `dinero.ts`.
   Dinero o una Moneda.
 - **Lo que se revisa es lo que se usa.** Cada valor de afuera se lee una sola
   vez.
-
 - **Una conexión se cuenta igual en todas partes.** `claveDeLaConexion` da la IPv4
   entera o la red /64 de una IPv6: la usan los frenos de `empleo` y los topes de los
   códigos para entrar (RF-TAL-17, RF-TAL-55). El Worker tiene su copia, y una prueba
