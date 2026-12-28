@@ -154,7 +154,10 @@ las filas van de borde a borde, separadas por una línea. Una
 postulación no es un registro que el negocio anota y no lleva un importe que se
 compare fila con fila; al correr las columnas quedaría escondido justo lo que
 se busca, cuál falta abrir. (Cambio del 23-dic-2026, ronda R36 de Talento,
-aprobada por FA.)
+aprobada por FA.) En la computadora, además, el negocio puede ver esa lista en
+columnas, una por etapa, con una tarjeta por postulación: es la misma lista
+partida por lo que ya respondió, y la tabla sigue a un toque. (Cambio del
+28-dic-2026, ronda R41 de Talento, que FA aprobó el 23-dic-2026.)
 
 Un registro anulado sigue en su tabla, para que se vea qué pasó, y se
 distingue sin leer. Su estado va en la columna Estado, antes del importe: la

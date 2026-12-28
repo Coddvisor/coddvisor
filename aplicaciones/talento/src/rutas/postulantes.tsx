@@ -44,6 +44,7 @@ import {
   useChildMatches,
   useNavigate,
   useRouter,
+  useRouterState,
 } from "@tanstack/react-router";
 import {
   createContext,
@@ -305,11 +306,14 @@ const pestanaDe = (clave: Pestana, cuantas: number) => ({
  */
 function CambiarDeAviso({
   aviso,
+  yendoA,
   esperan,
   conFoco,
   alCambiar,
 }: {
   aviso: Aviso;
+  /** El que se acaba de elegir, mientras llega; null si no viene ninguno. */
+  yendoA: string | null;
   /** Cuántas esperan en este, según la lista que se ve; null si no se sabe. */
   esperan: number | null;
   /** Se llegó cambiando de aviso aquí mismo: el foco sigue en el selector. */
@@ -329,7 +333,7 @@ function CambiarDeAviso({
       ref={caja}
       etiqueta={texto("talento.postulantes.aviso")}
       name="aviso"
-      value={aviso.id}
+      value={yendoA ?? aviso.id}
       onChange={(e) => alCambiar(e.currentTarget.value)}
       opciones={todos.map((a) => {
         const repetido = todos.some((b) => b.id !== a.id && b.puesto === a.puesto);
@@ -372,6 +376,14 @@ function Lista({
     select: (hijos) => (hijos[0]?.params as { postulacion?: string } | undefined)?.postulacion,
   });
   const hayFicha = elegida !== undefined;
+  // El aviso que se eligió y todavía no llega: con la red lenta, los de antes no se quedan a la vista como si fueran
+  // los suyos, que abrir uno gasta una lectura.
+  const yendoA = useRouterState({
+    select: ({ location }) => {
+      const otro = /^\/avisos\/([^/]+)\/postulaciones\/?$/u.exec(location.pathname)?.[1];
+      return otro && otro !== id ? otro : null;
+    },
+  });
   // Panel o columna se decide al abrir la ficha y no cambia mientras siga abierta: si cambiara al girar el
   // teléfono, la ficha se armaría de nuevo y se perdería lo escrito en ella.
   // En las columnas de la computadora también va en un panel: siguen detrás.
@@ -389,11 +401,17 @@ function Lista({
   const leido: LoLeido | null = traida?.para === datos ? traida : datos.leido;
   const faltaLaLista = !leido && pidiendo !== datos && (ladoALado || !hayFicha);
   const [errorDeLaLista, setErrorDeLaLista] = useState<string | null>(null);
+  // Cada pedido lleva su turno: uno que salió antes y llega después no devuelve a quien ya se retiró (RF-TAL-10).
+  const pedido = useRef(0);
+  /** Hay una lectura en camino, que pudo salir antes de lo último que se hizo. */
+  const leyendo = useRef(false);
   const vigente = useRef(datos);
   useEffect(() => {
     vigente.current = datos;
   }, [datos]);
   const traer = useCallback(async () => {
+    const mio = ++pedido.current;
+    leyendo.current = true;
     setPidiendo(datos);
     setErrorDeLaLista(null);
     const [r, publicadas] = await Promise.all([
@@ -401,7 +419,8 @@ function Lista({
       opcionesPublicadas(datos.aviso),
     ]);
     // Una respuesta atrasada no pisa a la de ahora.
-    if (vigente.current !== datos) return;
+    if (vigente.current !== datos || pedido.current !== mio) return;
+    if (!r.ok) leyendo.current = false;
     if (r.ok) return setTraida({ para: datos, lista: r.datos, fallo: null, publicadas });
     if (r.estado === 401) return void (await router.navigate({ to: "/entrar" }));
     // «Ya no tiene acceso» o «no existe» lo dice la ruta, como cuando pide la lista ella (RF-TAL-18).
@@ -412,12 +431,18 @@ function Lista({
   useEffect(() => {
     if (faltaLaLista) void traer();
   }, [faltaLaLista, traer]);
+  // La que se tocó ya no existe (se retiró o bloqueó): su fila, con su nombre, también sale (RF-TAL-10).
+  const yaNoEsta = useChildMatches({ select: (hijos) => hijos[0]?.status === "notFound" });
+  useEffect(() => {
+    if (yaNoEsta) void traer();
+  }, [yaNoEsta, traer]);
 
   const [lista, setLista] = useState(leido?.lista ?? null);
   const [publicadas, setPublicadas] = useState(leido?.publicadas ?? []);
   const [pestana, setPestana] = useState<Pestana>(TODAS);
-  // Lo que está llegando: la lista entera, otra vez, o la página que sigue de una pestaña.
-  const [cargando, setCargando] = useState<Pestana | "lista" | null>(null);
+  // Lo que está llegando: la lista entera, otra vez, o las páginas que siguen, que pueden ser de varias pestañas.
+  const [releyendo, setReleyendo] = useState(false);
+  const [cargando, setCargando] = useState<readonly Pestana[]>([]);
   const [error, setError] = useState<{ readonly en: Pestana; readonly dice: string } | null>(null);
   const fallo = leido?.fallo ?? null;
 
@@ -434,7 +459,9 @@ function Lista({
     mostrada.current = leido;
     turno.current += 1;
     const mio = turno.current;
-    setCargando("lista");
+    setReleyendo(true);
+    setCargando([]);
+    setError(null);
     void leerHastaDondeEstaba(leido.lista, cargada.current, async (p, cursor) => {
       const r = await pedirPagina(id, p, cursor);
       return r.ok ? r.datos : null;
@@ -442,28 +469,31 @@ function Lista({
       if (turno.current !== mio) return;
       setLista(toda);
       setPublicadas(leido.publicadas);
-      setCargando(null);
+      setReleyendo(false);
+      leyendo.current = false;
     });
   }, [leido, id]);
 
   const anotar = useCallback(
     (anotado: LoAnotado) => {
       // En qué etapa quedó lo dice el servidor: si algo pudo cambiarla, la lista se lee otra vez.
-      if (cargada.current && cambioDeEtapa(cargada.current, anotado)) void traer();
+      // Y si viene una en camino, no trae lo que se acaba de saber: se pide otra, y vale la última.
+      if (leyendo.current || (cargada.current && cambioDeEtapa(cargada.current, anotado)))
+        void traer();
       setLista((l) => l && conLoAnotado(l, anotado));
     },
     [traer],
   );
 
   async function mas(p: Pestana, cursor: string) {
-    if (cargando === p || cargando === "lista") return;
+    if (releyendo || cargando.includes(p)) return;
     const mio = turno.current;
-    setCargando(p);
+    setCargando((c) => [...c, p]);
     setError(null);
     const r = await pedirPagina(id, p, cursor);
     // La lista se está leyendo otra vez: esta página era de la anterior.
     if (turno.current !== mio) return;
-    setCargando((c) => (c === p ? null : c));
+    setCargando((c) => c.filter((x) => x !== p));
     if (!r.ok) return setError({ en: p, dice: texto(r.clave) });
     setLista((l) => l && conOtraPagina(l, p, r.datos));
   }
@@ -543,7 +573,14 @@ function Lista({
     recordarVista(nueva);
     setForma(nueva);
     // La ficha que iba al lado se cierra: en las columnas va en su panel, y mudarla la abriría otra vez.
-    if (enColumna) cerrar();
+    // Sin volver atrás: detrás puede estar la ficha de otra persona, y se abriría.
+    if (enColumna)
+      void navigate({
+        to: "/avisos/$id/postulaciones",
+        params: { id },
+        resetScroll: false,
+        replace: true,
+      });
   }
 
   /** «Ver más» de una pestaña, y por qué no llegó. */
@@ -554,7 +591,7 @@ function Lista({
         <FilaDeBotones>
           <Boton
             intent="secundario"
-            cargando={cargando === p || cargando === "lista"}
+            cargando={releyendo || cargando.includes(p)}
             onClick={() => void mas(p, siguiente)}
           >
             {texto("talento.postulantes.mas")}
@@ -566,33 +603,35 @@ function Lista({
   const nadieEnLaEtapa = (
     <Parrafo tono="suave">{texto("talento.postulantes.nadie_en_la_etapa")}</Parrafo>
   );
-  const filasALaVista = (
-    <ListaYDetalle
-      nombreDeLaLista={texto("talento.postulantes.titulo")}
-      lista={
-        pagina === null ? (
-          <Cargando />
-        ) : pagina.filas.length > 0 ? (
-          <Tabla
-            filasEnAngosto
-            nombre={texto("talento.postulantes.titulo")}
-            columnas={columnas()}
-            filas={pagina.filas.map((p) => filaDe(p, deLasFilas))}
-          />
-        ) : (
-          nadieEnLaEtapa
-        )
-      }
-      pie={pie(vista, pagina?.siguiente ?? null)}
-      nombreDelDetalle={texto("talento.postulantes.elegida")}
-      detalle={enColumna ? <Outlet /> : null}
-      claveDelDetalle={elegida}
-      detalleEnPiezas
-      listaAncha
-      sinElegir={texto("talento.postulantes.elija")}
-      iconoSinElegir={<IconoUsuario />}
-    />
-  );
+  // Si no se pudieron pedir, ya lo dice el error de arriba, con su botón.
+  const filasALaVista =
+    pagina === null && errorDeLaLista && !enColumna ? null : (
+      <ListaYDetalle
+        nombreDeLaLista={texto("talento.postulantes.titulo")}
+        lista={
+          pagina === null ? (
+            <Cargando />
+          ) : pagina.filas.length > 0 ? (
+            <Tabla
+              filasEnAngosto
+              nombre={texto("talento.postulantes.titulo")}
+              columnas={columnas()}
+              filas={pagina.filas.map((p) => filaDe(p, deLasFilas))}
+            />
+          ) : (
+            nadieEnLaEtapa
+          )
+        }
+        pie={pie(vista, pagina?.siguiente ?? null)}
+        nombreDelDetalle={texto("talento.postulantes.elegida")}
+        detalle={enColumna ? <Outlet /> : null}
+        claveDelDetalle={elegida}
+        detalleEnPiezas
+        listaAncha
+        sinElegir={texto("talento.postulantes.elija")}
+        iconoSinElegir={<IconoUsuario />}
+      />
+    );
 
   return (
     <LaLista value={laLista}>
@@ -609,6 +648,7 @@ function Lista({
         <FilaDeBotones>
           <CambiarDeAviso
             aviso={datos.aviso}
+            yendoA={yendoA}
             esperan={lista?.etapas?.find((e) => e.etapa === "nuevos")?.cuantas ?? null}
             conFoco={vieneDelSelector.current}
             alCambiar={(otro) => {
@@ -620,7 +660,7 @@ function Lista({
               });
             }}
           />
-          {ladoALado && grupos && !fallo && !vacia ? (
+          {ladoALado && grupos && !fallo && !vacia && !yendoA ? (
             <Eleccion
               forma="pildoras"
               leyenda={texto("talento.postulantes.como_ver")}
@@ -632,7 +672,9 @@ function Lista({
           ) : null}
         </FilaDeBotones>
         {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
-        {fallo ? (
+        {yendoA ? (
+          <Cargando />
+        ) : fallo ? (
           <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
         ) : vacia ? (
           <Tarjeta>
@@ -663,7 +705,7 @@ function Lista({
             </Boton>
           </>
         ) : null}
-        {fallo || vacia || !lista ? (
+        {yendoA ? null : fallo || vacia || !lista ? (
           // Sin lista que mostrar al lado, la ficha que se abrió por su dirección va sola.
           enColumna ? (
             <Pila>
@@ -715,7 +757,8 @@ function Lista({
             fila={respondiendo}
             nombre={quienEs(respondiendo)}
             etapa={filasCargadas(lista).find((p) => p.id === respondiendo.id)?.etapa}
-            releer={traer}
+            // Con su ficha al lado, se lee también la ficha: seguiría ofreciendo las respuestas de antes.
+            releer={respondiendo.id === elegida ? () => router.invalidate({ sync: true }) : traer}
             alCerrar={() => {
               trasResponder.current = respondiendo.id;
               setRespondiendo(null);
@@ -849,6 +892,7 @@ function LaFicha({ datos }: { datos: FichaAbierta }) {
     // Se vuelve a leer la postulación: releerla hoy no gasta otra lectura. Sin `sync`, el enrutador
     // vuelve a leer por detrás y la espera termina antes.
     alResponder: () => router.invalidate({ sync: true }),
+    alNoEstar: releer,
     releer: () => router.invalidate({ sync: true }),
   });
 

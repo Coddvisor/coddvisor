@@ -246,6 +246,7 @@ function Disposicion() {
       pieEnCamino={datos.portada === true && listaEnCamino}
       ancho={datos.ancho}
       alNavegar={alNavegar}
+      mensajesDe={cambiando ? "" : (marco?.huella ?? undefined)}
     >
       {sinSuPagina ? (
         <Pagina ancho={datos.ancho}>

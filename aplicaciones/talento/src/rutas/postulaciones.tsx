@@ -76,7 +76,7 @@ export const postulantes = createRoute({
   getParentRoute: () => raiz,
   path: "/postulantes",
   staticData: { lado: "negocio", pestana: "postulantes", ancho: "columna" },
-  loader: async (): Promise<never> => {
+  loader: async ({ abortController }): Promise<never> => {
     const r = await pedirAvisosConPostulantes();
     if (!r.ok) {
       if (r.estado === 401 || r.estado === 403) throw redirect({ to: "/entrar" });
@@ -87,7 +87,8 @@ export const postulantes = createRoute({
     const avisos = r.ok ? r.datos.avisos : [];
     const [primero] = avisos;
     if (!primero) throw redirect({ to: "/avisos", replace: true });
-    dejarLeidos(avisos);
+    // Si se fue a otra página antes de que llegaran, no quedan guardados para quien mire después.
+    if (!abortController.signal.aborted) dejarLeidos(avisos);
     throw redirect({ to: "/avisos/$id/postulaciones", params: { id: primero.id }, replace: true });
   },
 });

@@ -415,6 +415,13 @@ test("RF-TAL-49, RF-TAL-12: si otra persona del equipo respondió antes, se dice
   await expect(elDialogo(page, "Carlos Mendoza").getByRole("alert")).toContainText(
     t("talento.postulantes.ya_respondida"),
   );
+  // Y al cerrar, la lista ya lo sabe.
+  await expect(elDialogo(page, "Carlos Mendoza")).toContainText(
+    t("talento.postulantes.ahora_esta_en", { etapa: etapa("esta_vez_no") }),
+  );
+  await page.keyboard.press("Escape");
+  await expect(responderA(page, "Carlos Mendoza")).toHaveCount(0);
+  await expect(pestana(page, "nuevos")).toHaveText(`${etapa("nuevos")}2`);
   expect(s.toques).toHaveLength(1);
 });
 
@@ -545,4 +552,222 @@ test("RF-TAL-49: con un solo aviso no hay a cuál cambiar", async ({ page }) => 
   await abrir(page, s);
   await expect(filas(page)).toHaveCount(7);
   await expect(selector(page)).toHaveCount(0);
+});
+
+// ---------- Lo que halló la revisión ----------
+
+test("RF-TAL-49, RF-TAL-12: con su ficha al lado, responder desde la fila cambia también la ficha", async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTADORA);
+  const s = await servirPostulantes(page, conDosAbiertas());
+  await abrir(page, s);
+  await filas(page).nth(1).getByRole("link").click();
+  const ficha = page.getByRole("complementary", { name: t("talento.postulantes.elegida") });
+  await expect(
+    ficha.getByRole("button", { name: t("talento.postulante.me_interesa") }),
+  ).toBeVisible();
+  await responderA(page, "Ana Torres").click();
+  await respuesta(page, "me_interesa").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    ficha.getByRole("button", { name: t("talento.postulante.me_interesa") }),
+  ).toHaveCount(0);
+  await expect(ficha.getByText(t("talento.situacion_negocio.me_interesa"))).toBeVisible();
+});
+
+test("EX-04, EX-20, RF-TAL-49: al cambiar de aviso con la red lenta, se dice que carga y no quedan los de antes", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa(), { otros: [otroAviso("Cajera", 2)] });
+  await abrir(page, s);
+  const otro = s.otros[0]?.id ?? "";
+  let soltar = () => {};
+  const espera = new Promise<void>((r) => {
+    soltar = r;
+  });
+  await page.route(`**/api/talento/negocio/avisos/${otro}/postulaciones*`, async (r) => {
+    await espera;
+    await r.fallback();
+  });
+  await selector(page).selectOption(otro);
+  await expect(page.getByRole("main")).toContainText(t("talento.cargando"));
+  await expect(selector(page)).toHaveValue(otro);
+  await expect(filas(page)).toHaveCount(0);
+  // Si se arrepiente, vuelve a los de antes.
+  await page.goBack();
+  await expect(filas(page)).toHaveCount(7);
+  await selector(page).selectOption(otro);
+  soltar();
+  await expect(page.getByRole("main")).toContainText(t("talento.postulantes.vacio"));
+});
+
+/** La persona se retiró o bloqueó: el servidor responde 404 a todo lo suyo. */
+async function seRetira(page: Page, s: Servidor, nombre: string) {
+  const [p] = s.personas.splice(
+    s.personas.findIndex((x) => x.nombre === nombre),
+    1,
+  );
+  await page.route(`**/api/talento/negocio/postulaciones/${p?.id}/**`, (r) =>
+    r.fulfill({
+      status: 404,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ clave: "talento.errores.postulacion_no_encontrada" }),
+    }),
+  );
+}
+
+for (const donde of [
+  "al abrir «Responder»",
+  "al enviar la respuesta",
+  "al abrir su ficha",
+] as const)
+  test(`RF-TAL-10: si la persona se retiró con la lista abierta, ${donde} su nombre sale`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(COMPUTADORA);
+    const s = await servirPostulantes(page, conDosAbiertas());
+    await abrir(page, s);
+    if (donde === "al enviar la respuesta") {
+      await responderA(page, "Ana Torres").click();
+      await expect(respuesta(page, "para_la_proxima")).toBeVisible();
+      await seRetira(page, s, "Ana Torres");
+      await respuesta(page, "para_la_proxima").click();
+    } else {
+      await seRetira(page, s, "Ana Torres");
+      if (donde === "al abrir su ficha")
+        await page.getByRole("link", { name: "Ana Torres" }).click();
+      else await responderA(page, "Ana Torres").click();
+    }
+    await expect(tabla(page).getByText("Ana Torres")).toHaveCount(0);
+    await expect(pestana(page, "nuevos")).toHaveText(`${etapa("nuevos")}3`);
+    if (donde === "al abrir su ficha") return;
+    await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+    // El botón que se tocó ya no está: el foco sigue en el diálogo (EX-18).
+    await expect(page.getByRole("dialog").locator(":focus")).toHaveCount(1);
+  });
+
+test("RF-TAL-10: el nombre de a quién se respondió no se le dice a la cuenta que entra después", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, conDosAbiertas());
+  await abrir(page, s);
+  const entraOtra = async () => {
+    const id = crypto.randomUUID();
+    await page.route("**/api/cuenta", (r) =>
+      r.fulfill({
+        json: {
+          id,
+          nombre: "Beto Salas",
+          correo: "beto@ejemplo.pe",
+          negocioActivo: id,
+          partesDelEquipo: [],
+        },
+      }),
+    );
+    s.revisa = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  };
+  // Uno que ya está a la vista, con el puntero encima para que no se vaya solo.
+  await responderA(page, "Ana Torres").click();
+  await respuesta(page, "para_la_proxima").click();
+  const dicho = page.getByText(
+    t("talento.postulantes.respuesta_enviada", { nombre: "Ana Torres" }),
+  );
+  await dicho.hover();
+  // Y otro que todavía viaja: la lista tarda en leerse otra vez.
+  let soltar = () => {};
+  const espera = new Promise<void>((r) => {
+    soltar = r;
+  });
+  await page.route("**/postulaciones?por=etapa", async (r) => {
+    await espera;
+    await r.fallback();
+  });
+  await responderA(page, "Carlos Mendoza").click();
+  await respuesta(page, "para_la_proxima").click();
+  await expect.poll(() => s.toques.length).toBe(2);
+  await entraOtra();
+  await expect(dicho).toHaveCount(0);
+  soltar();
+  await page.waitForTimeout(800);
+  for (const nombre of ["Ana Torres", "Carlos Mendoza"])
+    expect(await page.getByText(nombre).count()).toBe(0);
+});
+
+test("RF-TAL-49: una lectura de la lista que salió antes y llega después no devuelve la tarjeta a su etapa de antes", async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTADORA);
+  const s = await servirPostulantes(page, conDosAbiertas());
+  await abrir(page, s);
+  await verEnColumnas(page);
+  await expect(columna(page, "nuevos").getByRole("listitem")).toHaveCount(4);
+  await page.reload();
+  await expect(columna(page, "nuevos").getByRole("listitem")).toHaveCount(4);
+  // Pasar a la lista la pide otra vez: esa respuesta, con lo de ahora, tarda.
+  let soltar = () => {};
+  const espera = new Promise<void>((r) => {
+    soltar = r;
+  });
+  let primera = true;
+  await page.route("**/postulaciones?por=etapa", async (r) => {
+    if (!primera) return r.fallback();
+    primera = false;
+    const vieja = structuredClone(s.personas);
+    await espera;
+    const ahora = s.personas.splice(0, s.personas.length, ...vieja);
+    await r.fallback();
+    setTimeout(() => s.personas.splice(0, s.personas.length, ...ahora), 100);
+  });
+  await comoVer(page, "lista").check({ force: true });
+  await verEnColumnas(page);
+  await responderA(page, "Ana Torres").click();
+  await respuesta(page, "me_interesa").click();
+  await expect(columna(page, "me_interesan")).toContainText("Ana Torres");
+  soltar();
+  await page.waitForTimeout(600);
+  await expect(columna(page, "me_interesan")).toContainText("Ana Torres");
+  await expect(columna(page, "nuevos").getByRole("heading")).toHaveText(`${etapa("nuevos")} 3`);
+});
+
+test("RF-TAL-10, RF-TAL-49: pasar a columnas después de abrir a dos personas no vuelve a abrir a la primera", async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTADORA);
+  const s = await servirPostulantes(page, conDosAbiertas());
+  await abrir(page, s);
+  for (const nombre of ["Carlos Mendoza", "Ana Torres"]) {
+    await page.getByRole("link", { name: nombre }).click();
+    await expect(page.getByRole("heading", { level: 2, name: nombre })).toBeVisible();
+  }
+  await verEnColumnas(page);
+  await expect(columna(page, "nuevos").getByRole("listitem")).toHaveCount(4);
+  await page.waitForTimeout(400);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(s.personas.slice(0, 2).map((p) => p.lecturas)).toEqual([1, 1]);
+});
+
+test("EX-04, RF-TAL-12: si se va de la página con la respuesta en camino y no sale, se le dice a quién era", async ({
+  page,
+}) => {
+  let soltar = () => {};
+  const espera = new Promise<void>((r) => {
+    soltar = r;
+  });
+  const s = await servirPostulantes(page, conDosAbiertas(), {
+    alResponder: async (r) => {
+      await espera;
+      await r.fulfill({ status: 500, json: { clave: "identidad.errores.algo_fallo" } });
+    },
+  });
+  await page.goto("/avisos");
+  await enElMenu(page).click();
+  await responderA(page, "Ana Torres").click();
+  await respuesta(page, "me_interesa").click();
+  await expect.poll(() => s.toques.length).toBe(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/avisos(\?|$)/);
+  soltar();
+  await expect(page.getByRole("status").getByText(/Ana Torres/)).toBeVisible();
 });

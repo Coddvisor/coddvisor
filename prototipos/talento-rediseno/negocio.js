@@ -293,7 +293,7 @@
       banda: C.portada(`<h1>Postulantes</h1><p class="bajada">${esc(a.puesto)}</p>`, { volver: [`aviso-${a.id}`, 'Volver al aviso'] }),
       html: `<div class="pagina">
         ${misAvisos().length > 1 ? `<div class="campo campo-aviso"><label for="aviso-q">Aviso</label><select class="entrada" id="aviso-q" data-cambio="aviso-q">${[...misAvisos()].sort((x, y) => (y === a) - (x === a) || x.hace - y.hace).map((x) => `<option value="${x.id}"${x.id === a.id ? ' selected' : ''}>${esc(x.puesto)}${porResponder(x) ? `: ${porResponder(x)} sin responder` : ''}</option>`).join('')}</select></div>` : ''}
-        ${qs.length ? `<p class="nota-ico postulan-nota">${ic('info')}<span>Abra una postulación para conocer a la persona. Desde entonces su tarjeta dice su nombre. Abrir una postulación cuenta para el tope de hoy de su plan.</span></p>` : ''}
+        ${qs.length ? `<p class="nota-ico postulan-nota">${ic('info')}<span>Abra una postulación para conocer a la persona. Después verá aquí cómo se llama. Abrir una postulación cuenta para el tope de hoy de su plan.</span></p>` : ''}
         <div class="enc">
           <div><p class="enc__bajada">${esc(a.turno)}.${qs.length ? ` ${total} ${total === 1 ? 'postulante' : 'postulantes'}, ${cuenta('nuevo')} ${cuenta('nuevo') === 1 ? 'nuevo' : 'nuevos'}.` : ''}</p></div>
           <div class="enc__acciones postulan-acciones">${qs.length ? `<div class="seg seg-grande modo-q" role="group" aria-label="Cómo ver"><button type="button" data-accion="modo-bandeja" data-v="lista" aria-pressed="${modo === 'lista'}">${ic('lista', 'ic-16')}Lista</button><button type="button" data-accion="modo-bandeja" data-v="columnas" aria-pressed="${modo === 'columnas'}">${ic('columnas', 'ic-16')}Columnas</button></div>` : ''}</div></div>

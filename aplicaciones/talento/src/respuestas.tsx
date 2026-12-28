@@ -57,6 +57,8 @@ export interface PropsDeLasRespuestas {
   readonly cambioLaCuenta: () => boolean;
   /** Ya respondió: se lee lo nuevo. */
   readonly alResponder: () => Promise<unknown>;
+  /** La persona retiró su postulación o bloqueó al negocio: ya no se ve, tampoco en la lista (RF-TAL-10). */
+  readonly alNoEstar: () => void;
   /** Alguien respondió antes: se lee lo último. */
   readonly releer: () => Promise<unknown>;
 }
@@ -134,6 +136,7 @@ export function useRespuestas(de: PropsDeLasRespuestas) {
           return void (await router.navigate({ to: "/entrar" }));
         if (de.siSeCerro("talento.postulante.no_se_envio", texto(r.clave))) return;
         setError(r.clave === CAMBIO ? de.siCambio : texto(r.clave));
+        if (r.estado === 404) de.alNoEstar();
         // Ya la respondió alguien más: se lee lo último, y nada sale otra vez con la versión de antes.
         if (r.estado === 409) {
           setConfirmando(null);
@@ -256,5 +259,15 @@ export function useRespuestas(de: PropsDeLasRespuestas) {
     </Confirmacion>
   );
 
-  return { pasos, respuestas, confirmacion, error, respondida, ocupado: ocupado !== null };
+  return {
+    pasos,
+    respuestas,
+    confirmacion,
+    error,
+    limpiarError: () => setError(null),
+    /** Salió una respuesta y no se supo si llegó. */
+    sinSaberse: () => sinSaberse.current !== null,
+    respondida,
+    ocupado: ocupado !== null,
+  };
 }

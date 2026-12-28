@@ -1150,7 +1150,6 @@ export const barraDeAvance = tv({
   },
 });
 
-/** Lo que se hace por pasos (R12, T88): un tramo por paso, los hechos en tinta, y en cuál va, en texto. */
 /**
  * Las pestañas de una lista partida en grupos (R41): el nombre de cada uno y cuántos tiene. Si no caben, se
  * desliza su fila y no la página. La elegida lleva además su línea, no solo otro color (EX-18).
@@ -1191,6 +1190,7 @@ export const tablero = tv({
   },
 });
 
+/** Lo que se hace por pasos (R12, T88): un tramo por paso, los hechos en tinta, y en cuál va, en texto. */
 export const barraDePasos = tv({
   slots: {
     raiz: "flex flex-col gap-2",

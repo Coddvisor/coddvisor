@@ -607,7 +607,7 @@
   "talento.situacion_negocio.aviso_vencido": "El aviso venció sin respuesta",
   "talento.postulantes.ver": "Ver a quienes postulan",
   "talento.postulantes.titulo": "Postulantes",
-  "talento.postulantes.texto": "Abra una postulación para conocer a la persona. Desde entonces su tarjeta dice su nombre.",
+  "talento.postulantes.texto": "Abra una postulación para conocer a la persona. Después verá aquí cómo se llama.",
   "talento.postulantes.aviso": "Aviso",
   "talento.postulantes.aviso_del": "{puesto}, publicado el {fecha}",
   "talento.postulantes.aviso_esperan": "{aviso}: {n} sin responder",
