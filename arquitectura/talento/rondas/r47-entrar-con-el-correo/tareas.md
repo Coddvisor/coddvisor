@@ -130,8 +130,8 @@ Empieza con R25 en `main`.
 - [x] T30 `CampoDeCodigo`, con su historia. Cumple: EX-18, RF-TAL-55.
   Hecho cuando: se pega entero, un lector encuentra un solo campo, axe no da faltas a 320 y el
   largo llega como dato. (hecha por FA, 2026-12-28)
-- [ ] T31 `Separador` y la espera del `Boton`, con sus historias. Cumple: EX-10, EX-18.
-  Hecho cuando: la espera se lee y no se anuncia cada segundo.
+- [x] T31 `Separador` y la espera del `Boton`, con sus historias. Cumple: EX-10, EX-18.
+  Hecho cuando: la espera se lee y no se anuncia cada segundo. (hecha por FA, 2026-12-28)
 - [ ] T32 Los textos de las pantallas y de los errores, y los de hoy que dicen «con su cuenta
   de Google», con la skill `textos`. Cumple: RNF-USA-01, EX-02, EX-04.
   Hecho cuando: la revisión del catálogo pasa y cada error dice qué hacer.
