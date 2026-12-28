@@ -1,0 +1,174 @@
+// R41, Postulantes por etapa (RF-TAL-49, RF-TAL-10, RF-TAL-12, EX-08, EX-18, EX-22): la lista con sus pestañas en el
+// celular, las columnas en la computadora, «Responder» desde la tarjeta, el menú y el cambio de aviso. Con el servidor
+// simulado (postulantes-simulados.ts) lo que cuesta armar; al final, el recorrido con el de verdad.
+import AxeBuilder from "@axe-core/playwright";
+import { texto as t } from "@coddvisor/textos";
+import { expect, type Page, test } from "@playwright/test";
+import {
+  haceDias,
+  type Postulante,
+  postulante,
+  type Servidor,
+  servirPostulantes,
+} from "./postulantes-simulados.ts";
+
+const etapa = (clave: string) => t(`talento.postulantes.etapa.${clave}`);
+const pestana = (page: Page, clave: string) =>
+  page.getByRole("tab", { name: new RegExp(`^${etapa(clave)} `) });
+const tabla = (page: Page) =>
+  page.getByRole("table", { name: t("talento.postulantes.titulo"), exact: true });
+const filas = (page: Page) => tabla(page).getByRole("rowheader");
+const cerrarLaFicha = (page: Page) =>
+  page.getByRole("button", { name: t("talento.postulantes.cerrar_ficha"), exact: true }).click();
+const abrir = async (page: Page, s: Servidor) => {
+  await page.goto(`/avisos/${s.aviso}/postulaciones`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("talento.postulantes.titulo"));
+};
+const sinFaltasDeAxe = async (page: Page, donde: string) => {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(
+    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+    donde,
+  ).toEqual([]);
+};
+
+/** Las de la panadería de Rosa: cuatro nuevas, una de ellas suya de antes, y una en cada etapa de después. */
+const deRosa = (): Postulante[] => [
+  postulante("Carlos Mendoza", "nuevos", { enviadaEn: haceDias(0) }),
+  postulante("Ana Torres", "nuevos", { enviadaEn: haceDias(1) }),
+  postulante("Jorge Rojas", "nuevos", { enviadaEn: haceDias(3) }),
+  postulante("Rosa Quispe", "nuevos", { enviadaEn: haceDias(4), esSuya: true }),
+  postulante("Lucía Paredes", "me_interesan", { enviadaEn: haceDias(5) }),
+  postulante("Marco Huamán", "entrevista", { enviadaEn: haceDias(6) }),
+  postulante("Sara Quispe", "para_la_proxima", { enviadaEn: haceDias(7) }),
+];
+
+test("RF-TAL-49, RF-TAL-10, EX-18: en el celular, cada pestaña dice cuántas tiene y ninguna sin abrir dice quién es", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa());
+  await abrir(page, s);
+  for (const [clave, n] of [
+    ["todas", 7],
+    ["nuevos", 4],
+    ["me_interesan", 1],
+    ["entrevista", 1],
+    ["para_la_proxima", 1],
+    ["esta_vez_no", 0],
+  ] as const)
+    await expect(pestana(page, clave), clave).toHaveText(`${etapa(clave)}${n}`);
+  // Cerradas solo aparece si hay alguien.
+  await expect(page.getByRole("tab")).toHaveCount(6);
+  await pestana(page, "nuevos").click();
+  await expect(filas(page)).toHaveCount(4);
+  for (const p of s.personas.filter((x) => !x.abierta))
+    await expect(page.getByRole("main")).not.toContainText(p.nombre);
+  // Cuándo postuló, hace cuánto espera y a qué opción; de la más reciente a la más antigua.
+  await expect(filas(page).nth(0)).toContainText(t("talento.postulantes.tarjeta_hoy"));
+  await expect(filas(page).nth(0)).toContainText(t("talento.postulantes.espera_hoy"));
+  await expect(filas(page).nth(1)).toContainText(t("talento.postulantes.espera_ayer"));
+  await expect(filas(page).nth(2)).toContainText(t("talento.postulantes.espera", { n: "3" }));
+  await expect(filas(page).nth(2)).toContainText("1,250.00");
+  // La suya, de antes de sumarse al equipo: se ve, y no se abre.
+  await expect(filas(page).nth(3).getByRole("link")).toHaveCount(0);
+  await expect(tabla(page)).toContainText(t("talento.postulantes.es_suya_texto"));
+  // Una etapa sin nadie lo dice.
+  await pestana(page, "esta_vez_no").click();
+  await expect(page.getByRole("tabpanel")).toContainText(
+    t("talento.postulantes.nadie_en_la_etapa"),
+  );
+  await sinFaltasDeAxe(page, "la lista en el celular");
+  expect(
+    s.personas.reduce((n, p) => n + p.lecturas, 0),
+    "mirar no gasta lecturas",
+  ).toBe(0);
+});
+
+test("RF-TAL-10, RF-TAL-49: abierta, su tarjeta dice su nombre, sigue en su etapa y verla ahí no gasta otra lectura", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa());
+  await abrir(page, s);
+  await pestana(page, "nuevos").click();
+  await filas(page).nth(1).getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 2, name: "Ana Torres" })).toBeVisible();
+  await cerrarLaFicha(page);
+  await expect(filas(page).nth(1)).toContainText("Ana Torres");
+  await expect(pestana(page, "nuevos")).toHaveText(`${etapa("nuevos")}4`);
+  // Al volver a entrar, otro día o en otro equipo, su nombre viene con la lista.
+  await page.reload();
+  await pestana(page, "nuevos").click();
+  await expect(filas(page).nth(1)).toContainText("Ana Torres");
+  await expect(page.getByRole("main")).not.toContainText("Carlos Mendoza");
+  expect(s.personas.map((p) => p.lecturas)).toEqual([0, 1, 0, 0, 0, 0, 0]);
+});
+
+test("RF-TAL-49, RF-TAL-21: cada etapa sigue por páginas, y su cantidad las cuenta todas desde el principio", async ({
+  page,
+}) => {
+  const nuevas = Array.from({ length: 5 }, (_, i) =>
+    postulante(`Persona ${i}`, "nuevos", { enviadaEn: haceDias(i) }),
+  );
+  const s = await servirPostulantes(page, [...nuevas, postulante("Otra", "me_interesan")], {
+    porPagina: 2,
+  });
+  await abrir(page, s);
+  await pestana(page, "nuevos").click();
+  await expect(pestana(page, "nuevos")).toHaveText(`${etapa("nuevos")}5`);
+  const mas = page.getByRole("button", { name: t("talento.postulantes.mas") });
+  for (const n of [2, 4]) {
+    await expect(filas(page)).toHaveCount(n);
+    await mas.click();
+  }
+  await expect(filas(page)).toHaveCount(5);
+  await expect(mas).toHaveCount(0);
+  const adonde = await filas(page)
+    .getByRole("link")
+    .evaluateAll((ls) => ls.map((l) => l.getAttribute("href")?.split("/").at(-1)));
+  expect(adonde).toEqual(nuevas.map((p) => p.id));
+});
+
+test("RF-TAL-49: con un servidor de antes, que no sabe las etapas, se ve la lista de siempre", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa(), { deAntes: true });
+  await abrir(page, s);
+  await expect(filas(page)).toHaveCount(7);
+  await expect(page.getByRole("tab")).toHaveCount(0);
+});
+
+test("RF-TAL-49, RF-TAL-10: si nadie postuló se ve lo de siempre, y sin permiso de revisar se dice", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, []);
+  await abrir(page, s);
+  await expect(page.getByRole("main")).toContainText(t("talento.postulantes.vacio"));
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  s.revisa = false;
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText(t("talento.errores.sin_permiso_revisar"));
+});
+
+test("EX-04, RF-TAL-49: sin internet, la pantalla dice que no pudo leer y ofrece reintentar", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa());
+  await abrir(page, s);
+  // La ficha abierta avisa que cambió algo, y al leer otra vez se cortó la conexión.
+  await page.route("**/postulaciones?por=etapa", (r) => r.abort());
+  const lucia = s.personas[4] as Postulante;
+  await pestana(page, "me_interesan").click();
+  lucia.situacion = "para_la_proxima";
+  lucia.etapa = "para_la_proxima";
+  await filas(page).first().getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 2, name: lucia.nombre })).toBeVisible();
+  await cerrarLaFicha(page);
+  const otraVez = page.getByRole("button", { name: t("talento.error.reintentar") });
+  await expect(otraVez).toBeVisible();
+  await page.unroute("**/postulaciones?por=etapa");
+  await otraVez.click();
+  await expect(pestana(page, "para_la_proxima")).toHaveText(`${etapa("para_la_proxima")}2`);
+  await expect(otraVez).toHaveCount(0);
+});

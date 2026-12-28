@@ -12,14 +12,7 @@
 //
 // Aquí van las rutas y lo que cargan. Lo que se ve está en postulantes.tsx, que baja aparte: lo pide solo un negocio, y
 // así quien busca trabajo no lo descarga (RF-TAL-27).
-import type {
-  Aviso,
-  Catalogos,
-  FichaPublica,
-  PostulacionesDelAviso,
-  PostulacionLeida,
-  Seguimiento,
-} from "@coddvisor/empleo/contratos";
+import type { Aviso, Catalogos, PostulacionLeida, Seguimiento } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { AvisoDeError, Encabezado, hayLadoALado, Titulo } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
@@ -32,9 +25,10 @@ import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { misPermisos } from "../negocio.ts";
 import {
   type DeLaPortada,
+  type LoLeido,
+  leerLista,
   leerSeguimiento,
   opcionesPublicadas,
-  rutaDeLaLista,
   rutaDeMensajes,
 } from "../postulantes-del-aviso.ts";
 import { raiz } from "./raiz.tsx";
@@ -73,22 +67,20 @@ export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
   staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "comun", portada: true },
+  // Al salir no queda en la memoria: trae los nombres de quienes el negocio ya abrió (RF-TAL-10).
+  gcTime: 0,
   loader: async ({
     params,
     location,
   }): Promise<{
     aviso: Aviso;
-    pagina: PostulacionesDelAviso | null;
-    fallo: Fallo | null;
-    /** Si la lista se pidió: con una ficha abierta en el teléfono no se ve, y no se pide. */
-    pedida: boolean;
-    /** Las opciones con su identificador, para decir a cuál postuló cada quien. */
-    publicadas: FichaPublica["opciones"];
+    /** La lista, o null si no se pidió: con una ficha abierta en el teléfono no se ve. */
+    leido: LoLeido | null;
   }> => {
     const conLista = hayLadoALado() || /\/postulaciones\/?$/u.test(location.pathname);
-    const [aviso, pagina] = await Promise.all([
+    const [aviso, lista] = await Promise.all([
       pedir<Aviso>(`/api/talento/avisos/${params.id}`),
-      conLista ? pedir<PostulacionesDelAviso>(rutaDeLaLista(params.id)) : null,
+      conLista ? leerLista(params.id) : null,
       Postulantes.preload?.(),
     ]);
     if (!aviso.ok) {
@@ -96,20 +88,16 @@ export const postulacionesDelAviso = createRoute({
       if (aviso.estado === 403) throw redirect({ to: "/entrar" });
       throw new Error(aviso.clave);
     }
-    const base = { aviso: aviso.datos, publicadas: [] };
-    if (!pagina) return { ...base, pagina: null, fallo: null, pedida: false };
-    if (pagina.ok)
-      return {
-        ...base,
-        publicadas: await opcionesPublicadas(aviso.datos),
-        pagina: pagina.datos,
-        fallo: null,
-        pedida: true,
-      };
-    await aOtraPagina(pagina);
+    const conLeido = (leido: LoLeido | null) => ({ aviso: aviso.datos, leido });
+    if (!lista) return conLeido(null);
+    if (lista.ok) {
+      const publicadas = await opcionesPublicadas(aviso.datos);
+      return conLeido({ lista: lista.datos, fallo: null, publicadas });
+    }
+    await aOtraPagina(lista);
     // Sin permiso de revisar en ese local: se dice en la página, no es un error de ella.
-    if (pagina.estado === 403) return { ...base, pagina: null, fallo: pagina, pedida: true };
-    throw new Error(pagina.clave);
+    if (lista.estado === 403) return conLeido({ lista: null, fallo: lista, publicadas: [] });
+    throw new Error(lista.clave);
   },
   // Elegir una ficha no pide la lista otra vez ni pierde lo cargado con «Ver más».
   shouldReload: ({ cause }) => cause === "enter",

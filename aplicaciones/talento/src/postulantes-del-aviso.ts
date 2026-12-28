@@ -1,7 +1,44 @@
 // Lo que piden a la vez la ruta de Postulantes y su pantalla (RF-TAL-10): la lista de un aviso, sus opciones
 // publicadas y en qué va una postulación. La ruta va con el programa y la pantalla baja aparte (RF-TAL-27).
-import type { Aviso, FichaPublica, Seguimiento } from "@coddvisor/empleo/contratos";
+import type {
+  Aviso,
+  EtapaDePostulacion,
+  FichaPublica,
+  PostulacionEnLista,
+  PostulacionesDelAviso,
+  PostulacionesPorEtapa,
+  Seguimiento,
+} from "@coddvisor/empleo/contratos";
 import { olvidarOperacion, pedir, type Respuesta } from "./cliente.ts";
+import type { Fallo } from "./fallo.ts";
+
+/** La pestaña con las de todas las etapas, que se pide aparte. */
+export const TODAS = "todas";
+export type Pestana = EtapaDePostulacion | typeof TODAS;
+
+/** Una página de la lista, con el cursor de la que sigue. */
+export interface PaginaDeFilas<F> {
+  readonly filas: readonly F[];
+  readonly siguiente: string | null;
+}
+
+type Pagina = PaginaDeFilas<PostulacionEnLista>;
+export interface GrupoDeLaLista extends Pagina {
+  readonly etapa: EtapaDePostulacion;
+  /** Cuántas tiene en total, no solo las cargadas. */
+  readonly cuantas: number;
+}
+
+export interface ListaPorEtapa {
+  /** Las etapas, en el orden del servidor; null si es uno de antes de R41, que no las sabe. */
+  readonly etapas: readonly GrupoDeLaLista[] | null;
+  /** Las de todas las etapas, juntas; null si no se pidieron: en las columnas no se ven. */
+  readonly todas: Pagina | null;
+}
+
+/** Lo que mandó el servidor por etapa, como lo guarda la pantalla. */
+export const gruposDe = (r: PostulacionesPorEtapa): readonly GrupoDeLaLista[] =>
+  r.etapas.map(({ postulaciones, ...e }) => ({ ...e, filas: postulaciones }));
 
 /** Lo que la pantalla le dice a su portada, que va con la ruta. */
 export interface DeLaPortada {
@@ -9,10 +46,50 @@ export interface DeLaPortada {
   readonly volver: { readonly texto: string; readonly href: string };
 }
 
-export const rutaDeLaLista = (aviso: string, cursor?: string) =>
-  `/api/talento/negocio/avisos/${aviso}/postulaciones${
-    cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""
-  }`;
+/** Lo que la pantalla muestra de la lista, o por qué no se puede ver. */
+export interface LoLeido {
+  readonly lista: ListaPorEtapa | null;
+  readonly fallo: Fallo | null;
+  /** Las opciones con su identificador, para decir a cuál postuló cada quien. */
+  readonly publicadas: FichaPublica["opciones"];
+}
+
+type DeLaLista = { por: "etapa" } | { etapa?: EtapaDePostulacion; cursor?: string };
+const rutaDeLaLista = (aviso: string, de: DeLaLista) => {
+  const q = new URLSearchParams(de).toString();
+  return `/api/talento/negocio/avisos/${aviso}/postulaciones${q ? `?${q}` : ""}`;
+};
+
+const comoPagina = (r: PostulacionesDelAviso): Pagina => ({
+  filas: r.postulaciones,
+  siguiente: r.siguiente,
+});
+
+/**
+ * Las primeras de cada etapa con cuántas tiene, y las primeras de todas (RF-TAL-49). No gasta lecturas. Un servidor
+ * de antes de R41 responde a las dos con la lista de siempre: vale esa, sin etapas.
+ */
+export async function leerLista(aviso: string): Promise<Respuesta<ListaPorEtapa>> {
+  const [porEtapa, todas] = await Promise.all([
+    pedir<PostulacionesPorEtapa | PostulacionesDelAviso>(rutaDeLaLista(aviso, { por: "etapa" })),
+    pedir<PostulacionesDelAviso>(rutaDeLaLista(aviso, {})),
+  ]);
+  if (!porEtapa.ok) return porEtapa;
+  if (!todas.ok) return todas;
+  const etapas = "etapas" in porEtapa.datos ? gruposDe(porEtapa.datos) : null;
+  return { ...todas, datos: { etapas, todas: comoPagina(todas.datos) } };
+}
+
+/** La página que sigue de una pestaña. */
+export async function pedirPagina(
+  aviso: string,
+  pestana: Pestana,
+  cursor: string,
+): Promise<Respuesta<Pagina>> {
+  const de = pestana === TODAS ? { cursor } : { etapa: pestana, cursor };
+  const r = await pedir<PostulacionesDelAviso>(rutaDeLaLista(aviso, de));
+  return r.ok ? { ...r, datos: comoPagina(r.datos) } : r;
+}
 
 /**
  * Las opciones con su identificador: el aviso del negocio no lo trae, y su ficha pública sí. Solo existe con

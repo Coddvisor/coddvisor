@@ -1,7 +1,7 @@
 // La lista de quienes postulan, leída otra vez (RF-TAL-21), y su fila con lo que dice la ficha (RF-TAL-14).
 import type { PostulacionEnLista } from "@coddvisor/empleo/contratos";
 import { describe, expect, it } from "vitest";
-import { filaAnotada, leerHasta } from "./postulaciones.ts";
+import { filaAnotada, leerHasta } from "./etapas.ts";
 
 /** Un servidor con estas filas, de a dos por página; el cursor es la última que se vio. */
 function servidor(filas: readonly string[], falla = false) {
