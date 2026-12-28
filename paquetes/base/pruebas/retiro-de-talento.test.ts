@@ -131,11 +131,12 @@ const deLaListaCerrada = (nombre: string) => nombre.replace(/[(:].*$/, "") in DE
 /**
  * Las filas de fábrica que una migración de Talento suma a una tabla de las
  * cuentas (regla 6 de 02): el tope de negocios por cuenta (R29), los días de la
- * sesión de la app (R16, RF-TAL-28), los diez números del código al correo (R47)
- * y los siete plazos de la app de códigos (RF-NEG-15).
+ * sesión de la app (R16, RF-TAL-28), los diez números del código al correo (R47),
+ * los siete plazos de la app de códigos (RF-NEG-15) y los cuatro valores de la
+ * lista del equipo (R44, RF-TAL-52).
  */
 const FILAS_SOLO_EN_LA_PUBLICA: Readonly<Record<string, number>> = {
-  "identidad.regla": 19,
+  "identidad.regla": 23,
   // «mensajes», de quien revisa y de quien administra en Talento (R50, RF-TAL-47).
   "control.parte_del_rol_del_equipo": 2,
 };
@@ -338,6 +339,9 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
         // Lo que se abre sin el código de la app es solo de Talento (R50, RF-TAL-06).
         "identidad.partes_de_la_entrada(p_cuenta uuid, p_sesion uuid, p_sistema text)",
         "identidad.mis_partes_sin_codigo()",
+        // El nombre con que se muestra a alguien del equipo es solo de la pública (R44, RF-TAL-52).
+        "identidad.vigentes_del_equipo()",
+        "identidad.nombres_del_equipo(p_cuentas uuid[])",
       ],
       "una función dice algo distinto en cada base. Si un plan pide que el ERP tenga su versión, súmela a esta lista en la misma solicitud; si no, el cambio va en una migración común",
     );

@@ -1871,8 +1871,8 @@ identificadores) y `control.envio_de_correo` (la bandeja de los correos por
 mandar, sin el correo ni el enlace). Son del plano de control porque no son de
 ningún negocio. La aplicación no lee nada de ellas: solo las puertas de
 `identidad` (28-dic-2026; `../modulos/identidad.md`, «El equipo de Coddvisor se invita
-desde el panel»). Excepción a BD-09: sus sellos, y los que suma
-`control.equipo_coddvisor`, no dicen quién. El quién vive solo en el historial,
+desde el panel»). Excepción a BD-09: sus sellos, y los que suman
+`control.equipo_coddvisor` y `control.operacion_del_equipo`, no dicen quién. El quién vive solo en el historial,
 donde se vacía pasados los años de `identidad.anos_de_retencion_del_equipo`; en
 los sellos quedaría para siempre. Los pone `control.sellar_sin_quien`. Su porqué
 está en `../talento/rondas/r44-el-equipo-se-invita/plan.md`, decisiones 1, 2 y 6.
