@@ -31,12 +31,12 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   Cumple: RF-TAL-54.
   Hecho cuando: pasan las pruebas de base «solo una puerta escribe el nombre» y
   «el servidor no la puede llamar directo», y las dos fotos cuadran. (hecha por FA, 2026-12-28)
-- [ ] T5 Las columnas públicas de `empleo.aviso_publicado`, su disparador al
+- [x] T5 Las columnas públicas de `empleo.aviso_publicado`, su disparador al
   publicar y al volver de la pausa, y `empleo.poner_ficha_en_avisos`.
   Necesita: T3. Cumple: RF-TAL-54, RF-TAL-04, RF-TAL-07.
   Hecho cuando: pasan las pruebas de base «llega a lo visible y a lo pausado, no
   a lo cerrado», «no gasta publicación ni cambia vencimiento ni versión», «con
-  RUC de persona no hay frase» y `aviso-publicado-personal.test.ts`.
+  RUC de persona no hay frase» y `aviso-publicado-personal.test.ts`. (hecha por FA, 2026-12-28)
 - [ ] T6 «El equipo ya aprobó su primer aviso» en una sola función, y
   `publicar_aviso` la usa. Un commit que ordena, sin cambiar lo que hace.
   Cumple: RF-TAL-06.
