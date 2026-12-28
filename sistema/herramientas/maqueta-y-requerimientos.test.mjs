@@ -2159,7 +2159,7 @@ function mismosBordes(donde, ancho) {
   const faltas = Object.entries(cajas).filter(([, c]) => !c || c[0] !== cajas['la portada']?.[0] || c[1] !== cajas['la portada']?.[1]).map(([que, c]) => `${donde}: ${que} va de ${c?.join(' a ')} y no comparte el borde`);
   const firma = Math.round(document.querySelector('.cab-v__marca').getBoundingClientRect().left - document.getElementById('app').getBoundingClientRect().left);
   if (firma !== cajas['la portada']?.[0]) faltas.push(`${donde}: la firma empieza en ${firma} y no comparte el borde`);
-  if (ancho >= 1024 && cajas['el contenido'] && cajas['el contenido'][1] - cajas['el contenido'][0] !== 960) faltas.push(`${donde}: el contenido mide ${cajas['el contenido'][1] - cajas['el contenido'][0]} px y no 960`);
+  if (ancho >= 1240 && cajas['el contenido'] && cajas['el contenido'][1] - cajas['el contenido'][0] !== 1176) faltas.push(`${donde}: el contenido mide ${cajas['el contenido'][1] - cajas['el contenido'][0]} px y no 1176, como en las demás pantallas (EX-33)`);
   return faltas;
 }
 
@@ -2310,6 +2310,24 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
   caso('R36: la firma, la portada, el contenido y el pie comparten el borde', {}, async () => {
     const faltas = [];
     for (const ancho of [COMPU, 768, TELEFONO]) faltas.push(...(await enLasCuatro({ ancho }, (donde) => nav.evaluar(mismosBordes, donde, ancho))));
+    return faltas;
+  });
+
+  caso('EX-33: la firma, el menú y los botones de la cabecera no se mueven al ir de una pantalla a otra', {}, async () => {
+    const faltas = [];
+    const LADOS = [['visita', ['avisos', 'entrar-negocio', 'entrar', 'aviso-a1']], ['negocio', ['mis-avisos', 'postulantes-a1', 'panel', 'abrir-negocio']]];
+    for (const ancho of [COMPU, 1200, 1024, 768, TELEFONO]) for (const [rol, rutas] of LADOS) {
+      let primera;
+      for (const ruta of rutas) {
+        await abrir(rol, ruta, { ancho });
+        const cab = await nav.evaluar(() => {
+          const { visible } = globalThis.__ver;
+          return JSON.stringify([...document.querySelectorAll('.cab-v :is(a, button)')].filter(visible).map((x) => Math.round(x.getBoundingClientRect().left)));
+        });
+        primera ??= { ruta, cab };
+        if (cab !== primera.cab) faltas.push(`a ${ancho} px, ${rol}: en ${ruta} la cabecera va en ${cab} y en ${primera.ruta} en ${primera.cab}`);
+      }
+    }
     return faltas;
   });
 
