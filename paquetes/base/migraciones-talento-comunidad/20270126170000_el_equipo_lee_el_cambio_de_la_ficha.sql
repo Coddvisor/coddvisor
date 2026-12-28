@@ -212,14 +212,17 @@ begin
   -- decidió queda solo en lo anotado (R13, RF-TAL-25).
   perform nucleo.firmar_contexto(v_negocio, null);
   update control.cambio_de_ficha
-     set situacion = v_decision, motivo_codigo = case when p_aprobar then null else p_motivo end, resuelto_en = pg_catalog.now()
+     set situacion = v_decision, motivo_codigo = case when p_aprobar then null else p_motivo end,
+         -- La hora de ahora, no la de cuando empezó: pudo esperar a un guardado.
+         resuelto_en = pg_catalog.clock_timestamp()
    where id = p_cambio;
   if p_aprobar and v_cambio.nombre is not null then
     perform identidad.cambiar_nombre_del_negocio(v_cambio.nombre);
   end if;
   -- También sin aprobar: la versión es una para toda la ficha.
   update empleo.ficha_del_negocio f
-     set frase = case when p_aprobar then coalesce(v_cambio.frase, f.frase) else f.frase end
+     set frase = case when empleo.es_negocio_de_persona(v_negocio) then null
+                      when p_aprobar then coalesce(v_cambio.frase, f.frase) else f.frase end
    where f.tenant_id = v_negocio;
   if p_aprobar then
     perform empleo.poner_ficha_en_avisos();

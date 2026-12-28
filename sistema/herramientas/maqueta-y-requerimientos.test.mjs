@@ -971,6 +971,15 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     }
   });
 
+  test('RF-TAL-54, RF-TAL-04: Mi negocio dice cuando su RUC ya no figura activo y habido, y qué hacer', async () => {
+    for (const nav of cadaUna()) {
+      await abrirMaqueta(nav, servidor.origen, 'negocio', 'mi-negocio');
+      await nav.evaluar(async () => { window.C.A['ver-pausado'](); window.C.ir('mi-negocio'); await globalThis.__ver.quieta(); });
+      const pantalla = await texto(nav, '#principal');
+      assert.ok(pantalla.includes('No figura activo y habido') && pantalla.includes('Regularícelo en la SUNAT'), pantalla);
+    }
+  });
+
   test('RF-TAL-54: un nombre nuevo espera, se cancela, y el equipo lo aprueba o dice por qué no', async () => {
     for (const nav of cadaUna()) {
       await abrirMaqueta(nav, servidor.origen, 'negocio', 'mi-negocio');

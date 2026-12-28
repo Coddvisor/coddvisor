@@ -1069,6 +1069,15 @@ solicitud 1 trae la base y las rutas; las pantallas llegan en la 2.)
   catálogo, no el código.
 - **Los errores de un campo** salen con `CV400` y dicen qué campo, por qué y, si
   es por largo, el tope que rige.
+- **Cancelar pide la versión que se vio.** Si otra persona escribió otro nombre en
+  el mismo cambio, no se le borra: responde 409.
+- **De quién es el RUC lo dice su última consulta.** Si resulta ser de una persona,
+  ese día se van la frase y lo que esperaba, y sus avisos dejan de decir el nombre
+  al guardar. Lo que no se resolvió: un nombre cambiado como persona, si después su
+  RUC contara como de empresa. Hoy no puede pasar (el RUC no se corrige después de
+  enviar un aviso); lo revisa quien cambie los inicios de RUC del país.
+- **Sin ningún local, no hay ficha que guardar** (RF-TAL-16): quien borró su
+  dirección pidió que se olvide lo suyo, y nada vaciaría lo escrito después.
 - **Lo que se guarda y por cuánto.** Los cambios resueltos se vacían a los días
   de `talento.dias_de_cambios_de_la_ficha` (180 de fábrica), en el trabajo que
   anonimiza lo vencido. Al olvidar a la única persona de un negocio se vacía

@@ -101,14 +101,16 @@ begin
       join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
       where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
   end if;
+  -- El primer aviso se aprueba con el nombre y la frase que se leyeron. La huella va antes de leerlos: si el
+  -- negocio guarda en medio, no calza y se vuelve a leer. Al revés, se aprobaría lo que
+  -- nadie leyó.
+  if v_caso.motivo_de_entrada = 'primer_aviso' then
+    v_huella_de_la_ficha := empleo.huella_de_la_ficha(v_caso.negocio_id);
+  end if;
   -- El primer aviso y el que vuelve, y uno reportado: la frase que se ve, o que se
   -- va a ver, en el aviso (RF-TAL-54). De una persona natural no hay.
   if v_caso.motivo_de_entrada <> 'cancelaciones' and not empleo.es_negocio_de_persona(v_caso.negocio_id) then
     select f.frase into v_frase from empleo.ficha_del_negocio f where f.tenant_id = v_caso.negocio_id;
-  end if;
-  -- El primer aviso se aprueba con el nombre y la frase que se leyeron.
-  if v_caso.motivo_de_entrada = 'primer_aviso' then
-    v_huella_de_la_ficha := empleo.huella_de_la_ficha(v_caso.negocio_id);
   end if;
   -- Lo que el equipo necesita para decidir: el aviso, sus opciones, el nombre
   -- del negocio y el distrito. Nunca postulaciones.

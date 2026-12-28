@@ -17,7 +17,7 @@ create table empleo.ficha_del_negocio (
   tenant_id uuid not null,
   id uuid not null,
   giro_codigo text,
-  desde_anio smallint constraint ficha_del_negocio_desde_anio_valido check (desde_anio between 1500 and 9999),
+  desde_anio smallint constraint ficha_del_negocio_desde_anio_valido check (desde_anio between 1000 and 9999),
   tamano_codigo text,
   frase text constraint ficha_del_negocio_frase_valida check (pg_catalog.btrim(frase) <> '' and pg_catalog.char_length(frase) <= 10000),
   creado_en timestamptz not null,

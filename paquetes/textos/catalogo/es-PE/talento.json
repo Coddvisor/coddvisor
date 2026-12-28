@@ -832,6 +832,7 @@
   "talento.errores.ficha.frase_larga": "La frase es muy larga. Caben {letras} letras.",
   "talento.errores.ficha.frase_con_contacto": "La frase no puede llevar un teléfono, un correo ni un enlace. Quien postula le escribe por Talento.",
   "talento.errores.ficha.frase_de_persona": "Su RUC es de una persona. Para cuidarla, su aviso no muestra una frase.",
+  "talento.errores.ficha.sin_local": "Su negocio ya no tiene un local. Sume uno en «Su equipo» y vuelva a guardar.",
   "talento.errores.ficha.cambio": "Los datos de su negocio cambiaron mientras usted escribía. Aún no guardamos lo suyo: revíselo con los datos de hoy y guárdelo otra vez.",
   "talento.errores.ficha.ya_resuelto": "El equipo de Coddvisor ya revisó este cambio. Mire arriba cómo quedó.",
   "talento.errores.ficha.no_disponible": "Por ahora no podemos guardar los datos de su negocio. Inténtelo de nuevo más tarde.",

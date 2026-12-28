@@ -399,8 +399,11 @@ describe("RF-TAL-54: lo que espera al equipo", () => {
     assert.isNull(await guardar(db, g, { nombre: "Otro nombre", frase: FRASE }));
     const antes = await miFicha(db, g);
     const op = crypto.randomUUID();
-    assert.isNull(await cancelar(db, g, antes.enEspera?.id as string, op));
-    assert.isNull(await cancelar(db, g, antes.enEspera?.id as string, op), "el mismo pedido");
+    assert.isNull(await cancelar(db, g, antes.enEspera?.id as string, op, antes.version));
+    assert.isNull(
+      await cancelar(db, g, antes.enEspera?.id as string, op, antes.version),
+      "el mismo pedido",
+    );
     assert.isNull(await cancelar(db, g, antes.enEspera?.id as string), "uno ya cancelado");
     const f = await miFicha(db, g);
     assert.isNull(f.enEspera);
@@ -464,9 +467,10 @@ describe("RF-TAL-54: quién guarda y sobre qué", () => {
         g,
         async () => {
           assert.strictEqual(
-            await codigoDeError(db, "select empleo.cancelar_cambio_de_ficha($1, $2)", [
+            await codigoDeError(db, "select empleo.cancelar_cambio_de_ficha($1, $2, $3)", [
               crypto.randomUUID(),
               cambio,
+              f.version,
             ]),
             "CV044",
           );

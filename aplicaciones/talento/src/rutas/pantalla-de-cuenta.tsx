@@ -147,10 +147,15 @@ export function Cuenta() {
           <ListaDeDatos
             datos={[
               { etiqueta: texto("talento.cuenta.razon_social"), valor: negocio.nombre },
-              {
-                etiqueta: texto("talento.cuenta.ruc"),
-                valor: negocio.empresa.identificadorTributario,
-              },
+              // Solo le llega a quien administra el negocio (RF-TAL-04): a los demás no se les pinta como un dato que falta.
+              ...(negocio.empresa.identificadorTributario
+                ? [
+                    {
+                      etiqueta: texto("talento.cuenta.ruc"),
+                      valor: negocio.empresa.identificadorTributario,
+                    },
+                  ]
+                : []),
               ...negocio.locales.flatMap((l) => [
                 {
                   etiqueta: texto("talento.cuenta.local"),

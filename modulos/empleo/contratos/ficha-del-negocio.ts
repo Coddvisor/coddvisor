@@ -4,8 +4,8 @@ import { z } from "@hono/zod-openapi";
 import { SITUACIONES_DEL_IDENTIFICADOR } from "./valores.ts";
 
 const Codigo = z.string().regex(/^[a-z][a-z_]*$/);
-/** Más largo que cualquier tope de la política: el que rige lo dice la base, con su campo. */
-const TextoEscrito = z.string().max(2000);
+/** El mayor tope que admite la política (politica_ficha_entre_uno_y_techo): el que rige lo dice la base, con su campo. */
+const TextoEscrito = z.string().max(10_000);
 
 /** Lo que el negocio cuenta de sí mismo en su aviso. Lo que no llenó va en null. */
 export const NegocioDelAviso = z.object({
@@ -81,12 +81,23 @@ export const GuardarFicha = z
     version: z.number().int().min(0),
     nombre: TextoEscrito,
     giro: Codigo.nullable(),
-    desdeAnio: z.number().int().min(0).max(9999).nullable(),
+    /** Cualquier entero que cabe en la base: ella dice si ese año no sirve, con su campo. */
+    desdeAnio: z.number().int().min(0).max(2_147_483_647).nullable(),
     tamano: Codigo.nullable(),
     frase: TextoEscrito.nullable(),
   })
   .openapi("GuardarFicha");
 export type GuardarFicha = z.infer<typeof GuardarFicha>;
+
+export const CancelarCambioDeFicha = z
+  .object({
+    /** El número de la operación: repetirla no cancela dos veces. */
+    opId: z.uuid(),
+    /** La de la ficha que se vio: si otra persona guardó después, no se le borra lo suyo. */
+    version: z.number().int().min(1),
+  })
+  .openapi("CancelarCambioDeFicha");
+export type CancelarCambioDeFicha = z.infer<typeof CancelarCambioDeFicha>;
 
 /** Un cambio en la cola del equipo: qué cambia, sin decir de quién ni qué escribió. */
 export const CambioDeFichaEnLaCola = z.object({

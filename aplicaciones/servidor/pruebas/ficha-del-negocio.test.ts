@@ -28,6 +28,7 @@ import {
   integrante,
   type Negocio,
   negocio,
+  olvidarLocales,
   type Persona,
   problema,
   reportado,
@@ -78,10 +79,13 @@ const guardar = async (p: Persona, cambios: Escrito) => {
   expect(r.status, await r.clone().text()).toBe(200);
   return (await r.json()) as FichaDelNegocio;
 };
-const cancelar = (p: Persona, id: string | undefined) =>
+const cancelar = async (p: Persona, id: string | undefined, version?: number) =>
   p.n.pedir(`${RUTA}/cambios/${id}/cancelar`, {
     method: "POST",
-    body: JSON.stringify({ opId: crypto.randomUUID() }),
+    body: JSON.stringify({
+      opId: crypto.randomUUID(),
+      version: version ?? Math.max((await leer(p)).version, 1),
+    }),
   });
 const publica = async (aviso: string) => {
   const r = await (await entrar(e)).n.pedir(`/api/talento/publico/avisos/${aviso}`);
@@ -454,5 +458,43 @@ describe("RF-TAL-54 y RF-TAL-06: lo público y el equipo", () => {
     expect(cat.giros?.filter((g) => !g.sePublica).map((g) => g.codigo)).toEqual(["otro"]);
     expect(cat.tamanos).toHaveLength(4);
     expect(cat.motivosDeLaFicha?.length).toBeGreaterThan(0);
+  });
+});
+
+describe("RF-TAL-54: lo que mande cualquiera a la ficha", () => {
+  it("RF-TAL-54: un año de cinco cifras dice su campo, como uno que no llega", async () => {
+    const g = await negocio(e);
+    expect(await problema(await mandar(g, { desdeAnio: 20145 }))).toMatchObject({
+      clave: "talento.errores.ficha.anio_no_llega",
+      detalle: ["desdeAnio"],
+    });
+  });
+
+  it("RF-TAL-54: lo que no tiene forma responde que no sirve, nunca un error nuestro", async () => {
+    const g = await negocio(e);
+    for (const cambios of [
+      { desdeAnio: -5 },
+      { desdeAnio: 2014.5 },
+      { desdeAnio: 0 },
+      { nombre: "Uno\u0000Dos" },
+      { frase: "Uno\u0000Dos" },
+      { nombre: "\n\t " },
+      { giro: "bodega\n" },
+      { version: 99 },
+      { version: 2_147_483_648 },
+    ]) {
+      const r = await mandar(g, cambios);
+      expect([400, 409, 422], `${JSON.stringify(cambios)}: ${await r.text()}`).toContain(r.status);
+    }
+  });
+
+  it("RF-TAL-16: quien borró la dirección de sus locales lee que sume uno antes de guardar", async () => {
+    const g = await negocio(e);
+    const olvidarse = { method: "POST", body: JSON.stringify({ opId: crypto.randomUUID() }) };
+    expect((await g.n.pedir("/api/talento/olvidarme", olvidarse)).status).toBe(200);
+    expect((await olvidarLocales(g)).status).toBe(200);
+    expect(await problema(await mandar(g, { giro: "taller" }))).toMatchObject({
+      clave: "talento.errores.ficha.sin_local",
+    });
   });
 });

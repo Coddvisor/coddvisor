@@ -7,7 +7,8 @@
 -- Un aviso cerrado no guarda la frase, y nadie lo toca: su última fecha de cambio
 -- dice cuándo se vacían sus postulaciones (RF-TAL-20).
 --
--- Las columnas nacen vacías y sin valor por defecto: no reescriben la tabla.
+-- Las columnas nacen vacías y sin valor por defecto: no reescriben la tabla. Sus reglas
+-- se comprueban en otra migración, 20270126200000, para no recorrerla trabada.
 -- Errores propios: ninguno.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
@@ -24,10 +25,10 @@ comment on column empleo.aviso_publicado.tamano_codigo is 'Cuántas personas tra
 comment on column empleo.aviso_publicado.frase is '[personal] La frase que cuenta cómo es el negocio, copia de la vigente en su ficha, solo para la página del aviso. Vacía si no la escribió, si el RUC es de una persona natural (RF-TAL-04) y en todo aviso cerrado. La que espera al equipo nunca llega aquí.';
 alter table empleo.aviso_publicado alter column frase set statistics 0;
 alter table empleo.aviso_publicado
-  add constraint aviso_publicado_giro_fkey foreign key (giro_codigo) references empleo.giro_del_negocio (codigo) on delete restrict,
-  add constraint aviso_publicado_tamano_fkey foreign key (tamano_codigo) references empleo.tamano_del_negocio (codigo) on delete restrict,
+  add constraint aviso_publicado_giro_fkey foreign key (giro_codigo) references empleo.giro_del_negocio (codigo) on delete restrict not valid,
+  add constraint aviso_publicado_tamano_fkey foreign key (tamano_codigo) references empleo.tamano_del_negocio (codigo) on delete restrict not valid,
   -- Quien no muestra su nombre tampoco muestra una frase, y un aviso cerrado no la guarda.
-  add constraint aviso_publicado_frase_con_su_nombre check (frase is null or (nombre_publico is not null and situacion <> 'cerrado'));
+  add constraint aviso_publicado_frase_con_su_nombre check (frase is null or (nombre_publico is not null and situacion <> 'cerrado')) not valid;
 
 create function empleo.ficha_al_publicar() returns trigger
   language plpgsql
@@ -78,6 +79,7 @@ declare
   v_frase text;
   v_ids uuid[];
   v_contexto record;
+  v_persona boolean;
 begin
   select t.nombre into strict v_nombre from nucleo.tenant t where t.id = v_tenant;
   select case when g.es_publico then f.giro_codigo end, f.desde_anio, f.tamano_codigo, f.frase
@@ -85,12 +87,18 @@ begin
     from empleo.ficha_del_negocio f
     left join empleo.giro_del_negocio g on g.codigo = f.giro_codigo
     where f.tenant_id = v_tenant and f.estado = 'activo';
+  -- De una persona natural el aviso no dice el nombre, ni aunque antes lo dijera: la
+  -- última consulta de su RUC manda (RF-TAL-04).
+  v_persona := empleo.es_negocio_de_persona(v_tenant);
   -- Solo lo que cambia, en orden de id, como la carga del padrón y la pausa por el
-  -- RUC: así no se traban. Nunca uno cerrado.
+  -- RUC: así no se traban. Nunca uno cerrado, ni uno vencido, que nadie ve: al
+  -- renovarlo copia la ficha de ese día. Quitar la frase sí llega a los vencidos.
   v_ids := array(select p.id from empleo.aviso_publicado p
                   where p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant)
                     and p.situacion in ('visible', 'pausado')
-                    and ((p.giro_codigo, p.desde_anio, p.tamano_codigo) is distinct from (v_giro, v_desde, v_tamano)
+                    and (p.vence_en > pg_catalog.now() or (p.frase is not null and v_frase is null))
+                    and ((v_persona and p.nombre_publico is not null)
+                         or (p.giro_codigo, p.desde_anio, p.tamano_codigo) is distinct from (v_giro, v_desde, v_tamano)
                          or (p.nombre_publico is not null and (p.nombre_publico, p.frase) is distinct from (v_nombre, v_frase)))
                   order by p.id for no key update);
   -- La cara pública la lee cualquiera, con sus sellos: esta copia sella como el
@@ -100,8 +108,9 @@ begin
   perform nucleo.firmar_contexto(v_contexto.tenant, null);
   update empleo.aviso_publicado p
      set giro_codigo = v_giro, desde_anio = v_desde, tamano_codigo = v_tamano,
-         nombre_publico = case when p.nombre_publico is null then null else v_nombre end,
-         frase = case when p.nombre_publico is null then null else v_frase end
+         nombre_publico = case when p.nombre_publico is null or v_persona then null else v_nombre end,
+         razon_social = case when v_persona then null else p.razon_social end,
+         frase = case when p.nombre_publico is null or v_persona then null else v_frase end
    where p.id = any (v_ids) and p.situacion in ('visible', 'pausado');
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return pg_catalog.cardinality(v_ids);

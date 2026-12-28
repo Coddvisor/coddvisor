@@ -2,10 +2,10 @@
 // que espera; el equipo de Coddvisor lee el nombre o la frase nuevos y decide. Quién
 // puede qué y qué espera lo decide la base; aquí se decide quién recibe el RUC.
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { Operacion } from "../contratos/aviso.ts";
 import {
   CambioDeFicha,
   CambioDeFichaResuelto,
+  CancelarCambioDeFicha,
   FichaDelNegocio,
   GuardarFicha,
   ResolverCambioDeFicha,
@@ -59,13 +59,13 @@ const rutaGuardar = createRoute({
 const rutaCancelar = createRoute({
   method: "post",
   path: "/api/talento/negocio/ficha/cambios/{id}/cancelar",
-  request: { params: ConId, ...cuerpo(Operacion) },
+  request: { params: ConId, ...cuerpo(CancelarCambioDeFicha) },
   responses: {
     200: json(FichaDelNegocio, "La ficha como quedó, sin nada en espera"),
     400: problema("Datos inválidos"),
     403: problema("Sin sesión, o no administra todo el negocio"),
     404: problema("Ese cambio no es de este negocio"),
-    409: problema("El equipo ya lo resolvió"),
+    409: problema("El equipo ya lo resolvió, o la ficha cambió desde que se vio"),
   },
 });
 const NO_ESTA = "No existe o ya no espera, o no es del equipo, sin segundo paso o no es de su rol";
@@ -179,9 +179,9 @@ export function rutasDeLaFicha(
 
   app.openapi(rutaCancelar, async (c) => {
     const { id } = c.req.valid("param");
-    const { opId } = c.req.valid("json");
+    const { opId, version } = c.req.valid("json");
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
-      await tx.consultar("select empleo.cancelar_cambio_de_ficha($1, $2)", [opId, id]);
+      await tx.consultar("select empleo.cancelar_cambio_de_ficha($1, $2, $3)", [opId, id, version]);
       return leer(tx);
     });
     if ("fallo" in r) return respuesta(conOtraClave(r.fallo, DE_LA_FICHA)) as never;

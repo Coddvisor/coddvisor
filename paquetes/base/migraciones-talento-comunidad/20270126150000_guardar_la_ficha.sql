@@ -11,11 +11,23 @@
 -- negocio, el de publicar y aprobar, y suben la misma versión (decisión 5).
 --
 -- Error propio: CV400, un dato de la ficha no sirve; el detalle dice cuál, por qué
--- (nombre, giro, desdeAnio, tamano o frase; y vacio, largo, no_existe, no_llega,
--- contacto o persona) y, si es por el largo, cuántas letras caben. Usa CV040, CV042, CV044, CV051 y CV057.
+-- (nombre, giro, desdeAnio, tamano, frase o ficha; y vacio, largo, no_existe,
+-- no_llega, contacto, persona o sin_local) y, si es por el largo, cuántas letras caben. Usa CV040, CV042, CV044, CV051 y CV057.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
+
+create function empleo.una_linea(p_texto text) returns text
+  language sql immutable parallel safe
+  set search_path = pg_catalog, pg_temp
+as $$
+  select pg_catalog.btrim(pg_catalog.regexp_replace(
+    pg_catalog.regexp_replace(coalesce(p_texto, ''), '[\t\n\v\f\r\u0085\u2028\u2029]+', ' ', 'g'),
+    '[\u0001-\u001F\u007F-\u009F\u00AD\u034F\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFFF9-\uFFFB\U0001D173-\U0001D17A\U000E0000-\U000E01EF]+', '', 'g'))
+$$;
+comment on function empleo.una_linea(text) is 'Un texto de una línea, como lo va a leer una persona (RF-TAL-54): los saltos valen por un espacio, se quitan los de los lados y también lo que no se ve o da vuelta a las letras. Las uniones de un emoji se quedan.';
+revoke execute on function empleo.una_linea(text) from public;
+grant execute on function empleo.una_linea(text) to coddvisor_puertas_empleo;
 
 create function empleo.es_negocio_de_persona(p_negocio uuid) returns boolean
   language sql stable
@@ -111,9 +123,8 @@ create function empleo.guardar_ficha(p_op_id uuid, p_version integer, p_nombre t
 as $$
 declare
   v_tenant uuid := nucleo.tenant_actual();
-  -- Un texto de una línea: los saltos valen por un espacio y los de los lados se quitan.
-  v_nombre text := pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_nombre, ''), '[\r\n\t]+', ' ', 'g'));
-  v_frase text := nullif(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_frase, ''), '[\r\n\t]+', ' ', 'g')), '');
+  v_nombre text := empleo.una_linea(p_nombre);
+  v_frase text := nullif(empleo.una_linea(p_frase), '');
   v_giro text := nullif(p_giro, '');
   v_tamano text := nullif(p_tamano, '');
   -- Espacios y letras que no se ven: un nombre hecho solo de ellas está vacío.
@@ -145,7 +156,14 @@ begin
     return;
   end if;
 
-  select t.nombre into strict v_vigente from nucleo.tenant t where t.id = v_tenant;
+  -- Quien borró la dirección de sus locales pidió que se olvide lo suyo: sin un local, no
+  -- hay ficha que guardar, y lo escrito ya no tendría quién lo vacíe (RF-TAL-16).
+  if not exists (select 1 from nucleo.establecimiento l where l.tenant_id = v_tenant and l.olvidado_en is null) then
+    raise exception 'El negocio ya no tiene un local' using errcode = 'CV400', detail = 'ficha,sin_local';
+  end if;
+
+  -- El vigente, limpio igual que el que llega: uno guardado con un tabulador no es otro.
+  select empleo.una_linea(t.nombre) into strict v_vigente from nucleo.tenant t where t.id = v_tenant;
   select * into v_ficha from empleo.ficha_del_negocio f where f.tenant_id = v_tenant for update;
   -- Se guarda sobre lo que se vio: si otra persona guardó antes, o el equipo resolvió, no se pisa.
   if coalesce(v_ficha.version, 0) is distinct from p_version then
@@ -179,8 +197,8 @@ begin
     if p_desde_anio > v_anio then
       raise exception 'Ese año todavía no llega' using errcode = 'CV400', detail = 'desdeAnio,no_llega';
     end if;
-    if p_desde_anio < 1500 then
-      raise exception 'Ese año no es de un negocio' using errcode = 'CV400', detail = 'desdeAnio,no_existe';
+    if p_desde_anio < 1000 then
+      raise exception 'El año va con sus cuatro cifras' using errcode = 'CV400', detail = 'desdeAnio,no_existe';
     end if;
   end if;
   if v_frase is not null and pg_catalog.regexp_replace(v_frase, c_no_se_ven, '', 'g') = '' then
@@ -194,8 +212,11 @@ begin
       raise exception 'La frase es muy larga' using errcode = 'CV400', detail =
         'frase,largo,' || empleo.politica_de_hoy(v_pais, 'talento.letras_de_la_frase');
     end if;
-    -- Quien postula escribe por Talento (plan de R46, decisión 9).
-    if not empleo.puede_viajar(v_frase) then
+    -- Quien postula escribe por Talento (plan de R46, decisión 9). Un teléfono es el mismo
+    -- en cifras árabes, persas o devanagari.
+    if not empleo.puede_viajar(pg_catalog.translate(pg_catalog.regexp_replace(v_frase, '[\u200C\u200D\uFE00-\uFE0F]', '', 'g'),
+         U&'\0660\0661\0662\0663\0664\0665\0666\0667\0668\0669\06F0\06F1\06F2\06F3\06F4\06F5\06F6\06F7\06F8\06F9\0966\0967\0968\0969\096A\096B\096C\096D\096E\096F',
+         '012345678901234567890123456789')) then
       raise exception 'La frase trae un teléfono, un correo o un enlace' using errcode = 'CV400', detail = 'frase,contacto';
     end if;
   end if;
@@ -239,7 +260,8 @@ begin
   end if;
 
   perform empleo.poner_ficha_en_avisos();
-  perform empleo.vaciar_huellas_de_la_ficha(pg_catalog.now());
+  -- Con el candado tomado, todo guardado anterior ya terminó, aunque empezara después que este.
+  perform empleo.vaciar_huellas_de_la_ficha('infinity');
   perform empleo.anotar_operacion_del_negocio(p_op_id, 'guardar_ficha', v_ficha.id, v_huella, null);
 end
 $$;

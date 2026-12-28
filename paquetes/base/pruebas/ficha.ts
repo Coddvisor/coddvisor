@@ -79,15 +79,19 @@ export async function guardar(
   );
 }
 
-export const cancelar = (
+export const cancelar = async (
   db: PGlite,
   g: Negocio,
   cambio: string,
   op: string = crypto.randomUUID(),
-): Promise<string | null> =>
-  enNegocio(db, g, () =>
-    codigoDeError(db, "select empleo.cancelar_cambio_de_ficha($1, $2)", [op, cambio]),
+  /** La de la ficha que se vio; la de ahora si no se dice. */
+  version?: number,
+): Promise<string | null> => {
+  const vista = version ?? (await miFicha(db, g)).version;
+  return enNegocio(db, g, () =>
+    codigoDeError(db, "select empleo.cancelar_cambio_de_ficha($1, $2, $3)", [op, cambio, vista]),
   );
+};
 
 export interface CambioLeido {
   id: string;

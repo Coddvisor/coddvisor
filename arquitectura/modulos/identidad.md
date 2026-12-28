@@ -819,7 +819,8 @@ decisión 1.)
   el nombre ya vale, sea al guardar o cuando el equipo lo aprueba. El permiso
   va en `migraciones-comun/`, porque las dos bases tienen esa tabla.
 - **`identidad.administra_el_negocio`** dice si la cuenta abierta administra el
-  negocio abierto. La usan la ficha y la ruta de abajo.
+  negocio abierto. La usan la ficha y la ruta de abajo. Vive en las dos bases:
+  el servidor del sistema tiene esa misma ruta.
 - **`GET /api/negocio` da el RUC solo a quien administra.** A los demás
   integrantes les llega `null`: el RUC de una persona natural lleva su DNI. Antes
   lo recibía cualquier integrante.

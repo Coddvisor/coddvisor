@@ -253,6 +253,7 @@ const CLAVES_DE_LA_FICHA: Readonly<Record<string, string>> = {
   "frase,largo": "talento.errores.ficha.frase_larga",
   "frase,contacto": "talento.errores.ficha.frase_con_contacto",
   "frase,persona": "talento.errores.ficha.frase_de_persona",
+  "ficha,sin_local": "talento.errores.ficha.sin_local",
 };
 
 /** El fallo de un dato de la ficha: el detalle lleva su campo y, si es por el largo, cuántas letras caben. */

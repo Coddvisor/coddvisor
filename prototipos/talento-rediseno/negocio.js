@@ -698,6 +698,8 @@
     const espera = persona ? null : C.E.fichaEspera, sinRevisar = !persona && C.E.recien;
     const v = { ...f, nombre: espera?.nombre || f.nombre, frase: espera?.frase || f.frase };
     const ruc = persona ? n.numeroRuc : C.E.ruc;
+    // Un aviso pausado lo está porque su RUC dejó de figurar activo y habido (RF-TAL-04).
+    const noActivo = !persona && misAvisos().some((x) => x.estado === 'pausado');
     const datos = cambia
       ? `<div class="rejilla-2">
           <div class="campo"><label for="mn-nombre">Nombre del negocio</label><input class="entrada" id="mn-nombre" name="nombre" maxlength="${D.letrasDelNombre}" value="${esc(v.nombre)}" data-entrada="ficha"></div>
@@ -719,9 +721,10 @@
         <div class="dos-col dos-iguales">
           <div class="bloque">
             ${cambia ? `<form id="form-neg" class="tarjeta bloque" data-enviar="mi-negocio" data-negocio="${n.id}" novalidate><h2>Su negocio</h2>${datos}</form>` : `<section class="tarjeta bloque"><h2>Su negocio</h2>${datos}</section>`}
-            <section class="tarjeta bloque"><h2>Su RUC</h2>${sinRevisar ? C.estado('neutro', 'reloj', 'Todavía sin revisar') : C.estado('ok', 'escudo', 'RUC activo y habido')}
+            <section class="tarjeta bloque"><h2>Su RUC</h2>${sinRevisar ? C.estado('neutro', 'reloj', 'Todavía sin revisar') : noActivo ? C.estado('aviso', 'alerta', 'No figura activo y habido') : C.estado('ok', 'escudo', 'RUC activo y habido')}
               <dl class="datos">${cambia || !persona ? `<div class="dato"><dt>RUC</dt><dd>${esc(ruc)}</dd></div>` : ''}${n.razonSocial && !sinRevisar ? `<div class="dato"><dt>Razón social en la SUNAT</dt><dd>${esc(n.razonSocial)}</dd></div>` : ''}</dl>
-              ${sinRevisar ? '<p class="chico medio">Lo revisamos en la SUNAT cuando publique su primer aviso.</p>' : ''}
+              ${sinRevisar ? '<p class="chico medio">Lo revisamos en la SUNAT cuando publique un aviso.</p>' : ''}
+              ${noActivo ? '<p class="chico medio">Sus avisos no se ven mientras siga así. Regularícelo en la SUNAT y vuelva a publicarlos.</p>' : ''}
               ${persona ? '<p class="chico medio">Este número lleva su DNI: solo lo ve usted, no su equipo ni quien postula.</p>' : ''}
               ${cambia && !persona && C.sePuedeCorregir() ? C.CORREGIR_RUC : ''}</section>
             <section class="tarjeta bloque"><h2>Sus locales</h2>

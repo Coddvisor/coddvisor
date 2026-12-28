@@ -404,7 +404,7 @@ create table empleo.ficha_del_negocio (
   version integer not null,  -- Sube al guardar, al cancelar y al resolver: una sola para toda la ficha, también para lo que espera. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
--- regla ficha_del_negocio_desde_anio_valido: CHECK (((desde_anio >= 1500) AND (desde_anio <= 9999)))
+-- regla ficha_del_negocio_desde_anio_valido: CHECK (((desde_anio >= 1000) AND (desde_anio <= 9999)))
 -- regla ficha_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla ficha_del_negocio_frase_valida: CHECK (((btrim(frase) <> ''::text) AND (char_length(frase) <= 10000)))
 -- regla ficha_del_negocio_giro_fkey: FOREIGN KEY (giro_codigo) REFERENCES empleo.giro_del_negocio(codigo) ON DELETE RESTRICT
@@ -1691,6 +1691,13 @@ begin
              where v.negocio_id = p_negocio and v.estado = 'activo' and v.consultado_en > v_consultado_en) then
     return true;
   end if;
+  -- De una persona natural no se guarda una frase, ni espera un cambio: pudo escribirlos
+  -- con un RUC de empresa y corregirlo después (RF-TAL-04, RF-TAL-54).
+  if p_persona_natural and (
+       exists (select 1 from empleo.ficha_del_negocio f where f.tenant_id = p_negocio and f.frase is not null)
+       or exists (select 1 from control.cambio_de_ficha c where c.negocio_id = p_negocio and c.vaciado_en is null)) then
+    perform empleo.vaciar_ficha();
+  end if;
   if p_situacion <> 'activo_y_habido' then
     -- En orden de id, como los toma la carga del padrón: así no se traban.
     perform 1 from empleo.aviso_publicado p join control.aviso_publicado_de d on d.aviso_publicado_id = p.id
@@ -1905,9 +1912,9 @@ end
 $function$
 ;
 
--- Cancela el cambio de nombre o de frase que espera al equipo (RF-TAL-54): su texto se vacía y lo público no cambia. Cancelar uno ya cancelado da lo mismo; uno que el equipo ya resolvió, CV054; uno de otro negocio, CV043. Solo quien administra todo el negocio (CV044). El mismo op_id no lo hace dos veces.
+-- Cancela el cambio de nombre o de frase que espera al equipo (RF-TAL-54): su texto se vacía y lo público no cambia. Pide la versión de la ficha que se vio: si otra persona guardó antes, CV057. Cancelar uno ya cancelado da lo mismo; uno que el equipo ya resolvió, CV054; uno de otro negocio, CV043. Solo quien administra todo el negocio (CV044). El mismo op_id no lo hace dos veces.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
-CREATE OR REPLACE FUNCTION empleo.cancelar_cambio_de_ficha(p_op_id uuid, p_cambio uuid)
+CREATE OR REPLACE FUNCTION empleo.cancelar_cambio_de_ficha(p_op_id uuid, p_cambio uuid, p_version integer)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -1916,7 +1923,7 @@ AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
   v_cambio control.cambio_de_ficha;
-  v_huella text := empleo.huella(pg_catalog.jsonb_build_object('cambio', p_cambio));
+  v_huella text := empleo.huella(pg_catalog.jsonb_build_object('cambio', p_cambio, 'version', p_version));
 begin
   perform empleo.revisar_contexto();
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
@@ -1938,13 +1945,17 @@ begin
     raise exception 'El equipo ya resolvió el cambio' using errcode = 'CV054';
   end if;
   if v_cambio.situacion = 'pendiente' then
+    -- Otra persona pudo escribir otro en el mismo cambio: se cancela el que se vio.
+    if p_version is distinct from (select f.version from empleo.ficha_del_negocio f where f.tenant_id = v_tenant) then
+      raise exception 'La ficha cambió desde que se abrió' using errcode = 'CV057';
+    end if;
     update control.cambio_de_ficha
        set situacion = 'cancelado', nombre = null, frase = null, resuelto_en = pg_catalog.now(),
            vaciado_en = pg_catalog.now(), estado = 'eliminado'
      where id = v_cambio.id;
     -- La misma versión para toda la ficha: quien la tenía abierta lee que cambió.
     update empleo.ficha_del_negocio set frase = frase where tenant_id = v_tenant;
-    perform empleo.vaciar_huellas_de_la_ficha(pg_catalog.now());
+    perform empleo.vaciar_huellas_de_la_ficha('infinity');
   end if;
   perform empleo.anotar_operacion_del_negocio(p_op_id, 'cancelar_cambio_de_ficha', p_cambio, v_huella, null);
 end
@@ -3326,9 +3337,8 @@ CREATE OR REPLACE FUNCTION empleo.guardar_ficha(p_op_id uuid, p_version integer,
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
-  -- Un texto de una línea: los saltos valen por un espacio y los de los lados se quitan.
-  v_nombre text := pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_nombre, ''), '[\r\n\t]+', ' ', 'g'));
-  v_frase text := nullif(pg_catalog.btrim(pg_catalog.regexp_replace(coalesce(p_frase, ''), '[\r\n\t]+', ' ', 'g')), '');
+  v_nombre text := empleo.una_linea(p_nombre);
+  v_frase text := nullif(empleo.una_linea(p_frase), '');
   v_giro text := nullif(p_giro, '');
   v_tamano text := nullif(p_tamano, '');
   -- Espacios y letras que no se ven: un nombre hecho solo de ellas está vacío.
@@ -3360,7 +3370,14 @@ begin
     return;
   end if;
 
-  select t.nombre into strict v_vigente from nucleo.tenant t where t.id = v_tenant;
+  -- Quien borró la dirección de sus locales pidió que se olvide lo suyo: sin un local, no
+  -- hay ficha que guardar, y lo escrito ya no tendría quién lo vacíe (RF-TAL-16).
+  if not exists (select 1 from nucleo.establecimiento l where l.tenant_id = v_tenant and l.olvidado_en is null) then
+    raise exception 'El negocio ya no tiene un local' using errcode = 'CV400', detail = 'ficha,sin_local';
+  end if;
+
+  -- El vigente, limpio igual que el que llega: uno guardado con un tabulador no es otro.
+  select empleo.una_linea(t.nombre) into strict v_vigente from nucleo.tenant t where t.id = v_tenant;
   select * into v_ficha from empleo.ficha_del_negocio f where f.tenant_id = v_tenant for update;
   -- Se guarda sobre lo que se vio: si otra persona guardó antes, o el equipo resolvió, no se pisa.
   if coalesce(v_ficha.version, 0) is distinct from p_version then
@@ -3394,8 +3411,8 @@ begin
     if p_desde_anio > v_anio then
       raise exception 'Ese año todavía no llega' using errcode = 'CV400', detail = 'desdeAnio,no_llega';
     end if;
-    if p_desde_anio < 1500 then
-      raise exception 'Ese año no es de un negocio' using errcode = 'CV400', detail = 'desdeAnio,no_existe';
+    if p_desde_anio < 1000 then
+      raise exception 'El año va con sus cuatro cifras' using errcode = 'CV400', detail = 'desdeAnio,no_existe';
     end if;
   end if;
   if v_frase is not null and pg_catalog.regexp_replace(v_frase, c_no_se_ven, '', 'g') = '' then
@@ -3409,8 +3426,11 @@ begin
       raise exception 'La frase es muy larga' using errcode = 'CV400', detail =
         'frase,largo,' || empleo.politica_de_hoy(v_pais, 'talento.letras_de_la_frase');
     end if;
-    -- Quien postula escribe por Talento (plan de R46, decisión 9).
-    if not empleo.puede_viajar(v_frase) then
+    -- Quien postula escribe por Talento (plan de R46, decisión 9). Un teléfono es el mismo
+    -- en cifras árabes, persas o devanagari.
+    if not empleo.puede_viajar(pg_catalog.translate(pg_catalog.regexp_replace(v_frase, '[\u200C\u200D\uFE00-\uFE0F]', '', 'g'),
+         U&'\0660\0661\0662\0663\0664\0665\0666\0667\0668\0669\06F0\06F1\06F2\06F3\06F4\06F5\06F6\06F7\06F8\06F9\0966\0967\0968\0969\096A\096B\096C\096D\096E\096F',
+         '012345678901234567890123456789')) then
       raise exception 'La frase trae un teléfono, un correo o un enlace' using errcode = 'CV400', detail = 'frase,contacto';
     end if;
   end if;
@@ -3454,7 +3474,8 @@ begin
   end if;
 
   perform empleo.poner_ficha_en_avisos();
-  perform empleo.vaciar_huellas_de_la_ficha(pg_catalog.now());
+  -- Con el candado tomado, todo guardado anterior ya terminó, aunque empezara después que este.
+  perform empleo.vaciar_huellas_de_la_ficha('infinity');
   perform empleo.anotar_operacion_del_negocio(p_op_id, 'guardar_ficha', v_ficha.id, v_huella, null);
 end
 $function$
@@ -3767,14 +3788,16 @@ begin
       join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
       where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
   end if;
+  -- El primer aviso se aprueba con el nombre y la frase que se leyeron. La huella va antes de leerlos: si el
+  -- negocio guarda en medio, no calza y se vuelve a leer. Al revés, se aprobaría lo que
+  -- nadie leyó.
+  if v_caso.motivo_de_entrada = 'primer_aviso' then
+    v_huella_de_la_ficha := empleo.huella_de_la_ficha(v_caso.negocio_id);
+  end if;
   -- El primer aviso y el que vuelve, y uno reportado: la frase que se ve, o que se
   -- va a ver, en el aviso (RF-TAL-54). De una persona natural no hay.
   if v_caso.motivo_de_entrada <> 'cancelaciones' and not empleo.es_negocio_de_persona(v_caso.negocio_id) then
     select f.frase into v_frase from empleo.ficha_del_negocio f where f.tenant_id = v_caso.negocio_id;
-  end if;
-  -- El primer aviso se aprueba con el nombre y la frase que se leyeron.
-  if v_caso.motivo_de_entrada = 'primer_aviso' then
-    v_huella_de_la_ficha := empleo.huella_de_la_ficha(v_caso.negocio_id);
   end if;
   -- Lo que el equipo necesita para decidir: el aviso, sus opciones, el nombre
   -- del negocio y el distrito. Nunca postulaciones.
@@ -5379,6 +5402,7 @@ declare
   v_frase text;
   v_ids uuid[];
   v_contexto record;
+  v_persona boolean;
 begin
   select t.nombre into strict v_nombre from nucleo.tenant t where t.id = v_tenant;
   select case when g.es_publico then f.giro_codigo end, f.desde_anio, f.tamano_codigo, f.frase
@@ -5386,12 +5410,18 @@ begin
     from empleo.ficha_del_negocio f
     left join empleo.giro_del_negocio g on g.codigo = f.giro_codigo
     where f.tenant_id = v_tenant and f.estado = 'activo';
+  -- De una persona natural el aviso no dice el nombre, ni aunque antes lo dijera: la
+  -- última consulta de su RUC manda (RF-TAL-04).
+  v_persona := empleo.es_negocio_de_persona(v_tenant);
   -- Solo lo que cambia, en orden de id, como la carga del padrón y la pausa por el
-  -- RUC: así no se traban. Nunca uno cerrado.
+  -- RUC: así no se traban. Nunca uno cerrado, ni uno vencido, que nadie ve: al
+  -- renovarlo copia la ficha de ese día. Quitar la frase sí llega a los vencidos.
   v_ids := array(select p.id from empleo.aviso_publicado p
                   where p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant)
                     and p.situacion in ('visible', 'pausado')
-                    and ((p.giro_codigo, p.desde_anio, p.tamano_codigo) is distinct from (v_giro, v_desde, v_tamano)
+                    and (p.vence_en > pg_catalog.now() or (p.frase is not null and v_frase is null))
+                    and ((v_persona and p.nombre_publico is not null)
+                         or (p.giro_codigo, p.desde_anio, p.tamano_codigo) is distinct from (v_giro, v_desde, v_tamano)
                          or (p.nombre_publico is not null and (p.nombre_publico, p.frase) is distinct from (v_nombre, v_frase)))
                   order by p.id for no key update);
   -- La cara pública la lee cualquiera, con sus sellos: esta copia sella como el
@@ -5401,8 +5431,9 @@ begin
   perform nucleo.firmar_contexto(v_contexto.tenant, null);
   update empleo.aviso_publicado p
      set giro_codigo = v_giro, desde_anio = v_desde, tamano_codigo = v_tamano,
-         nombre_publico = case when p.nombre_publico is null then null else v_nombre end,
-         frase = case when p.nombre_publico is null then null else v_frase end
+         nombre_publico = case when p.nombre_publico is null or v_persona then null else v_nombre end,
+         razon_social = case when v_persona then null else p.razon_social end,
+         frase = case when p.nombre_publico is null or v_persona then null else v_frase end
    where p.id = any (v_ids) and p.situacion in ('visible', 'pausado');
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return pg_catalog.cardinality(v_ids);
@@ -6244,14 +6275,17 @@ begin
   -- decidió queda solo en lo anotado (R13, RF-TAL-25).
   perform nucleo.firmar_contexto(v_negocio, null);
   update control.cambio_de_ficha
-     set situacion = v_decision, motivo_codigo = case when p_aprobar then null else p_motivo end, resuelto_en = pg_catalog.now()
+     set situacion = v_decision, motivo_codigo = case when p_aprobar then null else p_motivo end,
+         -- La hora de ahora, no la de cuando empezó: pudo esperar a un guardado.
+         resuelto_en = pg_catalog.clock_timestamp()
    where id = p_cambio;
   if p_aprobar and v_cambio.nombre is not null then
     perform identidad.cambiar_nombre_del_negocio(v_cambio.nombre);
   end if;
   -- También sin aprobar: la versión es una para toda la ficha.
   update empleo.ficha_del_negocio f
-     set frase = case when p_aprobar then coalesce(v_cambio.frase, f.frase) else f.frase end
+     set frase = case when empleo.es_negocio_de_persona(v_negocio) then null
+                      when p_aprobar then coalesce(v_cambio.frase, f.frase) else f.frase end
    where f.tenant_id = v_negocio;
   if p_aprobar then
     perform empleo.poner_ficha_en_avisos();
@@ -7896,6 +7930,20 @@ AS $function$
   $function$
 ;
 
+-- Un texto de una línea, como lo va a leer una persona (RF-TAL-54): los saltos valen por un espacio, se quitan los de los lados y también lo que no se ve o da vuelta a las letras. Las uniones de un emoji se quedan.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.una_linea(p_texto text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE PARALLEL SAFE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select pg_catalog.btrim(pg_catalog.regexp_replace(
+    pg_catalog.regexp_replace(coalesce(p_texto, ''), '[\t\n\v\f\r\u0085\u2028\u2029]+', ' ', 'g'),
+    '[\u0001-\u001F\u007F-\u009F\u00AD\u034F\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFFF9-\uFFFB\U0001D173-\U0001D17A\U000E0000-\U000E01EF]+', '', 'g'))
+$function$
+;
+
 -- Lo que cuelga de un local del negocio abierto, para decirlo antes de borrar su dirección (RF-TAL-16), quitarlo o corregirlo (RF-TAL-32): si el equipo revisó su dirección y sigue valiendo, cuántos avisos abiertos tiene (en revisión, o publicados o pausados sin vencer), cuántas citas en el local no pasaron (las de llamada no cuentan) y cuántas postulaciones en curso ve el negocio. Con identidad.administrar en ese local (CV044, CV043); uno de otro negocio o ya eliminado, CV043. Solo números: ni nombres ni ids. No abre, no anota y no gasta lecturas.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.uso_del_local(p_local uuid)
@@ -7942,7 +7990,7 @@ end
 $function$
 ;
 
--- Vacía lo que el negocio abierto escribió de sí mismo (RF-TAL-54): su frase, también en sus avisos, el texto de todo cambio, el que esperaba queda cancelado, y la huella de haberlo pedido. Quedan su nombre, a qué se dedica, el año y cuántas personas, que no son de una persona. La llama borrar la dirección de sus locales (RF-TAL-16), también al volver a olvidar. Repetirla da lo mismo. La aplicación no la ejecuta.
+-- Vacía lo que el negocio abierto escribió de sí mismo (RF-TAL-54): su frase, también en sus avisos, el texto de todo cambio, el que esperaba queda cancelado, y la huella de haberlo pedido. Quedan su nombre, a qué se dedica, el año y cuántas personas, que no son de una persona. La llama borrar la dirección de sus locales (RF-TAL-16), también al volver a olvidar, y anotar que su RUC es de una persona natural. Repetirla da lo mismo. La aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.vaciar_ficha()
  RETURNS void

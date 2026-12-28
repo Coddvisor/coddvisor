@@ -665,7 +665,7 @@ end
 $function$
 ;
 
--- Si la cuenta abierta por el portero administra hoy todo el negocio abierto, no solo un local. Sin membresía vigente, no. La usan la ficha del negocio y quien entrega su identificador tributario (RF-TAL-54, RF-TAL-04).
+-- Si la cuenta abierta por el portero administra hoy todo el negocio abierto, no solo un local. Sin membresía vigente, no. La usa quien entrega su identificador tributario y, en Talento, la ficha del negocio (RF-TAL-54, RF-TAL-04).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.administra_el_negocio()
  RETURNS boolean

@@ -89,8 +89,6 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
   // La ficha del negocio (R46 de Talento, RF-TAL-54).
   "identidad.cambiar_nombre_del_negocio":
     "la llama solo Talento, donde el nombre nuevo de un negocio espera al equipo; en la base del ERP nadie cambia el nombre todavía",
-  "identidad.administra_el_negocio":
-    "la usan solo la ficha del negocio y quien entrega su RUC en Talento; nace con ellas en la base pública",
   // Entrar con el correo y un código (R47 de Talento): solo existe en Talento.
   "identidad.sumar_google":
     "le suma su Google a una cuenta que nació con un código, y así solo nace en Talento; en la base del ERP ninguna cuenta nace entrando",

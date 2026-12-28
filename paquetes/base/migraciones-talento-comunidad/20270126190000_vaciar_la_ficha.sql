@@ -3,7 +3,8 @@
 --
 -- Al borrar la dirección, la frase se va de la ficha y de sus avisos, y el cambio que
 -- esperaba queda cancelado y vacío. El texto de un cambio resuelto se vacía a su
--- plazo, con la huella de haberlo pedido.
+-- plazo, con la huella de haberlo pedido. Y si el RUC resulta ser de una persona natural,
+-- la frase se va ese día (RF-TAL-04).
 -- Errores propios: ninguno.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
@@ -30,9 +31,55 @@ begin
   perform empleo.vaciar_huellas_de_la_ficha('infinity');
 end
 $$;
-comment on function empleo.vaciar_ficha() is 'Vacía lo que el negocio abierto escribió de sí mismo (RF-TAL-54): su frase, también en sus avisos, el texto de todo cambio, el que esperaba queda cancelado, y la huella de haberlo pedido. Quedan su nombre, a qué se dedica, el año y cuántas personas, que no son de una persona. La llama borrar la dirección de sus locales (RF-TAL-16), también al volver a olvidar. Repetirla da lo mismo. La aplicación no la ejecuta.';
+comment on function empleo.vaciar_ficha() is 'Vacía lo que el negocio abierto escribió de sí mismo (RF-TAL-54): su frase, también en sus avisos, el texto de todo cambio, el que esperaba queda cancelado, y la huella de haberlo pedido. Quedan su nombre, a qué se dedica, el año y cuántas personas, que no son de una persona. La llama borrar la dirección de sus locales (RF-TAL-16), también al volver a olvidar, y anotar que su RUC es de una persona natural. Repetirla da lo mismo. La aplicación no la ejecuta.';
 revoke execute on function empleo.vaciar_ficha() from public;
 grant execute on function empleo.vaciar_ficha() to coddvisor_puertas_empleo;
+
+-- reemplaza: empleo.anotar_verificacion_de(uuid, text, boolean, text, timestamptz, uuid). Mismo cuerpo; vacía además la frase de quien resulta ser una persona natural.
+CREATE OR REPLACE FUNCTION empleo.anotar_verificacion_de(p_negocio uuid, p_situacion text, p_persona_natural boolean, p_fuente text, p_consultado_en timestamp with time zone, p_trabajo_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_consultado_en timestamptz := least(p_consultado_en, pg_catalog.now());
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || p_negocio::text, 0));
+  insert into control.verificacion_negocio (id, negocio_id, situacion, es_persona_natural, fuente, consultado_en, trabajo_id)
+    values (nucleo.uuid_nuevo(), p_negocio, p_situacion, p_persona_natural, p_fuente, v_consultado_en, p_trabajo_id)
+    on conflict (trabajo_id) do nothing;
+  -- El mismo trabajo, reintentado: ya está anotada y ya pausó lo que debía.
+  if not found then
+    return false;
+  end if;
+  -- Una consulta de antes de la última corrección era del identificador anterior.
+  if v_consultado_en <= empleo.ultima_correccion_del_identificador(p_negocio) then
+    return true;
+  end if;
+  -- Una respuesta vieja que llega tarde queda en el registro, pero no manda.
+  if exists (select 1 from control.verificacion_negocio v
+             where v.negocio_id = p_negocio and v.estado = 'activo' and v.consultado_en > v_consultado_en) then
+    return true;
+  end if;
+  -- De una persona natural no se guarda una frase, ni espera un cambio: pudo escribirlos
+  -- con un RUC de empresa y corregirlo después (RF-TAL-04, RF-TAL-54).
+  if p_persona_natural and (
+       exists (select 1 from empleo.ficha_del_negocio f where f.tenant_id = p_negocio and f.frase is not null)
+       or exists (select 1 from control.cambio_de_ficha c where c.negocio_id = p_negocio and c.vaciado_en is null)) then
+    perform empleo.vaciar_ficha();
+  end if;
+  if p_situacion <> 'activo_y_habido' then
+    -- En orden de id, como los toma la carga del padrón: así no se traban.
+    perform 1 from empleo.aviso_publicado p join control.aviso_publicado_de d on d.aviso_publicado_id = p.id
+      where d.negocio_id = p_negocio and p.situacion = 'visible' order by p.id for no key update of p;
+    update empleo.aviso_publicado p set situacion = 'pausado'
+      from control.aviso_publicado_de d
+      where d.aviso_publicado_id = p.id and d.negocio_id = p_negocio and p.situacion = 'visible';
+    update empleo.aviso set situacion = 'pausado' where tenant_id = p_negocio and situacion = 'publicado';
+  end if;
+  return true;
+end
+$function$;
 
 -- reemplaza: empleo.al_olvidar_un_local(). Mismo cuerpo; vacía además la ficha.
 CREATE OR REPLACE FUNCTION empleo.al_olvidar_un_local()

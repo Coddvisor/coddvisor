@@ -191,7 +191,7 @@
         <p class="chico medio">Mientras espera, el público sigue viendo lo de antes.</p>`;
     }
     if (k.tipo === 'primer_aviso') return `<dl class="datos"><div class="dato"><dt>Puesto</dt><dd>${esc(k.puesto)}</dd></div><div class="dato"><dt>Tareas</dt><dd>${esc(k.tareas)}</dd></div><div class="dato"><dt>Sueldo</dt><dd>${esc(k.pago)}</dd></div>${C.E.fichas[k.negocio]?.frase ? `<div class="dato"><dt>Su frase</dt><dd>${esc(C.E.fichas[k.negocio].frase)}</dd></div>` : ''}</dl>${k.empresa ? quienEs(k) : ''}`;
-    if (k.tipo === 'reporte') return `<p><b>${esc(k.puesto)}</b></p><ul class="lista-eq sin-barra">${k.reportes.map((r) => `<li><span>${esc(r.t)}</span><span class="cifra">${r.n}</span></li>`).join('')}</ul><p class="chico medio">Nadie ve quién reportó. Si lo retira, sale de la vista y se cancelan sus entrevistas pendientes.</p>`;
+    if (k.tipo === 'reporte') return `<p><b>${esc(k.puesto)}</b></p>${C.E.fichas[k.negocio]?.frase ? `<p class="chico medio">Su frase: ${esc(C.E.fichas[k.negocio].frase)}</p>` : ''}<ul class="lista-eq sin-barra">${k.reportes.map((r) => `<li><span>${esc(r.t)}</span><span class="cifra">${r.n}</span></li>`).join('')}</ul><p class="chico medio">Nadie ve quién reportó. Si lo retira, sale de la vista y se cancelan sus entrevistas pendientes.</p>`;
     return `<p>Canceló ${k.veces} entrevistas ya aceptadas: ${C.yLista(k.fechas.map((d) => C.elDia(d)))}.</p><p class="chico medio">Solo se marca como revisado. Si sigue, llámelo.</p>`;
   }
   const motivosDe = (k) => (k.tipo === 'ficha' ? Q.motivos.ficha : k.tipo === 'cambio_de_ficha' ? D.motivosDeLaFicha : Q.motivos.aviso);

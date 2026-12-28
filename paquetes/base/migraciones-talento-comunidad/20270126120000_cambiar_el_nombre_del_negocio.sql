@@ -32,10 +32,5 @@ comment on function identidad.cambiar_nombre_del_negocio(text) is 'Pone el nombr
 select nucleo.preparar_puerta('identidad.cambiar_nombre_del_negocio(text)');
 grant execute on function identidad.cambiar_nombre_del_negocio(text) to coddvisor_puertas_empleo;
 
-create function identidad.administra_el_negocio() returns boolean
-  language sql stable security definer
-  set search_path = pg_catalog, pg_temp
-as $$ select identidad.tiene_permiso_en_todo('identidad.administrar') $$;
-comment on function identidad.administra_el_negocio() is 'Si la cuenta abierta por el portero administra hoy todo el negocio abierto, no solo un local. Sin membresía vigente, no. La usan la ficha del negocio y quien entrega su identificador tributario (RF-TAL-54, RF-TAL-04).';
-select nucleo.preparar_puerta('identidad.administra_el_negocio()');
-grant execute on function identidad.administra_el_negocio() to coddvisor_app, coddvisor_puertas_empleo;
+-- La ficha pregunta lo mismo antes de guardar.
+grant execute on function identidad.administra_el_negocio() to coddvisor_puertas_empleo;
