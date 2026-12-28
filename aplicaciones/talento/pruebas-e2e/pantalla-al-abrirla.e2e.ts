@@ -51,43 +51,42 @@ async function antesDeSuCuenta(page: Page) {
   return { enlace, cargas: () => cargas };
 }
 
-test.fail(
-  "RF-TAL-27, EX-20: lo que se abre sin cuenta no baja ninguna pantalla con cuenta",
-  async ({ browser }) => {
-    const archivos = readdirSync("dist/assets");
-    for (const pantalla of PANTALLAS)
-      expect(
-        archivos.filter((a) => a.startsWith(`${pantalla}-`) && a.endsWith(".js")),
-        `${pantalla}, en su propio archivo`,
-      ).toHaveLength(1);
+test("RF-TAL-27, EX-20: lo que se abre sin cuenta no baja ninguna pantalla con cuenta", async ({
+  browser,
+}) => {
+  const archivos = readdirSync("dist/assets");
+  for (const pantalla of PANTALLAS)
+    expect(
+      archivos.filter((a) => a.startsWith(`${pantalla}-`) && a.endsWith(".js")),
+      `${pantalla}, en su propio archivo`,
+    ).toHaveLength(1);
 
-    for (const ruta of RUTAS_SIN_CUENTA) {
-      // Un contexto nuevo: sin caché, como la primera visita.
-      const contexto = await browser.newContext();
-      const page = await contexto.newPage();
-      const bajados: string[] = [];
-      page.on("request", (r) => {
-        const { pathname } = new URL(r.url());
-        if (pathname.endsWith(".js")) bajados.push(pathname);
-      });
-      // Un aviso que no está también se abre sin cuenta: su página lo dice.
-      await page.goto(ruta.replace(/\$\w+/, "uno-que-no-esta"));
-      await yaCargo(page);
-      await page.waitForLoadState("networkidle");
-      const conLaPagina = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLScriptElement>("script[src]")].map(
-          (s) => new URL(s.src).pathname,
-        ),
-      );
-      expect(bajados.length, ruta).toBeGreaterThan(0);
-      expect(
-        bajados.filter((b) => !conLaPagina.includes(b)),
-        `${ruta}: solo lo que la página trae`,
-      ).toEqual([]);
-      await contexto.close();
-    }
-  },
-);
+  for (const ruta of RUTAS_SIN_CUENTA) {
+    // Un contexto nuevo: sin caché, como la primera visita.
+    const contexto = await browser.newContext();
+    const page = await contexto.newPage();
+    const bajados: string[] = [];
+    page.on("request", (r) => {
+      const { pathname } = new URL(r.url());
+      if (pathname.endsWith(".js")) bajados.push(pathname);
+    });
+    // Un aviso que no está también se abre sin cuenta: su página lo dice.
+    await page.goto(ruta.replace(/\$\w+/, "uno-que-no-esta"));
+    await yaCargo(page);
+    await page.waitForLoadState("networkidle");
+    const conLaPagina = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLScriptElement>("script[src]")].map(
+        (s) => new URL(s.src).pathname,
+      ),
+    );
+    expect(bajados.length, ruta).toBeGreaterThan(0);
+    expect(
+      bajados.filter((b) => !conLaPagina.includes(b)),
+      `${ruta}: solo lo que la página trae`,
+    ).toEqual([]);
+    await contexto.close();
+  }
+});
 
 test("RF-TAL-19, EX-12: si se va la señal al abrir una pantalla, el Marco sigue, lo dice, y al volver se abre donde estaba", async ({
   page,
@@ -144,24 +143,27 @@ test("RF-TAL-19, RF-TAL-27: si la pantalla vieja ya no existe, la página lo dic
   await expect(page).toHaveURL(/\/cuenta$/);
 });
 
-test.fail(
-  "RF-TAL-27, EX-20: al pasar por un enlace ya baja su pantalla, y no se pide ningún dato antes de abrirla",
-  async ({ page }) => {
-    await antesDeSuCuenta(page);
-    await page.waitForLoadState("networkidle");
-    const datos: string[] = [];
-    page.on("request", (r) => {
-      if (r.url().includes("/api/")) datos.push(r.url());
-    });
-    const pantalla = page.waitForRequest(DE_MIS_POSTULACIONES, { timeout: 5_000 });
-    await page
-      .getByRole("link", { name: texto("talento.mis_postulaciones.titulo"), exact: true })
-      .filter({ visible: true })
-      .hover();
-    await (await pantalla).response();
-    await page.waitForLoadState("networkidle");
-    await expect(page).toHaveURL(/\/para-negocios$/);
-    // Pedirlos anotaría un acceso, o gastaría una lectura, de algo que nadie abrió (RF-TAL-10).
-    expect(datos).toEqual([]);
-  },
-);
+test("RF-TAL-27, EX-20: al pasar por un enlace, o al tocarlo, ya baja su pantalla, y no se pide ningún dato antes de abrirla", async ({
+  page,
+}) => {
+  const { enlace } = await antesDeSuCuenta(page);
+  await page.waitForLoadState("networkidle");
+  const datos: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/")) datos.push(r.url());
+  });
+  const pantalla = page.waitForRequest(DE_MIS_POSTULACIONES, { timeout: 5_000 });
+  await page
+    .getByRole("link", { name: texto("talento.mis_postulaciones.titulo"), exact: true })
+    .filter({ visible: true })
+    .hover();
+  await (await pantalla).response();
+  // En el teléfono no se pasa por encima: baja apenas el dedo toca, antes de que el toque termine.
+  const suCuenta = page.waitForRequest(DE_LA_CUENTA, { timeout: 5_000 });
+  await enlace.dispatchEvent("touchstart");
+  await (await suCuenta).response();
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(/\/para-negocios$/);
+  // Pedirlos anotaría un acceso, o gastaría una lectura, de algo que nadie abrió (RF-TAL-10).
+  expect(datos).toEqual([]);
+});

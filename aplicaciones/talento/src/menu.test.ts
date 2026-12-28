@@ -239,9 +239,9 @@ describe("RF-TAL-27: cada pantalla con cuenta baja en su propio archivo, al abri
       .filter((r) => r.id !== "__root__" && r.options.component !== undefined)
       .filter((r) => !(RUTAS_SIN_CUENTA as readonly string[]).includes(r.fullPath))
       .filter((r) => typeof (r.options.component as { preload?: unknown }).preload !== "function")
-      .map((r) => `${r.id}: su pantalla va en su propio archivo, con conSuPantalla`);
+      .map((r) => `${r.id}: su pantalla va en su propio archivo (archivo-aparte.ts)`);
 
-  it.fails("RF-TAL-27: toda ruta que no se abre sin cuenta tiene su pantalla aparte", () => {
+  it("RF-TAL-27: toda ruta que no se abre sin cuenta tiene su pantalla aparte", () => {
     expect(sinSuPantallaAparte(rutas as unknown as RutaConPantalla[])).toEqual([]);
   });
 

@@ -3,6 +3,7 @@
 // sola vez si reconoce el error, y lo reconoce por cómo lo dice cada navegador. Por un archivo que ya no existe, la
 // puerta responde la página de entrada (archivoDeTalento, en sistema/aplicaciones/repartidor/repartidor.ts), y Safari
 // lo dice de una forma que el enrutador no conoce: sin esto, en un iPhone saldría el error, y reintentar no lo arregla.
+import type { ReactNode } from "react";
 import { pedir, SIN_RED } from "./cliente.ts";
 
 /** Cómo empieza el error que el enrutador reconoce (isModuleNotFoundError, de TanStack Router). */
@@ -34,6 +35,20 @@ export const siYaNoEsta =
         cause: e,
       });
     });
+
+/** Una pantalla que baja en su propio archivo: `preload` la trae y, cuando ya llegó, no queda nada que traer. */
+interface PantallaAparte {
+  readonly preload?: (() => Promise<unknown> | undefined) | undefined;
+}
+
+/**
+ * La ruta que le arma algo a su pantalla (sus datos, su portada) sigue bajándola aparte: así el enrutador la trae
+ * junto con los datos, y al pasar por su enlace (al-tocar.ts). Sin esto llegaría recién al pintarse. Una pantalla
+ * a la que no hay que armarle nada va directo en `component`.
+ */
+export function conSuPantalla<C extends () => ReactNode>(pantalla: PantallaAparte, armada: C) {
+  return Object.assign(armada, { preload: async () => void (await pantalla.preload?.()) });
+}
 
 /**
  * «Intentar otra vez»: lee la página otra vez y, si hay conexión y su archivo sigue sin llegar, la recarga. Safari no

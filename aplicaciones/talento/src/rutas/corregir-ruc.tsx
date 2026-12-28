@@ -4,7 +4,7 @@
 // aparte (abrir-negocio.tsx dice por qué).
 import type { CorreccionDelIdentificador } from "@coddvisor/empleo/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
-import { siYaNoEsta } from "../archivo-aparte.ts";
+import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { pedir } from "../cliente.ts";
 import { cuentaOEntrar, negocioActivo } from "./cuenta.tsx";
 import { raiz } from "./raiz.tsx";
@@ -20,17 +20,15 @@ export const corregirRuc = createRoute({
   path: "/corregir-ruc",
   staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
   loader: async () => {
-    const pantalla = Corregir.preload?.();
     const negocio = await negocioActivo(await cuentaOEntrar());
     const r = negocio
       ? await pedir<CorreccionDelIdentificador>("/api/negocio/identificador")
       : null;
     if (r && !r.ok) throw new Error(r.clave);
     if (!negocio || !r?.datos.sePuedeCorregir) throw redirect({ to: "/cuenta" });
-    await pantalla;
     return negocio.empresa.identificadorTributario;
   },
-  component: function CorregirRuc() {
+  component: conSuPantalla(Corregir, function CorregirRuc() {
     return <Corregir actual={corregirRuc.useLoaderData()} />;
-  },
+  }),
 });

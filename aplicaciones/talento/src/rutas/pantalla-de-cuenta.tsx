@@ -32,8 +32,8 @@ import { olvidarBorradoresDeAvisos } from "../borradores-de-avisos.ts";
 import { olvidarOperacion, olvidarOperaciones, operar, pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
+import { olvidarBorrador } from "../mi-perfil.ts";
 import { TarjetaEscribanos } from "../piezas/escribanos.tsx";
-import { olvidarBorrador } from "./perfil.tsx";
 
 const ruta = getRouteApi("/cuenta");
 
