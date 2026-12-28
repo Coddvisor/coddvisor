@@ -79,9 +79,10 @@ Las preguntas de la brújula (sección 20):
    Sin ninguna: «Está todo al día».
 6. **La fecha para responder** son los 10 días en que la postulación le ocupa
    cupo a la persona (RF-TAL-15), contados desde que postuló, o el día en que el
-   aviso termina, si llega antes. En un renglón manda la más cercana. Pasados
-   los 10 días todavía puede responder, y el renglón lo dice sin fecha:
-   «Esperan desde hace más de 10 días».
+   aviso termina, si llega antes: cuando vence o, si se cerró para corregirlo,
+   cuando acaba el plazo para volver a publicarlo. En un renglón manda la más
+   cercana. Pasados los 10 días todavía puede responder, y el renglón lo dice
+   sin fecha: «La primera espera desde hace más de 10 días».
 7. **«Lo que lograron sus avisos»:** cuántas personas postularon en total, con
    la misma regla de las listas de postulantes. Sin ninguna, no sale.
 8. **Cada quien ve su parte.** Quien no publica no ve «Publicar un aviso» ni los
@@ -162,6 +163,12 @@ Ninguna.
   manda EX-19 para todo Coddvisor. R43 lo resolvió igual.
 - ¿«Esta semana» o siete días? Siete días desde hoy, a la hora del local, y el
   rótulo lo dice: el domingo, «esta semana» no se entiende.
+- ¿Y si en un renglón una persona pasó los 10 días y otra no? Habla de la
+  primera: «La primera espera desde hace más de 10 días». «Esperan» sería falso
+  para la otra. Lo encontró el arquitecto al planear.
+- ¿El número de postularon es de siempre? No: baja si alguien se retira o cuando
+  lo suyo se anonimiza (RF-TAL-20), igual que las listas. Dice «postularon», sin
+  prometer un historial.
 - ¿Dos personas del equipo responden a la vez? La pantalla solo lee: dice lo que
   había al abrirla y se corrige al volver.
 - ¿Y sin internet? Si no carga, lo dice y deja reintentar. Si falla solo la

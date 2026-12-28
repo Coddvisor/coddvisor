@@ -3646,8 +3646,9 @@ de quien mira (RF-TAL-10). Dice también cuántas personas postularon en total.
 esperan su primera respuesta, quienes le escribieron y los avisos por vencer. Muestra
 las primeras cinco y dice cuántas más hay. Quienes esperan van en un renglón por aviso,
 el más urgente primero, con su fecha: cuando la primera de ellas cumple los días de
-RF-TAL-15 o cuando el aviso termina, lo que llegue antes. Si esos días ya pasaron, dice
-que esperan desde hace más, sin fecha, y todavía se puede responder.
+RF-TAL-15 o cuando el aviso termina (vence o acaba su plazo para corregirlo), lo que llegue
+antes. Si esos días ya pasaron, dice que la primera espera desde hace más, sin fecha, y
+todavía se puede responder.
 
 Cada integrante ve lo de los locales donde publica o donde revisa (RF-TAL-18); lo que
 no le toca no sale, nunca como cero. Contar no es leer: no gasta lecturas ni anota
