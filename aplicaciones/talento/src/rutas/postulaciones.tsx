@@ -24,12 +24,15 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { misPermisos } from "../negocio.ts";
 import {
+  avisosDelSelector,
   type DeLaPortada,
+  dejarLeidos,
   type FichaAbierta,
   type LoLeido,
   leerLista,
   leerSeguimiento,
   opcionesPublicadas,
+  pedirAvisosConPostulantes,
   rutaDeMensajes,
 } from "../postulantes-del-aviso.ts";
 import { seVenTodas } from "../vista-de-postulantes.ts";
@@ -65,10 +68,34 @@ async function aOtraPagina(r: Respuesta<unknown> & { ok: false }): Promise<void>
   }
 }
 
+/**
+ * «Postulantes» del menú (RF-TAL-49): lleva al aviso con más personas esperando o, si ninguna espera, al más reciente;
+ * sin ninguno, a Mis avisos. Cuál es lo dice el servidor. Toma el lugar de la página nueva: «Atrás» no cae aquí.
+ */
+export const postulantes = createRoute({
+  getParentRoute: () => raiz,
+  path: "/postulantes",
+  staticData: { lado: "negocio", pestana: "postulantes", ancho: "columna" },
+  loader: async (): Promise<never> => {
+    const r = await pedirAvisosConPostulantes();
+    if (!r.ok) {
+      if (r.estado === 401 || r.estado === 403) throw redirect({ to: "/entrar" });
+      // Si ya no es parte del negocio, se dice (RF-TAL-18). Si lo es, es un servidor de antes de R41, sin esta ruta.
+      if (r.estado !== 404) throw new Error(r.clave);
+      await misPermisos();
+    }
+    const avisos = r.ok ? r.datos.avisos : [];
+    const [primero] = avisos;
+    if (!primero) throw redirect({ to: "/avisos", replace: true });
+    dejarLeidos(avisos);
+    throw redirect({ to: "/avisos/$id/postulaciones", params: { id: primero.id }, replace: true });
+  },
+});
+
 export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "comun", portada: true },
+  staticData: { lado: "negocio", pestana: "postulantes", ancho: "comun", portada: true },
   // Al salir no queda en la memoria: trae los nombres de quienes el negocio ya abrió (RF-TAL-10).
   gcTime: 0,
   loader: async ({
@@ -78,11 +105,14 @@ export const postulacionesDelAviso = createRoute({
     aviso: Aviso;
     /** La lista, o null si no se pidió: con una ficha abierta en el teléfono no se ve. */
     leido: LoLeido | null;
+    /** A qué otros avisos se puede cambiar desde aquí. */
+    avisos: Awaited<ReturnType<typeof avisosDelSelector>>;
   }> => {
     const conLista = hayLadoALado() || /\/postulaciones\/?$/u.test(location.pathname);
-    const [aviso, lista] = await Promise.all([
+    const [aviso, lista, avisos] = await Promise.all([
       pedir<Aviso>(`/api/talento/avisos/${params.id}`),
       conLista ? leerLista(params.id, seVenTodas()) : null,
+      avisosDelSelector(),
       Postulantes.preload?.(),
     ]);
     if (!aviso.ok) {
@@ -90,7 +120,7 @@ export const postulacionesDelAviso = createRoute({
       if (aviso.estado === 403) throw redirect({ to: "/entrar" });
       throw new Error(aviso.clave);
     }
-    const conLeido = (leido: LoLeido | null) => ({ aviso: aviso.datos, leido });
+    const conLeido = (leido: LoLeido | null) => ({ aviso: aviso.datos, leido, avisos });
     if (!lista) return conLeido(null);
     if (lista.ok) {
       const publicadas = await opcionesPublicadas(aviso.datos);
@@ -131,7 +161,7 @@ function NoSeAbrio({ fallo }: { fallo: Fallo }) {
 export const postulacion = createRoute({
   getParentRoute: () => postulacionesDelAviso,
   path: "$postulacion",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "comun", portada: true },
+  staticData: { lado: "negocio", pestana: "postulantes", ancho: "comun", portada: true },
   // Nunca antes de tocarla: pedirla gasta una lectura (RF-TAL-10).
   preload: false,
   // Al salir de ella no queda en la memoria: ni sus datos personales, ni en qué iba la última vez.
@@ -185,7 +215,7 @@ export const postulacion = createRoute({
 export const postulacionDeAntes = createRoute({
   getParentRoute: () => raiz,
   path: "/postulaciones/$id",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
+  staticData: { lado: "negocio", pestana: "postulantes", ancho: "columna" },
   preload: false,
   loader: async ({ params }): Promise<Fallo> => {
     const r = await leer(params.id);

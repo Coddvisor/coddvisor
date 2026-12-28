@@ -2,6 +2,7 @@
 // publicadas y en qué va una postulación. La ruta va con el programa y la pantalla baja aparte (RF-TAL-27).
 import type {
   Aviso,
+  AvisosConPostulantes,
   Catalogos,
   EtapaDePostulacion,
   FichaPublica,
@@ -11,6 +12,7 @@ import type {
   PostulacionLeida,
   Seguimiento,
 } from "@coddvisor/empleo/contratos";
+import { aLoMas } from "./a-lo-mas.ts";
 import { olvidarOperacion, pedir, type Respuesta } from "./cliente.ts";
 import type { PrimeraPagina } from "./conversacion.tsx";
 import type { Fallo } from "./fallo.ts";
@@ -47,6 +49,30 @@ export const gruposDe = (r: PostulacionesPorEtapa): readonly GrupoDeLaLista[] =>
 export interface DeLaPortada {
   readonly puesto: string;
   readonly volver: { readonly texto: string; readonly href: string };
+}
+
+type AvisoConPostulantes = AvisosConPostulantes["avisos"][number];
+
+/** Los avisos cuyos postulantes revisa la cuenta, ya en orden: el primero es a donde lleva el menú (RF-TAL-49). */
+export const pedirAvisosConPostulantes = () =>
+  pedir<AvisosConPostulantes>("/api/talento/negocio/postulantes", { sinCache: true });
+
+/** Los que «Postulantes» del menú acaba de leer: su página no los pide otra vez. Se usan una sola vez. */
+let recienLeidos: readonly AvisoConPostulantes[] | null = null;
+export const dejarLeidos = (avisos: readonly AvisoConPostulantes[]) => {
+  recienLeidos = avisos;
+};
+
+/** Cuánto se espera a los avisos del selector: solo ayudan, y sin ellos la lista se ve igual. */
+const ESPERA_DEL_SELECTOR = 2_000;
+
+/** Los avisos que ofrece el selector; ninguno, si no llegaron. */
+export async function avisosDelSelector(): Promise<readonly AvisoConPostulantes[]> {
+  const leidos = recienLeidos;
+  recienLeidos = null;
+  if (leidos) return leidos;
+  const r = await aLoMas(pedirAvisosConPostulantes(), ESPERA_DEL_SELECTOR);
+  return r?.ok ? r.datos.avisos : [];
 }
 
 /** Lo que carga la ficha de una postulación que se pudo abrir. */

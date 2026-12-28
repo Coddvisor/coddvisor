@@ -60,6 +60,7 @@ export {
 } from "./Graficos.tsx";
 export {
   IconoAlerta,
+  IconoBandeja,
   IconoBillete,
   IconoBuscar,
   IconoCandado,

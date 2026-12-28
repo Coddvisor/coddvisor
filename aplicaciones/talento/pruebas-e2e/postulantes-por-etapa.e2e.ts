@@ -8,6 +8,7 @@ import {
   haceDias,
   otraPersonaRespondio,
   type Postulante,
+  PUESTO,
   postulante,
   responderle,
   type Servidor,
@@ -449,4 +450,99 @@ test("RF-TAL-49: responder desde la ficha también la pasa de columna y cambia l
   await cerrarLaFicha(page);
   await expect(columna(page, "me_interesan")).toContainText("Carlos Mendoza");
   await expect(columna(page, "nuevos").getByRole("heading")).toHaveText(`${etapa("nuevos")} 3`);
+});
+
+// ---------- El menú y el cambio de aviso ----------
+
+const otroAviso = (puesto: string, esperanRespuesta: number, publicadoEn = haceDias(2)) => ({
+  id: crypto.randomUUID(),
+  establecimientoId: crypto.randomUUID(),
+  puesto,
+  situacion: "publicado" as const,
+  publicadoEn,
+  esperanRespuesta,
+});
+const enElMenu = (page: Page) =>
+  page.getByRole("navigation").getByRole("link", { name: t("talento.postulantes.titulo") });
+const selector = (page: Page) => page.getByLabel(t("talento.postulantes.aviso"), { exact: true });
+
+test("RF-TAL-49, EX-22, EX-26: «Postulantes» del menú abre el aviso que dice el servidor, y el título, la pestaña y el menú dicen lo mismo", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa(), { otros: [otroAviso("Cajera", 1)] });
+  for (const tamano of [{ width: 375, height: 812 }, COMPUTADORA]) {
+    await page.setViewportSize(tamano);
+    await page.goto("/cuenta");
+    await page.goto(`/avisos/${s.otros[0]?.id}/postulaciones`);
+    await enElMenu(page).click();
+    await expect(page).toHaveURL(new RegExp(`/avisos/${s.aviso}/postulaciones$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      t("talento.postulantes.titulo"),
+    );
+    await expect(enElMenu(page)).toHaveAttribute("aria-current", "page");
+    await expect(page).toHaveTitle(new RegExp(t("talento.postulantes.titulo")));
+    await expect(filas(page)).toHaveCount(7);
+    // «Atrás» vuelve a donde estaba, no a la dirección de paso del menú.
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/avisos/${s.otros[0]?.id}/postulaciones$`));
+  }
+});
+
+test("RF-TAL-49, RF-TAL-18: sin ningún aviso, el menú lleva a Mis avisos; quien no revisa no lo ve", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, []);
+  await page.route("**/api/talento/negocio/postulantes", (r) =>
+    r.fulfill({ json: { avisos: [] } }),
+  );
+  await page.goto("/postulantes");
+  await expect(page).toHaveURL(/\/avisos(\?|$)/);
+  await expect(enElMenu(page)).toHaveCount(1);
+  s.revisa = false;
+  await page.reload();
+  await expect(page.getByRole("navigation").getByRole("link").first()).toBeVisible();
+  await expect(enElMenu(page)).toHaveCount(0);
+});
+
+test("RF-TAL-49: con un servidor de antes, el menú lleva a Mis avisos y no a un error", async ({
+  page,
+}) => {
+  await servirPostulantes(page, deRosa(), { deAntes: true });
+  await page.goto("/postulantes");
+  await expect(page).toHaveURL(/\/avisos(\?|$)/);
+});
+
+test("RF-TAL-49, EX-18: se cambia a otro aviso desde aquí, y el foco sigue en el selector", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa(), {
+    otros: [
+      otroAviso("Cajera", 2, "2026-12-01T15:00:00Z"),
+      otroAviso("Cajera", 0, "2026-11-20T15:00:00Z"),
+    ],
+  });
+  await abrir(page, s);
+  await expect(selector(page).locator("option")).toHaveText([
+    t("talento.postulantes.aviso_esperan", { aviso: PUESTO, n: "4" }),
+    // Dos del mismo puesto se distinguen por su fecha.
+    t("talento.postulantes.aviso_esperan", {
+      aviso: t("talento.postulantes.aviso_del", { puesto: "Cajera", fecha: "01/12/2026" }),
+      n: "2",
+    }),
+    t("talento.postulantes.aviso_del", { puesto: "Cajera", fecha: "20/11/2026" }),
+  ]);
+  await sinFaltasDeAxe(page, "con el selector");
+  await selector(page).selectOption(s.otros[0]?.id ?? "");
+  await expect(page).toHaveURL(new RegExp(`/avisos/${s.otros[0]?.id}/postulaciones$`));
+  await expect(page.getByRole("main")).toContainText(t("talento.postulantes.vacio"));
+  await expect(selector(page)).toBeFocused();
+  await page.goBack();
+  await expect(filas(page)).toHaveCount(7);
+});
+
+test("RF-TAL-49: con un solo aviso no hay a cuál cambiar", async ({ page }) => {
+  const s = await servirPostulantes(page, deRosa());
+  await abrir(page, s);
+  await expect(filas(page)).toHaveCount(7);
+  await expect(selector(page)).toHaveCount(0);
 });

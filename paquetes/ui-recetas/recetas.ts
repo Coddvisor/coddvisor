@@ -111,6 +111,10 @@ const PESTANA = [
   "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
   "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:min-w-0",
   "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:[&>span]:sr-only",
+  // Con cuatro pestañas dejan de caber antes.
+  "group-data-cuatro/barra:max-tabbar-four:px-0",
+  "group-data-cuatro/barra:max-tabbar-four:not-aria-[current=page]:min-w-0",
+  "group-data-cuatro/barra:max-tabbar-four:not-aria-[current=page]:[&>span]:sr-only",
   "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
   "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
   "aria-[current=page]:text-foreground aria-[current=page]:before:block",

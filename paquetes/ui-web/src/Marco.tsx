@@ -213,6 +213,7 @@ export function Marco({
             <nav
               aria-label={nombreDelMenu}
               data-barra-de-abajo=""
+              data-cuatro={enLaBarra.length > 3 ? "" : undefined}
               data-nombres-largos={letras > LETRAS_QUE_CABEN ? "" : undefined}
               className={s.barra()}
             >

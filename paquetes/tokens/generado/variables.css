@@ -16,6 +16,7 @@
   --brand-stripe-line: var(--background);
   --breakpoint-desktop: 61.25rem;
   --breakpoint-tabbar: 13.5rem;
+  --breakpoint-tabbar-four: 16.5rem;
   --breakpoint-tablet: 47.5rem;
   --breakpoint-wide: 75rem;
   --card: var(--palette-white);

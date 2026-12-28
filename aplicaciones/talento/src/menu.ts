@@ -44,6 +44,7 @@ export const PESTANAS = {
     texto: "talento.mis_postulaciones.titulo",
   },
   mis_avisos: { lado: "negocio", href: "/avisos", texto: "talento.avisos.titulo" },
+  postulantes: { lado: "negocio", href: "/postulantes", texto: "talento.postulantes.titulo" },
   su_equipo: { lado: "negocio", href: "/negocio/equipo", texto: "talento.integrantes.titulo" },
   cifras: { lado: "equipo", href: "/equipo/cifras", texto: "talento.cifras.titulo" },
   revision: { lado: "equipo", href: "/equipo", texto: "talento.equipo.titulo" },
@@ -103,6 +104,8 @@ export interface Quien {
   readonly tieneNegocio: boolean;
   /** Su papel le deja ver Su equipo. */
   readonly veSuEquipo: boolean;
+  /** Su papel le deja revisar postulantes, en algún local (RF-TAL-18). */
+  readonly revisaPostulantes: boolean;
   /** Su papel le deja publicar avisos. */
   readonly publica: boolean;
   /** Su rol en el equipo de Coddvisor le deja revisar avisos. */
@@ -115,6 +118,7 @@ export const VISITA: Quien = {
   entro: false,
   tieneNegocio: false,
   veSuEquipo: false,
+  revisaPostulantes: false,
   publica: false,
   revisaAvisos: false,
   veCifras: false,
@@ -186,7 +190,12 @@ export function ladoDelMenu(lado: Lado, quien: Quien): LadoConMenu {
 }
 
 function clavesDe(lado: LadoConMenu, quien: Quien): readonly ClaveDePestana[] {
-  if (lado === "negocio") return quien.veSuEquipo ? ["mis_avisos", "su_equipo"] : ["mis_avisos"];
+  if (lado === "negocio")
+    return [
+      "mis_avisos",
+      ...(quien.revisaPostulantes ? (["postulantes"] as const) : []),
+      ...(quien.veSuEquipo ? (["su_equipo"] as const) : []),
+    ];
   if (lado === "equipo")
     return [
       ...(quien.veCifras ? (["cifras"] as const) : []),

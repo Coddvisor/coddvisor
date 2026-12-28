@@ -141,6 +141,18 @@ export async function servirPostulantes(
     rolesQueDa: [],
     segundoPaso: { situacion: "activo", vigente: true },
   }));
+  await page.route(
+    (u) => u.pathname === "/api/talento/avisos",
+    (r) =>
+      r.fulfill({
+        json: {
+          avisos: [],
+          grupo: "todos",
+          cuentas: { abiertos: 0, porVencer: 0, cerrados: 0, todos: 0 },
+          siguiente: null,
+        },
+      }),
+  );
   const opcion = {
     id: OPCION,
     sueldo: "1250.00",

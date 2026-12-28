@@ -55,9 +55,9 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 - [x] T15 «Responder» desde la tarjeta. Necesita: T7, T13. Cumple: RF-TAL-12,
   RF-TAL-49, EX-04. Hecho cuando: responder otro día no gasta lecturas, la
   tarjeta cambia de etapa, y una respuesta que no salió no la mueve. (hecha por FA, 2026-12-28)
-- [ ] T16 «Postulantes» en el menú, su página y el cambio de aviso. Necesita: T8,
+- [x] T16 «Postulantes» en el menú, su página y el cambio de aviso. Necesita: T8,
   T13. Cumple: RF-TAL-49, EX-22. Hecho cuando: lleva al aviso que más espera, no
-  se ve sin permiso, y el título dice lo mismo que el menú.
+  se ve sin permiso, y el título dice lo mismo que el menú. (hecha por FA, 2026-12-28)
 - [ ] T17 El recorrido completo de Rosa, el peso y la revisión de pantallas.
   Necesita: T14, T15, T16. Cumple: RF-TAL-49, EX-08, EX-18. Hecho cuando: el
   recorrido pasa, la web no supera su techo, y cada hallazgo está corregido o

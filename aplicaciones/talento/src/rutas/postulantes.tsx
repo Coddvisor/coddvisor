@@ -30,6 +30,7 @@ import {
   Pastilla,
   Pestanas,
   Pila,
+  Selector,
   Tabla,
   Tablero,
   Tarjeta,
@@ -48,6 +49,7 @@ import {
   createContext,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -76,7 +78,7 @@ import {
   nadiePostulo,
 } from "../etapas.ts";
 import { textoDelFallo } from "../fallo.ts";
-import { dia, diasDesde, frase, lista, numero } from "../formato.ts";
+import { dia, diasDesde, fecha, frase, lista, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import {
@@ -297,7 +299,70 @@ const pestanaDe = (clave: Pestana, cuantas: number) => ({
   cuenta: numero(cuantas),
 });
 
-function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
+/**
+ * Otro aviso sin volver a Mis avisos (RF-TAL-49), en el orden del servidor: primero donde más esperan. Dos avisos del
+ * mismo puesto se distinguen por su fecha. No sale si no hay otro.
+ */
+function CambiarDeAviso({
+  aviso,
+  esperan,
+  conFoco,
+  alCambiar,
+}: {
+  aviso: Aviso;
+  /** Cuántas esperan en este, según la lista que se ve; null si no se sabe. */
+  esperan: number | null;
+  /** Se llegó cambiando de aviso aquí mismo: el foco sigue en el selector. */
+  conFoco: boolean;
+  alCambiar: (id: string) => void;
+}) {
+  const { avisos } = laRutaDeLaLista.useLoaderData();
+  const caja = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (conFoco) caja.current?.focus();
+  }, [conFoco]);
+  const este = { id: aviso.id, puesto: aviso.puesto, publicadoEn: aviso.publicadoEn };
+  const todos = avisos.some((a) => a.id === aviso.id) ? avisos : [este, ...avisos];
+  if (todos.length < 2) return null;
+  return (
+    <Selector
+      ref={caja}
+      etiqueta={texto("talento.postulantes.aviso")}
+      name="aviso"
+      value={aviso.id}
+      onChange={(e) => alCambiar(e.currentTarget.value)}
+      opciones={todos.map((a) => {
+        const repetido = todos.some((b) => b.id !== a.id && b.puesto === a.puesto);
+        const nombre =
+          repetido && a.publicadoEn
+            ? texto("talento.postulantes.aviso_del", {
+                puesto: a.puesto,
+                fecha: fecha(a.publicadoEn),
+              })
+            : a.puesto;
+        const n =
+          (a.id === aviso.id ? esperan : null) ??
+          ("esperanRespuesta" in a ? a.esperanRespuesta : 0);
+        return {
+          valor: a.id,
+          texto:
+            n > 0
+              ? texto("talento.postulantes.aviso_esperan", { aviso: nombre, n: numero(n) })
+              : nombre,
+        };
+      })}
+    />
+  );
+}
+
+function Lista({
+  portada,
+  vieneDelSelector,
+}: {
+  portada: (datos: DeLaPortada) => ReactNode;
+  /** Si a este aviso se llegó con el selector del anterior. */
+  vieneDelSelector: RefObject<boolean>;
+}) {
   const datos = laRutaDeLaLista.useLoaderData();
   const { id } = laRutaDeLaLista.useParams();
   const router = useRouter();
@@ -540,6 +605,19 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
             : { texto: texto("talento.postulantes.volver"), href: `/avisos/${id}` },
       })}
       <Pagina ancho="comun">
+        <CambiarDeAviso
+          aviso={datos.aviso}
+          esperan={lista?.etapas?.find((e) => e.etapa === "nuevos")?.cuantas ?? null}
+          conFoco={vieneDelSelector.current}
+          alCambiar={(otro) => {
+            vieneDelSelector.current = true;
+            void navigate({
+              to: "/avisos/$id/postulaciones",
+              params: { id: otro },
+              resetScroll: false,
+            });
+          }}
+        />
         {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
         {fallo ? (
           <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
@@ -658,7 +736,14 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
 /** Otro aviso es otra lista, y otra cuenta también: ni un nombre pasa de una a otra (RF-TAL-10). */
 export function Postulantes({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
   const { id } = laRutaDeLaLista.useParams();
-  return <Lista key={`${useCuentaQueMira()} ${id}`} portada={portada} />;
+  const vieneDelSelector = useRef(false);
+  return (
+    <Lista
+      key={`${useCuentaQueMira()} ${id}`}
+      portada={portada}
+      vieneDelSelector={vieneDelSelector}
+    />
+  );
 }
 
 /** Cada postulación, y cada cuenta que mira, empieza de cero: ni lo marcado ni un celular pasan a otra. */

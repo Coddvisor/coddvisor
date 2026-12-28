@@ -10,6 +10,7 @@ import { Boton } from "./Boton.tsx";
 import { ListaDeDatos, Tarjeta } from "./Composicion.tsx";
 import { Encabezado } from "./Encabezado.tsx";
 import {
+  IconoBandeja,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
@@ -186,6 +187,7 @@ export const ElNegocio: StoryObj<typeof Marco> = {
     <ConNavegacion
       pestanas={[
         { texto: "Mis avisos", href: "#avisos", icono: <IconoMaletin />, marcada: true },
+        { texto: "Postulantes", href: "#postulantes", icono: <IconoBandeja /> },
         { texto: "Su equipo", href: "#equipo", icono: <IconoUsuarios /> },
       ]}
       accion={{ texto: "Publicar", href: "#publicar", icono: <IconoMas /> }}
