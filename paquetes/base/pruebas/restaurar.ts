@@ -2,6 +2,7 @@
 // tomar una copia de la base, volver a cargarla, la lista de afuera como la
 // leería el flujo, y llamar a volver a olvidar con su rol y sin nadie abierto.
 import type { PGlite } from "@electric-sql/pglite";
+import { assert } from "vitest";
 import { baseVacia } from "./apoyo.ts";
 import { resumen } from "./talento.ts";
 
@@ -55,10 +56,27 @@ export async function entrada(
 }
 
 /** Corre fn con el rol del flujo, sin cuenta ni negocio abiertos por el portero, y confirma. */
-export async function comoElFlujo<T>(db: PGlite, fn: () => Promise<T>): Promise<T> {
+export const comoElFlujo = <T>(db: PGlite, fn: () => Promise<T>): Promise<T> =>
+  sinNadieAbierto(db, DEL_FLUJO, fn);
+
+/**
+ * Llama a un núcleo como lo llama volver a olvidar, con el rol de sus puertas y
+ * sin nadie abierto, y confirma. Al terminar no queda nadie abierto.
+ */
+export const conSuNucleo = <T>(db: PGlite, sql: string, p: unknown[]): Promise<T | null> =>
+  sinNadieAbierto(db, "coddvisor_puertas_empleo", async () => {
+    const { rows } = await db.query<{ v: T | null }>(`select ${sql} as v`, p);
+    const despues = await db.query(
+      "select c.tenant, c.cuenta, nucleo.hay_puerta() as puerta from nucleo.contexto_firmado() c",
+    );
+    assert.deepStrictEqual(despues.rows, [{ tenant: null, cuenta: null, puerta: false }]);
+    return rows[0]?.v ?? null;
+  });
+
+async function sinNadieAbierto<T>(db: PGlite, rol: string, fn: () => Promise<T>): Promise<T> {
   await db.exec("begin");
   try {
-    await db.exec(`set local role ${DEL_FLUJO}`);
+    await db.exec(`set local role ${rol}`);
     const v = await fn();
     await db.exec("commit");
     return v;
@@ -89,6 +107,36 @@ export async function rechazoDe(db: PGlite, lista: unknown): Promise<string | nu
   } catch (e) {
     return (e as { code?: string }).code ?? "sin código";
   }
+}
+
+/**
+ * Cómo quedó una postulación y todo lo que cuelga de ella, sin ids ni horas: dos
+ * que terminaron igual, una por su puerta y otra por su núcleo, dan lo mismo.
+ */
+export async function comoQuedo(db: PGlite, postulacion: string): Promise<unknown> {
+  const { rows } = await db.query<{ v: unknown }>(
+    `select jsonb_build_object(
+       'postulacion', (select jsonb_build_array(p.situacion, p.copia is null, p.celular_enviado is null, p.quitada_en is null, p.estado)
+                         from empleo.postulacion p where p.id = $1),
+       'entrevistas', (select jsonb_agg(jsonb_build_array(e.situacion, e.lado_que_cancelo, e.cancelada_en is null) order by e.propuesta_en, e.id)
+                         from empleo.entrevista e where e.postulacion_id = $1),
+       'pasos', (select jsonb_agg(jsonb_build_array(x.hacia, x.quien, x.entrevista_id is null) order by x.ocurrido_en, x.id)
+                   from empleo.postulacion_evento x where x.postulacion_id = $1),
+       'mensajes', (select jsonb_agg(jsonb_build_array(m.quien, m.texto is null, m.cuenta_id is null, m.estado) order by m.id)
+                      from empleo.mensaje m where m.postulacion_id = $1),
+       'para_repetir', (select jsonb_agg(jsonb_build_array(o.tipo, o.huella is null, o.resultado is null) order by o.tipo)
+                          from empleo.operacion o where o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = $1)),
+       'bloqueos', (select count(*) from empleo.bloqueo b join empleo.postulacion p on p.id = $1
+                     where b.cuenta_id = p.cuenta_id and b.negocio_id = p.negocio_id and b.estado = 'activo'),
+       'cuentan_al_negocio', (select count(*) from control.cancelacion_del_negocio c
+                               join empleo.entrevista e on e.id = c.entrevista_id where e.postulacion_id = $1),
+       'accesos', (select jsonb_agg(jsonb_build_array(a.tipo, a.como_quedo) order by a.tipo, a.como_quedo) from control.acceso_retirado a
+                    where a.resumen in (select encode(sha256(convert_to(i.id::text, 'UTF8')), 'hex')
+                                          from (select $1::uuid as id union all
+                                                select e.id from empleo.entrevista e where e.postulacion_id = $1) i))) as v`,
+    [postulacion],
+  );
+  return rows[0]?.v;
 }
 
 /** Todo lo guardado en la base, tabla por tabla: dos iguales, y nada cambió. */

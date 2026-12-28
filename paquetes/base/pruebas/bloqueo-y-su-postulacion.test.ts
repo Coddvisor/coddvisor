@@ -6,6 +6,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, enTransaccion, MIGRADOR } from "./apoyo.ts";
+import { comoQuedo, conSuNucleo } from "./restaurar.ts";
 import { comoNegocio, postulante } from "./salida.ts";
 import {
   avisoVisible,
@@ -22,6 +23,7 @@ import {
   opcionDe,
   postulacionCon,
   postularComo,
+  proponer,
   responder,
   retirarAviso,
   sembrarTalento,
@@ -308,5 +310,48 @@ describe("RF-TAL-13: bloquear a un negocio frena postular y esconde lo que ya se
     assert.strictEqual(await lee(c.id), "CV064");
     // La del otro aviso, que nadie retiró, también.
     assert.strictEqual(await lee(c.dos), "CV064");
+  });
+});
+
+describe("RF-TAL-13, RF-TAL-16: bloquear con su núcleo, como al restaurar una copia", () => {
+  it("RF-TAL-16: deja lo mismo que la puerta, en todas sus postulaciones a ese negocio", async () => {
+    // Dos postulaciones suyas al mismo negocio, la primera con una cita vigente.
+    const conDos = async () => {
+      const c = await postulacionCon(db, t);
+      await enNegocio(db, c.g, () => proponer(db, c.id));
+      return { ...c, otra: await postularComo(db, c.cuenta, await avisoVisible(db, c.g, t)) };
+    };
+    const [conPuerta, conNucleo] = [await conDos(), await conDos()];
+    const bloquearDe = () =>
+      conSuNucleo<boolean>(db, "empleo.bloquear_negocio_de($1, $2)", [
+        conNucleo.cuenta,
+        conNucleo.otra,
+      ]);
+    await bloquear(db, conPuerta.cuenta, conPuerta.otra);
+    assert.isTrue(await bloquearDe());
+    const quedo = [await comoQuedo(db, conNucleo.id), await comoQuedo(db, conNucleo.otra)];
+    assert.deepStrictEqual(quedo, [
+      await comoQuedo(db, conPuerta.id),
+      await comoQuedo(db, conPuerta.otra),
+    ]);
+    assert.deepInclude(quedo[0] as object, {
+      bloqueos: 1,
+      entrevistas: [["cancelada", "persona", false]],
+    });
+    // Ya estaba bloqueado: no cambia nada.
+    assert.isFalse(await bloquearDe());
+    assert.deepStrictEqual(await comoQuedo(db, conNucleo.id), quedo[0]);
+  });
+
+  it("RF-TAL-16: desde una postulación que no es suya no bloquea a nadie (CV043)", async () => {
+    const [c, ajena] = [await postulacionCon(db, t), await postulacionCon(db, t)];
+    const codigo = await conSuNucleo(db, "empleo.bloquear_negocio_de($1, $2)", [
+      c.cuenta,
+      ajena.id,
+    ]).then(
+      () => null,
+      (e: { code?: string }) => e.code,
+    );
+    assert.strictEqual(codigo, "CV043");
   });
 });

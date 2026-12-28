@@ -703,7 +703,7 @@ lista cerrada del plano de control (BD-16, T53).
   líneas de las dos funciones en `DERIVA_PERMITIDA` (llenan tablas de las
   cuentas, hallazgo 10). Necesita: T49. Cumple: RF-TAL-16.
   Hecho cuando: los casos nuevos y los de hoy de `cambiar_situacion` pasan. (hecha por FA, 2026-12-28)
-- [ ] T57 Los núcleos de `empleo` (fila 38), en una migración de Talento, con
+- [x] T57 Los núcleos de `empleo` (fila 38), en una migración de Talento, con
   sus casos primero en `postular.test.ts`, `entrevista.test.ts` y
   `bloqueo-y-su-postulacion.test.ts`: cada uno, con el rol del flujo y sin
   contexto ni `op_id`, deja lo mismo que su puerta y vuelve al contexto de
@@ -716,7 +716,7 @@ lista cerrada del plano de control (BD-16, T53).
   la postulación (`:1310-1369`). Cada puerta los llama con `-- reemplaza:`.
   Este commit ordena: las puertas hacen lo mismo que hoy. Necesita: T38, T55.
   Cumple: RF-TAL-16.
-  Hecho cuando: los casos nuevos y los de hoy de esas puertas pasan.
+  Hecho cuando: los casos nuevos y los de hoy de esas puertas pasan. (hecha por FA, 2026-12-28)
 - [ ] T58 Volver a aplicar los accesos retirados en `empleo.volver_a_olvidar`
   (decisión 25), antes que los olvidos, con sus casos primero en
   `volver-a-olvidar.test.ts`, todos con el rol del flujo y sin cuenta ni

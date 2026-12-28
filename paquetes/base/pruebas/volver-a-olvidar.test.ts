@@ -447,10 +447,18 @@ describe("RF-TAL-16: volver a cerrar un lugar del equipo de Coddvisor", () => {
 });
 
 /** Lo que solo corre el flujo revisado: ningún rol de la aplicación lo ejecuta. */
-const SOLO_DEL_FLUJO = ["empleo.volver_a_olvidar(jsonb)"];
+/** Los núcleos que usa: quitan un acceso sin revisar quién lo pide. */
+const NUCLEOS = [
+  "identidad.quitar_acceso_de(uuid, uuid, text)",
+  "identidad.cerrar_lugar_del_equipo_de(uuid, date)",
+  "empleo.retirar_postulacion_de(uuid, uuid)",
+  "empleo.cancelar_entrevista_de(uuid, uuid, text)",
+  "empleo.bloquear_negocio_de(uuid, uuid)",
+];
+const SOLO_DEL_FLUJO = ["empleo.volver_a_olvidar(jsonb)", ...NUCLEOS];
 
 describe("RF-TAL-16, RNF-PRO-05: quién ejecuta lo de restaurar", () => {
-  it("RNF-PRO-05: ningún rol de la aplicación lo ejecuta", async () => {
+  it("RNF-PRO-05: ningún rol de la aplicación lo ejecuta, ni los núcleos que usa", async () => {
     for (const f of SOLO_DEL_FLUJO) {
       const { rows } = await viva.query<{ rol: string }>(
         `select r.rolname as rol from pg_roles r

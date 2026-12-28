@@ -5,6 +5,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { comoQuedo, conSuNucleo } from "./restaurar.ts";
 import {
   avisoVisible,
   consentimiento,
@@ -19,8 +20,11 @@ import {
   opcionDe,
   PERFIL_COMPLETO,
   personaConPerfil,
+  postulacionCon,
   postular,
   postularComo,
+  proponer,
+  retirarse,
   sembrarTalento,
 } from "./talento.ts";
 
@@ -470,5 +474,64 @@ describe("RF-TAL-09: mis postulaciones y retirar", () => {
       "CV043",
     );
     assert.strictEqual((await fila(deB))?.situacion, "enviada");
+  });
+});
+
+describe("RF-TAL-16: retirar con su núcleo, como al restaurar una copia", () => {
+  const retirarDe = (c: { cuenta: string; id: string }) =>
+    conSuNucleo<string>(db, "empleo.retirar_postulacion_de($1, $2)", [c.cuenta, c.id]);
+
+  it("RF-TAL-16: deja lo mismo que la puerta: la copia, el celular y la conversación vacíos, y la cita cancelada", async () => {
+    const conConversacion = async () => {
+      const c = await postulacionCon(db, t);
+      await enNegocio(db, c.g, async () => {
+        await db.query(
+          "select empleo.escribir_mensaje_del_negocio(gen_random_uuid(), $1, 'Hola')",
+          [c.id],
+        );
+        await proponer(db, c.id);
+      });
+      return c;
+    };
+    const [conPuerta, conNucleo] = [await conConversacion(), await conConversacion()];
+    await retirarse(db, conPuerta.cuenta, conPuerta.id);
+    assert.strictEqual(await retirarDe(conNucleo), "retirada");
+    const quedo = await comoQuedo(db, conNucleo.id);
+    assert.deepStrictEqual(quedo, await comoQuedo(db, conPuerta.id));
+    assert.deepInclude(quedo as object, {
+      postulacion: ["retirada", true, true, true, "activo"],
+      entrevistas: [["cancelada", "persona", false]],
+      mensajes: [["negocio", true, true, "eliminado"]],
+      para_repetir: [["escribir_mensaje", true, true]],
+      accesos: [
+        ["entrevista", "cancelada_por_persona"],
+        ["postulacion", "retirada"],
+      ],
+    });
+    // Ya no hay qué retirar: no cambia nada y lo dice. Tampoco si no es suya.
+    assert.isNull(await retirarDe(conNucleo));
+    assert.isNull(
+      await retirarDe({ cuenta: conNucleo.cuenta, id: (await postulacionCon(db, t)).id }),
+    );
+    assert.deepStrictEqual(await comoQuedo(db, conNucleo.id), quedo);
+  });
+
+  it("RF-TAL-16: la de un aviso que ya terminó conserva cómo terminó, y sale de su lista, como con la puerta", async () => {
+    const vencida = async () => {
+      const g = await negocioNuevo(db);
+      const suyo = await avisoVisible(db, g, t);
+      const cuenta = await personaConPerfil(db);
+      const id = await postularComo(db, cuenta, suyo);
+      await db.query(
+        "update empleo.aviso_publicado set publicado_en = now() - interval '40 days', vence_en = now() - interval '1 day' where id = $1",
+        [suyo],
+      );
+      return { cuenta, id };
+    };
+    const [conPuerta, conNucleo] = [await vencida(), await vencida()];
+    await retirarse(db, conPuerta.cuenta, conPuerta.id);
+    assert.strictEqual(await retirarDe(conNucleo), "aviso_vencido");
+    assert.deepStrictEqual(await comoQuedo(db, conNucleo.id), await comoQuedo(db, conPuerta.id));
+    assert.isNull(await retirarDe(conNucleo));
   });
 });

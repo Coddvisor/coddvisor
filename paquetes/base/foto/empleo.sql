@@ -1766,17 +1766,45 @@ AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
   v_huella text := empleo.huella(pg_catalog.jsonb_build_object('postulacion', p_postulacion));
-  v_aviso uuid;
-  v_negocio uuid;
-  v_ids uuid[];
-  v_entrevista record;
 begin
   perform empleo.trabar_persona_viva(v_cuenta);
   if empleo.operacion_de_persona_hecha(v_cuenta, p_op_id, 'bloquear_negocio', v_huella) is not null then
     return 'bloqueado';
   end if;
+  perform empleo.bloquear_negocio_de(v_cuenta, p_postulacion);
+  perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'bloquear_negocio', p_postulacion, v_huella,
+    pg_catalog.jsonb_build_object('situacion', 'bloqueado'));
+  return 'bloqueado';
+end
+$function$
+;
+
+-- El núcleo de bloquear al negocio de una postulación (RF-TAL-13, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. Cancela, por ella, su entrevista vigente con ese negocio; una aceptada cuya hora ya pasó queda realizada. Devuelve si el bloqueo es nuevo: bloquear otra vez no pone otro. Desde una postulación que no es suya, CV043. No revisa quién lo pide: eso lo hace empleo.bloquear_negocio. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.bloquear_negocio_de(p_cuenta uuid, p_postulacion uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_aviso uuid;
+  v_negocio uuid;
+  v_ids uuid[];
+  v_nuevos integer;
+  v_pasada record;
+  v_postulacion empleo.postulacion;
+  v_entrevista empleo.entrevista;
+begin
+  if p_cuenta is null or p_postulacion is null then
+    raise exception 'Bloquear pide la persona y su postulación' using errcode = '22004';
+  end if;
+  -- Como la persona: lo que se toca es suyo.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(v_contexto.tenant, p_cuenta);
+  perform empleo.trabar_persona(p_cuenta);
   select p.aviso_publicado_id into v_aviso from empleo.postulacion p
-    where p.id = p_postulacion and p.cuenta_id = v_cuenta and p.estado = 'activo';
+    where p.id = p_postulacion and p.cuenta_id = p_cuenta and p.estado = 'activo';
   if not found then
     raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
   end if;
@@ -1785,36 +1813,81 @@ begin
   -- un mensaje del negocio a la vez espera o ya terminó, y después ve el bloqueo.
   v_ids := array(select p.id from empleo.postulacion p
                    join control.aviso_publicado_de d on d.aviso_publicado_id = p.aviso_publicado_id
-                  where p.cuenta_id = v_cuenta and d.negocio_id = v_negocio
+                  where p.cuenta_id = p_cuenta and d.negocio_id = v_negocio
                   order by p.id for update of p);
   insert into empleo.bloqueo (id, cuenta_id, negocio_id, postulacion_id, bloqueado_en)
-    values (nucleo.uuid_nuevo(), v_cuenta, v_negocio, p_postulacion, pg_catalog.now())
+    values (nucleo.uuid_nuevo(), p_cuenta, v_negocio, p_postulacion, pg_catalog.now())
     on conflict (cuenta_id, negocio_id) where estado = 'activo' and cuenta_id is not null do nothing;
+  get diagnostics v_nuevos = row_count;
   -- Una aceptada cuya hora ya pasó se hizo: queda realizada, con la hora de la entrevista.
-  for v_entrevista in
+  for v_pasada in
     update empleo.entrevista e set situacion = 'realizada'
-      where e.postulacion_id = any(v_ids) and e.cuenta_id = v_cuenta and e.situacion = 'aceptada'
+      where e.postulacion_id = any(v_ids) and e.cuenta_id = p_cuenta and e.situacion = 'aceptada'
         and e.inicia_en <= pg_catalog.now()
       returning e.id, e.postulacion_id, e.inicia_en
   loop
     insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
-      values (nucleo.uuid_nuevo(), v_entrevista.postulacion_id, v_cuenta, 'entrevista_realizada', 'persona',
-              v_entrevista.inicia_en, v_entrevista.id);
+      values (nucleo.uuid_nuevo(), v_pasada.postulacion_id, p_cuenta, 'entrevista_realizada', 'persona',
+              v_pasada.inicia_en, v_pasada.id);
   end loop;
   -- La entrevista vigente con ese negocio se cancela por ella: el negocio lo
   -- ve como una cancelación de la persona y deja de recibir su celular.
   for v_entrevista in
-    update empleo.entrevista e set situacion = 'cancelada', lado_que_cancelo = 'persona', cancelada_en = pg_catalog.now()
-      where e.postulacion_id = any(v_ids) and e.cuenta_id = v_cuenta and e.situacion in ('propuesta', 'aceptada')
-      returning e.id, e.postulacion_id
+    select e.* from empleo.entrevista e
+      where e.postulacion_id = any(v_ids) and e.cuenta_id = p_cuenta and e.situacion in ('propuesta', 'aceptada')
+      order by e.postulacion_id
+      for update
   loop
-    insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
-      values (nucleo.uuid_nuevo(), v_entrevista.postulacion_id, v_cuenta, 'entrevista_cancelada', 'persona',
-              pg_catalog.clock_timestamp(), v_entrevista.id);
+    select p.* into strict v_postulacion from empleo.postulacion p where p.id = v_entrevista.postulacion_id;
+    perform empleo.cancelar_entrevista_trabada(v_negocio, v_postulacion, v_entrevista, null, 'persona');
   end loop;
-  perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'bloquear_negocio', p_postulacion, v_huella,
-    pg_catalog.jsonb_build_object('situacion', 'bloqueado'));
-  return 'bloqueado';
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_nuevos > 0;
+end
+$function$
+;
+
+-- Cancela una entrevista vigente de ese negocio por el lado que se diga (persona, negocio o coddvisor), sin nadie abierto (RF-TAL-16): abre el negocio y vuelve al contexto de quien llamó. Deja lo mismo que la puerta de ese lado (empleo.cancelar_entrevista_trabada). Devuelve si la canceló: una que ya no está vigente, o que no es de ese negocio, no cambia. No revisa quién lo pide, ni si su hora ya pasó. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.cancelar_entrevista_de(p_negocio uuid, p_entrevista uuid, p_lado text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_id uuid;
+  v_postulacion empleo.postulacion;
+  v_entrevista empleo.entrevista;
+  v_pais text;
+  v_cancelada boolean := false;
+begin
+  if p_negocio is null or p_entrevista is null or p_lado is null then
+    raise exception 'Cancelar pide el negocio, la entrevista y quién la cancela' using errcode = '22004';
+  end if;
+  if p_lado not in ('persona', 'negocio', 'coddvisor') then
+    raise exception 'El lado % no existe', p_lado using errcode = '22023';
+  end if;
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(p_negocio, null);
+  perform nucleo.abrir_puerta('empleo.cancelar_entrevista_de');
+  select e.postulacion_id into v_id from empleo.entrevista e
+    where e.id = p_entrevista and e.negocio_id = p_negocio and e.estado = 'activo';
+  if found then
+    -- Primero la postulación, después la entrevista: el orden de toda puerta.
+    select p.* into strict v_postulacion from empleo.postulacion p where p.id = v_id for update;
+    select e.* into strict v_entrevista from empleo.entrevista e where e.id = p_entrevista for update;
+    -- Aunque su hora ya haya pasado: en la copia seguía en pie, y se había
+    -- cancelado antes de ocurrir.
+    if v_entrevista.situacion in ('propuesta', 'aceptada') then
+      select a.pais_codigo into strict v_pais from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
+      perform empleo.cancelar_entrevista_trabada(p_negocio, v_postulacion, v_entrevista, v_pais, p_lado);
+      v_cancelada := true;
+    end if;
+  end if;
+  perform nucleo.cerrar_puerta();
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_cancelada;
 end
 $function$
 ;
@@ -1889,25 +1962,28 @@ end
 $function$
 ;
 
--- El núcleo de cancelar una entrevista por el negocio (RF-TAL-14): la deja cancelada, anota el paso en la línea de tiempo y, si la persona ya la había aceptado, la cuenta en control.cancelacion_del_negocio con el candado empleo.cancelaciones del negocio y revisa si va a la cola del equipo. No revisa quién lo pide. Pide la puerta firmada abierta, y la postulación y la entrevista vigente trabadas. Lo llaman empleo.cancelar_entrevista_por_el_negocio, que antes revisa el permiso, y el local olvidado (RF-TAL-16); la aplicación no lo ejecuta.
+-- El núcleo de cancelar una entrevista (RF-TAL-14): la deja cancelada por ese lado (persona, negocio o coddvisor; negocio, si no se dice) y anota el paso en la línea de tiempo. Si la cancela el negocio y la persona ya la había aceptado, la cuenta en control.cancelacion_del_negocio con el candado empleo.cancelaciones del negocio y revisa si va a la cola del equipo; solo para eso usa el país. No revisa quién lo pide. Pide la puerta firmada abierta, o a la persona de la entrevista, y la postulación y la entrevista vigente trabadas. La llaman las puertas que cancelan, el local olvidado y empleo.cancelar_entrevista_de; la aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
-CREATE OR REPLACE FUNCTION empleo.cancelar_entrevista_trabada(p_tenant uuid, p_postulacion empleo.postulacion, p_entrevista empleo.entrevista, p_pais_codigo text)
+CREATE OR REPLACE FUNCTION empleo.cancelar_entrevista_trabada(p_tenant uuid, p_postulacion empleo.postulacion, p_entrevista empleo.entrevista, p_pais_codigo text, p_lado text DEFAULT 'negocio'::text)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
+declare
+  v_cuenta_al_negocio boolean := p_lado = 'negocio' and p_entrevista.situacion = 'aceptada';
 begin
-  -- El mismo candado que cuenta las cancelaciones: quien viene de la puerta ya
-  -- lo tiene y no espera.
-  if p_entrevista.situacion = 'aceptada' then
+  -- Solo las del negocio se cuentan, y solo si la persona ya había aceptado. El
+  -- mismo candado que las cuenta: quien viene de la puerta ya lo tiene y no
+  -- espera.
+  if v_cuenta_al_negocio then
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || p_tenant::text, 0));
   end if;
-  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = 'negocio', cancelada_en = pg_catalog.now()
+  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = p_lado, cancelada_en = pg_catalog.now()
     where id = p_entrevista.id;
   insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
-    values (nucleo.uuid_nuevo(), p_postulacion.id, p_postulacion.cuenta_id, 'entrevista_cancelada', 'negocio',
+    values (nucleo.uuid_nuevo(), p_postulacion.id, p_postulacion.cuenta_id, 'entrevista_cancelada', p_lado,
             pg_catalog.clock_timestamp(), p_entrevista.id);
-  if p_entrevista.situacion = 'aceptada' then
+  if v_cuenta_al_negocio then
     insert into control.cancelacion_del_negocio (entrevista_id, negocio_id, cancelada_en)
       values (p_entrevista.id, p_tenant, pg_catalog.clock_timestamp());
     perform empleo.revisar_cancelaciones(p_tenant, p_postulacion.aviso_publicado_id, p_pais_codigo);
@@ -1928,6 +2004,7 @@ declare
   v_cuenta uuid := empleo.revisar_persona();
   v_huella text := empleo.huella(pg_catalog.jsonb_build_object('entrevista', p_entrevista));
   v_entrevista empleo.entrevista;
+  v_postulacion empleo.postulacion;
 begin
   perform empleo.trabar_persona_viva(v_cuenta);
   if empleo.operacion_de_persona_hecha(v_cuenta, p_op_id, 'cancelar_entrevista', v_huella) is not null then
@@ -1940,11 +2017,9 @@ begin
   if v_entrevista.situacion = 'aceptada' and v_entrevista.inicia_en <= pg_catalog.now() then
     raise exception 'La entrevista ya pasó' using errcode = 'CV077', detail = 'ya_paso';
   end if;
-  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = 'persona', cancelada_en = pg_catalog.now()
-    where id = p_entrevista and cuenta_id = v_cuenta;
-  insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
-    values (nucleo.uuid_nuevo(), v_entrevista.postulacion_id, v_cuenta, 'entrevista_cancelada', 'persona',
-            pg_catalog.clock_timestamp(), p_entrevista);
+  select p.* into strict v_postulacion from empleo.postulacion p
+    where p.id = v_entrevista.postulacion_id and p.cuenta_id = v_cuenta;
+  perform empleo.cancelar_entrevista_trabada(v_entrevista.negocio_id, v_postulacion, v_entrevista, null, 'persona');
   perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'cancelar_entrevista', p_entrevista, v_huella,
     pg_catalog.jsonb_build_object('situacion', 'cancelada'));
   return 'cancelada';
@@ -5846,7 +5921,8 @@ declare
   v_negocio uuid;
   v_motivo_de_entrada text;
   v_ids uuid[];
-  v_entrevista record;
+  v_entrevista empleo.entrevista;
+  v_postulacion empleo.postulacion;
   v_version_retirada integer;
 begin
   -- Primero el candado del negocio (el de publicar, cerrar, reportar y anotar
@@ -5953,14 +6029,14 @@ begin
     v_ids := array(select p.id from empleo.postulacion p
                     where p.aviso_publicado_id = v_caso.aviso_id order by p.id for update);
     for v_entrevista in
-      update empleo.entrevista e set situacion = 'cancelada', lado_que_cancelo = 'coddvisor', cancelada_en = pg_catalog.now()
+      select e.* from empleo.entrevista e
         where e.postulacion_id = any(v_ids) and e.estado = 'activo'
           and (e.situacion = 'propuesta' or (e.situacion = 'aceptada' and e.inicia_en > pg_catalog.now()))
-        returning e.id, e.postulacion_id, e.cuenta_id
+        order by e.postulacion_id
+        for update
     loop
-      insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
-        values (nucleo.uuid_nuevo(), v_entrevista.postulacion_id, v_entrevista.cuenta_id, 'entrevista_cancelada',
-                'coddvisor', pg_catalog.clock_timestamp(), v_entrevista.id);
+      select p.* into strict v_postulacion from empleo.postulacion p where p.id = v_entrevista.postulacion_id;
+      perform empleo.cancelar_entrevista_trabada(v_caso.negocio_id, v_postulacion, v_entrevista, null, 'coddvisor');
     end loop;
     perform nucleo.cerrar_puerta();
     perform nucleo.firmar_contexto(null, v_cuenta);
@@ -6178,15 +6254,11 @@ CREATE OR REPLACE FUNCTION empleo.retirar_postulacion(p_op_id uuid, p_id uuid, p
 AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
-  v_tenant uuid := nucleo.tenant_actual();
   v_postulacion empleo.postulacion;
   v_huella text := empleo.huella(pg_catalog.jsonb_build_object('id', p_id));
   v_hecha jsonb;
-  v_entrevista uuid;
-  v_pasada record;
-  v_negocio uuid;
   v_lectura text;
-  v_termino_en timestamptz;
+  v_quedo text;
 begin
   perform empleo.trabar_persona_viva(v_cuenta);
   v_hecha := empleo.operacion_de_persona_hecha(v_cuenta, p_op_id, 'retirar_postulacion', v_huella);
@@ -6204,13 +6276,10 @@ begin
   if not found then
     raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
   end if;
-  -- Cómo se lee hoy, y cuándo terminó el aviso si ya terminó. El aviso se lee
-  -- sin trabarlo: del lado de la persona solo se traba su candado y su
-  -- postulación (decisión 9).
-  select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta),
-         case when a.corregir_hasta is not null and a.corregir_hasta <= pg_catalog.now() then a.corregir_hasta
-              else a.vence_en end
-    into strict v_lectura, v_termino_en
+  -- Cómo se lee hoy. El aviso se lee sin trabarlo: del lado de la persona solo
+  -- se traba su candado y su postulación (decisión 9).
+  select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta)
+    into strict v_lectura
     from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
   -- Ya no está como la vio (el negocio respondió, el aviso terminó, o se
   -- retiró en otra pestaña): no se hace nada, no se anota la operación y se
@@ -6219,6 +6288,52 @@ begin
   if v_lectura <> p_desde then
     return v_lectura;
   end if;
+  v_quedo := empleo.retirar_postulacion_de(v_cuenta, p_id);
+  if v_quedo is null then
+    raise exception 'La postulación no se puede retirar en su situación' using errcode = 'CV065';
+  end if;
+  perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'retirar_postulacion', p_id, v_huella,
+    pg_catalog.jsonb_build_object('situacion', v_quedo));
+  return v_quedo;
+end
+$function$
+;
+
+-- El núcleo de retirar una postulación (RF-TAL-08, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. La que ya se lee cerrada conserva su situación y sale de su lista (quitada_en); lo demás queda retirada, con su entrevista vigente cancelada por la persona (una aceptada cuya hora ya pasó queda realizada). Las dos vacían la copia y el celular; retirarla vacía también la conversación y la huella de sus mensajes. Devuelve cómo quedó, o vacío si no hay nada que retirar: no es suya, ya la quitó de su lista o el catálogo no lo permite. No revisa quién lo pide ni qué vio: eso lo hace empleo.retirar_postulacion. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.retirar_postulacion_de(p_cuenta uuid, p_id uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_postulacion empleo.postulacion;
+  v_entrevista empleo.entrevista;
+  v_pasada record;
+  v_negocio uuid;
+  v_lectura text;
+  v_termino_en timestamptz;
+begin
+  if p_cuenta is null or p_id is null then
+    raise exception 'Retirar pide la persona y su postulación' using errcode = '22004';
+  end if;
+  -- Como la persona: lo que se toca es suyo.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(v_contexto.tenant, p_cuenta);
+  perform empleo.trabar_persona(p_cuenta);
+  select * into v_postulacion from empleo.postulacion p
+    where p.id = p_id and p.cuenta_id = p_cuenta and p.estado = 'activo' and p.quitada_en is null for update;
+  if not found then
+    perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+    return null;
+  end if;
+  -- Cómo se lee hoy, y cuándo terminó el aviso si ya terminó.
+  select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta),
+         case when a.corregir_hasta is not null and a.corregir_hasta <= pg_catalog.now() then a.corregir_hasta
+              else a.vence_en end
+    into strict v_lectura, v_termino_en
+    from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
   -- Lo que ya se lee cerrado conserva su situación (decisión 5): cómo terminó
   -- el proceso y si la persona lo guarda en su lista son dos hechos. Retirarlo
   -- vacía la copia y el celular y lo quita de su lista; puede volver a
@@ -6227,48 +6342,46 @@ begin
   -- aviso cuando terminó.
   if v_lectura in ('aviso_cerrado', 'aviso_vencido') then
     if v_postulacion.situacion = 'enviada' then
-      update empleo.postulacion set situacion = v_lectura where id = p_id and cuenta_id = v_cuenta;
+      update empleo.postulacion set situacion = v_lectura where id = p_id and cuenta_id = p_cuenta;
       insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en)
-        values (nucleo.uuid_nuevo(), p_id, v_cuenta, v_lectura, 'aviso', v_termino_en);
+        values (nucleo.uuid_nuevo(), p_id, p_cuenta, v_lectura, 'aviso', v_termino_en);
     end if;
     update empleo.postulacion set copia = null, celular_enviado = null, quitada_en = pg_catalog.now()
-      where id = p_id and cuenta_id = v_cuenta;
-    perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'retirar_postulacion', p_id, v_huella,
-      pg_catalog.jsonb_build_object('situacion', v_lectura));
+      where id = p_id and cuenta_id = p_cuenta;
+    perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
     return v_lectura;
   end if;
   if not exists (select 1 from empleo.transicion t
                  where t.desde = v_postulacion.situacion and t.hacia = 'retirada' and t.quien = 'persona' and t.estado = 'activo') then
-    raise exception 'La postulación no se puede retirar en su situación' using errcode = 'CV065';
+    perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+    return null;
   end if;
   -- Una aceptada cuya hora ya pasó se hizo: queda realizada, no cancelada.
   for v_pasada in
     update empleo.entrevista set situacion = 'realizada'
-      where postulacion_id = p_id and cuenta_id = v_cuenta and situacion = 'aceptada' and inicia_en <= pg_catalog.now()
+      where postulacion_id = p_id and cuenta_id = p_cuenta and situacion = 'aceptada' and inicia_en <= pg_catalog.now()
       returning id, inicia_en
   loop
     insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
-      values (nucleo.uuid_nuevo(), p_id, v_cuenta, 'entrevista_realizada', 'persona', v_pasada.inicia_en, v_pasada.id);
+      values (nucleo.uuid_nuevo(), p_id, p_cuenta, 'entrevista_realizada', 'persona', v_pasada.inicia_en, v_pasada.id);
   end loop;
   -- La entrevista vigente se cancela por la persona: el negocio lo ve y deja de recibir su celular.
-  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = 'persona', cancelada_en = pg_catalog.now()
-    where postulacion_id = p_id and cuenta_id = v_cuenta and situacion in ('propuesta', 'aceptada')
-    returning id into v_entrevista;
-  if v_entrevista is not null then
-    insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
-      values (nucleo.uuid_nuevo(), p_id, v_cuenta, 'entrevista_cancelada', 'persona', pg_catalog.clock_timestamp(),
-              v_entrevista);
-  end if;
+  for v_entrevista in
+    select e.* from empleo.entrevista e
+      where e.postulacion_id = p_id and e.cuenta_id = p_cuenta and e.situacion in ('propuesta', 'aceptada') for update
+  loop
+    perform empleo.cancelar_entrevista_trabada(v_entrevista.negocio_id, v_postulacion, v_entrevista, null, 'persona');
+  end loop;
   -- Lo que la persona guardó para repetir sus mensajes lleva la huella de su
   -- texto: se vacía. Repetir ese op_id después da CV051. Va antes de vaciar
   -- la conversación: después, sus mensajes ya no llevan su cuenta.
   update empleo.operacion_de_persona o set huella = null, resultado = null
-    where o.cuenta_id = v_cuenta and o.tipo = 'escribir_mensaje'
+    where o.cuenta_id = p_cuenta and o.tipo = 'escribir_mensaje'
       and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'persona');
   -- La conversación se vacía también, los dos lados: no queda texto ni cuenta
   -- (los checks de empleo.mensaje atan el texto vacío al olvido). Al vaciar la
   -- cuenta, la fila deja de ser de la persona: la puerta deja escribirla.
-  perform nucleo.abrir_puerta_sin_negocio('empleo.retirar_postulacion');
+  perform nucleo.abrir_puerta_sin_negocio('empleo.retirar_postulacion_de');
   update empleo.mensaje set texto = null, cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where postulacion_id = p_id and olvidado_en is null;
   -- Lo que el negocio guardó para repetir sus mensajes lleva la huella de su
@@ -6280,15 +6393,14 @@ begin
   update empleo.operacion o set huella = null, resultado = null
     where o.tenant_id = v_negocio and o.tipo = 'escribir_mensaje'
       and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'negocio');
-  perform nucleo.firmar_contexto(v_tenant, v_cuenta);
+  perform nucleo.firmar_contexto(v_contexto.tenant, p_cuenta);
   perform nucleo.cerrar_puerta();
   -- Retirar revoca el consentimiento de esa entrega: la copia se vacía.
   update empleo.postulacion set situacion = 'retirada', copia = null, celular_enviado = null
-    where id = p_id and cuenta_id = v_cuenta;
+    where id = p_id and cuenta_id = p_cuenta;
   insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en)
-    values (nucleo.uuid_nuevo(), p_id, v_cuenta, 'retirada', 'persona', pg_catalog.clock_timestamp());
-  perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'retirar_postulacion', p_id, v_huella,
-    pg_catalog.jsonb_build_object('situacion', 'retirada'));
+    values (nucleo.uuid_nuevo(), p_id, p_cuenta, 'retirada', 'persona', pg_catalog.clock_timestamp());
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return 'retirada';
 end
 $function$

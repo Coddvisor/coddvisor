@@ -6,7 +6,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
-import { comoElFlujo } from "./restaurar.ts";
+import { comoElFlujo, conSuNucleo } from "./restaurar.ts";
 import {
   avisoVisible,
   conAppQueVale,
@@ -661,15 +661,11 @@ describe("RF-TAL-16: quitar el acceso con su núcleo, como al restaurar una copi
       )
     ).rows[0];
   const quitar = (g: Negocio, membresia: string, hacia: string) =>
-    comoElFlujo(db, async () => {
-      const { rows } = await db.query<{ v: string; contexto: string }>(
-        "select identidad.quitar_acceso_de($1, $2, $3) as v",
-        [g.negocio, membresia, hacia],
-      );
-      const c = await db.query("select tenant, cuenta from nucleo.contexto_firmado()");
-      assert.deepStrictEqual(c.rows, [{ tenant: null, cuenta: null }]);
-      return rows[0]?.v;
-    });
+    conSuNucleo<string>(db, "identidad.quitar_acceso_de($1, $2, $3)", [
+      g.negocio,
+      membresia,
+      hacia,
+    ]);
 
   for (const hacia of ["suspendida", "de_baja"] as const) {
     it(`RF-TAL-16: ${hacia}, con el rol del flujo y sin nadie abierto, deja lo mismo que la puerta`, async () => {
@@ -725,21 +721,18 @@ describe("RF-TAL-16: quitar el acceso con su núcleo, como al restaurar una copi
 
   it("RF-TAL-16: quien la llama vuelve a su contexto; una membresía de otro negocio no existe", async () => {
     const [a, b] = [await conQuienInvito(), await negocioNuevo(db)];
-    const falla = async (sql: string, p: unknown[]) => {
-      try {
-        await comoElFlujo(db, () => db.query(sql, p));
-        return null;
-      } catch (e) {
-        return (e as { code?: string }).code;
-      }
-    };
-    const sql = "select identidad.quitar_acceso_de($1, $2, $3)";
+    const falla = (sql: string, p: unknown[]) =>
+      conSuNucleo(db, sql, p).then(
+        () => null,
+        (e: { code?: string }) => e.code,
+      );
+    const sql = "identidad.quitar_acceso_de($1, $2, $3)";
     assert.strictEqual(await falla(sql, [b.negocio, a.m.id, "de_baja"]), "CV090");
     assert.strictEqual(await falla(sql, [a.g.negocio, a.m.id, "activa"]), "22023");
     assert.strictEqual(await falla(sql, [a.g.negocio, null, "de_baja"]), "22004");
     const contexto = await comoElFlujo(db, async () => {
       await db.query("select nucleo.firmar_contexto($1, $2)", [b.negocio, b.cuenta]);
-      await db.query(sql, [a.g.negocio, a.m.id, "de_baja"]);
+      await db.query(`select ${sql}`, [a.g.negocio, a.m.id, "de_baja"]);
       return (await db.query("select tenant, cuenta from nucleo.contexto_firmado()")).rows[0];
     });
     assert.deepStrictEqual(contexto, { tenant: b.negocio, cuenta: b.cuenta });
