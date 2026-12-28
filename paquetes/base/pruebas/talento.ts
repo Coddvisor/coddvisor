@@ -687,13 +687,3 @@ export async function sembrarListasDelPerfil(db: PGlite): Promise<void> {
       union all select 'XA', 'XA-01', 'Distrito', 'Distrito, XA', '{}'::text[], 'Lista de prueba', '2026-01-01'::date;
   `);
 }
-
-/** Un texto de consentimiento que deja enviar lo elegido de las listas, y que rige desde ya. */
-export async function consentimientoConLoElegido(db: PGlite): Promise<number> {
-  const r = await db.query<{ n: number }>(
-    `insert into empleo.consentimiento_version (numero, clave_de_texto, vigente_desde, incluye_lo_elegido)
-       select max(numero) + 1, 'talento.consentimiento.v' || (max(numero) + 1), now(), true from empleo.consentimiento_version
-     returning numero as n`,
-  );
-  return r.rows[0]?.n as number;
-}

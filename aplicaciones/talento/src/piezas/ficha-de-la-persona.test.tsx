@@ -5,7 +5,8 @@ import { LISTAS_DEL_PERFIL, REQUISITOS } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { copiaDeLoEscrito, gruposDeSaber, type ParaElegir } from "../listas-del-perfil.ts";
+import { copiaDeLoEscrito, gruposDeSaber } from "../listas-del-perfil.ts";
+import type { ParaElegir } from "../lo-que-se-elige.ts";
 import { desdeElPerfil } from "../perfil-escrito.ts";
 import { FichaDeLaPersona } from "./ficha-de-la-persona.tsx";
 
@@ -126,7 +127,8 @@ describe("RF-TAL-53 y RF-TAL-30: las casillas de lo que sabe hacer", () => {
     ]);
     const codigos = grupos.flatMap((g) => g.opciones.map((o) => o.codigo));
     expect(new Set(codigos).size).toBe(codigos.length);
-    for (const no of ["fines_de_semana", "conocer_los_productos"]) expect(codigos).not.toContain(no);
+    for (const no of ["fines_de_semana", "conocer_los_productos"])
+      expect(codigos).not.toContain(no);
   });
 
   it("RF-TAL-53: al cambiar de oficio, lo que ya había marcado sigue a la vista, también si se retiró", () => {

@@ -1,32 +1,9 @@
-// Las listas con que se arma Mi perfil y los requisitos de un país (RF-TAL-53 y RF-TAL-30): se piden al abrir
-// la pantalla. Aquí también se arma, con lo escrito, la misma copia que recibirá el negocio
-// (empleo.copia_del_perfil): la vista previa y la ficha leen lo mismo.
-import type {
-  Copia,
-  ListaDelPerfil,
-  ListaDeRequisitos,
-  ListasDelPerfil,
-  Perfil,
-  Requisito,
-} from "@coddvisor/empleo/contratos";
+// Qué se ofrece en cada lista de Mi perfil (RF-TAL-53 y RF-TAL-30). Aquí también se arma, con lo escrito, la
+// misma copia que recibirá el negocio (empleo.copia_del_perfil): la vista previa y la ficha leen lo mismo.
+import type { Copia, ListaDelPerfil, Perfil, Requisito } from "@coddvisor/empleo/contratos";
 import { SIN_EXPERIENCIA } from "@coddvisor/empleo/contratos/valores";
-import { pedir } from "./cliente.ts";
+import type { ParaElegir } from "./lo-que-se-elige.ts";
 import { type Escrito, trabajoCompleto } from "./perfil-escrito.ts";
-
-export interface ParaElegir {
-  readonly listas: ListasDelPerfil;
-  readonly requisitos: readonly Requisito[];
-}
-
-/** Las listas del país, o null si no bajaron: entonces se ven y se guardan los datos básicos. */
-export async function paraElegir(pais: string): Promise<ParaElegir | null> {
-  const [listas, requisitos] = await Promise.all([
-    pedir<ListasDelPerfil>(`/api/talento/publico/paises/${pais}/perfil`),
-    pedir<ListaDeRequisitos>(`/api/talento/publico/paises/${pais}/requisitos`),
-  ]);
-  if (!listas.ok || !requisitos.ok || listas.datos.opciones.length === 0) return null;
-  return { listas: listas.datos, requisitos: requisitos.datos.requisitos };
-}
 
 export interface OpcionConNombre {
   readonly codigo: string;

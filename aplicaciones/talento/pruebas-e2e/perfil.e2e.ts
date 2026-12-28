@@ -14,7 +14,6 @@ const PERFIL = {
   distrito: "Villa El Salvador",
   celular: "987654321",
   presentacion: "Soy puntual y puedo trabajar por las tardes.",
-  experiencia: "Ayudante de cocina, un año.",
 };
 
 test("RF-TAL-08, EX-08: Mi perfil lleva sus tarjetas y, a su lado, cómo le ven los negocios y lo que falta", async ({
@@ -25,7 +24,14 @@ test("RF-TAL-08, EX-08: Mi perfil lleva sus tarjetas y, a su lado, cómo le ven 
   await page.goto("/perfil");
   // Su título es el de su fila en el menú de la cuenta (EX-22).
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.menu.mi_perfil"));
-  for (const seccion of ["sus_datos", "lo_que_sabe", "sobre_usted"])
+  for (const seccion of [
+    "sus_datos",
+    "que_busca",
+    "donde_trabajo",
+    "cuando_y_donde",
+    "lo_que_sabe",
+    "sobre_usted",
+  ])
     await expect(
       page.getByRole("heading", { level: 2, name: texto(`talento.perfil.${seccion}`) }),
     ).toBeVisible();
@@ -36,28 +42,28 @@ test("RF-TAL-08, EX-08: Mi perfil lleva sus tarjetas y, a su lado, cómo le ven 
   expect((await lado.boundingBox())?.x ?? 0).toBeGreaterThan((await datos.boundingBox())?.x ?? 0);
 
   // Sin datos, dice lo que falta para postular, como un aviso y no como un error.
-  const falta = lado.getByRole("note");
-  await expect(falta).toContainText(texto("talento.perfil.falta_para_postular_lado"));
+  await expect(lado).toContainText("Para postular, complete su nombre");
+  await expect(lado).toContainText(texto("talento.perfil.avance", { n: "0", de: "7" }));
   await expect(page.getByRole("alert")).toHaveCount(0);
 
   // Lo que escribe se ve al lado, como lo verá el negocio; la fecha y el celular, no.
   await page.getByLabel(texto("talento.perfil.nombre")).fill(PERFIL.nombre);
   await page.getByLabel(texto("talento.perfil.distrito")).fill(PERFIL.distrito);
   await page.getByLabel(texto("talento.perfil.fecha_nacimiento")).fill(PERFIL.fechaNacimiento);
-  await page.getByLabel(texto("talento.perfil.celular")).fill(PERFIL.celular);
+  await page.getByLabel(texto("talento.perfil.celular"), { exact: true }).fill(PERFIL.celular);
   await page.getByLabel(texto("talento.oficios.cocina")).check();
   await page.getByLabel(texto("talento.perfil.presentacion")).fill(PERFIL.presentacion);
-  await page.getByLabel(texto("talento.perfil.experiencia")).fill(PERFIL.experiencia);
   // Todo lo que viaja en la copia que lee el negocio (RF-TAL-10) está a la vista antes de postular.
   await expect(lado).toContainText(PERFIL.presentacion);
-  await expect(lado).toContainText(PERFIL.experiencia);
   // El negocio recibe lo guardado: mientras no guarde, la tarjeta lo dice.
   await expect(lado).toContainText(texto("talento.perfil.sin_guardar"));
   await expect(lado).toContainText(PERFIL.nombre);
   await expect(lado).toContainText(PERFIL.distrito);
   await expect(lado).toContainText(texto("talento.oficios.cocina"));
   await expect(lado).not.toContainText(PERFIL.celular);
-  await expect(falta).toContainText(texto("talento.perfil.listo_para_postular"));
+  await expect(lado).toContainText(
+    texto("talento.perfil.ya_puede_postular", { que: texto("talento.perfil.sigue_estudios") }),
+  );
   await revisar(page, "perfil-1280");
 
   // Guardar está en el lado, y es la única acción ámbar de la página (EX-10).
@@ -123,15 +129,15 @@ test("RF-TAL-08, EX-12: al volver a Mi perfil se ve lo guardado y se puede guard
   await expect(guardado).toBeVisible();
 
   // Y lo escrito sin guardar sigue ahí al salir y volver.
-  await page.getByLabel(texto("talento.perfil.experiencia")).fill(PERFIL.experiencia);
+  await page.getByLabel(texto("talento.perfil.presentacion")).fill(PERFIL.presentacion);
   await page
     .getByRole("link", { name: texto("talento.menu.avisos"), exact: true })
     .first()
     .click();
   await expect(nombre).toHaveCount(0);
   await page.goBack();
-  await expect(page.getByLabel(texto("talento.perfil.experiencia"))).toHaveValue(
-    PERFIL.experiencia,
+  await expect(page.getByLabel(texto("talento.perfil.presentacion"))).toHaveValue(
+    PERFIL.presentacion,
   );
 });
 
@@ -218,7 +224,7 @@ test("RF-TAL-08: si en otra pestaña entró otra cuenta, «Guardar» no escribe 
   await page.goto("/perfil");
   const nombre = page.getByLabel(texto("talento.perfil.nombre"));
   await nombre.fill("Nombre que escribió la primera");
-  await page.getByLabel(texto("talento.perfil.celular")).fill(PERFIL.celular);
+  await page.getByLabel(texto("talento.perfil.celular"), { exact: true }).fill(PERFIL.celular);
 
   const otra = await page.context().newPage();
   await entrarComo(otra, perfilDe(PERSONAS.perfilQueEntra));
@@ -228,7 +234,7 @@ test("RF-TAL-08: si en otra pestaña entró otra cuenta, «Guardar» no escribe 
   await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
   await expect(page.getByRole("alert")).toContainText(texto("talento.errores.cuenta_cambio"));
   await expect(nombre).toHaveValue("Nombre de la segunda");
-  await expect(page.getByLabel(texto("talento.perfil.celular"))).toHaveValue("");
+  await expect(page.getByLabel(texto("talento.perfil.celular"), { exact: true })).toHaveValue("");
   const leido = await api<{ perfil: { nombre: string; celular: string | null } }>(
     otra,
     "/api/talento/perfil",
@@ -266,7 +272,7 @@ test("RF-TAL-08: si otra cuenta entra mientras el guardado va y viene, su perfil
   await guardarPorOtroLado(page, "Nombre de la primera");
   await page.goto("/perfil");
   const nombre = page.getByLabel(texto("talento.perfil.nombre"));
-  const celular = page.getByLabel(texto("talento.perfil.celular"));
+  const celular = page.getByLabel(texto("talento.perfil.celular"), { exact: true });
   await expect(nombre).toHaveValue("Nombre de la primera");
   // Su perfil cambia en otra pestaña: el guardado de esta vuelve con «cambió» y la pantalla relee.
   const cambio = await api(page, "/api/talento/perfil", "PUT", {
@@ -315,7 +321,7 @@ test("RF-TAL-08: si otra cuenta entra mientras el guardado va y viene, su perfil
     expect(r2.estado).toBe(200);
     await ruta.fulfill({ response: respuesta });
   });
-  await page.getByLabel(texto("talento.perfil.experiencia")).fill(PERFIL.experiencia);
+  await page.getByLabel(texto("talento.perfil.presentacion")).fill(PERFIL.presentacion);
   await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
   // La pantalla dice que entró otra cuenta, como cuando la pestaña lo nota antes de guardar.
   await expect(page.getByRole("alert")).toContainText(texto("talento.errores.cuenta_cambio"));

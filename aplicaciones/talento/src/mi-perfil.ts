@@ -4,10 +4,13 @@
 import type { MiPerfil, Perfil } from "@coddvisor/empleo/contratos";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { redirect } from "@tanstack/react-router";
-import { PARA_POSTULAR } from "./avance-del-perfil.ts";
 import { pedir } from "./cliente.ts";
 import type { Escrito, Guardado } from "./perfil-escrito.ts";
 import { conAviso } from "./regreso.ts";
+
+/** Lo que postular pide del perfil, por el nombre de su campo (RF-TAL-08). */
+export const PARA_POSTULAR = ["nombre", "fechaNacimiento", "distrito", "celular"] as const;
+export type ParaPostular = (typeof PARA_POSTULAR)[number];
 
 /** Si el perfil tiene lo que postular pide. */
 export const perfilCompleto = (p: Perfil | null): p is Perfil =>

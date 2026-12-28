@@ -266,16 +266,17 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
 
   // A medias se guarda, y marca lo que postular pide, con el foco en el primero.
   await page.getByLabel(texto("talento.perfil.nombre")).fill(PERFIL.nombre);
-  await page.getByLabel(texto("talento.perfil.celular")).fill("98x");
+  await page.getByLabel(texto("talento.perfil.celular"), { exact: true }).fill("98x");
   await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
   await expect(page.getByText(texto("talento.perfil.celular_no_vale"))).toBeVisible();
-  await expect(page.getByLabel(texto("talento.perfil.celular"))).toBeFocused();
-  await page.getByLabel(texto("talento.perfil.celular")).fill("");
+  await expect(page.getByLabel(texto("talento.perfil.celular"), { exact: true })).toBeFocused();
+  await page.getByLabel(texto("talento.perfil.celular"), { exact: true }).fill("");
   await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
   // Guardó bien: el aviso no es un error, va sin rojo.
   await expect(page.getByText(texto("talento.perfil.faltan"))).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByLabel(texto("talento.perfil.fecha_nacimiento"))).toBeFocused();
+  // El distrito va antes que la fecha, como en la maqueta de R45.
+  await expect(page.getByLabel(texto("talento.perfil.distrito"))).toBeFocused();
   await revisar(page, "perfil-faltan");
 
   // Lo escrito y no guardado no se pierde al salir y volver (EX-12): queda en la
@@ -301,7 +302,7 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   // Completo, vuelve al aviso. El celular se perdona con espacios (EX-13).
   await page.getByLabel(texto("talento.perfil.fecha_nacimiento")).fill(PERFIL.fechaNacimiento);
   await page.getByLabel(texto("talento.perfil.distrito")).fill(PERFIL.distrito);
-  await page.getByLabel(texto("talento.perfil.celular")).fill("987 654 321");
+  await page.getByLabel(texto("talento.perfil.celular"), { exact: true }).fill("987 654 321");
   await page.getByLabel(texto("talento.oficios.cocina")).check();
   await page.getByLabel(texto("talento.perfil.presentacion")).fill(PERFIL.presentacion);
   await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
@@ -322,7 +323,7 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await expect(page.getByRole("radio").first()).toBeFocused();
   await revisar(page, "postular-faltan");
   await page.getByRole("radio").first().check();
-  await page.getByLabel(texto("talento.consentimiento.v1")).check();
+  await page.getByLabel(texto("talento.consentimiento.v2")).check();
   // Enviada, pasa a la página de su postulación. Mientras esa página carga, el
   // botón sigue enviando: no manda una segunda postulación.
   const suPostulacion = await retenerLaLectura(
@@ -354,7 +355,7 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await page.goto(`/trabajos/${aviso}`);
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
   await page.getByRole("radio").first().check();
-  await page.getByLabel(texto("talento.consentimiento.v1")).check();
+  await page.getByLabel(texto("talento.consentimiento.v2")).check();
   await page.getByRole("button", { name: texto("talento.postular.enviar") }).click();
   await expect(page.getByRole("alert")).toContainText(texto("talento.errores.ya_postulo"));
 

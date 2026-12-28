@@ -8,7 +8,6 @@ import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba, enTransaccion } fr
 import {
   avisoVisible,
   consentimiento,
-  consentimientoConLoElegido,
   type Equipo,
   enNegocio,
   enPersona,
@@ -457,24 +456,33 @@ describe("RF-TAL-53: «Puedo empezar ya» se apaga solo", () => {
 
 describe("RF-TAL-10 y RF-TAL-53: la copia que recibe el negocio", () => {
   it("RF-TAL-10: con la versión 1 del consentimiento no viaja nada de lo nuevo", async () => {
-    assert.strictEqual(await consentimiento(db), 1);
-    const id = await postularComo(
-      db,
-      await persona(LO_ELEGIDO),
-      await avisoVisible(db, await negocioNuevo(db), t),
-    );
-    assert.sameMembers(Object.keys(await copiaDe(id)), [
-      "nombre",
-      "distrito",
-      "oficios",
-      "experiencia",
-      "presentacion",
-    ]);
+    // Rige la 2: se vuelve a la 1 mientras dura la prueba.
+    const poner = (estado: string) =>
+      db.query("update empleo.consentimiento_version set estado = $1 where numero > 1", [estado]);
+    await poner("inactivo");
+    try {
+      assert.strictEqual(await consentimiento(db), 1);
+      const id = await postularComo(
+        db,
+        await persona(LO_ELEGIDO),
+        await avisoVisible(db, await negocioNuevo(db), t),
+      );
+      assert.sameMembers(Object.keys(await copiaDe(id)), [
+        "nombre",
+        "distrito",
+        "oficios",
+        "experiencia",
+        "presentacion",
+      ]);
+    } finally {
+      await poner("activo");
+    }
   });
 
-  it("RF-TAL-10: con una versión que lo dice, viaja el nombre de lo elegido, sin correo, celular ni nacimiento", async () => {
-    const numero = await consentimientoConLoElegido(db);
-    try {
+  it("RF-TAL-08, RF-TAL-10: rige la versión 2, que lo dice, y viaja el nombre de lo elegido, sin correo, celular ni nacimiento", async () => {
+    const numero = await consentimiento(db);
+    assert.strictEqual(numero, 2);
+    {
       const g = await negocioNuevo(db);
       const aviso = await avisoVisible(db, g, t);
       const cuenta = await persona(LO_ELEGIDO);
@@ -546,11 +554,6 @@ describe("RF-TAL-10 y RF-TAL-53: la copia que recibe el negocio", () => {
           ]),
         ),
         "CV062",
-      );
-    } finally {
-      await db.query(
-        "update empleo.consentimiento_version set estado = 'inactivo' where numero = $1",
-        [numero],
       );
     }
   });

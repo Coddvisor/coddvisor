@@ -5,7 +5,7 @@ import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { aLoMas } from "../a-lo-mas.ts";
 import { siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
-import { type ParaElegir, paraElegir } from "../listas-del-perfil.ts";
+import { type ParaElegir, paraElegir } from "../lo-que-se-elige.ts";
 import { elBorrador, guardarBorrador, miPerfil, quienEntro } from "../mi-perfil.ts";
 import { paisDelCatalogo } from "../pais.ts";
 import { conAviso } from "../regreso.ts";

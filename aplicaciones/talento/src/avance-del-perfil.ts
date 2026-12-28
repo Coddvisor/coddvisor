@@ -1,11 +1,8 @@
 // El avance de Mi perfil (RF-TAL-53): «Ya completó 5 de 7» y qué sigue. Lo ve solo la persona: no llega al
 // negocio ni cambia qué avisos ve. Lo que falta para postular va primero, porque sin eso no se postula.
 import { SIN_EXPERIENCIA } from "@coddvisor/empleo/contratos/valores";
+import { PARA_POSTULAR, type ParaPostular } from "./mi-perfil.ts";
 import { type Escrito, trabajoCompleto } from "./perfil-escrito.ts";
-
-/** Lo que postular pide del perfil, por el nombre de su campo (RF-TAL-08). */
-export const PARA_POSTULAR = ["nombre", "fechaNacimiento", "distrito", "celular"] as const;
-export type ParaPostular = (typeof PARA_POSTULAR)[number];
 
 export type Parte =
   | "datos"

@@ -70,7 +70,7 @@ describe("RF-TAL-53 y RF-TAL-30: las listas de un país, sin sesión y con cach�
       opciones: { lista: string; codigo: string; nombre: string }[];
     };
     expect(l.topes).toEqual({
-      oficios: 10,
+      oficios: 5,
       trabajosAnteriores: 3,
       distritos: 5,
       diasDeEmpezarYa: 14,
@@ -148,10 +148,14 @@ describe("RF-TAL-53: guardar y volver", () => {
     const p = await entrar(e);
     const [trabajo] = LO_ELEGIDO.trabajosAnteriores ?? [];
     if (!trabajo) throw new Error("falta el trabajo de la prueba");
-    // La web de antes ofrece los diez oficios sin tope: hasta que se publique la nueva, los guarda.
+    // Una web de antes, abierta en el celular, deja marcar los diez: el servidor dice el máximo.
     const seis = ["tienda", "cocina", "mesas", "caja", "reparto", "almacen"];
     const deAntes = await guardarPerfil(await entrar(e), { ...PERFIL_COMPLETO, oficios: seis });
-    expect(deAntes.status).toBe(200);
+    expect(deAntes.status).toBe(422);
+    expect(await problema(deAntes)).toMatchObject({
+      clave: "talento.errores.tope_del_perfil",
+      detalle: ["oficios", "5"],
+    });
     const r = await guardarPerfil(p, {
       ...PERFIL_COMPLETO,
       pais: "PE",
@@ -182,12 +186,17 @@ describe("RF-TAL-10 y RF-TAL-53: lo que recibe el negocio", () => {
     const aviso = await avisoVisible(e, g);
     const antes = await entrar(e);
     await guardarPerfil(antes, { ...PERFIL_COMPLETO, ...LO_ELEGIDO });
-    const conLaUno = await postulada(e, antes, aviso);
-    const [version] = await e.dueno<{ numero: number }>(
-      `insert into empleo.consentimiento_version (numero, clave_de_texto, vigente_desde, incluye_lo_elegido)
-         select max(numero) + 1, 'talento.consentimiento.v2', now(), true from empleo.consentimiento_version returning numero`,
-    );
+    // Quien postuló cuando regía la versión 1.
+    const regir = (estado: string) =>
+      e.dueno("update empleo.consentimiento_version set estado = $1 where numero = 2", [estado]);
+    let conLaUno: string;
+    await regir("inactivo");
     try {
+      conLaUno = await postulada(e, antes, aviso);
+    } finally {
+      await regir("activo");
+    }
+    {
       const p = await entrar(e);
       await guardarPerfil(p, { ...PERFIL_COMPLETO, ...LO_ELEGIDO });
       const id = await postulada(e, p, aviso);
@@ -220,11 +229,6 @@ describe("RF-TAL-10 y RF-TAL-53: lo que recibe el negocio", () => {
         "oficios",
         "presentacion",
       ]);
-    } finally {
-      await e.dueno(
-        "update empleo.consentimiento_version set estado = 'inactivo' where numero = $1",
-        [version?.numero],
-      );
     }
   });
 });

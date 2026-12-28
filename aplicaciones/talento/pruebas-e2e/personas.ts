@@ -499,4 +499,16 @@ export const PERSONAS = {
     correo: "persona-retirada-de-las-cinco@example.com",
     nombre: "Persona Retirada",
   },
+  // R45: el recorrido de Carlos y Rosa con Mi perfil a toques (perfil-a-toques.e2e.ts).
+  carlos: { correo: "carlos-del-perfil@example.com", nombre: "Carlos Prueba" },
+  perfilDeAntes: { correo: "persona-con-perfil-de-antes@example.com", nombre: "Persona de Antes" },
+  perfilSinListas: { correo: "persona-sin-las-listas@example.com", nombre: "Persona de Prueba" },
+  perfilConTopes: { correo: "persona-con-los-topes@example.com", nombre: "Persona de Prueba" },
+  duenaRosa: { correo: "rosa-de-la-panaderia@example.com", nombre: "Rosa Prueba" },
+  equipoRosa: { correo: "equipo-de-rosa@example.com", nombre: "Equipo de Prueba" },
+  enviadaRosa: { correo: "persona-enviada-de-rosa@example.com", nombre: "Persona Enviada" },
+  interesaRosa: { correo: "persona-interesa-de-rosa@example.com", nombre: "Persona Interesa" },
+  proximaRosa: { correo: "persona-proxima-de-rosa@example.com", nombre: "Persona Proxima" },
+  noSigueRosa: { correo: "persona-no-sigue-de-rosa@example.com", nombre: "Persona No Sigue" },
+  retiradaRosa: { correo: "persona-retirada-de-rosa@example.com", nombre: "Persona Retirada" },
 } as const;

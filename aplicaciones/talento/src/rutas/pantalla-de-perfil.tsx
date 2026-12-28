@@ -47,13 +47,7 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { alVolverALaPestana } from "../al-volver.ts";
-import {
-  type Avance,
-  avanceDelPerfil,
-  PARA_POSTULAR,
-  type ParaPostular,
-  type Parte,
-} from "../avance-del-perfil.ts";
+import { type Avance, avanceDelPerfil, type Parte } from "../avance-del-perfil.ts";
 import { nombre as nombreDelCatalogo } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
@@ -64,9 +58,16 @@ import {
   gruposDeSaber,
   type OpcionConNombre,
   opcionesDe,
-  type ParaElegir,
 } from "../listas-del-perfil.ts";
-import { elBorrador, guardarBorrador, miPerfil, quienEntro } from "../mi-perfil.ts";
+import type { ParaElegir } from "../lo-que-se-elige.ts";
+import {
+  elBorrador,
+  guardarBorrador,
+  miPerfil,
+  PARA_POSTULAR,
+  type ParaPostular,
+  quienEntro,
+} from "../mi-perfil.ts";
 import { paisDelCatalogo, prefijoTelefonico } from "../pais.ts";
 import {
   alGuardar,
