@@ -1,7 +1,7 @@
 // RF-TAL-54: las listas de la ficha del negocio y sus tres datos con fecha (R46, T2).
+// Que cada opción tenga su texto lo mira modulos/empleo/pruebas/textos-de-la-ficha.test.ts.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import talento from "../../textos/catalogo/es-PE/talento.json" with { type: "json" };
 import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
 
 let db: PGlite;
@@ -13,17 +13,8 @@ afterAll(async () => {
 });
 
 const CATALOGOS = ["giro_del_negocio", "tamano_del_negocio", "motivo_de_la_ficha"] as const;
-const TEXTOS: Readonly<Record<string, string>> = talento;
 
 describe("RF-TAL-54: los catálogos de la ficha del negocio", () => {
-  it.each(CATALOGOS)("RF-TAL-54: en %s, cada opción tiene su texto", async (tabla) => {
-    const { rows } = await db.query<{ codigo: string; clave: string }>(
-      `select codigo, clave_de_texto as clave from empleo.${tabla} where estado = 'activo' order by orden`,
-    );
-    assert.isNotEmpty(rows);
-    for (const f of rows) assert.isString(TEXTOS[f.clave], `${tabla}.${f.codigo}: ${f.clave}`);
-  });
-
   it("RF-TAL-54: «Otro» está en la lista y el público no lo lee; lo demás, sí", async () => {
     const { rows } = await db.query<{ codigo: string }>(
       "select codigo from empleo.giro_del_negocio where not es_publico",

@@ -810,6 +810,23 @@ decisión 1.)
   verdad más la de «XA», un país de prueba que deja pasar cualquier texto
   (`pruebas/apoyo.ts`).
 
+## El nombre del negocio y quién ve su RUC (R46, 28-dic-2026)
+
+(RF-TAL-54. Plan: `../talento/rondas/r46-mi-negocio/`.)
+
+- **`identidad.cambiar_nombre_del_negocio`** es la única forma de cambiar
+  `nucleo.tenant.nombre`. No tiene ruta: la llaman las puertas de empleo cuando
+  el nombre ya vale, sea al guardar o cuando el equipo lo aprueba. El permiso
+  va en `migraciones-comun/`, porque las dos bases tienen esa tabla.
+- **`identidad.administra_el_negocio`** dice si la cuenta abierta administra el
+  negocio abierto. La usan la ficha y la ruta de abajo.
+- **`GET /api/negocio` da el RUC solo a quien administra.** A los demás
+  integrantes les llega `null`: el RUC de una persona natural lleva su DNI. Antes
+  lo recibía cualquier integrante.
+- **`esDePersonaNatural`** es de la regla de cada país
+  (`ReglaDelIdentificadorTributario`): en el Perú, todo RUC cuyo inicio
+  no sea el de una persona jurídica. Nadie más mira esos números.
+
 ## Lo que no hace
 
 - **No guarda los tokens de Google** ni pide más que el identificador, el

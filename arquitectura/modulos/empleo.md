@@ -1037,6 +1037,43 @@ solicitud: la frase y la barra de las publicaciones del mes.
 - **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
   los abiertos hasta que recargue.
 
+## Lo que se decidió en R46 (Mi negocio, 28-dic-2026)
+
+(RF-TAL-54, RF-TAL-06, RF-TAL-17. Plan: `../talento/rondas/r46-mi-negocio/`. La
+solicitud 1 trae la base y las rutas; las pantallas llegan en la 2.)
+
+- **Dos clases de dato.** A qué se dedica, desde qué año y cuántas personas se
+  ven en cuanto se guardan: salen de listas y no pueden decir nada raro. El
+  nombre y la frase son texto libre: con un aviso ya aprobado, esperan a que
+  una persona del equipo los lea. Antes del primer aviso aprobado no esperan,
+  porque los lee quien revisa ese aviso.
+- **Un solo cambio en espera por negocio.** Vive en `control.cambio_de_ficha`,
+  que la aplicación no lee. Guardar otra vez cambia esa misma fila y sube su
+  versión: el equipo aprueba lo que leyó o recibe `CV401` y lo vuelve a leer.
+  Lo mismo hace el primer aviso, con una huella de la ficha.
+- **`nucleo.tenant.nombre` es siempre el nombre vigente.** Lo nuevo no se
+  escribe ahí hasta que vale. Lo cambia `identidad.cambiar_nombre_del_negocio`,
+  que solo llaman las puertas de empleo.
+- **La ficha se copia en cada aviso** (`empleo.aviso_publicado`), como el nombre
+  y la razón social: la página pública no lee nada del negocio. Guardar la pone
+  en los avisos a la vista y pausados; publicar y volver de la pausa la copian
+  otra vez; cerrar le quita la frase. No gasta una publicación ni mueve el
+  vencimiento.
+- **Esa copia sella como el sistema.** La cara pública se lee sin entrar, con
+  sus sellos: si la escribiera la cuenta de quien guarda, su número quedaría a
+  la vista de todos.
+- **Con RUC de una persona natural** el aviso no muestra el nombre ni la frase,
+  y la base no los deja guardar juntos: una frase sin nombre a la vista no
+  entra. La lista sí se muestra.
+- **«Otro» se guarda y no se muestra.** Lo dice la columna `es_publico` del
+  catálogo, no el código.
+- **Los errores de un campo** salen con `CV400` y dicen qué campo, por qué y, si
+  es por largo, el tope que rige.
+- **Lo que se guarda y por cuánto.** Los cambios resueltos se vacían a los días
+  de `talento.dias_de_cambios_de_la_ficha` (180 de fábrica), en el trabajo que
+  anonimiza lo vencido. Al olvidar a la única persona de un negocio se vacía
+  también su ficha.
+
 ## Lo que no hace
 
 - **No lee el perfil de hoy para el negocio.** El negocio ve solo la copia de
