@@ -60,10 +60,12 @@ export {
 } from "./Graficos.tsx";
 export {
   IconoAlerta,
+  IconoBajar,
   IconoBillete,
   IconoBuscar,
   IconoCandado,
   IconoCorrecto,
+  IconoCorregir,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,
@@ -73,6 +75,7 @@ export {
   IconoMas,
   IconoOpciones,
   IconoPin,
+  IconoQuitar,
   IconoReloj,
   IconoSalir,
   IconoTienda,
@@ -95,6 +98,7 @@ export {
   type PropsDeListaDeFilas,
 } from "./ListaDeFilas.tsx";
 export { ListaDePasos, type PropsDeLaListaDePasos } from "./ListaDePasos.tsx";
+export { ListaDePuntos, type PropsDeLaListaDePuntos } from "./ListaDePuntos.tsx";
 export {
   ListaParaElegir,
   type OpcionParaElegir,

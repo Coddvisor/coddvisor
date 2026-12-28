@@ -383,7 +383,7 @@ export const listaParaElegir = tv({
 export const titulo = tv({
   base: "font-sans font-medium tracking-title text-foreground text-balance",
   variants: {
-    nivel: { 1: "text-h1", 2: "text-h2" },
+    nivel: { 1: "text-h1", 2: "text-h2", 3: "text-lead" },
     // Un título al que la pantalla lleva el foco al abrir algo (una hoja): solo
     // lo enfoca el programa, así que su anillo se ve con cualquier foco, también
     // después de un toque o un clic.
@@ -1687,6 +1687,29 @@ export const listaDePasos = tv({
     nombre: "m-0 font-medium wrap-anywhere",
     texto: "m-0 text-small text-subtle-foreground wrap-anywhere",
   },
+});
+
+/**
+ * Una lista corta para leer (EX-08, R17): lo que hizo una persona en un trabajo, qué revisar si algo no salió. Cada
+ * punto lleva su viñeta o, si la lista trae un ícono, ese ícono en el color del texto. No se toca.
+ */
+export const listaDePuntos = tv({
+  slots: {
+    raiz: "flex flex-col m-0 text-body leading-body text-foreground",
+    punto: "wrap-anywhere",
+    texto: "min-w-0",
+  },
+  variants: {
+    conIcono: {
+      true: {
+        raiz: "gap-2 p-0 list-none",
+        // Mide lo que un renglón: queda a la altura del primero.
+        punto: "flex gap-2 [&>svg]:w-icon-md [&>svg]:h-lh [&>svg]:shrink-0",
+      },
+      false: { raiz: "gap-1 ps-6 list-disc" },
+    },
+  },
+  defaultVariants: { conIcono: false },
 });
 
 /**

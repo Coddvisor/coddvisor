@@ -342,12 +342,16 @@ function Grupo({
 
 /**
  * Elegir varias de una lista corta (sus oficios): una casilla por opción, con su leyenda. Con
- * `forma="fichas"`, las mismas casillas en fila y redondas: el formulario envía lo mismo.
+ * `forma="fichas"`, las mismas casillas en fila y redondas: el formulario envía lo mismo. Con `alElegir`, como en
+ * Eleccion: avisa cada toque y muestra siempre las `elegidas` que se le dicen, también si una no se pudo marcar.
  */
 export function GrupoDeCasillas({
   elegidas = [],
   ...resto
-}: DelGrupo & { readonly elegidas?: readonly string[] } & PropsDeGrupo) {
+}: DelGrupo & {
+  readonly elegidas?: readonly string[];
+  readonly alElegir?: (valor: string) => void;
+} & PropsDeGrupo) {
   return <Grupo tipo="checkbox" elegidas={elegidas} {...resto} />;
 }
 

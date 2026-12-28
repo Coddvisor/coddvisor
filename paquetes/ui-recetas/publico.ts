@@ -84,6 +84,7 @@ export {
   listaDeDatos,
   listaDeFilas,
   listaDePasos,
+  listaDePuntos,
   listaParaElegir,
   listaYDetalle,
   marco,
