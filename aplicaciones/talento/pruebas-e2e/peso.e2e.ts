@@ -11,7 +11,7 @@ const TECHO = 570 * 1024;
 /** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo lo de APARTE. */
 const PAGINAS = ["/", "/entrar", "/no-existe"] as const;
 
-/** Lo que usa solo quien tiene un negocio, lo registra, o es del equipo de Coddvisor: baja en su propio archivo, junto con los datos de su página. */
+/** Lo que usa solo quien tiene un negocio, lo registra, es del equipo de Coddvisor o arma su perfil: baja en su propio archivo, junto con los datos de su página. */
 const APARTE = [
   { que: "el editor de avisos", archivo: "editor-de-aviso" }, // R12, S6c
   { que: "el registro de un negocio", archivo: "registro-de-negocio" }, // R36, T12
@@ -20,6 +20,7 @@ const APARTE = [
   { que: "Mi negocio", archivo: "la-ficha-del-negocio" }, // R46, T20
   { que: "la revisión del equipo", archivo: "revision-del-equipo" }, // R13, T26, y los mensajes de R39
   { que: "las cifras del equipo", archivo: "las-cifras" }, // R13, T26
+  { que: "Mi perfil", archivo: "pantalla-de-perfil" }, // R45, T12
 ] as const;
 
 /** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo. */
@@ -75,7 +76,7 @@ test("RF-TAL-27: los textos de la caja del sistema no bajan con Talento", async 
 });
 
 for (const { que, archivo } of APARTE) {
-  test(`RF-TAL-27: quien busca trabajo no descarga ${que}, que viaja en su propio archivo`, async ({
+  test(`RF-TAL-27: quien mira trabajos no descarga ${que}, que viaja en su propio archivo`, async ({
     browser,
   }) => {
     const contexto = await browser.newContext();
