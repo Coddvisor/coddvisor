@@ -197,24 +197,31 @@ Según el rol:
 
 ## El CV a toques
 
-Para aprobar antes de programarlo (la ronda R17, RF-TAL-29, en
-`arquitectura/talento/rondas/r17-cv-a-toques/`). Se abre desde la tarjeta
+La ronda R17 (RF-TAL-29, en
+`arquitectura/talento/rondas/r17-cv-a-toques/`). Desde el 28-dic-2026 sus
+pantallas están construidas en `aplicaciones/talento/src/cv/`, y la maqueta se
+puso al día con ellas; que la fundadora apruebe las capturas sigue pendiente
+(T1). Se abre desde la tarjeta
 «Arme su CV sin cuenta. No le cuesta nada.» del inicio, o en `#cv`. Una
 pregunta por pantalla, con «Atrás» y «Pregunta n de m»:
 
 | Camino | Pantallas |
 |---|---|
-| Todos | La puerta, «¿Ha trabajado antes?», nombre, distrito, celular (opcional, avisa que quien reciba el PDF lo verá), trabajo que busca y horarios |
+| Todos | La puerta, «¿Ha trabajado antes?», nombre, distrito (escrito: la lista oficial pediría algo al servidor), celular (opcional, avisa que quien reciba el CV lo verá), trabajo que busca y horarios |
 | «Sí» | Por cada trabajo, hasta 3: oficio (los 9 de Talento y «Otro»), lugar, tiempo y tarjetas de tareas (hasta 6, y 2 propias de 120 letras); después, estudios |
 | «Todavía no» | «Mi primer trabajo»: las cuatro preguntas de sí o no, y cada «sí» abre sus tarjetas; después, «¿Quiere agregar algo más?». No pregunta estudios |
-| Al final | «Revise su CV» (cada parte se corrige o se quita) y «Su CV está listo»: bajar el PDF con su ayuda si no baja, «Guardar en este teléfono» con «Borrar» a la vista, y la invitación a postular |
+| Al final | «Revise su CV», en el orden del PDF (cada parte se corrige y se vuelve, un trabajo se quita y se puede deshacer, y «Repasar las preguntas» agrega lo que se saltó) y «Su CV está listo»: bajar el PDF y, al tocarlo, qué hacer si no baja; «Guardar en este teléfono» y, guardado, «Borrar» a la vista; y la invitación a postular |
+
+Lo que se puede saltar tiene su botón: «Saltar» o, si ya respondió, «Dejar en
+blanco». «Borrar», al final, quita la copia del teléfono y deja lo que está a la
+vista; en la puerta, empieza de cero y se puede deshacer.
 
 Lo escrito vive en la página. Solo si la persona toca «Guardar en este
 teléfono» queda también en este navegador (otra clave, que «Empezar de cero»
 no toca) y desde entonces se actualiza solo. En la maqueta el PDF no se baja:
 el aviso dice cómo se llamaría el archivo. Las tarjetas, las opciones y los
-topes están al principio de `cv.js` (`D.cv`): en producción serán datos de
-`paises/pe/cv.json`. Lo revisa el último bloque de
+topes están al principio de `cv.js` (`D.cv`): en producción son datos de
+`paquetes/paises/pe/cv.json`, y una prueba exige que digan lo mismo. Lo revisa el último bloque de
 `sistema/herramientas/maqueta-y-requerimientos.test.mjs`.
 
 ## La privacidad, los términos y olvidar

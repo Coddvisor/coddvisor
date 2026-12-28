@@ -34,7 +34,7 @@ const LINEA_PRIVADA = TEXTOS['talento.marco.linea_privada'];
 /** Lo que se dice antes de abrir una ficha (RF-TAL-10). */
 const GASTA_LECTURA = TEXTOS['talento.postulantes.gasta'];
 /** Lo único que ofrece «Deshacer» en la maqueta: cosas propias de quien las toca. */
-const MAQUETA_DESHACE = ['cv-quitar', 'doc-quitar', 'guardar', 'quitar-busqueda', 'renovar', 'sede-quitar', 'subirCv'];
+const MAQUETA_DESHACE = ['cv-borrar-y-empezar', 'cv-quitar', 'cv-quitar-trabajo', 'doc-quitar', 'guardar', 'quitar-busqueda', 'renovar', 'sede-quitar', 'subirCv'];
 /** La clave del estado guardado sube de número con la maqueta: se lee de ella. */
 const CLAVE_MAQUETA = /'(talento-maqueta-\d+)'/.exec(leer('prototipos/talento-rediseno/nucleo.js'))?.[1];
 
@@ -1299,7 +1299,7 @@ describe('«Deshacer» solo donde a nadie le llegó nada (RF-TAL-09, RF-TAL-12)'
   };
   const EN_LA_MAQUETA = /Deshacer'/;
   test('en la maqueta', () => {
-    const hay = ['persona', 'negocio', 'equipo', 'nucleo'].flatMap((f) => conDeshacer(leer(`prototipos/talento-rediseno/${f}.js`), EN_LA_MAQUETA));
+    const hay = ['persona', 'cv', 'negocio', 'equipo', 'nucleo'].flatMap((f) => conDeshacer(leer(`prototipos/talento-rediseno/${f}.js`), EN_LA_MAQUETA));
     assert.deepEqual(hay.sort(), MAQUETA_DESHACE);
   });
   test('control: uno nuevo sale en la lista', () => {
@@ -1537,7 +1537,7 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
       return document.querySelector('.cv-hoja').textContent;
     });
     assert.deepEqual(hoja.match(/\bDNI\b|años de edad|nacimiento|estado civil|\bsexo\b|puntaje|\bfoto\b/gi) ?? [], []);
-    assert.match(hoja, /\+51 987654321/);
+    assert.match(hoja, /Celular: 987654321/);
   });
 
   test('RF-TAL-29: el celular solo sale si se escribió', async () => {
@@ -1548,7 +1548,7 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
       window.C.render();
       return document.querySelector('.cv-hoja').textContent;
     });
-    assert.ok(!hoja.includes('+51'), hoja);
+    assert.ok(!hoja.includes('Celular'), hoja);
     assert.ok(hoja.includes('Luis Ramos'));
   });
 
@@ -1597,9 +1597,9 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
       window.C.render();
       location.hash = 'cv-revisa';
       await globalThis.__ver.quieta();
-      return [...document.querySelectorAll('.cv-hoja h2')].map((h) => h.textContent);
+      return [...document.querySelectorAll('.cv-hoja h3')].map((h) => h.textContent);
     });
-    assert.deepEqual(cuatroNo.filter((h) => !['Mi primer trabajo', 'Trabajo que busca', 'Horarios en que puede trabajar'].includes(h)), [], 'sin secciones vacías ni estudios');
+    assert.deepEqual(cuatroNo, ['Trabajo que busca', 'Horarios en que puede trabajar'], 'sin secciones vacías ni estudios');
   });
 
   test('RF-TAL-29: guardar en este teléfono, que se actualice solo y que Borrar lo quite', async () => {
@@ -1611,8 +1611,8 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
     assert.equal(await celular.evaluar(() => localStorage.getItem('talento-maqueta-cv-guardado')), null, 'sin tocarlo no queda nada');
     const linea = await celular.evaluar(() => document.querySelector('#app main').textContent);
     assert.match(linea, /Si el celular es prestado, no lo guarde\./);
-    assert.ok(await celular.evaluar(() => document.querySelector('[data-accion="cv-borrar"]').offsetHeight >= 48), 'Borrar está a la vista');
     await tocar(celular, '[data-accion="cv-guardar"]');
+    assert.ok(await celular.evaluar(() => document.querySelector('[data-accion="cv-borrar"]').offsetHeight >= 48), 'guardado, Borrar está a la vista');
     assert.match(await celular.evaluar(() => localStorage.getItem('talento-maqueta-cv-guardado')), /Rosa Quispe/);
     await celular.evaluar(async () => {
       location.hash = 'cv-nombre';
@@ -1634,8 +1634,27 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
     const dice = await celular.evaluar(() => document.querySelector('#app main').textContent);
     assert.match(dice, /Tiene un CV guardado en este teléfono/);
     assert.match(dice, /Seguir con mi CV/);
-    await tocar(celular, '[data-accion="cv-borrar"]');
+    await tocar(celular, '[data-accion="cv-borrar-y-empezar"]');
     assert.equal(await celular.evaluar(() => localStorage.getItem('talento-maqueta-cv-guardado')), null);
+  });
+
+  test('RF-TAL-29, EX-12: desde la revisión corrige una parte y vuelve a ella', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'cv-inicio');
+    const donde = await celular.evaluar(async () => {
+      Object.assign(window.C.cvEstado(), { antes: 'si', nombre: 'Rosa Quispe', distrito: 'Comas' });
+      location.hash = 'cv-revisa';
+      await globalThis.__ver.quieta();
+      const pasos = [];
+      document.querySelector('#app [data-accion="cv-corregir"][data-paso="nombre"]').click();
+      for (let k = 0; k < 5 && location.hash !== '#cv-revisa'; k += 1) {
+        await globalThis.__ver.quieta();
+        pasos.push([location.hash, document.querySelector('#app .btn-1').textContent]);
+        document.querySelector('#app form').requestSubmit();
+        await globalThis.__ver.quieta();
+      }
+      return pasos;
+    });
+    assert.deepEqual(donde, [['#cv-nombre', 'Seguir'], ['#cv-distrito', 'Seguir'], ['#cv-celular', 'Volver a mi CV']]);
   });
 
   test('RF-TAL-29: sin nombre no baja el PDF y lleva a esa pregunta; con nombre, dice qué hacer si no baja', async () => {
@@ -1646,8 +1665,25 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
     await celular.evaluar(async () => { window.C.cvEstado().nombre = 'Rosa Quispe'; location.hash = 'cv-listo'; await globalThis.__ver.quieta(); });
     await tocar(celular, '[data-accion="cv-bajar"]');
     const dice = await celular.evaluar(() => document.querySelector('#app main').textContent);
-    assert.match(dice, /Se bajó CV-Rosa-Quispe\.pdf/);
-    assert.match(dice, /¿No se bajó el archivo\?/);
+    assert.match(dice, /baje «CV-Rosa-Quispe\.pdf»/);
+    assert.match(dice, /¿No se bajó\?/);
+  });
+
+  test('RF-TAL-29: la maqueta dice lo mismo que la web: las tarjetas y las opciones del Perú, y las preguntas del catálogo', async () => {
+    const pe = JSON.parse(leer('paquetes/paises/pe/cv.json'));
+    const frases = (lista) => lista.map((x) => x.texto);
+    const d = await celular.evaluar(() => window.D.cv);
+    assert.deepEqual(d.tarjetas, Object.fromEntries(Object.entries(pe.oficios).map(([k, v]) => [k, frases(v)])));
+    assert.deepEqual(d.generales, frases(pe.generales));
+    assert.deepEqual([d.tiempos, d.estudios, d.horarios], [frases(pe.tiempos), frases(pe.estudios), frases(pe.horarios)]);
+    assert.deepEqual(Object.fromEntries([...d.oficios, d.otro].map((o) => [o.v, o.t])), pe.nombres);
+    assert.deepEqual(d.primer.map((p) => [p.k, p.pregunta, p.tarjetas]), pe.primerTrabajo.map((p) => [p.codigo, p.pregunta, frases(p.tareas)]));
+    // Cada pregunta y cada botón, con las palabras del catálogo del CV.
+    const catalogo = JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento-cv.json'));
+    const maqueta = leer('prototipos/talento-rediseno/cv.js');
+    const claves = Object.keys(catalogo).filter((k) => /\.(pregunta|pregunta_otro|falta|se_salta|consejo|en_blanco|volver_a_mi_cv|agregar|no|quitar|repasar|seguir|bajar|boton|borrar|borrado|borrado_aqui|quitado)$/.test(k));
+    assert.ok(claves.length > 30, `solo ${claves.length} claves`);
+    assert.deepEqual(claves.filter((k) => !maqueta.includes(catalogo[k])).map((k) => `${k}: ${catalogo[k]}`), []);
   });
 
   test('RF-TAL-29: las tarjetas no nombran a nadie de la familia, ni cuentan a quién se cuidó', async () => {
