@@ -46,11 +46,13 @@ export {
 } from "./logica/tabla.ts";
 // Las recetas del catálogo de componentes. La web las usa en paquetes/ui-web.
 export {
+  accesos,
   anuncio,
   apartado,
   areaDeTexto,
   avisoDeError,
   avisoFijo,
+  bandaDeCifras,
   barraDeAccion,
   barraDeAvance,
   barraDePasos,
@@ -121,5 +123,6 @@ export {
   tarjetaDeCifra,
   textoLegal,
   titulo,
+  tonoDeTarea,
   vacio,
 } from "./recetas.ts";

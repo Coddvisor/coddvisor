@@ -47,14 +47,14 @@ en `main`: de ahí sale cuántas publicaciones quedan.
 - [ ] T10 La maqueta del rediseño dibuja este Inicio: claro, dos accesos, tres
   cifras y sus renglones. Cumple: EX-07, EX-31. Hecho cuando: se ve a 375 px y en
   computadora, y sus pruebas en `sistema/` pasan.
-- [ ] T11 Los accesos: ícono, nombre y detalle, con uno principal. Cumple: EX-07,
+- [x] T11 Los accesos: ícono, nombre y detalle, con uno principal. Cumple: EX-07,
   EX-10, EX-18. Hecho cuando: su historia pasa axe en claro y en oscuro, y se
-  maneja con el teclado.
-- [ ] T12 La banda de cifras, de una a cuatro, que se reparten el ancho. Cumple:
+  maneja con el teclado. (hecha por FA, 2026-12-28)
+- [x] T12 La banda de cifras, de una a cuatro, que se reparten el ancho. Cumple:
   EX-07, EX-18. Hecho cuando: su historia pasa a 375 y a 1280 px sin mover la
-  página de lado.
-- [ ] T13 La fila con ícono, detalle y botón. Cumple: EX-15, EX-18. Hecho cuando:
-  con el texto más largo, a 360 px, el botón mide 48 px y no tapa nada.
+  página de lado. (hecha por FA, 2026-12-28)
+- [x] T13 La fila con ícono, detalle y botón. Cumple: EX-15, EX-18. Hecho cuando:
+  con el texto más largo, a 360 px, el botón mide 48 px y no tapa nada. (hecha por FA, 2026-12-28)
 - [ ] T14 Las horas del saludo en el formato del país. Cumple: RF-TAL-58. Hecho
   cuando: un país con las horas fuera de orden se rechaza.
 - [ ] T15 La revisión de pantallas y de reglas de S2. Necesita: T10, T11, T12, T13,

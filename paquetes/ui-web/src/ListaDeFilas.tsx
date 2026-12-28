@@ -8,7 +8,9 @@
 //
 // Con `forma="accesos"` (R36) es la lista de lo que hay en otras pantallas, como Mi perfil: va dentro de
 // una tarjeta, sin caja propia, y cada fila lleva su ícono y una flecha.
-import { listaDeFilas } from "@coddvisor/ui-recetas";
+//
+// Con `forma="tareas"` (R51) es lo que falta hacer (EX-15): cada fila lleva su ícono, qué pasa y un solo botón.
+import { listaDeFilas, tonoDeTarea } from "@coddvisor/ui-recetas";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { IconoIr } from "./Iconos.tsx";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
@@ -40,21 +42,40 @@ export interface FilaDeAcceso extends Pick<FilaDeLista, "id" | "titulo" | "detal
   readonly icono: ReactElement;
 }
 
+/** Algo por hacer: qué pasa, hasta cuándo y su botón. */
+export interface FilaDeTarea extends Pick<FilaDeLista, "id" | "titulo" | "detalles"> {
+  /** Decorativo. */
+  readonly icono: ReactElement;
+  /** El único botón de la fila: un verbo. */
+  readonly accion: ReactElement;
+  /** Tiene plazo o frena algo: su ícono va en el color de aviso. Lo que apura lo dice también el texto. */
+  readonly apura?: boolean;
+}
+
 export type PropsDeListaDeFilas = {
   /** Cómo se anuncia la lista: el mismo texto que la nombra en la pantalla. */
   readonly nombre: string;
 } & (
   | { readonly forma?: "caja"; readonly filas: readonly FilaDeLista[] }
   | { readonly forma: "accesos"; readonly filas: readonly FilaDeAcceso[] }
+  | { readonly forma: "tareas"; readonly filas: readonly FilaDeTarea[] }
 );
 
 export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
   const s = listaDeFilas({ forma });
   return (
     <ul aria-label={nombre} className={s.raiz()}>
-      {filas.map((f: FilaDeLista & { readonly icono?: ReactElement }) => (
+      {filas.map((f: FilaDeLista & { readonly icono?: ReactElement; readonly apura?: boolean }) => (
         <li key={f.id} className={s.fila()}>
-          {f.icono ? <span className={s.icono()}>{f.icono}</span> : null}
+          {f.icono ? (
+            <span
+              className={
+                forma === "tareas" ? `${s.icono()} ${tonoDeTarea({ apura: f.apura })}` : s.icono()
+              }
+            >
+              {f.icono}
+            </span>
+          ) : null}
           <div className={s.cuerpo()}>
             <span className={s.titulo()}>
               {f.href ? (

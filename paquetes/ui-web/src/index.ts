@@ -2,9 +2,15 @@
 // aquí: nunca dibuja un control ni escribe un color, un tamaño o un texto.
 
 export type { EstadoDelPaso } from "@coddvisor/ui-recetas";
+export { type Acceso, Accesos, type PropsDeAccesos } from "./Accesos.tsx";
 export { Anuncio } from "./Anuncio.tsx";
 export { AvisoDeError } from "./AvisoDeError.tsx";
 export { AvisoFijo } from "./AvisoFijo.tsx";
+export {
+  BandaDeCifras,
+  type CifraDeLaBanda,
+  type PropsDeBandaDeCifras,
+} from "./BandaDeCifras.tsx";
 export { BarraDeAccion, type PropsDeLaBarraDeAccion } from "./BarraDeAccion.tsx";
 export { BarraDeAvance } from "./BarraDeAvance.tsx";
 export { BarraDePasos, Paso } from "./BarraDePasos.tsx";
@@ -63,6 +69,7 @@ export {
   IconoBillete,
   IconoBuscar,
   IconoCandado,
+  IconoCasa,
   IconoCorrecto,
   IconoEntrar,
   IconoEnviar,
@@ -71,6 +78,7 @@ export {
   IconoLista,
   IconoMaletin,
   IconoMas,
+  IconoMensaje,
   IconoOpciones,
   IconoPin,
   IconoReloj,
@@ -91,6 +99,7 @@ export {
 export {
   type FilaDeAcceso,
   type FilaDeLista,
+  type FilaDeTarea,
   ListaDeFilas,
   type PropsDeListaDeFilas,
 } from "./ListaDeFilas.tsx";
