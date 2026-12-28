@@ -32,8 +32,9 @@ Los flujos de GitHub están en `.github/workflows/`:
 | `llave-del-portero.yml`, «Llave del portero» | Solo a mano | En el entorno `base-real`: crea una llave del portero y la guarda en los secretos de Supabase, o retira una |
 | `clave-de-entrada.yml`, «Contraseña de la entrada» | Solo a mano | En el entorno `base-real`: le pone una contraseña al azar a `coddvisor_entrada` y guarda `CODDVISOR_BASE_DIRECCION` en Supabase ([`CLAVE-DE-ENTRADA.md`](CLAVE-DE-ENTRADA.md)) |
 | `desplegar-servicio.yml`, «Desplegar el servicio» | Al unir a `main` un cambio de la función, y a mano | Antes de desplegar, `migrar.mjs` con la misma conexión: aplica las migraciones de `main` que le falten a la base, por si este flujo corre antes que el de las migraciones ([`../desplegar/LEEME.md`](../desplegar/LEEME.md)) |
+| `contar-la-base-vieja.yml`, «Contar la base vieja» | Solo a mano | En el entorno `base-real`: cuenta las filas de cada tabla de la comunidad y de las cuentas del sistema anterior, antes de mudar la comunidad a la base nueva. Solo lee (cada consulta va en una transacción de solo lectura) y solo deja números en su resumen. Falla si algo que una persona escribe en la comunidad no da cero; las cuentas del sistema anterior se informan y no frenan ([`../comunidad/contar-la-base-vieja.mjs`](../comunidad/contar-la-base-vieja.mjs)) |
 
-Los cuatro van en la misma fila (`base-real`): una corrida a la vez, y las que
+Los cinco van en la misma fila (`base-real`): una corrida a la vez, y las que
 llegan esperan detrás sin cancelar a otra. Solo ellos ven
 `CODDVISOR_MIGRAR_CONEXION`.
 

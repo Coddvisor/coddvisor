@@ -13,12 +13,12 @@ carga llaves y no une a `main`.
 Deja la base pública con el esquema de la comunidad, cerrado y vacío. La
 solicitud de reglas (T3 a T7) va primero y sola.
 
-- [ ] T1 El flujo «Contar la base vieja», en `.github/workflows/`, con su guion
+- [x] T1 El flujo «Contar la base vieja», en `.github/workflows/`, con su guion
   en `sistema/herramientas/comunidad/`. Abre una lectura que no puede escribir
   y deja en su resumen solo números: filas por tabla, instantes de carga
   distintos y cuántas marcas de «quitado». Cumple: RNF-SEG-05. Hecho cuando:
   pasa «RNF-SEG-05: el flujo que cuenta la base vieja solo lee y solo entrega
-  números», y en rojo dice en una frase qué número falló.
+  números», y en rojo dice en una frase qué número falló. (hecha por FA, 2026-12-27)
 - [ ] T2 La primera cuenta. Un administrador lanza el flujo. Necesita: T1.
   Cumple: RNF-SEG-05, RNF-PRI-06. Hecho cuando: el resultado queda anotado en
   `arquitectura/propuestas/bases-por-producto.md`, solo con números: cero en
