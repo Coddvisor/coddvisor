@@ -149,5 +149,6 @@
   "20270123180000_uso_del_local.sql": "9d55a3e9ecc0eaa56f681fe254b81d117d4401b95de6fc091b5fd122d56febf9",
   "20270124100000_la_invitacion_que_ya_no_se_acepta.sql": "5046ad5fad54130150dd118d85dcacaba63258982891f205f26418bcae747aba",
   "20270131080000_las_puertas_del_equipo_en_las_dos_bases.sql": "a95ce4e9c06f05d76e2a7de6b1deb3d4893312c0222d77b31ddf18c838bf4ed6",
-  "20270131090000_los_valores_del_equipo.sql": "8fc76b1b0b138faa1e9def0655d1e7988b3f7e4771a426251b62f74a9ac97829"
+  "20270131090000_los_valores_del_equipo.sql": "8fc76b1b0b138faa1e9def0655d1e7988b3f7e4771a426251b62f74a9ac97829",
+  "20270131091000_el_lugar_y_su_invitacion.sql": "94d845b913c04404f08effd03f77caa8cde44df4bacbd19df5ed480bcb50004e"
 }

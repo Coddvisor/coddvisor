@@ -32,10 +32,10 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T3 Los valores, los roles que se ofrecen (revisa y administra) y la parte
   sin rol. Necesita: T2. Cumple: RF-TAL-52. Hecho cuando: pasa «nace apagada:
   ningún rol tiene sumar_al_equipo». (hecha por FA, 2026-12-28)
-- [ ] T4 El acceso del panel es coherente con su invitación o su fila anterior, y
+- [x] T4 El acceso del panel es coherente con su invitación o su fila anterior, y
   sumar a alguien por otro camino deja sin efecto su invitación. Necesita: T2.
   Cumple: RF-TAL-52. Hecho cuando: pasan los dos casos, con el flujo y con un
-  pedido.
+  pedido. (hecha por FA, 2026-12-28)
 - [ ] T5 El código de la app en un solo lugar y el enlace calculado. Necesita: T3.
   Cumple: RF-TAL-52. Hecho cuando: un código repetido se rechaza y el mismo envío
   da el mismo enlace.

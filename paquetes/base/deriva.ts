@@ -60,6 +60,22 @@ const LA_APP_QUE_ESPERA: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Mover la lista del equipo desde el panel (R44 de Talento, RF-TAL-52): sus
+ * puertas leen y escriben la invitación, el nombre, el historial y la bandeja,
+ * que son tablas de las cuentas y viven solo en la base pública (regla 6 de 02).
+ */
+const MUEVE_LA_LISTA =
+  "lee o escribe la invitación, el nombre o el historial del equipo, que viven solo en la base pública (R44 de Talento); en la del ERP nadie invita a nadie";
+const LA_LISTA_DEL_EQUIPO: Readonly<Record<string, string>> = {
+  "control.equipo_del_panel_coherente":
+    "la función del disparador que ata un lugar a su invitación, que vive solo en la base pública. Su disparador en control.equipo_coddvisor tampoco cuenta: lo nombra",
+  "identidad.trabar_invitaciones_de": MUEVE_LA_LISTA,
+  "identidad.invitacion_aceptada_con_su_lugar": MUEVE_LA_LISTA,
+  "identidad.lo_que_cuelga_de_la_invitacion": MUEVE_LA_LISTA,
+  "identidad.recibir_un_lugar_cierra_la_invitacion": `${MUEVE_LA_LISTA}. Su disparador en control.equipo_coddvisor tampoco cuenta: lo nombra`,
+};
+
+/**
  * La lista cerrada de la deriva: lo de las dos bases que puede decir distinto
  * en sus fotos, con su porqué. Una entrada más se suma aquí, con su porqué, en
  * la misma solicitud. Es a propósito el inventario de lo que el paso 12 tendrá
@@ -146,6 +162,8 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "una tabla nueva de las cuentas nace en la base pública; hoy solo manda la invitación al equipo de Talento",
   "control.envio_de_correo_sale_una_vez":
     "la función del disparador de control.envio_de_correo, que solo existe en la base pública",
+  // Las puertas y las ayudas de esa lista (R44, T4 a T15), en 20270131….
+  ...LA_LISTA_DEL_EQUIPO,
   // R21 de Talento, solicitud 3 (RF-TAL-16).
   "identidad.olvidar_local_de":
     "llena tablas de las cuentas (el local, su operación), que viven en la base pública (regla 6 de 02). La base del ERP tiene la forma del local olvidado, pero no lo olvida ella: recibe el olvido en la ficha, con el paso 12",

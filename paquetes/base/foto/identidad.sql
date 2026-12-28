@@ -2043,6 +2043,24 @@ end
 $function$
 ;
 
+-- Al confirmar, una invitación al equipo que se aceptó dio su lugar a quien la aceptó (23514; RF-TAL-52).
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.invitacion_aceptada_con_su_lugar()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if not exists (select 1 from control.equipo_coddvisor e
+                 where e.invitacion_id = new.id and e.cuenta_id = new.aceptada_por) then
+    raise exception 'Una invitación al equipo se acepta dando su lugar a quien la aceptó' using errcode = '23514';
+  end if;
+  return null;
+end
+$function$
+;
+
 -- Las invitaciones pendientes y vigentes del negocio abierto, con su correo, su rol y su local. Solo para quien invita o administra (CV044). Pocas: las limita el tope de integrantes.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.invitaciones_pendientes()
@@ -2180,6 +2198,41 @@ begin
                  order by c.pedido_en, c.id limit p_lote for update skip locked);
   get diagnostics v_conexiones = row_count;
   return v_codigos + v_conexiones;
+end
+$function$
+;
+
+-- Con cada invitación al equipo nace el alta que deja crear la cuenta de ese correo, con el mismo id; se alarga con ella y, al cerrarse, queda inactiva y sin el correo. Al cerrarse o enviarse otra vez, el correo que esperaba en la bandeja ya no sale. Sella el alta como el sistema: no dice quién (RF-TAL-52, RF-TAL-01).
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.lo_que_cuelga_de_la_invitacion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+begin
+  -- El alta se sella como el sistema, y al final vuelve la cuenta que estaba abierta.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(v_contexto.tenant, null);
+  if tg_op = 'INSERT' then
+    insert into control.alta_permitida (id, correo, vigente_desde, vigente_hasta)
+      values (new.id, new.correo, pg_catalog.now(), new.vence_en);
+  elsif new.situacion <> 'pendiente' and old.situacion = 'pendiente' then
+    update control.alta_permitida set correo = new.situacion || ':' || id::text, estado = 'inactivo' where id = new.id;
+  elsif new.vence_en <> old.vence_en then
+    -- Un alta no termina antes de empezar.
+    update control.alta_permitida
+       set vigente_hasta = greatest(new.vence_en, vigente_desde + interval '1 microsecond') where id = new.id;
+  end if;
+  if tg_op = 'UPDATE' then
+    update control.envio_de_correo e set situacion = 'sin_efecto'
+      where e.invitacion_id = new.id and e.situacion = 'pendiente'
+        and (new.situacion <> 'pendiente' or e.numero_de_envio < new.numero_de_envio);
+  end if;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return null;
 end
 $function$
 ;
@@ -3242,6 +3295,43 @@ end
 $function$
 ;
 
+-- Al recibir una persona un lugar en el equipo, la invitación que se lo dio queda aceptada; si llegó por otro camino (el flujo revisado, un pedido o porque se le devolvió), la que tenía pendiente su correo en ese sistema queda cancelada, y se anota sin decir a quién (RF-TAL-52).
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.recibir_un_lugar_cierra_la_invitacion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_correo text;
+  v_actor uuid := nucleo.cuenta_actual();
+  v_invitacion uuid;
+begin
+  select pg_catalog.lower(c.correo) into v_correo from control.cuenta c where c.id = new.cuenta_id;
+  -- Quien invita a ese correo a la vez termina antes, y se ve; o espera, y ve este lugar.
+  perform identidad.trabar_invitaciones_de(v_correo);
+  if new.invitacion_id is not null then
+    -- La que dio este lugar queda aceptada: no hay un lugar con su invitación todavía pendiente.
+    update control.invitacion_al_equipo
+       set situacion = 'aceptada', aceptada_por = new.cuenta_id, correo = null, nombre = null
+     where id = new.invitacion_id;
+    return null;
+  end if;
+  -- Llegó por otro camino: la que tenía pendiente queda sin efecto. Hay una como mucho.
+  update control.invitacion_al_equipo i set situacion = 'cancelada', correo = null, nombre = null
+    where i.sistema = new.sistema and i.correo = v_correo and i.situacion = 'pendiente'
+    returning i.id into v_invitacion;
+  if found then
+    insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, invitacion_id)
+      values (nucleo.uuid_nuevo(), new.sistema, case when v_actor is null then 'flujo' else 'panel' end,
+              'invitacion_cancelada', v_actor, v_invitacion);
+  end if;
+  return null;
+end
+$function$
+;
+
 -- El valor de una regla de identidad. Una regla que falta es CV041, nunca un número escondido.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.regla_de(p_clave text)
@@ -3386,6 +3476,9 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || v_cuenta::text));
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('identidad.equipo.acceso|' || v_cuenta::text || '|' || v_pedido.sistema_destino, 0));
+  -- Después, el de las invitaciones a su correo (R44): si acepta y tenía una, queda sin efecto al
+  -- recibir el lugar, y quien la envía otra vez o invita a ese correo lo toma antes que el de su app.
+  perform identidad.trabar_invitaciones_de((select c.correo from control.cuenta c where c.id = v_cuenta));
   -- Luego el candado de aviso del rol dado, antes que la fila del pedido: el disparador del catálogo toma el
   -- exclusivo del rol y después actualiza esos pedidos, así que el orden es el mismo y no se interbloquean.
   if v_pedido.rol_dado is not null then
@@ -4153,6 +4246,15 @@ CREATE OR REPLACE FUNCTION identidad.trabar_integrantes(p_tenant uuid)
  LANGUAGE sql
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.integrantes|' || p_tenant::text, 0)) $function$
+;
+
+-- El candado de las invitaciones al equipo de un correo, en cualquier sistema: invitar, aceptar, sumar por otro camino y olvidar van en fila. Va después del de la persona y el de su lugar, y antes que la fila de la invitación, el rol, el tope y la app de códigos.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_invitaciones_de(p_correo text)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.invitacion_al_equipo|' || pg_catalog.lower(p_correo), 0)) $function$
 ;
 
 -- Toma, compartido y en orden, el candado de la gente de cada negocio que la cuenta tiene al llamarla. No ve el que se sume mientras espera: quien crea o alarga una sesión usa identidad.trabar_gente_y_sesiones_de, que vuelve a leerlos.

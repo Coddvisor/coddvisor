@@ -471,12 +471,18 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     "control.rol_del_equipo_espera_decisiones": {
       noDa: "devuelve al destino los pedidos cuyo rol dejó de ofrecerse",
     },
+    "identidad.lo_que_cuelga_de_la_invitacion": {
+      noDa: "el alta sigue a su invitación al equipo; quien la escribe es la puerta que invita, y esa sí mira (RF-TAL-52)",
+    },
+    "identidad.recibir_un_lugar_cierra_la_invitacion": {
+      noDa: "cierra la invitación al equipo de quien ya recibió su lugar (RF-TAL-52)",
+    },
   };
 /** Lo que revisa la app de códigos de quien da el acceso (o, al responder un pedido, la propia). */
 const MIRA_LA_APP = /\bidentidad\.(exigir_app_que_vale|invito_con_una_app_que_sirve|app_de)\s*\(/;
 /** Escribir en una de las tablas que dicen quién entra a dónde. */
 const ESCRIBE_UN_ACCESO =
-  /\b(insert\s+into|merge\s+into|update)\s+(only\s+)?(identidad\.(membresia|asignacion|invitacion)|control\.(equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio))\b/;
+  /\b(insert\s+into|merge\s+into|update)\s+(only\s+)?(identidad\.(membresia|asignacion|invitacion)|control\.(equipo_coddvisor|pedido_de_acceso|alta_permitida|sistema_del_negocio|invitacion_al_equipo))\b/;
 /** Una orden armada en el momento: no se puede leer qué escribe. */
 const ORDEN_ARMADA = /\bexecute\s+(?!(on\s+)?(function|procedure)\b)/;
 
