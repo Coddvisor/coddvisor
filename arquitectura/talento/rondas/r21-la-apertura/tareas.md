@@ -621,7 +621,7 @@ lista cerrada del plano de control (BD-16, T53).
   con el rol del flujo y sin cuenta ni negocio abiertos por el portero.
   Necesita: T39, T50. Cumple: RF-TAL-16.
   Hecho cuando: ese caso pasa. (hecha por FA, 2026-12-28)
-- [ ] T52 La prueba que falla de los accesos retirados (fila 37, decisión 25):
+- [x] T52 La prueba que falla de los accesos retirados (fila 37, decisión 25):
   `paquetes/base/pruebas/accesos-retirados.test.ts`. Cada camino que quita
   acceso, por la puerta de hoy, deja en `control.acceso_retirado` una entrada
   con su tipo, el SHA-256 del id de su fila, cómo quedó y el día en UTC:
@@ -645,7 +645,7 @@ lista cerrada del plano de control (BD-16, T53).
   borrar o vaciar una entrada; `pg_stats` no tiene fila de la huella, y
   ningún rol de la aplicación lee la tabla. Necesita: T49.
   Cumple: RF-TAL-16.
-  Hecho cuando: la prueba falla porque la tabla no existe.
+  Hecho cuando: la prueba falla porque la tabla no existe. (hecha por FA, 2026-12-28)
 - [ ] T53 `control.acceso_retirado` (fila 37), en una migración de Talento,
   de clase `control`: id, tipo, huella (`resumen`, `[personal]` y
   estadísticas 0, con el porqué de la decisión 12), cómo quedó, el día, cuándo
