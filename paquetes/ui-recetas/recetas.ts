@@ -479,6 +479,12 @@ export const campo = tv({
     cuenta: "ml-auto text-small text-muted-foreground tabular-nums whitespace-nowrap",
     error: "flex items-start gap-2 text-small text-error",
     // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
+    // Lo que va delante de lo que se escribe y no se escribe: el +51 del celular. El campo se une a su caja.
+    conPrefijo: "flex items-stretch [&>input]:min-w-0 [&>input]:flex-1 [&>input]:rounded-s-none",
+    prefijo: [
+      "grid place-items-center shrink-0 px-3 rounded-s-control border border-e-0 border-border-control",
+      "bg-muted text-body text-muted-foreground tabular-nums",
+    ],
     conBoton: "flex items-end gap-2 [&>textarea]:min-w-0 [&>textarea]:flex-1 [&>button]:shrink-0",
   },
   variants: {
@@ -700,6 +706,10 @@ export const grupo = tv({
     // Solo en la casilla suelta que trabaja: su reloj, al final de la fila.
     espera: "ms-auto size-icon-md shrink-0",
     texto: "text-body leading-body text-foreground",
+    // Con el máximo ya elegido, las demás se apagan: se ven, y no se tocan hasta quitar una.
+    apagada: "opacity-(--opacity-disabled) cursor-not-allowed [&>input]:cursor-not-allowed",
+    // Cuántas lleva de cuántas puede.
+    alcance: "text-small text-muted-foreground",
     // Cuántos hay de cada opción. Hereda el color: en la píldora elegida el fondo es la tinta.
     cuenta: "ms-1 font-regular tabular-nums",
     ayuda: "text-small text-muted-foreground",
@@ -1671,6 +1681,50 @@ export const rejilla = tv({
   slots: {
     raiz: "grid grid-cols-1 gap-3 m-0 p-0 list-none desktop:grid-cols-2 desktop:gap-4",
     elemento: "grid min-w-0",
+  },
+});
+
+/**
+ * Los campos de una tarjeta, de dos en dos desde el corte «tablet» y de uno en uno en el teléfono (EX-08,
+ * R45). Cada campo empieza a la misma altura que el de al lado, aunque uno lleve ayuda.
+ */
+export const deDosEnDos = tv({
+  base: "grid grid-cols-1 items-start gap-4 tablet:grid-cols-2 [&>*]:min-w-0",
+});
+
+/**
+ * Etiquetas cortas, una al lado de otra (EX-08, R45): los oficios que busca, los distritos que eligió. No
+ * se tocan, salvo la que se quita: ahí la etiqueta entera es su botón, con su equis, y mide lo que un control.
+ */
+export const etiquetas = tv({
+  slots: {
+    raiz: "flex flex-wrap gap-2 m-0 p-0 list-none",
+    elemento: "min-w-0",
+    etiqueta: [
+      "block rounded-pill bg-muted px-3 py-1 text-small leading-small font-medium text-foreground wrap-anywhere",
+    ],
+    boton: [
+      "inline-flex items-center gap-2 min-h-control rounded-pill border border-border-control bg-card px-4 py-2",
+      "text-left text-body text-foreground wrap-anywhere cursor-pointer hover:bg-muted [&>svg]:shrink-0 [&>svg]:size-icon-sm",
+      FOCO,
+    ],
+  },
+});
+
+/**
+ * Filas de campos que se suman y se quitan (EX-08, R45), como los trabajos anteriores: cada una con su
+ * nombre, sus campos y su «Quitar», separadas por una línea. Sin caja: ya van dentro de una tarjeta. Los
+ * campos van en una fila en la computadora y uno debajo de otro en el teléfono.
+ */
+export const filasDeCampos = tv({
+  slots: {
+    raiz: "flex flex-col gap-4 m-0 p-0 list-none",
+    fila: "border-t border-border pt-4 first:border-t-0 first:pt-0",
+    grupo: "flex flex-col gap-2 border-0 m-0 p-0 min-w-0",
+    nombre: "text-body font-medium text-foreground mb-2 p-0",
+    campos: "grid grid-cols-1 gap-4 tablet:grid-cols-3 [&>*]:min-w-0",
+    alcance: "m-0 text-small text-muted-foreground",
+    seOye: "sr-only",
   },
 });
 
