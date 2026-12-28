@@ -343,15 +343,27 @@ describe("RF-TAL-13, RF-TAL-16: bloquear con su núcleo, como al restaurar una c
     assert.deepStrictEqual(await comoQuedo(db, conNucleo.id), quedo[0]);
   });
 
-  it("RF-TAL-16: desde una postulación que no es suya no bloquea a nadie (CV043)", async () => {
-    const [c, ajena] = [await postulacionCon(db, t), await postulacionCon(db, t)];
-    const codigo = await conSuNucleo(db, "empleo.bloquear_negocio_de($1, $2)", [
-      c.cuenta,
-      ajena.id,
-    ]).then(
-      () => null,
-      (e: { code?: string }) => e.code,
+  it("RF-TAL-16: desde una postulación que no es suya, o que ya se vació, no bloquea a nadie, y no falla", async () => {
+    // Un trabajo puede vaciar la postulación mientras se vuelve a olvidar: un
+    // error aquí desharía toda la restauración.
+    const [c, ajena, vaciada] = [
+      await postulacionCon(db, t),
+      await postulacionCon(db, t),
+      await postulacionCon(db, t),
+    ];
+    await db.query("select empleo.olvidar_persona_de($1, false)", [vaciada.cuenta]);
+    for (const [cuenta, id] of [
+      [c.cuenta, ajena.id],
+      [vaciada.cuenta, vaciada.id],
+    ])
+      assert.isNull(await conSuNucleo(db, "empleo.bloquear_negocio_de($1, $2)", [cuenta, id]));
+    // La puerta sí lo dice.
+    assert.strictEqual(
+      await bloquear(db, c.cuenta, ajena.id).then(
+        () => null,
+        (e: { code?: string }) => e.code,
+      ),
+      "CV043",
     );
-    assert.strictEqual(codigo, "CV043");
   });
 });

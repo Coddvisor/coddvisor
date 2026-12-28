@@ -5,6 +5,7 @@
 -- falta por volver a olvidar, qué perdió la lista de afuera y qué trae que no
 -- puede ser suyo. Solo lee.
 --
+-- Errores propios: ninguno nuevo (CV420).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -21,18 +22,20 @@ declare
   v_locales text[];
 begin
   v_lista := empleo.leer_la_lista_de_olvidados(p_lista);
-  if pg_catalog.uuid_extract_version(p_ultimo_olvido) <> 7 or pg_catalog.uuid_extract_version(p_ultimo_acceso) <> 7 then
+  if (p_ultimo_olvido is not null and pg_catalog.uuid_extract_version(p_ultimo_olvido) is distinct from 7)
+     or (p_ultimo_acceso is not null and pg_catalog.uuid_extract_version(p_ultimo_acceso) is distinct from 7) then
     raise exception 'La última entrada de la copia no dice cuándo se anotó' using errcode = 'CV420';
   end if;
 
   -- Lo anotado como olvidado a lo que todavía le queda algo de antes de anotarlo.
+  -- El límite es el milisegundo en que se anotó: los primeros 48 bits de su id.
   perform nucleo.abrir_puerta_sin_negocio('empleo.olvidos_pendientes');
   v_sin_olvidar := array(
     select o.resumen
       from control.olvido o
       join (select x.id, pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(x.id::text, 'UTF8')), 'hex') as resumen
               from control.cuenta x) c on c.resumen = o.resumen
-     where o.tipo = 'cuenta' and empleo.queda_algo_de(c.id, o.creado_en));
+     where o.tipo = 'cuenta' and empleo.queda_algo_de(c.id, (pg_catalog.left(o.id::text, 13) || '-0000-0000-000000000000')::uuid));
   perform nucleo.cerrar_puerta();
   v_locales := array(select o.resumen from control.olvido o where o.tipo = 'local');
   v_sin_olvidar := v_sin_olvidar || array(select l.resumen from empleo.locales_de_la_lista(v_locales) l where not l.olvidado);

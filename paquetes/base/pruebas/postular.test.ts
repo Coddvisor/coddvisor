@@ -479,7 +479,10 @@ describe("RF-TAL-09: mis postulaciones y retirar", () => {
 
 describe("RF-TAL-16: retirar con su núcleo, como al restaurar una copia", () => {
   const retirarDe = (c: { cuenta: string; id: string }) =>
-    conSuNucleo<string>(db, "empleo.retirar_postulacion_de($1, $2)", [c.cuenta, c.id]);
+    conSuNucleo<string>(db, "(empleo.retirar_postulacion_de($1, $2, null)).como_quedo", [
+      c.cuenta,
+      c.id,
+    ]);
 
   it("RF-TAL-16: deja lo mismo que la puerta: la copia, el celular y la conversación vacíos, y la cita cancelada", async () => {
     const conConversacion = async () => {
@@ -514,6 +517,20 @@ describe("RF-TAL-16: retirar con su núcleo, como al restaurar una copia", () =>
       await retirarDe({ cuenta: conNucleo.cuenta, id: (await postulacionCon(db, t)).id }),
     );
     assert.deepStrictEqual(await comoQuedo(db, conNucleo.id), quedo);
+  });
+
+  it("RF-TAL-08: si ya no está como la vio, no la toca y dice cómo está, con la misma lectura con que la retiraría", async () => {
+    const c = await postulacionCon(db, t);
+    const antes = await comoQuedo(db, c.id);
+    const desde = (situacion: string) =>
+      conSuNucleo<unknown>(
+        db,
+        "(select jsonb_build_array(r.hecha, r.como_quedo) from empleo.retirar_postulacion_de($1, $2, $3) r)",
+        [c.cuenta, c.id, situacion],
+      );
+    assert.deepStrictEqual(await desde("no_seleccionada"), [false, "me_interesa"]);
+    assert.deepStrictEqual(await comoQuedo(db, c.id), antes);
+    assert.deepStrictEqual(await desde("me_interesa"), [true, "retirada"]);
   });
 
   it("RF-TAL-16: la de un aviso que ya terminó conserva cómo terminó, y sale de su lista, como con la puerta", async () => {

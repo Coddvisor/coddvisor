@@ -5,7 +5,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
-import { comoQuedo, conSuNucleo } from "./restaurar.ts";
+import { comoQuedo, comoSusPuertas, conSuNucleo } from "./restaurar.ts";
 import {
   aceptar,
   type Caso,
@@ -468,5 +468,22 @@ describe("RF-TAL-16: cancelar una entrevista con su núcleo, como al restaurar u
     const ajena = await conCita();
     assert.isFalse(await cancelarDe({ ...ajena, g: c.g }, "persona"));
     assert.strictEqual((await entrevista(db, ajena.cita)).situacion, "aceptada");
+  });
+
+  it("RF-TAL-16: quien la llama con otro negocio y otra cuenta abiertos vuelve a ellos, la cancele o no", async () => {
+    const [c, otra] = [await conCita(), await conCita()];
+    const contexto = { tenant: otra.g.negocio, cuenta: otra.g.cuenta };
+    for (const cancelo of [true, false]) {
+      const quedo = await comoSusPuertas(db, async () => {
+        await db.query("select nucleo.firmar_contexto($1, $2)", Object.values(contexto));
+        const { rows } = await db.query<{ v: boolean }>(
+          "select empleo.cancelar_entrevista_de($1, $2, 'persona') as v",
+          [c.g.negocio, c.cita],
+        );
+        assert.strictEqual(rows[0]?.v, cancelo);
+        return (await db.query("select tenant, cuenta from nucleo.contexto_firmado()")).rows[0];
+      });
+      assert.deepStrictEqual(quedo, contexto);
+    }
   });
 });

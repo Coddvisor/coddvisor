@@ -298,7 +298,7 @@ $$;
 -- ---------------------------------------------------------------------------
 -- Retirar una postulación
 -- ---------------------------------------------------------------------------
-create function empleo.retirar_postulacion_de(p_cuenta uuid, p_id uuid) returns text
+create function empleo.retirar_postulacion_de(p_cuenta uuid, p_id uuid, p_desde text, out hecha boolean, out como_quedo text)
 language plpgsql
 set search_path = pg_catalog, pg_temp
 as $$
@@ -314,6 +314,7 @@ begin
   if p_cuenta is null or p_id is null then
     raise exception 'Retirar pide la persona y su postulación' using errcode = '22004';
   end if;
+  hecha := false;
   -- Como la persona: lo que se toca es suyo.
   select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
   perform nucleo.firmar_contexto(v_contexto.tenant, p_cuenta);
@@ -322,7 +323,7 @@ begin
     where p.id = p_id and p.cuenta_id = p_cuenta and p.estado = 'activo' and p.quitada_en is null for update;
   if not found then
     perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
-    return null;
+    return;
   end if;
   -- Cómo se lee hoy, y cuándo terminó el aviso si ya terminó.
   select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta),
@@ -330,6 +331,15 @@ begin
               else a.vence_en end
     into strict v_lectura, v_termino_en
     from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
+  -- Ya no está como la vio (el negocio respondió, el aviso terminó, o se
+  -- retiró en otra pestaña): no se hace nada y se responde cómo está. Si el
+  -- negocio cerró en el mismo instante, vale lo que llegó primero. Se compara y
+  -- se retira con la misma lectura: entre dos, el negocio podría publicarlo otra vez.
+  if p_desde is not null and v_lectura <> p_desde then
+    perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+    como_quedo := v_lectura;
+    return;
+  end if;
   -- Lo que ya se lee cerrado conserva su situación (decisión 5): cómo terminó
   -- el proceso y si la persona lo guarda en su lista son dos hechos. Retirarlo
   -- vacía la copia y el celular y lo quita de su lista; puede volver a
@@ -345,12 +355,14 @@ begin
     update empleo.postulacion set copia = null, celular_enviado = null, quitada_en = pg_catalog.now()
       where id = p_id and cuenta_id = p_cuenta;
     perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
-    return v_lectura;
+    hecha := true;
+    como_quedo := v_lectura;
+    return;
   end if;
   if not exists (select 1 from empleo.transicion t
                  where t.desde = v_postulacion.situacion and t.hacia = 'retirada' and t.quien = 'persona' and t.estado = 'activo') then
     perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
-    return null;
+    return;
   end if;
   -- Una aceptada cuya hora ya pasó se hizo: queda realizada, no cancelada.
   for v_pasada in
@@ -397,12 +409,13 @@ begin
   insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en)
     values (nucleo.uuid_nuevo(), p_id, p_cuenta, 'retirada', 'persona', pg_catalog.clock_timestamp());
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
-  return 'retirada';
+  hecha := true;
+  como_quedo := 'retirada';
 end
 $$;
-comment on function empleo.retirar_postulacion_de(uuid, uuid) is 'El núcleo de retirar una postulación (RF-TAL-08, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. La que ya se lee cerrada conserva su situación y sale de su lista (quitada_en); lo demás queda retirada, con su entrevista vigente cancelada por la persona (una aceptada cuya hora ya pasó queda realizada). Las dos vacían la copia y el celular; retirarla vacía también la conversación y la huella de sus mensajes. Devuelve cómo quedó, o vacío si no hay nada que retirar: no es suya, ya la quitó de su lista o el catálogo no lo permite. No revisa quién lo pide ni qué vio: eso lo hace empleo.retirar_postulacion. La aplicación no la ejecuta.';
-revoke execute on function empleo.retirar_postulacion_de(uuid, uuid) from public;
-grant execute on function empleo.retirar_postulacion_de(uuid, uuid) to coddvisor_puertas_empleo;
+comment on function empleo.retirar_postulacion_de(uuid, uuid, text) is 'El núcleo de retirar una postulación (RF-TAL-08, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. Si ya no se lee como en p_desde, no hace nada y dice cómo está; con p_desde vacío, como al restaurar, no compara. La que ya se lee cerrada conserva su situación y sale de su lista (quitada_en); lo demás queda retirada, con su entrevista vigente cancelada por la persona (una aceptada cuya hora ya pasó queda realizada). Las dos vacían la copia y el celular; retirarla vacía también la conversación y la huella de sus mensajes. Devuelve si la retiró y cómo está, vacío si no hay nada que retirar: no es suya, ya la quitó de su lista o el catálogo no lo permite. No revisa quién lo pide: eso lo hace empleo.retirar_postulacion. La aplicación no la ejecuta.';
+revoke execute on function empleo.retirar_postulacion_de(uuid, uuid, text) from public;
+grant execute on function empleo.retirar_postulacion_de(uuid, uuid, text) to coddvisor_puertas_empleo;
 
 -- reemplaza: empleo.retirar_postulacion(uuid, uuid, text), de 20270105170000_retirar_con_lo_que_vio.sql.
 -- Revisa quién pide y qué vio, y llama al núcleo de arriba. Hace lo mismo que antes.
@@ -417,8 +430,7 @@ declare
   v_postulacion empleo.postulacion;
   v_huella text := empleo.huella(pg_catalog.jsonb_build_object('id', p_id));
   v_hecha jsonb;
-  v_lectura text;
-  v_quedo text;
+  v_quedo record;
 begin
   perform empleo.trabar_persona_viva(v_cuenta);
   v_hecha := empleo.operacion_de_persona_hecha(v_cuenta, p_op_id, 'retirar_postulacion', v_huella);
@@ -436,25 +448,19 @@ begin
   if not found then
     raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
   end if;
-  -- Cómo se lee hoy. El aviso se lee sin trabarlo: del lado de la persona solo
-  -- se traba su candado y su postulación (decisión 9).
-  select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta)
-    into strict v_lectura
-    from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
-  -- Ya no está como la vio (el negocio respondió, el aviso terminó, o se
-  -- retiró en otra pestaña): no se hace nada, no se anota la operación y se
-  -- responde cómo está. Si el negocio cerró en el mismo instante, vale lo que
-  -- llegó primero.
-  if v_lectura <> p_desde then
-    return v_lectura;
-  end if;
-  v_quedo := empleo.retirar_postulacion_de(v_cuenta, p_id);
-  if v_quedo is null then
+  -- El aviso se lee sin trabarlo: del lado de la persona solo se traba su
+  -- candado y su postulación (decisión 9). Si ya no está como la vio, no se
+  -- anota la operación.
+  v_quedo := empleo.retirar_postulacion_de(v_cuenta, p_id, p_desde);
+  if v_quedo.como_quedo is null then
     raise exception 'La postulación no se puede retirar en su situación' using errcode = 'CV065';
   end if;
+  if not v_quedo.hecha then
+    return v_quedo.como_quedo;
+  end if;
   perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'retirar_postulacion', p_id, v_huella,
-    pg_catalog.jsonb_build_object('situacion', v_quedo));
-  return v_quedo;
+    pg_catalog.jsonb_build_object('situacion', v_quedo.como_quedo));
+  return v_quedo.como_quedo;
 end
 $$;
 
@@ -485,7 +491,8 @@ begin
   select p.aviso_publicado_id into v_aviso from empleo.postulacion p
     where p.id = p_postulacion and p.cuenta_id = p_cuenta and p.estado = 'activo';
   if not found then
-    raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
+    perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+    return null;
   end if;
   select d.negocio_id into strict v_negocio from control.aviso_publicado_de d where d.aviso_publicado_id = v_aviso;
   -- Sus postulaciones a ese negocio, trabadas en orden de id: una propuesta o
@@ -524,7 +531,7 @@ begin
   return v_nuevos > 0;
 end
 $$;
-comment on function empleo.bloquear_negocio_de(uuid, uuid) is 'El núcleo de bloquear al negocio de una postulación (RF-TAL-13, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. Cancela, por ella, su entrevista vigente con ese negocio; una aceptada cuya hora ya pasó queda realizada. Devuelve si el bloqueo es nuevo: bloquear otra vez no pone otro. Desde una postulación que no es suya, CV043. No revisa quién lo pide: eso lo hace empleo.bloquear_negocio. La aplicación no la ejecuta.';
+comment on function empleo.bloquear_negocio_de(uuid, uuid) is 'El núcleo de bloquear al negocio de una postulación (RF-TAL-13, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. Cancela, por ella, su entrevista vigente con ese negocio; una aceptada cuya hora ya pasó queda realizada. Devuelve si el bloqueo es nuevo: bloquear otra vez no pone otro. Desde una postulación que no es suya, o que ya se vació, no hace nada y devuelve vacío. No revisa quién lo pide: eso lo hace empleo.bloquear_negocio. La aplicación no la ejecuta.';
 revoke execute on function empleo.bloquear_negocio_de(uuid, uuid) from public;
 grant execute on function empleo.bloquear_negocio_de(uuid, uuid) to coddvisor_puertas_empleo;
 
@@ -544,7 +551,9 @@ begin
   if empleo.operacion_de_persona_hecha(v_cuenta, p_op_id, 'bloquear_negocio', v_huella) is not null then
     return 'bloqueado';
   end if;
-  perform empleo.bloquear_negocio_de(v_cuenta, p_postulacion);
+  if empleo.bloquear_negocio_de(v_cuenta, p_postulacion) is null then
+    raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
+  end if;
   perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'bloquear_negocio', p_postulacion, v_huella,
     pg_catalog.jsonb_build_object('situacion', 'bloqueado'));
   return 'bloqueado';

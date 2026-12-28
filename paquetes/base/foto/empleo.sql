@@ -1771,7 +1771,9 @@ begin
   if empleo.operacion_de_persona_hecha(v_cuenta, p_op_id, 'bloquear_negocio', v_huella) is not null then
     return 'bloqueado';
   end if;
-  perform empleo.bloquear_negocio_de(v_cuenta, p_postulacion);
+  if empleo.bloquear_negocio_de(v_cuenta, p_postulacion) is null then
+    raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
+  end if;
   perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'bloquear_negocio', p_postulacion, v_huella,
     pg_catalog.jsonb_build_object('situacion', 'bloqueado'));
   return 'bloqueado';
@@ -1779,7 +1781,7 @@ end
 $function$
 ;
 
--- El núcleo de bloquear al negocio de una postulación (RF-TAL-13, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. Cancela, por ella, su entrevista vigente con ese negocio; una aceptada cuya hora ya pasó queda realizada. Devuelve si el bloqueo es nuevo: bloquear otra vez no pone otro. Desde una postulación que no es suya, CV043. No revisa quién lo pide: eso lo hace empleo.bloquear_negocio. La aplicación no la ejecuta.
+-- El núcleo de bloquear al negocio de una postulación (RF-TAL-13, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. Cancela, por ella, su entrevista vigente con ese negocio; una aceptada cuya hora ya pasó queda realizada. Devuelve si el bloqueo es nuevo: bloquear otra vez no pone otro. Desde una postulación que no es suya, o que ya se vació, no hace nada y devuelve vacío. No revisa quién lo pide: eso lo hace empleo.bloquear_negocio. La aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.bloquear_negocio_de(p_cuenta uuid, p_postulacion uuid)
  RETURNS boolean
@@ -1806,7 +1808,8 @@ begin
   select p.aviso_publicado_id into v_aviso from empleo.postulacion p
     where p.id = p_postulacion and p.cuenta_id = p_cuenta and p.estado = 'activo';
   if not found then
-    raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
+    perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+    return null;
   end if;
   select d.negocio_id into strict v_negocio from control.aviso_publicado_de d where d.aviso_publicado_id = v_aviso;
   -- Sus postulaciones a ese negocio, trabadas en orden de id: una propuesta o
@@ -3094,19 +3097,21 @@ CREATE OR REPLACE FUNCTION empleo.filas_de_la_lista(p_tipo text, p_resumenes tex
  STABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
+  -- Con join y no con = any: así se arma una tabla de las huellas buscadas, en
+  -- vez de comparar cada fila con cada una.
   select h.resumen, h.fila, h.negocio, h.cuenta
-    from (select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(x.fila::text, 'UTF8')), 'hex') as resumen, x.*
+    from (select distinct b.resumen from pg_catalog.unnest(p_resumenes) as b(resumen)) b
+    join (select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(x.fila::text, 'UTF8')), 'hex') as resumen, x.*
             from (select m.membresia_id as fila, m.negocio_id as negocio, m.cuenta_id as cuenta
                     from control.membresia_de_cuenta m where p_tipo = 'membresia'
                   union all
                   select e.id, null, e.cuenta_id from control.equipo_coddvisor e where p_tipo = 'equipo'
                   union all
-                  -- El bloqueo se anota con la postulación desde la que se bloqueó.
+                  -- El bloqueo se anota con cada postulación de la persona a ese negocio.
                   select p.id, p.negocio_id, p.cuenta_id from empleo.postulacion p where p_tipo in ('postulacion', 'bloqueo')
                   union all
                   select c.id, c.negocio_id, c.cuenta_id from empleo.entrevista c where p_tipo = 'entrevista') x
-           where pg_catalog.cardinality(p_resumenes) > 0) h
-   where h.resumen = any (p_resumenes)
+           where pg_catalog.cardinality(p_resumenes) > 0) h on h.resumen = b.resumen
 $function$
 ;
 
@@ -4630,7 +4635,7 @@ end
 $function$
 ;
 
--- El núcleo de olvidar a una persona (RF-TAL-16), con su candado: si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía cada postulación suya (empleo.vaciar_postulacion), las vistas de los negocios (la lectura sigue contada), sus bloqueos, la cuenta de sus reportes, lo que le escribió a Coddvisor, los términos que aceptó, su perfil, sus operaciones guardadas y sus códigos para entrar (identidad.olvidar_codigos_de), sin tocar los libros. Sella como el sistema y vuelve al contexto de quien llamó. Si se pide, anota el resumen de su cuenta en control.olvido, con tipo «cuenta». Olvida su identidad si nunca fue integrante de un negocio (identidad.olvidar_cuenta) y devuelve si quedó olvidada. La llaman empleo.olvidar_persona y el trabajo anonimizar_vencidos; la aplicación no la ejecuta.
+-- El núcleo de olvidar a una persona (RF-TAL-16), con su candado: si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía cada postulación suya (empleo.vaciar_postulacion), las vistas de los negocios (la lectura sigue contada), sus bloqueos, la cuenta de sus reportes, lo que le escribió a Coddvisor, los términos que aceptó, su perfil, sus operaciones guardadas y sus códigos para entrar (identidad.olvidar_codigos_de), sin tocar los libros. Sella como el sistema y vuelve al contexto de quien llamó. Si se pide, anota el resumen de su cuenta en control.olvido, con tipo «cuenta». Olvida su identidad si nunca fue integrante de un negocio (identidad.olvidar_cuenta) y devuelve si quedó olvidada. La llaman empleo.olvidar_persona, el trabajo anonimizar_vencidos y, al restaurar una copia, empleo.volver_a_olvidar; la aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.olvidar_persona_de(p_cuenta uuid, p_anotar_olvido boolean)
  RETURNS boolean
@@ -4718,18 +4723,20 @@ declare
   v_locales text[];
 begin
   v_lista := empleo.leer_la_lista_de_olvidados(p_lista);
-  if pg_catalog.uuid_extract_version(p_ultimo_olvido) <> 7 or pg_catalog.uuid_extract_version(p_ultimo_acceso) <> 7 then
+  if (p_ultimo_olvido is not null and pg_catalog.uuid_extract_version(p_ultimo_olvido) is distinct from 7)
+     or (p_ultimo_acceso is not null and pg_catalog.uuid_extract_version(p_ultimo_acceso) is distinct from 7) then
     raise exception 'La última entrada de la copia no dice cuándo se anotó' using errcode = 'CV420';
   end if;
 
   -- Lo anotado como olvidado a lo que todavía le queda algo de antes de anotarlo.
+  -- El límite es el milisegundo en que se anotó: los primeros 48 bits de su id.
   perform nucleo.abrir_puerta_sin_negocio('empleo.olvidos_pendientes');
   v_sin_olvidar := array(
     select o.resumen
       from control.olvido o
       join (select x.id, pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(x.id::text, 'UTF8')), 'hex') as resumen
               from control.cuenta x) c on c.resumen = o.resumen
-     where o.tipo = 'cuenta' and empleo.queda_algo_de(c.id, o.creado_en));
+     where o.tipo = 'cuenta' and empleo.queda_algo_de(c.id, (pg_catalog.left(o.id::text, 13) || '-0000-0000-000000000000')::uuid));
   perform nucleo.cerrar_puerta();
   v_locales := array(select o.resumen from control.olvido o where o.tipo = 'local');
   v_sin_olvidar := v_sin_olvidar || array(select l.resumen from empleo.locales_de_la_lista(v_locales) l where not l.olvidado);
@@ -5832,27 +5839,27 @@ AS $function$
 $function$
 ;
 
--- Si algo de Talento guardado antes de ese momento todavía nombra a esa cuenta (RF-TAL-16): su perfil, sus postulaciones con lo que cuelga de ellas, sus bloqueos, sus operaciones, los términos que aceptó, sus reportes y lo que le escribió a Coddvisor. No mira control.cuenta: quien es integrante de un negocio la conserva al olvidarse. Lo que guardó después de olvidarse no cuenta, porque puede volver a usar Talento. Pide la puerta sin negocio abierta: sin ella no ve nada. Una tabla nueva con la cuenta de una persona se suma aquí: lo exige volver-a-olvidar.test.ts.
+-- Si algo de Talento guardado antes que ese id todavía nombra a esa cuenta (RF-TAL-16): su perfil, sus postulaciones con lo que cuelga de ellas, sus bloqueos, sus operaciones, los términos que aceptó, sus reportes y lo que le escribió a Coddvisor. No mira control.cuenta: quien es integrante de un negocio la conserva al olvidarse. Lo que guardó después de olvidarse no cuenta, porque puede volver a usar Talento. Se mide por el id, un UUIDv7 que nace al guardar, y no por creado_en, que es cuando empezó la transacción: una que empezó antes de olvidarla y guardó después, con su turno, parecería anterior para siempre. Pide la puerta sin negocio abierta: sin ella no ve nada. Una tabla nueva con la cuenta de una persona se suma aquí: lo exige volver-a-olvidar.test.ts.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
-CREATE OR REPLACE FUNCTION empleo.queda_algo_de(p_cuenta uuid, p_antes_de timestamp with time zone)
+CREATE OR REPLACE FUNCTION empleo.queda_algo_de(p_cuenta uuid, p_antes_de uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  select exists (select 1 from empleo.perfil_postulante x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from empleo.postulacion x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from empleo.postulacion_evento x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from empleo.entrevista x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from empleo.mensaje x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from empleo.celular_visto x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from empleo.silencio x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from empleo.bloqueo x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from empleo.operacion_de_persona x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from empleo.terminos_aceptados x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from control.reporte_de_aviso x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from control.reporte_contado_de_cuenta x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
-      or exists (select 1 from control.mensaje_a_coddvisor x where x.cuenta_id = p_cuenta and x.creado_en < p_antes_de)
+  select exists (select 1 from empleo.perfil_postulante x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.postulacion x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.postulacion_evento x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.entrevista x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.mensaje x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.celular_visto x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.silencio x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.bloqueo x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.operacion_de_persona x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.terminos_aceptados x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from control.reporte_de_aviso x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from control.reporte_contado_de_cuenta x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from control.mensaje_a_coddvisor x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
 $function$
 ;
 
@@ -6384,8 +6391,7 @@ declare
   v_postulacion empleo.postulacion;
   v_huella text := empleo.huella(pg_catalog.jsonb_build_object('id', p_id));
   v_hecha jsonb;
-  v_lectura text;
-  v_quedo text;
+  v_quedo record;
 begin
   perform empleo.trabar_persona_viva(v_cuenta);
   v_hecha := empleo.operacion_de_persona_hecha(v_cuenta, p_op_id, 'retirar_postulacion', v_huella);
@@ -6403,33 +6409,27 @@ begin
   if not found then
     raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
   end if;
-  -- Cómo se lee hoy. El aviso se lee sin trabarlo: del lado de la persona solo
-  -- se traba su candado y su postulación (decisión 9).
-  select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta)
-    into strict v_lectura
-    from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
-  -- Ya no está como la vio (el negocio respondió, el aviso terminó, o se
-  -- retiró en otra pestaña): no se hace nada, no se anota la operación y se
-  -- responde cómo está. Si el negocio cerró en el mismo instante, vale lo que
-  -- llegó primero.
-  if v_lectura <> p_desde then
-    return v_lectura;
-  end if;
-  v_quedo := empleo.retirar_postulacion_de(v_cuenta, p_id);
-  if v_quedo is null then
+  -- El aviso se lee sin trabarlo: del lado de la persona solo se traba su
+  -- candado y su postulación (decisión 9). Si ya no está como la vio, no se
+  -- anota la operación.
+  v_quedo := empleo.retirar_postulacion_de(v_cuenta, p_id, p_desde);
+  if v_quedo.como_quedo is null then
     raise exception 'La postulación no se puede retirar en su situación' using errcode = 'CV065';
   end if;
+  if not v_quedo.hecha then
+    return v_quedo.como_quedo;
+  end if;
   perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'retirar_postulacion', p_id, v_huella,
-    pg_catalog.jsonb_build_object('situacion', v_quedo));
-  return v_quedo;
+    pg_catalog.jsonb_build_object('situacion', v_quedo.como_quedo));
+  return v_quedo.como_quedo;
 end
 $function$
 ;
 
--- El núcleo de retirar una postulación (RF-TAL-08, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. La que ya se lee cerrada conserva su situación y sale de su lista (quitada_en); lo demás queda retirada, con su entrevista vigente cancelada por la persona (una aceptada cuya hora ya pasó queda realizada). Las dos vacían la copia y el celular; retirarla vacía también la conversación y la huella de sus mensajes. Devuelve cómo quedó, o vacío si no hay nada que retirar: no es suya, ya la quitó de su lista o el catálogo no lo permite. No revisa quién lo pide ni qué vio: eso lo hace empleo.retirar_postulacion. La aplicación no la ejecuta.
+-- El núcleo de retirar una postulación (RF-TAL-08, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. Si ya no se lee como en p_desde, no hace nada y dice cómo está; con p_desde vacío, como al restaurar, no compara. La que ya se lee cerrada conserva su situación y sale de su lista (quitada_en); lo demás queda retirada, con su entrevista vigente cancelada por la persona (una aceptada cuya hora ya pasó queda realizada). Las dos vacían la copia y el celular; retirarla vacía también la conversación y la huella de sus mensajes. Devuelve si la retiró y cómo está, vacío si no hay nada que retirar: no es suya, ya la quitó de su lista o el catálogo no lo permite. No revisa quién lo pide: eso lo hace empleo.retirar_postulacion. La aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
-CREATE OR REPLACE FUNCTION empleo.retirar_postulacion_de(p_cuenta uuid, p_id uuid)
- RETURNS text
+CREATE OR REPLACE FUNCTION empleo.retirar_postulacion_de(p_cuenta uuid, p_id uuid, p_desde text, OUT hecha boolean, OUT como_quedo text)
+ RETURNS record
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
@@ -6445,6 +6445,7 @@ begin
   if p_cuenta is null or p_id is null then
     raise exception 'Retirar pide la persona y su postulación' using errcode = '22004';
   end if;
+  hecha := false;
   -- Como la persona: lo que se toca es suyo.
   select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
   perform nucleo.firmar_contexto(v_contexto.tenant, p_cuenta);
@@ -6453,7 +6454,7 @@ begin
     where p.id = p_id and p.cuenta_id = p_cuenta and p.estado = 'activo' and p.quitada_en is null for update;
   if not found then
     perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
-    return null;
+    return;
   end if;
   -- Cómo se lee hoy, y cuándo terminó el aviso si ya terminó.
   select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta),
@@ -6461,6 +6462,15 @@ begin
               else a.vence_en end
     into strict v_lectura, v_termino_en
     from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
+  -- Ya no está como la vio (el negocio respondió, el aviso terminó, o se
+  -- retiró en otra pestaña): no se hace nada y se responde cómo está. Si el
+  -- negocio cerró en el mismo instante, vale lo que llegó primero. Se compara y
+  -- se retira con la misma lectura: entre dos, el negocio podría publicarlo otra vez.
+  if p_desde is not null and v_lectura <> p_desde then
+    perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+    como_quedo := v_lectura;
+    return;
+  end if;
   -- Lo que ya se lee cerrado conserva su situación (decisión 5): cómo terminó
   -- el proceso y si la persona lo guarda en su lista son dos hechos. Retirarlo
   -- vacía la copia y el celular y lo quita de su lista; puede volver a
@@ -6476,12 +6486,14 @@ begin
     update empleo.postulacion set copia = null, celular_enviado = null, quitada_en = pg_catalog.now()
       where id = p_id and cuenta_id = p_cuenta;
     perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
-    return v_lectura;
+    hecha := true;
+    como_quedo := v_lectura;
+    return;
   end if;
   if not exists (select 1 from empleo.transicion t
                  where t.desde = v_postulacion.situacion and t.hacia = 'retirada' and t.quien = 'persona' and t.estado = 'activo') then
     perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
-    return null;
+    return;
   end if;
   -- Una aceptada cuya hora ya pasó se hizo: queda realizada, no cancelada.
   for v_pasada in
@@ -6528,7 +6540,8 @@ begin
   insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en)
     values (nucleo.uuid_nuevo(), p_id, p_cuenta, 'retirada', 'persona', pg_catalog.clock_timestamp());
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
-  return 'retirada';
+  hecha := true;
+  como_quedo := 'retirada';
 end
 $function$
 ;
@@ -7865,7 +7878,7 @@ end
 $function$
 ;
 
--- Vuelve a quitar el acceso y a olvidar, después de restaurar una copia de la base, lo que se quitó y se olvidó después de tomarla (RF-TAL-16, RNF-SEG-04). Recibe la lista que vive fuera de la base y la rechaza entera si está mal (CV420). Primero, cada acceso que control.acceso_retirado no tiene: si la copia todavía lo da, lo quita con el núcleo de su tipo (identidad.quitar_acceso_de, identidad.cerrar_lugar_del_equipo_de, empleo.retirar_postulacion_de, empleo.cancelar_entrevista_de o empleo.bloquear_negocio_de). Después, cada cuenta y cada local que control.olvido no tiene, con empleo.olvidar_persona_de, que antes cierra el lugar del equipo que la copia le devolvió, y con identidad.olvidar_local_de. Anota cada entrada con su mismo id y el día que trae la lista, la haya aplicado o no. Devuelve, por tipo, cuántas aplicó, cuántas ya estaban, cuántas no existían en la copia y cuántas son del dueño principal de un negocio, a quien no toca. Todo ocurre o nada ocurre, y repetirla no cambia nada. La ejecuta solo el rol del flujo de restaurar.
+-- Vuelve a quitar el acceso y a olvidar, después de restaurar una copia de la base, lo que se quitó y se olvidó después de tomarla (RF-TAL-16, RNF-SEG-04). Recibe la lista que vive fuera de la base y la rechaza entera si está mal (CV420). Primero, cada acceso que control.acceso_retirado no tiene, por tipo (entrevistas, postulaciones, bloqueos, membresías y equipo): si la copia todavía lo da, lo quita con el núcleo de su tipo (identidad.quitar_acceso_de, identidad.cerrar_lugar_del_equipo_de, empleo.retirar_postulacion_de, empleo.cancelar_entrevista_de o empleo.bloquear_negocio_de). Después, cada cuenta y cada local que control.olvido no tiene, con empleo.olvidar_persona_de, que antes cierra el lugar del equipo que la copia le devolvió, y con identidad.olvidar_local_de. Anota cada entrada con su mismo id y el día que trae la lista, la haya aplicado o no. Devuelve, por tipo, cuántas aplicó, cuántas ya estaban, cuántas no existían en la copia y cuántas son del dueño principal de un negocio, a quien no toca. Todo ocurre o nada ocurre, y repetirla no cambia nada. Cada entrada toma hasta cinco candados que duran hasta confirmar, y la tabla de candados tiene un tope para toda la base: una lista larga se pasa por partes de hasta 500 entradas, cada una en su transacción, en ese mismo orden de tipos, con las cuentas y después los locales al final, y dentro de cada tipo por su id. Así todo queda igual; a lo más, un acceso queda anotado dos veces. La ejecuta solo el rol del flujo de restaurar.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_olvidos
 CREATE OR REPLACE FUNCTION empleo.volver_a_olvidar(p_lista jsonb)
  RETURNS TABLE(tipo text, aplicadas integer, ya_estaban integer, no_existian integer, del_principal integer)
@@ -7904,21 +7917,25 @@ begin
   -- primero se le cierra el lugar. Con la puerta abierta solo se busca cada fila;
   -- cada núcleo abre después lo suyo.
   perform nucleo.abrir_puerta_sin_negocio('empleo.volver_a_olvidar');
+  with
+  -- Una vez por tipo, y no una por entrada: cada una mira su tabla entera.
+  filas as materialized (
+    select t.tipo, x.resumen, x.fila, x.negocio, x.cuenta
+      from pg_catalog.unnest(array['membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo']) as t(tipo)
+     cross join lateral empleo.filas_de_la_lista(t.tipo, array(
+         select n.resumen
+           from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes)) as n(id, tipo, resumen)
+          where n.id = any (v_nuevas) and n.tipo = t.tipo)) x)
   select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', l.id, 'tipo', l.tipo, 'como_quedo', l.como_quedo, 'dia', l.dia,
                     'fila', f.fila, 'negocio', f.negocio, 'cuenta', f.cuenta)
-                  -- Las entrevistas primero: retirar o bloquear da por hecha una
-                  -- aceptada cuya hora ya pasó, y esta se había cancelado.
-                  order by l.tipo <> 'entrevista', l.id), '[]')
+                  -- Por tipo, y no solo por su id, para que aplicarla por partes dé
+                  -- lo mismo. Las entrevistas primero: retirar o bloquear da por
+                  -- hecha una aceptada cuya hora ya pasó, y esta se había cancelado.
+                  order by pg_catalog.array_position(array['entrevista', 'postulacion', 'bloqueo', 'membresia', 'equipo'], l.tipo), l.id), '[]')
     into v_accesos
     from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes),
                     pg_catalog.unnest(v_lista.como_quedaron), pg_catalog.unnest(v_lista.dias)) as l(id, tipo, resumen, como_quedo, dia)
-    left join (select t.tipo, x.*
-                 from pg_catalog.unnest(array['membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo']) as t(tipo)
-                 cross join lateral empleo.filas_de_la_lista(t.tipo, array(
-                     select n.resumen
-                       from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes)) as n(id, tipo, resumen)
-                      where n.id = any (v_nuevas) and n.tipo = t.tipo)) x) f
-      on f.tipo = l.tipo and f.resumen = l.resumen
+    left join filas f on f.tipo = l.tipo and f.resumen = l.resumen
    where l.id = any (v_nuevas);
   perform nucleo.cerrar_puerta();
   for v_entrada in
@@ -7941,7 +7958,7 @@ begin
                     pg_catalog.replace(v_entrada.como_quedo, 'cancelada_por_', '')) then 'aplicada' else 'ya_estaba' end
       when v_entrada.cuenta is null then 'ya_estaba'
       when v_entrada.tipo = 'postulacion' then
-        case when empleo.retirar_postulacion_de(v_entrada.cuenta, v_entrada.fila) is not null then 'aplicada' else 'ya_estaba' end
+        case when (empleo.retirar_postulacion_de(v_entrada.cuenta, v_entrada.fila, null)).hecha then 'aplicada' else 'ya_estaba' end
       when v_entrada.tipo = 'bloqueo' then
         case when empleo.bloquear_negocio_de(v_entrada.cuenta, v_entrada.fila) then 'aplicada' else 'ya_estaba' end
       end;
@@ -7972,7 +7989,7 @@ begin
       -- quien es o fue integrante de un negocio, que la conserva.
       perform nucleo.abrir_puerta_sin_negocio('empleo.volver_a_olvidar');
       v_caso := case
-        when empleo.queda_algo_de(v_entrada.cuenta, 'infinity') then 'aplicada'
+        when empleo.queda_algo_de(v_entrada.cuenta, 'ffffffff-ffff-ffff-ffff-ffffffffffff') then 'aplicada'
         when exists (select 1 from control.cuenta c where c.id = v_entrada.cuenta and c.estado <> 'eliminado')
              and not exists (select 1 from control.membresia_de_cuenta m where m.cuenta_id = v_entrada.cuenta
                                and m.situacion_de_la_membresia in ('activa', 'suspendida', 'de_baja')) then 'aplicada'
@@ -7997,6 +8014,8 @@ begin
 
   -- El local, con lo que Talento hace al olvidarlo: cierra sus avisos, cancela
   -- sus citas y vacía lo suyo (empleo.al_olvidar_un_local).
+  -- No se traban todos antes, por id, como pide identidad.olvidar_local_de a
+  -- quien olvida varios: Talento está cerrado y no hay con quién cruzarse.
   for v_local in
     select n.id, x.negocio, x.local_id
       from (select l.id, l.resumen

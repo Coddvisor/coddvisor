@@ -6,6 +6,7 @@
 -- ninguna tabla. Quien entra con su clave y lo toma se crea en «Preparar la base
 -- de Talento», como los demás (solicitud 5).
 --
+-- Errores propios: ninguno nuevo (CV028, si el rol ya existe con permisos de más).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';

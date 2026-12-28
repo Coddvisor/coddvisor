@@ -39,6 +39,7 @@ import {
   enPersona,
   entrevista,
   equipo,
+  guardarPerfil,
   integrante,
   type Negocio,
   negocioNuevo,
@@ -52,6 +53,7 @@ import {
   retirarAviso,
   retirarse,
   sembrarTalento,
+  sesionConGoogle,
 } from "./talento.ts";
 
 let viva: PGlite;
@@ -285,7 +287,7 @@ describe("RF-TAL-16: volver a olvidar los locales después de restaurar una copi
       )
     ).rows.map((f) => f.v);
 
-  it("RF-TAL-16: un local olvidado después de la copia, con un aviso abierto y una cita pendiente, vuelve a quedar vacío, con su aviso cerrado y su cita cancelada", async () => {
+  it("RF-TAL-16: un local olvidado después de la copia, con varios avisos abiertos y una cita pendiente, vuelve a quedar vacío, con sus avisos cerrados y su cita cancelada", async () => {
     // Uno que ya estaba olvidado en la copia, uno que nadie olvida y uno que la
     // copia no conoce.
     const deAntes = await negocioNuevo(viva);
@@ -297,6 +299,7 @@ describe("RF-TAL-16: volver a olvidar los locales después de restaurar una copi
     const cita = await enNegocio(viva, p.g, () =>
       proponer(viva, p.id, enDias(1), "10:00", undefined, "en_local"),
     );
+    const otroAviso = await avisoVisible(viva, p.g, t);
     const copia = await copiar(viva);
     const antes = await listaDe(viva);
     const nuevo = await negocioNuevo(viva);
@@ -321,12 +324,18 @@ describe("RF-TAL-16: volver a olvidar los locales después de restaurar una copi
     assert.notInclude((await locales(db, sigue))[0], "eliminado");
     const { rows } = await db.query(
       `select (select situacion from empleo.aviso where id = $1) as aviso,
+              (select situacion from empleo.aviso where id = $4) as otro,
               (select situacion || '|' || lado_que_cancelo from empleo.entrevista where id = $2) as cita,
               (select situacion from empleo.postulacion where id = $3) as postulacion`,
-      [p.aviso, cita, p.id],
+      [p.aviso, cita, p.id, otroAviso],
     );
     assert.deepStrictEqual(rows, [
-      { aviso: "cerrado", cita: "cancelada|negocio", postulacion: "me_interesa" },
+      {
+        aviso: "cerrado",
+        otro: "cerrado",
+        cita: "cancelada|negocio",
+        postulacion: "me_interesa",
+      },
     ]);
     // Anotado con el id y el día de la lista, una sola vez.
     assert.deepStrictEqual(await listaDe(db), lista);
@@ -650,6 +659,28 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     assert.deepStrictEqual(await todoLoGuardado(db), quedo);
   });
 
+  it("RF-TAL-16: por partes, en el orden en que la aplica, todo queda como con la lista entera", async () => {
+    // Cada entrada toma candados hasta el final de su llamada, y la tabla de
+    // candados tiene un tope: una lista larga se aplica por partes. La parte más
+    // chica es la más exigente: ninguna entrada llega con las de su operación.
+    const TIPOS = "entrevista postulacion bloqueo membresia equipo cuenta local".split(" ");
+    const porPartes = await cargar(copia);
+    const ultimas = await ultimasDe(porPartes);
+    const ordenada = lista.toSorted(
+      (x, y) => TIPOS.indexOf(x.tipo) - TIPOS.indexOf(y.tipo) || (x.id < y.id ? -1 : 1),
+    );
+    for (const e of ordenada) await volverAOlvidar(porPartes, [e]);
+    assert.deepStrictEqual(await pendientesDe(porPartes, lista, ultimas), {});
+    for (const m of [baja.m, suspendida.m, otroRol.m, vuelta.m])
+      assert.strictEqual(await comoEsta(porPartes, m), await comoEsta(db, m));
+    for (const p of [retirada, ...Object.values(citas), bloqueada])
+      assert.deepStrictEqual(await comoQuedo(porPartes, p.id), await comoQuedo(db, p.id));
+    // Una baja archiva también los roles, y lo que esa parte anotó de más es solo eso.
+    const pedidas = new Set(lista.map((e) => e.id));
+    for (const e of (await listaDe(porPartes)).filter((x) => !pedidas.has(x.id)))
+      assert.strictEqual(`${e.tipo} ${e.como_quedo}`, "membresia sin_rol");
+  });
+
   it("RF-TAL-16: lo que ya no da ese acceso en la copia no cambia, y una entrada con su forma equivocada se rechaza", async () => {
     // Una postulación ya olvidada, una entrevista que se hizo y una suspendida que ya está de baja.
     const [hecha, olvidada] = [await conCita(), await postulacionCon(viva, t)];
@@ -797,6 +828,23 @@ describe("RF-TAL-16, RNF-PRO-05: si queda algo por volver a olvidar", () => {
     assert.deepStrictEqual(await pendientesDe(db, await listaDe(db)), {});
   });
 
+  it("RNF-PRO-05: lo que una integrante guardó mientras se olvidaba no queda pendiente para siempre", async () => {
+    // Su transacción empezó antes que la de olvidarla y guardó después, cuando
+    // le tocó el turno: lo guardado dice la hora en que empezó, no la de guardar.
+    const db = await cargar(await copiar(viva));
+    const cuenta = await integrante(db, await negocioNuevo(db), "vendedor");
+    await olvidar(db, cuenta);
+    await enPersona(db, cuenta, () => guardarPerfil(db));
+    await db.exec("alter table empleo.perfil_postulante disable trigger user");
+    await db.query(
+      `update empleo.perfil_postulante set creado_en =
+          (select o.creado_en - interval '5 milliseconds' from control.olvido o where o.resumen = $2) where cuenta_id = $1`,
+      [cuenta, resumen(cuenta)],
+    );
+    await db.exec("alter table empleo.perfil_postulante enable trigger user");
+    assert.deepStrictEqual(await pendientesDe(db, await listaDe(db)), {});
+  });
+
   it("RF-TAL-16: lo que la copia tenía y la lista perdió se dice por tipo, y lo que se anotó después de cargarla no", async () => {
     const db = await cargar(await copiar(viva));
     const ultimas = await ultimasDe(db);
@@ -861,9 +909,11 @@ describe("RF-TAL-16, RNF-PRO-05: si queda algo por volver a olvidar", () => {
       );
     assert.strictEqual(await codigo(null), "CV420");
     assert.strictEqual(await codigo([{ tipo: "cuenta" }]), "CV420");
-    const deOtroTipo = crypto.randomUUID();
-    assert.strictEqual(await codigo([], { olvido: deOtroTipo, acceso: null }), "CV420");
-    assert.strictEqual(await codigo([], { olvido: null, acceso: deOtroTipo }), "CV420");
+    // El uuid de ceros no es de ninguna versión: con él, nada saldría perdido.
+    for (const mala of [crypto.randomUUID(), "00000000-0000-0000-0000-000000000000"]) {
+      assert.strictEqual(await codigo([], { olvido: mala, acceso: null }), "CV420", mala);
+      assert.strictEqual(await codigo([], { olvido: null, acceso: mala }), "CV420", mala);
+    }
   });
 });
 
@@ -890,7 +940,8 @@ describe("RF-TAL-16: cerrar las sesiones y cancelar las invitaciones que devolvi
     await viva.query("update control.sesion set estado = 'eliminado' where id = $1", [sesion]);
     const db = await cargar(copia);
     assert.isNull(await invita(db, sesion), "en la copia servía");
-    const abiertas = "select count(*)::int as n from control.sesion where estado = 'activo'";
+    const abiertas =
+      "select count(*)::int as n from control.sesion where estado = 'activo' and vence_en > now()";
     const antes = (await db.query<{ n: number }>(abiertas)).rows[0]?.n as number;
     assert.isAbove(antes, 1);
     assert.strictEqual(await cerrarSesiones(db), antes);
@@ -901,6 +952,61 @@ describe("RF-TAL-16: cerrar las sesiones y cancelar las invitaciones que devolvi
     assert.strictEqual(await cerrarSesiones(db), 0);
     assert.deepStrictEqual(await todoLoGuardado(db), quedo);
     assert.isNull(await invita(db, await sesionConSegundoPaso(db, g.cuenta)));
+  });
+
+  it("RF-TAL-16, RF-TAL-20: cerrar las sesiones no alarga el plazo de un perfil sin uso", async () => {
+    const db = await cargar(await copiar(viva));
+    const cuenta = await personaConPerfil(db);
+    const sesion = await sesionConGoogle(db, cuenta);
+    // Entró por última vez hace 729 días, y nunca cerró su sesión, que venció.
+    for (const x of ["cuenta", "sesion"])
+      await db.exec(`alter table control.${x} disable trigger user`);
+    await db.query(
+      "update control.cuenta set creado_en = now() - interval '729 days' where id = $1",
+      [cuenta],
+    );
+    await db.query(
+      `update control.sesion set creado_en = now() - interval '729 days', actualizado_en = now() - interval '729 days',
+          vence_en = now() - interval '722 days' where id = $1`,
+      [sesion],
+    );
+    for (const x of ["cuenta", "sesion"])
+      await db.exec(`alter table control.${x} enable trigger user`);
+    const sinUso = async () =>
+      (
+        await db.query(
+          "select * from identidad.ultima_entrada_antes_de(now() - interval '700 days', array[$1::uuid])",
+          [cuenta],
+        )
+      ).rows.length;
+    assert.strictEqual(await sinUso(), 1, "no entra hace más de 700 días");
+    await cerrarSesiones(db);
+    assert.strictEqual(await sinUso(), 1, "parece que entró hoy");
+  });
+
+  it("RF-TAL-16: cancelar las pendientes no toma un candado por negocio", async () => {
+    // Los candados duran hasta confirmar, y la tabla de candados tiene un tope:
+    // con miles de negocios la función fallaría siempre, y Talento no abriría.
+    const db = await cargar(await copiar(viva));
+    const negocios = 4;
+    for (let i = 0; i < negocios; i++) {
+      const g = await negocioNuevo(db);
+      await conPlan(db, g);
+      await invitarConEnlace(db, g, `candado-${crypto.randomUUID()}@example.com`);
+    }
+    const candados = await comoElFlujo(db, async () => {
+      const { rows } = await db.query<{ n: number }>(
+        "select identidad.cancelar_invitaciones_pendientes() as n",
+      );
+      assert.isAtLeast(rows[0]?.n as number, negocios);
+      await db.exec("reset role");
+      return (
+        await db.query<{ n: number }>(
+          "select count(*)::int as n from pg_locks where locktype = 'advisory'",
+        )
+      ).rows[0]?.n;
+    });
+    assert.strictEqual(candados, 0);
   });
 
   it("RF-TAL-16: toda invitación pendiente queda cancelada, sin correo, y su enlace ya no sirve, también la que se aceptó después y cuya integrante se dio de baja", async () => {
@@ -988,7 +1094,7 @@ describe("RF-TAL-16: si a una persona le queda algo en Talento", () => {
 
   it("RF-TAL-16: empleo.queda_algo_de mira toda tabla de Talento con la cuenta de una persona", async () => {
     const { rows } = await viva.query<{ cuerpo: string }>(
-      "select prosrc as cuerpo from pg_proc where oid = 'empleo.queda_algo_de(uuid, timestamptz)'::regprocedure",
+      "select prosrc as cuerpo from pg_proc where oid = 'empleo.queda_algo_de(uuid, uuid)'::regprocedure",
     );
     const mira = [...(rows[0]?.cuerpo ?? "").matchAll(/ from ([a-z_]+\.[a-z_]+) x /g)].map(
       (m) => m[1],
@@ -1103,7 +1209,7 @@ const NUCLEOS = [
   "identidad.cerrar_lugar_del_equipo_de(uuid, date)",
   "identidad.olvidar_local_de(uuid, uuid)",
   "empleo.olvidar_persona_de(uuid, boolean)",
-  "empleo.retirar_postulacion_de(uuid, uuid)",
+  "empleo.retirar_postulacion_de(uuid, uuid, text)",
   "empleo.cancelar_entrevista_de(uuid, uuid, text)",
   "empleo.bloquear_negocio_de(uuid, uuid)",
 ];

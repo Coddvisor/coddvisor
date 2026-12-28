@@ -1312,20 +1312,19 @@ begin
   select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
   for v_negocio in select distinct m.negocio_id from control.membresia_de_cuenta m order by m.negocio_id loop
     perform nucleo.firmar_contexto(v_negocio, null);
-    -- El candado, solo donde hay algo que cancelar.
-    if exists (select 1 from identidad.invitacion i
-                where i.tenant_id = v_negocio and i.situacion = 'pendiente' and i.estado = 'activo') then
-      perform identidad.trabar_integrantes(v_negocio);
-      for v_invitacion in
-        select i.id from identidad.invitacion i
-         where i.tenant_id = v_negocio and i.situacion = 'pendiente' and i.estado = 'activo'
-         order by i.id
-      loop
-        if identidad.cancelar_invitacion_de(v_invitacion) then
-          v_cuantas := v_cuantas + 1;
-        end if;
-      end loop;
-    end if;
+    -- Sin el candado de los integrantes: serían tantos como negocios, duran hasta
+    -- confirmar y no caben. Basta la fila trabada: quien acepta o vacía la suya
+    -- la traba también y vuelve a mirar cómo está.
+    for v_invitacion in
+      select i.id from identidad.invitacion i
+       where i.tenant_id = v_negocio and i.situacion = 'pendiente' and i.estado = 'activo'
+       order by i.id
+         for update
+    loop
+      if identidad.cancelar_invitacion_de(v_invitacion) then
+        v_cuantas := v_cuantas + 1;
+      end if;
+    end loop;
   end loop;
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return v_cuantas;
@@ -1381,7 +1380,7 @@ end
 $function$
 ;
 
--- Cierra todas las sesiones de todas las cuentas, en todos los sistemas (RF-TAL-16), y devuelve cuántas. Una copia restaurada devuelve abiertas las que se cerraron después de tomarla, y nada dice cuáles: cada persona vuelve a entrar. La ejecuta solo el rol del flujo de restaurar, con Talento cerrado. Repetirla no cambia nada.
+-- Cierra todas las sesiones vigentes de todas las cuentas, en todos los sistemas (RF-TAL-16), y devuelve cuántas. Una vencida no sirve y queda como está, para no alargar el plazo de un perfil sin uso (RF-TAL-20). Una copia restaurada devuelve abiertas las que se cerraron después de tomarla, y nada dice cuáles: cada persona vuelve a entrar. La ejecuta solo el rol del flujo de restaurar, con Talento cerrado. Repetirla no cambia nada.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_olvidos
 CREATE OR REPLACE FUNCTION identidad.cerrar_todas_las_sesiones()
  RETURNS integer
@@ -1394,7 +1393,11 @@ declare
 begin
   -- Sin el candado de las sesiones de cada cuenta: serían tantos como cuentas.
   -- Anotar un uso no vuelve a abrir una sesión cerrada, y Talento está cerrado.
-  update control.sesion set estado = 'eliminado' where estado <> 'eliminado';
+  -- Una que ya venció no sirve y no se toca: su última hora dice cuándo entró
+  -- la persona por última vez (identidad.ultima_entrada_antes_de), y cambiarla
+  -- hoy alargaría el plazo de quien ya no usa Talento (RF-TAL-20).
+  update control.sesion set estado = 'eliminado'
+   where estado <> 'eliminado' and vence_en > pg_catalog.now();
   get diagnostics v_cuantas = row_count;
   return v_cuantas;
 end

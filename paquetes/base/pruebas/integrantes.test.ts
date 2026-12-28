@@ -668,7 +668,7 @@ describe("RF-TAL-16: quitar el acceso con su núcleo, como al restaurar una copi
     ]);
 
   for (const hacia of ["suspendida", "de_baja"] as const) {
-    it(`RF-TAL-16: ${hacia}, con el rol del flujo y sin nadie abierto, deja lo mismo que la puerta`, async () => {
+    it(`RF-TAL-16: ${hacia}, con el rol de las puertas y sin nadie abierto, deja lo mismo que la puerta`, async () => {
       const [conPuerta, conNucleo] = [await conQuienInvito(), await conQuienInvito()];
       await enNegocio(db, conPuerta.g, () =>
         db.query("select identidad.cambiar_situacion(gen_random_uuid(), null, $1, $2, $3)", [

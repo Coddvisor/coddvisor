@@ -2,9 +2,10 @@
 -- arquitectura/talento/rondas/r21-la-apertura, fila 38 y decisión 16.
 --
 -- El núcleo que cierra un lugar del equipo de Coddvisor, para volver a cerrarlo
--- después de restaurar una copia. Hoy ninguna puerta cierra uno: se cierra con
--- una migración. Cuando llegue la puerta que saca a alguien del equipo, llama a
--- este núcleo.
+-- después de restaurar una copia. Hoy ninguna puerta cierra uno: lo cierran una
+-- migración o «Preparar la base de Talento», cuando el lugar de quien administra
+-- reemplaza al que tenía. Cuando llegue la puerta que saca a alguien del equipo,
+-- llama a este núcleo.
 --
 -- Va solo en la base pública porque cambia una tabla de las cuentas (decisión
 -- 22): suma su línea a DERIVA_PERMITIDA.

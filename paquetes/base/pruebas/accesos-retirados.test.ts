@@ -352,7 +352,16 @@ describe("RF-TAL-16, RNF-PRI-06: la tabla de los accesos retirados", () => {
       "delete from control.acceso_retirado",
       "truncate control.acceso_retirado",
     ])
-      assert.strictEqual(await enTransaccion(db, () => codigoDeError(db, orden)), "CV002", orden);
+      for (const papel of ["origin", "replica"])
+        assert.strictEqual(
+          await enTransaccion(db, async () => {
+            // Con los disparadores apagados, como al cargar una copia, tampoco.
+            await db.exec(`set local session_replication_role = ${papel}`);
+            return codigoDeError(db, orden);
+          }),
+          "CV002",
+          `${orden} (${papel})`,
+        );
   });
 
   it("RNF-PRI-06, BD-17: la base no guarda un resumen de las huellas, y ningún rol de la aplicación lee la tabla", async () => {
