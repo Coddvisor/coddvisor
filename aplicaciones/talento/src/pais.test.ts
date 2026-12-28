@@ -3,7 +3,7 @@
 // no baja a la web; aquí se mide que el dato del formato del país no se separe de ella.
 import { CLASES_DEL_RUC, esDePersonaNatural, normalizarRuc, rucDePrueba } from "@coddvisor/pais-pe";
 import { describe, expect, it } from "vitest";
-import { esElMismoRuc, esRucDePersona, prefijoDeEmpresa } from "./pais.ts";
+import { esElMismoRuc, esRucDePersona, prefijoDeEmpresa, prefijoTelefonico } from "./pais.ts";
 
 const PREFIJO = prefijoDeEmpresa();
 
@@ -57,5 +57,11 @@ describe("RF-TAL-02: si el RUC escrito es el de su propio negocio", () => {
   it("RF-TAL-02, FR-01: donde el identificador lleva letras, también cuentan", () => {
     expect(esElMismoRuc("abc-010203 xy1", "ABC010203XY1")).toBe(true);
     expect(esElMismoRuc("ABD010203XY1", "ABC010203XY1")).toBe(false);
+  });
+});
+
+describe("RF-TAL-53: el código del país delante del celular", () => {
+  it("RF-TAL-53: sale del formato del país, con su +", () => {
+    expect(prefijoTelefonico()).toMatch(/^\+\d{1,4}$/);
   });
 });

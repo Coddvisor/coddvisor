@@ -1055,8 +1055,8 @@ Desde R45 (RF-TAL-53) casi todo el perfil se elige de listas. Cómo funciona:
   la conserva y la lee en `retiradas`; nadie más la puede marcar.
 - **Los topes son políticas con fecha:** `talento.oficios_del_perfil`,
   `talento.trabajos_anteriores_del_perfil`, `talento.distritos_del_perfil` y
-  `talento.dias_de_empezar_ya`. El de oficios empieza en 10, lo que acepta la web
-  de antes, y baja a 5 con la pantalla nueva. Quien ya tenía más que un tope guarda lo suyo y
+  `talento.dias_de_empezar_ya`. El de oficios empezó en 10, lo que aceptaba la
+  web de antes, y es 5 desde que salió la pantalla nueva. Quien ya tenía más que un tope guarda lo suyo y
   puede quitar, no sumar (CV390; el detalle dice cuál y su máximo).
 - **Al guardar, lo que no llega no se toca** y lo vacío se quita. Así una página
   abierta desde antes no borra lo que no conoce. Por eso los campos nuevos del
@@ -1067,6 +1067,13 @@ Desde R45 (RF-TAL-53) casi todo el perfil se elige de listas. Cómo funciona:
   Lo elegido entra solo si la versión del consentimiento que la persona aceptó lo
   dice (`incluye_lo_elegido`), con el nombre de cada opción, y lo que no llenó no
   entra. Una versión nueva que no lo diga deja de enviarlo.
+- **Rige la versión 2** (`talento.consentimiento.v2`), que dice todo lo que se envía.
+  Empezó con la pantalla nueva, después de que la web ya la supiera decir.
+- **La pantalla manda solo lo que la persona cambió.** Si las listas no bajan, se guardan
+  los datos básicos y lo elegido queda como estaba. Dos pestañas que cambian cosas
+  distintas no se pisan (`aplicaciones/talento/src/perfil-escrito.ts`).
+- **La ficha de la persona es una sola** (`piezas/ficha-de-la-persona.tsx`): la leen la
+  persona en Mi perfil y en «Lo que envió», y el negocio al abrirla.
 - **La web manda solo la versión del texto que la persona leyó.** Si rige una que
   esa página todavía no conoce, el aviso se ve igual y postular pide recargar.
 

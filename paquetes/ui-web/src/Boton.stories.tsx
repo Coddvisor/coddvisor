@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Boton, BotonEnlace } from "./Boton.tsx";
 import { CampoDeTexto, Casilla } from "./Campos.tsx";
 import { Formulario } from "./Composicion.tsx";
-import { IconoEntrar, IconoSalir } from "./Iconos.tsx";
+import { IconoEntrar, IconoQuitar, IconoSalir } from "./Iconos.tsx";
 
 const meta: Meta<typeof Boton> = {
   title: "Botones/Boton",
@@ -28,6 +28,10 @@ export const Discreto: Historia = {
       <BotonEnlace intent="discreto" icono={<IconoEntrar />} href="#entrar">
         Entrar con otra cuenta
       </BotonEnlace>
+      <br />
+      <Boton intent="discreto" icono={<IconoQuitar />}>
+        Quitar
+      </Boton>
     </>
   ),
 };

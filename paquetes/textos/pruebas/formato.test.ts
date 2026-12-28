@@ -190,3 +190,22 @@ describe("EX-19: el formateador de números", () => {
     assert.throws(() => formatearNumero(Number.NaN, PERU), RangeError);
   });
 });
+
+describe("RF-TAL-53: el código telefónico del país", () => {
+  const conPrefijo = (prefijoTelefonico: unknown) => {
+    const { paises } = leer("../generado/formatos.json") as {
+      paises: Record<string, Record<string, unknown>>;
+    };
+    return leerFormatoDePais({ ...paises.PE, prefijoTelefonico }, "pe");
+  };
+
+  it("RF-TAL-53: es un dato del país, y uno que no lo dice tampoco lo inventa", () => {
+    assert.strictEqual(PERU.prefijoTelefonico, "+51");
+    assert.isUndefined(CHILE.prefijoTelefonico);
+  });
+
+  it("RF-TAL-53: lo que no es un + y cifras se rechaza al leer el formato", () => {
+    for (const malo of ["51", "+", "+51 1", "+51234", 51])
+      assert.throws(() => conPrefijo(malo), /código telefónico/);
+  });
+});
