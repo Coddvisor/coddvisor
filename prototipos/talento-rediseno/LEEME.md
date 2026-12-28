@@ -209,7 +209,7 @@ son inventados y no se envía ninguno.
 | Que ya tiene una invitación, que ya es del equipo o que se le quitó el acceso | Al invitar a `camila.soto.ejemplo`, `diego.salas.ejemplo` o `tomas.arce.ejemplo`, de `gmail.com` |
 | Corregir un nombre, cambiar el rol, quitar y devolver el acceso, confirmar la app | Al tocar a Diego, a Tomás o a Inés |
 | Por qué no se cambia uno mismo, ni un lugar fijo | Al tocar a Lucía o a Patricia |
-| Nace apagada, recién empieza, dos cambian a la misma persona, el tope del día, el correo apagado, la app recién preparada y sin internet | «Pantallas», en «El equipo de Coddvisor» |
+| Nace apagada, recién empieza, dos cambian lo mismo a la vez, el tope del día, el correo apagado, la app recién preparada y sin internet | «Pantallas», en «El equipo de Coddvisor» |
 | El correo, entrar, preparar la app y aceptar; otra cuenta, vencida, cancelada, ya usada y un enlace anterior | «Pantallas», en «La invitación al equipo» |
 
 Las listas traen menos filas que en producción (10, 10 y 20), para que «Ver más» se

@@ -245,6 +245,15 @@
   const venceEl = (m) => C.frase(-m.hace, { hoy: `Vence hoy a las ${m.hora}`, otro: (f) => `Vence el ${f}` });
   const cambio = (x) => eq().cambios.unshift({ ...x, quien: x.quien || yo().id, cuando: AHORA() });
 
+  // La persona invitada acepta: deja de ser una invitación y entra al equipo, con su app por confirmar.
+  function acepta(v) {
+    const p = { id: v.id, nombre: v.nombre, correo: v.correo, rol: v.rol, situacion: 'por_confirmar', ultima: AHORA(), desde: AHORA(), invito: v.invito, app: AHORA() };
+    eq().invitaciones = eq().invitaciones.filter((x) => x.id !== v.id);
+    eq().personas = [p, ...eq().personas.filter((x) => x.id !== v.id)];
+    cambio({ que: 'acepto', quien: v.id });
+    return p;
+  }
+
   const SITUACION = {
     activo: ['ok', 'checkCirculo', 'Con acceso'],
     por_confirmar: ['aviso', 'reloj', 'Falta confirmar su app'],
@@ -258,6 +267,9 @@
   };
   const aviso = (tono, icono, texto) => `<div class="aviso-s ${tono}">${ic(icono)}<span>${texto}</span></div>`;
 
+  // Lo que su rol ya abre entrando con Google, mientras nadie confirma su app (R50). Cuando esa regla se cierre, nada.
+  const abierto = (clave) => ['cola', 'cifras'].find((x) => Q.roles[clave].ve.includes(x) && Q.sinCodigo.partes.includes(x));
+  const yaPuede = (clave) => ({ cola: 'revisar los avisos', cifras: 'ver las cifras' }[abierto(clave)] || 'esperar');
   // Lo que lee quien aceptó y espera: qué falta y quién lo da.
   const quienesConfirman = (p) => C.yLista(eq().personas.filter((x) => x.rol === 'administrador' && x.situacion === 'activo' && x.id !== p.id).map((x) => esc(x.nombre))).replace(/ y ([^,]*)$/, ' o $1');
   // No dice la hora en que se preparó: es lo que le van a preguntar, y podría leerla quien usa la sesión de otra persona.
@@ -375,29 +387,42 @@
     f.querySelectorAll('.error-campo, .aviso-s.error').forEach((x) => x.remove());
     f.querySelectorAll('[aria-invalid]').forEach((x) => { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); });
   }
-  const errorDelEnvio = (f, texto) => f.insertAdjacentHTML('beforeend', `<div class="aviso-s error" role="alert">${ic('alerta')}<span>${texto}</span></div>`);
-  // El código de la app, en un solo lugar: seis números, y uno que ya se usó no vale (RF-TAL-52).
-  function daElCodigo(f) {
+  // Se lleva a la vista: en un teléfono quedaba debajo del pie, y el botón parecía no hacer nada.
+  function errorDelEnvio(f, texto) {
+    f.insertAdjacentHTML('beforeend', `<div class="aviso-s error" role="alert">${ic('alerta')}<span>${texto}</span></div>`);
+    f.lastElementChild.scrollIntoView({ block: 'nearest' });
+  }
+  const SIN_RED = 'No hay internet. Revise su conexión y vuelva a intentarlo.';
+  // El código de la app, en un solo lugar: seis números, y uno que ya se usó no vale (RF-TAL-52). Si algo lo impide (sin
+  // internet, el tope del día), no se hizo nada y el código no se gasta.
+  function daElCodigo(f, loImpide = () => false) {
     const campo = f.elements.codigo, v = campo.value.replace(/\s/g, '');
     limpiar(f);
     const mal = !new RegExp(`^\\d{${Q.segundoPaso.digitos}}$`).test(v) ? `Escriba los ${Q.segundoPaso.digitos} números que muestra su app.` : v === eq().codigoUsado ? 'Ese código no corresponde o ya se usó. Espere el siguiente y escríbalo.' : '';
     if (mal) { errorEn(campo, mal); campo.focus(); return false; }
-    if (caso() === 'sin_red') { errorDelEnvio(f, 'No hay internet. Revise su conexión y vuelva a intentarlo.'); return false; }
+    if (caso() === 'sin_red') { errorDelEnvio(f, SIN_RED); return false; }
+    if (loImpide(f)) return false;
     eq().codigoUsado = v;
     return true;
   }
 
+  // Con la app de códigos recién preparada no se da ningún acceso: ni invitar, ni enviar otra vez, ni un rol, ni devolver,
+  // ni confirmar la app de otra persona («Estrenar el segundo paso»). Lo dice en vez de pedir un código que no serviría.
+  function enEspera(titulo, volver = '') {
+    if (caso() !== 'en_espera') return false;
+    enPanel(titulo, `${volver}${aviso('aviso', 'reloj', `Su app de códigos es nueva. Por seguridad, podrá dar accesos desde ${aLas({ hace: -2, hora: '9:12' })}. Lo demás lo puede hacer como siempre.`)}`);
+    return true;
+  }
+
   // ---------- Invitar: los datos, la revisión y el enlace ----------
+  // Lo escrito queda hasta enviar, aunque se cierre el panel (EX-12).
   let borrador = {};
   const INVITAR = 'Invitar a alguien';
   function pideLosDatos() {
-    if (caso() === 'en_espera') {
-      enPanel(INVITAR, aviso('aviso', 'reloj', `Su app de códigos es nueva. Por seguridad, podrá dar accesos desde ${aLas({ hace: -2, hora: '9:12' })}. Lo demás lo puede hacer como siempre.`));
-      return;
-    }
-    enPanel(INVITAR, `<form id="eq-invitar" class="bloque" data-enviar="eq-revisar" novalidate>
+    if (enEspera(INVITAR)) return;
+    enPanel(INVITAR, `<form id="eq-invitar" class="bloque" data-enviar="eq-revisar" data-entrada="eq-borrador" novalidate>
         <div class="campo"><label for="eq-nombre">Nombre</label><input class="entrada" id="eq-nombre" name="nombre" autocomplete="off" maxlength="80" value="${esc(borrador.nombre)}"><p class="ayuda">Con este nombre saldrá en el panel.</p></div>
-        <div class="campo"><label for="eq-correo">Correo de Google de la persona</label><input class="entrada" id="eq-correo" name="correo" type="email" autocomplete="off" maxlength="254" value="${esc(borrador.correo)}"><p class="ayuda">El suyo, no uno que comparten varias personas: cada decisión queda con su nombre.</p></div>
+        <div class="campo"><label for="eq-correo">Correo de Google de la persona</label><input class="entrada" id="eq-correo" name="correo" type="email" autocomplete="off" maxlength="254" value="${esc(borrador.correo)}"><p class="ayuda">Uno que use solo esa persona, no uno compartido: cada decisión queda con un nombre.</p></div>
         ${eligeRol(borrador.rol || 'revisor')}
       </form>`, enviarCon('eq-invitar', 'Revisar la invitación'));
   }
@@ -410,7 +435,8 @@
         ${campoDelCodigo}
       </form>`, enviarCon('eq-mandar', 'Enviar la invitación'));
   }
-  // Las cuatro respuestas que no son un «listo»: ya tiene una invitación, ya es del equipo, estuvo, o se llegó al tope del día.
+  // Ya tiene una invitación, ya es del equipo o estuvo: se dice antes de pedir el código, con lo que la pantalla ya cargó. Si
+  // todavía no cargó a esa persona, lo dice el servidor al enviar, con esta misma respuesta.
   function yaEsta(correo) {
     const igual = (x) => C.norm(x.correo) === C.norm(correo), v = lasInvitaciones().find(igual), p = eq().personas.find(igual);
     if (v) return [`${esc(v.nombre)} ya tiene una invitación sin aceptar, como ${esc(nombreDelRol(v.rol))}. ${esc(venceEl(v.vence))}.`, `<button class="btn btn-2 btn-ancho" data-accion="eq-reenviar" data-id="${v.id}">Enviarla otra vez</button>`];
@@ -443,13 +469,14 @@
     enPanel(v.nombre, `
       ${v.correoEstado === 'no_salio' ? aviso('aviso', 'alerta', 'El correo no salió. Envíe la invitación otra vez y mándele el enlace por WhatsApp.') : ''}
       ${datos([['Correo', correoDe(v)], ['Rol', esc(nombreDelRol(v.rol))], ['Quién invitó', `${esc(persona(v.invito).nombre)}, ${esc(aLas(v.hecha))}`], ['Vale hasta', esc(momento(v.vence))], ...(v.correoEstado === 'no_salio' ? [] : [['Cómo va el correo', C.estado(...CORREO[v.correoEstado])]])])}
-      <div class="bloque botones-panel"><button class="btn btn-2 btn-ancho" data-accion="eq-reenviar" data-id="${id}">${ic('enviar')}Enviar otra vez</button>
-      ${C.discreto('cerrado', 'Cancelar la invitación', { accion: 'eq-cancelar', datos: `data-id="${id}"` })}</div>
-      <p class="chico medio">Si la cancela, el enlace deja de servir y se borran de aquí su nombre y su correo.</p>`);
+      <div class="bloque botones-panel"><button class="btn btn-2 btn-ancho" data-accion="eq-reenviar" data-id="${id}">${ic('enviar')}Enviar otra vez</button></div>
+      <div class="bloque botones-panel"><p class="chico medio">Si la cancela, el enlace deja de servir y de aquí se borran el nombre y el correo de esta persona.</p>
+      ${C.discreto('cerrado', 'Cancelar la invitación', { accion: 'eq-cancelar', datos: `data-id="${id}"` })}</div>`);
   }
   function reenvia(id) {
-    const v = invitacion(id);
-    enPanel('Enviar otra vez', `${volverA('Volver', 'eq-invitacion', id)}
+    const v = invitacion(id), volver = volverA('Volver', 'eq-invitacion', id);
+    if (enEspera('Enviar otra vez', volver)) return;
+    enPanel('Enviar otra vez', `${volver}
       <form id="eq-reenviar" class="bloque" data-enviar="eq-reenviar" data-id="${id}" novalidate>
         <div class="correo-escrito"><span class="rotulo">Le llegará a</span><b>${correoDe(v)}</b></div>
         <p>Sale un correo con un enlace nuevo. El anterior deja de servir.</p>${campoDelCodigo}
@@ -465,7 +492,7 @@
     const fuera = p.situacion === 'sin_acceso';
     enPanel(p.nombre, `${nota}
       <div class="persona-f"><span class="avatar avatar-56" aria-hidden="true">${C.iniciales(p.nombre)}</span><div class="doble quiebra"><span>${correoDe(p)}</span>${C.estado(...SITUACION[p.situacion])}</div></div>
-      ${p.situacion === 'por_confirmar' && !usted ? `<div class="bloque">${aviso('aviso', 'reloj', `${primer} preparó su app de códigos ${aLas(p.app)}. Falta que usted confirme que es suya.`)}${boton('eq-confirmar', 'escudo', 'Confirmar su app')}</div>` : ''}
+      ${p.situacion === 'por_confirmar' && !usted ? `<div class="bloque">${aviso('aviso', 'reloj', `${primer} preparó su app de códigos ${aLas(p.app)}. Falta confirmar que la app es de ${primer}. Hasta entonces, lo que pide el código sigue cerrado.`)}${boton('eq-confirmar', 'escudo', 'Confirmar su app')}</div>` : ''}
       ${p.situacion === 'sin_app' ? aviso('aviso', 'celular', `La app que había se quitó. ${primer} tiene que entrar y preparar otra en su propio celular.`) : ''}
       ${datos([['Rol', `<div class="doble"><b>${esc(nombreDelRol(p.rol))}</b><span class="chico medio">${esc(Q.roles[p.rol].texto)}</span></div>`], ['Última vez que entró', esc(momento(p.ultima))], ['En el equipo desde', `${esc(C.dia(-p.desde.hace))}${p.invito ? `. Invitó ${esc(persona(p.invito).nombre)}` : ''}`]])}
       ${fijo ? aviso('info', 'info', fijo) : ''}
@@ -476,8 +503,9 @@
       </div>`);
   }
   function cambiaRol(id) {
-    const p = persona(id);
-    enPanel(`Cambiar el rol de ${p.nombre}`, `${volverA('Volver', 'eq-persona', id)}
+    const p = persona(id), titulo = `Cambiar el rol de ${p.nombre}`, volver = volverA('Volver', 'eq-persona', id);
+    if (enEspera(titulo, volver)) return;
+    enPanel(titulo, `${volver}
       <form id="eq-rol" class="bloque" data-enviar="eq-rol" data-id="${id}" novalidate>
         <p>Hoy su rol es «${esc(nombreDelRol(p.rol))}». El cambio vale desde lo próximo que abra.</p>${eligeRol(p.rol)}${campoDelCodigo}
       </form>`, enviarCon('eq-rol', 'Guardar el rol'));
@@ -489,25 +517,29 @@
       </form>`, enviarCon('eq-nombre-nuevo', 'Guardar el nombre'));
   }
   function devuelve(id) {
-    const p = persona(id);
-    enPanel(`Devolverle el acceso a ${p.nombre}`, `${volverA('Volver', 'eq-persona', id)}
+    const p = persona(id), titulo = `Devolverle el acceso a ${p.nombre}`, volver = volverA('Volver', 'eq-persona', id);
+    if (enEspera(titulo, volver)) return;
+    enPanel(titulo, `${volver}
       <form id="eq-devolver" class="bloque" data-enviar="eq-devolver" data-id="${id}" novalidate>
         <p>Vuelve con el rol que tenía, «${esc(nombreDelRol(p.rol))}». No necesita otra invitación.</p>
         <p class="medio">Después, usted u otra persona que administra confirma otra vez la app de ${esc(p.nombre.split(' ')[0])}.</p>${campoDelCodigo}
       </form>`, enviarCon('eq-devolver', 'Devolverle el acceso'));
   }
   function confirmaApp(id) {
-    const p = persona(id), primer = esc(p.nombre.split(' ')[0]);
-    enPanel(`Confirmar la app de ${p.nombre}`, `${volverA('Volver', 'eq-persona', id)}
+    const p = persona(id), primer = esc(p.nombre.split(' ')[0]), titulo = `Confirmar la app de ${p.nombre}`, volver = volverA('Volver', 'eq-persona', id);
+    if (enEspera(titulo, volver)) return;
+    enPanel(titulo, `${volver}
       <p>La preparó <b>${aLas(p.app)}</b>.</p>
       <ol class="pasos-eq"><li>Llame a ${primer}.</li><li>Pregúntele a qué hora la preparó. No le diga usted la hora.</li><li>Si le dice la misma, confirme.</li></ol>
       <form id="eq-confirmar" class="bloque" data-enviar="eq-confirmar" data-id="${id}" novalidate>${campoDelCodigo}</form>`,
-    `<button class="btn btn-3" type="submit" form="eq-confirmar" value="no">No es la misma</button><button class="btn btn-2" type="submit" form="eq-confirmar" value="si">Sí, es su app</button>`);
+    // Uno solo envía el formulario: con Enter sale la respuesta que no quita nada.
+      `<button class="btn btn-3" data-accion="eq-no-es">No es la misma</button><button class="btn btn-2" type="submit" form="eq-confirmar">Sí, es la misma</button>`);
   }
 
   Object.assign(C.A, {
     'ver-equipo': (el) => {
       const c = el.dataset.caso || '';
+      borrador = {};
       Object.assign(eq(), { caso: c, como: Q.salenEn[c] ? 'patricia' : 'lucia', entrada: 'reciente', codigo: true, prefiereCodigo: false });
       C.E.rol = 'equipo'; C.cerrarTodo(); C.ir('quienes');
       // Los casos de invitar llegan con lo que ya se habría escrito.
@@ -523,11 +555,19 @@
       aLaVista[lista] = antes + Q.filas[lista]; enfocar = `${lista}-${antes}`;
       C.render();
     },
-    'eq-invitar': () => { borrador = {}; pideLosDatos(); },
+    'eq-invitar': pideLosDatos,
     'eq-corregir': pideLosDatos,
     'eq-invitacion': (el) => abreInvitacion(el.dataset.id),
     'eq-reenviar': (el) => reenvia(el.dataset.id),
     'eq-cancelar': (el) => {
+      if (caso() === 'sin_red') { C.toast(SIN_RED, { icono: 'alerta' }); return; }
+      if (caso() === 'a_la_vez') {
+        // Aceptó en el momento en que se cancelaba: vale una de las dos, entera, y quien llegó segundo ve cómo quedó.
+        eq().caso = '';
+        const p = acepta(invitacion(el.dataset.id));
+        C.render(); abrePersona(p.id, aviso('aviso', 'alerta', `${esc(p.nombre)} aceptó hace un momento, así que la invitación no se canceló. Así quedó:`));
+        return;
+      }
       eq().invitaciones = eq().invitaciones.filter((v) => v.id !== el.dataset.id);
       cambio({ que: 'cancelo' });
       terminar('La invitación ya no vale, aunque el correo haya llegado.');
@@ -542,6 +582,7 @@
     'eq-nombre': (el) => cambiaNombre(el.dataset.id),
     'eq-devolver': (el) => devuelve(el.dataset.id),
     'eq-confirmar': (el) => confirmaApp(el.dataset.id),
+    'eq-no-es': () => { const f = document.getElementById('eq-confirmar'); f.dataset.noEs = ''; f.requestSubmit(); },
     // Pregunta antes: volver a darle el acceso no es un toque (pide el código y confirmar su app).
     'eq-quitar': (el) => {
       const p = persona(el.dataset.id);
@@ -552,6 +593,7 @@
       });
     },
     'eq-quitar-si': (el) => {
+      if (caso() === 'sin_red') { C.cerrar(); C.toast(SIN_RED, { icono: 'alerta' }); return; }
       const p = persona(el.dataset.id);
       p.situacion = 'sin_acceso';
       cambio({ que: 'quito', a: p.id });
@@ -559,6 +601,7 @@
     },
   });
 
+  C.ENTRADAS['eq-borrador'] = (f) => { borrador = { nombre: f.elements.nombre.value, correo: f.elements.correo.value, rol: f.elements.rol.value }; };
   Object.assign(C.ENVIOS, {
     'eq-revisar': (f) => {
       const { nombre, correo } = f.elements;
@@ -567,12 +610,12 @@
       if (!borrador.nombre) errorEn(nombre, 'Escriba el nombre de la persona.');
       if (!/^\S+@\S+\.\S+$/.test(borrador.correo)) errorEn(correo, 'Escriba un correo, por ejemplo nombre@gmail.com.');
       const mal = f.querySelector('[aria-invalid]');
-      if (mal) mal.focus(); else revisa();
+      if (mal) { mal.focus(); return; }
+      const esta = yaEsta(borrador.correo);
+      if (esta) enPanel(INVITAR, `${volverA('Corregir el correo', 'eq-corregir')}${aviso('info', 'info', esta[0])}`, esta[1]); else revisa();
     },
     'eq-mandar': (f) => {
-      if (!daElCodigo(f) || hayTope(f)) return;
-      const esta = yaEsta(borrador.correo);
-      if (esta) { enPanel(INVITAR, `${volverA('Corregir el correo', 'eq-corregir')}${aviso('info', 'info', esta[0])}`, esta[1]); return; }
+      if (!daElCodigo(f, hayTope)) return;
       const v = { ...borrador, id: `inv${eq().invitaciones.length}${eq().cambios.length}`, invito: yo().id, hecha: AHORA(), vence: { hace: -Q.invitar.dias, hora: Q.ahora }, correoEstado: caso() === 'sin_correo' ? 'no_salio' : 'en_camino' };
       eq().invitaciones.push(v);
       cambio({ que: 'invito', a: v.id, rol: v.rol });
@@ -580,7 +623,7 @@
       C.render(); enlaceListo(v);
     },
     'eq-reenviar': (f) => {
-      if (!daElCodigo(f) || hayTope(f)) return;
+      if (!daElCodigo(f, hayTope)) return;
       const v = invitacion(f.dataset.id);
       Object.assign(v, { hecha: AHORA(), vence: { hace: -Q.invitar.dias, hora: Q.ahora }, correoEstado: caso() === 'sin_correo' ? 'no_salio' : 'en_camino' });
       eq().invitaciones.sort((a, b) => b.vence.hace - a.vence.hace);
@@ -597,7 +640,7 @@
         const otro = nuevo === 'administrador' ? 'lector' : 'administrador';
         cambio({ que: 'rol', a: p.id, de: p.rol, al: otro, quien: 'patricia' });
         p.rol = otro;
-        C.render(); abrePersona(p.id, aviso('aviso', 'alerta', `${esc(persona('patricia').nombre)} cambió a esta persona hace un momento. Su cambio no se guardó. Así quedó:`));
+        C.render(); abrePersona(p.id, aviso('aviso', 'alerta', `${esc(persona('patricia').nombre)} cambió a esta persona hace un momento. Lo que usted eligió no se guardó. Así quedó:`));
         return;
       }
       cambio({ que: 'rol', a: p.id, de: p.rol, al: nuevo });
@@ -608,6 +651,7 @@
       const p = persona(f.dataset.id), campo = f.elements.nombre, nuevo = campo.value.trim();
       limpiar(f);
       if (!nuevo) { errorEn(campo, 'Escriba el nombre de la persona.'); campo.focus(); return; }
+      if (caso() === 'sin_red') { errorDelEnvio(f, SIN_RED); return; }
       if (nuevo !== p.nombre) { cambio({ que: 'nombre', de: p.nombre, al: nuevo }); p.nombre = nuevo; }
       terminar('Listo. El nombre quedó guardado.', p.id);
     },
@@ -616,11 +660,12 @@
       const p = persona(f.dataset.id);
       p.situacion = 'por_confirmar';
       cambio({ que: 'devolvio', a: p.id });
-      C.render(); abrePersona(p.id, aviso('ok', 'checkCirculo', 'Listo. Ya puede entrar otra vez con su Google.'));
+      C.render(); abrePersona(p.id, aviso('ok', 'checkCirculo', `Listo. ${esc(p.nombre.split(' ')[0])} ya puede entrar con su Google y ${yaPuede(p.rol)}.`));
     },
-    'eq-confirmar': (f, e) => {
+    'eq-confirmar': (f) => {
+      const p = persona(f.dataset.id), si = !('noEs' in f.dataset);
+      delete f.dataset.noEs;
       if (!daElCodigo(f)) return;
-      const p = persona(f.dataset.id), si = e.submitter?.value !== 'no';
       p.situacion = si ? 'activo' : 'sin_app';
       terminar(si ? `Listo. ${p.nombre} ya puede hacer todo lo de su rol.` : `Esa app se quitó. ${p.nombre} tiene que preparar otra.`, p.id);
     },
@@ -668,8 +713,7 @@
     codigo: () => hoja('Le invitan al equipo de Coddvisor', `<h1>Le invitan al equipo de Coddvisor</h1>${suInvitacion(laDeEjemplo())}${suCodigo(`Los ${Q.segundoPaso.digitos} números que muestra la app de códigos que ya tiene. Cambian solos.`)}`),
     lista: () => {
       const p = persona(eq().aceptada) || eq().personas.find((x) => x.situacion === 'por_confirmar') || Q.personas.find((x) => x.situacion === 'por_confirmar');
-      // Lo que su rol ya abre entrando con Google (R50). Cuando esa regla se cierre, no hay botón: solo lo que falta.
-      const ya = ['cola', 'cifras'].find((x) => Q.roles[p.rol].ve.includes(x) && Q.sinCodigo.partes.includes(x));
+      const ya = abierto(p.rol);
       const queda = { cola: ['Mientras tanto, ya puede revisar los avisos.', 'Ir a revisar los avisos'], cifras: ['Mientras tanto, ya puede ver las cifras.', 'Ver las cifras'] }[ya];
       return hoja('Ya es del equipo', `<h1>Ya es del equipo, ${esc(p.nombre.split(' ')[0])}</h1>${loQueFalta(p)}
         ${queda ? `<p>${queda[0]}</p><button class="btn btn-1 btn-ancho" data-accion="inv-panel" data-id="${p.id}" data-ir="${ya}">${queda[1]}</button>` : '<p>Cuando la confirmen, vuelva a entrar con su Google.</p>'}`);
@@ -693,11 +737,7 @@
   });
   C.ENVIOS['inv-aceptar'] = (f) => {
     if (!daElCodigo(f)) return;
-    const v = laDeEjemplo();
-    eq().invitaciones = eq().invitaciones.filter((x) => x.id !== v.id);
-    eq().personas = [{ id: v.id, nombre: v.nombre, correo: v.correo, rol: v.rol, situacion: 'por_confirmar', ultima: AHORA(), desde: AHORA(), invito: v.invito, app: AHORA() }, ...eq().personas.filter((p) => p.id !== v.id)];
-    eq().aceptada = v.id;
-    cambio({ que: 'acepto', quien: v.id });
+    eq().aceptada = acepta(laDeEjemplo()).id;
     C.ir('invitacion-equipo-lista');
   };
 
@@ -759,7 +799,7 @@
     },
     quienes: {
       mejora: ['Era «Quién lo ve», y solo se miraba. Ahora se llama «Equipo de Coddvisor» y se cambia desde aquí, sin pedírselo a un administrador del repositorio (R44, RF-TAL-52).'],
-      nuevo: ['Invitar: nombre, correo y rol; después, el correo tal como se escribió, y un código de la app. Al final, el enlace, una sola vez.', 'Tocar un nombre abre su panel: corregir el nombre, cambiar el rol, quitar o devolver el acceso.', 'Nadie se cambia el rol ni se quita a sí mismo, y un lugar fijo no se mueve: el panel dice por qué.', 'Quitar pregunta antes, porque devolver el acceso pide un código y confirmar la app otra vez.', 'Una invitación que venció o se canceló se va de la lista, y el historial ya no dice a quién era.', 'Los casos se abren desde Pantallas: antes de encender, recién empieza, dos cambian a la misma persona, el tope del día, el correo apagado, su app recién preparada y sin internet.', 'Al escribir un correo que ya está (camila.soto.ejemplo, diego.salas.ejemplo o tomas.arce.ejemplo, de gmail.com) se ven las otras respuestas.', 'Confirmar la app de otra persona es de la función «Estrenar el segundo paso»: aquí se ve dónde entra, y su propia maqueta puede cambiarla.', '«Lo que leyó y decidió el equipo» y «Qué ve cada rol» siguen como en R13.'],
+      nuevo: ['Invitar: nombre, correo y rol; después, el correo tal como se escribió, y un código de la app. Al final, el enlace, una sola vez.', 'Tocar un nombre abre su panel: corregir el nombre, cambiar el rol, quitar o devolver el acceso.', 'Nadie se cambia el rol ni se quita a sí mismo, y un lugar fijo no se mueve: el panel dice por qué.', 'Quitar pregunta antes, porque devolver el acceso pide un código y confirmar la app otra vez.', 'Una invitación que venció o se canceló se va de la lista, y el historial ya no dice a quién era.', 'Los casos se abren desde Pantallas: antes de encender, recién empieza, dos cambian lo mismo a la vez (el rol de Diego, o cancelar a quien justo aceptó), el tope del día, el correo apagado, su app recién preparada y sin internet.', 'Al escribir un correo que ya está (camila.soto.ejemplo, diego.salas.ejemplo o tomas.arce.ejemplo, de gmail.com) se dice antes de pedir el código. Si la pantalla todavía no cargó a esa persona, lo dice el servidor al enviar, y el código no se gasta.', 'Para construir: «Eleccion», del catálogo, necesita una línea de detalle por opción (qué puede cada rol). Cargando, la lista que no carga y el botón mientras envía son los de toda la web.', 'Confirmar la app de otra persona es de la función «Estrenar el segundo paso»: aquí se ve dónde entra, y su propia maqueta puede cambiarla.', '«Lo que leyó y decidió el equipo» y «Qué ve cada rol» siguen como en R13.'],
     },
     'invitacion-equipo': {
       nuevo: ['Lo que ve la persona invitada: el correo, entrar con Google, su app de códigos y aceptar.', 'Sin haber entrado solo se dice que hay una invitación: ni quién invita, ni el rol, ni el correo.', 'Con otra cuenta lee con cuál entró, y no a qué correo se invitó.', 'La espera no dice a qué hora se preparó la app: es lo que se pregunta por teléfono.', 'Cuando exista «Estrenar el segundo paso», preparar la app pide antes entrar otra vez con Google.', 'Al aceptar lee qué falta y quién lo da. Revisar avisos ya se abre con Google, hasta antes de abrir Talento (R50).', 'Vencida, cancelada, ya usada y un enlace anterior se abren desde Pantallas.'],

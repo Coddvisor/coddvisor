@@ -3545,12 +3545,13 @@ describe('el equipo de Coddvisor se invita desde el panel, en la maqueta (R44, T
   }
   const abrirInvitacion = (nav, caso, rol = 'visita') => abrirMaqueta(nav, servidor.origen, rol, `invitacion-equipo-${caso}`);
   /** Escribe en los campos del formulario que está abierto y lo envía. */
-  const enviar = (nav, campos = {}, boton = '') => nav.evaluar(async (valores, b) => {
+  const enviar = (nav, campos = {}) => nav.evaluar(async (valores) => {
     const f = [...document.querySelectorAll('#capas form, #app main form')].pop();
     for (const [campo, valor] of Object.entries(valores)) f.elements[campo].value = valor;
-    f.requestSubmit(b ? document.querySelector(`button[form="${f.id}"][value="${b}"]`) : undefined);
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    f.requestSubmit();
     await globalThis.__ver.quieta();
-  }, campos, boton);
+  }, campos);
   const panel = (nav) => leerDe(nav, '#capas .panel-eq');
   const pagina = (nav) => leerDe(nav, '#app main');
   const persona = (nav, id) => tocar(nav, `#app .abre[data-id="${id}"]`);
@@ -3593,7 +3594,7 @@ describe('el equipo de Coddvisor se invita desde el panel, en la maqueta (R44, T
     assert.match(await panel(celular), /ya se usó/);
   });
 
-  test('RF-TAL-52: a quien ya está se le ofrece lo suyo, y no nace otra invitación', async () => {
+  test('RF-TAL-52: a quien ya está se le ofrece lo suyo antes de pedir el código, y no nace otra invitación', async () => {
     for (const [correo, dice, accion] of [
       ['camila.soto.ejemplo@gmail.com', /ya tiene una invitación sin aceptar/, 'eq-reenviar'],
       ['Diego.Salas.ejemplo@gmail.com', /ya es del equipo/, 'eq-rol'],
@@ -3604,7 +3605,7 @@ describe('el equipo de Coddvisor se invita desde el panel, en la maqueta (R44, T
       const antes = await cuantas();
       await tocar(celular, '[data-accion="eq-invitar"]');
       await enviar(celular, { nombre: 'Alguien', correo });
-      await enviar(celular, { codigo: '123456' });
+      // Se dice antes de pedir el código: el que se escriba después no llega ya usado.
       assert.match(await panel(celular), dice);
       assert.equal(await cuantas(), antes);
       await tocar(celular, `.panel-eq [data-accion="${accion}"]`);
@@ -3612,7 +3613,7 @@ describe('el equipo de Coddvisor se invita desde el panel, en la maqueta (R44, T
     }
   });
 
-  test('RF-TAL-52: el tope, el correo apagado, la app recién preparada y sin internet dicen qué pasó y qué hacer', async () => {
+  test('RF-TAL-52: el tope, el correo apagado y sin internet dicen qué pasó y qué hacer', async () => {
     for (const [caso, dice, invitadas] of [
       ['tope', /10 invitaciones.*Podrá enviar otra desde el 08\/12\/2026/, 0],
       ['sin_correo', /El correo no salió\. La invitación vale igual/, 1],
@@ -3625,10 +3626,49 @@ describe('el equipo de Coddvisor se invita desde el panel, en la maqueta (R44, T
       await enviar(celular, { codigo: '123456' });
       assert.match(await panel(celular), dice, caso);
       assert.equal(await cuantas() - antes, invitadas, caso);
+      if (invitadas) continue;
+      // Lo que impidió enviar queda a la vista, no debajo del pie, y el código no se gastó.
+      const [abajo, pie, usado] = await celular.evaluar(() => [document.querySelector('.panel-eq .aviso-s.error').getBoundingClientRect().bottom, document.querySelector('.panel-eq .panel__pie').getBoundingClientRect().top, window.C.E.eq.codigoUsado]);
+      assert.ok(abajo <= pie + 1, `${caso}: el aviso termina en ${abajo} y el pie empieza en ${pie}`);
+      assert.equal(usado, '', caso);
     }
+  });
+
+  test('RF-TAL-52: con la app recién preparada no se da ningún acceso, y cada panel dice desde cuándo', async () => {
     await abrirEquipo(celular, 'en_espera');
-    assert.match(await panel(celular), /podrá dar accesos desde el 09\/12\/2026/);
-    assert.equal(await celular.evaluar(() => document.querySelectorAll('.panel-eq form').length), 0);
+    const espera = async (donde) => {
+      assert.match(await panel(celular), /podrá dar accesos desde el 09\/12\/2026/, donde);
+      assert.equal(await celular.evaluar(() => document.querySelectorAll('.panel-eq form').length), 0, donde);
+      await tocar(celular, '.panel-eq [data-accion="cerrar"]');
+    };
+    await espera('invitar');
+    for (const [id, accion] of [['diego', 'eq-rol'], ['tomas', 'eq-devolver'], ['ines', 'eq-confirmar'], ['camila', 'eq-reenviar']]) {
+      await persona(celular, id);
+      await tocar(celular, `.panel-eq [data-accion="${accion}"]`);
+      await espera(accion);
+    }
+  });
+
+  test('EX-12 y EX-18, R44: cerrar el panel no borra lo escrito ni pierde el foco, y la fila entera abre a la persona', async () => {
+    await abrirEquipo(computadora);
+    await tocar(computadora, '[data-accion="eq-invitar"]');
+    await computadora.evaluar(() => { const f = document.querySelector('#eq-invitar'); f.elements.nombre.value = 'Rocío Salinas'; f.elements.nombre.dispatchEvent(new Event('input', { bubbles: true })); });
+    await tocar(computadora, '.panel-eq [data-accion="cerrar"]');
+    // Un clic de verdad deja el foco en el botón; el de la prueba, no.
+    await computadora.evaluar(() => document.querySelector('[data-accion="eq-invitar"]').focus());
+    await tocar(computadora, '[data-accion="eq-invitar"]');
+    assert.equal(await computadora.evaluar(() => document.querySelector('#eq-nombre').value), 'Rocío Salinas');
+    // Enviada, la lista se dibujó otra vez debajo: el foco vuelve igual al botón que abrió el panel.
+    await enviar(computadora, { correo: CORREO });
+    await enviar(computadora, { codigo: '123456' });
+    await tocar(computadora, '.panel-eq [data-accion="cerrar"]');
+    assert.equal(await computadora.evaluar(() => document.activeElement.dataset.accion), 'eq-invitar');
+    const abre = await computadora.evaluar(async () => {
+      const celda = document.querySelector('.abre[data-id="diego"]').closest('tr').lastElementChild.getBoundingClientRect();
+      const encima = document.elementFromPoint(celda.x + celda.width / 2, celda.y + celda.height / 2);
+      return encima.closest('.abre')?.dataset.id;
+    });
+    assert.equal(abre, 'diego');
   });
 
   test('RF-TAL-52: antes de encenderse no ofrece invitar, cambiar un rol ni devolver un acceso; corregir y quitar, sí', async () => {
@@ -3669,9 +3709,11 @@ describe('el equipo de Coddvisor se invita desde el panel, en la maqueta (R44, T
     await persona(celular, 'diego');
     await tocar(celular, '.panel-eq [data-accion="eq-devolver"]');
     await enviar(celular, { codigo: '123456' });
-    assert.match(await panel(celular), /Falta confirmar su app.*Rol Revisor/);
+    assert.match(await panel(celular), /Diego ya puede entrar con su Google y revisar los avisos.*Falta confirmar su app.*Rol Revisor/);
     await tocar(celular, '.panel-eq [data-accion="eq-confirmar"]');
-    await enviar(celular, { codigo: '654321' }, 'si');
+    // Con Enter sale el único botón que envía: el que confirma. El que quita la app se toca a propósito.
+    assert.deepEqual(await celular.evaluar(() => [...document.querySelectorAll('.panel-eq button')].filter((b) => b.type === 'submit' && b.form).map((b) => b.innerText)), ['Sí, es la misma']);
+    await enviar(celular, { codigo: '654321' });
     assert.equal(await celular.evaluar(() => window.C.E.eq.personas.find((p) => p.id === 'diego').situacion), 'activo');
     assert.match(await comoDiego(), /La cola/);
   });
@@ -3681,7 +3723,21 @@ describe('el equipo de Coddvisor se invita desde el panel, en la maqueta (R44, T
     await persona(celular, 'diego');
     await tocar(celular, '.panel-eq [data-accion="eq-rol"]');
     await enviar(celular, { rol: 'administrador', codigo: '123456' });
-    assert.match(await panel(celular), /Patricia Luna cambió a esta persona hace un momento\. Su cambio no se guardó.*Rol Solo cifras/);
+    assert.match(await panel(celular), /Patricia Luna cambió a esta persona hace un momento\. Lo que usted eligió no se guardó.*Rol Solo cifras/);
+    await abrirEquipo(celular, 'a_la_vez');
+    await persona(celular, 'camila');
+    await tocar(celular, '.panel-eq [data-accion="eq-cancelar"]');
+    assert.match(await panel(celular), /Camila Soto aceptó hace un momento, así que la invitación no se canceló.*Falta confirmar su app/);
+  });
+
+  test('RF-TAL-52: si la app no era de esa persona, se quita y tiene que preparar otra', async () => {
+    await abrirEquipo(celular);
+    await persona(celular, 'ines');
+    await tocar(celular, '.panel-eq [data-accion="eq-confirmar"]');
+    await celular.evaluar(() => { document.querySelector('#eq-codigo').value = '123456'; });
+    await tocar(celular, '.panel-eq [data-accion="eq-no-es"]');
+    await persona(celular, 'ines');
+    assert.match(await panel(celular), /La app que había se quitó/);
   });
 
   test('RF-TAL-52: una invitación cancelada se va con su nombre y su correo, también del historial', async () => {

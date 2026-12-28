@@ -577,6 +577,8 @@
   }
   C.abrirPanel = (o) => capa('panel', o);
   C.abrirDialogo = (o) => capa('dialogo', o);
+  // Si la pantalla se volvió a dibujar debajo del panel, el foco va al mismo botón, ya redibujado.
+  const elMismo = (el) => (el.dataset.accion ? [...app().querySelectorAll('[data-accion]')].find((x) => x.dataset.accion === el.dataset.accion && x.dataset.id === el.dataset.id) : null);
   C.cerrar = () => {
     const c = pila.pop();
     if (!c) return false;
@@ -587,7 +589,8 @@
       c.el.addEventListener('animationend', quitar, { once: true });
       setTimeout(quitar, 160);
     } else c.el.remove();
-    if (c.volver && document.contains(c.volver)) c.volver.focus({ preventScroll: true });
+    const volver = c.volver && (document.contains(c.volver) ? c.volver : elMismo(c.volver));
+    if (volver) volver.focus({ preventScroll: true });
     return true;
   };
   C.cerrarTodo = () => { while (pila.length) C.cerrar(); };
@@ -684,7 +687,7 @@
         { t: 'La cola', ic: 'bandeja', ir: 'cola' }, { t: 'Equipo de Coddvisor', ic: 'usuarios', accion: 'ver-equipo' },
         { t: 'Equipo, antes de encender invitar', ic: 'candado', accion: 'ver-equipo', datos: 'data-caso="apagado"' },
         { t: 'Equipo, cuando recién empieza', ic: 'usuario', accion: 'ver-equipo', datos: 'data-caso="solo"' },
-        { t: 'Equipo, dos cambian a la misma persona', ic: 'usuarios', accion: 'ver-equipo', datos: 'data-caso="a_la_vez"' },
+        { t: 'Equipo, dos cambian lo mismo a la vez', ic: 'usuarios', accion: 'ver-equipo', datos: 'data-caso="a_la_vez"' },
         { t: 'Invitar, con el tope del día cumplido', ic: 'alerta', accion: 'ver-equipo', datos: 'data-caso="tope"' },
         { t: 'Invitar, con el correo apagado', ic: 'correo', accion: 'ver-equipo', datos: 'data-caso="sin_correo"' },
         { t: 'Invitar, con su app recién preparada', ic: 'reloj', accion: 'ver-equipo', datos: 'data-caso="en_espera"' },
