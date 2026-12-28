@@ -310,6 +310,24 @@ test("RF-TAL-29, RF-TAL-16: si se pierde la respuesta de olvidar, el CV ya se bo
   expect(await loQueQueda(page)).not.toContain("Rosa");
 });
 
+test("RF-TAL-29, RF-TAL-16: olvidada la cuenta, un «Deshacer» a la vista en otra pestaña no devuelve el CV al teléfono", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const confirmar = await preguntarSiOlvida(page, "personaDelCvEnDosPestanas");
+  const otra = await page.context().newPage();
+  await otra.goto(RUTA);
+  await borrar(otra).click();
+  // Con el foco en «Deshacer», el mensaje espera.
+  const deshacer = boton(otra, "talento.cv.guardar.deshacer");
+  await deshacer.focus();
+  await confirmar.getByRole("button", { name: deLaWeb("talento.olvidarme.si") }).click();
+  await page.waitForURL("/");
+  await deshacer.click();
+  await expect(otra.getByText(texto("talento.cv.guardar.sin_espacio")).first()).toBeVisible();
+  expect(await loQueQueda(otra)).not.toContain("Rosa");
+});
+
 test("RF-TAL-29, RF-TAL-16: si el servidor no olvida la cuenta, su CV sigue en el teléfono", async ({
   page,
 }) => {

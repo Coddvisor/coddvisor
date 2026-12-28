@@ -18,10 +18,11 @@ export interface Lugar extends Desvio {
   readonly paso: Paso;
 }
 
-/** Lo que cada paso deja en el historial: su nombre, nunca lo escrito. */
-interface EnElHistorial extends Desvio {
-  readonly id: string;
-  /** Qué tan adentro está, para saber si el navegador fue atrás o adelante. */
+/**
+ * Lo que cada paso deja en el historial: solo qué tan adentro está. Su nombre se queda en esta página, porque el
+ * navegador guarda el historial en su disco y «las tareas de atender» dice que respondió que sí (RF-TAL-29).
+ */
+interface EnElHistorial {
   readonly n: number;
 }
 
@@ -54,6 +55,8 @@ export function useElCv(alCambiar: (cv: Cv) => void, faltaElegir: boolean): ElCv
   // El historial avisa por su cuenta, y al seguir se cambia lo escrito y se va a otro paso en el mismo toque.
   const ultimo = useRef(cv);
   const dondeEsta = useRef(lugar);
+  // Los pasos dados, por qué tan adentro están. Los de antes de recargar no están: de esos se vuelve a la entrada.
+  const dados = useRef(new Map<number, Desvio & { readonly id: string }>());
   const adentro = useRef(0);
   // El navegador tarda en avisar que volvió: mientras tanto, otro toque no vuelve de más.
   const volviendo = useRef(false);
@@ -71,7 +74,8 @@ export function useElCv(alCambiar: (cv: Cv) => void, faltaElegir: boolean): ElCv
   const poner = (donde: Lugar, reemplaza: boolean) => {
     const { paso, ...desvio } = donde;
     if (!reemplaza) adentro.current++;
-    const estado: EnElHistorial = { id: idDe(paso), n: adentro.current, ...desvio };
+    dados.current.set(adentro.current, { id: idDe(paso), ...desvio });
+    const estado: EnElHistorial = { n: adentro.current };
     const direccion = direccionDe(paso, ultimo.current, location.pathname);
     if (reemplaza) history.replaceState(estado, "", direccion);
     else history.pushState(estado, "", direccion);
@@ -90,14 +94,15 @@ export function useElCv(alCambiar: (cv: Cv) => void, faltaElegir: boolean): ElCv
 
   // Se entra siempre por la puerta: una dirección a media ruta no trae nada escrito.
   useEffect(() => {
+    adentro.current = (history.state as EnElHistorial | null)?.n ?? 0;
     poner({ paso: INICIO }, true);
     const alVolver = (e: PopStateEvent) => {
       const estado = e.state as EnElHistorial | null;
       // «Ir al contenido» también suma un paso al historial, sin nombre: se deshace, y se sigue donde estaba.
-      if (!estado?.id) return volver(1);
-      const { id, n, ...desvio } = estado;
-      const haciaAtras = n < adentro.current;
-      adentro.current = n;
+      if (typeof estado?.n !== "number") return volver(1);
+      const haciaAtras = estado.n < adentro.current;
+      adentro.current = estado.n;
+      const { id, ...desvio } = dados.current.get(estado.n) ?? { id: idDe(INICIO) };
       const escrito = ultimo.current;
       const sinNada = escrito.respuesta === null && id !== "antes";
       const paso = enLaPuerta.current || sinNada ? INICIO : pasoDe(id, escrito);

@@ -23,7 +23,7 @@ export const nombreDelArchivo = (nombre: string): string => {
 const LO_QUE_TARDA_EN_BAJAR = 60_000;
 
 /** Cuánto después de tocar «Bajar» se entiende que la página se fue por el PDF, y no porque la persona salió. */
-const LO_QUE_TARDA_EN_ABRIRSE = 5_000;
+const LO_QUE_TARDA_EN_ABRIRSE = 2_000;
 let bajadoEn = Number.NEGATIVE_INFINITY;
 /** Si se acaba de bajar el PDF. */
 export const recienBajado = () => performance.now() - bajadoEn < LO_QUE_TARDA_EN_ABRIRSE;

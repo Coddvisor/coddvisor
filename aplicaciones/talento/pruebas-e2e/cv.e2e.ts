@@ -221,6 +221,16 @@ test("RF-TAL-29: el navegador no recuerda lo que se escribe, para no ofrecérsel
   }
 });
 
+test("RF-TAL-29: el historial, que el navegador guarda en su disco, no dice qué respondió: solo qué tan adentro va", async ({
+  page,
+}) => {
+  await empezar(page);
+  await elegirYSeguir(page, texto("talento.cv.antes.todavia"));
+  await elegirYSeguir(page, texto("talento.cv.hecho.si"));
+  await enLaPregunta(page, "talento.cv.hecho.que_vender");
+  expect(await page.evaluate(() => history.state)).toEqual({ n: 3 });
+});
+
 test("RF-TAL-29: todo baja al entrar: después de la primera pregunta no se pide ni una letra", async ({
   page,
 }) => {

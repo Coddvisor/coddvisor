@@ -2,7 +2,12 @@
 // Al leerlo se rehace con las mismas funciones con que se escribe: un dato dañado, o uno que se pasa de un tope, no
 // entra; y una tarjeta que el país ya no tiene se deja fuera, para que no cuente sin que ella la vea.
 import { useEffect, useRef, useState } from "react";
-import { borrarElCvGuardado, CLAVE_DEL_CV, hayCvGuardado } from "../cv-guardado.ts";
+import {
+  AVISO_DE_OLVIDO,
+  borrarElCvGuardado,
+  CLAVE_DEL_CV,
+  hayCvGuardado,
+} from "../cv-guardado.ts";
 import { CODIGOS_DE_PRIMER_TRABAJO, type CvDePais, type Opcion } from "./datos.ts";
 import {
   agregarTrabajo,
@@ -171,6 +176,8 @@ export function useGuardado(datos: CvDePais): ElGuardado {
   const [estado, setEstado] = useState<EstadoDelGuardado>("no");
   // La copia que esta página guarda sola, o ninguna.
   const suya = useRef<string | null>(null);
+  // En otra pestaña olvidó su cuenta después de borrarlo aquí: ese ya no se devuelve.
+  const olvidado = useRef(false);
 
   const dejar = (como: "no" | "ya_no") => {
     suya.current = null;
@@ -180,7 +187,8 @@ export function useGuardado(datos: CvDePais): ElGuardado {
 
   // Se borró en otra pestaña, o ahí olvidó su cuenta: esta no lo vuelve a guardar.
   useEffect(() => {
-    const alCambiarOtra = () => {
+    const alCambiarOtra = (e: Event) => {
+      if (e instanceof StorageEvent && e.key === AVISO_DE_OLVIDO) olvidado.current = true;
       if (!hayCvGuardado()) setAlEntrar(null);
       if (suya.current === null || copiaGuardada() === suya.current) return;
       suya.current = null;
@@ -224,10 +232,11 @@ export function useGuardado(datos: CvDePais): ElGuardado {
     },
     borrar() {
       borrarElCvGuardado();
+      olvidado.current = false;
       dejar("no");
     },
     devolver(cv) {
-      if (!guardarElCv(cv, crypto.randomUUID())) return false;
+      if (olvidado.current || !guardarElCv(cv, crypto.randomUUID())) return false;
       setAlEntrar(cv);
       return true;
     },

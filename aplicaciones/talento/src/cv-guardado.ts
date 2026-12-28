@@ -23,11 +23,19 @@ export const useHayCvGuardado = (): boolean =>
     return () => window.removeEventListener("storage", avisar);
   }, hayCvGuardado);
 
-/** Lo borra y devuelve cómo ponerlo de nuevo, por si al final no había que borrarlo. */
+/** Con esta clave se avisa a las demás pestañas que la persona olvidó su cuenta aquí. Se pone y se quita: no queda. */
+export const AVISO_DE_OLVIDO = `${CLAVE_DEL_CV}.olvido`;
+
+/**
+ * Al olvidar la cuenta: lo borra y devuelve cómo ponerlo de nuevo, por si al final no había que borrarlo. Lo dice a las
+ * demás pestañas, para que un «Deshacer» que siga a la vista no lo traiga de vuelta.
+ */
 export function apartarElCvGuardado(): () => void {
   try {
     const suyo = localStorage.getItem(CLAVE_DEL_CV);
     localStorage.removeItem(CLAVE_DEL_CV);
+    localStorage.setItem(AVISO_DE_OLVIDO, "");
+    localStorage.removeItem(AVISO_DE_OLVIDO);
     return () => {
       try {
         if (suyo !== null && !hayCvGuardado()) localStorage.setItem(CLAVE_DEL_CV, suyo);
