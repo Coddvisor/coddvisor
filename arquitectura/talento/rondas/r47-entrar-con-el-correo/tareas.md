@@ -85,10 +85,10 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   RF-TAL-55, EX-04.
   Hecho cuando: pasan incompleto, tope con cuánto esperar, no salió, dos toques un correo,
   apagado, y «al volver dice el correo y la espera». (hecha por FA, 2026-12-28)
-- [ ] T19 `POST /api/auth/codigo/comprobar`. Necesita: T10, T18. Cumple: RF-TAL-55, RF-TAL-01.
+- [x] T19 `POST /api/auth/codigo/comprobar`. Necesita: T10, T18. Cumple: RF-TAL-55, RF-TAL-01.
   Hecho cuando: pasan «la cuenta de Google es la misma», los errores con cuántos quedan, el 403
   de quien no está invitado y el de la cuenta suspendida, cada uno con su texto, y «si
-  se corta al crear la sesión, el código sigue sirviendo».
+  se corta al crear la sesión, el código sigue sirviendo». (hecha por FA, 2026-12-28)
 - [ ] T20 `POST /api/auth/codigo/nombre`: nace la cuenta. Necesita: T19. Cumple: RF-TAL-55,
   RF-TAL-01.
   Hecho cuando: pasan «nace solo la cuenta, con ese nombre», «si la invitación venció mientras

@@ -1,6 +1,7 @@
+import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { texto } from "@coddvisor/textos";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Navegador, permitirAlta } from "./apoyo.ts";
+import { COOKIE, Navegador, perfil, permitirAlta } from "./apoyo.ts";
 import {
   COOKIE_DEL_CODIGO,
   type ConCorreo,
@@ -9,6 +10,7 @@ import {
   Persona,
   servidorConCorreo,
 } from "./entrar-con-codigo-apoyo.ts";
+import { anotarApp } from "./integrantes-apoyo.ts";
 
 let s: ConCorreo;
 beforeAll(async () => {
@@ -219,5 +221,225 @@ describe("RF-TAL-55: lo que la pantalla pregunta al abrirse", () => {
       body: JSON.stringify({ provider: "google", callbackURL: "/", disableRedirect: true }),
     });
     expect(google.status).toBe(200);
+  });
+});
+
+/** Pide un código, lo lee en su buzón y lo escribe. Devuelve la respuesta de comprobarlo. */
+async function pideYEscribe(n: Persona, correo: string): Promise<Response> {
+  expect((await n.pedirCodigo(correo)).status).toBe(202);
+  return n.comprobar(s.codigoDe(correo));
+}
+/** Entra por primera vez: acierta y dice su nombre. */
+async function nace(correo: string, nombre = "Rosa Quispe"): Promise<Persona> {
+  await invitar(correo);
+  const n = persona();
+  expect(await (await pideYEscribe(n, correo)).json()).toEqual({ falta: "nombre" });
+  expect((await n.decirNombre(nombre)).status).toBe(200);
+  return n;
+}
+const cuenta = async (n: Navegador) =>
+  (await (await n.pedir("/api/cuenta")).json()) as { id: string; nombre: string; correo: string };
+const sesiones = (correo: string) =>
+  cuantos(
+    "control.sesion s join control.cuenta c on c.id = s.cuenta_id",
+    "c.correo = $1 and s.estado = 'activo'",
+    [correo],
+  );
+
+describe("RF-TAL-55, RF-TAL-01: comprobar el código", () => {
+  let google: GoogleFalso;
+  beforeAll(async () => {
+    google = await iniciarGoogleFalso();
+    vi.stubGlobal("fetch", google.fetch);
+  });
+  afterAll(async () => {
+    vi.unstubAllGlobals();
+    await google.cerrar();
+  });
+
+  it("RF-TAL-55: la cuenta de Google es la misma, y no se le pregunta el nombre", async () => {
+    const p = perfil();
+    await invitar(p.email);
+    const conGoogle = new Navegador(s.app);
+    await conGoogle.entrar(google, p);
+    const rosa = persona();
+    const r = await pideYEscribe(rosa, p.email);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ falta: null });
+    const conCodigo = await cuenta(rosa);
+    expect(conCodigo).toMatchObject({ entroCon: "codigo" });
+    expect({ ...conCodigo, entroCon: "google" }).toEqual(await cuenta(conGoogle));
+    expect(rosa.cookies.has(COOKIE_DEL_CODIGO)).toBe(false);
+    const cookie = rosa.ultimasCookies.join("\n");
+    expect(cookie).not.toContain("Domain");
+    expect(await cuantos("control.cuenta", "correo = $1", [p.email])).toBe(1);
+  });
+
+  it("RF-TAL-55: la sesión queda con los mismos atributos que con Google y dice que nació con un código", async () => {
+    const rosa = await nace(correoNuevo());
+    const cookie = rosa.ultimasCookies.find((c) => c.startsWith(`${COOKIE}=`)) ?? "";
+    const { id } = await cuenta(rosa);
+    expect(
+      await s.una(
+        "select entro_con, sistema_codigo, direccion_ip, medio from control.sesion where cuenta_id = $1",
+        [id],
+      ),
+    ).toEqual({ entro_con: "codigo", sistema_codigo: "talento", direccion_ip: null, medio: "web" });
+    const atributos = cookie.split(";").map((a) => a.trim().toLowerCase());
+    expect(atributos).toEqual(
+      expect.arrayContaining(["httponly", "secure", "samesite=lax", "path=/"]),
+    );
+    // Guardada resumida: el valor de la cookie no está en la base.
+    const token = decodeURIComponent(rosa.cookies.get(COOKIE) ?? "").split(".")[0] as string;
+    expect(token.length).toBeGreaterThan(20);
+    expect(await cuantos("control.sesion", "token_resumido = $1", [token])).toBe(0);
+  });
+
+  it("RF-TAL-55, EX-04: el que no coincide dice cuántos quedan, y al quinto ni el correcto abre", async () => {
+    const correo = correoNuevo();
+    await invitar(correo);
+    const rosa = persona();
+    await rosa.pedirCodigo(correo);
+    const bueno = s.codigoDe(correo);
+    const malo = bueno === "111111" ? "222222" : "111111";
+    for (const quedan of ["4", "3", "2", "1"])
+      expect(await dice(await rosa.comprobar(malo))).toEqual({
+        estado: 400,
+        clave: `${E}.no_coincide`,
+        detalle: [quedan],
+      });
+    const agotado = { estado: 410, clave: `${E}.agotado`, detalle: ["5"] };
+    expect(await dice(await rosa.comprobar(malo))).toEqual(agotado);
+    expect(await dice(await rosa.comprobar(bueno))).toEqual(agotado);
+    expect(rosa.cookies.has(COOKIE)).toBe(false);
+  });
+
+  it("RF-TAL-55: vencido, usado y de otro navegador no abren, cada uno con su texto", async () => {
+    const correo = correoNuevo();
+    await invitar(correo);
+    const rosa = persona();
+    await rosa.pedirCodigo(correo);
+    const codigo = s.codigoDe(correo);
+    // Otro navegador, aunque sepa el código.
+    expect(await dice(await persona().comprobar(codigo))).toEqual({
+      estado: 410,
+      clave: `${E}.ya_no_sirve`,
+    });
+    await pasaron(correo, "10 minutes");
+    expect(await dice(await rosa.comprobar(codigo))).toEqual({
+      estado: 410,
+      clave: `${E}.vencido`,
+    });
+    // Usado: la misma cookie, copiada antes de entrar.
+    const otro = correoNuevo();
+    await nace(otro);
+    const ana = persona();
+    await ana.pedirCodigo(otro);
+    const copia = persona();
+    for (const [k, v] of ana.cookies) copia.cookies.set(k, v);
+    expect((await ana.comprobar(s.codigoDe(otro))).status).toBe(200);
+    expect(await dice(await copia.comprobar(s.codigoDe(otro)))).toEqual({
+      estado: 410,
+      clave: `${E}.ya_no_sirve`,
+    });
+  });
+
+  it("RF-TAL-55: quien no está invitado lo lee al acertar, antes del nombre, y no nace nada", async () => {
+    const correo = correoNuevo();
+    const antes = await cuantos("control.cuenta");
+    const rosa = persona();
+    expect(await dice(await pideYEscribe(rosa, correo))).toEqual({
+      estado: 403,
+      clave: `${E}.sin_invitacion`,
+    });
+    expect(texto(`${E}.sin_invitacion`)).toContain("invitación");
+    expect(rosa.cookies.has(COOKIE)).toBe(false);
+    expect(await cuantos("control.cuenta")).toBe(antes);
+  });
+
+  it("RF-TAL-55: con la cuenta suspendida no abre, y se lo dice", async () => {
+    const correo = correoNuevo();
+    await nace(correo);
+    await s.una(
+      "update control.sesion set estado = 'eliminado' where cuenta_id = (select id from control.cuenta where correo = $1)",
+      [correo],
+    );
+    await s.una("update control.cuenta set situacion = 'suspendida' where correo = $1", [correo]);
+    const rosa = persona();
+    expect(await dice(await pideYEscribe(rosa, correo))).toEqual({
+      estado: 403,
+      clave: `${E}.suspendida`,
+    });
+    expect(await sesiones(correo)).toBe(0);
+  });
+
+  it("RF-TAL-55: repetir la misma operación porque se perdió la respuesta deja una sola sesión", async () => {
+    const correo = correoNuevo();
+    await nace(correo);
+    const previas = await sesiones(correo);
+    const rosa = persona();
+    await rosa.pedirCodigo(correo);
+    const [codigo, op] = [s.codigoDe(correo), crypto.randomUUID()];
+    const sinRespuesta = persona();
+    for (const [k, v] of rosa.cookies) sinRespuesta.cookies.set(k, v);
+    expect((await sinRespuesta.comprobar(codigo, op)).status).toBe(200);
+    expect((await rosa.comprobar(codigo, op)).status).toBe(200);
+    expect((await rosa.pedir("/api/cuenta")).status).toBe(200);
+    expect(await sesiones(correo)).toBe(previas + 1);
+  });
+
+  it("RF-TAL-55: si se corta al crear la sesión, el código sigue sirviendo", async () => {
+    const correo = correoNuevo();
+    await nace(correo);
+    const rosa = persona();
+    await rosa.pedirCodigo(correo);
+    const codigo = s.codigoDe(correo);
+    await s.una(
+      "alter function identidad.anotar_sesion_del_codigo(uuid, uuid, uuid) rename to se_corto",
+    );
+    const calla = vi.spyOn(console, "error").mockImplementation(() => {});
+    const previas = await sesiones(correo);
+    try {
+      expect((await rosa.comprobar(codigo)).status).toBe(500);
+      expect(rosa.cookies.has(COOKIE)).toBe(false);
+      expect(await sesiones(correo)).toBe(previas);
+      expect(calla.mock.calls.flat().join("\n")).not.toContain(correo);
+    } finally {
+      calla.mockRestore();
+      await s.una(
+        "alter function identidad.se_corto(uuid, uuid, uuid) rename to anotar_sesion_del_codigo",
+      );
+    }
+    expect((await rosa.comprobar(codigo)).status).toBe(200);
+  });
+
+  it("RF-TAL-55, RF-TAL-06: alguien del equipo que entra con un código no ve el panel; con Google, sí", async () => {
+    const p = perfil();
+    await invitar(p.email);
+    const conGoogle = new Navegador(s.app);
+    await conGoogle.entrar(google, p);
+    await s.una(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'administrador', now() - interval '1 minute', 'talento', 'piso')",
+      [(await cuenta(conGoogle)).id],
+    );
+    const conCodigo = persona();
+    expect((await pideYEscribe(conCodigo, p.email)).status).toBe(200);
+    const cola = async (n: Navegador) => (await n.pedir("/api/equipo/talento/revisiones")).status;
+    expect(await cola(conGoogle)).toBe(200);
+    expect(await cola(conCodigo)).toBe(404);
+    // Ni dando el código de su app.
+    await anotarApp(conCodigo);
+    expect(await cola(conCodigo)).toBe(404);
+  });
+
+  it("RF-TAL-01: un cambio que llega de otro sitio se rechaza también aquí", async () => {
+    for (const ruta of ["pedir", "comprobar", "nombre"]) {
+      const r = await persona().pedir(`/api/auth/codigo/${ruta}`, {
+        method: "POST",
+        body: "{}",
+        headers: { origin: "https://otro.example" },
+      });
+      expect(r.status, ruta).toBe(403);
+    }
   });
 });
