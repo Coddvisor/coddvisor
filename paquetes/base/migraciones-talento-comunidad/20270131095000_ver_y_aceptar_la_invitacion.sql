@@ -14,8 +14,9 @@
 --     la mandó por última vez y no a quien la creó: enviarla otra vez es darla otra vez,
 --     con su propio código.
 --
--- Que su app no «valga» todavía no impide aceptar: entrar pide que otra persona que
--- administra la confirme, y eso lo hace «Estrenar el segundo paso».
+-- Que su app no «valga» todavía no impide aceptar. Que otra persona la confirme antes de
+-- entrar todavía no lo pide nadie: llega con «Estrenar el segundo paso» (su T47), y sumar
+-- gente no se enciende antes.
 --
 -- El orden de los candados: la persona, su lugar en el equipo, las invitaciones a su
 -- correo, la fila de la invitación, el rol, la app de quien la mandó y la propia.
@@ -34,10 +35,14 @@ create function identidad.nombre_que_se_muestra(p_cuenta uuid) returns text
   language sql stable
   set search_path = pg_catalog, pg_temp
 as $$
-  select coalesce((select n.nombre from control.nombre_del_equipo n where n.cuenta_id = c.id and n.vigente_hasta is null), c.nombre)
+  -- A quien se olvidó, que puede conservar su cuenta por un negocio, sus lugares le quedaron eliminados.
+  select case when exists (select 1 from control.equipo_coddvisor e where e.cuenta_id = c.id and e.estado = 'eliminado')
+                   and not exists (select 1 from control.equipo_coddvisor e where e.cuenta_id = c.id and e.estado = 'activo')
+              then ''
+              else coalesce((select n.nombre from control.nombre_del_equipo n where n.cuenta_id = c.id and n.vigente_hasta is null), c.nombre) end
     from control.cuenta c where c.id = p_cuenta
 $$;
-comment on function identidad.nombre_que_se_muestra(uuid) is 'El nombre con que el panel muestra a esa persona: el que le puso quien la invitó o el último que se corrigió; si no tiene, el de su cuenta (RF-TAL-52).';
+comment on function identidad.nombre_que_se_muestra(uuid) is 'El nombre con que el panel muestra a esa persona: el que le puso quien la invitó o el último que se corrigió; si no tiene, el de su cuenta. Vacío si se olvidó (RF-TAL-52, RF-TAL-16).';
 revoke execute on function identidad.nombre_que_se_muestra(uuid) from public;
 grant execute on function identidad.nombre_que_se_muestra(uuid) to coddvisor_puertas_identidad;
 
@@ -163,7 +168,7 @@ declare
   v_invitacion control.invitacion_al_equipo;
   v_app record;
   v_lugar uuid;
-  v_nombre uuid;
+  v_nombre record;
   v_ahora timestamptz;
 begin
   if v_cuenta is null or nucleo.tenant_actual() is not null then
@@ -228,7 +233,7 @@ begin
   v_ahora := pg_catalog.clock_timestamp();
   v_lugar := nucleo.uuid_nuevo();
   -- Recibir el lugar deja la invitación aceptada y sin el correo ni el nombre: el nombre pasa a mostrarse.
-  v_nombre := (identidad.poner_nombre_del_equipo(v_cuenta, v_invitacion.nombre, v_ahora)).despues;
+  v_nombre := identidad.poner_nombre_del_equipo(v_cuenta, v_invitacion.nombre, v_ahora);
   begin
     insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, invitacion_id)
       values (v_lugar, v_cuenta, v_invitacion.rol_del_equipo, v_ahora, v_sistema, 'panel', p_invitacion);
@@ -239,9 +244,9 @@ begin
     end if;
     raise;
   end;
-  insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, cuenta_id, invitacion_id, rol_despues, nombre_despues_id)
+  insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, cuenta_id, invitacion_id, rol_despues, nombre_antes_id, nombre_despues_id)
     values (nucleo.uuid_nuevo(), v_sistema, 'panel', 'invitacion_aceptada', v_cuenta, v_cuenta, p_invitacion,
-            v_invitacion.rol_del_equipo, v_nombre);
+            v_invitacion.rol_del_equipo, v_nombre.antes, v_nombre.despues);
   return v_lugar;
 end
 $$;

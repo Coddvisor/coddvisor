@@ -5,6 +5,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, cuentaDePrueba } from "./apoyo.ts";
 import {
+  aceptar,
   administra,
   altaDe,
   anotados,
@@ -167,12 +168,25 @@ describe("R44: invitar al equipo", () => {
       codigo: "CV461",
       detalle: ana.id,
     });
-    await db.query("update control.equipo_coddvisor set vigente_hasta = now() where id = $1", [
-      ana.id,
-    ]);
-    assert.deepStrictEqual(await falla(invitar(db, marta, { correo: ana.correo })), {
+    const salir = (id: string) =>
+      db.query(
+        "update control.equipo_coddvisor set vigente_hasta = clock_timestamp() where id = $1",
+        [id],
+      );
+    await salir(ana.id);
+    assert.deepStrictEqual(
+      await falla(invitar(db, marta, { correo: ana.correo })),
+      { codigo: "CV472", detalle: ana.id },
+      "si era del piso, vuelve por el flujo",
+    );
+    const correo = correoNuevo();
+    const i = await invitar(db, marta, { correo });
+    const donde = await aceptar(db, await personaCon(db, correo), i);
+    await new Promise((r) => setTimeout(r, 5));
+    await salir(donde);
+    assert.deepStrictEqual(await falla(invitar(db, marta, { correo })), {
       codigo: "CV463",
-      detalle: ana.id,
+      detalle: donde,
     });
   });
 

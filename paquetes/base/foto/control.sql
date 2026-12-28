@@ -110,15 +110,15 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.aviso_publicado_de FOR EACH
 create table control.cambio_del_equipo (
   id uuid not null,  -- UUIDv7.
   sistema text not null,  -- En qué sistema.
-  origen text not null,  -- Por dónde se hizo: panel (una persona que administra, o quien aceptó su invitación) o flujo (el flujo revisado de un administrador del repositorio, que corre sin una cuenta).
+  origen text not null,  -- Por dónde se hizo: panel (una persona que administra, o quien aceptó su invitación), flujo (el flujo revisado de un administrador del repositorio) o base (lo que la base hace sola, como dejar sin efecto la invitación de quien entró por otro camino). Los dos últimos no dicen una cuenta.
   tipo text not null,  -- Qué pasó, como rol_cambiado. No es una lista cerrada: cada puerta que anota trae los suyos.
   actor_id uuid,  -- Quién lo hizo. Vacío en lo del flujo revisado y pasados los años de identidad.anos_de_retencion_del_equipo.
   cuenta_id uuid,  -- A quién se refiere. Vacío si el cambio no es de una persona, si todavía no tiene cuenta o pasados los años de identidad.anos_de_retencion_del_equipo.
   invitacion_id uuid,  -- La invitación, cuando el cambio es de una.
   rol_antes text,  -- El rol que tenía. Vacío si no tenía o si el cambio no es de rol.
   rol_despues text,  -- El rol con que quedó. Vacío si se quedó sin ninguno o si el cambio no es de rol.
-  nombre_antes_id uuid,  -- El nombre anterior, por su id: el nombre no se escribe aquí.
-  nombre_despues_id uuid,  -- El nombre nuevo, por su id.
+  nombre_antes_id uuid,  -- El nombre anterior, por su id: el nombre no se escribe aquí. Se vacía con las personas: el id lleva a la cuenta.
+  nombre_despues_id uuid,  -- El nombre nuevo, por su id. Se vacía con las personas.
   creado_en timestamp with time zone not null default now(),  -- Cuándo pasó. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: quién está en actor_id. Lo pone la base.
   actualizado_en timestamp with time zone not null default now(),  -- Cuándo se vaciaron las personas, o cuándo pasó. Lo pone la base.
@@ -132,7 +132,7 @@ create table control.cambio_del_equipo (
 -- regla cambio_del_equipo_invitacion_fkey: FOREIGN KEY (invitacion_id) REFERENCES control.invitacion_al_equipo(id) ON DELETE RESTRICT
 -- regla cambio_del_equipo_nombre_antes_fkey: FOREIGN KEY (nombre_antes_id) REFERENCES control.nombre_del_equipo(id) ON DELETE RESTRICT
 -- regla cambio_del_equipo_nombre_despues_fkey: FOREIGN KEY (nombre_despues_id) REFERENCES control.nombre_del_equipo(id) ON DELETE RESTRICT
--- regla cambio_del_equipo_origen_valido: CHECK ((origen = ANY (ARRAY['panel'::text, 'flujo'::text])))
+-- regla cambio_del_equipo_origen_valido: CHECK ((origen = ANY (ARRAY['panel'::text, 'flujo'::text, 'base'::text])))
 -- regla cambio_del_equipo_pkey: PRIMARY KEY (id)
 -- regla cambio_del_equipo_rol_antes_fkey: FOREIGN KEY (rol_antes) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
 -- regla cambio_del_equipo_rol_despues_fkey: FOREIGN KEY (rol_despues) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
@@ -157,6 +157,8 @@ CREATE TRIGGER solo_vacia_la_persona BEFORE INSERT OR UPDATE ON control.cambio_d
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre actor_id: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre nombre_antes_id: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre nombre_despues_id: UPDATE
 
 -- tabla control.cancelacion_del_negocio (clase control; seguridad por fila: no): Cada entrevista ya aceptada que un negocio canceló (RF-TAL-14, decisión 2 del 7-dic-2026): de aquí sale la cuenta que lleva al negocio a la cola del equipo. Solo se anexa. Sin datos de la persona.
 create table control.cancelacion_del_negocio (
@@ -514,7 +516,7 @@ CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, s
 -- permisos de coddvisor_puertas_empleo sobre vigente_hasta: SELECT
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre estado: SELECT
+-- permisos de coddvisor_puertas_identidad sobre estado: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre horas_del_segundo_paso: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre intentos_del_segundo_paso: INSERT, SELECT
@@ -603,7 +605,15 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.invitacion_al_equipo FOR
 CREATE TRIGGER sigue_su_ciclo BEFORE INSERT OR UPDATE ON control.invitacion_al_equipo FOR EACH ROW EXECUTE FUNCTION control.invitacion_al_equipo_sigue_su_ciclo();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.invitacion_al_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.invitacion_al_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre aceptada_por: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre correo: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre huella_del_enlace: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre invitada_por: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre nombre: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre numero_de_envio: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre situacion: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre vence_en: UPDATE
 
 -- tabla control.lectura_del_equipo (clase control; seguridad por fila: no): Cada lectura y cada decisión del equipo de Coddvisor: quién, cuándo y por qué puerta (RF-TAL-06, RF-TAL-25). Solo se anexa; la escribe la misma puerta que entrega, antes de entregar, o que decide. Lo único que cambia es su cuenta, que se vacía pasados los años de talento.anios_con_nombre_en_lo_anotado.
 create table control.lectura_del_equipo (
@@ -785,7 +795,9 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.nombre_del_equipo FOR EA
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.nombre_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.nombre_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER solo_se_cierra BEFORE UPDATE ON control.nombre_del_equipo FOR EACH ROW EXECUTE FUNCTION control.nombre_del_equipo_solo_se_cierra();
--- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre nombre: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre vigente_hasta: UPDATE
 
 -- tabla control.olvido (clase control; seguridad por fila: no): Cada cuenta o local olvidado, solo por el resumen (SHA-256) de su id, para volver a olvidarlo después de restaurar una copia (RF-TAL-16). Solo se anexa.
 create table control.olvido (
@@ -1573,7 +1585,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.visita_por_hora FOR EACH ST
 -- permisos de coddvisor_puertas_empleo sobre pais_codigo: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre tipo_de_pagina_codigo: INSERT, SELECT
 
--- Lo anotado en el historial del equipo dice quién lo hizo si fue en el panel, y frena todo cambio que no sea vaciar a las personas pasados los años de retención (CV002; RF-TAL-52).
+-- Lo anotado en el historial del equipo dice quién lo hizo si fue en el panel, y solo entonces, y frena todo cambio que no sea vaciar a las personas y sus nombres pasados los años de retención (CV002; RF-TAL-52).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.cambio_solo_vacia_la_persona()
  RETURNS trigger
@@ -1585,20 +1597,23 @@ begin
     if new.origen = 'panel' and new.actor_id is null then
       raise exception 'Lo que se hace en el panel dice quién lo hizo' using errcode = '23502';
     end if;
-    if new.origen = 'flujo' and new.actor_id is not null then
-      raise exception 'El flujo revisado corre sin una cuenta: no dice que lo hizo una' using errcode = '23514';
+    if new.origen <> 'panel' and new.actor_id is not null then
+      raise exception 'El flujo revisado y la base corren sin una cuenta: no dicen que lo hizo una' using errcode = '23514';
     end if;
     return new;
   end if;
-  if (pg_catalog.to_jsonb(new) - array['actor_id', 'cuenta_id', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'])
-       = (pg_catalog.to_jsonb(old) - array['actor_id', 'cuenta_id', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'])
+  if (pg_catalog.to_jsonb(new) - array['actor_id', 'cuenta_id', 'nombre_antes_id', 'nombre_despues_id', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'])
+       = (pg_catalog.to_jsonb(old) - array['actor_id', 'cuenta_id', 'nombre_antes_id', 'nombre_despues_id', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'])
      and (new.actor_id is null or new.actor_id = old.actor_id)
      and (new.cuenta_id is null or new.cuenta_id = old.cuenta_id)
-     and (new.actor_id, new.cuenta_id) is distinct from (old.actor_id, old.cuenta_id)
+     and (new.nombre_antes_id is null or new.nombre_antes_id = old.nombre_antes_id)
+     and (new.nombre_despues_id is null or new.nombre_despues_id = old.nombre_despues_id)
+     and (new.actor_id, new.cuenta_id, new.nombre_antes_id, new.nombre_despues_id)
+       is distinct from (old.actor_id, old.cuenta_id, old.nombre_antes_id, old.nombre_despues_id)
      and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo')) then
     return new;
   end if;
-  raise exception 'El historial del equipo solo se anexa: lo único que cambia son las personas, que se vacían pasados los años de retención' using errcode = 'CV002';
+  raise exception 'El historial del equipo solo se anexa: lo único que cambia son las personas y sus nombres, que se vacían pasados los años de retención' using errcode = 'CV002';
 end
 $function$
 ;

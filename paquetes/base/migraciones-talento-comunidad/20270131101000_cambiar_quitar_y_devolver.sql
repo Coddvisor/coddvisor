@@ -163,6 +163,10 @@ begin
   end if;
   v_lugar := identidad.lugar_que_se_mueve(v_actor, v_sistema, p_lugar);
   perform identidad.revisar_quien_suma();
+  -- A quien se sacó del piso lo devuelve el mismo flujo que lo sacó.
+  if v_lugar.origen = 'piso' then
+    raise exception 'El piso del equipo solo cambia por el flujo revisado' using errcode = 'CV472';
+  end if;
   -- Tiene que ser su último lugar, y estar cerrado.
   if v_lugar.vigente_hasta is null or v_lugar.vigente_hasta > pg_catalog.clock_timestamp()
      or exists (select 1 from control.equipo_coddvisor e
@@ -191,6 +195,6 @@ begin
   return v_nuevo;
 end
 $$;
-comment on function identidad.devolver_al_equipo(uuid, bigint, uuid) is 'Le devuelve a una persona su acceso al equipo en el sistema abierto, con el rol que tenía y sin otra invitación, sobre su último lugar (RF-TAL-52). Pide lo mismo que cambiar un rol. Si no está, CV470; si ya cambió o no es el último, CV466; si su cuenta ya no está activa, CV100; si el rol ya no rige, CV465. Repetir con el mismo op_id da lo mismo. Devuelve su lugar nuevo.';
+comment on function identidad.devolver_al_equipo(uuid, bigint, uuid) is 'Le devuelve a una persona su acceso al equipo en el sistema abierto, con el rol que tenía y sin otra invitación, sobre su último lugar (RF-TAL-52). Pide lo mismo que cambiar un rol. Si no está, CV470; si era del piso, CV472; si ya cambió o no es el último, CV466; si su cuenta ya no está activa, CV100; si el rol ya no rige, CV465. Repetir con el mismo op_id da lo mismo. Devuelve su lugar nuevo.';
 select nucleo.preparar_puerta('identidad.devolver_al_equipo(uuid, bigint, uuid)');
 grant execute on function identidad.devolver_al_equipo(uuid, bigint, uuid) to coddvisor_app;

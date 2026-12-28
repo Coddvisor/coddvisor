@@ -110,15 +110,20 @@ create function identidad.ultima_vez_en_el_equipo(p_cuenta uuid, p_sistema text)
   language sql stable
   set search_path = pg_catalog, pg_temp
 as $$
-  select greatest((select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = p_cuenta),
-                  (select max(s.creado_en) from control.sesion s
-                    where s.cuenta_id = p_cuenta and s.sistema_codigo = p_sistema
-                      and exists (select 1 from control.equipo_coddvisor e
-                                   where e.cuenta_id = s.cuenta_id and e.sistema = p_sistema and e.estado = 'activo'
-                                     and s.creado_en >= e.vigente_desde
-                                     and (e.vigente_hasta is null or s.creado_en < e.vigente_hasta))))
+  -- Una entrada, un código y aceptar su invitación valen igual: en ese sistema, y mientras tenía un lugar en su equipo.
+  select max(x.cuando) from (
+      select s.creado_en as cuando from control.sesion s where s.cuenta_id = p_cuenta and s.sistema_codigo = p_sistema
+      union all
+      select d.creado_en from control.segundo_paso_dado d
+        join control.sesion s on s.id = d.sesion_id and s.sistema_codigo = p_sistema where d.cuenta_id = p_cuenta
+      union all
+      select a.vigente_desde from control.equipo_coddvisor a
+        where a.cuenta_id = p_cuenta and a.sistema = p_sistema and a.invitacion_id is not null) x
+    where exists (select 1 from control.equipo_coddvisor e
+                   where e.cuenta_id = p_cuenta and e.sistema = p_sistema and e.estado = 'activo'
+                     and x.cuando >= e.vigente_desde and (e.vigente_hasta is null or x.cuando < e.vigente_hasta))
 $$;
-comment on function identidad.ultima_vez_en_el_equipo(uuid, text) is 'La última vez de una persona del equipo: lo más reciente entre su último código y su última entrada a ese sistema mientras era del equipo, en cualquiera de sus lugares. Vacía si todavía no entró. No dice cuándo lo usó sin ser del equipo (RF-TAL-25).';
+comment on function identidad.ultima_vez_en_el_equipo(uuid, text) is 'La última vez de una persona del equipo: lo más reciente entre su último código, su última entrada y cuando aceptó su invitación, en ese sistema y mientras era del equipo, en cualquiera de sus lugares. Vacía si todavía no entró. No dice cuándo lo usó sin ser del equipo (RF-TAL-25).';
 revoke execute on function identidad.ultima_vez_en_el_equipo(uuid, text) from public;
 grant execute on function identidad.ultima_vez_en_el_equipo(uuid, text) to coddvisor_puertas_identidad;
 

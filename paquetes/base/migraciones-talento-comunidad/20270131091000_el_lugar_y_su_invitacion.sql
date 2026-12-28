@@ -27,16 +27,58 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
--- Traba al empezar lo que va a cambiar: o consigue las dos, o se deshace.
-lock table control.equipo_coddvisor, control.invitacion_al_equipo in access exclusive mode;
+-- Traba al empezar lo que va a cambiar: o consigue las tres, o se deshace.
+lock table control.equipo_coddvisor, control.invitacion_al_equipo, control.cambio_del_equipo in access exclusive mode;
 
 -- ---------------------------------------------------------------------------
 -- Lo que las puertas podrán hacer con las cuatro tablas. BD-14: solo lo que usan.
 -- ---------------------------------------------------------------------------
-grant select, insert, update on control.invitacion_al_equipo to coddvisor_puertas_identidad;
-grant select, insert, update on control.nombre_del_equipo to coddvisor_puertas_identidad;
-grant select, insert, update (actor_id, cuenta_id) on control.cambio_del_equipo to coddvisor_puertas_identidad;
+grant select, insert,
+  update (correo, nombre, huella_del_enlace, numero_de_envio, vence_en, situacion, invitada_por, aceptada_por)
+  on control.invitacion_al_equipo to coddvisor_puertas_identidad;
+grant select, insert, update (nombre, vigente_hasta) on control.nombre_del_equipo to coddvisor_puertas_identidad;
+grant select, insert, update (actor_id, cuenta_id, nombre_antes_id, nombre_despues_id) on control.cambio_del_equipo to coddvisor_puertas_identidad;
 grant select, insert, update (situacion) on control.envio_de_correo to coddvisor_puertas_identidad;
+
+-- ---------------------------------------------------------------------------
+-- El historial: un origen más, y los nombres también se vacían.
+-- ---------------------------------------------------------------------------
+-- contraer: la lista de orígenes suma «base»: lo que la base hace sola, sin que nadie lo pida. La tabla está vacía o cumple la nueva.
+alter table control.cambio_del_equipo drop constraint cambio_del_equipo_origen_valido;
+alter table control.cambio_del_equipo add constraint cambio_del_equipo_origen_valido check (origen in ('panel', 'flujo', 'base'));
+comment on column control.cambio_del_equipo.origen is 'Por dónde se hizo: panel (una persona que administra, o quien aceptó su invitación), flujo (el flujo revisado de un administrador del repositorio) o base (lo que la base hace sola, como dejar sin efecto la invitación de quien entró por otro camino). Los dos últimos no dicen una cuenta.';
+comment on column control.cambio_del_equipo.nombre_antes_id is 'El nombre anterior, por su id: el nombre no se escribe aquí. Se vacía con las personas: el id lleva a la cuenta.';
+comment on column control.cambio_del_equipo.nombre_despues_id is 'El nombre nuevo, por su id. Se vacía con las personas.';
+-- reemplaza: control.cambio_solo_vacia_la_persona() (20270122100000_las_tablas_del_equipo.sql). Misma firma; admite el origen base, sin una cuenta, y deja vaciar también los dos nombres con las personas.
+create or replace function control.cambio_solo_vacia_la_persona() returns trigger
+  language plpgsql
+  set search_path = pg_catalog, pg_temp
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.origen = 'panel' and new.actor_id is null then
+      raise exception 'Lo que se hace en el panel dice quién lo hizo' using errcode = '23502';
+    end if;
+    if new.origen <> 'panel' and new.actor_id is not null then
+      raise exception 'El flujo revisado y la base corren sin una cuenta: no dicen que lo hizo una' using errcode = '23514';
+    end if;
+    return new;
+  end if;
+  if (pg_catalog.to_jsonb(new) - array['actor_id', 'cuenta_id', 'nombre_antes_id', 'nombre_despues_id', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'])
+       = (pg_catalog.to_jsonb(old) - array['actor_id', 'cuenta_id', 'nombre_antes_id', 'nombre_despues_id', 'creado_por', 'actualizado_en', 'actualizado_por', 'version'])
+     and (new.actor_id is null or new.actor_id = old.actor_id)
+     and (new.cuenta_id is null or new.cuenta_id = old.cuenta_id)
+     and (new.nombre_antes_id is null or new.nombre_antes_id = old.nombre_antes_id)
+     and (new.nombre_despues_id is null or new.nombre_despues_id = old.nombre_despues_id)
+     and (new.actor_id, new.cuenta_id, new.nombre_antes_id, new.nombre_despues_id)
+       is distinct from (old.actor_id, old.cuenta_id, old.nombre_antes_id, old.nombre_despues_id)
+     and old.creado_en < pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo')) then
+    return new;
+  end if;
+  raise exception 'El historial del equipo solo se anexa: lo único que cambia son las personas y sus nombres, que se vacían pasados los años de retención' using errcode = 'CV002';
+end
+$$;
+comment on function control.cambio_solo_vacia_la_persona() is 'Lo anotado en el historial del equipo dice quién lo hizo si fue en el panel, y solo entonces, y frena todo cambio que no sea vaciar a las personas y sus nombres pasados los años de retención (CV002; RF-TAL-52).';
 
 -- ---------------------------------------------------------------------------
 -- El candado de las invitaciones a un correo.
@@ -168,7 +210,6 @@ create function identidad.recibir_un_lugar_cierra_la_invitacion() returns trigge
 as $$
 declare
   v_correo text;
-  v_actor uuid := nucleo.cuenta_actual();
   v_invitacion uuid;
 begin
   select c.correo into v_correo from control.cuenta c where c.id = new.cuenta_id;
@@ -186,9 +227,9 @@ begin
     where i.sistema = new.sistema and i.correo = v_correo and i.situacion = 'pendiente'
     returning i.id into v_invitacion;
   if found then
-    insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, invitacion_id)
-      values (nucleo.uuid_nuevo(), new.sistema, case when v_actor is null then 'flujo' else 'panel' end,
-              'invitacion_cancelada', v_actor, v_invitacion);
+    -- Nadie la canceló: ni quien la mandó ni la persona, que es quien está abierta al aceptar un pedido.
+    insert into control.cambio_del_equipo (id, sistema, origen, tipo, invitacion_id)
+      values (nucleo.uuid_nuevo(), new.sistema, 'base', 'invitacion_sin_efecto', v_invitacion);
   end if;
   return null;
 end

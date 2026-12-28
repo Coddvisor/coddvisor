@@ -465,10 +465,13 @@ el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
   que se dio al entrar. El verificador falla si una puerta que da un acceso no lo llama.
 - **Quien la mandó por última vez tiene que poder sumar todavía,** con la misma app con que la
   mandó. Si no, al verla y al aceptarla se lee que quedó sin efecto.
-- **Sumar a alguien por otro camino** (el flujo revisado o un pedido) cancela la invitación
-  pendiente a su correo, y lo anota.
+- **Sumar a alguien por otro camino** (el flujo revisado o un pedido) deja sin efecto la
+  invitación pendiente a su correo. El historial lo anota como hecho por la base, sin decir quién.
+- **Quien era del piso no vuelve desde el panel** (CV472): lo devuelve el flujo que lo sacó.
 - **Olvidar a una persona** vacía los nombres con que se la mostró y la invitación que
-  esperaba. Mientras es del equipo no se la olvida (CV072).
+  esperaba, y deja eliminados sus lugares: el panel no la muestra ni la nombra más, tampoco si
+  conserva su cuenta por un negocio. Mientras es del equipo no se la olvida (CV072).
+- **Pasados los 2 años,** la lista no muestra a quien salió, y el historial no nombra a nadie.
 - **Al restaurar una copia,** `cancelar_invitaciones_al_equipo()` cancela las que esperaban.
   La ejecuta solo el rol que migra. El flujo de R21 todavía no la llama.
 - **El orden de los candados.** La operación, la persona (`empleo.persona|cuenta`), su lugar en

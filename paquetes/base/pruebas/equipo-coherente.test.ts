@@ -262,8 +262,8 @@ describe("R44: sumar a alguien por otro camino deja sin efecto su invitación", 
       assert.equal((await altaDe(db, lucia.invitacion))?.correo, `cancelada:${lucia.invitacion}`);
       assert.deepStrictEqual(await anotados(db, "invitacion_id", lucia.invitacion), [
         {
-          tipo: "invitacion_cancelada",
-          origen: "flujo",
+          tipo: "invitacion_sin_efecto",
+          origen: "base",
           actor_id: null,
           cuenta_id: null,
           rol_antes: null,

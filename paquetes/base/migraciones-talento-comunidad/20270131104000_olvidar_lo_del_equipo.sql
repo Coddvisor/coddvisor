@@ -5,6 +5,7 @@
 --   * identidad.olvidar_cuenta vence y vacía la invitación al equipo que esperaba a su
 --     correo, y vacía cada nombre con que se la mostró. Lo hace también con quien es
 --     integrante de un negocio y conserva su cuenta: eso es del negocio, y esto no.
+--     Sus lugares ya cerrados quedan eliminados: el panel no la muestra ni la nombra más.
 --     Mientras es del equipo no se la olvida (CV072): primero se le quita el acceso.
 --   * identidad.cancelar_invitaciones_al_equipo cancela todas las que esperan, en todos
 --     los sistemas. Es para el flujo «Restaurar la base de Talento» (R21), después de
@@ -12,8 +13,8 @@
 --     y recorrer los negocios no la ve. No es una puerta: la ejecuta solo su dueño, el
 --     rol que migra. Hasta que R21 la llame, nadie la llama.
 --
--- El orden de los candados es el de siempre: la persona, sus sesiones, las invitaciones
--- a su correo y la fila.
+-- El orden de los candados es el de siempre: la persona, sus sesiones, su lugar en el
+-- equipo (lo toma el disparador), las invitaciones a su correo y la fila.
 -- Errores propios: ninguno.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
@@ -47,6 +48,9 @@ begin
    where cuenta_id = p_cuenta
      and (agente is not null or (medio = 'app' and estado <> 'eliminado'));
   select c.correo into v_correo from control.cuenta c where c.id = p_cuenta and c.estado <> 'eliminado';
+  -- Sus lugares en el equipo de Coddvisor, ya cerrados, no se muestran más (R44). Van antes que las
+  -- invitaciones a su correo: es el orden en que los traba quien recibe un lugar.
+  update control.equipo_coddvisor set estado = 'eliminado' where cuenta_id = p_cuenta and estado <> 'eliminado';
   -- Sus invitaciones pendientes no la nombran en ningún libro: se vencen y se
   -- vacían, en cada negocio (abierto solo para eso, sin cuenta). Se encuentran
   -- por sus altas, que son del plano de control. Con el candado de la persona
@@ -97,7 +101,7 @@ begin
   return true;
 end
 $$;
-comment on function identidad.olvidar_cuenta(uuid) is 'Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y la que esperaba para sumarla al equipo de Coddvisor, vacía los nombres con que se la mostró en ese equipo y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen abiertas. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.';
+comment on function identidad.olvidar_cuenta(uuid) is 'Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y la que esperaba para sumarla al equipo de Coddvisor, vacía los nombres con que se la mostró en ese equipo, deja eliminados sus lugares y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen abiertas. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.';
 
 create function identidad.cancelar_invitaciones_al_equipo() returns integer
   language plpgsql

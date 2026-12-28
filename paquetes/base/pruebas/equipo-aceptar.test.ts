@@ -192,7 +192,10 @@ describe("R44: aceptar", () => {
         rol_antes: null,
         rol_despues: "revisor",
       });
-      assert.isTrue(await abreElPanel(quien), "R50: revisar se abre");
+      assert.isTrue(
+        await abreElPanel(quien),
+        "con el código de esta sesión; que otra persona confirme su app llega con RF-NEG-15",
+      );
     },
   );
 

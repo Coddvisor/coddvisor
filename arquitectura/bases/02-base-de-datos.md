@@ -1658,14 +1658,15 @@ trabajos sobre el esquema `identidad`, van en una común aunque la base del ERP 
 tenga quién los use: las dos fotos dicen lo mismo de lo que comparten. Y lleva lo de
 la invitación al equipo (R44 de Talento): `control.invitacion_al_equipo`,
 `control.nombre_del_equipo`, `control.cambio_del_equipo` y `control.envio_de_correo`,
-con las funciones de sus disparadores. Una tabla nueva de las cuentas nace
+con las funciones de sus disparadores, y las puertas y ayudas de `identidad` que las leen o
+las escriben (invitar, aceptar, cambiar un rol, las listas y las demás). Una tabla nueva de las cuentas nace
 en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
 el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
 (Cambio del 20-dic-2026, D7. Cambio del 21-dic-2026: el catálogo de distritos
 y la regla del disparador, al traer a `main` la migración de distritos. Cambio
 del 22-dic-2026: lo de R29. Cambio del 23-dic-2026: lo de R16. Cambio del
 24-dic-2026: lo de R50, que estaba en la lista y aquí no se nombraba. Cambio del
-25-dic-2026: lo de R44.)
+25-dic-2026: lo de R44. Cambio del 28-dic-2026: las puertas de R44.)
 
 Una migración nueva va después de todas las que `main` ya tiene selladas en
 cada base que la recibe: la fecha y hora de su nombre es posterior a la de la
@@ -1868,8 +1869,9 @@ con qué rol; el correo y el nombre viven solo mientras espera),
 `control.cambio_del_equipo` (el historial, un libro que solo lleva
 identificadores) y `control.envio_de_correo` (la bandeja de los correos por
 mandar, sin el correo ni el enlace). Son del plano de control porque no son de
-ningún negocio. La aplicación no lee nada de ellas: solo las puertas, que llegan
-con las tareas que siguen. Excepción a BD-09: sus sellos, y los que suma
+ningún negocio. La aplicación no lee nada de ellas: solo las puertas de
+`identidad` (28-dic-2026; `../modulos/identidad.md`, «El equipo de Coddvisor se invita
+desde el panel»). Excepción a BD-09: sus sellos, y los que suma
 `control.equipo_coddvisor`, no dicen quién. El quién vive solo en el historial,
 donde se vacía pasados los años de `identidad.anos_de_retencion_del_equipo`; en
 los sellos quedaría para siempre. Los pone `control.sellar_sin_quien`. Su porqué

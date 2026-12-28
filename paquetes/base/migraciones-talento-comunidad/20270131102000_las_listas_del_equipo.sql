@@ -7,11 +7,13 @@
 --     anotado. Mirarlas no se anota: son del mismo equipo, y no nombran a un negocio ni
 --     a quien busca trabajo.
 --   * Las personas: cada una una vez, con su último lugar en el sistema. Primero quienes
---     tienen acceso. Quien se olvidó no sale.
+--     tienen acceso. Quien se olvidó no sale, ni quien salió hace más que los años de
+--     identidad.anos_de_retencion_del_equipo.
 --   * Las invitaciones: solo las que esperan. Una que ya venció no sale, aunque todavía
 --     nadie la haya vaciado.
 --   * El historial dice a quién se invitó mientras la invitación espera o si la aceptó.
---     De una que se cerró sin aceptar dice que hubo una, no a quién.
+--     De una que venció o se cerró sin aceptar dice que hubo una, no a quién. Pasados los
+--     años de retención no nombra a nadie, aunque el trabajo todavía no haya pasado.
 --
 -- Errores propios: ninguno (usa CV052 y 22023).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
@@ -32,6 +34,7 @@ create function identidad.personas_del_equipo(p_cursor text, p_limite integer) r
 as $$
 declare
   v_limite integer := identidad.filas_de_la_lista(p_limite, 'identidad.filas_de_las_listas_del_equipo');
+  v_retencion timestamptz := pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo'));
   v_abierto boolean;
   v_despues uuid;
   v_filas jsonb;
@@ -49,10 +52,11 @@ begin
   with ultimos as (
     -- El último lugar de cada persona en este sistema: ninguno suyo empezó después.
     select e.id, e.cuenta_id, e.rol_del_equipo, e.origen, e.vigente_desde, e.vigente_hasta, c.correo,
-           (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.clock_timestamp()) as abierto
+           (c.situacion = 'activa' and (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.clock_timestamp())) as abierto
       from control.equipo_coddvisor e
       join control.cuenta c on c.id = e.cuenta_id and c.estado = 'activo'
      where e.sistema = nucleo.equipo_sistema_actual() and e.estado = 'activo'
+       and (e.vigente_hasta is null or e.vigente_hasta >= v_retencion)
        and not exists (select 1 from control.equipo_coddvisor s
                         where s.cuenta_id = e.cuenta_id and s.sistema = e.sistema and s.estado = 'activo'
                           and s.vigente_desde > e.vigente_desde)
@@ -79,7 +83,7 @@ begin
   return pg_catalog.jsonb_build_object('filas', v_filas, 'cursor', case when v_hay_mas then v_ultimo end);
 end
 $$;
-comment on function identidad.personas_del_equipo(text, integer) is 'Las personas que son o fueron del equipo de Coddvisor en el sistema abierto, cada una una vez, con su último lugar: primero quienes tienen acceso (RF-TAL-52, RF-TAL-25). De cada una, con qué nombre se muestra, su correo, su rol, si tiene acceso, desde y hasta cuándo, si es del piso, si es quien mira y su última vez. Quien se olvidó no sale. Por cursor, de identidad.filas_de_las_listas_del_equipo si no se dice y hasta 100; un cursor ajeno, 22023. Solo para quien ve la parte «quienes» (CV052).';
+comment on function identidad.personas_del_equipo(text, integer) is 'Las personas que son o fueron del equipo de Coddvisor en el sistema abierto, cada una una vez, con su último lugar: primero quienes tienen acceso (RF-TAL-52, RF-TAL-25). De cada una, con qué nombre se muestra, su correo, su rol, si tiene acceso, desde y hasta cuándo, si es del piso, si es quien mira y su última vez. Una cuenta suspendida no tiene acceso. Quien se olvidó, o salió hace más que los años de retención, no sale. Por cursor, de identidad.filas_de_las_listas_del_equipo si no se dice y hasta 100; un cursor ajeno, 22023. Solo para quien ve la parte «quienes» (CV052).';
 select nucleo.preparar_puerta('identidad.personas_del_equipo(text, integer)');
 grant execute on function identidad.personas_del_equipo(text, integer) to coddvisor_app;
 
@@ -140,6 +144,7 @@ as $$
 declare
   v_limite integer := identidad.filas_de_la_lista(p_limite, 'identidad.filas_del_historial_del_equipo');
   v_sistema text := nucleo.equipo_sistema_actual();
+  v_retencion timestamptz := pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo'));
   v_en timestamptz;
   v_despues uuid;
   v_filas jsonb;
@@ -165,24 +170,27 @@ begin
   )
   select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
            'id', t.id, 'tipo', t.tipo, 'origen', t.origen, 'cuando', t.creado_en,
-           'quien', nullif(identidad.nombre_que_se_muestra(t.actor_id), ''),
+           'quien', case when n.lo_nombra then nullif(identidad.nombre_que_se_muestra(t.actor_id), '') end,
            -- A quién: la persona del cambio, o a quien se invitó, si espera o si aceptó.
-           'aQuien', coalesce(nullif(identidad.nombre_que_se_muestra(coalesce(t.cuenta_id, i.aceptada_por)), ''), i.nombre),
+           'aQuien', case when n.lo_nombra then coalesce(nullif(identidad.nombre_que_se_muestra(coalesce(t.cuenta_id, i.aceptada_por)), ''),
+             case when not n.vencida then i.nombre end) end,
            'rolAntes', t.rol_antes, 'rolDespues', t.rol_despues,
-           'nombreAntes', a.nombre, 'nombreDespues', d.nombre,
+           'nombreAntes', case when n.lo_nombra then a.nombre end, 'nombreDespues', case when n.lo_nombra then d.nombre end,
            'invitacion', case when i.id is not null
-             then pg_catalog.jsonb_build_object('id', i.id, 'rol', i.rol_del_equipo, 'situacion', i.situacion) end)
+             then pg_catalog.jsonb_build_object('id', i.id, 'rol', i.rol_del_equipo, 'situacion', case when n.vencida then 'vencida' else i.situacion end) end)
            order by t.creado_en desc, t.id desc), '[]'::jsonb),
          (select x.id from estas x order by x.creado_en, x.id limit 1),
          (select count(*) > v_limite from pagina)
     into v_filas, v_ultimo, v_hay_mas
     from estas t
     left join control.invitacion_al_equipo i on i.id = t.invitacion_id
+    cross join lateral (select t.creado_en >= v_retencion as lo_nombra,
+                               coalesce(i.situacion = 'pendiente' and i.vence_en <= pg_catalog.clock_timestamp(), false) as vencida) n
     left join control.nombre_del_equipo a on a.id = t.nombre_antes_id
     left join control.nombre_del_equipo d on d.id = t.nombre_despues_id;
   return pg_catalog.jsonb_build_object('filas', v_filas, 'cursor', case when v_hay_mas then v_ultimo end);
 end
 $$;
-comment on function identidad.historial_del_equipo(text, integer) is 'El historial de cambios del equipo en el sistema abierto, lo más nuevo primero (RF-TAL-52, RF-TAL-25): qué pasó, cuándo, por dónde, quién y a quién con el nombre con que se muestran, el rol y el nombre de antes y de después, y la invitación si fue de una. De una invitación dice a quién era mientras espera o si se aceptó; cerrada sin aceptar, no. Lo del flujo revisado y lo más viejo que los años de retención no dicen quién. Por cursor, de identidad.filas_del_historial_del_equipo si no se dice y hasta 100; un cursor ajeno, 22023. Solo para quien ve la parte «quienes» (CV052).';
+comment on function identidad.historial_del_equipo(text, integer) is 'El historial de cambios del equipo en el sistema abierto, lo más nuevo primero (RF-TAL-52, RF-TAL-25): qué pasó, cuándo, por dónde, quién y a quién con el nombre con que se muestran, el rol y el nombre de antes y de después, y la invitación si fue de una. De una invitación dice a quién era mientras espera o si se aceptó; vencida o cerrada sin aceptar, no. Lo del flujo revisado, lo que la base hizo sola y lo más viejo que los años de retención no dicen quién. Por cursor, de identidad.filas_del_historial_del_equipo si no se dice y hasta 100; un cursor ajeno, 22023. Solo para quien ve la parte «quienes» (CV052).';
 select nucleo.preparar_puerta('identidad.historial_del_equipo(text, integer)');
 grant execute on function identidad.historial_del_equipo(text, integer) to coddvisor_app;

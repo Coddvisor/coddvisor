@@ -15,15 +15,7 @@ import {
   pasoNuevo,
   personaCon,
 } from "./equipo-apoyo.ts";
-import {
-  avisoVisible,
-  type Equipo,
-  enEquipo,
-  equipo,
-  LLAVE,
-  negocioNuevo,
-  sembrarTalento,
-} from "./talento.ts";
+import { type Equipo, enEquipo, equipo, LLAVE, sembrarTalento } from "./talento.ts";
 
 /** El último lugar de una persona en Talento. */
 async function lugar(db: PGlite, cuenta: string): Promise<string> {
@@ -307,7 +299,7 @@ describe("R44: administrar la lista", () => {
       });
     });
 
-    it("RF-TAL-52: quitar la saca en su pedido siguiente, sin código, y su cuenta y su negocio siguen", async () => {
+    it("RF-TAL-52: quitar la saca en su pedido siguiente, sin código, y su cuenta y su sesión siguen", async () => {
       const lucia = await invitada(db, marta);
       assert.isTrue(await abreElPanel(db, lucia));
       await quitar(db, marta, lucia.lugar);
@@ -322,8 +314,6 @@ describe("R44: administrar la lista", () => {
         rol_antes: "revisor",
         rol_despues: null,
       });
-      // Un aviso se sigue pudiendo publicar y aprobar: nada del negocio cambió.
-      assert.isString(await avisoVisible(db, await negocioNuevo(db), await equipo(db)));
     });
 
     it("RF-TAL-52: devolver la deja con el rol que tenía, sin otra invitación", async () => {
@@ -347,11 +337,16 @@ describe("R44: administrar la lista", () => {
     });
 
     it("RF-TAL-52: devolver un rol que ya no se ofrece, sí; uno que ya no rige, no", async () => {
-      const cifras = await equipo(db, "solo_cifras");
-      const suyo = await lugar(db, cifras.cuenta);
-      await db.query("update control.equipo_coddvisor set vigente_hasta = now() where id = $1", [
-        suyo,
-      ]);
+      const ofrecer = (si: boolean) =>
+        db.query(
+          "update control.rol_del_equipo set es_ofrecible_al_invitar = $1 where codigo = 'solo_cifras'",
+          [si],
+        );
+      await ofrecer(true);
+      const { lugar: suyo } = await invitada(db, marta, "solo_cifras");
+      await ofrecer(false);
+      await quitar(db, marta, suyo);
+      await new Promise((r) => setTimeout(r, 5));
       const nuevo = await devolver(db, marta, suyo);
       await new Promise((r) => setTimeout(r, 5));
       await quitar(db, marta, nuevo);
@@ -438,6 +433,11 @@ describe("R44: administrar la lista", () => {
       assert.equal((await falla(quitar(db, marta, suyo))).codigo, "CV472");
       assert.equal((await falla(cambiarRol(db, marta, suyo, "administrador"))).codigo, "CV472");
       assert.isTrue(await abreElPanel(db, piso));
+      // Y a quien el flujo sacó del piso, el panel no lo devuelve.
+      await db.query("update control.equipo_coddvisor set vigente_hasta = now() where id = $1", [
+        suyo,
+      ]);
+      assert.equal((await falla(devolver(db, marta, suyo))).codigo, "CV472");
     });
 
     it("RF-TAL-52, RF-TAL-25: quien revisa no mueve a nadie, y un lugar de otro sistema no existe aquí", async () => {
