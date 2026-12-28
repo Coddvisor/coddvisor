@@ -77,10 +77,10 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 - [x] T16 El código calculado, la huella de la conexión y la cookie del navegador. Cumple: RF-TAL-55.
   Hecho cuando: pasan «el mismo pedido da el mismo código», «una cookie alterada no abre» y
   «con otro secreto no coincide». (hecha por FA, 2026-12-28)
-- [ ] T17 El correo del código, con sus textos en el catálogo. Necesita: T2, T16. Cumple:
+- [x] T17 El correo del código, con sus textos en el catálogo. Necesita: T2, T16. Cumple:
   RF-TAL-55, RNF-USA-01, EX-02.
   Hecho cuando: pasan «sin nombres ni enlaces», «el asunto no lleva el código» y «una sola
-  imagen, igual para todos».
+  imagen, igual para todos». (hecha por FA, 2026-12-28)
 - [ ] T18 `POST /api/auth/codigo/pedir` y `GET /api/entrada`. Necesita: T8, T17. Cumple:
   RF-TAL-55, EX-04.
   Hecho cuando: pasan incompleto, tope con cuánto esperar, no salió, dos toques un correo,
