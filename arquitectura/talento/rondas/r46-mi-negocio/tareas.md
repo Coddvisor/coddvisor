@@ -49,9 +49,9 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   espera», «guardar otro reemplaza al anterior», «quitar la frase no espera»,
   «solo una tilde también espera», «el mismo pedido dos veces», «la segunda
   persona lee que cambió» y «con RUC de persona, el nombre no espera». (hecha por FA, 2026-12-28)
-- [ ] T8 `empleo.cancelar_cambio_de_ficha`. Necesita: T7. Cumple: RF-TAL-54.
+- [x] T8 `empleo.cancelar_cambio_de_ficha`. Necesita: T7. Cumple: RF-TAL-54.
   Hecho cuando: pasan las pruebas de base «cancelar vacía el texto y lo público
-  no cambia» y «cancelar el de otro negocio no se puede».
+  no cambia» y «cancelar el de otro negocio no se puede». (hecha por FA, 2026-12-28)
 - [ ] T9 `empleo.leer_cambio_de_ficha` y `empleo.resolver_cambio_de_ficha`, con
   la lectura anotada. Necesita: T7. Cumple: RF-TAL-54, RF-TAL-06, RF-TAL-25.
   Hecho cuando: pasan las pruebas de base «aprobar llega a todos sus avisos a la
