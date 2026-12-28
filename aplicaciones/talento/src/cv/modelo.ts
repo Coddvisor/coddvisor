@@ -97,6 +97,15 @@ export function quitarTrabajo(cv: Cv, indice: number): Cambio {
   return bien({ ...cv, trabajos: cv.trabajos.filter((_, i) => i !== indice) });
 }
 
+/** Devuelve a su lugar un trabajo que se acaba de quitar. Lo que cambió mientras tanto en los demás se queda. */
+export function devolverTrabajo(cv: Cv, indice: number, trabajo: Trabajo): Cambio {
+  if (cv.trabajos.length >= topes.trabajos) return mal("tope_de_trabajos");
+  return bien({
+    ...cv,
+    trabajos: [...cv.trabajos.slice(0, indice), trabajo, ...cv.trabajos.slice(indice)],
+  });
+}
+
 type CampoDeTrabajo = "oficio" | "lugar" | "tiempo";
 type CampoGeneral = "nombre" | "distrito" | "celular" | "estudios" | "buscaOficios" | "horarios";
 export type Campo = CampoDeTrabajo | CampoGeneral;

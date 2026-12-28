@@ -28,8 +28,11 @@ const HOJAS: Readonly<Record<Hoja, readonly [number, number]>> = {
 
 const MARGEN = 50;
 const SANGRIA = 14;
-/** Del más cómodo de leer al más apretado: el primero que cabe en la hoja. */
-const TAMANOS = [12, 11.5, 11, 10.5, 10, 9.5, 9] as const;
+/**
+ * Del más cómodo de leer al más apretado: el primero que cabe en la hoja. Los de menos de 9 son para lo que casi nadie
+ * escribe, todo lleno y con las letras más anchas: chico, pero baja.
+ */
+const TAMANOS = [12, 11.5, 11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6] as const;
 
 interface Linea {
   readonly texto: string;

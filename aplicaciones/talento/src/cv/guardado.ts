@@ -129,14 +129,18 @@ export function leerElGuardado(datos: CvDePais): Cv | null {
 /** Cómo quedó lo último que se quiso guardar. */
 export type EstadoDelGuardado = "no" | "guardado" | "sin_espacio" | "cambio_sin_guardar";
 
+/** Si hay una copia en el teléfono, aunque su último cambio no haya entrado. */
+export const estaEnElTelefono = (estado: EstadoDelGuardado) =>
+  estado === "guardado" || estado === "cambio_sin_guardar";
+
 export interface ElGuardado {
   readonly estado: EstadoDelGuardado;
   /** El que ya estaba al entrar, mientras la persona no dice si sigue con él. */
   readonly alEntrar: Cv | null;
   /** Lo guarda. Desde ahí, cada cambio se guarda solo. */
   readonly guardar: (cv: Cv) => void;
-  /** Sigue con el que ya estaba: desde ahí, cada cambio se guarda solo. */
-  readonly seguirConEl: () => void;
+  /** Sigue con el que ya estaba, como está ahora en el teléfono, y lo devuelve. Desde ahí, cada cambio se guarda solo. */
+  readonly seguirConEl: () => Cv | null;
   readonly alCambiar: (cv: Cv) => void;
   readonly borrar: () => void;
   /** Deja como estaba el que se acaba de borrar en la entrada. */
@@ -180,9 +184,16 @@ export function useGuardado(datos: CvDePais): ElGuardado {
       setEstado(seGuardaSolo.current ? "guardado" : "sin_espacio");
     },
     seguirConEl() {
+      // Otra pestaña pudo cambiarlo desde que se abrió esta.
+      const suyo = leerElGuardado(datos);
+      if (suyo === null) {
+        dejar();
+        return null;
+      }
       seGuardaSolo.current = true;
       setAlEntrar(null);
       setEstado("guardado");
+      return suyo;
     },
     alCambiar(cv) {
       if (!seGuardaSolo.current) return;

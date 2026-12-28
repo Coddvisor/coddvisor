@@ -137,6 +137,34 @@ test("RF-TAL-29: con uno guardado, empezar otro no lo mezcla: sigue con el suyo 
   await expect(page.locator(":checked")).toHaveCount(0);
 });
 
+test("RF-TAL-29: con uno guardado sin elegir, el «adelante» del navegador no deja empezar otro encima", async ({
+  page,
+}) => {
+  await rosaHastaElFinal(page);
+  await guardar(page);
+  await page.goBack();
+  await page.reload();
+  await expect(hayUno(page)).toBeVisible();
+  await page.goForward();
+  await page.waitForTimeout(200);
+  await expect(hayUno(page)).toBeVisible();
+});
+
+test("RF-TAL-29: seguir con el guardado toma lo último, también lo que se cambió en otra pestaña", async ({
+  page,
+}) => {
+  await rosaHastaElFinal(page);
+  await guardar(page);
+  const vieja = await page.context().newPage();
+  await vieja.goto(RUTA);
+  await expect(hayUno(vieja)).toBeVisible();
+  for (let i = 0; i < 6; i++) await atras(page);
+  await campo(page, "talento.cv.nombre.etiqueta").fill("Rosa Mamani");
+  await boton(vieja, "talento.cv.inicio.seguir_con_el").click();
+  await expect(vieja.getByRole("main")).toContainText("Rosa Mamani");
+  expect(await loQueQueda(vieja)).toContain("Rosa Mamani");
+});
+
 test("RF-TAL-29: un CV guardado que ya no se entiende no rompe la página: empieza de cero y no queda", async ({
   page,
 }) => {
@@ -185,6 +213,10 @@ test("RF-TAL-29, EX-04: si el espacio se acaba con el CV ya guardado, dice que e
   await expect(page.getByText(texto("talento.cv.guardar.cambio_sin_guardar"))).toBeVisible();
   // Lo escrito sigue, y puede borrar lo que quedó guardado de antes.
   await expect(campo(page, "talento.cv.nombre.etiqueta")).toHaveValue("Rosa Mamani");
+  // En la entrada también: sigue habiendo uno, y se puede borrar.
+  while (!(await hayUno(page).isVisible())) await page.goBack();
+  await expect(borrar(page)).toBeVisible();
+  while (!(await campo(page, "talento.cv.nombre.etiqueta").isVisible())) await page.goForward();
   for (let i = 0; i < 4; i++) await seguir(page);
   await boton(page, "talento.cv.horarios.seguir").click();
   await boton(page, "talento.cv.revisa.seguir").click();

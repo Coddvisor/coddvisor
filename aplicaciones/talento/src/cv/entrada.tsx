@@ -11,7 +11,7 @@ import {
 } from "@coddvisor/ui-web";
 import { useEffect } from "react";
 import type { ElCv } from "./el-cv.ts";
-import type { ElGuardado } from "./guardado.ts";
+import { type ElGuardado, estaEnElTelefono } from "./guardado.ts";
 import { crearCv } from "./modelo.ts";
 
 function enfocarElTitulo() {
@@ -32,12 +32,13 @@ function useFocoAlVolver() {
 export function Entrada({ el, guardado }: { readonly el: ElCv; readonly guardado: ElGuardado }) {
   useFocoAlVolver();
   const pedirMensaje = useMensajePasajero();
-  const hayUno = guardado.alEntrar !== null || guardado.estado === "guardado";
+  const hayUno = guardado.alEntrar !== null || estaEnElTelefono(guardado.estado);
 
   function seguirConEl() {
     if (guardado.alEntrar) {
-      guardado.seguirConEl();
-      el.cambiar(guardado.alEntrar);
+      const suyo = guardado.seguirConEl();
+      if (!suyo) return;
+      el.cambiar(suyo);
     }
     el.ir({ que: "revisa" });
   }

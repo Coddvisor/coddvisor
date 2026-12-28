@@ -12,18 +12,18 @@ import {
   Parrafo,
   Pila,
   Tarjeta,
-  useMensajePasajero,
 } from "@coddvisor/ui-web";
 import type { ReactNode } from "react";
 import type { Paso } from "./camino.ts";
 import type { CvDePais } from "./datos.ts";
 import type { ElCv } from "./el-cv.ts";
-import { armarDocumento, conLasLetrasDelPdf, quitarTrabajo } from "./modelo.ts";
+import { armarDocumento, conLasLetrasDelPdf } from "./modelo.ts";
 import { EncabezadoDelPaso, enfocarLaPregunta } from "./pregunta.tsx";
+import { useQuitarTrabajo } from "./quitar.ts";
 import { rotulosDelPdf } from "./textos.ts";
 
 export function Revisa({ el, datos }: { readonly el: ElCv; readonly datos: CvDePais }) {
-  const pedirMensaje = useMensajePasajero();
+  const quitarConDeshacer = useQuitarTrabajo(el);
   const enElPdf = conLasLetrasDelPdf(el.cv);
   const doc = armarDocumento(enElPdf, datos);
   const rotulos = rotulosDelPdf(texto);
@@ -45,20 +45,9 @@ export function Revisa({ el, datos }: { readonly el: ElCv; readonly datos: CvDeP
     </Apartado>
   );
 
-  function quitar(trabajo: number): void {
-    const antes = el.ahora();
-    const r = quitarTrabajo(antes, trabajo);
-    if (!r.ok) return;
-    el.cambiar(r.cv);
+  function quitar(trabajo: number) {
+    quitarConDeshacer(trabajo);
     enfocarLaPregunta();
-    pedirMensaje({
-      texto: texto("talento.cv.revisa.quitado"),
-      deshacer: {
-        texto: texto("talento.cv.guardar.deshacer"),
-        // Solo vuelve el trabajo: lo que cambió después se queda.
-        alElegir: () => el.cambiar({ ...el.ahora(), trabajos: antes.trabajos }),
-      },
-    });
   }
 
   /** Cada trabajo como sale en el PDF, con su lugar en lo escrito: los que quedaron vacíos no salen. */

@@ -14,7 +14,7 @@ import { Pantalla } from "./pantallas.tsx";
 export function PaginaDelCv() {
   const [datos] = useState(datosDelCv);
   const guardado = useGuardado(datos);
-  const el = useElCv(guardado.alCambiar);
+  const el = useElCv(guardado.alCambiar, guardado.alEntrar !== null);
   return (
     <Marco
       nombre={texto("talento.cv.marco.nombre")}

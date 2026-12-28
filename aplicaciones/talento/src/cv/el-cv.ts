@@ -38,13 +38,21 @@ export interface ElCv {
   readonly atras: () => void;
 }
 
-/** `alCambiar` recibe lo escrito en cada cambio, en el mismo toque: la página puede cerrarse enseguida. */
-export function useElCv(alCambiar: (cv: Cv) => void): ElCv {
+/**
+ * `alCambiar` recibe lo escrito en cada cambio, en el mismo toque: la página puede cerrarse enseguida. Con
+ * `faltaElegir`, hay un CV guardado y la persona todavía no dijo si sigue con él: no se pasa de la entrada.
+ */
+export function useElCv(alCambiar: (cv: Cv) => void, faltaElegir: boolean): ElCv {
   const [cv, setCv] = useState(crearCv);
   const [lugar, setLugar] = useState<Lugar>({ paso: INICIO });
   // El historial avisa por su cuenta, y al seguir se cambia lo escrito y se va a otro paso en el mismo toque.
   const ultimo = useRef(cv);
-  const aqui = useRef(lugar);
+  // El navegador tarda en avisar que volvió: mientras tanto, otro toque no vuelve de más.
+  const volviendo = useRef(false);
+  const enLaPuerta = useRef(faltaElegir);
+  useEffect(() => {
+    enLaPuerta.current = faltaElegir;
+  }, [faltaElegir]);
   const cambiar = (nuevo: Cv) => {
     ultimo.current = nuevo;
     setCv(nuevo);
@@ -58,23 +66,30 @@ export function useElCv(alCambiar: (cv: Cv) => void): ElCv {
     const direccion = direccionDe(paso, ultimo.current, location.pathname);
     if (reemplaza) history.replaceState(estado, "", direccion);
     else history.pushState(estado, "", direccion);
-    aqui.current = donde;
     setLugar(donde);
   };
 
   const ir: ElCv["ir"] = (paso, { reemplaza = false, ...desvio } = {}) =>
     poner({ paso, ...desvio }, reemplaza);
 
+  const volver = (pasos: number) => {
+    if (volviendo.current) return;
+    volviendo.current = true;
+    history.go(-pasos);
+  };
+
   // Se entra siempre por la puerta: una dirección a media ruta no trae nada escrito.
   useEffect(() => {
     poner({ paso: INICIO }, true);
     const alVolver = (e: PopStateEvent) => {
       const estado = e.state as EnElHistorial | null;
-      // «Ir al contenido» también suma un paso al historial, sin nombre: se sigue donde estaba.
-      if (!estado?.id) return poner(aqui.current, true);
+      // «Ir al contenido» también suma un paso al historial, sin nombre: se deshace, y se sigue donde estaba.
+      if (!estado?.id) return volver(1);
+      volviendo.current = false;
       const { id, ...desvio } = estado;
       const escrito = ultimo.current;
-      const paso = escrito.respuesta === null && id !== "antes" ? INICIO : pasoDe(id, escrito);
+      const sinNada = escrito.respuesta === null && id !== "antes";
+      const paso = enLaPuerta.current || sinNada ? INICIO : pasoDe(id, escrito);
       // Si ese paso ya no está, era de un trabajo que se quitó. Y su número pudo cambiar con lo que se respondió
       // después: se vuelve a escribir.
       poner(paso ? { paso, ...desvio } : { paso: { que: "revisa" } }, true);
@@ -87,11 +102,12 @@ export function useElCv(alCambiar: (cv: Cv) => void): ElCv {
   const vuelveARevisar = lugar.corrige !== undefined && seccionDe(sigue) !== seccionDe(lugar.paso);
 
   const seguir: ElCv["seguir"] = (nuevo = ultimo.current) => {
+    if (volviendo.current) return;
     cambiar(nuevo);
     const viene = siguienteDe(lugar.paso, nuevo);
-    if (lugar.paraBajar) return history.back();
+    if (lugar.paraBajar) return volver(1);
     if (lugar.corrige === undefined) return ir(viene);
-    if (seccionDe(viene) !== seccionDe(lugar.paso)) return history.go(-lugar.corrige);
+    if (seccionDe(viene) !== seccionDe(lugar.paso)) return volver(lugar.corrige);
     ir(viene, { corrige: lugar.corrige + 1 });
   };
 
@@ -103,6 +119,6 @@ export function useElCv(alCambiar: (cv: Cv) => void): ElCv {
     ahora: () => ultimo.current,
     seguir,
     ir,
-    atras: () => history.back(),
+    atras: () => volver(1),
   };
 }

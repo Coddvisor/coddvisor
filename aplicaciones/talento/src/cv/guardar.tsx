@@ -13,7 +13,7 @@ import {
 } from "@coddvisor/ui-web";
 import { useEffect, useState } from "react";
 import type { ElCv } from "./el-cv.ts";
-import type { ElGuardado, EstadoDelGuardado } from "./guardado.ts";
+import { type ElGuardado, type EstadoDelGuardado, estaEnElTelefono } from "./guardado.ts";
 
 const DICE = {
   guardado: { tono: "correcto", clave: "talento.cv.guardar.guardado" },
@@ -30,7 +30,7 @@ export function GuardarEnElTelefono({
 }) {
   // El botón que se toca se va: el foco pasa a lo que se dice. Al llegar a la pantalla, no.
   const [toco, setToco] = useState(false);
-  const quedo = estado === "guardado" || estado === "cambio_sin_guardar";
+  const quedo = estaEnElTelefono(estado);
   const dice = estado === "no" ? null : DICE[estado];
   return (
     <Tarjeta titulo={texto("talento.cv.guardar.titulo")}>

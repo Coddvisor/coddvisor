@@ -146,6 +146,46 @@ test("RF-TAL-29, EX-11: quitar un trabajo desde la revisión se puede deshacer",
   await expect(page.getByRole("main")).toContainText("Preparé las salsas de la casa");
 });
 
+test("RF-TAL-29, EX-12: tocar dos veces seguidas «Volver a mi CV», o usar antes «Ir al contenido», deja en la revisión", async ({
+  page,
+}) => {
+  await rosaHastaLaRevision(page);
+  const estudios = corregir(page, texto("talento.cv.pdf.estudios"));
+  await estudios.click();
+  await enLaPregunta(page, "talento.cv.estudios.pregunta");
+  // Los dos toques en el mismo instante: el navegador todavía no avisó que volvió.
+  await boton(page, "talento.cv.volver_a_mi_cv").evaluate((b: HTMLElement) => {
+    b.click();
+    b.click();
+  });
+  await enLaPregunta(page, "talento.cv.revisa.pregunta");
+  await page.waitForTimeout(300);
+  await enLaPregunta(page, "talento.cv.revisa.pregunta");
+
+  await estudios.click();
+  await enLaPregunta(page, "talento.cv.estudios.pregunta");
+  await page.getByRole("link", { name: texto("talento.cv.marco.saltar") }).focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => new URL(page.url()).hash).toBe("");
+  await volver(page);
+  await enLaPregunta(page, "talento.cv.revisa.pregunta");
+});
+
+test("RF-TAL-29, EX-11: al repasar, quitar un trabajo lleno también se puede deshacer", async ({
+  page,
+}) => {
+  await hastaLasTareas(page, datos.nombres.cocina);
+  await seguir(page);
+  await boton(page, "talento.cv.otro.agregar").click();
+  await opcion(page, datos.nombres.caja).check();
+  await boton(page, "talento.cv.oficio.quitar").click();
+  await enLaPregunta(page, "talento.cv.otro.pregunta");
+  await boton(page, "talento.cv.guardar.deshacer").click();
+  await expect(
+    page.getByText(texto("talento.cv.otro.lleva", { cuantos: "2", maximo: "3" })),
+  ).toBeVisible();
+});
+
 test("RF-TAL-29, EX-04: sin su nombre no baja, y la pantalla la lleva a esa pregunta", async ({
   page,
 }) => {

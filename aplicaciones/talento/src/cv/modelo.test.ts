@@ -13,8 +13,10 @@ import {
   conLasLetrasDelPdf,
   crearCv,
   cuantasTareas,
+  devolverTrabajo,
   escribirPropias,
   marcarTareaDeHecho,
+  quitarTrabajo,
   responderHecho,
   tarjetasDelOficio,
 } from "./modelo.ts";
@@ -257,6 +259,24 @@ describe("RF-TAL-29: lo que entra al documento", () => {
       ok: false,
       motivo: "propia_muy_larga",
     });
+  });
+
+  it("RF-TAL-29, EX-11: un trabajo quitado vuelve a su lugar, y lo que cambió después en los otros se queda", () => {
+    let cv = ok(cambiarCampo(conTrabajo(), "lugar", "Uno", 0)).cv;
+    cv = ok(agregarTrabajo(cv)).cv;
+    cv = ok(cambiarCampo(cv, "lugar", "Dos", 1)).cv;
+    const uno = cv.trabajos[0];
+    if (!uno) assert.fail("falta el trabajo");
+    cv = ok(quitarTrabajo(cv, 0)).cv;
+    cv = ok(cambiarCampo(cv, "lugar", "Dos, corregido", 0)).cv;
+    cv = ok(devolverTrabajo(cv, 0, uno)).cv;
+    assert.deepStrictEqual(
+      cv.trabajos.map((t) => t.lugar),
+      ["Uno", "Dos, corregido"],
+    );
+    // Si mientras tanto llenó los tres, no hay lugar.
+    cv = ok(agregarTrabajo(cv)).cv;
+    assert.deepStrictEqual(devolverTrabajo(cv, 0, uno), { ok: false, motivo: "tope_de_trabajos" });
   });
 
   it("RF-TAL-29: con seis tarjetas tocadas ya no se escribe otra", () => {

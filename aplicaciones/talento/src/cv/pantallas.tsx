@@ -17,7 +17,6 @@ import {
   cambiarRespuesta,
   escribirPropias,
   marcarTareaDeHecho,
-  quitarTrabajo,
   responderHecho,
   tarjetasDelOficio,
 } from "./modelo.ts";
@@ -31,6 +30,7 @@ import {
   TarjetasDeTareas,
   usePropias,
 } from "./preguntas.tsx";
+import { useQuitarTrabajo } from "./quitar.ts";
 import { Revisa } from "./revisa.tsx";
 import topes from "./topes.json" with { type: "json" };
 
@@ -71,6 +71,7 @@ function Antes({ el }: Lo) {
 }
 
 function Oficio({ el, datos, trabajo }: Lo & { readonly trabajo: number }) {
+  const quitar = useQuitarTrabajo(el);
   return (
     <PreguntaDeUna
       el={el}
@@ -89,8 +90,7 @@ function Oficio({ el, datos, trabajo }: Lo & { readonly trabajo: number }) {
         trabajo > 0 && el.lugar.corrige === undefined ? (
           <Boton
             onClick={() => {
-              const r = quitarTrabajo(el.ahora(), trabajo);
-              if (r.ok) el.cambiar(r.cv);
+              quitar(trabajo);
               el.ir({ que: "otro" }, { reemplaza: true });
             }}
           >
