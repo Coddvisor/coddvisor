@@ -3,7 +3,8 @@
 // pregunta antes porque no se deshace. Sin sesión, a entrar.
 //
 // Desde R4 (RF-TAL-11, 13 y 14), trae además su entrevista (aceptarla o
-// cancelarla; la dirección exacta, solo aceptada y en el local), cuándo vio su
+// cancelarla; la dirección exacta, solo aceptada y en el local; una invitación
+// cuya hora ya pasó no se ofrece aceptar), cuándo vio su
 // celular el negocio, y la conversación, que ella puede silenciar, con el
 // negocio, al que puede bloquear. La entrevista aceptada cuya hora ya pasó se
 // ve realizada: ya no se cancela. Desde R5 (RF-TAL-17), la persona reporta el
@@ -132,6 +133,13 @@ function Detalle() {
       const r = await operar<T>(clave, ruta, { cuerpo });
       if (!r.ok) {
         setFallo({ que, texto: textoDelFallo(r) });
+        // La base no aceptó: lo que se ve ya no es lo que hay. Se vuelve a leer
+        // para no seguir ofreciendo lo que va a negar. Sin respuesta o con el
+        // servidor caído, la ficha se queda como está.
+        if (que === "aceptar" && r.estado >= 400 && r.estado < 500) {
+          await router.invalidate({ sync: true });
+          tituloDeLaEntrevista.current?.focus();
+        }
         return null;
       }
       setPreguntando(null);
@@ -238,7 +246,46 @@ function Detalle() {
   const e = p.entrevista && p.entrevista.situacion !== "olvidada" ? p.entrevista : null;
   const vigente = e && (e.situacion === "propuesta" || e.situacion === "aceptada") ? e : null;
   const conConversacion = hayConversacion(p, mensajes);
-  const situacion = e ? situacionDeLaEntrevista(e) : null;
+  // Una invitación cuya hora ya pasó sigue vigente (se puede cancelar), pero se
+  // dice como lo que es.
+  const yaPaso = vigente?.yaPaso === true;
+  const situacion = e
+    ? situacionDeLaEntrevista(yaPaso ? { ...e, situacion: "realizada" } : e)
+    : null;
+  // Una sola condición para «Aceptar» y para lo que se promete «al aceptar».
+  const sePuedeAceptar =
+    vigente?.situacion === "propuesta" &&
+    !yaPaso &&
+    !vigente.direccionPorRevisar &&
+    !vigente.procesoDetenido;
+  // Por qué ya no se puede aceptar, si la ficha lo sabe. La hora pasada manda:
+  // las otras dos hablan de una invitación que todavía podría darse. Detenido el
+  // proceso, el negocio no puede invitar a otra: no se le manda acordarla.
+  const impedimento = yaPaso
+    ? vigente?.procesoDetenido
+      ? "talento.entrevista.ya_paso_y_detenido"
+      : "talento.entrevista.ya_paso"
+    : e?.direccionPorRevisar
+      ? "talento.entrevista.direccion_por_revisar"
+      : vigente?.procesoDetenido
+        ? "talento.entrevista.proceso_detenido"
+        : null;
+  // Lo que la tarjeta explica de la entrevista.
+  const explicacion =
+    impedimento ??
+    (vigente
+      ? vigente.modalidad === "por_llamada"
+        ? "talento.entrevista.le_llaman"
+        : vigente.situacion === "propuesta"
+          ? "talento.entrevista.direccion_al_aceptar"
+          : "talento.entrevista.hora_del_local"
+      : null);
+  // Si la base negó aceptar y la ficha, ya releída, sabe por qué, se dice una
+  // sola vez: la explicación, como aviso, para que también se anuncie.
+  const errorAlAceptar = errorDe("aceptar");
+  const avisoAlAceptar = errorAlAceptar && impedimento ? texto(impedimento) : errorAlAceptar;
+  // Una pasada no se hizo: el camino no dice que está en la entrevista, igual que la lista.
+  const entrevistaEnElCamino = yaPaso ? null : (e?.situacion ?? null);
   // Las horas de la ventana del celular: sin política vigente no se dice un número.
   const horas = e?.horasCelularDespues ?? null;
   const escribible = p.situacion === "me_interesa" && !p.negocioBloqueado;
@@ -246,7 +293,8 @@ function Detalle() {
   const detalles = {
     enviada: dia(p.enviadaEn),
     // La de una entrevista cancelada no va: ya no es un paso del camino.
-    entrevista: e && e.situacion !== "cancelada" ? momento(e.iniciaEn, e.zonaHoraria) : undefined,
+    entrevista:
+      e && e.situacion !== "cancelada" && !yaPaso ? momento(e.iniciaEn, e.zonaHoraria) : undefined,
     respuesta: p.ocupaCupo ? frase(RESPONDE_HASTA, p.venceEn) : undefined,
   };
   const lado = (
@@ -270,28 +318,14 @@ function Detalle() {
                 : []),
             ]}
           />
-          {e.direccionPorRevisar ? (
-            <Parrafo tono="suave">{texto("talento.entrevista.direccion_por_revisar")}</Parrafo>
-          ) : vigente?.procesoDetenido ? (
-            <Parrafo tono="suave">{texto("talento.entrevista.proceso_detenido")}</Parrafo>
-          ) : vigente ? (
-            <Parrafo tono="suave">
-              {texto(
-                vigente.modalidad === "por_llamada"
-                  ? "talento.entrevista.le_llaman"
-                  : vigente.situacion === "propuesta"
-                    ? "talento.entrevista.direccion_al_aceptar"
-                    : "talento.entrevista.hora_del_local",
-              )}
-            </Parrafo>
+          {explicacion && !(errorAlAceptar && impedimento) ? (
+            <Parrafo tono="suave">{texto(explicacion)}</Parrafo>
           ) : null}
-          {vigente?.situacion === "propuesta" && !vigente.procesoDetenido && horas ? (
+          {sePuedeAceptar && horas ? (
             <HorasDelCelular clave="talento.entrevista.celular_al_aceptar" horas={horas} />
           ) : null}
-          {errorDe("aceptar") ? <AvisoDeError>{errorDe("aceptar")}</AvisoDeError> : null}
-          {vigente?.situacion === "propuesta" &&
-          !vigente.direccionPorRevisar &&
-          !vigente.procesoDetenido ? (
+          {avisoAlAceptar ? <AvisoDeError>{avisoAlAceptar}</AvisoDeError> : null}
+          {vigente && sePuedeAceptar ? (
             <Boton
               intent="principal"
               ancho="completo"
@@ -369,10 +403,10 @@ function Detalle() {
         lado={lado}
         nombreDelLado={texto("talento.mis_postulaciones.al_lado")}
         arriba={
-          etapaDeHoy({ situacion: p.situacion, entrevista: e?.situacion ?? null }) ? (
+          etapaDeHoy({ situacion: p.situacion, entrevista: entrevistaEnElCamino }) ? (
             <Tarjeta titulo={texto("talento.camino.titulo")}>
               <Camino
-                postulacion={{ situacion: p.situacion, entrevista: e?.situacion ?? null }}
+                postulacion={{ situacion: p.situacion, entrevista: entrevistaEnElCamino }}
                 detalles={detalles}
               />
             </Tarjeta>
