@@ -796,6 +796,18 @@ AS $function$
   $function$
 ;
 
+-- Anota una operación hecha de la persona del equipo abierta, con lo que respondió: solo identificadores y fechas (RF-TAL-52).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.anotar_operacion_del_equipo(p_op_id uuid, p_tipo text, p_huella text, p_resultado jsonb)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
+    values (nucleo.uuid_nuevo(), nucleo.equipo_actual(), p_op_id, p_tipo, p_huella, p_resultado)
+$function$
+;
+
 -- Anota que la persona volvió a probar quién es: la sesión nueva es de la misma cuenta y del mismo sistema que la de antes, y no es la misma (CV363). En una operación deja la prueba, que vale los minutos de identidad.minutos_de_la_prueba, pasa el negocio abierto a la sesión nueva y cierra la de antes. La llama la entrada, nunca la aplicación.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.anotar_prueba(p_sesion uuid, p_sesion_de_antes uuid, p_motivo text)
@@ -1788,6 +1800,16 @@ end
 $function$
 ;
 
+-- La parte secreta del enlace de una invitación al equipo: una firma, con el secreto de la base, de la invitación y su número de envío. No se guarda: el mismo envío da siempre el mismo, y enviarla otra vez, otro (RF-TAL-52). La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.enlace_al_equipo(p_invitacion uuid, p_envio integer)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select nucleo.firma_del_contexto('identidad.invitacion_al_equipo|' || p_invitacion::text || '|' || p_envio::text) $function$
+;
+
 -- Si la cuenta entra hoy al sistema: entra (trabaja en un negocio que lo tiene), sin_negocio (trabajó en uno que lo tiene o tuvo, y su membresía ya no está activa) o sin_acceso (ninguno de sus negocios lo tiene hoy). Solo dice eso, sin datos de nadie. La pregunta Better Auth antes de crear la sesión del sistema.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.entrada_al_sistema(p_cuenta uuid, p_sistema text)
@@ -1939,6 +1961,37 @@ begin
       detail = coalesce(pg_catalog.to_char(v_app.vale_desde at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), '');
   elsif v_app.situacion <> 'vale' then
     raise exception 'La cuenta no tiene una app de códigos que sirva' using errcode = 'CV360';
+  end if;
+end
+$function$
+;
+
+-- Gasta un código nuevo de la app de la persona del equipo abierta por el portero: el paso de 30 segundos que el servidor sacó del código. Sin él, CV088; usado o más viejo que el último, CV053; con la app bloqueada, CV056; sin una app que sirva, CV360, y con una que espera, CV361. Es el único lugar que lo revisa: la llama toda puerta que da un acceso en el equipo (RF-TAL-52, RF-NEG-15). Va al final, después de los demás candados.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.exigir_codigo_del_equipo(p_paso bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := nucleo.equipo_actual();
+begin
+  if v_cuenta is null then
+    raise exception 'El código es de una persona del equipo, abierta por el portero' using errcode = 'CV052';
+  end if;
+  if p_paso is null then
+    raise exception 'Falta el código de la app' using errcode = 'CV088';
+  end if;
+  -- Entero, y no compartido: dos accesos con el mismo código van en fila, y el segundo lo ve usado.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('segundo_paso|' || v_cuenta::text, 0));
+  perform identidad.exigir_app_que_vale(v_cuenta);
+  if (identidad.app_de(v_cuenta)).bloqueada then
+    raise exception 'La app de códigos está bloqueada un rato' using errcode = 'CV056';
+  end if;
+  update control.segundo_paso s set ultimo_paso = p_paso, intentos_fallidos = 0
+    where s.cuenta_id = v_cuenta and s.estado = 'activo' and s.ultimo_paso < p_paso;
+  if not found then
+    raise exception 'Ese código ya se usó' using errcode = 'CV053';
   end if;
 end
 $function$
@@ -2791,6 +2844,35 @@ end
 $function$
 ;
 
+-- Lo que respondió esa operación de la persona del equipo abierta, si ya se hizo, o nada. Toma su candado: la misma dos veces a la vez va en fila. Con otros datos o de otro tipo, CV051 (RF-TAL-52).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.operacion_del_equipo_hecha(p_op_id uuid, p_tipo text, p_huella text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := nucleo.equipo_actual();
+  v_hecha record;
+begin
+  if p_op_id is null then
+    raise exception 'Una operación del equipo pide su op_id' using errcode = '22004';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.operacion|' || v_cuenta::text || '|' || p_op_id::text, 0));
+  select o.tipo, o.huella, o.resultado into v_hecha
+    from control.operacion_del_equipo o where o.cuenta_id = v_cuenta and o.op_id = p_op_id;
+  if not found then
+    return null;
+  end if;
+  if v_hecha.tipo <> p_tipo or v_hecha.huella <> p_huella then
+    raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+  end if;
+  return v_hecha.resultado;
+end
+$function$
+;
+
 -- Lo que respondió la operación con ese op_id en el negocio abierto, o vacío si no se hizo. Traba el op_id hasta el final de la transacción. El mismo op_id con otros datos es CV051; vale también la huella sin datos personales que queda al vaciarlos (p_huella_vaciada).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.operacion_hecha(p_op_id uuid, p_tipo text, p_huella text, p_huella_vaciada text DEFAULT NULL::text)
@@ -3190,7 +3272,7 @@ AS $function$
   $function$
 ;
 
--- Si la cuenta puede dar accesos hoy: su rol en algún negocio lleva un permiso grave, o administra los accesos del equipo de Coddvisor. Abre cada negocio solo para mirar y deja abierto el que estaba; con la llave del sistema, solo mira los que lo tienen. La usan las puertas de la app de códigos: la espera corre solo para quien da accesos.
+-- Si la cuenta puede dar accesos hoy: su rol en algún negocio lleva un permiso grave, o administra los accesos del equipo de Coddvisor o suma gente a él. Abre cada negocio solo para mirar y deja abierto el que estaba; con la llave del sistema, solo mira los que lo tienen. La usan las puertas de la app de códigos: la espera corre solo para quien da accesos.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.puede_dar_accesos(p_cuenta uuid)
  RETURNS boolean
@@ -3206,7 +3288,7 @@ begin
   -- El equipo de Coddvisor, en cualquiera de sus sistemas.
   if exists (select 1 from control.equipo_coddvisor e
              join control.rol_del_equipo r on r.codigo = e.rol_del_equipo and r.estado = 'activo'
-             join control.parte_del_rol_del_equipo p on p.rol_codigo = r.codigo and p.parte = 'accesos' and p.estado = 'activo'
+             join control.parte_del_rol_del_equipo p on p.rol_codigo = r.codigo and p.parte in ('accesos', 'sumar_al_equipo') and p.estado = 'activo'
                and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or pg_catalog.now() < p.vigente_hasta)
              where e.cuenta_id = p_cuenta and e.estado = 'activo'
                and e.vigente_desde <= pg_catalog.now() and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)) then
@@ -3620,6 +3702,23 @@ begin
     raise exception 'El negocio % queda sin dueño principal', v_tenant using errcode = 'CV034';
   end if;
   return null;
+end
+$function$
+;
+
+-- Nada si la persona del equipo abierta por el portero tiene hoy, en su sistema, un rol con la parte sumar_al_equipo; si no, CV052. Mientras ningún rol la tenga, nadie invita, cambia un rol ni devuelve un acceso (RF-TAL-52).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.revisar_quien_suma()
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if nucleo.equipo_actual() is null
+     or nucleo.equipo_sistema_actual() is null
+     or not identidad.equipo_puede('sumar_al_equipo') then
+    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y un rol que suma gente, da un acceso en este sistema' using errcode = 'CV052';
+  end if;
 end
 $function$
 ;

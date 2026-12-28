@@ -36,9 +36,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
   sumar a alguien por otro camino deja sin efecto su invitación. Necesita: T2.
   Cumple: RF-TAL-52. Hecho cuando: pasan los dos casos, con el flujo y con un
   pedido. (hecha por FA, 2026-12-28)
-- [ ] T5 El código de la app en un solo lugar y el enlace calculado. Necesita: T3.
+- [x] T5 El código de la app en un solo lugar y el enlace calculado. Necesita: T3.
   Cumple: RF-TAL-52. Hecho cuando: un código repetido se rechaza y el mismo envío
-  da el mismo enlace.
+  da el mismo enlace. (hecha por FA, 2026-12-28)
 - [ ] T6 Invitar, y permitir que nazca la cuenta de ese correo mientras la
   invitación vale (`control.alta_permitida`). Necesita: T4, T5. Cumple: RF-TAL-52.
   Hecho cuando: una persona sin cuenta entra con su Google, y pasan apagada, sin código, pendiente, ya es del equipo, sin acceso, tope, rol que no

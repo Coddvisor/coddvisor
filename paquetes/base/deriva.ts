@@ -73,6 +73,11 @@ const LA_LISTA_DEL_EQUIPO: Readonly<Record<string, string>> = {
   "identidad.invitacion_aceptada_con_su_lugar": MUEVE_LA_LISTA,
   "identidad.lo_que_cuelga_de_la_invitacion": MUEVE_LA_LISTA,
   "identidad.recibir_un_lugar_cierra_la_invitacion": `${MUEVE_LA_LISTA}. Su disparador en control.equipo_coddvisor tampoco cuenta: lo nombra`,
+  "identidad.revisar_quien_suma": MUEVE_LA_LISTA,
+  "identidad.exigir_codigo_del_equipo": MUEVE_LA_LISTA,
+  "identidad.enlace_al_equipo": MUEVE_LA_LISTA,
+  "identidad.operacion_del_equipo_hecha": MUEVE_LA_LISTA,
+  "identidad.anotar_operacion_del_equipo": MUEVE_LA_LISTA,
 };
 
 /**
