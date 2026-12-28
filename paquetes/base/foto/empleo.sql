@@ -5378,6 +5378,7 @@ declare
   v_tamano text;
   v_frase text;
   v_ids uuid[];
+  v_contexto record;
 begin
   select t.nombre into strict v_nombre from nucleo.tenant t where t.id = v_tenant;
   select case when g.es_publico then f.giro_codigo end, f.desde_anio, f.tamano_codigo, f.frase
@@ -5393,11 +5394,17 @@ begin
                     and ((p.giro_codigo, p.desde_anio, p.tamano_codigo) is distinct from (v_giro, v_desde, v_tamano)
                          or (p.nombre_publico is not null and (p.nombre_publico, p.frase) is distinct from (v_nombre, v_frase)))
                   order by p.id for no key update);
+  -- La cara pública la lee cualquiera, con sus sellos: esta copia sella como el
+  -- sistema, para que la cuenta de quien guardó o aprobó no quede a la vista. Quién
+  -- fue lo dice la ficha y, si lo leyó el equipo, control.lectura_del_equipo.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(v_contexto.tenant, null);
   update empleo.aviso_publicado p
      set giro_codigo = v_giro, desde_anio = v_desde, tamano_codigo = v_tamano,
          nombre_publico = case when p.nombre_publico is null then null else v_nombre end,
          frase = case when p.nombre_publico is null then null else v_frase end
    where p.id = any (v_ids) and p.situacion in ('visible', 'pausado');
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return pg_catalog.cardinality(v_ids);
 end
 $function$

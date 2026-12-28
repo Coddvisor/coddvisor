@@ -250,6 +250,23 @@ describe("RF-TAL-54: la ficha en sus avisos", () => {
     assert.strictEqual(await cambioDelCerrado(), version, "el cerrado ni se toca");
   });
 
+  it("RNF-SEG-01: guardar la ficha no deja en el aviso, que ve cualquiera, la cuenta de quien la guardó ni la de quien la aprobó", async () => {
+    const [g, aviso] = await aprobado();
+    const quien = async () =>
+      (
+        await db.query<{ q: string | null }>(
+          "select actualizado_por as q from empleo.aviso_publicado where id = $1",
+          [aviso],
+        )
+      ).rows[0]?.q;
+    assert.isNull(await guardar(db, g, { ...TODO, frase: FRASE }));
+    assert.strictEqual((await enElAviso(db, aviso)).giro, "ferreteria");
+    assert.isNull(await quien());
+    await resolverElQueEspera(db, g, t);
+    assert.strictEqual((await enElAviso(db, aviso)).frase, FRASE);
+    assert.isNull(await quien());
+  });
+
   it("RF-TAL-54: publicar y volver de la pausa copian la ficha de ese día", async () => {
     const [g, aviso] = await aprobado();
     assert.isNull(await guardar(db, g, { ...TODO, frase: FRASE }));
