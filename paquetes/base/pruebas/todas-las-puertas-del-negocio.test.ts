@@ -172,8 +172,12 @@ const LISTAS: Readonly<Record<string, string>> = {
   // Cada etapa con sus primeras y cuántas son (R41, RF-TAL-49).
   postulantes_por_etapa: "select id from empleo.postulantes_por_etapa($1, 50)",
 };
-/** Recibe avisos y cuenta sus postulaciones: no rechaza, deja de contarlas (R30, RF-TAL-39). */
-const CUENTA = "lo_que_espera_al_negocio";
+/** Cuentan postulaciones del negocio: no rechazan, dejan de contarlas. Con la prueba que lo comprueba. */
+const CUENTAN: Readonly<Record<string, string>> = {
+  lo_que_espera_al_negocio: "Mis avisos (R30, RF-TAL-39): lo-que-espera-al-negocio.test.ts",
+  pendientes_del_negocio: "Inicio (R51, RF-TAL-58): pendientes-del-negocio.test.ts",
+  proxima_entrevista_del_negocio: "Inicio (R51, RF-TAL-58): proxima-entrevista.test.ts",
+};
 
 /** Las funciones que la aplicación puede llamar con un id, o que leen lo de una postulación, como están en la base. */
 const porRevisar = async () =>
@@ -183,14 +187,14 @@ const porRevisar = async () =>
         where pg_catalog.has_function_privilege('coddvisor_app', p.oid, 'execute')
           and ((p.pronamespace = 'empleo'::regnamespace
                 and p.proargtypes::oid[] && array['uuid'::regtype, 'uuid[]'::regtype]::oid[])
-               or p.prosrc ~ 'empleo\\.(postulacion|postulacion_evento|mensaje|entrevista)\\M')
+               or p.prosrc ~ 'empleo\\.(postulacion|postulacion_evento|mensaje|entrevista|cuentas_de_avisos)\\M')
         order by 1`,
     )
   ).rows.map((f) => f.nombre);
 
 const sinRevisar = async () =>
   (await porRevisar()).filter(
-    (n) => !(n in PUERTAS) && !(n in DE_OTRO_LADO) && !(n in LISTAS) && n !== CUENTA,
+    (n) => !(n in PUERTAS) && !(n in DE_OTRO_LADO) && !(n in LISTAS) && !(n in CUENTAN),
   );
 
 /** Una postulación en Me interesa, con su entrevista aceptada si la puerta la necesita. */
@@ -243,7 +247,7 @@ describe("RF-TAL-13 y RF-TAL-17: toda puerta del negocio frena con un retiro y c
         ...Object.keys(PUERTAS),
         ...Object.keys(DE_OTRO_LADO),
         ...Object.keys(LISTAS),
-        CUENTA,
+        ...Object.keys(CUENTAN),
       ].filter((n) => !enLaBase.includes(n)),
       [],
     );

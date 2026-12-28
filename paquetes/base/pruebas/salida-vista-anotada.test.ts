@@ -67,6 +67,8 @@ const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
     "entrega el nombre de lo que el negocio ya abrió (NOMBRE_DE_LO_YA_ABIERTO), y nada de lo demás",
   "empleo.postulantes_por_etapa":
     "entrega el nombre de lo que el negocio ya abrió (NOMBRE_DE_LO_YA_ABIERTO), y nada de lo demás",
+  "empleo.proxima_entrevista_del_negocio":
+    "entrega el primer nombre de lo que el negocio ya abrió (PRIMER_NOMBRE_DE_LO_YA_ABIERTO), y nada de lo demás",
   "empleo.mi_postulacion": "es de la persona: le muestra su propia copia",
   "empleo.seguimiento_de_postulacion": "es de la persona: su línea de tiempo",
   "empleo.postular": "la escribe y devuelve solo el id",
@@ -81,6 +83,11 @@ const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
 const NOMBRE_DE_LO_YA_ABIERTO: ReadonlySet<string> = new Set([
   "empleo.postulaciones_del_aviso",
   "empleo.postulantes_por_etapa",
+]);
+
+/** El Inicio del negocio (RF-TAL-58, R51): con las mismas condiciones, y solo la primera palabra del nombre. */
+const PRIMER_NOMBRE_DE_LO_YA_ABIERTO: ReadonlySet<string> = new Set([
+  "empleo.proxima_entrevista_del_negocio",
 ]);
 
 /**
@@ -112,11 +119,12 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
     "RF-TAL-10: toda llamada con A abierto que entrega algo de la persona deja una vista nueva de esa postulación",
     async () => {
       const casos = [
-        { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p), yaAbierta: [] as string[] },
+        { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p), nombre: "", primero: "" },
         {
           id: r.conEntrevista.id,
           marcas: marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje),
-          yaAbierta: [r.conEntrevista.p.nombre, primerNombre(r.conEntrevista.p.nombre)],
+          nombre: r.conEntrevista.p.nombre,
+          primero: primerNombre(r.conEntrevista.p.nombre),
         },
       ];
       // La de la entrevista ya se leyó, pero hoy nadie vio su celular ni su conversación.
@@ -138,9 +146,12 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
         await enCadaLlamada(db, llamadas(firmas, r.camino), async (l, salida) => {
           for (const c of casos) {
             const todo = halladas(salida, queNoLlevaba(l.params, c.marcas));
-            const vio = NOMBRE_DE_LO_YA_ABIERTO.has(l.funcion)
-              ? todo.filter((m) => !c.yaAbierta.includes(m))
-              : todo;
+            const puede = NOMBRE_DE_LO_YA_ABIERTO.has(l.funcion)
+              ? [c.nombre, c.primero]
+              : PRIMER_NOMBRE_DE_LO_YA_ABIERTO.has(l.funcion)
+                ? [c.primero]
+                : [];
+            const vio = todo.filter((m) => !puede.includes(m));
             if (vio.length < todo.length) dijeronElNombre.add(l.funcion);
             if (vio.length === 0) continue;
             entregaron.add(l.funcion);
@@ -161,7 +172,10 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
         ],
       );
       // La excepción se usó: el barrido llegó a leer el nombre por cada puerta de la lista.
-      assert.sameMembers([...dijeronElNombre], [...NOMBRE_DE_LO_YA_ABIERTO]);
+      assert.sameMembers(
+        [...dijeronElNombre],
+        [...NOMBRE_DE_LO_YA_ABIERTO, ...PRIMER_NOMBRE_DE_LO_YA_ABIERTO],
+      );
     },
     BARRIDO,
   );
