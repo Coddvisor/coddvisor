@@ -8,6 +8,8 @@ import { pedir } from "./cliente.ts";
 
 export type Estado =
   | { paso: "fuera" }
+  // Entró con un código: el panel se abre solo entrando con Google (RF-TAL-55). Se dice igual a quien no es del equipo.
+  | { paso: "con_google" }
   | { paso: "sin_la_cola" }
   // Su rol no revisa avisos y ve las cifras, ya abiertas: esa es su parte del panel.
   | { paso: "a_las_cifras" }
@@ -34,12 +36,13 @@ export async function estadoDelEquipo(): Promise<Estado> {
   if (cola.estado !== 404) throw new Error(cola.clave);
   const app = await pedir<{ situacion: SituacionDeLaApp }>("/api/equipo/segundo-paso");
   if (app.estado === 401) throw redirect({ to: "/entrar" });
+  const cuenta = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
+  if (cuenta.ok && cuenta.datos.entroCon === "codigo") return { paso: "con_google" };
   if (!app.ok) return { paso: "fuera" };
   // Es del equipo. Si su rol no ve la cola, el código no se la abre. Si ve las
   // cifras, va a ellas; si todavía están cerradas, el código las abre. Sin ninguna
   // de las dos se dice, y no se le pide el código, o lo pediría sin fin. Si la
   // cuenta no responde, se sigue al código.
-  const cuenta = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
   const partes = cuenta.ok ? cuenta.datos.partesDelEquipo : undefined;
   const deCifras = partes?.includes("cola") === false;
   if (partes && deCifras) {

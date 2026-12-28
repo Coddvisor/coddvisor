@@ -7,6 +7,21 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // R47: entrar con el correo y un código (entrar-con-correo.e2e.ts). Cada caso, su correo: hay que esperar
+  // un minuto entre dos códigos al mismo.
+  codigoNace: { correo: "nace-con-un-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoDelAviso: { correo: "viene-de-un-aviso@example.com", nombre: "Rosa Quispe" },
+  codigoVuelve: { correo: "vuelve-a-su-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoSeEquivoca: { correo: "se-equivoca-de-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoPideOtro: { correo: "pide-otro-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoEnFacebook: { correo: "entra-desde-facebook@example.com", nombre: "Rosa Quispe" },
+  codigoInvitado: { correo: "invitado-con-codigo@example.com", nombre: "Ayudante de Prueba" },
+  codigoDuenaQueInvita: {
+    correo: "duena-que-invita-con-codigo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  codigoYGoogle: { correo: "con-codigo-y-con-google@example.com", nombre: "Rosa Quispe" },
+  codigoDelEquipo: { correo: "del-equipo-con-codigo@example.com", nombre: "Equipo de Prueba" },
   // EX-20: quien abre la portada con su cuenta demorada (portada-sin-esperar.e2e.ts).
   portadaSinEsperar: {
     correo: "persona-con-la-portada-demorada@example.com",

@@ -12,11 +12,14 @@
 // /__prueba/ruc y /__prueba/ruc-caida, que cambian lo que responde la consulta
 // falsa del RUC, y /__prueba/razones-sociales, que hace la carga del día: lo
 // que en la vida real hacen el equipo, quien cobra y la SUNAT, fuera del
-// servidor.
+// servidor. El correo de los códigos también es falso y nace apagado, como en
+// producción mientras no haya llave: /__prueba/correo lo enciende o lo apaga, y
+// /__prueba/buzon da el último código que le llegó a una persona de prueba.
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { appQueVale, baseMigrada, MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
+import { correoFalso } from "@coddvisor/correo/pruebas";
 import {
   CLIENTE,
   iniciarGoogleFalso,
@@ -84,7 +87,10 @@ const entorno = {
 // acepta la cookie __Host- con Secure, igual que en https.
 // La consulta del RUC es la falsa del Perú: responde por los RUC de prueba.
 const consultaDelRuc = consultaFalsaDelRuc();
+const correo = correoFalso();
+correo.fallaCon("apagado");
 const api = crearApp({
+  correo,
   entorno,
   conexion,
   aplicacion: entradaDeTalento(entorno),
@@ -116,6 +122,16 @@ app.post("/__prueba/codigo", async (c) =>
 app.post("/__prueba/google-caido", async (c) => {
   google.caido = ((await c.req.json()) as { caido: boolean }).caido;
   return c.json({ caido: google.caido });
+});
+app.post("/__prueba/correo", async (c) => {
+  const { encendido } = (await c.req.json()) as { encendido: boolean };
+  correo.fallaCon(encendido ? null : "apagado");
+  return c.json({ encendido });
+});
+app.post("/__prueba/buzon", async (c) => {
+  const { correo: para } = (await c.req.json()) as { correo: string };
+  const suyo = correo.enviados.findLast((e) => e.para === para);
+  return c.json({ codigo: suyo?.texto.match(/\b\d{6}\b/)?.[0] ?? null });
 });
 app.post("/__prueba/equipo", async (c) => {
   const {

@@ -100,6 +100,11 @@ function desdeElPerfil(p: Perfil | null): EnElServidor {
   };
 }
 
+const conNombre = (de: Formulado, nombre: string): Formulado => ({
+  ...de,
+  valores: { ...de.valores, nombre: nombre.slice(0, LIMITES_DEL_PERFIL.nombre) },
+});
+
 /** Cada cuenta, su formulario: al entrar otra, nada de la anterior queda en la pantalla. */
 export function PerfilDeLaCuenta() {
   const { cuenta } = ruta.useLoaderData();
@@ -108,15 +113,19 @@ export function PerfilDeLaCuenta() {
 }
 
 function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boolean }) {
-  const { perfil, cat } = ruta.useLoaderData();
+  const { perfil, seLlama, cat } = ruta.useLoaderData();
   const { aviso } = ruta.useSearch();
   const router = useRouter();
   // Lo guardado sobre lo que se escribe: lleva la versión que se vio. Con un
   // borrador, la de cuando se escribió: si cambió, guardar lo dice.
   const [sobre, setSobre] = useState(() => elBorrador()?.sobre ?? desdeElPerfil(perfil));
-  // Con qué se armó el formulario: el borrador si quedó uno, o lo guardado. Sus
-  // campos no se controlan, así que `vez` los vuelve a armar.
-  const [armado, setArmado] = useState(() => ({ con: elBorrador()?.escrito ?? sobre, vez: 0 }));
+  // Con qué se armó el formulario: el borrador si quedó uno, o lo guardado; un perfil nuevo
+  // llega con el nombre que dijo al entrar, todavía sin guardar. Sus campos no se
+  // controlan, así que `vez` los vuelve a armar.
+  const [armado, setArmado] = useState(() => ({
+    con: elBorrador()?.escrito ?? (perfil === null && seLlama ? conNombre(sobre, seLlama) : sobre),
+    vez: 0,
+  }));
   // Lo que se ve al lado: lo escrito, aunque todavía no se guarde.
   const [vista, setVista] = useState<Formulado>(armado.con);
   const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());

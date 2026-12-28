@@ -2,26 +2,19 @@
 // ficha con el negocio, el rol y el local, y «Aceptar la invitación». El enlace
 // trae su código después de «#», que nunca llega al servidor en la dirección: la
 // página lo lee, lo guarda en esta pestaña y lo saca de la barra. Si no entró,
-// entra con Google y vuelve aquí; al aceptar, el negocio queda activo y va a
+// entra (piezas/entrada.tsx) y vuelve aquí; al aceptar, el negocio queda activo y va a
 // sus avisos.
-import type { InvitacionVista } from "@coddvisor/identidad/contratos";
+import type { EntradaConCorreo, InvitacionVista } from "@coddvisor/identidad/contratos";
 import { existe, texto } from "@coddvisor/textos";
-import {
-  AvisoDeError,
-  Boton,
-  BotonDeGoogle,
-  ListaDeDatos,
-  Parrafo,
-  Tarjeta,
-  Titulo,
-} from "@coddvisor/ui-web";
+import { AvisoDeError, Boton, ListaDeDatos, Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
 import { createRoute, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
-import { entrarConGoogle, pedir } from "../cliente.ts";
+import { type ReactNode, useState } from "react";
+import { pedir } from "../cliente.ts";
 import { codigoDelEnlace, GUARDADO } from "../codigo-de-invitacion.ts";
 import { BotonALaPagina } from "../enlaces.ts";
+import { comoSeEntra } from "../entrada.ts";
 import { momento } from "../formato.ts";
-import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
+import { Entrada } from "../piezas/entrada.tsx";
 import { A_LA_INVITACION } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
 
@@ -29,7 +22,7 @@ type Vista = (typeof InvitacionVista)["_output"];
 
 type Estado =
   | { paso: "sin_codigo" }
-  | { paso: "entrar"; codigo: string }
+  | { paso: "entrar"; codigo: string; seEntra: EntradaConCorreo }
   | { paso: "fallo"; clave: string }
   | { paso: "ver"; codigo: string; vista: Vista };
 
@@ -41,34 +34,11 @@ async function cargar(): Promise<Estado> {
     cuerpo: { codigo },
   });
   if (r.ok) return { paso: "ver", codigo, vista: r.datos };
-  if (r.estado === 401) return { paso: "entrar", codigo };
+  if (r.estado === 401) return { paso: "entrar", codigo, seEntra: await comoSeEntra() };
   // Ya no vale o no existe: el código guardado no sirve para nada más.
   if (r.estado === 404 || r.estado === 410 || r.estado === 400) sessionStorage.removeItem(GUARDADO);
   if (r.estado === 400) return { paso: "sin_codigo" };
   return { paso: "fallo", clave: r.clave };
-}
-
-/** Entrar desde la invitación: el botón de Google del catálogo, el mismo de «Entrar» (EX-18). */
-function Entrar({ codigo }: { readonly codigo: string }) {
-  const [clave, setClave] = useState<string | null>(null);
-  return (
-    <>
-      <Titulo nivel={2}>{texto("identidad.invitacion.entrar_titulo")}</Titulo>
-      <Parrafo>{texto("identidad.invitacion.entrar_texto")}</Parrafo>
-      {/* Con su código, a la vista: la barra ya no lo tiene y otro navegador no lo
-          guardó. El servidor solo se lo muestra al correo invitado. */}
-      <EntradaDesdeOtraApp camino={`/invitacion#${codigo}`} />
-      {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
-      <BotonDeGoogle
-        alTocar={async () => {
-          setClave(null);
-          setClave(await entrarConGoogle(A_LA_INVITACION));
-        }}
-      >
-        {texto("talento.entrar.boton")}
-      </BotonDeGoogle>
-    </>
-  );
 }
 
 function Ficha({ codigo, vista }: { codigo: string; vista: Vista }) {
@@ -129,19 +99,45 @@ function Ficha({ codigo, vista }: { codigo: string; vista: Vista }) {
   );
 }
 
-function Invitacion() {
-  const estado = invitacion.useLoaderData();
+/** La tarjeta de la invitación, con lo que toque en cada paso. */
+function TarjetaDeLaInvitacion({ children }: { readonly children: ReactNode }) {
   return (
     <Tarjeta>
       <Titulo>{texto("identidad.invitacion.titulo")}</Titulo>
       <Parrafo>{texto("identidad.invitacion.texto")}</Parrafo>
+      {children}
+    </Tarjeta>
+  );
+}
+
+function Invitacion() {
+  const estado = invitacion.useLoaderData();
+  if (estado.paso === "entrar")
+    return (
+      <Entrada
+        comoSeEntra={estado.seEntra}
+        regreso={A_LA_INVITACION}
+        // Con su código, a la vista: la barra ya no lo tiene y otro navegador no lo
+        // guardó. El servidor solo se lo muestra al correo invitado.
+        otraApp={{ camino: `/invitacion#${estado.codigo}` }}
+      >
+        {(formas) => (
+          <TarjetaDeLaInvitacion>
+            <Titulo nivel={2}>{texto("identidad.invitacion.entrar_titulo")}</Titulo>
+            <Parrafo>{texto("identidad.invitacion.entrar_texto")}</Parrafo>
+            {formas}
+          </TarjetaDeLaInvitacion>
+        )}
+      </Entrada>
+    );
+  return (
+    <TarjetaDeLaInvitacion>
       {estado.paso === "sin_codigo" ? (
         <AvisoDeError>{texto("identidad.invitacion.sin_codigo")}</AvisoDeError>
       ) : null}
       {estado.paso === "fallo" ? <AvisoDeError>{texto(estado.clave)}</AvisoDeError> : null}
-      {estado.paso === "entrar" ? <Entrar codigo={estado.codigo} /> : null}
       {estado.paso === "ver" ? <Ficha codigo={estado.codigo} vista={estado.vista} /> : null}
-    </Tarjeta>
+    </TarjetaDeLaInvitacion>
   );
 }
 

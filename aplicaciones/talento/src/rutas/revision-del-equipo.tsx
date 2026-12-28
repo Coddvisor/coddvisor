@@ -91,6 +91,8 @@ async function loQueFaltaParaElMensaje(id: string): Promise<PasoDeLaApp | null> 
     : cola.estado === 404;
   if (!puedeEstar || !app.ok) return null;
   if (cuenta.ok && cuenta.datos.partesDelEquipo?.includes("mensajes") === false) return null;
+  // Entró con un código: su app no se lo abre. La página del equipo le dice que entre con Google.
+  if (cuenta.ok && cuenta.datos.entroCon === "codigo") return null;
   return pasoDeLaApp(app.datos.situacion, false);
 }
 
@@ -293,6 +295,13 @@ function ElPanel({
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {estado.paso === "fuera" ? (
         <Vacio icono={<IconoEscudo />} titulo={texto("talento.equipo.no_es_del_equipo")} />
+      ) : null}
+      {estado.paso === "con_google" ? (
+        <Vacio
+          icono={<IconoEscudo />}
+          titulo={texto("talento.equipo.entre_con_google")}
+          detalle={texto("talento.equipo.entre_con_google_texto")}
+        />
       ) : null}
       {estado.paso === "sin_la_cola" ? (
         <Vacio icono={<IconoEscudo />} titulo={texto("talento.equipo.sin_la_cola")} />

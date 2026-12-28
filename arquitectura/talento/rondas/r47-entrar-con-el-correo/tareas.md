@@ -124,44 +124,44 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 
 Empieza con R25 en `main`.
 
-- [ ] T29 Medir la web con R25 adentro y anotar cuánto queda bajo el techo. Cumple: RF-TAL-55.
+- [x] T29 Medir la web con R25 adentro y anotar cuánto queda bajo el techo. Cumple: RF-TAL-55.
   Hecho cuando: la solicitud trae la medida y alcanza. Si no alcanza, se para y se vuelve al
-  plan (decisión 10).
+  plan (decisión 10). (hecha por FA, 2026-12-28)
 - [x] T30 `CampoDeCodigo`, con su historia. Cumple: EX-18, RF-TAL-55.
   Hecho cuando: se pega entero, un lector encuentra un solo campo, axe no da faltas a 320 y el
   largo llega como dato. (hecha por FA, 2026-12-28)
 - [x] T31 `Separador` y la espera del `Boton`, con sus historias. Cumple: EX-10, EX-18.
   Hecho cuando: la espera se lee y no se anuncia cada segundo. (hecha por FA, 2026-12-28)
-- [ ] T32 Los textos de las pantallas y de los errores, y los de hoy que dicen «con su cuenta
+- [x] T32 Los textos de las pantallas y de los errores, y los de hoy que dicen «con su cuenta
   de Google», con la skill `textos`. Cumple: RNF-USA-01, EX-02, EX-04.
-  Hecho cuando: la revisión del catálogo pasa y cada error dice qué hacer.
-- [ ] T33 El paso del correo en `/entrar` y `/para-negocios`, con el correo mal escrito que se
+  Hecho cuando: la revisión del catálogo pasa y cada error dice qué hacer. (hecha por FA, 2026-12-28)
+- [x] T33 El paso del correo en `/entrar` y `/para-negocios`, con el correo mal escrito que se
   corrige de un toque. La lista de esos errores vive en el catálogo. Necesita: T18, T29, T31, T32. Cumple: RF-TAL-55, EX-10, EX-12.
   Hecho cuando: hay un solo botón ámbar, el error no borra lo escrito, el primer toque nunca se
   pierde y, con el correo apagado,
-  la pantalla es la de hoy.
-- [ ] T34 El paso del código, y volver a él. Necesita: T19, T30, T33. Cumple: RF-TAL-55, EX-04,
+  la pantalla es la de hoy. (hecha por FA, 2026-12-28)
+- [x] T34 El paso del código, y volver a él. Necesita: T19, T30, T33. Cumple: RF-TAL-55, EX-04,
   EX-12.
   Hecho cuando: pasan cada error, «el mismo código dos veces gasta un intento», pedir otro, usar
-  otro correo y «la página que se cerró abre en el código».
-- [ ] T35 El paso del nombre, y Mi perfil llega con él. Necesita: T20, T34. Cumple: RF-TAL-55.
+  otro correo y «la página que se cerró abre en el código». (hecha por FA, 2026-12-28)
+- [x] T35 El paso del nombre, y Mi perfil llega con él. Necesita: T20, T34. Cumple: RF-TAL-55.
   Hecho cuando: pasan «se pregunta una vez» y «quien venía de un aviso vuelve a ese aviso a
-  postular».
-- [ ] T36 La misma pieza en `/invitacion`. Necesita: T22, T35. Cumple: RF-TAL-18.
+  postular». (hecha por FA, 2026-12-28)
+- [x] T36 La misma pieza en `/invitacion`. Necesita: T22, T35. Cumple: RF-TAL-18.
   Hecho cuando: una persona invitada con un correo que no es de Google acepta sin salir de la
-  página.
-- [ ] T37 Dentro de Facebook o Instagram, el correo primero y sin Google. Necesita: T35. Cumple:
+  página. (hecha por FA, 2026-12-28)
+- [x] T37 Dentro de Facebook o Instagram, el correo primero y sin Google. Necesita: T35. Cumple:
   RF-TAL-55, RF-TAL-01.
   Hecho cuando: entra sin salir de ahí y, con el correo apagado, queda el enlace de hoy. La
-  prueba que exige el botón cambia a la vista.
-- [ ] T38 Google no asegura ese correo, y el panel del equipo pide Google. Necesita: T21, T34.
+  prueba que exige el botón cambia a la vista. (hecha por FA, 2026-12-28)
+- [x] T38 Google no asegura ese correo, y el panel del equipo pide Google. Necesita: T21, T34.
   Cumple: RF-TAL-01, EX-04.
   Hecho cuando: los dos casos dicen qué hacer, y el menú no ofrece el panel a quien entró con un
-  código.
-- [ ] T39 «Mi cuenta» dice con qué entra cada quien, y «Su equipo» pide el correo de la persona,
+  código. (hecha por FA, 2026-12-28)
+- [x] T39 «Mi cuenta» dice con qué entra cada quien, y «Su equipo» pide el correo de la persona,
   no uno de Google. Necesita: T32. Cumple: RF-TAL-55, RF-TAL-18.
   Hecho cuando: quien entró con un código no lee «Con su cuenta de Google», y la invitación
-  acepta un correo que no es de Google.
+  acepta un correo que no es de Google. (hecha por FA, 2026-12-28)
 - [ ] T40 `prototipos/talento-rediseno/` queda igual que la web. Necesita: T35. Cumple:
   RF-TAL-55.
   Hecho cuando: sus pruebas pasan y la entrada es la misma en los dos.

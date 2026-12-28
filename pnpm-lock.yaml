@@ -580,6 +580,9 @@ importers:
       '@coddvisor/base':
         specifier: workspace:*
         version: link:../../paquetes/base
+      '@coddvisor/correo':
+        specifier: workspace:*
+        version: link:../../paquetes/correo
       '@coddvisor/pais-pe':
         specifier: workspace:*
         version: link:../../paquetes/paises/pe

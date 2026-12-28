@@ -98,16 +98,25 @@ describe("la carta", () => {
     assert.include(texto, "Aceptar: https://example.com/i#x");
   });
 
-  it.each(["javascript:alert(1)", "http://example.com/", "/invitacion", ""])(
-    "RF-TAL-52: una dirección que no es https no se manda: «%s»",
-    (direccion) => {
-      assert.throws(() => armarCarta({ ...CARTA, cuerpo: [{ boton: "Ir", direccion }] }), /https/);
-      assert.throws(
-        () => armarCarta({ ...CARTA, marca: { ...CARTA.marca, logo: direccion } }),
-        /https/,
-      );
-    },
-  );
+  it("RF-TAL-55: en la propia máquina, para probar, el logo puede ir sin https", () => {
+    const marca = { ...CARTA.marca, logo: "http://localhost:4319/logo-correo.png" };
+    assert.include(armarCarta({ ...CARTA, marca }).html, `src="${marca.logo}"`);
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "http://example.com/",
+    "http://localhost.example.com/",
+    "ftp://localhost/",
+    "/invitacion",
+    "",
+  ])("RF-TAL-52: una dirección que no es https no se manda: «%s»", (direccion) => {
+    assert.throws(() => armarCarta({ ...CARTA, cuerpo: [{ boton: "Ir", direccion }] }), /https/);
+    assert.throws(
+      () => armarCarta({ ...CARTA, marca: { ...CARTA.marca, logo: direccion } }),
+      /https/,
+    );
+  });
 
   it("RF-TAL-52: la dirección se escribe como se revisó, sin colar otra línea", () => {
     const { html, texto } = armarCarta({

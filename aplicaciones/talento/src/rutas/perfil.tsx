@@ -18,11 +18,18 @@ const perfil_ = createRoute({
   gcTime: 0,
   loader: async ({
     deps: { aviso },
-  }): Promise<{ cuenta: string; perfil: Perfil | null; cat: Catalogos }> => {
+  }): Promise<{
+    cuenta: string;
+    perfil: Perfil | null;
+    seLlama: string | null;
+    cat: Catalogos;
+  }> => {
     const [quien, perfil, cat] = await Promise.all([quienEntro(), miPerfil(aviso), catalogos()]);
     if (!quien.ok) throw new Error(quien.clave);
     soloElBorradorDe(quien.datos.id);
-    return { cuenta: quien.datos.id, perfil, cat };
+    // Quien entró con un código escribió su nombre al entrar: su perfil nuevo llega con él (RF-TAL-55).
+    const seLlama = quien.datos.entroCon === "codigo" ? quien.datos.nombre : null;
+    return { cuenta: quien.datos.id, perfil, seLlama, cat };
   },
   component: lazyRouteComponent(
     siYaNoEsta(() => import("./pantalla-de-perfil.tsx")),

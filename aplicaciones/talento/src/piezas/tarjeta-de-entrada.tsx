@@ -1,7 +1,7 @@
 // La tarjeta de entrar de la maqueta (R12, T43 y T44): el lema del lado, «Entre a Talento», las píldoras
 // «Busco trabajo» y «Busco gente», que llevan de Entrar a «Para negocios» y de vuelta, y lo que cada
-// página pone para entrar. Entrar es solo con Google (RF-TAL-01), y la tarjeta pide abajo el correo: quien
-// escribía su número en la pantalla de Google no encontraba su cuenta.
+// página pone para entrar (entrada.tsx). Cuando solo se entra con Google, la tarjeta pide abajo el correo:
+// quien escribía su número en la pantalla de Google no encontraba su cuenta.
 import { texto } from "@coddvisor/textos";
 import { Lema, Parrafo, PildorasDeEnlaces, Tarjeta, Titulo } from "@coddvisor/ui-web";
 import type { ReactNode } from "react";
@@ -25,6 +25,7 @@ export function TarjetaDeEntrada({
   lado,
   camino = LADOS[lado].href,
   yaEntro = false,
+  soloGoogle = false,
   children,
 }: {
   lado: keyof typeof LADOS;
@@ -32,6 +33,8 @@ export function TarjetaDeEntrada({
   camino?: string;
   /** Quien ya entró no tiene a qué lado pasar ni necesita saber con qué se entra. */
   yaEntro?: boolean;
+  /** El correo está apagado: se dice con qué se entra. */
+  soloGoogle?: boolean;
   children: ReactNode;
 }) {
   const { lema, bajada } = LADOS[lado];
@@ -51,7 +54,7 @@ export function TarjetaDeEntrada({
         />
       )}
       {children}
-      {yaEntro ? null : <Parrafo tono="suave">{texto("talento.entrar.texto")}</Parrafo>}
+      {soloGoogle ? <Parrafo tono="suave">{texto("talento.entrar.texto")}</Parrafo> : null}
     </Tarjeta>
   );
 }
