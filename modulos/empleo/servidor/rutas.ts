@@ -62,6 +62,7 @@ import { AnotarVisita } from "../contratos/visita.ts";
 import { cabeceraDeAviso, cabeceraDeLoQueNoEsta } from "./cabecera.ts";
 import { ConId, crearContextos, cuerpo, fecha, json, problema, SIN_SESION } from "./comun.ts";
 import type { FrenoPorIp } from "./freno.ts";
+import { AVISOS_CON_SU_GRUPO, LOCALES_DE_LA_CUENTA } from "./grupos-de-avisos.ts";
 import {
   conOtraClave,
   type Fallo,
@@ -74,6 +75,7 @@ import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./p
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 import { rutasDeTerminos } from "./rutas-de-terminos.ts";
+import { rutasDelInicio } from "./rutas-del-inicio.ts";
 import { rutasDelLocal } from "./rutas-del-local.ts";
 import { rutasParaPublicar } from "./rutas-para-publicar.ts";
 
@@ -581,11 +583,6 @@ export function conDecimales(monto: string | null, decimales: number): string | 
     : `${entero}.${fraccion.padEnd(decimales, "0").slice(0, decimales)}`;
 }
 
-// Solo los avisos de los locales donde la cuenta publica o revisa hoy: un
-// vendedor no ve ninguno, y un encargado, los de su local (RF-TAL-18).
-const LOCALES_DE_LA_CUENTA = `
-      select identidad.locales_con_permiso('talento.publicar_avisos')
-      union select identidad.locales_con_permiso('talento.revisar_postulantes')`;
 const COLUMNAS_DEL_AVISO = `a.id, a.establecimiento_id, a.oficio_codigo, a.puesto, a.tareas, a.requiere_experiencia,
          a.situacion, a.version, a.motivo_del_equipo, a.publicado_en, a.vence_en,
          ${direccionDe("a.id")} as direccion,
@@ -602,32 +599,11 @@ const SELECT_AVISO = `
 
 /**
  * Una página de Mis avisos y las cuentas de sus filtros (RF-TAL-51 y 40), en una sola sentencia para que
- * cuadren: $1 el filtro (o vacío), $2 y $3 el cursor, $4 cuántos. El grupo de cada aviso se decide aquí, una vez:
- * - cerrado: se cerró, o estaba a la vista o pausado y su fecha pasó. Un borrador, uno en revisión o uno no
- *   publicado pueden guardar la fecha vieja de cuando salieron: esa no los vence.
- * - por_vencer: a la vista, con los días de la política o menos, por el calendario de su local.
- * - abierto: lo demás, que todavía se puede terminar.
+ * cuadren: $1 el filtro (o vacío), $2 y $3 el cursor, $4 cuántos. El grupo de cada aviso lo dice AVISOS_CON_SU_GRUPO.
  * Siempre trae al menos una fila, con las cuentas y el filtro; sin avisos, con el id vacío.
  */
 const CONSULTA_DE_MIS_AVISOS = `
-  with locales as materialized (
-    select e.id, e.zona_horaria, empleo.dias_por_vencer(m.pais_codigo) as por_vencer
-      from nucleo.establecimiento e
-      join nucleo.empresa m on m.tenant_id = e.tenant_id and m.id = e.empresa_id
-     where e.id in (${LOCALES_DE_LA_CUENTA})),
-  con_su_plazo as (
-    select a.id, a.creado_en, a.situacion, l.zona_horaria, l.por_vencer,
-           a.situacion in ('publicado', 'pausado') and a.vence_en <= now() as vencido,
-           (a.vence_en at time zone l.zona_horaria)::date - (now() at time zone l.zona_horaria)::date as dias
-      from empleo.aviso a join locales l on l.id = a.establecimiento_id
-     where a.estado = 'activo'),
-  mios as materialized (
-    select p.id, p.creado_en, p.zona_horaria, p.vencido,
-           case when p.situacion = 'publicado' and not p.vencido then p.dias end as dias_para_vencer,
-           case when p.situacion = 'cerrado' or p.vencido then 'cerrado'
-                when p.situacion = 'publicado' and p.dias <= p.por_vencer then 'por_vencer'
-                else 'abierto' end as grupo
-      from con_su_plazo p),
+  with ${AVISOS_CON_SU_GRUPO},
   cuentas as (
     select count(*) filter (where grupo <> 'cerrado')::integer as abiertos,
            count(*) filter (where grupo = 'por_vencer')::integer as por_vencer,
@@ -1710,6 +1686,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   app.route("/", rutasParaPublicar(d));
   app.route("/", rutasDeTerminos(d));
   app.route("/", rutasDelLocal(d));
+  app.route("/", rutasDelInicio(d));
   return app;
 }
 

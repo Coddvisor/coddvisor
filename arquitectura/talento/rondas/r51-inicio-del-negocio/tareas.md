@@ -33,10 +33,10 @@ en `main`: de ahí sale cuántas publicaciones quedan.
 - [ ] T7 El contrato y `GET /api/talento/negocio/inicio`, con los avisos abiertos,
   lo de quien revisa y a qué aviso lleva «Revisar postulantes». Necesita: T3, T5.
   Cumple: RF-TAL-58, RF-TAL-18. Hecho cuando: pasan las pruebas de servidor de los
-  2 y 4 que esperan, de quien solo publica, de quien solo revisa y de otro local.
+  2 y 4 que esperan, de quien solo publica, de quien solo revisa y de otro local. (hecha por FA, 2026-12-28)
 - [ ] T8 «Por resolver» en la ruta: el orden, cinco filas y el total. Necesita:
   T7. Cumple: RF-TAL-58, EX-15. Hecho cuando: pasan las pruebas de servidor del
-  orden, de siete cosas que dan cinco y un total de 7, y de no gastar lecturas.
+  orden, de siete cosas que dan cinco y un total de 7, y de no gastar lecturas. (hecha por FA, 2026-12-28)
 - [ ] T9 La revisión adversaria de S1, «Lo que se decidió en R51» en `empleo.md` y
   el inventario de datos personales. Necesita: T6, T8. Cumple: RF-TAL-58,
   RF-TAL-10. Hecho cuando: cada hallazgo está corregido o anotado con su motivo, y

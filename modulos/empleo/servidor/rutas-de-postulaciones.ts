@@ -70,6 +70,7 @@ import {
   json,
   problema,
 } from "./comun.ts";
+import { ORDEN_DE_POSTULANTES } from "./grupos-de-avisos.ts";
 import { conOtraClave, type Fallo, respuesta } from "./problema.ts";
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo } from "./puertas.ts";
 
@@ -628,8 +629,7 @@ const POSTULANTES_DEL_MENU = `
   select r.*, coalesce(e.esperan_respuesta, 0) as esperan_respuesta
     from recientes r
     left join empleo.lo_que_espera_al_negocio(array(select x.id from recientes x)) e on e.aviso_id = r.id
-   order by esperan_respuesta desc, r.situacion not in ('publicado', 'pausado', 'cerrado'),
-            r.publicado_en desc, r.id desc`;
+   order by ${ORDEN_DE_POSTULANTES}`;
 
 const iso = (v: Date | string): string => new Date(v).toISOString();
 

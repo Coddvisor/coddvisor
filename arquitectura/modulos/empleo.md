@@ -1037,6 +1037,37 @@ solicitud: la frase y la barra de las publicaciones del mes.
 - **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
   los abiertos hasta que recargue.
 
+## El Inicio del negocio (R51, 28-dic-2026)
+
+Plan: `../talento/rondas/r51-inicio-del-negocio/`. Está hecha la primera solicitud:
+la base y `GET /api/talento/negocio/inicio`. Faltan las piezas y la pantalla.
+
+- **Una sola cuenta de lo que espera.** `empleo.cuentas_de_avisos`, interna, la usan
+  Mis avisos (`empleo.lo_que_espera_al_negocio`, hasta 200 avisos) e Inicio
+  (`empleo.pendientes_del_negocio`, todos). Recorre las postulaciones de cada aviso
+  una vez y copia la condición de `empleo.la_ve_el_negocio`. Ya no llama a
+  `empleo.esperan_respuesta`, la consulta que cierra: sus pruebas las comparan cada
+  vez que piden los números. En PostgreSQL 16, con 300 avisos y 20,000
+  postulaciones, pasó de 310 a 57 ms.
+- **La fecha para responder** es la primera en cumplir sus días (RF-TAL-15) o el
+  final del aviso, lo que llegue antes: su vencimiento o el plazo para corregirlo.
+  Si esos días ya pasaron no hay fecha, y todavía se puede responder.
+- **El primer nombre sale por `empleo.proxima_entrevista_del_negocio`,** recortado en
+  la base, con las condiciones de la lista: ya abierta y no de quien mira. La prueba
+  de fugas reconoce un nombre recortado desde esta ronda.
+- **Los días de entrevistas son una política,**
+  `talento.dias_de_entrevistas_en_inicio`, siete de fábrica, contados por el
+  calendario del local.
+- **Lo que no toca ver llega vacío, no como cero.** Sin un local donde revise,
+  `revisa` es null. Los avisos por corregir o por vencer salen solo de los locales
+  donde publica.
+- **El grupo de cada aviso** (`AVISOS_CON_SU_GRUPO`) y el orden de «Postulantes»
+  (`ORDEN_DE_POSTULANTES`) viven en `servidor/grupos-de-avisos.ts`: los usan Mis
+  avisos, el menú e Inicio.
+- **Inicio va claro, como la captura que mandó FA** (FA, 28-dic-2026). La portada
+  oscura que la maqueta del rediseño tenía desde el 22-dic-2026 sale en la segunda
+  solicitud.
+
 ## Lo que no hace
 
 - **No lee el perfil de hoy para el negocio.** El negocio ve solo la copia de
