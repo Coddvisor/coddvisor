@@ -16,6 +16,30 @@
       "al_olvidar": "Pasa a olvidado:<id> y la fila queda eliminado; la de una invitación pendiente, a vencida:<id> (identidad.olvidar_cuenta)."
     },
     {
+      "columna": "control.cambio_de_ficha.frase",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: la frase nueva que escribió su dueña y que todavía no se ve, o que el equipo ya resolvió.",
+      "para": "Que el equipo que revisa la lea antes de que la vea quien busca trabajo, y que el negocio lea qué pasó con ella (RF-TAL-54).",
+      "plazo": {
+        "regla": "Mientras espera al equipo. Uno cancelado o reemplazado se vacía al momento; uno resuelto, 180 días después (talento.dias_de_cambios_de_la_ficha), por el trabajo anonimizar_vencidos."
+      },
+      "al_olvidar": "Se vacía cuando la única persona del negocio borra la dirección de sus locales (empleo.vaciar_ficha), también el que esperaba, que queda cancelado."
+    },
+    {
+      "columna": "control.cambio_de_ficha.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: el nombre nuevo que escribió su dueña y que todavía no se ve, o que el equipo ya resolvió.",
+      "para": "Que el equipo que revisa lo lea antes de que lo vea quien busca trabajo, y que el negocio lea qué pasó con él (RF-TAL-54).",
+      "plazo": {
+        "regla": "Mientras espera al equipo. Uno cancelado o reemplazado se vacía al momento; uno resuelto, 180 días después (talento.dias_de_cambios_de_la_ficha), por el trabajo anonimizar_vencidos."
+      },
+      "al_olvidar": "Se vacía cuando la única persona del negocio borra la dirección de sus locales (empleo.vaciar_ficha), también el que esperaba, que queda cancelado."
+    },
+    {
       "columna": "control.codigo_de_entrada.huella_de_la_conexion",
       "bases": [
         "coddvisor-talento-comunidad"
@@ -301,6 +325,18 @@
       "al_olvidar": "No se vacía: es del negocio, y olvidar a una persona no lo toca. Al borrar la dirección del local, el aviso se cierra y su distrito queda solo para quien postuló, que lo ve en su postulación (RF-TAL-16; decisión 17 del plan de R21)."
     },
     {
+      "columna": "empleo.aviso_publicado.frase",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: la frase que cuenta cómo es, copia de empleo.ficha_del_negocio. Vacía si el RUC es de una persona natural.",
+      "para": "Mostrar en la página del aviso cómo es el negocio (RF-TAL-54). La lista de avisos no la trae.",
+      "plazo": {
+        "regla": "Mientras el aviso esté a la vista o pausado: al cerrarse se vacía."
+      },
+      "al_olvidar": "Se vacía, con la de la ficha, cuando la única persona del negocio borra la dirección de sus locales (empleo.vaciar_ficha)."
+    },
+    {
       "columna": "empleo.aviso_publicado.nombre_publico",
       "bases": [
         "coddvisor-talento-comunidad"
@@ -337,6 +373,18 @@
       "al_olvidar": "Se vacían las de todo aviso del negocio al borrar la dirección de sus locales, y el enlace sigue abriendo por su código (empleo.al_olvidar_un_local)."
     },
     {
+      "columna": "empleo.ficha_del_negocio.frase",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: la frase que cuenta cómo es, escrita a mano por su dueña. Un negocio con RUC de persona natural no tiene: Talento no se la pide.",
+      "para": "Que quien busca trabajo sepa a dónde postula: se copia a sus avisos a la vista o pausados (RF-TAL-54).",
+      "plazo": {
+        "regla": "Mientras el negocio la deje: la quita cuando quiere, al momento."
+      },
+      "al_olvidar": "Se vacía, también en sus avisos, cuando la única persona del negocio borra la dirección de sus locales (empleo.vaciar_ficha)."
+    },
+    {
       "columna": "empleo.mensaje.texto",
       "bases": [
         "coddvisor-talento-comunidad"
@@ -354,12 +402,12 @@
       "bases": [
         "coddvisor-talento-comunidad"
       ],
-      "de_quien": "Del negocio que hizo la operación. La de escribir un mensaje lleva el texto que le escribió a la persona; la de responder o proponer una entrevista, lo que decidió sobre su postulación.",
+      "de_quien": "Del negocio que hizo la operación. La de escribir un mensaje lleva el texto que le escribió a la persona; la de responder o proponer una entrevista, lo que decidió sobre su postulación. La de guardar la ficha del negocio, el nombre y la frase que pidió.",
       "para": "Que repetir una operación con el mismo op_id no la haga dos veces, y que el mismo op_id con otros datos se rechace (CV051). Es el SHA-256 sin secreto de lo pedido (empleo.huella): firmarla con el secreto de la base, como identidad.huella, queda para su propia solicitud (plan de R21, decisión 12).",
       "plazo": {
-        "regla": "Mientras el negocio exista: nada se borra (BD-10). La de un mensaje a la persona, hasta que su postulación se vacía (talento.dias_para_anonimizar_postulacion después de que el aviso venció o se cerró, o antes si la persona retira la postulación o pide que la olviden)."
+        "regla": "Mientras el negocio exista: nada se borra (BD-10). La de un mensaje a la persona, hasta que su postulación se vacía (talento.dias_para_anonimizar_postulacion después de que el aviso venció o se cerró, o antes si la persona retira la postulación o pide que la olviden). La de guardar la ficha, hasta que guarda otra, cancela el cambio que esperaba o ese cambio se vacía a su plazo."
       },
-      "al_olvidar": "La de un mensaje que el negocio le escribió se vacía con su postulación (empleo.vaciar_postulacion). Las demás siguen: lo que piden es del negocio."
+      "al_olvidar": "La de un mensaje que el negocio le escribió se vacía con su postulación (empleo.vaciar_postulacion). La de guardar la ficha, con ella (empleo.vaciar_ficha). Las demás siguen: lo que piden es del negocio."
     },
     {
       "columna": "empleo.operacion_de_persona.huella",
@@ -602,7 +650,7 @@
         "coddvisor-gestion"
       ],
       "de_quien": "Del negocio. Si su dueña es una persona natural, suele ser su propio nombre.",
-      "para": "Que la dueña y su equipo reconozcan su negocio. La ficha pública de un aviso lo copia (empleo.aviso_publicado.nombre_publico), salvo si el RUC es de una persona natural.",
+      "para": "Que la dueña y su equipo reconozcan su negocio. La ficha pública de un aviso lo copia (empleo.aviso_publicado.nombre_publico), salvo si el RUC es de una persona natural. En la base de Talento lo corrige la dueña desde «Mi negocio» (RF-TAL-54).",
       "plazo": {
         "regla": "Mientras el negocio exista: nada se borra (BD-10)."
       },

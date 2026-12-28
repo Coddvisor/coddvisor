@@ -20,12 +20,12 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   180 días. Cumple: RF-TAL-54.
   Hecho cuando: pasan las pruebas de base «cada opción tiene su texto», «Otro no
   se muestra» y «los tres datos valen para todo país». (hecha por FA, 2026-12-28)
-- [ ] T3 `empleo.ficha_del_negocio` y `control.cambio_de_ficha`, con sus reglas,
+- [x] T3 `empleo.ficha_del_negocio` y `control.cambio_de_ficha`, con sus reglas,
   su destino en `destinos.ts`, en el verificador y en BD-15, y sus filas en el
   inventario de datos personales. Necesita: T2. Cumple: RF-TAL-54, RNF-PRI-06.
   Hecho cuando: pasan las pruebas de base «dos cambios pendientes no caben», «un
   rechazo lleva su motivo», «un negocio no lee la ficha de otro» y la del
-  inventario.
+  inventario. (hecha por FA, 2026-12-28)
 - [ ] T4 La puerta que cambia el nombre del negocio en `identidad`, que solo
   ejecuta `empleo`, con su permiso de columna en `migraciones-comun/`.
   Cumple: RF-TAL-54.
