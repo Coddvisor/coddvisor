@@ -11,13 +11,13 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
 
 ## Solicitud 1: retirar lo cerrado
 
-- [ ] T1 Cuándo se cerró: primero, en `trabajos.test.ts`, «cerrado hace 10 días
+- [x] T1 Cuándo se cerró: primero, en `trabajos.test.ts`, «cerrado hace 10 días
   y cerrado otra vez hoy conserva su fecha»; después la migración 1
   con `cerrado_en`, su relleno, su regla, su disparador y su índice, y
   `trabajo_anonimizar_vencidos` que cuenta desde ella. Cumple: RF-TAL-20.
   Hecho cuando: esa prueba pasa, las que envejecían
   `actualizado_en` pasan con `cerrado_en`, y `vaciar-y-volver-a-publicar`
-  sigue pasando.
+  sigue pasando. (hecha por FA, 2026-12-28)
 - [ ] T2 Retirar esté como esté: primero `retirar-lo-que-ya-se-cerro.test.ts`
   con cada situación del aviso, «cerrado hace 10 días y retirado hoy conserva
   su fecha» en `trabajos.test.ts`, y la prueba vieja de CV054 en
