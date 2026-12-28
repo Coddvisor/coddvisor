@@ -257,7 +257,7 @@
       "para": "Contar su tope de reportes por día (talento.reportes_por_cuenta_al_dia). El equipo nunca la ve.",
       "plazo": {
         "politica": "talento.dias_de_reportes",
-        "desde": "Que se resuelve el caso del reporte; la vacía el trabajo anonimizar_vencidos."
+        "desde": "Que se resuelve el caso del reporte, o desde el reporte si llegó con el caso ya resuelto; la vacía el trabajo anonimizar_vencidos."
       },
       "al_olvidar": "Se vacía (empleo.olvidar_persona_de); el reporte queda en su caso sin la cuenta."
     },
