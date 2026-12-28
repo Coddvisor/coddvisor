@@ -110,8 +110,8 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 - [x] T25 La vigía cuenta los códigos pedidos, enviados, acertados y vencidos, y avisa si no
   salen. Necesita: T18. Cumple: RF-TAL-55.
   Hecho cuando: pasan «no dice de quién» y «avisa cuando ninguno sale». (hecha por FA, 2026-12-28)
-- [ ] T26 El envío en el motor de Supabase. Necesita: T18. Cumple: RF-TAL-55.
-  Hecho cuando: con Resend lento, el motor responde dentro de su tiempo.
+- [x] T26 El envío en el motor de Supabase. Necesita: T18. Cumple: RF-TAL-55.
+  Hecho cuando: con Resend lento, el motor responde dentro de su tiempo. (hecha por FA, 2026-12-28)
 - [ ] T27 Resend para los códigos en la lista de quién recibe datos, con su país. Necesita:
   T18. Cumple: RNF-PRI-03, RNF-PRI-06.
   Hecho cuando: las pruebas de la lista y del inventario pasan.
