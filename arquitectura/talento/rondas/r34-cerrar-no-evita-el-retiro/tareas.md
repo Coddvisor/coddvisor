@@ -75,12 +75,12 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Necesita: T7. Cumple: RF-TAL-17.
   Hecho cuando: las dos pruebas pasan y el verificador de la base acepta la tabla,
   con sus comentarios y permisos. (hecha por FA, 2026-12-28)
-- [ ] T9 Reportar las anota: primero «se anota la versión publicada y la
+- [x] T9 Reportar las anota: primero «se anota la versión publicada y la
   aceptada, también pasado el tope del día»; después `anotar_reporte`,
   `reportar_aviso` y `reportar_desde_postulacion`, en la misma migración.
   Necesita: T8. Cumple: RF-TAL-17.
   Hecho cuando: esa prueba pasa, y las de los topes y del mismo `op_id` siguen
-  pasando sin cambiar.
+  pasando sin cambiar. (hecha por FA, 2026-12-28)
 - [ ] T10 El caso entrega los textos: primero «cerró y borró la frase, y el caso
   la muestra», «volvió a publicar limpio, y salen el aceptado y el publicado»,
   «guardar sin cambiar nada no dice que cambió» y «nada dice quién reportó»;
