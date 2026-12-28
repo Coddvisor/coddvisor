@@ -26,7 +26,7 @@ describe("RF-TAL-54: los catálogos de la ficha del negocio", () => {
 
   it("RF-TAL-54: «Otro» está en la lista y el público no lo lee; lo demás, sí", async () => {
     const { rows } = await db.query<{ codigo: string }>(
-      "select codigo from empleo.giro_del_negocio where not se_muestra",
+      "select codigo from empleo.giro_del_negocio where not es_publico",
     );
     assert.deepStrictEqual(rows, [{ codigo: "otro" }]);
   });

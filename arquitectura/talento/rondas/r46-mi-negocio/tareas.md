@@ -62,10 +62,10 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   guardó una ficha. Necesita: T7. Cumple: RF-TAL-06, RF-TAL-17.
   Hecho cuando: pasan las pruebas de base «con la huella vieja no se aprueba» y
   «sin ficha guardada se aprueba como hoy», y las de la cola de hoy sin cambios. (hecha por FA, 2026-12-28)
-- [ ] T11 `empleo.vaciar_ficha`, y el trabajo que vacía lo resuelto a su plazo,
+- [x] T11 `empleo.vaciar_ficha`, y el trabajo que vacía lo resuelto a su plazo,
   también la huella del pedido. Necesita: T9. Cumple: RF-TAL-16, RF-TAL-20.
   Hecho cuando: pasan las pruebas de base «al vaciar no queda la frase en ningún
-  sitio» y «a los 180 días el texto se va y la decisión queda».
+  sitio» y «a los 180 días el texto se va y la decisión queda». (hecha por FA, 2026-12-28)
 - [ ] T12 Dos a la vez, en PostgreSQL de verdad. Necesita: T9, T10.
   Cumple: RF-TAL-54, RF-TAL-08.
   Hecho cuando: pasan las carreras «dos guardan», «aprobar contra reemplazar»,

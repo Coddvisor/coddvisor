@@ -80,5 +80,6 @@
   "20270122090000_el_equipo_se_mueve_desde_el_panel.sql": "61762bddde1cfe46f4edd330f1b466ebb74ff0cf368ee705c6762295f74a23ea",
   "20270123100000_el_local_olvidado.sql": "844dc79a03ec5094f75475cc5df5786b5a805cefdf2806fdd9b415b186403113",
   "20270123110000_lo_olvidado_del_local_no_vuelve.sql": "820cf926e2ff024580b32acae3ed8003974f9c7074545ffecd4b0b0755023369",
-  "20270123120000_quien_vacia_el_local_olvidado.sql": "4dabcba8e238fa508579fb3341d5cc2114a50c0a14440d7e9fc7754b4fa37e30"
+  "20270123120000_quien_vacia_el_local_olvidado.sql": "4dabcba8e238fa508579fb3341d5cc2114a50c0a14440d7e9fc7754b4fa37e30",
+  "20270126110000_quien_cambia_el_nombre_del_negocio.sql": "fe5f9e48c00bf63e71ec213a92680f227c2697f550e09f34574798e7b9d3ea1a"
 }

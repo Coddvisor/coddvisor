@@ -17,7 +17,7 @@ lock table empleo.politica in access exclusive mode;
 create table empleo.giro_del_negocio (
   codigo text not null constraint giro_del_negocio_codigo_valido check (codigo ~ '^[a-z][a-z_]*$'),
   clave_de_texto text not null,
-  se_muestra boolean not null default true,
+  es_publico boolean not null default true,
   orden smallint not null,
   creado_en timestamptz not null default pg_catalog.now(),
   constraint giro_del_negocio_pkey primary key (codigo)
@@ -25,14 +25,14 @@ create table empleo.giro_del_negocio (
 comment on table empleo.giro_del_negocio is 'La lista cerrada de a qué se dedica un negocio (RF-TAL-54). Se cambia con una migración que aprueba un administrador del repositorio.';
 comment on column empleo.giro_del_negocio.codigo is 'El código estable.';
 comment on column empleo.giro_del_negocio.clave_de_texto is 'La clave de su texto en el catálogo de textos: lo leen el negocio y quien busca trabajo.';
-comment on column empleo.giro_del_negocio.se_muestra is 'Si el público lo lee en el aviso. Falso en «Otro», que no dice nada: el aviso no muestra a qué se dedica.';
+comment on column empleo.giro_del_negocio.es_publico is 'Si el público lo lee en el aviso. Falso en «Otro», que no dice nada: el aviso no muestra a qué se dedica.';
 comment on column empleo.giro_del_negocio.orden is 'En qué orden se muestran.';
 comment on column empleo.giro_del_negocio.creado_en is 'Cuándo entró al catálogo.';
 select nucleo.preparar_tabla('empleo.giro_del_negocio', 'catalogo');
 select nucleo.prohibir_borrado('empleo.giro_del_negocio');
 grant select on empleo.giro_del_negocio to coddvisor_puertas_empleo;
 
-insert into empleo.giro_del_negocio (codigo, clave_de_texto, se_muestra, orden) values
+insert into empleo.giro_del_negocio (codigo, clave_de_texto, es_publico, orden) values
   ('bodega', 'talento.negocio.giros.bodega', true, 1),
   ('panaderia', 'talento.negocio.giros.panaderia', true, 2),
   ('restaurante', 'talento.negocio.giros.restaurante', true, 3),
