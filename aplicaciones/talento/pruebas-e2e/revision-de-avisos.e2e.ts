@@ -3,7 +3,7 @@
 // publicar o retirar un aviso se elige el motivo, que no viene puesto de fábrica.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import { revisar } from "./revisar.ts";
@@ -318,7 +318,7 @@ test("RF-TAL-06: con otra pestaña que preparó otra clave, la primera ofrece sa
   await expect(page.getByText(texto("talento.equipo.bajada"))).toBeVisible();
 });
 
-test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el motivo; ninguno viene puesto", async ({
+test("RF-TAL-06, RF-TAL-17 y RF-TAL-23: para no publicar o retirar un aviso se elige el motivo, y quien lo cierra tarde lee que ya se retiró", async ({
   browser,
   page,
 }) => {
@@ -403,6 +403,18 @@ test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el mot
   await page.getByRole("button", { name: texto("talento.equipo.retirar") }).click();
   await expect(page.getByText(texto("talento.equipo.elija_motivo"))).toBeVisible();
   expect(await casoDe(segundo)).toBeDefined();
+
+  // La dueña tiene el aviso abierto, a la vista, cuando el equipo lo retira. Cerrarlo ya no hace falta, y lo lee.
+  await duena.goto(`/avisos/${aviso}`);
+  const cerrar = duena.getByRole("button", { name: texto("talento.editor.cerrar") });
+  await expect(cerrar).toBeVisible();
+  await paraRetirar.selectOption("cobra_a_quien_postula");
+  await page.getByRole("button", { name: texto("talento.equipo.retirar") }).click();
+  await expect(page.getByText(texto("talento.equipo.resuelto_retirado"))).toBeVisible();
+  await cerrar.click();
+  await expect(duena.getByText(texto("talento.editor.ya_retirado"))).toBeVisible();
+  await expect(duena.getByText(texto("talento.editor.no_se_cerro"))).toHaveCount(0);
+  await expect(cerrar).toHaveCount(0);
   await duena.context().close();
 });
 

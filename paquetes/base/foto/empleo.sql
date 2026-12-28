@@ -137,9 +137,11 @@ create table empleo.aviso_publicado (
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   vaciado_en timestamp with time zone,  -- Cuándo el trabajo anonimizar_vencidos terminó de vaciar sus postulaciones (RF-TAL-20). Vacío mientras quede algo por vaciar; volver a publicar lo deja vacío otra vez.
   corregir_hasta timestamp with time zone,  -- Hasta cuándo el negocio puede volver a publicar sin gastar el aviso que cerró para corregir (RF-TAL-23): el cierre más los días de talento.dias_para_corregir, nunca después de vence_en. Vacío en cualquier otro caso: solo existe con la cara pública cerrada. Pasado el plazo, quien esperaba lee que el negocio cerró el aviso, sin un trabajo que pueda fallar.
-  razon_social text (estadísticas 0)  -- [personal] La razón social de la empresa en la consulta de su país, copia de nucleo.empresa, solo para la ficha. Vacía si el RUC es de una persona natural o si todavía no se leyó (RF-TAL-04).
+  razon_social text (estadísticas 0),  -- [personal] La razón social de la empresa en la consulta de su país, copia de nucleo.empresa, solo para la ficha. Vacía si el RUC es de una persona natural o si todavía no se leyó (RF-TAL-04).
+  cerrado_en timestamp with time zone  -- Cuándo se cerró la cara pública. Llena si y solo si está cerrada. La pone la base al cerrarse y no cambia mientras siga cerrada, aunque el negocio la cierre otra vez o el equipo la retire; volver a publicar la deja vacía. Desde ella, o desde vence_en si venció antes, cuenta el plazo para vaciar sus postulaciones (RF-TAL-20).
 );
 -- regla aviso_publicado_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla aviso_publicado_cerrado_con_fecha: CHECK (((situacion = 'cerrado'::text) = (cerrado_en IS NOT NULL)))
 -- regla aviso_publicado_corregir_antes_de_vencer: CHECK (((corregir_hasta IS NULL) OR (corregir_hasta <= vence_en)))
 -- regla aviso_publicado_corregir_despues_de_publicar: CHECK (((corregir_hasta IS NULL) OR (corregir_hasta > publicado_en)))
 -- regla aviso_publicado_corregir_solo_cerrado: CHECK (((corregir_hasta IS NULL) OR (situacion = 'cerrado'::text)))
@@ -149,14 +151,17 @@ create table empleo.aviso_publicado (
 -- regla aviso_publicado_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
 -- regla aviso_publicado_pkey: PRIMARY KEY (id)
 -- regla aviso_publicado_situacion_valida: CHECK ((situacion = ANY (ARRAY['visible'::text, 'pausado'::text, 'cerrado'::text])))
-CREATE INDEX aviso_publicado_cerrado ON empleo.aviso_publicado USING btree (actualizado_en) WHERE ((situacion = 'cerrado'::text) AND (vaciado_en IS NULL));
+CREATE INDEX aviso_publicado_cerrado ON empleo.aviso_publicado USING btree (cerrado_en) WHERE ((situacion = 'cerrado'::text) AND (vaciado_en IS NULL));
 CREATE INDEX aviso_publicado_lista ON empleo.aviso_publicado USING btree (publicado_en DESC, id DESC) WHERE ((situacion = 'visible'::text) AND (estado = 'activo'::text));
 CREATE INDEX aviso_publicado_oficio ON empleo.aviso_publicado USING btree (oficio_codigo);
 CREATE UNIQUE INDEX aviso_publicado_pkey ON empleo.aviso_publicado USING btree (id);
 CREATE INDEX aviso_publicado_por_vaciar ON empleo.aviso_publicado USING btree (vence_en) WHERE (vaciado_en IS NULL);
 CREATE INDEX aviso_publicado_vence ON empleo.aviso_publicado USING btree (vence_en);
+CREATE TRIGGER cerrado_en_al_cambiar BEFORE UPDATE OF situacion, cerrado_en ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION empleo.poner_cuando_se_cerro();
+CREATE TRIGGER cerrado_en_al_nacer BEFORE INSERT ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION empleo.poner_cuando_se_cerro();
 CREATE TRIGGER direccion AFTER INSERT ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION empleo.direccion_al_publicar();
 CREATE TRIGGER identidad BEFORE UPDATE OF id ON empleo.aviso_publicado FOR EACH ROW WHEN ((old.id IS DISTINCT FROM new.id)) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER retirado_no_vuelve BEFORE UPDATE OF situacion, corregir_hasta, numero_de_version ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION empleo.retirado_no_vuelve();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.aviso_publicado FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -1377,7 +1382,7 @@ AS $function$
   $function$
 ;
 
--- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos, o de lo que solo se contó y ya se vació: CV051; de lo que solo se contó con la misma cuenta, recibido sin comparar los datos, que no se guardan), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta, su op_id y su hora en control.reporte_contado_de_cuenta (sin cuenta no deja fila: repetirlo suma otra vez, D3). Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
+-- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos, o de lo que solo se contó y ya se vació: CV051; de lo que solo se contó con la misma cuenta, recibido sin comparar los datos, que no se guardan), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Con ese candado lee otra vez la versión de la cara pública y elige el caso: el pendiente del aviso; si no, el que lo retiró, mientras siga retirado, aunque el motivo sea más grave (R34); si no, el último desestimado si sigue valiendo (D4; un motivo más grave que los suyos abre uno nuevo); si no, uno nuevo. Sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta, su op_id y su hora en control.reporte_contado_de_cuenta (sin cuenta no deja fila: repetirlo suma otra vez, D3). Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.anotar_reporte(p_op_id uuid, p_aviso uuid, p_motivo text, p_cuenta uuid, p_origen text, p_solo_visible boolean)
  RETURNS text
@@ -1395,6 +1400,7 @@ declare
   v_hoy date;
   v_tope integer;
   v_caso control.revision_del_equipo;
+  v_version_de_hoy integer;
   v_version_del_caso integer;
   v_dias integer;
   v_gravedad smallint;
@@ -1466,29 +1472,42 @@ begin
 
   -- El candado del negocio: el mismo de publicar, cerrar y resolver la cola.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_negocio::text, 0));
+  -- La versión de la cara pública, leída otra vez con el candado tomado: la de
+  -- arriba es la que vio la persona. Mientras esto esperaba, el equipo pudo
+  -- aprobar la vuelta de un retirado: con la de arriba, el reporte de un aviso a
+  -- la vista se perdería en el caso que ya se resolvió. El reporte anota la que
+  -- vio; el caso se busca con la de hoy.
+  select p.numero_de_version into strict v_version_de_hoy from empleo.aviso_publicado p where p.id = p_aviso;
   -- El caso se escribe sin cuenta: nunca dice quién reportó.
   perform nucleo.firmar_contexto(null, null);
 
-  -- El caso: el pendiente del aviso; si no, el último resuelto mientras siga
-  -- valiendo (desestimado hace menos de talento.dias_tras_desestimar días y
-  -- sin un motivo más grave que los suyos, o retirado, y con la misma versión
-  -- del aviso); si no, uno nuevo.
+  -- El caso: el pendiente del aviso; si no, el que lo retiró, mientras siga
+  -- retirado (la condición de empleo.retirada_por_el_equipo), aunque este motivo
+  -- sea más grave: el equipo ya decidió y no queda nada que retirar (R34); si
+  -- no, el último desestimado mientras siga valiendo (hace menos de
+  -- talento.dias_tras_desestimar días, sin un motivo más grave que los suyos y
+  -- con la misma versión del aviso); si no, uno nuevo.
   select * into v_caso from control.revision_del_equipo r
     where r.negocio_id = v_negocio and r.aviso_id = p_aviso and r.motivo_de_entrada = 'reporte'
       and r.situacion = 'pendiente' and r.estado = 'activo';
   if not found then
     select * into v_caso from control.revision_del_equipo r
-      where r.negocio_id = v_negocio and r.aviso_id = p_aviso and r.motivo_de_entrada = 'reporte'
-        and r.situacion in ('desestimada', 'retirada_por_el_equipo') and r.estado = 'activo'
-      order by r.resuelto_en desc, r.id desc limit 1;
-    if found then
-      select max(r.numero_de_version) into v_version_del_caso from control.reporte_de_aviso r where r.revision_id = v_caso.id;
-      v_dias := empleo.politica_de_hoy(v_publicado.pais_codigo, 'talento.dias_tras_desestimar');
-      if v_version_del_caso is distinct from v_publicado.numero_de_version
-         or (v_caso.situacion = 'desestimada'
-             and (v_caso.resuelto_en <= pg_catalog.now() - pg_catalog.make_interval(days => v_dias)
-                  or v_gravedad > v_caso.gravedad)) then
-        v_caso := null;
+      where r.negocio_id = v_negocio and r.aviso_id = p_aviso
+        and r.situacion = 'retirada_por_el_equipo' and r.numero_de_version_retirada >= v_version_de_hoy
+      order by r.numero_de_version_retirada desc, r.id desc limit 1;
+    if not found then
+      select * into v_caso from control.revision_del_equipo r
+        where r.negocio_id = v_negocio and r.aviso_id = p_aviso and r.motivo_de_entrada = 'reporte'
+          and r.situacion = 'desestimada' and r.estado = 'activo'
+        order by r.resuelto_en desc, r.id desc limit 1;
+      if found then
+        select max(r.numero_de_version) into v_version_del_caso from control.reporte_de_aviso r where r.revision_id = v_caso.id;
+        v_dias := empleo.politica_de_hoy(v_publicado.pais_codigo, 'talento.dias_tras_desestimar');
+        if v_version_del_caso is distinct from v_version_de_hoy
+           or v_caso.resuelto_en <= pg_catalog.now() - pg_catalog.make_interval(days => v_dias)
+           or v_gravedad > v_caso.gravedad then
+          v_caso := null;
+        end if;
       end if;
     end if;
     if v_caso.id is null then
@@ -4774,6 +4793,27 @@ end
 $function$
 ;
 
+-- Pone cuándo se cerró la cara pública de un aviso (RF-TAL-20): al pasar a cerrado, la hora de ese momento; mientras siga cerrado, la que ya tenía, aunque alguien escriba otra; abierto, ninguna. La usan los disparadores cerrado_en_al_nacer y cerrado_en_al_cambiar.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.poner_cuando_se_cerro()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if new.situacion is distinct from 'cerrado' then
+    new.cerrado_en := null;
+  elsif tg_op = 'UPDATE' and old.situacion = 'cerrado' then
+    new.cerrado_en := old.cerrado_en;
+  else
+    -- La hora de después de los candados: la de cuando de verdad se cerró.
+    new.cerrado_en := pg_catalog.clock_timestamp();
+  end if;
+  return new;
+end
+$function$
+;
+
 -- Le pone su dirección a un aviso publicado, con un código libre (CV190 si no halla uno en 20 intentos). La llaman el disparador de empleo.aviso_publicado y la migración que la crea.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.poner_direccion(p_aviso uuid, p_puesto text, p_distrito text, p_oficio text)
@@ -5654,7 +5694,7 @@ end
 $function$
 ;
 
--- Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue a la vista) o retira el aviso (rechazar: queda rechazado con su motivo, deja de mostrarse y sus entrevistas vigentes se cancelan por Coddvisor, con su paso en la línea de tiempo; si el aviso ya no está publicado ni pausado, CV054; el caso guarda la versión que estaba a la vista, y el negocio ya no abre lo enviado a ella o a una anterior, RF-TAL-17). El primer aviso de una empresa no se aprueba antes de que la carga del padrón mire su razón social (CV115). Solo con el equipo abierto y un rol que ve la cola, mirado otra vez con el candado del negocio tomado (CV052). Cuando de verdad resuelve, anota la decisión con quién en control.lectura_del_equipo; lo que escribe en las tablas del negocio se firma sin cuenta, para que sus sellos no digan quién del equipo decidió (R13, RF-TAL-25). Repetir la misma resolución da lo mismo y no anota otra vez.
+-- Aprueba o rechaza un caso de la cola, con su motivo de la lista cerrada al rechazar. En un caso de primer aviso, aprobar saca el aviso al público y deja al negocio aprobado; rechazar lo devuelve con su motivo. Un caso de cancelaciones solo se marca como revisado (aprobar; rechazar, 22023), con el candado empleo.cancelaciones del negocio y la hora del reloj. Un caso de reporte se desestima (aprobar: el aviso sigue como estaba) o retira el aviso esté como esté: a la vista, pausado, vencido, cerrado por el negocio, en corrección o esperando al equipo (rechazar: queda rechazado con su motivo, su cara pública cerrada y sus entrevistas vigentes canceladas por Coddvisor, con su paso en la línea de tiempo; el caso guarda la versión de la cara pública, y el negocio ya no abre lo enviado a ella o a una anterior; si esperaba por otro caso, ese termina rechazado con el mismo motivo y anotado; si corría el plazo para corregir, termina, y uno que ya pasó se queda; RF-TAL-17 y RF-TAL-23). CV054: el caso ya se resolvió. El primer aviso de una empresa no se aprueba antes de que la carga del padrón mire su razón social (CV115). Solo con el equipo abierto y un rol que ve la cola, mirado otra vez con el candado del negocio tomado (CV052). Cuando de verdad resuelve, anota la decisión con quién en control.lectura_del_equipo; lo que escribe en las tablas del negocio se firma sin cuenta, para que sus sellos no digan quién del equipo decidió (R13, RF-TAL-25). Repetir la misma resolución da lo mismo y no anota otra vez.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text)
  RETURNS text
@@ -5668,9 +5708,10 @@ declare
   v_decision text;
   v_negocio uuid;
   v_motivo_de_entrada text;
+  v_espera uuid;
+  v_publico empleo.aviso_publicado;
   v_ids uuid[];
   v_entrevista record;
-  v_version_retirada integer;
 begin
   -- Primero el candado del negocio (el de publicar, cerrar, reportar y anotar
   -- el RUC), después el caso: el mismo orden que las puertas del negocio.
@@ -5722,28 +5763,58 @@ begin
   -- cuenta, como el sistema: sus sellos no dicen quién del equipo decidió.
   -- Quién decidió queda en el caso y en lo anotado, que lo olvidan pasados los
   -- años de la política (R13, RF-TAL-25).
-  -- Retirar un aviso reportado pide que siga publicado o pausado: uno cerrado
-  -- o rechazado ya no se muestra, y solo se desestima.
+  -- Retirar (D1 y D6) no mira cómo está el aviso (R34): a la vista, pausado,
+  -- vencido, cerrado por el negocio, en corrección o esperando al equipo, se
+  -- retira igual. Un reporte solo existe si tuvo cara pública. El orden: los
+  -- casos, el aviso, su cara pública, las postulaciones, el caso que lo retira
+  -- y sus entrevistas; así cada paso encuentra cumplido el anterior.
   if v_caso.motivo_de_entrada = 'reporte' and not p_aprobar then
+    -- Si además esperaba al equipo por otro caso, esa espera termina aquí, con
+    -- el mismo motivo y anotada como la decisión que es: aprobarla después
+    -- volvería a mostrar lo retirado.
+    for v_espera in
+      update control.revision_del_equipo r
+        set situacion = 'rechazada', motivo_codigo = p_motivo, resuelto_por = v_cuenta, resuelto_en = pg_catalog.now()
+        where r.negocio_id = v_caso.negocio_id and r.aviso_id = v_caso.aviso_id
+          and r.motivo_de_entrada in ('primer_aviso', 'aviso_retirado')
+          and r.situacion = 'pendiente' and r.estado = 'activo'
+        returning r.id
+    loop
+      insert into control.lectura_del_equipo (id, cuenta_id, revision_id, puerta)
+        values (nucleo.uuid_nuevo(), v_cuenta, v_espera, 'decision');
+    end loop;
     perform nucleo.firmar_contexto(v_caso.negocio_id, null);
-    if not exists (select 1 from empleo.aviso a
-                   where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
-                     and a.situacion in ('publicado', 'pausado') and a.estado = 'activo') then
-      raise exception 'El aviso ya no está a la vista' using errcode = 'CV054';
-    end if;
+    update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
+      where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
     -- La versión que se retira: lo enviado a ella o a una anterior queda
     -- cerrado para el negocio. Con el candado de publicar tomado, no cambia
-    -- hasta que esto confirme.
-    select p.numero_de_version into strict v_version_retirada from empleo.aviso_publicado p
+    -- hasta que esto confirme. No «for update», como al cerrar: se trabaría con
+    -- quien quita su postulación de la lista.
+    select p.* into strict v_publico from empleo.aviso_publicado p
       where p.id = v_caso.aviso_id
-        and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_caso.negocio_id);
+        and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_caso.negocio_id)
+      for no key update;
+    -- Sus postulaciones, trabadas en orden de id: una propuesta o una aceptación
+    -- a la vez espera o ya terminó. Antes de decidir nada por la hora: lo que se
+    -- cumpla mientras esto espera ya pasó para quien lo está leyendo.
+    perform nucleo.abrir_puerta('empleo.resolver_revision');
+    v_ids := array(select p.id from empleo.postulacion p
+                    where p.aviso_publicado_id = v_caso.aviso_id order by p.id for update);
+    perform nucleo.cerrar_puerta();
+    -- El plazo para corregir termina, si todavía no llegó. Uno que ya pasó se
+    -- queda: borrarlo volvería a mostrar como enviado lo que la persona ya leyó
+    -- cerrado. La hora es la de ahora, con todo trabado: con la del inicio se
+    -- borraría un plazo que se cumplió mientras esto esperaba.
+    update empleo.aviso_publicado set situacion = 'cerrado',
+        corregir_hasta = case when corregir_hasta <= pg_catalog.clock_timestamp() then corregir_hasta end
+      where id = v_publico.id;
     perform nucleo.firmar_contexto(null, v_cuenta);
   end if;
   -- El caso de cancelaciones se sella con la hora del reloj, con el candado
   -- tomado: una cancelación anotada antes queda antes, una después, después.
   update control.revision_del_equipo
     set situacion = v_decision, motivo_codigo = case when p_aprobar then null else p_motivo end,
-        resuelto_por = v_cuenta, numero_de_version_retirada = v_version_retirada,
+        resuelto_por = v_cuenta, numero_de_version_retirada = v_publico.numero_de_version,
         resuelto_en = case when v_caso.motivo_de_entrada = 'cancelaciones' then pg_catalog.clock_timestamp()
                            else pg_catalog.now() end
     where id = p_revision;
@@ -5757,28 +5828,21 @@ begin
   end if;
 
   if v_caso.motivo_de_entrada = 'reporte' then
-    -- Desestimar: el aviso sigue a la vista; los reportes que lleguen se suman (D4).
+    -- Desestimar: el aviso sigue como estaba; los reportes que lleguen se suman (D4).
     if p_aprobar then
       return v_decision;
     end if;
-    -- Retirar (D1 y D6): el aviso queda rechazado con su motivo y deja de mostrarse.
     perform nucleo.firmar_contexto(v_caso.negocio_id, null);
-    update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = p_motivo
-      where tenant_id = v_caso.negocio_id and id = v_caso.aviso_id;
-    update empleo.aviso_publicado set situacion = 'cerrado'
-      where id = v_caso.aviso_id
-        and id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_caso.negocio_id);
-    -- Sus entrevistas vigentes se cancelan por Coddvisor, con sus postulaciones
-    -- trabadas en orden de id: una propuesta o una aceptación a la vez espera o
-    -- ya terminó. Una aceptada cuya hora ya pasó ya se hizo y no se toca; el
-    -- celular deja de entregarse porque el aviso ya no está publicado.
+    -- Retirado, sus entrevistas vigentes se cancelan por Coddvisor, con sus
+    -- postulaciones ya trabadas arriba. Una aceptada cuya hora ya pasó ya se hizo
+    -- y no se toca, también si llegó mientras esto esperaba: por eso la hora de
+    -- ahora y no la del inicio. El celular deja de entregarse porque el aviso ya
+    -- no está publicado.
     perform nucleo.abrir_puerta('empleo.resolver_revision');
-    v_ids := array(select p.id from empleo.postulacion p
-                    where p.aviso_publicado_id = v_caso.aviso_id order by p.id for update);
     for v_entrevista in
       update empleo.entrevista e set situacion = 'cancelada', lado_que_cancelo = 'coddvisor', cancelada_en = pg_catalog.now()
         where e.postulacion_id = any(v_ids) and e.estado = 'activo'
-          and (e.situacion = 'propuesta' or (e.situacion = 'aceptada' and e.inicia_en > pg_catalog.now()))
+          and (e.situacion = 'propuesta' or (e.situacion = 'aceptada' and e.inicia_en > pg_catalog.clock_timestamp()))
         returning e.id, e.postulacion_id, e.cuenta_id
     loop
       insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
@@ -5991,6 +6055,27 @@ AS $function$
   $function$
 ;
 
+-- Rechaza (23514) que la cara pública de un aviso retirado, en la versión que se retiró, vuelva a la vista, quede pausada o tenga un plazo para corregir por venir (RF-TAL-17 y RF-TAL-23): solo vuelve con una versión nueva, que pone empleo.exponer_aviso cuando el equipo la aprueba. No toma ningún candado. La usa el disparador retirado_no_vuelve.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.retirado_no_vuelve()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- Sin candados: el trabajo que vacía escribe esta fila con postulaciones ya
+  -- trabadas. Quien cambia estas columnas ya tiene el del negocio.
+  if (new.situacion <> 'cerrado' or coalesce(new.corregir_hasta > pg_catalog.clock_timestamp(), false))
+     and exists (select 1 from control.aviso_publicado_de d
+                 where d.aviso_publicado_id = new.id
+                   and empleo.retirada_por_el_equipo(d.negocio_id, new.id, new.numero_de_version)) then
+    raise exception 'Un aviso retirado solo vuelve con una versión nueva que apruebe el equipo' using errcode = '23514';
+  end if;
+  return new;
+end
+$function$
+;
+
 -- La persona abierta por el portero retira una postulación suya (otra, o una que ya quitó de su lista, no existe para ella: CV043) desde lo que vio (p_desde, como la lee empleo.postulacion_a_la_vista; vacío, 22004): si ya no está así, no hace nada y responde cómo está. Lo que ya se lee cerrado (aviso_cerrado o aviso_vencido) conserva su situación (si estaba enviada, la escribe primero con su paso dado por el aviso): retirarlo vacía la copia y el celular, anota quitada_en y devuelve esa situación; puede volver a postular si el aviso vuelve (RF-TAL-08, RF-TAL-23). Lo demás se retira si el catálogo lo permite (CV065). Cancela su entrevista vigente, por la persona (una aceptada cuya hora ya pasó queda realizada), vacía la copia, el celular y los mensajes de los dos lados (sin texto ni cuenta), y la huella del texto que cada lado guardó para repetir sus mensajes, y anota los pasos. El negocio deja de verla y la conversación se cierra. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.retirar_postulacion(p_op_id uuid, p_id uuid, p_desde text)
@@ -6113,6 +6198,45 @@ begin
   perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'retirar_postulacion', p_id, v_huella,
     pg_catalog.jsonb_build_object('situacion', 'retirada'));
   return 'retirada';
+end
+$function$
+;
+
+-- Rechaza (23514) lo que un retiro no puede dejar (RF-TAL-17): un reporte pendiente y activo de un aviso que sigue retirado, y un caso que pasa a retirado con otro caso del aviso por decidir, con su cara pública todavía a la vista o con plazo para corregir, o con una versión que no es la suya. Antes de mirar toma el candado del negocio, que las puertas ya tienen. La usan los disparadores retiro_sin_pendientes y retiro_sin_pendientes_al_nacer. Los casos de cancelaciones quedan fuera: nacen con una postulación ya trabada, y pedir ahí el candado se cruzaría con un retiro.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.retiro_sin_pendientes()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_publico empleo.aviso_publicado;
+begin
+  if new.motivo_de_entrada = 'reporte' and new.situacion = 'pendiente' and new.estado = 'activo' then
+    -- El candado de publicar, cerrar, reportar y resolver: con él tomado, nadie
+    -- retira ni abre otro caso mientras esto mira. Las puertas ya lo tienen.
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || new.negocio_id::text, 0));
+    if empleo.retirada_por_el_equipo(new.negocio_id, new.aviso_id,
+         (select p.numero_de_version from empleo.aviso_publicado p where p.id = new.aviso_id)) then
+      raise exception 'Un aviso retirado no tiene un reporte por decidir: se suma al caso que lo retiró' using errcode = '23514';
+    end if;
+  elsif new.situacion = 'retirada_por_el_equipo'
+        and (tg_op = 'INSERT' or old.situacion is distinct from new.situacion) then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || new.negocio_id::text, 0));
+    if exists (select 1 from control.revision_del_equipo r
+               where r.negocio_id = new.negocio_id and r.aviso_id = new.aviso_id and r.id <> new.id
+                 and r.motivo_de_entrada in ('reporte', 'primer_aviso', 'aviso_retirado')
+                 and r.situacion = 'pendiente' and r.estado = 'activo') then
+      raise exception 'Un aviso no se retira mientras le queda otro caso por decidir' using errcode = '23514';
+    end if;
+    select p.* into v_publico from empleo.aviso_publicado p where p.id = new.aviso_id;
+    if not found or v_publico.situacion <> 'cerrado'
+       or coalesce(v_publico.corregir_hasta > pg_catalog.clock_timestamp(), false)
+       or v_publico.numero_de_version <> new.numero_de_version_retirada then
+      raise exception 'Un caso se retira cuando la cara pública del aviso ya está cerrada, sin plazo y en esa versión' using errcode = '23514';
+    end if;
+  end if;
+  return new;
 end
 $function$
 ;
@@ -6712,7 +6836,7 @@ end
 $function$
 ;
 
--- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion), leyendo solo los avisos sin vaciado_en, y marca vaciado_en en el aviso terminado que ya no tiene nada por vaciar, mirando otra vez su fila (R10); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de dos días (el tope es del día del local, y un día puede durar 25 horas); y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13); y vacía lo que la gente le escribió a Coddvisor (control.mensaje_a_coddvisor), el respondido pasado talento.dias_de_mensajes_respondidos y el que nadie respondió pasado talento.dias_de_mensajes_sin_responder (RF-TAL-47). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta; mensajes, las de la séptima) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
+-- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion), leyendo solo los avisos sin vaciado_en, y marca vaciado_en en el aviso terminado que ya no tiene nada por vaciar, mirando otra vez su fila (R10); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes (contado desde el reporte, si llegó con el caso ya resuelto) y la de lo que solo se contó hace más de dos días (el tope es del día del local, y un día puede durar 25 horas); y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13); y vacía lo que la gente le escribió a Coddvisor (control.mensaje_a_coddvisor), el respondido pasado talento.dias_de_mensajes_respondidos y el que nadie respondió pasado talento.dias_de_mensajes_sin_responder (RF-TAL-47). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta; mensajes, las de la séptima) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
  RETURNS jsonb
@@ -6750,7 +6874,10 @@ begin
 
   -- 1. Las postulaciones de avisos que terminaron (vencieron, o se cerraron
   -- antes) hace más que el plazo de su país vigente hoy, solo de los avisos
-  -- que todavía no se vaciaron (vaciado_en vacío, R10 decisión 9).
+  -- que todavía no se vaciaron (vaciado_en vacío, R10 decisión 9). Cuándo se
+  -- cerró lo dice cerrado_en, que no cambia mientras siga cerrado: ni retirarlo
+  -- ni cerrarlo otra vez alargan lo que se guarda (R34). Vacía si no está
+  -- cerrado, y least() no la cuenta.
   -- El plazo más corto de hoy da el rango que sirve con los índices
   -- (aviso_publicado_por_vaciar y aviso_publicado_cerrado, los dos solo con
   -- lo pendiente); después rige el de cada país. Cada rama busca con su
@@ -6764,8 +6891,8 @@ begin
                       where v.vaciado_en is null and v.vence_en < v_hasta
                      union
                      select c.id from empleo.aviso_publicado c
-                      where c.vaciado_en is null and c.situacion = 'cerrado' and c.actualizado_en < v_hasta)
-        and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
+                      where c.vaciado_en is null and c.situacion = 'cerrado' and c.cerrado_en < v_hasta)
+        and least(a.vence_en, a.cerrado_en)
             < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
       order by p.id
       limit p_lote
@@ -6799,8 +6926,8 @@ begin
                         where v.vaciado_en is null and v.vence_en < v_hasta
                        union
                        select c.id from empleo.aviso_publicado c
-                        where c.vaciado_en is null and c.situacion = 'cerrado' and c.actualizado_en < v_hasta)
-          and least(x.vence_en, case when x.situacion = 'cerrado' then x.actualizado_en end)
+                        where c.vaciado_en is null and c.situacion = 'cerrado' and c.cerrado_en < v_hasta)
+          and least(x.vence_en, x.cerrado_en)
               < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(x.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
           and not exists (select 1 from empleo.postulacion p
                            where p.aviso_publicado_id = x.id and p.situacion <> 'olvidada')
@@ -6808,8 +6935,8 @@ begin
         limit p_lote
         for no key update of x skip locked)
       and a.vaciado_en is null
-      and (a.vence_en < v_hasta or (a.situacion = 'cerrado' and a.actualizado_en < v_hasta))
-      and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
+      and (a.vence_en < v_hasta or a.cerrado_en < v_hasta)
+      and least(a.vence_en, a.cerrado_en)
           < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
       and not exists (select 1 from empleo.postulacion p
                        where p.aviso_publicado_id = a.id and p.situacion <> 'olvidada');
@@ -6878,14 +7005,16 @@ begin
     perform pg_catalog.set_config('lock_timeout', v_espera, true);
   end if;
 
-  -- 4. La cuenta de quien reportó, pasado el plazo desde que su caso se resolvió.
+  -- 4. La cuenta de quien reportó, pasado el plazo desde que su caso se resolvió,
+  -- o desde el reporte si llegó después: uno sumado a un retiro viejo (R34)
+  -- perdería su cuenta el mismo día, y con ella el tope y el op_id repetido.
   update control.reporte_de_aviso r set cuenta_id = null
     where r.id in (
       select x.id from control.reporte_de_aviso x
         join control.revision_del_equipo c on c.id = x.revision_id
         join empleo.aviso_publicado a on a.id = x.aviso_publicado_id
         where x.cuenta_id is not null and c.situacion <> 'pendiente' and c.resuelto_en is not null
-          and c.resuelto_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_reportes'))
+          and greatest(c.resuelto_en, x.reportado_en) < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_de_reportes'))
         order by x.id
         limit p_lote
         for update of x skip locked);
