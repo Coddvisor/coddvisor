@@ -89,10 +89,10 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   Hecho cuando: pasan «la cuenta de Google es la misma», los errores con cuántos quedan, el 403
   de quien no está invitado y el de la cuenta suspendida, cada uno con su texto, y «si
   se corta al crear la sesión, el código sigue sirviendo». (hecha por FA, 2026-12-28)
-- [ ] T20 `POST /api/auth/codigo/nombre`: nace la cuenta. Necesita: T19. Cumple: RF-TAL-55,
+- [x] T20 `POST /api/auth/codigo/nombre`: nace la cuenta. Necesita: T19. Cumple: RF-TAL-55,
   RF-TAL-01.
   Hecho cuando: pasan «nace solo la cuenta, con ese nombre», «si la invitación venció mientras
-  tanto, no nace nada» y «pasado el tiempo pide otro código».
+  tanto, no nace nada» y «pasado el tiempo pide otro código». (hecha por FA, 2026-12-28)
 - [ ] T21 El Google que llega después: se suma si Google asegura ese correo, y si no, pide el
   código. Necesita: T5, T20. Cumple: RF-TAL-01, RF-TAL-55.
   Hecho cuando: pasan Gmail, una organización, un correo que Google no asegura y un segundo

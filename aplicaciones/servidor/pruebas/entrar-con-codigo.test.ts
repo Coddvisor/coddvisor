@@ -442,4 +442,92 @@ describe("RF-TAL-55, RF-TAL-01: comprobar el código", () => {
       expect(r.status, ruta).toBe(403);
     }
   });
+
+  describe("RF-TAL-55, RF-TAL-01: decir el nombre", () => {
+    it("RF-TAL-55: nace solo la cuenta, con ese nombre; sin decirlo, no nace nada", async () => {
+      const correo = correoNuevo();
+      await invitar(correo);
+      const antes = [await cuantos("control.cuenta"), await cuantos("nucleo.tenant")];
+      const rosa = persona();
+      expect(await (await pideYEscribe(rosa, correo)).json()).toEqual({ falta: "nombre" });
+      expect(rosa.cookies.has(COOKIE)).toBe(false);
+      expect([await cuantos("control.cuenta"), await cuantos("nucleo.tenant")]).toEqual(antes);
+      // Cerró la página: al volver, sigue en el nombre.
+      expect((await rosa.entrada()).pendiente).toMatchObject({ correo, falta: "nombre" });
+      expect((await rosa.decirNombre("  Rosa \n  Quispe\u200b ")).status).toBe(200);
+      expect(await cuenta(rosa)).toMatchObject({ nombre: "Rosa Quispe", correo });
+      expect([await cuantos("control.cuenta"), await cuantos("nucleo.tenant")]).toEqual([
+        (antes[0] ?? 0) + 1,
+        antes[1],
+      ]);
+      expect(
+        await cuantos(
+          "control.proveedor_cuenta p join control.cuenta c on c.id = p.cuenta_id",
+          "c.correo = $1",
+          [correo],
+        ),
+      ).toBe(0);
+      // La próxima vez no se lo preguntan.
+      expect(await (await pideYEscribe(persona(), correo)).json()).toEqual({ falta: null });
+    });
+
+    it("RF-TAL-55: un nombre vacío lo dice, y se puede corregir", async () => {
+      const correo = correoNuevo();
+      await invitar(correo);
+      const rosa = persona();
+      await pideYEscribe(rosa, correo);
+      for (const vacio of ["", "   ", "\u200b\u200e"])
+        expect(await dice(await rosa.decirNombre(vacio))).toEqual({
+          estado: 400,
+          clave: `${E}.sin_nombre`,
+        });
+      expect((await rosa.decirNombre("Rosa")).status).toBe(200);
+    });
+
+    it("RF-TAL-55: sin haber acertado el código no se dice el nombre", async () => {
+      const correo = correoNuevo();
+      await invitar(correo);
+      const rosa = persona();
+      await rosa.pedirCodigo(correo);
+      expect((await dice(await rosa.decirNombre("Rosa"))).estado).toBe(410);
+      expect(await cuantos("control.cuenta", "correo = $1", [correo])).toBe(0);
+    });
+
+    it("RF-TAL-55: si la invitación venció mientras tanto, no nace nada", async () => {
+      const correo = correoNuevo();
+      await invitar(correo);
+      const rosa = persona();
+      await pideYEscribe(rosa, correo);
+      await s.una(
+        "update control.alta_permitida set vigente_hasta = now() - interval '1 second' where correo = $1",
+        [correo],
+      );
+      expect((await dice(await rosa.decirNombre("Rosa"))).clave).toBe(`${E}.sin_invitacion`);
+      expect(await cuantos("control.cuenta", "correo = $1", [correo])).toBe(0);
+    });
+
+    it("RF-TAL-55: pasado el tiempo pide otro código", async () => {
+      const correo = correoNuevo();
+      await invitar(correo);
+      const rosa = persona();
+      await pideYEscribe(rosa, correo);
+      await pasaron(correo, "10 minutes");
+      expect(await dice(await rosa.decirNombre("Rosa"))).toEqual({
+        estado: 410,
+        clave: `${E}.vencido`,
+      });
+    });
+
+    it("RF-TAL-55: dos toques en «Seguir» son una sola cuenta", async () => {
+      const correo = correoNuevo();
+      await invitar(correo);
+      const rosa = persona();
+      await pideYEscribe(rosa, correo);
+      const op = crypto.randomUUID();
+      const dos = await Promise.all([rosa.decirNombre("Rosa", op), rosa.decirNombre("Rosa", op)]);
+      expect(dos.map((r) => r.status)).toEqual([200, 200]);
+      expect(await sesiones(correo)).toBe(1);
+      expect(await cuantos("control.cuenta", "correo = $1", [correo])).toBe(1);
+    });
+  });
 });
