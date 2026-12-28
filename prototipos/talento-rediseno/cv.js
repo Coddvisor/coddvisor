@@ -298,7 +298,7 @@
         html: `<div class="pagina pagina-cv"><div class="cv-paso">${cabecera('listo')}
           <div class="cv-pregunta"><h1>Su CV está listo</h1><p class="medio">Es un archivo PDF de una hoja, sin foto, edad ni DNI. Puede enviarlo por mensaje o imprimirlo.</p></div>
           <div class="bloque"><div class="fila-botones"><button class="btn btn-1" type="button" data-accion="cv-bajar">${ic('descargar')}Bajar mi CV en PDF</button></div>
-            ${bajo ? `<div class="aviso-s ok" role="status">${ic('checkCirculo')}<span>Su CV se llama «${esc(nombreArchivo())}». Búsquelo en las descargas de su teléfono. En la maqueta no se baja ningún archivo.</span></div>` : ''}</div>
+            ${bajo ? `<div class="aviso-s ok" role="status">${ic('checkCirculo')}<span>Su CV se llama «${esc(nombreArchivo())}». Búsquelo en las descargas de su teléfono. Si el celular es prestado, borre ese archivo cuando ya lo haya enviado. En la maqueta no se baja ningún archivo.</span></div>` : ''}</div>
           ${bajo ? `<section class="tarjeta bloque"><h2>¿No se bajó?</h2><ul class="cv-lista"><li>Toque otra vez «Bajar mi CV en PDF». Lo que escribió sigue aquí.</li><li>Revise que su teléfono tenga espacio libre.</li><li>Si abrió esta página dentro de otra aplicación, ábrala en el navegador de su teléfono. Ahí tendrá que responder otra vez.</li></ul></section>` : ''}
           <section class="tarjeta bloque"><h2>¿Quiere guardarlo para otro día?</h2>
             ${cv.guardado ? '' : '<p>Si el celular es prestado, no lo guarde.</p>'}
@@ -351,8 +351,14 @@
     } else {
       const antes = tomar(ruta);
       poner(ruta, el.value);
-      // Cambiar de trabajo cambia las tarjetas: las tocadas del otro oficio ya no valen. Lo escrito no se pierde.
-      if (/\.oficio$/.test(ruta) && antes !== el.value) poner(ruta.replace(/oficio$/, 'tareas'), []);
+      // Cambiar de trabajo cambia las tarjetas: las tocadas del otro oficio ya no valen. Si lo tocó por error y vuelve al
+      // suyo, siguen: se recuerdan mientras no salga de la pregunta. Lo escrito no se pierde.
+      if (/\.oficio$/.test(ruta) && antes !== el.value) {
+        const suyas = ruta.replace(/oficio$/, 'tareas');
+        const recuerda = (el.form.tocadas ??= {});
+        recuerda[antes] = tomar(suyas);
+        poner(suyas, recuerda[el.value] ?? []);
+      }
     }
     actualizarCuentas();
     persistir();
@@ -386,6 +392,19 @@
   };
 
   // ---------- Acciones ----------
+  /** «Deshacer» devuelve solo ese trabajo a su lugar: lo que cambió después en los demás se queda. */
+  function quitarTrabajo(i) {
+    const [suyo] = cv.trabajos.splice(i, 1);
+    const enBlanco = cv.trabajos.length ? null : trabajoVacio();
+    if (enBlanco) cv.trabajos.push(enBlanco);
+    C.toast('Quitamos ese trabajo de su CV.', { accion: 'Deshacer', fn: () => {
+      if (enBlanco && !enBlanco.oficio) cv.trabajos = cv.trabajos.filter((t) => t !== enBlanco);
+      cv.trabajos.splice(i, 0, suyo);
+      persistir();
+      C.render();
+    } });
+    persistir();
+  }
   Object.assign(C.A, {
     // Saltar deja la pregunta en blanco, también si ya había respondido.
     'cv-saltar': (el) => {
@@ -404,7 +423,7 @@
     },
     'cv-corregir': (el) => { corrige = parteDe(el.dataset.paso); C.ir(`cv-${el.dataset.paso}`); },
     // Se arrepintió de agregar otro: vuelve a donde estaba.
-    'cv-quitar-este': (el) => { cv.trabajos.splice(+el.dataset.i, 1); persistir(); C.ir('cv-otro'); },
+    'cv-quitar-este': (el) => { quitarTrabajo(+el.dataset.i); C.ir('cv-otro'); },
     'cv-otro-trabajo': () => {
       if (cv.trabajos.length >= T.trabajos) return;
       cv.trabajos.push(trabajoVacio());
@@ -412,13 +431,8 @@
       C.ir(`cv-oficio-${cv.trabajos.length - 1}`);
     },
     'cv-quitar-trabajo': (el) => {
-      const i = +el.dataset.i;
-      const antes = cv.trabajos;
-      cv.trabajos = antes.filter((_, j) => j !== i);
-      if (!cv.trabajos.length) cv.trabajos.push(trabajoVacio());
-      persistir();
+      quitarTrabajo(+el.dataset.i);
       C.render();
-      C.toast('Quitamos ese trabajo de su CV.', { accion: 'Deshacer', fn: () => { cv.trabajos = antes; persistir(); C.render(); } });
     },
     'cv-bajar': () => {
       if (!cv.nombre.trim()) { C.toast('Escriba su nombre para bajar su CV.', { icono: 'alerta' }); C.ir('cv-nombre'); return; }

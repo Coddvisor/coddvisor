@@ -1,5 +1,4 @@
-// RF-TAL-29 (R17, T2): las palabras del CV que el código necesita antes de que haya
-// pantallas: los títulos del PDF y lo que se le dice a la persona cuando un tope
+// RF-TAL-29 (R17, T2): las palabras del CV que no son de una sola pantalla: los títulos del PDF y lo que se le dice a la persona cuando un tope
 // frena un cambio. Todas salen del catálogo del CV (@coddvisor/textos/cv); aquí solo
 // se elige la clave y se ponen los números que vienen de los topes.
 import { aLetraDelPdf } from "./letra.ts";

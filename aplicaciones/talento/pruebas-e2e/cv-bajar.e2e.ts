@@ -80,6 +80,9 @@ test("RF-TAL-29, EX-04: tras bajar, la ayuda queda a la vista y lo escrito sigue
     page.getByText(texto("talento.cv.listo.bajando", { archivo: "CV-Rosa-Quispe-Huaman.pdf" })),
   ).toBeVisible();
   await revisar(page, "«Su CV está listo», tras bajar");
+  // Se queda: quien fue a buscar el archivo la encuentra al volver.
+  await page.waitForTimeout(2000);
+  await expect(ayuda).toBeVisible();
   // Se puede bajar otra vez, igual.
   expect((await leerElPdf(await bajar(page))).dice).toContain("Rosa Quispe Huamán");
   await atras(page);

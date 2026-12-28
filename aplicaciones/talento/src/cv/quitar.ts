@@ -16,8 +16,14 @@ export function useQuitarTrabajo(el: ElCv): (indice: number) => void {
       deshacer: {
         texto: texto("talento.cv.guardar.deshacer"),
         alElegir: () => {
-          const vuelta = devolverTrabajo(el.ahora(), indice, suyo);
-          if (vuelta.ok) el.cambiar(vuelta.cv);
+          const antes = el.ahora();
+          const vuelta = devolverTrabajo(antes, indice, suyo);
+          if (!vuelta.ok) return;
+          el.cambiar(vuelta.cv);
+          // Los que venían después pasan a otro número: si está corrigiendo uno de esos, sigue en el mismo trabajo.
+          const { paso, ...desvio } = el.dondeEsta();
+          if ("trabajo" in paso && paso.trabajo >= indice && antes.trabajos[paso.trabajo])
+            el.ir({ ...paso, trabajo: paso.trabajo + 1 }, { ...desvio, reemplaza: true });
         },
       },
     });

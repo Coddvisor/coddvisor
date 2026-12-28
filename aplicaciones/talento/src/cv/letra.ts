@@ -88,19 +88,16 @@ export interface TextoParaElPdf {
   readonly cambio: boolean;
 }
 
-/** Los guiones y espacios raros que tienen un equivalente exacto. */
+/** Los guiones raros que tienen un equivalente exacto. */
 const EQUIVALENTES: ReadonlyMap<string, string> = new Map([
   ["\u2010", "-"],
   ["\u2011", "-"],
   ["\u2012", "\u2013"],
   ["\u2212", "-"],
-  ["\u00a0", " "],
-  ["\u2009", " "],
-  ["\u202f", " "],
-  ["\t", " "],
-  ["\n", " "],
-  ["\r", " "],
 ]);
+
+/** Un espacio de cualquier ancho, o un salto: en el PDF, un espacio. Quitarlo juntaría dos palabras. */
+const ESPACIO = /[\p{Z}\t-\r]/u;
 
 /**
  * Pasa un texto a las letras que tiene el PDF. Una letra con una marca que el PDF no
@@ -113,7 +110,7 @@ export function aLetraDelPdf(original: string): TextoParaElPdf {
   let salida = "";
   // Una tilde puede llegar como su letra y, aparte, su marca: junta es una letra que el PDF sí tiene.
   for (const c of original.normalize("NFC")) {
-    const igual = EQUIVALENTES.get(c);
+    const igual = ESPACIO.test(c) ? " " : EQUIVALENTES.get(c);
     if (igual !== undefined) {
       salida += igual;
       continue;

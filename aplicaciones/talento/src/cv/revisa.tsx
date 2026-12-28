@@ -16,7 +16,7 @@ import {
 } from "@coddvisor/ui-web";
 import type { ReactNode } from "react";
 import type { Paso } from "./camino.ts";
-import type { CvDePais } from "./datos.ts";
+import { CODIGOS_DE_PRIMER_TRABAJO, type CvDePais } from "./datos.ts";
 import type { ElCv } from "./el-cv.ts";
 import { agregarTrabajo, armarDocumento, conLasLetrasDelPdf } from "./modelo.ts";
 import { EncabezadoDelPaso, enfocarLaPregunta } from "./pregunta.tsx";
@@ -85,7 +85,7 @@ export function Revisa({ el, datos }: { readonly el: ElCv; readonly datos: CvDeP
       : []),
     ...(yaTrabajo && !doc.estudios ? [agregar(rotulos.estudios, { que: "estudios" })] : []),
     ...(!yaTrabajo && doc.primerTrabajo.length === 0
-      ? [agregar(rotulos.sabeHacer, { que: "hecho", hecho: "vender" })]
+      ? [agregar(rotulos.sabeHacer, { que: "hecho", hecho: CODIGOS_DE_PRIMER_TRABAJO[0] })]
       : []),
   ];
 
@@ -155,7 +155,7 @@ export function Revisa({ el, datos }: { readonly el: ElCv; readonly datos: CvDeP
           {doc.primerTrabajo.length > 0
             ? parte(
                 rotulos.sabeHacer,
-                { que: "hecho", hecho: "vender" },
+                { que: "hecho", hecho: CODIGOS_DE_PRIMER_TRABAJO[0] },
                 <ListaDePuntos puntos={doc.primerTrabajo} />,
               )
             : null}

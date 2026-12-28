@@ -266,7 +266,8 @@ describe("RF-TAL-29: el PDF del CV", () => {
 
 describe("RF-TAL-29: lo que no cabe", () => {
   it("RF-TAL-29: todo lo que los topes dejan escribir cabe en la hoja, también con las letras más anchas", async () => {
-    for (const letra of ["W", "@", "M "]) {
+    // Las palabras un poco más largas que medio renglón son las que más hoja gastan: queda vacía la otra mitad.
+    for (const letra of ["W", "@", "M ", `${"m".repeat(35)} `, `${"W".repeat(17)} `]) {
       const lleno = (n: number) => letra.repeat(n).slice(0, n);
       const largo = elMasLargoConTrabajo();
       const cv: Cv = {
@@ -329,5 +330,12 @@ describe("RF-TAL-29: la letra del PDF", () => {
     assert.strictEqual(r.texto, "José Núñez");
     // Se ve igual que como lo escribió: no hay nada que avisar.
     assert.deepStrictEqual([r.quitadas, r.cambiadas], [[], []]);
+  });
+
+  it("RF-TAL-29: un espacio de otro ancho, pegado de otra parte, es un espacio: no junta el nombre con el apellido", () => {
+    for (const espacio of ["\u2003", "\u3000", "\u00a0", "\u2028", "\t"]) {
+      const r = aLetraDelPdf(`Rosa${espacio}Quispe`);
+      assert.deepStrictEqual([r.texto, r.quitadas], ["Rosa Quispe", []]);
+    }
   });
 });

@@ -21,11 +21,15 @@ export interface Lugar extends Desvio {
 /** Lo que cada paso deja en el historial: su nombre, nunca lo escrito. */
 interface EnElHistorial extends Desvio {
   readonly id: string;
+  /** Qué tan adentro está, para saber si el navegador fue atrás o adelante. */
+  readonly n: number;
 }
 
 export interface ElCv {
   readonly cv: Cv;
   readonly lugar: Lugar;
+  /** Dónde está ahora mismo, para lo que se toca después desde un mensaje. */
+  readonly dondeEsta: () => Lugar;
   /** Si al seguir se vuelve a la revisión. */
   readonly vuelveARevisar: boolean;
   /** Deja lo escrito así. */
@@ -49,6 +53,8 @@ export function useElCv(alCambiar: (cv: Cv) => void, faltaElegir: boolean): ElCv
   const [lugar, setLugar] = useState<Lugar>({ paso: INICIO });
   // El historial avisa por su cuenta, y al seguir se cambia lo escrito y se va a otro paso en el mismo toque.
   const ultimo = useRef(cv);
+  const dondeEsta = useRef(lugar);
+  const adentro = useRef(0);
   // El navegador tarda en avisar que volvió: mientras tanto, otro toque no vuelve de más.
   const volviendo = useRef(false);
   const enLaPuerta = useRef(faltaElegir);
@@ -64,10 +70,12 @@ export function useElCv(alCambiar: (cv: Cv) => void, faltaElegir: boolean): ElCv
   /** Va a ese paso y lo deja en el historial, con el número que tiene ahora. */
   const poner = (donde: Lugar, reemplaza: boolean) => {
     const { paso, ...desvio } = donde;
-    const estado: EnElHistorial = { id: idDe(paso), ...desvio };
+    if (!reemplaza) adentro.current++;
+    const estado: EnElHistorial = { id: idDe(paso), n: adentro.current, ...desvio };
     const direccion = direccionDe(paso, ultimo.current, location.pathname);
     if (reemplaza) history.replaceState(estado, "", direccion);
     else history.pushState(estado, "", direccion);
+    dondeEsta.current = donde;
     setLugar(donde);
   };
 
@@ -87,13 +95,19 @@ export function useElCv(alCambiar: (cv: Cv) => void, faltaElegir: boolean): ElCv
       const estado = e.state as EnElHistorial | null;
       // «Ir al contenido» también suma un paso al historial, sin nombre: se deshace, y se sigue donde estaba.
       if (!estado?.id) return volver(1);
-      volviendo.current = false;
-      const { id, ...desvio } = estado;
+      const { id, n, ...desvio } = estado;
+      const haciaAtras = n < adentro.current;
+      adentro.current = n;
       const escrito = ultimo.current;
       const sinNada = escrito.respuesta === null && id !== "antes";
       const paso = enLaPuerta.current || sinNada ? INICIO : pasoDe(id, escrito);
-      // Si ese paso ya no está, era de un trabajo que se quitó. Y su número pudo cambiar con lo que se respondió
-      // después: se vuelve a escribir.
+      // Ese paso era de un trabajo que se quitó: se pasa de largo, y un solo «Atrás» llega al anterior que sigue.
+      if (!paso && haciaAtras) {
+        volviendo.current = true;
+        return history.back();
+      }
+      volviendo.current = false;
+      // El número de un paso pudo cambiar con lo que se respondió después: se vuelve a escribir.
       poner(paso ? { paso, ...desvio } : { paso: { que: "revisa" } }, true);
     };
     window.addEventListener("popstate", alVolver);
@@ -116,6 +130,7 @@ export function useElCv(alCambiar: (cv: Cv) => void, faltaElegir: boolean): ElCv
   return {
     cv,
     lugar,
+    dondeEsta: () => dondeEsta.current,
     vuelveARevisar,
     cambiar,
     ahora: () => ultimo.current,

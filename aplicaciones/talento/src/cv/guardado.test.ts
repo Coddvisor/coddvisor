@@ -2,8 +2,23 @@
 // cumple los topes no entra.
 import { afterEach, assert, beforeEach, describe, it, vi } from "vitest";
 import { borrarElCvGuardado, CLAVE_DEL_CV, hayCvGuardado } from "../cv-guardado.ts";
+import { CODIGOS_DE_PRIMER_TRABAJO } from "./datos.ts";
 import { guardarElCv, leerElGuardado } from "./guardado.ts";
-import { type Cv, crearCv } from "./modelo.ts";
+import {
+  agregarTrabajo,
+  alternarTarea,
+  type Cambio,
+  type Cv,
+  cambiarCampo,
+  cambiarRespuesta,
+  crearCv,
+  cuantasTareas,
+  escribirPropias,
+  marcarTareaDeHecho,
+  quitarTrabajo,
+  responderHecho,
+  tarjetasDelOficio,
+} from "./modelo.ts";
 import { datosDelCv } from "./pais-del-cv.ts";
 import topes from "./topes.json" with { type: "json" };
 
@@ -134,4 +149,65 @@ describe("RF-TAL-29: el CV guardado en el teléfono", () => {
     assert.strictEqual(cv?.estudios, "");
     assert.strictEqual(cv?.nombre, "Rosa Quispe");
   });
+});
+
+/** Números que parecen al azar y salen siempre iguales. */
+function azar(semilla: number) {
+  let s = semilla;
+  return () => {
+    s = (s * 1103515245 + 12345) % 2147483648;
+    return s / 2147483648;
+  };
+}
+
+/** Una lista de tarjetas vacía dice lo mismo que ninguna. */
+const sinVacias = (cv: Cv | null) => ({
+  ...cv,
+  primer: {
+    ...cv?.primer,
+    tareas: Object.fromEntries(
+      Object.entries(cv?.primer.tareas ?? {}).filter(([, tareas]) => tareas.length > 0),
+    ),
+  },
+});
+
+it("RF-TAL-29: con cualquier serie de cambios, los topes se cumplen y lo guardado vuelve igual", () => {
+  const FRASES = ["", "  ", "Hice pan", "x".repeat(120), "🍞", "José", " y "];
+  for (let semilla = 1; semilla <= 200; semilla++) {
+    const r = azar(semilla);
+    const una = <T>(l: readonly T[]): T => l[Math.floor(r() * l.length)] as T;
+    let cv = crearCv();
+    /** Un cambio que no se puede no cambia nada. */
+    const con = (c: Cambio) => {
+      if (c.ok) cv = c.cv;
+    };
+    con(cambiarRespuesta(cv, una(["si", "todavia"])));
+    for (let i = 0; i < 80; i++) {
+      const cual = Math.floor(r() * topes.trabajos);
+      const hecho = una(CODIGOS_DE_PRIMER_TRABAJO);
+      const tarjetas = datos.primerTrabajo.find((p) => p.codigo === hecho)?.tareas ?? [];
+      const oficio = cv.trabajos[cual]?.oficio;
+      una([
+        () => con(agregarTrabajo(cv)),
+        () => con(quitarTrabajo(cv, cual)),
+        () => con(cambiarCampo(cv, "oficio", una(Object.keys(datos.nombres)), cual)),
+        () => con(cambiarCampo(cv, "lugar", una(FRASES), cual)),
+        () => con(cambiarCampo(cv, "tiempo", una(datos.tiempos).codigo, cual)),
+        () => oficio && con(alternarTarea(cv, cual, una(tarjetasDelOficio(datos, oficio)).codigo)),
+        () => con(escribirPropias(cv, cual, [una(FRASES), una(FRASES)])),
+        () => con(escribirPropias(cv, "primer", [una(FRASES), una(FRASES)])),
+        () => con(responderHecho(cv, hecho, una(["si", "no"]))),
+        () =>
+          cv.primer.respuestas[hecho] === "si" &&
+          con(marcarTareaDeHecho(cv, hecho, una(tarjetas).codigo, r() > 0.3)),
+        () => con(cambiarCampo(cv, "nombre", una(FRASES))),
+        () => con(cambiarCampo(cv, "celular", una(["+51 987 654 321", "", " 98-7 "]))),
+        () => con(cambiarRespuesta(cv, una(["si", "todavia"]))),
+      ])();
+      for (const donde of [0, 1, 2, "primer"] as const)
+        assert.isAtMost(cuantasTareas(cv, donde), topes.tareasPorTrabajo, `semilla ${semilla}`);
+    }
+    guardarElCv(cv, "copia-1");
+    assert.deepStrictEqual(sinVacias(leerElGuardado(datos)), sinVacias(cv), `semilla ${semilla}`);
+  }
 });

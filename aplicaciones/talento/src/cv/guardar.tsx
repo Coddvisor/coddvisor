@@ -19,6 +19,7 @@ const DICE = {
   guardado: { tono: "correcto", clave: "talento.cv.guardar.guardado" },
   sin_espacio: { tono: "aviso", clave: "talento.cv.guardar.sin_espacio" },
   cambio_sin_guardar: { tono: "aviso", clave: "talento.cv.guardar.cambio_sin_guardar" },
+  ya_no: { tono: "aviso", clave: "talento.cv.guardar.ya_no" },
 } as const;
 
 export function GuardarEnElTelefono({
@@ -67,15 +68,12 @@ export function GuardarEnElTelefono({
   );
 }
 
-/** El teléfono se quedó sin espacio mientras escribía: se dice una vez, en la pregunta donde esté. */
+/** Se guardaba solo y ya no (sin espacio, o por otra pestaña): se dice una vez, en la pregunta donde esté. */
 export function AvisoDelCambio({ estado }: { readonly estado: EstadoDelGuardado }) {
   const pedirMensaje = useMensajePasajero();
   useEffect(() => {
-    if (estado !== "cambio_sin_guardar") return;
-    pedirMensaje({
-      texto: texto("talento.cv.guardar.cambio_sin_guardar"),
-      icono: <IconoAlerta />,
-    });
+    if (estado !== "cambio_sin_guardar" && estado !== "ya_no") return;
+    pedirMensaje({ texto: texto(DICE[estado].clave), icono: <IconoAlerta /> });
   }, [estado, pedirMensaje]);
   return null;
 }

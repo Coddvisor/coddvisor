@@ -295,6 +295,16 @@ describe("RF-TAL-29: lo que entra al documento", () => {
       const cv = ok(cambiarCampo(conTrabajo(), "celular", numero)).cv;
       assert.strictEqual(armarDocumento(cv, peru).celular, numero);
     }
+    // Un contacto copiado trae marcas que no se ven, un guion que no parte la línea o espacios de otro ancho.
+    const copiado = ok(
+      cambiarCampo(conTrabajo(), "celular", "\u202a987\u2003654\u2011321\u202c"),
+    ).cv;
+    assert.strictEqual(armarDocumento(copiado, peru).celular, "987 654-321");
+    // Con muchos signos no se arma una hoja: se frena al escribir.
+    assert.deepStrictEqual(
+      cambiarCampo(conTrabajo(), "celular", `9${"-".repeat(topes.letrasDelCelular)}`),
+      { ok: false, motivo: "campo_muy_largo" },
+    );
     const sinNumeros = ok(cambiarCampo(conTrabajo(), "celular", "+ - ()")).cv;
     assert.notProperty(armarDocumento(sinNumeros, peru), "celular");
   });

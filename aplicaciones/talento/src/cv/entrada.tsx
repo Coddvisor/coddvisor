@@ -5,6 +5,7 @@ import {
   Boton,
   Encabezado,
   FilaDeBotones,
+  IconoAlerta,
   IconoCorrecto,
   ListaDePuntos,
   useMensajePasajero,
@@ -55,7 +56,15 @@ export function Entrada({ el, guardado }: { readonly el: ElCv; readonly guardado
       deshacer: {
         texto: texto("talento.cv.guardar.deshacer"),
         alElegir: () => {
-          guardado.devolver(suyo);
+          if (!guardado.devolver(suyo)) {
+            // El teléfono ya no lo dejó guardar: sigue en la página, listo para bajar.
+            el.cambiar(suyo);
+            el.ir({ que: "revisa" });
+            return pedirMensaje({
+              texto: texto("talento.cv.guardar.sin_espacio"),
+              icono: <IconoAlerta />,
+            });
+          }
           // Si ya había empezado otro, vuelve a elegir: sigue con el suyo o lo borra.
           el.ir(INICIO, { reemplaza: true });
           enfocarElTitulo();

@@ -6,6 +6,7 @@
 //
 // Nada sale de aquí salvo los bytes del archivo. Las letras que no existen en este
 // PDF se cambian o se quitan antes de escribir (letra.ts).
+import { IDIOMA } from "@coddvisor/textos/cv";
 import type { Hoja } from "./datos.ts";
 import { aLetraDelPdf, anchoDeTexto, byteDeWinAnsi, type Letra } from "./letra.ts";
 import type { Documento } from "./modelo.ts";
@@ -199,7 +200,7 @@ export function armarPdf(doc: Documento, rotulos: Rotulos, hoja: Hoja): Uint8Arr
   contenido += "ET\n";
 
   const objetos = [
-    "<< /Type /Catalog /Pages 2 0 R /Lang (es-PE) >>",
+    `<< /Type /Catalog /Pages 2 0 R /Lang (${IDIOMA}) >>`,
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
     `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${numero(ancho)} ${numero(alto)}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>`,
     `<< /Length ${contenido.length} >>\nstream\n${contenido}endstream`,

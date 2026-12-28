@@ -179,6 +179,24 @@ test("RF-TAL-29: un CV guardado que ya no se entiende no rompe la página: empie
   expect(await loQueQueda(page)).not.toContain("Rosa");
 });
 
+test("RF-TAL-29, EX-04, EX-11: si al deshacer el teléfono ya no deja guardar, lo dice y el CV sigue en la página", async ({
+  page,
+}) => {
+  await rosaHastaElFinal(page);
+  await guardar(page);
+  await page.goto(RUTA);
+  await borrar(page).click();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("lleno", "QuotaExceededError");
+    };
+  });
+  await boton(page, "talento.cv.guardar.deshacer").click();
+  await enLaPregunta(page, "talento.cv.revisa.pregunta");
+  await expect(page.getByRole("main")).toContainText("Rosa Quispe Huamán");
+  await expect(page.getByText(texto("talento.cv.guardar.sin_espacio")).first()).toBeVisible();
+});
+
 test("RF-TAL-29, EX-04: sin espacio para guardar lo dice, y el PDF se baja igual", async ({
   page,
 }) => {

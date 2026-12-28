@@ -4,7 +4,7 @@
 //
 // Va en su propio armado y no como otra entrada del de la web porque entonces los dos comparten archivos: la web se
 // partía en quince y sumaba unos 3 KiB, y el CV bajaba también los componentes que no usa (medido el 28-dic-2026). Así,
-// nada de lo del CV cambia un byte de las demás páginas. Se paga con quien pasa de la web al CV, que baja otra vez React.
+// ninguna otra página baja nada de aquí. Se paga con quien pasa de la web al CV, que baja otra vez React.
 //
 // En desarrollo no hace falta: «vite» ya sirve cv.html en /cv, con vite.config.ts.
 import { fileURLToPath } from "node:url";

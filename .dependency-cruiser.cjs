@@ -117,6 +117,17 @@ module.exports = {
       },
     },
     {
+      name: "la-web-de-talento-entra-al-cv",
+      comment:
+        "Ninguna otra página de Talento baja algo del CV a toques (RF-TAL-27, RF-TAL-29): ni su código ni sus textos. Mi cuenta solo pregunta si hay uno guardado, con src/cv-guardado.ts.",
+      severity: "error",
+      from: {
+        path: "^aplicaciones/talento/src/",
+        pathNot: ["^aplicaciones/talento/src/cv/", "\\.test\\.[cm]?[jt]sx?$"],
+      },
+      to: { path: ["^aplicaciones/talento/src/cv/", "^paquetes/textos/cv\\.ts$"] },
+    },
+    {
       name: "web-arma-su-propio-cliente",
       comment:
         "En la web del sistema solo src/cliente.ts arma un cliente: dice en qué persona y en qué negocio está la pestaña (RNF-SEG-01). Mira el archivo al que se llega, no cómo se escribió el import; pedir-en-la-web.grit lo avisa además al escribir.",

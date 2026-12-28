@@ -34,7 +34,7 @@ const LINEA_PRIVADA = TEXTOS['talento.marco.linea_privada'];
 /** Lo que se dice antes de abrir una ficha (RF-TAL-10). */
 const GASTA_LECTURA = TEXTOS['talento.postulantes.gasta'];
 /** Lo único que ofrece «Deshacer» en la maqueta: cosas propias de quien las toca. */
-const MAQUETA_DESHACE = ['cv-borrar-y-empezar', 'cv-quitar', 'cv-quitar-trabajo', 'doc-quitar', 'guardar', 'quitar-busqueda', 'renovar', 'sede-quitar', 'subirCv'];
+const MAQUETA_DESHACE = ['cv-borrar-y-empezar', 'cv-quitar', 'doc-quitar', 'guardar', 'quitar-busqueda', 'quitarTrabajo', 'renovar', 'sede-quitar', 'subirCv'];
 /** La clave del estado guardado sube de número con la maqueta: se lee de ella. */
 const CLAVE_MAQUETA = /'(talento-maqueta-\d+)'/.exec(leer('prototipos/talento-rediseno/nucleo.js'))?.[1];
 
@@ -1657,6 +1657,32 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
     assert.deepEqual(donde, [['#cv-nombre', 'Seguir'], ['#cv-distrito', 'Seguir'], ['#cv-celular', 'Volver a mi CV']]);
   });
 
+  test('RF-TAL-29, EX-11, EX-12: «Deshacer» devuelve solo el trabajo quitado, y volver al mismo oficio no borra sus tareas', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'cv-inicio');
+    const r = await celular.evaluar(async () => {
+      const cv = () => window.C.cvEstado();
+      const uno = (oficio, tareas) => ({ oficio, lugar: '', tiempo: '', tareas, propias: ['', ''] });
+      Object.assign(cv(), { antes: 'si', nombre: 'Rosa', trabajos: [uno('cocina', ['a', 'b']), uno('caja', ['c'])] });
+      location.hash = 'cv-revisa';
+      await globalThis.__ver.quieta();
+      document.querySelector('#app [data-accion="cv-quitar-trabajo"][data-i="0"]').click();
+      await globalThis.__ver.quieta();
+      const quitado = cv().trabajos.map((t) => t.oficio);
+      cv().trabajos[0].lugar = 'Bodega';
+      [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Deshacer').click();
+      await globalThis.__ver.quieta();
+      const devuelto = cv().trabajos.map((t) => [t.oficio, t.lugar]);
+      location.hash = 'cv-oficio-0';
+      await globalThis.__ver.quieta();
+      const elegir = (v) => document.querySelector(`#app input[type="radio"][value="${v}"]`).click();
+      elegir('caja');
+      const conOtro = cv().trabajos[0].tareas.length;
+      elegir('cocina');
+      return { quitado, devuelto, conOtro, deVuelta: cv().trabajos[0].tareas };
+    });
+    assert.deepEqual(r, { quitado: ['caja'], devuelto: [['cocina', ''], ['caja', 'Bodega']], conOtro: 0, deVuelta: ['a', 'b'] });
+  });
+
   test('RF-TAL-29: sin nombre no baja el PDF y lleva a esa pregunta; con nombre, dice qué hacer si no baja', async () => {
     await abrirMaqueta(celular, servidor.origen, 'visita', 'cv-listo');
     await celular.evaluar(() => { Object.assign(window.C.cvEstado(), { antes: 'si', nombre: '' }); });
@@ -1681,7 +1707,7 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
     // Cada pregunta y cada botón, con las palabras del catálogo del CV.
     const catalogo = JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento-cv.json'));
     const maqueta = leer('prototipos/talento-rediseno/cv.js');
-    const claves = Object.keys(catalogo).filter((k) => /\.(pregunta|pregunta_otro|falta|se_salta|consejo|en_blanco|volver_a_mi_cv|agregar|no|quitar|repasar|seguir|bajar|boton|borrar|borrado|borrado_aqui|quitado)$/.test(k));
+    const claves = Object.keys(catalogo).filter((k) => /\.(pregunta|pregunta_otro|falta|se_salta|consejo|en_blanco|volver_a_mi_cv|agregar|no|quitar|repasar|seguir|bajar|boton|borrar|borrado|borrado_aqui|quitado|prestado)$/.test(k));
     assert.ok(claves.length > 30, `solo ${claves.length} claves`);
     assert.deepEqual(claves.filter((k) => !maqueta.includes(catalogo[k])).map((k) => `${k}: ${catalogo[k]}`), []);
   });

@@ -1,10 +1,10 @@
 // RF-TAL-29, EX-10: cada pregunta del CV, por su paso. Las palabras son del catálogo; las tarjetas y las opciones, del
 // país.
 import { texto } from "@coddvisor/textos/cv";
-import { Boton, Parrafo } from "@coddvisor/ui-web";
+import { Boton, IconoAlerta, Parrafo, useMensajePasajero } from "@coddvisor/ui-web";
 import { useState } from "react";
 import { idDe, type Paso } from "./camino.ts";
-import type { CodigoDePrimerTrabajo, CvDePais } from "./datos.ts";
+import { type CodigoDePrimerTrabajo, type CvDePais, OTRO } from "./datos.ts";
 import type { ElCv } from "./el-cv.ts";
 import { Entrada } from "./entrada.tsx";
 import type { ElGuardado } from "./guardado.ts";
@@ -45,9 +45,6 @@ interface LoDelPaso extends Lo {
   readonly guardado: ElGuardado;
   readonly paso: Paso;
 }
-
-/** El oficio de «Otro», que no dice en qué trabajó ni qué busca: usa las tareas generales. */
-const OTRO = "otro";
 
 const nombresDeLosOficios = (datos: CvDePais, conOtro: boolean) =>
   Object.entries(datos.nombres)
@@ -173,6 +170,7 @@ const QUE_HIZO: Readonly<Record<CodigoDePrimerTrabajo, string>> = {
 };
 
 function Hecho({ el, datos, hecho }: Lo & { readonly hecho: CodigoDePrimerTrabajo }) {
+  const pedirMensaje = useMensajePasajero();
   return (
     <PreguntaDeUna
       el={el}
@@ -183,7 +181,17 @@ function Hecho({ el, datos, hecho }: Lo & { readonly hecho: CodigoDePrimerTrabaj
         { valor: "no", texto: texto("talento.cv.hecho.no") },
       ]}
       elegida={el.cv.primer.respuestas[hecho] ?? null}
-      elegir={(cv, valor) => responderHecho(cv, hecho, valor === "si" ? "si" : "no")}
+      elegir={(cv, valor) => {
+        const r = responderHecho(cv, hecho, valor === "si" ? "si" : "no");
+        const cuantas = (c: Cv) => c.primer.tareas[hecho]?.length ?? 0;
+        // Dijo que no, llenó otras y volvió al sí: las que ya no caben se fueron, y se dice.
+        if (r.ok && cuantas(r.cv) < cuantas(cv))
+          pedirMensaje({
+            texto: texto("talento.cv.hecho.no_caben", { maximo: String(topes.tareasPorTrabajo) }),
+            icono: <IconoAlerta />,
+          });
+        return r;
+      }}
     />
   );
 }

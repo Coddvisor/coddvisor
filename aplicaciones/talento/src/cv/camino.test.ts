@@ -85,6 +85,12 @@ describe("RF-TAL-29: moverse por el camino", () => {
     assert.isNull(pasoDe(undefined, cv));
   });
 
+  it("RF-TAL-29: sin ningún trabajo, del primero solo está el oficio: lo demás no se podría responder", () => {
+    const cv = conTrabajos(0);
+    assert.deepStrictEqual(pasoDe("oficio-0", cv), { que: "oficio", trabajo: 0 });
+    for (const id of ["lugar-0", "tiempo-0", "tareas-0"]) assert.isNull(pasoDe(id, cv), id);
+  });
+
   it("RF-TAL-29: sigue a la pregunta que viene, y la última es la última", () => {
     const cv = conTrabajos(1);
     assert.strictEqual(idDe(siguienteDe(INICIO, cv)), "antes");

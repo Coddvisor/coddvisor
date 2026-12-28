@@ -103,6 +103,25 @@ describe("RF-TAL-27: el CV a toques no entra a la web de Talento", () => {
       `${regla} aplicaciones/talento/src/rutas/cuenta.tsx`,
     ]);
   }, 60_000);
+
+  it("RF-TAL-27, RF-TAL-29: una página de la web que importa algo del CV o sus textos frena; saber si hay uno guardado, no", () => {
+    const { violaciones } = enUnaCopia({
+      "paquetes/textos/cv.ts": "export const texto = 1;\n",
+      "aplicaciones/talento/src/cv-guardado.ts": "export const hay = 1;\n",
+      "aplicaciones/talento/src/cv/guardado.ts": "export const leer = 1;\n",
+      "aplicaciones/talento/src/rutas/cuenta.tsx": [
+        'import { texto } from "../../../../paquetes/textos/cv.ts";',
+        'import { leer } from "../cv/guardado.ts";',
+        'import { hay } from "../cv-guardado.ts";',
+        "export const x = [texto, leer, hay];\n",
+      ].join("\n"),
+    });
+    const regla = "la-web-de-talento-entra-al-cv: aplicaciones/talento/src/rutas/cuenta.tsx →";
+    assert.sameMembers(violaciones, [
+      `${regla} paquetes/textos/cv.ts`,
+      `${regla} aplicaciones/talento/src/cv/guardado.ts`,
+    ]);
+  }, 60_000);
 });
 
 describe("RNF-SEG-01: las pantallas de la web del sistema", () => {

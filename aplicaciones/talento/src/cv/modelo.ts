@@ -138,10 +138,13 @@ export function cambiarCampo(
   }
   if (typeof valor !== "string") return mal("campo_desconocido");
   if (campo === "celular") {
-    const texto = valor.trim();
-    // Como la gente lo copia: con espacios, guiones, puntos o el código de la ciudad entre paréntesis.
-    if (!/^[+\d\s().-]*$/.test(texto)) return mal("celular_invalido");
+    // Como la gente lo copia: con espacios, guiones, puntos o el código de la ciudad entre paréntesis. De un contacto
+    // puede traer además marcas que no se ven: esas se van.
+    const enElPdf = aLetraDelPdf(valor);
+    const texto = limpio(enElPdf.texto);
+    if (enElPdf.quitadas.length > 0 || !/^[+\d ().-]*$/.test(texto)) return mal("celular_invalido");
     if (texto.replace(/\D/g, "").length > topes.numerosDelCelular) return mal("campo_muy_largo");
+    if (letras(texto) > topes.letrasDelCelular) return mal("campo_muy_largo");
     return bien({ ...cv, celular: texto });
   }
   if (campo === "estudios") return bien({ ...cv, estudios: valor });
@@ -208,19 +211,6 @@ export function agregarPropia(cv: Cv, donde: number | "primer", texto: string): 
     return mal("tope_de_tareas");
   }
   return conTrabajo(cv, donde, (t) => ({ ...t, propias: [...t.propias, revisada.texto] }));
-}
-
-export function quitarPropia(cv: Cv, donde: number | "primer", posicion: number): Cambio {
-  if (donde === "primer") {
-    return bien({
-      ...cv,
-      primer: { ...cv.primer, propias: cv.primer.propias.filter((_, i) => i !== posicion) },
-    });
-  }
-  return conTrabajo(cv, donde, (t) => ({
-    ...t,
-    propias: t.propias.filter((_, i) => i !== posicion),
-  }));
 }
 
 /**

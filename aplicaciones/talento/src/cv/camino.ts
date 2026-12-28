@@ -75,9 +75,14 @@ export function pasosDe(cv: Cv): readonly Paso[] {
 
 const lugarDe = (paso: Paso, cv: Cv) => pasosDe(cv).findIndex((p) => idDe(p) === idDe(paso));
 
-/** El paso de un nombre guardado en el historial, o null si ya no está en el camino (un trabajo que se quitó). */
+/**
+ * El paso de un nombre guardado en el historial, o null si ya no está en el camino: era de un trabajo que se quitó. Sin
+ * ningún trabajo, del primero solo se puede responder el oficio, que es lo que lo empieza.
+ */
 export function pasoDe(id: string | undefined, cv: Cv): Paso | null {
-  return pasosDe(cv).find((p) => idDe(p) === id) ?? null;
+  const paso = pasosDe(cv).find((p) => idDe(p) === id);
+  if (!paso) return null;
+  return "trabajo" in paso && paso.que !== "oficio" && !cv.trabajos[paso.trabajo] ? null : paso;
 }
 
 /** La pregunta que viene. */
