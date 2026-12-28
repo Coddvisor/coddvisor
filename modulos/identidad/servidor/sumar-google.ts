@@ -6,6 +6,7 @@
 import { APIError } from "better-auth/api";
 import { sql } from "drizzle-orm";
 import type { EnUnaTransaccion } from "./entrar-con-codigo.ts";
+import { registroSinDatos } from "./registro.ts";
 
 /** Lo que se usa de lo que Google firma al volver. */
 interface LoQueDiceGoogle {
@@ -66,6 +67,11 @@ export function sumarGoogleAlVolver(enTransaccion: EnUnaTransaccion) {
         sql`select identidad.sumar_google(${cuenta.id}::uuid, ${sub}, ${pases.scopes?.join(",") ?? null})`,
       );
       return "sigue";
+    }).catch((e: unknown) => {
+      // La base falló, no Google: se vuelve con el error de siempre (identidad.md,
+      // «Con la base caída»), y su causa queda anotada sin datos de nadie.
+      registroSinDatos("error", "", e);
+      return "internal_server_error";
     });
     // Better Auth vuelve a la entrada con ese código en ?error=.
     if (quePasa !== "sigue") throw new APIError("FORBIDDEN", { code: quePasa });

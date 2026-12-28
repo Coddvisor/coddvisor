@@ -16,7 +16,7 @@ Nace con la rebanada R1 de la ola 5. Lo que pide está en
 ## Qué resuelve
 
 - **Entrar.** Una persona tiene una sola cuenta para todo Coddvisor. En la
-  ola 5 entra solo con Google.
+  ola 5 entra con Google o, en Talento, con su correo y un código (RF-TAL-55).
 - **La membresía.** A qué negocios puede entrar cada cuenta, con qué rol y en
   qué local.
 - **El portero.** En cada pedido, abrir el negocio activo (o la persona, para
@@ -66,6 +66,7 @@ De `identidad`:
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
 | `control.equipo_coddvisor` | `control` | Las personas del equipo de Coddvisor que leen la cola de Talento, con su rol del equipo y su vigencia. No es de ningún negocio y entra con el código de su app, salvo a lo que diga `control.entrada_sin_codigo`. Se llama así para no confundirla con un integrante de un negocio |
 | `control.entrada_sin_codigo` | `control` | Qué partes del panel de Talento se abren entrando con Google, sin el código, por cuántas horas y desde cuándo hasta cuándo (R50 de Talento). Solo en la base pública. La aplicación no la lee ni la escribe |
+| `control.codigo_de_entrada` | `control` | Cada código pedido para entrar con el correo: huellas y resúmenes, cómo va y sus fechas. Nunca el correo, el código ni la dirección de internet. De aquí salen los topes. Solo en la base pública, y solo la tocan las puertas de identidad (RF-TAL-55) |
 | `control.segundo_paso` | `control` | La app de códigos de cada cuenta: su clave cifrada, cuándo dio su primer código, desde cuándo da accesos, hasta cuándo se avisa y, si se quitó, cuándo y por dónde. Una viva por cuenta; una quitada pierde su clave y no vuelve (RF-NEG-15) |
 | `control.segundo_paso_dado` | `control` | Cada código dado en una sesión y hasta cuándo vale |
 | `control.prueba_de_quien_es` | `control` | Cada vez que la persona volvió a probar quién es: la sesión que nació, la que se cerró, para qué y si ya se usó. Vale unos minutos y una vez. Solo en la base pública (RF-NEG-15) |
@@ -140,7 +141,9 @@ importan: sueltan el error y `alFallar` lo traduce (RNF-DIS-03, decisión 1 de
 (Decisión C8 del 6-dic-2026, anotada en
 `../research_notes/investigacion-del-stack-indice.md`, sección 5.)
 
-Better Auth hace solo la entrada con Google (PKCE, la sesión y su cookie). La
+Better Auth hace la entrada con Google (PKCE, la sesión y su cookie) y, en
+Talento, monta la del correo con un código (vea «Entrar con el correo y un
+código»). La
 membresía, los roles, los permisos y las invitaciones quedan en `identidad`:
 no se usan sus organizaciones. Antes de escribir rutas se ensaya, en una
 tarde, que cumpla seis condiciones:
@@ -296,6 +299,50 @@ resumida. Lo decide el equipo.
   sobre el negocio, la membresía, el rol y el local, parcial `where estado <>
   'eliminado'` y con `nulls not distinct`, para que dos asignaciones en todo
   el negocio también choquen.
+
+## Entrar con el correo y un código (28-dic-2026)
+
+(RF-TAL-55; plan de R47, `../talento/rondas/r47-entrar-con-el-correo/`.) Solo
+Talento lo tiene: la aplicación pasa `codigo` a `crearAutenticacion`, con por
+dónde sale el correo, la carta y el encabezado de la IP. Sin él, las rutas no
+existen. Son un complemento propio de Better Auth
+(`servidor/entrar-con-codigo.ts`), para que la cuenta y la sesión nazcan por
+donde ya nacen con Google.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/entrada` | Si se puede entrar con el correo, con cuántos números y cuántos minutos, y el código que este navegador tiene pendiente |
+| `POST /api/auth/codigo/pedir` | 202 si el correo salió; 400 si está incompleto; 409 si el `opId` ya se usó con otro correo; 429 con cuántos segundos esperar; 503 si no salió |
+| `POST /api/auth/codigo/comprobar` | 200 si entró, o con `falta: "nombre"`; 400 con cuántos intentos quedan; 410 si ya no sirve; 403 sin invitación o con la cuenta suspendida |
+| `POST /api/auth/codigo/nombre` | 200 si entró; 400 sin nombre; 410 si pasó el tiempo; 403 si la invitación venció mientras tanto |
+
+- **El código no se guarda.** Sale de un HMAC del id de su fila con una llave que
+  se deriva de `AUTENTICACION_SECRETO` (`servidor/codigo.ts`). La base guarda su
+  resumen, hecho con otra llave. Si cambia el secreto, los códigos en camino dejan
+  de servir y se piden otra vez.
+- **El código es del navegador que lo pidió.** Pedirlo deja la cookie
+  `__Host-<prefijo>.codigo`, cifrada, con el id y el correo, por 30 minutos. Un
+  extraño no gasta los intentos de nadie, porque no tiene su cookie.
+- **Todo ocurre junto.** Comprobar el código, crear la cuenta y crear la sesión
+  van en una sola transacción. Si algo falla en el camino, se deshace y el código
+  sigue sirviendo. El adaptador da las consultas de esa transacción
+  (`consultarEn`, en `servidor/adaptador.ts`).
+- **El correo sale sin una transacción abierta,** después de confirmar la fila. Uno
+  que no respondió en 5 segundos se repite una vez con su misma llave.
+- **Pedir un código no mira cuentas, altas ni invitaciones.** Responde lo mismo, y
+  tarda lo mismo, para cualquier correo. Una prueba compara los tres casos.
+- **El Google que llega después** a una cuenta que nació con un código se suma solo
+  si Google asegura ese correo: los de `@gmail.com` y los de una organización (el
+  `hd` de su pase). Con otro, la vuelta termina en `?error=correo_pide_codigo`; con
+  la cuenta suspendida, en `?error=cuenta_suspendida` (`servidor/sumar-google.ts`).
+  Unir cuentas en Better Auth sigue apagado.
+- **La sesión dice cómo nació** (`entro_con`), y `GET /api/cuenta` lo repite en
+  `entroCon`. El panel del equipo exige `google`.
+- **Está apagado sin las dos llaves:** `CORREO_DE_CODIGOS_LLAVE` y
+  `CORREO_DE_CODIGOS_REMITENTE`. Sin una, `GET /api/entrada` dice
+  `conCorreo: null` y la pantalla ofrece solo Google.
+- **Falta** el trabajo que vacía los códigos viejos (`identidad.limpiar_codigos`):
+  lo trae T24 de R47, que espera a T25 de R44. No se enciende sin él.
 
 ## La entrada la pone la aplicación (6-dic-2026)
 
