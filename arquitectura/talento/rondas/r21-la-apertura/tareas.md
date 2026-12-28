@@ -789,17 +789,17 @@ lista cerrada del plano de control (BD-16, T53).
   cerrar las sesiones y cancelar las invitaciones.
   Necesita: T51, T58, T59, T60. Cumple: RF-TAL-16, RNF-PRO-05.
   Hecho cuando: el caso pasa. (hecha por FA, 2026-12-28)
-- [ ] T62 La prueba que falla de la puerta cerrada (fila 24):
+- [x] T62 La prueba que falla de la puerta cerrada (fila 24):
   `aplicaciones/servidor/pruebas/puerta-cerrada.test.ts`. Con el secreto de
   las funciones puesto, `/api` responde 503 con un texto del catálogo; sin
   él, responde como hoy; y una app armada antes de poner el secreto también
   responde 503 en cuanto se pone. Cumple: RF-TAL-16.
-  Hecho cuando: la prueba falla porque la puerta no existe.
-- [ ] T63 La puerta en `aplicaciones/servidor/`, con su texto en
+  Hecho cuando: la prueba falla porque la puerta no existe. (hecha por FA, 2026-12-28)
+- [x] T63 La puerta en `aplicaciones/servidor/`, con su texto en
   `talento.json` (skill `textos`). Lee el secreto en cada pedido, no del
   entorno que `servir.ts` lee al arrancar (`src/edge/servir.ts:47-51` y
   `:86`). Necesita: T62. Cumple: RF-TAL-16.
-  Hecho cuando: `puerta-cerrada.test.ts` pasa.
+  Hecho cuando: `puerta-cerrada.test.ts` pasa. (hecha por FA, 2026-12-28)
 
 ### Solicitud 5: los flujos, las copias y las guías (filas 23, 25, 26 y 27)
 

@@ -17,6 +17,7 @@
 // puerta la pone solo el arranque del motor (edge/servir.ts).
 import { createHash, timingSafeEqual } from "node:crypto";
 import { respuestaDeProblema } from "@coddvisor/identidad/servidor";
+import { SIN_CACHE } from "./al-fallar.ts";
 
 /** Lo que el repartidor pone. Si cambia aquí, cambia en el repartidor en el mismo cambio. */
 export const ENCABEZADOS_DEL_REPARTIDOR = {
@@ -44,5 +45,33 @@ export function conPuerta(
     if (recibido === null || !iguales)
       return respuestaDeProblema(403, "identidad.errores.sin_repartidor");
     return await atender(pedido);
+  };
+}
+
+/**
+ * El secreto de las funciones que cierra Talento mientras se restaura una copia
+ * de la base (RF-TAL-16; plan de R21, decisión 15). Lo pone el flujo de
+ * restaurar y lo quita solo cuando comprobó que no queda nada por volver a
+ * olvidar. Con cualquier valor está cerrado, también «false»; se abre
+ * quitándolo.
+ */
+export const SECRETO_QUE_CIERRA = "TALENTO_CERRADO";
+
+/**
+ * Mientras Talento está cerrado, ningún pedido llega a las rutas ni a la base:
+ * 503 con el texto que lo dice. Se pregunta en cada pedido, no al armar la app:
+ * una copia de la función que ya estaba encendida también se cierra. Va detrás
+ * de la puerta del repartidor: a quien llama directo se le sigue respondiendo
+ * 403, que es lo que comprueba la publicación de la función.
+ */
+export function siNoEstaCerrado(
+  leer: (nombre: string) => string | undefined,
+  atender: (pedido: Request) => Promise<Response>,
+): (pedido: Request) => Promise<Response> {
+  return async (pedido) => {
+    if (!leer(SECRETO_QUE_CIERRA)) return await atender(pedido);
+    const r = respuestaDeProblema(503, "talento.errores.cerrado_por_ahora");
+    r.headers.set("cache-control", SIN_CACHE);
+    return r;
   };
 }

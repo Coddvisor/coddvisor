@@ -239,6 +239,7 @@
   "talento.errores.tope_de_reportes": "Ya envió varios reportes. Podrá enviar otro desde el {fecha} a las {hora}.",
   "talento.errores.tope_de_reportes_hoy": "Ya envió varios reportes. Podrá enviar otro hoy desde las {hora}.",
   "talento.errores.demasiados_reportes": "Llegaron muchos reportes desde su conexión. Inténtelo de nuevo en una hora.",
+  "talento.errores.cerrado_por_ahora": "Talento está cerrado por ahora mientras revisamos la información. Vuelva a intentarlo más tarde.",
   "talento.errores.reportar_no_disponible": "Por ahora no podemos recibir reportes. Inténtelo de nuevo más tarde.",
   "talento.motivos.experiencia": "Buscamos a alguien con experiencia en el puesto.",
   "talento.motivos.otra_persona": "Elegimos a otra persona para el puesto.",
