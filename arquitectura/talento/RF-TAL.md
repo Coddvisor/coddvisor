@@ -670,6 +670,10 @@ bloquea al negocio o pide que la olviden. (Cambio del 23-dic-2026, R41: antes,
 la lista no decía ningún nombre, y para saber cuál era cada quien había que
 abrirla otra vez.)
 
+Con las mismas condiciones, el Inicio del negocio dice el primer nombre de quien
+tiene la próxima entrevista aceptada (RF-TAL-58). (Cambio del 28-dic-2026, R51:
+antes, el nombre salía solo en la lista.)
+
 **De fábrica.** Las lecturas al día de cada plan son un derecho del plan
 (RF-PLA-02).
 
@@ -3622,3 +3626,64 @@ qué casillas se mueven son datos, y los textos están en el catálogo.
   copia, entonces sigue quitado antes de que alguien pueda entrar.
 - Dado el día en que esto se publica, entonces cada rol puede lo mismo que el día
   anterior.
+
+## RF-TAL-58 El Inicio del negocio
+
+Ola: 5
+
+**La regla.** El negocio tiene un Inicio, la primera fila de su menú, que dice qué le
+falta hacer. Saluda con el primer nombre de la cuenta, según la hora del negocio, y
+ofrece publicar, con las publicaciones que le quedan (la cuenta de RF-TAL-05), y
+revisar postulantes, que abre el aviso que dice RF-TAL-49.
+
+Muestra tres cifras: los avisos abiertos (los del filtro de RF-TAL-51), las personas
+que esperan su primera respuesta (la suma de RF-TAL-39) y las entrevistas aceptadas de
+los próximos siete días cuya hora no ha pasado, con el día, la hora y el primer nombre
+de la más cercana. El nombre sale solo si el negocio ya abrió esa postulación y no es
+de quien mira (RF-TAL-10). Dice también cuántas personas postularon en total.
+
+«Por resolver» lista, en este orden: los avisos pausados o no publicados, quienes
+esperan su primera respuesta, quienes le escribieron y los avisos por vencer. Muestra
+las primeras cinco y dice cuántas más hay. Quienes esperan van en un renglón por aviso,
+el más urgente primero, con su fecha: cuando la primera de ellas cumple los días de
+RF-TAL-15 o cuando el aviso termina, lo que llegue antes. Si esos días ya pasaron, dice
+que esperan desde hace más, sin fecha, y todavía se puede responder.
+
+Cada integrante ve lo de los locales donde publica o donde revisa (RF-TAL-18); lo que
+no le toca no sale, nunca como cero. Contar no es leer: no gasta lecturas ni anota
+vistas. Lo que Talento no sabe no se dibuja.
+
+**De fábrica.** Las horas del saludo (5, 12 y 19) son datos del país. Los días para
+responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con 2 personas que esperan en un aviso y 4 en otro, cuando abre
+  Inicio, entonces la cifra dice 6, igual que la suma de Mis avisos, y hay un renglón
+  por aviso, el de fecha más cercana primero.
+- Dado que responde a las 2, cuando vuelve, entonces dice 4 y ese renglón no está.
+- Dado un aviso que vence antes de los 10 días de quien espera, entonces la fecha es la
+  del aviso.
+- Dado una persona que espera hace más de 10 días en un aviso abierto, entonces cuenta,
+  y su renglón lo dice sin fecha.
+- Dado una entrevista aceptada dentro de siete días, entonces cuenta y dice su día, su
+  hora en el huso del local y el primer nombre; propuesta, cancelada, ya pasada o en
+  ocho días, no cuenta.
+- Dado una persona que se retira, bloquea al negocio o pide que la olviden, entonces
+  deja de contar y su nombre no sale.
+- Dado un integrante que tenía una postulación propia con entrevista, entonces no ve su
+  nombre.
+- Dado un encargado de un local, entonces no recibe ningún número, aviso ni nombre de
+  otro local.
+- Dado quien solo publica, entonces no recibe números de personas, entrevistas ni
+  nombres; dado quien solo revisa, no recibe las publicaciones ni los avisos por
+  corregir o por vencer.
+- Dado que abre Inicio, entonces su cupo de lecturas no baja ni se anota una vista.
+- Dado más de cinco cosas por resolver, entonces ve cinco y cuántas más hay.
+- Dado un negocio sin nada pendiente, entonces lee que está al día; sin ningún aviso, ve
+  cómo publicar el primero.
+- Dadas las 4:59, las 5:00, las 12:00 y las 19:00 del negocio, entonces saluda con
+  noches, días, tardes y noches, aunque el celular esté en otra zona.
+- Dado que falla la cuenta de publicaciones, entonces Inicio se ve sin esa frase.
+
+(Escrito el 28-dic-2026 con R51, desde la maqueta de `prototipos/talento/`.)
