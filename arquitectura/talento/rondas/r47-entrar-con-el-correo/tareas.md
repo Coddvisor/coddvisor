@@ -100,9 +100,9 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 - [x] T22 La invitación a un equipo con la sesión de un código. Necesita: T20. Cumple:
   RF-TAL-18.
   Hecho cuando: pasan «con el correo invitado la acepta» y «con otro, 403». (hecha por FA, 2026-12-28)
-- [ ] T23 Nada dice si un correo tiene cuenta. Necesita: T20. Cumple: RF-TAL-55.
+- [x] T23 Nada dice si un correo tiene cuenta. Necesita: T20. Cumple: RF-TAL-55.
   Hecho cuando: la respuesta y la mediana de 30 pedidos son iguales con cuenta, sin cuenta y
-  sin invitación.
+  sin invitación. (hecha por FA, 2026-12-28)
 - [ ] T24 El trabajo diario `limpiar_codigos`. Espera a la T25 de `../r44-el-equipo-se-invita/`,
   que deja que un trabajo no sea de `empleo`; si no llegó, la hace antes en un commit que solo
   ordena. Necesita: T12. Cumple: RF-TAL-55.

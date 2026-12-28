@@ -600,3 +600,51 @@ describe("RF-TAL-55, RF-TAL-01: comprobar el código", () => {
     });
   });
 });
+
+describe("RF-TAL-55: nada dice si un correo tiene cuenta", () => {
+  const VUELTAS = 30;
+  const mediana = (n: number[]) => [...n].sort((x, y) => x - y)[Math.floor(n.length / 2)] ?? 0;
+
+  it("RF-TAL-55: la respuesta y lo que tarda son iguales con cuenta, sin cuenta y sin invitación", async () => {
+    // Cada vuelta estrena su correo: el tope por correo no entra en la medida.
+    const correos = {
+      conCuenta: async () => {
+        const correo = correoNuevo();
+        await nace(correo);
+        await pasaron(correo, "2 minutes");
+        return correo;
+      },
+      sinCuenta: async () => {
+        const correo = correoNuevo();
+        await invitar(correo);
+        return correo;
+      },
+      sinInvitacion: async () => correoNuevo(),
+    };
+    const casos = Object.entries(correos).map(([caso, preparar]) => ({
+      caso,
+      preparar,
+      tiempos: [] as number[],
+      respuestas: new Set<string>(),
+    }));
+    // Intercalados: si la máquina se pone lenta, se pone lenta para los tres.
+    for (let i = 0; i < VUELTAS; i++)
+      for (const c of casos) {
+        const correo = await c.preparar();
+        const n = persona();
+        const desde = performance.now();
+        const r = await n.pedirCodigo(correo);
+        c.tiempos.push(performance.now() - desde);
+        const encabezados = [...r.headers.keys()].sort().join();
+        c.respuestas.add(`${r.status} ${encabezados} ${await r.text()} ${n.ultimasCookies.length}`);
+      }
+    const [uno, ...otros] = casos;
+    expect(uno?.respuestas.size).toBe(1);
+    for (const c of otros) expect(c.respuestas, c.caso).toEqual(uno?.respuestas);
+    const medianas = casos.map((c) => mediana(c.tiempos));
+    // Una consulta de más a la cuenta se vería: el margen es menos de lo que tarda una ruta.
+    expect(Math.max(...medianas) - Math.min(...medianas), medianas.join(" ")).toBeLessThan(
+      Math.max(2, Math.min(...medianas)),
+    );
+  });
+});
