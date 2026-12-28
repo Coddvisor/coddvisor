@@ -1,5 +1,5 @@
 // RF-TAL-17: el Worker de Talento (sistema/aplicaciones/repartidor) y la
-// función (modulos/empleo, el freno de los reportes y de las visitas) cuentan a
+// función (paquetes/nucleo, con el freno de los reportes y de las visitas) cuentan a
 // quien pide con la misma clave: la IPv4 entera, o la red /64 de una IPv6. Si
 // uno cambia la regla y el otro no, la misma persona se contaría de dos formas
 // y todas las pruebas de cada lado seguirían pasando. Esta prueba pasa la
@@ -7,7 +7,7 @@
 // Corre en la raíz: el Worker vive en sistema/, que usa npm, pero su archivo
 // solo depende de su configuración, así que se importa tal cual.
 import { assert, describe, it } from "vitest";
-import { claveDelFreno as claveDeLaFuncion } from "../modulos/empleo/servidor/freno.ts";
+import { claveDeLaConexion as claveDeLaFuncion } from "../paquetes/nucleo/publico.ts";
 import { claveDelFreno as claveDelWorker } from "../sistema/aplicaciones/repartidor/repartidor.ts";
 
 /** Cada dirección y la clave con que deben contarla los dos. */

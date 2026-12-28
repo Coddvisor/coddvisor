@@ -1,6 +1,7 @@
 // La puerta del núcleo: lo que el resto del monorepo puede usar. Lo que no
 // sale de aquí es del núcleo y de nadie más.
 
+export { claveDeLaConexion } from "./conexion.ts";
 export type {
   Dinero,
   ErrorDinero,

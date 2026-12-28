@@ -71,9 +71,9 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
 
 ## Solicitud 3: el servidor
 
-- [ ] T15 Ordenar: la clave de una conexión pasa a `paquetes/nucleo`. Cumple: RF-TAL-55.
+- [x] T15 Ordenar: la clave de una conexión pasa a `paquetes/nucleo`. Cumple: RF-TAL-55.
   Hecho cuando: `freno.test.ts` y `clave-del-freno.test.ts` pasan sin cambiar lo que
-  comprueban.
+  comprueban. (hecha por FA, 2026-12-28)
 - [ ] T16 El código calculado, la huella de la conexión y la cookie del navegador. Cumple: RF-TAL-55.
   Hecho cuando: pasan «el mismo pedido da el mismo código», «una cookie alterada no abre» y
   «con otro secreto no coincide».
