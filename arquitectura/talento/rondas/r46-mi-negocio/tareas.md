@@ -70,24 +70,24 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   Cumple: RF-TAL-54, RF-TAL-08.
   Hecho cuando: pasan las carreras «dos guardan», «aprobar contra reemplazar»,
   «guardar contra aprobar el primer aviso» y «postular mientras se copia».
-- [ ] T13 `GET` y `PUT /api/talento/negocio/ficha` y cancelar. La regla del RUC
+- [x] T13 `GET` y `PUT /api/talento/negocio/ficha` y cancelar. La regla del RUC
   de cada país dice también si es de una persona. Necesita: T8.
   Cumple: RF-TAL-54, RF-TAL-18, RF-TAL-04.
   Hecho cuando: pasan las pruebas de servidor «cada error dice su campo», «una
   frase con un teléfono no se guarda», «el encargado lee y no guarda», «dado de
-  baja, 404», «cambio ajeno, 404» y «con RUC de persona, una frase se rechaza».
-- [ ] T14 `GET /api/negocio` entrega el RUC solo a quien administra todo el
+  baja, 404», «cambio ajeno, 404» y «con RUC de persona, una frase se rechaza». (hecha por FA, 2026-12-28)
+- [x] T14 `GET /api/negocio` entrega el RUC solo a quien administra todo el
   negocio, y la ruta de la ficha no le da el de una persona a nadie más.
   Necesita: T13. Cumple: RF-TAL-04, RF-TAL-18.
   Hecho cuando: pasa la prueba de servidor «el encargado y el vendedor no reciben
-  el RUC de una persona por ninguna ruta, tampoco sin consultar».
-- [ ] T15 Las rutas del equipo, `cambiosDeFicha` en la cola, `negocio` en la
+  el RUC de una persona por ninguna ruta, tampoco sin consultar». (hecha por FA, 2026-12-28)
+- [x] T15 Las rutas del equipo, `cambiosDeFicha` en la cola, `negocio` en la
   ficha pública y las dos listas en los catálogos. Necesita: T9, T10, T13.
   Cumple: RF-TAL-54, RF-TAL-07, RF-TAL-25.
   Hecho cuando: pasan las pruebas de servidor «la ficha pública trae lo aprobado
   y nunca lo que espera», «el nombre en espera no sale en la invitación, en la
   lista de negocios ni en otro caso», «la lista pública responde lo mismo» y «sin
-  segundo paso, 404».
+  segundo paso, 404». (hecha por FA, 2026-12-28)
 - [ ] T16 `/revision-adversaria` de esta solicitud, con `revisor-de-base` y
   `revisor-privacidad`; «Lo que se decidió en R46» en `empleo.md` e
   `identidad.md`; el candado y las dos fotos. Necesita: T1, T11, T12, T14, T15.
