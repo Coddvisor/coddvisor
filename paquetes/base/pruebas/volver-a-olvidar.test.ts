@@ -12,11 +12,16 @@ import {
   copiar,
   type Entrada,
   entrada,
+  idDelDia,
   listaDe,
   NADA,
+  NINGUNO,
+  pendientesDe,
   rechazoDe,
   restaurar,
   todoLoGuardado,
+  type Ultimas,
+  ultimasDe,
   volverAOlvidar,
 } from "./restaurar.ts";
 import { conPlan, dosNegocios, invitarConEnlace, sesionConSegundoPaso } from "./salida.ts";
@@ -610,6 +615,24 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     );
   });
 
+  it("RF-TAL-16: después de aplicarla no queda nada pendiente, y antes sí, sin nada perdido ni viejo", async () => {
+    assert.deepStrictEqual(await pendientesDe(db, lista), {});
+    const antes = await cargar(copia);
+    const falta = await pendientesDe(antes, lista, await ultimasDe(antes));
+    assert.sameMembers(Object.keys(falta), [
+      "cuenta",
+      "membresia",
+      "equipo",
+      "postulacion",
+      "entrevista",
+      "bloqueo",
+    ]);
+    for (const n of Object.values(falta)) assert.include(n, { perdidas: 0, viejas: 0 });
+    // Quien se dio de baja y volvió a entrar, sin restaurar nada, no está pendiente.
+    assert.strictEqual(await comoEsta(viva, vuelta.m), "activa 1");
+    assert.deepStrictEqual(await pendientesDe(viva, await listaDe(viva)), {});
+  });
+
   it("RF-TAL-16: repetir no cambia nada", async () => {
     const quedo = await todoLoGuardado(db);
     const otraVez = await volverAOlvidar(db, lista);
@@ -673,6 +696,165 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
       if (e.como_quedo === suya.como_quedo && e.dia === suya.dia && e.tipo === suya.tipo) continue;
       assert.strictEqual(await rechazoDe(otra, [e]), "CV420", JSON.stringify(cambio));
     }
+  });
+});
+
+describe("RF-TAL-16, RNF-PRO-05: si queda algo por volver a olvidar", () => {
+  /** Lo que tiene anotado la base, y una entrada anotada a mano de algo que nadie olvidó. */
+  const anotar = async (db: PGlite, tipo: "cuenta" | "local", fila: string) => {
+    const e = await entrada(db, tipo, fila);
+    await db.query(
+      "insert into control.olvido (id, tipo, resumen, olvidado_en) values ($1, $2, $3, $4)",
+      [e.id, tipo, e.huella, e.dia],
+    );
+    return e;
+  };
+
+  it("RF-TAL-16: con todo aplicado no queda nada, y mirar no cambia nada", async () => {
+    const db = await cargar(await copiar(viva));
+    const lista = await listaDe(db);
+    // Hay de los dos olvidos y de varios accesos.
+    assert.includeMembers(
+      lista.map((e) => e.tipo),
+      ["cuenta", "local", "membresia", "postulacion"],
+    );
+    const antes = await todoLoGuardado(db);
+    assert.deepStrictEqual(await pendientesDe(db, lista, await ultimasDe(db)), {});
+    assert.deepStrictEqual(await pendientesDe(db, lista), {});
+    assert.deepStrictEqual(await todoLoGuardado(db), antes);
+  });
+
+  it("RF-TAL-16: una entrada que su tabla no tiene está pendiente, de cualquier tipo, exista o no en la copia", async () => {
+    const db = await cargar(await copiar(viva));
+    const lista = await listaDe(db);
+    const viva1 = await personaConPerfil(db);
+    const g = await negocioNuevo(db);
+    const falta = [
+      await entrada(db, "cuenta", viva1),
+      await entrada(db, "local", g.local),
+      await entrada(db, "membresia", crypto.randomUUID(), "de_baja"),
+      await entrada(db, "equipo", crypto.randomUUID(), "cerrado"),
+      await entrada(db, "postulacion", crypto.randomUUID(), "retirada"),
+      await entrada(db, "entrevista", crypto.randomUUID(), "cancelada_por_negocio"),
+      await entrada(db, "bloqueo", crypto.randomUUID(), "bloqueado"),
+    ];
+    const uno = { ...NINGUNO, pendientes: 1 };
+    assert.deepStrictEqual(
+      await pendientesDe(db, [...lista, ...falta]),
+      Object.fromEntries(falta.map((e) => [e.tipo, uno])),
+    );
+    await volverAOlvidar(db, [...lista, ...falta]);
+    assert.deepStrictEqual(await pendientesDe(db, [...lista, ...falta]), {});
+  });
+
+  it("RF-TAL-16: anotada pero con algo suyo todavía en Talento, está pendiente: basta una postulación sin perfil", async () => {
+    const db = await cargar(await copiar(viva));
+    const p = await postulacionCon(db, t);
+    // La base no borra un perfil: se apagan sus reglas, como dueño, en esta copia.
+    await db.exec("alter table empleo.perfil_postulante disable trigger user");
+    await db.query("delete from empleo.perfil_postulante where cuenta_id = $1", [p.cuenta]);
+    await db.exec("alter table empleo.perfil_postulante enable trigger user");
+    await anotar(db, "cuenta", p.cuenta);
+    // Un local anotado que sigue con sus datos, y su local vecino, que nadie olvidó.
+    await anotar(db, "local", p.g.local);
+    const lista = await listaDe(db);
+    const uno = { ...NINGUNO, pendientes: 1 };
+    assert.deepStrictEqual(await pendientesDe(db, lista), { cuenta: uno, local: uno });
+    // No depende de que la lista la traiga.
+    const sin = lista.filter((e) => e.huella !== resumen(p.cuenta));
+    assert.deepStrictEqual((await pendientesDe(db, sin)).cuenta, {
+      ...NINGUNO,
+      pendientes: 1,
+      perdidas: 1,
+    });
+  });
+
+  it("RF-TAL-16: una integrante olvidada pasa, con su cuenta activa y aunque después guarde datos nuevos", async () => {
+    const db = await cargar(await copiar(viva));
+    const g = await negocioNuevo(db);
+    const cuenta = await integrante(db, g, "vendedor");
+    const guardar = () =>
+      enPersona(db, cuenta, () =>
+        db.query("select empleo.guardar_perfil(gen_random_uuid(), $1::jsonb, null)", [
+          JSON.stringify(PERFIL_COMPLETO),
+        ]),
+      );
+    await guardar();
+    await olvidar(db, cuenta);
+    assert.include(await loDe(db, { cuenta }), { cuenta: "activo|false", perfiles: 0 });
+    assert.deepStrictEqual(await pendientesDe(db, await listaDe(db)), {});
+    await guardar();
+    assert.include(await loDe(db, { cuenta }), { perfiles: 1 });
+    assert.deepStrictEqual(await pendientesDe(db, await listaDe(db)), {});
+  });
+
+  it("RF-TAL-16: lo que la copia tenía y la lista perdió se dice por tipo, y lo que se anotó después de cargarla no", async () => {
+    const db = await cargar(await copiar(viva));
+    const ultimas = await ultimasDe(db);
+    const lista = await listaDe(db);
+    const primera = (tipo: string) => lista.find((e) => e.tipo === tipo) as Entrada;
+    const perdidas = [primera("cuenta"), primera("membresia")];
+    const quedan = lista.filter((e) => !perdidas.includes(e));
+    const una = { ...NINGUNO, perdidas: 1 };
+    assert.deepStrictEqual(await pendientesDe(db, quedan, ultimas), {
+      cuenta: una,
+      membresia: una,
+    });
+    // Lo anotado al volver a correr una migración no estaba en la copia.
+    const { rows } = await db.query<{ id: string }>(
+      "update control.equipo_coddvisor set vigente_hasta = now() where cuenta_id = $1 returning id",
+      [(await equipo(db)).cuenta],
+    );
+    assert.lengthOf(rows, 1);
+    assert.deepStrictEqual(await pendientesDe(db, lista, ultimas), {});
+    assert.deepStrictEqual(await pendientesDe(db, lista), { equipo: una });
+  });
+
+  it("RNF-PRO-05: una entrada anotada más de un día antes de la última de la copia, y que la copia no tiene, es de una lista alterada", async () => {
+    const db = await cargar(await copiar(viva));
+    const lista = await listaDe(db);
+    const ultimas = {
+      olvido: idDelDia("2026-12-10T12:00:00Z"),
+      acceso: idDelDia("2026-12-20T12:00:00Z"),
+    };
+    const con = async (tipo: string, como: string | null, dia: string) => {
+      const e = { ...(await entrada(db, tipo, crypto.randomUUID(), como)), id: idDelDia(dia) };
+      const { [tipo]: dice } = await pendientesDe(db, [...lista, e], ultimas);
+      return dice?.viejas;
+    };
+    // Cada tabla con su última.
+    assert.strictEqual(await con("cuenta", null, "2026-12-09T11:00:00Z"), 1);
+    assert.strictEqual(await con("local", null, "2026-12-09T11:00:00Z"), 1);
+    assert.strictEqual(await con("cuenta", null, "2026-12-09T13:00:00Z"), 0);
+    assert.strictEqual(await con("cuenta", null, "2026-12-11T00:00:00Z"), 0);
+    assert.strictEqual(await con("membresia", "de_baja", "2026-12-19T11:00:00Z"), 1);
+    assert.strictEqual(await con("membresia", "de_baja", "2026-12-19T13:00:00Z"), 0);
+    // La base ya anotó cosas después (hoy): la medida es la de la copia como llegó.
+    assert.isAbove(((await ultimasDe(db)).acceso as string).localeCompare(ultimas.acceso), 0);
+    // Sin nada anotado en la copia no hay con qué medir.
+    const vieja = { ...(await entrada(db, "cuenta", "x")), id: idDelDia("2020-01-01T00:00:00Z") };
+    assert.deepStrictEqual(await pendientesDe(db, [...lista, vieja]), {
+      cuenta: { ...NINGUNO, pendientes: 1 },
+    });
+    // Una que la copia sí tiene no es vieja, aunque lo sea.
+    const futura = {
+      olvido: idDelDia("2099-01-01T00:00:00Z"),
+      acceso: idDelDia("2099-01-01T00:00:00Z"),
+    };
+    assert.deepStrictEqual(await pendientesDe(db, lista, futura), {});
+  });
+
+  it("RF-TAL-16: una lista mal formada, o una última que no dice cuándo se anotó, se rechaza", async () => {
+    const codigo = (lista: unknown, ultimas?: Ultimas) =>
+      pendientesDe(viva, lista, ultimas).then(
+        () => null,
+        (e: { code?: string }) => e.code,
+      );
+    assert.strictEqual(await codigo(null), "CV420");
+    assert.strictEqual(await codigo([{ tipo: "cuenta" }]), "CV420");
+    const deOtroTipo = crypto.randomUUID();
+    assert.strictEqual(await codigo([], { olvido: deOtroTipo, acceso: null }), "CV420");
+    assert.strictEqual(await codigo([], { olvido: null, acceso: deOtroTipo }), "CV420");
   });
 });
 
@@ -816,7 +998,11 @@ const NUCLEOS = [
   "empleo.cancelar_entrevista_de(uuid, uuid, text)",
   "empleo.bloquear_negocio_de(uuid, uuid)",
 ];
-const SOLO_DEL_FLUJO = ["empleo.volver_a_olvidar(jsonb)", ...NUCLEOS];
+const SOLO_DEL_FLUJO = [
+  "empleo.volver_a_olvidar(jsonb)",
+  "empleo.olvidos_pendientes(jsonb, uuid, uuid)",
+  ...NUCLEOS,
+];
 
 describe("RF-TAL-16, RNF-PRO-05: quién ejecuta lo de restaurar", () => {
   it("RNF-PRO-05: ningún rol de la aplicación lo ejecuta, ni los núcleos que usa", async () => {

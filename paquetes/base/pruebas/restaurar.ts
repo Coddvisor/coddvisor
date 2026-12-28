@@ -102,6 +102,52 @@ export async function volverAOlvidar(db: PGlite, lista: unknown): Promise<Record
   );
 }
 
+/** Lo que dice la comprobación de cada tipo. */
+export interface Pendientes {
+  pendientes: number;
+  perdidas: number;
+  viejas: number;
+}
+export const NINGUNO: Pendientes = { pendientes: 0, perdidas: 0, viejas: 0 };
+
+/** La última entrada de cada tabla de la copia como llegó, antes de migrar. */
+export interface Ultimas {
+  olvido: string | null;
+  acceso: string | null;
+}
+export const ultimasDe = async (db: PGlite): Promise<Ultimas> =>
+  (
+    await db.query<Ultimas>(
+      `select (select o.id from control.olvido o order by o.id desc limit 1) as olvido,
+              (select a.id from control.acceso_retirado a order by a.id desc limit 1) as acceso`,
+    )
+  ).rows[0] as Ultimas;
+
+/** Lo que falta por volver a olvidar. Devuelve lo que dice de cada tipo que tuvo algo: vacío es que pasa. */
+export async function pendientesDe(
+  db: PGlite,
+  lista: unknown,
+  ultimas: Ultimas = { olvido: null, acceso: null },
+): Promise<Record<string, Pendientes>> {
+  const { rows } = await comoElFlujo(db, () =>
+    db.query<Pendientes & { tipo: string }>(
+      "select * from empleo.olvidos_pendientes($1::jsonb, $2, $3)",
+      [JSON.stringify(lista), ultimas.olvido, ultimas.acceso],
+    ),
+  );
+  return Object.fromEntries(
+    rows
+      .map(({ tipo, ...n }) => [tipo, n] as const)
+      .filter(([, n]) => Object.values(n).some((x) => x > 0)),
+  );
+}
+
+/** El id que daría la base a algo anotado ese día: un UUIDv7 dice cuándo nació. */
+export const idDelDia = (dia: string): string => {
+  const ms = new Date(dia).getTime().toString(16).padStart(12, "0");
+  return `${ms.slice(0, 8)}-${ms.slice(8)}-7${crypto.randomUUID().slice(15)}`;
+};
+
 /** El código con que volver a olvidar rechaza la lista, o null si no la rechaza. No deja nada. */
 export async function rechazoDe(db: PGlite, lista: unknown): Promise<string | null> {
   try {

@@ -204,6 +204,8 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
     "reconoce el op_id de un pedido que ya se olvidó, cuya fila no tiene cuenta y no es de nadie (RF-TAL-16); la abre para una sola consulta, que da un sí o un no, nunca una fila",
   "empleo.volver_a_olvidar":
     "después de restaurar una copia de la base mira si a una persona de la lista todavía le queda algo en Talento, en cualquier negocio (RF-TAL-16, R21); solo devuelve cuántas fueron",
+  "empleo.olvidos_pendientes":
+    "después de restaurar una copia, mira si a alguna persona ya olvidada le queda algo; devuelve solo cuántas (RF-TAL-16)",
   "empleo.trabajo_anonimizar_vencidos":
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
   "empleo.trabajo_negocios_por_revisar":

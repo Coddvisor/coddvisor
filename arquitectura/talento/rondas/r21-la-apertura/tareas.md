@@ -741,7 +741,7 @@ lista cerrada del plano de control (BD-16, T53).
   los bloqueos, por la huella de su postulación o entrevista.
   Necesita: T50, T56, T57. Cumple: RF-TAL-16.
   Hecho cuando: esos casos pasan. (hecha por FA, 2026-12-28)
-- [ ] T59 `empleo.olvidos_pendientes(lista)`, con sus casos primero en
+- [x] T59 `empleo.olvidos_pendientes(lista)`, con sus casos primero en
   `volver-a-olvidar.test.ts`. Una cuenta está pendiente si algún dato de
   `empleo` todavía la nombra (perfil, postulaciones, operaciones,
   aceptaciones), no por `control.cuenta`; un local, si no tiene
@@ -758,7 +758,7 @@ lista cerrada del plano de control (BD-16, T53).
   detiene y no olvida a nadie. Una entrada que dejó una migración vuelta a
   correr no cambia esa medida. Necesita: T50, T58.
   Cumple: RF-TAL-16, RNF-PRO-05.
-  Hecho cuando: sus casos pasan.
+  Hecho cuando: sus casos pasan. (hecha por FA, 2026-12-28)
 - [ ] T60 Cerrar todas las sesiones y cancelar todas las invitaciones
   pendientes al restaurar (fila 22, decisiones 16 y 25), con sus casos
   primero en `volver-a-olvidar.test.ts`: una sesión de la copia ya no sirve;
