@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE, coddvisor_trabajos: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_olvidos: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE, coddvisor_trabajos: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -1293,7 +1293,7 @@ $function$
 ;
 
 -- Cancela, sin correo, todas las invitaciones pendientes de todos los negocios (RF-TAL-16), con el mismo núcleo que identidad.cancelar_invitacion, y devuelve cuántas. Una copia restaurada devuelve pendiente la que se aceptó o se canceló después de tomarla, y con su enlace volvería a entrar quien ya no trabaja ahí: el dueño vuelve a invitar. Pasa por todos los negocios, con cada uno firmado y sin cuenta, y vuelve al contexto de quien llamó. La ejecuta solo el rol del flujo de restaurar. Repetirla no cambia nada.
--- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_olvidos
 CREATE OR REPLACE FUNCTION identidad.cancelar_invitaciones_pendientes()
  RETURNS integer
  LANGUAGE plpgsql
@@ -1382,7 +1382,7 @@ $function$
 ;
 
 -- Cierra todas las sesiones de todas las cuentas, en todos los sistemas (RF-TAL-16), y devuelve cuántas. Una copia restaurada devuelve abiertas las que se cerraron después de tomarla, y nada dice cuáles: cada persona vuelve a entrar. La ejecuta solo el rol del flujo de restaurar, con Talento cerrado. Repetirla no cambia nada.
--- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_olvidos
 CREATE OR REPLACE FUNCTION identidad.cerrar_todas_las_sesiones()
  RETURNS integer
  LANGUAGE plpgsql

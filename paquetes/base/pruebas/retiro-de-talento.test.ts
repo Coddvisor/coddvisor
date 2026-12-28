@@ -360,8 +360,11 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     );
   });
 
-  it("el retiro quita solo el rol coddvisor_puertas_empleo", () => {
-    assert.deepStrictEqual(menos(antes.roles, despues.roles), ["coddvisor_puertas_empleo"]);
+  it("al ERP le faltan solo dos roles: coddvisor_puertas_empleo, que quita el retiro, y coddvisor_olvidos, que nace solo en la base pública (R21)", () => {
+    assert.deepStrictEqual(menos(antes.roles, despues.roles), [
+      "coddvisor_olvidos",
+      "coddvisor_puertas_empleo",
+    ]);
     assert.deepStrictEqual(sobra.roles, []);
   });
 

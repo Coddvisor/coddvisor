@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema empleo: El módulo empleo: los avisos de trabajo de Coddvisor Talento, sus postulaciones y la cola del equipo de Coddvisor. Usa nucleo, identidad y configuracion; nadie lo usa a él.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_padron: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_trabajos: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_olvidos: USAGE, coddvisor_padron: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_trabajos: USAGE
 
 -- tabla empleo.asunto_de_mensaje (clase catalogo; seguridad por fila: no): La lista cerrada de asuntos para escribirle a Coddvisor (RF-TAL-47). Se cambia cambiando el requerimiento.
 create table empleo.asunto_de_mensaje (
@@ -3731,6 +3731,21 @@ end
 $function$
 ;
 
+-- La lista que se guarda fuera de la base para poder volver a olvidar después de restaurar una copia (RF-TAL-16, RNF-PRO-05): cada olvido (cuenta o local) y cada acceso retirado (membresia, equipo, postulacion, entrevista o bloqueo), con el id de su entrada, la huella de lo olvidado, cómo quedó (solo en los accesos) y el día en UTC, en el orden en que se anotaron. Es la forma que recibe empleo.volver_a_olvidar. La huella es un dato personal seudónimo. La ejecuta solo el rol del flujo, coddvisor_olvidos.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_olvidos
+CREATE OR REPLACE FUNCTION empleo.lista_de_olvidados()
+ RETURNS TABLE(id uuid, tipo text, huella text, como_quedo text, dia date)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select o.id, o.tipo, o.resumen, null::text, (o.olvidado_en at time zone 'UTC')::date from control.olvido o
+  union all
+  select a.id, a.tipo, a.resumen, a.como_quedo, a.fecha_de_retiro from control.acceso_retirado a
+  order by 1
+$function$
+;
+
 -- Lo que leyó y decidió el equipo de Talento, de lo más nuevo a lo más viejo (RF-TAL-25): cada lectura o decisión con su puerta (cola, caso, negocios, decision, mensaje o mensaje_respondido), su caso o su mensaje si lo tiene, cuándo, y quién con su nombre mientras la fila guarde su cuenta (talento.anios_con_nombre_en_lo_anotado). Hasta 100 por página (50 si no se dice), con el id de la última como cursor de la siguiente, o vacío al final; un cursor ajeno, 22023. Una anotación que confirma mientras se recorre sale al volver a la primera página. Solo una persona del equipo abierta en Talento cuyo rol ve la parte «quienes» (CV052). No anota nada.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.lo_anotado(p_cursor text, p_limite integer)
@@ -4690,7 +4705,7 @@ $function$
 ;
 
 -- Qué falta por volver a olvidar después de restaurar una copia (RF-TAL-16, RNF-PRO-05), por tipo. Recibe la lista que vive fuera de la base, que rechaza entera si está mal (CV420), y el id de la última entrada de control.olvido y de control.acceso_retirado que tenía la copia como llegó, antes de migrar; vacíos, no se mide nada contra la copia. Pendientes: las entradas de la lista que su tabla no tiene, las cuentas anotadas a las que les queda algo en Talento de antes de anotarlas (no mira control.cuenta: quien es integrante de un negocio la conserva) y los locales anotados que siguen con sus datos. Con una sola, no se abre. Perdidas: lo que tenía la copia (o, sin copia, lo que tiene la base) y la lista no trae. Viejas: las entradas de la lista anotadas más de un día antes de la última de la copia y que la copia no tiene, que son de una lista alterada o equivocada: se mira antes de volver a olvidar, que las anotaría. Devuelve solo cuántas, nunca de quién. Quien volvió a tener un acceso después de perderlo no está pendiente. No cambia nada. La ejecuta solo el rol del flujo de restaurar.
--- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_olvidos
 CREATE OR REPLACE FUNCTION empleo.olvidos_pendientes(p_lista jsonb, p_ultimo_olvido uuid, p_ultimo_acceso uuid)
  RETURNS TABLE(tipo text, pendientes integer, perdidas integer, viejas integer)
  LANGUAGE plpgsql
@@ -7851,7 +7866,7 @@ $function$
 ;
 
 -- Vuelve a quitar el acceso y a olvidar, después de restaurar una copia de la base, lo que se quitó y se olvidó después de tomarla (RF-TAL-16, RNF-SEG-04). Recibe la lista que vive fuera de la base y la rechaza entera si está mal (CV420). Primero, cada acceso que control.acceso_retirado no tiene: si la copia todavía lo da, lo quita con el núcleo de su tipo (identidad.quitar_acceso_de, identidad.cerrar_lugar_del_equipo_de, empleo.retirar_postulacion_de, empleo.cancelar_entrevista_de o empleo.bloquear_negocio_de). Después, cada cuenta y cada local que control.olvido no tiene, con empleo.olvidar_persona_de, que antes cierra el lugar del equipo que la copia le devolvió, y con identidad.olvidar_local_de. Anota cada entrada con su mismo id y el día que trae la lista, la haya aplicado o no. Devuelve, por tipo, cuántas aplicó, cuántas ya estaban, cuántas no existían en la copia y cuántas son del dueño principal de un negocio, a quien no toca. Todo ocurre o nada ocurre, y repetirla no cambia nada. La ejecuta solo el rol del flujo de restaurar.
--- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_olvidos
 CREATE OR REPLACE FUNCTION empleo.volver_a_olvidar(p_lista jsonb)
  RETURNS TABLE(tipo text, aplicadas integer, ya_estaban integer, no_existian integer, del_principal integer)
  LANGUAGE plpgsql

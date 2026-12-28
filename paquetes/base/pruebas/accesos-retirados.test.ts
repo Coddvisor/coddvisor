@@ -363,7 +363,7 @@ describe("RF-TAL-16, RNF-PRI-06: la tabla de los accesos retirados", () => {
     assert.deepStrictEqual(rows, []);
     const roles = await db.query(
       `select r.rolname from pg_roles r
-        where r.rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos', 'coddvisor_padron')
+        where r.rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos', 'coddvisor_padron', 'coddvisor_olvidos')
           and (has_table_privilege(r.oid, 'control.acceso_retirado', 'select, insert, update, delete')
                or has_any_column_privilege(r.oid, 'control.acceso_retirado', 'select, insert, update'))`,
     );

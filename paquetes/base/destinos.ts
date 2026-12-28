@@ -125,6 +125,8 @@ export const DE_CADA_BASE: readonly string[] = ["nucleo.rol_de_puertas"];
 
 /** Los roles de una sola base. */
 export const ROLES: Readonly<Record<string, Dueno>> = {
+  // El flujo que exporta la lista de olvidados y vuelve a olvidar (R21, RF-TAL-16).
+  coddvisor_olvidos: "talento-comunidad",
   coddvisor_puertas_empleo: "talento-comunidad",
 };
 

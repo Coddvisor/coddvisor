@@ -777,7 +777,7 @@ lista cerrada del plano de control (BD-16, T53).
   permiso al rol del flujo (T61). Necesita: T49. Cumple: RF-TAL-16.
   Hecho cuando: esos casos pasan, y los de hoy de `cancelar_invitacion`
   también. (hecha por FA, 2026-12-28)
-- [ ] T61 El rol del flujo (fila 21), en una migración de Talento: solo
+- [x] T61 El rol del flujo (fila 21), en una migración de Talento: solo
   ejecuta la función que lee `control.olvido` y `control.acceso_retirado`
   (id, tipo, huella, cómo quedó y día), que nace aquí, y volver a olvidar,
   los pendientes, cerrar las sesiones y cancelar las invitaciones (T50, T51,
@@ -788,7 +788,7 @@ lista cerrada del plano de control (BD-16, T53).
   otra tabla, y es el único que ejecuta volver a olvidar, los pendientes,
   cerrar las sesiones y cancelar las invitaciones.
   Necesita: T51, T58, T59, T60. Cumple: RF-TAL-16, RNF-PRO-05.
-  Hecho cuando: el caso pasa.
+  Hecho cuando: el caso pasa. (hecha por FA, 2026-12-28)
 - [ ] T62 La prueba que falla de la puerta cerrada (fila 24):
   `aplicaciones/servidor/pruebas/puerta-cerrada.test.ts`. Con el secreto de
   las funciones puesto, `/api` responde 503 con un texto del catálogo; sin

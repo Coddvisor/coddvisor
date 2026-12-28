@@ -24,8 +24,8 @@ export interface Cuentas {
 }
 export const NADA: Cuentas = { aplicadas: 0, ya_estaban: 0, no_existian: 0, del_principal: 0 };
 
-/** El rol con que corren las funciones de restaurar: el dueño de las puertas de empleo, sin cuenta ni negocio abiertos. */
-export const DEL_FLUJO = "coddvisor_puertas_empleo";
+/** El rol con que corre el flujo de restaurar: solo ejecuta sus funciones, sin cuenta ni negocio abiertos. */
+export const DEL_FLUJO = "coddvisor_olvidos";
 
 /** La copia de la base como está ahora. */
 export const copiar = (db: PGlite): Promise<Blob> => db.dumpDataDir("none");
@@ -61,6 +61,9 @@ export async function entrada(
 /** Corre fn con el rol del flujo, sin cuenta ni negocio abiertos por el portero, y confirma. */
 export const comoElFlujo = <T>(db: PGlite, fn: () => Promise<T>): Promise<T> =>
   sinNadieAbierto(db, DEL_FLUJO, fn);
+/** Lo mismo, con el rol de las puertas de empleo, que es quien llama a los núcleos. */
+export const comoSusPuertas = <T>(db: PGlite, fn: () => Promise<T>): Promise<T> =>
+  sinNadieAbierto(db, "coddvisor_puertas_empleo", fn);
 
 /**
  * Llama a un núcleo como lo llama volver a olvidar, con el rol de sus puertas y

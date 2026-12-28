@@ -11,6 +11,7 @@ import {
   comoQuedo,
   conSuNucleo,
   copiar,
+  DEL_FLUJO,
   type Entrada,
   entrada,
   idDelDia,
@@ -867,9 +868,7 @@ describe("RF-TAL-16, RNF-PRO-05: si queda algo por volver a olvidar", () => {
 });
 
 describe("RF-TAL-16: cerrar las sesiones y cancelar las invitaciones que devolvió la copia", () => {
-  /** El rol de las puertas de identidad, dueño de las dos. */
-  const contar = (db: PGlite, sql: string) =>
-    conSuNucleo<number>(db, sql, [], "coddvisor_puertas_identidad");
+  const contar = (db: PGlite, sql: string) => conSuNucleo<number>(db, sql, [], DEL_FLUJO);
   const cerrarSesiones = (db: PGlite) => contar(db, "identidad.cerrar_todas_las_sesiones()");
   const cancelarTodas = (db: PGlite) => contar(db, "identidad.cancelar_invitaciones_pendientes()");
 
@@ -1043,16 +1042,7 @@ describe("RF-TAL-16: volver a cerrar un lugar del equipo de Coddvisor", () => {
       )
     ).rows[0]?.id as string;
   const cerrar = (db: PGlite, id: string | null, dia: string | null) =>
-    comoElFlujo(
-      db,
-      async () =>
-        (
-          await db.query<{ v: boolean }>(
-            "select identidad.cerrar_lugar_del_equipo_de($1, $2) as v",
-            [id, dia],
-          )
-        ).rows[0]?.v,
-    );
+    conSuNucleo<boolean>(db, "identidad.cerrar_lugar_del_equipo_de($1, $2)", [id, dia]);
   const como = async (db: PGlite, id: string) =>
     (
       await db.query<{ v: string }>(
@@ -1098,39 +1088,107 @@ describe("RF-TAL-16: volver a cerrar un lugar del equipo de Coddvisor", () => {
   });
 });
 
-/** Lo que solo corre el flujo revisado: ningún rol de la aplicación lo ejecuta. */
-/** Los núcleos que usa: quitan un acceso sin revisar quién lo pide. */
-const NUCLEOS = [
-  "identidad.quitar_acceso_de(uuid, uuid, text)",
-  "identidad.cerrar_lugar_del_equipo_de(uuid, date)",
-  "empleo.retirar_postulacion_de(uuid, uuid)",
-  "empleo.cancelar_entrevista_de(uuid, uuid, text)",
-  "empleo.bloquear_negocio_de(uuid, uuid)",
-];
+/** Lo que corre el flujo de restaurar, y nadie más. */
 const SOLO_DEL_FLUJO = [
+  "empleo.lista_de_olvidados()",
   "empleo.volver_a_olvidar(jsonb)",
   "empleo.olvidos_pendientes(jsonb, uuid, uuid)",
   "identidad.cerrar_todas_las_sesiones()",
   "identidad.cancelar_invitaciones_pendientes()",
+];
+/** Lo que usan esas por dentro: quita un acceso sin revisar quién lo pide. Tampoco lo ejecuta el flujo. */
+const NUCLEOS = [
+  "identidad.quitar_acceso_de(uuid, uuid, text)",
   "identidad.cancelar_invitacion_de(uuid)",
-  ...NUCLEOS,
+  "identidad.cerrar_lugar_del_equipo_de(uuid, date)",
+  "identidad.olvidar_local_de(uuid, uuid)",
+  "empleo.olvidar_persona_de(uuid, boolean)",
+  "empleo.retirar_postulacion_de(uuid, uuid)",
+  "empleo.cancelar_entrevista_de(uuid, uuid, text)",
+  "empleo.bloquear_negocio_de(uuid, uuid)",
 ];
 
-describe("RF-TAL-16, RNF-PRO-05: quién ejecuta lo de restaurar", () => {
-  it("RNF-PRO-05: ningún rol de la aplicación lo ejecuta, ni los núcleos que usa", async () => {
-    for (const f of SOLO_DEL_FLUJO) {
-      const { rows } = await viva.query<{ rol: string }>(
-        `select r.rolname as rol from pg_roles r
-          where r.rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos', 'coddvisor_padron')
-            and has_function_privilege(r.oid, $1::regprocedure, 'execute')`,
+describe("RF-TAL-16, RNF-PRO-05: el rol del flujo de restaurar", () => {
+  /** Quién tiene permiso de ejecutarla, sin contar a su dueño. */
+  const quienes = async (f: string) =>
+    (
+      await viva.query<{ rol: string }>(
+        `select coalesce(r.rolname, 'cualquiera') as rol
+           from pg_proc p cross join aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+           left join pg_roles r on r.oid = a.grantee
+          where p.oid = $1::regprocedure and a.privilege_type = 'EXECUTE' and a.grantee <> p.proowner
+          order by 1`,
         [f],
+      )
+    ).rows.map((x) => x.rol);
+
+  it("RNF-PRO-05: es el único que ejecuta la lista, volver a olvidar, los pendientes, cerrar las sesiones y cancelar las invitaciones", async () => {
+    for (const f of SOLO_DEL_FLUJO) assert.deepStrictEqual(await quienes(f), [DEL_FLUJO], f);
+    // Los núcleos los llaman las puertas, nunca un rol que entra ni el del flujo.
+    for (const f of NUCLEOS)
+      for (const rol of await quienes(f)) assert.match(rol, /^coddvisor_puertas_/, f);
+  });
+
+  it("RNF-PRO-05: no ejecuta ninguna otra función de Coddvisor, no lee ni escribe ninguna tabla, y no entra ni es de otro rol", async () => {
+    const { rows: funciones } = await viva.query<{ f: string }>(
+      `select p.oid::regprocedure::text as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg\\_%'
+          and has_schema_privilege($1, n.oid, 'usage') and has_function_privilege($1, p.oid, 'execute')
+        order by 1`,
+      [DEL_FLUJO],
+    );
+    assert.sameMembers(
+      funciones.map((x) => x.f),
+      SOLO_DEL_FLUJO.map((f) => f.replaceAll(", ", ",")),
+    );
+    const tablas = await viva.query(
+      `select c.oid::regclass::text as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg\\_%'
+          and c.relkind in ('r', 'p', 'v', 'm', 'f')
+          and (has_table_privilege($1, c.oid, 'select, insert, update, delete, truncate, references, trigger')
+               or has_any_column_privilege($1, c.oid, 'select, insert, update, references'))`,
+      [DEL_FLUJO],
+    );
+    assert.deepStrictEqual(tablas.rows, []);
+    const { rows } = await viva.query(
+      `select r.rolsuper or r.rolbypassrls or r.rolcanlogin or r.rolcreaterole or r.rolcreatedb or r.rolreplication as de_mas,
+              exists (select 1 from pg_auth_members m where m.member = r.oid) as es_de_otro
+         from pg_roles r where r.rolname = $1`,
+      [DEL_FLUJO],
+    );
+    assert.deepStrictEqual(rows, [{ de_mas: false, es_de_otro: false }]);
+    for (const t of ["control.olvido", "control.acceso_retirado"])
+      assert.strictEqual(
+        await codigoDe(() => comoElFlujo(viva, () => viva.query(`select 1 from ${t}`))),
+        "42501",
+        t,
       );
-      assert.deepStrictEqual(rows, [], f);
-      const publico = await viva.query<{ si: boolean }>(
-        "select coalesce(bool_or(a.grantee = 0), false) as si from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where p.oid = $1::regprocedure",
-        [f],
-      );
-      assert.isFalse(publico.rows[0]?.si, `${f} la ejecuta cualquiera`);
-    }
+  });
+
+  it("RF-TAL-16: lee por su función la lista entera, con los siete tipos, en el orden en que se anotó", async () => {
+    const lista = await comoElFlujo(viva, () =>
+      viva.query<Entrada>(
+        "select id, tipo, huella, como_quedo, dia::text as dia from empleo.lista_de_olvidados()",
+      ),
+    );
+    assert.sameMembers(
+      [...new Set(lista.rows.map((e) => e.tipo))],
+      ["cuenta", "local", "membresia", "equipo", "postulacion", "entrevista", "bloqueo"],
+    );
+    assert.deepStrictEqual(lista.rows, await listaDe(viva));
+    assert.deepStrictEqual(
+      lista.rows.map((e) => e.id),
+      lista.rows.map((e) => e.id).toSorted(),
+    );
+    // Lo que lee, como sale, es lo que vuelve a olvidar recibe.
+    const { rows } = await comoElFlujo(viva, () =>
+      viva.query<{ v: unknown }>(
+        "select coalesce(jsonb_agg(to_jsonb(l)), '[]') as v from empleo.lista_de_olvidados() l",
+      ),
+    );
+    const db = await cargar(await copiar(viva));
+    for (const n of Object.values(await volverAOlvidar(db, rows[0]?.v)))
+      assert.deepStrictEqual(n, { ...NADA, ya_estaban: n.ya_estaban });
+    assert.deepStrictEqual(await pendientesDe(db, rows[0]?.v), {});
   });
 });

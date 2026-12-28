@@ -11,6 +11,7 @@ import {
   ROLES_QUE_EL_RETIRO_QUITA,
   unidadesDe,
 } from "../deriva.ts";
+import { ROLES } from "../destinos.ts";
 import { carpetaDeLaFoto, type Foto, leerFoto } from "../foto.ts";
 
 let publica: Foto;
@@ -146,7 +147,10 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
 
   it("un rol de una sola base, con su dueño en ROLES de destinos.ts, no es deriva: ni él ni sus permisos", () => {
     assert.deepStrictEqual(
-      derivaEntreLasFotos(publica, conUnRolDelErp(erp), ["coddvisor_puertas_ventas"]),
+      derivaEntreLasFotos(publica, conUnRolDelErp(erp), [
+        ...Object.keys(ROLES),
+        "coddvisor_puertas_ventas",
+      ]),
       [],
     );
   });

@@ -6,7 +6,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
-import { comoElFlujo, conSuNucleo } from "./restaurar.ts";
+import { comoSusPuertas, conSuNucleo } from "./restaurar.ts";
 import {
   avisoVisible,
   conAppQueVale,
@@ -730,7 +730,7 @@ describe("RF-TAL-16: quitar el acceso con su núcleo, como al restaurar una copi
     assert.strictEqual(await falla(sql, [b.negocio, a.m.id, "de_baja"]), "CV090");
     assert.strictEqual(await falla(sql, [a.g.negocio, a.m.id, "activa"]), "22023");
     assert.strictEqual(await falla(sql, [a.g.negocio, null, "de_baja"]), "22004");
-    const contexto = await comoElFlujo(db, async () => {
+    const contexto = await comoSusPuertas(db, async () => {
       await db.query("select nucleo.firmar_contexto($1, $2)", [b.negocio, b.cuenta]);
       await db.query(`select ${sql}`, [a.g.negocio, a.m.id, "de_baja"]);
       return (await db.query("select tenant, cuenta from nucleo.contexto_firmado()")).rows[0];
