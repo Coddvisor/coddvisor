@@ -82,6 +82,8 @@ export interface TextoParaElPdf {
   readonly texto: string;
   /** Las letras que no existen y se quitaron, sin repetir. */
   readonly quitadas: readonly string[];
+  /** Las que se cambiaron por su letra base («ā» por «a»), sin repetir. */
+  readonly cambiadas: readonly string[];
   /** Si el texto cambió respecto del que escribió la persona (quitó, cambió letras o espacios). */
   readonly cambio: boolean;
 }
@@ -107,8 +109,10 @@ const EQUIVALENTES: ReadonlyMap<string, string> = new Map([
  */
 export function aLetraDelPdf(original: string): TextoParaElPdf {
   const quitadas = new Set<string>();
+  const cambiadas = new Set<string>();
   let salida = "";
-  for (const c of original) {
+  // Una tilde puede llegar como su letra y, aparte, su marca: junta es una letra que el PDF sí tiene.
+  for (const c of original.normalize("NFC")) {
     const igual = EQUIVALENTES.get(c);
     if (igual !== undefined) {
       salida += igual;
@@ -125,10 +129,16 @@ export function aLetraDelPdf(original: string): TextoParaElPdf {
       [...base].every((b) => byteDeWinAnsi(b.codePointAt(0) ?? 0) !== null)
     ) {
       salida += base;
+      cambiadas.add(c);
       continue;
     }
     // Las marcas sueltas, los controles y los joiners no se avisan: no se ven.
     if (!/^[\p{M}\p{Cc}\p{Cf}]$/u.test(c)) quitadas.add(c);
   }
-  return { texto: salida, quitadas: [...quitadas], cambio: salida !== original };
+  return {
+    texto: salida,
+    quitadas: [...quitadas],
+    cambiadas: [...cambiadas],
+    cambio: salida !== original,
+  };
 }

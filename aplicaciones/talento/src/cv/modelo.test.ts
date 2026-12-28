@@ -10,7 +10,10 @@ import {
   armarDocumento,
   cambiarCampo,
   cambiarRespuesta,
+  conLasLetrasDelPdf,
   crearCv,
+  cuantasTareas,
+  escribirPropias,
   marcarTareaDeHecho,
   responderHecho,
   tarjetasDelOficio,
@@ -222,6 +225,60 @@ describe("RF-TAL-29: lo que entra al documento", () => {
     // Quitar una tocada deja lugar.
     cv = ok(marcarTareaDeHecho(cv, "vender", vender?.tareas[0]?.codigo ?? "", false)).cv;
     assert.isTrue(marcarTareaDeHecho(cv, "atender", atender?.tareas[0]?.codigo ?? "", true).ok);
+  });
+
+  it("RF-TAL-29: volver a decir «sí» a un hecho no deja pasar de 6 tareas", () => {
+    let cv = ok(cambiarRespuesta(crearCv(), "todavia")).cv;
+    const marcar = (hecho: "vender" | "atender", cuantas: number) => {
+      const tareas = (hecho === "vender" ? vender : atender)?.tareas ?? [];
+      for (const t of tareas.slice(0, cuantas))
+        cv = ok(marcarTareaDeHecho(cv, hecho, t.codigo, true)).cv;
+    };
+    marcar("vender", 4);
+    cv = ok(responderHecho(cv, "vender", "no")).cv;
+    marcar("atender", 5);
+    // Las cuatro de antes ya no caben: quedan las que entran, en su orden.
+    cv = ok(responderHecho(cv, "vender", "si")).cv;
+    assert.strictEqual(cuantasTareas(cv, "primer"), topes.tareasPorTrabajo);
+    assert.deepStrictEqual(cv.primer.tareas.vender, [vender?.tareas[0]?.codigo ?? ""]);
+    assert.lengthOf(armarDocumento(cv, peru).primerTrabajo, topes.tareasPorTrabajo);
+  });
+
+  it("RF-TAL-29: las tareas propias quedan como están en sus dos espacios, y los vacíos no cuentan", () => {
+    let cv = ok(escribirPropias(conTrabajo(), 0, ["", "Preparé las salsas"])).cv;
+    assert.deepStrictEqual(cv.trabajos[0]?.propias, ["Preparé las salsas"]);
+    cv = ok(escribirPropias(cv, 0, ["Preparé  las salsas de la casa ", " "])).cv;
+    assert.deepStrictEqual(cv.trabajos[0]?.propias, ["Preparé las salsas de la casa"]);
+    assert.strictEqual(cuantasTareas(cv, 0), 1);
+    cv = ok(escribirPropias(cv, "primer", ["Una mía", "Otra mía"])).cv;
+    assert.deepStrictEqual(cv.primer.propias, ["Una mía", "Otra mía"]);
+    // Con un tope de por medio no cambia nada.
+    assert.deepStrictEqual(escribirPropias(cv, 0, ["a".repeat(topes.letrasPorPropia + 1), ""]), {
+      ok: false,
+      motivo: "propia_muy_larga",
+    });
+  });
+
+  it("RF-TAL-29: con seis tarjetas tocadas ya no se escribe otra", () => {
+    let cv = conTrabajo();
+    cv = ok(cambiarCampo(cv, "oficio", "cocina", 0)).cv;
+    for (const t of cocina.slice(0, topes.tareasPorTrabajo))
+      cv = ok(alternarTarea(cv, 0, t.codigo)).cv;
+    assert.deepStrictEqual(escribirPropias(cv, 0, ["Una mía", ""]), {
+      ok: false,
+      motivo: "tope_de_tareas",
+    });
+  });
+
+  it("RF-TAL-29: con las letras del PDF, un nombre de solo emojis es un nombre que falta", () => {
+    let cv = conTrabajo();
+    cv = ok(cambiarCampo(cv, "nombre", "🌹🌹")).cv;
+    cv = ok(cambiarCampo(cv, "lugar", "Pollería 🍗 Ōkami", 0)).cv;
+    cv = ok(escribirPropias(cv, 0, ["Horneé 🍞 pan", "🍞"])).cv;
+    const limpio = conLasLetrasDelPdf(cv);
+    assert.deepStrictEqual(armarDocumento(limpio, peru).falta, ["nombre"]);
+    assert.strictEqual(limpio.trabajos[0]?.lugar, "Pollería Okami");
+    assert.deepStrictEqual(limpio.trabajos[0]?.propias, ["Horneé pan"]);
   });
 
   it("RF-TAL-29: las cuatro respuestas «no»: baja nombre, distrito, oficios y horarios, sin secciones vacías", () => {

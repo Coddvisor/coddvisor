@@ -10,6 +10,7 @@ import {
   type CvDePais,
   type Opcion,
 } from "./datos.ts";
+import { aLetraDelPdf } from "./letra.ts";
 import topes from "./topes.json" with { type: "json" };
 
 export type Respuesta = "si" | "todavia";
@@ -212,6 +213,31 @@ export function quitarPropia(cv: Cv, donde: number | "primer", posicion: number)
   }));
 }
 
+/**
+ * Deja las tareas propias tal como están en sus espacios: los vacíos no cuentan. Si una no se puede (es muy larga, o
+ * ya hay seis tareas), no cambia nada.
+ */
+export function escribirPropias(
+  cv: Cv,
+  donde: number | "primer",
+  escritas: readonly string[],
+): Cambio {
+  const sinPropias =
+    donde === "primer"
+      ? bien({ ...cv, primer: { ...cv.primer, propias: [] } })
+      : conTrabajo(cv, donde, (t) => ({ ...t, propias: [] }));
+  return escritas
+    .filter((t) => limpio(t) !== "")
+    .reduce((r: Cambio, t) => (r.ok ? agregarPropia(r.cv, donde, t) : r), sinPropias);
+}
+
+/** Cuántas tareas lleva un trabajo, o «Mi primer trabajo»: las tocadas y las propias, juntas. */
+export function cuantasTareas(cv: Cv, donde: number | "primer"): number {
+  if (donde === "primer") return totalDePrimerTrabajo(cv.primer);
+  const trabajo = cv.trabajos[donde];
+  return trabajo ? trabajo.tareas.length + trabajo.propias.length : 0;
+}
+
 /** Cuántas tareas lleva «Mi primer trabajo»: las tocadas de los hechos con «sí» y las propias. */
 function totalDePrimerTrabajo(primer: PrimerTrabajo): number {
   const tocadas = CODIGOS_DE_PRIMER_TRABAJO.reduce(
@@ -221,11 +247,22 @@ function totalDePrimerTrabajo(primer: PrimerTrabajo): number {
   return tocadas + primer.propias.length;
 }
 
-/** «Mi primer trabajo»: responde sí o no a uno de los cuatro hechos. */
+/**
+ * «Mi primer trabajo»: responde sí o no a uno de los cuatro hechos. Decir «no» no borra sus tarjetas tocadas, solo no
+ * cuentan; si después dice «sí» y ya no caben todas, quedan las primeras que entran.
+ */
 export function responderHecho(cv: Cv, hecho: CodigoDePrimerTrabajo, respuesta: SiONo): Cambio {
+  const { respuestas, tareas } = cv.primer;
+  const sinEste = { ...cv.primer, respuestas: { ...respuestas, [hecho]: "no" as const } };
+  const caben = Math.max(0, topes.tareasPorTrabajo - totalDePrimerTrabajo(sinEste));
+  const suyas = tareas[hecho];
   return bien({
     ...cv,
-    primer: { ...cv.primer, respuestas: { ...cv.primer.respuestas, [hecho]: respuesta } },
+    primer: {
+      ...cv.primer,
+      respuestas: { ...respuestas, [hecho]: respuesta },
+      tareas: respuesta === "si" && suyas ? { ...tareas, [hecho]: suyas.slice(0, caben) } : tareas,
+    },
   });
 }
 
@@ -258,6 +295,26 @@ export function marcarTareaDeHecho(
       tareas: { ...cv.primer.tareas, [hecho]: nuevas },
     },
   });
+}
+
+/**
+ * El CV con lo escrito ya en las letras que tiene el PDF (decisión 7): lo que se revisa es lo que sale, y un nombre
+ * del que no queda ninguna letra es un nombre que falta.
+ */
+export function conLasLetrasDelPdf(cv: Cv): Cv {
+  const enElPdf = (texto: string) => limpio(aLetraDelPdf(texto).texto);
+  const lasPropias = (propias: readonly string[]) => propias.map(enElPdf).filter((p) => p !== "");
+  return {
+    ...cv,
+    nombre: enElPdf(cv.nombre),
+    distrito: enElPdf(cv.distrito),
+    trabajos: cv.trabajos.map((t) => ({
+      ...t,
+      lugar: enElPdf(t.lugar),
+      propias: lasPropias(t.propias),
+    })),
+    primer: { ...cv.primer, propias: lasPropias(cv.primer.propias) },
+  };
 }
 
 /** Lo que entra al CV, ya con sus frases y sin lo que quedó vacío. */

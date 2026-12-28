@@ -291,11 +291,22 @@ describe("RF-TAL-29: la letra del PDF", () => {
     assert.deepStrictEqual(aLetraDelPdf("Pollería Núñez"), {
       texto: "Pollería Núñez",
       quitadas: [],
+      cambiadas: [],
       cambio: false,
     });
     const r = aLetraDelPdf("Ana 🍗 Ōtsuka Ñ");
     assert.strictEqual(r.texto, "Ana  Otsuka Ñ");
     assert.deepStrictEqual(r.quitadas, ["🍗"]);
+    assert.deepStrictEqual(r.cambiadas, ["Ō"]);
     assert.isTrue(r.cambio);
+  });
+
+  it("RF-TAL-29: una tilde o una eñe escritas en dos partes, como las pega una computadora, no se pierden", () => {
+    const enDosPartes = "José Núñez".normalize("NFD");
+    assert.notStrictEqual(enDosPartes, "José Núñez");
+    const r = aLetraDelPdf(enDosPartes);
+    assert.strictEqual(r.texto, "José Núñez");
+    // Se ve igual que como lo escribió: no hay nada que avisar.
+    assert.deepStrictEqual([r.quitadas, r.cambiadas], [[], []]);
   });
 });
