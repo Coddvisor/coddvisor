@@ -24,7 +24,7 @@ El dueño es `empleo`. No hay tablas nuevas, dinero ni nada que baje al teléfon
 | Las horas del saludo, como dato del país | `paquetes/paises/pe/formato.json`, `paquetes/textos/formato-de-pais.ts` y su archivo generado | RF-TAL-58 | S2 |
 | La maqueta: Inicio queda como esta ronda, sin portada oscura | `prototipos/talento-rediseno/` | EX-07, EX-31 | S2 |
 | La página `/negocio/inicio` y su pantalla, que baja aparte | `aplicaciones/talento/src/rutas/inicio-del-negocio.tsx` y `lo-del-inicio.tsx`, nuevos | RF-TAL-58, RF-TAL-05, EX-04, EX-14, EX-19, EX-31 | S3 |
-| «Inicio» en el menú, y los enlaces que llevan al negocio | `menu.ts`, `rutas/raiz.tsx`, `enrutador.ts`, `rutas/pantalla-de-cuenta.tsx`, `rutas/invitacion.tsx` | RF-TAL-58, EX-22, EX-26 | S3 |
+| La fila «Inicio» en el menú, el botón de Mi cuenta y la invitación | `menu.ts`, `rutas/raiz.tsx`, `enrutador.ts`, `rutas/pantalla-de-cuenta.tsx`, `rutas/invitacion.tsx` | RF-TAL-58, EX-22, EX-26 | S3 |
 | Los textos | `paquetes/textos/catalogo/es-PE/talento.json`, con claves `talento.inicio_del_negocio.*` | todos | S3 |
 | «Lo que se decidió en R51» y el inventario de datos personales | `arquitectura/modulos/empleo.md`, `arquitectura/consultas/datos-personales.json` | RF-TAL-10 | S1 y S3 |
 
@@ -119,7 +119,7 @@ Cada una se escribe antes que su código, falla y nombra RF-TAL-58.
   prueba a 360 px con letra grande.
 - **El peso.** La pantalla baja aparte; la fila del menú y los textos sí suman a
   la base. Se mide antes y después. El techo no sube.
-- **Otras rondas.** R41, R45, R46, R47 y R25 tocan el menú y las rutas; R43, los
+- **Otras rondas.** R52, R41, R45, R46, R47 y R25 tocan el menú y las rutas; R43, los
   mismos sellos de la base. R48 cambia la entrevista: la que se una después repasa
   la puerta. Se trae `main` antes de cada solicitud.
 - **La ola.** RF-TAL-58 entra a la ola 5, que está abierta: lo aprueba el
@@ -131,6 +131,8 @@ Cada una se escribe antes que su código, falla y nombra RF-TAL-58.
 - A dónde se vuelve después de entrar con Google (RF-TAL-44).
 - Las lecturas del día, publicar, cerrar y responder.
 - La lista pública y lo que ve quien busca trabajo.
+- El menú de la cuenta, con «Ir a mi negocio»: es de R52. La dirección de Inicio,
+  `/negocio/inicio`, queda dicha aquí para que R52 la use.
 - `sistema/` y la app del teléfono.
 
 ## Skills y revisores

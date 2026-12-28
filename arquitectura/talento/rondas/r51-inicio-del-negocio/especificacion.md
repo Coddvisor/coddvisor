@@ -47,8 +47,8 @@ Las preguntas de la brújula (sección 20):
 ## Lo que hace
 
 1. **«Inicio» es la primera fila del menú del negocio,** también en el celular.
-   «Ir a mi negocio», el botón del negocio en Mi cuenta y aceptar una
-   invitación llevan ahí. A dónde se vuelve después de entrar no cambia
+   El botón del negocio en Mi cuenta y aceptar una invitación llevan ahí. El
+   menú de la cuenta, con «Ir a mi negocio», es de R52. A dónde se vuelve después de entrar no cambia
    (RF-TAL-44).
 2. **Saluda.** «Buenos días, Rosa», con el primer nombre de la cuenta: días
    desde las 5, tardes desde el mediodía y noches desde las 7. Debajo, el
@@ -123,12 +123,13 @@ Lo que la captura dibuja y Talento todavía no sabe. Se comprobó en el código 
 | «Postulantes» en el menú | Lo trae R41, en su tarea T16 |
 | «Renovar» | Lo trae R8, en sus tareas T38 y T39. Mientras, el botón abre el aviso |
 
-Tampoco entran la portada oscura de R33, la app del teléfono ni cambios en Mis
+Tampoco entran el menú de la cuenta, que es de R52 (separar lo que ve un negocio
+de lo que ve quien busca trabajo), la portada oscura de R33, la app del teléfono ni cambios en Mis
 avisos.
 
 ## Terminado cuando
 
-Rosa abre Talento en su celular a las 9 de la mañana y toca «Ir a mi negocio».
+Rosa abre Talento en su celular a las 9 de la mañana y toca «Inicio».
 Lee «Buenos días, Rosa», que le queda 1 publicación y que 6 personas esperan
 respuesta. Arriba en «Por resolver» están las 2 de Limpieza del local, que
 esperan hasta el 01/01/2027. Toca «Revisar», responde a las dos, vuelve a
@@ -171,6 +172,9 @@ Ninguna.
 - ¿El número de postularon es de siempre? No: baja si alguien se retira o cuando
   lo suyo se anonimiza (RF-TAL-20), igual que las listas. Dice «postularon», sin
   prometer un historial.
+- ¿Quién cambia el menú de la cuenta? R52 (RF-TAL-59), que nació el mismo día de
+  un pedido de FA. Esta ronda solo suma la fila «Inicio». Se quitó de aquí antes
+  de unir el plan, después de que FA lo aprobara. 2026-12-28.
 - ¿Dos personas del equipo responden a la vez? La pantalla solo lee: dice lo que
   había al abrirla y se corrige al volver.
 - ¿Y sin internet? Si no carga, lo dice y deja reintentar. Si falla solo la

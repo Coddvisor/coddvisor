@@ -75,8 +75,8 @@ en `main`: de ahí sale cuántas publicaciones quedan.
   lleva a donde se resuelve, y sin ninguno lee que está al día.
 - [ ] T19 Sin avisos, sin conexión y sin acceso al negocio. Necesita: T17. Cumple:
   EX-14, EX-04. Hecho cuando: cada caso dice qué pasó y ofrece un paso.
-- [ ] T20 «Inicio» en el menú, y los enlaces de Mi cuenta, la invitación y «Ir a mi
-  negocio». Necesita: T17. Cumple: RF-TAL-58, EX-22, EX-26. Hecho cuando: se marca
+- [ ] T20 La fila «Inicio» en el menú, el botón de Mi cuenta y la invitación, sin
+  tocar el menú de la cuenta (es de R52). Necesita: T17. Cumple: RF-TAL-58, EX-22, EX-26. Hecho cuando: se marca
   una sola fila, también en el celular a 360 px con letra grande, y volver después
   de entrar sigue igual.
 - [ ] T21 El recorrido completo de Rosa y del encargado, el peso y las capturas a
