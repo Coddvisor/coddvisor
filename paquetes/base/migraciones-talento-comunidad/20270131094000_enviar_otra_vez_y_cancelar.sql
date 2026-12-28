@@ -70,7 +70,8 @@ begin
     v_envio := (v_hecha ->> 'envio')::integer;
     return query select p_invitacion, v_envio, (v_hecha ->> 'venceEn')::timestamptz,
       (select identidad.enlace_al_equipo(i.id, i.numero_de_envio) from control.invitacion_al_equipo i
-        where i.id = p_invitacion and i.situacion = 'pendiente' and i.numero_de_envio = v_envio);
+        where i.id = p_invitacion and i.situacion = 'pendiente' and i.numero_de_envio = v_envio
+          and i.vence_en > pg_catalog.clock_timestamp());
     return;
   end if;
   v_invitacion := identidad.invitacion_que_espera(v_sistema, p_invitacion, p_envio);

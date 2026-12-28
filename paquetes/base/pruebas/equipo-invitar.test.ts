@@ -226,6 +226,19 @@ describe("R44: invitar al equipo", () => {
     assert.deepInclude(await invitar(db, marta, pedido), { id: primera.id, enlace: null });
   });
 
+  it("RF-TAL-52: el mismo pedido, repetido cuando la invitación ya venció, no muestra un enlace que no abre", async () => {
+    const pedido = { correo: correoNuevo(), op: crypto.randomUUID() };
+    const i = await invitar(db, marta, pedido);
+    const op = crypto.randomUUID();
+    const otra = await enviarOtraVez(db, marta, i, { op });
+    await vencer(db, i.id);
+    assert.deepInclude(await enviarOtraVez(db, marta, i, { op }), { id: i.id, enlace: null });
+    assert.isString(otra.enlace);
+    const sola = { correo: correoNuevo(), op: crypto.randomUUID() };
+    await vencer(db, (await invitar(db, marta, sola)).id);
+    assert.isNull((await invitar(db, marta, sola)).enlace);
+  });
+
   it("RNF-PRI-06: la operación guardada no lleva el correo ni el nombre, ni una huella de ellos", async () => {
     const op = crypto.randomUUID();
     const a = await invitar(db, marta, { op, correo: correoNuevo(), nombre: "Uno" });

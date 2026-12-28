@@ -429,6 +429,59 @@ Vive solo en la base pública (su decisión 1): lo que difiere de la del ERP est
   CV369 caso ya resuelto (409). La base usa hoy CV360, CV361 y CV363 a CV365; los demás ya
   tienen su frase para las solicitudes que siguen.
 
+## El equipo de Coddvisor se invita desde el panel (R44 de Talento, 28-dic-2026)
+
+(RF-TAL-52, RF-TAL-06, RF-TAL-16, RF-TAL-25. Plan:
+`../talento/rondas/r44-el-equipo-se-invita/`. Esta es la solicitud 1, la base: las rutas y
+el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
+
+- **Nace apagada.** Invitar, enviar otra vez, cambiar un rol y devolver el acceso piden la
+  parte `sumar_al_equipo`, que hoy no tiene ningún rol: responden CV052 a cualquiera.
+  Encender es una fila con fecha en `control.parte_del_rol_del_equipo`. Cancelar, quitar,
+  corregir un nombre y ver las listas piden `quienes`, que ya tiene quien administra.
+- **Las tablas.** `control.invitacion_al_equipo`, `control.nombre_del_equipo`,
+  `control.cambio_del_equipo` (el historial, un libro) y `control.envio_de_correo` (la
+  bandeja). La aplicación no lee ninguna.
+- **Las puertas.**
+
+  | Puerta | Qué hace |
+  |---|---|
+  | `invitar_al_equipo`, `enviar_otra_vez_al_equipo` | Dejan la invitación pendiente, con su enlace. Gastan un código nuevo de la app y cuentan para el tope del día |
+  | `cancelar_invitacion_al_equipo` | La deja sin efecto. Sin código |
+  | `ver_invitacion_al_equipo` | Sin sesión o con otra cuenta, solo cómo está |
+  | `aceptar_invitacion_al_equipo` | La acepta la cuenta de ese correo, entrando con Google y con su propia app |
+  | `cambiar_rol_del_equipo`, `devolver_al_equipo` | Abren otro lugar, que dice a cuál sigue. Gastan un código |
+  | `quitar_del_equipo`, `corregir_nombre_del_equipo` | Sin código |
+  | `personas_del_equipo`, `invitaciones_al_equipo`, `historial_del_equipo` | Las tres listas, por cursor |
+  | `cuidar_el_equipo` | El trabajo: vence, vacía y, a los 2 años, quita las personas |
+
+- **El enlace no se guarda.** `enlace_al_equipo` lo calcula de la invitación y su número de
+  envío con el secreto de la base; la invitación tiene solo su resumen. Enviarla otra vez
+  cambia el número, y el enlace anterior deja de abrir.
+- **La cuenta del correo invitado.** Cada invitación tiene su alta en
+  `control.alta_permitida`, con el mismo id. La crea, la alarga y la vacía un disparador, venga
+  el cambio de donde venga. Se sella como el sistema: no dice quién invitó.
+- **El código se gasta en un solo lugar,** `exigir_codigo_del_equipo(paso)`. No alcanza con el
+  que se dio al entrar. El verificador falla si una puerta que da un acceso no lo llama.
+- **Quien la mandó por última vez tiene que poder sumar todavía,** con la misma app con que la
+  mandó. Si no, al verla y al aceptarla se lee que quedó sin efecto.
+- **Sumar a alguien por otro camino** (el flujo revisado o un pedido) cancela la invitación
+  pendiente a su correo, y lo anota.
+- **Olvidar a una persona** vacía los nombres con que se la mostró y la invitación que
+  esperaba. Mientras es del equipo no se la olvida (CV072).
+- **Al restaurar una copia,** `cancelar_invitaciones_al_equipo()` cancela las que esperaban.
+  La ejecuta solo el rol que migra. El flujo de R21 todavía no la llama.
+- **El orden de los candados.** La operación, la persona (`empleo.persona|cuenta`), su lugar en
+  el equipo (`control.equipo_coddvisor|cuenta`; si son dos, en orden), las invitaciones a un
+  correo (`identidad.trabar_invitaciones_de`), la fila, el rol, el tope y al final la app de
+  códigos.
+- **Errores.** CV460 la invitación no existe o el enlace no es el vigente, CV461 ya es del
+  equipo, CV462 ya tiene una pendiente, CV463 estuvo y se le puede devolver, CV464 el tope del
+  día (con desde cuándo), CV465 ese rol no se da, CV466 cambió desde que se vio, CV467 ya no vale
+  (el detalle dice aceptada, vencida, cancelada o sin_efecto), CV468 es para otro correo, CV469
+  se acepta con Google, CV470 no está en el equipo, CV471 es uno mismo y CV472 es del piso. Su
+  traducción en el servidor llega con la solicitud 2.
+
 ## Integrantes (R6, 8-dic-2026)
 
 La dueña suma a su equipo con un rol, en todo el negocio o en un local

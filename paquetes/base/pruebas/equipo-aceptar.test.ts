@@ -316,6 +316,21 @@ describe("R44: aceptar", () => {
       await noSirve(i, quien);
     });
 
+    it("RF-TAL-52: porque el rol de quien la mandó ya no rige", async () => {
+      const ana = await administra(db);
+      const { i, quien } = await lucia({ de: ana });
+      await db.exec(
+        "update control.rol_del_equipo set estado = 'inactivo' where codigo = 'administrador'",
+      );
+      try {
+        await noSirve(i, quien);
+      } finally {
+        await db.exec(
+          "update control.rol_del_equipo set estado = 'activo' where codigo = 'administrador'",
+        );
+      }
+    });
+
     it("RF-TAL-52: porque el rol dejó de ofrecerse", async () => {
       const { i, quien } = await lucia({ rol: "administrador" });
       await db.exec(

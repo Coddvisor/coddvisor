@@ -127,6 +127,7 @@ begin
     end if;
     return query select v_invitacion.id, 1, (v_hecha ->> 'venceEn')::timestamptz,
       case when v_invitacion.situacion = 'pendiente' and v_invitacion.numero_de_envio = 1
+                and v_invitacion.vence_en > pg_catalog.clock_timestamp()
            then identidad.enlace_al_equipo(v_invitacion.id, 1) end;
     return;
   end if;

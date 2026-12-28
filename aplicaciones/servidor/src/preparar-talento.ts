@@ -291,16 +291,17 @@ const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
 const lista = (textos: readonly string[]) => textos.map(literal).join(", ");
 
 /**
- * Una alta vigente de ese correo, de la invitación del equipo o de la de un negocio.
- * Mira la hora real (clock_timestamp), no now(): now() es el comienzo de la
- * transacción, y lo que un negocio invite mientras ella corre (la aplicación no
- * toma este candado) parecería no vigente todavía y se invitaría dos veces.
+ * Una alta vigente y propia de ese correo: sin fecha de fin. La de una invitación, a un
+ * negocio o al equipo, no cuenta: se vacía al cancelarla o al vencer, y la persona se
+ * quedaría sin poder entrar aunque esta preparación dijo que podía (R44, 28-dic-2026;
+ * antes contaba). Mira la hora real (clock_timestamp), no now(), que es el comienzo de
+ * la transacción.
  */
 const ALTA_VIGENTE = (correo: string) => `exists (
       select 1 from control.alta_permitida a
        where a.correo = ${literal(correo)} and a.estado = 'activo'
          and a.vigente_desde <= pg_catalog.clock_timestamp()
-         and (a.vigente_hasta is null or a.vigente_hasta > pg_catalog.clock_timestamp()))`;
+         and a.vigente_hasta is null)`;
 
 // Un lugar que vale ahora o que valdrá después. Uno que vence mañana también
 // cuenta: la base no deja dos lugares de la misma cuenta en el mismo periodo, y

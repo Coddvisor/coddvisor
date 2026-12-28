@@ -2240,7 +2240,8 @@ begin
     v_envio := (v_hecha ->> 'envio')::integer;
     return query select p_invitacion, v_envio, (v_hecha ->> 'venceEn')::timestamptz,
       (select identidad.enlace_al_equipo(i.id, i.numero_de_envio) from control.invitacion_al_equipo i
-        where i.id = p_invitacion and i.situacion = 'pendiente' and i.numero_de_envio = v_envio);
+        where i.id = p_invitacion and i.situacion = 'pendiente' and i.numero_de_envio = v_envio
+          and i.vence_en > pg_catalog.clock_timestamp());
     return;
   end if;
   v_invitacion := identidad.invitacion_que_espera(v_sistema, p_invitacion, p_envio);
@@ -2682,10 +2683,12 @@ begin
   if not exists (
        select 1 from control.equipo_coddvisor e
          join control.cuenta q on q.id = e.cuenta_id and q.estado = 'activo' and q.situacion = 'activa'
+         join control.rol_del_equipo r on r.codigo = e.rol_del_equipo and r.estado = 'activo'
          join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo and p.parte = 'sumar_al_equipo' and p.estado = 'activo'
          cross join (select pg_catalog.clock_timestamp() as ahora) h
          where e.cuenta_id = v_envio.actor_id and e.sistema = v_invitacion.sistema and e.estado = 'activo'
            and e.vigente_desde <= h.ahora and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
+           and r.vigente_desde <= h.ahora and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
            and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta)) then
     return false;
   end if;
@@ -2900,6 +2903,7 @@ begin
     end if;
     return query select v_invitacion.id, 1, (v_hecha ->> 'venceEn')::timestamptz,
       case when v_invitacion.situacion = 'pendiente' and v_invitacion.numero_de_envio = 1
+                and v_invitacion.vence_en > pg_catalog.clock_timestamp()
            then identidad.enlace_al_equipo(v_invitacion.id, 1) end;
     return;
   end if;

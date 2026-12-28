@@ -86,10 +86,12 @@ begin
   if not exists (
        select 1 from control.equipo_coddvisor e
          join control.cuenta q on q.id = e.cuenta_id and q.estado = 'activo' and q.situacion = 'activa'
+         join control.rol_del_equipo r on r.codigo = e.rol_del_equipo and r.estado = 'activo'
          join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo and p.parte = 'sumar_al_equipo' and p.estado = 'activo'
          cross join (select pg_catalog.clock_timestamp() as ahora) h
          where e.cuenta_id = v_envio.actor_id and e.sistema = v_invitacion.sistema and e.estado = 'activo'
            and e.vigente_desde <= h.ahora and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
+           and r.vigente_desde <= h.ahora and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
            and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta)) then
     return false;
   end if;
