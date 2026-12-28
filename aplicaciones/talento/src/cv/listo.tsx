@@ -8,7 +8,6 @@ import {
   FilaDeBotones,
   IconoBajar,
   ListaDePuntos,
-  Parrafo,
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { useState } from "react";
@@ -54,8 +53,7 @@ export function Listo({
       <Anuncio>
         {archivo ? (
           <AvisoFijo tono="correcto">
-            <Parrafo tono="suave">{texto("talento.cv.listo.bajando", { archivo })}</Parrafo>
-            <Parrafo tono="suave">{texto("talento.cv.listo.prestado")}</Parrafo>
+            {texto("talento.cv.listo.bajando", { archivo })} {texto("talento.cv.listo.prestado")}
           </AvisoFijo>
         ) : null}
       </Anuncio>
