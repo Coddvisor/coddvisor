@@ -6,9 +6,9 @@ Fecha: 2026-12-17
 Una solicitud a `main`, después de R23. Cada tarea empieza por la prueba que
 falla.
 
-- [ ] T1 Las pruebas, como falla esperada: `pantalla-al-abrirla.e2e.ts` y la
+- [x] T1 Las pruebas, como falla esperada: `pantalla-al-abrirla.e2e.ts` y la
   vigilancia de `menu.test.ts`. Cumple: RF-TAL-27, RF-TAL-19.
-  Hecho cuando: fallan por el armado de hoy.
+  Hecho cuando: fallan por el armado de hoy. (hecha por FA, 2026-12-28)
 - [ ] T2 El error de una pantalla que no bajó, dentro del Marco, con
   «Intentar otra vez» y la recarga si se publicó otra versión. Necesita: T1.
   Cumple: RF-TAL-19.
