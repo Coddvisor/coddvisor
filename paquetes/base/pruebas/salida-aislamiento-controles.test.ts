@@ -22,6 +22,7 @@ import {
   funcionesDeLaApp,
   halladas,
   llamadas,
+  primerNombre,
   privadasDeB,
 } from "./salida.ts";
 import { type Equipo, equipo, sembrarTalento } from "./talento.ts";
@@ -91,6 +92,24 @@ describe("RNF-SEG-01: el barrido de salida reconoce lo de B y nota una fuga pues
       assert.isTrue(
         fugas.some((f) => f.includes(" en su error: ") && f.endsWith(r.deB.p.nombre)),
         "el barrido no leyó el detalle del error",
+      );
+    },
+    BARRIDO,
+  );
+
+  it(
+    "RF-TAL-10: solo la primera palabra del nombre de la postulante de B también es fuga",
+    async () => {
+      const fugas = await barrerCon(
+        `create function empleo.control_primer_nombre(p_id uuid) returns text language sql security definer
+         set search_path = pg_catalog, pg_temp as $$
+         select split_part(po.copia ->> 'nombre', ' ', 1) from empleo.postulacion po where po.id = p_id
+       $$`,
+        "empleo.control_primer_nombre(uuid)",
+      );
+      assert.isTrue(
+        fugas.some((f) => f.endsWith(primerNombre(r.deB.p.nombre))),
+        "el barrido no reconoce un nombre recortado",
       );
     },
     BARRIDO,

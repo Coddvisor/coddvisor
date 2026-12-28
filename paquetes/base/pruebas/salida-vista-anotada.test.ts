@@ -20,6 +20,7 @@ import {
   halladas,
   llamadas,
   marcasDe,
+  primerNombre,
   queNoLlevaba,
 } from "./salida.ts";
 import { type Equipo, equipo, sembrarTalento } from "./talento.ts";
@@ -111,11 +112,11 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
     "RF-TAL-10: toda llamada con A abierto que entrega algo de la persona deja una vista nueva de esa postulación",
     async () => {
       const casos = [
-        { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p), yaAbierta: null },
+        { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p), yaAbierta: [] as string[] },
         {
           id: r.conEntrevista.id,
           marcas: marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje),
-          yaAbierta: r.conEntrevista.p.nombre,
+          yaAbierta: [r.conEntrevista.p.nombre, primerNombre(r.conEntrevista.p.nombre)],
         },
       ];
       // La de la entrevista ya se leyó, pero hoy nadie vio su celular ni su conversación.
@@ -138,7 +139,7 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
           for (const c of casos) {
             const todo = halladas(salida, queNoLlevaba(l.params, c.marcas));
             const vio = NOMBRE_DE_LO_YA_ABIERTO.has(l.funcion)
-              ? todo.filter((m) => m !== c.yaAbierta)
+              ? todo.filter((m) => !c.yaAbierta.includes(m))
               : todo;
             if (vio.length < todo.length) dijeronElNombre.add(l.funcion);
             if (vio.length === 0) continue;

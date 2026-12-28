@@ -11,7 +11,7 @@ en `main`: de ahí sale cuántas publicaciones quedan.
 
 - [ ] T1 Las pruebas de fugas reconocen un primer nombre recortado. Cumple:
   RF-TAL-10. Hecho cuando: una puerta de prueba que entrega solo la primera
-  palabra del nombre hace fallar la revisión, y las de hoy siguen pasando.
+  palabra del nombre hace fallar la revisión, y las de hoy siguen pasando. (hecha por FA, 2026-12-28)
 - [ ] T2 `empleo.cuentas_de_avisos`, y `empleo.lo_que_espera_al_negocio` la usa
   con su misma firma y su tope. Cumple: RF-TAL-39. Hecho cuando: las pruebas de
   Mis avisos y de Postulantes pasan sin cambiarlas.
