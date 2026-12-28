@@ -1273,3 +1273,22 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 .shell-cap .cab-v__dentro { gap: var(--s-2); }
 .shell-cap .cab-v__nav { margin-left: var(--s-2); gap: 0; }
 .shell-cap .cab-v__nav a { flex: none; padding-inline: var(--s-2); }
+
+/* RF-TAL-54 (R46): «Quién es el negocio», igual en el aviso y en la vista previa de Mi negocio, y la pantalla que lo llena. */
+.quien-es { display: grid; gap: var(--s-3); justify-items: start; overflow-wrap: anywhere; }
+.quien-es > * { max-width: 100%; }
+section.quien-es { margin-bottom: var(--s-5); }
+.quien-es__cab { display: flex; gap: var(--s-3); align-items: center; }
+.cuadro-neg { flex: none; width: 48px; height: 48px; border-radius: var(--r-control); display: grid; place-items: center; background: var(--superficie); color: var(--tinta); font-weight: 500; }
+.quien-es__datos { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--t-small); color: var(--texto-2); }
+.quien-es__datos:empty { display: none; }
+.quien-es__datos li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.lista-neg { display: grid; }
+.local-neg { padding: var(--s-3) 0; border-top: 1px solid var(--borde); overflow-wrap: anywhere; }
+.local-neg:first-child { border-top: 0; padding-top: 0; }
+.ficha-espera, .ficha-no { margin-bottom: var(--s-4); }
+.ficha-espera > div, .ficha-no > div { flex: 1; }
+/* Los títulos de la tabla son frases: parten en renglones y no se cortan. */
+.tabla-ve td, .tabla-ve th { white-space: normal; vertical-align: top; height: auto; padding-block: var(--s-3); }
+.tabla-ve th:first-child, .tabla-ve td:first-child { padding-left: 0; }
+.rejilla-2:has(#mn-nombre) { align-items: end; }

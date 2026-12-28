@@ -8,13 +8,13 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
 
 ## Solicitud 1: la base y el servidor
 
-- [ ] T1 La maqueta del rediseño dibuja esta «Mi negocio» (la ficha, la vista
+- [x] T1 La maqueta del rediseño dibuja esta «Mi negocio» (la ficha, la vista
   previa, el RUC, los locales y la tabla), el bloque «Quién es el negocio» del
   aviso y el caso del equipo, con un negocio con RUC de empresa y uno con RUC de
   persona. Salen de esa pantalla las fotos, los sellos, «Un día de trabajo» y la
   tarjeta de Coddvisor ERP. Cumple: EX-08, EX-10.
   Hecho cuando: la maqueta lo muestra a 375 px y en computadora, y
-  `maqueta-y-requerimientos.test.mjs` pasa en `sistema/`.
+  `maqueta-y-requerimientos.test.mjs` pasa en `sistema/`. (hecha por FA, 2026-12-28)
 - [x] T2 Los tres catálogos (a qué se dedica, cuántas personas y los motivos de
   la ficha), con sus textos, y los tres datos con fecha: 160 letras, 120 letras y
   180 días. Cumple: RF-TAL-54.
