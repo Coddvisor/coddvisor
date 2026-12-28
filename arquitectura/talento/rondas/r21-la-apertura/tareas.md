@@ -590,7 +590,7 @@ por `/revision-adversaria`, `revisor-privacidad`, `revisor-concurrencia` y
 `revisor-estados-imposibles`. Un administrador aprueba la tabla nueva en la
 lista cerrada del plano de control (BD-16, T53).
 
-- [ ] T49 La prueba que falla `paquetes/base/pruebas/volver-a-olvidar.test.ts`.
+- [x] T49 La prueba que falla `paquetes/base/pruebas/volver-a-olvidar.test.ts`.
   Simula una copia tomada antes de olvidar y vuelta a cargar después, y cubre:
   una persona olvidada después de la copia queda olvidada otra vez; volver a
   olvidar dos veces, o sobre alguien ya olvidado, no cambia nada; cuenta
@@ -603,7 +603,7 @@ lista cerrada del plano de control (BD-16, T53).
   que no tiene 64 letras o con un día que no es fecha se rechaza entera y no
   olvida a nadie; ningún rol de la aplicación ejecuta estas funciones.
   Necesita: T29. Cumple: RF-TAL-16.
-  Hecho cuando: la prueba falla porque la función no existe.
+  Hecho cuando: la prueba falla porque la función no existe. (hecha por FA, 2026-12-28)
 - [ ] T50 `empleo.volver_a_olvidar(lista)` para las cuentas (fila 22), en una
   migración de Talento. Primero revisa la forma de toda la lista y la
   rechaza entera si una entrada no la tiene. Por cada huella de tipo
