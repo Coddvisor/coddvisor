@@ -114,3 +114,71 @@ test("RF-TAL-14: si aceptar falla, la ficha se vuelve a leer y deja de ofrecerlo
   await expect(page.getByRole("alert")).toContainText(texto("talento.entrevista.proceso_detenido"));
   await page.context().close();
 });
+
+/** Niega «Aceptar» con la clave dada, y avisa que ya lo hizo. */
+async function negarAceptar(page: Page, status: number, clave: string, alNegar: () => void) {
+  await page.route(/\/api\/talento\/entrevistas\/[^/]+\/aceptar$/, async (ruta) => {
+    alNegar();
+    await ruta.fulfill({
+      status,
+      contentType: "application/problem+json",
+      json: { type: "about:blank", title: clave, status, clave },
+    });
+  });
+}
+
+test("RF-TAL-14: pasada y detenida, no manda acordar otra, que el negocio no puede proponer", async ({
+  browser,
+}) => {
+  const page = await otraPagina(browser);
+  await abrirPropuesta(page, () => ({ yaPaso: true, procesoDetenido: true }));
+  await expect(page.getByText(texto("talento.entrevista.ya_paso_y_detenido"))).toBeVisible();
+  await expect(page.getByText(texto("talento.entrevista.ya_paso"))).toHaveCount(0);
+  await expect(cancelar(page)).toBeVisible();
+  await page.context().close();
+});
+
+test("RF-TAL-14: con la hora pasada, el camino no dice que está en la entrevista", async ({
+  browser,
+}) => {
+  const page = await otraPagina(browser);
+  await abrirPropuesta(page, () => ({ yaPaso: true }));
+  const actual = page.locator("[aria-current=step]");
+  await expect(actual).toContainText(texto("talento.camino.etapa.le_interesa"));
+  await page.context().close();
+});
+
+test("RF-TAL-14: si la hora pasó con la ficha abierta, tocar «Aceptar» lo anuncia una vez", async ({
+  browser,
+}) => {
+  const page = await otraPagina(browser);
+  let paso = false;
+  await negarAceptar(page, 422, "talento.errores.entrevista_ya_paso", () => {
+    paso = true;
+  });
+  await abrirPropuesta(page, () => ({ yaPaso: paso }));
+  await aceptar(page).click();
+  await expect(page.getByRole("alert")).toContainText(texto("talento.entrevista.ya_paso"));
+  await expect(page.getByText(texto("talento.entrevista.ya_paso"))).toHaveCount(1);
+  await expect(page.getByText(texto("talento.errores.entrevista_ya_paso"))).toHaveCount(0);
+  await page.context().close();
+});
+
+test("RF-TAL-14: si la dirección cambió con la ficha abierta, se dice una sola vez", async ({
+  browser,
+}) => {
+  const page = await otraPagina(browser);
+  let cambio = false;
+  await negarAceptar(page, 422, "talento.errores.entrevista_direccion_por_revisar", () => {
+    cambio = true;
+  });
+  await abrirPropuesta(page, () => ({ modalidad: "en_local", direccionPorRevisar: cambio }));
+  await aceptar(page).click();
+  await expect(page.getByRole("alert")).toContainText(
+    texto("talento.entrevista.direccion_por_revisar"),
+  );
+  await expect(
+    page.getByText(texto("talento.errores.entrevista_direccion_por_revisar")),
+  ).toHaveCount(0);
+  await page.context().close();
+});

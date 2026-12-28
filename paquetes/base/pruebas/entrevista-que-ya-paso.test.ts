@@ -43,13 +43,14 @@ const miEntrevista = (c: Caso) =>
   });
 
 /** El código y el detalle con que la base niega aceptar. */
-const negativa = (cuenta: string, entrevista: string) =>
+const negativa = (cuenta: string, entrevista: string, version = 1) =>
   enPersona(db, cuenta, async () => {
     await db.exec("savepoint negativa");
     try {
-      await db.query("select empleo.aceptar_entrevista($1, $2, 1)", [
+      await db.query("select empleo.aceptar_entrevista($1, $2, $3)", [
         crypto.randomUUID(),
         entrevista,
+        version,
       ]);
       return null;
     } catch (error) {
@@ -84,7 +85,7 @@ describe("RF-TAL-09 y RF-TAL-14: la invitación cuya hora ya pasó", () => {
   });
 });
 
-describe("RF-TAL-09 y RF-TAL-04: aceptar con el proceso detenido", () => {
+describe("RF-TAL-09 y RF-TAL-23: aceptar con el proceso detenido", () => {
   it("RF-TAL-14: la suya dice que el proceso está detenido; ajena o inexistente, nada", async () => {
     const c = await postulacionCon(db, await equipo(db));
     const id = await propuesta(c);
@@ -97,6 +98,41 @@ describe("RF-TAL-09 y RF-TAL-04: aceptar con el proceso detenido", () => {
     const ajena = await negativa(extrano.cuenta, id);
     assert.deepEqual(ajena, { codigo: "CV043", detalle: null });
     assert.deepEqual(await negativa(extrano.cuenta, crypto.randomUUID()), ajena);
+  });
+});
+
+describe("RF-TAL-09 y RF-TAL-14: detenido el proceso, lo que ya no es aceptable dice lo suyo", () => {
+  it("RF-TAL-14: ya cancelada, la entrevista cambió (CV076), no «puede cancelarla»", async () => {
+    const c = await postulacionCon(db, await equipo(db));
+    const id = await propuesta(c);
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.cancelar_mi_entrevista($1, $2, 1)", [crypto.randomUUID(), id]),
+    );
+    await detener(c);
+    assert.deepEqual(await negativa(c.cuenta, id), { codigo: "CV076", detalle: null });
+  });
+
+  it("RF-TAL-14: ya aceptada en otro aparato, la entrevista cambió (CV076)", async () => {
+    const c = await postulacionCon(db, await equipo(db));
+    const id = await propuesta(c);
+    await enPersona(db, c.cuenta, () => aceptar(db, id));
+    await detener(c);
+    assert.deepEqual(await negativa(c.cuenta, id), { codigo: "CV076", detalle: null });
+  });
+
+  it("RF-TAL-14: con la hora pasada dice que pasó (CV077), no «por ahora»", async () => {
+    const c = await postulacionCon(db, await equipo(db));
+    const id = await propuesta(c);
+    await yaPaso(id);
+    await detener(c);
+    const r = await db.query<{ version: number }>(
+      "select version from empleo.entrevista where id = $1",
+      [id],
+    );
+    assert.deepEqual(await negativa(c.cuenta, id, r.rows[0]?.version), {
+      codigo: "CV077",
+      detalle: "ya_paso",
+    });
   });
 });
 
@@ -113,5 +149,17 @@ describe("RF-TAL-09: los comentarios dicen quién llama a las reglas", () => {
       assert.include(r.rows[0]?.c, "empleo.mi_entrevista", firma);
       assert.include(r.rows[0]?.c, "empleo.mis_postulaciones", firma);
     }
+  });
+
+  it("RF-TAL-09: el comentario de el_proceso_sigue nombra a toda función que la llama", async () => {
+    const r = await db.query<{ nombre: string }>(
+      `select distinct p.proname as nombre from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'empleo' and p.prosrc like '%empleo.el_proceso_sigue(%'`,
+    );
+    const c = await db.query<{ c: string }>(
+      "select obj_description('empleo.el_proceso_sigue(uuid, uuid)'::regprocedure, 'pg_proc') as c",
+    );
+    assert.isAbove(r.rows.length, 0);
+    for (const { nombre } of r.rows) assert.include(c.rows[0]?.c, `empleo.${nombre}`);
   });
 });

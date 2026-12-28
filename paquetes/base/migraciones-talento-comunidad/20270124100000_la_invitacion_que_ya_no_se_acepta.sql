@@ -4,6 +4,7 @@
 --    niega (CV077): empleo.mi_entrevista ahora lo dice (yaPaso).
 -- 2. Con el proceso detenido, aceptar respondía lo mismo que ante una
 --    entrevista que no existe: ahora el detalle lo dice, solo a su dueña.
+--    A la que ya cambió o ya pasó se le dice eso primero (CV076, CV077).
 -- 3. Los comentarios de las dos reglas no nombraban a quienes las llaman.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
@@ -112,6 +113,15 @@ begin
                  where p.id = v_entrevista.postulacion_id and p.cuenta_id = v_cuenta and p.situacion = 'me_interesa') then
     raise exception 'La postulación no está en Me interesa' using errcode = 'CV074';
   end if;
+  -- Primero lo que la entrevista ya no es (cambió o pasó): con el proceso
+  -- detenido, «no puede aceptar, puede cancelarla» sería falso para una cancelada,
+  -- una aceptada o una pasada.
+  if v_entrevista.situacion <> 'propuesta' or p_version is distinct from v_entrevista.version then
+    raise exception 'La entrevista cambió desde que se abrió' using errcode = 'CV076';
+  end if;
+  if v_entrevista.inicia_en <= pg_catalog.now() then
+    raise exception 'La entrevista ya pasó' using errcode = 'CV077', detail = 'ya_paso';
+  end if;
   -- La misma regla que al proponer: cerrado o vencido, el proceso sigue;
   -- detenido, lo que se propuso antes no se acepta (R8, decisión 6). El detalle
   -- la separa de la entrevista que no existe: hasta aquí solo llega su dueña.
@@ -119,12 +129,6 @@ begin
     from empleo.postulacion p where p.id = v_entrevista.postulacion_id;
   if not empleo.el_proceso_sigue(v_negocio, v_aviso) then
     raise exception 'El proceso de este aviso está detenido' using errcode = 'CV043', detail = 'proceso_detenido';
-  end if;
-  if v_entrevista.situacion <> 'propuesta' or p_version is distinct from v_entrevista.version then
-    raise exception 'La entrevista cambió desde que se abrió' using errcode = 'CV076';
-  end if;
-  if v_entrevista.inicia_en <= pg_catalog.now() then
-    raise exception 'La entrevista ya pasó' using errcode = 'CV077', detail = 'ya_paso';
   end if;
   -- En un local olvidado no hay adónde ir.
   if v_entrevista.modalidad = 'en_local'
@@ -152,7 +156,7 @@ begin
   return 'aceptada';
 end
 $function$;
-comment on function empleo.aceptar_entrevista(uuid, uuid, integer) is 'La persona abierta por el portero acepta una entrevista suya (otra no existe para ella: CV043) de un aviso cuyo proceso sigue, aunque esté cerrado o vencido (empleo.el_proceso_sigue; si no, CV043 con proceso_detenido en el detalle, que la ajena no lleva), que sigue propuesta en la versión que vio (CV076) y no pasó (CV077, con ya_paso en el detalle). Una en un local olvidado no se acepta (CV197). Una primera entrevista en el local se acepta solo si el local de la entrevista todavía la permite (empleo.motivo_sin_en_local: persona jurídica y dirección verificada tal como está hoy); si no, CV171. Desde entonces el negocio recibe su celular y ella la dirección del local (RF-TAL-11). Anota el paso. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra entrevista, CV051.';
+comment on function empleo.aceptar_entrevista(uuid, uuid, integer) is 'La persona abierta por el portero acepta una entrevista suya (otra no existe para ella: CV043) que sigue propuesta en la versión que vio (CV076), no pasó (CV077, con ya_paso en el detalle) y es de un aviso cuyo proceso sigue, aunque esté cerrado o vencido (empleo.el_proceso_sigue; si no, CV043 con proceso_detenido en el detalle, que la ajena no lleva), mirados en ese orden. Una en un local olvidado no se acepta (CV197). Una primera entrevista en el local se acepta solo si el local de la entrevista todavía la permite (empleo.motivo_sin_en_local: persona jurídica y dirección verificada tal como está hoy); si no, CV171. Desde entonces el negocio recibe su celular y ella la dirección del local (RF-TAL-11). Anota el paso. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra entrevista, CV051.';
 
-comment on function empleo.el_proceso_sigue(uuid, uuid) is 'Si el proceso de quien está en Me interesa sigue en un aviso (RF-TAL-23, RF-TAL-11): la última consulta del RUC del negocio dice activo_y_habido, el equipo no tiene el aviso retirado y no espera su revisión. No mira si el aviso está publicado, cerrado o vencido: cerrado o vencido, sigue. Sin una consulta del RUC, falso. Solo lee control y lo público, así que vale con el negocio o con la persona abiertos. La llaman empleo.proponer_entrevista, empleo.aceptar_entrevista y empleo.contacto_de_postulacion, para negar, y empleo.mi_entrevista y empleo.mis_postulaciones, para no ofrecer ni pedir aceptar una propuesta; toda puerta que entregue el celular la usa. En empleo.mi_entrevista solo cuenta para la propuesta: la persona conserva la dirección de la cita que ya aceptó. La aplicación no la ejecuta.';
+comment on function empleo.el_proceso_sigue(uuid, uuid) is 'Si el proceso de quien está en Me interesa sigue en un aviso (RF-TAL-23, RF-TAL-11): la última consulta del RUC del negocio dice activo_y_habido, el equipo no tiene el aviso retirado y no espera su revisión. No mira si el aviso está publicado, cerrado o vencido: cerrado o vencido, sigue. Sin una consulta del RUC, falso. Solo lee control y lo público, así que vale con el negocio o con la persona abiertos. La llaman empleo.proponer_entrevista, empleo.aceptar_entrevista y empleo.celular_de_postulacion, para negar, y empleo.mi_entrevista y empleo.mis_postulaciones, para no ofrecer ni pedir aceptar una propuesta; toda puerta que entregue el celular la usa. En empleo.mi_entrevista solo cuenta para la propuesta: la persona conserva la dirección de la cita que ya aceptó. La aplicación no la ejecuta.';
 comment on function empleo.motivo_sin_en_local_de_la_entrevista(uuid, uuid, uuid, uuid) is 'empleo.motivo_sin_en_local sobre el local de una entrevista, leído abriendo su negocio solo dentro de la llamada y dejando el contexto como estaba. La llaman empleo.aceptar_entrevista, empleo.mi_entrevista y empleo.mis_postulaciones, que tienen abierta a la persona; la aplicación no la ejecuta.';
