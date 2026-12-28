@@ -43,9 +43,9 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 - [x] T11 La pantalla de Postulantes baja aparte, sin cambiar lo que hace, y se
   mide. Cumple: EX-08, RF-TAL-49. Hecho cuando: sus pruebas de hoy pasan igual, y
   la solicitud dice cuánto peso quedó libre. (hecha por FA, 2026-12-28)
-- [ ] T12 `Pestanas` y `Tablero`, con sus historias en claro y en oscuro.
+- [x] T12 `Pestanas` y `Tablero`, con sus historias en claro y en oscuro.
   Necesita: T10. Cumple: EX-08, EX-18. Hecho cuando: se manejan con el teclado, y
-  axe pasa a 375 y a 1280 px.
+  axe pasa a 375 y a 1280 px. (hecha por FA, 2026-12-28)
 - [ ] T13 La lista por etapa, con sus cantidades y el nombre en la tarjeta.
   Necesita: T6, T11, T12. Cumple: RF-TAL-49, RF-TAL-10, EX-04. Hecho cuando: el
   recorrido en el celular pasa, y al cambiar de cuenta no queda ningún nombre.

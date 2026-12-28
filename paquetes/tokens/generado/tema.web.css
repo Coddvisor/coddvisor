@@ -106,6 +106,7 @@
   --spacing-amount-field: var(--size-amount-field);
   --spacing-aside: var(--size-aside);
   --spacing-aside-narrow: var(--size-aside-narrow);
+  --spacing-board-column: var(--size-board-column);
   --spacing-check: var(--size-check);
   --spacing-column: var(--size-column);
   --spacing-content-common: var(--size-content-common);

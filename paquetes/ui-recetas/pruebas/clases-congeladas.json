@@ -62,6 +62,7 @@
     "2381b6496b41": "desktop:col-start-1 desktop:row-start-2 flex flex-col gap-4 min-w-0 tablet:gap-6",
     "2388b57e3661": "[&>span]:break-words [&>span]:line-clamp-2 [&>span]:max-w-full [&>span]:text-center [&>svg]:shrink-0 [&>svg]:size-icon-lg [&>svg]:size-icon-md aria-[current=page]:before:block aria-[current=page]:text-foreground aria-expanded:text-foreground before:absolute before:bg-foreground before:h-(--line-selected) before:hidden before:inset-x-3 before:rounded-pill before:top-0 bg-transparent border-0 cursor-pointer duration-(--duration-hover-out) duration-(--duration-press) ease-ui flex flex-1 flex-col focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium gap-1 gap-2 group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:[&>span]:sr-only group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:min-w-0 hover:bg-muted hover:duration-(--duration-hover-in) hover:text-foreground inline-flex items-center justify-center max-tabbar:px-0 min-h-control min-w-control motion-safe:active:scale-(--motion-press-scale) no-underline px-1 relative rounded-control select-none text-label text-muted-foreground transition-[background-color,color] transition-[color,scale]",
     "23ef6c3e2668": "flex flex-wrap gap-x-1 gap-y-2 group-data-[ancho=comun]/marco:max-w-content-common items-center max-w-content-wide min-h-masthead-phone mx-auto pe-2 ps-4 tablet:gap-4 tablet:min-h-masthead tablet:px-6 w-full wide:px-8",
+    "2458667d8eae": "bg-card border border-border duration-(--duration-hover-out) ease-ui flex flex-col forced-colors:has-[a[aria-current=true]]:border-l-4 gap-2 has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in) has-[a[aria-current=true]]:border-foreground p-3 relative rounded-card transition-[background-color]",
     "24994ed5db90": "bg-card border border-border border-link duration-(--duration-hover-out) ease-ui flex flex-col gap-1 has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid hover:border-border-strong hover:duration-(--duration-hover-in) min-w-0 p-4 relative rounded-card shadow-[inset_0_0_0_var(--line-width)_var(--link)] shadow-[inset_0_var(--line-width)_0_var(--card-highlight)] tablet:px-6 transition-[border-color]",
     "24f05232b13a": "flex flex-col gap-3 max-desktop:hidden min-w-0",
     "2557cae61e13": "leading-[1.1] mt-[1cqw] text-[4.5cqw]",
@@ -92,6 +93,7 @@
     "2faa838eae80": "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
     "2fe2ef3bd22c": "focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium py-4 rounded-control text-link underline underline-offset-4",
     "3154df4d79ff": "desktop:text-lead m-0 text-body text-pretty text-subtle-foreground wrap-anywhere",
+    "316b703a788e": "flex font-medium gap-2 items-baseline justify-between m-0 px-1 py-1 text-body text-foreground",
     "31b0613a1763": "[&_a]:relative [&_button]:relative desktop:flex-row desktop:items-center desktop:shrink-0 flex flex-col gap-2",
     "32fb090591d9": "sr-only",
     "331fc66aa304": "m-0 max-w-content-narrow text-body wrap-anywhere",
@@ -107,12 +109,14 @@
     "38dce23e2319": "flex gap-2 items-center ms-auto",
     "3903c198f86f": "aria-busy:cursor-progress bg-transparent border border-border-control cursor-pointer disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) duration-(--duration-press) ease-ui enabled:not-aria-disabled:hover:bg-muted flex focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid gap-3 hover:duration-(--duration-hover-in) items-center min-h-control motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale) motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) px-4 py-3 rounded-control select-none text-foreground text-left transition-[translate,scale,background-color] w-full",
     "39714b4b6263": "border-collapse text-body text-left w-full",
+    "3a8c6fb0fc2b": "aria-selected:shadow-[inset_0_calc(var(--line-selected)*-1)_0_var(--foreground)] aria-selected:text-foreground bg-transparent cursor-pointer duration-(--duration-hover-out) ease-ui focus-visible:-outline-offset-(--focus-ring-width) focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-ring focus-visible:outline-solid font-medium font-sans forced-colors:aria-selected:border-b-4 gap-2 hover:duration-(--duration-hover-in) hover:text-foreground inline-flex items-center min-h-control px-3 shrink-0 text-body text-muted-foreground transition-[color] whitespace-nowrap",
     "3abf2cbc37ba": "flex flex-1 flex-col gap-6 min-h-0 overflow-y-auto px-4 py-6",
     "3addeca138a8": "aspect-square bg-qr-background block h-auto text-qr w-full",
     "3aebdd6a5f3f": "aria-busy:cursor-progress aria-disabled:not-aria-busy:opacity-(--opacity-disabled) bg-google border border-google-border cursor-pointer disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) duration-(--duration-press) ease-ui enabled:not-aria-disabled:hover:bg-google-hover focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-google font-medium gap-3 hover:duration-(--duration-hover-in) inline-flex items-center justify-center leading-body min-h-control motion-reduce:enabled:not-aria-disabled:active:bg-google-pressed motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale) motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) no-underline px-3 relative rounded-button select-none text-body text-google-foreground transition-[translate,scale,background-color] w-full",
     "3b9fb6839ed4": "bg-foreground block flex-1 forced-colors:border-4 h-2 rounded-pill",
     "3bb99bb50a2e": "[&>svg]:size-icon-md aria-expanded:text-foreground bg-transparent border-0 cursor-pointer duration-(--duration-hover-out) ease-ui focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid gap-2 hover:bg-muted hover:duration-(--duration-hover-in) hover:text-foreground inline-flex items-center justify-center min-h-control min-w-control rounded-control select-none text-muted-foreground transition-[background-color,color]",
     "3c2ac4c11674": "flex items-center",
+    "3cdd0c8f22f9": "bg-muted flex flex-col gap-2 min-w-0 p-2 rounded-card",
     "3ce873d55d32": "shrink-0 size-icon-lg",
     "3d3365910e76": "flex flex-col gap-2 leading-body text-body",
     "3d96bbd60d5c": "font-medium tablet:hidden text-body",
@@ -156,6 +160,7 @@
     "526566d076fa": "bg-secondary leading-body px-4 py-3 rounded-panel text-body text-foreground whitespace-pre-wrap wrap-anywhere",
     "53227b5f50a6": "flex flex-col min-w-0",
     "53efb8227bff": "bg-border-strong block flex-1 forced-colors:border h-2 rounded-pill",
+    "5449b2c551b7": "bg-muted inline-flex items-center justify-center min-w-6 px-2 rounded-pill tabular-nums text-foreground text-label",
     "54c56f913db0": "aria-invalid:border-error bg-card border border-border-control focus-visible:border-ring focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-sans leading-body min-h-control px-3 py-2 resize-y rounded-control text-body text-foreground w-full",
     "54d6a7e88acb": "motion-safe:animate-gato-entra overflow-visible relative size-full z-10",
     "568867415f70": "aria-invalid:border-error bg-card border border-border-control focus-visible:border-ring focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-sans max-w-tax-id-field min-h-control px-3 rounded-control text-body text-foreground w-full",
@@ -178,6 +183,8 @@
     "63a9236fa5ce": "[&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:w-icon-md flex font-sans gap-2 leading-body text-muted-foreground text-pretty text-small wrap-anywhere",
     "63bcb2a8b43d": "desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:hidden min-w-0",
     "64fb81ad7b4d": "max-tablet:hidden",
+    "660667f16f05": "[&_a]:relative [&_button]:relative flex flex-col gap-2",
+    "68b0cdab72ee": "auto-cols-[minmax(var(--size-board-column),1fr)] focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid gap-3 grid grid-flow-col items-start overflow-x-auto",
     "6903baececc6": "bg-card border-(length:--line-selected) border-border-control grid place-items-center rounded-pill shrink-0 text-background",
     "6a85702e1cc5": "shrink-0 size-icon-lg tablet:hidden",
     "6ba4652dcf18": "fill-(--illustration-cat-spark)",
@@ -224,6 +231,7 @@
     "83534a375f0d": "bg-card border border-border-control cursor-pointer flex gap-3 has-aria-busy:cursor-progress has-checked:border-foreground has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring has-focus-visible:outline-solid items-start min-h-control px-3 py-3 rounded-control",
     "83b5a52fac4e": "leading-small text-small text-subtle-foreground wrap-anywhere",
     "84d44c73f82f": "align-middle hidden px-1 py-3 tablet:table-cell tablet:whitespace-nowrap text-right w-px",
+    "84f357a64e29": "flex flex-col gap-2 items-start",
     "85a7ea747681": "bg-card border-border border-t bottom-0 flex flex-col gap-3 px-4 py-3 sticky",
     "85a91154652d": "flex-1 px-1",
     "85af52bb2d73": "m-0 text-pretty text-small text-subtle-foreground wrap-anywhere",
@@ -324,6 +332,7 @@
     "b93abf72a9b9": "flex h-[2.4cqw] shrink-0",
     "b98bd1ff9ea3": "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap align-bottom border-b border-border font-medium hidden px-1 py-3 tablet:table-cell text-label text-muted-foreground w-px",
     "ba27bc067dfa": "desktop:flex desktop:gap-12 desktop:items-center group-data-[ancho=comun]/marco:max-w-content-common max-w-content-wide mx-auto px-4 tablet:px-6 w-full wide:px-8",
+    "ba2d0eea2e16": "tabular-nums",
     "ba6ab61ea4b7": "flex gap-[5cqw] items-center",
     "badba2a47a47": "-z-10 bg-background fixed inset-0 overflow-hidden pointer-events-none",
     "bb39c0cab61e": "desktop:gap-4 desktop:grid-cols-2 gap-3 grid grid-cols-1 list-none m-0 p-0",
@@ -370,6 +379,7 @@
     "d1ff185903e9": "shrink-0 size-icon-md",
     "d2d9e1f13413": "relative",
     "d32dbfbfb958": "backdrop:bg-foreground backdrop:opacity-(--opacity-disabled) bg-card border border-border dark:backdrop:bg-background inset-x-gutter m-auto max-w-column p-6 rounded-panel text-foreground w-auto",
+    "d39690a55834": "[scrollbar-width:none] border-b border-border flex gap-1 overflow-x-auto relative",
     "d3a3b5c509c2": "flex flex-col gap-1 min-w-0 pb-4",
     "d493a31c7439": "leading-label m-0 text-label text-subtle-foreground",
     "d4b59e9dbc8d": "bg-success-surface flex gap-3 items-start p-4 rounded-panel text-foreground",
@@ -393,6 +403,7 @@
     "e288642f91bc": "@max-[theme(--breakpoint-tablet)]:flex @max-[theme(--breakpoint-tablet)]:flex-col @max-[theme(--breakpoint-tablet)]:gap-1 @max-[theme(--breakpoint-tablet)]:px-4 @max-[theme(--breakpoint-tablet)]:py-3 border-b border-border has-[a:focus-visible]:-outline-offset-(--focus-ring-width) has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)] last:border-b-0 relative",
     "e2a78426bb4a": "bg-card border border-border flex flex-col gap-4 p-6 rounded-card shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
     "e2b830598b61": "[&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:w-icon-md flex font-medium font-sans gap-2 leading-body text-lead text-muted-foreground text-pretty wrap-anywhere",
+    "e33cec426df9": "focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid min-w-0",
     "e3b0c44298fc": "",
     "e4cc9a761e37": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-muted font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-muted-foreground text-small",
     "e5507ec223dd": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-success-surface font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-small text-success",
@@ -1408,6 +1419,20 @@
         "raiz": "19fc7c94534e",
         "titulo": "f53a1c67a940"
       },
+      "forma=tarjetas": {
+        "base": "e3b0c44298fc",
+        "cuerpo": "0a24d5c420f9",
+        "detalle": "58561819e31c",
+        "enlace": "a90757ed86ff",
+        "estado": "84f357a64e29",
+        "fila": "2458667d8eae",
+        "flecha": "b1c19e717a65",
+        "icono": "71dcf3cf9ecf",
+        "nota": "8952ecc9dcd7",
+        "pie": "660667f16f05",
+        "raiz": "1876d9416f05",
+        "titulo": "f53a1c67a940"
+      },
       "forma=accesos": {
         "base": "e3b0c44298fc",
         "cuerpo": "f3431988f3dd",
@@ -2085,6 +2110,16 @@
       "forma=texto tono=correcto": "7c551a2e9723",
       "forma=texto tono=aviso": "ddde7df7bec2",
       "forma=texto tono=cerrado": "dca47c348948"
+    },
+    "pestanas": {
+      "(de fábrica)": {
+        "base": "e3b0c44298fc",
+        "cuenta": "5449b2c551b7",
+        "lista": "d39690a55834",
+        "panel": "e33cec426df9",
+        "pestana": "3a8c6fb0fc2b",
+        "raiz": "28dc29607703"
+      }
     },
     "pila": {
       "espacio=chico": "7c5144aab0b5",
@@ -4426,6 +4461,15 @@
         "rotulo": "e564b4081d7a",
         "tabla": "39714b4b6263",
         "titulo": "701c36350e2d"
+      }
+    },
+    "tablero": {
+      "(de fábrica)": {
+        "base": "e3b0c44298fc",
+        "cabecera": "316b703a788e",
+        "columna": "3cdd0c8f22f9",
+        "cuenta": "ba2d0eea2e16",
+        "raiz": "68b0cdab72ee"
       }
     },
     "tarjeta": {
