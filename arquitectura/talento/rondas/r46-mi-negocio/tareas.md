@@ -88,12 +88,12 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   y nunca lo que espera», «el nombre en espera no sale en la invitación, en la
   lista de negocios ni en otro caso», «la lista pública responde lo mismo» y «sin
   segundo paso, 404». (hecha por FA, 2026-12-28)
-- [ ] T16 `/revision-adversaria` de esta solicitud, con `revisor-de-base` y
+- [x] T16 `/revision-adversaria` de esta solicitud, con `revisor-de-base` y
   `revisor-privacidad`; «Lo que se decidió en R46» en `empleo.md` e
   `identidad.md`; el candado y las dos fotos. Necesita: T1, T11, T12, T14, T15.
   Cumple: RF-TAL-54, RNF-PRI-06.
   Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` y
-  `npm run verificar` pasan.
+  `npm run verificar` pasan. (hecha por FA, 2026-12-28)
 
 ## Solicitud 2: las pantallas
 
