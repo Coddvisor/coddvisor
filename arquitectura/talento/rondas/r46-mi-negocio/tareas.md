@@ -57,11 +57,11 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   Hecho cuando: pasan las pruebas de base «aprobar llega a todos sus avisos a la
   vista», «no aprobar deja lo anterior, con su motivo», «si cambió, no se
   aprueba» y «sin rol o sin segundo paso, nada». (hecha por FA, 2026-12-28)
-- [ ] T10 El caso del primer aviso y el de un reporte muestran la frase, y
+- [x] T10 El caso del primer aviso y el de un reporte muestran la frase, y
   aprobar un primer aviso dice qué nombre y qué frase se leyeron, si el negocio ya
   guardó una ficha. Necesita: T7. Cumple: RF-TAL-06, RF-TAL-17.
   Hecho cuando: pasan las pruebas de base «con la huella vieja no se aprueba» y
-  «sin ficha guardada se aprueba como hoy», y las de la cola de hoy sin cambios.
+  «sin ficha guardada se aprueba como hoy», y las de la cola de hoy sin cambios. (hecha por FA, 2026-12-28)
 - [ ] T11 `empleo.vaciar_ficha`, y el trabajo que vacía lo resuelto a su plazo,
   también la huella del pedido. Necesita: T9. Cumple: RF-TAL-16, RF-TAL-20.
   Hecho cuando: pasan las pruebas de base «al vaciar no queda la frase en ningún
