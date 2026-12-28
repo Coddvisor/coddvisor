@@ -127,9 +127,9 @@ Empieza con R25 en `main`.
 - [ ] T29 Medir la web con R25 adentro y anotar cuánto queda bajo el techo. Cumple: RF-TAL-55.
   Hecho cuando: la solicitud trae la medida y alcanza. Si no alcanza, se para y se vuelve al
   plan (decisión 10).
-- [ ] T30 `CampoDeCodigo`, con su historia. Cumple: EX-18, RF-TAL-55.
+- [x] T30 `CampoDeCodigo`, con su historia. Cumple: EX-18, RF-TAL-55.
   Hecho cuando: se pega entero, un lector encuentra un solo campo, axe no da faltas a 320 y el
-  largo llega como dato.
+  largo llega como dato. (hecha por FA, 2026-12-28)
 - [ ] T31 `Separador` y la espera del `Boton`, con sus historias. Cumple: EX-10, EX-18.
   Hecho cuando: la espera se lee y no se anuncia cada segundo.
 - [ ] T32 Los textos de las pantallas y de los errores, y los de hoy que dicen «con su cuenta

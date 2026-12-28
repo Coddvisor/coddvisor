@@ -70,6 +70,21 @@ export const boton = tv({
 export type PropsDeBoton = VariantProps<typeof boton>;
 
 /**
+ * Un botón mientras corre su espera («Puede pedir otro en 0:42»): se lee como un texto, ni apagado ni
+ * subrayado, y ocupa lo mismo que el botón. Va aparte porque, sin fusión de clases, sus colores y los de
+ * una intención quedarían los dos.
+ */
+export const botonEnEspera = tv({
+  base: [
+    "inline-flex items-center justify-center min-h-control rounded-button px-1 bg-transparent",
+    "font-sans text-body leading-body font-regular text-muted-foreground tabular-nums cursor-default select-none",
+    FOCO,
+  ],
+  variants: { ancho: { completo: "w-full", propio: "" } },
+  defaultVariants: { ancho: "propio" },
+});
+
+/**
  * El botón para entrar con la cuenta de Google (EX-10, EX-18). Su fondo, su borde, su texto y su letra
  * los fijan las reglas de marca de Google (los tokens color.google-* y font.family.google), no la
  * paleta: nunca va en ámbar. Su forma sigue la escala de radios, como el botón de al lado: rectangular
@@ -484,6 +499,47 @@ export const campo = tv({
   variants: {
     // El ancho dice cuánto se escribe: el número del contribuyente (el RUC) no se estira.
     medida: { identificador: { control: "max-w-tax-id-field" } },
+  },
+});
+
+/**
+ * El código que llega por correo o por la app (CampoDeCodigo, RF-TAL-55): un solo campo de verdad,
+ * transparente, encima de las casillas dibujadas. Así se pega entero, el celular lo sugiere y un lector de
+ * pantalla encuentra un campo, no seis. Las casillas ceden todas igual: a 320 px caben con la letra grande.
+ */
+export const campoDeCodigo = tv({
+  slots: {
+    caja: "group/codigo relative flex gap-1",
+    casilla: [
+      "flex flex-1 min-w-0 h-16 items-center justify-center rounded-control border border-border-control bg-card",
+      "font-mono text-h2 font-bold text-foreground",
+    ],
+    control: [
+      "absolute inset-0 size-full cursor-text rounded-control bg-transparent text-body text-transparent caret-transparent",
+      "selection:bg-transparent focus-visible:outline-none",
+    ],
+  },
+  variants: {
+    // La que sigue por escribir: lleva el foco del campo, que no se dibuja aparte.
+    aqui: {
+      true: {
+        casilla: [
+          "group-focus-within/codigo:outline-solid group-focus-within/codigo:outline-(length:--focus-ring-width)",
+          "group-focus-within/codigo:outline-ring group-focus-within/codigo:border-ring",
+        ],
+      },
+    },
+    // Donde empieza la segunda mitad: el código se lee en dos grupos.
+    mitad: { true: { casilla: "ml-3" } },
+    malo: { true: { casilla: "border-error" } },
+  },
+});
+
+/** Una línea con una palabra en el medio, entre dos caminos: «o con su correo» (EX-10). */
+export const separador = tv({
+  slots: {
+    raiz: "flex items-center gap-3 text-small text-muted-foreground",
+    linea: "h-(--line-width) flex-1 bg-border",
   },
 });
 
