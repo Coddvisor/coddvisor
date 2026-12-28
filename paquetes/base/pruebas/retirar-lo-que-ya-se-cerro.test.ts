@@ -559,7 +559,14 @@ describe("RF-TAL-17: lo que la migración encuentra", () => {
 
       await aplicar(todas.filter((m) => m.nombre >= ESTA));
 
-      const casos = await vieja.query<{ id: string }>(
+      const casos = await vieja.query<{
+        id: string;
+        estado: string;
+        situacion: string;
+        quien: string | null;
+        reportes: number;
+        cuentas: number;
+      }>(
         `select r.id, r.estado, r.situacion, r.resuelto_por as quien,
                 (select count(*)::int from control.reporte_de_aviso x where x.revision_id = r.id) as reportes,
                 (select count(x.cuenta_id)::int from control.reporte_de_aviso x where x.revision_id = r.id) as cuentas

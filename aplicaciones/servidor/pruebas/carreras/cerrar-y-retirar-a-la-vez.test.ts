@@ -18,7 +18,7 @@ import {
   reportado,
   resolverRetiro,
 } from "../postulaciones-apoyo.ts";
-import { enFila } from "./cierre-a-la-vez-apoyo.ts";
+import { enFila, LA_POSTULACION } from "./cierre-a-la-vez-apoyo.ts";
 import { transaccionDetenida } from "./pausa.ts";
 import { conectar } from "./supabase.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
@@ -396,5 +396,94 @@ describe("RF-TAL-17: retirar lo cerrado a la vez que otra persona decide o repor
       { entrada: "aviso_retirado", situacion: "aprobada", retirada: null, reportes: 0 },
       { entrada: "reporte", situacion: "pendiente", retirada: null, reportes: 1 },
     ]);
+  });
+});
+
+describe("RF-TAL-17 y RF-TAL-23: lo que se cumple mientras el retiro espera", () => {
+  /**
+   * El equipo retira con esa postulación trabada por otra operación; `mientras` corre con el retiro ya
+   * esperando, en la transacción que la traba. Su sesión se abre antes: entrar no gasta el tiempo.
+   */
+  async function retirarEsperando(
+    c: Caso,
+    caso: string,
+    antes: () => Promise<unknown>,
+    mientras: (tx: postgres.ReservedSql) => Promise<unknown>,
+  ) {
+    const revisor = await equipo(t);
+    const candado = await t.b.dueno.reserve();
+    try {
+      await candado`begin`;
+      await candado.unsafe(LA_POSTULACION, [c.id]);
+      await antes();
+      const retiro = revisor.pedir(`/api/equipo/talento/revisiones/${caso}/resolver`, {
+        method: "POST",
+        body: JSON.stringify({ decision: "rechazar", motivo: MOTIVO }),
+      });
+      await t.esperarEsperas(1);
+      await mientras(candado);
+      await candado`commit`;
+      await bien(await retiro);
+    } finally {
+      candado.release();
+    }
+  }
+
+  it("RF-TAL-23: un plazo para corregir que se cumple mientras el retiro espera no se borra", async () => {
+    const c = await postulacionCon(t, null);
+    const caso = await reportado(t, c.aviso);
+    await bien(await cerrarAviso(c.g, c.aviso, { motivo: "corregir" }));
+    const loQueLee = async () =>
+      (
+        await t.dueno<{ s: string }>(
+          `select empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) as s
+             from empleo.postulacion p join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+            where p.id = $1`,
+          [c.id],
+        )
+      )[0]?.s;
+    await retirarEsperando(
+      c,
+      caso,
+      () =>
+        t.dueno(
+          "update empleo.aviso_publicado set corregir_hasta = clock_timestamp() + interval '5 seconds' where id = $1",
+          [c.aviso],
+        ),
+      async (tx) => {
+        expect(await loQueLee(), "el retiro llegó con el plazo ya cumplido").toBe("enviada");
+        await tx`select pg_sleep(5.2)`;
+        expect(await loQueLee()).toBe("aviso_cerrado");
+      },
+    );
+    // Lo que ya leyó cerrado no vuelve a decir que espera.
+    expect(await loQueLee()).toBe("aviso_cerrado");
+    await cortada(c);
+  });
+
+  it("RF-TAL-17: una entrevista cuya hora llega mientras el retiro espera ya se hizo: no se cancela", async () => {
+    const c = await postulacionCon(t);
+    const entrevista = await aceptada(c.g, c.p, c.id);
+    const caso = await reportado(t, c.aviso);
+    await bien(await cerrarAviso(c.g, c.aviso));
+    await retirarEsperando(
+      c,
+      caso,
+      async () => undefined,
+      async (tx) => {
+        // Empieza después de que empezó el retiro y antes de que deje de esperar.
+        await tx`
+          update empleo.entrevista set inicia_en =
+              (select max(a.xact_start) from pg_stat_activity a where a.wait_event_type = 'Lock') + interval '50 milliseconds'
+           where id = ${entrevista}`;
+        await tx`select pg_sleep(0.3)`;
+      },
+    );
+    const [e] = await t.dueno<{ situacion: string }>(
+      "select situacion from empleo.entrevista where id = $1",
+      [entrevista],
+    );
+    expect(e?.situacion).toBe("aceptada");
+    await cortada(c);
   });
 });

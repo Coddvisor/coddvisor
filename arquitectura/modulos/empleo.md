@@ -630,7 +630,7 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
     última consulta del RUC.
   - **Cambiar un aviso lleva su versión.** Si otra persona lo cambió desde que
     se abrió, la base responde CV057 y la pantalla pide volver a abrirlo.
-  - **Cerrar un aviso en revisión retira su caso** (`situacion = 'retirada'`).
+  - **Cerrar un aviso en revisión retira su caso** (`situacion = 'cerrada_por_el_negocio'`).
     Cerrar y resolver toman el mismo candado del negocio; resolver un caso
     cuyo aviso ya no espera responde CV054
     (`pruebas/carreras/cerrar-y-aprobar-a-la-vez.test.ts`). El caso de un
@@ -909,16 +909,21 @@ la base y lo que lee el negocio; la 2, lo que el equipo lee del caso.
   lo que la persona ya leyó cerrado.
 - **Un reporte busca su caso en este orden.** El que está pendiente; si no hay,
   el que retiró la versión que hoy tiene la cara pública; si no hay, el último
-  desestimado; y si no, uno nuevo. Reportar lo que ya se retiró se cuenta y no
-  vuelve a la cola. `anotar_reporte` lee la versión otra vez con el candado
+  desestimado mientras siga valiendo (menos de `talento.dias_tras_desestimar`
+  días, la misma versión y sin un motivo más grave); y si no, uno nuevo.
+  Reportar lo que ya se retiró se suma a ese caso, aunque el motivo sea más
+  grave, y no vuelve a la cola. `anotar_reporte` lee la versión otra vez con el candado
   tomado: mientras esperaba, el equipo pudo aprobar la vuelta del aviso. El
-  reporte anota la versión que vio la persona.
+  reporte anota la versión que vio la persona. Su cuenta se vacía a los
+  `talento.dias_de_reportes` de ese reporte, no del retiro que ya pasó.
 - **Lo que un retiro no puede dejar lo rechaza la tabla** (23514, o 23505 el
   segundo retiro). Una versión se retira una sola vez
   (`revision_del_equipo_un_retiro_por_version`). Un retiro no nace ni cambia si
   el aviso todavía se muestra o se corrige, si la versión no es la de su cara
-  pública o si queda otro caso suyo pendiente (`empleo.retiro_sin_pendientes`).
-  Y una versión retirada no vuelve a la vista (`empleo.retirado_no_vuelve`).
+  pública o si queda otro caso suyo pendiente; y mientras siga retirado no tiene
+  un reporte por decidir, ni nuevo ni reactivado (`empleo.retiro_sin_pendientes`).
+  Una versión retirada no vuelve a la vista ni recibe un plazo para corregir por
+  venir (`empleo.retirado_no_vuelve`).
   Las dos miran siempre lo que cambia. La primera mira también lo que nace, solo
   en sesiones normales, para que una copia de respaldo se pueda restaurar.
 - **Cuándo se cerró es un dato propio.** `empleo.aviso_publicado.cerrado_en`
@@ -929,8 +934,12 @@ la base y lo que lee el negocio; la 2, lo que el equipo lee del caso.
   lo que se guarda.
 - **El orden de los candados al retirar.** El del negocio
   (`empleo.publicaciones`), los casos, el aviso, su cara pública (`for no key
-  update`, como al cerrar), las postulaciones por id y sus entrevistas. Cerrar,
-  publicar, reportar, proponer y aceptar piden primero el del negocio. Guardar
+  update`, como al cerrar), las postulaciones por id y sus entrevistas. La hora
+  se mira con las postulaciones ya trabadas: un plazo o una entrevista que se
+  cumplen mientras el retiro espera ya pasaron, y no se tocan. Cerrar,
+  publicar, reportar, proponer y aceptar piden el del negocio antes de trabar
+  esas filas. Los que toma la persona van todavía antes: el suyo (aceptar, y
+  reportar desde su postulación) y el del pedido de un reporte. Guardar
   no lo pide: se encuentra con el retiro en la fila del aviso, y si llega
   después responde CV057. `anonimizar_vencidos` no espera a nadie: salta lo que
   está trabado y lo toma en la vuelta siguiente. Las carreras están en

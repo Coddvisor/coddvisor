@@ -66,6 +66,16 @@ async function comoTrabajos<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Los reportes del caso llegaron hace tantos días. Son un libro: se apaga su guardia un momento. */
+async function seReportoHace(caso: string, dias: number) {
+  await db.exec("alter table control.reporte_de_aviso disable trigger user");
+  await db.query(
+    "update control.reporte_de_aviso set reportado_en = now() - make_interval(days => $2) where revision_id = $1",
+    [caso, dias],
+  );
+  await db.exec("alter table control.reporte_de_aviso enable trigger user");
+}
+
 const anonimizar = (lote = 500, cursor: string | null = null) =>
   comoTrabajos(
     async () =>
@@ -755,6 +765,8 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
         "update control.revision_del_equipo set resuelto_en = now() - interval '181 days' where id = $1",
         [caso],
       );
+      // Se reportó antes de resolverse: también hace más que el plazo.
+      await seReportoHace(caso, 182);
       const v = await anonimizarTodo();
       assert.isAtLeast(v.reportes, 1);
       assert.strictEqual(await deQuien(), 0);
@@ -764,6 +776,40 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
         [caso],
       );
       assert.strictEqual(r.rows[0]?.n, 1);
+    });
+  });
+
+  it("RF-TAL-20 y RF-TAL-17: la cuenta de un reporte sumado a un retiro viejo se vacía a su propio plazo", async () => {
+    const c = await postulacionCon(db, t);
+    const caso = await reportado(db, c.aviso);
+    await retirar(caso);
+    // Retirado hace más que el plazo de los reportes; hoy lo reporta quien postuló.
+    await db.query(
+      "update control.revision_del_equipo set resuelto_en = now() - interval '181 days' where id = $1",
+      [caso],
+    );
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.reportar_desde_postulacion($1, $2, 'pide_datos_sensibles')", [
+        crypto.randomUUID(),
+        c.id,
+      ]),
+    );
+    const suyos = async () =>
+      (
+        await db.query<{ n: number }>(
+          "select count(*)::int as n from control.reporte_de_aviso where cuenta_id = $1 and revision_id = $2",
+          [c.cuenta, caso],
+        )
+      ).rows[0]?.n;
+    assert.strictEqual(await suyos(), 1, "no se sumó al caso que lo retiró");
+    await enTransaccion(db, async () => {
+      await anonimizarTodo();
+      assert.strictEqual(await suyos(), 1, "se vació el mismo día en que reportó");
+    });
+    await enTransaccion(db, async () => {
+      await seReportoHace(caso, 181);
+      await anonimizarTodo();
+      assert.strictEqual(await suyos(), 0, "pasado su plazo, no se vació");
     });
   });
 

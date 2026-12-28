@@ -559,6 +559,40 @@ describe("empleo: estados imposibles del aviso", () => {
     }
   });
 
+  it("RF-TAL-17 y RF-TAL-20: en una sesión que apaga los disparadores comunes, lo retirado tampoco vuelve, no se retira a medias y cerrar dice cuándo", async () => {
+    const { aviso } = await retirado(await negocioNuevo(db));
+    const otro = await avisoVisible(await negocioNuevo(db));
+    const caso = await reportado(otro);
+    await db.exec("begin; set local session_replication_role = replica;");
+    try {
+      assert.strictEqual(
+        await codigoDeError(
+          db,
+          "update empleo.aviso_publicado set situacion = 'visible' where id = $1",
+          [aviso],
+        ),
+        "23514",
+        "retirado_no_vuelve no está siempre encendido",
+      );
+      assert.strictEqual(
+        await codigoDeError(db, RETIRAR_EL_CASO, [caso, t.cuenta, 1]),
+        "23514",
+        "retiro_sin_pendientes no está siempre encendido",
+      );
+      // Sin su disparador, la regla de la tabla rechazaría este cierre.
+      assert.isNull(
+        await codigoDeError(
+          db,
+          "update empleo.aviso_publicado set situacion = 'cerrado' where id = $1",
+          [otro],
+        ),
+        "cerrado_en_al_cambiar no está siempre encendido",
+      );
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
   /** Corre una sentencia como dueño de la base en una transacción que se deshace, y devuelve su código de error. */
   async function codigoDeErrorEnTransaccion(sql: string, params: unknown[]) {
     await db.exec("begin");

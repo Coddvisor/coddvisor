@@ -256,6 +256,16 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
   await page.getByRole("link", { name: "Repartidor" }).click();
   await expect(page.getByText(texto("talento.avisos.pausado_texto"))).toBeVisible();
   await expect(page.getByText(texto("talento.editor.no_se_cerro"))).toHaveCount(0);
+
+  // La encargada lo cerró y lo volvió a guardar mientras lo veía: ya es un borrador, sin nada que
+  // cerrar. No se le pide que toque otra vez un botón que ya no está.
+  await expect(boton(page, "talento.editor.cerrar")).toBeEnabled();
+  situacion = "borrador";
+  respuesta = { situacion, avisadas: 0, yaEstaba: true };
+  await boton(page, "talento.editor.cerrar").click();
+  await expect(boton(page, "talento.editor.guardar")).toBeVisible();
+  await expect(boton(page, "talento.editor.cerrar")).toHaveCount(0);
+  await expect(page.getByText(texto("talento.editor.no_se_cerro"))).toHaveCount(0);
 });
 
 const enlace = (page: Page, nombre: string) => page.getByRole("link", { name: nombre });
