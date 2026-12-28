@@ -52,11 +52,11 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
 - [x] T8 `empleo.cancelar_cambio_de_ficha`. Necesita: T7. Cumple: RF-TAL-54.
   Hecho cuando: pasan las pruebas de base «cancelar vacía el texto y lo público
   no cambia» y «cancelar el de otro negocio no se puede». (hecha por FA, 2026-12-28)
-- [ ] T9 `empleo.leer_cambio_de_ficha` y `empleo.resolver_cambio_de_ficha`, con
+- [x] T9 `empleo.leer_cambio_de_ficha` y `empleo.resolver_cambio_de_ficha`, con
   la lectura anotada. Necesita: T7. Cumple: RF-TAL-54, RF-TAL-06, RF-TAL-25.
   Hecho cuando: pasan las pruebas de base «aprobar llega a todos sus avisos a la
   vista», «no aprobar deja lo anterior, con su motivo», «si cambió, no se
-  aprueba» y «sin rol o sin segundo paso, nada».
+  aprueba» y «sin rol o sin segundo paso, nada». (hecha por FA, 2026-12-28)
 - [ ] T10 El caso del primer aviso y el de un reporte muestran la frase, y
   aprobar un primer aviso dice qué nombre y qué frase se leyeron, si el negocio ya
   guardó una ficha. Necesita: T7. Cumple: RF-TAL-06, RF-TAL-17.
