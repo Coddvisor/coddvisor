@@ -44,14 +44,14 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Hecho cuando: los imposibles se rechazan (23514, y 23505 dos retiros de la
   misma versión), el retiro viejo entra al restaurar una copia, todas las
   pruebas de RF-TAL-17 siguen pasando, y `pnpm candado` y `pnpm foto` quedan al día. (hecha por FA, 2026-12-28)
-- [ ] T5 Las carreras: `cerrar-y-retirar-a-la-vez.test.ts` con cerrar, guardar,
+- [x] T5 Las carreras: `cerrar-y-retirar-a-la-vez.test.ts` con cerrar, guardar,
   publicar, reportar y otra persona del equipo contra el retiro, en los dos
   órdenes; reportar mientras se publica y se retira la versión siguiente; y el
   aviso cerrado en `resolver-y-cancelar-a-la-vez.test.ts` y en
   `anonimizar-y-retirar-a-la-vez.test.ts`.
   Necesita: T4. Cumple: RF-TAL-17, RF-TAL-23, RF-TAL-20.
   Hecho cuando: pasan sobre PostgreSQL 17 con dos conexiones, sin
-  interbloqueos, y cerrar y retirar dejan lo mismo en los dos órdenes.
+  interbloqueos, y cerrar y retirar dejan lo mismo en los dos órdenes. (hecha por FA, 2026-12-28)
 - [ ] T6 El negocio lee el hecho: primero, en `avisos.test.ts`, «cerrar un
   retirado responde rechazado», y en `editar-aviso.e2e.ts` su texto; después
   `rutaCerrar`, `editar-aviso.tsx` y `talento.editor.ya_retirado`.

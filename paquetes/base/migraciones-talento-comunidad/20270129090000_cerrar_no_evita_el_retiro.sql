@@ -616,9 +616,10 @@ begin
   -- El candado del negocio: el mismo de publicar, cerrar y resolver la cola.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_negocio::text, 0));
   -- La versión de la cara pública, leída otra vez con el candado tomado: la de
-  -- arriba es la que vio la persona, y mientras esto esperaba el negocio pudo
-  -- publicar otra y el equipo retirarla. El reporte anota la que vio; el caso se
-  -- busca con la de hoy.
+  -- arriba es la que vio la persona. Mientras esto esperaba, el equipo pudo
+  -- aprobar la vuelta de un retirado: con la de arriba, el reporte de un aviso a
+  -- la vista se perdería en el caso que ya se resolvió. El reporte anota la que
+  -- vio; el caso se busca con la de hoy.
   select p.numero_de_version into strict v_version_de_hoy from empleo.aviso_publicado p where p.id = p_aviso;
   -- El caso se escribe sin cuenta: nunca dice quién reportó.
   perform nucleo.firmar_contexto(null, null);
