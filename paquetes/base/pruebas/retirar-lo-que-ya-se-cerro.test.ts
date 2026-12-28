@@ -399,3 +399,118 @@ describe("RF-TAL-23: el plazo para corregir y el retiro", () => {
     assert.deepEqual(await puertasDelNegocio(c), CORTADAS);
   });
 });
+
+/** Los casos de reporte de un aviso: su situación y cuántos reportes tiene cada uno. */
+const casosDeReporte = async (aviso: string) =>
+  (
+    await db.query<{ id: string; situacion: string; reportes: number; gravedad: number }>(
+      `select r.id, r.situacion, r.gravedad,
+              (select count(*)::int from control.reporte_de_aviso x where x.revision_id = r.id) as reportes
+         from control.revision_del_equipo r
+        where r.aviso_id = $1 and r.motivo_de_entrada = 'reporte' order by r.creado_en, r.id`,
+      [aviso],
+    )
+  ).rows;
+
+describe("RF-TAL-17 y RF-TAL-23: cerrar y reportar respetan el retiro", () => {
+  it("RF-TAL-23: cerrar después del retiro no cambia nada, también si ya estaba cerrado cuando lo retiraron", async () => {
+    for (const antes of ["publicado", "cerrado"]) {
+      const c = await postulacionCon(db, t);
+      const caso = await reportado(db, c.aviso);
+      if (antes === "cerrado") await cerrar(c);
+      assert.isNull(await resolver(caso, false, MOTIVO));
+      const filas = async () =>
+        (
+          await db.query(
+            "select to_jsonb(a) as aviso, to_jsonb(p) as cara from empleo.aviso a join empleo.aviso_publicado p on p.id = a.id where a.id = $1",
+            [c.aviso],
+          )
+        ).rows;
+      const como = await filas();
+      for (const motivo of ["termino", "corregir"] as const)
+        assert.deepEqual(await cerrar(c, motivo), {
+          situacion: "rechazado",
+          avisadas: 0,
+          yaEstaba: true,
+        });
+      assert.deepEqual(await filas(), como, antes);
+    }
+  });
+
+  it("RF-TAL-23: cerrar responde lo mismo con un reporte pendiente que sin él: no le dice al negocio que lo reportaron", async () => {
+    const c = await postulacionCon(db, t);
+    const otra = await postulacionCon(db, t);
+    await reportado(db, c.aviso);
+    for (const motivo of ["corregir", "termino"] as const)
+      assert.deepEqual(await cerrar(c, motivo), await cerrar(otra, motivo));
+  });
+
+  it("RF-TAL-23: uno retirado, corregido y en espera sí se cierra, y su caso sale de la cola", async () => {
+    const c = await postulacionCon(db, t);
+    assert.isNull(await resolver(await reportado(db, c.aviso), false, MOTIVO));
+    await guardar(c);
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.publicar_aviso($1, $2, 'borrador')", [op(), c.aviso]),
+    );
+    const espera = await casoPendiente(db, c.aviso, "aviso_retirado");
+    assert.strictEqual((await cerrar(c))?.situacion, "cerrado");
+    assert.strictEqual((await comoQuedo(c.aviso))?.situacion, "cerrado");
+    assert.strictEqual((await casoEnLaTabla(espera))?.situacion, "cerrada_por_el_negocio");
+    assert.deepEqual(await puertasDelNegocio(c), CORTADAS);
+  });
+
+  it("RF-TAL-17: otro reporte a lo retirado se suma a su caso, también si es más grave", async () => {
+    const c = await postulacionCon(db, t);
+    // El primero, leve; el negocio cierra y vuelve a publicar: el caso nació en
+    // la versión de antes y el retiro es de la nueva.
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.reportar_aviso($1, $2, 'sueldo_o_datos_distintos')", [op(), c.aviso]),
+    );
+    await cerrar(c);
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.publicar_aviso($1, $2, 'cerrado')", [op(), c.aviso]),
+    );
+    const caso = await casoPendiente(db, c.aviso, "reporte");
+    const leve = (await casosDeReporte(c.aviso))[0]?.gravedad as number;
+    assert.isNull(await resolver(caso, false, MOTIVO));
+
+    assert.isNull(await reportarDesdePostulacion(c.cuenta, c.id));
+    const casos = await casosDeReporte(c.aviso);
+    assert.lengthOf(casos, 1, "abrió otro caso de un aviso ya retirado");
+    assert.strictEqual(casos[0]?.id, caso);
+    assert.strictEqual(casos[0]?.situacion, "retirada_por_el_equipo");
+    assert.strictEqual(casos[0]?.reportes, 2);
+    assert.isAbove(casos[0]?.gravedad as number, leve, "control: el segundo es más grave");
+  });
+
+  it("RF-TAL-17: corregido y esperando al equipo, un reporte todavía se suma al caso que lo retiró", async () => {
+    const c = await postulacionCon(db, t);
+    const caso = await reportado(db, c.aviso);
+    assert.isNull(await resolver(caso, false, MOTIVO));
+    await guardar(c);
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.publicar_aviso($1, $2, 'borrador')", [op(), c.aviso]),
+    );
+    assert.isNull(await reportarDesdePostulacion(c.cuenta, c.id));
+    const casos = await casosDeReporte(c.aviso);
+    assert.deepEqual(
+      casos.map((x) => [x.id, x.reportes]),
+      [[caso, 2]],
+    );
+  });
+
+  it("RF-TAL-17: vuelto a la vista con su aprobación, un reporte abre un caso nuevo, y ese también lo retira", async () => {
+    const c = await postulacionCon(db, t);
+    const primero = await reportado(db, c.aviso);
+    await cerrar(c);
+    assert.isNull(await resolver(primero, false, MOTIVO));
+    await volverAPublicar(db, c.g, t, c.aviso);
+    const segundo = await reportado(db, c.aviso);
+    assert.notStrictEqual(segundo, primero);
+    assert.isNull(await resolver(segundo, false, MOTIVO));
+    const versiones = [primero, segundo].map(async (x) => (await casoEnLaTabla(x))?.retirada);
+    const [v1, v2] = await Promise.all(versiones);
+    assert.isAbove(v2 as number, v1 as number);
+    assert.strictEqual((await comoQuedo(c.aviso))?.situacion, "rechazado");
+  });
+});

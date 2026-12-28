@@ -28,13 +28,13 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Hecho cuando: las siete situaciones se retiran con el mismo corte, el retiro
   de un cerrado conserva su fecha, y lo que ya se leía «El aviso se cerró» se
   sigue leyendo así. (hecha por FA, 2026-12-28)
-- [ ] T3 Cerrar y reportar respetan el retiro: primero «cerrar después del
+- [x] T3 Cerrar y reportar respetan el retiro: primero «cerrar después del
   retiro no cambia nada» y «otro reporte a lo retirado se suma a su caso»;
   después `cerrar_aviso` y `anotar_reporte`, que lee otra vez la cara pública
   con el candado tomado, en la misma migración.
   Necesita: T2. Cumple: RF-TAL-23, RF-TAL-17.
   Hecho cuando: las dos pruebas pasan, cerrar responde lo mismo con un reporte
-  pendiente que sin él, y un aviso que volvió a la vista abre un caso nuevo.
+  pendiente que sin él, y un aviso que volvió a la vista abre un caso nuevo. (hecha por FA, 2026-12-28)
 - [ ] T4 Lo imposible en la tabla: primero los casos que el plan
   lista en `avisos-estados-imposibles.test.ts`; después el índice único, los
   disparadores `retiro_sin_pendientes` y `retirado_no_vuelve`, y los reportes
