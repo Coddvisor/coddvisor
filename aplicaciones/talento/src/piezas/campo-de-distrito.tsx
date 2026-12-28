@@ -2,7 +2,7 @@
 // entrar al campo. Lo que se escribe a mano también vale donde la pantalla lo deje: sugiere, no obliga.
 import { texto } from "@coddvisor/textos";
 import { CampoConSugerencias } from "@coddvisor/ui-web";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type Ref, useState } from "react";
 import {
   type BuscadorDeDistritos,
   buscadorDeDistritos,
@@ -20,6 +20,7 @@ export function CampoDeDistrito({
   elegido,
   sinEstos = [],
   maxLength,
+  campo,
   alEscribir,
   alElegir,
 }: {
@@ -35,6 +36,8 @@ export function CampoDeDistrito({
   /** Los códigos que ya no hace falta ofrecer. */
   readonly sinEstos?: readonly string[];
   readonly maxLength?: number;
+  /** Para llevar el foco a él. */
+  readonly campo?: Ref<HTMLInputElement>;
   readonly alEscribir: (texto: string) => void;
   readonly alElegir: (distrito: DistritoParaElegir) => void;
 }) {
@@ -58,6 +61,9 @@ export function CampoDeDistrito({
           );
   return (
     <CampoConSugerencias
+      ref={campo}
+      // Sin esto, Enter guardaría el perfil con el distrito a medias.
+      enterEligeLaPrimera
       etiqueta={etiqueta}
       ayuda={buscar === null ? siNoBaja : ayuda}
       error={error}

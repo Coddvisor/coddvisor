@@ -508,6 +508,7 @@
   "talento.perfil.que_busca": "Qué trabajo busca",
   "talento.perfil.oficios": "Los trabajos que busca",
   "talento.perfil.eligio": "Eligió {n} de {tope}.",
+  "talento.perfil.eligio_todos": "Eligió {n} de {tope}. Para cambiar, quite uno.",
   "talento.perfil.eligio_de_mas": "Tiene {n} y el máximo es {tope}. Puede quitar, no sumar otro.",
   "talento.perfil.estudios": "Estudios",
   "talento.perfil.anios": "Años de experiencia",

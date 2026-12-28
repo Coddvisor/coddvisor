@@ -44,7 +44,7 @@ import {
 } from "../conversacion.tsx";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
-import { dia, frase, lista, momento, numero } from "../formato.ts";
+import { dia, frase, momento, numero } from "../formato.ts";
 import { Camino, etapaDeHoy } from "../piezas/camino.tsx";
 import { FichaDeLaPersona } from "../piezas/ficha-de-la-persona.tsx";
 import { HorasDelCelular } from "../piezas/horas-del-celular.tsx";

@@ -45,7 +45,7 @@ import {
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { alVolverALaPestana } from "../al-volver.ts";
 import {
   type Avance,
@@ -121,10 +121,17 @@ const conElija = (l: readonly { valor: string; texto: string }[]) => [
   ...l,
 ];
 const alcance = (n: number, tope: number) =>
-  texto(n > tope ? "talento.perfil.eligio_de_mas" : "talento.perfil.eligio", {
-    n: String(n),
-    tope: String(tope),
-  });
+  texto(
+    n > tope
+      ? "talento.perfil.eligio_de_mas"
+      : n === tope
+        ? "talento.perfil.eligio_todos"
+        : "talento.perfil.eligio",
+    {
+      n: String(n),
+      tope: String(tope),
+    },
+  );
 
 /** Lo que lee la ruta y necesita la pantalla. */
 export interface DatosDelPerfil {
@@ -173,6 +180,8 @@ function PaginaDelPerfil({
   const [quitoLoEscrito, setQuitoLoEscrito] = useState(false);
   /** Lo que se escribe para sumar un distrito al que puede ir. No es del perfil hasta elegirlo. */
   const [porSumar, setPorSumar] = useState("");
+  /** A él va el foco al quitar el último distrito. */
+  const sumarDistrito = useRef<HTMLInputElement>(null);
 
   function poner(cambio: Partial<Escrito>) {
     const nuevo = { ...escrito, ...cambio };
@@ -319,16 +328,6 @@ function PaginaDelPerfil({
 
   const lado = (
     <>
-      <Tarjeta titulo={texto("talento.perfil.asi_le_ven")}>
-        {conAlgo ? (
-          <FichaDeLaPersona copia={copia} cat={cat} enviada={false} />
-        ) : (
-          <Parrafo tono="suave">{texto("talento.perfil.asi_le_ven_vacio")}</Parrafo>
-        )}
-        {sinGuardar(escrito, sobre) ? (
-          <Parrafo>{texto("talento.perfil.sin_guardar")}</Parrafo>
-        ) : null}
-      </Tarjeta>
       <Tarjeta>
         {para ? (
           <BarraDeAvance valor={avance.completas} maximo={avance.partes}>
@@ -354,6 +353,16 @@ function PaginaDelPerfil({
           <EnlaceALaPagina to="/trabajos/$id" params={{ id: aviso }}>
             {texto("talento.perfil.volver_al_aviso")}
           </EnlaceALaPagina>
+        ) : null}
+      </Tarjeta>
+      <Tarjeta titulo={texto("talento.perfil.asi_le_ven")}>
+        {conAlgo ? (
+          <FichaDeLaPersona copia={copia} cat={cat} enviada={false} />
+        ) : (
+          <Parrafo tono="suave">{texto("talento.perfil.asi_le_ven_vacio")}</Parrafo>
+        )}
+        {sinGuardar(escrito, sobre) ? (
+          <Parrafo>{texto("talento.perfil.sin_guardar")}</Parrafo>
         ) : null}
       </Tarjeta>
     </>
@@ -537,6 +546,7 @@ function PaginaDelPerfil({
                 <Pila espacio="chico">
                   {listas.distritosDondePuede.length < para.listas.topes.distritos ? (
                     <CampoDeDistrito
+                      campo={sumarDistrito}
                       etiqueta={texto("talento.perfil.puede_ir_sumar")}
                       ayuda={alcance(
                         listas.distritosDondePuede.length,
@@ -579,6 +589,7 @@ function PaginaDelPerfil({
                       )
                     }
                     quitar={(que) => texto("talento.perfil.quitar_que", { que })}
+                    siNoQueda={sumarDistrito}
                   />
                 </Pila>
                 <Casilla

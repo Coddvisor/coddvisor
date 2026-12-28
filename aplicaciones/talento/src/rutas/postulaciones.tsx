@@ -26,7 +26,6 @@ import {
   AvisoFijo,
   Boton,
   Confirmacion,
-  ConIniciales,
   Eleccion,
   Encabezado,
   esClicSimple,
@@ -37,7 +36,6 @@ import {
   IconoCandado,
   IconoUsuario,
   LineaDeTiempo,
-  ListaDeDatos,
   ListaYDetalle,
   Pagina,
   PanelLateral,
@@ -73,7 +71,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { quienMira } from "../al-volver.ts";
-import { catalogos, nombre } from "../catalogos.ts";
+import { catalogos } from "../catalogos.ts";
 import { olvidarOperacion, operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import {
   ConversacionDeLaPostulacion,
@@ -85,7 +83,7 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
 import { Cargando } from "../estados.tsx";
 import { type Fallo, textoDelFallo } from "../fallo.ts";
-import { dia, frase, lista } from "../formato.ts";
+import { dia, frase } from "../formato.ts";
 import { misPermisos } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { LoQueCuenta, QuienEs } from "../piezas/ficha-de-la-persona.tsx";
@@ -862,7 +860,7 @@ function Detalle() {
   return (
     <>
       {copia?.nombre ? (
-        <QuienEs copia={copia} nivel={2}>
+        <QuienEs copia={copia} comoTitulo>
           <Parrafo tono="suave">{frase(TARJETA, p.enviadaEn)}</Parrafo>
         </QuienEs>
       ) : (

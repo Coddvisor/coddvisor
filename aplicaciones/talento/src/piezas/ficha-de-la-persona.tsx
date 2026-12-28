@@ -15,11 +15,12 @@ const renglones = (l: readonly string[] | undefined) => (l && l.length > 0 ? l.j
 /** Quién es: sus iniciales, su nombre, dónde vive, sus estudios y su experiencia. */
 export function QuienEs({
   copia,
-  nivel = 3,
+  comoTitulo = false,
   children,
 }: {
   readonly copia: Copia;
-  readonly nivel?: 2 | 3;
+  /** Si el nombre es el título de lo que sigue, como en la ficha del negocio. */
+  readonly comoTitulo?: boolean;
   readonly children?: ReactNode;
 }) {
   const lineas = [
@@ -31,7 +32,8 @@ export function QuienEs({
   ].filter((l): l is string => Boolean(l));
   return (
     <ConIniciales nombre={copia.nombre ?? ""}>
-      {copia.nombre ? <Titulo nivel={nivel}>{copia.nombre}</Titulo> : null}
+      {copia.nombre && comoTitulo ? <Titulo nivel={2}>{copia.nombre}</Titulo> : null}
+      {copia.nombre && !comoTitulo ? <Parrafo tono="destacado">{copia.nombre}</Parrafo> : null}
       {lineas.map((l) => (
         <Parrafo key={l} tono="suave">
           {l}
