@@ -1,6 +1,6 @@
 // Un servidor simulado de Postulantes (RF-TAL-49), con su estado: qué hay en cada etapa, quién se abrió y qué se
 // respondió. Sirve para lo que cuesta armar con el de verdad: muchas personas, otra que responde a la vez, un envío que
-// no salió o un servidor de antes. El recorrido con el servidor de verdad está en postulantes-por-etapa.e2e.ts.
+// no salió o un servidor de antes. El recorrido con el servidor de verdad está en postulantes-recorrido.e2e.ts.
 import type {
   AvisosConPostulantes,
   EtapaDePostulacion,

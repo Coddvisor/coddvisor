@@ -1,6 +1,6 @@
 // R41, Postulantes por etapa (RF-TAL-49, RF-TAL-10, RF-TAL-12, EX-08, EX-18, EX-22): la lista con sus pestañas en el
 // celular, las columnas en la computadora, «Responder» desde la tarjeta, el menú y el cambio de aviso. Con el servidor
-// simulado (postulantes-simulados.ts) lo que cuesta armar; al final, el recorrido con el de verdad.
+// simulado (postulantes-simulados.ts) lo que cuesta armar; el recorrido con el de verdad está en postulantes-recorrido.e2e.ts.
 import AxeBuilder from "@axe-core/playwright";
 import { texto as t } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";

@@ -145,8 +145,8 @@ fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
 Talento. Cambio del 23-dic-2026, R43: «Postulantes» también se esconde y baja;
 con su columna, el puesto se partía a media palabra.)
 
-Una sola lista es distinta en el teléfono: «Quienes postulan», también de
-Talento. En la computadora es una tabla; en el teléfono, o donde su caja sea
+Una sola lista es distinta en el teléfono: «Postulantes», también de
+Talento (hasta el 28-dic-2026, «Quienes postulan»). En la computadora es una tabla; en el teléfono, o donde su caja sea
 angosta, cada postulación es una fila que se toca entera y dice los mismos
 datos que la tabla: cuándo llegó, en qué va, si ya se abrió y, si el aviso
 tiene más de una opción de pago, a cuál postuló. No es una lista de tarjetas:

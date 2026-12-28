@@ -58,7 +58,7 @@ del módulo, nunca su base ni su servidor.
   con la primera columna fija, la del importe principal fija a la derecha y
   las demás corriendo de lado juntas. Nunca tarjetas en su lugar. La fecha va
   en su columna, no como título de un grupo; los importes, a la derecha, y el
-  total, al pie. La única excepción es «Quienes postulan», de Talento: en una
+  total, al pie. La única excepción es «Postulantes», de Talento: en una
   caja angosta es de filas que se tocan enteras (EX-29; cambio del
   23-dic-2026, ronda R36 de Talento). Siempre por cursor y con límite. El
   estado de la tabla (columnas, orden, filtros) se guarda como vista con
