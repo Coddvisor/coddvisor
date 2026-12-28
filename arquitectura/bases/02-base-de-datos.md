@@ -1431,7 +1431,8 @@ regla, en la misma solicitud.
   `control.reporte_contado_de_cuenta`, `control.reporte_de_aviso`,
   `control.reportes_del_dia`, `control.revision_del_equipo`,
   `control.verificacion_negocio` y `control.visita_por_hora`. Su rol de
-  puertas es `coddvisor_puertas_empleo`.
+  puertas es `coddvisor_puertas_empleo`. El rol `coddvisor_olvidos` ejecuta
+  las funciones de volver a olvidar después de restaurar una copia, y nada más.
 - **El ERP** llega solo a la base del ERP, y va en `migraciones-gestion/`: los
   esquemas `tesoreria`, `ventas`, `catalogo`, `inventario`, `contabilidad` y
   `terceros`. Y de `configuracion`, los módulos, las reglas de la tienda, las
