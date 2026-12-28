@@ -212,9 +212,14 @@ jobs:
         run: node herramientas/desplegar/desplegar.mjs guardar
       # Sin revisión del pase de Supabase en el encabezado, como pide config.toml:
       # las rutas revisan la cookie. La CLI arma la función con Docker, que trae el runner.
+      # La imagen la baja de ghcr.io: el registro por omisión, el de Amazon, frenó
+      # la descarga el 23-dic-2026 («toomanyrequests») con la base ya migrada y la
+      # función sin desplegar. «functions deploy» usa un solo registro: si este
+      # falla, no salta a otro.
       - name: Desplegar la función servicio
         if: steps.vigente.outputs.publicar == 'true'
         env:
+          SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase functions deploy servicio --project-ref "$SUPABASE_PROYECTO_REF" --no-verify-jwt --use-docker --yes
       # Sin token: llama como cualquiera desde afuera, directo y por el Worker
