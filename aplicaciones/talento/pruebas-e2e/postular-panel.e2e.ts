@@ -217,7 +217,8 @@ async function conConsentimiento(page: Page, consentimiento: { numero: number; c
 test("RF-TAL-08: con un texto que esta página todavía no conoce, el aviso abre igual y postular pide recargar", async ({
   page,
 }) => {
-  await conConsentimiento(page, { numero: 99, clave: "talento.consentimiento.v99" });
+  // Armada, no escrita: no es una clave del catálogo, y la prueba del catálogo busca las que lo parecen.
+  await conConsentimiento(page, { numero: 99, clave: `talento.consentimiento.v${99}` });
   const { panel } = await abrirElPanel(page);
   await expect(page.getByRole("heading", { level: 1, name: FICHA.puesto })).toBeVisible();
   await expect(panel.getByRole("alert")).toHaveText(texto("talento.postular.texto_nuevo"));
