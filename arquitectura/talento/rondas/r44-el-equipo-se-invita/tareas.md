@@ -56,9 +56,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T11 Cambiar el rol, quitar y devolver. Necesita: T9. Cumple: RF-TAL-52.
   Hecho cuando: con la parte apagada solo se puede quitar, el pedido siguiente ya no pasa, vuelve con su rol, y la segunda
   persona lee que ya cambió. (hecha por FA, 2026-12-28)
-- [ ] T12 Las tres listas, por cursor. Necesita: T7, T11. Cumple: RF-TAL-52,
+- [x] T12 Las tres listas, por cursor. Necesita: T7, T11. Cumple: RF-TAL-52,
   RF-TAL-25. Hecho cuando: solo las recibe quien administra, y una invitación
-  cerrada no dice a quién.
+  cerrada no dice a quién. (hecha por FA, 2026-12-28)
 - [ ] T13 Vencer, vaciar y quitar los nombres a los 2 años. Necesita: T7, T12.
   Cumple: RF-TAL-52, RNF-PRI-06. Hecho cuando: pasan los tres casos, el permiso de
   crear la cuenta también queda sin el correo, y repetirla no cambia nada.
