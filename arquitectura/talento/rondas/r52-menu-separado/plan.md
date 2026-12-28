@@ -2,6 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-28
+Aprobó: FA, 2026-12-28
 
 Va en una sola solicitud de código. No toca la base, el servidor ni la app.
 
