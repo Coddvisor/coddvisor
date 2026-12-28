@@ -160,8 +160,7 @@ Ninguna.
 - ¿Con portada oscura, como `prototipos/talento-rediseno/`, o clara, como la
   captura? Clara, como la captura que mandó FA. La portada oscura de este Inicio
   entró a la maqueta del rediseño el 22-dic-2026, en la solicitud 646, y esta
-  ronda la cambia. No se le preguntó aparte a FA: la solicitud de este plan lo
-  deja a la vista como decisión de quien aprueba.
+  ronda la cambia. FA, 2026-12-28.
 - ¿Las fechas van como en la captura («viernes 1 de enero»)? No: 01/01/2027, como
   manda EX-19 para todo Coddvisor. R43 lo resolvió igual.
 - ¿«Esta semana» o siete días? Siete días desde hoy, a la hora del local, y el
