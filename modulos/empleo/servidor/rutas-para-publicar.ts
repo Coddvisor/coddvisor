@@ -1,9 +1,10 @@
 // Lo que se dice antes de publicar (R40): las publicaciones que quedan, los días que se
-// ve un aviso y los parámetros del mínimo (RF-TAL-03, RF-TAL-05). Solo lee, y solo de
-// los locales donde la persona publica (RF-TAL-18). Quien decide es
-// empleo.publicar_aviso: esto cuenta y lee lo mismo que ella.
+// ve un aviso y los parámetros del mínimo (RF-TAL-03, RF-TAL-05). Y lo que Mis avisos
+// dice del plan (R43, RF-TAL-51). Solo lee, y solo de los locales donde la persona
+// publica (RF-TAL-18). Quien decide es empleo.publicar_aviso: las publicaciones salen de
+// empleo.publicaciones_del_mes, la cuenta con que ella decide.
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { ParaPublicar } from "../contratos/para-publicar.ts";
+import { ParaPublicar, PublicacionesDelMes } from "../contratos/para-publicar.ts";
 import { crearContextos, json, problema } from "./comun.ts";
 import { respuesta } from "./problema.ts";
 import type { Transaccion } from "./puertas.ts";
@@ -13,6 +14,16 @@ const rutaParaPublicar = createRoute({
   path: "/api/talento/para-publicar",
   responses: {
     200: json(ParaPublicar, "Lo que hay que saber antes de publicar, por país y fecha del local"),
+    403: problema("Sin sesión, o sin un local donde publicar"),
+    404: problema("Sin negocio activo"),
+  },
+});
+
+const rutaPublicacionesDelMes = createRoute({
+  method: "get",
+  path: "/api/talento/publicaciones-del-mes",
+  responses: {
+    200: json(PublicacionesDelMes, "Cuántas publicaciones usó este mes y cuántas trae su plan"),
     403: problema("Sin sesión, o sin un local donde publicar"),
     404: problema("Sin negocio activo"),
   },
@@ -150,6 +161,32 @@ export function rutasParaPublicar(d: Parameters<typeof crearContextos>[0]) {
     if (r.ok.length === 0)
       return respuesta({ status: 403, clave: "talento.errores.sin_permiso" }) as never;
     return c.json({ grupos: r.ok }, 200, { "cache-control": "private, no-store" });
+  });
+
+  app.openapi(rutaPublicacionesDelMes, async (c) => {
+    const r = await conNegocio(c.req.raw.headers, (tx) =>
+      // Sin un local donde publicar, el «having» no deja ningún día, y no sale ninguna fila.
+      tx.consultar<{ plan: string; usadas: number; del_mes: number; vuelven: string }>(
+        `select p.clave_de_texto as plan, c.usadas, c.del_mes,
+                (date_trunc('month', d.dia) + interval '1 month')::date::text as vuelven
+           from (select min((now() at time zone l.zona_horaria)::date) as dia
+                   from nucleo.establecimiento l
+                  where l.tenant_id = nucleo.tenant_actual()
+                    and l.id in (select identidad.locales_con_permiso('talento.publicar_avisos'))
+                 having count(*) > 0) d
+          cross join lateral empleo.publicaciones_del_mes(d.dia) c
+          cross join lateral configuracion.plan_vigente() v
+           join configuracion.plan p on p.codigo = v.codigo`,
+      ),
+    );
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    const [uso] = r.ok;
+    if (!uso) return respuesta({ status: 403, clave: "talento.errores.sin_permiso" }) as never;
+    return c.json(
+      { plan: uso.plan, usadas: uso.usadas, delMes: uso.del_mes, vuelven: uso.vuelven },
+      200,
+      { "cache-control": "private, no-store" },
+    );
   });
 
   return app;

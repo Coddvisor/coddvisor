@@ -79,12 +79,12 @@ y T6 no se necesitan entre sí y pueden ir a la vez.
   Hecho cuando: pasan la prueba de base «publicar y la cuenta dan el mismo
   número» y todas las pruebas y carreras de publicar que ya existen, sin
   cambiar ninguna. (hecha por FA, 2026-12-28)
-- [ ] T14 `GET /api/talento/publicaciones-del-mes`: cuántas usó, cuántas trae
+- [x] T14 `GET /api/talento/publicaciones-del-mes`: cuántas usó, cuántas trae
   el plan, su nombre y cuándo vuelven. Necesita: T13. Cumple: RF-TAL-51,
   RF-TAL-05, RF-TAL-18.
   Hecho cuando: pasan las pruebas de servidor «2 de 3, y después de publicar 3
   de 3», «el primer día del mes, 0», «con dos zonas cuenta el mes del que va
-  más atrás» y «quien solo revisa no lo recibe».
+  más atrás» y «quien solo revisa no lo recibe». (hecha por FA, 2026-12-28)
 - [ ] T15 La frase y la barra del plan en Mis avisos. Necesita: T12, T14.
   Cumple: RF-TAL-51, RF-TAL-05, EX-19.
   Hecho cuando: pasan las pruebas de navegador «usó 3 de 3 dice cuándo vuelven»

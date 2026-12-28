@@ -42,7 +42,9 @@ export function alNoCoincidirLaPestana(hacer: (motivo: NoCoincide) => void): voi
  * pruebas/pestana-contra-el-servidor.test.ts exige que digan lo mismo de cada ruta.
  */
 export const esDeUnNegocio = (ruta: string): boolean =>
-  /^\/api\/(negocio|talento\/avisos|talento\/negocio|talento\/para-publicar)([/?]|$)/.test(ruta);
+  /^\/api\/(negocio|talento\/avisos|talento\/negocio|talento\/para-publicar|talento\/publicaciones-del-mes)([/?]|$)/.test(
+    ruta,
+  );
 
 const cliente = crearClienteWeb({
   // Lo desconocido es nuestro: «Algo falló de nuestro lado».
