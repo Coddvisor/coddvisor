@@ -347,9 +347,11 @@ const PROPIO = (n: string) =>
  * borra sus filas, las de lo que ella misma retira, apagando y volviendo a
  * encender su candado en la misma transacción. La lista de olvidados, desde R21
  * de Talento: si una fila se pudiera cambiar o borrar, restaurar una copia
- * devolvería a quien pidió que lo olvidaran (RF-TAL-16).
+ * devolvería a quien pidió que lo olvidaran (RF-TAL-16). Los accesos retirados,
+ * por lo mismo: restaurar una copia devolvería un acceso ya quitado.
  */
 export const TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN = [
+  "control.acceso_retirado",
   "control.migracion_aplicada",
   "control.olvido",
   "nucleo.tabla_registrada",
@@ -391,6 +393,7 @@ export const NEGOCIO_SOLO_POR_PUERTA: Readonly<Record<string, string>> = {
 // no figura aquí es una falta; para agregar una se cambia la lista con su
 // porqué en 02-base-de-datos.md, y lo aprueba un administrador.
 const TABLAS_DE_CONTROL: readonly string[] = [
+  "control.acceso_retirado",
   "control.alta_de_negocio",
   "control.alta_permitida",
   "control.anotacion_del_equipo",

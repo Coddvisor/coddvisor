@@ -646,7 +646,7 @@ lista cerrada del plano de control (BD-16, T53).
   ningún rol de la aplicación lee la tabla. Necesita: T49.
   Cumple: RF-TAL-16.
   Hecho cuando: la prueba falla porque la tabla no existe. (hecha por FA, 2026-12-28)
-- [ ] T53 `control.acceso_retirado` (fila 37), en una migración de Talento,
+- [x] T53 `control.acceso_retirado` (fila 37), en una migración de Talento,
   de clase `control`: id, tipo, huella (`resumen`, `[personal]` y
   estadísticas 0, con el porqué de la decisión 12), cómo quedó, el día, cuándo
   se anotó y `estado`. Reglas: el tipo y el «cómo quedó» de su lista, por
@@ -663,7 +663,7 @@ lista cerrada del plano de control (BD-16, T53).
   Cumple: RF-TAL-16, RNF-PRI-06.
   Hecho cuando: los casos de forma y de estados imposibles de T52 pasan, el
   verificador pasa, e `inventario-de-datos-personales.test.ts` falla con la
-  fila nueva antes de la migración y pasa después.
+  fila nueva antes de la migración y pasa después. (hecha por FA, 2026-12-28)
 - [ ] T54 Los disparadores de `identidad` y de `control` que anotan (fila 37),
   en una migración de Talento, con sus funciones en su propio módulo, como
   `identidad.copiar_membresia`: uno sobre `identidad.membresia`, cuando su

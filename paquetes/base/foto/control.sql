@@ -4,6 +4,36 @@
 -- esquema control: El plano de control: cuentas, sesiones y lo que no es de ningún negocio. La aplicación no lo lee; Better Auth lee y escribe solo sus tablas, con coddvisor_autenticacion.
 -- permisos del esquema: coddvisor_autenticacion: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
 
+-- tabla control.acceso_retirado (clase control; seguridad por fila: no): Cada vez que algo dejó de dar acceso a los datos de quienes postulan, o de dejar que un negocio les escriba, solo por el resumen (SHA-256) del id de su fila, para volver a quitarlo después de restaurar una copia (RF-TAL-16). La misma fila puede estar varias veces: dos bajas son dos entradas. Solo se anexa.
+create table control.acceso_retirado (
+  id uuid not null,  -- UUIDv7: dice cuándo se anotó. La lista que vive fuera de la base lo lleva, y volver a olvidar lo reusa.
+  tipo text not null,  -- Qué fila dejó de dar acceso: membresia (de un integrante), equipo (un lugar del equipo de Coddvisor), postulacion, entrevista o bloqueo.
+  resumen text not null (estadísticas 0),  -- [personal] SHA-256 en hexadecimal del id de la fila que se busca en la copia: la membresía, el lugar del equipo, la postulación o la entrevista; en un bloqueo, la postulación desde la que se bloqueó. Es un dato personal seudónimo: quien lee esta lista y esas tablas, o tiene una copia, calcula la huella de cada fila y sabe a quién se le quitó el acceso, quién se retiró o quién bloqueó, y qué día.
+  como_quedo text not null,  -- Cómo quedó. De una membresía: suspendida, de_baja o sin_rol (se archivó un rol suyo). De un lugar del equipo: cerrado. De una postulación: retirada. De una entrevista: cancelada_por_persona, cancelada_por_negocio o cancelada_por_coddvisor. De un bloqueo: bloqueado.
+  fecha_de_retiro date not null,  -- El día, en UTC, en que el acceso deja de valer: el de hoy, o el del fin de un lugar del equipo, que puede ser futuro.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla acceso_retirado_como_quedo_de_su_tipo: CHECK (
+CASE tipo
+    WHEN 'membresia'::text THEN (como_quedo = ANY (ARRAY['suspendida'::text, 'de_baja'::text, 'sin_rol'::text]))
+    WHEN 'equipo'::text THEN (como_quedo = 'cerrado'::text)
+    WHEN 'postulacion'::text THEN (como_quedo = 'retirada'::text)
+    WHEN 'entrevista'::text THEN (como_quedo = ANY (ARRAY['cancelada_por_persona'::text, 'cancelada_por_negocio'::text, 'cancelada_por_coddvisor'::text]))
+    WHEN 'bloqueo'::text THEN (como_quedo = 'bloqueado'::text)
+    ELSE false
+END)
+-- regla acceso_retirado_es_resumen: CHECK ((resumen ~ '^[0-9a-f]{64}$'::text))
+-- regla acceso_retirado_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla acceso_retirado_pkey: PRIMARY KEY (id)
+-- regla acceso_retirado_siempre_activo: CHECK ((estado = 'activo'::text))
+CREATE UNIQUE INDEX acceso_retirado_pkey ON control.acceso_retirado USING btree (id);
+CREATE INDEX acceso_retirado_resumen ON control.acceso_retirado USING btree (resumen);
+CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON control.acceso_retirado FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.acceso_retirado FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+
 -- tabla control.alta_de_negocio (clase control; seguridad por fila: no): Cada negocio abierto, con la operación (op_id) de la cuenta que lo abrió: repetirla devuelve el mismo negocio (RF-TAL-02). Solo guarda identificadores.
 create table control.alta_de_negocio (
   id uuid not null,  -- UUIDv7.

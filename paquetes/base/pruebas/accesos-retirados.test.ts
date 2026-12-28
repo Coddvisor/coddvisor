@@ -44,7 +44,7 @@ const anotado = async (fila: string): Promise<string[]> =>
   (
     await db.query<{ v: string }>(
       `select tipo || ' ' || como_quedo ||
-              case when dia = (creado_en at time zone 'UTC')::date then '' else ' ' || dia end as v
+              case when fecha_de_retiro = (creado_en at time zone 'UTC')::date then '' else ' ' || fecha_de_retiro end as v
          from control.acceso_retirado where resumen = $1 order by creado_en, id`,
       [resumen(fila)],
     )
@@ -156,7 +156,7 @@ describe("RF-TAL-16: quitar el acceso de un integrante queda anotado", () => {
     const id = (await db.query<{ id: string }>("select nucleo.uuid_nuevo() as id")).rows[0]?.id;
     await db.exec("begin");
     await db.query(
-      "insert into control.acceso_retirado (id, tipo, resumen, como_quedo, dia) values ($1, 'membresia', $2, 'suspendida', '2026-12-01')",
+      "insert into control.acceso_retirado (id, tipo, resumen, como_quedo, fecha_de_retiro) values ($1, 'membresia', $2, 'suspendida', '2026-12-01')",
       [id, resumen(m.id)],
     );
     await db.query("update identidad.membresia set situacion = 'suspendida' where id = $1", [m.id]);
@@ -286,7 +286,7 @@ describe("RF-TAL-16: lo que un negocio deja de poder leer o escribir queda anota
 
 describe("RF-TAL-16, RNF-PRI-06: la tabla de los accesos retirados", () => {
   const INSERTAR =
-    "insert into control.acceso_retirado (id, tipo, resumen, como_quedo, dia, estado) values (nucleo.uuid_nuevo(), $1, $2, $3, '2026-12-01', $4)";
+    "insert into control.acceso_retirado (id, tipo, resumen, como_quedo, fecha_de_retiro, estado) values (nucleo.uuid_nuevo(), $1, $2, $3, '2026-12-01', $4)";
   const DE_CADA_TIPO: Readonly<Record<string, readonly string[]>> = {
     membresia: ["suspendida", "de_baja", "sin_rol"],
     equipo: ["cerrado"],
@@ -329,7 +329,7 @@ describe("RF-TAL-16, RNF-PRI-06: la tabla de los accesos retirados", () => {
   it("RF-TAL-16: una entrada no se cambia, no se borra y no se vacía", async () => {
     await db.query(INSERTAR, ["equipo", resumen("queda"), "cerrado", "activo"]);
     for (const orden of [
-      "update control.acceso_retirado set dia = '2026-12-02'",
+      "update control.acceso_retirado set fecha_de_retiro = '2026-12-02'",
       "delete from control.acceso_retirado",
       "truncate control.acceso_retirado",
     ])

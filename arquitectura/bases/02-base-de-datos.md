@@ -1420,7 +1420,8 @@ regla, en la misma solicitud.
   `configuracion.plan_vigente()` y `configuracion.derecho_del_negocio()`.
 - **Talento y la comunidad** llegan solo a la base pública, y van en
   `migraciones-talento-comunidad/`: los esquemas `empleo` y `comunidad`, y las
-  14 tablas de control de Talento, `control.aviso_publicado_de`,
+  15 tablas de control de Talento, `control.acceso_retirado`,
+  `control.aviso_publicado_de`,
   `control.cancelacion_del_negocio`, `control.direccion_verificada`,
   `control.intento_de_revisar_ruc`, `control.lectura_del_equipo`,
   `control.mensaje_a_coddvisor`, `control.olvido`, `control.postulacion_vista`,
@@ -1913,6 +1914,19 @@ solo se anexan (`TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`, en
 de tablas: su `estado` es siempre `activo` y sus dos candados están siempre
 encendidos. Si una fila se pudiera cambiar, borrar o apagar, restaurar una copia
 devolvería a quien pidió que lo olvidaran, y nadie lo notaría. Pendiente de la
+aprobación de un administrador.
+
+Con la cuarta solicitud de R21 de Talento (T53, 28-dic-2026) entra a la lista de
+control, y a la de las que solo se anexan, `control.acceso_retirado`: cada vez que
+una fila dejó de dar acceso a los datos de quienes postulan, o de dejar que un
+negocio les escriba, por la huella de su id, cómo quedó y el día. No es de un
+negocio ni de una persona: junta lo de las membresías, el equipo de Coddvisor, las
+postulaciones, las entrevistas y los bloqueos. Hace falta porque una copia
+restaurada devuelve también ese acceso, y nada más dice cuál se quitó después de
+tomarla. Su huella es un dato personal seudónimo y lleva sus estadísticas en 0,
+como la de `control.olvido`. La escriben las puertas de identidad y las de empleo;
+la aplicación no la lee. Su porqué está en
+`../talento/rondas/r21-la-apertura/plan.md`, decisión 25. Pendiente de la
 aprobación de un administrador.
 
 Con R4 de Talento (decisiones de la fundadora del 7-dic-2026) entra a la lista
