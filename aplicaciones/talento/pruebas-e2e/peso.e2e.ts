@@ -2,14 +2,22 @@
 // el teléfono lee todos los bytes aunque la red lleve menos. El techo es un número y solo baja: 570 KiB desde R23, que
 // sacó Zod de la web (medida el 20-dic-2026, pesaba 528 530 bytes, unos 516 KiB). Los 300 KiB de EX-20 quedan como
 // meta sin fecha: piden partir la web. Si una página pesa más, la prueba dice cuánto y de qué archivo.
+//
+// El CV a toques (RF-TAL-29, R17) es una página aparte, con su entrada: sus tarjetas y lo que arma su PDF no bajan con
+// ninguna otra, y él no baja el resto de Talento.
 import { readdirSync } from "node:fs";
+import { texto as delCv } from "@coddvisor/textos/cv";
 import { expect, type Page, test } from "@playwright/test";
+import cvDeLosPaises from "../src/cv/generado/cv.json" with { type: "json" };
 
 /** El máximo de JavaScript de una página, sin comprimir, en bytes. */
 const TECHO = 570 * 1024;
 
 /** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo lo de APARTE. */
-const PAGINAS = ["/", "/entrar", "/no-existe"] as const;
+const DE_LA_WEB = ["/", "/entrar", "/no-existe"] as const;
+/** El CV a toques, con su propia entrada (cv.html). */
+const DEL_CV = "/cv";
+const PAGINAS = [...DE_LA_WEB, DEL_CV] as const;
 
 /** Lo que usa solo quien tiene un negocio, lo registra, o es del equipo de Coddvisor: baja en su propio archivo, junto con los datos de su página. */
 const APARTE = [
@@ -21,9 +29,13 @@ const APARTE = [
   { que: "las cifras del equipo", archivo: "las-cifras" }, // R13, T26
 ] as const;
 
-/** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo. */
-async function jsDe(page: Page, ruta: string): Promise<{ total: number; archivos: string[] }> {
+/** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo y lo que dicen todos juntos. */
+async function jsDe(
+  page: Page,
+  ruta: string,
+): Promise<{ total: number; archivos: string[]; codigo: string }> {
   const pesos = new Map<string, number>();
+  const codigos: string[] = [];
   const pendientes: Promise<void>[] = [];
   page.on("response", (r) => {
     const tipo = r.headers()["content-type"] ?? "";
@@ -31,6 +43,7 @@ async function jsDe(page: Page, ruta: string): Promise<{ total: number; archivos
     pendientes.push(
       r.body().then((cuerpo) => {
         pesos.set(r.url(), cuerpo.length);
+        codigos.push(cuerpo.toString("utf8"));
       }),
     );
   });
@@ -41,6 +54,7 @@ async function jsDe(page: Page, ruta: string): Promise<{ total: number; archivos
   return {
     total,
     archivos: [...pesos].map(([url, n]) => `${new URL(url).pathname} ${(n / 1024).toFixed(0)} KiB`),
+    codigo: codigos.join("\n"),
   };
 }
 
@@ -99,6 +113,56 @@ test("RF-TAL-27, RF-TAL-48: quien busca trabajo no descarga la lista de puestos 
   await contexto.close();
   expect(archivos.filter((a) => /\/[A-Z]{2}-/.test(a))).toEqual([]);
   expect(readdirSync("dist/assets").filter((a) => /^PE-.*\.js$/.test(a))).toHaveLength(1);
+});
+
+/** Lo que es solo del CV: la frase de cada tarjeta de cada país, sus palabras y la letra de su PDF. */
+const SOLO_DEL_CV = [
+  ...Object.values(cvDeLosPaises.paises).flatMap((p) =>
+    [
+      ...Object.values(p.oficios).flat(),
+      ...p.generales,
+      ...p.primerTrabajo.flatMap((h) => h.tareas),
+    ].map((t) => t.texto),
+  ),
+  delCv("talento.cv.error.propia_vacia"),
+  "WinAnsiEncoding",
+];
+
+/** Lo que es de la web y el CV no necesita: su enrutador, quién mira, sus avisos y sus palabras. */
+const SOLO_DE_LA_WEB = [
+  "__TSR_",
+  "/api/cuenta",
+  "/api/talento/avisos",
+  "talento.inicio.",
+  "talento.errores.",
+];
+
+test("RF-TAL-29, RF-TAL-27: ninguna página de la web baja una tarjeta del CV ni lo que arma su PDF", async ({
+  browser,
+}) => {
+  expect(SOLO_DEL_CV.length).toBeGreaterThan(80);
+  for (const ruta of DE_LA_WEB) {
+    const contexto = await browser.newContext();
+    const { codigo } = await jsDe(await contexto.newPage(), ruta);
+    await contexto.close();
+    expect(
+      SOLO_DEL_CV.filter((t) => codigo.includes(t)),
+      ruta,
+    ).toEqual([]);
+  }
+});
+
+test("RF-TAL-29, RF-TAL-27: el CV trae todas sus tarjetas y no baja el resto de Talento", async ({
+  browser,
+}) => {
+  const contexto = await browser.newContext();
+  const { codigo } = await jsDe(await contexto.newPage(), DEL_CV);
+  const { codigo: deLaWeb } = await jsDe(await contexto.newPage(), "/");
+  await contexto.close();
+  expect(SOLO_DEL_CV.filter((t) => !codigo.includes(t))).toEqual([]);
+  // El control: si la web dejara de decirlo así, esta prueba no miraría nada.
+  expect(SOLO_DE_LA_WEB.filter((t) => !deLaWeb.includes(t))).toEqual([]);
+  expect(SOLO_DE_LA_WEB.filter((t) => codigo.includes(t))).toEqual([]);
 });
 
 test("RF-TAL-27 y EX-20: 100 KiB de JavaScript de más pasan el techo, así que la prueba frena el peso", async ({

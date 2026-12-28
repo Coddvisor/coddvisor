@@ -3,16 +3,20 @@
 // producción los dos viven en el mismo origen, detrás de la puerta.
 import { readFileSync } from "node:fs";
 import { IDIOMA, texto } from "@coddvisor/textos";
+import { texto as delCv } from "@coddvisor/textos/cv";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { paginasLegales } from "./paginas-legales/complemento.ts";
 
 /** El idioma y el nombre de la página salen del catálogo, ya en el HTML que llega. */
-const delCatalogo: Plugin = {
+export const delCatalogo: Plugin = {
   name: "coddvisor-del-catalogo",
   transformIndexHtml: (html) =>
-    html.replaceAll("%IDIOMA%", IDIOMA).replaceAll("%NOMBRE%", texto("talento.marco.nombre")),
+    html
+      .replaceAll("%IDIOMA%", IDIOMA)
+      .replaceAll("%NOMBRE%", texto("talento.marco.nombre"))
+      .replaceAll("%NOMBRE_DEL_CV%", delCv("talento.cv.pestana")),
 };
 
 /**
@@ -38,7 +42,7 @@ const imagenParaCompartir: Plugin = {
  * su archivo, porque la puerta no deja correr programas escritos en el HTML. Vite no empaqueta un programa suelto: aquí
  * se emite con su huella y se escribe en su lugar.
  */
-function antesDePintar(): Plugin {
+export function antesDePintar(): Plugin {
   const MARCA = "<!-- antes de pintar -->";
   const origen = "src/antes-de-pintar.js";
   return {
@@ -55,7 +59,7 @@ function antesDePintar(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(html, { bundle }) {
-        if (!html.includes(MARCA)) throw new Error(`Falta «${MARCA}» en index.html`);
+        if (!html.includes(MARCA)) throw new Error(`Falta «${MARCA}» en la página`);
         const emitido = Object.values(bundle ?? {}).find(
           (a) => a.type === "asset" && a.names.includes("antes-de-pintar.js"),
         );

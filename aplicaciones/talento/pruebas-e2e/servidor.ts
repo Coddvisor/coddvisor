@@ -35,6 +35,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { build } from "vite";
+import { SEGURIDAD_DE_LAS_PAGINAS } from "../../../sistema/aplicaciones/repartidor/configuracion.ts";
 import { paginasLegales } from "../paginas-legales/complemento.ts";
 import { ORIGEN, PERSONAS, PUERTO } from "./personas.ts";
 import { PERSONAS_DE_LAS_RUTAS } from "./personas-de-las-rutas.ts";
@@ -93,6 +94,8 @@ const api = crearApp({
 
 const DIST = join(import.meta.dirname, "..", "dist");
 const indice = readFileSync(join(DIST, "index.html"), "utf8");
+// El CV a toques, su propia página (R17). La puerta la sirve en /cv, sin su .html, y con su política de seguridad.
+const elCv = readFileSync(join(DIST, "cv.html"), "utf8");
 
 // Las páginas legales, con los documentos de prueba: el registro real está vacío y
 // no publica ninguna. Las arma la misma compilación de la web (vite.config.ts), en
@@ -206,6 +209,7 @@ app.use("/assets/*", serveStatic({ root: DIST }));
 app.use("/assets/*", serveStatic({ root: LEGALES }));
 for (const pagina of ["privacidad", "terminos"])
   app.get(`/${pagina}/`, (c) => c.html(readFileSync(join(LEGALES, pagina, "index.html"), "utf8")));
+app.get("/cv", (c) => c.html(elCv, 200, { ...SEGURIDAD_DE_LAS_PAGINAS }));
 // Cualquier otra página es la web: la elige su enrutador.
 app.get("*", (c) => c.html(indice));
 
