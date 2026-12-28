@@ -236,7 +236,7 @@ se repite esto en la misma solicitud que lo cambia. Si alguna vez faltara en
 («Falta deno.lock»).
 
 Se genera con Deno 2.1.4 a propósito: es el que trae la imagen con que la CLI de
-Supabase 2.108.0 arma la función (`supabase/edge-runtime:v1.74.2`). Un Deno más
+Supabase 2.108.0 arma la función (`supabase/edge-runtime:v1.73.13`). Un Deno más
 nuevo escribe un candado de otra versión, que esa imagen no lee.
 
 ### 3. Lo que tiene que estar antes del primer despliegue
