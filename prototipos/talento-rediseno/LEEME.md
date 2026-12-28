@@ -68,7 +68,7 @@ Arriba está la barra de la maqueta:
 |---|---|
 | Avisos, en tarjetas, que se buscan por oficio y distrito | Inicio, con lo que hay por resolver |
 | Un aviso con sus opciones de pago al lado y lo demás debajo | Mis avisos, en tabla, con su menú por fila y «Ver más avisos» |
-| Postular desde un panel, sin salir del aviso | Quienes postulan: tabla sin nombres y, al abrir, la ficha; o columnas por etapa |
+| Postular desde un panel, sin salir del aviso | Postulantes: por etapa, en lista o en columnas, con la ficha al abrir a alguien y «Responder» en su tarjeta |
 | Mis postulaciones y cada una con su chat | Publicar en una pantalla, con el local y el aviso a la vista |
 | Mi camino, Guardados, Mi perfil, Mi cuenta y Registre su negocio | Mi gente, Mi negocio, Sus locales, Planes y pagos, Equipo |
 | La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
@@ -77,7 +77,7 @@ Arriba está la barra de la maqueta:
 ## Las cuatro pantallas de primer nivel
 
 Inicio (la lista de trabajos), la ficha del trabajo, Registre su negocio y
-Quienes postulan siguen el lienzo «Talento: antes y después», como lo pide la
+Postulantes siguen el lienzo «Talento: antes y después», como lo pide la
 ronda R36
 (`arquitectura/talento/rondas/r36-cinco-pantallas-de-primer-nivel/`). Si el
 lienzo y la especificación de R36 no dicen lo mismo, manda la especificación.
@@ -97,7 +97,7 @@ EX-18, y en la web todavía es un enlace azul subrayado. Cuál queda lo elige FA
   (`C.discreto`). También «Salir de su cuenta», en Mi cuenta.
 - **Lo que esta maqueta ya tenía sigue:** la búsqueda, las señales y «Guardar»
   de cada tarjeta, los bloques del aviso, el saludo de quien busca trabajo, y
-  las pestañas, las columnas y la ficha de Quienes postulan. También su menú,
+  las pestañas, las columnas y la ficha de Postulantes. También su menú,
   que no es el del lienzo. El resumen del aviso y su turno se leen al abrirlo.
 - **Una sola pantalla para registrar un negocio** (`#abrir-negocio`, la
   dirección de producción): el dibujo es el del lienzo, con sus dos grupos y la
@@ -106,24 +106,29 @@ EX-18, y en la web todavía es un enlace azul subrayado. Cuál queda lo elige FA
   cuenta, como en producción.
 - **Lo que decidió FA (22-dic-2026) y no está en el lienzo:** el título del
   Inicio es «Encuentre gente para su negocio.», porque nada filtra ni avisa por
-  cercanía; el registro pide «Nombre de su negocio», no «Razón social»; Quienes
-  postulan dice a qué opción de pago postuló cada persona si el aviso tiene más
+  cercanía; el registro pide «Nombre de su negocio», no «Razón social»;
+  Postulantes dice a qué opción de pago postuló cada persona si el aviso tiene más
   de una; y el botón de la portada lleva a «Para negocios» a quien no entró.
 - **Nadie sale con su nombre antes de abrir su postulación** (RF-TAL-10): ni en
-  la lista, ni en las columnas, ni en Novedades, ni al responder «No siguen».
+  la lista, ni en las columnas, ni en Novedades. Después de abrirla, su tarjeta
+  lo dice.
 - **Páginas chicas a propósito:** la lista pública trae 6 trabajos
-  (`D.paginaDeTrabajos`) y Quienes postulan, 6 postulaciones
+  (`D.paginaDeTrabajos`) y Postulantes, 6 postulaciones
   (`D.paginaDePostulaciones`), para que «Ver más» se vea con estos ejemplos.
 - **Los casos «con negocio»** se abren desde Pantallas: «Mi cuenta, con un
   negocio», o con «Ver como», Rosa, en su menú.
 - **El menú de quien contrata** tiene cuatro enlaces y «Publicar» con su
-  palabra. Los planes están en la cuenta, como «Planes y pagos». En la barra
-  del teléfono, «Quienes postulan» dice «Postulan», porque no entra entero.
+  palabra. Los planes están en la cuenta, como «Planes y pagos». La
+  pantalla se llama «Postulantes» en el menú, en la barra del teléfono y en su
+  título (EX-22). (Cambio del 28-dic-2026, R41: antes, «Quienes postulan».)
 - **En un teléfono angosto la cabecera muestra menos botones, nunca más
   chicos.** Quien contrata abre su cuenta desde la barra de abajo en menos de
   400 px. En menos de 360 px, todos, y quien contrata tampoco ve «Buscar».
-- **Responder a varias** alcanza solo a quien espera una respuesta: quien ya
-  está contratada o ya la recibió no lleva casilla (RF-TAL-12).
+- **Postulantes por etapa** (RF-TAL-49, ronda R41): Nuevos, Me interesan,
+  Entrevista, Para la próxima, Esta vez no y, si hay alguna, Cerradas. En la
+  computadora se elige entre lista y columnas; en el teléfono va la lista.
+  Responder a varias juntas y Contratar salieron de la pantalla: R41 los deja
+  fuera. (Cambio del 28-dic-2026.)
 
 Una diferencia queda a la vista: los títulos de la portada miden 48 px, el paso
 de la escala, no los 40 del lienzo.

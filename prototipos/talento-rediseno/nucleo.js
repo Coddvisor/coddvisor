@@ -12,7 +12,7 @@
   // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso;
   // la 6, las entrevistas, los mensajes y los pagos con su día contado desde hoy, por EX-19): así lo guardado por una versión anterior no rompe esta.
   // La 7 marca la dirección revisada de cada sede y las entrevistas que ya tuvo cada persona.
-  const CLAVE = 'talento-maqueta-12';
+  const CLAVE = 'talento-maqueta-13';
 
   // ---------- Ayudantes ----------
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -250,7 +250,7 @@
       ruc: C.neg(D.negocioSesion).numeroRuc, negociosAbiertos: D.negociosPorCuenta.abiertos, recien: false,
       equipo: copia(D.equipo), pagos: copia(D.pagos), miGente: copia(D.miGente), sedes: copia(D.sedes),
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
-      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'todos', elegidosQ: [], filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
+      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'todos', filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
       borrador: C.borradorVacio(),
       // R21: la versión de cada parte de los términos que pide aceptar y la que ya se aceptó. De fábrica están aceptadas:
       // la casilla y el cambio se ven desde «Pantallas».
@@ -312,7 +312,7 @@
     'abrir-negocio': { roles: ['persona', 'negocio'], t: 'Registre su negocio' },
     panel: { roles: ['negocio'], t: 'Inicio del negocio' },
     'mis-avisos': { roles: ['negocio'], t: 'Mis avisos' },
-    postulantes: { roles: ['negocio'], t: 'Quienes postulan', p: 'a1' },
+    postulantes: { roles: ['negocio'], t: 'Postulantes', p: 'a1' },
     publicar: { roles: ['negocio'], t: 'Publicar un aviso' },
     'mi-gente': { roles: ['negocio'], t: 'Mi gente' },
     'mi-negocio': { roles: ['negocio'], t: 'Mi negocio' },
@@ -355,9 +355,9 @@
       cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['guardados', 'Guardados', 'corazon'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     negocio: {
-      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Quienes postulan', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['locales', 'Sus locales', 'pin'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
+      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Postulantes', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['locales', 'Sus locales', 'pin'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
       pie: [['negocio-trigo', 'Su página pública', 'ojo'], ['!salir', 'Salir', 'salir']],
-      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulan', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
+      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulantes', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     // Solo lo que ve su rol: navEquipo() lo filtra.
     equipo: {
@@ -418,7 +418,7 @@
     const enlaces = (E.rol === 'visita' ? [['avisos', 'Avisos'], ['entrar-negocio', 'Para negocios']]
       : E.rol === 'persona' ? [['avisos', 'Avisos'], ['postulaciones', 'Mis postulaciones'], ['camino', 'Mi camino'], ['guardados', 'Guardados']]
         : E.rol === 'equipo' ? (C.equipoAdentro() ? navEquipo(NAV.equipo.menu).map(([h, t]) => [h, t]) : [])
-          : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Quienes postulan'], ['mi-gente', 'Mi gente']]);
+          : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes'], ['mi-gente', 'Mi gente']]);
     const inicio = INICIO[E.rol];
     const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar" aria-label="Entrar">${C.ic('entrar')}<span>Entrar</span></a>`
       : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar" aria-label="Publicar un aviso">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
@@ -664,7 +664,7 @@
         { t: 'Postular con un cambio en los términos', ic: 'info', accion: 'ver-cambio-terminos' },
       ]) + '<hr>' + g('Quien contrata', [
         { t: 'Inicio', ic: 'casa', ir: 'panel' }, { t: 'Mis avisos', ic: 'maletin', ir: 'mis-avisos' },
-        { t: 'Quienes postulan', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
+        { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
         { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' },
         { t: 'Registrar mi negocio', ic: 'tienda', ir: 'abrir-negocio' }, { t: 'Registrar con el tope de negocios', ic: 'alerta', accion: 'ver-tope-negocios' },

@@ -17,16 +17,17 @@
   // pantallas, y no entre los nuevos: la responde otra persona de su equipo.
   const suyaEn = (a) => (D.postulacionPropia.aviso === a.id && a.cifras.postulan > 0 ? D.postulacionPropia : null);
   const postularon = (a) => (a.id === 'a1' ? deAviso(a.id).length + (suyaEn(a) ? 1 : 0) : a.cifras.postulan);
-  // Quien ya está contratada y quien ya recibió su respuesta no esperan otra (RF-TAL-12).
-  const esperaRespuesta = (p) => !['contratado', 'no'].includes(p.etapa);
+  // Quien ya recibió «Para la próxima» o «Esta vez no», y quien quedó en un aviso que terminó, no esperan otra (RF-TAL-12).
+  const esperaRespuesta = (p) => ['nuevo', 'interesa', 'entrevista'].includes(p.etapa);
   const q = (id) => C.E.postulantes.find((x) => x.id === id);
   const primero = (s) => String(s).split(' ')[0];
   const ETQ = {
     nuevo: ['Nuevos', 'bandeja', 'neutro', 'Nuevo'],
-    interesa: ['Le interesan', 'estrella', 'marca', 'Le interesa'],
+    interesa: ['Me interesan', 'estrella', 'marca', 'Me interesa'],
     entrevista: ['Entrevista', 'calendario', 'ok', 'Tiene entrevista'],
-    contratado: ['Contratados', 'checkCirculo', 'ok', 'Contratado'],
-    no: ['No siguen', 'x', 'neutro', 'No sigue'],
+    proxima: ['Para la próxima', 'reloj', 'neutro', 'Para la próxima'],
+    no: ['Esta vez no', 'x', 'neutro', 'Esta vez no'],
+    cerrada: ['Cerradas', 'x', 'neutro', 'El aviso terminó sin respuesta'],
   };
   const plan = () => D.planes.find((p) => p.clave === C.E.plan);
   // Cerrado lo cierra el negocio; pausado, el RUC que dejó de figurar activo y habido (RF-TAL-04); corrigiendo, el
@@ -42,7 +43,7 @@
   // los demás dicen cuántos en sus cifras.
   const sinRespuestaDe = (a) => (a.id === 'a1' ? deAviso(a.id).filter((x) => x.etapa === 'nuevo') : []);
   const sinRespuesta = (a) => (a.id === 'a1' ? sinRespuestaDe(a).length : a.cifras.sinRespuesta || 0);
-  // Quienes siguen esperando su respuesta en un aviso que ya no recibe postulaciones: los de Le interesa y Entrevista,
+  // Quienes siguen esperando su respuesta en un aviso que ya no recibe postulaciones: los de Me interesan y Entrevista,
   // y mientras se corrige, también los nuevos. Baja cada vez que el negocio responde (RF-TAL-12).
   const enProceso = (a) => (a.id === 'a1' ? deAviso(a.id).filter((x) => ['interesa', 'entrevista'].includes(x.etapa)).length : a.cifras.esperan || 0);
   const esperan = (a) => (a.estado === 'corrigiendo' ? enProceso(a) + sinRespuesta(a) : enProceso(a));
@@ -135,7 +136,7 @@
   // Al salir de Mis avisos, la próxima vez se abre con el filtro de entrada (nucleo.js vuelve a su primera página).
   window.addEventListener('hashchange', () => { if (C.leer().ruta !== 'mis-avisos') grupo = ''; });
   const ordenados = () => [...misAvisos()].sort((x, y) => x.hace - y.hace);
-  // «Quienes postulan» abre con su portada también sin avisos (R36).
+  // «Postulantes» abre con su portada también sin avisos (R36).
   const sinAvisos = (titulo, portada) => ({
     titulo, corto: titulo, angosta: !!portada, banda: portada,
     html: `<div class="pagina">
@@ -179,21 +180,22 @@
     let acciones = '';
     if (p.etapa === 'nuevo' || p.etapa === 'interesa') {
       acciones = `<div class="tres">
-        <button class="btn btn-3" data-accion="no-sigue" data-id="${p.id}">${ic('x')}No sigue</button>
-        ${p.etapa === 'nuevo' ? `<button class="btn btn-2" data-accion="interesa" data-id="${p.id}">${ic('estrella')}Le interesa</button>` : `<button class="btn btn-2" data-accion="escribir-q">${ic('chat')}Escribir</button>`}
+        <button class="btn btn-3" data-accion="no-sigue" data-id="${p.id}">${ic('x')}Esta vez no</button>
+        <button class="btn btn-3" data-accion="para-la-proxima" data-id="${p.id}">Para la próxima</button>
+        ${p.etapa === 'nuevo' ? `<button class="btn btn-2" data-accion="interesa" data-id="${p.id}">${ic('estrella')}Me interesa</button>` : `<button class="btn btn-2" data-accion="escribir-q">${ic('chat')}Escribir</button>`}
         <button class="btn btn-1" data-accion="invitar" data-id="${p.id}">${ic('calendario')}Invitar a entrevista</button></div>`;
       if (p.etapa === 'interesa') acciones = `<div class="aviso-s info">${ic('estrella')}<span>Le avisamos que le interesa. Invítele o decida antes del <b>${C.fecha(D.diasParaDecidir)}</b>.</span></div>` + acciones;
     } else if (p.etapa === 'entrevista') {
       acciones = `<div class="aviso-s ok">${ic('calendario')}<span><b>Entrevista: ${esc(C.cita(p.cita))}.</b> ${p.citaOk ? 'Confirmada.' : `${esc(nom)} ya la confirmó desde su celular.`}</span></div>
-        <div class="tres"><button class="btn btn-3" data-accion="no-sigue" data-id="${p.id}">${ic('x')}No sigue</button><button class="btn btn-2" data-accion="invitar" data-id="${p.id}">${ic('reloj')}Cambiar la cita</button><button class="btn btn-1" data-accion="contratar" data-id="${p.id}">${ic('check')}Contratar</button></div>`;
-    } else if (p.etapa === 'contratado') {
-      acciones = `<div class="aviso-s ok">${ic('checkCirculo')}<span><b>${esc(empieza(p.primerDia))}</b> Ese día toca su alta en planilla (T-Registro): Coddvisor se lo recuerda en la mañana.</span></div>`;
-    } else if (p.cerro) {
+        <div class="tres"><button class="btn btn-3" data-accion="no-sigue" data-id="${p.id}">${ic('x')}Esta vez no</button><button class="btn btn-3" data-accion="para-la-proxima" data-id="${p.id}">Para la próxima</button><button class="btn btn-2" data-accion="invitar" data-id="${p.id}">${ic('reloj')}Cambiar la cita</button></div>`;
+    } else if (p.etapa === 'proxima') {
+      acciones = `<div class="aviso-s info">${ic('info')}<span><b>Para la próxima.</b> Le dijimos que esta vez no, y que le gustaría tenerla en cuenta en otro aviso.</span></div>`;
+    } else if (p.etapa === 'cerrada') {
       // Lo que la persona ya leyó como cerrado queda cerrado: el negocio no le responde después (RF-TAL-23).
-      acciones = `<div class="aviso-s info">${ic('info')}<span><b>No sigue en este aviso.</b> Le avisamos que cerró el aviso, con avisos parecidos para seguir buscando.</span></div>`;
+      acciones = `<div class="aviso-s info">${ic('info')}<span><b>Esta vez no.</b> Le avisamos que cerró el aviso, con avisos parecidos para seguir buscando.</span></div>`;
     } else {
       const m = D.motivos.find((x) => x.texto === p.motivo) || D.motivos[3];
-      acciones = `<div class="aviso-s info">${ic('info')}<span><b>No sigue en este aviso.</b> Le dijimos: «${esc(m.persona.replace('{requisito}', 'un requisito del aviso'))}»</span></div>`;
+      acciones = `<div class="aviso-s info">${ic('info')}<span><b>Esta vez no.</b> Le dijimos: «${esc(m.persona.replace('{requisito}', 'un requisito del aviso'))}»</span></div>`;
     }
     const chat = (E.chatsQ[p.id] || []).map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${esc(C.pie(m.de === 'yo' ? 'Usted' : nom, m))}</small></div>`).join('') || `<p class="chico suave">Todavía no le escribe. Use una frase lista o escriba la suya.</p>`;
     return `<section class="tarjeta ficha" aria-label="Ficha de ${esc(p.nombre)}">
@@ -220,87 +222,85 @@
   }
   C.fichaQ = ficha;
   // De la postulación más reciente a la más antigua: nada las ordena de otro modo ni les pone puntaje (RF-TAL-21).
-  // La lista y el diálogo no dicen quién es: la llaman por su fecha (RF-TAL-10).
+  // Sin abrirla, la lista y el diálogo la llaman por su fecha; abierta, por su nombre (RF-TAL-10).
+  const espera = (p) => (p.hace === 0 ? 'Espera su respuesta desde hoy' : p.hace === 1 ? 'Espera su respuesta desde ayer' : `Espera su respuesta hace ${p.hace} días`);
   const deCuando = (p) => C.frase(-p.hace, { hoy: 'Postulación de hoy', ayer: 'Postulación de ayer', otro: (f) => `Postulación del ${f}` });
-  // Elegir varias para responderles juntas: las casillas salen al pedirlas y se van al cambiar de pantalla.
-  let eligiendo = false;
-  window.addEventListener('hashchange', () => { eligiendo = false; });
+  const quienEs = (p) => (p.abierta == null ? deCuando(p) : p.nombre);
   const recientes = (l) => [...l].sort((x, y) => x.hace - y.hace || (y.hora || '').localeCompare(x.hora || ''));
   const elAviso = (id) => misAvisos().find((x) => x.id === id) || misAvisos()[0];
   C.V.postulantes = (id) => {
-    if (!misAvisos().length) return sinAvisos('Quienes postulan', C.portada('<h1>Quienes postulan</h1>', { volver: ['mis-avisos', 'Volver a Mis avisos'] }));
-    const E = C.E, a = elAviso(id), qs = recientes(deAviso(a.id)), pest = E.pestanaQ;
-    const cuenta = (k) => qs.filter((x) => x.etapa === k).length;
+    if (!misAvisos().length) return sinAvisos('Postulantes', C.portada('<h1>Postulantes</h1>', { volver: ['mis-avisos', 'Volver a Mis avisos'] }));
+    const E = C.E, a = elAviso(id), qs = recientes(deAviso(a.id)), pest = E.pestanaQ, suya = suyaEn(a);
+    const cuenta = (k) => qs.filter((x) => x.etapa === k).length + (suya && k === 'nuevo' ? 1 : 0);
     const lista = pest === 'todos' ? qs : qs.filter((x) => x.etapa === pest);
     // Ninguna ficha se abre sola: abrir una gasta una lectura del día, y eso lo decide la persona (RF-TAL-10).
     const sel = qs.find((x) => x.id === E.selQ);
-    const nuevos = qs.filter((x) => x.etapa === 'nuevo');
-    const limite = nuevos.length ? Math.min(...nuevos.map((x) => D.plazoRespuesta - x.hace)) : null;
-    E.elegidosQ = E.elegidosQ.filter((x) => lista.some((y) => y.id === x && esperaRespuesta(y)));
-    const el = E.elegidosQ.length, conCasillas = eligiendo || el > 0, puedeElegir = lista.some(esperaRespuesta);
-    // La postulación de quien mira va en «Todos», por su fecha, y no se abre.
-    const suya = suyaEn(a), total = postularon(a);
-    const filas = recientes(suya && pest === 'todos' ? [...lista, suya] : lista);
+    const total = postularon(a), porResponder = (x) => (x === a ? cuenta('nuevo') : sinRespuesta(x));
+    // La postulación de quien mira espera respuesta: va en «Todas» y en «Nuevos», por su fecha, y no se abre.
+    const filas = recientes(suya && ['todos', 'nuevo'].includes(pest) ? [...lista, suya] : lista);
     const modo = E.bandeja;
-    // La lista no dice quién es nadie: el nombre y los datos salen al abrir la postulación (RF-TAL-10).
+    // Sin abrirla, no dice quién es: cuándo postuló y hace cuánto espera. Abierta, dice su nombre a todo el equipo (RF-TAL-10).
     // A qué opción de pago postuló: solo se dice si el aviso ofrece más de una, y no hace falta abrirla.
     const aCual = (p) => {
       const o = a.opciones?.length > 1 && a.opciones[p.opcion];
       return o ? `Postuló a ${C.pagoLargo({ pago: o })}, ${C.jornada(o.horasSemana, o.dias)}` : '';
     };
     const va = (icono, texto, clase) => `<span class="va ${clase}">${ic(icono)}${texto}</span>`;
+    const citaDe = (p) => `<small>${ic('calendario', 'ic-16')}Entrevista propuesta para el ${esc(C.cita(p.cita))}</small>`;
+    // En su columna, la etapa ya la dice el título: la tarjeta solo suma la entrevista.
     const enQueVa = (p) => (p.etapa === 'nuevo' ? va('reloj', 'Sin responder', 'va-espera')
       : p.etapa === 'interesa' ? va('checkCirculo', 'Me interesa', 'va-si')
-        : p.etapa === 'entrevista' ? `${va('checkCirculo', 'Me interesa', 'va-si')}<small>${ic('calendario', 'ic-16')}Entrevista propuesta para el ${esc(C.cita(p.cita))}</small>`
-          : p.etapa === 'contratado' ? va('checkCirculo', 'Contratado', 'va-si') : va('cerrado', 'Esta vez no', 'va-no'));
+        : p.etapa === 'entrevista' ? `${va('checkCirculo', 'Me interesa', 'va-si')}${citaDe(p)}`
+          : va('cerrado', ETQ[p.etapa][3], 'va-no'));
     const abiertaEl = (p) => (p.abierta == null ? va('correo', 'Sin abrir', '')
       : C.frase(-p.abierta, { hoy: 'Hoy', ayer: 'Ayer', otro: (f) => f }));
-    const cual = (p) => `<span class="pl__texto"><b>${deCuando(p)}</b><span>${p.hora || ''}${(E.reserva || []).includes(p.id) ? `, en su reserva` : ''}</span>${aCual(p) ? `<span class="pl__opcion">${aCual(p)}</span>` : ''}</span>`;
-    // Sin casilla donde no hay qué responder: queda su lugar, para que las filas sigan alineadas.
-    const sinCasilla = conCasillas ? '<span class="pl__sin-casilla"></span>' : '';
+    const cual = (p) => `<span class="pl__texto"><b>${esc(quienEs(p))}</b><span>${p.abierta == null ? '' : `${deCuando(p)}, `}${p.hora || ''}</span>${p.etapa === 'nuevo' ? `<span>${espera(p)}</span>` : ''}${aCual(p) ? `<span class="pl__opcion">${aCual(p)}</span>` : ''}</span>`;
     const NO_LA_ATIENDE = 'Usted postuló a este aviso antes de sumarse al negocio. La atiende otra persona de su equipo.';
-    const filaSuya = (p) => `<div class="pl">${sinCasilla}<div class="pl__btn-suya pl-cap">${cual(p)}
+    const filaSuya = (p) => `<div class="pl"><div class="pl__btn-suya pl-cap">${cual(p)}
           <span class="pl__va"><span class="oculto">En qué va: </span>${va('reloj', 'Sin responder', 'va-espera')}</span>
           <span class="pl__suya">${va('usuario', 'Es suya', '')}<small>${NO_LA_ATIENDE}</small></span></div></div>`;
+    // Solo una que ya se abrió, y a la que todavía le queda una respuesta (RF-TAL-49).
+    const responderEn = (p) => (p.abierta != null && esperaRespuesta(p) ? `<button type="button" class="btn btn-2 btn-responder" data-accion="responder-q" data-id="${p.id}" aria-label="Responder a ${esc(p.nombre)}">Responder</button>` : '');
     const fila = (p) => (p === suya ? filaSuya(p) : `<div class="pl"${p.id === E.selQ ? ' aria-current="true"' : ''}>
-        ${conCasillas && esperaRespuesta(p) ? `<label class="casilla"><input type="checkbox" data-cambio="elegir-q" data-id="${p.id}"${E.elegidosQ.includes(p.id) ? ' checked' : ''} aria-label="Elegir la ${deCuando(p).toLowerCase()}, ${p.hora || ''}"></label>` : sinCasilla}
         <button type="button" class="pl__btn pl-cap" data-accion="ver-q" data-id="${p.id}">
           ${cual(p)}
           <span class="pl__va"><span class="oculto">En qué va: </span>${enQueVa(p)}</span>
           <span class="pl__abierta"><span class="pl__rotulo${p.abierta == null ? ' oculto' : ''}">Abierta por primera vez: </span>${abiertaEl(p)}</span>
           <span class="pl__abrir"><span>Abrir</span>${ic('der', 'ic-16')}</span>
-        </button></div>`);
-    const pestanas = `<div class="pestanas" role="tablist" aria-label="Etapas">${[['todos', 'Todos'], ['nuevo', 'Nuevos'], ['interesa', 'Le interesan'], ['entrevista', 'Entrevista'], ['contratado', 'Contratados'], ['no', 'No siguen']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === pest}" data-accion="pestana-q" data-v="${k}">${t}<span class="cuenta">${k === 'todos' ? total : cuenta(k)}</span></button>`).join('')}</div>`;
+        </button>${responderEn(p)}</div>`);
+    // Las cinco etapas de siempre y, si hay alguien, Cerradas; «Todas» va primero (RF-TAL-49).
+    const etapas = Object.keys(ETQ).filter((k) => k !== 'cerrada' || cuenta(k));
+    const pestanas = `<div class="pestanas" role="tablist" aria-label="Etapas">${['todos', ...etapas].map((k) => `<button type="button" role="tab" aria-selected="${k === pest}" data-accion="pestana-q" data-v="${k}">${k === 'todos' ? 'Todas' : ETQ[k][0]}<span class="cuenta">${k === 'todos' ? total : cuenta(k)}</span></button>`).join('')}</div>`;
     // Sin nadie en ninguna etapa no hay qué ordenar: solo se dice qué falta. Un aviso con cifras y sin personas es de la maqueta.
     const nadie = a.cifras.postulan ? 'Los postulantes de este aviso no están en la maqueta. Mire los de Ayudante de panadería.' : 'Todavía nadie postula a este aviso. Cuando alguien lo haga, aparecerá aquí.';
     const vacia = `<div class="vacio">${ic('bandeja', 'ic-24')}<p>${qs.length ? 'Nadie en esta etapa.' : nadie}</p></div>`;
     const bandeja = !qs.length ? vacia : `${pestanas}
       <div class="bandeja bandeja-cap${sel ? ' con-ficha' : ''}">
-        <div class="lista-q${conCasillas ? ' con-casillas' : ''}">
-          ${el ? `<div class="barra-lote"><b>${el} ${el === 1 ? 'elegida' : 'elegidas'}</b><span class="barra-lote__responder"><button class="btn btn-2 btn-chico" data-accion="lote-interesa">${ic('estrella')}Le interesan</button><button class="btn btn-3 btn-chico" data-accion="lote-no">${ic('x')}No siguen</button></span><button class="btn-ico" data-accion="lote-limpiar" aria-label="Quitar la selección">${ic('x')}</button></div>`
-            : conCasillas ? `<div class="barra-lote"><label class="casilla"><input type="checkbox" data-cambio="elegir-todos"${puedeElegir ? '' : ' disabled'}><span>Todas las que ve</span></label><button class="btn-ico" data-accion="lote-limpiar" aria-label="Dejar de elegir">${ic('x')}</button></div>`
-              : filas.length ? '<div class="pl-cab" aria-hidden="true"><span>Postulación</span><span>En qué va</span><span>Abierta por primera vez</span></div>' : ''}
+        <div class="lista-q">
+          ${filas.length ? '<div class="pl-cab" aria-hidden="true"><span>Postulación</span><span>En qué va</span><span>Abierta por primera vez</span></div>' : ''}
           <div class="lista">${C.aLaVista(filas, D.paginaDePostulaciones).map(fila).join('') || vacia}</div>
           ${C.verMas(filas, D.paginaDePostulaciones, 'mas-postulaciones', 'Ver más postulaciones')}
         </div>
         ${sel ? `<div class="ficha-lado">${ficha(sel, a)}</div>` : ''}
       </div>`;
-    // En las columnas no está la suya: se nombra debajo, para que el total cuadre con lo que se ve.
-    const columnas = `<div class="cols">${['nuevo', 'interesa', 'entrevista', 'contratado'].map((k) => `<section class="col"><h3>${ETQ[k][0]}<span class="cuenta">${cuenta(k)}</span></h3>${qs.filter((x) => x.etapa === k).map((p) => `<button type="button" class="tarjeta tarjeta-q" data-accion="ver-q-panel" data-id="${p.id}"><b>${deCuando(p)}</b><span class="chico suave">${p.hora || ''}</span>${aCual(p) ? `<span class="chico suave">${aCual(p)}</span>` : ''}<span class="chico tarjeta-q__va">${enQueVa(p)}</span></button>`).join('') || '<p class="chico suave" style="padding:8px">Nadie aquí.</p>'}</section>`).join('')}</div>
-      <div>${C.discreto('cerrado', `Ver a quienes no siguen (${cuenta('no')})`, { accion: 'pestana-lista', datos: 'data-v="no"' })}
-        ${suya ? `<p class="nota-ico medio">${ic('usuario')}<span>Una postulación más es suya. ${NO_LA_ATIENDE}</span></p>` : ''}</div>`;
+    // Una columna por etapa y una tarjeta por persona. Al tocarla, su ficha se abre en un panel y las columnas siguen detrás.
+    const enSuEtapa = (k) => recientes(suya && k === 'nuevo' ? [...qs, suya] : qs).filter((x) => x === suya || x.etapa === k);
+    const tarjeta = (p) => (p === suya ? `<div class="tarjeta tarjeta-q"><b>${deCuando(p)}</b><span class="chico suave">${p.hora}</span><span class="chico tarjeta-q__va">${va('usuario', 'Es suya', '')}</span><span class="chico suave">${NO_LA_ATIENDE}</span></div>`
+      : `<div class="tarjeta tarjeta-q"><button type="button" class="tarjeta-q__abrir" data-accion="ver-q-panel" data-id="${p.id}">${cual(p)}${p.etapa === 'entrevista' ? `<span class="chico tarjeta-q__va">${citaDe(p)}</span>` : ''}</button>${responderEn(p)}</div>`);
+    const columnas = `<div class="cols" role="region" aria-label="Postulantes por etapa" tabindex="0" style="--etapas:${etapas.length}">${etapas.map((k) => `<section class="col" aria-label="${ETQ[k][0]}"><h3>${ETQ[k][0]}<span class="cuenta">${cuenta(k)}</span></h3>${enSuEtapa(k).map(tarjeta).join('') || '<p class="chico suave col__nadie">Nadie en esta etapa.</p>'}</section>`).join('')}</div>`;
     return {
-      titulo: `Quienes postulan: ${a.puesto}`, corto: 'Quienes postulan', angosta: true,
-      banda: C.portada(`<h1>Quienes postulan</h1><p class="bajada">${esc(a.puesto)}</p>`, { volver: [`aviso-${a.id}`, 'Volver al aviso'] }),
+      titulo: `Postulantes: ${a.puesto}`, corto: 'Postulantes', angosta: true,
+      banda: C.portada(`<h1>Postulantes</h1><p class="bajada">${esc(a.puesto)}</p>`, { volver: [`aviso-${a.id}`, 'Volver al aviso'] }),
       html: `<div class="pagina">
-        ${qs.length ? `<p class="nota-ico postulan-nota">${ic('info')}<span>Aquí no ve datos personales. Abra una postulación para conocer a la persona. Abrir una postulación cuenta para el tope de hoy de su plan.</span></p>` : ''}
+        ${qs.length ? `<p class="nota-ico postulan-nota">${ic('info')}<span>Abra una postulación para conocer a la persona. Desde entonces su tarjeta dice su nombre. Abrir una postulación cuenta para el tope de hoy de su plan.</span></p>` : ''}
         <div class="enc">
-          <div><p class="enc__bajada">${esc(a.turno)}.${qs.length ? ` ${total} ${total === 1 ? 'postulante' : 'postulantes'}, ${nuevos.length} ${nuevos.length === 1 ? 'nuevo' : 'nuevos'}.` : ''}${limite != null ? ` ${C.frase(limite, { hoy: 'Tiene hasta hoy para responder a los nuevos.', otro: (f) => `Tiene hasta el ${f} para responder a los nuevos.` })}` : ''}</p></div>
-          <div class="enc__acciones postulan-acciones">${qs.length ? `${modo === 'lista' && puedeElegir && !conCasillas ? C.discreto('checkCirculo', 'Elegir varias', { accion: 'elegir-varias' }) : ''}<div class="seg seg-grande" role="group" aria-label="Cómo ver"><button type="button" data-accion="modo-bandeja" data-v="lista" aria-pressed="${modo === 'lista'}">${ic('lista', 'ic-16')}Lista</button><button type="button" data-accion="modo-bandeja" data-v="columnas" aria-pressed="${modo === 'columnas'}">${ic('columnas', 'ic-16')}Columnas</button></div>` : ''}${C.discreto('maletin', 'Mis avisos', { href: '#mis-avisos' })}</div></div>
+          <div><p class="enc__bajada">${esc(a.turno)}.${qs.length ? ` ${total} ${total === 1 ? 'postulante' : 'postulantes'}, ${cuenta('nuevo')} ${cuenta('nuevo') === 1 ? 'nuevo' : 'nuevos'}.` : ''}</p></div>
+          <div class="enc__acciones postulan-acciones">${qs.length ? `<div class="seg seg-grande modo-q" role="group" aria-label="Cómo ver"><button type="button" data-accion="modo-bandeja" data-v="lista" aria-pressed="${modo === 'lista'}">${ic('lista', 'ic-16')}Lista</button><button type="button" data-accion="modo-bandeja" data-v="columnas" aria-pressed="${modo === 'columnas'}">${ic('columnas', 'ic-16')}Columnas</button></div>` : ''}</div></div>
+        ${misAvisos().length > 1 ? `<div class="campo campo-aviso"><label for="aviso-q">Aviso</label><select class="entrada" id="aviso-q" data-cambio="aviso-q">${[...misAvisos()].sort((x, y) => (y === a) - (x === a) || x.hace - y.hace).map((x) => `<option value="${x.id}"${x.id === a.id ? ' selected' : ''}>${esc(x.puesto)}${porResponder(x) ? `, ${porResponder(x)} sin responder` : ''}</option>`).join('')}</select></div>` : ''}
         ${a.estado === 'pausado' ? `<div class="aviso-s">${ic('alerta')}<span>${PAUSADO}</span></div><div><button type="button" class="btn btn-1" data-accion="publicar-otra-vez" data-id="${a.id}">Publicar otra vez</button></div>` : ''}
         ${a.estado === 'cerrado' || a.estado === 'vencido' ? `<div class="aviso-s info">${ic('info')}<span>${a.estado === 'cerrado' ? 'Cerró este aviso.' : C.frase(a.vence, { hoy: 'Este aviso venció hoy.', ayer: 'Este aviso venció ayer.', otro: (f) => `Este aviso venció el ${f}.` })} Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.</span></div>` : ''}
         ${a.estado === 'corrigiendo' ? `<div class="aviso-s">${ic('nota')}<span>${C.frase(a.corregirHasta, { hoy: 'Lo está corrigiendo: publíquelo hoy y no gasta.', otro: (f) => `Lo está corrigiendo: publíquelo antes del ${f} y no gasta.` })} Nadie recibió nada.</span></div><div><button type="button" class="btn btn-1" data-accion="corregir-aviso" data-id="${a.id}">Corregir y publicar</button></div>` : ''}
-        ${modo === 'columnas' && qs.length ? columnas : bandeja}
+        ${modo === 'columnas' && qs.length && C.ancho() >= 980 ? columnas : bandeja}
       </div>`,
       despues: (r) => {
         C.enfocarLaNueva(r, (id) => `.pl__btn[data-id="${id}"]`);
@@ -343,8 +343,6 @@
   }
   // Los días que se pueden elegir, sin los domingos. El valor es cuántos días faltan; el texto, la fecha completa (EX-19).
   const opcionesDias = (desde, hasta) => Array.from({ length: hasta - desde + 1 }, (_, i) => desde + i).filter((d) => C.diaDeLaSemana(d) !== 0).map((d) => `<option value="${d}">${C.fecha(d)}</option>`).join('');
-  // El primer día de quien se contrata, como una sola frase: «Empieza hoy a las 4:00.» o «Empieza el 14/12/2026 a las 4:00.».
-  const empieza = (d) => C.frase(d.dias, { hoy: `Empieza hoy a las ${d.hora}.`, otro: (f) => `Empieza el ${f} a las ${d.hora}.` });
 
   // ---------- Publicar ----------
   // RF-TAL-30: los requisitos que se ofrecen son los comunes y los del oficio. El negocio no escribe los suyos.
@@ -591,7 +589,7 @@
   // entrevista en el local que aún no pasó, también. Las llamadas no ocurren en el local.
   const sinVencer = (a) => abierto(a) || a.estado === 'corrigiendo';
   const citasEn = (s) => C.E.postulantes.filter((x) => x.etapa === 'entrevista' && x.cita && x.cita.modo !== 'llamada' && x.cita.dias >= 0 && (x.cita.sede || C.aviso(x.aviso).sede) === s.id);
-  const enCurso = (s) => C.E.postulantes.filter((x) => !['contratado', 'no', 'reserva'].includes(x.etapa) && C.aviso(x.aviso).sede === s.id).length;
+  const enCurso = (s) => C.E.postulantes.filter((x) => esperaRespuesta(x) && C.aviso(x.aviso).sede === s.id).length;
   const mismoNombre = (a, b) => a.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es') === b.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
   const filaSede = (s) => {
     const t = C.tipoLocal(s.tipoLocal), k = abiertosEn(s);
@@ -733,14 +731,14 @@
   function recienRegistrado(ruc) {
     const E = C.E;
     E.avisos.forEach((a) => { delete a.deRecien; });
-    Object.assign(E, { rol: 'negocio', recien: true, ruc, postulantes: [], elegidosQ: [], selQ: null, usadas: 0, borrador: C.borradorVacio() });
+    Object.assign(E, { rol: 'negocio', recien: true, ruc, postulantes: [], selQ: null, usadas: 0, borrador: C.borradorVacio() });
   }
   // La vuelta: Rosa tiene otra vez su RUC, sus avisos y sus postulantes de fábrica. El que publicó con el negocio recién
   // registrado se queda entre los suyos, porque alguien pudo postular.
   function negocioDeSiempre() {
     const E = C.E, { avisos, postulantes, ruc, usadas, borrador } = C.deFabrica();
     E.avisos = E.avisos.map((a) => (a.negocio === D.negocioSesion && avisos.find((x) => x.id === a.id)) || a);
-    Object.assign(E, { recien: false, ruc, postulantes, elegidosQ: [], selQ: null, usadas, borrador });
+    Object.assign(E, { recien: false, ruc, postulantes, selQ: null, usadas, borrador });
   }
   const campoNegocio = (id, nombre, rotulo, ayuda, extra) => `<div class="campo"><label for="${id}">${rotulo}</label><input class="entrada" id="${id}" name="${nombre}" data-entrada="campo-del-negocio" aria-describedby="${id}-a" ${extra}><p class="ayuda" id="${id}-a">${ayuda}</p></div>`;
   const campoRuc = (id, rotulo) => campoNegocio(id, 'ruc', rotulo, 'Los once números de su RUC.', 'inputmode="numeric" autocomplete="off" maxlength="40"');
@@ -952,7 +950,7 @@
   // ---------- Cerrar un aviso (RF-TAL-23) ----------
   // Cerrar pregunta por qué. Si ya terminó, a quien sigue sin respuesta le llega «El negocio cerró este aviso», sin el
   // motivo. Si lo va a corregir, no le llega nada a nadie y tiene unos días para publicarlo otra vez sin gastar.
-  // Quien está en Le interesa o Entrevista sigue su proceso en los dos casos.
+  // Quien está en Me interesan o Entrevista sigue su proceso en los dos casos.
   const MOTIVOS_CIERRE = [{ v: 'termino', t: 'Ya encontré a alguien o ya no lo necesito' }, { v: 'corregir', t: 'Lo voy a corregir' }];
   const botonCierre = (a, motivo) => (motivo === 'corregir' ? 'Cerrar para corregir' : sinRespuesta(a) ? 'Cerrar y avisar' : 'Cerrar el aviso');
   function lecturaCierre(a, motivo) {
@@ -1057,7 +1055,7 @@
         return;
       }
       const avisadas = sinRespuesta(a);
-      sinRespuestaDe(a).forEach((x) => { x.etapa = 'no'; x.cerro = true; delete x.motivo; });
+      sinRespuestaDe(a).forEach((x) => { x.etapa = 'cerrada'; delete x.motivo; });
       a.estado = 'cerrado'; delete a.corregirHasta; a.cifras.sinRespuesta = 0;
       if (C.E.borrador.corrige === a.id) C.E.borrador = C.borradorVacio();
       C.cerrarTodo(); C.render();
@@ -1091,18 +1089,16 @@
       C.aceptarTerminos('negocio');
       if (E.usadas < plan().publicaciones) E.usadas++;
       else E.pagos.unshift({ dias: 0, que: `Publicación suelta: ${a.puesto}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000044' });
-      sinRespuestaDe(a).forEach((x) => { x.etapa = 'no'; x.cerro = true; });
+      sinRespuestaDe(a).forEach((x) => { x.etapa = 'cerrada'; });
       delete a.estado; a.vence = 30; a.hace = 0; a.cifras.sinRespuesta = 0;
       C.cerrarTodo(); C.render();
       C.toast('Su aviso está otra vez a la vista por 30 días.');
     },
-    'elegir-varias': () => { eligiendo = true; C.render(); document.querySelector('[data-cambio="elegir-todos"]')?.focus({ preventScroll: true }); },
     'mas-postulaciones': () => {
       const E = C.E, a = elAviso(C.leer().param), suya = suyaEn(a);
-      C.traerMas(recientes(E.pestanaQ === 'todos' ? [...deAviso(a.id), ...(suya ? [suya] : [])] : deAviso(a.id).filter((x) => x.etapa === E.pestanaQ)), D.paginaDePostulaciones);
+      C.traerMas(recientes([...deAviso(a.id).filter((x) => E.pestanaQ === 'todos' || x.etapa === E.pestanaQ), ...(suya && ['todos', 'nuevo'].includes(E.pestanaQ) ? [suya] : [])]), D.paginaDePostulaciones);
     },
-    'pestana-q': (el) => { C.E.pestanaQ = el.dataset.v; C.E.selQ = null; C.E.elegidosQ = []; C.render(); },
-    'pestana-lista': (el) => { C.E.pestanaQ = el.dataset.v; C.E.selQ = null; C.E.bandeja = 'lista'; C.render(); },
+    'pestana-q': (el) => { C.E.pestanaQ = el.dataset.v; C.E.selQ = null; C.render(); },
     'modo-bandeja': (el) => { C.E.bandeja = el.dataset.v; C.render(); },
     'ver-q': (el) => {
       C.E.selQ = el.dataset.id;
@@ -1125,13 +1121,28 @@
       refrescar();
       C.toast(`Le avisamos a ${primero(p.nombre)} que le interesa.`);
     },
+    // «Responder» desde la tarjeta ofrece lo mismo que la ficha, y no gasta otra lectura (RF-TAL-49).
+    'responder-q': (el) => {
+      const p = q(el.dataset.id), datos = `data-id="${p.id}"`;
+      C.abrirDialogo({
+        titulo: `Responder a ${esc(p.nombre)}`,
+        cuerpo: `<p class="medio">La persona verá su respuesta en «Mis postulaciones».</p>
+          ${p.etapa === 'entrevista' ? `<div class="aviso-s">${ic('calendario')}<span>Tiene una entrevista: ${esc(C.cita(p.cita))}. Si responde, se cancela.</span></div>` : ''}
+          <div class="tres">${p.etapa === 'nuevo' ? `<button class="btn btn-2" data-accion="interesa" ${datos}>Me interesa</button>` : ''}<button class="btn btn-2" data-accion="para-la-proxima" ${datos}>Para la próxima</button><button class="btn btn-2" data-accion="no-sigue" ${datos}>Esta vez no</button></div>`,
+        pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button>',
+      });
+    },
+    'para-la-proxima': (el) => {
+      const p = q(el.dataset.id); p.etapa = 'proxima';
+      C.cerrarTodo(); C.render();
+      C.toast(`Respuesta enviada a ${primero(p.nombre)}.`);
+    },
     'no-sigue': (el) => dialogoNoSigue([el.dataset.id]),
     'no-sigue-si': (el) => {
       const E = C.E, ids = el.dataset.ids.split(','), c = C.capaArriba();
       const v = c.querySelector('input[name=motivo]:checked')?.value || 'otra', m = D.motivos.find((x) => x.clave === v);
       const reserva = c.querySelector('#reserva-tb')?.checked;
       ids.forEach((id) => { const p = q(id); p.etapa = 'no'; p.motivo = m.texto; if (reserva) { E.reserva = E.reserva || []; if (!E.reserva.includes(id)) E.reserva.push(id); } });
-      E.elegidosQ = []; eligiendo = false;
       C.cerrarTodo(); C.render();
       C.toast(ids.length === 1 ? (q(ids[0]).abierta == null ? 'Respuesta enviada.' : `Respuesta enviada a ${primero(q(ids[0]).nombre)}.`) : `Respuesta enviada a ${ids.length} personas.`);
     },
@@ -1163,45 +1174,11 @@
       C.cerrarTodo(); C.render();
       C.toast(`Invitación enviada. ${primero(p.nombre)} la confirma desde su celular.`);
     },
-    contratar: (el) => {
-      const p = q(el.dataset.id), a = C.aviso('a1'), ya = C.E.postulantes.filter((x) => x.etapa === 'contratado').length;
-      C.abrirDialogo({
-        titulo: `Contratar a ${p.nombre}`,
-        cuerpo: `<div class="rejilla-2"><div class="campo"><label for="ct-dia">Primer día</label><select class="entrada" id="ct-dia">${opcionesDias(7, 14)}</select></div>
-            <div class="campo"><label for="ct-hora">Hora de entrada</label><input class="entrada" id="ct-hora" value="4:00"></div></div>
-          <div class="campo"><label for="ct-sueldo">Sueldo acordado al mes</label><div class="prefijo"><span>S/</span><input class="entrada" id="ct-sueldo" inputmode="decimal" value="${a.pago.min}"></div><p class="error-campo" id="ct-err" hidden></p></div>
-          <label class="casilla"><input type="checkbox" id="ct-avisar"${ya + 1 >= a.personas ? ' checked' : ''}><span>Avisar a quienes siguen esperando que el puesto se cubrió<br><span class="chico suave">${ya + 1 >= a.personas ? `Con esta persona completa las ${a.personas} que buscaba.` : `Busca ${a.personas} personas: le quedaría ${a.personas - ya - 1}.`}</span></span></label>
-          <div class="aviso-s info">${ic('documento')}<span>El primer día toca su alta en planilla (T-Registro). Coddvisor se lo recuerda esa mañana.</span></div>`,
-        pie: `<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" data-accion="contratar-si" data-id="${p.id}">Confirmar contratación</button>`,
-      });
-    },
-    'contratar-si': (el) => {
-      const E = C.E, p = q(el.dataset.id), a = C.aviso('a1'), c = C.capaArriba();
-      const v = parseFloat(c.querySelector('#ct-sueldo').value.replace(',', '')), min = C.minimo(a.pago.por, a.horasSemana, a.dias, a.noche);
-      const err = c.querySelector('#ct-err');
-      if (!(v >= min)) { err.hidden = false; err.innerHTML = `${ic('alerta', 'ic-16')}No puede ser menos de ${soles(min)} ${C.POR[a.pago.por]}, el mínimo desde el ${D.minimo.desde}.`; c.querySelector('#ct-sueldo').setAttribute('aria-invalid', 'true'); c.querySelector('#ct-sueldo').focus(); return; }
-      const dias = +c.querySelector('#ct-dia').value, hora = c.querySelector('#ct-hora').value;
-      p.etapa = 'contratado'; p.primerDia = { dias, hora };
-      E.miGente.unshift({ nombre: p.nombre, inicial: p.inicial, grupo: 'gente', d: C.frase(dias, { hoy: `Empieza hoy como ${a.puesto.toLowerCase()}.`, otro: (f) => `Empieza el ${f} como ${a.puesto.toLowerCase()}.` }), acepto: 'Hasta diciembre de 2027' });
-      C.cerrarTodo(); C.render();
-      C.toast(C.frase(dias, { hoy: `${primero(p.nombre)} empieza hoy. Le recordamos el alta en planilla.`, otro: (f) => `${primero(p.nombre)} empieza el ${f}. Le recordamos el alta en planilla ese día.` }));
-    },
     'reserva-q': (el) => { const E = C.E, id = el.dataset.id; E.reserva = E.reserva || []; const i = E.reserva.indexOf(id); if (i >= 0) E.reserva.splice(i, 1); else E.reserva.push(id); refrescar(); C.toast(i >= 0 ? 'Lo quitó de su reserva.' : 'Guardado en su reserva. Le pedimos permiso a la persona.'); },
     'etiqueta-q': (el) => { const E = C.E, l = (E.etiquetas[el.dataset.id] = E.etiquetas[el.dataset.id] || []), t = el.dataset.t, i = l.indexOf(t); if (i >= 0) l.splice(i, 1); else l.push(t); el.setAttribute('aria-pressed', i < 0); C.guardar(); },
     'plantilla-q': (el) => { const i = C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'); if (i) { i.value = el.dataset.m; C.ENTRADAS.mensaje(i); i.focus(); } },
     'escribir-q': () => (C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'))?.focus(),
     'ver-cv': () => C.toast('En la maqueta no se abre el CV.', { icono: 'info' }),
-    // El aviso le llega solo a quien no lo sabía: el mensaje cuenta a esas personas, no a todas las elegidas (RF-TAL-12).
-    'lote-interesa': () => {
-      const E = C.E, elegidas = E.elegidosQ.length, nuevas = E.elegidosQ.map(q).filter((p) => p.etapa === 'nuevo');
-      nuevas.forEach((p) => { p.etapa = 'interesa'; });
-      E.elegidosQ = []; eligiendo = false;
-      C.render();
-      if (!nuevas.length) C.toast(`${elegidas === 1 ? 'Ya sabía que le interesa.' : 'Ya sabían que le interesan.'} No enviamos nada nuevo.`, { icono: 'info' });
-      else C.toast(nuevas.length === 1 ? 'Le avisamos a 1 persona que le interesa.' : `Les avisamos a ${nuevas.length} personas que le interesan.`);
-    },
-    'lote-no': () => dialogoNoSigue([...C.E.elegidosQ]),
-    'lote-limpiar': () => { C.E.elegidosQ = []; eligiendo = false; C.render(); },
     'frase-cambio': (el) => {
       const b = C.E.borrador, f = el.dataset.f, c = el.dataset.c, re = new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
       // Se cambia en todo lo que la revisión mira: los campos escritos, los beneficios y las preguntas.
@@ -1340,9 +1317,8 @@
   Object.assign(C.CAMBIOS, {
     'filtro-av': (el, e) => { grupo = e.target.value; C.primeraPagina(); C.render(); },
     'filtro-gente': (el, e) => { C.E.filtroGente = e.target.value; C.render(); },
-    'elegir-q': (el) => { const E = C.E, id = el.dataset.id, i = E.elegidosQ.indexOf(id); if (el.checked && i < 0) E.elegidosQ.push(id); if (!el.checked && i >= 0) E.elegidosQ.splice(i, 1); C.render(); },
-    // Elige las que están a la vista: nadie responde a una postulación que todavía no salió con «Ver más».
-    'elegir-todos': (el) => { C.E.elegidosQ = el.checked ? [...document.querySelectorAll('#app [data-cambio="elegir-q"]')].map((x) => x.dataset.id) : []; C.render(); },
+    // Otro aviso sin volver a Mis avisos (RF-TAL-49).
+    'aviso-q': (el, e) => { C.E.pestanaQ = 'todos'; C.ir(`postulantes-${e.target.value}`); },
     'motivo-q': () => actualizarLee(),
     'motivo-cierre': (el, e) => {
       const c = C.capaArriba(), caja = c.querySelector('#cierre-lee'), a = C.aviso(caja.dataset.id), b = c.querySelector('#cierre-si');
@@ -1590,8 +1566,8 @@
       decidir: ['¿Renovar gasta una publicación del plan? La maqueta dice que no.'],
     },
     postulantes: {
-      mejora: ['La lista no muestra nombres ni datos: cada fila dice cuándo postuló, en qué va y si ya se abrió. Ninguna ficha se abre sola: abrir una usa una lectura del día, y la pantalla lo dice antes.', 'Tres decisiones por persona: No sigue, Le interesa e Invitar a entrevista.'],
-      nuevo: ['Las postulaciones más recientes van primero. No hay otro orden, ni se cuentan los requisitos de nadie.', 'Responder no se deshace: le llega a la persona.', 'Vista en columnas por etapa.', '«Elegir varias» saca las casillas para responder a varias personas juntas. Solo elige las que están a la vista y todavía esperan una respuesta, y nadie sin abrir sale con su nombre.', '«Es suya»: la postulación que hizo quien mira antes de sumarse al negocio. La ve, pero la atiende otra persona de su equipo.', 'Trae una página y «Ver más postulaciones» hasta la última.', 'Si el aviso tiene más de una opción de pago, cada fila dice a cuál postuló.', 'Notas privadas y etiquetas.', '«Cuántas tenía abiertas»: dice qué tan enfocada está la persona.', 'El motivo de «No sigue» sale de una lista y se ve la frase exacta que leerá.', 'El chat frena cualquier pedido de pago.'],
+      mejora: ['RF-TAL-10: sin abrirla, cada tarjeta dice cuándo postuló y hace cuántos días espera. Abierta, dice su nombre. Ninguna ficha se abre sola: abrir una usa una lectura del día, y la pantalla lo dice antes.', 'RF-TAL-49: cada persona está en una etapa, según lo que ya se le respondió: Nuevos, Me interesan, Entrevista, Para la próxima, Esta vez no y, si hay alguna, Cerradas.', 'Tres respuestas por persona: Me interesa, Para la próxima y Esta vez no.'],
+      nuevo: ['Las postulaciones más recientes van primero. No hay otro orden, ni se cuentan los requisitos de nadie.', 'Responder no se deshace: le llega a la persona.', 'En la computadora, dos formas de ver: columnas, con la ficha en un panel, y lista, con la ficha al lado. En el celular, la lista.', '«Responder» en la tarjeta de quien ya se abrió, con las mismas respuestas que su ficha. No gasta otra lectura.', 'Cambiar de aviso desde ahí, sin volver a Mis avisos.', 'R41 deja fuera de la pantalla responder a varias personas juntas y Contratar, que tendrá su ronda.', '«Es suya»: la postulación que hizo quien mira antes de sumarse al negocio. La ve, pero la atiende otra persona de su equipo.', 'Trae una página y «Ver más postulaciones» hasta la última.', 'Si el aviso tiene más de una opción de pago, cada fila dice a cuál postuló.', 'Notas privadas y etiquetas.', '«Cuántas tenía abiertas»: dice qué tan enfocada está la persona.', 'El motivo de «Esta vez no» sale de una lista y se ve la frase exacta que leerá.', 'El chat frena cualquier pedido de pago.'],
       decidir: ['¿Las notas privadas las ve todo el equipo o solo quien las escribe?'],
     },
     publicar: {

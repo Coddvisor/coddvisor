@@ -37,9 +37,9 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 - [x] T9 La revisión adversaria de la S2 y `empleo.md` al día. Necesita: T5, T6,
   T7, T8. Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: cada hallazgo está
   corregido o anotado, y la página del módulo nombra las rutas. (hecha por FA, 2026-12-24)
-- [ ] T10 La maqueta aprobada con las seis etapas, el nombre después de abrir y
+- [x] T10 La maqueta aprobada con las seis etapas, el nombre después de abrir y
   «Responder». Cumple: RF-TAL-49, EX-22. Hecho cuando: su prueba en `sistema/`
-  pasa, y la maqueta dice lo mismo que RF-TAL-10 y RF-TAL-49.
+  pasa, y la maqueta dice lo mismo que RF-TAL-10 y RF-TAL-49. (hecha por FA, 2026-12-28)
 - [ ] T11 La pantalla de Postulantes baja aparte, sin cambiar lo que hace, y se
   mide. Cumple: EX-08, RF-TAL-49. Hecho cuando: sus pruebas de hoy pasan igual, y
   la solicitud dice cuánto peso quedó libre.
