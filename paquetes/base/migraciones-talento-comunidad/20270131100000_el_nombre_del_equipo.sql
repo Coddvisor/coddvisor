@@ -82,11 +82,15 @@ begin
     raise exception 'El nombre cambió desde que se vio' using errcode = 'CV466';
   end if;
   if coalesce(v_vigente.nombre, v_de_su_cuenta) = v_nombre then
+    -- También se anota: ese op_id ya no sirve para otra cosa.
+    perform identidad.anotar_operacion_del_equipo(p_op_id, 'corregir_nombre', v_huella,
+      pg_catalog.jsonb_build_object('nombre', v_vigente.id));
     return v_vigente.id;
   end if;
   v_ahora := pg_catalog.clock_timestamp();
   -- La primera vez se mostraba el de su cuenta: queda anotado, desde que entró al equipo.
-  if v_vigente.id is null and v_de_su_cuenta ~ '[^[:space:]]' then
+  if v_vigente.id is null and v_de_su_cuenta ~ '[^[:space:]]'
+     and not exists (select 1 from control.nombre_del_equipo n where n.cuenta_id = v_cuenta) then
     insert into control.nombre_del_equipo (id, cuenta_id, nombre, vigente_desde)
       select nucleo.uuid_nuevo(), v_cuenta, v_de_su_cuenta, min(e.vigente_desde)
         from control.equipo_coddvisor e where e.cuenta_id = v_cuenta;

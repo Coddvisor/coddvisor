@@ -81,9 +81,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [ ] T19 El flujo, su ensayo y la guía, con el secreto nuevo. Necesita: T18.
   Cumple: RF-TAL-06. Hecho cuando: el ensayo pasa dos veces en la imagen de
   Supabase.
-- [ ] T20 La página `identidad.md` y la revisión adversaria de la base. Necesita:
+- [x] T20 La página `identidad.md` y la revisión adversaria de la base. Necesita:
   T13, T17, T18. Cumple: RF-TAL-52. Hecho cuando: cada hallazgo que se reproduce
-  tiene su prueba y su arreglo.
+  tiene su prueba y su arreglo. (hecha por FA, 2026-12-28)
 
 ## Solicitud 2: el correo y las rutas
 

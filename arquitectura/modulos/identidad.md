@@ -465,6 +465,13 @@ el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
   que se dio al entrar. El verificador falla si una puerta que da un acceso no lo llama.
 - **Quien la mandó por última vez tiene que poder sumar todavía,** con la misma app con que la
   mandó. Si no, al verla y al aceptarla se lee que quedó sin efecto.
+- **Quitar a alguien, o dejarlo sin poder sumar,** cancela las invitaciones que mandó por
+  última vez, a nombre de quien lo movió. Quitarlo cierra además el pedido de acceso que
+  esperaba su respuesta.
+- **Un lugar del panel** empieza en ese momento y lo abre la propia persona al aceptar. No
+  sigue a uno eliminado, y no nace una invitación para quien ya es del equipo.
+- **Una invitación cerrada no revive:** la base no deja anotar otro correo suyo ni volver a
+  activar su alta. En la bandeja solo entra el envío vigente.
 - **Sumar a alguien por otro camino** (el flujo revisado o un pedido) deja sin efecto la
   invitación pendiente a su correo. El historial lo anota como hecho por la base, sin decir quién.
 - **Quien era del piso no vuelve desde el panel** (CV472): lo devuelve el flujo que lo sacó.
@@ -474,6 +481,12 @@ el correo llegan con la 2, las pantallas con la 3 y encender con la 4.)
 - **Pasados los 2 años,** la lista no muestra a quien salió, y el historial no nombra a nadie.
 - **Al restaurar una copia,** `cancelar_invitaciones_al_equipo()` cancela las que esperaban.
   La ejecuta solo el rol que migra. El flujo de R21 todavía no la llama.
+- **Repetir un pedido.** El mismo `op_id` devuelve lo mismo, también si no cambió nada. El de
+  una invitación que ya se cerró responde CV467, no un enlace que ya no abre.
+- **A la vez.** Las puertas piden *read committed* (CV055), y vuelven a mirar la parte de quien
+  actúa cuando ya tienen el último candado: mientras esperaban pudieron quitarle el acceso.
+- **Los pedidos de acceso** (`pedir_acceso`, `responder_pedido`) miran toda la cadena de
+  lugares de la persona, no solo el último, y toman el mismo candado (RF-NEG-12).
 - **El orden de los candados.** La operación, la persona (`empleo.persona|cuenta`), su lugar en
   el equipo (`control.equipo_coddvisor|cuenta`; si son dos, en orden), las invitaciones a un
   correo (`identidad.trabar_invitaciones_de`), la fila, el rol, el tope y al final la app de

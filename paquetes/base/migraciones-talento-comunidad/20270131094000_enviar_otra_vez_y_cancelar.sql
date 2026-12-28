@@ -10,8 +10,9 @@
 -- Las dos van sobre el envío que vio la pantalla: si otra persona la envió otra vez en
 -- medio, responden que ya cambió.
 --
--- El orden de los candados: la operación, la fila de la invitación, el rol, el tope y
--- la app de quien la envía.
+-- El orden de los candados: la operación, las invitaciones a ese correo, la fila de la
+-- invitación, el rol, el tope y la app de quien la envía. Con el último se vuelve a mirar
+-- si quien lo pide todavía puede: pudieron quitarle el acceso mientras esperaba.
 --
 -- Errores propios: CV460 la invitación no existe en este sistema, CV466 ya cambió desde
 -- que se vio y CV467 ya no espera (el detalle dice cómo quedó: aceptada, vencida o
@@ -27,6 +28,8 @@ as $$
 declare
   v_invitacion control.invitacion_al_equipo;
 begin
+  -- Antes que la fila, el candado de ese correo: es el orden de quien recibe un lugar.
+  perform identidad.trabar_invitaciones_de(i.correo) from control.invitacion_al_equipo i where i.id = p_invitacion;
   select i.* into v_invitacion from control.invitacion_al_equipo i
     where i.id = p_invitacion and i.sistema = p_sistema for update;
   if not found then
@@ -80,6 +83,7 @@ begin
   end if;
   perform identidad.exigir_tope_de_invitaciones(v_sistema);
   perform identidad.exigir_codigo_del_equipo(p_paso);
+  perform identidad.revisar_quien_suma();
 
   v_envio := v_invitacion.numero_de_envio + 1;
   v_enlace := identidad.enlace_al_equipo(p_invitacion, v_envio);
@@ -114,6 +118,7 @@ begin
     return;
   end if;
   perform identidad.invitacion_que_espera(nucleo.equipo_sistema_actual(), p_invitacion, p_envio);
+  perform identidad.revisar_quienes();
   update control.invitacion_al_equipo set situacion = 'cancelada', correo = null, nombre = null where id = p_invitacion;
   insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, invitacion_id)
     values (nucleo.uuid_nuevo(), nucleo.equipo_sistema_actual(), 'panel', 'invitacion_cancelada', nucleo.equipo_actual(), p_invitacion);

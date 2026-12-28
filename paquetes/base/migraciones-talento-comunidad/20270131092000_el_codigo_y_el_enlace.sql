@@ -17,7 +17,7 @@
 --
 -- Ninguna es una puerta: las llaman solo las puertas de identidad.
 -- Va en la base pública, donde vive la espera de la app (BD-15, regla 6).
--- Errores propios: ninguno (usa CV051, CV052, CV053, CV056, CV088, CV360 y CV361).
+-- Errores propios: ninguno (usa CV051, CV052, CV053, CV055, CV056, CV088, CV360 y CV361).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -87,6 +87,10 @@ begin
   if p_op_id is null then
     raise exception 'Una operación del equipo pide su op_id' using errcode = '22004';
   end if;
+  -- Todas pasan por aquí. Fuera de read committed, quien esperó un candado no ve lo que cambió.
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'Identidad corre en read committed' using errcode = 'CV055';
+  end if;
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('identidad.equipo.operacion|' || v_cuenta::text || '|' || p_op_id::text, 0));
   select o.tipo, o.huella, o.resultado into v_hecha
@@ -100,7 +104,7 @@ begin
   return v_hecha.resultado;
 end
 $$;
-comment on function identidad.operacion_del_equipo_hecha(uuid, text, text) is 'Lo que respondió esa operación de la persona del equipo abierta, si ya se hizo, o nada. Toma su candado: la misma dos veces a la vez va en fila. Con otros datos o de otro tipo, CV051 (RF-TAL-52).';
+comment on function identidad.operacion_del_equipo_hecha(uuid, text, text) is 'Lo que respondió esa operación de la persona del equipo abierta, si ya se hizo, o nada. Toma su candado: la misma dos veces a la vez va en fila. Con otros datos o de otro tipo, CV051; fuera de read committed, CV055 (RF-TAL-52).';
 revoke execute on function identidad.operacion_del_equipo_hecha(uuid, text, text) from public;
 grant execute on function identidad.operacion_del_equipo_hecha(uuid, text, text) to coddvisor_puertas_identidad;
 

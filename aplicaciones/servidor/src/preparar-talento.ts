@@ -306,7 +306,7 @@ const ALTA_VIGENTE = (correo: string) => `exists (
 // Un lugar que vale ahora o que valdrá después. Uno que vence mañana también
 // cuenta: la base no deja dos lugares de la misma cuenta en el mismo periodo, y
 // intentar un segundo tumbaría las invitaciones de todos.
-const ACCESO_ABIERTO = `e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo' and (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.now())`;
+const ACCESO_ABIERTO = `e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo' and (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.clock_timestamp())`;
 
 /**
  * Corre la tarea con un candado de la sesión: otra corrida espera a que termine,
@@ -421,6 +421,23 @@ end
 $nombrar$;
 select pg_catalog.set_config('preparar_talento.correo', '', true);`;
 
+/**
+ * Los candados de las personas que esta corrida mueve, todos al empezar: primero los de
+ * olvidarlas y después los de sus lugares, cada grupo en orden. Es el orden del panel
+ * (identidad.trabar_a_quien_se_mueve): sin esto, quien administra moviendo a quien atiende
+ * la cola a la vez que corre el flujo se trababa con él en círculo (R44, T20).
+ */
+function trabarA(correos: readonly (string | undefined)[]): string[] {
+  const quienes = correos.filter((c) => c !== undefined).map(literal);
+  if (quienes.length === 0) return [];
+  const cuentas = `select c.id from control.cuenta c where c.correo in (${quienes.join(", ")}) and c.estado = 'activo'`;
+  return [
+    `select empleo.trabar_persona(p.id) from (${cuentas} order by c.id) p;`,
+    `select pg_catalog.pg_advisory_xact_lock(k.clave) from (
+  select distinct pg_catalog.hashtext('control.equipo_coddvisor|' || p.id::text) as clave from (${cuentas}) p order by 1) k;`,
+  ];
+}
+
 /** Si el rol del equipo rige y ve hoy esa parte del panel. La base lo dice, y puede cambiar. */
 async function elRolVe(ejecutor: Ejecutor, rol: string, parte: string): Promise<boolean> {
   const [fila] = await ejecutor.consultar(
@@ -492,6 +509,7 @@ async function prepararCuentasConCandado(
   select nucleo.uuid_nuevo(), ${literal(c)}, pg_catalog.now()
    where not ${ALTA_VIGENTE(c)};`,
     ),
+    ...trabarA([pedido.administra, pedido.cola]),
     // Antes que la cola: si es la misma persona, su lugar de administrar ya la lee.
     ...(pedido.administra ? [nombrarAQuienAdministra(pedido.administra)] : []),
     ...(pedido.cola
@@ -499,7 +517,7 @@ async function prepararCuentasConCandado(
           // Con el candado de olvidar a la persona: el insert que sigue ya ve si se olvidó.
           `select empleo.trabar_persona(c.id) from control.cuenta c where c.correo = ${literal(pedido.cola)} and c.estado = 'activo';`,
           `insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen)
-  select nucleo.uuid_nuevo(), c.id, ${literal(ROL_DE_LA_COLA)}, pg_catalog.now(), ${literal(SISTEMA_DE_TALENTO)}, 'piso'
+  select nucleo.uuid_nuevo(), c.id, ${literal(ROL_DE_LA_COLA)}, pg_catalog.clock_timestamp(), ${literal(SISTEMA_DE_TALENTO)}, 'piso'
     from control.cuenta c
    where c.correo = ${literal(pedido.cola)} and c.estado = 'activo' and c.situacion = 'activa'
      and not exists (select 1 from control.equipo_coddvisor e where e.cuenta_id = c.id and ${ACCESO_ABIERTO});`,

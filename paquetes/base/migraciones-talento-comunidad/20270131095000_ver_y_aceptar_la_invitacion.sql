@@ -19,7 +19,7 @@
 -- gente no se enciende antes.
 --
 -- El orden de los candados: la persona, su lugar en el equipo, las invitaciones a su
--- correo, la fila de la invitación, el rol, la app de quien la mandó y la propia.
+-- correo, la fila de la invitación, la app propia, el rol y la app de quien la mandó.
 --
 -- Errores propios: CV468 la invitación es para otro correo y CV469 se acepta entrando con
 -- Google. Usa además CV052, CV055, CV056, CV088, CV100, CV111, CV112, CV460 y CV467, cuyo
@@ -88,7 +88,11 @@ begin
   select c.actor_id, c.creado_en into v_envio from control.cambio_del_equipo c
     where c.invitacion_id = p_invitacion and c.tipo in ('invitacion_enviada', 'invitacion_reenviada')
     order by c.creado_en desc, c.id desc limit 1;
-  if not exists (
+  -- Primero su app, que espera su candado, y después su lugar: así se ve lo que cambió en esa espera.
+  if not identidad.dio_con_una_app_que_sirve(v_envio.actor_id, v_envio.creado_en) then
+    return false;
+  end if;
+  return exists (
        select 1 from control.equipo_coddvisor e
          join control.cuenta q on q.id = e.cuenta_id and q.estado = 'activo' and q.situacion = 'activa'
          join control.rol_del_equipo r on r.codigo = e.rol_del_equipo and r.estado = 'activo'
@@ -97,10 +101,7 @@ begin
          where e.cuenta_id = v_envio.actor_id and e.sistema = v_invitacion.sistema and e.estado = 'activo'
            and e.vigente_desde <= h.ahora and (e.vigente_hasta is null or h.ahora < e.vigente_hasta)
            and r.vigente_desde <= h.ahora and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
-           and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta)) then
-    return false;
-  end if;
-  return identidad.dio_con_una_app_que_sirve(v_envio.actor_id, v_envio.creado_en);
+           and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta));
 end
 $$;
 comment on function identidad.invitacion_al_equipo_da_acceso(uuid) is 'Si una invitación al equipo todavía da acceso: su rol se sigue ofreciendo, y quien la mandó por última vez todavía puede sumar gente en ese sistema y conserva la app de códigos con que la mandó (RF-TAL-52, RF-NEG-15). No mira si venció ni si se cerró.';
@@ -214,9 +215,6 @@ begin
                    and s.estado = 'activo' and s.entro_con = 'google') then
     raise exception 'Al equipo se entra con Google' using errcode = 'CV469';
   end if;
-  if not identidad.invitacion_al_equipo_da_acceso(p_invitacion) then
-    raise exception 'La invitación ya no vale' using errcode = 'CV467', detail = 'sin_efecto';
-  end if;
   -- Su propia app ya dio su primer código, y el de esta sesión sigue vigente.
   perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('segundo_paso|' || v_cuenta::text, 0));
   select * into v_app from identidad.app_de(v_cuenta);
@@ -230,6 +228,10 @@ begin
     raise exception 'Falta el segundo paso de esta sesión' using errcode = 'CV088';
   end if;
 
+  -- Al final, con todos los candados: mientras se esperaban, a quien la mandó pudieron quitarle el acceso.
+  if not identidad.invitacion_al_equipo_da_acceso(p_invitacion) then
+    raise exception 'La invitación ya no vale' using errcode = 'CV467', detail = 'sin_efecto';
+  end if;
   v_ahora := pg_catalog.clock_timestamp();
   v_lugar := nucleo.uuid_nuevo();
   -- Recibir el lugar deja la invitación aceptada y sin el correo ni el nombre: el nombre pasa a mostrarse.

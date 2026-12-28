@@ -177,7 +177,7 @@ describe("R44: la cuenta del correo invitado puede nacer solo mientras la invita
         const id = await pendiente(correo);
         assert.isTrue(await puedeNacer(db, correo));
         await db.query(
-          "update control.invitacion_al_equipo set vence_en = now() + interval '9 days' where id = $1",
+          "update control.invitacion_al_equipo set vence_en = now() + interval '9 days', huella_del_enlace = repeat('b', 64), numero_de_envio = 2 where id = $1",
           [id],
         );
         const { rows } = await db.query<{ igual: boolean }>(

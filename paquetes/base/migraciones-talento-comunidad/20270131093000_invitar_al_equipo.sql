@@ -10,8 +10,8 @@
 --   * El orden de los candados: la operación, las invitaciones a ese correo, el rol,
 --     el tope del sistema y la app de quien invita.
 --   * Repetir el mismo pedido devuelve lo mismo, sin gastar otro código. Su huella no
---     lleva el correo ni el nombre: se comparan con la invitación mientras espera, y
---     después ya no están en ninguna parte.
+--     lleva el correo ni el nombre: se comparan con la invitación mientras espera.
+--     Después ya no están en ninguna parte, y responde cómo quedó.
 --   * El tope es de todo el sistema y de las últimas 24 horas, como el de los pedidos
 --     de acceso: así frena también a quien robó una cuenta y sumó a un cómplice. Lo que
 --     se envía otra vez cuenta, porque manda otro correo.
@@ -19,7 +19,8 @@
 -- Errores propios: CV461 ya es del equipo (el detalle dice su lugar), CV462 ya tiene
 -- una invitación pendiente (cuál), CV463 estuvo en el equipo y se le puede devolver el
 -- acceso (su último lugar), CV464 el tope del día (desde cuándo se puede) y CV465 ese
--- rol no se da. CV472 era del piso. Usa además CV051, CV052, CV053, CV056, CV088, CV360, CV361 y 22023.
+-- rol no se da. CV472 era del piso. Usa además CV051, CV052, CV053, CV055, CV056, CV088, CV360, CV361,
+-- CV467 y 22023.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -56,8 +57,9 @@ as $$
 declare
   v_nombre text := pg_catalog.btrim(p_nombre);
 begin
-  -- Sale en un correo y en una lista: una línea, sin caracteres de control.
-  if v_nombre is null or v_nombre !~ '[^[:space:]]' or pg_catalog.length(v_nombre) > 120 or v_nombre ~ '[[:cntrl:]]' then
+  -- Sale en un correo y en una lista: una línea, sin caracteres de control ni que no se ven,
+  -- y con algo más que espacios de cualquier clase.
+  if v_nombre is null or v_nombre !~ '[^\s\u00a0\u2000-\u200a\u202f\u205f\u3000]' or pg_catalog.length(v_nombre) > 120 or v_nombre ~ '[[:cntrl:]\u0085\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff]' then
     raise exception 'El nombre no es válido' using errcode = '22023';
   end if;
   return v_nombre;
@@ -115,7 +117,8 @@ declare
 begin
   perform identidad.revisar_quien_suma();
   -- Lo mismo que pide la tabla: si lo rechazara ella, el error llevaría la fila entera al registro.
-  if v_correo is null or v_correo <> pg_catalog.lower(v_correo) or v_correo !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or pg_catalog.length(v_correo) > 254 then
+  -- Solo letras sin tilde, como los correos de Google, y sin caracteres que no se ven.
+  if v_correo is null or v_correo ~ '[^\x21-\x7e]' or v_correo !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or pg_catalog.length(v_correo) > 254 then
     raise exception 'El correo no es válido' using errcode = '22023';
   end if;
   v_nombre := identidad.nombre_del_equipo_en_limpio(p_nombre);
@@ -123,11 +126,15 @@ begin
   v_hecha := identidad.operacion_del_equipo_hecha(p_op_id, 'invitar', v_huella);
   if v_hecha is not null then
     select i.* into v_invitacion from control.invitacion_al_equipo i where i.id = (v_hecha ->> 'id')::uuid;
-    if v_invitacion.situacion = 'pendiente' and (v_invitacion.correo, v_invitacion.nombre) is distinct from (v_correo, v_nombre) then
+    -- Ya cerrada no guarda el correo, y no se sabe si es el mismo pedido: se dice cómo quedó, no que se invitó.
+    if v_invitacion.situacion <> 'pendiente' then
+      raise exception 'Esa invitación ya se cerró' using errcode = 'CV467', detail = v_invitacion.situacion;
+    end if;
+    if (v_invitacion.correo, v_invitacion.nombre) is distinct from (v_correo, v_nombre) then
       raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
     end if;
     return query select v_invitacion.id, 1, (v_hecha ->> 'venceEn')::timestamptz,
-      case when v_invitacion.situacion = 'pendiente' and v_invitacion.numero_de_envio = 1
+      case when v_invitacion.numero_de_envio = 1
                 and v_invitacion.vence_en > pg_catalog.clock_timestamp()
            then identidad.enlace_al_equipo(v_invitacion.id, 1) end;
     return;
@@ -138,7 +145,7 @@ begin
   update control.invitacion_al_equipo set situacion = 'vencida', correo = null, nombre = null
     where sistema = v_sistema and correo = v_correo and situacion = 'pendiente' and vence_en <= pg_catalog.clock_timestamp();
   -- Su último lugar en este sistema, si tuvo alguno.
-  select e.id, e.origen, (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.clock_timestamp()) as abierto into v_lugar
+  select e.id, e.origen, e.rol_del_equipo as rol, (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.clock_timestamp()) as abierto into v_lugar
     from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
     where c.correo = v_correo and c.estado <> 'eliminado' and e.sistema = v_sistema and e.estado = 'activo'
     order by e.vigente_desde desc limit 1;
@@ -146,7 +153,8 @@ begin
     raise exception 'Esa persona ya es del equipo' using errcode = 'CV461', detail = v_lugar.id::text;
   elsif v_lugar.origen = 'piso' then
     raise exception 'Esa persona era del piso del equipo: solo vuelve por el flujo revisado' using errcode = 'CV472', detail = v_lugar.id::text;
-  elsif v_lugar.id is not null then
+  elsif v_lugar.id is not null and identidad.rol_del_equipo_vigente(v_lugar.rol, v_sistema, false) then
+    -- Si el rol que tenía ya no rige, no hay qué devolverle: se la invita con otro.
     raise exception 'Esa persona estuvo en el equipo: se le devuelve el acceso' using errcode = 'CV463', detail = v_lugar.id::text;
   end if;
   select i.id into v_id from control.invitacion_al_equipo i
@@ -159,6 +167,8 @@ begin
   end if;
   perform identidad.exigir_tope_de_invitaciones(v_sistema);
   perform identidad.exigir_codigo_del_equipo(p_paso);
+  -- Con el último candado: mientras esperaba, a quien invita pudieron quitarle el acceso.
+  perform identidad.revisar_quien_suma();
 
   v_id := nucleo.uuid_nuevo();
   v_enlace := identidad.enlace_al_equipo(v_id, 1);
@@ -175,6 +185,6 @@ begin
   return query select v_id, 1, v_vence, v_enlace;
 end
 $$;
-comment on function identidad.invitar_al_equipo(uuid, bigint, text, text, text) is 'Invita a un correo al equipo de Coddvisor, con un nombre y un rol, en el sistema abierto (RF-TAL-52). Pide la parte sumar_al_equipo (CV052) y un código nuevo de la app de quien invita (CV088, CV053, CV056, CV360, CV361). Si ya es del equipo, CV461; si ya tiene una pendiente, CV462; si estuvo y se le quitó el acceso, CV463, y si era del piso, CV472; con el tope del día cumplido, CV464; un rol que no se ofrece, CV465. Repetir con el mismo op_id da lo mismo, sin otro código; con otros datos, CV051. Devuelve la invitación, su número de envío, hasta cuándo vale y la parte secreta de su enlace, que va vacía en un pedido repetido si ese envío ya no es el vigente. Mientras vale, deja nacer la cuenta de ese correo.';
+comment on function identidad.invitar_al_equipo(uuid, bigint, text, text, text) is 'Invita a un correo al equipo de Coddvisor, con un nombre y un rol, en el sistema abierto (RF-TAL-52). Pide la parte sumar_al_equipo (CV052) y un código nuevo de la app de quien invita (CV088, CV053, CV056, CV360, CV361). Si ya es del equipo, CV461; si ya tiene una pendiente, CV462; si estuvo y se le quitó el acceso, CV463, y si era del piso, CV472; con el tope del día cumplido, CV464; un rol que no se ofrece, CV465. Repetir con el mismo op_id da lo mismo, sin otro código; con otros datos, CV051, y si esa invitación ya se cerró, CV467 con cómo quedó. Devuelve la invitación, su número de envío, hasta cuándo vale y la parte secreta de su enlace, que va vacía en un pedido repetido si ese envío ya no es el vigente. Mientras vale, deja nacer la cuenta de ese correo.';
 select nucleo.preparar_puerta('identidad.invitar_al_equipo(uuid, bigint, text, text, text)');
 grant execute on function identidad.invitar_al_equipo(uuid, bigint, text, text, text) to coddvisor_app;

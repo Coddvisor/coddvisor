@@ -53,6 +53,7 @@ CREATE INDEX alta_permitida_invitacion_vencida ON control.alta_permitida USING b
 CREATE INDEX alta_permitida_negocio ON control.alta_permitida USING btree (negocio_id) WHERE (negocio_id IS NOT NULL);
 CREATE UNIQUE INDEX alta_permitida_pkey ON control.alta_permitida USING btree (id);
 CREATE INDEX alta_permitida_por_correo ON control.alta_permitida USING btree (correo);
+CREATE TRIGGER lo_cerrado_no_revive BEFORE UPDATE ON control.alta_permitida FOR EACH ROW WHEN (((new.estado = 'activo'::text) AND (old.estado <> 'activo'::text))) EXECUTE FUNCTION identidad.lo_cerrado_no_revive();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.alta_permitida FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.alta_permitida FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.alta_permitida FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -439,8 +440,11 @@ CREATE TRIGGER sale_una_vez BEFORE UPDATE ON control.envio_de_correo FOR EACH RO
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.envio_de_correo FOR EACH ROW EXECUTE FUNCTION control.sellar_sin_quien();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.envio_de_correo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.envio_de_correo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
--- permisos de coddvisor_puertas_identidad: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre situacion: UPDATE
+CREATE TRIGGER solo_el_vigente BEFORE INSERT ON control.envio_de_correo FOR EACH ROW EXECUTE FUNCTION identidad.lo_cerrado_no_revive();
+-- permisos de coddvisor_puertas_identidad: INSERT
+-- permisos de coddvisor_puertas_identidad sobre invitacion_id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre numero_de_envio: SELECT
+-- permisos de coddvisor_puertas_identidad sobre situacion: SELECT, UPDATE
 
 -- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio), lo que da un pedido de acceso entre sistemas y lo que se da desde el panel (RF-TAL-52). No son de ningún negocio. Entran con el código de su app; qué partes del panel se abren sin él lo dice identidad.partes_de_la_entrada. Se llama así para no confundirla con un integrante de un negocio.
 create table control.equipo_coddvisor (
@@ -795,9 +799,12 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.nombre_del_equipo FOR EA
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.nombre_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.nombre_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER solo_se_cierra BEFORE UPDATE ON control.nombre_del_equipo FOR EACH ROW EXECUTE FUNCTION control.nombre_del_equipo_solo_se_cierra();
--- permisos de coddvisor_puertas_identidad: INSERT, SELECT
--- permisos de coddvisor_puertas_identidad sobre nombre: UPDATE
--- permisos de coddvisor_puertas_identidad sobre vigente_hasta: UPDATE
+-- permisos de coddvisor_puertas_identidad: INSERT
+-- permisos de coddvisor_puertas_identidad sobre cuenta_id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre id: SELECT
+-- permisos de coddvisor_puertas_identidad sobre nombre: SELECT, UPDATE
+-- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
+-- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT, UPDATE
 
 -- tabla control.olvido (clase control; seguridad por fila: no): Cada cuenta o local olvidado, solo por el resumen (SHA-256) de su id, para volver a olvidarlo después de restaurar una copia (RF-TAL-16). Solo se anexa.
 create table control.olvido (
@@ -1709,7 +1716,7 @@ end
 $function$
 ;
 
--- Un lugar dado desde el panel es de la persona, el sistema y el rol de su invitación, que todavía espera, o sigue al último lugar de la misma persona en ese sistema, ya terminado; y de dónde vino no cambia (23514, 23505; RF-TAL-52).
+-- Un lugar dado desde el panel es de la persona, el sistema y el rol de su invitación, que todavía espera, o sigue al último lugar de la misma persona en ese sistema, ya terminado; y de dónde vino no cambia (23514, 23505). Con una cuenta abierta empieza en ese momento, y la invitación la acepta la propia persona (42501; RF-TAL-52).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION control.equipo_del_panel_coherente()
  RETURNS trigger
@@ -1729,6 +1736,12 @@ begin
   if new.origen <> 'panel' then
     return new;
   end if;
+  -- Con una cuenta abierta empieza ahora, y una invitación la acepta la propia persona.
+  if nucleo.cuenta_actual() is not null
+     and (new.vigente_desde not between pg_catalog.now() and pg_catalog.clock_timestamp()
+          or (new.invitacion_id is not null and new.cuenta_id <> nucleo.cuenta_actual())) then
+    raise exception 'Un lugar dado desde el panel empieza en ese momento, y una invitación la acepta la persona invitada' using errcode = '42501';
+  end if;
   if new.invitacion_id is not null then
     perform 1 from control.invitacion_al_equipo i
       join control.cuenta c on c.id = new.cuenta_id and c.correo = i.correo
@@ -1740,8 +1753,9 @@ begin
     end if;
     return new;
   end if;
+  -- El de una persona olvidada quedó eliminado: a ella no la sigue ninguno.
   select e.cuenta_id, e.sistema, e.vigente_desde, e.vigente_hasta into v_anterior
-    from control.equipo_coddvisor e where e.id = new.viene_de_id for share;
+    from control.equipo_coddvisor e where e.id = new.viene_de_id and e.estado = 'activo' for share;
   if not found or v_anterior.cuenta_id <> new.cuenta_id or v_anterior.sistema <> new.sistema
      or v_anterior.vigente_hasta is null or v_anterior.vigente_hasta > new.vigente_desde then
     raise exception 'Un lugar del equipo sigue a otro de la misma persona y del mismo sistema, que ya terminó' using errcode = '23514';

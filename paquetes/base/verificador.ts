@@ -490,6 +490,9 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     "identidad.cancelar_invitaciones_al_equipo": {
       noDa: "cancela las que esperaban en una copia restaurada (RF-TAL-16)",
     },
+    "identidad.cancelar_lo_que_mando": {
+      noDa: "cancela las que mandó quien ya no puede sumar gente (RF-TAL-52)",
+    },
     "identidad.lo_que_cuelga_de_la_invitacion": {
       noDa: "el alta sigue a su invitación al equipo; quien la escribe es la puerta que invita, y esa sí mira (RF-TAL-52)",
     },
@@ -570,6 +573,12 @@ export async function revisarPuertasQueDanAcceso(consultar: Consultar): Promise<
   if (permiso && !permiso.texto.includes("identidad.exigir_app_que_vale("))
     faltas.push(
       "identidad.exigir_permiso: dejó de mirar la app de códigos, y con ella invitar, cambiar un rol y reactivar (RF-NEG-15)",
+    );
+  // Quien acepta mira su propia app; la de quien invitó, con esta otra (RF-TAL-52).
+  const aceptar = funciones.find((f) => f.funcion === "identidad.aceptar_invitacion_al_equipo");
+  if (aceptar && !aceptar.texto.includes("identidad.invitacion_al_equipo_da_acceso("))
+    faltas.push(
+      "identidad.aceptar_invitacion_al_equipo: dejó de mirar si quien la mandó todavía puede, con la app con que la mandó (RF-NEG-15)",
     );
   // Lo mismo la que gasta el código de quien suma al equipo (RF-TAL-52).
   const codigo = funciones.find((f) => f.funcion === "identidad.exigir_codigo_del_equipo");

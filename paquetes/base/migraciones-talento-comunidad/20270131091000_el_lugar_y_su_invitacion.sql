@@ -22,7 +22,7 @@
 -- reemplaza: lo toma en su lugar, y no al final, cuando ya tiene el de las apps.
 --
 -- Va en la base pública: llena tablas de las cuentas (BD-15, regla 6).
--- Errores propios: ninguno (usa 23514 y 23505).
+-- Errores propios: ninguno (usa 23514, 23505, 42501 y CV002).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -36,9 +36,11 @@ lock table control.equipo_coddvisor, control.invitacion_al_equipo, control.cambi
 grant select, insert,
   update (correo, nombre, huella_del_enlace, numero_de_envio, vence_en, situacion, invitada_por, aceptada_por)
   on control.invitacion_al_equipo to coddvisor_puertas_identidad;
-grant select, insert, update (nombre, vigente_hasta) on control.nombre_del_equipo to coddvisor_puertas_identidad;
+grant select (id, cuenta_id, nombre, vigente_desde, vigente_hasta), insert, update (nombre, vigente_hasta)
+  on control.nombre_del_equipo to coddvisor_puertas_identidad;
 grant select, insert, update (actor_id, cuenta_id, nombre_antes_id, nombre_despues_id) on control.cambio_del_equipo to coddvisor_puertas_identidad;
-grant select, insert, update (situacion) on control.envio_de_correo to coddvisor_puertas_identidad;
+grant select (invitacion_id, numero_de_envio, situacion), insert, update (situacion)
+  on control.envio_de_correo to coddvisor_puertas_identidad;
 
 -- ---------------------------------------------------------------------------
 -- El historial: un origen más, y los nombres también se vacían.
@@ -111,6 +113,12 @@ begin
   if new.origen <> 'panel' then
     return new;
   end if;
+  -- Con una cuenta abierta empieza ahora, y una invitación la acepta la propia persona.
+  if nucleo.cuenta_actual() is not null
+     and (new.vigente_desde not between pg_catalog.now() and pg_catalog.clock_timestamp()
+          or (new.invitacion_id is not null and new.cuenta_id <> nucleo.cuenta_actual())) then
+    raise exception 'Un lugar dado desde el panel empieza en ese momento, y una invitación la acepta la persona invitada' using errcode = '42501';
+  end if;
   if new.invitacion_id is not null then
     perform 1 from control.invitacion_al_equipo i
       join control.cuenta c on c.id = new.cuenta_id and c.correo = i.correo
@@ -122,8 +130,9 @@ begin
     end if;
     return new;
   end if;
+  -- El de una persona olvidada quedó eliminado: a ella no la sigue ninguno.
   select e.cuenta_id, e.sistema, e.vigente_desde, e.vigente_hasta into v_anterior
-    from control.equipo_coddvisor e where e.id = new.viene_de_id for share;
+    from control.equipo_coddvisor e where e.id = new.viene_de_id and e.estado = 'activo' for share;
   if not found or v_anterior.cuenta_id <> new.cuenta_id or v_anterior.sistema <> new.sistema
      or v_anterior.vigente_hasta is null or v_anterior.vigente_hasta > new.vigente_desde then
     raise exception 'Un lugar del equipo sigue a otro de la misma persona y del mismo sistema, que ya terminó' using errcode = '23514';
@@ -137,7 +146,7 @@ begin
   return new;
 end
 $$;
-comment on function control.equipo_del_panel_coherente() is 'Un lugar dado desde el panel es de la persona, el sistema y el rol de su invitación, que todavía espera, o sigue al último lugar de la misma persona en ese sistema, ya terminado; y de dónde vino no cambia (23514, 23505; RF-TAL-52).';
+comment on function control.equipo_del_panel_coherente() is 'Un lugar dado desde el panel es de la persona, el sistema y el rol de su invitación, que todavía espera, o sigue al último lugar de la misma persona en ese sistema, ya terminado; y de dónde vino no cambia (23514, 23505). Con una cuenta abierta empieza en ese momento, y la invitación la acepta la propia persona (42501; RF-TAL-52).';
 revoke execute on function control.equipo_del_panel_coherente() from public;
 create trigger equipo_del_panel_coherente before insert or update on control.equipo_coddvisor
   for each row execute function control.equipo_del_panel_coherente();
@@ -177,11 +186,19 @@ begin
   select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
   perform nucleo.firmar_contexto(v_contexto.tenant, null);
   if tg_op = 'INSERT' then
+    if exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
+               where c.correo = new.correo and c.estado <> 'eliminado' and e.sistema = new.sistema and e.estado = 'activo'
+                 and (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.clock_timestamp())) then
+      raise exception 'A quien ya es del equipo no se la invita' using errcode = '23514';
+    end if;
     insert into control.alta_permitida (id, correo, vigente_desde, vigente_hasta)
       values (new.id, new.correo, pg_catalog.now(), new.vence_en);
   elsif new.situacion <> 'pendiente' and old.situacion = 'pendiente' then
     update control.alta_permitida set correo = new.situacion || ':' || id::text, estado = 'inactivo' where id = new.id;
   elsif new.vence_en <> old.vence_en then
+    if new.vence_en > old.vence_en and new.numero_de_envio = old.numero_de_envio then
+      raise exception 'Una invitación al equipo solo se alarga enviándola otra vez' using errcode = 'CV002';
+    end if;
     -- Un alta no termina antes de empezar.
     update control.alta_permitida
        set vigente_hasta = greatest(new.vence_en, vigente_desde + interval '1 microsecond') where id = new.id;
@@ -195,11 +212,37 @@ begin
   return null;
 end
 $$;
-comment on function identidad.lo_que_cuelga_de_la_invitacion() is 'Con cada invitación al equipo nace el alta que deja crear la cuenta de ese correo, con el mismo id; se alarga con ella y, al cerrarse, queda inactiva y sin el correo. Al cerrarse o enviarse otra vez, el correo que esperaba en la bandeja ya no sale. Sella el alta como el sistema: no dice quién (RF-TAL-52, RF-TAL-01).';
+comment on function identidad.lo_que_cuelga_de_la_invitacion() is 'Con cada invitación al equipo nace el alta que deja crear la cuenta de ese correo, con el mismo id; se alarga con ella y, al cerrarse, queda inactiva y sin el correo. Al cerrarse o enviarse otra vez, el correo que esperaba en la bandeja ya no sale. No nace una para quien ya es del equipo (23514) ni se alarga sin enviarla otra vez (CV002). Sella el alta como el sistema: no dice quién (RF-TAL-52, RF-TAL-01).';
 select nucleo.preparar_puerta('identidad.lo_que_cuelga_de_la_invitacion()');
 create trigger lo_que_cuelga after insert or update on control.invitacion_al_equipo
   for each row execute function identidad.lo_que_cuelga_de_la_invitacion();
 alter table control.invitacion_al_equipo enable always trigger lo_que_cuelga;
+
+-- Y nada de eso vuelve cuando la invitación ya se cerró.
+create function identidad.lo_cerrado_no_revive() returns trigger
+  language plpgsql security definer
+  set search_path = pg_catalog, pg_temp
+as $$
+begin
+  if tg_table_name = 'envio_de_correo' then
+    if not exists (select 1 from control.invitacion_al_equipo i
+                   where i.id = new.invitacion_id and i.situacion = 'pendiente' and i.numero_de_envio = new.numero_de_envio) then
+      raise exception 'Solo se manda el envío vigente de una invitación que espera' using errcode = '23514';
+    end if;
+  elsif exists (select 1 from control.invitacion_al_equipo i where i.id = new.id and i.situacion <> 'pendiente') then
+    raise exception 'El alta de una invitación al equipo que ya se cerró no vuelve a valer' using errcode = '23514';
+  end if;
+  return new;
+end
+$$;
+comment on function identidad.lo_cerrado_no_revive() is 'Al anotar un correo en la bandeja, exige que sea el envío vigente de una invitación al equipo que todavía espera; al volver a activar un alta permitida, que no sea la de una invitación al equipo ya cerrada (23514; RF-TAL-52, RF-TAL-01).';
+select nucleo.preparar_puerta('identidad.lo_cerrado_no_revive()');
+create trigger solo_el_vigente before insert on control.envio_de_correo
+  for each row execute function identidad.lo_cerrado_no_revive();
+alter table control.envio_de_correo enable always trigger solo_el_vigente;
+create trigger lo_cerrado_no_revive before update on control.alta_permitida
+  for each row when (new.estado = 'activo' and old.estado <> 'activo') execute function identidad.lo_cerrado_no_revive();
+alter table control.alta_permitida enable always trigger lo_cerrado_no_revive;
 
 -- ---------------------------------------------------------------------------
 -- Recibir un lugar cierra las invitaciones a ese correo en ese sistema.
@@ -243,7 +286,7 @@ alter table control.equipo_coddvisor enable always trigger cierra_la_invitacion;
 -- ---------------------------------------------------------------------------
 -- Responder un pedido toma el candado de las invitaciones en su lugar.
 -- ---------------------------------------------------------------------------
--- reemplaza: identidad.responder_pedido(uuid, uuid, boolean, uuid, text) (20270121100000_las_puertas_miran_la_app.sql). Misma firma y mismo cuerpo; toma el candado de las invitaciones a su correo antes que el del rol, el del pedido y el de las apps.
+-- reemplaza: identidad.responder_pedido(uuid, uuid, boolean, uuid, text) (20270121100000_las_puertas_miran_la_app.sql). Misma firma y mismo cuerpo; toma el candado de la persona, el que toma olvidarla, y el de las invitaciones a su correo antes que el del rol, el del pedido y el de las apps; y si ya entró, lo mira con la hora del reloj.
 CREATE OR REPLACE FUNCTION identidad.responder_pedido(p_op_id uuid, p_pedido uuid, p_acepta boolean, p_sesion uuid, p_secreto_cifrado text)
  RETURNS text
  LANGUAGE plpgsql
@@ -284,7 +327,8 @@ begin
   if not found then
     raise exception 'El pedido no existe para esta persona' using errcode = 'CV107';
   end if;
-  -- Los candados, siempre en este orden: la persona y luego la pareja persona-destino.
+  -- Los candados, siempre en este orden: el de olvidarla, el de su lugar en el equipo y luego la pareja persona-destino.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.persona|' || v_cuenta::text, 0));
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('control.equipo_coddvisor|' || v_cuenta::text));
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('identidad.equipo.acceso|' || v_cuenta::text || '|' || v_pedido.sistema_destino, 0));
@@ -325,7 +369,10 @@ begin
                      and (e.vigente_hasta is null or pg_catalog.clock_timestamp() < e.vigente_hasta)) then
       raise exception 'La persona ya no tiene su acceso en el sistema desde donde se pidió' using errcode = 'CV101';
     end if;
-    if identidad.es_del_equipo_en(v_cuenta, v_pedido.sistema_destino) then
+    -- Con la hora del reloj: pudo aceptar una invitación mientras esta respuesta esperaba.
+    if exists (select 1 from control.equipo_coddvisor e
+               where e.cuenta_id = v_cuenta and e.sistema = v_pedido.sistema_destino and e.estado = 'activo'
+                 and (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.clock_timestamp())) then
       raise exception 'La persona ya tiene acceso en este sistema' using errcode = 'CV103';
     end if;
     -- Quien pidió y quien aceptó en el destino siguen con la app con que lo hicieron.
@@ -361,7 +408,11 @@ begin
     end if;
     v_acceso := nucleo.uuid_nuevo();
     insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, pedido_id)
-      values (v_acceso, v_cuenta, v_pedido.rol_dado, pg_catalog.now(), v_pedido.sistema_destino, 'pedido', p_pedido);
+      values (v_acceso, v_cuenta, v_pedido.rol_dado,
+              -- Desde el comienzo de esta operación, salvo que su lugar anterior haya terminado mientras esperaba.
+              greatest(pg_catalog.now(), (select max(e.vigente_hasta) from control.equipo_coddvisor e
+                where e.cuenta_id = v_cuenta and e.sistema = v_pedido.sistema_destino and e.estado = 'activo')),
+              v_pedido.sistema_destino, 'pedido', p_pedido);
     v_hacia := 'aceptado';
     update control.pedido_de_acceso set situacion = v_hacia, persona_respondio_en = pg_catalog.now(), acceso_id = v_acceso
       where id = p_pedido;
