@@ -5,7 +5,8 @@
 // aplicaciones/servidor/pruebas/carreras/cerrar-y-retirar-a-la-vez.test.ts.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError } from "./apoyo.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
+import { baseMigrada, baseVacia, codigoDeError, crearMigrador, MIGRADOR } from "./apoyo.ts";
 import {
   aceptar,
   bloquear,
@@ -31,6 +32,7 @@ import {
 /** El equipo retiró el aviso: sus postulaciones ya no se abren. */
 const RETIRADO = "CV174";
 const MOTIVO = "no_es_un_trabajo";
+const ESTA = "20270129090000_cerrar_no_evita_el_retiro.sql";
 
 let db: PGlite;
 let t: Equipo;
@@ -513,4 +515,63 @@ describe("RF-TAL-17 y RF-TAL-23: cerrar y reportar respetan el retiro", () => {
     assert.isAbove(v2 as number, v1 as number);
     assert.strictEqual((await comoQuedo(c.aviso))?.situacion, "rechazado");
   });
+});
+
+describe("RF-TAL-17: lo que la migración encuentra", () => {
+  it("RF-TAL-17 y RF-TAL-16: un reporte pendiente de un aviso ya retirado sale de la cola con sus reportes, sin decisión y sin la cuenta de quien reportó", async () => {
+    const todas = await migracionesDe("talento-comunidad");
+    const vieja = await baseVacia();
+    try {
+      await crearMigrador(vieja);
+      const aplicar = (cuales: typeof todas) =>
+        aplicarMigraciones((sql) => vieja.exec(sql), cuales, MIGRADOR);
+      await aplicar(todas.filter((m) => m.nombre < ESTA));
+      await sembrarTalento(vieja);
+      const te = await equipo(vieja);
+      const publicar = (c: Caso) =>
+        enNegocio(vieja, c.g, () =>
+          vieja.query(
+            "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2))",
+            [op(), c.aviso],
+          ),
+        );
+      const reportar = (c: Caso) =>
+        enPersona(vieja, c.cuenta, () =>
+          vieja.query("select empleo.reportar_desde_postulacion($1, $2, 'discrimina')", [
+            op(),
+            c.id,
+          ]),
+        );
+      // Reportada la versión 1, renovado a la 2 y retirado: antes de R34, otro
+      // reporte abría un caso nuevo de lo que ya estaba retirado.
+      const c = await postulacionCon(vieja, te);
+      const retirado = await reportado(vieja, c.aviso);
+      await publicar(c);
+      await enEquipo(vieja, te, () =>
+        vieja.query("select empleo.resolver_revision($1, false, $2)", [retirado, MOTIVO]),
+      );
+      await reportar(c);
+      const sobrante = await casoPendiente(vieja, c.aviso, "reporte");
+      // Y uno de un aviso a la vista, que no se toca.
+      const otra = await postulacionCon(vieja, te);
+      await reportar(otra);
+      const vigente = await casoPendiente(vieja, otra.aviso, "reporte");
+
+      await aplicar(todas.filter((m) => m.nombre >= ESTA));
+
+      const casos = await vieja.query<{ id: string }>(
+        `select r.id, r.estado, r.situacion, r.resuelto_por as quien,
+                (select count(*)::int from control.reporte_de_aviso x where x.revision_id = r.id) as reportes,
+                (select count(x.cuenta_id)::int from control.reporte_de_aviso x where x.revision_id = r.id) as cuentas
+           from control.revision_del_equipo r where r.id = any($1::uuid[])`,
+        [[sobrante, vigente]],
+      );
+      const de = (id: string) => casos.rows.find((x) => x.id === id);
+      const comun = { situacion: "pendiente", quien: null, reportes: 1 };
+      assert.deepEqual(de(sobrante), { id: sobrante, estado: "inactivo", ...comun, cuentas: 0 });
+      assert.deepEqual(de(vigente), { id: vigente, estado: "activo", ...comun, cuentas: 1 });
+    } finally {
+      await vieja.close();
+    }
+  }, 180_000);
 });

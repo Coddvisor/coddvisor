@@ -694,3 +694,93 @@ end
 $$;
 comment on function empleo.anotar_reporte(uuid, uuid, text, uuid, text, boolean) is
   'Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos, o de lo que solo se contó y ya se vació: CV051; de lo que solo se contó con la misma cuenta, recibido sin comparar los datos, que no se guardan), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Con ese candado lee otra vez la versión de la cara pública y elige el caso: el pendiente del aviso; si no, el que lo retiró, mientras siga retirado, aunque el motivo sea más grave (R34); si no, el último desestimado si sigue valiendo (D4; un motivo más grave que los suyos abre uno nuevo); si no, uno nuevo. Sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta, su op_id y su hora en control.reporte_contado_de_cuenta (sin cuenta no deja fila: repetirlo suma otra vez, D3). Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.';
+
+-- ---------------------------------------------------------------------------
+-- T4. Lo imposible, en la tabla (RF-TAL-17 y RF-TAL-23, decisión 4)
+-- ---------------------------------------------------------------------------
+-- Un reporte pendiente de un aviso que ya está retirado: hasta hoy podía
+-- existir. No se le inventa una decisión: sale de la cola inactivo y conserva
+-- sus reportes. La cuenta de quien reportó se vacía aquí, porque el trabajo que
+-- la vacía espera a que el caso se resuelva, y este no se resolverá nunca.
+with sin_nada_que_decidir as (
+  update control.revision_del_equipo r set estado = 'inactivo'
+    from empleo.aviso_publicado p
+    where p.id = r.aviso_id and r.motivo_de_entrada = 'reporte' and r.situacion = 'pendiente' and r.estado = 'activo'
+      and empleo.retirada_por_el_equipo(r.negocio_id, r.aviso_id, p.numero_de_version)
+    returning r.id
+)
+update control.reporte_de_aviso x set cuenta_id = null
+  where x.cuenta_id is not null and x.revision_id in (select s.id from sin_nada_que_decidir s);
+
+create unique index revision_del_equipo_un_retiro_por_version
+  on control.revision_del_equipo (negocio_id, aviso_id, numero_de_version_retirada)
+  where numero_de_version_retirada is not null;
+comment on index control.revision_del_equipo_un_retiro_por_version is 'Cada versión de un aviso se retira una sola vez (RF-TAL-17): entre dos retiros hay una vuelta que el equipo aprobó, con su versión nueva. También responde qué caso retiró una versión.';
+
+create function empleo.retiro_sin_pendientes() returns trigger
+  language plpgsql
+  set search_path = pg_catalog, pg_temp
+  as $$
+declare
+  v_publico empleo.aviso_publicado;
+begin
+  if new.motivo_de_entrada = 'reporte' and new.situacion = 'pendiente' and new.estado = 'activo' then
+    -- El candado de publicar, cerrar, reportar y resolver: con él tomado, nadie
+    -- retira ni abre otro caso mientras esto mira. Las puertas ya lo tienen.
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || new.negocio_id::text, 0));
+    if empleo.retirada_por_el_equipo(new.negocio_id, new.aviso_id,
+         (select p.numero_de_version from empleo.aviso_publicado p where p.id = new.aviso_id)) then
+      raise exception 'Un aviso retirado no tiene un reporte por decidir: se suma al caso que lo retiró' using errcode = '23514';
+    end if;
+  elsif new.situacion = 'retirada_por_el_equipo'
+        and (tg_op = 'INSERT' or old.situacion is distinct from new.situacion) then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || new.negocio_id::text, 0));
+    if exists (select 1 from control.revision_del_equipo r
+               where r.negocio_id = new.negocio_id and r.aviso_id = new.aviso_id and r.id <> new.id
+                 and r.motivo_de_entrada in ('reporte', 'primer_aviso', 'aviso_retirado')
+                 and r.situacion = 'pendiente' and r.estado = 'activo') then
+      raise exception 'Un aviso no se retira mientras le queda otro caso por decidir' using errcode = '23514';
+    end if;
+    select p.* into v_publico from empleo.aviso_publicado p where p.id = new.aviso_id;
+    if not found or v_publico.situacion <> 'cerrado'
+       or coalesce(v_publico.corregir_hasta > pg_catalog.clock_timestamp(), false)
+       or v_publico.numero_de_version <> new.numero_de_version_retirada then
+      raise exception 'Un caso se retira cuando la cara pública del aviso ya está cerrada, sin plazo y en esa versión' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end
+$$;
+comment on function empleo.retiro_sin_pendientes() is 'Rechaza (23514) lo que un retiro no puede dejar (RF-TAL-17): un reporte pendiente y activo de un aviso que sigue retirado, y un caso que pasa a retirado con otro caso del aviso por decidir, con su cara pública todavía a la vista o con plazo para corregir, o con una versión que no es la suya. Antes de mirar toma el candado del negocio, que las puertas ya tienen. La usan los disparadores retiro_sin_pendientes y retiro_sin_pendientes_al_nacer. Los casos de cancelaciones quedan fuera: nacen con una postulación ya trabada, y pedir ahí el candado se cruzaría con un retiro.';
+
+create trigger retiro_sin_pendientes_al_nacer before insert on control.revision_del_equipo
+  for each row when (new.motivo_de_entrada <> 'cancelaciones')
+  execute function empleo.retiro_sin_pendientes();
+comment on trigger retiro_sin_pendientes_al_nacer on control.revision_del_equipo is 'Encendido solo en sesiones normales, a propósito: restaurar una copia de respaldo mete las filas en cualquier orden, y un retiro de una versión vieja puede entrar después de un reporte de una nueva (RF-TAL-17).';
+create trigger retiro_sin_pendientes before update of situacion, estado on control.revision_del_equipo
+  for each row when (new.motivo_de_entrada <> 'cancelaciones')
+  execute function empleo.retiro_sin_pendientes();
+alter table control.revision_del_equipo enable always trigger retiro_sin_pendientes;
+comment on trigger retiro_sin_pendientes on control.revision_del_equipo is 'Encendido siempre: ningún camino retira un aviso y le deja algo por decidir o a la vista (RF-TAL-17). Solo con situacion y estado: el trabajo que vacía quién resolvió escribe otra columna con postulaciones ya trabadas, y ahí no se espera el candado del negocio.';
+
+create function empleo.retirado_no_vuelve() returns trigger
+  language plpgsql
+  set search_path = pg_catalog, pg_temp
+  as $$
+begin
+  -- Sin candados: el trabajo que vacía escribe esta fila con postulaciones ya
+  -- trabadas. Quien cambia estas columnas ya tiene el del negocio.
+  if (new.situacion <> 'cerrado' or coalesce(new.corregir_hasta > pg_catalog.clock_timestamp(), false))
+     and exists (select 1 from control.aviso_publicado_de d
+                 where d.aviso_publicado_id = new.id
+                   and empleo.retirada_por_el_equipo(d.negocio_id, new.id, new.numero_de_version)) then
+    raise exception 'Un aviso retirado solo vuelve con una versión nueva que apruebe el equipo' using errcode = '23514';
+  end if;
+  return new;
+end
+$$;
+comment on function empleo.retirado_no_vuelve() is 'Rechaza (23514) que la cara pública de un aviso retirado, en la versión que se retiró, vuelva a la vista, quede pausada o tenga un plazo para corregir por venir (RF-TAL-17 y RF-TAL-23): solo vuelve con una versión nueva, que pone empleo.exponer_aviso cuando el equipo la aprueba. No toma ningún candado. La usa el disparador retirado_no_vuelve.';
+create trigger retirado_no_vuelve before update of situacion, corregir_hasta, numero_de_version on empleo.aviso_publicado
+  for each row execute function empleo.retirado_no_vuelve();
+alter table empleo.aviso_publicado enable always trigger retirado_no_vuelve;
+comment on trigger retirado_no_vuelve on empleo.aviso_publicado is 'Encendido siempre: ningún camino vuelve a mostrar lo que el equipo retiró (RF-TAL-17). No hace falta al nacer: un retiro pide que la cara pública ya exista, y ninguna se borra.';

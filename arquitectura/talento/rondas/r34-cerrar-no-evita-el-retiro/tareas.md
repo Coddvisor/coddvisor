@@ -35,7 +35,7 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Necesita: T2. Cumple: RF-TAL-23, RF-TAL-17.
   Hecho cuando: las dos pruebas pasan, cerrar responde lo mismo con un reporte
   pendiente que sin él, y un aviso que volvió a la vista abre un caso nuevo. (hecha por FA, 2026-12-28)
-- [ ] T4 Lo imposible en la tabla: primero los casos que el plan
+- [x] T4 Lo imposible en la tabla: primero los casos que el plan
   lista en `avisos-estados-imposibles.test.ts`; después el índice único, los
   disparadores `retiro_sin_pendientes` y `retirado_no_vuelve`, y los reportes
   pendientes de un retirado que ya existan pasados a `inactivo`, sin la cuenta
@@ -43,7 +43,7 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Cumple: RF-TAL-17, RF-TAL-23.
   Hecho cuando: los imposibles se rechazan (23514, y 23505 dos retiros de la
   misma versión), el retiro viejo entra al restaurar una copia, todas las
-  pruebas de RF-TAL-17 siguen pasando, y `pnpm candado` y `pnpm foto` quedan al día.
+  pruebas de RF-TAL-17 siguen pasando, y `pnpm candado` y `pnpm foto` quedan al día. (hecha por FA, 2026-12-28)
 - [ ] T5 Las carreras: `cerrar-y-retirar-a-la-vez.test.ts` con cerrar, guardar,
   publicar, reportar y otra persona del equipo contra el retiro, en los dos
   órdenes; reportar mientras se publica y se retira la versión siguiente; y el

@@ -407,6 +407,158 @@ describe("empleo: estados imposibles del aviso", () => {
     assert.isNull(dentro, "la base rechazó un plazo que termina el día del vencimiento");
   });
 
+  // R34, T4: un aviso retirado no vuelve sin la aprobación del equipo ni queda
+  // con nada por decidir. Se escribe directo en la tabla, como lo haría un
+  // camino nuevo que se olvidara de una de estas reglas.
+  /** Alguien sin cuenta reporta el aviso a la vista. Devuelve el caso. */
+  async function reportado(aviso: string): Promise<string> {
+    await db.exec("begin");
+    await comoRol(db, "coddvisor_app");
+    await db.query("select empleo.reportar_aviso($1, $2, 'posible_trata')", [
+      crypto.randomUUID(),
+      aviso,
+    ]);
+    await db.exec("commit");
+    return (await casoPendiente(db, aviso)) as string;
+  }
+  /** Un aviso que el equipo retiró, y su caso. */
+  async function retirado(g: Negocio): Promise<{ aviso: string; caso: string }> {
+    const aviso = await avisoVisible(g);
+    const caso = await reportado(aviso);
+    await enEquipo(db, t, () =>
+      db.query("select empleo.resolver_revision($1, false, 'no_es_un_trabajo')", [caso]),
+    );
+    return { aviso, caso };
+  }
+  const NUEVO_CASO =
+    "insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada) values (gen_random_uuid(), $1, $2, $3)";
+  /** Un retiro escrito a mano: solo el caso, como un camino nuevo que se olvidara del aviso. */
+  const NUEVO_RETIRO = `insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada,
+      situacion, motivo_codigo, resuelto_por, resuelto_en, numero_de_version_retirada)
+    values (gen_random_uuid(), $1, $2, 'reporte', 'retirada_por_el_equipo', 'no_es_un_trabajo', $3, now(), $4)`;
+  const RETIRAR_EL_CASO = `update control.revision_del_equipo set situacion = 'retirada_por_el_equipo',
+      motivo_codigo = 'no_es_un_trabajo', resuelto_por = $2, resuelto_en = now(), numero_de_version_retirada = $3
+    where id = $1`;
+
+  it("RF-TAL-17: un aviso retirado no tiene un reporte por decidir, ni nuevo ni uno viejo que se reactiva", async () => {
+    const g = await negocioNuevo(db);
+    const { aviso } = await retirado(g);
+    assert.strictEqual(
+      await codigoDeErrorEnTransaccion(NUEVO_CASO, [g.negocio, aviso, "reporte"]),
+      "23514",
+      "la base aceptó un reporte pendiente de un aviso retirado",
+    );
+    // Su vuelta sí espera al equipo.
+    assert.isNull(
+      await codigoDeErrorEnTransaccion(NUEVO_CASO, [g.negocio, aviso, "aviso_retirado"]),
+    );
+    // Inactivo no está en la cola; activarlo sería lo mismo que abrirlo.
+    const dormido = crypto.randomUUID();
+    await db.query(
+      "insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada, estado) values ($1, $2, $3, 'reporte', 'inactivo')",
+      [dormido, g.negocio, aviso],
+    );
+    assert.strictEqual(
+      await codigoDeErrorEnTransaccion(
+        "update control.revision_del_equipo set estado = 'activo' where id = $1",
+        [dormido],
+      ),
+      "23514",
+      "la base reactivó un reporte pendiente de un aviso retirado",
+    );
+  });
+
+  it("RF-TAL-17: un aviso no se retira si le queda otro caso por decidir", async () => {
+    for (const motivo of ["primer_aviso", "aviso_retirado"]) {
+      const g = await negocioNuevo(db);
+      const aviso = await avisoVisible(g);
+      const caso = await reportado(aviso);
+      await enNegocio(db, g, () => cerrar(db, aviso));
+      assert.isNull(
+        await codigoDeErrorEnTransaccion(RETIRAR_EL_CASO, [caso, t.cuenta, 1]),
+        "control: cerrado y sin otro caso, sí",
+      );
+      await db.query(NUEVO_CASO, [g.negocio, aviso, motivo]);
+      assert.strictEqual(
+        await codigoDeErrorEnTransaccion(RETIRAR_EL_CASO, [caso, t.cuenta, 1]),
+        "23514",
+        `la base retiró un aviso con un caso ${motivo} pendiente`,
+      );
+      // Y un reporte pendiente frena un retiro que entra por otro lado.
+      assert.strictEqual(
+        await codigoDeErrorEnTransaccion(NUEVO_RETIRO, [g.negocio, aviso, t.cuenta, 1]),
+        "23514",
+      );
+    }
+  });
+
+  it("RF-TAL-17: un caso no pasa a retirado con el aviso a la vista, con su plazo por venir o con otra versión", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(g);
+    const caso = await reportado(aviso);
+    const retirar = (version = 1) =>
+      codigoDeErrorEnTransaccion(RETIRAR_EL_CASO, [caso, t.cuenta, version]);
+    assert.strictEqual(
+      await retirar(),
+      "23514",
+      "la base retiró el caso y dejó el aviso publicado",
+    );
+    await enNegocio(db, g, () =>
+      db.query("select empleo.cerrar_aviso($1, $2, 'corregir', 'publicado')", [
+        crypto.randomUUID(),
+        aviso,
+      ]),
+    );
+    assert.strictEqual(await retirar(), "23514", "la base lo retiró con el plazo para corregir");
+    await enNegocio(db, g, () => cerrar(db, aviso));
+    assert.strictEqual(await retirar(2), "23514", "la base retiró una versión que no salió");
+    assert.isNull(await retirar());
+  });
+
+  it("RF-TAL-17: la misma versión de un aviso no se retira dos veces", async () => {
+    const g = await negocioNuevo(db);
+    const { aviso } = await retirado(g);
+    assert.strictEqual(
+      await codigoDeErrorEnTransaccion(NUEVO_RETIRO, [g.negocio, aviso, t.cuenta, 1]),
+      "23505",
+    );
+  });
+
+  it("RF-TAL-17 y RF-TAL-23: la cara pública de un aviso retirado no vuelve a la vista ni conserva un plazo", async () => {
+    const g = await negocioNuevo(db);
+    const { aviso } = await retirado(g);
+    const cambiar = (cambio: string) =>
+      codigoDeErrorEnTransaccion(`update empleo.aviso_publicado set ${cambio} where id = $1`, [
+        aviso,
+      ]);
+    assert.strictEqual(await cambiar("situacion = 'visible'"), "23514");
+    assert.strictEqual(await cambiar("situacion = 'pausado'"), "23514");
+    assert.strictEqual(await cambiar("corregir_hasta = now() + interval '1 day'"), "23514");
+    // Con una versión nueva ya no es lo retirado: así vuelve cuando el equipo lo aprueba.
+    assert.isNull(await cambiar("situacion = 'visible', numero_de_version = 2"));
+    // Y lo que hace el trabajo que vacía no se frena.
+    assert.isNull(await cambiar("vaciado_en = now()"));
+  });
+
+  it("RF-TAL-17: al restaurar una copia, un retiro viejo entra después de un reporte de una versión nueva", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(g);
+    // Renovado: a la vista está la versión 2, y alguien la reporta.
+    assert.strictEqual(await enNegocio(db, g, () => publicar(db, aviso)), "publicado");
+    await reportado(aviso);
+    const viejo = [g.negocio, aviso, t.cuenta, 1];
+    assert.strictEqual(await codigoDeErrorEnTransaccion(NUEVO_RETIRO, viejo), "23514");
+    await db.exec("begin; set local session_replication_role = replica;");
+    try {
+      assert.isNull(
+        await codigoDeError(db, NUEVO_RETIRO, viejo),
+        "la copia no se podría restaurar",
+      );
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
   /** Corre una sentencia como dueño de la base en una transacción que se deshace, y devuelve su código de error. */
   async function codigoDeErrorEnTransaccion(sql: string, params: unknown[]) {
     await db.exec("begin");
