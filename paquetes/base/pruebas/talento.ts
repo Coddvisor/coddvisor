@@ -641,3 +641,58 @@ export function retirarse(db: PGlite, cuenta: string, postulacion: string) {
     ),
   );
 }
+
+// ---------------------------------------------------------------------------
+// R45: el perfil a toques (RF-TAL-53)
+// ---------------------------------------------------------------------------
+
+/**
+ * Las listas del perfil de dos países de prueba, con sus requisitos y sus
+ * distritos. XA usa los topes de todo país; XB, otras opciones y los suyos.
+ */
+export async function sembrarListasDelPerfil(db: PGlite): Promise<void> {
+  await db.exec(`
+    insert into empleo.opcion_de_perfil (pais_codigo, lista, codigo, nombre, orden, estado) values
+      ('XA', 'estudios', 'primaria', 'Primaria', 1, 'activo'),
+      ('XA', 'estudios', 'secundaria_completa', 'Secundaria completa', 2, 'activo'),
+      ('XA', 'estudios', 'oficio_antiguo', 'Estudios de antes', 3, 'inactivo'),
+      ('XA', 'anios_de_experiencia', 'sin_experiencia', 'Sin experiencia', 1, 'activo'),
+      ('XA', 'anios_de_experiencia', 'de_1_a_3', 'De 1 a 3 años', 2, 'activo'),
+      ('XA', 'tiempo', 'menos_de_1', 'Menos de 1 año', 1, 'activo'),
+      ('XA', 'tiempo', 'de_1_a_3', 'De 1 a 3 años', 2, 'activo'),
+      ('XA', 'tipo_de_negocio', 'panaderia', 'Panadería', 1, 'activo'),
+      ('XA', 'tipo_de_negocio', 'bodega', 'Bodega', 2, 'activo'),
+      ('XA', 'horario', 'mananas', 'Mañanas', 1, 'activo'),
+      ('XA', 'horario', 'madrugadas', 'Madrugadas', 2, 'activo'),
+      ('XA', 'jornada', 'tiempo_completo', 'Tiempo completo', 1, 'activo'),
+      ('XA', 'jornada', 'por_horas', 'Por horas', 2, 'activo'),
+      ('XB', 'estudios', 'nivel_basico', 'Nivel básico', 1, 'activo'),
+      ('XB', 'horario', 'mananas', 'Por la mañana', 1, 'activo');
+    insert into empleo.requisito (pais_codigo, codigo, nombre, deja_fuera, grupos, es_de_todo_oficio, va_en_el_perfil, orden) values
+      ('XA', 'atender_clientes', 'Atender a los clientes', 'nunca ha atendido público', '{indispensable,suma,ensena}', true, true, 1),
+      ('XA', 'masas_y_horno', 'Preparar masas y hornear', 'todavía no sabe hacerlo', '{indispensable,suma,ensena}', false, true, 2),
+      ('XA', 'conocer_la_carta', 'Conocer la carta del local', 'no la conoce todavía', '{ensena}', false, true, 3),
+      ('XA', 'conocer_los_productos', 'Conocer los productos del local', 'no los conoce todavía', '{suma,ensena}', false, false, 4);
+    insert into empleo.requisito_de_oficio (pais_codigo, requisito_codigo, oficio_codigo) values
+      ('XA', 'masas_y_horno', 'panaderia'), ('XA', 'conocer_la_carta', 'mesas'), ('XA', 'conocer_los_productos', 'ventas');
+    insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values
+      (gen_random_uuid(), 'XB', 'talento.oficios_del_perfil', '2026-01-01', 2, 'prueba'),
+      (gen_random_uuid(), 'XB', 'talento.distritos_del_perfil', '2026-01-01', 1, 'prueba');
+    insert into nucleo.division_territorial
+        (pais_codigo, codigo, nombre, nombre_a_la_vista, otros_nombres, fuente, fecha_de_la_fuente)
+      select 'XA', 'XA-000' || n, 'Distrito ' || n, 'Distrito ' || n || ', Lima', '{}'::text[], 'Lista de prueba', '2026-01-01'::date
+        from generate_series(1, 7) n
+      -- El de los negocios de prueba (negocioNuevo): con la lista cargada, su código tiene que estar.
+      union all select 'XA', 'XA-01', 'Distrito', 'Distrito, XA', '{}'::text[], 'Lista de prueba', '2026-01-01'::date;
+  `);
+}
+
+/** Un texto de consentimiento que deja enviar lo elegido de las listas, y que rige desde ya. */
+export async function consentimientoConLoElegido(db: PGlite): Promise<number> {
+  const r = await db.query<{ n: number }>(
+    `insert into empleo.consentimiento_version (numero, clave_de_texto, vigente_desde, incluye_lo_elegido)
+       select max(numero) + 1, 'talento.consentimiento.v' || (max(numero) + 1), now(), true from empleo.consentimiento_version
+     returning numero as n`,
+  );
+  return r.rows[0]?.n as number;
+}

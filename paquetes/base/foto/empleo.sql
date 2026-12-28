@@ -708,7 +708,7 @@ create table empleo.perfil_postulante (
 -- regla perfil_postulante_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla perfil_postulante_distrito_valido: CHECK (((distrito IS NULL) OR ((btrim(distrito) <> ''::text) AND (char_length(distrito) <= 120))))
 -- regla perfil_postulante_distritos_largo: CHECK ((cardinality(distritos_donde_puede) <= 10))
--- regla perfil_postulante_division_valida: CHECK (((btrim(division_territorial) <> ''::text) AND (distrito IS NOT NULL) AND (pais_codigo IS NOT NULL)))
+-- regla perfil_postulante_division_valida: CHECK (((division_territorial IS NULL) OR ((btrim(division_territorial) <> ''::text) AND (distrito IS NOT NULL) AND (pais_codigo IS NOT NULL))))
 -- regla perfil_postulante_elegido_con_pais: CHECK (((pais_codigo IS NOT NULL) OR ((estudios IS NULL) AND (anios_de_experiencia IS NULL) AND (trabajos_anteriores IS NULL) AND (horarios IS NULL) AND (jornadas IS NULL) AND (distritos_donde_puede IS NULL) AND (sabe_hacer IS NULL))))
 -- regla perfil_postulante_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla perfil_postulante_experiencia_largo: CHECK (((experiencia IS NULL) OR (char_length(experiencia) <= 500)))
@@ -6614,7 +6614,8 @@ CREATE OR REPLACE FUNCTION empleo.revisar_opciones_del_perfil(p_pais_codigo text
 AS $function$
 begin
   if exists (select 1 from pg_catalog.unnest(p_nuevos) n(codigo)
-              where n.codigo <> all (coalesce(p_antes, '{}'::text[]))
+              -- is not true: con un vacío entre lo de antes, «<> all» daría nulo y dejaría pasar todo.
+              where (n.codigo = any (p_antes)) is not true
                 and not exists (select 1 from empleo.opcion_de_perfil o
                                  where o.pais_codigo = p_pais_codigo and o.lista = p_lista and o.codigo = n.codigo
                                    and o.estado = 'activo')) then

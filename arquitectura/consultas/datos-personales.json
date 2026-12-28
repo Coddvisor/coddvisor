@@ -375,6 +375,19 @@
       "al_olvidar": "Se vacía con su resultado, y la fila queda eliminado y sin la cuenta (empleo.olvidar_persona_de)."
     },
     {
+      "columna": "empleo.perfil_postulante.anios_de_experiencia",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Decir cuánta experiencia tiene, de una lista de su país (RF-TAL-53).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
       "columna": "empleo.perfil_postulante.celular",
       "bases": [
         "coddvisor-talento-comunidad"
@@ -394,6 +407,45 @@
       ],
       "de_quien": "De la persona que busca trabajo: el distrito donde vive.",
       "para": "Que el negocio sepa de dónde es quien postula.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.distritos_donde_puede",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo: a qué distritos puede ir.",
+      "para": "Que el negocio sepa hasta dónde puede ir a trabajar (RF-TAL-53).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.division_territorial",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo: el código del distrito donde vive.",
+      "para": "Guardar su distrito como está en la lista oficial de su país (RF-TAL-32).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.estudios",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Contar sus estudios, de una lista de su país, a los negocios donde postula (RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
         "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
@@ -427,6 +479,32 @@
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
     {
+      "columna": "empleo.perfil_postulante.horarios",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Decir cuándo puede trabajar (RF-TAL-53).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.jornadas",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Decir qué jornada busca (RF-TAL-53).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
       "columna": "empleo.perfil_postulante.nombre",
       "bases": [
         "coddvisor-talento-comunidad"
@@ -453,12 +531,64 @@
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
     {
+      "columna": "empleo.perfil_postulante.pais_codigo",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo: el país de cuyas listas eligió.",
+      "para": "Leer lo que eligió con las listas de ese país (RF-TAL-53).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
       "columna": "empleo.perfil_postulante.presentacion",
       "bases": [
         "coddvisor-talento-comunidad"
       ],
       "de_quien": "De la persona que busca trabajo.",
       "para": "Lo que cuenta de sí a los negocios donde postula.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.puede_empezar_desde",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo: cuándo marcó «Puedo empezar ya».",
+      "para": "Decirlo solo mientras dure su plazo (talento.dias_de_empezar_ya, RF-TAL-53).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.sabe_hacer",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Contar lo que sabe hacer, con las mismas palabras de los requisitos de los avisos (RF-TAL-30 y RF-TAL-53).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.trabajos_anteriores",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo: qué hizo, en qué tipo de negocio y cuánto tiempo. Nunca el nombre del negocio.",
+      "para": "Contar dónde trabajó antes a los negocios donde postula (RF-TAL-53).",
       "plazo": {
         "politica": "talento.dias_perfil_sin_uso",
         "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
@@ -483,7 +613,7 @@
       "bases": [
         "coddvisor-talento-comunidad"
       ],
-      "de_quien": "De la persona que postuló: lo que envió (nombre, distrito, oficios, experiencia y presentación). Nunca la fecha de nacimiento.",
+      "de_quien": "De la persona que postuló: lo que envió (nombre, distrito, oficios, experiencia y presentación; y, si aceptó un texto que lo dice, sus estudios, su experiencia, dónde trabajó, cuándo y dónde puede trabajar y lo que sabe hacer; RF-TAL-53). Nunca el correo, el celular ni la fecha de nacimiento.",
       "para": "Que el negocio vea la postulación como se envió.",
       "plazo": {
         "politica": "talento.dias_para_anonimizar_postulacion",

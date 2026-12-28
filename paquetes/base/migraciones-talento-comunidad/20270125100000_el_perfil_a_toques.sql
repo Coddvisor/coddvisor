@@ -12,7 +12,8 @@ alter table empleo.perfil_postulante
     constraint perfil_postulante_pais_valido check (pais_codigo ~ '^[A-Z]{2}$'),
   add column division_territorial text
     constraint perfil_postulante_division_valida check (
-      pg_catalog.btrim(division_territorial) <> '' and distrito is not null and pais_codigo is not null),
+      division_territorial is null
+      or (pg_catalog.btrim(division_territorial) <> '' and distrito is not null and pais_codigo is not null)),
   add column estudios text,
   add column anios_de_experiencia text,
   add column trabajos_anteriores jsonb
@@ -113,7 +114,8 @@ set search_path = pg_catalog, pg_temp
 as $$
 begin
   if exists (select 1 from pg_catalog.unnest(p_nuevos) n(codigo)
-              where n.codigo <> all (coalesce(p_antes, '{}'::text[]))
+              -- is not true: con un vacío entre lo de antes, «<> all» daría nulo y dejaría pasar todo.
+              where (n.codigo = any (p_antes)) is not true
                 and not exists (select 1 from empleo.opcion_de_perfil o
                                  where o.pais_codigo = p_pais_codigo and o.lista = p_lista and o.codigo = n.codigo
                                    and o.estado = 'activo')) then
