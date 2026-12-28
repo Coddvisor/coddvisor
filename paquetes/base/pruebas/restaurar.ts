@@ -38,7 +38,10 @@ export async function listaDe(db: PGlite): Promise<Entrada[]> {
     await db.query<Entrada>(
       `select o.id, o.tipo, o.resumen as huella, null::text as como_quedo,
               ((o.olvidado_en at time zone 'UTC')::date)::text as dia
-         from control.olvido o order by o.id`,
+         from control.olvido o
+        union all
+       select a.id, a.tipo, a.resumen, a.como_quedo, a.fecha_de_retiro::text from control.acceso_retirado a
+        order by id`,
     )
   ).rows;
 }

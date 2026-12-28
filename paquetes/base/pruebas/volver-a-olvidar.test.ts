@@ -5,9 +5,10 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { duenoDe } from "../destinos.ts";
-import { baseMigrada, cuentaDePrueba } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import {
   comoElFlujo,
+  comoQuedo,
   copiar,
   type Entrada,
   entrada,
@@ -18,14 +19,18 @@ import {
   todoLoGuardado,
   volverAOlvidar,
 } from "./restaurar.ts";
-import { dosNegocios } from "./salida.ts";
+import { conPlan, dosNegocios, invitarConEnlace, sesionConSegundoPaso } from "./salida.ts";
 import {
+  aceptar,
+  avisoVisible,
+  bloquear,
   type Caso,
   direccionVerificada,
   type Equipo,
   enDias,
   enNegocio,
   enPersona,
+  entrevista,
   equipo,
   integrante,
   type Negocio,
@@ -33,8 +38,12 @@ import {
   PERFIL_COMPLETO,
   personaConPerfil,
   postulacionCon,
+  postularComo,
   proponer,
+  responder,
   resumen,
+  retirarAviso,
+  retirarse,
   sembrarTalento,
 } from "./talento.ts";
 
@@ -312,6 +321,358 @@ describe("RF-TAL-16: volver a olvidar los locales después de restaurar una copi
     const quedo = await todoLoGuardado(db);
     assert.deepStrictEqual((await volverAOlvidar(db, lista)).local, { ...NADA, ya_estaban: 3 });
     assert.deepStrictEqual(await todoLoGuardado(db), quedo);
+  });
+});
+
+describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia", () => {
+  /** Un negocio con una integrante que publica y revisa, y su membresía. */
+  async function conIntegrante() {
+    const g = await negocioNuevo(viva);
+    await conPlan(viva, g);
+    const cuenta = await integrante(viva, g, "encargado");
+    return { g, cuenta, m: await membresiaDe(g, cuenta) };
+  }
+  const membresiaDe = async (g: Negocio, cuenta: string) =>
+    (
+      await viva.query<{ id: string }>(
+        "select id from identidad.membresia where tenant_id = $1 and cuenta_id = $2",
+        [g.negocio, cuenta],
+      )
+    ).rows[0]?.id as string;
+  /** El dueño cambia la situación o el rol de esa persona por su puerta. */
+  const suDueno = async (x: { g: Negocio; m: string }, hacia: string) => {
+    const sesion = await sesionConSegundoPaso(viva, x.g.cuenta);
+    const [que, valores] =
+      hacia === "otro_rol"
+        ? ["cambiar_rol(gen_random_uuid(), $1, $2, m.version, 'vendedor', $3::uuid)", [x.g.local]]
+        : ["cambiar_situacion(gen_random_uuid(), $1, $2, m.version, $3)", [hacia]];
+    await enNegocio(viva, x.g, () =>
+      viva.query(`select identidad.${que} from identidad.membresia m where m.id = $2`, [
+        sesion,
+        x.m,
+        ...(valores as string[]),
+      ]),
+    );
+  };
+  const lugarDe = async (cuenta: string) =>
+    (
+      await viva.query<{ id: string }>(
+        "select id from control.equipo_coddvisor where cuenta_id = $1",
+        [cuenta],
+      )
+    ).rows[0]?.id as string;
+  const cerrarLugar = (db: PGlite, id: string) =>
+    db.query("update control.equipo_coddvisor set vigente_hasta = now() where id = $1", [id]);
+  const conCita = async () => {
+    const p = await postulacionCon(viva, t);
+    const cita = await enNegocio(viva, p.g, () => proponer(viva, p.id, enDias(1)));
+    await enPersona(viva, p.cuenta, () => aceptar(viva, cita));
+    return { ...p, cita };
+  };
+
+  /** Cómo está una integrante: su situación y cuántos roles activos tiene. */
+  const comoEsta = async (db: PGlite, m: string) =>
+    (
+      await db.query<{ v: string }>(
+        `select m.situacion || ' ' || (select count(*) from identidad.asignacion a where a.membresia_id = m.id and a.estado = 'activo') as v
+           from identidad.membresia m where m.id = $1`,
+        [m],
+      )
+    ).rows[0]?.v;
+  /** Lo que el portero le contesta a esa cuenta en ese negocio, y si puede revisar postulantes. */
+  const entra = (db: PGlite, x: { g: Negocio; cuenta: string }) =>
+    enNegocio(
+      db,
+      x.g,
+      async () =>
+        (
+          await db.query<{ v: boolean }>(
+            "select identidad.tiene_permiso('talento.revisar_postulantes', $1) as v",
+            [x.g.local],
+          )
+        ).rows[0]?.v,
+      x.cuenta,
+    ).catch(() => "no abre");
+  const anotadas = async (db: PGlite, fila: string) =>
+    (
+      await db.query<Entrada>(
+        "select id, tipo, resumen as huella, como_quedo, fecha_de_retiro::text as dia from control.acceso_retirado where resumen = $1 order by id",
+        [resumen(fila)],
+      )
+    ).rows;
+
+  type Integrante = Awaited<ReturnType<typeof conIntegrante>>;
+  type Cita = Awaited<ReturnType<typeof conCita>>;
+  let baja: Integrante & { invitacion: string };
+  let suspendida: Integrante;
+  let otroRol: Integrante;
+  let vuelta: Integrante;
+  let nueva: Integrante;
+  let lugar: string;
+  let olvidadaDelEquipo: Equipo;
+  let retirada: Caso;
+  let citas: Record<"persona" | "negocio" | "coddvisor", Cita>;
+  let bloqueada: Cita & { segunda: string };
+  let copia: Blob;
+  let lista: Entrada[];
+  let db: PGlite;
+  let dice: Awaited<ReturnType<typeof volverAOlvidar>>;
+  /** Cuántas entradas de cada tipo tenía ya la copia, también las que dejaron los casos de arriba. */
+  const deLaCopiaPorTipo = new Map<string, number>();
+  beforeAll(async () => {
+    const conInvitacion = await conIntegrante();
+    const { id: invitacion } = await invitarConEnlace(
+      viva,
+      conInvitacion.g,
+      `pendiente-${crypto.randomUUID()}@example.com`,
+    );
+    await viva.query("update identidad.invitacion set invito_membresia_id = $2 where id = $1", [
+      invitacion,
+      conInvitacion.m,
+    ]);
+    baja = { ...conInvitacion, invitacion };
+    suspendida = await conIntegrante();
+    otroRol = await conIntegrante();
+    // Dada de baja y vuelta a invitar, las dos cosas antes de la copia.
+    const g = await negocioNuevo(viva);
+    await conPlan(viva, g);
+    const correo = `vuelve-${crypto.randomUUID()}@example.com`;
+    const cuenta = await cuentaDePrueba(viva, correo);
+    const entrar = async () => {
+      const { token } = await invitarConEnlace(viva, g, correo);
+      await enPersona(viva, cuenta, () =>
+        viva.query("select identidad.aceptar_invitacion($1, $2)", [g.negocio, resumen(token)]),
+      );
+    };
+    await entrar();
+    vuelta = { g, cuenta, m: await membresiaDe(g, cuenta) };
+    await suDueno(vuelta, "de_baja");
+    await entrar();
+    lugar = await lugarDe((await equipo(viva)).cuenta);
+    olvidadaDelEquipo = await equipo(viva);
+    retirada = await postulacionCon(viva, t);
+    await enNegocio(viva, retirada.g, () =>
+      viva.query("select empleo.escribir_mensaje_del_negocio(gen_random_uuid(), $1, 'Hola')", [
+        retirada.id,
+      ]),
+    );
+    citas = { persona: await conCita(), negocio: await conCita(), coddvisor: await conCita() };
+    bloqueada = { ...(await conCita()), segunda: "" };
+    copia = await copiar(viva);
+
+    // Lo que pasa después de la copia.
+    await suDueno(baja, "de_baja");
+    await suDueno(suspendida, "suspendida");
+    await suDueno(otroRol, "otro_rol");
+    nueva = await conIntegrante();
+    await suDueno(nueva, "de_baja");
+    await cerrarLugar(viva, lugar);
+    await cerrarLugar(viva, await lugarDe(olvidadaDelEquipo.cuenta));
+    await olvidar(viva, olvidadaDelEquipo.cuenta);
+    await retirarse(viva, retirada.cuenta, retirada.id);
+    const { version } = await entrevista(viva, citas.persona.cita);
+    await enPersona(viva, citas.persona.cuenta, () =>
+      viva.query("select empleo.cancelar_mi_entrevista(gen_random_uuid(), $1, $2)", [
+        citas.persona.cita,
+        version,
+      ]),
+    );
+    await enNegocio(viva, citas.negocio.g, () =>
+      responder(viva, citas.negocio.id, "esta_vez_no", "otra_persona"),
+    );
+    await retirarAviso(viva, t, citas.coddvisor.aviso);
+    // La bloquea desde una postulación que la copia no tiene.
+    bloqueada.segunda = await postularComo(
+      viva,
+      bloqueada.cuenta,
+      await avisoVisible(viva, bloqueada.g, t),
+    );
+    await bloquear(viva, bloqueada.cuenta, bloqueada.segunda);
+
+    const deLaCopia = await cargar(copia);
+    const suyas = await listaDe(deLaCopia);
+    const tenia = new Set(suyas.map((e) => e.id));
+    for (const e of suyas) deLaCopiaPorTipo.set(e.tipo, (deLaCopiaPorTipo.get(e.tipo) ?? 0) + 1);
+    // El día de lo que la copia no tenía no es hoy: así se ve de dónde sale.
+    lista = (await listaDe(viva)).map((e) => (tenia.has(e.id) ? e : { ...e, dia: "2026-12-20" }));
+    // Al dueño principal nadie le quita el acceso: solo una lista equivocada.
+    lista.push(
+      await entrada(
+        viva,
+        "membresia",
+        await membresiaDe(suspendida.g, suspendida.g.cuenta),
+        "de_baja",
+      ),
+    );
+    db = await cargar(copia);
+    dice = await volverAOlvidar(db, lista);
+  }, 180_000);
+
+  it("RF-TAL-16: una integrante dada de baja queda de baja, sin roles ni invitaciones pendientes, y ya no entra", async () => {
+    assert.isTrue(await entra(await cargar(copia), baja), "en la copia entraba");
+    assert.strictEqual(await comoEsta(db, baja.m), "de_baja 0");
+    assert.strictEqual(await entra(db, baja), "no abre");
+    const { rows } = await db.query(
+      "select situacion, correo from identidad.invitacion where id = $1",
+      [baja.invitacion],
+    );
+    assert.deepStrictEqual(rows, [{ situacion: "cancelada", correo: null }]);
+  });
+
+  it("RF-TAL-16: una suspendida queda suspendida; quien cambió de rol, sin rol: el nuevo se perdió con la copia", async () => {
+    assert.strictEqual(await comoEsta(db, suspendida.m), "suspendida 1");
+    assert.strictEqual(await entra(db, suspendida), "no abre");
+    assert.strictEqual(await comoEsta(db, otroRol.m), "activa 0");
+    assert.isFalse(await entra(db, otroRol));
+  });
+
+  it("RF-TAL-16: una dada de baja y vuelta a invitar antes de la copia sigue activa: la copia ya tiene su entrada", async () => {
+    assert.strictEqual(await comoEsta(db, vuelta.m), "activa 1");
+    assert.notStrictEqual(await entra(db, vuelta), "no abre");
+  });
+
+  it("RF-TAL-16: un lugar del equipo cerrado queda cerrado, también si una migración lo cerró antes en la copia", async () => {
+    const vigente =
+      "select estado = 'activo' and (vigente_hasta is null or vigente_hasta > now()) as v from control.equipo_coddvisor where id = $1";
+    assert.deepStrictEqual((await db.query(vigente, [lugar])).rows, [{ v: false }]);
+    // La migración que se vuelve a correr al restaurar deja su propia entrada.
+    const conMigracion = await cargar(copia);
+    await cerrarLugar(conMigracion, lugar);
+    await volverAOlvidar(conMigracion, lista);
+    assert.deepStrictEqual((await conMigracion.query(vigente, [lugar])).rows, [{ v: false }]);
+    assert.lengthOf(await anotadas(conMigracion, lugar), 2);
+  });
+
+  it("RF-TAL-16: una persona del equipo cuyo rol se cerró y que después se olvidó se vuelve a olvidar (sin CV072)", async () => {
+    assert.include(await loDe(db, { cuenta: olvidadaDelEquipo.cuenta }), OLVIDADA);
+  });
+
+  it("RF-TAL-16: una postulación retirada queda como en la base viva, con la copia, el celular y la conversación vacíos", async () => {
+    const quedo = await comoQuedo(db, retirada.id);
+    assert.deepStrictEqual(quedo, await comoQuedo(viva, retirada.id));
+    assert.deepInclude(quedo as object, {
+      postulacion: ["retirada", true, true, true, "activo"],
+      mensajes: [["negocio", true, true, "eliminado"]],
+    });
+  });
+
+  it("RF-TAL-14, RF-TAL-16: una entrevista cancelada queda cancelada, por el mismo lado", async () => {
+    for (const [lado, c] of Object.entries(citas))
+      assert.include(await entrevista(db, c.cita), {
+        situacion: "cancelada",
+        lado_que_cancelo: lado,
+      });
+    // Cancelar no retira la postulación.
+    const { rows } = await db.query("select situacion from empleo.postulacion where id = $1", [
+      citas.persona.id,
+    ]);
+    assert.deepStrictEqual(rows, [{ situacion: "me_interesa" }]);
+  });
+
+  it("RF-TAL-13, RF-TAL-16: un bloqueo se vuelve a poner, aunque la copia no tenga la postulación desde la que se bloqueó", async () => {
+    const { rows } = await db.query(
+      "select postulacion_id from empleo.bloqueo where cuenta_id = $1 and negocio_id = $2 and estado = 'activo'",
+      [bloqueada.cuenta, bloqueada.g.negocio],
+    );
+    assert.deepStrictEqual(rows, [{ postulacion_id: bloqueada.id }]);
+    assert.include(await entrevista(db, bloqueada.cita), {
+      situacion: "cancelada",
+      lado_que_cancelo: "persona",
+    });
+  });
+
+  it("RF-NEG-04, RF-TAL-16: al dueño principal no lo toca, y lo cuenta aparte", async () => {
+    assert.strictEqual(await entra(db, { g: suspendida.g, cuenta: suspendida.g.cuenta }), true);
+    assert.strictEqual(dice.membresia?.del_principal, 1);
+  });
+
+  it("RF-TAL-16: cuenta cuántos aplicó de cada tipo, cuántos ya estaban y cuántos no existían", async () => {
+    // Sin rol las dos que perdieron el suyo, de baja una y suspendida otra. No
+    // existían las dos entradas de quien entró después de la copia.
+    const yaEstaban = (tipo: string) => ({ ...NADA, ya_estaban: deLaCopiaPorTipo.get(tipo) ?? 0 });
+    assert.strictEqual(deLaCopiaPorTipo.get("membresia"), 2, "las de quien volvió");
+    assert.deepStrictEqual(dice.membresia, {
+      ...yaEstaban("membresia"),
+      aplicadas: 4,
+      no_existian: 2,
+      del_principal: 1,
+    });
+    assert.deepStrictEqual(dice.equipo, { ...yaEstaban("equipo"), aplicadas: 2 });
+    assert.deepStrictEqual(dice.postulacion, { ...yaEstaban("postulacion"), aplicadas: 1 });
+    assert.deepStrictEqual(dice.entrevista, { ...yaEstaban("entrevista"), aplicadas: 4 });
+    assert.deepStrictEqual(dice.bloqueo, { ...yaEstaban("bloqueo"), aplicadas: 1, no_existian: 1 });
+  });
+
+  it("RF-TAL-16: cada entrada queda anotada con su mismo id y el día de la lista, aplicada o no, y ninguna dos veces", async () => {
+    assert.deepStrictEqual(
+      await listaDe(db),
+      lista.toSorted((x, y) => (x.id < y.id ? -1 : 1)),
+    );
+  });
+
+  it("RF-TAL-16: repetir no cambia nada", async () => {
+    const quedo = await todoLoGuardado(db);
+    const otraVez = await volverAOlvidar(db, lista);
+    for (const n of Object.values(otraVez))
+      assert.deepStrictEqual(n, { ...NADA, ya_estaban: n.ya_estaban });
+    assert.deepStrictEqual(await todoLoGuardado(db), quedo);
+  });
+
+  it("RF-TAL-16: lo que ya no da ese acceso en la copia no cambia, y una entrada con su forma equivocada se rechaza", async () => {
+    // Una postulación ya olvidada, una entrevista que se hizo y una suspendida que ya está de baja.
+    const [hecha, olvidada] = [await conCita(), await postulacionCon(viva, t)];
+    await viva.query("update empleo.entrevista set situacion = 'realizada' where id = $1", [
+      hecha.cita,
+    ]);
+    await olvidar(viva, olvidada.cuenta);
+    const otra = await cargar(await copiar(viva));
+    const suelta = async (tipo: string, fila: string, como: string) =>
+      Object.values(await volverAOlvidar(otra, [await entrada(otra, tipo, fila, como)]))[0];
+    const yaEstaba = { ...NADA, ya_estaban: 1 };
+    assert.deepStrictEqual(await suelta("postulacion", olvidada.id, "retirada"), yaEstaba);
+    assert.deepStrictEqual(await suelta("bloqueo", olvidada.id, "bloqueado"), yaEstaba);
+    assert.deepStrictEqual(
+      await suelta("entrevista", hecha.cita, "cancelada_por_persona"),
+      yaEstaba,
+    );
+    assert.deepStrictEqual(await suelta("membresia", baja.m, "suspendida"), yaEstaba);
+
+    // La lista acepta para cada tipo lo mismo que su tabla.
+    const formas = [
+      null,
+      "suspendida",
+      "de_baja",
+      "sin_rol",
+      "cerrado",
+      "retirada",
+      "cancelada_por_persona",
+      "cancelada_por_negocio",
+      "cancelada_por_coddvisor",
+      "bloqueado",
+    ];
+    for (const tipo of ["membresia", "equipo", "postulacion", "entrevista", "bloqueo"])
+      for (const como of formas) {
+        const e = await entrada(otra, tipo, crypto.randomUUID(), como);
+        const laTabla = await enTransaccion(otra, () =>
+          codigoDeError(
+            otra,
+            "insert into control.acceso_retirado (id, tipo, resumen, como_quedo, fecha_de_retiro) values ($1, $2, $3, $4, $5)",
+            [e.id, tipo, e.huella, como, e.dia],
+          ),
+        );
+        assert.strictEqual(
+          (await rechazoDe(otra, [e])) === null,
+          laTabla === null,
+          `${tipo} ${como}`,
+        );
+      }
+    // Lo anotado no cambia, tampoco de tipo.
+    const [suya] = (await listaDe(otra)).filter((e) => e.tipo === "membresia") as [Entrada];
+    for (const cambio of [{ como_quedo: "sin_rol" }, { dia: "2026-01-01" }, { tipo: "cuenta" }]) {
+      const e = { ...suya, ...cambio, ...("tipo" in cambio ? { como_quedo: null } : {}) };
+      if (e.como_quedo === suya.como_quedo && e.dia === suya.dia && e.tipo === suya.tipo) continue;
+      assert.strictEqual(await rechazoDe(otra, [e]), "CV420", JSON.stringify(cambio));
+    }
   });
 });
 

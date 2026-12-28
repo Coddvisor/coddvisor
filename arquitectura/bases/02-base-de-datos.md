@@ -93,7 +93,8 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   `op_id` (`empleo.operacion_de_persona_hecha`) mira si es de un pedido que ya
   se olvidó, cuya fila quedó sin cuenta, y solo sabe si está o no (RF-TAL-16).
   Volver a olvidar mira si a cada persona de la lista de afuera todavía le queda
-  algo, y solo devuelve cuántas fueron (R21, RF-TAL-16).
+  algo y qué postulación o entrevista es cada huella, y solo devuelve cuántas
+  fueron (R21, RF-TAL-16).
   (Cambio del 22-dic-2026: antes eran cuatro; faltaba la del RUC. Cambio del
   23-dic-2026: antes eran cinco; se suman la del `op_id` y la puerta de
   olvidar. Cambio del 28-dic-2026: antes eran siete; se suma volver a olvidar.)

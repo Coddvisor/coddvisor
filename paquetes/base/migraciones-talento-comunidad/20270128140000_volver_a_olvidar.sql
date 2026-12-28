@@ -1,10 +1,11 @@
--- R21 de Talento, solicitud 4, T50 y T51 (RF-TAL-16, RNF-SEG-04). Plan:
--- arquitectura/talento/rondas/r21-la-apertura, fila 22 y decisiones 14 y 16.
+-- R21 de Talento, solicitud 4, T50, T51 y T58 (RF-TAL-16, RNF-SEG-04). Plan:
+-- arquitectura/talento/rondas/r21-la-apertura, fila 22 y decisiones 14, 16 y 25.
 --
--- Una copia de la base devuelve lo que se borró después de tomarla. Con la lista
--- que vive afuera, empleo.volver_a_olvidar olvida otra vez a quien ya lo había
--- pedido, con el mismo núcleo que olvidar, y lo anota con el mismo id y el mismo
--- día que trae la lista.
+-- Una copia de la base devuelve lo que se borró y el acceso que se quitó después
+-- de tomarla. Con la lista que vive afuera, empleo.volver_a_olvidar vuelve a
+-- quitar cada acceso y olvida otra vez a quien ya lo había pedido, cada cosa con
+-- el mismo núcleo que usa su puerta, y lo anota con el mismo id y el mismo día
+-- que trae la lista.
 --
 -- Error propio: CV420, la lista no se puede leer o contradice lo anotado. No se
 -- aplica nada.
@@ -41,8 +42,18 @@ begin
                    when pg_catalog.jsonb_typeof(l.x -> 'dia') is distinct from 'string'
                      or l.x ->> 'dia' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
                      or not pg_catalog.pg_input_is_valid(l.x ->> 'dia', 'date') then 'día'
-                   when coalesce(l.x ->> 'tipo', '') not in ('cuenta', 'local') then 'tipo'
-                   when l.x ->> 'como_quedo' is not null then 'cómo quedó'
+                   when coalesce(l.x ->> 'tipo', '')
+                     not in ('cuenta', 'local', 'membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo') then 'tipo'
+                   -- Un olvido no dice cómo quedó; un acceso, lo de su tipo: las
+                   -- mismas formas que acceso_retirado_como_quedo_de_su_tipo.
+                   when not case l.x ->> 'tipo'
+                     when 'membresia' then coalesce(l.x ->> 'como_quedo', '') in ('suspendida', 'de_baja', 'sin_rol')
+                     when 'equipo' then coalesce(l.x ->> 'como_quedo', '') = 'cerrado'
+                     when 'postulacion' then coalesce(l.x ->> 'como_quedo', '') = 'retirada'
+                     when 'entrevista' then coalesce(l.x ->> 'como_quedo', '')
+                       in ('cancelada_por_persona', 'cancelada_por_negocio', 'cancelada_por_coddvisor')
+                     when 'bloqueo' then coalesce(l.x ->> 'como_quedo', '') = 'bloqueado'
+                     else l.x ->> 'como_quedo' is null end then 'cómo quedó'
                  end as falta
             from pg_catalog.jsonb_array_elements(p_lista) with ordinality as l(x, lugar)) e
    where e.falta is not null
@@ -61,14 +72,18 @@ begin
     raise exception 'La lista de olvidados repite una entrada' using errcode = 'CV420';
   end if;
   -- Lo anotado no cambia: la misma entrada con otros datos es una lista alterada.
-  if exists (select 1 from rows from (pg_catalog.unnest(ids), pg_catalog.unnest(tipos), pg_catalog.unnest(resumenes), pg_catalog.unnest(dias)) as l(id, tipo, resumen, dia)
-               join control.olvido o on o.id = l.id
-              where (o.tipo, o.resumen, (o.olvidado_en at time zone 'UTC')::date) is distinct from (l.tipo, l.resumen, l.dia)) then
+  if exists (select 1 from rows from (pg_catalog.unnest(ids), pg_catalog.unnest(tipos), pg_catalog.unnest(resumenes),
+                                       pg_catalog.unnest(como_quedaron), pg_catalog.unnest(dias)) as l(id, tipo, resumen, como_quedo, dia)
+               join (select o.id, o.tipo, o.resumen, null as como_quedo, (o.olvidado_en at time zone 'UTC')::date as dia
+                       from control.olvido o
+                     union all
+                     select a.id, a.tipo, a.resumen, a.como_quedo, a.fecha_de_retiro from control.acceso_retirado a) x on x.id = l.id
+              where (x.tipo, x.resumen, x.como_quedo, x.dia) is distinct from (l.tipo, l.resumen, l.como_quedo, l.dia)) then
     raise exception 'La lista de olvidados dice otra cosa que lo anotado en una entrada' using errcode = 'CV420';
   end if;
 end
 $$;
-comment on function empleo.leer_la_lista_de_olvidados(jsonb) is 'La lista que vive fuera de la base (RF-TAL-16), en el orden del id de sus entradas: una lista de {id, tipo, huella, como_quedo, dia}. La rechaza entera (CV420) si una entrada no tiene un id que diga cuándo se anotó (UUIDv7), un tipo conocido, una huella de 64 letras o un día que sea fecha; si repite un id; o si trae con otros datos una entrada que la base ya tiene. El error dice el lugar de la entrada, nunca su huella. La usan empleo.volver_a_olvidar y empleo.olvidos_pendientes.';
+comment on function empleo.leer_la_lista_de_olvidados(jsonb) is 'La lista que vive fuera de la base (RF-TAL-16), en el orden del id de sus entradas: una lista de {id, tipo, huella, como_quedo, dia}. La rechaza entera (CV420) si una entrada no tiene un id que diga cuándo se anotó (UUIDv7), un tipo conocido con el cómo quedó de su tipo (vacío, en un olvido), una huella de 64 letras o un día que sea fecha; si repite un id; o si trae con otros datos una entrada que la base ya tiene. El error dice el lugar de la entrada, nunca su huella. La usan empleo.volver_a_olvidar y empleo.olvidos_pendientes.';
 revoke execute on function empleo.leer_la_lista_de_olvidados(jsonb) from public;
 grant execute on function empleo.leer_la_lista_de_olvidados(jsonb) to coddvisor_puertas_empleo;
 
@@ -133,6 +148,32 @@ revoke execute on function empleo.locales_de_la_lista(text[]) from public;
 grant execute on function empleo.locales_de_la_lista(text[]) to coddvisor_puertas_empleo;
 
 -- ---------------------------------------------------------------------------
+-- Qué fila de la copia es cada acceso de la lista
+-- ---------------------------------------------------------------------------
+create function empleo.filas_de_la_lista(p_tipo text, p_resumenes text[])
+returns table (resumen text, fila uuid, negocio uuid, cuenta uuid)
+language sql stable
+set search_path = pg_catalog, pg_temp
+as $$
+  select h.resumen, h.fila, h.negocio, h.cuenta
+    from (select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(x.fila::text, 'UTF8')), 'hex') as resumen, x.*
+            from (select m.membresia_id as fila, m.negocio_id as negocio, m.cuenta_id as cuenta
+                    from control.membresia_de_cuenta m where p_tipo = 'membresia'
+                  union all
+                  select e.id, null, e.cuenta_id from control.equipo_coddvisor e where p_tipo = 'equipo'
+                  union all
+                  -- El bloqueo se anota con la postulación desde la que se bloqueó.
+                  select p.id, p.negocio_id, p.cuenta_id from empleo.postulacion p where p_tipo in ('postulacion', 'bloqueo')
+                  union all
+                  select c.id, c.negocio_id, c.cuenta_id from empleo.entrevista c where p_tipo = 'entrevista') x
+           where pg_catalog.cardinality(p_resumenes) > 0) h
+   where h.resumen = any (p_resumenes)
+$$;
+comment on function empleo.filas_de_la_lista(text, text[]) is 'Qué fila de la base es cada huella de la lista de accesos retirados de ese tipo (RF-TAL-16), con su negocio y su cuenta. La cuenta de una postulación o una entrevista ya olvidada sale vacía. Una fila que la copia no tiene no sale. Calcula la huella de todas las filas de su tabla, una vez por tipo y solo si hay huellas que buscar. Pide la puerta sin negocio abierta: sin ella no ve las postulaciones ni las entrevistas.';
+revoke execute on function empleo.filas_de_la_lista(text, text[]) from public;
+grant execute on function empleo.filas_de_la_lista(text, text[]) to coddvisor_puertas_empleo;
+
+-- ---------------------------------------------------------------------------
 -- Volver a olvidar
 -- ---------------------------------------------------------------------------
 create function empleo.volver_a_olvidar(p_lista jsonb)
@@ -148,16 +189,78 @@ declare
   v_lugar uuid;
   v_caso text;
   v_local record;
+  v_accesos jsonb := '[]';
   v_ids uuid[] := '{}';
   v_casos text[] := '{}';
 begin
   v_lista := empleo.leer_la_lista_de_olvidados(p_lista);
-  -- Se anota antes de olvidar, con el id y el día de la lista: lo que olvida
-  -- ya no anota otra vez. Si algo de abajo falla, tampoco queda anotado.
+  -- Se anota antes de quitar y de olvidar, con el id y el día de la lista: lo que
+  -- quita u olvida ya no lo anota otra vez. Si algo de abajo falla, tampoco queda
+  -- anotado. Una entrada que la copia ya tiene pasó antes de la copia: lo que la
+  -- copia diga después (volver a invitarla) vale, y no se aplica.
+  with anotadas as (
+    insert into control.acceso_retirado (id, tipo, resumen, como_quedo, fecha_de_retiro)
+      select l.id, l.tipo, l.resumen, l.como_quedo, l.dia
+        from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes),
+                        pg_catalog.unnest(v_lista.como_quedaron), pg_catalog.unnest(v_lista.dias)) as l(id, tipo, resumen, como_quedo, dia)
+       where l.tipo not in ('cuenta', 'local')
+       order by l.id
+      on conflict (id) do nothing
+      returning control.acceso_retirado.id)
+  select coalesce(pg_catalog.array_agg(a.id), '{}') into v_nuevas from anotadas a;
+
+  -- Los accesos van antes que los olvidos: a quien se olvidó siendo del equipo,
+  -- primero se le cierra el lugar. Con la puerta abierta solo se busca cada fila;
+  -- cada núcleo abre después lo suyo.
+  perform nucleo.abrir_puerta_sin_negocio('empleo.volver_a_olvidar');
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', l.id, 'tipo', l.tipo, 'como_quedo', l.como_quedo, 'dia', l.dia,
+                    'fila', f.fila, 'negocio', f.negocio, 'cuenta', f.cuenta)
+                  -- Las entrevistas primero: retirar o bloquear da por hecha una
+                  -- aceptada cuya hora ya pasó, y esta se había cancelado.
+                  order by l.tipo <> 'entrevista', l.id), '[]')
+    into v_accesos
+    from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes),
+                    pg_catalog.unnest(v_lista.como_quedaron), pg_catalog.unnest(v_lista.dias)) as l(id, tipo, resumen, como_quedo, dia)
+    left join (select t.tipo, x.*
+                 from pg_catalog.unnest(array['membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo']) as t(tipo)
+                 cross join lateral empleo.filas_de_la_lista(t.tipo, array(
+                     select n.resumen
+                       from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes)) as n(id, tipo, resumen)
+                      where n.id = any (v_nuevas) and n.tipo = t.tipo)) x) f
+      on f.tipo = l.tipo and f.resumen = l.resumen
+   where l.id = any (v_nuevas);
+  perform nucleo.cerrar_puerta();
+  for v_entrada in
+    select a.* from pg_catalog.jsonb_array_elements(v_accesos) with ordinality as j(x, lugar)
+      cross join lateral pg_catalog.jsonb_to_record(j.x) as a(id uuid, tipo text, como_quedo text, dia date, fila uuid, negocio uuid, cuenta uuid)
+     order by j.lugar
+  loop
+    v_ids := v_ids || v_entrada.id;
+    -- Si la copia todavía da más acceso que el que dice la entrada, se quita con
+    -- el núcleo de su tipo. Una postulación sin cuenta ya se olvidó.
+    v_casos := v_casos || case
+      when v_entrada.fila is null then 'no_existia'
+      when v_entrada.tipo = 'membresia' then
+        case identidad.quitar_acceso_de(v_entrada.negocio, v_entrada.fila, v_entrada.como_quedo)
+          when 'quitado' then 'aplicada' when 'principal' then 'del_principal' else 'ya_estaba' end
+      when v_entrada.tipo = 'equipo' then
+        case when identidad.cerrar_lugar_del_equipo_de(v_entrada.fila, v_entrada.dia) then 'aplicada' else 'ya_estaba' end
+      when v_entrada.tipo = 'entrevista' then
+        case when empleo.cancelar_entrevista_de(v_entrada.negocio, v_entrada.fila,
+                    pg_catalog.replace(v_entrada.como_quedo, 'cancelada_por_', '')) then 'aplicada' else 'ya_estaba' end
+      when v_entrada.cuenta is null then 'ya_estaba'
+      when v_entrada.tipo = 'postulacion' then
+        case when empleo.retirar_postulacion_de(v_entrada.cuenta, v_entrada.fila) is not null then 'aplicada' else 'ya_estaba' end
+      when v_entrada.tipo = 'bloqueo' then
+        case when empleo.bloquear_negocio_de(v_entrada.cuenta, v_entrada.fila) then 'aplicada' else 'ya_estaba' end
+      end;
+  end loop;
+
   with anotadas as (
     insert into control.olvido (id, tipo, resumen, olvidado_en)
       select l.id, l.tipo, l.resumen, l.dia::timestamp at time zone 'UTC'
         from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes), pg_catalog.unnest(v_lista.dias)) as l(id, tipo, resumen, dia)
+       where l.tipo in ('cuenta', 'local')
        order by l.id
       on conflict (resumen) do nothing
       returning control.olvido.id)
@@ -227,13 +330,13 @@ begin
            pg_catalog.count(*) filter (where l.id is not null and coalesce(h.caso, 'ya_estaba') = 'ya_estaba')::integer,
            pg_catalog.count(*) filter (where h.caso = 'no_existia')::integer,
            pg_catalog.count(*) filter (where h.caso = 'del_principal')::integer
-      from pg_catalog.unnest(array['cuenta', 'local']) with ordinality as t(tipo, orden)
+      from pg_catalog.unnest(array['cuenta', 'local', 'membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo']) with ordinality as t(tipo, orden)
       left join rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos)) as l(id, tipo) on l.tipo = t.tipo
       left join rows from (pg_catalog.unnest(v_ids), pg_catalog.unnest(v_casos)) as h(id, caso) on h.id = l.id
      group by t.tipo, t.orden
      order by t.orden;
 end
 $$;
-comment on function empleo.volver_a_olvidar(jsonb) is 'Vuelve a olvidar, después de restaurar una copia de la base, lo que se olvidó después de tomarla (RF-TAL-16, RNF-SEG-04). Recibe la lista que vive fuera de la base y la rechaza entera si está mal (CV420). A cada cuenta cuya huella control.olvido no tiene la olvida con empleo.olvidar_persona_de, y si la copia le devolvió un lugar del equipo de Coddvisor, lo cierra antes. A cada local, con identidad.olvidar_local_de. Anota cada entrada con su mismo id y el día que trae la lista, la haya olvidado o no. Devuelve, por tipo, cuántas aplicó, cuántas ya estaban y cuántas no existían en la copia. Todo ocurre o nada ocurre, y repetirla no cambia nada. La ejecuta solo el rol del flujo de restaurar.';
+comment on function empleo.volver_a_olvidar(jsonb) is 'Vuelve a quitar el acceso y a olvidar, después de restaurar una copia de la base, lo que se quitó y se olvidó después de tomarla (RF-TAL-16, RNF-SEG-04). Recibe la lista que vive fuera de la base y la rechaza entera si está mal (CV420). Primero, cada acceso que control.acceso_retirado no tiene: si la copia todavía lo da, lo quita con el núcleo de su tipo (identidad.quitar_acceso_de, identidad.cerrar_lugar_del_equipo_de, empleo.retirar_postulacion_de, empleo.cancelar_entrevista_de o empleo.bloquear_negocio_de). Después, cada cuenta y cada local que control.olvido no tiene, con empleo.olvidar_persona_de, que antes cierra el lugar del equipo que la copia le devolvió, y con identidad.olvidar_local_de. Anota cada entrada con su mismo id y el día que trae la lista, la haya aplicado o no. Devuelve, por tipo, cuántas aplicó, cuántas ya estaban, cuántas no existían en la copia y cuántas son del dueño principal de un negocio, a quien no toca. Todo ocurre o nada ocurre, y repetirla no cambia nada. La ejecuta solo el rol del flujo de restaurar.';
 select nucleo.preparar_puerta('empleo.volver_a_olvidar(jsonb)');
 grant execute on function identidad.olvidar_local_de(uuid, uuid) to coddvisor_puertas_empleo;

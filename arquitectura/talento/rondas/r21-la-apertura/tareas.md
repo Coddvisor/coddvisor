@@ -717,7 +717,7 @@ lista cerrada del plano de control (BD-16, T53).
   Este commit ordena: las puertas hacen lo mismo que hoy. Necesita: T38, T55.
   Cumple: RF-TAL-16.
   Hecho cuando: los casos nuevos y los de hoy de esas puertas pasan. (hecha por FA, 2026-12-28)
-- [ ] T58 Volver a aplicar los accesos retirados en `empleo.volver_a_olvidar`
+- [x] T58 Volver a aplicar los accesos retirados en `empleo.volver_a_olvidar`
   (decisión 25), antes que los olvidos, con sus casos primero en
   `volver-a-olvidar.test.ts`, todos con el rol del flujo y sin cuenta ni
   negocio abiertos. Después de la copia: una integrante dada de baja queda de
@@ -740,7 +740,7 @@ lista cerrada del plano de control (BD-16, T53).
   las filas del equipo, en su tabla; las postulaciones, las entrevistas y
   los bloqueos, por la huella de su postulación o entrevista.
   Necesita: T50, T56, T57. Cumple: RF-TAL-16.
-  Hecho cuando: esos casos pasan.
+  Hecho cuando: esos casos pasan. (hecha por FA, 2026-12-28)
 - [ ] T59 `empleo.olvidos_pendientes(lista)`, con sus casos primero en
   `volver-a-olvidar.test.ts`. Una cuenta está pendiente si algún dato de
   `empleo` todavía la nombra (perfil, postulaciones, operaciones,
