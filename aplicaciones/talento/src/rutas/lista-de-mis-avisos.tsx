@@ -1,19 +1,22 @@
 // Lo que se ve en Mis avisos: los avisos del negocio activo, con su estado y, si el equipo no lo publicó o el RUC lo
-// pausó, qué hacer. Publicar se ofrece si su rol lo deja. Se filtra por abiertos, por vencer, cerrados o todos
-// (RF-TAL-51), por páginas (RF-TAL-40), y cada aviso dice cuántas personas postularon, cuántas esperan y cuántas
-// escribieron (RF-TAL-39). Baja aparte: la ruta y lo que carga están en avisos.tsx (RF-TAL-27).
+// pausó, qué hacer. Publicar se ofrece si su rol lo deja, y a quien publica se le dice cuántas publicaciones del mes
+// usó (RF-TAL-05). Se filtra por abiertos, por vencer, cerrados o todos (RF-TAL-51), por páginas (RF-TAL-40), y cada
+// aviso dice cuántas personas postularon, cuántas esperan y cuántas escribieron (RF-TAL-39). Baja aparte: la ruta y
+// lo que carga están en avisos.tsx (RF-TAL-27).
 import type {
   Aviso,
   AvisoEnMisAvisos,
   CuentasDeAvisos,
   GrupoDeAvisos,
   MisAvisos,
+  PublicacionesDelMes,
 } from "@coddvisor/empleo/contratos";
 import type { MisPermisos } from "@coddvisor/identidad/contratos";
 import { type ClavesDeFecha, texto } from "@coddvisor/textos";
 import {
   Anuncio,
   AvisoDeError,
+  BarraDeAvance,
   Boton,
   CeldaConDetalle,
   CopiarEnlace,
@@ -45,7 +48,7 @@ import {
 } from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
-import { dia, frase, numero } from "../formato.ts";
+import { dia, fecha, frase, numero } from "../formato.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { claveSegunCantidad } from "../plural.ts";
@@ -174,6 +177,28 @@ function opciones(a: AvisoEnMisAvisos, permisos: MisPermisos, alCopiar: () => vo
   ];
 }
 
+/** Cuántas publicaciones usó y cuántas trae su plan; si no le queda ninguna, el día en que vuelven (RF-TAL-51). */
+function UsoDelPlan({ uso }: { uso: PublicacionesDelMes }) {
+  const datos = {
+    plan: texto(uso.plan),
+    usadas: numero(uso.usadas),
+    total: numero(uso.delMes),
+  };
+  // Un plan que no trae ninguna no promete que vuelvan.
+  const completo = uso.delMes > 0 && uso.usadas >= uso.delMes;
+  return (
+    <BarraDeAvance valor={uso.usadas} maximo={uso.delMes}>
+      {completo
+        ? texto("talento.avisos.uso_del_plan_completo", {
+            ...datos,
+            // Es un día del calendario, sin hora: se lee en UTC para que ninguna zona lo corra.
+            fecha: fecha(`${uso.vuelven}T12:00:00Z`, "UTC"),
+          })
+        : texto("talento.avisos.uso_del_plan", datos)}
+    </BarraDeAvance>
+  );
+}
+
 const GRUPOS = [
   { valor: "abiertos", cuenta: "abiertos", clave: "talento.avisos.abiertos" },
   { valor: "por_vencer", cuenta: "porVencer", clave: "talento.avisos.por_vencer" },
@@ -199,6 +224,7 @@ export function ListaDeMisAvisos({
   lista,
   permisos,
   locales,
+  uso,
   pedido,
 }: LoCargado & {
   /** El filtro que trae la dirección. */
@@ -274,7 +300,7 @@ export function ListaDeMisAvisos({
       setTocado(null);
       return setError(texto(r.clave));
     }
-    dejarLeido(grupo, { lista: r.datos, permisos, locales });
+    dejarLeido(grupo, { lista: r.datos, permisos, locales, uso });
     await router.navigate({ to: "/avisos", search: { grupo }, replace: true, resetScroll: false });
   }
 
@@ -332,6 +358,7 @@ export function ListaDeMisAvisos({
         </Vacio>
       ) : (
         <>
+          {publica && uso ? <UsoDelPlan uso={uso} /> : null}
           <Eleccion
             forma="pildoras"
             leyenda={texto("talento.avisos.mostrar")}

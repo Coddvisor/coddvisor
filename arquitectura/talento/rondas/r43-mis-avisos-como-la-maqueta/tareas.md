@@ -85,11 +85,11 @@ y T6 no se necesitan entre sí y pueden ir a la vez.
   Hecho cuando: pasan las pruebas de servidor «2 de 3, y después de publicar 3
   de 3», «el primer día del mes, 0», «con dos zonas cuenta el mes del que va
   más atrás» y «quien solo revisa no lo recibe». (hecha por FA, 2026-12-28)
-- [ ] T15 La frase y la barra del plan en Mis avisos. Necesita: T12, T14.
+- [x] T15 La frase y la barra del plan en Mis avisos. Necesita: T12, T14.
   Cumple: RF-TAL-51, RF-TAL-05, EX-19.
   Hecho cuando: pasan las pruebas de navegador «usó 3 de 3 dice cuándo vuelven»
   y «si el uso del plan falla, la lista se ve sin la frase», a 375 px y en
-  computadora.
+  computadora. (hecha por FA, 2026-12-28)
 - [ ] T16 La revisión adversaria y la de pantallas de esta solicitud,
   `empleo.md` al día, y la prueba con una persona que nunca usó Talento.
   Necesita: T15. Cumple: RF-TAL-51, RF-TAL-05.

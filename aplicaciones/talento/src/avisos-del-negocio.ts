@@ -1,6 +1,11 @@
 // Lo de los avisos de un negocio que usan varias páginas: la ruta de Mis avisos (rutas/avisos.tsx), su pantalla y
 // el editor, que bajan aparte (RF-TAL-27).
-import type { Aviso, GrupoDeAvisos, MisAvisos } from "@coddvisor/empleo/contratos";
+import type {
+  Aviso,
+  GrupoDeAvisos,
+  MisAvisos,
+  PublicacionesDelMes,
+} from "@coddvisor/empleo/contratos";
 import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 
@@ -52,6 +57,8 @@ export interface LoCargado {
   readonly lista: MisAvisos;
   readonly permisos: MisPermisos;
   readonly locales: MiNegocio["locales"];
+  /** Lo que usó de su plan (RF-TAL-51), o null si no publica en ningún local o no se pudo leer: no se inventa un cero. */
+  readonly uso: PublicacionesDelMes | null;
 }
 
 /** Lo que la pantalla ya leyó al tocar un filtro: la ruta no lo pide otra vez. Se usa una vez. */

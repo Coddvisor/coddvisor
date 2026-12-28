@@ -3,7 +3,14 @@
 // página: cómo se cuentan de verdad lo prueba aplicaciones/servidor/pruebas/mis-avisos-por-grupos.test.ts.
 import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
-import { avisoCon, DIRECCION, puesto, simular } from "./avisos-simulados.ts";
+import {
+  avisoCon,
+  DIRECCION,
+  puesto,
+  simular,
+  simularUso,
+  usoDelPlan,
+} from "./avisos-simulados.ts";
 import { ORIGEN } from "./personas.ts";
 import { revisar } from "./revisar.ts";
 
@@ -497,3 +504,80 @@ for (const ancho of [360, 1280])
     expect(await caja.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
     await revisar(page, `Mis avisos con filtros a ${ancho}`);
   });
+
+const usoDelMes = (page: Page, clave: string, datos: Record<string, string>) =>
+  page.getByText(texto(clave, { plan: texto("talento.planes.gratis"), total: "3", ...datos }), {
+    exact: true,
+  });
+/** Cualquier frase del plan, diga lo que diga. */
+const fraseDelPlan = (page: Page) => page.getByRole("main").getByText(/publicaciones de este mes/);
+
+for (const ancho of [375, 1280])
+  test(`RF-TAL-51, RF-TAL-05, EX-19: usó 3 de 3 dice cuándo vuelven, a ${ancho} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await simular(page, PUBLICA_Y_REVISA, porGrupos);
+    await simularUso(page, usoDelPlan(3));
+    await page.goto("/avisos");
+    await expect(
+      usoDelMes(page, "talento.avisos.uso_del_plan_completo", { usadas: "3", fecha: "01/01/2027" }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      ancho,
+    );
+    await revisar(page, `Mis avisos con el plan completo a ${ancho}`);
+  });
+
+test("RF-TAL-51, RF-TAL-05: con publicaciones por usar dice cuántas usó, también al cambiar de filtro, y no cuándo vuelven", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await simularUso(page, usoDelPlan(2));
+  await page.goto("/avisos");
+  const dice = usoDelMes(page, "talento.avisos.uso_del_plan", { usadas: "2" });
+  await expect(dice).toBeVisible();
+  await filtro(page, "cerrados", 2).check();
+  await expect(page.getByRole("link", { name: "Hornero" })).toBeVisible();
+  await expect(dice).toBeVisible();
+});
+
+test("RF-TAL-51: si el uso del plan falla, la lista se ve sin la frase", async ({ page }) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await page.route("**/api/talento/publicaciones-del-mes", (r) =>
+    r.fulfill({ status: 503, json: { clave: "identidad.errores.intente_de_nuevo", status: 503 } }),
+  );
+  await page.goto("/avisos");
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  // Sin respuesta tampoco: la lista no la espera para siempre ni inventa un cero.
+  await page.route("**/api/talento/publicaciones-del-mes", (r) => r.abort());
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+});
+
+test("RF-TAL-51, RF-TAL-18: quien solo revisa no ve el uso del plan", async ({ page }) => {
+  await simular(page, ["talento.revisar_postulantes"], porGrupos);
+  // Aunque el servidor lo mandara.
+  await simularUso(page, usoDelPlan(2));
+  await page.goto("/avisos");
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+});
+
+test("RF-TAL-51, EX-14: sin ningún aviso, la pantalla enseña a publicar y no habla del plan", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, () => ({
+    avisos: [],
+    grupo: "todos",
+    cuentas: { abiertos: 0, porVencer: 0, cerrados: 0, todos: 0 },
+    siguiente: null,
+  }));
+  await simularUso(page, usoDelPlan(0));
+  await page.goto("/avisos");
+  await expect(page.getByText(texto("talento.avisos.vacio_titulo"))).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+});

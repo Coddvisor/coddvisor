@@ -255,6 +255,8 @@
   "talento.avisos.opciones": "Opciones de {puesto}",
   "talento.avisos.sin_fecha": "—",
   "talento.avisos.nuevo": "Publicar un aviso",
+  "talento.avisos.uso_del_plan": "Plan {plan}: usó {usadas} de {total} publicaciones de este mes.",
+  "talento.avisos.uso_del_plan_completo": "Plan {plan}: usó {usadas} de {total} publicaciones de este mes. Vuelven el {fecha}.",
   "talento.avisos.vacio_titulo": "Todavía no tiene avisos",
   "talento.avisos.vacio_texto": "Cuente qué puesto busca y cuánto paga. Lo ven quienes buscan trabajo.",
   "talento.avisos.vacio_sin_publicar": "Aquí verá los avisos de su local cuando alguien de su equipo los publique.",
