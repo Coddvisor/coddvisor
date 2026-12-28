@@ -3610,6 +3610,11 @@ describe('el equipo de Coddvisor se invita desde el panel, en la maqueta (R44, T
       assert.equal(await cuantas(), antes);
       await tocar(celular, `.panel-eq [data-accion="${accion}"]`);
       assert.match(await panel(celular), /Su código de la app/);
+      // Resuelto por ahí, «Invitar a alguien» vuelve a abrir en blanco.
+      await enviar(celular, { ...(accion === 'eq-rol' ? { rol: 'lector' } : {}), codigo: '123456' });
+      if (await ofrece(celular, 'cerrar')) await tocar(celular, '.panel-eq [data-accion="cerrar"]');
+      await tocar(celular, '#app [data-accion="eq-invitar"]');
+      assert.equal(await celular.evaluar(() => document.querySelector('#eq-correo').value), '', accion);
     }
   });
 
@@ -3728,6 +3733,8 @@ describe('el equipo de Coddvisor se invita desde el panel, en la maqueta (R44, T
     await persona(celular, 'camila');
     await tocar(celular, '.panel-eq [data-accion="eq-cancelar"]');
     assert.match(await panel(celular), /Camila Soto aceptó hace un momento, así que la invitación no se canceló.*Falta confirmar su app/);
+    await tocar(celular, '.panel-eq [data-accion="cerrar"]');
+    assert.equal(await celular.evaluar(() => document.activeElement.dataset.id), 'camila');
   });
 
   test('RF-TAL-52: si la app no era de esa persona, se quita y tiene que preparar otra', async () => {

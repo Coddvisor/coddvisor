@@ -269,7 +269,7 @@
 
   // Lo que su rol ya abre entrando con Google, mientras nadie confirma su app (R50). Cuando esa regla se cierre, nada.
   const abierto = (clave) => ['cola', 'cifras'].find((x) => Q.roles[clave].ve.includes(x) && Q.sinCodigo.partes.includes(x));
-  const yaPuede = (clave) => ({ cola: 'revisar los avisos', cifras: 'ver las cifras' }[abierto(clave)] || 'esperar');
+  const yaPuede = (clave) => ({ cola: 'revisar los avisos', cifras: 'ver las cifras' }[abierto(clave)]);
   // Lo que lee quien aceptó y espera: qué falta y quién lo da.
   const quienesConfirman = (p) => C.yLista(eq().personas.filter((x) => x.rol === 'administrador' && x.situacion === 'activo' && x.id !== p.id).map((x) => esc(x.nombre))).replace(/ y ([^,]*)$/, ' o $1');
   // No dice la hora en que se preparó: es lo que le van a preguntar, y podría leerla quien usa la sesión de otra persona.
@@ -418,6 +418,9 @@
   // Lo escrito queda hasta enviar, aunque se cierre el panel (EX-12).
   let borrador = {};
   const INVITAR = 'Invitar a alguien';
+  // Lo que se escribió sobre alguien que ya se resolvió por otro lado (enviarle otra vez, cambiarle el rol o devolverle el
+  // acceso) no espera en «Invitar a alguien».
+  const yaResuelto = (correo) => { if (C.norm(borrador.correo) === C.norm(correo)) borrador = {}; };
   function pideLosDatos() {
     if (enEspera(INVITAR)) return;
     enPanel(INVITAR, `<form id="eq-invitar" class="bloque" data-enviar="eq-revisar" data-entrada="eq-borrador" novalidate>
@@ -565,7 +568,8 @@
         // Aceptó en el momento en que se cancelaba: vale una de las dos, entera, y quien llegó segundo ve cómo quedó.
         eq().caso = '';
         const p = acepta(invitacion(el.dataset.id));
-        C.render(); abrePersona(p.id, aviso('aviso', 'alerta', `${esc(p.nombre)} aceptó hace un momento, así que la invitación no se canceló. Así quedó:`));
+        C.render(); C.volverA(document.querySelector(`#app .abre[data-id="${p.id}"]`));
+        abrePersona(p.id, aviso('aviso', 'alerta', `${esc(p.nombre)} aceptó hace un momento, así que la invitación no se canceló. Así quedó:`));
         return;
       }
       eq().invitaciones = eq().invitaciones.filter((v) => v.id !== el.dataset.id);
@@ -628,6 +632,7 @@
       Object.assign(v, { hecha: AHORA(), vence: { hace: -Q.invitar.dias, hora: Q.ahora }, correoEstado: caso() === 'sin_correo' ? 'no_salio' : 'en_camino' });
       eq().invitaciones.sort((a, b) => b.vence.hace - a.vence.hace);
       cambio({ que: 'reenvio', a: v.id });
+      yaResuelto(v.correo);
       C.render(); enlaceListo(v);
     },
     'eq-rol': (f) => {
@@ -645,6 +650,7 @@
       }
       cambio({ que: 'rol', a: p.id, de: p.rol, al: nuevo });
       p.rol = nuevo;
+      yaResuelto(p.correo);
       terminar(`Listo. El rol de ${p.nombre} ahora es ${nombreDelRol(nuevo)}.`, p.id);
     },
     'eq-nombre': (f) => {
@@ -660,7 +666,9 @@
       const p = persona(f.dataset.id);
       p.situacion = 'por_confirmar';
       cambio({ que: 'devolvio', a: p.id });
-      C.render(); abrePersona(p.id, aviso('ok', 'checkCirculo', `Listo. ${esc(p.nombre.split(' ')[0])} ya puede entrar con su Google y ${yaPuede(p.rol)}.`));
+      yaResuelto(p.correo);
+      const primer = esc(p.nombre.split(' ')[0]), ya = yaPuede(p.rol);
+      C.render(); abrePersona(p.id, aviso('ok', 'checkCirculo', ya ? `Listo. ${primer} ya puede entrar con su Google y ${ya}.` : `Listo. ${primer} podrá entrar cuando se confirme que la app es de ${primer}.`));
     },
     'eq-confirmar': (f) => {
       const p = persona(f.dataset.id), si = !('noEs' in f.dataset);

@@ -593,6 +593,8 @@
     if (volver) volver.focus({ preventScroll: true });
     return true;
   };
+  // El foco, al cerrar, va a otro lugar: lo que abrió la capa ya no existe.
+  C.volverA = (el) => { if (el && pila.length) pila[pila.length - 1].volver = el; };
   C.cerrarTodo = () => { while (pila.length) C.cerrar(); };
   C.capaArriba = () => pila[pila.length - 1]?.el;
 
