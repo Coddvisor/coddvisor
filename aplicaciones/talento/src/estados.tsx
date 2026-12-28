@@ -24,6 +24,7 @@ import { useMatches, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { intentarOtraVez, PantallaQueNoBajo } from "./archivo-aparte.ts";
 import { BotonALaPagina } from "./enlaces.ts";
+import { quedaAlgoEscrito } from "./lo-escrito.ts";
 import { YA_NO_TIENE_ACCESO } from "./negocio.ts";
 import { recuperarElFoco } from "./pagina-abierta.ts";
 
@@ -45,7 +46,8 @@ export function Cargando() {
 
 /** Qué dice el error: que la pantalla no bajó, lo de su clave si llegó del servidor o, si no se sabe, «algo falló». */
 function claveDelError(error: unknown): string {
-  if (error instanceof PantallaQueNoBajo) return "talento.error.no_bajo";
+  if (error instanceof PantallaQueNoBajo)
+    return quedaAlgoEscrito() ? "talento.error.no_bajo_y_queda_escrito" : "talento.error.no_bajo";
   return error instanceof Error && existe(error.message)
     ? error.message
     : "identidad.errores.algo_fallo";

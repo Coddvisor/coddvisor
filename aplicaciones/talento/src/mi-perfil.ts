@@ -5,6 +5,7 @@ import type { MiPerfil, Perfil } from "@coddvisor/empleo/contratos";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { redirect } from "@tanstack/react-router";
 import { pedir } from "./cliente.ts";
+import { avisarSiQueda } from "./lo-escrito.ts";
 import type { Escrito, Guardado } from "./perfil-escrito.ts";
 import { conAviso } from "./regreso.ts";
 
@@ -47,6 +48,8 @@ interface Borrador {
 
 /** En la memoria de la página: un recargo o cerrar la pestaña lo borran, y nada queda en el navegador. */
 let borrador: Borrador | null = null;
+
+avisarSiQueda(() => borrador !== null);
 
 export const elBorrador = (): Borrador | null => borrador;
 
