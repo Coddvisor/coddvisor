@@ -153,6 +153,9 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la puerta de borrar la dirección, que llena las invitaciones y las operaciones de las cuentas; el ERP no la ofrece hasta el paso 12, y entonces la suma con su propia migración",
   "empleo.al_olvidar_un_local":
     "lo que Talento hace cuando un local se olvida: cierra avisos, cancela citas y lo anota en control.olvido. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
+  // R21 de Talento, solicitud 4 (RF-TAL-16).
+  "identidad.cerrar_lugar_del_equipo_de":
+    "llena una tabla de las cuentas (el equipo de Coddvisor), que vive en la base pública (regla 6 de 02): vuelve a cerrar un lugar del equipo que una copia restaurada devolvió abierto",
 };
 
 /**

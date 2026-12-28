@@ -604,7 +604,7 @@ lista cerrada del plano de control (BD-16, T53).
   olvida a nadie; ningún rol de la aplicación ejecuta estas funciones.
   Necesita: T29. Cumple: RF-TAL-16.
   Hecho cuando: la prueba falla porque la función no existe. (hecha por FA, 2026-12-28)
-- [ ] T50 `empleo.volver_a_olvidar(lista)` para las cuentas (fila 22), en una
+- [x] T50 `empleo.volver_a_olvidar(lista)` para las cuentas (fila 22), en una
   migración de Talento. Primero revisa la forma de toda la lista y la
   rechaza entera si una entrada no la tiene. Por cada huella de tipo
   `cuenta` que `control.olvido` no tiene, busca la cuenta que coincide y la
@@ -613,7 +613,7 @@ lista cerrada del plano de control (BD-16, T53).
   haya olvidado o no. Devuelve los tres números y se puede repetir. Si #585
   (R28) está en `main`, su disparador sobre `empleo.postulacion` deja pasar
   el olvido, y la prueba lo cubre. Necesita: T49. Cumple: RF-TAL-16.
-  Hecho cuando: los casos de cuentas y de forma de la lista de T49 pasan.
+  Hecho cuando: los casos de cuentas y de forma de la lista de T49 pasan. (hecha por FA, 2026-12-28)
 - [ ] T51 Los locales en `empleo.volver_a_olvidar`, con su caso primero: un
   local olvidado después de la copia, con avisos abiertos y una cita
   pendiente, vuelve a quedar vacío por `identidad.olvidar_local_de`, y el

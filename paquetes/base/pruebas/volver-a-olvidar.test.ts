@@ -4,8 +4,10 @@
 // lista de afuera.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { duenoDe } from "../destinos.ts";
 import { baseMigrada, cuentaDePrueba } from "./apoyo.ts";
 import {
+  comoElFlujo,
   copiar,
   type Entrada,
   entrada,
@@ -16,6 +18,7 @@ import {
   todoLoGuardado,
   volverAOlvidar,
 } from "./restaurar.ts";
+import { dosNegocios } from "./salida.ts";
 import {
   type Caso,
   type Equipo,
@@ -94,8 +97,10 @@ describe("RF-TAL-16: volver a olvidar a las personas después de restaurar una c
     copia = await copiar(viva);
     nueva = await personaConPerfil(viva);
     for (const cuenta of [b.cuenta, integranteOlvidada, nueva]) await olvidar(viva, cuenta);
-    // El día de la lista no es hoy: el de una entrada es el suyo.
-    lista = (await listaDe(viva)).map((e) => ({ ...e, dia: "2026-12-01" }));
+    // El día de lo que la copia no tenía no es hoy: así se ve de dónde sale.
+    lista = (await listaDe(viva)).map((e) =>
+      e.huella === resumen(deAntes) ? e : { ...e, dia: "2026-12-01" },
+    );
   });
 
   it("RF-TAL-16: una persona olvidada después de la copia queda olvidada otra vez", async () => {
@@ -238,6 +243,137 @@ describe("RF-TAL-16: volver a olvidar a las personas después de restaurar una c
       [t.cuenta],
     );
     assert.lengthOf(otra.rows, 1);
+  });
+});
+
+/** Las tablas de Talento con la cuenta de quien no es la persona que se olvida, con su porqué. */
+const CUENTA_DE_OTRA: Readonly<Record<string, string>> = {
+  "control.lectura_del_equipo":
+    "la cuenta es de quien revisa en el equipo de Coddvisor, no de quien se olvida",
+};
+
+describe("RF-TAL-16: si a una persona le queda algo en Talento", () => {
+  const conCuenta = async (): Promise<string[]> =>
+    (
+      await viva.query<{ esquema: string; tabla: string }>(
+        `select n.nspname as esquema, c.relname as tabla from pg_attribute a
+           join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+          where a.attname = 'cuenta_id' and not a.attisdropped and c.relkind = 'r' and n.nspname in ('empleo', 'control')
+          order by 1, 2`,
+      )
+    ).rows
+      .filter((f) => duenoDe(f.esquema, f.tabla) === "talento-comunidad")
+      .map((f) => `${f.esquema}.${f.tabla}`)
+      .filter((tabla) => !(tabla in CUENTA_DE_OTRA));
+
+  it("RF-TAL-16: empleo.queda_algo_de mira toda tabla de Talento con la cuenta de una persona", async () => {
+    const { rows } = await viva.query<{ cuerpo: string }>(
+      "select prosrc as cuerpo from pg_proc where oid = 'empleo.queda_algo_de(uuid, timestamptz)'::regprocedure",
+    );
+    const mira = [...(rows[0]?.cuerpo ?? "").matchAll(/ from ([a-z_]+\.[a-z_]+) x /g)].map(
+      (m) => m[1],
+    );
+    assert.sameMembers(mira, await conCuenta());
+  });
+
+  it("RF-TAL-16: a quien ya se olvidó del todo no le queda nada, y a quien no, sí", async () => {
+    const mundo = await dosNegocios(viva, t);
+    const personas = [mundo.sinLeer, mundo.conEntrevista, mundo.deB, mundo.propuesta].map(
+      (x) => x.p.cuenta,
+    );
+    // Lo que tienen entre todas, para saber qué se está probando.
+    const llenas: string[] = [];
+    for (const tabla of await conCuenta()) {
+      const { rows } = await viva.query(
+        `select 1 from ${tabla} where cuenta_id = any($1) limit 1`,
+        [personas],
+      );
+      if (rows.length > 0) llenas.push(tabla);
+    }
+    assert.includeMembers(llenas, [
+      "empleo.perfil_postulante",
+      "empleo.postulacion",
+      "empleo.entrevista",
+      "empleo.mensaje",
+      "control.reporte_de_aviso",
+    ]);
+    const copia = await copiar(viva);
+    const lista = await Promise.all(personas.map((c) => entrada(viva, "cuenta", c)));
+    const sinOlvidar = await cargar(copia);
+    assert.deepStrictEqual(await volverAOlvidar(sinOlvidar, lista), {
+      cuenta: { ...NADA, aplicadas: 4 },
+    });
+    const olvidadas = await cargar(copia);
+    for (const c of personas)
+      await olvidadas.query("select empleo.olvidar_persona_de($1, false)", [c]);
+    assert.deepStrictEqual(await volverAOlvidar(olvidadas, lista), {
+      cuenta: { ...NADA, ya_estaban: 4 },
+    });
+  });
+});
+
+describe("RF-TAL-16: volver a cerrar un lugar del equipo de Coddvisor", () => {
+  const lugar = async (db: PGlite, desde: string, hasta: string | null): Promise<string> =>
+    (
+      await db.query<{ id: string }>(
+        `insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, vigente_hasta, sistema, origen)
+           values (gen_random_uuid(), $1, 'revisor', $2, $3, 'talento', 'piso') returning id`,
+        [await cuentaDePrueba(db), desde, hasta],
+      )
+    ).rows[0]?.id as string;
+  const cerrar = (db: PGlite, id: string | null, dia: string | null) =>
+    comoElFlujo(
+      db,
+      async () =>
+        (
+          await db.query<{ v: boolean }>(
+            "select identidad.cerrar_lugar_del_equipo_de($1, $2) as v",
+            [id, dia],
+          )
+        ).rows[0]?.v,
+    );
+  const como = async (db: PGlite, id: string) =>
+    (
+      await db.query<{ v: string }>(
+        "select estado || ' ' || coalesce(to_char(vigente_hasta at time zone 'UTC', 'YYYY-MM-DD HH24:MI'), 'sin fin') as v from control.equipo_coddvisor where id = $1",
+        [id],
+      )
+    ).rows[0]?.v;
+
+  it("RF-TAL-16: deja de valer al empezar ese día, y repetirlo no cambia nada", async () => {
+    const id = await lugar(viva, "2026-01-10T15:00:00Z", null);
+    assert.isTrue(await cerrar(viva, id, "2026-11-20"));
+    assert.strictEqual(await como(viva, id), "activo 2026-11-20 00:00");
+    assert.isFalse(await cerrar(viva, id, "2026-11-20"));
+    assert.isFalse(await cerrar(viva, id, "2026-12-20"), "no se alarga");
+    assert.strictEqual(await como(viva, id), "activo 2026-11-20 00:00");
+  });
+
+  it("RF-TAL-16: uno con fin programado se adelanta", async () => {
+    const id = await lugar(viva, "2026-01-10T15:00:00Z", "2099-01-01T00:00:00Z");
+    assert.isTrue(await cerrar(viva, id, "2026-11-20"));
+    assert.strictEqual(await como(viva, id), "activo 2026-11-20 00:00");
+  });
+
+  it("RF-TAL-16: uno que empezó ese mismo día o después se desactiva: no termina antes de empezar", async () => {
+    for (const desde of ["2026-11-20T00:00:00Z", "2026-11-20T15:00:00Z", "2099-01-01T00:00:00Z"]) {
+      const id = await lugar(viva, desde, null);
+      assert.isTrue(await cerrar(viva, id, "2026-11-20"), desde);
+      assert.strictEqual(await como(viva, id), "inactivo sin fin", desde);
+      assert.isFalse(await cerrar(viva, id, "2026-11-20"), desde);
+    }
+  });
+
+  it("RF-TAL-16: sin su id o sin el día, o si no existe, lo dice", async () => {
+    const id = await lugar(viva, "2026-01-10T15:00:00Z", null);
+    const codigo = (id: string | null, dia: string | null) =>
+      cerrar(viva, id, dia).then(
+        () => null,
+        (e: { code?: string }) => e.code,
+      );
+    assert.strictEqual(await codigo(null, "2026-11-20"), "22004");
+    assert.strictEqual(await codigo(id, null), "22004");
+    assert.strictEqual(await codigo(crypto.randomUUID(), "2026-11-20"), "CV043");
   });
 });
 

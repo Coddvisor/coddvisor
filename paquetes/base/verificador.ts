@@ -202,6 +202,8 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
     "olvidar a una persona vacía lo suyo en todos los negocios a los que postuló",
   "empleo.operacion_de_persona_hecha":
     "reconoce el op_id de un pedido que ya se olvidó, cuya fila no tiene cuenta y no es de nadie (RF-TAL-16); la abre para una sola consulta, que da un sí o un no, nunca una fila",
+  "empleo.volver_a_olvidar":
+    "después de restaurar una copia de la base mira si a una persona de la lista todavía le queda algo en Talento, en cualquier negocio (RF-TAL-16, R21); solo devuelve cuántas fueron",
   "empleo.trabajo_anonimizar_vencidos":
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
   "empleo.trabajo_negocios_por_revisar":
@@ -468,6 +470,9 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     "identidad.vaciar_invitaciones_vencidas": { noDa: "vacía el correo de las vencidas" },
     "identidad.olvidar_correo_de_invitacion": { noDa: "vacía el correo de una ya cerrada" },
     "identidad.olvidar_cuenta": { noDa: "olvidar a una persona cierra lo suyo" },
+    "identidad.cerrar_lugar_del_equipo_de": {
+      noDa: "cierra un lugar del equipo de Coddvisor, nunca lo abre ni lo alarga: quita (RF-TAL-16)",
+    },
     "control.rol_del_equipo_espera_decisiones": {
       noDa: "devuelve al destino los pedidos cuyo rol dejó de ofrecerse",
     },
