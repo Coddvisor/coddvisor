@@ -66,18 +66,21 @@ const comoPagina = (r: PostulacionesDelAviso): Pagina => ({
 });
 
 /**
- * Las primeras de cada etapa con cuántas tiene, y las primeras de todas (RF-TAL-49). No gasta lecturas. Un servidor
- * de antes de R41 responde a las dos con la lista de siempre: vale esa, sin etapas.
+ * Las primeras de cada etapa con cuántas tiene y, si se van a ver, las primeras de todas juntas (RF-TAL-49). No gasta
+ * lecturas. Un servidor de antes de R41 responde a las dos con la lista de siempre: vale esa, sin etapas.
  */
-export async function leerLista(aviso: string): Promise<Respuesta<ListaPorEtapa>> {
-  const [porEtapa, todas] = await Promise.all([
+export async function leerLista(
+  aviso: string,
+  conTodas: boolean,
+): Promise<Respuesta<ListaPorEtapa>> {
+  const [r, todas] = await Promise.all([
     pedir<PostulacionesPorEtapa | PostulacionesDelAviso>(rutaDeLaLista(aviso, { por: "etapa" })),
-    pedir<PostulacionesDelAviso>(rutaDeLaLista(aviso, {})),
+    conTodas ? pedir<PostulacionesDelAviso>(rutaDeLaLista(aviso, {})) : null,
   ]);
-  if (!porEtapa.ok) return porEtapa;
-  if (!todas.ok) return todas;
-  const etapas = "etapas" in porEtapa.datos ? gruposDe(porEtapa.datos) : null;
-  return { ...todas, datos: { etapas, todas: comoPagina(todas.datos) } };
+  if (!r.ok) return r;
+  if (!("etapas" in r.datos)) return { ...r, datos: { etapas: null, todas: comoPagina(r.datos) } };
+  if (todas && !todas.ok) return todas;
+  return { ...r, datos: { etapas: gruposDe(r.datos), todas: todas && comoPagina(todas.datos) } };
 }
 
 /** La página que sigue de una pestaña. */

@@ -19,12 +19,14 @@ import {
   Eleccion,
   esClicSimple,
   FilaDeBotones,
+  type FilaDeLista,
   type FilaDeTabla,
   Formulario,
   IconoCandado,
   IconoUsuario,
   LineaDeTiempo,
   ListaDeDatos,
+  ListaDeFilas,
   ListaYDetalle,
   Pagina,
   PanelLateral,
@@ -33,6 +35,7 @@ import {
   Pestanas,
   Pila,
   Tabla,
+  Tablero,
   Tarjeta,
   Titulo,
   useLadoALado,
@@ -93,6 +96,14 @@ import {
   rutaDeMensajes,
   TODAS,
 } from "../postulantes-del-aviso.ts";
+import {
+  esVista,
+  type FormaDeVer,
+  recordarVista,
+  seVenTodas,
+  VISTAS,
+  vistaElegida,
+} from "../vista-de-postulantes.ts";
 
 const laRutaDeLaLista = getRouteApi("/avisos/$id/postulaciones");
 const laRutaDeLaFicha = getRouteApi("/avisos/$id/postulaciones/$postulacion");
@@ -249,6 +260,21 @@ function filaDe(p: PostulacionEnLista, d: DeLasFilas): FilaDeTabla {
   };
 }
 
+/** Una tarjeta de las columnas: en qué va ya lo dice su columna, y aquí solo se suma su entrevista. */
+const tarjetaDe = (p: PostulacionEnLista, d: DeLasFilas): FilaDeLista => ({
+  id: p.id,
+  ...nombreYDatos(p, d),
+  ...(p.entrevistaSituacion || p.esSuya
+    ? { estado: p.esSuya ? <EsSuya /> : <EntrevistaDeLaFila p={p} /> }
+    : {}),
+  ...aSuFicha(p, d),
+});
+
+const NOMBRE_DE_LA_VISTA: Readonly<Record<FormaDeVer, string>> = {
+  lista: "talento.postulantes.vista.lista",
+  columnas: "talento.postulantes.vista.columnas",
+};
+
 const pestanaDe = (clave: Pestana, cuantas: number) => ({
   clave,
   texto: texto(NOMBRE_DE_LA_ETAPA[clave]),
@@ -267,8 +293,11 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
   const hayFicha = elegida !== undefined;
   // Panel o columna se decide al abrir la ficha y no cambia mientras siga abierta: si cambiara al girar el
   // teléfono, la ficha se armaría de nuevo y se perdería lo escrito en ella.
-  const [abierta, setAbierta] = useState({ ficha: elegida, enPanel: !ladoALado });
-  if (abierta.ficha !== elegida) setAbierta({ ficha: elegida, enPanel: !ladoALado });
+  // En las columnas de la computadora también va en un panel: siguen detrás.
+  const [forma, setForma] = useState(vistaElegida);
+  const enPanelAlAbrir = !ladoALado || forma === "columnas";
+  const [abierta, setAbierta] = useState({ ficha: elegida, enPanel: enPanelAlAbrir });
+  if (abierta.ficha !== elegida) setAbierta({ ficha: elegida, enPanel: enPanelAlAbrir });
   const enPanel = hayFicha && abierta.enPanel;
   const enColumna = hayFicha && !abierta.enPanel;
   // Quien entró directo a una ficha no pidió la lista: se pide cuando se va a ver. La pide la pantalla y no
@@ -286,7 +315,10 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
   const traer = useCallback(async () => {
     setPidiendo(datos);
     setErrorDeLaLista(null);
-    const [r, publicadas] = await Promise.all([leerLista(id), opcionesPublicadas(datos.aviso)]);
+    const [r, publicadas] = await Promise.all([
+      leerLista(id, seVenTodas()),
+      opcionesPublicadas(datos.aviso),
+    ]);
     // Una respuesta atrasada no pisa a la de ahora.
     if (vigente.current !== datos) return;
     if (r.ok) return setTraida({ para: datos, lista: r.datos, fallo: null, publicadas });
@@ -303,7 +335,8 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
   const [lista, setLista] = useState(leido?.lista ?? null);
   const [publicadas, setPublicadas] = useState(leido?.publicadas ?? []);
   const [pestana, setPestana] = useState<Pestana>(TODAS);
-  const [cargando, setCargando] = useState(false);
+  // Lo que está llegando: la lista entera, otra vez, o la página que sigue de una pestaña.
+  const [cargando, setCargando] = useState<Pestana | "lista" | null>(null);
   const [error, setError] = useState<{ readonly en: Pestana; readonly dice: string } | null>(null);
   const fallo = leido?.fallo ?? null;
 
@@ -320,7 +353,7 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
     mostrada.current = leido;
     turno.current += 1;
     const mio = turno.current;
-    setCargando(true);
+    setCargando("lista");
     void leerHastaDondeEstaba(leido.lista, cargada.current, async (p, cursor) => {
       const r = await pedirPagina(id, p, cursor);
       return r.ok ? r.datos : null;
@@ -328,7 +361,7 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
       if (turno.current !== mio) return;
       setLista(toda);
       setPublicadas(leido.publicadas);
-      setCargando(false);
+      setCargando(null);
     });
   }, [leido, id]);
 
@@ -342,14 +375,14 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
   );
 
   async function mas(p: Pestana, cursor: string) {
-    if (cargando) return;
+    if (cargando === p || cargando === "lista") return;
     const mio = turno.current;
-    setCargando(true);
+    setCargando(p);
     setError(null);
     const r = await pedirPagina(id, p, cursor);
     // La lista se está leyendo otra vez: esta página era de la anterior.
     if (turno.current !== mio) return;
-    setCargando(false);
+    setCargando((c) => (c === p ? null : c));
     if (!r.ok) return setError({ en: p, dice: texto(r.clave) });
     setLista((l) => l && conOtraPagina(l, p, r.datos));
   }
@@ -392,9 +425,22 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
   const vacia = lista !== null && nadiePostulo(lista) && !hayFicha;
   const deLasFilas: DeLasFilas = { aviso: datos.aviso, publicadas, elegida, alTocar };
   const grupos = lista?.etapas ? etapasALaVista(lista.etapas) : null;
+  const enColumnas = ladoALado && forma === "columnas" && grupos !== null;
   // Cerradas puede quedarse sin nadie mientras se mira: se vuelve a todas.
   const vista = pestana === TODAS || grupos?.some((e) => e.etapa === pestana) ? pestana : TODAS;
   const pagina = lista && deLaPestana(lista, vista);
+  // Las columnas no piden las de todas juntas: al pasar a la lista, o al angostar la ventana, se piden.
+  const faltanTodas = lista !== null && lista.todas === null && !enColumnas;
+  useEffect(() => {
+    if (faltanTodas) void traer();
+  }, [faltanTodas, traer]);
+
+  function elegirForma(nueva: FormaDeVer) {
+    recordarVista(nueva);
+    setForma(nueva);
+    // La ficha que iba al lado se cierra: en las columnas va en su panel, y mudarla la abriría otra vez.
+    if (enColumna) cerrar();
+  }
 
   /** «Ver más» de una pestaña, y por qué no llegó. */
   const pie = (p: Pestana, siguiente: string | null) => (
@@ -402,18 +448,27 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
       {error?.en === p ? <AvisoDeError>{error.dice}</AvisoDeError> : null}
       {siguiente ? (
         <FilaDeBotones>
-          <Boton intent="secundario" cargando={cargando} onClick={() => void mas(p, siguiente)}>
+          <Boton
+            intent="secundario"
+            cargando={cargando === p || cargando === "lista"}
+            onClick={() => void mas(p, siguiente)}
+          >
             {texto("talento.postulantes.mas")}
           </Boton>
         </FilaDeBotones>
       ) : null}
     </>
   );
+  const nadieEnLaEtapa = (
+    <Parrafo tono="suave">{texto("talento.postulantes.nadie_en_la_etapa")}</Parrafo>
+  );
   const filasALaVista = (
     <ListaYDetalle
       nombreDeLaLista={texto("talento.postulantes.titulo")}
       lista={
-        pagina && pagina.filas.length > 0 ? (
+        pagina === null ? (
+          <Cargando />
+        ) : pagina.filas.length > 0 ? (
           <Tabla
             filasEnAngosto
             nombre={texto("talento.postulantes.titulo")}
@@ -421,7 +476,7 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
             filas={pagina.filas.map((p) => filaDe(p, deLasFilas))}
           />
         ) : (
-          <Parrafo tono="suave">{texto("talento.postulantes.nadie_en_la_etapa")}</Parrafo>
+          nadieEnLaEtapa
         )
       }
       pie={pie(vista, pagina?.siguiente ?? null)}
@@ -478,6 +533,16 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
             </Boton>
           </>
         ) : null}
+        {ladoALado && grupos && !fallo && !vacia ? (
+          <Eleccion
+            forma="pildoras"
+            leyenda={texto("talento.postulantes.como_ver")}
+            name="forma"
+            elegida={forma}
+            alElegir={(v) => esVista(v) && elegirForma(v)}
+            opciones={VISTAS.map((v) => ({ valor: v, texto: texto(NOMBRE_DE_LA_VISTA[v]) }))}
+          />
+        ) : null}
         {fallo || vacia || !lista ? (
           // Sin lista que mostrar al lado, la ficha que se abrió por su dirección va sola.
           enColumna ? (
@@ -485,6 +550,29 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
               <Outlet />
             </Pila>
           ) : null
+        ) : enColumnas ? (
+          <Tablero
+            nombre={texto("talento.postulantes.por_etapa")}
+            columnas={grupos.map((e) => ({
+              clave: e.etapa,
+              titulo: texto(NOMBRE_DE_LA_ETAPA[e.etapa]),
+              cuenta: numero(e.cuantas),
+              contenido: (
+                <>
+                  {e.filas.length > 0 ? (
+                    <ListaDeFilas
+                      forma="tarjetas"
+                      nombre={texto(NOMBRE_DE_LA_ETAPA[e.etapa])}
+                      filas={e.filas.map((p) => tarjetaDe(p, deLasFilas))}
+                    />
+                  ) : (
+                    nadieEnLaEtapa
+                  )}
+                  {pie(e.etapa, e.siguiente)}
+                </>
+              ),
+            }))}
+          />
         ) : grupos ? (
           <Pestanas
             nombre={texto("talento.postulantes.etapas")}

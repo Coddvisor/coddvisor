@@ -49,9 +49,9 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 - [x] T13 La lista por etapa, con sus cantidades y el nombre en la tarjeta.
   Necesita: T6, T11, T12. Cumple: RF-TAL-49, RF-TAL-10, EX-04. Hecho cuando: el
   recorrido en el celular pasa, y al cambiar de cuenta no queda ningún nombre. (hecha por FA, 2026-12-28)
-- [ ] T14 Las columnas en la computadora, la ficha en un panel y recordar la
+- [x] T14 Las columnas en la computadora, la ficha en un panel y recordar la
   elección. Necesita: T13. Cumple: RF-TAL-49, EX-08. Hecho cuando: pasan los
-  casos a 1280 y a 1024 px, y volver a entrar abre la misma vista.
+  casos a 1280 y a 1024 px, y volver a entrar abre la misma vista. (hecha por FA, 2026-12-28)
 - [ ] T15 «Responder» desde la tarjeta. Necesita: T7, T13. Cumple: RF-TAL-12,
   RF-TAL-49, EX-04. Hecho cuando: responder otro día no gasta lecturas, la
   tarjeta cambia de etapa, y una respuesta que no salió no la mueve.

@@ -31,6 +31,7 @@ import {
   opcionesPublicadas,
   rutaDeMensajes,
 } from "../postulantes-del-aviso.ts";
+import { seVenTodas } from "../vista-de-postulantes.ts";
 import { raiz } from "./raiz.tsx";
 
 function PortadaDePostulantes({ puesto, volver }: DeLaPortada) {
@@ -80,7 +81,7 @@ export const postulacionesDelAviso = createRoute({
     const conLista = hayLadoALado() || /\/postulaciones\/?$/u.test(location.pathname);
     const [aviso, lista] = await Promise.all([
       pedir<Aviso>(`/api/talento/avisos/${params.id}`),
-      conLista ? leerLista(params.id) : null,
+      conLista ? leerLista(params.id, seVenTodas()) : null,
       Postulantes.preload?.(),
     ]);
     if (!aviso.ok) {

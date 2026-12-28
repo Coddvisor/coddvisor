@@ -172,3 +172,120 @@ test("EX-04, RF-TAL-49: sin internet, la pantalla dice que no pudo leer y ofrece
   await expect(pestana(page, "para_la_proxima")).toHaveText(`${etapa("para_la_proxima")}2`);
   await expect(otraVez).toHaveCount(0);
 });
+
+// ---------- Las columnas, en la computadora ----------
+
+const columna = (page: Page, clave: string) =>
+  page.getByRole("region", { name: etapa(clave), exact: false }).filter({
+    has: page.getByRole("heading", { level: 2, name: new RegExp(`^${etapa(clave)} `) }),
+  });
+const comoVer = (page: Page, vista: string) =>
+  page.getByRole("radio", { name: t(`talento.postulantes.vista.${vista}`) });
+const verEnColumnas = (page: Page) => comoVer(page, "columnas").check({ force: true });
+const COMPUTADORA = { width: 1280, height: 900 };
+
+test("RF-TAL-49, EX-08: en la computadora se elige entre lista y columnas, y volver a entrar abre la misma vista", async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTADORA);
+  const s = await servirPostulantes(page, deRosa());
+  await abrir(page, s);
+  await expect(comoVer(page, "lista")).toBeChecked();
+  await expect(tabla(page)).toBeVisible();
+  // Con el teclado: las píldoras se recorren con las flechas (EX-18).
+  await comoVer(page, "lista").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(columna(page, "nuevos").getByRole("listitem")).toHaveCount(4);
+  await expect(tabla(page)).toHaveCount(0);
+  s.pedidos.length = 0;
+  await page.reload();
+  await expect(columna(page, "me_interesan").getByRole("listitem")).toHaveCount(1);
+  // En las columnas no se pide además la lista entera.
+  expect(s.pedidos).toEqual(["?por=etapa"]);
+  // Al volver a la lista, sí: están todas.
+  await comoVer(page, "lista").check({ force: true });
+  await expect(filas(page)).toHaveCount(7);
+  expect(s.pedidos).toEqual(["?por=etapa", "?por=etapa", ""]);
+});
+
+test("RF-TAL-49, RF-TAL-10, EX-18: cada columna dice su etapa, cuántas tiene y sus tarjetas; una vacía lo dice", async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTADORA);
+  const s = await servirPostulantes(page, [
+    ...deRosa(),
+    postulante("Pedro Díaz", "cerradas", { enviadaEn: haceDias(9), abierta: false }),
+  ]);
+  await abrir(page, s);
+  await verEnColumnas(page);
+  for (const [clave, n] of [
+    ["nuevos", 4],
+    ["me_interesan", 1],
+    ["entrevista", 1],
+    ["para_la_proxima", 1],
+    ["esta_vez_no", 0],
+    ["cerradas", 1],
+  ] as const) {
+    await expect(columna(page, clave).getByRole("heading"), clave).toHaveText(
+      `${etapa(clave)} ${n}`,
+    );
+    await expect(columna(page, clave).getByRole("listitem"), clave).toHaveCount(n);
+  }
+  await expect(columna(page, "esta_vez_no")).toContainText(
+    t("talento.postulantes.nadie_en_la_etapa"),
+  );
+  await expect(columna(page, "nuevos")).not.toContainText("Carlos");
+  await expect(columna(page, "me_interesan")).toContainText("Lucía Paredes");
+  await expect(columna(page, "entrevista")).toContainText("Marco Huamán");
+  await expect(columna(page, "nuevos")).toContainText(t("talento.postulantes.es_suya"));
+  // Con seis columnas, a 1280 y a 1024 px, la página no se corre de lado: se corre el tablero.
+  for (const width of [1280, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const sobra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(sobra, `a ${width}`).toBeLessThanOrEqual(0);
+    await sinFaltasDeAxe(page, `las columnas a ${width}`);
+  }
+});
+
+test("RF-TAL-49, EX-08: en las columnas la ficha se abre en un panel, y las columnas siguen detrás", async ({
+  page,
+}) => {
+  for (const width of [1280, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const s = await servirPostulantes(page, deRosa());
+    await abrir(page, s);
+    if (!(await comoVer(page, "columnas").isChecked())) await verEnColumnas(page);
+    const primera = columna(page, "nuevos").getByRole("link").first();
+    await primera.focus();
+    await page.keyboard.press("Enter");
+    const panel = page.getByRole("dialog", { name: t("talento.postulantes.ficha") });
+    await expect(panel.getByRole("heading", { name: "Carlos Mendoza" })).toBeVisible();
+    await expect(columna(page, "me_interesan")).toBeAttached();
+    // Escape la cierra, y el foco vuelve a su tarjeta, que ya dice quién es.
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(primera).toBeFocused();
+    await expect(primera).toHaveText("Carlos Mendoza");
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+});
+
+test("RF-TAL-49, EX-08: en la lista la ficha se abre al lado; al pasar a columnas se cierra, y en el celular no hay columnas", async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTADORA);
+  const s = await servirPostulantes(page, deRosa());
+  await abrir(page, s);
+  await filas(page).nth(4).getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 2, name: "Lucía Paredes" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(filas(page)).toHaveCount(7);
+  await verEnColumnas(page);
+  await expect(page).toHaveURL(new RegExp(`/avisos/${s.aviso}/postulaciones$`));
+  await expect(columna(page, "nuevos").getByRole("listitem")).toHaveCount(4);
+  // Con las columnas elegidas, una ventana angosta muestra la lista, y no ofrece cambiar.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(pestana(page, "nuevos")).toBeVisible();
+  await expect(filas(page)).toHaveCount(7);
+  await expect(comoVer(page, "columnas")).toHaveCount(0);
+});
