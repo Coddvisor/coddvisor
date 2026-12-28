@@ -609,8 +609,16 @@ begin
   v_lugar := nucleo.uuid_nuevo();
   -- Recibir el lugar deja la invitación aceptada y sin el correo ni el nombre: el nombre pasa a mostrarse.
   v_nombre := (identidad.poner_nombre_del_equipo(v_cuenta, v_invitacion.nombre, v_ahora)).despues;
-  insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, invitacion_id)
-    values (v_lugar, v_cuenta, v_invitacion.rol_del_equipo, v_ahora, v_sistema, 'panel', p_invitacion);
+  begin
+    insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, invitacion_id)
+      values (v_lugar, v_cuenta, v_invitacion.rol_del_equipo, v_ahora, v_sistema, 'panel', p_invitacion);
+  exception when check_violation then
+    -- El plazo se cumplió entre que se miró y que se escribió: la base no la deja aceptar, y se dice por qué.
+    if v_invitacion.vence_en <= pg_catalog.clock_timestamp() then
+      raise exception 'La invitación ya no vale' using errcode = 'CV467', detail = 'vencida';
+    end if;
+    raise;
+  end;
   insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, cuenta_id, invitacion_id, rol_despues, nombre_despues_id)
     values (nucleo.uuid_nuevo(), v_sistema, 'panel', 'invitacion_aceptada', v_cuenta, v_cuenta, p_invitacion,
             v_invitacion.rol_del_equipo, v_nombre);

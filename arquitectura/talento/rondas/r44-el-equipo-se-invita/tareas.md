@@ -69,12 +69,12 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
   canceladas: la función que llama el flujo de R21. Necesita: T7. Cumple:
   RF-TAL-52, RF-TAL-16. Hecho cuando: una pendiente en la copia no se puede aceptar
   después de restaurar. (hecha por FA, 2026-12-28)
-- [ ] T16 Carreras: aceptar y cancelar, aceptar y vencer, dos invitan al mismo
+- [x] T16 Carreras: aceptar y cancelar, aceptar y vencer, dos invitan al mismo
   correo, dos cambian a la misma persona. Necesita: T11. Cumple: RF-TAL-52. Hecho
-  cuando: cada una queda en una sola situación, repetida cien veces.
-- [ ] T17 Carreras: el tope, invitar mientras el flujo suma, aceptar mientras se
+  cuando: cada una queda en una sola situación, repetida cien veces. (hecha por FA, 2026-12-28)
+- [x] T17 Carreras: el tope, invitar mientras el flujo suma, aceptar mientras se
   olvida. Necesita: T14, T16. Cumple: RF-TAL-52. Hecho cuando: no se pasa el tope y
-  ningún par se traba.
+  ningún par se traba. (hecha por FA, 2026-12-28)
 - [x] T18 «Preparar la base de Talento» nombra a quien administra. Necesita: T1,
   T2. Cumple: RF-TAL-06, RF-TAL-52. Hecho cuando: sube de revisar a administrar,
   repetirlo no cambia nada, queda anotado y ningún correo sale en el registro. (hecha por FA, 2026-12-24)
