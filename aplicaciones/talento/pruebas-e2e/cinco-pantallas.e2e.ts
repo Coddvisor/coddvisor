@@ -724,7 +724,9 @@ test.describe("Quienes postulan", () => {
     const { paraLaProxima, enviada } = e.postulaciones;
     const COLUMNA = "Abierta por primera vez";
     await aLoAncho(page, COMPUTADORA);
-    await expect(filaDe(page, paraLaProxima.id).getByRole("cell").last()).toHaveText(/Hoy$/);
+    // Después de esa va la de «Responder» (R41), vacía en la que ya no tiene respuestas.
+    const celdas = filaDe(page, paraLaProxima.id).getByRole("cell");
+    await expect(celdas.nth(1)).toHaveText(/Hoy$/);
     await expect(page.locator("main")).not.toContainText("La abrió");
     await aLoAncho(page, TELEFONO);
     const laSuya = filas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
