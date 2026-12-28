@@ -105,7 +105,7 @@ export function useElCv(alCambiar: (cv: Cv) => void, faltaElegir: boolean): ElCv
 
   const seguir: ElCv["seguir"] = (nuevo = ultimo.current) => {
     if (volviendo.current) return;
-    cambiar(nuevo);
+    if (nuevo !== ultimo.current) cambiar(nuevo);
     const viene = siguienteDe(lugar.paso, nuevo);
     if (lugar.paraBajar) return volver(1);
     if (lugar.corrige === undefined) return ir(viene);

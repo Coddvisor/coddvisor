@@ -27,11 +27,11 @@ export const enElCatalogo = (opciones: readonly Opcion[]): readonly OpcionDelCat
   opciones.map((o) => ({ valor: o.codigo, texto: o.texto }));
 
 /**
- * El navegador recuerda lo que se escribe en un campo y se lo ofrece a quien venga después. Aquí no: sin tocar
- * «Guardar», nada de lo escrito queda en el teléfono, que puede ser prestado. Se paga con que tampoco llena solo el
- * nombre ni el celular.
+ * El navegador recuerda lo que se escribe en un campo y se lo ofrece a quien venga después, y algunos lo mandan a su
+ * corrector. Aquí no: nada de lo escrito sale, ni queda en el teléfono sin tocar «Guardar», porque puede ser prestado.
+ * Se paga con que tampoco llena solo el nombre ni el celular.
  */
-const NO_LO_RECUERDA = "off";
+const NI_LO_RECUERDA_NI_LO_MANDA = { autoComplete: "off", spellCheck: false } as const;
 
 const dice = (motivo: Motivo) => textoDelMotivo(motivo, texto);
 
@@ -112,7 +112,7 @@ export function PreguntaDeTexto({
     >
       <CampoDeTexto
         {...campo}
-        autoComplete={NO_LO_RECUERDA}
+        {...NI_LO_RECUERDA_NI_LO_MANDA}
         etiqueta={etiqueta}
         ayuda={ayudaDelCampo}
         error={error}
@@ -324,7 +324,7 @@ export function usePropias(el: ElCv, donde: Donde) {
                 i,
               );
             }}
-            autoComplete={NO_LO_RECUERDA}
+            {...NI_LO_RECUERDA_NI_LO_MANDA}
           />
         ))}
         <AvisoDeLetras>{letras}</AvisoDeLetras>

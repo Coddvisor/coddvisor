@@ -97,7 +97,7 @@ export interface PropsDelMarco {
   readonly ancho?: PropsDePagina["ancho"];
   /**
    * La firma y los enlaces del pie se abren en otra pestaña: para una página que guarda lo escrito solo en su
-   * memoria, donde salir en la misma lo borraría (el CV a toques, RF-TAL-29).
+   * memoria, donde salir en la misma lo borraría (el CV a toques, RF-TAL-29). Tampoco dicen de qué paso vienen.
    */
   readonly salidasAparte?: boolean | undefined;
   /** Cambia de página sin volver a cargar la web; sin esto, los enlaces cargan la página entera. */
@@ -142,7 +142,7 @@ export function Marco({
   const ultimaMarcada = marcada === -1;
   const enLaBarra = [...pestanas.map((p) => p.texto), cuenta?.pestana ?? accion?.texto ?? ""];
   const letras = enLaBarra.reduce((suma, n) => suma + palabraMasLarga(n), 0);
-  const salida = salidasAparte ? { target: "_blank", rel: "noopener" } : undefined;
+  const salida = salidasAparte ? { target: "_blank", rel: "noreferrer" } : undefined;
   return (
     <NavegacionDelCatalogo.Provider value={alNavegar}>
       <ProveedorDeMensajes>

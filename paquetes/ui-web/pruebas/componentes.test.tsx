@@ -243,7 +243,7 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.lengthOf(aparte, 2);
     for (const a of aparte) {
       assert.include(a, 'target="_blank"');
-      assert.include(a, 'rel="noopener"');
+      assert.include(a, 'rel="noreferrer"');
     }
     for (const a of enlaces()) assert.notInclude(a, "target=");
   });

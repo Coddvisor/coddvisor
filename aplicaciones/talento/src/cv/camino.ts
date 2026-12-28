@@ -114,7 +114,7 @@ export function avanceDe(paso: Paso, cv: Cv): { numero: number; total: number } 
   return { numero: lugarDe(paso, cv), total: pasosDe(cv).length - 3 };
 }
 
-/** La dirección de un paso: solo su número. Nunca lo escrito, ni qué respondió. */
+/** La dirección de un paso: solo su número, que dice cuántas preguntas van. Nunca lo escrito. */
 export function direccionDe(paso: Paso, cv: Cv, ruta: string): string {
   const n = lugarDe(paso, cv);
   return n > 0 ? `${ruta}?paso=${n}` : ruta;

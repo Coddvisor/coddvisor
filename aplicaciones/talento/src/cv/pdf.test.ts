@@ -24,12 +24,8 @@ import topes from "./topes.json" with { type: "json" };
 const peru = leerCvDePais(cvGenerado.paises.PE, "pe");
 /** Las frases y los códigos salen de los datos: la prueba no repite lo que el país escribe. */
 const cocina = peru.oficios.cocina ?? [];
-const c0 = cocina[0]?.codigo ?? "";
-const c1 = cocina[1]?.codigo ?? "";
 const f0 = cocina[0]?.texto ?? "";
-const f1 = cocina[1]?.texto ?? "";
 const vender = peru.primerTrabajo[0];
-const atender = peru.primerTrabajo[1];
 const tiempo = peru.tiempos[1] ?? { codigo: "", texto: "" };
 const estudio = peru.estudios[2] ?? { codigo: "", texto: "" };
 const turnoA = peru.horarios[0] ?? { codigo: "", texto: "" };

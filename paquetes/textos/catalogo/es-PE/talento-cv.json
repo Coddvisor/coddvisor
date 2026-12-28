@@ -101,6 +101,7 @@
   "talento.cv.listo.bajar": "Bajar mi CV en PDF",
   "talento.cv.listo.archivo": "CV-{nombre}",
   "talento.cv.listo.bajando": "Su CV se llama «{archivo}». Búsquelo en las descargas de su teléfono.",
+  "talento.cv.listo.prestado": "Si el celular es prestado, borre ese archivo cuando ya lo haya enviado.",
   "talento.cv.listo.no_bajo": "¿No se bajó?",
   "talento.cv.listo.no_bajo_otra_vez": "Toque otra vez «Bajar mi CV en PDF». Lo que escribió sigue aquí.",
   "talento.cv.listo.no_bajo_espacio": "Revise que su teléfono tenga espacio libre.",

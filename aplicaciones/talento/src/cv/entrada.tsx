@@ -10,6 +10,7 @@ import {
   useMensajePasajero,
 } from "@coddvisor/ui-web";
 import { useEffect } from "react";
+import { INICIO } from "./camino.ts";
 import type { ElCv } from "./el-cv.ts";
 import { type ElGuardado, estaEnElTelefono } from "./guardado.ts";
 import { crearCv } from "./modelo.ts";
@@ -55,6 +56,8 @@ export function Entrada({ el, guardado }: { readonly el: ElCv; readonly guardado
         texto: texto("talento.cv.guardar.deshacer"),
         alElegir: () => {
           guardado.devolver(suyo);
+          // Si ya había empezado otro, vuelve a elegir: sigue con el suyo o lo borra.
+          el.ir(INICIO, { reemplaza: true });
           enfocarElTitulo();
         },
       },

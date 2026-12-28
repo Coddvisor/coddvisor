@@ -2,6 +2,8 @@
 // demás del CV porque Mi cuenta también lo usa: olvidar la cuenta en este teléfono lo borra (RF-TAL-16). Leerlo y
 // escribirlo es solo de su página (cv/guardado.ts).
 
+import { useSyncExternalStore } from "react";
+
 /** Dónde queda en este navegador. Nunca va al servidor. */
 export const CLAVE_DEL_CV = "coddvisor.talento.cv";
 
@@ -11,6 +13,30 @@ export function hayCvGuardado(): boolean {
     return localStorage.getItem(CLAVE_DEL_CV) !== null;
   } catch {
     return false;
+  }
+}
+
+/** Si hay uno, para una pantalla que sigue abierta mientras otra pestaña lo guarda o lo borra. */
+export const useHayCvGuardado = (): boolean =>
+  useSyncExternalStore((avisar) => {
+    window.addEventListener("storage", avisar);
+    return () => window.removeEventListener("storage", avisar);
+  }, hayCvGuardado);
+
+/** Lo borra y devuelve cómo ponerlo de nuevo, por si al final no había que borrarlo. */
+export function apartarElCvGuardado(): () => void {
+  try {
+    const suyo = localStorage.getItem(CLAVE_DEL_CV);
+    localStorage.removeItem(CLAVE_DEL_CV);
+    return () => {
+      try {
+        if (suyo !== null && !hayCvGuardado()) localStorage.setItem(CLAVE_DEL_CV, suyo);
+      } catch {
+        // Ya no entra: queda borrado.
+      }
+    };
+  } catch {
+    return () => {};
   }
 }
 

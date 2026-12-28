@@ -49,7 +49,7 @@ afterEach(() => void vi.unstubAllGlobals());
 
 /** Lo guardado, con un cambio hecho a mano. */
 function conCambio(cambio: Readonly<Record<string, unknown>>, version?: number) {
-  guardarElCv(ROSA);
+  guardarElCv(ROSA, "copia-1");
   const g = JSON.parse(guardado.get(CLAVE_DEL_CV) ?? "");
   guardado.set(
     CLAVE_DEL_CV,
@@ -62,7 +62,7 @@ describe("RF-TAL-29: el CV guardado en el teléfono", () => {
   it("RF-TAL-29: vuelve igual a como se guardó, y borrado ya no está", () => {
     assert.isFalse(hayCvGuardado());
     assert.isNull(leerElGuardado(datos));
-    assert.isTrue(guardarElCv(ROSA));
+    assert.isTrue(guardarElCv(ROSA, "copia-1"));
     assert.isTrue(hayCvGuardado());
     assert.deepStrictEqual(leerElGuardado(datos), ROSA);
     borrarElCvGuardado();
@@ -81,7 +81,7 @@ describe("RF-TAL-29: el CV guardado en el teléfono", () => {
         propias: ["Una mía"],
       },
     };
-    guardarElCv(luis);
+    guardarElCv(luis, "copia-1");
     assert.deepStrictEqual(leerElGuardado(datos), luis);
   });
 
@@ -92,9 +92,9 @@ describe("RF-TAL-29: el CV guardado en el teléfono", () => {
         throw new DOMException("lleno", "QuotaExceededError");
       },
     });
-    assert.isFalse(guardarElCv(ROSA));
+    assert.isFalse(guardarElCv(ROSA, "copia-1"));
     vi.stubGlobal("localStorage", undefined);
-    assert.isFalse(guardarElCv(ROSA));
+    assert.isFalse(guardarElCv(ROSA, "copia-1"));
     assert.isFalse(hayCvGuardado());
     assert.isNull(leerElGuardado(datos));
     assert.doesNotThrow(borrarElCvGuardado);

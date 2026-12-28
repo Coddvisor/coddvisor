@@ -22,6 +22,12 @@ export const nombreDelArchivo = (nombre: string): string => {
 /** Cuánto se guarda el archivo en la memoria: en un teléfono lento la descarga empieza después del toque. */
 const LO_QUE_TARDA_EN_BAJAR = 60_000;
 
+/** Cuánto después de tocar «Bajar» se entiende que la página se fue por el PDF, y no porque la persona salió. */
+const LO_QUE_TARDA_EN_ABRIRSE = 5_000;
+let bajadoEn = Number.NEGATIVE_INFINITY;
+/** Si se acaba de bajar el PDF. */
+export const recienBajado = () => performance.now() - bajadoEn < LO_QUE_TARDA_EN_ABRIRSE;
+
 /** Le entrega el PDF al navegador y devuelve con qué nombre. Si bajó o no, el navegador no lo dice. */
 export function bajarElPdf(doc: Documento, datos: CvDePais): string {
   const archivo = nombreDelArchivo(doc.nombre);
@@ -33,6 +39,7 @@ export function bajarElPdf(doc: Documento, datos: CvDePais): string {
   enlace.href = direccion;
   enlace.download = archivo;
   document.body.append(enlace);
+  bajadoEn = performance.now();
   enlace.click();
   enlace.remove();
   setTimeout(() => URL.revokeObjectURL(direccion), LO_QUE_TARDA_EN_BAJAR);

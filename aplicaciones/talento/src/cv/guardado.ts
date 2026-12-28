@@ -21,10 +21,13 @@ import {
 /** Sube si cambia la forma de lo guardado: uno de otra forma no se lee. */
 const VERSION = 1;
 
-/** Lo deja en este teléfono. Dice si se pudo: puede no haber espacio, o el navegador puede no dejar. */
-export function guardarElCv(cv: Cv): boolean {
+/**
+ * Lo deja en este teléfono, con el número de esta copia. Dice si se pudo: puede no haber espacio, o el navegador puede no
+ * dejar.
+ */
+export function guardarElCv(cv: Cv, copia: string): boolean {
   try {
-    localStorage.setItem(CLAVE_DEL_CV, JSON.stringify({ version: VERSION, cv }));
+    localStorage.setItem(CLAVE_DEL_CV, JSON.stringify({ version: VERSION, copia, cv }));
     return true;
   } catch {
     return false;
@@ -112,6 +115,16 @@ function rehacer(crudo: unknown, datos: CvDePais): Cv {
   return cv;
 }
 
+/** El número de la copia que hay ahora, o null. Dos pestañas con el mismo CV tienen el mismo. */
+function copiaGuardada(): string | null {
+  try {
+    const { copia } = objeto(JSON.parse(localStorage.getItem(CLAVE_DEL_CV) ?? ""));
+    return typeof copia === "string" ? copia : null;
+  } catch {
+    return null;
+  }
+}
+
 /** El CV guardado en este teléfono, o null. Uno que no se entiende se borra: nadie lo podría ver ni quitar. */
 export function leerElGuardado(datos: CvDePais): Cv | null {
   try {
@@ -150,10 +163,11 @@ export interface ElGuardado {
 export function useGuardado(datos: CvDePais): ElGuardado {
   const [alEntrar, setAlEntrar] = useState(() => leerElGuardado(datos));
   const [estado, setEstado] = useState<EstadoDelGuardado>("no");
-  const seGuardaSolo = useRef(false);
+  // La copia que esta página guarda sola, o ninguna.
+  const suya = useRef<string | null>(null);
 
   const dejar = () => {
-    seGuardaSolo.current = false;
+    suya.current = null;
     setAlEntrar(null);
     setEstado("no");
   };
@@ -161,10 +175,10 @@ export function useGuardado(datos: CvDePais): ElGuardado {
   // Se borró en otra pestaña, o ahí olvidó su cuenta: esta no lo vuelve a guardar.
   useEffect(() => {
     const alCambiarOtra = () => {
-      if (hayCvGuardado()) return;
-      seGuardaSolo.current = false;
-      setAlEntrar(null);
-      setEstado((antes) => (antes === "sin_espacio" ? antes : "no"));
+      if (!hayCvGuardado()) setAlEntrar(null);
+      if (suya.current === null || copiaGuardada() === suya.current) return;
+      suya.current = null;
+      setEstado("no");
     };
     window.addEventListener("storage", alCambiarOtra);
     // Una página que vuelve de la memoria del navegador no oyó lo que pasó mientras tanto.
@@ -179,9 +193,10 @@ export function useGuardado(datos: CvDePais): ElGuardado {
     estado,
     alEntrar,
     guardar(cv) {
-      seGuardaSolo.current = guardarElCv(cv);
+      const copia = crypto.randomUUID();
+      suya.current = guardarElCv(cv, copia) ? copia : null;
       setAlEntrar(null);
-      setEstado(seGuardaSolo.current ? "guardado" : "sin_espacio");
+      setEstado(suya.current ? "guardado" : "sin_espacio");
     },
     seguirConEl() {
       // Otra pestaña pudo cambiarlo desde que se abrió esta.
@@ -190,22 +205,23 @@ export function useGuardado(datos: CvDePais): ElGuardado {
         dejar();
         return null;
       }
-      seGuardaSolo.current = true;
+      suya.current = copiaGuardada();
       setAlEntrar(null);
       setEstado("guardado");
       return suyo;
     },
     alCambiar(cv) {
-      if (!seGuardaSolo.current) return;
-      if (!hayCvGuardado()) return dejar();
-      setEstado(guardarElCv(cv) ? "guardado" : "cambio_sin_guardar");
+      if (suya.current === null) return;
+      // Se borró, o en su lugar hay el de otra persona: esta página no lo vuelve a poner encima.
+      if (copiaGuardada() !== suya.current) return dejar();
+      setEstado(guardarElCv(cv, suya.current) ? "guardado" : "cambio_sin_guardar");
     },
     borrar() {
       borrarElCvGuardado();
       dejar();
     },
     devolver(cv) {
-      if (guardarElCv(cv)) setAlEntrar(cv);
+      if (guardarElCv(cv, crypto.randomUUID())) setAlEntrar(cv);
     },
   };
 }

@@ -14,6 +14,11 @@ export const PERSONAS = {
   },
   // R17, T10: el CV guardado en el teléfono y olvidar la cuenta (cv-guardar.e2e.ts).
   personaDelCv: { correo: "persona-con-su-cv@example.com", nombre: "Persona de Prueba" },
+  personaDelCvSinRed: { correo: "persona-del-cv-sin-red@example.com", nombre: "Persona de Prueba" },
+  personaDelCvDelEquipo: {
+    correo: "persona-del-cv-del-equipo@example.com",
+    nombre: "Persona de Prueba",
+  },
   personaSinCv: { correo: "persona-sin-cv@example.com", nombre: "Persona de Prueba" },
   // R30, T4: postular sin cuenta vuelve al aviso (postular-al-volver.e2e.ts).
   postulaAlVolver: { correo: "postula-al-volver@example.com", nombre: "Persona de Prueba" },

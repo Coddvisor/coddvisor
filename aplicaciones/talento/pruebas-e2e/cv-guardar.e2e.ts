@@ -263,6 +263,121 @@ test("RF-TAL-29, RF-TAL-16: olvidar la cuenta borra el CV guardado y lo dice ant
   expect(await loQueQueda(otra)).not.toContain("Rosa");
 });
 
+/** Mi cuenta con un CV guardado y la pregunta de olvidar abierta. */
+async function preguntarSiOlvida(page: Page, quien: keyof typeof PERSONAS) {
+  await rosaHastaElFinal(page);
+  await guardar(page);
+  await entrarComo(page, perfilDe(PERSONAS[quien]));
+  await page.goto("/cuenta");
+  await page.getByRole("button", { name: deLaWeb("talento.olvidarme.boton") }).click();
+  const confirmar = page.getByRole("dialog", {
+    name: deLaWeb("talento.olvidarme.confirmar_titulo"),
+  });
+  await expect(confirmar).toContainText(deLaWeb("talento.olvidarme.y_el_cv"));
+  return confirmar;
+}
+
+test("RF-TAL-29, RF-TAL-16: si se pierde la respuesta de olvidar, el CV ya se borró", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const confirmar = await preguntarSiOlvida(page, "personaDelCvSinRed");
+  // El pedido llega y se cumple; la respuesta se pierde.
+  await page.route("**/api/talento/olvidarme", async (r) => {
+    expect((await r.fetch()).status()).toBe(200);
+    await r.abort();
+  });
+  await confirmar.getByRole("button", { name: deLaWeb("talento.olvidarme.si") }).click();
+  await expect(confirmar).toContainText(deLaWeb("identidad.errores.sin_red"));
+  expect(await loQueQueda(page)).not.toContain("Rosa");
+});
+
+test("RF-TAL-29, RF-TAL-16: si el servidor no olvida la cuenta, su CV sigue en el teléfono", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const confirmar = await preguntarSiOlvida(page, "personaDelCvDelEquipo");
+  await page.route("**/api/talento/olvidarme", (r) =>
+    r.fulfill({ status: 409, json: { error: { clave: "talento.errores.pedido_repetido" } } }),
+  );
+  await confirmar.getByRole("button", { name: deLaWeb("talento.olvidarme.si") }).click();
+  await expect(confirmar.getByRole("alert")).toBeVisible();
+  expect(await loQueQueda(page)).toContain("Rosa");
+});
+
+test("RF-TAL-29: al irse, la página se vacía: con «atrás» no vuelve el CV, ni después de borrarlo", async ({
+  page,
+}) => {
+  await rosaHastaElFinal(page);
+  await atras(page);
+  await enLaPregunta(page, "talento.cv.revisa.pregunta");
+  // Lo que hace el navegador al guardar una página en su memoria y al traerla con «atrás». El Chromium de estas pruebas
+  // no tiene esa memoria: con el completo se miró a mano.
+  const alIrse = await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    return document.body.textContent ?? "";
+  });
+  expect(alIrse).not.toContain("Rosa");
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  await expect(boton(page, "talento.cv.inicio.empezar")).toBeVisible();
+});
+
+test("RF-TAL-29: recién bajado, irse a ver el PDF y volver no pierde lo escrito", async ({
+  page,
+}) => {
+  await rosaHastaElFinal(page);
+  await Promise.all([page.waitForEvent("download"), boton(page, "talento.cv.listo.bajar").click()]);
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  await atras(page);
+  await expect(page.getByRole("main")).toContainText("Rosa Quispe Huamán");
+});
+
+test("RF-TAL-29: una pestaña vieja no pone su CV encima del que otra persona guardó después", async ({
+  page,
+}) => {
+  await rosaHastaElFinal(page);
+  await guardar(page);
+  await atras(page);
+  // Otra persona borró el de Rosa y guardó el suyo mientras esta pestaña dormía: no oyó nada.
+  await page.evaluate(() => {
+    for (const k of Object.keys(localStorage)) {
+      const g = localStorage.getItem(k) ?? "";
+      if (g.includes("Rosa"))
+        localStorage.setItem(
+          k,
+          JSON.stringify({ ...JSON.parse(g), copia: "la-de-luis" }).replaceAll("Rosa", "Luis"),
+        );
+    }
+  });
+  await page
+    .getByRole("button", {
+      name: texto("talento.cv.revisa.corregir_que", { que: texto("talento.cv.revisa.nombre") }),
+    })
+    .click();
+  await campo(page, "talento.cv.nombre.etiqueta").fill("Rosa Mamani");
+  expect(await loQueQueda(page)).not.toContain("Rosa");
+  expect(await loQueQueda(page)).toContain("Luis");
+});
+
+test("RF-TAL-29: «Deshacer» con otro CV ya empezado vuelve a la entrada, a elegir", async ({
+  page,
+}) => {
+  await rosaHastaElFinal(page);
+  await guardar(page);
+  await page.goto(RUTA);
+  await borrar(page).click();
+  await boton(page, "talento.cv.inicio.empezar").click();
+  await enLaPregunta(page, "talento.cv.antes.pregunta");
+  await boton(page, "talento.cv.guardar.deshacer").click();
+  await expect(hayUno(page)).toBeVisible();
+  await expect(borrar(page)).toBeVisible();
+});
+
 test("RF-TAL-29, RF-TAL-16: sin un CV guardado, la confirmación de olvidar no lo nombra", async ({
   page,
 }) => {

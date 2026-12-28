@@ -92,6 +92,8 @@ export function Pregunta({
     <>
       <EncabezadoDelPaso el={el} titulo={titulo} ayuda={ayuda} />
       <Formulario
+        // Tampoco las opciones y las tarjetas: el navegador anota en su disco lo tocado, para reponerlo.
+        autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
           alSeguir();

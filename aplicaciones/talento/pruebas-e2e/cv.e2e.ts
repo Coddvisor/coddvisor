@@ -203,6 +203,8 @@ test("RF-TAL-29: el navegador no recuerda lo que se escribe, para no ofrecérsel
   page,
 }) => {
   await hastaLasTareas(page, datos.nombres.cocina);
+  // El formulario entero: así tampoco anota en su disco las opciones y las tarjetas tocadas.
+  await expect(page.locator("main form")).toHaveAttribute("autocomplete", "off");
   const recuerda = () =>
     page
       .locator("input:not([type=radio]):not([type=checkbox])")
@@ -217,6 +219,21 @@ test("RF-TAL-29: el navegador no recuerda lo que se escribe, para no ofrecérsel
     await campo(page, `talento.cv.${clave}.etiqueta`).fill(clave === "celular" ? "987" : "Ana");
     await seguir(page);
   }
+});
+
+test("RF-TAL-29: todo baja al entrar: después de la primera pregunta no se pide ni una letra", async ({
+  page,
+}) => {
+  await page.goto(RUTA);
+  await page.waitForLoadState("networkidle");
+  const pedidos: string[] = [];
+  page.on("request", (r) => {
+    if (!r.url().endsWith("/api/talento/visitas")) pedidos.push(new URL(r.url()).pathname);
+  });
+  await boton(page, "talento.cv.inicio.empezar").click();
+  await enLaPregunta(page, "talento.cv.antes.pregunta");
+  await page.waitForLoadState("networkidle");
+  expect(pedidos).toEqual([]);
 });
 
 test("RF-TAL-29: la dirección dice el número de la pregunta, nunca lo escrito", async ({
