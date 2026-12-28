@@ -56,6 +56,16 @@ export const UnaCasilla: StoryObj<typeof Casilla> = {
     <Casilla etiqueta="Acepto que el negocio vea mis datos." error="Marque la casilla." />
   ),
 };
+/** El código del país va delante y no se escribe. */
+export const ConPrefijo: Historia = {
+  args: {
+    etiqueta: "Celular",
+    ayuda: "Solo lo ve un negocio con el que aceptó una entrevista.",
+    prefijo: "+51",
+    type: "tel",
+    defaultValue: "987 654 321",
+  },
+};
 const OFICIOS = [
   { valor: "cocina", texto: "Cocina" },
   { valor: "caja", texto: "Caja" },
@@ -85,6 +95,24 @@ export const FichasDeOficios: StoryObj<typeof GrupoDeCasillas> = {
       elegidas={["Cocina", "Caja"]}
     />
   ),
+};
+/** Hasta tres: al llegar, las demás se apagan hasta quitar una. */
+export const FichasConMaximo: StoryObj<typeof GrupoDeCasillas> = {
+  render: function Historia() {
+    const [elegidas, setElegidas] = useState<string[]>(["Cocina", "Caja"]);
+    return (
+      <GrupoDeCasillas
+        forma="fichas"
+        leyenda="Los trabajos que busca"
+        name="oficios"
+        opciones={MUCHOS_OFICIOS}
+        elegidas={elegidas}
+        alCambiar={setElegidas}
+        maximo={3}
+        alcance={`Eligió ${elegidas.length} de 3.`}
+      />
+    );
+  },
 };
 export const UnaEleccion: StoryObj<typeof Eleccion> = {
   render: () => (
