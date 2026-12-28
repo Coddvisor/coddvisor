@@ -46,6 +46,7 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { dia, frase, lista, momento, numero } from "../formato.ts";
 import { Camino, etapaDeHoy } from "../piezas/camino.tsx";
+import { FichaDeLaPersona } from "../piezas/ficha-de-la-persona.tsx";
 import { HorasDelCelular } from "../piezas/horas-del-celular.tsx";
 import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
@@ -470,18 +471,7 @@ function Detalle() {
         </Tarjeta>
         <Tarjeta titulo={texto("talento.mis_postulaciones.lo_que_envio")}>
           {copia ? (
-            <ListaDeDatos
-              datos={[
-                { etiqueta: texto("talento.copia.nombre"), valor: copia.nombre },
-                { etiqueta: texto("talento.publico.distrito"), valor: copia.distrito },
-                {
-                  etiqueta: texto("talento.copia.oficios"),
-                  valor: lista(copia.oficios.map((o) => nombre(cat.oficios, o))),
-                },
-                { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia },
-                { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion },
-              ]}
-            />
+            <FichaDeLaPersona copia={copia} cat={cat} enviada />
           ) : (
             <Parrafo tono="suave">{texto("talento.mis_postulaciones.sin_datos")}</Parrafo>
           )}

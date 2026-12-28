@@ -560,7 +560,7 @@
   // R45 (RF-TAL-53): casi todo se elige a toques y al lado se ve cómo queda. Las listas y los topes son datos.
   const nombreDelOficio = (v) => ([...D.cv.oficios, D.cv.otro].find((o) => o.v === v) || D.cv.otro).t;
   const sinExperiencia = (p) => p.anios === D.perfil.sinExperiencia;
-  C.textoTrabajos = (p) => p.trabajos.filter((x) => x.oficio && x.rubro && x.tiempo).map((x) => `${nombreDelOficio(x.oficio)}, en ${x.rubro.toLowerCase()}, ${x.tiempo.toLowerCase()}`);
+  C.textoTrabajos = (p) => p.trabajos.filter((x) => x.oficio && x.rubro && x.tiempo).map((x) => `${nombreDelOficio(x.oficio)}: ${x.rubro.toLowerCase()}, ${x.tiempo.toLowerCase()}`);
   // La misma ficha en la vista previa, al postular y en lo que lee el negocio. Lo que no se llenó no sale: una raya lo
   // señalaría como incompleto. despues: cómo se lee en la copia, que no cambia mientras el tiempo pasa.
   C.fichaDelPerfil = (p, { despues = false } = {}) => {

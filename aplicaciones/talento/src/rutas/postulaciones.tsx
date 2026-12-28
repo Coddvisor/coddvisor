@@ -88,6 +88,7 @@ import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { dia, frase, lista } from "../formato.ts";
 import { misPermisos } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
+import { LoQueCuenta, QuienEs } from "../piezas/ficha-de-la-persona.tsx";
 import {
   filaAnotada,
   type LoAnotado,
@@ -861,11 +862,9 @@ function Detalle() {
   return (
     <>
       {copia?.nombre ? (
-        <ConIniciales nombre={copia.nombre}>
-          <Titulo nivel={2}>{copia.nombre}</Titulo>
-          {copia.distrito ? <Parrafo tono="suave">{copia.distrito}</Parrafo> : null}
+        <QuienEs copia={copia} nivel={2}>
           <Parrafo tono="suave">{frase(TARJETA, p.enviadaEn)}</Parrafo>
-        </ConIniciales>
+        </QuienEs>
       ) : (
         <Titulo nivel={2}>{frase(TARJETA, p.enviadaEn)}</Titulo>
       )}
@@ -905,16 +904,7 @@ function Detalle() {
       />
       <Tarjeta>
         {copia ? (
-          <ListaDeDatos
-            datos={[
-              {
-                etiqueta: texto("talento.copia.oficios"),
-                valor: lista(copia.oficios.map((o) => nombre(cat.oficios, o))),
-              },
-              { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia },
-              { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion },
-            ]}
-          />
+          <LoQueCuenta copia={copia} cat={cat} enviada />
         ) : (
           <Parrafo tono="suave">{texto("talento.postulante.sin_datos")}</Parrafo>
         )}

@@ -33,6 +33,8 @@ export interface FormatoDePais {
    * negocio es de una empresa o de una persona. Un país que no lo dice no muestra la diferencia.
    */
   readonly prefijoDeEmpresa?: string | undefined;
+  /** El código del país en un teléfono, con su +: va delante del campo del celular y no se guarda. */
+  readonly prefijoTelefonico?: string | undefined;
   /** El orden de la fecha y su separador: día, mes y año con «/». */
   readonly fecha: { readonly orden: readonly ParteDeFecha[]; readonly separador: string };
   /** Cómo se redondea un importe al mostrarlo (paquetes/nucleo). */
@@ -69,6 +71,7 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
     importe,
     simbolos,
     prefijoDeEmpresa,
+    prefijoTelefonico,
     fecha,
     redondeo,
   } = datos as Record<string, unknown>;
@@ -117,6 +120,12 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
   ) {
     throw falta("dice con qué empieza el número de una empresa, y no son solo cifras");
   }
+  if (
+    prefijoTelefonico !== undefined &&
+    !(typeof prefijoTelefonico === "string" && /^\+\d{1,4}$/.test(prefijoTelefonico))
+  ) {
+    throw falta("dice un código telefónico que no es un + y de una a cuatro cifras");
+  }
   const { orden, separador: separadorDeFecha } = (fecha ?? {}) as Record<string, unknown>;
   if (
     !Array.isArray(orden) ||
@@ -141,5 +150,6 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
     redondeo: redondeo as ModoDeRedondeo,
     ...(delPais ? { moneda: delPais } : {}),
     ...(prefijoDeEmpresa ? { prefijoDeEmpresa } : {}),
+    ...(prefijoTelefonico ? { prefijoTelefonico } : {}),
   });
 }

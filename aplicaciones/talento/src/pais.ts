@@ -15,6 +15,9 @@ export function paisDelCatalogo(idioma = IDIOMA): string {
  */
 export const prefijoDeEmpresa = () => formatoDe(paisDelCatalogo()).prefijoDeEmpresa;
 
+/** El código del país en un teléfono («+51»), o undefined si su formato no lo dice. */
+export const prefijoTelefonico = () => formatoDe(paisDelCatalogo()).prefijoTelefonico;
+
 /**
  * Si el RUC que se está escribiendo es de una persona: su negocio no se muestra por su nombre (RF-TAL-07). Que
  * diga lo mismo que @coddvisor/pais-pe, que no baja a la web, lo mide pais.test.ts. Es solo para la vista

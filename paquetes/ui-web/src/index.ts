@@ -80,6 +80,7 @@ export {
   IconoMas,
   IconoOpciones,
   IconoPin,
+  IconoQuitar,
   IconoReloj,
   IconoSalir,
   IconoTienda,

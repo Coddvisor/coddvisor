@@ -25,7 +25,8 @@
         "codigo": "PEN",
         "decimales": 2
       },
-      "prefijoDeEmpresa": "20"
+      "prefijoDeEmpresa": "20",
+      "prefijoTelefonico": "+51"
     }
   }
 }

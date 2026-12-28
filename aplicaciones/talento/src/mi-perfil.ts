@@ -4,12 +4,10 @@
 import type { MiPerfil, Perfil } from "@coddvisor/empleo/contratos";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { redirect } from "@tanstack/react-router";
+import { PARA_POSTULAR } from "./avance-del-perfil.ts";
 import { pedir } from "./cliente.ts";
 import type { Escrito, Guardado } from "./perfil-escrito.ts";
 import { conAviso } from "./regreso.ts";
-
-/** Lo que postular pide del perfil, por el nombre de su campo. */
-export const PARA_POSTULAR = ["nombre", "fechaNacimiento", "distrito", "celular"] as const;
 
 /** Si el perfil tiene lo que postular pide. */
 export const perfilCompleto = (p: Perfil | null): p is Perfil =>
@@ -27,22 +25,11 @@ export async function miPerfil(aviso?: string): Promise<Perfil | null> {
 /** De quién es la sesión ahora mismo: otra pestaña pudo cambiarla. */
 export const quienEntro = () => pedir<CuentaActual>("/api/cuenta", { sinCache: true });
 
-export const CAMPOS = [
-  "nombre",
-  "fechaNacimiento",
-  "distrito",
-  "celular",
-  "presentacion",
-  "experiencia",
-] as const;
-export type Formulado = Escrito<(typeof CAMPOS)[number]>;
-export type EnElServidor = Guardado<(typeof CAMPOS)[number]>;
-
 /** Lo que la persona escribió y todavía no guardó, con lo guardado sobre lo que escribía. */
 export interface Borrador {
   readonly cuenta: string;
-  readonly escrito: Formulado;
-  readonly sobre: EnElServidor;
+  readonly escrito: Escrito;
+  readonly sobre: Guardado;
 }
 
 /** En la memoria de la página: un recargo o cerrar la pestaña lo borran, y nada queda en el navegador. */
