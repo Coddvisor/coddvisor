@@ -20,9 +20,9 @@ alter table empleo.perfil_postulante
     constraint perfil_postulante_trabajos_validos check (
       pg_catalog.jsonb_typeof(trabajos_anteriores) = 'array' and pg_catalog.jsonb_array_length(trabajos_anteriores) <= 10),
   add column horarios text[]
-    constraint perfil_postulante_horarios_largo check (pg_catalog.cardinality(horarios) <= 20),
+    constraint perfil_postulante_horarios_largo check (pg_catalog.cardinality(horarios) <= 100),
   add column jornadas text[]
-    constraint perfil_postulante_jornadas_largo check (pg_catalog.cardinality(jornadas) <= 20),
+    constraint perfil_postulante_jornadas_largo check (pg_catalog.cardinality(jornadas) <= 100),
   add column distritos_donde_puede text[]
     constraint perfil_postulante_distritos_largo check (pg_catalog.cardinality(distritos_donde_puede) <= 10),
   add column sabe_hacer text[]
@@ -83,10 +83,10 @@ begin
   if (select count(distinct c) from pg_catalog.unnest(v_codigos) c) <> pg_catalog.cardinality(v_codigos) then
     raise exception '% trae un código repetido', p_campo using errcode = '22023';
   end if;
-  return v_codigos;
+  return nullif(v_codigos, '{}'::text[]);
 end
 $$;
-comment on function empleo.codigos_elegidos(jsonb, text) is 'La lista de códigos de un campo de lo que se guarda, sin repetir (22023 si no es una lista de textos). Vacío si el campo es null.';
+comment on function empleo.codigos_elegidos(jsonb, text) is 'La lista de códigos de un campo de lo que se guarda, sin repetir (22023 si no es una lista de textos). Vacío si el campo es null o una lista sin nada.';
 revoke all on function empleo.codigos_elegidos(jsonb, text) from public;
 grant execute on function empleo.codigos_elegidos(jsonb, text) to coddvisor_puertas_empleo;
 
@@ -191,8 +191,11 @@ begin
     v_perfil.pais_codigo := p_datos ->> 'pais';
   end if;
   if v_perfil.pais_codigo is null
-     and p_datos ?| array['distritoCodigo', 'estudios', 'aniosDeExperiencia', 'trabajosAnteriores', 'horarios',
-                          'jornadas', 'distritosDondePuede', 'sabeHacer'] then
+     and exists (select 1 from pg_catalog.jsonb_each(p_datos) d
+                  where d.key in ('distritoCodigo', 'estudios', 'aniosDeExperiencia', 'trabajosAnteriores', 'horarios',
+                                  'jornadas', 'distritosDondePuede', 'sabeHacer')
+                    -- Vaciar algo no pide país: quien escribe su distrito a mano borra el código.
+                    and d.value not in ('null'::jsonb, '[]'::jsonb, '""'::jsonb)) then
     raise exception 'Lo que se elige de una lista lleva su país' using errcode = '22023';
   end if;
 
@@ -234,7 +237,7 @@ begin
 
   -- Los oficios que busca.
   if p_datos ? 'oficios' then
-    v_perfil.oficios := empleo.codigos_elegidos(p_datos, 'oficios');
+    v_perfil.oficios := coalesce(empleo.codigos_elegidos(p_datos, 'oficios'), '{}'::text[]);
     if exists (select 1 from pg_catalog.unnest(v_perfil.oficios) o(codigo)
                 where o.codigo <> all (coalesce(v_antes.oficios, '{}'::text[]))
                   and not exists (select 1 from empleo.oficio x where x.codigo = o.codigo and x.estado = 'activo')) then
@@ -343,7 +346,8 @@ set search_path = pg_catalog, pg_temp
 as $$
 declare
   v_tope integer;
-  v_antes jsonb := coalesce(p_antes, '[]'::jsonb);
+  -- Lo que no tenía: cada trabajo que ahora aparece más veces que antes.
+  v_sumados jsonb;
 begin
   if pg_catalog.jsonb_typeof(p_trabajos) = 'null' then
     return null;
@@ -359,30 +363,29 @@ begin
                  or t ->> 'oficio' is null or t ->> 'negocio' is null or t ->> 'tiempo' is null) then
     raise exception 'Un trabajo anterior lleva qué hizo, en qué tipo de negocio y cuánto tiempo' using errcode = '22023';
   end if;
-  if exists (select 1 from pg_catalog.jsonb_array_elements(p_trabajos) t
-              where not exists (select 1 from empleo.oficio o where o.codigo = t ->> 'oficio' and o.estado = 'activo')
-                and not exists (select 1 from pg_catalog.jsonb_array_elements(v_antes) a where a ->> 'oficio' = t ->> 'oficio')) then
+  -- Dos trabajos iguales son dos trabajos: se cuentan, no solo se buscan.
+  v_sumados := coalesce((
+    select pg_catalog.jsonb_agg(n.trabajo) from (
+      select t as trabajo, count(*) as veces from pg_catalog.jsonb_array_elements(p_trabajos) t group by t) n
+     where n.veces > (select count(*) from pg_catalog.jsonb_array_elements(coalesce(p_antes, '[]'::jsonb)) a
+                       where a = n.trabajo)), '[]'::jsonb);
+  if exists (select 1 from pg_catalog.jsonb_array_elements(v_sumados) t
+              where not exists (select 1 from empleo.oficio o where o.codigo = t ->> 'oficio' and o.estado = 'activo')) then
     raise exception 'Un oficio no está en el catálogo' using errcode = '22023';
   end if;
   perform empleo.revisar_opciones_del_perfil(p_pais_codigo, 'tipo_de_negocio',
-    array(select t ->> 'negocio' from pg_catalog.jsonb_array_elements(p_trabajos) t),
-    array(select a ->> 'negocio' from pg_catalog.jsonb_array_elements(v_antes) a));
+    array(select t ->> 'negocio' from pg_catalog.jsonb_array_elements(v_sumados) t), null);
   perform empleo.revisar_opciones_del_perfil(p_pais_codigo, 'tiempo',
-    array(select t ->> 'tiempo' from pg_catalog.jsonb_array_elements(p_trabajos) t),
-    array(select a ->> 'tiempo' from pg_catalog.jsonb_array_elements(v_antes) a));
-  -- Dos trabajos iguales son dos trabajos: además de que no haya uno nuevo, se cuentan.
+    array(select t ->> 'tiempo' from pg_catalog.jsonb_array_elements(v_sumados) t), null);
   v_tope := empleo.politica_de_hoy(p_pais_codigo, 'talento.trabajos_anteriores_del_perfil');
-  if pg_catalog.jsonb_array_length(p_trabajos) > v_tope
-     and (pg_catalog.jsonb_array_length(p_trabajos) > pg_catalog.jsonb_array_length(v_antes)
-          or exists (select 1 from pg_catalog.jsonb_array_elements(p_trabajos) t
-                      where not exists (select 1 from pg_catalog.jsonb_array_elements(v_antes) a where a = t))) then
+  if pg_catalog.jsonb_array_length(p_trabajos) > v_tope and v_sumados <> '[]'::jsonb then
     raise exception 'Se pasa del máximo de trabajos anteriores' using errcode = 'CV390',
       detail = 'trabajosAnteriores,' || v_tope::text;
   end if;
-  return p_trabajos;
+  return nullif(p_trabajos, '[]'::jsonb);
 end
 $$;
-comment on function empleo.trabajos_elegidos(text, jsonb, jsonb) is 'Los trabajos anteriores que se guardan, ya revisados: cada uno con su oficio, su tipo de negocio y su tiempo, de sus listas o de lo que la persona ya tenía (22023), y sin pasar del tope (CV390) (RF-TAL-53).';
+comment on function empleo.trabajos_elegidos(text, jsonb, jsonb) is 'Los trabajos anteriores que se guardan, ya revisados: cada uno con su oficio, su tipo de negocio y su tiempo, de lo activo en sus listas, salvo el que la persona ya tenía tal cual (22023), y sin pasar del tope (CV390) (RF-TAL-53).';
 revoke all on function empleo.trabajos_elegidos(text, jsonb, jsonb) from public;
 grant execute on function empleo.trabajos_elegidos(text, jsonb, jsonb) to coddvisor_puertas_empleo;
 
@@ -491,6 +494,8 @@ $$;
 comment on function empleo.copia_del_perfil(empleo.perfil_postulante, integer) is 'Lo que el negocio recibe del perfil (RF-TAL-10 y RF-TAL-53): nunca el correo, el celular ni la fecha de nacimiento. Lo elegido de las listas entra solo si la versión del consentimiento que se aceptó lo incluye, con su nombre y sin lo que no se llenó. Sin experiencia, los trabajos anteriores no van.';
 revoke all on function empleo.copia_del_perfil(empleo.perfil_postulante, integer) from public;
 grant execute on function empleo.copia_del_perfil(empleo.perfil_postulante, integer) to coddvisor_puertas_empleo;
+
+comment on column empleo.postulacion.copia is '[personal] La copia de lo que envió: nombre, distrito, oficios, experiencia y presentación. Nunca la fecha de nacimiento. Se vacía al retirarse o al olvidarla. Si aceptó un texto que lo dice, también lo que eligió de las listas, por su nombre (RF-TAL-53).';
 
 -- reemplaza: empleo.postular (20270110090000_cerrar_con_motivo.sql). Misma firma, dueño y permisos. La copia la arma empleo.copia_del_perfil.
 CREATE OR REPLACE FUNCTION empleo.postular(p_op_id uuid, p_opcion uuid, p_numero_de_version integer, p_consentimiento integer)

@@ -132,11 +132,12 @@ describe("RF-TAL-53 y RF-TAL-30: la siembra", () => {
     assert.strictEqual(await estado("requisito", "servir_mesas"), "activo");
   });
 
-  it("RF-TAL-53: una lista vacía se niega y no apaga nada", async () => {
+  it("RF-TAL-53: una lista vacía, o que no llega, se niega y no apaga nada", async () => {
     const antes = await foto();
     for (const [l, r] of [
       [{ ...LISTAS_DEL_PERFIL, horario: [] }, REQUISITOS],
       [LISTAS_DEL_PERFIL, []],
+      [{}, REQUISITOS],
     ] as const) {
       const error = await sembrarPerfilPeru(ejecutar, l, r).then(
         () => null,

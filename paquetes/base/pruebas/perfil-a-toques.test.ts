@@ -226,6 +226,15 @@ describe("RF-TAL-53: guardar lo que se elige", () => {
   it("RF-TAL-53: lo que se elige de una lista lleva su país, y al cambiar de país lo del otro no queda", async () => {
     const cuenta = await persona();
     assert.strictEqual((await rechazo(cuenta, { estudios: "primaria" })).code, "22023");
+    // Vaciar no pide país: así se escribe el distrito a mano cuando la lista no bajó.
+    const aMano = await guardar(cuenta, {
+      distrito: "Donde mi tía",
+      distritoCodigo: null,
+      estudios: null,
+      horarios: [],
+      trabajosAnteriores: [],
+    });
+    assert.strictEqual(aMano.distrito, "Donde mi tía");
     await guardar(cuenta, LO_ELEGIDO);
     const p = await guardar(cuenta, { pais: "XB", estudios: "nivel_basico" });
     assert.strictEqual(p.estudios, "nivel_basico");
@@ -271,7 +280,7 @@ describe("RF-TAL-53: los topes", () => {
 
   it("RF-TAL-53: quien ya tenía 7 oficios cambia su celular, puede quitar y no puede sumar", async () => {
     const siete = ["tienda", "cocina", "mesas", "caja", "reparto", "almacen", "limpieza"];
-    const cuenta = await persona();
+    const cuenta = await persona({ pais: "XA" });
     await db.query("update empleo.perfil_postulante set oficios = $2 where cuenta_id = $1", [
       cuenta,
       siete,
@@ -300,6 +309,11 @@ describe("RF-TAL-53: los topes", () => {
     );
     await guardar(cuenta, { trabajosAnteriores: cinco });
     await guardar(cuenta, { trabajosAnteriores: cinco.slice(0, 4) });
+    // Cambiar uno por otro que ya tenía, también: decía dos en bodega y ahora diría tres.
+    assert.strictEqual(
+      (await rechazo(cuenta, { trabajosAnteriores: [otro, otro, otro, TRABAJO] })).code,
+      "CV390",
+    );
     // Uno repetido más también es sumar: ya son cuatro.
     assert.strictEqual((await rechazo(cuenta, { trabajosAnteriores: cinco })).code, "CV390");
   });
@@ -326,6 +340,19 @@ describe("RF-TAL-53: lo que Coddvisor retira de una lista", () => {
     ]);
     assert.strictEqual((await rechazo(nuevo, { horarios: ["siesta"] })).code, "22023");
     assert.strictEqual((await rechazo(nuevo, { sabeHacer: ["usar_fax"] })).code, "22023");
+    // Un tipo de negocio retirado sigue en el trabajo que lo tenía, y en ninguno nuevo.
+    await db.exec(
+      "insert into empleo.opcion_de_perfil (pais_codigo, lista, codigo, nombre, orden) values ('XA', 'tipo_de_negocio', 'cabina', 'Cabina', 9)",
+    );
+    const deCabina = { ...TRABAJO, negocio: "cabina" };
+    await guardar(cuenta, { trabajosAnteriores: [deCabina] });
+    await db.exec("update empleo.opcion_de_perfil set estado = 'inactivo' where codigo = 'cabina'");
+    await guardar(cuenta, { trabajosAnteriores: [deCabina, TRABAJO] });
+    assert.strictEqual(
+      (await rechazo(cuenta, { trabajosAnteriores: [deCabina, { ...deCabina, oficio: "tienda" }] }))
+        .code,
+      "22023",
+    );
     // Lo quitó: ya no lo puede volver a marcar.
     await guardar(cuenta, { horarios: ["mananas"] });
     assert.strictEqual((await rechazo(cuenta, { horarios: suyo.horarios })).code, "22023");
@@ -382,6 +409,25 @@ describe("RF-TAL-53 y RF-TAL-32: el distrito donde vive", () => {
 });
 
 describe("RF-TAL-53: «Puedo empezar ya» se apaga solo", () => {
+  it("RF-TAL-53: la base no acepta un tope ni un plazo absurdo", async () => {
+    for (const [clave, valor] of [
+      ["talento.dias_de_empezar_ya", 366],
+      ["talento.oficios_del_perfil", 11],
+      ["talento.distritos_del_perfil", 0],
+    ] as const)
+      assert.strictEqual(
+        await enTransaccion(db, () =>
+          codigoDeError(
+            db,
+            "insert into empleo.politica (id, clave, vigente_desde, valor, fuente) values (gen_random_uuid(), $1, '2026-12-02', $2, 'prueba')",
+            [clave, valor],
+          ),
+        ),
+        "23514",
+        clave,
+      );
+  });
+
   const envejecer = (cuenta: string, dias: number) =>
     db.query(
       "update empleo.perfil_postulante set puede_empezar_desde = now() - make_interval(days => $2) where cuenta_id = $1",

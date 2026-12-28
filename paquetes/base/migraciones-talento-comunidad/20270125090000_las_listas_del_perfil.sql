@@ -10,6 +10,9 @@
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
+-- En el orden en que las lee empleo.postular: quien postula a la vez espera, y no
+-- se corta en un bloqueo mutuo con esta migración.
+lock table empleo.consentimiento_version, empleo.politica in access exclusive mode;
 
 -- ---------------------------------------------------------------------------
 -- Las seis listas cerradas
@@ -93,7 +96,6 @@ comment on column empleo.requisito_de_oficio.oficio_codigo is 'El oficio donde s
 comment on column empleo.requisito_de_oficio.creado_en is 'Cuándo entró a la lista.';
 select nucleo.preparar_tabla('empleo.requisito_de_oficio', 'catalogo');
 select nucleo.prohibir_borrado('empleo.requisito_de_oficio');
-grant select on empleo.requisito_de_oficio to coddvisor_puertas_empleo;
 
 -- ---------------------------------------------------------------------------
 -- Los topes, con fecha y para todo país
@@ -101,10 +103,13 @@ grant select on empleo.requisito_de_oficio to coddvisor_puertas_empleo;
 alter table empleo.politica add constraint politica_perfil_en_su_rango check (
   clave not in ('talento.oficios_del_perfil', 'talento.trabajos_anteriores_del_perfil',
                 'talento.distritos_del_perfil', 'talento.dias_de_empezar_ya')
-  or (valor >= 1 and (clave = 'talento.dias_de_empezar_ya' or valor <= 10)));
+  or (valor >= 1 and valor <= case when clave = 'talento.dias_de_empezar_ya' then 365 else 10 end));
 comment on column empleo.politica.clave is 'El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes, talento.anios_con_nombre_en_lo_anotado, talento.dias_para_corregir, talento.mensajes_a_coddvisor_al_dia, talento.dias_de_mensajes_respondidos, talento.dias_de_mensajes_sin_responder, talento.letras_minimas_del_mensaje, talento.letras_maximas_del_mensaje, talento.dias_por_vencer, talento.oficios_del_perfil, talento.trabajos_anteriores_del_perfil, talento.distritos_del_perfil o talento.dias_de_empezar_ya.';
+-- Los oficios empiezan en 10, lo que acepta la web de hoy. Bajan a 5 con otra fila,
+-- en la solicitud que publica la pantalla nueva: con 5 desde aquí, la web de antes
+-- respondería un error que no sabe explicar.
 insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values
-  (nucleo.uuid_nuevo(), null, 'talento.oficios_del_perfil', '2026-12-01', 5, 'RF-TAL-53, decidido por FA el 23-dic-2026'),
+  (nucleo.uuid_nuevo(), null, 'talento.oficios_del_perfil', '2026-12-01', 10, 'El máximo de antes de RF-TAL-53 (R3)'),
   (nucleo.uuid_nuevo(), null, 'talento.trabajos_anteriores_del_perfil', '2026-12-01', 3, 'RF-TAL-53, decidido por FA el 23-dic-2026'),
   (nucleo.uuid_nuevo(), null, 'talento.distritos_del_perfil', '2026-12-01', 5, 'RF-TAL-53, decidido por FA el 23-dic-2026'),
   (nucleo.uuid_nuevo(), null, 'talento.dias_de_empezar_ya', '2026-12-01', 14, 'RF-TAL-53, decidido por FA el 23-dic-2026');
@@ -139,4 +144,4 @@ grant execute on function empleo.listas_del_perfil(text) to coddvisor_app;
 -- Qué deja enviar cada versión del consentimiento
 -- ---------------------------------------------------------------------------
 alter table empleo.consentimiento_version add column incluye_lo_elegido boolean not null default false;
-comment on column empleo.consentimiento_version.incluye_lo_elegido is 'Si su texto dice que el negocio verá lo que la persona elige de las listas (estudios, experiencia, trabajos, horarios, distritos y lo que sabe hacer; RF-TAL-53). Si no lo dice, la copia no lo lleva.';
+comment on column empleo.consentimiento_version.incluye_lo_elegido is 'Si su texto dice que el negocio verá lo que la persona elige de las listas (estudios, experiencia, trabajos, horarios, jornadas, distritos, si puede empezar ya y lo que sabe hacer; RF-TAL-53). Si no lo dice, la copia no lo lleva.';

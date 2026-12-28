@@ -1469,7 +1469,9 @@ La siembra de cada país sigue la misma regla. En el Perú, `sembrarPeru`
 moneda y los parámetros legales), con los medios de cobro de fábrica, que
 siguen ahí, como sus tablas, hasta el paso 11, y con la lista oficial de
 distritos, que manda sobre su catálogo: lo que sale de ella queda inactivo, y
-solo una migración lo deja eliminado (cambio del 23-dic-2026, R20 de Talento). `sembrarGestionPeru`
+solo una migración lo deja eliminado (cambio del 23-dic-2026, R20 de Talento).
+Igual siembra las listas del perfil y los requisitos de Talento (cambio del
+28-dic-2026, R45 de Talento). `sembrarGestionPeru`
 (`semillas-de-gestion.ts`) siembra la del ERP con lo mismo y con lo que sume
 el ERP, que nunca llega a la base pública. Cada siembra es todo o nada, y
 repetirla no cambia nada (`paquetes/paises/pe/pruebas/semillas.test.ts` y

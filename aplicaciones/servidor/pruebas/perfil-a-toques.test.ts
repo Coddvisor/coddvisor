@@ -70,7 +70,7 @@ describe("RF-TAL-53 y RF-TAL-30: las listas de un país, sin sesión y con cach�
       opciones: { lista: string; codigo: string; nombre: string }[];
     };
     expect(l.topes).toEqual({
-      oficios: 5,
+      oficios: 10,
       trabajosAnteriores: 3,
       distritos: 5,
       diasDeEmpezarYa: 14,
@@ -146,14 +146,22 @@ describe("RF-TAL-53: guardar y volver", () => {
 
   it("RF-TAL-53: pasarse de un tope dice cuál y su máximo; lo que no está en su lista o trae de más, datos inválidos", async () => {
     const p = await entrar(e);
+    const [trabajo] = LO_ELEGIDO.trabajosAnteriores ?? [];
+    if (!trabajo) throw new Error("falta el trabajo de la prueba");
+    // La web de antes ofrece los diez oficios sin tope: hasta que se publique la nueva, los guarda.
     const seis = ["tienda", "cocina", "mesas", "caja", "reparto", "almacen"];
-    const r = await guardarPerfil(p, { ...PERFIL_COMPLETO, oficios: seis });
+    const deAntes = await guardarPerfil(await entrar(e), { ...PERFIL_COMPLETO, oficios: seis });
+    expect(deAntes.status).toBe(200);
+    const r = await guardarPerfil(p, {
+      ...PERFIL_COMPLETO,
+      pais: "PE",
+      trabajosAnteriores: [trabajo, trabajo, trabajo, trabajo],
+    });
     expect(r.status).toBe(422);
     expect(await problema(r)).toMatchObject({
       clave: "talento.errores.tope_del_perfil",
-      detalle: ["oficios", "5"],
+      detalle: ["trabajosAnteriores", "3"],
     });
-    const trabajo = LO_ELEGIDO.trabajosAnteriores?.[0];
     for (const malo of [
       { pais: "PE", estudios: "doctorado" },
       { estudios: "primaria" },

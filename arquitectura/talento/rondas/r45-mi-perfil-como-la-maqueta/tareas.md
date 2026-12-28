@@ -44,9 +44,9 @@ mira qué dejó `main`, porque R21, R8 y R20 redefinen puertas vecinas.
   abre aunque no conozca una versión, y postular manda solo la que se leyó. Cumple:
   RF-TAL-08.
   Hecho cuando: con una versión desconocida la ficha abre y pide recargar. (hecha por FA, 2026-12-28)
-- [ ] T10 La página del módulo, la revisión adversaria, corregir lo que halle y abrir la
+- [x] T10 La página del módulo, la revisión adversaria, corregir lo que halle y abrir la
   solicitud. Necesita: T8, T9. Cumple: RF-TAL-53, RF-TAL-16.
-  Hecho cuando: no queda ningún hallazgo confirmado sin corregir.
+  Hecho cuando: no queda ningún hallazgo confirmado sin corregir. (hecha por FA, 2026-12-28)
 
 ## Solicitud 2: la maqueta y las piezas
 

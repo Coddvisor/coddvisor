@@ -521,16 +521,16 @@ export async function sembrarMediosPeru(ejecutar: EjecutarConParametros): Promis
  * Siembra las listas del perfil y los requisitos del Perú (RF-TAL-53 y
  * RF-TAL-30). La lista manda: lo que ya no está queda inactivo, nunca borrado,
  * y lo que vuelve, activo. Lo único que respeta es lo que una migración dejó
- * «eliminado». Repetirla no cambia ninguna fila. Una lista vacía se niega:
- * apagaría todas las opciones sin que nadie lo note.
+ * «eliminado». Repetirla no cambia ninguna fila. Una lista vacía, o que
+ * falta, se niega: apagaría todas sus opciones sin que nadie lo note.
  */
 export async function sembrarPerfilPeru(
   ejecutar: EjecutarConParametros,
   listas: Readonly<Record<string, readonly Opcion[]>> = LISTAS_DEL_PERFIL,
   requisitos: readonly Requisito[] = REQUISITOS,
 ): Promise<void> {
-  if (requisitos.length === 0 || Object.values(listas).some((l) => l.length === 0))
-    throw new Error("Una lista del perfil llegó vacía: no se sembró ninguna.");
+  if (requisitos.length === 0 || Object.keys(LISTAS_DEL_PERFIL).some((l) => !listas[l]?.length))
+    throw new Error("Una lista del perfil llegó vacía o no llegó: no se sembró ninguna.");
   const opciones = Object.entries(listas).flatMap(([lista, l]) =>
     l.map(([codigo, nombre], i) => ({ lista, codigo, nombre, orden: i + 1 })),
   );

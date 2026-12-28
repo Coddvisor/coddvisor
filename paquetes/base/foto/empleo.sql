@@ -268,7 +268,7 @@ create table empleo.consentimiento_version (
   vigente_desde timestamp with time zone not null,  -- Desde cuándo se pide.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  incluye_lo_elegido boolean not null default false  -- Si su texto dice que el negocio verá lo que la persona elige de las listas (estudios, experiencia, trabajos, horarios, distritos y lo que sabe hacer; RF-TAL-53). Si no lo dice, la copia no lo lleva.
+  incluye_lo_elegido boolean not null default false  -- Si su texto dice que el negocio verá lo que la persona elige de las listas (estudios, experiencia, trabajos, horarios, jornadas, distritos, si puede empezar ya y lo que sabe hacer; RF-TAL-53). Si no lo dice, la copia no lo lleva.
 );
 -- regla consentimiento_version_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla consentimiento_version_numero_valido: CHECK ((numero >= 1))
@@ -713,8 +713,8 @@ create table empleo.perfil_postulante (
 -- regla perfil_postulante_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla perfil_postulante_experiencia_largo: CHECK (((experiencia IS NULL) OR (char_length(experiencia) <= 500)))
 -- regla perfil_postulante_fecha_nacimiento_valida: CHECK (((fecha_nacimiento IS NULL) OR (fecha_nacimiento > '1900-01-01'::date)))
--- regla perfil_postulante_horarios_largo: CHECK ((cardinality(horarios) <= 20))
--- regla perfil_postulante_jornadas_largo: CHECK ((cardinality(jornadas) <= 20))
+-- regla perfil_postulante_horarios_largo: CHECK ((cardinality(horarios) <= 100))
+-- regla perfil_postulante_jornadas_largo: CHECK ((cardinality(jornadas) <= 100))
 -- regla perfil_postulante_nombre_valido: CHECK (((nombre IS NULL) OR ((btrim(nombre) <> ''::text) AND (char_length(nombre) <= 120))))
 -- regla perfil_postulante_oficios_largo: CHECK (((oficios IS NULL) OR (cardinality(oficios) <= 10)))
 -- regla perfil_postulante_olvido: CHECK (((olvidado_en IS NULL) OR ((cuenta_id IS NULL) AND (nombre IS NULL) AND (fecha_nacimiento IS NULL) AND (distrito IS NULL) AND (celular IS NULL) AND (presentacion IS NULL) AND (oficios IS NULL) AND (experiencia IS NULL))))
@@ -757,7 +757,11 @@ create table empleo.politica (
 -- regla politica_mensajes_a_coddvisor_con_techo: CHECK (((clave <> ALL (ARRAY['talento.dias_de_mensajes_respondidos'::text, 'talento.dias_de_mensajes_sin_responder'::text, 'talento.letras_minimas_del_mensaje'::text, 'talento.letras_maximas_del_mensaje'::text])) OR (valor <= 10000)))
 -- regla politica_mensajes_a_coddvisor_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.mensajes_a_coddvisor_al_dia'::text, 'talento.dias_de_mensajes_respondidos'::text, 'talento.dias_de_mensajes_sin_responder'::text, 'talento.letras_minimas_del_mensaje'::text, 'talento.letras_maximas_del_mensaje'::text])) OR (valor >= 1)))
 -- regla politica_pais_valido: CHECK (((pais_codigo IS NULL) OR (pais_codigo ~ '^[A-Z]{2}$'::text)))
--- regla politica_perfil_en_su_rango: CHECK (((clave <> ALL (ARRAY['talento.oficios_del_perfil'::text, 'talento.trabajos_anteriores_del_perfil'::text, 'talento.distritos_del_perfil'::text, 'talento.dias_de_empezar_ya'::text])) OR ((valor >= 1) AND ((clave = 'talento.dias_de_empezar_ya'::text) OR (valor <= 10)))))
+-- regla politica_perfil_en_su_rango: CHECK (((clave <> ALL (ARRAY['talento.oficios_del_perfil'::text, 'talento.trabajos_anteriores_del_perfil'::text, 'talento.distritos_del_perfil'::text, 'talento.dias_de_empezar_ya'::text])) OR ((valor >= 1) AND (valor <=
+CASE
+    WHEN (clave = 'talento.dias_de_empezar_ya'::text) THEN 365
+    ELSE 10
+END))))
 -- regla politica_pkey: PRIMARY KEY (id)
 -- regla politica_reportes_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.reportes_por_aviso_al_dia'::text, 'talento.reportes_por_cuenta_al_dia'::text, 'talento.dias_tras_desestimar'::text])) OR (valor >= 1)))
 -- regla politica_trabajos_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.horas_entre_revisiones_de_ruc'::text, 'talento.dias_para_anonimizar_postulacion'::text, 'talento.dias_de_vistas'::text, 'talento.dias_perfil_sin_uso'::text, 'talento.dias_de_reportes'::text])) OR (valor >= 1)))
@@ -778,7 +782,7 @@ create table empleo.postulacion (
   opcion_publicada_id uuid not null,  -- La opción del aviso que eligió.
   numero_de_version_del_aviso integer not null,  -- La versión publicada del aviso que aceptó (empleo.aviso_version.numero).
   consentimiento_version integer not null,  -- La versión del texto de consentimiento que aceptó.
-  copia jsonb (estadísticas 0),  -- [personal] La copia de lo que envió: nombre, distrito, oficios, experiencia y presentación. Nunca la fecha de nacimiento. Se vacía al retirarse o al olvidarla.
+  copia jsonb (estadísticas 0),  -- [personal] La copia de lo que envió: nombre, distrito, oficios, experiencia y presentación. Nunca la fecha de nacimiento. Se vacía al retirarse o al olvidarla. Si aceptó un texto que lo dice, también lo que eligió de las listas, por su nombre (RF-TAL-53).
   celular_enviado text (estadísticas 0),  -- [personal] El celular que envió. Ninguna puerta lo entrega antes de una entrevista aceptada (RF-TAL-11). Se vacía al retirarse o al olvidarla.
   tiene_la_edad_minima boolean not null,  -- Si cumplía la edad mínima al postular. Lo que ve el negocio, en lugar de la fecha de nacimiento.
   situacion text not null default 'enviada'::text,  -- enviada, me_interesa, para_la_proxima, esta_vez_no, retirada, olvidada, aviso_cerrado (el negocio cerró el aviso sin responderle) o aviso_vencido (el aviso terminó su plazo sin responderle). Cambia solo por empleo.transicion (lo hace cumplir el disparador pasos_del_catalogo). Lo que se lee hoy lo dice empleo.postulacion_a_la_vista: una enviada de un aviso vencido ya se lee aviso_vencido, sin que nada la escriba. aviso_cerrado y aviso_vencido se escriben al cerrar el aviso porque terminó, cuando el aviso vuelve a mostrarse sobre lo que ya se leía terminado, y cuando la persona quita de su lista una enviada que ya se leía así (empleo.retirar_postulacion). Su ciclo de vida, aparte de estado.
@@ -952,7 +956,6 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.requisito_de_oficio FOR EACH R
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.requisito_de_oficio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
--- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.silencio (clase persona; seguridad por fila: forzada): Si la persona silenció las notificaciones de la conversación de una postulación (RF-TAL-13, decisión 4 del 7-dic-2026). Una fila por postulación. El negocio nunca lo sabe: ninguna puerta suya la lee. Las notificaciones llegan después; hoy solo se guarda y se devuelve.
 create table empleo.silencio (
@@ -2315,7 +2318,7 @@ end
 $function$
 ;
 
--- La lista de códigos de un campo de lo que se guarda, sin repetir (22023 si no es una lista de textos). Vacío si el campo es null.
+-- La lista de códigos de un campo de lo que se guarda, sin repetir (22023 si no es una lista de textos). Vacío si el campo es null o una lista sin nada.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.codigos_elegidos(p_datos jsonb, p_campo text)
  RETURNS text[]
@@ -2338,7 +2341,7 @@ begin
   if (select count(distinct c) from pg_catalog.unnest(v_codigos) c) <> pg_catalog.cardinality(v_codigos) then
     raise exception '% trae un código repetido', p_campo using errcode = '22023';
   end if;
-  return v_codigos;
+  return nullif(v_codigos, '{}'::text[]);
 end
 $function$
 ;
@@ -3277,8 +3280,11 @@ begin
     v_perfil.pais_codigo := p_datos ->> 'pais';
   end if;
   if v_perfil.pais_codigo is null
-     and p_datos ?| array['distritoCodigo', 'estudios', 'aniosDeExperiencia', 'trabajosAnteriores', 'horarios',
-                          'jornadas', 'distritosDondePuede', 'sabeHacer'] then
+     and exists (select 1 from pg_catalog.jsonb_each(p_datos) d
+                  where d.key in ('distritoCodigo', 'estudios', 'aniosDeExperiencia', 'trabajosAnteriores', 'horarios',
+                                  'jornadas', 'distritosDondePuede', 'sabeHacer')
+                    -- Vaciar algo no pide país: quien escribe su distrito a mano borra el código.
+                    and d.value not in ('null'::jsonb, '[]'::jsonb, '""'::jsonb)) then
     raise exception 'Lo que se elige de una lista lleva su país' using errcode = '22023';
   end if;
 
@@ -3320,7 +3326,7 @@ begin
 
   -- Los oficios que busca.
   if p_datos ? 'oficios' then
-    v_perfil.oficios := empleo.codigos_elegidos(p_datos, 'oficios');
+    v_perfil.oficios := coalesce(empleo.codigos_elegidos(p_datos, 'oficios'), '{}'::text[]);
     if exists (select 1 from pg_catalog.unnest(v_perfil.oficios) o(codigo)
                 where o.codigo <> all (coalesce(v_antes.oficios, '{}'::text[]))
                   and not exists (select 1 from empleo.oficio x where x.codigo = o.codigo and x.estado = 'activo')) then
@@ -7489,7 +7495,7 @@ end
 $function$
 ;
 
--- Los trabajos anteriores que se guardan, ya revisados: cada uno con su oficio, su tipo de negocio y su tiempo, de sus listas o de lo que la persona ya tenía (22023), y sin pasar del tope (CV390) (RF-TAL-53).
+-- Los trabajos anteriores que se guardan, ya revisados: cada uno con su oficio, su tipo de negocio y su tiempo, de lo activo en sus listas, salvo el que la persona ya tenía tal cual (22023), y sin pasar del tope (CV390) (RF-TAL-53).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.trabajos_elegidos(p_pais_codigo text, p_trabajos jsonb, p_antes jsonb)
  RETURNS jsonb
@@ -7499,7 +7505,8 @@ CREATE OR REPLACE FUNCTION empleo.trabajos_elegidos(p_pais_codigo text, p_trabaj
 AS $function$
 declare
   v_tope integer;
-  v_antes jsonb := coalesce(p_antes, '[]'::jsonb);
+  -- Lo que no tenía: cada trabajo que ahora aparece más veces que antes.
+  v_sumados jsonb;
 begin
   if pg_catalog.jsonb_typeof(p_trabajos) = 'null' then
     return null;
@@ -7515,27 +7522,26 @@ begin
                  or t ->> 'oficio' is null or t ->> 'negocio' is null or t ->> 'tiempo' is null) then
     raise exception 'Un trabajo anterior lleva qué hizo, en qué tipo de negocio y cuánto tiempo' using errcode = '22023';
   end if;
-  if exists (select 1 from pg_catalog.jsonb_array_elements(p_trabajos) t
-              where not exists (select 1 from empleo.oficio o where o.codigo = t ->> 'oficio' and o.estado = 'activo')
-                and not exists (select 1 from pg_catalog.jsonb_array_elements(v_antes) a where a ->> 'oficio' = t ->> 'oficio')) then
+  -- Dos trabajos iguales son dos trabajos: se cuentan, no solo se buscan.
+  v_sumados := coalesce((
+    select pg_catalog.jsonb_agg(n.trabajo) from (
+      select t as trabajo, count(*) as veces from pg_catalog.jsonb_array_elements(p_trabajos) t group by t) n
+     where n.veces > (select count(*) from pg_catalog.jsonb_array_elements(coalesce(p_antes, '[]'::jsonb)) a
+                       where a = n.trabajo)), '[]'::jsonb);
+  if exists (select 1 from pg_catalog.jsonb_array_elements(v_sumados) t
+              where not exists (select 1 from empleo.oficio o where o.codigo = t ->> 'oficio' and o.estado = 'activo')) then
     raise exception 'Un oficio no está en el catálogo' using errcode = '22023';
   end if;
   perform empleo.revisar_opciones_del_perfil(p_pais_codigo, 'tipo_de_negocio',
-    array(select t ->> 'negocio' from pg_catalog.jsonb_array_elements(p_trabajos) t),
-    array(select a ->> 'negocio' from pg_catalog.jsonb_array_elements(v_antes) a));
+    array(select t ->> 'negocio' from pg_catalog.jsonb_array_elements(v_sumados) t), null);
   perform empleo.revisar_opciones_del_perfil(p_pais_codigo, 'tiempo',
-    array(select t ->> 'tiempo' from pg_catalog.jsonb_array_elements(p_trabajos) t),
-    array(select a ->> 'tiempo' from pg_catalog.jsonb_array_elements(v_antes) a));
-  -- Dos trabajos iguales son dos trabajos: además de que no haya uno nuevo, se cuentan.
+    array(select t ->> 'tiempo' from pg_catalog.jsonb_array_elements(v_sumados) t), null);
   v_tope := empleo.politica_de_hoy(p_pais_codigo, 'talento.trabajos_anteriores_del_perfil');
-  if pg_catalog.jsonb_array_length(p_trabajos) > v_tope
-     and (pg_catalog.jsonb_array_length(p_trabajos) > pg_catalog.jsonb_array_length(v_antes)
-          or exists (select 1 from pg_catalog.jsonb_array_elements(p_trabajos) t
-                      where not exists (select 1 from pg_catalog.jsonb_array_elements(v_antes) a where a = t))) then
+  if pg_catalog.jsonb_array_length(p_trabajos) > v_tope and v_sumados <> '[]'::jsonb then
     raise exception 'Se pasa del máximo de trabajos anteriores' using errcode = 'CV390',
       detail = 'trabajosAnteriores,' || v_tope::text;
   end if;
-  return p_trabajos;
+  return nullif(p_trabajos, '[]'::jsonb);
 end
 $function$
 ;

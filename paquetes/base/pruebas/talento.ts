@@ -648,7 +648,7 @@ export function retirarse(db: PGlite, cuenta: string, postulacion: string) {
 
 /**
  * Las listas del perfil de dos países de prueba, con sus requisitos y sus
- * distritos. XA usa los topes de todo país; XB, otras opciones y los suyos.
+ * distritos. XA usa los topes de todo país, salvo 5 oficios; XB, otras opciones y los suyos.
  */
 export async function sembrarListasDelPerfil(db: PGlite): Promise<void> {
   await db.exec(`
@@ -676,6 +676,7 @@ export async function sembrarListasDelPerfil(db: PGlite): Promise<void> {
     insert into empleo.requisito_de_oficio (pais_codigo, requisito_codigo, oficio_codigo) values
       ('XA', 'masas_y_horno', 'panaderia'), ('XA', 'conocer_la_carta', 'mesas'), ('XA', 'conocer_los_productos', 'ventas');
     insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values
+      (gen_random_uuid(), 'XA', 'talento.oficios_del_perfil', '2026-01-01', 5, 'prueba'),
       (gen_random_uuid(), 'XB', 'talento.oficios_del_perfil', '2026-01-01', 2, 'prueba'),
       (gen_random_uuid(), 'XB', 'talento.distritos_del_perfil', '2026-01-01', 1, 'prueba');
     insert into nucleo.division_territorial

@@ -1055,7 +1055,8 @@ Desde R45 (RF-TAL-53) casi todo el perfil se elige de listas. Cómo funciona:
   la conserva y la lee en `retiradas`; nadie más la puede marcar.
 - **Los topes son políticas con fecha:** `talento.oficios_del_perfil`,
   `talento.trabajos_anteriores_del_perfil`, `talento.distritos_del_perfil` y
-  `talento.dias_de_empezar_ya`. Quien ya tenía más que un tope guarda lo suyo y
+  `talento.dias_de_empezar_ya`. El de oficios empieza en 10, lo que acepta la web
+  de antes, y baja a 5 con la pantalla nueva. Quien ya tenía más que un tope guarda lo suyo y
   puede quitar, no sumar (CV390; el detalle dice cuál y su máximo).
 - **Al guardar, lo que no llega no se toca** y lo vacío se quita. Así una página
   abierta desde antes no borra lo que no conoce. Por eso los campos nuevos del
