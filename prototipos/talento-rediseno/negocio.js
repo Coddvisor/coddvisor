@@ -202,7 +202,7 @@
       ${acciones}
       ${p.foco ? `<div class="aviso-s info">${ic('info')}<span><b>Cuántas tenía abiertas.</b> ${esc(p.foco)}</span></div>` : ''}
       ${/* Lo mismo que vio la persona, sin compararlo con lo que pide el aviso (R45, RF-TAL-53 y RF-TAL-21). */''}
-      ${p.perfil ? C.fichaDelPerfil(D.persona, { despues: true }) : `<dl class="datos">
+      ${p.perfil ? C.fichaDelPerfil(D.persona, { despues: true, cabecera: false }) : `<dl class="datos">
         <div class="dato"><dt>Dónde trabajó antes</dt><dd>${esc(p.exp)}</dd></div>
         <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
         <div class="dato"><dt>Lo que sabe hacer</dt><dd><ul class="req-lista">${p.tiene.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></dd></div>

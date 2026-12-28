@@ -71,7 +71,16 @@ export function CampoDeTexto({
       </label>
       {prefijo ? (
         <div className={s.conPrefijo()}>
-          <span id={idPrefijo} className={s.prefijo()}>
+          {/* Tocarlo lleva al campo, como tocar la etiqueta. Se lee con el campo, no como su nombre. */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: solo ayuda al dedo y al mouse; el teclado ya llega al campo. */}
+          <span
+            id={idPrefijo}
+            className={s.prefijo()}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              document.getElementById(d.id)?.focus();
+            }}
+          >
             {prefijo}
           </span>
           {control}

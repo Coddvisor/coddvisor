@@ -109,7 +109,7 @@ export const FichasConMaximo: StoryObj<typeof GrupoDeCasillas> = {
         elegidas={elegidas}
         alCambiar={setElegidas}
         maximo={3}
-        alcance={`Eligió ${elegidas.length} de 3.`}
+        alcance={`Eligió ${elegidas.length} de 3.${elegidas.length === 3 ? " Para cambiar, quite uno." : ""}`}
       />
     );
   },

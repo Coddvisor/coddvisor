@@ -1,6 +1,7 @@
 // Las etiquetas: solo para leer, y las que se quitan. Los textos son de muestra.
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { CampoDeTexto } from "./Campos.tsx";
 import { type Etiqueta, Etiquetas } from "./Etiquetas.tsx";
 
 const meta: Meta<typeof Etiquetas> = {
@@ -32,13 +33,18 @@ export const ParaLeer: Historia = {
 export const QueSeQuitan: Historia = {
   render: function Historia() {
     const [quedan, setQuedan] = useState(DISTRITOS);
+    const campo = useRef<HTMLInputElement>(null);
     return (
-      <Etiquetas
-        nombre="Distritos a los que puede ir"
-        etiquetas={quedan}
-        alQuitar={(valor) => setQuedan((q) => q.filter((d) => d.valor !== valor))}
-        quitar={(texto) => `Quitar ${texto}`}
-      />
+      <>
+        <CampoDeTexto ref={campo} etiqueta="Sumar un distrito" />
+        <Etiquetas
+          nombre="Distritos a los que puede ir"
+          etiquetas={quedan}
+          alQuitar={(valor) => setQuedan((q) => q.filter((d) => d.valor !== valor))}
+          quitar={(texto) => `Quitar ${texto}`}
+          siNoQueda={campo}
+        />
+      </>
     );
   },
 };

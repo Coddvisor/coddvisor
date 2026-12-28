@@ -1704,7 +1704,7 @@ export const etiquetas = tv({
       "block rounded-pill bg-muted px-3 py-1 text-small leading-small font-medium text-foreground wrap-anywhere",
     ],
     boton: [
-      "inline-flex items-center gap-2 min-h-control rounded-pill border border-border-control bg-card px-4 py-2",
+      "inline-flex items-center gap-2 min-h-control rounded-panel border border-border-control bg-card px-4 py-2",
       "text-left text-body text-foreground wrap-anywhere cursor-pointer hover:bg-muted [&>svg]:shrink-0 [&>svg]:size-icon-sm",
       FOCO,
     ],

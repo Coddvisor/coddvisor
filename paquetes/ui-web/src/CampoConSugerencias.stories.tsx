@@ -90,6 +90,7 @@ function Distritos({ conLista }: { conLista: boolean }) {
     >
       <CampoConSugerencias
         name="distrito"
+        enterEligeLaPrimera
         etiqueta="Distrito donde vive"
         value={escrito}
         onChange={(e) => {

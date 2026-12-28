@@ -159,6 +159,7 @@
     "526566d076fa": "bg-secondary leading-body px-4 py-3 rounded-panel text-body text-foreground whitespace-pre-wrap wrap-anywhere",
     "53227b5f50a6": "flex flex-col min-w-0",
     "53efb8227bff": "bg-border-strong block flex-1 forced-colors:border h-2 rounded-pill",
+    "54b0fb1bc0df": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-card border border-border-control cursor-pointer focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid gap-2 hover:bg-muted inline-flex items-center min-h-control px-4 py-2 rounded-panel text-body text-foreground text-left wrap-anywhere",
     "54c56f913db0": "aria-invalid:border-error bg-card border border-border-control focus-visible:border-ring focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-sans leading-body min-h-control px-3 py-2 resize-y rounded-control text-body text-foreground w-full",
     "54d6a7e88acb": "motion-safe:animate-gato-entra overflow-visible relative size-full z-10",
     "568867415f70": "aria-invalid:border-error bg-card border border-border-control focus-visible:border-ring focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-sans max-w-tax-id-field min-h-control px-3 rounded-control text-body text-foreground w-full",
@@ -391,7 +392,6 @@
     "daf8369c5252": "align-bottom bg-card border-b border-border font-medium left-0 px-3 py-3 sticky text-label text-muted-foreground z-1",
     "db5bfdf94aa4": "focus-visible:absolute focus-visible:bg-card focus-visible:inline-flex focus-visible:items-center focus-visible:left-2 focus-visible:min-h-control focus-visible:not-sr-only focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid focus-visible:px-4 focus-visible:rounded-control focus-visible:top-2 focus-visible:z-10 sr-only text-link underline underline-offset-4",
     "dca47c348948": "[&>svg]:shrink-0 [&>svg]:size-icon-sm font-medium gap-2 inline-flex items-center leading-small self-start text-muted-foreground text-small",
-    "dd88bae1d253": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-card border border-border-control cursor-pointer focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid gap-2 hover:bg-muted inline-flex items-center min-h-control px-4 py-2 rounded-pill text-body text-foreground text-left wrap-anywhere",
     "ddd18d07c5bd": "bg-link rounded-pill size-2",
     "ddde7df7bec2": "[&>svg]:shrink-0 [&>svg]:size-icon-sm font-medium gap-2 inline-flex items-center leading-small self-start text-small text-warning",
     "e01053650bf1": "flex group-has-[[data-portada]:not([style*='none'])]/marco:hidden h-(--line-brand-stripe)",
@@ -990,7 +990,7 @@
     "etiquetas": {
       "(de fábrica)": {
         "base": "e3b0c44298fc",
-        "boton": "dd88bae1d253",
+        "boton": "54b0fb1bc0df",
         "elemento": "184ddc11e5f9",
         "etiqueta": "fbc0e9b675a2",
         "raiz": "c92647057b45"

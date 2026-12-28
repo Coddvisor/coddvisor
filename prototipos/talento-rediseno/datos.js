@@ -486,7 +486,7 @@ window.D = {
     oficios: 5, trabajos: 3, distritos: 5, diasDeEmpezarYa: 14, noVa: ['fines_de_semana', 'conocer_los_productos'],
   },
   // Dónde trabajó antes: qué hizo, en qué tipo de negocio y cuánto tiempo. Listas cerradas para que se lea igual en todas las fichas.
-  rubros: ['Panadería', 'Bodega y minimarket', 'Restaurante', 'Ferretería', 'Tienda de ropa', 'Taller', 'Almacén o distribuidora', 'Casa de familia', 'Otro'],
+  rubros: ['Panadería', 'Bodega y minimarket', 'Restaurante', 'Ferretería', 'Tienda de ropa', 'Taller', 'Almacén o distribuidora', 'Casa de familia', 'Otro tipo de negocio'],
   // Escríbanos: los temas, y los enlaces que la ley pide visibles en cada página (el libro es el del sitio).
   contacto: { asuntos: ['Una consulta', 'Algo no funciona', 'Una sugerencia', 'Un aviso o un negocio sospechoso', 'Cerrar mi negocio en Talento'], maximo: 1000 },
   // La privacidad y los términos son los de Talento, en su dirección (RF-TAL-34, R21).

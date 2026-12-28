@@ -941,7 +941,8 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(
 #perfil-form .fichas-casillas { gap: var(--s-2); }
 #perfil-form .fichas-casillas .casilla { align-items: center; padding: 0 var(--s-4); border: 1px solid var(--borde-control); border-radius: 999px; }
 #perfil-form .fichas-casillas .casilla:has(input:checked) { border-color: var(--tinta); }
-#perfil-form .etiquetas .ficha-t { min-height: var(--alto-control); }
+#perfil-form .etiquetas .ficha-t { min-height: var(--alto-control); box-shadow: inset 0 0 0 1px var(--borde-control); border-radius: var(--r-panel); }
+.espejo .etiqueta { background: var(--tarjeta); }
 .casilla:has(input:disabled) { cursor: not-allowed; }
 #pf-lado .dato { grid-template-columns: minmax(0, 1fr); gap: 0; }
 @container app (max-width: 759px) { .rejilla-3 { grid-template-columns: minmax(0, 1fr); } }
