@@ -44,6 +44,8 @@ const CONTROL_DE_TALENTO = Object.entries(DESTINOS.control?.tablas ?? {})
 const RETIRADAS = 42;
 /** Las tablas de Talento que nacieron después del retiro: nunca llegaron al ERP. Una nueva se suma aquí. */
 const NACIDAS_DESPUES = [
+  // R21 (RF-TAL-16).
+  "control.acceso_retirado",
   "control.mensaje_a_coddvisor",
   "empleo.asunto_de_mensaje",
   // R21 (RF-TAL-34).
@@ -51,6 +53,13 @@ const NACIDAS_DESPUES = [
   "empleo.terminos_aceptados_por_negocio",
   "empleo.terminos_version",
 ];
+
+/**
+ * De Talento, y las llenan también las cuentas: la membresía, sus roles y el
+ * equipo anotan aquí lo que deja de dar acceso, con disparadores que solo
+ * existen en la base pública (decisiones 22 y 25 de R21).
+ */
+const LAS_LLENAN_LAS_CUENTAS = ["control.acceso_retirado"];
 
 interface Inventario {
   esquemas: Set<string>;
@@ -241,7 +250,8 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     // rol de sus puertas, o un disparador suyo llama a una función de empleo.
     // visita_por_hora tiene permisos solo por columna: se escapó de la primera
     // cuenta, y esta prueba no deja que pase otra vez.
-    const filas = await publica.query<{ t: string }>(`
+    const filas = await publica.query<{ t: string }>(
+      `
       with permisos as (
         select c.oid, x.grantee from pg_class c cross join lateral aclexplode(c.relacl) x
          where x.grantee <> c.relowner
@@ -252,11 +262,15 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
       select 'control.' || c.relname as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
        where n.nspname = 'control' and c.relkind = 'r'
          and ((select array_agg(distinct pg_get_userbyid(p.grantee)::text) from permisos p where p.oid = c.oid)
-                = array['coddvisor_puertas_empleo']
+                = case when 'control.' || c.relname = any ($1)
+                       then array['coddvisor_puertas_empleo', 'coddvisor_puertas_identidad']
+                       else array['coddvisor_puertas_empleo'] end
               or exists (select 1 from pg_trigger g join pg_proc f on f.oid = g.tgfoid
                            join pg_namespace fn on fn.oid = f.pronamespace
                           where g.tgrelid = c.oid and fn.nspname = 'empleo'))
-       order by 1`);
+       order by 1`,
+      [LAS_LLENAN_LAS_CUENTAS],
+    );
     assert.deepStrictEqual(
       filas.rows.map((f) => f.t),
       [...CONTROL_DE_TALENTO].sort(),
