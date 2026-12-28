@@ -42,13 +42,13 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   Cumple: RF-TAL-06.
   Hecho cuando: pasan sin cambios las pruebas y las carreras de publicar, y la
   prueba «rechazado no cuenta; cerrado o retirado, sí». (hecha por FA, 2026-12-28)
-- [ ] T7 `empleo.mi_ficha` y `empleo.guardar_ficha`: lo de lista y el año, al
+- [x] T7 `empleo.mi_ficha` y `empleo.guardar_ficha`: lo de lista y el año, al
   momento; el nombre y la frase, en espera si toca. Necesita: T4, T5, T6.
   Cumple: RF-TAL-54, RF-TAL-04, RF-TAL-18.
   Hecho cuando: pasan las pruebas de base «el dato de lista se ve y la frase
   espera», «guardar otro reemplaza al anterior», «quitar la frase no espera»,
   «solo una tilde también espera», «el mismo pedido dos veces», «la segunda
-  persona lee que cambió» y «con RUC de persona, el nombre no espera».
+  persona lee que cambió» y «con RUC de persona, el nombre no espera». (hecha por FA, 2026-12-28)
 - [ ] T8 `empleo.cancelar_cambio_de_ficha`. Necesita: T7. Cumple: RF-TAL-54.
   Hecho cuando: pasan las pruebas de base «cancelar vacía el texto y lo público
   no cambia» y «cancelar el de otro negocio no se puede».
