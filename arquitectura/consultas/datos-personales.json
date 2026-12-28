@@ -850,6 +850,20 @@
       "archivo": "sistema/herramientas/migrador/LEEME.md",
       "flujo": "llave-del-portero.yml",
       "ve_datos_personales": false
+    },
+    {
+      "lugar": "La cuenta de la base vieja",
+      "que": "La base coddvisor-sistema, fuera de alcance de este inventario (arquitectura/propuestas/datos-personales.md): la conexión de migrar, en transacciones de solo lectura, para contar las filas de cada tabla de la comunidad y de las cuentas del sistema anterior antes de mudar la comunidad. Cuenta filas; no lee el contenido de ninguna, y en el registro solo deja números.",
+      "para": "Saber, antes de mudar la comunidad a la base nueva, que nadie escribió nada en la vieja.",
+      "plazo": {
+        "regla": "Lo que dura la corrida: la máquina se borra al terminar."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "GitHub",
+      "encendido": true,
+      "archivo": "sistema/herramientas/comunidad/contar-la-base-vieja.mjs",
+      "flujo": "contar-la-base-vieja.yml",
+      "ve_datos_personales": false
     }
   ]
 }
