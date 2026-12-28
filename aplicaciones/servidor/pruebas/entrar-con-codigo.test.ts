@@ -1,3 +1,7 @@
+// RF-TAL-55 (R47, T18 a T23): entrar con el correo y un código, por las rutas del
+// servidor. La base tiene sus propias pruebas (paquetes/base/pruebas/codigo-de-entrada),
+// y las carreras, las suyas (carreras/codigos-a-la-vez).
+import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { texto } from "@coddvisor/textos";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -528,6 +532,71 @@ describe("RF-TAL-55, RF-TAL-01: comprobar el código", () => {
       expect(dos.map((r) => r.status)).toEqual([200, 200]);
       expect(await sesiones(correo)).toBe(1);
       expect(await cuantos("control.cuenta", "correo = $1", [correo])).toBe(1);
+    });
+  });
+
+  describe("RF-TAL-01, RF-TAL-55: el Google que llega después", () => {
+    const vuelve = async (p: ReturnType<typeof perfil>) => {
+      const n = new Navegador(s.app);
+      const r = await n.entrar(google, p);
+      const error = new URL(r.headers.get("location") ?? "", "https://x.test").searchParams.get(
+        "error",
+      );
+      return { n, error };
+    };
+    const deGmail = () => correoNuevo().replace("example.com", "gmail.com");
+
+    it("RF-TAL-55: con un Gmail entra a la misma cuenta, y desde ahí por los dos caminos", async () => {
+      const correo = deGmail();
+      const { id } = await cuenta(await nace(correo));
+      const p = perfil({ email: correo, name: "Otro Nombre" });
+      const uno = await vuelve(p);
+      expect(uno.error).toBeNull();
+      expect(await cuenta(uno.n)).toMatchObject({ id, nombre: "Rosa Quispe" });
+      expect((await vuelve(p)).error).toBeNull();
+      const conCodigo = persona();
+      await pideYEscribe(conCodigo, correo);
+      expect((await cuenta(conCodigo)).id).toBe(id);
+    });
+
+    it("RF-TAL-55: con el correo de una organización, también", async () => {
+      const correo = correoNuevo();
+      const { id } = await cuenta(await nace(correo));
+      const { n, error } = await vuelve(perfil({ email: correo, hd: "example.com" }));
+      expect(error).toBeNull();
+      expect((await cuenta(n)).id).toBe(id);
+    });
+
+    it("RF-TAL-55: si Google no asegura ese correo no se suma, y se le pide el código", async () => {
+      const correo = correoNuevo();
+      await nace(correo);
+      const { n, error } = await vuelve(perfil({ email: correo }));
+      expect(error).toBe("correo_pide_codigo");
+      expect(texto(claveDelErrorAlEntrar(error))).toContain("pídanos un código");
+      expect(n.cookies.has(COOKIE)).toBe(false);
+      expect(
+        await cuantos(
+          "control.proveedor_cuenta p join control.cuenta c on c.id = p.cuenta_id",
+          "c.correo = $1",
+          [correo],
+        ),
+      ).toBe(0);
+    });
+
+    it("RF-TAL-01: un segundo Google no entra", async () => {
+      const correo = deGmail();
+      await nace(correo);
+      expect((await vuelve(perfil({ email: correo }))).error).toBeNull();
+      expect((await vuelve(perfil({ email: correo }))).error).toBe("account_not_linked");
+    });
+
+    it("RF-TAL-55: una cuenta suspendida no se abre por ahí", async () => {
+      const correo = deGmail();
+      await nace(correo);
+      await s.una("update control.cuenta set situacion = 'suspendida' where correo = $1", [correo]);
+      const { n, error } = await vuelve(perfil({ email: correo }));
+      expect(error).toBe("cuenta_suspendida");
+      expect(n.cookies.has(COOKIE)).toBe(false);
     });
   });
 });

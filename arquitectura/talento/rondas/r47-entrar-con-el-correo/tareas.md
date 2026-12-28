@@ -93,10 +93,10 @@ escribe la ronda que llegue primero; la otra comprueba que le sirven y las marca
   RF-TAL-01.
   Hecho cuando: pasan «nace solo la cuenta, con ese nombre», «si la invitación venció mientras
   tanto, no nace nada» y «pasado el tiempo pide otro código». (hecha por FA, 2026-12-28)
-- [ ] T21 El Google que llega después: se suma si Google asegura ese correo, y si no, pide el
+- [x] T21 El Google que llega después: se suma si Google asegura ese correo, y si no, pide el
   código. Necesita: T5, T20. Cumple: RF-TAL-01, RF-TAL-55.
   Hecho cuando: pasan Gmail, una organización, un correo que Google no asegura y un segundo
-  Google.
+  Google. (hecha por FA, 2026-12-28)
 - [ ] T22 La invitación a un equipo con la sesión de un código. Necesita: T20. Cumple:
   RF-TAL-18.
   Hecho cuando: pasan «con el correo invitado la acepta» y «con otro, 403».

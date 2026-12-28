@@ -22,6 +22,7 @@ import {
 } from "./entrar-con-codigo.ts";
 import { ESPERA_POR_UN_CANDADO } from "./portero.ts";
 import { PREFIJO_DEL_REGISTRO, registroSinDatos } from "./registro.ts";
+import { sumarGoogleAlVolver } from "./sumar-google.ts";
 
 /**
  * Lo que pone la aplicación que monta identidad: identidad no sabe de Talento
@@ -360,6 +361,8 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
         // tantas veces como se mande mientras no venza, sin PKCE y sin nonce
         // que se gaste. Ninguna entrada web lo usa.
         disableIdTokenSignIn: true,
+        // Donde se entra con un código, una cuenta puede no tener Google todavía.
+        ...(conCodigo ? { getAccountFields: sumarGoogleAlVolver(enTransaccion) } : {}),
         ...(a.eligeLaCuenta ? { prompt: "select_account" as const } : {}),
       },
     },
