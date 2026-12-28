@@ -759,7 +759,7 @@ lista cerrada del plano de control (BD-16, T53).
   correr no cambia esa medida. Necesita: T50, T58.
   Cumple: RF-TAL-16, RNF-PRO-05.
   Hecho cuando: sus casos pasan. (hecha por FA, 2026-12-28)
-- [ ] T60 Cerrar todas las sesiones y cancelar todas las invitaciones
+- [x] T60 Cerrar todas las sesiones y cancelar todas las invitaciones
   pendientes al restaurar (fila 22, decisiones 16 y 25), con sus casos
   primero en `volver-a-olvidar.test.ts`: una sesión de la copia ya no sirve;
   una invitación pendiente queda cancelada, sin correo, con su correo y el
@@ -776,7 +776,7 @@ lista cerrada del plano de control (BD-16, T53).
   `DERIVA_PERMITIDA` (llenan tablas de las cuentas, hallazgo 10), con su
   permiso al rol del flujo (T61). Necesita: T49. Cumple: RF-TAL-16.
   Hecho cuando: esos casos pasan, y los de hoy de `cancelar_invitacion`
-  también.
+  también. (hecha por FA, 2026-12-28)
 - [ ] T61 El rol del flujo (fila 21), en una migración de Talento: solo
   ejecuta la función que lee `control.olvido` y `control.acceso_retirado`
   (id, tipo, huella, cómo quedó y día), que nace aquí, y volver a olvidar,

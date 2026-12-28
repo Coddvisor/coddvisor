@@ -9,6 +9,7 @@ import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apo
 import {
   comoElFlujo,
   comoQuedo,
+  conSuNucleo,
   copiar,
   type Entrada,
   entrada,
@@ -72,6 +73,13 @@ afterAll(async () => {
 
 const olvidar = (db: PGlite, cuenta: string) =>
   enPersona(db, cuenta, () => db.query("select empleo.olvidar_persona(gen_random_uuid())"));
+
+/** El código con que falla, o null si no falla. */
+const codigoDe = (fn: () => Promise<unknown>): Promise<string | null> =>
+  fn().then(
+    () => null,
+    (e: { code?: string }) => e.code ?? "sin código",
+  );
 
 /** Lo que queda de una persona en la base. */
 const loDe = async (db: PGlite, c: { cuenta: string; id?: string }) =>
@@ -858,6 +866,107 @@ describe("RF-TAL-16, RNF-PRO-05: si queda algo por volver a olvidar", () => {
   });
 });
 
+describe("RF-TAL-16: cerrar las sesiones y cancelar las invitaciones que devolvió la copia", () => {
+  /** El rol de las puertas de identidad, dueño de las dos. */
+  const contar = (db: PGlite, sql: string) =>
+    conSuNucleo<number>(db, sql, [], "coddvisor_puertas_identidad");
+  const cerrarSesiones = (db: PGlite) => contar(db, "identidad.cerrar_todas_las_sesiones()");
+  const cancelarTodas = (db: PGlite) => contar(db, "identidad.cancelar_invitaciones_pendientes()");
+
+  it("RF-TAL-16: una sesión de la copia ya no sirve, tampoco una que se cerró después de tomarla", async () => {
+    const g = await negocioNuevo(viva);
+    await conPlan(viva, g);
+    const sesion = await sesionConSegundoPaso(viva, g.cuenta);
+    const invita = (db: PGlite, s: string) =>
+      codigoDe(() =>
+        enNegocio(db, g, () =>
+          db.query("select id from identidad.invitar(gen_random_uuid(), $1, $2, 'vendedor', $3)", [
+            s,
+            `sesion-${crypto.randomUUID()}@example.com`,
+            g.local,
+          ]),
+        ),
+      );
+    const copia = await copiar(viva);
+    await viva.query("update control.sesion set estado = 'eliminado' where id = $1", [sesion]);
+    const db = await cargar(copia);
+    assert.isNull(await invita(db, sesion), "en la copia servía");
+    const abiertas = "select count(*)::int as n from control.sesion where estado = 'activo'";
+    const antes = (await db.query<{ n: number }>(abiertas)).rows[0]?.n as number;
+    assert.isAbove(antes, 1);
+    assert.strictEqual(await cerrarSesiones(db), antes);
+    assert.deepStrictEqual((await db.query(abiertas)).rows, [{ n: 0 }]);
+    assert.isNotNull(await invita(db, sesion));
+    // Repetirlo no cambia nada, y una sesión nueva sirve.
+    const quedo = await todoLoGuardado(db);
+    assert.strictEqual(await cerrarSesiones(db), 0);
+    assert.deepStrictEqual(await todoLoGuardado(db), quedo);
+    assert.isNull(await invita(db, await sesionConSegundoPaso(db, g.cuenta)));
+  });
+
+  it("RF-TAL-16: toda invitación pendiente queda cancelada, sin correo, y su enlace ya no sirve, también la que se aceptó después y cuya integrante se dio de baja", async () => {
+    const [a, b] = [await negocioNuevo(viva), await negocioNuevo(viva)];
+    const invitada = async (g: Negocio) => {
+      const correo = `invitada-${crypto.randomUUID()}@example.com`;
+      const cuenta = await cuentaDePrueba(viva, correo);
+      return { g, cuenta, ...(await invitarConEnlace(viva, g, correo)) };
+    };
+    for (const g of [a, b]) await conPlan(viva, g);
+    const [pendiente, deOtro, aceptada] = [await invitada(a), await invitada(b), await invitada(b)];
+    const yaCerrada = await invitada(a);
+    const aceptar = (db: PGlite, i: typeof pendiente) =>
+      enPersona(db, i.cuenta, () =>
+        db.query("select identidad.aceptar_invitacion($1, $2)", [i.g.negocio, resumen(i.token)]),
+      );
+    await aceptar(viva, yaCerrada);
+    const copia = await copiar(viva);
+    await aceptar(viva, aceptada);
+    const sesion = await sesionConSegundoPaso(viva, b.cuenta);
+    await enNegocio(viva, b, () =>
+      viva.query(
+        "select identidad.cambiar_situacion(gen_random_uuid(), $1, m.id, m.version, 'de_baja') from identidad.membresia m where m.cuenta_id = $2",
+        [sesion, aceptada.cuenta],
+      ),
+    );
+    const db = await cargar(copia);
+    const lista = await listaDe(viva);
+    await volverAOlvidar(db, lista);
+
+    const de = (sql: string) => db.query<{ n: number }>(sql).then((r) => r.rows[0]?.n as number);
+    const correos = "select count(*)::int as n from control.envio_de_correo";
+    const pendientes =
+      "select count(*)::int as n from identidad.invitacion where situacion = 'pendiente'";
+    const [conCorreo, habia] = [await de(correos), await de(pendientes)];
+    assert.isAtLeast(habia, 3);
+    assert.strictEqual(await cancelarTodas(db), habia);
+    assert.strictEqual(await de(pendientes), 0);
+    assert.strictEqual(await de(correos), conCorreo, "mandó un correo");
+    for (const i of [pendiente, deOtro, aceptada]) {
+      const { rows } = await db.query(
+        `select i.situacion, i.correo, a.estado, a.correo as alta from identidad.invitacion i
+           join control.alta_permitida a on a.invitacion_id = i.id where i.id = $1`,
+        [i.id],
+      );
+      assert.lengthOf(rows, 1);
+      assert.deepInclude(rows[0] as object, {
+        situacion: "cancelada",
+        correo: null,
+        estado: "inactivo",
+      });
+      assert.match((rows[0] as { alta: string }).alta, /^cancelada:/);
+      assert.strictEqual(await codigoDe(() => aceptar(db, i)), "CV085");
+    }
+    // La que ya se había cerrado queda como estaba.
+    const otra = await db.query("select situacion from identidad.invitacion where id = $1", [
+      yaCerrada.id,
+    ]);
+    assert.deepStrictEqual(otra.rows, [{ situacion: "aceptada" }]);
+    const quedo = await todoLoGuardado(db);
+    assert.strictEqual(await cancelarTodas(db), 0);
+    assert.deepStrictEqual(await todoLoGuardado(db), quedo);
+  });
+});
+
 /** Las tablas de Talento con la cuenta de quien no es la persona que se olvida, con su porqué. */
 const CUENTA_DE_OTRA: Readonly<Record<string, string>> = {
   "control.lectura_del_equipo":
@@ -1001,6 +1110,9 @@ const NUCLEOS = [
 const SOLO_DEL_FLUJO = [
   "empleo.volver_a_olvidar(jsonb)",
   "empleo.olvidos_pendientes(jsonb, uuid, uuid)",
+  "identidad.cerrar_todas_las_sesiones()",
+  "identidad.cancelar_invitaciones_pendientes()",
+  "identidad.cancelar_invitacion_de(uuid)",
   ...NUCLEOS,
 ];
 

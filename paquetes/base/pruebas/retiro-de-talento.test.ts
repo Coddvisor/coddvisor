@@ -350,6 +350,7 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
         // Olvidar cierra siempre las sesiones de la app, que son solo de Talento (R16, RF-TAL-28).
         "identidad.olvidar_cuenta(p_cuenta uuid)",
         // Quitarle el acceso a alguien tiene su núcleo en la pública, para repetirlo al restaurar (R21, RF-TAL-16).
+        "identidad.cancelar_invitacion(p_op_id uuid, p_invitacion uuid)",
         "identidad.cambiar_situacion(p_op_id uuid, p_sesion uuid, p_membresia uuid, p_version integer, p_hacia text)",
         // Lo que se abre sin el código de la app es solo de Talento (R50, RF-TAL-06).
         "identidad.partes_de_la_entrada(p_cuenta uuid, p_sesion uuid, p_sistema text)",

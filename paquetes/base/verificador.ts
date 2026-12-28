@@ -467,7 +467,6 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     "identidad.abrir_negocio": {
       noDa: "la persona abre su propio negocio: no le da acceso a otra",
     },
-    "identidad.cancelar_invitacion": { noDa: "quita: en una emergencia no se espera" },
     "identidad.olvidar_locales": {
       noDa: "borrar la dirección de los locales cancela las invitaciones pendientes: quita (RF-TAL-16)",
     },

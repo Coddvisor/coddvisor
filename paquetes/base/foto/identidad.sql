@@ -1265,12 +1265,9 @@ begin
   if v_hecha is not null then
     return;
   end if;
-  if v_invitacion.situacion <> 'pendiente' then
+  if not identidad.cancelar_invitacion_de(p_invitacion) then
     raise exception 'La invitación ya no está pendiente' using errcode = 'CV085';
   end if;
-  update identidad.invitacion set situacion = 'cancelada', correo = null
-    where tenant_id = v_tenant and id = p_invitacion;
-  perform identidad.olvidar_correo_de_invitacion(p_invitacion, 'cancelada');
   perform identidad.anotar_operacion(p_op_id, 'cancelar_invitacion', v_huella, '{}'::jsonb);
 end
 $function$
@@ -1291,6 +1288,47 @@ begin
   end if;
   perform identidad.olvidar_correo_de_invitacion(p_invitacion, 'cancelada');
   return true;
+end
+$function$
+;
+
+-- Cancela, sin correo, todas las invitaciones pendientes de todos los negocios (RF-TAL-16), con el mismo núcleo que identidad.cancelar_invitacion, y devuelve cuántas. Una copia restaurada devuelve pendiente la que se aceptó o se canceló después de tomarla, y con su enlace volvería a entrar quien ya no trabaja ahí: el dueño vuelve a invitar. Pasa por todos los negocios, con cada uno firmado y sin cuenta, y vuelve al contexto de quien llamó. La ejecuta solo el rol del flujo de restaurar. Repetirla no cambia nada.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.cancelar_invitaciones_pendientes()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_negocio uuid;
+  v_invitacion uuid;
+  v_cuantas integer := 0;
+begin
+  -- Una invitación solo se ve con su negocio firmado: se miran todos. Los
+  -- negocios salen de control.membresia_de_cuenta, que no tiene seguridad por
+  -- fila: todo negocio nace con la membresía de quien lo abre.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_negocio in select distinct m.negocio_id from control.membresia_de_cuenta m order by m.negocio_id loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    -- El candado, solo donde hay algo que cancelar.
+    if exists (select 1 from identidad.invitacion i
+                where i.tenant_id = v_negocio and i.situacion = 'pendiente' and i.estado = 'activo') then
+      perform identidad.trabar_integrantes(v_negocio);
+      for v_invitacion in
+        select i.id from identidad.invitacion i
+         where i.tenant_id = v_negocio and i.situacion = 'pendiente' and i.estado = 'activo'
+         order by i.id
+      loop
+        if identidad.cancelar_invitacion_de(v_invitacion) then
+          v_cuantas := v_cuantas + 1;
+        end if;
+      end loop;
+    end if;
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_cuantas;
 end
 $function$
 ;
@@ -1339,6 +1377,26 @@ begin
   end if;
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return true;
+end
+$function$
+;
+
+-- Cierra todas las sesiones de todas las cuentas, en todos los sistemas (RF-TAL-16), y devuelve cuántas. Una copia restaurada devuelve abiertas las que se cerraron después de tomarla, y nada dice cuáles: cada persona vuelve a entrar. La ejecuta solo el rol del flujo de restaurar, con Talento cerrado. Repetirla no cambia nada.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.cerrar_todas_las_sesiones()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuantas integer;
+begin
+  -- Sin el candado de las sesiones de cada cuenta: serían tantos como cuentas.
+  -- Anotar un uso no vuelve a abrir una sesión cerrada, y Talento está cerrado.
+  update control.sesion set estado = 'eliminado' where estado <> 'eliminado';
+  get diagnostics v_cuantas = row_count;
+  return v_cuantas;
 end
 $function$
 ;

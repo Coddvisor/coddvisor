@@ -168,6 +168,12 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "llena tablas de las cuentas (la membresía, sus roles y sus invitaciones), que viven en la base pública (regla 6 de 02): vuelve a quitar el acceso que una copia restaurada devolvió",
   "identidad.cancelar_invitacion_de":
     "llena tablas de las cuentas (la invitación y su alta), que viven en la base pública (regla 6 de 02)",
+  "identidad.cancelar_invitacion":
+    "en la base pública cancela con identidad.cancelar_invitacion_de; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). Hace lo mismo que la versión anterior, que es la que sigue en la del ERP",
+  "identidad.cancelar_invitaciones_pendientes":
+    "llena tablas de las cuentas (la invitación y su alta), que viven en la base pública (regla 6 de 02): cancela las que una copia restaurada devolvió pendientes",
+  "identidad.cerrar_todas_las_sesiones":
+    "llena una tabla de las cuentas (la sesión), que vive en la base pública (regla 6 de 02): cierra las que una copia restaurada devolvió abiertas",
   "identidad.cambiar_situacion":
     "en la base pública suspende y da de baja con identidad.quitar_acceso_de; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). Hace lo mismo que la versión anterior, que es la que sigue en la del ERP",
 };

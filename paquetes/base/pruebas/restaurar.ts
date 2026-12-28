@@ -66,9 +66,15 @@ export const comoElFlujo = <T>(db: PGlite, fn: () => Promise<T>): Promise<T> =>
  * Llama a un núcleo como lo llama volver a olvidar, con el rol de sus puertas y
  * sin nadie abierto, y confirma. Al terminar no queda nadie abierto.
  */
-export const conSuNucleo = <T>(db: PGlite, sql: string, p: unknown[]): Promise<T | null> =>
-  sinNadieAbierto(db, "coddvisor_puertas_empleo", async () => {
+export const conSuNucleo = <T>(
+  db: PGlite,
+  sql: string,
+  p: unknown[],
+  rol = "coddvisor_puertas_empleo",
+): Promise<T | null> =>
+  sinNadieAbierto(db, rol, async () => {
     const { rows } = await db.query<{ v: T | null }>(`select ${sql} as v`, p);
+    await db.exec("reset role");
     const despues = await db.query(
       "select c.tenant, c.cuenta, nucleo.hay_puerta() as puerta from nucleo.contexto_firmado() c",
     );
