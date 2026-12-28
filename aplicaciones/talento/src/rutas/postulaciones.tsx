@@ -12,19 +12,20 @@
 //
 // Aquí van las rutas y lo que cargan. Lo que se ve está en postulantes.tsx, que baja aparte: lo pide solo un negocio, y
 // así quien busca trabajo no lo descarga (RF-TAL-27).
-import type { Aviso, Catalogos, PostulacionLeida, Seguimiento } from "@coddvisor/empleo/contratos";
+import type { Aviso, PostulacionLeida } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { AvisoDeError, Encabezado, hayLadoALado, Titulo } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
 import { siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
 import { operar, pedir, type Respuesta } from "../cliente.ts";
-import { type PrimeraPagina, primeraPagina as primerosMensajes } from "../conversacion.tsx";
+import { primeraPagina as primerosMensajes } from "../conversacion.tsx";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { misPermisos } from "../negocio.ts";
 import {
   type DeLaPortada,
+  type FichaAbierta,
   type LoLeido,
   leerLista,
   leerSeguimiento,
@@ -135,20 +136,7 @@ export const postulacion = createRoute({
   preload: false,
   // Al salir de ella no queda en la memoria: ni sus datos personales, ni en qué iba la última vez.
   gcTime: 0,
-  loader: async ({
-    params,
-  }): Promise<
-    | {
-        leida: PostulacionLeida;
-        cat: Catalogos;
-        seguimiento: Seguimiento | null;
-        /** Si no llegó en qué va (la entrevista, lo que pasó), se dice en la página. */
-        falloDelSeguimiento: Fallo | null;
-        mensajes: PrimeraPagina | null;
-        fallo: null;
-      }
-    | { leida: null; fallo: Fallo }
-  > => {
+  loader: async ({ params }): Promise<FichaAbierta | { leida: null; fallo: Fallo }> => {
     // Abrirla gasta una lectura del día: la lista lo dijo antes de llegar aquí.
     const anterior = recienLeida?.id === params.postulacion ? recienLeida : null;
     recienLeida = null;

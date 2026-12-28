@@ -1713,6 +1713,15 @@ export const tabla = tv({
       },
     },
     { enAngosto: "filas", primera: true, class: { celda: "font-medium" } },
+    // El botón de una fila que se toca entera va encima de su enlace. En filas queda debajo de los datos.
+    {
+      enAngosto: "filas",
+      accion: true,
+      class: {
+        celda:
+          "[&_button]:relative pe-3 @max-[theme(--breakpoint-tablet)]:text-left @max-[theme(--breakpoint-tablet)]:not-empty:pt-2",
+      },
+    },
   ],
   defaultVariants: { accion: false, enAngosto: "deslizar" },
 });

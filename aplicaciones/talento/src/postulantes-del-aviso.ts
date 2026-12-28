@@ -2,14 +2,17 @@
 // publicadas y en qué va una postulación. La ruta va con el programa y la pantalla baja aparte (RF-TAL-27).
 import type {
   Aviso,
+  Catalogos,
   EtapaDePostulacion,
   FichaPublica,
   PostulacionEnLista,
   PostulacionesDelAviso,
   PostulacionesPorEtapa,
+  PostulacionLeida,
   Seguimiento,
 } from "@coddvisor/empleo/contratos";
 import { olvidarOperacion, pedir, type Respuesta } from "./cliente.ts";
+import type { PrimeraPagina } from "./conversacion.tsx";
 import type { Fallo } from "./fallo.ts";
 
 /** La pestaña con las de todas las etapas, que se pide aparte. */
@@ -44,6 +47,17 @@ export const gruposDe = (r: PostulacionesPorEtapa): readonly GrupoDeLaLista[] =>
 export interface DeLaPortada {
   readonly puesto: string;
   readonly volver: { readonly texto: string; readonly href: string };
+}
+
+/** Lo que carga la ficha de una postulación que se pudo abrir. */
+export interface FichaAbierta {
+  readonly leida: PostulacionLeida;
+  readonly cat: Catalogos;
+  readonly seguimiento: Seguimiento | null;
+  /** Si no llegó en qué va (la entrevista, lo que pasó), se dice en la página. */
+  readonly falloDelSeguimiento: Fallo | null;
+  readonly mensajes: PrimeraPagina | null;
+  readonly fallo: null;
 }
 
 /** Lo que la pantalla muestra de la lista, o por qué no se puede ver. */

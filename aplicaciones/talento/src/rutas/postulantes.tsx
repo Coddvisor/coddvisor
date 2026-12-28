@@ -4,8 +4,6 @@ import type {
   Aviso,
   FichaPublica,
   PostulacionEnLista,
-  PostulacionLeida,
-  Respondida,
   Seguimiento,
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
@@ -14,14 +12,12 @@ import {
   AvisoDeError,
   AvisoFijo,
   Boton,
-  Confirmacion,
   ConIniciales,
   Eleccion,
   esClicSimple,
   FilaDeBotones,
   type FilaDeLista,
   type FilaDeTabla,
-  Formulario,
   IconoCandado,
   IconoUsuario,
   LineaDeTiempo,
@@ -50,7 +46,6 @@ import {
 } from "@tanstack/react-router";
 import {
   createContext,
-  type FormEvent,
   type MouseEvent,
   type ReactNode,
   useCallback,
@@ -60,10 +55,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { flushSync } from "react-dom";
 import { quienMira } from "../al-volver.ts";
 import { nombre } from "../catalogos.ts";
-import { operar, quedoSinSaberse, type Respuesta } from "../cliente.ts";
+import type { Respuesta } from "../cliente.ts";
 import { ConversacionDeLaPostulacion } from "../conversacion.tsx";
 import { useCuentaQueMira } from "../cuenta-que-mira.ts";
 import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
@@ -84,9 +78,10 @@ import {
 import { textoDelFallo } from "../fallo.ts";
 import { dia, diasDesde, frase, lista, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
-import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO, TOQUES } from "../postulaciones.ts";
+import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import {
   type DeLaPortada,
+  type FichaAbierta,
   type LoLeido,
   leerLista,
   leerSeguimiento,
@@ -96,6 +91,8 @@ import {
   rutaDeMensajes,
   TODAS,
 } from "../postulantes-del-aviso.ts";
+import { ResponderDesdeLaTarjeta } from "../responder-desde-la-tarjeta.tsx";
+import { useRespuestas } from "../respuestas.tsx";
 import {
   esVista,
   type FormaDeVer,
@@ -176,6 +173,7 @@ const columnas = () => [
   { clave: "postulacion", titulo: texto("talento.postulantes.columna_postulacion") },
   { clave: "va", titulo: texto("talento.postulantes.columna_va") },
   { clave: "abierta", titulo: texto("talento.postulantes.columna_abierta") },
+  { clave: "responder", titulo: texto("talento.postulantes.responder"), accion: true },
 ];
 
 /** Cuándo se abrió por primera vez, o que nadie la abrió. De la suya no se dice (CV093): la raya (EX-19). */
@@ -200,7 +198,23 @@ interface DeLasFilas {
   readonly publicadas: FichaPublica["opciones"];
   readonly elegida: string | undefined;
   readonly alTocar: (e: MouseEvent<HTMLAnchorElement>, id: string) => void;
+  readonly alResponder: (p: PostulacionEnLista) => void;
 }
+
+/** A quién se responde: por su nombre, que ya se sabe si se abrió; si no lo envió, por su fecha. */
+const quienEs = (p: PostulacionEnLista) => p.nombre || frase(TARJETA, p.enviadaEn);
+
+/** «Responder», si ya se abrió y le queda una respuesta: lo dice el servidor. */
+const responderDe = (p: PostulacionEnLista, { alResponder }: DeLasFilas) =>
+  p.sePuedeResponder ? (
+    <Boton
+      intent="secundario"
+      aria-label={texto("talento.postulantes.responder_a", { nombre: quienEs(p) })}
+      onClick={() => alResponder(p)}
+    >
+      {texto("talento.postulantes.responder")}
+    </Boton>
+  ) : null;
 
 /**
  * Cómo se llama una postulación y sus datos (RF-TAL-10): sin abrirla, cuándo llegó, nunca quién es; abierta, el
@@ -212,7 +226,7 @@ function nombreYDatos(p: PostulacionEnLista, { publicadas }: DeLasFilas) {
   const opcion = publicadas.find((o) => o.id === p.opcionId);
   const resumen = opcion ? resumenDeOpcion(opcion) : "";
   return {
-    titulo: p.nombre || frase(TARJETA, p.enviadaEn),
+    titulo: quienEs(p),
     detalles: [
       frase(p.nombre ? TARJETA_Y_HORA : A_LAS, p.enviadaEn),
       ...(p.etapa === "nuevos" ? [esperaDe(p)] : []),
@@ -255,6 +269,7 @@ function filaDe(p: PostulacionEnLista, d: DeLasFilas): FilaDeTabla {
         </Pila>
       ),
       abierta: abiertaDe(p),
+      responder: responderDe(p, d),
     },
     ...aSuFicha(p, d),
   };
@@ -267,6 +282,7 @@ const tarjetaDe = (p: PostulacionEnLista, d: DeLasFilas): FilaDeLista => ({
   ...(p.entrevistaSituacion || p.esSuya
     ? { estado: p.esSuya ? <EsSuya /> : <EntrevistaDeLaFila p={p} /> }
     : {}),
+  accion: responderDe(p, d),
   ...aSuFicha(p, d),
 });
 
@@ -417,13 +433,36 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
     });
   };
 
+  // La tarjeta que se responde sin abrir su ficha. Al responder pasa a otra etapa, y su botón se va con ella: el foco
+  // la sigue, o vuelve a las pestañas si en la que se mira ya no está (EX-18).
+  const [respondiendo, setRespondiendo] = useState<PostulacionEnLista | null>(null);
+  const trasResponder = useRef<string | null>(null);
+  useEffect(() => {
+    const suya = trasResponder.current;
+    if (!lista || respondiendo || !suya || document.activeElement !== document.body) return;
+    const donde =
+      document.querySelector<HTMLElement>(`main a[href="${direccionDeLaFicha(id, suya)}"]`) ??
+      document.querySelector<HTMLElement>('main [role="tab"][aria-selected="true"]');
+    donde?.focus();
+    trasResponder.current = null;
+  }, [lista, respondiendo, id]);
+
   const laLista = useMemo(
     () => ({ anotar, releer: () => void traer(), enPanel }),
     [anotar, traer, enPanel],
   );
 
   const vacia = lista !== null && nadiePostulo(lista) && !hayFicha;
-  const deLasFilas: DeLasFilas = { aviso: datos.aviso, publicadas, elegida, alTocar };
+  const deLasFilas: DeLasFilas = {
+    aviso: datos.aviso,
+    publicadas,
+    elegida,
+    alTocar,
+    alResponder: (p) => {
+      trasResponder.current = null;
+      setRespondiendo(p);
+    },
+  };
   const grupos = lista?.etapas ? etapasALaVista(lista.etapas) : null;
   const enColumnas = ladoALado && forma === "columnas" && grupos !== null;
   // Cerradas puede quedarse sin nadie mientras se mira: se vuelve a todas.
@@ -589,6 +628,19 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
           // Un servidor de antes de R41 no sabe las etapas: la lista de siempre.
           filasALaVista
         )}
+        {respondiendo && lista ? (
+          <ResponderDesdeLaTarjeta
+            key={respondiendo.id}
+            fila={respondiendo}
+            nombre={quienEs(respondiendo)}
+            etapa={filasCargadas(lista).find((p) => p.id === respondiendo.id)?.etapa}
+            releer={traer}
+            alCerrar={() => {
+              trasResponder.current = respondiendo.id;
+              setRespondiendo(null);
+            }}
+          />
+        ) : null}
         {/* En el teléfono no hay lado: la ficha va en un panel encima de la lista. */}
         <PanelLateral
           abierto={enPanel}
@@ -615,22 +667,14 @@ export function Ficha() {
   return <Detalle key={`${useCuentaQueMira()} ${id}`} />;
 }
 
-/** Lo que se está haciendo: qué toque se envía, o a cuál se le está eligiendo motivo. */
-type Toque = PostulacionLeida["pasos"][number]["toque"];
-
-/** La entrevista que una respuesta cancelaría, o null. */
-function laVigente(s: Seguimiento | null) {
-  const e = s?.entrevista;
-  return e && (e.situacion === "propuesta" || e.situacion === "aceptada") ? e : null;
-}
-
-/** La entrevista que se vio, como va con la respuesta: si cambió, el servidor no la cancela (RF-TAL-14). */
-type Vista = { readonly id: string; readonly version: number } | null;
-const comoSeVio = (s: Seguimiento | null): Vista =>
-  s?.entrevista ? { id: s.entrevista.id, version: s.entrevista.version } : null;
-
 function Detalle() {
   const datos = laRutaDeLaFicha.useLoaderData();
+  if (!datos.leida) return <AvisoDeError>{textoDelFallo(datos.fallo)}</AvisoDeError>;
+  return <LaFicha datos={datos} />;
+}
+
+/** La ficha de una postulación abierta: quién es, qué responderle, sus datos, la conversación y lo que pasó. */
+function LaFicha({ datos }: { datos: FichaAbierta }) {
   const { puesto } = laRutaDeLaLista.useLoaderData().aviso;
   const { anotar, releer, enPanel } = useContext(LaLista);
   const avisar = useMensajePasajero();
@@ -652,28 +696,10 @@ function Detalle() {
   } | null>(null);
   const deAhora = alDia?.de === datos ? alDia : null;
   const turno = useRef(0);
-  // La respuesta que se envió y no se supo si llegó: repetida, sale con el mismo número.
-  const sinSaberse = useRef<string | null>(null);
-  const formularioDelMotivo = useRef<HTMLFormElement>(null);
-  const botonDelMotivo = useRef<HTMLButtonElement>(null);
-  const [pidiendoMotivo, setPidiendoMotivo] = useState<Toque | null>(null);
-  const [faltaMotivo, setFaltaMotivo] = useState(false);
-  const [ocupado, setOcupado] = useState<Toque | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [respondida, setRespondida] = useState(false);
-  // Una respuesta que cancelaría la entrevista vigente espera aquí a que se confirme.
-  // Con la entrevista por la que se preguntó: la ficha puede ponerse al día por debajo.
-  const [confirmando, setConfirmando] = useState<{
-    toque: Toque;
-    motivo: string | null;
-    vista: Vista;
-  } | null>(null);
-
   // La fila dice lo mismo que la ficha: que ya se abrió, en qué va y su entrevista.
   const abierta = datos.leida;
-  const loSeguido = deAhora ? deAhora.seguimiento : datos.leida ? datos.seguimiento : null;
+  const loSeguido = deAhora ? deAhora.seguimiento : datos.seguimiento;
   useEffect(() => {
-    if (!abierta) return;
     const e = loSeguido?.entrevista;
     anotar({
       id: abierta.id,
@@ -685,22 +711,10 @@ function Detalle() {
     });
   }, [abierta, loSeguido, anotar]);
 
-  if (!datos.leida) return <AvisoDeError>{textoDelFallo(datos.fallo)}</AvisoDeError>;
   const p = datos.leida;
   const { cat, falloDelSeguimiento, mensajes } = datos;
   const seguimiento = loSeguido;
   const enMeInteresa = (seguimiento?.situacion ?? p.situacion) === "me_interesa";
-  // Qué toques hay y si piden motivo lo dice el servidor, desde el catálogo de
-  // pasos y la versión del aviso que aceptó la persona: la pantalla no lo decide.
-  const pasos = p.pasos.filter((paso) => TOQUES[paso.toque] !== undefined);
-  // Desde Me interesa, toda respuesta cierra lo que se empezó con la persona:
-  // ninguna va como la principal, para que no se toque por costumbre. En el panel del teléfono, tampoco:
-  // el ámbar es de la página (R12, decisión 9).
-  const principal =
-    enMeInteresa || enPanel ? undefined : pasos.find((paso) => !paso.requiereMotivo)?.toque;
-  // Responder cancela la entrevista vigente (RF-TAL-14): se pregunta antes.
-  const entrevistaVigente = laVigente(seguimiento);
-
   /** Si mira la misma cuenta que abrió la ficha. Sin saberlo, no. */
   function sigueSiendoQuien(): boolean {
     const ahora = quienMira(router);
@@ -731,84 +745,24 @@ function Detalle() {
     return r;
   }
 
-  async function responder(toque: Toque, motivo: string | null, confirmada?: Vista) {
-    setError(null);
-    setRespondida(false);
-    let vista = confirmada ?? comoSeVio(seguimiento);
-    const esta = () => JSON.stringify([toque, motivo, vista]);
-    if (enMeInteresa && !confirmada && sinSaberse.current !== esta()) {
-      // Otra persona del equipo pudo invitarla después de abrirse esta ficha, y responder cancela esa entrevista.
-      setOcupado(toque);
-      const ahora = await ponerAlDia();
-      setOcupado(null);
-      if (ahora.ok) vista = comoSeVio(ahora.datos);
-      const freno = !ahora.ok
-        ? textoDelFallo(ahora)
-        : ahora.datos.situacion !== p.situacion
-          ? texto("talento.errores.postulacion_cambio")
-          : null;
-      const vigente = ahora.ok && laVigente(ahora.datos) !== null;
-      // Se cerró mientras se leía: si nada la frena, sale igual; si no, se dice que no salió.
-      if (!sigueAbierta.current && !sigueSiendoQuien()) return;
-      if (
-        (freno || vigente) &&
-        siSeCerro(
-          "talento.postulante.no_se_envio",
-          freno ?? texto("talento.postulante.cancela_entrevista_titulo"),
-        )
-      )
-        return;
-      if (freno) return setError(freno);
-      if (vigente) return setConfirmando({ toque, motivo, vista });
-    }
-    setOcupado(toque);
-    try {
-      const r = await operar<Respondida>(
-        `responder:${p.id}`,
-        `/api/talento/negocio/postulaciones/${p.id}/toques`,
-        { cuerpo: { toque, motivo, version: p.version, entrevista: vista } },
-      );
-      sinSaberse.current = quedoSinSaberse(r) ? esta() : null;
-      if (!r.ok) {
-        if (r.clave === "talento.errores.sin_sesion")
-          return void (await router.navigate({ to: "/entrar" }));
-        if (siSeCerro("talento.postulante.no_se_envio", texto(r.clave))) return;
-        setError(texto(r.clave));
-        // Ya la respondió alguien más: se lee lo último, y nada sale otra vez con la versión de antes.
-        if (r.estado === 409) {
-          setConfirmando(null);
-          setPidiendoMotivo(null);
-          await router.invalidate({ sync: true });
-        }
-        return;
-      }
-      // Con otra ficha abierta solo se lee la lista: leer la ruta abriría otra vez la de la otra persona.
-      if (siSeCerro(null, "")) return;
-      setPidiendoMotivo(null);
-      setConfirmando(null);
-      setRespondida(true);
-      // La situación nueva y los toques que quedan los dice el servidor: se vuelve a
-      // leer la postulación (releerla hoy no gasta otra lectura). Hasta que llega,
-      // las respuestas esperan: ninguna sale con la versión de antes. Sin `sync`,
-      // el enrutador vuelve a leer por detrás y la espera termina antes.
-      await router.invalidate({ sync: true });
-    } finally {
-      setOcupado(null);
-    }
-  }
-
-  function enviarConMotivo(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!pidiendoMotivo) return;
-    const form = e.currentTarget;
-    const motivo = String(new FormData(form).get("motivo") ?? "");
-    setFaltaMotivo(motivo === "");
-    if (motivo === "")
-      return void requestAnimationFrame(() =>
-        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-      );
-    void responder(pidiendoMotivo, motivo);
-  }
+  const { pasos, respuestas, confirmacion, error, respondida } = useRespuestas({
+    id: p.id,
+    situacion: p.situacion,
+    version: p.version,
+    pasos: p.pasos,
+    motivos: p.motivos,
+    seguimiento,
+    // En el panel tampoco va el principal: el ámbar es de la página (R12, decisión 9).
+    sinPrincipal: enPanel,
+    siCambio: texto("talento.errores.postulacion_cambio"),
+    ponerAlDia,
+    siSeCerro,
+    cambioLaCuenta: () => !sigueAbierta.current && !sigueSiendoQuien(),
+    // Se vuelve a leer la postulación: releerla hoy no gasta otra lectura. Sin `sync`, el enrutador
+    // vuelve a leer por detrás y la espera termina antes.
+    alResponder: () => router.invalidate({ sync: true }),
+    releer: () => router.invalidate({ sync: true }),
+  });
 
   // Lo que se puede hacer, junto, como en la maqueta: invitar primero y las respuestas al lado.
   const acciones = (invitar: ReactNode) =>
@@ -817,67 +771,7 @@ function Detalle() {
         <AvisoDeError>{error}</AvisoDeError>
       ) : null
     ) : (
-      <Tarjeta titulo={texto("talento.postulante.responder")}>
-        <Parrafo tono="suave">{texto("talento.postulante.responder_texto")}</Parrafo>
-        {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-        {pidiendoMotivo && pasos.some((paso) => paso.toque === pidiendoMotivo) ? (
-          <>
-            {/* «Invitar» sigue a la vista: al cancelar una entrevista, el foco vuelve a él. */}
-            {invitar ? <FilaDeBotones>{invitar}</FilaDeBotones> : null}
-            <Formulario ref={formularioDelMotivo} onSubmit={enviarConMotivo}>
-              <Eleccion
-                leyenda={texto("talento.postulante.motivo")}
-                name="motivo"
-                opciones={p.motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
-                error={faltaMotivo ? texto("talento.postulante.elija_motivo") : undefined}
-              />
-              <Boton
-                type="submit"
-                intent="secundario"
-                ancho="completo"
-                cargando={ocupado === pidiendoMotivo}
-                disabled={ocupado !== null}
-              >
-                {texto("talento.postulante.enviar_no")}
-              </Boton>
-              <Boton
-                intent="enlace"
-                disabled={ocupado !== null}
-                onClick={() => {
-                  flushSync(() => {
-                    setPidiendoMotivo(null);
-                    setFaltaMotivo(false);
-                  });
-                  botonDelMotivo.current?.focus();
-                }}
-              >
-                {texto("talento.postulante.cancelar")}
-              </Boton>
-            </Formulario>
-          </>
-        ) : (
-          <FilaDeBotones>
-            {invitar}
-            {pasos.map((paso) => (
-              <Boton
-                key={paso.toque}
-                ref={paso.requiereMotivo ? botonDelMotivo : undefined}
-                intent={paso.toque === principal ? "principal" : "secundario"}
-                cargando={ocupado === paso.toque}
-                disabled={ocupado !== null}
-                onClick={() => {
-                  if (!paso.requiereMotivo) return void responder(paso.toque, null);
-                  // El botón se cambia por los motivos: el foco sigue en el primero.
-                  flushSync(() => setPidiendoMotivo(paso.toque));
-                  formularioDelMotivo.current?.querySelector("input")?.focus();
-                }}
-              >
-                {texto(TOQUES[paso.toque] as string)}
-              </Boton>
-            ))}
-          </FilaDeBotones>
-        )}
-      </Tarjeta>
+      <Tarjeta titulo={texto("talento.postulante.responder")}>{respuestas(invitar)}</Tarjeta>
     );
 
   const copia = p.copia;
@@ -964,26 +858,7 @@ function Detalle() {
           />
         </Tarjeta>
       ) : null}
-      <Confirmacion
-        abierta={confirmando !== null && entrevistaVigente !== null}
-        titulo={texto("talento.postulante.cancela_entrevista_titulo")}
-        confirmar={texto("talento.postulante.cancela_entrevista_si")}
-        volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
-        alConfirmar={() =>
-          confirmando && void responder(confirmando.toque, confirmando.motivo, confirmando.vista)
-        }
-        alVolver={() => {
-          setConfirmando(null);
-          setError(null);
-        }}
-        cargando={ocupado !== null}
-        error={confirmando ? (error ?? undefined) : undefined}
-      >
-        <Parrafo>{texto("talento.entrevista_negocio.cancelar_texto")}</Parrafo>
-        {entrevistaVigente?.situacion === "aceptada" ? (
-          <Parrafo>{texto("talento.entrevista_negocio.cancelar_revision")}</Parrafo>
-        ) : null}
-      </Confirmacion>
+      {confirmacion}
     </>
   );
 }
