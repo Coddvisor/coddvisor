@@ -26,11 +26,11 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   Hecho cuando: pasan las pruebas de base «dos cambios pendientes no caben», «un
   rechazo lleva su motivo», «un negocio no lee la ficha de otro» y la del
   inventario. (hecha por FA, 2026-12-28)
-- [ ] T4 La puerta que cambia el nombre del negocio en `identidad`, que solo
+- [x] T4 La puerta que cambia el nombre del negocio en `identidad`, que solo
   ejecuta `empleo`, con su permiso de columna en `migraciones-comun/`.
   Cumple: RF-TAL-54.
   Hecho cuando: pasan las pruebas de base «solo una puerta escribe el nombre» y
-  «el servidor no la puede llamar directo», y las dos fotos cuadran.
+  «el servidor no la puede llamar directo», y las dos fotos cuadran. (hecha por FA, 2026-12-28)
 - [ ] T5 Las columnas públicas de `empleo.aviso_publicado`, su disparador al
   publicar y al volver de la pausa, y `empleo.poner_ficha_en_avisos`.
   Necesita: T3. Cumple: RF-TAL-54, RF-TAL-04, RF-TAL-07.
