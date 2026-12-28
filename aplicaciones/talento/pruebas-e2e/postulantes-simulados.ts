@@ -184,7 +184,7 @@ export async function servirPostulantes(
     });
   });
   await page.route("**/api/talento/negocio/postulantes", (r) => {
-    if (s.deAntes) return problema(r, 404, "talento.errores.no_existe");
+    if (s.deAntes) return problema(r, 404, "identidad.errores.no_encontrado");
     const avisos: AvisosConPostulantes["avisos"] = [
       {
         id: s.aviso,
@@ -257,7 +257,7 @@ export async function servirPostulantes(
     const [, id, que] =
       /postulaciones\/([\w-]+)\/(\w+)/.exec(new URL(r.request().url()).pathname) ?? [];
     const p = s.personas.find((x) => x.id === id);
-    if (!p) return problema(r, 404, "talento.errores.no_existe");
+    if (!p) return problema(r, 404, "identidad.errores.no_encontrado");
     if (que === "leer") {
       p.lecturas += 1;
       p.abierta = true;
@@ -322,7 +322,7 @@ export async function servirPostulantes(
       responderle(p, cuerpo.toque);
       return r.fulfill({ json: { id: p.id, situacion: p.situacion } });
     }
-    return problema(r, 404, "talento.errores.no_existe");
+    return problema(r, 404, "identidad.errores.no_encontrado");
   });
   return s;
 }

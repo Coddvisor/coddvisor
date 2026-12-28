@@ -1409,7 +1409,8 @@ export const menu = tv({
     // El botón: un ícono o unas iniciales en la cabecera o en una fila, o la última pestaña de la barra.
     forma: {
       icono: {},
-      pestana: { raiz: "flex flex-1 min-w-0", boton: PESTANA },
+      // Sin min-w-0, como las otras pestañas: mide por lo menos su palabra, y las demás le ceden sitio.
+      pestana: { raiz: "flex flex-1", boton: PESTANA },
     },
     // Con popover, en la capa de arriba: lo ubica el programa al abrir. Sin popover, dentro de la página.
     encima: {

@@ -605,19 +605,32 @@ function Lista({
             : { texto: texto("talento.postulantes.volver"), href: `/avisos/${id}` },
       })}
       <Pagina ancho="comun">
-        <CambiarDeAviso
-          aviso={datos.aviso}
-          esperan={lista?.etapas?.find((e) => e.etapa === "nuevos")?.cuantas ?? null}
-          conFoco={vieneDelSelector.current}
-          alCambiar={(otro) => {
-            vieneDelSelector.current = true;
-            void navigate({
-              to: "/avisos/$id/postulaciones",
-              params: { id: otro },
-              resetScroll: false,
-            });
-          }}
-        />
+        {/* Qué se ve y cómo: en la computadora, en una sola fila. */}
+        <FilaDeBotones>
+          <CambiarDeAviso
+            aviso={datos.aviso}
+            esperan={lista?.etapas?.find((e) => e.etapa === "nuevos")?.cuantas ?? null}
+            conFoco={vieneDelSelector.current}
+            alCambiar={(otro) => {
+              vieneDelSelector.current = true;
+              void navigate({
+                to: "/avisos/$id/postulaciones",
+                params: { id: otro },
+                resetScroll: false,
+              });
+            }}
+          />
+          {ladoALado && grupos && !fallo && !vacia ? (
+            <Eleccion
+              forma="pildoras"
+              leyenda={texto("talento.postulantes.como_ver")}
+              name="forma"
+              elegida={forma}
+              alElegir={(v) => esVista(v) && elegirForma(v)}
+              opciones={VISTAS.map((v) => ({ valor: v, texto: texto(NOMBRE_DE_LA_VISTA[v]) }))}
+            />
+          ) : null}
+        </FilaDeBotones>
         {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
         {fallo ? (
           <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
@@ -649,16 +662,6 @@ function Lista({
               {texto("talento.error.reintentar")}
             </Boton>
           </>
-        ) : null}
-        {ladoALado && grupos && !fallo && !vacia ? (
-          <Eleccion
-            forma="pildoras"
-            leyenda={texto("talento.postulantes.como_ver")}
-            name="forma"
-            elegida={forma}
-            alElegir={(v) => esVista(v) && elegirForma(v)}
-            opciones={VISTAS.map((v) => ({ valor: v, texto: texto(NOMBRE_DE_LA_VISTA[v]) }))}
-          />
         ) : null}
         {fallo || vacia || !lista ? (
           // Sin lista que mostrar al lado, la ficha que se abrió por su dirección va sola.

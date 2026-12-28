@@ -276,6 +276,7 @@
     "9ba9965b615f": "flex-1 focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid gap-2 inline-flex items-center max-w-max min-h-control min-w-min no-underline rounded-control tablet:flex-none text-foreground",
     "9c2242f7e64c": "@max-[theme(--breakpoint-tablet)]:inline hidden me-2 text-muted-foreground text-small",
     "9c3b90805e45": "flex flex-1 gap-2 items-center tablet:flex-none tablet:ms-auto",
+    "9d1223529d9d": "flex flex-1 inline-flex relative",
     "9d5040d49ea6": "font-bold font-sans tabular-nums text-foreground wrap-anywhere",
     "9daf7a57b73d": "bg-foreground flex-1 w-(--line-selected)",
     "9e6b211955ea": "[stop-color:var(--illustration-cat-eye)]",
@@ -309,7 +310,6 @@
     "ab9436373789": "desktop:bg-card desktop:border desktop:border-border desktop:max-h-dvh desktop:overflow-y-auto desktop:pb-6 desktop:pt-6 desktop:px-6 desktop:rounded-card desktop:sticky desktop:top-0 flex flex-col gap-4 min-w-0",
     "acc5a8b782bf": "bg-background flex flex-col font-sans group/marco leading-body max-desktop:pb-tabbar min-h-dvh text-body text-foreground",
     "ad2c588607eb": "bg-card border border-border-control cursor-pointer disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium inline-flex items-center min-h-control px-4 py-2 rounded-pill text-foreground text-small text-start",
-    "ad55d3542bed": "flex flex-1 inline-flex min-w-0 relative",
     "ade2c07f7330": "desktop:px-8 desktop:py-4 flex flex-wrap gap-x-4 gap-y-2 items-center justify-between max-w-content-wide mx-auto px-4 py-3 w-full",
     "aede710d0797": "align-bottom border-b border-border font-medium px-3 py-3 text-label text-muted-foreground",
     "af3116453198": "[&>svg]:size-icon-sm bg-card border-(length:--line-selected) border-link grid place-items-center rounded-pill shrink-0 size-icon-lg text-background",
@@ -2039,7 +2039,7 @@
         "lista": "a4a2240420fb",
         "oculto": "32fb090591d9",
         "panel": "fa01809fb5e7",
-        "raiz": "ad55d3542bed",
+        "raiz": "9d1223529d9d",
         "separador": "cd52e1945f0b",
         "titulo": "be5536802114"
       },
@@ -2061,7 +2061,7 @@
         "lista": "a4a2240420fb",
         "oculto": "32fb090591d9",
         "panel": "631a683d12a9",
-        "raiz": "ad55d3542bed",
+        "raiz": "9d1223529d9d",
         "separador": "cd52e1945f0b",
         "titulo": "be5536802114"
       }
