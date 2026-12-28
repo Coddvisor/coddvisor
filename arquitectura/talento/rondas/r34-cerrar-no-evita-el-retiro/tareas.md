@@ -52,12 +52,12 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Necesita: T4. Cumple: RF-TAL-17, RF-TAL-23, RF-TAL-20.
   Hecho cuando: pasan sobre PostgreSQL 17 con dos conexiones, sin
   interbloqueos, y cerrar y retirar dejan lo mismo en los dos órdenes. (hecha por FA, 2026-12-28)
-- [ ] T6 El negocio lee el hecho: primero, en `avisos.test.ts`, «cerrar un
+- [x] T6 El negocio lee el hecho: primero, en `avisos.test.ts`, «cerrar un
   retirado responde rechazado», y en `editar-aviso.e2e.ts` su texto; después
   `rutaCerrar`, `editar-aviso.tsx` y `talento.editor.ya_retirado`.
   Necesita: T3. Cumple: RF-TAL-23.
   Hecho cuando: las dos pruebas pasan y cerrar un aviso sin retirar sigue
-  respondiendo `cerrado`.
+  respondiendo `cerrado`. (hecha por FA, 2026-12-28)
 - [ ] T7 La `/revision-adversaria` de esta solicitud y
   `arquitectura/modulos/empleo.md` al día (el retiro, `cerrado_en`, el orden de
   los candados). Necesita: T5, T6. Cumple: RF-TAL-17, RF-TAL-23, RF-TAL-20.

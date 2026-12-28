@@ -119,6 +119,12 @@ const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausad
 const SE_PUBLICA_OTRA_VEZ: ReadonlySet<Aviso["situacion"]> = new Set(["pausado"]);
 
 /**
+ * Por qué no se cerró un aviso, por su id, hasta que se muestra. La página abre otro editor cuando cambia la
+ * situación del aviso, y lo dicho en el de antes se perdía justo cuando había cambiado.
+ */
+const porQueNoSeCerro = new Map<string, string>();
+
+/**
  * Lleva a corregir el RUC solo a quien todavía puede: la dueña principal, sin avisos enviados. A los demás
  * esa página los devolvería a su cuenta sin decir por qué.
  */
@@ -288,7 +294,10 @@ export function Editor({
   // Lo escrito que no se entiende o queda fuera de los límites, con su mensaje.
   const [malos, setMalos] = useState<ReadonlyMap<string, string>>(new Map());
   const [bajo, setBajo] = useState<ReadonlySet<number>>(new Set());
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => porQueNoSeCerro.get(id) ?? null);
+  useEffect(() => {
+    if (error !== null) porQueNoSeCerro.delete(id);
+  }, [error, id]);
   const [aviso_, setAviso] = useState<string | null>(() =>
     recienGuardado ? texto("talento.editor.guardado") : null,
   );
@@ -738,10 +747,19 @@ export function Editor({
       );
       if (!r.ok)
         return setError(texto(quedoSinSaberse(r) ? "talento.editor.sin_red_al_cerrar" : r.clave));
+      // Cambió mientras lo veía y no se cerró: el equipo lo retiró (R34), el RUC lo pausó o alguien
+      // lo volvió a publicar. Solo se cierra lo publicado y lo pausado: rechazado es retirado.
+      const porQue =
+        r.datos.yaEstaba && r.datos.situacion !== "cerrado"
+          ? texto(
+              r.datos.situacion === "rechazado"
+                ? "talento.editor.ya_retirado"
+                : "talento.editor.no_se_cerro",
+            )
+          : null;
+      if (porQue) porQueNoSeCerro.set(id, porQue);
       await router.invalidate({ sync: true });
-      // Cambió mientras lo veía (el RUC lo pausó, alguien lo volvió a publicar) y no se cerró.
-      if (r.datos.yaEstaba && r.datos.situacion !== "cerrado")
-        setError(texto("talento.editor.no_se_cerro"));
+      setError(porQue);
     } finally {
       setOcupado(null);
     }
