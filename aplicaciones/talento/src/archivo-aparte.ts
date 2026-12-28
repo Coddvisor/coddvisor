@@ -5,6 +5,7 @@
 // lo dice de una forma que el enrutador no conoce: sin esto, en un iPhone saldría el error, y reintentar no lo arregla.
 import type { ReactNode } from "react";
 import { pedir, SIN_RED } from "./cliente.ts";
+import { quedaAlgoEscrito } from "./lo-escrito.ts";
 
 /** Cómo empieza el error que el enrutador reconoce (isModuleNotFoundError, de TanStack Router). */
 const LO_QUE_RECONOCE = "Importing a module script failed";
@@ -30,6 +31,9 @@ export const siYaNoEsta =
       if (estado === 0) throw new Error(SIN_RED, { cause: e });
       falta = true;
       const dice = e instanceof Error ? e.message : String(e);
+      // Hay algo escrito sin guardar: el enrutador recargaría la página solo, y se perdería. Dicho con otras palabras no
+      // lo reconoce, y la página ofrece volver a guardarlo antes de intentar otra vez.
+      if (quedaAlgoEscrito()) throw new PantallaQueNoBajo("no bajó", { cause: e });
       const llegoUnaPagina = dice.includes("is not a valid JavaScript MIME type");
       throw new PantallaQueNoBajo(llegoUnaPagina ? `${LO_QUE_RECONOCE}: ${dice}` : dice, {
         cause: e,

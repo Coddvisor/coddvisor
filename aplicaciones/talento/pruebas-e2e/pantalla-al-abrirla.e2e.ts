@@ -143,6 +143,32 @@ test("RF-TAL-19, RF-TAL-27: si la pantalla vieja ya no existe, la página lo dic
   await expect(page).toHaveURL(/\/cuenta$/);
 });
 
+test("EX-12, RF-TAL-27: con algo escrito sin guardar, una pantalla de otra versión no recarga la página ni lo borra", async ({
+  page,
+}) => {
+  await entrarComo(page, QUIEN_ENTRA);
+  await page.goto("/perfil");
+  const presentacion = page.getByLabel(texto("talento.perfil.presentacion"));
+  await presentacion.fill("Todavía no lo guardé.");
+  let cargas = 0;
+  page.on("load", () => {
+    cargas += 1;
+  });
+  const pagina = await (await page.request.get("/")).text();
+  await page.route(DE_MIS_POSTULACIONES, (ruta) =>
+    ruta.fulfill({ contentType: "text/html; charset=utf-8", body: pagina }),
+  );
+  await page
+    .getByRole("link", { name: texto("talento.mis_postulaciones.titulo"), exact: true })
+    .filter({ visible: true })
+    .click();
+  await expect(mensaje(page)).toHaveText(texto("talento.error.no_bajo_y_queda_escrito"));
+  await revisarMarco(page);
+  await page.goBack();
+  await expect(presentacion).toHaveValue("Todavía no lo guardé.");
+  expect(cargas, "no se recargó la página").toBe(0);
+});
+
 test("RF-TAL-27, EX-20: al pasar por un enlace, o al tocarlo, ya baja su pantalla, y no se pide ningún dato antes de abrirla", async ({
   page,
 }) => {
