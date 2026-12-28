@@ -339,7 +339,7 @@
         </section>
         ${a.preguntas.length ? `<section class="bloque"><h3>${a.preguntas.length === 1 ? 'Una pregunta' : `${a.preguntas.length === 2 ? 'Dos' : a.preguntas.length} preguntas`} del negocio</h3>
           ${a.preguntas.map((q, i) => `<div class="campo"><label for="rp${i}">${esc(q)}</label><textarea class="entrada" id="rp${i}" data-pregunta rows="2" placeholder="Una o dos líneas bastan"></textarea></div>`).join('')}</section>` : ''}
-        <div><label class="casilla"><input type="checkbox" id="acepta-postular"><span>Acepto que el negocio vea mi nombre, mi distrito, mis oficios y lo que cuento de mí, solo para este aviso.</span></label>
+        <div><label class="casilla"><input type="checkbox" id="acepta-postular"><span>Acepto que, solo para este aviso, el negocio vea mi nombre, mi distrito, los trabajos que busco, mis estudios, mi experiencia y dónde trabajé. También cuándo y dónde puedo trabajar, lo que sé hacer y lo que cuento de mí.</span></label>
           <p class="chico medio version-consentimiento">Consentimiento: versión ${D.legales.consentimiento} de su texto.${casilla ? '' : ` Términos ${D.legales.persona.de}: versión ${E.terminos.rigen.persona}.`}</p></div>
         ${casilla}
         <p class="chico medio">Tendrá ${abiertas + 1} de ${D.cupo} postulaciones abiertas. Cuando una se cierre, se libera un lugar.</p>`,
@@ -563,12 +563,13 @@
   C.textoTrabajos = (p) => p.trabajos.filter((x) => x.oficio && x.rubro && x.tiempo).map((x) => `${nombreDelOficio(x.oficio)}: ${x.rubro.toLowerCase()}, ${x.tiempo.toLowerCase()}`);
   // La misma ficha en la vista previa, al postular y en lo que lee el negocio. Lo que no se llenó no sale: una raya lo
   // señalaría como incompleto. despues: cómo se lee en la copia, que no cambia mientras el tiempo pasa.
-  C.fichaDelPerfil = (p, { despues = false } = {}) => {
+  C.fichaDelPerfil = (p, { despues = false, cabecera = true } = {}) => {
     const dato = (t, v) => (v && v.length ? `<div class="dato"><dt>${t}</dt><dd>${Array.isArray(v) ? `<ul class="req-lista">${v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(v)}</dd></div>` : '');
     const juntos = (l) => l.map((x, i) => (i ? x.toLowerCase() : x)).join(', ');
-    return `<div class="persona-f"><span class="avatar avatar-56">${esc(C.iniciales(p.nombre) || '')}</span><div class="doble"><b>${esc(p.nombre)}</b>${[p.distrito, p.estudios, p.anios && (sinExperiencia(p) ? p.anios : `Experiencia: ${p.anios.toLowerCase()}`)].filter(Boolean).map((x) => `<span class="chico medio">${esc(x)}</span>`).join('')}</div></div>
+    const experiencia = p.anios && (sinExperiencia(p) ? p.anios : `Experiencia: ${p.anios.toLowerCase()}`);
+    return `${!cabecera ? '' : `<div class="persona-f"><span class="avatar avatar-56">${esc(C.iniciales(p.nombre) || '')}</span><div class="doble"><b>${esc(p.nombre)}</b>${[p.distrito, p.estudios, experiencia].filter(Boolean).map((x) => `<span class="chico medio">${esc(x)}</span>`).join('')}</div></div>`}
       ${p.oficios.length ? `<div class="etiquetas" role="list" aria-label="Trabajos que busca">${p.oficios.map((o) => `<span class="etiqueta" role="listitem">${esc(nombreDelOficio(o))}</span>`).join('')}</div>` : ''}
-      <dl class="datos">${p.yaPuede ? dato('Cuándo empieza', despues ? 'Podía empezar ya cuando postuló' : 'Puede empezar ya') : ''}${dato('Cuándo puede', juntos(p.horarios))}${dato('Jornada', juntos(p.jornadas))}${dato('Puede ir a', p.puedeIr)}${sinExperiencia(p) ? '' : dato('Dónde trabajó antes', C.textoTrabajos(p))}${dato('Lo que sabe hacer', p.tiene)}${dato('Sobre la persona', p.sobre)}</dl>`;
+      <dl class="datos">${cabecera ? '' : dato('Estudios', p.estudios) + dato('Años de experiencia', p.anios)}${p.yaPuede ? dato('Cuándo empieza', despues ? 'Podía empezar ya cuando postuló' : 'Puede empezar ya') : ''}${dato('Cuándo puede', juntos(p.horarios))}${dato('Jornada', juntos(p.jornadas))}${dato('Puede ir a', p.puedeIr)}${sinExperiencia(p) ? '' : dato('Dónde trabajó antes', C.textoTrabajos(p))}${dato('Lo que sabe hacer', p.tiene)}${dato('Sobre la persona', p.sobre)}</dl>`;
   };
   // Siete partes. Lo que falta para postular va primero; con «Sin experiencia», los trabajos anteriores no faltan.
   function completitud(p) {
@@ -586,7 +587,7 @@
       <div class="campo"><label for="pf-t-donde-${i}">En qué tipo de negocio</label><select class="entrada" id="pf-t-donde-${i}" data-t="rubro">${opciones(D.rubros, x.rubro)}</select></div>
       <div class="campo"><label for="pf-t-tiempo-${i}">Cuánto tiempo</label><select class="entrada" id="pf-t-tiempo-${i}" data-t="tiempo">${opciones(D.cv.tiempos, x.tiempo)}</select></div></div>
       ${C.discreto('x', 'Quitar', { accion: 'trabajo-quitar', datos: `data-i="${i}" aria-label="Quitar: Trabajo ${i + 1}"` })}</fieldset>`;
-  const grupoDe = (nombre, leyenda, lista, elegidas, tope) => { const lleno = tope && elegidas.length >= tope; return `<fieldset class="opciones"><legend class="rotulo-campo">${leyenda}</legend><div class="fichas-casillas">${lista.map((x) => { const [v, t] = Array.isArray(x) ? x : [x, x], si = elegidas.includes(v); return `<label class="casilla"><input type="checkbox" name="${nombre}" value="${esc(v)}"${si ? ' checked' : ''}${lleno && !si ? ' disabled' : ''}><span>${esc(t)}</span></label>`; }).join('')}</div>${tope ? `<p class="ayuda" role="status">Eligió ${elegidas.length} de ${tope}.</p>` : ''}</fieldset>`; };
+  const grupoDe = (nombre, leyenda, lista, elegidas, tope) => { const lleno = tope && elegidas.length >= tope; return `<fieldset class="opciones"><legend class="rotulo-campo">${leyenda}</legend><div class="fichas-casillas">${lista.map((x) => { const [v, t] = Array.isArray(x) ? x : [x, x], si = elegidas.includes(v); return `<label class="casilla"><input type="checkbox" name="${nombre}" value="${esc(v)}"${si ? ' checked' : ''}${lleno && !si ? ' disabled' : ''}><span>${esc(t)}</span></label>`; }).join('')}</div>${tope ? `<p class="ayuda" role="status">Eligió ${elegidas.length} de ${tope}.${lleno ? ' Para cambiar, quite uno.' : ''}</p>` : ''}</fieldset>`; };
   // Las casillas salen de la lista de requisitos de los avisos (RF-TAL-30), según los oficios que busca: primero lo de
   // cualquier trabajo. Lo ya marcado sigue a la vista aunque cambie de oficio.
   const htmlSabe = (p) => {
@@ -595,22 +596,18 @@
     const grupos = [['En cualquier trabajo', D.requisitos.filter((r) => !r.oficios.length)], ...p.oficios.map((o) => [nombreDelOficio(o), D.requisitos.filter((r) => r.oficios.includes(o))])]
       .map(([t, l]) => [t, l.filter((r) => seTrae(r) && !vistos.has(r.nombre) && vistos.add(r.nombre)).map((r) => r.nombre)]);
     grupos.push(['Lo que ya había marcado', p.tiene.filter((x) => !vistos.has(x))]);
-    return grupos.filter(([, l]) => l.length).map(([t, l]) => `<fieldset class="opciones"><legend class="rotulo-campo">${esc(t)}</legend>${l.map((r) => `<label class="casilla"><input type="checkbox" name="tiene" value="${esc(r)}"${p.tiene.includes(r) ? ' checked' : ''}><span>${esc(r)}</span></label>`).join('')}</fieldset>`).join('');
+    return grupos.filter(([, l]) => l.length).map(([t, l]) => `<fieldset class="opciones"><legend class="rotulo-campo">${esc(t)}</legend><div class="fichas-casillas">${l.map((r) => `<label class="casilla"><input type="checkbox" name="tiene" value="${esc(r)}"${p.tiene.includes(r) ? ' checked' : ''}><span>${esc(r)}</span></label>`).join('')}</div></fieldset>`).join('');
   };
   const htmlDistritos = (p) => `${p.puedeIr.length ? `<div class="etiquetas">${p.puedeIr.map((d) => `<button type="button" class="ficha-t" data-accion="puede-ir-quitar" data-d="${esc(d)}" aria-label="Quitar ${esc(d)}">${esc(d)}${ic('x')}</button>`).join('')}</div>` : ''}
-    ${p.puedeIr.length < D.perfil.distritos ? `<div class="campo"><label for="pf-ir">Sumar un distrito</label><input class="entrada" id="pf-ir" autocomplete="off" data-entrada="perfil-ir"><div class="lista-distritos" id="pf-ir-lista" aria-live="polite"></div></div>` : ''}<p class="ayuda" role="status">Eligió ${p.puedeIr.length} de ${D.perfil.distritos}.</p>`;
-  const htmlLado = (p, guardado) => {
-    const c = completitud(p);
-    return `<section class="tarjeta bloque" aria-label="Así le ven los negocios"><h2>Así le ven los negocios</h2>${C.fichaDelPerfil(p)}${guardado ? '' : '<p class="chico medio">Todavía no guarda estos cambios.</p>'}</section>
-      <section class="tarjeta bloque">${C.barraMeta(c.con, c.de, 'Su perfil')}<p><b>Ya completó ${c.con} de ${c.de}.</b>${c.falta ? ` Lo que sigue: ${esc(c.falta)}.` : ''}</p>
-        <button class="btn btn-1 btn-ancho" type="submit" form="perfil-form">Guardar cambios</button></section>`;
-  };
-  // Lo que se toca y todavía no se guarda. Al guardar o al salir de la pantalla se suelta.
+    ${p.puedeIr.length < D.perfil.distritos ? `<div class="campo"><label for="pf-ir">Sumar un distrito</label><input class="entrada" id="pf-ir" autocomplete="off" data-entrada="perfil-ir"><div class="lista-distritos" id="pf-ir-lista" aria-live="polite"></div></div>` : ''}<p class="ayuda" role="status">Eligió ${p.puedeIr.length} de ${D.perfil.distritos}.${p.puedeIr.length >= D.perfil.distritos ? ' Para cambiar, quite uno.' : ''}</p>`;
+  const htmlVista = (p, guardado) => `<h2>Así le ven los negocios</h2>${C.fichaDelPerfil(p)}${guardado ? '' : '<p class="chico medio">Todavía no guarda estos cambios.</p>'}`;
+  const htmlAvance = (p) => { const c = completitud(p); return `${C.barraMeta(c.con, c.de, 'Su perfil')}<p><b>Ya completó ${c.con} de ${c.de}.</b>${c.falta ? ` Lo que sigue: ${esc(c.falta)}.` : ''}</p>`; };
+  // Lo que se toca y todavía no se guarda: sigue ahí al salir y volver. Se suelta al guardar.
   let tocando = null;
-  window.addEventListener('hashchange', () => { tocando = null; });
   const elPerfil = () => (tocando ||= structuredClone(C.E.persona));
   const pintar = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-  const verLado = () => pintar('pf-lado', htmlLado(elPerfil(), JSON.stringify(elPerfil()) === JSON.stringify(C.E.persona)));
+  // El botón queda fuera de lo que se repinta: si se rehiciera a mitad del toque, el toque se perdería.
+  const verLado = () => { const p = elPerfil(); pintar('pf-vista', htmlVista(p, JSON.stringify(p) === JSON.stringify(C.E.persona))); pintar('pf-avance', htmlAvance(p)); };
   const verTrabajos = () => pintar('pf-trabajos', htmlTrabajos(elPerfil()));
   const htmlTrabajos = (p) => `${p.trabajos.map(filaTrabajo).join('')}${p.trabajos.length < D.perfil.trabajos ? `<div><button type="button" class="btn btn-2" data-accion="trabajo-sumar">${ic('mas')}Sumar un trabajo</button></div>` : `<p class="ayuda" role="status">Ya puso los ${D.perfil.trabajos} trabajos que caben.</p>`}`;
   C.V.perfil = () => {
@@ -640,7 +637,10 @@
             <section class="tarjeta bloque"><h2>Lo que sabe hacer</h2><p class="chico medio">Marque lo que ya sabe hacer o ya tiene. Cambia según los trabajos que busca.</p><div class="bloque" id="pf-sabe">${htmlSabe(p)}</div></section>
             <section class="tarjeta bloque"><h2>Sobre usted</h2><div class="campo"><label for="pf-sobre">Algo más que quiera contar (opcional)</label><textarea class="entrada" id="pf-sobre" name="sobre" rows="3" maxlength="500" aria-describedby="pf-sobre-a">${esc(p.sobre)}</textarea><p class="ayuda" id="pf-sobre-a">No ponga su celular, su correo ni su dirección: el negocio los vería.</p></div></section>
           </form>
-          <aside class="pegado" id="pf-lado">${htmlLado(p, JSON.stringify(p) === JSON.stringify(C.E.persona))}</aside>
+          <aside class="pegado" id="pf-lado">
+            <section class="tarjeta bloque"><div class="bloque" id="pf-avance">${htmlAvance(p)}</div><button class="btn btn-1 btn-ancho" type="submit" form="perfil-form">Guardar cambios</button></section>
+            <section class="tarjeta bloque" aria-label="Así le ven los negocios" id="pf-vista">${htmlVista(p, JSON.stringify(p) === JSON.stringify(C.E.persona))}</section>
+          </aside>
         </div></div>`,
     };
   };
@@ -1001,6 +1001,11 @@
         : '<p class="chico medio">No hallamos ese distrito. Pruebe con otra parte del nombre.</p>';
     },
   });
+  // Enter en un campo de distrito elige el primero que la lista ofrece, y no guarda el perfil.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !['pf-dist', 'pf-ir'].includes(e.target.id)) return;
+    e.preventDefault(); document.querySelector(`#${e.target.id}-lista button`)?.click();
+  });
   Object.assign(C.ENVIOS, {
     // Enter en el campo de distrito elige el primero que la lista ofrece, como tocarlo.
     'buscar-lista': (f) => {
@@ -1014,7 +1019,11 @@
       C.render(); document.getElementById('msg-p')?.focus();
     },
     perfil: () => {
-      const p = elPerfil();
+      const p = elPerfil(), cel = document.getElementById('pf-cel');
+      document.getElementById('pf-cel-e')?.remove(); cel.removeAttribute('aria-invalid');
+      if (p.celular && !/^\+?\d{6,15}$/.test(p.celular.replace(/[\s\-().]/g, ''))) {
+        cel.setAttribute('aria-invalid', 'true'); cel.closest('.campo').insertAdjacentHTML('beforeend', '<p class="error-campo" id="pf-cel-e" role="alert">Escriba su celular solo con números, por ejemplo 987654321.</p>'); cel.focus(); return;
+      }
       // Un trabajo a medias no se guarda, y con «Sin experiencia» los que había se van al guardar.
       p.trabajos = sinExperiencia(p) ? [] : p.trabajos.filter((x) => x.oficio && x.rubro && x.tiempo);
       p.inicial = C.iniciales(p.nombre); C.E.persona = p; tocando = null;

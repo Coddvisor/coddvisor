@@ -100,6 +100,10 @@ const PUBLICAS: Record<string, string> = {
   "GET /api/talento/publico/catalogos": "los catálogos de la lista pública (RF-TAL-07)",
   "GET /api/talento/publico/paises/:pais/distritos":
     "la lista de distritos de un país, que la web pide al registrar el negocio, sin cuenta (RF-TAL-32)",
+  "GET /api/talento/publico/paises/:pais/perfil":
+    "las listas con que se arma el perfil en un país, iguales para todos (RF-TAL-53)",
+  "GET /api/talento/publico/paises/:pais/requisitos":
+    "la lista de requisitos de un país, la misma de los avisos y del perfil (RF-TAL-30)",
   "GET /api/talento/publico/avisos": "la lista pública de avisos se ve sin cuenta (RF-TAL-07)",
   "GET /api/talento/publico/avisos/:id": "la ficha pública de un aviso (RF-TAL-07)",
   "POST /api/talento/publico/avisos/:id/reportes": "reportar un aviso sin cuenta (RF-TAL-17)",

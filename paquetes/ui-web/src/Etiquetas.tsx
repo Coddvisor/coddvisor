@@ -2,7 +2,7 @@
 // Son una lista con nombre: el lector de pantalla dice cuántas son. Con `alQuitar`, cada una es un botón que
 // la quita, y el foco pasa a la que sigue.
 import { etiquetas as receta } from "@coddvisor/ui-recetas";
-import { useRef } from "react";
+import { type RefObject, useRef } from "react";
 import { QUITAR, useFocoAlQuitar } from "./al-quitar.ts";
 import { IconoQuitar } from "./Iconos.tsx";
 
@@ -21,6 +21,8 @@ export type PropsDeLasEtiquetas = {
       readonly alQuitar: (valor: string) => void;
       /** Cómo se llama el botón de cada una: «Quitar Comas, Lima». */
       readonly quitar: (texto: string) => string;
+      /** Adónde va el foco al quitar la última: a lo que suma otra. Sin esto, a la lista, que quedó vacía. */
+      readonly siNoQueda?: RefObject<HTMLElement | null>;
     }
 );
 
@@ -28,7 +30,7 @@ export function Etiquetas(props: PropsDeLasEtiquetas) {
   const { nombre, etiquetas } = props;
   const s = receta();
   const caja = useRef<HTMLUListElement>(null);
-  const anotar = useFocoAlQuitar(caja, caja);
+  const anotar = useFocoAlQuitar(caja, (props.alQuitar && props.siNoQueda) || caja);
   return (
     // Sin ninguna, sigue en la página y puede tomar el foco de la última que se quitó.
     <ul ref={caja} aria-label={nombre} tabIndex={-1} className={s.raiz()}>

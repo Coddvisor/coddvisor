@@ -38,6 +38,8 @@ test("EX-18: el prefijo se lee con el campo, que mide lo que un control", async 
   const campo = page.getByLabel("Celular");
   await expect(campo).toHaveAccessibleDescription(/^\+51 Solo lo ve/);
   expect((await campo.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+  await page.getByText("+51", { exact: true }).click();
+  await expect(campo).toBeFocused();
 });
 
 test("EX-08: los campos van de dos en dos en la computadora y de uno en uno en el teléfono", async ({
@@ -60,7 +62,7 @@ test("EX-08, EX-18: en el máximo las demás fichas se apagan, se dice, y al qui
   await page.keyboard.press("Space");
   await expect(reparto).toBeChecked();
   await expect(reparto).toBeFocused();
-  await expect(page.getByRole("status")).toHaveText("Eligió 3 de 3.");
+  await expect(page.getByRole("status")).toHaveText("Eligió 3 de 3. Para cambiar, quite uno.");
   await expect(page.getByRole("checkbox", { name: "Limpieza" })).toBeDisabled();
   await expect(cocina).toBeEnabled();
   await cocina.uncheck();
@@ -80,7 +82,7 @@ test("EX-18: al quitar una etiqueta con el teclado, el foco pasa a la que sigue,
   await page.keyboard.press("Enter");
   await expect(quitar("San Juan de Lurigancho, Lima")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("list", { name: "Distritos a los que puede ir" })).toBeFocused();
+  await expect(page.getByLabel("Sumar un distrito")).toBeFocused();
 });
 
 test("EX-18: al sumar una fila el foco va a su primer campo, y al quitar no se pierde", async ({
@@ -90,6 +92,10 @@ test("EX-18: al sumar una fila el foco va a su primer campo, y al quitar no se p
   const fila = (n: number) => page.getByRole("group", { name: `Trabajo ${n}` });
   const quitar = (n: number) => page.getByRole("button", { name: `Quitar: Trabajo ${n}` });
   const sumar = page.getByRole("button", { name: "Sumar un trabajo" });
+  // En la computadora mide lo que su texto, no toda la tarjeta.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect((await sumar.boundingBox())?.width).toBeLessThan(300);
+  await page.setViewportSize({ width: 375, height: 812 });
   await sumar.focus();
   await page.keyboard.press("Enter");
   await expect(fila(3).getByLabel("Qué hizo")).toBeFocused();
@@ -116,6 +122,11 @@ test("RF-TAL-32, EX-18: dos distritos del mismo nombre se distinguen por su prov
   await campo.press("ArrowDown");
   await campo.press("Enter");
   await expect(campo).toHaveValue("Miraflores, Arequipa");
+  await expect(page.getByText("Enviado 0 veces")).toBeVisible();
+  // Sin marcar ninguna, Enter elige la primera: lo escrito a medias no se envía.
+  await campo.fill("mari");
+  await campo.press("Enter");
+  await expect(campo).toHaveValue("Mariano Melgar, Arequipa");
   await expect(page.getByText("Enviado 0 veces")).toBeVisible();
 });
 

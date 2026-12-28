@@ -5,6 +5,7 @@ import { filasDeCampos } from "@coddvisor/ui-recetas";
 import { type ReactNode, useEffect, useRef } from "react";
 import { QUITAR, useFocoAlQuitar } from "./al-quitar.ts";
 import { Boton } from "./Boton.tsx";
+import { FilaDeBotones } from "./Composicion.tsx";
 import { IconoMas, IconoQuitar } from "./Iconos.tsx";
 
 export interface FilaDeCampos {
@@ -71,17 +72,19 @@ export function FilasDeCampos({
         ))}
       </ul>
       {cabeOtra ? (
-        <Boton
-          ref={botonDeSumar}
-          intent="secundario"
-          icono={<IconoMas />}
-          onClick={() => {
-            sumo.current = true;
-            alSumar();
-          }}
-        >
-          {sumar}
-        </Boton>
+        <FilaDeBotones>
+          <Boton
+            ref={botonDeSumar}
+            intent="secundario"
+            icono={<IconoMas />}
+            onClick={() => {
+              sumo.current = true;
+              alSumar();
+            }}
+          >
+            {sumar}
+          </Boton>
+        </FilaDeBotones>
       ) : null}
       <p role="status" className={cabeOtra ? s.seOye() : s.alcance()}>
         {cabeOtra ? null : completo}

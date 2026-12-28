@@ -389,7 +389,7 @@ function Postular({
 
   // Una versión que esta página todavía no sabe decir: rige desde que se publicó la web nueva y esta se abrió
   // antes. La ficha se ve igual, y postular pide recargar: nadie acepta un texto que no leyó.
-  const textoDesconocido = cat.consentimiento !== null && !existe(cat.consentimiento.clave);
+  const textoDesconocido = cat.consentimiento ? !existe(cat.consentimiento.clave) : false;
 
   const aviso = error ? (
     <AvisoDeError>
