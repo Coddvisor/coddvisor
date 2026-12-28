@@ -66,10 +66,10 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   también la huella del pedido. Necesita: T9. Cumple: RF-TAL-16, RF-TAL-20.
   Hecho cuando: pasan las pruebas de base «al vaciar no queda la frase en ningún
   sitio» y «a los 180 días el texto se va y la decisión queda». (hecha por FA, 2026-12-28)
-- [ ] T12 Dos a la vez, en PostgreSQL de verdad. Necesita: T9, T10.
+- [x] T12 Dos a la vez, en PostgreSQL de verdad. Necesita: T9, T10.
   Cumple: RF-TAL-54, RF-TAL-08.
   Hecho cuando: pasan las carreras «dos guardan», «aprobar contra reemplazar»,
-  «guardar contra aprobar el primer aviso» y «postular mientras se copia».
+  «guardar contra aprobar el primer aviso» y «postular mientras se copia». (hecha por FA, 2026-12-28)
 - [x] T13 `GET` y `PUT /api/talento/negocio/ficha` y cancelar. La regla del RUC
   de cada país dice también si es de una persona. Necesita: T8.
   Cumple: RF-TAL-54, RF-TAL-18, RF-TAL-04.
