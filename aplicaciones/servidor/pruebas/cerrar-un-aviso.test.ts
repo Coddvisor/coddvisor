@@ -26,6 +26,8 @@ import {
   personaConPerfil,
   postulada,
   problema,
+  reportado,
+  resolverRetiro,
   responder,
 } from "./postulaciones-apoyo.ts";
 
@@ -165,6 +167,31 @@ describe("RF-TAL-23: ver a quién le llega y cerrar", () => {
       avisadas: 0,
       yaEstaba: true,
     });
+  });
+
+  it("RF-TAL-23 y RF-TAL-17: cerrar un aviso que el equipo ya retiró responde rechazado y no toca nada", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    const espera = await personaConPerfil(e);
+    await postulada(e, espera, aviso);
+    const retiro = await resolverRetiro(e, await reportado(e, aviso));
+    expect(retiro.status, await retiro.clone().text()).toBe(200);
+    const comoEsta = async () =>
+      (await (await g.n.pedir(`/api/talento/avisos/${aviso}`)).json()) as { situacion: string };
+    const antes = await comoEsta();
+    expect(antes.situacion).toBe("rechazado");
+    // Con lo que veía antes del retiro, y con lo que se ve ahora.
+    for (const desde of ["publicado", "rechazado"]) {
+      const r = await cerrarAviso(g, aviso, { desde });
+      expect(r.status, await r.clone().text()).toBe(200);
+      expect(await r.json()).toEqual({
+        id: aviso,
+        situacion: "rechazado",
+        avisadas: 0,
+        yaEstaba: true,
+      });
+    }
+    expect(await comoEsta()).toEqual(antes);
   });
 
   it("RF-TAL-23: el mismo número de operación con otro motivo da 409", async () => {
