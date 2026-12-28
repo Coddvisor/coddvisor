@@ -467,6 +467,20 @@ describe("RNF-SEG-01: lo que se publica", () => {
   });
 });
 
+describe("RNF-SEG-01: la imagen con que se arman las funciones", () => {
+  // El 25 y el 27-dic-2026 el registro por omisión, public.ecr.aws, respondió
+  // «toomanyrequests» en los cinco intentos y no se publicó.
+  it("RNF-SEG-01: se baja de ghcr.io, dicho una sola vez para las dos funciones", () => {
+    const cabecera = desplegar.split(/\n {4}steps:\n/)[0] ?? "";
+    assert.match(
+      cabecera,
+      /^ {4}env:\n(?: {6}.*\n)*? {6}SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr\.io$/m,
+    );
+    // Un paso que la redefina bajaría otra imagen después de cambiar el secreto.
+    assert.lengthOf(flujo.match(/SUPABASE_INTERNAL_IMAGE_REGISTRY/g) ?? [], 1);
+  });
+});
+
 describe("RNF-SEG-01: la comprobación al terminar", () => {
   const paso = pasos[indice(/\/api\/salud/)] ?? "";
 

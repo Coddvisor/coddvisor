@@ -46,7 +46,7 @@ programas que corren solo en GitHub Actions:
 | Postgres | Imagen `postgres:17.6` | El ensayo del migrador antes de tocar la base real. Vive solo durante esa corrida | Docker Hub, como servicio del flujo |
 | CLI de Supabase | 2.108.0, con `supabase/setup-cli` v3.2.0 fijada por su huella | `supabase secrets set` en las ceremonias de la llave del portero y de la contraseña de la entrada, y en el secreto del repartidor; `secrets list`, `secrets set` y `functions deploy` en el despliegue del servicio (`herramientas/desplegar/`) | La acción la descarga en cada corrida |
 | Wrangler | 4.169.1, con su candado en `herramientas/repartidor/wrangler/` | `wrangler deploy`: publica el repartidor en Cloudflare (`herramientas/repartidor/LEEME.md`). Publicado el 29-nov-2026 (registro de npm, leído el 10-dic-2026): cumple los siete días. Trae programas de instalación (`esbuild`, `workerd`); el flujo instala con `--ignore-scripts` | El flujo «Desplegar el repartidor» lo instala del candado en una carpeta temporal, fuera del repositorio. No entra en `package.json` del sistema |
-| Imagen `supabase/edge-runtime` | v1.74.2, la que fija la CLI 2.108.0 | Arma la función al desplegarla (la CLI la corre con Docker) | `public.ecr.aws` (el registro público de Supabase en AWS), y si falla, `ghcr.io` y Docker Hub: es el orden por omisión de la CLI 2.108.0. La baja la CLI en la corrida |
+| Imagen `supabase/edge-runtime` | v1.73.13, la que baja `functions deploy` de la CLI 2.108.0 | Arma la función al desplegarla (la CLI la corre con Docker) | Al publicar Talento, `ghcr.io` (`SUPABASE_INTERNAL_IMAGE_REGISTRY`, desde el 27-dic-2026: `public.ecr.aws` frenó la descarga con «toomanyrequests» el 25 y el 27-dic). El despliegue del servicio usa el de omisión, `public.ecr.aws`. `functions deploy` baja de un solo registro: si falla, no salta a otro. La baja la CLI en la corrida |
 | Deno | 2.1.4, con `denoland/setup-deno` v2.0.5 fijada por su huella | Genera y revisa el candado de la función (`supabase/functions/servicio/deno.lock`) | La acción lo descarga en las corridas de «Candado de Deno» y «Desplegar el servicio» |
 | `actions/upload-artifact` | v7.0.2, fijada por su huella | Deja el `deno.lock` generado y los resúmenes de la prueba de carga como artefactos de la corrida | GitHub |
 | k6 | 2.4.0, de Grafana Labs, comparado con su huella SHA-256 en el flujo | Las pruebas de carga del panel (`herramientas/carga/`), con el informe de uso apagado (`K6_NO_USAGE_REPORT` y `--no-usage-report`). Licencia AGPL-3.0: Coddvisor solo lo corre, sin cambiarlo ni repartirlo | El flujo «Prueba de carga» baja `k6-v2.4.0-linux-amd64.tar.gz` de la página de versiones de k6 en GitHub en cada corrida. No entra en `package.json` |
@@ -63,10 +63,11 @@ Para el despliegue del servicio, comprobado en GitHub el 27-nov-2026:
 `22d081ff2d3a40755e97629de92e3bcbfa7cf2ed`; `actions/upload-artifact` v7.0.2
 salió el 7-oct-2026 y apunta a `cf430e030ddbb5b0abf93d22962f4752f3646cd9`. Deno
 2.1.4 es de diciembre de 2024. Se usa ese Deno y no uno más nuevo porque es el
-que trae la imagen `supabase/edge-runtime:v1.74.2` (su `deno/Cargo.toml` dice
-`version = "2.1.4"`), la que la CLI 2.108.0 usa para armar la función
-(`pkg/config/templates/Dockerfile` de esa versión): un Deno más nuevo escribe un
-candado de otra versión. Al subir la CLI se revisa también este número.
+que trae la imagen `supabase/edge-runtime:v1.73.13`, la que la CLI 2.108.0 baja
+al desplegar (lo dice el registro de las corridas del 25 y el 27-dic-2026), y
+también la v1.74.2 que nombra su `pkg/config/templates/Dockerfile` (el
+`deno/Cargo.toml` de las dos dice `version = "2.1.4"`): un Deno más nuevo escribe
+un candado de otra versión. Al subir la CLI se revisa también este número.
 
 Para la prueba de carga, comprobado en GitHub el 2-dic-2026: k6 2.4.0 salió el
 12-nov-2026 y cumple los siete días. Es de la línea 2, la actual desde el

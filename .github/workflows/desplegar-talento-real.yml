@@ -181,6 +181,11 @@ jobs:
       publicar: ${{ steps.vigente.outputs.publicar }}
     env:
       COREPACK: corepack@0.36.0
+      # De aquí baja la CLI la imagen con que arma las dos funciones. El registro
+      # por omisión, el de Amazon, frenó la descarga el 25 y el 27-dic-2026
+      # («toomanyrequests») y no se publicó. «functions deploy» usa un solo
+      # registro: si este falla, no salta a otro.
+      SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
