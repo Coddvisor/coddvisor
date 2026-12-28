@@ -129,6 +129,15 @@ comment on function empleo.pendientes_del_negocio() is 'Lo que dice el Inicio de
 select nucleo.preparar_puerta('empleo.pendientes_del_negocio()');
 grant execute on function empleo.pendientes_del_negocio() to coddvisor_app;
 
+create function empleo.dias_para_responder(p_pais_codigo text)
+  returns integer
+  language sql stable security definer
+  set search_path = pg_catalog, pg_temp
+  as $$ select empleo.politica_de_hoy(p_pais_codigo, 'talento.dias_sin_respuesta') $$;
+comment on function empleo.dias_para_responder(text) is 'Cuántos días espera una postulación su primera respuesta antes de dejar de ocupar cupo (RF-TAL-15): la política talento.dias_sin_respuesta que rige hoy en ese país. Inicio la dice cuando quien espera ya los cumplió (RF-TAL-58). No lee nada de un negocio ni de una persona.';
+select nucleo.preparar_puerta('empleo.dias_para_responder(text)');
+grant execute on function empleo.dias_para_responder(text) to coddvisor_app;
+
 -- El comentario de la condición dice dónde está su copia: quien la cambie se entera.
 comment on function empleo.la_ve_el_negocio(uuid, empleo.postulacion) is 'Si el negocio ve una postulación a un aviso suyo: ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de una versión que el equipo retiró (RF-TAL-17), ni de una persona que lo bloqueó (RF-TAL-13). Es la condición de toda lista o cuenta de postulaciones del negocio: una nueva la usa en vez de repetirla, o la cuenta delataría el bloqueo. Hay una sola copia, a sabiendas y por velocidad: en empleo.cuentas_de_avisos (RF-TAL-51 y RF-TAL-58). Si cambia aquí, cambia allá. No dice de quién es el aviso: eso lo filtra quien la llama, con la puerta firmada abierta. La usan las puertas; la aplicación no la ejecuta.';
 comment on function empleo.esperan_respuesta(uuid, uuid, timestamptz) is 'Las postulaciones de un aviso del negocio que a esa hora se leen enviadas (empleo.postulacion_a_la_vista): las que reciben el cierre si el aviso terminó (RF-TAL-23). la_ve dice si el negocio la ve (empleo.la_ve_el_negocio): los números que se le muestran cuentan solo esas, para no delatar un bloqueo. Las que cortó un retiro del equipo no están: el negocio no las cierra (RF-TAL-17). La llaman empleo.vista_del_cierre y empleo.cerrar_aviso_trabado, con la puerta de su negocio abierta; la aplicación no la ejecuta. Mis avisos e Inicio cuentan lo mismo con empleo.cuentas_de_avisos, en un solo recorrido: una prueba compara las dos.';

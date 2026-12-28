@@ -2447,6 +2447,16 @@ end;
 $function$
 ;
 
+-- Cuántos días espera una postulación su primera respuesta antes de dejar de ocupar cupo (RF-TAL-15): la política talento.dias_sin_respuesta que rige hoy en ese país. Inicio la dice cuando quien espera ya los cumplió (RF-TAL-58). No lee nada de un negocio ni de una persona.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.dias_para_responder(p_pais_codigo text)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select empleo.politica_de_hoy(p_pais_codigo, 'talento.dias_sin_respuesta') $function$
+;
+
 -- Con cuántos días o menos un aviso a la vista está «por vencer» en Mis avisos (RF-TAL-51): la política talento.dias_por_vencer que rige hoy en ese país. No lee nada de un negocio ni de una persona.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.dias_por_vencer(p_pais_codigo text)

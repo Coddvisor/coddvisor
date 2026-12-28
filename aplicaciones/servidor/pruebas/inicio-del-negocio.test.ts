@@ -166,6 +166,20 @@ describe("RF-TAL-58: los números del Inicio del negocio", () => {
     });
   });
 
+  it("RF-TAL-58: los días para responder son los del país de los locales donde revisa, no los de otro país", async () => {
+    const g = await negocio(e);
+    const politica = (pais: string, dias: number) =>
+      e.dueno(
+        `insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente)
+           values (gen_random_uuid(), $1, 'talento.dias_sin_respuesta', current_date - 1, $2, 'prueba')`,
+        [pais, dias],
+      );
+    await politica("CO", 5);
+    expect((await inicio(g)).revisa?.diasParaResponder).toBe(10);
+    await politica("PE", 8);
+    expect((await inicio(g)).revisa?.diasParaResponder).toBe(8);
+  });
+
   it("RF-TAL-58: un negocio sin avisos lo dice, sin nada por resolver", async () => {
     expect(await inicio(await negocio(e))).toMatchObject({
       hayAvisos: false,

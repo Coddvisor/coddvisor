@@ -22,57 +22,27 @@ const rutaDelInicio = createRoute({
 });
 
 /**
- * Los números, en una sola sentencia. Los días para responder son los de la política que rige hoy en el país del
- * negocio o, si no tiene la suya, en todos.
+ * Todo Inicio, en una sola sentencia y con una sola cuenta de quienes esperan, para que las cifras y «Por resolver» no
+ * se contradigan si otra persona responde mientras se lee. «Por resolver» va en orden: lo que no deja publicar, quienes
+ * esperan (el más urgente primero), quienes escribieron y lo que está por vencer. $1, cuántas filas trae. Siempre
+ * devuelve al menos una, con los números; sin nada por resolver, con el tipo vacío.
  */
-const NUMEROS = `
+const INICIO = `
   with ${AVISOS_CON_SU_GRUPO},
+  publica as materialized (select identidad.locales_con_permiso('talento.publicar_avisos') as id),
   revisa as materialized (select identidad.locales_con_permiso('talento.revisar_postulantes') as id),
-  esperas as materialized (select * from empleo.pendientes_del_negocio()),
+  entrevistas as materialized (select * from empleo.proxima_entrevista_del_negocio()),
+  esperas as materialized (
+    select e.*, least(e.primera_vence_en, e.termina_en) as hasta from empleo.pendientes_del_negocio() e),
   publicados as (
     select r.id, r.situacion, r.publicado_en, coalesce(e.esperan_respuesta, 0) as esperan_respuesta
       from empleo.aviso r left join esperas e on e.aviso_id = r.id
      where r.estado = 'activo' and r.publicado_en is not null
-       and r.establecimiento_id in (select id from revisa))
-  select (select l.zona_horaria from nucleo.establecimiento l
-           where l.tenant_id = nucleo.tenant_actual() and l.estado = 'activo'
-           order by l.creado_en, l.id limit 1) as zona_horaria,
-         (select count(*)::int from mios) as avisos,
-         (select count(*)::int from mios where grupo <> 'cerrado') as abiertos,
-         exists (select 1 from revisa) as revisa,
-         (select coalesce(sum(esperan_respuesta), 0)::int from esperas) as esperan,
-         (select coalesce(sum(postularon), 0)::int from esperas) as postularon,
-         (select r.id from publicados r order by ${ORDEN_DE_POSTULANTES} limit 1) as aviso_que_lleva,
-         (select p.valor from empleo.politica p
-           where p.clave = 'talento.dias_sin_respuesta' and p.estado = 'activo'
-             and p.vigente_desde <= (now() at time zone 'UTC')::date
-             and (p.pais_codigo is null or p.pais_codigo in (
-                   select m.pais_codigo from nucleo.empresa m where m.tenant_id = nucleo.tenant_actual()))
-           order by p.pais_codigo is null, p.vigente_desde desc limit 1) as dias_para_responder`;
-
-interface Numeros {
-  zona_horaria: string | null;
-  avisos: number;
-  abiertos: number;
-  revisa: boolean;
-  esperan: number;
-  postularon: number;
-  aviso_que_lleva: string | null;
-  dias_para_responder: number | null;
-}
-
-/**
- * «Por resolver», ya en orden, las primeras $1 y cuántas son: lo que no deja publicar, quienes esperan (el más urgente
- * primero), quienes escribieron y lo que está por vencer. Siempre trae una fila, con el total.
- */
-const POR_RESOLVER = `
-  with ${AVISOS_CON_SU_GRUPO},
-  publica as materialized (select identidad.locales_con_permiso('talento.publicar_avisos') as id),
-  esperas as materialized (
-    select e.*, least(e.primera_vence_en, e.termina_en) as hasta from empleo.pendientes_del_negocio() e),
+       and r.establecimiento_id in (select id from revisa)),
   filas as (
     select case a.situacion when 'pausado' then 'pausado' else 'no_publicado' end as tipo, 1 as orden,
-           a.actualizado_en as urgencia, m.id, null::int as cuantas, null::timestamptz as hasta, m.zona_horaria, null::int as dias
+           a.actualizado_en as urgencia, m.id, null::int as cuantas, null::timestamptz as hasta,
+           m.zona_horaria, null::int as dias
       from mios m join empleo.aviso a on a.id = m.id
      where m.grupo = 'abierto' and a.situacion in ('pausado', 'rechazado')
        and a.establecimiento_id in (select id from publica)
@@ -87,16 +57,49 @@ const POR_RESOLVER = `
     select 'por_vencer', 4, a.vence_en, m.id, null, a.vence_en, m.zona_horaria, m.dias_para_vencer
       from mios m join empleo.aviso a on a.id = m.id
      where m.grupo = 'por_vencer' and a.establecimiento_id in (select id from publica)),
+  numeros as (
+    select (select l.zona_horaria from nucleo.establecimiento l
+             where l.tenant_id = nucleo.tenant_actual() and l.estado = 'activo'
+             order by l.creado_en, l.id limit 1) as zona_del_negocio,
+           (select count(*)::int from mios) as avisos,
+           (select count(*)::int from mios where grupo <> 'cerrado') as abiertos,
+           (select coalesce(sum(esperan_respuesta), 0)::int from esperas) as esperan,
+           (select coalesce(sum(postularon), 0)::int from esperas) as postularon,
+           (select r.id from publicados r order by ${ORDEN_DE_POSTULANTES} limit 1) as aviso_que_lleva,
+           -- Con locales en países con distinto plazo, el menor: la frase dice un solo número.
+           (select min(empleo.dias_para_responder(m.pais_codigo))
+              from nucleo.establecimiento l
+              join nucleo.empresa m on m.tenant_id = l.tenant_id and m.id = l.empresa_id
+             where l.id in (select id from revisa)) as dias_para_responder,
+           (select count(*)::int from filas) as total),
   primeras as (select * from filas order by orden, urgencia, id limit $1)
-  select (select count(*)::int from filas) as total, f.tipo, f.id, f.cuantas, f.hasta, f.zona_horaria, f.dias,
+  select n.*, e.dias as dias_de_entrevistas, e.cuantas as entrevistas, e.inicia_en, e.zona_horaria as zona_de_entrevista,
+         e.primer_nombre, f.tipo, f.id, f.cuantas, f.hasta, f.zona_horaria, f.dias,
          a.puesto, a.establecimiento_id, a.motivo_del_equipo
-    from (select 1) uno
+    from numeros n
+    left join entrevistas e on true
     left join primeras f on true
     left join empleo.aviso a on a.id = f.id
    order by f.orden, f.urgencia, f.id`;
 
-interface FilaPorResolver {
+interface Numeros {
+  zona_del_negocio: string | null;
+  avisos: number;
+  abiertos: number;
+  esperan: number;
+  postularon: number;
+  aviso_que_lleva: string | null;
+  /** Vacío, como los de la entrevista, si no revisa en ningún local. */
+  dias_para_responder: number | null;
   total: number;
+  dias_de_entrevistas: number | null;
+  entrevistas: number | null;
+  inicia_en: Date | string | null;
+  zona_de_entrevista: string | null;
+  primer_nombre: string | null;
+}
+
+interface FilaPorResolver {
   tipo: PorResolver["tipo"] | null;
   id: string;
   cuantas: number | null;
@@ -106,14 +109,6 @@ interface FilaPorResolver {
   puesto: string;
   establecimiento_id: string;
   motivo_del_equipo: string | null;
-}
-
-interface FilaDeEntrevista {
-  dias: number;
-  cuantas: number;
-  inicia_en: Date | string | null;
-  zona_horaria: string | null;
-  primer_nombre: string | null;
 }
 
 const iso = (v: Date | string) => new Date(v).toISOString();
@@ -148,54 +143,47 @@ function aFila(f: FilaPorResolver): PorResolver {
   throw new Error("Por resolver devolvió una fila que el contrato no conoce");
 }
 
+/** Lo de quien revisa postulantes en algún local; vacío si no revisa, también si dejó de hacerlo mientras se leía. */
+function loQueRevisa(n: Numeros): InicioDelNegocio["revisa"] {
+  if (n.dias_para_responder === null || n.dias_de_entrevistas === null) return null;
+  return {
+    esperan: n.esperan,
+    postularon: n.postularon,
+    avisoQueLleva: n.aviso_que_lleva,
+    diasParaResponder: n.dias_para_responder,
+    entrevistas: {
+      dias: n.dias_de_entrevistas,
+      cuantas: n.entrevistas ?? 0,
+      proxima:
+        n.inicia_en !== null && n.zona_de_entrevista !== null
+          ? {
+              iniciaEn: iso(n.inicia_en),
+              zonaHoraria: n.zona_de_entrevista,
+              primerNombre: n.primer_nombre,
+            }
+          : null,
+    },
+  };
+}
+
 export function rutasDelInicio(d: Parameters<typeof crearContextos>[0]) {
   const app = new OpenAPIHono();
   const { conNegocio } = crearContextos(d);
 
   app.openapi(rutaDelInicio, async (c) => {
-    const r = await conNegocio(c.req.raw.headers, async (tx) => {
-      const [n] = await tx.consultar<Numeros>(NUMEROS);
-      const filas = await tx.consultar<FilaPorResolver>(POR_RESOLVER, [POR_RESOLVER_A_LA_VISTA]);
-      const [e] = await tx.consultar<FilaDeEntrevista>(
-        "select * from empleo.proxima_entrevista_del_negocio()",
-      );
-      if (!n || !filas[0]) throw new Error("Inicio no devolvió sus números");
-      return { n, filas, e };
-    });
+    const r = await conNegocio(c.req.raw.headers, (tx) =>
+      tx.consultar<Numeros & FilaPorResolver>(INICIO, [POR_RESOLVER_A_LA_VISTA]),
+    );
     if ("fallo" in r) return respuesta(r.fallo) as never;
-    const { n, filas, e } = r.ok;
-    if (n.revisa && (!e || n.dias_para_responder === null))
-      throw new Error("Falta una política de Talento para el Inicio del negocio");
+    const [n] = r.ok;
+    if (!n) throw new Error("Inicio no devolvió sus números");
     return c.json(
       {
-        zonaHoraria: n.zona_horaria,
+        zonaHoraria: n.zona_del_negocio,
         hayAvisos: n.avisos > 0,
         abiertos: n.abiertos,
-        revisa:
-          n.revisa && e && n.dias_para_responder !== null
-            ? {
-                esperan: n.esperan,
-                postularon: n.postularon,
-                avisoQueLleva: n.aviso_que_lleva,
-                diasParaResponder: n.dias_para_responder,
-                entrevistas: {
-                  dias: e.dias,
-                  cuantas: e.cuantas,
-                  proxima:
-                    e.inicia_en !== null && e.zona_horaria !== null
-                      ? {
-                          iniciaEn: iso(e.inicia_en),
-                          zonaHoraria: e.zona_horaria,
-                          primerNombre: e.primer_nombre,
-                        }
-                      : null,
-                },
-              }
-            : null,
-        porResolver: {
-          total: filas[0]?.total ?? 0,
-          filas: filas.filter((f) => f.tipo !== null).map(aFila),
-        },
+        revisa: loQueRevisa(n),
+        porResolver: { total: n.total, filas: r.ok.filter((f) => f.tipo !== null).map(aFila) },
       },
       200,
       { "cache-control": "private, no-store" },
