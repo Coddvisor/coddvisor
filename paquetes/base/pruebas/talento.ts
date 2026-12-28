@@ -668,7 +668,7 @@ export async function sembrarListasDelPerfil(db: PGlite): Promise<void> {
       ('XA', 'jornada', 'por_horas', 'Por horas', 2, 'activo'),
       ('XB', 'estudios', 'nivel_basico', 'Nivel básico', 1, 'activo'),
       ('XB', 'horario', 'mananas', 'Por la mañana', 1, 'activo');
-    insert into empleo.requisito (pais_codigo, codigo, nombre, deja_fuera, grupos, es_de_todo_oficio, va_en_el_perfil, orden) values
+    insert into empleo.requisito (pais_codigo, codigo, nombre, deja_fuera, grupos, es_de_todo_oficio, es_para_el_perfil, orden) values
       ('XA', 'atender_clientes', 'Atender a los clientes', 'nunca ha atendido público', '{indispensable,suma,ensena}', true, true, 1),
       ('XA', 'masas_y_horno', 'Preparar masas y hornear', 'todavía no sabe hacerlo', '{indispensable,suma,ensena}', false, true, 2),
       ('XA', 'conocer_la_carta', 'Conocer la carta del local', 'no la conoce todavía', '{ensena}', false, true, 3),

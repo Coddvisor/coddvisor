@@ -13,7 +13,7 @@ import type {
 } from "@coddvisor/empleo/contratos";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
-import { texto } from "@coddvisor/textos";
+import { existe, texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
   BarraDeAccion,
@@ -202,13 +202,10 @@ const SALIDA: Readonly<Record<string, "perfil" | "postulaciones">> = {
  * Lo vigente, según el servidor, cuando el aviso o el consentimiento cambiaron
  * (CV062: [versión del aviso, versión del consentimiento]). La ficha y los
  * catálogos se guardan un rato en el navegador: al volver a pedirlos, se pide
- * sin caché, y el siguiente intento lleva estas versiones aunque lo guardado
- * todavía no las tenga.
+ * sin caché, y el siguiente intento lleva esta versión del aviso aunque lo
+ * guardado todavía no la tenga. La del consentimiento, nunca: se manda solo la
+ * del texto que la persona leyó y marcó (RF-TAL-08; R45, decisión 6).
  */
-interface Vigente {
-  readonly numeroDeVersion: number;
-  readonly consentimiento: number;
-}
 let pedirSinCache = false;
 
 /**
@@ -238,11 +235,9 @@ export async function leerAviso(
   return { ficha: r.datos, cat };
 }
 
-function vigenteDelDetalle(detalle: readonly string[] | undefined): Vigente | null {
-  const [aviso, consentimiento] = (detalle ?? []).map(Number);
-  return Number.isInteger(aviso) && Number.isInteger(consentimiento)
-    ? { numeroDeVersion: aviso as number, consentimiento: consentimiento as number }
-    : null;
+function versionVigenteDelAviso(detalle: readonly string[] | undefined): number {
+  const aviso = Number(detalle?.[0]);
+  return Number.isInteger(aviso) ? aviso : 0;
 }
 
 /** Cuántas páginas de su lista se miran: 200 postulaciones. Más atrás, lo dice el servidor al enviar. */
@@ -284,7 +279,7 @@ function Postular({
   const router = useRouter();
   const ladoALado = useLadoALado();
   const [abierta, setAbierta] = useState(false);
-  const [vigente, setVigente] = useState<Vigente | null>(null);
+  const [versionVigente, setVersionVigente] = useState(0);
   const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<{ texto: string; salida?: string } | null>(null);
@@ -364,8 +359,8 @@ function Postular({
       const r = await operar<Postulado>(`postular:${a.id}`, "/api/talento/postulaciones", {
         cuerpo: {
           opcionId,
-          numeroDeVersion: Math.max(a.numeroDeVersion, vigente?.numeroDeVersion ?? 0),
-          consentimiento: Math.max(cat.consentimiento.numero, vigente?.consentimiento ?? 0),
+          numeroDeVersion: Math.max(a.numeroDeVersion, versionVigente),
+          consentimiento: cat.consentimiento.numero,
         },
       });
       if (r.ok)
@@ -383,7 +378,7 @@ function Postular({
       // El aviso o el consentimiento cambiaron: se vuelve a leer la ficha, sin caché.
       // Sin `sync`, el enrutador la vuelve a leer por detrás y la espera termina antes.
       if (r.clave === "talento.errores.postular_cambio") {
-        setVigente(vigenteDelDetalle(r.detalle));
+        setVersionVigente(versionVigenteDelAviso(r.detalle));
         pedirSinCache = true;
         await router.invalidate({ sync: true });
       }
@@ -391,6 +386,10 @@ function Postular({
       setEnviando(false);
     }
   }
+
+  // Una versión que esta página todavía no sabe decir: rige desde que se publicó la web nueva y esta se abrió
+  // antes. La ficha se ve igual, y postular pide recargar: nadie acepta un texto que no leyó.
+  const textoDesconocido = cat.consentimiento !== null && !existe(cat.consentimiento.clave);
 
   const aviso = error ? (
     <AvisoDeError>
@@ -432,7 +431,11 @@ function Postular({
         cerrar={texto("talento.postular.cerrar")}
         alCerrar={() => setAbierta(false)}
         pie={
-          cat.consentimiento ? (
+          textoDesconocido ? (
+            <Boton intent="secundario" ancho="completo" onClick={() => window.location.reload()}>
+              {texto("talento.postular.recargar")}
+            </Boton>
+          ) : cat.consentimiento ? (
             <Boton
               type="submit"
               form={formulario}
@@ -445,7 +448,9 @@ function Postular({
           ) : null
         }
       >
-        {cat.consentimiento ? (
+        {textoDesconocido ? (
+          <AvisoDeError>{texto("talento.postular.texto_nuevo")}</AvisoDeError>
+        ) : cat.consentimiento ? (
           <Formulario id={formulario} onSubmit={enviar}>
             <Eleccion
               key={a.numeroDeVersion}

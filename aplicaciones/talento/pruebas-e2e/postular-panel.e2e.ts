@@ -205,3 +205,75 @@ test("RF-TAL-08, EX-18: en una pantalla muy baja, tras un error, las opciones se
   await panel.getByRole("radio").first().scrollIntoViewIfNeeded();
   await expect(panel.locator("fieldset label").first()).toBeInViewport({ ratio: 0.9 });
 });
+
+/** Los catálogos de verdad, con el consentimiento que se diga. */
+async function conConsentimiento(page: Page, consentimiento: { numero: number; clave: string }) {
+  await page.route("**/api/talento/publico/catalogos", async (r) => {
+    const cat = (await (await r.fetch()).json()) as Record<string, unknown>;
+    await r.fulfill({ json: { ...cat, consentimiento } });
+  });
+}
+
+test("RF-TAL-08: con un texto que esta página todavía no conoce, el aviso abre igual y postular pide recargar", async ({
+  page,
+}) => {
+  await conConsentimiento(page, { numero: 99, clave: "talento.consentimiento.v99" });
+  const { panel } = await abrirElPanel(page);
+  await expect(page.getByRole("heading", { level: 1, name: FICHA.puesto })).toBeVisible();
+  await expect(panel.getByRole("alert")).toHaveText(texto("talento.postular.texto_nuevo"));
+  await expect(panel.getByRole("checkbox")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: texto("talento.postular.enviar") })).toHaveCount(
+    0,
+  );
+  // Recargada, la página ya trae la web que lo sabe decir.
+  await page.unroute("**/api/talento/publico/catalogos");
+  await panel.getByRole("button", { name: texto("talento.postular.recargar") }).click();
+  await expect(panel).toHaveCount(0);
+  await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
+  await expect(panel.getByRole("checkbox")).toBeVisible();
+});
+
+test("RF-TAL-08: si el consentimiento cambió, nunca se envía la versión nueva sin haberla leído", async ({
+  page,
+}) => {
+  const enviados: { consentimiento: number; numeroDeVersion: number }[] = [];
+  await page.route("**/api/cuenta", (r) =>
+    r.fulfill({ json: { id: "rosa", nombre: "Rosa", email: "a@ejemplo.pe", negocioActivo: null } }),
+  );
+  await conConsentimiento(page, { numero: 1, clave: "talento.consentimiento.v1" });
+  await page.route("**/api/talento/postulaciones", (r) => {
+    enviados.push(r.request().postDataJSON());
+    const clave = "talento.errores.postular_cambio";
+    return r.fulfill({
+      status: 409,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "about:blank",
+        title: clave,
+        status: 409,
+        clave,
+        detalle: ["3", "2"],
+      }),
+    });
+  });
+  const { panel } = await abrirElPanel(page);
+  const enviar = panel.getByRole("button", { name: texto("talento.postular.enviar") });
+  await panel.getByRole("radio").first().check();
+  await panel.getByRole("checkbox").check();
+  await enviar.click();
+  await expect(panel.getByRole("alert")).toHaveText(texto("talento.errores.postular_cambio"));
+  // Los catálogos siguen diciendo la de antes: se manda la que se leyó, y la versión del aviso vigente.
+  await enviar.click();
+  await expect.poll(() => enviados.length).toBe(2);
+  expect(enviados.map((e) => [e.numeroDeVersion, e.consentimiento])).toEqual([
+    [1, 1],
+    [3, 1],
+  ]);
+  // Llega el texto nuevo: lo marcado para el de antes ya no vale.
+  await page.unroute("**/api/talento/publico/catalogos");
+  await conConsentimiento(page, { numero: 2, clave: "talento.consentimiento.v2" });
+  await enviar.click();
+  const nuevo = panel.getByLabel(texto("talento.consentimiento.v2"));
+  await expect(nuevo).toBeVisible();
+  await expect(nuevo).not.toBeChecked();
+});

@@ -55,7 +55,7 @@ create table empleo.requisito (
     constraint requisito_grupos_validos check (
       pg_catalog.cardinality(grupos) >= 1 and grupos <@ array['indispensable', 'suma', 'ensena']),
   es_de_todo_oficio boolean not null default false,
-  va_en_el_perfil boolean not null default true,
+  es_para_el_perfil boolean not null default true,
   orden smallint not null,
   creado_en timestamptz not null default pg_catalog.now(),
   constraint requisito_pkey primary key (pais_codigo, codigo)
@@ -67,7 +67,7 @@ comment on column empleo.requisito.nombre is 'Cómo se lee, en el aviso y en el 
 comment on column empleo.requisito.deja_fuera is 'A quién deja fuera si es indispensable: completa la frase «Deja fuera a quien».';
 comment on column empleo.requisito.grupos is 'En qué grupos de un aviso puede ir: indispensable, suma, ensena. El que solo se enseña en el local no se ofrece en el perfil.';
 comment on column empleo.requisito.es_de_todo_oficio is 'Si sirve para cualquier oficio. Si no, sale en los de empleo.requisito_de_oficio.';
-comment on column empleo.requisito.va_en_el_perfil is 'Si una persona lo puede marcar en su perfil. No, cuando ahí se lee mal: conocer los productos de un local que no se nombra.';
+comment on column empleo.requisito.es_para_el_perfil is 'Si una persona lo puede marcar en su perfil. No, cuando ahí se lee mal: conocer los productos de un local que no se nombra.';
 comment on column empleo.requisito.orden is 'En qué orden se muestra.';
 comment on column empleo.requisito.creado_en is 'Cuándo entró a la lista.';
 select nucleo.preparar_tabla('empleo.requisito', 'catalogo');

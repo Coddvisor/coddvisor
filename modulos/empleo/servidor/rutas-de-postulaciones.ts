@@ -157,9 +157,10 @@ const rutaGuardarPerfil = createRoute({
   request: cuerpo(PerfilParaGuardar),
   responses: {
     200: json(PerfilGuardado, "El perfil guardado, con su versión"),
-    400: problema("Datos inválidos o un oficio fuera del catálogo"),
+    400: problema("Datos inválidos, o un oficio o una opción fuera de su lista"),
     403: problema("Sin sesión"),
     409: problema("El perfil cambió desde que se abrió"),
+    422: problema("Se pasa de un tope del perfil (detalle: cuál y su máximo)"),
   },
 });
 const rutaPostular = createRoute({

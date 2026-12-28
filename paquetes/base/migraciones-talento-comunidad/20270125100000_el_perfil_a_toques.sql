@@ -300,7 +300,7 @@ begin
                 where n.codigo <> all (coalesce(v_antes.sabe_hacer, '{}'::text[]))
                   and not exists (select 1 from empleo.requisito r
                                    where r.pais_codigo = v_perfil.pais_codigo and r.codigo = n.codigo and r.estado = 'activo'
-                                     and r.va_en_el_perfil and r.grupos && array['indispensable', 'suma'])) then
+                                     and r.es_para_el_perfil and r.grupos && array['indispensable', 'suma'])) then
       raise exception 'Algo de lo que sabe hacer no está en la lista' using errcode = '22023';
     end if;
   end if;
@@ -432,7 +432,7 @@ begin
                 select pg_catalog.jsonb_build_object('lista', 'sabe_hacer', 'codigo', q.codigo, 'nombre', q.nombre)
                   from empleo.requisito q
                  where q.pais_codigo = p.pais_codigo and q.codigo = any (p.sabe_hacer)
-                   and not (q.estado = 'activo' and q.va_en_el_perfil and q.grupos && array['indispensable', 'suma'])) r), '[]'::jsonb))
+                   and not (q.estado = 'activo' and q.es_para_el_perfil and q.grupos && array['indispensable', 'suma'])) r), '[]'::jsonb))
           from empleo.perfil_postulante p where p.cuenta_id = v_cuenta and p.estado = 'activo');
 end
 $$;

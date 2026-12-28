@@ -70,7 +70,7 @@ De la persona (clase `persona`):
 
 | Tabla | Qué guarda |
 |---|---|
-| `empleo.perfil_postulante` | El perfil rápido. Ningún negocio lo lee |
+| `empleo.perfil_postulante` | El perfil: lo que la persona escribe y, desde R45, lo que elige de las listas de su país (abajo, «El perfil a toques»). Ningún negocio lo lee |
 | `empleo.postulacion` | Una por aviso público y cuenta: la copia de lo enviado, las versiones del aviso y del consentimiento, su `situacion` de un catálogo, su `version` y `vence_en`. Apunta al aviso público, no al aviso del negocio |
 | `empleo.postulacion_evento` | Cada paso, por una transición del catálogo. No es libro: se vacía al olvidar |
 | `empleo.mensaje` | La conversación, desde Me interesa (decisión D2). No es libro: se vacía al olvidar |
@@ -109,8 +109,12 @@ Lo público (clase `comun`, con un rol de solo lectura):
 Catálogos: `empleo.transicion`, `empleo.motivo` (lista cerrada),
 `empleo.asunto_de_mensaje` (lista cerrada),
 `empleo.unidad_de_pago`, `empleo.oficio`, `empleo.pregunta_permitida`,
-`empleo.consentimiento_version` (el texto, con vigencia) y
-`empleo.terminos_version` (los términos, por parte y por país, con vigencia).
+`empleo.consentimiento_version` (el texto, con vigencia, y si deja enviar lo que
+se elige de las listas),
+`empleo.terminos_version` (los términos, por parte y por país, con vigencia),
+`empleo.opcion_de_perfil` (las seis listas del perfil, por país) y
+`empleo.requisito` con `empleo.requisito_de_oficio` (lo que un aviso puede pedir
+y una persona puede decir que sabe hacer, por país, y en qué oficios sale).
 
 Quedan fuera de la ola: las notas del negocio, las opiniones, los sellos, la
 relación laboral, el descarte anticipado, el primer día y el CV.
@@ -309,6 +313,11 @@ el enlace, ver «La dirección») y
 sin caché; un freno por IP en la memoria del servidor, sin guardarla). La
 persona reporta también desde su postulación:
 `POST /api/talento/mis-postulaciones/{id}/reportar`.
+
+Las listas de un país, sin sesión y con caché (R20 y R45):
+`GET /api/talento/publico/paises/{pais}/distritos`, `…/perfil` (las opciones del
+perfil y cuánto se puede elegir) y `…/requisitos`. Un país sin listas responde
+vacío.
 
 Persona: `GET` y `PUT /api/talento/perfil`, `POST /api/talento/postulaciones`,
 `GET /api/talento/mis-postulaciones`, `GET /api/talento/mis-postulaciones/{id}`,
@@ -1036,6 +1045,29 @@ solicitud: la frase y la barra de las publicaciones del mes.
   pantalla y no suma una visita.
 - **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
   los abiertos hasta que recargue.
+
+## El perfil a toques
+
+Desde R45 (RF-TAL-53) casi todo el perfil se elige de listas. Cómo funciona:
+
+- **Las listas son datos del país.** Las siembra `paquetes/paises/pe/semillas.ts`
+  en cada despliegue. Quitar una opción de ahí la deja inactiva: quien ya la tenía
+  la conserva y la lee en `retiradas`; nadie más la puede marcar.
+- **Los topes son políticas con fecha:** `talento.oficios_del_perfil`,
+  `talento.trabajos_anteriores_del_perfil`, `talento.distritos_del_perfil` y
+  `talento.dias_de_empezar_ya`. Quien ya tenía más que un tope guarda lo suyo y
+  puede quitar, no sumar (CV390; el detalle dice cuál y su máximo).
+- **Al guardar, lo que no llega no se toca** y lo vacío se quita. Así una página
+  abierta desde antes no borra lo que no conoce. Por eso los campos nuevos del
+  contrato son optativos y sin valor de fábrica.
+- **«Puedo empezar ya»** guarda desde cuándo se marcó y se apaga al leerlo
+  (`empleo.puede_empezar_ya`): quien lea esa columna aplica el plazo.
+- **La copia la arma `empleo.copia_del_perfil`,** y `empleo.postular` la llama.
+  Lo elegido entra solo si la versión del consentimiento que la persona aceptó lo
+  dice (`incluye_lo_elegido`), con el nombre de cada opción, y lo que no llenó no
+  entra. Una versión nueva que no lo diga deja de enviarlo.
+- **La web manda solo la versión del texto que la persona leyó.** Si rige una que
+  esa página todavía no conoce, el aviso se ve igual y postular pide recargar.
 
 ## Lo que no hace
 

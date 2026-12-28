@@ -46,6 +46,10 @@ const RETIRADAS = 42;
 const NACIDAS_DESPUES = [
   "control.mensaje_a_coddvisor",
   "empleo.asunto_de_mensaje",
+  // R45 (RF-TAL-53 y RF-TAL-30).
+  "empleo.opcion_de_perfil",
+  "empleo.requisito",
+  "empleo.requisito_de_oficio",
   // R21 (RF-TAL-34).
   "empleo.terminos_aceptados",
   "empleo.terminos_aceptados_por_negocio",

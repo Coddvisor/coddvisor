@@ -567,16 +567,16 @@ export async function sembrarPerfilPeru(
        update empleo.requisito r set estado = 'inactivo'
         where r.pais_codigo = $1 and r.estado = 'activo'
           and not exists (select 1 from nuevos n where n.codigo = r.codigo))
-     insert into empleo.requisito as r (pais_codigo, codigo, nombre, deja_fuera, grupos, es_de_todo_oficio, va_en_el_perfil, orden)
+     insert into empleo.requisito as r (pais_codigo, codigo, nombre, deja_fuera, grupos, es_de_todo_oficio, es_para_el_perfil, orden)
      select $1, n.codigo, n.nombre, n.deja_fuera, n.grupos, n.todos, n.perfil, n.orden from nuevos n
      on conflict (pais_codigo, codigo) do update
        set nombre = excluded.nombre, deja_fuera = excluded.deja_fuera, grupos = excluded.grupos,
-           es_de_todo_oficio = excluded.es_de_todo_oficio, va_en_el_perfil = excluded.va_en_el_perfil,
+           es_de_todo_oficio = excluded.es_de_todo_oficio, es_para_el_perfil = excluded.es_para_el_perfil,
            orden = excluded.orden, estado = 'activo'
        where r.estado <> 'eliminado'
-         and (r.nombre, r.deja_fuera, r.grupos, r.es_de_todo_oficio, r.va_en_el_perfil, r.orden, r.estado)
+         and (r.nombre, r.deja_fuera, r.grupos, r.es_de_todo_oficio, r.es_para_el_perfil, r.orden, r.estado)
          is distinct from
-         (excluded.nombre, excluded.deja_fuera, excluded.grupos, excluded.es_de_todo_oficio, excluded.va_en_el_perfil,
+         (excluded.nombre, excluded.deja_fuera, excluded.grupos, excluded.es_de_todo_oficio, excluded.es_para_el_perfil,
           excluded.orden, 'activo')`,
     [PAIS, filas],
   );

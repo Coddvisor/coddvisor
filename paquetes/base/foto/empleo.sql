@@ -915,7 +915,7 @@ create table empleo.requisito (
   deja_fuera text not null,  -- A quién deja fuera si es indispensable: completa la frase «Deja fuera a quien».
   grupos text[] not null,  -- En qué grupos de un aviso puede ir: indispensable, suma, ensena. El que solo se enseña en el local no se ofrece en el perfil.
   es_de_todo_oficio boolean not null default false,  -- Si sirve para cualquier oficio. Si no, sale en los de empleo.requisito_de_oficio.
-  va_en_el_perfil boolean not null default true,  -- Si una persona lo puede marcar en su perfil. No, cuando ahí se lee mal: conocer los productos de un local que no se nombra.
+  es_para_el_perfil boolean not null default true,  -- Si una persona lo puede marcar en su perfil. No, cuando ahí se lee mal: conocer los productos de un local que no se nombra.
   orden smallint not null,  -- En qué orden se muestra.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró a la lista.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
@@ -3386,7 +3386,7 @@ begin
                 where n.codigo <> all (coalesce(v_antes.sabe_hacer, '{}'::text[]))
                   and not exists (select 1 from empleo.requisito r
                                    where r.pais_codigo = v_perfil.pais_codigo and r.codigo = n.codigo and r.estado = 'activo'
-                                     and r.va_en_el_perfil and r.grupos && array['indispensable', 'suma'])) then
+                                     and r.es_para_el_perfil and r.grupos && array['indispensable', 'suma'])) then
       raise exception 'Algo de lo que sabe hacer no está en la lista' using errcode = '22023';
     end if;
   end if;
@@ -4212,7 +4212,7 @@ begin
                 select pg_catalog.jsonb_build_object('lista', 'sabe_hacer', 'codigo', q.codigo, 'nombre', q.nombre)
                   from empleo.requisito q
                  where q.pais_codigo = p.pais_codigo and q.codigo = any (p.sabe_hacer)
-                   and not (q.estado = 'activo' and q.va_en_el_perfil and q.grupos && array['indispensable', 'suma'])) r), '[]'::jsonb))
+                   and not (q.estado = 'activo' and q.es_para_el_perfil and q.grupos && array['indispensable', 'suma'])) r), '[]'::jsonb))
           from empleo.perfil_postulante p where p.cuenta_id = v_cuenta and p.estado = 'activo');
 end
 $function$
