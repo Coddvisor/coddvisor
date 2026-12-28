@@ -677,14 +677,14 @@ lista cerrada del plano de control (BD-16, T53).
   Hecho cuando: los casos de integrantes y del equipo de
   `accesos-retirados.test.ts` pasan, y las pruebas de hoy de integrantes y
   del equipo siguen pasando. (hecha por FA, 2026-12-28)
-- [ ] T55 Los disparadores de `empleo` que anotan (fila 37), en una migración
+- [x] T55 Los disparadores de `empleo` que anotan (fila 37), en una migración
   de Talento: sobre `empleo.postulacion`, cuando pasa a `retirada`; sobre
   `empleo.entrevista`, cuando pasa a `cancelada`, con el lado de
   `lado_que_cancelo`; y sobre `empleo.bloqueo`, cuando nace, con la huella
   de su postulación. Con la misma regla de T54 para no anotar dos veces.
   Necesita: T54. Cumple: RF-TAL-16.
   Hecho cuando: `accesos-retirados.test.ts` pasa entera, y las pruebas de hoy
-  de postular, entrevistas y bloqueos siguen pasando.
+  de postular, entrevistas y bloqueos siguen pasando. (hecha por FA, 2026-12-28)
 - [ ] T56 El núcleo de `membresia` (fila 38). Primero, en
   `paquetes/base/pruebas/integrantes.test.ts`, los casos que dan de baja,
   suspenden y dejan sin rol con el núcleo, con el rol del flujo y sin

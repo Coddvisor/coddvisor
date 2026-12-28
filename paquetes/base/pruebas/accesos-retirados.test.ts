@@ -9,6 +9,7 @@ import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apo
 import { conPlan, invitarConEnlace, sesionConSegundoPaso } from "./salida.ts";
 import {
   aceptar,
+  avisoVisible,
   bloquear,
   type Caso,
   type Equipo,
@@ -19,7 +20,9 @@ import {
   integrante,
   type Negocio,
   negocioNuevo,
+  personaConPerfil,
   postulacionCon,
+  postularComo,
   proponer,
   responder,
   resumen,
@@ -272,6 +275,21 @@ describe("RF-TAL-16: lo que un negocio deja de poder leer o escribir queda anota
     );
     // Ninguna postulación se retiró.
     for (const p of [persona, negocio, coddvisor]) assert.deepStrictEqual(await anotado(p.id), []);
+  });
+
+  it("RF-TAL-13, RF-TAL-16: bloquear al negocio lo anota con cada postulación suya a ese negocio, y con ninguna otra", async () => {
+    // La copia puede no tener la postulación desde la que lo bloqueó.
+    const p = await conCita(false);
+    const otroAviso = await avisoVisible(db, p.g, t);
+    const segunda = await postularComo(db, p.cuenta, otroAviso);
+    const ajena = await postularComo(db, await personaConPerfil(db), otroAviso);
+    const deOtroNegocio = await negocioNuevo(db);
+    const aOtro = await postularComo(db, p.cuenta, await avisoVisible(db, deOtroNegocio, t));
+    await bloquear(db, p.cuenta, segunda);
+    assert.deepStrictEqual(
+      [await anotado(segunda), await anotado(p.id), await anotado(ajena), await anotado(aOtro)],
+      [["bloqueo bloqueado"], ["bloqueo bloqueado"], [], []],
+    );
   });
 
   it("RF-TAL-13, RF-TAL-16: bloquear al negocio, con la postulación desde la que se bloqueó", async () => {
