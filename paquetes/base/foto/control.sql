@@ -517,6 +517,7 @@ CREATE INDEX equipo_coddvisor_sistema ON control.equipo_coddvisor USING btree (s
 CREATE UNIQUE INDEX equipo_coddvisor_un_acceso_abierto ON control.equipo_coddvisor USING btree (cuenta_id, sistema) WHERE ((estado = 'activo'::text) AND (vigente_hasta IS NULL));
 CREATE UNIQUE INDEX equipo_coddvisor_un_acceso_por_invitacion ON control.equipo_coddvisor USING btree (invitacion_id) WHERE (invitacion_id IS NOT NULL);
 CREATE UNIQUE INDEX equipo_coddvisor_un_acceso_por_pedido ON control.equipo_coddvisor USING btree (pedido_id) WHERE (pedido_id IS NOT NULL);
+CREATE TRIGGER acceso_retirado AFTER UPDATE OF vigente_hasta, estado ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.anotar_lugar_cerrado();
 CREATE TRIGGER equipo_con_rol_activo BEFORE INSERT OR UPDATE OF rol_del_equipo, sistema, origen, estado ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.equipo_con_rol_activo();
 CREATE TRIGGER equipo_de_pedido_coherente BEFORE INSERT OR UPDATE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.equipo_de_pedido_coherente();
 CREATE TRIGGER proteger_el_piso BEFORE INSERT OR DELETE OR UPDATE ON control.equipo_coddvisor FOR EACH ROW EXECUTE FUNCTION control.proteger_el_piso();
@@ -1588,6 +1589,52 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.visita_por_hora FOR EACH ST
 -- permisos de coddvisor_puertas_empleo sobre origen_codigo: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre pais_codigo: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre tipo_de_pagina_codigo: INSERT, SELECT
+
+-- Anota en control.acceso_retirado que una fila dejó de dar acceso (RF-TAL-16), por la huella de su id, cómo quedó y el día en UTC. Si la misma transacción ya anotó lo mismo, no lo anota otra vez. La llaman los disparadores de identidad, de control y de empleo, con el permiso de quien hizo el cambio. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION control.anotar_acceso_retirado(p_tipo text, p_fila uuid, p_como_quedo text, p_dia date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_resumen text := pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_fila::text, 'UTF8')), 'hex');
+begin
+  -- now() es el comienzo de la transacción: una entrada igual con ese mismo
+  -- creado_en la anotó ella. Así volver a olvidar, que anota antes de quitar el
+  -- acceso, no deja dos; y dos bajas, en dos transacciones, sí dejan dos.
+  if exists (select 1 from control.acceso_retirado a
+              where a.resumen = v_resumen and a.tipo = p_tipo and a.como_quedo = p_como_quedo
+                and a.creado_en = pg_catalog.now()) then
+    return;
+  end if;
+  insert into control.acceso_retirado (id, tipo, resumen, como_quedo, fecha_de_retiro)
+    values (nucleo.uuid_nuevo(), p_tipo, v_resumen, p_como_quedo, p_dia);
+end
+$function$
+;
+
+-- El disparador de control.equipo_coddvisor que anota en control.acceso_retirado que un lugar del equipo de Coddvisor dejó de dar acceso (RF-TAL-16), con el día en UTC en que deja de valer: el de su vigente_hasta, que puede ser futuro, o el de hoy si sale de activo. Alargarlo, o tocar uno ya cerrado, no anota nada. Corre con el permiso de quien hizo el cambio: control no tiene rol de puertas.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION control.anotar_lugar_cerrado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- Solo si daba acceso, o lo iba a dar, y deja de darlo o lo deja antes.
+  if old.estado <> 'activo' or old.vigente_hasta <= pg_catalog.now() then
+    return null;
+  end if;
+  if new.estado <> 'activo' then
+    perform control.anotar_acceso_retirado('equipo', new.id, 'cerrado', (pg_catalog.now() at time zone 'UTC')::date);
+  elsif new.vigente_hasta is not null and (old.vigente_hasta is null or new.vigente_hasta < old.vigente_hasta) then
+    perform control.anotar_acceso_retirado('equipo', new.id, 'cerrado', (new.vigente_hasta at time zone 'UTC')::date);
+  end if;
+  return null;
+end
+$function$
+;
 
 -- Lo anotado en el historial del equipo dice quién lo hizo si fue en el panel, y frena todo cambio que no sea vaciar a las personas pasados los años de retención (CV002; RF-TAL-52).
 -- dueño: migrador; la ejecutan: solo su dueño

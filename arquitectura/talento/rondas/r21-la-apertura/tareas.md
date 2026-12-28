@@ -664,7 +664,7 @@ lista cerrada del plano de control (BD-16, T53).
   Hecho cuando: los casos de forma y de estados imposibles de T52 pasan, el
   verificador pasa, e `inventario-de-datos-personales.test.ts` falla con la
   fila nueva antes de la migración y pasa después. (hecha por FA, 2026-12-28)
-- [ ] T54 Los disparadores de `identidad` y de `control` que anotan (fila 37),
+- [x] T54 Los disparadores de `identidad` y de `control` que anotan (fila 37),
   en una migración de Talento, con sus funciones en su propio módulo, como
   `identidad.copiar_membresia`: uno sobre `identidad.membresia`, cuando su
   situación pasa a `suspendida` o a `de_baja` por cualquier camino; otro
@@ -676,7 +676,7 @@ lista cerrada del plano de control (BD-16, T53).
   tablas de las cuentas (decisión 22). Necesita: T53. Cumple: RF-TAL-16.
   Hecho cuando: los casos de integrantes y del equipo de
   `accesos-retirados.test.ts` pasan, y las pruebas de hoy de integrantes y
-  del equipo siguen pasando.
+  del equipo siguen pasando. (hecha por FA, 2026-12-28)
 - [ ] T55 Los disparadores de `empleo` que anotan (fila 37), en una migración
   de Talento: sobre `empleo.postulacion`, cuando pasa a `retirada`; sobre
   `empleo.entrevista`, cuando pasa a `cancelada`, con el lado de

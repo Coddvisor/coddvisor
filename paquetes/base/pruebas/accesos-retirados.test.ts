@@ -45,7 +45,7 @@ const anotado = async (fila: string): Promise<string[]> =>
     await db.query<{ v: string }>(
       `select tipo || ' ' || como_quedo ||
               case when fecha_de_retiro = (creado_en at time zone 'UTC')::date then '' else ' ' || fecha_de_retiro end as v
-         from control.acceso_retirado where resumen = $1 order by creado_en, id`,
+         from control.acceso_retirado where resumen = $1 order by creado_en, como_quedo desc`,
       [resumen(fila)],
     )
   ).rows.map((f) => f.v);
@@ -78,6 +78,7 @@ async function pasarA(g: Negocio, sesion: string, cuenta: string, hacia: string)
 describe("RF-TAL-16: quitar el acceso de un integrante queda anotado", () => {
   it("RF-TAL-16: dar de baja deja su rol archivado y la baja; suspender, la suspensión", async () => {
     const g = await negocioNuevo(db);
+    await conPlan(db, g);
     const sesion = await sesionConSegundoPaso(db, g.cuenta);
     const deBaja = await integrante(db, g, "vendedor");
     const suspendida = await integrante(db, g, "encargado");

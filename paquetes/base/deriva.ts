@@ -154,6 +154,14 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
   "empleo.al_olvidar_un_local":
     "lo que Talento hace cuando un local se olvida: cierra avisos, cancela citas y lo anota en control.olvido. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
   // R21 de Talento, solicitud 4 (RF-TAL-16).
+  "control.anotar_acceso_retirado":
+    "anota en control.acceso_retirado, que es de Talento y solo existe en la base pública",
+  "identidad.anotar_membresia_retirada":
+    "la función del disparador de identidad.membresia que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
+  "identidad.anotar_rol_retirado":
+    "la función del disparador de identidad.asignacion que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
+  "control.anotar_lugar_cerrado":
+    "la función del disparador de control.equipo_coddvisor que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
   "identidad.cerrar_lugar_del_equipo_de":
     "llena una tabla de las cuentas (el equipo de Coddvisor), que vive en la base pública (regla 6 de 02): vuelve a cerrar un lugar del equipo que una copia restaurada devolvió abierto",
 };

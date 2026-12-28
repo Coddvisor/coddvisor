@@ -31,6 +31,7 @@ CREATE INDEX asignacion_establecimiento ON identidad.asignacion USING btree (ten
 CREATE INDEX asignacion_membresia ON identidad.asignacion USING btree (tenant_id, membresia_id);
 CREATE UNIQUE INDEX asignacion_pkey ON identidad.asignacion USING btree (tenant_id, id);
 CREATE UNIQUE INDEX asignacion_unica ON identidad.asignacion USING btree (tenant_id, membresia_id, rol_codigo, establecimiento_id) NULLS NOT DISTINCT WHERE (estado <> 'eliminado'::text);
+CREATE TRIGGER acceso_retirado AFTER UPDATE OF estado ON identidad.asignacion FOR EACH ROW WHEN (((old.estado = 'activo'::text) AND (new.estado <> 'activo'::text))) EXECUTE FUNCTION identidad.anotar_rol_retirado();
 CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE ON identidad.asignacion DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_asignacion();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.asignacion FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.asignacion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
@@ -118,6 +119,7 @@ CREATE INDEX membresia_cuenta ON identidad.membresia USING btree (cuenta_id) WHE
 CREATE UNIQUE INDEX membresia_cuenta_unica ON identidad.membresia USING btree (tenant_id, cuenta_id) WHERE (estado <> 'eliminado'::text);
 CREATE UNIQUE INDEX membresia_pkey ON identidad.membresia USING btree (tenant_id, id);
 CREATE UNIQUE INDEX membresia_un_principal ON identidad.membresia USING btree (tenant_id) WHERE (es_principal AND (situacion = 'activa'::text) AND (estado = 'activo'::text));
+CREATE TRIGGER acceso_retirado AFTER UPDATE OF situacion, estado ON identidad.membresia FOR EACH ROW WHEN (((old.estado = 'activo'::text) AND (((new.situacion = ANY (ARRAY['suspendida'::text, 'de_baja'::text])) AND (new.situacion IS DISTINCT FROM old.situacion)) OR ((new.estado <> 'activo'::text) AND (old.situacion <> 'de_baja'::text))))) EXECUTE FUNCTION identidad.anotar_membresia_retirada();
 CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE OF situacion, estado ON identidad.membresia DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_membresia();
 CREATE TRIGGER copia_en_el_indice AFTER INSERT OR UPDATE ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION identidad.copiar_membresia();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.membresia FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
@@ -764,6 +766,24 @@ AS $function$
 $function$
 ;
 
+-- El disparador de identidad.membresia que anota en control.acceso_retirado que un integrante quedó suspendido o de baja (RF-TAL-16), por cualquier camino. Reactivar o invitar otra vez no anota nada ni borra lo anotado.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.anotar_membresia_retirada()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform control.anotar_acceso_retirado('membresia', new.id,
+    -- Una fila que deja de estar activa no da acceso: vuelve a quedar de baja.
+    case when new.estado = 'activo' and new.situacion = 'suspendida' then 'suspendida' else 'de_baja' end,
+    (pg_catalog.now() at time zone 'UTC')::date);
+  return null;
+end
+$function$
+;
+
 -- Anota el secreto cifrado de la app de códigos de la cuenta abierta, pendiente de confirmar. Una ya activa no se cambia desde la aplicación (CV053); bloqueada, tampoco (CV056).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.anotar_mi_segundo_paso(p_secreto_cifrado text)
@@ -830,6 +850,21 @@ begin
   -- Sigue en el mismo negocio, y la sesión de antes, también la copiada, se cierra.
   update control.sesion set negocio_activo_id = v_antes.negocio_activo_id where id = p_sesion;
   update control.sesion set estado = 'eliminado' where id = p_sesion_de_antes;
+end
+$function$
+;
+
+-- El disparador de identidad.asignacion que anota en control.acceso_retirado que a un integrante se le archivó un rol (RF-TAL-16), con la huella de su membresía: al restaurar una copia queda sin rol, y el dueño le vuelve a dar el suyo. También al darlo de baja, que archiva sus roles.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.anotar_rol_retirado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform control.anotar_acceso_retirado('membresia', new.membresia_id, 'sin_rol', (pg_catalog.now() at time zone 'UTC')::date);
+  return null;
 end
 $function$
 ;
