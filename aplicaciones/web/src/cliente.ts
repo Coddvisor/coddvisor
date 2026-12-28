@@ -41,10 +41,16 @@ export function ponerLaPestana(cual: Pestana | null): void {
 
 /**
  * Lo que no es de un negocio: quién es la persona, la lista de sus negocios, cuál
- * elige y si sigue ahí. Lo demás es del negocio de la pestaña, también lo que
- * todavía no existe: así lo mira el servidor (modulos/identidad/servidor/pestana.ts).
+ * elige, si sigue ahí y el segundo paso, también el de quien es del equipo. Lo
+ * demás es del negocio de la pestaña. Aquí se toma cada prefijo entero y el
+ * servidor anota ruta por ruta (modulos/identidad/servidor/pestana.ts):
+ * pruebas/pestana-contra-el-servidor.test.ts exige que digan lo mismo de cada
+ * ruta que escribe.
  */
-const DE_LA_PERSONA = /^\/api\/(cuenta|negocios|sesion|invitaciones|segundo-paso)([/?]|$)/;
+const DE_LA_PERSONA = /^\/api\/(cuenta|negocios|sesion|invitaciones|equipo\/segundo-paso)([/?]|$)/;
+
+/** Verdadero si el número pendiente de esa ruta se queda con su negocio. */
+export const esDeUnNegocio = (ruta: string): boolean => !DE_LA_PERSONA.test(ruta);
 
 const cliente = crearClienteWeb({
   claves: { sinRed: SIN_RED, algoFallo: claveDelErrorAlEntrar(null) },
@@ -54,7 +60,7 @@ const cliente = crearClienteWeb({
     cual: () => pestana,
     encabezados: { cuenta: ENCABEZADO_DE_LA_CUENTA, negocio: ENCABEZADO_DEL_NEGOCIO },
     esPublica: (ruta) => ruta === "/api/entrada" || ruta === "/api/salud",
-    esDeUnNegocio: (ruta) => !DE_LA_PERSONA.test(ruta),
+    esDeUnNegocio,
     claves: { otroNegocio: CLAVE_DE_OTRO_NEGOCIO, otraPersona: CLAVE_DE_OTRA_PERSONA },
     // Qué hace la web cuando otra pestaña cambió de negocio o de persona lo pone
     // la pantalla de elegir negocio (T27). Quien pidió recibe igual su respuesta.
