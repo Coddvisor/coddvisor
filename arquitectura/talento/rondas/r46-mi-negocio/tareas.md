@@ -37,11 +37,11 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   Hecho cuando: pasan las pruebas de base «llega a lo visible y a lo pausado, no
   a lo cerrado», «no gasta publicación ni cambia vencimiento ni versión», «con
   RUC de persona no hay frase» y `aviso-publicado-personal.test.ts`. (hecha por FA, 2026-12-28)
-- [ ] T6 «El equipo ya aprobó su primer aviso» en una sola función, y
+- [x] T6 «El equipo ya aprobó su primer aviso» en una sola función, y
   `publicar_aviso` la usa. Un commit que ordena, sin cambiar lo que hace.
   Cumple: RF-TAL-06.
   Hecho cuando: pasan sin cambios las pruebas y las carreras de publicar, y la
-  prueba «rechazado no cuenta; cerrado o retirado, sí».
+  prueba «rechazado no cuenta; cerrado o retirado, sí». (hecha por FA, 2026-12-28)
 - [ ] T7 `empleo.mi_ficha` y `empleo.guardar_ficha`: lo de lista y el año, al
   momento; el nombre y la frase, en espera si toca. Necesita: T4, T5, T6.
   Cumple: RF-TAL-54, RF-TAL-04, RF-TAL-18.
