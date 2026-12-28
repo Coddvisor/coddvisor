@@ -1524,6 +1524,29 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.verificacion_negocio FOR EACH
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.verificacion_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
+-- tabla control.version_del_caso (clase control; seguridad por fila: no): Qué versiones de su aviso tocaron los reportes de un caso (RF-TAL-17): la que estaba a la vista al reportar y, si reportó quien postuló, la que aceptó, cuando es otra. El texto está en empleo.aviso_version. Nunca dice quién reportó, cuántos ni a qué hora. Solo se anexa. La escribe empleo.anotar_reporte y la lee empleo.leer_caso; la aplicación no la lee.
+create table control.version_del_caso (
+  revision_id uuid not null,  -- El caso de la cola del equipo.
+  numero_de_version integer not null,  -- El número de la versión del aviso (empleo.aviso_version.numero).
+  papel text not null,  -- publicada: la que estaba a la vista, o la última que lo estuvo, cuando se reportó. aceptada: la que aceptó al postular quien reportó, si es otra.
+  creado_en timestamp with time zone not null,  -- El día (UTC) en que se anotó, sin la hora: con ella se podría saber quién reportó. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: el caso no dice quién reportó, y una regla lo exige. Lo pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla version_del_caso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla version_del_caso_numero_valido: CHECK ((numero_de_version >= 1))
+-- regla version_del_caso_papel_valido: CHECK ((papel = ANY (ARRAY['publicada'::text, 'aceptada'::text])))
+-- regla version_del_caso_pkey: PRIMARY KEY (revision_id, numero_de_version, papel)
+-- regla version_del_caso_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
+-- regla version_del_caso_siempre_activa: CHECK ((estado = 'activo'::text))
+-- regla version_del_caso_sin_hora: CHECK ((((creado_en AT TIME ZONE 'UTC'::text))::time without time zone = '00:00:00'::time without time zone))
+-- regla version_del_caso_sin_quien: CHECK ((creado_por IS NULL))
+CREATE UNIQUE INDEX version_del_caso_pkey ON control.version_del_caso USING btree (revision_id, numero_de_version, papel);
+CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON control.version_del_caso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.version_del_caso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sello BEFORE INSERT ON control.version_del_caso FOR EACH ROW EXECUTE FUNCTION empleo.sellar_version_del_caso();
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT
+
 -- tabla control.visita_por_hora (clase control; seguridad por fila: no): Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (RF-TAL-24, R13). Solo suma: no guarda a quién, ni qué aviso, ni la hora exacta de una visita. La escribe empleo.anotar_visita y la lee empleo.cifras_de_talento.
 create table control.visita_por_hora (
   pais_codigo text not null,  -- El país donde opera Talento, en ISO 3166-1 de dos letras. Su zona (pais.zona_horaria) dice el día y la hora.

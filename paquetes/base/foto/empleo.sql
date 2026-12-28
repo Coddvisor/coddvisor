@@ -6673,6 +6673,21 @@ end
 $function$
 ;
 
+-- Los sellos de control.version_del_caso (BD-09), sin la hora ni quién: con ellos se podría saber quién reportó (RF-TAL-17).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.sellar_version_del_caso()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  new.creado_en := pg_catalog.date_trunc('day', pg_catalog.now(), 'UTC');
+  new.creado_por := null;
+  return new;
+end
+$function$
+;
+
 -- Los sellos de control.visita_por_hora (BD-09), sin minutos ni quién: el instante de una visita no se guarda (RF-TAL-24, decisión 1).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.sellar_visita()

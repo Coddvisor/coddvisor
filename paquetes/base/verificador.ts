@@ -345,11 +345,14 @@ const PROPIO = (n: string) =>
  * borra sus filas, las de lo que ella misma retira, apagando y volviendo a
  * encender su candado en la misma transacción. La lista de olvidados, desde R21
  * de Talento: si una fila se pudiera cambiar o borrar, restaurar una copia
- * devolvería a quien pidió que lo olvidaran (RF-TAL-16).
+ * devolvería a quien pidió que lo olvidaran (RF-TAL-16). Las versiones de un
+ * caso, desde R34: si se pudieran cambiar, el equipo decidiría sobre un texto
+ * que nadie reportó (RF-TAL-17).
  */
 export const TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN = [
   "control.migracion_aplicada",
   "control.olvido",
+  "control.version_del_caso",
   "nucleo.tabla_registrada",
 ] as const;
 
@@ -433,6 +436,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.sistema_del_negocio",
   "control.verificacion",
   "control.verificacion_negocio",
+  "control.version_del_caso",
   "control.visita_por_hora",
   // El registro de tablas del núcleo: tampoco es de un negocio.
   "nucleo.tabla_registrada",

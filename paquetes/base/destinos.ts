@@ -45,7 +45,7 @@ export const DESTINOS: Readonly<Record<string, DestinoDeEsquema>> = {
     dueno: "cuentas",
     tablas: {
       migracion_aplicada: "comun",
-      // Las 14 tablas de control de Talento: solo las usa el rol de sus puertas,
+      // Las 15 tablas de control de Talento: solo las usa el rol de sus puertas,
       // por tabla o, en visita_por_hora, por columna.
       aviso_publicado_de: "talento-comunidad",
       cancelacion_del_negocio: "talento-comunidad",
@@ -60,6 +60,7 @@ export const DESTINOS: Readonly<Record<string, DestinoDeEsquema>> = {
       reportes_del_dia: "talento-comunidad",
       revision_del_equipo: "talento-comunidad",
       verificacion_negocio: "talento-comunidad",
+      version_del_caso: "talento-comunidad",
       visita_por_hora: "talento-comunidad",
     },
   },

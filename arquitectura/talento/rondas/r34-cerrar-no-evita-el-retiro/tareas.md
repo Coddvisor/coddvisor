@@ -66,7 +66,7 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
 
 ## Solicitud 2: el equipo lee lo que se reportó
 
-- [ ] T8 Qué versiones tocó el caso: primero, en
+- [x] T8 Qué versiones tocó el caso: primero, en
   `el-caso-dice-lo-que-se-reporto.test.ts`, «los reportes de antes tienen su
   versión, y la tabla no guarda ninguna cuenta ni la hora», y la tabla nueva en
   la lista de `reporte-sin-marcas.test.ts`; después la migración 2 con
@@ -74,7 +74,7 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   `TABLAS_DE_CONTROL`, y su porqué en `02-base-de-datos.md`.
   Necesita: T7. Cumple: RF-TAL-17.
   Hecho cuando: las dos pruebas pasan y el verificador de la base acepta la tabla,
-  con sus comentarios y permisos.
+  con sus comentarios y permisos. (hecha por FA, 2026-12-28)
 - [ ] T9 Reportar las anota: primero «se anota la versión publicada y la
   aceptada, también pasado el tope del día»; después `anotar_reporte`,
   `reportar_aviso` y `reportar_desde_postulacion`, en la misma migración.
