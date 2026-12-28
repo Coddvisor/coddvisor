@@ -126,6 +126,39 @@ test("RF-TAL-29, EX-12: desde la revisión corrige una parte y vuelve a ella, si
   await enLaPregunta(page, "talento.cv.listo.pregunta");
 });
 
+test("RF-TAL-29, EX-09: lo que se saltó se agrega desde la revisión, sin repasar todo", async ({
+  page,
+}) => {
+  await hastaLasTareas(page, datos.nombres.cocina);
+  await seguir(page);
+  await boton(page, "talento.cv.otro.no").click();
+  await boton(page, "talento.cv.saltar").click();
+  await loDeTodos(page);
+  const agregar = page.getByRole("region", { name: texto("talento.cv.revisa.agregar") });
+  const hoja = page.getByRole("main");
+  await agregar.getByRole("button", { name: texto("talento.cv.pdf.estudios") }).click();
+  await opcion(page, datos.estudios[2]?.texto ?? "").check();
+  await volver(page);
+  await expect(hoja).toContainText(datos.estudios[2]?.texto ?? "");
+  await agregar.getByRole("button", { name: texto("talento.cv.celular.etiqueta") }).click();
+  await campo(page, "talento.cv.celular.etiqueta").fill("987 654 321");
+  await volver(page);
+  await expect(hoja).toContainText("987 654 321");
+  // Otro trabajo: se arrepiente, vuelve, y la segunda vez no quedan dos sin empezar.
+  const otro = agregar.getByRole("button", { name: texto("talento.cv.revisa.otro_trabajo") });
+  await otro.click();
+  await enLaPregunta(page, "talento.cv.oficio.pregunta_otro");
+  await atras(page);
+  await otro.click();
+  await opcion(page, datos.nombres.caja).check();
+  // No hace falta ver el resto de esa parte.
+  await volver(page);
+  await enLaPregunta(page, "talento.cv.revisa.pregunta");
+  await expect(hoja).toContainText(datos.nombres.caja);
+  // Con todo respondido, solo queda ofrecer otro trabajo.
+  await expect(agregar.getByRole("button")).toHaveCount(1);
+});
+
 test("RF-TAL-29, EX-11: quitar un trabajo desde la revisión se puede deshacer", async ({
   page,
 }) => {

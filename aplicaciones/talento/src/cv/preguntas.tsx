@@ -35,6 +35,12 @@ const NO_LO_RECUERDA = "off";
 
 const dice = (motivo: Motivo) => textoDelMotivo(motivo, texto);
 
+/** En «Mi primer trabajo» las seis son entre todas las preguntas: la que sobra puede no estar en esta pantalla. */
+const diceDeLasTareas = (motivo: Motivo, donde: Donde) =>
+  motivo === "tope_de_tareas" && donde === "primer"
+    ? texto("talento.cv.error.tope_en_total", { maximo: String(topes.tareasPorTrabajo) })
+    : dice(motivo);
+
 /** Lo que se cambió para que el PDF lo pueda escribir. Está antes que su texto: así se oye al aparecer. */
 function AvisoDeLetras({ children }: { readonly children: string | null }) {
   return <Anuncio>{children ? <AvisoFijo tono="aviso">{children}</AvisoFijo> : null}</Anuncio>;
@@ -223,7 +229,7 @@ export function PreguntaDeVarias({
 /** De qué son las tareas: de uno de sus trabajos o de «Mi primer trabajo». */
 type Donde = number | "primer";
 
-const cuantasLleva = (cv: Cv, donde: Donde) =>
+export const cuantasLleva = (cv: Cv, donde: Donde) =>
   texto("talento.cv.tareas.lleva", {
     cuantas: String(cuantasTareas(cv, donde)),
     maximo: String(topes.tareasPorTrabajo),
@@ -255,7 +261,7 @@ export function TarjetasDeTareas({
       alElegir={(codigo) => {
         const r = tocar(el.ahora(), codigo);
         if (r.ok) return el.cambiar(r.cv);
-        pedirMensaje({ texto: dice(r.motivo), icono: <IconoAlerta /> });
+        pedirMensaje({ texto: diceDeLasTareas(r.motivo, donde), icono: <IconoAlerta /> });
       }}
       ayuda={cuantasLleva(el.cv, donde)}
     />
@@ -280,7 +286,7 @@ export function usePropias(el: ElCv, donde: Donde) {
   /** Las deja así, o dice por qué no se puede. */
   function poner(nuevas: readonly string[], cual: number) {
     const r = escribirPropias(el.ahora(), donde, nuevas);
-    if (!r.ok) return setMal({ cual, dice: dice(r.motivo), con: lleva });
+    if (!r.ok) return setMal({ cual, dice: diceDeLasTareas(r.motivo, donde), con: lleva });
     el.cambiar(r.cv);
     setEscritas(nuevas);
     setMal(null);
@@ -292,7 +298,8 @@ export function usePropias(el: ElCv, donde: Donde) {
     /** Sigue si las letras están bien; si algo cambió, se queda para que se vea. */
     alSeguir() {
       const arreglos = escritas.map((e) => arreglarLetras(e, texto));
-      const aviso = arreglos.flatMap((a) => a.aviso ?? [])[0];
+      // Uno solo por los dos espacios: nombra lo de ambos.
+      const { aviso } = arreglarLetras(escritas.join(" "), texto);
       if (!aviso) return el.seguir();
       poner(
         arreglos.map((a) => a.texto),

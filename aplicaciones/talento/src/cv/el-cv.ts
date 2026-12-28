@@ -36,6 +36,8 @@ export interface ElCv {
   readonly seguir: (cv?: Cv) => void;
   readonly ir: (paso: Paso, como?: Desvio & { readonly reemplaza?: boolean }) => void;
   readonly atras: () => void;
+  /** En medio de una corrección, de vuelta a la revisión sin ver el resto de esa parte. */
+  readonly volverARevisar: () => void;
 }
 
 /**
@@ -120,5 +122,6 @@ export function useElCv(alCambiar: (cv: Cv) => void, faltaElegir: boolean): ElCv
     seguir,
     ir,
     atras: () => volver(1),
+    volverARevisar: () => volver(lugar.corrige ?? 1),
   };
 }

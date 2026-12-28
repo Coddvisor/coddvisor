@@ -24,6 +24,8 @@ import {
 } from "./cv-ayudas.ts";
 import { revisar, revisarMarco } from "./revisar.ts";
 
+const [vender, atender, organizar, preparar] = datos.primerTrabajo;
+
 const tarjetas = (page: Page) => page.getByRole("checkbox");
 const nombresDeLasTarjetas = (page: Page) =>
   tarjetas(page).evaluateAll((cs) =>
@@ -92,6 +94,40 @@ test("RF-TAL-29, EX-04: con seis tareas, la séptima no se marca y dice que quit
   // Quitar una deja lugar.
   await opcion(page, cocina[0] ?? "").uncheck();
   await septima.check();
+});
+
+test("RF-TAL-29, EX-04: en «Mi primer trabajo», el aviso de las seis dice que cuentan las otras preguntas", async ({
+  page,
+}) => {
+  await empezar(page);
+  await elegirYSeguir(page, texto("talento.cv.antes.todavia"));
+  await elegirYSeguir(page, texto("talento.cv.hecho.si"));
+  await elegirYSeguir(
+    page,
+    ...(vender?.tareas.slice(0, topes.tareasPorTrabajo) ?? []).map((t) => t.texto),
+  );
+  await elegirYSeguir(page, texto("talento.cv.hecho.si"));
+  await enLaPregunta(page, "talento.cv.hecho.que_atender");
+  await tarjetas(page).first().click();
+  await expect(tarjetas(page).first()).not.toBeChecked();
+  await expect(
+    page.getByText(
+      texto("talento.cv.error.tope_en_total", { maximo: String(topes.tareasPorTrabajo) }),
+    ),
+  ).toBeVisible();
+});
+
+test("RF-TAL-29, EX-12: tocar otro oficio y volver al suyo no le borra sus tarjetas", async ({
+  page,
+}) => {
+  await hastaLasTareas(page, datos.nombres.cocina);
+  await opcion(page, cocina[1] ?? "").check();
+  for (let i = 0; i < 3; i++) await atras(page);
+  await enLaPregunta(page, "talento.cv.oficio.pregunta");
+  await opcion(page, datos.nombres.caja).check();
+  await opcion(page, datos.nombres.cocina).check();
+  for (let i = 0; i < 3; i++) await seguir(page);
+  await expect(opcion(page, cocina[1] ?? "")).toBeChecked();
 });
 
 test("RF-TAL-29, EX-04: el largo de cada campo: lo que se pasa no entra, y se dice", async ({
@@ -262,8 +298,10 @@ test("RF-TAL-29, EX-04, EX-18: lo que no se puede saltar lo dice junto a la preg
   await expect(
     page.getByRole("heading", { name: texto("talento.cv.oficio.pregunta") }),
   ).toBeFocused();
+  // El error va antes de las opciones: con diez, debajo no se vería.
+  await page.setViewportSize({ width: 375, height: 640 });
   await seguir(page);
-  await expect(page.getByText(texto("talento.cv.oficio.falta"))).toBeVisible();
+  await expect(page.getByText(texto("talento.cv.oficio.falta"))).toBeInViewport();
   await enLaPregunta(page, "talento.cv.oficio.pregunta");
 });
 
@@ -280,8 +318,6 @@ test("RF-TAL-29: una dirección guardada a media ruta, sin nada escrito, abre la
   await page.goBack();
   await expect(boton(page, "talento.cv.inicio.empezar")).toBeVisible();
 });
-
-const [vender, atender, organizar, preparar] = datos.primerTrabajo;
 
 test("RF-TAL-29: «Mi primer trabajo»: cuatro preguntas, las tarjetas de cada «sí» y ninguna de estudios", async ({
   page,
@@ -384,4 +420,15 @@ for (const ancho of [320, 360])
     expect(await seSale()).toBeLessThanOrEqual(0);
     await hastaLasTareas(page, datos.nombres.caja);
     expect(await seSale()).toBeLessThanOrEqual(0);
+    await seguir(page);
+    await boton(page, "talento.cv.otro.no").click();
+    expect(await seSale(), "los estudios").toBeLessThanOrEqual(0);
+    await boton(page, "talento.cv.saltar").click();
+    // Un apellido largo y un correo en el lugar del nombre: se parten, no se salen.
+    await loDeTodos(page, { nombre: "Rosa Huamanchumo rosahuamanchumoquispe@example.com" });
+    expect(await seSale(), "la revisión").toBeLessThanOrEqual(0);
+    await boton(page, "talento.cv.revisa.seguir").click();
+    await boton(page, "talento.cv.listo.bajar").click();
+    await expect(page.getByText(texto("talento.cv.listo.no_bajo"))).toBeVisible();
+    expect(await seSale(), "tras bajar").toBeLessThanOrEqual(0);
   });

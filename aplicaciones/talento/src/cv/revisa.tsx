@@ -7,6 +7,7 @@ import {
   FilaDeBotones,
   Formulario,
   IconoCorregir,
+  IconoMas,
   IconoQuitar,
   ListaDePuntos,
   Parrafo,
@@ -17,10 +18,11 @@ import type { ReactNode } from "react";
 import type { Paso } from "./camino.ts";
 import type { CvDePais } from "./datos.ts";
 import type { ElCv } from "./el-cv.ts";
-import { armarDocumento, conLasLetrasDelPdf } from "./modelo.ts";
+import { agregarTrabajo, armarDocumento, conLasLetrasDelPdf } from "./modelo.ts";
 import { EncabezadoDelPaso, enfocarLaPregunta } from "./pregunta.tsx";
 import { useQuitarTrabajo } from "./quitar.ts";
 import { rotulosDelPdf } from "./textos.ts";
+import topes from "./topes.json" with { type: "json" };
 
 export function Revisa({ el, datos }: { readonly el: ElCv; readonly datos: CvDePais }) {
   const quitarConDeshacer = useQuitarTrabajo(el);
@@ -54,6 +56,38 @@ export function Revisa({ el, datos }: { readonly el: ElCv; readonly datos: CvDeP
   const trabajos = enElPdf.trabajos.flatMap((t, i) =>
     armarDocumento({ ...enElPdf, trabajos: [t] }, datos).trabajos.map((sale) => ({ ...sale, i })),
   );
+
+  /** Otro trabajo, sus cuatro preguntas y de vuelta. Si ya había uno sin empezar, ese. */
+  function agregarOtro() {
+    const antes = el.ahora();
+    const vacio = antes.trabajos.findIndex((t) => t.oficio === "");
+    if (vacio >= 0) return el.ir({ que: "oficio", trabajo: vacio }, { corrige: 1 });
+    const r = agregarTrabajo(antes);
+    if (!r.ok) return;
+    el.cambiar(r.cv);
+    el.ir({ que: "oficio", trabajo: antes.trabajos.length }, { corrige: 1 });
+  }
+
+  // Lo que se saltó se agrega desde aquí, sin repasar todo.
+  const agregar = (que: string, paso: Paso) => ({
+    que,
+    alTocar: () => el.ir(paso, { corrige: 1 }),
+  });
+  const yaTrabajo = el.cv.respuesta === "si";
+  const cabeOtro =
+    el.cv.trabajos.length < topes.trabajos || el.cv.trabajos.some((t) => t.oficio === "");
+  const faltan = [
+    ...(doc.celular ? [] : [agregar(texto("talento.cv.celular.etiqueta"), { que: "celular" })]),
+    ...(doc.busca.length > 0 ? [] : [agregar(rotulos.busca, { que: "busca" })]),
+    ...(doc.horarios.length > 0 ? [] : [agregar(rotulos.horarios, { que: "horarios" })]),
+    ...(yaTrabajo && cabeOtro
+      ? [{ que: texto("talento.cv.revisa.otro_trabajo"), alTocar: agregarOtro }]
+      : []),
+    ...(yaTrabajo && !doc.estudios ? [agregar(rotulos.estudios, { que: "estudios" })] : []),
+    ...(!yaTrabajo && doc.primerTrabajo.length === 0
+      ? [agregar(rotulos.sabeHacer, { que: "hecho", hecho: "vender" })]
+      : []),
+  ];
 
   return (
     <>
@@ -128,12 +162,21 @@ export function Revisa({ el, datos }: { readonly el: ElCv; readonly datos: CvDeP
           {doc.estudios
             ? parte(rotulos.estudios, { que: "estudios" }, <Parrafo>{doc.estudios}</Parrafo>)
             : null}
+          {faltan.length > 0 ? (
+            <Apartado titulo={texto("talento.cv.revisa.agregar")} nivel={3}>
+              {faltan.map(({ que, alTocar }) => (
+                <Boton key={que} intent="discreto" icono={<IconoMas />} onClick={alTocar}>
+                  {que}
+                </Boton>
+              ))}
+            </Apartado>
+          ) : null}
         </Tarjeta>
         <FilaDeBotones>
           <Boton type="submit" intent="principal">
             {texto("talento.cv.revisa.seguir")}
           </Boton>
-          {/* Lo que se saltó no está aquí para corregirlo, y quien siguió con uno guardado no pasó por las preguntas. */}
+          {/* Para cambiar la primera respuesta: quien siguió con uno guardado no pasó por las preguntas. */}
           <Boton onClick={() => el.ir({ que: "antes" })}>
             {texto("talento.cv.revisa.repasar")}
           </Boton>

@@ -1,7 +1,8 @@
 // RF-TAL-29, EX-10: cada pregunta del CV, por su paso. Las palabras son del catálogo; las tarjetas y las opciones, del
 // país.
 import { texto } from "@coddvisor/textos/cv";
-import { Boton } from "@coddvisor/ui-web";
+import { Boton, Parrafo } from "@coddvisor/ui-web";
+import { useState } from "react";
 import { idDe, type Paso } from "./camino.ts";
 import type { CodigoDePrimerTrabajo, CvDePais } from "./datos.ts";
 import type { ElCv } from "./el-cv.ts";
@@ -11,6 +12,7 @@ import { Listo } from "./listo.tsx";
 import {
   agregarTrabajo,
   alternarTarea,
+  type Cambio,
   type Campo,
   type Cv,
   cambiarCampo,
@@ -23,6 +25,7 @@ import {
 import { Pregunta } from "./pregunta.tsx";
 import {
   ConSusPalabras,
+  cuantasLleva,
   enElCatalogo,
   PreguntaDeTexto,
   PreguntaDeUna,
@@ -72,6 +75,8 @@ function Antes({ el }: Lo) {
 
 function Oficio({ el, datos, trabajo }: Lo & { readonly trabajo: number }) {
   const quitar = useQuitarTrabajo(el);
+  // Como estaba al llegar: tocar otro oficio y volver al suyo no le borra las tarjetas que ya había tocado.
+  const [alLlegar] = useState(el.cv.trabajos[trabajo]);
   return (
     <PreguntaDeUna
       el={el}
@@ -84,7 +89,12 @@ function Oficio({ el, datos, trabajo }: Lo & { readonly trabajo: number }) {
       elegir={(cv, valor) => {
         // El primer trabajo empieza al decir en qué fue.
         const con = cv.trabajos[trabajo] ? { ok: true as const, cv } : agregarTrabajo(cv);
-        return con.ok ? cambiarCampo(con.cv, "oficio", valor, trabajo) : con;
+        if (!con.ok) return con;
+        const r = cambiarCampo(con.cv, "oficio", valor, trabajo);
+        if (!r.ok || valor !== alLlegar?.oficio) return r;
+        return alLlegar.tareas
+          .filter((t) => !r.cv.trabajos[trabajo]?.tareas.includes(t))
+          .reduce((a: Cambio, t) => (a.ok ? alternarTarea(a.cv, trabajo, t) : a), r);
       }}
       otro={
         trabajo > 0 && el.lugar.corrige === undefined ? (
@@ -106,7 +116,12 @@ function Tareas({ el, datos, trabajo }: Lo & { readonly trabajo: number }) {
   const propias = usePropias(el, trabajo);
   const este = el.cv.trabajos[trabajo];
   return (
-    <Pregunta el={el} titulo={texto("talento.cv.tareas.pregunta")} alSeguir={propias.alSeguir}>
+    <Pregunta
+      el={el}
+      titulo={texto("talento.cv.tareas.pregunta")}
+      ayuda={texto("talento.cv.se_salta")}
+      alSeguir={propias.alSeguir}
+    >
       <TarjetasDeTareas
         el={el}
         donde={trabajo}
@@ -176,7 +191,12 @@ function Hecho({ el, datos, hecho }: Lo & { readonly hecho: CodigoDePrimerTrabaj
 function TareasDeHecho({ el, datos, hecho }: Lo & { readonly hecho: CodigoDePrimerTrabajo }) {
   const tocadas = el.cv.primer.tareas[hecho] ?? [];
   return (
-    <Pregunta el={el} titulo={texto(QUE_HIZO[hecho])} alSeguir={() => el.seguir()}>
+    <Pregunta
+      el={el}
+      titulo={texto(QUE_HIZO[hecho])}
+      ayuda={texto("talento.cv.se_salta")}
+      alSeguir={() => el.seguir()}
+    >
       <TarjetasDeTareas
         el={el}
         donde="primer"
@@ -207,6 +227,7 @@ function PropiasDelPrimero({ el }: Lo) {
         },
       }}
     >
+      <Parrafo>{cuantasLleva(el.cv, "primer")}</Parrafo>
       {propias.campos}
     </Pregunta>
   );

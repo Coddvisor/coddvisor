@@ -57,17 +57,18 @@ export function arreglarLetras(
   texto: Texto,
 ): { readonly texto: string; readonly aviso: string | null } {
   const r = aLetraDelPdf(escrito);
-  const signos = (cuales: readonly string[]) => cuales.slice(0, SIGNOS_QUE_SE_NOMBRAN).join(" ");
-  const arreglado = r.texto.replace(/ {2,}/g, " ").trim();
-  if (r.quitadas.length > 0)
+  const dice = (clave: string, cuales: readonly string[]) =>
+    cuales.length > 0
+      ? [texto(clave, { signos: cuales.slice(0, SIGNOS_QUE_SE_NOMBRAN).join(" ") })]
+      : [];
+  const cambios = [
+    ...dice("talento.cv.letras.quitadas", r.quitadas),
+    ...dice("talento.cv.letras.cambiadas", r.cambiadas),
+  ];
+  if (cambios.length > 0)
     return {
-      texto: arreglado,
-      aviso: texto("talento.cv.letras.quitadas", { signos: signos(r.quitadas) }),
-    };
-  if (r.cambiadas.length > 0)
-    return {
-      texto: arreglado,
-      aviso: texto("talento.cv.letras.cambiadas", { signos: signos(r.cambiadas) }),
+      texto: r.texto.replace(/ {2,}/g, " ").trim(),
+      aviso: [...cambios, texto("talento.cv.letras.revise")].join(" "),
     };
   return { texto: r.texto, aviso: null };
 }

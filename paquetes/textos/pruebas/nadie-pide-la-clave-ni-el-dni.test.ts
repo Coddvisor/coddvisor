@@ -69,7 +69,7 @@ const ADVERTENCIAS_DEL_DNI: Record<string, RegExp> = {
   "talento.conversacion.aviso_datos_negocio": /^No pida el DNI/,
   "talento.cv.consejo": /No ponga salud, religión ni su DNI\.$/,
   "talento.cv.inicio.no_lleva": /^No lleva foto, edad ni DNI/,
-  "talento.cv.listo.ayuda": /sin foto, edad ni DNI\.$/,
+  "talento.cv.listo.ayuda": /sin foto, edad ni DNI\./,
 };
 
 describe("RNF-SEG-07: Talento no pide la clave del negocio ni el DNI para probar quién publica", () => {

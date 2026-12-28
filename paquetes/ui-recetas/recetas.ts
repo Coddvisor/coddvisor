@@ -381,7 +381,8 @@ export const listaParaElegir = tv({
 });
 
 export const titulo = tv({
-  base: "font-sans font-medium tracking-title text-foreground text-balance",
+  // Una palabra más larga que su caja, como un apellido con la letra grande, se parte antes que salirse (EX-18).
+  base: "font-sans font-medium tracking-title text-foreground text-balance wrap-break-word",
   variants: {
     nivel: { 1: "text-h1", 2: "text-h2", 3: "text-lead" },
     // Un título al que la pantalla lleva el foco al abrir algo (una hoja): solo
@@ -699,7 +700,7 @@ export const grupo = tv({
       "shrink-0 size-check accent-foreground cursor-pointer aria-busy:cursor-progress focus-visible:outline-none",
     // Solo en la casilla suelta que trabaja: su reloj, al final de la fila.
     espera: "ms-auto size-icon-md shrink-0",
-    texto: "text-body leading-body text-foreground",
+    texto: "min-w-0 text-body leading-body text-foreground wrap-break-word",
     // Cuántos hay de cada opción. Hereda el color: en la píldora elegida el fondo es la tinta.
     cuenta: "ms-1 font-regular tabular-nums",
     ayuda: "text-small text-muted-foreground",
@@ -954,7 +955,7 @@ export const avisoFijo = tv({
   slots: {
     raiz: "flex items-start gap-3 rounded-panel text-foreground p-4",
     icono: "size-icon-md shrink-0",
-    cuerpo: "flex flex-col gap-2 text-small leading-small",
+    cuerpo: "flex flex-col gap-2 min-w-0 text-small leading-small wrap-break-word",
   },
   variants: {
     // Cada tono lleva su ícono, en el componente: nunca se lee solo por el color (EX-18).

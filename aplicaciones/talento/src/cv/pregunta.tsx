@@ -45,14 +45,17 @@ export function EncabezadoDelPaso({
         href: direccionDe(paso, el.cv, location.pathname),
       }}
       pasos={
-        <BarraDeAvance valor={avance?.numero ?? 1} maximo={avance?.total ?? 1}>
-          {avance
-            ? texto("talento.cv.pregunta_de", {
-                numero: String(avance.numero),
-                total: String(avance.total),
-              })
-            : texto("talento.cv.ultimo_paso")}
-        </BarraDeAvance>
+        // Con el CV ya listo no queda ningún paso.
+        paso.que === "listo" ? undefined : (
+          <BarraDeAvance valor={avance?.numero ?? 1} maximo={avance?.total ?? 1}>
+            {avance
+              ? texto("talento.cv.pregunta_de", {
+                  numero: String(avance.numero),
+                  total: String(avance.total),
+                })
+              : texto("talento.cv.ultimo_paso")}
+          </BarraDeAvance>
+        )
       }
       pregunta={titulo}
       refDeLaPregunta={ref}
@@ -106,7 +109,10 @@ export function Pregunta({
               {texto(saltar.hayAlgo ? "talento.cv.en_blanco" : "talento.cv.saltar")}
             </Boton>
           ) : (
-            otro
+            (otro ??
+            (el.lugar.corrige !== undefined && !el.vuelveARevisar ? (
+              <Boton onClick={el.volverARevisar}>{texto("talento.cv.volver_a_mi_cv")}</Boton>
+            ) : null))
           )}
         </FilaDeBotones>
       </Formulario>

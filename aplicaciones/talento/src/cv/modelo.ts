@@ -139,7 +139,8 @@ export function cambiarCampo(
   if (typeof valor !== "string") return mal("campo_desconocido");
   if (campo === "celular") {
     const texto = valor.trim();
-    if (!/^[+\d\s-]*$/.test(texto)) return mal("celular_invalido");
+    // Como la gente lo copia: con espacios, guiones, puntos o el código de la ciudad entre paréntesis.
+    if (!/^[+\d\s().-]*$/.test(texto)) return mal("celular_invalido");
     if (texto.replace(/\D/g, "").length > topes.numerosDelCelular) return mal("campo_muy_largo");
     return bien({ ...cv, celular: texto });
   }
@@ -355,7 +356,8 @@ export function armarDocumento(cv: Cv, datos: CvDePais): Documento {
   const nombreDelOficio = (codigo: string) => datos.nombres[codigo] ?? codigo;
   const nombre = limpio(cv.nombre);
   const distrito = limpio(cv.distrito);
-  const celular = cv.celular.trim();
+  // Sin ningún número no es un celular: no sale.
+  const celular = /\d/.test(cv.celular) ? cv.celular.trim() : "";
   const camino = cv.respuesta;
   const trabajos =
     camino === "si"

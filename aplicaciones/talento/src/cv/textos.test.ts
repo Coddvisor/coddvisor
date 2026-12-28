@@ -44,6 +44,10 @@ describe("RF-TAL-29: los textos del CV", () => {
     const cambiado = arreglarLetras("Ōtsuka", texto);
     assert.strictEqual(cambiado.texto, "Otsuka");
     assert.include(cambiado.aviso ?? "", "Ō");
+    // Si pasan las dos cosas, dice las dos.
+    const { aviso } = arreglarLetras("Kafē 🌹", texto);
+    assert.include(aviso ?? "", "🌹");
+    assert.include(aviso ?? "", "ē");
     // Con muchos, nombra unos pocos: la frase se sigue leyendo.
     assert.notInclude(arreglarLetras("🍞🍗🍕🍰🌹", texto).aviso ?? "", "🌹");
   });

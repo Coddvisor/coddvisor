@@ -73,6 +73,7 @@ export function Entrada({ el, guardado }: { readonly el: ElCv; readonly guardado
           texto("talento.cv.inicio.sin_cuenta"),
           texto("talento.cv.inicio.no_lleva"),
           texto("talento.cv.inicio.nadie_lo_ve"),
+          texto("talento.cv.inicio.se_borra"),
         ]}
       />
       {hayUno ? (

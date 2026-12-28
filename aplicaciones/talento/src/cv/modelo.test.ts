@@ -290,6 +290,15 @@ describe("RF-TAL-29: lo que entra al documento", () => {
     });
   });
 
+  it("RF-TAL-29: el celular entra como la gente lo copia, y sin ningún número no sale", () => {
+    for (const numero of ["987 654 321", "987.654.321", "(01) 234-5678", "+51 987654321"]) {
+      const cv = ok(cambiarCampo(conTrabajo(), "celular", numero)).cv;
+      assert.strictEqual(armarDocumento(cv, peru).celular, numero);
+    }
+    const sinNumeros = ok(cambiarCampo(conTrabajo(), "celular", "+ - ()")).cv;
+    assert.notProperty(armarDocumento(sinNumeros, peru), "celular");
+  });
+
   it("RF-TAL-29: con las letras del PDF, un nombre de solo emojis es un nombre que falta", () => {
     let cv = conTrabajo();
     cv = ok(cambiarCampo(cv, "nombre", "🌹🌹")).cv;
