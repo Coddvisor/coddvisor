@@ -59,16 +59,16 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T12 Las tres listas, por cursor. Necesita: T7, T11. Cumple: RF-TAL-52,
   RF-TAL-25. Hecho cuando: solo las recibe quien administra, y una invitación
   cerrada no dice a quién. (hecha por FA, 2026-12-28)
-- [ ] T13 Vencer, vaciar y quitar los nombres a los 2 años. Necesita: T7, T12.
+- [x] T13 Vencer, vaciar y quitar los nombres a los 2 años. Necesita: T7, T12.
   Cumple: RF-TAL-52, RNF-PRI-06. Hecho cuando: pasan los tres casos, el permiso de
-  crear la cuenta también queda sin el correo, y repetirla no cambia nada.
-- [ ] T14 Olvidar una cuenta vacía sus nombres y las invitaciones a su correo.
+  crear la cuenta también queda sin el correo, y repetirla no cambia nada. (hecha por FA, 2026-12-28)
+- [x] T14 Olvidar una cuenta vacía sus nombres y las invitaciones a su correo.
   Necesita: T10. Cumple: RF-TAL-52, RF-TAL-16. Hecho cuando: pasan las pruebas de
-  olvidar y ninguna columna personal queda llena.
-- [ ] T15 Al restaurar una copia, las invitaciones pendientes al equipo quedan
+  olvidar y ninguna columna personal queda llena. (hecha por FA, 2026-12-28)
+- [x] T15 Al restaurar una copia, las invitaciones pendientes al equipo quedan
   canceladas: la función que llama el flujo de R21. Necesita: T7. Cumple:
   RF-TAL-52, RF-TAL-16. Hecho cuando: una pendiente en la copia no se puede aceptar
-  después de restaurar.
+  después de restaurar. (hecha por FA, 2026-12-28)
 - [ ] T16 Carreras: aceptar y cancelar, aceptar y vencer, dos invitan al mismo
   correo, dos cambian a la misma persona. Necesita: T11. Cumple: RF-TAL-52. Hecho
   cuando: cada una queda en una sola situación, repetida cien veces.

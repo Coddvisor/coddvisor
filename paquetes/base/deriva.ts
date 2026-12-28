@@ -104,6 +104,8 @@ const LA_LISTA_DEL_EQUIPO: Readonly<Record<string, string>> = {
   "identidad.personas_del_equipo": MUEVE_LA_LISTA,
   "identidad.invitaciones_al_equipo": MUEVE_LA_LISTA,
   "identidad.historial_del_equipo": MUEVE_LA_LISTA,
+  "identidad.cuidar_el_equipo": MUEVE_LA_LISTA,
+  "identidad.cancelar_invitaciones_al_equipo": MUEVE_LA_LISTA,
 };
 
 /**

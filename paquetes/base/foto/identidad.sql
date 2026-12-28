@@ -1439,6 +1439,28 @@ end
 $function$
 ;
 
+-- Cancela todas las invitaciones al equipo que esperan, en todo sistema, y lo anota como del flujo revisado: se vacían el correo y el nombre, su enlace deja de servir y el correo por mandar no sale (RF-TAL-16, RF-TAL-52). Devuelve cuántas. Es para restaurar una copia: la ejecuta solo el rol que migra, y la llama el flujo de R21.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.cancelar_invitaciones_al_equipo()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuantas integer;
+begin
+  with canceladas as (
+    update control.invitacion_al_equipo set situacion = 'cancelada', correo = null, nombre = null
+      where situacion = 'pendiente' returning id, sistema
+  )
+  insert into control.cambio_del_equipo (id, sistema, origen, tipo, invitacion_id)
+    select nucleo.uuid_nuevo(), c.sistema, 'flujo', 'invitacion_cancelada', c.id from canceladas c;
+  get diagnostics v_cuantas = row_count;
+  return v_cuantas;
+end
+$function$
+;
+
 -- Cuenta un código equivocado de la persona del equipo abierta. Al llegar al tope de su fila del equipo, bloquea la app de códigos por sus minutos de bloqueo y cierra la sesión que los mandó (RF-NEG-15). Devuelve si quedó bloqueada.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.codigo_equivocado(p_sesion uuid DEFAULT NULL::uuid)
@@ -1739,6 +1761,66 @@ CREATE OR REPLACE FUNCTION identidad.correo_en_limpio(p_correo text)
  IMMUTABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select pg_catalog.lower(pg_catalog.regexp_replace(p_correo, '^\s+|\s+$', '', 'g') collate "C") $function$
+;
+
+-- Una vuelta del trabajo que cuida la lista del equipo (RF-TAL-52, RNF-PRI-06), hasta p_lote filas (de 1 a 1000) en cada fase: vence y vacía las invitaciones que pasaron su plazo y, pasados los años de identidad.anos_de_retencion_del_equipo, vacía los nombres que ya no se muestran y el último de quien salió del equipo, las personas del historial, quién invitó y quién aceptó, y quién hizo cada operación guardada. Las filas siguen. Lo trabado queda para la próxima vuelta. Devuelve cuántas cambió: cero, cuando ya no queda nada. La llama solo el trabajo de cada día; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_trabajos
+CREATE OR REPLACE FUNCTION identidad.cuidar_el_equipo(p_lote integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_hasta timestamptz := pg_catalog.now() - pg_catalog.make_interval(years => identidad.regla_de('identidad.anos_de_retencion_del_equipo'));
+  v_fase integer;
+  v_total integer := 0;
+begin
+  if p_lote is null or p_lote < 1 or p_lote > 1000 then
+    raise exception 'El lote va de 1 a 1000' using errcode = '22023';
+  end if;
+  update control.invitacion_al_equipo set situacion = 'vencida', correo = null, nombre = null
+    where id in (select i.id from control.invitacion_al_equipo i
+                  where i.situacion = 'pendiente' and i.vence_en <= pg_catalog.now()
+                  order by i.vence_en, i.id limit p_lote for update skip locked);
+  get diagnostics v_fase = row_count;
+  v_total := v_total + v_fase;
+  update control.nombre_del_equipo set nombre = null
+    where id in (select n.id from control.nombre_del_equipo n
+                  where n.nombre is not null and n.vigente_hasta < v_hasta
+                  order by n.vigente_hasta, n.id limit p_lote for update skip locked);
+  get diagnostics v_fase = row_count;
+  v_total := v_total + v_fase;
+  -- El último nombre de quien ya no es del equipo: desde entonces se la nombra como en su cuenta.
+  update control.nombre_del_equipo set nombre = null
+    where id in (select n.id from control.nombre_del_equipo n
+                  where n.nombre is not null and n.vigente_hasta is null
+                    and not exists (select 1 from control.equipo_coddvisor e
+                                     where e.cuenta_id = n.cuenta_id and e.estado = 'activo'
+                                       and (e.vigente_hasta is null or e.vigente_hasta >= v_hasta))
+                  order by n.id limit p_lote for update skip locked);
+  get diagnostics v_fase = row_count;
+  v_total := v_total + v_fase;
+  update control.cambio_del_equipo set actor_id = null, cuenta_id = null
+    where id in (select c.id from control.cambio_del_equipo c
+                  where (c.actor_id is not null or c.cuenta_id is not null) and c.creado_en < v_hasta
+                  order by c.creado_en, c.id limit p_lote for update skip locked);
+  get diagnostics v_fase = row_count;
+  v_total := v_total + v_fase;
+  update control.invitacion_al_equipo set invitada_por = null, aceptada_por = null
+    where id in (select i.id from control.invitacion_al_equipo i
+                  where i.cerrada_en < v_hasta and (i.invitada_por is not null or i.aceptada_por is not null)
+                  order by i.cerrada_en, i.id limit p_lote for update skip locked);
+  get diagnostics v_fase = row_count;
+  v_total := v_total + v_fase;
+  update control.operacion_del_equipo set cuenta_id = null
+    where id in (select o.id from control.operacion_del_equipo o
+                  where o.cuenta_id is not null and o.creado_en < v_hasta
+                  order by o.creado_en, o.id limit p_lote for update skip locked);
+  get diagnostics v_fase = row_count;
+  return v_total + v_fase;
+end
+$function$
 ;
 
 -- Frena lo que una app de códigos no puede hacer (23514): cambiar de cuenta o de clave, mover el día de su primer código o la fecha desde la que vale, acortar su aviso, o volver después de quitada.
@@ -3373,7 +3455,7 @@ end
 $function$
 ;
 
--- Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen abiertas. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
+-- Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y la que esperaba para sumarla al equipo de Coddvisor, vacía los nombres con que se la mostró en ese equipo y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen abiertas. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.olvidar_cuenta(p_cuenta uuid)
  RETURNS boolean
@@ -3421,7 +3503,14 @@ begin
       perform identidad.olvidar_correo_de_invitacion(v_alta.invitacion_id, 'vencida');
     end loop;
     perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+    -- Y la que esperaba para sumarla al equipo de Coddvisor (R44): se vence y se vacía, con su alta.
+    perform identidad.trabar_invitaciones_de(v_correo);
+    update control.invitacion_al_equipo set situacion = 'vencida', correo = null, nombre = null
+      where correo = v_correo and situacion = 'pendiente';
   end if;
+  -- Con qué nombre se mostró en el equipo, hoy y antes, sea o no integrante de un negocio:
+  -- olvidar pide que ya no sea del equipo. El historial sigue, sin su nombre.
+  update control.nombre_del_equipo set nombre = null where cuenta_id = p_cuenta and nombre is not null;
   -- Quien es o fue integrante de un negocio (activa, suspendida o de baja)
   -- sigue con su nombre y su correo: los libros del negocio lo nombran. Una
   -- invitación que no aceptó no la nombra en ningún libro. Se lee con el

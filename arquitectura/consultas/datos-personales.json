@@ -8,7 +8,7 @@
         "coddvisor-talento-comunidad",
         "coddvisor-gestion"
       ],
-      "de_quien": "De la persona que puede crear una cuenta: la invitada a un negocio, o la que el equipo dejó entrar.",
+      "de_quien": "De la persona que puede crear una cuenta: la invitada a un negocio o al equipo de Coddvisor, o la que el equipo dejó entrar.",
       "para": "Que solo nazca la cuenta de quien tiene un alta vigente con su correo verificado (RF-TAL-01).",
       "plazo": {
         "regla": "Mientras el alta esté vigente. La de una invitación pasa a un marcador sin el correo al aceptarla, cancelarla o vencer."
@@ -134,9 +134,9 @@
       "de_quien": "De la persona invitada al equipo de Coddvisor.",
       "para": "Mandarle la invitación y reconocerla cuando entra a aceptarla (RF-TAL-52).",
       "plazo": {
-        "regla": "Solo mientras la invitación está pendiente: se vacía al aceptarla, cancelarla o vencer."
+        "regla": "Solo mientras la invitación está pendiente: se vacía al aceptarla, al cancelarla o al vencer (identidad.cuidar_el_equipo)."
       },
-      "al_olvidar": "Ninguna puerta escribe todavía esta tabla: nace vacía. Vaciarlo al olvidar es la tarea T14 de R44, y va antes de que se pueda invitar."
+      "al_olvidar": "Se vacía: la invitación que esperaba queda vencida, y su alta también pierde el correo (identidad.olvidar_cuenta)."
     },
     {
       "columna": "control.invitacion_al_equipo.nombre",
@@ -146,9 +146,9 @@
       "de_quien": "De la persona invitada al equipo de Coddvisor. Lo escribe quien invita.",
       "para": "Saludarla en el correo y mostrar a quién se invitó mientras responde (RF-TAL-52).",
       "plazo": {
-        "regla": "Solo mientras la invitación está pendiente: se vacía al aceptarla, cancelarla o vencer."
+        "regla": "Solo mientras la invitación está pendiente: se vacía al aceptarla, al cancelarla o al vencer (identidad.cuidar_el_equipo)."
       },
-      "al_olvidar": "Ninguna puerta escribe todavía esta tabla: nace vacía. Vaciarlo al olvidar es la tarea T14 de R44, y va antes de que se pueda invitar."
+      "al_olvidar": "Se vacía: la invitación que esperaba queda vencida, y su alta también pierde el correo (identidad.olvidar_cuenta)."
     },
     {
       "columna": "control.mensaje_a_coddvisor.cuenta_id",
@@ -182,9 +182,9 @@
       "de_quien": "De la persona del equipo de Coddvisor.",
       "para": "Mostrar en el panel quién es cada persona, y cómo se llamaba cuando se anotó un cambio (RF-TAL-52).",
       "plazo": {
-        "regla": "El de hoy, mientras sea del equipo. El anterior, 2 años después de cambiarlo (identidad.anos_de_retencion_del_equipo)."
+        "regla": "El de hoy, hasta 2 años después de salir del equipo. El anterior, hasta 2 años después de cambiarlo (identidad.anos_de_retencion_del_equipo; lo vacía identidad.cuidar_el_equipo)."
       },
-      "al_olvidar": "Ninguna puerta escribe todavía esta tabla: nace vacía. Vaciarlo al olvidar es la tarea T14 de R44, y va antes de que se pueda invitar."
+      "al_olvidar": "Se vacían el de hoy y los de antes (identidad.olvidar_cuenta). Mientras es del equipo no se la olvida: primero se le quita el acceso."
     },
     {
       "columna": "control.olvido.resumen",

@@ -162,6 +162,8 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.personas_del_equipo",
       "identidad.invitaciones_al_equipo",
       "identidad.historial_del_equipo",
+      "identidad.cuidar_el_equipo",
+      "identidad.cancelar_invitaciones_al_equipo",
       "identidad.olvidar_local_de",
       "identidad.olvidar_locales",
       "empleo.al_olvidar_un_local",

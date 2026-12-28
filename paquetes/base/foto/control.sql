@@ -146,6 +146,7 @@ CREATE INDEX cambio_del_equipo_invitacion ON control.cambio_del_equipo USING btr
 CREATE INDEX cambio_del_equipo_nombre_antes ON control.cambio_del_equipo USING btree (nombre_antes_id) WHERE (nombre_antes_id IS NOT NULL);
 CREATE INDEX cambio_del_equipo_nombre_despues ON control.cambio_del_equipo USING btree (nombre_despues_id) WHERE (nombre_despues_id IS NOT NULL);
 CREATE UNIQUE INDEX cambio_del_equipo_pkey ON control.cambio_del_equipo USING btree (id);
+CREATE INDEX cambio_del_equipo_por_vaciar ON control.cambio_del_equipo USING btree (creado_en, id) WHERE ((actor_id IS NOT NULL) OR (cuenta_id IS NOT NULL));
 CREATE INDEX cambio_del_equipo_reciente ON control.cambio_del_equipo USING btree (sistema, creado_en, id);
 CREATE INDEX cambio_del_equipo_rol_antes ON control.cambio_del_equipo USING btree (rol_antes) WHERE (rol_antes IS NOT NULL);
 CREATE INDEX cambio_del_equipo_rol_despues ON control.cambio_del_equipo USING btree (rol_despues) WHERE (rol_despues IS NOT NULL);
@@ -592,6 +593,7 @@ END))
 CREATE INDEX invitacion_al_equipo_aceptada_por ON control.invitacion_al_equipo USING btree (aceptada_por) WHERE (aceptada_por IS NOT NULL);
 CREATE INDEX invitacion_al_equipo_invitada_por ON control.invitacion_al_equipo USING btree (invitada_por, creado_en);
 CREATE UNIQUE INDEX invitacion_al_equipo_pkey ON control.invitacion_al_equipo USING btree (id);
+CREATE INDEX invitacion_al_equipo_por_vaciar ON control.invitacion_al_equipo USING btree (cerrada_en, id) WHERE ((cerrada_en IS NOT NULL) AND ((invitada_por IS NOT NULL) OR (aceptada_por IS NOT NULL)));
 CREATE INDEX invitacion_al_equipo_por_vencer ON control.invitacion_al_equipo USING btree (vence_en, id) WHERE (situacion = 'pendiente'::text);
 CREATE INDEX invitacion_al_equipo_rol ON control.invitacion_al_equipo USING btree (rol_del_equipo);
 CREATE UNIQUE INDEX invitacion_al_equipo_una_pendiente ON control.invitacion_al_equipo USING btree (sistema, correo) WHERE (situacion = 'pendiente'::text);
@@ -758,7 +760,7 @@ CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.migracion_aplicada
 create table control.nombre_del_equipo (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid not null,  -- De quién es el nombre.
-  nombre text (estadísticas 0),  -- [personal] El nombre que se muestra. Se vacía al olvidar la cuenta y, el anterior, pasados los años de identidad.anos_de_retencion_del_equipo.
+  nombre text (estadísticas 0),  -- [personal] El nombre que se muestra. Se vacía al olvidar la cuenta y, pasados los años de identidad.anos_de_retencion_del_equipo, el que ya no se muestra y el de quien salió del equipo.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo se muestra.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluirlo. Vacío mientras es el de hoy.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó. Lo pone la base.
@@ -777,6 +779,7 @@ create table control.nombre_del_equipo (
 -- regla nombre_del_equipo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE INDEX nombre_del_equipo_cuenta ON control.nombre_del_equipo USING btree (cuenta_id, vigente_desde);
 CREATE UNIQUE INDEX nombre_del_equipo_pkey ON control.nombre_del_equipo USING btree (id);
+CREATE INDEX nombre_del_equipo_por_vaciar ON control.nombre_del_equipo USING btree (vigente_hasta, id) WHERE ((nombre IS NOT NULL) AND (vigente_hasta IS NOT NULL));
 CREATE INDEX nombre_del_equipo_uno_a_la_vez ON control.nombre_del_equipo USING gist (cuenta_id, tstzrange(vigente_desde, vigente_hasta, '[)'::text));
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.nombre_del_equipo FOR EACH ROW EXECUTE FUNCTION control.sellar_sin_quien();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.nombre_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
