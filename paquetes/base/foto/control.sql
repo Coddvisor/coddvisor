@@ -1713,7 +1713,7 @@ begin
   end if;
   if new.invitacion_id is not null then
     perform 1 from control.invitacion_al_equipo i
-      join control.cuenta c on c.id = new.cuenta_id and pg_catalog.lower(c.correo) = i.correo
+      join control.cuenta c on c.id = new.cuenta_id and c.correo = i.correo
       where i.id = new.invitacion_id and i.situacion = 'pendiente' and i.sistema = new.sistema
         and i.rol_del_equipo = new.rol_del_equipo and pg_catalog.clock_timestamp() < i.vence_en
       for share of i;

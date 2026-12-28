@@ -1272,6 +1272,31 @@ end
 $function$
 ;
 
+-- Cancela una invitación al equipo que espera, sobre el envío que se vio: se vacían el correo y el nombre, su enlace deja de servir y la cuenta de ese correo ya no puede nacer con ella (RF-TAL-52). La cancela quien ve quiénes son del equipo (CV052), sin código. Si no existe, CV460; si ya cambió, CV466; si ya no espera, CV467. Repetir con el mismo op_id no cambia nada.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.cancelar_invitacion_al_equipo(p_op_id uuid, p_invitacion uuid, p_envio integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_huella text := identidad.huella(pg_catalog.jsonb_build_object(
+    'cancelar_al_equipo', nucleo.equipo_sistema_actual(), 'invitacion', p_invitacion, 'envio', p_envio));
+begin
+  perform identidad.revisar_quienes();
+  if identidad.operacion_del_equipo_hecha(p_op_id, 'cancelar', v_huella) is not null then
+    return;
+  end if;
+  perform identidad.invitacion_que_espera(nucleo.equipo_sistema_actual(), p_invitacion, p_envio);
+  update control.invitacion_al_equipo set situacion = 'cancelada', correo = null, nombre = null where id = p_invitacion;
+  insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, invitacion_id)
+    values (nucleo.uuid_nuevo(), nucleo.equipo_sistema_actual(), 'panel', 'invitacion_cancelada', nucleo.equipo_actual(), p_invitacion);
+  perform identidad.anotar_operacion_del_equipo(p_op_id, 'cancelar', v_huella, '{}'::jsonb);
+end
+$function$
+;
+
 -- Cuenta un código equivocado de la persona del equipo abierta. Al llegar al tope de su fila del equipo, bloquea la app de códigos por sus minutos de bloqueo y cierra la sesión que los mandó (RF-NEG-15). Devuelve si quedó bloqueada.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.codigo_equivocado(p_sesion uuid DEFAULT NULL::uuid)
@@ -1834,6 +1859,60 @@ AS $function$
   $function$
 ;
 
+-- Envía otra vez una invitación al equipo que espera, sobre el envío que se vio: sale un enlace nuevo, el anterior deja de servir y el plazo empieza otra vez (RF-TAL-52). Pide lo mismo que invitar y cuenta para el tope (CV052, CV088, CV053, CV464, CV465). Si no existe, CV460; si ya cambió, CV466; si ya no espera, CV467. Repetir con el mismo op_id da lo mismo. Devuelve lo mismo que identidad.invitar_al_equipo.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.enviar_otra_vez_al_equipo(p_op_id uuid, p_paso bigint, p_invitacion uuid, p_envio integer)
+ RETURNS TABLE(id uuid, numero_de_envio integer, vence_en timestamp with time zone, enlace text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+declare
+  v_actor uuid := nucleo.equipo_actual();
+  v_sistema text := nucleo.equipo_sistema_actual();
+  v_huella text := identidad.huella(pg_catalog.jsonb_build_object(
+    'enviar_otra_vez', nucleo.equipo_sistema_actual(), 'invitacion', p_invitacion, 'envio', p_envio));
+  v_hecha jsonb;
+  v_invitacion control.invitacion_al_equipo;
+  v_envio integer;
+  v_enlace text;
+  v_vence timestamptz;
+begin
+  perform identidad.revisar_quien_suma();
+  v_hecha := identidad.operacion_del_equipo_hecha(p_op_id, 'enviar_otra_vez', v_huella);
+  if v_hecha is not null then
+    v_envio := (v_hecha ->> 'envio')::integer;
+    return query select p_invitacion, v_envio, (v_hecha ->> 'venceEn')::timestamptz,
+      (select identidad.enlace_al_equipo(i.id, i.numero_de_envio) from control.invitacion_al_equipo i
+        where i.id = p_invitacion and i.situacion = 'pendiente' and i.numero_de_envio = v_envio);
+    return;
+  end if;
+  v_invitacion := identidad.invitacion_que_espera(v_sistema, p_invitacion, p_envio);
+  if not identidad.rol_del_equipo_vigente(v_invitacion.rol_del_equipo, v_sistema, true) then
+    raise exception 'Ese rol ya no se da al invitar en este sistema' using errcode = 'CV465';
+  end if;
+  perform identidad.exigir_tope_de_invitaciones(v_sistema);
+  perform identidad.exigir_codigo_del_equipo(p_paso);
+
+  v_envio := v_invitacion.numero_de_envio + 1;
+  v_enlace := identidad.enlace_al_equipo(p_invitacion, v_envio);
+  v_vence := pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_la_invitacion_al_equipo'));
+  update control.invitacion_al_equipo
+     set numero_de_envio = v_envio, vence_en = v_vence,
+         huella_del_enlace = pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_enlace, 'UTF8')), 'hex')
+   where id = p_invitacion;
+  insert into control.envio_de_correo (id, motivo, invitacion_id, numero_de_envio)
+    values (nucleo.uuid_nuevo(), 'invitacion_al_equipo', p_invitacion, v_envio);
+  insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, invitacion_id)
+    values (nucleo.uuid_nuevo(), v_sistema, 'panel', 'invitacion_reenviada', v_actor, p_invitacion);
+  perform identidad.anotar_operacion_del_equipo(p_op_id, 'enviar_otra_vez', v_huella,
+    pg_catalog.jsonb_build_object('envio', v_envio, 'venceEn', v_vence));
+  return query select p_invitacion, v_envio, v_vence, v_enlace;
+end
+$function$
+;
+
 -- Si la persona del equipo abierta por el portero puede usar hoy esa parte del panel (cifras, cola, mensajes, quienes o accesos): su rol, en el sistema en que se abrió y a la hora del reloj, la tiene, y el portero la abrió en esta transacción, con el código de su app o con su entrada. Sin persona, sin sistema o sin partes abiertas, falso: falla cerrado.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.equipo_puede(p_parte text)
@@ -2032,6 +2111,34 @@ end
 $function$
 ;
 
+-- Frena con CV464, y con el instante desde el que se puede en el detalle, si en las últimas 24 horas ese sistema mandó identidad.invitaciones_al_equipo_por_dia invitaciones, contando las que se enviaron otra vez (RF-TAL-52). Las cuenta en el historial.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.exigir_tope_de_invitaciones(p_sistema text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_libre timestamptz;
+begin
+  -- Contar y después anotar va en fila: dos a la vez no se pasan del tope.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('identidad.equipo.tope_de_invitaciones|' || p_sistema, 0));
+  -- La que llena el tope: cuando esa deja de contar, se libera un lugar.
+  select c.creado_en + interval '24 hours' into v_libre from control.cambio_del_equipo c
+    where c.sistema = p_sistema and c.tipo in ('invitacion_enviada', 'invitacion_reenviada')
+      and c.creado_en > pg_catalog.clock_timestamp() - interval '24 hours'
+    order by c.creado_en desc
+    offset identidad.regla_de('identidad.invitaciones_al_equipo_por_dia') - 1 limit 1;
+  if found then
+    raise exception 'Este sistema ya mandó las invitaciones al equipo de hoy' using errcode = 'CV464',
+      -- El segundo siguiente: a la hora que se dice, ya se puede.
+      detail = pg_catalog.to_char((v_libre + interval '1 second') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
+  end if;
+end
+$function$
+;
+
 -- La huella de lo pedido en una operación, firmada con el secreto de la base: con una lista de correos y sin el secreto no se confirma a quién se invitó.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.huella(p_pedido jsonb)
@@ -2110,6 +2217,34 @@ begin
     raise exception 'Una invitación al equipo se acepta dando su lugar a quien la aceptó' using errcode = '23514';
   end if;
   return null;
+end
+$function$
+;
+
+-- La invitación al equipo de ese sistema, trabada, si todavía espera y sigue en el envío que se vio. Si no existe, CV460; si ya no espera, CV467, con cómo quedó; si se envió otra vez, CV466 (RF-TAL-52).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.invitacion_que_espera(p_sistema text, p_invitacion uuid, p_envio integer)
+ RETURNS control.invitacion_al_equipo
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_invitacion control.invitacion_al_equipo;
+begin
+  select i.* into v_invitacion from control.invitacion_al_equipo i
+    where i.id = p_invitacion and i.sistema = p_sistema for update;
+  if not found then
+    raise exception 'La invitación no existe en este sistema' using errcode = 'CV460';
+  end if;
+  -- La hora del reloj: pudo vencer mientras se esperaba la fila.
+  if v_invitacion.situacion <> 'pendiente' or v_invitacion.vence_en <= pg_catalog.clock_timestamp() then
+    raise exception 'La invitación ya no espera respuesta' using errcode = 'CV467',
+      detail = case when v_invitacion.situacion = 'pendiente' then 'vencida' else v_invitacion.situacion end;
+  end if;
+  if v_invitacion.numero_de_envio is distinct from p_envio then
+    raise exception 'La invitación cambió desde que se vio' using errcode = 'CV466';
+  end if;
+  return v_invitacion;
 end
 $function$
 ;
@@ -2200,6 +2335,91 @@ begin
   perform identidad.anotar_operacion(p_op_id, 'invitar', v_huella,
     pg_catalog.jsonb_build_object('id', v_id, 'venceEn', v_vence));
   return query select v_id, v_vence, v_token;
+end
+$function$
+;
+
+-- Invita a un correo al equipo de Coddvisor, con un nombre y un rol, en el sistema abierto (RF-TAL-52). Pide la parte sumar_al_equipo (CV052) y un código nuevo de la app de quien invita (CV088, CV053, CV056, CV360, CV361). Si ya es del equipo, CV461; si ya tiene una pendiente, CV462; si estuvo y se le quitó el acceso, CV463; con el tope del día cumplido, CV464; un rol que no se ofrece, CV465. Repetir con el mismo op_id da lo mismo, sin otro código; con otros datos, CV051. Devuelve la invitación, su número de envío, hasta cuándo vale y la parte secreta de su enlace, que va vacía en un pedido repetido si ese envío ya no es el vigente. Mientras vale, deja nacer la cuenta de ese correo.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.invitar_al_equipo(p_op_id uuid, p_paso bigint, p_correo text, p_nombre text, p_rol text)
+ RETURNS TABLE(id uuid, numero_de_envio integer, vence_en timestamp with time zone, enlace text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+declare
+  v_actor uuid := nucleo.equipo_actual();
+  v_sistema text := nucleo.equipo_sistema_actual();
+  v_correo text := identidad.correo_en_limpio(p_correo);
+  v_nombre text := pg_catalog.btrim(p_nombre);
+  v_huella text;
+  v_hecha jsonb;
+  v_invitacion control.invitacion_al_equipo;
+  v_lugar record;
+  v_id uuid;
+  v_enlace text;
+  v_vence timestamptz;
+begin
+  perform identidad.revisar_quien_suma();
+  if v_correo is null or v_correo !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or pg_catalog.length(v_correo) > 254 then
+    raise exception 'El correo no es válido' using errcode = '22023';
+  end if;
+  -- El nombre va en un correo: una línea, sin caracteres de control.
+  if v_nombre is null or v_nombre = '' or pg_catalog.length(v_nombre) > 120 or v_nombre ~ '[[:cntrl:]]' then
+    raise exception 'El nombre no es válido' using errcode = '22023';
+  end if;
+  v_huella := identidad.huella(pg_catalog.jsonb_build_object('invitar_al_equipo', v_sistema, 'rol', p_rol));
+  v_hecha := identidad.operacion_del_equipo_hecha(p_op_id, 'invitar', v_huella);
+  if v_hecha is not null then
+    select i.* into v_invitacion from control.invitacion_al_equipo i where i.id = (v_hecha ->> 'id')::uuid;
+    if v_invitacion.situacion = 'pendiente' and (v_invitacion.correo, v_invitacion.nombre) is distinct from (v_correo, v_nombre) then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    return query select v_invitacion.id, 1, (v_hecha ->> 'venceEn')::timestamptz,
+      case when v_invitacion.situacion = 'pendiente' and v_invitacion.numero_de_envio = 1
+           then identidad.enlace_al_equipo(v_invitacion.id, 1) end;
+    return;
+  end if;
+
+  perform identidad.trabar_invitaciones_de(v_correo);
+  -- Vence al escribir: una que ya pasó su plazo no frena a la nueva.
+  update control.invitacion_al_equipo set situacion = 'vencida', correo = null, nombre = null
+    where sistema = v_sistema and correo = v_correo and situacion = 'pendiente' and vence_en <= pg_catalog.clock_timestamp();
+  -- Su último lugar en este sistema, si tuvo alguno.
+  select e.id, (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.clock_timestamp()) as abierto into v_lugar
+    from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
+    where c.correo = v_correo and c.estado <> 'eliminado' and e.sistema = v_sistema and e.estado = 'activo'
+    order by e.vigente_desde desc limit 1;
+  if v_lugar.abierto then
+    raise exception 'Esa persona ya es del equipo' using errcode = 'CV461', detail = v_lugar.id::text;
+  elsif v_lugar.id is not null then
+    raise exception 'Esa persona estuvo en el equipo: se le devuelve el acceso' using errcode = 'CV463', detail = v_lugar.id::text;
+  end if;
+  select i.id into v_id from control.invitacion_al_equipo i
+    where i.sistema = v_sistema and i.correo = v_correo and i.situacion = 'pendiente';
+  if found then
+    raise exception 'Ese correo ya tiene una invitación pendiente' using errcode = 'CV462', detail = v_id::text;
+  end if;
+  if not identidad.rol_del_equipo_vigente(p_rol, v_sistema, true) then
+    raise exception 'Ese rol no se da al invitar en este sistema' using errcode = 'CV465';
+  end if;
+  perform identidad.exigir_tope_de_invitaciones(v_sistema);
+  perform identidad.exigir_codigo_del_equipo(p_paso);
+
+  v_id := nucleo.uuid_nuevo();
+  v_enlace := identidad.enlace_al_equipo(v_id, 1);
+  v_vence := pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_la_invitacion_al_equipo'));
+  insert into control.invitacion_al_equipo (id, sistema, correo, nombre, rol_del_equipo, huella_del_enlace, vence_en, invitada_por)
+    values (v_id, v_sistema, v_correo, v_nombre, p_rol,
+            pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(v_enlace, 'UTF8')), 'hex'), v_vence, v_actor);
+  insert into control.envio_de_correo (id, motivo, invitacion_id, numero_de_envio)
+    values (nucleo.uuid_nuevo(), 'invitacion_al_equipo', v_id, 1);
+  insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, invitacion_id)
+    values (nucleo.uuid_nuevo(), v_sistema, 'panel', 'invitacion_enviada', v_actor, v_id);
+  perform identidad.anotar_operacion_del_equipo(p_op_id, 'invitar', v_huella,
+    pg_catalog.jsonb_build_object('id', v_id, 'venceEn', v_vence));
+  return query select v_id, 1, v_vence, v_enlace;
 end
 $function$
 ;
@@ -3390,7 +3610,7 @@ declare
   v_actor uuid := nucleo.cuenta_actual();
   v_invitacion uuid;
 begin
-  select pg_catalog.lower(c.correo) into v_correo from control.cuenta c where c.id = new.cuenta_id;
+  select c.correo into v_correo from control.cuenta c where c.id = new.cuenta_id;
   -- Quien invita a ese correo a la vez termina antes, y se ve; o espera, y ve este lugar.
   perform identidad.trabar_invitaciones_de(v_correo);
   if new.invitacion_id is not null then
@@ -3958,6 +4178,32 @@ end
 $function$
 ;
 
+-- Si ese rol del equipo rige hoy en ese sistema y ve alguna parte del panel; si es para invitar o para cambiar el de alguien, que además se ofrezca (RF-TAL-52). Toma compartido el candado del rol: el catálogo espera.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.rol_del_equipo_vigente(p_rol text, p_sistema text, p_al_invitar boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if p_rol is null then
+    return false;
+  end if;
+  -- El candado de aviso del rol, compartido: el catálogo no lo cambia a mitad de la operación.
+  perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || p_rol, 0));
+  return exists (
+    select 1 from control.rol_del_equipo r
+      cross join (select pg_catalog.clock_timestamp() as ahora) h
+      where r.codigo = p_rol and r.sistema = p_sistema and r.estado = 'activo'
+        and (r.es_ofrecible_al_invitar or not p_al_invitar)
+        and r.vigente_desde <= h.ahora and (r.vigente_hasta is null or h.ahora < r.vigente_hasta)
+        and exists (select 1 from control.parte_del_rol_del_equipo p
+                    where p.rol_codigo = r.codigo and p.estado = 'activo'
+                      and p.vigente_desde <= h.ahora and (p.vigente_hasta is null or h.ahora < p.vigente_hasta)));
+end
+$function$
+;
+
 -- Los roles que la cuenta abierta puede dar hoy en el negocio abierto, con su clave de texto y si llevan local. Para la pantalla; quien decide sigue siendo cada puerta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.roles_que_doy()
@@ -4353,7 +4599,7 @@ CREATE OR REPLACE FUNCTION identidad.trabar_invitaciones_de(p_correo text)
  RETURNS void
  LANGUAGE sql
  SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.invitacion_al_equipo|' || pg_catalog.lower(p_correo), 0)) $function$
+AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.invitacion_al_equipo|' || p_correo, 0)) $function$
 ;
 
 -- Toma, compartido y en orden, el candado de la gente de cada negocio que la cuenta tiene al llamarla. No ve el que se sume mientras espera: quien crea o alarga una sesión usa identidad.trabar_gente_y_sesiones_de, que vuelve a leerlos.

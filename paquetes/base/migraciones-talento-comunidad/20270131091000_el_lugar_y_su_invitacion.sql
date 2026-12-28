@@ -44,7 +44,7 @@ grant select, insert, update (situacion) on control.envio_de_correo to coddvisor
 create function identidad.trabar_invitaciones_de(p_correo text) returns void
   language sql
   set search_path = pg_catalog, pg_temp
-as $$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.invitacion_al_equipo|' || pg_catalog.lower(p_correo), 0)) $$;
+as $$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.invitacion_al_equipo|' || p_correo, 0)) $$;
 comment on function identidad.trabar_invitaciones_de(text) is 'El candado de las invitaciones al equipo de un correo, en cualquier sistema: invitar, aceptar, sumar por otro camino y olvidar van en fila. Va después del de la persona y el de su lugar, y antes que la fila de la invitación, el rol, el tope y la app de códigos.';
 revoke execute on function identidad.trabar_invitaciones_de(text) from public;
 grant execute on function identidad.trabar_invitaciones_de(text) to coddvisor_puertas_identidad;
@@ -71,7 +71,7 @@ begin
   end if;
   if new.invitacion_id is not null then
     perform 1 from control.invitacion_al_equipo i
-      join control.cuenta c on c.id = new.cuenta_id and pg_catalog.lower(c.correo) = i.correo
+      join control.cuenta c on c.id = new.cuenta_id and c.correo = i.correo
       where i.id = new.invitacion_id and i.situacion = 'pendiente' and i.sistema = new.sistema
         and i.rol_del_equipo = new.rol_del_equipo and pg_catalog.clock_timestamp() < i.vence_en
       for share of i;
@@ -171,7 +171,7 @@ declare
   v_actor uuid := nucleo.cuenta_actual();
   v_invitacion uuid;
 begin
-  select pg_catalog.lower(c.correo) into v_correo from control.cuenta c where c.id = new.cuenta_id;
+  select c.correo into v_correo from control.cuenta c where c.id = new.cuenta_id;
   -- Quien invita a ese correo a la vez termina antes, y se ve; o espera, y ve este lugar.
   perform identidad.trabar_invitaciones_de(v_correo);
   if new.invitacion_id is not null then

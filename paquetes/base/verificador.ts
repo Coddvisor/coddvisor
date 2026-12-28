@@ -477,6 +477,11 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     "control.rol_del_equipo_espera_decisiones": {
       noDa: "devuelve al destino los pedidos cuyo rol dejó de ofrecerse",
     },
+    "identidad.invitar_al_equipo": "mira",
+    "identidad.enviar_otra_vez_al_equipo": "mira",
+    "identidad.cancelar_invitacion_al_equipo": {
+      noDa: "quita: en una emergencia no se espera (RF-TAL-52)",
+    },
     "identidad.lo_que_cuelga_de_la_invitacion": {
       noDa: "el alta sigue a su invitación al equipo; quien la escribe es la puerta que invita, y esa sí mira (RF-TAL-52)",
     },
