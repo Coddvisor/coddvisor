@@ -3,6 +3,7 @@
 Autor: FA
 Fecha: 2026-12-28
 Cumple: RF-TAL-58, RF-TAL-10, RF-TAL-39, RF-TAL-05, RF-TAL-18, EX-04, EX-07, EX-10, EX-14, EX-15, EX-18, EX-19, EX-22, EX-26, EX-31
+Aprobó: FA, 2026-12-28
 
 ## Para qué
 
@@ -153,7 +154,7 @@ Ninguna.
   «Le escribieron». FA, 2026-12-28.
 - ¿Entonces, dónde se ve quién le escribió? En «Por resolver», aunque la captura
   no lo dibuja: sin ese renglón, la pantalla diría «Está todo al día» con una
-  persona esperando. Es el dato de RF-TAL-39.
+  persona esperando. Es el dato de RF-TAL-39. FA, 2026-12-28.
 - ¿Con portada oscura, como `prototipos/talento-rediseno/`, o clara, como la
   captura? Clara: es lo que pidió FA, y R33 está en pausa. La maqueta del
   rediseño cambia para quedar igual.
