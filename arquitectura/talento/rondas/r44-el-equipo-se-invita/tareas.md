@@ -29,9 +29,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
   `control.lectura_del_equipo`) y el inventario. Necesita: T1. Cumple: RF-TAL-52,
   RNF-PRI-06. Hecho cuando: pasan «la aplicación no lee ni escribe ninguna» y «el
   correo y el nombre solo viven mientras espera», y el verificador no da faltas. (hecha por FA, 2026-12-23)
-- [ ] T3 Los valores, los roles que se ofrecen (revisa y administra) y la parte
+- [x] T3 Los valores, los roles que se ofrecen (revisa y administra) y la parte
   sin rol. Necesita: T2. Cumple: RF-TAL-52. Hecho cuando: pasa «nace apagada:
-  ningún rol tiene sumar_al_equipo».
+  ningún rol tiene sumar_al_equipo». (hecha por FA, 2026-12-28)
 - [ ] T4 El acceso del panel es coherente con su invitación o su fila anterior, y
   sumar a alguien por otro camino deja sin efecto su invitación. Necesita: T2.
   Cumple: RF-TAL-52. Hecho cuando: pasan los dos casos, con el flujo y con un

@@ -147,5 +147,7 @@
   "20270123160000_nada_en_un_local_olvidado.sql": "8c4d605376c9fc4b4f9a9127bd2600c59b41c8cec6f22d4c1d1608213fe5de02",
   "20270123170000_publicar_pide_un_local_activo.sql": "cdb477a3d714fdc975f81f3752dd4edb4c415ce489403a3a373ecbaab4ba45a5",
   "20270123180000_uso_del_local.sql": "9d55a3e9ecc0eaa56f681fe254b81d117d4401b95de6fc091b5fd122d56febf9",
-  "20270124100000_la_invitacion_que_ya_no_se_acepta.sql": "5046ad5fad54130150dd118d85dcacaba63258982891f205f26418bcae747aba"
+  "20270124100000_la_invitacion_que_ya_no_se_acepta.sql": "5046ad5fad54130150dd118d85dcacaba63258982891f205f26418bcae747aba",
+  "20270131080000_las_puertas_del_equipo_en_las_dos_bases.sql": "a95ce4e9c06f05d76e2a7de6b1deb3d4893312c0222d77b31ddf18c838bf4ed6",
+  "20270131090000_los_valores_del_equipo.sql": "8fc76b1b0b138faa1e9def0655d1e7988b3f7e4771a426251b62f74a9ac97829"
 }

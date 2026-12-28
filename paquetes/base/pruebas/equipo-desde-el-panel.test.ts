@@ -14,10 +14,6 @@ let db: PGlite;
 beforeAll(async () => {
   db = await baseMigrada();
   await sembrarTalento(db);
-  // Hoy ningún rol se ofrece al invitar: lo siembra T3. Aquí se ofrece uno, para probar la regla.
-  await db.exec(
-    "update control.rol_del_equipo set es_ofrecible_al_invitar = true where codigo in ('revisor', 'administrador')",
-  );
 });
 afterAll(async () => {
   await db.close();
