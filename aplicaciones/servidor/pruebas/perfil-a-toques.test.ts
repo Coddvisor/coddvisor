@@ -197,9 +197,9 @@ describe("RF-TAL-10 y RF-TAL-53: lo que recibe el negocio", () => {
       await regir("activo");
     }
     {
-      const p = await entrar(e);
-      await guardarPerfil(p, { ...PERFIL_COMPLETO, ...LO_ELEGIDO });
-      const id = await postulada(e, p, aviso);
+      // La misma persona, ya con la versión 2, en otro aviso: ahora sí viaja lo elegido, y lo que envió antes no cambia.
+      const p = antes;
+      const id = await postulada(e, p, await avisoVisible(e, g));
       const { copia } = PostulacionLeida.parse(await (await leer(g, id)).json());
       expect(copia).toEqual({
         nombre: PERFIL_COMPLETO.nombre,

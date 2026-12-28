@@ -38,10 +38,22 @@ export interface Borrador {
 /** En la memoria de la página: un recargo o cerrar la pestaña lo borran, y nada queda en el navegador. */
 let borrador: Borrador | null = null;
 
-export const elBorrador = (): Borrador | null => borrador;
+/** El de esa cuenta. En una computadora compartida puede haber ya uno de otra: ese no se lee ni se toca. */
+export const elBorrador = (cuenta: string): Borrador | null =>
+  borrador?.cuenta === cuenta ? borrador : null;
 
-export function guardarBorrador(nuevo: Borrador | null) {
+export function guardarBorrador(nuevo: Borrador) {
   borrador = nuevo;
+}
+
+/** Lo de esa cuenta ya se guardó: no queda. Lo que otra esté escribiendo, sí. */
+export function soltarBorrador(cuenta: string) {
+  if (borrador?.cuenta === cuenta) borrador = null;
+}
+
+/** Entró esa cuenta: lo que escribió otra no queda. */
+export function soloElBorradorDe(cuenta: string) {
+  if (borrador?.cuenta !== cuenta) borrador = null;
 }
 
 /** Al salir de la cuenta o al olvidarla: no queda nada escrito de ella. */

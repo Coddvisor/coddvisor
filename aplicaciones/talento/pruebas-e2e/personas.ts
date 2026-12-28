@@ -504,6 +504,25 @@ export const PERSONAS = {
   perfilDeAntes: { correo: "persona-con-perfil-de-antes@example.com", nombre: "Persona de Antes" },
   perfilSinListas: { correo: "persona-sin-las-listas@example.com", nombre: "Persona de Prueba" },
   perfilConTopes: { correo: "persona-con-los-topes@example.com", nombre: "Persona de Prueba" },
+  perfilConDistritos: { correo: "persona-con-distritos@example.com", nombre: "Persona de Prueba" },
+  perfilSinDistritos: { correo: "persona-sin-distritos@example.com", nombre: "Persona de Prueba" },
+  perfilConSieteOficios: {
+    correo: "persona-con-siete-oficios@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilTardio: { correo: "persona-con-guardado-tardio@example.com", nombre: "Persona de Prueba" },
+  perfilMientrasTanto: {
+    correo: "persona-mientras-tanto@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilQueSigue: {
+    correo: "persona-que-sigue-escribiendo@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilAMedias: {
+    correo: "persona-con-trabajo-a-medias@example.com",
+    nombre: "Persona de Prueba",
+  },
   duenaRosa: { correo: "rosa-de-la-panaderia@example.com", nombre: "Rosa Prueba" },
   equipoRosa: { correo: "equipo-de-rosa@example.com", nombre: "Equipo de Prueba" },
   enviadaRosa: { correo: "persona-enviada-de-rosa@example.com", nombre: "Persona Enviada" },

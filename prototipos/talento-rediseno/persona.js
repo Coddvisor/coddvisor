@@ -569,16 +569,18 @@
     const experiencia = p.anios && (sinExperiencia(p) ? p.anios : `Experiencia: ${p.anios.toLowerCase()}`);
     return `${!cabecera ? '' : `<div class="persona-f"><span class="avatar avatar-56">${esc(C.iniciales(p.nombre) || '')}</span><div class="doble"><b>${esc(p.nombre)}</b>${[p.distrito, p.estudios, experiencia].filter(Boolean).map((x) => `<span class="chico medio">${esc(x)}</span>`).join('')}</div></div>`}
       ${p.oficios.length ? `<div class="etiquetas" role="list" aria-label="Trabajos que busca">${p.oficios.map((o) => `<span class="etiqueta" role="listitem">${esc(nombreDelOficio(o))}</span>`).join('')}</div>` : ''}
-      <dl class="datos">${cabecera ? '' : dato('Estudios', p.estudios) + dato('Años de experiencia', p.anios)}${p.yaPuede ? dato('Cuándo empieza', despues ? 'Podía empezar ya cuando postuló' : 'Puede empezar ya') : ''}${dato('Cuándo puede', juntos(p.horarios))}${dato('Jornada', juntos(p.jornadas))}${dato('Puede ir a', p.puedeIr)}${sinExperiencia(p) ? '' : dato('Dónde trabajó antes', C.textoTrabajos(p))}${dato('Lo que sabe hacer', p.tiene)}${dato('Sobre la persona', p.sobre)}</dl>`;
+      <dl class="datos">${cabecera ? '' : dato('Estudios', p.estudios) + dato('Años de experiencia', p.anios)}${p.yaPuede ? dato('Cuándo empieza', despues ? 'Podía empezar ya cuando postuló' : 'Puede empezar ya') : ''}${dato('Cuándo puede trabajar', juntos(p.horarios))}${dato('Jornada que busca', juntos(p.jornadas))}${dato('Puede ir a trabajar a', p.puedeIr)}${sinExperiencia(p) ? '' : dato('Dónde trabajó antes', C.textoTrabajos(p))}${dato('Lo que sabe hacer', p.tiene)}${dato('Lo que cuenta de sí', p.sobre)}</dl>`;
   };
   // Siete partes. Lo que falta para postular va primero; con «Sin experiencia», los trabajos anteriores no faltan.
   function completitud(p) {
     const falta = [[p.nombre, 'su nombre'], [p.nacimiento, 'su fecha de nacimiento'], [p.distrito, 'su distrito'], [p.celular, 'su celular']].filter((x) => !x[0]).map((x) => x[1]);
     const items = [
-      [!falta.length, `para postular, ${falta.join(', ')}`], [p.oficios.length, 'qué trabajo busca'], [p.estudios, 'sus estudios'], [p.anios, 'sus años de experiencia'],
+      [!falta.length, ''], [p.oficios.length, 'qué trabajo busca'], [p.estudios, 'sus estudios'], [p.anios, 'sus años de experiencia'],
       [sinExperiencia(p) || C.textoTrabajos(p).length, 'dónde trabajó antes'], [p.horarios.length, 'cuándo puede trabajar'], [p.tiene.length, 'lo que sabe hacer'],
     ];
-    return { con: items.filter((i) => i[0]).length, de: items.length, falta: (items.find((i) => !i[0]) || [])[1] };
+    const que = (items.find((i) => !i[0]) || [])[1];
+    const sigue = falta.length ? `Para postular, complete ${C.yLista(falta)}.` : que ? `Ya puede postular. Lo que sigue: ${que}.` : 'Su perfil está completo.';
+    return { con: items.filter((i) => i[0]).length, de: items.length, sigue };
   }
   const opciones = (lista, v) => `<option value="">Elija</option>${lista.map((x) => { const [val, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}`;
   const todos = () => [...D.cv.oficios, D.cv.otro].map((o) => [o.v, o.t]);
@@ -600,8 +602,8 @@
   };
   const htmlDistritos = (p) => `${p.puedeIr.length ? `<div class="etiquetas">${p.puedeIr.map((d) => `<button type="button" class="ficha-t" data-accion="puede-ir-quitar" data-d="${esc(d)}" aria-label="Quitar ${esc(d)}">${esc(d)}${ic('x')}</button>`).join('')}</div>` : ''}
     ${p.puedeIr.length < D.perfil.distritos ? `<div class="campo"><label for="pf-ir">Sumar un distrito</label><input class="entrada" id="pf-ir" autocomplete="off" data-entrada="perfil-ir"><div class="lista-distritos" id="pf-ir-lista" aria-live="polite"></div></div>` : ''}<p class="ayuda" role="status">Eligió ${p.puedeIr.length} de ${D.perfil.distritos}.${p.puedeIr.length >= D.perfil.distritos ? ' Para cambiar, quite uno.' : ''}</p>`;
-  const htmlVista = (p, guardado) => `<h2>Así le ven los negocios</h2>${C.fichaDelPerfil(p)}${guardado ? '' : '<p class="chico medio">Todavía no guarda estos cambios.</p>'}`;
-  const htmlAvance = (p) => { const c = completitud(p); return `${C.barraMeta(c.con, c.de, 'Su perfil')}<p><b>Ya completó ${c.con} de ${c.de}.</b>${c.falta ? ` Lo que sigue: ${esc(c.falta)}.` : ''}</p>`; };
+  const htmlVista = (p, guardado) => `<h2>Así le ven los negocios</h2>${C.fichaDelPerfil(p)}${guardado ? '' : '<p class="chico medio">Todavía no guarda sus cambios. El negocio solo ve lo que usted guardó.</p>'}`;
+  const htmlAvance = (p) => { const c = completitud(p); return `<p>Ya completó ${c.con} de ${c.de}.</p>${C.barraMeta(c.con, c.de, 'Su perfil')}<p>${esc(c.sigue)}</p>`; };
   // Lo que se toca y todavía no se guarda: sigue ahí al salir y volver. Se suelta al guardar.
   let tocando = null;
   const elPerfil = () => (tocando ||= structuredClone(C.E.persona));
@@ -621,8 +623,8 @@
             <section class="tarjeta bloque"><h2>Sus datos</h2><div class="rejilla-2">
               <div class="campo"><label for="pf-nombre">Nombre y apellido</label><input class="entrada" id="pf-nombre" name="nombre" value="${esc(p.nombre)}" autocomplete="name"></div>
               <div class="campo"><label for="pf-dist">Distrito donde vive</label><input class="entrada" id="pf-dist" name="distrito" value="${esc(p.distrito)}" autocomplete="off" aria-describedby="pf-dist-a" data-entrada="perfil-distrito"><div class="lista-distritos" id="pf-dist-lista" aria-live="polite"></div><p class="ayuda" id="pf-dist-a">Escriba unas letras y elija el suyo.</p></div>
-              <div class="campo"><label for="pf-cel">Celular</label><div class="prefijo"><span id="pf-cel-p">+51</span><input class="entrada" id="pf-cel" name="celular" value="${esc(p.celular)}" inputmode="tel" autocomplete="tel-national" aria-describedby="pf-cel-p pf-cel-a"></div><p class="ayuda" id="pf-cel-a">Solo lo ve un negocio con el que aceptó una entrevista.</p></div>
-              <div class="campo"><label for="pf-nac">Fecha de nacimiento</label><input class="entrada" id="pf-nac" name="nacimiento" type="date" value="${esc(p.nacimiento)}" autocomplete="bday" aria-describedby="pf-nac-a"><p class="ayuda" id="pf-nac-a">Ningún negocio la ve. Sirve para saber si ya puede postular.</p></div>
+              <div class="campo"><label for="pf-cel">Celular</label><div class="prefijo"><span id="pf-cel-p">+51</span><input class="entrada" id="pf-cel" name="celular" value="${esc(p.celular)}" inputmode="tel" autocomplete="tel-national" aria-describedby="pf-cel-p pf-cel-a"></div><p class="ayuda" id="pf-cel-a">Solo lo ve un negocio con el que aceptó una entrevista, y usted sabe cuándo lo vio.</p></div>
+              <div class="campo"><label for="pf-nac">Fecha de nacimiento</label><input class="entrada" id="pf-nac" name="nacimiento" type="date" value="${esc(p.nacimiento)}" autocomplete="bday" aria-describedby="pf-nac-a"><p class="ayuda" id="pf-nac-a">Ningún negocio la ve. Solo sabe si usted tiene la edad para trabajar.</p></div>
             </div><dl class="datos"><div class="dato"><dt>Correo</dt><dd>${esc(p.correo)}<br><span class="chico medio">Es el de su cuenta. Ningún negocio lo ve.</span></dd></div></dl></section>
             <section class="tarjeta bloque"><h2>Qué trabajo busca</h2><div id="pf-oficios">${grupoDe('oficios', 'Los trabajos que busca', todos(), p.oficios, D.perfil.oficios)}</div>
               <div class="rejilla-2"><div class="campo"><label for="pf-est">Estudios</label><select class="entrada" id="pf-est" name="estudios">${opciones(D.cv.estudios, p.estudios)}</select></div>
@@ -631,7 +633,7 @@
             <section class="tarjeta bloque"><h2>Dónde trabajó antes</h2><p class="chico medio">Con uno o dos basta. No hace falta el nombre del negocio.</p><div class="bloque" id="pf-trabajos">${htmlTrabajos(p)}</div></section>
             <section class="tarjeta bloque"><h2>Cuándo y dónde puede trabajar</h2>
               ${grupoDe('horarios', 'Cuándo puede', D.cv.horarios, p.horarios)}${grupoDe('jornadas', 'Qué jornada busca', D.perfil.jornadas, p.jornadas)}
-              <fieldset class="opciones"><legend class="rotulo-campo">A qué distritos puede ir</legend><div class="bloque" id="pf-distritos">${htmlDistritos(p)}</div></fieldset>
+              <fieldset class="opciones"><legend class="rotulo-campo">Distritos a los que puede ir</legend><div class="bloque" id="pf-distritos">${htmlDistritos(p)}</div></fieldset>
               <div><label class="casilla"><input type="checkbox" name="yaPuede"${p.yaPuede ? ' checked' : ''}><span>Puedo empezar ya<br><span class="chico medio">Se apaga solo a los ${D.perfil.diasDeEmpezarYa} días.</span></span></label></div>
             </section>
             <section class="tarjeta bloque"><h2>Lo que sabe hacer</h2><p class="chico medio">Marque lo que ya sabe hacer o ya tiene. Cambia según los trabajos que busca.</p><div class="bloque" id="pf-sabe">${htmlSabe(p)}</div></section>

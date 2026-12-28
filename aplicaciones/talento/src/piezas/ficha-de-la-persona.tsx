@@ -3,13 +3,16 @@
 // ella. Sale solo de la copia: nunca trae el correo, el celular ni la fecha de nacimiento, no compara nada con
 // el aviso ni puntúa (RF-TAL-21). Lo que no se llenó no se menciona: una raya la señalaría como incompleta.
 import type { Catalogos, Copia } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { IDIOMA, texto } from "@coddvisor/textos";
 import { ConIniciales, Etiquetas, ListaDeDatos, Parrafo, Titulo } from "@coddvisor/ui-web";
 import type { ReactNode } from "react";
 import { nombre } from "../catalogos.ts";
 
 /** Dentro de una frase, el nombre de una opción empieza con minúscula. */
-const enFrase = (t: string) => t.charAt(0).toLocaleLowerCase() + t.slice(1);
+const enFrase = (t: string) => t.charAt(0).toLocaleLowerCase(IDIOMA) + t.slice(1);
+/** En una línea: «Mañanas, madrugadas». */
+const seguidos = (l: readonly string[] | undefined) =>
+  l && l.length > 0 ? l.map((t, i) => (i > 0 ? enFrase(t) : t)).join(", ") : null;
 const renglones = (l: readonly string[] | undefined) => (l && l.length > 0 ? l.join("\n") : null);
 
 /** Quién es: sus iniciales, su nombre, dónde vive, sus estudios y su experiencia. */
@@ -26,9 +29,10 @@ export function QuienEs({
   const lineas = [
     copia.distrito,
     copia.estudios,
-    copia.aniosDeExperiencia
+    // «Sin experiencia» ya se entiende solo. La copia guarda el nombre de la opción, no su código.
+    copia.aniosDeExperiencia && copia.aniosDeExperiencia !== texto("talento.copia.sin_experiencia")
       ? texto("talento.copia.anios", { tiempo: enFrase(copia.aniosDeExperiencia) })
-      : null,
+      : copia.aniosDeExperiencia,
   ].filter((l): l is string => Boolean(l));
   return (
     <ConIniciales nombre={copia.nombre ?? ""}>
@@ -63,8 +67,8 @@ export function LoQueCuenta({
         ? texto(enviada ? "talento.copia.podia_empezar_ya" : "talento.copia.puede_empezar_ya")
         : null,
     },
-    { etiqueta: texto("talento.copia.horarios"), valor: renglones(copia.horarios) },
-    { etiqueta: texto("talento.copia.jornadas"), valor: renglones(copia.jornadas) },
+    { etiqueta: texto("talento.copia.horarios"), valor: seguidos(copia.horarios) },
+    { etiqueta: texto("talento.copia.jornadas"), valor: seguidos(copia.jornadas) },
     { etiqueta: texto("talento.copia.puede_ir"), valor: renglones(copia.distritosDondePuede) },
     {
       etiqueta: texto("talento.copia.donde_trabajo"),

@@ -46,6 +46,7 @@ import {
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { aLoMas } from "../a-lo-mas.ts";
 import { alVolverALaPestana } from "../al-volver.ts";
 import { type Avance, avanceDelPerfil, type Parte } from "../avance-del-perfil.ts";
 import { nombre as nombreDelCatalogo } from "../catalogos.ts";
@@ -53,11 +54,13 @@ import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { lista } from "../formato.ts";
+import { distritoEscrito } from "../lista-de-distritos.ts";
 import {
   copiaDeLoEscrito,
   gruposDeSaber,
   type OpcionConNombre,
   opcionesDe,
+  trabajoCambiado,
 } from "../listas-del-perfil.ts";
 import type { ParaElegir } from "../lo-que-se-elige.ts";
 import {
@@ -67,6 +70,7 @@ import {
   PARA_POSTULAR,
   type ParaPostular,
   quienEntro,
+  soltarBorrador,
 } from "../mi-perfil.ts";
 import { paisDelCatalogo, prefijoTelefonico } from "../pais.ts";
 import {
@@ -105,12 +109,17 @@ const LO_QUE_SIGUE = {
   sabe_hacer: "talento.perfil.sigue_sabe_hacer",
 } as const satisfies Record<Exclude<Parte, "datos">, string>;
 
-function queSigue({ sigue, paraPostular }: Avance): string {
+/** Cuánto se espera a la lista de distritos al guardar uno escrito a mano. */
+const ESPERA_DE_LOS_DISTRITOS = 2_000;
+
+/** Sin las listas no se pide llenar lo que no se ve. */
+function queSigue({ sigue, paraPostular }: Avance, conListas: boolean): string {
   if (sigue === null) return texto("talento.perfil.avance_completo");
   if (sigue === "datos")
-    return texto("talento.perfil.sigue_para_postular", {
+    return texto("talento.perfil.sigue_lasDepostular", {
       que: lista(paraPostular.map((c) => texto(LO_QUE_FALTA[c]))),
     });
+  if (!conListas) return texto("talento.perfil.ya_puede");
   return texto("talento.perfil.ya_puede_postular", { que: texto(LO_QUE_SIGUE[sigue]) });
 }
 
@@ -167,10 +176,16 @@ function PaginaDelPerfil({
   const pais = paisDelCatalogo();
   // Lo guardado sobre lo que se escribe: lleva la versión que se vio. Con un
   // borrador, la de cuando se escribió: si cambió, guardar lo dice.
-  const [sobre, setSobre] = useState<Guardado>(() => elBorrador()?.sobre ?? desdeElPerfil(perfil));
-  const [escrito, setEscrito] = useState<Escrito>(() => elBorrador()?.escrito ?? sobre);
+  const [sobre, setSobre] = useState<Guardado>(
+    () => elBorrador(cuenta)?.sobre ?? desdeElPerfil(perfil),
+  );
+  const [escrito, setEscrito] = useState<Escrito>(() => elBorrador(cuenta)?.escrito ?? sobre);
   const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
   const [celularMalo, setCelularMalo] = useState(false);
+  /** Escribió un distrito que no está en la lista, o que comparten varios. */
+  const [distritoMalo, setDistritoMalo] = useState(false);
+  /** Al guardar quedaba un distrito escrito y sin elegir entre los que puede ir. */
+  const [porSumarMalo, setPorSumarMalo] = useState(false);
   /** Al guardar había un trabajo a medias: se marca lo que le falta. */
   const [marcarTrabajos, setMarcarTrabajos] = useState(false);
   const [error, setError] = useState<string | null>(() =>
@@ -183,6 +198,14 @@ function PaginaDelPerfil({
   const [porSumar, setPorSumar] = useState("");
   /** A él va el foco al quitar el último distrito. */
   const sumarDistrito = useRef<HTMLInputElement>(null);
+  /** Si la pantalla sigue abierta: lo que vuelve tarde no mueve a quien ya está en otra cosa. */
+  const abierta = useRef(true);
+  useEffect(() => {
+    abierta.current = true;
+    return () => {
+      abierta.current = false;
+    };
+  }, []);
 
   function poner(cambio: Partial<Escrito>) {
     const nuevo = { ...escrito, ...cambio };
@@ -195,7 +218,13 @@ function PaginaDelPerfil({
   const ponerLista = (cual: Lista) => (elegidos: string[]) =>
     poner({ listas: { ...escrito.listas, [cual]: elegidos } });
   const ponerTrabajo = (i: number, cambio: Partial<TrabajoAnterior>) =>
-    poner({ trabajos: escrito.trabajos.map((t, n) => (n === i ? { ...t, ...cambio } : t)) });
+    poner({
+      trabajos: escrito.trabajos.map((t, n) => {
+        if (n !== i) return t;
+        const nuevo = { ...t, ...cambio };
+        return para ? trabajoCambiado(para, nuevo, sobre.trabajos) : nuevo;
+      }),
+    });
 
   // Al volver a la pestaña la web solo relee la página si cambió la cuenta o el negocio
   // (al-volver.ts). Su propio perfil no gasta lecturas ni anota accesos: aquí se lee otra vez.
@@ -213,12 +242,18 @@ function PaginaDelPerfil({
   );
   // Sin nada escrito, se muestra lo último, lo haya traído el enrutador o el regreso.
   const masNuevo = releido && releido.version > (perfil?.version ?? 0) ? releido : perfil;
-  if (!elBorrador() && masNuevo && masNuevo.version > (sobre.version ?? 0)) {
+  if (!elBorrador(cuenta) && masNuevo && masNuevo.version > (sobre.version ?? 0)) {
     const ultimo = desdeElPerfil(masNuevo);
     setSobre(ultimo);
     setEscrito(ultimo);
   }
-  const retiradas = masNuevo?.retiradas ?? [];
+  // Lo retirado se ofrece solo mientras siga guardado: quitado, la base ya no lo acepta.
+  const guardados = new Set([
+    ...Object.values(sobre.valores),
+    ...Object.values(sobre.listas).flat(),
+    ...sobre.trabajos.flatMap((t) => [t.negocio, t.tiempo]),
+  ]);
+  const retiradas = (masNuevo?.retiradas ?? []).filter((r) => guardados.has(r.codigo));
 
   /**
    * Cambió por otro lado: lo escrito queda sobre lo último, y el siguiente guardado ya vale.
@@ -231,7 +266,8 @@ function PaginaDelPerfil({
     if (!quien.ok) throw new Error(quien.clave);
     if (quien.datos.id !== cuenta) return false;
     const ultimo = desdeElPerfil(leido);
-    const junto = sobreLoUltimo(sobre, escrito, ultimo);
+    // Con lo que haya tocado mientras el guardado iba y venía.
+    const junto = sobreLoUltimo(sobre, elBorrador(cuenta)?.escrito ?? escrito, ultimo);
     guardarBorrador({ cuenta, escrito: junto, sobre: ultimo });
     setReleido(leido);
     setSobre(ultimo);
@@ -244,20 +280,50 @@ function PaginaDelPerfil({
     setGuardado(false);
     setQuitoLoEscrito(false);
     setFaltan(new Set());
-    const enviado = alGuardar(escrito);
+    let suyo = escrito;
+    let sinHallar = false;
+    const aMano = suyo.valores.distrito.trim();
+    if (aMano !== "" && suyo.valores.distritoCodigo === "" && aMano !== sobre.valores.distrito) {
+      setGuardando(true);
+      const d = await aLoMas(distritoEscrito(pais, aMano), ESPERA_DE_LOS_DISTRITOS);
+      setGuardando(false);
+      sinHallar = d === "ninguno";
+      if (d && d !== "ninguno") {
+        const conSuCodigo = {
+          ...suyo,
+          valores: { ...suyo.valores, distrito: d.aLaVista, distritoCodigo: d.codigo },
+        };
+        // Si siguió escribiendo mientras tanto, eso queda como lo dejó.
+        if (elBorrador(cuenta)?.escrito === escrito) {
+          guardarBorrador({ cuenta, escrito: conSuCodigo, sobre });
+          setEscrito(conSuCodigo);
+        }
+        suyo = conSuCodigo;
+      }
+    }
+    // Sin las listas, un trabajo a medias no se ve ni se puede completar: los trabajos quedan como estaban.
+    if (!para && !suyo.trabajos.every(trabajoCompleto))
+      suyo = { ...suyo, trabajos: sobre.trabajos };
+    const enviado = alGuardar(suyo);
     const elCelular = celularLimpio(enviado.valores.celular);
     const malo = elCelular !== "" && !CELULAR.forma.test(elCelular);
     const aMedias = enviado.trabajos.some((t) => !trabajoCompleto(t));
     setCelularMalo(malo);
     setMarcarTrabajos(aMedias);
+    setDistritoMalo(sinHallar);
+    const sinElegir = para !== null && porSumar.trim() !== "";
+    setPorSumarMalo(sinElegir);
     // El foco va al primer campo marcado: lo lleva el Formulario.
-    if (malo || aMedias) return;
+    if (malo || aMedias || sinHallar || sinElegir) return;
 
     setGuardando(true);
-    const datos = paraEnviar(sobre, escrito, pais);
+    const datos = paraEnviar(sobre, suyo, pais);
     const quien = await quienEntro();
     // En otra pestaña entró otra cuenta: esto no va a su perfil. Se relee y la pantalla pasa a ser la suya.
-    if (quien.ok && quien.datos.id !== cuenta) return router.invalidate();
+    if (quien.ok && quien.datos.id !== cuenta) {
+      setGuardando(false);
+      return router.invalidate();
+    }
     const r = quien.ok
       ? await operar<PerfilGuardado>("perfil", "/api/talento/perfil", {
           metodo: "PUT",
@@ -271,14 +337,17 @@ function PaginaDelPerfil({
       if (quien.ok && (r.estado === 0 || r.estado >= 500)) {
         const conEnvio = { ...sobre, sinRespuesta: [...(sobre.sinRespuesta ?? []), enviado] };
         setSobre(conEnvio);
-        const escribiendo = elBorrador();
+        const escribiendo = elBorrador(cuenta);
         if (escribiendo) guardarBorrador({ ...escribiendo, sobre: conEnvio });
       }
       let dice = textoDelFallo(r);
       if (r.clave === "talento.errores.perfil_cambio") {
         try {
           // Lo leído era de otra cuenta: nada de él queda aquí; la pantalla pasa a ser de esa cuenta.
-          if (!(await releer())) return router.invalidate();
+          if (!(await releer())) {
+            setGuardando(false);
+            return router.invalidate();
+          }
         } catch (e) {
           // miPerfil: sin sesión redirige; lo demás llega como error con su clave.
           if (!(e instanceof Error))
@@ -293,8 +362,8 @@ function PaginaDelPerfil({
     setGuardando(false);
     setSobre({ ...enviado, id: r.datos.id, version: r.datos.version });
     // Lo que se tocó mientras el guardado iba y venía sigue sin guardar.
-    const despues = elBorrador()?.escrito;
-    if (despues && despues !== escrito) {
+    const despues = elBorrador(cuenta)?.escrito;
+    if (despues && despues !== escrito && despues !== suyo) {
       guardarBorrador({
         cuenta,
         escrito: despues,
@@ -302,8 +371,9 @@ function PaginaDelPerfil({
       });
       return;
     }
-    guardarBorrador(null);
+    soltarBorrador(cuenta);
     setEscrito({ ...enviado, version: r.datos.version });
+    if (!abierta.current) return;
     // Si vino a postular y ya está completo, vuelve al aviso, con la hoja abierta (R30); si no, marca lo que falta.
     const falta = new Set(PARA_POSTULAR.filter((c) => datos[c] === null));
     if (aviso && falta.size === 0)
@@ -318,13 +388,24 @@ function PaginaDelPerfil({
 
   const { valores, listas, trabajos } = escrito;
   const falta = (campo: ParaPostular) =>
-    faltan.has(campo) ? texto("talento.perfil.falta_para_postular") : undefined;
+    faltan.has(campo) ? texto("talento.perfil.falta_lasDepostular") : undefined;
   const avance = avanceDelPerfil(escrito);
   const copia = copiaDeLoEscrito(escrito, para, retiradas);
-  const conAlgo = copia.nombre || copia.distrito || copia.oficios.length > 0 || copia.presentacion;
+  const conAlgo = Object.values(copia).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v)));
+  // Lo elegido antes viaja aunque las listas no bajen y no se le pueda poner su nombre aquí.
+  const callaAlgo =
+    !para &&
+    (valores.estudios !== "" ||
+      valores.aniosDeExperiencia !== "" ||
+      valores.puedeEmpezarYa !== "" ||
+      trabajos.length > 0 ||
+      [listas.horarios, listas.jornadas, listas.distritosDondePuede, listas.sabeHacer].some(
+        (l) => l.length > 0,
+      ));
   const oficios = cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }));
-  // El +51 solo se ve: uno guardado con otro código se muestra entero.
-  const prefijo = valores.celular.trim().startsWith("+") ? undefined : prefijoTelefonico();
+  // El +51 solo se ve: uno guardado con otro código se muestra entero. Null, y no undefined: el campo es el mismo.
+  const delPais = prefijoTelefonico();
+  const prefijo = delPais && valores.celular.trim().startsWith("+") ? null : delPais;
   const deLaLista = valores.distritoCodigo !== "";
 
   const lado = (
@@ -338,11 +419,11 @@ function PaginaDelPerfil({
             })}
           </BarraDeAvance>
         ) : null}
-        <Parrafo>{queSigue(avance)}</Parrafo>
+        <Parrafo>{queSigue(avance, para !== null)}</Parrafo>
         {error ? <AvisoDeError>{error}</AvisoDeError> : null}
         {/* Guardó bien: no es un error. Lo que falta lo marca cada campo, y el foco va al primero. */}
-        {faltan.size > 0 ? <Parrafo>{texto("talento.perfil.faltan")}</Parrafo> : null}
         <Anuncio>
+          {faltan.size > 0 ? <Parrafo>{texto("talento.perfil.faltan")}</Parrafo> : null}
           {guardado && faltan.size === 0 ? (
             <Parrafo>{texto("talento.perfil.guardado")}</Parrafo>
           ) : null}
@@ -362,6 +443,7 @@ function PaginaDelPerfil({
         ) : (
           <Parrafo tono="suave">{texto("talento.perfil.asi_le_ven_vacio")}</Parrafo>
         )}
+        {callaAlgo ? <Parrafo>{texto("talento.perfil.asi_le_ven_sin_listas")}</Parrafo> : null}
         {sinGuardar(escrito, sobre) ? (
           <Parrafo>{texto("talento.perfil.sin_guardar")}</Parrafo>
         ) : null}
@@ -378,7 +460,7 @@ function PaginaDelPerfil({
           void guardar();
         }}
       >
-        <DosColumnas lado={lado} nombreDelLado={texto("talento.perfil.asi_le_ven")}>
+        <DosColumnas lado={lado} nombreDelLado={texto("talento.perfil.lado")}>
           <Tarjeta titulo={texto("talento.perfil.sus_datos")}>
             <DeDosEnDos>
               <CampoDeTexto
@@ -405,9 +487,15 @@ function PaginaDelPerfil({
                 elegido={deLaLista}
                 maxLength={LIMITES_DEL_PERFIL.distrito}
                 // Lo que se escribe ya no es el distrito que se había elegido: su código se va.
-                alEscribir={(t) => ponerValores({ distrito: t, distritoCodigo: "" })}
-                alElegir={(d) => ponerValores({ distrito: d.aLaVista, distritoCodigo: d.codigo })}
-                error={falta("distrito")}
+                alEscribir={(t) => {
+                  setDistritoMalo(false);
+                  ponerValores({ distrito: t, distritoCodigo: "" });
+                }}
+                alElegir={(d) => {
+                  setDistritoMalo(false);
+                  ponerValores({ distrito: d.aLaVista, distritoCodigo: d.codigo });
+                }}
+                error={distritoMalo ? texto("talento.perfil.distrito_elija") : falta("distrito")}
               />
               <CampoDeTexto
                 name="celular"
@@ -418,7 +506,10 @@ function PaginaDelPerfil({
                 prefijo={prefijo}
                 autoComplete={prefijo ? "tel-national" : "tel"}
                 value={valores.celular}
-                onChange={(e) => ponerValores({ celular: e.currentTarget.value })}
+                onChange={(e) => {
+                  setCelularMalo(false);
+                  ponerValores({ celular: e.currentTarget.value });
+                }}
                 maxLength={CELULAR.largoAlEscribir}
                 error={celularMalo ? texto("talento.perfil.celular_no_vale") : falta("celular")}
               />
@@ -545,6 +636,21 @@ function PaginaDelPerfil({
                   alCambiar={ponerLista("jornadas")}
                 />
                 <Pila espacio="chico">
+                  <Parrafo tono="rotulo">{texto("talento.perfil.puede_ir")}</Parrafo>
+                  <Etiquetas
+                    nombre={texto("talento.perfil.puede_ir")}
+                    etiquetas={listas.distritosDondePuede.map((c) => ({
+                      valor: c,
+                      texto: escrito.nombresDeDistritos[c] ?? c,
+                    }))}
+                    alQuitar={(c) =>
+                      ponerLista("distritosDondePuede")(
+                        listas.distritosDondePuede.filter((x) => x !== c),
+                      )
+                    }
+                    quitar={(que) => texto("talento.perfil.quitar_que", { que })}
+                    siNoQueda={sumarDistrito}
+                  />
                   {listas.distritosDondePuede.length < para.listas.topes.distritos ? (
                     <CampoDeDistrito
                       campo={sumarDistrito}
@@ -558,9 +664,14 @@ function PaginaDelPerfil({
                       valor={porSumar}
                       elegido={false}
                       sinEstos={listas.distritosDondePuede}
-                      alEscribir={setPorSumar}
+                      error={porSumarMalo ? texto("talento.perfil.puede_ir_elija") : undefined}
+                      alEscribir={(t) => {
+                        setPorSumar(t);
+                        setPorSumarMalo(false);
+                      }}
                       alElegir={(d) => {
                         setPorSumar("");
+                        setPorSumarMalo(false);
                         poner({
                           listas: {
                             ...listas,
@@ -578,20 +689,6 @@ function PaginaDelPerfil({
                       {alcance(listas.distritosDondePuede.length, para.listas.topes.distritos)}
                     </Parrafo>
                   )}
-                  <Etiquetas
-                    nombre={texto("talento.perfil.puede_ir")}
-                    etiquetas={listas.distritosDondePuede.map((c) => ({
-                      valor: c,
-                      texto: escrito.nombresDeDistritos[c] ?? c,
-                    }))}
-                    alQuitar={(c) =>
-                      ponerLista("distritosDondePuede")(
-                        listas.distritosDondePuede.filter((x) => x !== c),
-                      )
-                    }
-                    quitar={(que) => texto("talento.perfil.quitar_que", { que })}
-                    siNoQueda={sumarDistrito}
-                  />
                 </Pila>
                 <Casilla
                   name="puedeEmpezarYa"
@@ -667,8 +764,17 @@ function Trabajos({
   readonly alSumar: () => void;
   readonly alQuitar: (i: number) => void;
 }) {
-  const negocios = conElija(opciones(opcionesDe(para, "tipo_de_negocio", retiradas)));
-  const tiempos = conElija(opciones(opcionesDe(para, "tiempo", retiradas)));
+  // Lo retirado, solo en el trabajo que ya lo tenía.
+  const lasDe = (lista: "tipo_de_negocio" | "tiempo", suya: string) =>
+    conElija(
+      opciones(
+        opcionesDe(
+          para,
+          lista,
+          retiradas.filter((r) => r.codigo === suya),
+        ),
+      ),
+    );
   const maximo = para.listas.topes.trabajosAnteriores;
   return (
     <FilasDeCampos
@@ -691,14 +797,14 @@ function Trabajos({
               />
               <Selector
                 etiqueta={texto("talento.perfil.trabajo_donde")}
-                opciones={negocios}
+                opciones={lasDe("tipo_de_negocio", t.negocio)}
                 value={t.negocio}
                 onChange={(e) => alCambiar(i, { negocio: e.currentTarget.value })}
                 error={error(t.negocio)}
               />
               <Selector
                 etiqueta={texto("talento.perfil.trabajo_tiempo")}
-                opciones={tiempos}
+                opciones={lasDe("tiempo", t.tiempo)}
                 value={t.tiempo}
                 onChange={(e) => alCambiar(i, { tiempo: e.currentTarget.value })}
                 error={error(t.tiempo)}

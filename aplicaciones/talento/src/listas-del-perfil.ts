@@ -1,6 +1,12 @@
 // Qué se ofrece en cada lista de Mi perfil (RF-TAL-53 y RF-TAL-30). Aquí también se arma, con lo escrito, la
 // misma copia que recibirá el negocio (empleo.copia_del_perfil): la vista previa y la ficha leen lo mismo.
-import type { Copia, ListaDelPerfil, Perfil, Requisito } from "@coddvisor/empleo/contratos";
+import type {
+  Copia,
+  ListaDelPerfil,
+  Perfil,
+  Requisito,
+  TrabajoAnterior,
+} from "@coddvisor/empleo/contratos";
 import { SIN_EXPERIENCIA } from "@coddvisor/empleo/contratos/valores";
 import type { ParaElegir } from "./lo-que-se-elige.ts";
 import { type Escrito, trabajoCompleto } from "./perfil-escrito.ts";
@@ -17,7 +23,40 @@ export function opcionesDe(
   lista: ListaDelPerfil,
   retiradas: Retiradas = [],
 ): readonly OpcionConNombre[] {
-  return [...para.listas.opciones, ...retiradas].filter((o) => o.lista === lista);
+  const activas = para.listas.opciones.filter((o) => o.lista === lista);
+  // Una recién retirada puede venir en las dos: las listas del país quedan un rato en la caché.
+  const ya = new Set(activas.map((o) => o.codigo));
+  return [...activas, ...retiradas.filter((o) => o.lista === lista && !ya.has(o.codigo))];
+}
+
+/** Los requisitos del país y, al final, los retirados que la persona ya había marcado, cada uno una vez. */
+function todoLoQueSabe(para: ParaElegir, retiradas: Retiradas): readonly OpcionConNombre[] {
+  const ya = new Set(para.requisitos.map((r) => r.codigo));
+  return [
+    ...para.requisitos,
+    ...retiradas.filter((r) => r.lista === "sabe_hacer" && !ya.has(r.codigo)),
+  ];
+}
+
+/**
+ * Un trabajo anterior después de cambiarle algo. Lo que Coddvisor retiró de una lista vale solo en el trabajo tal
+ * como se guardó: en uno cambiado queda por elegir, y la persona ve qué falta en vez de un guardado rechazado.
+ */
+export function trabajoCambiado(
+  para: ParaElegir,
+  trabajo: TrabajoAnterior,
+  guardados: readonly TrabajoAnterior[],
+): TrabajoAnterior {
+  const esIgual = (g: TrabajoAnterior) =>
+    g.oficio === trabajo.oficio && g.negocio === trabajo.negocio && g.tiempo === trabajo.tiempo;
+  if (guardados.some(esIgual)) return trabajo;
+  const vigente = (lista: ListaDelPerfil, codigo: string) =>
+    opcionesDe(para, lista).some((o) => o.codigo === codigo) ? codigo : "";
+  return {
+    ...trabajo,
+    negocio: vigente("tipo_de_negocio", trabajo.negocio),
+    tiempo: vigente("tiempo", trabajo.tiempo),
+  };
 }
 
 /** Un grupo de casillas de «Lo que sabe hacer». El oficio va por su código; null es «en cualquier trabajo». */
@@ -51,7 +90,7 @@ export function gruposDeSaber(
     })),
     {
       de: "marcado",
-      opciones: [...para.requisitos, ...retiradas.filter((r) => r.lista === "sabe_hacer")].filter(
+      opciones: todoLoQueSabe(para, retiradas).filter(
         (r) => marcado.includes(r.codigo) && !vistos.has(r.codigo),
       ),
     },
@@ -107,7 +146,7 @@ export function copiaDeLoEscrito(
     ),
     ...con(
       "sabeHacer",
-      [...para.requisitos, ...retiradas.filter((r) => r.lista === "sabe_hacer")]
+      todoLoQueSabe(para, retiradas)
         .filter((r) => listas.sabeHacer.includes(r.codigo))
         .map((r) => r.nombre),
     ),

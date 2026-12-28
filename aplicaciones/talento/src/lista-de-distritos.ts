@@ -3,7 +3,7 @@
 // tanto el distrito se escribe.
 import type { ListaDeDistritos } from "@coddvisor/empleo/contratos";
 import { pedir } from "./cliente.ts";
-import { crearBuscadorDeDistritos } from "./distritos.ts";
+import { crearBuscadorDeDistritos, plegarParaBuscar } from "./distritos.ts";
 
 export interface DistritoParaElegir {
   readonly codigo: string;
@@ -44,4 +44,21 @@ export function buscadorDeDistritos(pais: string): Promise<BuscadorDeDistritos |
   );
   pedidas.set(pais, pedida);
   return pedida;
+}
+
+/**
+ * El distrito que la persona escribió entero sin tocarlo en la lista: ese, si es uno solo; «ninguno» si no está o
+ * si hay varios con ese nombre; null si la lista no bajó, y entonces vale lo escrito.
+ */
+export async function distritoEscrito(
+  pais: string,
+  escrito: string,
+): Promise<DistritoParaElegir | "ninguno" | null> {
+  const buscar = await buscadorDeDistritos(pais);
+  if (!buscar) return null;
+  const igual = (t: string) => plegarParaBuscar(t) === plegarParaBuscar(escrito);
+  const suyos = buscar(escrito.split(",")[0] ?? "").filter(
+    (d) => igual(d.nombre) || igual(d.aLaVista),
+  );
+  return suyos.length === 1 && suyos[0] ? suyos[0] : "ninguno";
 }

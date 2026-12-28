@@ -5,7 +5,12 @@ import { LISTAS_DEL_PERFIL, REQUISITOS } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { copiaDeLoEscrito, gruposDeSaber } from "../listas-del-perfil.ts";
+import {
+  copiaDeLoEscrito,
+  gruposDeSaber,
+  opcionesDe,
+  trabajoCambiado,
+} from "../listas-del-perfil.ts";
 import type { ParaElegir } from "../lo-que-se-elige.ts";
 import { desdeElPerfil } from "../perfil-escrito.ts";
 import { FichaDeLaPersona } from "./ficha-de-la-persona.tsx";
@@ -112,7 +117,8 @@ describe("RF-TAL-53 y RF-TAL-10: la ficha de la persona", () => {
       valores: { ...CARLOS.valores, aniosDeExperiencia: "sin_experiencia" },
     };
     expect(copiaDeLoEscrito(sin, PARA)).not.toHaveProperty("trabajosAnteriores");
-    expect(leido(copiaDeLoEscrito(sin, PARA), false)).toContain("Experiencia: sin experiencia");
+    expect(leido(copiaDeLoEscrito(sin, PARA), false)).not.toContain("Experiencia:");
+    expect(leido(copiaDeLoEscrito(sin, PARA), false)).toContain("|Sin experiencia|");
     expect(Object.keys(copiaDeLoEscrito(CARLOS, null))).toHaveLength(5);
   });
 });
@@ -138,5 +144,43 @@ describe("RF-TAL-53 y RF-TAL-30: las casillas de lo que sabe hacer", () => {
       de: "marcado",
       opciones: [{ codigo: "masas_y_horno" }, { codigo: "usar_fax" }],
     });
+  });
+});
+
+describe("RF-TAL-53: lo que Coddvisor retiró de una lista", () => {
+  const sin = (lista: string, codigo: string): ParaElegir => ({
+    ...PARA,
+    listas: {
+      ...PARA.listas,
+      opciones: PARA.listas.opciones.filter((o) => o.lista !== lista || o.codigo !== codigo),
+    },
+  });
+
+  it("RF-TAL-53: un trabajo con algo retirado vale como se guardó; al cambiarlo, eso queda por elegir", () => {
+    const para = sin("tipo_de_negocio", "panaderia");
+    const guardado = { oficio: "caja", negocio: "panaderia", tiempo: "n_1_3_anos" };
+    expect(trabajoCambiado(para, guardado, [guardado])).toEqual(guardado);
+    const cambiado = { ...guardado, tiempo: "mas_3_anos" };
+    expect(trabajoCambiado(para, cambiado, [guardado])).toEqual({ ...cambiado, negocio: "" });
+    expect(trabajoCambiado(PARA, cambiado, [guardado])).toEqual(cambiado);
+  });
+
+  it("RF-TAL-53: lo que viene a la vez como vigente y como retirado sale una sola vez", () => {
+    const retiradas = [
+      { lista: "sabe_hacer", codigo: "masas_y_horno", nombre: "Preparar masas y hornear" },
+      { lista: "horario", codigo: "mananas", nombre: "Mañanas" },
+    ];
+    const copia = copiaDeLoEscrito(CARLOS, PARA, retiradas);
+    expect(copia).toEqual(COPIA);
+    const veces = (l: readonly { codigo: string }[], c: string) =>
+      l.filter((o) => o.codigo === c).length;
+    expect(veces(opcionesDe(PARA, "horario", retiradas), "mananas")).toBe(1);
+    const grupos = gruposDeSaber(PARA, [], ["masas_y_horno"], retiradas);
+    expect(
+      veces(
+        grupos.flatMap((g) => g.opciones),
+        "masas_y_horno",
+      ),
+    ).toBe(1);
   });
 });

@@ -6,7 +6,7 @@ import { aLoMas } from "../a-lo-mas.ts";
 import { siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
 import { type ParaElegir, paraElegir } from "../lo-que-se-elige.ts";
-import { elBorrador, guardarBorrador, miPerfil, quienEntro } from "../mi-perfil.ts";
+import { miPerfil, quienEntro, soloElBorradorDe } from "../mi-perfil.ts";
 import { paisDelCatalogo } from "../pais.ts";
 import { conAviso } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
@@ -46,8 +46,7 @@ export const perfil = createRoute({
     ]);
     if (!quien.ok) throw new Error(quien.clave);
     // Lo escrito es de quien lo escribió: si entró otra cuenta, no queda.
-    const escrito = elBorrador();
-    if (escrito && escrito.cuenta !== quien.datos.id) guardarBorrador(null);
+    soloElBorradorDe(quien.datos.id);
     return { cuenta: quien.datos.id, correo: quien.datos.correo, perfil: suyo, cat, para };
   },
   component: function MiPerfil() {

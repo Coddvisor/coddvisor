@@ -11,7 +11,7 @@ import { revisar } from "./revisar.ts";
 const PERFIL = {
   nombre: "Rosa Elena Quispe",
   fechaNacimiento: "1999-05-20",
-  distrito: "Villa El Salvador",
+  distrito: "Villa El Salvador, Lima",
   celular: "987654321",
   presentacion: "Soy puntual y puedo trabajar por las tardes.",
 };
@@ -36,12 +36,12 @@ test("RF-TAL-08, EX-08: Mi perfil lleva sus tarjetas y, a su lado, cómo le ven 
       page.getByRole("heading", { level: 2, name: texto(`talento.perfil.${seccion}`) }),
     ).toBeVisible();
 
-  const lado = page.getByRole("complementary", { name: texto("talento.perfil.asi_le_ven") });
+  const lado = page.getByRole("complementary", { name: texto("talento.perfil.lado") });
   const datos = page.getByRole("heading", { level: 2, name: texto("talento.perfil.sus_datos") });
   // En la computadora, al lado.
   expect((await lado.boundingBox())?.x ?? 0).toBeGreaterThan((await datos.boundingBox())?.x ?? 0);
 
-  // Sin datos, dice lo que falta para postular, como un aviso y no como un error.
+  // Sin datos, dice lo que falta para postular, y no como un error.
   await expect(lado).toContainText("Para postular, complete su nombre");
   await expect(lado).toContainText(texto("talento.perfil.avance", { n: "0", de: "7" }));
   await expect(page.getByRole("alert")).toHaveCount(0);

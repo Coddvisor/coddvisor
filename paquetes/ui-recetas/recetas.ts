@@ -481,6 +481,8 @@ export const campo = tv({
     // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
     // Lo que va delante de lo que se escribe y no se escribe: el +51 del celular. El campo se une a su caja.
     conPrefijo: "flex items-stretch [&>input]:min-w-0 [&>input]:flex-1 [&>input]:rounded-s-none",
+    // La misma caja, sin nada delante.
+    sinPrefijo: "flex items-stretch [&>input]:min-w-0 [&>input]:flex-1",
     prefijo: [
       "grid place-items-center shrink-0 px-3 rounded-s-control border border-e-0 border-border-control",
       "bg-muted text-body text-muted-foreground tabular-nums",
@@ -724,7 +726,9 @@ export const grupo = tv({
         opciones: "flex-row flex-wrap",
         // La elegida se marca con su casilla y el borde en tinta, como las filas: un fondo propio se
         // hundía en el modo oscuro (revisión de pantallas, T56).
-        fila: "items-center rounded-pill px-4 py-2",
+        // Con la letra al doble, una palabra larga se parte dentro de la ficha y no la saca de la tarjeta.
+        fila: "items-center rounded-pill px-4 py-2 max-w-full",
+        texto: "min-w-0 wrap-anywhere",
       },
       // Las píldoras de una sola elección (R12): la elegida se rellena en tinta. El control sigue ahí,
       // sin pintarse: se recorre con el teclado y el anillo lo lleva la píldora (EX-18).

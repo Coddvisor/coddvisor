@@ -12,7 +12,7 @@ test.use({ actionTimeout: 10_000 });
 
 const campo = (page: Page, clave: string) => page.getByLabel(texto(clave), { exact: true });
 const lado = (page: Page) =>
-  page.getByRole("complementary", { name: texto("talento.perfil.asi_le_ven") });
+  page.getByRole("complementary", { name: texto("talento.perfil.lado") });
 const grupo = (page: Page, clave: string) => page.getByRole("group", { name: texto(clave) });
 const guardar = async (page: Page) => {
   await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
@@ -208,6 +208,8 @@ test("RF-TAL-53: si las listas no bajan, se guardan los datos básicos y lo eleg
   await page.reload();
   await expect(page.getByText(texto("talento.perfil.sin_listas"))).toBeVisible();
   await expect(page.getByLabel("Tardes", { exact: true })).toHaveCount(0);
+  // Lo elegido viaja igual: la vista previa no lo calla.
+  await expect(lado(page)).toContainText(texto("talento.perfil.asi_le_ven_sin_listas"));
   await revisar(page, "perfil-sin-listas");
   await campo(page, "talento.perfil.nombre").fill("Persona sin Listas");
   await guardar(page);
@@ -267,6 +269,189 @@ test("RF-TAL-53: los topes: cinco oficios, tres trabajos y cinco distritos; con 
   await campo(page, "talento.perfil.anios").selectOption("sin_experiencia");
   await expect(page.getByText(texto("talento.perfil.sin_experiencia_nota"))).toBeVisible();
   await expect(lado(page)).not.toContainText(texto("talento.copia.donde_trabajo"));
+  await expect(lado(page)).not.toContainText("Experiencia:");
   await guardar(page);
   await expect(campo(page, "talento.perfil.trabajo_que")).toHaveCount(0);
+});
+
+test("RF-TAL-32, RF-TAL-53: un distrito escrito a mano se reconoce o se pide de la lista, y el que quedó por sumar no se pierde callado", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilConDistritos));
+  await page.goto("/perfil");
+  const distrito = campo(page, "talento.perfil.distrito");
+  const boton = page.getByRole("button", { name: texto("talento.perfil.guardar") });
+  // Uno que no existe, y uno que comparten varios: no se guardan, y el campo dice qué hacer.
+  for (const malo of ["zzzz", "Miraflores"]) {
+    await distrito.fill(malo);
+    await boton.click();
+    await expect(page.getByText(texto("talento.perfil.distrito_elija"))).toBeVisible();
+    await expect(distrito).toBeFocused();
+    await expect(page.getByText(texto("talento.perfil.guardado"))).toHaveCount(0);
+  }
+  // Escrito entero y sin otro igual, es ese.
+  await distrito.fill("san juan de lurigancho");
+  await guardar(page);
+  await expect(distrito).toHaveValue("San Juan de Lurigancho, Lima");
+
+  const porSumar = campo(page, "talento.perfil.puede_ir_sumar");
+  await porSumar.fill("comas");
+  await boton.click();
+  await expect(page.getByText(texto("talento.perfil.puede_ir_elija"))).toBeVisible();
+  await porSumar.fill("");
+  await guardar(page);
+
+  // El celular de otro país: escribir el + no saca del campo.
+  await campo(page, "talento.perfil.celular").pressSequentially("+34600111222");
+  await expect(campo(page, "talento.perfil.celular")).toHaveValue("+34600111222");
+});
+
+test("RF-TAL-32, RF-TAL-53: si la lista de distritos no baja, la persona escribe el suyo y guarda todo lo demás", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilSinDistritos));
+  await page.route("**/paises/PE/distritos", (r) => r.abort());
+  await page.goto("/perfil");
+  await campo(page, "talento.perfil.distrito").fill("Donde mi tía");
+  await expect(page.getByText(texto("talento.perfil.distrito_sin_lista"))).toBeVisible();
+  await campo(page, "talento.perfil.puede_ir_sumar").focus();
+  await expect(page.getByText(texto("talento.perfil.puede_ir_sin_lista"))).toBeVisible();
+  await page.getByLabel("Tardes", { exact: true }).check();
+  await guardar(page);
+  await page.reload();
+  await expect(campo(page, "talento.perfil.distrito")).toHaveValue("Donde mi tía");
+  await expect(page.getByLabel("Tardes", { exact: true })).toBeChecked();
+});
+
+test("RF-TAL-53: quien ya tenía 7 oficios los conserva: puede quitar y no sumar", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilConSieteOficios));
+  await page.goto("/perfil");
+  await campo(page, "talento.perfil.nombre").fill("Persona de Prueba");
+  await guardar(page);
+  // Los siete son de cuando el tope era otro: hoy nadie los puede guardar.
+  const siete = ["tienda", "cocina", "mesas", "caja", "reparto", "almacen", "limpieza"];
+  await page.route("**/api/talento/perfil", async (ruta) => {
+    if (ruta.request().method() !== "GET") return ruta.continue();
+    const r = await ruta.fetch();
+    const datos = (await r.json()) as { perfil: object };
+    await ruta.fulfill({ response: r, json: { perfil: { ...datos.perfil, oficios: siete } } });
+  });
+  await page.reload();
+  const oficio = (o: string) => campo(page, `talento.oficios.${o}`);
+  await expect(
+    page.getByText(texto("talento.perfil.eligio_de_mas", { n: "7", tope: "5" })),
+  ).toBeVisible();
+  for (const o of siete) await expect(oficio(o)).toBeChecked();
+  await oficio("limpieza").uncheck();
+  await oficio("ventas").click({ force: true });
+  await expect(oficio("ventas")).not.toBeChecked();
+});
+
+/** Retiene la respuesta de un guardado que ya llegó al servidor. */
+async function retenerElGuardado(page: Page) {
+  let soltar = () => {};
+  const suelta = new Promise<void>((ok) => {
+    soltar = ok;
+  });
+  let llego = () => {};
+  const enCamino = new Promise<void>((ok) => {
+    llego = ok;
+  });
+  await page.route("**/api/talento/perfil", async (ruta) => {
+    if (ruta.request().method() !== "PUT") return ruta.continue();
+    const r = await ruta.fetch();
+    llego();
+    await suelta;
+    await ruta.fulfill({ response: r });
+  });
+  return { enCamino, soltar: () => soltar() };
+}
+
+// Revisión adversaria (privacidad): la respuesta tardía sellaba con la cuenta de A lo que escribía B.
+test("RF-TAL-08: la respuesta tardía del guardado de una persona no se queda con lo que escribe otra", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const a = perfilDe(PERSONAS.perfilTardio);
+  await entrarComo(page, a);
+  await page.goto("/perfil");
+  const nombre = campo(page, "talento.perfil.nombre");
+  const presentacion = campo(page, "talento.perfil.presentacion");
+  const volver = async () => {
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  };
+  const guardado = await retenerElGuardado(page);
+  await nombre.fill("Nombre de A");
+  await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
+  await guardado.enCamino;
+
+  const otra = await page.context().newPage();
+  await entrarComo(otra, perfilDe(PERSONAS.perfilMientrasTanto));
+  await volver();
+  await expect(nombre).toHaveValue("");
+  await nombre.fill("Nombre de B");
+  await presentacion.fill("Lo privado de B");
+  const respuesta = page.waitForResponse((r) => r.request().method() === "PUT");
+  guardado.soltar();
+  await (await respuesta).finished();
+  await page.unroute("**/api/talento/perfil");
+  // Lo de B sigue siendo de B.
+  await expect(nombre).toHaveValue("Nombre de B");
+
+  await entrarComo(otra, a);
+  await volver();
+  await expect(nombre).toHaveValue("Nombre de A");
+  await expect(presentacion).toHaveValue("");
+});
+
+// Revisión adversaria (concurrencia y estados imposibles): se juntaba con lo escrito al tocar «Guardar».
+test("RF-TAL-08, EX-12: lo que toca mientras un guardado vuelve con «cambió» no se pierde", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilQueSigue));
+  await page.goto("/perfil");
+  const fuera = await api(page, "/api/talento/perfil", "PUT", {
+    opId: crypto.randomUUID(),
+    version: null,
+    nombre: "De otra pestaña",
+    fechaNacimiento: null,
+    distrito: null,
+    celular: null,
+    presentacion: null,
+    oficios: [],
+    experiencia: null,
+  });
+  expect(fuera.estado).toBe(200);
+  const guardado = await retenerElGuardado(page);
+  await campo(page, "talento.perfil.celular").fill("911222333");
+  await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
+  await guardado.enCamino;
+  await campo(page, "talento.perfil.presentacion").fill("Soy puntual");
+  await page.getByLabel("Tardes", { exact: true }).check();
+  guardado.soltar();
+  await expect(page.getByRole("alert")).toContainText(texto("talento.errores.perfil_cambio"));
+  await expect(campo(page, "talento.perfil.nombre")).toHaveValue("De otra pestaña");
+  await expect(campo(page, "talento.perfil.celular")).toHaveValue("911222333");
+  await expect(campo(page, "talento.perfil.presentacion")).toHaveValue("Soy puntual");
+  await expect(page.getByLabel("Tardes", { exact: true })).toBeChecked();
+});
+
+test("RF-TAL-53, EX-12: con un trabajo a medias y sin las listas, los datos básicos se guardan", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilAMedias));
+  await page.goto("/perfil");
+  await page.getByRole("button", { name: texto("talento.perfil.trabajo_sumar") }).click();
+  await campo(page, "talento.perfil.trabajo_que").selectOption("caja");
+  const avisos = page.getByRole("link", { name: texto("talento.menu.avisos"), exact: true });
+  await avisos.first().click();
+  await expect(campo(page, "talento.perfil.nombre")).toHaveCount(0);
+  await page.route("**/paises/PE/perfil", (r) => r.abort());
+  await page.goBack();
+  await expect(page.getByText(texto("talento.perfil.sin_listas"))).toBeVisible();
+  await campo(page, "talento.perfil.nombre").fill("Persona a Medias");
+  await guardar(page);
 });
