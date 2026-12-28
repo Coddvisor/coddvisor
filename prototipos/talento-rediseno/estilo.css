@@ -1032,6 +1032,30 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .pendientes-eq .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
   .pendientes-eq .pendiente > .btn { grid-column: 2; justify-self: start; }
 }
+/* «Equipo de Coddvisor» y la invitación (R44, 28-dic-2026). El nombre de cada fila es el botón que la abre, y se toca en
+   toda su celda. Un correo largo se parte antes que empujar la tabla. */
+.abre { padding: 0; border: 0; background: none; color: var(--tinta); font-weight: 500; line-height: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.abre:hover { text-decoration-thickness: 2px; }
+.abre::after { content: ""; position: absolute; inset: 0; }
+.abre:focus-visible { outline: none; }
+.abre:focus-visible::after { outline: 2px solid var(--enlace); outline-offset: -4px; border-radius: var(--r-control); }
+.tabla-eq .doble, .lista-inv .doble, .quiebra { overflow-wrap: anywhere; }
+.tabla-eq .doble .estado, .tabla-eq .doble .estado span { color: inherit; }
+.tabla-eq .doble .estado.ok { color: var(--correcto); } .tabla-eq .doble .estado.aviso { color: var(--aviso); } .tabla-eq .doble .estado.neutro { color: var(--texto-2); }
+.lista-inv { list-style: none; margin: 0; padding: 0; }
+.lista-inv .fila-c { position: relative; }
+.correo-escrito { display: grid; gap: var(--s-1); padding: var(--s-4); border-radius: var(--r-panel); background: var(--superficie); overflow-wrap: anywhere; }
+.correo-escrito b { font-size: var(--t-h2); line-height: 1.3; }
+.enlace-inv__texto { padding: var(--s-3); border: 1px solid var(--borde); border-radius: var(--r-control); background: var(--superficie); font-family: var(--f-mono); font-size: var(--t-small); overflow-wrap: anywhere; }
+.enlace-inv__botones, .botones-par { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.enlace-inv__botones .btn, .botones-par .btn { flex: 1 1 auto; }
+.botones-panel { gap: var(--s-2); }
+.panel__pie .btn-2.btn-ancho, .panel-eq .panel__pie .btn-2 { flex: 1 1 auto; width: auto; }
+.pasos-eq { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-2); }
+.correo-inv { padding: 0; overflow: hidden; }
+.correo-inv header { display: grid; gap: 2px; padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--borde); background: var(--superficie); }
+.correo-inv header b { font-size: var(--t-lead); line-height: 1.3; }
+.correo-inv .bloque { padding: var(--s-5); }
 
 /* ======================================================
    El CV a toques (RF-TAL-29, ronda R17): una pregunta por pantalla
