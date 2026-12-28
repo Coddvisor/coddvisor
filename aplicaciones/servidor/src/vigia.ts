@@ -108,10 +108,14 @@ if (import.meta.main) {
   try {
     sql = baseDirecta(url);
     const base = baseDeTrabajos(sql);
-    const codigos = await contarLosCodigos(base);
-    const mal = [...(await revisarConLaVigia(base)), ...loMaloDeLosCodigos(codigos)];
-    console.log(loQueDiceDeLosCodigos(codigos));
+    // Lo de siempre va primero: si contar los códigos falla, ya se dijo.
+    const mal = await revisarConLaVigia(base);
     for (const uno of mal) console.error(`✘ ${uno}`);
+    const codigos = await contarLosCodigos(base);
+    const malDeLosCodigos = loMaloDeLosCodigos(codigos);
+    for (const uno of malDeLosCodigos) console.error(`✘ ${uno}`);
+    mal.push(...malDeLosCodigos);
+    console.log(loQueDiceDeLosCodigos(codigos));
     if (mal.length === 0) console.log("✔ Padrón vigente, cola al día y base dentro del tope.");
     else process.exitCode = 1;
   } catch (e) {

@@ -490,8 +490,24 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     otra.headers.set("location", destino.replace(LO_QUE_AGREGA_CANCELAR, ""));
     return otra;
   };
+  /**
+   * Al entrar por cualquier camino y al salir, el navegador olvida el código que había pedido: en una
+   * computadora compartida, la entrada no muestra el correo de quien ya se fue (RF-TAL-55).
+   */
+  const olvidarElCodigo = (pedido: Request, respuesta: Response): Response => {
+    if (!conCodigo || !parseCookies(pedido.headers.get("cookie") ?? "").has(conCodigo.cookie))
+      return respuesta;
+    const sale = new URL(pedido.url).pathname.endsWith("/sign-out") && respuesta.ok;
+    if (!sale && !nacioLaSesion(respuesta)) return respuesta;
+    const otra = new Response(respuesta.body, respuesta);
+    otra.headers.append(
+      "set-cookie",
+      `${conCodigo.cookie}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`,
+    );
+    return otra;
+  };
   const manejar = async (pedido: Request): Promise<Response> => {
-    const respuesta = await enUnPedido(() => handler(pedido));
+    const respuesta = olvidarElCodigo(pedido, await enUnPedido(() => handler(pedido)));
     anotarSiFallo(pedido, respuesta);
     if (!vuelveDeUnaEntrada(pedido)) return respuesta;
     if (a.pideAcceso) await contar(respuesta);

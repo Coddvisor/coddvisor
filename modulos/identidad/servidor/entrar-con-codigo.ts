@@ -24,9 +24,14 @@ import {
 } from "../contratos/codigo.ts";
 import { correoCompleto } from "../contratos/valores.ts";
 import { type Consultar, consultarEn } from "./adaptador.ts";
-import { MINUTOS_DE_LA_COOKIE, type PiezasDelCodigo, piezasDelCodigo } from "./codigo.ts";
+import {
+  type CodigoPedido,
+  MARGEN_DE_LA_COOKIE_MS,
+  type PiezasDelCodigo,
+  piezasDelCodigo,
+} from "./codigo.ts";
 import { respuestaDeProblema } from "./problema.ts";
-import { PREFIJO_DEL_REGISTRO } from "./registro.ts";
+import { PREFIJO_DEL_REGISTRO, resumenDelFallo } from "./registro.ts";
 
 /** Lo que pone la aplicación donde se entra con un código. */
 export interface OpcionesDelCodigo {
@@ -51,6 +56,14 @@ const PARA_ENTRAR = "entrar";
 const COMPROBADO = (falta: CodigoComprobado["falta"]): Response =>
   Response.json({ falta } satisfies CodigoComprobado);
 
+/**
+ * Mientras el primer toque todavía manda el correo, Resend le dice al segundo que espere: se le vuelve a
+ * preguntar cada segundo, lo mismo que se espera por un correo.
+ */
+const OTRO_LO_ESTA_MANDANDO = "concurrent_idempotent_requests";
+const VECES_QUE_SE_PREGUNTA = 10;
+const PAUSA_ENTRE_PREGUNTAS_MS = 1_000;
+
 const ERRORES = {
   incompleto: "identidad.codigo.errores.correo_incompleto",
   noSalio: "identidad.codigo.errores.no_salio",
@@ -70,7 +83,6 @@ const ERRORES = {
 interface NumerosDelCodigo {
   readonly cifras: number;
   readonly minutos: number;
-  readonly segundosEntreCodigos: number;
   readonly intentos: number;
 }
 type Pedido =
@@ -122,12 +134,15 @@ function esDe(error: unknown, codigo: string): boolean {
   return false;
 }
 
-/** El nombre en una línea, sin espacios de más ni letras que no se ven. */
-const nombreEnLimpio = (escrito: string): string =>
-  escrito
-    .replace(/\p{Cf}/gu, "")
+/** El nombre en una línea, sin espacios de más ni letras que no se ven. Vacío si no tiene ninguna letra. */
+function nombreEnLimpio(escrito: string): string {
+  const nombre = escrito
+    .replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "")
     .replace(/[\s\p{Cc}]+/gu, " ")
     .trim();
+  return /\p{L}/u.test(nombre) ? nombre : "";
+}
+const pausa = (ms: number) => new Promise((seguir) => setTimeout(seguir, ms));
 
 export function entrarConCodigo(
   o: OpcionesDelCodigo & {
@@ -145,22 +160,58 @@ export function entrarConCodigo(
       secure: true,
       sameSite: "lax",
       path: "/",
-      maxAge: MINUTOS_DE_LA_COOKIE * 60,
     },
   } as const;
+  const recordar = (ctx: GenericEndpointContext, pedido: CodigoPedido) =>
+    ctx.setCookie(cookie.name, piezas.cerrar(pedido), {
+      ...cookie.attributes,
+      maxAge: Math.ceil((pedido.sirveHasta - ahora() + MARGEN_DE_LA_COOKIE_MS) / 1000),
+    });
 
   /** Manda el correo. Uno que no respondió se repite una vez, con su misma llave: no llega dos veces. */
-  const enviar = async (id: string, para: string, n: NumerosDelCodigo) => {
-    const { asunto, html, texto } = o.carta(piezas.codigo(id, n.cifras), n.minutos);
+  const enviar = async (
+    id: string,
+    para: string,
+    cifras: number,
+    minutos: number,
+  ): Promise<{ readonly salio: true } | NoSalio> => {
+    const { asunto, html, texto } = o.carta(piezas.codigo(id, cifras), minutos);
     const uno = { para, asunto, html, texto, llave: `codigo-${id}` };
-    const envio = await o.correo.enviar(uno);
-    return !envio.salio && envio.motivo === "sin_respuesta" ? await o.correo.enviar(uno) : envio;
+    let envio = await o.correo.enviar(uno);
+    if (!envio.salio && envio.motivo === "sin_respuesta" && envio.codigo !== OTRO_LO_ESTA_MANDANDO)
+      envio = await o.correo.enviar(uno);
+    for (
+      let vez = 0;
+      vez < VECES_QUE_SE_PREGUNTA && !envio.salio && envio.codigo === OTRO_LO_ESTA_MANDANDO;
+      vez++
+    ) {
+      await pausa(PAUSA_ENTRE_PREGUNTAS_MS);
+      envio = await o.correo.enviar(uno);
+    }
+    // Con esta llave ya se recibió este código, en un correo que decía otros minutos.
+    return !envio.salio && envio.motivo === "llave_usada" ? { salio: true } : envio;
   };
   /** Por qué no salió, para quien cuida el servidor. Nunca a quién. */
   const anotarFalla = ({ motivo, codigo }: NoSalio) =>
     console.warn(
       `${PREFIJO_DEL_REGISTRO} el correo del código no salió: ${motivo}${codigo ? ` (${codigo})` : ""}`,
     );
+
+  /**
+   * Anota si salió. El correo ya se mandó: si la base falla justo aquí, la persona sigue igual y el código
+   * cuenta como si hubiera salido.
+   */
+  const anotarEnvio = async (id: string, salio: boolean) => {
+    try {
+      await o.enTransaccion((consultar) =>
+        consultar(sql`select identidad.anotar_envio_del_codigo(${id}::uuid, ${salio}) as r`),
+      );
+    } catch (e) {
+      console.warn(
+        `${PREFIJO_DEL_REGISTRO} no se anotó el envío de un código: ${resumenDelFallo(e)}`,
+      );
+    }
+  };
 
   /** Los errores de un código que no abrió, iguales al comprobarlo y al decir el nombre. */
   const queNoAbrio = async (r: Resuelto): Promise<Response> => {
@@ -223,28 +274,40 @@ export function entrarConCodigo(
     // Un reintento de uno que ya no espera que lo escriban: no se manda otra vez.
     if (r.repetido && (r.situacion !== "pendiente" || Date.parse(r.venceEn) <= Date.now()))
       return respuestaDeProblema(410, ERRORES.yaNoSirve);
+    // Uno que se supo que no salió no gastó el tope del correo: mandarlo ahora lo saltaría. Se responde
+    // lo mismo, y pedir de nuevo es otra operación, que sí se cuenta.
+    if (r.repetido && r.envio === "no_salio") {
+      expireCookie(ctx, cookie);
+      return respuestaDeProblema(503, ERRORES.noSalio);
+    }
 
+    // Los que le quedan: un reintento puede llegar minutos después del primero.
+    const minutos = r.repetido
+      ? Math.max(1, Math.floor((Date.parse(r.venceEn) - Date.now()) / 60_000))
+      : numeros.minutos;
+    const pedido: CodigoPedido = {
+      id: r.id,
+      correo,
+      otroDesde: ahora() + r.segundos * 1000,
+      sirveHasta: ahora() + minutos * 60_000,
+    };
     // La fila ya está confirmada y no hay ninguna transacción abierta mientras sale.
     if (r.envio !== "salio") {
-      const envio = await enviar(r.id, correo, numeros);
-      const seSabe = envio.salio || envio.motivo !== "sin_respuesta";
-      if (seSabe)
-        await o.enTransaccion((consultar) =>
-          consultar(
-            sql`select identidad.anotar_envio_del_codigo(${r.id}::uuid, ${envio.salio}) as r`,
-          ),
-        );
+      const envio = await enviar(r.id, correo, numeros.cifras, minutos);
+      const noSeSabe = !envio.salio && envio.motivo === "sin_respuesta";
+      if (!noSeSabe) await anotarEnvio(r.id, envio.salio);
       if (!envio.salio) {
         anotarFalla(envio);
-        // El que tenía ya quedó reemplazado: que la pantalla no vuelva a él.
-        expireCookie(ctx, cookie);
+        // Si no se sabe, puede llegar: que su código sirva. Si no salió, el que tenía ya quedó
+        // reemplazado: que la pantalla no vuelva a él.
+        if (noSeSabe) recordar(ctx, pedido);
+        else expireCookie(ctx, cookie);
         return respuestaDeProblema(503, ERRORES.noSalio);
       }
     }
-    const otroDesde = ahora() + r.segundos * 1000;
-    ctx.setCookie(cookie.name, piezas.cerrar({ id: r.id, correo, otroDesde }), cookie.attributes);
+    recordar(ctx, pedido);
     const cuerpo: CodigoEnviado = {
-      minutos: numeros.minutos,
+      minutos,
       cifras: numeros.cifras,
       segundos: r.segundos,
     };
@@ -294,11 +357,13 @@ export function entrarConCodigo(
     }
     if (r.resultado === "falta_nombre") {
       const nombreHasta = ahora() + (r.segundos ?? 0) * 1000;
-      ctx.setCookie(
-        cookie.name,
-        piezas.cerrar({ id: p.id, correo: p.correo, otroDesde: ahora(), nombreHasta }),
-        cookie.attributes,
-      );
+      recordar(ctx, {
+        id: p.id,
+        correo: p.correo,
+        otroDesde: ahora(),
+        nombreHasta,
+        sirveHasta: nombreHasta,
+      });
       return COMPROBADO("nombre");
     }
     if (SE_OLVIDA.has(r.resultado)) expireCookie(ctx, cookie);
@@ -326,8 +391,9 @@ export function entrarConCodigo(
     const nombre = nombreEnLimpio(datos.nombre);
     if (nombre === "") return respuestaDeProblema(400, ERRORES.sinNombre);
     const pedido = piezas.abrir(ctx.getCookie(cookie.name) ?? undefined);
-    if (!pedido) return respuestaDeProblema(410, ERRORES.yaNoSirve);
-    // Que lo acertó lo dice la base: sin eso no se resuelve.
+    // Sin haberlo acertado aquí, no hay nombre que decir. Pasa con una pestaña vieja, si en otra se pidió
+    // un código nuevo: ese sigue sirviendo. Que lo acertó de verdad lo dice la base.
+    if (pedido?.nombreHasta === undefined) return respuestaDeProblema(410, ERRORES.yaNoSirve);
     return await entrar(ctx, { id: pedido.id, correo: pedido.correo, opId: datos.opId }, nombre);
   });
 

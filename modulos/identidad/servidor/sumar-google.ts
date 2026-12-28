@@ -20,11 +20,9 @@ interface LoQueDiceGoogle {
 /** El correo de fábrica de Google. No varía por negocio ni por país: es de Google. */
 const DE_GMAIL = "@gmail.com";
 
-/** Si Google responde hoy por ese correo. Lo que no se reconoce no se suma. */
-export function googleLoAsegura(g: LoQueDiceGoogle): boolean {
-  if (g.email_verified !== true || typeof g.email !== "string") return false;
-  return g.email.toLowerCase().endsWith(DE_GMAIL) || (typeof g.hd === "string" && g.hd !== "");
-}
+/** Si Google responde hoy por ese correo, ya verificado. Lo que no se reconoce no se suma. */
+const googleLoAsegura = (email: string, hd: unknown): boolean =>
+  email.toLowerCase().endsWith(DE_GMAIL) || (typeof hd === "string" && hd !== "");
 
 /**
  * Lo que trae el pase que Google entregó en esta misma vuelta. Llega de Google por una
@@ -49,6 +47,8 @@ export function sumarGoogleAlVolver(enTransaccion: EnUnaTransaccion) {
   return async (pases: { idToken?: string | undefined; scopes?: string[] | undefined }) => {
     const google = leerPase(pases.idToken);
     if (typeof google.sub !== "string" || typeof google.email !== "string") return {};
+    // Sin un correo verificado no se mira ninguna cuenta: no prueba de quién es.
+    if (google.email_verified !== true) return {};
     const { sub, email } = google;
     const quePasa = await enTransaccion(async (consultar) => {
       const [cuenta] = await consultar<{ id: string; activa: boolean }>(
@@ -61,7 +61,7 @@ export function sumarGoogleAlVolver(enTransaccion: EnUnaTransaccion) {
                                   and p.estado <> 'eliminado')`,
       );
       if (!cuenta) return "sigue";
-      if (!googleLoAsegura(google)) return "correo_pide_codigo";
+      if (!googleLoAsegura(email, google.hd)) return "correo_pide_codigo";
       if (!cuenta.activa) return "cuenta_suspendida";
       await consultar(
         sql`select identidad.sumar_google(${cuenta.id}::uuid, ${sub}, ${pases.scopes?.join(",") ?? null})`,

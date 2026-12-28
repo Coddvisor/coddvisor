@@ -7,6 +7,8 @@ export const FORMA_DEL_CODIGO_DE_INVITACION = /^[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}
 
 /** El largo más grande de un correo (RFC 5321). */
 export const LARGO_DEL_CORREO = 254;
+/** Lo más largo que se lee como un código: con espacios o guiones de más, todavía cabe. */
+export const LARGO_DE_LO_ESCRITO_COMO_CODIGO = 40;
 /** El largo más grande del nombre de una persona. */
 export const LARGO_DEL_NOMBRE = 120;
 

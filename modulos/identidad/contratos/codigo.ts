@@ -1,6 +1,6 @@
 // Entrar con el correo y un código (RF-TAL-55): lo que se pide y lo que se responde.
 import { z } from "@hono/zod-openapi";
-import { LARGO_DEL_CORREO, LARGO_DEL_NOMBRE } from "./valores.ts";
+import { LARGO_DE_LO_ESCRITO_COMO_CODIGO, LARGO_DEL_CORREO, LARGO_DEL_NOMBRE } from "./valores.ts";
 
 /** Pedir un código. Repetir el mismo opId con el mismo correo no manda otro. */
 export const PedirCodigo = z
@@ -22,7 +22,7 @@ export const CodigoEnviado = z
 export type CodigoEnviado = z.infer<typeof CodigoEnviado>;
 
 export const ComprobarCodigo = z
-  .object({ opId: z.uuid(), codigo: z.string().max(40) })
+  .object({ opId: z.uuid(), codigo: z.string().max(LARGO_DE_LO_ESCRITO_COMO_CODIGO) })
   .openapi("ComprobarCodigo");
 export type ComprobarCodigo = z.infer<typeof ComprobarCodigo>;
 

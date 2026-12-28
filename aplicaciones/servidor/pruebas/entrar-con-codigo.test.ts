@@ -167,7 +167,9 @@ describe("RF-TAL-55: pedir un código", () => {
     expect((await rosa.pedirCodigo(correo, op)).status).toBe(503);
     expect(rosa.cookies.has(COOKIE_DEL_CODIGO)).toBe(false);
     s.correo.fallaCon(null);
-    expect((await rosa.pedirCodigo(correo, op)).status).toBe(202);
+    // Repetir una que no salió no la manda ahora: se saltaría el tope. Pedir de nuevo, sí.
+    expect((await rosa.pedirCodigo(correo, op)).status).toBe(503);
+    expect((await rosa.pedirCodigo(correo)).status).toBe(202);
     expect(s.correo.enviados.filter((c) => c.para === correo)).toHaveLength(1);
     // El registro dice por qué, y nunca a quién.
     const anotado = avisos.mock.calls.flat().join("\n");

@@ -2525,7 +2525,7 @@ AS $function$
   $function$
 ;
 
--- Los números de los códigos para entrar que el servidor usa y la persona lee (RF-TAL-55): cuántas cifras tiene, cuántos minutos vale, cuántos segundos se esperan para pedir otro y cuántas veces se puede escribir mal. Una regla que falta es CV041. La llama Better Auth; la aplicación no la ejecuta.
+-- Los números de los códigos para entrar que el servidor usa y la persona lee (RF-TAL-55): cuántas cifras tiene, cuántos minutos vale y cuántas veces se puede escribir mal. Una regla que falta es CV041. La llama Better Auth; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.numeros_del_codigo()
  RETURNS jsonb
@@ -2536,7 +2536,6 @@ AS $function$
   select pg_catalog.jsonb_build_object(
     'cifras', identidad.regla_de('identidad.cifras_del_codigo'),
     'minutos', identidad.regla_de('identidad.minutos_del_codigo'),
-    'segundosEntreCodigos', identidad.regla_de('identidad.segundos_entre_codigos'),
     'intentos', identidad.regla_de('identidad.intentos_del_codigo'))
 $function$
 ;

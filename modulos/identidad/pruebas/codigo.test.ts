@@ -1,13 +1,18 @@
 // Las piezas del código para entrar con el correo (RF-TAL-55; R47, T16).
 import { describe, expect, it } from "vitest";
-import { MINUTOS_DE_LA_COOKIE, piezasDelCodigo } from "../servidor/codigo.ts";
+import { MARGEN_DE_LA_COOKIE_MS, piezasDelCodigo } from "../servidor/codigo.ts";
 
 const SECRETO = "secreto-de-prueba-que-no-es-de-nadie-0123456789";
 const p = piezasDelCodigo(SECRETO);
 const otro = piezasDelCodigo(`${SECRETO}-otro`);
 const ID = "01940000-0000-7000-8000-000000000001";
 const OTRO_ID = "01940000-0000-7000-8000-000000000002";
-const PEDIDO = { id: ID, correo: "rosa@example.com", otroDesde: 1_000 };
+const PEDIDO = {
+  id: ID,
+  correo: "rosa@example.com",
+  otroDesde: 1_000,
+  sirveHasta: Date.now() + 600_000,
+};
 
 describe("RF-TAL-55: el código", () => {
   it("RF-TAL-55: el mismo pedido da el mismo código, con sus cifras, y otro pedido da otro", () => {
@@ -82,9 +87,10 @@ describe("RF-TAL-55: la cookie del navegador", () => {
   it("RF-TAL-55: vence sola, aunque el navegador la guarde", () => {
     let hora = 1_000_000;
     const conReloj = piezasDelCodigo(SECRETO, () => hora);
-    const valor = conReloj.cerrar(PEDIDO);
-    hora += MINUTOS_DE_LA_COOKIE * 60_000 - 1;
-    expect(conReloj.abrir(valor)).toEqual(PEDIDO);
+    const pedido = { ...PEDIDO, sirveHasta: hora + 45 * 60_000 };
+    const valor = conReloj.cerrar(pedido);
+    hora = pedido.sirveHasta + MARGEN_DE_LA_COOKIE_MS - 1;
+    expect(conReloj.abrir(valor)).toEqual(pedido);
     hora += 1;
     expect(conReloj.abrir(valor)).toBeNull();
   });

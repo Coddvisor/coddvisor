@@ -321,14 +321,20 @@ donde ya nacen con Google.
   resumen, hecho con otra llave. Si cambia el secreto, los códigos en camino dejan
   de servir y se piden otra vez.
 - **El código es del navegador que lo pidió.** Pedirlo deja la cookie
-  `__Host-<prefijo>.codigo`, cifrada, con el id y el correo, por 30 minutos. Un
-  extraño no gasta los intentos de nadie, porque no tiene su cookie.
+  `__Host-<prefijo>.codigo`, cifrada, con el id y el correo. Dura 20 minutos más que
+  el código, para decir que venció a quien vuelve tarde, y se va al entrar por
+  cualquier camino y al salir. Un extraño no gasta los intentos de nadie, porque no
+  tiene su cookie.
 - **Todo ocurre junto.** Comprobar el código, crear la cuenta y crear la sesión
   van en una sola transacción. Si algo falla en el camino, se deshace y el código
   sigue sirviendo. El adaptador da las consultas de esa transacción
   (`consultarEn`, en `servidor/adaptador.ts`).
 - **El correo sale sin una transacción abierta,** después de confirmar la fila. Uno
-  que no respondió en 5 segundos se repite una vez con su misma llave.
+  que no respondió en 5 segundos se repite con su misma llave; si Resend dice que el
+  primero sigue en camino, se le pregunta cada segundo, hasta diez veces. Si al final
+  no se sabe si salió, la pantalla dice que no, y si llega, su código sirve.
+- **Repetir un pedido que no salió no lo manda:** se saltaría el tope por correo.
+  Pedir de nuevo es otra operación, que sí se cuenta.
 - **Pedir un código no mira cuentas, altas ni invitaciones.** Responde lo mismo, y
   tarda lo mismo, para cualquier correo. Una prueba compara los tres casos.
 - **El Google que llega después** a una cuenta que nació con un código se suma solo
@@ -341,6 +347,19 @@ donde ya nacen con Google.
 - **Está apagado sin las dos llaves:** `CORREO_DE_CODIGOS_LLAVE` y
   `CORREO_DE_CODIGOS_REMITENTE`. Sin una, `GET /api/entrada` dice
   `conCorreo: null` y la pantalla ofrece solo Google.
+- **Límites que se aceptan (revisión adversaria del 28-dic-2026).**
+  - Dos pestañas del mismo navegador que piden a la vez: vale el código de la que
+    respondió última. Con el otro, se pide uno nuevo.
+  - Si alguien cambia cuántos números lleva el código mientras uno está en camino,
+    ese no abre.
+  - Con un «+» en el correo, un mismo buzón recibe más que su tope: lo frena el de la
+    conexión.
+  - Quien pide para el correo de otra persona puede notar, por el tope, que hace poco
+    se pidió uno. No dice si tiene cuenta.
+- **Por decidir, antes de encenderlo.** Una cuenta que nació con un Google que no
+  asegura su correo (un Hotmail) queda abierta también para ese Google. Si el buzón
+  cambió de dueño, la persona anterior sigue entrando a la cuenta que la de hoy usa
+  con su código.
 - **Falta** el trabajo que vacía los códigos viejos (`identidad.limpiar_codigos`):
   lo trae T24 de R47, que espera a T25 de R44. No se enciende sin él.
 

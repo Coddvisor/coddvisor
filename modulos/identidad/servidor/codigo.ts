@@ -10,9 +10,8 @@ import { createHmac } from "node:crypto";
 import { claveDeLaConexion } from "@coddvisor/nucleo";
 import { cifrar, descifrar } from "./segundo-paso.ts";
 
-/** Cuánto recuerda el navegador que pidió un código: lo que vale el código, lo que se
- * espera el nombre y un margen para quien vuelve tarde y tiene que leer que venció. */
-export const MINUTOS_DE_LA_COOKIE = 30;
+/** Cuánto más que su código dura la cookie: quien vuelve tarde tiene que leer que venció. */
+export const MARGEN_DE_LA_COOKIE_MS = 20 * 60_000;
 
 /** Lo que recuerda el navegador que pidió un código. */
 export interface CodigoPedido {
@@ -22,6 +21,8 @@ export interface CodigoPedido {
   readonly otroDesde: number;
   /** Hasta cuándo se puede decir el nombre, si ya lo acertó y no tenía cuenta. */
   readonly nombreHasta?: number;
+  /** Cuándo deja de servir el código, o haberlo acertado. La cookie dura un margen más. */
+  readonly sirveHasta: number;
 }
 
 export interface PiezasDelCodigo {
@@ -59,17 +60,16 @@ export function piezasDelCodigo(secreto: string, ahora: () => number = Date.now)
         .update(claveDeLaConexion(ip ?? ""))
         .digest("hex"),
     cerrar(pedido) {
-      const vence = ahora() + MINUTOS_DE_LA_COOKIE * 60_000;
-      const claro = new TextEncoder().encode(JSON.stringify({ ...pedido, vence }));
+      const claro = new TextEncoder().encode(JSON.stringify(pedido));
       return cifrar(claro, deLaCookie, PARA);
     },
     abrir(valor) {
       if (!valor) return null;
       try {
-        const { vence, ...pedido } = JSON.parse(
+        const pedido = JSON.parse(
           new TextDecoder().decode(descifrar(valor, deLaCookie, PARA)),
-        ) as CodigoPedido & { vence: number };
-        return ahora() < vence ? pedido : null;
+        ) as CodigoPedido;
+        return ahora() < pedido.sirveHasta + MARGEN_DE_LA_COOKIE_MS ? pedido : null;
       } catch {
         return null;
       }
