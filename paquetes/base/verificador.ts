@@ -476,6 +476,10 @@ export const PUERTAS_QUE_DAN_ACCESO: Readonly<Record<string, "mira" | { readonly
     "identidad.cerrar_lugar_del_equipo_de": {
       noDa: "cierra un lugar del equipo de Coddvisor, nunca lo abre ni lo alarga: quita (RF-TAL-16)",
     },
+    "identidad.quitar_acceso_de": {
+      noDa: "suspende, da de baja o deja sin rol a un integrante, y nunca le da más: quita (RF-TAL-16)",
+    },
+    "identidad.cancelar_invitacion_de": { noDa: "cancela una invitación pendiente: quita" },
     "control.rol_del_equipo_espera_decisiones": {
       noDa: "devuelve al destino los pedidos cuyo rol dejó de ofrecerse",
     },

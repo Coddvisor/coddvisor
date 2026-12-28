@@ -685,7 +685,7 @@ lista cerrada del plano de control (BD-16, T53).
   Necesita: T54. Cumple: RF-TAL-16.
   Hecho cuando: `accesos-retirados.test.ts` pasa entera, y las pruebas de hoy
   de postular, entrevistas y bloqueos siguen pasando. (hecha por FA, 2026-12-28)
-- [ ] T56 El núcleo de `membresia` (fila 38). Primero, en
+- [x] T56 El núcleo de `membresia` (fila 38). Primero, en
   `paquetes/base/pruebas/integrantes.test.ts`, los casos que dan de baja,
   suspenden y dejan sin rol con el núcleo, con el rol del flujo y sin
   contexto, sesión ni `op_id`, y dejan lo mismo que la puerta: los roles
@@ -702,7 +702,7 @@ lista cerrada del plano de control (BD-16, T53).
   puerta hace lo mismo que hoy. Va en una migración de Talento, con las
   líneas de las dos funciones en `DERIVA_PERMITIDA` (llenan tablas de las
   cuentas, hallazgo 10). Necesita: T49. Cumple: RF-TAL-16.
-  Hecho cuando: los casos nuevos y los de hoy de `cambiar_situacion` pasan.
+  Hecho cuando: los casos nuevos y los de hoy de `cambiar_situacion` pasan. (hecha por FA, 2026-12-28)
 - [ ] T57 Los núcleos de `empleo` (fila 38), en una migración de Talento, con
   sus casos primero en `postular.test.ts`, `entrevista.test.ts` y
   `bloqueo-y-su-postulacion.test.ts`: cada uno, con el rol del flujo y sin

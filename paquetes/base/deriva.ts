@@ -164,6 +164,12 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la función del disparador de control.equipo_coddvisor que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
   "identidad.cerrar_lugar_del_equipo_de":
     "llena una tabla de las cuentas (el equipo de Coddvisor), que vive en la base pública (regla 6 de 02): vuelve a cerrar un lugar del equipo que una copia restaurada devolvió abierto",
+  "identidad.quitar_acceso_de":
+    "llena tablas de las cuentas (la membresía, sus roles y sus invitaciones), que viven en la base pública (regla 6 de 02): vuelve a quitar el acceso que una copia restaurada devolvió",
+  "identidad.cancelar_invitacion_de":
+    "llena tablas de las cuentas (la invitación y su alta), que viven en la base pública (regla 6 de 02)",
+  "identidad.cambiar_situacion":
+    "en la base pública suspende y da de baja con identidad.quitar_acceso_de; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). Hace lo mismo que la versión anterior, que es la que sigue en la del ERP",
 };
 
 /**

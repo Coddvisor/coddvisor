@@ -1130,7 +1130,6 @@ declare
   v_membresia identidad.membresia;
   v_version integer;
   v_da_acceso boolean := p_hacia = 'activa';
-  v_invitacion uuid;
 begin
   perform identidad.revisar_contexto();
   if p_hacia is null or p_hacia not in ('activa', 'suspendida', 'de_baja') then
@@ -1166,29 +1165,11 @@ begin
   end if;
   if v_da_acceso then
     perform identidad.revisar_tope(1);
+    update identidad.membresia set situacion = p_hacia where tenant_id = v_tenant and id = p_membresia;
+  elsif identidad.quitar_acceso_de(v_tenant, p_membresia, p_hacia) <> 'quitado' then
+    raise exception 'De % no se pasa a %', v_membresia.situacion, p_hacia using errcode = 'CV092';
   end if;
-  -- Dar de baja archiva sus roles: si vuelve, vuelve sin ellos.
-  if p_hacia = 'de_baja' then
-    update identidad.asignacion set estado = 'eliminado'
-      where tenant_id = v_tenant and membresia_id = p_membresia and estado = 'activo';
-  end if;
-  update identidad.membresia set situacion = p_hacia where tenant_id = v_tenant and id = p_membresia
-    returning version into v_version;
-  -- Quien queda suspendido o de baja ya no da acceso: sus invitaciones
-  -- pendientes se cancelan, con su correo y el de sus altas.
-  if p_hacia in ('suspendida', 'de_baja') then
-    for v_invitacion in
-      select i.id from identidad.invitacion i
-      where i.tenant_id = v_tenant and i.invito_membresia_id = p_membresia
-        and i.situacion = 'pendiente' and i.estado = 'activo'
-      order by i.id
-      for update
-    loop
-      update identidad.invitacion set situacion = 'cancelada', correo = null
-        where tenant_id = v_tenant and id = v_invitacion;
-      perform identidad.olvidar_correo_de_invitacion(v_invitacion, 'cancelada');
-    end loop;
-  end if;
+  select m.version into v_version from identidad.membresia m where m.tenant_id = v_tenant and m.id = p_membresia;
   perform identidad.anotar_operacion(p_op_id, 'cambiar_situacion', v_huella, pg_catalog.jsonb_build_object('version', v_version));
   return v_version;
 end
@@ -1291,6 +1272,25 @@ begin
     where tenant_id = v_tenant and id = p_invitacion;
   perform identidad.olvidar_correo_de_invitacion(p_invitacion, 'cancelada');
   perform identidad.anotar_operacion(p_op_id, 'cancelar_invitacion', v_huella, '{}'::jsonb);
+end
+$function$
+;
+
+-- El núcleo de cancelar una invitación pendiente del negocio abierto (RF-TAL-16): su enlace ya no sirve, y su correo y el de su alta permitida se vacían. No manda ningún correo. Devuelve si la canceló: una que ya no está pendiente no cambia. No revisa quién lo pide. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.cancelar_invitacion_de(p_invitacion uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  update identidad.invitacion set situacion = 'cancelada', correo = null
+    where tenant_id = nucleo.tenant_actual() and id = p_invitacion and situacion = 'pendiente' and estado = 'activo';
+  if not found then
+    return false;
+  end if;
+  perform identidad.olvidar_correo_de_invitacion(p_invitacion, 'cancelada');
+  return true;
 end
 $function$
 ;
@@ -3294,6 +3294,90 @@ AS $function$
                    where m.tenant_id = p_tenant and m.es_principal and m.situacion = 'activa' and m.estado = 'activo'
                      and a.rol_codigo = 'dueno' and a.establecimiento_id is null and a.estado = 'activo')
   $function$
+;
+
+-- El núcleo de quitarle el acceso a un integrante (RF-TAL-16, RF-TAL-18): queda suspendida, de_baja (sin sus roles) o sin_rol. Suspender y dar de baja cancelan, sin correo, las invitaciones pendientes que mandó. Devuelve quitado; sin_cambio, si ya tenía ese acceso o menos; o principal, si es el dueño principal del negocio, a quien no toca. Toma el candado de los integrantes, abre el negocio con la cuenta de quien llamó y vuelve a su contexto. Uno que no existe, CV090. No revisa quién lo pide: eso lo hace identidad.cambiar_situacion. La aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.quitar_acceso_de(p_negocio uuid, p_membresia uuid, p_hacia text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_membresia identidad.membresia;
+  v_roles integer;
+  v_resultado text := 'quitado';
+  v_cambiadas integer;
+  v_invitacion uuid;
+begin
+  if p_negocio is null or p_membresia is null or p_hacia is null then
+    raise exception 'Quitar el acceso pide el negocio, el integrante y cómo queda' using errcode = '22004';
+  end if;
+  if p_hacia not in ('suspendida', 'de_baja', 'sin_rol') then
+    raise exception 'Quitar el acceso no deja a nadie en %', p_hacia using errcode = '22023';
+  end if;
+  -- El negocio se abre con la cuenta de quien llamó, si la hay: los sellos dicen
+  -- quién lo hizo. Al restaurar una copia no la hay, y quedan como el sistema.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(p_negocio, v_contexto.cuenta);
+  perform identidad.trabar_integrantes(p_negocio);
+  select * into v_membresia from identidad.membresia m
+    where m.tenant_id = p_negocio and m.id = p_membresia for update;
+  if not found then
+    raise exception 'El integrante no existe en ese negocio' using errcode = 'CV090';
+  end if;
+  select pg_catalog.count(*) into v_roles from identidad.asignacion a
+    where a.tenant_id = p_negocio and a.membresia_id = p_membresia and a.estado = 'activo';
+  -- Solo quita: a quien ya tiene ese acceso o menos, no lo cambia.
+  if v_membresia.estado <> 'activo'
+     or (p_hacia = 'sin_rol' and v_roles = 0)
+     or (p_hacia = 'suspendida' and v_membresia.situacion in ('suspendida', 'de_baja'))
+     or (p_hacia = 'de_baja' and v_membresia.situacion = 'de_baja') then
+    v_resultado := 'sin_cambio';
+  -- El negocio no se queda sin su dueño principal (CV034, RF-NEG-04).
+  elsif v_membresia.es_principal then
+    v_resultado := 'principal';
+  else
+    -- Dar de baja también archiva sus roles: si vuelve, vuelve sin ellos.
+    if p_hacia in ('sin_rol', 'de_baja') then
+      update identidad.asignacion set estado = 'eliminado'
+        where tenant_id = p_negocio and membresia_id = p_membresia and estado = 'activo';
+      get diagnostics v_cambiadas = row_count;
+      if v_cambiadas <> v_roles then
+        raise exception 'Quitar los roles cambió % de %', v_cambiadas, v_roles using errcode = 'CV057';
+      end if;
+    end if;
+    if p_hacia in ('suspendida', 'de_baja') then
+      update identidad.membresia set situacion = p_hacia where tenant_id = p_negocio and id = p_membresia;
+      get diagnostics v_cambiadas = row_count;
+      if v_cambiadas <> 1 then
+        raise exception 'Quitar el acceso cambió % filas', v_cambiadas using errcode = 'CV057';
+      end if;
+      -- Ya no da acceso a nadie: sus invitaciones pendientes se cancelan.
+      for v_invitacion in
+        select i.id from identidad.invitacion i
+        where i.tenant_id = p_negocio and i.invito_membresia_id = p_membresia
+          and i.situacion = 'pendiente' and i.estado = 'activo'
+        order by i.id
+        for update
+      loop
+        perform identidad.cancelar_invitacion_de(v_invitacion);
+      end loop;
+    end if;
+    -- Que el negocio no quede sin dueño y que sus sesiones se acorten se revisa
+    -- al confirmar, con el negocio que esté abierto entonces. Quien llamó sin
+    -- abrir este no lo vería: se revisa aquí. A la puerta no le cambia nada.
+    if v_contexto.tenant is distinct from p_negocio then
+      set constraints identidad.sin_principal, identidad.acortar_sesiones immediate;
+      set constraints identidad.sin_principal, identidad.acortar_sesiones deferred;
+    end if;
+  end if;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_resultado;
+end
+$function$
 ;
 
 -- Quita una app viva: pierde su clave y dice por dónde se quitó. Cierra, en cualquier sistema, las sesiones que tienen vigente un código dado con ella; las demás son de quien la llama. Se llama con el candado de la app tomado.
