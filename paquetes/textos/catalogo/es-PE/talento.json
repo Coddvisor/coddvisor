@@ -20,6 +20,7 @@
   "talento.menu.salir": "Salir",
   "talento.cargando": "Un momento, por favor.",
   "talento.error.titulo": "No pudimos mostrar esta página",
+  "talento.error.no_bajo": "Esta página no terminó de bajar. Toque «Intentar otra vez» para abrirla.",
   "talento.error.reintentar": "Intentar otra vez",
   "talento.no_existe.titulo": "Esta página no existe",
   "talento.no_existe.ir_a_los_avisos": "Ver los avisos",
