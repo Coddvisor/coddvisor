@@ -2,12 +2,12 @@
 // esos errores vive en el catálogo, no aquí: sumar uno no toca el programa.
 import { texto } from "@coddvisor/textos";
 
-/** Cada error con lo que se quiso escribir: «gmial.com gmail.com, …». */
+/** Cada error con lo que se quiso escribir: «gmial.com=gmail.com, …». */
 const parecidos = (): ReadonlyMap<string, string> =>
   new Map(
     texto("talento.entrar.correos_mal_escritos")
       .split(",")
-      .map((par) => par.trim().split(" ") as [string, string]),
+      .map((par) => par.trim().split("=") as [string, string]),
   );
 
 /** El correo que quizás quiso escribir, o null si no se parece a un error conocido. */

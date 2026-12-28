@@ -162,9 +162,9 @@ Empieza con R25 en `main`.
   no uno de Google. Necesita: T32. Cumple: RF-TAL-55, RF-TAL-18.
   Hecho cuando: quien entró con un código no lee «Con su cuenta de Google», y la invitación
   acepta un correo que no es de Google. (hecha por FA, 2026-12-28)
-- [ ] T40 `prototipos/talento-rediseno/` queda igual que la web. Necesita: T35. Cumple:
+- [x] T40 `prototipos/talento-rediseno/` queda igual que la web. Necesita: T35. Cumple:
   RF-TAL-55.
-  Hecho cuando: sus pruebas pasan y la entrada es la misma en los dos.
+  Hecho cuando: sus pruebas pasan y la entrada es la misma en los dos. (hecha por FA, 2026-12-28)
 - [ ] T41 Teclado, lector, claro y oscuro, 320 y 1280, el peso y `revisor-de-pantallas`.
   Necesita: T36, T37, T38, T39, T40. Cumple: EX-18, RNF-USA-01.
   Hecho cuando: axe no da faltas, `peso.e2e.ts` pasa sin tocarlo y no queda un hallazgo sin

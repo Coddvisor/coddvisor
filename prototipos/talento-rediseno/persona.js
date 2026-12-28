@@ -811,22 +811,61 @@
   };
 
   // ---------- Entrar ----------
+  // Con Google o con el correo y un código (R47), en tres pasos: el correo, el código y, la primera vez, el nombre.
+  // Los errores y la espera se prueban en ../talento-entrar-con-correo/. Aquí cualquier código de 6 números entra.
+  const entrada = { tipo: 'persona', correo: '' };
+  const campoDeEntrada = (id, etiqueta, atributos, ayuda = '') => `<div class="campo"><label for="${id}">${etiqueta}</label><input class="entrada" id="${id}" data-entrada="entrar-escribe" ${atributos}>${ayuda ? `<p class="ayuda">${ayuda}</p>` : ''}</div>`;
+  const PASOS_DE_ENTRAR = {
+    codigo: () => ({
+      titulo: 'Revise su correo', corto: 'Entrar',
+      html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
+        <div><h1>Revise su correo</h1><p class="medio">Enviamos un código de 6 números a ${esc(entrada.correo || 'carlos@example.com')}.</p></div>
+        <form class="bloque" data-enviar="entrar-codigo" novalidate>
+          <div class="campo"><label for="en-codigo">Su código</label>
+            <div class="codigo-e">${'<span aria-hidden="true"></span>'.repeat(6)}<input id="en-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-entrada="entrar-codigo" aria-describedby="en-codigo-ayuda"></div>
+            <p class="ayuda" id="en-codigo-ayuda">Vale 10 minutos. Si no lo ve, mire en «Spam» o «No deseado».</p></div>
+          <button class="btn btn-1 btn-ancho" type="submit">Entrar</button>
+        </form>
+        <div class="entrar-otro"><span class="medio">Puede pedir otro en 0:42</span><a class="enlace" href="#${entrada.tipo === 'negocio' ? 'entrar-negocio' : 'entrar'}">Usar otro correo</a></div>
+      </div></div>`,
+    }),
+    nombre: () => ({
+      titulo: '¿Cómo se llama?', corto: 'Entrar',
+      html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
+        <div><h1>¿Cómo se llama?</h1><p class="medio">Así cada quien sabe con quién trata. Se lo preguntamos una sola vez.</p></div>
+        <form class="bloque" data-enviar="entrar-nombre" novalidate>
+          ${campoDeEntrada('en-nombre', 'Nombre y apellido', 'autocomplete="name" autocapitalize="words" maxlength="120"')}
+          <button class="btn btn-1 btn-ancho" type="submit">Seguir</button>
+        </form>
+      </div></div>`,
+    }),
+  };
   C.V.entrar = (param) => {
+    if (PASOS_DE_ENTRAR[param]) return PASOS_DE_ENTRAR[param]();
     const tipo = param === 'negocio' ? 'negocio' : 'persona';
+    entrada.tipo = tipo;
     return {
       titulo: 'Entrar', corto: 'Entrar',
       html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
-        <div>${C.lema(tipo)}<h1>Entre a Talento</h1><p class="medio">${tipo === 'negocio' ? 'Publique hasta 3 avisos al mes sin pagar nada y conozca a quienes postulan.' : 'Postule con un toque, guarde avisos y vea en qué va cada postulación.'}</p></div>
+        <div>${C.lema(tipo)}<h1>Entre a Coddvisor Talento</h1><p class="medio">${tipo === 'negocio' ? 'Publique sus avisos de trabajo y conozca a quienes postulan.' : 'Postular no le cuesta nada. Vea en qué va cada postulación.'}</p></div>
         ${C.pildoras('quien', [{ v: 'persona', t: 'Busco trabajo' }, { v: 'negocio', t: 'Busco gente' }], tipo, { leyenda: '¿Qué busca?', cambio: 'entrar-tipo' })}
         <div><p class="chico medio">Antes de entrar, lea cómo usamos sus datos.</p>${C.discreto('candado', 'Aviso de privacidad', { href: D.enlaces.privacidad, datos: 'target="_blank" rel="noopener"' })}</div>
-        <form class="bloque" data-enviar="entrar" data-tipo="${tipo}">
-          <div class="campo"><label for="en-cel">Su celular</label><div class="prefijo"><span>+51</span><input id="en-cel" class="entrada" inputmode="numeric" autocomplete="tel-national" value="${tipo === 'negocio' ? '912 345 678' : '987 654 321'}"></div><p class="ayuda">Le enviamos un código de 6 números. No necesita contraseña.</p></div>
-          <button class="btn btn-1 btn-ancho" type="submit">Entrar con mi celular</button>
+        <button class="btn btn-3 btn-ancho" data-accion="entrar-google" data-tipo="${tipo}">${ic('google')}Continuar con Google</button>
+        <div class="o-sep"><span>o con su correo</span></div>
+        <form class="bloque" data-enviar="entrar" novalidate>
+          ${campoDeEntrada('en-correo', 'Su correo', `type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" value="${esc(entrada.correo)}"`, 'Le llega un código de 6 números. No necesita contraseña.')}
+          <button class="btn btn-1 btn-ancho" type="submit">Enviarme el código</button>
         </form>
-        <div class="o-sep"><span>o</span></div>
-        <button class="btn btn-3 btn-ancho" data-accion="entrar-google" data-tipo="${tipo}">${ic('google')}Seguir con Google</button>
       </div></div>`,
     };
+  };
+  /** Lo que falta en un paso de la entrada se dice debajo de su campo, y el foco va a él. */
+  const faltaEnLaEntrada = (campo, texto) => {
+    const caja = campo.closest('.campo');
+    caja.querySelector('.error-campo')?.remove();
+    campo.setAttribute('aria-invalid', 'true');
+    caja.insertAdjacentHTML('beforeend', `<p class="error-campo" role="alert">${ic('alerta', 'ic-16')}${texto}</p>`);
+    campo.focus();
   };
 
   // ---------- Acciones ----------
@@ -1019,6 +1058,14 @@
     'quien-ve': (el, e) => { C.E.ajustes.quien = e.target.value; C.render(); C.toast('Guardado.'); },
   });
   Object.assign(C.ENTRADAS, {
+    // Al escribir se va el error.
+    'entrar-escribe': (el) => { el.removeAttribute('aria-invalid'); el.closest('.campo').querySelector('.error-campo')?.remove(); },
+    // Un solo campo con sus casillas dibujadas detrás: se pega entero. Al sexto número entra solo.
+    'entrar-codigo': (el) => {
+      el.value = el.value.replace(/\D/g, '').slice(0, 6);
+      el.parentElement.querySelectorAll('span').forEach((s, i) => { s.textContent = el.value[i] ?? ''; });
+      if (el.value.length === 6) C.ENVIOS['entrar-codigo']();
+    },
     // El distrito se busca en la lista oficial al escribir unas letras. Escribir no cambia la lista: la cambia elegir uno. Borrar
     // todo el campo quita el distrito.
     'lista-distrito': (el) => {
@@ -1061,7 +1108,23 @@
       C.E.alertas.push({ que, donde: fd.get('donde'), cada: fd.get('cada'), canal: ['En la página', ...fd.getAll('canal')].join(' y ').replace('En la página y ', 'En la página, ') });
       C.cerrar(); C.render(); C.toast('Búsqueda guardada. Le avisamos cuando salga algo.');
     },
-    entrar: (f) => entrarComo(f.dataset.tipo),
+    entrar: () => {
+      const campo = document.getElementById('en-correo');
+      entrada.correo = campo.value.trim();
+      if (!entrada.correo) return faltaEnLaEntrada(campo, 'Escriba su correo para enviarle el código.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(entrada.correo)) return faltaEnLaEntrada(campo, 'Ese correo está incompleto. Debe verse así: nombre@gmail.com.');
+      C.ir('entrar-codigo');
+    },
+    'entrar-codigo': () => {
+      const campo = document.getElementById('en-codigo');
+      if (campo.value.length < 6) return faltaEnLaEntrada(campo, 'El código tiene 6 números. Escríbalos todos.');
+      C.ir('entrar-nombre');
+    },
+    'entrar-nombre': () => {
+      const campo = document.getElementById('en-nombre');
+      if (!campo.value.trim()) return faltaEnLaEntrada(campo, 'Escriba su nombre para seguir.');
+      entrarComo(entrada.tipo);
+    },
   });
 
   // ---------- Notas de cada pantalla ----------
@@ -1117,8 +1180,7 @@
     },
     entrar: {
       mejora: ['Una sola pantalla para los dos lados: «Busco trabajo» o «Busco gente».'],
-      nuevo: ['Entrar con el celular, sin contraseña.', 'Si iba a postular, vuelve al aviso con el panel abierto.'],
-      decidir: ['¿El código llega por SMS o por WhatsApp?'],
+      nuevo: ['Entrar con Google o con el correo y un código de 6 números, sin contraseña (R47). Antes esta maqueta proponía el celular.', 'La primera vez que alguien entra con su correo, dice su nombre.', 'Si iba a postular, vuelve al aviso con el panel abierto.'],
     },
   });
 })();

@@ -1273,3 +1273,12 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 .shell-cap .cab-v__dentro { gap: var(--s-2); }
 .shell-cap .cab-v__nav { margin-left: var(--s-2); gap: 0; }
 .shell-cap .cab-v__nav a { flex: none; padding-inline: var(--s-2); }
+
+/* El código para entrar (R47): un solo campo de verdad, encima de seis casillas dibujadas. Se pega entero y un
+   lector de pantalla encuentra un campo, no seis. */
+.codigo-e { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 12px repeat(3, minmax(0, 1fr)); gap: 6px; }
+.codigo-e span { display: grid; place-items: center; height: 60px; border: 1px solid var(--borde-control); border-radius: var(--r-control); background: var(--tarjeta); font: 700 26px/1 var(--f-mono); color: var(--tinta); }
+.codigo-e span:nth-of-type(4) { grid-column: 5; }
+.codigo-e input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: var(--r-control); background: transparent; color: transparent; caret-color: transparent; font-size: 16px; cursor: text; }
+.codigo-e input::selection { background: transparent; }
+.entrar-otro { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-2) var(--s-4); }

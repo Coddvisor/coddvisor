@@ -19,7 +19,7 @@ describe("RF-TAL-55: el correo mal escrito", () => {
   it("RF-TAL-55: cada par del catálogo lleva de un dominio a otro que ya no es un error", () => {
     const pares = texto("talento.entrar.correos_mal_escritos")
       .split(",")
-      .map((p) => p.trim().split(" "));
+      .map((p) => p.trim().split("="));
     for (const par of pares) {
       expect(par).toHaveLength(2);
       const bien = `rosa@${par[1]}`;

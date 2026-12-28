@@ -217,6 +217,15 @@ topes están al principio de `cv.js` (`D.cv`): en producción serán datos de
 `paises/pe/cv.json`. Lo revisa el último bloque de
 `sistema/herramientas/maqueta-y-requerimientos.test.mjs`.
 
+## Entrar
+
+Con Google o con el correo y un código de 6 números, como en producción (la
+ronda R47): el correo, el código y, la primera vez, el nombre. Aquí cualquier
+código de 6 números entra y no se envía ningún correo. Los errores, la espera
+para pedir otro y la entrada dentro de Facebook se prueban en
+`prototipos/talento-entrar-con-correo/`. Antes esta maqueta proponía entrar con
+el celular; se cambió el 28-dic-2026.
+
 ## La privacidad, los términos y olvidar
 
 Para aprobar antes de programar las pantallas (la ronda R21, T86 a T88, en

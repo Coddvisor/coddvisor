@@ -1319,7 +1319,7 @@
         titulo: 'Invitar a alguien',
         cuerpo: `<form id="form-eq" class="bloque" data-enviar="equipo">
           <div class="campo"><label for="eq-nombre">Nombre</label><input class="entrada" id="eq-nombre" name="nombre" autocomplete="off"></div>
-          <div class="campo"><label for="eq-correo">Correo o celular</label><input class="entrada" id="eq-correo" name="correo" autocomplete="off"></div>
+          <div class="campo"><label for="eq-correo">Correo</label><input class="entrada" id="eq-correo" name="correo" autocomplete="off"></div>
           <fieldset class="opciones"><legend class="rotulo-campo">Qué puede hacer</legend><label class="casilla"><input type="radio" name="papel" value="Revisa postulantes" checked><span>Revisar postulantes</span></label><label class="casilla"><input type="radio" name="papel" value="Publica y revisa"><span>Publicar avisos y revisar postulantes</span></label></fieldset>
         </form>`,
         pie: '<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" type="submit" form="form-eq">Enviar invitación</button>',
