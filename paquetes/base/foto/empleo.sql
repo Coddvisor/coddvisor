@@ -3708,6 +3708,38 @@ AS $function$
   $function$
 ;
 
+-- De qué negocio es cada local cuya huella trae la lista (RF-TAL-16), y si ya está olvidado. Mira el local de cada negocio con ese negocio firmado, sin cuenta, y vuelve al contexto de quien llamó: tarda lo que tarda en pasar por todos los negocios, y solo se usa al restaurar una copia. Un local que la copia no tiene no sale.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.locales_de_la_lista(p_resumenes text[])
+ RETURNS TABLE(resumen text, negocio uuid, local_id uuid, olvidado boolean)
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_negocio uuid;
+begin
+  if pg_catalog.cardinality(p_resumenes) = 0 then
+    return;
+  end if;
+  -- El local solo se ve con su negocio firmado, y la huella no dice de cuál es:
+  -- se mira en todos. Los negocios salen de control.membresia_de_cuenta, que no
+  -- tiene seguridad por fila: todo negocio nace con la membresía de quien lo abre.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_negocio in select distinct m.negocio_id from control.membresia_de_cuenta m order by m.negocio_id loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    return query
+      select h.resumen, v_negocio, h.id, h.olvidado
+        from (select l.id, l.olvidado_en is not null as olvidado,
+                     pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(l.id::text, 'UTF8')), 'hex') as resumen
+                from nucleo.establecimiento l where l.tenant_id = v_negocio) h
+       where h.resumen = any (p_resumenes);
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+end
+$function$
+;
+
 -- El nombre del local de una entrevista, su distrito, su huso y, solo si se pide, su dirección exacta, leídos abriendo su negocio solo dentro de la llamada. La llaman empleo.mi_entrevista, que pide la dirección solo con la entrevista aceptada (RF-TAL-11), y empleo.mis_postulaciones, que nunca la pide (RF-TAL-09); la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.lugar_de_la_entrevista(p_negocio uuid, p_local uuid, p_cuenta uuid, p_tenant_previo uuid, p_con_direccion boolean, OUT nombre text, OUT direccion text, OUT distrito text, OUT zona_horaria text)
@@ -7531,7 +7563,7 @@ end
 $function$
 ;
 
--- Vuelve a olvidar, después de restaurar una copia de la base, lo que se olvidó después de tomarla (RF-TAL-16, RNF-SEG-04). Recibe la lista que vive fuera de la base y la rechaza entera si está mal (CV420). A cada cuenta cuya huella control.olvido no tiene la olvida con empleo.olvidar_persona_de, y si la copia le devolvió un lugar del equipo de Coddvisor, lo cierra antes. Anota cada entrada con su mismo id y el día que trae la lista, la haya olvidado o no. Devuelve, por tipo, cuántas aplicó, cuántas ya estaban y cuántas no existían en la copia. Todo ocurre o nada ocurre, y repetirla no cambia nada. La ejecuta solo el rol del flujo de restaurar.
+-- Vuelve a olvidar, después de restaurar una copia de la base, lo que se olvidó después de tomarla (RF-TAL-16, RNF-SEG-04). Recibe la lista que vive fuera de la base y la rechaza entera si está mal (CV420). A cada cuenta cuya huella control.olvido no tiene la olvida con empleo.olvidar_persona_de, y si la copia le devolvió un lugar del equipo de Coddvisor, lo cierra antes. A cada local, con identidad.olvidar_local_de. Anota cada entrada con su mismo id y el día que trae la lista, la haya olvidado o no. Devuelve, por tipo, cuántas aplicó, cuántas ya estaban y cuántas no existían en la copia. Todo ocurre o nada ocurre, y repetirla no cambia nada. La ejecuta solo el rol del flujo de restaurar.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.volver_a_olvidar(p_lista jsonb)
  RETURNS TABLE(tipo text, aplicadas integer, ya_estaban integer, no_existian integer, del_principal integer)
@@ -7545,6 +7577,7 @@ declare
   v_entrada record;
   v_lugar uuid;
   v_caso text;
+  v_local record;
   v_ids uuid[] := '{}';
   v_casos text[] := '{}';
 begin
@@ -7562,10 +7595,10 @@ begin
 
   for v_entrada in
     select l.id, l.dia, c.id as cuenta
-      from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.resumenes), pg_catalog.unnest(v_lista.dias)) as l(id, resumen, dia)
+      from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes), pg_catalog.unnest(v_lista.dias)) as l(id, tipo, resumen, dia)
       left join (select x.id, pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(x.id::text, 'UTF8')), 'hex') as resumen
                    from control.cuenta x) c on c.resumen = l.resumen
-     where l.id = any (v_nuevas)
+     where l.id = any (v_nuevas) and l.tipo = 'cuenta'
      order by l.id
   loop
     if v_entrada.cuenta is null then
@@ -7596,6 +7629,26 @@ begin
     end if;
     v_ids := v_ids || v_entrada.id;
     v_casos := v_casos || v_caso;
+  end loop;
+
+  -- El local, con lo que Talento hace al olvidarlo: cierra sus avisos, cancela
+  -- sus citas y vacía lo suyo (empleo.al_olvidar_un_local).
+  for v_local in
+    select n.id, x.negocio, x.local_id
+      from (select l.id, l.resumen
+              from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes)) as l(id, tipo, resumen)
+             where l.id = any (v_nuevas) and l.tipo = 'local') n
+      left join empleo.locales_de_la_lista(array(
+          select l.resumen
+            from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes)) as l(id, tipo, resumen)
+           where l.id = any (v_nuevas) and l.tipo = 'local')) x on x.resumen = n.resumen
+     order by n.id
+  loop
+    v_ids := v_ids || v_local.id;
+    v_casos := v_casos || case
+      when v_local.local_id is null then 'no_existia'
+      when identidad.olvidar_local_de(v_local.negocio, v_local.local_id) then 'aplicada'
+      else 'ya_estaba' end;
   end loop;
 
   return query

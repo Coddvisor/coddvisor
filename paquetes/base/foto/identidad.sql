@@ -2676,7 +2676,7 @@ $function$
 ;
 
 -- El núcleo de olvidar un local (RF-TAL-16): vacía su nombre, su dirección, su distrito y el código de su distrito, lo deja eliminado con su fecha de olvido y rehace la huella con que se sumó, sin esos datos. Devuelve si lo olvidó: uno ya olvidado no cambia. Uno que no es de ese negocio, CV043. Firma ese negocio con la cuenta de quien llamó, si hay una, y vuelve al contexto de antes. No revisa quién lo pide: eso lo hace identidad.olvidar_locales. La aplicación no lo ejecuta. Quien olvide varios en una sola transacción los traba todos antes, por id.
--- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.olvidar_local_de(p_negocio uuid, p_local uuid)
  RETURNS boolean
  LANGUAGE plpgsql

@@ -614,13 +614,13 @@ lista cerrada del plano de control (BD-16, T53).
   (R28) está en `main`, su disparador sobre `empleo.postulacion` deja pasar
   el olvido, y la prueba lo cubre. Necesita: T49. Cumple: RF-TAL-16.
   Hecho cuando: los casos de cuentas y de forma de la lista de T49 pasan. (hecha por FA, 2026-12-28)
-- [ ] T51 Los locales en `empleo.volver_a_olvidar`, con su caso primero: un
+- [x] T51 Los locales en `empleo.volver_a_olvidar`, con su caso primero: un
   local olvidado después de la copia, con avisos abiertos y una cita
   pendiente, vuelve a quedar vacío por `identidad.olvidar_local_de`, y el
   disparador de T38 y T39 vuelve a cerrar sus avisos y a cancelar sus citas,
   con el rol del flujo y sin cuenta ni negocio abiertos por el portero.
   Necesita: T39, T50. Cumple: RF-TAL-16.
-  Hecho cuando: ese caso pasa.
+  Hecho cuando: ese caso pasa. (hecha por FA, 2026-12-28)
 - [ ] T52 La prueba que falla de los accesos retirados (fila 37, decisión 25):
   `paquetes/base/pruebas/accesos-retirados.test.ts`. Cada camino que quita
   acceso, por la puerta de hoy, deja en `control.acceso_retirado` una entrada

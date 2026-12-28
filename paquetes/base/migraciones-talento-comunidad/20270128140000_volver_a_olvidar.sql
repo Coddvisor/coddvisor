@@ -1,4 +1,4 @@
--- R21 de Talento, solicitud 4, T50 (RF-TAL-16, RNF-SEG-04). Plan:
+-- R21 de Talento, solicitud 4, T50 y T51 (RF-TAL-16, RNF-SEG-04). Plan:
 -- arquitectura/talento/rondas/r21-la-apertura, fila 22 y decisiones 14 y 16.
 --
 -- Una copia de la base devuelve lo que se borró después de tomarla. Con la lista
@@ -98,6 +98,41 @@ revoke execute on function empleo.queda_algo_de(uuid, timestamptz) from public;
 grant execute on function empleo.queda_algo_de(uuid, timestamptz) to coddvisor_puertas_empleo;
 
 -- ---------------------------------------------------------------------------
+-- De qué negocio es cada local de la lista
+-- ---------------------------------------------------------------------------
+create function empleo.locales_de_la_lista(p_resumenes text[])
+returns table (resumen text, negocio uuid, local_id uuid, olvidado boolean)
+language plpgsql
+set search_path = pg_catalog, pg_temp
+as $$
+declare
+  v_contexto record;
+  v_negocio uuid;
+begin
+  if pg_catalog.cardinality(p_resumenes) = 0 then
+    return;
+  end if;
+  -- El local solo se ve con su negocio firmado, y la huella no dice de cuál es:
+  -- se mira en todos. Los negocios salen de control.membresia_de_cuenta, que no
+  -- tiene seguridad por fila: todo negocio nace con la membresía de quien lo abre.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_negocio in select distinct m.negocio_id from control.membresia_de_cuenta m order by m.negocio_id loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    return query
+      select h.resumen, v_negocio, h.id, h.olvidado
+        from (select l.id, l.olvidado_en is not null as olvidado,
+                     pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(l.id::text, 'UTF8')), 'hex') as resumen
+                from nucleo.establecimiento l where l.tenant_id = v_negocio) h
+       where h.resumen = any (p_resumenes);
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+end
+$$;
+comment on function empleo.locales_de_la_lista(text[]) is 'De qué negocio es cada local cuya huella trae la lista (RF-TAL-16), y si ya está olvidado. Mira el local de cada negocio con ese negocio firmado, sin cuenta, y vuelve al contexto de quien llamó: tarda lo que tarda en pasar por todos los negocios, y solo se usa al restaurar una copia. Un local que la copia no tiene no sale.';
+revoke execute on function empleo.locales_de_la_lista(text[]) from public;
+grant execute on function empleo.locales_de_la_lista(text[]) to coddvisor_puertas_empleo;
+
+-- ---------------------------------------------------------------------------
 -- Volver a olvidar
 -- ---------------------------------------------------------------------------
 create function empleo.volver_a_olvidar(p_lista jsonb)
@@ -112,6 +147,7 @@ declare
   v_entrada record;
   v_lugar uuid;
   v_caso text;
+  v_local record;
   v_ids uuid[] := '{}';
   v_casos text[] := '{}';
 begin
@@ -129,10 +165,10 @@ begin
 
   for v_entrada in
     select l.id, l.dia, c.id as cuenta
-      from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.resumenes), pg_catalog.unnest(v_lista.dias)) as l(id, resumen, dia)
+      from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes), pg_catalog.unnest(v_lista.dias)) as l(id, tipo, resumen, dia)
       left join (select x.id, pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(x.id::text, 'UTF8')), 'hex') as resumen
                    from control.cuenta x) c on c.resumen = l.resumen
-     where l.id = any (v_nuevas)
+     where l.id = any (v_nuevas) and l.tipo = 'cuenta'
      order by l.id
   loop
     if v_entrada.cuenta is null then
@@ -165,6 +201,26 @@ begin
     v_casos := v_casos || v_caso;
   end loop;
 
+  -- El local, con lo que Talento hace al olvidarlo: cierra sus avisos, cancela
+  -- sus citas y vacía lo suyo (empleo.al_olvidar_un_local).
+  for v_local in
+    select n.id, x.negocio, x.local_id
+      from (select l.id, l.resumen
+              from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes)) as l(id, tipo, resumen)
+             where l.id = any (v_nuevas) and l.tipo = 'local') n
+      left join empleo.locales_de_la_lista(array(
+          select l.resumen
+            from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes)) as l(id, tipo, resumen)
+           where l.id = any (v_nuevas) and l.tipo = 'local')) x on x.resumen = n.resumen
+     order by n.id
+  loop
+    v_ids := v_ids || v_local.id;
+    v_casos := v_casos || case
+      when v_local.local_id is null then 'no_existia'
+      when identidad.olvidar_local_de(v_local.negocio, v_local.local_id) then 'aplicada'
+      else 'ya_estaba' end;
+  end loop;
+
   return query
     select t.tipo,
            pg_catalog.count(*) filter (where h.caso = 'aplicada')::integer,
@@ -178,5 +234,6 @@ begin
      order by t.orden;
 end
 $$;
-comment on function empleo.volver_a_olvidar(jsonb) is 'Vuelve a olvidar, después de restaurar una copia de la base, lo que se olvidó después de tomarla (RF-TAL-16, RNF-SEG-04). Recibe la lista que vive fuera de la base y la rechaza entera si está mal (CV420). A cada cuenta cuya huella control.olvido no tiene la olvida con empleo.olvidar_persona_de, y si la copia le devolvió un lugar del equipo de Coddvisor, lo cierra antes. Anota cada entrada con su mismo id y el día que trae la lista, la haya olvidado o no. Devuelve, por tipo, cuántas aplicó, cuántas ya estaban y cuántas no existían en la copia. Todo ocurre o nada ocurre, y repetirla no cambia nada. La ejecuta solo el rol del flujo de restaurar.';
+comment on function empleo.volver_a_olvidar(jsonb) is 'Vuelve a olvidar, después de restaurar una copia de la base, lo que se olvidó después de tomarla (RF-TAL-16, RNF-SEG-04). Recibe la lista que vive fuera de la base y la rechaza entera si está mal (CV420). A cada cuenta cuya huella control.olvido no tiene la olvida con empleo.olvidar_persona_de, y si la copia le devolvió un lugar del equipo de Coddvisor, lo cierra antes. A cada local, con identidad.olvidar_local_de. Anota cada entrada con su mismo id y el día que trae la lista, la haya olvidado o no. Devuelve, por tipo, cuántas aplicó, cuántas ya estaban y cuántas no existían en la copia. Todo ocurre o nada ocurre, y repetirla no cambia nada. La ejecuta solo el rol del flujo de restaurar.';
 select nucleo.preparar_puerta('empleo.volver_a_olvidar(jsonb)');
+grant execute on function identidad.olvidar_local_de(uuid, uuid) to coddvisor_puertas_empleo;

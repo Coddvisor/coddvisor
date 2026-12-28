@@ -21,14 +21,19 @@ import {
 import { dosNegocios } from "./salida.ts";
 import {
   type Caso,
+  direccionVerificada,
   type Equipo,
+  enDias,
+  enNegocio,
   enPersona,
   equipo,
   integrante,
+  type Negocio,
   negocioNuevo,
   PERFIL_COMPLETO,
   personaConPerfil,
   postulacionCon,
+  proponer,
   resumen,
   sembrarTalento,
 } from "./talento.ts";
@@ -243,6 +248,70 @@ describe("RF-TAL-16: volver a olvidar a las personas después de restaurar una c
       [t.cuenta],
     );
     assert.lengthOf(otra.rows, 1);
+  });
+});
+
+describe("RF-TAL-16: volver a olvidar los locales después de restaurar una copia", () => {
+  const olvidarLocales = (db: PGlite, g: Negocio) =>
+    enNegocio(db, g, () => db.query("select identidad.olvidar_locales(gen_random_uuid())"));
+  const locales = async (db: PGlite, g: Negocio) =>
+    (
+      await db.query<{ v: string }>(
+        "select concat_ws('|', nombre, direccion, distrito, estado, olvidado_en is not null) as v from nucleo.establecimiento where tenant_id = $1",
+        [g.negocio],
+      )
+    ).rows.map((f) => f.v);
+
+  it("RF-TAL-16: un local olvidado después de la copia, con un aviso abierto y una cita pendiente, vuelve a quedar vacío, con su aviso cerrado y su cita cancelada", async () => {
+    // Uno que ya estaba olvidado en la copia, uno que nadie olvida y uno que la
+    // copia no conoce.
+    const deAntes = await negocioNuevo(viva);
+    await olvidar(viva, deAntes.cuenta);
+    await olvidarLocales(viva, deAntes);
+    const sigue = await negocioNuevo(viva);
+    const p = await postulacionCon(viva, t);
+    await direccionVerificada(viva, p.g, t);
+    const cita = await enNegocio(viva, p.g, () =>
+      proponer(viva, p.id, enDias(1), "10:00", undefined, "en_local"),
+    );
+    const copia = await copiar(viva);
+    const antes = await listaDe(viva);
+    const nuevo = await negocioNuevo(viva);
+    for (const g of [p.g, nuevo]) {
+      await olvidar(viva, g.cuenta);
+      await olvidarLocales(viva, g);
+    }
+    const db = await cargar(copia);
+    assert.notInclude((await locales(db, p.g))[0], "eliminado");
+
+    const lista = await listaDe(viva);
+    const dice = await volverAOlvidar(db, lista);
+    assert.deepStrictEqual(dice.local, {
+      ...NADA,
+      aplicadas: 1,
+      ya_estaban: 1,
+      no_existian: 1,
+    });
+    // La dueña no tenía nada suyo en Talento: su cuenta sigue, y ya estaba.
+    assert.include(dice.cuenta, { aplicadas: 0, no_existian: 1 });
+    assert.deepStrictEqual(await locales(db, p.g), ["eliminado|t"]);
+    assert.notInclude((await locales(db, sigue))[0], "eliminado");
+    const { rows } = await db.query(
+      `select (select situacion from empleo.aviso where id = $1) as aviso,
+              (select situacion || '|' || lado_que_cancelo from empleo.entrevista where id = $2) as cita,
+              (select situacion from empleo.postulacion where id = $3) as postulacion`,
+      [p.aviso, cita, p.id],
+    );
+    assert.deepStrictEqual(rows, [
+      { aviso: "cerrado", cita: "cancelada|negocio", postulacion: "me_interesa" },
+    ]);
+    // Anotado con el id y el día de la lista, una sola vez.
+    assert.deepStrictEqual(await listaDe(db), lista);
+    assert.isAbove(lista.length, antes.length);
+
+    const quedo = await todoLoGuardado(db);
+    assert.deepStrictEqual((await volverAOlvidar(db, lista)).local, { ...NADA, ya_estaban: 3 });
+    assert.deepStrictEqual(await todoLoGuardado(db), quedo);
   });
 });
 
