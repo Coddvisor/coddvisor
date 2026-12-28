@@ -89,6 +89,17 @@ const LA_LISTA_DEL_EQUIPO: Readonly<Record<string, string>> = {
   "identidad.invitacion_al_equipo_da_acceso": MUEVE_LA_LISTA,
   "identidad.ver_invitacion_al_equipo": MUEVE_LA_LISTA,
   "identidad.aceptar_invitacion_al_equipo": MUEVE_LA_LISTA,
+  "identidad.nombre_del_equipo_en_limpio": MUEVE_LA_LISTA,
+  "identidad.trabar_a_quien_se_mueve": MUEVE_LA_LISTA,
+  "identidad.corregir_nombre_del_equipo": MUEVE_LA_LISTA,
+  "identidad.ultima_vez_en_el_equipo": MUEVE_LA_LISTA,
+  "identidad.vigentes_del_equipo": MUEVE_LA_LISTA,
+  "identidad.nombres_del_equipo": MUEVE_LA_LISTA,
+  "identidad.lugar_que_se_mueve": MUEVE_LA_LISTA,
+  "identidad.exigir_lugar_abierto": MUEVE_LA_LISTA,
+  "identidad.cambiar_rol_del_equipo": MUEVE_LA_LISTA,
+  "identidad.quitar_del_equipo": MUEVE_LA_LISTA,
+  "identidad.devolver_al_equipo": MUEVE_LA_LISTA,
 };
 
 /**

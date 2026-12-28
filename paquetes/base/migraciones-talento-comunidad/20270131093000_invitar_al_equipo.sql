@@ -49,6 +49,24 @@ comment on function identidad.rol_del_equipo_vigente(text, text, boolean) is 'Si
 revoke execute on function identidad.rol_del_equipo_vigente(text, text, boolean) from public;
 grant execute on function identidad.rol_del_equipo_vigente(text, text, boolean) to coddvisor_puertas_identidad;
 
+create function identidad.nombre_del_equipo_en_limpio(p_nombre text) returns text
+  language plpgsql immutable
+  set search_path = pg_catalog, pg_temp
+as $$
+declare
+  v_nombre text := pg_catalog.btrim(p_nombre);
+begin
+  -- Sale en un correo y en una lista: una línea, sin caracteres de control.
+  if v_nombre is null or v_nombre = '' or pg_catalog.length(v_nombre) > 120 or v_nombre ~ '[[:cntrl:]]' then
+    raise exception 'El nombre no es válido' using errcode = '22023';
+  end if;
+  return v_nombre;
+end
+$$;
+comment on function identidad.nombre_del_equipo_en_limpio(text) is 'El nombre de una persona del equipo sin los espacios de los lados. Vacío, de más de 120 letras o con saltos de línea, 22023 (RF-TAL-52).';
+revoke execute on function identidad.nombre_del_equipo_en_limpio(text) from public;
+grant execute on function identidad.nombre_del_equipo_en_limpio(text) to coddvisor_puertas_identidad;
+
 create function identidad.exigir_tope_de_invitaciones(p_sistema text) returns void
   language plpgsql
   set search_path = pg_catalog, pg_temp
@@ -86,7 +104,7 @@ declare
   v_actor uuid := nucleo.equipo_actual();
   v_sistema text := nucleo.equipo_sistema_actual();
   v_correo text := identidad.correo_en_limpio(p_correo);
-  v_nombre text := pg_catalog.btrim(p_nombre);
+  v_nombre text;
   v_huella text;
   v_hecha jsonb;
   v_invitacion control.invitacion_al_equipo;
@@ -99,10 +117,7 @@ begin
   if v_correo is null or v_correo !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or pg_catalog.length(v_correo) > 254 then
     raise exception 'El correo no es válido' using errcode = '22023';
   end if;
-  -- El nombre va en un correo: una línea, sin caracteres de control.
-  if v_nombre is null or v_nombre = '' or pg_catalog.length(v_nombre) > 120 or v_nombre ~ '[[:cntrl:]]' then
-    raise exception 'El nombre no es válido' using errcode = '22023';
-  end if;
+  v_nombre := identidad.nombre_del_equipo_en_limpio(p_nombre);
   v_huella := identidad.huella(pg_catalog.jsonb_build_object('invitar_al_equipo', v_sistema, 'rol', p_rol));
   v_hecha := identidad.operacion_del_equipo_hecha(p_op_id, 'invitar', v_huella);
   if v_hecha is not null then

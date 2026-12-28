@@ -1182,6 +1182,57 @@ end
 $function$
 ;
 
+-- Cambia el rol de una persona del equipo en el sistema abierto, sobre el lugar que se vio: lo cierra y abre otro en el mismo instante (RF-TAL-52). Pide la parte sumar_al_equipo (CV052) y un código nuevo de la app (CV088, CV053, CV056, CV360, CV361). Si no está, CV470; uno mismo, CV471; del piso, CV472; ya cambió, CV466; un rol que no se ofrece, CV465. Repetir con el mismo op_id da lo mismo, y dar el que ya tiene no cambia nada. Devuelve su lugar de ahora.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.cambiar_rol_del_equipo(p_op_id uuid, p_paso bigint, p_lugar uuid, p_rol text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_actor uuid := nucleo.equipo_actual();
+  v_sistema text := nucleo.equipo_sistema_actual();
+  v_huella text := identidad.huella(pg_catalog.jsonb_build_object(
+    'cambiar_rol', nucleo.equipo_sistema_actual(), 'lugar', p_lugar, 'rol', p_rol));
+  v_hecha jsonb;
+  v_lugar record;
+  v_ahora timestamptz;
+  v_nuevo uuid;
+begin
+  perform identidad.revisar_quien_suma();
+  v_hecha := identidad.operacion_del_equipo_hecha(p_op_id, 'cambiar_rol', v_huella);
+  if v_hecha is not null then
+    return (v_hecha ->> 'lugar')::uuid;
+  end if;
+  v_lugar := identidad.lugar_que_se_mueve(v_actor, v_sistema, p_lugar);
+  -- Mientras esperaba los candados, a quien lo pide pudieron quitarle el acceso.
+  perform identidad.revisar_quien_suma();
+  perform identidad.exigir_lugar_abierto(v_lugar.origen, v_lugar.vigente_hasta);
+  if v_lugar.rol = p_rol then
+    return p_lugar;
+  end if;
+  if not identidad.rol_del_equipo_vigente(p_rol, v_sistema, true) then
+    raise exception 'Ese rol no se da desde el panel en este sistema' using errcode = 'CV465';
+  end if;
+  perform identidad.exigir_codigo_del_equipo(p_paso);
+  v_ahora := pg_catalog.clock_timestamp();
+  update control.equipo_coddvisor set vigente_hasta = v_ahora where id = p_lugar;
+  v_nuevo := nucleo.uuid_nuevo();
+  -- El insert va aquí y no en una ayuda: así el verificador ve que esta puerta da un acceso y gasta un código.
+  insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, viene_de_id,
+      horas_del_segundo_paso, intentos_del_segundo_paso, minutos_de_bloqueo)
+    select v_nuevo, e.cuenta_id, p_rol, v_ahora, e.sistema, 'panel', e.id,
+           e.horas_del_segundo_paso, e.intentos_del_segundo_paso, e.minutos_de_bloqueo
+      from control.equipo_coddvisor e where e.id = p_lugar;
+  insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, cuenta_id, rol_antes, rol_despues)
+    values (nucleo.uuid_nuevo(), v_sistema, 'panel', 'rol_cambiado', v_actor, v_lugar.cuenta_id, v_lugar.rol, p_rol);
+  perform identidad.anotar_operacion_del_equipo(p_op_id, 'cambiar_rol', v_huella, pg_catalog.jsonb_build_object('lugar', v_nuevo));
+  return v_nuevo;
+end
+$function$
+;
+
 -- La cuenta con identidad.administrar suspende, reactiva (solo a quien está suspendido) o da de baja a otro integrante, sobre la versión que vio (CV057). Suspender y dar de baja no piden el segundo paso y cancelan sus invitaciones pendientes; reactivar pide el segundo paso (CV088) y cuenta en el tope del plan (CV084). Dar de baja archiva sus roles; a quien está de baja no se lo reactiva: se le invita otra vez (CV092 con de_baja en el detalle). Nunca la propia ni la del principal; a otro dueño, solo el principal. Un paso que no está en la lista es CV092. Vale desde el pedido siguiente: el portero revisa la membresía en cada uno. Devuelve la versión nueva.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.cambiar_situacion(p_op_id uuid, p_sesion uuid, p_membresia uuid, p_version integer, p_hacia text)
@@ -1610,6 +1661,76 @@ end
 $function$
 ;
 
+-- Corrige con qué nombre se muestra a una persona del equipo, por su lugar en el sistema abierto y sobre el nombre que se vio (vacío si se veía el de su cuenta). Lo hace quien ve quiénes son del equipo (CV052), también con el suyo y con el piso, sin código (RF-TAL-52). El anterior queda. Si no está en el equipo, CV470; si el nombre ya cambió, CV466; si su cuenta ya no está activa, CV100; uno que no sirve, 22023. Repetir con el mismo op_id da lo mismo. Devuelve el id del nombre que se muestra; si ya era ese, no cambia nada.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.corregir_nombre_del_equipo(p_op_id uuid, p_lugar uuid, p_nombre_visto uuid, p_nombre text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_actor uuid := nucleo.equipo_actual();
+  v_sistema text := nucleo.equipo_sistema_actual();
+  v_nombre text;
+  v_huella text := identidad.huella(pg_catalog.jsonb_build_object(
+    'corregir_nombre', nucleo.equipo_sistema_actual(), 'lugar', p_lugar, 'visto', p_nombre_visto));
+  v_hecha jsonb;
+  v_cuenta uuid;
+  v_de_su_cuenta text;
+  v_vigente record;
+  v_ahora timestamptz;
+  v_id uuid;
+  v_puesto record;
+begin
+  perform identidad.revisar_quienes();
+  v_nombre := identidad.nombre_del_equipo_en_limpio(p_nombre);
+  v_hecha := identidad.operacion_del_equipo_hecha(p_op_id, 'corregir_nombre', v_huella);
+  if v_hecha is not null then
+    v_id := (v_hecha ->> 'nombre')::uuid;
+    -- La huella no lleva el nombre: se compara con el que quedó, mientras no se haya vaciado.
+    if exists (select 1 from control.nombre_del_equipo n where n.id = v_id and n.nombre <> v_nombre) then
+      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+    end if;
+    return v_id;
+  end if;
+  select e.cuenta_id into v_cuenta from control.equipo_coddvisor e
+    where e.id = p_lugar and e.sistema = v_sistema and e.estado = 'activo';
+  if not found then
+    raise exception 'Esa persona no está en el equipo de este sistema' using errcode = 'CV470';
+  end if;
+  perform identidad.trabar_a_quien_se_mueve(v_actor, v_cuenta);
+  perform identidad.revisar_quienes();
+  -- A una persona olvidada no se le vuelve a poner un nombre.
+  select c.nombre into v_de_su_cuenta from control.cuenta c where c.id = v_cuenta and c.estado = 'activo';
+  if not found then
+    raise exception 'La cuenta de la persona ya no está activa' using errcode = 'CV100';
+  end if;
+  select n.id, n.nombre into v_vigente from control.nombre_del_equipo n
+    where n.cuenta_id = v_cuenta and n.vigente_hasta is null;
+  if v_vigente.id is distinct from p_nombre_visto then
+    raise exception 'El nombre cambió desde que se vio' using errcode = 'CV466';
+  end if;
+  if coalesce(v_vigente.nombre, v_de_su_cuenta) = v_nombre then
+    return v_vigente.id;
+  end if;
+  v_ahora := pg_catalog.clock_timestamp();
+  -- La primera vez se mostraba el de su cuenta: queda anotado, desde que entró al equipo.
+  if v_vigente.id is null and v_de_su_cuenta ~ '[^[:space:]]' then
+    insert into control.nombre_del_equipo (id, cuenta_id, nombre, vigente_desde)
+      select nucleo.uuid_nuevo(), v_cuenta, v_de_su_cuenta, min(e.vigente_desde)
+        from control.equipo_coddvisor e where e.cuenta_id = v_cuenta;
+  end if;
+  v_puesto := identidad.poner_nombre_del_equipo(v_cuenta, v_nombre, v_ahora);
+  insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, cuenta_id, nombre_antes_id, nombre_despues_id)
+    values (nucleo.uuid_nuevo(), v_sistema, 'panel', 'nombre_corregido', v_actor, v_cuenta, v_puesto.antes, v_puesto.despues);
+  perform identidad.anotar_operacion_del_equipo(p_op_id, 'corregir_nombre', v_huella,
+    pg_catalog.jsonb_build_object('nombre', v_puesto.despues));
+  return v_puesto.despues;
+end
+$function$
+;
+
 -- Un correo en minúsculas y sin los espacios, tabuladores ni saltos de línea de los lados: así se compara en los códigos para entrar. Solo baja las letras de la A a la Z: otra que se le parece (el signo de kelvin, U+212A) no pasa por una k y no lleva a la cuenta de otra persona.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.correo_en_limpio(p_correo text)
@@ -1838,6 +1959,59 @@ begin
   insert into control.operacion_del_equipo (id, cuenta_id, op_id, tipo, huella, resultado)
     values (nucleo.uuid_nuevo(), v_actor, p_op_id, 'decidir', v_huella, pg_catalog.jsonb_build_object('situacion', v_hacia));
   return v_hacia;
+end
+$function$
+;
+
+-- Le devuelve a una persona su acceso al equipo en el sistema abierto, con el rol que tenía y sin otra invitación, sobre su último lugar (RF-TAL-52). Pide lo mismo que cambiar un rol. Si no está, CV470; si ya cambió o no es el último, CV466; si su cuenta ya no está activa, CV100; si el rol ya no rige, CV465. Repetir con el mismo op_id da lo mismo. Devuelve su lugar nuevo.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.devolver_al_equipo(p_op_id uuid, p_paso bigint, p_lugar uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_actor uuid := nucleo.equipo_actual();
+  v_sistema text := nucleo.equipo_sistema_actual();
+  v_huella text := identidad.huella(pg_catalog.jsonb_build_object('devolver', nucleo.equipo_sistema_actual(), 'lugar', p_lugar));
+  v_hecha jsonb;
+  v_lugar record;
+  v_nuevo uuid;
+begin
+  perform identidad.revisar_quien_suma();
+  v_hecha := identidad.operacion_del_equipo_hecha(p_op_id, 'devolver', v_huella);
+  if v_hecha is not null then
+    return (v_hecha ->> 'lugar')::uuid;
+  end if;
+  v_lugar := identidad.lugar_que_se_mueve(v_actor, v_sistema, p_lugar);
+  perform identidad.revisar_quien_suma();
+  -- Tiene que ser su último lugar, y estar cerrado.
+  if v_lugar.vigente_hasta is null or v_lugar.vigente_hasta > pg_catalog.clock_timestamp()
+     or exists (select 1 from control.equipo_coddvisor e
+                where e.cuenta_id = v_lugar.cuenta_id and e.sistema = v_sistema and e.estado = 'activo'
+                  and e.vigente_desde > v_lugar.vigente_desde) then
+    raise exception 'Ese lugar cambió desde que se vio' using errcode = 'CV466';
+  end if;
+  if not exists (select 1 from control.cuenta c where c.id = v_lugar.cuenta_id and c.estado = 'activo' and c.situacion = 'activa') then
+    raise exception 'La cuenta de la persona ya no está activa' using errcode = 'CV100';
+  end if;
+  -- Vuelve con el rol que tenía, aunque ya no se ofrezca al invitar; pero tiene que regir.
+  if not identidad.rol_del_equipo_vigente(v_lugar.rol, v_sistema, false) then
+    raise exception 'El rol que tenía ya no rige en este sistema' using errcode = 'CV465';
+  end if;
+  perform identidad.exigir_codigo_del_equipo(p_paso);
+  v_nuevo := nucleo.uuid_nuevo();
+  -- El insert va aquí y no en una ayuda: así el verificador ve que esta puerta da un acceso y gasta un código.
+  insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen, viene_de_id,
+      horas_del_segundo_paso, intentos_del_segundo_paso, minutos_de_bloqueo)
+    select v_nuevo, e.cuenta_id, e.rol_del_equipo, pg_catalog.clock_timestamp(), e.sistema, 'panel', e.id,
+           e.horas_del_segundo_paso, e.intentos_del_segundo_paso, e.minutos_de_bloqueo
+      from control.equipo_coddvisor e where e.id = p_lugar;
+  insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, cuenta_id, rol_despues)
+    values (nucleo.uuid_nuevo(), v_sistema, 'panel', 'acceso_devuelto', v_actor, v_lugar.cuenta_id, v_lugar.rol);
+  perform identidad.anotar_operacion_del_equipo(p_op_id, 'devolver', v_huella, pg_catalog.jsonb_build_object('lugar', v_nuevo));
+  return v_nuevo;
 end
 $function$
 ;
@@ -2167,6 +2341,24 @@ end
 $function$
 ;
 
+-- Nada si ese lugar del equipo, por su origen y hasta cuándo vale, sigue abierto y no es del piso; del piso, CV472; ya cerrado, CV466 (RF-TAL-52).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.exigir_lugar_abierto(p_origen text, p_hasta timestamp with time zone)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if p_origen = 'piso' then
+    raise exception 'El piso del equipo solo cambia por el flujo revisado' using errcode = 'CV472';
+  end if;
+  if p_hasta <= pg_catalog.clock_timestamp() then
+    raise exception 'Ese lugar cambió desde que se vio' using errcode = 'CV466';
+  end if;
+end
+$function$
+;
+
 -- La pregunta del permiso, para las puertas de identidad y de los módulos que la usan; la aplicación no la ejecuta. Sin membresía vigente, CV090; sin el permiso (o sin él en todo el negocio, si se pide), CV044; con el permiso solo en otro local, CV043; para lo que da acceso con un permiso grave, con una app de códigos que todavía espera, CV361, sin el segundo paso de la sesión, CV088, y sin una app que sirva, CV360. Devuelve la membresía de quien actúa.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_tesoreria
 CREATE OR REPLACE FUNCTION identidad.exigir_permiso(p_permiso text, p_local uuid, p_en_todo boolean, p_sesion uuid, p_da_acceso boolean)
@@ -2477,7 +2669,7 @@ declare
   v_actor uuid := nucleo.equipo_actual();
   v_sistema text := nucleo.equipo_sistema_actual();
   v_correo text := identidad.correo_en_limpio(p_correo);
-  v_nombre text := pg_catalog.btrim(p_nombre);
+  v_nombre text;
   v_huella text;
   v_hecha jsonb;
   v_invitacion control.invitacion_al_equipo;
@@ -2490,10 +2682,7 @@ begin
   if v_correo is null or v_correo !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or pg_catalog.length(v_correo) > 254 then
     raise exception 'El correo no es válido' using errcode = '22023';
   end if;
-  -- El nombre va en un correo: una línea, sin caracteres de control.
-  if v_nombre is null or v_nombre = '' or pg_catalog.length(v_nombre) > 120 or v_nombre ~ '[[:cntrl:]]' then
-    raise exception 'El nombre no es válido' using errcode = '22023';
-  end if;
+  v_nombre := identidad.nombre_del_equipo_en_limpio(p_nombre);
   v_huella := identidad.huella(pg_catalog.jsonb_build_object('invitar_al_equipo', v_sistema, 'rol', p_rol));
   v_hecha := identidad.operacion_del_equipo_hecha(p_op_id, 'invitar', v_huella);
   if v_hecha is not null then
@@ -2647,6 +2836,36 @@ AS $function$
     where l.tenant_id = nucleo.tenant_actual() and l.estado = 'activo'
       and identidad.tiene_permiso(p_permiso, l.id)
   $function$
+;
+
+-- El lugar de una persona del equipo en ese sistema, con todos sus candados tomados. Si no está, CV470; si es de quien lo mueve, CV471 (RF-TAL-52).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.lugar_que_se_mueve(p_actor uuid, p_sistema text, p_lugar uuid, OUT cuenta_id uuid, OUT rol text, OUT origen text, OUT vigente_desde timestamp with time zone, OUT vigente_hasta timestamp with time zone)
+ RETURNS record
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+declare
+  v_cuenta uuid;
+begin
+  select e.cuenta_id into v_cuenta from control.equipo_coddvisor e
+    where e.id = p_lugar and e.sistema = p_sistema and e.estado = 'activo';
+  if not found then
+    raise exception 'Esa persona no está en el equipo de este sistema' using errcode = 'CV470';
+  end if;
+  if v_cuenta = p_actor then
+    raise exception 'Nadie cambia su propio lugar en el equipo' using errcode = 'CV471';
+  end if;
+  perform identidad.trabar_a_quien_se_mueve(p_actor, v_cuenta);
+  -- El de las invitaciones a su correo va antes que el del rol.
+  perform identidad.trabar_invitaciones_de((select c.correo from control.cuenta c where c.id = v_cuenta));
+  -- Con los candados se lee otra vez: pudo cambiar mientras se esperaban.
+  select e.cuenta_id, e.rol_del_equipo, e.origen, e.vigente_desde, e.vigente_hasta
+    into cuenta_id, rol, origen, vigente_desde, vigente_hasta
+    from control.equipo_coddvisor e where e.id = p_lugar for update;
+end
+$function$
 ;
 
 -- La membresía activa, en este momento, de la cuenta abierta en el negocio abierto. Vacía si ya no está vigente: la puerta responde como a un negocio ajeno.
@@ -2931,6 +3150,26 @@ end
 $function$
 ;
 
+-- El nombre de una persona del equipo sin los espacios de los lados. Vacío, de más de 120 letras o con saltos de línea, 22023 (RF-TAL-52).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.nombre_del_equipo_en_limpio(p_nombre text)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_nombre text := pg_catalog.btrim(p_nombre);
+begin
+  -- Sale en un correo y en una lista: una línea, sin caracteres de control.
+  if v_nombre is null or v_nombre = '' or pg_catalog.length(v_nombre) > 120 or v_nombre ~ '[[:cntrl:]]' then
+    raise exception 'El nombre no es válido' using errcode = '22023';
+  end if;
+  return v_nombre;
+end
+$function$
+;
+
 -- El nombre con que el panel muestra a esa persona: el que le puso quien la invitó o el último que se corrigió; si no tiene, el de su cuenta (RF-TAL-52).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.nombre_que_se_muestra(p_cuenta uuid)
@@ -2944,7 +3183,7 @@ AS $function$
 $function$
 ;
 
--- El nombre de las cuentas pedidas que son o fueron del equipo de Coddvisor en el sistema abierto (una fila en control.equipo_coddvisor de ese sistema, de cualquier vigencia); las demás no salen. Vacío si la cuenta se olvidó. Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.lo_anotado; la aplicación no la ejecuta.
+-- El nombre con que se muestran las cuentas pedidas que son o fueron del equipo de Coddvisor en el sistema abierto (una fila en control.equipo_coddvisor de ese sistema, de cualquier vigencia); las demás no salen. Vacío si la cuenta se olvidó. Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.lo_anotado; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.nombres_del_equipo(p_cuentas uuid[])
  RETURNS TABLE(cuenta_id uuid, nombre text)
@@ -2952,13 +3191,13 @@ CREATE OR REPLACE FUNCTION identidad.nombres_del_equipo(p_cuentas uuid[])
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select c.id, c.nombre
+    select c.id, identidad.nombre_que_se_muestra(c.id)
     from control.cuenta c
     where identidad.revisar_quienes()
       and c.id = any (p_cuentas)
       and exists (select 1 from control.equipo_coddvisor e
                    where e.cuenta_id = c.id and e.sistema = nucleo.equipo_sistema_actual())
-  $function$
+$function$
 ;
 
 -- Vacía todos los códigos para entrar del correo de esa cuenta, sirvan o no todavía, y devuelve cuántos (RF-TAL-55, RF-TAL-16). Va antes de vaciar la cuenta: sin su correo ya no se encuentran. La llama solo empleo.olvidar_persona_de; la aplicación no la ejecuta.
@@ -3728,6 +3967,35 @@ AS $function$
                    where m.tenant_id = p_tenant and m.es_principal and m.situacion = 'activa' and m.estado = 'activo'
                      and a.rol_codigo = 'dueno' and a.establecimiento_id is null and a.estado = 'activo')
   $function$
+;
+
+-- Le quita a una persona su acceso al equipo en el sistema abierto, sobre el lugar que se vio: vale desde su pedido siguiente, también con el panel abierto (RF-TAL-52). Su cuenta no cambia y nada se borra. Lo hace quien ve quiénes son del equipo (CV052), sin código. Si no está, CV470; uno mismo, CV471; del piso, CV472; ya cambió, CV466. Repetir con el mismo op_id no cambia nada.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.quitar_del_equipo(p_op_id uuid, p_lugar uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_actor uuid := nucleo.equipo_actual();
+  v_sistema text := nucleo.equipo_sistema_actual();
+  v_huella text := identidad.huella(pg_catalog.jsonb_build_object('quitar', nucleo.equipo_sistema_actual(), 'lugar', p_lugar));
+  v_lugar record;
+begin
+  perform identidad.revisar_quienes();
+  if identidad.operacion_del_equipo_hecha(p_op_id, 'quitar', v_huella) is not null then
+    return;
+  end if;
+  v_lugar := identidad.lugar_que_se_mueve(v_actor, v_sistema, p_lugar);
+  perform identidad.revisar_quienes();
+  perform identidad.exigir_lugar_abierto(v_lugar.origen, v_lugar.vigente_hasta);
+  update control.equipo_coddvisor set vigente_hasta = pg_catalog.clock_timestamp() where id = p_lugar;
+  insert into control.cambio_del_equipo (id, sistema, origen, tipo, actor_id, cuenta_id, rol_antes)
+    values (nucleo.uuid_nuevo(), v_sistema, 'panel', 'acceso_quitado', v_actor, v_lugar.cuenta_id, v_lugar.rol);
+  perform identidad.anotar_operacion_del_equipo(p_op_id, 'quitar', v_huella, '{}'::jsonb);
+end
+$function$
 ;
 
 -- Quita una app viva: pierde su clave y dice por dónde se quitó. Cierra, en cualquier sistema, las sesiones que tienen vigente un código dado con ella; las demás son de quien la llama. Se llama con el candado de la app tomado.
@@ -4691,6 +4959,24 @@ AS $function$
   $function$
 ;
 
+-- Los candados de mover a una persona del equipo: el de la persona, y el del lugar de ella y de quien la mueve, siempre en el mismo orden. Después se vuelve a mirar si quien la mueve todavía puede (RF-TAL-52).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_a_quien_se_mueve(p_actor uuid, p_cuenta uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- Primero a la persona, el candado que toma olvidarla; después su lugar y el de quien la mueve,
+  -- siempre en el mismo orden: dos que se quitan una a la otra van en fila, y la segunda ya no puede.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.persona|' || p_cuenta::text, 0));
+  perform pg_catalog.pg_advisory_xact_lock(k.clave)
+    from (select distinct pg_catalog.hashtext('control.equipo_coddvisor|' || c::text) as clave
+            from pg_catalog.unnest(array[p_actor, p_cuenta]) c order by 1) k;
+end
+$function$
+;
+
 -- El candado de los códigos de una huella, de un correo o de una conexión, o de una operación de pedir: pedir otro, contar su tope y olvidar van en fila. En orden: la operación, el correo y la conexión.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.trabar_codigos_de(p_huella text)
@@ -4831,6 +5117,24 @@ AS $function$
                         where s.cuenta_id = c.id and greatest(s.creado_en, s.actualizado_en) >= p_fecha)
       order by c.id
   $function$
+;
+
+-- La última vez de una persona del equipo: lo más reciente entre su último código y su última entrada a ese sistema mientras era del equipo, en cualquiera de sus lugares. Vacía si todavía no entró. No dice cuándo lo usó sin ser del equipo (RF-TAL-25).
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.ultima_vez_en_el_equipo(p_cuenta uuid, p_sistema text)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select greatest((select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = p_cuenta),
+                  (select max(s.creado_en) from control.sesion s
+                    where s.cuenta_id = p_cuenta and s.sistema_codigo = p_sistema
+                      and exists (select 1 from control.equipo_coddvisor e
+                                   where e.cuenta_id = s.cuenta_id and e.sistema = p_sistema and e.estado = 'activo'
+                                     and s.creado_en >= e.vigente_desde
+                                     and (e.vigente_hasta is null or s.creado_en < e.vigente_hasta))))
+$function$
 ;
 
 -- Hasta p_lote altas permitidas de invitaciones que vencieron y todavía guardan un correo, activas o no, las más viejas primero: pasa su invitación a vencida y le vacía el correo si seguía pendiente, cambia el correo del alta por vencida:<id> y la deja inactiva, y quita el correo de la huella de invitar (RF-TAL-20). Prueba el candado de los integrantes del negocio, la fila de la invitación y la del alta, en ese orden y sin esperar (el de olvidar_cuenta y las puertas: la invitación antes que el alta): lo que está ocupado queda para la próxima vuelta. Abre cada negocio sin cuenta y lo cierra. Devuelve cuántas vació. La llama solo empleo.trabajo_anonimizar_vencidos, sin contexto abierto; la aplicación no la ejecuta.
@@ -5030,7 +5334,7 @@ end
 $function$
 ;
 
--- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema desde que tiene ese rol (vacía si todavía no entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
+-- Quién tiene, a la hora del reloj y en el sistema abierto, una fila vigente en el equipo con un rol que rige y ve al menos una parte: su cuenta, el nombre con que se muestra (vacío si se olvidó), su rol, desde cuándo y su última vez: lo más reciente entre su último código y su última entrada a ese sistema mientras era del equipo (vacía si todavía no entró). Pide una persona del equipo abierta cuyo rol ve la parte «quienes» (CV052). La llama solo empleo.quienes_ven_el_panel; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  RETURNS TABLE(cuenta_id uuid, nombre text, rol_del_equipo text, vigente_desde timestamp with time zone, ultima_vez timestamp with time zone)
@@ -5038,11 +5342,8 @@ CREATE OR REPLACE FUNCTION identidad.vigentes_del_equipo()
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select e.cuenta_id, c.nombre, e.rol_del_equipo, e.vigente_desde,
-           greatest((select max(d.creado_en) from control.segundo_paso_dado d where d.cuenta_id = e.cuenta_id),
-                    (select max(s.creado_en) from control.sesion s
-                      where s.cuenta_id = e.cuenta_id and s.sistema_codigo = e.sistema
-                        and s.creado_en >= e.vigente_desde))
+    select e.cuenta_id, identidad.nombre_que_se_muestra(c.id), e.rol_del_equipo, e.vigente_desde,
+           identidad.ultima_vez_en_el_equipo(e.cuenta_id, e.sistema)
     from control.equipo_coddvisor e
     join control.cuenta c on c.id = e.cuenta_id
     join control.rol_del_equipo r on r.codigo = e.rol_del_equipo

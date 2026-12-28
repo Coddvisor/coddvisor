@@ -50,12 +50,12 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
   sesión dice solo cómo está, y con otra cuenta no dice el correo. (hecha por FA, 2026-12-28)
 - [x] T9 Aceptar. Necesita: T8. Cumple: RF-TAL-52. Hecho cuando: pasan con app
   nueva, con app de antes, vencida, repetida, y si quien invitó ya no puede sumar. (hecha por FA, 2026-12-28)
-- [ ] T10 Corregir un nombre, y que se vea en las lecturas de hoy. Necesita: T2.
+- [x] T10 Corregir un nombre, y que se vea en las lecturas de hoy. Necesita: T2.
   Cumple: RF-TAL-52, RF-TAL-25. Hecho cuando: alguien del piso corrige el suyo y
-  lo anotado lo muestra.
-- [ ] T11 Cambiar el rol, quitar y devolver. Necesita: T9. Cumple: RF-TAL-52.
+  lo anotado lo muestra. (hecha por FA, 2026-12-28)
+- [x] T11 Cambiar el rol, quitar y devolver. Necesita: T9. Cumple: RF-TAL-52.
   Hecho cuando: con la parte apagada solo se puede quitar, el pedido siguiente ya no pasa, vuelve con su rol, y la segunda
-  persona lee que ya cambió.
+  persona lee que ya cambió. (hecha por FA, 2026-12-28)
 - [ ] T12 Las tres listas, por cursor. Necesita: T7, T11. Cumple: RF-TAL-52,
   RF-TAL-25. Hecho cuando: solo las recibe quien administra, y una invitación
   cerrada no dice a quién.
