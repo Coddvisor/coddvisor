@@ -381,6 +381,25 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.equipo_de_visita FOR EACH ST
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 
+-- tabla empleo.giro_del_negocio (clase catalogo; seguridad por fila: no): La lista cerrada de a qué se dedica un negocio (RF-TAL-54). Se cambia con una migración que aprueba un administrador del repositorio.
+create table empleo.giro_del_negocio (
+  codigo text not null,  -- El código estable.
+  clave_de_texto text not null,  -- La clave de su texto en el catálogo de textos: lo leen el negocio y quien busca trabajo.
+  se_muestra boolean not null default true,  -- Si el público lo lee en el aviso. Falso en «Otro», que no dice nada: el aviso no muestra a qué se dedica.
+  orden smallint not null,  -- En qué orden se muestran.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla giro_del_negocio_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
+-- regla giro_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla giro_del_negocio_pkey: PRIMARY KEY (codigo)
+CREATE UNIQUE INDEX giro_del_negocio_pkey ON empleo.giro_del_negocio USING btree (codigo);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.giro_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.giro_del_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
+
 -- tabla empleo.mensaje (clase persona; seguridad por fila: forzada): La conversación de una postulación entre la persona y el negocio, desde Me interesa (RF-TAL-13). Sin búsqueda: ningún índice ni puerta mira el texto. No es un libro: se vacía al olvidar a la persona, también lo que escribió el negocio. Qué integrante escribió no va aquí, donde la persona lee: queda en empleo.operacion del negocio (creado_por y resultado_id).
 create table empleo.mensaje (
   id uuid not null,  -- UUIDv7.
@@ -420,6 +439,24 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.mensaje FOR EACH STATEMENT E
 -- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
+
+-- tabla empleo.motivo_de_la_ficha (clase catalogo; seguridad por fila: no): La lista cerrada de motivos con que el equipo de Coddvisor no aprueba el nombre o la frase de un negocio (RF-TAL-54). Se cambia con una migración que aprueba un administrador del repositorio.
+create table empleo.motivo_de_la_ficha (
+  codigo text not null,  -- El código estable del motivo.
+  clave_de_texto text not null,  -- La clave de su texto en el catálogo de textos: lo leen el equipo y el negocio.
+  orden smallint not null,  -- En qué orden se muestran.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla motivo_de_la_ficha_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
+-- regla motivo_de_la_ficha_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla motivo_de_la_ficha_pkey: PRIMARY KEY (codigo)
+CREATE UNIQUE INDEX motivo_de_la_ficha_pkey ON empleo.motivo_de_la_ficha USING btree (codigo);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.motivo_de_la_ficha FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.motivo_de_la_ficha FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.motivo_de_reporte (clase catalogo; seguridad por fila: no): La lista cerrada de motivos para reportar un aviso (RF-TAL-17, decisión D2 de la fundadora y el abogado). Sin texto libre. Se cambia cambiando el requerimiento.
 create table empleo.motivo_de_reporte (
@@ -696,9 +733,9 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.perfil_postulante FOR EACH S
 create table empleo.politica (
   id uuid not null,  -- UUIDv7.
   pais_codigo text,  -- El país donde rige, en ISO 3166-1 de dos letras. Vacío: rige en todo país que no tenga la suya.
-  clave text not null,  -- El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes, talento.anios_con_nombre_en_lo_anotado, talento.dias_para_corregir, talento.mensajes_a_coddvisor_al_dia, talento.dias_de_mensajes_respondidos, talento.dias_de_mensajes_sin_responder, talento.letras_minimas_del_mensaje, talento.letras_maximas_del_mensaje o talento.dias_por_vencer.
+  clave text not null,  -- El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes, talento.anios_con_nombre_en_lo_anotado, talento.dias_para_corregir, talento.mensajes_a_coddvisor_al_dia, talento.dias_de_mensajes_respondidos, talento.dias_de_mensajes_sin_responder, talento.letras_minimas_del_mensaje, talento.letras_maximas_del_mensaje, talento.dias_por_vencer, talento.letras_de_la_frase, talento.letras_del_nombre_del_negocio o talento.dias_de_cambios_de_la_ficha.
   vigente_desde date not null,  -- Primer día en que rige. Rige hasta el día anterior a la fila siguiente de la misma clave y país.
-  valor integer not null,  -- El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, para corregir un aviso cerrado, para decir que un aviso está por vencer, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día, o cuántos mensajes a Coddvisor en un día, cuántos días se guardan y cuántas letras llevan (RF-TAL-47).
+  valor integer not null,  -- El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, para corregir un aviso cerrado, para decir que un aviso está por vencer, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día, o cuántos mensajes a Coddvisor en un día, cuántos días se guardan y cuántas letras llevan (RF-TAL-47), o cuántas letras llevan el nombre y la frase de un negocio y cuántos días se guarda el texto de un cambio resuelto (RF-TAL-54).
   fuente text not null,  -- De dónde sale: la decisión o el documento que lo fija.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se cargó la fila.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
@@ -710,6 +747,7 @@ create table empleo.politica (
 -- regla politica_dias_por_vencer_desde_uno: CHECK (((clave <> 'talento.dias_por_vencer'::text) OR (valor >= 1)))
 -- regla politica_entrevista_y_mensajes_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.dias_maximos_para_entrevista'::text, 'talento.mensajes_por_dia'::text])) OR (valor >= 1)))
 -- regla politica_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla politica_ficha_entre_uno_y_techo: CHECK (((clave <> ALL (ARRAY['talento.letras_de_la_frase'::text, 'talento.letras_del_nombre_del_negocio'::text, 'talento.dias_de_cambios_de_la_ficha'::text])) OR ((valor >= 1) AND (valor <= 10000))))
 -- regla politica_fuente_presente: CHECK ((btrim(fuente) <> ''::text))
 -- regla politica_mensajes_a_coddvisor_con_techo: CHECK (((clave <> ALL (ARRAY['talento.dias_de_mensajes_respondidos'::text, 'talento.dias_de_mensajes_sin_responder'::text, 'talento.letras_minimas_del_mensaje'::text, 'talento.letras_maximas_del_mensaje'::text])) OR (valor <= 10000)))
 -- regla politica_mensajes_a_coddvisor_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.mensajes_a_coddvisor_al_dia'::text, 'talento.dias_de_mensajes_respondidos'::text, 'talento.dias_de_mensajes_sin_responder'::text, 'talento.letras_minimas_del_mensaje'::text, 'talento.letras_maximas_del_mensaje'::text])) OR (valor >= 1)))
@@ -892,6 +930,24 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.silencio FOR EACH STATEMENT 
 -- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
+
+-- tabla empleo.tamano_del_negocio (clase catalogo; seguridad por fila: no): La lista cerrada de cuántas personas trabajan en un negocio, en rangos y nunca la cifra (RF-TAL-54). Se cambia con una migración que aprueba un administrador del repositorio.
+create table empleo.tamano_del_negocio (
+  codigo text not null,  -- El código estable del rango.
+  clave_de_texto text not null,  -- La clave de su texto en el catálogo de textos: lo leen el negocio y quien busca trabajo.
+  orden smallint not null,  -- En qué orden se muestran, del más chico al más grande.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla tamano_del_negocio_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
+-- regla tamano_del_negocio_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla tamano_del_negocio_pkey: PRIMARY KEY (codigo)
+CREATE UNIQUE INDEX tamano_del_negocio_pkey ON empleo.tamano_del_negocio USING btree (codigo);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.tamano_del_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.tamano_del_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 
 -- tabla empleo.terminos_aceptados (clase persona; seguridad por fila: forzada): La parte de los términos que aceptó cada persona que busca trabajo (RF-TAL-34): una por cuenta y versión. La escribe solo empleo.aceptar_terminos_de_persona. Al olvidarla queda sin su cuenta y eliminado.
 create table empleo.terminos_aceptados (

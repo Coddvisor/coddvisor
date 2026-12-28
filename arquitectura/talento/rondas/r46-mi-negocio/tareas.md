@@ -15,11 +15,11 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   tarjeta de Coddvisor ERP. Cumple: EX-08, EX-10.
   Hecho cuando: la maqueta lo muestra a 375 px y en computadora, y
   `maqueta-y-requerimientos.test.mjs` pasa en `sistema/`.
-- [ ] T2 Los tres catálogos (a qué se dedica, cuántas personas y los motivos de
+- [x] T2 Los tres catálogos (a qué se dedica, cuántas personas y los motivos de
   la ficha), con sus textos, y los tres datos con fecha: 160 letras, 120 letras y
   180 días. Cumple: RF-TAL-54.
   Hecho cuando: pasan las pruebas de base «cada opción tiene su texto», «Otro no
-  se muestra» y «los tres datos valen para todo país».
+  se muestra» y «los tres datos valen para todo país». (hecha por FA, 2026-12-28)
 - [ ] T3 `empleo.ficha_del_negocio` y `control.cambio_de_ficha`, con sus reglas,
   su destino en `destinos.ts`, en el verificador y en BD-15, y sus filas en el
   inventario de datos personales. Necesita: T2. Cumple: RF-TAL-54, RNF-PRI-06.
