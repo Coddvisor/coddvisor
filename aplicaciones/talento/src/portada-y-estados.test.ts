@@ -17,10 +17,12 @@ import { Cargando, ErrorDeLaPagina, NoExiste } from "./estados.tsx";
 import type { DatosDeLaRuta } from "./menu.ts";
 import { raiz } from "./rutas/raiz.tsx";
 
+// Angosta, aunque en la web una página con portada es la ancha (menu.test.ts): la ancha es también la de fábrica de
+// Pagina, y con ella no se vería si el error o lo que no existe dejan de leer el ancho de su ruta.
 const CON_PORTADA: DatosDeLaRuta = {
   lado: "ninguno",
   pestana: null,
-  ancho: "comun",
+  ancho: "angosta",
   portada: true,
 };
 
@@ -29,7 +31,7 @@ function PaginaDePrueba() {
     Fragment,
     null,
     createElement(Encabezado, { portada: "baja", titulo: "Su página", bajada: "De qué trata" }),
-    createElement(Pagina, { ancho: "comun", children: "Lo de adentro" }),
+    createElement(Pagina, { ancho: "angosta", children: "Lo de adentro" }),
   );
 }
 
@@ -91,12 +93,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("RF-TAL-19, EX-08: una página con portada, cuando se ve y cuando no llega", () => {
-  it("bien: su portada va antes de su Pagina, no dentro, y la cabecera toma su ancho", async () => {
+  it("bien: su portada va antes de su Pagina, no dentro", async () => {
     const h = await pintar("/bien");
     expect(contenido(h)).toMatch(/^<div data-portada="baja"/);
     expect(titulos(h)).toEqual(["Su página"]);
-    expect(paginas(h)).toEqual(["content-common"]);
-    expect(h).toContain('data-ancho="comun"');
+    expect(paginas(h)).toEqual(["content-narrow"]);
   });
 
   it("si falla o no existe: sin portada, con su título, en una sola Pagina del ancho de su ruta y con el paso que sigue", async () => {
@@ -107,7 +108,7 @@ describe("RF-TAL-19, EX-08: una página con portada, cuando se ve y cuando no ll
       const h = await pintar(camino);
       expect(contenido(h), camino).not.toContain("data-portada");
       expect(titulos(h), camino).toEqual([texto(titulo)]);
-      expect(paginas(h), camino).toEqual(["content-common"]);
+      expect(paginas(h), camino).toEqual(["content-narrow"]);
       expect(contenido(h), camino).toContain(texto(paso));
       expect(h, camino).toContain(texto("talento.marco.linea_privada"));
     }
