@@ -2,6 +2,7 @@
 // pública (con sesión o sin ella, sin caché y con el freno por IP en la
 // memoria) y desde Mis postulaciones; el equipo ve el caso con sus reportes
 // por motivo, nunca quién reportó, y lo desestima o retira el aviso.
+import { Caso } from "@coddvisor/empleo/contratos";
 import { crearFrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -179,6 +180,42 @@ describe("RF-TAL-17: reportar un aviso por el servidor", () => {
     expect((await new Navegador(e.app).pedir(`/api/talento/publico/avisos/${aviso}`)).status).toBe(
       200,
     );
+  });
+
+  it("RF-TAL-17: el caso trae los textos que se reportaron, con los decimales de su moneda en cada sueldo", async () => {
+    // El negocio lo escribió «1300».
+    const aviso = await avisoVisible(e, await negocio(e), { sueldo: "1300" });
+    expect((await reportar(aviso, "discrimina")).status).toBe(202);
+    const caso = await casoDe(aviso);
+    const n = await equipo(e);
+    const leer = async (id: string | undefined) => {
+      const r = await n.pedir(`/api/equipo/talento/revisiones/${id}`);
+      expect(r.status).toBe(200);
+      return Caso.parse(await r.json());
+    };
+    const leido = await leer(caso?.id);
+    expect(leido.avisoHoy).toBe("a_la_vista");
+    expect(leido.textos).toEqual([
+      {
+        papel: "publicada",
+        igualAlDeHoy: true,
+        puesto: leido.puesto,
+        tareas: leido.tareas,
+        oficio: leido.oficio,
+        pideExperiencia: leido.pideExperiencia,
+        opciones: leido.opciones,
+      },
+    ]);
+    expect(leido.textos?.[0]?.opciones.map((o) => o.sueldo)).toEqual(["1300.00"]);
+    // El caso de su primer aviso cumple el mismo contrato, sin textos.
+    const [primero] = await e.dueno<{ id: string }>(
+      "select id from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = 'primer_aviso'",
+      [aviso],
+    );
+    const otro = await leer(primero?.id);
+    expect(otro.motivoDeEntrada).toBe("primer_aviso");
+    expect(otro.avisoHoy).toBeNull();
+    expect(otro.textos).toBeNull();
   });
 
   it("RF-TAL-17: retirar el aviso lo saca de lo público", async () => {
