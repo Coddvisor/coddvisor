@@ -1,7 +1,7 @@
 // El marco con la letra grande del teléfono (RF-TAL-19, EX-18; WCAG 1.4.4 y 1.4.10): a 360 px y con
 // la letra al 150 %, nada se sale de lado y los nombres del menú se leen enteros. En la barra de abajo se leen
-// siempre los tres nombres de la visita y del negocio. Los de quien busca trabajo no caben con la letra tan grande
-// («Mis postulaciones»): esa barra dice el de la página donde está la persona y las otras pestañas quedan con su
+// siempre los tres nombres de la visita. Los de quien busca trabajo («Mis postulaciones») y los cuatro del negocio (R41)
+// no caben con la letra tan grande: esas barras dicen el de la página donde está la persona y las otras pestañas quedan con su
 // ícono (R36). Ninguna se sale de la pantalla ni pierde su nombre para quien la oye.
 import { expect, test } from "@playwright/test";
 import { abrir } from "./historias.ts";
@@ -115,7 +115,8 @@ const loQueNoCabeEnLaBarra = (seLeenTodas: boolean) => {
 for (const [historia, seLeenTodas] of [
   ["LaVisita", true],
   ["QuienBuscaTrabajo", false],
-  ["ElNegocio", true],
+  // Con Postulantes son cuatro (R41): ya no caben todas.
+  ["ElNegocio", false],
 ] as const) {
   test(`RF-TAL-19, EX-18: con la letra del navegador al 150 % y al doble, ninguna pestaña de la barra se sale${seLeenTodas ? " y se leen todas" : ""} (${historia})`, async ({
     page,
@@ -141,7 +142,11 @@ test("RF-TAL-19, EX-26: con la letra normal, la barra dice el nombre de todas su
 }) => {
   for (const width of [320, 375]) {
     await page.setViewportSize({ width, height: 700 });
-    for (const historia of ["LaVisita", "QuienBuscaTrabajo", "ElNegocio"]) {
+    for (const [historia, cuantas] of [
+      ["LaVisita", 3],
+      ["QuienBuscaTrabajo", 3],
+      ["ElNegocio", 4],
+    ] as const) {
       await abrir(page, TITULO, historia);
       const nombres = page.locator(
         "[data-barra-de-abajo] > a > span, [data-barra-de-abajo] button[aria-expanded] > span",
@@ -149,7 +154,7 @@ test("RF-TAL-19, EX-26: con la letra normal, la barra dice el nombre de todas su
       const escondidos = await nombres.evaluateAll((todos) =>
         todos.filter((s) => s.getBoundingClientRect().width <= 1).map((s) => s.textContent),
       );
-      await expect(nombres, `${historia} a ${width}`).toHaveCount(3);
+      await expect(nombres, `${historia} a ${width}`).toHaveCount(cuantas);
       expect(escondidos, `${historia} a ${width}`).toEqual([]);
     }
   }

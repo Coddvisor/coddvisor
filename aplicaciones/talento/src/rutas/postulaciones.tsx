@@ -1,16 +1,18 @@
-// Quienes postulan a un aviso del negocio (RF-TAL-10 y 12): las rutas y lo que cargan. Lo que se ve está en
-// pantalla-de-postulantes.tsx, que baja aparte: lo pide solo un negocio (RF-TAL-27).
+// Quienes postulan a un aviso del negocio (RF-TAL-10 y 12). La lista no trae
+// datos personales y verla no gasta lecturas; abrir una sí, y la pantalla lo
+// dice antes. Abierta, se responde con los toques que da el servidor (hoy «Me
+// interesa», «Para la próxima» o «Esta vez no», con un motivo de la lista).
 //
 // La lista es la ruta madre y la ficha su hija (R12, decisión 8): abrir una ficha no pide la lista otra vez.
 // La ficha nunca se pide antes de tocarla, porque pedirla gasta una lectura (RF-TAL-10).
-import type {
-  Aviso,
-  Catalogos,
-  FichaPublica,
-  PostulacionesDelAviso,
-  PostulacionLeida,
-  Seguimiento,
-} from "@coddvisor/empleo/contratos";
+//
+// Desde R4 (RF-TAL-11, 13 y 14): cada fila dice su entrevista; abierta, la
+// postulación trae su entrevista (invitar, cancelar, ver el celular), la
+// conversación con la persona y lo que pasó, sin gastar otra lectura.
+//
+// Aquí van las rutas y lo que cargan. Lo que se ve está en pantalla-de-postulantes.tsx, que baja aparte: lo pide solo un negocio, y
+// así quien busca trabajo no lo descarga (RF-TAL-27).
+import type { Aviso, PostulacionLeida } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { Encabezado, hayLadoALado } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
@@ -18,17 +20,36 @@ import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
 import { operar, pedir, type Respuesta } from "../cliente.ts";
 import type { Fallo } from "../fallo.ts";
-import {
-  type PrimeraPagina,
-  primerosMensajes,
-  RUTA_DE_LOS_MENSAJES,
-} from "../mensajes-de-la-postulacion.ts";
+import { primerosMensajes, RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
 import { misPermisos } from "../negocio.ts";
-import { leerSeguimiento, opcionesPublicadas, rutaDeLaLista } from "../postulantes.ts";
+import {
+  avisosDelSelector,
+  type DeLaPortada,
+  dejarLeidos,
+  type FichaAbierta,
+  type LoLeido,
+  leerLista,
+  leerSeguimiento,
+  opcionesPublicadas,
+  pedirAvisosConPostulantes,
+} from "../postulantes-del-aviso.ts";
+import { seVenTodas } from "../vista-de-postulantes.ts";
 import { raiz } from "./raiz.tsx";
 
+function PortadaDePostulantes({ puesto, volver }: DeLaPortada) {
+  return (
+    <Encabezado
+      portada="baja"
+      titulo={texto("talento.postulantes.titulo")}
+      bajada={puesto}
+      volver={volver}
+    />
+  );
+}
+
+/** La lista y la ficha, que bajan juntas y a la vez que sus datos: al abrir ya están. */
 const pantallas = siYaNoEsta(() => import("./pantalla-de-postulantes.tsx"));
-const Lista = lazyRouteComponent(pantallas, "Lista");
+const Postulantes = lazyRouteComponent(pantallas, "Postulantes");
 
 /**
  * Lo que el negocio no puede arreglar desde aquí: a entrar; o, con un 404, si
@@ -44,68 +65,74 @@ async function aOtraPagina(r: Respuesta<unknown> & { ok: false }): Promise<void>
   }
 }
 
-/** Otro aviso es otra lista: empieza de nuevo. */
-function Postulantes() {
-  const { id } = postulacionesDelAviso.useParams();
-  return (
-    <Lista
-      key={id}
-      portada={({ puesto, volver }) => (
-        <Encabezado
-          portada="baja"
-          titulo={texto("talento.postulantes.titulo")}
-          bajada={puesto}
-          volver={volver}
-        />
-      )}
-    />
-  );
-}
+/**
+ * «Postulantes» del menú (RF-TAL-49): lleva al aviso con más personas esperando o, si ninguna espera, al más reciente;
+ * sin ninguno, a Mis avisos. Cuál es lo dice el servidor. Toma el lugar de la página nueva: «Atrás» no cae aquí.
+ */
+export const postulantes = createRoute({
+  getParentRoute: () => raiz,
+  path: "/postulantes",
+  staticData: { lado: "negocio", pestana: "postulantes", ancho: "columna" },
+  loader: async ({ abortController }): Promise<never> => {
+    const r = await pedirAvisosConPostulantes();
+    if (!r.ok) {
+      if (r.estado === 401 || r.estado === 403) throw redirect({ to: "/entrar" });
+      // Si ya no es parte del negocio, se dice (RF-TAL-18). Si lo es, es un servidor de antes de R41, sin esta ruta.
+      if (r.estado !== 404) throw new Error(r.clave);
+      await misPermisos();
+    }
+    const avisos = r.ok ? r.datos.avisos : [];
+    const [primero] = avisos;
+    if (!primero) throw redirect({ to: "/avisos", replace: true });
+    // Si se fue a otra página antes de que llegaran, no quedan guardados para quien mire después.
+    if (!abortController.signal.aborted) dejarLeidos(avisos);
+    throw redirect({ to: "/avisos/$id/postulaciones", params: { id: primero.id }, replace: true });
+  },
+});
 
 export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha", portada: true },
+  staticData: { lado: "negocio", pestana: "postulantes", ancho: "ancha", portada: true },
+  // Al salir no queda en la memoria: trae los nombres de quienes el negocio ya abrió (RF-TAL-10).
+  gcTime: 0,
   loader: async ({
     params,
     location,
   }): Promise<{
     aviso: Aviso;
-    pagina: PostulacionesDelAviso | null;
-    fallo: Fallo | null;
-    /** Si la lista se pidió: con una ficha abierta en el teléfono no se ve, y no se pide. */
-    pedida: boolean;
-    /** Las opciones con su identificador, para decir a cuál postuló cada quien. */
-    publicadas: FichaPublica["opciones"];
+    /** La lista, o null si no se pidió: con una ficha abierta en el teléfono no se ve. */
+    leido: LoLeido | null;
+    /** A qué otros avisos se puede cambiar desde aquí. */
+    avisos: Awaited<ReturnType<typeof avisosDelSelector>>;
   }> => {
     const conLista = hayLadoALado() || /\/postulaciones\/?$/u.test(location.pathname);
-    const [aviso, pagina] = await Promise.all([
+    const [aviso, lista, avisos] = await Promise.all([
       pedir<Aviso>(`/api/talento/avisos/${params.id}`),
-      conLista ? pedir<PostulacionesDelAviso>(rutaDeLaLista(params.id)) : null,
+      conLista ? leerLista(params.id, seVenTodas()) : null,
+      avisosDelSelector(),
     ]);
     if (!aviso.ok) {
       await aOtraPagina(aviso);
       if (aviso.estado === 403) throw redirect({ to: "/entrar" });
       throw new Error(aviso.clave);
     }
-    const base = { aviso: aviso.datos, publicadas: [] };
-    if (!pagina) return { ...base, pagina: null, fallo: null, pedida: false };
-    if (pagina.ok)
-      return {
-        ...base,
-        publicadas: await opcionesPublicadas(aviso.datos),
-        pagina: pagina.datos,
-        fallo: null,
-        pedida: true,
-      };
-    await aOtraPagina(pagina);
+    const conLeido = (leido: LoLeido | null) => ({ aviso: aviso.datos, leido, avisos });
+    if (!lista) return conLeido(null);
+    if (lista.ok) {
+      const publicadas = await opcionesPublicadas(aviso.datos);
+      return conLeido({ lista: lista.datos, fallo: null, publicadas });
+    }
+    await aOtraPagina(lista);
     // Sin permiso de revisar en ese local: se dice en la página, no es un error de ella.
-    if (pagina.estado === 403) return { ...base, pagina: null, fallo: pagina, pedida: true };
-    throw new Error(pagina.clave);
+    if (lista.estado === 403) return conLeido({ lista: null, fallo: lista, publicadas: [] });
+    throw new Error(lista.clave);
   },
   // Elegir una ficha no pide la lista otra vez ni pierde lo cargado con «Ver más».
   shouldReload: ({ cause }) => cause === "enter",
-  component: conSuPantalla(Lista, Postulantes),
+  component: conSuPantalla(Postulantes, function PostulantesDelAviso() {
+    return <Postulantes portada={(datos) => <PortadaDePostulantes {...datos} />} />;
+  }),
 });
 
 /**
@@ -120,25 +147,18 @@ const leer = (id: string) =>
 export const postulacion = createRoute({
   getParentRoute: () => postulacionesDelAviso,
   path: "$postulacion",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha", portada: true },
+  staticData: {
+    lado: "negocio",
+    pestana: "postulantes",
+    ancho: "ancha",
+    portada: true,
+    siCambiaQuienMira: "/avisos/$id/postulaciones",
+  },
   // Nunca antes de tocarla: pedirla gasta una lectura (RF-TAL-10).
   preload: false,
   // Al salir de ella no queda en la memoria: ni sus datos personales, ni en qué iba la última vez.
   gcTime: 0,
-  loader: async ({
-    params,
-  }): Promise<
-    | {
-        leida: PostulacionLeida;
-        cat: Catalogos;
-        seguimiento: Seguimiento | null;
-        /** Si no llegó en qué va (la entrevista, lo que pasó), se dice en la página. */
-        falloDelSeguimiento: Fallo | null;
-        mensajes: PrimeraPagina | null;
-        fallo: null;
-      }
-    | { leida: null; fallo: Fallo }
-  > => {
+  loader: async ({ params }): Promise<FichaAbierta | { leida: null; fallo: Fallo }> => {
     // Abrirla gasta una lectura del día: la lista lo dijo antes de llegar aquí.
     const anterior = recienLeida?.id === params.postulacion ? recienLeida : null;
     recienLeida = null;
@@ -186,7 +206,13 @@ export const postulacion = createRoute({
 export const postulacionDeAntes = createRoute({
   getParentRoute: () => raiz,
   path: "/postulaciones/$id",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
+  // Sin abrirla no se sabe de qué aviso es: si cambia quién mira, a Mis avisos.
+  staticData: {
+    lado: "negocio",
+    pestana: "postulantes",
+    ancho: "columna",
+    siCambiaQuienMira: "/avisos",
+  },
   preload: false,
   loader: async ({ params }): Promise<Fallo> => {
     const r = await leer(params.id);
