@@ -186,7 +186,7 @@ window.D = {
       beneficios: ['Desayuno en el turno', 'Uniforme sin costo', 'Pago quincenal'],
       turno: 'Turno de madrugada', area: 'Panadería', tipo: 'oficio', jornada: 'Tiempo completo',
       pago: { min: 1250, max: 1450, por: 'mes' }, horario: 'De 4:00 a 12:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
-      // Dos formas de pago: Quienes postulan dice a cuál postuló cada persona. La primera es `pago`.
+      // Dos formas de pago: Postulantes dice a cuál postuló cada persona. La primera es `pago`.
       opciones: [{ min: 1250, max: 1450, por: 'mes', horasSemana: 48, dias: 6, personas: 1 }, { min: 80, por: 'dia', horasSemana: 24, dias: 3, personas: 1 }],
       personas: 2, hace: 4, vence: 26, horasSemana: 48, dias: 6,
       oficio: 'panaderia', requisitos: [{ r: 'carne_de_sanidad', g: 'indispensable' }, { r: 'fines_de_semana', g: 'indispensable' }, { r: 'atender_clientes', g: 'suma' }, { r: 'masas_y_horno', g: 'ensena' }, { r: 'higiene_al_preparar', g: 'ensena' }],
@@ -397,7 +397,7 @@ window.D = {
     pidieron: [{ t: 'Un año en caja', d: 'Se lo pidieron en Cajero o cajera, turno noche. Pruebe primero con Caja en minimarket, que acepta sin experiencia.', ir: 'aviso-a5' }],
   },
 
-  // Los postulantes del aviso a1, como los ve Rosa. etapa: nuevo, interesa, entrevista, contratado, reserva, no.
+  // Los postulantes del aviso a1, como los ve Rosa. etapa (RF-TAL-49): nuevo, interesa, entrevista, proxima, no, cerrada.
   postulantes: [
     // opcion: a cuál de las opciones de pago del aviso postuló (su lugar, desde 0).
     // realizadas: las entrevistas que ya tuvo con este negocio; con una, la siguiente puede ser en el local.
@@ -416,8 +416,8 @@ window.D = {
     { id: 'q5', aviso: 'a1', opcion: 0, hora: '10:20', nombre: 'Ana Torres', inicial: 'AT', distrito: 'Independencia', km: 5.0, exp: 'Panadería, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'entrevista', hace: 6, abierta: 5,
       tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 3 abiertas: las tres de panadería.', cita: { dias: 3, hora: '10:00' },
       respuestas: ['Sí.', 'Sí, dos años en una panadería de Independencia.'] },
-    { id: 'q6', aviso: 'a1', opcion: 0, hora: '09:30', nombre: 'Sara Quispe', inicial: 'SQ', distrito: 'Comas', km: 3.0, exp: 'Panadería, más de 3 años', estudios: 'Secundaria completa', etapa: 'contratado', hace: 15, abierta: 14,
-      tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: '', primerDia: { dias: 7, hora: '4:00' },
+    { id: 'q6', aviso: 'a1', opcion: 0, hora: '09:30', nombre: 'Sara Quispe', inicial: 'SQ', distrito: 'Comas', km: 3.0, exp: 'Panadería, más de 3 años', estudios: 'Secundaria completa', etapa: 'proxima', hace: 15, abierta: 14,
+      tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: '',
       respuestas: ['Sí.', 'Sí, más de tres años.'] },
     { id: 'q7', aviso: 'a1', opcion: 1, hora: '16:05', nombre: 'Milagros Chávez', inicial: 'MC', distrito: 'Ate', km: 18, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'no', hace: 8, abierta: 7,
       tiene: [], foco: '', motivo: 'El horario del puesto no coincide con el que marcó', respuestas: ['No, vivo lejos.', 'No.'] },
@@ -457,7 +457,7 @@ window.D = {
   // RF-TAL-40: cuántos avisos trae Mis avisos por página antes de «Ver más avisos». En producción es el tamaño de página de
   // las demás listas (20); aquí es 3 para que se vea «Ver más» con los 5 avisos de la panadería.
   paginaDeAvisos: 3,
-  // La lista pública y Quienes postulan, con la misma idea: chicas, para que «Ver más» se vea con estos ejemplos.
+  // La lista pública y Postulantes, con la misma idea: chicas, para que «Ver más» se vea con estos ejemplos.
   paginaDeTrabajos: 6,
   paginaDePostulaciones: 6,
   // Cuántas opciones de pago dice la tarjeta de un trabajo. Las demás se cuentan y se ven al abrir el aviso.

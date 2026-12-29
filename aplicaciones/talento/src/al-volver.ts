@@ -9,6 +9,7 @@
 import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { pedir, type Respuesta } from "./cliente.ts";
 import { loQueLlego } from "./en-camino.ts";
+import type { DatosDeLaRuta } from "./menu.ts";
 
 /**
  * Quién es y con qué negocio. Vacía si no hay sesión; null si la cuenta no respondió (sin red, caída, o un
@@ -32,9 +33,17 @@ export interface DeLaPagina {
   readonly ventana: EventTarget;
 }
 
+type ALaQueQueda = NonNullable<DatosDeLaRuta["siCambiaQuienMira"]>;
+
 export interface EnrutadorDelMarco {
   /** La primera ruta es la raíz: lo que leyó dice quién se está mostrando. */
-  readonly state: { readonly matches: readonly { readonly loaderData?: unknown }[] };
+  readonly state: {
+    readonly matches: readonly {
+      readonly loaderData?: unknown;
+      readonly staticData?: Pick<DatosDeLaRuta, "siCambiaQuienMira">;
+    }[];
+  };
+  navigate(a: { to: ALaQueQueda; params: true; replace: true }): Promise<void>;
   invalidate(opciones?: { readonly sync?: boolean }): Promise<void>;
   clearCache(): void;
 }
@@ -111,6 +120,9 @@ export function seguirElRegreso(
       cambiando(true);
       router.clearCache();
       try {
+        // Una postulación abierta no se abre otra vez a nombre de quien no la tocó: queda la lista en su lugar.
+        const to = router.state.matches.at(-1)?.staticData?.siCambiaQuienMira;
+        if (to) await router.navigate({ to, params: true, replace: true });
         // Con `sync` espera a que lo nuevo llegue: sin él, termina antes y lo de la primera seguiría a la vista.
         await router.invalidate({ sync: true });
       } finally {

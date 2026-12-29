@@ -388,7 +388,7 @@ Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/entrevistas` y
 `POST /api/talento/entrevistas/{id}/aceptar` y `/cancelar`.
 
-Quienes postulan, por etapa (R41, RF-TAL-49), son tres `GET` que no gastan
+Postulantes, por etapa (R41, RF-TAL-49), son tres `GET` que no gastan
 lecturas ni anotan vistas:
 
 - `GET /api/talento/negocio/avisos/{id}/postulaciones?por=etapa` trae siempre
@@ -735,7 +735,7 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   8-dic-2026: antes, solo `leer_postulaciones` la frenaba y la lista no la
   marcaba.)
 
-## Quienes postulan, por etapa (R41, 23-dic-2026)
+## Postulantes, por etapa (R41, 23-dic-2026)
 
 - **La etapa se calcula en un solo lugar**, `empleo.etapa_de_postulacion`, por
   cómo se lee hoy la postulación y su última entrevista: `nuevos`,
@@ -757,6 +757,13 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   tabla, con y sin entrevistas: una página, bajo 50 ms; todas las etapas con sus
   cantidades, de 160 a 280 ms. Casi todo es preguntar por cada una si el negocio
   la ve (`empleo.la_ve_el_negocio`). No se copió esa regla para ganar tiempo.
+- **La web no calcula etapas** (28-dic-2026): después de responder, o si la
+  ficha trae algo que pudo cambiarla, lee otra vez la lista
+  (`aplicaciones/talento/src/etapas.ts`). La pantalla baja en su archivo
+  (`rutas/pantalla-de-postulantes.tsx`), y la lista no queda en la memoria al salir, porque
+  trae nombres. Las respuestas son una sola pieza, `respuestas.tsx`, en la ficha
+  y en «Responder» de la tarjeta. Con un servidor sin etapas se ve la lista de
+  siempre.
 
 ## Las puertas, con dueño de su área (R10, 9-dic-2026)
 

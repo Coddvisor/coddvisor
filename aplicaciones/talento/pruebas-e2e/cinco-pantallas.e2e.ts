@@ -587,11 +587,16 @@ test.describe("Quienes postulan", () => {
     await page.route(
       (url) => url.pathname === `/api/talento/negocio/avisos/${e.aviso}/postulaciones`,
       async (ruta) => {
-        const lista = (await (await ruta.fetch()).json()) as PostulacionesDelAviso;
+        const cuerpo = await (await ruta.fetch()).json();
+        // Las de cada etapa llegan aparte y van como están: aquí se mira la lista con todas.
+        if ("etapas" in cuerpo) return ruta.fulfill({ json: cuerpo });
+        const lista = cuerpo as PostulacionesDelAviso;
         const suya = lista.postulaciones.slice(0, 1).map((p) => ({
           ...p,
           id: crypto.randomUUID(),
           esSuya: true,
+          nombre: null,
+          sePuedeResponder: false,
           vistaPrimeraEn: new Date().toISOString(),
         }));
         const con: PostulacionesDelAviso = {
@@ -660,18 +665,18 @@ test.describe("Quienes postulan", () => {
       "falta «Ver más postulaciones»",
     );
 
-    // El aviso del tope va una vez, en la misma nota que «Aquí no ve datos personales», con su ícono.
+    // El aviso del tope va una vez, en la misma nota que dice cómo se conoce a la persona, con su ícono.
     const enUnaNota = await page.locator("main *").evaluateAll((es, tope) => {
       const caja = es
         .filter((x) => x.textContent?.includes(tope))
-        .filter((x) => x.textContent?.includes("Aquí no ve datos personales"))
+        .filter((x) => x.textContent?.includes("Abra una postulación para conocer"))
         .at(-1);
       // El ícono va dentro de lo que junta los dos textos o a su lado, nunca en una fila de la lista.
       return [caja, caja?.parentElement].some(
         (x) => x?.querySelector("svg") && !/Postulación de/.test(x.textContent ?? ""),
       );
     }, TOPE);
-    pide(enUnaNota, "el tope y los datos personales no van en una nota con su ícono");
+    pide(enUnaNota, "el tope y cómo se conoce a la persona no van en una nota con su ícono");
 
     // En la computadora, una tabla: cada postulación con su hora, en qué va y cuándo se abrió.
     const COLUMNAS = ["Postulación", "En qué va", "Abierta por primera vez"];
@@ -719,7 +724,9 @@ test.describe("Quienes postulan", () => {
     const { paraLaProxima, enviada } = e.postulaciones;
     const COLUMNA = "Abierta por primera vez";
     await aLoAncho(page, COMPUTADORA);
-    await expect(filaDe(page, paraLaProxima.id).getByRole("cell").last()).toHaveText(/Hoy$/);
+    // Después de esa va la de «Responder» (R41), vacía en la que ya no tiene respuestas.
+    const celdas = filaDe(page, paraLaProxima.id).getByRole("cell");
+    await expect(celdas.nth(1)).toHaveText(/Hoy$/);
     await expect(page.locator("main")).not.toContainText("La abrió");
     await aLoAncho(page, TELEFONO);
     const laSuya = filas(page).filter({ hasText: texto("talento.postulantes.es_suya") });
