@@ -16,7 +16,7 @@ Cada tarea empieza por su prueba, que falla.
 | 2. La base de los términos | 4 a 6, 8 y 9, y la función del freno sin que nadie la llame (fila 7) | T16 a T28 | #616 y #588 |
 | 3. El local olvidado | 20 (el tipo), 28 a 32, 34 (el servidor) y 35 | T29 a T48 | #615 y, si se puede, #594 |
 | 4. Volver a olvidar en la base | 21, 22, 24, 37 y 38 | T49 a T63 | La solicitud 3 |
-| 11. El aviso que el equipo retiró | 39 y 40 | T109 a T118 | La solicitud 4. Va antes de la 5 |
+| 11. Lo que el equipo quitó: avisos y direcciones | 39 a 41 | T109 a T120 | La solicitud 4. Va antes de la 5 |
 | 5. Los flujos, las copias y las guías | 23, 25, 26 y 27 (lo que no vive en `aplicaciones/`) | T64 a T74 | Las solicitudes 4 y 11 |
 | 6. La lista ya vive afuera | 20 (el comentario), 27 (la fila «Supabase no responde») y 13 (lo que se enciende) | T75 y T76 | A2, A3 y la primera corrida del flujo de T68 |
 | 7. Las páginas legales | 1 (el registro y el convertidor) y 2 | T77 a T85 | Nada |
@@ -809,7 +809,8 @@ lista cerrada del plano de control (BD-16, T53).
 ### Solicitud 5: los flujos, las copias y las guías (filas 23, 25, 26 y 27)
 
 Va después de la solicitud 4 y de la 11, que suma los avisos que el equipo
-retiró (T109 a T118; cambio del 29-dic-2026). No lleva nada de `aplicaciones/`,
+retiró y las direcciones que dejó de dar por verificadas (T109 a T120; cambio del
+29-dic-2026). No lleva nada de `aplicaciones/`,
 `paquetes/` ni `modulos/`: `.github/workflows/` está protegido y no va con código
 (`herramientas/plan-en-la-solicitud.ts`). Se construye y se ensaya en la base
 desechable de las copias, sin A2 ni A3. Encender los flujos espera a que un
@@ -831,8 +832,9 @@ un administrador. Pasa por `/revision-adversaria` y `revisor-privacidad`.
   entera (CV420) si una está mal. Con su propia copia de los tipos, el primero
   nuevo detendría la exportación de todos, también la de los olvidos (cambio del
   29-dic-2026: antes la tarea los nombraba uno por uno). Una persona olvidada,
-  una integrante dada de baja, una postulación retirada y un aviso que el equipo
-  retiró aparecen en la lista de afuera, y la misma integrante
+  una integrante dada de baja, una postulación retirada, un aviso que el equipo
+  retiró y una dirección que dejó de dar por verificada aparecen en la lista de
+  afuera, y la misma integrante
   dada de baja dos veces el mismo día aparece dos veces. Si la lista nueva no
   contiene la anterior, medida por id en los accesos y por huella y tipo en
   los olvidos, o si una entrada no tiene id, tipo, huella de 64 letras, día o
@@ -864,7 +866,7 @@ un administrador. Pasa por `/revision-adversaria` y `revisor-privacidad`.
   olvidada otra vez antes de abrir; una integrante dada de baja después de
   la copia sigue de baja; una postulación retirada después de la copia sigue
   retirada y vacía; un aviso que el equipo retiró después de la copia sigue
-  retirado; y una invitación pendiente en la copia queda cancelada.
+  retirado; una dirección que dejó de dar por verificada sigue sin verificar; y una invitación pendiente en la copia queda cancelada.
   Una lista con una entrada que no tiene su forma no aplica nada y Talento
   sigue cerrado. Si la lista de afuera no se puede leer, Talento
   sigue cerrado y la restauración dice por qué. Si quedan olvidos pendientes,
@@ -923,10 +925,11 @@ un administrador. Pasa por `/revision-adversaria` y `revisor-privacidad`.
   las migraciones, con la base desechable: después de copiar, olvidar a B,
   dar de baja a una integrante C, cerrar el rol del equipo de D como hoy se
   cierra, con una migración de prueba que la parte 2 vuelve a correr al
-  migrar, que E retire su postulación y que el equipo retire un aviso;
+  migrar, que E retire su postulación, que el equipo retire un aviso y que deje de
+  dar por verificada una dirección;
   restaurar y volver a olvidar; B queda olvidada, C de baja y sin entrar al
   negocio, el rol de D cerrado, la postulación de E retirada y vacía, el aviso
-  retirado, y la invitación pendiente de la copia
+  retirado, la dirección sin verificar, y la invitación pendiente de la copia
   cancelada. Y una entrada de la lista anotada más de un día antes de la
   última de la copia, que la copia no tiene, detiene el flujo. No corre con
   el reloj: los trabajos de cada noche («cuales» y «copiar») no tocan una
@@ -941,8 +944,8 @@ un administrador. Pasa por `/revision-adversaria` y `revisor-privacidad`.
   copia (una reactivación, un rol nuevo, una invitación) se perdió y lo
   vuelve a dar, y sus invitaciones pendientes se cancelaron; un aviso que había
   corregido después de un retiro quedó retirado, y lo que había cerrado volvió
-  abierto (cambio del 29-dic-2026). Dice también qué se revisa a mano: las
-  direcciones que el equipo dejó de dar por verificadas desde la copia;
+  abierto; y si había cambiado la dirección de un local, volvió la de antes y la
+  corrige otra vez (cambio del 29-dic-2026);
   `empleo.md:98` y `:250` dicen dónde vive la lista; el paso 4 de
   `bases-por-producto.md`; `talento-primer-lanzamiento.md:91` deja volver a
   olvidar en RF-TAL-16 y no en RNF-SEG-04. Necesita: T71. Cumple: RF-TAL-16.
@@ -1252,10 +1255,10 @@ decisiones 13, 17 y 25 están tomadas. Sus tareas siguen a las de esta lista.
   Hecho cuando: la segunda parte está en `main`, la línea «Aprobó:» del plan
   dice quién la aprobó y cuándo, y sus tareas siguen a las de esta lista.
 
-## Solicitud 11: el aviso que el equipo retiró (filas 39 y 40)
+## Solicitud 11: lo que el equipo quitó, avisos y direcciones (filas 39 a 41)
 
-Va después de la solicitud 4 y **antes de la 5** (decisión 26; FA, 2026-12-29).
-Se numera al final para no cambiar los números de las demás. Pasa por
+Va después de la solicitud 4 y **antes de la 5** (decisiones 26 y 27; FA,
+2026-12-29). Se numera al final para no cambiar los números de las demás. Pasa por
 `/revision-adversaria`, `revisor-de-base`, `revisor-privacidad`,
 `revisor-concurrencia` y `revisor-estados-imposibles`.
 
@@ -1263,20 +1266,22 @@ Las migraciones van en el orden de las tareas, un archivo por tabla (dos tablas 
 uno se cruzarían con `resolver_revision`, que las toma al revés): la regla de
 `control.acceso_retirado` y la función que lee la lista (T110, dos archivos); el
 núcleo sacado de `resolver_revision` (T111); el motivo y las reglas del caso (T113);
-el núcleo sin cuenta y volver a olvidar (T115); publicar (T116); y al final, solo,
-el disparador (T117). Si el disparador llegara antes que la regla, todo retiro
-fallaría mientras tanto.
+las reglas de la marca y su núcleo (T115); el núcleo sin cuenta y volver a olvidar
+(T117); publicar (T118); y al final los dos disparadores, cada uno solo en su
+archivo (T119). Si un disparador llegara antes que la regla, todo retiro fallaría
+mientras tanto.
 
 - [ ] T109 La prueba que falla, en `paquetes/base/pruebas/accesos-retirados.test.ts`
   y `volver-a-olvidar.test.ts`: la tabla y la lista aceptan el tipo `aviso` solo
-  con `retirado`, y rechazan las dos lo mismo. Necesita: T53, T58. Cumple:
-  RF-TAL-16.
-  Hecho cuando: las dos pruebas fallan porque el tipo no existe.
-- [ ] T110 El tipo `aviso` (fila 39): la regla de `como_quedo` de
+  con `retirado` y el tipo `direccion` solo con `revocada`, y rechazan las dos lo
+  mismo. Necesita: T53, T58. Cumple: RF-TAL-16.
+  Hecho cuando: las dos pruebas fallan porque los tipos no existen.
+- [ ] T110 Los tipos `aviso` y `direccion` (filas 39 y 41): la regla de `como_quedo` de
   `control.acceso_retirado`, en una migración con `-- contraer:`, y
   `empleo.leer_la_lista_de_olvidados`, con `-- reemplaza:`. Los comentarios de la
   tabla, de `tipo`, de `resumen` y de `como_quedo` dicen que la huella de un aviso
-  no lo esconde, porque su id es público. Necesita: T109. Cumple: RF-TAL-16.
+  no lo esconde, porque su id es público, y la de un local sí. Necesita: T109.
+  Cumple: RF-TAL-16.
   Hecho cuando: las pruebas de T109 pasan.
 - [ ] T111 El núcleo `empleo.retirar_aviso_de` sale de `empleo.resolver_revision`
   (fila 40), en un commit que solo ordena, con los pasos y los candados en el
@@ -1304,36 +1309,56 @@ fallaría mientras tanto.
   Necesita: T112. Cumple: RF-TAL-17.
   Hecho cuando: `caso-retirado-al-restaurar.test.ts` pasa, y las del catálogo y
   los textos siguen pasando.
-- [ ] T114 La prueba que falla, en `volver-a-olvidar.test.ts`: los casos de la
+- [ ] T114 La prueba que falla
+  `paquetes/base/pruebas/direccion-quitada-al-restaurar.test.ts`: una marca no nace
+  sin quién, salvo con la fuente `al_restaurar` y una entrada `direccion` de ese
+  local; con esa fuente no verifica ni dice quién; el núcleo anexa una marca que
+  dice que no está verificada y, si ya lo estaba, no anexa nada; y vaciar quién
+  pasados los años y vaciar la huella de un local olvidado siguen igual. Necesita:
+  T110. Cumple: RF-TAL-14.
+  Hecho cuando: la prueba falla porque la fuente no existe.
+- [ ] T115 La marca que se quita al restaurar (fila 41): las dos reglas de
+  `control.direccion_verificada`, en una migración con `-- contraer:`;
+  `empleo.direccion_solo_vacia_quien`, con `-- reemplaza:`; y el núcleo
+  `empleo.quitar_la_verificacion_de`. Los comentarios de `esta_verificada`,
+  `fuente` y `verificada_por` lo dicen. Necesita: T114. Cumple: RF-TAL-14.
+  Hecho cuando: `direccion-quitada-al-restaurar.test.ts` pasa, y las de la primera
+  entrevista y las de olvidar locales pasan sin cambiar una línea.
+- [ ] T116 La prueba que falla, en `volver-a-olvidar.test.ts`: los casos de la
   tabla de pruebas del plan sobre un aviso retirado después de la copia, en cada
   situación, y sobre uno que esperaba al equipo o era un borrador. El que esperaba
   se arma por las puertas (un negocio nuevo, y uno con su vuelta pendiente), no a
-  mano, y el de la vuelta pendiente cuenta una aplicada y ninguna que ya estaba. Necesita: T111, T113. Cumple: RF-TAL-16, RF-TAL-17.
-  Hecho cuando: los casos fallan porque nada vuelve a retirar el aviso.
-- [ ] T115 Volver a retirar (filas 39 y 40), con `-- reemplaza:`: el núcleo sin
+  mano, y el de la vuelta pendiente cuenta una aplicada y ninguna que ya estaba.
+  Y los de una dirección quitada después de la copia. Necesita: T111, T113, T115.
+  Cumple: RF-TAL-14, RF-TAL-16, RF-TAL-17.
+  Hecho cuando: los casos fallan porque nada vuelve a retirar el aviso ni a quitar
+  la marca.
+- [ ] T117 Volver a quitar (filas 39 a 41), con `-- reemplaza:`: el núcleo sin
   cuenta, que rechaza lo que esperaba y abre un reporte solo si el aviso tiene cara
   pública, su versión no está ya retirada y no hay uno pendiente; y
   `empleo.filas_de_la_lista`, `empleo.volver_a_olvidar` y
-  `empleo.olvidos_pendientes` con el tipo `aviso`, entre `bloqueo` y `membresia`.
-  Un aviso no trae cuenta: su rama va antes de la que da por olvidada una
-  postulación sin ella. Necesita: T114. Cumple: RF-TAL-16, RF-TAL-17.
-  Hecho cuando: pasan los casos de T114, menos el del borrador.
-- [ ] T116 `empleo.publicar_aviso`, con `-- reemplaza:`, manda a la cola, como
+  `empleo.olvidos_pendientes` con los tipos `aviso` y `direccion`, en ese orden,
+  entre `bloqueo` y `membresia`. Ninguno trae cuenta: sus ramas van antes de la que
+  da por olvidada una postulación sin ella. Necesita: T116. Cumple: RF-TAL-14,
+  RF-TAL-16, RF-TAL-17.
+  Hecho cuando: pasan los casos de T116, menos el del borrador.
+- [ ] T118 `empleo.publicar_aviso`, con `-- reemplaza:`, manda a la cola, como
   `primer_aviso`, un aviso sin cara pública que tiene una entrada `aviso`.
-  Necesita: T114. Cumple: RF-TAL-16, RF-TAL-17.
+  Necesita: T116. Cumple: RF-TAL-16, RF-TAL-17.
   Hecho cuando: el caso del borrador pasa, y las pruebas de publicar pasan sin
   cambiar una línea.
-- [ ] T117 El disparador que anota el retiro, solo en su migración, y su caso
-  primero: retirar por la puerta deja una entrada; rechazar, aprobar y desestimar,
-  ninguna; volver a olvidar no deja dos. Suma `aviso` a los tipos que espera
-  `volver-a-olvidar.test.ts` (los pendientes, el orden por partes y la lista entera,
-  que pasa a ocho) sin quitar ninguna comprobación. Necesita: T110, T115. Cumple:
-  RF-TAL-16.
+- [ ] T119 Los dos disparadores que anotan, cada uno solo en su migración, y sus
+  casos primero: retirar por la puerta deja una entrada; rechazar, aprobar y
+  desestimar, ninguna; dejar de dar por verificada una dirección deja una;
+  verificarla o repetirlo, ninguna; volver a olvidar no deja dos. Suma `aviso` y
+  `direccion` a los tipos que espera `volver-a-olvidar.test.ts` (los pendientes, el
+  orden por partes y la lista entera, que pasa a nueve) sin quitar ninguna
+  comprobación. Necesita: T110, T117. Cumple: RF-TAL-14, RF-TAL-16.
   Hecho cuando: `accesos-retirados.test.ts` y `volver-a-olvidar.test.ts` pasan
   enteras y las carreras de retirar siguen en verde.
-- [ ] T118 Los papeles: el inventario de datos personales dice que esta huella es
+- [ ] T120 Los papeles: el inventario de datos personales dice que la huella es
   también de un negocio, que puede ser una persona natural, que quien vio el aviso
   la puede calcular y que al olvidar a la persona queda; BD-16 en
   `../../../bases/02-base-de-datos.md`; y las tablas de `../../../modulos/empleo.md`.
-  Necesita: T117. Cumple: RF-TAL-16, RNF-PRI-06.
+  Necesita: T119. Cumple: RF-TAL-16, RNF-PRI-06.
   Hecho cuando: `pnpm verificar` pasa, con el sello y la foto rehechos.

@@ -235,8 +235,9 @@ subagente `arquitecto`. Los hallazgos que mandan en el plan:
    los roles del equipo cerrados, y las postulaciones retiradas, las
    entrevistas canceladas y los bloqueos de quien postula (decisión 25).
    Después, en su propia solicitud y **antes de los flujos**, los avisos que el
-   equipo retiró (filas 39 y 40, decisión 26; T109 a T118): los flujos ya nacen
-   sabiendo de ellos. (Cambio del 29-dic-2026.)
+   equipo retiró y las direcciones que dejó de dar por verificadas (filas 39 a 41,
+   decisiones 26 y 27; T109 a T120): los flujos ya nacen sabiendo de ellos.
+   (Cambio del 29-dic-2026.)
 6. **Los flujos, las copias y las guías** (filas 23 y 25 a 27) en una
    solicitud aparte: `.github/workflows/` está protegido y no va con código
    (`herramientas/plan-en-la-solicitud.ts:69-77`). Se construyen y se ensayan
@@ -283,10 +284,10 @@ subagente `arquitecto`. Los hallazgos que mandan en el plan:
 | 20 | `control.olvido` suma su tipo (`cuenta` o `local`), `not null` y sin valor por omisión: la migración pone `cuenta` a las filas que ya hay y quita el valor por omisión en el mismo cambio, así una fila nueva sin tipo se rechaza. En la misma migración toma la forma de una tabla de control que solo se anexa, como `control.acceso_retirado` (fila 37): `estado` siempre `activo` por una regla, los candados `inmutable` e `inmutable_al_vaciar` siempre encendidos y su nombre en `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`. Lo usa el local olvidado (fila 30). Su comentario se reescribe con otra migración cuando la lista ya vive afuera (fila 23). Los accesos retirados no van aquí: van en su propia tabla (fila 37, decisión 25) | migración de Talento | RF-TAL-16 |
 | 21 | Un rol que solo ejecuta la función que lee `control.olvido` y `control.acceso_retirado` (id, tipo, huella, cómo quedó y día), para el flujo que exporta, y las de la fila 22. Se anota con su dueño en `ROLES` de `destinos.ts` | migración de Talento, `paquetes/base/destinos.ts` | RF-TAL-16, RNF-PRO-05 |
 | 22 | `empleo.volver_a_olvidar(lista)`: primero revisa la lista entera y la rechaza entera si una entrada no tiene id, tipo conocido, huella de 64 letras, día válido o, en los accesos, un «cómo quedó» de su tipo. Después vuelve a aplicar, en el orden de su id, cada acceso retirado que `control.acceso_retirado` no tiene: si la fila de la copia todavía da más acceso que el que dice la entrada, con el núcleo de su tipo (fila 38); y anota la entrada con su mismo id, la haya aplicado o no (decisión 25). Después, por cada huella de `control.olvido` que la tabla no tiene, la cuenta o el local cuya huella coincide, con el mismo núcleo que olvidar (`empleo.olvidar_persona_de` y el del local, fila 29), y la anota con su mismo id y el día que trae la lista, también si ya estaba olvidado o no existía; devuelve, por tipo, cuántas aplicó, cuántas ya estaban y cuántas no existían; repetible (cambio del 28-dic-2026: el orden es por tipo, y se puede llamar por partes; «Lo que cambió al construir la solicitud 4», a, i y j). `empleo.olvidos_pendientes(lista)` (cambio del 28-dic-2026: recibe además las dos últimas entradas de la copia; e): una cuenta está pendiente si algún dato de `empleo` todavía la nombra (perfil, postulaciones, operaciones, aceptaciones), no por `control.cuenta`, que sigue activa en una integrante olvidada (`identidad.olvidar_cuenta` conserva su nombre y su correo); un local, si no tiene `olvidado_en`; y toda entrada de la lista que su tabla no tiene, sea del tipo que sea. Dice además lo de `control.olvido` y de `control.acceso_retirado` que la lista perdió, y las entradas de la lista anotadas, por el tiempo de su id, más de un día antes de la última que la copia tiene en su tabla, medida en la copia como llegó, antes de migrar, y que esa tabla no tiene: como esas tablas solo se anexan, son un archivo alterado o equivocado, y el flujo se detiene y lo dice en vez de aplicarlas. Dos funciones de las cuentas: una cierra todas las sesiones (decisión 16) y otra cancela, sin correo, todas las invitaciones pendientes (decisión 25). Solo las ejecuta el rol del flujo | migración de Talento, también la de las sesiones y las invitaciones: llena tablas de las cuentas y #578 no la deja en una común (hallazgo 10), así que suma su línea a `DERIVA_PERMITIDA` | RF-TAL-16 |
-| 23 | La lista afuera: un archivo de entradas con su id, su tipo (`cuenta` y `local` de los olvidos; `membresia`, `equipo`, `postulacion`, `entrevista`, `bloqueo` y, desde el 29-dic-2026, `aviso` de los accesos), su huella, cómo quedó (en los accesos) y su día, en `coddvisor-copias` (decisión 13). Un flujo revisado la exporta cada hora y al empezar toda restauración, y la copia de cada noche la lleva. Se niega a escribir si la lista nueva no contiene la anterior, medida por id en los accesos y por huella y tipo en los olvidos, o si una entrada no tiene la forma de la fila 22. Escribe solo si el archivo sigue en la versión que leyó (si cambió, vuelve a leer y a unir), y los flujos que la escriben comparten un grupo de concurrencia (decisión 14) | `.github/workflows/`, `sistema/herramientas/copias/` | RF-TAL-16, RNF-PRO-05 |
+| 23 | La lista afuera: un archivo de entradas con su id, su tipo (`cuenta` y `local` de los olvidos; `membresia`, `equipo`, `postulacion`, `entrevista`, `bloqueo` y, desde el 29-dic-2026, `aviso` y `direccion` de los accesos), su huella, cómo quedó (en los accesos) y su día, en `coddvisor-copias` (decisión 13). Un flujo revisado la exporta cada hora y al empezar toda restauración, y la copia de cada noche la lleva. Se niega a escribir si la lista nueva no contiene la anterior, medida por id en los accesos y por huella y tipo en los olvidos, o si una entrada no tiene la forma de la fila 22. Escribe solo si el archivo sigue en la versión que leyó (si cambió, vuelve a leer y a unir), y los flujos que la escriben comparten un grupo de concurrencia (decisión 14) | `.github/workflows/`, `sistema/herramientas/copias/` | RF-TAL-16, RNF-PRO-05 |
 | 24 | La puerta fuera de la base: un secreto de las funciones con el que `/api` responde 503 con un texto del catálogo. La puerta lo lee en cada pedido, no al armar la app (decisión 15) | `aplicaciones/servidor/`, `talento.json` | RF-TAL-16 |
 | 25 | El flujo «Restaurar la base de Talento», en dos partes con el botón de Supabase en medio. Parte 1: cerrar la puerta (el secreto, volver a desplegar la función y varios 503 seguidos), exportar si la base responde, y exportar otra vez pasado el tiempo máximo de un pedido. Parte 2, en el entorno `talento`: anotar la última entrada de `control.olvido` y de `control.acceso_retirado` en la copia como llegó, migrar a `main`, leer la lista (si no puede, sigue cerrado y dice por qué), volver a olvidar, vencer lo vencido, cerrar las sesiones y cancelar las invitaciones pendientes, comprobar y abrir. «Preparar la base de Talento» se niega mientras queden olvidos pendientes; fuera de una restauración, exporta antes de comprobar | `.github/workflows/` (nuevo y `preparar-talento.yml`) | RF-TAL-16, RNF-PRO-05 |
-| 26 | El ensayo: en la base desechable de las copias, después de copiar, olvidar a B, dar de baja a una integrante C, cerrar el rol del equipo de D como hoy se cierra, con una migración (una de prueba, que la parte 2 vuelve a correr al migrar), que E retire su postulación y que el equipo retire un aviso (cambio del 29-dic-2026); restaurar y volver a olvidar: B queda olvidada, C de baja, el rol de D cerrado, la postulación de E retirada y vacía, el aviso retirado, y la invitación pendiente de la copia cancelada. Y una entrada vieja que la copia no tiene detiene el flujo. Corre en cada solicitud que toca las copias o las migraciones, como el trabajo «ensayo» de `copias-de-respaldo.yml`; una corrida queda anotada en la solicitud | `sistema/herramientas/copias/` | RF-TAL-16 |
+| 26 | El ensayo: en la base desechable de las copias, después de copiar, olvidar a B, dar de baja a una integrante C, cerrar el rol del equipo de D como hoy se cierra, con una migración (una de prueba, que la parte 2 vuelve a correr al migrar), que E retire su postulación, que el equipo retire un aviso y que deje de dar por verificada una dirección (cambio del 29-dic-2026); restaurar y volver a olvidar: B queda olvidada, C de baja, el rol de D cerrado, la postulación de E retirada y vacía, el aviso retirado, la dirección sin verificar, y la invitación pendiente de la copia cancelada. Y una entrada vieja que la copia no tiene detiene el flujo. Corre en cada solicitud que toca las copias o las migraciones, como el trabajo «ensayo» de `copias-de-respaldo.yml`; una corrida queda anotada en la solicitud | `sistema/herramientas/copias/` | RF-TAL-16 |
 | 27 | Las guías: «Si hay que restaurar de verdad» de las copias (`sistema/herramientas/copias/LEEME.md`); en la guía del administrador (`aplicaciones/servidor/supabase/LEEME.md`), el paso 2, que dice que A7 espera al plan Team y al registro abierto de Supabase Auth apagado, y la fila «Supabase no responde», que manda al flujo de restaurar; `empleo.md:98` y `:250`; `bases-por-producto.md`, paso 4; `talento-primer-lanzamiento.md:91` deja volver a olvidar en RF-TAL-16 y no en RNF-SEG-04 | documentos. La guía del administrador vive en `aplicaciones/` y no va con los flujos (orden, pasos 2 y 6) | RF-TAL-16 |
 | 28 | El local olvidado: `nucleo.establecimiento` suma `olvidado_en`; el nombre y la dirección aceptan vacío solo si está olvidado; reglas «olvidado: calle, distrito, código y nombre vacíos, y `eliminado`» y «vacío solo si olvidado»; un disparador `enable always` impide quitar la fecha, volver a llenarlo o reactivarlo (decisión 20). Es la forma de la tabla, sin llenar nada: #578 la deja en una común | migración común, `-- contraer:` acotada | RF-TAL-16, RF-TAL-32 |
 | 29 | La puerta `identidad.olvidar_locales(op_id)` y su núcleo `identidad.olvidar_local_de(negocio, local)`: con el candado `identidad.integrantes\|negocio`, solo si es la única persona; cancela las invitaciones pendientes; vacía la calle, el distrito, su código y el nombre de cada local y lo deja `eliminado` con su fecha de olvido; rehace la huella de `agregar_local` sin el nombre, la dirección, el distrito ni su código, como la de invitar deja la suya sin el correo (y la de `corregir_local`, si R20 ya la unió). No nombra nada de `empleo` ni de las tablas de control de Talento: eso lo hace la fila 30, porque `identidad` no lee `empleo` | migración de Talento: llena tablas de las cuentas y #578 no la deja en una común (hallazgo 10); suma su línea a `DERIVA_PERMITIDA` | RF-TAL-16 |
@@ -301,11 +302,12 @@ subagente `arquitecto`. Los hallazgos que mandan en el plan:
 | 38 | Los núcleos que vuelven a quitar cada acceso, uno por tipo, sin contexto, sesión ni `op_id`. Cada uno sale de la puerta de hoy, que pasa a llamarlo con `-- reemplaza:`: un solo lugar dice qué es quitar cada acceso. Cada uno firma el negocio de la fila con `nucleo.firmar_contexto(negocio, null)` (cambio del 28-dic-2026: no todos sin cuenta; c) y vuelve al contexto de quien llamó, como `identidad.olvidar_cuenta` (las tablas de `identidad` tienen la seguridad por fila forzada y ningún rol la salta), y comprueba cuántas filas cambió. `membresia`: `identidad.quitar_acceso_de(negocio, membresia, hacia)`, con el candado `identidad.integrantes\|negocio`, hace lo que hoy hace `identidad.cambiar_situacion` al suspender o dar de baja (archiva los roles si es de baja, cambia la situación y cancela sin correo las invitaciones pendientes que mandó, hallazgo 11) y, con `sin_rol`, archiva los roles activos; nunca toca al dueño principal, que cuenta aparte; el negocio de la membresía sale de `control.membresia_de_cuenta`, que no tiene seguridad por fila. `equipo`: el cierre de la decisión 16, con `vigente_hasta` al empezar el día de la entrada si la fila valía más allá. `postulacion`: lo que hoy hace `empleo.retirar_postulacion` después de revisar quién pide. `entrevista`: el núcleo sin puerta de la fila 30, que cancela con el lado de la entrada. `bloqueo`: lo que hoy hace `empleo.bloquear_negocio` después de revisar quién pide, con la cuenta de la postulación. Y `identidad.cancelar_invitaciones_pendientes()`, negocio por negocio, con lo que hoy hace `identidad.cancelar_invitacion` después de revisar quién pide, sin correo | migración de Talento: llenan tablas de las cuentas (hallazgo 10); las de `identidad` suman su línea a `DERIVA_PERMITIDA` | RF-TAL-16 |
 | 39 | El aviso retirado, un tipo más de los accesos retirados (decisión 26; cambio del 29-dic-2026). `control.acceso_retirado` y la lista de afuera aceptan el tipo `aviso`, con la huella del id del aviso y `como_quedo` siempre `retirado`, sin el motivo. Lo anota un disparador de `empleo` cuando un caso de `control.revision_del_equipo` pasa a `retirada_por_el_equipo`. Lo conocen también `empleo.leer_la_lista_de_olvidados`, `empleo.filas_de_la_lista`, `empleo.volver_a_olvidar` y `empleo.olvidos_pendientes`. La fila que se busca en la copia es la del aviso con cara pública (`control.aviso_publicado_de`) o la del que esperaba al equipo (un caso `primer_aviso` o `aviso_retirado` pendiente): ninguna de las dos tablas tiene seguridad por fila. Un aviso que está en las dos sale una sola vez (`union`, no `union all`). Dentro de su tipo va por su id, como los demás, y su tipo va después de `bloqueo` y antes de `membresia` | migraciones de Talento, la primera con `-- contraer:` (cambia la regla de `como_quedo`) | RF-TAL-16, RF-TAL-17 |
 | 40 | El núcleo que retira un aviso, `empleo.retirar_aviso_de(negocio, aviso, cuenta, motivo)`, sacado de `empleo.resolver_revision`, que pasa a llamarlo con `-- reemplaza:` (decisión 26; cambio del 29-dic-2026). Al restaurar corre sin cuenta y con un motivo propio, `retirado_al_restaurar`, que nace `inactivo` en `empleo.motivo_del_equipo`: el equipo no lo puede elegir y el negocio lee su texto. `empleo.resolver_dice_quien` acepta resolver un caso sin quién solo con ese motivo, con una entrada `aviso` de ese aviso en `control.acceso_retirado` y desde `pendiente`; un caso ya resuelto no toma ni deja ese motivo; y una regla exige que un caso con ese motivo no diga quién. `empleo.publicar_aviso` manda a la cola, como `primer_aviso`, un aviso sin cara pública que tiene una entrada `aviso` | migraciones de Talento, `talento.json` | RF-TAL-16, RF-TAL-17 |
+| 41 | La dirección que el equipo deja de dar por verificada, otro tipo de los accesos retirados (decisión 27; cambio del 29-dic-2026). `control.acceso_retirado` y la lista de afuera aceptan el tipo `direccion`, con la huella del id del local y `como_quedo` siempre `revocada`. Lo anota un disparador de `empleo` cuando nace una marca de `control.direccion_verificada` que dice que no está verificada. Lo conocen las mismas cuatro funciones que el tipo `aviso`; el local se busca en las marcas activas de `control.direccion_verificada`, que no tiene seguridad por fila, una vez por local. El núcleo `empleo.quitar_la_verificacion_de(negocio, local)`, sin cuenta, toma el candado de su puerta (`empleo.direccion\|negocio\|local`) y, si la última marca activa dice que está verificada, anexa otra que dice que no, con la huella de esa marca y la fuente nueva `al_restaurar`; si no, responde que ya estaba. Dos reglas de la tabla: la fuente es `equipo` o `al_restaurar`, y una marca `al_restaurar` nunca verifica ni dice quién. `empleo.direccion_solo_vacia_quien` acepta que nazca sin quién solo con esa fuente y con una entrada `direccion` de ese local en `control.acceso_retirado`. Su tipo va después de `aviso` y antes de `membresia` | migraciones de Talento, la de la tabla con `-- contraer:` | RF-TAL-14, RF-TAL-16 |
 
 **Módulos.** `empleo` es dueño de los términos, las aceptaciones, el freno,
 volver a olvidar, lo que se cierra y se anota cuando se olvida un local, y de
 los núcleos y los disparadores de sus accesos (postulación, entrevista,
-bloqueo y, desde el 29-dic-2026, aviso). `identidad` es dueña del local, de la puerta que lo olvida y de los
+bloqueo y, desde el 29-dic-2026, aviso y dirección verificada). `identidad` es dueña del local, de la puerta que lo olvida y de los
 núcleos y los disparadores de sus accesos (membresía, rol e invitación); no
 lee tablas de `empleo` ni las de control de Talento, y lo único que escribe
 en estas es `control.acceso_retirado`, desde los disparadores de sus propias
@@ -685,8 +687,8 @@ copias, con el plan Team de GitHub.**
 - Se decidió: por entrada, su id (el de su fila en `control.olvido` o en
   `control.acceso_retirado`, un UUIDv7 que dice cuándo se anotó), el tipo
   (`cuenta` o `local` de los olvidos; `membresia`, `equipo`, `postulacion`,
-  `entrevista` o `bloqueo` de los accesos retirados, decisión 25; y `aviso`,
-  desde el 29-dic-2026, decisión 26), el SHA-256
+  `entrevista` o `bloqueo` de los accesos retirados, decisión 25; y `aviso` y
+  `direccion`, desde el 29-dic-2026, decisiones 26 y 27), el SHA-256
   del id de la fila (igual que `control.olvido`), en los accesos cómo quedó,
   y el día en UTC (`(now() at time zone 'UTC')::date`), que es el mismo en
   toda máquina sin depender de la zona del servidor. Se exporta cada hora, al
@@ -1003,7 +1005,8 @@ posterior a la última.**
   2026-12-21), así que invitar a la primera persona de fuera con la copia
   encendida no depende de la segunda parte. Las pausas de negocio sí son de
   ella, que les suma su tipo (fila 36). (Cambio del 29-dic-2026: los avisos que
-  el equipo retiró no la esperan; van en esta entrega, decisión 26.)
+  el equipo retiró y las direcciones que dejó de dar por verificadas no la
+  esperan; van en esta entrega, decisiones 26 y 27.)
 
 **24. Los disparadores de R20 no frenan el olvido de un local.**
 
@@ -1220,6 +1223,56 @@ restaurar, y la lista no dice por qué se retiró.** (Cambio del 29-dic-2026.)
     no ve que ya se había retirado y decide por el texto. Es tan raro que no
     justifica cambiar el contrato ni la pantalla.
 
+**27. Una dirección que el equipo dejó de dar por verificada después de la copia
+vuelve a quedar sin verificar al restaurar.** (Cambio del 29-dic-2026.)
+
+- Se decidió: lo decidió FA el 29-dic-2026. Sin esto, el negocio puede citar en
+  ese local a quien postula por primera vez, que es justo lo que RF-TAL-14 impide,
+  y solo lo evitaba una revisión a mano. Va con la forma de la decisión 25 y en la
+  misma solicitud que los avisos, porque cambia las mismas cuatro funciones: en
+  otra se reescribirían dos veces.
+  - **Qué se anota.** Quitar la marca siempre anexa una fila en
+    `control.direccion_verificada` que dice que no está verificada. Un disparador
+    `after insert` anota ahí la entrada `direccion`, con la huella del id del
+    local, `revocada` y el día. No es `enable always`, por lo mismo que en la
+    decisión 26. Verificar no anota nada.
+  - **Qué se hace al restaurar.** Se anexa otra marca que dice que no está
+    verificada, y nada más. Proponer, aceptar y mostrar una entrevista miran la
+    última marca cada vez (`empleo.motivo_sin_en_local`): una primera entrevista en
+    el local que la copia traiga propuesta deja de mostrar la dirección y no se
+    puede aceptar, sin cancelarla aparte, igual que cuando el equipo la quita hoy.
+  - **Sin quién.** La marca pide decir quién la puso, y eso se perdió con la copia.
+    No se inventa a nadie. La fuente `al_restaurar` es la única que nace sin quién,
+    solo quita, y solo se acepta si `control.acceso_retirado` tiene una entrada de
+    ese local.
+  - **Qué dice la huella.** El id de un local no es público: lo ve su propio
+    negocio, el equipo y quien tenga la base o una copia. La entrada `direccion`
+    lleva la misma huella que la entrada `local` si después se olvida: dice que es
+    el mismo local, no cuál.
+- Los números: es más raro que retirar un aviso. Al restaurar se calcula la huella
+  de cada local con una marca, una vez, y solo si hay entradas nuevas de este tipo.
+  Ninguna lectura de hoy suma nada.
+- Se descartó:
+  - dejarlo como revisión a mano en la guía: la lista de lo que se quitó después
+    de la copia es justo lo que se perdió con ella.
+  - sacar el núcleo de `empleo.verificar_direccion_del_local`, como en los demás:
+    esa puerta solo anexa una fila, y compara la dirección que vio el equipo con la
+    de hoy, que al restaurar nadie vio. Partirla tocaría una puerta que funciona
+    sin ahorrar nada.
+  - cambiar la marca que ya está: la tabla solo se anexa (BD-10).
+  - una marca `equipo` sin quién: se confundiría con una a la que se le vació quién
+    pasados los años.
+- Se rompe si:
+  - el equipo la quitó y la volvió a verificar, las dos después de la copia: queda
+    sin verificar, hacia el lado seguro, hasta que la verifique otra vez.
+  - la marca dejó de valer sola después de la copia, sin que el equipo la quitara.
+    Si el negocio cambió la dirección, vuelve la de antes con su marca, y el negocio
+    la corrige otra vez (T74 lo dice en la guía). Si una consulta del RUC dijo que
+    ya no es una persona jurídica activa y habida, la revisión del RUC lo vuelve a
+    decir en su vuelta siguiente, que tarda hasta un día (decisión 25).
+  - se restaura una copia de antes de esta solicitud, o se pierde el proyecto
+    dentro de la hora: lo mismo que en la decisión 26.
+
 ## Lo que cambió al construir la solicitud 4 (28-dic-2026)
 
 Diferencias con las filas 21, 22, 24, 37 y 38, la decisión 25 y las tareas T49 a
@@ -1266,17 +1319,12 @@ GitHub, que va detrás de esta. Las aprueba quien une este cambio del plan.
 
 **Lo que estaba por decidir, y ya se decidió (29-dic-2026, FA).** La solicitud 4 no
 trae los avisos que el equipo retiró después de la copia: al restaurar volverían a
-la vista. Se suman antes de abrir, en su propia solicitud (filas 39 y 40, decisión
-26, T109 a T118), después de la 4 y antes de los flujos.
+la vista. Tampoco las direcciones que dejó de dar por verificadas. Se suman antes
+de abrir, en su propia solicitud (filas 39 a 41, decisiones 26 y 27, T109 a T120),
+después de la 4 y antes de los flujos.
 
 **Lo que queda anotado para otras rondas.**
 
-- La dirección de un local que el equipo dejó de dar por verificada después de la
-  copia vuelve a figurar como verificada, y el negocio puede volver a citar ahí a
-  quien postula por primera vez (RF-TAL-14). No es un acceso a datos y no está en
-  la lista. Hasta que se decida si entra, la guía de restaurar (T74) manda a
-  revisar a mano las direcciones que se quitaron desde la copia. Lo encontró la
-  revisión del 29-dic-2026.
 - Dos tipos más de acceso retirado tienen dueño y todavía no existen: la app de
   códigos quitada y su caso (`../../../funciones/2026-12-23-estrenar-el-segundo-paso/`,
   T64) y el permiso quitado a un rol (`../r49-que-puede-cada-rol/`, T25). Los
@@ -1345,6 +1393,9 @@ Testcontainers; el ensayo de restaurar, en la base desechable de las copias.
 | RF-TAL-16 | Un aviso retirado después de la copia, que en ella estaba a la vista, pausado, vencido, cerrado por el negocio o en corrección, con un reporte pendiente y sin él: queda retirado, el negocio no lee a quienes postularon ni les escribe, sus entrevistas vigentes quedan canceladas por Coddvisor, el negocio lee que ya se había retirado, y volver a publicarlo espera al equipo. Dos retiros del mismo aviso en partes distintas de la lista dan lo mismo que juntos; repetir no cambia nada | `volver-a-olvidar.test.ts` |
 | RF-TAL-16 | Un aviso retirado después de la copia que en ella esperaba al equipo, sin cara pública o con una versión anterior ya retirada: su caso queda rechazado y nadie lo puede aprobar; y uno que era un borrador, de un negocio ya aprobado: al publicarlo va a la cola, y después de aprobarlo, un retiro nuevo vuelve a pedir su vuelta | `volver-a-olvidar.test.ts` |
 | RF-TAL-17 | Un caso no se resuelve sin quién, salvo con `retirado_al_restaurar` y una entrada de ese aviso; no nace así ni dice quién con ese motivo; uno ya resuelto, también uno vaciado por los años, no toma ese motivo ni lo cambia; y el vaciado por los años sigue igual. El equipo no puede elegir ese motivo, el catálogo que lee la pantalla no lo ofrece, y cada motivo del equipo, también el inactivo, tiene su texto | `paquetes/base/pruebas/caso-retirado-al-restaurar.test.ts`, `aplicaciones/servidor/pruebas/avisos.test.ts` y `modulos/empleo/pruebas/` |
+| RF-TAL-16, RF-TAL-14 | Dejar de dar por verificada una dirección deja una entrada `direccion`, con la huella del id del local, `revocada` y el día en UTC; verificarla no deja ninguna; repetirlo no deja otra; dentro de volver a olvidar no se anota dos veces. No puede existir una entrada `direccion` con otro «cómo quedó», ni en la tabla ni en la lista | `accesos-retirados.test.ts` |
+| RF-TAL-16, RF-TAL-14 | Una dirección quitada después de la copia, que en ella estaba verificada: queda sin verificar, la primera entrevista en ese local no se propone, y una que la copia traía propuesta no se acepta ni muestra la dirección; desde la segunda, como siempre. El equipo la puede verificar otra vez. Si la copia ya la tenía sin verificar, cuenta «ya estaba»; si nunca tuvo marca, «no existía»; una quitada y vuelta a verificar antes de la copia sigue verificada; y si después se olvidó el local, queda olvidado con todas sus huellas vacías | `volver-a-olvidar.test.ts` |
+| RF-TAL-14 | Una marca no nace sin quién, salvo con la fuente `al_restaurar` y una entrada `direccion` de ese local; con esa fuente no verifica ni dice quién; vaciar quién pasados los años y vaciar la huella de un local olvidado siguen igual | `paquetes/base/pruebas/direccion-quitada-al-restaurar.test.ts` |
 | RF-TAL-17 | Retirar por la puerta hace lo mismo que hoy: las pruebas de `resolver_revision` y sus carreras pasan sin cambiar una línea | `retirar-lo-que-ya-se-cerro.test.ts`, las demás de la cola y `aplicaciones/servidor/pruebas/carreras/` |
 | RF-TAL-16 | Una entrada de acceso de la lista que la tabla no tiene: la comprobación falla y «Preparar» se niega; una integrante vuelta a invitar después de su baja, sin restaurar nada, la pasa | `volver-a-olvidar.test.ts` |
 | RF-TAL-16 | Con huellas de cuentas vivas, la comprobación falla y «Preparar» se niega. Una integrante olvidada, con su cuenta activa, la pasa; una persona sin perfil pero con una postulación no la pasa | `volver-a-olvidar.test.ts` |
@@ -1455,9 +1506,8 @@ Además:
   38): bajas, suspensiones y cambios de rol de integrantes, roles del equipo,
   postulaciones retiradas, entrevistas canceladas y bloqueos, y las
   invitaciones pendientes se cancelan al restaurar. Desde el 29-dic-2026, también
-  los avisos que el equipo retiró (decisión 26). Queda a la vista, sin resolver:
-  la dirección de un local que el equipo dejó de dar por verificada («Lo que
-  cambió al construir la solicitud 4», «Lo que queda anotado»).
+  los avisos que el equipo retiró y las direcciones que dejó de dar por
+  verificadas (decisiones 26 y 27).
 - **Las copias de cada noche no tienen un tope firme.** La herramienta
   guarda siempre las 4 copias más nuevas, aunque sean viejas, y si las copias
   dejan de salir no destruye ninguna hasta que sale una buena
@@ -1499,8 +1549,9 @@ Además:
   ella.
 - Olvidar a la persona vacía lo mismo que hoy, más sus aceptaciones.
 - Dar de baja, suspender, cambiar de rol, cancelar una invitación, retirar
-  una postulación, cancelar una entrevista, bloquear y retirar un aviso hacen lo
-  mismo que hoy, por la misma puerta; solo quedan anotados (decisiones 25 y 26).
+  una postulación, cancelar una entrevista, bloquear, retirar un aviso y dejar de
+  dar por verificada una dirección hacen lo mismo que hoy, por la misma puerta;
+  solo quedan anotados (decisiones 25 a 27).
 - No se vacían el nombre del negocio, su razón social ni su RUC.
 - Hoy no existe quitar un local: no hay puerta ni ruta para eso (la única
   ruta de locales es `POST /api/negocio/locales`), y llega con R20. Cuando

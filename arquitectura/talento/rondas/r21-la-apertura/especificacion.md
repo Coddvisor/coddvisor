@@ -320,6 +320,12 @@ Ninguna.
   retirado, sin el motivo exacto. No se le preguntó a la fundadora: va como la
   opción recomendada y se aprueba con este cambio del plan. La escribió FA el
   29-dic-2026.
+- Si el equipo deja de dar por verificada la dirección de un local después de la
+  copia, al restaurar vuelve a figurar como verificada y el negocio puede citar
+  ahí a alguien para su primera entrevista. ¿Se suma, o queda como revisión a mano
+  en la guía? Se suma, con la misma forma: se anota, va en la lista de afuera, y
+  restaurar la vuelve a quitar (RF-TAL-14, RF-TAL-16; decisión 27 del plan). Va en
+  la misma solicitud que los avisos retirados. FA, 2026-12-29.
 - ¿Cómo se guarda cada versión de los textos del abogado? Un documento entero
   por versión, en el catálogo de textos, por parte y por país: el abogado
   revisa su texto tal como lo escribió, y probar qué aceptó un negocio en enero
