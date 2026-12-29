@@ -34,8 +34,8 @@ import { olvidarOperacion, olvidarOperaciones, operar, pedir } from "../cliente.
 import { apartarElCvGuardado, useHayCvGuardado } from "../cv-guardado.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
+import { olvidarBorrador } from "../mi-perfil.ts";
 import { TarjetaEscribanos } from "../piezas/escribanos.tsx";
-import { olvidarBorrador } from "./perfil.tsx";
 
 const ruta = getRouteApi("/cuenta");
 
