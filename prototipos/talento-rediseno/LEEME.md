@@ -182,7 +182,7 @@ producción. Se llega por **Pantallas**:
 | Qué se ve | Cómo se llega |
 |---|---|
 | «Corregir mi RUC»: un campo, con el error junto a él | «Corregir mi RUC». Deja el negocio de Rosa recién registrado, sin avisos enviados y con un RUC equivocado |
-| «Corregir mi RUC» en Mi cuenta y en Mi negocio | Después de lo anterior, en «Volver a su cuenta» o en «Mi negocio». Se va al publicar el primer aviso |
+| «Corregir mi RUC» en Mi negocio (R46; antes, también en Mi cuenta) | Después de lo anterior, en «Volver a Mi negocio». Se va al publicar el primer aviso |
 | Publicar con un RUC que no está en la lista de la SUNAT, con el enlace para corregirlo | «Publicar con un RUC que no figura» |
 | «Registre su negocio», con el RUC revisado al enviarlo | «Registrar mi negocio» |
 | El tope de negocios por cuenta | «Registrar con el tope de negocios», al enviarlo completo y con un RUC bien escrito |
@@ -195,6 +195,24 @@ escrito. El negocio recién registrado cambia solo el lado de Rosa, y sus sellos
 y sus novedades siguen siendo los de siempre. «Empezar de cero» le devuelve sus
 avisos. «Un aviso pausado por el RUC», en Pantallas, también: los necesita para
 mostrar uno pausado.
+
+## Mi negocio
+
+La ronda R46 (RF-TAL-54, en `arquitectura/talento/rondas/r46-mi-negocio/`). El
+negocio cuenta en qué trabaja, desde qué año, con cuántas personas y, si
+quiere, una frase; al lado ve lo mismo que leerá quien postula. Salieron las
+fotos, los sellos, «Un día de trabajo» y la tarjeta de Coddvisor ERP: Talento no
+los tiene todavía. Se llega por **Pantallas**:
+
+| Qué se ve | Cómo se llega |
+|---|---|
+| La ficha de una empresa, con la vista previa que cambia al escribir | «Mi negocio» |
+| La de un negocio con RUC de una persona: sin su nombre ni una frase | «Mi negocio, con RUC de una persona» |
+| Un nombre y una frase que esperan al equipo, con «Cancelar el cambio» | «Mi negocio, con un cambio en espera», o guardando un nombre distinto |
+| Un cambio que no se aprobó, con su motivo | «Mi negocio, con un cambio que no se aprobó» |
+| La ficha sin poder cambiarla | «Mi negocio, como lo ve el encargado» |
+| «Quién es el negocio» en un aviso | «Un aviso». Sin nada llenado no sale |
+| El cambio que lee el equipo, con lo de antes y lo nuevo | «La cola» |
 
 ## El panel del equipo de Coddvisor
 

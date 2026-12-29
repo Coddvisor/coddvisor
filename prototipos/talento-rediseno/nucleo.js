@@ -99,6 +99,19 @@
   C.DE_PERSONA = 'Negocio de una persona con RUC';
   C.nombreDe = (n) => (n.rucDePersonaNatural ? C.DE_PERSONA : n.nombre);
   C.marcaDe = (n) => (n.rucDePersonaNatural ? C.ic('tienda') : C.iniciales(n.corto));
+  // RF-TAL-54: «Quién es el negocio», una sola pieza para el aviso y para la vista previa de Mi negocio. Lo que no se llenó no
+  // se nota, y el de una persona no dice su nombre ni una frase.
+  C.quienEsElNegocio = (n, f) => {
+    const nombre = n.rucDePersonaNatural ? C.DE_PERSONA : f.nombre || 'El nombre de su negocio';
+    const dato = (icono, t) => (t ? `<li>${C.ic(icono, 'ic-16')}<span>${C.esc(t)}</span></li>` : '');
+    const frase = n.rucDePersonaNatural ? '' : f.frase;
+    return `<h2>Quién es el negocio</h2>
+      <div class="quien-es__cab"><span class="cuadro-neg" aria-hidden="true">${n.rucDePersonaNatural ? C.ic('tienda') : C.iniciales(nombre)}</span><div><b>${C.esc(nombre)}</b>${n.ruc && n.razonSocial ? `<p class="chico medio">Razón social en la SUNAT: ${C.esc(n.razonSocial)}</p>` : ''}</div></div>
+      ${n.ruc ? C.estado('ok', 'escudo', 'RUC activo y habido') : ''}
+      ${frase ? `<p>${C.esc(frase)}</p>` : ''}
+      <ul class="quien-es__datos">${dato('maletin', f.giro === D.giroSinMostrar ? '' : f.giro)}${dato('calendario', f.desde && `Desde ${f.desde}`)}${dato('usuarios', f.personas)}</ul>`;
+  };
+  C.llenoSuFicha = (f) => Boolean((f.giro && f.giro !== D.giroSinMostrar) || f.desde || f.personas || f.frase);
   C.aviso = (id) => C.E.avisos.find((a) => a.id === id);
   // RF-TAL-30: un aviso guarda el código de cada requisito y su grupo; el nombre sale del catálogo.
   C.requisito = (codigo) => D.requisitos.find((r) => r.codigo === codigo);
@@ -249,6 +262,8 @@
       // R29: el RUC que Rosa tiene registrado, cuántos negocios registró su cuenta y si su negocio es recién registrado (sin avisos enviados).
       ruc: C.neg(D.negocioSesion).numeroRuc, negociosAbiertos: D.negociosPorCuenta.abiertos, recien: false,
       equipo: copia(D.equipo), pagos: copia(D.pagos), miGente: copia(D.miGente), sedes: copia(D.sedes),
+      // RF-TAL-54: la ficha de cada negocio, lo que espera al equipo y lo último que no aprobó.
+      fichas: copia(D.fichas), fichaEspera: null, fichaNo: null,
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
       sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'todos', elegidosQ: [], filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
       borrador: C.borradorVacio(),
@@ -315,7 +330,7 @@
     postulantes: { roles: ['negocio'], t: 'Quienes postulan', p: 'a1' },
     publicar: { roles: ['negocio'], t: 'Publicar un aviso' },
     'mi-gente': { roles: ['negocio'], t: 'Mi gente' },
-    'mi-negocio': { roles: ['negocio'], t: 'Mi negocio' },
+    'mi-negocio': { roles: ['negocio'], t: 'Mi negocio', vistas: true },
     'corregir-ruc': { roles: ['negocio'], t: 'Corregir mi RUC' },
     locales: { roles: ['negocio'], t: 'Sus locales' },
     planes: { roles: ['negocio'], t: 'Planes y pagos' },
@@ -667,6 +682,8 @@
         { t: 'Quienes postulan', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
         { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' },
+        { t: 'Mi negocio, con RUC de una persona', ic: 'tienda', ir: 'mi-negocio-persona' }, { t: 'Mi negocio, con un cambio en espera', ic: 'reloj', accion: 'ver-ficha-en-espera' },
+        { t: 'Mi negocio, con un cambio que no se aprobó', ic: 'alerta', accion: 'ver-ficha-no-aprobada' }, { t: 'Mi negocio, como lo ve el encargado', ic: 'usuarios', ir: 'mi-negocio-encargado' },
         { t: 'Registrar mi negocio', ic: 'tienda', ir: 'abrir-negocio' }, { t: 'Registrar con el tope de negocios', ic: 'alerta', accion: 'ver-tope-negocios' },
         { t: 'Corregir mi RUC', ic: 'nota', accion: 'ver-corregir-ruc' }, { t: 'Publicar con un RUC que no figura', ic: 'alerta', accion: 'ver-ruc-no-figura' },
         { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },

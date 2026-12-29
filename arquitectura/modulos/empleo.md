@@ -1097,6 +1097,67 @@ solicitud: la frase y la barra de las publicaciones del mes.
 - **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
   los abiertos hasta que recargue.
 
+## Lo que se decidió en R46 (Mi negocio, 28-dic-2026)
+
+(RF-TAL-54, RF-TAL-06, RF-TAL-17. Plan: `../talento/rondas/r46-mi-negocio/`. La
+solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
+
+- **Dos clases de dato.** A qué se dedica, desde qué año y cuántas personas se
+  ven en cuanto se guardan: salen de listas y no pueden decir nada raro. El
+  nombre y la frase son texto libre: con un aviso ya aprobado, esperan a que
+  una persona del equipo los lea. Antes del primer aviso aprobado no esperan,
+  porque los lee quien revisa ese aviso.
+- **Un solo cambio en espera por negocio.** Vive en `control.cambio_de_ficha`,
+  que la aplicación no lee. Guardar otra vez cambia esa misma fila y sube su
+  versión: el equipo aprueba lo que leyó o recibe `CV401` y lo vuelve a leer.
+  Lo mismo hace el primer aviso, con una huella de la ficha.
+- **`nucleo.tenant.nombre` es siempre el nombre vigente.** Lo nuevo no se
+  escribe ahí hasta que vale. Lo cambia `identidad.cambiar_nombre_del_negocio`,
+  que solo llaman las puertas de empleo.
+- **La ficha se copia en cada aviso** (`empleo.aviso_publicado`), como el nombre
+  y la razón social: la página pública no lee nada del negocio. Guardar la pone
+  en los avisos a la vista y pausados; publicar y volver de la pausa la copian
+  otra vez; cerrar le quita la frase. No gasta una publicación ni mueve el
+  vencimiento.
+- **Esa copia sella como el sistema.** La cara pública se lee sin entrar, con
+  sus sellos: si la escribiera la cuenta de quien guarda, su número quedaría a
+  la vista de todos.
+- **Con RUC de una persona natural** el aviso no muestra el nombre ni la frase,
+  y la base no los deja guardar juntos: una frase sin nombre a la vista no
+  entra. La lista sí se muestra.
+- **«Otro» se guarda y no se muestra.** Lo dice la columna `es_publico` del
+  catálogo, no el código.
+- **Los errores de un campo** salen con `CV400` y dicen qué campo, por qué y, si
+  es por largo, el tope que rige.
+- **Cancelar pide la versión que se vio.** Si otra persona escribió otro nombre en
+  el mismo cambio, no se le borra: responde 409.
+- **De quién es el RUC lo dice su última consulta.** Si resulta ser de una persona,
+  ese día se van la frase y lo que esperaba, y sus avisos dejan de decir el nombre
+  al guardar. Lo que no se resolvió: un nombre cambiado como persona, si después su
+  RUC contara como de empresa. Hoy no puede pasar (el RUC no se corrige después de
+  enviar un aviso); lo revisa quien cambie los inicios de RUC del país.
+- **Sin ningún local, no hay ficha que guardar** (RF-TAL-16): quien borró su
+  dirección pidió que se olvide lo suyo, y nada vaciaría lo escrito después.
+- **Lo que se guarda y por cuánto.** Los cambios resueltos se vacían a los días
+  de `talento.dias_de_cambios_de_la_ficha` (180 de fábrica), en el trabajo que
+  anonimiza lo vencido. Al olvidar a la única persona de un negocio se vacía
+  también su ficha.
+- **La vista previa y el aviso son una sola pieza** (`quien-es-el-negocio.tsx`).
+  En el aviso sale solo si el negocio llenó algo; el nombre y la razón social
+  siguen, como siempre, en la portada.
+- **El formulario parte de lo que espera, no de lo que se ve.** Si no, guardar
+  solo el año con el nombre de hoy cancelaría el nombre nuevo.
+- **Si otra persona guardó antes,** lo escrito se queda y la pantalla muestra al
+  lado lo que hay hoy.
+- **Mi cuenta ya no repite los datos del negocio:** lleva una fila a Mi negocio.
+  «Corregir mi RUC» está ahí, y al terminar vuelve ahí. Con un negocio, el menú
+  de la cuenta tiene «Mi negocio»; no es una pestaña, porque en el celular no
+  cabe otra.
+- **Los textos de estas pantallas bajan con ellas** (`@coddvisor/textos/negocio`),
+  como los de publicar: quien busca trabajo no los descarga (RF-TAL-27).
+- **Lo que espera a R26:** qué nombre lee quien postuló antes y después de un
+  cambio. La regla está en la especificación de R26, que todavía no se construye.
+
 ## Lo que no hace
 
 - **No lee el perfil de hoy para el negocio.** El negocio ve solo la copia de
