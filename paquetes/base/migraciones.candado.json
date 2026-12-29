@@ -178,5 +178,6 @@
   "20270201221000_cerrar_sesiones_e_invitaciones.sql": "6a70df3dafdaa6a21a00d43c523e6ae6c15113d4e3c9d804335ba01e98f8b4ff",
   "20270201222000_el_rol_del_flujo_de_restaurar.sql": "def35281a7336a28597356b736c5f52f3d64b98665fbbf6a2a5e6effc186ebab",
   "20270209090000_dos_accesos_mas.sql": "55ae9f5e579aa7c54656efa85c5db331f9fdd963b5e02649115c21d8c2f8071d",
-  "20270209091000_la_lista_trae_avisos_y_direcciones.sql": "f0787d3d9e8c80636367ef64b04bafef592967fa1b6df016d1cf1a00088419f9"
+  "20270209091000_la_lista_trae_avisos_y_direcciones.sql": "f0787d3d9e8c80636367ef64b04bafef592967fa1b6df016d1cf1a00088419f9",
+  "20270209100000_el_nucleo_que_retira_un_aviso.sql": "3a92525cb1569cea94384d624503ec610ecb1bc9521990fd029bf46c83d64685"
 }

@@ -1284,13 +1284,13 @@ mientras tanto.
   quien no es de ese negocio ni del equipo, ni tiene la base o una copia.
   Necesita: T109. Cumple: RF-TAL-16.
   Hecho cuando: las pruebas de T109 pasan. (hecha por FA, 2026-12-29)
-- [ ] T111 El núcleo `empleo.retirar_aviso_de` sale de `empleo.resolver_revision`
+- [x] T111 El núcleo `empleo.retirar_aviso_de` sale de `empleo.resolver_revision`
   (fila 40), en un commit que solo ordena, con los pasos y los candados en el
   orden de la decisión 26. `resolver_revision` parte del cuerpo que esté en `main`
   ese día, y falla si el núcleo responde que ya estaba. Necesita: T57. Cumple:
   RF-TAL-17.
   Hecho cuando: las pruebas de la cola, las de retirar y las carreras del
-  servidor pasan sin cambiar una línea.
+  servidor pasan sin cambiar una línea. (hecha por FA, 2026-12-29)
 - [ ] T112 La prueba que falla `paquetes/base/pruebas/caso-retirado-al-restaurar.test.ts`:
   un caso no se resuelve sin quién salvo con el motivo `retirado_al_restaurar` y
   con una entrada de ese aviso; no nace así; con ese motivo no dice quién; uno ya
