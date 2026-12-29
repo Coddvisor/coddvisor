@@ -2763,7 +2763,10 @@ Los casos: RF-TAL-16, RF-TAL-31 y RF-TAL-32.
    entrevistas canceladas y los bloqueos se anotan en la misma tabla, y
    restaurar cancela las invitaciones pendientes. Queda fuera, como pregunta
    a la fundadora, el aviso que el equipo retiró después de la copia, que no
-   quita datos ya dados.
+   quita datos ya dados. (Cambio del 29-dic-2026: sí los devolvía, porque el
+   negocio volvía a leer a quienes postularon. FA decidió sumarlo antes de
+   abrir: decisión 26 del plan. Ese día sumó también las direcciones que el
+   equipo deja de dar por verificadas: decisión 27.)
 
 ## Lo que se decidió el 22 de diciembre de 2026: cinco pantallas de primer nivel (R36)
 

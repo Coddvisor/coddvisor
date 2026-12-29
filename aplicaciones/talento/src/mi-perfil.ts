@@ -1,10 +1,11 @@
-// Leer Mi perfil y lo que se escribe en él sin guardar (RF-TAL-08). Va aparte de su pantalla, que baja sola
-// (rutas/pantalla-de-perfil.tsx): postular pregunta si el perfil está completo, y salir de la cuenta borra lo
-// escrito, sin descargar la pantalla.
+// El perfil de quien busca trabajo (RF-TAL-08): leerlo, saber si le falta algo para postular y lo que quedó escrito sin
+// guardar. Lo usan la ruta de Mi perfil (rutas/perfil.tsx), su pantalla, que baja aparte (RF-TAL-27), postular y la
+// cuenta.
 import type { MiPerfil, Perfil } from "@coddvisor/empleo/contratos";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { redirect } from "@tanstack/react-router";
 import { pedir } from "./cliente.ts";
+import { avisarSiQueda } from "./lo-escrito.ts";
 import type { Escrito, Guardado } from "./perfil-escrito.ts";
 import { conAviso } from "./regreso.ts";
 
@@ -39,7 +40,7 @@ export type Formulado = Escrito<(typeof CAMPOS)[number]>;
 export type EnElServidor = Guardado<(typeof CAMPOS)[number]>;
 
 /** Lo que la persona escribió y todavía no guardó, con lo guardado sobre lo que escribía. */
-export interface Borrador {
+interface Borrador {
   readonly cuenta: string;
   readonly escrito: Formulado;
   readonly sobre: EnElServidor;
@@ -48,13 +49,20 @@ export interface Borrador {
 /** En la memoria de la página: un recargo o cerrar la pestaña lo borran, y nada queda en el navegador. */
 let borrador: Borrador | null = null;
 
+avisarSiQueda(() => borrador !== null);
+
 export const elBorrador = (): Borrador | null => borrador;
 
-export function guardarBorrador(nuevo: Borrador | null) {
+export function guardarBorrador(nuevo: Borrador): void {
   borrador = nuevo;
 }
 
-/** Al salir de la cuenta o al olvidarla: no queda nada escrito de ella. */
+/** Al guardar, al salir de la cuenta o al olvidarla: no queda nada escrito de ella. */
 export function olvidarBorrador() {
   borrador = null;
+}
+
+/** Lo escrito es de quien lo escribió: si entró otra cuenta, no queda. */
+export function soloElBorradorDe(cuenta: string): void {
+  if (borrador?.cuenta !== cuenta) borrador = null;
 }

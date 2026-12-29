@@ -1,19 +1,14 @@
-// La ruta de Mi perfil (RF-TAL-08) y lo que lee antes de abrir. Lo que se ve está en pantalla-de-perfil.tsx,
-// que baja aparte y a la vez que los datos (RF-TAL-27): quien solo mira trabajos no la descarga.
+// Mi perfil (RF-TAL-08): la ruta y lo que carga. Sin sesión, a entrar, con el aviso desde el que venía.
+// Lo que se ve está en pantalla-de-perfil.tsx, que baja aparte (RF-TAL-27).
 import type { Catalogos, Perfil } from "@coddvisor/empleo/contratos";
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
-import { elBorrador, guardarBorrador, miPerfil, quienEntro } from "../mi-perfil.ts";
+import { miPerfil, quienEntro, soloElBorradorDe } from "../mi-perfil.ts";
 import { conAviso } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
 
-const Pantalla = lazyRouteComponent(
-  siYaNoEsta(() => import("./pantalla-de-perfil.tsx")),
-  "PantallaDePerfil",
-);
-
-export const perfil = createRoute({
+const perfil_ = createRoute({
   getParentRoute: () => raiz,
   path: "/perfil",
   staticData: { lado: "persona", pestana: null, ancho: "ancha", diceSiCambio: true },
@@ -24,19 +19,15 @@ export const perfil = createRoute({
   loader: async ({
     deps: { aviso },
   }): Promise<{ cuenta: string; perfil: Perfil | null; cat: Catalogos }> => {
-    const [quien, suyo, cat] = await Promise.all([
-      quienEntro(),
-      miPerfil(aviso),
-      catalogos(),
-      Pantalla.preload?.(),
-    ]);
+    const [quien, perfil, cat] = await Promise.all([quienEntro(), miPerfil(aviso), catalogos()]);
     if (!quien.ok) throw new Error(quien.clave);
-    // Lo escrito es de quien lo escribió: si entró otra cuenta, no queda.
-    const escrito = elBorrador();
-    if (escrito && escrito.cuenta !== quien.datos.id) guardarBorrador(null);
-    return { cuenta: quien.datos.id, perfil: suyo, cat };
+    soloElBorradorDe(quien.datos.id);
+    return { cuenta: quien.datos.id, perfil, cat };
   },
-  component: function MiPerfil() {
-    return <Pantalla {...perfil.useLoaderData()} {...perfil.useSearch()} />;
-  },
+  component: lazyRouteComponent(
+    siYaNoEsta(() => import("./pantalla-de-perfil.tsx")),
+    "PerfilDeLaCuenta",
+  ),
 });
+
+export { perfil_ as perfil };
