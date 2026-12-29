@@ -201,7 +201,7 @@ begin
                 > (select count(*) from control.revision_del_equipo r
                     where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada = 'aviso_retirado'
                       and r.situacion = 'aprobada' and r.estado = 'activo');
-  -- RF-TAL-16: al restaurar una copia, un aviso que el equipo había retirado
+  -- RF-TAL-16: al restaurar la base, un aviso que el equipo había retirado
   -- puede haber vuelto a ser un borrador que nunca salió. Nadie lo pudo retirar
   -- otra vez: la huella no dice de qué negocio es. Va a la cola, y sigue yendo
   -- hasta que el equipo lo apruebe y salga. Entra como primer aviso y no como
