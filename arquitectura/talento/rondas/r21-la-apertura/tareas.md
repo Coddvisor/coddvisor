@@ -1310,7 +1310,7 @@ mientras tanto.
   Necesita: T112. Cumple: RF-TAL-17.
   Hecho cuando: `caso-retirado-al-restaurar.test.ts` pasa, y las del catálogo y
   los textos siguen pasando. (hecha por FA, 2026-12-29)
-- [ ] T114 La prueba que falla
+- [x] T114 La prueba que falla
   `paquetes/base/pruebas/direccion-quitada-al-restaurar.test.ts`: una marca no nace
   sin quién, salvo con la fuente `al_restaurar` y una entrada `direccion` de ese
   local; con esa fuente no verifica ni dice quién; el núcleo anexa una marca que
@@ -1318,14 +1318,14 @@ mientras tanto.
   no anexa nada si la última ya decía que no; y vaciar quién
   pasados los años y vaciar la huella de un local olvidado siguen igual. Necesita:
   T110. Cumple: RF-TAL-14.
-  Hecho cuando: la prueba falla porque la fuente no existe.
-- [ ] T115 La marca que se quita al restaurar (fila 41): las dos reglas de
+  Hecho cuando: la prueba falla porque la fuente no existe. (hecha por FA, 2026-12-29)
+- [x] T115 La marca que se quita al restaurar (fila 41): las dos reglas de
   `control.direccion_verificada`, en una migración con `-- contraer:`;
   `empleo.direccion_solo_vacia_quien`, con `-- reemplaza:`; y el núcleo
   `empleo.quitar_la_verificacion_de`. Los comentarios de `esta_verificada`,
   `fuente` y `verificada_por` lo dicen. Necesita: T114. Cumple: RF-TAL-14.
   Hecho cuando: `direccion-quitada-al-restaurar.test.ts` pasa, y las de la primera
-  entrevista y las de olvidar locales pasan sin cambiar una línea.
+  entrevista y las de olvidar locales pasan sin cambiar una línea. (hecha por FA, 2026-12-29)
 - [ ] T116 La prueba que falla, en `volver-a-olvidar.test.ts`: los casos de la
   tabla de pruebas del plan sobre un aviso retirado después de la copia, en cada
   situación, y sobre uno que esperaba al equipo o era un borrador. El que esperaba

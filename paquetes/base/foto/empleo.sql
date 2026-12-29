@@ -2807,7 +2807,7 @@ end
 $function$
 ;
 
--- La marca de la dirección nace con quién, y frena todo cambio de control.direccion_verificada que no sea vaciar quién la puso pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25) o vaciar una vez la huella de un local olvidado, con su fecha (R21, RF-TAL-16).
+-- La marca de la dirección nace con quién, salvo la que se vuelve a quitar al restaurar una copia, con la fuente al_restaurar y una entrada de ese local en control.acceso_retirado (R21, RF-TAL-14). Frena todo cambio de control.direccion_verificada que no sea vaciar quién la puso pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25) o vaciar una vez la huella de un local olvidado, con su fecha (R21, RF-TAL-16).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.direccion_solo_vacia_quien()
  RETURNS trigger
@@ -2816,7 +2816,11 @@ CREATE OR REPLACE FUNCTION empleo.direccion_solo_vacia_quien()
 AS $function$
 begin
   if tg_op = 'INSERT' then
-    if new.verificada_por is null then
+    -- Una sola excepción: la que se vuelve a quitar al restaurar una copia. Quién
+    -- la quitó se perdió con ella; que se quitó lo dice la entrada de ese local.
+    if new.verificada_por is null
+       and not (new.fuente is not distinct from 'al_restaurar'
+                and control.acceso_ya_retirado('direccion', new.establecimiento_id)) then
       raise exception 'La marca de la dirección dice quién la puso' using errcode = '23502';
     end if;
     return new;
@@ -6538,6 +6542,39 @@ begin
     into v_resultado
     from identidad.vigentes_del_equipo() v;
   return v_resultado;
+end
+$function$
+;
+
+-- Vuelve a quitar la marca de la dirección de un local después de restaurar una copia (RF-TAL-14, RF-TAL-16): si la última dice que está verificada, anexa otra que dice que no, con la misma huella, la fuente al_restaurar y la hora del reloj. Con el candado empleo.direccion del local, el de empleo.verificar_direccion_del_local. Devuelve si anexó: si la última ya decía que no, o ese negocio no tiene una marca activa de ese local, no hace nada. Sin una entrada direccion de ese local en control.acceso_retirado, la base la rechaza (23502). No cancela entrevistas: se mira la marca cada vez. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.quitar_la_verificacion_de(p_negocio uuid, p_local uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_ultima record;
+begin
+  if p_negocio is null or p_local is null then
+    raise exception 'Quitar la verificación pide el negocio y el local' using errcode = '22004';
+  end if;
+  -- El candado de verificar_direccion_del_local: una marca a la vez por local.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('empleo.direccion|' || p_negocio::text || '|' || p_local::text, 0));
+  select d.esta_verificada, d.huella_de_la_direccion into v_ultima from control.direccion_verificada d
+    where d.negocio_id = p_negocio and d.establecimiento_id = p_local and d.estado = 'activo'
+    order by d.verificada_en desc, d.id desc limit 1;
+  if not found or not v_ultima.esta_verificada then
+    return false;
+  end if;
+  -- Con la hora del reloj y no el día en que se quitó: manda la más reciente, y
+  -- con el día ganaría la buena que se puso ese mismo día.
+  insert into control.direccion_verificada
+      (id, negocio_id, establecimiento_id, huella_de_la_direccion, esta_verificada, fuente, verificada_en)
+    values (nucleo.uuid_nuevo(), p_negocio, p_local, v_ultima.huella_de_la_direccion, false, 'al_restaurar',
+            pg_catalog.clock_timestamp());
+  return true;
 end
 $function$
 ;

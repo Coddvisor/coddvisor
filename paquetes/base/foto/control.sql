@@ -375,15 +375,15 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_nucleo sobre id: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre situacion: SELECT
 
--- tabla control.direccion_verificada (clase control; seguridad por fila: no): Cada marca del equipo de Coddvisor sobre la dirección de un local (RF-TAL-14, decisión del 12-dic-2026): sin una vigente, la primera entrevista no es en el local. Solo se anexa y manda la última. Nunca de una persona natural. Cambian solo dos cosas: quién la marcó, que se vacía pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25), y la huella de la dirección, que se vacía una vez, cuando el local se olvida (R21, RF-TAL-16).
+-- tabla control.direccion_verificada (clase control; seguridad por fila: no): Cada marca del equipo de Coddvisor sobre la dirección de un local (RF-TAL-14, decisión del 12-dic-2026), y la que se vuelve a quitar al restaurar una copia (R21): sin una vigente, la primera entrevista no es en el local. Solo se anexa y manda la última. Nunca de una persona natural. Cambian solo dos cosas: quién la marcó, que se vacía pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25), y la huella de la dirección, que se vacía una vez, cuando el local se olvida (R21, RF-TAL-16).
 create table control.direccion_verificada (
   id uuid not null,  -- UUIDv7.
   negocio_id uuid not null,  -- El negocio del local. No se llama tenant_id: esta tabla es del plano de control.
   establecimiento_id uuid not null,  -- El local cuya dirección se verificó o se revocó.
   huella_de_la_direccion text (estadísticas 0),  -- [personal] La huella de la dirección, el distrito y la división territorial del local al marcar, sin mayúsculas ni espacios de más, firmada con el secreto de la base (empleo.huella_de_la_direccion): sin el secreto, una lista de direcciones no la confirma. Sale de un dato personal (la dirección puede ser la de una casa), por eso es [personal] y sin resúmenes (BD-17). Si la dirección cambia, la huella ya no coincide y la marca deja de valer. Vacía solo si el local se olvidó.
-  esta_verificada boolean not null,  -- Verdadero si el equipo la verificó; falso si la revocó.
-  fuente text not null,  -- Quién la revisó: equipo (el equipo de Coddvisor). Otra fuente llega con su lista.
-  verificada_por uuid,  -- La cuenta del equipo que marcó. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la marca sigue, sin quién (R13, RF-TAL-25).
+  esta_verificada boolean not null,  -- Verdadero si el equipo la verificó; falso si la revocó, o si se volvió a quitar al restaurar una copia.
+  fuente text not null,  -- De dónde sale la marca: equipo (la puso el equipo de Coddvisor) o al_restaurar (se volvió a quitar después de restaurar una copia, porque el equipo ya la había quitado; nunca verifica ni dice quién). Otra fuente llega con su lista.
+  verificada_por uuid,  -- La cuenta del equipo que marcó. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la marca sigue, sin quién (R13, RF-TAL-25). Vacía desde que nace con la fuente al_restaurar: quién la quitó se perdió con la copia.
   verificada_en timestamp with time zone not null,  -- Cuándo se marcó (la hora del reloj): manda la más reciente.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anexó la fila. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: quién marcó está en verificada_por, que se vacía pasados los años de la política. Lo pone la base.
@@ -393,8 +393,9 @@ create table control.direccion_verificada (
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   olvidado_en timestamp with time zone  -- Cuándo se vació la huella, porque el local se olvidó (RF-TAL-16). Con esta fecha la marca está eliminada; sin ella, la huella no falta. No se quita.
 );
+-- regla direccion_verificada_al_restaurar_solo_quita: CHECK (((fuente <> 'al_restaurar'::text) OR ((NOT esta_verificada) AND (verificada_por IS NULL))))
 -- regla direccion_verificada_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla direccion_verificada_fuente_valida: CHECK ((fuente = 'equipo'::text))
+-- regla direccion_verificada_fuente_valida: CHECK ((fuente = ANY (ARRAY['equipo'::text, 'al_restaurar'::text])))
 -- regla direccion_verificada_huella_valida: CHECK ((huella_de_la_direccion ~ '^[0-9a-f]{64}$'::text))
 -- regla direccion_verificada_local_fkey: FOREIGN KEY (negocio_id, establecimiento_id) REFERENCES nucleo.establecimiento(tenant_id, id) ON DELETE RESTRICT
 -- regla direccion_verificada_olvido: CHECK ((((olvidado_en IS NULL) = (huella_de_la_direccion IS NOT NULL)) AND ((olvidado_en IS NULL) OR (estado = 'eliminado'::text))))
