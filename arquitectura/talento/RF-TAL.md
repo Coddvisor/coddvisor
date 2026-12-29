@@ -995,8 +995,8 @@ rol de integrantes (RF-TAL-18), los roles del equipo de Coddvisor cerrados
 (RF-TAL-25), los permisos quitados a un rol
 (RF-TAL-57), y las postulaciones retiradas (RF-TAL-09), las entrevistas
 canceladas (RF-TAL-14) y los bloqueos (RF-TAL-13) de quien postula; vuelve a
-retirar los avisos que el equipo retiró (RF-TAL-17) y a quitar las direcciones
-que dejó de dar por verificadas (RF-TAL-14); y cancela las
+retirar los avisos que el equipo retiró (RF-TAL-17) y a dejar sin verificar las
+direcciones que dejó de dar por verificadas (RF-TAL-14); y cancela las
 invitaciones pendientes. (Cambio del 29-dic-2026, R21, decidido por FA: antes,
 un aviso retirado después de la copia volvía a la vista, el negocio volvía a
 leer a quienes postularon, y una dirección que el equipo ya no daba por buena

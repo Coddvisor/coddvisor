@@ -1280,8 +1280,9 @@ mientras tanto.
   `control.acceso_retirado`, en una migración con `-- contraer:`, y
   `empleo.leer_la_lista_de_olvidados`, con `-- reemplaza:`. Los comentarios de la
   tabla, de `tipo`, de `resumen` y de `como_quedo` dicen que la huella de un aviso
-  no lo esconde, porque su id es público, y la de un local sí. Necesita: T109.
-  Cumple: RF-TAL-16.
+  no lo esconde, porque su id es público, y que la de un local solo lo esconde de
+  quien no es de ese negocio ni del equipo, ni tiene la base o una copia.
+  Necesita: T109. Cumple: RF-TAL-16.
   Hecho cuando: las pruebas de T109 pasan.
 - [ ] T111 El núcleo `empleo.retirar_aviso_de` sale de `empleo.resolver_revision`
   (fila 40), en un commit que solo ordena, con los pasos y los candados en el
@@ -1313,7 +1314,8 @@ mientras tanto.
   `paquetes/base/pruebas/direccion-quitada-al-restaurar.test.ts`: una marca no nace
   sin quién, salvo con la fuente `al_restaurar` y una entrada `direccion` de ese
   local; con esa fuente no verifica ni dice quién; el núcleo anexa una marca que
-  dice que no está verificada y, si ya lo estaba, no anexa nada; y vaciar quién
+  dice que no está verificada, también si se verificó el mismo día de la entrada, y
+  no anexa nada si la última ya decía que no; y vaciar quién
   pasados los años y vaciar la huella de un local olvidado siguen igual. Necesita:
   T110. Cumple: RF-TAL-14.
   Hecho cuando: la prueba falla porque la fuente no existe.
@@ -1329,7 +1331,10 @@ mientras tanto.
   situación, y sobre uno que esperaba al equipo o era un borrador. El que esperaba
   se arma por las puertas (un negocio nuevo, y uno con su vuelta pendiente), no a
   mano, y el de la vuelta pendiente cuenta una aplicada y ninguna que ya estaba.
-  Y los de una dirección quitada después de la copia. Necesita: T111, T113, T115.
+  Y los de una dirección quitada después de la copia, y el de la lista que perdió
+  un `local`. Las entradas se escriben a mano, porque los disparadores llegan en
+  T119; la de la dirección quitada y vuelta a verificar antes de la copia va en la
+  copia y en la lista, con el mismo id. Necesita: T111, T113, T115.
   Cumple: RF-TAL-14, RF-TAL-16, RF-TAL-17.
   Hecho cuando: los casos fallan porque nada vuelve a retirar el aviso ni a quitar
   la marca.
@@ -1338,7 +1343,8 @@ mientras tanto.
   pública, su versión no está ya retirada y no hay uno pendiente; y
   `empleo.filas_de_la_lista`, `empleo.volver_a_olvidar` y
   `empleo.olvidos_pendientes` con los tipos `aviso` y `direccion`, en ese orden,
-  entre `bloqueo` y `membresia`. Ninguno trae cuenta: sus ramas van antes de la que
+  entre `bloqueo` y `membresia`; `olvidos_pendientes` cuenta los olvidos perdidos
+  por tipo y huella. Ninguno trae cuenta: sus ramas van antes de la que
   da por olvidada una postulación sin ella. Necesita: T116. Cumple: RF-TAL-14,
   RF-TAL-16, RF-TAL-17.
   Hecho cuando: pasan los casos de T116, menos el del borrador.
@@ -1353,12 +1359,13 @@ mientras tanto.
   verificarla o repetirlo, ninguna; volver a olvidar no deja dos. Suma `aviso` y
   `direccion` a los tipos que espera `volver-a-olvidar.test.ts` (los pendientes, el
   orden por partes y la lista entera, que pasa a nueve) sin quitar ninguna
-  comprobación. Necesita: T110, T117. Cumple: RF-TAL-14, RF-TAL-16.
+  comprobación. Necesita: T110, T117, T118. Cumple: RF-TAL-14, RF-TAL-16.
   Hecho cuando: `accesos-retirados.test.ts` y `volver-a-olvidar.test.ts` pasan
   enteras y las carreras de retirar siguen en verde.
 - [ ] T120 Los papeles: el inventario de datos personales dice que la huella es
   también de un negocio, que puede ser una persona natural, que quien vio el aviso
-  la puede calcular y que al olvidar a la persona queda; BD-16 en
+  la puede calcular y que al olvidar a la persona queda, y que la de una dirección
+  es la misma que la de su local en `control.olvido`; BD-16 en
   `../../../bases/02-base-de-datos.md`; y las tablas de `../../../modulos/empleo.md`.
   Necesita: T119. Cumple: RF-TAL-16, RNF-PRI-06.
   Hecho cuando: `pnpm verificar` pasa, con el sello y la foto rehechos.
