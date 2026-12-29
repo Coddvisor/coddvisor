@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-15
-Aprobó: DR, 2026-12-23
+Aprobó: DR, 2026-12-29
 
 El plan de `especificacion.md`. Sale de la revisión del subagente `arquitecto`
 sobre el código de `main` del 15-dic-2026. Lo marcado «por confirmar» es
@@ -86,18 +86,48 @@ en `ui-web`.
 
 **3. Las recetas, en tres capas, todas a la vez.**
 - Se decidió: cada receta se parte en la parte común, que solo lleva lo que
-  entienden Tailwind y Uniwind; la capa de la web (`hover:`, `focus-visible:`,
-  `motion-*:`, `cursor-*`, `sr-only`, `transition-*`, `has-*`, `min-h-dvh`), y
-  la del toque (`active:` y la variante `movimiento`). La lista de lo que solo
-  sirve en la web es un dato, y una prueba la aplica a la parte común. El
-  primer commit congela las clases que arma hoy cada receta en cada variante;
-  el que separa no cambia ninguna.
+  entienden Tailwind y Uniwind; la capa de la web, y la del toque (`active:` y
+  la variante `movimiento`). La lista de lo que solo sirve en la web es un
+  dato, y una prueba la aplica a la parte común. El primer commit congela las
+  clases que arma hoy cada receta en cada variante; el que separa no cambia
+  ninguna.
+  - **La lista lleva catorce familias de clases.** Ocho no dicen nada en un
+    teléfono: `hover:`, `focus-visible:`, `motion-*:`, `cursor-*`, `sr-only`,
+    `transition-*`, `has-*` y `min-h-dvh`. Las otras seis las midió la prueba
+    T9 (`bench/resultados/catalogo-movil.md`, «Las recetas de verdad en el
+    teléfono»): Uniwind las deja fuera sin avisar. Son lo que mira a los hijos
+    (`[&>svg]:shrink-0`); la rejilla y las medidas que el teléfono no tiene
+    (`grid-cols-1`, `col-start-1`, `sticky`, `w-fit`, `w-max`); lo que mira un
+    atributo `aria` (`aria-invalid:`, `aria-busy:`); lo que dibuja una pieza de
+    más (`before:`, `after:`, `backdrop:`); lo que mira al grupo (`group-*`); y
+    el lugar entre hermanos y lo que se abre (`first:`, `last:`, `open:`).
+  - **La parte común tampoco lleva un paso fuera de la escala** (`p-5`): en la
+    web no hace nada y en el teléfono sí, porque Uniwind pide `--spacing`.
+  - **Lo que el teléfono también necesita lo hace la capa del toque con una
+    variante.** El borde del error de un campo, que la web pinta con
+    `aria-invalid:`, en el teléfono es una variante que elige el componente.
+  - **El borde del botón principal va en cada lado con su clase.** Con Uniwind
+    1.14.0 la clase de hoy da un borde de 40 píxeles en vez de 4. Se queda en
+    la capa de la web, tal como está, y la capa del toque la escribe con el
+    cálculo al revés (`calc(-1*var(--line-primary-edge))`), que da 4 en los
+    dos lados. Así la web no cambia ninguna clase y la foto de las recetas no
+    se vuelve a congelar.
+
+  (Cambio del 29-dic-2026, por el resultado de la prueba T9: antes, la lista
+  llevaba solo las ocho primeras familias, y el plan no decía nada del borde
+  del botón ni de los pasos fuera de la escala. Con la lista corta, 79 clases
+  que el teléfono ignora quedaban en la parte común y las recetas se habrían
+  tenido que partir dos veces.)
 - Se descartó: separar solo las recetas que hoy tienen par en el teléfono, que
-  deja dos reglas a la vez y obliga a R16 a separar otra vez; y poner la capa
+  deja dos reglas a la vez y obliga a R16 a separar otra vez; poner la capa
   de la web en `ui-web` y la del toque en `ui-movil`, que reparte la forma de un
-  componente en dos paquetes.
+  componente en dos paquetes; y corregir el borde del botón con una sola clase
+  para los dos lados, que cambia una clase de la web ya congelada.
 - Se rompe si: alguien empieza a fusionar clases con `tailwind-merge`. Hoy se
   usa `tailwind-variants/lite`, sin fusión: el orden de las capas no importa.
+  También si una versión nueva de Uniwind deja fuera otra familia de clases:
+  no avisa, así que se vuelve a medir con `medir/recetas-de-verdad.cjs` de la
+  prueba T9 al subir Uniwind.
 
 **4. Cada componente se ve solo, en el teléfono y en el navegador.**
 - Se decidió: las historias se escriben una vez, en el formato de Storybook
@@ -294,7 +324,7 @@ sistema: viven en `bench/` y no nombran código.
 | 5 | Cada letra de cada producto tiene su archivo por peso, y el tema del teléfono da un solo nombre de letra | EX-17 | La letra dentro de la app |
 | 6 | Las clases de cada receta en cada variante, congeladas antes de separar | EX-17 | Talento igual |
 | 7 | Las capturas de Talento, antes y después, en Docker | RF-TAL-19 | Talento igual, por capturas |
-| 8 | La parte común no lleva nada que solo sirve en la web; la lista es un dato | EX-17, EX-08 | Recetas compartidas |
+| 8 | La parte común no lleva nada que solo sirve en la web (las catorce familias de la decisión 3) ni un paso fuera de la escala; la lista es un dato | EX-17, EX-08 | Recetas compartidas |
 | 9 | Cada receta compartida declara sus parejas de texto y fondo, y cada una llega a AA en claro y en oscuro; ningún color de texto queda sin pareja; nada lleva sombra en reposo | EX-18, EX-17 | Contraste AA |
 | 10 | La letra al máximo: ninguna parte con texto tiene alto fijo (solo alto mínimo), ningún `allowFontScaling={false}` y ningún tope de letra fuera de un token | EX-18 | La letra al máximo |
 | 11 | La pestaña marcada: siempre una y solo una; una fila o un grupo sin pestaña (Ajustes o Ayuda, cuando no caben en la barra) marcan «Más»; una pantalla sin fila marca la cuenta si la barra la tiene, y «Más» si no; un caso de control quita la marca de «Más» y otro la de la cuenta en una pantalla sin fila, y la prueba falla con cada uno | EX-26 | Siempre una pestaña marcada |
