@@ -25,7 +25,12 @@
         "codigo": "PEN",
         "decimales": 2
       },
-      "prefijoDeEmpresa": "20"
+      "prefijoDeEmpresa": "20",
+      "saludo": {
+        "dia": 5,
+        "tarde": 12,
+        "noche": 19
+      }
     }
   }
 }

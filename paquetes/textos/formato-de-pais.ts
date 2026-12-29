@@ -33,6 +33,13 @@ export interface FormatoDePais {
    * negocio es de una empresa o de una persona. Un país que no lo dice no muestra la diferencia.
    */
   readonly prefijoDeEmpresa?: string | undefined;
+  /**
+   * Desde qué hora se saluda con «buenos días», «buenas tardes» y «buenas noches», de 0 a 23 (RF-TAL-58). De la
+   * noche a la mañana siguiente es noche. Un país que no lo dice saluda sin la hora.
+   */
+  readonly saludo?:
+    | { readonly dia: number; readonly tarde: number; readonly noche: number }
+    | undefined;
   /** El orden de la fecha y su separador: día, mes y año con «/». */
   readonly fecha: { readonly orden: readonly ParteDeFecha[]; readonly separador: string };
   /** Cómo se redondea un importe al mostrarlo (paquetes/nucleo). */
@@ -58,6 +65,9 @@ function separador(valor: unknown): valor is string {
   return texto(valor) && SIN_CIFRAS.test(valor);
 }
 
+const hora = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 23;
+
 /** El formato de un país, revisado. «pais» solo nombra el origen en el error. */
 export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
   const falta = (que: string) =>
@@ -69,6 +79,7 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
     importe,
     simbolos,
     prefijoDeEmpresa,
+    saludo,
     fecha,
     redondeo,
   } = datos as Record<string, unknown>;
@@ -117,6 +128,14 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
   ) {
     throw falta("dice con qué empieza el número de una empresa, y no son solo cifras");
   }
+  let horas: FormatoDePais["saludo"];
+  if (saludo !== undefined) {
+    const { dia, tarde, noche } = (saludo ?? {}) as Record<string, unknown>;
+    if (!hora(dia) || !hora(tarde) || !hora(noche) || !(dia < tarde && tarde < noche)) {
+      throw falta("no dice las horas del saludo, de 0 a 23 y en orden: día, tarde y noche");
+    }
+    horas = Object.freeze({ dia, tarde, noche });
+  }
   const { orden, separador: separadorDeFecha } = (fecha ?? {}) as Record<string, unknown>;
   if (
     !Array.isArray(orden) ||
@@ -141,5 +160,6 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
     redondeo: redondeo as ModoDeRedondeo,
     ...(delPais ? { moneda: delPais } : {}),
     ...(prefijoDeEmpresa ? { prefijoDeEmpresa } : {}),
+    ...(horas ? { saludo: horas } : {}),
   });
 }
