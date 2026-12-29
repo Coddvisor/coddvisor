@@ -66,7 +66,7 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
 
 ## Solicitud 2: el equipo lee lo que se reportó
 
-- [ ] T8 Qué versiones tocó el caso: primero, en
+- [x] T8 Qué versiones tocó el caso: primero, en
   `el-caso-dice-lo-que-se-reporto.test.ts`, «los reportes de antes tienen su
   versión, y la tabla no guarda ninguna cuenta ni la hora», y la tabla nueva en
   la lista de `reporte-sin-marcas.test.ts`; después la migración 2 con
@@ -74,33 +74,33 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   `TABLAS_DE_CONTROL`, y su porqué en `02-base-de-datos.md`.
   Necesita: T7. Cumple: RF-TAL-17.
   Hecho cuando: las dos pruebas pasan y el verificador de la base acepta la tabla,
-  con sus comentarios y permisos.
-- [ ] T9 Reportar las anota: primero «se anota la versión publicada y la
+  con sus comentarios y permisos. (hecha por FA, 2026-12-28)
+- [x] T9 Reportar las anota: primero «se anota la versión publicada y la
   aceptada, también pasado el tope del día»; después `anotar_reporte`,
   `reportar_aviso` y `reportar_desde_postulacion`, en la misma migración.
   Necesita: T8. Cumple: RF-TAL-17.
   Hecho cuando: esa prueba pasa, y las de los topes y del mismo `op_id` siguen
-  pasando sin cambiar.
-- [ ] T10 El caso entrega los textos: primero «cerró y borró la frase, y el caso
+  pasando sin cambiar. (hecha por FA, 2026-12-28)
+- [x] T10 El caso entrega los textos: primero «cerró y borró la frase, y el caso
   la muestra», «volvió a publicar limpio, y salen el aceptado y el publicado»,
   «guardar sin cambiar nada no dice que cambió» y «nada dice quién reportó»;
   después `leer_caso`, en la misma migración. Necesita: T9. Cumple: RF-TAL-17.
   Hecho cuando: las cuatro pasan, los textos de un local olvidado no traen su
-  distrito, y `pnpm candado` y `pnpm foto` quedan al día.
-- [ ] T11 El contrato y la ruta: primero, en `reportes.test.ts`, el caso con
+  distrito, y `pnpm candado` y `pnpm foto` quedan al día. (hecha por FA, 2026-12-28)
+- [x] T11 El contrato y la ruta: primero, en `reportes.test.ts`, el caso con
   textos y sin ellos; después `avisoHoy` y `textos` en `equipo.ts` y en
   `rutaCaso`. Necesita: T10. Cumple: RF-TAL-17.
   Hecho cuando: la prueba pasa y los sueldos de cada texto llevan los decimales
-  de su moneda.
-- [ ] T12 La pantalla del caso y la maqueta: primero, en
+  de su moneda. (hecha por FA, 2026-12-28)
+- [x] T12 La pantalla del caso y la maqueta: primero, en
   `revision-de-avisos.e2e.ts`, «lee la frase reportada de un aviso cerrado y lo
   retira» y «desestimar uno cerrado no dice que sigue a la vista»; después
   `equipo.tsx`, los textos del plan en `talento.json` y la maqueta.
   Necesita: T11. Cumple: RF-TAL-17.
   Hecho cuando: las dos pruebas pasan y `revisor-de-pantallas` no deja
-  hallazgos a 375 px, en claro y en oscuro.
-- [ ] T13 La `/revision-adversaria` de esta solicitud, con lo que el caso podría
+  hallazgos a 375 px, en claro y en oscuro. (hecha por FA, 2026-12-28)
+- [x] T13 La `/revision-adversaria` de esta solicitud, con lo que el caso podría
   dejar deducir de quien reportó, y `arquitectura/modulos/empleo.md` al día.
   Necesita: T12. Cumple: RF-TAL-17.
   Hecho cuando: no quedan hallazgos confirmados abiertos y `pnpm verificar`
-  pasa.
+  pasa. (hecha por FA, 2026-12-28)
