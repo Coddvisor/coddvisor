@@ -100,11 +100,14 @@ export async function levantarMotor(opciones: {
   entorno: Record<string, string>;
   google?: GoogleFalso;
   funcion?: FuncionDelMotor;
+  /** Otros puertos de esta máquina que el motor alcanza por host.testcontainers.internal. */
+  puertos?: readonly number[];
 }): Promise<Motor> {
   const funcion = opciones.funcion ?? TALENTO;
   const paquete = await empaquetar(funcion.arranque);
   if (opciones.google)
     await TestContainers.exposeHostPorts(Number(new URL(opciones.google.url).port));
+  if (opciones.puertos?.length) await TestContainers.exposeHostPorts(...opciones.puertos);
   const proxy = certificadosDelProxy();
   const lineas: string[] = [];
   try {

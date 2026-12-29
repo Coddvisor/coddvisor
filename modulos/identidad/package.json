@@ -22,6 +22,8 @@
   "dependencies": {
     "@better-auth/core": "catalog:",
     "@coddvisor/base": "workspace:*",
+    "@coddvisor/correo": "workspace:*",
+    "@coddvisor/nucleo": "workspace:*",
     "@hono/zod-openapi": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",

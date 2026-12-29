@@ -2,6 +2,7 @@
 // privado en caché, los errores como problem+json con su clave de texto, y las
 // rutas de cada módulo montadas aquí.
 
+import { type Correo, crearCorreo } from "@coddvisor/correo";
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
 import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
 import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
@@ -17,6 +18,7 @@ import {
   lectorDeSesion,
   respuestaDeProblema,
   rutasDeIdentidad,
+  rutasDeLaEntrada,
   rutasDeNegocios,
   SIN_VUELTA_ATRAS_EN_IDENTIDAD,
 } from "@coddvisor/identidad/servidor";
@@ -24,6 +26,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { alFallar, SIN_CACHE } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
+import { cartaDelCodigo } from "./correo-del-codigo.ts";
 import type { Entorno } from "./entorno.ts";
 import { identificadoresPorPais } from "./identificadores.ts";
 import {
@@ -54,6 +57,11 @@ export interface DependenciasDelServidor {
   readonly identificadores?: ReglasDeIdentificadorPorPais;
   /** El reloj del segundo paso, para las pruebas. */
   readonly ahora?: () => number;
+  /**
+   * Por dónde salen los códigos para entrar (RF-TAL-55). Si falta, Resend con la llave
+   * del entorno; sin llave, está apagado. Las pruebas pasan el falso.
+   */
+  readonly correo?: Correo;
   /** El freno por IP de los reportes. Si falta, uno con el tope del entorno. */
   readonly frenoDeReportes?: FrenoPorIp;
   /** El freno por IP de las visitas. Si falta, uno con el tope del entorno. */
@@ -82,6 +90,10 @@ export function crearApp({
   consultas = consultasPorPais(conexion),
   identificadores = identificadoresPorPais(),
   ahora,
+  correo = crearCorreo({
+    llave: entorno.CORREO_DE_CODIGOS_LLAVE,
+    remitente: entorno.CORREO_DE_CODIGOS_REMITENTE,
+  }),
   frenoDeReportes = crearFrenoPorIp(entorno.REPORTES_POR_IP_POR_HORA),
   frenoDeVisitas = crearFrenoPorIp(entorno.VISITAS_POR_IP_POR_HORA),
 }: DependenciasDelServidor) {
@@ -92,6 +104,12 @@ export function crearApp({
     google: {
       clienteId: entorno.GOOGLE_CLIENTE_ID,
       clienteSecreto: entorno.GOOGLE_CLIENTE_SECRETO,
+    },
+    codigo: {
+      correo,
+      carta: (codigo, minutos) => cartaDelCodigo(aplicacion.origen, codigo, minutos),
+      cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,
+      ...(ahora ? { ahora } : {}),
     },
   });
   const portero = crearPortero(entorno.PORTERO_LLAVE);
@@ -145,6 +163,7 @@ export function crearApp({
 
   app.get("/api/salud", (c) => c.json({ ok: true }));
   app.on(["GET", "POST"], "/api/auth/*", atenderLaEntrada(auth));
+  app.route("/", rutasDeLaEntrada({ auth }));
   app.route(
     "/",
     rutasDeIdentidad({

@@ -23,10 +23,12 @@
   },
   "dependencies": {
     "@coddvisor/base": "workspace:*",
+    "@coddvisor/correo": "workspace:*",
     "@coddvisor/empleo": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
     "@coddvisor/pais-pe": "workspace:*",
     "@coddvisor/tesoreria": "workspace:*",
+    "@coddvisor/textos": "workspace:*",
     "@hono/node-server": "catalog:",
     "@hono/zod-openapi": "catalog:",
     "drizzle-orm": "catalog:",
@@ -35,7 +37,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@coddvisor/textos": "workspace:*",
     "@electric-sql/pglite": "catalog:",
     "@testcontainers/postgresql": "catalog:",
     "@types/node": "catalog:",
