@@ -192,9 +192,28 @@ async function sembrar(browser: Browser): Promise<{ paginas: Paginas; datos: Dat
   const mensaje = conMensaje.datos.mensajes.at(-1)?.id ?? "";
   expect(mensaje, "el mensaje, en la cola del equipo").not.toBe("");
 
+  // Cambia el nombre de su negocio: con un aviso aprobado, espera al equipo (RF-TAL-54).
+  const suFicha = await api<{ version: number }>(duena, "/api/talento/negocio/ficha");
+  const cambiada = await api<{ enEspera: { id: string } | null }>(
+    duena,
+    "/api/talento/negocio/ficha",
+    "PUT",
+    {
+      opId: crypto.randomUUID(),
+      version: suFicha.datos.version,
+      nombre: "Pollería de las Rutas y Caminos",
+      giro: "restaurante",
+      desdeAnio: 2014,
+      tamano: null,
+      frase: null,
+    },
+  );
+  const cambioDeFicha = cambiada.datos.enEspera?.id ?? "";
+  expect(cambioDeFicha, "el nombre nuevo, en espera").not.toBe("");
+
   return {
     paginas: { visita, persona, duena, equipo },
-    datos: { aviso, postulacion: postulada.datos.id, caso, mensaje },
+    datos: { aviso, postulacion: postulada.datos.id, caso, mensaje, cambioDeFicha },
   };
 }
 

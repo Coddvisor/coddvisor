@@ -183,10 +183,18 @@
   function cuerpoCaso(k) {
     const n = neg(k.negocio);
     if (k.tipo === 'ficha') return `<p>${esc(k.detalle)}</p><p class="chico medio">Revise que sea la Ficha RUC de ${esc(n.nombre)}, enviada desde SUNAT y de las últimas ${Q.fichaRuc.horasDeVigencia} horas. No guardamos el documento.</p>`;
-    if (k.tipo === 'primer_aviso') return `<dl class="datos"><div class="dato"><dt>Puesto</dt><dd>${esc(k.puesto)}</dd></div><div class="dato"><dt>Tareas</dt><dd>${esc(k.tareas)}</dd></div><div class="dato"><dt>Sueldo</dt><dd>${esc(k.pago)}</dd></div></dl>${k.empresa ? quienEs(k) : ''}`;
-    if (k.tipo === 'reporte') return `${k.reportado ? '' : `<p><b>${esc(k.puesto)}</b></p>`}<ul class="lista-eq sin-barra">${k.reportes.map((r) => `<li><span>${esc(r.t)}</span><span class="cifra">${r.n}</span></li>`).join('')}</ul><p class="chico medio">Nadie ve quién reportó. Si lo desestima, el aviso queda como está. Si lo retira, el público ya no lo ve, el negocio ya no abre sus postulaciones y se cancelan sus entrevistas pendientes.</p>`;
+    // RF-TAL-54: lo de antes y lo nuevo, uno al lado del otro. Se aprueba lo que se leyó.
+    if (k.tipo === 'cambio_de_ficha') {
+      const f = C.E.fichas[k.negocio], par = (que, antes, nuevo) => (nuevo ? `<section class="bloque"><h3>${que}</h3><dl class="datos"><div class="dato"><dt>Hoy se ve</dt><dd>${antes ? esc(antes) : '<span class="suave">Nada</span>'}</dd></div><div class="dato"><dt>Lo nuevo</dt><dd><b>${esc(nuevo)}</b></dd></div></dl></section>` : '');
+      return `${par('El nombre', f.nombre, k.nuevo.nombre)}${par('La frase', f.frase, k.nuevo.frase)}
+        <dl class="datos"><div class="dato"><dt>RUC</dt><dd>${esc(k.empresa.ruc)}</dd></div><div class="dato"><dt>Razón social en la SUNAT</dt><dd>${esc(k.empresa.razonSocial)}</dd></div></dl>
+        <p class="chico medio">Mientras espera, el público sigue viendo lo de antes.</p>`;
+    }
+    if (k.tipo === 'primer_aviso') return `<dl class="datos"><div class="dato"><dt>Puesto</dt><dd>${esc(k.puesto)}</dd></div><div class="dato"><dt>Tareas</dt><dd>${esc(k.tareas)}</dd></div><div class="dato"><dt>Sueldo</dt><dd>${esc(k.pago)}</dd></div>${C.E.fichas[k.negocio]?.frase ? `<div class="dato"><dt>Su frase</dt><dd>${esc(C.E.fichas[k.negocio].frase)}</dd></div>` : ''}</dl>${k.empresa ? quienEs(k) : ''}`;
+    if (k.tipo === 'reporte') return `${k.reportado ? '' : `<p><b>${esc(k.puesto)}</b></p>`}${C.E.fichas[k.negocio]?.frase ? `<p class="chico medio">Su frase: ${esc(C.E.fichas[k.negocio].frase)}</p>` : ''}<ul class="lista-eq sin-barra">${k.reportes.map((r) => `<li><span>${esc(r.t)}</span><span class="cifra">${r.n}</span></li>`).join('')}</ul><p class="chico medio">Nadie ve quién reportó. Si lo desestima, el aviso queda como está. Si lo retira, el público ya no lo ve, el negocio ya no abre sus postulaciones y se cancelan sus entrevistas pendientes.</p>`;
     return `<p>Canceló ${k.veces} entrevistas ya aceptadas: ${C.yLista(k.fechas.map((d) => C.elDia(d)))}.</p><p class="chico medio">Solo se marca como revisado. Si sigue, llámelo.</p>`;
   }
+  const motivosDe = (k) => (k.tipo === 'ficha' ? Q.motivos.ficha : k.tipo === 'cambio_de_ficha' ? D.motivosDeLaFicha : Q.motivos.aviso);
   // R34 (RF-TAL-17): primero lo que se reportó, aunque el negocio lo haya cambiado después; el que aceptó quien postuló va
   // aparte, solo si es otro. Cada texto dice si así está hoy; el de hoy va al final solo si no es ninguno de ellos. Con el
   // aviso cerrado, desestimar no dice que sigue a la vista.
@@ -258,6 +266,7 @@
   function decidir(id, decision, motivo = null) {
     const k = Q.casos.find((x) => x.id === id), T = Q.tipos[k.tipo], n = neg(k.negocio);
     eq().resueltos[id] = { decision, motivo, quien: yo().id };
+    if (k.tipo === 'cambio_de_ficha' && decision === 'aprobar') Object.assign(C.E.fichas[k.negocio], Object.fromEntries(Object.entries(k.nuevo).filter(([, v]) => v)));
     const hecho = alAprobar(k, 'hecho');
     anotar(`${n.nombre}: ${decision === 'aprobar' ? hecho : T.noHecho}`);
     C.cerrarTodo(); C.render();
@@ -267,7 +276,7 @@
     'aprobar-caso': (el) => decidir(el.dataset.id, 'aprobar'),
     'rechazar-caso': (el) => {
       const k = Q.casos.find((x) => x.id === el.dataset.id), T = Q.tipos[k.tipo];
-      const motivos = k.tipo === 'ficha' ? Q.motivos.ficha : Q.motivos.aviso;
+      const motivos = motivosDe(k);
       C.abrirDialogo({
         titulo: T.rechazar,
         cuerpo: `<p class="medio">Elija el motivo de la lista. ${esc(neg(k.negocio).nombre)} lo lee tal cual, con lo que puede hacer.</p>
@@ -276,7 +285,7 @@
       });
     },
     'rechazar-caso-si': (el) => {
-      const k = Q.casos.find((x) => x.id === el.dataset.id), motivos = k.tipo === 'ficha' ? Q.motivos.ficha : Q.motivos.aviso;
+      const k = Q.casos.find((x) => x.id === el.dataset.id), motivos = motivosDe(k);
       const elegido = C.capaArriba().querySelector('input[name="motivo-eq"]:checked');
       if (!elegido) { C.toast('Elija el motivo de la lista.', { icono: 'info' }); return; }
       decidir(k.id, 'rechazar', motivos[Number(elegido.value)]);

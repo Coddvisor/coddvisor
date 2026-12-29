@@ -4,7 +4,7 @@
 // RF-TAL-17 (R34): de un reporte, el equipo lee primero lo que se reportó, y nada promete que el aviso sigue a
 // la vista si ya no lo está.
 import type { Caso, Catalogos, TextoReportado } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it, vi } from "vitest";
 
@@ -200,6 +200,14 @@ describe("RF-TAL-17: el caso de un reporte dice lo que se reportó", () => {
     });
     assert.include(h, FRASE);
     assert.notInclude(h, texto("talento.equipo.aviso_cerrado"));
+  });
+
+  it("RF-TAL-17, RF-TAL-54: la frase del negocio se lee una vez, antes de lo que se reportó", () => {
+    const suFrase = "Cocina casera desde temprano";
+    const h = dibujar({ ...DE_REPORTE, frase: suFrase });
+    assert.strictEqual(veces(h, suFrase), 1);
+    assert.isBelow(h.indexOf(suFrase), h.indexOf(texto("talento.equipo.lo_reportado")));
+    assert.notInclude(dibujar(DE_REPORTE), texto("talento.equipo.ficha.su_frase"));
   });
 
   it("RF-TAL-17: sin los textos, como en un servidor anterior, se lee el de hoy", () => {

@@ -30,7 +30,7 @@ import {
   sembrarTalento,
 } from "./talento.ts";
 
-const ESTA = "20270129100000_el_caso_dice_lo_que_se_reporto.sql";
+const ESTA = "20270207090000_el_caso_dice_lo_que_se_reporto.sql";
 
 let db: PGlite;
 let t: Equipo;

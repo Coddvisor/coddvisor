@@ -2,6 +2,7 @@
 // su resolución, y su app de códigos.
 import { z } from "@hono/zod-openapi";
 import { MensajeEnLaCola } from "./escribanos.ts";
+import { CambioDeFichaEnLaCola } from "./ficha-del-negocio.ts";
 import { ReportesDelCaso } from "./reporte.ts";
 import { MOTIVOS_DE_ENTRADA } from "./valores.ts";
 
@@ -28,6 +29,8 @@ export const Cola = z
     casos: z.array(CasoDeLaCola),
     /** Desde R39: los mensajes a Coddvisor que esperan respuesta, el más antiguo primero (RF-TAL-47). */
     mensajes: z.array(MensajeEnLaCola).optional(),
+    /** Desde R46: los negocios que cambiaron su nombre o su frase, el más antiguo primero (RF-TAL-54). */
+    cambiosDeFicha: z.array(CambioDeFichaEnLaCola).optional(),
   })
   .openapi("ColaDelEquipo");
 export type Cola = z.infer<typeof Cola>;
@@ -161,6 +164,13 @@ export const Caso = z
       })
       .nullable()
       .optional(),
+    /** Desde R46: la frase del negocio, que sale en el aviso (RF-TAL-54). null si no tiene. */
+    frase: z.string().nullable().optional(),
+    /**
+     * Desde R46, el primer aviso de un negocio que ya guardó su ficha: la huella
+     * del nombre y la frase que se leen aquí. Aprobar la devuelve.
+     */
+    huellaDeLaFicha: z.string().nullable().optional(),
     opciones: z.array(OpcionDelCaso),
   })
   .openapi("CasoDelEquipo");
@@ -172,7 +182,15 @@ export type Caso = z.infer<typeof Caso>;
  */
 export const Resolver = z
   .discriminatedUnion("decision", [
-    z.object({ decision: z.literal("aprobar") }),
+    z.object({
+      decision: z.literal("aprobar"),
+      /** La que trajo el caso, si trajo una: se aprueban el nombre y la frase que se leyeron. */
+      huellaDeLaFicha: z
+        .string()
+        .regex(/^[0-9a-f]{64}$/)
+        .nullable()
+        .optional(),
+    }),
     z.object({
       decision: z.literal("rechazar"),
       motivo: z.string().regex(/^[a-z_]+$/),
@@ -338,11 +356,13 @@ export const LoAnotado = z
         /** Quién, mientras la fila lo guarde (los años de talento.anios_con_nombre_en_lo_anotado); después, vacío. */
         cuentaId: z.uuid().nullable(),
         nombre: z.string().nullable(),
-        /** cola, caso, negocios, decision, mensaje o mensaje_respondido. */
+        /** cola, caso, negocios, decision, mensaje, mensaje_respondido, ficha o ficha_resuelta. */
         puerta: z.string(),
         revisionId: z.uuid().nullable(),
         /** Desde R39: el mensaje a Coddvisor que leyó o marcó. */
         mensajeId: z.uuid().nullable().optional(),
+        /** Desde R46: el cambio de nombre o de frase que leyó o resolvió. */
+        cambioDeFichaId: z.uuid().nullable().optional(),
         cuando: z.string(),
       }),
     ),

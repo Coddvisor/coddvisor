@@ -231,6 +231,12 @@ export const ABRE_SIN_EL_CODIGO: Readonly<Record<string, string>> = {
     "marcar la dirección de un local es parte de revisar (RF-TAL-14); anota quién",
   "empleo.negocios_del_equipo":
     "la lista de negocios, sin su RUC ni su dirección; anota la lectura",
+  "empleo.cambios_de_ficha_del_equipo":
+    "dice que un negocio cambió su nombre o su frase, no cuál ni qué escribió (RF-TAL-54)",
+  "empleo.leer_cambio_de_ficha":
+    "el nombre o la frase nuevos de un negocio, con su RUC si es de una empresa, como un caso; anota la lectura",
+  "empleo.resolver_cambio_de_ficha":
+    "aprobar o no un nombre o una frase es revisar (RF-TAL-06); anota quién",
   "empleo.mensajes_del_equipo":
     "dice que llegó un mensaje y su asunto, no quién escribió ni qué (RF-TAL-47)",
 };
@@ -396,6 +402,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.alta_permitida",
   "control.anotacion_del_equipo",
   "control.aviso_publicado_de",
+  "control.cambio_de_ficha",
   "control.cambio_del_equipo",
   "control.cancelacion_del_negocio",
   "control.codigo_de_entrada",

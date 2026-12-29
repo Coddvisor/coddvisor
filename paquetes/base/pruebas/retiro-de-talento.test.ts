@@ -52,6 +52,12 @@ const NACIDAS_DESPUES = [
   "empleo.terminos_aceptados",
   "empleo.terminos_aceptados_por_negocio",
   "empleo.terminos_version",
+  // R46 (RF-TAL-54).
+  "control.cambio_de_ficha",
+  "empleo.ficha_del_negocio",
+  "empleo.giro_del_negocio",
+  "empleo.motivo_de_la_ficha",
+  "empleo.tamano_del_negocio",
 ];
 
 interface Inventario {

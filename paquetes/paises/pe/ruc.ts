@@ -97,4 +97,4 @@ export function revisarRuc(escrito: string): RevisionDelRuc {
 }
 
 /** La puerta con la forma que conecta el servidor (ReglaDelIdentificadorTributario, de identidad). */
-export const reglaDelRuc = { revisar: revisarRuc } as const;
+export const reglaDelRuc = { revisar: revisarRuc, esDePersonaNatural } as const;

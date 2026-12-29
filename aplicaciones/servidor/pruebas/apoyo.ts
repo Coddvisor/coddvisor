@@ -48,6 +48,7 @@ export const IDENTIFICADORES_DE_PRUEBA: ReglasDeIdentificadorPorPais = {
       const identificador = escrito.trim();
       return identificador === "" ? { pasa: false } : { pasa: true, identificador };
     },
+    esDePersonaNatural: () => false,
   },
 };
 

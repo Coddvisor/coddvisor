@@ -391,7 +391,7 @@ comment on function empleo.aviso_hoy(uuid, uuid) is 'Cómo está hoy un aviso qu
 revoke all on function empleo.texto_comparable(jsonb), empleo.textos_del_caso(uuid, uuid, uuid, jsonb), empleo.aviso_hoy(uuid, uuid) from public;
 grant execute on function empleo.texto_comparable(jsonb), empleo.textos_del_caso(uuid, uuid, uuid, jsonb), empleo.aviso_hoy(uuid, uuid) to coddvisor_puertas_empleo;
 
--- reemplaza: empleo.leer_caso (20270112140000_el_equipo_ve_la_razon_social.sql). Misma firma, dueño y permisos. Un caso de reporte trae además cómo está el aviso hoy (avisoHoy) y los textos que se reportaron (textos); en otro caso van vacíos. Lo demás es igual.
+-- reemplaza: empleo.leer_caso (20270201180000_el_primer_aviso_con_su_ficha.sql). Misma firma, dueño y permisos. Un caso de reporte trae además cómo está el aviso hoy (avisoHoy) y los textos que se reportaron (textos); en otro caso van vacíos. Lo demás es igual, también la frase y la huella de la ficha.
 CREATE OR REPLACE FUNCTION empleo.leer_caso(p_revision uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -408,6 +408,8 @@ declare
   v_empresa jsonb;
   v_dias integer;
   v_desde timestamptz;
+  v_frase text;
+  v_huella_de_la_ficha text;
 begin
   select * into v_caso from control.revision_del_equipo r where r.id = p_revision and r.estado = 'activo';
   if not found then
@@ -468,6 +470,17 @@ begin
       join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
       where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
   end if;
+  -- El primer aviso se aprueba con el nombre y la frase que se leyeron. La huella va antes de leerlos: si el
+  -- negocio guarda en medio, no calza y se vuelve a leer. Al revés, se aprobaría lo que
+  -- nadie leyó.
+  if v_caso.motivo_de_entrada = 'primer_aviso' then
+    v_huella_de_la_ficha := empleo.huella_de_la_ficha(v_caso.negocio_id);
+  end if;
+  -- El primer aviso y el que vuelve, y uno reportado: la frase que se ve, o que se
+  -- va a ver, en el aviso (RF-TAL-54). De una persona natural no hay.
+  if v_caso.motivo_de_entrada <> 'cancelaciones' and not empleo.es_negocio_de_persona(v_caso.negocio_id) then
+    select f.frase into v_frase from empleo.ficha_del_negocio f where f.tenant_id = v_caso.negocio_id;
+  end if;
   -- Lo que el equipo necesita para decidir: el aviso, sus opciones, el nombre
   -- del negocio y el distrito. Nunca postulaciones.
   select pg_catalog.jsonb_build_object(
@@ -485,6 +498,8 @@ begin
       'reportes', v_reportes,
       'direccionDelLocal', v_direccion,
       'empresa', v_empresa,
+      'frase', v_frase,
+      'huellaDeLaFicha', v_huella_de_la_ficha,
       'avisoHoy', null, 'textos', null)
     into v_resultado
     from empleo.aviso a
@@ -502,5 +517,4 @@ begin
   return v_resultado;
 end
 $function$;
-comment on function empleo.leer_caso(uuid) is
-  'Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. Uno de reporte trae también cómo está el aviso hoy (avisoHoy, empleo.aviso_hoy) y los textos que se reportaron, tal como salieron (textos, empleo.textos_del_caso): el puesto, las tareas y las opciones del caso son los de hoy (R34). El caso del primer aviso de una persona jurídica trae la dirección de su local, su huella (la que pide verificar_direccion_del_local) y si la última marca del equipo sigue valiendo (direccionDelLocal); a una persona natural, nunca. El caso del primer aviso de una empresa trae además su identificador, su razón social y cuándo se miró (empresa); el de una persona natural, nunca. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.';
+comment on function empleo.leer_caso(uuid) is 'Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. Uno de reporte trae también cómo está el aviso hoy (avisoHoy, empleo.aviso_hoy) y los textos que se reportaron, tal como salieron (textos, empleo.textos_del_caso): el puesto, las tareas y las opciones del caso son los de hoy (R34). El caso del primer aviso de una persona jurídica trae la dirección de su local, su huella (la que pide verificar_direccion_del_local) y si la última marca del equipo sigue valiendo (direccionDelLocal); a una persona natural, nunca. El caso del primer aviso de una empresa trae además su identificador, su razón social y cuándo se miró (empresa); el de una persona natural, nunca. Salvo en uno de cancelaciones, trae la frase del negocio (RF-TAL-54); y el del primer aviso, si el negocio ya guardó su ficha, la huella del nombre y la frase que se leen, que pide empleo.resolver_revision. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.';

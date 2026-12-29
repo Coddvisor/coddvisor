@@ -78,6 +78,8 @@ export interface OpcionesDelPedido {
    * no hace nada y responde «otra persona». Para lo que no se deshace o sale a su nombre.
    */
   readonly deLaCuenta?: string;
+  /** Lo mismo con el negocio en que está la sesión: si ya es otro, responde «otro negocio». */
+  readonly delNegocio?: string;
 }
 
 export interface OpcionesDeLaOperacion {
@@ -85,6 +87,8 @@ export interface OpcionesDeLaOperacion {
   readonly cuerpo?: Record<string, unknown>;
   /** Como en OpcionesDelPedido. */
   readonly deLaCuenta?: string;
+  /** Como en OpcionesDelPedido. */
+  readonly delNegocio?: string;
 }
 
 export interface ClienteWeb {
@@ -152,7 +156,7 @@ export function crearClienteWeb({
 
   async function pedir<T>(
     ruta: string,
-    { metodo = "GET", cuerpo, sinCache = false, deLaCuenta }: OpcionesDelPedido = {},
+    { metodo = "GET", cuerpo, sinCache = false, deLaCuenta, delNegocio }: OpcionesDelPedido = {},
   ): Promise<Respuesta<T>> {
     let r: Response;
     const salioDe = laPestana();
@@ -167,6 +171,9 @@ export function crearClienteWeb({
           ...deLaPestana(ruta),
           ...(deLaCuenta !== undefined && pestana
             ? { [pestana.encabezados.cuenta]: deLaCuenta }
+            : {}),
+          ...(delNegocio !== undefined && pestana
+            ? { [pestana.encabezados.negocio]: delNegocio }
             : {}),
         },
         body: cuerpo === undefined ? null : JSON.stringify(cuerpo),
@@ -239,7 +246,7 @@ export function crearClienteWeb({
   async function operar<T>(
     clave: string,
     ruta: string,
-    { metodo = "POST", cuerpo = {}, deLaCuenta }: OpcionesDeLaOperacion,
+    { metodo = "POST", cuerpo = {}, deLaCuenta, delNegocio }: OpcionesDeLaOperacion,
   ): Promise<Respuesta<T>> {
     const firma = JSON.stringify(cuerpo);
     const cual = laPestana();
@@ -254,6 +261,7 @@ export function crearClienteWeb({
       metodo,
       cuerpo: { ...cuerpo, opId },
       ...(deLaCuenta === undefined ? {} : { deLaCuenta }),
+      ...(delNegocio === undefined ? {} : { delNegocio }),
     });
     // Sin saber si se hizo, el número se guarda para reintentar.
     const seRespondio = r.ok || (!prestado && !quedoSinSaberse(r) && !noCoincide(r.clave));

@@ -1418,8 +1418,9 @@ regla, en la misma solicitud.
   `configuracion.plan_vigente()` y `configuracion.derecho_del_negocio()`.
 - **Talento y la comunidad** llegan solo a la base pública, y van en
   `migraciones-talento-comunidad/`: los esquemas `empleo` y `comunidad`, y las
-  15 tablas de control de Talento, `control.aviso_publicado_de`,
-  `control.cancelacion_del_negocio`, `control.direccion_verificada`,
+  16 tablas de control de Talento, `control.aviso_publicado_de`,
+  `control.cambio_de_ficha`, `control.cancelacion_del_negocio`,
+  `control.direccion_verificada`,
   `control.intento_de_revisar_ruc`, `control.lectura_del_equipo`,
   `control.mensaje_a_coddvisor`, `control.olvido`, `control.postulacion_vista`,
   `control.reporte_contado_de_cuenta`, `control.reporte_de_aviso`,
@@ -1959,6 +1960,16 @@ puerta sin negocio a lo de quien busca trabajo (plan de R39, decisión 2).
 Excepción a BD-09: sus sellos no repiten a la persona. Pendiente de la
 aprobación de un administrador.
 
+Con R46 de Talento (28-dic-2026) entra a la lista de control
+`control.cambio_de_ficha`: el nombre o la frase nuevos de un negocio que el
+equipo de Coddvisor ya aprobó, mientras esperan su lectura, y cómo terminó cada
+uno (RF-TAL-54). La aplicación no la lee: lo que espera no se puede mostrar en
+ningún otro sitio por error. El negocio lee el suyo por la puerta de su ficha, y
+el equipo, por una que anota la lectura en `control.lectura_del_equipo`, que
+desde aquí nombra también el cambio. Uno solo espera por negocio, y resuelto
+solo se vacía su texto, a su plazo o al olvidar (plan de R46, decisión 1).
+Pendiente de la aprobación de un administrador.
+
 Con la solicitud 2 de R13 (11-dic-2026) entra a la lista de control
 `control.visita_por_hora`: cuántas visitas tuvo Talento en cada hora del día
 del país, por tipo de página, origen y equipo. No es de un negocio ni de una
@@ -2059,8 +2070,8 @@ cambios aplicados (`control.migracion_aplicada`, donde su migrador anota cada
 archivo desde el primero) y sigue con el registro de tablas; y lo de las
 cuentas, que llega vacío con lo ya despachado. No lleva las tablas de control
 de Talento: el retiro le quita 13 (BD-15), y las que nacieron después,
-`control.mensaje_a_coddvisor` y `control.version_del_caso`, nunca llegaron a
-ella. Las reglas son las mismas
+`control.mensaje_a_coddvisor`, `control.cambio_de_ficha` y
+`control.version_del_caso`, nunca llegaron a ella. Las reglas son las mismas
 en las dos, y el verificador da cero faltas en cada una
 (`paquetes/base/pruebas/verificador-por-base.test.ts`). Qué tablas de las
 cuentas serán una copia en la base del ERP lo decide la ficha, en el paso 12
