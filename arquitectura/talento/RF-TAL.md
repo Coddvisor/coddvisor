@@ -3442,7 +3442,9 @@ anterior.
 Acertarlo prueba que ese correo es suyo: con el correo de una cuenta que ya
 existe se entra a esa cuenta, y quien empezó con el correo entra a la misma si
 después usa Google con él y Google asegura de quién es ese correo; si no lo asegura,
-se le pide el código. Si no hay una, nace, con las mismas condiciones que con
+se le pide el código. Acertar un código manda sobre un Google que no asegura ese
+correo: se suelta de la cuenta y se cierran las sesiones que abrió. (Cambio del
+29-dic-2026, decisión de FA: antes seguía entrando.) Si no hay una, nace, con las mismas condiciones que con
 Google (RF-TAL-01 y RF-TAL-33), cuando la persona dice cómo se llama, que se le
 pregunta esa única vez. La invitación a un equipo (RF-TAL-18) se acepta igual con
 el correo invitado.
@@ -3471,6 +3473,12 @@ por día, porque muchos celulares pueden compartir una dirección de internet.
   entonces sigue en el paso del código con su correo puesto.
 - Dado un correo que ya tiene cuenta con Google, cuando la persona acierta el
   código, entonces entra a esa misma cuenta.
+- Dada una cuenta con un Google que no asegura su correo, como uno de Hotmail,
+  cuando alguien acierta un código de ese correo, entonces ese Google deja de
+  entrar a la cuenta, sus sesiones se cierran, y con él se lee que pida un código.
+- Dada una cuenta de Gmail, cuando la persona acierta un código, entonces su Google
+  y sus sesiones siguen igual. Con el Google de una organización, vuelve a entrar
+  a la misma cuenta con él.
 - Dado una cuenta que nació con un código, cuando la persona entra con el Google de
   ese mismo correo y Google asegura de quién es, entonces entra a esa misma cuenta.
 - Dado una cuenta que nació con un código, cuando llega un Google cuyo correo Google no
