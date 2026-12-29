@@ -18,6 +18,12 @@
     background-color: var(--background);
     color: var(--foreground);
   }
+  /* En una página con el Marco, la barra de desplazamiento está siempre: si no, donde ocupa lugar, la cabecera se
+     correría al pasar de una página que se desplaza a otra que entra entera (EX-33). No se usa scrollbar-gutter:
+     deja al lado de la cabecera una franja vacía, del color del fondo. */
+  html:has([data-marco]) {
+    overflow-y: scroll;
+  }
   /* Con la barra de abajo del teléfono (el Marco), lo que recibe el foco nunca queda debajo de ella. */
   html:has([data-barra-de-abajo]) {
     @variant max-desktop {
