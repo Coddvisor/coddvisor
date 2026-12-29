@@ -3,7 +3,7 @@
 // y se quita acceso en la base viva, se carga la copia en otra y se le pasa la
 // lista de afuera.
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { afterAll, assert, beforeAll, describe, it, onTestFinished } from "vitest";
 import { duenoDe } from "../destinos.ts";
 import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import { cambiosDe, enElAviso, guardar, resolverElQueEspera } from "./ficha.ts";
@@ -63,11 +63,15 @@ import {
 
 let viva: PGlite;
 let t: Equipo;
-/** Las bases cargadas de una copia, para cerrarlas al final. */
-const cargadas: PGlite[] = [];
+/**
+ * La copia cargada en una base nueva, que se cierra al terminar el caso que la
+ * pidió: cada una pesa unos 300 MB, y con todas abiertas a la vez el proceso se
+ * queda sin memoria. Solo se llama dentro de un caso (Vitest falla si no). Una
+ * que usan varios casos se carga con restaurar(), y su describe la cierra.
+ */
 const cargar = async (copia: Blob): Promise<PGlite> => {
   const db = await restaurar(copia);
-  cargadas.push(db);
+  onTestFinished(() => db.close());
   return db;
 };
 beforeAll(async () => {
@@ -76,7 +80,7 @@ beforeAll(async () => {
   t = await equipo(viva);
 });
 afterAll(async () => {
-  for (const db of [viva, ...cargadas]) await db.close();
+  await viva.close();
 });
 
 const olvidar = (db: PGlite, cuenta: string) =>
@@ -553,8 +557,9 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     );
     await bloquear(viva, bloqueada.cuenta, bloqueada.segunda);
 
-    const deLaCopia = await cargar(copia);
+    const deLaCopia = await restaurar(copia);
     const suyas = await listaDe(deLaCopia);
+    await deLaCopia.close();
     const tenia = new Set(suyas.map((e) => e.id));
     for (const e of suyas) deLaCopiaPorTipo.set(e.tipo, (deLaCopiaPorTipo.get(e.tipo) ?? 0) + 1);
     // El día de lo que la copia no tenía no es hoy: así se ve de dónde sale.
@@ -568,9 +573,12 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
         "de_baja",
       ),
     );
-    db = await cargar(copia);
+    db = await restaurar(copia);
     dice = await volverAOlvidar(db, lista);
   }, 180_000);
+  afterAll(async () => {
+    await db.close();
+  });
 
   it("RF-TAL-16: una integrante dada de baja queda de baja, sin roles ni invitaciones pendientes, y ya no entra", async () => {
     assert.isTrue(await entra(await cargar(copia), baja), "en la copia entraba");
@@ -1002,9 +1010,12 @@ describe("RF-TAL-16, RF-TAL-17: volver a retirar los avisos después de restaura
       );
       lista.push(await deAviso(viva, a.aviso));
     }
-    db = await cargar(copia);
+    db = await restaurar(copia);
     dice = await volverAOlvidar(db, lista);
   }, 180_000);
+  afterAll(async () => {
+    await db.close();
+  });
 
   for (const [nombre, s] of Object.entries(SITUACIONES))
     it(`RF-TAL-17: ${nombre}, con un reporte pendiente y sin él: queda retirado, como por la puerta`, async () => {
