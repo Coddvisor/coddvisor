@@ -3,7 +3,7 @@
 import type { CorreccionDelIdentificador, FichaDelNegocio } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
-import { siYaNoEsta } from "../archivo-aparte.ts";
+import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { sinNegocio } from "../negocio.ts";
@@ -21,7 +21,6 @@ export const miNegocio = createRoute({
   path: "/negocio",
   staticData: { lado: "negocio", pestana: null, ancho: "ancha" },
   loader: async () => {
-    const pantalla = LaFicha.preload?.();
     const [cuenta, negocio, ficha, cat] = await Promise.all([
       cuentaOEntrar(),
       pedir<MiNegocio>("/api/negocio"),
@@ -39,7 +38,6 @@ export const miNegocio = createRoute({
     const correccion = ficha.datos.puedeCambiar
       ? await pedir<CorreccionDelIdentificador>("/api/negocio/identificador")
       : null;
-    await pantalla;
     return {
       cuenta: cuenta.id,
       negocio: negocio.datos,
@@ -50,9 +48,9 @@ export const miNegocio = createRoute({
   },
   // Al volver se lee de nuevo, sin mostrar antes la visita anterior: lo escrito parte de la versión vigente.
   gcTime: 0,
-  component: function MiNegocioDeLaRuta() {
+  component: conSuPantalla(LaFicha, function MiNegocioDeLaRuta() {
     const datos = miNegocio.useLoaderData();
     // Otra cuenta, u otro negocio, es otra ficha: lo escrito para uno no se guarda en el otro.
     return <LaFicha key={`${datos.cuenta} ${datos.negocio.id}`} {...datos} />;
-  },
+  }),
 });
