@@ -44,7 +44,7 @@ import {
   Selector,
   Tarjeta,
 } from "@coddvisor/ui-web";
-import { useRouter } from "@tanstack/react-router";
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { aLoMas } from "../a-lo-mas.ts";
 import { alVolverALaPestana } from "../al-volver.ts";
@@ -143,8 +143,10 @@ const alcance = (n: number, tope: number) =>
     },
   );
 
+const ruta = getRouteApi("/perfil");
+
 /** Lo que lee la ruta y necesita la pantalla. */
-export interface DatosDelPerfil {
+interface DatosDelPerfil {
   readonly cuenta: string;
   /** El de su cuenta: se muestra y no se cambia aquí. */
   readonly correo: string;
@@ -157,10 +159,12 @@ export interface DatosDelPerfil {
 }
 
 /** Cada cuenta, su formulario: al entrar otra, nada de la anterior queda en la pantalla. */
-export function PantallaDePerfil(datos: DatosDelPerfil) {
+export function PerfilDeLaCuenta() {
+  const datos = ruta.useLoaderData();
+  const { aviso } = ruta.useSearch();
   const { cuenta } = datos;
   const [primera] = useState(cuenta);
-  return <PaginaDelPerfil key={cuenta} {...datos} entroOtra={cuenta !== primera} />;
+  return <PaginaDelPerfil key={cuenta} {...datos} aviso={aviso} entroOtra={cuenta !== primera} />;
 }
 
 function PaginaDelPerfil({

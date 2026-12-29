@@ -1,5 +1,5 @@
-// La ruta de Mi perfil (RF-TAL-08) y lo que lee antes de abrir. Lo que se ve está en pantalla-de-perfil.tsx,
-// que baja aparte y a la vez que los datos (RF-TAL-27): quien solo mira trabajos no la descarga.
+// Mi perfil (RF-TAL-08): la ruta y lo que carga. Sin sesión, a entrar, con el aviso desde el que venía.
+// Lo que se ve está en pantalla-de-perfil.tsx, que baja aparte (RF-TAL-27).
 import type { Catalogos, Perfil } from "@coddvisor/empleo/contratos";
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { aLoMas } from "../a-lo-mas.ts";
@@ -14,12 +14,7 @@ import { raiz } from "./raiz.tsx";
 /** Cuánto se espera a las listas para elegir antes de abrir sin ellas. */
 const ESPERA_DE_LAS_LISTAS = 8_000;
 
-const Pantalla = lazyRouteComponent(
-  siYaNoEsta(() => import("./pantalla-de-perfil.tsx")),
-  "PantallaDePerfil",
-);
-
-export const perfil = createRoute({
+const perfil_ = createRoute({
   getParentRoute: () => raiz,
   path: "/perfil",
   staticData: { lado: "persona", pestana: null, ancho: "ancha", diceSiCambio: true },
@@ -36,20 +31,21 @@ export const perfil = createRoute({
     cat: Catalogos;
     para: ParaElegir | null;
   }> => {
-    const [quien, suyo, cat, para] = await Promise.all([
+    const [quien, perfil, cat, para] = await Promise.all([
       quienEntro(),
       miPerfil(aviso),
       catalogos(),
       // Las listas ayudan: si no llegan, se ven y se guardan los datos básicos.
       aLoMas(paraElegir(paisDelCatalogo()), ESPERA_DE_LAS_LISTAS),
-      Pantalla.preload?.(),
     ]);
     if (!quien.ok) throw new Error(quien.clave);
-    // Lo escrito es de quien lo escribió: si entró otra cuenta, no queda.
     soloElBorradorDe(quien.datos.id);
-    return { cuenta: quien.datos.id, correo: quien.datos.correo, perfil: suyo, cat, para };
+    return { cuenta: quien.datos.id, correo: quien.datos.correo, perfil, cat, para };
   },
-  component: function MiPerfil() {
-    return <Pantalla {...perfil.useLoaderData()} {...perfil.useSearch()} />;
-  },
+  component: lazyRouteComponent(
+    siYaNoEsta(() => import("./pantalla-de-perfil.tsx")),
+    "PerfilDeLaCuenta",
+  ),
 });
+
+export { perfil_ as perfil };
