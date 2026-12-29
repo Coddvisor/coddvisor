@@ -51,12 +51,14 @@ describe("RF-TAL-20: vaciar y volver a publicar a la vez", () => {
     expect(cerrado.status, await cerrado.clone().text()).toBe(200);
     // Se cerró hace 731 días: pasó el plazo para vaciar.
     await t.b.dueno.begin(async (tx) => {
-      await tx.unsafe("alter table empleo.aviso_publicado disable trigger sello");
+      await tx.unsafe("alter table empleo.aviso_publicado disable trigger cerrado_en_al_cambiar");
       await tx.unsafe(
-        "update empleo.aviso_publicado set publicado_en = now() - interval '761 days', actualizado_en = now() - interval '731 days' where id = $1",
+        "update empleo.aviso_publicado set publicado_en = now() - interval '761 days', cerrado_en = now() - interval '731 days' where id = $1",
         [aviso],
       );
-      await tx.unsafe("alter table empleo.aviso_publicado enable always trigger sello");
+      await tx.unsafe(
+        "alter table empleo.aviso_publicado enable always trigger cerrado_en_al_cambiar",
+      );
     });
 
     // 1. La vuelta vacía la postulación y se detiene ahí, antes de marcar.

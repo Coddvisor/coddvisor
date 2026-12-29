@@ -493,6 +493,16 @@ describe('el flujo que despliega', () => {
     }
   });
 
+  // El 23-dic-2026 el registro por omisión, public.ecr.aws, respondió
+  // «toomanyrequests»: la base quedó migrada y la función, sin desplegar.
+  test('la imagen con que arma la función se baja de ghcr.io, en el paso que despliega', () => {
+    const pasos = desplegar.split('\n      - ').slice(1);
+    const paso = pasos.find((p) => p.includes('run: supabase functions deploy')) ?? '';
+    assert.match(paso, /^ {10}SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr\.io$/m);
+    // Dicho una sola vez: otra definición más arriba o más abajo confundiría cuál vale.
+    assert.equal([...texto.matchAll(/SUPABASE_INTERNAL_IMAGE_REGISTRY/g)].length, 1);
+  });
+
   test('despliega la función del config.toml, sin revisión del pase, y no toca otras', () => {
     assert.match(leer('../../../supabase/config.toml'), new RegExp(`\\[functions\\.${FUNCION}\\]\\n(?:#.*\\n)*verify_jwt = false`));
     const orden = /run: (supabase functions deploy .*)/.exec(desplegar)?.[1] ?? '';

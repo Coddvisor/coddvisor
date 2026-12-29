@@ -1,0 +1,530 @@
+// Mi negocio (RF-TAL-54, R46) en Chromium, contra el servidor de verdad: la ficha y su vista previa, lo que lee
+// quien abre el aviso, el nombre y la frase que esperan al equipo, el RUC, los locales y a dónde lleva cada cosa.
+import type { FichaDelNegocio, FichaPublica } from "@coddvisor/empleo/contratos";
+import { rucDePrueba } from "@coddvisor/pais-pe";
+import { texto } from "@coddvisor/textos/pruebas";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import {
+  alServidor,
+  api,
+  entrarComo,
+  entrarComoEquipo,
+  otraPagina,
+  perfilDe,
+} from "./escenario.ts";
+import { PERSONAS } from "./personas.ts";
+import { revisar } from "./revisar.ts";
+
+type Persona = (typeof PERSONAS)[keyof typeof PERSONAS];
+const RUTA = "/api/talento/negocio/ficha";
+const FRASE = "Ferretería de barrio con diez años en la zona.";
+
+/** La dueña, con su negocio abierto. */
+async function conNegocio(page: Page, duena: Persona, nombre: string, ruc = rucDePrueba()) {
+  await entrarComo(page, perfilDe(duena));
+  const r = await api(page, "/api/negocios", "POST", {
+    opId: crypto.randomUUID(),
+    nombre,
+    empresa: { identificadorTributario: ruc, paisCodigo: "PE" },
+    local: {
+      nombre: "Local principal",
+      direccion: "Jr. Los Pinos 880",
+      distrito: "Comas",
+      zonaHoraria: "America/Lima",
+    },
+  });
+  expect(r.estado, JSON.stringify(r.datos)).toBe(201);
+  return ruc;
+}
+
+/** Su primer aviso, enviado al equipo. */
+async function enviarAviso(page: Page, puesto: string) {
+  const { datos } = await api<{ locales: { id: string }[] }>(page, "/api/negocio");
+  const id = crypto.randomUUID();
+  const guardado = await api(page, "/api/talento/avisos", "POST", {
+    id,
+    opId: crypto.randomUUID(),
+    establecimientoId: datos.locales[0]?.id,
+    oficio: "caja",
+    puesto,
+    tareas: "Atender el mostrador.",
+    pideExperiencia: false,
+    opciones: [
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+    ],
+  });
+  expect(guardado.estado, JSON.stringify(guardado.datos)).toBe(201);
+  const publicado = await api(page, `/api/talento/avisos/${id}/publicar`, "POST", {
+    opId: crypto.randomUUID(),
+  });
+  expect(publicado.estado, JSON.stringify(publicado.datos)).toBe(200);
+  return id;
+}
+
+/** El equipo aprueba ese primer aviso, con la huella de la ficha que leyó. */
+async function aprobar(equipo: Page, puesto: string) {
+  await alServidor("/__prueba/razones-sociales", {});
+  const cola = await api<{ casos: { id: string; puesto: string }[] }>(
+    equipo,
+    "/api/equipo/talento/revisiones",
+  );
+  const id = cola.datos.casos.find((c) => c.puesto === puesto)?.id;
+  const caso = await api<{ huellaDeLaFicha: string | null }>(
+    equipo,
+    `/api/equipo/talento/revisiones/${id}`,
+  );
+  const { huellaDeLaFicha } = caso.datos;
+  const r = await api(equipo, `/api/equipo/talento/revisiones/${id}/resolver`, "POST", {
+    decision: "aprobar",
+    ...(huellaDeLaFicha ? { huellaDeLaFicha } : {}),
+  });
+  expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+}
+
+/** Guardar por la ruta, como lo haría otra persona que administra. */
+async function guardarPorLaRuta(page: Page, cambios: Partial<FichaDelNegocio>) {
+  const { datos: f } = await api<FichaDelNegocio>(page, RUTA);
+  const r = await api<FichaDelNegocio>(page, RUTA, "PUT", {
+    opId: crypto.randomUUID(),
+    version: f.version,
+    nombre: f.enEspera?.nombre ?? f.nombre,
+    giro: f.giro,
+    desdeAnio: f.desdeAnio,
+    tamano: f.tamano,
+    frase: f.enEspera?.frase ?? f.frase,
+    ...cambios,
+  });
+  expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+  return r.datos;
+}
+
+const campo = (page: Page, clave: string) => page.getByLabel(texto(clave), { exact: true });
+const tarjeta = (page: Page, clave: string) =>
+  page.getByRole("region", { name: texto(clave), exact: true });
+const quienEs = (page: Page) => tarjeta(page, "talento.negocio.quien_es");
+const guardar = (page: Page) =>
+  page.getByRole("button", { name: texto("talento.negocio.guardar") }).click();
+async function abrirMiNegocio(page: Page) {
+  await page.goto("/negocio");
+  await expect(
+    page.getByRole("heading", { level: 1, name: texto("talento.negocio.titulo") }),
+  ).toBeVisible();
+}
+/** El equipo abre, desde la cola, el cambio de ese negocio: puede haber otros esperando. */
+async function abrirElCambio(equipo: Page, duena: Page, nombre: string) {
+  const { datos } = await api<FichaDelNegocio>(duena, RUTA);
+  await equipo.goto("/equipo");
+  const fila = equipo.locator(`a[href="/equipo/ficha/${datos.enEspera?.id}"]`);
+  await expect(fila).toHaveText(texto(nombre));
+  await fila.click();
+}
+/** Lo que lee quien abre el aviso sin cuenta: los catálogos y la ficha pública se vuelven a pedir. */
+async function abrirElAviso(browser: Browser, aviso: string) {
+  const visita = await otraPagina(browser);
+  await visita.goto(`/trabajos/${aviso}`);
+  await expect(visita.getByRole("heading", { level: 1 })).toBeVisible();
+  return visita;
+}
+
+test("RF-TAL-54, RF-TAL-06: de punta a punta: cambia el nombre y elige Ferretería; el aviso muestra solo lo segundo; el equipo aprueba y se ve el nombre", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const PUESTO = "Cajera de la ferretería";
+  await conNegocio(page, PERSONAS.duenaMiNegocio, "Ferretería El Tornillo Feliz");
+  const aviso = await enviarAviso(page, PUESTO);
+  const equipo = await entrarComoEquipo(browser, PERSONAS.equipoMiNegocio);
+  await aprobar(equipo, PUESTO);
+
+  // Sin nada llenado, el aviso se ve como hoy.
+  let visita = await abrirElAviso(browser, aviso);
+  await expect(quienEs(visita)).toHaveCount(0);
+  await visita.context().close();
+
+  await abrirMiNegocio(page);
+  await expect(page.getByText(texto("talento.negocio.lo_nuevo_espera"))).toBeVisible();
+  // La vista previa cambia al escribir.
+  await campo(page, "talento.negocio.nombre").fill("Ferretería El Tornillo");
+  await campo(page, "talento.negocio.giro").selectOption("ferreteria");
+  await campo(page, "talento.negocio.desde_anio").fill("2014");
+  await campo(page, "talento.negocio.tamano").selectOption("de_uno_a_tres");
+  await campo(page, "talento.negocio.frase").fill(FRASE);
+  const datos = ["Ferretería", texto("talento.negocio.desde", { anio: "2014" }), "1 a 3 personas"];
+  for (const t of ["Ferretería El Tornillo", FRASE, ...datos])
+    await expect(quienEs(page)).toContainText(t);
+  await expect(campo(page, "talento.negocio.frase")).toHaveAccessibleDescription(
+    new RegExp(texto("talento.negocio.letras_quedan.varias", { n: String(160 - FRASE.length) })),
+  );
+  const previa = await quienEs(page).textContent();
+  await guardar(page);
+  await expect(page.getByText(texto("talento.negocio.guardado_espera"))).toBeVisible();
+
+  // Lo que espera se dice, con lo que se ve hoy, y el formulario conserva lo nuevo.
+  const espera = tarjeta(page, "talento.negocio.espera.titulo");
+  for (const t of ["Ferretería El Tornillo Feliz", "Ferretería El Tornillo", FRASE])
+    await expect(espera).toContainText(t);
+  await expect(campo(page, "talento.negocio.nombre")).toHaveValue("Ferretería El Tornillo");
+  await revisar(page, "Mi negocio, con un cambio en espera");
+
+  visita = await abrirElAviso(browser, aviso);
+  for (const t of ["Ferretería El Tornillo Feliz", ...datos])
+    await expect(quienEs(visita)).toContainText(t);
+  await expect(visita.getByRole("main")).not.toContainText(FRASE);
+  await visita.context().close();
+
+  // El equipo lee lo de antes y lo nuevo, y aprueba.
+  await abrirElCambio(equipo, page, "talento.equipo.ficha.titulo");
+  await expect(tarjeta(equipo, "talento.equipo.ficha.nombre")).toContainText(
+    "Ferretería El Tornillo Feliz",
+  );
+  await expect(tarjeta(equipo, "talento.equipo.ficha.frase")).toContainText(FRASE);
+  await expect(tarjeta(equipo, "talento.equipo.empresa.titulo")).toBeVisible();
+  await revisar(equipo, "El cambio de nombre o de frase");
+  await equipo
+    .getByRole("button", { name: texto("talento.equipo.ficha.aprobar"), exact: true })
+    .click();
+  await expect(equipo.getByText(texto("talento.equipo.ficha.aprobado"))).toBeVisible();
+
+  // Se ve en el aviso, y dice lo mismo que la vista previa, letra por letra.
+  visita = await abrirElAviso(browser, aviso);
+  await expect(quienEs(visita)).toContainText("Ferretería El Tornillo");
+  expect(await quienEs(visita).textContent()).toBe(previa);
+  await revisar(visita, "El aviso con quién es el negocio");
+  await visita.context().close();
+
+  await abrirMiNegocio(page);
+  await expect(espera).toHaveCount(0);
+  expect(await quienEs(page).textContent()).toBe(previa);
+
+  // Uno más, que se cancela: vuelve lo que se ve.
+  await campo(page, "talento.negocio.nombre").fill("Otro nombre");
+  await guardar(page);
+  await expect(espera).toBeVisible();
+  await espera.getByRole("button", { name: texto("talento.negocio.espera.cancelar") }).click();
+  // Se dice arriba, donde estaba el botón, y recibe el foco: en el celular se ve sin buscarlo.
+  const cancelado = page.getByText(texto("talento.negocio.espera.cancelado"));
+  await expect(cancelado).toBeInViewport();
+  await expect(page.locator(":focus")).toContainText(texto("talento.negocio.espera.cancelado"));
+  await expect(espera).toHaveCount(0);
+  await expect(campo(page, "talento.negocio.nombre")).toHaveValue("Ferretería El Tornillo");
+  await equipo.context().close();
+});
+
+test("RF-TAL-54, RF-TAL-25: el equipo no aprueba con su motivo, y si el negocio lo cambió, lo vuelve a leer", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const PUESTO = "Cajero de la bodega";
+  await conNegocio(page, PERSONAS.duenaCaso, "Bodega La Esquina");
+  await guardarPorLaRuta(page, { frase: "Bodega de barrio." });
+  await enviarAviso(page, PUESTO);
+  const equipo = await entrarComoEquipo(browser, PERSONAS.equipoCaso);
+
+  // El primer aviso trae la frase. Si el negocio la cambia después de leída, no se aprueba y se vuelve a leer.
+  await alServidor("/__prueba/razones-sociales", {});
+  await equipo.goto("/equipo");
+  await equipo.getByRole("link", { name: PUESTO }).click();
+  await expect(equipo.getByRole("main")).toContainText("Bodega de barrio.");
+  await guardarPorLaRuta(page, { frase: "Bodega con pan caliente." });
+  const aprobarElAviso = equipo.getByRole("button", { name: texto("talento.equipo.aprobar") });
+  await aprobarElAviso.click();
+  await expect(equipo.getByRole("alert")).toContainText(texto("talento.errores.lo_leido_cambio"));
+  await expect(equipo.getByRole("main")).toContainText("Bodega con pan caliente.");
+  await aprobarElAviso.click();
+  await expect(equipo.getByText(texto("talento.equipo.resuelto_aprobado"))).toBeVisible();
+
+  // Con el aviso aprobado, el nombre nuevo espera. Lo mismo: se resuelve lo que se leyó.
+  await guardarPorLaRuta(page, { nombre: "Bodega Uno" });
+  await abrirElCambio(equipo, page, "talento.equipo.ficha.cambia_nombre");
+  const elNombre = tarjeta(equipo, "talento.equipo.ficha.nombre");
+  await expect(elNombre).toContainText("Bodega Uno");
+  await guardarPorLaRuta(page, { nombre: "Bodega Dos" });
+  const noAprobar = equipo.getByRole("button", { name: texto("talento.equipo.ficha.no_aprobar") });
+  const motivo = equipo.getByLabel(texto("talento.equipo.ficha.motivo"));
+  // Sin motivo no se envía: ninguno viene puesto.
+  await noAprobar.click();
+  await expect(motivo).toBeFocused();
+  await expect(motivo).toHaveAccessibleDescription(texto("talento.equipo.elija_motivo"));
+  await motivo.selectOption("nombre_de_otro_negocio");
+  await noAprobar.click();
+  await expect(equipo.getByRole("alert")).toContainText(texto("talento.errores.lo_leido_cambio"));
+  await expect(elNombre).toContainText("Bodega Dos");
+  await motivo.selectOption("nombre_de_otro_negocio");
+  await noAprobar.click();
+  await expect(equipo.getByText(texto("talento.equipo.ficha.no_aprobado"))).toBeVisible();
+  await equipo.context().close();
+
+  // La dueña lee el motivo, y su nombre sigue siendo el de siempre.
+  await abrirMiNegocio(page);
+  const no = tarjeta(page, "talento.negocio.no_aprobado.titulo");
+  await expect(no).toContainText(texto("talento.negocio.motivos.nombre_de_otro_negocio"));
+  await expect(no).toContainText("Bodega Dos");
+  await expect(campo(page, "talento.negocio.nombre")).toHaveValue("Bodega La Esquina");
+  await revisar(page, "Mi negocio, con un cambio que no se aprobó");
+});
+
+test("RF-TAL-54, RF-TAL-04: con RUC de persona no hay nombre ni frase, ni en la vista previa ni en el aviso, y dicen lo mismo", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const PUESTO = "Ayudante de la bodega de Rosa";
+  const ruc = await conNegocio(
+    page,
+    PERSONAS.duenaEnPersona,
+    "Bodega de Rosa Quispe",
+    rucDePrueba("personaNatural"),
+  );
+  await abrirMiNegocio(page);
+  await expect(page.getByText(texto("talento.negocio.de_persona"))).toBeVisible();
+  await expect(campo(page, "talento.negocio.frase")).toHaveCount(0);
+  await campo(page, "talento.negocio.giro").selectOption("bodega");
+  await campo(page, "talento.negocio.desde_anio").fill("2014");
+  await guardar(page);
+  await expect(page.getByText(texto("talento.negocio.guardado"))).toBeVisible();
+  // Ella ve su número y que nadie más lo ve.
+  await expect(tarjeta(page, "talento.negocio.ruc.titulo")).toContainText(ruc);
+  await expect(page.getByText(texto("talento.negocio.ruc.lleva_dni"))).toBeVisible();
+
+  const aviso = await enviarAviso(page, PUESTO);
+  const equipo = await entrarComoEquipo(browser, PERSONAS.equipoEnPersona);
+  await aprobar(equipo, PUESTO);
+  await equipo.context().close();
+
+  const visita = await abrirElAviso(browser, aviso);
+  await expect(quienEs(visita)).toContainText(texto("talento.publico.negocio_persona"));
+  await expect(quienEs(visita)).toContainText("Bodega o minimarket");
+  await expect(visita.getByRole("main")).not.toContainText("Rosa Quispe");
+  const enElAviso = await quienEs(visita).textContent();
+  await visita.context().close();
+  await abrirMiNegocio(page);
+  expect(await quienEs(page).textContent()).toBe(enElAviso);
+  await revisar(page, "Mi negocio, con RUC de una persona");
+});
+
+test("RF-TAL-54: cada error sale junto a su campo, la segunda persona lee que cambió y conserva lo escrito, y sin red también", async ({
+  page,
+}) => {
+  await conNegocio(page, PERSONAS.duenaDosPestanas, "Taller Quispe");
+  await abrirMiNegocio(page);
+  const anio = campo(page, "talento.negocio.desde_anio");
+  const nombre = campo(page, "talento.negocio.nombre");
+  const frase = campo(page, "talento.negocio.frase");
+  const falla = async (de: typeof anio, clave: string, datos = {}) => {
+    await guardar(page);
+    await expect(de).toHaveAccessibleDescription(new RegExp(texto(clave, datos)));
+    await expect(de).toBeFocused();
+  };
+  await anio.fill("14");
+  await falla(anio, "talento.errores.ficha.anio_no_existe");
+  await anio.fill("2999");
+  await falla(anio, "talento.errores.ficha.anio_no_llega");
+  await anio.fill("");
+  await nombre.fill("");
+  await falla(nombre, "talento.errores.ficha.nombre_vacio");
+  await nombre.fill("n".repeat(121));
+  await falla(nombre, "talento.errores.ficha.nombre_largo", { letras: "120" });
+  await nombre.fill("Taller Quispe");
+  await frase.fill("Llame al 987 654 321");
+  await falla(frase, "talento.errores.ficha.frase_con_contacto");
+  await frase.fill("f".repeat(161));
+  await expect(frase).toHaveAccessibleDescription(
+    new RegExp(texto("talento.negocio.letras_de_mas.una")),
+  );
+  await falla(frase, "talento.errores.ficha.frase_larga", { letras: "160" });
+  await revisar(page, "Mi negocio, con un error en su campo");
+
+  // Otra persona que administra guarda antes: lo escrito se queda, y se lee lo que hay hoy.
+  await frase.fill("Taller de motos.");
+  await guardarPorLaRuta(page, { giro: "taller", desdeAnio: 2020 });
+  await guardar(page);
+  const alerta = page.getByRole("alert");
+  await expect(alerta).toContainText(texto("talento.errores.ficha.cambio"));
+  await expect(alerta).toContainText("Taller");
+  await expect(alerta).toContainText("2020");
+  await expect(frase).toHaveValue("Taller de motos.");
+  await campo(page, "talento.negocio.giro").selectOption("taller");
+
+  // La respuesta se pierde: no se afirma que se guardó, lo escrito sigue ahí y repetir no guarda dos veces.
+  await page.route(
+    `**${RUTA}`,
+    async (r) => {
+      if (r.request().method() !== "PUT") return r.fallback();
+      await r.fetch();
+      await r.abort();
+    },
+    { times: 1 },
+  );
+  await guardar(page);
+  await expect(alerta).toContainText(texto("talento.negocio.sin_red"));
+  await expect(frase).toHaveValue("Taller de motos.");
+  await guardar(page);
+  await expect(page.getByText(texto("talento.negocio.guardado"))).toBeVisible();
+  const { datos } = await api<FichaDelNegocio>(page, RUTA);
+  expect(datos).toMatchObject({
+    version: 2,
+    giro: "taller",
+    desdeAnio: null,
+    frase: "Taller de motos.",
+  });
+
+  // Si la ficha no llega, no se muestra un formulario vacío.
+  await page.route(`**${RUTA}`, (r) => r.abort());
+  await page.goto("/negocio");
+  await expect(page.getByRole("button", { name: texto("talento.error.reintentar") })).toBeVisible();
+  await expect(nombre).toHaveCount(0);
+});
+
+test("RF-TAL-02, EX-22: se llama igual en el menú, en el título y en Mi cuenta; corregir el RUC sale solo a quien puede y vuelve a Mi negocio", async ({
+  page,
+}) => {
+  await conNegocio(page, PERSONAS.duenaCorrigeEnMiNegocio, "Lavandería Luna");
+  const NOMBRE = texto("talento.negocio.titulo");
+  await page.goto("/cuenta");
+  await tarjeta(page, "talento.cuenta.su_negocio").getByRole("link", { name: NOMBRE }).click();
+  await expect(page).toHaveURL(/\/negocio$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(NOMBRE);
+
+  // En el menú de la cuenta, del lado del negocio.
+  await page.goto("/avisos");
+  await page.getByRole("button", { name: texto("talento.menu.cuenta"), exact: true }).click();
+  await page.getByRole("link", { name: NOMBRE, exact: true }).click();
+  await expect(page).toHaveURL(/\/negocio$/);
+
+  // Sus locales, con el enlace a donde se suman hoy, y qué ve cada quien.
+  const locales = tarjeta(page, "talento.negocio.locales.titulo");
+  await expect(locales).toContainText("Jr. Los Pinos 880");
+  await expect(
+    locales.getByRole("link", { name: texto("talento.negocio.locales.sumar") }),
+  ).toHaveAttribute("href", "/negocio/equipo");
+  const direccion = page
+    .getByRole("row")
+    .filter({ hasText: texto("talento.negocio.ve.direccion") })
+    .getByRole("cell");
+  // En el teléfono cada respuesta lleva delante a quién le toca.
+  await expect(direccion).toHaveText([
+    new RegExp(`${texto("talento.negocio.ve.quien_mira")}.*${texto("talento.negocio.ve.no")}$`),
+    new RegExp(`${texto("talento.negocio.ve.quien_acepto")}.*${texto("talento.negocio.ve.si")}$`),
+  ]);
+  // Con la letra al doble, nada se sale de lado y las respuestas se siguen viendo (EX-18).
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await expect(direccion.first()).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "";
+  });
+
+  const elRuc = tarjeta(page, "talento.negocio.ruc.titulo");
+  await expect(elRuc).toContainText(texto("talento.negocio.ruc.sin_revisar"));
+  await elRuc.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") }).click();
+  const bueno = rucDePrueba();
+  await page.getByLabel(texto("talento.corregir_ruc.campo")).fill(bueno);
+  await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
+  await expect(page).toHaveURL(/\/negocio$/);
+  await expect(elRuc).toContainText(bueno);
+
+  // Enviado un aviso, ya no se ofrece.
+  await enviarAviso(page, "Planchadora");
+  await abrirMiNegocio(page);
+  await expect(elRuc).toContainText(texto("talento.publico.insignia"));
+  await expect(elRuc.getByRole("link")).toHaveCount(0);
+
+  // Cada situación del RUC dice qué hacer.
+  const { datos } = await api<FichaDelNegocio>(page, RUTA);
+  const con = async (cambios: Partial<FichaDelNegocio>) => {
+    await page.unroute(`**${RUTA}`);
+    await page.route(`**${RUTA}`, (r) => r.fulfill({ json: { ...datos, ...cambios } }));
+    await abrirMiNegocio(page);
+  };
+  for (const [situacion, que, hacer] of [
+    ["no_habido", "talento.negocio.ruc.no_activo", "talento.negocio.ruc.no_activo_texto"],
+    ["de_baja", "talento.negocio.ruc.no_activo", "talento.negocio.ruc.no_activo_texto"],
+    ["no_existe", "talento.negocio.ruc.no_existe", "talento.negocio.ruc.no_existe_texto"],
+  ] as const) {
+    await con({ ruc: { ...datos.ruc, situacion } });
+    await expect(elRuc, situacion).toContainText(texto(que));
+    await expect(elRuc, situacion).toContainText(texto(hacer));
+    await expect(quienEs(page), situacion).not.toContainText(texto("talento.publico.insignia"));
+  }
+
+  // El encargado la ve sin cómo cambiarla, y el número de una persona no le llega.
+  await con({
+    puedeCambiar: false,
+    // Un cambio en espera no se le muestra como si ya se viera.
+    enEspera: { id: crypto.randomUUID(), nombre: "Nombre en espera", frase: null, desde: "" },
+    ruc: { numero: null, razonSocial: null, situacion: "activo_y_habido", esDePersona: true },
+  });
+  await expect(page.getByText(texto("talento.negocio.solo_quien_administra"))).toBeVisible();
+  await expect(elRuc).toContainText(texto("talento.negocio.ruc.solo_quien_administra"));
+  await expect(elRuc).not.toContainText(bueno);
+  await expect(page.getByRole("main")).not.toContainText("Nombre en espera");
+  const principal = page.getByRole("main");
+  for (const papel of ["textbox", "combobox", "button"] as const)
+    await expect(principal.getByRole(papel), papel).toHaveCount(0);
+  await expect(
+    principal.getByRole("link", { name: texto("talento.negocio.locales.sumar") }),
+  ).toHaveCount(0);
+  await revisar(page, "Mi negocio, para quien no lo administra");
+});
+
+test("RF-TAL-54, EX-18: Mi negocio y el aviso con 120 letras de nombre y 160 de frase, a 360 y a 1280 px", async ({
+  page,
+}) => {
+  await conNegocio(page, PERSONAS.duenaFichaAlLimite, "Negocio al límite");
+  const nombre = `${"Ferretería y materiales ".repeat(4).slice(0, 80)}${"n".repeat(40)}`;
+  const frase = `${"Con todo para su casa. ".repeat(6).slice(0, 120)}${"f".repeat(40)}`;
+  const { datos } = await api<FichaDelNegocio>(page, RUTA);
+  await page.route(`**${RUTA}`, (r) =>
+    r.fulfill({
+      json: {
+        ...datos,
+        nombre,
+        frase,
+        giro: "restaurante",
+        tamano: "mas_de_cincuenta",
+        desdeAnio: 1999,
+        enEspera: { id: crypto.randomUUID(), nombre, frase, desde: new Date().toISOString() },
+        ruc: { ...datos.ruc, situacion: "activo_y_habido", razonSocial: "R".repeat(80) },
+      } satisfies FichaDelNegocio,
+    }),
+  );
+  await abrirMiNegocio(page);
+  const nadaSeSale = async (donde: string) => {
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const mide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(mide, `${donde}, a ${width} px`).toBeLessThanOrEqual(width);
+    }
+  };
+  await expect(quienEs(page)).toContainText(frase);
+  await nadaSeSale("Mi negocio");
+  const id = crypto.randomUUID();
+  await page.route(`**/api/talento/publico/avisos/${id}`, (r) =>
+    r.fulfill({
+      json: {
+        id,
+        direccion: id,
+        puesto: "Ayudante",
+        tareas: "Ayudar.",
+        oficio: "cocina",
+        pideExperiencia: false,
+        distrito: "Comas",
+        nombrePublico: nombre,
+        razonSocial: "R".repeat(80),
+        rucActivoYHabido: true,
+        numeroDeVersion: 1,
+        publicadoEn: new Date().toISOString(),
+        venceEn: new Date(Date.now() + 86_400_000).toISOString(),
+        opciones: [],
+        negocio: { giro: "restaurante", desdeAnio: 1999, tamano: "mas_de_cincuenta", frase },
+      } as unknown as FichaPublica,
+    }),
+  );
+  await page.goto(`/aviso/${id}`);
+  await expect(quienEs(page)).toContainText(frase);
+  await nadaSeSale("el aviso");
+});

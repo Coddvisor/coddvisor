@@ -52,7 +52,11 @@ export const MiNegocio = z
   .object({
     id: z.uuid(),
     nombre: z.string(),
-    empresa: z.object({ identificadorTributario: z.string(), paisCodigo: z.string() }),
+    empresa: z.object({
+      /** Solo para quien administra todo el negocio; a los demás, null: el de una persona lleva su DNI (RF-TAL-04). */
+      identificadorTributario: z.string().nullable(),
+      paisCodigo: z.string(),
+    }),
     locales: z.array(
       z.object({
         id: z.uuid(),

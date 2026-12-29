@@ -307,7 +307,7 @@ export function Corregir({ actual }: { readonly actual: string }) {
     });
     if (r.ok) {
       await router.invalidate();
-      await router.navigate({ to: "/cuenta" });
+      await router.navigate({ to: "/negocio" });
       return;
     }
     setEnviando(false);
