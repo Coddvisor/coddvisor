@@ -1362,10 +1362,10 @@ mientras tanto.
   comprobación. Necesita: T110, T117, T118. Cumple: RF-TAL-14, RF-TAL-16.
   Hecho cuando: `accesos-retirados.test.ts` y `volver-a-olvidar.test.ts` pasan
   enteras y las carreras de retirar siguen en verde. (hecha por FA, 2026-12-29)
-- [ ] T120 Los papeles: el inventario de datos personales dice que la huella es
+- [x] T120 Los papeles: el inventario de datos personales dice que la huella es
   también de un negocio, que puede ser una persona natural, que quien vio el aviso
   la puede calcular y que al olvidar a la persona queda, y que la de una dirección
   es la misma que la de su local en `control.olvido`; BD-16 en
   `../../../bases/02-base-de-datos.md`; y las tablas de `../../../modulos/empleo.md`.
   Necesita: T119. Cumple: RF-TAL-16, RNF-PRI-06.
-  Hecho cuando: `pnpm verificar` pasa, con el sello y la foto rehechos.
+  Hecho cuando: `pnpm verificar` pasa, con el sello y la foto rehechos. (hecha por FA, 2026-12-29)
