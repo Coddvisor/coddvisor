@@ -593,7 +593,7 @@ por `/revision-adversaria`, `revisor-privacidad`, `revisor-concurrencia` y
 `revisor-estados-imposibles`. Un administrador aprueba la tabla nueva en la
 lista cerrada del plano de control (BD-16, T53).
 
-- [ ] T49 La prueba que falla `paquetes/base/pruebas/volver-a-olvidar.test.ts`.
+- [x] T49 La prueba que falla `paquetes/base/pruebas/volver-a-olvidar.test.ts`.
   Simula una copia tomada antes de olvidar y vuelta a cargar después, y cubre:
   una persona olvidada después de la copia queda olvidada otra vez; volver a
   olvidar dos veces, o sobre alguien ya olvidado, no cambia nada; cuenta
@@ -606,8 +606,8 @@ lista cerrada del plano de control (BD-16, T53).
   que no tiene 64 letras o con un día que no es fecha se rechaza entera y no
   olvida a nadie; ningún rol de la aplicación ejecuta estas funciones.
   Necesita: T29. Cumple: RF-TAL-16.
-  Hecho cuando: la prueba falla porque la función no existe.
-- [ ] T50 `empleo.volver_a_olvidar(lista)` para las cuentas (fila 22), en una
+  Hecho cuando: la prueba falla porque la función no existe. (hecha por FA, 2026-12-28)
+- [x] T50 `empleo.volver_a_olvidar(lista)` para las cuentas (fila 22), en una
   migración de Talento. Primero revisa la forma de toda la lista y la
   rechaza entera si una entrada no la tiene. Por cada huella de tipo
   `cuenta` que `control.olvido` no tiene, busca la cuenta que coincide y la
@@ -616,15 +616,15 @@ lista cerrada del plano de control (BD-16, T53).
   haya olvidado o no. Devuelve los tres números y se puede repetir. Si #585
   (R28) está en `main`, su disparador sobre `empleo.postulacion` deja pasar
   el olvido, y la prueba lo cubre. Necesita: T49. Cumple: RF-TAL-16.
-  Hecho cuando: los casos de cuentas y de forma de la lista de T49 pasan.
-- [ ] T51 Los locales en `empleo.volver_a_olvidar`, con su caso primero: un
+  Hecho cuando: los casos de cuentas y de forma de la lista de T49 pasan. (hecha por FA, 2026-12-28)
+- [x] T51 Los locales en `empleo.volver_a_olvidar`, con su caso primero: un
   local olvidado después de la copia, con avisos abiertos y una cita
   pendiente, vuelve a quedar vacío por `identidad.olvidar_local_de`, y el
   disparador de T38 y T39 vuelve a cerrar sus avisos y a cancelar sus citas,
   con el rol del flujo y sin cuenta ni negocio abiertos por el portero.
   Necesita: T39, T50. Cumple: RF-TAL-16.
-  Hecho cuando: ese caso pasa.
-- [ ] T52 La prueba que falla de los accesos retirados (fila 37, decisión 25):
+  Hecho cuando: ese caso pasa. (hecha por FA, 2026-12-28)
+- [x] T52 La prueba que falla de los accesos retirados (fila 37, decisión 25):
   `paquetes/base/pruebas/accesos-retirados.test.ts`. Cada camino que quita
   acceso, por la puerta de hoy, deja en `control.acceso_retirado` una entrada
   con su tipo, el SHA-256 del id de su fila, cómo quedó y el día en UTC:
@@ -648,8 +648,8 @@ lista cerrada del plano de control (BD-16, T53).
   borrar o vaciar una entrada; `pg_stats` no tiene fila de la huella, y
   ningún rol de la aplicación lee la tabla. Necesita: T49.
   Cumple: RF-TAL-16.
-  Hecho cuando: la prueba falla porque la tabla no existe.
-- [ ] T53 `control.acceso_retirado` (fila 37), en una migración de Talento,
+  Hecho cuando: la prueba falla porque la tabla no existe. (hecha por FA, 2026-12-28)
+- [x] T53 `control.acceso_retirado` (fila 37), en una migración de Talento,
   de clase `control`: id, tipo, huella (`resumen`, `[personal]` y
   estadísticas 0, con el porqué de la decisión 12), cómo quedó, el día, cuándo
   se anotó y `estado`. Reglas: el tipo y el «cómo quedó» de su lista, por
@@ -666,8 +666,8 @@ lista cerrada del plano de control (BD-16, T53).
   Cumple: RF-TAL-16, RNF-PRI-06.
   Hecho cuando: los casos de forma y de estados imposibles de T52 pasan, el
   verificador pasa, e `inventario-de-datos-personales.test.ts` falla con la
-  fila nueva antes de la migración y pasa después.
-- [ ] T54 Los disparadores de `identidad` y de `control` que anotan (fila 37),
+  fila nueva antes de la migración y pasa después. (hecha por FA, 2026-12-28)
+- [x] T54 Los disparadores de `identidad` y de `control` que anotan (fila 37),
   en una migración de Talento, con sus funciones en su propio módulo, como
   `identidad.copiar_membresia`: uno sobre `identidad.membresia`, cuando su
   situación pasa a `suspendida` o a `de_baja` por cualquier camino; otro
@@ -679,16 +679,16 @@ lista cerrada del plano de control (BD-16, T53).
   tablas de las cuentas (decisión 22). Necesita: T53. Cumple: RF-TAL-16.
   Hecho cuando: los casos de integrantes y del equipo de
   `accesos-retirados.test.ts` pasan, y las pruebas de hoy de integrantes y
-  del equipo siguen pasando.
-- [ ] T55 Los disparadores de `empleo` que anotan (fila 37), en una migración
+  del equipo siguen pasando. (hecha por FA, 2026-12-28)
+- [x] T55 Los disparadores de `empleo` que anotan (fila 37), en una migración
   de Talento: sobre `empleo.postulacion`, cuando pasa a `retirada`; sobre
   `empleo.entrevista`, cuando pasa a `cancelada`, con el lado de
   `lado_que_cancelo`; y sobre `empleo.bloqueo`, cuando nace, con la huella
   de su postulación. Con la misma regla de T54 para no anotar dos veces.
   Necesita: T54. Cumple: RF-TAL-16.
   Hecho cuando: `accesos-retirados.test.ts` pasa entera, y las pruebas de hoy
-  de postular, entrevistas y bloqueos siguen pasando.
-- [ ] T56 El núcleo de `membresia` (fila 38). Primero, en
+  de postular, entrevistas y bloqueos siguen pasando. (hecha por FA, 2026-12-28)
+- [x] T56 El núcleo de `membresia` (fila 38). Primero, en
   `paquetes/base/pruebas/integrantes.test.ts`, los casos que dan de baja,
   suspenden y dejan sin rol con el núcleo, con el rol del flujo y sin
   contexto, sesión ni `op_id`, y dejan lo mismo que la puerta: los roles
@@ -705,8 +705,8 @@ lista cerrada del plano de control (BD-16, T53).
   puerta hace lo mismo que hoy. Va en una migración de Talento, con las
   líneas de las dos funciones en `DERIVA_PERMITIDA` (llenan tablas de las
   cuentas, hallazgo 10). Necesita: T49. Cumple: RF-TAL-16.
-  Hecho cuando: los casos nuevos y los de hoy de `cambiar_situacion` pasan.
-- [ ] T57 Los núcleos de `empleo` (fila 38), en una migración de Talento, con
+  Hecho cuando: los casos nuevos y los de hoy de `cambiar_situacion` pasan. (hecha por FA, 2026-12-28)
+- [x] T57 Los núcleos de `empleo` (fila 38), en una migración de Talento, con
   sus casos primero en `postular.test.ts`, `entrevista.test.ts` y
   `bloqueo-y-su-postulacion.test.ts`: cada uno, con el rol del flujo y sin
   contexto ni `op_id`, deja lo mismo que su puerta y vuelve al contexto de
@@ -719,8 +719,8 @@ lista cerrada del plano de control (BD-16, T53).
   la postulación (`:1310-1369`). Cada puerta los llama con `-- reemplaza:`.
   Este commit ordena: las puertas hacen lo mismo que hoy. Necesita: T38, T55.
   Cumple: RF-TAL-16.
-  Hecho cuando: los casos nuevos y los de hoy de esas puertas pasan.
-- [ ] T58 Volver a aplicar los accesos retirados en `empleo.volver_a_olvidar`
+  Hecho cuando: los casos nuevos y los de hoy de esas puertas pasan. (hecha por FA, 2026-12-28)
+- [x] T58 Volver a aplicar los accesos retirados en `empleo.volver_a_olvidar`
   (decisión 25), antes que los olvidos, con sus casos primero en
   `volver-a-olvidar.test.ts`, todos con el rol del flujo y sin cuenta ni
   negocio abiertos. Después de la copia: una integrante dada de baja queda de
@@ -743,8 +743,8 @@ lista cerrada del plano de control (BD-16, T53).
   las filas del equipo, en su tabla; las postulaciones, las entrevistas y
   los bloqueos, por la huella de su postulación o entrevista.
   Necesita: T50, T56, T57. Cumple: RF-TAL-16.
-  Hecho cuando: esos casos pasan.
-- [ ] T59 `empleo.olvidos_pendientes(lista)`, con sus casos primero en
+  Hecho cuando: esos casos pasan. (hecha por FA, 2026-12-28)
+- [x] T59 `empleo.olvidos_pendientes(lista)`, con sus casos primero en
   `volver-a-olvidar.test.ts`. Una cuenta está pendiente si algún dato de
   `empleo` todavía la nombra (perfil, postulaciones, operaciones,
   aceptaciones), no por `control.cuenta`; un local, si no tiene
@@ -761,8 +761,8 @@ lista cerrada del plano de control (BD-16, T53).
   detiene y no olvida a nadie. Una entrada que dejó una migración vuelta a
   correr no cambia esa medida. Necesita: T50, T58.
   Cumple: RF-TAL-16, RNF-PRO-05.
-  Hecho cuando: sus casos pasan.
-- [ ] T60 Cerrar todas las sesiones y cancelar todas las invitaciones
+  Hecho cuando: sus casos pasan. (hecha por FA, 2026-12-28)
+- [x] T60 Cerrar todas las sesiones y cancelar todas las invitaciones
   pendientes al restaurar (fila 22, decisiones 16 y 25), con sus casos
   primero en `volver-a-olvidar.test.ts`: una sesión de la copia ya no sirve;
   una invitación pendiente queda cancelada, sin correo, con su correo y el
@@ -779,8 +779,8 @@ lista cerrada del plano de control (BD-16, T53).
   `DERIVA_PERMITIDA` (llenan tablas de las cuentas, hallazgo 10), con su
   permiso al rol del flujo (T61). Necesita: T49. Cumple: RF-TAL-16.
   Hecho cuando: esos casos pasan, y los de hoy de `cancelar_invitacion`
-  también.
-- [ ] T61 El rol del flujo (fila 21), en una migración de Talento: solo
+  también. (hecha por FA, 2026-12-28)
+- [x] T61 El rol del flujo (fila 21), en una migración de Talento: solo
   ejecuta la función que lee `control.olvido` y `control.acceso_retirado`
   (id, tipo, huella, cómo quedó y día), que nace aquí, y volver a olvidar,
   los pendientes, cerrar las sesiones y cancelar las invitaciones (T50, T51,
@@ -791,18 +791,18 @@ lista cerrada del plano de control (BD-16, T53).
   otra tabla, y es el único que ejecuta volver a olvidar, los pendientes,
   cerrar las sesiones y cancelar las invitaciones.
   Necesita: T51, T58, T59, T60. Cumple: RF-TAL-16, RNF-PRO-05.
-  Hecho cuando: el caso pasa.
-- [ ] T62 La prueba que falla de la puerta cerrada (fila 24):
+  Hecho cuando: el caso pasa. (hecha por FA, 2026-12-28)
+- [x] T62 La prueba que falla de la puerta cerrada (fila 24):
   `aplicaciones/servidor/pruebas/puerta-cerrada.test.ts`. Con el secreto de
   las funciones puesto, `/api` responde 503 con un texto del catálogo; sin
   él, responde como hoy; y una app armada antes de poner el secreto también
   responde 503 en cuanto se pone. Cumple: RF-TAL-16.
-  Hecho cuando: la prueba falla porque la puerta no existe.
-- [ ] T63 La puerta en `aplicaciones/servidor/`, con su texto en
+  Hecho cuando: la prueba falla porque la puerta no existe. (hecha por FA, 2026-12-28)
+- [x] T63 La puerta en `aplicaciones/servidor/`, con su texto en
   `talento.json` (skill `textos`). Lee el secreto en cada pedido, no del
   entorno que `servir.ts` lee al arrancar (`src/edge/servir.ts:47-51` y
   `:86`). Necesita: T62. Cumple: RF-TAL-16.
-  Hecho cuando: `puerta-cerrada.test.ts` pasa.
+  Hecho cuando: `puerta-cerrada.test.ts` pasa. (hecha por FA, 2026-12-28)
 
 ### Solicitud 5: los flujos, las copias y las guías (filas 23, 25, 26 y 27)
 
