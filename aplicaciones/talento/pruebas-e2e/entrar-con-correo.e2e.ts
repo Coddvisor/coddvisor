@@ -452,11 +452,10 @@ test("RF-TAL-55, EX-04: si cambió de lado mientras salía el correo, al pedirlo
   const { correo } = PERSONAS.codigoCambiaDeLado;
   await page.goto("/entrar");
   await elCorreo(page).fill(correo);
-  // El correo sale, y la respuesta tarda en llegar a la página.
+  // Con mala señal, el pedido llega cuando la persona ya está del otro lado.
   await page.route("**/api/auth/codigo/pedir", async (r) => {
-    const respuesta = await r.fetch();
-    await new Promise((sigue) => setTimeout(sigue, 1500));
-    await r.fulfill({ response: respuesta });
+    await new Promise((sigue) => setTimeout(sigue, 1000));
+    await r.continue();
   });
   const salio = page.waitForResponse("**/api/auth/codigo/pedir");
   await boton(page, "talento.entrar.enviar_codigo").click();
