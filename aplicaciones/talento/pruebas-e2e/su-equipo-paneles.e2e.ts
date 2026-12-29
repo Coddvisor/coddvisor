@@ -260,6 +260,9 @@ test("RF-TAL-27, EX-04: con la versión de antes abierta en Safari, Su equipo y 
     ["integrantes", "/avisos", "talento.integrantes.titulo"],
   ] as const) {
     await page.goto(desde);
+    // Su equipo va en el menú de la cuenta (R52).
+    if (archivo === "integrantes")
+      await page.getByRole("button", { name: texto("talento.menu.cuenta"), exact: true }).click();
     const pestana = page
       .getByRole("link", { name: texto(clave), exact: true })
       .filter({ visible: true });

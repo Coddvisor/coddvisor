@@ -18,6 +18,7 @@
 import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  IconoAjustes,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
@@ -41,13 +42,15 @@ import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
 import { enCamino, loQueFalta, useLoQueLlego } from "../en-camino.ts";
 import { Cargando } from "../estados.tsx";
+import { elegirLado, olvidarLado, pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import {
   type AccionDelMenu,
   type ClaveDePestana,
   type DatosDeLaRuta,
+  type FilaDeLaCuenta,
+  ladoQuePone,
   menuDeLaRuta,
-  type OtroLado,
   type Quien,
   VISITA,
 } from "../menu.ts";
@@ -58,7 +61,6 @@ const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   para_negocios: <IconoTienda />,
   mis_postulaciones: <IconoEnviar />,
   mis_avisos: <IconoMaletin />,
-  su_equipo: <IconoUsuarios />,
   cifras: <IconoLista />,
   revision: <IconoMaletin />,
 };
@@ -68,15 +70,20 @@ const ICONOS_DE_ACCION: Readonly<Record<AccionDelMenu["icono"], ReactNode>> = {
   entrar: <IconoEntrar />,
 };
 
-const ICONOS_DE_LADO: Readonly<Record<OtroLado["icono"], ReactNode>> = {
-  buscar: <IconoBuscar />,
+const ICONOS_DE_LA_CUENTA: Readonly<Record<FilaDeLaCuenta["icono"], ReactNode>> = {
+  usuario: <IconoUsuario />,
+  ajustes: <IconoAjustes />,
   tienda: <IconoTienda />,
+  usuarios: <IconoUsuarios />,
+  buscar: <IconoBuscar />,
 };
 
 /** Lo que el Marco necesita saber de quien mira. */
 export interface DelMarco {
   /** El nombre de quien entró, o null si no entró. */
   readonly nombre: string | null;
+  /** El número de su cuenta, o null si no entró: el lado elegido vale solo para ella (lado-elegido.ts). */
+  readonly cuenta: string | null;
   readonly quien: Quien;
   /** Quién es y con qué negocio, para saber al volver si cambió (al-volver.ts); null si no respondió. */
   readonly huella: string | null;
@@ -84,7 +91,7 @@ export interface DelMarco {
   readonly faltanPermisos?: boolean;
 }
 
-const SIN_CUENTA: DelMarco = { nombre: null, quien: VISITA, huella: null };
+const SIN_CUENTA: DelMarco = { nombre: null, cuenta: null, quien: VISITA, huella: null };
 
 /**
  * Quién mira. Nunca falla: si la cuenta no responde (o responde algo que no es suyo), es la visita, y el menú es el de la visita. Con un
@@ -104,6 +111,7 @@ async function leerQuienMira(): Promise<DelMarco> {
     const sinLado = permisos !== null && !permisos.ok && permisos.estado === 404;
     return {
       nombre: c.datos.nombre,
+      cuenta: c.datos.id,
       huella: huellaDe(c),
       faltanPermisos: permisos !== null && permisosLeidos === null && !sinLado,
       quien: {
@@ -156,13 +164,24 @@ function Disposicion() {
     [router],
   );
 
-  const menu = menuDeLaRuta(datos, marco?.quien ?? null);
+  const cuenta = marco?.cuenta ?? null;
+  const menu = menuDeLaRuta(datos, marco?.quien ?? null, pasoABuscarTrabajo(cuenta));
+  // La página que es de un solo lado lo deja puesto para las que valen para los dos (RF-TAL-59).
+  const pone = marco ? ladoQuePone(datos, marco.quien) : null;
+  useEffect(() => {
+    if (cuenta !== null && pone !== null) elegirLado(cuenta, pone);
+  }, [cuenta, pone]);
+  const alTocar = (pasaA: FilaDeLaCuenta["pasaA"]) =>
+    pasaA && cuenta !== null && marco?.quien.tieneNegocio
+      ? () => elegirLado(cuenta, pasaA)
+      : undefined;
   const sinSuPagina =
     (cambiando && !datos.diceSiCambio) || (marco === null && !datos.sinEsperarLaCuenta);
   const alNavegar = (href: string) => void router.navigate({ to: href });
   // Salir cierra la sesión y vuelve al inicio con la web nueva: no queda nada de la cuenta en la memoria.
   const salir = async () => {
     await pedir("/api/auth/sign-out", { metodo: "POST", cuerpo: {} });
+    olvidarLado();
     window.location.assign("/");
   };
 
@@ -175,7 +194,7 @@ function Disposicion() {
       logo={logo}
       logotipo={logotipo}
       medidasDelLogotipo={{ width: 445, height: 67 }}
-      hrefInicio="/"
+      hrefInicio={menu.inicio}
       enlacesDelPie={[
         {
           texto: texto("talento.marco.libro"),
@@ -208,27 +227,14 @@ function Disposicion() {
               pestana: texto("talento.menu.cuenta"),
               icono: <IconoUsuario />,
               grupos: [
-                [
-                  {
-                    texto: texto("talento.menu.mi_perfil"),
-                    href: "/perfil",
-                    icono: <IconoUsuario />,
-                  },
-                  {
-                    texto: texto("talento.menu.mi_cuenta"),
-                    href: "/cuenta",
-                    icono: <IconoUsuario />,
-                  },
-                ],
-                ...(menu.otrosLados.length > 0
-                  ? [
-                      menu.otrosLados.map((o) => ({
-                        texto: texto(o.texto),
-                        href: o.href,
-                        icono: ICONOS_DE_LADO[o.icono],
-                      })),
-                    ]
-                  : []),
+                ...menu.cuenta.map((grupo) =>
+                  grupo.map((f) => ({
+                    texto: texto(f.texto),
+                    href: f.href,
+                    icono: ICONOS_DE_LA_CUENTA[f.icono],
+                    alTocar: alTocar(f.pasaA),
+                  })),
+                ),
                 [
                   {
                     texto: texto("talento.menu.salir"),

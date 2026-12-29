@@ -35,7 +35,7 @@ export interface FilaDeLista {
 }
 
 /** Una fila que lleva a otra pantalla: siempre con su destino y su ícono, decorativo. No lleva botones. */
-export interface FilaDeAcceso extends Pick<FilaDeLista, "id" | "titulo" | "detalles"> {
+export interface FilaDeAcceso extends Pick<FilaDeLista, "id" | "titulo" | "detalles" | "alTocar"> {
   readonly href: string;
   readonly icono: ReactElement;
 }

@@ -279,6 +279,8 @@ for (const caso of ["con popover", "sin popover"] as const) {
           return [getComputedStyle(e).backgroundColor, fondo];
         });
         expect(suyo, donde).toBe(deLaPagina);
+        // Abierto flota, y su sombra lo dice.
+        await expect(panel, donde).not.toHaveCSS("box-shadow", "none");
         // Bajo su botón y dentro de la pantalla.
         const caja = await panel.boundingBox();
         const delBoton = await boton.boundingBox();

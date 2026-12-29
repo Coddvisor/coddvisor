@@ -418,10 +418,10 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.lengthOf([...panel.matchAll(/<ul/g)], 2);
     assert.match(panel, /<li[^>]*><a[^>]*href="\/perfil"[^>]*>Mi perfil<\/a><\/li>/);
     assert.match(panel, /<li[^>]*><button[^>]*type="button"[^>]*>Salir<\/button><\/li>/);
-    // Un menú no es un botón ámbar. Solo lleva sombra su panel, que flota sobre la página (EX-10, EX-17).
+    // Un menú no es un botón ámbar. Solo lleva sombra su panel, y solo abierto, que es cuando flota (EX-10, EX-17).
     assert.notInclude(h, "bg-primary");
-    assert.match(panel, /^<div[^>]*class="[^"]*\bshadow-menu\b/);
-    assert.notMatch(h.replace("shadow-menu", ""), /\bshadow-(?!\[inset)/);
+    assert.match(panel, /^<div[^>]*class="[^"]*\bopen:shadow-menu\b/);
+    assert.notMatch(h.replace(/(?:open|data-abierto):shadow-menu/g, ""), /\bshadow-(?!\[inset)/);
     // El patrón de divulgación: ni role="menu" ni role="menuitem", que piden flechas y no Tab.
     assert.notInclude(h, 'role="menu');
   });
