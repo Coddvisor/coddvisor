@@ -248,6 +248,8 @@ export const LISTAS_DEL_PERFIL: Readonly<Record<string, readonly Opcion[]>> = {
 
 const GRUPOS = { I: "indispensable", S: "suma", E: "ensena" } as const;
 
+// El texto que la persona acepta nombra el carné de sanidad y la licencia de conducir (RF-TAL-08). Si se suma otro
+// documento que vaya en el perfil, ese texto necesita una versión nueva que lo nombre.
 /** Lo que no se ofrece en un perfil: no se sabe de qué local, o ya lo dicen los horarios (RF-TAL-53). */
 const FUERA_DEL_PERFIL: readonly string[] = ["conocer_los_productos", "fines_de_semana"];
 

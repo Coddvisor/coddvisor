@@ -50,13 +50,18 @@ import {
   MensajeRecibido,
   MensajeRespondido,
 } from "../contratos/escribanos.ts";
+import type { NegocioDelAviso } from "../contratos/ficha-del-negocio.ts";
 import {
   CorreccionDelIdentificador,
   CorregirIdentificador,
   IdentificadorCorregido,
 } from "../contratos/identificador.ts";
 import { ListaDeRequisitos, ListasDelPerfil, type Requisito } from "../contratos/perfil.ts";
-import type { ConsultasPorPais, RevisarIdentificadorTributario } from "../contratos/puertos.ts";
+import type {
+  ConsultasPorPais,
+  EsDePersonaNatural,
+  RevisarIdentificadorTributario,
+} from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
 import type { ParteDeLosTerminos } from "../contratos/terminos.ts";
 import { AnotarVisita } from "../contratos/visita.ts";
@@ -73,6 +78,7 @@ import {
 } from "./problema.ts";
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
 import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
+import { rutasDeLaFicha } from "./rutas-de-la-ficha.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 import { rutasDeTerminos } from "./rutas-de-terminos.ts";
 import { rutasDelLocal } from "./rutas-del-local.ts";
@@ -93,6 +99,8 @@ export interface DependenciasDeEmpleo {
   readonly consultas: ConsultasPorPais;
   /** La regla del identificador tributario de cada país, para corregirlo (R29). */
   readonly revisarIdentificador?: RevisarIdentificadorTributario;
+  /** Si un identificador es de una persona natural, con la regla de su país (R46). Sin ella, se trata como si lo fuera. */
+  readonly esDePersonaNatural?: EsDePersonaNatural;
   /** Cuántos segundos puede guardar el borde lo público. */
   readonly segundosEnElBorde?: number;
   /** El freno por IP de los reportes, con el tope que da el entorno del servidor. */
@@ -431,7 +439,9 @@ const rutaResolver = createRoute({
     200: json(Resuelto, "El caso resuelto"),
     400: problema("Motivo inválido, o no publicar un caso de cancelaciones"),
     404: problema("No existe, o no es del equipo, sin segundo paso o no es de su rol"),
-    409: problema("Ya se resolvió de otro modo"),
+    409: problema(
+      "Ya se resolvió de otro modo, o el negocio cambió su nombre o su frase desde que se leyó",
+    ),
   },
 });
 
@@ -753,6 +763,22 @@ async function largosDelMensaje(tx: Transaccion): Promise<Escribanos["largos"]> 
 const NO_SE_VEN =
   /[\s\p{Cc}\p{Cf}\u115f\u1160\u2800\u3164\uffa0]|\p{Variation_Selector}|\u034f|\u17b4|\u17b5/gu;
 
+/** Lo que el negocio cuenta de sí mismo en su aviso (RF-TAL-54), o null si no llenó nada. */
+function negocioDelAviso(f: {
+  giro_codigo: string | null;
+  desde_anio: number | null;
+  tamano_codigo: string | null;
+  frase: string | null;
+}): NegocioDelAviso | null {
+  const negocio = {
+    giro: f.giro_codigo,
+    desdeAnio: f.desde_anio,
+    tamano: f.tamano_codigo,
+    frase: f.frase,
+  };
+  return Object.values(negocio).some((v) => v !== null) ? negocio : null;
+}
+
 /** Si un mensaje que la base rechazó es muy corto o muy largo, y cuánto pide la política; si no fue por eso, null. */
 function falloDelLargo(texto: string, pais: string, largos: Escribanos["largos"]): Fallo | null {
   const largo = largos.find((l) => l.pais === pais) ?? largos.find((l) => l.pais === null);
@@ -810,6 +836,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           asuntos: await leer("empleo.asunto_de_mensaje"),
           largos: await largosDelMensaje(tx),
         },
+        giros: await tx.consultar<{ codigo: string; clave: string; sePublica: boolean }>(
+          `select codigo, clave_de_texto as clave, es_publico as "sePublica"
+             from empleo.giro_del_negocio where estado = 'activo' order by orden, codigo`,
+        ),
+        tamanos: await leer("empleo.tamano_del_negocio"),
+        motivosDeLaFicha: await leer("empleo.motivo_de_la_ficha"),
         motivosDeRespuesta: await tx.consultar<{
           codigo: string;
           clave: string;
@@ -984,6 +1016,10 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         nombre_publico: string | null;
         razon_social: string | null;
         tiene_ruc_activo_y_habido: boolean;
+        giro_codigo: string | null;
+        desde_anio: number | null;
+        tamano_codigo: string | null;
+        frase: string | null;
         numero_de_version: number;
         publicado_en: Date | string;
         vence_en: Date | string;
@@ -999,7 +1035,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         }[];
       }>(
         `select p.id, ${direccionDe("p.id")} as direccion, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.requiere_experiencia, p.nombre_publico, p.razon_social,
-                p.tiene_ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
+                p.giro_codigo, p.desde_anio, p.tamano_codigo, p.frase, p.tiene_ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
                 coalesce((select json_agg(json_build_object('id', o.id, 'sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
                     'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
                     'diasPorSemana', o.dias_por_semana, 'personas', o.personas) order by o.orden)
@@ -1021,6 +1057,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         nombrePublico: f.nombre_publico,
         razonSocial: f.razon_social,
         rucActivoYHabido: f.tiene_ruc_activo_y_habido,
+        negocio: negocioDelAviso(f),
         numeroDeVersion: f.numero_de_version,
         publicadoEn: new Date(f.publicado_en).toISOString(),
         direccion: f.direccion,
@@ -1527,6 +1564,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         asunto: string;
         enviado_en: Date | string;
       }>("select * from empleo.mensajes_del_equipo($1)", [50]),
+      cambios: await tx.consultar<{
+        cambio_id: string;
+        cambia_nombre: boolean;
+        cambia_frase: boolean;
+        entro_en: Date | string;
+      }>("select * from empleo.cambios_de_ficha_del_equipo($1)", [50]),
     }));
     if ("fallo" in r) return respuesta(r.fallo) as never;
     return c.json(
@@ -1544,6 +1587,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           id: m.mensaje_id,
           asunto: m.asunto,
           enviadoEn: new Date(m.enviado_en).toISOString(),
+        })),
+        cambiosDeFicha: r.ok.cambios.map((x) => ({
+          id: x.cambio_id,
+          cambiaNombre: x.cambia_nombre,
+          cambiaFrase: x.cambia_frase,
+          entroEn: new Date(x.entro_en).toISOString(),
         })),
       },
       200,
@@ -1608,8 +1657,13 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     const aprobar = pedido.decision === "aprobar";
     const r = await conEquipo(c.req.raw.headers, async (tx) => {
       const [f] = await tx.consultar<{ situacion: Resuelto["situacion"] }>(
-        "select empleo.resolver_revision($1, $2, $3) as situacion",
-        [id, aprobar, pedido.decision === "rechazar" ? pedido.motivo : null],
+        "select empleo.resolver_revision($1, $2, $3, $4) as situacion",
+        [
+          id,
+          aprobar,
+          pedido.decision === "rechazar" ? pedido.motivo : null,
+          pedido.decision === "aprobar" ? (pedido.huellaDeLaFicha ?? null) : null,
+        ],
       );
       return f?.situacion ?? null;
     });
@@ -1766,6 +1820,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   app.route("/", rutasParaPublicar(d));
   app.route("/", rutasDeTerminos(d));
   app.route("/", rutasDelLocal(d));
+  app.route("/", rutasDeLaFicha(d));
   return app;
 }
 

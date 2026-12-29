@@ -474,7 +474,7 @@ export const campo = tv({
     // La ayuda cede y parte en renglones; con la letra muy grande, la cuenta baja al suyo (RF-TAL-19).
     conCuenta: "flex flex-wrap justify-between gap-x-4 gap-y-1",
     ayudaConCuenta: "flex-1 basis-32 text-small text-muted-foreground",
-    cuenta: "ml-auto text-small text-muted-foreground tabular-nums whitespace-nowrap",
+    cuenta: "ml-auto text-small text-muted-foreground tabular-nums text-right",
     error: "flex items-start gap-2 text-small text-error",
     // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
     // Lo que va delante de lo que se escribe y no se escribe: el +51 del celular. El campo se une a su caja.
@@ -1298,10 +1298,12 @@ export const listaConBarras = tv({
  */
 export const iniciales = tv({
   base: [
-    "inline-grid place-items-center shrink-0 rounded-pill",
+    "inline-grid place-items-center shrink-0",
     "font-sans font-medium select-none [&>svg]:shrink-0",
   ],
   variants: {
+    // Una persona va en un círculo; un negocio, en un cuadro (R46): se distinguen sin leer.
+    forma: { circulo: "rounded-pill", cuadro: "rounded-control" },
     tamano: {
       normal: "size-control-sm text-label [&>svg]:size-icon-sm",
       grande: "size-control text-lead [&>svg]:size-icon-md",
@@ -1312,7 +1314,7 @@ export const iniciales = tv({
       suave: "border border-border-strong bg-secondary text-foreground",
     },
   },
-  defaultVariants: { tamano: "normal", tono: "fuerte" },
+  defaultVariants: { forma: "circulo", tamano: "normal", tono: "fuerte" },
 });
 export type PropsDeIniciales = VariantProps<typeof iniciales>;
 

@@ -96,6 +96,14 @@ export const CLAVE_DEL_MOTIVO_DE_ENTRADA: Readonly<
   aviso_retirado: "talento.equipo.motivo_de_entrada.aviso_retirado",
 };
 
+/** Cómo figura el identificador tributario en la consulta de su país (el puerto de puertos.ts). */
+export const SITUACIONES_DEL_IDENTIFICADOR = [
+  "activo_y_habido",
+  "no_habido",
+  "de_baja",
+  "no_existe",
+] as const;
+
 /**
  * Las etapas de Postulantes, en el orden en que se muestran (RF-TAL-49). En cuál
  * está cada postulación lo decide solo la base (empleo.etapa_de_postulacion).
