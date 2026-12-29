@@ -2,8 +2,8 @@
 
 Autor: FA
 Fecha: 2026-12-28
-Cumple: RF-TAL-58, RF-TAL-10, RF-TAL-39, RF-TAL-05, RF-TAL-18, EX-04, EX-07, EX-10, EX-14, EX-15, EX-18, EX-19, EX-22, EX-26, EX-31
-Aprobó: FA, 2026-12-28
+Cumple: RF-TAL-58, RF-TAL-10, RF-TAL-39, RF-TAL-18, EX-04, EX-07, EX-10, EX-14, EX-15, EX-18, EX-19, EX-22, EX-26, EX-31
+Aprobó: FA, 2026-12-29
 
 ## Para qué
 
@@ -55,9 +55,8 @@ Las preguntas de la brújula (sección 20):
    negocio, su distrito y la fecha: «Panadería Trigo Dorado, Los Olivos. Hoy es
    28/12/2026.» Con varios locales no dice distrito.
 3. **Dos accesos.**
-   - «Publicar un aviso», el único botón ámbar, con las publicaciones que le
-     quedan: «Le queda 1 este mes». Si las usó todas, dice cuándo vuelven. La
-     cuenta es la misma que deja publicar o no (R43).
+   - «Publicar un aviso», el único botón ámbar. No dice cuántas publicaciones
+     le quedan: esa cuenta llega con R43.
    - «Revisar postulantes», con cuántas personas esperan respuesta o «Está al
      día». Abre el aviso con más personas esperando (la regla de RF-TAL-49).
 4. **Tres cifras.**
@@ -98,7 +97,6 @@ Las preguntas de la brújula (sección 20):
 - **RF-TAL-10 (cambia):** el primer nombre de quien tiene la próxima entrevista
   también sale en Inicio, con las condiciones de la lista.
 - **RF-TAL-39:** los números de Inicio son la suma de los de Mis avisos.
-- **RF-TAL-05:** las publicaciones que quedan salen del libro que deja publicar.
 - **RF-TAL-18:** cada integrante ve lo de sus locales.
 - **EX-07 y EX-15:** el Inicio es una lista de tareas; cada una, un toque.
 - **EX-10, EX-14, EX-18, EX-19, EX-22, EX-26, EX-31 y EX-04:** una acción
@@ -121,6 +119,7 @@ Lo que la captura dibuja y Talento todavía no sabe. Se comprobó en el código 
 | La campana con su número | Es la página Novedades, sin construir (R30) |
 | «Planes» y «Ver planes» | No hay página de planes ni cómo contratar uno (R43) |
 | «Postulantes» en el menú | Lo trae R41, en su tarea T16 |
+| «Le queda 1 este mes» | La cuenta es de R43 (sus tareas T13 y T14), que no está en `main`. La frase se suma cuando esté |
 | «Renovar» | Lo trae R8, en sus tareas T38 y T39. Mientras, el botón abre el aviso |
 
 Tampoco entran el menú de la cuenta, que es de R52 (separar lo que ve un negocio
@@ -130,8 +129,7 @@ avisos.
 ## Terminado cuando
 
 Rosa abre Talento en su celular a las 9 de la mañana y toca «Inicio».
-Lee «Buenos días, Rosa», que le queda 1 publicación y que 6 personas esperan
-respuesta. Arriba en «Por resolver» están las 2 de Limpieza del local, que
+Lee «Buenos días, Rosa» y que 6 personas esperan respuesta. Arriba en «Por resolver» están las 2 de Limpieza del local, que
 esperan hasta el 01/01/2027. Toca «Revisar», responde a las dos, vuelve a
 Inicio y ese renglón ya no está; la cifra dice 4. Ve que el miércoles a las
 15:40 viene Ana. El encargado de su otro local, que entra a la vez, solo ve lo
@@ -177,5 +175,10 @@ Ninguna.
   de unir el plan, después de que FA lo aprobara. 2026-12-28.
 - ¿Dos personas del equipo responden a la vez? La pantalla solo lee: dice lo que
   había al abrirla y se corrige al volver.
-- ¿Y sin internet? Si no carga, lo dice y deja reintentar. Si falla solo la
-  cuenta de publicaciones, el acceso sale sin esa frase, nunca con un cero.
+- ¿Y sin internet? Si no carga, lo dice y deja reintentar, nunca con un cero.
+- ¿La pantalla espera a que R43 diga cuántas publicaciones quedan? No: sale sin
+  esa frase, que se suma cuando R43 esté en `main`. Antes, S3 esperaba a R43, que
+  quedó detenida. Quien ya usó todas lo lee al publicar, como hoy. FA, 2026-12-29.
+- ¿A dónde lleva el logo de quien está en su negocio? A Inicio, y también el paso
+  «Ir a mi negocio» de R52. El plan de R52 los dejó en Mis avisos hasta que Inicio
+  exista. 2026-12-29.
