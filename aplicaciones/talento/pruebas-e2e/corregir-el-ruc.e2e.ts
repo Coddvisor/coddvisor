@@ -1,5 +1,5 @@
 // RF-TAL-02 (R29, T6 y T12): quien registró su negocio con un RUC que no era el
-// suyo lo corrige en Mi cuenta. La pantalla rechaza uno mal escrito junto al
+// suyo lo corrige en Mi negocio (R46; antes, en Mi cuenta). La pantalla rechaza uno mal escrito junto al
 // campo, guarda el bueno limpio y deja de ofrecer la corrección cuando el
 // negocio ya envió un aviso. Cubre también RF-TAL-04: al publicar con un RUC
 // que no está en la lista, el error lleva a corregirlo.
@@ -19,7 +19,7 @@ async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
   return r.json();
 }
 
-test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió ningún aviso", async ({
+test("RF-TAL-02: un RUC equivocado se corrige en Mi negocio mientras no se envió ningún aviso", async ({
   page,
 }) => {
   const perfil = {
@@ -50,7 +50,8 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
 
-  // Sin avisos enviados, Mi cuenta ofrece corregirlo.
+  // Sin avisos enviados, Mi negocio ofrece corregirlo.
+  await page.goto("/negocio");
   const enlace = page.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") });
   await expect(enlace).toBeVisible();
 
@@ -136,8 +137,11 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
     await expect(page.getByRole("alert")).toHaveText(texto("talento.corregir_ruc.sin_red"));
   }
   await guardar.click();
-  await expect(page).toHaveURL(/\/cuenta$/);
-  const negocio = page.getByRole("region", { name: texto("talento.cuenta.su_negocio") });
+  await expect(page).toHaveURL(/\/negocio$/);
+  const negocio = page.getByRole("region", {
+    name: texto("talento.negocio.ruc.titulo"),
+    exact: true,
+  });
   await expect(negocio).toContainText(bueno);
   await expect(negocio).not.toContainText(equivocado);
 
@@ -169,11 +173,11 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   });
   expect(publicado.status(), await publicado.text()).toBe(200);
 
-  await page.goto("/cuenta");
+  await page.goto("/negocio");
   await expect(negocio).toContainText(bueno);
   await expect(page.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") })).toHaveCount(
     0,
   );
   await page.goto("/corregir-ruc");
-  await expect(page).toHaveURL(/\/cuenta$/);
+  await expect(page).toHaveURL(/\/negocio$/);
 });

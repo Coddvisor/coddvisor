@@ -2,7 +2,7 @@
 // junto al campo del RUC, con el foco puesto ahí. Quien lo corrige, aunque lo
 // escriba con espacios, registra su negocio con el RUC limpio.
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 
@@ -60,7 +60,12 @@ test("RF-TAL-02: un RUC con un número cambiado no registra nada, el error sale 
   await expect(error).toHaveCount(0);
   await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
-  const negocio = page.getByRole("region", { name: texto("talento.cuenta.su_negocio") });
+  // El RUC se lee en Mi negocio (R46).
+  await page.goto("/negocio");
+  const negocio = page.getByRole("region", {
+    name: texto("talento.negocio.ruc.titulo"),
+    exact: true,
+  });
   await expect(negocio).toContainText(bueno);
   await expect(negocio).not.toContainText(conEspacios);
 });

@@ -670,6 +670,10 @@ bloquea al negocio o pide que la olviden. (Cambio del 23-dic-2026, R41: antes,
 la lista no decía ningún nombre, y para saber cuál era cada quien había que
 abrirla otra vez.)
 
+Con las mismas condiciones, el Inicio del negocio dice el primer nombre de quien
+tiene la próxima entrevista aceptada (RF-TAL-58). (Cambio del 28-dic-2026, R51:
+antes, el nombre salía solo en la lista.)
+
 **De fábrica.** Las lecturas al día de cada plan son un derecho del plan
 (RF-PLA-02).
 
@@ -1281,7 +1285,10 @@ mensajes, sus entrevistas y su historia; la postulación vista de hace más de
 su plazo, que deja de decir cuál era y sigue contando para el negocio; el
 perfil de la cuenta que no entra hace más de su plazo, que se olvida como en
 RF-TAL-16, salvo si es integrante de un negocio o del equipo de Coddvisor; y
-quién reportó, en los casos resueltos hace más de su plazo. También vacía el
+quién reportó, en los casos resueltos hace más de su plazo, que cuenta desde el
+reporte si llegó con su caso ya resuelto. (Cambio del 28-dic-2026, revisión
+adversaria de R34, por aprobar: antes, quien reportaba un aviso retirado hacía
+tiempo perdía su cuenta el mismo día, y con ella su tope.) También vacía el
 correo de una invitación a un negocio que venció sin aceptarse, y el de su
 alta permitida, que deja de valer. (Cambio del 8-dic-2026: antes, el correo
 de una invitación vencida quedaba en su alta permitida.) Lo que se vacía
@@ -1319,7 +1326,8 @@ en un caso resuelto (180) y los de la cuenta de un pedido de RF-TAL-38 resuelto
 - Dado un perfil sin entrar hace más que el plazo, entonces se olvida; si la
   cuenta es integrante de un negocio o del equipo, o entró hace poco, no.
 - Dado un caso de reportes resuelto hace más que el plazo, entonces ya no
-  dice quién reportó.
+  dice quién reportó; quien reportó con el caso ya resuelto, cuando pasa el
+  plazo desde su reporte.
 - Dado el trabajo corrido dos veces, o dos a la vez, entonces cada fila se
   vacía una sola vez.
 - Dada la persona postulando u olvidándose en ese momento, cuando corre el
@@ -3622,3 +3630,105 @@ qué casillas se mueven son datos, y los textos están en el catálogo.
   copia, entonces sigue quitado antes de que alguien pueda entrar.
 - Dado el día en que esto se publica, entonces cada rol puede lo mismo que el día
   anterior.
+
+## RF-TAL-58 El Inicio del negocio
+
+Ola: 5
+
+**La regla.** El negocio tiene un Inicio, la primera fila de su menú, que dice qué le
+falta hacer. Saluda con el primer nombre de la cuenta, según la hora del negocio, y
+ofrece publicar, con las publicaciones que le quedan (la cuenta de RF-TAL-05), y
+revisar postulantes, que abre el aviso que dice RF-TAL-49.
+
+Muestra tres cifras: los avisos abiertos (los del filtro de RF-TAL-51), las personas
+que esperan su primera respuesta (la suma de RF-TAL-39) y las entrevistas aceptadas de
+los próximos siete días cuya hora no ha pasado, con el día, la hora y el primer nombre
+de la más cercana. El nombre sale solo si el negocio ya abrió esa postulación y no es
+de quien mira (RF-TAL-10). Dice también cuántas personas postularon en total.
+
+«Por resolver» lista, en este orden: los avisos pausados o no publicados, quienes
+esperan su primera respuesta, quienes le escribieron y los avisos por vencer. Muestra
+las primeras cinco y dice cuántas más hay. Quienes esperan van en un renglón por aviso,
+el más urgente primero, con su fecha: cuando la primera de ellas cumple los días de
+RF-TAL-15 o cuando el aviso termina (vence o acaba su plazo para corregirlo), lo que llegue
+antes. Si esos días ya pasaron, dice que la primera espera desde hace más, sin fecha, y
+todavía se puede responder.
+
+Cada integrante ve lo de los locales donde publica o donde revisa (RF-TAL-18); lo que
+no le toca no sale, nunca como cero. Contar no es leer: no gasta lecturas ni anota
+vistas. Lo que Talento no sabe no se dibuja.
+
+**De fábrica.** Las horas del saludo (5, 12 y 19) son datos del país. Los días para
+responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con 2 personas que esperan en un aviso y 4 en otro, cuando abre
+  Inicio, entonces la cifra dice 6, igual que la suma de Mis avisos, y hay un renglón
+  por aviso, el de fecha más cercana primero.
+- Dado que responde a las 2, cuando vuelve, entonces dice 4 y ese renglón no está.
+- Dado un aviso que vence antes de los 10 días de quien espera, entonces la fecha es la
+  del aviso.
+- Dado una persona que espera hace más de 10 días en un aviso abierto, entonces cuenta,
+  y su renglón lo dice sin fecha.
+- Dado una entrevista aceptada dentro de siete días, entonces cuenta y dice su día, su
+  hora en el huso del local y el primer nombre; propuesta, cancelada, ya pasada o en
+  ocho días, no cuenta.
+- Dado una persona que se retira, bloquea al negocio o pide que la olviden, entonces
+  deja de contar y su nombre no sale.
+- Dado un integrante que tenía una postulación propia con entrevista, entonces no ve su
+  nombre.
+- Dado un encargado de un local, entonces no recibe ningún número, aviso ni nombre de
+  otro local.
+- Dado quien solo publica, entonces no recibe números de personas, entrevistas ni
+  nombres; dado quien solo revisa, no recibe las publicaciones ni los avisos por
+  corregir o por vencer.
+- Dado que abre Inicio, entonces su cupo de lecturas no baja ni se anota una vista.
+- Dado más de cinco cosas por resolver, entonces ve cinco y cuántas más hay.
+- Dado un negocio sin nada pendiente, entonces lee que está al día; sin ningún aviso, ve
+  cómo publicar el primero.
+- Dadas las 4:59, las 5:00, las 12:00 y las 19:00 del negocio, entonces saluda con
+  noches, días, tardes y noches, aunque el celular esté en otra zona.
+- Dado que falla la cuenta de publicaciones, entonces Inicio se ve sin esa frase.
+
+(Escrito el 28-dic-2026 con R51, desde la maqueta de `prototipos/talento/`.)
+
+## RF-TAL-59 El menú de cada lado, sin mezclarlos
+
+Ola: 5
+
+**La regla.** El menú de las iniciales lleva solo lo del lado de quien mira. El
+negocio: Su equipo, si su papel lo deja, Mi cuenta y Salir. Quien busca trabajo: Mi
+perfil, Mi cuenta y Salir. Ninguno ofrece el otro lado. Quien tiene un negocio está
+del lado de su negocio al abrir Talento y en toda página que valga para los dos,
+también al recargar, y el logo lo lleva al inicio de ese lado. Mientras una misma
+cuenta pueda tener los dos, Mi cuenta lleva al final una fila para pasar al otro, solo
+para quien tiene negocio; lo elegido dura en esa pestaña del navegador y vale solo
+para esa cuenta. El panel tiene los colores de la página, no los de la cabecera. El
+menú del equipo de Coddvisor y el de la visita no cambian. (Escrito el 28-dic-2026 con
+R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.)
+
+**De fábrica.** Con negocio, el lado del negocio. Los textos están en el catálogo.
+
+**Casos que cubre su prueba:**
+
+- Dada una dueña en Mis avisos, cuando abre el menú de sus iniciales, entonces lee Su
+  equipo, Mi cuenta y Salir, y nada de quien busca trabajo.
+- Dado un encargado que no ve Su equipo, entonces su menú no lo lleva.
+- Dada una persona sin negocio, entonces lee Mi perfil, Mi cuenta y Salir, y nada de un
+  negocio, tampoco en Mi cuenta el paso al otro lado.
+- Dada una dueña que abre Mi cuenta y recarga, entonces el menú sigue siendo el de su
+  negocio.
+- Dada una dueña que toca el logo o mira uno de sus avisos como lo ve el público,
+  entonces sigue del lado de su negocio.
+- Dada una dueña que toca «Buscar trabajo» en Mi cuenta, entonces ve el menú de quien
+  busca trabajo, también al recargar, hasta que toca «Ir a mi negocio» o abre una página
+  del negocio.
+- Dada una persona que abrió Mi perfil, cuando registra su negocio en la misma pestaña,
+  entonces queda del lado de su negocio.
+- Dada una pestaña donde alguien pasó a buscar trabajo, cuando entra otra cuenta con
+  negocio, entonces ve el lado de su negocio.
+- Dada una integrante a quien le cortaron el acceso, entonces no ve nada del negocio en
+  su menú.
+- Dada una página en claro, entonces el panel es claro sobre la cabecera oscura; en
+  oscuro, es oscuro y se lee.

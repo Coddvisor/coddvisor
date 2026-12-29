@@ -362,13 +362,13 @@ async function retirarElAvisoDeB(sinNegocio = false) {
     if (sinNegocio) {
       const def = (
         await db.query<{ d: string }>(
-          "select pg_get_functiondef('empleo.resolver_revision(uuid, boolean, text)'::regprocedure) as d",
+          "select pg_get_functiondef('empleo.resolver_revision(uuid, boolean, text, text)'::regprocedure) as d",
         )
       ).rows[0]?.d as string;
       const abre = "nucleo.abrir_puerta('empleo.resolver_revision')";
       assert.include(def, abre);
       await db.exec(
-        def.replace(abre, "nucleo.abrir_puerta_sin_negocio('empleo.resolver_revision')"),
+        def.replaceAll(abre, "nucleo.abrir_puerta_sin_negocio('empleo.resolver_revision')"),
       );
     }
     await comoRol(db, "coddvisor_app");
