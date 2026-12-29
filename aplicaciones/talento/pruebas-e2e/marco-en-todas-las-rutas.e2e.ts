@@ -10,6 +10,7 @@
 // - dice Coddvisor Talento, la línea de servicio privado y el enlace al libro, y tiene un título;
 // - tiene una sola franja de siete tonos a la vista: al pie de la portada, si la página la pone, o de la
 //   cabecera; y la firma, la portada, la página y el pie empiezan en el mismo borde (R36);
+// - la cabecera y el pie miden lo mismo que en las demás páginas: al ir de una a otra no se mueven (EX-33);
 // - pasa axe en claro y en oscuro.
 //
 // Que `DONDE` tenga TODAS las rutas del enrutador, y solo esas, lo comprueba src/rutas-por-quien.test.ts
@@ -191,9 +192,28 @@ async function sembrar(browser: Browser): Promise<{ paginas: Paginas; datos: Dat
   const mensaje = conMensaje.datos.mensajes.at(-1)?.id ?? "";
   expect(mensaje, "el mensaje, en la cola del equipo").not.toBe("");
 
+  // Cambia el nombre de su negocio: con un aviso aprobado, espera al equipo (RF-TAL-54).
+  const suFicha = await api<{ version: number }>(duena, "/api/talento/negocio/ficha");
+  const cambiada = await api<{ enEspera: { id: string } | null }>(
+    duena,
+    "/api/talento/negocio/ficha",
+    "PUT",
+    {
+      opId: crypto.randomUUID(),
+      version: suFicha.datos.version,
+      nombre: "Pollería de las Rutas y Caminos",
+      giro: "restaurante",
+      desdeAnio: 2014,
+      tamano: null,
+      frase: null,
+    },
+  );
+  const cambioDeFicha = cambiada.datos.enEspera?.id ?? "";
+  expect(cambioDeFicha, "el nombre nuevo, en espera").not.toBe("");
+
   return {
     paginas: { visita, persona, duena, equipo },
-    datos: { aviso, postulacion: postulada.datos.id, caso, mensaje },
+    datos: { aviso, postulacion: postulada.datos.id, caso, mensaje, cambioDeFicha },
   };
 }
 
@@ -250,6 +270,31 @@ async function revisarPortada(page: Page, conPortada: boolean, donde: string) {
     expect(await borde(elemento), `${donde}: ${cual} empieza donde la portada`).toBe(comun);
 }
 
+/** Dónde empiezan la firma y el pie, y dónde termina la cabecera, en la primera página que se abrió a cada ancho. */
+const DEL_MARCO = new Map<number, { readonly donde: string; readonly bordes: readonly number[] }>();
+
+/**
+ * La cabecera y el pie miden lo mismo en todas las páginas (EX-33): al ir de una a otra, la firma, el menú y la
+ * cuenta no se mueven. Con dos anchos, el logotipo saltaba al pasar de Avisos a Para negocios.
+ */
+async function revisarQueNoSeMueva(page: Page, ancho: number, donde: string) {
+  const bordes = await page.evaluate(() => {
+    const caja = (q: string) => document.querySelector(q)?.getBoundingClientRect();
+    const cabecera = document.querySelector("header a")?.parentElement?.getBoundingClientRect();
+    return [
+      caja("header a")?.left ?? -1,
+      cabecera?.left ?? -1,
+      cabecera?.right ?? -1,
+      caja("footer a")?.left ?? -1,
+    ];
+  });
+  const primera = DEL_MARCO.get(ancho);
+  if (!primera) return void DEL_MARCO.set(ancho, { donde, bordes });
+  expect(bordes, `${donde}: la cabecera y el pie, donde en «${primera.donde}»`).toEqual(
+    primera.bordes,
+  );
+}
+
 /**
  * Si la página que se está viendo pone su portada. Una dirección que lleva a otra (`llevaA`) termina en la
  * otra: la que se mira es esa, con su portada, y no la que se abrió.
@@ -297,6 +342,7 @@ async function revisarLaRuta(page: Page, visita: Visita, datos: Datos, quien: st
       throw new Error(`${donde}, a ${ancho}: falta algo del Marco. ${String(falta)}`);
     }
     await revisarPortada(page, ponePortada(camino), `${donde}, a ${ancho}`);
+    await revisarQueNoSeMueva(page, ancho, `${donde}, a ${ancho}`);
   }
   await revisarConAxe(page, donde);
 }

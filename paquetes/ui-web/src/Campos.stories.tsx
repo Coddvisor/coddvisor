@@ -51,6 +51,22 @@ function ConCuenta() {
   );
 }
 export const UnAreaQueCuenta: StoryObj<typeof AreaDeTexto> = { render: () => <ConCuenta /> };
+function ConLoQueQueda() {
+  const [valor, setValor] = useState("");
+  return (
+    <AreaDeTexto
+      etiqueta="En una frase, ¿cómo es su negocio?"
+      rows={2}
+      value={valor}
+      onChange={(e) => setValor(e.currentTarget.value)}
+      cuenta={`Le quedan ${160 - letrasDe(valor)} letras`}
+    />
+  );
+}
+/** Un tope corto se dice al revés: cuántas letras quedan (R46). */
+export const UnAreaQueDiceLoQueQueda: StoryObj<typeof AreaDeTexto> = {
+  render: () => <ConLoQueQueda />,
+};
 export const UnaCasilla: StoryObj<typeof Casilla> = {
   render: () => (
     <Casilla etiqueta="Acepto que el negocio vea mis datos." error="Marque la casilla." />

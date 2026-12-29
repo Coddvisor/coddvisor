@@ -43,7 +43,7 @@ window.D = {
       fotos: ['El horno de piso', 'La mesa de amasado', 'El mostrador'] },
     { id: 'tornillo', nombre: 'Ferretería El Tornillo Feliz', corto: 'El Tornillo Feliz', rubro: 'Ferretería', distrito: 'Comas', duena: 'Julio Ramírez',
       // RUC de persona natural (empieza con 10): el cartel no lleva su nombre (RF-TAL-31) y lo público no dice su razón social (RF-TAL-04).
-      ruc: true, rucDePersonaNatural: true, desde: 'abril de 2026', responde: { pct: 88, dias: 3 }, gente: 5,
+      ruc: true, rucDePersonaNatural: true, numeroRuc: '10000000103', desde: 'abril de 2026', responde: { pct: 88, dias: 3 }, gente: 5,
       sellos: { sueldo: { con: 3 } },
       historia: 'Ferretería de barrio con reparto a obras de la zona.', dia: 'Se abre a las 8:00. Por la mañana llegan los pedidos de obra.',
       extra: ['Pago semanal'], fotos: ['El mostrador', 'El almacén'] },
@@ -60,6 +60,24 @@ window.D = {
       sellos: { citas: { con: 9, de: 10 } },
       historia: 'Comida norteña para el almuerzo.', dia: 'El almuerzo se sirve de 12:00 a 16:00.', extra: ['Almuerzo en el turno'], fotos: ['El salón'] },
   ],
+
+  // RF-TAL-54 (R46): lo que cada negocio cuenta de sí mismo en sus avisos. Las dos listas y el orden son los de la base
+  // (empleo.giro_del_negocio y empleo.tamano_del_negocio). «Otro» se elige, y el aviso no lo muestra.
+  giros: ['Bodega o minimarket', 'Panadería', 'Restaurante o pollería', 'Cafetería', 'Ferretería', 'Lavandería', 'Taller', 'Tienda de ropa', 'Botica o farmacia', 'Peluquería o barbería', 'Librería o bazar', 'Transporte o reparto', 'Construcción', 'Colegio o academia', 'Oficina o servicios', 'Otro'],
+  giroSinMostrar: 'Otro',
+  tamanos: ['1 a 3 personas', '4 a 10 personas', '11 a 50 personas', 'Más de 50 personas'],
+  letrasDeLaFrase: 160, letrasDelNombre: 120,
+  // El de El Tornillo Feliz es de una persona: el público no lee su nombre ni una frase. La Brasa de Oro no llenó nada.
+  fichas: {
+    trigo: { nombre: 'Panadería Trigo Dorado', giro: 'Panadería', desde: '2009', personas: '11 a 50 personas', frase: 'Panadería de barrio con hornos propios y dos tiendas.' },
+    tornillo: { nombre: 'Ferretería El Tornillo Feliz', giro: 'Ferretería', desde: '2014', personas: '1 a 3 personas', frase: '' },
+    pancho: { nombre: 'Minimarket Don Pancho', giro: 'Bodega o minimarket', desde: '2016', personas: '11 a 50 personas', frase: '' },
+    brasa: { nombre: 'Pollería La Brasa de Oro', giro: '', desde: '', personas: '', frase: '' },
+    norte: { nombre: 'Restaurante Sabores del Norte', giro: 'Restaurante o pollería', desde: '2018', personas: '4 a 10 personas', frase: 'Comida norteña para el almuerzo, hecha en el día.' },
+  },
+  // Un nombre y una frase nuevos que esperan al equipo, y por qué no aprueba uno (empleo.motivo_de_la_ficha).
+  fichaNueva: { nombre: 'Panadería Trigo Dorado de Los Olivos', frase: 'Pan caliente desde las seis, con diez años en la zona.' },
+  motivosDeLaFicha: ['El nombre es de otro negocio.', 'El nombre no parece del mismo negocio que su RUC.', 'Trae un teléfono, un correo o un enlace.', 'Pide dinero a quien postula.', 'Trae palabras que ofenden o discriminan.', 'No se entiende lo que dice.'],
 
   // RF-TAL-32: la lista de distritos es del paquete del país, con su fuente y su fecha. Aquí va una muestra
   // chica, con dos nombres repetidos, para probar que la provincia los distingue. conocidos: nombres no
@@ -590,6 +608,7 @@ window.D = {
         empresa: { ruc: '20000000150', razonSocial: 'DISTRIBUIDORA PAPELERA DEL CUADERNO RAYADO E.I.R.L.', mirada: true } },
       { id: 'k7', tipo: 'primer_aviso', negocio: 'dedal', entro: 1, puesto: 'Costurera de máquina recta', tareas: 'Coser polos y casacas, y revisar las costuras antes de entregar.', pago: 'S/ 1,400 al mes',
         empresa: { ruc: '20000000168', razonSocial: null, mirada: true } },
+      { id: 'k8', tipo: 'cambio_de_ficha', negocio: 'norte', entro: 0, nuevo: { nombre: 'Sabores del Norte Restobar', frase: '' }, empresa: { ruc: '20000000133', razonSocial: 'GRUPO GASTRONOMICO SABORES DEL NORTE S.A.C.', mirada: true } },
       { id: 'k1', tipo: 'ficha', negocio: 'norte', entro: 0, detalle: 'La Ficha llegó reenviada desde otro correo: su firma no se pudo revisar sola.' },
       { id: 'k2', tipo: 'primer_aviso', negocio: 'brasa', entro: 1, puesto: 'Ayudante de cocina', tareas: 'Pelar y cortar papas, preparar las ensaladas y ordenar la cocina al cierre.', pago: 'S/ 1,300 al mes' },
       { id: 'k3', tipo: 'reporte', negocio: 'norte', entro: 2, puesto: 'Mozo para el almuerzo', reportes: [{ t: 'Pide pagar para postular', n: 2 }, { t: 'Datos que no cuadran', n: 1 }] },
@@ -599,6 +618,7 @@ window.D = {
       ficha: { t: 'Ficha RUC por revisar', ic: 'documento', aprobar: 'Aceptar la Ficha', rechazar: 'No aceptarla', motivo: 'Motivo para no aceptarla', hecho: 'La Ficha RUC quedó aceptada.', noHecho: 'La Ficha RUC no se aceptó.' },
       primer_aviso: { t: 'Primer aviso del negocio', ic: 'maletin', aprobar: 'Aprobar y publicar', rechazar: 'No publicar', motivo: 'Motivo para no publicarlo', hecho: 'El aviso ya se publicó.', noHecho: 'El aviso no se publicó.' },
       reporte: { t: 'Alguien reportó el aviso', ic: 'alerta', aprobar: 'Desestimar y dejarlo a la vista', rechazar: 'Retirar el aviso', motivo: 'Motivo para retirarlo', hecho: 'El reporte se desestimó. El aviso sigue a la vista.', noHecho: 'El aviso se retiró.' },
+      cambio_de_ficha: { t: 'Cambió su nombre o su frase', ic: 'tienda', aprobar: 'Aprobar el cambio', rechazar: 'No aprobarlo', motivo: 'Motivo para no aprobarlo', hecho: 'El cambio ya se ve en todos sus avisos.', noHecho: 'El cambio no se aprobó. Sus avisos siguen como estaban.' },
       cancelaciones: { t: 'Canceló varias entrevistas ya aceptadas', ic: 'calendario', aprobar: 'Marcar como revisado', hecho: 'El caso quedó revisado.' },
     },
     // Las listas cerradas. Las del aviso son las mismas de la base (empleo.motivo_del_equipo).

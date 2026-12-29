@@ -81,7 +81,7 @@ test("EX-17, RF-TAL-19: al salir de una página con portada, mientras la otra ca
   await expect(page.locator("header > [aria-hidden='true']")).toBeVisible();
 });
 
-test("EX-17, EX-26: con una página de ancho común, la cabecera, la portada, la página y el pie empiezan y terminan en el mismo borde; con las demás, la cabecera sigue ancha", async ({
+test("EX-17, EX-33: en una página con portada, la cabecera, la portada, la página y el pie empiezan y terminan en el mismo borde", async ({
   page,
 }) => {
   /** Dónde empieza y dónde termina lo de adentro de una caja, sin su aire. */
@@ -101,20 +101,16 @@ test("EX-17, EX-26: con una página de ancho común, la cabecera, la portada, la
     "la página": "[data-portada] + div",
     "el pie": "footer > div",
   };
-  for (const [historia, tope] of [
-    ["ConPortada", 1024],
-    ["ConPortadaAncha", 1240],
-  ] as const)
-    for (const ancho of [320, 375, 800, 1100, 1280, 1440]) {
-      await page.setViewportSize({ width: ancho, height: 800 });
-      await abrir(page, TITULO, historia);
-      const titulo = await page.getByRole("heading", { level: 1 }).boundingBox();
-      for (const [cual, selector] of Object.entries(CAJAS))
-        expect(await bordes(selector), `${historia}, a ${ancho}: ${cual}`).toEqual([
-          titulo?.x,
-          Math.min(ancho, tope),
-        ]);
-    }
+  for (const ancho of [320, 375, 800, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await abrir(page, TITULO, "ConPortada");
+    const titulo = await page.getByRole("heading", { level: 1 }).boundingBox();
+    for (const [cual, selector] of Object.entries(CAJAS))
+      expect(await bordes(selector), `a ${ancho}: ${cual}`).toEqual([
+        titulo?.x,
+        Math.min(ancho, 1240),
+      ]);
+  }
 });
 
 test("RF-TAL-19: la firma dice «Coddvisor Talento» en texto en el teléfono, y el logotipo y «Talento» en la computadora", async ({
