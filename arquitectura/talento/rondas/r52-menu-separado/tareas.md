@@ -28,10 +28,10 @@ Fecha: 2026-12-28
   recargar», «la fila pasa al otro lado y vuelve», «sin negocio no hay fila» y «quien abrió Mi
   perfil y registra su negocio queda en el negocio», y
   `cuenta.e2e.ts`. (hecha por FA, 2026-12-29)
-- [ ] T7 Las dos maquetas al día: el panel en oscuro se lee, y el menú del
+- [x] T7 Las dos maquetas al día: el panel en oscuro se lee, y el menú del
   rediseño lleva solo lo que se abre. Cumple: EX-08, EX-22.
   Hecho cuando: el panel de `prototipos/talento/` en oscuro tiene fondo y
-  `npm run verificar` pasa en `sistema/`.
+  `npm run verificar` pasa en `sistema/`. (hecha por FA, 2026-12-29)
 - [ ] T8 Las capturas junto a la maqueta, a 375 px y en computadora, en claro y en
   oscuro, los revisores y `empleo.md`. Necesita: T6, T7.
   Cumple: RF-TAL-59, EX-08, EX-10, EX-18.
