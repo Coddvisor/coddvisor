@@ -64,11 +64,12 @@ describe("EX-19: las tres entradas de textos", () => {
     );
   });
 
-  it("FR-01: el paquete abre siete puertas: la web, el CV, publicar un aviso, la app, la web del sistema, las pruebas y los documentos legales", () => {
+  it("FR-01: el paquete abre ocho puertas: la web, el CV, publicar un aviso, Mi negocio, la app, la web del sistema, las pruebas y los documentos legales", () => {
     assert.deepStrictEqual(paquete.exports, {
       ".": "./publico.ts",
       "./cv": "./cv.ts",
       "./movil": "./movil.ts",
+      "./negocio": "./negocio.ts",
       "./pruebas": "./pruebas.ts",
       "./publicar": "./publicar.ts",
       "./web": "./web.ts",
