@@ -6,8 +6,9 @@
 // - Dos pedidos a la vez: un solo código.
 // - Muchos pedidos a la vez: nunca más códigos que el tope.
 // Y además: probar varios códigos a la vez no gasta de menos, entrar mientras se
-// olvida no deja huella ni sesión, y dos Google a la vez no quedan los dos. Corre
-// sobre la imagen de Supabase.
+// olvida no deja huella ni sesión, dos Google a la vez no quedan los dos, y el que
+// volvía mientras un código lo sacaba no deja una sesión abierta. Corre sobre la imagen
+// de Supabase.
 import { createHash } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -72,7 +73,10 @@ const entrar = (id: string, correo: string, op = nuevo(), codigo = BIEN): Promis
     if (c?.r.resultado !== "acertado") return c?.r.resultado as string;
     const [r] = await tx<{ r: Respuesta }[]>`
       select identidad.resolver_codigo(${id}, ${op}, ${correo}, false) as r`;
-    if (r?.r.cuentaId) await abrirSesion(tx, id, op, r.r.cuentaId);
+    if (r?.r.cuentaId) {
+      await tx`select identidad.soltar_google(${r.r.cuentaId})`;
+      await abrirSesion(tx, id, op, r.r.cuentaId);
+    }
     return r?.r.resultado as string;
   }) as Promise<string>;
 /** La ruta del nombre, entera. */
@@ -86,6 +90,7 @@ const decirElNombre = (id: string, correo: string, op = nuevo()): Promise<string
       await tx`insert into control.cuenta (id, nombre, correo, tiene_correo_verificado)
         values (${cuenta}, 'Rosa Quispe', ${correo}, true)`;
     }
+    if (r?.r.cuentaId) await tx`select identidad.soltar_google(${r.r.cuentaId})`;
     if (cuenta) await abrirSesion(tx, id, op, cuenta);
     return r?.r.resultado as string;
   }) as Promise<string>;
@@ -277,6 +282,60 @@ describe("RF-TAL-01, RF-TAL-55: dos Google a la vez", () => {
       const google = nuevo();
       const mismo = await Promise.all([sumar(otra.cuenta, google), sumar(tercera.cuenta, google)]);
       expect(mismo.sort()).toEqual([false, true]);
+    });
+  });
+});
+
+describe("RF-TAL-55, RF-TAL-01: volver de Google mientras un código lo saca", () => {
+  /** Una cuenta con un Google que no asegura su correo. */
+  async function conGoogle() {
+    const { correo, cuenta } = await conCuenta();
+    const google = nuevo();
+    await s`select identidad.sumar_google(${cuenta}, ${google}, 'openid')`;
+    return { correo, cuenta, google };
+  }
+  /** Lo que hace Better Auth: ya encontró la cuenta, y abre su sesión. */
+  const abreGoogle = (cuenta: string) => {
+    const id = nuevo();
+    return s`insert into control.sesion (id, cuenta_id, token_resumido, vence_en, entro_con)
+      values (${id}, ${cuenta}, ${sha(id)}, now() + interval '7 days', 'google')`.then(
+      () => "abrió",
+      (e: { code?: string }) => e.code,
+    );
+  };
+  const vivasPor = async (cuenta: string) =>
+    (
+      await b.dueno<{ entro_con: string }[]>`select entro_con from control.sesion
+        where cuenta_id = ${cuenta} and estado = 'activo'`
+    ).map((f) => f.entro_con);
+
+  it("RF-TAL-55: gane quien gane, queda viva solo la del código", async () => {
+    await cienVueltas(async () => {
+      const { correo, cuenta } = await conGoogle();
+      const { id } = await pedir({ correo });
+      const [codigo, google] = await Promise.all([entrar(id, correo), abreGoogle(cuenta)]);
+      expect(codigo).toBe("entra");
+      expect(["abrió", "CV381"]).toContain(google);
+      expect(await vivasPor(cuenta)).toEqual(["codigo"]);
+    });
+  });
+
+  it("RF-TAL-55: con dos códigos a la vez y el Google de una organización que se vuelve a sumar, nadie se traba", async () => {
+    await cienVueltas(async () => {
+      const { correo, cuenta, google } = await conGoogle();
+      const [uno, dos] = [await pedir({ correo }), await pedir({ correo })];
+      const r = await Promise.all([
+        entrar(uno.id, correo),
+        entrar(dos.id, correo),
+        s`select identidad.sumar_google(${cuenta}, ${google}, 'openid')`,
+        abreGoogle(cuenta),
+      ]);
+      expect(r.slice(0, 2)).toEqual(["entra", "entra"]);
+      const vivos = await contar(b.dueno`select count(*)::int as n from control.proveedor_cuenta
+        where cuenta_id = ${cuenta} and estado = 'activo'`);
+      expect(vivos).toBeLessThanOrEqual(1);
+      // Sin un Google vivo no queda una sesión suya.
+      if (vivos === 0) expect(await vivasPor(cuenta)).not.toContain("google");
     });
   });
 });

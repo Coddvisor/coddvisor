@@ -2053,6 +2053,18 @@ AS $function$
 $function$
 ;
 
+-- Si el correo es de Gmail: los reparte Google, así que Google responde siempre por ellos (RF-TAL-55). No varía por negocio ni por país. La usan soltar_google y el servidor, al volver de Google.
+-- dueño: migrador; la ejecutan: coddvisor_autenticacion, coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.es_correo_de_gmail(p_correo text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select pg_catalog.right(pg_catalog.lower(p_correo), 10) = '@gmail.com'
+$function$
+;
+
 -- Si la cuenta es hoy del equipo de Coddvisor (control.equipo_coddvisor vigente).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION identidad.es_del_equipo(p_cuenta uuid)
@@ -4229,7 +4241,56 @@ end
 $function$
 ;
 
--- Anota el identificador de Google en la cuenta activa que no tiene ninguno, y dice si quedó con él (RF-TAL-01, RF-TAL-55). Repetirlo con el mismo responde lo mismo. Falso, sin cambiar nada: si la cuenta ya tiene otro Google, si ese Google es de otra cuenta, o si la cuenta no existe, está suspendida u olvidada. La llama Better Auth, solo cuando Google asegura de quién es el correo; la aplicación no la ejecuta.
+-- Frena una sesión que nace con Google, o sin decir cómo, en una cuenta a la que ya se le soltó y no tiene otro (CV381) (RF-TAL-55). Una cuenta que nunca tuvo Google no se mira.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.sesion_de_un_google_que_sigue()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- En fila con soltarlo: o esta sesión ya se confirmó y soltarlo la cierra, o
+  -- espera, y abajo se ve soltado.
+  perform 1 from control.proveedor_cuenta p
+    where p.cuenta_id = new.cuenta_id and p.proveedor = 'google' for share;
+  if found and not exists (select 1 from control.proveedor_cuenta p
+                            where p.cuenta_id = new.cuenta_id and p.proveedor = 'google' and p.estado <> 'eliminado') then
+    raise exception 'Ese Google ya no es de la cuenta' using errcode = 'CV381';
+  end if;
+  return new;
+end
+$function$
+;
+
+-- Saca de la cuenta el Google que no asegura su correo y cierra las sesiones que nacieron con él; las de un código siguen (RF-TAL-55). Dice si soltó alguno. Con un correo de Gmail, o sin Google, no cambia nada. La fila queda eliminada, no se borra, y ese Google se puede volver a sumar. La llama Better Auth al entrar con un código, en la misma transacción; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.soltar_google(p_cuenta uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if p_cuenta is null then
+    raise exception 'Soltar un Google pide la cuenta' using errcode = '22004';
+  end if;
+  update control.proveedor_cuenta p set estado = 'eliminado'
+    from control.cuenta c
+   where c.id = p_cuenta and not identidad.es_correo_de_gmail(c.correo)
+     and p.cuenta_id = c.id and p.proveedor = 'google' and p.estado <> 'eliminado';
+  if not found then
+    return false;
+  end if;
+  -- La que no dijo cómo nació se cierra también: no se sabe de quién es.
+  update control.sesion set estado = 'eliminado'
+   where cuenta_id = p_cuenta and estado <> 'eliminado' and coalesce(entro_con, 'google') = 'google';
+  return true;
+end
+$function$
+;
+
+-- Anota el identificador de Google en la cuenta activa que no tiene ninguno, y dice si quedó con él (RF-TAL-01, RF-TAL-55). Uno soltado no cuenta: se puede volver a sumar. Repetirlo con el mismo responde lo mismo. Falso, sin cambiar nada: si la cuenta ya tiene otro Google, si ese Google es de otra cuenta, o si la cuenta no existe, está suspendida u olvidada. La llama Better Auth, solo cuando Google asegura de quién es el correo; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.sumar_google(p_cuenta uuid, p_id_en_proveedor text, p_alcance text)
  RETURNS boolean
@@ -4252,7 +4313,7 @@ begin
     return false;
   end if;
   select p.cuenta_id, p.estado = 'activo' into v_de, v_vivo from control.proveedor_cuenta p
-    where p.proveedor = 'google' and p.id_en_proveedor = p_id_en_proveedor;
+    where p.proveedor = 'google' and p.id_en_proveedor = p_id_en_proveedor and p.estado <> 'eliminado';
   if found then
     return v_de = p_cuenta and v_vivo;
   end if;

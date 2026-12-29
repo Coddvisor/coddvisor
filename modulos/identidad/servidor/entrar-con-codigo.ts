@@ -343,6 +343,10 @@ export function entrarConCodigo(
             )
           : await internalAdapter.findUserById(String(resuelto.cuentaId));
       if (!cuenta) throw new Error("identidad: la cuenta del código no quedó");
+      // Quien lo acertó tiene el buzón hoy: un Google que no asegura ese correo deja de abrir la cuenta,
+      // y sus sesiones se cierran (decisión 12). A las de Gmail no les cambia nada.
+      if (resuelto.resultado === "entra")
+        await consultar(sql`select identidad.soltar_google(${cuenta.id}::uuid)`);
       const sesion = await internalAdapter.createSession(cuenta.id);
       if (!sesion) throw new Error("identidad: la sesión del código no quedó");
       await consultar(

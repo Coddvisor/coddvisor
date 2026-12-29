@@ -92,6 +92,12 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
   // Entrar con el correo y un código (R47 de Talento): solo existe en Talento.
   "identidad.sumar_google":
     "le suma su Google a una cuenta que nació con un código, y así solo nace en Talento; en la base del ERP ninguna cuenta nace entrando",
+  "identidad.es_correo_de_gmail":
+    "la usan soltar_google y la vuelta de Google de Talento, donde se entra con un código; solo existe en la base pública",
+  "identidad.soltar_google":
+    "saca al Google que no asegura el correo cuando alguien entra con un código, y así se entra solo en Talento",
+  "identidad.sesion_de_un_google_que_sigue":
+    "la función del disparador que frena la sesión de un Google ya soltado: solo se suelta uno en Talento",
   "control.codigo_de_entrada":
     "una tabla nueva de las cuentas nace en la base pública (regla 6 de 02); el ERP tendrá sus propios códigos, con los de su contraseña",
   "identidad.codigo_solo_avanza":

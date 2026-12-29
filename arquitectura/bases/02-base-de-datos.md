@@ -1661,7 +1661,8 @@ foto dice distinto que la otra, alguien escribió algo de las dos bases en la
 carpeta de una sola, y la otra base no lo va a recibir
 (`paquetes/base/pruebas/deriva.test.ts`). Desde el 24-dic-2026 la lista lleva
 también lo de entrar con un código (R47 de Talento): la tabla de los códigos, sus
-puertas y la que le suma su Google a una cuenta (`identidad.sumar_google`). Los
+puertas, la que le suma su Google a una cuenta (`identidad.sumar_google`) y la que se
+lo saca (`identidad.soltar_google`), con el disparador que la acompaña. Los
 permisos que esas puertas usan sobre las tablas de las cuentas, y el de los
 trabajos sobre el esquema `identidad`, van en una común aunque la base del ERP no
 tenga quién los use: las dos fotos dicen lo mismo de lo que comparten. Y lleva lo de

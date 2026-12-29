@@ -2,7 +2,8 @@
 // de R47, decisión 4). Se suma solo si Google asegura de quién es ese correo hoy: los de
 // Gmail y los de una organización. Con cualquier otro, quien tuvo ese buzón hace años y
 // lo usó en Google entraría a la cuenta de su dueña de hoy: se le pide el código, y llega
-// a la misma cuenta. Unir cuentas en Better Auth sigue apagado.
+// a la misma cuenta. Uno que se soltó al entrar con un código (decisión 12) ya no es de
+// nadie: pasa por aquí igual que uno que llega por primera vez. Unir cuentas en Better Auth sigue apagado.
 import { APIError } from "better-auth/api";
 import { sql } from "drizzle-orm";
 import type { EnUnaTransaccion } from "./entrar-con-codigo.ts";
@@ -17,12 +18,8 @@ interface LoQueDiceGoogle {
   readonly hd?: unknown;
 }
 
-/** El correo de fábrica de Google. No varía por negocio ni por país: es de Google. */
-const DE_GMAIL = "@gmail.com";
-
-/** Si Google responde hoy por ese correo, ya verificado. Lo que no se reconoce no se suma. */
-const googleLoAsegura = (email: string, hd: unknown): boolean =>
-  email.toLowerCase().endsWith(DE_GMAIL) || (typeof hd === "string" && hd !== "");
+/** Si el correo es de una organización que Google administra. Lo que no se reconoce no se suma. */
+const deUnaOrganizacion = (hd: unknown): boolean => typeof hd === "string" && hd !== "";
 
 /**
  * Lo que trae el pase que Google entregó en esta misma vuelta. Llega de Google por una
@@ -51,17 +48,20 @@ export function sumarGoogleAlVolver(enTransaccion: EnUnaTransaccion) {
     if (google.email_verified !== true) return {};
     const { sub, email } = google;
     const quePasa = await enTransaccion(async (consultar) => {
-      const [cuenta] = await consultar<{ id: string; activa: boolean }>(
-        sql`select c.id, c.situacion = 'activa' as activa from control.cuenta c
+      const [cuenta] = await consultar<{ id: string; activa: boolean; gmail: boolean }>(
+        sql`select c.id, c.situacion = 'activa' as activa,
+                   identidad.es_correo_de_gmail(c.correo) as gmail
+              from control.cuenta c
              where c.correo = ${email.toLowerCase()} and c.estado <> 'eliminado'
                and not exists (select 1 from control.proveedor_cuenta p
-                                where p.proveedor = 'google' and p.id_en_proveedor = ${sub})
+                                where p.proveedor = 'google' and p.id_en_proveedor = ${sub}
+                                  and p.estado <> 'eliminado')
                and not exists (select 1 from control.proveedor_cuenta p
                                 where p.proveedor = 'google' and p.cuenta_id = c.id
                                   and p.estado <> 'eliminado')`,
       );
       if (!cuenta) return "sigue";
-      if (!googleLoAsegura(email, google.hd)) return "correo_pide_codigo";
+      if (!cuenta.gmail && !deUnaOrganizacion(google.hd)) return "correo_pide_codigo";
       if (!cuenta.activa) return "cuenta_suspendida";
       await consultar(
         sql`select identidad.sumar_google(${cuenta.id}::uuid, ${sub}, ${pases.scopes?.join(",") ?? null})`,

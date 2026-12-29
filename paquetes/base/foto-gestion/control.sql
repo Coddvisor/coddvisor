@@ -494,10 +494,9 @@ create table control.proveedor_cuenta (
 -- regla proveedor_cuenta_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla proveedor_cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla proveedor_cuenta_pkey: PRIMARY KEY (id)
--- regla proveedor_cuenta_unica: UNIQUE (proveedor, id_en_proveedor)
 CREATE INDEX proveedor_cuenta_cuenta ON control.proveedor_cuenta USING btree (cuenta_id);
 CREATE UNIQUE INDEX proveedor_cuenta_pkey ON control.proveedor_cuenta USING btree (id);
-CREATE UNIQUE INDEX proveedor_cuenta_unica ON control.proveedor_cuenta USING btree (proveedor, id_en_proveedor);
+CREATE UNIQUE INDEX proveedor_cuenta_un_google_en_una_cuenta ON control.proveedor_cuenta USING btree (proveedor, id_en_proveedor) WHERE (estado <> 'eliminado'::text);
 CREATE UNIQUE INDEX proveedor_cuenta_uno_por_cuenta ON control.proveedor_cuenta USING btree (cuenta_id, proveedor) WHERE (estado <> 'eliminado'::text);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.proveedor_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.proveedor_cuenta FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();

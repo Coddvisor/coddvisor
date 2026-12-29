@@ -268,13 +268,14 @@ describe("RF-TAL-55, RF-TAL-01: comprobar el código", () => {
     await invitar(p.email);
     const conGoogle = new Navegador(s.app);
     await conGoogle.entrar(google, p);
+    const deGoogle = await cuenta(conGoogle);
     const rosa = persona();
     const r = await pideYEscribe(rosa, p.email);
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ falta: null });
     const conCodigo = await cuenta(rosa);
     expect(conCodigo).toMatchObject({ entroCon: "codigo" });
-    expect({ ...conCodigo, entroCon: "google" }).toEqual(await cuenta(conGoogle));
+    expect({ ...conCodigo, entroCon: "google" }).toEqual(deGoogle);
     expect(rosa.cookies.has(COOKIE_DEL_CODIGO)).toBe(false);
     const cookie = rosa.ultimasCookies.join("\n");
     expect(cookie).not.toContain("Domain");
@@ -420,7 +421,8 @@ describe("RF-TAL-55, RF-TAL-01: comprobar el código", () => {
   });
 
   it("RF-TAL-55, RF-TAL-06: alguien del equipo que entra con un código no ve el panel; con Google, sí", async () => {
-    const p = perfil();
+    // De Gmail: el código no le saca su Google (decisión 12).
+    const p = perfil({ email: correoNuevo().replace("example.com", "gmail.com") });
     await invitar(p.email);
     const conGoogle = new Navegador(s.app);
     await conGoogle.entrar(google, p);
@@ -537,17 +539,91 @@ describe("RF-TAL-55, RF-TAL-01: comprobar el código", () => {
     });
   });
 
-  describe("RF-TAL-01, RF-TAL-55: el Google que llega después", () => {
-    const vuelve = async (p: ReturnType<typeof perfil>) => {
-      const n = new Navegador(s.app);
-      const r = await n.entrar(google, p);
-      const error = new URL(r.headers.get("location") ?? "", "https://x.test").searchParams.get(
-        "error",
-      );
-      return { n, error };
-    };
-    const deGmail = () => correoNuevo().replace("example.com", "gmail.com");
+  const vuelve = async (p: ReturnType<typeof perfil>) => {
+    const n = new Navegador(s.app);
+    const r = await n.entrar(google, p);
+    const error = new URL(r.headers.get("location") ?? "", "https://x.test").searchParams.get(
+      "error",
+    );
+    return { n, error };
+  };
+  const deGmail = () => correoNuevo().replace("example.com", "gmail.com");
 
+  describe("RF-TAL-55, RF-TAL-01: acertar un código saca al Google que no asegura el correo", () => {
+    /** Una cuenta que nació con ese Google, con su sesión abierta. */
+    const naceConGoogle = async (p: ReturnType<typeof perfil>) => {
+      await invitar(p.email);
+      const { n, error } = await vuelve(p);
+      expect(error).toBeNull();
+      return { n, id: (await cuenta(n)).id };
+    };
+    const sigueAbierta = async (n: Navegador) => (await n.pedir("/api/cuenta")).status === 200;
+
+    it("RF-TAL-55: el de antes ya no entra, lee que pida un código, y su sesión abierta deja de valer", async () => {
+      const p = perfil();
+      const { n: elDeAntes, id } = await naceConGoogle(p);
+      expect(await sigueAbierta(elDeAntes)).toBe(true);
+      const marta = persona();
+      expect((await pideYEscribe(marta, p.email)).status).toBe(200);
+      expect(await cuenta(marta)).toMatchObject({ id, entroCon: "codigo" });
+      expect(await sigueAbierta(elDeAntes)).toBe(false);
+      const otra = await vuelve(p);
+      expect(otra.error).toBe("correo_pide_codigo");
+      expect(otra.n.cookies.has(COOKIE)).toBe(false);
+      // La de Marta sigue, también después de que él lo intentó.
+      expect(await sigueAbierta(marta)).toBe(true);
+      expect(await cuantos("control.cuenta", "correo = $1", [p.email])).toBe(1);
+    });
+
+    it("RF-TAL-55: con Gmail siguen los dos caminos y la sesión de antes", async () => {
+      const p = perfil({ email: deGmail() });
+      const { n, id } = await naceConGoogle(p);
+      expect((await pideYEscribe(persona(), p.email)).status).toBe(200);
+      expect(await sigueAbierta(n)).toBe(true);
+      const otra = await vuelve(p);
+      expect(otra.error).toBeNull();
+      expect((await cuenta(otra.n)).id).toBe(id);
+    });
+
+    it("RF-TAL-55: el de una organización vuelve a entrar a la misma cuenta", async () => {
+      const p = perfil({ hd: "example.com" });
+      const { n, id } = await naceConGoogle(p);
+      expect((await pideYEscribe(persona(), p.email)).status).toBe(200);
+      expect(await sigueAbierta(n)).toBe(false);
+      const otra = await vuelve(p);
+      expect(otra.error).toBeNull();
+      expect((await cuenta(otra.n)).id).toBe(id);
+      // Y otra vez, ya sumado.
+      expect((await vuelve(p)).error).toBeNull();
+    });
+
+    it("RF-TAL-55: un código equivocado, o que falla en el camino, no suelta nada", async () => {
+      const p = perfil();
+      const { n } = await naceConGoogle(p);
+      const marta = persona();
+      await marta.pedirCodigo(p.email);
+      const codigo = s.codigoDe(p.email);
+      const otro = codigo === "000000" ? "000001" : "000000";
+      expect((await marta.comprobar(otro)).status).toBe(400);
+      expect(await sigueAbierta(n)).toBe(true);
+      await s.una(
+        "alter function identidad.anotar_sesion_del_codigo(uuid, uuid, uuid) rename to se_corto",
+      );
+      const calla = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        expect((await marta.comprobar(codigo)).status).toBe(500);
+      } finally {
+        calla.mockRestore();
+        await s.una(
+          "alter function identidad.se_corto(uuid, uuid, uuid) rename to anotar_sesion_del_codigo",
+        );
+      }
+      expect(await sigueAbierta(n)).toBe(true);
+      expect((await vuelve(p)).error).toBeNull();
+    });
+  });
+
+  describe("RF-TAL-01, RF-TAL-55: el Google que llega después", () => {
     it("RF-TAL-55: con un Gmail entra a la misma cuenta, y desde ahí por los dos caminos", async () => {
       const correo = deGmail();
       const { id } = await cuenta(await nace(correo));

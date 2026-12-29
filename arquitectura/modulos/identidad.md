@@ -60,7 +60,7 @@ De `identidad`:
 
 | Tabla | Clase | Qué guarda |
 |---|---|---|
-| `control.proveedor_cuenta` | `control` | La cuenta en cada proveedor. Única por proveedor e identificador en el proveedor: a la persona se la reconoce por ese identificador (el `sub` de Google), nunca por el correo. No guarda los tokens del proveedor |
+| `control.proveedor_cuenta` | `control` | La cuenta en cada proveedor. Única por proveedor e identificador en el proveedor, sin contar las eliminadas: a la persona se la reconoce por ese identificador (el `sub` de Google), nunca por el correo. No guarda los tokens del proveedor |
 | `control.sesion` | `control` | Las sesiones, con el token guardado resumido, su vencimiento y su cierre |
 | `control.verificacion` | `control` | Verificaciones de un solo uso y con vencimiento: el identificador resumido y el valor en claro. La entrada web ya no la usa: empezar a entrar no escribe en la base (R32; vea «Lo que se decidió al construir R1»). Quedan las filas de antes, y la función que la use después dice cuándo deja de guardar lo suyo |
 | `control.alta_permitida` | `control` | Quién puede crear una cuenta, con vigencia. Exige el correo verificado por el proveedor |
@@ -345,6 +345,15 @@ donde ya nacen con Google.
   `hd` de su pase). Con otro, la vuelta termina en `?error=correo_pide_codigo`; con
   la cuenta suspendida, en `?error=cuenta_suspendida` (`servidor/sumar-google.ts`).
   Unir cuentas en Better Auth sigue apagado.
+- **Acertar un código saca al Google que no asegura ese correo** (decisión 12 de R47).
+  Al entrar a una cuenta que ya existe y cuyo correo no es de Gmail,
+  `identidad.soltar_google` deja su Google `eliminado` y cierra las sesiones que
+  abrió, en la misma transacción. Las de un código siguen. Uno soltado no cuenta para
+  nada: su dueño lee que pida un código, y el de una organización se suma solo la
+  próxima vez que entra. Quien volvía de Google en ese momento no deja una sesión
+  abierta: la base la frena (CV381), y al repetir lee lo que corresponde.
+  - Al restaurar una copia de la base vuelven los Google que se soltaron después de
+    ella. Se sueltan otra vez cuando la persona entra con un código.
 - **La sesión dice cómo nació** (`entro_con`), y `GET /api/cuenta` lo repite en
   `entroCon`. El panel del equipo exige `google`.
 - **Está apagado sin las dos llaves:** `CORREO_DE_CODIGOS_LLAVE` y
@@ -359,10 +368,6 @@ donde ya nacen con Google.
     conexión.
   - Quien pide para el correo de otra persona puede notar, por el tope, que hace poco
     se pidió uno. No dice si tiene cuenta.
-- **Por construir, antes de encenderlo (T42 y T43 de R47).** Una cuenta que nació con
-  un Google que no asegura su correo (un Hotmail) queda abierta también para ese
-  Google. FA decidió el 29-dic-2026 que acertar un código lo saca y cierra sus
-  sesiones (plan de R47, decisión 12).
 - **Falta** el trabajo que vacía los códigos viejos (`identidad.limpiar_codigos`):
   lo trae T24 de R47, que espera a T25 de R44. No se enciende sin él.
 
