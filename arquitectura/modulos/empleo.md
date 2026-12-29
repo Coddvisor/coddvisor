@@ -87,8 +87,8 @@ Del plano de control:
 | Tabla | Qué guarda |
 |---|---|
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
-| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso. Un aviso retirado guarda además qué versión se retiró (desde R28) |
-| `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado, y la huella, al borrar la dirección del local. Sin ella, la primera entrevista es por llamada |
+| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso. Un aviso retirado guarda además qué versión se retiró (desde R28). El que se vuelve a retirar al restaurar una copia lleva el motivo `retirado_al_restaurar`, que el equipo no puede elegir, y no dice quién (R21) |
+| `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa. La que se vuelve a quitar al restaurar una copia dice que sale de ahí (`al_restaurar`), y es la única que nace sin quién; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado, y la huella, al borrar la dirección del local. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
 | `control.version_del_caso` | Qué versiones del aviso tocaron los reportes de un caso (R34): la que estaba a la vista y, si reportó quien postuló, la que aceptó. Solo se anexa. Sin quién, sin cuántos y con el día, nunca la hora |
@@ -100,7 +100,7 @@ Del plano de control:
 | `control.padron_bloque` | El padrón de la SUNAT: 2 bits por número de RUC (no existe, activo y habido, no habido, de baja), en bloques de 8 KB. Ni nombres ni direcciones. De ningún negocio; lo escribe solo la carga de cada día |
 | `control.padron_carga` | Cada carga del padrón: de qué fecha es, hasta cuándo vale, su huella y cuántas filas trajo |
 | `control.olvido` | Solo el identificador resumido de cada cuenta o local olvidado y cuál de los dos es, para volver a olvidarlo después de restaurar una copia. Solo se anexa. Hoy vive solo dentro de la base: guardarla también fuera llega con el resto de R21 |
-| `control.acceso_retirado` | Cada vez que alguien dejó de poder leer lo de quienes postulan, o de escribirles (R21): una membresía suspendida, de baja o sin rol, un lugar del equipo cerrado, una postulación retirada, una entrevista cancelada o un bloqueo. Solo el identificador resumido, cómo quedó y el día, para volver a quitarlo después de restaurar una copia. Lo anotan disparadores de `identidad`, `control` y `empleo`, y solo se anexa |
+| `control.acceso_retirado` | Cada vez que alguien dejó de poder leer lo de quienes postulan, o de escribirles (R21): una membresía suspendida, de baja o sin rol, un lugar del equipo cerrado, una postulación retirada, una entrevista cancelada, un bloqueo, un aviso que el equipo retiró o una dirección que dejó de dar por verificada. Solo el identificador resumido, cómo quedó y el día, para volver a quitarlo después de restaurar una copia. De un aviso no dice por qué se retiró: su id es público. Lo anotan disparadores de `identidad`, `control` y `empleo`, y solo se anexa |
 
 Lo público (clase `comun`, con un rol de solo lectura):
 
@@ -136,7 +136,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 
 | Puerta | Quién la llama | Qué hace |
 |---|---|---|
-| `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` y `empleo.vista_del_cierre` (cerrar, con su motivo: «Cerrar con motivo», abajo) | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
+| `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` y `empleo.vista_del_cierre` (cerrar, con su motivo: «Cerrar con motivo», abajo) | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo; también uno que nunca salió y que el equipo ya había retirado antes de restaurar una copia (R21) |
 | `empleo.corregir_identificador_tributario` | La dueña principal, con su negocio abierto (R29) | Con el candado de publicaciones del negocio: quien corrige dice qué RUC vio y, si el del negocio abierto ya no es ese, CV116 y no cambia nada, antes de mirar lo demás. Si nunca envió un aviso a publicar (`empleo.publicacion_usada`, que solo se anexa; CV114), llama a la de identidad y anota la operación. Repetida con su `op_id` se compara con lo que pidió esa vez (CV051). Desde ahí, publicar, anotar una consulta y saber si es persona jurídica solo creen en una consulta del RUC posterior a la corrección |
 | `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones. Retirar recibe lo que la persona vio (desde R8): si ya cambió, responde cómo está |
@@ -247,7 +247,7 @@ R21. Todo lo ejecuta un solo rol, `coddvisor_olvidos`, que no lee ninguna tabla:
 | Función | Qué hace |
 |---|---|
 | `empleo.lista_de_olvidados` | Lee la lista entera, para guardarla afuera |
-| `empleo.volver_a_olvidar` | Recibe la lista y la rechaza entera si está mal (CV420). Lo que la copia ya tenía anotado no se toca: si después volvió a entrar, sigue. De lo demás, primero quita cada acceso (entrevistas, postulaciones, bloqueos, membresías y equipo, en ese orden) y después olvida cada cuenta y cada local. Anota cada entrada con su mismo id y su día. Repetirla no cambia nada. Una lista larga se pasa por partes de hasta 500 entradas, en ese mismo orden: los candados de cada una duran hasta confirmar |
+| `empleo.volver_a_olvidar` | Recibe la lista y la rechaza entera si está mal (CV420). Lo que la copia ya tenía anotado no se toca: si después volvió a entrar, sigue. De lo demás, primero quita cada acceso (entrevistas, postulaciones, bloqueos, avisos, direcciones, membresías y equipo, en ese orden) y después olvida cada cuenta y cada local. Anota cada entrada con su mismo id y su día. Repetirla no cambia nada. Una lista larga se pasa por partes de hasta 500 entradas, en ese mismo orden: los candados de cada una duran hasta confirmar |
 | `empleo.olvidos_pendientes` | Dice, por tipo, cuántas faltan, cuántas perdió la lista y cuántas trae que la copia tendría que tener (una lista alterada). Con una pendiente, no se abre |
 | `identidad.cerrar_todas_las_sesiones` | La copia devuelve sesiones que ya se habían cerrado: cada persona vuelve a entrar. Las vencidas no se tocan, para no alargar el plazo de un perfil sin uso (RF-TAL-20) |
 | `identidad.cancelar_invitaciones_pendientes` | La copia devuelve pendientes que ya se aceptaron o cancelaron: el dueño vuelve a invitar. No manda correos |
@@ -255,10 +255,25 @@ R21. Todo lo ejecuta un solo rol, `coddvisor_olvidos`, que no lee ninguna tabla:
 Quitar cada acceso tiene un solo lugar, su núcleo, que usan la puerta de siempre
 y volver a olvidar: `identidad.quitar_acceso_de`,
 `identidad.cerrar_lugar_del_equipo_de`, `empleo.retirar_postulacion_de`,
-`empleo.cancelar_entrevista_de` y `empleo.bloquear_negocio_de`. No revisan quién
-lo pide, y ningún rol que entra los ejecuta. Una tabla nueva de Talento con la
-cuenta de una persona se suma a `empleo.queda_algo_de`: lo exige
-`volver-a-olvidar.test.ts`.
+`empleo.cancelar_entrevista_de`, `empleo.bloquear_negocio_de` y
+`empleo.retirar_aviso_de`. No revisan quién lo pide, y ningún rol que entra los
+ejecuta. Una tabla nueva de Talento con la cuenta de una persona se suma a
+`empleo.queda_algo_de`: lo exige `volver-a-olvidar.test.ts`.
+
+Lo que el equipo de Coddvisor le quitó a un negocio también se vuelve a quitar
+(decisiones 26 y 27 de R21, 29-dic-2026). Quién lo quitó se perdió con la copia, y
+la base no lo inventa:
+
+- **Un aviso retirado.** Queda retirado por el mismo camino que la puerta, sin
+  quién y con el motivo `retirado_al_restaurar`; el negocio lee que ya se había
+  retirado. Lo que en la copia esperaba al equipo queda rechazado. Uno que en la
+  copia era un borrador no se puede encontrar por su huella: va a la cola cuando el
+  negocio lo publica. `control.acceso_ya_retirado` dice si una fila tiene su entrada. Al
+  publicar solo cuenta una de después de que nació ese aviso: así, otro negocio que
+  use el id de uno ajeno no averigua si se retiró.
+- **Una dirección que dejó de darse por verificada.** `empleo.quitar_la_verificacion_de`
+  anexa otra marca que dice que no. No es el núcleo de la puerta: esa compara la
+  dirección que el equipo vio con la de hoy, y al restaurar nadie vio ninguna.
 
 Mientras se restaura, el secreto `TALENTO_CERRADO` de las funciones cierra `/api`:
 responde 503 y dice que Talento está cerrado por ahora. También cierra la función
@@ -761,9 +776,9 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
   `proponer_entrevista`, `cancelar_entrevista_de` (R21, el núcleo que usa
   `cancelar_entrevista_del_negocio`),
-  `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
-  reportado) abren la puerta del negocio (`nucleo.abrir_puerta`): la base les
-  deja ver solo las filas de su negocio, que cada fila guarda en
+  `seguimiento_de_postulacion` y `retirar_aviso_de` (R21, el núcleo con que
+  `resolver_revision` retira el aviso reportado)) abren la puerta del negocio
+  (`nucleo.abrir_puerta`): la base les deja ver solo las filas de su negocio, que cada fila guarda en
   `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
   anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
   postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
@@ -901,7 +916,7 @@ Plan: `../talento/rondas/r28-retirar-y-bloquear-cortan-el-acceso/`. Falta su
 T3 (lo que la base cuida del ciclo), que espera una decisión.
 
 - **El corte del retiro va por versión, no por hora.** Al retirar,
-  `resolver_revision` guarda en `control.revision_del_equipo` la versión que
+  `retirar_aviso_de` guarda en `control.revision_del_equipo` la versión que
   estaba a la vista (`numero_de_version_retirada`). Lo enviado a esa versión o
   a una anterior queda cerrado para el negocio para siempre, también lo que
   entraba en ese momento. Volver a publicar es otra versión: lo nuevo se lee.
