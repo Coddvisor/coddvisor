@@ -47,6 +47,8 @@ const NACIDAS_DESPUES = [
   // R21 (RF-TAL-16).
   "control.acceso_retirado",
   "control.mensaje_a_coddvisor",
+  // R34 (RF-TAL-17).
+  "control.version_del_caso",
   "empleo.asunto_de_mensaje",
   // R21 (RF-TAL-34).
   "empleo.terminos_aceptados",

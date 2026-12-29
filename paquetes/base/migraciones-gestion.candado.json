@@ -84,5 +84,5 @@
   "20270201110000_quien_cambia_el_nombre_del_negocio.sql": "dd8aa8ef42fc4e0ba9e88c093a160facd4ac5f9b30b1c85d59fe864152b0e301",
   "20270201212000_desactivar_un_lugar_del_equipo.sql": "3420b177fa66e381d6bc6838c5f4ef75e3e597127bc0e47cb7e65eb185978826",
   "20270201212500_quien_abre_sin_negocio_al_restaurar.sql": "4010073c99a05924d86822271b63db46d46729bb52f8cad69a514de2d659d3cf",
-  "20270206080000_las_puertas_del_equipo_en_las_dos_bases.sql": "651969a088fa14311c2d73042f3ecaed2c5052f4b332cf151d015f60d0a0d100"
+  "20270210080000_las_puertas_del_equipo_en_las_dos_bases.sql": "651969a088fa14311c2d73042f3ecaed2c5052f4b332cf151d015f60d0a0d100"
 }

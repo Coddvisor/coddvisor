@@ -201,7 +201,7 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "una tabla nueva de las cuentas nace en la base pública; hoy solo manda la invitación al equipo de Talento",
   "control.envio_de_correo_sale_una_vez":
     "la función del disparador de control.envio_de_correo, que solo existe en la base pública",
-  // Las puertas y las ayudas de esa lista (R44, T4 a T15), en 20270206….
+  // Las puertas y las ayudas de esa lista (R44, T4 a T15), en 20270210….
   ...LA_LISTA_DEL_EQUIPO,
   // R21 de Talento, solicitud 3 (RF-TAL-16).
   "identidad.olvidar_local_de":
