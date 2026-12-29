@@ -1269,13 +1269,11 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     assert.match(antes, /Este cambio se verá en/);
   });
 
-  test('RF-TAL-31: un aviso cerrado o pausado no tiene cartel, tampoco desde Inicio', async () => {
-    await abrirMaqueta(celular, servidor.origen, 'negocio', 'mis-avisos');
-    await celular.evaluar(async () => { const { C } = window; C.aviso('a1').estado = 'cerrado'; C.ir('panel'); await globalThis.__ver.quieta(); });
-    const ids = await celular.evaluar(() => [...document.querySelectorAll('#app [data-accion="cartel"]')].map((b) => b.dataset.id));
-    assert.deepEqual([...new Set(ids)], ['a2']);
-    await celular.evaluar(async () => { const { C } = window; C.aviso('a2').estado = 'pausado'; C.render(); await globalThis.__ver.quieta(); });
+  test('RF-TAL-31: un aviso cerrado o pausado no tiene cartel, y Inicio no lo ofrece', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'panel');
+    // Desde R51 (RF-TAL-58), Inicio lleva solo lo que ya existe: el cartel se imprime desde su aviso.
     assert.equal(await celular.evaluar(() => document.querySelectorAll('#app [data-accion="cartel"]').length), 0);
+    await celular.evaluar(async () => { const { C } = window; C.aviso('a1').estado = 'cerrado'; C.aviso('a2').estado = 'pausado'; C.ir('mis-avisos'); await globalThis.__ver.quieta(); });
     for (const id of ['a1', 'a2']) {
       await celular.evaluar(async (i) => { window.C.A.cartel({ dataset: { id: i } }); await globalThis.__ver.quieta(); }, id);
       assert.equal(await celular.evaluar(() => !!document.getElementById('cartel')), false, id);

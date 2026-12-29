@@ -50,56 +50,49 @@
   const PAUSADO = 'Está pausado porque su RUC dejó de figurar activo y habido. Al regularizarlo, publíquelo otra vez.';
 
   // ---------- Inicio ----------
+  // RF-TAL-58 (R51): qué le falta hacer, con lo que Talento ya sabe. Va claro, sin la portada oscura (cambio del
+  // 28-dic-2026, a pedido de FA: antes, la llevaba, con el cartel, Mi gente y «Responde a tiempo», que esperan su ronda).
+  // Primero lo que no deja publicar, después quienes esperan, el más urgente primero, y lo que está por vencer.
   function pendientes() {
     const E = C.E, out = [];
+    misAvisos().filter((a) => a.estado === 'pausado').forEach((a) => out.push({ cl: 'aviso', ic: 'alerta', t: `${a.puesto}: está pausado`, d: PAUSADO, b: 'Abrir el aviso', href: `#postulantes-${a.id}` }));
     const nuevos = E.postulantes.filter((x) => x.etapa === 'nuevo');
     if (nuevos.length) {
       const dl = Math.min(...nuevos.map((x) => D.plazoRespuesta - x.hace));
-      out.push({ cl: 'aviso', ic: 'bandeja', t: `${nuevos.length} ${nuevos.length === 1 ? 'persona espera' : 'personas esperan'} su respuesta`, d: `Ayudante de panadería. ${C.frase(dl, { hoy: 'Tiene hasta hoy para responderles.', otro: (f) => `Tiene hasta el ${f} para responderles.` })}`, b: 'Revisar', accion: 'ir-pestana', datos: 'data-v="nuevo"' });
+      const hasta = dl < 0 ? `La primera espera desde hace más de ${D.plazoRespuesta} días.` : C.frase(dl, { hoy: 'Responda hoy.', otro: (f) => `Responda hasta el ${f}.` });
+      out.push({ cl: 'aviso', ic: 'usuarios', t: `${nuevos.length} ${nuevos.length === 1 ? 'persona espera' : 'personas esperan'} su respuesta`, d: `${C.aviso(nuevos[0].aviso).puesto}. ${hasta}`, b: 'Revisar', accion: 'ir-pestana', datos: 'data-v="nuevo"' });
     }
-    const ana = E.postulantes.find((x) => x.etapa === 'entrevista' && !x.citaOk);
-    if (ana) out.push({ ic: 'calendario', t: `Confirme la entrevista con ${ana.nombre}`, d: `${C.cita(ana.cita)}. Si no puede, cámbiela desde su ficha.`, b: 'Confirmar', accion: 'cita-ok', datos: `data-id="${ana.id}"` });
-    misAvisos().filter((a) => !a.estado && a.vence <= 5).forEach((a) => out.push({ cl: 'aviso', ic: 'reloj', t: `${a.puesto}: ${C.vence(a.vence).toLowerCase()}`, d: 'Renuévelo si sigue buscando o ciérrelo si ya encontró a alguien.', b: 'Renovar', accion: 'renovar', datos: `data-id="${a.id}"` }));
-    E.miGente.forEach((g, i) => { if (g.grupo === 'volver') out.push({ ic: 'estrella', t: `Valore a ${g.nombre}`, d: `Dejó de trabajar con usted el ${C.fecha(-4)}. Se publica cuando las dos partes valoren.`, b: 'Valorar', accion: 'valorar-persona', datos: `data-i="${i}"` }); });
+    misAvisos().filter((a) => !a.estado && a.vence <= 5).forEach((a) => out.push({ cl: 'aviso', ic: 'reloj', t: `${a.puesto}: ${C.vence(a.vence).toLowerCase()}`, d: '', b: 'Abrir el aviso', href: `#postulantes-${a.id}` }));
     return out;
   }
   C.V.panel = () => {
-    const E = C.E, n = C.neg(D.negocioSesion), abiertos = misAvisos().filter(abierto);
+    const E = C.E, n = C.neg(D.negocioSesion), todos = misAvisos();
+    if (!todos.length) return sinAvisos('Inicio');
     const nuevos = E.postulantes.filter((x) => x.etapa === 'nuevo').length;
-    const cita = E.postulantes.find((x) => x.etapa === 'entrevista');
+    const citas = E.postulantes.filter((x) => x.etapa === 'entrevista');
     const quedan = plan().publicaciones - E.usadas;
     const pend = pendientes();
-    const conCartel = misAvisos().find((a) => !a.estado);
-    const vistas = abiertos.reduce((s, a) => s + a.cifras.vistas, 0), postulan = abiertos.reduce((s, a) => s + postularon(a), 0);
+    const postulan = todos.reduce((s, a) => s + postularon(a), 0);
+    const boton = (p) => (p.href ? `<a class="btn btn-2 btn-chico" href="${p.href}">${p.b}</a>` : `<button class="btn btn-2 btn-chico" data-accion="${p.accion}" ${p.datos}>${p.b}</button>`);
     return {
       titulo: 'Inicio', corto: 'Inicio',
-      banda: `<section class="banda-v portada-v" data-tema="oscuro"><div class="banda-v__dentro"><div class="portada-v__texto">
-        ${C.lema('negocio')}<h1>Buenos días, <span class="resalte">${esc(primero(n.duena))}.</span></h1><p class="bajada">${esc(n.nombre)}, ${esc(n.distrito)}. Hoy es ${C.fecha(0)}.</p>
-        <div class="acciones">
-          <a class="tarjeta accion principal" href="#publicar"><span class="cuadro">${ic('mas')}</span><span class="doble"><b>Publicar un aviso</b><span class="chico">${quedan > 0 ? `Le ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} ${plan().precio ? 'de su plan' : 'sin costo'} este mes` : `Ya usó las de este mes. La siguiente cuesta ${soles(D.publicacionSuelta)}`}</span></span></a>
-          <a class="tarjeta accion" href="#postulantes-a1"><span class="cuadro">${ic('bandeja')}</span><span class="doble"><b>Revisar postulantes</b><span class="chico medio">${nuevos ? `${nuevos} esperan respuesta` : 'Está al día'}</span></span></a>
-          ${conCartel ? `<button class="tarjeta accion" data-accion="cartel" data-id="${conCartel.id}"><span class="cuadro">${ic('qr')}</span><span class="doble"><b>Imprimir el cartel</b><span class="chico medio">Para la puerta del local</span></span></button>` : ''}
-          <a class="tarjeta accion" href="#mi-gente"><span class="cuadro">${ic('libro')}</span><span class="doble"><b>Llamar a mi gente</b><span class="chico medio">${E.miGente.filter((g) => g.grupo !== 'volver').length} personas en su lista</span></span></a>
-        </div>
-      </div></div></section>`,
       html: `<div class="pagina">
+        <div class="enc"><div><h1 class="rotulo">Inicio</h1><h2 class="pregunta-pub">Buenos días, ${esc(primero(n.duena))}</h2><p class="enc__bajada">${esc(n.nombre)}, ${esc(n.distrito)}. Hoy es ${C.fecha(0)}.</p></div></div>
+        <div class="acciones acciones--dos">
+          <a class="tarjeta accion principal" href="#publicar"><span class="cuadro">${ic('mas')}</span><span class="doble"><b>Publicar un aviso</b><span class="chico">${quedan > 0 ? `Le ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} este mes` : 'Ya usó las de este mes'}</span></span></a>
+          <a class="tarjeta accion" href="#postulantes-a1"><span class="cuadro">${ic('usuarios')}</span><span class="doble"><b>Revisar postulantes</b><span class="chico medio">${nuevos ? `${nuevos} ${nuevos === 1 ? 'espera' : 'esperan'} respuesta` : 'Está al día'}</span></span></a>
+        </div>
         <div class="cifras">
-          <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${abiertos.length}</b><a class="enlace" href="#mis-avisos">Ver avisos</a></div>
+          <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${todos.filter(abierto).length}</b><a class="enlace" href="#mis-avisos">Ver avisos</a></div>
           <div class="cifra-c"><span class="rotulo">Postulantes nuevos</span><b class="cifra">${nuevos}</b>${nuevos ? C.estado('aviso', 'reloj', 'Esperan su respuesta') : C.estado('ok', 'checkCirculo', 'Al día')}</div>
-          <div class="cifra-c"><span class="rotulo">Entrevistas esta semana</span><b class="cifra">${E.postulantes.filter((x) => x.etapa === 'entrevista').length}</b><span class="chico medio">${cita ? `${esc(C.cita(cita.cita))}, ${esc(primero(cita.nombre))}` : 'Ninguna'}</span></div>
-          <div class="cifra-c"><span class="rotulo">Responde a tiempo</span><b class="cifra">${n.responde.pct} %</b>${C.estado('ok', 'rayo', 'Mantiene su sello')}</div>
+          <div class="cifra-c"><span class="rotulo">Entrevistas, próximos 7 días</span><b class="cifra">${citas.length}</b><span class="chico medio">${citas[0] ? `${esc(C.cita(citas[0].cita))}, ${esc(primero(citas[0].nombre))}` : 'Ninguna'}</span></div>
         </div>
         <div class="dos-col">
           <section class="bloque"><h2>Por resolver</h2>
-            <div class="tarjeta-plana lista">${pend.map((p) => `<div class="pendiente"><span class="cuadro ${p.cl || ''}">${ic(p.ic)}</span><div><b>${esc(p.t)}</b><p>${esc(p.d)}</p></div><button class="btn btn-3 btn-chico" data-accion="${p.accion}" ${p.datos}>${p.b}</button></div>`).join('') || `<div class="vacio">${ic('checkCirculo', 'ic-24')}<p>Está todo al día.</p></div>`}</div>
+            <div class="tarjeta-plana lista">${pend.slice(0, 5).map((p) => `<div class="pendiente"><span class="cuadro ${p.cl || ''}">${ic(p.ic)}</span><div><b>${esc(p.t)}</b>${p.d ? `<p>${esc(p.d)}</p>` : ''}</div>${boton(p)}</div>`).join('') || `<div class="vacio">${ic('checkCirculo', 'ic-24')}<p>Está todo al día.</p></div>`}</div>
+            ${pend.length > 5 ? `<p><a class="enlace" href="#mis-avisos">Hay ${pend.length - 5} más. Ver avisos</a></p>` : ''}
           </section>
-          <aside class="pegado">
-            <section class="tarjeta bloque"><h3>De dónde llega su gente</h3>
-              <div class="mini-cifras"><div><b class="cifra">${C.num(vistas)}</b><span>vieron sus avisos</span></div><div><b class="cifra">${postulan}</b><span>postularon</span></div><div><b class="cifra">${E.hecho.cartel ? 0 : '—'}</b><span>por el cartel</span></div></div>
-              <p class="chico medio">${E.hecho.cartel ? 'Su cartel está listo. Cuando alguien lo escanee, lo verá aquí.' : 'Pegue el cartel en la puerta: quien lo escanea llega directo al aviso y aquí verá cuántos vinieron por él.'}</p>
-              ${conCartel ? `<button class="btn btn-2" data-accion="cartel" data-id="${conCartel.id}">${ic('qr')}${E.hecho.cartel ? 'Volver a imprimir' : 'Imprimir el cartel'}</button>` : ''}
-            </section>
-          </aside>
+          ${postulan ? `<aside class="pegado"><section class="tarjeta bloque"><h3>Lo que lograron sus avisos</h3><p><b class="cifra">${C.num(postulan)}</b> ${postulan === 1 ? 'persona postuló' : 'personas postularon'}</p></section></aside>` : ''}
         </div>
       </div>`,
     };
@@ -963,7 +956,7 @@
           <p>Péguelo en la puerta o en la vitrina. Quien lo escanea llega directo a este aviso. El papel no cambia solo: si corrige el aviso, imprímalo otra vez.</p>
           <div class="campo"><span class="rotulo-campo">Tamaño</span>${C.pildoras('tam', [{ v: 'a5', t: 'Media hoja (A5)' }, { v: 'a4', t: 'Hoja entera (A4)' }], 'a5', { leyenda: 'Tamaño', cambio: 'cartel-tam' })}</div>
           <div class="aviso-s aviso">${ic('info')}<span>Quien vea el cartel sabrá que el aviso es de este local. Si su local es también su casa, piénselo antes de pegarlo.</span></div>
-          <div class="aviso-s info">${ic('grafico')}<span>En Inicio verá cuántas personas llegaron por el cartel.</span></div>
+          <div class="aviso-s info">${ic('grafico')}<span>Cuántas personas llegan por el cartel se verá en su aviso.</span></div>
         </div></div>`,
       pie: `<button class="btn btn-3" data-accion="compartir" data-id="${a.id}">${ic('compartir')}Compartir el enlace</button><button class="btn btn-1" data-accion="imprimir-cartel">${ic('imprimir')}Imprimir</button>`,
     });
