@@ -87,11 +87,11 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   después `leer_caso`, en la misma migración. Necesita: T9. Cumple: RF-TAL-17.
   Hecho cuando: las cuatro pasan, los textos de un local olvidado no traen su
   distrito, y `pnpm candado` y `pnpm foto` quedan al día. (hecha por FA, 2026-12-28)
-- [ ] T11 El contrato y la ruta: primero, en `reportes.test.ts`, el caso con
+- [x] T11 El contrato y la ruta: primero, en `reportes.test.ts`, el caso con
   textos y sin ellos; después `avisoHoy` y `textos` en `equipo.ts` y en
   `rutaCaso`. Necesita: T10. Cumple: RF-TAL-17.
   Hecho cuando: la prueba pasa y los sueldos de cada texto llevan los decimales
-  de su moneda.
+  de su moneda. (hecha por FA, 2026-12-28)
 - [ ] T12 La pantalla del caso y la maqueta: primero, en
   `revision-de-avisos.e2e.ts`, «lee la frase reportada de un aviso cerrado y lo
   retira» y «desestimar uno cerrado no dice que sigue a la vista»; después
