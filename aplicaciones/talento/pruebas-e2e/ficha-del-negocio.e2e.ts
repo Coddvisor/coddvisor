@@ -916,7 +916,7 @@ test("RF-TAL-10 y 11: mientras llega lo de la otra cuenta, ni la copia ni el cel
   const DEL_AVISO = /\/api\/talento\/avisos\/[^/]+$/u;
   await page.route(DEL_AVISO, async (r) => {
     await espera;
-    await problema(r, 404, "talento.errores.aviso_no_encontrado");
+    await problema(r, 404, "talento.errores.no_encontrado");
   });
   const pedido = page.waitForRequest(DEL_AVISO);
   await entraOtra(page, m);
