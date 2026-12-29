@@ -309,3 +309,187 @@ end
 $function$;
 comment on function empleo.reportar_desde_postulacion(uuid, uuid, text) is
   'La persona abierta por el portero reporta el aviso de una postulación suya (CV043 si no lo es), aunque el aviso ya no esté a la vista (decisión D5): por ejemplo, después de bloquear al negocio. El caso anota también la versión que aceptó al postular (R34). Lo demás, como empleo.reportar_aviso.';
+
+-- ---------------------------------------------------------------------------
+-- T10. El caso entrega los textos que se reportaron
+-- ---------------------------------------------------------------------------
+create function empleo.texto_comparable(p_contenido jsonb) returns jsonb
+  language sql stable
+  set search_path = pg_catalog, pg_temp
+  as $$
+    select pg_catalog.jsonb_build_object(
+      'puesto', p_contenido ->> 'puesto', 'tareas', p_contenido ->> 'tareas', 'oficio', p_contenido ->> 'oficio',
+      'pideExperiencia', p_contenido -> 'pideExperiencia',
+      'opciones', (select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+          'sueldo', (o ->> 'sueldo')::numeric, 'moneda', o ->> 'moneda', 'unidad', o ->> 'unidad',
+          'horasPorSemana', o -> 'horasPorSemana', 'diasPorSemana', o -> 'diasPorSemana',
+          'personas', o -> 'personas') order by (o ->> 'orden')::integer)
+        from pg_catalog.jsonb_array_elements(p_contenido -> 'opciones') o))
+  $$;
+comment on function empleo.texto_comparable(jsonb) is 'Lo que se lee de un aviso, para saber si dos textos son el mismo (RF-TAL-17): el puesto, las tareas, el oficio, si pide experiencia y cada opción en su orden, con el sueldo como importe (1300 y 1300.00 son iguales). Deja fuera los ids de las opciones, que guardar cambia, y todo lo demás, como el local. Recibe el contenido de empleo.aviso_version o lo mismo con sus nombres. La llama solo empleo.textos_del_caso.';
+
+create function empleo.textos_del_caso(p_negocio uuid, p_aviso uuid, p_revision uuid, p_hoy jsonb) returns jsonb
+  language sql stable
+  set search_path = pg_catalog, pg_temp
+  as $$
+    -- Un mismo texto sale una vez, como publicado si lo estuvo, aunque haya
+    -- salido con dos números.
+    with textos as (
+      select distinct on (c.comparable) x.papel, v.numero, v.contenido, c.comparable
+        from control.version_del_caso x
+        join empleo.aviso_version v
+          on v.tenant_id = p_negocio and v.aviso_id = p_aviso and v.numero = x.numero_de_version
+        cross join lateral (select empleo.texto_comparable(v.contenido) as comparable) c
+       where x.revision_id = p_revision
+       order by c.comparable, (x.papel = 'publicada') desc, v.numero desc
+    )
+    -- Campo por campo: lo que se sume a la versión, como cuál local, no sale solo.
+    select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'papel', t.papel, 'igualAlDeHoy', t.comparable = empleo.texto_comparable(p_hoy),
+        'puesto', t.contenido ->> 'puesto', 'tareas', t.contenido ->> 'tareas',
+        'oficio', t.contenido ->> 'oficio', 'pideExperiencia', t.contenido -> 'pideExperiencia',
+        'opciones', (select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+            'orden', o -> 'orden', 'sueldo', o ->> 'sueldo', 'moneda', o ->> 'moneda', 'unidad', o ->> 'unidad',
+            'horasPorSemana', o -> 'horasPorSemana', 'diasPorSemana', o -> 'diasPorSemana',
+            'personas', o -> 'personas') order by (o ->> 'orden')::integer), '[]'::jsonb)
+          from pg_catalog.jsonb_array_elements(t.contenido -> 'opciones') o))
+        order by (t.papel = 'publicada') desc, t.numero desc), '[]'::jsonb)
+      from textos t
+  $$;
+comment on function empleo.textos_del_caso(uuid, uuid, uuid, jsonb) is 'Los textos del aviso que tocaron los reportes de un caso (RF-TAL-17), tal como salieron: primero los publicados, del más nuevo al más viejo, y después el que aceptó quien postuló y reportó, si es otro. De cada uno, su papel, si es igual al de hoy (p_hoy, como lo arma empleo.leer_caso), el puesto, las tareas, el oficio, si pide experiencia y las opciones, sin sus ids. Nunca el local, el distrito, quién reportó, cuántos ni cuándo. Pide el negocio firmado. La llama solo empleo.leer_caso.';
+
+create function empleo.aviso_hoy(p_negocio uuid, p_aviso uuid) returns text
+  language sql stable
+  set search_path = pg_catalog, pg_temp
+  as $$
+    select case
+        when a.situacion = 'rechazado' and empleo.retirada_por_el_equipo(p_negocio, p_aviso, p.numero_de_version) then 'retirado'
+        when a.situacion = 'rechazado' then 'no_aprobado'
+        when a.situacion = 'en_revision' then 'esperando_al_equipo'
+        when a.situacion = 'borrador' or (a.situacion = 'cerrado' and p.corregir_hasta > pg_catalog.now()) then 'corrigiendose'
+        when a.situacion = 'cerrado' then 'cerrado'
+        when p.vence_en <= pg_catalog.now() then 'vencido'
+        when a.situacion = 'pausado' then 'pausado'
+        when a.situacion = 'publicado' then 'a_la_vista'
+      end
+      from empleo.aviso a join empleo.aviso_publicado p on p.id = a.id
+     where a.tenant_id = p_negocio and a.id = p_aviso
+  $$;
+comment on function empleo.aviso_hoy(uuid, uuid) is 'Cómo está hoy un aviso que ya salió al público, en una palabra para el equipo (RF-TAL-17): a_la_vista, pausado, vencido, cerrado, corrigiendose (lo cerró para corregirlo, o ya lo está cambiando), esperando_al_equipo, no_aprobado o retirado (lo retiró el equipo y no ha vuelto). Pide el negocio firmado. La llama solo empleo.leer_caso.';
+
+revoke all on function empleo.texto_comparable(jsonb), empleo.textos_del_caso(uuid, uuid, uuid, jsonb), empleo.aviso_hoy(uuid, uuid) from public;
+grant execute on function empleo.texto_comparable(jsonb), empleo.textos_del_caso(uuid, uuid, uuid, jsonb), empleo.aviso_hoy(uuid, uuid) to coddvisor_puertas_empleo;
+
+-- reemplaza: empleo.leer_caso (20270112140000_el_equipo_ve_la_razon_social.sql). Misma firma, dueño y permisos. Un caso de reporte trae además cómo está el aviso hoy (avisoHoy) y los textos que se reportaron (textos); en otro caso van vacíos. Lo demás es igual.
+CREATE OR REPLACE FUNCTION empleo.leer_caso(p_revision uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := empleo.revisar_equipo();
+  v_caso control.revision_del_equipo;
+  v_resultado jsonb;
+  v_cancelaciones jsonb;
+  v_reportes jsonb;
+  v_direccion jsonb;
+  v_empresa jsonb;
+  v_dias integer;
+  v_desde timestamptz;
+begin
+  select * into v_caso from control.revision_del_equipo r where r.id = p_revision and r.estado = 'activo';
+  if not found then
+    raise exception 'El caso no existe' using errcode = 'CV043';
+  end if;
+  insert into control.lectura_del_equipo (id, cuenta_id, revision_id, puerta)
+    values (nucleo.uuid_nuevo(), v_cuenta, p_revision, 'caso');
+  perform nucleo.firmar_contexto(v_caso.negocio_id, v_cuenta);
+  -- Las cancelaciones que lo trajeron: desde la revisión de cancelaciones
+  -- anterior (o los días de la política vigente al entrar) hasta que se
+  -- resolvió (o hasta hoy). Solo las fechas: ni la persona ni la entrevista.
+  if v_caso.motivo_de_entrada = 'cancelaciones' then
+    v_dias := empleo.politica_vigente((select a.pais_codigo from empleo.aviso_publicado a where a.id = v_caso.aviso_id),
+      'talento.dias_de_cancelaciones', (v_caso.creado_en at time zone 'UTC')::date);
+    select greatest(v_caso.creado_en - pg_catalog.make_interval(days => v_dias),
+                    coalesce(max(r.resuelto_en), '-infinity'::timestamptz))
+      into v_desde
+      from control.revision_del_equipo r
+      where r.negocio_id = v_caso.negocio_id and r.motivo_de_entrada = 'cancelaciones' and r.situacion <> 'pendiente'
+        and r.estado = 'activo' and r.id <> v_caso.id and r.resuelto_en <= v_caso.creado_en;
+    select pg_catalog.jsonb_build_object('veces', count(*),
+             'fechas', coalesce(pg_catalog.jsonb_agg(x.cancelada_en order by x.cancelada_en), '[]'::jsonb))
+      into v_cancelaciones
+      from control.cancelacion_del_negocio x
+      where x.negocio_id = v_caso.negocio_id and x.cancelada_en >= v_desde
+        and x.cancelada_en <= coalesce(v_caso.resuelto_en, pg_catalog.now());
+  end if;
+  -- Los reportes: cuántos por motivo y cuándo. Nunca quién ni de dónde.
+  if v_caso.motivo_de_entrada = 'reporte' then
+    v_reportes := empleo.reportes_del_caso(v_caso.id);
+  end if;
+  -- El primer aviso de una persona jurídica: la dirección de su local y si la
+  -- última marca del equipo sigue valiendo, para verificarla (RF-TAL-14). A una
+  -- persona natural, o sin una consulta válida del RUC, nunca.
+  if v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_persona_juridica(v_caso.negocio_id) then
+    select pg_catalog.jsonb_build_object(
+        'negocio', v_caso.negocio_id, 'local', l.id, 'nombre', l.nombre, 'direccion', l.direccion,
+        'huella', empleo.huella_de_la_direccion(l.direccion, l.distrito, l.division_territorial),
+        'verificada', empleo.motivo_sin_en_local(v_caso.negocio_id, l.id) is null,
+        'verificadaEn', case when empleo.motivo_sin_en_local(v_caso.negocio_id, l.id) is null then
+          (select d.verificada_en from control.direccion_verificada d
+            where d.negocio_id = v_caso.negocio_id and d.establecimiento_id = l.id and d.estado = 'activo'
+            order by d.verificada_en desc, d.id desc limit 1) end)
+      into v_direccion
+      from empleo.aviso a
+      join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+      where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
+  end if;
+  -- El primer aviso de una empresa: su RUC y su razón social, para compararlos
+  -- con el nombre que escribió (RF-TAL-06). De una persona natural, nunca: su
+  -- RUC lleva su documento. Vale también con el RUC de baja.
+  if v_caso.motivo_de_entrada = 'primer_aviso' and empleo.es_negocio_de_empresa(v_caso.negocio_id) then
+    select pg_catalog.jsonb_build_object('identificadorTributario', e.identificador_tributario,
+        'razonSocial', e.razon_social, 'miradaEn', e.razon_social_mirada_en)
+      into v_empresa
+      from empleo.aviso a
+      join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+      join nucleo.empresa e on e.tenant_id = l.tenant_id and e.id = l.empresa_id
+      where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
+  end if;
+  -- Lo que el equipo necesita para decidir: el aviso, sus opciones, el nombre
+  -- del negocio y el distrito. Nunca postulaciones.
+  select pg_catalog.jsonb_build_object(
+      'id', v_caso.id, 'situacion', v_caso.situacion, 'motivoDeEntrada', v_caso.motivo_de_entrada,
+      'motivo', v_caso.motivo_codigo, 'entroEn', v_caso.creado_en,
+      'negocio', t.nombre, 'distrito', coalesce(l.distrito, l.division_territorial),
+      'puesto', a.puesto, 'tareas', a.tareas, 'oficio', a.oficio_codigo, 'pideExperiencia', a.requiere_experiencia,
+      'opciones', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+          'orden', o.orden, 'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo,
+          'horasPorSemana', o.horas_por_semana, 'diasPorSemana', o.dias_por_semana,
+          'personas', o.personas) order by o.orden)
+        from empleo.aviso_opcion o
+        where o.tenant_id = v_caso.negocio_id and o.aviso_id = a.id and o.estado = 'activo'), '[]'::jsonb),
+      'cancelaciones', v_cancelaciones,
+      'reportes', v_reportes,
+      'direccionDelLocal', v_direccion,
+      'empresa', v_empresa,
+      'avisoHoy', null, 'textos', null)
+    into v_resultado
+    from empleo.aviso a
+    join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
+    join nucleo.tenant t on t.id = a.tenant_id
+    where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
+  -- Un reporte: cómo está el aviso hoy y los textos que se reportaron, al lado
+  -- del de hoy, que el negocio pudo cambiar después (R34).
+  if v_caso.motivo_de_entrada = 'reporte' then
+    v_resultado := v_resultado || pg_catalog.jsonb_build_object(
+      'avisoHoy', empleo.aviso_hoy(v_caso.negocio_id, v_caso.aviso_id),
+      'textos', empleo.textos_del_caso(v_caso.negocio_id, v_caso.aviso_id, v_caso.id, v_resultado));
+  end if;
+  perform nucleo.firmar_contexto(null, v_cuenta);
+  return v_resultado;
+end
+$function$;
+comment on function empleo.leer_caso(uuid) is
+  'Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. Uno de reporte trae también cómo está el aviso hoy (avisoHoy, empleo.aviso_hoy) y los textos que se reportaron, tal como salieron (textos, empleo.textos_del_caso): el puesto, las tareas y las opciones del caso son los de hoy (R34). El caso del primer aviso de una persona jurídica trae la dirección de su local, su huella (la que pide verificar_direccion_del_local) y si la última marca del equipo sigue valiendo (direccionDelLocal); a una persona natural, nunca. El caso del primer aviso de una empresa trae además su identificador, su razón social y cuándo se miró (empresa); el de una persona natural, nunca. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.';

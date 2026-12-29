@@ -14,13 +14,18 @@ import {
   MIGRADOR,
 } from "./apoyo.ts";
 import {
+  avisoVisible,
   type Caso,
   casoPendiente,
   type Equipo,
+  enEquipo,
   enNegocio,
   enPersona,
   equipo,
+  negocioNuevo,
+  personaConPerfil,
   postulacionCon,
+  postularComo,
   reportado,
   sembrarTalento,
 } from "./talento.ts";
@@ -219,4 +224,293 @@ describe("RF-TAL-17: qué versiones tocó cada caso", () => {
     await reportar();
     assert.deepEqual(await versiones(db, caso), ["publicada 1"]);
   });
+});
+
+// ---------------------------------------------------------------------------
+// Lo que el equipo lee al abrir el caso
+// ---------------------------------------------------------------------------
+interface Texto {
+  papel: string;
+  igualAlDeHoy: boolean;
+  puesto: string;
+  tareas: string;
+  oficio: string;
+  pideExperiencia: boolean;
+  opciones: Record<string, unknown>[];
+}
+interface LoQueLee {
+  puesto: string;
+  tareas: string;
+  distrito: string | null;
+  avisoHoy: string | null;
+  textos: Texto[] | null;
+}
+
+/** El caso, como lo abre el equipo. */
+const leerCaso = (caso: string) =>
+  enEquipo(
+    db,
+    t,
+    async () =>
+      (await db.query<{ c: LoQueLee }>("select empleo.leer_caso($1) as c", [caso])).rows[0]
+        ?.c as LoQueLee,
+  );
+/** De cada texto: su papel, sus tareas y si es el de hoy. */
+const enBreve = (c: LoQueLee) =>
+  c.textos?.map((x) => `${x.papel}: ${x.tareas}${x.igualAlDeHoy ? " (el de hoy)" : ""}`);
+
+const cerrar = (c: Caso, motivo: "termino" | "corregir" = "termino") =>
+  enNegocio(db, c.g, () =>
+    db.query(
+      "select empleo.cerrar_aviso($1, $2, $3, (select a.situacion from empleo.aviso a where a.id = $2))",
+      [op(), c.aviso, motivo],
+    ),
+  );
+/** El negocio guarda el aviso con esas tareas y ese sueldo; lo demás, como nació en avisoVisible. */
+const guardar = (c: Caso, tareas: string, sueldo = "1300.00") =>
+  enNegocio(db, c.g, () =>
+    db.query(
+      `select empleo.guardar_aviso($1, $2, $3, 'cocina', 'Ayudante de cocina', $4, false, $5::jsonb,
+         (select a.version from empleo.aviso a where a.id = $2))`,
+      [
+        op(),
+        c.aviso,
+        c.g.local,
+        tareas,
+        JSON.stringify([
+          { sueldo, unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+        ]),
+      ],
+    ),
+  );
+const FRASE = "Traiga 50 soles para su uniforme";
+const LIMPIO = "Ayudar en la cocina";
+/** El aviso, publicado con la frase por la que lo reportan, y alguien que lo aceptó así. */
+async function conLaFrase(): Promise<Caso> {
+  const g = await negocioNuevo(db);
+  const c = { g, aviso: await avisoVisible(db, g, t), cuenta: "", id: "" };
+  await cerrar(c);
+  await guardar(c, FRASE);
+  await publicar(db, c);
+  const cuenta = await personaConPerfil(db);
+  return { ...c, cuenta, id: await postularComo(db, cuenta, c.aviso) };
+}
+
+describe("RF-TAL-17: el equipo lee lo que se reportó", () => {
+  it("RF-TAL-17: cerró y borró la frase, y el caso la muestra", async () => {
+    const c = await conLaFrase();
+    const caso = await reportado(db, c.aviso);
+    assert.deepEqual(enBreve(await leerCaso(caso)), [`publicada: ${FRASE} (el de hoy)`]);
+    await cerrar(c);
+    await guardar(c, LIMPIO);
+    const leido = await leerCaso(caso);
+    assert.deepEqual(enBreve(leido), [`publicada: ${FRASE}`]);
+    // Lo que ya entregaba sigue siendo el texto de hoy.
+    assert.strictEqual(leido.tareas, LIMPIO);
+    assert.deepEqual(leido.textos?.[0], {
+      papel: "publicada",
+      igualAlDeHoy: false,
+      puesto: "Ayudante de cocina",
+      tareas: FRASE,
+      oficio: "cocina",
+      pideExperiencia: false,
+      opciones: [
+        {
+          orden: 1,
+          sueldo: "1300.00",
+          moneda: "XAA",
+          unidad: "mes",
+          horasPorSemana: 48,
+          diasPorSemana: 6,
+          personas: 1,
+        },
+      ],
+    });
+  });
+
+  it("RF-TAL-17: volvió a publicar limpio, y salen el aceptado y el publicado, también pasado el tope del día", async () => {
+    const c = await conLaFrase();
+    await cerrar(c, "corregir");
+    await guardar(c, LIMPIO);
+    await publicar(db, c);
+    await conPolitica("talento.reportes_por_aviso_al_dia", 1, async () => {
+      const caso = await reportado(db, c.aviso);
+      assert.deepEqual(enBreve(await leerCaso(caso)), [`publicada: ${LIMPIO} (el de hoy)`]);
+      await reportarDesdePostulacion(db, c);
+      assert.deepEqual(enBreve(await leerCaso(caso)), [
+        `publicada: ${LIMPIO} (el de hoy)`,
+        `aceptada: ${FRASE}`,
+      ]);
+    });
+  });
+
+  it("RF-TAL-17: dos versiones reportadas salen las dos, la más nueva primero", async () => {
+    const c = await conLaFrase();
+    const caso = await reportado(db, c.aviso);
+    await cerrar(c);
+    await guardar(c, LIMPIO);
+    await publicar(db, c);
+    await reportado(db, c.aviso);
+    assert.deepEqual(enBreve(await leerCaso(caso)), [
+      `publicada: ${LIMPIO} (el de hoy)`,
+      `publicada: ${FRASE}`,
+    ]);
+  });
+
+  it("RF-TAL-17: guardar sin cambiar nada no dice que cambió, ni repite el mismo texto por salir otra vez", async () => {
+    const c = await conLaFrase();
+    const caso = await reportado(db, c.aviso);
+    await cerrar(c);
+    // Guardar pone ids nuevos a las opciones, y «1300» es el mismo sueldo que «1300.00».
+    await guardar(c, FRASE, "1300");
+    assert.deepEqual(enBreve(await leerCaso(caso)), [`publicada: ${FRASE} (el de hoy)`]);
+    await publicar(db, c);
+    await reportarDesdePostulacion(db, c);
+    assert.lengthOf(await versiones(db, caso), 3, "control de la prueba: no hay dos versiones");
+    assert.deepEqual(enBreve(await leerCaso(caso)), [`publicada: ${FRASE} (el de hoy)`]);
+    // Otro sueldo sí es otro aviso.
+    await cerrar(c);
+    await guardar(c, FRASE, "1300.50");
+    assert.deepEqual(enBreve(await leerCaso(caso)), [`publicada: ${FRASE}`]);
+  });
+
+  it("RF-TAL-17: nada dice quién reportó, ni cuántos por versión ni cuándo", async () => {
+    const c = await conLaFrase();
+    await cerrar(c, "corregir");
+    await guardar(c, LIMPIO);
+    await publicar(db, c);
+    await reportarDesdePostulacion(db, c);
+    const caso = await casoPendiente(db, c.aviso, "reporte");
+    const uno = await leerCaso(caso);
+    // Otro reporte de lo mismo no cambia los textos.
+    await reportado(db, c.aviso);
+    const dos = await leerCaso(caso);
+    assert.lengthOf(dos.textos ?? [], 2);
+    assert.deepEqual(dos.textos, uno.textos);
+    const claves = [
+      "igualAlDeHoy",
+      "oficio",
+      "opciones",
+      "papel",
+      "pideExperiencia",
+      "puesto",
+      "tareas",
+    ];
+    for (const x of dos.textos ?? []) assert.deepEqual(Object.keys(x).sort(), claves);
+    const todo = JSON.stringify(dos);
+    const opciones = await db.query<{ id: string }>(
+      `select o ->> 'id' as id from empleo.aviso_version v, jsonb_array_elements(v.contenido -> 'opciones') o
+        where v.aviso_id = $1`,
+      [c.aviso],
+    );
+    assert.isNotEmpty(opciones.rows);
+    for (const oculto of [
+      c.cuenta,
+      c.id,
+      c.g.negocio,
+      c.g.local,
+      ...opciones.rows.map((f) => f.id),
+    ])
+      assert.notInclude(todo, oculto);
+  });
+
+  it("RF-TAL-17: un caso que no es de un reporte no trae textos ni cómo está el aviso", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    const { rows } = await db.query<{ id: string }>(
+      "select id from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = 'primer_aviso'",
+      [aviso],
+    );
+    const leido = await leerCaso(rows[0]?.id as string);
+    assert.isNull(leido.avisoHoy);
+    assert.isNull(leido.textos);
+  });
+
+  it("RF-TAL-17 y RF-TAL-16: con el local olvidado, los textos no traen su distrito ni su dirección", async () => {
+    const g = await negocioNuevo(db, {
+      nombre: "Bodega de prueba",
+      ruc: `ruc-${op()}`,
+      direccion: "Jr. Las Flores 123",
+    });
+    const aviso = await avisoVisible(db, g, t);
+    const caso = await reportado(db, aviso);
+    await enPersona(db, g.cuenta, () =>
+      db.query("select empleo.olvidar_persona(gen_random_uuid())"),
+    );
+    await enNegocio(db, g, () => db.query("select identidad.olvidar_locales(gen_random_uuid())"));
+    const leido = await leerCaso(caso);
+    assert.strictEqual(leido.avisoHoy, "cerrado");
+    assert.isNull(leido.distrito);
+    assert.lengthOf(leido.textos ?? [], 1);
+    assert.notMatch(JSON.stringify(leido), /Distrito|Las Flores|XA-01/);
+  });
+});
+
+describe("RF-TAL-17: el caso dice cómo está el aviso hoy", () => {
+  const SITUACIONES: { hoy: string; preparar: (c: Caso, caso: string) => Promise<unknown> }[] = [
+    { hoy: "a_la_vista", preparar: async () => {} },
+    {
+      hoy: "pausado",
+      preparar: (c) =>
+        enNegocio(db, c.g, () =>
+          db.query(
+            "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'no_habido', false, 'prueba', clock_timestamp())",
+          ),
+        ),
+    },
+    {
+      hoy: "vencido",
+      preparar: async (c) => {
+        for (const tabla of ["aviso", "aviso_publicado"])
+          await db.query(
+            `update empleo.${tabla} set publicado_en = now() - interval '31 days', vence_en = now() - interval '1 day' where id = $1`,
+            [c.aviso],
+          );
+      },
+    },
+    { hoy: "cerrado", preparar: (c) => cerrar(c) },
+    { hoy: "corrigiendose", preparar: (c) => cerrar(c, "corregir") },
+    {
+      hoy: "corrigiendose",
+      preparar: async (c) => {
+        await cerrar(c);
+        await guardar(c, LIMPIO);
+      },
+    },
+    {
+      hoy: "retirado",
+      preparar: (_c, caso) =>
+        enEquipo(db, t, () =>
+          db.query("select empleo.resolver_revision($1, false, 'no_es_un_trabajo')", [caso]),
+        ),
+    },
+    {
+      // Retirado y publicado otra vez: espera la vuelta.
+      hoy: "esperando_al_equipo",
+      preparar: async (c, caso) => {
+        await enEquipo(db, t, () =>
+          db.query("select empleo.resolver_revision($1, false, 'no_es_un_trabajo')", [caso]),
+        );
+        await publicar(db, c);
+      },
+    },
+    {
+      // Sin un retiro suyo: se siembra en la tabla (solicitud 1, «dos de las siete casi no pasan»).
+      hoy: "no_aprobado",
+      preparar: async (c) => {
+        await cerrar(c);
+        await db.query(
+          "update empleo.aviso set situacion = 'rechazado', motivo_del_equipo = 'no_es_un_trabajo' where id = $1",
+          [c.aviso],
+        );
+      },
+    },
+  ];
+  for (const [i, s] of SITUACIONES.entries())
+    it(`RF-TAL-17: caso ${i + 1}, ${s.hoy}`, async () => {
+      const c = await conLaFrase();
+      const caso = await reportado(db, c.aviso);
+      await s.preparar(c, caso);
+      assert.strictEqual((await leerCaso(caso)).avisoHoy, s.hoy);
+    });
 });

@@ -81,12 +81,12 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Necesita: T8. Cumple: RF-TAL-17.
   Hecho cuando: esa prueba pasa, y las de los topes y del mismo `op_id` siguen
   pasando sin cambiar. (hecha por FA, 2026-12-28)
-- [ ] T10 El caso entrega los textos: primero «cerró y borró la frase, y el caso
+- [x] T10 El caso entrega los textos: primero «cerró y borró la frase, y el caso
   la muestra», «volvió a publicar limpio, y salen el aceptado y el publicado»,
   «guardar sin cambiar nada no dice que cambió» y «nada dice quién reportó»;
   después `leer_caso`, en la misma migración. Necesita: T9. Cumple: RF-TAL-17.
   Hecho cuando: las cuatro pasan, los textos de un local olvidado no traen su
-  distrito, y `pnpm candado` y `pnpm foto` quedan al día.
+  distrito, y `pnpm candado` y `pnpm foto` quedan al día. (hecha por FA, 2026-12-28)
 - [ ] T11 El contrato y la ruta: primero, en `reportes.test.ts`, el caso con
   textos y sin ellos; después `avisoHoy` y `textos` en `equipo.ts` y en
   `rutaCaso`. Necesita: T10. Cumple: RF-TAL-17.
