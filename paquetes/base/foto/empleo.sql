@@ -1382,7 +1382,7 @@ AS $function$
   $function$
 ;
 
--- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos, o de lo que solo se contó y ya se vació: CV051; de lo que solo se contó con la misma cuenta, recibido sin comparar los datos, que no se guardan), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Con ese candado lee otra vez la versión de la cara pública y elige el caso: el pendiente del aviso; si no, el que lo retiró, mientras siga retirado, aunque el motivo sea más grave (R34); si no, el último desestimado si sigue valiendo (D4; un motivo más grave que los suyos abre uno nuevo); si no, uno nuevo. Sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta, su op_id y su hora en control.reporte_contado_de_cuenta (sin cuenta no deja fila: repetirlo suma otra vez, D3). Escribe el caso sin cuenta. Anota en control.version_del_caso la versión que vio la persona y, si postuló, la que aceptó (p_version_aceptada; vacía si no postuló), cuando es otra: también si el reporte solo se contó (R34). Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
+-- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos, o de lo que solo se contó y ya se vació: CV051; de lo que solo se contó con la misma cuenta, recibido sin comparar los datos, que no se guardan), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Con ese candado lee otra vez la versión de la cara pública y elige el caso: el pendiente del aviso; si no, el que lo retiró, mientras siga retirado, aunque el motivo sea más grave (R34); si no, el último desestimado si sigue valiendo (D4; un motivo más grave que los suyos abre uno nuevo, y también una versión aceptada que ese caso no tiene, R34); si no, uno nuevo. Sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta, su op_id y su hora en control.reporte_contado_de_cuenta (sin cuenta no deja fila: repetirlo suma otra vez, D3). Escribe el caso sin cuenta. Anota en control.version_del_caso la versión que estaba a la vista al llegar el pedido y, si postuló, la que aceptó (p_version_aceptada; vacía si no postuló), cuando es otra: también si el reporte solo se contó (R34). Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.anotar_reporte(p_op_id uuid, p_aviso uuid, p_motivo text, p_cuenta uuid, p_origen text, p_solo_visible boolean, p_version_aceptada integer)
  RETURNS text
@@ -1473,10 +1473,10 @@ begin
   -- El candado del negocio: el mismo de publicar, cerrar y resolver la cola.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_negocio::text, 0));
   -- La versión de la cara pública, leída otra vez con el candado tomado: la de
-  -- arriba es la que vio la persona. Mientras esto esperaba, el equipo pudo
-  -- aprobar la vuelta de un retirado: con la de arriba, el reporte de un aviso a
-  -- la vista se perdería en el caso que ya se resolvió. El reporte anota la que
-  -- vio; el caso se busca con la de hoy.
+  -- arriba es la que estaba a la vista al llegar el pedido. Mientras esto
+  -- esperaba, el equipo pudo aprobar la vuelta de un retirado: con la de arriba,
+  -- el reporte de un aviso a la vista se perdería en el caso que ya se resolvió.
+  -- El reporte anota la de arriba; el caso se busca con la de hoy.
   select p.numero_de_version into strict v_version_de_hoy from empleo.aviso_publicado p where p.id = p_aviso;
   -- El caso se escribe sin cuenta: nunca dice quién reportó.
   perform nucleo.firmar_contexto(null, null);
@@ -1485,8 +1485,9 @@ begin
   -- retirado (la condición de empleo.retirada_por_el_equipo), aunque este motivo
   -- sea más grave: el equipo ya decidió y no queda nada que retirar (R34); si
   -- no, el último desestimado mientras siga valiendo (hace menos de
-  -- talento.dias_tras_desestimar días, sin un motivo más grave que los suyos y
-  -- con la misma versión del aviso); si no, uno nuevo.
+  -- talento.dias_tras_desestimar días, sin un motivo más grave que los suyos,
+  -- con la misma versión del aviso y, si quien reporta postuló con otra, con esa
+  -- también en el caso: si no, nadie leería lo que aceptó); si no, uno nuevo.
   select * into v_caso from control.revision_del_equipo r
     where r.negocio_id = v_negocio and r.aviso_id = p_aviso and r.motivo_de_entrada = 'reporte'
       and r.situacion = 'pendiente' and r.estado = 'activo';
@@ -1505,7 +1506,10 @@ begin
         v_dias := empleo.politica_de_hoy(v_publicado.pais_codigo, 'talento.dias_tras_desestimar');
         if v_version_del_caso is distinct from v_version_de_hoy
            or v_caso.resuelto_en <= pg_catalog.now() - pg_catalog.make_interval(days => v_dias)
-           or v_gravedad > v_caso.gravedad then
+           or v_gravedad > v_caso.gravedad
+           or (p_version_aceptada <> v_version_de_hoy
+               and not exists (select 1 from control.version_del_caso x
+                     where x.revision_id = v_caso.id and x.numero_de_version = p_version_aceptada)) then
           v_caso := null;
         end if;
       end if;
@@ -1545,8 +1549,8 @@ begin
       values (nucleo.uuid_nuevo(), p_op_id, p_aviso, v_negocio, v_caso.id, p_motivo, p_origen,
         v_publicado.numero_de_version, p_cuenta, pg_catalog.clock_timestamp());
   end if;
-  -- Qué versiones tocó, también si solo se contó (R34): la que vio la persona y,
-  -- si postuló con otra, la que aceptó. Sin decir quién ni a qué hora.
+  -- Qué versiones tocó, también si solo se contó (R34): la que estaba a la vista
+  -- y, si postuló con otra, la que aceptó. Sin decir quién ni a qué hora.
   insert into control.version_del_caso (revision_id, numero_de_version, papel)
     select v_caso.id, x.numero, x.papel
       from (values (v_publicado.numero_de_version, 'publicada'), (p_version_aceptada, 'aceptada')) x (numero, papel)
@@ -6900,14 +6904,16 @@ CREATE OR REPLACE FUNCTION empleo.textos_del_caso(p_negocio uuid, p_aviso uuid, 
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     -- Un mismo texto sale una vez, como publicado si lo estuvo, aunque haya
-    -- salido con dos números.
+    -- salido con dos números. La versión de cada reporte guardado sale también de
+    -- su fila: uno que llegó mientras se aplicaba esta migración no la anotó.
     with textos as (
       select distinct on (c.comparable) x.papel, v.numero, v.contenido, c.comparable
-        from control.version_del_caso x
+        from (select y.numero_de_version, y.papel from control.version_del_caso y where y.revision_id = p_revision
+              union
+              select r.numero_de_version, 'publicada' from control.reporte_de_aviso r where r.revision_id = p_revision) x
         join empleo.aviso_version v
           on v.tenant_id = p_negocio and v.aviso_id = p_aviso and v.numero = x.numero_de_version
         cross join lateral (select empleo.texto_comparable(v.contenido) as comparable) c
-       where x.revision_id = p_revision
        order by c.comparable, (x.papel = 'publicada') desc, v.numero desc
     )
     -- Campo por campo: lo que se sume a la versión, como cuál local, no sale solo.

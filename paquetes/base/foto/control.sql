@@ -1545,7 +1545,10 @@ CREATE UNIQUE INDEX version_del_caso_pkey ON control.version_del_caso USING btre
 CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON control.version_del_caso FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.version_del_caso FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER sello BEFORE INSERT ON control.version_del_caso FOR EACH ROW EXECUTE FUNCTION empleo.sellar_version_del_caso();
--- permisos de coddvisor_puertas_empleo: INSERT, SELECT
+-- permisos: solo su dueño
+-- permisos de coddvisor_puertas_empleo sobre numero_de_version: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo sobre papel: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo sobre revision_id: INSERT, SELECT
 
 -- tabla control.visita_por_hora (clase control; seguridad por fila: no): Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (RF-TAL-24, R13). Solo suma: no guarda a quién, ni qué aviso, ni la hora exacta de una visita. La escribe empleo.anotar_visita y la lee empleo.cifras_de_talento.
 create table control.visita_por_hora (

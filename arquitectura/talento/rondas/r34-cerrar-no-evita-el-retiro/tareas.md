@@ -99,8 +99,8 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   Necesita: T11. Cumple: RF-TAL-17.
   Hecho cuando: las dos pruebas pasan y `revisor-de-pantallas` no deja
   hallazgos a 375 px, en claro y en oscuro. (hecha por FA, 2026-12-28)
-- [ ] T13 La `/revision-adversaria` de esta solicitud, con lo que el caso podría
+- [x] T13 La `/revision-adversaria` de esta solicitud, con lo que el caso podría
   dejar deducir de quien reportó, y `arquitectura/modulos/empleo.md` al día.
   Necesita: T12. Cumple: RF-TAL-17.
   Hecho cuando: no quedan hallazgos confirmados abiertos y `pnpm verificar`
-  pasa.
+  pasa. (hecha por FA, 2026-12-28)

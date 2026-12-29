@@ -344,6 +344,56 @@ describe("RF-TAL-17: el equipo lee lo que se reportó", () => {
     });
   });
 
+  it("RF-TAL-17: desestimado el texto limpio, quien aceptó el de antes lo reporta y vuelve a la cola, una sola vez", async () => {
+    const c = await conLaFrase();
+    await cerrar(c, "corregir");
+    await guardar(c, LIMPIO);
+    await publicar(db, c);
+    const desestimar = (caso: string) =>
+      enEquipo(db, t, () => db.query("select empleo.resolver_revision($1, true, null)", [caso]));
+    // El motivo de este es el más grave: el de quien postuló no abre otro caso por su gravedad.
+    const primero = await reportado(db, c.aviso);
+    await desestimar(primero);
+    await reportarDesdePostulacion(db, c);
+    const segundo = await casoPendiente(db, c.aviso, "reporte");
+    assert.notStrictEqual(segundo, primero);
+    assert.deepEqual(enBreve(await leerCaso(segundo)), [
+      `publicada: ${LIMPIO} (el de hoy)`,
+      `aceptada: ${FRASE}`,
+    ]);
+    assert.deepEqual(await versiones(db, primero), ["publicada 3"]);
+    // Leído ese texto y desestimado, repetirlo se suma ahí: no vuelve a la cola cada vez.
+    await desestimar(segundo);
+    await reportarDesdePostulacion(db, c);
+    const pendientes = await db.query(
+      "select 1 from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = 'reporte' and situacion = 'pendiente'",
+      [c.aviso],
+    );
+    assert.lengthOf(pendientes.rows, 0);
+  });
+
+  it("RF-TAL-17: un reporte que quedó sin su versión anotada, porque llegó mientras se aplicaba la migración, muestra su texto igual", async () => {
+    const c = await conLaFrase();
+    const caso = await reportado(db, c.aviso);
+    await cerrar(c);
+    await guardar(c, LIMPIO);
+    await publicar(db, c);
+    // Como lo dejaría la función de antes: el reporte, sin su fila en version_del_caso.
+    await db.query(
+      `insert into control.reporte_de_aviso (id, op_id, aviso_publicado_id, negocio_id, revision_id, motivo_codigo,
+                                             origen, numero_de_version, reportado_en)
+         select gen_random_uuid(), gen_random_uuid(), r.aviso_publicado_id, r.negocio_id, r.revision_id, r.motivo_codigo,
+                r.origen, p.numero_de_version, now()
+           from control.reporte_de_aviso r join empleo.aviso_publicado p on p.id = r.aviso_publicado_id
+          where r.revision_id = $1`,
+      [caso],
+    );
+    assert.deepEqual(enBreve(await leerCaso(caso)), [
+      `publicada: ${LIMPIO} (el de hoy)`,
+      `publicada: ${FRASE}`,
+    ]);
+  });
+
   it("RF-TAL-17: dos versiones reportadas salen las dos, la más nueva primero", async () => {
     const c = await conLaFrase();
     const caso = await reportado(db, c.aviso);

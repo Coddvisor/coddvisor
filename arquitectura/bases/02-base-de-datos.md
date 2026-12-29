@@ -2042,9 +2042,10 @@ negocio no debe saberlo. Solo se anexa, con los candados de un libro
 (`TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`). Vive solo en la base pública: la
 escriben y la leen las puertas de Talento, y la aplicación no. Excepción a BD-09:
 sus sellos guardan solo el día y nunca una cuenta, y dos reglas lo exigen. Con la
-hora se podría juntar con `control.reporte_contado_de_cuenta` y saber quién
-reportó qué. Tampoco lleva una clave hacia `empleo.aviso_version`: marcaría una
-fila que el negocio lee. Su porqué está en
+hora, cualquier copia de los datos se podría juntar con
+`control.reporte_contado_de_cuenta` y decir quién reportó qué. Tampoco lleva una
+clave hacia `empleo.aviso_version`: marcaría una fila que el negocio lee. Su
+porqué está en
 `../talento/rondas/r34-cerrar-no-evita-el-retiro/plan.md`, decisión 6. Pendiente
 de la aprobación de un administrador.
 
