@@ -143,6 +143,7 @@
   "talento.motivos_del_equipo.cobra_a_quien_postula": "El aviso cobra o pide dinero a quien postula.",
   "talento.motivos_del_equipo.no_es_un_trabajo": "No ofrece un trabajo con sueldo.",
   "talento.motivos_del_equipo.datos_que_no_cuadran": "El puesto, las tareas o el sueldo no cuadran entre sí.",
+  "talento.motivos_del_equipo.retirado_al_restaurar": "Ya lo habíamos retirado por algo que dice en el puesto, las tareas o el sueldo.",
   "talento.negocio.giros.bodega": "Bodega o minimarket",
   "talento.negocio.giros.panaderia": "Panadería",
   "talento.negocio.giros.restaurante": "Restaurante o pollería",

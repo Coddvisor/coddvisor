@@ -2,9 +2,15 @@
 // aquí: nunca dibuja un control ni escribe un color, un tamaño o un texto.
 
 export type { EstadoDelPaso } from "@coddvisor/ui-recetas";
+export { type Acceso, Accesos, type PropsDeAccesos } from "./Accesos.tsx";
 export { Anuncio } from "./Anuncio.tsx";
 export { AvisoDeError } from "./AvisoDeError.tsx";
 export { AvisoFijo } from "./AvisoFijo.tsx";
+export {
+  BandaDeCifras,
+  type CifraDeLaBanda,
+  type PropsDeBandaDeCifras,
+} from "./BandaDeCifras.tsx";
 export { BarraDeAccion, type PropsDeLaBarraDeAccion } from "./BarraDeAccion.tsx";
 export { BarraDeAvance } from "./BarraDeAvance.tsx";
 export { BarraDePasos, Paso } from "./BarraDePasos.tsx";
@@ -72,6 +78,7 @@ export {
   IconoBillete,
   IconoBuscar,
   IconoCandado,
+  IconoCasa,
   IconoCorrecto,
   IconoCorregir,
   IconoEntrar,
@@ -81,6 +88,7 @@ export {
   IconoLista,
   IconoMaletin,
   IconoMas,
+  IconoMensaje,
   IconoOpciones,
   IconoPin,
   IconoReloj,
@@ -106,6 +114,11 @@ export {
 } from "./ListaDeFilas.tsx";
 export { ListaDePasos, type PropsDeLaListaDePasos } from "./ListaDePasos.tsx";
 export { ListaDePuntos, type PropsDeLaListaDePuntos } from "./ListaDePuntos.tsx";
+export {
+  ListaDeTareas,
+  type PropsDeListaDeTareas,
+  type TareaPorHacer,
+} from "./ListaDeTareas.tsx";
 export {
   ListaParaElegir,
   type OpcionParaElegir,

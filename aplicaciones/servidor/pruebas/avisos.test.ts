@@ -782,6 +782,17 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
     expect((await anonimo().pedir(`/api/talento/publico/avisos/${id}`)).status).toBe(404);
   });
 
+  it("RF-TAL-17: la pantalla ofrece solo los motivos que el equipo elige, no el de restaurar una copia", async () => {
+    const r = await anonimo().pedir("/api/talento/publico/catalogos");
+    const { motivosDelEquipo } = (await r.json()) as { motivosDelEquipo: { codigo: string }[] };
+    expect(motivosDelEquipo.map((m) => m.codigo)).toEqual([
+      "discrimina",
+      "cobra_a_quien_postula",
+      "no_es_un_trabajo",
+      "datos_que_no_cuadran",
+    ]);
+  });
+
   it("RF-TAL-06: el segundo aviso de un negocio con el primero aprobado sale sin pasar por la cola", async () => {
     const g = await negocioQuePublica();
     await publicar(g, await guardar(g));

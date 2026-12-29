@@ -1064,6 +1064,10 @@ export const conversacion = tv({
   defaultVariants: { propio: false },
 });
 
+/** El cuadro del ícono de un acceso o de una tarea: del mismo tamaño, y su tono dice si apura. */
+const CUADRO_DEL_ICONO =
+  "grid place-items-center size-control-md shrink-0 self-start rounded-control [&>svg]:size-icon-md";
+
 /**
  * Una lista de filas (EX-08): una cosa por fila, con su nombre, sus datos en
  * el texto apagado, su situación y, si tiene, lo que se hace con ella. En el
@@ -1126,6 +1130,104 @@ export const listaDeFilas = tv({
     },
   },
   defaultVariants: { forma: "caja" },
+});
+
+/**
+ * Lo que falta hacer (R51, EX-15): el ícono en su cuadro, qué pasa y su botón. La fila no se toca entera: la decisión
+ * es el botón, y ahí va el foco. En el teléfono baja, con todo el ancho para el texto. Va aparte de `listaDeFilas`
+ * para que la baje solo la pantalla que la usa (RF-TAL-27).
+ */
+export const listaDeTareas = tv({
+  slots: {
+    raiz: [
+      "flex flex-col m-0 p-0 list-none rounded-card border border-border bg-card",
+      "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+    ],
+    fila: "flex gap-3 px-4 py-4 border-border border-b last:border-b-0 flex-wrap tablet:flex-nowrap tablet:items-center desktop:px-6",
+    icono: CUADRO_DEL_ICONO,
+    cuerpo: "flex flex-col gap-1 min-w-0 flex-1 basis-0",
+    titulo: "text-body font-medium text-foreground wrap-anywhere",
+    detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
+    pie: "flex flex-col gap-2 basis-full tablet:basis-auto tablet:shrink-0",
+  },
+  variants: {
+    // El ícono de la que apura va en el color de aviso; lo que apura lo dice también el texto (EX-18).
+    apura: {
+      true: { icono: "bg-warning-surface text-warning" },
+      false: { icono: "bg-muted text-foreground" },
+    },
+  },
+  defaultVariants: { apura: false },
+});
+
+/**
+ * Lo que más se hace, arriba de un inicio (EX-07, R51): dos o tres accesos grandes, cada uno con su ícono, su
+ * nombre y una línea que dice cómo va. Uno solo va en ámbar (EX-10), con el mismo filete y el mismo hundido del
+ * botón principal. Se reparten la fila; en el teléfono van de a dos y, si sobra uno, el primero ocupa su renglón.
+ */
+export const accesos = tv({
+  slots: {
+    raiz: [
+      "grid grid-cols-2 gap-3 m-0 p-0 list-none",
+      "desktop:grid-cols-none desktop:grid-flow-col desktop:auto-cols-[minmax(0,1fr)]",
+      "[&>:first-child:nth-last-child(odd)]:col-span-2 desktop:[&>:first-child:nth-last-child(odd)]:col-auto",
+    ],
+    elemento: "grid min-w-0",
+    enlace: [
+      "flex flex-col gap-3 min-w-0 rounded-card border p-4 no-underline tablet:flex-row tablet:items-center",
+      "transition-[translate,scale,background-color,border-color,box-shadow] duration-(--duration-press) ease-ui",
+      FOCO,
+    ],
+    icono: [CUADRO_DEL_ICONO, "tablet:self-center"],
+    cuerpo: "flex flex-col min-w-0",
+    titulo: "text-body leading-body font-medium wrap-anywhere",
+    detalle: "text-small leading-small wrap-anywhere",
+  },
+  variants: {
+    principal: {
+      true: {
+        enlace: [
+          "border-transparent bg-primary text-primary-foreground",
+          "hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
+          "shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]",
+          "motion-safe:active:translate-y-(--line-primary-edge) active:shadow-none",
+          "motion-reduce:active:bg-primary-pressed",
+        ],
+        icono: "border border-primary-foreground",
+      },
+      false: {
+        enlace: [
+          "border-border bg-card text-foreground hover:border-border-strong hover:duration-(--duration-hover-in)",
+          "active:bg-muted motion-safe:active:scale-(--motion-press-scale)",
+          "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+        ],
+        icono: "bg-muted text-foreground",
+        detalle: "text-muted-foreground",
+      },
+    },
+  },
+  defaultVariants: { principal: false },
+});
+
+/**
+ * Las cifras de arriba, de una a cuatro, en una sola caja partida por líneas (EX-07, EX-30): cada una con su
+ * rótulo, su número y, si hace falta, una nota. Se reparten el ancho; en el teléfono van de a dos y, si sobra
+ * una, la última ocupa su renglón. Sin ícono: su rótulo dice qué es.
+ */
+export const bandaDeCifras = tv({
+  slots: {
+    raiz: [
+      "grid grid-cols-2 m-0 p-0 list-none overflow-hidden rounded-card border border-border bg-border gap-px",
+      "desktop:grid-cols-none desktop:grid-flow-col desktop:auto-cols-[minmax(0,1fr)]",
+      "[&>:last-child:nth-child(odd)]:col-span-2 desktop:[&>:last-child:nth-child(odd)]:col-auto",
+    ],
+    // Con los colores forzados se pierde el fondo que hace de línea: cada cifra lleva su contorno (EX-18).
+    cifra: "flex flex-col gap-1 min-w-0 bg-card px-4 py-4 desktop:px-6 forced-colors:outline",
+    rotulo: "text-small leading-small text-muted-foreground wrap-anywhere",
+    numero: "text-h2 font-bold tabular-nums text-foreground wrap-anywhere",
+    // El enlace suelto trae su relleno: se corre para que su texto empiece donde el número.
+    nota: "text-small leading-small text-muted-foreground wrap-anywhere [&>a]:-ms-1",
+  },
 });
 
 /**
