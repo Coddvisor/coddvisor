@@ -116,7 +116,7 @@ const ESPERA_DE_LOS_DISTRITOS = 2_000;
 function queSigue({ sigue, paraPostular }: Avance, conListas: boolean): string {
   if (sigue === null) return texto("talento.perfil.avance_completo");
   if (sigue === "datos")
-    return texto("talento.perfil.sigue_lasDepostular", {
+    return texto("talento.perfil.sigue_para_postular", {
       que: lista(paraPostular.map((c) => texto(LO_QUE_FALTA[c]))),
     });
   if (!conListas) return texto("talento.perfil.ya_puede");
@@ -388,7 +388,7 @@ function PaginaDelPerfil({
 
   const { valores, listas, trabajos } = escrito;
   const falta = (campo: ParaPostular) =>
-    faltan.has(campo) ? texto("talento.perfil.falta_lasDepostular") : undefined;
+    faltan.has(campo) ? texto("talento.perfil.falta_para_postular") : undefined;
   const avance = avanceDelPerfil(escrito);
   const copia = copiaDeLoEscrito(escrito, para, retiradas);
   const conAlgo = Object.values(copia).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v)));

@@ -139,7 +139,7 @@ test("RF-TAL-53, RF-TAL-10: Carlos arma su perfil a toques y postula; Rosa lee l
   await carlos.getByLabel("Madrugadas", { exact: true }).uncheck();
   await guardar(carlos);
   await rosa.reload();
-  await expect(abierta).toContainText("Madrugadas");
+  await expect(abierta).toContainText("Mañanas, madrugadas");
   expect(await ficha(abierta)).toBe(loQueVio);
   await carlos.context().close();
 });
