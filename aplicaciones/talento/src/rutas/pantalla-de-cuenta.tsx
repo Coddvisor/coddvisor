@@ -20,8 +20,9 @@ import {
   IconoEntrar,
   IconoEnviar,
   IconoSalir,
+  IconoTienda,
   IconoUsuario,
-  ListaDeDatos,
+  ListaDeFilas,
   Parrafo,
   Tarjeta,
 } from "@coddvisor/ui-web";
@@ -30,7 +31,7 @@ import { useState } from "react";
 import { APARIENCIAS, elegir, useApariencia } from "../apariencia.ts";
 import { olvidarBorradoresDeAvisos } from "../borradores-de-avisos.ts";
 import { olvidarOperacion, olvidarOperaciones, operar, pedir } from "../cliente.ts";
-import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
+import { BotonALaPagina } from "../enlaces.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import { olvidarBorrador } from "../mi-perfil.ts";
 import { TarjetaEscribanos } from "../piezas/escribanos.tsx";
@@ -80,7 +81,7 @@ function TarjetaDeApariencia() {
 }
 
 export function Cuenta() {
-  const { cuenta, negocio, sePuedeCorregir, escribanos } = ruta.useLoaderData();
+  const { cuenta, negocio, escribanos } = ruta.useLoaderData();
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
   const [preguntando, setPreguntando] = useState(false);
@@ -144,32 +145,20 @@ export function Cuenta() {
       </Tarjeta>
       {negocio ? (
         <Tarjeta titulo={texto("talento.cuenta.su_negocio")}>
-          <ListaDeDatos
-            datos={[
-              { etiqueta: texto("talento.cuenta.razon_social"), valor: negocio.nombre },
+          {/* Lo del negocio se ve y se cambia en un solo sitio (R46). */}
+          <ListaDeFilas
+            nombre={texto("talento.cuenta.su_negocio")}
+            forma="accesos"
+            filas={[
               {
-                etiqueta: texto("talento.cuenta.ruc"),
-                valor: negocio.empresa.identificadorTributario,
+                id: negocio.id,
+                titulo: texto("talento.negocio.titulo"),
+                detalles: [negocio.nombre],
+                href: "/negocio",
+                icono: <IconoTienda />,
               },
-              ...negocio.locales.flatMap((l) => [
-                {
-                  etiqueta: texto("talento.cuenta.local"),
-                  valor: texto("talento.cuenta.local_valor", {
-                    nombre: l.nombre,
-                    direccion: l.direccion,
-                  }),
-                },
-                ...(l.distrito
-                  ? [{ etiqueta: texto("talento.cuenta.distrito"), valor: l.distrito }]
-                  : []),
-              ]),
             ]}
           />
-          {sePuedeCorregir ? (
-            <EnlaceALaPagina to="/corregir-ruc">
-              {texto("talento.cuenta.corregir_ruc")}
-            </EnlaceALaPagina>
-          ) : null}
           <Parrafo tono="suave">{texto("talento.cuenta.negocio_listo")}</Parrafo>
           <FilaDeBotones>
             <BotonALaPagina to="/avisos" intent="principal">

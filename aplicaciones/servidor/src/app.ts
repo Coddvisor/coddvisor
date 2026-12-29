@@ -5,7 +5,7 @@
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
 import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
 import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
-import { revisarIdentificador } from "@coddvisor/identidad/dominio";
+import { esDePersonaNatural, revisarIdentificador } from "@coddvisor/identidad/dominio";
 import {
   atenderLaEntrada,
   crearAutenticacion,
@@ -174,6 +174,8 @@ export function crearApp({
       sesionConNegocio,
       consultas,
       revisarIdentificador: (pais, escrito) => revisarIdentificador(identificadores, pais, escrito),
+      esDePersonaNatural: (pais, identificador) =>
+        esDePersonaNatural(identificadores, pais, identificador),
       origenDeLaWeb: aplicacion.origen,
       frenoDeReportes,
       cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,

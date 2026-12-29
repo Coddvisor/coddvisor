@@ -24,3 +24,16 @@ export function revisarIdentificador(
   const r = regla.revisar(escrito);
   return r.pasa ? r : { pasa: false, motivo: "mal_escrito" };
 }
+
+/**
+ * Si el identificador es de una persona natural, con la regla de su país. Un país
+ * sin regla responde que sí: mostrar menos es lo seguro (RF-TAL-04).
+ */
+export function esDePersonaNatural(
+  reglas: ReglasDeIdentificadorPorPais,
+  paisCodigo: string,
+  identificador: string,
+): boolean {
+  if (!Object.hasOwn(reglas, paisCodigo)) return true;
+  return reglas[paisCodigo]?.esDePersonaNatural(identificador) ?? true;
+}

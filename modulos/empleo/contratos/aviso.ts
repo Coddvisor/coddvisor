@@ -3,6 +3,7 @@
 // El sueldo viaja como texto exacto («1300.50»), nunca como número.
 import { z } from "@hono/zod-openapi";
 import { Escribanos } from "./escribanos.ts";
+import { GiroDelNegocio, NegocioDelAviso } from "./ficha-del-negocio.ts";
 import { TerminosQueRigen } from "./terminos.ts";
 import { horasCabenEnLosDias, LIMITES_DE_OPCION } from "./valores.ts";
 
@@ -278,6 +279,8 @@ export const FichaPublica = AvisoPublico.extend({
   /** Desde R29: la razón social de una empresa en la SUNAT. null si no se leyó todavía, y siempre en una persona natural. */
   razonSocial: z.string().nullable().optional(),
   rucActivoYHabido: z.boolean(),
+  /** Desde R46: lo que el negocio cuenta de sí mismo (RF-TAL-54). null si no llenó nada. */
+  negocio: NegocioDelAviso.nullable().optional(),
 }).openapi("FichaPublica");
 export type FichaPublica = z.infer<typeof FichaPublica>;
 
@@ -296,6 +299,10 @@ export const Catalogos = z
     motivosDeReporte: z.array(DeCatalogo),
     /** Desde R39: lo que hace falta para escribirle a Coddvisor (RF-TAL-47). Un servidor de antes no lo trae. */
     escribanos: Escribanos.optional(),
+    /** Desde R46: las opciones de la ficha del negocio, y por qué el equipo no aprueba un nombre o una frase (RF-TAL-54). */
+    giros: z.array(GiroDelNegocio).optional(),
+    tamanos: z.array(DeCatalogo).optional(),
+    motivosDeLaFicha: z.array(DeCatalogo).optional(),
     /** Desde R21: la versión de los términos que rige en cada parte y país (RF-TAL-34). Vacía mientras no haya textos. */
     terminos: z.array(TerminosQueRigen),
   })
