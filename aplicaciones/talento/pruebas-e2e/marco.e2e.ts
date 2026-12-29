@@ -308,11 +308,19 @@ test("RF-TAL-19, EX-26: si la cuenta no responde, se ve el menú de la visita, c
  * Lo que se sale, se parte o deja de leerse en la barra de abajo con la letra del navegador grande, en los anchos
  * donde «Mis postulaciones» llegó a empujar a las otras. Con la letra de verdad de la app.
  */
-async function faltasConLetraGrande(page: Page, rutas: readonly string[], seLeenTodas: boolean) {
+async function faltasConLetraGrande(
+  page: Page,
+  rutas: readonly string[],
+  seLeenTodas: boolean,
+  cuantas = 3,
+) {
   const cdp = await page.context().newCDPSession(page);
   const faltas: string[] = [];
   for (const [letra, width] of [
     [16, 320],
+    [20, 320],
+    [21, 360],
+    [22, 375],
     [24, 320],
     [24, 360],
     [28, 375],
@@ -326,7 +334,7 @@ async function faltasConLetraGrande(page: Page, rutas: readonly string[], seLeen
     for (const ruta of rutas) {
       await page.goto(ruta);
       const todas = pestanas(page.getByRole("navigation"));
-      await expect(todas).toHaveCount(3);
+      await expect(todas).toHaveCount(cuantas);
       const ve = await todas.evaluateAll(
         (lista, conTodas) =>
           lista.flatMap((p) => {
@@ -367,13 +375,22 @@ test("RF-TAL-19, EX-18: con la letra del navegador grande, ninguna pestaña de l
   ).toBeVisible();
 });
 
-test("RF-TAL-19, EX-18: con la letra del navegador grande, la visita y la dueña leen los tres nombres de su barra", async ({
+test("RF-TAL-19, EX-18: con la letra del navegador grande, la visita lee los tres nombres de su barra, y a la dueña ninguno se le sale ni se le parte", async ({
   page,
 }) => {
   test.setTimeout(90_000);
   expect(await faltasConLetraGrande(page, ["/", "/para-negocios", "/entrar"], true)).toEqual([]);
+  // Con Postulantes son cuatro (R41): cuando no caben todas, se lee la de la página donde está.
   await abrirSuNegocio(page, perfilDe(PERSONAS.duenaLetraGrande), "Bodega del Marco S.A.C.");
-  expect(await faltasConLetraGrande(page, ["/avisos", "/negocio/equipo"], true)).toEqual([]);
+  expect(await faltasConLetraGrande(page, ["/avisos", "/negocio/equipo"], false, 4)).toEqual([]);
+  // Con la letra normal se leen las cuatro, también en el teléfono más angosto.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 16, fixed: 16 } });
+  await page.setViewportSize({ width: 320, height: 812 });
+  const nombres = pestanas(page.getByRole("navigation")).locator(":scope > span");
+  await expect(nombres).toHaveCount(4);
+  for (const nombre of await nombres.all())
+    expect((await nombre.boundingBox())?.width).toBeGreaterThan(20);
 });
 
 test("RF-TAL-19, EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco", async ({

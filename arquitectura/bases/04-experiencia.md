@@ -145,8 +145,8 @@ fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
 Talento. Cambio del 23-dic-2026, R43: «Postulantes» también se esconde y baja;
 con su columna, el puesto se partía a media palabra.)
 
-Una sola lista es distinta en el teléfono: «Quienes postulan», también de
-Talento. En la computadora es una tabla; en el teléfono, o donde su caja sea
+Una sola lista es distinta en el teléfono: «Postulantes», también de
+Talento (hasta el 28-dic-2026, «Quienes postulan»). En la computadora es una tabla; en el teléfono, o donde su caja sea
 angosta, cada postulación es una fila que se toca entera y dice los mismos
 datos que la tabla: cuándo llegó, en qué va, si ya se abrió y, si el aviso
 tiene más de una opción de pago, a cuál postuló. No es una lista de tarjetas:
@@ -154,7 +154,10 @@ las filas van de borde a borde, separadas por una línea. Una
 postulación no es un registro que el negocio anota y no lleva un importe que se
 compare fila con fila; al correr las columnas quedaría escondido justo lo que
 se busca, cuál falta abrir. (Cambio del 23-dic-2026, ronda R36 de Talento,
-aprobada por FA.)
+aprobada por FA.) En la computadora, además, el negocio puede ver esa lista en
+columnas, una por etapa, con una tarjeta por postulación: es la misma lista
+partida por lo que ya respondió, y la tabla sigue a un toque. (Cambio del
+28-dic-2026, ronda R41 de Talento, que FA aprobó el 23-dic-2026.)
 
 Un registro anulado sigue en su tabla, para que se vea qué pasó, y se
 distingue sin leer. Su estado va en la columna Estado, antes del importe: la

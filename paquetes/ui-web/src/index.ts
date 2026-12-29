@@ -73,6 +73,7 @@ export {
 } from "./Graficos.tsx";
 export {
   IconoAlerta,
+  IconoBandeja,
   IconoBillete,
   IconoBuscar,
   IconoCandado,
@@ -151,6 +152,7 @@ export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
 export { esClicSimple } from "./navegacion.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
+export { type PestanaDeLaLista, Pestanas, type PropsDePestanas } from "./Pestanas.tsx";
 export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";
 export { type PropsDeLaRejilla, Rejilla } from "./Rejilla.tsx";
 export {
@@ -160,6 +162,7 @@ export {
   type PropsDeLaTabla,
   Tabla,
 } from "./Tabla.tsx";
+export { type ColumnaDelTablero, type PropsDelTablero, Tablero } from "./Tablero.tsx";
 export { type PropsDeLaTarjetaDeCifra, TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
 export {
   Cifra,
