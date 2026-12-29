@@ -9,13 +9,14 @@
 // una pestaña marcada y solo una: la de la página o, si la página no tiene la suya, la última, que es la
 // cuenta (o la acción, para quien no entró). Si con la letra grande sus nombres no caben («Mis
 // postulaciones»), la barra lo dice y la receta deja a la vista solo el de la marcada. A la derecha de la
-// cabecera, la acción, secundaria (EX-10), y la cuenta, con sus iniciales, que abre su menú.
+// cabecera, la acción, secundaria (EX-10), y la cuenta, con sus iniciales, que abre su menú. El panel de ese
+// menú va justo después de la cabecera, no dentro: así es claro en la página clara (RF-TAL-59).
 import { boton, marco } from "@coddvisor/ui-recetas";
 import type { ReactElement, ReactNode } from "react";
 import { BotonEnlace } from "./Boton.tsx";
 import { Iniciales } from "./Iniciales.tsx";
 import { ProveedorDeMensajes } from "./MensajePasajero.tsx";
-import { type ElementoDelMenu, Menu } from "./Menu.tsx";
+import { BotonDelMenu, type ElementoDelMenu, Menu, PanelDelMenu, useMenu } from "./Menu.tsx";
 import { EnlaceDeLaPagina, NavegacionDelCatalogo, type Navegar } from "./navegacion.tsx";
 import { Papeles } from "./Papeles.tsx";
 
@@ -130,6 +131,7 @@ export function Marco({
   mensajesDe,
   children,
 }: PropsDelMarco) {
+  const deLaCuenta = useMenu({ separado: true });
   const conLogotipo = Boolean(logotipo && producto);
   const accionEnLaBarra = Boolean(accion && !cuenta);
   const conBarra = pestanas.length > 0 || cuenta !== undefined || accion !== undefined;
@@ -192,11 +194,10 @@ export function Marco({
                     </EnlaceDeLaPagina>
                   ) : null}
                   {cuenta ? (
-                    <Menu
+                    <BotonDelMenu
+                      control={deLaCuenta}
                       etiqueta={cuenta.etiqueta}
-                      titulo={cuenta.nombre}
                       boton={<Iniciales nombre={cuenta.nombre} />}
-                      grupos={cuenta.grupos}
                     />
                   ) : null}
                 </div>
@@ -206,6 +207,14 @@ export function Marco({
               <Papeles />
             </div>
           </header>
+          {cuenta ? (
+            <PanelDelMenu
+              control={deLaCuenta}
+              region={cuenta.etiqueta}
+              titulo={cuenta.nombre}
+              grupos={cuenta.grupos}
+            />
+          ) : null}
           <main id="contenido" tabIndex={-1} className={s.contenido()}>
             {children}
           </main>

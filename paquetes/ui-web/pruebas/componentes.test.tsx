@@ -443,9 +443,10 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.lengthOf([...panel.matchAll(/<ul/g)], 2);
     assert.match(panel, /<li[^>]*><a[^>]*href="\/perfil"[^>]*>Mi perfil<\/a><\/li>/);
     assert.match(panel, /<li[^>]*><button[^>]*type="button"[^>]*>Salir<\/button><\/li>/);
-    // Un menú no es un botón ámbar, y no lleva sombra en reposo (EX-10, EX-17).
+    // Un menú no es un botón ámbar. Solo lleva sombra su panel, y solo abierto, que es cuando flota (EX-10, EX-17).
     assert.notInclude(h, "bg-primary");
-    assert.notMatch(h, /\bshadow-(?!\[inset)/);
+    assert.match(panel, /^<div[^>]*class="[^"]*\bopen:shadow-menu\b/);
+    assert.notMatch(h.replace(/(?:open|data-abierto):shadow-menu/g, ""), /\bshadow-(?!\[inset)/);
     // El patrón de divulgación: ni role="menu" ni role="menuitem", que piden flechas y no Tab.
     assert.notInclude(h, 'role="menu');
   });
@@ -779,6 +780,19 @@ describe("ui-web: los componentes del catálogo", () => {
       cabecera,
       /<button[^>]*aria-expanded="false"[^>]*><span[^>]*sr-only[^>]*>Su cuenta<\/span><span aria-hidden="true"[^>]*>RQ<\/span><\/button>/,
     );
+  });
+
+  it("RF-TAL-59, EX-08, EX-18: el panel de la cuenta va justo después de la cabecera, fuera del bloque oscuro, y su botón lo sigue abriendo", () => {
+    const h = conMenu({ pestanas, cuenta });
+    const cabecera = /<header[^>]*data-tema="oscuro"[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
+    const id = /<button[^>]*aria-controls="([^"]+)"/.exec(cabecera)?.[1];
+    assert.isString(id);
+    // Dentro del bloque oscuro tomaría sus colores: el panel sigue los de la página.
+    assert.notInclude(cabecera, `id="${id}"`);
+    const sigue = h.slice(h.indexOf("</header>") + "</header>".length);
+    assert.match(sigue, new RegExp(`^<div[^>]*id="${id}"[^>]*>`));
+    // Sin cuenta no hay panel.
+    assert.match(conMenu({ pestanas }), /<\/header><main/);
   });
 
   it("EX-20, EX-26: mientras no se sabe quién mira, la barra de abajo guarda los lugares que faltan, vacíos y sin nombre", () => {

@@ -3759,22 +3759,23 @@ responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
 Ola: 5
 
 **La regla.** El menú de las iniciales lleva solo lo del lado de quien mira. El
-negocio: Su equipo, si su papel lo deja, Mi cuenta y Salir. Quien busca trabajo: Mi
+negocio: Mi negocio, Su equipo, si su papel lo deja, Mi cuenta y Salir. Quien busca trabajo: Mi
 perfil, Mi cuenta y Salir. Ninguno ofrece el otro lado. Quien tiene un negocio está
 del lado de su negocio al abrir Talento y en toda página que valga para los dos,
 también al recargar, y el logo lo lleva al inicio de ese lado. Mientras una misma
 cuenta pueda tener los dos, Mi cuenta lleva al final una fila para pasar al otro, solo
 para quien tiene negocio; lo elegido dura en esa pestaña del navegador y vale solo
-para esa cuenta. El panel tiene los colores de la página, no los de la cabecera. El
+para esa cuenta con ese negocio. El panel tiene los colores de la página, no los de la cabecera. El
 menú del equipo de Coddvisor y el de la visita no cambian. (Escrito el 28-dic-2026 con
-R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.)
+R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.
+«Mi negocio» se sumó el 29-dic-2026, cuando R46 unió su página.)
 
 **De fábrica.** Con negocio, el lado del negocio. Los textos están en el catálogo.
 
 **Casos que cubre su prueba:**
 
-- Dada una dueña en Mis avisos, cuando abre el menú de sus iniciales, entonces lee Su
-  equipo, Mi cuenta y Salir, y nada de quien busca trabajo.
+- Dada una dueña en Mis avisos, cuando abre el menú de sus iniciales, entonces lee Mi
+  negocio, Su equipo, Mi cuenta y Salir, y nada de quien busca trabajo.
 - Dado un encargado que no ve Su equipo, entonces su menú no lo lleva.
 - Dada una persona sin negocio, entonces lee Mi perfil, Mi cuenta y Salir, y nada de un
   negocio, tampoco en Mi cuenta el paso al otro lado.

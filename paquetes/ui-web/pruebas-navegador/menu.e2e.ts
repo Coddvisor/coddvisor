@@ -3,7 +3,7 @@
 // o tocar fuera también lo cierra. Sin el atributo popover (un navegador anterior a 2023), el menú se
 // abre dentro de la página y se cierra igual.
 import { expect, type Page, test } from "@playwright/test";
-import { ANCHOS, abrir, sinFaltasDeAxe } from "./historias.ts";
+import { ANCHOS, abrir, sinFaltasDeAxe, sinPopover } from "./historias.ts";
 
 const TITULO = "Composición/Menú";
 
@@ -11,14 +11,6 @@ const boton = (page: Page, nombre = "Su cuenta") =>
   page.getByRole("button", { name: nombre, exact: true });
 const lista = async (page: Page) =>
   page.locator(`[id="${await boton(page).getAttribute("aria-controls")}"]`);
-
-/** Un navegador que no conoce el atributo popover. */
-async function sinPopover(page: Page) {
-  await page.addInitScript(() => {
-    for (const nombre of ["popover", "showPopover", "hidePopover", "togglePopover"])
-      delete (HTMLElement.prototype as unknown as Record<string, unknown>)[nombre];
-  });
-}
 
 for (const caso of ["con popover", "sin popover"] as const) {
   test.describe(caso, () => {

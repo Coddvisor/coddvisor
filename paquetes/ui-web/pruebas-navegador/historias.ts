@@ -72,3 +72,11 @@ export async function sinFaltasDeAxe(page: Page, donde: string) {
     donde,
   ).toEqual([]);
 }
+
+/** Un navegador que no conoce el atributo popover. */
+export async function sinPopover(page: Page) {
+  await page.addInitScript(() => {
+    for (const nombre of ["popover", "showPopover", "hidePopover", "togglePopover"])
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>)[nombre];
+  });
+}

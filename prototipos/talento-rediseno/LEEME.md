@@ -224,8 +224,8 @@ los tiene todavía. Se llega por **Pantallas**:
 Decidido por la fundadora el 10-dic-2026, para probar la experiencia antes de
 construirlo (la ronda R13, en `arquitectura/talento/rondas/`). Desde el 23-dic-2026
 (R50, `arquitectura/talento/rondas/r50-revisar-sin-el-codigo/`) se entra solo con
-Google para ver las cifras, los negocios y la cola; «Quién lo ve» pide además el
-código de la app. Es hasta antes de abrir Talento al público. En la barra de la
+Google para ver las cifras, los negocios y la cola; «Equipo de Coddvisor» pide además
+el código de la app. Es hasta antes de abrir Talento al público. En la barra de la
 maqueta, **Hace 13 horas** muestra lo que se lee cuando la entrada ya no alcanza, y
 **Otra cuenta**, a quien entró con un Google que no está en el equipo.
 Según el rol:
@@ -235,7 +235,28 @@ Según el rol:
 | Cifras | Visitas por día, lo más visto, de dónde llegan y desde qué equipo; negocios verificados, avisos abiertos y pausados, postulaciones y quién responde a tiempo. Todo sumado, nunca una persona | Los tres roles |
 | Negocios | Cada negocio con su Ficha RUC: si llegó, si espera revisión o si no la envió. Desde el 11-dic-2026 la Ficha es opcional y no hay plazo (RNF-SEG-07); con `obligatoria: true` en `datos.js` vuelven el plazo, lo que vence primero arriba y lo vencido con sus avisos pausados | Revisor y administrador |
 | La cola | Primeros avisos (el de una empresa, con su RUC y su razón social), reportes (primero lo que se reportó, aunque el negocio cierre y lo cambie: R34), cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
-| Quién lo ve | Las personas del equipo, su rol y lo que leyó y decidió cada una. Solo se ve: la lista la cambia un administrador del repositorio | Administrador |
+| Equipo de Coddvisor | Las personas del equipo, las invitaciones sin aceptar, el historial de cambios y lo que leyó y decidió cada una. Desde el 28-dic-2026 (R44) también se cambia desde aquí | Administrador |
+
+### Equipo de Coddvisor y la invitación
+
+Para aprobar antes de programarlo (la ronda R44, RF-TAL-52, en
+`arquitectura/talento/rondas/r44-el-equipo-se-invita/`). Antes se llamaba «Quién lo
+ve» y solo se miraba. Tocar un nombre abre su panel, y todo se hace ahí. Los correos
+son inventados y no se envía ninguno.
+
+| Qué se ve | Cómo se llega |
+|---|---|
+| Las tres listas, con «Ver más» | «Equipo de Coddvisor» |
+| Invitar: los datos, el correo como se escribió con el código de la app, y el enlace, una vez | «Invitar a alguien». Cualquier código de 6 números sirve, y el mismo no sirve dos veces |
+| Que ya tiene una invitación, que ya es del equipo o que se le quitó el acceso | Al invitar a `camila.soto.ejemplo`, `diego.salas.ejemplo` o `tomas.arce.ejemplo`, de `gmail.com` |
+| Corregir un nombre, cambiar el rol, quitar y devolver el acceso, confirmar la app | Al tocar a Diego, a Tomás o a Inés |
+| Por qué no se cambia uno mismo, ni un lugar fijo | Al tocar a Lucía o a Patricia |
+| Nace apagada, recién empieza, dos cambian lo mismo a la vez, el tope del día, el correo apagado, la app recién preparada y sin internet | «Pantallas», en «El equipo de Coddvisor» |
+| El correo, entrar, preparar la app y aceptar; otra cuenta, vencida, cancelada, ya usada y un enlace anterior | «Pantallas», en «La invitación al equipo» |
+
+Las listas traen menos filas que en producción (10, 10 y 20), para que «Ver más» se
+vea con estos ejemplos. Confirmar la app de otra persona es de «Estrenar el segundo
+paso»: aquí se ve dónde entra, y la maqueta de esa función puede cambiarlo.
 
 ## El CV a toques
 
@@ -318,7 +339,7 @@ quedaba otro. La lista de distritos es una muestra chica.
 | `persona.js` | Las pantallas de quien visita y de quien busca trabajo |
 | `cv.js` | El CV a toques: sus datos (`D.cv`), el camino de preguntas, la revisión, el PDF simulado y el guardado en el teléfono |
 | `negocio.js` | Las pantallas de quien contrata y el cartel |
-| `equipo.js` | El panel del equipo de Coddvisor |
+| `equipo.js` | El panel del equipo de Coddvisor, y la invitación al equipo |
 | `../talento/gato-error.js` | El gato de «Una página que no existe» (`#no-existe`). Es de producción: la maqueta lo carga de allí para que haya un solo gato |
 
 Las letras vienen de `marca/fuentes/`. Lo único que se carga de afuera es la
