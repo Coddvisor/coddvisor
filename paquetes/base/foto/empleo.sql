@@ -4045,7 +4045,7 @@ begin
                      or l.x ->> 'dia' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
                      or not pg_catalog.pg_input_is_valid(l.x ->> 'dia', 'date') then 'día'
                    when coalesce(l.x ->> 'tipo', '')
-                     not in ('cuenta', 'local', 'membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo') then 'tipo'
+                     not in ('cuenta', 'local', 'membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo', 'aviso', 'direccion') then 'tipo'
                    -- Un olvido no dice cómo quedó; un acceso, lo de su tipo: las
                    -- mismas formas que acceso_retirado_como_quedo_de_su_tipo.
                    when not case l.x ->> 'tipo'
@@ -4055,6 +4055,8 @@ begin
                      when 'entrevista' then coalesce(l.x ->> 'como_quedo', '')
                        in ('cancelada_por_persona', 'cancelada_por_negocio', 'cancelada_por_coddvisor')
                      when 'bloqueo' then coalesce(l.x ->> 'como_quedo', '') = 'bloqueado'
+                     when 'aviso' then coalesce(l.x ->> 'como_quedo', '') = 'retirado'
+                     when 'direccion' then coalesce(l.x ->> 'como_quedo', '') = 'revocada'
                      else l.x ->> 'como_quedo' is null end then 'cómo quedó'
                  end as falta
             from pg_catalog.jsonb_array_elements(p_lista) with ordinality as l(x, lugar)) e

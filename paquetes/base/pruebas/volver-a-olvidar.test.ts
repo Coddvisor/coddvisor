@@ -754,8 +754,12 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
       "cancelada_por_negocio",
       "cancelada_por_coddvisor",
       "bloqueado",
+      "retirado",
+      "revocada",
     ];
-    for (const tipo of ["membresia", "equipo", "postulacion", "entrevista", "bloqueo"])
+    const tipos = "membresia equipo postulacion entrevista bloqueo aviso direccion".split(" ");
+    const aceptadas = new Set<string>();
+    for (const tipo of tipos)
       for (const como of formas) {
         const e = await entrada(otra, tipo, crypto.randomUUID(), como);
         const laTabla = await enTransaccion(otra, () =>
@@ -770,7 +774,9 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
           laTabla === null,
           `${tipo} ${como}`,
         );
+        if (laTabla === null) aceptadas.add(tipo);
       }
+    assert.sameMembers([...aceptadas], tipos, "un tipo no acepta ninguna forma");
     // Lo anotado no cambia, tampoco de tipo.
     const [suya] = (await listaDe(otra)).filter((e) => e.tipo === "membresia") as [Entrada];
     for (const cambio of [{ como_quedo: "sin_rol" }, { dia: "2026-01-01" }, { tipo: "cuenta" }]) {

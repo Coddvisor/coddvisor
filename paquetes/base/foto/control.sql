@@ -4,12 +4,12 @@
 -- esquema control: El plano de control: cuentas, sesiones y lo que no es de ningún negocio. La aplicación no lo lee; Better Auth lee y escribe solo sus tablas, con coddvisor_autenticacion.
 -- permisos del esquema: coddvisor_autenticacion: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
 
--- tabla control.acceso_retirado (clase control; seguridad por fila: no): Cada vez que algo dejó de dar acceso a los datos de quienes postulan, o de dejar que un negocio les escriba, solo por el resumen (SHA-256) del id de su fila, para volver a quitarlo después de restaurar una copia (RF-TAL-16). La misma fila puede estar varias veces: dos bajas son dos entradas. Solo se anexa.
+-- tabla control.acceso_retirado (clase control; seguridad por fila: no): Cada vez que algo dejó de dar acceso a los datos de quienes postulan, o de dejar que un negocio les escriba o los cite en su local, solo por el resumen (SHA-256) del id de su fila, para volver a quitarlo después de restaurar una copia (RF-TAL-16). La misma fila puede estar varias veces: dos bajas son dos entradas. Solo se anexa.
 create table control.acceso_retirado (
   id uuid not null,  -- UUIDv7: dice cuándo se anotó. La lista que vive fuera de la base lo lleva, y volver a olvidar lo reusa.
-  tipo text not null,  -- Qué fila dejó de dar acceso: membresia (de un integrante), equipo (un lugar del equipo de Coddvisor), postulacion, entrevista o bloqueo.
-  resumen text not null (estadísticas 0),  -- [personal] SHA-256 en hexadecimal del id de la fila que se busca en la copia: la membresía, el lugar del equipo, la postulación o la entrevista; en un bloqueo, cada postulación de la persona a ese negocio. Es un dato personal seudónimo: quien lee esta lista y esas tablas, o tiene una copia, calcula la huella de cada fila y sabe a quién se le quitó el acceso, quién se retiró o quién bloqueó, y qué día.
-  como_quedo text not null,  -- Cómo quedó. De una membresía: suspendida, de_baja o sin_rol (se archivó un rol suyo). De un lugar del equipo: cerrado. De una postulación: retirada. De una entrevista: cancelada_por_persona, cancelada_por_negocio o cancelada_por_coddvisor. De un bloqueo: bloqueado.
+  tipo text not null,  -- Qué dejó de dar acceso: membresia (de un integrante), equipo (un lugar del equipo de Coddvisor), postulacion, entrevista, bloqueo, aviso (uno que el equipo retiró) o direccion (la de un local, que el equipo dejó de dar por verificada).
+  resumen text not null (estadísticas 0),  -- [personal] SHA-256 en hexadecimal del id de la fila que se busca en la copia: la membresía, el lugar del equipo, la postulación, la entrevista, el aviso o el local; en un bloqueo, cada postulación de la persona a ese negocio. Es un dato personal seudónimo: quien lee esta lista y esas tablas, o tiene una copia, calcula la huella de cada fila y sabe a quién se le quitó el acceso, quién se retiró o quién bloqueó, y qué día. La de un aviso no lo esconde: su id es público, y quien lo vio publicado sabe que se retiró, aunque no por qué. La de un local lo esconde de quien no es de ese negocio ni del equipo, y es la misma que en control.olvido si después se olvida.
+  como_quedo text not null,  -- Cómo quedó. De una membresía: suspendida, de_baja o sin_rol (se archivó un rol suyo). De un lugar del equipo: cerrado. De una postulación: retirada. De una entrevista: cancelada_por_persona, cancelada_por_negocio o cancelada_por_coddvisor. De un bloqueo: bloqueado. De un aviso: retirado, sin el motivo, que no sale de la base (decisión 26 de R21). De una dirección: revocada.
   fecha_de_retiro date not null,  -- El día, en UTC, en que el acceso deja de valer: el de hoy, o el del fin de un lugar del equipo, que puede ser futuro.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
@@ -21,6 +21,8 @@ CASE tipo
     WHEN 'postulacion'::text THEN (como_quedo = 'retirada'::text)
     WHEN 'entrevista'::text THEN (como_quedo = ANY (ARRAY['cancelada_por_persona'::text, 'cancelada_por_negocio'::text, 'cancelada_por_coddvisor'::text]))
     WHEN 'bloqueo'::text THEN (como_quedo = 'bloqueado'::text)
+    WHEN 'aviso'::text THEN (como_quedo = 'retirado'::text)
+    WHEN 'direccion'::text THEN (como_quedo = 'revocada'::text)
     ELSE false
 END)
 -- regla acceso_retirado_es_resumen: CHECK ((resumen ~ '^[0-9a-f]{64}$'::text))

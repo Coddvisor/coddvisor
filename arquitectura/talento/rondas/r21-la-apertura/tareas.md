@@ -1271,19 +1271,19 @@ las reglas de la marca y su núcleo (T115); el núcleo sin cuenta y volver a olv
 archivo (T119). Si un disparador llegara antes que la regla, todo retiro fallaría
 mientras tanto.
 
-- [ ] T109 La prueba que falla, en `paquetes/base/pruebas/accesos-retirados.test.ts`
+- [x] T109 La prueba que falla, en `paquetes/base/pruebas/accesos-retirados.test.ts`
   y `volver-a-olvidar.test.ts`: la tabla y la lista aceptan el tipo `aviso` solo
   con `retirado` y el tipo `direccion` solo con `revocada`, y rechazan las dos lo
   mismo. Necesita: T53, T58. Cumple: RF-TAL-16.
-  Hecho cuando: las dos pruebas fallan porque los tipos no existen.
-- [ ] T110 Los tipos `aviso` y `direccion` (filas 39 y 41): la regla de `como_quedo` de
+  Hecho cuando: las dos pruebas fallan porque los tipos no existen. (hecha por FA, 2026-12-29)
+- [x] T110 Los tipos `aviso` y `direccion` (filas 39 y 41): la regla de `como_quedo` de
   `control.acceso_retirado`, en una migración con `-- contraer:`, y
   `empleo.leer_la_lista_de_olvidados`, con `-- reemplaza:`. Los comentarios de la
   tabla, de `tipo`, de `resumen` y de `como_quedo` dicen que la huella de un aviso
   no lo esconde, porque su id es público, y que la de un local solo lo esconde de
   quien no es de ese negocio ni del equipo, ni tiene la base o una copia.
   Necesita: T109. Cumple: RF-TAL-16.
-  Hecho cuando: las pruebas de T109 pasan.
+  Hecho cuando: las pruebas de T109 pasan. (hecha por FA, 2026-12-29)
 - [ ] T111 El núcleo `empleo.retirar_aviso_de` sale de `empleo.resolver_revision`
   (fila 40), en un commit que solo ordena, con los pasos y los candados en el
   orden de la decisión 26. `resolver_revision` parte del cuerpo que esté en `main`

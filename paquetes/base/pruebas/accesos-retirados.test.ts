@@ -312,6 +312,8 @@ describe("RF-TAL-16, RNF-PRI-06: la tabla de los accesos retirados", () => {
     postulacion: ["retirada"],
     entrevista: ["cancelada_por_persona", "cancelada_por_negocio", "cancelada_por_coddvisor"],
     bloqueo: ["bloqueado"],
+    aviso: ["retirado"],
+    direccion: ["revocada"],
   };
   const guardar = (
     tipo: string | null,
