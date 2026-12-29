@@ -553,6 +553,16 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     for (const e of suyas) deLaCopiaPorTipo.set(e.tipo, (deLaCopiaPorTipo.get(e.tipo) ?? 0) + 1);
     // El día de lo que la copia no tenía no es hoy: así se ve de dónde sale.
     lista = (await listaDe(viva)).map((e) => (tenia.has(e.id) ? e : { ...e, dia: "2026-12-20" }));
+    // La baja anota «sin_rol» y después «de_baja» en la misma transacción. Si las dos
+    // caen en el mismo milisegundo, el azar del id decide cuál va primero, y con
+    // «de_baja» antes la otra ya estaba. Aquí van como se anotaron, para poder contar.
+    const deLaBaja = (como: string) => {
+      const suya = lista.find((e) => e.huella === resumen(baja.m) && e.como_quedo === como);
+      assert.isDefined(suya, `la baja anota ${como}`);
+      return suya as Entrada;
+    };
+    const [sinRol, deBaja] = [deLaBaja("sin_rol"), deLaBaja("de_baja")];
+    if (sinRol.id > deBaja.id) [sinRol.id, deBaja.id] = [deBaja.id, sinRol.id];
     // Al dueño principal nadie le quita el acceso: solo una lista equivocada.
     lista.push(
       await entrada(
