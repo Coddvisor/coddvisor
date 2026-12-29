@@ -1,4 +1,4 @@
-// La pantalla de Mi perfil (RF-TAL-08), que baja aparte: su ruta está en perfil.tsx. Es lo que ven los negocios cuando la persona postula.
+// La pantalla de Mi perfil (RF-TAL-08): lo que ven los negocios cuando la persona postula.
 // Con el armado de la maqueta (R12, T57): una tarjeta por sección y, al lado
 // en la computadora y debajo en el teléfono, «Así le ven los negocios», lo que
 // falta para postular y «Guardar». Lo de al lado sale de lo que la persona
@@ -14,9 +14,10 @@
 // su perfil ni se le muestra.
 // Lo escrito no se pierde al salir y volver (EX-12): queda un borrador en la
 // memoria de la página mientras dure, nunca en el navegador (son datos
-// personales). Se borra al guardar, al salir de la cuenta y al olvidarla.
+// personales). Se borra al guardar, al salir de la cuenta y al olvidarla
+// (mi-perfil.ts). Baja aparte: la ruta y lo que carga están en perfil.tsx
+// (RF-TAL-27).
 import type {
-  Catalogos,
   MiPerfil,
   Perfil,
   PerfilGuardado,
@@ -40,7 +41,7 @@ import {
   Parrafo,
   Tarjeta,
 } from "@coddvisor/ui-web";
-import { useRouter } from "@tanstack/react-router";
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { Fragment, useEffect, useState } from "react";
 import { alVolverALaPestana } from "../al-volver.ts";
 import { operar, pedir } from "../cliente.ts";
@@ -53,11 +54,14 @@ import {
   type Formulado,
   guardarBorrador,
   miPerfil,
+  olvidarBorrador,
   PARA_POSTULAR,
   quienEntro,
 } from "../mi-perfil.ts";
 import { sinGuardar, sobreLoUltimo } from "../perfil-escrito.ts";
 import { conAviso } from "../regreso.ts";
+
+const ruta = getRouteApi("/perfil");
 
 /** Cómo se nombra al lado cada dato que postular pide, cuando falta. */
 const CLAVE_DE_LO_QUE_FALTA = {
@@ -96,29 +100,16 @@ function desdeElPerfil(p: Perfil | null): EnElServidor {
   };
 }
 
-/** Lo que lee la ruta y necesita la pantalla. */
-export interface DatosDelPerfil {
-  readonly cuenta: string;
-  readonly perfil: Perfil | null;
-  readonly cat: Catalogos;
-  /** El aviso desde el que llegó, si iba a postular. */
-  readonly aviso?: string | undefined;
-}
-
 /** Cada cuenta, su formulario: al entrar otra, nada de la anterior queda en la pantalla. */
-export function PantallaDePerfil(datos: DatosDelPerfil) {
-  const { cuenta } = datos;
+export function PerfilDeLaCuenta() {
+  const { cuenta } = ruta.useLoaderData();
   const [primera] = useState(cuenta);
-  return <PaginaDelPerfil key={cuenta} {...datos} entroOtra={cuenta !== primera} />;
+  return <PaginaDelPerfil key={cuenta} cuenta={cuenta} entroOtra={cuenta !== primera} />;
 }
 
-function PaginaDelPerfil({
-  cuenta,
-  perfil,
-  cat,
-  aviso,
-  entroOtra,
-}: DatosDelPerfil & { readonly entroOtra: boolean }) {
+function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boolean }) {
+  const { perfil, cat } = ruta.useLoaderData();
+  const { aviso } = ruta.useSearch();
   const router = useRouter();
   // Lo guardado sobre lo que se escribe: lleva la versión que se vio. Con un
   // borrador, la de cuando se escribió: si cambió, guardar lo dice.
@@ -219,8 +210,8 @@ function PaginaDelPerfil({
       if (quien.ok && (r.estado === 0 || r.estado >= 500)) {
         const conEnvio = { ...sobre, sinRespuesta: [...(sobre.sinRespuesta ?? []), enviado] };
         setSobre(conEnvio);
-        const escribiendo = elBorrador();
-        if (escribiendo) guardarBorrador({ ...escribiendo, sobre: conEnvio });
+        const escrito = elBorrador();
+        if (escrito) guardarBorrador({ ...escrito, sobre: conEnvio });
       }
       let clave = r.clave;
       if (clave === "talento.errores.perfil_cambio") {
@@ -240,7 +231,7 @@ function PaginaDelPerfil({
     }
     setGuardando(false);
     setSobre({ ...enviado, id: r.datos.id, version: r.datos.version });
-    guardarBorrador(null);
+    olvidarBorrador();
     // Si vino a postular y ya está completo, vuelve al aviso, con la hoja abierta (R30); si no, marca lo que falta.
     const falta = new Set(PARA_POSTULAR.filter((c) => datos[c] === null));
     if (aviso && falta.size === 0)

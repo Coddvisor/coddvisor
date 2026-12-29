@@ -12,6 +12,11 @@ import { join, matchesGlob } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
 import { BASES } from "../paquetes/base/bases.ts";
+import {
+  LIMITES_DEL_REPARTIDOR,
+  VARIABLES,
+} from "../sistema/aplicaciones/repartidor/configuracion.ts";
+import { leerEntornoDeTalento } from "../sistema/aplicaciones/repartidor/repartidor.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const flujo = readFileSync(join(raiz, ".github/workflows/desplegar-talento-real.yml"), "utf8");
@@ -345,6 +350,9 @@ describe("RNF-SEG-01: los secretos", () => {
     assert.notMatch(paso, /echo[^\n]*TALENTO_REPARTIDOR_SECRETO|GITHUB_ENV|GITHUB_OUTPUT|set -x/);
   });
 
+  /** El secreto más corto con que la puerta, el Worker, atiende. */
+  const MINIMO_DE_LA_PUERTA = LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto;
+
   /** Corre el guion del paso que revisa las llaves, antes de publicar nada. */
   function revisar(secreto: string) {
     const paso = pasos[indice(/for nombre in GOOGLE_CLIENTE_ID/)] ?? "";
@@ -366,19 +374,37 @@ describe("RNF-SEG-01: los secretos", () => {
 
   it("RNF-SEG-02: sin el secreto del repartidor, o con uno corto o con caracteres que no caben, no se publica nada y no se dice su valor", () => {
     assert.strictEqual(revisar("a1_-".repeat(11)).estado, 0);
-    for (const malo of [
-      "",
-      "a".repeat(31),
-      `${"a".repeat(40)} b`,
-      `${"a".repeat(40)}"`,
-      `${"a".repeat(40)}\n`,
-      `${"a".repeat(40)}ñ`,
-    ]) {
+    // Los de caracteres que no caben ya tienen el largo: se niegan por el carácter.
+    const largo = "a".repeat(MINIMO_DE_LA_PUERTA);
+    for (const malo of ["", "a".repeat(31), `${largo} b`, `${largo}"`, `${largo}\n`, `${largo}ñ`]) {
       const { estado, dicho } = revisar(malo);
       assert.strictEqual(estado, 1, JSON.stringify(malo));
       assert.match(dicho, /::error::.*TALENTO_REPARTIDOR_SECRETO.*No se publica nada/);
       if (malo !== "") assert.notInclude(dicho, malo.trim());
     }
+  });
+
+  // Hasta el 28-dic-2026 el flujo aceptaba desde 32 y la puerta desde 43: con un
+  // secreto de 32 a 42 se publicaba, y el Worker respondía 503 a todo, también a
+  // la web. Se comparan el número y lo que la puerta hace con él.
+  it("RNF-SEG-02: el flujo pide el mismo largo mínimo que la puerta, y su mensaje dice ese número", () => {
+    const laPuertaLoAcepta = (secreto: string) => {
+      const lectura = leerEntornoDeTalento({ [VARIABLES.secretoDeTalento]: secreto });
+      assert.isTrue(lectura !== null && !lectura.ok, "sin lo demás, la lectura dice qué falta");
+      const faltas = lectura !== null && !lectura.ok ? lectura.faltas : [];
+      return !faltas.some((falta) => falta.startsWith(VARIABLES.secretoDeTalento));
+    };
+    for (const largo of [MINIMO_DE_LA_PUERTA - 1, MINIMO_DE_LA_PUERTA]) {
+      const secreto = "a".repeat(largo);
+      const acepta = largo === MINIMO_DE_LA_PUERTA;
+      assert.strictEqual(laPuertaLoAcepta(secreto), acepta, `la puerta, con ${largo} caracteres`);
+      assert.strictEqual(
+        revisar(secreto).estado === 0,
+        acepta,
+        `el flujo, con ${largo} caracteres`,
+      );
+    }
+    assert.include(revisar("").dicho, ` ${MINIMO_DE_LA_PUERTA} caracteres o más`);
   });
 
   it("RNF-SEG-01: el Worker recibe el mismo secreto por archivo, después de la función, con el token de Cloudflare y a nadie más", () => {

@@ -12,6 +12,11 @@ export const PERSONAS = {
     correo: "persona-con-la-portada-demorada@example.com",
     nombre: "Persona de Prueba",
   },
+  // R25: quien abre pantallas que bajan aparte (pantalla-al-abrirla.e2e.ts).
+  pantallaAlAbrirla: {
+    correo: "persona-que-abre-pantallas@example.com",
+    nombre: "Persona de Prueba",
+  },
   // R30, T4: postular sin cuenta vuelve al aviso (postular-al-volver.e2e.ts).
   postulaAlVolver: { correo: "postula-al-volver@example.com", nombre: "Persona de Prueba" },
   postulaSinPerfil: { correo: "postula-sin-perfil@example.com", nombre: "Persona de Prueba" },
