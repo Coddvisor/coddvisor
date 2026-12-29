@@ -1170,6 +1170,8 @@ Desde R45 (RF-TAL-53) casi todo el perfil se elige de listas. Cómo funciona:
   Mi negocio. Los de la ficha («talento.copia») siguen en el catálogo de la web.
 - **La ficha de la persona es una sola** (`piezas/ficha-de-la-persona.tsx`): la leen la
   persona en Mi perfil y en «Lo que envió», y el negocio al abrirla.
+- **Con «Sin experiencia»** no viajan los trabajos anteriores ni lo que la persona
+  escribió antes de ellos. No se le borra: lo ve hasta que lo quite.
 - **La web manda solo la versión del texto que la persona leyó.** Si rige una que
   esa página todavía no conoce, el aviso se ve igual y postular pide recargar.
 

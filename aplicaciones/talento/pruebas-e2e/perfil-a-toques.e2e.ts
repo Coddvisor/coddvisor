@@ -183,6 +183,14 @@ test("RF-TAL-53, RF-TAL-08: quien tenía un perfil de antes no pierde lo escrito
   await expect(page.getByLabel("Tardes", { exact: true })).toBeChecked();
   await expect(campo(page, "talento.perfil.celular")).toHaveValue("911222333");
 
+  // Con «Sin experiencia» lo sigue viendo, y ya no va en lo que lee el negocio. Si cambia su respuesta, vuelve.
+  await campo(page, "talento.perfil.anios").selectOption("sin_experiencia");
+  await expect(page.getByText(texto("talento.perfil.escribio_antes_no_va"))).toBeVisible();
+  await expect(page.getByText(DE_ANTES.experiencia)).toHaveCount(1);
+  await expect(lado(page)).not.toContainText(DE_ANTES.experiencia);
+  await campo(page, "talento.perfil.anios").selectOption("n_1_3_anos");
+  await expect(lado(page)).toContainText(DE_ANTES.experiencia);
+
   // Quitar lo que escribió antes: lo dice, el foco no se pierde y al guardar ya no está.
   const quitar = page.getByRole("button", {
     name: texto("talento.perfil.quitar_que", { que: texto("talento.perfil.escribio_antes") }),

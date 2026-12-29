@@ -112,7 +112,8 @@ export function copiaDeLoEscrito(
     nombre: oNada(valores.nombre),
     distrito: oNada(valores.distrito),
     oficios: [...listas.oficios],
-    experiencia: oNada(valores.experiencia),
+    // Con «Sin experiencia» no viaja lo que escribió antes de sus trabajos, como en empleo.copia_del_perfil.
+    experiencia: valores.aniosDeExperiencia === SIN_EXPERIENCIA ? null : oNada(valores.experiencia),
     presentacion: oNada(valores.presentacion),
   };
   if (!para) return basica;

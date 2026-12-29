@@ -596,7 +596,11 @@ function PaginaDelPerfil({
                       },
                     ]}
                   />
-                  <Parrafo tono="suave">{texto("talento.perfil.escribio_antes_texto")}</Parrafo>
+                  {valores.aniosDeExperiencia === SIN_EXPERIENCIA ? (
+                    <Parrafo>{texto("talento.perfil.escribio_antes_no_va")}</Parrafo>
+                  ) : (
+                    <Parrafo tono="suave">{texto("talento.perfil.escribio_antes_texto")}</Parrafo>
+                  )}
                   <Boton
                     intent="discreto"
                     icono={<IconoQuitar />}

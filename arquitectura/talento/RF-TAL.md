@@ -3303,11 +3303,14 @@ Todo eso es opcional: postular pide lo mismo que siempre (RF-TAL-08). La
 pantalla muestra cómo la verá el negocio mientras elige, y es lo mismo que el
 negocio recibe en la copia (RF-TAL-10): nunca el correo, el celular ni la fecha
 de nacimiento, y lo que no llenó no se menciona. La copia lleva solo lo que dice
-la versión del consentimiento que la persona aceptó. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
+la versión del consentimiento que la persona aceptó, y ese texto nombra el
+carné de sanidad y la licencia de conducir, que viajan con lo que sabe hacer. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
 del perfil lo ve solo la persona: no llega al negocio ni cambia nada para ella.
 Nada de esto se compara con lo que pide el aviso, ni ordena, filtra, puntúa o
 esconde a nadie (RF-TAL-21). (Escrito el 23-dic-2026 con R45; lo
-aprobó FA.)
+aprobó FA. Cambio del 29-dic-2026, decidido por FA: el texto que se acepta nombra
+esos documentos, y con «Sin experiencia» no viaja lo que la persona escribió antes
+de sus trabajos.)
 
 **De fábrica.** Las listas son datos de cada país, que cambia Coddvisor con una
 solicitud: estudios, experiencia, tiempos, tipos de negocio, horarios y
@@ -3352,6 +3355,8 @@ que dura «Puedo empezar ya» (14).
   suyo y guarda todo lo demás.
 - Dado una persona que marca «Sin experiencia», entonces su perfil puede quedar
   completo sin trabajos anteriores, y si tenía alguno, no viaja en la copia.
+  Tampoco viaja lo que escribió antes sobre sus trabajos: lo sigue viendo en su
+  pantalla hasta que lo quite, y vuelve a viajar si cambia su respuesta.
 - Dado lo que una persona escribió en «Dónde trabajó antes» antes de este cambio,
   entonces lo ve y viaja en su copia, y cuando lo quita deja de viajar.
 - Dado una página abierta desde antes de este cambio, cuando guarda, entonces nada

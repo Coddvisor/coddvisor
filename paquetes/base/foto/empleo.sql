@@ -2783,7 +2783,7 @@ CREATE OR REPLACE FUNCTION empleo.contacto_de_postulacion(p_op_id uuid, p_postul
 AS $function$ select c.celular from empleo.celular_de_postulacion(p_op_id, p_postulacion) c $function$
 ;
 
--- Lo que el negocio recibe del perfil (RF-TAL-10 y RF-TAL-53): nunca el correo, el celular ni la fecha de nacimiento. Lo elegido de las listas entra solo si la versión del consentimiento que se aceptó lo incluye, con su nombre y sin lo que no se llenó. Sin experiencia, los trabajos anteriores no van.
+-- Lo que el negocio recibe del perfil (RF-TAL-10 y RF-TAL-53): nunca el correo, el celular ni la fecha de nacimiento. Lo elegido de las listas entra solo si la versión del consentimiento que se aceptó lo incluye, con su nombre y sin lo que no se llenó. Sin experiencia, no van los trabajos anteriores ni lo que escribió de ellos.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.copia_del_perfil(p_perfil empleo.perfil_postulante, p_consentimiento integer)
  RETURNS jsonb
@@ -2795,9 +2795,11 @@ declare
   v_copia jsonb;
   v_incluye boolean;
 begin
+  -- Quien marca «Sin experiencia» no envía lo que escribió antes de sus trabajos. Sigue en su perfil hasta que lo quite.
   v_copia := pg_catalog.jsonb_build_object('nombre', p_perfil.nombre, 'distrito', p_perfil.distrito,
     'oficios', pg_catalog.to_jsonb(coalesce(p_perfil.oficios, '{}'::text[])),
-    'experiencia', p_perfil.experiencia, 'presentacion', p_perfil.presentacion);
+    'experiencia', case when p_perfil.anios_de_experiencia is distinct from 'sin_experiencia' then p_perfil.experiencia end,
+    'presentacion', p_perfil.presentacion);
   -- Solo lo que dice el texto que aceptó. Una versión que no lo dice no lo envía.
   select c.incluye_lo_elegido into v_incluye from empleo.consentimiento_version c where c.numero = p_consentimiento;
   if v_incluye is not true then

@@ -44,6 +44,7 @@
   "talento.perfil.quitar_que": "Quitar {que}",
   "talento.perfil.escribio_antes": "Lo que escribió antes",
   "talento.perfil.escribio_antes_texto": "El negocio lo lee cuando usted postula, hasta que lo quite.",
+  "talento.perfil.escribio_antes_no_va": "Marcó que no tiene experiencia: el negocio no lee esto. Si cambia su respuesta, lo vuelve a leer.",
   "talento.perfil.escribio_antes_quitado": "Lo quitamos. El cambio queda cuando guarde.",
   "talento.perfil.cuando_y_donde": "Cuándo y dónde puede trabajar",
   "talento.perfil.horarios": "Cuándo puede",

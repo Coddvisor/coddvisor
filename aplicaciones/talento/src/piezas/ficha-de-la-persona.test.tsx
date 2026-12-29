@@ -117,6 +117,10 @@ describe("RF-TAL-53 y RF-TAL-10: la ficha de la persona", () => {
       valores: { ...CARLOS.valores, aniosDeExperiencia: "sin_experiencia" },
     };
     expect(copiaDeLoEscrito(sin, PARA)).not.toHaveProperty("trabajosAnteriores");
+    // Ni lo que escribió antes de ellos, tampoco si las listas no bajan.
+    const conTexto = { ...sin, valores: { ...sin.valores, experiencia: "Dos años en cocina" } };
+    for (const para of [PARA, null])
+      expect(copiaDeLoEscrito(conTexto, para).experiencia).toBeNull();
     expect(leido(copiaDeLoEscrito(sin, PARA), false)).not.toContain("Experiencia:");
     expect(leido(copiaDeLoEscrito(sin, PARA), false)).toContain("|Sin experiencia|");
     expect(Object.keys(copiaDeLoEscrito(CARLOS, null))).toHaveLength(5);

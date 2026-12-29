@@ -531,15 +531,20 @@ describe("RF-TAL-10 y RF-TAL-53: la copia que recibe el negocio", () => {
         "presentacion",
       ]);
 
-      // Sin experiencia, sus trabajos anteriores no viajan; lo que escribió antes, hasta que lo quite.
+      // Sin experiencia, sus trabajos anteriores no viajan, ni lo que escribió antes de ellos. Sigue en su
+      // perfil: si cambia su respuesta, vuelve a viajar.
       const sin = await persona({ ...LO_ELEGIDO, aniosDeExperiencia: "sin_experiencia" });
       const suya = await copiaDe(await postularComo(db, sin, aviso));
       assert.notProperty(suya, "trabajosAnteriores");
       assert.strictEqual(suya.aniosDeExperiencia, "Sin experiencia");
-      assert.strictEqual(suya.experiencia, PERFIL_COMPLETO.experiencia);
-      await guardar(sin, { experiencia: null });
+      assert.isNull(suya.experiencia);
+      assert.strictEqual((await miPerfil(sin))?.experiencia, PERFIL_COMPLETO.experiencia);
+      await guardar(sin, { pais: "XA", aniosDeExperiencia: "de_1_a_3" });
       const otroAviso = await avisoVisible(db, await negocioNuevo(db), t);
-      assert.isNull((await copiaDe(await postularComo(db, sin, otroAviso))).experiencia);
+      assert.strictEqual(
+        (await copiaDe(await postularComo(db, sin, otroAviso))).experiencia,
+        PERFIL_COMPLETO.experiencia,
+      );
 
       // Quien manda la versión de antes recibe que cambió, con la vigente.
       const { opcion, version: v } = await opcionDe(db, otroAviso);
