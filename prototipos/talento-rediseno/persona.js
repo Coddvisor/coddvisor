@@ -334,20 +334,12 @@
         <section class="bloque">
           <div class="bloque__enc"><h3>Así le verá el negocio</h3><a class="enlace chico" href="#perfil">Cambiar en mi perfil</a></div>
           <div class="tarjeta espejo">
-            <div class="persona-f"><span class="avatar avatar-40">${p.inicial}</span><div class="doble"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}${kmDe(C.lugar(a)) != null ? `, a ${kmDe(C.lugar(a))} km del local` : ''}</span></div></div>
-            <dl>
-              <div class="dato"><dt>Experiencia</dt><dd>${p.trabajos.length ? esc(C.textoTrabajos(p)) : 'Busca su primer trabajo'}</dd></div>
-              <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
-              <div class="dato"><dt>Requisitos</dt><dd>${C.nombresPedidos(a).map((r) => (p.tiene.includes(r) ? esc(r) : `<span class="suave">${esc(r)}, por confirmar</span>`)).join(', ')}</dd></div>
-              ${docsVivos(p).length ? `<div class="dato"><dt>Documentos</dt><dd>${esc(docsVivos(p).map((d) => d.tipo).join(', '))}</dd></div>` : ''}
-              ${p.verSueldo ? `<div class="dato"><dt>Último sueldo</dt><dd>${soles(p.sueldoAnterior)} al mes</dd></div>` : ''}
-            </dl>
+            ${C.fichaDelPerfil(p)}
           </div>
         </section>
         ${a.preguntas.length ? `<section class="bloque"><h3>${a.preguntas.length === 1 ? 'Una pregunta' : `${a.preguntas.length === 2 ? 'Dos' : a.preguntas.length} preguntas`} del negocio</h3>
           ${a.preguntas.map((q, i) => `<div class="campo"><label for="rp${i}">${esc(q)}</label><textarea class="entrada" id="rp${i}" data-pregunta rows="2" placeholder="Una o dos líneas bastan"></textarea></div>`).join('')}</section>` : ''}
-        <div><label class="casilla"><input type="checkbox" id="mandar-cv" checked><span>Enviar mi CV<br><span class="chico suave">${p.cv ? esc(p.cv.nombre) : 'El que Coddvisor arma con su perfil'}</span></span></label></div>
-        <div><label class="casilla"><input type="checkbox" id="acepta-postular"><span>Acepto que el negocio vea mi nombre, mi distrito, mis oficios y lo que cuento de mí, solo para este aviso.</span></label>
+        <div><label class="casilla"><input type="checkbox" id="acepta-postular"><span>Acepto que, solo para este aviso, el negocio vea mi nombre, mi distrito, los trabajos que busco, mis estudios, mi experiencia y dónde trabajé. También cuándo y dónde puedo trabajar, lo que sé hacer y lo que cuento de mí.</span></label>
           <p class="chico medio version-consentimiento">Consentimiento: versión ${D.legales.consentimiento} de su texto.${casilla ? '' : ` Términos ${D.legales.persona.de}: versión ${E.terminos.rigen.persona}.`}</p></div>
         ${casilla}
         <p class="chico medio">Tendrá ${abiertas + 1} de ${D.cupo} postulaciones abiertas. Cuando una se cierre, se libera un lugar.</p>`,
@@ -565,118 +557,91 @@
   };
 
   // ---------- Mi perfil ----------
-  const docsVivos = (p) => p.documentos.filter((d) => d.estado !== 'eliminado');
-  C.textoTrabajos = (p) => p.trabajos.map((x) => `${x.puesto}, ${x.tiempo.toLowerCase()}, en ${x.rubro.toLowerCase()}`).join('. ');
-  const opciones = (lista, v) => lista.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
-  const filaTrabajo = (x, oficios) => `<div class="trabajo">
-      <label class="campo"><span class="rotulo-campo">Qué hizo</span><select class="entrada" data-t="puesto">${opciones(oficios, x.puesto)}</select></label>
-      <label class="campo"><span class="rotulo-campo">En qué negocio</span><select class="entrada" data-t="rubro">${opciones(D.rubros, x.rubro)}</select></label>
-      <label class="campo"><span class="rotulo-campo">Cuánto tiempo</span><select class="entrada" data-t="tiempo">${opciones(D.tiempos, x.tiempo)}</select></label>
-      <button type="button" class="btn btn-3 btn-chico" data-accion="trabajo-quitar">Quitar</button></div>`;
-  const kb = (n) => (n >= 1024 ? `${(n / 1024).toFixed(1)} MB` : `${n} KB`);
-  const venceDoc = (d) => (d.vence == null ? '' : d.vence < 0 ? `<span class="etiqueta error">${ic('alerta')}Venció</span>`
-    : d.vence <= D.documentos.avisarDias ? `<span class="etiqueta aviso">${ic('reloj')}${C.vence(d.vence)}</span>` : `<span class="etiqueta">Vence el ${C.fecha(d.vence)}</span>`);
-  function htmlDocs(p) {
-    const ds = docsVivos(p);
-    if (!ds.length) return '<p class="chico suave">Todavía no subió documentos.</p>';
-    return `<div class="lista-sedes">${ds.map((d) => `<div class="fila-c doc"><span class="cuadro">${ic('documento')}</span>
-      <div><p class="sede-fila__nom"><b>${esc(d.tipo)}</b>${venceDoc(d)}</p><p class="chico medio">${esc(d.nombre)}, ${kb(d.kb)}</p></div>
-      <div class="doc__acc"><button type="button" class="btn-ico" data-accion="no-maqueta" aria-label="Ver ${esc(d.tipo)}">${ic('ojo')}</button><button type="button" class="btn-ico" data-accion="no-maqueta" aria-label="Descargar ${esc(d.tipo)}">${ic('descargar')}</button><button type="button" class="btn btn-3 btn-chico" data-accion="doc-quitar" data-id="${d.id}">Quitar</button></div></div>`).join('')}</div>`;
-  }
-  const htmlCv = (p) => (p.cv ? `<div class="lista-sedes"><div class="fila-c doc"><span class="cuadro">${ic('documento')}</span><div><b>${esc(p.cv.nombre)}</b><p class="chico medio">${esc(p.cv.formato)}, ${kb(p.cv.kb)}. Se envía cuando usted lo elige al postular.</p></div>
-      <div class="doc__acc"><button type="button" class="btn-ico" data-accion="no-maqueta" aria-label="Ver su CV">${ic('ojo')}</button><button type="button" class="btn btn-3 btn-chico" data-accion="cv-quitar">Quitar</button></div></div></div>` : '');
-  // Un archivo se acepta si su formato está en la lista y no pasa del peso. Devuelve el problema o ''.
-  const problemaArchivo = (file, regla) => {
-    const ext = file.name.split('.').pop().toLowerCase();
-    if (!regla.formatos.includes(ext)) return `Ese archivo es ${ext.toUpperCase()}. Suba un ${regla.formatos.map((x) => x.toUpperCase()).join(', ')}.`;
-    if (file.size > regla.maxMb * 1024 * 1024) return `Pesa ${(file.size / 1048576).toFixed(1)} MB. El máximo es ${regla.maxMb} MB.`;
-    return '';
+  // R45 (RF-TAL-53): casi todo se elige a toques y al lado se ve cómo queda. Las listas y los topes son datos.
+  const nombreDelOficio = (v) => ([...D.cv.oficios, D.cv.otro].find((o) => o.v === v) || D.cv.otro).t;
+  const sinExperiencia = (p) => p.anios === D.perfil.sinExperiencia;
+  C.textoTrabajos = (p) => p.trabajos.filter((x) => x.oficio && x.rubro && x.tiempo).map((x) => `${nombreDelOficio(x.oficio)}: ${x.rubro.toLowerCase()}, ${x.tiempo.toLowerCase()}`);
+  // La misma ficha en la vista previa, al postular y en lo que lee el negocio. Lo que no se llenó no sale: una raya lo
+  // señalaría como incompleto. despues: cómo se lee en la copia, que no cambia mientras el tiempo pasa.
+  C.fichaDelPerfil = (p, { despues = false, cabecera = true } = {}) => {
+    const dato = (t, v) => (v && v.length ? `<div class="dato"><dt>${t}</dt><dd>${Array.isArray(v) ? `<ul class="req-lista">${v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(v)}</dd></div>` : '');
+    const juntos = (l) => l.map((x, i) => (i ? x.toLowerCase() : x)).join(', ');
+    const experiencia = p.anios && (sinExperiencia(p) ? p.anios : `Experiencia: ${p.anios.toLowerCase()}`);
+    return `${!cabecera ? '' : `<div class="persona-f"><span class="avatar avatar-56">${esc(C.iniciales(p.nombre) || '')}</span><div class="doble"><b>${esc(p.nombre)}</b>${[p.distrito, p.estudios, experiencia].filter(Boolean).map((x) => `<span class="chico medio">${esc(x)}</span>`).join('')}</div></div>`}
+      ${p.oficios.length ? `<div class="etiquetas" role="list" aria-label="Trabajos que busca">${p.oficios.map((o) => `<span class="etiqueta" role="listitem">${esc(nombreDelOficio(o))}</span>`).join('')}</div>` : ''}
+      <dl class="datos">${cabecera ? '' : dato('Estudios', p.estudios) + dato('Años de experiencia', p.anios)}${p.yaPuede ? dato('Cuándo empieza', despues ? 'Podía empezar ya cuando postuló' : 'Puede empezar ya') : ''}${dato('Cuándo puede', juntos(p.horarios))}${dato('Jornada', juntos(p.jornadas))}${dato('Puede ir a', p.puedeIr)}${sinExperiencia(p) ? '' : dato('Dónde trabajó antes', C.textoTrabajos(p))}${dato('Lo que sabe hacer', p.tiene)}${dato('Sobre la persona', p.sobre)}</dl>`;
   };
-  function subirCv(file) {
-    const p = C.E.persona, mal = problemaArchivo(file, D.cv);
-    if (mal) { C.toast(mal, { icono: 'alerta' }); return; }
-    const antes = p.cv;
-    p.cv = { nombre: file.name, kb: Math.max(1, Math.round(file.size / 1024)), formato: file.name.split('.').pop().toUpperCase() === 'PDF' ? 'PDF' : 'Word' };
-    C.guardar(); document.getElementById('pf-cv').innerHTML = htmlCv(p);
-    C.toast('Su CV quedó guardado.', { accion: 'Deshacer', fn: () => { p.cv = antes; C.guardar(); const el = document.getElementById('pf-cv'); if (el) el.innerHTML = htmlCv(p); } });
-  }
+  // Siete partes. Lo que falta para postular va primero; con «Sin experiencia», los trabajos anteriores no faltan.
   function completitud(p) {
+    const falta = [[p.nombre, 'su nombre'], [p.nacimiento, 'su fecha de nacimiento'], [p.distrito, 'su distrito'], [p.celular, 'su celular']].filter((x) => !x[0]).map((x) => x[1]);
     const items = [
-      [p.nombre && p.celular, 'sus datos'], [p.oficios.length, 'lo que sabe hacer'], [p.horarios.length, 'cuándo puede trabajar'],
-      [p.trabajos.length, 'dónde trabajó antes'], [p.tiene.length >= 3, 'marque lo que ya tiene: carné, licencias o cursos'],
+      [!falta.length, `para postular, ${falta.join(', ')}`], [p.oficios.length, 'qué trabajo busca'], [p.estudios, 'sus estudios'], [p.anios, 'sus años de experiencia'],
+      [sinExperiencia(p) || C.textoTrabajos(p).length, 'dónde trabajó antes'], [p.horarios.length, 'cuándo puede trabajar'], [p.tiene.length, 'lo que sabe hacer'],
     ];
     return { con: items.filter((i) => i[0]).length, de: items.length, falta: (items.find((i) => !i[0]) || [])[1] };
   }
+  const opciones = (lista, v) => `<option value="">Elija</option>${lista.map((x) => { const [val, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}`;
+  const todos = () => [...D.cv.oficios, D.cv.otro].map((o) => [o.v, o.t]);
+  const filaTrabajo = (x, i) => `<fieldset class="trabajo opciones"><legend class="rotulo-campo">Trabajo ${i + 1}</legend><div class="rejilla-3">
+      <div class="campo"><label for="pf-t-que-${i}">Qué hizo</label><select class="entrada" id="pf-t-que-${i}" data-t="oficio">${opciones(todos(), x.oficio)}</select></div>
+      <div class="campo"><label for="pf-t-donde-${i}">En qué tipo de negocio</label><select class="entrada" id="pf-t-donde-${i}" data-t="rubro">${opciones(D.rubros, x.rubro)}</select></div>
+      <div class="campo"><label for="pf-t-tiempo-${i}">Cuánto tiempo</label><select class="entrada" id="pf-t-tiempo-${i}" data-t="tiempo">${opciones(D.cv.tiempos, x.tiempo)}</select></div></div>
+      ${C.discreto('x', 'Quitar', { accion: 'trabajo-quitar', datos: `data-i="${i}" aria-label="Quitar: Trabajo ${i + 1}"` })}</fieldset>`;
+  const grupoDe = (nombre, leyenda, lista, elegidas, tope) => { const lleno = tope && elegidas.length >= tope; return `<fieldset class="opciones"><legend class="rotulo-campo">${leyenda}</legend><div class="fichas-casillas">${lista.map((x) => { const [v, t] = Array.isArray(x) ? x : [x, x], si = elegidas.includes(v); return `<label class="casilla"><input type="checkbox" name="${nombre}" value="${esc(v)}"${si ? ' checked' : ''}${lleno && !si ? ' disabled' : ''}><span>${esc(t)}</span></label>`; }).join('')}</div>${tope ? `<p class="ayuda" role="status">Eligió ${elegidas.length} de ${tope}.${lleno ? ' Para cambiar, quite uno.' : ''}</p>` : ''}</fieldset>`; };
+  // Las casillas salen de la lista de requisitos de los avisos (RF-TAL-30), según los oficios que busca: primero lo de
+  // cualquier trabajo. Lo ya marcado sigue a la vista aunque cambie de oficio.
+  const htmlSabe = (p) => {
+    const seTrae = (r) => r.grupos.some((g) => g !== 'ensena') && !D.perfil.noVa.includes(r.codigo);
+    const vistos = new Set();
+    const grupos = [['En cualquier trabajo', D.requisitos.filter((r) => !r.oficios.length)], ...p.oficios.map((o) => [nombreDelOficio(o), D.requisitos.filter((r) => r.oficios.includes(o))])]
+      .map(([t, l]) => [t, l.filter((r) => seTrae(r) && !vistos.has(r.nombre) && vistos.add(r.nombre)).map((r) => r.nombre)]);
+    grupos.push(['Lo que ya había marcado', p.tiene.filter((x) => !vistos.has(x))]);
+    return grupos.filter(([, l]) => l.length).map(([t, l]) => `<fieldset class="opciones"><legend class="rotulo-campo">${esc(t)}</legend><div class="fichas-casillas">${l.map((r) => `<label class="casilla"><input type="checkbox" name="tiene" value="${esc(r)}"${p.tiene.includes(r) ? ' checked' : ''}><span>${esc(r)}</span></label>`).join('')}</div></fieldset>`).join('');
+  };
+  const htmlDistritos = (p) => `${p.puedeIr.length ? `<div class="etiquetas">${p.puedeIr.map((d) => `<button type="button" class="ficha-t" data-accion="puede-ir-quitar" data-d="${esc(d)}" aria-label="Quitar ${esc(d)}">${esc(d)}${ic('x')}</button>`).join('')}</div>` : ''}
+    ${p.puedeIr.length < D.perfil.distritos ? `<div class="campo"><label for="pf-ir">Sumar un distrito</label><input class="entrada" id="pf-ir" autocomplete="off" data-entrada="perfil-ir"><div class="lista-distritos" id="pf-ir-lista" aria-live="polite"></div></div>` : ''}<p class="ayuda" role="status">Eligió ${p.puedeIr.length} de ${D.perfil.distritos}.${p.puedeIr.length >= D.perfil.distritos ? ' Para cambiar, quite uno.' : ''}</p>`;
+  const htmlVista = (p, guardado) => `<h2>Así le ven los negocios</h2>${C.fichaDelPerfil(p)}${guardado ? '' : '<p class="chico medio">Todavía no guarda estos cambios.</p>'}`;
+  const htmlAvance = (p) => { const c = completitud(p); return `${C.barraMeta(c.con, c.de, 'Su perfil')}<p><b>Ya completó ${c.con} de ${c.de}.</b>${c.falta ? ` Lo que sigue: ${esc(c.falta)}.` : ''}</p>`; };
+  // Lo que se toca y todavía no se guarda: sigue ahí al salir y volver. Se suelta al guardar.
+  let tocando = null;
+  const elPerfil = () => (tocando ||= structuredClone(C.E.persona));
+  const pintar = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  // El botón queda fuera de lo que se repinta: si se rehiciera a mitad del toque, el toque se perdería.
+  const verLado = () => { const p = elPerfil(); pintar('pf-vista', htmlVista(p, JSON.stringify(p) === JSON.stringify(C.E.persona))); pintar('pf-avance', htmlAvance(p)); };
+  const verTrabajos = () => pintar('pf-trabajos', htmlTrabajos(elPerfil()));
+  const htmlTrabajos = (p) => `${p.trabajos.map(filaTrabajo).join('')}${p.trabajos.length < D.perfil.trabajos ? `<div><button type="button" class="btn btn-2" data-accion="trabajo-sumar">${ic('mas')}Sumar un trabajo</button></div>` : `<p class="ayuda" role="status">Ya puso los ${D.perfil.trabajos} trabajos que caben.</p>`}`;
   C.V.perfil = () => {
-    const E = C.E, p = E.persona;
-    // Lo que solo se enseña en el local no es algo que la persona pueda traer (RF-TAL-30).
-    const seTrae = (x) => C.requisito(x.r).grupos.some((g) => g !== 'ensena');
-    const reqs = [...new Set(E.avisos.flatMap((a) => C.nombresPedidos({ requisitos: a.requisitos.filter(seTrae) })))].sort();
-    const oficios = [...new Set([...p.oficios, ...D.masPedidos])];
-    const horarios = ['Mañanas', 'Tardes', 'Noches', 'Madrugadas', 'Fines de semana'];
-    const distritos = [...new Set([...D.negocios.map((n) => n.distrito), 'Ate', 'Los Olivos'])].sort();
-    const ficha = (grupo, v, on) => `<button type="button" class="ficha-t" data-accion="ficha" data-grupo="${grupo}" data-v="${esc(v)}" aria-pressed="${on}">${esc(v)}</button>`;
-    const comp = completitud(p);
+    const p = elPerfil();
     return {
       titulo: 'Mi perfil', corto: 'Mi perfil',
       html: `<div class="pagina">
-        <div class="enc"><div><h1>Mi perfil</h1><p class="enc__bajada">Cuando usted postula, el negocio ve lo que guardó de «Así le ven los negocios». Su celular, solo si usted acepta una entrevista.</p></div></div>
+        <div class="enc"><div><h1>Mi perfil</h1><p class="enc__bajada">Elija a toques lo que quiere contar. Solo lo ve el negocio donde usted postula, tal como estaba ese día.</p></div></div>
         <div class="dos-col">
-          <form id="perfil-form" class="bloque" data-enviar="perfil">
+          <form id="perfil-form" class="bloque" data-enviar="perfil" data-cambio="perfil" data-entrada="perfil" novalidate>
             <section class="tarjeta bloque"><h2>Sus datos</h2><div class="rejilla-2">
               <div class="campo"><label for="pf-nombre">Nombre y apellido</label><input class="entrada" id="pf-nombre" name="nombre" value="${esc(p.nombre)}" autocomplete="name"></div>
-              <div class="campo"><label for="pf-dist">Distrito donde vive</label><select class="entrada" id="pf-dist" name="distrito">${distritos.map((d) => `<option${d === p.distrito ? ' selected' : ''}>${d}</option>`).join('')}</select></div>
-              <div class="campo"><label for="pf-cel">Celular</label><div class="prefijo"><span>+51</span><input class="entrada" id="pf-cel" name="celular" value="${esc(p.celular)}" inputmode="numeric" autocomplete="tel-national"></div></div>
-              <div class="campo"><label for="pf-correo">Correo <span class="suave">(opcional)</span></label><input class="entrada" id="pf-correo" name="correo" type="email" value="${esc(p.correo)}" autocomplete="email"></div>
-            </div></section>
-            <section class="tarjeta bloque"><h2>Lo que sabe hacer</h2><p class="chico medio">Toque los oficios que conoce. Le mostramos primero esos avisos.</p>
-              <div class="fichas">${oficios.map((o) => ficha('oficios', o, p.oficios.includes(o))).join('')}</div>
-              <div class="rejilla-2"><div class="campo"><label for="pf-est">Estudios</label><select class="entrada" id="pf-est" name="estudios">${['Primaria completa', 'Secundaria en curso', 'Secundaria completa', 'Técnica en curso', 'Técnica completa', 'Universitaria en curso', 'Universitaria completa'].map((x) => `<option${x === p.estudios ? ' selected' : ''}>${x}</option>`).join('')}</select></div></div>
-              <div class="campo"><label for="pf-propio">¿No ve su trabajo? Escríbalo</label><input class="entrada" id="pf-propio" name="oficioPropio" value="${esc(p.oficioPropio)}" placeholder="Por ejemplo: electricista" maxlength="40"><p class="ayuda">Lo revisamos. Si muchas personas lo piden, lo sumamos a la lista.</p></div>
+              <div class="campo"><label for="pf-dist">Distrito donde vive</label><input class="entrada" id="pf-dist" name="distrito" value="${esc(p.distrito)}" autocomplete="off" aria-describedby="pf-dist-a" data-entrada="perfil-distrito"><div class="lista-distritos" id="pf-dist-lista" aria-live="polite"></div><p class="ayuda" id="pf-dist-a">Escriba unas letras y elija el suyo.</p></div>
+              <div class="campo"><label for="pf-cel">Celular</label><div class="prefijo"><span id="pf-cel-p">+51</span><input class="entrada" id="pf-cel" name="celular" value="${esc(p.celular)}" inputmode="tel" autocomplete="tel-national" aria-describedby="pf-cel-p pf-cel-a"></div><p class="ayuda" id="pf-cel-a">Solo lo ve un negocio con el que aceptó una entrevista.</p></div>
+              <div class="campo"><label for="pf-nac">Fecha de nacimiento</label><input class="entrada" id="pf-nac" name="nacimiento" type="date" value="${esc(p.nacimiento)}" autocomplete="bday" aria-describedby="pf-nac-a"><p class="ayuda" id="pf-nac-a">Ningún negocio la ve. Sirve para saber si ya puede postular.</p></div>
+            </div><dl class="datos"><div class="dato"><dt>Correo</dt><dd>${esc(p.correo)}<br><span class="chico medio">Es el de su cuenta. Ningún negocio lo ve.</span></dd></div></dl></section>
+            <section class="tarjeta bloque"><h2>Qué trabajo busca</h2><div id="pf-oficios">${grupoDe('oficios', 'Los trabajos que busca', todos(), p.oficios, D.perfil.oficios)}</div>
+              <div class="rejilla-2"><div class="campo"><label for="pf-est">Estudios</label><select class="entrada" id="pf-est" name="estudios">${opciones(D.cv.estudios, p.estudios)}</select></div>
+              <div class="campo"><label for="pf-anios">Años de experiencia</label><select class="entrada" id="pf-anios" name="anios">${opciones(D.perfil.anios, p.anios)}</select></div></div>
             </section>
-            <section class="tarjeta bloque"><h2>Dónde trabajó antes</h2><p class="chico medio">Con uno o dos basta. Elija qué hizo, en qué negocio y cuánto tiempo estuvo.</p>
-              <div class="trabajos" id="pf-trabajos">${p.trabajos.map((x) => filaTrabajo(x, oficios)).join('')}</div>
-              <div><button type="button" class="btn btn-3 btn-chico" data-accion="trabajo-sumar">${ic('mas')}Sumar un trabajo anterior</button></div>
+            <section class="tarjeta bloque"><h2>Dónde trabajó antes</h2><p class="chico medio">Con uno o dos basta. No hace falta el nombre del negocio.</p><div class="bloque" id="pf-trabajos">${htmlTrabajos(p)}</div></section>
+            <section class="tarjeta bloque"><h2>Cuándo y dónde puede trabajar</h2>
+              ${grupoDe('horarios', 'Cuándo puede', D.cv.horarios, p.horarios)}${grupoDe('jornadas', 'Qué jornada busca', D.perfil.jornadas, p.jornadas)}
+              <fieldset class="opciones"><legend class="rotulo-campo">A qué distritos puede ir</legend><div class="bloque" id="pf-distritos">${htmlDistritos(p)}</div></fieldset>
+              <div><label class="casilla"><input type="checkbox" name="yaPuede"${p.yaPuede ? ' checked' : ''}><span>Puedo empezar ya<br><span class="chico medio">Se apaga solo a los ${D.perfil.diasDeEmpezarYa} días.</span></span></label></div>
             </section>
-            <section class="tarjeta bloque"><h2>Cuándo puede trabajar</h2><div class="fichas">${horarios.map((h) => ficha('horarios', h, p.horarios.includes(h))).join('')}</div></section>
-            <section class="tarjeta bloque"><h2>Lo que ya tiene</h2><p class="chico medio">Lo marca una vez y sirve para todos los avisos. Si un negocio lo confirma, aparece con su nombre.</p>
-              <div class="rejilla-2">${reqs.map((r) => `<label class="casilla"><input type="checkbox" name="tiene" value="${esc(r)}"${p.tiene.includes(r) ? ' checked' : ''}><span>${esc(r)}</span></label>`).join('')}</div></section>
-            <section class="tarjeta bloque"><h2>Sus documentos <span class="suave">(opcional)</span></h2><p class="chico medio">El carné de sanidad, una licencia o un certificado. Los negocios donde postula los ven si usted los manda.</p>
-              <div id="pf-docs">${htmlDocs(p)}</div>
-              <div class="rejilla-2">
-                <div class="campo"><label for="pf-doc-tipo">Qué es</label><select class="entrada" id="pf-doc-tipo">${D.tiposDocumento.map((x) => `<option>${x}</option>`).join('')}</select></div>
-                <div class="campo"><label for="pf-doc-vence">Vence el <span class="suave">(opcional)</span></label><input class="entrada" id="pf-doc-vence" type="date" min="${C.fechaISO(0)}"></div>
-              </div>
-              <div class="fila-boton"><input class="oculto" id="pf-doc-archivo" type="file" accept=".pdf,image/jpeg,image/png" data-cambio="doc-subir"><label class="btn btn-3" for="pf-doc-archivo">${ic('nube')}Subir un documento</label>
-                <p class="ayuda">PDF o foto de hasta ${D.documentos.maxMb} MB. Lo subió usted: Coddvisor no lo verifica.</p></div>
-              <label class="casilla"><input type="checkbox" name="avisarVence"${p.avisarVence ? ' checked' : ''}><span>Avisarme por correo ${D.documentos.avisarDias} días antes de que venza un documento</span></label>
-            </section>
-            <section class="tarjeta bloque"><h2>Su CV <span class="suave">(opcional)</span></h2>
-              <input class="oculto" id="pf-cv-archivo" type="file" accept=".pdf,.doc,.docx" data-cambio="cv-subir"><label class="soltar" for="pf-cv-archivo" id="pf-soltar">${ic('nube')}<span><b>Arrastre su CV aquí</b> o elija un archivo</span></label>
-              <p class="ayuda">PDF o Word. Si no tiene, su perfil basta: Coddvisor le arma uno.</p>
-              <div id="pf-cv">${htmlCv(p)}</div>
-            </section>
-            <section class="tarjeta bloque"><h2>Su sueldo anterior</h2>
-              <label class="casilla"><input type="checkbox" name="verSueldo"${p.verSueldo ? ' checked' : ''}><span>Mostrar mi último sueldo (${soles(p.sueldoAnterior)}) a los negocios donde postulo<br><span class="chico suave">Le ayuda a pedir lo justo. Solo lo ven los negocios donde usted postula.</span></span></label>
-            </section>
+            <section class="tarjeta bloque"><h2>Lo que sabe hacer</h2><p class="chico medio">Marque lo que ya sabe hacer o ya tiene. Cambia según los trabajos que busca.</p><div class="bloque" id="pf-sabe">${htmlSabe(p)}</div></section>
+            <section class="tarjeta bloque"><h2>Sobre usted</h2><div class="campo"><label for="pf-sobre">Algo más que quiera contar (opcional)</label><textarea class="entrada" id="pf-sobre" name="sobre" rows="3" maxlength="500" aria-describedby="pf-sobre-a">${esc(p.sobre)}</textarea><p class="ayuda" id="pf-sobre-a">No ponga su celular, su correo ni su dirección: el negocio los vería.</p></div></section>
           </form>
-          <aside class="pegado">
-            <section class="tarjeta bloque"><h3>Así le ven los negocios</h3>
-              <div class="persona-f"><span class="avatar avatar-56">${p.inicial}</span><div class="doble"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}. ${esc(p.estudios)}.</span></div></div>
-              <div class="etiquetas">${p.oficios.map((o) => `<span class="etiqueta">${esc(o)}</span>`).join('')}</div>
-              <p class="chico medio">Puede trabajar: ${esc(p.horarios.join(', ').toLowerCase() || 'sin marcar')}. Tiene ${p.tiene.length} requisitos marcados.</p>
-              <p class="chico medio">Dónde trabajó antes: ${p.trabajos.length ? esc(C.textoTrabajos(p)) : 'Busca su primer trabajo'}.</p>
-            </section>
-            <section class="tarjeta bloque">${C.barraMeta(comp.con, comp.de, 'Perfil completo')}<p class="chico">${comp.falta ? `<b>Ya completó ${comp.con} de ${comp.de}.</b> Lo que sigue: ${comp.falta}.` : '<b>Su perfil está completo.</b>'}</p>
-              <button class="btn btn-1 btn-ancho" type="submit" form="perfil-form">Guardar cambios</button></section>
+          <aside class="pegado" id="pf-lado">
+            <section class="tarjeta bloque"><div class="bloque" id="pf-avance">${htmlAvance(p)}</div><button class="btn btn-1 btn-ancho" type="submit" form="perfil-form">Guardar cambios</button></section>
+            <section class="tarjeta bloque" aria-label="Así le ven los negocios" id="pf-vista">${htmlVista(p, JSON.stringify(p) === JSON.stringify(C.E.persona))}</section>
           </aside>
         </div></div>`,
-      despues: () => {
-        const z = document.getElementById('pf-soltar'); if (!z) return;
-        z.addEventListener('dragover', (e) => { e.preventDefault(); z.classList.add('encima'); });
-        z.addEventListener('dragleave', () => z.classList.remove('encima'));
-        z.addEventListener('drop', (e) => { e.preventDefault(); z.classList.remove('encima'); const f = e.dataTransfer.files[0]; if (f) subirCv(f); });
-      },
     };
   };
 
@@ -971,22 +936,18 @@
     'quitar-busqueda': (el) => { const E = C.E, i = +el.dataset.i, x = E.alertas.splice(i, 1)[0]; C.render(); C.toast('Búsqueda quitada.', { accion: 'Deshacer', fn: () => { E.alertas.splice(i, 0, x); C.render(); } }); },
     ficha: (el) => el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'),
     'trabajo-sumar': () => {
-      const caja = document.getElementById('pf-trabajos');
-      if (caja.children.length >= D.trabajosMax) { C.toast(`Con ${D.trabajosMax} trabajos ya se entiende su camino.`, { icono: 'info' }); return; }
-      const oficios = [...new Set([...C.E.persona.oficios, ...D.masPedidos])];
-      caja.insertAdjacentHTML('beforeend', filaTrabajo({ puesto: oficios[0], rubro: D.rubros[0], tiempo: D.tiempos[0] }, oficios));
-      caja.lastElementChild.querySelector('select').focus();
+      const p = elPerfil(); p.trabajos.push({ oficio: '', rubro: '', tiempo: '' });
+      verTrabajos(); verLado(); document.getElementById(`pf-t-que-${p.trabajos.length - 1}`).focus();
     },
-    'trabajo-quitar': (el) => el.closest('.trabajo').remove(),
-    'doc-quitar': (el) => {
-      const p = C.E.persona, d = p.documentos.find((x) => x.id === el.dataset.id);
-      d.estado = 'eliminado'; C.guardar(); document.getElementById('pf-docs').innerHTML = htmlDocs(p);
-      C.toast(`Quitamos ${d.tipo.toLowerCase()}.`, { accion: 'Deshacer', fn: () => { delete d.estado; C.guardar(); const el2 = document.getElementById('pf-docs'); if (el2) el2.innerHTML = htmlDocs(p); } });
+    'trabajo-quitar': (el) => {
+      const i = +el.dataset.i, p = elPerfil(); p.trabajos.splice(i, 1);
+      verTrabajos(); verLado();
+      const quedan = document.querySelectorAll('[data-accion="trabajo-quitar"]');
+      (quedan[Math.min(i, quedan.length - 1)] || document.querySelector('[data-accion="trabajo-sumar"]')).focus();
     },
-    'cv-quitar': () => {
-      const p = C.E.persona, antes = p.cv; p.cv = null; C.guardar(); document.getElementById('pf-cv').innerHTML = htmlCv(p);
-      C.toast('Quitamos su CV. Al postular, el negocio ve su perfil.', { accion: 'Deshacer', fn: () => { p.cv = antes; C.guardar(); const el = document.getElementById('pf-cv'); if (el) el.innerHTML = htmlCv(p); } });
-    },
+    'perfil-distrito-elegir': (el) => { elPerfil().distrito = document.getElementById('pf-dist').value = el.dataset.d; pintar('pf-dist-lista', ''); verLado(); document.getElementById('pf-dist').focus(); },
+    'puede-ir-elegir': (el) => { const p = elPerfil(); if (!p.puedeIr.includes(el.dataset.d)) p.puedeIr.push(el.dataset.d); pintar('pf-distritos', htmlDistritos(p)); verLado(); (document.getElementById('pf-ir') || document.querySelector('[data-accion="puede-ir-quitar"]')).focus(); },
+    'puede-ir-quitar': (el) => { const p = elPerfil(); p.puedeIr = p.puedeIr.filter((d) => d !== el.dataset.d); pintar('pf-distritos', htmlDistritos(p)); verLado(); document.getElementById('pf-ir').focus(); },
     'descargar-datos': () => C.toast('En la maqueta no se descarga. En el sistema, el archivo llega a su correo en un día.', { icono: 'info' }),
     'cerrar-cuenta': () => C.abrirDialogo({
       titulo: '¿Cerrar su cuenta?',
@@ -1002,22 +963,28 @@
     'filtro-p': (el, e) => { C.E.filtroP = e.target.value; C.render(); },
     'entrar-tipo': (el, e) => C.ir(e.target.value === 'negocio' ? 'entrar-negocio' : 'entrar'),
     ajuste: (el) => { C.E.ajustes[el.dataset.k] = el.checked; C.guardar(); C.toast('Guardado.'); },
-    'doc-subir': (el) => {
-      const file = el.files[0]; el.value = ''; if (!file) return;
-      const p = C.E.persona, mal = problemaArchivo(file, D.documentos);
-      if (mal) { C.toast(mal, { icono: 'alerta' }); return; }
-      if (docsVivos(p).length >= D.documentos.max) { C.toast(`Ya tiene ${D.documentos.max} documentos. Quite uno para subir otro.`, { icono: 'info' }); return; }
-      const fecha = document.getElementById('pf-doc-vence').value;
-      p.documentos.push({ id: 'd' + Date.now().toString(36), nombre: file.name, tipo: document.getElementById('pf-doc-tipo').value, kb: Math.max(1, Math.round(file.size / 1024)), vence: fecha ? C.diasHasta(fecha) : null });
-      C.guardar(); document.getElementById('pf-docs').innerHTML = htmlDocs(p); document.getElementById('pf-doc-vence').value = '';
-      C.toast('Documento guardado.');
+    // Cada toque cambia lo que se ve al lado, sin guardar. Los oficios cambian además las casillas de lo que sabe hacer.
+    perfil: (form, e) => {
+      const p = elPerfil(), el = e.target, varias = (n) => [...form.querySelectorAll(`[name="${n}"]:checked`)].map((x) => x.value);
+      if (el.dataset.t) { const i = [...form.querySelectorAll('.trabajo')].indexOf(el.closest('.trabajo')); p.trabajos[i][el.dataset.t] = el.value; }
+      else if (el.name === 'yaPuede') p.yaPuede = el.checked;
+      else if (el.type === 'checkbox') p[el.name] = varias(el.name);
+      else if (el.name) p[el.name] = el.value;
+      if (el.name === 'oficios') {
+        const v = el.value; pintar('pf-oficios', grupoDe('oficios', 'Los trabajos que busca', todos(), p.oficios, D.perfil.oficios)); pintar('pf-sabe', htmlSabe(p));
+        document.querySelector(`#pf-oficios [value="${v}"]`).focus();
+      }
+      verLado();
     },
-    'cv-subir': (el) => { const file = el.files[0]; el.value = ''; if (file) subirCv(file); },
     // Pintar rehace la página: el foco vuelve a la elegida, para seguir con las flechas.
     apariencia: (el, e) => { C.ponerTema(e.target.value); document.querySelector('[name="apariencia"]:checked')?.focus(); },
     'quien-ve': (el, e) => { C.E.ajustes.quien = e.target.value; C.render(); C.toast('Guardado.'); },
   });
+  const listaDe = (letras, accion) => { const h = C.buscarDistritos(letras); return !letras ? '' : h.length ? h.map((d) => `<button type="button" class="btn btn-3 btn-ancho" data-accion="${accion}" data-d="${esc(d.nombre)}, ${esc(d.provincia)}">${esc(d.nombre)}, ${esc(d.provincia)}</button>`).join('') : '<p class="chico medio">No hallamos ese distrito. Pruebe con otra parte del nombre.</p>'; };
   Object.assign(C.ENTRADAS, {
+    perfil: (form, e) => { if (e.target.matches('input:not([type="checkbox"]), textarea')) C.CAMBIOS.perfil(form, e); },
+    'perfil-distrito': (el) => { elPerfil().distrito = el.value; pintar('pf-dist-lista', listaDe(el.value.trim(), 'perfil-distrito-elegir')); verLado(); },
+    'perfil-ir': (el) => pintar('pf-ir-lista', listaDe(el.value.trim(), 'puede-ir-elegir')),
     // El distrito se busca en la lista oficial al escribir unas letras. Escribir no cambia la lista: la cambia elegir uno. Borrar
     // todo el campo quita el distrito.
     'lista-distrito': (el) => {
@@ -1033,6 +1000,11 @@
         : '<p class="chico medio">No hallamos ese distrito. Pruebe con otra parte del nombre.</p>';
     },
   });
+  // Enter en un campo de distrito elige el primero que la lista ofrece, y no guarda el perfil.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !['pf-dist', 'pf-ir'].includes(e.target.id)) return;
+    e.preventDefault(); document.querySelector(`#${e.target.id}-lista button`)?.click();
+  });
   Object.assign(C.ENVIOS, {
     // Enter en el campo de distrito elige el primero que la lista ofrece, como tocarlo.
     'buscar-lista': (f) => {
@@ -1045,14 +1017,16 @@
       C.E.postulaciones.find((x) => x.id === f.dataset.id).chat.push({ de: 'yo', t, ahora: true });
       C.render(); document.getElementById('msg-p')?.focus();
     },
-    perfil: (f) => {
-      const p = C.E.persona, fd = new FormData(f);
-      Object.assign(p, { nombre: fd.get('nombre').trim() || p.nombre, distrito: fd.get('distrito'), celular: fd.get('celular'), correo: fd.get('correo'), estudios: fd.get('estudios'), oficioPropio: fd.get('oficioPropio').trim(), avisarVence: fd.get('avisarVence') === 'on', verSueldo: fd.get('verSueldo') === 'on', tiene: fd.getAll('tiene') });
-      p.oficios = [...f.querySelectorAll('[data-grupo="oficios"][aria-pressed="true"]')].map((b) => b.dataset.v);
-      p.horarios = [...f.querySelectorAll('[data-grupo="horarios"][aria-pressed="true"]')].map((b) => b.dataset.v);
-      p.trabajos = [...f.querySelectorAll('.trabajo')].map((r) => ({ puesto: r.querySelector('[data-t="puesto"]').value, rubro: r.querySelector('[data-t="rubro"]').value, tiempo: r.querySelector('[data-t="tiempo"]').value }));
-      p.inicial = C.iniciales(p.nombre);
-      C.render(); C.toast('Perfil guardado.');
+    perfil: () => {
+      const p = elPerfil(), cel = document.getElementById('pf-cel');
+      document.getElementById('pf-cel-e')?.remove(); cel.removeAttribute('aria-invalid');
+      if (p.celular && !/^\+?\d{6,15}$/.test(p.celular.replace(/[\s\-().]/g, ''))) {
+        cel.setAttribute('aria-invalid', 'true'); cel.closest('.campo').insertAdjacentHTML('beforeend', '<p class="error-campo" id="pf-cel-e" role="alert">Escriba su celular solo con números, por ejemplo 987654321.</p>'); cel.focus(); return;
+      }
+      // Un trabajo a medias no se guarda, y con «Sin experiencia» los que había se van al guardar.
+      p.trabajos = sinExperiencia(p) ? [] : p.trabajos.filter((x) => x.oficio && x.rubro && x.tiempo);
+      p.inicial = C.iniciales(p.nombre); C.E.persona = p; tocando = null;
+      C.render(); C.toast('Guardamos su perfil.');
     },
     busqueda: (f) => {
       const fd = new FormData(f), que = (fd.get('que') || '').trim();
@@ -1100,9 +1074,9 @@
       decidir: ['¿WhatsApp como canal desde el primer día? Cada mensaje tiene costo.'],
     },
     perfil: {
-      mejora: ['El formulario a la izquierda y «Así le ven los negocios» a la derecha.', 'Oficios y horarios con fichas de un toque, sin listas largas.'],
-      nuevo: ['«Lo que ya tiene»: los requisitos se marcan una vez y sirven para todos los avisos.', 'Si su oficio no está en la lista, lo escribe.', '«Dónde trabajó antes»: hasta cinco trabajos, con qué hizo, en qué negocio y cuánto tiempo.', 'Sus documentos y su CV, opcionales, como hoy: con su fecha de vencimiento y un recordatorio por correo.', 'La línea «Ya completó 4 de 5. Lo que sigue: …» la ve solo usted: el negocio no recibe ninguna cuenta.'],
-      decidir: ['¿Se pide foto? Puede abrir la puerta a que se elija por la apariencia. La maqueta no la pide.', '¿Coddvisor revisa los documentos o solo los guarda? La maqueta dice que no los verifica.'],
+      mejora: ['Casi todo se elige a toques, y al lado se ve cómo queda mientras toca (R45, RF-TAL-53).', 'Dónde vive se busca escribiendo unas letras (RF-TAL-32).'],
+      nuevo: ['Hasta tres trabajos anteriores: qué hizo, en qué tipo de negocio y cuánto tiempo. Nunca el nombre del negocio.', '«Lo que sabe hacer» cambia según los trabajos que busca, con las palabras de los avisos (RF-TAL-30).', '«Puedo empezar ya» se apaga solo.', 'La misma ficha en «Así le ven los negocios», al postular y en lo que lee el negocio.', '«Ya completó 5 de 7» lo ve solo usted: el negocio no recibe ninguna cuenta.', 'Salieron los documentos, el CV, el sueldo anterior y «¿No ve su trabajo? Escríbalo»: quedaron fuera de R45.'],
+      decidir: ['¿Se pide foto? Puede abrir la puerta a que se elija por la apariencia. La maqueta no la pide.'],
     },
     cuenta: {
       mejora: ['Los ajustes se guardan solos, sin botón.'],

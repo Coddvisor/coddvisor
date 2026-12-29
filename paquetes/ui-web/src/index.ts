@@ -25,6 +25,7 @@ export {
   Apartado,
   ConIcono,
   type Dato,
+  DeDosEnDos,
   FilaDeBotones,
   Formulario,
   ListaDeDatos,
@@ -52,6 +53,12 @@ export {
   type PropsDeLaEscenaDeEntrada,
 } from "./EscenaDeEntrada.tsx";
 export { LineaDeTiempo, type PasoDelTiempo, Pastilla } from "./Estados.tsx";
+export { type Etiqueta, Etiquetas, type PropsDeLasEtiquetas } from "./Etiquetas.tsx";
+export {
+  type FilaDeCampos,
+  FilasDeCampos,
+  type PropsDeFilasDeCampos,
+} from "./FilasDeCampos.tsx";
 export {
   type BarraDelGrafico,
   type FilaConBarra,
@@ -61,6 +68,7 @@ export {
 export {
   IconoAlerta,
   IconoBajar,
+  IconoBasura,
   IconoBillete,
   IconoBuscar,
   IconoCandado,
@@ -75,7 +83,6 @@ export {
   IconoMas,
   IconoOpciones,
   IconoPin,
-  IconoQuitar,
   IconoReloj,
   IconoSalir,
   IconoTienda,

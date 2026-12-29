@@ -6,9 +6,9 @@ import {
   Boton,
   FilaDeBotones,
   Formulario,
+  IconoBasura,
   IconoCorregir,
   IconoMas,
-  IconoQuitar,
   ListaDePuntos,
   Parrafo,
   Pila,
@@ -140,7 +140,7 @@ export function Revisa({ el, datos }: { readonly el: ElCv; readonly datos: CvDeP
                       {corregir(que, { que: "oficio", trabajo: i })}
                       <Boton
                         intent="discreto"
-                        icono={<IconoQuitar />}
+                        icono={<IconoBasura />}
                         aria-label={texto("talento.cv.revisa.quitar_que", { que })}
                         onClick={() => quitar(i)}
                       >

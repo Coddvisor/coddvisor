@@ -313,6 +313,11 @@ export function IconoUsuarios({ clase }: { clase?: string | undefined }) {
   );
 }
 
+/** Quitar algo de una lista. Lucide: x. */
+export function IconoQuitar({ clase }: { clase?: string | undefined }) {
+  return <Icono nombre="quitar" clase={clase} trazos={["M18 6 6 18", "m6 6 12 12"]} />;
+}
+
 /** Sumar algo nuevo, como publicar. Lucide: plus. */
 export function IconoMas({ clase }: { clase?: string | undefined }) {
   return <Icono nombre="mas" clase={clase} trazos={["M5 12h14", "M12 5v14"]} />;
@@ -378,11 +383,11 @@ export function IconoCorregir({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Quitar algo. Lucide: trash-2. */
-export function IconoQuitar({ clase }: { clase?: string | undefined }) {
+/** Quitar algo que se escribió, como un trabajo del CV. Lucide: trash-2. */
+export function IconoBasura({ clase }: { clase?: string | undefined }) {
   return (
     <Icono
-      nombre="quitar"
+      nombre="basura"
       clase={clase}
       trazos={[
         "M10 11v6",

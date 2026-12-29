@@ -214,13 +214,7 @@ export function PreguntaDeVarias({
         leyenda={leyenda}
         opciones={opciones}
         elegidas={elegidas}
-        alElegir={(valor) =>
-          el.cambiar(
-            conEstas(
-              elegidas.includes(valor) ? elegidas.filter((v) => v !== valor) : [...elegidas, valor],
-            ),
-          )
-        }
+        alCambiar={(nuevas) => el.cambiar(conEstas(nuevas))}
       />
     </Pregunta>
   );
@@ -258,12 +252,16 @@ export function TarjetasDeTareas({
       leyenda={leyenda}
       opciones={enElCatalogo(tarjetas)}
       elegidas={tocadas}
-      alElegir={(codigo) => {
+      alCambiar={(nuevas) => {
+        // La que se tocó: la que se suma o la que falta.
+        const codigo =
+          nuevas.find((n) => !tocadas.includes(n)) ?? tocadas.find((t) => !nuevas.includes(t));
+        if (codigo === undefined) return;
         const r = tocar(el.ahora(), codigo);
         if (r.ok) return el.cambiar(r.cv);
         pedirMensaje({ texto: diceDeLasTareas(r.motivo, donde), icono: <IconoAlerta /> });
       }}
-      ayuda={cuantasLleva(el.cv, donde)}
+      alcance={cuantasLleva(el.cv, donde)}
     />
   );
 }

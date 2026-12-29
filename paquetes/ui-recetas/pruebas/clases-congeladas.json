@@ -2,11 +2,13 @@
   "clases": {
     "007af2dee925": "flex flex-wrap gap-x-3 gap-y-2 items-center",
     "00b724d88c28": "flex flex-col gap-6 min-w-0 tablet:gap-6",
+    "00fccda74cfe": "[&>input]:cursor-not-allowed cursor-not-allowed opacity-(--opacity-disabled)",
     "0117afb3aa30": "basis-full min-w-0",
     "01ca14c5001e": "flex gap-4 items-baseline justify-between pt-6 px-6",
     "02f3591865f4": "text-foreground text-small",
     "03232cb13643": "flex flex-wrap gap-x-4 gap-y-2 items-center list-none m-0 p-0",
     "037c01ff6946": "inline-flex relative",
+    "03ade72da380": "[&>*]:min-w-0 gap-4 grid grid-cols-1 tablet:grid-cols-3",
     "04a4af0c4554": "[&>svg]:size-icon-sm font-medium gap-1 inline-flex items-center ms-auto text-body text-link",
     "04f588f5c042": "flex flex-1 flex-col min-w-0",
     "05f5e892481d": "[&>svg]:shrink-0 [&>svg]:size-icon-md bg-secondary border border-border-strong font-medium font-sans inline-grid place-items-center rounded-control select-none shrink-0 size-control text-foreground text-lead",
@@ -161,6 +163,7 @@
     "526566d076fa": "bg-secondary leading-body px-4 py-3 rounded-panel text-body text-foreground whitespace-pre-wrap wrap-anywhere",
     "53227b5f50a6": "flex flex-col min-w-0",
     "53efb8227bff": "bg-border-strong block flex-1 forced-colors:border h-2 rounded-pill",
+    "54b0fb1bc0df": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-card border border-border-control cursor-pointer focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid gap-2 hover:bg-muted inline-flex items-center min-h-control px-4 py-2 rounded-panel text-body text-foreground text-left wrap-anywhere",
     "54c56f913db0": "aria-invalid:border-error bg-card border border-border-control focus-visible:border-ring focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-sans leading-body min-h-control px-3 py-2 resize-y rounded-control text-body text-foreground w-full",
     "54d6a7e88acb": "motion-safe:animate-gato-entra overflow-visible relative size-full z-10",
     "568867415f70": "aria-invalid:border-error bg-card border border-border-control focus-visible:border-ring focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-sans max-w-tax-id-field min-h-control px-3 rounded-control text-body text-foreground w-full",
@@ -182,6 +185,7 @@
     "6338b11a267a": "@max-[theme(--breakpoint-tablet)]:block pb-3 px-3",
     "63a9236fa5ce": "[&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:w-icon-md flex font-sans gap-2 leading-body text-muted-foreground text-pretty text-small wrap-anywhere",
     "63bcb2a8b43d": "desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:hidden min-w-0",
+    "64418f9968f7": "border-border border-t first:border-t-0 first:pt-0 pt-4",
     "64fb81ad7b4d": "max-tablet:hidden",
     "6903baececc6": "bg-card border-(length:--line-selected) border-border-control grid place-items-center rounded-pill shrink-0 text-background",
     "6a5f4fd3c7ca": "font-medium font-sans text-balance text-foreground text-h1 tracking-title wrap-break-word",
@@ -255,6 +259,7 @@
     "927614b78632": "flex flex-col focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid list-none m-0 p-0",
     "92fb089fb51b": "desktop:sticky desktop:top-4 flex flex-col gap-4 max-desktop:contents min-w-0",
     "9373e9cc9968": "flex flex-col gap-1 min-w-0 wrap-anywhere",
+    "939fec276a8d": "[&>input]:flex-1 [&>input]:min-w-0 [&>input]:rounded-s-none flex items-stretch",
     "945d52300106": "flex flex-wrap gap-x-1 gap-y-2 items-center max-w-content-wide min-h-masthead-phone mx-auto pe-2 ps-4 tablet:gap-4 tablet:min-h-masthead tablet:px-6 w-full wide:px-8",
     "94fa40349602": "flex flex-col gap-6 max-w-column mx-auto px-4 py-6 w-full",
     "951348b1386a": "flex flex-wrap gap-x-2 items-baseline m-0 min-w-0 text-h2",
@@ -262,6 +267,7 @@
     "96555a563597": "leading-body min-w-0 text-body text-foreground wrap-break-word",
     "965c07aa3fc8": "flex flex-col gap-2 items-stretch max-w-aside-narrow mt-1 text-start w-full",
     "969c28ccb718": "bg-chart data-[destacada=true]:bg-chart-today data-[elegida=true]:outline-2 data-[elegida=true]:outline-foreground data-[elegida=true]:outline-offset-1 data-[elegida=true]:outline-solid min-h-1 rounded-t-control w-full",
+    "96a9cd2f4e8f": "bg-muted border border-border-control border-e-0 grid place-items-center px-3 rounded-s-control shrink-0 tabular-nums text-body text-muted-foreground",
     "96ad263e428a": "ml-auto tabular-nums text-muted-foreground text-right text-small",
     "975f5048a0e5": "border-brand-stripe-line border-y-(length:--line-brand-stripe-gap) box-content flex forced-colors:hidden h-(--line-brand-stripe)",
     "984ee60b1946": "flex h-(--line-brand-stripe) overflow-hidden rounded-pill shrink-0 w-12",
@@ -363,6 +369,7 @@
     "c725723a9f27": "flex gap-2 items-start text-error text-small",
     "c82b7778e14e": "font-medium font-sans text-balance text-foreground text-lead tracking-title wrap-break-word",
     "c89ccfb3572d": "font-regular ms-1 tabular-nums",
+    "c92647057b45": "flex flex-wrap gap-2 list-none m-0 p-0",
     "c952ab774bc5": "block font-regular text-muted-foreground text-small",
     "c9f8e2ef127f": "flex-1 w-(--line-selected)",
     "ca2b5085d3ad": "border-b border-border flex gap-4 items-start justify-between px-4 py-4 shrink-0",
@@ -414,6 +421,7 @@
     "e87eeec15ea4": "escenario-de-entrada flex flex-col items-center max-w-content-entry w-full",
     "e910c930d676": "flex flex-1 flex-col gap-[2cqw] justify-between min-h-0 px-[7cqw] py-[5.5cqw]",
     "e91d46a08f07": "font-medium leading-[1.15] tabular-nums text-[5cqw]",
+    "e93bd50ff43b": "[&>*]:min-w-0 gap-4 grid grid-cols-1 items-start tablet:grid-cols-2",
     "e9585fe5b2ba": "[&>a]:self-start [&>button]:self-start desktop:px-8 flex flex-col gap-4 pb-8 pt-8 px-6 relative rounded-card vidrio w-full",
     "e9b6a5b1e558": "grid min-w-0",
     "ea13dc209652": "border-border border-t first:border-t-0 flex flex-col gap-1 py-2 wrap-anywhere",
@@ -444,6 +452,7 @@
     "fa01809fb5e7": "bg-popover border border-border duration-(--duration-panel-open) ease-ui fixed inset-auto m-0 max-w-aside-narrow motion-safe:starting:open:-translate-y-(--motion-panel-drop) p-2 rounded-panel starting:open:opacity-0 text-popover-foreground transition-[opacity,translate] w-max",
     "fa07bb7502f4": "flex flex-1 flex-col gap-1 min-w-0 tablet:gap-2",
     "fb54520f6f2d": "font-medium leading-[1.1] text-[6cqw]",
+    "fbc0e9b675a2": "bg-muted block font-medium leading-small px-3 py-1 rounded-pill text-foreground text-small wrap-anywhere",
     "fc13af24bc22": "flex gap-3 items-center min-w-0",
     "fc20fccc62c6": "flex flex-col gap-4 max-w-content-entry mx-auto pb-6 pt-4 px-4 tablet:gap-6 tablet:pb-12 tablet:pt-6 tablet:px-6 w-full wide:pb-16 wide:pt-8 wide:px-8",
     "fc74aa6510d9": "text-body text-muted-foreground",
@@ -578,10 +587,12 @@
         "base": "e3b0c44298fc",
         "conBoton": "896f2f0e7956",
         "conCuenta": "792c680e0cc0",
+        "conPrefijo": "939fec276a8d",
         "control": "2f867a1bc3be",
         "cuenta": "96ad263e428a",
         "error": "c725723a9f27",
         "etiqueta": "b8a047036d16",
+        "prefijo": "96a9cd2f4e8f",
         "raiz": "7c5144aab0b5"
       },
       "medida=identificador": {
@@ -590,10 +601,12 @@
         "base": "e3b0c44298fc",
         "conBoton": "896f2f0e7956",
         "conCuenta": "792c680e0cc0",
+        "conPrefijo": "939fec276a8d",
         "control": "568867415f70",
         "cuenta": "96ad263e428a",
         "error": "c725723a9f27",
         "etiqueta": "b8a047036d16",
+        "prefijo": "96a9cd2f4e8f",
         "raiz": "7c5144aab0b5"
       }
     },
@@ -714,6 +727,9 @@
         "noSePudo": "02f3591865f4",
         "raiz": "2a10bda8c81c"
       }
+    },
+    "deDosEnDos": {
+      "(de fábrica)": "e93bd50ff43b"
     },
     "dialogo": {
       "(de fábrica)": {
@@ -980,8 +996,29 @@
         "tonoArriba": "a8eaca9efbc9"
       }
     },
+    "etiquetas": {
+      "(de fábrica)": {
+        "base": "e3b0c44298fc",
+        "boton": "54b0fb1bc0df",
+        "elemento": "184ddc11e5f9",
+        "etiqueta": "fbc0e9b675a2",
+        "raiz": "c92647057b45"
+      }
+    },
     "filaDeBotones": {
       "(de fábrica)": "2c35896ffd46"
+    },
+    "filasDeCampos": {
+      "(de fábrica)": {
+        "alcance": "6dda9c2627f9",
+        "base": "e3b0c44298fc",
+        "campos": "03ade72da380",
+        "fila": "64418f9968f7",
+        "grupo": "4739030ae297",
+        "nombre": "a0fafc6cf901",
+        "raiz": "2906172ae02a",
+        "seOye": "32fb090591d9"
+      }
     },
     "graficoDeBarras": {
       "(de fábrica)": {
@@ -996,6 +1033,8 @@
     },
     "grupo": {
       "forma=filas": {
+        "alcance": "09c485f2029e",
+        "apagada": "00fccda74cfe",
         "ayuda": "09c485f2029e",
         "base": "e3b0c44298fc",
         "control": "a516be27998a",
@@ -1009,6 +1048,8 @@
         "texto": "96555a563597"
       },
       "forma=fichas": {
+        "alcance": "09c485f2029e",
+        "apagada": "00fccda74cfe",
         "ayuda": "09c485f2029e",
         "base": "e3b0c44298fc",
         "control": "a516be27998a",
@@ -1022,6 +1063,8 @@
         "texto": "96555a563597"
       },
       "forma=pildoras": {
+        "alcance": "09c485f2029e",
+        "apagada": "00fccda74cfe",
         "ayuda": "09c485f2029e",
         "base": "e3b0c44298fc",
         "control": "4af1c8c515ed",

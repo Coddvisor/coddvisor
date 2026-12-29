@@ -7,6 +7,7 @@ import { CampoDeTexto } from "./Campos.tsx";
 import { Apartado, ConIcono, FilaDeBotones, Formulario, Pila, Tarjeta } from "./Composicion.tsx";
 import {
   IconoBajar,
+  IconoBasura,
   IconoBillete,
   IconoCandado,
   IconoCorregir,
@@ -14,7 +15,6 @@ import {
   IconoLista,
   IconoMaletin,
   IconoPin,
-  IconoQuitar,
   IconoVolver,
 } from "./Iconos.tsx";
 import { ListaDePuntos } from "./ListaDePuntos.tsx";
@@ -134,7 +134,7 @@ export const UnaFichaPorPartes: StoryObj<typeof Tarjeta> = {
             <Boton intent="discreto" icono={<IconoCorregir />}>
               Corregir
             </Boton>
-            <Boton intent="discreto" icono={<IconoQuitar />}>
+            <Boton intent="discreto" icono={<IconoBasura />}>
               Quitar este trabajo
             </Boton>
           </FilaDeBotones>
