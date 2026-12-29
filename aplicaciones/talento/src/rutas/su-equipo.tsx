@@ -2,7 +2,7 @@
 // un negocio, y así quien busca trabajo no lo descarga (RF-TAL-27).
 import type { Integrantes, MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
-import { siYaNoEsta } from "../archivo-aparte.ts";
+import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { pedir } from "../cliente.ts";
 import { misPermisos, sinNegocio, veSuEquipo } from "../negocio.ts";
 import { type EquipoCargado, rutaDeLaLista } from "../su-equipo.ts";
@@ -20,7 +20,6 @@ async function cargar(): Promise<EquipoCargado> {
   const [lista, negocio] = await Promise.all([
     pedir<Integrantes>(rutaDeLaLista(), { sinCache: true }),
     pedir<MiNegocio>("/api/negocio"),
-    Equipo.preload?.(),
   ]);
   for (const r of [lista, negocio]) {
     if (r.ok) continue;
@@ -37,7 +36,7 @@ export const integrantes = createRoute({
   path: "/negocio/equipo",
   staticData: { lado: "negocio", pestana: null, ancho: "ancha" },
   loader: cargar,
-  component: function SuEquipo() {
+  component: conSuPantalla(Equipo, function SuEquipo() {
     return <Equipo {...integrantes.useLoaderData()} />;
-  },
+  }),
 });

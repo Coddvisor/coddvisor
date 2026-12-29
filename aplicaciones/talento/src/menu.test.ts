@@ -2,6 +2,7 @@
 // Marco. Una prueba recorre TODAS las rutas del enrutador y frena la que no declara los tres: sin eso, una
 // página nueva aparecería sin menú, o con dos pestañas marcadas, y nadie lo notaría hasta abrirla.
 import { describe, expect, it } from "vitest";
+import { DONDE } from "../pruebas-e2e/rutas-por-quien.ts";
 import { router } from "./enrutador.ts";
 import {
   ANCHOS,
@@ -14,6 +15,7 @@ import {
   menuDeLaRuta,
   PESTANAS,
   type Quien,
+  RUTAS_SIN_CUENTA,
   VISITA,
 } from "./menu.ts";
 
@@ -225,6 +227,44 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     const de = (camino: string) =>
       rutas.find((x) => x.id !== "__root__" && x.fullPath === camino)?.options.staticData;
     expect(de("/perfil")).toMatchObject({ ancho: "ancha" });
+  });
+});
+
+describe("RF-TAL-27: cada pantalla con cuenta baja en su propio archivo, al abrirla (R25)", () => {
+  interface RutaConPantalla {
+    readonly id: string;
+    readonly fullPath: string;
+    readonly options: { readonly component?: unknown };
+  }
+  /** Las rutas con cuenta cuya pantalla llegaría con la primera bajada: su componente no sabe bajar nada. */
+  const sinSuPantallaAparte = (las: readonly RutaConPantalla[]) =>
+    las
+      .filter((r) => r.id !== "__root__" && r.options.component !== undefined)
+      .filter((r) => !(RUTAS_SIN_CUENTA as readonly string[]).includes(r.fullPath))
+      .filter((r) => typeof (r.options.component as { preload?: unknown }).preload !== "function")
+      .map((r) => `${r.id}: su pantalla va en su propio archivo (archivo-aparte.ts)`);
+
+  it("RF-TAL-27: toda ruta que no se abre sin cuenta tiene su pantalla aparte", () => {
+    expect(sinSuPantallaAparte(rutas as unknown as RutaConPantalla[])).toEqual([]);
+  });
+
+  it("RF-TAL-27, control: una pantalla nueva dentro de la primera bajada se frena, y dice cuál", () => {
+    const pantalla = () => null;
+    const aparte = Object.assign(() => null, { preload: async () => {} });
+    expect(
+      sinSuPantallaAparte([
+        { id: "/nueva", fullPath: "/nueva", options: { component: pantalla } },
+        { id: "/aparte", fullPath: "/aparte", options: { component: aparte } },
+        // Solo lleva a otra: no tiene pantalla.
+        { id: "/de-antes", fullPath: "/de-antes", options: {} },
+        { id: "/entrar", fullPath: "/entrar", options: { component: pantalla } },
+      ]),
+    ).toEqual([expect.stringContaining("/nueva")]);
+  });
+
+  it("RF-TAL-27: las que se abren sin cuenta son las que mira una visita, y todas existen", () => {
+    const deLaVisita = Object.keys(DONDE).filter((c) => DONDE[c]?.quien.includes("visita"));
+    expect([...RUTAS_SIN_CUENTA].sort()).toEqual(deLaVisita.sort());
   });
 });
 

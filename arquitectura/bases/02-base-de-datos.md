@@ -81,10 +81,11 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   firmado el contexto con que se abrió. Sin negocio firmado no abre (CV098).
 - `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
   mientras está abierta la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`). La abren solo siete puertas, las de
+  (`nucleo.abrir_puerta_sin_negocio`). La abren solo nueve puertas, las de
   la lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
   olvidar a una persona (la puerta, que reconoce su pedido repetido, y el núcleo
-  que vacía lo suyo), anonimizar lo vencido, el trabajo que revisa el RUC,
+  que vacía lo suyo), volver a olvidar después de restaurar una copia y la que
+  comprueba si quedó algo, anonimizar lo vencido, el trabajo que revisa el RUC,
   las cifras del equipo de Coddvisor y la que reconoce un pedido ya hecho por
   su `op_id`. El trabajo del RUC busca los negocios
   con alguien en Me interesa y devuelve solo ids de negocios (R8,
@@ -92,9 +93,13 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   nunca devuelven una fila, un nombre ni un id (R13, RF-TAL-24). La del
   `op_id` (`empleo.operacion_de_persona_hecha`) mira si es de un pedido que ya
   se olvidó, cuya fila quedó sin cuenta, y solo sabe si está o no (RF-TAL-16).
+  Volver a olvidar mira si a cada persona de la lista de afuera todavía le queda
+  algo y qué postulación o entrevista es cada huella, y solo devuelve cuántas
+  fueron; la que comprueba, cuántas faltan (R21, RF-TAL-16).
   (Cambio del 22-dic-2026: antes eran cuatro; faltaba la del RUC. Cambio del
   23-dic-2026: antes eran cinco; se suman la del `op_id` y la puerta de
-  olvidar.)
+  olvidar. Cambio del 28-dic-2026: antes eran siete; se suman volver a olvidar y
+  su comprobación.)
 
 Una puerta de la persona empieza sin nada escrito en la puerta (CV099): con
 una puerta abierta y no cerrada, olvidar o retirar no vería lo de la persona y
@@ -1418,7 +1423,8 @@ regla, en la misma solicitud.
   `configuracion.plan_vigente()` y `configuracion.derecho_del_negocio()`.
 - **Talento y la comunidad** llegan solo a la base pública, y van en
   `migraciones-talento-comunidad/`: los esquemas `empleo` y `comunidad`, y las
-  15 tablas de control de Talento, `control.aviso_publicado_de`,
+  16 tablas de control de Talento, `control.acceso_retirado`,
+  `control.aviso_publicado_de`,
   `control.cambio_de_ficha`, `control.cancelacion_del_negocio`,
   `control.direccion_verificada`,
   `control.intento_de_revisar_ruc`, `control.lectura_del_equipo`,
@@ -1426,7 +1432,8 @@ regla, en la misma solicitud.
   `control.reporte_contado_de_cuenta`, `control.reporte_de_aviso`,
   `control.reportes_del_dia`, `control.revision_del_equipo`,
   `control.verificacion_negocio` y `control.visita_por_hora`. Su rol de
-  puertas es `coddvisor_puertas_empleo`.
+  puertas es `coddvisor_puertas_empleo`. El rol `coddvisor_olvidos` ejecuta
+  las funciones de volver a olvidar después de restaurar una copia, y nada más.
 - **El ERP** llega solo a la base del ERP, y va en `migraciones-gestion/`: los
   esquemas `tesoreria`, `ventas`, `catalogo`, `inventario`, `contabilidad` y
   `terceros`. Y de `configuracion`, los módulos, las reglas de la tienda, las
@@ -1912,6 +1919,19 @@ solo se anexan (`TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`, en
 de tablas: su `estado` es siempre `activo` y sus dos candados están siempre
 encendidos. Si una fila se pudiera cambiar, borrar o apagar, restaurar una copia
 devolvería a quien pidió que lo olvidaran, y nadie lo notaría. Pendiente de la
+aprobación de un administrador.
+
+Con la cuarta solicitud de R21 de Talento (T53, 28-dic-2026) entra a la lista de
+control, y a la de las que solo se anexan, `control.acceso_retirado`: cada vez que
+una fila dejó de dar acceso a los datos de quienes postulan, o de dejar que un
+negocio les escriba, por la huella de su id, cómo quedó y el día. No es de un
+negocio ni de una persona: junta lo de las membresías, el equipo de Coddvisor, las
+postulaciones, las entrevistas y los bloqueos. Hace falta porque una copia
+restaurada devuelve también ese acceso, y nada más dice cuál se quitó después de
+tomarla. Su huella es un dato personal seudónimo y lleva sus estadísticas en 0,
+como la de `control.olvido`. La escriben las puertas de identidad y las de empleo;
+la aplicación no la lee. Su porqué está en
+`../talento/rondas/r21-la-apertura/plan.md`, decisión 25. Pendiente de la
 aprobación de un administrador.
 
 Con R4 de Talento (decisiones de la fundadora del 7-dic-2026) entra a la lista

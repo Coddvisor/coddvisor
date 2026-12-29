@@ -301,7 +301,31 @@ Ninguna.
   quitar con el núcleo de su puerta, y restaurar cancela las invitaciones
   pendientes (decisión 25 del plan). Un aviso que el equipo retiró después de
   la copia vuelve a la vista; no quita datos ya dados, y queda como pregunta
-  a la fundadora.)
+  a la fundadora.) (Corrección del 29-dic-2026: sí devolvía datos, porque con el
+  aviso a la vista el negocio vuelve a leer a quienes postularon. La pregunta
+  está respondida abajo.)
+- Si el equipo retira un aviso después de la copia, al restaurar vuelve a la
+  vista. ¿Se resuelve antes de abrir o se deja para la segunda entrega, con las
+  pausas? Antes de abrir: el retiro se anota como los demás accesos, va en la
+  lista de afuera, y restaurar lo vuelve a retirar (RF-TAL-16; decisión 26 del
+  plan). Su código va en una solicitud propia, después de la 4 y antes de los
+  flujos. Se descartó esperar, porque hasta entonces quien restaure tendría que
+  buscar a mano los avisos retirados y ninguna comprobación le diría si se le
+  pasa uno. FA, 2026-12-29.
+- ¿La lista de afuera dice por qué se retiró cada aviso? No: solo que se retiró,
+  y qué día. El identificador de un aviso es público, así que quien tuviera la
+  lista sabría qué negocio se retiró por «cobra a quien postula» o por
+  «discrimina», también si es una persona natural, y la lista no se borra. A
+  cambio, después de una restauración el negocio lee que el equipo ya lo había
+  retirado, sin el motivo exacto. No se le preguntó a la fundadora: va como la
+  opción recomendada y se aprueba con este cambio del plan. La escribió FA el
+  29-dic-2026.
+- Si el equipo deja de dar por verificada la dirección de un local después de la
+  copia, al restaurar vuelve a figurar como verificada y el negocio puede citar
+  ahí a alguien para su primera entrevista. ¿Se suma, o queda como revisión a mano
+  en la guía? Se suma, con la misma forma: se anota, va en la lista de afuera, y
+  restaurar la vuelve a quitar (RF-TAL-14, RF-TAL-16; decisión 27 del plan). Va en
+  la misma solicitud que los avisos retirados. FA, 2026-12-29.
 - ¿Cómo se guarda cada versión de los textos del abogado? Un documento entero
   por versión, en el catálogo de textos, por parte y por país: el abogado
   revisa su texto tal como lo escribió, y probar qué aceptó un negocio en enero

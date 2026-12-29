@@ -83,6 +83,21 @@ declare module "@tanstack/react-router" {
   interface StaticDataRouteOption extends DatosDeLaRuta {}
 }
 
+/**
+ * Las páginas que se abren sin cuenta: llegan enteras con la primera bajada (RF-TAL-27), porque son las que abre quien
+ * llega de un enlace y partirlas haría esperar dos archivos, uno detrás del otro. Toda ruta que no está aquí baja su
+ * pantalla en su propio archivo, al abrirla (archivo-aparte.ts): lo vigila menu.test.ts. Si una de estas
+ * crece mucho, se parte también y se quita de aquí.
+ */
+export const RUTAS_SIN_CUENTA = [
+  "/",
+  "/entrar",
+  "/para-negocios",
+  "/invitacion",
+  "/aviso/$direccion",
+  "/trabajos/$id",
+] as const;
+
 /** Lo que falta o está mal en lo que una ruta declara; vacío si está completo. */
 export function faltasDeLaRuta(datos: unknown): string[] {
   const d = (typeof datos === "object" && datos !== null ? datos : {}) as Record<string, unknown>;

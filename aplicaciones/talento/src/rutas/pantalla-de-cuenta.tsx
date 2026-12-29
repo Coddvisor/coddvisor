@@ -38,8 +38,8 @@ import { BotonALaPagina } from "../enlaces.ts";
 import { elegirLado, olvidarLado, pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import { ladoDelMenu, PASOS, VISITA } from "../menu.ts";
+import { olvidarBorrador } from "../mi-perfil.ts";
 import { TarjetaEscribanos } from "../piezas/escribanos.tsx";
-import { olvidarBorrador } from "./perfil.tsx";
 
 const ruta = getRouteApi("/cuenta");
 
