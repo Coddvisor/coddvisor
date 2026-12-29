@@ -73,6 +73,11 @@ export interface DatosDeLaRuta {
    * mientras llega lo suyo, y lo escrito sigue ahí si la cuenta es la misma.
    */
   readonly diceSiCambio?: boolean;
+  /**
+   * Cargarla abre los datos de una persona y queda anotado quién los abrió (RF-TAL-10): si cambia quién mira, no se
+   * vuelve a cargar a nombre de la otra cuenta, y en su lugar queda esta dirección, con los datos de la suya.
+   */
+  readonly siCambiaQuienMira?: "/avisos" | "/avisos/$id/postulaciones";
 }
 
 declare module "@tanstack/react-router" {

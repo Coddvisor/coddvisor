@@ -771,3 +771,30 @@ test("EX-04, RF-TAL-12: si se va de la página con la respuesta en camino y no s
   soltar();
   await expect(page.getByRole("status").getByText(/Ana Torres/)).toBeVisible();
 });
+
+test("RF-TAL-10: con una ficha abierta, si entra otra cuenta del negocio en otra pestaña queda en la lista, y nadie se abre solo", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, conDosAbiertas());
+  await abrir(page, s);
+  await page.getByRole("link", { name: "Ana Torres" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Ana Torres" })).toBeVisible();
+  const antes = s.personas.map((p) => p.lecturas);
+  await page.route("**/api/cuenta", (r) =>
+    r.fulfill({
+      json: {
+        id: crypto.randomUUID(),
+        nombre: "Beto Salas",
+        correo: "beto@ejemplo.pe",
+        negocioActivo: crypto.randomUUID(),
+        partesDelEquipo: [],
+      },
+    }),
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page).toHaveURL(new RegExp(`/avisos/${s.aviso}/postulaciones$`));
+  await expect(filas(page).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Ana Torres" })).toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect(s.personas.map((p) => p.lecturas)).toEqual(antes);
+});

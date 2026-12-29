@@ -162,7 +162,13 @@ function NoSeAbrio({ fallo }: { fallo: Fallo }) {
 export const postulacion = createRoute({
   getParentRoute: () => postulacionesDelAviso,
   path: "$postulacion",
-  staticData: { lado: "negocio", pestana: "postulantes", ancho: "comun", portada: true },
+  staticData: {
+    lado: "negocio",
+    pestana: "postulantes",
+    ancho: "comun",
+    portada: true,
+    siCambiaQuienMira: "/avisos/$id/postulaciones",
+  },
   // Nunca antes de tocarla: pedirla gasta una lectura (RF-TAL-10).
   preload: false,
   // Al salir de ella no queda en la memoria: ni sus datos personales, ni en qué iba la última vez.
@@ -216,7 +222,13 @@ export const postulacion = createRoute({
 export const postulacionDeAntes = createRoute({
   getParentRoute: () => raiz,
   path: "/postulaciones/$id",
-  staticData: { lado: "negocio", pestana: "postulantes", ancho: "columna" },
+  // Sin abrirla no se sabe de qué aviso es: si cambia quién mira, a Mis avisos.
+  staticData: {
+    lado: "negocio",
+    pestana: "postulantes",
+    ancho: "columna",
+    siCambiaQuienMira: "/avisos",
+  },
   preload: false,
   loader: async ({ params }): Promise<Fallo> => {
     const r = await leer(params.id);

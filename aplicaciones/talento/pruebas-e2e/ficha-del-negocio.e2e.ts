@@ -885,12 +885,16 @@ test("RF-TAL-10, 11 y 14: con otra cuenta en la misma pestaña, la ficha empieza
   page,
 }) => {
   const m: Manejos = { cuenta: id() };
-  await abrir(page, una({ entrevista: entrevista("realizada") }), m);
+  const u = una({ entrevista: entrevista("realizada") });
+  await abrir(page, u, m);
   await verCelular(page);
   await suMensaje(page).fill("Borrador de la primera");
   await boton(page, INVITAR).click();
   await llenar(page);
   await entraOtra(page, m);
+  // No se abre sola a nombre de la otra cuenta: queda la lista, y la abre ella.
+  await enLaLista(page, u).click();
+  await expect(elNombre(page, u)).toBeVisible();
   await expect(boton(page, ENVIAR)).toHaveCount(0);
   await expect(boton(page, "talento.celular.ver")).toBeVisible();
   await expect(page.getByText(CELULAR)).toHaveCount(0);
@@ -905,16 +909,24 @@ test("RF-TAL-10 y 11: mientras llega lo de la otra cuenta, ni la copia ni el cel
   await abrir(page, u, m);
   await verCelular(page);
   const { espera, soltar } = retener();
-  m.leer = async (r) => {
+  const abiertas: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/leer")) abiertas.push(r.url());
+  });
+  const DEL_AVISO = /\/api\/talento\/avisos\/[^/]+$/u;
+  await page.route(DEL_AVISO, async (r) => {
     await espera;
-    await problema(r, 404, "talento.errores.postulacion_no_encontrada");
-  };
-  const pedida = page.waitForRequest(/\/leer$/u);
+    await problema(r, 404, "talento.errores.aviso_no_encontrado");
+  });
+  const pedido = page.waitForRequest(DEL_AVISO);
   await entraOtra(page, m);
-  await pedida;
+  await pedido;
   await expect(page.getByText(CELULAR)).toHaveCount(0);
   await expect(page.getByText(u.nombre)).toHaveCount(0);
   soltar();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(await page.getByText(u.nombre).count()).toBe(0);
+  expect(abiertas).toEqual([]);
 });
 
 test("RF-TAL-10: una respuesta atrasada no le dice a la otra cuenta el nombre de quien postuló", async ({
