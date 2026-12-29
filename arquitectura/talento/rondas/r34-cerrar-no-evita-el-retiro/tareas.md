@@ -92,13 +92,13 @@ alguna función (plan, «Lo que se cruza con otras rondas»).
   `rutaCaso`. Necesita: T10. Cumple: RF-TAL-17.
   Hecho cuando: la prueba pasa y los sueldos de cada texto llevan los decimales
   de su moneda. (hecha por FA, 2026-12-28)
-- [ ] T12 La pantalla del caso y la maqueta: primero, en
+- [x] T12 La pantalla del caso y la maqueta: primero, en
   `revision-de-avisos.e2e.ts`, «lee la frase reportada de un aviso cerrado y lo
   retira» y «desestimar uno cerrado no dice que sigue a la vista»; después
   `equipo.tsx`, los textos del plan en `talento.json` y la maqueta.
   Necesita: T11. Cumple: RF-TAL-17.
   Hecho cuando: las dos pruebas pasan y `revisor-de-pantallas` no deja
-  hallazgos a 375 px, en claro y en oscuro.
+  hallazgos a 375 px, en claro y en oscuro. (hecha por FA, 2026-12-28)
 - [ ] T13 La `/revision-adversaria` de esta solicitud, con lo que el caso podría
   dejar deducir de quien reportó, y `arquitectura/modulos/empleo.md` al día.
   Necesita: T12. Cumple: RF-TAL-17.

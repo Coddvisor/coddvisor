@@ -192,7 +192,7 @@ Según el rol:
 |---|---|---|
 | Cifras | Visitas por día, lo más visto, de dónde llegan y desde qué equipo; negocios verificados, avisos abiertos y pausados, postulaciones y quién responde a tiempo. Todo sumado, nunca una persona | Los tres roles |
 | Negocios | Cada negocio con su Ficha RUC: si llegó, si espera revisión o si no la envió. Desde el 11-dic-2026 la Ficha es opcional y no hay plazo (RNF-SEG-07); con `obligatoria: true` en `datos.js` vuelven el plazo, lo que vence primero arriba y lo vencido con sus avisos pausados | Revisor y administrador |
-| La cola | Primeros avisos (el de una empresa, con su RUC y su razón social), reportes, cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
+| La cola | Primeros avisos (el de una empresa, con su RUC y su razón social), reportes (primero lo que se reportó, aunque el negocio cierre y lo cambie: R34), cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
 | Quién lo ve | Las personas del equipo, su rol y lo que leyó y decidió cada una. Solo se ve: la lista la cambia un administrador del repositorio | Administrador |
 
 ## El CV a toques
