@@ -456,6 +456,9 @@
   .vitrina .cifra-c:nth-child(odd) { border-left: 0; }
   .vitrina .cifra-c:nth-child(-n+2) { border-top: 0; }
   .vitrina .cifra-c b { font-size: 20px; }
+  .vitrina .cifra-c:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .vitrina .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
+  .vitrina .pendiente > .btn { grid-column: 1 / -1; }
   .vitrina .rejilla-2 { grid-template-columns: minmax(0, 1fr); }
   .vitrina .acciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vitrina .accion { flex-direction: column; align-items: flex-start; min-height: 96px; }

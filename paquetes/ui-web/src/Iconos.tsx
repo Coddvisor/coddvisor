@@ -281,6 +281,33 @@ export function IconoTienda({ clase }: { clase?: string | undefined }) {
   );
 }
 
+/** El inicio de un lado. Lucide: house. */
+export function IconoCasa({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="casa"
+      clase={clase}
+      trazos={[
+        "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8",
+        "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+      ]}
+    />
+  );
+}
+
+/** Alguien escribió y espera que le contesten. Lucide: message-square. */
+export function IconoMensaje({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="mensaje"
+      clase={clase}
+      trazos={[
+        "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+      ]}
+    />
+  );
+}
+
 /** Lo que publica un negocio, sus avisos. Lucide: briefcase. */
 export function IconoMaletin({ clase }: { clase?: string | undefined }) {
   return (
