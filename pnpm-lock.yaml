@@ -485,6 +485,9 @@ importers:
       '@coddvisor/base':
         specifier: workspace:*
         version: link:../../paquetes/base
+      '@coddvisor/correo':
+        specifier: workspace:*
+        version: link:../../paquetes/correo
       '@coddvisor/empleo':
         specifier: workspace:*
         version: link:../../modulos/empleo
@@ -497,6 +500,9 @@ importers:
       '@coddvisor/tesoreria':
         specifier: workspace:*
         version: link:../../modulos/tesoreria
+      '@coddvisor/textos':
+        specifier: workspace:*
+        version: link:../../paquetes/textos
       '@hono/node-server':
         specifier: 'catalog:'
         version: 2.1.13(hono@5.0.4)
@@ -516,9 +522,6 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@coddvisor/textos':
-        specifier: workspace:*
-        version: link:../../paquetes/textos
       '@electric-sql/pglite':
         specifier: 'catalog:'
         version: 0.4.6
@@ -760,6 +763,12 @@ importers:
       '@coddvisor/base':
         specifier: workspace:*
         version: link:../../paquetes/base
+      '@coddvisor/correo':
+        specifier: workspace:*
+        version: link:../../paquetes/correo
+      '@coddvisor/nucleo':
+        specifier: workspace:*
+        version: link:../../paquetes/nucleo
       '@hono/zod-openapi':
         specifier: 'catalog:'
         version: 1.6.5(hono@5.0.4)(zod@4.6.7)

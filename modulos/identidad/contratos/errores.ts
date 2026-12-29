@@ -6,6 +6,11 @@ const CLAVES: Readonly<Record<string, string>> = {
   // El mismo correo llegó con otro identificador de Google: no se une a la
   // cuenta que ya existe (identidad.md, «Entrar»). La persona escribe a soporte.
   account_not_linked: "identidad.entrar.errores.cuenta_ya_existe",
+  // La cuenta nació con un código y Google no asegura de quién es ese correo: se
+  // entra con otro código (RF-TAL-55).
+  correo_pide_codigo: "identidad.entrar.errores.google_no_asegura",
+  // Nació con un código y está suspendida: tampoco entra con su Google.
+  cuenta_suspendida: "identidad.codigo.errores.suspendida",
   // Sin alta permitida vigente o con el correo sin verificar.
   unable_to_create_user: "identidad.entrar.errores.sin_alta",
   // Google no entregó el código ni los datos de la persona: es de Google.

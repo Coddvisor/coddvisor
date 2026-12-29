@@ -33,6 +33,27 @@ const imagenParaCompartir: Plugin = {
 };
 
 /**
+ * El logo de los correos (RF-TAL-55). Un correo no lee SVG y pide la imagen por su dirección:
+ * por eso sale con nombre fijo, el que escribe el servidor (correo-del-codigo.ts). Ninguna
+ * pantalla lo baja.
+ */
+const logoDelCorreo: Plugin = {
+  name: "coddvisor-logo-del-correo",
+  generateBundle() {
+    this.emitFile({
+      type: "asset",
+      fileName: "logo-correo.png",
+      source: readFileSync(
+        new URL(
+          "../../marca/logo/png/coddvisor-logotipo-horizontal-fondo-oscuro.png",
+          import.meta.url,
+        ),
+      ),
+    });
+  },
+};
+
+/**
  * El programa que pone lo elegido en «Apariencia» antes de pintar (RF-TAL-43): sin él, quien eligió oscuro vería la
  * página clara un instante. Va suelto, no como módulo, porque un módulo espera a que la página termine de leerse; y en
  * su archivo, porque la puerta no deja correr programas escritos en el HTML. Vite no empaqueta un programa suelto: aquí
@@ -84,6 +105,7 @@ export default defineConfig({
     delCatalogo,
     sinLosTextosDeLaCaja,
     imagenParaCompartir,
+    logoDelCorreo,
     antesDePintar(),
     // /privacidad/ y /terminos/, desde el registro y los documentos (RF-TAL-34).
     paginasLegales(),

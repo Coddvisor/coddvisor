@@ -126,6 +126,7 @@
   --spacing-master-narrow: var(--size-master-narrow);
   --spacing-masthead: var(--size-masthead);
   --spacing-masthead-phone: var(--size-masthead-phone);
+  --spacing-menu: var(--size-menu);
   --spacing-panel: var(--size-panel);
   --spacing-radio: var(--size-radio);
   --spacing-sidebar: var(--size-sidebar);

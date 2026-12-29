@@ -131,12 +131,12 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 
 ## Solicitud 3: las pantallas
 
-- [ ] T35 La maqueta: «Equipo de Coddvisor» y la invitación, en
+- [x] T35 La maqueta: «Equipo de Coddvisor» y la invitación, en
   `prototipos/talento-rediseno/equipo.js`. Cumple: RF-TAL-52. Hecho cuando: la
-  persona la vio en el celular y en la computadora.
-- [ ] T36 Ordenar: una sola pieza para preparar la app y dar el código, hoy
+  persona la vio en el celular y en la computadora. (hecha por FA, 2026-12-28)
+- [x] T36 Ordenar: una sola pieza para preparar la app y dar el código, hoy
   repetida en `equipo.tsx` e `integrantes.tsx`. Cumple: RF-TAL-52. Hecho cuando:
-  sus pruebas de punta a punta pasan sin tocarlas.
+  sus pruebas de punta a punta pasan sin tocarlas. (hecha por FA, 2026-12-28)
 - [ ] T37 Las pruebas de punta a punta, que fallan, con quien administra y quien
   revisa. Necesita: T34. Cumple: RF-TAL-52. Hecho cuando: fallan por lo que falta.
 - [ ] T38 La ruta, la fila del menú y la lista con «Ver más personas». Necesita:

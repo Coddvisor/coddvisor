@@ -3,15 +3,16 @@
 // recibe el Marco: las pestañas del lado, cuál va marcada y la acción de la cabecera. Aquí no hay React ni
 // textos escritos: las pestañas dicen la clave de su texto en el catálogo, y quien arma el Marco la lee.
 //
-// - Una página que no es de ningún lado (Mi cuenta, Abrir su negocio, la invitación, Entrar) muestra el
-//   menú de quien busca trabajo, y no marca ninguna pestaña.
 // - Cada quien ve el menú de su lado solo si lo tiene: el del negocio, con un negocio; el del equipo, con un rol
 //   que deja ver las cifras o revisar avisos, y solo con esas filas. Si no, ve el de quien busca trabajo, que es el de la visita.
+// - Los dos lados no se juntan (RF-TAL-59, R52): el menú de la cuenta lleva solo lo del suyo. Quien tiene un
+//   negocio está de ese lado también en lo que no es de ninguno (Mi cuenta, la invitación) o vale para los dos (la
+//   portada, un aviso), salvo que haya pasado a buscar trabajo en esta pestaña (lado-elegido.ts).
 // - La pestaña de una ruta es la de su fila, o ninguna si la página no tiene fila: Publicar y cambiar un
 //   aviso son parte de Mis avisos, y Mi perfil no tiene fila.
 import type { PropsDeLaPagina } from "@coddvisor/ui-web";
 
-/** De quién es una página. «Ninguno»: de nadie en particular; muestra el lado de quien busca trabajo. */
+/** De quién es una página. «Ninguno»: de nadie en particular; muestra el lado donde está quien mira. */
 export const LADOS = ["persona", "negocio", "equipo", "ninguno"] as const;
 export type Lado = (typeof LADOS)[number];
 /** Los lados que tienen menú propio. */
@@ -44,7 +45,6 @@ export const PESTANAS = {
   },
   mis_avisos: { lado: "negocio", href: "/avisos", texto: "talento.avisos.titulo" },
   postulantes: { lado: "negocio", href: "/postulantes", texto: "talento.postulantes.titulo" },
-  su_equipo: { lado: "negocio", href: "/negocio/equipo", texto: "talento.integrantes.titulo" },
   cifras: { lado: "equipo", href: "/equipo/cifras", texto: "talento.cifras.titulo" },
   revision: { lado: "equipo", href: "/equipo", texto: "talento.equipo.titulo" },
 } as const satisfies Readonly<Record<string, Pestana>>;
@@ -56,6 +56,11 @@ export interface DatosDeLaRuta {
   /** Su fila del menú, o null si la página no tiene la suya. */
   readonly pestana: ClaveDePestana | null;
   readonly ancho: AnchoDeLaPagina;
+  /**
+   * Su pestaña es de quien busca trabajo, pero también la mira un negocio (la portada, un aviso): no le cambia el
+   * lado a quien tiene uno (RF-TAL-59).
+   */
+  readonly valeParaLosDos?: true;
   /**
    * La página pone ella misma su portada oscura, con sus datos (el nombre de la persona, el puesto), y
    * debajo su Pagina: la raíz no la envuelve (R36). Va también en las rutas hijas que se ven dentro de ella.
@@ -157,38 +162,48 @@ const ACCIONES = {
   entrar: { href: "/entrar", texto: "talento.menu.entrar", icono: "entrar" },
 } as const satisfies Readonly<Record<string, AccionDelMenu>>;
 
-/** Una fila del menú de la cuenta que depende del lado: «Mi negocio», «Ir a mi negocio» o «Buscar trabajo». */
-export interface OtroLado {
+/** Una fila del menú de la cuenta. */
+export interface FilaDeLaCuenta {
   readonly href: string;
   /** La clave de su texto. */
   readonly texto: string;
   /** Su ícono, por nombre. */
-  readonly icono: "buscar" | "tienda";
+  readonly icono: "usuario" | "ajustes" | "tienda" | "usuarios" | "buscar";
+  /** Tocarla pasa a quien tiene negocio al otro lado: la página a la que lleva vale para los dos. */
+  readonly pasaA?: "persona";
 }
 
-const BUSCAR_TRABAJO: OtroLado = {
-  href: "/",
-  texto: "talento.menu.buscar_trabajo",
-  icono: "buscar",
-};
-/** Del lado del negocio, su página (R46): va aquí y no en las pestañas, que en el celular no caben. */
-const MI_NEGOCIO: OtroLado = {
-  href: "/negocio",
-  texto: "talento.negocio.titulo",
-  icono: "tienda",
-};
-const IR_A_MI_NEGOCIO: OtroLado = {
-  href: "/avisos",
-  texto: "talento.menu.ir_a_mi_negocio",
-  icono: "tienda",
-};
+const FILAS = {
+  mi_perfil: { href: "/perfil", texto: "talento.menu.mi_perfil", icono: "usuario" },
+  mi_cuenta: { href: "/cuenta", texto: "talento.menu.mi_cuenta", icono: "ajustes" },
+  mi_negocio: { href: "/negocio", texto: "talento.negocio.titulo", icono: "tienda" },
+  su_equipo: { href: "/negocio/equipo", texto: "talento.integrantes.titulo", icono: "usuarios" },
+} as const satisfies Readonly<Record<string, FilaDeLaCuenta>>;
 
-/** A dónde más lleva el menú de la cuenta, según el lado donde está. */
-function otrosLadosDe(lado: LadoConMenu, quien: Quien): readonly OtroLado[] {
+/** A dónde lleva el logo en cada lado: su primera página. */
+const INICIOS = { persona: "/", negocio: "/avisos", equipo: "/" } as const satisfies Readonly<
+  Record<LadoConMenu, string>
+>;
+
+/** El paso de un lado al otro: solo en Mi cuenta, para quien tiene negocio, y en el menú del equipo de Coddvisor. */
+export const PASOS = {
+  persona: {
+    href: INICIOS.persona,
+    texto: "talento.menu.buscar_trabajo",
+    icono: "buscar",
+    pasaA: "persona",
+  },
+  negocio: { href: INICIOS.negocio, texto: "talento.menu.ir_a_mi_negocio", icono: "tienda" },
+} as const satisfies Readonly<Record<string, FilaDeLaCuenta>>;
+
+/** Los grupos del menú de la cuenta, con una línea entre uno y otro. «Salir» va siempre al final (raiz.tsx). */
+function cuentaDe(lado: LadoConMenu, quien: Quien): readonly (readonly FilaDeLaCuenta[])[] {
   if (!quien.entro) return [];
-  if (lado === "negocio") return [MI_NEGOCIO, BUSCAR_TRABAJO];
-  const alNegocio = quien.tieneNegocio ? [IR_A_MI_NEGOCIO] : [];
-  return lado === "equipo" ? [BUSCAR_TRABAJO, ...alNegocio] : alNegocio;
+  if (lado === "negocio")
+    return [[FILAS.mi_negocio, ...(quien.veSuEquipo ? [FILAS.su_equipo] : []), FILAS.mi_cuenta]];
+  const suyo = [FILAS.mi_perfil, FILAS.mi_cuenta];
+  if (lado === "persona") return [suyo];
+  return [suyo, [PASOS.persona, ...(quien.tieneNegocio ? [PASOS.negocio] : [])]];
 }
 
 export interface PestanaDelMenu extends Pestana {
@@ -201,26 +216,33 @@ export interface MenuDeLaPagina {
   readonly lado: LadoConMenu;
   readonly pestanas: readonly PestanaDelMenu[];
   readonly accion: AccionDelMenu | null;
-  /** Lo que el menú de la cuenta ofrece según el lado: su negocio y pasar al otro lado. */
-  readonly otrosLados: readonly OtroLado[];
+  /** Lo que lleva el menú de la cuenta, por grupos; vacío sin cuenta. */
+  readonly cuenta: readonly (readonly FilaDeLaCuenta[])[];
+  /** A dónde lleva el logo. */
+  readonly inicio: string;
   /** Los sitios que la barra de abajo guarda hasta saber quién mira, para que nada salte; 0 si ya se sabe. */
   readonly porLlegar: number;
 }
 
-/** El lado cuyo menú ve esta persona en una página de este lado. */
-export function ladoDelMenu(lado: Lado, quien: Quien): LadoConMenu {
-  if (lado === "negocio" && quien.tieneNegocio) return "negocio";
-  if (lado === "equipo" && (quien.revisaAvisos || quien.veCifras)) return "equipo";
-  return "persona";
+/** El lado de una página, si ella lo decide. */
+type LadoDeLaRuta = Pick<DatosDeLaRuta, "lado" | "valeParaLosDos">;
+
+/** El lado que una página le deja puesto a quien tiene un negocio, o null si conserva el que había. */
+export function ladoQuePone(datos: LadoDeLaRuta, quien: Quien): "persona" | "negocio" | null {
+  if (!quien.tieneNegocio || datos.valeParaLosDos) return null;
+  return datos.lado === "persona" || datos.lado === "negocio" ? datos.lado : null;
+}
+
+/** El lado cuyo menú ve esta persona en esta página; `buscaTrabajo` si tiene negocio y pasó al otro lado. */
+export function ladoDelMenu(datos: LadoDeLaRuta, quien: Quien, buscaTrabajo: boolean): LadoConMenu {
+  if (datos.lado === "equipo" && (quien.revisaAvisos || quien.veCifras)) return "equipo";
+  if (!quien.tieneNegocio) return "persona";
+  return ladoQuePone(datos, quien) ?? (buscaTrabajo ? "persona" : "negocio");
 }
 
 function clavesDe(lado: LadoConMenu, quien: Quien): readonly ClaveDePestana[] {
   if (lado === "negocio")
-    return [
-      "mis_avisos",
-      ...(quien.revisaPostulantes ? (["postulantes"] as const) : []),
-      ...(quien.veSuEquipo ? (["su_equipo"] as const) : []),
-    ];
+    return ["mis_avisos", ...(quien.revisaPostulantes ? (["postulantes"] as const) : [])];
   if (lado === "equipo")
     return [
       ...(quien.veCifras ? (["cifras"] as const) : []),
@@ -236,7 +258,8 @@ function accionDe(lado: LadoConMenu, quien: Quien): AccionDelMenu | null {
 
 /**
  * Mientras no se sabe quién mira: Avisos vale para todos. La otra pestaña y «Entrar» o «Cuenta» dependen de la
- * cuenta; quien entró y quien no tienen las mismas dos, así que se guarda su sitio.
+ * cuenta; quien entró, quien no y quien revisa postulantes en su negocio tienen los mismos lugares, así que se
+ * guardan. Solo a quien publica avisos y no revisa postulantes le queda uno menos al llegar su cuenta (R52, a la vista).
  */
 const SIN_SABER_QUIEN = { claves: ["avisos"], porLlegar: 2 } as const;
 
@@ -244,8 +267,12 @@ const SIN_SABER_QUIEN = { claves: ["avisos"], porLlegar: 2 } as const;
  * El menú de una página, con su pestaña marcada: una sola, o ninguna si la página no tiene fila. Con `quien` en
  * null todavía no se sabe quién mira: no se ofrece entrar a quien quizá ya entró, ni al revés.
  */
-export function menuDeLaRuta(datos: DatosDeLaRuta, quien: Quien | null): MenuDeLaPagina {
-  const lado = quien ? ladoDelMenu(datos.lado, quien) : "persona";
+export function menuDeLaRuta(
+  datos: DatosDeLaRuta,
+  quien: Quien | null,
+  buscaTrabajo = false,
+): MenuDeLaPagina {
+  const lado = quien ? ladoDelMenu(datos, quien, buscaTrabajo) : "persona";
   const claves = quien ? clavesDe(lado, quien) : SIN_SABER_QUIEN.claves;
   return {
     lado,
@@ -255,7 +282,8 @@ export function menuDeLaRuta(datos: DatosDeLaRuta, quien: Quien | null): MenuDeL
       marcada: clave === datos.pestana,
     })),
     accion: quien ? accionDe(lado, quien) : null,
-    otrosLados: quien ? otrosLadosDe(lado, quien) : [],
+    cuenta: quien ? cuentaDe(lado, quien) : [],
+    inicio: INICIOS[lado],
     porLlegar: quien ? 0 : SIN_SABER_QUIEN.porLlegar,
   };
 }

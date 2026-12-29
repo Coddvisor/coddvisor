@@ -538,16 +538,55 @@ window.D = {
   // por día y por página, sin cookies ni direcciones; las demás cifras, de la base; y la lista de quién ve
   // el panel la cambia un administrador del repositorio por una solicitud revisada, no desde aquí.
   equipoCoddvisor: {
+    // Quiénes están en el equipo (R44, RF-TAL-52). Van por la última vez que entraron. Los correos son inventados.
+    // situacion: activo; por_confirmar, si aceptó y otra persona todavía no confirma que la app es suya; sin_app, si la app se
+    // quitó; o sin_acceso. fijo: su lugar lo cambia solo un administrador del repositorio (RF-TAL-06). app: cuándo la preparó.
+    // enLaBarra: las tres personas con las que se prueba la maqueta, una por rol.
     personas: [
-      { id: 'lucia', nombre: 'Lucía Paredes', rol: 'administrador', ultima: 0 },
-      { id: 'diego', nombre: 'Diego Salas', rol: 'revisor', ultima: 1 },
-      { id: 'marta', nombre: 'Marta Ríos', rol: 'lector', ultima: 3 },
+      { id: 'lucia', nombre: 'Lucía Paredes', correo: 'lucia.paredes.ejemplo@gmail.com', rol: 'administrador', situacion: 'activo', ultima: { hace: 0, hora: '9:12' }, desde: { hace: 21, hora: '11:40' }, invito: 'patricia', app: { hace: 21, hora: '11:36' }, enLaBarra: true },
+      { id: 'ines', nombre: 'Inés Caro', correo: 'ines.caro.ejemplo@gmail.com', rol: 'revisor', situacion: 'por_confirmar', ultima: { hace: 0, hora: '8:47' }, desde: { hace: 0, hora: '8:45' }, invito: 'lucia', app: { hace: 0, hora: '8:42' } },
+      { id: 'patricia', nombre: 'Patricia Luna', correo: 'patricia.luna.ejemplo@gmail.com', rol: 'administrador', situacion: 'activo', fijo: true, ultima: { hace: 1, hora: '19:05' }, desde: { hace: 24, hora: '10:00' }, app: { hace: 24, hora: '9:58' } },
+      { id: 'diego', nombre: 'Diego Salas', correo: 'diego.salas.ejemplo@gmail.com', rol: 'revisor', situacion: 'activo', ultima: { hace: 1, hora: '18:20' }, desde: { hace: 18, hora: '16:10' }, invito: 'lucia', app: { hace: 18, hora: '16:04' }, enLaBarra: true },
+      { id: 'marta', nombre: 'Marta Ríos', correo: 'marta.rios.ejemplo@gmail.com', rol: 'lector', situacion: 'activo', ultima: { hace: 3, hora: '12:31' }, desde: { hace: 15, hora: '9:25' }, invito: 'lucia', app: { hace: 15, hora: '9:20' }, enLaBarra: true },
+      { id: 'tomas', nombre: 'Tomás Arce', correo: 'tomas.arce.ejemplo@gmail.com', rol: 'revisor', situacion: 'sin_acceso', ultima: { hace: 6, hora: '17:55' }, desde: { hace: 17, hora: '15:02' }, invito: 'patricia', app: { hace: 17, hora: '14:58' } },
+      { id: 'nadia', nombre: 'Nadia Flores', correo: 'nadia.flores.ejemplo@gmail.com', rol: 'lector', situacion: 'activo', ultima: { hace: 8, hora: '10:14' }, desde: { hace: 14, hora: '18:33' }, invito: 'patricia', app: { hace: 14, hora: '18:29' } },
+      { id: 'julio', nombre: 'Julio Peña', correo: 'julio.pena.ejemplo@gmail.com', rol: 'revisor', situacion: 'activo', ultima: { hace: 9, hora: '8:20' }, desde: { hace: 13, hora: '13:47' }, invito: 'lucia', app: { hace: 13, hora: '13:41' } },
     ],
+    // Las invitaciones sin aceptar, de la que vence primero a la última. correoEstado: en_camino, enviado o no_salio.
+    invitaciones: [
+      { id: 'valeria', nombre: 'Valeria Cruz', correo: 'valeria.cruz.ejemplo@gmail.com', rol: 'lector', invito: 'patricia', hecha: { hace: 7, hora: '18:30' }, vence: { hace: 0, hora: '18:30' }, correoEstado: 'enviado' },
+      { id: 'camila', nombre: 'Camila Soto', correo: 'camila.soto.ejemplo@gmail.com', rol: 'revisor', invito: 'lucia', hecha: { hace: 3, hora: '10:20' }, vence: { hace: -4, hora: '10:20' }, correoEstado: 'enviado' },
+      { id: 'oscar', nombre: 'Óscar Medina', correo: 'oscar.medina.ejemplo@gmail.com', rol: 'administrador', invito: 'patricia', hecha: { hace: 1, hora: '19:01' }, vence: { hace: -6, hora: '19:01' }, correoEstado: 'no_salio' },
+      { id: 'hugo', nombre: 'Hugo Ramos', correo: 'hugo.ramos.ejemplo@gmail.com', rol: 'revisor', invito: 'lucia', hecha: { hace: 0, hora: '9:15' }, vence: { hace: -7, hora: '9:15' }, correoEstado: 'en_camino' },
+    ],
+    // El historial de cambios, del más nuevo al más viejo. Una invitación que venció, se canceló o cerró no dice a quién.
+    // La última fila muestra lo que queda a los 2 años: qué pasó y cuándo, sin nombres.
+    cambios: [
+      { que: 'invito', quien: 'lucia', a: 'hugo', rol: 'revisor', cuando: { hace: 0, hora: '9:15' } },
+      { que: 'acepto', quien: 'ines', cuando: { hace: 0, hora: '8:45' } },
+      { que: 'invito', quien: 'patricia', a: 'oscar', rol: 'administrador', cuando: { hace: 1, hora: '19:01' } },
+      { que: 'cancelo', quien: 'patricia', cuando: { hace: 2, hora: '16:22' } },
+      { que: 'invito', quien: 'lucia', a: 'ines', rol: 'revisor', cuando: { hace: 2, hora: '15:10' } },
+      { que: 'nombre', quien: 'lucia', de: 'Diego Sala', al: 'Diego Salas', cuando: { hace: 3, hora: '11:08' } },
+      { que: 'reenvio', quien: 'lucia', a: 'camila', cuando: { hace: 3, hora: '10:20' } },
+      { que: 'quito', quien: 'patricia', a: 'tomas', cuando: { hace: 5, hora: '9:30' } },
+      { que: 'rol', quien: 'lucia', a: 'diego', de: 'lector', al: 'revisor', cuando: { hace: 11, hora: '15:44' } },
+      { que: 'invito', quien: null, a: null, rol: 'revisor', cuando: { hace: 760, hora: '12:05' } },
+    ],
+    // Lo que en producción son datos: cuántos días vale una invitación, cuántas se envían por día y cuántas filas trae
+    // cada lista (10, 10 y 20). Aquí las listas son más cortas, para que «Ver más» se vea con estos ejemplos.
+    invitar: { dias: 7, porDia: 10 },
+    filas: { personas: 6, invitaciones: 3, cambios: 5 },
+    // Quiénes salen en los casos que se abren desde «Pantallas». Sin el caso, salen todos.
+    salenEn: { solo: ['patricia'], apagado: ['patricia', 'diego', 'marta'] },
+    ahora: '9:30',
     // Qué ve cada rol. Todos entran con Google (R50, 23-dic-2026): con eso se revisa. Administrar pide además el código.
     roles: {
-      lector: { nombre: 'Solo cifras', ve: ['cifras'], texto: 'Ve las cifras y el tráfico, sin nombres de personas ni de negocios.' },
-      revisor: { nombre: 'Revisor', ve: ['cifras', 'verificacion', 'cola'], texto: 'Además, revisa los negocios, las Fichas RUC y la cola.' },
-      administrador: { nombre: 'Administrador', ve: ['cifras', 'verificacion', 'cola', 'quienes'], texto: 'Además, ve quién entra al panel y lo que leyó cada uno.' },
+      // enElSitio: a qué rol del panel del sitio se parece, para quien viene de allá (R44). ofrecible: si se da al invitar;
+      // un rol se ofrece solo si ya tiene una pantalla que ver (RF-TAL-52).
+      lector: { nombre: 'Solo cifras', enElSitio: 'Integrante', ofrecible: true, ve: ['cifras'], texto: 'Ve las cifras y el tráfico, sin nombres de personas ni de negocios.' },
+      revisor: { nombre: 'Revisor', enElSitio: 'Líder', ofrecible: true, ve: ['cifras', 'verificacion', 'cola'], texto: 'Ve las cifras y revisa los negocios, las Fichas RUC y la cola.' },
+      administrador: { nombre: 'Administrador', enElSitio: 'Administrador', ofrecible: true, ve: ['cifras', 'verificacion', 'cola', 'quienes'], texto: 'Hace lo mismo que un revisor. Además, suma y quita a personas del equipo y decide los reclamos de un RUC.' },
     },
     segundoPaso: { digitos: 6, horas: 12 },
     // Lo que se abre entrando con Google, y por cuántas horas (R50). Lo que no está aquí pide el código. Es hasta
