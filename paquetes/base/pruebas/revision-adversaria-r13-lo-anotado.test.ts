@@ -124,7 +124,7 @@ describe("RF-TAL-25: lo que la foto dice de las funciones y columnas que cambian
 
   it("RF-TAL-25: el comentario de resolver_revision dice que anota la decisión", async () => {
     const c = await comentario(
-      "obj_description('empleo.resolver_revision(uuid,boolean,text)'::regprocedure, 'pg_proc')",
+      "obj_description('empleo.resolver_revision(uuid,boolean,text,text)'::regprocedure, 'pg_proc')",
     );
     assert.include(c, "lectura_del_equipo", "el comentario no dice que la decisión queda anotada");
   });

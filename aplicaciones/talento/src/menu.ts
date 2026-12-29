@@ -148,7 +148,7 @@ const ACCIONES = {
   entrar: { href: "/entrar", texto: "talento.menu.entrar", icono: "entrar" },
 } as const satisfies Readonly<Record<string, AccionDelMenu>>;
 
-/** Una vuelta al otro lado, en el menú de la cuenta: «Ir a mi negocio» o «Buscar trabajo». */
+/** Una fila del menú de la cuenta que depende del lado: «Mi negocio», «Ir a mi negocio» o «Buscar trabajo». */
 export interface OtroLado {
   readonly href: string;
   /** La clave de su texto. */
@@ -162,6 +162,12 @@ const BUSCAR_TRABAJO: OtroLado = {
   texto: "talento.menu.buscar_trabajo",
   icono: "buscar",
 };
+/** Del lado del negocio, su página (R46): va aquí y no en las pestañas, que en el celular no caben. */
+const MI_NEGOCIO: OtroLado = {
+  href: "/negocio",
+  texto: "talento.negocio.titulo",
+  icono: "tienda",
+};
 const IR_A_MI_NEGOCIO: OtroLado = {
   href: "/avisos",
   texto: "talento.menu.ir_a_mi_negocio",
@@ -171,7 +177,7 @@ const IR_A_MI_NEGOCIO: OtroLado = {
 /** A dónde más lleva el menú de la cuenta, según el lado donde está. */
 function otrosLadosDe(lado: LadoConMenu, quien: Quien): readonly OtroLado[] {
   if (!quien.entro) return [];
-  if (lado === "negocio") return [BUSCAR_TRABAJO];
+  if (lado === "negocio") return [MI_NEGOCIO, BUSCAR_TRABAJO];
   const alNegocio = quien.tieneNegocio ? [IR_A_MI_NEGOCIO] : [];
   return lado === "equipo" ? [BUSCAR_TRABAJO, ...alNegocio] : alNegocio;
 }
@@ -186,7 +192,7 @@ export interface MenuDeLaPagina {
   readonly lado: LadoConMenu;
   readonly pestanas: readonly PestanaDelMenu[];
   readonly accion: AccionDelMenu | null;
-  /** Lo que el menú de la cuenta ofrece para pasar al otro lado. */
+  /** Lo que el menú de la cuenta ofrece según el lado: su negocio y pasar al otro lado. */
   readonly otrosLados: readonly OtroLado[];
   /** Los sitios que la barra de abajo guarda hasta saber quién mira, para que nada salte; 0 si ya se sabe. */
   readonly porLlegar: number;

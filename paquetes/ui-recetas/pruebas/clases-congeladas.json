@@ -9,6 +9,7 @@
     "037c01ff6946": "inline-flex relative",
     "04a4af0c4554": "[&>svg]:size-icon-sm font-medium gap-1 inline-flex items-center ms-auto text-body text-link",
     "04f588f5c042": "flex flex-1 flex-col min-w-0",
+    "05f5e892481d": "[&>svg]:shrink-0 [&>svg]:size-icon-md bg-secondary border border-border-strong font-medium font-sans inline-grid place-items-center rounded-control select-none shrink-0 size-control text-foreground text-lead",
     "0631f66890c5": "aria-[current=page]:bg-secondary aria-[current=page]:text-foreground duration-(--duration-hover-out) ease-ui focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium hover:bg-secondary hover:duration-(--duration-hover-in) hover:text-foreground inline-flex items-center min-h-control no-underline px-3 rounded-control text-body text-subtle-foreground transition-[background-color,color] whitespace-nowrap",
     "06c87e031377": "border-border border-t flex gap-3 has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid items-center py-1 relative",
     "0727b3c6e013": "[&>svg]:shrink-0 [&>svg]:size-icon-md aria-busy:cursor-progress aria-disabled:not-aria-busy:cursor-not-allowed aria-disabled:not-aria-busy:opacity-(--opacity-disabled) bg-transparent cursor-pointer disabled:cursor-not-allowed disabled:not-aria-busy:opacity-(--opacity-disabled) duration-(--duration-press) ease-ui enabled:hover:decoration-(length:--line-selected) focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium font-sans gap-2 inline-flex items-center justify-center leading-body min-h-control no-underline px-1 rounded-button select-none text-body text-link transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] underline underline-offset-4",
@@ -126,6 +127,7 @@
     "40930ea134c3": "dark:hidden h-icon-md w-auto",
     "40c6a64419e3": "font-sans leading-body text-body text-foreground text-pretty wrap-anywhere",
     "40e920efa3d5": "[&>svg]:size-full shrink-0 size-icon-xl",
+    "412291f445bf": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-secondary border border-border-strong font-medium font-sans inline-grid place-items-center rounded-control select-none shrink-0 size-control-sm text-foreground text-label",
     "4284755be903": "@max-[theme(--breakpoint-tablet)]:block @max-[theme(--breakpoint-tablet)]:p-0 pb-3 px-3",
     "438e51d07bd8": "bg-foreground border border-border duration-(--duration-panel-open) ease-ui flex gap-3 items-center max-w-full min-h-control motion-safe:starting:translate-y-(--motion-panel-drop) pe-2 pointer-events-auto ps-4 py-2 rounded-panel starting:opacity-0 text-background text-body transition-[opacity,translate]",
     "4417da5e6158": "aspect-square grid group/gato place-items-center relative w-[var(--tamano-del-gato,var(--scene-size-cat))]",
@@ -225,8 +227,8 @@
     "7ffd5163fe1a": "bg-card border-(length:--line-selected) border-border-control grid place-items-center rounded-pill shrink-0 size-3 text-background",
     "8034489ac3f8": "cielo-luz cielo-luz-c group-data-[fondo=quieto]/entrada:[animation-play-state:paused] motion-safe:animate-cielo-c",
     "8039efa1acc6": "align-bottom bg-card border-b border-border font-medium hidden left-0 px-1 py-3 sticky tablet:table-cell text-label text-muted-foreground w-px z-1",
-    "829e13dbc1b3": "ml-auto tabular-nums text-muted-foreground text-small whitespace-nowrap",
     "82a249b1515d": "leading-body m-0 text-body text-muted-foreground text-pretty wrap-anywhere",
+    "82dc2a618a7f": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-foreground font-medium font-sans inline-grid place-items-center rounded-control select-none shrink-0 size-control-sm text-background text-label",
     "83534a375f0d": "bg-card border border-border-control cursor-pointer flex gap-3 has-aria-busy:cursor-progress has-checked:border-foreground has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring has-focus-visible:outline-solid items-start min-h-control px-3 py-3 rounded-control",
     "83b5a52fac4e": "leading-small text-small text-subtle-foreground wrap-anywhere",
     "84d44c73f82f": "align-middle hidden px-1 py-3 tablet:table-cell tablet:whitespace-nowrap text-right w-px",
@@ -261,6 +263,7 @@
     "95cef3f09f6e": "[&_h2]:font-medium [&_h2]:text-h2 [&_h2]:tracking-title [&_h3]:font-medium [&_h3]:text-lead [&_h4]:font-medium [&_h5]:font-medium [&_ol]:list-decimal [&_ol]:ps-6 [&_ul]:list-disc [&_ul]:ps-6 flex flex-col gap-3 leading-body text-body text-foreground text-pretty wrap-anywhere",
     "965c07aa3fc8": "flex flex-col gap-2 items-stretch max-w-aside-narrow mt-1 text-start w-full",
     "969c28ccb718": "bg-chart data-[destacada=true]:bg-chart-today data-[elegida=true]:outline-2 data-[elegida=true]:outline-foreground data-[elegida=true]:outline-offset-1 data-[elegida=true]:outline-solid min-h-1 rounded-t-control w-full",
+    "96ad263e428a": "ml-auto tabular-nums text-muted-foreground text-right text-small",
     "975f5048a0e5": "border-brand-stripe-line border-y-(length:--line-brand-stripe-gap) box-content flex forced-colors:hidden h-(--line-brand-stripe)",
     "984ee60b1946": "flex h-(--line-brand-stripe) overflow-hidden rounded-pill shrink-0 w-12",
     "9850168c6327": "m-0 text-small text-subtle-foreground wrap-anywhere",
@@ -366,6 +369,7 @@
     "c952ab774bc5": "block font-regular text-muted-foreground text-small",
     "c9f8e2ef127f": "flex-1 w-(--line-selected)",
     "ca2b5085d3ad": "border-b border-border flex gap-4 items-start justify-between px-4 py-4 shrink-0",
+    "ca908f0e400a": "[&>svg]:shrink-0 [&>svg]:size-icon-md bg-foreground font-medium font-sans inline-grid place-items-center rounded-control select-none shrink-0 size-control text-background text-lead",
     "cac87c570cbd": "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
     "cb6250a0fdb0": "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap align-bottom border-b border-border font-medium px-3 py-3 text-label text-muted-foreground",
     "cc86bb289e28": "shrink-0 w-[33cqw]",
@@ -586,7 +590,7 @@
         "conBoton": "896f2f0e7956",
         "conCuenta": "792c680e0cc0",
         "control": "2f867a1bc3be",
-        "cuenta": "829e13dbc1b3",
+        "cuenta": "96ad263e428a",
         "error": "c725723a9f27",
         "etiqueta": "b8a047036d16",
         "raiz": "7c5144aab0b5"
@@ -598,7 +602,7 @@
         "conBoton": "896f2f0e7956",
         "conCuenta": "792c680e0cc0",
         "control": "568867415f70",
-        "cuenta": "829e13dbc1b3",
+        "cuenta": "96ad263e428a",
         "error": "c725723a9f27",
         "etiqueta": "b8a047036d16",
         "raiz": "7c5144aab0b5"
@@ -1093,10 +1097,14 @@
       }
     },
     "iniciales": {
-      "tamano=normal tono=fuerte": "fd7abece1d5e",
-      "tamano=normal tono=suave": "4c7ae5ec306c",
-      "tamano=grande tono=fuerte": "5a5cf4bf6e40",
-      "tamano=grande tono=suave": "eb017b104cf6"
+      "forma=circulo tamano=normal tono=fuerte": "fd7abece1d5e",
+      "forma=circulo tamano=normal tono=suave": "4c7ae5ec306c",
+      "forma=circulo tamano=grande tono=fuerte": "5a5cf4bf6e40",
+      "forma=circulo tamano=grande tono=suave": "eb017b104cf6",
+      "forma=cuadro tamano=normal tono=fuerte": "82dc2a618a7f",
+      "forma=cuadro tamano=normal tono=suave": "412291f445bf",
+      "forma=cuadro tamano=grande tono=fuerte": "ca908f0e400a",
+      "forma=cuadro tamano=grande tono=suave": "05f5e892481d"
     },
     "lema": {
       "(de fábrica)": {

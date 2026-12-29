@@ -585,7 +585,6 @@
   };
 
   // ---------- Mi negocio ----------
-  const COMO = { responde: 'Responda en 3 días o menos durante un mes.', puestos: 'Que la mitad de sus avisos terminen en una contratación.', citas: 'Reciba a la hora a 9 de cada 10 personas citadas.', planilla: 'Que 3 personas confirmen que estuvieron en planilla desde el inicio.', sueldo: 'Que 3 personas confirmen que se cumplieron sueldo y horario.', capacita: 'Que 3 personas confirmen que aprendieron o subieron de puesto.' };
   const abiertosEn = (s) => C.E.avisos.filter((a) => a.sede === s.id && abierto(a)).length;
   // RF-TAL-32. Un aviso sin vencer (publicado, pausado o en corrección) sigue atado a su local, y una
   // entrevista en el local que aún no pasó, también. Las llamadas no ocurren en el local.
@@ -677,46 +676,81 @@
     const boton = document.querySelector('[form="form-sede"]');
     if (f.elements.id.value) boton.textContent = 'Guardar el local';
   }
-  C.V['mi-negocio'] = () => {
-    const n = C.neg(D.negocioSesion);
-    const rubros = [...new Set(D.negocios.map((x) => x.rubro))];
-    const verificado = n.ruc && !C.E.recien;
+  // RF-TAL-54 (R46): la ficha a la izquierda y, al lado, «Así ven su negocio quienes postulan», que es la misma pieza del aviso.
+  // Lo de lista y el año se ven al momento; el nombre y la frase esperan al equipo. Vistas: «persona» es un negocio con RUC de
+  // una persona, y «encargado», quien la ve sin cambiarla.
+  const quienVe = (n) => (n.rucDePersonaNatural
+    ? [['A qué se dedica, desde qué año y cuántas personas', true, true], ['Que es de una persona, y si su RUC está activo y habido', true, true], ['Su distrito', true, true], ['La dirección exacta', false, true], ['Su nombre y el número de su RUC', false, false]]
+    : [['Nombre, a qué se dedica, año, personas y frase', true, true], ['Razón social y si su RUC está activo y habido', true, true], ['Su distrito', true, true], ['La dirección exacta', false, true], ['El número de su RUC', false, false]]);
+  const negocioDe = (vista) => C.neg(vista === 'persona' ? 'tornillo' : D.negocioSesion);
+  const opcion = (t, elegida) => `<option value="${esc(t)}"${t === elegida ? ' selected' : ''}>${esc(t)}</option>`;
+  const letrasQueQuedan = (t) => { const k = D.letrasDeLaFrase - [...t].length; return `${k === 1 ? 'Le queda 1 letra' : `Le quedan ${k} letras`}.`; };
+  function avisoDeEspera(n) {
+    const e = C.E.fichaEspera, no = C.E.fichaNo, f = C.E.fichas[n.id];
+    if (e) return `<div class="aviso-s aviso ficha-espera" role="status">${ic('reloj')}<div class="bloque"><p><b>El equipo de Coddvisor está leyendo su cambio.</b> Mientras tanto, sus avisos siguen como estaban.</p>
+      <dl class="datos">${e.nombre ? `<div class="dato"><dt>Hoy ven</dt><dd>${esc(f.nombre)}</dd></div><div class="dato"><dt>Espera</dt><dd>${esc(e.nombre)}</dd></div>` : ''}${e.frase ? `<div class="dato"><dt>Frase de hoy</dt><dd>${f.frase ? esc(f.frase) : 'Ninguna'}</dd></div><div class="dato"><dt>Espera</dt><dd>${esc(e.frase)}</dd></div>` : ''}</dl>
+      <div>${C.discreto('x', 'Cancelar el cambio', { accion: 'cancelar-ficha' })}</div></div></div>`;
+    if (no) return `<div class="aviso-s aviso ficha-no" role="status">${ic('alerta')}<div><p><b>El equipo no aprobó su cambio.</b> ${esc(no.motivo)}</p><p class="chico medio">No se ve «${esc(no.nombre || no.frase)}». Puede escribir otro.</p></div></div>`;
+    return '';
+  }
+  C.V['mi-negocio'] = (vista) => {
+    const n = negocioDe(vista), f = C.E.fichas[n.id], persona = Boolean(n.rucDePersonaNatural), cambia = vista !== 'encargado';
+    const espera = persona ? null : C.E.fichaEspera, sinRevisar = !persona && C.E.recien;
+    const v = { ...f, nombre: (cambia && espera?.nombre) || f.nombre, frase: (cambia && espera?.frase) || f.frase };
+    const ruc = persona ? n.numeroRuc : C.E.ruc;
+    // Un aviso pausado lo está porque su RUC dejó de figurar activo y habido (RF-TAL-04).
+    const noActivo = !persona && misAvisos().some((x) => x.estado === 'pausado');
+    const datos = cambia
+      ? `<div class="bloque">
+          <div class="campo"><label for="mn-nombre">Nombre del negocio</label><input class="entrada" id="mn-nombre" name="nombre" maxlength="${D.letrasDelNombre}" value="${esc(v.nombre)}" data-entrada="ficha"></div>
+          <div class="campo"><label for="mn-giro">¿A qué se dedica?</label><select class="entrada" id="mn-giro" name="giro" data-cambio="ficha"><option value="">Elija una opción</option>${D.giros.map((t) => opcion(t, v.giro)).join('')}</select></div>
+          <div class="campo"><label for="mn-desde">Desde qué año <span class="suave">(opcional)</span></label><input class="entrada" id="mn-desde" name="desde" inputmode="numeric" maxlength="4" placeholder="Por ejemplo: 2014" value="${esc(v.desde)}" data-entrada="ficha"></div>
+          <div class="campo"><label for="mn-personas">¿Cuántas personas trabajan? <span class="suave">(opcional)</span></label><select class="entrada" id="mn-personas" name="personas" data-cambio="ficha"><option value="">Prefiero no decirlo</option>${D.tamanos.map((t) => opcion(t, v.personas)).join('')}</select></div>
+        </div>
+        ${persona ? `<div class="aviso-s info">${ic('escudo')}<span>Su RUC es de una persona. Para cuidarla, sus avisos no muestran su nombre ni una frase.</span></div>`
+          : `<div class="campo"><label for="mn-frase">En una frase, ¿cómo es su negocio? <span class="suave">(opcional)</span></label><textarea class="entrada" id="mn-frase" name="frase" rows="2" maxlength="${D.letrasDeLaFrase}" placeholder="Por ejemplo: panadería de barrio con veinte años en la zona." data-entrada="ficha">${esc(v.frase)}</textarea><p class="ayuda" id="mn-letras">${letrasQueQuedan(v.frase)}</p></div>
+          <p class="chico medio nota-ico">${ic('info', 'ic-16')}<span>Un nombre o una frase nuevos los lee antes el equipo de Coddvisor. Lo demás se ve enseguida.</span></p>`}
+        <div><button class="btn btn-1" type="submit">Guardar cambios</button></div>`
+      : `<dl class="datos">${[['Nombre del negocio', f.nombre], ['A qué se dedica', f.giro], ['Desde qué año', f.desde], ['Cuántas personas trabajan', f.personas], ['Su frase', f.frase]].filter(([, t]) => t).map(([r, t]) => `<div class="dato"><dt>${r}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
+        <p class="chico medio">Solo quien administra el negocio cambia estos datos.</p>`;
     return {
       titulo: 'Mi negocio', corto: 'Mi negocio',
       html: `<div class="pagina">
-        <div class="enc"><div><h1>Mi negocio</h1><p class="enc__bajada">Lo que ven las personas antes de postular.</p></div><div class="enc__acciones"><a class="btn btn-3" href="#negocio-${n.id}">${ic('ojo')}Ver mi página pública</a></div></div>
-        <div class="dos-col">
-          <form id="form-neg" class="bloque" data-enviar="mi-negocio">
-            <section class="tarjeta bloque"><div class="bloque__enc"><h2>Verificación</h2>${verificado ? C.estado('ok', 'escudo', 'RUC verificado con SUNAT') : C.estado('aviso', 'escudo', 'Falta verificar el RUC')}</div>
-              <dl class="datos"><div class="dato"><dt>RUC</dt><dd>${esc(C.E.ruc)}</dd></div></dl>
-              ${C.sePuedeCorregir() ? C.CORREGIR_RUC : ''}
-              ${verificado ? `<p class="chico medio">Desde ${esc(n.desde)}. Las personas ven la marca de verificado en cada aviso.</p>` : ''}</section>
-            <section class="tarjeta bloque"><h2>Datos</h2><div class="rejilla-2">
-              <div class="campo"><label for="mn-nombre">Nombre del negocio</label><input class="entrada" id="mn-nombre" name="nombre" value="${esc(n.nombre)}"></div>
-              <div class="campo"><label for="mn-rubro">Rubro</label><select class="entrada" id="mn-rubro" name="rubro">${rubros.map((r) => `<option${r === n.rubro ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
-              <div class="campo"><label for="mn-gente">¿Cuántas personas trabajan aquí?</label><input class="entrada" id="mn-gente" name="gente" type="number" min="1" value="${n.gente}"></div>
-            </div></section>
-            <section class="tarjeta bloque"><h2>Sus locales</h2>
-              <p class="chico medio">Tiene ${C.sedes(n.id).length === 1 ? '1 local' : `${C.sedes(n.id).length} locales`}. Se suman, se corrigen y se quitan en un solo sitio.</p>
-              <div><a class="btn btn-3 btn-chico" href="#locales">${ic('pin')}Ver sus locales</a></div></section>
-            <section class="tarjeta bloque"><h2>Quiénes son</h2><div class="campo"><label class="oculto" for="mn-hist">Quiénes son</label><textarea class="entrada" id="mn-hist" name="historia" rows="3">${esc(n.historia)}</textarea><p class="ayuda">Dos o tres frases: desde cuándo trabajan y qué hacen.</p></div></section>
-            <section class="tarjeta bloque"><h2>Un día de trabajo</h2><div class="campo"><label class="oculto" for="mn-dia">Un día de trabajo</label><textarea class="entrada" id="mn-dia" name="dia" rows="3">${esc(n.dia)}</textarea><p class="ayuda">A qué hora se empieza y qué se hace primero. Ayuda a que postule quien puede.</p></div></section>
-            <section class="tarjeta bloque"><h2>Lo que ofrece además del sueldo</h2><div class="fichas">${[...new Set([...n.extra, ...D.ofrece])].map((x) => `<button type="button" class="ficha-t" data-accion="ficha" data-grupo="extra" data-v="${esc(x)}" aria-pressed="${n.extra.includes(x)}">${esc(x)}</button>`).join('')}</div></section>
-            <section class="tarjeta bloque"><h2>Fotos del local</h2>${C.fotos(n)}<div><button type="button" class="btn btn-3 btn-chico" data-accion="no-maqueta">${ic('foto')}Agregar una foto</button></div></section>
-          </form>
-          <aside class="pegado">
-            <section class="tarjeta bloque"><h3>Sus sellos</h3><ul class="sellos">${Object.entries(D.sellos).map(([k, s]) => `<li>${ic(s.icono, 'ic-16')}<span><b>${s.nombre}.</b> ${n.sellos[k] ? '<span class="estado ok" style="display:inline">Lo tiene.</span>' : `<span class="medio">${COMO[k]}</span>`}</span></li>`).join('')}</ul><p class="chico suave">Los sellos salen de lo que confirman las personas. No se compran.</p></section>
-            <button class="btn btn-1 btn-ancho" type="submit" form="form-neg">Guardar cambios</button>
-            <section class="tarjeta bloque tarjeta-filete"><p class="ojo">Para quien ya es cliente</p><h3>¿Ya usa ${esc(D.productos.erp)}?</h3><p class="chico medio">${esc(D.productos.erp)} es ${esc(D.productos.erpExplicado)}. Si su negocio lo usa, sus datos se llenan solos y suma ${D.conCoddvisorERP.publicacionesExtraPorMes} publicaciones al mes.</p></section>
+        <div class="enc"><div><h1>Mi negocio</h1><p class="enc__bajada">Lo que lee de su negocio quien busca trabajo, en cada uno de sus avisos.</p></div></div>
+        ${persona || !cambia ? '' : avisoDeEspera(n)}
+        <div class="dos-col neg-cols">
+          <div class="bloque">
+            ${cambia ? `<form id="form-neg" class="tarjeta bloque" data-enviar="mi-negocio" data-negocio="${n.id}" novalidate><h2>Su negocio</h2>${datos}</form>` : `<section class="tarjeta bloque"><h2>Su negocio</h2>${datos}</section>`}
+            <section class="tarjeta bloque neg-tras"><h2>Su RUC</h2>${sinRevisar ? C.estado('neutro', 'reloj', 'Todavía sin revisar') : noActivo ? C.estado('aviso', 'alerta', 'No figura activo y habido') : C.estado('ok', 'escudo', 'RUC activo y habido')}
+              <dl class="datos">${cambia || !persona ? `<div class="dato"><dt>RUC</dt><dd>${esc(ruc)}</dd></div>` : ''}${n.razonSocial && !sinRevisar ? `<div class="dato"><dt>Razón social en la SUNAT</dt><dd>${esc(n.razonSocial)}</dd></div>` : ''}</dl>
+              ${sinRevisar ? '<p class="chico medio">Lo revisamos en la SUNAT cuando publique un aviso.</p>' : ''}
+              ${noActivo ? '<p class="chico medio">Sus avisos no se ven mientras siga así. Regularícelo en la SUNAT y vuelva a publicarlos.</p>' : ''}
+              ${persona ? '<p class="chico medio">Este número lleva el DNI de una persona: lo ve solo quien administra el negocio, nunca quien postula.</p>' : ''}
+              ${cambia && !persona && C.sePuedeCorregir() ? C.CORREGIR_RUC : ''}</section>
+            <section class="tarjeta bloque neg-tras"><h2>Sus locales</h2>
+              <div class="lista-neg">${C.sedes(n.id).map((s) => `<div class="local-neg"><b>${esc(s.nombre)}</b><p class="chico medio">${esc(s.direccion)}. ${esc(C.donde(s))}.</p></div>`).join('')}</div>
+              <div><a class="btn btn-3 btn-chico" href="#locales">${ic('pin')}Sumar un local</a></div></section>
+            <section class="tarjeta bloque neg-tras"><h2>Qué ve cada persona, y cuándo</h2>
+              <table class="tabla tabla-ve"><thead><tr><th>Dato</th><th>Quien mira el aviso</th><th>Quien aceptó ir al local</th></tr></thead>
+                <tbody>${quienVe(n).map(([d, mira, acepto]) => `<tr><td>${d}</td>${[mira, acepto].map((si) => `<td>${si ? C.estado('ok', 'check', 'Sí') : 'No'}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
+          </div>
+          <aside class="bloque neg-vista"><p><b>${cambia && espera ? 'Así lo verán si el equipo lo aprueba' : 'Así ven su negocio quienes postulan'}</b></p>
+            <section class="tarjeta bloque"><div class="quien-es" id="mn-vista">${C.quienEsElNegocio(n, v)}</div></section>
           </aside>
         </div></div>`,
     };
   };
+  const fichaEscrita = (f) => { const t = (k) => (f.elements[k]?.value || '').trim(); return { nombre: t('nombre'), giro: t('giro'), desde: t('desde').replace(/\D/g, ''), personas: t('personas'), frase: t('frase') }; };
+  function verFicha() {
+    const f = document.getElementById('form-neg'); if (!f) return;
+    document.getElementById('mn-vista').innerHTML = C.quienEsElNegocio(C.neg(f.dataset.negocio), fichaEscrita(f));
+    const letras = document.getElementById('mn-letras'); if (letras) letras.textContent = letrasQueQuedan(f.elements.frase.value);
+  }
 
   // ---------- El RUC: registrar el negocio y corregirlo (R29 y R36) ----------
   // Los mismos textos de producción (talento.abrir, talento.corregir_ruc e identidad.errores).
   // Un enlace suelto que solo es una palabra va subrayado (EX-18), como en la web.
-  C.CORREGIR_RUC = '<div><a class="enlace" href="#corregir-ruc">Corregir mi RUC</a></div>';
+  C.CORREGIR_RUC = '<div><a class="btn btn-3 btn-chico" href="#corregir-ruc">Corregir mi RUC</a></div>';
   const RUC_MAL_ESCRITO = 'Revise su RUC: son once números, sin espacios.';
   const RUC_DE_OTRO = 'Ese RUC ya tiene un negocio registrado. Pídale a quien lo maneja que le envíe una invitación a su equipo.';
   const errorS = (html) => `<div class="aviso-s error">${ic('alerta')}<span>${html}</span></div>`;
@@ -745,8 +779,8 @@
   const campoNegocio = (id, nombre, rotulo, ayuda, extra) => `<div class="campo"><label for="${id}">${rotulo}</label><input class="entrada" id="${id}" name="${nombre}" data-entrada="campo-del-negocio" aria-describedby="${id}-a" ${extra}><p class="ayuda" id="${id}-a">${ayuda}</p></div>`;
   const campoRuc = (id, rotulo) => campoNegocio(id, 'ruc', rotulo, 'Los once números de su RUC.', 'inputmode="numeric" autocomplete="off" maxlength="40"');
   C.V['corregir-ruc'] = () => {
-    // A quien ya envió un aviso se le lleva a su cuenta, como en producción.
-    if (!C.sePuedeCorregir()) { history.replaceState(null, '', '#cuenta'); return C.V.cuenta(); }
+    // A quien ya envió un aviso se le lleva a Mi negocio, como en producción (R46).
+    if (!C.sePuedeCorregir()) { history.replaceState(null, '', '#mi-negocio'); return C.V['mi-negocio'](); }
     return {
       titulo: 'Corregir mi RUC', corto: 'Corregir mi RUC',
       html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
@@ -756,7 +790,7 @@
           <div id="ruc-error" role="alert"></div>
           <button class="btn btn-1 btn-ancho" type="submit">Guardar mi RUC</button>
         </form>
-        <div>${C.discreto('flecha', 'Volver a su cuenta', { href: '#cuenta' })}</div>
+        <div>${C.discreto('flecha', 'Volver a Mi negocio', { href: '#mi-negocio' })}</div>
       </div></div>`,
     };
   };
@@ -1003,6 +1037,10 @@
     },
     // Para ver el estado: el RUC del negocio deja de figurar activo y habido, y sus avisos abiertos se pausan. Un negocio recién
     // registrado no tiene avisos que pausar: antes vuelve a ser el de siempre.
+    // RF-TAL-54: las dos vistas de un cambio que lee el equipo.
+    'ver-ficha-en-espera': () => { if (C.E.recien) negocioDeSiempre(); Object.assign(C.E, { rol: 'negocio', fichaEspera: { ...D.fichaNueva }, fichaNo: null }); C.ir('mi-negocio'); },
+    'ver-ficha-no-aprobada': () => { if (C.E.recien) negocioDeSiempre(); Object.assign(C.E, { rol: 'negocio', fichaEspera: null, fichaNo: { nombre: D.fichaNueva.nombre, motivo: D.motivosDeLaFicha[1] } }); C.ir('mi-negocio'); },
+    'cancelar-ficha': () => { C.E.fichaEspera = null; C.render(); C.toast('Cambio cancelado. Sus avisos siguen como estaban.'); },
     'ver-pausado': () => { if (C.E.recien) negocioDeSiempre(); misAvisos().filter((a) => !a.estado).forEach((a) => { a.estado = 'pausado'; }); C.E.rol = 'negocio'; C.ir('postulantes-a1'); },
     // R29. Para ver lo que ve un negocio recién registrado, que no envió ningún aviso y se equivocó en su RUC. Cambia solo el lado
     // de Rosa: sus avisos y sus postulantes se apartan hasta «Empezar de cero» o hasta «Un aviso pausado por el RUC», que los necesita.
@@ -1338,6 +1376,7 @@
     C.render();
   }
   Object.assign(C.CAMBIOS, {
+    ficha: () => verFicha(),
     'filtro-av': (el, e) => { grupo = e.target.value; C.primeraPagina(); C.render(); },
     'filtro-gente': (el, e) => { C.E.filtroGente = e.target.value; C.render(); },
     'elegir-q': (el) => { const E = C.E, id = el.dataset.id, i = E.elegidosQ.indexOf(id); if (el.checked && i < 0) E.elegidosQ.push(id); if (!el.checked && i >= 0) E.elegidosQ.splice(i, 1); C.render(); },
@@ -1388,6 +1427,7 @@
     'cartel-tam': (el, e) => { document.getElementById('cartel').dataset.tam = e.target.value; },
   });
   Object.assign(C.ENTRADAS, {
+    ficha: (el) => { limpiarCampo(el); verFicha(); },
     'campo-del-negocio': (el) => { limpiarCampo(el); if (el.form.matches('.registro-cap')) vistaDelRegistro(el.form); },
     'registro-distrito': (el) => {
       delete el.dataset.id;
@@ -1544,7 +1584,7 @@
       if (!navigator.onLine) { f.querySelector('#ruc-error').innerHTML = errorS('No hay internet y su RUC no se cambió. Vuelva a intentarlo cuando tenga señal.'); return; }
       if (!esRuc(ruc)) return alCampo(RUC_MAL_ESCRITO);
       if (deOtroNegocio(ruc)) return alCampo(RUC_DE_OTRO);
-      C.E.ruc = ruc; C.ir('cuenta');
+      C.E.ruc = ruc; C.ir('mi-negocio');
     },
     'abrir-negocio': (f) => {
       const E = C.E, campos = ['ruc', 'nombre', 'local', 'direccion', 'distrito'].map((k) => f.elements[k]);
@@ -1565,9 +1605,17 @@
       C.toast('Negocio registrado. En la maqueta sigue viendo Panadería Trigo Dorado, sin avisos.');
     },
     'mi-negocio': (f) => {
-      const E = C.E, fd = new FormData(f);
-      E.miNeg = { nombre: fd.get('nombre').trim(), rubro: fd.get('rubro'), gente: +fd.get('gente'), historia: fd.get('historia').trim(), dia: fd.get('dia').trim(), extra: [...f.querySelectorAll('[data-grupo="extra"][aria-pressed="true"]')].map((b) => b.dataset.v) };
-      C.render(); C.toast('Cambios guardados. Ya se ven en su página pública.');
+      const E = C.E, id = f.dataset.negocio, n = C.neg(id), hoy = E.fichas[id], x = fichaEscrita(f), faltas = [];
+      f.querySelectorAll('[aria-invalid]').forEach(limpiarCampo);
+      if (!x.nombre) faltas.push([f.elements.nombre, 'Escriba el nombre de su negocio.']);
+      if (x.desde && (x.desde.length !== 4 || +x.desde > new Date().getFullYear())) faltas.push([f.elements.desde, x.desde.length === 4 ? 'Ese año todavía no llega. Escriba el año en que empezó su negocio.' : 'Escriba el año con sus cuatro números, como 2014.']);
+      if (/@|www\.|https?:|(\d[\s.-]?){7}/i.test(x.frase)) faltas.push([f.elements.frase, 'La frase no puede llevar un teléfono, un correo ni un enlace. Quien postula le escribe por Talento.']);
+      if (faltas.length) { faltas.forEach(([c, t]) => marcarCampo(c, t)); faltas[0][0].focus(); return; }
+      // Con el primer aviso ya aprobado, el nombre y la frase nuevos esperan. Los de una persona no se muestran: no esperan.
+      const espera = !n.rucDePersonaNatural && !E.recien, nuevo = { nombre: x.nombre !== hoy.nombre ? x.nombre : '', frase: x.frase && x.frase !== hoy.frase ? x.frase : '' };
+      Object.assign(hoy, { giro: x.giro, desde: x.desde, personas: x.personas, ...(espera ? (x.frase ? {} : { frase: '' }) : { nombre: x.nombre, frase: x.frase }) });
+      if (!n.rucDePersonaNatural) { E.fichaEspera = espera && (nuevo.nombre || nuevo.frase) ? nuevo : null; E.fichaNo = null; }
+      C.render(); C.toast(E.fichaEspera && espera ? 'Guardado. Lo nuevo espera al equipo de Coddvisor.' : 'Guardado. Ya se ve en sus avisos.');
     },
     equipo: (f) => {
       const fd = new FormData(f), nombre = fd.get('nombre').trim(), correo = fd.get('correo').trim();
@@ -1604,9 +1652,9 @@
       decidir: ['¿Cuánto dura el permiso de estar en la reserva? Hoy, seis meses.'],
     },
     'mi-negocio': {
-      mejora: ['Formulario a la izquierda; a la derecha, los sellos y cómo se gana cada uno.', 'Los locales salen de aquí: tienen su propia pantalla, «Sus locales».'],
-      nuevo: ['La tarjeta de Coddvisor ERP, como hoy.', 'RF-TAL-02 (R29): su RUC a la vista y, solo mientras no envió ningún aviso, el enlace «Corregir mi RUC». También está en Mi cuenta. Se ve en Pantallas, «Corregir mi RUC», volviendo a su cuenta.'],
-      decidir: ['¿Las fotos pasan por revisión antes de publicarse?'],
+      mejora: ['La ficha a la izquierda y, al lado, cómo se ve en el aviso: es la misma pieza, y cambia al escribir.', 'Salieron las fotos, los sellos, «Un día de trabajo» y la tarjeta de Coddvisor ERP: Talento todavía no los tiene (R46).'],
+      nuevo: ['RF-TAL-54 (R46): a qué se dedica, el año y las personas se ven enseguida; el nombre y la frase nuevos los lee antes el equipo.', 'En Pantallas: con RUC de una persona, con un cambio en espera, con uno que no se aprobó y como lo ve el encargado.', 'RF-TAL-02 (R29): su RUC a la vista y, solo mientras no envió ningún aviso, el enlace «Corregir mi RUC».'],
+      decidir: ['¿Las entrevistas en el local muestran algo más de la ficha?'],
     },
     'corregir-ruc': {
       nuevo: ['RF-TAL-02 (R29): un solo campo, con el error junto a él. Quien ya envió un aviso no llega aquí: vuelve a su cuenta.', `Para probar: <b>${D.ruc.noFigura.slice(0, 10)}8</b> está mal escrito, <b>${C.neg('pancho').numeroRuc}</b> ya es de otro negocio y <b>${C.neg(D.negocioSesion).numeroRuc}</b> es el correcto. Entiende espacios y guiones.`],

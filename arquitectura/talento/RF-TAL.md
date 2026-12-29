@@ -3714,3 +3714,43 @@ responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
 - Dado que falla la cuenta de publicaciones, entonces Inicio se ve sin esa frase.
 
 (Escrito el 28-dic-2026 con R51, desde la maqueta de `prototipos/talento/`.)
+
+## RF-TAL-59 El menú de cada lado, sin mezclarlos
+
+Ola: 5
+
+**La regla.** El menú de las iniciales lleva solo lo del lado de quien mira. El
+negocio: Su equipo, si su papel lo deja, Mi cuenta y Salir. Quien busca trabajo: Mi
+perfil, Mi cuenta y Salir. Ninguno ofrece el otro lado. Quien tiene un negocio está
+del lado de su negocio al abrir Talento y en toda página que valga para los dos,
+también al recargar, y el logo lo lleva al inicio de ese lado. Mientras una misma
+cuenta pueda tener los dos, Mi cuenta lleva al final una fila para pasar al otro, solo
+para quien tiene negocio; lo elegido dura en esa pestaña del navegador y vale solo
+para esa cuenta. El panel tiene los colores de la página, no los de la cabecera. El
+menú del equipo de Coddvisor y el de la visita no cambian. (Escrito el 28-dic-2026 con
+R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.)
+
+**De fábrica.** Con negocio, el lado del negocio. Los textos están en el catálogo.
+
+**Casos que cubre su prueba:**
+
+- Dada una dueña en Mis avisos, cuando abre el menú de sus iniciales, entonces lee Su
+  equipo, Mi cuenta y Salir, y nada de quien busca trabajo.
+- Dado un encargado que no ve Su equipo, entonces su menú no lo lleva.
+- Dada una persona sin negocio, entonces lee Mi perfil, Mi cuenta y Salir, y nada de un
+  negocio, tampoco en Mi cuenta el paso al otro lado.
+- Dada una dueña que abre Mi cuenta y recarga, entonces el menú sigue siendo el de su
+  negocio.
+- Dada una dueña que toca el logo o mira uno de sus avisos como lo ve el público,
+  entonces sigue del lado de su negocio.
+- Dada una dueña que toca «Buscar trabajo» en Mi cuenta, entonces ve el menú de quien
+  busca trabajo, también al recargar, hasta que toca «Ir a mi negocio» o abre una página
+  del negocio.
+- Dada una persona que abrió Mi perfil, cuando registra su negocio en la misma pestaña,
+  entonces queda del lado de su negocio.
+- Dada una pestaña donde alguien pasó a buscar trabajo, cuando entra otra cuenta con
+  negocio, entonces ve el lado de su negocio.
+- Dada una integrante a quien le cortaron el acceso, entonces no ve nada del negocio en
+  su menú.
+- Dada una página en claro, entonces el panel es claro sobre la cabecera oscura; en
+  oscuro, es oscuro y se lee.

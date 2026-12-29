@@ -53,6 +53,7 @@ import { cifraDelSueldo, detalleDeOpcion, resumenDeOpcion } from "../opciones.ts
 import { paisDelCatalogo } from "../pais.ts";
 import { conAviso, tocaSeguir } from "../regreso.ts";
 import { ReportarAviso } from "../reportar.tsx";
+import { QuienEsElNegocio } from "./quien-es-el-negocio.tsx";
 import { OPCIONES_A_LA_VISTA, PUBLICADO } from "./tarjeta-de-aviso.tsx";
 
 /** A partir de cuántas opciones el panel dice cuántas son y, en la computadora, se desplazan. */
@@ -177,6 +178,20 @@ export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Cata
               ]}
             />
           </Tarjeta>
+          {/* Lo que el negocio cuenta de sí mismo (RF-TAL-54). Sin nada llenado, la página es la de siempre. */}
+          {a.negocio ? (
+            <Tarjeta titulo={texto("talento.negocio.quien_es")}>
+              <QuienEsElNegocio
+                cat={cat}
+                negocio={{
+                  nombre: a.nombrePublico,
+                  razonSocial: a.razonSocial ?? null,
+                  rucActivoYHabido: a.rucActivoYHabido,
+                  ...a.negocio,
+                }}
+              />
+            </Tarjeta>
+          ) : null}
           <ReportarAviso
             // Con su nombre delante: su hermano, postular, lleva la misma cuenta como llave.
             key={`reportar ${cuenta}`}

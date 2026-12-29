@@ -1,6 +1,6 @@
 // La carga y la ruta de «Corregir mi RUC» (RF-TAL-02, R29). Solo para la dueña
 // principal mientras el negocio no envió ningún aviso; a quien no le toca se le
-// lleva a su cuenta. Lo que se llena está en registro-de-negocio.tsx, que baja
+// lleva a Mi negocio, donde está su RUC (R46). Lo que se llena está en registro-de-negocio.tsx, que baja
 // aparte (abrir-negocio.tsx dice por qué).
 import type { CorreccionDelIdentificador } from "@coddvisor/empleo/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
@@ -25,8 +25,11 @@ export const corregirRuc = createRoute({
       ? await pedir<CorreccionDelIdentificador>("/api/negocio/identificador")
       : null;
     if (r && !r.ok) throw new Error(r.clave);
-    if (!negocio || !r?.datos.sePuedeCorregir) throw redirect({ to: "/cuenta" });
-    return negocio.empresa.identificadorTributario;
+    const ruc = negocio?.empresa.identificadorTributario;
+    if (!negocio) throw redirect({ to: "/cuenta" });
+    // Sin el número no hay qué corregir: no administra el negocio.
+    if (!r?.datos.sePuedeCorregir || !ruc) throw redirect({ to: "/negocio" });
+    return ruc;
   },
   component: conSuPantalla(Corregir, function CorregirRuc() {
     return <Corregir actual={corregirRuc.useLoaderData()} />;

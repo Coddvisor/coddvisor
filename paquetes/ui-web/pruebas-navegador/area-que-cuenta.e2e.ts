@@ -46,3 +46,16 @@ test("RF-TAL-19: a 375 px la cuenta va al lado de la ayuda, y con la letra al do
   const grande = await cajas();
   expect(grande.cuenta.x + grande.cuenta.width).toBeLessThanOrEqual(375);
 });
+
+test("EX-08, EX-18: las letras que quedan se leen sin interrumpir a quien escribe", async ({
+  page,
+}) => {
+  await page.setViewportSize(ANCHOS[0]);
+  await abrir(page, "Campos/CampoDeTexto", "UnAreaQueDiceLoQueQueda");
+  const area = page.getByRole("textbox", { name: "En una frase, ¿cómo es su negocio?" });
+  await expect(area).toHaveAccessibleDescription("Le quedan 160 letras");
+  await area.pressSequentially("Pan 😀");
+  await expect(area).toHaveAccessibleDescription("Le quedan 155 letras");
+  await expect(page.locator("[aria-live], [role=status], [role=alert]")).toHaveCount(0);
+  await sinFaltasDeAxe(page, "el área que dice lo que queda");
+});

@@ -10,9 +10,10 @@ import { corregirRuc } from "./rutas/corregir-ruc.tsx";
 import { cuenta } from "./rutas/cuenta.tsx";
 import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
-import { casoDelEquipo, equipo, mensajeDelEquipo } from "./rutas/equipo.tsx";
+import { casoDelEquipo, equipo, fichaDelEquipo, mensajeDelEquipo } from "./rutas/equipo.tsx";
 import { esperarAntesDeQuitarLaAnterior, inicio, portadaDelInicio } from "./rutas/inicio.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
+import { miNegocio } from "./rutas/mi-negocio.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
 import { paraNegocios } from "./rutas/para-negocios.tsx";
 import { perfil } from "./rutas/perfil.tsx";
@@ -39,12 +40,14 @@ export const router = createRouter({
     cifras,
     casoDelEquipo,
     mensajeDelEquipo,
+    fichaDelEquipo,
     perfil,
     misPostulaciones,
     miPostulacion,
     postulacionesDelAviso.addChildren([postulacion]),
     postulacionDeAntes,
     integrantes,
+    miNegocio,
     invitacion,
   ]),
   // Al cambiar de página, la página sube al principio (desplazamiento.ts).
