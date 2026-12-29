@@ -189,7 +189,9 @@ begin
   -- El local, con lo que Talento hace al olvidarlo: cierra sus avisos, cancela
   -- sus citas y vacía lo suyo (empleo.al_olvidar_un_local).
   -- No se traban todos antes, por id, como pide identidad.olvidar_local_de a
-  -- quien olvida varios: Talento está cerrado y no hay con quién cruzarse.
+  -- quien olvida varios: Talento está cerrado. Si aun así se cruza con otro que
+  -- traba los mismos avisos (la carga del padrón entra directo a la base), falla
+  -- una de las dos y se repite: esto ocurre entero o no ocurre.
   for v_local in
     select n.id, x.negocio, x.local_id
       from (select l.id, l.resumen

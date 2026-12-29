@@ -1048,10 +1048,15 @@ describe("RF-TAL-16, RF-TAL-17: volver a retirar los avisos después de restaura
   it("RF-TAL-17: volver a publicarlo espera al equipo, y aprobada su vuelta sale otra vez", async () => {
     const otra = await cargar(copia);
     await volverAOlvidar(otra, lista);
-    for (const nombre of ["a la vista", "en corrección"]) {
+    for (const nombre of Object.keys(SITUACIONES)) {
       const a = armados.find((x) => x.nombre === nombre) as Armado;
+      if (nombre === "pausado") await rucDe(otra, a.g, "activo_y_habido");
       await volverAPublicar(otra, a.g, t, a.aviso);
-      assert.include(await elAviso(otra, a.aviso), { situacion: "publicado", cara: "visible" });
+      assert.include(
+        await elAviso(otra, a.aviso),
+        { situacion: "publicado", cara: "visible" },
+        nombre,
+      );
     }
   });
 
@@ -1132,6 +1137,34 @@ describe("RF-TAL-16, RF-TAL-17: volver a retirar los avisos después de restaura
       (await casosDe(otra, volvio.aviso)).at(-1),
       `reporte retirada_por_el_equipo ${AL_RESTAURAR} v2`,
     );
+  });
+
+  it("RF-TAL-17: el núcleo no deja a nadie abierto, retire el aviso, rechace lo que esperaba o no haya nada que hacer", async () => {
+    const otra = await cargar(copia);
+    const alVista = armados[0] as Armado;
+    for (const { g, aviso } of [alVista, primero]) {
+      const e = await deAviso(viva, aviso);
+      await otra.query(
+        "insert into control.acceso_retirado (id, tipo, resumen, como_quedo, fecha_de_retiro) values ($1, $2, $3, $4, $5)",
+        [e.id, e.tipo, e.huella, e.como_quedo, e.dia],
+      );
+      const retirar = () =>
+        conSuNucleo<boolean>(otra, "empleo.retirar_aviso_de($1, $2, null, $3)", [
+          g.negocio,
+          aviso,
+          AL_RESTAURAR,
+        ]);
+      assert.isTrue(await retirar());
+      assert.isFalse(await retirar(), "ya estaba");
+    }
+  });
+
+  it("RF-TAL-17: otro negocio que usa el id de un aviso ajeno no averigua si el equipo lo retiró", async () => {
+    const ajeno = crypto.randomUUID(); // Se publicó y se retiró después de la copia.
+    const { db: otra, dice: n } = await conSolo(copia, await deAviso(viva, ajeno));
+    assert.deepStrictEqual(n, { ...NADA, no_existian: 1 });
+    await guardarAviso(otra, borrador.g, ajeno);
+    assert.strictEqual(await publicar(otra, borrador.g, ajeno), "publicado");
   });
 
   it("RF-TAL-16: uno que en la copia ya estaba retirado no cambia, y uno que la copia no conoce no existía", async () => {

@@ -207,9 +207,11 @@ begin
   -- hasta que el equipo lo apruebe y salga. Entra como primer aviso y no como
   -- retirado: la cuenta de arriba compara vueltas con retiros, y una vuelta sin
   -- su retiro dejaría pasar el siguiente.
+  -- Solo cuenta un retiro de después de que nació este aviso. El id lo elige quien
+  -- lo guarda: otro negocio que usara el de uno ajeno sabría si se retiró.
   if not exists (select 1 from control.aviso_publicado_de d
                   where d.negocio_id = v_tenant and d.aviso_publicado_id = p_aviso_id) then
-    v_al_restaurar := control.acceso_ya_retirado('aviso', p_aviso_id);
+    v_al_restaurar := control.acceso_ya_retirado('aviso', p_aviso_id, v_aviso.creado_en);
   end if;
   if not v_retirado and not v_al_restaurar
      and empleo.equipo_ya_aprobo(v_tenant) then

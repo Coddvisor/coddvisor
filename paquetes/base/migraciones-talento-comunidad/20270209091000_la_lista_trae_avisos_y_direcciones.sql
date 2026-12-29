@@ -80,3 +80,6 @@ begin
   end if;
 end
 $$;
+
+-- La función no cambia: ya trae todo control.acceso_retirado.
+comment on function empleo.lista_de_olvidados() is 'La lista que se guarda fuera de la base para poder volver a olvidar después de restaurar una copia (RF-TAL-16, RNF-PRO-05): cada olvido (cuenta o local) y cada acceso retirado (membresia, equipo, postulacion, entrevista, bloqueo, aviso o direccion), con el id de su entrada, la huella de lo olvidado, cómo quedó (solo en los accesos) y el día en UTC, en el orden en que se anotaron. Es la forma que recibe empleo.volver_a_olvidar. La huella es un dato personal seudónimo. La ejecuta solo el rol del flujo, coddvisor_olvidos.';

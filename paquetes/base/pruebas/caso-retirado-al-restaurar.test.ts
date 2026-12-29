@@ -194,14 +194,53 @@ describe("RF-TAL-17: un caso se resuelve sin decir quién solo al restaurar una 
         ["motivo_codigo = 'discrimina', resuelto_por = $2", [t.cuenta]],
       ] as const)
         assert.strictEqual(await cambiar(caso, cambio, [...params]), "CV002", cambio);
-      // Ni a otra decisión con el mismo motivo: solo se llega desde «por decidir».
-      assert.strictEqual(
+    });
+  });
+
+  it("RF-TAL-17: ni pasa a otra decisión con el mismo motivo: solo se llega desde «por decidir»", async () => {
+    await enTransaccion(db, async () => {
+      const caso = await casoDe(aviso);
+      await anotar(aviso);
+      assert.isNull(await cambiar(caso, comoVuelta()));
+      // Sin nada más que lo frene: ningún reporte por decidir y la cara pública cerrada.
+      assert.isNull(
         await cambiar(
-          caso,
-          "motivo_de_entrada = 'reporte', situacion = 'retirada_por_el_equipo', numero_de_version_retirada = 1",
+          reporte,
+          "situacion = 'desestimada', resuelto_en = now(), resuelto_por = $2",
+          [t.cuenta],
         ),
-        "23514",
       );
+      await db.query(
+        "update empleo.aviso_publicado set situacion = 'cerrado', corregir_hasta = null where id = $1",
+        [aviso],
+      );
+      const otraDecision = (quien: string) =>
+        `motivo_de_entrada = 'reporte', situacion = 'retirada_por_el_equipo', ${quien}
+           numero_de_version_retirada = (select p.numero_de_version from empleo.aviso_publicado p where p.id = aviso_id)`;
+      assert.strictEqual(await cambiar(caso, otraDecision("")), "23514");
+      // Control: a uno por decidir sí lo deja, con la misma cara y la misma versión.
+      const { rows } = await db.query<{ id: string }>(
+        `insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada)
+           values (nucleo.uuid_nuevo(), $1, $2, 'reporte') returning id`,
+        [g.negocio, aviso],
+      );
+      assert.isNull(
+        await cambiar(
+          rows[0]?.id as string,
+          otraDecision(`resuelto_en = now(), motivo_codigo = '${AL_RESTAURAR}',`),
+        ),
+      );
+    });
+  });
+
+  it("RF-TAL-17: uno ya resuelto no vuelve a quedar por decidir, para tomar después ese motivo", async () => {
+    await enTransaccion(db, async () => {
+      const caso = await casoDe(aviso, "tres años");
+      await anotar(aviso);
+      const aPendiente = "situacion = 'pendiente', motivo_codigo = null, resuelto_en = null";
+      assert.strictEqual(await cambiar(caso, `${aPendiente}, resuelto_por = null`), "CV002");
+      assert.isNull(await cambiar(caso, "resuelto_por = null"));
+      assert.strictEqual(await cambiar(caso, aPendiente), "CV002", "vaciado por los años");
     });
   });
 

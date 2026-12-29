@@ -2016,7 +2016,10 @@ no la confirma. Cambian solo dos cosas: quién marcó, que se vacía pasados los
 años de lo anotado por el equipo, como en `control.lectura_del_equipo`, y la
 huella, que se vacía una vez, con su fecha, cuando se borra la dirección del
 local (RF-TAL-16). (Cambio del 24-dic-2026, R21 de Talento: antes, lo único que
-cambiaba era quién marcó.) No es
+cambiaba era quién marcó.) Una sola marca nace sin quién: la que vuelve a
+quitar la dirección después de restaurar una copia, con la fuente
+`al_restaurar` y solo si `control.acceso_retirado` dice que se había quitado.
+(Cambio del 29-dic-2026, R21 de Talento.) No es
 de un negocio: el negocio no la escribe ni la lee, y sin una marca vigente su
 primera entrevista no es en el local. Su porqué está en `../talento/propuestas/talento.md`, «Lo que se decidió
 el 12 de diciembre de 2026: la primera entrevista». Pendiente de la aprobación

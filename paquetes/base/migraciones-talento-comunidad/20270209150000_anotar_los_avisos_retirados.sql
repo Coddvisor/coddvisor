@@ -32,3 +32,7 @@ select nucleo.preparar_puerta('empleo.anotar_aviso_retirado()');
 create trigger acceso_retirado after update of situacion on control.revision_del_equipo
   for each row when (new.situacion = 'retirada_por_el_equipo' and old.situacion <> 'retirada_por_el_equipo')
   execute function empleo.anotar_aviso_retirado();
+-- Ninguna puerta crea un caso ya retirado, pero la base lo acepta: también se anota.
+create trigger acceso_retirado_al_nacer after insert on control.revision_del_equipo
+  for each row when (new.situacion = 'retirada_por_el_equipo')
+  execute function empleo.anotar_aviso_retirado();

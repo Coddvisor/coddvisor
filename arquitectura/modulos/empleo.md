@@ -263,7 +263,9 @@ la base no lo inventa:
   quién y con el motivo `retirado_al_restaurar`; el negocio lee que ya se había
   retirado. Lo que en la copia esperaba al equipo queda rechazado. Uno que en la
   copia era un borrador no se puede encontrar por su huella: va a la cola cuando el
-  negocio lo publica. `control.acceso_ya_retirado` dice si una fila tiene su entrada.
+  negocio lo publica. `control.acceso_ya_retirado` dice si una fila tiene su entrada. Al
+  publicar solo cuenta una de después de que nació ese aviso: así, otro negocio que
+  use el id de uno ajeno no averigua si se retiró.
 - **Una dirección que dejó de darse por verificada.** `empleo.quitar_la_verificacion_de`
   anexa otra marca que dice que no. No es el núcleo de la puerta: esa compara la
   dirección que el equipo vio con la de hoy, y al restaurar nadie vio ninguna.
@@ -764,9 +766,9 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
   `proponer_entrevista`, `cancelar_entrevista_de` (R21, el núcleo que usa
   `cancelar_entrevista_del_negocio`),
-  `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
-  reportado) abren la puerta del negocio (`nucleo.abrir_puerta`): la base les
-  deja ver solo las filas de su negocio, que cada fila guarda en
+  `seguimiento_de_postulacion` y `retirar_aviso_de` (R21, el núcleo con que
+  `resolver_revision` retira el aviso reportado)) abren la puerta del negocio
+  (`nucleo.abrir_puerta`): la base les deja ver solo las filas de su negocio, que cada fila guarda en
   `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
   anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
   postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
@@ -904,7 +906,7 @@ Plan: `../talento/rondas/r28-retirar-y-bloquear-cortan-el-acceso/`. Falta su
 T3 (lo que la base cuida del ciclo), que espera una decisión.
 
 - **El corte del retiro va por versión, no por hora.** Al retirar,
-  `resolver_revision` guarda en `control.revision_del_equipo` la versión que
+  `retirar_aviso_de` guarda en `control.revision_del_equipo` la versión que
   estaba a la vista (`numero_de_version_retirada`). Lo enviado a esa versión o
   a una anterior queda cerrado para el negocio para siempre, también lo que
   entraba en ese momento. Volver a publicar es otra versión: lo nuevo se lee.

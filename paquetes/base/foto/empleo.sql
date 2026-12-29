@@ -2221,7 +2221,7 @@ end
 $function$
 ;
 
--- El núcleo de cancelar una entrevista (RF-TAL-14): la deja cancelada por ese lado (persona, negocio o coddvisor; negocio, si no se dice) y anota el paso en la línea de tiempo. Si la cancela el negocio y la persona ya la había aceptado, la cuenta en control.cancelacion_del_negocio con el candado empleo.cancelaciones del negocio y revisa si va a la cola del equipo; solo para eso usa el país. No revisa quién lo pide. Pide la puerta firmada abierta, o a la persona de la entrevista, y la postulación y la entrevista vigente trabadas. La llaman las puertas que cancelan, el local olvidado y empleo.cancelar_entrevista_de; la aplicación no la ejecuta.
+-- El núcleo de cancelar una entrevista (RF-TAL-14): la deja cancelada por ese lado (persona, negocio o coddvisor; negocio, si no se dice) y anota el paso en la línea de tiempo. Si la cancela el negocio y la persona ya la había aceptado, la cuenta en control.cancelacion_del_negocio con el candado empleo.cancelaciones del negocio y revisa si va a la cola del equipo; solo para eso usa el país. No revisa quién lo pide. Pide la puerta firmada abierta, o a la persona de la entrevista, y la postulación y la entrevista vigente trabadas. La llaman las puertas que cancelan, el local olvidado, empleo.retirar_aviso_de y empleo.cancelar_entrevista_de; la aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.cancelar_entrevista_trabada(p_tenant uuid, p_postulacion empleo.postulacion, p_entrevista empleo.entrevista, p_pais_codigo text, p_lado text DEFAULT 'negocio'::text)
  RETURNS void
@@ -4302,7 +4302,7 @@ end
 $function$
 ;
 
--- La lista que se guarda fuera de la base para poder volver a olvidar después de restaurar una copia (RF-TAL-16, RNF-PRO-05): cada olvido (cuenta o local) y cada acceso retirado (membresia, equipo, postulacion, entrevista o bloqueo), con el id de su entrada, la huella de lo olvidado, cómo quedó (solo en los accesos) y el día en UTC, en el orden en que se anotaron. Es la forma que recibe empleo.volver_a_olvidar. La huella es un dato personal seudónimo. La ejecuta solo el rol del flujo, coddvisor_olvidos.
+-- La lista que se guarda fuera de la base para poder volver a olvidar después de restaurar una copia (RF-TAL-16, RNF-PRO-05): cada olvido (cuenta o local) y cada acceso retirado (membresia, equipo, postulacion, entrevista, bloqueo, aviso o direccion), con el id de su entrada, la huella de lo olvidado, cómo quedó (solo en los accesos) y el día en UTC, en el orden en que se anotaron. Es la forma que recibe empleo.volver_a_olvidar. La huella es un dato personal seudónimo. La ejecuta solo el rol del flujo, coddvisor_olvidos.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_olvidos
 CREATE OR REPLACE FUNCTION empleo.lista_de_olvidados()
  RETURNS TABLE(id uuid, tipo text, huella text, como_quedo text, dia date)
@@ -6505,9 +6505,11 @@ begin
   -- hasta que el equipo lo apruebe y salga. Entra como primer aviso y no como
   -- retirado: la cuenta de arriba compara vueltas con retiros, y una vuelta sin
   -- su retiro dejaría pasar el siguiente.
+  -- Solo cuenta un retiro de después de que nació este aviso. El id lo elige quien
+  -- lo guarda: otro negocio que usara el de uno ajeno sabría si se retiró.
   if not exists (select 1 from control.aviso_publicado_de d
                   where d.negocio_id = v_tenant and d.aviso_publicado_id = p_aviso_id) then
-    v_al_restaurar := control.acceso_ya_retirado('aviso', p_aviso_id);
+    v_al_restaurar := control.acceso_ya_retirado('aviso', p_aviso_id, v_aviso.creado_en);
   end if;
   if not v_retirado and not v_al_restaurar
      and empleo.equipo_ya_aprobo(v_tenant) then
@@ -6819,7 +6821,7 @@ end
 $function$
 ;
 
--- Resolver un caso de la cola, al crearlo o al cambiarlo, dice quién; un caso resuelto no cambia de persona, y la pierde solo pasados los años de talento.anios_con_nombre_en_lo_anotado, sin recuperarla (R13). Una excepción (R21, RF-TAL-17): al restaurar una copia, un caso por decidir de un aviso que ya se había retirado se resuelve sin quién con el motivo retirado_al_restaurar, si control.acceso_retirado tiene una entrada de ese aviso; un caso ya resuelto ni toma ni deja ese motivo.
+-- Resolver un caso de la cola, al crearlo o al cambiarlo, dice quién; un caso resuelto no cambia de persona, y la pierde solo pasados los años de talento.anios_con_nombre_en_lo_anotado, sin recuperarla (R13). Una excepción (R21, RF-TAL-17): al restaurar una copia, un caso por decidir de un aviso que ya se había retirado se resuelve sin quién con el motivo retirado_al_restaurar, si control.acceso_retirado tiene una entrada de ese aviso; un caso ya resuelto ni toma ni deja ese motivo, ni vuelve a quedar por decidir.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.resolver_dice_quien()
  RETURNS trigger
@@ -6846,6 +6848,11 @@ begin
     raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
   end if;
   if old.situacion <> 'pendiente' then
+    -- Un caso resuelto no vuelve a quedar por decidir: desde ahí podría resolverse
+    -- otra vez como vuelto a quitar. Lo nuevo de un aviso entra en otro caso.
+    if new.situacion = 'pendiente' then
+      raise exception 'Un caso ya resuelto no vuelve a quedar por decidir' using errcode = 'CV002';
+    end if;
     -- Un caso resuelto no cambia de persona ni recupera la que perdió.
     if new.resuelto_por is not null and new.resuelto_por is distinct from old.resuelto_por then
       raise exception 'Un caso ya resuelto no cambia quién lo resolvió' using errcode = 'CV002';
@@ -9097,7 +9104,9 @@ begin
   -- El local, con lo que Talento hace al olvidarlo: cierra sus avisos, cancela
   -- sus citas y vacía lo suyo (empleo.al_olvidar_un_local).
   -- No se traban todos antes, por id, como pide identidad.olvidar_local_de a
-  -- quien olvida varios: Talento está cerrado y no hay con quién cruzarse.
+  -- quien olvida varios: Talento está cerrado. Si aun así se cruza con otro que
+  -- traba los mismos avisos (la carga del padrón entra directo a la base), falla
+  -- una de las dos y se repite: esto ocurre entero o no ocurre.
   for v_local in
     select n.id, x.negocio, x.local_id
       from (select l.id, l.resumen

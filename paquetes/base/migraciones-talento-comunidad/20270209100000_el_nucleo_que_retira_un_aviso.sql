@@ -246,3 +246,5 @@ begin
   return v_decision;
 end
 $$;
+
+comment on function empleo.cancelar_entrevista_trabada(uuid, empleo.postulacion, empleo.entrevista, text, text) is 'El núcleo de cancelar una entrevista (RF-TAL-14): la deja cancelada por ese lado (persona, negocio o coddvisor; negocio, si no se dice) y anota el paso en la línea de tiempo. Si la cancela el negocio y la persona ya la había aceptado, la cuenta en control.cancelacion_del_negocio con el candado empleo.cancelaciones del negocio y revisa si va a la cola del equipo; solo para eso usa el país. No revisa quién lo pide. Pide la puerta firmada abierta, o a la persona de la entrevista, y la postulación y la entrevista vigente trabadas. La llaman las puertas que cancelan, el local olvidado, empleo.retirar_aviso_de y empleo.cancelar_entrevista_de; la aplicación no la ejecuta.';

@@ -380,6 +380,53 @@ describe("RF-TAL-14, RF-TAL-16, RF-TAL-17: lo que el equipo de Coddvisor le quit
     await enNegocio(db, g, () => db.query("select identidad.olvidar_locales(gen_random_uuid())"));
     assert.deepStrictEqual(await anotado(g.local), dos);
   });
+
+  it("RF-TAL-16: el día es el de UTC, sea cual sea la zona de quien retira o deja de verificar", async () => {
+    const g = await negocioNuevo(db);
+    await rucConsultado(db, g, false);
+    const aviso = await avisoVisible(db, g, t);
+    // Entre las dos, a cualquier hora una está en otro día que UTC.
+    for (const zona of ["Pacific/Kiritimati", "Etc/GMT+12"]) {
+      await direccionVerificada(db, g, t, g.local, true);
+      await db.exec(`set time zone '${zona}'`);
+      try {
+        await retirarAviso(db, t, aviso);
+        await direccionVerificada(db, g, t, g.local, false);
+      } finally {
+        await db.exec("reset time zone");
+      }
+      await volverAPublicar(db, g, t, aviso);
+    }
+    const { rows } = await db.query<{ tipo: string; bien: boolean }>(
+      `select tipo, fecha_de_retiro = (now() at time zone 'UTC')::date as bien
+         from control.acceso_retirado where resumen = any($1::text[]) order by tipo`,
+      [[resumen(aviso), resumen(g.local)]],
+    );
+    assert.deepStrictEqual(rows, [
+      { tipo: "aviso", bien: true },
+      { tipo: "aviso", bien: true },
+      { tipo: "direccion", bien: true },
+      { tipo: "direccion", bien: true },
+    ]);
+  });
+
+  it("RF-TAL-16: un retiro que nace ya resuelto también se anota", async () => {
+    // Ninguna puerta lo hace: así cargaría un caso quien arregle uno a mano en una migración.
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    await db.query(
+      "update empleo.aviso_publicado set situacion = 'cerrado', corregir_hasta = null where id = $1",
+      [aviso],
+    );
+    await db.query(
+      `insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada, situacion, motivo_codigo,
+           resuelto_por, resuelto_en, numero_de_version_retirada)
+         select nucleo.uuid_nuevo(), $1, p.id, 'reporte', 'retirada_por_el_equipo', 'discrimina', $2, now(), p.numero_de_version
+           from empleo.aviso_publicado p where p.id = $3`,
+      [g.negocio, t.cuenta, aviso],
+    );
+    assert.deepStrictEqual(await anotado(aviso), ["aviso retirado"]);
+  });
 });
 
 describe("RF-TAL-16, RNF-PRI-06: la tabla de los accesos retirados", () => {
