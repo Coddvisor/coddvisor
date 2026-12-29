@@ -97,49 +97,49 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
 
 ## Solicitud 2: las pantallas
 
-- [ ] T17 El área de texto dice las letras que quedan, y las iniciales de un
+- [x] T17 El área de texto dice las letras que quedan, y las iniciales de un
   negocio van en un cuadro. Cumple: EX-08, EX-18.
   Hecho cuando: pasan las pruebas de `ui-web` «las letras que quedan se leen sin
-  interrumpir a quien escribe» y «las iniciales de un negocio van en su cuadro».
-- [ ] T18 «Quién es el negocio», una sola pieza, en el aviso abierto y en el que
+  interrumpir a quien escribe» y «las iniciales de un negocio van en su cuadro». (hecha por FA, 2026-12-29)
+- [x] T18 «Quién es el negocio», una sola pieza, en el aviso abierto y en el que
   va al lado de la lista. Necesita: T16, T17. Cumple: RF-TAL-54, RF-TAL-04,
   RF-TAL-07.
   Hecho cuando: pasan las pruebas de navegador «con todo lleno», «sin nada se ve
-  como hoy» y «con RUC de persona no hay nombre ni frase».
-- [ ] T19 El caso «Cambió su nombre o su frase» en la cola y su página, y el
+  como hoy» y «con RUC de persona no hay nombre ni frase». (hecha por FA, 2026-12-29)
+- [x] T19 El caso «Cambió su nombre o su frase» en la cola y su página, y el
   primer aviso y el reporte con la frase. Aprobar un primer aviso manda la huella.
   Necesita: T16. Cumple: RF-TAL-54, RF-TAL-06, RF-TAL-17, RF-TAL-25.
   Hecho cuando: pasan las pruebas de navegador «lee lo de antes y lo nuevo y
-  aprueba», «no aprueba con su motivo» y «si cambió, lo vuelve a leer».
-- [ ] T20 «Mi negocio»: la ficha con su vista previa y «Guardar cambios», para
+  aprueba», «no aprueba con su motivo» y «si cambió, lo vuelve a leer». (hecha por FA, 2026-12-29)
+- [x] T20 «Mi negocio»: la ficha con su vista previa y «Guardar cambios», para
   quien administra; los demás la ven sin cambiarla. Necesita: T18.
   Cumple: RF-TAL-54, RF-TAL-18, EX-08, EX-10.
   Hecho cuando: pasan las pruebas de navegador «la vista previa cambia al
   escribir», «cada error sale junto a su campo», «el encargado no tiene cómo
   cambiarla», «la segunda persona lee que cambió y conserva lo escrito» y «si no
-  llega, no muestra un formulario vacío».
-- [ ] T21 Lo que está en espera: qué ve hoy el público, «Cancelar el cambio» y el
+  llega, no muestra un formulario vacío». (hecha por FA, 2026-12-29)
+- [x] T21 Lo que está en espera: qué ve hoy el público, «Cancelar el cambio» y el
   motivo si no se aprobó. Necesita: T19, T20. Cumple: RF-TAL-54, RF-TAL-06.
   Hecho cuando: pasa la prueba de navegador de punta a punta «cambia el nombre y
   elige Ferretería; el aviso muestra solo lo segundo; el equipo aprueba y se ve el
-  nombre», y la de cancelar.
-- [ ] T22 Su RUC con su situación y «Corregir mi RUC», sus locales con el enlace
+  nombre», y la de cancelar. (hecha por FA, 2026-12-29)
+- [x] T22 Su RUC con su situación y «Corregir mi RUC», sus locales con el enlace
   a donde se suman, y la tabla «Qué ve cada persona, y cuándo». Necesita: T20.
   Cumple: RF-TAL-02, RF-TAL-04, RF-TAL-54.
   Hecho cuando: pasan las pruebas de navegador «corregir el RUC sale solo a quien
   puede y vuelve a Mi negocio», «el encargado de una persona no ve el número» y
-  «cada situación del RUC dice qué hacer».
-- [ ] T23 «Mi negocio» en el menú de la cuenta, del lado del negocio, y la
+  «cada situación del RUC dice qué hacer». (hecha por FA, 2026-12-29)
+- [x] T23 «Mi negocio» en el menú de la cuenta, del lado del negocio, y la
   tarjeta de Mi cuenta con su fila y su botón a los avisos. La ruta nueva dice
   quién la mira. Necesita: T20, T22. Cumple: EX-22, RF-TAL-54.
   Hecho cuando: pasan `menu.test.ts`, `rutas-por-quien.test.ts`, `cuenta.e2e.ts` y
-  la prueba «se llama igual en el menú, en el título y en Mi cuenta».
-- [ ] T24 La vista previa y el aviso, letra por letra, y los datos al límite: 120
+  la prueba «se llama igual en el menú, en el título y en Mi cuenta». (hecha por FA, 2026-12-29)
+- [x] T24 La vista previa y el aviso, letra por letra, y los datos al límite: 120
   letras de nombre y 160 de frase, a 375 px y en computadora, en claro y en
   oscuro. Y el peso, antes y después. Necesita: T19, T21, T23.
   Cumple: RF-TAL-54, EX-08, EX-10, EX-18.
   Hecho cuando: pasan la prueba «dicen lo mismo», `datos-al-limite.e2e.ts` y
-  `peso.e2e.ts`, y `revisor-de-pantallas` no deja hallazgos abiertos.
+  `peso.e2e.ts`, y `revisor-de-pantallas` no deja hallazgos abiertos. (hecha por FA, 2026-12-29)
 - [ ] T25 El nombre que lee quien postuló antes y después del cambio. Antes: R26
   unida; si no lo está, esta tarea pasa a R26 y aquí se dice. Necesita: T16.
   Cumple: RF-TAL-09.

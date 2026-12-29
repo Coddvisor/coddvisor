@@ -27,7 +27,10 @@ const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const leer = (ruta) => readFileSync(`${RAIZ}${ruta}`, 'utf8');
 
 /** Los textos de la web de verdad: la maqueta dice lo mismo, con las mismas palabras. */
-const TEXTOS = JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento.json'));
+const TEXTOS = {
+  ...JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento.json')),
+  ...JSON.parse(leer('paquetes/textos/catalogo/es-PE/talento-negocio.json')),
+};
 const TEXTOS_DE_IDENTIDAD = JSON.parse(leer('paquetes/textos/catalogo/es-PE/identidad.json'));
 /** La línea de servicio privado (RF-TAL-19). */
 const LINEA_PRIVADA = TEXTOS['talento.marco.linea_privada'];
@@ -2841,15 +2844,16 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
     await enviar('abrir-negocio');
     const dice = await loQueDice();
     assert.deepEqual([dice.campos, dice.caja, dice.ruta], [{}, TEXTOS_DE_IDENTIDAD['identidad.errores.tope_de_negocios'], '#abrir-negocio']);
-    // Debajo del tope, con espacios y guiones: vuelve a Mi cuenta, con el RUC limpio y la opción de corregirlo.
+    // Debajo del tope, con espacios y guiones: vuelve a Mi cuenta, que lleva a Mi negocio, con el RUC limpio y la opción de corregirlo.
     await abrir('persona', 'abrir-negocio');
     const antes = await nav.evaluar(() => window.C.E.negociosAbiertos);
     await llenarRegistro(' 20 12345678-6 ');
     await enviar('abrir-negocio');
     assert.equal((await loQueDice()).ruta, '#cuenta');
     assert.equal(await nav.evaluar(() => window.C.E.negociosAbiertos), antes + 1);
-    const cuenta = await leer('#principal');
-    for (const t of ['Su negocio', '20123456786', TEXTOS['talento.cuenta.corregir_ruc']]) assert.ok(cuenta.includes(t), t);
+    await irEnMaqueta(nav, 'negocio', 'mi-negocio');
+    const suyo = await leer('#principal');
+    for (const t of ['20123456786', TEXTOS['talento.cuenta.corregir_ruc']]) assert.ok(suyo.includes(t), t);
     // Mis avisos y Quienes postulan, sin ningún aviso, dicen qué hacer; ninguna muestra los de antes.
     for (const [ruta, titulo] of [['mis-avisos', 'Mis avisos'], ['postulantes-a1', TEXTOS['talento.postulantes.titulo']]]) for (const ancho of [COMPU, TELEFONO, 320]) {
       await irEnMaqueta(nav, 'negocio', ruta);
@@ -2861,7 +2865,7 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
     }
   });
 
-  test('RF-TAL-02, R29: el RUC se corrige mientras no haya enviado ningún aviso, desde Mi cuenta y desde Mi negocio', async () => {
+  test('RF-TAL-02, R29: el RUC se corrige mientras no haya enviado ningún aviso, desde Mi negocio (R46; antes, también desde Mi cuenta)', async () => {
     const CORREGIR = TEXTOS['talento.cuenta.corregir_ruc'];
     const ofrecen = async () => {
       const hay = [];
@@ -2871,15 +2875,15 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
       }
       return hay;
     };
-    // Con avisos enviados no se ofrece, y la dirección escrita a mano lleva a Mi cuenta.
+    // Con avisos enviados no se ofrece, y la dirección escrita a mano lleva a Mi negocio.
     await abrir('negocio', 'cuenta');
     assert.deepEqual(await ofrecen(), []);
     await irEnMaqueta(nav, 'negocio', 'corregir-ruc');
-    assert.equal(await nav.evaluar(() => location.hash), '#cuenta');
+    assert.equal(await nav.evaluar(() => location.hash), '#mi-negocio');
     assert.equal(await leer('#app form[data-enviar="corregir-ruc"]'), '');
     // Recién registrado, sí.
     await nav.evaluar(async () => { window.C.A['ver-corregir-ruc'](); await globalThis.__ver.quieta(); });
-    assert.deepEqual(await ofrecen(), ['cuenta', 'mi-negocio']);
+    assert.deepEqual(await ofrecen(), ['mi-negocio']);
     await irEnMaqueta(nav, 'negocio', 'corregir-ruc');
     assert.equal(await leer('h1'), CORREGIR);
     const actual = await nav.evaluar(() => window.C.E.ruc);
@@ -2891,7 +2895,7 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
     }
     await escribir('cr-ruc', '20000000117');
     await enviar('corregir-ruc');
-    assert.equal((await loQueDice()).ruta, '#cuenta');
+    assert.equal((await loQueDice()).ruta, '#mi-negocio');
     assert.ok((await leer('#principal')).includes('20000000117'));
     // Publicar con un RUC que no está en la lista de la SUNAT: lo dice y lleva a corregirlo.
     await nav.evaluar(async () => { window.C.A['ver-ruc-no-figura'](); await new Promise((r) => setTimeout(r, 200)); await globalThis.__ver.quieta(); });
@@ -3254,15 +3258,13 @@ describe('Mi cuenta de la maqueta conserva el diseño de producción (FA, 2026-1
       assert.equal(await leer('#principal .enc'), `${T('menu.mi_cuenta')} ${T('cuenta.bajada')}`);
       assert.deepEqual(await nav.evaluar(titulosDeTarjetas), ['cuenta.como_entra', 'cuenta.su_negocio', 'cuenta.busca_trabajo', 'apariencia.titulo', 'olvidarme.titulo'].map(T));
       const [entra, negocio, busca, , olvidar] = await nav.evaluar(() => [...document.querySelectorAll('#principal > .pagina > section')].map((t) => globalThis.__ver.plano(t.innerText)));
-      const { correo, nombre, ruc, locales } = await nav.evaluar(() => {
+      const { correo, nombre } = await nav.evaluar(() => {
         const { C, D } = window, n = C.neg(D.negocioSesion);
-        return { correo: C.E.equipo.find((x) => x.nombre === n.duena).correo, nombre: n.nombre, ruc: C.E.ruc, locales: C.sedes(n.id).map((l) => [l.nombre, l.direccion, l.distrito]) };
+        return { correo: C.E.equipo.find((x) => x.nombre === n.duena).correo, nombre: n.nombre };
       });
       for (const dice of [T('cuenta.con_google'), correo, T('cuenta.sin_contrasena')]) assert.ok(entra.includes(dice), dice);
-      assert.ok(locales.length > 1);
-      const datos = await nav.evaluar(() => [...document.querySelectorAll('#principal .datos .dato')].map((x) => [...x.children].map((y) => globalThis.__ver.plano(y.innerText))));
-      assert.deepEqual(datos.slice(0, 2), [[T('cuenta.razon_social'), nombre], [T('cuenta.ruc'), ruc]]);
-      assert.deepEqual(datos.slice(2).map(([rotulo, valor]) => [rotulo, valor.split(', Lima')[0]]), locales.flatMap(([l, direccion, distrito]) => [[T('cuenta.local'), T('cuenta.local_valor').replace('{nombre}', l).replace('{direccion}', direccion)], [T('cuenta.distrito'), distrito]]));
+      // Los datos del negocio están en Mi negocio: aquí, la fila que lleva, con su nombre (R46).
+      assert.deepEqual(await nav.evaluar(() => [...document.querySelectorAll('#principal a[href="#mi-negocio"]')].map((a) => globalThis.__ver.plano(a.innerText))), [`${T('negocio.titulo')} ${nombre}`]);
       assert.ok(negocio.includes(T('cuenta.negocio_listo')));
       assert.ok(!negocio.includes(T('cuenta.sin_negocio_titulo')));
       // El único ámbar de la pantalla (EX-10).

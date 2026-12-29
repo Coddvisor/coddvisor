@@ -164,7 +164,7 @@ producción. Se llega por **Pantallas**:
 | Qué se ve | Cómo se llega |
 |---|---|
 | «Corregir mi RUC»: un campo, con el error junto a él | «Corregir mi RUC». Deja el negocio de Rosa recién registrado, sin avisos enviados y con un RUC equivocado |
-| «Corregir mi RUC» en Mi cuenta y en Mi negocio | Después de lo anterior, en «Volver a su cuenta» o en «Mi negocio». Se va al publicar el primer aviso |
+| «Corregir mi RUC» en Mi negocio (R46; antes, también en Mi cuenta) | Después de lo anterior, en «Volver a Mi negocio». Se va al publicar el primer aviso |
 | Publicar con un RUC que no está en la lista de la SUNAT, con el enlace para corregirlo | «Publicar con un RUC que no figura» |
 | «Registre su negocio», con el RUC revisado al enviarlo | «Registrar mi negocio» |
 | El tope de negocios por cuenta | «Registrar con el tope de negocios», al enviarlo completo y con un RUC bien escrito |

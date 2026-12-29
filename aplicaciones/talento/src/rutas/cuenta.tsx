@@ -1,6 +1,5 @@
 // Mi cuenta: quién entró y su negocio, si ya lo registró. Sin sesión, a entrar.
 // Aquí, lo que se lee antes de pintar; la pantalla, en su propio archivo: pantalla-de-cuenta.tsx.
-import type { CorreccionDelIdentificador } from "@coddvisor/empleo/contratos";
 import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { siYaNoEsta } from "../archivo-aparte.ts";
@@ -37,17 +36,11 @@ const cuenta_ = createRoute({
   loader: async () => {
     const cuenta = await cuentaOEntrar();
     const negocio = await negocioActivo(cuenta);
-    // R29: corregir el RUC se ofrece solo a quien todavía puede. Si la pregunta
-    // falla, la cuenta se ve igual, sin la opción.
-    const r = negocio
-      ? await pedir<CorreccionDelIdentificador>("/api/negocio/identificador")
-      : null;
     // R39: si los catálogos fallan, o el servidor todavía no trae los asuntos, la cuenta se ve sin «Escríbanos».
     const cat = await catalogos().catch(() => null);
     return {
       cuenta,
       negocio,
-      sePuedeCorregir: r?.ok === true && r.datos.sePuedeCorregir,
       escribanos: cat?.escribanos ?? null,
     };
   },
