@@ -687,6 +687,9 @@ antes, el nombre salía solo en la lista.)
   entonces recibe 404.
 - Dado una postulación entregada, entonces no trae el número de la cuenta ni
   la fecha de nacimiento.
+- Dado una postulación abierta, cuando en otra pestaña entra otra cuenta o se
+  elige otro negocio, entonces la pantalla queda en la lista de su aviso y la
+  postulación no se abre a nombre de quien no la tocó.
 - Dado el rol del servidor, cuando consulta la tabla de postulaciones
   directamente, entonces la base no se lo permite.
 - Dado una puerta del negocio que olvida filtrar por su negocio, cuando lee

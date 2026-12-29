@@ -12,7 +12,8 @@
   // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso;
   // la 6, las entrevistas, los mensajes y los pagos con su día contado desde hoy, por EX-19): así lo guardado por una versión anterior no rompe esta.
   // La 7 marca la dirección revisada de cada sede y las entrevistas que ya tuvo cada persona.
-  const CLAVE = 'talento-maqueta-13';
+  // La 14 trae las personas del equipo de Coddvisor, sus invitaciones y su historial (R44).
+  const CLAVE = 'talento-maqueta-14';
 
   // ---------- Ayudantes ----------
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -265,7 +266,7 @@
       // RF-TAL-54: la ficha de cada negocio, lo que espera al equipo y lo último que no aprobó.
       fichas: copia(D.fichas), fichaEspera: null, fichaNo: null,
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
-      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'todos', elegidosQ: [], filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
+      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'todos', filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
       borrador: C.borradorVacio(),
       // R21: la versión de cada parte de los términos que pide aceptar y la que ya se aceptó. De fábrica están aceptadas:
       // la casilla y el cambio se ven desde «Pantallas».
@@ -273,7 +274,10 @@
       // RF-TAL-16: ya pidió que olviden sus datos y falta responder por sus locales. Y un negocio que quedó sin locales.
       pideOlvido: false, sinLocales: false,
       // El panel del equipo de Coddvisor: quién del equipo mira, si dio el código de su app y lo que decidió.
-      eq: { como: D.equipoCoddvisor.personas[0].id, codigo: false, entrada: 'reciente', prefiereCodigo: false, resueltos: {}, lecturas: [], filtroV: 'vencer' },
+      // R44: quiénes están en él, las invitaciones sin aceptar y el historial; el caso que se abrió desde «Pantallas» y el último
+      // código usado, que no sirve dos veces.
+      eq: { como: D.equipoCoddvisor.personas[0].id, codigo: false, entrada: 'reciente', prefiereCodigo: false, resueltos: {}, lecturas: [], filtroV: 'vencer',
+        personas: copia(D.equipoCoddvisor.personas), invitaciones: copia(D.equipoCoddvisor.invitaciones), cambios: copia(D.equipoCoddvisor.cambios), caso: '', codigoUsado: '' },
     };
   }
   C.deFabrica = inicial;
@@ -327,7 +331,7 @@
     'abrir-negocio': { roles: ['persona', 'negocio'], t: 'Registre su negocio' },
     panel: { roles: ['negocio'], t: 'Inicio del negocio' },
     'mis-avisos': { roles: ['negocio'], t: 'Mis avisos' },
-    postulantes: { roles: ['negocio'], t: 'Quienes postulan', p: 'a1' },
+    postulantes: { roles: ['negocio'], t: 'Postulantes', p: 'a1' },
     publicar: { roles: ['negocio'], t: 'Publicar un aviso' },
     'mi-gente': { roles: ['negocio'], t: 'Mi gente' },
     'mi-negocio': { roles: ['negocio'], t: 'Mi negocio', vistas: true },
@@ -339,7 +343,9 @@
     cifras: { roles: ['equipo'], t: 'Cifras' },
     verificacion: { roles: ['equipo'], t: 'Negocios' },
     cola: { roles: ['equipo'], t: 'La cola' },
-    quienes: { roles: ['equipo'], t: 'Quién lo ve' },
+    quienes: { roles: ['equipo'], t: 'Equipo de Coddvisor' },
+    // R44: lo que abre la persona invitada, con cada caso en la dirección (equipo.js). Con «persona» ya entró con su Google.
+    'invitacion-equipo': { roles: ['visita', 'persona'], t: 'La invitación al equipo de Coddvisor', p: 'entrar' },
     'no-existe': { roles: ['visita', 'persona', 'negocio', 'equipo'], t: 'Una página que no existe' },
   });
   const INICIO = { visita: 'avisos', persona: 'avisos', negocio: 'panel', equipo: 'cifras' };
@@ -370,15 +376,15 @@
       cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['guardados', 'Guardados', 'corazon'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     negocio: {
-      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Quienes postulan', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['locales', 'Sus locales', 'pin'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
+      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Postulantes', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['locales', 'Sus locales', 'pin'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
       pie: [['negocio-trigo', 'Su página pública', 'ojo'], ['!salir', 'Salir', 'salir']],
-      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulan', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
+      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulantes', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     // Solo lo que ve su rol: navEquipo() lo filtra.
     equipo: {
-      menu: [['cifras', 'Cifras', 'grafico'], ['verificacion', 'Negocios', 'escudo'], ['cola', 'La cola', 'bandeja', 'casos'], ['quienes', 'Quién lo ve', 'usuarios']],
+      menu: [['cifras', 'Cifras', 'grafico'], ['verificacion', 'Negocios', 'escudo'], ['cola', 'La cola', 'bandeja', 'casos'], ['quienes', 'Equipo de Coddvisor', 'usuarios']],
       pie: [['!salir', 'Salir', 'salir']],
-      cel: [['cifras', 'Cifras', 'grafico'], ['verificacion', 'Negocios', 'escudo'], ['cola', 'La cola', 'bandeja'], ['quienes', 'Quién lo ve', 'usuarios'], ['!menu-cuenta', 'Cuenta', 'usuario']],
+      cel: [['cifras', 'Cifras', 'grafico'], ['verificacion', 'Negocios', 'escudo'], ['cola', 'La cola', 'bandeja'], ['quienes', 'Equipo', 'usuarios'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
   };
   const navEquipo = (items) => items.filter(([d]) => d.startsWith('!') || C.equipoPuede(d));
@@ -433,7 +439,7 @@
     const enlaces = (E.rol === 'visita' ? [['avisos', 'Avisos'], ['entrar-negocio', 'Para negocios']]
       : E.rol === 'persona' ? [['avisos', 'Avisos'], ['postulaciones', 'Mis postulaciones'], ['camino', 'Mi camino'], ['guardados', 'Guardados']]
         : E.rol === 'equipo' ? (C.equipoAdentro() ? navEquipo(NAV.equipo.menu).map(([h, t]) => [h, t]) : [])
-          : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Quienes postulan'], ['mi-gente', 'Mi gente']]);
+          : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes'], ['mi-gente', 'Mi gente']]);
     const inicio = INICIO[E.rol];
     const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar" aria-label="Entrar">${C.ic('entrar')}<span>Entrar</span></a>`
       : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar" aria-label="Publicar un aviso">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
@@ -465,7 +471,7 @@
     document.getElementById('prueba').innerHTML = `
       <div class="prueba__marca"><img src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span>Maqueta de Talento</span></div>
       <div class="prueba__grupo"><span class="prueba__texto suave">Ver como</span>${seg('rol', [['visita', 'Visita'], ['persona', 'Carlos, busca trabajo'], ['negocio', 'Rosa, contrata'], ['equipo', 'Equipo de Coddvisor']], E.rol, 'Ver como')}</div>
-      ${E.rol === 'equipo' ? `<div class="prueba__grupo"><span class="prueba__texto suave">Quién</span>${seg('equipo-como', D.equipoCoddvisor.personas.map((p) => [p.id, p.nombre.split(' ')[0], D.equipoCoddvisor.roles[p.rol].nombre]), E.eq.como, 'Quién del equipo')}</div><div class="prueba__grupo">${seg('equipo-entrada', [['reciente', 'Recién entró'], ['vieja', 'Hace 13 horas'], ['afuera', 'Otra cuenta']], E.eq.entrada, 'Cuándo entró')}</div>` : ''}
+      ${E.rol === 'equipo' ? `<div class="prueba__grupo"><span class="prueba__texto suave">Quién</span>${seg('equipo-como', E.eq.personas.filter((p) => p.enLaBarra).map((p) => [p.id, p.nombre.split(' ')[0], D.equipoCoddvisor.roles[p.rol].nombre]), E.eq.como, 'Quién del equipo')}</div><div class="prueba__grupo">${seg('equipo-entrada', [['reciente', 'Recién entró'], ['vieja', 'Hace 13 horas'], ['afuera', 'Otra cuenta']], E.eq.entrada, 'Cuándo entró')}</div>` : ''}
       ${seg('vista', [['compu', 'Computadora'], ['cel', 'Celular']], E.vista, 'Pantalla')}
       <div class="prueba__fin">
         <button class="btn btn-3" data-accion="pantallas" aria-haspopup="menu">${C.ic('pantallas')}<span class="prueba__texto">Pantallas</span></button>
@@ -586,6 +592,8 @@
   }
   C.abrirPanel = (o) => capa('panel', o);
   C.abrirDialogo = (o) => capa('dialogo', o);
+  // Si la pantalla se volvió a dibujar debajo del panel, el foco va al mismo botón, ya redibujado.
+  const elMismo = (el) => (el.dataset.accion ? [...app().querySelectorAll('[data-accion]')].find((x) => x.dataset.accion === el.dataset.accion && x.dataset.id === el.dataset.id) : null);
   C.cerrar = () => {
     const c = pila.pop();
     if (!c) return false;
@@ -596,9 +604,12 @@
       c.el.addEventListener('animationend', quitar, { once: true });
       setTimeout(quitar, 160);
     } else c.el.remove();
-    if (c.volver && document.contains(c.volver)) c.volver.focus({ preventScroll: true });
+    const volver = c.volver && (document.contains(c.volver) ? c.volver : elMismo(c.volver));
+    if (volver) volver.focus({ preventScroll: true });
     return true;
   };
+  // El foco, al cerrar, va a otro lugar: lo que abrió la capa ya no existe.
+  C.volverA = (el) => { if (el && pila.length) pila[pila.length - 1].volver = el; };
   C.cerrarTodo = () => { while (pila.length) C.cerrar(); };
   C.capaArriba = () => pila[pila.length - 1]?.el;
 
@@ -679,7 +690,7 @@
         { t: 'Postular con un cambio en los términos', ic: 'info', accion: 'ver-cambio-terminos' },
       ]) + '<hr>' + g('Quien contrata', [
         { t: 'Inicio', ic: 'casa', ir: 'panel' }, { t: 'Mis avisos', ic: 'maletin', ir: 'mis-avisos' },
-        { t: 'Quienes postulan', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
+        { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
         { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' },
         { t: 'Mi negocio, con RUC de una persona', ic: 'tienda', ir: 'mi-negocio-persona' }, { t: 'Mi negocio, con un cambio en espera', ic: 'reloj', accion: 'ver-ficha-en-espera' },
@@ -692,7 +703,24 @@
         { t: 'Publicar sin haber aceptado los términos', ic: 'mas', accion: 'ver-publicar-sin-aceptar' },
       ]) + '<hr>' + g('El equipo de Coddvisor', [
         { t: 'Cifras', ic: 'grafico', ir: 'cifras' }, { t: 'Negocios', ic: 'escudo', ir: 'verificacion' },
-        { t: 'La cola', ic: 'bandeja', ir: 'cola' }, { t: 'Quién lo ve', ic: 'usuarios', ir: 'quienes' },
+        { t: 'La cola', ic: 'bandeja', ir: 'cola' }, { t: 'Equipo de Coddvisor', ic: 'usuarios', accion: 'ver-equipo' },
+        { t: 'Equipo, antes de encender invitar', ic: 'candado', accion: 'ver-equipo', datos: 'data-caso="apagado"' },
+        { t: 'Equipo, cuando recién empieza', ic: 'usuario', accion: 'ver-equipo', datos: 'data-caso="solo"' },
+        { t: 'Equipo, dos cambian lo mismo a la vez', ic: 'usuarios', accion: 'ver-equipo', datos: 'data-caso="a_la_vez"' },
+        { t: 'Invitar, con el tope del día cumplido', ic: 'alerta', accion: 'ver-equipo', datos: 'data-caso="tope"' },
+        { t: 'Invitar, con el correo apagado', ic: 'correo', accion: 'ver-equipo', datos: 'data-caso="sin_correo"' },
+        { t: 'Invitar, con su app recién preparada', ic: 'reloj', accion: 'ver-equipo', datos: 'data-caso="en_espera"' },
+        { t: 'Invitar, sin internet', ic: 'nube', accion: 'ver-equipo', datos: 'data-caso="sin_red"' },
+      ]) + '<hr>' + g('La invitación al equipo', [
+        { t: 'El correo que llega', ic: 'correo', accion: 'ver-invitacion', datos: 'data-caso="correo"' },
+        { t: 'Abrir la invitación', ic: 'entrar', accion: 'ver-invitacion', datos: 'data-caso="entrar"' },
+        { t: 'Con una app que ya tenía', ic: 'escudo', accion: 'ver-invitacion', datos: 'data-caso="codigo"' },
+        { t: 'Con otra cuenta de Google', ic: 'usuario', accion: 'ver-invitacion', datos: 'data-caso="otra"' },
+        { t: 'Con un Google sin cuenta en Talento', ic: 'usuario', accion: 'ver-invitacion', datos: 'data-caso="sin_cuenta"' },
+        { t: 'Vencida', ic: 'reloj', accion: 'ver-invitacion', datos: 'data-caso="vencida"' },
+        { t: 'Cancelada', ic: 'cerrado', accion: 'ver-invitacion', datos: 'data-caso="cancelada"' },
+        { t: 'Ya usada', ic: 'check', accion: 'ver-invitacion', datos: 'data-caso="usada"' },
+        { t: 'Con un enlace anterior', ic: 'alerta', accion: 'ver-invitacion', datos: 'data-caso="anterior"' },
       ]));
     },
     // Una pantalla que ven dos papeles, abierta como el que se pidió.
