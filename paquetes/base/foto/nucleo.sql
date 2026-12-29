@@ -229,6 +229,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.tenant FOR EACH STATEMENT EX
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 -- permisos de coddvisor_puertas_nucleo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre nombre: UPDATE
 
 -- Abre la puerta firmada del negocio firmado en la transacción, firmada junto con ese contexto: mientras está abierta y siga firmado el mismo contexto, la puerta ve en las tablas de la persona solo las filas de ese negocio. Sin negocio firmado, CV098. Solo la abren las puertas definer de los módulos, que la cierran antes de devolver. La aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo

@@ -4,6 +4,7 @@ export * from "./distrito.ts";
 export * from "./entrevista.ts";
 export * from "./equipo.ts";
 export * from "./escribanos.ts";
+export * from "./ficha-del-negocio.ts";
 export * from "./frases.ts";
 export * from "./identificador.ts";
 export * from "./local.ts";
