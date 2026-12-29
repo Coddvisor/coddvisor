@@ -126,6 +126,10 @@ const PESTANA = [
   "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
   "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:min-w-0",
   "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:[&>span]:sr-only",
+  // Con cuatro pestañas dejan de caber antes.
+  "group-data-cuatro/barra:max-tabbar-four:px-0",
+  "group-data-cuatro/barra:max-tabbar-four:not-aria-[current=page]:min-w-0",
+  "group-data-cuatro/barra:max-tabbar-four:not-aria-[current=page]:[&>span]:sr-only",
   "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
   "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
   "aria-[current=page]:text-foreground aria-[current=page]:before:block",
@@ -1150,9 +1154,9 @@ export const listaDeFilas = tv({
       "after:absolute after:inset-0 focus-visible:outline-none",
     ],
     detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
-    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0 [&_a]:relative [&_button]:relative",
+    pie: "flex flex-col gap-2 [&_a]:relative [&_button]:relative",
     // La situación: la pastilla y lo que la acompaña, uno debajo del otro; en la web ancha, a la derecha.
-    estado: "flex flex-col items-start gap-2 desktop:items-end",
+    estado: "flex flex-col items-start gap-2",
     nota: "text-small leading-small text-muted-foreground wrap-anywhere desktop:basis-full",
   },
   variants: {
@@ -1163,6 +1167,8 @@ export const listaDeFilas = tv({
           "rounded-card border border-border bg-card",
           "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
         ],
+        pie: "desktop:flex-row desktop:items-center desktop:shrink-0",
+        estado: "desktop:items-end",
         fila: [
           "flex-col gap-3 px-4 py-4 border-b last:border-b-0",
           "desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between",
@@ -1176,6 +1182,16 @@ export const listaDeFilas = tv({
           "forced-colors:has-[a[aria-current=true]]:border-l-4 forced-colors:has-[a[aria-current=true]]:pl-3",
         ],
       },
+      // Una tarjeta por fila, con todo en una columna a cualquier ancho: las de un Tablero (R41).
+      tarjetas: {
+        raiz: "gap-2",
+        fila: [
+          "flex-col gap-2 p-3 rounded-card border bg-card",
+          "transition-[background-color] duration-(--duration-hover-out) ease-ui",
+          "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+          "has-[a[aria-current=true]]:border-foreground forced-colors:has-[a[aria-current=true]]:border-l-4",
+        ],
+      },
       // Los accesos a otras pantallas (R36): van dentro de una tarjeta, de borde a borde y separados por
       // una línea, también de lo que tienen encima. El ícono, el nombre y la flecha dicen que se tocan
       // (EX-18); al pasar, el nombre se subraya, como en las tarjetas que se tocan enteras.
@@ -1183,6 +1199,8 @@ export const listaDeFilas = tv({
         fila: "items-center gap-3 py-1 border-t",
         cuerpo: "flex-1",
         enlace: "hover:underline underline-offset-4",
+        pie: "desktop:flex-row desktop:items-center desktop:shrink-0",
+        estado: "desktop:items-end",
       },
     },
   },
@@ -1297,6 +1315,46 @@ export const barraDeAvance = tv({
     texto: "m-0 text-body text-foreground",
     pista: "block h-2 w-full overflow-hidden rounded-pill bg-muted",
     relleno: "block h-full rounded-pill bg-foreground",
+  },
+});
+
+/**
+ * Las pestañas de una lista partida en grupos (R41): el nombre de cada uno y cuántos tiene. Si no caben, se
+ * desliza su fila y no la página. La elegida lleva además su línea, no solo otro color (EX-18).
+ */
+export const pestanas = tv({
+  slots: {
+    raiz: "flex flex-col gap-4 min-w-0",
+    lista: "relative flex gap-1 border-b border-border overflow-x-auto [scrollbar-width:none]",
+    pestana: [
+      "inline-flex shrink-0 items-center gap-2 min-h-control px-3 bg-transparent cursor-pointer",
+      "font-sans text-body font-medium whitespace-nowrap text-muted-foreground",
+      "transition-[color] duration-(--duration-hover-out) ease-ui hover:text-foreground hover:duration-(--duration-hover-in)",
+      "aria-selected:text-foreground aria-selected:shadow-[inset_0_calc(var(--line-selected)*-1)_0_var(--foreground)]",
+      "forced-colors:aria-selected:border-b-4",
+      "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-width) focus-visible:-outline-offset-(--focus-ring-width) focus-visible:outline-ring",
+    ],
+    cuenta:
+      "inline-flex items-center justify-center min-w-6 px-2 rounded-pill bg-muted text-label text-foreground tabular-nums",
+    panel: ["min-w-0", FOCO],
+  },
+});
+
+/**
+ * Un tablero (R41): una columna por grupo, de igual ancho, cada una con su nombre y cuántos tiene. Si no
+ * caben, se desliza el tablero y no la página.
+ */
+export const tablero = tv({
+  slots: {
+    raiz: [
+      "grid grid-flow-col auto-cols-[minmax(var(--size-board-column),1fr)] items-start gap-3",
+      "overflow-x-auto",
+      FOCO,
+    ],
+    columna: "flex flex-col gap-2 min-w-0 p-2 rounded-card bg-muted",
+    cabecera:
+      "flex items-baseline justify-between gap-2 m-0 px-1 py-1 text-body font-medium text-foreground",
+    cuenta: "tabular-nums",
   },
 });
 
@@ -1521,7 +1579,8 @@ export const menu = tv({
     // El botón: un ícono o unas iniciales en la cabecera o en una fila, o la última pestaña de la barra.
     forma: {
       icono: {},
-      pestana: { raiz: "flex flex-1 min-w-0", boton: PESTANA },
+      // Sin min-w-0, como las otras pestañas: mide por lo menos su palabra, y las demás le ceden sitio.
+      pestana: { raiz: "flex flex-1", boton: PESTANA },
     },
     // Con popover, en la capa de arriba: lo ubica el programa al abrir. Sin popover, dentro de la página.
     encima: {
@@ -1828,6 +1887,15 @@ export const tabla = tv({
       },
     },
     { enAngosto: "filas", primera: true, class: { celda: "font-medium" } },
+    // El botón de una fila que se toca entera va encima de su enlace. En filas queda debajo de los datos.
+    {
+      enAngosto: "filas",
+      accion: true,
+      class: {
+        celda:
+          "[&_button]:relative pe-3 @max-[theme(--breakpoint-tablet)]:text-left @max-[theme(--breakpoint-tablet)]:not-empty:pt-2",
+      },
+    },
   ],
   defaultVariants: { accion: false, enAngosto: "deslizar" },
 });

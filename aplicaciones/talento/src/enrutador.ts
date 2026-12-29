@@ -17,7 +17,12 @@ import { miNegocio } from "./rutas/mi-negocio.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
 import { paraNegocios } from "./rutas/para-negocios.tsx";
 import { perfil } from "./rutas/perfil.tsx";
-import { postulacion, postulacionDeAntes, postulacionesDelAviso } from "./rutas/postulaciones.tsx";
+import {
+  postulacion,
+  postulacionDeAntes,
+  postulacionesDelAviso,
+  postulantes,
+} from "./rutas/postulaciones.tsx";
 import { raiz } from "./rutas/raiz.tsx";
 import { integrantes } from "./rutas/su-equipo.tsx";
 import { ficha, fichaDeAntes } from "./rutas/trabajos.tsx";
@@ -44,6 +49,7 @@ export const router = createRouter({
     perfil,
     misPostulaciones,
     miPostulacion,
+    postulantes,
     postulacionesDelAviso.addChildren([postulacion]),
     postulacionDeAntes,
     integrantes,

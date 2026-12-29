@@ -180,7 +180,7 @@ Después, la lista del final. Lo que no se arregla queda escrito en la solicitud
 
 ### La lista que en el teléfono es de filas
 
-- «Quienes postulan», de Talento, es la única (EX-29): en el teléfono cada
+- «Postulantes», de Talento, es la única (EX-29): en el teléfono cada
   postulación es una fila de borde a borde, separada por una línea y sin caja.
   Se toca entera y lleva su flecha a la derecha. No es una tarjeta: no tiene
   borde, ni radio, ni relleno propio. (Cambio del 23-dic-2026, R36: al correr

@@ -6,6 +6,8 @@
 // encima (una acción) se sigue tocando aparte. El enlace se llama como el título: lo demás de la fila se
 // lee después, en su orden.
 //
+// Con `forma="tarjetas"` (R41) cada fila es su propia tarjeta, con todo en una columna: las de un Tablero.
+//
 // Con `forma="accesos"` (R36) es la lista de lo que hay en otras pantallas, como Mi perfil: va dentro de
 // una tarjeta, sin caja propia, y cada fila lleva su ícono y una flecha.
 import { listaDeFilas } from "@coddvisor/ui-recetas";
@@ -44,7 +46,7 @@ export type PropsDeListaDeFilas = {
   /** Cómo se anuncia la lista: el mismo texto que la nombra en la pantalla. */
   readonly nombre: string;
 } & (
-  | { readonly forma?: "caja"; readonly filas: readonly FilaDeLista[] }
+  | { readonly forma?: "caja" | "tarjetas"; readonly filas: readonly FilaDeLista[] }
   | { readonly forma: "accesos"; readonly filas: readonly FilaDeAcceso[] }
 );
 

@@ -405,19 +405,11 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .pl { display: flex; align-items: center; padding-left: 2px; transition: background-color var(--m-out) var(--ease); }
 .pl__btn { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4) var(--s-3) 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pl-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 0 var(--s-4); border-bottom: 1px solid var(--borde); background: var(--superficie); }
-.pl-cab .casilla { padding-block: 0; align-items: center; }
-.pl-cab .casilla input { margin: 0; }
 .pl:hover { background: var(--fila-hover); }
 .pl[aria-current="true"] { background: var(--fila-elegida); }
-/* La casilla de cada fila se toca en un cuadro de 48 px, con su dibujo donde estaba. */
-.pl .casilla { flex: none; width: var(--alto-control); padding-block: 0; align-items: center; justify-content: center; }
-.pl .casilla input { margin: 0; }
-.pl__sin-casilla { flex: none; width: var(--alto-control); }
 .pl__texto { display: flex; flex-direction: column; line-height: 1.35; }
 .pl__texto b { font-weight: 500; }
 .pl__texto span { font-size: var(--t-label); color: var(--texto-3); }
-.barra-lote { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); background: var(--fila-elegida); border-bottom: 1px solid var(--borde); flex-wrap: wrap; font-size: var(--t-small); }
-.barra-lote b { font-weight: 500; margin-right: auto; }
 .ficha { display: flex; flex-direction: column; gap: var(--s-4); }
 .ficha__cab { display: flex; gap: var(--s-4); align-items: center; }
 .ficha__cab > div { flex: 1; }
@@ -426,10 +418,15 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .dato { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-2) 0; font-size: 16px; }
 .dato dt { color: var(--texto-3); font-size: var(--t-small); }
 .dato dd { margin: 0; }
-.cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); align-items: start; }
+/* Una columna por etapa. Si no caben todas, corre el tablero hacia el lado y la página no (RF-TAL-49). */
+.cols { display: grid; grid-template-columns: repeat(var(--etapas), minmax(176px, 1fr)); gap: var(--s-3); align-items: start; overflow-x: auto; }
 .col { background: var(--superficie); border-radius: var(--r-panel); padding: var(--s-3); display: flex; flex-direction: column; gap: var(--s-2); min-height: 200px; }
 .col h3 { font-size: 16px; display: flex; justify-content: space-between; padding: 0 var(--s-1) var(--s-1); }
-.col .tarjeta { padding: var(--s-3); display: grid; gap: 2px; border-radius: var(--r-panel); }
+.col .tarjeta { padding: var(--s-3); display: grid; gap: var(--s-2); border-radius: var(--r-panel); }
+.col__nadie { padding: var(--s-2); }
+.tarjeta-q__abrir { display: grid; gap: var(--s-1); min-height: var(--alto-control); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tarjeta-q__abrir:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.campo-aviso { max-width: 440px; }
 
 /* ---------- Publicar ---------- */
 .paso { display: grid; gap: var(--s-4); }
@@ -765,7 +762,6 @@ small { font-size: var(--t-label); }
   .shell-v > .rollo { overflow: auto; }
   .shell-v .tabs-cel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 64px; border-top: 1px solid var(--borde); background: var(--fondo); }
   .tabs-cel span { white-space: nowrap; }
-  .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .planes { grid-template-columns: minmax(0, 1fr); }
   .buscador { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .buscador .btn { grid-column: 1 / -1; }
@@ -815,7 +811,6 @@ small { font-size: var(--t-label); }
   .tres { grid-template-columns: minmax(0, 1fr); }
   .opcion-j { grid-template-columns: auto minmax(0, 1fr); }
   .opcion-j > :last-child { grid-column: 1 / -1; }
-  .cols { grid-template-columns: minmax(0, 1fr); }
   .foto:not(:first-child) span { display: none; }
   .cartel-dlg { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
   .escalera.grande { grid-template-columns: minmax(0, 1fr); }
@@ -1065,7 +1060,7 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(
 
 /* ======================================================
    Las cuatro pantallas de primer nivel (R36): Inicio, la ficha del trabajo, Registre su negocio y
-   Quienes postulan. «Mi cuenta» conserva el diseño de producción (FA, 2026-12-23, R39).
+   Postulantes. «Mi cuenta» conserva el diseño de producción (FA, 2026-12-23, R39).
    La firma, la portada, el contenido y el pie comparten sus bordes, los de todas las pantallas (EX-33).
    ====================================================== */
 .shell-cap .cab-v > .franja-v { display: none; }
@@ -1159,7 +1154,7 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(
 .registro-cap__enviar { grid-column: 1; padding-top: var(--s-5); border-top: 1px solid var(--borde); }
 .registro-cap__enviar [role="alert"]:not(:empty) { margin-bottom: var(--s-4); }
 
-/* Quienes postulan: la lista es una tabla sin caja; al abrir una, la lista se angosta y la ficha va al lado.
+/* Postulantes: la lista es una tabla sin caja; al abrir una, la lista se angosta y la ficha va al lado.
    Las líneas de las filas sobresalen un paso a cada lado, para que el texto quede en el borde de la página. */
 .postulan-nota { color: var(--texto-2); }
 .postulan-nota .ic { color: var(--enlace); }
@@ -1172,12 +1167,9 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(
 .lista-q { container: lista-q / inline-size; margin-inline: calc(var(--s-4) * -1); min-width: 0; }
 .lista-q .pl { padding-left: 0; }
 .lista-q .pl-cap { flex: 1; min-width: 0; padding: var(--s-4); }
-.lista-q .pl:has(.casilla, .pl__sin-casilla) .pl-cap { padding-left: 0; }
 .lista-q .pl-cap, .lista-q .pl-cab { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.7fr) minmax(0, 1.1fr) 72px; gap: var(--s-1) var(--s-3); align-items: start; }
 .lista-q .pl-cab { padding: var(--s-3) var(--s-4); background: none; font-size: var(--t-label); color: var(--texto-3); }
 .lista-q > .lista { border-bottom: 1px solid var(--borde); }
-.lista-q > .barra-lote { justify-content: space-between; }
-.barra-lote__responder { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .pl__va, .pl__abierta, .pl__suya { display: grid; gap: var(--s-1); font-size: var(--t-small); }
 .pl__suya { grid-column: 3 / -1; color: var(--texto-2); }
 .pl__suya small, .pl__va small { font-size: var(--t-label); color: var(--texto-2); }
@@ -1191,6 +1183,9 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(
 .va.va-no { color: var(--texto-3); }
 .lista-q .pl__rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pl__abrir { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s-1); color: var(--enlace); font-weight: 500; }
+.pl:has(.btn-responder) { flex-wrap: wrap; }
+.pl:has(.btn-responder) .pl-cap { flex-basis: 0; }
+.pl .btn-responder { flex: none; margin-right: var(--s-4); }
 .lista-q .ver-mas { margin: var(--s-5) var(--s-4) 0; }
 @container lista-q (max-width: 560px) {
   .lista-q .pl-cab { display: none; }
@@ -1199,13 +1194,12 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(
   .pl-cap > .pl__suya { grid-column: 1 / -1; }
   .pl-cap > .pl__abrir { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
   .pl-cap > .pl__abrir > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pl:has(.btn-responder) .pl-cap { flex-basis: 100%; }
+  .pl .btn-responder { margin: 0 var(--s-4) var(--s-4); }
   .pl-cap > .pl__texto { flex-direction: row; flex-wrap: wrap; gap: 0 var(--s-2); align-items: baseline; }
   .pl-cap .pl__opcion { flex-basis: 100%; }
   .lista-q .pl-cap .pl__rotulo:not(.oculto) { position: static; width: auto; height: auto; clip-path: none; }
   .pl__abierta { display: block; color: var(--texto-2); }
-  /* El conteo con su cruz arriba; las dos respuestas juntas abajo. */
-  .lista-q > .barra-lote:has(> .barra-lote__responder) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  .barra-lote__responder { grid-column: 1 / -1; grid-row: 2; }
 }
 
 /* El pie, en una columna: empieza en el mismo borde que lo demás. */
@@ -1229,6 +1223,8 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(
   .registro-cap, .bandeja.bandeja-cap.con-ficha, .enc:has(.postulan-acciones) { grid-template-columns: minmax(0, 1fr); }
   .bandeja-cap .ficha-lado { display: none; }
   .postulan-acciones { justify-content: flex-start; }
+  /* Las columnas no caben: en el teléfono solo hay lista. */
+  .modo-q { display: none; }
   .registro-cap__vista, .registro-cap__enviar { grid-column: 1; grid-row: auto; }
 }
 /* La rejilla de quien ya entró: su saludo y la tarjeta de un trabajo, con los mismos bordes. */
