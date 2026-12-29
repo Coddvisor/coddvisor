@@ -6275,7 +6275,7 @@ end
 $function$
 ;
 
--- Publica, vuelve a mostrar o renueva un aviso del negocio abierto, solo si sigue en la situación en que lo vio la persona (p_desde, RF-TAL-04); si ya cambió, no hace nada, no gasta ni anota la operación y devuelve la situación de ahora, y una situación vacía es 22004. En una sola transacción: revisa el permiso en su local, el RUC activo y habido, que su local siga activo (CV198, RF-TAL-32), cada opción entera (con sus días por semana) y sobre el mínimo vigente a la fecha del local, por unidad y, cuando el promedio de horas al día sobre la semana laboral llega al umbral (los dos, del país), también en el total del mes con el descanso pagado en proporción, y una publicación del mes con el negocio trabado. Anexa la publicación usada y la versión. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola; un aviso que el equipo retiró por un reporte (RF-TAL-17) también, como aviso_retirado, hasta que el equipo apruebe su vuelta. El mismo op_id no publica dos veces. Devuelve la situación del aviso.
+-- Publica, vuelve a mostrar o renueva un aviso del negocio abierto, solo si sigue en la situación en que lo vio la persona (p_desde, RF-TAL-04); si ya cambió, no hace nada, no gasta ni anota la operación y devuelve la situación de ahora, y una situación vacía es 22004. En una sola transacción: revisa el permiso en su local, el RUC activo y habido, que su local siga activo (CV198, RF-TAL-32), cada opción entera (con sus días por semana) y sobre el mínimo vigente a la fecha del local, por unidad y, cuando el promedio de horas al día sobre la semana laboral llega al umbral (los dos, del país), también en el total del mes con el descanso pagado en proporción, y una publicación del mes con el negocio trabado. Anexa la publicación usada y la versión. Mientras el equipo no apruebe un primer aviso del negocio, el aviso espera en su cola; un aviso que el equipo retiró por un reporte (RF-TAL-17) también, como aviso_retirado, hasta que el equipo apruebe su vuelta; y uno que nunca salió pero que el equipo ya había retirado antes de restaurar una copia (control.acceso_retirado, R21, RF-TAL-16), como primer_aviso, aunque el negocio ya esté aprobado. El mismo op_id no publica dos veces. Devuelve la situación del aviso.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.publicar_aviso(p_op_id uuid, p_aviso_id uuid, p_desde text)
  RETURNS text
@@ -6305,6 +6305,7 @@ declare
   v_mes date;
   v_numero integer;
   v_retirado boolean;
+  v_al_restaurar boolean := false;
 begin
   perform empleo.revisar_contexto();
   -- Un candado por negocio ordena publicar, anotar el RUC y contar las del mes.
@@ -6467,7 +6468,17 @@ begin
                 > (select count(*) from control.revision_del_equipo r
                     where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada = 'aviso_retirado'
                       and r.situacion = 'aprobada' and r.estado = 'activo');
-  if not v_retirado
+  -- RF-TAL-16: al restaurar una copia, un aviso que el equipo había retirado
+  -- puede haber vuelto a ser un borrador que nunca salió. Nadie lo pudo retirar
+  -- otra vez: la huella no dice de qué negocio es. Va a la cola, y sigue yendo
+  -- hasta que el equipo lo apruebe y salga. Entra como primer aviso y no como
+  -- retirado: la cuenta de arriba compara vueltas con retiros, y una vuelta sin
+  -- su retiro dejaría pasar el siguiente.
+  if not exists (select 1 from control.aviso_publicado_de d
+                  where d.negocio_id = v_tenant and d.aviso_publicado_id = p_aviso_id) then
+    v_al_restaurar := control.acceso_ya_retirado('aviso', p_aviso_id);
+  end if;
+  if not v_retirado and not v_al_restaurar
      and empleo.equipo_ya_aprobo(v_tenant) then
     perform empleo.exponer_aviso(p_aviso_id);
   else

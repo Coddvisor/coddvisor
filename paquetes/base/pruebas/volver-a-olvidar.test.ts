@@ -833,7 +833,7 @@ describe("RF-TAL-16, RF-TAL-17: volver a retirar los avisos después de restaura
           )
         ).rows[0]?.s,
     );
-  const cerrarAviso = (db: PGlite, c: Caso, motivo: "termino" | "corregir") =>
+  const cerrarAviso = (db: PGlite, c: Pick<Caso, "g" | "aviso">, motivo: "termino" | "corregir") =>
     enNegocio(db, c.g, () =>
       db.query(
         "select empleo.cerrar_aviso($1, $2, $3, (select a.situacion from empleo.aviso a where a.id = $2))",
@@ -960,6 +960,8 @@ describe("RF-TAL-16, RF-TAL-17: volver a retirar los avisos después de restaura
     await retirarAviso(viva, t, vuelta.aviso);
     assert.strictEqual(await publicar(viva, vuelta.g, vuelta.aviso), "en_revision");
     const aprobado = await negocioNuevo(viva);
+    // Con el plan gratis no le alcanzan las publicaciones del mes.
+    await conPlan(viva, aprobado);
     await avisoVisible(viva, aprobado, t);
     borrador = { g: aprobado, aviso: await guardarAviso(viva, aprobado) };
     volvio = await postulacionCon(viva, t);
@@ -1163,6 +1165,9 @@ describe("RF-TAL-16, RF-TAL-17: volver a retirar los avisos después de restaura
     await retirarAviso(otra, t, borrador.aviso);
     await volverAPublicar(otra, borrador.g, t, borrador.aviso);
     assert.include(await elAviso(otra, borrador.aviso), { cara: "visible" });
+    // Ya salió, así que su entrada no lo vuelve a mandar a la cola.
+    await cerrarAviso(otra, borrador, "termino");
+    assert.strictEqual(await publicar(otra, borrador.g, borrador.aviso), "publicado");
   });
 });
 

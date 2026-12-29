@@ -1348,11 +1348,11 @@ mientras tanto.
   da por olvidada una postulación sin ella. Necesita: T116. Cumple: RF-TAL-14,
   RF-TAL-16, RF-TAL-17.
   Hecho cuando: pasan los casos de T116, menos el del borrador. (hecha por FA, 2026-12-29)
-- [ ] T118 `empleo.publicar_aviso`, con `-- reemplaza:`, manda a la cola, como
+- [x] T118 `empleo.publicar_aviso`, con `-- reemplaza:`, manda a la cola, como
   `primer_aviso`, un aviso sin cara pública que tiene una entrada `aviso`.
   Necesita: T116. Cumple: RF-TAL-16, RF-TAL-17.
   Hecho cuando: el caso del borrador pasa, y las pruebas de publicar pasan sin
-  cambiar una línea.
+  cambiar una línea. (hecha por FA, 2026-12-29)
 - [ ] T119 Los dos disparadores que anotan, cada uno solo en su migración, y sus
   casos primero: retirar por la puerta deja una entrada; rechazar, aprobar y
   desestimar, ninguna; dejar de dar por verificada una dirección deja una;
