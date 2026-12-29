@@ -157,3 +157,21 @@ Ninguna.
   del plan y las tareas T10, T12 y T28. Las capturas de Talento, antes y
   después (T9 y T13), se toman juntas, cuando las recetas ya estén separadas:
   las de antes salen del commit 628eac5d. DR, 2026-12-29 (modo cambio).
+- Al separar las recetas (T10 a T12): ¿qué pasa con lo que se midió ese día
+  y el plan no decía? Cuatro cosas. La lista de lo que solo sirve en la web
+  es un dato y crece con lo que se mide: con las recetas del 29-dic-2026
+  entraron tres familias más (los colores forzados, lo que mira el ancho de
+  su caja o a quien lo contiene, y las clases propias de la hoja de la web),
+  y una prueba de `ui-movil` mide que cada clase que usa el teléfono llegue a
+  su hoja con su condición. Cada lado importa sus recetas ya armadas, de
+  `./web` o de `./toque`, y `.` no trae recetas. El orden de las clases no se
+  cuida: dos pruebas de unidad de `ui-web` que lo miraban comprueban ahora lo
+  mismo sin exigir su lugar. Y las capturas de Talento de «antes» salen del
+  commit anterior a T10 en la rama de las tareas, no del 628eac5d: desde ese
+  día `main` sumó recetas, y las dos tomas tienen que traer las mismas
+  pantallas. Cambia la decisión 3 del plan. DR, 2026-12-29 (modo cambio).
+- Al traer las letras (T7): ¿en qué pesos? En tres: 400, 500 y 700. El plan
+  pedía 400 y 500, y los tokens sumaron el 700 el 17-dic-2026, para la cifra
+  grande y el rótulo, así que la app lleva los tres. Cambian la decisión 8
+  del plan y el texto de T7, que ya estaba hecha así. DR, 2026-12-29 (modo
+  cambio).

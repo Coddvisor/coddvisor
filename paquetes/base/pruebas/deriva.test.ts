@@ -134,6 +134,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.olvidar_locales",
       "empleo.al_olvidar_un_local",
       "control.anotar_acceso_retirado",
+      "control.acceso_ya_retirado",
       "identidad.anotar_membresia_retirada",
       "identidad.anotar_rol_retirado",
       "control.anotar_lugar_cerrado",
