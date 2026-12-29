@@ -96,11 +96,9 @@ Las preguntas de la brújula (sección 20):
 12. **El texto que la persona acepta al postular cambia,** porque ahora envía más.
     Nace la versión 2: «Acepto que, solo para este aviso, el negocio vea mi nombre,
     mi distrito, los trabajos que busco, mis estudios, mi experiencia y dónde
-    trabajé. También cuándo y dónde puedo trabajar, lo que sé hacer, si tengo carné
-    de sanidad o licencia de conducir, y lo que cuento de mí.» Lo que ya se envió no
-    cambia. Quien aceptó la versión 1 no envía nada de lo nuevo. (Cambio del
-    28-dic-2026, decidido por FA antes de que la versión 2 rigiera: antes no nombraba
-    esos documentos, que también viajan.)
+    trabajé. También cuándo y dónde puedo trabajar, lo que sé hacer y lo que cuento
+    de mí.» Lo que ya se envió no cambia. Quien aceptó la versión 1 no envía nada
+    de lo nuevo.
 13. **Lo que ya funciona sigue igual:** guardar a medias, no perder lo escrito al
     salir y volver, no pisar lo que cambió en otra pestaña, volver al aviso al
     completar y no mezclar dos cuentas en el mismo equipo.
