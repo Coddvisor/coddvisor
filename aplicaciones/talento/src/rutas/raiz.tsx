@@ -33,12 +33,7 @@ import {
   Marco,
   Pagina,
 } from "@coddvisor/ui-web";
-import {
-  createRootRoute,
-  Outlet,
-  useMatches,
-  useRouter,
-} from "@tanstack/react-router";
+import { createRootRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
