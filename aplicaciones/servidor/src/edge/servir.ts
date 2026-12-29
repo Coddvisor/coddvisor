@@ -8,7 +8,7 @@ import { resumenDelFallo } from "@coddvisor/identidad/servidor";
 import { crearApp, type DependenciasDelServidor } from "../app.ts";
 import { conexionPostgres } from "../conexion.ts";
 import { leerEntornoDelMotor } from "../entorno.ts";
-import { conPuerta } from "../puerta.ts";
+import { conPuerta, siNoEstaCerrado } from "../puerta.ts";
 
 /**
  * El nombre de la función en supabase/config.toml. Supabase entrega el pedido
@@ -41,12 +41,15 @@ export type DeLasPruebas = Pick<DependenciasDelServidor, "consultas">;
 
 /**
  * Arma la app con el entorno del motor y devuelve con qué atender cada pedido:
- * primero la puerta del repartidor (puerta.ts), después la app. Sin una
- * llave, o con una mal puesta, no arranca y dice cuál (entorno.ts).
+ * primero la puerta del repartidor, después la que se cierra al restaurar una
+ * copia (puerta.ts), después la app. Sin una llave, o con una mal puesta, no
+ * arranca y dice cuál (entorno.ts). `leerAhora` lee un valor del motor cuando
+ * se le pide: `env` es el entorno de cuando arrancó.
  */
 export async function atenderEnElMotor(
   env: Readonly<Record<string, string | undefined>>,
   deLasPruebas: DeLasPruebas = {},
+  leerAhora: (nombre: string) => string | undefined = (nombre) => env[nombre],
 ): Promise<(pedido: Request) => Promise<Response>> {
   const entorno = leerEntornoDelMotor(env);
   const conexion = await conexionPostgres(
@@ -60,13 +63,19 @@ export async function atenderEnElMotor(
   const app = crearApp({ entorno, conexion, ...deLasPruebas });
   return conPuerta(
     entorno.REPARTIDOR_SECRETO,
-    async (pedido) => await app.fetch(comoLoVeLaApp(pedido, entorno.TALENTO_ORIGEN)),
+    siNoEstaCerrado(
+      leerAhora,
+      async (pedido) => await app.fetch(comoLoVeLaApp(pedido, entorno.TALENTO_ORIGEN)),
+    ),
   );
 }
 
 /** Lo poco del motor que usa el arranque. Así el tipo se revisa sin los tipos de Deno. */
 export interface MotorQueSeUsa {
-  readonly env: { toObject(): Record<string, string> };
+  readonly env: {
+    toObject(): Record<string, string>;
+    get(nombre: string): string | undefined;
+  };
   serve(atender: (pedido: Request) => Promise<Response>): unknown;
 }
 
@@ -83,7 +92,9 @@ export async function arrancarEnElMotor(
   avisos: AvisosDelMotor,
   deLasPruebas: DeLasPruebas = {},
 ): Promise<void> {
-  const atender = await atenderEnElMotor(motor.env.toObject(), deLasPruebas);
+  const atender = await atenderEnElMotor(motor.env.toObject(), deLasPruebas, (nombre) =>
+    motor.env.get(nombre),
+  );
   noCaerPorUnFallo(avisos, (error) => {
     console.error(`fallo sin atender: ${resumenDelFallo(error)}`);
   });

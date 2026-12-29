@@ -73,7 +73,6 @@ const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
   "empleo.mi_postulacion": "es de la persona: le muestra su propia copia",
   "empleo.seguimiento_de_postulacion": "es de la persona: su línea de tiempo",
   "empleo.postular": "la escribe y devuelve solo el id",
-  "empleo.retirar_postulacion": "la vacía y devuelve solo la situación",
 };
 
 /**
