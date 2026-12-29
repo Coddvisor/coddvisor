@@ -1161,6 +1161,8 @@ Desde R45 (RF-TAL-53) casi todo el perfil se elige de listas. Cómo funciona:
   Lo elegido entra solo si la versión del consentimiento que la persona aceptó lo
   dice (`incluye_lo_elegido`), con el nombre de cada opción, y lo que no llenó no
   entra. Una versión nueva que no lo diga deja de enviarlo.
+- **Con «Sin experiencia»** no viajan los trabajos anteriores ni lo que la persona
+  escribió antes de ellos. No se le borra: lo ve hasta que lo quite.
 - **La web manda solo la versión del texto que la persona leyó.** Si rige una que
   esa página todavía no conoce, el aviso se ve igual y postular pide recargar.
 
