@@ -100,6 +100,7 @@ Del plano de control:
 | `control.padron_bloque` | El padrón de la SUNAT: 2 bits por número de RUC (no existe, activo y habido, no habido, de baja), en bloques de 8 KB. Ni nombres ni direcciones. De ningún negocio; lo escribe solo la carga de cada día |
 | `control.padron_carga` | Cada carga del padrón: de qué fecha es, hasta cuándo vale, su huella y cuántas filas trajo |
 | `control.olvido` | Solo el identificador resumido de cada cuenta o local olvidado y cuál de los dos es, para volver a olvidarlo después de restaurar una copia. Solo se anexa. Hoy vive solo dentro de la base: guardarla también fuera llega con el resto de R21 |
+| `control.acceso_retirado` | Cada vez que alguien dejó de poder leer lo de quienes postulan, o de escribirles (R21): una membresía suspendida, de baja o sin rol, un lugar del equipo cerrado, una postulación retirada, una entrevista cancelada o un bloqueo. Solo el identificador resumido, cómo quedó y el día, para volver a quitarlo después de restaurar una copia. Lo anotan disparadores de `identidad`, `control` y `empleo`, y solo se anexa |
 
 Lo público (clase `comun`, con un rol de solo lectura):
 
@@ -230,6 +231,36 @@ candado del negocio (`empleo.publicaciones`), y guardar un aviso traba el local:
 nada queda pendiente en un local vacío. En un local olvidado no se cita (CV197)
 ni se publica, renueva o vuelve de la pausa (CV198). `empleo.uso_del_local` dice
 antes qué se cierra, y no cuenta borradores ni rechazados, que nadie ve.
+
+### Volver a olvidar después de restaurar una copia (R21, RF-TAL-16)
+
+Una copia de la base devuelve lo que se borró y el acceso que se quitó después de
+tomarla. Lo deshace una lista que vive fuera de la base, con las huellas de
+`control.olvido` y `control.acceso_retirado`. La base ya tiene su parte; los
+flujos que guardan la lista afuera y que restauran llegan con la solicitud 5 de
+R21. Todo lo ejecuta un solo rol, `coddvisor_olvidos`, que no lee ninguna tabla:
+
+| Función | Qué hace |
+|---|---|
+| `empleo.lista_de_olvidados` | Lee la lista entera, para guardarla afuera |
+| `empleo.volver_a_olvidar` | Recibe la lista y la rechaza entera si está mal (CV420). Lo que la copia ya tenía anotado no se toca: si después volvió a entrar, sigue. De lo demás, primero quita cada acceso (entrevistas, postulaciones, bloqueos, membresías y equipo, en ese orden) y después olvida cada cuenta y cada local. Anota cada entrada con su mismo id y su día. Repetirla no cambia nada. Una lista larga se pasa por partes de hasta 500 entradas, en ese mismo orden: los candados de cada una duran hasta confirmar |
+| `empleo.olvidos_pendientes` | Dice, por tipo, cuántas faltan, cuántas perdió la lista y cuántas trae que la copia tendría que tener (una lista alterada). Con una pendiente, no se abre |
+| `identidad.cerrar_todas_las_sesiones` | La copia devuelve sesiones que ya se habían cerrado: cada persona vuelve a entrar. Las vencidas no se tocan, para no alargar el plazo de un perfil sin uso (RF-TAL-20) |
+| `identidad.cancelar_invitaciones_pendientes` | La copia devuelve pendientes que ya se aceptaron o cancelaron: el dueño vuelve a invitar. No manda correos |
+
+Quitar cada acceso tiene un solo lugar, su núcleo, que usan la puerta de siempre
+y volver a olvidar: `identidad.quitar_acceso_de`,
+`identidad.cerrar_lugar_del_equipo_de`, `empleo.retirar_postulacion_de`,
+`empleo.cancelar_entrevista_de` y `empleo.bloquear_negocio_de`. No revisan quién
+lo pide, y ningún rol que entra los ejecuta. Una tabla nueva de Talento con la
+cuenta de una persona se suma a `empleo.queda_algo_de`: lo exige
+`volver-a-olvidar.test.ts`.
+
+Mientras se restaura, el secreto `TALENTO_CERRADO` de las funciones cierra `/api`:
+responde 503 y dice que Talento está cerrado por ahora. También cierra la función
+`trabajos`: lo que había en la cola espera a que se abra. Se lee en cada pedido
+(`aplicaciones/servidor/src/puerta.ts`), con cualquier valor cierra y se abre
+quitándolo.
 
 La cola de la base (el esquema `cola`, encima de pgmq) queda solo para
 `revisar_ruc` y `anonimizar_vencidos`, con argumentos que son solo
@@ -714,22 +745,24 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   migración que la crea.
 - **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
   pruebas: las tablas de `control`, que no tienen seguridad por fila.
-- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las doce puertas
+- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las doce funciones
   que leen lo de la persona como negocio (`leer_postulaciones`,
   `postulaciones_del_aviso`, `postulantes_por_etapa` (R41), `lo_que_espera_al_negocio` (R30),
   `celular_de_postulacion`, `responder`,
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
-  `proponer_entrevista`, `cancelar_entrevista_del_negocio`,
+  `proponer_entrevista`, `cancelar_entrevista_de` (R21, el núcleo que usa
+  `cancelar_entrevista_del_negocio`),
   `seguimiento_de_postulacion` y `resolver_revision`, que retira el aviso
   reportado) abren la puerta del negocio (`nucleo.abrir_puerta`): la base les
   deja ver solo las filas de su negocio, que cada fila guarda en
   `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
   anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
   postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
-  postulación. Solo siete abren la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion`,
-  `olvidar_persona`, que reconoce su pedido repetido (RF-TAL-16),
-  `olvidar_persona_de`, `trabajo_anonimizar_vencidos`,
+  postulación. Solo nueve abren la puerta sin negocio
+  (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion_de`, el núcleo de
+  retirar, `olvidar_persona`, que reconoce su pedido repetido (RF-TAL-16),
+  `olvidar_persona_de`, `volver_a_olvidar` y `olvidos_pendientes`, que solo
+  cuentan (R21), `trabajo_anonimizar_vencidos`,
   `trabajo_negocios_por_revisar`, que solo devuelve ids de negocios (R8),
   `cifras_de_talento`, que solo suma (R13), y `operacion_de_persona_hecha`,
   que solo mira si un `op_id` es de un pedido ya olvidado (RF-TAL-16), la lista
@@ -750,8 +783,9 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 - **Lo de identidad, por sus puertas.** Empleo no lee los permisos ni las
   sesiones: ejecuta `identidad.tiene_permiso`, `es_integrante`,
   `membresia_vigente`, `ultima_entrada_antes_de`,
-  `vaciar_invitaciones_vencidas`, `olvidar_cuenta` y, desde el 24-dic-2026,
-  `olvidar_codigos_de` (R47), que son puertas de identidad.
+  `vaciar_invitaciones_vencidas`, `olvidar_cuenta`, desde el 24-dic-2026
+  `olvidar_codigos_de` (R47) y, para volver a olvidar (R21), `quitar_acceso_de`,
+  `cerrar_lugar_del_equipo_de` y `olvidar_local_de`, que son puertas de identidad.
 - **Medido antes del cambio:** con el rol que migra saltándose la seguridad
   por fila y las puertas todavía a su nombre, ninguna prueba existente
   fallaba (472 de la base y 282 del servidor). Las puertas ya filtraban por

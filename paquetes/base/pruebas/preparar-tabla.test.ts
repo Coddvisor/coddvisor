@@ -38,6 +38,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "configuracion.modulo_del_negocio",
       "configuracion.plan",
       "configuracion.plan_del_negocio",
+      "control.acceso_retirado",
       "control.alta_de_negocio",
       "control.alta_permitida",
       "control.anotacion_del_equipo",
