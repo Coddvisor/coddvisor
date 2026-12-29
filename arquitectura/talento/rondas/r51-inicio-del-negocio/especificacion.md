@@ -128,13 +128,13 @@ avisos.
 
 ## Terminado cuando
 
-Rosa abre Talento en su celular a las 9 de la mañana y toca «Inicio».
-Lee «Buenos días, Rosa» y que 6 personas esperan respuesta. Arriba en «Por resolver» están las 2 de Limpieza del local, que
-esperan hasta el 01/01/2027. Toca «Revisar», responde a las dos, vuelve a
-Inicio y ese renglón ya no está; la cifra dice 4. Ve que el miércoles a las
-15:40 viene Ana. El encargado de su otro local, que entra a la vez, solo ve lo
-de su local. La pantalla se ve como la captura a 375 px y en computadora, en
-claro y en oscuro.
+Rosa abre Talento en su celular a las 9 de la mañana y toca «Inicio». Lee
+«Buenos días, Rosa» y que 6 personas esperan respuesta. Arriba en «Por resolver»
+están las 2 de Limpieza del local, que esperan hasta el 01/01/2027. Toca
+«Revisar», responde a las dos, vuelve a Inicio y ese renglón ya no está; la
+cifra dice 4. Ve que el miércoles a las 15:40 viene Ana. El encargado de su otro
+local, que entra a la vez, solo ve lo de su local. La pantalla se ve como la
+captura a 375 px y en computadora, en claro y en oscuro.
 
 ## Dudas
 
@@ -181,4 +181,6 @@ Ninguna.
   quedó detenida. Quien ya usó todas lo lee al publicar, como hoy. FA, 2026-12-29.
 - ¿A dónde lleva el logo de quien está en su negocio? A Inicio, y también el paso
   «Ir a mi negocio» de R52. El plan de R52 los dejó en Mis avisos hasta que Inicio
-  exista. 2026-12-29.
+  exista. FA, 2026-12-29.
+- ¿Y si un país no dice a qué hora se saluda? El saludo sale sin la hora. En el
+  Perú no cambia nada. FA, 2026-12-29.
