@@ -1694,6 +1694,17 @@ la prueba del peso de R12 no nombraba ningún requerimiento de Talento. Se escri
 como RF-TAL-26 y pasó a RF-TAL-27 el mismo día: RF-TAL-26 fue la Ficha RUC,
 descartada el 11-dic-2026, y no se vuelve a usar.)
 
+Lo que se abre sin cuenta (los avisos, un aviso, entrar, «Para negocios», la
+invitación y la página que no existe) llega con la primera bajada. Toda otra
+pantalla baja en su propio archivo la primera vez que se abre, o un momento
+antes, cuando la persona toca su enlace o pasa por él. Antes de abrirla baja
+solo la pantalla, nunca sus datos: pedirlos anotaría un acceso, o gastaría una
+lectura, que nadie pidió (RF-TAL-10). Si la pantalla no baja, el Marco sigue en
+su lugar, la página lo dice y deja intentar otra vez (RF-TAL-19). La lista de
+las que se abren sin cuenta está en un solo lugar
+(`aplicaciones/talento/src/menu.ts`), y una pantalla nueva que no sigue la
+regla hace fallar la verificación. (Cambio del 28-dic-2026, R25.)
+
 **De fábrica.** El techo, con la fecha de su medición, escrito junto a su
 prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
 
@@ -1705,6 +1716,17 @@ prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
   librería, cuando se mide la página, entonces pasa el techo y la prueba falla.
 - Dado que algo de la web vuelve a traer Zod, cuando se comprueba lo que baja,
   entonces la prueba falla y dice por dónde entró.
+- Dado cada página que se abre sin cuenta, cuando se abre, entonces no baja
+  ninguna pantalla del negocio, de la cuenta ni del equipo.
+- Dado una ruta nueva que no se abre sin cuenta y cuya pantalla llegaría con la
+  primera bajada, cuando se corre la verificación, entonces falla y dice cuál.
+- Dado una pantalla que no baja porque se fue la señal, cuando se abre,
+  entonces se ve el Marco con el mensaje y «Intentar otra vez», y con señal se
+  abre donde estaba.
+- Dado que se publicó otra versión y la pantalla vieja ya no existe, cuando la
+  persona intenta otra vez, entonces se abre la nueva.
+- Dado un enlace a una pantalla, cuando la persona pasa por él o lo toca,
+  entonces baja la pantalla y no se pide ningún dato hasta abrirla.
 - Dado un archivo de la web que lleva la huella de su contenido en el nombre,
   cuando se sirve entero, entonces el celular lo guarda un año sin volver a
   preguntar; la página y lo que no se sirvió entero, no. Quien ya lo tenía
