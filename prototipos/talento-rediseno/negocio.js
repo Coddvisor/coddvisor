@@ -680,8 +680,8 @@
   // Lo de lista y el año se ven al momento; el nombre y la frase esperan al equipo. Vistas: «persona» es un negocio con RUC de
   // una persona, y «encargado», quien la ve sin cambiarla.
   const quienVe = (n) => (n.rucDePersonaNatural
-    ? [['A qué se dedica, desde qué año y cuántas personas', true, true], ['Que es de una persona con RUC activo y habido', true, true], ['Su distrito', true, true], ['La dirección exacta', false, true], ['Su nombre y el número de su RUC', false, false]]
-    : [['Nombre, a qué se dedica, año, personas y frase', true, true], ['Razón social y que su RUC está activo y habido', true, true], ['Su distrito', true, true], ['La dirección exacta', false, true]]);
+    ? [['A qué se dedica, desde qué año y cuántas personas', true, true], ['Que es de una persona, y si su RUC está activo y habido', true, true], ['Su distrito', true, true], ['La dirección exacta', false, true], ['Su nombre y el número de su RUC', false, false]]
+    : [['Nombre, a qué se dedica, año, personas y frase', true, true], ['Razón social y si su RUC está activo y habido', true, true], ['Su distrito', true, true], ['La dirección exacta', false, true], ['El número de su RUC', false, false]]);
   const negocioDe = (vista) => C.neg(vista === 'persona' ? 'tornillo' : D.negocioSesion);
   const opcion = (t, elegida) => `<option value="${esc(t)}"${t === elegida ? ' selected' : ''}>${esc(t)}</option>`;
   const letrasQueQuedan = (t) => { const k = D.letrasDeLaFrase - [...t].length; return `${k === 1 ? 'Le queda 1 letra' : `Le quedan ${k} letras`}.`; };
@@ -696,12 +696,12 @@
   C.V['mi-negocio'] = (vista) => {
     const n = negocioDe(vista), f = C.E.fichas[n.id], persona = Boolean(n.rucDePersonaNatural), cambia = vista !== 'encargado';
     const espera = persona ? null : C.E.fichaEspera, sinRevisar = !persona && C.E.recien;
-    const v = { ...f, nombre: espera?.nombre || f.nombre, frase: espera?.frase || f.frase };
+    const v = { ...f, nombre: (cambia && espera?.nombre) || f.nombre, frase: (cambia && espera?.frase) || f.frase };
     const ruc = persona ? n.numeroRuc : C.E.ruc;
     // Un aviso pausado lo está porque su RUC dejó de figurar activo y habido (RF-TAL-04).
     const noActivo = !persona && misAvisos().some((x) => x.estado === 'pausado');
     const datos = cambia
-      ? `<div class="rejilla-2">
+      ? `<div class="bloque">
           <div class="campo"><label for="mn-nombre">Nombre del negocio</label><input class="entrada" id="mn-nombre" name="nombre" maxlength="${D.letrasDelNombre}" value="${esc(v.nombre)}" data-entrada="ficha"></div>
           <div class="campo"><label for="mn-giro">¿A qué se dedica?</label><select class="entrada" id="mn-giro" name="giro" data-cambio="ficha"><option value="">Elija una opción</option>${D.giros.map((t) => opcion(t, v.giro)).join('')}</select></div>
           <div class="campo"><label for="mn-desde">Desde qué año <span class="suave">(opcional)</span></label><input class="entrada" id="mn-desde" name="desde" inputmode="numeric" maxlength="4" placeholder="Por ejemplo: 2014" value="${esc(v.desde)}" data-entrada="ficha"></div>
@@ -718,24 +718,24 @@
       html: `<div class="pagina">
         <div class="enc"><div><h1>Mi negocio</h1><p class="enc__bajada">Lo que lee de su negocio quien busca trabajo, en cada uno de sus avisos.</p></div></div>
         ${persona || !cambia ? '' : avisoDeEspera(n)}
-        <div class="dos-col dos-iguales">
+        <div class="dos-col neg-cols">
           <div class="bloque">
             ${cambia ? `<form id="form-neg" class="tarjeta bloque" data-enviar="mi-negocio" data-negocio="${n.id}" novalidate><h2>Su negocio</h2>${datos}</form>` : `<section class="tarjeta bloque"><h2>Su negocio</h2>${datos}</section>`}
-            <section class="tarjeta bloque"><h2>Su RUC</h2>${sinRevisar ? C.estado('neutro', 'reloj', 'Todavía sin revisar') : noActivo ? C.estado('aviso', 'alerta', 'No figura activo y habido') : C.estado('ok', 'escudo', 'RUC activo y habido')}
+            <section class="tarjeta bloque neg-tras"><h2>Su RUC</h2>${sinRevisar ? C.estado('neutro', 'reloj', 'Todavía sin revisar') : noActivo ? C.estado('aviso', 'alerta', 'No figura activo y habido') : C.estado('ok', 'escudo', 'RUC activo y habido')}
               <dl class="datos">${cambia || !persona ? `<div class="dato"><dt>RUC</dt><dd>${esc(ruc)}</dd></div>` : ''}${n.razonSocial && !sinRevisar ? `<div class="dato"><dt>Razón social en la SUNAT</dt><dd>${esc(n.razonSocial)}</dd></div>` : ''}</dl>
               ${sinRevisar ? '<p class="chico medio">Lo revisamos en la SUNAT cuando publique un aviso.</p>' : ''}
               ${noActivo ? '<p class="chico medio">Sus avisos no se ven mientras siga así. Regularícelo en la SUNAT y vuelva a publicarlos.</p>' : ''}
-              ${persona ? '<p class="chico medio">Este número lleva su DNI: solo lo ve usted, no su equipo ni quien postula.</p>' : ''}
+              ${persona ? '<p class="chico medio">Este número lleva el DNI de una persona: lo ve solo quien administra el negocio, nunca quien postula.</p>' : ''}
               ${cambia && !persona && C.sePuedeCorregir() ? C.CORREGIR_RUC : ''}</section>
-            <section class="tarjeta bloque"><h2>Sus locales</h2>
+            <section class="tarjeta bloque neg-tras"><h2>Sus locales</h2>
               <div class="lista-neg">${C.sedes(n.id).map((s) => `<div class="local-neg"><b>${esc(s.nombre)}</b><p class="chico medio">${esc(s.direccion)}. ${esc(C.donde(s))}.</p></div>`).join('')}</div>
-              <div><a class="btn btn-3 btn-chico" href="#locales">${ic('pin')}Ver sus locales</a></div></section>
+              <div><a class="btn btn-3 btn-chico" href="#locales">${ic('pin')}Sumar un local</a></div></section>
+            <section class="tarjeta bloque neg-tras"><h2>Qué ve cada persona, y cuándo</h2>
+              <table class="tabla tabla-ve"><thead><tr><th>Dato</th><th>Quien mira el aviso</th><th>Quien aceptó ir al local</th></tr></thead>
+                <tbody>${quienVe(n).map(([d, mira, acepto]) => `<tr><td>${d}</td>${[mira, acepto].map((si) => `<td>${si ? C.estado('ok', 'check', 'Sí') : 'No'}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
           </div>
-          <aside class="bloque">
-            <section class="tarjeta bloque"><p class="rotulo">Así ven su negocio quienes postulan</p><div class="quien-es" id="mn-vista">${C.quienEsElNegocio(n, v)}</div></section>
-            <section class="tarjeta bloque"><h2>Qué ve cada persona, y cuándo</h2>
-              <table class="tabla tabla-ve"><thead><tr><th>Dato</th><th>Quien mira el aviso</th><th>Quien aceptó una entrevista en el local</th></tr></thead>
-                <tbody>${quienVe(n).map(([d, mira, acepto]) => `<tr><td>${d}</td>${[mira, acepto].map((si) => `<td>${si ? C.estado('ok', 'check', 'Sí') : C.estado('neutro', 'x', 'No')}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
+          <aside class="bloque neg-vista"><p><b>${cambia && espera ? 'Así lo verán si el equipo lo aprueba' : 'Así ven su negocio quienes postulan'}</b></p>
+            <section class="tarjeta bloque"><div class="quien-es" id="mn-vista">${C.quienEsElNegocio(n, v)}</div></section>
           </aside>
         </div></div>`,
     };
@@ -750,7 +750,7 @@
   // ---------- El RUC: registrar el negocio y corregirlo (R29 y R36) ----------
   // Los mismos textos de producción (talento.abrir, talento.corregir_ruc e identidad.errores).
   // Un enlace suelto que solo es una palabra va subrayado (EX-18), como en la web.
-  C.CORREGIR_RUC = '<div><a class="enlace" href="#corregir-ruc">Corregir mi RUC</a></div>';
+  C.CORREGIR_RUC = '<div><a class="btn btn-3 btn-chico" href="#corregir-ruc">Corregir mi RUC</a></div>';
   const RUC_MAL_ESCRITO = 'Revise su RUC: son once números, sin espacios.';
   const RUC_DE_OTRO = 'Ese RUC ya tiene un negocio registrado. Pídale a quien lo maneja que le envíe una invitación a su equipo.';
   const errorS = (html) => `<div class="aviso-s error">${ic('alerta')}<span>${html}</span></div>`;
@@ -779,8 +779,8 @@
   const campoNegocio = (id, nombre, rotulo, ayuda, extra) => `<div class="campo"><label for="${id}">${rotulo}</label><input class="entrada" id="${id}" name="${nombre}" data-entrada="campo-del-negocio" aria-describedby="${id}-a" ${extra}><p class="ayuda" id="${id}-a">${ayuda}</p></div>`;
   const campoRuc = (id, rotulo) => campoNegocio(id, 'ruc', rotulo, 'Los once números de su RUC.', 'inputmode="numeric" autocomplete="off" maxlength="40"');
   C.V['corregir-ruc'] = () => {
-    // A quien ya envió un aviso se le lleva a su cuenta, como en producción.
-    if (!C.sePuedeCorregir()) { history.replaceState(null, '', '#cuenta'); return C.V.cuenta(); }
+    // A quien ya envió un aviso se le lleva a Mi negocio, como en producción (R46).
+    if (!C.sePuedeCorregir()) { history.replaceState(null, '', '#mi-negocio'); return C.V['mi-negocio'](); }
     return {
       titulo: 'Corregir mi RUC', corto: 'Corregir mi RUC',
       html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
@@ -790,7 +790,7 @@
           <div id="ruc-error" role="alert"></div>
           <button class="btn btn-1 btn-ancho" type="submit">Guardar mi RUC</button>
         </form>
-        <div>${C.discreto('flecha', 'Volver a su cuenta', { href: '#cuenta' })}</div>
+        <div>${C.discreto('flecha', 'Volver a Mi negocio', { href: '#mi-negocio' })}</div>
       </div></div>`,
     };
   };
@@ -1584,7 +1584,7 @@
       if (!navigator.onLine) { f.querySelector('#ruc-error').innerHTML = errorS('No hay internet y su RUC no se cambió. Vuelva a intentarlo cuando tenga señal.'); return; }
       if (!esRuc(ruc)) return alCampo(RUC_MAL_ESCRITO);
       if (deOtroNegocio(ruc)) return alCampo(RUC_DE_OTRO);
-      C.E.ruc = ruc; C.ir('cuenta');
+      C.E.ruc = ruc; C.ir('mi-negocio');
     },
     'abrir-negocio': (f) => {
       const E = C.E, campos = ['ruc', 'nombre', 'local', 'direccion', 'distrito'].map((k) => f.elements[k]);

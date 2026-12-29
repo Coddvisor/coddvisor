@@ -702,6 +702,7 @@
       <p><b>Esto no se puede deshacer.</b></p>
       <div class="fila-botones"><button class="btn btn-3" data-accion="locales-borrar">Sí, borrar la dirección</button><button class="btn btn-3" data-accion="locales-dejar">No, dejarla</button></div></section>`;
   }
+  // Lo del negocio se ve y se cambia en un solo sitio, Mi negocio: aquí va la fila que lleva (R46).
   // Con un negocio, lo mismo que la web: sus tarjetas, en su orden y con sus textos (talento.cuenta y talento.olvidarme).
   // «Escríbanos» todavía no está ahí: la suma R39. «Salir» es discreto (EX-18); en la web todavía es un enlace.
   // Lo que aparece o queda tras responder se trae a la vista y recibe el foco: el botón que se tocó ya no está (EX-18).
@@ -712,15 +713,13 @@
   }
   function cuentaDelNegocio() {
     const n = C.neg(D.negocioSesion), duena = C.E.equipo.find((x) => x.nombre === n.duena), sinLocales = C.E.sinLocales;
-    const dato = (rotulo, valor) => `<div class="dato"><dt>${rotulo}</dt><dd>${esc(valor)}</dd></div>`;
     return {
       titulo: 'Mi cuenta', corto: 'Mi cuenta',
       html: `<div class="pagina pagina-angosta cuenta-negocio">
         <div class="enc"><div><h1>Mi cuenta</h1><p class="enc__bajada">Cómo entra, su negocio, cómo se ve Talento y sus datos.</p></div></div>
         <section class="tarjeta bloque"><h2>Cómo entra</h2><div class="fila-c"><span class="cuadro">${ic('entrar')}</span><div><b>Con su cuenta de Google</b><p class="chico">${esc(duena.nombre)}</p><p class="chico medio">${esc(duena.correo)}</p><p class="chico medio">No usa contraseña: menos cosas que olvidar y menos que le puedan robar. Su correo de Google se cambia en Google.</p></div></div></section>
         <section class="tarjeta bloque"><h2 id="su-negocio-titulo" tabindex="-1">Su negocio</h2>
-          <dl class="datos">${dato('Razón social', n.nombre)}${dato('RUC', C.E.ruc)}${sinLocales ? '' : C.sedes(n.id).map((l) => dato('Local', `${l.nombre}, ${l.direccion}`) + dato('Distrito', C.donde(l))).join('')}</dl>
-          ${C.sePuedeCorregir() ? C.CORREGIR_RUC : ''}
+          <div class="tarjeta-plana lista"><a class="fila-p" href="#mi-negocio"><div><b>Mi negocio</b><p class="chico medio">${esc(C.E.fichas[n.id].nombre)}</p></div>${ic('der')}</a></div>
           <p class="chico medio">${sinLocales ? 'Su negocio no tiene locales. Sume un local para publicar avisos.' : 'Su negocio ya está registrado. Publique sus avisos de trabajo desde «Mis avisos».'}</p>
           <div class="fila-botones">${sinLocales ? `<button class="btn btn-1" data-accion="sede-nueva">${ic('mas')}Sumar un local</button><a class="btn btn-2" href="#mis-avisos">Mis avisos</a>` : '<a class="btn btn-1" href="#mis-avisos">Mis avisos</a>'}</div></section>
         <section class="tarjeta bloque"><h2>Si busca trabajo</h2><p>Arme su perfil una vez y postule a los trabajos que le interesen.</p>

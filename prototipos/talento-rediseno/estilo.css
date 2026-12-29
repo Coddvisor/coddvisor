@@ -1294,4 +1294,9 @@ section.quien-es { margin-bottom: var(--s-5); }
 /* Los títulos de la tabla son frases: parten en renglones y no se cortan. */
 .tabla-ve td, .tabla-ve th { white-space: normal; vertical-align: top; height: auto; padding-block: var(--s-3); }
 .tabla-ve th:first-child, .tabla-ve td:first-child { padding-left: 0; }
-.rejilla-2:has(#mn-nombre) { align-items: end; }
+/* En el teléfono, lo que se ve va justo debajo de lo que se llena, como en la web. */
+@container app (max-width: 979px) {
+  .neg-cols > .bloque:first-child { display: contents; }
+  .neg-cols > .neg-vista { order: 1; }
+  .neg-cols .neg-tras { order: 2; }
+}

@@ -1100,7 +1100,7 @@ solicitud: la frase y la barra de las publicaciones del mes.
 ## Lo que se decidió en R46 (Mi negocio, 28-dic-2026)
 
 (RF-TAL-54, RF-TAL-06, RF-TAL-17. Plan: `../talento/rondas/r46-mi-negocio/`. La
-solicitud 1 trae la base y las rutas; las pantallas llegan en la 2.)
+solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
 
 - **Dos clases de dato.** A qué se dedica, desde qué año y cuántas personas se
   ven en cuanto se guardan: salen de listas y no pueden decir nada raro. El
@@ -1142,6 +1142,21 @@ solicitud 1 trae la base y las rutas; las pantallas llegan en la 2.)
   de `talento.dias_de_cambios_de_la_ficha` (180 de fábrica), en el trabajo que
   anonimiza lo vencido. Al olvidar a la única persona de un negocio se vacía
   también su ficha.
+- **La vista previa y el aviso son una sola pieza** (`quien-es-el-negocio.tsx`).
+  En el aviso sale solo si el negocio llenó algo; el nombre y la razón social
+  siguen, como siempre, en la portada.
+- **El formulario parte de lo que espera, no de lo que se ve.** Si no, guardar
+  solo el año con el nombre de hoy cancelaría el nombre nuevo.
+- **Si otra persona guardó antes,** lo escrito se queda y la pantalla muestra al
+  lado lo que hay hoy.
+- **Mi cuenta ya no repite los datos del negocio:** lleva una fila a Mi negocio.
+  «Corregir mi RUC» está ahí, y al terminar vuelve ahí. Con un negocio, el menú
+  de la cuenta tiene «Mi negocio»; no es una pestaña, porque en el celular no
+  cabe otra.
+- **Los textos de estas pantallas bajan con ellas** (`@coddvisor/textos/negocio`),
+  como los de publicar: quien busca trabajo no los descarga (RF-TAL-27).
+- **Lo que espera a R26:** qué nombre lee quien postuló antes y después de un
+  cambio. La regla está en la especificación de R26, que todavía no se construye.
 
 ## Lo que no hace
 
