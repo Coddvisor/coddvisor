@@ -266,6 +266,13 @@
       },
       "$description": "El lado angosto de una página de dos columnas, 320 px."
     },
+    "menu": {
+      "$value": {
+        "value": 232,
+        "unit": "px"
+      },
+      "$description": "Lo menos que mide de ancho el panel de un menú, 232 px, como en la maqueta de Talento."
+    },
     "suggestions": {
       "$value": {
         "value": 320,

@@ -3,7 +3,7 @@
 // Va en una columna del ancho de la de entrar, con su encabezado, como su par
 // en la maqueta (R12, T58); su título es el nombre de su fila en el menú de la cuenta (EX-22).
 // Una tarjeta, un tema (EX-21): sus datos en una, el negocio en otra, buscar
-// trabajo en otra, escribirle a Coddvisor en otra (RF-TAL-47), cómo se ve Talento en otra (RF-TAL-43) y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
+// trabajo en otra (a quien tiene un negocio, solo lo del lado donde está, y al final el paso al otro, RF-TAL-59), escribirle a Coddvisor en otra (RF-TAL-47), cómo se ve Talento en otra (RF-TAL-43) y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
 // antes y dice qué se borra y qué no. Lo demás de la maqueta (cómo le avisamos,
 // quién ve su perfil) necesita datos que el servidor no guarda: queda fuera.
 import type { Olvidada } from "@coddvisor/empleo/contratos";
@@ -16,7 +16,9 @@ import {
   ConIcono,
   Eleccion,
   Encabezado,
+  esClicSimple,
   FilaDeBotones,
+  IconoBuscar,
   IconoEntrar,
   IconoEnviar,
   IconoSalir,
@@ -31,8 +33,11 @@ import { useState } from "react";
 import { APARIENCIAS, elegir, useApariencia } from "../apariencia.ts";
 import { olvidarBorradoresDeAvisos } from "../borradores-de-avisos.ts";
 import { olvidarOperacion, olvidarOperaciones, operar, pedir } from "../cliente.ts";
+import { useDelMarco } from "../cuenta-que-mira.ts";
 import { BotonALaPagina } from "../enlaces.ts";
+import { elegirLado, olvidarLado, pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
+import { ladoDelMenu, PASOS, VISITA } from "../menu.ts";
 import { olvidarBorrador } from "../mi-perfil.ts";
 import { TarjetaEscribanos } from "../piezas/escribanos.tsx";
 
@@ -82,6 +87,11 @@ function TarjetaDeApariencia() {
 
 export function Cuenta() {
   const { cuenta, negocio, escribanos } = ruta.useLoaderData();
+  const { quien, huella } = useDelMarco() ?? { quien: VISITA, huella: null };
+  // Quien tiene un negocio ve lo de un solo lado, y al final el paso al otro (RF-TAL-59).
+  const lado = ladoDelMenu({ lado: "ninguno" }, quien, pasoABuscarTrabajo(huella));
+  const delOtroLado = quien.tieneNegocio && lado === "persona";
+  const paso = quien.tieneNegocio ? PASOS[delOtroLado ? "negocio" : "persona"] : null;
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
   const [preguntando, setPreguntando] = useState(false);
@@ -126,6 +136,7 @@ export function Cuenta() {
     olvidarMensajesAMedias();
     olvidarBorradoresDeAvisos();
     olvidarOperaciones();
+    olvidarLado();
     // Como el «Salir» del menú: con la web nueva no queda nada de la cuenta en la memoria (RF-TAL-10).
     window.location.assign("/");
   }
@@ -136,7 +147,7 @@ export function Cuenta() {
     <>
       <Encabezado
         titulo={texto("talento.menu.mi_cuenta")}
-        bajada={texto("talento.cuenta.bajada")}
+        bajada={texto(delOtroLado ? "talento.cuenta.bajada_sin_negocio" : "talento.cuenta.bajada")}
       />
       <Tarjeta titulo={texto("talento.cuenta.como_entra")}>
         <ConIcono
@@ -150,7 +161,7 @@ export function Cuenta() {
           </Parrafo>
         </ConIcono>
       </Tarjeta>
-      {negocio ? (
+      {delOtroLado ? null : negocio ? (
         <Tarjeta titulo={texto("talento.cuenta.su_negocio")}>
           {/* Lo del negocio se ve y se cambia en un solo sitio (R46). */}
           <ListaDeFilas
@@ -183,17 +194,19 @@ export function Cuenta() {
           </FilaDeBotones>
         </Tarjeta>
       )}
-      <Tarjeta titulo={texto("talento.cuenta.busca_trabajo")}>
-        <Parrafo>{texto("talento.cuenta.busca_trabajo_texto")}</Parrafo>
-        <FilaDeBotones>
-          <BotonALaPagina to="/perfil" intent="secundario" icono={<IconoUsuario />}>
-            {texto("talento.cuenta.mi_perfil")}
-          </BotonALaPagina>
-          <BotonALaPagina to="/mis-postulaciones" intent="secundario" icono={<IconoEnviar />}>
-            {texto("talento.cuenta.mis_postulaciones")}
-          </BotonALaPagina>
-        </FilaDeBotones>
-      </Tarjeta>
+      {quien.tieneNegocio ? null : (
+        <Tarjeta titulo={texto("talento.cuenta.busca_trabajo")}>
+          <Parrafo>{texto("talento.cuenta.busca_trabajo_texto")}</Parrafo>
+          <FilaDeBotones>
+            <BotonALaPagina to="/perfil" intent="secundario" icono={<IconoUsuario />}>
+              {texto("talento.cuenta.mi_perfil")}
+            </BotonALaPagina>
+            <BotonALaPagina to="/mis-postulaciones" intent="secundario" icono={<IconoEnviar />}>
+              {texto("talento.cuenta.mis_postulaciones")}
+            </BotonALaPagina>
+          </FilaDeBotones>
+        </Tarjeta>
+      )}
       {escribanos ? (
         <TarjetaEscribanos key={cuenta.id} cuenta={cuenta} escribanos={escribanos} />
       ) : null}
@@ -226,6 +239,27 @@ export function Cuenta() {
         <Parrafo>{texto("talento.olvidarme.no_se_borra")}</Parrafo>
         <Parrafo>{texto("talento.olvidarme.no_se_deshace")}</Parrafo>
       </Confirmacion>
+      {paso ? (
+        <Tarjeta>
+          <ListaDeFilas
+            nombre={texto(paso.texto)}
+            forma="accesos"
+            filas={[
+              {
+                id: paso.href,
+                titulo: texto(paso.texto),
+                href: paso.href,
+                icono: delOtroLado ? <IconoTienda /> : <IconoBuscar />,
+                alTocar: (e) => {
+                  // Con Ctrl abre otra pestaña, y esta se queda donde está.
+                  if (huella !== null && esClicSimple(e))
+                    elegirLado(huella, delOtroLado ? "negocio" : "persona");
+                },
+              },
+            ]}
+          />
+        </Tarjeta>
+      ) : null}
       <FilaDeBotones>
         <Boton intent="enlace" icono={<IconoSalir />} cargando={saliendo} onClick={salir}>
           {texto("talento.cuenta.salir")}

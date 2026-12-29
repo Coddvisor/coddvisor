@@ -360,6 +360,12 @@ export const PERSONAS = {
   duenaMarco: { correo: "duena-del-marco@example.com", nombre: "Dueña del Marco" },
   duenaQueInvita: { correo: "duena-que-invita-en-el-marco@example.com", nombre: "Dueña del Marco" },
   duenaDosLados: { correo: "duena-con-los-dos-lados@example.com", nombre: "Dueña del Marco" },
+  // R52: el lado de quien tiene un negocio (marco.e2e.ts).
+  duenaDelLogo: { correo: "duena-del-logo@example.com", nombre: "Dueña del Marco" },
+  personaConDuena: { correo: "persona-con-duena@example.com", nombre: "Persona del Marco" },
+  duenaQueEntra: { correo: "duena-que-entra@example.com", nombre: "Dueña Que Entra" },
+  duenaDeOtroMas: { correo: "duena-de-otro-mas@example.com", nombre: "Dueña del Marco" },
+  duenaDesdeSuPerfil: { correo: "duena-desde-su-perfil@example.com", nombre: "Dueña del Marco" },
   encargadaMarco: { correo: "encargada-del-marco@example.com", nombre: "Encargada del Marco" },
   equipoMarco: { correo: "equipo-del-marco@example.com", nombre: "Equipo del Marco" },
   // Dos personas solo de marco-cuenta-cambiada.e2e.ts: entran con otra cuenta de Google en otra pestaña, así

@@ -3,7 +3,7 @@
 // tope, un código vencido) van simulados, con lo que responde el servidor.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { alServidor, api, entrarComo, otraPagina, perfilDe } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";
