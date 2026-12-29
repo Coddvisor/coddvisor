@@ -34,7 +34,7 @@ async function cargar(): Promise<EquipoCargado> {
 export const integrantes = createRoute({
   getParentRoute: () => raiz,
   path: "/negocio/equipo",
-  staticData: { lado: "negocio", pestana: "su_equipo", ancho: "ancha" },
+  staticData: { lado: "negocio", pestana: null, ancho: "ancha" },
   loader: cargar,
   component: conSuPantalla(Equipo, function SuEquipo() {
     return <Equipo {...integrantes.useLoaderData()} />;

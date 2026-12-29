@@ -18,7 +18,7 @@ import type {
   MiNegocio,
   MisPermisos,
 } from "@coddvisor/identidad/contratos";
-import { existe, texto } from "@coddvisor/textos";
+import { existe, texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   AvisoDeError,

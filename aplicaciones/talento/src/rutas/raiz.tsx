@@ -18,6 +18,7 @@
 import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  IconoAjustes,
   IconoBandeja,
   IconoBuscar,
   IconoEntrar,
@@ -34,7 +35,7 @@ import {
   Pagina,
 } from "@coddvisor/ui-web";
 import { createRootRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
 import { avisarQueCambia, huellaDe, seguirElRegreso } from "../al-volver.ts";
@@ -42,13 +43,15 @@ import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
 import { enCamino, loQueFalta, useLoQueLlego } from "../en-camino.ts";
 import { Cargando } from "../estados.tsx";
+import { elegirLado, olvidarLado, pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import {
   type AccionDelMenu,
   type ClaveDePestana,
   type DatosDeLaRuta,
+  type FilaDeLaCuenta,
+  ladoQuePone,
   menuDeLaRuta,
-  type OtroLado,
   type Quien,
   VISITA,
 } from "../menu.ts";
@@ -60,7 +63,6 @@ const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   mis_postulaciones: <IconoEnviar />,
   mis_avisos: <IconoMaletin />,
   postulantes: <IconoBandeja />,
-  su_equipo: <IconoUsuarios />,
   cifras: <IconoLista />,
   revision: <IconoMaletin />,
 };
@@ -70,9 +72,12 @@ const ICONOS_DE_ACCION: Readonly<Record<AccionDelMenu["icono"], ReactNode>> = {
   entrar: <IconoEntrar />,
 };
 
-const ICONOS_DE_LADO: Readonly<Record<OtroLado["icono"], ReactNode>> = {
-  buscar: <IconoBuscar />,
+const ICONOS_DE_LA_CUENTA: Readonly<Record<FilaDeLaCuenta["icono"], ReactNode>> = {
+  usuario: <IconoUsuario />,
+  ajustes: <IconoAjustes />,
   tienda: <IconoTienda />,
+  usuarios: <IconoUsuarios />,
+  buscar: <IconoBuscar />,
 };
 
 /** Lo que el Marco necesita saber de quien mira. */
@@ -159,13 +164,30 @@ function Disposicion() {
     [router],
   );
 
-  const menu = menuDeLaRuta(datos, marco?.quien ?? null);
+  const huella = marco?.huella ?? null;
+  // De la página a la vista, no de la dirección, que cambia un instante antes que ella.
+  const camino = useMatches({ select: (m) => m.at(-1)?.pathname ?? null });
+  const menu = menuDeLaRuta(datos, marco?.quien ?? null, pasoABuscarTrabajo(huella));
+  // Abrir una página que es de un solo lado lo deja puesto para las que valen para los dos (RF-TAL-59). Solo al
+  // abrirla: si con ella abierta entró otra cuenta en otra pestaña, esa no eligió nada.
+  const pone = marco ? ladoQuePone(datos, marco.quien) : null;
+  const abierta = useRef<string | null>(null);
+  useEffect(() => {
+    if (huella === null || camino === null || abierta.current === camino) return;
+    abierta.current = camino;
+    if (pone !== null) elegirLado(huella, pone);
+  }, [camino, huella, pone]);
+  const alTocar = (pasaA: FilaDeLaCuenta["pasaA"]) =>
+    pasaA && huella !== null && marco?.quien.tieneNegocio
+      ? () => elegirLado(huella, pasaA)
+      : undefined;
   const sinSuPagina =
     (cambiando && !datos.diceSiCambio) || (marco === null && !datos.sinEsperarLaCuenta);
   const alNavegar = (href: string) => void router.navigate({ to: href });
   // Salir cierra la sesión y vuelve al inicio con la web nueva: no queda nada de la cuenta en la memoria.
   const salir = async () => {
     await pedir("/api/auth/sign-out", { metodo: "POST", cuerpo: {} });
+    olvidarLado();
     window.location.assign("/");
   };
 
@@ -178,7 +200,7 @@ function Disposicion() {
       logo={logo}
       logotipo={logotipo}
       medidasDelLogotipo={{ width: 445, height: 67 }}
-      hrefInicio="/"
+      hrefInicio={menu.inicio}
       enlacesDelPie={[
         {
           texto: texto("talento.marco.libro"),
@@ -211,27 +233,15 @@ function Disposicion() {
               pestana: texto("talento.menu.cuenta"),
               icono: <IconoUsuario />,
               grupos: [
-                [
-                  {
-                    texto: texto("talento.menu.mi_perfil"),
-                    href: "/perfil",
-                    icono: <IconoUsuario />,
-                  },
-                  {
-                    texto: texto("talento.menu.mi_cuenta"),
-                    href: "/cuenta",
-                    icono: <IconoUsuario />,
-                  },
-                ],
-                ...(menu.otrosLados.length > 0
-                  ? [
-                      menu.otrosLados.map((o) => ({
-                        texto: texto(o.texto),
-                        href: o.href,
-                        icono: ICONOS_DE_LADO[o.icono],
-                      })),
-                    ]
-                  : []),
+                ...menu.cuenta.map((grupo) =>
+                  grupo.map((f) => ({
+                    texto: texto(f.texto),
+                    href: f.href,
+                    icono: ICONOS_DE_LA_CUENTA[f.icono],
+                    actual: f.href === camino,
+                    alTocar: alTocar(f.pasaA),
+                  })),
+                ),
                 [
                   {
                     texto: texto("talento.menu.salir"),

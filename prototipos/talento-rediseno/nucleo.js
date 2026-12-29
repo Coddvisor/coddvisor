@@ -729,11 +729,12 @@
     'ver-postular-sin-aceptar': () => { E.terminos = { rigen: { persona: 1, negocio: 1 }, acepto: { ...E.terminos.acepto, persona: 0 } }; C.A['ir-postular'](); },
     'ver-cambio-terminos': () => { E.terminos = { rigen: { persona: 2, negocio: 2 }, acepto: { persona: 1, negocio: 1 } }; C.A['ir-postular'](); },
     'ver-sin-locales': () => { E.rol = 'negocio'; E.sinLocales = true; C.ir('cuenta'); },
+    // Cada lado con lo suyo (RF-TAL-59, R52): el negocio no lleva a buscar trabajo, ni al revés.
     'menu-cuenta': (el) => C.abrirMenu(el, E.rol === 'equipo'
       ? `<p class="menu__titulo">${C.esc(C.equipoYo().nombre)}, ${C.esc(D.equipoCoddvisor.roles[C.equipoYo().rol].nombre.toLowerCase())}</p>` + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
       : E.rol === 'persona'
       ? [{ t: 'Mi perfil', ic: 'usuario', ir: 'perfil' }, { t: 'Mi camino', ic: 'camino', ir: 'camino' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
-      : [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }, { t: 'Trabajos publicados', ic: 'buscar', ir: 'avisos' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
+      : [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
     novedades: () => {
       const N = E.rol === 'negocio' ? D.novedadesNegocio : D.novedades;
       const fila = (x) => `<a class="fila-p" href="#${x.ir}"><div><b>${C.esc(x.t)}</b><p class="chico medio">${C.esc(x.d)}</p></div>${x.h ? `<span class="chico suave nw">${x.h}</span>` : C.ic('der', 'suave')}</a>`;

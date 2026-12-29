@@ -1501,7 +1501,9 @@ export const menu = tv({
       FOCO,
     ],
     panel: [
-      "m-0 w-max max-w-aside-narrow p-2 rounded-panel border border-border bg-popover text-popover-foreground",
+      "m-0 w-max min-w-menu max-w-aside-narrow p-2 rounded-panel border border-border bg-popover text-popover-foreground",
+      // Abierto flota sobre la página, así que lleva sombra; cerrado, no (EX-17).
+      "open:shadow-menu data-abierto:shadow-menu",
       "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
       "starting:open:opacity-0 motion-safe:starting:open:-translate-y-(--motion-panel-drop)",
     ],
@@ -1514,6 +1516,8 @@ export const menu = tv({
       "border-0 bg-transparent text-body text-left text-foreground no-underline cursor-pointer",
       "[&>svg]:size-icon-md [&>svg]:shrink-0 [&>svg]:text-muted-foreground",
       "transition-[background-color] duration-(--duration-hover-out) ease-ui hover:bg-muted hover:duration-(--duration-hover-in)",
+      // La fila de la página donde está la persona (EX-26).
+      "aria-[current=true]:bg-muted aria-[current=true]:font-medium",
       FOCO,
     ],
   },
