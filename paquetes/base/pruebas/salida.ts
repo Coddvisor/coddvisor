@@ -284,6 +284,35 @@ async function mensajeA(db: PGlite, cuenta: string): Promise<{ id: string; texto
   return { id: r.rows[0]?.id as string, texto };
 }
 
+/**
+ * Cada negocio guarda su ficha, y el nombre y la frase nuevos quedan esperando al
+ * equipo (R46), si la base ya los tiene. Devuelve el cambio que espera.
+ */
+async function fichaEnEspera(
+  db: PGlite,
+  g: Negocio,
+): Promise<{ id: string; nombre: string; frase: string } | null> {
+  const hay = await db.query<{ hay: boolean }>(
+    "select to_regclass('empleo.ficha_del_negocio') is not null as hay",
+  );
+  if (!hay.rows[0]?.hay) return null;
+  const nombre = marca("Nombre en espera");
+  // Con letras y no con cifras: siete seguidas serían un teléfono.
+  const frase = marca("Frase en espera").replace(/\d/g, (n) => "abcdefghij"[Number(n)] ?? "");
+  await enNegocio(db, g, () =>
+    db.query(
+      "select empleo.guardar_ficha(gen_random_uuid(), 0, $1, 'bodega', 2014, 'de_uno_a_tres', $2)",
+      [nombre, frase],
+    ),
+  );
+  const r = await db.query<{ id: string }>(
+    "select id from control.cambio_de_ficha where negocio_id = $1 and situacion = 'pendiente'",
+    [g.negocio],
+  );
+  assert.isDefined(r.rows[0], "la ficha no dejó un cambio en espera");
+  return { id: r.rows[0]?.id as string, nombre, frase };
+}
+
 export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const datosDeA = { nombre: marca("Negocio A"), ruc: marca("RUC A"), direccion: marca("Calle A") };
   const datosDeB = { nombre: marca("Negocio B"), ruc: marca("RUC B"), direccion: marca("Calle B") };
@@ -343,6 +372,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     );
     assert.lengthOf(primerosAvisos, 2, "falta el caso del primer aviso de A o de B");
   }
+  const fichaDeA = await fichaEnEspera(db, a);
+  const fichaDeB = await fichaEnEspera(db, b);
   const revisorDeB = await integrante(db, b, "encargado");
   // El equipo de B se reconoce por su nombre, no solo por sus ids.
   const duenaDeB = marca("Duena de B");
@@ -470,6 +501,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     ...marcasDe(sinPostular),
     deQuienBloquea,
     ...marcasDe(bloquea),
+    ...(fichaDeB ? [fichaDeB.id, fichaDeB.nombre, fichaDeB.frase] : []),
   ];
   const mensajeACoddvisor = await mensajeA(db, pDeB.cuenta);
   const ids = [
@@ -511,6 +543,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     ...primerosAvisos,
     ...cobro.idsDeB,
     ...(mensajeACoddvisor ? [mensajeACoddvisor.id] : []),
+    ...(fichaDeA ? [fichaDeA.id] : []),
+    ...(fichaDeB ? [fichaDeB.id] : []),
     crypto.randomUUID(),
   ];
   return {
@@ -529,7 +563,9 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
       ? [...marcasDeB, mensajeACoddvisor.id, mensajeACoddvisor.texto]
       : marcasDeB,
     // El nombre del negocio sale en su aviso público: lo ve todo el mundo.
-    publicasDeB: [datosDeB.nombre],
+    // Desde R46, al saberse que su RUC es de una persona, sus avisos dejan de decir su nombre
+    // y lo que esperaba al equipo se vacía (RF-TAL-04). En una base de antes, el nombre sigue.
+    publicasDeB: fichaDeB ? [] : [datosDeB.nombre],
     direccionDeB: datosDeB.direccion,
     cuentasDeB: [b.cuenta, revisorDeB, pDeB.cuenta, sinPostular.cuenta, bloquea.cuenta],
     camino: {
@@ -588,6 +624,7 @@ async function textosDelCamino(
     // Me interesa no lleva motivo, ni aprobar un caso.
     "empleo.responder.p_motivo": null,
     "empleo.resolver_revision.p_motivo": null,
+    "empleo.resolver_cambio_de_ficha.p_motivo": null,
     "identidad.no_fui_yo.p_motivo": "no_fui_yo",
     "configuracion.derecho_del_negocio.p_clave": await uno(
       "select clave as v from configuracion.derecho where plan_codigo = $1 order by clave limit 1",
@@ -776,6 +813,8 @@ function valor(
   if (tipo === "bigint" && /paso/.test(nombre)) return pasoDeAhora();
   // Los minutos sin uso de la sesión: uno de la lista corta del rol del barrido (RF-NEG-13).
   if (f.funcion === "identidad.cambiar_tiempo_de_sesion" && nombre === "p_minutos") return 60;
+  // Desde qué año trabaja el negocio: uno que ya llegó (R46).
+  if (nombre === "p_desde_anio") return 2014;
   if (["integer", "bigint", "smallint"].includes(tipo))
     return /version/.test(nombre) ? version : /limite/.test(nombre) ? 50 : 1;
   if (tipo === "boolean") return true;

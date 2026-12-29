@@ -100,7 +100,7 @@ async function tablasDeUnNegocio(): Promise<{ tabla: string; columna: string }[]
 }
 
 describe("RNF-SEG-01: dos negocios no ven nada del otro (salida de la ola 5)", () => {
-  it("RNF-SEG-01: lo público de B es solo su nombre: su aviso no dice su id, su RUC, su dirección ni sus postulantes", async () => {
+  it("RNF-SEG-01, RF-TAL-04: lo público de B, que es de una persona, no dice nada suyo: su aviso no dice su nombre, y tampoco su id, su RUC, su dirección ni sus postulantes", async () => {
     const publico = (
       await db.query<{ t: string }>(
         `select coalesce((select json_agg(x)::text from empleo.aviso_publicado x), '') ||
