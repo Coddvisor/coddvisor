@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema identidad: El módulo identidad: quién entra a cada negocio, con qué rol y en qué local. No sabe de Talento ni de ventas.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE, coddvisor_trabajos: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_autenticacion: USAGE, coddvisor_libros: USAGE, coddvisor_olvidos: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE, coddvisor_trabajos: USAGE
 
 -- tabla identidad.asignacion (clase custodia; seguridad por fila: forzada): Qué rol tiene cada membresía, en todo el negocio o en un local. Es custodia: la escriben solo las puertas de identidad, nunca la aplicación (RF-NEG-05).
 create table identidad.asignacion (
@@ -31,6 +31,7 @@ CREATE INDEX asignacion_establecimiento ON identidad.asignacion USING btree (ten
 CREATE INDEX asignacion_membresia ON identidad.asignacion USING btree (tenant_id, membresia_id);
 CREATE UNIQUE INDEX asignacion_pkey ON identidad.asignacion USING btree (tenant_id, id);
 CREATE UNIQUE INDEX asignacion_unica ON identidad.asignacion USING btree (tenant_id, membresia_id, rol_codigo, establecimiento_id) NULLS NOT DISTINCT WHERE (estado <> 'eliminado'::text);
+CREATE TRIGGER acceso_retirado AFTER UPDATE OF estado ON identidad.asignacion FOR EACH ROW WHEN (((old.estado = 'activo'::text) AND (new.estado <> 'activo'::text))) EXECUTE FUNCTION identidad.anotar_rol_retirado();
 CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE ON identidad.asignacion DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_asignacion();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.asignacion FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.asignacion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
@@ -118,6 +119,7 @@ CREATE INDEX membresia_cuenta ON identidad.membresia USING btree (cuenta_id) WHE
 CREATE UNIQUE INDEX membresia_cuenta_unica ON identidad.membresia USING btree (tenant_id, cuenta_id) WHERE (estado <> 'eliminado'::text);
 CREATE UNIQUE INDEX membresia_pkey ON identidad.membresia USING btree (tenant_id, id);
 CREATE UNIQUE INDEX membresia_un_principal ON identidad.membresia USING btree (tenant_id) WHERE (es_principal AND (situacion = 'activa'::text) AND (estado = 'activo'::text));
+CREATE TRIGGER acceso_retirado AFTER UPDATE OF situacion, estado ON identidad.membresia FOR EACH ROW WHEN (((old.estado = 'activo'::text) AND (((new.situacion = ANY (ARRAY['suspendida'::text, 'de_baja'::text])) AND (new.situacion IS DISTINCT FROM old.situacion)) OR ((new.estado <> 'activo'::text) AND (old.situacion <> 'de_baja'::text))))) EXECUTE FUNCTION identidad.anotar_membresia_retirada();
 CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE OF situacion, estado ON identidad.membresia DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_membresia();
 CREATE TRIGGER copia_en_el_indice AFTER INSERT OR UPDATE ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION identidad.copiar_membresia();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.membresia FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
@@ -774,6 +776,24 @@ AS $function$
 $function$
 ;
 
+-- El disparador de identidad.membresia que anota en control.acceso_retirado que un integrante quedó suspendido o de baja (RF-TAL-16), por cualquier camino. Reactivar o invitar otra vez no anota nada ni borra lo anotado.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.anotar_membresia_retirada()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform control.anotar_acceso_retirado('membresia', new.id,
+    -- Una fila que deja de estar activa no da acceso: vuelve a quedar de baja.
+    case when new.estado = 'activo' and new.situacion = 'suspendida' then 'suspendida' else 'de_baja' end,
+    (pg_catalog.now() at time zone 'UTC')::date);
+  return null;
+end
+$function$
+;
+
 -- Anota el secreto cifrado de la app de códigos de la cuenta abierta, pendiente de confirmar. Una ya activa no se cambia desde la aplicación (CV053); bloqueada, tampoco (CV056).
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.anotar_mi_segundo_paso(p_secreto_cifrado text)
@@ -840,6 +860,21 @@ begin
   -- Sigue en el mismo negocio, y la sesión de antes, también la copiada, se cierra.
   update control.sesion set negocio_activo_id = v_antes.negocio_activo_id where id = p_sesion;
   update control.sesion set estado = 'eliminado' where id = p_sesion_de_antes;
+end
+$function$
+;
+
+-- El disparador de identidad.asignacion que anota en control.acceso_retirado que a un integrante se le archivó un rol (RF-TAL-16), con la huella de su membresía: al restaurar una copia queda sin rol, y el dueño le vuelve a dar el suyo. También al darlo de baja, que archiva sus roles.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION identidad.anotar_rol_retirado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform control.anotar_acceso_retirado('membresia', new.membresia_id, 'sin_rol', (pg_catalog.now() at time zone 'UTC')::date);
+  return null;
 end
 $function$
 ;
@@ -1132,7 +1167,6 @@ declare
   v_membresia identidad.membresia;
   v_version integer;
   v_da_acceso boolean := p_hacia = 'activa';
-  v_invitacion uuid;
 begin
   perform identidad.revisar_contexto();
   if p_hacia is null or p_hacia not in ('activa', 'suspendida', 'de_baja') then
@@ -1168,29 +1202,11 @@ begin
   end if;
   if v_da_acceso then
     perform identidad.revisar_tope(1);
+    update identidad.membresia set situacion = p_hacia where tenant_id = v_tenant and id = p_membresia;
+  elsif identidad.quitar_acceso_de(v_tenant, p_membresia, p_hacia) <> 'quitado' then
+    raise exception 'De % no se pasa a %', v_membresia.situacion, p_hacia using errcode = 'CV092';
   end if;
-  -- Dar de baja archiva sus roles: si vuelve, vuelve sin ellos.
-  if p_hacia = 'de_baja' then
-    update identidad.asignacion set estado = 'eliminado'
-      where tenant_id = v_tenant and membresia_id = p_membresia and estado = 'activo';
-  end if;
-  update identidad.membresia set situacion = p_hacia where tenant_id = v_tenant and id = p_membresia
-    returning version into v_version;
-  -- Quien queda suspendido o de baja ya no da acceso: sus invitaciones
-  -- pendientes se cancelan, con su correo y el de sus altas.
-  if p_hacia in ('suspendida', 'de_baja') then
-    for v_invitacion in
-      select i.id from identidad.invitacion i
-      where i.tenant_id = v_tenant and i.invito_membresia_id = p_membresia
-        and i.situacion = 'pendiente' and i.estado = 'activo'
-      order by i.id
-      for update
-    loop
-      update identidad.invitacion set situacion = 'cancelada', correo = null
-        where tenant_id = v_tenant and id = v_invitacion;
-      perform identidad.olvidar_correo_de_invitacion(v_invitacion, 'cancelada');
-    end loop;
-  end if;
+  select m.version into v_version from identidad.membresia m where m.tenant_id = v_tenant and m.id = p_membresia;
   perform identidad.anotar_operacion(p_op_id, 'cambiar_situacion', v_huella, pg_catalog.jsonb_build_object('version', v_version));
   return v_version;
 end
@@ -1286,13 +1302,141 @@ begin
   if v_hecha is not null then
     return;
   end if;
-  if v_invitacion.situacion <> 'pendiente' then
+  if not identidad.cancelar_invitacion_de(p_invitacion) then
     raise exception 'La invitación ya no está pendiente' using errcode = 'CV085';
   end if;
-  update identidad.invitacion set situacion = 'cancelada', correo = null
-    where tenant_id = v_tenant and id = p_invitacion;
-  perform identidad.olvidar_correo_de_invitacion(p_invitacion, 'cancelada');
   perform identidad.anotar_operacion(p_op_id, 'cancelar_invitacion', v_huella, '{}'::jsonb);
+end
+$function$
+;
+
+-- El núcleo de cancelar una invitación pendiente del negocio abierto (RF-TAL-16): su enlace ya no sirve, y su correo y el de su alta permitida se vacían. No manda ningún correo. Devuelve si la canceló: una que ya no está pendiente no cambia. No revisa quién lo pide. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.cancelar_invitacion_de(p_invitacion uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  update identidad.invitacion set situacion = 'cancelada', correo = null
+    where tenant_id = nucleo.tenant_actual() and id = p_invitacion and situacion = 'pendiente' and estado = 'activo';
+  if not found then
+    return false;
+  end if;
+  perform identidad.olvidar_correo_de_invitacion(p_invitacion, 'cancelada');
+  return true;
+end
+$function$
+;
+
+-- Cancela, sin correo, todas las invitaciones pendientes de todos los negocios (RF-TAL-16), con el mismo núcleo que identidad.cancelar_invitacion, y devuelve cuántas. Una copia restaurada devuelve pendiente la que se aceptó o se canceló después de tomarla, y con su enlace volvería a entrar quien ya no trabaja ahí: el dueño vuelve a invitar. Pasa por todos los negocios, con cada uno firmado y sin cuenta, y vuelve al contexto de quien llamó. La ejecuta solo el rol del flujo de restaurar. Repetirla no cambia nada.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_olvidos
+CREATE OR REPLACE FUNCTION identidad.cancelar_invitaciones_pendientes()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_negocio uuid;
+  v_invitacion uuid;
+  v_cuantas integer := 0;
+begin
+  -- Una invitación solo se ve con su negocio firmado: se miran todos. Los
+  -- negocios salen de control.membresia_de_cuenta, que no tiene seguridad por
+  -- fila: todo negocio nace con la membresía de quien lo abre.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_negocio in select distinct m.negocio_id from control.membresia_de_cuenta m order by m.negocio_id loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    -- Sin el candado de los integrantes: serían tantos como negocios, duran hasta
+    -- confirmar y no caben. Basta la fila trabada: quien acepta o vacía la suya
+    -- la traba también y vuelve a mirar cómo está.
+    for v_invitacion in
+      select i.id from identidad.invitacion i
+       where i.tenant_id = v_negocio and i.situacion = 'pendiente' and i.estado = 'activo'
+       order by i.id
+         for update
+    loop
+      if identidad.cancelar_invitacion_de(v_invitacion) then
+        v_cuantas := v_cuantas + 1;
+      end if;
+    end loop;
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_cuantas;
+end
+$function$
+;
+
+-- El núcleo de cerrar un lugar del equipo de Coddvisor (RF-TAL-16): deja de valer al empezar ese día, en UTC, unas horas antes que la fecha exacta. Si empezó ese mismo día o después, se desactiva. Devuelve si lo cerró: uno que ya no vale, o que termina antes, no cambia. Uno que no existe, CV043. Actúa como el sistema, sin cuenta, y vuelve al contexto de quien llamó. No revisa quién lo pide. La aplicación no lo ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.cerrar_lugar_del_equipo_de(p_lugar uuid, p_dia date)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_desde timestamptz;
+  v_hasta timestamptz;
+  v_estado text;
+  v_cierre timestamptz := p_dia::timestamp at time zone 'UTC';
+  v_cambiadas integer;
+begin
+  if p_lugar is null or p_dia is null then
+    raise exception 'Cerrar un lugar del equipo pide su id y el día' using errcode = '22004';
+  end if;
+  select e.vigente_desde, e.vigente_hasta, e.estado into v_desde, v_hasta, v_estado
+    from control.equipo_coddvisor e where e.id = p_lugar for update;
+  if not found then
+    raise exception 'El lugar del equipo no existe' using errcode = 'CV043';
+  end if;
+  -- Ya no da acceso, o deja de darlo antes: no se alarga ni se reabre.
+  if v_estado <> 'activo' or v_hasta <= v_cierre then
+    return false;
+  end if;
+  -- Como el sistema: el piso del equipo cambia sin una cuenta abierta.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(v_contexto.tenant, null);
+  if v_cierre > v_desde then
+    update control.equipo_coddvisor set vigente_hasta = v_cierre where id = p_lugar;
+  else
+    -- Empezó ese mismo día o después: no puede terminar antes de empezar
+    -- (equipo_coddvisor_vigencia), así que se desactiva.
+    update control.equipo_coddvisor set estado = 'inactivo' where id = p_lugar;
+  end if;
+  get diagnostics v_cambiadas = row_count;
+  if v_cambiadas <> 1 then
+    raise exception 'Cerrar el lugar cambió % filas', v_cambiadas using errcode = 'CV043';
+  end if;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return true;
+end
+$function$
+;
+
+-- Cierra todas las sesiones vigentes de todas las cuentas, en todos los sistemas (RF-TAL-16), y devuelve cuántas. Una vencida no sirve y queda como está, para no alargar el plazo de un perfil sin uso (RF-TAL-20). Una copia restaurada devuelve abiertas las que se cerraron después de tomarla, y nada dice cuáles: cada persona vuelve a entrar. La ejecuta solo el rol del flujo de restaurar, con Talento cerrado. Repetirla no cambia nada.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_olvidos
+CREATE OR REPLACE FUNCTION identidad.cerrar_todas_las_sesiones()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuantas integer;
+begin
+  -- Sin el candado de las sesiones de cada cuenta: serían tantos como cuentas.
+  -- Anotar un uso no vuelve a abrir una sesión cerrada, y Talento está cerrado.
+  -- Una que ya venció no sirve y no se toca: su última hora dice cuándo entró
+  -- la persona por última vez (identidad.ultima_entrada_antes_de), y cambiarla
+  -- hoy alargaría el plazo de quien ya no usa Talento (RF-TAL-20).
+  update control.sesion set estado = 'eliminado'
+   where estado <> 'eliminado' and vence_en > pg_catalog.now();
+  get diagnostics v_cuantas = row_count;
+  return v_cuantas;
 end
 $function$
 ;
@@ -2708,7 +2852,7 @@ $function$
 ;
 
 -- El núcleo de olvidar un local (RF-TAL-16): vacía su nombre, su dirección, su distrito y el código de su distrito, lo deja eliminado con su fecha de olvido y rehace la huella con que se sumó, sin esos datos. Devuelve si lo olvidó: uno ya olvidado no cambia. Uno que no es de ese negocio, CV043. Firma ese negocio con la cuenta de quien llamó, si hay una, y vuelve al contexto de antes. No revisa quién lo pide: eso lo hace identidad.olvidar_locales. La aplicación no lo ejecuta. Quien olvide varios en una sola transacción los traba todos antes, por id.
--- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.olvidar_local_de(p_negocio uuid, p_local uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -3291,6 +3435,90 @@ AS $function$
                    where m.tenant_id = p_tenant and m.es_principal and m.situacion = 'activa' and m.estado = 'activo'
                      and a.rol_codigo = 'dueno' and a.establecimiento_id is null and a.estado = 'activo')
   $function$
+;
+
+-- El núcleo de quitarle el acceso a un integrante (RF-TAL-16, RF-TAL-18): queda suspendida, de_baja (sin sus roles) o sin_rol. Suspender y dar de baja cancelan, sin correo, las invitaciones pendientes que mandó. Devuelve quitado; sin_cambio, si ya tenía ese acceso o menos; o principal, si es el dueño principal del negocio, a quien no toca. Toma el candado de los integrantes, abre el negocio con la cuenta de quien llamó y vuelve a su contexto. Uno que no existe, CV090. No revisa quién lo pide: eso lo hace identidad.cambiar_situacion. La aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.quitar_acceso_de(p_negocio uuid, p_membresia uuid, p_hacia text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_membresia identidad.membresia;
+  v_roles integer;
+  v_resultado text := 'quitado';
+  v_cambiadas integer;
+  v_invitacion uuid;
+begin
+  if p_negocio is null or p_membresia is null or p_hacia is null then
+    raise exception 'Quitar el acceso pide el negocio, el integrante y cómo queda' using errcode = '22004';
+  end if;
+  if p_hacia not in ('suspendida', 'de_baja', 'sin_rol') then
+    raise exception 'Quitar el acceso no deja a nadie en %', p_hacia using errcode = '22023';
+  end if;
+  -- El negocio se abre con la cuenta de quien llamó, si la hay: los sellos dicen
+  -- quién lo hizo. Al restaurar una copia no la hay, y quedan como el sistema.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(p_negocio, v_contexto.cuenta);
+  perform identidad.trabar_integrantes(p_negocio);
+  select * into v_membresia from identidad.membresia m
+    where m.tenant_id = p_negocio and m.id = p_membresia for update;
+  if not found then
+    raise exception 'El integrante no existe en ese negocio' using errcode = 'CV090';
+  end if;
+  select pg_catalog.count(*) into v_roles from identidad.asignacion a
+    where a.tenant_id = p_negocio and a.membresia_id = p_membresia and a.estado = 'activo';
+  -- Solo quita: a quien ya tiene ese acceso o menos, no lo cambia.
+  if v_membresia.estado <> 'activo'
+     or (p_hacia = 'sin_rol' and v_roles = 0)
+     or (p_hacia = 'suspendida' and v_membresia.situacion in ('suspendida', 'de_baja'))
+     or (p_hacia = 'de_baja' and v_membresia.situacion = 'de_baja') then
+    v_resultado := 'sin_cambio';
+  -- El negocio no se queda sin su dueño principal (CV034, RF-NEG-04).
+  elsif v_membresia.es_principal then
+    v_resultado := 'principal';
+  else
+    -- Dar de baja también archiva sus roles: si vuelve, vuelve sin ellos.
+    if p_hacia in ('sin_rol', 'de_baja') then
+      update identidad.asignacion set estado = 'eliminado'
+        where tenant_id = p_negocio and membresia_id = p_membresia and estado = 'activo';
+      get diagnostics v_cambiadas = row_count;
+      if v_cambiadas <> v_roles then
+        raise exception 'Quitar los roles cambió % de %', v_cambiadas, v_roles using errcode = 'CV057';
+      end if;
+    end if;
+    if p_hacia in ('suspendida', 'de_baja') then
+      update identidad.membresia set situacion = p_hacia where tenant_id = p_negocio and id = p_membresia;
+      get diagnostics v_cambiadas = row_count;
+      if v_cambiadas <> 1 then
+        raise exception 'Quitar el acceso cambió % filas', v_cambiadas using errcode = 'CV057';
+      end if;
+      -- Ya no da acceso a nadie: sus invitaciones pendientes se cancelan.
+      for v_invitacion in
+        select i.id from identidad.invitacion i
+        where i.tenant_id = p_negocio and i.invito_membresia_id = p_membresia
+          and i.situacion = 'pendiente' and i.estado = 'activo'
+        order by i.id
+        for update
+      loop
+        perform identidad.cancelar_invitacion_de(v_invitacion);
+      end loop;
+    end if;
+    -- Que el negocio no quede sin dueño y que sus sesiones se acorten se revisa
+    -- al confirmar, con el negocio que esté abierto entonces. Quien llamó sin
+    -- abrir este no lo vería: se revisa aquí. A la puerta no le cambia nada.
+    if v_contexto.tenant is distinct from p_negocio then
+      set constraints identidad.sin_principal, identidad.acortar_sesiones immediate;
+      set constraints identidad.sin_principal, identidad.acortar_sesiones deferred;
+    end if;
+  end if;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_resultado;
+end
+$function$
 ;
 
 -- Quita una app viva: pierde su clave y dice por dónde se quitó. Cierra, en cualquier sistema, las sesiones que tienen vigente un código dado con ella; las demás son de quien la llama. Se llama con el candado de la app tomado.
