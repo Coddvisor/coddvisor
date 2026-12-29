@@ -164,7 +164,7 @@ export async function equipo(e: Escenario): Promise<Navegador> {
 /** Un aviso del negocio, guardado y enviado a publicar. El primero espera al equipo. */
 export async function avisoEnviado(
   g: Negocio,
-  { pideExperiencia = false } = {},
+  { pideExperiencia = false, sueldo = "1300.00" } = {},
 ): Promise<{ id: string; situacion: string }> {
   const id = crypto.randomUUID();
   const guardado = await g.n.pedir("/api/talento/avisos", {
@@ -177,9 +177,7 @@ export async function avisoEnviado(
       puesto: "Ayudante de cocina",
       tareas: "Picar, lavar y ordenar la cocina.",
       pideExperiencia,
-      opciones: [
-        { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
-      ],
+      opciones: [{ sueldo, unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 }],
     }),
   });
   expect(guardado.status, await guardado.clone().text()).toBe(201);
@@ -195,7 +193,7 @@ export async function avisoEnviado(
 export async function avisoVisible(
   e: Escenario,
   g: Negocio,
-  pedido: { pideExperiencia?: boolean } = {},
+  pedido: { pideExperiencia?: boolean; sueldo?: string } = {},
 ): Promise<string> {
   const { id, situacion } = await avisoEnviado(g, pedido);
   if (situacion === "en_revision") {

@@ -1602,10 +1602,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   app.openapi(rutaCaso, async (c) => {
     const { id } = c.req.valid("param");
     const r = await conEquipo(c.req.raw.headers, async (tx) => {
-      const [f] = await tx.consultar<{ caso: Caso & { opciones: Caso["opciones"][number][] } }>(
-        "select empleo.leer_caso($1) as caso",
-        [id],
-      );
+      const [f] = await tx.consultar<{ caso: Caso }>("select empleo.leer_caso($1) as caso", [id]);
       if (!f?.caso) return null;
       // La base entrega el sueldo como se escribió («1300»): aquí sale con los
       // decimales de su moneda, como en las demás rutas.
@@ -1613,11 +1610,18 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         "select codigo, decimales from nucleo.moneda",
       );
       const decimalesDe = new Map(monedas.map((m) => [m.codigo, m.decimales]));
-      const opciones = f.caso.opciones.map((o) => {
-        const decimales = decimalesDe.get(o.moneda);
-        return decimales === undefined ? o : { ...o, sueldo: conDecimales(o.sueldo, decimales) };
-      });
-      return { ...f.caso, opciones };
+      const conSusDecimales = (opciones: Caso["opciones"]) =>
+        opciones.map((o) => {
+          const decimales = decimalesDe.get(o.moneda);
+          return decimales === undefined ? o : { ...o, sueldo: conDecimales(o.sueldo, decimales) };
+        });
+      return {
+        ...f.caso,
+        opciones: conSusDecimales(f.caso.opciones),
+        // Los textos que se reportaron, igual que el de hoy (R34).
+        textos:
+          f.caso.textos?.map((t) => ({ ...t, opciones: conSusDecimales(t.opciones) })) ?? null,
+      };
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;

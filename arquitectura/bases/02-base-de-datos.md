@@ -1423,7 +1423,7 @@ regla, en la misma solicitud.
   `configuracion.plan_vigente()` y `configuracion.derecho_del_negocio()`.
 - **Talento y la comunidad** llegan solo a la base pública, y van en
   `migraciones-talento-comunidad/`: los esquemas `empleo` y `comunidad`, y las
-  16 tablas de control de Talento, `control.acceso_retirado`,
+  17 tablas de control de Talento, `control.acceso_retirado`,
   `control.aviso_publicado_de`,
   `control.cambio_de_ficha`, `control.cancelacion_del_negocio`,
   `control.direccion_verificada`,
@@ -1431,9 +1431,10 @@ regla, en la misma solicitud.
   `control.mensaje_a_coddvisor`, `control.olvido`, `control.postulacion_vista`,
   `control.reporte_contado_de_cuenta`, `control.reporte_de_aviso`,
   `control.reportes_del_dia`, `control.revision_del_equipo`,
-  `control.verificacion_negocio` y `control.visita_por_hora`. Su rol de
-  puertas es `coddvisor_puertas_empleo`. El rol `coddvisor_olvidos` ejecuta
-  las funciones de volver a olvidar después de restaurar una copia, y nada más.
+  `control.verificacion_negocio`, `control.version_del_caso` y
+  `control.visita_por_hora`. Su rol de puertas es `coddvisor_puertas_empleo`. El
+  rol `coddvisor_olvidos` ejecuta las funciones de volver a olvidar después de
+  restaurar una copia, y nada más.
 - **El ERP** llega solo a la base del ERP, y va en `migraciones-gestion/`: los
   esquemas `tesoreria`, `ventas`, `catalogo`, `inventario`, `contabilidad` y
   `terceros`. Y de `configuracion`, los módulos, las reglas de la tienda, las
@@ -2067,6 +2068,21 @@ quién (`creado_por` y `actualizado_por` quedan vacíos, y una regla lo exige). 
 porqué está en `../talento/rondas/r47-entrar-con-el-correo/plan.md`, decisiones 1,
 2 y 6. Pendiente de la aprobación de un administrador.
 
+Con R34 de Talento (28-dic-2026) entra a la lista de control
+`control.version_del_caso`: qué versiones de su aviso tocaron los reportes de un
+caso, para que el equipo lea lo que se reportó aunque el negocio lo haya borrado
+(RF-TAL-17). Es del plano de control porque dice que alguien reportó, y el
+negocio no debe saberlo. Solo se anexa, con los candados de un libro
+(`TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`). Vive solo en la base pública: la
+escriben y la leen las puertas de Talento, y la aplicación no. Excepción a BD-09:
+sus sellos guardan solo el día y nunca una cuenta, y dos reglas lo exigen. Con la
+hora, cualquier copia de los datos se podría juntar con
+`control.reporte_contado_de_cuenta` y decir quién reportó qué. Tampoco lleva una
+clave hacia `empleo.aviso_version`: marcaría una fila que el negocio lee. Su
+porqué está en
+`../talento/rondas/r34-cerrar-no-evita-el-retiro/plan.md`, decisión 6. Pendiente
+de la aprobación de un administrador.
+
 **Cada base, su plano de control.** En el monorepo nuevo las listas cerradas
 del verificador (`TABLAS_DE_CONTROL`, `CONTROL_QUE_APUNTA_FUERA` y
 `APERTURAS_SIN_NEGOCIO`, en `paquetes/base/verificador.ts`) siguen siendo una
@@ -2075,9 +2091,11 @@ BD-15 (`revisarCatalogo(consultar, base)`). La base pública lleva todo su plano
 de control. La del ERP lleva lo común, que empieza por el registro de los
 cambios aplicados (`control.migracion_aplicada`, donde su migrador anota cada
 archivo desde el primero) y sigue con el registro de tablas; y lo de las
-cuentas, que llega vacío con lo ya despachado. No lleva las 13 tablas de
-control de Talento: el retiro se las quita (BD-15), y la que nació después,
-`control.mensaje_a_coddvisor`, nunca llegó a ella. Las reglas son las mismas
+cuentas, que llega vacío con lo ya despachado. No lleva las tablas de control
+de Talento: el retiro le quita 13 (BD-15), y las que nacieron después,
+`control.mensaje_a_coddvisor`, `control.cambio_de_ficha`,
+`control.acceso_retirado` y `control.version_del_caso`, nunca llegaron a ella.
+Las reglas son las mismas
 en las dos, y el verificador da cero faltas en cada una
 (`paquetes/base/pruebas/verificador-por-base.test.ts`). Qué tablas de las
 cuentas serán una copia en la base del ERP lo decide la ficha, en el paso 12
