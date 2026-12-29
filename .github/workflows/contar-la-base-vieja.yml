@@ -1,0 +1,53 @@
+# Cuenta la base vieja (coddvisor-sistema) antes de mudar la comunidad a la base
+# nueva: las filas de cada tabla de la comunidad y de las cuentas del sistema
+# anterior, cuántos instantes de carga distintos tienen las preguntas de
+# ejemplo y cuántas marcas de «quitado» hay, sin decir cuáles.
+#
+# Solo lee: cada consulta va en una transacción de solo lectura. Solo deja
+# números en su resumen, porque el registro de cada corrida es público. Falla
+# si algo que una persona escribe en la comunidad no da cero, y dice en una
+# frase qué número falló. Las cuentas del sistema anterior se informan y no
+# frenan.
+#
+# Solo a mano (pestaña Actions), solo desde main y en el entorno «base-real»,
+# que guarda la conexión. Se lanza dos veces: antes de unir la primera
+# migración de la mudanza y otra vez antes del cambio
+# (arquitectura/funciones/2026-12-25-la-comunidad-se-muda/plan.md, decisión 9).
+name: Contar la base vieja
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una corrida a la vez sobre la base real, en la misma fila que las
+# migraciones: la cuenta no cae en medio de una.
+concurrency:
+  group: base-real
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  contar:
+    name: Contar la base vieja
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: base-real
+    defaults:
+      run:
+        working-directory: sistema
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: sistema/.nvmrc
+      # Sin «npm ci»: el guion usa solo Node y el psql que trae el runner.
+      - name: Contar
+        env:
+          CODDVISOR_MIGRAR_CONEXION: ${{ secrets.CODDVISOR_MIGRAR_CONEXION }}
+        run: |
+          node herramientas/comunidad/contar-la-base-vieja.mjs

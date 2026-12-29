@@ -5,7 +5,17 @@
 // el dueño de la base.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
+import {
+  baseMigrada,
+  baseVacia,
+  codigoDeError,
+  comoRol,
+  crearMigrador,
+  cuentaDePrueba,
+  enTransaccion,
+  MIGRADOR,
+} from "./apoyo.ts";
 import {
   avisoVisible,
   type Caso,
@@ -20,8 +30,12 @@ import {
   postulacionCon,
   postularComo,
   proponer,
+  reportado,
   sembrarTalento,
 } from "./talento.ts";
+
+/** La migración que guarda cuándo se cerró cada aviso (R34, T1). */
+const CON_FECHA_DE_CIERRE = "20270129090000_cerrar_no_evita_el_retiro.sql";
 
 let db: PGlite;
 let t: Equipo;
@@ -50,6 +64,16 @@ async function comoTrabajos<T>(fn: () => Promise<T>): Promise<T> {
   } finally {
     await db.exec("reset role");
   }
+}
+
+/** Los reportes del caso llegaron hace tantos días. Son un libro: se apaga su guardia un momento. */
+async function seReportoHace(caso: string, dias: number) {
+  await db.exec("alter table control.reporte_de_aviso disable trigger user");
+  await db.query(
+    "update control.reporte_de_aviso set reportado_en = now() - make_interval(days => $2) where revision_id = $1",
+    [caso, dias],
+  );
+  await db.exec("alter table control.reporte_de_aviso enable trigger user");
 }
 
 const anonimizar = (lote = 500, cursor: string | null = null) =>
@@ -85,6 +109,53 @@ const avisoTerminoHace = (aviso: string, dias: number) =>
        vence_en = now() - make_interval(days => $2) where id = $1`,
     [aviso, dias],
   );
+
+/** El negocio cierra el aviso por ese motivo, desde como lo vio, y confirma. */
+const cerrar = (c: Caso, motivo: "termino" | "corregir", desde: string) =>
+  enNegocio(db, c.g, () =>
+    db.query("select empleo.cerrar_aviso($1, $2, $3, $4)", [
+      crypto.randomUUID(),
+      c.aviso,
+      motivo,
+      desde,
+    ]),
+  );
+
+/** Cuándo se cerró la cara pública del aviso, o null si no está cerrada. */
+const cerradoEn = async (aviso: string) =>
+  (
+    await db.query<{ f: string | null }>(
+      "select cerrado_en::text as f from empleo.aviso_publicado where id = $1",
+      [aviso],
+    )
+  ).rows[0]?.f ?? null;
+
+/**
+ * Deja el cierre de un aviso ya cerrado hace tantos días. La fecha la pone la
+ * base y nadie la cambia: se apaga su disparador un momento, como dueño.
+ */
+async function seCerroHace(aviso: string, dias: number) {
+  await db.exec("alter table empleo.aviso_publicado disable trigger cerrado_en_al_cambiar");
+  await db.query(
+    "update empleo.aviso_publicado set cerrado_en = now() - make_interval(days => $2) where id = $1",
+    [aviso, dias],
+  );
+  await db.exec("alter table empleo.aviso_publicado enable always trigger cerrado_en_al_cambiar");
+}
+
+/** El equipo retira el aviso por ese reporte. */
+const retirar = (caso: string) =>
+  enEquipo(db, t, () =>
+    db.query("select empleo.resolver_revision($1, false, 'no_es_un_trabajo')", [caso]),
+  );
+
+/** Los días que pasan antes de vaciar lo que se envió a un aviso terminado. */
+const plazoDeVaciar = async () =>
+  (
+    await db.query<{ n: number }>(
+      "select empleo.politica_de_hoy('XA', 'talento.dias_para_anonimizar_postulacion') as n",
+    )
+  ).rows[0]?.n as number;
 
 /**
  * Mueve al pasado el nacimiento de la cuenta (y de sus sesiones). Los sellos
@@ -404,16 +475,146 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
       );
       await anonimizarTodo();
       assert.strictEqual((await postulacion(c.id))?.situacion, "me_interesa");
-      await db.exec("alter table empleo.aviso_publicado disable trigger sello");
-      await db.query(
-        "update empleo.aviso_publicado set actualizado_en = now() - interval '731 days' where id = $1",
-        [c.aviso],
-      );
-      await db.exec("alter table empleo.aviso_publicado enable always trigger sello");
+      await seCerroHace(c.aviso, 731);
       await anonimizarTodo();
       assert.strictEqual((await postulacion(c.id))?.situacion, "olvidada");
     });
   });
+
+  it("RF-TAL-20: cerrado hace 10 días y cerrado otra vez hoy conserva su fecha y se vacía el día que ya tenía", async () => {
+    const c = await postulacionCon(db, t);
+    // Cerrado para corregir hace 10 días, con el plazo que da la política…
+    await cerrar(c, "corregir", "publicado");
+    await seCerroHace(c.aviso, 10);
+    const antes = await cerradoEn(c.aviso);
+    // … y hoy el negocio decide que ya terminó: eso cambia la fila, no su fecha.
+    await cerrar(c, "termino", "cerrado");
+    assert.strictEqual(await cerradoEn(c.aviso), antes, "cerrarlo otra vez corrió la fecha");
+    // Y terminarlo una vez más, tampoco.
+    await cerrar(c, "termino", "cerrado");
+    assert.strictEqual(await cerradoEn(c.aviso), antes);
+    await enTransaccion(db, async () => {
+      // El plazo de vaciar, en su último día: falta un día, y después ya pasó.
+      const plazo = await plazoDeVaciar();
+      await seCerroHace(c.aviso, plazo - 1);
+      await anonimizarTodo();
+      assert.strictEqual((await postulacion(c.id))?.situacion, "me_interesa");
+      await seCerroHace(c.aviso, plazo + 1);
+      await anonimizarTodo();
+      assert.strictEqual((await postulacion(c.id))?.situacion, "olvidada");
+    });
+  });
+
+  it("RF-TAL-20 y RF-TAL-17: cerrado hace 10 días y retirado hoy conserva su fecha y se vacía el día que ya tenía", async () => {
+    const plazo = await plazoDeVaciar();
+    for (const motivo of ["termino", "corregir"] as const) {
+      const c = await postulacionCon(db, t);
+      const caso = await reportado(db, c.aviso);
+      await cerrar(c, motivo, "publicado");
+      await seCerroHace(c.aviso, 10);
+      const antes = await cerradoEn(c.aviso);
+      await retirar(caso);
+      assert.strictEqual(await cerradoEn(c.aviso), antes, `${motivo}: retirarlo corrió la fecha`);
+      await enTransaccion(db, async () => {
+        await seCerroHace(c.aviso, plazo - 1);
+        await anonimizarTodo();
+        assert.strictEqual((await postulacion(c.id))?.situacion, "me_interesa");
+        await seCerroHace(c.aviso, plazo + 1);
+        await anonimizarTodo();
+        assert.strictEqual((await postulacion(c.id))?.situacion, "olvidada");
+      });
+    }
+  });
+
+  it("RF-TAL-20 y RF-TAL-17: vencido y retirado después, se vacía contando desde que venció", async () => {
+    const plazo = await plazoDeVaciar();
+    const c = await postulacionCon(db, t);
+    const caso = await reportado(db, c.aviso);
+    await avisoTerminoHace(c.aviso, 10);
+    await retirar(caso);
+    assert.isNotNull(await cerradoEn(c.aviso), "control: retirarlo lo cerró hoy");
+    await enTransaccion(db, async () => {
+      await avisoTerminoHace(c.aviso, plazo - 1);
+      await anonimizarTodo();
+      assert.strictEqual((await postulacion(c.id))?.situacion, "me_interesa");
+      await avisoTerminoHace(c.aviso, plazo + 1);
+      await anonimizarTodo();
+      assert.strictEqual((await postulacion(c.id))?.situacion, "olvidada");
+    });
+  });
+
+  it("RF-TAL-20: la fecha de cierre la pone la base, no cambia mientras siga cerrado y se vacía al volver a publicar", async () => {
+    const c = await postulacionCon(db, t);
+    assert.isNull(await cerradoEn(c.aviso), "un aviso a la vista no tiene fecha de cierre");
+    await cerrar(c, "termino", "publicado");
+    const fecha = await cerradoEn(c.aviso);
+    assert.isNotNull(fecha, "cerrar no puso la fecha");
+    // Nadie la escribe a mano: la base conserva la suya.
+    await db.query(
+      "update empleo.aviso_publicado set cerrado_en = now() - interval '900 days' where id = $1",
+      [c.aviso],
+    );
+    assert.strictEqual(await cerradoEn(c.aviso), fecha);
+    await db.query("update empleo.aviso_publicado set cerrado_en = null where id = $1", [c.aviso]);
+    assert.strictEqual(await cerradoEn(c.aviso), fecha);
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.publicar_aviso($1, $2, 'cerrado')", [crypto.randomUUID(), c.aviso]),
+    );
+    assert.isNull(await cerradoEn(c.aviso), "vuelto a publicar conserva una fecha de cierre");
+  });
+
+  it("RF-TAL-20: la tabla rechaza una cara pública cerrada sin su fecha, y una abierta con ella", async () => {
+    const c = await postulacionCon(db, t);
+    await enTransaccion(db, async () => {
+      // Como una carga que copia filas con los disparadores apagados.
+      await db.exec("alter table empleo.aviso_publicado disable trigger user");
+      for (const cambio of ["situacion = 'cerrado'", "cerrado_en = now()"])
+        assert.strictEqual(
+          await codigoDeError(db, `update empleo.aviso_publicado set ${cambio} where id = $1`, [
+            c.aviso,
+          ]),
+          "23514",
+          cambio,
+        );
+    });
+  });
+
+  it("RF-TAL-20: la migración le da a cada aviso ya cerrado la fecha de su último cambio, y a los demás ninguna", async () => {
+    const todas = await migracionesDe("talento-comunidad");
+    const vieja = await baseVacia();
+    try {
+      await crearMigrador(vieja);
+      const aplicar = (cuales: typeof todas) =>
+        aplicarMigraciones((sql) => vieja.exec(sql), cuales, MIGRADOR);
+      await aplicar(todas.filter((m) => m.nombre < CON_FECHA_DE_CIERRE));
+      await sembrarTalento(vieja);
+      const te = await equipo(vieja);
+      const g = await negocioNuevo(vieja);
+      const abierto = await avisoVisible(vieja, g, te);
+      const cerrado = await avisoVisible(vieja, g, te);
+      await enNegocio(vieja, g, () =>
+        vieja.query("select empleo.cerrar_aviso($1, $2, 'termino', 'publicado')", [
+          crypto.randomUUID(),
+          cerrado,
+        ]),
+      );
+      const antes = await vieja.query<{ f: string }>(
+        "select actualizado_en::text as f from empleo.aviso_publicado where id = $1",
+        [cerrado],
+      );
+      await aplicar(todas.filter((m) => m.nombre >= CON_FECHA_DE_CIERRE));
+      const despues = await vieja.query<{ id: string; f: string | null }>(
+        "select id, cerrado_en::text as f from empleo.aviso_publicado where id = any($1::uuid[])",
+        [[abierto, cerrado]],
+      );
+      const de = (id: string) => despues.rows.find((r) => r.id === id)?.f;
+      assert.isDefined(antes.rows[0]?.f);
+      assert.strictEqual(de(cerrado), antes.rows[0]?.f);
+      assert.isNull(de(abierto));
+    } finally {
+      await vieja.close();
+    }
+  }, 180_000);
 
   it("RF-TAL-20: un plazo nuevo con fecha rige desde su día y en su país", async () => {
     const c = await postulacionCon(db, t);
@@ -564,6 +765,8 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
         "update control.revision_del_equipo set resuelto_en = now() - interval '181 days' where id = $1",
         [caso],
       );
+      // Se reportó antes de resolverse: también hace más que el plazo.
+      await seReportoHace(caso, 182);
       const v = await anonimizarTodo();
       assert.isAtLeast(v.reportes, 1);
       assert.strictEqual(await deQuien(), 0);
@@ -573,6 +776,40 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
         [caso],
       );
       assert.strictEqual(r.rows[0]?.n, 1);
+    });
+  });
+
+  it("RF-TAL-20 y RF-TAL-17: la cuenta de un reporte sumado a un retiro viejo se vacía a su propio plazo", async () => {
+    const c = await postulacionCon(db, t);
+    const caso = await reportado(db, c.aviso);
+    await retirar(caso);
+    // Retirado hace más que el plazo de los reportes; hoy lo reporta quien postuló.
+    await db.query(
+      "update control.revision_del_equipo set resuelto_en = now() - interval '181 days' where id = $1",
+      [caso],
+    );
+    await enPersona(db, c.cuenta, () =>
+      db.query("select empleo.reportar_desde_postulacion($1, $2, 'pide_datos_sensibles')", [
+        crypto.randomUUID(),
+        c.id,
+      ]),
+    );
+    const suyos = async () =>
+      (
+        await db.query<{ n: number }>(
+          "select count(*)::int as n from control.reporte_de_aviso where cuenta_id = $1 and revision_id = $2",
+          [c.cuenta, caso],
+        )
+      ).rows[0]?.n;
+    assert.strictEqual(await suyos(), 1, "no se sumó al caso que lo retiró");
+    await enTransaccion(db, async () => {
+      await anonimizarTodo();
+      assert.strictEqual(await suyos(), 1, "se vació el mismo día en que reportó");
+    });
+    await enTransaccion(db, async () => {
+      await seReportoHace(caso, 181);
+      await anonimizarTodo();
+      assert.strictEqual(await suyos(), 0, "pasado su plazo, no se vació");
     });
   });
 
@@ -649,22 +886,16 @@ describe("RF-TAL-20: el vaciado lee solo lo pendiente (R10, decisión 9)", () =>
     ).rows[0]?.v ?? null;
 
   /**
-   * Cierra el aviso y deja su cierre hace tantos días, sin los sellos. Cada
+   * Cierra el aviso y deja su cierre hace tantos días. Cada
    * paso confirma: las puertas abren y confirman su propia transacción.
    */
   async function cerradoHace(c: Caso, dias: number) {
-    await enNegocio(db, c.g, () =>
-      db.query(
-        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
-        [crypto.randomUUID(), c.aviso],
-      ),
-    );
-    await db.exec("alter table empleo.aviso_publicado disable trigger sello");
+    await cerrar(c, "termino", "publicado");
     await db.query(
-      "update empleo.aviso_publicado set publicado_en = now() - make_interval(days => $2 + 30), actualizado_en = now() - make_interval(days => $2) where id = $1",
+      "update empleo.aviso_publicado set publicado_en = now() - make_interval(days => $2 + 30) where id = $1",
       [c.aviso, dias],
     );
-    await db.exec("alter table empleo.aviso_publicado enable always trigger sello");
+    await seCerroHace(c.aviso, dias);
   }
 
   /** Vueltas hasta que no quede nada, confirmadas, como el proceso de los trabajos. */
@@ -823,7 +1054,7 @@ describe("RF-TAL-20: anonimizar busca por índice (BD-11)", () => {
         `select v.id from empleo.aviso_publicado v where v.vaciado_en is null and v.vence_en < $1
          union
          select c.id from empleo.aviso_publicado c
-          where c.vaciado_en is null and c.situacion = 'cerrado' and c.actualizado_en < $1`,
+          where c.vaciado_en is null and c.situacion = 'cerrado' and c.cerrado_en < $1`,
         [new Date()],
       );
       // Los dos índices del vaciado tienen solo lo pendiente (R10, decisión 9),
@@ -831,7 +1062,7 @@ describe("RF-TAL-20: anonimizar busca por índice (BD-11)", () => {
       assert.match(p, /aviso_publicado_por_vaciar/, p);
       assert.match(p, /aviso_publicado_cerrado/, p);
       assert.match(p, /Index Cond: \(vence_en < /, p);
-      assert.match(p, /Index Cond: \(actualizado_en < /, p);
+      assert.match(p, /Index Cond: \(cerrado_en < /, p);
     });
   });
 

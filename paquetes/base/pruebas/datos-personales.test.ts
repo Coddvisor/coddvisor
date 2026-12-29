@@ -31,6 +31,11 @@ const PERSONALES = [
   // R39: quién le escribió a Coddvisor y qué.
   ["control", "mensaje_a_coddvisor", "cuenta_id"],
   ["control", "mensaje_a_coddvisor", "texto"],
+  // R46: el nombre y la frase que espera el equipo, y la frase vigente con su copia pública.
+  ["control", "cambio_de_ficha", "nombre"],
+  ["control", "cambio_de_ficha", "frase"],
+  ["empleo", "ficha_del_negocio", "frase"],
+  ["empleo", "aviso_publicado", "frase"],
   // R9: el mapa del padrón; en el tramo de las personas, cada número es una.
   ["control", "padron_bloque", "bits"],
 ] as const;
