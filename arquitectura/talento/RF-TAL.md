@@ -918,6 +918,11 @@ la clase de cada prefijo del RUC, con su fuente.
   repetir lo mismo no anota otra vez.
 - Dada una dirección que cambió entre que el equipo leyó el caso y la
   verificó, entonces no se verifica (RF-TAL-25).
+- Dada una dirección que el equipo dejó de dar por verificada después de la
+  última copia, cuando se restaura esa copia, entonces sigue sin verificar antes
+  de que alguien pueda entrar (RF-TAL-16): la primera entrevista en ese local no
+  se propone ni se acepta hasta que el equipo la verifique otra vez. (Caso sumado
+  el 29-dic-2026, R21.)
 
 ## RF-TAL-15 El cupo de la persona y los 10 días
 
@@ -989,8 +994,14 @@ pueda entrar, vuelve a quitar las bajas, las suspensiones y los cambios de
 rol de integrantes (RF-TAL-18), los roles del equipo de Coddvisor cerrados
 (RF-TAL-25), los permisos quitados a un rol
 (RF-TAL-57), y las postulaciones retiradas (RF-TAL-09), las entrevistas
-canceladas (RF-TAL-14) y los bloqueos (RF-TAL-13) de quien postula; y
-cancela las invitaciones pendientes. Cada uno queda en la lista que se
+canceladas (RF-TAL-14) y los bloqueos (RF-TAL-13) de quien postula; vuelve a
+retirar los avisos que el equipo retiró (RF-TAL-17) y a dejar sin verificar las
+direcciones que dejó de dar por verificadas (RF-TAL-14); y cancela las
+invitaciones pendientes. (Cambio del 29-dic-2026, R21, decidido por FA: antes,
+un aviso retirado después de la copia volvía a la vista, el negocio volvía a
+leer a quienes postularon, y una dirección que el equipo ya no daba por buena
+volvía a servir para la primera entrevista.) La lista no guarda por qué se retiró un aviso: al
+restaurar, el negocio lee que el equipo ya lo había retirado. Cada uno queda en la lista que se
 guarda fuera de la base, junto a los olvidados, con la huella de su
 identificador, su tipo y su día, y quien se dio de baja no recupera su
 membresía. Lo que se dio después de la copia (reactivar a alguien, un rol
@@ -1073,6 +1084,15 @@ celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 - Dado una entrevista cancelada, o un negocio bloqueado, después de la última
   copia, cuando se restaura esa copia, entonces la entrevista sigue cancelada
   por el mismo lado y el negocio sigue bloqueado.
+- Dado un aviso que el equipo retiró después de la última copia, cuando se
+  restaura esa copia, entonces sigue retirado antes de que alguien pueda
+  entrar: nadie lo ve publicado, el negocio no lee a quienes postularon, y si
+  lo vuelve a publicar espera otra vez al equipo. (Caso sumado el 29-dic-2026,
+  R21.)
+- Dado un aviso retirado después de la última copia que en esa copia era un
+  borrador o esperaba al equipo, cuando se restaura, entonces no queda a la
+  vista sin que el equipo lo lea otra vez, aunque su negocio ya esté aprobado.
+  (Caso sumado el 29-dic-2026, R21.)
 - Dado una invitación pendiente en la copia, cuando se restaura, entonces
   queda cancelada y su enlace ya no sirve.
 - Dado una lista guardada fuera con una entrada sin tipo, con una huella mal
