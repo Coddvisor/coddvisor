@@ -181,5 +181,7 @@
   "20270209091000_la_lista_trae_avisos_y_direcciones.sql": "f0787d3d9e8c80636367ef64b04bafef592967fa1b6df016d1cf1a00088419f9",
   "20270209100000_el_nucleo_que_retira_un_aviso.sql": "3a92525cb1569cea94384d624503ec610ecb1bc9521990fd029bf46c83d64685",
   "20270209110000_retirado_al_restaurar.sql": "05ae154b9a4ba45c12e110de6c7c388d2e1a45642e22d256e86c36b3924471f4",
-  "20270209120000_la_direccion_que_se_quita_al_restaurar.sql": "7b91784bbada5b8e0e74e22ff24102a43d633c34f20472cb15b9922c9b8f5fbb"
+  "20270209120000_la_direccion_que_se_quita_al_restaurar.sql": "7b91784bbada5b8e0e74e22ff24102a43d633c34f20472cb15b9922c9b8f5fbb",
+  "20270209130000_retirar_sin_quien_al_restaurar.sql": "4c4d5b7ff7e35a42b9aa29c9ca82381c57a4b9fda38b5c89f635624d32a80257",
+  "20270209131000_volver_a_quitar_avisos_y_direcciones.sql": "a0e4d72d45c3f156f1d0172350c834b16b183ade7a4a9d671e226cb2cc6cca9d"
 }

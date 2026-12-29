@@ -33,9 +33,11 @@ import {
   avisoVisible,
   bloquear,
   type Caso,
+  casoPendiente,
   direccionVerificada,
   type Equipo,
   enDias,
+  enEquipo,
   enNegocio,
   enPersona,
   entrevista,
@@ -49,12 +51,14 @@ import {
   postulacionCon,
   postularComo,
   proponer,
+  reportado,
   responder,
   resumen,
   retirarAviso,
   retirarse,
   sembrarTalento,
   sesionConGoogle,
+  volverAPublicar,
 } from "./talento.ts";
 
 let viva: PGlite;
@@ -784,6 +788,547 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
       if (e.como_quedo === suya.como_quedo && e.dia === suya.dia && e.tipo === suya.tipo) continue;
       assert.strictEqual(await rechazoDe(otra, [e]), "CV420", JSON.stringify(cambio));
     }
+  });
+});
+
+// Los casos de R21, solicitud 11: lo que el equipo quitó después de la copia, un
+// aviso o una dirección. Las entradas se escriben a mano, una por fila, y en la
+// base viva se hace lo mismo por las puertas, para comparar cómo queda.
+describe("RF-TAL-16, RF-TAL-17: volver a retirar los avisos después de restaurar una copia", () => {
+  /** El equipo retiró el aviso: sus postulaciones ya no se abren. */
+  const RETIRADO = "CV174";
+  const AL_RESTAURAR = "retirado_al_restaurar";
+  const op = () => crypto.randomUUID();
+  const OPCIONES = JSON.stringify([
+    { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+  ]);
+  const rucDe = (db: PGlite, g: Negocio, situacion: string) =>
+    enNegocio(db, g, () =>
+      db.query(
+        "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), $1, false, 'prueba', clock_timestamp())",
+        [situacion],
+      ),
+    );
+  /** El negocio guarda el aviso: uno nuevo, o el que se da, que queda en borrador. */
+  const guardarAviso = async (db: PGlite, g: Negocio, aviso: string = op()): Promise<string> => {
+    await enNegocio(db, g, () =>
+      db.query(
+        `select empleo.guardar_aviso($1, $2, $3, 'cocina', 'Otro puesto', 'Tareas', false, $4::jsonb,
+           (select a.version from empleo.aviso a where a.id = $2))`,
+        [op(), aviso, g.local, OPCIONES],
+      ),
+    );
+    return aviso;
+  };
+  /** El negocio publica el aviso desde como lo ve hoy. Devuelve cómo queda. */
+  const publicar = (db: PGlite, g: Negocio, aviso: string) =>
+    enNegocio(
+      db,
+      g,
+      async () =>
+        (
+          await db.query<{ s: string }>(
+            "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+            [op(), aviso],
+          )
+        ).rows[0]?.s,
+    );
+  const cerrarAviso = (db: PGlite, c: Caso, motivo: "termino" | "corregir") =>
+    enNegocio(db, c.g, () =>
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, $3, (select a.situacion from empleo.aviso a where a.id = $2))",
+        [op(), c.aviso, motivo],
+      ),
+    );
+  const resolver = (db: PGlite, caso: string, aprobar: boolean) =>
+    enEquipo(db, t, () =>
+      codigoDeError(db, "select empleo.resolver_revision($1, $2, $3)", [
+        caso,
+        aprobar,
+        aprobar ? null : "no_es_un_trabajo",
+      ]),
+    );
+  /** La persona reporta el aviso desde su postulación, esté como esté. */
+  const reportarDesde = (db: PGlite, c: Caso) =>
+    enPersona(db, c.cuenta, () =>
+      db.query("select empleo.reportar_desde_postulacion($1, $2, 'pide_datos_sensibles')", [
+        op(),
+        c.id,
+      ]),
+    );
+
+  /** El aviso y su cara pública, si la tiene. */
+  const elAviso = async (db: PGlite, aviso: string) =>
+    (
+      await db.query<Record<string, unknown>>(
+        `select a.situacion, a.motivo_del_equipo as motivo, p.situacion as cara,
+                coalesce(p.corregir_hasta > clock_timestamp(), false) as plazo_por_venir
+           from empleo.aviso a left join empleo.aviso_publicado p on p.id = a.id where a.id = $1`,
+        [aviso],
+      )
+    ).rows[0];
+  /** Los casos de un aviso, del primero al último: «entrada situación motivo quién versión anotada». */
+  const casosDe = async (db: PGlite, aviso: string) =>
+    (
+      await db.query<{ v: string }>(
+        `select concat_ws(' ', r.motivo_de_entrada, r.situacion, r.motivo_codigo,
+                  case when r.resuelto_por is not null then 'con quién' end, 'v' || r.numero_de_version_retirada,
+                  case when exists (select 1 from control.lectura_del_equipo l where l.revision_id = r.id and l.puerta = 'decision') then 'anotada' end) as v
+           from control.revision_del_equipo r where r.aviso_id = $1 order by r.creado_en, r.id`,
+        [aviso],
+      )
+    ).rows.map((f) => f.v);
+  /** Lo que responde cada puerta con que el negocio lee, responde y escribe. */
+  const puertasDelNegocio = (db: PGlite, c: Caso) =>
+    enNegocio(db, c.g, async () => [
+      await codigoDeError(db, "select * from empleo.leer_postulaciones($1, array[$2]::uuid[])", [
+        op(),
+        c.id,
+      ]),
+      await codigoDeError(db, "select empleo.responder($1, $2, 'para_la_proxima', null, 1)", [
+        op(),
+        c.id,
+      ]),
+      await codigoDeError(db, "select empleo.escribir_mensaje_del_negocio($1, $2, 'Hola')", [
+        op(),
+        c.id,
+      ]),
+      (await db.query("select id from empleo.postulaciones_del_aviso($1, null, 50)", [c.aviso]))
+        .rows.length,
+    ]);
+  const deAviso = (db: PGlite, aviso: string) => entrada(db, "aviso", aviso, "retirado");
+  /** Aplica solo esas entradas en una base recién cargada. */
+  const conSolo = async (copia: Blob, ...lista: Entrada[]) => {
+    const db = await cargar(copia);
+    return { db, dice: (await volverAOlvidar(db, lista)).aviso };
+  };
+
+  /** Cómo puede estar en la copia un aviso con cara pública que el equipo retira después. */
+  const SITUACIONES: Record<string, { antes: string; preparar: (c: Caso) => Promise<unknown> }> = {
+    "a la vista": { antes: "publicado", preparar: async () => {} },
+    pausado: { antes: "pausado", preparar: (c) => rucDe(viva, c.g, "no_habido") },
+    vencido: {
+      antes: "publicado",
+      preparar: async (c) => {
+        for (const tabla of ["aviso", "aviso_publicado"])
+          await viva.query(
+            `update empleo.${tabla} set publicado_en = now() - interval '31 days', vence_en = now() - interval '1 day' where id = $1`,
+            [c.aviso],
+          );
+      },
+    },
+    cerrado: { antes: "cerrado", preparar: (c) => cerrarAviso(viva, c, "termino") },
+    "en corrección": {
+      antes: "borrador",
+      preparar: async (c) => {
+        await cerrarAviso(viva, c, "corregir");
+        await guardarAviso(viva, c.g, c.aviso);
+      },
+    },
+  };
+  type Armado = Caso & { cita: string; reportado: boolean; antes: string; nombre: string };
+  const armados: Armado[] = [];
+  /** El primer aviso de un negocio nuevo, que espera al equipo. */
+  let primero: { g: Negocio; aviso: string };
+  /** Uno retirado que el negocio volvió a publicar: su vuelta espera al equipo. */
+  let vuelta: Caso;
+  /** Un borrador de un negocio ya aprobado. */
+  let borrador: { g: Negocio; aviso: string };
+  /** Uno retirado cuya vuelta aprobó el equipo: está a la vista con su versión nueva. */
+  let volvio: Caso;
+  /** Uno que en la copia ya estaba retirado. */
+  let yaRetirado: Caso;
+  let copia: Blob;
+  let lista: Entrada[];
+  let db: PGlite;
+  let dice: Awaited<ReturnType<typeof volverAOlvidar>>;
+  beforeAll(async () => {
+    for (const [nombre, s] of Object.entries(SITUACIONES))
+      for (const conReporte of [false, true]) {
+        const p = await postulacionCon(viva, t);
+        const cita = await enNegocio(viva, p.g, () => proponer(viva, p.id, enDias(1)));
+        await enPersona(viva, p.cuenta, () => aceptar(viva, cita));
+        if (conReporte) await reportado(viva, p.aviso);
+        await s.preparar(p);
+        armados.push({ ...p, cita, reportado: conReporte, antes: s.antes, nombre });
+      }
+    const nuevo = await negocioNuevo(viva);
+    await rucDe(viva, nuevo, "activo_y_habido");
+    primero = { g: nuevo, aviso: await guardarAviso(viva, nuevo) };
+    assert.strictEqual(await publicar(viva, nuevo, primero.aviso), "en_revision");
+    vuelta = await postulacionCon(viva, t);
+    await retirarAviso(viva, t, vuelta.aviso);
+    assert.strictEqual(await publicar(viva, vuelta.g, vuelta.aviso), "en_revision");
+    const aprobado = await negocioNuevo(viva);
+    await avisoVisible(viva, aprobado, t);
+    borrador = { g: aprobado, aviso: await guardarAviso(viva, aprobado) };
+    volvio = await postulacionCon(viva, t);
+    await retirarAviso(viva, t, volvio.aviso);
+    await volverAPublicar(viva, volvio.g, t, volvio.aviso);
+    yaRetirado = await postulacionCon(viva, t);
+    await retirarAviso(viva, t, yaRetirado.aviso);
+    copia = await copiar(viva);
+
+    lista = [];
+    for (const a of armados) {
+      if (!a.reportado) await reportarDesde(viva, a);
+      assert.isNull(
+        await resolver(viva, await casoPendiente(viva, a.aviso, "reporte"), false),
+        a.nombre,
+      );
+      lista.push(await deAviso(viva, a.aviso));
+    }
+    db = await cargar(copia);
+    dice = await volverAOlvidar(db, lista);
+  }, 180_000);
+
+  for (const [nombre, s] of Object.entries(SITUACIONES))
+    it(`RF-TAL-17: ${nombre}, con un reporte pendiente y sin él: queda retirado, como por la puerta`, async () => {
+      const deLaCopia = await cargar(copia);
+      const suyos = armados.filter((a) => a.nombre === nombre);
+      assert.lengthOf(suyos, 2);
+      for (const a of suyos) {
+        const enLaCopia = await elAviso(deLaCopia, a.aviso);
+        assert.strictEqual(enLaCopia?.situacion, s.antes, "control: la situación en la copia");
+        assert.strictEqual((await entrevista(deLaCopia, a.cita)).situacion, "aceptada", "control");
+        assert.deepStrictEqual(await elAviso(db, a.aviso), {
+          situacion: "rechazado",
+          motivo: AL_RESTAURAR,
+          cara: "cerrado",
+          plazo_por_venir: false,
+        });
+        // Un solo caso de reporte, sin quién y sin una decisión anotada: nadie lo decidió otra vez.
+        assert.deepStrictEqual(await casosDe(db, a.aviso), [
+          "primer_aviso aprobada con quién anotada",
+          `reporte retirada_por_el_equipo ${AL_RESTAURAR} v1`,
+        ]);
+        // El negocio no lee, no responde, no escribe y no lo ve en su lista.
+        assert.deepStrictEqual(await puertasDelNegocio(db, a), [RETIRADO, RETIRADO, RETIRADO, 0]);
+        assert.include(await entrevista(db, a.cita), {
+          situacion: "cancelada",
+          lado_que_cancelo: "coddvisor",
+        });
+        assert.deepStrictEqual(await comoQuedo(db, a.id), await comoQuedo(viva, a.id));
+      }
+    });
+
+  it("RF-TAL-16: cuenta los que aplicó, y repetir no cambia nada", async () => {
+    assert.deepStrictEqual(dice, { aviso: { ...NADA, aplicadas: armados.length } });
+    const quedo = await todoLoGuardado(db);
+    assert.deepStrictEqual(await volverAOlvidar(db, lista), {
+      aviso: { ...NADA, ya_estaban: armados.length },
+    });
+    assert.deepStrictEqual(await todoLoGuardado(db), quedo);
+  });
+
+  it("RF-TAL-17: volver a publicarlo espera al equipo, y aprobada su vuelta sale otra vez", async () => {
+    const otra = await cargar(copia);
+    await volverAOlvidar(otra, lista);
+    for (const nombre of ["a la vista", "en corrección"]) {
+      const a = armados.find((x) => x.nombre === nombre) as Armado;
+      await volverAPublicar(otra, a.g, t, a.aviso);
+      assert.include(await elAviso(otra, a.aviso), { situacion: "publicado", cara: "visible" });
+    }
+  });
+
+  it("RF-TAL-17: el primer aviso de un negocio nuevo que esperaba al equipo queda rechazado, y nadie lo puede aprobar", async () => {
+    const { db: otra, dice: n } = await conSolo(copia, await deAviso(viva, primero.aviso));
+    assert.deepStrictEqual(n, { ...NADA, aplicadas: 1 });
+    assert.deepStrictEqual(await elAviso(otra, primero.aviso), {
+      situacion: "rechazado",
+      motivo: AL_RESTAURAR,
+      cara: null,
+      plazo_por_venir: false,
+    });
+    assert.deepStrictEqual(await casosDe(otra, primero.aviso), [
+      `primer_aviso rechazada ${AL_RESTAURAR}`,
+    ]);
+    const caso = await casoPendiente(viva, primero.aviso, "primer_aviso");
+    assert.strictEqual(await resolver(otra, caso, true), "CV054");
+    // Al publicarlo otra vez espera al equipo, como todo primer aviso.
+    assert.strictEqual(await publicar(otra, primero.g, primero.aviso), "en_revision");
+  });
+
+  it("RF-TAL-17: una vuelta que esperaba al equipo queda rechazada: cuenta una aplicada y ninguna que ya estaba", async () => {
+    const { db: otra, dice: n } = await conSolo(copia, await deAviso(viva, vuelta.aviso));
+    assert.deepStrictEqual(n, { ...NADA, aplicadas: 1 });
+    assert.include(await elAviso(otra, vuelta.aviso), {
+      situacion: "rechazado",
+      motivo: AL_RESTAURAR,
+      cara: "cerrado",
+    });
+    // No abre otro reporte: su versión ya estaba retirada.
+    assert.deepStrictEqual(await casosDe(otra, vuelta.aviso), [
+      "primer_aviso aprobada con quién anotada",
+      "reporte retirada_por_el_equipo no_es_un_trabajo con quién v1 anotada",
+      `aviso_retirado rechazada ${AL_RESTAURAR}`,
+    ]);
+    const caso = await casoPendiente(viva, vuelta.aviso, "aviso_retirado");
+    assert.strictEqual(await resolver(otra, caso, true), "CV054");
+    assert.strictEqual(await publicar(otra, vuelta.g, vuelta.aviso), "en_revision");
+    assert.match((await casosDe(otra, vuelta.aviso)).at(-1) as string, /^aviso_retirado pendiente/);
+  });
+
+  it("RF-TAL-17: uno que esperaba al equipo y además tenía un reporte termina con los dos casos resueltos", async () => {
+    // Por las puertas no se encontró cómo llegar aquí: se siembra como dueño.
+    const c = await postulacionCon(viva, t);
+    await reportado(viva, c.aviso);
+    await cerrarAviso(viva, c, "termino");
+    await viva.query("update empleo.aviso set situacion = 'en_revision' where id = $1", [c.aviso]);
+    await viva.query(
+      "insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada) values (nucleo.uuid_nuevo(), $1, $2, 'primer_aviso')",
+      [c.g.negocio, c.aviso],
+    );
+    const { db: otra, dice: n } = await conSolo(await copiar(viva), await deAviso(viva, c.aviso));
+    assert.deepStrictEqual(n, { ...NADA, aplicadas: 1 });
+    assert.deepStrictEqual(await casosDe(otra, c.aviso), [
+      "primer_aviso aprobada con quién anotada",
+      `reporte retirada_por_el_equipo ${AL_RESTAURAR} v1`,
+      `primer_aviso rechazada ${AL_RESTAURAR}`,
+    ]);
+  });
+
+  it("RF-TAL-17: uno que volvió a la vista antes de la copia sigue ahí si la copia tiene su entrada, y se retira si el retiro es otro", async () => {
+    const deAntes = await deAviso(viva, volvio.aviso);
+    const conSuEntrada = await cargar(copia);
+    await conSuEntrada.query(
+      "insert into control.acceso_retirado (id, tipo, resumen, como_quedo, fecha_de_retiro) values ($1, $2, $3, $4, $5)",
+      [deAntes.id, deAntes.tipo, deAntes.huella, deAntes.como_quedo, deAntes.dia],
+    );
+    assert.deepStrictEqual((await volverAOlvidar(conSuEntrada, [deAntes])).aviso, {
+      ...NADA,
+      ya_estaban: 1,
+    });
+    assert.include(await elAviso(conSuEntrada, volvio.aviso), { cara: "visible" });
+    // Retirado otra vez después de la copia, en su versión nueva.
+    const { db: otra, dice: n } = await conSolo(copia, await deAviso(viva, volvio.aviso));
+    assert.deepStrictEqual(n, { ...NADA, aplicadas: 1 });
+    assert.include(await elAviso(otra, volvio.aviso), { situacion: "rechazado", cara: "cerrado" });
+    assert.strictEqual(
+      (await casosDe(otra, volvio.aviso)).at(-1),
+      `reporte retirada_por_el_equipo ${AL_RESTAURAR} v2`,
+    );
+  });
+
+  it("RF-TAL-16: uno que en la copia ya estaba retirado no cambia, y uno que la copia no conoce no existía", async () => {
+    const antes = await cargar(copia);
+    const { db: otra, dice: n } = await conSolo(
+      copia,
+      await deAviso(viva, yaRetirado.aviso),
+      await deAviso(viva, crypto.randomUUID()),
+    );
+    assert.deepStrictEqual(n, { ...NADA, ya_estaban: 1, no_existian: 1 });
+    assert.deepStrictEqual(
+      await casosDe(otra, yaRetirado.aviso),
+      await casosDe(antes, yaRetirado.aviso),
+    );
+    assert.deepStrictEqual(
+      await elAviso(otra, yaRetirado.aviso),
+      await elAviso(antes, yaRetirado.aviso),
+    );
+  });
+
+  it("RF-TAL-16: dos retiros del mismo aviso, juntos o en partes distintas, dejan lo mismo", async () => {
+    const a = armados[0] as Armado;
+    const dos = [await deAviso(viva, a.aviso), await deAviso(viva, a.aviso)];
+    const { db: juntos, dice: n } = await conSolo(copia, ...dos);
+    assert.deepStrictEqual(n, { ...NADA, aplicadas: 1, ya_estaban: 1 });
+    const porPartes = await cargar(copia);
+    for (const e of dos) await volverAOlvidar(porPartes, [e]);
+    for (const mira of [elAviso, casosDe])
+      assert.deepStrictEqual(await mira(porPartes, a.aviso), await mira(juntos, a.aviso));
+    assert.deepStrictEqual(await comoQuedo(porPartes, a.id), await comoQuedo(juntos, a.id));
+  });
+
+  it("RF-TAL-16, RF-TAL-17: uno que en la copia era un borrador, de un negocio ya aprobado, va a la cola al publicarlo, y después sigue como todos", async () => {
+    const deLaCopia = await cargar(copia);
+    assert.strictEqual(
+      await publicar(deLaCopia, borrador.g, borrador.aviso),
+      "publicado",
+      "control: sin su entrada sale sin pasar por la cola",
+    );
+    const { db: otra, dice: n } = await conSolo(copia, await deAviso(viva, borrador.aviso));
+    assert.deepStrictEqual(n, { ...NADA, no_existian: 1 });
+    assert.include(await elAviso(otra, borrador.aviso), { situacion: "borrador", cara: null });
+    assert.strictEqual(await publicar(otra, borrador.g, borrador.aviso), "en_revision");
+    const caso = await casoPendiente(otra, borrador.aviso, "primer_aviso");
+    assert.isNull(await resolver(otra, caso, true));
+    assert.include(await elAviso(otra, borrador.aviso), { cara: "visible" });
+    // Otro aviso del mismo negocio no espera a nadie.
+    assert.strictEqual(
+      await publicar(otra, borrador.g, await guardarAviso(otra, borrador.g)),
+      "publicado",
+    );
+    // Un retiro nuevo pide su vuelta, y con ella aprobada vuelve a salir.
+    await retirarAviso(otra, t, borrador.aviso);
+    await volverAPublicar(otra, borrador.g, t, borrador.aviso);
+    assert.include(await elAviso(otra, borrador.aviso), { cara: "visible" });
+  });
+});
+
+describe("RF-TAL-14, RF-TAL-16: volver a quitar las direcciones después de restaurar una copia", () => {
+  const SIN_VERIFICAR = "CV171";
+  const deDireccion = (db: PGlite, local: string, dia?: string) =>
+    entrada(db, "direccion", local, "revocada", dia);
+  const enElLocal = (db: PGlite, c: Caso, fecha = enDias(1)) =>
+    enNegocio(db, c.g, () =>
+      codigoDeError(
+        db,
+        "select empleo.proponer_entrevista(gen_random_uuid(), $1, $2::date, '10:00'::time, 'en_local')",
+        [c.id, fecha],
+      ),
+    );
+  const aceptarla = (db: PGlite, c: Caso, cita: string) =>
+    enPersona(db, c.cuenta, () =>
+      codigoDeError(
+        db,
+        "select empleo.aceptar_entrevista(gen_random_uuid(), $1, (select version from empleo.entrevista where id = $1))",
+        [cita],
+      ),
+    );
+  /** La dirección que lee la persona en su cita. */
+  const laDireccion = (db: PGlite, c: Caso & { cita: string }) =>
+    enPersona(
+      db,
+      c.cuenta,
+      async () =>
+        (
+          await db.query<{ e: { direccion: string | null } }>(
+            "select empleo.mi_entrevista($1) as e",
+            [c.id],
+          )
+        ).rows[0]?.e.direccion ?? null,
+    );
+  const conVerificada = async () => {
+    const c = await postulacionCon(viva, t);
+    await direccionVerificada(viva, c.g, t);
+    return c;
+  };
+  const conCita = async (acepta: boolean) => {
+    const c = await conVerificada();
+    const cita = await enNegocio(viva, c.g, () =>
+      proponer(viva, c.id, enDias(1), "10:00", undefined, "en_local"),
+    );
+    if (acepta) await enPersona(viva, c.cuenta, () => aceptar(viva, cita));
+    return { ...c, cita };
+  };
+
+  it("RF-TAL-14: la primera entrevista en ese local no se propone, una propuesta no se acepta y una aceptada queda sin la dirección", async () => {
+    const [sinCita, propuesta, aceptada] = [
+      await conVerificada(),
+      await conCita(false),
+      await conCita(true),
+    ];
+    // Desde la segunda entrevista, la marca ya no hace falta.
+    const segunda = await conCita(true);
+    await viva.query(
+      "update empleo.entrevista set inicia_en = now() - interval '1 hour' where id = $1",
+      [segunda.cita],
+    );
+    const copia = await copiar(viva);
+    const deHoy = (
+      await viva.query<{ v: string }>("select ((now() at time zone 'UTC')::date)::text as v")
+    ).rows[0]?.v;
+    // Una con el día en que se verificó: manda la hora en que se quita.
+    const lista = [
+      await deDireccion(viva, sinCita.g.local, deHoy),
+      ...(await Promise.all(
+        [propuesta, aceptada, segunda].map((c) => deDireccion(viva, c.g.local)),
+      )),
+    ];
+    const enLaCopia = await cargar(copia);
+    assert.isNull(await enElLocal(enLaCopia, sinCita), "control: en la copia se podía");
+    assert.isNull(await aceptarla(enLaCopia, propuesta, propuesta.cita), "control");
+    assert.isNotNull(await laDireccion(enLaCopia, aceptada), "control");
+
+    const db = await cargar(copia);
+    assert.deepStrictEqual(await volverAOlvidar(db, lista), {
+      direccion: { ...NADA, aplicadas: 4 },
+    });
+    assert.strictEqual(await enElLocal(db, sinCita), SIN_VERIFICAR);
+    assert.strictEqual(await aceptarla(db, propuesta, propuesta.cita), SIN_VERIFICAR);
+    assert.isNull(await laDireccion(db, aceptada));
+    assert.strictEqual((await entrevista(db, aceptada.cita)).situacion, "aceptada");
+    assert.isNull(await enElLocal(db, segunda, enDias(2)));
+    // El equipo la puede verificar otra vez.
+    await direccionVerificada(db, sinCita.g, t);
+    assert.isNull(await enElLocal(db, sinCita));
+    // Y repetir la lista no la quita: esas entradas ya están.
+    const quedo = await todoLoGuardado(db);
+    assert.deepStrictEqual(await volverAOlvidar(db, lista), {
+      direccion: { ...NADA, ya_estaban: 4 },
+    });
+    assert.deepStrictEqual(await todoLoGuardado(db), quedo);
+  });
+
+  it("RF-TAL-14: si la copia ya la tenía sin verificar, ya estaba; si nunca tuvo marca, no existía; y una que volvió a verificarse antes de la copia sigue verificada", async () => {
+    const [quitada, nunca, volvio] = [
+      await conVerificada(),
+      await postulacionCon(viva, t),
+      await conVerificada(),
+    ];
+    await direccionVerificada(viva, quitada.g, t, quitada.g.local, false);
+    await direccionVerificada(viva, volvio.g, t, volvio.g.local, false);
+    await direccionVerificada(viva, volvio.g, t);
+    const db = await cargar(await copiar(viva));
+    // La que se quitó antes de la copia está en la copia y en la lista, con el mismo id.
+    const deAntes = await deDireccion(viva, volvio.g.local);
+    await db.query(
+      "insert into control.acceso_retirado (id, tipo, resumen, como_quedo, fecha_de_retiro) values ($1, $2, $3, $4, $5)",
+      [deAntes.id, deAntes.tipo, deAntes.huella, deAntes.como_quedo, deAntes.dia],
+    );
+    const dice = await volverAOlvidar(db, [
+      deAntes,
+      await deDireccion(viva, quitada.g.local),
+      await deDireccion(viva, nunca.g.local),
+    ]);
+    assert.deepStrictEqual(dice, { direccion: { ...NADA, ya_estaban: 2, no_existian: 1 } });
+    assert.isNull(await enElLocal(db, volvio));
+    assert.strictEqual(await enElLocal(db, quitada), SIN_VERIFICAR);
+  });
+
+  it("RF-TAL-14, RF-TAL-16: si después se olvidó el local, queda olvidado con todas sus huellas vacías", async () => {
+    const c = await conVerificada();
+    const copia = await copiar(viva);
+    const revocada = await deDireccion(viva, c.g.local);
+    await olvidar(viva, c.g.cuenta);
+    await enNegocio(viva, c.g, () =>
+      viva.query("select identidad.olvidar_locales(gen_random_uuid())"),
+    );
+    const db = await cargar(copia);
+    const dice = await volverAOlvidar(db, [
+      ...(await listaDe(viva)).filter((e) =>
+        [resumen(c.g.local), resumen(c.g.cuenta)].includes(e.huella),
+      ),
+      revocada,
+    ]);
+    assert.include(dice.direccion, { aplicadas: 1 });
+    assert.include(dice.local, { aplicadas: 1 });
+    const { rows } = await db.query(
+      "select estado, huella_de_la_direccion as huella, count(*)::int as n from control.direccion_verificada where establecimiento_id = $1 group by 1, 2",
+      [c.g.local],
+    );
+    assert.deepStrictEqual(rows, [{ estado: "eliminado", huella: null, n: 2 }]);
+  });
+
+  it("RF-TAL-16: una lista que perdió un local y conserva la dirección del mismo local dice un local perdido", async () => {
+    const c = await conVerificada();
+    await direccionVerificada(viva, c.g, t, c.g.local, false);
+    await olvidar(viva, c.g.cuenta);
+    await enNegocio(viva, c.g, () =>
+      viva.query("select identidad.olvidar_locales(gen_random_uuid())"),
+    );
+    const db = await cargar(await copiar(viva));
+    const huella = resumen(c.g.local);
+    const revocada = await deDireccion(db, c.g.local);
+    const todas = await listaDe(db);
+    const sinElLocal = [
+      ...todas.filter((e) => e.huella !== huella || e.tipo !== "local"),
+      ...(todas.some((e) => e.huella === huella && e.tipo === "direccion") ? [] : [revocada]),
+    ];
+    assert.deepInclude(await pendientesDe(db, sinElLocal, await ultimasDe(db)), {
+      local: { ...NINGUNO, perdidas: 1 },
+    });
   });
 });
 

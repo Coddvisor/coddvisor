@@ -1326,7 +1326,7 @@ mientras tanto.
   `fuente` y `verificada_por` lo dicen. Necesita: T114. Cumple: RF-TAL-14.
   Hecho cuando: `direccion-quitada-al-restaurar.test.ts` pasa, y las de la primera
   entrevista y las de olvidar locales pasan sin cambiar una línea. (hecha por FA, 2026-12-29)
-- [ ] T116 La prueba que falla, en `volver-a-olvidar.test.ts`: los casos de la
+- [x] T116 La prueba que falla, en `volver-a-olvidar.test.ts`: los casos de la
   tabla de pruebas del plan sobre un aviso retirado después de la copia, en cada
   situación, y sobre uno que esperaba al equipo o era un borrador. El que esperaba
   se arma por las puertas (un negocio nuevo, y uno con su vuelta pendiente), no a
@@ -1337,8 +1337,8 @@ mientras tanto.
   copia y en la lista, con el mismo id. Necesita: T111, T113, T115.
   Cumple: RF-TAL-14, RF-TAL-16, RF-TAL-17.
   Hecho cuando: los casos fallan porque nada vuelve a retirar el aviso ni a quitar
-  la marca.
-- [ ] T117 Volver a quitar (filas 39 a 41), con `-- reemplaza:`: el núcleo sin
+  la marca. (hecha por FA, 2026-12-29)
+- [x] T117 Volver a quitar (filas 39 a 41), con `-- reemplaza:`: el núcleo sin
   cuenta, que rechaza lo que esperaba y abre un reporte solo si el aviso tiene cara
   pública, su versión no está ya retirada y no hay uno pendiente; y
   `empleo.filas_de_la_lista`, `empleo.volver_a_olvidar` y
@@ -1347,7 +1347,7 @@ mientras tanto.
   por tipo y huella. Ninguno trae cuenta: sus ramas van antes de la que
   da por olvidada una postulación sin ella. Necesita: T116. Cumple: RF-TAL-14,
   RF-TAL-16, RF-TAL-17.
-  Hecho cuando: pasan los casos de T116, menos el del borrador.
+  Hecho cuando: pasan los casos de T116, menos el del borrador. (hecha por FA, 2026-12-29)
 - [ ] T118 `empleo.publicar_aviso`, con `-- reemplaza:`, manda a la cola, como
   `primer_aviso`, un aviso sin cara pública que tiene una entrada `aviso`.
   Necesita: T116. Cumple: RF-TAL-16, RF-TAL-17.
