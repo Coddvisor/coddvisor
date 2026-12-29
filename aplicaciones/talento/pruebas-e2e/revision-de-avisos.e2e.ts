@@ -97,8 +97,10 @@ async function duenaConNegocio(browser: Browser, persona: Persona): Promise<Page
   return page;
 }
 
+const TAREAS = "Picar, lavar y ordenar la cocina.";
+
 /** Guarda un aviso y lo manda a publicar: el primero del negocio entra en revisión. */
-async function mandarAPublicar(page: Page, puesto: string): Promise<string> {
+async function mandarAPublicar(page: Page, puesto: string, tareas = TAREAS): Promise<string> {
   const negocio = await api<{ locales: { id: string }[] }>(page, "/api/negocio");
   const id = crypto.randomUUID();
   const guardado = await api(page, "/api/talento/avisos", "POST", {
@@ -107,7 +109,7 @@ async function mandarAPublicar(page: Page, puesto: string): Promise<string> {
     establecimientoId: negocio.datos.locales[0]?.id,
     oficio: "cocina",
     puesto,
-    tareas: "Picar, lavar y ordenar la cocina.",
+    tareas,
     pideExperiencia: false,
     opciones: [
       { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
@@ -512,4 +514,165 @@ test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, 
     );
   }
   await fuera.context().close();
+});
+
+/** Un aviso a la vista con esas tareas, reportado. Devuelve su id y el del caso. */
+async function reportadoALaVista(
+  { duena, equipo }: { duena: Page; equipo: Page },
+  puesto: string,
+  tareas: string,
+): Promise<{ aviso: string; caso: string }> {
+  const aviso = await mandarAPublicar(duena, puesto, tareas);
+  const casoDe = async () => {
+    const cola = await api<{ casos: { id: string; puesto: string }[] }>(
+      equipo,
+      "/api/equipo/talento/revisiones",
+    );
+    return cola.datos.casos.find((c) => c.puesto === puesto)?.id ?? "";
+  };
+  // Solo el primer aviso de un negocio espera al equipo.
+  const primero = await casoDe();
+  if (primero) {
+    await alServidor("/__prueba/razones-sociales", {});
+    const aprobado = await api(
+      equipo,
+      `/api/equipo/talento/revisiones/${primero}/resolver`,
+      "POST",
+      { decision: "aprobar" },
+    );
+    expect(aprobado.estado, JSON.stringify(aprobado.datos)).toBe(200);
+  }
+  const reporte = await api(equipo, `/api/talento/publico/avisos/${aviso}/reportes`, "POST", {
+    opId: crypto.randomUUID(),
+    motivo: "cobra_a_quien_postula",
+  });
+  expect(reporte.estado, JSON.stringify(reporte.datos)).toBe(202);
+  return { aviso, caso: await casoDe() };
+}
+
+/** Su dueña lo cierra porque ya terminó. */
+async function cerrarlo(duena: Page, aviso: string) {
+  const cerrado = await api(duena, `/api/talento/avisos/${aviso}/cerrar`, "POST", {
+    opId: crypto.randomUUID(),
+    motivo: "termino",
+    desde: "publicado",
+  });
+  expect(cerrado.estado, JSON.stringify(cerrado.datos)).toBe(200);
+}
+
+test("RF-TAL-17: el equipo lee la frase reportada de un aviso cerrado y lo retira, aunque el negocio ya la borró", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const FRASE = "Traiga 50 soles para su uniforme y pregunte por el turno de noche.";
+  const duena = await duenaConNegocio(browser, PERSONAS.duenaQueCambia);
+  await entrarComo(page, PERSONAS.equipoRetiraCerrado);
+  await alEquipo(page, PERSONAS.equipoRetiraCerrado, "revisor");
+  const { aviso, caso } = await reportadoALaVista(
+    { duena, equipo: page },
+    "Ayudante con uniforme",
+    FRASE,
+  );
+  await cerrarlo(duena, aviso);
+
+  await page.goto(`/equipo/${caso}`);
+  await expect(page.getByText(texto("talento.equipo.aviso_cerrado"))).toBeVisible();
+  const loReportado = page.getByRole("region", { name: texto("talento.equipo.lo_reportado") });
+  await expect(loReportado).toContainText(FRASE);
+  await expect(page.getByText(texto("talento.equipo.ya_cambio"))).toHaveCount(0);
+
+  // El negocio borra la frase. El caso muestra las dos cosas, primero la que se reportó.
+  type DeHoy = { version: number; opciones: Record<string, unknown>[] };
+  const deHoy = (await api<DeHoy>(duena, `/api/talento/avisos/${aviso}`)).datos;
+  const negocio = await api<{ locales: { id: string }[] }>(duena, "/api/negocio");
+  const cambiado = await api(duena, `/api/talento/avisos/${aviso}`, "PUT", {
+    opId: crypto.randomUUID(),
+    establecimientoId: negocio.datos.locales[0]?.id,
+    oficio: "cocina",
+    puesto: "Ayudante con uniforme",
+    tareas: TAREAS,
+    pideExperiencia: false,
+    opciones: [
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+    ],
+    version: deHoy.version,
+  });
+  expect(cambiado.estado, JSON.stringify(cambiado.datos)).toBe(200);
+  await page.reload();
+  await expect(page.getByText(texto("talento.equipo.aviso_fuera_de_la_vista"))).toBeVisible();
+  await expect(loReportado).toContainText(FRASE);
+  await expect(loReportado).not.toContainText(TAREAS);
+  await expect(loReportado).toContainText(texto("talento.equipo.ya_cambio"));
+  await expect(
+    page.getByRole("region", { name: texto("talento.equipo.asi_esta_hoy") }),
+  ).toContainText(TAREAS);
+  await expect(page.getByText("sigue a la vista")).toHaveCount(0);
+  await revisar(page, "el caso de un aviso reportado, cerrado y cambiado");
+
+  await page
+    .getByRole("combobox", { name: texto("talento.equipo.motivo_para_retirar") })
+    .selectOption("cobra_a_quien_postula");
+  await page.getByRole("button", { name: texto("talento.equipo.retirar") }).click();
+  await expect(page.getByText(texto("talento.equipo.resuelto_retirado"))).toBeVisible();
+  const quedo = await api<{ situacion: string }>(duena, `/api/talento/avisos/${aviso}`);
+  expect(quedo.datos.situacion).toBe("rechazado");
+  await duena.context().close();
+});
+
+test("RF-TAL-17: desestimar el reporte de un aviso cerrado no dice que sigue a la vista", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const duena = await duenaConNegocio(browser, PERSONAS.duenaQueCierra);
+  await entrarComo(page, PERSONAS.equipoQueDesestima);
+  await alEquipo(page, PERSONAS.equipoQueDesestima, "revisor");
+  const { aviso, caso } = await reportadoALaVista(
+    { duena, equipo: page },
+    "Ayudante que se cierra",
+    TAREAS,
+  );
+  await cerrarlo(duena, aviso);
+
+  await page.goto(`/equipo/${caso}`);
+  const promesa = page.getByText(/a la vista/);
+  await expect(page.getByText(texto("talento.equipo.aviso_cerrado"))).toBeVisible();
+  await expect(promesa).toHaveCount(0);
+  await page
+    .getByRole("button", { name: texto("talento.equipo.solo_desestimar"), exact: true })
+    .click();
+  await expect(page.getByText(texto("talento.equipo.resuelto_desestimado_fuera"))).toBeVisible();
+  await expect(promesa).toHaveCount(0);
+  const quedo = await api<{ situacion: string }>(duena, `/api/talento/avisos/${aviso}`);
+  expect(quedo.datos.situacion).toBe("cerrado");
+
+  // Otro, que el negocio cierra cuando el equipo ya tiene el caso abierto: tampoco lo dice, ni por un momento.
+  const otro = await reportadoALaVista(
+    { duena, equipo: page },
+    "Ayudante que se cierra tarde",
+    TAREAS,
+  );
+  await page.goto(`/equipo/${otro.caso}`);
+  const desestimar = page.getByRole("button", { name: texto("talento.equipo.desestimar") });
+  await expect(desestimar).toBeVisible();
+  await cerrarlo(duena, otro.aviso);
+  // La recarga del caso, detenida: es cuando se podría leer el estado viejo.
+  let soltar = () => {};
+  const detenida = new Promise<void>((s) => {
+    soltar = s;
+  });
+  const EL_CASO = `**/api/equipo/talento/revisiones/${otro.caso}`;
+  await page.route(EL_CASO, async (r) => {
+    await detenida;
+    await r.continue();
+  });
+  const recarga = page.waitForRequest(EL_CASO);
+  await desestimar.click();
+  await recarga;
+  await page.waitForTimeout(200);
+  await expect(page.getByText(texto("talento.equipo.resuelto_desestimado"))).toHaveCount(0);
+  soltar();
+  await expect(page.getByText(texto("talento.equipo.resuelto_desestimado_fuera"))).toBeVisible();
+  await duena.context().close();
 });

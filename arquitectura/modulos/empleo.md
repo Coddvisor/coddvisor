@@ -91,6 +91,7 @@ Del plano de control:
 | `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado, y la huella, al borrar la dirección del local. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
+| `control.version_del_caso` | Qué versiones del aviso tocaron los reportes de un caso (R34): la que estaba a la vista y, si reportó quien postuló, la que aceptó. Solo se anexa. Sin quién, sin cuántos y con el día, nunca la hora |
 | `control.mensaje_a_coddvisor` | Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (R39): su asunto, de una lista cerrada (`empleo.asunto_de_mensaje`), y su texto. El texto no cambia; solo se responde o se vacía. La cuenta y el texto se vacían al olvidarla y a su plazo |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
@@ -953,11 +954,12 @@ la base y lo que lee el negocio; la 2, lo que el equipo lee del caso.
 - **Un reporte busca su caso en este orden.** El que está pendiente; si no hay,
   el que retiró la versión que hoy tiene la cara pública; si no hay, el último
   desestimado mientras siga valiendo (menos de `talento.dias_tras_desestimar`
-  días, la misma versión y sin un motivo más grave); y si no, uno nuevo.
+  días, la misma versión, sin un motivo más grave y, si reporta quien postuló a
+  otra versión, con esa también en el caso); y si no, uno nuevo.
   Reportar lo que ya se retiró se suma a ese caso, aunque el motivo sea más
   grave, y no vuelve a la cola. `anotar_reporte` lee la versión otra vez con el candado
   tomado: mientras esperaba, el equipo pudo aprobar la vuelta del aviso. El
-  reporte anota la versión que vio la persona. Su cuenta se vacía a los
+  reporte anota la versión que estaba a la vista al llegar el pedido. Su cuenta se vacía a los
   `talento.dias_de_reportes` de ese reporte, no del retiro que ya pasó.
 - **Lo que un retiro no puede dejar lo rechaza la tabla** (23514, o 23505 el
   segundo retiro). Una versión se retira una sola vez
@@ -989,6 +991,32 @@ la base y lo que lee el negocio; la 2, lo que el equipo lee del caso.
   `pruebas/carreras/cerrar-y-retirar-a-la-vez.test.ts`,
   `resolver-y-cancelar-a-la-vez.test.ts` y
   `anonimizar-y-retirar-a-la-vez.test.ts`.
+- **El equipo decide sobre lo que se reportó, no sobre lo que quedó.** Cada
+  reporte anota en `control.version_del_caso` la versión que estaba a la vista
+  y, si reporta quien postuló, la que aceptó, cuando es otra: desde Mis
+  postulaciones o desde la ficha, y también pasado el tope del día. El texto no
+  se copia: sale de `empleo.aviso_version`, que no se edita. `leer_caso`
+  entrega, solo en un caso de reporte, `textos` (cada texto distinto una vez,
+  los publicados primero, y si se lee igual que el de hoy) y `avisoHoy` (cómo
+  está el aviso, en una palabra). Dos textos son el mismo si se leen igual: no
+  cuentan los ids de las opciones, el local ni cómo se escribió el sueldo. El
+  puesto, las tareas y las opciones del caso siguen siendo los de hoy. También la
+  frase del negocio (RF-TAL-54): es de su ficha, no de una versión del aviso, y
+  si la quita, el caso ya no la trae.
+- **Nada de eso dice quién reportó.** La fila guarda solo el día, porque la hora
+  exacta se podría juntar con la de `control.reporte_contado_de_cuenta`, que
+  tiene la cuenta. No tiene clave hacia `empleo.aviso_version`, porque marcaría
+  una fila que el negocio lee. Tampoco dice cuántos reportes tuvo cada versión.
+  Si una sola persona aceptó una versión, el equipo sabe que reportó alguien que
+  postuló a ella, pero no quién: el caso nunca muestra postulaciones. Quien
+  administra la base sí podría saberlo en ese caso, juntando la fila con la
+  postulación mientras esta guarde su cuenta, aunque la del reporte ya se haya
+  vaciado.
+- **La pantalla del caso no promete de más.** Con el aviso fuera de la vista dice
+  que igual se puede retirar, y desestimar deja el aviso «como estaba». Cada
+  texto reportado dice «Así está hoy» o «El negocio ya cambió este texto», nunca
+  «después»: a veces lo cambió antes del reporte. El de hoy va aparte solo si no
+  es ninguno de ellos.
 - **El negocio que cierra tarde lee el hecho.** Cerrar un retirado responde 200
   con `rechazado` y no toca nada. La pantalla dice que el equipo ya lo retiró.
   Cerrar responde igual haya reporte o no: el negocio no se entera de que lo

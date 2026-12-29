@@ -52,6 +52,11 @@ export const PERSONAS = {
   },
   duenaRevision: { correo: "duena-en-revision@example.com", nombre: "Dueña de Prueba" },
   equipoRevision: { correo: "equipo-de-la-revision@example.com", nombre: "Equipo de Prueba" },
+  // RF-TAL-17 (R34): lo que se reportó, con el aviso ya cerrado.
+  duenaQueCambia: { correo: "duena-que-cambia-el-aviso@example.com", nombre: "Dueña de Prueba" },
+  equipoRetiraCerrado: { correo: "equipo-retira-cerrado@example.com", nombre: "Equipo de Prueba" },
+  duenaQueCierra: { correo: "duena-que-cierra-el-aviso@example.com", nombre: "Dueña de Prueba" },
+  equipoQueDesestima: { correo: "equipo-que-desestima@example.com", nombre: "Equipo de Prueba" },
   duenaTablaDeRevision: { correo: "duena-de-la-tabla@example.com", nombre: "Dueña de Prueba" },
   equipoTablaDeRevision: { correo: "equipo-de-la-tabla@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-06: quien del equipo pierde la clave antes del primer código, y quien además se bloquea.
