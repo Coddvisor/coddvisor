@@ -16,7 +16,7 @@ const APARTE = [
   { que: "el editor de avisos", archivo: "editor-de-aviso" }, // R12, S6c
   { que: "el registro de un negocio", archivo: "registro-de-negocio" }, // R36, T12
   { que: "Mis avisos", archivo: "lista-de-mis-avisos" }, // R43, T11
-  { que: "Postulantes", archivo: "postulantes" }, // R41, T11
+  { que: "Postulantes", archivo: "pantalla-de-postulantes" }, // R41, T11
   { que: "Su equipo", archivo: "integrantes" }, // R43, T11
   { que: "Mi negocio", archivo: "la-ficha-del-negocio" }, // R46, T20
   { que: "la revisión del equipo", archivo: "revision-del-equipo" }, // R13, T26, y los mensajes de R39

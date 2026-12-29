@@ -10,18 +10,17 @@
 // postulación trae su entrevista (invitar, cancelar, ver el celular), la
 // conversación con la persona y lo que pasó, sin gastar otra lectura.
 //
-// Aquí van las rutas y lo que cargan. Lo que se ve está en postulantes.tsx, que baja aparte: lo pide solo un negocio, y
+// Aquí van las rutas y lo que cargan. Lo que se ve está en pantalla-de-postulantes.tsx, que baja aparte: lo pide solo un negocio, y
 // así quien busca trabajo no lo descarga (RF-TAL-27).
 import type { Aviso, PostulacionLeida } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
-import { AvisoDeError, Encabezado, hayLadoALado, Titulo } from "@coddvisor/ui-web";
+import { Encabezado, hayLadoALado } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
-import { siYaNoEsta } from "../archivo-aparte.ts";
+import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
 import { operar, pedir, type Respuesta } from "../cliente.ts";
-import { primeraPagina as primerosMensajes } from "../conversacion.tsx";
-import { EnlaceALaPagina } from "../enlaces.ts";
-import { type Fallo, textoDelFallo } from "../fallo.ts";
+import type { Fallo } from "../fallo.ts";
+import { primerosMensajes, RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
 import { misPermisos } from "../negocio.ts";
 import {
   avisosDelSelector,
@@ -33,7 +32,6 @@ import {
   leerSeguimiento,
   opcionesPublicadas,
   pedirAvisosConPostulantes,
-  rutaDeMensajes,
 } from "../postulantes-del-aviso.ts";
 import { seVenTodas } from "../vista-de-postulantes.ts";
 import { raiz } from "./raiz.tsx";
@@ -50,9 +48,8 @@ function PortadaDePostulantes({ puesto, volver }: DeLaPortada) {
 }
 
 /** La lista y la ficha, que bajan juntas y a la vez que sus datos: al abrir ya están. */
-const bajar = siYaNoEsta(() => import("./postulantes.tsx"));
-const Postulantes = lazyRouteComponent(bajar, "Postulantes");
-const Ficha = lazyRouteComponent(bajar, "Ficha");
+const pantallas = siYaNoEsta(() => import("./pantalla-de-postulantes.tsx"));
+const Postulantes = lazyRouteComponent(pantallas, "Postulantes");
 
 /**
  * Lo que el negocio no puede arreglar desde aquí: a entrar; o, con un 404, si
@@ -114,7 +111,6 @@ export const postulacionesDelAviso = createRoute({
       pedir<Aviso>(`/api/talento/avisos/${params.id}`),
       conLista ? leerLista(params.id, seVenTodas()) : null,
       avisosDelSelector(),
-      Postulantes.preload?.(),
     ]);
     if (!aviso.ok) {
       await aOtraPagina(aviso);
@@ -134,9 +130,9 @@ export const postulacionesDelAviso = createRoute({
   },
   // Elegir una ficha no pide la lista otra vez ni pierde lo cargado con «Ver más».
   shouldReload: ({ cause }) => cause === "enter",
-  component: function PostulantesDelAviso() {
+  component: conSuPantalla(Postulantes, function PostulantesDelAviso() {
     return <Postulantes portada={(datos) => <PortadaDePostulantes {...datos} />} />;
-  },
+  }),
 });
 
 /**
@@ -147,17 +143,6 @@ let recienLeida: PostulacionLeida | null = null;
 /** Abrirla gasta una lectura del día. El op_id se reusa si la red falló, para no gastar dos. */
 const leer = (id: string) =>
   operar<PostulacionLeida>(`leer:${id}`, `/api/talento/negocio/postulaciones/${id}/leer`, {});
-
-/** La dirección de antes que no se pudo abrir: sin lecturas hoy, sin permiso o con el aviso retirado. */
-function NoSeAbrio({ fallo }: { fallo: Fallo }) {
-  return (
-    <>
-      <Titulo>{texto("talento.postulantes.titulo")}</Titulo>
-      <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
-      <EnlaceALaPagina to="/avisos">{texto("talento.avisos.titulo")}</EnlaceALaPagina>
-    </>
-  );
-}
 
 export const postulacion = createRoute({
   getParentRoute: () => postulacionesDelAviso,
@@ -180,7 +165,6 @@ export const postulacion = createRoute({
     const [r, cat] = await Promise.all([
       anterior ? { ok: true as const, datos: anterior } : leer(params.postulacion),
       catalogos(),
-      Ficha.preload?.(),
     ]);
     if (!r.ok) {
       await aOtraPagina(r);
@@ -199,7 +183,7 @@ export const postulacion = createRoute({
     }
     // La entrevista y la conversación, desde «Me interesa»; leerlas no gasta lecturas.
     // Si lo leído ya dice «Me interesa», los mensajes van a la vez que lo demás.
-    const conversacion = () => primerosMensajes(rutaDeMensajes(params.postulacion));
+    const conversacion = () => primerosMensajes(RUTA_DE_LOS_MENSAJES.negocio(params.postulacion));
     const [seguimiento, aLaVez] = await Promise.all([
       leerSeguimiento(params.postulacion),
       r.datos.situacion === "me_interesa" ? conversacion() : null,
@@ -215,7 +199,7 @@ export const postulacion = createRoute({
       fallo: null,
     };
   },
-  component: Ficha,
+  component: lazyRouteComponent(pantallas, "Ficha"),
 });
 
 /** La dirección de antes: lleva a la ficha dentro de su aviso. */
@@ -246,10 +230,5 @@ export const postulacionDeAntes = createRoute({
       replace: true,
     });
   },
-  component: SinAbrir,
+  component: lazyRouteComponent(pantallas, "SinAbrir"),
 });
-
-function SinAbrir() {
-  const fallo = postulacionDeAntes.useLoaderData();
-  return <NoSeAbrio fallo={fallo} />;
-}

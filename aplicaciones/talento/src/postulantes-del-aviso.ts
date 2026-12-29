@@ -14,8 +14,8 @@ import type {
 } from "@coddvisor/empleo/contratos";
 import { aLoMas } from "./a-lo-mas.ts";
 import { olvidarOperacion, pedir, type Respuesta } from "./cliente.ts";
-import type { PrimeraPagina } from "./conversacion.tsx";
 import type { Fallo } from "./fallo.ts";
+import type { PrimeraPagina } from "./mensajes-de-la-postulacion.ts";
 
 /** La pestaña con las de todas las etapas, que se pide aparte. */
 export const TODAS = "todas";
@@ -155,5 +155,3 @@ export async function leerSeguimiento(id: string): Promise<Respuesta<Seguimiento
   if (r.ok) olvidarOperacion(`invitar:${id}`);
   return r;
 }
-
-export const rutaDeMensajes = (id: string) => `/api/talento/negocio/postulaciones/${id}/mensajes`;

@@ -63,6 +63,7 @@ import { nombre } from "../catalogos.ts";
 import type { Respuesta } from "../cliente.ts";
 import { ConversacionDeLaPostulacion } from "../conversacion.tsx";
 import { useCuentaQueMira } from "../cuenta-que-mira.ts";
+import { EnlaceALaPagina } from "../enlaces.ts";
 import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
 import { Cargando } from "../estados.tsx";
 import {
@@ -78,8 +79,9 @@ import {
   NOMBRE_DE_LA_ETAPA,
   nadiePostulo,
 } from "../etapas.ts";
-import { textoDelFallo } from "../fallo.ts";
+import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { dia, diasDesde, fecha, frase, lista, numero } from "../formato.ts";
+import { RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import {
@@ -91,7 +93,6 @@ import {
   opcionesPublicadas,
   type Pestana,
   pedirPagina,
-  rutaDeMensajes,
   TODAS,
 } from "../postulantes-del-aviso.ts";
 import { ResponderDesdeLaTarjeta } from "../responder-desde-la-tarjeta.tsx";
@@ -107,6 +108,7 @@ import {
 
 const laRutaDeLaLista = getRouteApi("/avisos/$id/postulaciones");
 const laRutaDeLaFicha = getRouteApi("/avisos/$id/postulaciones/$postulacion");
+const laRutaDeAntes = getRouteApi("/postulaciones/$id");
 
 // Las frases con fecha junto a una postulación: una clave para cada caso (EX-19).
 // Una propuesta sin respuesta sigue propuesta cuando su hora pasa: puede ser de
@@ -971,7 +973,7 @@ function LaFicha({ datos }: { datos: FichaAbierta }) {
       {enMeInteresa && mensajes ? (
         <Tarjeta titulo={texto("talento.conversacion.titulo_negocio")}>
           <ConversacionDeLaPostulacion
-            ruta={rutaDeMensajes(p.id)}
+            ruta={RUTA_DE_LOS_MENSAJES.negocio(p.id)}
             lado="negocio"
             inicial={mensajes}
             nombre={texto("talento.conversacion.titulo_negocio")}
@@ -991,6 +993,18 @@ function LaFicha({ datos }: { datos: FichaAbierta }) {
         </Tarjeta>
       ) : null}
       {confirmacion}
+    </>
+  );
+}
+
+/** La dirección de antes que no se pudo abrir: sin lecturas hoy, sin permiso o con el aviso retirado. */
+export function SinAbrir() {
+  const fallo: Fallo = laRutaDeAntes.useLoaderData();
+  return (
+    <>
+      <Titulo>{texto("talento.postulantes.titulo")}</Titulo>
+      <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
+      <EnlaceALaPagina to="/avisos">{texto("talento.avisos.titulo")}</EnlaceALaPagina>
     </>
   );
 }
