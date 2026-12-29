@@ -43,26 +43,51 @@ export function CampoDeTexto({
   ayuda,
   error,
   medida,
+  prefijo,
   ...resto
 }: Comunes & {
+  /** Lo que va delante y no se escribe: el código del país en un celular. Se lee con el campo. */
+  readonly prefijo?: string | undefined;
   /** «identificador»: el número del contribuyente, el RUC. No se estira: su ancho dice cuántos números lleva. */
   readonly medida?: "identificador";
 } & Omit<ComponentProps<"input">, "className" | "style" | "id">) {
   const s = campo({ medida });
   const d = useDescripcion(ayuda, error);
+  const idPrefijo = prefijo ? `${d.id}-prefijo` : undefined;
+  const control = (
+    <input
+      type="text"
+      {...resto}
+      id={d.id}
+      aria-describedby={[idPrefijo, d.describe].filter(Boolean).join(" ") || undefined}
+      aria-invalid={error ? true : undefined}
+      className={s.control()}
+    />
+  );
   return (
     <div className={s.raiz()}>
       <label htmlFor={d.id} className={s.etiqueta()}>
         {etiqueta}
       </label>
-      <input
-        type="text"
-        {...resto}
-        id={d.id}
-        aria-describedby={d.describe}
-        aria-invalid={error ? true : undefined}
-        className={s.control()}
-      />
+      {prefijo ? (
+        <div className={s.conPrefijo()}>
+          {/* Tocarlo lleva al campo, como tocar la etiqueta. Se lee con el campo, no como su nombre. */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: solo ayuda al dedo y al mouse; el teclado ya llega al campo. */}
+          <span
+            id={idPrefijo}
+            className={s.prefijo()}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              document.getElementById(d.id)?.focus();
+            }}
+          >
+            {prefijo}
+          </span>
+          {control}
+        </div>
+      ) : (
+        control
+      )}
       <Pie
         etiqueta={etiqueta}
         ayuda={ayuda}
@@ -288,14 +313,20 @@ function Grupo({
   error,
   elegidas,
   alElegir,
+  maximo,
+  alcance,
   forma,
 }: DelGrupo & {
   tipo: "checkbox" | "radio";
   elegidas: readonly string[];
   alElegir?: ((valor: string) => void) | undefined;
+  maximo?: number | undefined;
+  alcance?: ReactNode;
 } & PropsDeGrupo) {
   const s = grupo({ forma });
   const d = useDescripcion(ayuda, error);
+  const lleno = maximo !== undefined && elegidas.length >= maximo;
+  const apagada = (valor: string) => lleno && !elegidas.includes(valor);
   return (
     <fieldset className={s.raiz()} aria-describedby={d.describe}>
       <legend className={s.leyenda()}>{leyenda}</legend>
@@ -303,7 +334,11 @@ function Grupo({
       {forma === "pildoras" ? <PieDelGrupo idError={d.idError} error={error} /> : null}
       <div className={s.opciones()}>
         {opciones.map((o, i) => (
-          <label key={o.valor} htmlFor={`${d.id}-${i}`} className={s.fila()}>
+          <label
+            key={o.valor}
+            htmlFor={`${d.id}-${i}`}
+            className={s.fila({ class: apagada(o.valor) ? s.apagada() : undefined })}
+          >
             <input
               type={tipo}
               id={`${d.id}-${i}`}
@@ -315,6 +350,7 @@ function Grupo({
                     onChange: () => alElegir(o.valor),
                   }
                 : { defaultChecked: elegidas.includes(o.valor) })}
+              disabled={apagada(o.valor)}
               aria-invalid={error ? true : undefined}
               className={s.control()}
             />
@@ -330,6 +366,12 @@ function Grupo({
           </label>
         ))}
       </div>
+      {/* Siempre en la página: así se oye cuando cambia, y al llegar al máximo se sabe por qué se apagan. */}
+      {alcance ? (
+        <p role="status" className={s.alcance()}>
+          {alcance}
+        </p>
+      ) : null}
       <PieDelGrupo
         idAyuda={d.idAyuda}
         ayuda={ayuda}
@@ -342,13 +384,41 @@ function Grupo({
 
 /**
  * Elegir varias de una lista corta (sus oficios): una casilla por opción, con su leyenda. Con
- * `forma="fichas"`, las mismas casillas en fila y redondas: el formulario envía lo mismo.
+ * `forma="fichas"`, las mismas casillas en fila y redondas: el formulario envía lo mismo. Con
+ * `alCambiar`, avisa lo que queda elegido y muestra siempre las `elegidas` que se le dicen; ahí puede
+ * llevar un `maximo`: al llegar, las demás se apagan hasta quitar una, y `alcance` lo dice («5 de 5»).
  */
 export function GrupoDeCasillas({
   elegidas = [],
+  alCambiar,
   ...resto
-}: DelGrupo & { readonly elegidas?: readonly string[] } & PropsDeGrupo) {
-  return <Grupo tipo="checkbox" elegidas={elegidas} {...resto} />;
+}: DelGrupo & { readonly elegidas?: readonly string[] } & PropsDeGrupo &
+  (
+    | { readonly alCambiar?: undefined; readonly maximo?: undefined; readonly alcance?: undefined }
+    | {
+        readonly alCambiar: (elegidas: string[]) => void;
+        readonly maximo?: number | undefined;
+        /** Cuántas lleva de cuántas puede, ya en palabras. Se anuncia al cambiar. */
+        readonly alcance?: ReactNode;
+      }
+  )) {
+  return (
+    <Grupo
+      tipo="checkbox"
+      elegidas={elegidas}
+      alElegir={
+        alCambiar
+          ? (valor) =>
+              alCambiar(
+                elegidas.includes(valor)
+                  ? elegidas.filter((e) => e !== valor)
+                  : [...elegidas, valor],
+              )
+          : undefined
+      }
+      {...resto}
+    />
+  );
 }
 
 /**

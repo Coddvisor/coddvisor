@@ -5,9 +5,10 @@
 // primeros avisos, en una tabla (EX-08), y cada caso, para aprobarlo o no
 // publicarlo con un motivo de la lista. Un caso de cancelaciones (RF-TAL-14)
 // dice cuántas y cuándo, y solo se marca como revisado. Un caso de reportes
-// (RF-TAL-17) dice cuántos por motivo y cuándo, nunca quién: se desestima, y
-// el aviso sigue a la vista, o se retira con un motivo de la lista. Quien no es
-// del equipo no ve nada.
+// (RF-TAL-17) muestra primero lo que se reportó, aunque el negocio lo haya
+// cambiado después, y dice cuántos por motivo y cuándo, nunca quién: se
+// desestima, y el aviso queda como está, o se retira con un motivo de la lista,
+// también si ya se cerró (R34). Quien no es del equipo no ve nada.
 // La misma cola trae los mensajes a Coddvisor (RF-TAL-47): se abre uno, se responde
 // por correo y se marca como respondido.
 // Y los negocios que cambiaron su nombre o su frase (RF-TAL-54): se lee lo de antes y lo nuevo, y se aprueba lo que se leyó.
@@ -25,6 +26,7 @@ import type {
   MensajeRespondido,
   MotivoDeEntrada,
   Resuelto,
+  TextoReportado,
 } from "@coddvisor/empleo/contratos";
 import { CLAVE_DEL_MOTIVO_DE_ENTRADA } from "@coddvisor/empleo/contratos/valores";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
@@ -37,6 +39,7 @@ import {
   BotonEnlace,
   CampoDeTexto,
   Confirmacion,
+  ConIcono,
   Encabezado,
   Formulario,
   IconoEnviar,
@@ -46,13 +49,14 @@ import {
   ListaDeDatos,
   Parrafo,
   Pastilla,
+  Pila,
   Selector,
   Tabla,
   Tarjeta,
   Vacio,
 } from "@coddvisor/ui-web";
 import { getRouteApi, redirect, useRouter } from "@tanstack/react-router";
-import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { enOrden } from "../cola-en-orden.ts";
@@ -152,7 +156,8 @@ const RESUELTO: Readonly<Record<Exclude<Caso["situacion"], "pendiente">, string>
 const A_LA_VISTA: ReadonlySet<Caso["situacion"]> = new Set(["aprobada", "desestimada", "revisada"]);
 const tonoDe = (s: Caso["situacion"]) => (A_LA_VISTA.has(s) ? "correcto" : "aviso");
 
-// Lo que se dice al resolver, según cómo terminó el caso.
+// Lo que se dice al resolver, según cómo terminó el caso. Desestimar un aviso
+// que ya no está a la vista lo dice de otra manera.
 const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
   aprobada: "talento.equipo.resuelto_aprobado",
   rechazada: "talento.equipo.resuelto_rechazado",
@@ -828,6 +833,90 @@ function DireccionDelLocal({
   );
 }
 
+type AvisoQueSeLee = Pick<Caso, "puesto" | "oficio" | "tareas" | "pideExperiencia" | "opciones">;
+
+/** Lo que se lee de un aviso: el de hoy y el que se reportó dicen lo mismo, en el mismo orden. */
+const datosDelAviso = (a: AvisoQueSeLee, cat: Catalogos) => [
+  { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, a.oficio) },
+  { etiqueta: texto("talento.publico.tareas"), valor: a.tareas },
+  {
+    etiqueta: texto("talento.publico.experiencia"),
+    valor: texto(
+      a.pideExperiencia ? "talento.editor.experiencia_si" : "talento.editor.experiencia_no",
+    ),
+  },
+  ...a.opciones.map((o) => ({
+    etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
+    valor: resumenDeOpcion(o),
+  })),
+];
+
+/** Un texto del aviso, con el puesto por título: el negocio también lo pudo cambiar. Lo que borró sale con su raya. */
+function TextoDelAviso({
+  aviso,
+  cat,
+  children,
+}: {
+  readonly aviso: AvisoQueSeLee;
+  readonly cat: Catalogos;
+  readonly children?: ReactNode;
+}) {
+  return (
+    <ConIcono icono={<IconoMaletin />} titulo={aviso.puesto}>
+      {children}
+      <ListaDeDatos datos={datosDelAviso(aviso, cat)} />
+    </ConIcono>
+  );
+}
+
+const PAPELES = [
+  ["publicada", "talento.equipo.lo_reportado"],
+  ["aceptada", "talento.equipo.lo_aceptado"],
+] as const;
+
+/**
+ * Lo que se reportó (RF-TAL-17): los textos que estaban a la vista y, aparte, el que aceptó quien postuló, si es
+ * otro. Cada uno dice si así está hoy o si el negocio ya lo cambió. El de hoy va al final, solo si no es
+ * ninguno de ellos. Nada dice quién reportó.
+ */
+function LoQueSeReporto({
+  textos,
+  caso,
+  cat,
+}: {
+  readonly textos: readonly TextoReportado[];
+  readonly caso: Caso;
+  readonly cat: Catalogos;
+}) {
+  return (
+    <>
+      {PAPELES.map(([papel, titulo]) => {
+        const suyos = textos.filter((t) => t.papel === papel);
+        return suyos.length === 0 ? null : (
+          <Tarjeta key={papel} titulo={texto(titulo)}>
+            <Pila espacio="grande">
+              {suyos.map((t, i) => (
+                <TextoDelAviso key={i} aviso={t} cat={cat}>
+                  <Pastilla tono={t.igualAlDeHoy ? "espera" : "aviso"} forma="texto">
+                    {texto(
+                      t.igualAlDeHoy ? "talento.equipo.asi_esta_hoy" : "talento.equipo.ya_cambio",
+                    )}
+                  </Pastilla>
+                </TextoDelAviso>
+              ))}
+            </Pila>
+          </Tarjeta>
+        );
+      })}
+      {textos.some((t) => t.igualAlDeHoy) ? null : (
+        <Tarjeta titulo={texto("talento.equipo.asi_esta_hoy")}>
+          <TextoDelAviso aviso={caso} cat={cat} />
+        </Tarjeta>
+      )}
+    </>
+  );
+}
+
 export function CasoDelEquipo() {
   const { caso, cat } = casoDelEquipo.useLoaderData();
   const router = useRouter();
@@ -837,6 +926,9 @@ export function CasoDelEquipo() {
   const tipo = conocido(caso.motivoDeEntrada);
   // Sin la razón social mirada, el servidor no aprueba: el botón no se ofrece y la tarjeta dice por qué.
   const esperaRazonSocial = caso.empresa?.miradaEn === null;
+  // Un reporte se decide también con el aviso cerrado: solo a la vista se promete que ahí sigue (RF-TAL-17).
+  const aLaVista = caso.avisoHoy === "a_la_vista";
+  const textos = caso.textos ?? [];
 
   async function resolver(
     cuerpo: { decision: "aprobar" } | { decision: "rechazar"; motivo: string },
@@ -850,14 +942,15 @@ export function CasoDelEquipo() {
           ? { ...cuerpo, huellaDeLaFicha: caso.huellaDeLaFicha }
           : cuerpo,
     });
-    if (!r.ok && r.clave === LO_LEIDO_CAMBIO) await router.invalidate({ sync: true });
+    // Primero se lee otra vez el caso. Al decidir, porque el negocio pudo cerrar el aviso mientras tanto, y el resultado
+    // dice cómo queda. Y si cambió su nombre o su frase, para que se lea lo nuevo antes de aprobar.
+    if (r.ok || r.clave === LO_LEIDO_CAMBIO) await router.invalidate({ sync: true });
     setOcupado(false);
     // Sin el segundo paso vigente, el caso responde que no existe (R13,
     // decisión 6): el panel vuelve a preguntar por el código.
     if (!r.ok && r.estado === 404) return router.navigate({ to: "/equipo" });
     if (!r.ok) return setError(texto(r.clave));
     setResultado(r.datos.situacion);
-    await router.invalidate();
   }
 
   return (
@@ -883,26 +976,25 @@ export function CasoDelEquipo() {
             ...(caso.distrito
               ? [{ etiqueta: texto("talento.publico.distrito"), valor: caso.distrito }]
               : []),
-            { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, caso.oficio) },
-            { etiqueta: texto("talento.publico.tareas"), valor: caso.tareas },
-            {
-              etiqueta: texto("talento.publico.experiencia"),
-              valor: texto(
-                caso.pideExperiencia
-                  ? "talento.editor.experiencia_si"
-                  : "talento.editor.experiencia_no",
-              ),
-            },
+            // De un reporte, los textos van en sus tarjetas: primero el que se reportó.
+            ...(textos.length > 0 ? [] : datosDelAviso(caso, cat)),
+            // La frase es del negocio, no de una versión del aviso: va siempre aquí.
             ...(caso.frase
               ? [{ etiqueta: texto("talento.equipo.ficha.su_frase"), valor: caso.frase }]
               : []),
-            ...caso.opciones.map((o) => ({
-              etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
-              valor: resumenDeOpcion(o),
-            })),
           ].filter((d) => d.valor !== "")}
         />
+        {caso.avisoHoy && !aLaVista && caso.situacion === "pendiente" && !resultado ? (
+          <AvisoFijo>
+            {texto(
+              caso.avisoHoy === "cerrado"
+                ? "talento.equipo.aviso_cerrado"
+                : "talento.equipo.aviso_fuera_de_la_vista",
+            )}
+          </AvisoFijo>
+        ) : null}
       </Tarjeta>
+      {textos.length > 0 ? <LoQueSeReporto textos={textos} caso={caso} cat={cat} /> : null}
       {caso.cancelaciones ? (
         <Tarjeta titulo={texto("talento.equipo.motivo_de_entrada.cancelaciones")}>
           <ListaDeDatos
@@ -973,7 +1065,13 @@ export function CasoDelEquipo() {
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       <Anuncio>
         {resultado ? (
-          <AvisoFijo tono={tonoDe(resultado)}>{texto(RESULTADO[resultado])}</AvisoFijo>
+          <AvisoFijo tono={tonoDe(resultado)}>
+            {texto(
+              resultado === "desestimada" && !aLaVista
+                ? "talento.equipo.resuelto_desestimado_fuera"
+                : RESULTADO[resultado],
+            )}
+          </AvisoFijo>
         ) : null}
       </Anuncio>
       {resultado ? null : caso.situacion === "pendiente" && tipo === "cancelaciones" ? (
@@ -997,7 +1095,13 @@ export function CasoDelEquipo() {
               cargando={ocupado}
               onClick={() => resolver({ decision: "aprobar" })}
             >
-              {texto(tipo === "reporte" ? "talento.equipo.desestimar" : "talento.equipo.aprobar")}
+              {texto(
+                tipo !== "reporte"
+                  ? "talento.equipo.aprobar"
+                  : aLaVista
+                    ? "talento.equipo.desestimar"
+                    : "talento.equipo.solo_desestimar",
+              )}
             </Boton>
           )}
           <ConSuMotivo

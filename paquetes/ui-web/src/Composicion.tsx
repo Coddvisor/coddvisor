@@ -4,6 +4,7 @@
 import {
   apartado,
   conIcono,
+  deDosEnDos,
   filaDeBotones,
   listaDeDatos,
   type PropsDePila,
@@ -170,6 +171,11 @@ export function ConIcono({
       </div>
     </div>
   );
+}
+
+/** Los campos de una tarjeta, de dos en dos en la computadora y de uno en uno en el teléfono. */
+export function DeDosEnDos({ children }: { readonly children: ReactNode }) {
+  return <div className={deDosEnDos()}>{children}</div>;
 }
 
 /** Los botones de un bloque, dos como máximo: a todo el ancho en el teléfono; en la web, en una fila. */

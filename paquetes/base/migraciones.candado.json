@@ -177,5 +177,6 @@
   "20270201220000_olvidos_pendientes.sql": "f3f761cf8ff0ae9f0c70fd467897d184a811aefb343d234f4766b2172fe10166",
   "20270201221000_cerrar_sesiones_e_invitaciones.sql": "6a70df3dafdaa6a21a00d43c523e6ae6c15113d4e3c9d804335ba01e98f8b4ff",
   "20270201222000_el_rol_del_flujo_de_restaurar.sql": "def35281a7336a28597356b736c5f52f3d64b98665fbbf6a2a5e6effc186ebab",
-  "20270204090000_los_numeros_del_codigo.sql": "8d39780db030fe7057eb8d623509b2a23de46c9203abf68e860656bf03fdbbd9"
+  "20270207090000_el_caso_dice_lo_que_se_reporto.sql": "a450c237e9db98930df616fda8dfdcbc183e6653cf9e75baabce6c93c682eff3",
+  "20270207135500_los_numeros_del_codigo.sql": "8d39780db030fe7057eb8d623509b2a23de46c9203abf68e860656bf03fdbbd9"
 }
