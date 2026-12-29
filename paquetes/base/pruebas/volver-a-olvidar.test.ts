@@ -6,6 +6,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { duenoDe } from "../destinos.ts";
 import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
+import { cambiosDe, enElAviso, guardar, resolverElQueEspera } from "./ficha.ts";
 import {
   comoElFlujo,
   comoQuedo,
@@ -344,6 +345,40 @@ describe("RF-TAL-16: volver a olvidar los locales después de restaurar una copi
     const quedo = await todoLoGuardado(db);
     assert.deepStrictEqual((await volverAOlvidar(db, lista)).local, { ...NADA, ya_estaban: 3 });
     assert.deepStrictEqual(await todoLoGuardado(db), quedo);
+  });
+
+  it("RF-TAL-54, RF-TAL-16: lo que el negocio escribió de sí mismo se vacía otra vez: su frase, también en su aviso, y el cambio que esperaba al equipo", async () => {
+    const g = await negocioNuevo(viva);
+    const aviso = await avisoVisible(viva, g, t);
+    assert.isNull(await guardar(viva, g, { frase: "Atendemos a todo el barrio" }));
+    await resolverElQueEspera(viva, g, t);
+    assert.isNull(await guardar(viva, g, { frase: "Abrimos también los domingos" }));
+    const copia = await copiar(viva);
+    await olvidar(viva, g.cuenta);
+    await olvidarLocales(viva, g);
+
+    const db = await cargar(copia);
+    const lo = async (en: PGlite) => ({
+      ficha: (
+        await en.query("select frase from empleo.ficha_del_negocio where tenant_id = $1", [
+          g.negocio,
+        ])
+      ).rows,
+      aviso: (await enElAviso(en, aviso)).frase,
+      cambios: (await cambiosDe(en, g)).map((c) => `${c.situacion}|${c.frase}`),
+    });
+    assert.deepStrictEqual(await lo(db), {
+      ficha: [{ frase: "Atendemos a todo el barrio" }],
+      aviso: "Atendemos a todo el barrio",
+      cambios: ["aprobado|Atendemos a todo el barrio", "pendiente|Abrimos también los domingos"],
+    });
+    await volverAOlvidar(db, await listaDe(viva));
+    assert.deepStrictEqual(await lo(db), {
+      ficha: [{ frase: null }],
+      aviso: null,
+      cambios: ["aprobado|null", "cancelado|null"],
+    });
+    assert.deepStrictEqual(await lo(db), await lo(viva));
   });
 });
 

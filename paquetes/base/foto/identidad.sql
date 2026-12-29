@@ -667,6 +667,16 @@ end
 $function$
 ;
 
+-- Si la cuenta abierta por el portero administra hoy todo el negocio abierto, no solo un local. Sin membresía vigente, no. La usa quien entrega su identificador tributario y, en Talento, la ficha del negocio (RF-TAL-54, RF-TAL-04).
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.administra_el_negocio()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select identidad.tiene_permiso_en_todo('identidad.administrar') $function$
+;
+
 -- La cuenta con identidad.administrar en todo el negocio suma un local a la primera empresa del negocio abierto. La zona horaria la revisa la tabla (CV038). No da acceso: no pide el segundo paso. El mismo op_id devuelve el mismo local.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.agregar_local(p_op_id uuid, p_nombre text, p_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
@@ -1057,6 +1067,33 @@ begin
   insert into control.correccion_del_identificador
       (id, negocio_id, op_id, corregido_por, corregido_en, identificador_anterior, identificador_nuevo)
     values (nucleo.uuid_nuevo(), v_tenant, p_op_id, v_cuenta, pg_catalog.clock_timestamp(), v_anterior, p_identificador);
+end
+$function$
+;
+
+-- Pone el nombre del negocio abierto (RF-TAL-54). Es la única puerta que lo cambia después de abrirlo. Con la cuenta del negocio firmada pide administrar todo el negocio (CV044); firmado sin cuenta, es el equipo que aprobó el cambio. No sabe si el nombre tiene que esperar: eso lo decide empleo, la única que la ejecuta. La aplicación no la llama.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.cambiar_nombre_del_negocio(p_nombre text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+begin
+  if v_tenant is null then
+    raise exception 'Cambiar el nombre pide un negocio abierto' using errcode = 'CV042';
+  end if;
+  -- Con una cuenta firmada, la del negocio que guarda: administra todo el negocio.
+  -- Sin cuenta, firma el sistema: es el equipo de Coddvisor, que aprueba.
+  if nucleo.cuenta_actual() is not null and not identidad.tiene_permiso_en_todo('identidad.administrar') then
+    raise exception 'Solo quien administra todo el negocio cambia su nombre' using errcode = 'CV044';
+  end if;
+  if pg_catalog.btrim(coalesce(p_nombre, '')) = '' then
+    raise exception 'El nombre del negocio no puede quedar vacío' using errcode = '22023';
+  end if;
+  update nucleo.tenant set nombre = p_nombre where id = v_tenant and nombre is distinct from p_nombre;
 end
 $function$
 ;

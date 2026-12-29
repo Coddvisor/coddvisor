@@ -127,10 +127,11 @@ begin
 end
 $$;
 
--- reemplaza: empleo.resolver_revision(uuid, boolean, text), de 20270129090000_cerrar_no_evita_el_retiro.sql.
+-- reemplaza: empleo.resolver_revision(uuid, boolean, text, text), de 20270201180000_el_primer_aviso_con_su_ficha.sql.
 -- Las entrevistas de un aviso que el equipo retira se cancelan con el núcleo de
 -- arriba. Hace lo mismo que antes.
-create or replace function empleo.resolver_revision(p_revision uuid, p_aprobar boolean, p_motivo text)
+create or replace function empleo.resolver_revision(
+    p_revision uuid, p_aprobar boolean, p_motivo text, p_huella_de_la_ficha text default null)
   returns text
   language plpgsql security definer
   set search_path = pg_catalog, pg_temp
@@ -306,6 +307,14 @@ begin
                  where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id
                    and e.razon_social_mirada_en is null) then
     raise exception 'La razón social de la empresa todavía no se miró' using errcode = 'CV115';
+  end if;
+  -- RF-TAL-06 y RF-TAL-54: el nombre y la frase que se leyeron con el primer aviso.
+  -- El candado de arriba es el de guardar la ficha: ya no cambian hasta confirmar.
+  -- Si el negocio nunca la guardó, no hay huella que pedir.
+  if p_aprobar and v_caso.motivo_de_entrada = 'primer_aviso'
+     and empleo.huella_de_la_ficha(v_caso.negocio_id) is distinct from p_huella_de_la_ficha
+     and empleo.huella_de_la_ficha(v_caso.negocio_id) is not null then
+    raise exception 'El negocio cambió su nombre o su frase desde que se leyó' using errcode = 'CV401';
   end if;
   if p_aprobar then
     perform empleo.exponer_aviso(v_caso.aviso_id);

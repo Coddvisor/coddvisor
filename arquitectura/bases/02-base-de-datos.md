@@ -1423,9 +1423,10 @@ regla, en la misma solicitud.
   `configuracion.plan_vigente()` y `configuracion.derecho_del_negocio()`.
 - **Talento y la comunidad** llegan solo a la base pública, y van en
   `migraciones-talento-comunidad/`: los esquemas `empleo` y `comunidad`, y las
-  15 tablas de control de Talento, `control.acceso_retirado`,
+  16 tablas de control de Talento, `control.acceso_retirado`,
   `control.aviso_publicado_de`,
-  `control.cancelacion_del_negocio`, `control.direccion_verificada`,
+  `control.cambio_de_ficha`, `control.cancelacion_del_negocio`,
+  `control.direccion_verificada`,
   `control.intento_de_revisar_ruc`, `control.lectura_del_equipo`,
   `control.mensaje_a_coddvisor`, `control.olvido`, `control.postulacion_vista`,
   `control.reporte_contado_de_cuenta`, `control.reporte_de_aviso`,
@@ -1978,6 +1979,16 @@ plazo. No es de la clase `persona`, porque esa clase le abriría al equipo una
 puerta sin negocio a lo de quien busca trabajo (plan de R39, decisión 2).
 Excepción a BD-09: sus sellos no repiten a la persona. Pendiente de la
 aprobación de un administrador.
+
+Con R46 de Talento (28-dic-2026) entra a la lista de control
+`control.cambio_de_ficha`: el nombre o la frase nuevos de un negocio que el
+equipo de Coddvisor ya aprobó, mientras esperan su lectura, y cómo terminó cada
+uno (RF-TAL-54). La aplicación no la lee: lo que espera no se puede mostrar en
+ningún otro sitio por error. El negocio lee el suyo por la puerta de su ficha, y
+el equipo, por una que anota la lectura en `control.lectura_del_equipo`, que
+desde aquí nombra también el cambio. Uno solo espera por negocio, y resuelto
+solo se vacía su texto, a su plazo o al olvidar (plan de R46, decisión 1).
+Pendiente de la aprobación de un administrador.
 
 Con la solicitud 2 de R13 (11-dic-2026) entra a la lista de control
 `control.visita_por_hora`: cuántas visitas tuvo Talento en cada hora del día
