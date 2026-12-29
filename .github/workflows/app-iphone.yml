@@ -1,6 +1,6 @@
 # La app del teléfono en un simulador de iPhone, en macOS («La app arranca»,
 # decisión 8). Corre los mismos flujos que el trabajo «App en Android» de
-# cimientos.yml, con las mismas corridas (herramientas/corridas-de-flujos.json).
+# cimientos.yml, con las mismas tres corridas (herramientas/corridas-de-flujos.json).
 #
 # Arranca únicamente con el botón («Run workflow»), y ninguna solicitud lo espera. El
 # iPhone se prueba en la computadora de quien trabaja, con el mismo programa
