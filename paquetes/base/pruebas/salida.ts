@@ -1006,7 +1006,7 @@ export function enContextoDelBarrido<T>(db: PGlite, c: Contexto, fn: () => Promi
  * conversación, y la que tiene una entrevista propuesta y la invitación de A.
  * Ninguna tiene nada con B. Son dos y no todas: cada barrido suma errores, y
  * PGlite 0.4.6 deja de responder pasados unos 12 400 errores por base
- * («ERRORDATA_STACK_SIZE exceeded»). Por eso el del equipo corre en la suya.
+ * («ERRORDATA_STACK_SIZE exceeded»). Por eso cada una y el equipo corren en la suya.
  */
 export const personasDeA = (r: DosNegocios): string[] => [
   r.conEntrevista.p.cuenta,
