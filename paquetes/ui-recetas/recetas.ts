@@ -129,12 +129,10 @@ export const papelesDeLaFranja = [
 ] as const;
 
 /**
- * El ancho de lo que va de lado a lado: la cabecera, la portada y el pie. Es el ancho; si la página es del
- * ancho común, la siguen los tres, para que todo empiece en el mismo borde (EX-26, R36). Lo dice el Marco
- * una vez (`data-ancho`), y la portada no lo recibe: lo lee de él.
+ * El ancho de lo que va de lado a lado: la cabecera, la portada y el pie. Es uno solo, el de la página ancha,
+ * sea cual sea la página que llevan: así la firma y el menú no se mueven al ir de una a otra (EX-33).
  */
-const DE_LADO_A_LADO =
-  "mx-auto w-full max-w-content-wide group-data-[ancho=comun]/marco:max-w-content-common";
+const DE_LADO_A_LADO = "mx-auto w-full max-w-content-wide";
 
 /**
  * El marco de cada página (RF-TAL-19, EX-17): la cabecera, un bloque oscuro (data-tema="oscuro" y el
@@ -1531,7 +1529,7 @@ export const pildorasDeEnlaces = tv({
 
 /**
  * El ancho de una página (EX-08, EX-17), con las medidas con nombre de la maqueta: la ancha, para las
- * listas con su detalle al lado; la angosta, para leer o llenar algo; y la de entrar, para una tarjeta
+ * listas con su detalle al lado y para toda página con portada; la angosta, para leer o llenar algo; y la de entrar, para una tarjeta
  * centrada. La columna es la de hoy, solo mientras dura la ronda R12: la de cada página que todavía no
  * tiene su par en la maqueta.
  */
@@ -1540,7 +1538,6 @@ export const pagina = tv({
   variants: {
     ancho: {
       ancha: ["max-w-content-wide", ...ESPACIO_DE_PAGINA],
-      comun: ["max-w-content-common", ...ESPACIO_DE_PAGINA],
       angosta: ["max-w-content-narrow", ...ESPACIO_DE_PAGINA],
       entrar: ["max-w-content-entry", ...ESPACIO_DE_PAGINA],
       columna: "max-w-column px-4 py-6 gap-6",

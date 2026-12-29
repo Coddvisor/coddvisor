@@ -65,7 +65,7 @@ function Postulantes() {
 export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "comun", portada: true },
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha", portada: true },
   loader: async ({
     params,
     location,
@@ -120,7 +120,7 @@ const leer = (id: string) =>
 export const postulacion = createRoute({
   getParentRoute: () => postulacionesDelAviso,
   path: "$postulacion",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "comun", portada: true },
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha", portada: true },
   // Nunca antes de tocarla: pedirla gasta una lectura (RF-TAL-10).
   preload: false,
   // Al salir de ella no queda en la memoria: ni sus datos personales, ni en qué iba la última vez.
