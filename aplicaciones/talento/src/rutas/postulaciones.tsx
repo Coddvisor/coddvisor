@@ -96,7 +96,7 @@ export const postulantes = createRoute({
 export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
-  staticData: { lado: "negocio", pestana: "postulantes", ancho: "comun", portada: true },
+  staticData: { lado: "negocio", pestana: "postulantes", ancho: "ancha", portada: true },
   // Al salir no queda en la memoria: trae los nombres de quienes el negocio ya abrió (RF-TAL-10).
   gcTime: 0,
   loader: async ({
@@ -165,7 +165,7 @@ export const postulacion = createRoute({
   staticData: {
     lado: "negocio",
     pestana: "postulantes",
-    ancho: "comun",
+    ancho: "ancha",
     portada: true,
     siCambiaQuienMira: "/avisos/$id/postulaciones",
   },

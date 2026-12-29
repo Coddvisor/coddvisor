@@ -83,21 +83,21 @@ export const ConContenido: StoryObj<typeof Marco> = {
 };
 
 /** Una página con portada: la cabecera y la portada son un solo bloque, con una sola franja, al pie. */
-const conPortada = (ancho: "comun" | "ancha") => (
-  <Marco {...BASE} ancho={ancho}>
-    <Encabezado
-      portada="baja"
-      volver={{ texto: "Volver a los trabajos", href: "#trabajos" }}
-      titulo="Ayudante de cocina"
-      bajada="Pollería El Buen Sabor"
-    />
-    <Pagina ancho={ancho}>
-      <Parrafo>Lo que dice la página, debajo de su portada.</Parrafo>
-    </Pagina>
-  </Marco>
-);
-export const ConPortada: StoryObj<typeof Marco> = { render: () => conPortada("comun") };
-export const ConPortadaAncha: StoryObj<typeof Marco> = { render: () => conPortada("ancha") };
+export const ConPortada: StoryObj<typeof Marco> = {
+  render: () => (
+    <Marco {...BASE}>
+      <Encabezado
+        portada="baja"
+        volver={{ texto: "Volver a los trabajos", href: "#trabajos" }}
+        titulo="Ayudante de cocina"
+        bajada="Pollería El Buen Sabor"
+      />
+      <Pagina ancho="ancha">
+        <Parrafo>Lo que dice la página, debajo de su portada.</Parrafo>
+      </Pagina>
+    </Marco>
+  ),
+};
 
 const NUNCA = new Promise<never>(() => {});
 
@@ -108,7 +108,7 @@ function PaginaQueLlevaAOtra() {
   return (
     <>
       <Encabezado portada="baja" titulo="Mi cuenta" bajada="La página de la que se sale." />
-      <Pagina ancho="comun">
+      <Pagina ancho="ancha">
         <Boton onClick={() => setSalio(true)}>Ir a otra página</Boton>
       </Pagina>
     </>
@@ -121,10 +121,10 @@ function PaginaQueLlevaAOtra() {
  */
 export const AlSalirDeUnaPortada: StoryObj<typeof Marco> = {
   render: () => (
-    <Marco {...BASE} ancho="comun">
+    <Marco {...BASE}>
       <Suspense
         fallback={
-          <Pagina ancho="comun">
+          <Pagina ancho="ancha">
             <Parrafo>Cargando</Parrafo>
           </Pagina>
         }

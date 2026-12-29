@@ -209,7 +209,6 @@ export const variables = [
   "--size-board-column",
   "--size-check",
   "--size-column",
-  "--size-content-common",
   "--size-content-entry",
   "--size-content-narrow",
   "--size-content-wide",

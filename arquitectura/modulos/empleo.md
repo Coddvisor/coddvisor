@@ -141,7 +141,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con la parte «cola» abierta | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
 | `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones y sus códigos para entrar con el correo (RF-TAL-55); cierra las de la app del teléfono; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir; si guardó algo después, con otro `op_id`. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
-| `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con la parte «cola» abierta | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones |
+| `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con la parte «cola» abierta | Aprueba o rechaza, con su motivo. Retira un aviso reportado esté como esté (R34). Cada lectura queda anotada. No ve postulaciones |
 
 ### Olvidarme: integrantes y equipo
 
@@ -630,10 +630,11 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
     última consulta del RUC.
   - **Cambiar un aviso lleva su versión.** Si otra persona lo cambió desde que
     se abrió, la base responde CV057 y la pantalla pide volver a abrirlo.
-  - **Cerrar un aviso en revisión retira su caso** (`situacion = 'retirada'`).
+  - **Cerrar un aviso en revisión retira su caso** (`situacion = 'cerrada_por_el_negocio'`).
     Cerrar y resolver toman el mismo candado del negocio; resolver un caso
     cuyo aviso ya no espera responde CV054
-    (`pruebas/carreras/cerrar-y-aprobar-a-la-vez.test.ts`).
+    (`pruebas/carreras/cerrar-y-aprobar-a-la-vez.test.ts`). El caso de un
+    aviso reportado no se retira al cerrar: ver «Cerrar no evita el retiro».
   - **La consulta del RUC se ordena por cuándo se hizo** (`consultado_en`).
     Una respuesta tardía y más vieja se guarda, pero no pausa nada.
     `empleo.anotar_verificacion` rechaza un RUC que no es el del negocio, y
@@ -898,6 +899,65 @@ T3 (lo que la base cuida del ciclo), que espera una decisión.
   que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó. A
   cada una la compara con quien se retiró y con quien bloqueó.
 
+## Cerrar no evita el retiro (R34, 28-dic-2026)
+
+Plan: `../talento/rondas/r34-cerrar-no-evita-el-retiro/`. La solicitud 1 trae
+la base y lo que lee el negocio; la 2, lo que el equipo lee del caso.
+
+- **Un aviso reportado se retira esté como esté.** Antes, `resolver_revision`
+  pedía que siguiera publicado o pausado: el negocio lo cerraba y conservaba la
+  copia de quienes lo reportaron. Ahora se retira igual si está a la vista,
+  pausado, vencido, cerrado, en corrección, esperando al equipo o no aprobado.
+  Un reporte solo existe si el aviso tuvo cara pública, y esa es la única
+  condición. Si además esperaba al equipo por otro caso, ese caso termina
+  rechazado, con el mismo motivo y su línea en `control.lectura_del_equipo`.
+- **Retirar termina el plazo para corregir.** Vacía `corregir_hasta` si todavía
+  no llegó. Uno que ya pasó se queda: borrarlo volvería a mostrar como enviado
+  lo que la persona ya leyó cerrado.
+- **Un reporte busca su caso en este orden.** El que está pendiente; si no hay,
+  el que retiró la versión que hoy tiene la cara pública; si no hay, el último
+  desestimado mientras siga valiendo (menos de `talento.dias_tras_desestimar`
+  días, la misma versión y sin un motivo más grave); y si no, uno nuevo.
+  Reportar lo que ya se retiró se suma a ese caso, aunque el motivo sea más
+  grave, y no vuelve a la cola. `anotar_reporte` lee la versión otra vez con el candado
+  tomado: mientras esperaba, el equipo pudo aprobar la vuelta del aviso. El
+  reporte anota la versión que vio la persona. Su cuenta se vacía a los
+  `talento.dias_de_reportes` de ese reporte, no del retiro que ya pasó.
+- **Lo que un retiro no puede dejar lo rechaza la tabla** (23514, o 23505 el
+  segundo retiro). Una versión se retira una sola vez
+  (`revision_del_equipo_un_retiro_por_version`). Un retiro no nace ni cambia si
+  el aviso todavía se muestra o se corrige, si la versión no es la de su cara
+  pública o si queda otro caso suyo pendiente; y mientras siga retirado no tiene
+  un reporte por decidir, ni nuevo ni reactivado (`empleo.retiro_sin_pendientes`).
+  Una versión retirada no vuelve a la vista ni recibe un plazo para corregir por
+  venir (`empleo.retirado_no_vuelve`).
+  Las dos miran siempre lo que cambia. La primera mira también lo que nace, solo
+  en sesiones normales, para que una copia de respaldo se pueda restaurar.
+- **Cuándo se cerró es un dato propio.** `empleo.aviso_publicado.cerrado_en`
+  está lleno si y solo si la cara pública está cerrada. Lo pone la base
+  (`empleo.poner_cuando_se_cerro`), no cambia mientras siga cerrada y se vacía al
+  volver a publicar. Desde ahí cuenta `anonimizar_vencidos` (RF-TAL-20). Antes
+  contaba desde el último cambio de la fila: retirar o cerrar otra vez alargaba
+  lo que se guarda.
+- **El orden de los candados al retirar.** El del negocio
+  (`empleo.publicaciones`), los casos, el aviso, su cara pública (`for no key
+  update`, como al cerrar), las postulaciones por id y sus entrevistas. La hora
+  se mira con las postulaciones ya trabadas: un plazo o una entrevista que se
+  cumplen mientras el retiro espera ya pasaron, y no se tocan. Cerrar,
+  publicar, reportar, proponer y aceptar piden el del negocio antes de trabar
+  esas filas. Los que toma la persona van todavía antes: el suyo (aceptar, y
+  reportar desde su postulación) y el del pedido de un reporte. Guardar
+  no lo pide: se encuentra con el retiro en la fila del aviso, y si llega
+  después responde CV057. `anonimizar_vencidos` no espera a nadie: salta lo que
+  está trabado y lo toma en la vuelta siguiente. Las carreras están en
+  `pruebas/carreras/cerrar-y-retirar-a-la-vez.test.ts`,
+  `resolver-y-cancelar-a-la-vez.test.ts` y
+  `anonimizar-y-retirar-a-la-vez.test.ts`.
+- **El negocio que cierra tarde lee el hecho.** Cerrar un retirado responde 200
+  con `rechazado` y no toca nada. La pantalla dice que el equipo ya lo retiró.
+  Cerrar responde igual haya reporte o no: el negocio no se entera de que lo
+  reportaron.
+
 ## Lo que se decidió en R30 (enterarse a tiempo, 22-dic-2026)
 
 Plan: `../talento/rondas/r30-enterarse-a-tiempo/`. La solicitud 1 trae la
@@ -1043,6 +1103,67 @@ solicitud: la frase y la barra de las publicaciones del mes.
   pantalla y no suma una visita.
 - **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
   los abiertos hasta que recargue.
+
+## Lo que se decidió en R46 (Mi negocio, 28-dic-2026)
+
+(RF-TAL-54, RF-TAL-06, RF-TAL-17. Plan: `../talento/rondas/r46-mi-negocio/`. La
+solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
+
+- **Dos clases de dato.** A qué se dedica, desde qué año y cuántas personas se
+  ven en cuanto se guardan: salen de listas y no pueden decir nada raro. El
+  nombre y la frase son texto libre: con un aviso ya aprobado, esperan a que
+  una persona del equipo los lea. Antes del primer aviso aprobado no esperan,
+  porque los lee quien revisa ese aviso.
+- **Un solo cambio en espera por negocio.** Vive en `control.cambio_de_ficha`,
+  que la aplicación no lee. Guardar otra vez cambia esa misma fila y sube su
+  versión: el equipo aprueba lo que leyó o recibe `CV401` y lo vuelve a leer.
+  Lo mismo hace el primer aviso, con una huella de la ficha.
+- **`nucleo.tenant.nombre` es siempre el nombre vigente.** Lo nuevo no se
+  escribe ahí hasta que vale. Lo cambia `identidad.cambiar_nombre_del_negocio`,
+  que solo llaman las puertas de empleo.
+- **La ficha se copia en cada aviso** (`empleo.aviso_publicado`), como el nombre
+  y la razón social: la página pública no lee nada del negocio. Guardar la pone
+  en los avisos a la vista y pausados; publicar y volver de la pausa la copian
+  otra vez; cerrar le quita la frase. No gasta una publicación ni mueve el
+  vencimiento.
+- **Esa copia sella como el sistema.** La cara pública se lee sin entrar, con
+  sus sellos: si la escribiera la cuenta de quien guarda, su número quedaría a
+  la vista de todos.
+- **Con RUC de una persona natural** el aviso no muestra el nombre ni la frase,
+  y la base no los deja guardar juntos: una frase sin nombre a la vista no
+  entra. La lista sí se muestra.
+- **«Otro» se guarda y no se muestra.** Lo dice la columna `es_publico` del
+  catálogo, no el código.
+- **Los errores de un campo** salen con `CV400` y dicen qué campo, por qué y, si
+  es por largo, el tope que rige.
+- **Cancelar pide la versión que se vio.** Si otra persona escribió otro nombre en
+  el mismo cambio, no se le borra: responde 409.
+- **De quién es el RUC lo dice su última consulta.** Si resulta ser de una persona,
+  ese día se van la frase y lo que esperaba, y sus avisos dejan de decir el nombre
+  al guardar. Lo que no se resolvió: un nombre cambiado como persona, si después su
+  RUC contara como de empresa. Hoy no puede pasar (el RUC no se corrige después de
+  enviar un aviso); lo revisa quien cambie los inicios de RUC del país.
+- **Sin ningún local, no hay ficha que guardar** (RF-TAL-16): quien borró su
+  dirección pidió que se olvide lo suyo, y nada vaciaría lo escrito después.
+- **Lo que se guarda y por cuánto.** Los cambios resueltos se vacían a los días
+  de `talento.dias_de_cambios_de_la_ficha` (180 de fábrica), en el trabajo que
+  anonimiza lo vencido. Al olvidar a la única persona de un negocio se vacía
+  también su ficha.
+- **La vista previa y el aviso son una sola pieza** (`quien-es-el-negocio.tsx`).
+  En el aviso sale solo si el negocio llenó algo; el nombre y la razón social
+  siguen, como siempre, en la portada.
+- **El formulario parte de lo que espera, no de lo que se ve.** Si no, guardar
+  solo el año con el nombre de hoy cancelaría el nombre nuevo.
+- **Si otra persona guardó antes,** lo escrito se queda y la pantalla muestra al
+  lado lo que hay hoy.
+- **Mi cuenta ya no repite los datos del negocio:** lleva una fila a Mi negocio.
+  «Corregir mi RUC» está ahí, y al terminar vuelve ahí. Con un negocio, el menú
+  de la cuenta tiene «Mi negocio»; no es una pestaña, porque en el celular no
+  cabe otra.
+- **Los textos de estas pantallas bajan con ellas** (`@coddvisor/textos/negocio`),
+  como los de publicar: quien busca trabajo no los descarga (RF-TAL-27).
+- **Lo que espera a R26:** qué nombre lee quien postuló antes y después de un
+  cambio. La regla está en la especificación de R26, que todavía no se construye.
 
 ## Lo que no hace
 

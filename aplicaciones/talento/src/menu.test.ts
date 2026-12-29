@@ -73,11 +73,11 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
       expect(faltasDeLaRuta({ ...conPortada, portada })).toEqual([
         expect.stringContaining("portada"),
       ]);
-    // El ancho común es de las páginas con portada: sin ella, la cabecera se angostaría sola.
-    expect(faltasDeLaRuta({ ...conPortada, ancho: "comun", portada: true })).toEqual([]);
-    expect(faltasDeLaRuta({ ...conPortada, ancho: "comun" })).toEqual([
-      expect.stringContaining("portada"),
-    ]);
+    // Con portada, la página es la ancha (EX-33): en otra, el contenido no empezaría donde la firma.
+    for (const ancho of ["angosta", "entrar", "columna"])
+      expect(faltasDeLaRuta({ ...conPortada, ancho, portada: true })).toEqual([
+        expect.stringContaining("ancho"),
+      ]);
     // Un lado que no existe, y un ancho que Pagina no tiene.
     expect(faltasDeLaRuta({ lado: "visita", pestana: null, ancho: "ancha" })).toHaveLength(1);
     expect(faltasDeLaRuta({ lado: "persona", pestana: null, ancho: "enorme" })).toHaveLength(1);
@@ -152,7 +152,7 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
   });
 
   it("RF-TAL-19, EX-26: los anchos y los lados que se declaran son los de la lista cerrada", () => {
-    expect([...ANCHOS].sort()).toEqual(["ancha", "angosta", "columna", "comun", "entrar"]);
+    expect([...ANCHOS].sort()).toEqual(["ancha", "angosta", "columna", "entrar"]);
     expect([...LADOS].sort()).toEqual(["equipo", "negocio", "ninguno", "persona"]);
   });
 
@@ -186,7 +186,9 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     ])
       expect(de(camino)).toMatchObject({ lado: "negocio", pestana: "postulantes" });
     expect(de("/negocio/equipo")).toMatchObject({ lado: "negocio", pestana: "su_equipo" });
-    for (const camino of ["/equipo", "/equipo/$id"])
+    // Mi negocio va en el menú de la cuenta, no en las pestañas (R46).
+    expect(de("/negocio")).toMatchObject({ lado: "negocio", pestana: null });
+    for (const camino of ["/equipo", "/equipo/$id", "/equipo/ficha/$id"])
       expect(de(camino)).toMatchObject({ lado: "equipo", pestana: "revision" });
     expect(de("/equipo/cifras")).toMatchObject({ lado: "equipo", pestana: "cifras" });
   });
@@ -216,9 +218,9 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     expect(de("/cuenta")).toMatchObject({ ancho: "entrar" });
   });
 
-  it("EX-08: Registre su negocio va en el ancho común, con su portada (R36, T12)", () => {
+  it("EX-08, EX-33: Registre su negocio va en la página ancha, con su portada (antes, R36 T12, en una de 1024 px)", () => {
     const suya = rutas.find((x) => x.id !== "__root__" && x.fullPath === "/abrir-negocio");
-    expect(suya?.options.staticData).toMatchObject({ ancho: "comun", portada: true });
+    expect(suya?.options.staticData).toMatchObject({ ancho: "ancha", portada: true });
   });
 
   it("EX-08: Mi perfil va en la página ancha, con sus dos columnas (R12, T57)", () => {
@@ -315,9 +317,13 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     // Quien tiene negocio, en las páginas de quien busca trabajo y en las que no son de nadie, va al negocio.
     for (const lado of ["persona", "ninguno"] as const)
       expect(otros(lado, duena)).toEqual([["talento.menu.ir_a_mi_negocio", "/avisos"]]);
-    // En las del negocio, va a buscar trabajo.
-    expect(otros("negocio", duena)).toEqual([["talento.menu.buscar_trabajo", "/"]]);
-    expect(otros("negocio", encargada)).toEqual([["talento.menu.buscar_trabajo", "/"]]);
+    // En las del negocio, a Mi negocio (R46) y a buscar trabajo.
+    const delNegocio = [
+      ["talento.negocio.titulo", "/negocio"],
+      ["talento.menu.buscar_trabajo", "/"],
+    ];
+    expect(otros("negocio", duena)).toEqual(delNegocio);
+    expect(otros("negocio", encargada)).toEqual(delNegocio);
     // Sin negocio, o sin haber entrado, no hay otro lado.
     expect(otros("persona", persona)).toEqual([]);
     expect(otros("negocio", persona)).toEqual([]);

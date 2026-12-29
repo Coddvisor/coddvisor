@@ -306,6 +306,22 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
     assert.deepEqual(encabezados(1), {});
   });
 
+  it("RNF-SEG-01: un pedido puede decir también de qué negocio es", async () => {
+    const { operar } = conPestana(null);
+    respuestas.push(json(200, {}));
+    await operar("guardar", "/api/negocio/ficha", {
+      metodo: "PUT",
+      cuerpo: {},
+      deLaCuenta: "ana",
+      delNegocio: "panaderia",
+    });
+    assert.deepEqual(encabezados(0), {
+      "content-type": "application/json",
+      "x-cuenta": "ana",
+      "x-negocio": "panaderia",
+    });
+  });
+
   it("RNF-SEG-01: manda los dos cuando los sabe y ninguno cuando no", async () => {
     const c = conPestana(null);
     respuestas.push(json(200, {}), json(200, {}), json(200, {}));

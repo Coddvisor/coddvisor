@@ -516,4 +516,43 @@ export const PERSONAS = {
     correo: "persona-retirada-de-las-cinco@example.com",
     nombre: "Persona Retirada",
   },
+  // R46, RF-TAL-54: Mi negocio, su vista en el aviso y el cambio que lee el equipo.
+  duenaMiNegocio: { correo: "duena-de-mi-negocio@example.com", nombre: "Dueña de Prueba" },
+  equipoMiNegocio: { correo: "equipo-de-mi-negocio@example.com", nombre: "Equipo de Prueba" },
+  duenaEnPersona: { correo: "duena-con-ruc-de-persona@example.com", nombre: "Rosa Quispe" },
+  equipoEnPersona: { correo: "equipo-del-ruc-de-persona@example.com", nombre: "Equipo de Prueba" },
+  duenaDosPestanas: { correo: "duena-de-dos-pestanas@example.com", nombre: "Dueña de Prueba" },
+  duenaCorrigeEnMiNegocio: {
+    correo: "duena-que-corrige-en-mi-negocio@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaCaso: { correo: "duena-del-cambio-de-ficha@example.com", nombre: "Dueña de Prueba" },
+  equipoCaso: { correo: "equipo-del-cambio-de-ficha@example.com", nombre: "Equipo de Prueba" },
+  duenaFichaAlLimite: {
+    correo: "duena-de-la-ficha-al-limite@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  fichaEscribeAlGuardar: {
+    correo: "ficha-escribe-al-guardar@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  fichaEscribeAlCancelar: {
+    correo: "ficha-escribe-al-cancelar@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  fichaCambiaDeCuenta: { correo: "ficha-cambia-de-cuenta@example.com", nombre: "Dueña de Prueba" },
+  fichaCambiaDeCuentaDos: {
+    correo: "ficha-cambia-de-cuenta-dos@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  fichaCambiaDeNegocio: {
+    correo: "ficha-cambia-de-negocio@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  fichaVuelveAtras: { correo: "ficha-vuelve-atras@example.com", nombre: "Dueña de Prueba" },
+  fichaVuelveAtrasDos: { correo: "ficha-vuelve-atras-dos@example.com", nombre: "Dueña de Prueba" },
+  fichaCancelaAlGuardar: {
+    correo: "ficha-cancela-al-guardar@example.com",
+    nombre: "Dueña de Prueba",
+  },
 } as const;

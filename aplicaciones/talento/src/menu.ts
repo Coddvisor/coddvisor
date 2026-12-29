@@ -20,7 +20,6 @@ export type LadoConMenu = Exclude<Lado, "ninguno">;
 /** Los anchos de página que una ruta puede pedir (ui-web, Pagina). */
 export const ANCHOS = [
   "ancha",
-  "comun",
   "angosta",
   "entrar",
   "columna",
@@ -60,7 +59,7 @@ export interface DatosDeLaRuta {
   /**
    * La página pone ella misma su portada oscura, con sus datos (el nombre de la persona, el puesto), y
    * debajo su Pagina: la raíz no la envuelve (R36). Va también en las rutas hijas que se ven dentro de ella.
-   * El ancho «comun» es de estas páginas: la cabecera se angosta con él.
+   * Su ancho es «ancha»: el de la cabecera y la portada, para que todo empiece en el mismo borde.
    */
   readonly portada?: true;
   /**
@@ -98,8 +97,8 @@ export function faltasDeLaRuta(datos: unknown): string[] {
     faltas.push(
       "portada: solo dice que la página la pone (true); el título y los datos van en la página",
     );
-  if (d.ancho === "comun" && d.portada !== true)
-    faltas.push("portada: el ancho común es de las páginas que la ponen");
+  if (d.portada === true && d.ancho !== "ancha")
+    faltas.push("ancho: una página con portada va en la ancha, que empieza donde la portada");
   return faltas;
 }
 
@@ -143,7 +142,7 @@ const ACCIONES = {
   entrar: { href: "/entrar", texto: "talento.menu.entrar", icono: "entrar" },
 } as const satisfies Readonly<Record<string, AccionDelMenu>>;
 
-/** Una vuelta al otro lado, en el menú de la cuenta: «Ir a mi negocio» o «Buscar trabajo». */
+/** Una fila del menú de la cuenta que depende del lado: «Mi negocio», «Ir a mi negocio» o «Buscar trabajo». */
 export interface OtroLado {
   readonly href: string;
   /** La clave de su texto. */
@@ -157,6 +156,12 @@ const BUSCAR_TRABAJO: OtroLado = {
   texto: "talento.menu.buscar_trabajo",
   icono: "buscar",
 };
+/** Del lado del negocio, su página (R46): va aquí y no en las pestañas, que en el celular no caben. */
+const MI_NEGOCIO: OtroLado = {
+  href: "/negocio",
+  texto: "talento.negocio.titulo",
+  icono: "tienda",
+};
 const IR_A_MI_NEGOCIO: OtroLado = {
   href: "/avisos",
   texto: "talento.menu.ir_a_mi_negocio",
@@ -166,7 +171,7 @@ const IR_A_MI_NEGOCIO: OtroLado = {
 /** A dónde más lleva el menú de la cuenta, según el lado donde está. */
 function otrosLadosDe(lado: LadoConMenu, quien: Quien): readonly OtroLado[] {
   if (!quien.entro) return [];
-  if (lado === "negocio") return [BUSCAR_TRABAJO];
+  if (lado === "negocio") return [MI_NEGOCIO, BUSCAR_TRABAJO];
   const alNegocio = quien.tieneNegocio ? [IR_A_MI_NEGOCIO] : [];
   return lado === "equipo" ? [BUSCAR_TRABAJO, ...alNegocio] : alNegocio;
 }
@@ -181,7 +186,7 @@ export interface MenuDeLaPagina {
   readonly lado: LadoConMenu;
   readonly pestanas: readonly PestanaDelMenu[];
   readonly accion: AccionDelMenu | null;
-  /** Lo que el menú de la cuenta ofrece para pasar al otro lado. */
+  /** Lo que el menú de la cuenta ofrece según el lado: su negocio y pasar al otro lado. */
   readonly otrosLados: readonly OtroLado[];
   /** Los sitios que la barra de abajo guarda hasta saber quién mira, para que nada salte; 0 si ya se sabe. */
   readonly porLlegar: number;

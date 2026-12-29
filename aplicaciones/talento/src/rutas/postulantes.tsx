@@ -643,7 +643,7 @@ function Lista({
             ? { texto: texto("talento.postulante.volver"), href: `/avisos/${id}/postulaciones` }
             : { texto: texto("talento.postulantes.volver"), href: `/avisos/${id}` },
       })}
-      <Pagina ancho="comun">
+      <Pagina ancho="ancha">
         {/* Qué se ve y cómo: en la computadora, en una sola fila. */}
         <FilaDeBotones>
           <CambiarDeAviso

@@ -10,6 +10,7 @@ import identidad from "./catalogo/es-PE/identidad.json" with { type: "json" };
 import movil from "./catalogo/es-PE/movil.json" with { type: "json" };
 import talento from "./catalogo/es-PE/talento.json" with { type: "json" };
 import talentoCv from "./catalogo/es-PE/talento-cv.json" with { type: "json" };
+import talentoNegocio from "./catalogo/es-PE/talento-negocio.json" with { type: "json" };
 import talentoPublicar from "./catalogo/es-PE/talento-publicar.json" with { type: "json" };
 import tesoreria from "./catalogo/es-PE/tesoreria.json" with { type: "json" };
 import { crearEntrada } from "./entrada.ts";
@@ -27,6 +28,7 @@ export const { conFecha, existe, formatoDe, importe, numero, texto, todas } = cr
     identidad,
     talento,
     talentoCv,
+    talentoNegocio,
     talentoPublicar,
     tesoreria,
     movil,

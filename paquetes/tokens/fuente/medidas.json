@@ -236,7 +236,7 @@
         "value": 77.5,
         "unit": "rem"
       },
-      "$description": "La página ancha de la web: listas y paneles de dos columnas, 1240 px."
+      "$description": "La página ancha de la web, 1240 px: listas, paneles de dos columnas y páginas con portada. También la cabecera, la portada y el pie, en todas las páginas."
     },
     "content-narrow": {
       "$value": {
@@ -244,13 +244,6 @@
         "unit": "rem"
       },
       "$description": "La página angosta de la web: un formulario o un detalle, 880 px."
-    },
-    "content-common": {
-      "$value": {
-        "value": 64,
-        "unit": "rem"
-      },
-      "$description": "El ancho común de las pantallas de Talento con portada: el logotipo, la portada, el contenido y el pie comparten el borde izquierdo. 960 px de contenido y 32 a cada lado."
     },
     "content-entry": {
       "$value": {

@@ -51,7 +51,6 @@
     --spacing-board-column: 11rem;
     --spacing-check: 1.25rem;
     --spacing-column: 28rem;
-    --spacing-content-common: 64rem;
     --spacing-content-entry: 32.5rem;
     --spacing-content-narrow: 55rem;
     --spacing-content-wide: 77.5rem;
@@ -276,7 +275,6 @@
     --size-board-column: 11rem;
     --size-check: 1.25rem;
     --size-column: 28rem;
-    --size-content-common: 64rem;
     --size-content-entry: 32.5rem;
     --size-content-narrow: 55rem;
     --size-content-wide: 77.5rem;

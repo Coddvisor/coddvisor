@@ -133,12 +133,10 @@ export const papelesDeLaFranja = [
 ] as const;
 
 /**
- * El ancho de lo que va de lado a lado: la cabecera, la portada y el pie. Es el ancho; si la página es del
- * ancho común, la siguen los tres, para que todo empiece en el mismo borde (EX-26, R36). Lo dice el Marco
- * una vez (`data-ancho`), y la portada no lo recibe: lo lee de él.
+ * El ancho de lo que va de lado a lado: la cabecera, la portada y el pie. Es uno solo, el de la página ancha,
+ * sea cual sea la página que llevan: así la firma y el menú no se mueven al ir de una a otra (EX-33).
  */
-const DE_LADO_A_LADO =
-  "mx-auto w-full max-w-content-wide group-data-[ancho=comun]/marco:max-w-content-common";
+const DE_LADO_A_LADO = "mx-auto w-full max-w-content-wide";
 
 /**
  * El marco de cada página (RF-TAL-19, EX-17): la cabecera, un bloque oscuro (data-tema="oscuro" y el
@@ -480,7 +478,7 @@ export const campo = tv({
     // La ayuda cede y parte en renglones; con la letra muy grande, la cuenta baja al suyo (RF-TAL-19).
     conCuenta: "flex flex-wrap justify-between gap-x-4 gap-y-1",
     ayudaConCuenta: "flex-1 basis-32 text-small text-muted-foreground",
-    cuenta: "ml-auto text-small text-muted-foreground tabular-nums whitespace-nowrap",
+    cuenta: "ml-auto text-small text-muted-foreground tabular-nums text-right",
     error: "flex items-start gap-2 text-small text-error",
     // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
     conBoton: "flex items-end gap-2 [&>textarea]:min-w-0 [&>textarea]:flex-1 [&>button]:shrink-0",
@@ -1344,10 +1342,12 @@ export const listaConBarras = tv({
  */
 export const iniciales = tv({
   base: [
-    "inline-grid place-items-center shrink-0 rounded-pill",
+    "inline-grid place-items-center shrink-0",
     "font-sans font-medium select-none [&>svg]:shrink-0",
   ],
   variants: {
+    // Una persona va en un círculo; un negocio, en un cuadro (R46): se distinguen sin leer.
+    forma: { circulo: "rounded-pill", cuadro: "rounded-control" },
     tamano: {
       normal: "size-control-sm text-label [&>svg]:size-icon-sm",
       grande: "size-control text-lead [&>svg]:size-icon-md",
@@ -1358,7 +1358,7 @@ export const iniciales = tv({
       suave: "border border-border-strong bg-secondary text-foreground",
     },
   },
-  defaultVariants: { tamano: "normal", tono: "fuerte" },
+  defaultVariants: { forma: "circulo", tamano: "normal", tono: "fuerte" },
 });
 export type PropsDeIniciales = VariantProps<typeof iniciales>;
 
@@ -1590,7 +1590,7 @@ export const pildorasDeEnlaces = tv({
 
 /**
  * El ancho de una página (EX-08, EX-17), con las medidas con nombre de la maqueta: la ancha, para las
- * listas con su detalle al lado; la angosta, para leer o llenar algo; y la de entrar, para una tarjeta
+ * listas con su detalle al lado y para toda página con portada; la angosta, para leer o llenar algo; y la de entrar, para una tarjeta
  * centrada. La columna es la de hoy, solo mientras dura la ronda R12: la de cada página que todavía no
  * tiene su par en la maqueta.
  */
@@ -1599,7 +1599,6 @@ export const pagina = tv({
   variants: {
     ancho: {
       ancha: ["max-w-content-wide", ...ESPACIO_DE_PAGINA],
-      comun: ["max-w-content-common", ...ESPACIO_DE_PAGINA],
       angosta: ["max-w-content-narrow", ...ESPACIO_DE_PAGINA],
       entrar: ["max-w-content-entry", ...ESPACIO_DE_PAGINA],
       columna: "max-w-column px-4 py-6 gap-6",
