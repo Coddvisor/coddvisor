@@ -391,7 +391,7 @@ function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode }) {
             ? { texto: texto("talento.postulante.volver"), href: `/avisos/${id}/postulaciones` }
             : { texto: texto("talento.postulantes.volver"), href: `/avisos/${id}` },
       })}
-      <Pagina ancho="comun">
+      <Pagina ancho="ancha">
         {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
         {fallo ? (
           <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
@@ -510,7 +510,7 @@ async function opcionesPublicadas(aviso: Aviso): Promise<FichaPublica["opciones"
 export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "comun", portada: true },
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha", portada: true },
   loader: async ({
     params,
     location,
@@ -956,7 +956,7 @@ function Detalle() {
 export const postulacion = createRoute({
   getParentRoute: () => postulacionesDelAviso,
   path: "$postulacion",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "comun", portada: true },
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha", portada: true },
   // Nunca antes de tocarla: pedirla gasta una lectura (RF-TAL-10).
   preload: false,
   // Al salir de ella no queda en la memoria: ni sus datos personales, ni en qué iba la última vez.

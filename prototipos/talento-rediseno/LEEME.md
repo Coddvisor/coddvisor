@@ -91,7 +91,8 @@ control es distinto: «Salir de su cuenta» es aquí un botón discreto, como pi
 EX-18, y en la web todavía es un enlace azul subrayado. Cuál queda lo elige FA.
 
 - **El armado:** la firma, la portada, el contenido y el pie comparten sus
-  bordes, con 960 px de contenido. La portada termina en la franja, separada del
+  bordes, que son los de todas las pantallas: 1176 px de contenido (EX-33; antes
+  del 28-dic-2026, 960). La portada termina en la franja, separada del
   cobalto por una línea de 2 px. «Volver», «Reportar este aviso» y los enlaces
   del pie son botones discretos: su ícono y su palabra, sin relleno ni subrayado
   (`C.discreto`). También «Salir de su cuenta», en Mi cuenta.
