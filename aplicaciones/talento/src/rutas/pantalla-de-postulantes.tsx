@@ -370,7 +370,7 @@ export function Lista({ portada }: { portada: (datos: DeLaPortada) => ReactNode 
             ? { texto: texto("talento.postulante.volver"), href: `/avisos/${id}/postulaciones` }
             : { texto: texto("talento.postulantes.volver"), href: `/avisos/${id}` },
       })}
-      <Pagina ancho="comun">
+      <Pagina ancho="ancha">
         {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
         {fallo ? (
           <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>

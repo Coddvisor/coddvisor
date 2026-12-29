@@ -5,7 +5,7 @@
 // franja de siete tonos a la vista (al pie de la portada o, si no hay portada, bajo la cabecera), una página ya
 // cargada tiene un solo título, y nada salta al llegar los datos.
 import { texto } from "@coddvisor/textos";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
 import { retenerLaLectura } from "./mientras-carga.ts";
 import { PERSONAS } from "./personas.ts";
@@ -96,6 +96,39 @@ test("RF-TAL-19, EX-26: al ir y volver entre una página con portada y otra sin 
     await page.goForward();
     await expect(page).toHaveURL(/\/para-negocios$/);
     await unTituloYUnaFranja(page, "cabecera", "otra vez en Para negocios");
+  }
+});
+
+test("RF-TAL-19, EX-33: al pasar de Avisos a Para negocios y a Entrar, la firma, el menú y el pie no se mueven", async ({
+  page,
+}) => {
+  // Desde 1240 px la página ya no llena la pantalla: ahí se nota si una cabecera es más angosta que otra.
+  for (const width of [375, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const menu = page.getByRole("navigation", { name: texto("talento.menu.nombre") });
+    const loDelMarco = async () => {
+      const izquierda = async (l: Locator) => (await l.boundingBox())?.x;
+      return {
+        firma: await izquierda(page.getByRole("banner").getByRole("link").first()),
+        avisos: await izquierda(menu.getByRole("link", { name: texto("talento.menu.avisos") })),
+        entrar: await izquierda(
+          page.getByRole("link", { name: texto("talento.menu.entrar"), exact: true }).first(),
+        ),
+        pie: await izquierda(page.getByRole("contentinfo").getByRole("link").first()),
+      };
+    };
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      texto("talento.inicio.titulo"),
+    );
+    const enAvisos = await loDelMarco();
+    await menu.getByRole("link", { name: texto("talento.menu.para_negocios") }).click();
+    await expect(page).toHaveURL(/\/para-negocios$/);
+    await unTituloYUnaFranja(page, "cabecera", `Para negocios, a ${width}`);
+    expect(await loDelMarco(), `en Para negocios, a ${width}`).toEqual(enAvisos);
+    await page.goto("/entrar");
+    await unTituloYUnaFranja(page, "cabecera", `Entrar, a ${width}`);
+    expect(await loDelMarco(), `en Entrar, a ${width}`).toEqual(enAvisos);
   }
 });
 

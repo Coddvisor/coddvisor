@@ -20,7 +20,6 @@ export type LadoConMenu = Exclude<Lado, "ninguno">;
 /** Los anchos de página que una ruta puede pedir (ui-web, Pagina). */
 export const ANCHOS = [
   "ancha",
-  "comun",
   "angosta",
   "entrar",
   "columna",
@@ -59,7 +58,7 @@ export interface DatosDeLaRuta {
   /**
    * La página pone ella misma su portada oscura, con sus datos (el nombre de la persona, el puesto), y
    * debajo su Pagina: la raíz no la envuelve (R36). Va también en las rutas hijas que se ven dentro de ella.
-   * El ancho «comun» es de estas páginas: la cabecera se angosta con él.
+   * Su ancho es «ancha»: el de la cabecera y la portada, para que todo empiece en el mismo borde.
    */
   readonly portada?: true;
   /**
@@ -107,8 +106,8 @@ export function faltasDeLaRuta(datos: unknown): string[] {
     faltas.push(
       "portada: solo dice que la página la pone (true); el título y los datos van en la página",
     );
-  if (d.ancho === "comun" && d.portada !== true)
-    faltas.push("portada: el ancho común es de las páginas que la ponen");
+  if (d.portada === true && d.ancho !== "ancha")
+    faltas.push("ancho: una página con portada va en la ancha, que empieza donde la portada");
   return faltas;
 }
 

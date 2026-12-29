@@ -38,7 +38,7 @@ import { raiz } from "./raiz.tsx";
 const DATOS = {
   lado: "persona",
   pestana: "avisos",
-  ancho: "comun",
+  ancho: "ancha",
   portada: true,
   sinEsperarLaCuenta: true,
 } as const;
