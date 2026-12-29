@@ -188,8 +188,8 @@
   "20270209140000_publicar_un_borrador_ya_retirado.sql": "b7420451eb32837c3c699c132df40e94d718e572a71097a59aaa7a0b671cbe0d",
   "20270209150000_anotar_los_avisos_retirados.sql": "9f14ffc06bf61e1bf74943976298ecbd3679d73d3b3540ec25e38e5e7ec7b77b",
   "20270209151000_anotar_las_direcciones_revocadas.sql": "8a598b50f1b774b3744d5e7f4da9b54ed5ef555162ff74d69e0668866017cb7a",
-  "20270210120000_las_listas_del_perfil.sql": "55b723cf51fcbb450bbf1e50d880dbf09ec00a025f46a2bf5e3e3840c4759214",
-  "20270210130000_el_perfil_a_toques.sql": "36c855bfc07f5485c14fc7495c7304a9bda32a2477274e427813b158d15541e7",
-  "20270210135000_sin_experiencia_no_envia_lo_escrito.sql": "a082ac3b1861b78ec56e00abc57c67c385aa7cc23b747c36f6089ca3b0e6fa12",
-  "20270210140000_el_perfil_a_toques_rige.sql": "b7fec18c48eeac635df00093cbf7e6bd27dab1aa7cd2a32d39bfcd714376fc99"
+  "20270209160000_las_listas_del_perfil.sql": "55b723cf51fcbb450bbf1e50d880dbf09ec00a025f46a2bf5e3e3840c4759214",
+  "20270209164500_el_perfil_a_toques.sql": "36c855bfc07f5485c14fc7495c7304a9bda32a2477274e427813b158d15541e7",
+  "20270209171500_sin_experiencia_no_envia_lo_escrito.sql": "de5013ad09a85d3b610aa3784c78aa0e642c58f24298ea91ee35c0a96fc0106f",
+  "20270209190000_el_perfil_a_toques_rige.sql": "b7fec18c48eeac635df00093cbf7e6bd27dab1aa7cd2a32d39bfcd714376fc99"
 }
