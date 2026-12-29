@@ -135,10 +135,13 @@ export function rutasDeLaFicha(
     return {
       ...ficha,
       frase: esDePersona ? null : ficha.frase,
-      enEspera: ficha.enEspera && {
-        ...ficha.enEspera,
-        desde: new Date(ficha.enEspera.desde).toISOString(),
-      },
+      // Lo que espera, o no se aprobó, solo a quien puede cancelarlo o escribir otro: a los demás les
+      // diría un nombre que todavía no vale.
+      enEspera:
+        ficha.puedeCambiar && ficha.enEspera
+          ? { ...ficha.enEspera, desde: new Date(ficha.enEspera.desde).toISOString() }
+          : null,
+      noAprobado: ficha.puedeCambiar ? ficha.noAprobado : null,
       ruc: {
         numero: loVe ? identificadorTributario : null,
         razonSocial: esDePersona ? null : razonSocial,

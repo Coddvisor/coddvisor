@@ -8,7 +8,7 @@
 -- dice cuándo se vacían sus postulaciones (RF-TAL-20).
 --
 -- Las columnas nacen vacías y sin valor por defecto: no reescriben la tabla. Sus reglas
--- se comprueban en otra migración, 20270130200000, para no recorrerla trabada.
+-- se comprueban en otra migración, 20270201200000, para no recorrerla trabada.
 -- Errores propios: ninguno.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';

@@ -13,7 +13,7 @@ import { raiz } from "./raiz.tsx";
 const DATOS = {
   lado: "ninguno",
   pestana: null,
-  ancho: "comun",
+  ancho: "ancha",
   portada: true,
   // Lo escrito no se pierde si solo cambió su negocio, y si entró otra cuenta lo dice el registro.
   diceSiCambio: true,

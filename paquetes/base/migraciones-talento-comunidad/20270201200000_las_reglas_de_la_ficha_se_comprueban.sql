@@ -1,5 +1,5 @@
 -- Comprobar las tres reglas de la ficha en los avisos (RF-TAL-54; R46 de Talento).
--- 20270130130000 las puso sin recorrer la tabla; aquí se recorre sin trabar a quien
+-- 20270201130000 las puso sin recorrer la tabla; aquí se recorre sin trabar a quien
 -- publica o postula (BD-15).
 -- Errores propios: ninguno.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.

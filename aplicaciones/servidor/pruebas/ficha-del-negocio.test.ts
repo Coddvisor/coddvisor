@@ -182,7 +182,8 @@ describe("RF-TAL-18 y RF-TAL-04: quién la cambia y quién ve el RUC", () => {
     const espera = (await guardar(g, { nombre: NUEVO })).enEspera?.id;
     for (const rol of ["encargado", "vendedor"]) {
       const i = await integrante(e, g, rol);
-      expect((await leer(i)).puedeCambiar).toBe(false);
+      // Un nombre que todavía no vale no se le muestra a quien no lo puede cancelar.
+      expect(await leer(i), rol).toMatchObject({ puedeCambiar: false, enEspera: null });
       for (const r of [await mandar(i, { giro: "taller" }), await cancelar(i, espera)]) {
         expect(r.status, rol).toBe(403);
         expect((await problema(r)).clave).toBe("identidad.errores.sin_permiso");

@@ -4,7 +4,7 @@
 -- Antes de su primer aviso aprobado, el nombre y la frase de un negocio cambian al
 -- momento: sin la huella, el equipo podría aprobar unos que no leyó. Se pide solo si
 -- el negocio ya guardó su ficha, así el panel de antes sigue aprobando a los demás.
--- Errores propios: ninguno. Usa CV401 (20270130170000).
+-- Errores propios: ninguno. Usa CV401 (20270201170000).
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
