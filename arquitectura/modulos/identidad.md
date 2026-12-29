@@ -359,10 +359,10 @@ donde ya nacen con Google.
     conexión.
   - Quien pide para el correo de otra persona puede notar, por el tope, que hace poco
     se pidió uno. No dice si tiene cuenta.
-- **Por decidir, antes de encenderlo.** Una cuenta que nació con un Google que no
-  asegura su correo (un Hotmail) queda abierta también para ese Google. Si el buzón
-  cambió de dueño, la persona anterior sigue entrando a la cuenta que la de hoy usa
-  con su código.
+- **Por construir, antes de encenderlo (T42 y T43 de R47).** Una cuenta que nació con
+  un Google que no asegura su correo (un Hotmail) queda abierta también para ese
+  Google. FA decidió el 29-dic-2026 que acertar un código lo saca y cierra sus
+  sesiones (plan de R47, decisión 12).
 - **Falta** el trabajo que vacía los códigos viejos (`identidad.limpiar_codigos`):
   lo trae T24 de R47, que espera a T25 de R44. No se enciende sin él.
 

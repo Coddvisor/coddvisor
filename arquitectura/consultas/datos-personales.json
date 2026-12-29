@@ -732,7 +732,7 @@
       "pais": "Estados Unidos",
       "empresa": "Resend",
       "encendido": false,
-      "condicion": "La llave de Resend en el entorno «talento» (T43 de R47), después de contratarlo, de que el aviso de privacidad lo nombre y del trámite por enviar datos a otro país.",
+      "condicion": "La llave de Resend en el entorno «talento» (T45 de R47), después de contratarlo, de que el aviso de privacidad lo nombre y del trámite por enviar datos a otro país.",
       "archivo": "paquetes/correo/resend.ts"
     },
     {
