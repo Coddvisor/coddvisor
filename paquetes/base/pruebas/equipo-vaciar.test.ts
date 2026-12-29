@@ -4,7 +4,7 @@
 // suyo; y al restaurar una copia, las invitaciones que esperaban.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, enTransaccion, MIGRADOR } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
 import {
   aceptar,
   administra,
@@ -19,6 +19,7 @@ import {
   puedeNacer,
   vencer,
 } from "./equipo-apoyo.ts";
+import { DEL_FLUJO } from "./restaurar.ts";
 import {
   type Equipo,
   enEquipo,
@@ -303,9 +304,9 @@ describe("R44, RF-TAL-16: al restaurar una copia", () => {
     const i = await invitar(db, marta, { correo });
     const lucia = await personaCon(db, correo);
     const otra = await invitar(db, marta);
-    // Como la corre el flujo: el rol que migra, sin ninguna cuenta abierta.
+    // Como la corre el flujo de restaurar: con su rol, sin ninguna cuenta abierta.
     const cancelar = async () => {
-      await db.exec(`begin; set local role ${MIGRADOR}`);
+      await db.exec(`begin; set local role ${DEL_FLUJO}`);
       const { rows } = await db.query<{ n: number }>(
         "select identidad.cancelar_invitaciones_al_equipo() as n",
       );
@@ -330,7 +331,7 @@ describe("R44, RF-TAL-16: al restaurar una copia", () => {
   });
 
   it("RF-TAL-52: ni la aplicación, ni los trabajos, ni las puertas la llaman: solo el flujo", async () => {
-    for (const rol of ["coddvisor_app", "coddvisor_trabajos", "coddvisor_puertas_identidad"])
+    for (const rol of ["coddvisor_app", "coddvisor_trabajos", "coddvisor_puertas_empleo"])
       await enTransaccion(db, async () => {
         await db.exec(`set local role ${rol}`);
         assert.equal(

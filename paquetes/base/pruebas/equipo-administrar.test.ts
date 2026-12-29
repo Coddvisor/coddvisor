@@ -16,6 +16,7 @@ import {
   personaCon,
   sinOfrecer,
 } from "./equipo-apoyo.ts";
+import { copiar, listaDe, restaurar, volverAOlvidar } from "./restaurar.ts";
 import { type Equipo, enEquipo, equipo, LLAVE, sembrarTalento } from "./talento.ts";
 
 /** El último lugar de una persona en Talento. */
@@ -468,6 +469,35 @@ describe("R44: administrar la lista", () => {
         lucia.cuenta,
       ]);
       assert.equal((await falla(devolver(db, marta, lucia.lugar))).codigo, "CV100");
+    });
+  });
+
+  describe("R44 y R21, RF-TAL-16: restaurar una copia no deshace lo que se hizo desde el panel", () => {
+    it("RF-TAL-16, RF-TAL-52: a quien se quitó, o se le bajó el rol, después de la copia, restaurarla no le devuelve lo que tenía; se la invita de nuevo", async () => {
+      const lucia = await invitada(db, marta);
+      const rosa = await invitada(db, marta, "administrador");
+      const copia = await copiar(db);
+      await quitar(db, marta, lucia.lugar);
+      await cambiarRol(db, marta, rosa.lugar, "revisor");
+      const lista = await listaDe(db);
+
+      const suya = await restaurar(copia);
+      try {
+        assert.isTrue(await abreElPanel(suya, lucia), "la copia la devolvía");
+        await volverAOlvidar(suya, lista);
+        assert.isFalse(await abreElPanel(suya, lucia));
+        assert.isFalse(await abreElPanel(suya, rosa));
+        const { rows } = await suya.query<{ correo: string }>(
+          "select correo from control.cuenta where id = $1",
+          [lucia.cuenta],
+        );
+        const correo = rows[0]?.correo as string;
+        const lugar = await aceptar(suya, lucia, await invitar(suya, marta, { correo }));
+        assert.isString(lugar);
+        assert.isTrue(await abreElPanel(suya, lucia));
+      } finally {
+        await suya.close();
+      }
     });
   });
 });

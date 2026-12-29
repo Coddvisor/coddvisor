@@ -10,8 +10,8 @@
 --   * identidad.cancelar_invitaciones_al_equipo cancela todas las que esperan, en todos
 --     los sistemas. Es para el flujo «Restaurar la base de Talento» (R21), después de
 --     migrar la copia y antes de abrir: una invitación al equipo no es de ningún negocio,
---     y recorrer los negocios no la ve. No es una puerta: la ejecuta solo su dueño, el
---     rol que migra. Hasta que R21 la llame, nadie la llama.
+--     y recorrer los negocios no la ve. La ejecuta solo el rol de ese flujo,
+--     coddvisor_olvidos. Hasta que el flujo exista (R21, solicitud 5), nadie la llama.
 --
 -- El orden de los candados es el de siempre: la persona, sus sesiones, su lugar en el
 -- equipo (lo toma el disparador), las invitaciones a su correo y la fila.
@@ -104,7 +104,7 @@ $$;
 comment on function identidad.olvidar_cuenta(uuid) is 'Vacía el navegador de las sesiones de la cuenta, cierra las de la app, vence y vacía sus invitaciones pendientes en todo negocio (con su alta y la huella de invitar, identidad.olvidar_correo_de_invitacion) y la que esperaba para sumarla al equipo de Coddvisor, vacía los nombres con que se la mostró en ese equipo, deja eliminados sus lugares y, si nunca fue integrante de un negocio (activa, suspendida o de baja; una invitación sin aceptar no cuenta), olvida su identidad: vacía su nombre, su correo y su imagen, cambia su identificador en el proveedor y el correo de su alta permitida por olvidado:<id>, y cierra sus demás sesiones. Con una membresía, conserva su nombre y su correo, que los libros del negocio nombran, y sus sesiones de la web siguen abiertas. Devuelve si la cuenta quedó olvidada. La llama solo empleo.olvidar_persona_de (olvidarme y el trabajo anonimizar_vencidos), con el candado de la persona; la aplicación no la ejecuta.';
 
 create function identidad.cancelar_invitaciones_al_equipo() returns integer
-  language plpgsql
+  language plpgsql security definer
   set search_path = pg_catalog, pg_temp
 as $$
 declare
@@ -120,5 +120,7 @@ begin
   return v_cuantas;
 end
 $$;
-comment on function identidad.cancelar_invitaciones_al_equipo() is 'Cancela todas las invitaciones al equipo que esperan, en todo sistema, y lo anota como del flujo revisado: se vacían el correo y el nombre, su enlace deja de servir y el correo por mandar no sale (RF-TAL-16, RF-TAL-52). Devuelve cuántas. Es para restaurar una copia: la ejecuta solo el rol que migra, y la llama el flujo de R21.';
-revoke execute on function identidad.cancelar_invitaciones_al_equipo() from public;
+comment on function identidad.cancelar_invitaciones_al_equipo() is 'Cancela todas las invitaciones al equipo que esperan, en todo sistema, y lo anota como del flujo revisado: se vacían el correo y el nombre, su enlace deja de servir y el correo por mandar no sale (RF-TAL-16, RF-TAL-52). Devuelve cuántas. Es para restaurar una copia: la ejecuta solo el rol de ese flujo, coddvisor_olvidos.';
+select nucleo.preparar_puerta('identidad.cancelar_invitaciones_al_equipo()');
+grant execute on function identidad.cancelar_invitaciones_al_equipo() to coddvisor_olvidos;
+comment on role coddvisor_olvidos is 'Con este rol corre el flujo que exporta la lista de olvidados y vuelve a olvidar al restaurar una copia (RF-TAL-16): ejecuta sus seis funciones y nada más. No entra, no se salta la seguridad por fila y no tiene permisos sobre ninguna tabla.';
