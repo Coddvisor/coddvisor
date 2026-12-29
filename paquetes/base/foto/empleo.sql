@@ -1548,9 +1548,9 @@ end
 $function$
 ;
 
--- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos, o de lo que solo se contó y ya se vació: CV051; de lo que solo se contó con la misma cuenta, recibido sin comparar los datos, que no se guardan), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Con ese candado lee otra vez la versión de la cara pública y elige el caso: el pendiente del aviso; si no, el que lo retiró, mientras siga retirado, aunque el motivo sea más grave (R34); si no, el último desestimado si sigue valiendo (D4; un motivo más grave que los suyos abre uno nuevo); si no, uno nuevo. Sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta, su op_id y su hora en control.reporte_contado_de_cuenta (sin cuenta no deja fila: repetirlo suma otra vez, D3). Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
+-- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos, o de lo que solo se contó y ya se vació: CV051; de lo que solo se contó con la misma cuenta, recibido sin comparar los datos, que no se guardan), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Con ese candado lee otra vez la versión de la cara pública y elige el caso: el pendiente del aviso; si no, el que lo retiró, mientras siga retirado, aunque el motivo sea más grave (R34); si no, el último desestimado si sigue valiendo (D4; un motivo más grave que los suyos abre uno nuevo, y también una versión aceptada que ese caso no tiene, R34); si no, uno nuevo. Sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta, su op_id y su hora en control.reporte_contado_de_cuenta (sin cuenta no deja fila: repetirlo suma otra vez, D3). Escribe el caso sin cuenta. Anota en control.version_del_caso la versión que estaba a la vista al llegar el pedido y, si postuló, la que aceptó (p_version_aceptada; vacía si no postuló), cuando es otra: también si el reporte solo se contó (R34). Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
-CREATE OR REPLACE FUNCTION empleo.anotar_reporte(p_op_id uuid, p_aviso uuid, p_motivo text, p_cuenta uuid, p_origen text, p_solo_visible boolean)
+CREATE OR REPLACE FUNCTION empleo.anotar_reporte(p_op_id uuid, p_aviso uuid, p_motivo text, p_cuenta uuid, p_origen text, p_solo_visible boolean, p_version_aceptada integer)
  RETURNS text
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'pg_temp'
@@ -1639,10 +1639,10 @@ begin
   -- El candado del negocio: el mismo de publicar, cerrar y resolver la cola.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_negocio::text, 0));
   -- La versión de la cara pública, leída otra vez con el candado tomado: la de
-  -- arriba es la que vio la persona. Mientras esto esperaba, el equipo pudo
-  -- aprobar la vuelta de un retirado: con la de arriba, el reporte de un aviso a
-  -- la vista se perdería en el caso que ya se resolvió. El reporte anota la que
-  -- vio; el caso se busca con la de hoy.
+  -- arriba es la que estaba a la vista al llegar el pedido. Mientras esto
+  -- esperaba, el equipo pudo aprobar la vuelta de un retirado: con la de arriba,
+  -- el reporte de un aviso a la vista se perdería en el caso que ya se resolvió.
+  -- El reporte anota la de arriba; el caso se busca con la de hoy.
   select p.numero_de_version into strict v_version_de_hoy from empleo.aviso_publicado p where p.id = p_aviso;
   -- El caso se escribe sin cuenta: nunca dice quién reportó.
   perform nucleo.firmar_contexto(null, null);
@@ -1651,8 +1651,9 @@ begin
   -- retirado (la condición de empleo.retirada_por_el_equipo), aunque este motivo
   -- sea más grave: el equipo ya decidió y no queda nada que retirar (R34); si
   -- no, el último desestimado mientras siga valiendo (hace menos de
-  -- talento.dias_tras_desestimar días, sin un motivo más grave que los suyos y
-  -- con la misma versión del aviso); si no, uno nuevo.
+  -- talento.dias_tras_desestimar días, sin un motivo más grave que los suyos,
+  -- con la misma versión del aviso y, si quien reporta postuló con otra, con esa
+  -- también en el caso: si no, nadie leería lo que aceptó); si no, uno nuevo.
   select * into v_caso from control.revision_del_equipo r
     where r.negocio_id = v_negocio and r.aviso_id = p_aviso and r.motivo_de_entrada = 'reporte'
       and r.situacion = 'pendiente' and r.estado = 'activo';
@@ -1671,7 +1672,10 @@ begin
         v_dias := empleo.politica_de_hoy(v_publicado.pais_codigo, 'talento.dias_tras_desestimar');
         if v_version_del_caso is distinct from v_version_de_hoy
            or v_caso.resuelto_en <= pg_catalog.now() - pg_catalog.make_interval(days => v_dias)
-           or v_gravedad > v_caso.gravedad then
+           or v_gravedad > v_caso.gravedad
+           or (p_version_aceptada <> v_version_de_hoy
+               and not exists (select 1 from control.version_del_caso x
+                     where x.revision_id = v_caso.id and x.numero_de_version = p_version_aceptada)) then
           v_caso := null;
         end if;
       end if;
@@ -1711,6 +1715,13 @@ begin
       values (nucleo.uuid_nuevo(), p_op_id, p_aviso, v_negocio, v_caso.id, p_motivo, p_origen,
         v_publicado.numero_de_version, p_cuenta, pg_catalog.clock_timestamp());
   end if;
+  -- Qué versiones tocó, también si solo se contó (R34): la que estaba a la vista
+  -- y, si postuló con otra, la que aceptó. Sin decir quién ni a qué hora.
+  insert into control.version_del_caso (revision_id, numero_de_version, papel)
+    select v_caso.id, x.numero, x.papel
+      from (values (v_publicado.numero_de_version, 'publicada'), (p_version_aceptada, 'aceptada')) x (numero, papel)
+      where x.papel = 'publicada' or x.numero <> v_publicado.numero_de_version
+    on conflict do nothing;
   perform nucleo.firmar_contexto(v_tenant_previo, v_cuenta_previa);
   -- Nunca dice si se sumó a un caso ni a cuál.
   return 'recibido';
@@ -1882,6 +1893,29 @@ begin
   perform nucleo.firmar_contexto(null, p_cuenta);
 end
 $function$
+;
+
+-- Cómo está hoy un aviso que ya salió al público, en una palabra para el equipo (RF-TAL-17): a_la_vista, pausado, vencido, cerrado, corrigiendose (lo cerró para corregirlo, o ya lo está cambiando), esperando_al_equipo, no_aprobado o retirado (lo retiró el equipo y no ha vuelto). Pide el negocio firmado. La llama solo empleo.leer_caso.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.aviso_hoy(p_negocio uuid, p_aviso uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select case
+        when a.situacion = 'rechazado' and empleo.retirada_por_el_equipo(p_negocio, p_aviso, p.numero_de_version) then 'retirado'
+        when a.situacion = 'rechazado' then 'no_aprobado'
+        when a.situacion = 'en_revision' then 'esperando_al_equipo'
+        when a.situacion = 'borrador' or (a.situacion = 'cerrado' and p.corregir_hasta > pg_catalog.now()) then 'corrigiendose'
+        when a.situacion = 'cerrado' then 'cerrado'
+        when p.vence_en <= pg_catalog.now() then 'vencido'
+        when a.situacion = 'pausado' then 'pausado'
+        when a.situacion = 'publicado' then 'a_la_vista'
+      end
+      from empleo.aviso a join empleo.aviso_publicado p on p.id = a.id
+     where a.tenant_id = p_negocio and a.id = p_aviso
+  $function$
 ;
 
 -- La persona abierta por el portero bloquea al negocio del aviso de una postulación suya (CV043 si no lo es): desde entonces el negocio no ve sus postulaciones, no le escribe ni le propone entrevistas (CV064, como si se hubiera retirado), ella tampoco le escribe (CV081), y su entrevista vigente con él se cancela por ella (una aceptada cuya hora ya pasó queda realizada) y se anota en la línea de tiempo. Bloquear otra vez no cambia nada. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051. Reportar al negocio llega con RF-TAL-17.
@@ -3941,7 +3975,7 @@ end
 $function$
 ;
 
--- Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. El caso del primer aviso de una persona jurídica trae la dirección de su local, su huella (la que pide verificar_direccion_del_local) y si la última marca del equipo sigue valiendo (direccionDelLocal); a una persona natural, nunca. El caso del primer aviso de una empresa trae además su identificador, su razón social y cuándo se miró (empresa); el de una persona natural, nunca. Salvo en uno de cancelaciones, trae la frase del negocio (RF-TAL-54); y el del primer aviso, si el negocio ya guardó su ficha, la huella del nombre y la frase que se leen, que pide empleo.resolver_revision. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.
+-- Un caso de la cola del equipo: el aviso, sus opciones, el nombre del negocio y el distrito, nunca postulaciones; un caso de cancelaciones dice además cuántas fueron y cuándo, sin la persona ni la entrevista; uno de reporte, cuántos reportes hubo por motivo, el primero, el último y los de más, nunca quién reportó ni de dónde. Uno de reporte trae también cómo está el aviso hoy (avisoHoy, empleo.aviso_hoy) y los textos que se reportaron, tal como salieron (textos, empleo.textos_del_caso): el puesto, las tareas y las opciones del caso son los de hoy (R34). El caso del primer aviso de una persona jurídica trae la dirección de su local, su huella (la que pide verificar_direccion_del_local) y si la última marca del equipo sigue valiendo (direccionDelLocal); a una persona natural, nunca. El caso del primer aviso de una empresa trae además su identificador, su razón social y cuándo se miró (empresa); el de una persona natural, nunca. Salvo en uno de cancelaciones, trae la frase del negocio (RF-TAL-54); y el del primer aviso, si el negocio ya guardó su ficha, la huella del nombre y la frase que se leen, que pide empleo.resolver_revision. Solo con el equipo abierto (CV052). Anota la lectura antes de entregar.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.leer_caso(p_revision uuid)
  RETURNS jsonb
@@ -4050,12 +4084,20 @@ begin
       'direccionDelLocal', v_direccion,
       'empresa', v_empresa,
       'frase', v_frase,
-      'huellaDeLaFicha', v_huella_de_la_ficha)
+      'huellaDeLaFicha', v_huella_de_la_ficha,
+      'avisoHoy', null, 'textos', null)
     into v_resultado
     from empleo.aviso a
     join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
     join nucleo.tenant t on t.id = a.tenant_id
     where a.tenant_id = v_caso.negocio_id and a.id = v_caso.aviso_id;
+  -- Un reporte: cómo está el aviso hoy y los textos que se reportaron, al lado
+  -- del de hoy, que el negocio pudo cambiar después (R34).
+  if v_caso.motivo_de_entrada = 'reporte' then
+    v_resultado := v_resultado || pg_catalog.jsonb_build_object(
+      'avisoHoy', empleo.aviso_hoy(v_caso.negocio_id, v_caso.aviso_id),
+      'textos', empleo.textos_del_caso(v_caso.negocio_id, v_caso.aviso_id, v_caso.id, v_resultado));
+  end if;
   perform nucleo.firmar_contexto(null, v_cuenta);
   return v_resultado;
 end
@@ -6663,7 +6705,7 @@ end
 $function$
 ;
 
--- Cualquiera, con su cuenta abierta por el portero o sin ninguna, reporta un aviso a la vista y sin vencer (CV043 si no) con un motivo de empleo.motivo_de_reporte (22023 si no). Con cuenta, toma su candado y cuenta su tope del día (CV082). Responde recibido sin decir si se sumó a un caso. El mismo op_id con lo mismo responde lo mismo; con otros datos, CV051. De lo que solo se contó no se guardan los datos: con la misma cuenta responde recibido sin compararlos ni sumar otro, y sin cuenta suma otra vez. Nunca guarda la IP (RF-TAL-17).
+-- Cualquiera, con su cuenta abierta por el portero o sin ninguna, reporta un aviso a la vista y sin vencer (CV043 si no) con un motivo de empleo.motivo_de_reporte (22023 si no). Con cuenta, toma su candado y cuenta su tope del día (CV082). Responde recibido sin decir si se sumó a un caso. El mismo op_id con lo mismo responde lo mismo; con otros datos, CV051. De lo que solo se contó no se guardan los datos: con la misma cuenta responde recibido sin compararlos ni sumar otro, y sin cuenta suma otra vez. Si esa cuenta postuló al aviso, el caso anota también la versión que aceptó, sin decir quién. Nunca guarda la IP (RF-TAL-17).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.reportar_aviso(p_op_id uuid, p_aviso uuid, p_motivo text)
  RETURNS text
@@ -6673,6 +6715,7 @@ CREATE OR REPLACE FUNCTION empleo.reportar_aviso(p_op_id uuid, p_aviso uuid, p_m
 AS $function$
 declare
   v_cuenta uuid := nucleo.cuenta_actual();
+  v_aceptada integer;
 begin
   if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
     raise exception 'Empleo corre en read committed' using errcode = 'CV055';
@@ -6680,13 +6723,16 @@ begin
   -- Con cuenta, su candado y su tope; sin cuenta, solo el freno del servidor.
   if v_cuenta is not null then
     perform empleo.trabar_persona_viva(v_cuenta);
+    -- Si postuló, la versión que aceptó: el equipo también la lee (R34).
+    select p.numero_de_version_del_aviso into v_aceptada from empleo.postulacion p
+      where p.aviso_publicado_id = p_aviso and p.cuenta_id = v_cuenta and p.estado = 'activo';
   end if;
-  return empleo.anotar_reporte(p_op_id, p_aviso, p_motivo, v_cuenta, 'ficha', true);
+  return empleo.anotar_reporte(p_op_id, p_aviso, p_motivo, v_cuenta, 'ficha', true, v_aceptada);
 end
 $function$
 ;
 
--- La persona abierta por el portero reporta el aviso de una postulación suya (CV043 si no lo es), aunque el aviso ya no esté a la vista (decisión D5): por ejemplo, después de bloquear al negocio. Lo demás, como empleo.reportar_aviso.
+-- La persona abierta por el portero reporta el aviso de una postulación suya (CV043 si no lo es), aunque el aviso ya no esté a la vista (decisión D5): por ejemplo, después de bloquear al negocio. El caso anota también la versión que aceptó al postular (R34). Lo demás, como empleo.reportar_aviso.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.reportar_desde_postulacion(p_op_id uuid, p_postulacion uuid, p_motivo text)
  RETURNS text
@@ -6697,14 +6743,15 @@ AS $function$
 declare
   v_cuenta uuid := empleo.revisar_persona();
   v_aviso uuid;
+  v_aceptada integer;
 begin
   perform empleo.trabar_persona_viva(v_cuenta);
-  select p.aviso_publicado_id into v_aviso from empleo.postulacion p
+  select p.aviso_publicado_id, p.numero_de_version_del_aviso into v_aviso, v_aceptada from empleo.postulacion p
     where p.id = p_postulacion and p.cuenta_id = v_cuenta and p.estado = 'activo';
   if not found then
     raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
   end if;
-  return empleo.anotar_reporte(p_op_id, v_aviso, p_motivo, v_cuenta, 'postulacion', false);
+  return empleo.anotar_reporte(p_op_id, v_aviso, p_motivo, v_cuenta, 'postulacion', false, v_aceptada);
 end
 $function$
 ;
@@ -7917,6 +7964,21 @@ end
 $function$
 ;
 
+-- Los sellos de control.version_del_caso (BD-09), sin la hora ni quién: con ellos se podría saber quién reportó (RF-TAL-17).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.sellar_version_del_caso()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  new.creado_en := pg_catalog.date_trunc('day', pg_catalog.now(), 'UTC');
+  new.creado_por := null;
+  return new;
+end
+$function$
+;
+
 -- Los sellos de control.visita_por_hora (BD-09), sin minutos ni quién: el instante de una visita no se guarda (RF-TAL-24, decisión 1).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.sellar_visita()
@@ -8039,6 +8101,25 @@ end
 $function$
 ;
 
+-- Lo que se lee de un aviso, para saber si dos textos son el mismo (RF-TAL-17): el puesto, las tareas, el oficio, si pide experiencia y cada opción en su orden, con el sueldo como importe (1300 y 1300.00 son iguales). Deja fuera los ids de las opciones, que guardar cambia, y todo lo demás, como el local. Recibe el contenido de empleo.aviso_version o lo mismo con sus nombres. La llama solo empleo.textos_del_caso.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.texto_comparable(p_contenido jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select pg_catalog.jsonb_build_object(
+      'puesto', p_contenido ->> 'puesto', 'tareas', p_contenido ->> 'tareas', 'oficio', p_contenido ->> 'oficio',
+      'pideExperiencia', p_contenido -> 'pideExperiencia',
+      'opciones', (select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+          'sueldo', (o ->> 'sueldo')::numeric, 'moneda', o ->> 'moneda', 'unidad', o ->> 'unidad',
+          'horasPorSemana', o -> 'horasPorSemana', 'diasPorSemana', o -> 'diasPorSemana',
+          'personas', o -> 'personas') order by (o ->> 'orden')::integer)
+        from pg_catalog.jsonb_array_elements(p_contenido -> 'opciones') o))
+  $function$
+;
+
 -- El texto de un mensaje sin espacios a los lados, o 22023 si queda vacío o pasa de 1000 caracteres.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.texto_de_mensaje(p_texto text)
@@ -8056,6 +8137,42 @@ begin
   return v_texto;
 end
 $function$
+;
+
+-- Los textos del aviso que tocaron los reportes de un caso (RF-TAL-17), tal como salieron: primero los publicados, del más nuevo al más viejo, y después el que aceptó quien postuló y reportó, si es otro. De cada uno, su papel, si es igual al de hoy (p_hoy, como lo arma empleo.leer_caso), el puesto, las tareas, el oficio, si pide experiencia y las opciones, sin sus ids. Nunca el local, el distrito, quién reportó, cuántos ni cuándo. Pide el negocio firmado. La llama solo empleo.leer_caso.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.textos_del_caso(p_negocio uuid, p_aviso uuid, p_revision uuid, p_hoy jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- Un mismo texto sale una vez, como publicado si lo estuvo, aunque haya
+    -- salido con dos números. La versión de cada reporte guardado sale también de
+    -- su fila: uno que llegó mientras se aplicaba esta migración no la anotó.
+    with textos as (
+      select distinct on (c.comparable) x.papel, v.numero, v.contenido, c.comparable
+        from (select y.numero_de_version, y.papel from control.version_del_caso y where y.revision_id = p_revision
+              union
+              select r.numero_de_version, 'publicada' from control.reporte_de_aviso r where r.revision_id = p_revision) x
+        join empleo.aviso_version v
+          on v.tenant_id = p_negocio and v.aviso_id = p_aviso and v.numero = x.numero_de_version
+        cross join lateral (select empleo.texto_comparable(v.contenido) as comparable) c
+       order by c.comparable, (x.papel = 'publicada') desc, v.numero desc
+    )
+    -- Campo por campo: lo que se sume a la versión, como cuál local, no sale solo.
+    select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'papel', t.papel, 'igualAlDeHoy', t.comparable = empleo.texto_comparable(p_hoy),
+        'puesto', t.contenido ->> 'puesto', 'tareas', t.contenido ->> 'tareas',
+        'oficio', t.contenido ->> 'oficio', 'pideExperiencia', t.contenido -> 'pideExperiencia',
+        'opciones', (select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+            'orden', o -> 'orden', 'sueldo', o ->> 'sueldo', 'moneda', o ->> 'moneda', 'unidad', o ->> 'unidad',
+            'horasPorSemana', o -> 'horasPorSemana', 'diasPorSemana', o -> 'diasPorSemana',
+            'personas', o -> 'personas') order by (o ->> 'orden')::integer), '[]'::jsonb)
+          from pg_catalog.jsonb_array_elements(t.contenido -> 'opciones') o))
+        order by (t.papel = 'publicada') desc, t.numero desc), '[]'::jsonb)
+      from textos t
+  $function$
 ;
 
 -- Un tipo de página no tiene dos vigencias activas que se cruzan, y a lo sumo uno vigente es el resto (23P01).
