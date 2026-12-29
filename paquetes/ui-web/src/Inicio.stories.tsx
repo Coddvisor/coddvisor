@@ -6,7 +6,7 @@ import { BotonEnlace, Enlace } from "./Boton.tsx";
 import { Pila } from "./Composicion.tsx";
 import { Pastilla } from "./Estados.tsx";
 import { IconoCasa, IconoMas, IconoMensaje, IconoReloj, IconoUsuarios } from "./Iconos.tsx";
-import { ListaDeFilas } from "./ListaDeFilas.tsx";
+import { ListaDeTareas } from "./ListaDeTareas.tsx";
 
 const meta: Meta = { title: "Composición/Inicio" };
 export default meta;
@@ -85,7 +85,7 @@ export const Completo: StoryObj = {
     <Pila espacio="grande">
       <Accesos nombre="Lo que más hace" principal={PUBLICAR} otros={[REVISAR]} />
       <BandaDeCifras nombre="Sus cifras" cifras={CIFRAS} />
-      <ListaDeFilas forma="tareas" nombre="Por resolver" filas={TAREAS} />
+      <ListaDeTareas nombre="Por resolver" tareas={TAREAS} />
     </Pila>
   ),
 };
@@ -127,10 +127,9 @@ export const DosPorRevisar: StoryObj = {
           { id: "e", rotulo: "Entrevistas, próximos 7 días", valor: "0", nota: "Ninguna" },
         ]}
       />
-      <ListaDeFilas
-        forma="tareas"
+      <ListaDeTareas
         nombre="Por resolver"
-        filas={[
+        tareas={[
           ...TAREAS.slice(0, 1),
           {
             id: "otra",
@@ -154,10 +153,9 @@ export const TextoLargo: StoryObj = {
         principal={{ ...PUBLICAR, detalle: "Ya usó las 3 de este mes. Vuelven el 01/01/2027" }}
         otros={[REVISAR]}
       />
-      <ListaDeFilas
-        forma="tareas"
+      <ListaDeTareas
         nombre="Por resolver"
-        filas={[
+        tareas={[
           {
             id: "1",
             apura: true,

@@ -8,11 +8,8 @@
 //
 // Con `forma="accesos"` (R36) es la lista de lo que hay en otras pantallas, como Mi perfil: va dentro de
 // una tarjeta, sin caja propia, y cada fila lleva su ícono y una flecha.
-//
-// Con `forma="tareas"` (R51) es lo que falta hacer (EX-15): cada fila lleva su ícono, qué pasa y un solo botón.
-// Varias filas pueden decir «Revisar»: el lector de pantalla lee además el título y los datos de la suya.
-import { listaDeFilas, tonoDeTarea } from "@coddvisor/ui-recetas";
-import { cloneElement, type MouseEvent, type ReactElement, type ReactNode, useId } from "react";
+import { listaDeFilas } from "@coddvisor/ui-recetas";
+import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { IconoIr } from "./Iconos.tsx";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
@@ -43,42 +40,22 @@ export interface FilaDeAcceso extends Pick<FilaDeLista, "id" | "titulo" | "detal
   readonly icono: ReactElement;
 }
 
-/** Algo por hacer: qué pasa, hasta cuándo y su botón. */
-export interface FilaDeTarea extends Pick<FilaDeLista, "id" | "titulo" | "detalles"> {
-  /** Decorativo. */
-  readonly icono: ReactElement;
-  /** El único botón de la fila: un verbo. */
-  readonly accion: ReactElement<{ readonly "aria-describedby"?: string }>;
-  /** Tiene plazo o frena algo: su ícono va en el color de aviso. Lo que apura lo dice también el texto. */
-  readonly apura?: boolean;
-}
-
 export type PropsDeListaDeFilas = {
   /** Cómo se anuncia la lista: el mismo texto que la nombra en la pantalla. */
   readonly nombre: string;
 } & (
   | { readonly forma?: "caja"; readonly filas: readonly FilaDeLista[] }
   | { readonly forma: "accesos"; readonly filas: readonly FilaDeAcceso[] }
-  | { readonly forma: "tareas"; readonly filas: readonly FilaDeTarea[] }
 );
 
 export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
   const s = listaDeFilas({ forma });
-  const base = useId();
   return (
     <ul aria-label={nombre} className={s.raiz()}>
-      {filas.map((f: FilaDeLista & Partial<Pick<FilaDeTarea, "icono" | "apura">>, i) => (
+      {filas.map((f: FilaDeLista & { readonly icono?: ReactElement }) => (
         <li key={f.id} className={s.fila()}>
-          {f.icono ? (
-            <span
-              className={
-                forma === "tareas" ? `${s.icono()} ${tonoDeTarea({ apura: f.apura })}` : s.icono()
-              }
-            >
-              {f.icono}
-            </span>
-          ) : null}
-          <div id={forma === "tareas" ? `${base}-${i}` : undefined} className={s.cuerpo()}>
+          {f.icono ? <span className={s.icono()}>{f.icono}</span> : null}
+          <div className={s.cuerpo()}>
             <span className={s.titulo()}>
               {f.href ? (
                 <EnlaceDeLaPagina
@@ -93,8 +70,8 @@ export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
                 f.titulo
               )}
             </span>
-            {(f.detalles ?? []).map((d, n) => (
-              <span key={n} className={s.detalle()}>
+            {(f.detalles ?? []).map((d, i) => (
+              <span key={i} className={s.detalle()}>
                 {d}
               </span>
             ))}
@@ -102,11 +79,7 @@ export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
           {f.estado || f.accion ? (
             <div className={s.pie()}>
               {f.estado ? <div className={s.estado()}>{f.estado}</div> : null}
-              {forma === "tareas"
-                ? cloneElement(f.accion as FilaDeTarea["accion"], {
-                    "aria-describedby": `${base}-${i}`,
-                  })
-                : f.accion}
+              {f.accion}
             </div>
           ) : null}
           {f.nota ? <p className={s.nota()}>{f.nota}</p> : null}

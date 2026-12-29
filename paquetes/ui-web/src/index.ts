@@ -99,11 +99,15 @@ export {
 export {
   type FilaDeAcceso,
   type FilaDeLista,
-  type FilaDeTarea,
   ListaDeFilas,
   type PropsDeListaDeFilas,
 } from "./ListaDeFilas.tsx";
 export { ListaDePasos, type PropsDeLaListaDePasos } from "./ListaDePasos.tsx";
+export {
+  ListaDeTareas,
+  type PropsDeListaDeTareas,
+  type TareaPorHacer,
+} from "./ListaDeTareas.tsx";
 export {
   ListaParaElegir,
   type OpcionParaElegir,

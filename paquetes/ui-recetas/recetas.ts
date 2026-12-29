@@ -1057,10 +1057,6 @@ export const conversacion = tv({
 const CUADRO_DEL_ICONO =
   "grid place-items-center size-control-md shrink-0 self-start rounded-control [&>svg]:size-icon-md";
 
-/** La fila que se toca entera lleva el foco de su enlace, que la cubre. */
-const FOCO_DE_LA_FILA =
-  "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring";
-
 /**
  * Una lista de filas (EX-08): una cosa por fila, con su nombre, sus datos en
  * el texto apagado, su situación y, si tiene, lo que se hace con ella. En el
@@ -1070,8 +1066,12 @@ const FOCO_DE_LA_FILA =
 export const listaDeFilas = tv({
   slots: {
     raiz: "flex flex-col m-0 p-0 list-none",
-    fila: "relative flex border-border",
-    icono: "",
+    fila: [
+      // La fila con enlace se toca entera y lleva el foco de su enlace.
+      "relative flex border-border",
+      "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
+    ],
+    icono: "contents [&>svg]:shrink-0 [&>svg]:size-icon-md",
     flecha: "shrink-0 size-icon-md text-muted-foreground",
     cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground wrap-anywhere",
@@ -1096,7 +1096,6 @@ export const listaDeFilas = tv({
           "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
         ],
         fila: [
-          FOCO_DE_LA_FILA,
           "flex-col gap-3 px-4 py-4 border-b last:border-b-0",
           "desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between",
           "transition-[background-color] duration-(--duration-hover-out) ease-ui",
@@ -1113,32 +1112,39 @@ export const listaDeFilas = tv({
       // una línea, también de lo que tienen encima. El ícono, el nombre y la flecha dicen que se tocan
       // (EX-18); al pasar, el nombre se subraya, como en las tarjetas que se tocan enteras.
       accesos: {
-        fila: [FOCO_DE_LA_FILA, "items-center gap-3 py-1 border-t"],
-        icono: "contents [&>svg]:shrink-0 [&>svg]:size-icon-md",
+        fila: "items-center gap-3 py-1 border-t",
         cuerpo: "flex-1",
         enlace: "hover:underline underline-offset-4",
-      },
-      // Lo que falta hacer (R51, EX-15): el ícono en su cuadro, qué pasa y su botón. La fila no se toca
-      // entera: la decisión es el botón. En el teléfono baja, con todo el ancho para el texto.
-      tareas: {
-        raiz: [
-          "rounded-card border border-border bg-card",
-          "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
-        ],
-        fila: "gap-3 px-4 py-4 border-b last:border-b-0 flex-wrap tablet:flex-nowrap tablet:items-center desktop:px-6",
-        icono: CUADRO_DEL_ICONO,
-        cuerpo: "flex-1 basis-0",
-        pie: "basis-full tablet:basis-auto tablet:shrink-0",
       },
     },
   },
   defaultVariants: { forma: "caja" },
 });
 
-/** El tono del cuadro del ícono de una tarea: el que apura, en el color de aviso, con su texto al lado (EX-18). */
-export const tonoDeTarea = tv({
+/**
+ * Lo que falta hacer (R51, EX-15): el ícono en su cuadro, qué pasa y su botón. La fila no se toca entera: la decisión
+ * es el botón, y ahí va el foco. En el teléfono baja, con todo el ancho para el texto. Va aparte de `listaDeFilas`
+ * para que la baje solo la pantalla que la usa (RF-TAL-27).
+ */
+export const listaDeTareas = tv({
+  slots: {
+    raiz: [
+      "flex flex-col m-0 p-0 list-none rounded-card border border-border bg-card",
+      "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+    ],
+    fila: "flex gap-3 px-4 py-4 border-border border-b last:border-b-0 flex-wrap tablet:flex-nowrap tablet:items-center desktop:px-6",
+    icono: CUADRO_DEL_ICONO,
+    cuerpo: "flex flex-col gap-1 min-w-0 flex-1 basis-0",
+    titulo: "text-body font-medium text-foreground wrap-anywhere",
+    detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
+    pie: "flex flex-col gap-2 basis-full tablet:basis-auto tablet:shrink-0",
+  },
   variants: {
-    apura: { true: "bg-warning-surface text-warning", false: "bg-muted text-foreground" },
+    // El ícono de la que apura va en el color de aviso; lo que apura lo dice también el texto (EX-18).
+    apura: {
+      true: { icono: "bg-warning-surface text-warning" },
+      false: { icono: "bg-muted text-foreground" },
+    },
   },
   defaultVariants: { apura: false },
 });

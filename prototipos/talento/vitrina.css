@@ -416,10 +416,6 @@
 .vitrina .datos .dato + .dato { border-top: 1px solid var(--borde); }
 .vitrina .det-lado { position: sticky; top: var(--bajo-cabecera); max-height: calc(100vh - 200px); overflow: auto; border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); padding: var(--s-5) var(--s-5) 0; }
 .vitrina .det-lado .pie-det { background: var(--tarjeta); margin: 0 calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5); }
-.vitrina .mini-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
-.vitrina .mini-cifras div { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3); border-radius: var(--r-panel); background: var(--superficie); }
-.vitrina .mini-cifras b { font-size: 20px; font-weight: 500; }
-.vitrina .mini-cifras span { font-size: var(--t-label); color: var(--texto-3); }
 .vitrina small { font-size: var(--t-label); }
 @keyframes v-aparece { from { opacity: 0; } }
 @keyframes v-baja { from { opacity: 0; translate: 0 -4px; } }
@@ -456,6 +452,9 @@
   .vitrina .cifra-c:nth-child(odd) { border-left: 0; }
   .vitrina .cifra-c:nth-child(-n+2) { border-top: 0; }
   .vitrina .cifra-c b { font-size: 20px; }
+  .vitrina .cifra-c:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .vitrina .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
+  .vitrina .pendiente > .btn { grid-column: 1 / -1; }
   .vitrina .rejilla-2 { grid-template-columns: minmax(0, 1fr); }
   .vitrina .acciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vitrina .accion { flex-direction: column; align-items: flex-start; min-height: 96px; }
@@ -467,7 +466,6 @@
   .vitrina .fila-c > :last-child { grid-column: 2; justify-self: start; }
   .vitrina .fila-p { grid-template-columns: minmax(0, 1fr); }
   .vitrina .fila-p__fin { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-  .vitrina .mini-cifras b { font-size: 18px; }
   .vitrina .tabla th:first-child, .vitrina .tabla td:first-child { padding-left: var(--s-4); }
   .vitrina .ocultar-cel { display: none !important; }
   .vitrina .dato { grid-template-columns: minmax(0, 1fr); gap: 0; }

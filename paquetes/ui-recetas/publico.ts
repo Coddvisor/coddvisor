@@ -86,6 +86,7 @@ export {
   listaDeDatos,
   listaDeFilas,
   listaDePasos,
+  listaDeTareas,
   listaParaElegir,
   listaYDetalle,
   marco,
@@ -123,6 +124,5 @@ export {
   tarjetaDeCifra,
   textoLegal,
   titulo,
-  tonoDeTarea,
   vacio,
 } from "./recetas.ts";
