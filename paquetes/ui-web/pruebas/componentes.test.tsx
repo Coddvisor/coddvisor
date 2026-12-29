@@ -640,11 +640,10 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<\/h1>.*Registre su negocio\..*Entrar<\/button>.*<p>Tres pasos<\/p>/s);
   });
 
-  it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, común, angosta, de entrar o la columna de hoy", () => {
-    const ancho = (a: "ancha" | "comun" | "angosta" | "entrar" | "columna") =>
+  it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, angosta, de entrar o la columna de hoy", () => {
+    const ancho = (a: "ancha" | "angosta" | "entrar" | "columna") =>
       /max-w-([a-z-]+)/.exec(html(<Pagina ancho={a}>Texto</Pagina>))?.[1];
     assert.strictEqual(ancho("ancha"), "content-wide");
-    assert.strictEqual(ancho("comun"), "content-common");
     assert.strictEqual(ancho("angosta"), "content-narrow");
     assert.strictEqual(ancho("entrar"), "content-entry");
     assert.strictEqual(ancho("columna"), "column");
@@ -668,8 +667,8 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
-  it("EX-26, EX-17: la cabecera, el pie y la portada siguen el ancho común de la página, y ningún otro", () => {
-    const anchos = (ancho: PropsDelMarco["ancho"]) => {
+  it("EX-33, EX-17: la cabecera, la portada y el pie van siempre a lo ancho, sea cual sea la página que llevan", () => {
+    for (const ancho of ["ancha", "angosta", "entrar", "columna"] as const) {
       const h = html(
         <Marco
           nombre="Coddvisor Talento"
@@ -677,21 +676,19 @@ describe("ui-web: los componentes del catálogo", () => {
           textoSaltar="Ir al contenido"
           hrefInicio="/"
           enlacesDelPie={[]}
-          ancho={ancho}
         >
           <Encabezado portada="baja" titulo="Mi cuenta" bajada="ana@ejemplo.pe" />
+          <Pagina ancho={ancho}>Texto</Pagina>
         </Marco>,
       );
-      return {
-        comun: /^<div data-ancho="comun"/.test(h),
-        // La línea privada, la firma, la portada y el pie: los cuatro con la misma regla.
-        cajas: [...h.matchAll(/group-data-\[ancho=comun\]\/marco:max-w-content-common/g)].length,
-      };
-    };
-    assert.deepEqual(anchos("comun"), { comun: true, cajas: 4 });
-    // Una página de entrar o angosta va bajo la cabecera de siempre: solo la común la angosta.
-    for (const otro of ["ancha", "angosta", "entrar", "columna", undefined] as const)
-      assert.deepEqual(anchos(otro), { comun: false, cajas: 4 });
+      // La línea privada, la firma, la portada y el pie. La página, aparte, con su propio ancho.
+      const suyas = h.replace(/<div class="mx-auto w-full flex flex-col[^>]*>Texto<\/div>/, "");
+      assert.notInclude(suyas, "Texto<");
+      const topes = [...suyas.matchAll(/class="mx-auto w-full ([^"]*)"/g)].map((m) =>
+        (m[1] ?? "").split(" ").filter((c) => c.includes("max-w-")),
+      );
+      assert.deepEqual(topes, Array(4).fill(["max-w-content-wide"]), ancho);
+    }
   });
 
   // El marco con su menú (R12, T28): el menú del lado, la cuenta y la barra de abajo del teléfono.

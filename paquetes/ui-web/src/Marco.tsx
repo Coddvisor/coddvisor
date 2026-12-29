@@ -10,7 +10,7 @@
 // cuenta (o la acción, para quien no entró). Si con la letra grande sus nombres no caben («Mis
 // postulaciones»), la barra lo dice y la receta deja a la vista solo el de la marcada. A la derecha de la
 // cabecera, la acción, secundaria (EX-10), y la cuenta, con sus iniciales, que abre su menú.
-import { boton, marco, type PropsDePagina } from "@coddvisor/ui-recetas";
+import { boton, marco } from "@coddvisor/ui-recetas";
 import type { ReactElement, ReactNode } from "react";
 import { BotonEnlace } from "./Boton.tsx";
 import { Iniciales } from "./Iniciales.tsx";
@@ -91,11 +91,6 @@ export interface PropsDelMarco {
   /** La página ya se ve y todavía le falta lo que empuja el pie: no se muestra hasta saber dónde va, y no salta. */
   readonly pieEnCamino?: boolean | undefined;
   /**
-   * El ancho de la página que lleva (Pagina). Con el común, la cabecera, la portada y el pie miden lo
-   * mismo que ella; con cualquier otro, van a lo ancho.
-   */
-  readonly ancho?: PropsDePagina["ancho"];
-  /**
    * La firma y los enlaces del pie se abren en otra pestaña: para una página que guarda lo escrito solo en su
    * memoria, donde salir en la misma lo borraría (el CV a toques, RF-TAL-29). Tampoco dicen de qué paso vienen.
    */
@@ -128,7 +123,6 @@ export function Marco({
   cuenta,
   porLlegar = 0,
   pieEnCamino = false,
-  ancho,
   salidasAparte,
   alNavegar,
   children,
@@ -146,7 +140,7 @@ export function Marco({
   return (
     <NavegacionDelCatalogo.Provider value={alNavegar}>
       <ProveedorDeMensajes>
-        <div data-ancho={ancho === "comun" ? ancho : undefined} className={s.raiz()}>
+        <div data-marco="" className={s.raiz()}>
           <a href="#contenido" className={s.saltar()}>
             {textoSaltar}
           </a>

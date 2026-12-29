@@ -207,7 +207,6 @@ export const variables = [
   "--size-aside-narrow",
   "--size-check",
   "--size-column",
-  "--size-content-common",
   "--size-content-entry",
   "--size-content-narrow",
   "--size-content-wide",
