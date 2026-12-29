@@ -10,6 +10,7 @@
   --*: initial;
   --breakpoint-desktop: 61.25rem;
   --breakpoint-tabbar: 13.5rem;
+  --breakpoint-tabbar-four: 16.5rem;
   --breakpoint-tablet: 47.5rem;
   --breakpoint-wide: 75rem;
   /* La letra y la curva de lo que no dice otra. Un movimiento sin su tiempo
@@ -106,6 +107,7 @@
   --spacing-amount-field: var(--size-amount-field);
   --spacing-aside: var(--size-aside);
   --spacing-aside-narrow: var(--size-aside-narrow);
+  --spacing-board-column: var(--size-board-column);
   --spacing-check: var(--size-check);
   --spacing-column: var(--size-column);
   --spacing-content-entry: var(--size-content-entry);

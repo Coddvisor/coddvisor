@@ -105,6 +105,12 @@ function franja(): string {
     .join("");
 }
 
+/**
+ * Lo que sigue al adelanto, sin dibujarse: un programa que muestra un adelanto largo lo llenaría con el
+ * cuerpo, y un código se leería con el celular bloqueado.
+ */
+const RELLENO_DEL_ADELANTO = "\u034f\u200c\u00a0".repeat(120);
+
 function enHtml(carta: Carta): string {
   const { marca } = carta;
   const producto = marca.producto
@@ -127,7 +133,7 @@ function enHtml(carta: Carta): string {
     `<html lang="${h(carta.idioma)}">`,
     `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${h(carta.asunto)}</title></head>`,
     `<body style="margin:0;padding:0;background:${color.muted};">`,
-    `<div style="display:none;max-height:0;overflow:hidden;">${h(carta.adelanto)}</div>`,
+    `<div style="display:none;max-height:0;overflow:hidden;">${h(carta.adelanto)}${RELLENO_DEL_ADELANTO}</div>`,
     `<table ${TABLA} width="100%" style="background:${color.muted};"><tr><td align="center" style="padding:28px 14px;">`,
     `<table ${TABLA} width="100%" style="max-width:${ANCHO}px;background:${color.card};border:1px solid ${color.border};border-radius:20px;border-collapse:separate;overflow:hidden;">`,
     `<tr><td style="padding:28px 24px 26px;background:${color["brand-stripe-1"]};border-radius:19px 19px 0 0;"><table ${TABLA}><tr>`,

@@ -18,6 +18,7 @@
 import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  IconoBandeja,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
@@ -51,13 +52,14 @@ import {
   type Quien,
   VISITA,
 } from "../menu.ts";
-import { PUBLICAR_AVISOS, puede, veSuEquipo } from "../negocio.ts";
+import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES, veSuEquipo } from "../negocio.ts";
 
 const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   avisos: <IconoBuscar />,
   para_negocios: <IconoTienda />,
   mis_postulaciones: <IconoEnviar />,
   mis_avisos: <IconoMaletin />,
+  postulantes: <IconoBandeja />,
   su_equipo: <IconoUsuarios />,
   cifras: <IconoLista />,
   revision: <IconoMaletin />,
@@ -112,6 +114,7 @@ async function leerQuienMira(): Promise<DelMarco> {
         // Una caída pasajera no se lo quita: el menú queda sin Su equipo ni «Publicar», pero con su negocio.
         tieneNegocio: c.datos.negocioActivo !== null && !sinLado,
         veSuEquipo: permisosLeidos ? veSuEquipo(permisosLeidos) : false,
+        revisaPostulantes: permisosLeidos ? puede(permisosLeidos, REVISAR_POSTULANTES) : false,
         publica: permisosLeidos ? puede(permisosLeidos, PUBLICAR_AVISOS) : false,
         // Un servidor de antes no manda la lista: se queda sin el menú del equipo.
         revisaAvisos: c.datos.partesDelEquipo?.includes("cola") === true,
@@ -242,6 +245,7 @@ function Disposicion() {
       porLlegar={menu.porLlegar}
       pieEnCamino={datos.portada === true && listaEnCamino}
       alNavegar={alNavegar}
+      mensajesDe={cambiando ? "" : (marco?.huella ?? undefined)}
     >
       {sinSuPagina ? (
         <Pagina ancho={datos.ancho}>

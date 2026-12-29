@@ -484,6 +484,23 @@ export const PERSONAS = {
   enlaceMalo: { correo: "persona-del-enlace-malo@example.com", nombre: "Persona de Prueba" },
   // R29, RF-TAL-02: la que ya abrió los negocios de su tope.
   topeDeNegocios: { correo: "duena-con-tres-negocios@example.com", nombre: "Dueña de Prueba" },
+  // R41, T17: el recorrido de Rosa en Postulantes (postulantes-recorrido.e2e.ts).
+  duenaEtapas: { correo: "duena-de-las-etapas@example.com", nombre: "Dueña de Prueba" },
+  equipoEtapas: { correo: "equipo-de-las-etapas@example.com", nombre: "Equipo de Prueba" },
+  enviadaEtapas: { correo: "persona-enviada-de-las-etapas@example.com", nombre: "Persona Enviada" },
+  interesaEtapas: {
+    correo: "persona-interesa-de-las-etapas@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaEtapas: { correo: "persona-proxima-de-las-etapas@example.com", nombre: "Persona Proxima" },
+  noSigueEtapas: {
+    correo: "persona-no-sigue-de-las-etapas@example.com",
+    nombre: "Persona No Sigue",
+  },
+  retiradaEtapas: {
+    correo: "persona-retirada-de-las-etapas@example.com",
+    nombre: "Persona Retirada",
+  },
   // RF-TAL-10: «Atrás» tras entrar otra cuenta en otra pestaña (atras-tras-cambiar-de-cuenta.e2e.ts).
   duenaAtras: { correo: "duena-de-atras@example.com", nombre: "Dueña de Prueba" },
   equipoAtras: { correo: "equipo-de-atras@example.com", nombre: "Equipo de Prueba" },

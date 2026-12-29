@@ -515,7 +515,7 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await irEnMaqueta(computadora, 'negocio', 'postulantes-a1');
     assert.equal(await abierta(), null);
   });
-  test('RF-TAL-10: antes de abrir, ni la lista, ni las columnas ni el buscador rápido nombran a quien postula', async () => {
+  test('RF-TAL-10: sin abrirla, ni la lista, ni las columnas ni el buscador rápido nombran a quien postula; abierta, su tarjeta sí', async () => {
     for (const bandeja of ['lista', 'columnas']) {
       await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1', { bandeja, pestanaQ: 'todos' });
       const hallados = await computadora.evaluar(() => {
@@ -530,9 +530,15 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
           return [...document.querySelectorAll('.paleta__item')].map((i) => i.innerText);
         };
         if (!buscar('Mis avisos').length) throw new Error('El buscador rápido no encuentra ni una pantalla.');
-        return C.E.postulantes.filter((p) => antes.includes(p.nombre) || buscar(p.nombre).length).map((p) => p.nombre);
+        const nombradas = C.E.postulantes.filter((p) => antes.includes(p.nombre)).map((p) => p.id);
+        return {
+          sinAbrir: C.E.postulantes.filter((p) => p.abierta == null && nombradas.includes(p.id)).map((p) => p.nombre),
+          enElBuscador: C.E.postulantes.filter((p) => buscar(p.nombre).length).map((p) => p.nombre),
+          abiertasConNombre: nombradas.length,
+        };
       });
-      assert.deepEqual(hallados, [], bandeja);
+      assert.deepEqual([hallados.sinAbrir, hallados.enElBuscador], [[], []], bandeja);
+      assert.ok(hallados.abiertasConNombre > 0, `${bandeja}: ninguna tarjeta abierta dice el nombre`);
     }
   });
   test('RF-TAL-10: si el aviso tiene varias opciones de pago, cada fila dice a cuál postuló; con una, ninguna', async () => {
@@ -541,7 +547,7 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
       'Postuló a S/ 80 por día, 24 horas por semana, en 3 días',
     ];
     // innerText: solo cuenta lo que se ve. El espacio que no se corta de «S/» se iguala.
-    const lasFilas = (nav) => nav.evaluar(() => [...document.querySelectorAll('.pl__btn, .tarjeta-q')]
+    const lasFilas = (nav) => nav.evaluar(() => [...document.querySelectorAll('.pl__btn, .tarjeta-q__abrir')]
       .map((f) => f.innerText.replace(/\s+/g, ' ')));
     for (const nav of cadaUna()) for (const bandeja of ['lista', 'columnas']) {
       const donde = `${bandeja}, ${nav === celular ? 'celular' : 'computadora'}`;
@@ -576,7 +582,7 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
         ...(await computadora.evaluar((cual) => {
           const grupos = cual === 'lista' ? [document.querySelector('.bandeja .lista')] : [...document.querySelectorAll('.cols .col')];
           return grupos.flatMap((g) => {
-            const dias = [...g.querySelectorAll('button[data-id]')].map((b) => window.C.E.postulantes.find((p) => p.id === b.dataset.id).hace);
+            const dias = [...g.querySelectorAll('[data-accion^="ver-q"]')].map((b) => window.C.E.postulantes.find((p) => p.id === b.dataset.id).hace);
             return dias.some((d, i) => i && d < dias[i - 1]) ? [`${cual}: no va de la más reciente a la más antigua (días: ${dias})`] : [];
           });
         }, bandeja)),
@@ -637,12 +643,10 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await desdeCero();
     await tocar(computadora, '[data-accion="ver-q"]', '[data-accion="no-sigue"]', '[data-accion="no-sigue-si"]');
     faltas.push(...(await computadora.evaluar(mensajePasajero, 'Respuesta enviada a')));
+    // También desde la tarjeta, sin abrir la ficha.
     await desdeCero();
-    await tocar(computadora, '[data-accion="elegir-varias"]', '[data-cambio="elegir-todos"]', '[data-accion="lote-no"]', '[data-accion="no-sigue-si"]');
+    await tocar(computadora, '[data-accion="responder-q"]', '[data-accion="para-la-proxima"]');
     faltas.push(...(await computadora.evaluar(mensajePasajero, 'Respuesta enviada a')));
-    await desdeCero();
-    await tocar(computadora, '[data-accion="elegir-varias"]', '[data-cambio="elegir-todos"]', '[data-accion="lote-interesa"]');
-    faltas.push(...(await computadora.evaluar(mensajePasajero, 'Les avisamos a')));
     // Quien ya recibió su respuesta: la ficha tampoco la deshace con otro botón.
     await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1', { pestanaQ: 'no' });
     await tocar(computadora, '[data-accion="ver-q"]');
@@ -1167,7 +1171,7 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
 
   // ---------- Lo que halló la revisión ----------
 
-  test('RF-TAL-30: «No sigue» solo propone como motivo un indispensable que le falta', async () => {
+  test('RF-TAL-30: «Esta vez no» solo propone como motivo un indispensable que le falta', async () => {
     const dialogo = async (id, abierta = true) => {
       await abrirMaqueta(celular, servidor.origen, 'negocio', 'postulantes-a1');
       return celular.evaluar(async (i, abrirAntes) => {
@@ -2208,8 +2212,8 @@ const CUATRO_PANTALLAS = [
   ['La ficha del trabajo, sin cuenta', 'visita', 'aviso-a1', ['Volver a los trabajos', 'Reportar este aviso']],
   ['La ficha del trabajo, de quien ya postuló', 'persona', 'aviso-a3', ['Volver a los trabajos', 'Reportar este aviso']],
   ['La ficha del trabajo, para su negocio', 'negocio', 'aviso-a1', ['Volver a Mis avisos']],
-  ['Quienes postulan', 'negocio', 'postulantes-a1', ['Volver al aviso']],
-  ['Quienes postulan, de otro aviso', 'negocio', 'postulantes-a2', ['Volver al aviso']],
+  ['Postulantes', 'negocio', 'postulantes-a1', ['Volver al aviso']],
+  ['Postulantes, de otro aviso', 'negocio', 'postulantes-a2', ['Volver al aviso']],
   ['Registre su negocio', 'persona', 'abrir-negocio', ['Volver a su cuenta']],
   ['Registre su negocio, de quien ya tiene uno', 'negocio', 'abrir-negocio', ['Volver a su cuenta']],
 ];
@@ -2419,7 +2423,7 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
   caso('R36: la tarjeta de un trabajo y una postulación se tocan enteras', {}, async () => {
     const faltas = [];
     for (const ancho of [COMPU, TELEFONO]) {
-      for (const [rol, ruta, selector] of [['visita', 'avisos', '.av'], ['negocio', 'postulantes-a1', '.pl:has(.pl__btn)']]) {
+      for (const [rol, ruta, selector] of [['visita', 'avisos', '.av'], ['negocio', 'postulantes-a1', '.pl:has(.pl__btn):not(:has(.btn-responder))']]) {
         await abrir(rol, ruta, { ancho });
         faltas.push(...(await nav.evaluar(seTocaEntera, `${ruta}, a ${ancho} px`, selector)));
       }
@@ -2539,19 +2543,18 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
-  test('EX-22, R36: la pantalla se llama «Quienes postulan» en el menú y en su título, y los planes están en la cuenta', async () => {
-    const nombre = TEXTOS['talento.postulantes.titulo'];
+  test('EX-22, R41: la pantalla se llama «Postulantes» en el menú, en la barra del teléfono y en su título, y los planes están en la cuenta', async () => {
+    const nombre = 'Postulantes';
     await abrir('negocio', 'postulantes-a1');
     assert.equal(await leer('.portada-cap h1'), nombre);
     assert.equal(await leer('.cab-v__nav [aria-current="page"]'), nombre);
     assert.match(await nav.evaluar(() => document.title), new RegExp(`^${nombre}`));
     await nav.evaluar(() => { window.C.A['menu-cuenta'](document.querySelector('.cab-v [data-accion="menu-cuenta"]')); });
     assert.equal(await nav.evaluar(() => [...document.querySelectorAll('.menu a[href="#planes"]')].length), 1);
-    // En la barra de abajo no entra entero: dice «Postulan», y ninguna pantalla se llama «Postulantes».
     await abrir('negocio', 'postulantes-a1', { ancho: TELEFONO });
-    assert.equal(await leer('.tabs-cel [aria-current="page"]'), 'Postulan');
+    assert.equal(await leer('.tabs-cel [aria-current="page"]'), nombre);
     const nombres = await nav.evaluar(() => Object.values(window.C.RUTAS).map((r) => r.t));
-    assert.ok(nombres.includes(nombre) && !nombres.includes('Postulantes'), nombres.join(', '));
+    assert.ok(nombres.includes(nombre) && !nombres.includes('Quienes postulan'), nombres.join(', '));
   });
 
   caso('EX-19, R36: «al mes» va siempre en el renglón de su importe, también con un sueldo que va de uno a otro', {}, async () => {
@@ -2775,7 +2778,7 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
 
   caso('EX-18, R36: a 320 y a 375 px ningún botón de un diálogo corta su texto', {}, async () => {
     const faltas = [];
-    for (const ancho of [320, TELEFONO]) for (const [rol, ruta, accion, id] of [['visita', 'aviso-a1', 'reportar-aviso'], ['negocio', 'cuenta', 'olvidarme'], ['persona', 'cuenta', 'cerrar-cuenta'], ['negocio', 'postulantes-a1', 'no-sigue', 'q2'], ['negocio', 'postulantes-a1', 'invitar', 'q2'], ['negocio', 'postulantes-a1', 'contratar', 'q5']]) {
+    for (const ancho of [320, TELEFONO]) for (const [rol, ruta, accion, id] of [['visita', 'aviso-a1', 'reportar-aviso'], ['negocio', 'cuenta', 'olvidarme'], ['persona', 'cuenta', 'cerrar-cuenta'], ['negocio', 'postulantes-a1', 'no-sigue', 'q2'], ['negocio', 'postulantes-a1', 'invitar', 'q2'], ['negocio', 'postulantes-a1', 'responder-q', 'q5']]) {
       await abrir(rol, ruta, { ancho });
       const cortados = await nav.evaluar(async (a, i) => {
         window.C.A[a]({ dataset: { id: i } });
@@ -2934,8 +2937,8 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
     await irEnMaqueta(nav, 'negocio', 'mi-negocio');
     const suyo = await leer('#principal');
     for (const t of ['20123456786', TEXTOS['talento.cuenta.corregir_ruc']]) assert.ok(suyo.includes(t), t);
-    // Mis avisos y Quienes postulan, sin ningún aviso, dicen qué hacer; ninguna muestra los de antes.
-    for (const [ruta, titulo] of [['mis-avisos', 'Mis avisos'], ['postulantes-a1', TEXTOS['talento.postulantes.titulo']]]) for (const ancho of [COMPU, TELEFONO, 320]) {
+    // Mis avisos y Postulantes, sin ningún aviso, dicen qué hacer; ninguna muestra los de antes.
+    for (const [ruta, titulo] of [['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes']]) for (const ancho of [COMPU, TELEFONO, 320]) {
       await irEnMaqueta(nav, 'negocio', ruta);
       await nav.evaluar(anchoDelMarco, ancho);
       assert.equal(await leer('#app h1'), titulo);
@@ -2993,7 +2996,7 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
       'cerrar el aviso y Corregir mi RUC': async () => { await nav.evaluar(() => { window.C.aviso('a1').estado = 'cerrado'; }); await hacer('ver-corregir-ruc'); },
       'registrar el negocio': async () => { await abrir('persona', 'abrir-negocio'); await llenarRegistro('20123456786'); await enviar('abrir-negocio'); },
     };
-    /** Lo que se lee después de pedir el aviso pausado: en Quienes postulan, Mis avisos, Mi cuenta y Publicar. */
+    /** Lo que se lee después de pedir el aviso pausado: en Postulantes, Mis avisos, Mi cuenta y Publicar. */
     const pausado = async () => {
       await hacer('ver-pausado');
       assert.equal(await nav.evaluar(() => location.hash), '#postulantes-a1');
@@ -3136,67 +3139,65 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
     assert.ok(tarjeta.arriba >= portada.arriba && tarjeta.abajo <= portada.abajo, `la tarjeta va de ${tarjeta.arriba} a ${tarjeta.abajo} y la portada de ${portada.arriba} a ${portada.abajo}`);
   });
 
-  test('R36: las casillas para responder juntas salen con «Elegir varias», eligen lo que se ve y se van al salir', async () => {
+  test('RF-TAL-49: cada postulación está en una sola etapa, y juntas suman la lista, en pestañas y en columnas', async () => {
+    const ETAPAS = ['Nuevos', 'Me interesan', 'Entrevista', 'Para la próxima', 'Esta vez no'];
+    const conCuenta = (selector) => nav.evaluar((s) => [...document.querySelectorAll(s)].map((n) => {
+      const cuenta = n.querySelector('.cuenta').textContent;
+      return [globalThis.__ver.plano(n.textContent).slice(0, -cuenta.length).trim(), Number(cuenta)];
+    }), selector);
     await abrir('negocio', 'postulantes-a1');
-    const casillas = () => nav.evaluar(() => document.querySelectorAll('#app [data-cambio="elegir-q"]').length);
-    assert.equal(await casillas(), 0);
-    await tocar(nav, '[data-accion="elegir-varias"]', '[data-cambio="elegir-todos"]');
-    const elegidas = await nav.evaluar(() => ({ elegidas: window.C.E.elegidosQ.length, aLaVista: document.querySelectorAll('#app .pl__btn').length, todas: window.C.E.postulantes.length }));
-    assert.equal(elegidas.elegidas, elegidas.aLaVista);
-    assert.ok(elegidas.elegidas < elegidas.todas, 'nadie responde a una postulación que todavía no se ve');
-    await tocar(nav, '[data-accion="lote-limpiar"]');
-    assert.equal(await casillas(), 0);
-    await tocar(nav, '[data-accion="elegir-varias"]');
-    await nav.evaluar(async () => { window.C.ir('mis-avisos'); await globalThis.__ver.quieta(); window.C.ir('postulantes-a1'); await globalThis.__ver.quieta(); });
-    assert.equal(await casillas(), 0);
+    const [[todos, total], ...pestanas] = await conCuenta('#app .pestanas [role="tab"]');
+    assert.equal(todos, 'Todas');
+    assert.deepEqual(pestanas.map(([t]) => t), ETAPAS);
+    assert.equal(pestanas.reduce((t, [, n]) => t + n, 0), total);
+    await tocar(nav, '#app [data-accion="modo-bandeja"][data-v="columnas"]');
+    assert.deepEqual(await conCuenta('#app .col h3'), pestanas);
+    const tarjetas = await nav.evaluar(() => [...document.querySelectorAll('#app .col')].map((c) => c.querySelectorAll('.tarjeta-q').length));
+    assert.deepEqual(tarjetas, pestanas.map(([, n]) => n));
+    // Cerradas solo aparece si hay alguien: quien esperaba cuando el aviso se cerró (RF-TAL-23).
+    await nav.evaluar(async () => {
+      window.C.E.postulantes.filter((p) => p.etapa === 'nuevo').forEach((p) => { p.etapa = 'cerrada'; });
+      window.C.render();
+      await globalThis.__ver.quieta();
+    });
+    assert.deepEqual((await conCuenta('#app .col h3')).map(([t]) => t), [...ETAPAS, 'Cerradas']);
   });
 
-  test('EX-17, R36: con varias elegidas, el conteo y su cruz comparten renglón, y las dos respuestas también', async () => {
-    for (const ancho of [320, TELEFONO, 768, COMPU]) {
-      await abrir('negocio', 'postulantes-a1', { ancho });
-      await tocar(nav, '[data-accion="elegir-varias"]', '[data-cambio="elegir-todos"]');
-      const medio = await nav.evaluar(() => Object.fromEntries([['conteo', 'b'], ['si', '[data-accion="lote-interesa"]'], ['no', '[data-accion="lote-no"]'], ['cruz', '[data-accion="lote-limpiar"]']].map(([k, s]) => {
-        const c = document.querySelector(`#app .barra-lote ${s}`).getBoundingClientRect();
-        return [k, c.top + c.height / 2];
-      })));
-      assert.ok(Math.abs(medio.conteo - medio.cruz) < 2, `a ${ancho} px, la cruz no va con el conteo: ${JSON.stringify(medio)}`);
-      assert.ok(Math.abs(medio.si - medio.no) < 2, `a ${ancho} px, las dos respuestas van en renglones distintos: ${JSON.stringify(medio)}`);
-    }
+  test('RF-TAL-49, RF-TAL-12: «Responder» solo está en una ya abierta a la que le queda una respuesta, y la pasa a su etapa', async () => {
+    await abrir('negocio', 'postulantes-a1', { ancho: COMPU });
+    await tocar(nav, '#app [data-accion="modo-bandeja"][data-v="columnas"]');
+    const conResponder = () => nav.evaluar(() => [...document.querySelectorAll('#app [data-accion="responder-q"]')].map((b) => window.C.E.postulantes.find((p) => p.id === b.dataset.id)).map((p) => [p.abierta != null, p.etapa]));
+    assert.deepEqual(await conResponder(), [[true, 'interesa'], [true, 'entrevista']]);
+    // Se abre una nueva: su tarjeta dice quién es y ya se puede responder.
+    await tocar(nav, '#app .col [data-accion="ver-q-panel"]');
+    await nav.evaluar(async () => { window.C.cerrarTodo(); await globalThis.__ver.quieta(); });
+    const cuentas = () => nav.evaluar(() => [...document.querySelectorAll('#app .col .cuenta')].slice(0, 2).map((c) => Number(c.textContent)));
+    const [nuevos, interesan] = await cuentas();
+    const quien = await nav.evaluar(() => window.C.E.postulantes.find((p) => p.etapa === 'nuevo' && p.abierta != null).nombre);
+    assert.ok((await leer('#app .col')).includes(quien));
+    await tocar(nav, '#app .col [data-accion="responder-q"]');
+    assert.equal(await leer('#capas .dialogo h2'), `Responder a ${quien}`);
+    const respuestas = await nav.evaluar(() => [...document.querySelectorAll('#capas .dialogo .tres button')].map((b) => b.textContent));
+    assert.deepEqual(respuestas, ['me_interesa', 'para_la_proxima', 'esta_vez_no'].map((t) => TEXTOS[`talento.postulante.${t}`]));
+    await tocar(nav, '#capas .dialogo [data-accion="interesa"]');
+    assert.deepEqual(await cuentas(), [nuevos - 1, interesan + 1]);
   });
 
-  test('RF-TAL-12, R36: responder juntas solo alcanza a quien espera una respuesta, y el mensaje cuenta a quienes se les avisó', async () => {
-    const etapas = () => nav.evaluar(() => Object.fromEntries(window.C.E.postulantes.map((p) => [p.id, p.etapa])));
-    const casillas = () => nav.evaluar(() => [...document.querySelectorAll('#app [data-cambio="elegir-q"]')].map((c) => window.C.E.postulantes.find((p) => p.id === c.dataset.id).etapa));
-    const elegirTodas = async () => {
-      await abrir('negocio', 'postulantes-a1');
-      // Con la lista entera a la vista: quien ya está contratada y quien ya recibió su respuesta salen con «Ver más».
-      await nav.evaluar(hastaElFinal, 'mas-postulaciones');
-      await tocar(nav, '[data-accion="elegir-varias"]');
-    };
-    await elegirTodas();
-    const antes = await etapas();
-    assert.ok(Object.values(antes).includes('contratado') && Object.values(antes).includes('no'));
-    const conCasilla = await casillas();
-    assert.ok(conCasilla.length > 3 && !conCasilla.some((e) => ['contratado', 'no'].includes(e)), conCasilla.join(', '));
-    await tocar(nav, '[data-cambio="elegir-todos"]', '[data-accion="lote-interesa"]');
-    // Solo se le avisa a quien no lo sabía: quien ya tiene entrevista no recibe otro mensaje.
-    const nuevas = Object.values(antes).filter((e) => e === 'nuevo').length;
-    assert.equal(await leer('#capas .toast span'), `Les avisamos a ${nuevas} personas que le interesan.`);
-    // Otra vez, con las mismas: no queda a quién avisarle, y lo dice.
-    await tocar(nav, '[data-accion="elegir-varias"]', '[data-cambio="elegir-todos"]', '[data-accion="lote-interesa"]');
-    assert.equal(await leer('#capas .toast span'), 'Ya sabían que le interesan. No enviamos nada nuevo.');
-    await elegirTodas();
-    await tocar(nav, '[data-cambio="elegir-todos"]', '[data-accion="lote-no"]', '[data-accion="no-sigue-si"]');
-    const despues = await etapas();
-    for (const [id, etapa] of Object.entries(antes)) assert.equal(despues[id], etapa === 'contratado' ? 'contratado' : 'no', id);
-    // Donde nadie espera respuesta no se ofrece elegir.
-    for (const etapa of ['contratado', 'no']) {
-      await tocar(nav, `[data-accion="pestana-q"][data-v="${etapa}"]`);
-      assert.equal(await leer('#app [data-accion="elegir-varias"]'), '', etapa);
-    }
+  test('RF-TAL-49: desde Postulantes se cambia a otro aviso, y en el teléfono no se ofrecen columnas', async () => {
+    await abrir('negocio', 'postulantes-a1');
+    await nav.evaluar(async () => {
+      const s = document.querySelector('#aviso-q');
+      s.value = 'a2';
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+      await globalThis.__ver.quieta();
+    });
+    assert.equal(await nav.evaluar(() => location.hash), '#postulantes-a2');
+    await abrir('negocio', 'postulantes-a1', { ancho: TELEFONO });
+    assert.equal(await leer('#app [data-accion="modo-bandeja"]'), '');
+    assert.ok(await leer('#app .pestanas'));
   });
 
-  test('R36: el total de quienes postulan es uno solo, con la suya: la bajada, «Todos», las filas, Mis avisos e Inicio', async () => {
+  test('R36: el total de quienes postulan es uno solo, con la suya: la bajada, «Todas», las filas, Mis avisos e Inicio', async () => {
     await abrir('negocio', 'postulantes-a1');
     const bajada = Number(/(\d+) postulantes/.exec(await leer('#app .enc__bajada'))?.[1]);
     const todos = Number(await leer('#app [data-accion="pestana-q"][data-v="todos"] .cuenta'));
@@ -3213,28 +3214,7 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
     assert.deepEqual({ bajada, todos, enAvisos, enInicio }, { bajada: filas, todos: filas, enAvisos: filas, enInicio: filas });
   });
 
-  caso('R36: en «Columnas» el total también cuadra: las columnas, quienes no siguen y la suya, que se nombra', {}, async () => {
-    const faltas = [], ES_SUYA = TEXTOS['talento.postulantes.es_suya_texto'];
-    await abrir('negocio', 'postulantes-a1');
-    // La lista ya lo dice con esas palabras: las dos vistas dicen lo mismo.
-    assert.ok((await leer('#app .lista-q')).includes(ES_SUYA));
-    await tocar(nav, '#app [data-accion="modo-bandeja"][data-v="columnas"]');
-    const mirar = async () => ({
-      total: Number(/(\d+) postulantes/.exec(await leer('#app .enc__bajada'))?.[1]),
-      aLaVista: await nav.evaluar(() => [...document.querySelectorAll('#app .col h3 .cuenta')].reduce((t, c) => t + Number(c.textContent), 0) + Number(/no siguen \((\d+)\)/.exec(document.querySelector('#principal').innerText)[1])),
-      suya: (await leer('#principal')).includes(`Una postulación más es suya. ${ES_SUYA}`),
-    });
-    const con = await mirar();
-    if (!con.suya) faltas.push(`el total dice ${con.total}, se ven ${con.aLaVista} y nada dice cuál falta`);
-    assert.equal(con.total, con.aLaVista + 1);
-    // Control: si ninguna es suya, no se nombra y el total es lo que se ve.
-    await nav.evaluar(async () => { window.D.postulacionPropia.aviso = 'a2'; window.C.render(); await globalThis.__ver.quieta(); });
-    const sin = await mirar();
-    assert.deepEqual(sin, { total: con.aLaVista, aLaVista: con.aLaVista, suya: false });
-    return faltas;
-  });
-
-  caso('R36: Quienes postulan trae «Es suya» sin poder abrirla, «Ver más postulaciones» y la pantalla vacía', {}, async () => {
+  caso('R36: Postulantes trae «Es suya» sin poder abrirla, «Ver más postulaciones» y la pantalla vacía', {}, async () => {
     const faltas = [];
     await abrir('negocio', 'postulantes-a1');
     const suya = await nav.evaluar(() => {
@@ -3279,18 +3259,6 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
     await abrir('negocio', 'panel');
     await tocar(nav, '[data-accion="novedades"]');
     await nombra('Novedades');
-    // Responder «No sigue» desde la lista, sin haberla abierto: el diálogo, lo que se leerá y el mensaje.
-    await abrir('negocio', 'postulantes-a1');
-    await nav.evaluar(async () => {
-      const p = window.C.E.postulantes.find((x) => x.abierta == null);
-      window.C.E.elegidosQ = [p.id];
-      window.C.A['lote-no']();
-      await globalThis.__ver.quieta();
-    });
-    await nombra('«No siguen»');
-    if ((await leer('#capas .dialogo')).includes('Trabajar sábados')) faltas.push('«No siguen»: nombra a la persona por el requisito que le falta');
-    await tocar(nav, '[data-accion="no-sigue-si"]');
-    await nombra('el mensaje de «No siguen»');
     return faltas;
   });
 });

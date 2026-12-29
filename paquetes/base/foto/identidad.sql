@@ -1612,6 +1612,34 @@ end
 $function$
 ;
 
+-- Cuántos códigos para entrar se pidieron en las últimas p_horas, cuántos salieron, cuántos se acertaron y cuántos vencieron sin acertar (RF-TAL-55). Solo cuentas: nunca de quién. Los de una persona olvidada no se cuentan. La llama la vigía, con el rol de los trabajos; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_trabajos
+CREATE OR REPLACE FUNCTION identidad.contar_codigos(p_horas integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_ahora timestamptz := pg_catalog.now();
+  v_dias integer := identidad.regla_de('identidad.dias_para_vaciar_un_codigo');
+begin
+  -- Pasado su plazo la fila está vacía y ya no dice si se acertó.
+  if p_horas is null or p_horas < 1 or p_horas > v_dias * 24 then
+    raise exception 'Las horas van de 1 a las que dura un código sin vaciar' using errcode = '22023';
+  end if;
+  return (
+    select pg_catalog.jsonb_build_object(
+      'pedidos', count(*),
+      'salieron', count(*) filter (where c.envio = 'salio'),
+      'acertados', count(*) filter (where c.situacion in ('acertado', 'usado')),
+      'vencidos', count(*) filter (where c.situacion = 'pendiente' and c.vence_en <= v_ahora))
+      from control.codigo_de_entrada c
+     where c.vaciado_en is null and c.pedido_en > v_ahora - pg_catalog.make_interval(hours => p_horas));
+end
+$function$
+;
+
 -- Suma una entrada al sistema, en el día de hoy (UTC), con su resultado. No recibe ni guarda de quién. La llama la entrada del sistema con el rol de Better Auth.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.contar_entrada(p_sistema text, p_resultado text)
@@ -2676,6 +2704,21 @@ AS $function$
       and exists (select 1 from control.equipo_coddvisor e
                    where e.cuenta_id = c.id and e.sistema = nucleo.equipo_sistema_actual())
   $function$
+;
+
+-- Los números de los códigos para entrar que el servidor usa y la persona lee (RF-TAL-55): cuántas cifras tiene, cuántos minutos vale y cuántas veces se puede escribir mal. Una regla que falta es CV041. La llama Better Auth; la aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
+CREATE OR REPLACE FUNCTION identidad.numeros_del_codigo()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select pg_catalog.jsonb_build_object(
+    'cifras', identidad.regla_de('identidad.cifras_del_codigo'),
+    'minutos', identidad.regla_de('identidad.minutos_del_codigo'),
+    'intentos', identidad.regla_de('identidad.intentos_del_codigo'))
+$function$
 ;
 
 -- Vacía todos los códigos para entrar del correo de esa cuenta, sirvan o no todavía, y devuelve cuántos (RF-TAL-55, RF-TAL-16). Va antes de vaciar la cuenta: sin su correo ya no se encuentran. La llama solo empleo.olvidar_persona_de; la aplicación no la ejecuta.

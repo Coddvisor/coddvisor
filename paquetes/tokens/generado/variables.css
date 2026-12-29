@@ -16,6 +16,7 @@
   --brand-stripe-line: var(--background);
   --breakpoint-desktop: 61.25rem;
   --breakpoint-tabbar: 13.5rem;
+  --breakpoint-tabbar-four: 16.5rem;
   --breakpoint-tablet: 47.5rem;
   --breakpoint-wide: 75rem;
   --card: var(--palette-white);
@@ -200,6 +201,7 @@
   --size-amount-field: 3.5rem;
   --size-aside: 360px;
   --size-aside-narrow: 320px;
+  --size-board-column: 11rem;
   --size-check: 1.25rem;
   --size-column: 28rem;
   --size-content-entry: 32.5rem;

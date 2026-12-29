@@ -37,28 +37,28 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 - [x] T9 La revisión adversaria de la S2 y `empleo.md` al día. Necesita: T5, T6,
   T7, T8. Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: cada hallazgo está
   corregido o anotado, y la página del módulo nombra las rutas. (hecha por FA, 2026-12-24)
-- [ ] T10 La maqueta aprobada con las seis etapas, el nombre después de abrir y
+- [x] T10 La maqueta aprobada con las seis etapas, el nombre después de abrir y
   «Responder». Cumple: RF-TAL-49, EX-22. Hecho cuando: su prueba en `sistema/`
-  pasa, y la maqueta dice lo mismo que RF-TAL-10 y RF-TAL-49.
-- [ ] T11 La pantalla de Postulantes baja aparte, sin cambiar lo que hace, y se
+  pasa, y la maqueta dice lo mismo que RF-TAL-10 y RF-TAL-49. (hecha por FA, 2026-12-28)
+- [x] T11 La pantalla de Postulantes baja aparte, sin cambiar lo que hace, y se
   mide. Cumple: EX-08, RF-TAL-49. Hecho cuando: sus pruebas de hoy pasan igual, y
-  la solicitud dice cuánto peso quedó libre.
-- [ ] T12 `Pestanas` y `Tablero`, con sus historias en claro y en oscuro.
+  la solicitud dice cuánto peso quedó libre. (hecha por FA, 2026-12-28)
+- [x] T12 `Pestanas` y `Tablero`, con sus historias en claro y en oscuro.
   Necesita: T10. Cumple: EX-08, EX-18. Hecho cuando: se manejan con el teclado, y
-  axe pasa a 375 y a 1280 px.
-- [ ] T13 La lista por etapa, con sus cantidades y el nombre en la tarjeta.
+  axe pasa a 375 y a 1280 px. (hecha por FA, 2026-12-28)
+- [x] T13 La lista por etapa, con sus cantidades y el nombre en la tarjeta.
   Necesita: T6, T11, T12. Cumple: RF-TAL-49, RF-TAL-10, EX-04. Hecho cuando: el
-  recorrido en el celular pasa, y al cambiar de cuenta no queda ningún nombre.
-- [ ] T14 Las columnas en la computadora, la ficha en un panel y recordar la
+  recorrido en el celular pasa, y al cambiar de cuenta no queda ningún nombre. (hecha por FA, 2026-12-28)
+- [x] T14 Las columnas en la computadora, la ficha en un panel y recordar la
   elección. Necesita: T13. Cumple: RF-TAL-49, EX-08. Hecho cuando: pasan los
-  casos a 1280 y a 1024 px, y volver a entrar abre la misma vista.
-- [ ] T15 «Responder» desde la tarjeta. Necesita: T7, T13. Cumple: RF-TAL-12,
+  casos a 1280 y a 1024 px, y volver a entrar abre la misma vista. (hecha por FA, 2026-12-28)
+- [x] T15 «Responder» desde la tarjeta. Necesita: T7, T13. Cumple: RF-TAL-12,
   RF-TAL-49, EX-04. Hecho cuando: responder otro día no gasta lecturas, la
-  tarjeta cambia de etapa, y una respuesta que no salió no la mueve.
-- [ ] T16 «Postulantes» en el menú, su página y el cambio de aviso. Necesita: T8,
+  tarjeta cambia de etapa, y una respuesta que no salió no la mueve. (hecha por FA, 2026-12-28)
+- [x] T16 «Postulantes» en el menú, su página y el cambio de aviso. Necesita: T8,
   T13. Cumple: RF-TAL-49, EX-22. Hecho cuando: lleva al aviso que más espera, no
-  se ve sin permiso, y el título dice lo mismo que el menú.
-- [ ] T17 El recorrido completo de Rosa, el peso y la revisión de pantallas.
+  se ve sin permiso, y el título dice lo mismo que el menú. (hecha por FA, 2026-12-28)
+- [x] T17 El recorrido completo de Rosa, el peso y la revisión de pantallas.
   Necesita: T14, T15, T16. Cumple: RF-TAL-49, EX-08, EX-18. Hecho cuando: el
   recorrido pasa, la web no supera su techo, y cada hallazgo está corregido o
-  anotado con su motivo.
+  anotado con su motivo. (hecha por FA, 2026-12-28)

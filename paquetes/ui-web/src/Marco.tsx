@@ -81,6 +81,8 @@ export interface PropsDelMarco {
   readonly nombreDelMenu?: string | undefined;
   /** El menú del lado donde está la persona. */
   readonly pestanas?: readonly PestanaDelMarco[] | undefined;
+  /** Quién mira: si cambia, el mensaje pasajero que estaba a la vista se va. */
+  readonly mensajesDe?: string | undefined;
   readonly accion?: AccionDelMarco | undefined;
   readonly cuenta?: CuentaDelMarco | undefined;
   /**
@@ -125,6 +127,7 @@ export function Marco({
   pieEnCamino = false,
   salidasAparte,
   alNavegar,
+  mensajesDe,
   children,
 }: PropsDelMarco) {
   const conLogotipo = Boolean(logotipo && producto);
@@ -139,7 +142,7 @@ export function Marco({
   const salida = salidasAparte ? { target: "_blank", rel: "noreferrer" } : undefined;
   return (
     <NavegacionDelCatalogo.Provider value={alNavegar}>
-      <ProveedorDeMensajes>
+      <ProveedorDeMensajes de={mensajesDe}>
         <div data-marco="" className={s.raiz()}>
           <a href="#contenido" className={s.saltar()}>
             {textoSaltar}
@@ -225,6 +228,7 @@ export function Marco({
             <nav
               aria-label={nombreDelMenu}
               data-barra-de-abajo=""
+              data-cuatro={enLaBarra.length > 3 ? "" : undefined}
               data-nombres-largos={letras > LETRAS_QUE_CABEN ? "" : undefined}
               className={s.barra()}
             >
