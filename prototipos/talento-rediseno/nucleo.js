@@ -265,7 +265,7 @@
       // RF-TAL-54: la ficha de cada negocio, lo que espera al equipo y lo último que no aprobó.
       fichas: copia(D.fichas), fichaEspera: null, fichaNo: null,
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
-      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'todos', elegidosQ: [], filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
+      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'todos', filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
       borrador: C.borradorVacio(),
       // R21: la versión de cada parte de los términos que pide aceptar y la que ya se aceptó. De fábrica están aceptadas:
       // la casilla y el cambio se ven desde «Pantallas».
@@ -327,7 +327,7 @@
     'abrir-negocio': { roles: ['persona', 'negocio'], t: 'Registre su negocio' },
     panel: { roles: ['negocio'], t: 'Inicio del negocio' },
     'mis-avisos': { roles: ['negocio'], t: 'Mis avisos' },
-    postulantes: { roles: ['negocio'], t: 'Quienes postulan', p: 'a1' },
+    postulantes: { roles: ['negocio'], t: 'Postulantes', p: 'a1' },
     publicar: { roles: ['negocio'], t: 'Publicar un aviso' },
     'mi-gente': { roles: ['negocio'], t: 'Mi gente' },
     'mi-negocio': { roles: ['negocio'], t: 'Mi negocio', vistas: true },
@@ -370,9 +370,9 @@
       cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['guardados', 'Guardados', 'corazon'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     negocio: {
-      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Quienes postulan', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['locales', 'Sus locales', 'pin'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
+      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Postulantes', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['locales', 'Sus locales', 'pin'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
       pie: [['negocio-trigo', 'Su página pública', 'ojo'], ['!salir', 'Salir', 'salir']],
-      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulan', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
+      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulantes', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     // Solo lo que ve su rol: navEquipo() lo filtra.
     equipo: {
@@ -433,7 +433,7 @@
     const enlaces = (E.rol === 'visita' ? [['avisos', 'Avisos'], ['entrar-negocio', 'Para negocios']]
       : E.rol === 'persona' ? [['avisos', 'Avisos'], ['postulaciones', 'Mis postulaciones'], ['camino', 'Mi camino'], ['guardados', 'Guardados']]
         : E.rol === 'equipo' ? (C.equipoAdentro() ? navEquipo(NAV.equipo.menu).map(([h, t]) => [h, t]) : [])
-          : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Quienes postulan'], ['mi-gente', 'Mi gente']]);
+          : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes'], ['mi-gente', 'Mi gente']]);
     const inicio = INICIO[E.rol];
     const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar" aria-label="Entrar">${C.ic('entrar')}<span>Entrar</span></a>`
       : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar" aria-label="Publicar un aviso">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
@@ -679,7 +679,7 @@
         { t: 'Postular con un cambio en los términos', ic: 'info', accion: 'ver-cambio-terminos' },
       ]) + '<hr>' + g('Quien contrata', [
         { t: 'Inicio', ic: 'casa', ir: 'panel' }, { t: 'Mis avisos', ic: 'maletin', ir: 'mis-avisos' },
-        { t: 'Quienes postulan', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
+        { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
         { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' },
         { t: 'Mi negocio, con RUC de una persona', ic: 'tienda', ir: 'mi-negocio-persona' }, { t: 'Mi negocio, con un cambio en espera', ic: 'reloj', accion: 'ver-ficha-en-espera' },

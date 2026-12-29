@@ -4,12 +4,12 @@
 -- esquema control: El plano de control: cuentas, sesiones y lo que no es de ningún negocio. La aplicación no lo lee; Better Auth lee y escribe solo sus tablas, con coddvisor_autenticacion.
 -- permisos del esquema: coddvisor_autenticacion: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE
 
--- tabla control.acceso_retirado (clase control; seguridad por fila: no): Cada vez que algo dejó de dar acceso a los datos de quienes postulan, o de dejar que un negocio les escriba, solo por el resumen (SHA-256) del id de su fila, para volver a quitarlo después de restaurar una copia (RF-TAL-16). La misma fila puede estar varias veces: dos bajas son dos entradas. Solo se anexa.
+-- tabla control.acceso_retirado (clase control; seguridad por fila: no): Cada vez que algo dejó de dar acceso a los datos de quienes postulan, o de dejar que un negocio les escriba o los cite en su local, solo por el resumen (SHA-256) del id de su fila, para volver a quitarlo después de restaurar una copia (RF-TAL-16). La misma fila puede estar varias veces: dos bajas son dos entradas. Solo se anexa.
 create table control.acceso_retirado (
   id uuid not null,  -- UUIDv7: dice cuándo se anotó. La lista que vive fuera de la base lo lleva, y volver a olvidar lo reusa.
-  tipo text not null,  -- Qué fila dejó de dar acceso: membresia (de un integrante), equipo (un lugar del equipo de Coddvisor), postulacion, entrevista o bloqueo.
-  resumen text not null (estadísticas 0),  -- [personal] SHA-256 en hexadecimal del id de la fila que se busca en la copia: la membresía, el lugar del equipo, la postulación o la entrevista; en un bloqueo, cada postulación de la persona a ese negocio. Es un dato personal seudónimo: quien lee esta lista y esas tablas, o tiene una copia, calcula la huella de cada fila y sabe a quién se le quitó el acceso, quién se retiró o quién bloqueó, y qué día.
-  como_quedo text not null,  -- Cómo quedó. De una membresía: suspendida, de_baja o sin_rol (se archivó un rol suyo). De un lugar del equipo: cerrado. De una postulación: retirada. De una entrevista: cancelada_por_persona, cancelada_por_negocio o cancelada_por_coddvisor. De un bloqueo: bloqueado.
+  tipo text not null,  -- Qué dejó de dar acceso: membresia (de un integrante), equipo (un lugar del equipo de Coddvisor), postulacion, entrevista, bloqueo, aviso (uno que el equipo retiró) o direccion (la de un local, que el equipo dejó de dar por verificada).
+  resumen text not null (estadísticas 0),  -- [personal] SHA-256 en hexadecimal del id de la fila que se busca en la copia: la membresía, el lugar del equipo, la postulación, la entrevista, el aviso o el local; en un bloqueo, cada postulación de la persona a ese negocio. Es un dato personal seudónimo: quien lee esta lista y esas tablas, o tiene una copia, calcula la huella de cada fila y sabe a quién se le quitó el acceso, quién se retiró o quién bloqueó, y qué día. La de un aviso no lo esconde: su id es público, y quien tenga esta lista y lo haya visto publicado sabe que se retiró, aunque no por qué. La de un local lo esconde de quien no es de ese negocio ni del equipo, y es la misma que en control.olvido si después se olvida.
+  como_quedo text not null,  -- Cómo quedó. De una membresía: suspendida, de_baja o sin_rol (se archivó un rol suyo). De un lugar del equipo: cerrado. De una postulación: retirada. De una entrevista: cancelada_por_persona, cancelada_por_negocio o cancelada_por_coddvisor. De un bloqueo: bloqueado. De un aviso: retirado, sin el motivo, que no sale de la base (decisión 26 de R21). De una dirección: revocada.
   fecha_de_retiro date not null,  -- El día, en UTC, en que el acceso deja de valer: el de hoy, o el del fin de un lugar del equipo, que puede ser futuro.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
@@ -21,6 +21,8 @@ CASE tipo
     WHEN 'postulacion'::text THEN (como_quedo = 'retirada'::text)
     WHEN 'entrevista'::text THEN (como_quedo = ANY (ARRAY['cancelada_por_persona'::text, 'cancelada_por_negocio'::text, 'cancelada_por_coddvisor'::text]))
     WHEN 'bloqueo'::text THEN (como_quedo = 'bloqueado'::text)
+    WHEN 'aviso'::text THEN (como_quedo = 'retirado'::text)
+    WHEN 'direccion'::text THEN (como_quedo = 'revocada'::text)
     ELSE false
 END)
 -- regla acceso_retirado_es_resumen: CHECK ((resumen ~ '^[0-9a-f]{64}$'::text))
@@ -373,15 +375,15 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cuenta FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_nucleo sobre id: SELECT
 -- permisos de coddvisor_puertas_nucleo sobre situacion: SELECT
 
--- tabla control.direccion_verificada (clase control; seguridad por fila: no): Cada marca del equipo de Coddvisor sobre la dirección de un local (RF-TAL-14, decisión del 12-dic-2026): sin una vigente, la primera entrevista no es en el local. Solo se anexa y manda la última. Nunca de una persona natural. Cambian solo dos cosas: quién la marcó, que se vacía pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25), y la huella de la dirección, que se vacía una vez, cuando el local se olvida (R21, RF-TAL-16).
+-- tabla control.direccion_verificada (clase control; seguridad por fila: no): Cada marca del equipo de Coddvisor sobre la dirección de un local (RF-TAL-14, decisión del 12-dic-2026), y la que se vuelve a quitar al restaurar una copia (R21): sin una vigente, la primera entrevista no es en el local. Solo se anexa y manda la última. Nunca de una persona natural. Cambian solo dos cosas: quién la marcó, que se vacía pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25), y la huella de la dirección, que se vacía una vez, cuando el local se olvida (R21, RF-TAL-16).
 create table control.direccion_verificada (
   id uuid not null,  -- UUIDv7.
   negocio_id uuid not null,  -- El negocio del local. No se llama tenant_id: esta tabla es del plano de control.
   establecimiento_id uuid not null,  -- El local cuya dirección se verificó o se revocó.
   huella_de_la_direccion text (estadísticas 0),  -- [personal] La huella de la dirección, el distrito y la división territorial del local al marcar, sin mayúsculas ni espacios de más, firmada con el secreto de la base (empleo.huella_de_la_direccion): sin el secreto, una lista de direcciones no la confirma. Sale de un dato personal (la dirección puede ser la de una casa), por eso es [personal] y sin resúmenes (BD-17). Si la dirección cambia, la huella ya no coincide y la marca deja de valer. Vacía solo si el local se olvidó.
-  esta_verificada boolean not null,  -- Verdadero si el equipo la verificó; falso si la revocó.
-  fuente text not null,  -- Quién la revisó: equipo (el equipo de Coddvisor). Otra fuente llega con su lista.
-  verificada_por uuid,  -- La cuenta del equipo que marcó. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la marca sigue, sin quién (R13, RF-TAL-25).
+  esta_verificada boolean not null,  -- Verdadero si el equipo la verificó; falso si la revocó, o si se volvió a quitar al restaurar una copia.
+  fuente text not null,  -- De dónde sale la marca: equipo (la puso el equipo de Coddvisor) o al_restaurar (se volvió a quitar después de restaurar una copia, porque el equipo ya la había quitado; nunca verifica ni dice quién). Otra fuente llega con su lista.
+  verificada_por uuid,  -- La cuenta del equipo que marcó. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la marca sigue, sin quién (R13, RF-TAL-25). Vacía desde que nace con la fuente al_restaurar: quién la quitó se perdió con la copia.
   verificada_en timestamp with time zone not null,  -- Cuándo se marcó (la hora del reloj): manda la más reciente.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anexó la fila. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: quién marcó está en verificada_por, que se vacía pasados los años de la política. Lo pone la base.
@@ -391,8 +393,9 @@ create table control.direccion_verificada (
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   olvidado_en timestamp with time zone  -- Cuándo se vació la huella, porque el local se olvidó (RF-TAL-16). Con esta fecha la marca está eliminada; sin ella, la huella no falta. No se quita.
 );
+-- regla direccion_verificada_al_restaurar_solo_quita: CHECK (((fuente <> 'al_restaurar'::text) OR ((NOT esta_verificada) AND (verificada_por IS NULL))))
 -- regla direccion_verificada_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla direccion_verificada_fuente_valida: CHECK ((fuente = 'equipo'::text))
+-- regla direccion_verificada_fuente_valida: CHECK ((fuente = ANY (ARRAY['equipo'::text, 'al_restaurar'::text])))
 -- regla direccion_verificada_huella_valida: CHECK ((huella_de_la_direccion ~ '^[0-9a-f]{64}$'::text))
 -- regla direccion_verificada_local_fkey: FOREIGN KEY (negocio_id, establecimiento_id) REFERENCES nucleo.establecimiento(tenant_id, id) ON DELETE RESTRICT
 -- regla direccion_verificada_olvido: CHECK ((((olvidado_en IS NULL) = (huella_de_la_direccion IS NOT NULL)) AND ((olvidado_en IS NULL) OR (estado = 'eliminado'::text))))
@@ -402,6 +405,7 @@ CREATE INDEX direccion_verificada_con_quien ON control.direccion_verificada USIN
 CREATE UNIQUE INDEX direccion_verificada_pkey ON control.direccion_verificada USING btree (id);
 CREATE INDEX direccion_verificada_ultima ON control.direccion_verificada USING btree (negocio_id, establecimiento_id, verificada_en DESC);
 CREATE INDEX direccion_verificada_verificada_por ON control.direccion_verificada USING btree (verificada_por);
+CREATE TRIGGER acceso_retirado AFTER INSERT ON control.direccion_verificada FOR EACH ROW WHEN ((NOT new.esta_verificada)) EXECUTE FUNCTION empleo.anotar_direccion_revocada();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION empleo.sellar_lo_anotado();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.direccion_verificada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -1265,10 +1269,10 @@ create table control.revision_del_equipo (
   id uuid not null,  -- UUIDv7.
   negocio_id uuid not null,  -- El negocio del aviso.
   aviso_id uuid not null,  -- El aviso que espera (primer_aviso o aviso_retirado), el de la última entrevista cancelada (cancelaciones) o el reportado (reporte).
-  motivo_de_entrada text not null,  -- Por qué entró a la cola: primer_aviso (espera su lectura), cancelaciones (el negocio canceló demasiadas entrevistas aceptadas; el aviso es el de la última) reporte (alguien reportó el aviso, RF-TAL-17; sus reportes están en control.reporte_de_aviso) o aviso_retirado (el negocio vuelve a publicar un aviso que el equipo retiró por un reporte: espera su lectura como un primer aviso).
+  motivo_de_entrada text not null,  -- Por qué entró a la cola: primer_aviso (espera su lectura), cancelaciones (el negocio canceló demasiadas entrevistas aceptadas; el aviso es el de la última) reporte (alguien reportó el aviso, RF-TAL-17; sus reportes están en control.reporte_de_aviso; el que se abre al volver a retirar un aviso después de restaurar una copia no tiene ninguno, R21) o aviso_retirado (el negocio vuelve a publicar un aviso que el equipo retiró por un reporte: espera su lectura como un primer aviso).
   situacion text not null default 'pendiente'::text,  -- pendiente, o cómo terminó, según su motivo de entrada: un primer aviso o un aviso retirado que vuelve, aprobada, rechazada (con su motivo) o cerrada_por_el_negocio (el negocio cerró el aviso mientras esperaba); un reporte, desestimada (el aviso sigue como estaba) o retirada_por_el_equipo (con su motivo); un caso de cancelaciones, revisada. Una regla ata cada palabra a su motivo de entrada. Su ciclo de vida, aparte de estado.
   motivo_codigo text,  -- El motivo del rechazo, de la lista cerrada. Vacío si no se rechazó.
-  resuelto_por uuid,  -- La cuenta del equipo que la resolvió. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado (R13): el caso sigue diciendo qué y cuándo.
+  resuelto_por uuid,  -- La cuenta del equipo que la resolvió, o la de quien cerró el aviso en el negocio. Vacía mientras está por decidir. Un caso resuelto la tiene vacía pasados los años de talento.anios_con_nombre_en_lo_anotado (R13): sigue diciendo qué y cuándo. Y también al restaurar una copia (R21): con el motivo retirado_al_restaurar, porque el aviso ya se había retirado y quién lo decidió se perdió con la copia, o si el aviso se cerró al volver a olvidar su local.
   resuelto_en timestamp with time zone,  -- Cuándo se resolvió.
   creado_en timestamp with time zone not null,  -- Cuándo entró a la cola. Lo pone la base.
   creado_por uuid,  -- Quién publicó el aviso. Vacío en un caso de reporte: nunca dice quién reportó. Lo pone la base.
@@ -1280,6 +1284,7 @@ create table control.revision_del_equipo (
   numero_de_version_retirada integer  -- La versión de la cara pública del aviso cuando el equipo lo retiró, a la vista o ya cerrada (empleo.aviso_publicado.numero_de_version). El negocio ya no lee, responde ni escribe en las postulaciones a esa versión o a una anterior (RF-TAL-17). Llena si y solo si la situación es retirada_por_el_equipo.
 );
 -- regla revision_del_equipo_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla revision_del_equipo_al_restaurar_sin_quien: CHECK (((motivo_codigo IS DISTINCT FROM 'retirado_al_restaurar'::text) OR (resuelto_por IS NULL)))
 -- regla revision_del_equipo_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla revision_del_equipo_entrada_valida: CHECK ((motivo_de_entrada = ANY (ARRAY['primer_aviso'::text, 'cancelaciones'::text, 'reporte'::text, 'aviso_retirado'::text])))
 -- regla revision_del_equipo_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
@@ -1298,6 +1303,8 @@ CREATE INDEX revision_del_equipo_con_quien ON control.revision_del_equipo USING 
 CREATE UNIQUE INDEX revision_del_equipo_pkey ON control.revision_del_equipo USING btree (id);
 CREATE UNIQUE INDEX revision_del_equipo_un_retiro_por_version ON control.revision_del_equipo USING btree (negocio_id, aviso_id, numero_de_version_retirada) WHERE (numero_de_version_retirada IS NOT NULL);
 CREATE UNIQUE INDEX revision_del_equipo_una_pendiente_por_motivo ON control.revision_del_equipo USING btree (negocio_id, aviso_id, motivo_de_entrada) WHERE ((situacion = 'pendiente'::text) AND (estado = 'activo'::text));
+CREATE TRIGGER acceso_retirado AFTER UPDATE OF situacion ON control.revision_del_equipo FOR EACH ROW WHEN (((new.situacion = 'retirada_por_el_equipo'::text) AND (old.situacion <> 'retirada_por_el_equipo'::text))) EXECUTE FUNCTION empleo.anotar_aviso_retirado();
+CREATE TRIGGER acceso_retirado_al_nacer AFTER INSERT ON control.revision_del_equipo FOR EACH ROW WHEN ((new.situacion = 'retirada_por_el_equipo'::text)) EXECUTE FUNCTION empleo.anotar_aviso_retirado();
 CREATE TRIGGER resolver_dice_quien BEFORE INSERT OR UPDATE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.resolver_dice_quien();
 CREATE TRIGGER retiro_sin_pendientes BEFORE UPDATE OF situacion, estado ON control.revision_del_equipo FOR EACH ROW WHEN ((new.motivo_de_entrada <> 'cancelaciones'::text)) EXECUTE FUNCTION empleo.retiro_sin_pendientes();
 CREATE TRIGGER retiro_sin_pendientes_al_nacer BEFORE INSERT ON control.revision_del_equipo FOR EACH ROW WHEN ((new.motivo_de_entrada <> 'cancelaciones'::text)) EXECUTE FUNCTION empleo.retiro_sin_pendientes();
@@ -1667,6 +1674,24 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.visita_por_hora FOR EACH ST
 -- permisos de coddvisor_puertas_empleo sobre origen_codigo: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre pais_codigo: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre tipo_de_pagina_codigo: INSERT, SELECT
+
+-- Si a esa fila se le quitó alguna vez un acceso de ese tipo (RF-TAL-16): si control.acceso_retirado tiene una entrada con la huella de su id, anotada desde ese momento si se da uno. No dice que siga quitado: después pudo volver a tenerlo. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION control.acceso_ya_retirado(p_tipo text, p_fila uuid, p_desde timestamp with time zone DEFAULT NULL::timestamp with time zone)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select exists (select 1 from control.acceso_retirado a
+                  where a.resumen = pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_fila::text, 'UTF8')), 'hex')
+                    and a.tipo = p_tipo
+                    -- El id de una entrada es un UUIDv7: empieza con el milisegundo en que se anotó.
+                    and (p_desde is null
+                         or a.id >= pg_catalog.rpad(pg_catalog.lpad(pg_catalog.to_hex(
+                              pg_catalog.floor(extract(epoch from p_desde) * 1000)::bigint), 12, '0'), 32, '0')::uuid))
+$function$
+;
 
 -- Anota en control.acceso_retirado que una fila dejó de dar acceso (RF-TAL-16), por la huella de su id, cómo quedó y el día en UTC. Si la misma transacción ya anotó lo mismo, no lo anota otra vez. La llaman los disparadores de identidad, de control y de empleo, con el permiso de quien hizo el cambio. La aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_identidad

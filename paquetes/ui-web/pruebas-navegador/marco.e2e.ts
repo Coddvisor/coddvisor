@@ -227,9 +227,9 @@ test("EX-26: las pestañas cambian de página con lo que da la web, sin recargar
     const antes = page.url();
     await page
       .getByRole("navigation", { name: "Menú" })
-      .getByRole("link", { name: "Inicio" })
+      .getByRole("link", { name: "Postulantes" })
       .click();
-    await expect(page.getByText("Fue a #inicio-del-negocio")).toBeVisible();
+    await expect(page.getByText("Fue a #postulantes")).toBeVisible();
     expect(page.url()).toBe(antes);
   }
 });

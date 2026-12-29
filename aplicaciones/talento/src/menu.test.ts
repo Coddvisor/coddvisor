@@ -26,6 +26,7 @@ const duena: Quien = {
   entro: true,
   tieneNegocio: true,
   veSuEquipo: true,
+  revisaPostulantes: true,
   publica: true,
   revisaAvisos: false,
   veCifras: false,
@@ -34,6 +35,7 @@ const encargada: Quien = {
   entro: true,
   tieneNegocio: true,
   veSuEquipo: false,
+  revisaPostulantes: true,
   publica: false,
   revisaAvisos: false,
   veCifras: false,
@@ -175,16 +177,17 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     // Mi cuenta, Abrir su negocio, la invitación y Entrar no son de ningún lado.
     for (const camino of ["/cuenta", "/abrir-negocio", "/corregir-ruc", "/invitacion", "/entrar"])
       expect(de(camino)).toMatchObject({ lado: "ninguno", pestana: null });
-    // Publicar y cambiar un aviso son parte de Mis avisos; Postulantes también.
+    // Publicar y cambiar un aviso son parte de Mis avisos.
+    for (const camino of ["/avisos", "/avisos/nuevo", "/avisos/$id"])
+      expect(de(camino)).toMatchObject({ lado: "negocio", pestana: "mis_avisos" });
+    // Postulantes tiene la suya desde R41 (RF-TAL-49), de cualquier aviso y con una ficha abierta.
     for (const camino of [
-      "/avisos",
-      "/avisos/nuevo",
-      "/avisos/$id",
+      "/postulantes",
       "/avisos/$id/postulaciones",
       "/avisos/$id/postulaciones/$postulacion",
       "/postulaciones/$id",
     ])
-      expect(de(camino)).toMatchObject({ lado: "negocio", pestana: "mis_avisos" });
+      expect(de(camino)).toMatchObject({ lado: "negocio", pestana: "postulantes" });
     // Mi negocio (R46) y Su equipo (R52) van en el menú de la cuenta, no en las pestañas.
     for (const camino of ["/negocio", "/negocio/equipo"])
       expect(de(camino)).toMatchObject({ lado: "negocio", pestana: null });
@@ -293,14 +296,17 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     expect(hrefs(menuDeLaRuta(ruta("ninguno"), persona))).toEqual(["/", "/mis-postulaciones"]);
   });
 
-  it("RF-TAL-19, EX-26: el negocio ve Mis avisos y, si su papel lo deja, «Publicar»", () => {
+  it("RF-TAL-19, EX-26: el negocio ve Mis avisos y, si su papel lo deja, Postulantes y «Publicar»", () => {
     const d = menuDeLaRuta(ruta("negocio"), duena);
     expect(d.lado).toBe("negocio");
-    expect(hrefs(d)).toEqual(["/avisos"]);
+    expect(hrefs(d)).toEqual(["/avisos", "/postulantes"]);
     expect(d.accion?.href).toBe("/avisos/nuevo");
     const e = menuDeLaRuta(ruta("negocio"), encargada);
-    expect(hrefs(e)).toEqual(["/avisos"]);
+    expect(hrefs(e)).toEqual(["/avisos", "/postulantes"]);
     expect(e.accion).toBeNull();
+    // Quien no revisa postulantes no ve la fila (RF-TAL-49).
+    const soloPublica = menuDeLaRuta(ruta("negocio"), { ...encargada, revisaPostulantes: false });
+    expect(hrefs(soloPublica)).toEqual(["/avisos"]);
   });
 
   it("RF-TAL-59: con negocio se ve el del negocio, también en lo que vale para los dos; quien pasó a buscar trabajo ve el otro", () => {
@@ -458,9 +464,9 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     };
     for (const quien of [VISITA, persona, revisora])
       expect(m.pestanas.length + m.porLlegar).toBe(lugares(quien));
-    // A la vista (R52): al negocio le queda un lugar menos hasta que R51 sume «Inicio» a sus pestañas.
+    // En una página que vale para los dos lados, a la dueña tampoco le salta nada (Mis avisos y Postulantes, R52).
     const deLosDos = { ...ruta("persona", "avisos"), valeParaLosDos: true } as const;
-    expect(menuDeLaRuta(deLosDos, duena).pestanas).toHaveLength(1);
+    expect(m.pestanas.length + m.porLlegar).toBe(menuDeLaRuta(deLosDos, duena).pestanas.length + 1);
     // Al saberse quién mira, ya no falta nada.
     for (const quien of [VISITA, persona, duena])
       expect(menuDeLaRuta(ruta("persona", "avisos"), quien).porLlegar).toBe(0);

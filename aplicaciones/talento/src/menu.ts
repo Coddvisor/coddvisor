@@ -44,6 +44,7 @@ export const PESTANAS = {
     texto: "talento.mis_postulaciones.titulo",
   },
   mis_avisos: { lado: "negocio", href: "/avisos", texto: "talento.avisos.titulo" },
+  postulantes: { lado: "negocio", href: "/postulantes", texto: "talento.postulantes.titulo" },
   cifras: { lado: "equipo", href: "/equipo/cifras", texto: "talento.cifras.titulo" },
   revision: { lado: "equipo", href: "/equipo", texto: "talento.equipo.titulo" },
 } as const satisfies Readonly<Record<string, Pestana>>;
@@ -76,6 +77,11 @@ export interface DatosDeLaRuta {
    * mientras llega lo suyo, y lo escrito sigue ahí si la cuenta es la misma.
    */
   readonly diceSiCambio?: boolean;
+  /**
+   * Cargarla abre los datos de una persona y queda anotado quién los abrió (RF-TAL-10): si cambia quién mira, no se
+   * vuelve a cargar a nombre de la otra cuenta, y en su lugar queda esta dirección, con los datos de la suya.
+   */
+  readonly siCambiaQuienMira?: "/avisos" | "/avisos/$id/postulaciones";
 }
 
 declare module "@tanstack/react-router" {
@@ -122,6 +128,8 @@ export interface Quien {
   readonly tieneNegocio: boolean;
   /** Su papel le deja ver Su equipo. */
   readonly veSuEquipo: boolean;
+  /** Su papel le deja revisar postulantes, en algún local (RF-TAL-18). */
+  readonly revisaPostulantes: boolean;
   /** Su papel le deja publicar avisos. */
   readonly publica: boolean;
   /** Su rol en el equipo de Coddvisor le deja revisar avisos. */
@@ -134,6 +142,7 @@ export const VISITA: Quien = {
   entro: false,
   tieneNegocio: false,
   veSuEquipo: false,
+  revisaPostulantes: false,
   publica: false,
   revisaAvisos: false,
   veCifras: false,
@@ -232,7 +241,8 @@ export function ladoDelMenu(datos: LadoDeLaRuta, quien: Quien, buscaTrabajo: boo
 }
 
 function clavesDe(lado: LadoConMenu, quien: Quien): readonly ClaveDePestana[] {
-  if (lado === "negocio") return ["mis_avisos"];
+  if (lado === "negocio")
+    return ["mis_avisos", ...(quien.revisaPostulantes ? (["postulantes"] as const) : [])];
   if (lado === "equipo")
     return [
       ...(quien.veCifras ? (["cifras"] as const) : []),
@@ -248,8 +258,8 @@ function accionDe(lado: LadoConMenu, quien: Quien): AccionDelMenu | null {
 
 /**
  * Mientras no se sabe quién mira: Avisos vale para todos. La otra pestaña y «Entrar» o «Cuenta» dependen de la
- * cuenta; quien entró y quien no tienen las mismas dos, así que se guarda su sitio. A quien tiene un negocio le queda
- * uno menos al llegar su cuenta, hasta que R51 sume «Inicio» a sus pestañas (R52, a la vista).
+ * cuenta; quien entró, quien no y quien revisa postulantes en su negocio tienen los mismos lugares, así que se
+ * guardan. Solo a quien publica avisos y no revisa postulantes le queda uno menos al llegar su cuenta (R52, a la vista).
  */
 const SIN_SABER_QUIEN = { claves: ["avisos"], porLlegar: 2 } as const;
 

@@ -468,6 +468,9 @@ async function faltasConLetraGrande(
   const faltas: string[] = [];
   for (const [letra, width] of [
     [16, 320],
+    [20, 320],
+    [21, 360],
+    [22, 375],
     [24, 320],
     [24, 360],
     [28, 375],
@@ -522,14 +525,22 @@ test("RF-TAL-19, EX-18: con la letra del navegador grande, ninguna pestaña de l
   ).toBeVisible();
 });
 
-test("RF-TAL-19, EX-18: con la letra del navegador grande, la visita y la dueña leen todos los nombres de su barra", async ({
+test("RF-TAL-19, EX-18: con la letra del navegador grande, la visita lee los tres nombres de su barra, y a la dueña ninguno se le sale ni se le parte", async ({
   page,
 }) => {
   test.setTimeout(90_000);
   expect(await faltasConLetraGrande(page, ["/", "/para-negocios", "/entrar"], true)).toEqual([]);
+  // Con Postulantes (R41) y la cuenta son tres: cuando no caben todas, se lee la de la página donde está.
   await abrirSuNegocio(page, perfilDe(PERSONAS.duenaLetraGrande), "Bodega del Marco S.A.C.");
-  // Mis avisos y la cuenta, hasta que R51 sume «Inicio».
-  expect(await faltasConLetraGrande(page, ["/avisos", "/negocio/equipo"], true, 2)).toEqual([]);
+  expect(await faltasConLetraGrande(page, ["/avisos", "/negocio/equipo"], false, 3)).toEqual([]);
+  // Con la letra normal se leen las tres, también en el teléfono más angosto.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 16, fixed: 16 } });
+  await page.setViewportSize({ width: 320, height: 812 });
+  const nombres = pestanas(page.getByRole("navigation")).locator(":scope > span");
+  await expect(nombres).toHaveCount(3);
+  for (const nombre of await nombres.all())
+    expect((await nombre.boundingBox())?.width).toBeGreaterThan(20);
 });
 
 test("RF-TAL-19, EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco", async ({

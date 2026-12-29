@@ -11,6 +11,7 @@ import { ListaDeDatos, Tarjeta } from "./Composicion.tsx";
 import { Encabezado } from "./Encabezado.tsx";
 import {
   IconoAjustes,
+  IconoBandeja,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
@@ -187,8 +188,10 @@ export const ElNegocio: StoryObj<typeof Marco> = {
   render: () => (
     <ConNavegacion
       pestanas={[
+        // Cuatro con la cuenta, lo más que lleva la barra: «Inicio» llega al producto con R51.
         { texto: "Inicio", href: "#inicio-del-negocio", icono: <IconoLista /> },
         { texto: "Mis avisos", href: "#avisos", icono: <IconoMaletin />, marcada: true },
+        { texto: "Postulantes", href: "#postulantes", icono: <IconoBandeja /> },
       ]}
       accion={{ texto: "Publicar", href: "#publicar", icono: <IconoMas /> }}
       cuenta={{

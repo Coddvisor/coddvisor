@@ -687,6 +687,9 @@ antes, el nombre salía solo en la lista.)
   entonces recibe 404.
 - Dado una postulación entregada, entonces no trae el número de la cuenta ni
   la fecha de nacimiento.
+- Dado una postulación abierta, cuando en otra pestaña entra otra cuenta o se
+  elige otro negocio, entonces la pantalla queda en la lista de su aviso y la
+  postulación no se abre a nombre de quien no la tocó.
 - Dado el rol del servidor, cuando consulta la tabla de postulaciones
   directamente, entonces la base no se lo permite.
 - Dado una puerta del negocio que olvida filtrar por su negocio, cuando lee
@@ -1142,6 +1145,10 @@ cola del equipo con un motivo de una lista cerrada, y no había nada de
 fábrica.) Los motivos con que el equipo retira un aviso suman «Cambió el dueño
 del negocio», que solo usa el pase de un negocio (RF-TAL-38) y no se ofrece al
 leer un reporte. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
+Suman también «Ya lo habíamos retirado», que nadie elige: lo pone la base al
+volver a retirar un aviso después de restaurar una copia (RF-TAL-16), y es el
+único con que un caso se resuelve sin decir quién. (Cambio del 29-dic-2026,
+R21, decidido por FA.)
 
 La lista cerrada de motivos (el catálogo de motivos de reporte de empleo,
 decisión D2 de la fundadora y el abogado, 7-dic-2026):

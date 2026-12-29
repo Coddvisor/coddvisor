@@ -52,7 +52,9 @@ test("RF-TAL-10: tras entrar otra cuenta en otra pestaña, «Atrás» no muestra
 
   await a.goto(`/avisos/${e.aviso}/postulaciones`);
   await a.locator(`a[href="/avisos/${e.aviso}/postulaciones/${id}"]`).click();
-  await expect(a.getByText(persona.name)).toBeVisible();
+  // Su nombre está en la ficha y, desde que se abrió, también en la lista (R41).
+  await expect(a.getByRole("heading", { name: persona.name })).toBeVisible();
+  await expect(a.getByRole("link", { name: persona.name })).toBeVisible();
   // La ficha queda en el historial: de ella se va a otra página por el menú, sin recargar.
   await a
     .getByRole("navigation")
@@ -95,7 +97,9 @@ test("RF-TAL-10: tras «Salir» desde Mi cuenta, «Atrás» no muestra la ficha 
 
   await a.goto(`/avisos/${e.aviso}/postulaciones`);
   await a.locator(`a[href="/avisos/${e.aviso}/postulaciones/${id}"]`).click();
-  await expect(a.getByText(persona.name)).toBeVisible();
+  // Su nombre está en la ficha y, desde que se abrió, también en la lista (R41).
+  await expect(a.getByRole("heading", { name: persona.name })).toBeVisible();
+  await expect(a.getByRole("link", { name: persona.name })).toBeVisible();
   // Sin recargar la web: por el menú de la cuenta hasta Mi cuenta, y allí «Salir».
   await a.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
   await a.getByRole("link", { name: texto("talento.menu.mi_cuenta") }).click();
@@ -112,5 +116,36 @@ test("RF-TAL-10: tras «Salir» desde Mi cuenta, «Atrás» no muestra la ficha 
     await a.waitForTimeout(400);
     expect(await a.getByText(persona.name).count()).toBe(0);
   }
+  await contexto.close();
+});
+
+test("RF-TAL-10, RF-TAL-49: con la lista abierta, al entrar otra cuenta en otra pestaña no queda ningún nombre", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const contexto = await browser.newContext({
+    baseURL: ORIGEN,
+    locale: "es-PE",
+    viewport: { width: 1280, height: 800 },
+  });
+  const a = await contexto.newPage();
+  await entrarComo(a, e.duena);
+  await a.goto(`/avisos/${e.aviso}/postulaciones`);
+  // A estas tres ya se les respondió: la lista dice sus nombres sin abrir a nadie.
+  const nombres = [
+    e.postulaciones.meInteresa,
+    e.postulaciones.paraLaProxima,
+    e.postulaciones.estaVezNo,
+  ].map((p) => p.persona.name);
+  for (const nombre of nombres) await expect(a.getByRole("link", { name: nombre })).toBeVisible();
+
+  const b = await contexto.newPage();
+  await entrarComo(b, e.postulaciones.retirada.persona);
+  await redLenta(a);
+  await a.bringToFront();
+  await a.evaluate(() => window.dispatchEvent(new Event("focus")));
+  for (const nombre of nombres) await expect(a.getByText(nombre)).toHaveCount(0);
+  await a.waitForTimeout(500);
+  for (const nombre of nombres) expect(await a.getByText(nombre).count()).toBe(0);
   await contexto.close();
 });

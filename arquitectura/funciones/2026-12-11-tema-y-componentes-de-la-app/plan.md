@@ -35,9 +35,9 @@ El código va en **cuatro solicitudes**, en este orden (decisión 1):
 | S0 | `arquitectura/consultas/stack.json`, `arquitectura/research_notes/investigacion-del-stack-indice.md` (sección 8) y la skill `pantalla` si gana TanStack Form | El resultado de T4 y T9; D4 dice si el catálogo del navegador entra | EX-17 |
 | S1 | `paquetes/nucleo` | `repartirParaMostrar`: las filas de una tabla, redondeadas para mostrarse de modo que sumen el total que se ve (decisión 6). Lo guardado no cambia | EX-29, PL-04 |
 | S1 | `paquetes/tokens` (`generar.ts`, `fuente/`, `generado/`) | `generado/tema.movil.css` en el formato de Uniwind, uno por producto (`tema.movil.talento.css`), con el mismo vocabulario de clases que la web; `generado/radios.movil.ts`, cada escala de esquinas en píxeles; y en cada letra, sus archivos por peso (decisiones 2 y 8) | EX-17, EX-18 |
-| S1 | `marca/fuentes/` | Geist y Geist Mono en TTF de 400 y 500, y Space Grotesk y Space Mono en TTF, con su licencia OFL (decisión 8) | EX-17 |
-| S1 | `paquetes/ui-recetas` | **Ordena, sin cambiar lo que hace:** cada receta se parte en la parte común (`comun.ts`), la capa de la web (`web.ts`) y la del toque (`toque.ts`), con las entradas `.`, `./web` y `./toque` (decisión 3). Antes, una prueba congela las clases de cada receta en cada variante | EX-17, EX-08 |
-| S1 | `paquetes/ui-web` y `aplicaciones/talento/pruebas-e2e/` | La web usa común más web; `@source` apunta a la carpeta de `ui-recetas`. Las capturas de las pantallas principales de Talento, antes y después (decisión 14) | EX-17, RF-TAL-19 |
+| S1 | `marca/fuentes/` | Geist y Geist Mono en TTF de 400, 500 y 700, y Space Grotesk y Space Mono en TTF, con su licencia OFL (decisión 8) | EX-17 |
+| S1 | `paquetes/ui-recetas` | **Ordena, sin cambiar lo que hace:** cada receta se parte en la parte común (`comun.ts`), la capa de la web (`web.ts`) y la del toque (`toque.ts`), con las entradas `.`, `./web` y `./toque` (decisión 3): cada lado importa de la suya sus recetas ya armadas, y `.` trae los contratos y la lógica común. Antes, una prueba congela las clases de cada receta en cada variante | EX-17, EX-08 |
+| S1 | `paquetes/ui-web` y `aplicaciones/talento/pruebas-e2e/` | La web usa común más web; `@source` apunta a la carpeta de `ui-recetas`, menos la capa del toque, la lista de lo que solo sirve en la web y las pruebas. Las capturas de las pantallas principales de Talento, antes y después (decisión 14) | EX-17, RF-TAL-19 |
 | S2 | `paquetes/ui-recetas` | Las recetas comunes nuevas (`marcoConMenu`, `estadoDeLaPantalla`, `tabla`, `tema`), los contratos de opciones (`PropsComunesDe*`), la lógica pura en `logica/` (la pestaña marcada, el ancho de las columnas fijas, el modelo de la tabla) y `paridad.json` con lo que solo vive en la web y su motivo | EX-17, EX-26, EX-29 |
 | S2 | `paquetes/ui-web` | `Tema` (pone `data-tema`, `data-radio` y `data-producto`, claro de fábrica), `MarcoConMenu`, `EstadoDeLaPantalla` y `Tabla`, cada uno con su historia, Playwright y axe | EX-17, EX-18, EX-26, EX-29 |
 | S2 | `biome.json` | `ui-web` no importa `@coddvisor/ui-recetas/toque`, y `ui-movil` no importa `/web` | EX-08 |
@@ -112,12 +112,33 @@ en `ui-web`.
     cálculo al revés (`calc(-1*var(--line-primary-edge))`), que da 4 en los
     dos lados. Así la web no cambia ninguna clase y la foto de las recetas no
     se vuelve a congelar.
+  - **La lista es un dato y crece con lo que se mide.** Vive en
+    `paquetes/ui-recetas/solo-de-la-web.json`, y cada familia dice de dónde
+    sale. Al separar las recetas, con las de ese día, se midieron tres más:
+    lo que mira los colores forzados del sistema (`forced-colors:`), que
+    Uniwind aplica siempre, sin mirar nada; lo que mira el ancho de su caja o
+    a quien lo contiene (`@max-…:`, `in-…:`); y las clases propias de la hoja
+    de la web. Una prueba de `ui-movil` arma cada receta del teléfono en cada
+    variante y busca cada clase en la hoja que compila Uniwind: frena la que
+    no llega y la que llega sin su condición. Así se nota el día en que una
+    versión nueva de Uniwind deja fuera otra familia.
+  - **Cada lado importa sus recetas ya armadas.** `./web` y `./toque` entregan
+    cada receta con su parte común y su capa. `.` trae los contratos y la
+    lógica común, no recetas: un componente no puede usar por descuido una
+    receta sin su capa.
+  - **El orden de las clases no se cuida.** Con las capas, las clases de la
+    web quedan después de las comunes. Una prueba que mire el orden de las
+    clases en el texto se ajusta para comprobar lo mismo sin exigir su lugar.
 
   (Cambio del 29-dic-2026, por el resultado de la prueba T9: antes, la lista
   llevaba solo las ocho primeras familias, y el plan no decía nada del borde
   del botón ni de los pasos fuera de la escala. Con la lista corta, 79 clases
   que el teléfono ignora quedaban en la parte común y las recetas se habrían
   tenido que partir dos veces.)
+
+  (Segundo cambio del 29-dic-2026, al separar las recetas: antes, el plan no
+  decía que la lista crece con lo que se mide, qué entrega cada entrada ni
+  qué pasa con el orden de las clases.)
 - Se descartó: separar solo las recetas que hoy tienen par en el teléfono, que
   deja dos reglas a la vez y obliga a R16 a separar otra vez; poner la capa
   de la web en `ui-web` y la del toque en `ui-movil`, que reparte la forma de un
@@ -204,12 +225,15 @@ en `ui-web`.
   configuración que baja al teléfono.
 
 **8. Las letras van dentro de la app.**
-- Se decidió: archivos TTF fijos de 400 y 500 en `marca/fuentes/`, cargados al
+- Se decidió: archivos TTF fijos de 400, 500 y 700 en `marca/fuentes/`, cargados al
   compilar con el plugin de expo-font, que en Android registra una familia con
   un archivo por peso. `@coddvisor/tokens` dice qué archivos lleva cada
   producto: el sistema, Geist y Geist Mono; Talento, en R16, Space Grotesk y
   Space Mono. Que Geist tenga archivos fijos con licencia OFL está por
   confirmar.
+  (Cambio del 29-dic-2026: antes decía 400 y 500. Los tokens sumaron el peso
+  700 el 17-dic-2026, para la cifra grande y el rótulo, y la app lleva los
+  tres.)
 - Se descartó: cargarlas con la app abierta (`useFonts`), que parpadea y suma
   un paso al abrir; y los archivos variables, cuyo soporte en iPhone está por
   confirmar.
@@ -324,7 +348,7 @@ sistema: viven en `bench/` y no nombran código.
 | 5 | Cada letra de cada producto tiene su archivo por peso, y el tema del teléfono da un solo nombre de letra | EX-17 | La letra dentro de la app |
 | 6 | Las clases de cada receta en cada variante, congeladas antes de separar | EX-17 | Talento igual |
 | 7 | Las capturas de Talento, antes y después, en Docker | RF-TAL-19 | Talento igual, por capturas |
-| 8 | La parte común no lleva nada que solo sirve en la web (las catorce familias de la decisión 3) ni un paso fuera de la escala; la lista es un dato | EX-17, EX-08 | Recetas compartidas |
+| 8 | La parte común no lleva nada que solo sirve en la web (las catorce familias de la decisión 3 y las que se midan después) ni un paso fuera de la escala; la lista es un dato. En el teléfono, cada clase de cada receta llega a la hoja con su condición | EX-17, EX-08 | Recetas compartidas |
 | 9 | Cada receta compartida declara sus parejas de texto y fondo, y cada una llega a AA en claro y en oscuro; ningún color de texto queda sin pareja; nada lleva sombra en reposo | EX-18, EX-17 | Contraste AA |
 | 10 | La letra al máximo: ninguna parte con texto tiene alto fijo (solo alto mínimo), ningún `allowFontScaling={false}` y ningún tope de letra fuera de un token | EX-18 | La letra al máximo |
 | 11 | La pestaña marcada: siempre una y solo una; una fila o un grupo sin pestaña (Ajustes o Ayuda, cuando no caben en la barra) marcan «Más»; una pantalla sin fila marca la cuenta si la barra la tiene, y «Más» si no; un caso de control quita la marca de «Más» y otro la de la cuenta en una pantalla sin fila, y la prueba falla con cada uno | EX-26 | Siempre una pestaña marcada |

@@ -1271,27 +1271,27 @@ las reglas de la marca y su núcleo (T115); el núcleo sin cuenta y volver a olv
 archivo (T119). Si un disparador llegara antes que la regla, todo retiro fallaría
 mientras tanto.
 
-- [ ] T109 La prueba que falla, en `paquetes/base/pruebas/accesos-retirados.test.ts`
+- [x] T109 La prueba que falla, en `paquetes/base/pruebas/accesos-retirados.test.ts`
   y `volver-a-olvidar.test.ts`: la tabla y la lista aceptan el tipo `aviso` solo
   con `retirado` y el tipo `direccion` solo con `revocada`, y rechazan las dos lo
   mismo. Necesita: T53, T58. Cumple: RF-TAL-16.
-  Hecho cuando: las dos pruebas fallan porque los tipos no existen.
-- [ ] T110 Los tipos `aviso` y `direccion` (filas 39 y 41): la regla de `como_quedo` de
+  Hecho cuando: las dos pruebas fallan porque los tipos no existen. (hecha por FA, 2026-12-29)
+- [x] T110 Los tipos `aviso` y `direccion` (filas 39 y 41): la regla de `como_quedo` de
   `control.acceso_retirado`, en una migración con `-- contraer:`, y
   `empleo.leer_la_lista_de_olvidados`, con `-- reemplaza:`. Los comentarios de la
   tabla, de `tipo`, de `resumen` y de `como_quedo` dicen que la huella de un aviso
   no lo esconde, porque su id es público, y que la de un local solo lo esconde de
   quien no es de ese negocio ni del equipo, ni tiene la base o una copia.
   Necesita: T109. Cumple: RF-TAL-16.
-  Hecho cuando: las pruebas de T109 pasan.
-- [ ] T111 El núcleo `empleo.retirar_aviso_de` sale de `empleo.resolver_revision`
+  Hecho cuando: las pruebas de T109 pasan. (hecha por FA, 2026-12-29)
+- [x] T111 El núcleo `empleo.retirar_aviso_de` sale de `empleo.resolver_revision`
   (fila 40), en un commit que solo ordena, con los pasos y los candados en el
   orden de la decisión 26. `resolver_revision` parte del cuerpo que esté en `main`
   ese día, y falla si el núcleo responde que ya estaba. Necesita: T57. Cumple:
   RF-TAL-17.
   Hecho cuando: las pruebas de la cola, las de retirar y las carreras del
-  servidor pasan sin cambiar una línea.
-- [ ] T112 La prueba que falla `paquetes/base/pruebas/caso-retirado-al-restaurar.test.ts`:
+  servidor pasan sin cambiar una línea. (hecha por FA, 2026-12-29)
+- [x] T112 La prueba que falla `paquetes/base/pruebas/caso-retirado-al-restaurar.test.ts`:
   un caso no se resuelve sin quién salvo con el motivo `retirado_al_restaurar` y
   con una entrada de ese aviso; no nace así; con ese motivo no dice quién; uno ya
   resuelto, también uno vaciado por los años, no toma ese motivo ni lo cambia; el
@@ -1301,16 +1301,16 @@ mientras tanto.
   inactivo, tiene su texto. Necesita: T110.
   Cumple: RF-TAL-17.
   Hecho cuando: la prueba falla porque el motivo no existe; la del catálogo y la
-  de los textos pasan desde ya, y cuidan lo que trae T113.
-- [ ] T113 El motivo `retirado_al_restaurar`, `inactivo`, con su texto en
+  de los textos pasan desde ya, y cuidan lo que trae T113. (hecha por FA, 2026-12-29)
+- [x] T113 El motivo `retirado_al_restaurar`, `inactivo`, con su texto en
   `talento.json` (skill `textos`; no nombra los reportes), y las reglas del caso:
   `empleo.resolver_dice_quien`, con `-- reemplaza:`, que lo acepta sin quién solo
   desde `pendiente` y no deja que un caso ya resuelto lo tome ni lo deje; y la
   regla que ata el motivo a no decir quién. El comentario de `resuelto_por` dice cuándo está vacía.
   Necesita: T112. Cumple: RF-TAL-17.
   Hecho cuando: `caso-retirado-al-restaurar.test.ts` pasa, y las del catálogo y
-  los textos siguen pasando.
-- [ ] T114 La prueba que falla
+  los textos siguen pasando. (hecha por FA, 2026-12-29)
+- [x] T114 La prueba que falla
   `paquetes/base/pruebas/direccion-quitada-al-restaurar.test.ts`: una marca no nace
   sin quién, salvo con la fuente `al_restaurar` y una entrada `direccion` de ese
   local; con esa fuente no verifica ni dice quién; el núcleo anexa una marca que
@@ -1318,15 +1318,15 @@ mientras tanto.
   no anexa nada si la última ya decía que no; y vaciar quién
   pasados los años y vaciar la huella de un local olvidado siguen igual. Necesita:
   T110. Cumple: RF-TAL-14.
-  Hecho cuando: la prueba falla porque la fuente no existe.
-- [ ] T115 La marca que se quita al restaurar (fila 41): las dos reglas de
+  Hecho cuando: la prueba falla porque la fuente no existe. (hecha por FA, 2026-12-29)
+- [x] T115 La marca que se quita al restaurar (fila 41): las dos reglas de
   `control.direccion_verificada`, en una migración con `-- contraer:`;
   `empleo.direccion_solo_vacia_quien`, con `-- reemplaza:`; y el núcleo
   `empleo.quitar_la_verificacion_de`. Los comentarios de `esta_verificada`,
   `fuente` y `verificada_por` lo dicen. Necesita: T114. Cumple: RF-TAL-14.
   Hecho cuando: `direccion-quitada-al-restaurar.test.ts` pasa, y las de la primera
-  entrevista y las de olvidar locales pasan sin cambiar una línea.
-- [ ] T116 La prueba que falla, en `volver-a-olvidar.test.ts`: los casos de la
+  entrevista y las de olvidar locales pasan sin cambiar una línea. (hecha por FA, 2026-12-29)
+- [x] T116 La prueba que falla, en `volver-a-olvidar.test.ts`: los casos de la
   tabla de pruebas del plan sobre un aviso retirado después de la copia, en cada
   situación, y sobre uno que esperaba al equipo o era un borrador. El que esperaba
   se arma por las puertas (un negocio nuevo, y uno con su vuelta pendiente), no a
@@ -1337,8 +1337,8 @@ mientras tanto.
   copia y en la lista, con el mismo id. Necesita: T111, T113, T115.
   Cumple: RF-TAL-14, RF-TAL-16, RF-TAL-17.
   Hecho cuando: los casos fallan porque nada vuelve a retirar el aviso ni a quitar
-  la marca.
-- [ ] T117 Volver a quitar (filas 39 a 41), con `-- reemplaza:`: el núcleo sin
+  la marca. (hecha por FA, 2026-12-29)
+- [x] T117 Volver a quitar (filas 39 a 41), con `-- reemplaza:`: el núcleo sin
   cuenta, que rechaza lo que esperaba y abre un reporte solo si el aviso tiene cara
   pública, su versión no está ya retirada y no hay uno pendiente; y
   `empleo.filas_de_la_lista`, `empleo.volver_a_olvidar` y
@@ -1347,13 +1347,13 @@ mientras tanto.
   por tipo y huella. Ninguno trae cuenta: sus ramas van antes de la que
   da por olvidada una postulación sin ella. Necesita: T116. Cumple: RF-TAL-14,
   RF-TAL-16, RF-TAL-17.
-  Hecho cuando: pasan los casos de T116, menos el del borrador.
-- [ ] T118 `empleo.publicar_aviso`, con `-- reemplaza:`, manda a la cola, como
+  Hecho cuando: pasan los casos de T116, menos el del borrador. (hecha por FA, 2026-12-29)
+- [x] T118 `empleo.publicar_aviso`, con `-- reemplaza:`, manda a la cola, como
   `primer_aviso`, un aviso sin cara pública que tiene una entrada `aviso`.
   Necesita: T116. Cumple: RF-TAL-16, RF-TAL-17.
   Hecho cuando: el caso del borrador pasa, y las pruebas de publicar pasan sin
-  cambiar una línea.
-- [ ] T119 Los dos disparadores que anotan, cada uno solo en su migración, y sus
+  cambiar una línea. (hecha por FA, 2026-12-29)
+- [x] T119 Los dos disparadores que anotan, cada uno solo en su migración, y sus
   casos primero: retirar por la puerta deja una entrada; rechazar, aprobar y
   desestimar, ninguna; dejar de dar por verificada una dirección deja una;
   verificarla o repetirlo, ninguna; volver a olvidar no deja dos. Suma `aviso` y
@@ -1361,11 +1361,11 @@ mientras tanto.
   orden por partes y la lista entera, que pasa a nueve) sin quitar ninguna
   comprobación. Necesita: T110, T117, T118. Cumple: RF-TAL-14, RF-TAL-16.
   Hecho cuando: `accesos-retirados.test.ts` y `volver-a-olvidar.test.ts` pasan
-  enteras y las carreras de retirar siguen en verde.
-- [ ] T120 Los papeles: el inventario de datos personales dice que la huella es
+  enteras y las carreras de retirar siguen en verde. (hecha por FA, 2026-12-29)
+- [x] T120 Los papeles: el inventario de datos personales dice que la huella es
   también de un negocio, que puede ser una persona natural, que quien vio el aviso
   la puede calcular y que al olvidar a la persona queda, y que la de una dirección
   es la misma que la de su local en `control.olvido`; BD-16 en
   `../../../bases/02-base-de-datos.md`; y las tablas de `../../../modulos/empleo.md`.
   Necesita: T119. Cumple: RF-TAL-16, RNF-PRI-06.
-  Hecho cuando: `pnpm verificar` pasa, con el sello y la foto rehechos.
+  Hecho cuando: `pnpm verificar` pasa, con el sello y la foto rehechos. (hecha por FA, 2026-12-29)
