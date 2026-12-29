@@ -81,5 +81,7 @@
   "20270123100000_el_local_olvidado.sql": "844dc79a03ec5094f75475cc5df5786b5a805cefdf2806fdd9b415b186403113",
   "20270123110000_lo_olvidado_del_local_no_vuelve.sql": "820cf926e2ff024580b32acae3ed8003974f9c7074545ffecd4b0b0755023369",
   "20270123120000_quien_vacia_el_local_olvidado.sql": "4dabcba8e238fa508579fb3341d5cc2114a50c0a14440d7e9fc7754b4fa37e30",
-  "20270201110000_quien_cambia_el_nombre_del_negocio.sql": "dd8aa8ef42fc4e0ba9e88c093a160facd4ac5f9b30b1c85d59fe864152b0e301"
+  "20270201110000_quien_cambia_el_nombre_del_negocio.sql": "dd8aa8ef42fc4e0ba9e88c093a160facd4ac5f9b30b1c85d59fe864152b0e301",
+  "20270201212000_desactivar_un_lugar_del_equipo.sql": "3420b177fa66e381d6bc6838c5f4ef75e3e597127bc0e47cb7e65eb185978826",
+  "20270201212500_quien_abre_sin_negocio_al_restaurar.sql": "4010073c99a05924d86822271b63db46d46729bb52f8cad69a514de2d659d3cf"
 }

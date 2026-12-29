@@ -204,17 +204,33 @@
         <p class="chico medio">Mientras espera, el público sigue viendo lo de antes.</p>`;
     }
     if (k.tipo === 'primer_aviso') return `<dl class="datos"><div class="dato"><dt>Puesto</dt><dd>${esc(k.puesto)}</dd></div><div class="dato"><dt>Tareas</dt><dd>${esc(k.tareas)}</dd></div><div class="dato"><dt>Sueldo</dt><dd>${esc(k.pago)}</dd></div>${C.E.fichas[k.negocio]?.frase ? `<div class="dato"><dt>Su frase</dt><dd>${esc(C.E.fichas[k.negocio].frase)}</dd></div>` : ''}</dl>${k.empresa ? quienEs(k) : ''}`;
-    if (k.tipo === 'reporte') return `<p><b>${esc(k.puesto)}</b></p>${C.E.fichas[k.negocio]?.frase ? `<p class="chico medio">Su frase: ${esc(C.E.fichas[k.negocio].frase)}</p>` : ''}<ul class="lista-eq sin-barra">${k.reportes.map((r) => `<li><span>${esc(r.t)}</span><span class="cifra">${r.n}</span></li>`).join('')}</ul><p class="chico medio">Nadie ve quién reportó. Si lo retira, sale de la vista y se cancelan sus entrevistas pendientes.</p>`;
+    if (k.tipo === 'reporte') return `${k.reportado ? '' : `<p><b>${esc(k.puesto)}</b></p>`}${C.E.fichas[k.negocio]?.frase ? `<p class="chico medio">Su frase: ${esc(C.E.fichas[k.negocio].frase)}</p>` : ''}<ul class="lista-eq sin-barra">${k.reportes.map((r) => `<li><span>${esc(r.t)}</span><span class="cifra">${r.n}</span></li>`).join('')}</ul><p class="chico medio">Nadie ve quién reportó. Si lo desestima, el aviso queda como está. Si lo retira, el público ya no lo ve, el negocio ya no abre sus postulaciones y se cancelan sus entrevistas pendientes.</p>`;
     return `<p>Canceló ${k.veces} entrevistas ya aceptadas: ${C.yLista(k.fechas.map((d) => C.elDia(d)))}.</p><p class="chico medio">Solo se marca como revisado. Si sigue, llámelo.</p>`;
   }
   const motivosDe = (k) => (k.tipo === 'ficha' ? Q.motivos.ficha : k.tipo === 'cambio_de_ficha' ? D.motivosDeLaFicha : Q.motivos.aviso);
+  // R34 (RF-TAL-17): primero lo que se reportó, aunque el negocio lo haya cambiado después; el que aceptó quien postuló va
+  // aparte, solo si es otro. Cada texto dice si así está hoy; el de hoy va al final solo si no es ninguno de ellos. Con el
+  // aviso cerrado, desestimar no dice que sigue a la vista.
+  const texto = (a, marca = '') => `${marca}<dl class="datos"><div class="dato"><dt>Puesto</dt><dd>${esc(a.puesto)}</dd></div><div class="dato"><dt>Tareas</dt><dd>${esc(a.tareas)}</dd></div><div class="dato"><dt>Sueldo</dt><dd>${esc(a.pago)}</dd></div></dl>`;
+  function loReportado(k) {
+    if (!k.reportado) return '';
+    const esHoy = (a) => a.puesto === k.puesto && a.tareas === k.tareas && a.pago === k.pago;
+    const conMarca = (a) => texto(a, esHoy(a) ? C.estado('neutro', 'reloj', 'Así está hoy') : C.estado('aviso', 'alerta', 'El negocio ya cambió este texto'));
+    const aceptados = k.aceptado ? [k.aceptado] : [];
+    return `${k.cerrado ? `<div class="aviso-s info">${ic('info')}<span>El negocio ya cerró este aviso. Lo puede retirar igual.</span></div>` : ''}
+      <section class="bloque"><h3>Lo que se reportó</h3>${k.reportado.map(conMarca).join('')}</section>
+      ${aceptados.map((a) => `<section class="bloque"><h3>Lo que aceptó quien postuló y lo reportó</h3>${conMarca(a)}</section>`).join('')}
+      ${[...k.reportado, ...aceptados].some(esHoy) ? '' : `<section class="bloque"><h3>Así está hoy</h3>${texto(k)}</section>`}`;
+  }
+  // Lo que dicen el botón y el resultado de aprobar: en un reporte, según si el aviso está a la vista.
+  const alAprobar = (k, que) => (k.cerrado && Q.tipos[k.tipo].sinVista ? Q.tipos[k.tipo].sinVista[que] : Q.tipos[k.tipo][que]);
   function tarjetaCaso(k) {
     const T = Q.tipos[k.tipo], n = neg(k.negocio);
     return `<section class="tarjeta bloque caso-eq" aria-labelledby="caso-${k.id}">
       <div class="bloque__enc"><h2 id="caso-${k.id}">${ic(T.ic)}${esc(T.t)}</h2><span class="chico medio">Llegó ${esc(C.elDia(-k.entro))}</span></div>
       <p class="chico medio">${k.empresa ? '' : `${esc(n.nombre)}, `}${esc(n.distrito)}</p>
-      ${cuerpoCaso(k)}
-      <div class="botones-eq">${T.rechazar ? `<button class="btn btn-3" data-accion="rechazar-caso" data-id="${k.id}">${ic('x')}${esc(T.rechazar)}</button>` : ''}${esperaRazonSocial(k) ? '' : `<button class="btn btn-2" data-accion="aprobar-caso" data-id="${k.id}">${ic('check')}${esc(T.aprobar)}</button>`}</div>
+      ${loReportado(k)}${cuerpoCaso(k)}
+      <div class="botones-eq">${T.rechazar ? `<button class="btn btn-3" data-accion="rechazar-caso" data-id="${k.id}">${ic('x')}${esc(T.rechazar)}</button>` : ''}${esperaRazonSocial(k) ? '' : `<button class="btn btn-2" data-accion="aprobar-caso" data-id="${k.id}">${ic('check')}${esc(alAprobar(k, 'aprobar'))}</button>`}</div>
     </section>`;
   }
   C.V.cola = pantalla('cola', 'La cola', () => {
@@ -226,7 +242,7 @@
         ${pend.map(tarjetaCaso).join('') || `<div class="vacio">${ic('checkCirculo', 'ic-24')}<p>La cola está al día.</p></div>`}
         ${hechos.length ? `<section class="bloque"><h2>Resueltos en esta sesión</h2><div class="tarjeta-plana lista">${hechos.map((k) => {
           const r = resuelto(k.id), T = Q.tipos[k.tipo];
-          return `<div class="pendiente"><span class="cuadro">${ic(r.decision === 'aprobar' ? 'checkCirculo' : 'x')}</span><div><b>${esc(T.t)}: ${esc(neg(k.negocio).nombre)}</b><p>${esc(r.decision === 'aprobar' ? T.hecho : `${T.noHecho} ${r.motivo}`)} Lo decidió ${esc(persona(r.quien).nombre)}.</p></div></div>`;
+          return `<div class="pendiente"><span class="cuadro">${ic(r.decision === 'aprobar' ? 'checkCirculo' : 'x')}</span><div><b>${esc(T.t)}: ${esc(neg(k.negocio).nombre)}</b><p>${esc(r.decision === 'aprobar' ? alAprobar(k, 'hecho') : `${T.noHecho} ${r.motivo}`)} Lo decidió ${esc(persona(r.quien).nombre)}.</p></div></div>`;
         }).join('')}</div></section>` : ''}
       </div>`,
     };
@@ -762,9 +778,10 @@
     const k = Q.casos.find((x) => x.id === id), T = Q.tipos[k.tipo], n = neg(k.negocio);
     eq().resueltos[id] = { decision, motivo, quien: yo().id };
     if (k.tipo === 'cambio_de_ficha' && decision === 'aprobar') Object.assign(C.E.fichas[k.negocio], Object.fromEntries(Object.entries(k.nuevo).filter(([, v]) => v)));
-    anotar(`${n.nombre}: ${decision === 'aprobar' ? T.hecho : T.noHecho}`);
+    const hecho = alAprobar(k, 'hecho');
+    anotar(`${n.nombre}: ${decision === 'aprobar' ? hecho : T.noHecho}`);
     C.cerrarTodo(); C.render();
-    C.toast(decision === 'aprobar' ? T.hecho : `${T.noHecho} ${n.nombre} verá el motivo.`);
+    C.toast(decision === 'aprobar' ? hecho : `${T.noHecho} ${n.nombre} verá el motivo.`);
   }
   Object.assign(C.A, {
     'aprobar-caso': (el) => decidir(el.dataset.id, 'aprobar'),
@@ -811,7 +828,7 @@
     },
     cola: {
       mejora: ['La cola de producción (/equipo) con la estética del sitio: primeros avisos, reportes y cancelaciones.'],
-      nuevo: ['La Ficha RUC que no se pudo revisar sola entra a la cola, con su lista cerrada de motivos.', 'No aceptar o no publicar pide un motivo de la lista: el negocio lo lee tal cual.', 'Lo resuelto no vuelve a la cola: vale la primera decisión, y queda anotada.', 'RF-TAL-06 (R29): el primer aviso de una empresa trae «Quién es el negocio»: el nombre que escribió, su RUC y su razón social. Hay uno de cada caso: todavía no llega (no se puede aprobar, sí «No publicar»), llegó y no se pudo leer. El de un negocio sin RUC de empresa no la trae.'],
+      nuevo: ['La Ficha RUC que no se pudo revisar sola entra a la cola, con su lista cerrada de motivos.', 'No aceptar o no publicar pide un motivo de la lista: el negocio lo lee tal cual.', 'Lo resuelto no vuelve a la cola: vale la primera decisión, y queda anotada.', 'RF-TAL-06 (R29): el primer aviso de una empresa trae «Quién es el negocio»: el nombre que escribió, su RUC y su razón social. Hay uno de cada caso: todavía no llega (no se puede aprobar, sí «No publicar»), llegó y no se pudo leer. El de un negocio sin RUC de empresa no la trae.', 'RF-TAL-17 (R34): el reporte trae primero lo que se reportó y, si el negocio lo cambió después, cómo está hoy. Con el aviso cerrado se retira igual, y desestimar no dice que sigue a la vista.'],
       decidir: ['Aclarado el 10-dic-2026: R13 trae el primer aviso, los reportes y las cancelaciones. El celular, el cambio de local, la revisión sin RUC y el cierre en disputa llegan con la ronda que los construya.'],
     },
     quienes: {

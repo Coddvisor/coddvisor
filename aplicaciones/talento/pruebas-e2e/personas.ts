@@ -12,6 +12,11 @@ export const PERSONAS = {
     correo: "persona-con-la-portada-demorada@example.com",
     nombre: "Persona de Prueba",
   },
+  // R25: quien abre pantallas que bajan aparte (pantalla-al-abrirla.e2e.ts).
+  pantallaAlAbrirla: {
+    correo: "persona-que-abre-pantallas@example.com",
+    nombre: "Persona de Prueba",
+  },
   // R30, T4: postular sin cuenta vuelve al aviso (postular-al-volver.e2e.ts).
   postulaAlVolver: { correo: "postula-al-volver@example.com", nombre: "Persona de Prueba" },
   postulaSinPerfil: { correo: "postula-sin-perfil@example.com", nombre: "Persona de Prueba" },
@@ -47,6 +52,11 @@ export const PERSONAS = {
   },
   duenaRevision: { correo: "duena-en-revision@example.com", nombre: "Dueña de Prueba" },
   equipoRevision: { correo: "equipo-de-la-revision@example.com", nombre: "Equipo de Prueba" },
+  // RF-TAL-17 (R34): lo que se reportó, con el aviso ya cerrado.
+  duenaQueCambia: { correo: "duena-que-cambia-el-aviso@example.com", nombre: "Dueña de Prueba" },
+  equipoRetiraCerrado: { correo: "equipo-retira-cerrado@example.com", nombre: "Equipo de Prueba" },
+  duenaQueCierra: { correo: "duena-que-cierra-el-aviso@example.com", nombre: "Dueña de Prueba" },
+  equipoQueDesestima: { correo: "equipo-que-desestima@example.com", nombre: "Equipo de Prueba" },
   duenaTablaDeRevision: { correo: "duena-de-la-tabla@example.com", nombre: "Dueña de Prueba" },
   equipoTablaDeRevision: { correo: "equipo-de-la-tabla@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-06: quien del equipo pierde la clave antes del primer código, y quien además se bloquea.

@@ -35,6 +35,37 @@ export const Cola = z
   .openapi("ColaDelEquipo");
 export type Cola = z.infer<typeof Cola>;
 
+/** Una opción de sueldo del aviso, como la lee el equipo. */
+const OpcionDelCaso = z.object({
+  orden: z.number().int(),
+  sueldo: z.string().nullable(),
+  moneda: z.string(),
+  unidad: z.string().nullable(),
+  horasPorSemana: z.number().int().nullable(),
+  /** Desde el 8-dic-2026. Vacío en lo guardado antes. */
+  diasPorSemana: z.number().int().nullable(),
+  personas: z.number().int().nullable(),
+});
+
+/**
+ * Un texto del aviso que tocó un reporte (RF-TAL-17), tal como salió: el que
+ * estaba a la vista al reportar (publicada) o el que aceptó quien postuló y
+ * reportó, si es otro (aceptada). Nunca dice quién, cuántos ni cuándo.
+ */
+export const TextoReportado = z
+  .object({
+    papel: z.enum(["publicada", "aceptada"]),
+    /** Si se lee igual que el aviso de hoy: el puesto, las tareas, el oficio y las opciones. */
+    igualAlDeHoy: z.boolean(),
+    puesto: z.string(),
+    tareas: z.string(),
+    oficio: z.string(),
+    pideExperiencia: z.boolean(),
+    opciones: z.array(OpcionDelCaso),
+  })
+  .openapi("TextoReportado");
+export type TextoReportado = z.infer<typeof TextoReportado>;
+
 export const Caso = z
   .object({
     id: z.uuid(),
@@ -72,6 +103,32 @@ export const Caso = z
       .nullable(),
     /** Desde R5, un caso de reporte: cuántos por motivo y cuándo, nunca quién. null en otro caso. */
     reportes: ReportesDelCaso.nullable().optional(),
+    /**
+     * Desde R34, un caso de reporte: cómo está el aviso hoy. corrigiendose, si
+     * el negocio lo cerró para corregirlo o ya lo está cambiando; no_aprobado,
+     * si no pasó la revisión; retirado, si lo retiró el equipo y no ha vuelto.
+     * null en otro caso.
+     */
+    avisoHoy: z
+      .enum([
+        "a_la_vista",
+        "pausado",
+        "vencido",
+        "cerrado",
+        "corrigiendose",
+        "esperando_al_equipo",
+        "no_aprobado",
+        "retirado",
+      ])
+      .nullable()
+      .optional(),
+    /**
+     * Desde R34, un caso de reporte: los textos que se reportaron, los
+     * publicados primero y el más nuevo antes. El puesto, las tareas y las
+     * opciones del caso son los de hoy, que el negocio pudo cambiar después.
+     * null en otro caso.
+     */
+    textos: z.array(TextoReportado).nullable().optional(),
     /**
      * Desde el 12-dic-2026, el caso del primer aviso de una persona jurídica: la
      * dirección de su local y si la marca del equipo sigue valiendo, para
@@ -114,25 +171,14 @@ export const Caso = z
      * del nombre y la frase que se leen aquí. Aprobar la devuelve.
      */
     huellaDeLaFicha: z.string().nullable().optional(),
-    opciones: z.array(
-      z.object({
-        orden: z.number().int(),
-        sueldo: z.string().nullable(),
-        moneda: z.string(),
-        unidad: z.string().nullable(),
-        horasPorSemana: z.number().int().nullable(),
-        /** Desde el 8-dic-2026. Vacío en lo guardado antes. */
-        diasPorSemana: z.number().int().nullable(),
-        personas: z.number().int().nullable(),
-      }),
-    ),
+    opciones: z.array(OpcionDelCaso),
   })
   .openapi("CasoDelEquipo");
 export type Caso = z.infer<typeof Caso>;
 
 /**
- * En un caso de reporte (RF-TAL-17), aprobar es desestimarlo (el aviso sigue
- * a la vista) y rechazar es retirar el aviso, con un motivo del equipo.
+ * En un caso de reporte (RF-TAL-17), aprobar es desestimarlo (el aviso queda
+ * como estaba) y rechazar es retirar el aviso, con un motivo del equipo.
  */
 export const Resolver = z
   .discriminatedUnion("decision", [

@@ -37,7 +37,7 @@ const LINEA_PRIVADA = TEXTOS['talento.marco.linea_privada'];
 /** Lo que se dice antes de abrir una ficha (RF-TAL-10). */
 const GASTA_LECTURA = TEXTOS['talento.postulantes.gasta'];
 /** Lo único que ofrece «Deshacer» en la maqueta: cosas propias de quien las toca. */
-const MAQUETA_DESHACE = ['cv-quitar', 'doc-quitar', 'guardar', 'quitar-busqueda', 'renovar', 'sede-quitar', 'subirCv'];
+const MAQUETA_DESHACE = ['guardar', 'quitar-busqueda', 'renovar', 'sede-quitar'];
 /** La clave del estado guardado sube de número con la maqueta: se lee de ella. */
 const CLAVE_MAQUETA = /'(talento-maqueta-\d+)'/.exec(leer('prototipos/talento-rediseno/nucleo.js'))?.[1];
 

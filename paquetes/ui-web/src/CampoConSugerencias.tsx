@@ -26,6 +26,7 @@ export function CampoConSugerencias({
   sugerencias: opciones,
   resultado,
   alElegir,
+  enterEligeLaPrimera = false,
   onKeyDown,
   onBlur,
   onChange,
@@ -40,6 +41,8 @@ export function CampoConSugerencias({
      */
     readonly resultado?: ReactNode;
     readonly alElegir: (valor: string) => void;
+    /** Con sugerencias a la vista y ninguna marcada, Enter elige la primera en vez de enviar el formulario. */
+    readonly enterEligeLaPrimera?: boolean;
   }) {
   const c = campo();
   const s = recetaDeSugerencias();
@@ -78,10 +81,10 @@ export function CampoConSugerencias({
       e.preventDefault();
       setCerrada(false);
       setMarcada(activa <= 0 ? ultima : activa - 1);
-    } else if (e.key === "Enter" && activa >= 0) {
-      // Elegir no envía el formulario; sin ninguna marcada, Enter hace lo de siempre.
+    } else if (e.key === "Enter" && (activa >= 0 || (enterEligeLaPrimera && abierta))) {
+      // Elegir no envía el formulario; sin ninguna marcada, Enter hace lo de siempre, salvo que se pida lo otro.
       e.preventDefault();
-      elegir(opciones[activa]);
+      elegir(opciones[Math.max(activa, 0)]);
     } else if (e.key === "Escape" && abierta) {
       e.preventDefault();
       cerrar();
