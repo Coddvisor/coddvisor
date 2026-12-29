@@ -328,13 +328,10 @@ window.D = {
 
   persona: {
     nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', celular: '987 654 321', correo: 'carlos.ejemplo@gmail.com',
-    estudios: 'Secundaria completa', oficios: ['Almacén', 'Ayudante de panadería', 'Ayudante de ferretería'], horarios: ['Mañanas', 'Madrugadas'],
-    sueldoAnterior: 1400, verSueldo: true,
-    tiene: ['Carné de sanidad vigente', 'Sacar cuentas y dar el vuelto'], cv: { nombre: 'CV-Carlos-Mendoza.pdf', kb: 120, formato: 'PDF' },
-    // Documentos que subió él: Coddvisor no los verifica. vence: días que faltan; null si no vence.
-    documentos: [{ id: 'd1', nombre: 'Carne-de-sanidad.pdf', tipo: 'Carné de sanidad', kb: 310, vence: 20 }], avisarVence: true,
-    trabajos: [{ puesto: 'Almacén', rubro: 'Bodega y minimarket', tiempo: 'De 1 a 3 años' }, { puesto: 'Ayudante de panadería', rubro: 'Panadería', tiempo: 'De 6 meses a 1 año' }],
-    oficioPropio: '',
+    nacimiento: '1998-04-12', estudios: 'Secundaria completa', anios: 'De 1 a 3 años', oficios: ['panaderia', 'almacen'],
+    trabajos: [{ oficio: 'panaderia', rubro: 'Panadería', tiempo: 'De 1 a 3 años' }],
+    horarios: ['Mañanas', 'Madrugadas'], jornadas: ['Tiempo completo'], puedeIr: ['Los Olivos, Lima', 'Comas, Lima'], yaPuede: true,
+    tiene: ['Sacar cuentas y dar el vuelto', 'Carné de sanidad vigente'], sobre: '',
     confirmado: [{ que: 'Cuenta dinero y da el vuelto', quien: 'Minimarket Don Pancho' }, { que: 'Ordena el almacén', quien: 'Minimarket Don Pancho' }],
   },
   // Las postulaciones de Carlos. etapa: enviada, vista, interesa, entrevista, quedo, cerrada. hace: días desde que postuló.
@@ -404,26 +401,26 @@ window.D = {
   postulantes: [
     // opcion: a cuál de las opciones de pago del aviso postuló (su lugar, desde 0).
     // realizadas: las entrevistas que ya tuvo con este negocio; con una, la siguiente puede ser en el local.
-    { id: 'q1', aviso: 'a1', opcion: 0, hora: '15:40', realizadas: 1, nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', km: 1.2, exp: 'Almacén, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'interesa', hace: 3, abierta: 2,
-      tiene: ['Carné de sanidad vigente'], foco: 'Al postular tenía 7 abiertas: 3 de panadería.', cv: true,
+    { id: 'q1', perfil: true, aviso: 'a1', opcion: 0, hora: '15:40', realizadas: 1, nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', km: 1.2, exp: 'Almacén, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'interesa', hace: 3, abierta: 2,
+      tiene: ['Carné de sanidad vigente'], foco: 'Al postular tenía 7 abiertas: 3 de panadería.',
       respuestas: ['Sí, vivo a 15 minutos caminando.', 'No con hornos, pero sí con masas en casa.'] },
     { id: 'q2', aviso: 'a1', opcion: 1, hora: '11:05', nombre: 'Jorge Rojas', inicial: 'JR', distrito: 'San Martín de Porres', km: 3.4, exp: 'Panadería, menos de 1 año', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 1,
-      tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 2 abiertas: las dos de panadería.', cv: true,
+      tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 2 abiertas: las dos de panadería.',
       respuestas: ['Sí, tengo movilidad propia.', 'Sí, seis meses en una panadería de mi barrio.'] },
     { id: 'q3', aviso: 'a1', opcion: 1, hora: '08:12', nombre: 'Lucía Paredes', inicial: 'LP', distrito: 'Los Olivos', km: 0.8, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 2,
-      tiene: ['Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 1 abierta: esta.', cv: false,
+      tiene: ['Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 1 abierta: esta.',
       respuestas: ['Sí.', 'No, pero quiero aprender el oficio.'] },
     { id: 'q4', aviso: 'a1', opcion: 0, hora: '18:48', nombre: 'Marco Huamán', inicial: 'MH', distrito: 'Comas', km: 4.1, exp: 'Cocina, de 1 a 3 años', estudios: 'Técnica completa', etapa: 'nuevo', hace: 2,
-      tiene: ['Carné de sanidad vigente'], foco: 'Al postular tenía 9 abiertas: 2 de panadería.', cv: true,
+      tiene: ['Carné de sanidad vigente'], foco: 'Al postular tenía 9 abiertas: 2 de panadería.',
       respuestas: ['Sí, pero los sábados llego 4:15.', 'Sí, en cocina de restaurante.'] },
     { id: 'q5', aviso: 'a1', opcion: 0, hora: '10:20', nombre: 'Ana Torres', inicial: 'AT', distrito: 'Independencia', km: 5.0, exp: 'Panadería, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'entrevista', hace: 6, abierta: 5,
-      tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 3 abiertas: las tres de panadería.', cv: true, cita: { dias: 3, hora: '10:00' },
+      tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 3 abiertas: las tres de panadería.', cita: { dias: 3, hora: '10:00' },
       respuestas: ['Sí.', 'Sí, dos años en una panadería de Independencia.'] },
     { id: 'q6', aviso: 'a1', opcion: 0, hora: '09:30', nombre: 'Sara Quispe', inicial: 'SQ', distrito: 'Comas', km: 3.0, exp: 'Panadería, más de 3 años', estudios: 'Secundaria completa', etapa: 'proxima', hace: 15, abierta: 14,
-      tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: '', cv: true,
+      tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: '',
       respuestas: ['Sí.', 'Sí, más de tres años.'] },
     { id: 'q7', aviso: 'a1', opcion: 1, hora: '16:05', nombre: 'Milagros Chávez', inicial: 'MC', distrito: 'Ate', km: 18, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'no', hace: 8, abierta: 7,
-      tiene: [], foco: '', cv: false, motivo: 'El horario del puesto no coincide con el que marcó', respuestas: ['No, vivo lejos.', 'No.'] },
+      tiene: [], foco: '', motivo: 'El horario del puesto no coincide con el que marcó', respuestas: ['No, vivo lejos.', 'No.'] },
   ],
   // La postulación de quien mira, de antes de sumarse al negocio: está en la lista, pero no la abre ni la responde
   // (RF-TAL-10). Aquí es de Rosa para que se vea; en el sistema la ve quien postuló y después entró al equipo.
@@ -499,15 +496,15 @@ window.D = {
   conCoddvisorERP: { publicacionesExtraPorMes: 10 },
   // Lo que se ofrece además del sueldo, para marcar al publicar. Se puede escribir otro.
   beneficiosComunes: ['Desayuno en el turno', 'Almuerzo en el turno', 'Cena en el turno', 'Uniforme sin costo', 'Movilidad', 'Capacitación en la primera semana', 'Pago semanal', 'Pago quincenal', 'Propinas para todo el equipo'],
-  // Mi perfil: qué puede ser un documento, cuánto pesa como máximo y cuántos caben.
-  tiposDocumento: ['Carné de sanidad', 'Licencia de conducir', 'Certificado de estudios', 'Certificado de trabajo', 'Curso o capacitación', 'Otro'],
-  documentos: { maxMb: 5, max: 5, avisarDias: 30, formatos: ['pdf', 'jpg', 'jpeg', 'png'] },
-  cv: { maxMb: 5, formatos: ['pdf', 'doc', 'docx'] },
-  // «Dónde trabajó antes»: con uno o dos basta; más de esto no ayuda a decidir.
-  trabajosMax: 5,
+  // Mi perfil (RF-TAL-53): las listas que no son del CV y los topes. En producción son datos de cada país. noVa: lo que un
+  // aviso puede pedir y en un perfil se lee mal.
+  perfil: {
+    anios: ['Sin experiencia', 'Menos de 1 año', 'De 1 a 3 años', 'De 3 a 5 años', 'Más de 5 años'], sinExperiencia: 'Sin experiencia',
+    jornadas: ['Tiempo completo', 'Medio tiempo', 'Por horas', 'Por turnos'],
+    oficios: 5, trabajos: 3, distritos: 5, diasDeEmpezarYa: 14, noVa: ['fines_de_semana', 'conocer_los_productos'],
+  },
   // Dónde trabajó antes: qué hizo, en qué tipo de negocio y cuánto tiempo. Listas cerradas para que se lea igual en todas las fichas.
-  rubros: ['Panadería', 'Bodega y minimarket', 'Restaurante', 'Ferretería', 'Tienda de ropa', 'Taller', 'Almacén o distribuidora', 'Casa de familia', 'Otro'],
-  tiempos: ['Menos de 6 meses', 'De 6 meses a 1 año', 'De 1 a 3 años', 'Más de 3 años'],
+  rubros: ['Panadería', 'Bodega y minimarket', 'Restaurante', 'Ferretería', 'Tienda de ropa', 'Taller', 'Almacén o distribuidora', 'Casa de familia', 'Otro tipo de negocio'],
   // Escríbanos: los temas, y los enlaces que la ley pide visibles en cada página (el libro es el del sitio).
   contacto: { asuntos: ['Una consulta', 'Algo no funciona', 'Una sugerencia', 'Un aviso o un negocio sospechoso', 'Cerrar mi negocio en Talento'], maximo: 1000 },
   // La privacidad y los términos son los de Talento, en su dirección (RF-TAL-34, R21).
@@ -611,13 +608,16 @@ window.D = {
       { id: 'k8', tipo: 'cambio_de_ficha', negocio: 'norte', entro: 0, nuevo: { nombre: 'Sabores del Norte Restobar', frase: '' }, empresa: { ruc: '20000000133', razonSocial: 'GRUPO GASTRONOMICO SABORES DEL NORTE S.A.C.', mirada: true } },
       { id: 'k1', tipo: 'ficha', negocio: 'norte', entro: 0, detalle: 'La Ficha llegó reenviada desde otro correo: su firma no se pudo revisar sola.' },
       { id: 'k2', tipo: 'primer_aviso', negocio: 'brasa', entro: 1, puesto: 'Ayudante de cocina', tareas: 'Pelar y cortar papas, preparar las ensaladas y ordenar la cocina al cierre.', pago: 'S/ 1,300 al mes' },
-      { id: 'k3', tipo: 'reporte', negocio: 'norte', entro: 2, puesto: 'Mozo para el almuerzo', reportes: [{ t: 'Pide pagar para postular', n: 2 }, { t: 'Datos que no cuadran', n: 1 }] },
+      { id: 'k3', tipo: 'reporte', negocio: 'norte', entro: 2, puesto: 'Mozo para el almuerzo', tareas: 'Atender las mesas del almuerzo y ordenar el salón al cierre.', pago: 'S/ 1,300 al mes', cerrado: true,
+        reportado: [{ puesto: 'Mozo para el almuerzo', tareas: 'Atender las mesas del almuerzo. Traiga 50 soles para su uniforme.', pago: 'S/ 1,300 al mes' }],
+        aceptado: { puesto: 'Mozo para el almuerzo', tareas: 'Atender las mesas del almuerzo. Traiga 50 soles para su uniforme.', pago: 'S/ 1,500 al mes' }, reportes: [{ t: 'Pide pagar para postular', n: 2 }, { t: 'Datos que no cuadran', n: 1 }] },
       { id: 'k4', tipo: 'cancelaciones', negocio: 'tornillo', entro: 3, veces: 3, fechas: [-9, -6, -3] },
     ],
     tipos: {
       ficha: { t: 'Ficha RUC por revisar', ic: 'documento', aprobar: 'Aceptar la Ficha', rechazar: 'No aceptarla', motivo: 'Motivo para no aceptarla', hecho: 'La Ficha RUC quedó aceptada.', noHecho: 'La Ficha RUC no se aceptó.' },
       primer_aviso: { t: 'Primer aviso del negocio', ic: 'maletin', aprobar: 'Aprobar y publicar', rechazar: 'No publicar', motivo: 'Motivo para no publicarlo', hecho: 'El aviso ya se publicó.', noHecho: 'El aviso no se publicó.' },
-      reporte: { t: 'Alguien reportó el aviso', ic: 'alerta', aprobar: 'Desestimar y dejarlo a la vista', rechazar: 'Retirar el aviso', motivo: 'Motivo para retirarlo', hecho: 'El reporte se desestimó. El aviso sigue a la vista.', noHecho: 'El aviso se retiró.' },
+      reporte: { t: 'Alguien reportó el aviso', ic: 'alerta', aprobar: 'Desestimar y dejarlo a la vista', rechazar: 'Retirar el aviso', motivo: 'Motivo para retirarlo', hecho: 'El reporte se desestimó. El aviso sigue a la vista.', noHecho: 'El aviso se retiró.',
+        sinVista: { aprobar: 'Desestimar', hecho: 'El reporte se desestimó. El aviso queda como estaba.' } },
       cambio_de_ficha: { t: 'Cambió su nombre o su frase', ic: 'tienda', aprobar: 'Aprobar el cambio', rechazar: 'No aprobarlo', motivo: 'Motivo para no aprobarlo', hecho: 'El cambio ya se ve en todos sus avisos.', noHecho: 'El cambio no se aprobó. Sus avisos siguen como estaban.' },
       cancelaciones: { t: 'Canceló varias entrevistas ya aceptadas', ic: 'calendario', aprobar: 'Marcar como revisado', hecho: 'El caso quedó revisado.' },
     },

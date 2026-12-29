@@ -203,12 +203,12 @@
         <button class="btn-ico" data-accion="reserva-q" data-id="${p.id}" aria-pressed="${reserva}" aria-label="${reserva ? 'Quitar de su reserva' : 'Guardar en su reserva'}" title="${reserva ? 'Está en su reserva' : 'Guardar en su reserva'}">${ic('guardar')}</button></div>
       ${acciones}
       ${p.foco ? `<div class="aviso-s info">${ic('info')}<span><b>Cuántas tenía abiertas.</b> ${esc(p.foco)}</span></div>` : ''}
-      <dl class="datos">
-        <div class="dato"><dt>Experiencia</dt><dd>${esc(p.exp)}</dd></div>
+      ${/* Lo mismo que vio la persona, sin compararlo con lo que pide el aviso (R45, RF-TAL-53 y RF-TAL-21). */''}
+      ${p.perfil ? C.fichaDelPerfil(D.persona, { despues: true, cabecera: false }) : `<dl class="datos">
+        <div class="dato"><dt>Dónde trabajó antes</dt><dd>${esc(p.exp)}</dd></div>
         <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
-        <div class="dato"><dt>Requisitos</dt><dd><ul class="req-lista">${C.nombresPedidos(a).map((r) => `<li>${p.tiene.includes(r) ? C.estado('ok', 'checkCirculo', esc(r)) : C.estado('neutro', 'reloj', `${esc(r)}, por confirmar`)}</li>`).join('')}</ul></dd></div>
-        <div class="dato"><dt>CV</dt><dd>${p.cv ? '<button class="enlace" data-accion="ver-cv">Ver su CV</button>' : '<span class="suave">No envió CV</span>'}</dd></div>
-      </dl>
+        <div class="dato"><dt>Lo que sabe hacer</dt><dd><ul class="req-lista">${p.tiene.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></dd></div>
+      </dl>`}
       ${a.preguntas.length ? `<section class="bloque"><h3>Sus respuestas</h3>${a.preguntas.map((x, i) => `<div><p class="chico suave">${esc(x)}</p><p>${esc(p.respuestas[i] || 'Sin respuesta')}</p></div>`).join('')}</section>` : ''}
       <section class="bloque"><h3>Etiquetas</h3><div class="fichas">${D.etiquetasSugeridas.map((t) => `<button type="button" class="ficha-t" data-accion="etiqueta-q" data-id="${p.id}" data-t="${esc(t)}" aria-pressed="${(E.etiquetas[p.id] || []).includes(t)}">${esc(t)}</button>`).join('')}</div></section>
       <div class="campo"><label for="nota-${p.id}">Nota privada</label><textarea class="entrada" id="nota-${p.id}" data-entrada="nota-q" data-id="${p.id}" rows="2" placeholder="Por ejemplo: llamó para preguntar por el horario">${esc(E.notas[p.id] || '')}</textarea><p class="ayuda">Solo la ven usted y su equipo. Se guarda sola.</p></div>
@@ -1216,7 +1216,6 @@
     'etiqueta-q': (el) => { const E = C.E, l = (E.etiquetas[el.dataset.id] = E.etiquetas[el.dataset.id] || []), t = el.dataset.t, i = l.indexOf(t); if (i >= 0) l.splice(i, 1); else l.push(t); el.setAttribute('aria-pressed', i < 0); C.guardar(); },
     'plantilla-q': (el) => { const i = C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'); if (i) { i.value = el.dataset.m; C.ENTRADAS.mensaje(i); i.focus(); } },
     'escribir-q': () => (C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'))?.focus(),
-    'ver-cv': () => C.toast('En la maqueta no se abre el CV.', { icono: 'info' }),
     'frase-cambio': (el) => {
       const b = C.E.borrador, f = el.dataset.f, c = el.dataset.c, re = new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
       // Se cambia en todo lo que la revisión mira: los campos escritos, los beneficios y las preguntas.

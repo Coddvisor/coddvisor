@@ -63,6 +63,7 @@ export const DESTINOS: Readonly<Record<string, DestinoDeEsquema>> = {
       reportes_del_dia: "talento-comunidad",
       revision_del_equipo: "talento-comunidad",
       verificacion_negocio: "talento-comunidad",
+      version_del_caso: "talento-comunidad",
       visita_por_hora: "talento-comunidad",
     },
   },

@@ -1162,7 +1162,10 @@ tope, el reporte solo se cuenta), los reportes por cuenta al día (10, que
 suman también los que solo se contaron) y los
 días tras desestimar (7: antes, un reporte se suma al caso desestimado;
 después, si el aviso cambió de versión o si el motivo es más grave que los del
-caso desestimado, abre uno nuevo). El día de los dos topes es el del
+caso desestimado, abre uno nuevo). También abre uno nuevo, una sola vez, si
+reporta quien postuló a un texto que el caso desestimado no tiene. (Cambio del
+28-dic-2026, R34, a aprobar por la fundadora: antes se sumaba al desestimado, y
+el equipo no leía el texto que esa persona aceptó.) El día de los dos topes es el del
 calendario del país, como en las lecturas: en el Perú empieza a la medianoche
 de Lima. (Cambio del 9-dic-2026, R10: antes no decía qué día, y la base
 contaba las últimas 24 horas para la cuenta y el día UTC para el aviso.)
@@ -1234,7 +1237,8 @@ dirección aparte.)
   abre el caso, entonces lee el texto que se reportó y que después cambió.
 - Dado un aviso que el negocio corrigió y volvió a publicar, cuando quien
   postuló al texto de antes lo reporta desde Mis postulaciones, entonces el
-  equipo lee el texto que esa persona aceptó y el de ahora, sin saber quién es.
+  equipo lee el texto que esa persona aceptó y el de ahora, sin saber quién es;
+  también si el equipo ya había desestimado un reporte del texto de ahora.
 - Dado un aviso retirado que no volvió a publicarse, cuando llega otro reporte,
   entonces se suma al caso que lo retiró y no abre otro.
 - Dado un aviso con un reporte pendiente, cuando el negocio lo cierra, entonces
