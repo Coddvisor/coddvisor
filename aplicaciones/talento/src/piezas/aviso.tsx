@@ -53,7 +53,6 @@ import { cifraDelSueldo, detalleDeOpcion, resumenDeOpcion } from "../opciones.ts
 import { paisDelCatalogo } from "../pais.ts";
 import { conAviso, tocaSeguir } from "../regreso.ts";
 import { ReportarAviso } from "../reportar.tsx";
-import { miPerfil, perfilCompleto } from "../rutas/perfil.tsx";
 import { QuienEsElNegocio } from "./quien-es-el-negocio.tsx";
 import { OPCIONES_A_LA_VISTA, PUBLICADO } from "./tarjeta-de-aviso.tsx";
 
