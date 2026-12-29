@@ -1271,11 +1271,6 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
    todas las pantallas: la cabecera es la misma en todas y no se mueve al ir de una a otra (EX-33). */
 @container app (min-width: 760px) and (max-width: 1199px) { .cab-v__fin { flex: none; gap: var(--s-1); } }
 .cab-v__nav a { flex: none; }
-/* En la columna de 960 px, el menú de quien contrata va más junto, para que «Publicar» conserve su palabra. */
-@container app (min-width: 760px) { .shell-cap .cab-v__fin { flex: none; gap: var(--s-1); } }
-.shell-cap .cab-v__dentro { gap: var(--s-2); }
-.shell-cap .cab-v__nav { margin-left: var(--s-2); gap: 0; }
-.shell-cap .cab-v__nav a { flex: none; padding-inline: var(--s-2); }
 
 /* RF-TAL-54 (R46): «Quién es el negocio», igual en el aviso y en la vista previa de Mi negocio, y la pantalla que lo llena. */
 .quien-es { display: grid; gap: var(--s-3); justify-items: start; overflow-wrap: anywhere; }
