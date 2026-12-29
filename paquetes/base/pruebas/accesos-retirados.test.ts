@@ -12,8 +12,11 @@ import {
   avisoVisible,
   bloquear,
   type Caso,
+  casoPendiente,
+  direccionVerificada,
   type Equipo,
   enDias,
+  enEquipo,
   enNegocio,
   enPersona,
   equipo,
@@ -24,11 +27,14 @@ import {
   postulacionCon,
   postularComo,
   proponer,
+  reportado,
   responder,
   resumen,
   retirarAviso,
   retirarse,
+  rucConsultado,
   sembrarTalento,
+  volverAPublicar,
 } from "./talento.ts";
 
 let db: PGlite;
@@ -300,6 +306,79 @@ describe("RF-TAL-16: lo que un negocio deja de poder leer o escribir queda anota
     // Bloquearlo otra vez no hace nada.
     await bloquear(db, p.cuenta, p.id);
     assert.deepStrictEqual(await anotado(p.id), ["bloqueo bloqueado"]);
+  });
+});
+
+describe("RF-TAL-14, RF-TAL-16, RF-TAL-17: lo que el equipo de Coddvisor le quita a un negocio queda anotado", () => {
+  const resolver = (caso: string, aprobar: boolean, motivo: string | null = null) =>
+    enEquipo(db, t, () =>
+      db.query("select empleo.resolver_revision($1, $2, $3)", [caso, aprobar, motivo]),
+    );
+  it("RF-TAL-17: retirar un aviso, cada vez que se retira, sin decir por qué", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    await retirarAviso(db, t, aviso);
+    assert.deepStrictEqual(await anotado(aviso), ["aviso retirado"]);
+    // Aprobar su vuelta no anota, y retirarlo otra vez, sí.
+    await volverAPublicar(db, g, t, aviso);
+    assert.deepStrictEqual(await anotado(aviso), ["aviso retirado"]);
+    await retirarAviso(db, t, aviso);
+    assert.deepStrictEqual(await anotado(aviso), ["aviso retirado", "aviso retirado"]);
+  });
+
+  it("RF-TAL-06, RF-TAL-17: aprobar, rechazar o desestimar no quita nada, ni que el negocio lo cierre", async () => {
+    const g = await negocioNuevo(db);
+    const rechazado = crypto.randomUUID();
+    await enNegocio(db, g, async () => {
+      await db.query(
+        "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'activo_y_habido', false, 'prueba', now())",
+      );
+      await db.query(
+        `select empleo.guardar_aviso(gen_random_uuid(), $1, $2, 'cocina', 'Ayudante', 'Tareas', false,
+           '[{"sueldo":"1300.00","unidad":"mes","horasPorSemana":48,"diasPorSemana":6,"personas":1}]'::jsonb, null)`,
+        [rechazado, g.local],
+      );
+      await db.query("select empleo.publicar_aviso(gen_random_uuid(), $1, 'borrador')", [
+        rechazado,
+      ]);
+    });
+    await resolver(
+      await casoPendiente(db, rechazado, "primer_aviso"),
+      false,
+      "datos_que_no_cuadran",
+    );
+    const aviso = await avisoVisible(db, g, t);
+    await resolver(await reportado(db, aviso), true);
+    await enNegocio(db, g, () =>
+      db.query(
+        "select empleo.cerrar_aviso(gen_random_uuid(), $1, 'termino', (select a.situacion from empleo.aviso a where a.id = $1))",
+        [aviso],
+      ),
+    );
+    assert.deepStrictEqual(await anotado(rechazado), []);
+    assert.deepStrictEqual(await anotado(aviso), []);
+  });
+
+  it("RF-TAL-14: dejar de dar por verificada una dirección, cada vez; verificarla, repetirlo u olvidar el local, no", async () => {
+    const g = await negocioNuevo(db);
+    await rucConsultado(db, g, false);
+    const verificar = (si: boolean) => direccionVerificada(db, g, t, g.local, si);
+    await verificar(true);
+    assert.deepStrictEqual(await anotado(g.local), []);
+    await verificar(false);
+    await verificar(false);
+    assert.deepStrictEqual(await anotado(g.local), ["direccion revocada"]);
+    await verificar(true);
+    assert.deepStrictEqual(await anotado(g.local), ["direccion revocada"]);
+    await verificar(false);
+    await verificar(true);
+    const dos = ["direccion revocada", "direccion revocada"];
+    assert.deepStrictEqual(await anotado(g.local), dos);
+    await enPersona(db, g.cuenta, () =>
+      db.query("select empleo.olvidar_persona(gen_random_uuid())"),
+    );
+    await enNegocio(db, g, () => db.query("select identidad.olvidar_locales(gen_random_uuid())"));
+    assert.deepStrictEqual(await anotado(g.local), dos);
   });
 });
 

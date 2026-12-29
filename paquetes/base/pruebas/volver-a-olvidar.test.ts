@@ -520,6 +520,7 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     );
     citas = { persona: await conCita(), negocio: await conCita(), coddvisor: await conCita() };
     bloqueada = { ...(await conCita()), segunda: "" };
+    await direccionVerificada(viva, citas.coddvisor.g, t);
     copia = await copiar(viva);
 
     // Lo que pasa después de la copia.
@@ -543,6 +544,7 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
       responder(viva, citas.negocio.id, "esta_vez_no", "otra_persona"),
     );
     await retirarAviso(viva, t, citas.coddvisor.aviso);
+    await direccionVerificada(viva, citas.coddvisor.g, t, citas.coddvisor.g.local, false);
     // La bloquea desde una postulación que la copia no tiene.
     bloqueada.segunda = await postularComo(
       viva,
@@ -670,6 +672,8 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     assert.deepStrictEqual(dice.postulacion, { ...yaEstaban("postulacion"), aplicadas: 1 });
     assert.deepStrictEqual(dice.entrevista, { ...yaEstaban("entrevista"), aplicadas: 4 });
     assert.deepStrictEqual(dice.bloqueo, { ...yaEstaban("bloqueo"), aplicadas: 1, no_existian: 1 });
+    assert.deepStrictEqual(dice.aviso, { ...yaEstaban("aviso"), aplicadas: 1 });
+    assert.deepStrictEqual(dice.direccion, { ...yaEstaban("direccion"), aplicadas: 1 });
   });
 
   it("RF-TAL-16: cada entrada queda anotada con su mismo id y el día de la lista, aplicada o no, y ninguna dos veces", async () => {
@@ -690,6 +694,8 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
       "postulacion",
       "entrevista",
       "bloqueo",
+      "aviso",
+      "direccion",
     ]);
     for (const n of Object.values(falta)) assert.include(n, { perdidas: 0, viejas: 0 });
     // Quien se dio de baja y volvió a entrar, sin restaurar nada, no está pendiente.
@@ -709,7 +715,8 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     // Cada entrada toma candados hasta el final de su llamada, y la tabla de
     // candados tiene un tope: una lista larga se aplica por partes. La parte más
     // chica es la más exigente: ninguna entrada llega con las de su operación.
-    const TIPOS = "entrevista postulacion bloqueo membresia equipo cuenta local".split(" ");
+    const TIPOS =
+      "entrevista postulacion bloqueo aviso direccion membresia equipo cuenta local".split(" ");
     const porPartes = await cargar(copia);
     const ultimas = await ultimasDe(porPartes);
     const ordenada = lista.toSorted(
@@ -721,6 +728,21 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
       assert.strictEqual(await comoEsta(porPartes, m), await comoEsta(db, m));
     for (const p of [retirada, ...Object.values(citas), bloqueada])
       assert.deepStrictEqual(await comoQuedo(porPartes, p.id), await comoQuedo(db, p.id));
+    const loDelEquipo = async (b: PGlite) =>
+      (
+        await b.query(
+          `select a.situacion, a.motivo_del_equipo, p.situacion as cara,
+                  (select array_agg(r.situacion order by r.id) from control.revision_del_equipo r where r.aviso_id = a.id) as casos,
+                  (select array_agg(d.fuente || ' ' || d.esta_verificada order by d.id) from control.direccion_verificada d where d.establecimiento_id = a.establecimiento_id) as marcas
+             from empleo.aviso a join empleo.aviso_publicado p on p.id = a.id where a.id = $1`,
+          [citas.coddvisor.aviso],
+        )
+      ).rows;
+    assert.deepStrictEqual(await loDelEquipo(porPartes), await loDelEquipo(db));
+    assert.deepInclude((await loDelEquipo(db))[0] as object, {
+      cara: "cerrado",
+      marcas: ["equipo true", "al_restaurar false"],
+    });
     // Una baja archiva también los roles, y lo que esa parte anotó de más es solo eso.
     const pedidas = new Set(lista.map((e) => e.id));
     for (const e of (await listaDe(porPartes)).filter((x) => !pedidas.has(x.id)))
@@ -1325,12 +1347,12 @@ describe("RF-TAL-14, RF-TAL-16: volver a quitar las direcciones después de rest
     );
     const db = await cargar(await copiar(viva));
     const huella = resumen(c.g.local);
-    const revocada = await deDireccion(db, c.g.local);
     const todas = await listaDe(db);
-    const sinElLocal = [
-      ...todas.filter((e) => e.huella !== huella || e.tipo !== "local"),
-      ...(todas.some((e) => e.huella === huella && e.tipo === "direccion") ? [] : [revocada]),
-    ];
+    assert.sameMembers(
+      todas.filter((e) => e.huella === huella).map((e) => e.tipo),
+      ["direccion", "local"],
+    );
+    const sinElLocal = todas.filter((e) => e.huella !== huella || e.tipo !== "local");
     assert.deepInclude(await pendientesDe(db, sinElLocal, await ultimasDe(db)), {
       local: { ...NINGUNO, perdidas: 1 },
     });
@@ -1375,6 +1397,8 @@ describe("RF-TAL-16, RNF-PRO-05: si queda algo por volver a olvidar", () => {
       await entrada(db, "postulacion", crypto.randomUUID(), "retirada"),
       await entrada(db, "entrevista", crypto.randomUUID(), "cancelada_por_negocio"),
       await entrada(db, "bloqueo", crypto.randomUUID(), "bloqueado"),
+      await entrada(db, "aviso", crypto.randomUUID(), "retirado"),
+      await entrada(db, "direccion", crypto.randomUUID(), "revocada"),
     ];
     const uno = { ...NINGUNO, pendientes: 1 };
     assert.deepStrictEqual(
@@ -1869,7 +1893,7 @@ describe("RF-TAL-16, RNF-PRO-05: el rol del flujo de restaurar", () => {
       );
   });
 
-  it("RF-TAL-16: lee por su función la lista entera, con los siete tipos, en el orden en que se anotó", async () => {
+  it("RF-TAL-16: lee por su función la lista entera, con los nueve tipos, en el orden en que se anotó", async () => {
     const lista = await comoElFlujo(viva, () =>
       viva.query<Entrada>(
         "select id, tipo, huella, como_quedo, dia::text as dia from empleo.lista_de_olvidados()",
@@ -1877,7 +1901,7 @@ describe("RF-TAL-16, RNF-PRO-05: el rol del flujo de restaurar", () => {
     );
     assert.sameMembers(
       [...new Set(lista.rows.map((e) => e.tipo))],
-      ["cuenta", "local", "membresia", "equipo", "postulacion", "entrevista", "bloqueo"],
+      "cuenta local membresia equipo postulacion entrevista bloqueo aviso direccion".split(" "),
     );
     assert.deepStrictEqual(lista.rows, await listaDe(viva));
     assert.deepStrictEqual(

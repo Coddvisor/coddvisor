@@ -1450,6 +1450,21 @@ end
 $function$
 ;
 
+-- El disparador de control.revision_del_equipo que anota en control.acceso_retirado que el equipo retiró un aviso (RF-TAL-16, RF-TAL-17), sin decir por qué: el negocio dejó de leer a quienes postularon y de escribirles. Rechazar, aprobar o desestimar no anota nada.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.anotar_aviso_retirado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform control.anotar_acceso_retirado('aviso', new.aviso_id, 'retirado', (pg_catalog.now() at time zone 'UTC')::date);
+  return null;
+end
+$function$
+;
+
 -- El disparador de empleo.bloqueo que anota en control.acceso_retirado que una persona bloqueó a un negocio (RF-TAL-13, RF-TAL-16), con la huella de cada postulación suya a ese negocio: la lista no puede llevar su cuenta ni el negocio, y una copia puede no tener la postulación desde la que lo bloqueó.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.anotar_bloqueo()
@@ -1474,6 +1489,22 @@ begin
   loop
     perform control.anotar_acceso_retirado('bloqueo', v_postulacion, 'bloqueado', (pg_catalog.now() at time zone 'UTC')::date);
   end loop;
+  return null;
+end
+$function$
+;
+
+-- El disparador de control.direccion_verificada que anota en control.acceso_retirado que la dirección de un local dejó de darse por verificada (RF-TAL-14, RF-TAL-16): el negocio ya no puede citar ahí a quien postula por primera vez. Verificarla no anota nada.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.anotar_direccion_revocada()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform control.anotar_acceso_retirado('direccion', new.establecimiento_id, 'revocada',
+    (pg_catalog.now() at time zone 'UTC')::date);
   return null;
 end
 $function$

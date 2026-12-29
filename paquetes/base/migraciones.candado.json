@@ -184,5 +184,7 @@
   "20270209120000_la_direccion_que_se_quita_al_restaurar.sql": "7b91784bbada5b8e0e74e22ff24102a43d633c34f20472cb15b9922c9b8f5fbb",
   "20270209130000_retirar_sin_quien_al_restaurar.sql": "4c4d5b7ff7e35a42b9aa29c9ca82381c57a4b9fda38b5c89f635624d32a80257",
   "20270209131000_volver_a_quitar_avisos_y_direcciones.sql": "a0e4d72d45c3f156f1d0172350c834b16b183ade7a4a9d671e226cb2cc6cca9d",
-  "20270209140000_publicar_un_borrador_ya_retirado.sql": "bac4cb758120a734d5fb9c50d41e24f0a2af10d96cfc37a347e2bd7daee1b653"
+  "20270209140000_publicar_un_borrador_ya_retirado.sql": "bac4cb758120a734d5fb9c50d41e24f0a2af10d96cfc37a347e2bd7daee1b653",
+  "20270209150000_anotar_los_avisos_retirados.sql": "a499540481595a429cc0ce9efd595ae9d7cd29d8e7eeb7d71d195e0d8e169fc2",
+  "20270209151000_anotar_las_direcciones_revocadas.sql": "8a598b50f1b774b3744d5e7f4da9b54ed5ef555162ff74d69e0668866017cb7a"
 }

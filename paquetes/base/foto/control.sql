@@ -405,6 +405,7 @@ CREATE INDEX direccion_verificada_con_quien ON control.direccion_verificada USIN
 CREATE UNIQUE INDEX direccion_verificada_pkey ON control.direccion_verificada USING btree (id);
 CREATE INDEX direccion_verificada_ultima ON control.direccion_verificada USING btree (negocio_id, establecimiento_id, verificada_en DESC);
 CREATE INDEX direccion_verificada_verificada_por ON control.direccion_verificada USING btree (verificada_por);
+CREATE TRIGGER acceso_retirado AFTER INSERT ON control.direccion_verificada FOR EACH ROW WHEN ((NOT new.esta_verificada)) EXECUTE FUNCTION empleo.anotar_direccion_revocada();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION empleo.sellar_lo_anotado();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.direccion_verificada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.direccion_verificada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -1302,6 +1303,7 @@ CREATE INDEX revision_del_equipo_con_quien ON control.revision_del_equipo USING 
 CREATE UNIQUE INDEX revision_del_equipo_pkey ON control.revision_del_equipo USING btree (id);
 CREATE UNIQUE INDEX revision_del_equipo_un_retiro_por_version ON control.revision_del_equipo USING btree (negocio_id, aviso_id, numero_de_version_retirada) WHERE (numero_de_version_retirada IS NOT NULL);
 CREATE UNIQUE INDEX revision_del_equipo_una_pendiente_por_motivo ON control.revision_del_equipo USING btree (negocio_id, aviso_id, motivo_de_entrada) WHERE ((situacion = 'pendiente'::text) AND (estado = 'activo'::text));
+CREATE TRIGGER acceso_retirado AFTER UPDATE OF situacion ON control.revision_del_equipo FOR EACH ROW WHEN (((new.situacion = 'retirada_por_el_equipo'::text) AND (old.situacion <> 'retirada_por_el_equipo'::text))) EXECUTE FUNCTION empleo.anotar_aviso_retirado();
 CREATE TRIGGER resolver_dice_quien BEFORE INSERT OR UPDATE ON control.revision_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.resolver_dice_quien();
 CREATE TRIGGER retiro_sin_pendientes BEFORE UPDATE OF situacion, estado ON control.revision_del_equipo FOR EACH ROW WHEN ((new.motivo_de_entrada <> 'cancelaciones'::text)) EXECUTE FUNCTION empleo.retiro_sin_pendientes();
 CREATE TRIGGER retiro_sin_pendientes_al_nacer BEFORE INSERT ON control.revision_del_equipo FOR EACH ROW WHEN ((new.motivo_de_entrada <> 'cancelaciones'::text)) EXECUTE FUNCTION empleo.retiro_sin_pendientes();

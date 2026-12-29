@@ -1353,7 +1353,7 @@ mientras tanto.
   Necesita: T116. Cumple: RF-TAL-16, RF-TAL-17.
   Hecho cuando: el caso del borrador pasa, y las pruebas de publicar pasan sin
   cambiar una línea. (hecha por FA, 2026-12-29)
-- [ ] T119 Los dos disparadores que anotan, cada uno solo en su migración, y sus
+- [x] T119 Los dos disparadores que anotan, cada uno solo en su migración, y sus
   casos primero: retirar por la puerta deja una entrada; rechazar, aprobar y
   desestimar, ninguna; dejar de dar por verificada una dirección deja una;
   verificarla o repetirlo, ninguna; volver a olvidar no deja dos. Suma `aviso` y
@@ -1361,7 +1361,7 @@ mientras tanto.
   orden por partes y la lista entera, que pasa a nueve) sin quitar ninguna
   comprobación. Necesita: T110, T117, T118. Cumple: RF-TAL-14, RF-TAL-16.
   Hecho cuando: `accesos-retirados.test.ts` y `volver-a-olvidar.test.ts` pasan
-  enteras y las carreras de retirar siguen en verde.
+  enteras y las carreras de retirar siguen en verde. (hecha por FA, 2026-12-29)
 - [ ] T120 Los papeles: el inventario de datos personales dice que la huella es
   también de un negocio, que puede ser una persona natural, que quien vio el aviso
   la puede calcular y que al olvidar a la persona queda, y que la de una dirección
