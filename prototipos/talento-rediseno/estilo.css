@@ -708,6 +708,12 @@ ul.sellos b { font-weight: 500; }
 .det-lado { position: sticky; top: var(--bajo-cabecera); max-height: calc(100vh - 200px); overflow: auto; border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); padding: var(--s-5) var(--s-5) 0; }
 .det-lado .pie-det { background: var(--tarjeta); margin: 0 calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5); }
 
+/* Cifras chicas: las usa la vitrina de la maqueta general (prototipos/talento), que copia este estilo */
+.mini-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.mini-cifras div { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3); border-radius: var(--r-panel); background: var(--superficie); }
+.mini-cifras b { font-size: 20px; font-weight: 500; }
+.mini-cifras span { font-size: var(--t-label); color: var(--texto-3); }
+
 /* Planes */
 .precio { display: flex; align-items: baseline; gap: var(--s-2); }
 .precio b { font-size: 30px; font-weight: 500; }
@@ -823,6 +829,7 @@ small { font-size: var(--t-label); }
   /* El estado y los hitos de una postulación van bajo el puesto: al lado, apretaban el puesto a una palabra por línea. */
   .fila-p { grid-template-columns: minmax(0, 1fr); }
   .fila-p__fin { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .mini-cifras b { font-size: 18px; }
   .tabla th:first-child, .tabla td:first-child { padding-left: var(--s-4); }
   .ocultar-cel { display: none !important; }
   .dato { grid-template-columns: minmax(0, 1fr); gap: 0; }
