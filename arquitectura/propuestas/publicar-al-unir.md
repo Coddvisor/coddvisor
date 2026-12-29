@@ -122,6 +122,10 @@ sigue igual.
   fila: el 21-dic, con veinte uniones en ocho minutos, los cimientos tardaron
   hasta 84 minutos, cerca del límite de 90 de la espera de Talento. Si se pasa,
   Talento no publica y lo dice.
+- **En una racha de uniones, Talento no sale.** Cada unión que lo toca cancela
+  la espera de la anterior. El 29-dic-2026 se cancelaron 12 publicaciones
+  seguidas en una tarde. La salida que se propone, sin decidir todavía, está en
+  `../talento/propuestas/talento-publicar-en-una-racha.md`.
 
 ## El paso en GitHub
 
