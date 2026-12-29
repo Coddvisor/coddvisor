@@ -10,9 +10,9 @@ Fecha: 2026-12-28
   mínimo y la sombra de la maqueta. Cumple: RF-TAL-59, EX-08, EX-18.
   Hecho cuando: pasan las pruebas de componentes «el panel sigue el tema de la
   página» y, sin `popover`, «tocar una fila la abre» y «Tab entra», y las de los menús de las tablas. (hecha por FA, 2026-12-29)
-- [ ] T3 El lado elegido, por pestaña y por cuenta. Cumple: RF-TAL-59.
+- [x] T3 El lado elegido, por pestaña y por cuenta. Cumple: RF-TAL-59.
   Hecho cuando: pasa `lado-elegido.test.ts`: sigue al recargar, no vale para otra
-  cuenta, no se guarda sin negocio, se olvida al salir y aguanta un navegador que no deja guardar.
+  cuenta, no se guarda sin negocio, se olvida al salir y aguanta un navegador que no deja guardar. (hecha por FA, 2026-12-29)
 - [ ] T4 `menu.ts`: el lado de quien mira y las filas de cada menú, con «Su
   equipo» en el de la cuenta, y lo mínimo de la raíz para que compile. Necesita: T3. Cumple: RF-TAL-59, EX-22, EX-26.
   Hecho cuando: pasa `menu.test.ts` con las filas exactas de cada quien y con el
