@@ -42,10 +42,13 @@ export const marca = (que: string) => `${que} ${crypto.randomUUID().slice(0, 8)}
  * Un nombre cuya primera palabra ya reconoce a la persona: una puerta que entrega solo el primer nombre (Inicio,
  * RF-TAL-58) se ve igual que una que lo entrega entero.
  */
-const nombreConMarca = () => `Nombre${crypto.randomUUID().slice(0, 8)} de Prueba`;
+const nombreConMarca = () =>
+  `Nombre${crypto.randomUUID().slice(0, 8)} Apellido${crypto.randomUUID().slice(0, 8)}`;
 
 /** La primera palabra de un nombre, como la recorta empleo.proxima_entrevista_del_negocio. */
 export const primerNombre = (nombre: string) => nombre.split(" ")[0] ?? nombre;
+/** Lo que sigue a la primera palabra: ninguna puerta lo entrega suelto. */
+export const apellido = (nombre: string) => nombre.split(" ").at(-1) ?? nombre;
 
 /** Un celular de nueve cifras que no se repite entre corridas. */
 const celularNuevo = () => `9${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
@@ -90,6 +93,7 @@ export const marcasDe = (p: Postulante, ...mas: string[]) => [
   p.correo,
   p.nombre,
   primerNombre(p.nombre),
+  apellido(p.nombre),
   p.presentacion,
   p.experiencia,
   p.celular,

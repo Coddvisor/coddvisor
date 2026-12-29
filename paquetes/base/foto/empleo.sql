@@ -2447,16 +2447,6 @@ end;
 $function$
 ;
 
--- Cuántos días espera una postulación su primera respuesta antes de dejar de ocupar cupo (RF-TAL-15): la política talento.dias_sin_respuesta que rige hoy en ese país. Inicio la dice cuando quien espera ya los cumplió (RF-TAL-58). No lee nada de un negocio ni de una persona.
--- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
-CREATE OR REPLACE FUNCTION empleo.dias_para_responder(p_pais_codigo text)
- RETURNS integer
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$ select empleo.politica_de_hoy(p_pais_codigo, 'talento.dias_sin_respuesta') $function$
-;
-
 -- Con cuántos días o menos un aviso a la vista está «por vencer» en Mis avisos (RF-TAL-51): la política talento.dias_por_vencer que rige hoy en ese país. No lee nada de un negocio ni de una persona.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.dias_por_vencer(p_pais_codigo text)
@@ -4179,7 +4169,7 @@ AS $function$
   $function$
 ;
 
--- Si la persona tiene bloqueado al negocio. La llaman las puertas del negocio con la puerta firmada abierta, y mi_postulacion; la aplicación no la ejecuta.
+-- Si la persona tiene bloqueado al negocio. La llaman las puertas del negocio con la puerta firmada abierta, y mi_postulacion; la aplicación no la ejecuta. empleo.cuentas_de_avisos copia esta condición, por velocidad: si cambia aquí, cambia allá.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.negocio_bloqueado(p_cuenta uuid, p_negocio uuid)
  RETURNS boolean
@@ -4743,12 +4733,12 @@ end
 $function$
 ;
 
--- Lo que dice el Inicio del negocio (RF-TAL-58) de cada aviso con alguna postulación, en todos los locales activos donde la cuenta revisa postulantes (RF-TAL-18): los tres números de empleo.lo_que_espera_al_negocio, contados por la misma función, cuándo cumple sus días sin respuesta la primera que espera (vacío si nadie espera; puede haber pasado, y todavía se le responde) y cuándo termina el aviso: su vencimiento o el final de su plazo para corregirlo, lo que llegue antes. Sin tope de avisos. Ni nombres, ni ids de postulaciones. No abre, no anota y no gasta lecturas (RF-TAL-10).
+-- Lo que dice el Inicio del negocio (RF-TAL-58) de cada aviso con alguna postulación, en todos los locales activos donde la cuenta revisa postulantes (RF-TAL-18): los tres números de empleo.lo_que_espera_al_negocio, contados por la misma función, cuándo cumple sus días sin respuesta la primera que espera (vacío si nadie espera; puede haber pasado, y todavía se le responde), cuántos días eran cuando postuló y cuándo termina el aviso: su vencimiento o el final de su plazo para corregirlo, lo que llegue antes. Sin tope de avisos. Ni nombres, ni ids de postulaciones. No abre, no anota y no gasta lecturas (RF-TAL-10).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.pendientes_del_negocio()
- RETURNS TABLE(aviso_id uuid, esperan_respuesta integer, le_escribieron integer, postularon integer, primera_vence_en timestamp with time zone, termina_en timestamp with time zone)
+ RETURNS TABLE(aviso_id uuid, esperan_respuesta integer, le_escribieron integer, postularon integer, primera_vence_en timestamp with time zone, primera_dias integer, termina_en timestamp with time zone)
  LANGUAGE plpgsql
- SECURITY DEFINER
+ STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
@@ -4769,6 +4759,11 @@ begin
   perform nucleo.abrir_puerta('empleo.pendientes_del_negocio');
   return query
     select c.aviso_id, c.esperan_respuesta, c.le_escribieron, c.postularon, c.primera_vence_en,
+           -- Los días con que postuló: si después cambia la política, lo suyo no se mueve (RF-TAL-15).
+           (select pg_catalog.date_part('day', w.vence_en - w.enviada_en)::integer from empleo.postulacion w
+             where w.aviso_publicado_id = c.aviso_id and w.negocio_id = v_tenant
+               and w.situacion = 'enviada' and w.vence_en = c.primera_vence_en
+             order by w.enviada_en, w.id limit 1),
            -- Lo que llegue antes: su vencimiento o, si se cerró para corregirlo, el final de ese plazo.
            least(p.vence_en, p.corregir_hasta)
     from empleo.cuentas_de_avisos(v_tenant, v_avisos) c
@@ -5308,12 +5303,12 @@ end
 $function$
 ;
 
--- Lo que dice el Inicio del negocio (RF-TAL-58) de sus entrevistas: en cuántos días se cuentan (la política talento.dias_de_entrevistas_en_inicio), cuántas aceptadas hay desde ahora hasta ese día, por el calendario del local de cada una, y de la más cercana su momento, su huso y el primer nombre de la persona. Solo de los avisos de los locales activos donde la cuenta revisa postulantes (RF-TAL-18): sin ninguno, no trae fila; sin entrevistas, trae cero. Cuenta solo lo que ve el negocio (empleo.la_ve_el_negocio): retirarse, bloquear, olvidarse y el retiro del equipo la sacan. De la persona entrega solo la primera palabra de su nombre, y solo si el negocio ya abrió esa postulación por empleo.leer_postulaciones y no es de quien mira (RF-TAL-10). No abre, no anota y no gasta lecturas.
+-- Lo que dice el Inicio del negocio (RF-TAL-58) de sus entrevistas: en cuántos días se cuentan (la política talento.dias_de_entrevistas_en_inicio), cuántas aceptadas hay desde ahora hasta ese día, por el calendario del local de cada una, y de la más cercana su momento, su huso y el primer nombre de la persona. Solo de los avisos de los locales donde la cuenta revisa postulantes (RF-TAL-18), también los que ya no están, porque una por llamada sigue en pie: sin ninguno, no trae fila; sin entrevistas, trae cero. Cuenta solo lo que ve el negocio (empleo.la_ve_el_negocio): retirarse, bloquear, olvidarse y el retiro del equipo la sacan. De la persona entrega solo la primera palabra de su nombre, y solo si el negocio ya abrió esa postulación por empleo.leer_postulaciones y no es de quien mira (RF-TAL-10). No abre, no anota y no gasta lecturas.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.proxima_entrevista_del_negocio()
  RETURNS TABLE(dias integer, cuantas integer, inicia_en timestamp with time zone, zona_horaria text, primer_nombre text)
  LANGUAGE plpgsql
- SECURITY DEFINER
+ STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
@@ -5324,10 +5319,10 @@ declare
   v_dias integer;
 begin
   perform empleo.revisar_contexto();
+  -- También los locales que ya no están: una entrevista por llamada sigue en pie, y la persona la espera (RF-TAL-16).
   v_locales := array(
     select l.id from nucleo.establecimiento l
-    where l.tenant_id = v_tenant and l.estado = 'activo'
-      and identidad.tiene_permiso('talento.revisar_postulantes', l.id));
+    where l.tenant_id = v_tenant and identidad.tiene_permiso('talento.revisar_postulantes', l.id));
   -- Con locales en países con distinto valor, el menor: el rótulo dice un solo número y vale para todos.
   select min(empleo.politica_de_hoy(m.pais_codigo, 'talento.dias_de_entrevistas_en_inicio')) into v_dias
     from nucleo.establecimiento l join nucleo.empresa m on m.tenant_id = l.tenant_id and m.id = l.empresa_id
@@ -5340,10 +5335,10 @@ begin
   return query
     with proximas as materialized (
       select e.inicia_en, e.id, l.zona_horaria,
-             -- Solo la primera palabra, y solo de lo que el negocio ya abrió y no es de quien mira (RF-TAL-10).
+             -- Solo la primera palabra (también si la separa un espacio de los que se pegan de otro lado), y solo de lo que el negocio ya abrió y no es de quien mira (RF-TAL-10).
              case when p.vista_primera_en is not null and p.cuenta_id is distinct from v_cuenta
-                  then nullif(pg_catalog.split_part(
-                         pg_catalog.regexp_replace(pg_catalog.btrim(p.copia ->> 'nombre'), '\s+', ' ', 'g'), ' ', 1), '')
+                  then (pg_catalog.regexp_match(p.copia ->> 'nombre',
+                         '[^\s\u00a0\u2007\u202f\u200b\u2060\ufeff]+'))[1]
              end as primer_nombre
       from empleo.entrevista e
       -- El permiso va por el local de hoy del aviso, como en las listas; el huso, por el local de la entrevista.
@@ -6105,7 +6100,7 @@ end
 $function$
 ;
 
--- Si el equipo retiró ese aviso de ese negocio en esa versión o en una posterior (RF-TAL-17): lo enviado a ella queda cerrado para el negocio, aunque el aviso vuelva a publicarse. Una puerta que traba la postulación la llama en una sentencia aparte, después de trabarla, para ver el retiro que la hizo esperar. La usan las puertas; la aplicación no la ejecuta.
+-- Si el equipo retiró ese aviso de ese negocio en esa versión o en una posterior (RF-TAL-17): lo enviado a ella queda cerrado para el negocio, aunque el aviso vuelva a publicarse. Una puerta que traba la postulación la llama en una sentencia aparte, después de trabarla, para ver el retiro que la hizo esperar. La usan las puertas; la aplicación no la ejecuta. empleo.cuentas_de_avisos copia esta condición, por velocidad: si cambia aquí, cambia allá.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.retirada_por_el_equipo(p_negocio uuid, p_aviso uuid, p_numero_de_version integer)
  RETURNS boolean

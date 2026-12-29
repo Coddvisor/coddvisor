@@ -190,18 +190,22 @@ describe("RF-TAL-39: cuántas personas esperan su respuesta", () => {
     for (const i of [0, 1, 2]) await daElToque(c.g, persona(c, i).id, "para_la_proxima");
     // Cuántas veces se preguntó, en esta misma transacción, si el negocio ve una postulación.
     await db.exec("set track_functions = 'pl'");
-    const revisadas = await enNegocio(db, c.g, async () => {
+    const llamadas = async () =>
+      (
+        await db.query<{ n: number | null }>(
+          "select pg_stat_get_xact_function_calls('empleo.la_ve_el_negocio(uuid, empleo.postulacion)'::regprocedure)::int as n",
+        )
+      ).rows[0]?.n ?? 0;
+    await enNegocio(db, c.g, async () => {
       assert.deepEqual((await db.query<Numeros>(CONTAR, [[c.aviso]])).rows, [
         { aviso_id: c.aviso, esperan_respuesta: 1, le_escribieron: 0, postularon: 4 },
       ]);
-      const r = await db.query<{ n: number | null }>(
-        "select pg_stat_get_xact_function_calls('empleo.la_ve_el_negocio(uuid, empleo.postulacion)'::regprocedure)::int as n",
-      );
-      return r.rows[0]?.n;
+      // Desde R51, ni la que espera: todas se revisan en un solo recorrido.
+      assert.strictEqual(await llamadas(), 0);
+      await db.query("select id from empleo.postulaciones_del_aviso($1, null, 50)", [c.aviso]);
+      assert.strictEqual(await llamadas(), 4, "control: el contador sí mide");
     });
     await db.exec("reset track_functions");
-    // Desde R51, ni la que espera: todas se revisan en un solo recorrido.
-    assert.strictEqual(revisadas ?? 0, 0);
   });
 
   it("RF-TAL-39 y RF-TAL-16: retirar la postulación y olvidar a la persona dejan de contar", async () => {

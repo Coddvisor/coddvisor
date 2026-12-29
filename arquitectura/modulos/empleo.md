@@ -300,6 +300,10 @@ borradores, y un encargado, los de su local (R6).
 `GET /api/talento/para-publicar` dice lo que hay que saber antes de publicar
 (R40, abajo).
 
+`GET /api/talento/negocio/inicio` dice lo que le falta hacer al negocio (R51,
+abajo): sus números, su próxima entrevista y «Por resolver», según los locales
+donde la cuenta publica o revisa.
+
 Público: `GET /api/talento/publico/avisos` (por cursor; la función la marca
 para guardarse 60 segundos, pero hoy la puerta no la guarda en el borde: vea
 «La puerta de Cloudflare», punto 5), `GET /api/talento/publico/avisos/{id}` (acepta también la dirección),
@@ -712,9 +716,10 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   migración que la crea.
 - **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
   pruebas: las tablas de `control`, que no tienen seguridad por fila.
-- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las doce puertas
+- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las catorce puertas
   que leen lo de la persona como negocio (`leer_postulaciones`,
   `postulaciones_del_aviso`, `postulantes_por_etapa` (R41), `lo_que_espera_al_negocio` (R30),
+  `pendientes_del_negocio` y `proxima_entrevista_del_negocio` (R51),
   `celular_de_postulacion`, `responder`,
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
   `proponer_entrevista`, `cancelar_entrevista_del_negocio`,
@@ -811,9 +816,9 @@ solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
 
 - **Una sola consulta cuenta y cierra.** `empleo.esperan_respuesta(negocio,
   aviso, ahora)` dice quiénes siguen esperando. La usan
-  `empleo.vista_del_cierre(aviso)`, lo que se muestra antes de confirmar,
-  `empleo.cerrar_aviso(op_id, aviso, motivo, desde)` y, para Mis avisos,
-  `empleo.lo_que_espera_al_negocio` (R30). El número cuenta solo a
+  `empleo.vista_del_cierre(aviso)`, lo que se muestra antes de confirmar, y
+  `empleo.cerrar_aviso(op_id, aviso, motivo, desde)`. Mis
+  avisos e Inicio cuentan lo mismo con `empleo.cuentas_de_avisos` (R51). El número cuenta solo a
   quienes el negocio ve: contar a quien lo bloqueó delataría el bloqueo. El
   cierre les llega a todas, menos a las que cortó un retiro del equipo: esas
   no las cierra el negocio (RF-TAL-17).
@@ -900,12 +905,13 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
   `empleo.lo_que_espera_al_negocio(uuid[])` dice, por aviso, cuántas personas
   esperan su primera respuesta y en cuántas conversaciones de Me interesa
   escribió la persona lo último; desde R43, también cuántas postularon. Quién
-  espera lo dice
-  `empleo.esperan_respuesta`, la de cerrar con motivo (R8): Mis avisos y la
-  confirmación de cerrar no pueden decir números distintos. La T36 de R8 ya no
+  espera es lo mismo que cierra `empleo.esperan_respuesta` (R8): Mis avisos y la
+  confirmación de cerrar no pueden decir números distintos. (Cambio del
+  28-dic-2026, R51: antes la llamaba; ahora cuenta aparte, en un solo recorrido, y
+  sus pruebas comparan las dos.) La T36 de R8 ya no
   necesita otra puerta: su número es el de esta.
-- **El número es la lista, contada.** Usa `empleo.la_ve_el_negocio`, la misma
-  condición de `postulaciones_del_aviso` (R28). Retirar, olvidar, bloquear y
+- **El número es la lista, contada.** Usa la condición de `empleo.la_ve_el_negocio`,
+  la misma de `postulaciones_del_aviso` (R28). Retirar, olvidar, bloquear y
   el retiro del equipo bajan el número a la vez que la fila sale de la lista,
   y de la misma forma: el negocio no sabe cuál de ellos fue. Silenciar no lo
   mueve. Lo que ya se lee `aviso_vencido` o `aviso_cerrado` no espera: el
@@ -925,7 +931,8 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
   filas: de 1,9 a 0,14 segundos). Lo ya respondido se descarta antes de esa
   revisión: 800 esperando entre 39.000 respondidas tardan 0,16 segundos. Si un
   negocio llega a miles esperando a la vez, se guarda el número, con la prueba
-  de que cuadra, o la condición se revisa para todas las filas juntas.
+  de que cuadra, o la condición se revisa para todas las filas juntas. (Desde R51,
+  28-dic-2026, se revisa junta: ver «El Inicio del negocio».)
 - **Mis postulaciones trae qué va primero.** `empleo.mis_postulaciones` suma la
   entrevista vigente con el huso de su local (el de la entrevista, no el que
   el aviso tenga ahora; R8), quién escribió lo último y
@@ -1028,7 +1035,8 @@ solicitud: la frase y la barra de las publicaciones del mes.
   `empleo.la_ve_el_negocio`.** Llamarla por cada postulación duplicaba lo que
   tarda la pantalla (de 0.3 a 0.6 segundos con 20 avisos de 500). Es la única
   copia, y `lo-que-espera-al-negocio.test.ts` la compara con la lista en cada
-  forma de salir de ella.
+  forma de salir de ella. Desde R51 vive en `empleo.cuentas_de_avisos` y cuenta
+  también a quienes esperan.
 - **Lo que se está corrigiendo va en «Cerrados»** mientras la web no pregunte por
   qué se cierra. R8 (T39) lo pasa a «Abiertos».
 - **La pantalla baja aparte** (`lista-de-mis-avisos.tsx`), como el editor: quien
@@ -1048,18 +1056,24 @@ la base y `GET /api/talento/negocio/inicio`. Faltan las piezas y la pantalla.
   una vez y copia la condición de `empleo.la_ve_el_negocio`. Ya no llama a
   `empleo.esperan_respuesta`, la consulta que cierra: sus pruebas las comparan cada
   vez que piden los números. En PostgreSQL 16, con 300 avisos y 20,000
-  postulaciones, pasó de 310 a 57 ms.
+  postulaciones, pasó de 310 a 57 ms. La próxima entrevista tarda 5 ms con 3,000
+  entrevistas viejas, por su índice.
 - **La fecha para responder** es la primera en cumplir sus días (RF-TAL-15) o el
   final del aviso, lo que llegue antes: su vencimiento o el plazo para corregirlo.
-  Si esos días ya pasaron no hay fecha, y todavía se puede responder.
+  Si esos días ya pasaron no hay fecha, y todavía se puede responder. El renglón
+  dice los días que tenía esa persona al postular, no los de la política de hoy.
 - **El primer nombre sale por `empleo.proxima_entrevista_del_negocio`,** recortado en
   la base, con las condiciones de la lista: ya abierta y no de quien mira. La prueba
   de fugas reconoce un nombre recortado desde esta ronda.
 - **Los días de entrevistas son una política,**
   `talento.dias_de_entrevistas_en_inicio`, siete de fábrica, contados por el
-  calendario del local.
+  calendario del local. Cuenta también las de un local que ya no está: una por
+  llamada sigue en pie, y la persona la espera.
+- **Lo que se renueva** hereda lo que R8 tiene pendiente (T28 y T29): quien ya leyó
+  que el aviso terminó vuelve a contar, aquí y en Mis avisos.
 - **Lo que no toca ver llega vacío, no como cero.** Sin un local donde revise,
-  `revisa` es null. Los avisos por corregir o por vencer salen solo de los locales
+  `revisa` es null; sin publicar ni revisar en ninguno, tampoco llegan los avisos.
+  Los avisos por corregir o por vencer salen solo de los locales
   donde publica.
 - **El grupo de cada aviso** (`AVISOS_CON_SU_GRUPO`) y el orden de «Postulantes»
   (`ORDEN_DE_POSTULANTES`) viven en `servidor/grupos-de-avisos.ts`: los usan Mis

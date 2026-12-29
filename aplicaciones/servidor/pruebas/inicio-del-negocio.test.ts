@@ -4,7 +4,7 @@ import { InicioDelNegocio, MisAvisos } from "@coddvisor/empleo/contratos";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Navegador } from "./apoyo.ts";
-import { aceptada, escribir, postulacionCon } from "./entrevistas-apoyo.ts";
+import { aceptada, escribir, miEntrevista, postulacionCon } from "./entrevistas-apoyo.ts";
 import { conPlan, invitada, sumarLocal } from "./integrantes-apoyo.ts";
 import {
   avisoEnviado,
@@ -16,6 +16,7 @@ import {
   leer,
   type Negocio,
   negocio,
+  olvidarLocales,
   PERFIL_COMPLETO,
   type Persona,
   personaConPerfil,
@@ -104,19 +105,21 @@ describe("RF-TAL-58: los números del Inicio del negocio", () => {
     await vencenEn(limpieza, 3);
     await vencenEn(panaderia, 6);
     const antes = await inicio(g);
-    expect(antes).toMatchObject({ hayAvisos: true, abiertos: 2, zonaHoraria: "America/Lima" });
+    expect(antes).toMatchObject({
+      avisos: { hay: true, abiertos: 2 },
+      zonaHoraria: "America/Lima",
+    });
     expect(antes.revisa).toMatchObject({
       esperan: 6,
       postularon: 6,
       avisoQueLleva: panaderia,
-      diasParaResponder: 10,
     });
     expect(await filas(g)).toEqual([
       ["esperan", limpieza],
       ["esperan", panaderia],
     ]);
     const mis = MisAvisos.parse(await (await g.n.pedir("/api/talento/avisos")).json());
-    expect(mis.cuentas?.abiertos).toBe(antes.abiertos);
+    expect(mis.cuentas?.abiertos).toBe(antes.avisos?.abiertos);
     expect(mis.avisos.reduce((n, a) => n + (a.esperanRespuesta ?? 0), 0)).toBe(6);
     for (const id of dos) await meInteresa(g, id);
     expect((await inicio(g)).revisa).toMatchObject({ esperan: 4, postularon: 6 });
@@ -135,7 +138,7 @@ describe("RF-TAL-58: los números del Inicio del negocio", () => {
     await vencenEn(vieja, -1);
     const { porResolver, revisa } = await inicio(g);
     expect(porResolver.filas).toMatchObject([
-      { tipo: "esperan", avisoId: vieja, cuantas: 1, hasta: null },
+      { tipo: "esperan", avisoId: vieja, cuantas: 1, hasta: null, dias: 10 },
       { tipo: "esperan", avisoId: termina, hasta: new Date(v as Date).toISOString() },
     ]);
     expect(revisa?.esperan).toBe(2);
@@ -166,24 +169,36 @@ describe("RF-TAL-58: los números del Inicio del negocio", () => {
     });
   });
 
-  it("RF-TAL-58: los días para responder son los del país de los locales donde revisa, no los de otro país", async () => {
-    const g = await negocio(e);
-    const politica = (pais: string, dias: number) =>
-      e.dueno(
-        `insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente)
-           values (gen_random_uuid(), $1, 'talento.dias_sin_respuesta', current_date - 1, $2, 'prueba')`,
-        [pais, dias],
-      );
-    await politica("CO", 5);
-    expect((await inicio(g)).revisa?.diasParaResponder).toBe(10);
-    await politica("PE", 8);
-    expect((await inicio(g)).revisa?.diasParaResponder).toBe(8);
+  it("RF-TAL-58 y RF-TAL-15: si la política cambia, el renglón dice los días que tenía quien ya postuló", async () => {
+    const { g, avisos } = await conAvisos(1);
+    await postulan(avisos[0] ?? "", 1);
+    await vencenEn(avisos[0] ?? "", -1);
+    await e.dueno(
+      `insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente)
+         values (gen_random_uuid(), 'PE', 'talento.dias_sin_respuesta', current_date - 1, 20, 'prueba')`,
+    );
+    expect((await inicio(g)).porResolver.filas).toMatchObject([{ hasta: null, dias: 10 }]);
+  });
+
+  it("RF-TAL-58 y RF-TAL-16: borrados los locales y sumado otro, la entrevista por llamada que sigue en pie se cuenta", async () => {
+    const { g, p, id } = await postulacionCon(e);
+    await aceptada(g, p, id);
+    const olvido = await g.n.pedir("/api/talento/olvidarme", {
+      method: "POST",
+      body: JSON.stringify({ opId: crypto.randomUUID() }),
+    });
+    expect(olvido.status).toBe(200);
+    expect((await olvidarLocales(g)).status).toBe(200);
+    await sumarLocal(g);
+    expect((await miEntrevista(p, id))?.situacion, "control: la persona la espera").toBe(
+      "aceptada",
+    );
+    expect((await inicio(g)).revisa?.entrevistas.cuantas).toBe(1);
   });
 
   it("RF-TAL-58: un negocio sin avisos lo dice, sin nada por resolver", async () => {
     expect(await inicio(await negocio(e))).toMatchObject({
-      hayAvisos: false,
-      abiertos: 0,
+      avisos: { hay: false, abiertos: 0 },
       revisa: { esperan: 0, postularon: 0, avisoQueLleva: null },
       porResolver: { total: 0, filas: [] },
     });
@@ -246,7 +261,7 @@ describe("RF-TAL-58 y EX-15: «Por resolver», en orden", () => {
       "update empleo.aviso set situacion = 'pausado', publicado_en = now() - interval '40 days', vence_en = now() - interval '1 day' where id = $1",
       [avisos[0]],
     );
-    expect(await inicio(g)).toMatchObject({ abiertos: 0, porResolver: { total: 0 } });
+    expect(await inicio(g)).toMatchObject({ avisos: { abiertos: 0 }, porResolver: { total: 0 } });
   });
 });
 
@@ -260,12 +275,12 @@ describe("RF-TAL-18: cada integrante recibe lo de sus locales", () => {
       [g.negocioId],
     );
     const r = await inicio(await soloPublica(g));
-    expect(r).toMatchObject({ hayAvisos: true, abiertos: 1, revisa: null });
+    expect(r).toMatchObject({ avisos: { hay: true, abiertos: 1 }, revisa: null });
     expect(r.porResolver.filas.map((f) => f.tipo)).toEqual(["por_vencer"]);
     expect(r.porResolver.total).toBe(1);
   });
 
-  it("RF-TAL-18: quien solo revisa no recibe los avisos por corregir ni por vencer, ni cuántas publicaciones quedan", async () => {
+  it("RF-TAL-18: quien solo revisa no recibe los avisos por corregir ni por vencer", async () => {
     const { g, avisos } = await conAvisos(2);
     await postulan(avisos[0] ?? "", 1);
     await e.dueno(
@@ -275,7 +290,6 @@ describe("RF-TAL-18: cada integrante recibe lo de sus locales", () => {
     await e.dueno("update empleo.aviso set situacion = 'pausado' where id = $1", [avisos[1]]);
     const r = await inicio(await soloRevisa(g));
     expect(r.porResolver).toMatchObject({ total: 1, filas: [{ tipo: "esperan" }] });
-    expect(JSON.stringify(r)).not.toMatch(/publicaciones|usadas/);
   });
 
   it("RF-TAL-18: el encargado de un local no recibe ningún número, aviso ni nombre de otro", async () => {
@@ -287,8 +301,7 @@ describe("RF-TAL-18: cada integrante recibe lo de sus locales", () => {
     const encargado = await invitada(e, g, "encargado", segundo);
     const vacio = await inicio(encargado);
     expect(vacio).toMatchObject({
-      hayAvisos: false,
-      abiertos: 0,
+      avisos: { hay: false, abiertos: 0 },
       revisa: { esperan: 0, postularon: 0, avisoQueLleva: null, entrevistas: { cuantas: 0 } },
       porResolver: { total: 0 },
     });
@@ -298,12 +311,11 @@ describe("RF-TAL-18: cada integrante recibe lo de sus locales", () => {
     expect((await inicio(g)).revisa).toMatchObject({ esperan: 3, avisoQueLleva: aviso });
   });
 
-  it("RF-TAL-18: un vendedor no recibe nada, y otro negocio tampoco", async () => {
+  it("RF-TAL-18: un vendedor no recibe nada, tampoco un cero, y otro negocio tampoco", async () => {
     const { g, avisos } = await conAvisos(1);
     await postulan(avisos[0] ?? "", 1);
     expect(await inicio(await integrante(e, g, "vendedor"))).toMatchObject({
-      hayAvisos: false,
-      abiertos: 0,
+      avisos: null,
       revisa: null,
       porResolver: { total: 0, filas: [] },
     });
@@ -314,8 +326,7 @@ describe("RF-TAL-18: cada integrante recibe lo de sus locales", () => {
     const g = await negocio(e);
     expect((await avisoEnviado(g)).situacion).toBe("en_revision");
     expect(await inicio(g)).toMatchObject({
-      hayAvisos: true,
-      abiertos: 1,
+      avisos: { hay: true, abiertos: 1 },
       porResolver: { total: 0 },
     });
   });

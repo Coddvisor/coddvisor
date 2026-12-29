@@ -23,7 +23,7 @@ const rutaDelInicio = createRoute({
 
 /**
  * Todo Inicio, en una sola sentencia y con una sola cuenta de quienes esperan, para que las cifras y «Por resolver» no
- * se contradigan si otra persona responde mientras se lee. «Por resolver» va en orden: lo que no deja publicar, quienes
+ * se contradigan si otra persona responde mientras se lee: las dos puertas son «stable» y leen con la misma foto. «Por resolver» va en orden: lo que no deja publicar, quienes
  * esperan (el más urgente primero), quienes escribieron y lo que está por vencer. $1, cuántas filas trae. Siempre
  * devuelve al menos una, con los números; sin nada por resolver, con el tipo vacío.
  */
@@ -48,7 +48,7 @@ const INICIO = `
        and a.establecimiento_id in (select id from publica)
     union all
     select 'esperan', 2, e.hasta, m.id, e.esperan_respuesta,
-           case when e.primera_vence_en > now() then e.hasta end, m.zona_horaria, null
+           case when e.primera_vence_en > now() then e.hasta end, m.zona_horaria, e.primera_dias
       from esperas e join mios m on m.id = e.aviso_id where e.esperan_respuesta > 0
     union all
     select 'escribieron', 3, m.creado_en, m.id, e.le_escribieron, null, m.zona_horaria, null
@@ -61,16 +61,12 @@ const INICIO = `
     select (select l.zona_horaria from nucleo.establecimiento l
              where l.tenant_id = nucleo.tenant_actual() and l.estado = 'activo'
              order by l.creado_en, l.id limit 1) as zona_del_negocio,
+           exists (select 1 from locales) as ve_avisos,
            (select count(*)::int from mios) as avisos,
            (select count(*)::int from mios where grupo <> 'cerrado') as abiertos,
            (select coalesce(sum(esperan_respuesta), 0)::int from esperas) as esperan,
            (select coalesce(sum(postularon), 0)::int from esperas) as postularon,
            (select r.id from publicados r order by ${ORDEN_DE_POSTULANTES} limit 1) as aviso_que_lleva,
-           -- Con locales en países con distinto plazo, el menor: la frase dice un solo número.
-           (select min(empleo.dias_para_responder(m.pais_codigo))
-              from nucleo.establecimiento l
-              join nucleo.empresa m on m.tenant_id = l.tenant_id and m.id = l.empresa_id
-             where l.id in (select id from revisa)) as dias_para_responder,
            (select count(*)::int from filas) as total),
   primeras as (select * from filas order by orden, urgencia, id limit $1)
   select n.*, e.dias as dias_de_entrevistas, e.cuantas as entrevistas, e.inicia_en, e.zona_horaria as zona_de_entrevista,
@@ -84,14 +80,15 @@ const INICIO = `
 
 interface Numeros {
   zona_del_negocio: string | null;
+  /** Publica o revisa en algún local. */
+  ve_avisos: boolean;
   avisos: number;
   abiertos: number;
   esperan: number;
   postularon: number;
   aviso_que_lleva: string | null;
-  /** Vacío, como los de la entrevista, si no revisa en ningún local. */
-  dias_para_responder: number | null;
   total: number;
+  /** Vacío, como los de la entrevista, si no revisa en ningún local. */
   dias_de_entrevistas: number | null;
   entrevistas: number | null;
   inicia_en: Date | string | null;
@@ -126,6 +123,7 @@ function aFila(f: FilaPorResolver): PorResolver {
         ...delAviso,
         cuantas: f.cuantas ?? 0,
         hasta: f.hasta === null ? null : iso(f.hasta),
+        dias: f.dias ?? 1,
         zonaHoraria: f.zona_horaria,
       };
     case "escribieron":
@@ -145,12 +143,11 @@ function aFila(f: FilaPorResolver): PorResolver {
 
 /** Lo de quien revisa postulantes en algún local; vacío si no revisa, también si dejó de hacerlo mientras se leía. */
 function loQueRevisa(n: Numeros): InicioDelNegocio["revisa"] {
-  if (n.dias_para_responder === null || n.dias_de_entrevistas === null) return null;
+  if (n.dias_de_entrevistas === null) return null;
   return {
     esperan: n.esperan,
     postularon: n.postularon,
     avisoQueLleva: n.aviso_que_lleva,
-    diasParaResponder: n.dias_para_responder,
     entrevistas: {
       dias: n.dias_de_entrevistas,
       cuantas: n.entrevistas ?? 0,
@@ -180,8 +177,7 @@ export function rutasDelInicio(d: Parameters<typeof crearContextos>[0]) {
     return c.json(
       {
         zonaHoraria: n.zona_del_negocio,
-        hayAvisos: n.avisos > 0,
-        abiertos: n.abiertos,
+        avisos: n.ve_avisos ? { hay: n.avisos > 0, abiertos: n.abiertos } : null,
         revisa: loQueRevisa(n),
         porResolver: { total: n.total, filas: r.ok.filter((f) => f.tipo !== null).map(aFila) },
       },

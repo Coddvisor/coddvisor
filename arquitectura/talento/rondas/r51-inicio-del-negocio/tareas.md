@@ -9,32 +9,32 @@ en `main`: de ahí sale cuántas publicaciones quedan.
 
 ## Solicitud 1: la base y la ruta
 
-- [ ] T1 Las pruebas de fugas reconocen un primer nombre recortado. Cumple:
+- [x] T1 Las pruebas de fugas reconocen un primer nombre recortado. Cumple:
   RF-TAL-10. Hecho cuando: una puerta de prueba que entrega solo la primera
   palabra del nombre hace fallar la revisión, y las de hoy siguen pasando. (hecha por FA, 2026-12-28)
-- [ ] T2 `empleo.cuentas_de_avisos`, y `empleo.lo_que_espera_al_negocio` la usa
+- [x] T2 `empleo.cuentas_de_avisos`, y `empleo.lo_que_espera_al_negocio` la usa
   con su misma firma y su tope. Cumple: RF-TAL-39. Hecho cuando: las pruebas de
   Mis avisos y de Postulantes pasan sin cambiarlas. (hecha por FA, 2026-12-28)
-- [ ] T3 `empleo.pendientes_del_negocio`, con la fecha de la primera que espera y
+- [x] T3 `empleo.pendientes_del_negocio`, con la fecha de la primera que espera y
   cuándo termina el aviso. Necesita: T2. Cumple: RF-TAL-58, RF-TAL-39, RF-TAL-18.
   Hecho cuando: pasan las pruebas de base de la suma con más de 200 avisos, las
   tres fechas, la de más de 10 días, el retiro, el bloqueo, el olvido y el
   encargado de un solo local. (hecha por FA, 2026-12-28)
-- [ ] T4 La política de los días de entrevistas, de fábrica 7, y el índice de las
+- [x] T4 La política de los días de entrevistas, de fábrica 7, y el índice de las
   aceptadas. Cumple: RF-TAL-58. Hecho cuando: un valor de cero se rechaza, y la
   consulta usa el índice en PostgreSQL. (hecha por FA, 2026-12-28)
-- [ ] T5 `empleo.proxima_entrevista_del_negocio`, con el primer nombre. Necesita:
+- [x] T5 `empleo.proxima_entrevista_del_negocio`, con el primer nombre. Necesita:
   T1, T4. Cumple: RF-TAL-58, RF-TAL-10, RF-TAL-18. Hecho cuando: pasan las pruebas
   de base de siete y ocho días, propuesta, cancelada y pasada, la postulación
   propia, la que nadie abrió, el retiro, el bloqueo y el olvido. (hecha por FA, 2026-12-28)
-- [ ] T6 La medida con 300 avisos y 20,000 postulaciones en PostgreSQL. Necesita:
+- [x] T6 La medida con 300 avisos y 20,000 postulaciones en PostgreSQL. Necesita:
   T3, T5. Cumple: RF-TAL-58. Hecho cuando: queda anotado cuánto tarda cada puerta
   y, si pasa de 200 ms, se corrige antes de seguir. (hecha por FA, 2026-12-28)
-- [ ] T7 El contrato y `GET /api/talento/negocio/inicio`, con los avisos abiertos,
+- [x] T7 El contrato y `GET /api/talento/negocio/inicio`, con los avisos abiertos,
   lo de quien revisa y a qué aviso lleva «Revisar postulantes». Necesita: T3, T5.
   Cumple: RF-TAL-58, RF-TAL-18. Hecho cuando: pasan las pruebas de servidor de los
   2 y 4 que esperan, de quien solo publica, de quien solo revisa y de otro local. (hecha por FA, 2026-12-28)
-- [ ] T8 «Por resolver» en la ruta: el orden, cinco filas y el total. Necesita:
+- [x] T8 «Por resolver» en la ruta: el orden, cinco filas y el total. Necesita:
   T7. Cumple: RF-TAL-58, EX-15. Hecho cuando: pasan las pruebas de servidor del
   orden, de siete cosas que dan cinco y un total de 7, y de no gastar lecturas. (hecha por FA, 2026-12-28)
 - [ ] T9 La revisión adversaria de S1, «Lo que se decidió en R51» en `empleo.md` y

@@ -148,6 +148,7 @@
   "20270123170000_publicar_pide_un_local_activo.sql": "cdb477a3d714fdc975f81f3752dd4edb4c415ce489403a3a373ecbaab4ba45a5",
   "20270123180000_uso_del_local.sql": "9d55a3e9ecc0eaa56f681fe254b81d117d4401b95de6fc091b5fd122d56febf9",
   "20270124100000_la_invitacion_que_ya_no_se_acepta.sql": "5046ad5fad54130150dd118d85dcacaba63258982891f205f26418bcae747aba",
-  "20270129090000_pendientes_del_negocio.sql": "b4b1ca28cad474a050c4dd20bb59039d613a2a07e1cba9ac3da16ade5035238d",
-  "20270129100000_proxima_entrevista_del_negocio.sql": "0c91ada8e0f0b54900f155fa0fda64b8c5bd7df06d44b425e2490541a682bc6a"
+  "20270129090000_pendientes_del_negocio.sql": "9535640b2fc1d9aae28a408d00cd71e37bb885173463145a8d1dd45b4bd5c4a5",
+  "20270129100000_entrevistas_aceptadas_del_negocio.sql": "c6c75b2cd1a17022cd509acba99059c3d11c95948c87fdf6a9a122b9e371dba6",
+  "20270129110000_proxima_entrevista_del_negocio.sql": "68f28dbececf877c7a56ed1164b93ae987d7f7cac31d9829b3fd0025dfa976f6"
 }

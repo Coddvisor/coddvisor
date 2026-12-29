@@ -29,6 +29,8 @@ export const PorResolver = z
        * termina, lo que llegue antes. null si la primera ya los cumplió: todavía se le puede responder.
        */
       hasta: z.string().nullable(),
+      /** Los días que tenía la primera para recibir respuesta (RF-TAL-15), como eran cuando postuló. */
+      dias: z.number().int().min(1),
       /** El huso del local, para escribir ese día (EX-19). */
       zonaHoraria: z.string(),
     }),
@@ -50,10 +52,15 @@ export const InicioDelNegocio = z
   .object({
     /** El huso del negocio (el de su primer local), para el saludo y la fecha de hoy. null si no tiene locales. */
     zonaHoraria: z.string().nullable(),
-    /** Si hay algún aviso en los locales donde publica o revisa, de cualquier situación. */
-    hayAvisos: z.boolean(),
-    /** El número del filtro «Abiertos» de Mis avisos (RF-TAL-51). */
-    abiertos: z.number().int().min(0),
+    /** Los avisos de los locales donde publica o revisa; null si no hace ninguna de las dos en ninguno. */
+    avisos: z
+      .object({
+        /** Si hay alguno, de cualquier situación: sin ninguno, Inicio enseña a publicar el primero. */
+        hay: z.boolean(),
+        /** El número del filtro «Abiertos» de Mis avisos (RF-TAL-51). */
+        abiertos: z.number().int().min(0),
+      })
+      .nullable(),
     /** null si no revisa postulantes en ningún local. */
     revisa: z
       .object({
@@ -63,8 +70,6 @@ export const InicioDelNegocio = z
         postularon: z.number().int().min(0),
         /** A qué aviso lleva «Revisar postulantes» (RF-TAL-49); null si ninguno se publicó. */
         avisoQueLleva: z.uuid().nullable(),
-        /** Los días sin respuesta de RF-TAL-15, como están hoy en la política. */
-        diasParaResponder: z.number().int().min(1),
         entrevistas: z.object({
           /** En cuántos días se cuentan. */
           dias: z.number().int().min(1),

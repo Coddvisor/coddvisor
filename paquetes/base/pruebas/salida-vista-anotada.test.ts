@@ -10,6 +10,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada } from "./apoyo.ts";
 import {
+  apellido,
   BARRIDO,
   comoEquipo,
   comoNegocio,
@@ -119,12 +120,13 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
     "RF-TAL-10: toda llamada con A abierto que entrega algo de la persona deja una vista nueva de esa postulación",
     async () => {
       const casos = [
-        { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p), nombre: "", primero: "" },
+        { id: r.sinLeer.id, marcas: marcasDe(r.sinLeer.p), nombre: "", primero: "", apellido: "" },
         {
           id: r.conEntrevista.id,
           marcas: marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje),
           nombre: r.conEntrevista.p.nombre,
           primero: primerNombre(r.conEntrevista.p.nombre),
+          apellido: apellido(r.conEntrevista.p.nombre),
         },
       ];
       // La de la entrevista ya se leyó, pero hoy nadie vio su celular ni su conversación.
@@ -147,7 +149,7 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
           for (const c of casos) {
             const todo = halladas(salida, queNoLlevaba(l.params, c.marcas));
             const puede = NOMBRE_DE_LO_YA_ABIERTO.has(l.funcion)
-              ? [c.nombre, c.primero]
+              ? [c.nombre, c.primero, c.apellido]
               : PRIMER_NOMBRE_DE_LO_YA_ABIERTO.has(l.funcion)
                 ? [c.primero]
                 : [];

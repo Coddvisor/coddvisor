@@ -195,6 +195,25 @@ describe("RF-TAL-10: de la persona sale solo el primer nombre, y solo si ya se p
     assert.strictEqual((await proxima(g))?.primer_nombre, "Ana", "la dueña sí lo ve");
   });
 
+  it("RF-TAL-10: solo la primera palabra, aunque la separe un espacio pegado de otro lado o empiece con uno", async () => {
+    const { g, aviso } = await negocioConAviso();
+    const e = await conEntrevista(g, aviso);
+    for (const nombre of [
+      "Ana\u00a0Torres",
+      "Ana\u202fTorres",
+      "Ana\u200bTorres",
+      "\tAna Torres",
+      "\u00a0Ana\nTorres",
+      "Ana",
+    ]) {
+      await db.query(
+        "update empleo.postulacion set copia = jsonb_set(copia, '{nombre}', to_jsonb($2::text)) where id = $1",
+        [e.id, nombre],
+      );
+      assert.strictEqual((await proxima(g))?.primer_nombre, "Ana", JSON.stringify(nombre));
+    }
+  });
+
   it("RF-TAL-10: si el negocio no la abrió, no dice el nombre", async () => {
     const { g, aviso } = await negocioConAviso();
     const e = await conEntrevista(g, aviso);
