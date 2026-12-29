@@ -144,7 +144,7 @@ se necesitan entre sí y pueden ir a la vez; T17 puede ir desde el comienzo.
   unida; si no lo está, esta tarea pasa a R26 y aquí se dice. Necesita: T16.
   Cumple: RF-TAL-09.
   Hecho cuando: pasa la prueba de servidor «cada quien lee el nombre del día en
-  que postuló». (pasa a R26: el 2026-12-29 no está unida)
+  que postuló».
 - [ ] T26 `/revision-adversaria` de esta solicitud, los documentos de los módulos
   al día y la prueba con una persona que nunca usó Talento. Necesita: T24, T25.
   Cumple: RF-TAL-54.
