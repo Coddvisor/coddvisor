@@ -1170,8 +1170,9 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
   lado, también en Mi cuenta, la portada y un aviso público (`valeParaLosDos`,
   `menu.ts`). Lo cambian «Buscar trabajo», Mi perfil y Mis postulaciones; lo
   devuelve cualquier página del negocio.
-- **Lo elegido vive en la pestaña del navegador** (`lado-elegido.ts`), con el
-  número de la cuenta: no va al servidor, y se olvida al salir.
+- **Lo elegido vive en la pestaña del navegador** (`lado-elegido.ts`), con
+  la cuenta y el negocio de quien eligió: si entra otra, o registra otro negocio,
+  no vale. No va al servidor, y se olvida al salir.
 - **El paso al otro lado es provisional:** una fila al final de Mi cuenta, solo
   para quien tiene negocio. Se va con la ronda que haga una cuenta para cada
   lado.

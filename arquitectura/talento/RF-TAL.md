@@ -3704,7 +3704,7 @@ del lado de su negocio al abrir Talento y en toda página que valga para los dos
 también al recargar, y el logo lo lleva al inicio de ese lado. Mientras una misma
 cuenta pueda tener los dos, Mi cuenta lleva al final una fila para pasar al otro, solo
 para quien tiene negocio; lo elegido dura en esa pestaña del navegador y vale solo
-para esa cuenta. El panel tiene los colores de la página, no los de la cabecera. El
+para esa cuenta con ese negocio. El panel tiene los colores de la página, no los de la cabecera. El
 menú del equipo de Coddvisor y el de la visita no cambian. (Escrito el 28-dic-2026 con
 R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.
 «Mi negocio» se sumó el 29-dic-2026, cuando R46 unió su página.)

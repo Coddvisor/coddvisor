@@ -32,8 +32,8 @@ Fecha: 2026-12-28
   rediseño lleva solo lo que se abre. Cumple: EX-08, EX-22.
   Hecho cuando: el panel de `prototipos/talento/` en oscuro tiene fondo y
   `npm run verificar` pasa en `sistema/`. (hecha por FA, 2026-12-29)
-- [ ] T8 Las capturas junto a la maqueta, a 375 px y en computadora, en claro y en
+- [x] T8 Las capturas junto a la maqueta, a 375 px y en computadora, en claro y en
   oscuro, los revisores y `empleo.md`. Necesita: T6, T7.
   Cumple: RF-TAL-59, EX-08, EX-10, EX-18.
   Hecho cuando: `revisor-de-pantallas` y `revisor-reglas-del-proyecto` no dejan
-  hallazgos abiertos, `pnpm verificar` pasa y FA recibió las capturas.
+  hallazgos abiertos, `pnpm verificar` pasa y FA recibió las capturas. (hecha por FA, 2026-12-29)

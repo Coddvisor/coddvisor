@@ -18,19 +18,22 @@ import {
   Fragment,
   type ReactNode,
   type RefObject,
+  useCallback,
   useEffect,
   useId,
   useRef,
   useState,
 } from "react";
-import { EnlaceDeLaPagina } from "./navegacion.tsx";
+import { EnlaceDeLaPagina, esClicSimple } from "./navegacion.tsx";
 
 export type ElementoDelMenu =
   | {
       readonly texto: string;
       /** Lleva a otra página. */
       readonly href: string;
-      /** Al tocarlo, antes de navegar. */
+      /** La fila de la página donde está la persona (EX-26). */
+      readonly actual?: boolean | undefined;
+      /** Al tocarlo para ir ahí, antes de navegar; no con Ctrl, que abre otra pestaña. */
       readonly alTocar?: (() => void) | undefined;
       readonly icono?: ReactNode;
     }
@@ -114,7 +117,12 @@ export function useMenu({
   const id = useId();
   const boton = useRef<HTMLButtonElement>(null);
   // Con estado y no con una referencia: el panel puede llegar después, cuando se sabe quién entró.
-  const [panel, ponerPanel] = useState<HTMLDivElement | null>(null);
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+  const ponerPanel = useCallback((e: HTMLDivElement | null) => {
+    setPanel(e);
+    // Sin panel (salió de la cuenta en otra pestaña) no queda abierto para quien entre después.
+    if (e === null) setAbierto(false);
+  }, []);
 
   const cerrar = () => {
     if (encima) {
@@ -263,9 +271,10 @@ export function PanelDelMenu({
                 {"href" in e ? (
                   <EnlaceDeLaPagina
                     href={e.href}
+                    aria-current={e.actual ? "true" : undefined}
                     className={s.elemento()}
-                    onClick={() => {
-                      e.alTocar?.();
+                    onClick={(clic) => {
+                      if (esClicSimple(clic)) e.alTocar?.();
                       c.cerrar();
                     }}
                   >

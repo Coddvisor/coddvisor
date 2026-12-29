@@ -33,8 +33,13 @@ import {
   Marco,
   Pagina,
 } from "@coddvisor/ui-web";
-import { createRootRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  createRootRoute,
+  Outlet,
+  useMatches,
+  useRouter,
+} from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
 import { avisarQueCambia, huellaDe, seguirElRegreso } from "../al-volver.ts";
@@ -82,8 +87,6 @@ const ICONOS_DE_LA_CUENTA: Readonly<Record<FilaDeLaCuenta["icono"], ReactNode>> 
 export interface DelMarco {
   /** El nombre de quien entró, o null si no entró. */
   readonly nombre: string | null;
-  /** El número de su cuenta, o null si no entró: el lado elegido vale solo para ella (lado-elegido.ts). */
-  readonly cuenta: string | null;
   readonly quien: Quien;
   /** Quién es y con qué negocio, para saber al volver si cambió (al-volver.ts); null si no respondió. */
   readonly huella: string | null;
@@ -91,7 +94,7 @@ export interface DelMarco {
   readonly faltanPermisos?: boolean;
 }
 
-const SIN_CUENTA: DelMarco = { nombre: null, cuenta: null, quien: VISITA, huella: null };
+const SIN_CUENTA: DelMarco = { nombre: null, quien: VISITA, huella: null };
 
 /**
  * Quién mira. Nunca falla: si la cuenta no responde (o responde algo que no es suyo), es la visita, y el menú es el de la visita. Con un
@@ -111,7 +114,6 @@ async function leerQuienMira(): Promise<DelMarco> {
     const sinLado = permisos !== null && !permisos.ok && permisos.estado === 404;
     return {
       nombre: c.datos.nombre,
-      cuenta: c.datos.id,
       huella: huellaDe(c),
       faltanPermisos: permisos !== null && permisosLeidos === null && !sinLado,
       quien: {
@@ -164,16 +166,22 @@ function Disposicion() {
     [router],
   );
 
-  const cuenta = marco?.cuenta ?? null;
-  const menu = menuDeLaRuta(datos, marco?.quien ?? null, pasoABuscarTrabajo(cuenta));
-  // La página que es de un solo lado lo deja puesto para las que valen para los dos (RF-TAL-59).
+  const huella = marco?.huella ?? null;
+  // De la página a la vista, no de la dirección, que cambia un instante antes que ella.
+  const camino = useMatches({ select: (m) => m.at(-1)?.pathname ?? null });
+  const menu = menuDeLaRuta(datos, marco?.quien ?? null, pasoABuscarTrabajo(huella));
+  // Abrir una página que es de un solo lado lo deja puesto para las que valen para los dos (RF-TAL-59). Solo al
+  // abrirla: si con ella abierta entró otra cuenta en otra pestaña, esa no eligió nada.
   const pone = marco ? ladoQuePone(datos, marco.quien) : null;
+  const abierta = useRef<string | null>(null);
   useEffect(() => {
-    if (cuenta !== null && pone !== null) elegirLado(cuenta, pone);
-  }, [cuenta, pone]);
+    if (huella === null || camino === null || abierta.current === camino) return;
+    abierta.current = camino;
+    if (pone !== null) elegirLado(huella, pone);
+  }, [camino, huella, pone]);
   const alTocar = (pasaA: FilaDeLaCuenta["pasaA"]) =>
-    pasaA && cuenta !== null && marco?.quien.tieneNegocio
-      ? () => elegirLado(cuenta, pasaA)
+    pasaA && huella !== null && marco?.quien.tieneNegocio
+      ? () => elegirLado(huella, pasaA)
       : undefined;
   const sinSuPagina =
     (cambiando && !datos.diceSiCambio) || (marco === null && !datos.sinEsperarLaCuenta);
@@ -232,6 +240,7 @@ function Disposicion() {
                     texto: texto(f.texto),
                     href: f.href,
                     icono: ICONOS_DE_LA_CUENTA[f.icono],
+                    actual: f.href === camino,
                     alTocar: alTocar(f.pasaA),
                   })),
                 ),

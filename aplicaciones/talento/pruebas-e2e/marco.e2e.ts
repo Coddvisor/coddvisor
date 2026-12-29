@@ -130,6 +130,11 @@ async function abrirSuNegocio(page: Page, perfil: Perfil, razonSocial: string) {
 /** Desde Mi cuenta, registra su negocio y vuelve a ella. */
 async function registrarSuNegocio(page: Page, razonSocial: string) {
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
+  await llenarElRegistro(page, razonSocial);
+}
+
+/** Llena el registro de un negocio y lo envía. */
+async function llenarElRegistro(page: Page, razonSocial: string) {
   await page.getByLabel(texto("talento.abrir.ruc")).fill(rucDePrueba());
   await page.getByLabel(texto("talento.abrir.razon_social")).fill(razonSocial);
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
@@ -295,6 +300,13 @@ test("RF-TAL-59: el menú de la dueña lleva solo lo de su negocio, también en 
       await expect(tarjeta("busca_trabajo"), `${vez}, ${a}`).toHaveCount(0);
       await expect(filaDelPaso(page, "ir_a_mi_negocio"), `${vez}, ${a}`).toHaveCount(0);
       expect(await abrirElMenuDeLaCuenta(page), `Mi cuenta ${vez}, ${a}`).toEqual(DEL_NEGOCIO);
+      // El menú marca la fila de la página, y solo esa (EX-26).
+      await expect(
+        page
+          .getByRole("region", { name: texto("talento.menu.su_cuenta") })
+          .locator('[aria-current="true"]'),
+        a,
+      ).toHaveText(texto("talento.menu.mi_cuenta"));
       await page.keyboard.press("Escape");
     }
 
@@ -365,6 +377,45 @@ test("RF-TAL-59: ni el logo ni un aviso público sacan a la dueña del lado de s
     expect(await abrirElMenuDeLaCuenta(page), `un aviso, a ${ancho.width}`).toEqual(DEL_NEGOCIO);
     await page.keyboard.press("Escape");
   }
+});
+
+test("RF-TAL-59, RF-TAL-10: con Mi perfil abierto, si en otra pestaña entra una dueña, ella no queda del otro lado", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await entrarComo(page, perfilDe(PERSONAS.personaConDuena));
+  await page.goto("/perfil");
+  await yaCargo(page);
+  const otra = await page.context().newPage();
+  await abrirSuNegocio(otra, perfilDe(PERSONAS.duenaQueEntra), "Juguería del Marco S.A.C.");
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect
+    .poll(async () => page.getByRole("banner").getByRole("button").textContent())
+    .toContain("DQ");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: texto("talento.menu.cuenta") })
+    .click();
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: texto("talento.menu.mi_cuenta") })
+    .click();
+  await expect(filaDelPaso(page, "buscar_trabajo")).toBeVisible();
+  expect(await abrirElMenuDeLaCuenta(page)).toEqual(DEL_NEGOCIO);
+  await otra.close();
+});
+
+test("RF-TAL-59: quien pasó a buscar trabajo y registra otro negocio queda del lado del nuevo", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await abrirSuNegocio(page, perfilDe(PERSONAS.duenaDeOtroMas), "Florería del Marco S.A.C.");
+  await filaDelPaso(page, "buscar_trabajo").click();
+  await expect(page).toHaveURL("/");
+  await page.goto("/abrir-negocio");
+  await llenarElRegistro(page, "Florería Dos del Marco S.A.C.");
+  expect(await abrirElMenuDeLaCuenta(page)).toEqual(DEL_NEGOCIO);
 });
 
 test("RF-TAL-59: quien abrió Mi perfil y después registra su negocio queda del lado de su negocio; antes no lee nada de un negocio en su menú", async ({

@@ -16,6 +16,7 @@ import {
   ConIcono,
   Eleccion,
   Encabezado,
+  esClicSimple,
   FilaDeBotones,
   IconoBuscar,
   IconoEntrar,
@@ -86,9 +87,9 @@ function TarjetaDeApariencia() {
 
 export function Cuenta() {
   const { cuenta, negocio, escribanos } = ruta.useLoaderData();
-  const quien = useDelMarco()?.quien ?? VISITA;
+  const { quien, huella } = useDelMarco() ?? { quien: VISITA, huella: null };
   // Quien tiene un negocio ve lo de un solo lado, y al final el paso al otro (RF-TAL-59).
-  const lado = ladoDelMenu({ lado: "ninguno" }, quien, pasoABuscarTrabajo(cuenta.id));
+  const lado = ladoDelMenu({ lado: "ninguno" }, quien, pasoABuscarTrabajo(huella));
   const delOtroLado = quien.tieneNegocio && lado === "persona";
   const paso = quien.tieneNegocio ? PASOS[delOtroLado ? "negocio" : "persona"] : null;
   const router = useRouter();
@@ -242,7 +243,11 @@ export function Cuenta() {
                 titulo: texto(paso.texto),
                 href: paso.href,
                 icono: delOtroLado ? <IconoTienda /> : <IconoBuscar />,
-                alTocar: () => elegirLado(cuenta.id, delOtroLado ? "negocio" : "persona"),
+                alTocar: (e) => {
+                  // Con Ctrl abre otra pestaña, y esta se queda donde está.
+                  if (huella !== null && esClicSimple(e))
+                    elegirLado(huella, delOtroLado ? "negocio" : "persona");
+                },
               },
             ]}
           />

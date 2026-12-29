@@ -1,9 +1,12 @@
-// RF-TAL-59 (R52): el lado que eligió quien tiene un negocio. Es de esta pestaña y de esa cuenta: sigue al
+// RF-TAL-59 (R52): el lado que eligió quien tiene un negocio. Es de esta pestaña, esa cuenta y ese negocio: sigue al
 // recargar, no vale para otra y se olvida al salir.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const ANA = "0190f1f0-0000-7000-8000-0000000000aa";
-const ROSA = "0190f1f0-0000-7000-8000-0000000000bb";
+/** La huella de quien mira: su cuenta y su negocio (al-volver.ts). */
+const DE_ANA = "0190f1f0-0000-7000-8000-0000000000aa";
+const ANA = `${DE_ANA} 0190f1f0-0000-7000-8000-000000000001`;
+const ANA_CON_OTRO = `${DE_ANA} 0190f1f0-0000-7000-8000-000000000002`;
+const ROSA = "0190f1f0-0000-7000-8000-0000000000bb 0190f1f0-0000-7000-8000-000000000003";
 
 /** Lo que guarda la pestaña del navegador: sigue ahí al recargar la página. */
 let pestana: Map<string, string>;
@@ -46,6 +49,12 @@ describe("RF-TAL-59: el lado elegido", () => {
     // Que Rosa esté en su negocio no le cambia nada a Ana.
     elegirLado(ROSA, "negocio");
     expect(pasoABuscarTrabajo(ANA)).toBe(true);
+  });
+
+  it("RF-TAL-59: si la misma cuenta registra o pasa a otro negocio, queda del lado de ese negocio", async () => {
+    const { elegirLado, pasoABuscarTrabajo } = await recargar();
+    elegirLado(ANA, "persona");
+    expect(pasoABuscarTrabajo(ANA_CON_OTRO)).toBe(false);
   });
 
   it("RF-TAL-59: se olvida al salir, y no deja nada escrito", async () => {

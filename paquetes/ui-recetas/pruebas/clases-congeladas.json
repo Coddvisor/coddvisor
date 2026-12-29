@@ -149,7 +149,6 @@
     "4f604205366e": "desktop:bg-card desktop:border desktop:border-border desktop:max-h-dvh desktop:overflow-y-auto desktop:pt-6 desktop:px-6 desktop:rounded-card desktop:sticky desktop:top-0 flex flex-col min-w-0",
     "4f8cc3a70866": "align-middle bg-card hidden left-0 min-w-table-first px-3 py-3 sticky tablet:table-cell w-full wrap-anywhere z-1",
     "501f1e0138bd": "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)] desktop:grid-rows-[auto_1fr] gap-4 grid grid-cols-1 items-start tablet:gap-6 wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
-    "508e087c88e8": "[&>svg]:shrink-0 [&>svg]:size-icon-md [&>svg]:text-muted-foreground bg-transparent border-0 cursor-pointer duration-(--duration-hover-out) ease-ui flex focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid gap-3 hover:bg-muted hover:duration-(--duration-hover-in) items-center min-h-control no-underline px-3 rounded-control text-body text-foreground text-left transition-[background-color] w-full",
     "5102a7a4437d": "[&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:w-icon-md flex font-medium font-sans gap-2 leading-body text-body text-foreground text-pretty wrap-anywhere",
     "511aba2d0fc1": "aria-selected:bg-muted aria-selected:font-medium cursor-pointer flex flex-col hover:bg-muted justify-center min-h-control px-3 py-2 text-body text-foreground",
     "51d9dd623874": "font-medium font-sans leading-body text-lead text-muted-foreground text-pretty wrap-anywhere",
@@ -431,6 +430,7 @@
     "f876d27ea9ea": "flex flex-col list-none m-0 p-0",
     "f8ce3a9b87f6": "shrink-0 size-icon-md text-link",
     "f94fcd2a68c9": "font-medium hidden tablet:inline text-card-title-wide tracking-card-title whitespace-nowrap",
+    "f96e55431bf7": "[&>svg]:shrink-0 [&>svg]:size-icon-md [&>svg]:text-muted-foreground aria-[current=true]:bg-muted aria-[current=true]:font-medium bg-transparent border-0 cursor-pointer duration-(--duration-hover-out) ease-ui flex focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid gap-3 hover:bg-muted hover:duration-(--duration-hover-in) items-center min-h-control no-underline px-3 rounded-control text-body text-foreground text-left transition-[background-color] w-full",
     "f9967c7940b7": "after:absolute after:inset-0 flex focus-visible:outline-none hover:underline items-center min-h-control no-underline text-foreground underline-offset-4",
     "fa07bb7502f4": "flex flex-1 flex-col gap-1 min-w-0 tablet:gap-2",
     "fa2f34344120": "absolute bg-popover border border-border data-abierto:block data-abierto:shadow-menu duration-(--duration-panel-open) ease-ui end-0 hidden m-0 max-w-aside-narrow min-w-menu motion-safe:starting:open:-translate-y-(--motion-panel-drop) mt-2 open:shadow-menu p-2 rounded-panel starting:open:opacity-0 text-popover-foreground top-full transition-[opacity,translate] w-max z-10",
@@ -2006,7 +2006,7 @@
       "encima=true forma=icono": {
         "base": "e3b0c44298fc",
         "boton": "3bb99bb50a2e",
-        "elemento": "508e087c88e8",
+        "elemento": "f96e55431bf7",
         "lista": "a4a2240420fb",
         "oculto": "32fb090591d9",
         "panel": "fbd62242c603",
@@ -2017,7 +2017,7 @@
       "encima=true forma=pestana": {
         "base": "e3b0c44298fc",
         "boton": "2388b57e3661",
-        "elemento": "508e087c88e8",
+        "elemento": "f96e55431bf7",
         "lista": "a4a2240420fb",
         "oculto": "32fb090591d9",
         "panel": "fbd62242c603",
@@ -2028,7 +2028,7 @@
       "encima=false forma=icono": {
         "base": "e3b0c44298fc",
         "boton": "3bb99bb50a2e",
-        "elemento": "508e087c88e8",
+        "elemento": "f96e55431bf7",
         "lista": "a4a2240420fb",
         "oculto": "32fb090591d9",
         "panel": "fa2f34344120",
@@ -2039,7 +2039,7 @@
       "encima=false forma=pestana": {
         "base": "e3b0c44298fc",
         "boton": "2388b57e3661",
-        "elemento": "508e087c88e8",
+        "elemento": "f96e55431bf7",
         "lista": "a4a2240420fb",
         "oculto": "32fb090591d9",
         "panel": "b67275c33815",

@@ -1346,6 +1346,8 @@ export const menu = tv({
       "border-0 bg-transparent text-body text-left text-foreground no-underline cursor-pointer",
       "[&>svg]:size-icon-md [&>svg]:shrink-0 [&>svg]:text-muted-foreground",
       "transition-[background-color] duration-(--duration-hover-out) ease-ui hover:bg-muted hover:duration-(--duration-hover-in)",
+      // La fila de la página donde está la persona (EX-26).
+      "aria-[current=true]:bg-muted aria-[current=true]:font-medium",
       FOCO,
     ],
   },
