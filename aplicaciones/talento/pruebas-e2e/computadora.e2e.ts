@@ -205,7 +205,7 @@ test("RF-TAL-10, EX-08: la ficha dice quién es, después su respuesta y despué
   const ficha = alLado(page);
   const nombreDe = ficha.getByRole("heading", { name: persona.name });
   const respuesta = ficha.getByRole("region", { name: texto("talento.postulante.responder") });
-  const experiencia = ficha.getByText(texto("talento.publico.experiencia"), { exact: true });
+  const experiencia = ficha.getByText(texto("talento.copia.escribio"), { exact: true });
   await expect(nombreDe).toBeVisible();
   const arriba = async (l: typeof nombreDe) => (await l.boundingBox())?.y ?? Number.NaN;
   expect(await arriba(nombreDe)).toBeLessThan(await arriba(respuesta));
