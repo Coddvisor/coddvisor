@@ -4,7 +4,7 @@
 // salga de la regla lo vigila src/menu.test.ts; cuánto pesa la primera bajada, peso.e2e.ts; Safari y lo escrito a
 // medias, registre-su-negocio.e2e.ts.
 import { readdirSync } from "node:fs";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { RUTAS_SIN_CUENTA } from "../src/menu.ts";
 import { entrarComo, perfilDe } from "./escenario.ts";
