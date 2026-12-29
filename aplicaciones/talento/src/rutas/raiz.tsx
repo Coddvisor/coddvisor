@@ -241,7 +241,6 @@ function Disposicion() {
       }
       porLlegar={menu.porLlegar}
       pieEnCamino={datos.portada === true && listaEnCamino}
-      ancho={datos.ancho}
       alNavegar={alNavegar}
     >
       {sinSuPagina ? (

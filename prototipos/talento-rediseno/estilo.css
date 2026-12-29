@@ -1068,10 +1068,9 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 /* ======================================================
    Las cuatro pantallas de primer nivel (R36): Inicio, la ficha del trabajo, Registre su negocio y
    Quienes postulan. «Mi cuenta» conserva el diseño de producción (FA, 2026-12-23, R39).
-   La firma, la portada, el contenido y el pie comparten sus bordes: 960 px de contenido.
+   La firma, la portada, el contenido y el pie comparten sus bordes, los de todas las pantallas (EX-33).
    ====================================================== */
 .shell-cap .cab-v > .franja-v { display: none; }
-.shell-cap :is(.cab-v__privada, .cab-v__dentro, .pie-v__dentro, .banda-v__dentro, .pagina) { max-width: 1024px; }
 /* La franja cierra la portada. Su primer tono es el mismo cobalto: la separa una línea de 2 px (guía de marca). */
 .portada-cap + .franja-v { box-sizing: content-box; border-top: 2px solid var(--fondo); }
 :root[data-tema="oscuro"] .portada-cap + .franja-v { border-block: 2px solid var(--borde-control); }
@@ -1234,7 +1233,7 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .postulan-acciones { justify-content: flex-start; }
   .registro-cap__vista, .registro-cap__enviar { grid-column: 1; grid-row: auto; }
 }
-/* La rejilla de quien ya entró: su saludo y la tarjeta de un trabajo, dentro de los mismos 960 px. */
+/* La rejilla de quien ya entró: su saludo y la tarjeta de un trabajo, con los mismos bordes. */
 @container app (min-width: 1100px) {
   .portada-cap .flota__cuerpo { padding: var(--s-4); }
   .portada-cap .flota .pasos-h { width: calc(100% + var(--s-4)); margin-inline: calc(var(--s-2) * -1); }
@@ -1268,8 +1267,31 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .shell-v .tabs-cel { grid-auto-columns: auto; }
   .shell-v .tabs-cel > * { min-width: var(--alto-control); }
 }
-/* En la columna de 960 px, el menú de quien contrata va más junto, para que «Publicar» conserve su palabra. */
-@container app (min-width: 760px) { .shell-cap .cab-v__fin { flex: none; gap: var(--s-1); } }
-.shell-cap .cab-v__dentro { gap: var(--s-2); }
-.shell-cap .cab-v__nav { margin-left: var(--s-2); gap: 0; }
-.shell-cap .cab-v__nav a { flex: none; padding-inline: var(--s-2); }
+/* De 760 a 1199 px los botones de la cabecera van más juntos, para que «Publicar» conserve su palabra. Vale para
+   todas las pantallas: la cabecera es la misma en todas y no se mueve al ir de una a otra (EX-33). */
+@container app (min-width: 760px) and (max-width: 1199px) { .cab-v__fin { flex: none; gap: var(--s-1); } }
+.cab-v__nav a { flex: none; }
+
+/* RF-TAL-54 (R46): «Quién es el negocio», igual en el aviso y en la vista previa de Mi negocio, y la pantalla que lo llena. */
+.quien-es { display: grid; gap: var(--s-3); justify-items: start; overflow-wrap: anywhere; }
+.quien-es > * { max-width: 100%; }
+section.quien-es { margin-bottom: var(--s-5); }
+.quien-es__cab { display: flex; gap: var(--s-3); align-items: center; }
+.cuadro-neg { flex: none; width: 48px; height: 48px; border-radius: var(--r-control); display: grid; place-items: center; background: var(--superficie); color: var(--tinta); font-weight: 500; }
+.quien-es__datos { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); font-size: var(--t-small); color: var(--texto-2); }
+.quien-es__datos:empty { display: none; }
+.quien-es__datos li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.lista-neg { display: grid; }
+.local-neg { padding: var(--s-3) 0; border-top: 1px solid var(--borde); overflow-wrap: anywhere; }
+.local-neg:first-child { border-top: 0; padding-top: 0; }
+.ficha-espera, .ficha-no { margin-bottom: var(--s-4); }
+.ficha-espera > div, .ficha-no > div { flex: 1; }
+/* Los títulos de la tabla son frases: parten en renglones y no se cortan. */
+.tabla-ve td, .tabla-ve th { white-space: normal; vertical-align: top; height: auto; padding-block: var(--s-3); }
+.tabla-ve th:first-child, .tabla-ve td:first-child { padding-left: 0; }
+/* En el teléfono, lo que se ve va justo debajo de lo que se llena, como en la web. */
+@container app (max-width: 979px) {
+  .neg-cols > .bloque:first-child { display: contents; }
+  .neg-cols > .neg-vista { order: 1; }
+  .neg-cols .neg-tras { order: 2; }
+}
