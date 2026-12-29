@@ -197,7 +197,7 @@
           ${discretos ? `<div class="det__discretos">${discretos}</div>` : ''}
           <div class="det__mas">
             <div class="det__cab">
-              <a class="neg-mini" href="#negocio-${n.id}"><span class="avatar avatar-40">${C.marcaDe(n)}</span><span><b>${esc(C.nombreDe(n))}</b><small>${esc(n.rubro)}, ${esc(C.donde(C.lugar(a)))}${n.ruc ? ', RUC verificado' : ''}</small></span></a>
+              ${C.llenoSuFicha(E.fichas[n.id]) ? `<section class="tarjeta bloque quien-es">${C.quienEsElNegocio(n, E.fichas[n.id])}</section>` : ''}
               ${a.resumen ? `<p class="det__resumen">${esc(a.resumen)}</p>` : ''}
             </div>
             ${C.fotos(n)}

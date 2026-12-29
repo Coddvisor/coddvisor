@@ -460,7 +460,7 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await abrirMaqueta(computadora, servidor.origen, 'visita', 'aviso-a1');
     const cabeza = await computadora.evaluar(() => document.querySelector('.det__cab').innerText);
     assert.match(cabeza, /Panadería/);
-    assert.match(cabeza, /RUC verificado/);
+    assert.match(cabeza, /RUC activo y habido/);
   });
   test('RF-TAL-31: el cartel lleva el nombre del negocio, salvo con RUC de persona natural', async () => {
     await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1');
@@ -940,7 +940,65 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await tocar(nav, `#sd-dist-lista [data-id="${id}"]`);
   };
 
-  test('RF-TAL-32: «Sus locales» está en el menú y dice nombre, dirección, distrito y provincia; Mi negocio y Equipo llevan allí sin lista propia', async () => {
+  // RF-TAL-54 (R46). La vista previa y el aviso son la misma pieza: se comparan palabra por palabra.
+  test('RF-TAL-54: Mi negocio muestra la ficha, cómo se ve, el RUC, los locales y qué ve cada persona, sin nada que Talento no tenga', async () => {
+    for (const nav of cadaUna()) {
+      await abrirMaqueta(nav, servidor.origen, 'negocio', 'mi-negocio');
+      const pantalla = await texto(nav, '#principal');
+      for (const parte of ['Nombre del negocio', '¿A qué se dedica?', 'Desde qué año (opcional)', '¿Cuántas personas trabajan? (opcional)', 'Le quedan', 'Así ven su negocio quienes postulan', 'RUC activo y habido', 'INVERSIONES TRIGO DORADO E.I.R.L.', 'Local principal', 'Av. Los Trigales 245', 'Qué ve cada persona, y cuándo', 'La dirección exacta']) assert.ok(pantalla.includes(parte), parte);
+      for (const parte of ['Un día de trabajo', 'Lo que ofrece', 'Coddvisor ERP', 'Fotos']) assert.ok(!pantalla.includes(parte), parte);
+      assert.equal(await nav.evaluar(() => document.querySelectorAll('#principal .btn-1').length), 1);
+      const [giros, tamanos] = await nav.evaluar(() => ['#mn-giro', '#mn-personas'].map((s) => [...document.querySelectorAll(`${s} option`)].slice(1).map((o) => o.textContent)));
+      const deLaBase = (lista) => Object.keys(TEXTOS).filter((k) => k.startsWith(`talento.negocio.${lista}.`)).map((k) => TEXTOS[k]).sort();
+      assert.deepEqual([...giros].sort(), deLaBase('giros'));
+      assert.deepEqual([...tamanos].sort(), deLaBase('tamanos'));
+      const previa = await texto(nav, '#mn-vista');
+      await abrirMaqueta(nav, servidor.origen, 'persona', 'aviso-a1');
+      assert.equal(await texto(nav, '#principal section.quien-es'), previa);
+    }
+  });
+
+  test('RF-TAL-54: con RUC de una persona no sale su nombre ni una frase, y quien no administra no cambia nada', async () => {
+    for (const nav of cadaUna()) {
+      await abrirMaqueta(nav, servidor.origen, 'negocio', 'mi-negocio-persona');
+      const previa = await texto(nav, '#mn-vista');
+      assert.ok(previa.includes('Negocio de una persona con RUC') && previa.includes('Ferretería') && !previa.includes('Tornillo'), previa);
+      assert.equal(await nav.evaluar(() => document.querySelectorAll('#mn-frase').length), 0);
+      await abrirMaqueta(nav, servidor.origen, 'persona', 'aviso-a4');
+      assert.ok(!(await texto(nav, '#principal')).includes('Tornillo'));
+      await abrirMaqueta(nav, servidor.origen, 'negocio', 'mi-negocio-encargado');
+      assert.equal(await nav.evaluar(() => document.querySelectorAll('#principal :is(input, select, textarea, .btn-1)').length), 0);
+    }
+  });
+
+  test('RF-TAL-54, RF-TAL-04: Mi negocio dice cuando su RUC ya no figura activo y habido, y qué hacer', async () => {
+    for (const nav of cadaUna()) {
+      await abrirMaqueta(nav, servidor.origen, 'negocio', 'mi-negocio');
+      await nav.evaluar(async () => { window.C.A['ver-pausado'](); window.C.ir('mi-negocio'); await globalThis.__ver.quieta(); });
+      const pantalla = await texto(nav, '#principal');
+      assert.ok(pantalla.includes('No figura activo y habido') && pantalla.includes('Regularícelo en la SUNAT'), pantalla);
+    }
+  });
+
+  test('RF-TAL-54: un nombre nuevo espera, se cancela, y el equipo lo aprueba o dice por qué no', async () => {
+    for (const nav of cadaUna()) {
+      await abrirMaqueta(nav, servidor.origen, 'negocio', 'mi-negocio');
+      await nav.evaluar(() => { const i = document.getElementById('mn-nombre'); i.value = 'Trigo Dorado Panadería'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+      assert.ok((await texto(nav, '#mn-vista')).includes('Trigo Dorado Panadería'), 'la vista previa no sigue lo que se escribe');
+      await nav.evaluar(() => document.getElementById('form-neg').requestSubmit());
+      const espera = await texto(nav, '#principal .ficha-espera');
+      assert.ok(espera.includes('Panadería Trigo Dorado') && espera.includes('Trigo Dorado Panadería'), espera);
+      await tocar(nav, '#principal [data-accion="cancelar-ficha"]');
+      assert.equal(await nav.evaluar(() => document.querySelectorAll('#principal .ficha-espera').length), 0);
+      await abrirMaqueta(nav, servidor.origen, 'equipo', 'cola');
+      const cola = await texto(nav, '#principal');
+      for (const parte of ['Cambió su nombre o su frase', 'Restaurante Sabores del Norte', 'Sabores del Norte Restobar', 'GRUPO GASTRONOMICO SABORES DEL NORTE S.A.C.']) assert.ok(cola.includes(parte), parte);
+      const motivos = Object.keys(TEXTOS).filter((k) => k.startsWith('talento.negocio.motivos.')).map((k) => TEXTOS[k]).sort();
+      assert.deepEqual(await nav.evaluar(() => [...window.D.motivosDeLaFicha].sort()), motivos);
+    }
+  });
+
+  test('RF-TAL-32: «Sus locales» está en el menú y dice nombre, dirección, distrito y provincia; Mi negocio los nombra y, como Equipo, lleva allí sin repetir la lista que se cambia', async () => {
     for (const nav of cadaUna()) {
       await abrirLocales(nav);
       const pantalla = await texto(nav, '#app');
@@ -1223,7 +1281,7 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
 
   test('RF-TAL-32: un local de otra provincia no sale cerca de una casa de Lima ni con kilómetros', async () => {
     await abrirMaqueta(celular, servidor.origen, 'persona', 'aviso-a1');
-    for (const s of ['.neg-mini small', '.det .bloques .tareas + p']) assert.match(await texto(celular, `#app ${s}`), /Los Olivos, Lima/, s);
+    for (const s of ['.det__datos', '.det .bloques .tareas + p']) assert.match(await texto(celular, `#app ${s}`), /Los Olivos, Lima/, s);
     await irEnMaqueta(celular, 'persona', 'postulaciones');
     assert.match(await texto(celular, '#app .fila-p[href="#postulacion-p1"] p'), /Los Olivos, Lima/);
     await celular.evaluar(() => {
