@@ -74,6 +74,16 @@ const sinPisar =
       CAMPOS.map((c) => [c, ahora[c] === salio[c] ? llego[c] : ahora[c]]),
     ) as Record<Campo, string>;
 
+/**
+ * Lo que esperaba ya no espera: el nombre y la frase vuelven a los de hoy, pero solo donde seguía lo que esperaba. Lo
+ * que la persona escribió encima, sin guardar, se queda.
+ */
+const sinLoQueEsperaba = (antes: FichaDelNegocio, hoy: FichaDelNegocio) => {
+  const esperaba = paraEscribir(antes);
+  const { nombre, frase } = paraEscribir(hoy);
+  return sinPisar(esperaba, { ...esperaba, nombre, frase });
+};
+
 /** El año escrito, si es uno de cuatro números. Que haya llegado lo dice el servidor. */
 const anioDe = (t: string): number | null => (/^\d{4}$/.test(t.trim()) ? Number(t.trim()) : null);
 
@@ -346,10 +356,9 @@ function SuFicha({
     const hoy = await pedir<FichaDelNegocio>(RUTA, { sinCache: true });
     if (!hoy.ok) return { clave: r.clave };
     alLeer(hoy.datos);
-    const deHoy = paraEscribir(hoy.datos);
-    if (r.clave === CAMBIO) return { clave: r.clave, hoy: deHoy };
-    // Ya no espera: el nombre y la frase vuelven a los de hoy, o lo no aprobado se mandaría otra vez.
-    alEscribir(sinPisar(escrito, { ...escrito, nombre: deHoy.nombre, frase: deHoy.frase }));
+    if (r.clave === CAMBIO) return { clave: r.clave, hoy: paraEscribir(hoy.datos) };
+    // Si lo que esperaba se quedara en su campo, lo no aprobado se mandaría otra vez.
+    alEscribir(sinLoQueEsperaba(ficha, hoy.datos));
     return { clave: r.clave };
   }
 
@@ -412,9 +421,7 @@ function SuFicha({
       }
       olvidarOperacion(clave);
       alLeer(r.datos);
-      // Vuelven el nombre y la frase que se ven; lo demás que estaba escribiendo se queda.
-      const { nombre, frase } = paraEscribir(r.datos);
-      alEscribir(sinPisar(escrito, { ...escrito, nombre, frase }));
+      alEscribir(sinLoQueEsperaba(ficha, r.datos));
       setAlCancelar({ clave: "talento.negocio.espera.cancelado", bien: true });
     } finally {
       setOcupado(null);
