@@ -492,6 +492,7 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 
 /* ---------- Inicio del negocio ---------- */
 .acciones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.acciones--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .accion { display: flex; align-items: center; gap: var(--s-3); min-height: 76px; padding: var(--s-3) var(--s-4); border-radius: var(--r-card); }
 .accion .cuadro { width: 40px; height: 40px; border-radius: var(--r-control); display: grid; place-items: center; background: var(--superficie); color: var(--tinta); flex: none; }
 .accion.principal { background: var(--boton); color: var(--boton-texto); border-color: transparent; box-shadow: inset 0 calc(var(--filete) * -1) 0 var(--ambar-tostado); }
@@ -707,7 +708,7 @@ ul.sellos b { font-weight: 500; }
 .det-lado { position: sticky; top: var(--bajo-cabecera); max-height: calc(100vh - 200px); overflow: auto; border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); padding: var(--s-5) var(--s-5) 0; }
 .det-lado .pie-det { background: var(--tarjeta); margin: 0 calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5); }
 
-/* Inicio del negocio: cifras chicas del cartel */
+/* Cifras chicas: las usa la vitrina de la maqueta general (prototipos/talento), que copia este estilo */
 .mini-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
 .mini-cifras div { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3); border-radius: var(--r-panel); background: var(--superficie); }
 .mini-cifras b { font-size: 20px; font-weight: 500; }
@@ -804,6 +805,9 @@ small { font-size: var(--t-label); }
   .cifra-c:nth-child(odd) { border-left: 0; }
   .cifra-c:nth-child(-n+2) { border-top: 0; }
   .cifra-c b { font-size: 20px; }
+  .cifra-c:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
+  .pendiente > .btn { grid-column: 1 / -1; }
   .rejilla-2 { grid-template-columns: minmax(0, 1fr); }
   .acciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .accion { flex-direction: column; align-items: flex-start; min-height: 96px; }
