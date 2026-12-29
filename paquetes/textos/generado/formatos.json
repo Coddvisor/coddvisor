@@ -26,7 +26,12 @@
         "decimales": 2
       },
       "prefijoDeEmpresa": "20",
-      "prefijoTelefonico": "+51"
+      "prefijoTelefonico": "+51",
+      "saludo": {
+        "dia": 5,
+        "tarde": 12,
+        "noche": 19
+      }
     }
   }
 }
