@@ -129,6 +129,24 @@ EX-18, y en la web todavía es un enlace azul subrayado. Cuál queda lo elige FA
 Una diferencia queda a la vista: los títulos de la portada miden 48 px, el paso
 de la escala, no los 40 del lienzo.
 
+## Mi perfil, a toques
+
+La ronda R45 (`arquitectura/talento/rondas/r45-mi-perfil-como-la-maqueta/`,
+RF-TAL-53), aprobada por FA el 23-dic-2026:
+
+- **Casi todo se elige:** qué trabajo busca (hasta 5), sus estudios, sus años de
+  experiencia, hasta 3 trabajos anteriores, cuándo y dónde puede trabajar y lo que
+  sabe hacer. Los estudios, los tiempos y los horarios son los del CV a toques.
+- **Al lado, «Así le ven los negocios»** cambia mientras se toca, y avisa si no se
+  guardó. Es la misma ficha que sale al postular y la que abre el negocio. Lo que
+  no se llenó no se menciona.
+- **«Lo que sabe hacer»** son los requisitos de los avisos (RF-TAL-30), según los
+  trabajos que busca. El negocio lo lee tal cual: Talento no lo compara con lo que
+  pide su aviso.
+- **«Ya completó 5 de 7»** lo ve solo la persona.
+- **Salieron** los documentos, el CV, el sueldo anterior y «¿No ve su trabajo?
+  Escríbalo»: quedaron fuera de esa ronda.
+
 ## Buscar avisos por oficio y distrito, y ver todos los suyos
 
 Para aprobar antes de programarlo (la ronda R31, RF-TAL-40, en
