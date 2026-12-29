@@ -234,6 +234,9 @@ subagente `arquitecto`. Los hallazgos que mandan en el plan:
    accesos retirados: las bajas, suspensiones y cambios de rol de integrantes,
    los roles del equipo cerrados, y las postulaciones retiradas, las
    entrevistas canceladas y los bloqueos de quien postula (decisión 25).
+   Después, en su propia solicitud y **antes de los flujos**, los avisos que el
+   equipo retiró (filas 39 y 40, decisión 26; T109 a T118): los flujos ya nacen
+   sabiendo de ellos. (Cambio del 29-dic-2026.)
 6. **Los flujos, las copias y las guías** (filas 23 y 25 a 27) en una
    solicitud aparte: `.github/workflows/` está protegido y no va con código
    (`herramientas/plan-en-la-solicitud.ts:69-77`). Se construyen y se ensayan
@@ -280,10 +283,10 @@ subagente `arquitecto`. Los hallazgos que mandan en el plan:
 | 20 | `control.olvido` suma su tipo (`cuenta` o `local`), `not null` y sin valor por omisión: la migración pone `cuenta` a las filas que ya hay y quita el valor por omisión en el mismo cambio, así una fila nueva sin tipo se rechaza. En la misma migración toma la forma de una tabla de control que solo se anexa, como `control.acceso_retirado` (fila 37): `estado` siempre `activo` por una regla, los candados `inmutable` e `inmutable_al_vaciar` siempre encendidos y su nombre en `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`. Lo usa el local olvidado (fila 30). Su comentario se reescribe con otra migración cuando la lista ya vive afuera (fila 23). Los accesos retirados no van aquí: van en su propia tabla (fila 37, decisión 25) | migración de Talento | RF-TAL-16 |
 | 21 | Un rol que solo ejecuta la función que lee `control.olvido` y `control.acceso_retirado` (id, tipo, huella, cómo quedó y día), para el flujo que exporta, y las de la fila 22. Se anota con su dueño en `ROLES` de `destinos.ts` | migración de Talento, `paquetes/base/destinos.ts` | RF-TAL-16, RNF-PRO-05 |
 | 22 | `empleo.volver_a_olvidar(lista)`: primero revisa la lista entera y la rechaza entera si una entrada no tiene id, tipo conocido, huella de 64 letras, día válido o, en los accesos, un «cómo quedó» de su tipo. Después vuelve a aplicar, en el orden de su id, cada acceso retirado que `control.acceso_retirado` no tiene: si la fila de la copia todavía da más acceso que el que dice la entrada, con el núcleo de su tipo (fila 38); y anota la entrada con su mismo id, la haya aplicado o no (decisión 25). Después, por cada huella de `control.olvido` que la tabla no tiene, la cuenta o el local cuya huella coincide, con el mismo núcleo que olvidar (`empleo.olvidar_persona_de` y el del local, fila 29), y la anota con su mismo id y el día que trae la lista, también si ya estaba olvidado o no existía; devuelve, por tipo, cuántas aplicó, cuántas ya estaban y cuántas no existían; repetible (cambio del 28-dic-2026: el orden es por tipo, y se puede llamar por partes; «Lo que cambió al construir la solicitud 4», a, i y j). `empleo.olvidos_pendientes(lista)` (cambio del 28-dic-2026: recibe además las dos últimas entradas de la copia; e): una cuenta está pendiente si algún dato de `empleo` todavía la nombra (perfil, postulaciones, operaciones, aceptaciones), no por `control.cuenta`, que sigue activa en una integrante olvidada (`identidad.olvidar_cuenta` conserva su nombre y su correo); un local, si no tiene `olvidado_en`; y toda entrada de la lista que su tabla no tiene, sea del tipo que sea. Dice además lo de `control.olvido` y de `control.acceso_retirado` que la lista perdió, y las entradas de la lista anotadas, por el tiempo de su id, más de un día antes de la última que la copia tiene en su tabla, medida en la copia como llegó, antes de migrar, y que esa tabla no tiene: como esas tablas solo se anexan, son un archivo alterado o equivocado, y el flujo se detiene y lo dice en vez de aplicarlas. Dos funciones de las cuentas: una cierra todas las sesiones (decisión 16) y otra cancela, sin correo, todas las invitaciones pendientes (decisión 25). Solo las ejecuta el rol del flujo | migración de Talento, también la de las sesiones y las invitaciones: llena tablas de las cuentas y #578 no la deja en una común (hallazgo 10), así que suma su línea a `DERIVA_PERMITIDA` | RF-TAL-16 |
-| 23 | La lista afuera: un archivo de entradas con su id, su tipo (`cuenta` y `local` de los olvidos; `membresia`, `equipo`, `postulacion`, `entrevista` y `bloqueo` de los accesos), su huella, cómo quedó (en los accesos) y su día, en `coddvisor-copias` (decisión 13). Un flujo revisado la exporta cada hora y al empezar toda restauración, y la copia de cada noche la lleva. Se niega a escribir si la lista nueva no contiene la anterior, medida por id en los accesos y por huella y tipo en los olvidos, o si una entrada no tiene la forma de la fila 22. Escribe solo si el archivo sigue en la versión que leyó (si cambió, vuelve a leer y a unir), y los flujos que la escriben comparten un grupo de concurrencia (decisión 14) | `.github/workflows/`, `sistema/herramientas/copias/` | RF-TAL-16, RNF-PRO-05 |
+| 23 | La lista afuera: un archivo de entradas con su id, su tipo (`cuenta` y `local` de los olvidos; `membresia`, `equipo`, `postulacion`, `entrevista`, `bloqueo` y, desde el 29-dic-2026, `aviso` de los accesos), su huella, cómo quedó (en los accesos) y su día, en `coddvisor-copias` (decisión 13). Un flujo revisado la exporta cada hora y al empezar toda restauración, y la copia de cada noche la lleva. Se niega a escribir si la lista nueva no contiene la anterior, medida por id en los accesos y por huella y tipo en los olvidos, o si una entrada no tiene la forma de la fila 22. Escribe solo si el archivo sigue en la versión que leyó (si cambió, vuelve a leer y a unir), y los flujos que la escriben comparten un grupo de concurrencia (decisión 14) | `.github/workflows/`, `sistema/herramientas/copias/` | RF-TAL-16, RNF-PRO-05 |
 | 24 | La puerta fuera de la base: un secreto de las funciones con el que `/api` responde 503 con un texto del catálogo. La puerta lo lee en cada pedido, no al armar la app (decisión 15) | `aplicaciones/servidor/`, `talento.json` | RF-TAL-16 |
 | 25 | El flujo «Restaurar la base de Talento», en dos partes con el botón de Supabase en medio. Parte 1: cerrar la puerta (el secreto, volver a desplegar la función y varios 503 seguidos), exportar si la base responde, y exportar otra vez pasado el tiempo máximo de un pedido. Parte 2, en el entorno `talento`: anotar la última entrada de `control.olvido` y de `control.acceso_retirado` en la copia como llegó, migrar a `main`, leer la lista (si no puede, sigue cerrado y dice por qué), volver a olvidar, vencer lo vencido, cerrar las sesiones y cancelar las invitaciones pendientes, comprobar y abrir. «Preparar la base de Talento» se niega mientras queden olvidos pendientes; fuera de una restauración, exporta antes de comprobar | `.github/workflows/` (nuevo y `preparar-talento.yml`) | RF-TAL-16, RNF-PRO-05 |
-| 26 | El ensayo: en la base desechable de las copias, después de copiar, olvidar a B, dar de baja a una integrante C, cerrar el rol del equipo de D como hoy se cierra, con una migración (una de prueba, que la parte 2 vuelve a correr al migrar), y que E retire su postulación; restaurar y volver a olvidar: B queda olvidada, C de baja, el rol de D cerrado, la postulación de E retirada y vacía, y la invitación pendiente de la copia cancelada. Y una entrada vieja que la copia no tiene detiene el flujo. Corre en cada solicitud que toca las copias o las migraciones, como el trabajo «ensayo» de `copias-de-respaldo.yml`; una corrida queda anotada en la solicitud | `sistema/herramientas/copias/` | RF-TAL-16 |
+| 26 | El ensayo: en la base desechable de las copias, después de copiar, olvidar a B, dar de baja a una integrante C, cerrar el rol del equipo de D como hoy se cierra, con una migración (una de prueba, que la parte 2 vuelve a correr al migrar), que E retire su postulación y que el equipo retire un aviso (cambio del 29-dic-2026); restaurar y volver a olvidar: B queda olvidada, C de baja, el rol de D cerrado, la postulación de E retirada y vacía, el aviso retirado, y la invitación pendiente de la copia cancelada. Y una entrada vieja que la copia no tiene detiene el flujo. Corre en cada solicitud que toca las copias o las migraciones, como el trabajo «ensayo» de `copias-de-respaldo.yml`; una corrida queda anotada en la solicitud | `sistema/herramientas/copias/` | RF-TAL-16 |
 | 27 | Las guías: «Si hay que restaurar de verdad» de las copias (`sistema/herramientas/copias/LEEME.md`); en la guía del administrador (`aplicaciones/servidor/supabase/LEEME.md`), el paso 2, que dice que A7 espera al plan Team y al registro abierto de Supabase Auth apagado, y la fila «Supabase no responde», que manda al flujo de restaurar; `empleo.md:98` y `:250`; `bases-por-producto.md`, paso 4; `talento-primer-lanzamiento.md:91` deja volver a olvidar en RF-TAL-16 y no en RNF-SEG-04 | documentos. La guía del administrador vive en `aplicaciones/` y no va con los flujos (orden, pasos 2 y 6) | RF-TAL-16 |
 | 28 | El local olvidado: `nucleo.establecimiento` suma `olvidado_en`; el nombre y la dirección aceptan vacío solo si está olvidado; reglas «olvidado: calle, distrito, código y nombre vacíos, y `eliminado`» y «vacío solo si olvidado»; un disparador `enable always` impide quitar la fecha, volver a llenarlo o reactivarlo (decisión 20). Es la forma de la tabla, sin llenar nada: #578 la deja en una común | migración común, `-- contraer:` acotada | RF-TAL-16, RF-TAL-32 |
 | 29 | La puerta `identidad.olvidar_locales(op_id)` y su núcleo `identidad.olvidar_local_de(negocio, local)`: con el candado `identidad.integrantes\|negocio`, solo si es la única persona; cancela las invitaciones pendientes; vacía la calle, el distrito, su código y el nombre de cada local y lo deja `eliminado` con su fecha de olvido; rehace la huella de `agregar_local` sin el nombre, la dirección, el distrito ni su código, como la de invitar deja la suya sin el correo (y la de `corregir_local`, si R20 ya la unió). No nombra nada de `empleo` ni de las tablas de control de Talento: eso lo hace la fila 30, porque `identidad` no lee `empleo` | migración de Talento: llena tablas de las cuentas y #578 no la deja en una común (hallazgo 10); suma su línea a `DERIVA_PERMITIDA` | RF-TAL-16 |
@@ -296,11 +299,13 @@ subagente `arquitecto`. Los hallazgos que mandan en el plan:
 | 36 | La segunda entrega: pausar un negocio, abrir y cerrar Talento, los buscadores | Segunda parte de este plan, en su propia solicitud (decisión 23) | RF-TAL-01, RF-TAL-28, RF-TAL-33, RF-TAL-35 |
 | 37 | Los accesos retirados (decisión 25): `control.acceso_retirado`, de clase `control`, que solo se anexa. Cada entrada es una fila que dejó de dar acceso a datos de quienes postulan, o de dejar que un negocio les escriba: su id (UUIDv7, que la lista de afuera lleva y volver a olvidar reusa); su tipo (`membresia`, `equipo`, `postulacion`, `entrevista` o `bloqueo`); en `resumen`, el SHA-256 del id de la fila que una restauración busca en la copia (la membresía, la fila del equipo, la postulación o la entrevista; en un bloqueo, la postulación desde la que se bloqueó; cambio del 28-dic-2026: cada postulación de la persona a ese negocio), `[personal]` y estadísticas 0 por lo mismo que la decisión 12; cómo quedó, de una lista cerrada por tipo (`membresia`: `suspendida`, `de_baja` o `sin_rol`; `equipo`: `cerrado`; `postulacion`: `retirada`; `entrevista`: `cancelada_por_persona`, `cancelada_por_negocio` o `cancelada_por_coddvisor`; `bloqueo`: `bloqueado`); el día, en UTC, en que el acceso deja de valer; cuándo se anotó; y `estado`, siempre `activo` por una regla. La misma fila puede tener varias entradas: dos bajas el mismo día son dos. Lleva los candados `inmutable` e `inmutable_al_vaciar` siempre encendidos, y entra a `TABLAS_DE_CONTROL` y a `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN` del verificador, con su porqué en BD-16 de `../../../bases/02-base-de-datos.md`, que aprueba un administrador; al inventario; y, con #578, a `DESTINOS` como de Talento. La anota un disparador de cada módulo sobre sus propias tablas, en la misma transacción que el cambio, como `identidad.copiar_membresia` escribe `control.membresia_de_cuenta`: de `identidad`, sobre `identidad.membresia` (pasa a `suspendida` o a `de_baja` por cualquier camino) y sobre `identidad.asignacion` (un rol activo se archiva: `sin_rol`, con la huella de su membresía); de `control`, sobre `control.equipo_coddvisor` (una fila que daba acceso deja de darlo; el día es el de su `vigente_hasta`, o el de hoy si sale de `activo`); de `empleo`, sobre `empleo.postulacion` (pasa a `retirada` o, desde el 28-dic-2026, sale de su lista), `empleo.entrevista` (pasa a `cancelada`, con el lado que canceló) y `empleo.bloqueo` (nace). Un disparador no anota si ya hay una entrada del mismo tipo, huella y cómo quedó con `creado_en` igual a `now()`, el comienzo de su transacción: así volver a olvidar, que anota antes de aplicar, no deja dos. Nunca se usa una variable de la sesión para eso | migración de Talento; los disparadores de `identidad` y de `control` están sobre tablas de las cuentas y sus funciones suman su línea a `DERIVA_PERMITIDA` (decisión 22) | RF-TAL-16, RNF-PRI-06 |
 | 38 | Los núcleos que vuelven a quitar cada acceso, uno por tipo, sin contexto, sesión ni `op_id`. Cada uno sale de la puerta de hoy, que pasa a llamarlo con `-- reemplaza:`: un solo lugar dice qué es quitar cada acceso. Cada uno firma el negocio de la fila con `nucleo.firmar_contexto(negocio, null)` (cambio del 28-dic-2026: no todos sin cuenta; c) y vuelve al contexto de quien llamó, como `identidad.olvidar_cuenta` (las tablas de `identidad` tienen la seguridad por fila forzada y ningún rol la salta), y comprueba cuántas filas cambió. `membresia`: `identidad.quitar_acceso_de(negocio, membresia, hacia)`, con el candado `identidad.integrantes\|negocio`, hace lo que hoy hace `identidad.cambiar_situacion` al suspender o dar de baja (archiva los roles si es de baja, cambia la situación y cancela sin correo las invitaciones pendientes que mandó, hallazgo 11) y, con `sin_rol`, archiva los roles activos; nunca toca al dueño principal, que cuenta aparte; el negocio de la membresía sale de `control.membresia_de_cuenta`, que no tiene seguridad por fila. `equipo`: el cierre de la decisión 16, con `vigente_hasta` al empezar el día de la entrada si la fila valía más allá. `postulacion`: lo que hoy hace `empleo.retirar_postulacion` después de revisar quién pide. `entrevista`: el núcleo sin puerta de la fila 30, que cancela con el lado de la entrada. `bloqueo`: lo que hoy hace `empleo.bloquear_negocio` después de revisar quién pide, con la cuenta de la postulación. Y `identidad.cancelar_invitaciones_pendientes()`, negocio por negocio, con lo que hoy hace `identidad.cancelar_invitacion` después de revisar quién pide, sin correo | migración de Talento: llenan tablas de las cuentas (hallazgo 10); las de `identidad` suman su línea a `DERIVA_PERMITIDA` | RF-TAL-16 |
+| 39 | El aviso retirado, un tipo más de los accesos retirados (decisión 26; cambio del 29-dic-2026). `control.acceso_retirado` y la lista de afuera aceptan el tipo `aviso`, con la huella del id del aviso y `como_quedo` siempre `retirado`, sin el motivo. Lo anota un disparador de `empleo` cuando un caso de `control.revision_del_equipo` pasa a `retirada_por_el_equipo`. Lo conocen también `empleo.leer_la_lista_de_olvidados`, `empleo.filas_de_la_lista`, `empleo.volver_a_olvidar` y `empleo.olvidos_pendientes`. La fila que se busca en la copia es la del aviso con cara pública (`control.aviso_publicado_de`) o la del que esperaba al equipo (un caso `primer_aviso` o `aviso_retirado` pendiente): ninguna de las dos tablas tiene seguridad por fila. Un aviso que está en las dos sale una sola vez (`union`, no `union all`). Dentro de su tipo va por su id, como los demás, y su tipo va después de `bloqueo` y antes de `membresia` | migraciones de Talento, la primera con `-- contraer:` (cambia la regla de `como_quedo`) | RF-TAL-16, RF-TAL-17 |
+| 40 | El núcleo que retira un aviso, `empleo.retirar_aviso_de(negocio, aviso, cuenta, motivo)`, sacado de `empleo.resolver_revision`, que pasa a llamarlo con `-- reemplaza:` (decisión 26; cambio del 29-dic-2026). Al restaurar corre sin cuenta y con un motivo propio, `retirado_al_restaurar`, que nace `inactivo` en `empleo.motivo_del_equipo`: el equipo no lo puede elegir y el negocio lee su texto. `empleo.resolver_dice_quien` acepta resolver un caso sin quién solo con ese motivo, con una entrada `aviso` de ese aviso en `control.acceso_retirado` y desde `pendiente`; un caso ya resuelto no toma ni deja ese motivo; y una regla exige que un caso con ese motivo no diga quién. `empleo.publicar_aviso` manda a la cola, como `primer_aviso`, un aviso sin cara pública que tiene una entrada `aviso` | migraciones de Talento, `talento.json` | RF-TAL-16, RF-TAL-17 |
 
 **Módulos.** `empleo` es dueño de los términos, las aceptaciones, el freno,
 volver a olvidar, lo que se cierra y se anota cuando se olvida un local, y de
-los núcleos y los disparadores de sus accesos (postulación, entrevista y
-bloqueo). `identidad` es dueña del local, de la puerta que lo olvida y de los
+los núcleos y los disparadores de sus accesos (postulación, entrevista,
+bloqueo y, desde el 29-dic-2026, aviso). `identidad` es dueña del local, de la puerta que lo olvida y de los
 núcleos y los disparadores de sus accesos (membresía, rol e invitación); no
 lee tablas de `empleo` ni las de control de Talento, y lo único que escribe
 en estas es `control.acceso_retirado`, desde los disparadores de sus propias
@@ -680,7 +685,8 @@ copias, con el plan Team de GitHub.**
 - Se decidió: por entrada, su id (el de su fila en `control.olvido` o en
   `control.acceso_retirado`, un UUIDv7 que dice cuándo se anotó), el tipo
   (`cuenta` o `local` de los olvidos; `membresia`, `equipo`, `postulacion`,
-  `entrevista` o `bloqueo` de los accesos retirados, decisión 25), el SHA-256
+  `entrevista` o `bloqueo` de los accesos retirados, decisión 25; y `aviso`,
+  desde el 29-dic-2026, decisión 26), el SHA-256
   del id de la fila (igual que `control.olvido`), en los accesos cómo quedó,
   y el día en UTC (`(now() at time zone 'UTC')::date`), que es el mismo en
   toda máquina sin depender de la zona del servidor. Se exporta cada hora, al
@@ -996,8 +1002,8 @@ posterior a la última.**
   la copia se vuelven a aplicar en esta entrega (decisión 25; FA,
   2026-12-21), así que invitar a la primera persona de fuera con la copia
   encendida no depende de la segunda parte. Las pausas de negocio sí son de
-  ella, que les suma su tipo (fila 36), y con ellas, si la fundadora lo
-  decide, los avisos que el equipo retiró (decisión 25, «Se rompe si»).
+  ella, que les suma su tipo (fila 36). (Cambio del 29-dic-2026: los avisos que
+  el equipo retiró no la esperan; van en esta entrega, decisión 26.)
 
 **24. Los disparadores de R20 no frenan el olvido de un local.**
 
@@ -1108,23 +1114,13 @@ anota en una tabla y se vuelve a quitar con una sola regla.**
   - la opción (b), esperar a la segunda parte y no invitar a nadie de fuera
     hasta que llegue, porque las tandas de invitados empiezan antes.
 - Se rompe si:
-  - una restauración deshace una decisión del equipo que no le quita a un
-    negocio lo que ya recibió: un aviso que el equipo retiró
-    (`empleo.resolver_revision`, `foto/empleo.sql:4145`) o que la revisión
-    del RUC pausó (`empleo.anotar_verificacion_de`, `:1188`) después de la
-    copia vuelve a la vista, y puede recibir postulaciones nuevas. Las
-    entrevistas que ese retiro canceló sí vuelven a quedar canceladas
-    (`cancelada_por_coddvisor`). (Corrección del 28-dic-2026: sí le devuelve
-    algo al negocio. Con el aviso retirado, el negocio deja de leer a quienes
-    postularon, RF-TAL-17; al restaurar, los lee otra vez y les escribe. Vea
-    «Lo que cambió al construir la solicitud 4», «Lo que falta decidir».) La
-    pausa del RUC la vuelve a poner la
-    revisión del RUC en su vuelta siguiente, que con 4 800 negocios tarda
-    hasta un día; el retiro del equipo no vuelve solo, porque volver a
-    aplicarlo pide el caso y el motivo, que la copia no tiene
-    (`empleo.publicar_aviso` lee `control.revision_del_equipo`). Va como
-    pregunta a la fundadora: si lo suma la segunda parte, con las pausas de
-    negocio (fila 36), que tienen el mismo problema.
+  - una restauración deshace una decisión que no quedó anotada como acceso
+    retirado: un aviso que la revisión del RUC pausó
+    (`empleo.anotar_verificacion_de`) después de la copia vuelve a la vista. La
+    pausa la vuelve a poner la revisión del RUC en su vuelta siguiente, que con
+    4 800 negocios tarda hasta un día. (Cambio del 29-dic-2026: aquí estaba
+    también el aviso que el equipo retiró, como pregunta a la fundadora. FA
+    decidió sumarlo antes de abrir: decisión 26.)
   - llega una puerta que cede el dueño principal (RF-TAL-38). El núcleo de
     `membresia` nunca le quita el acceso al principal de la copia, porque
     dejaría al negocio sin dueño (CV034): lo cuenta aparte y la restauración
@@ -1136,6 +1132,93 @@ anota en una tabla y se vuelve a quitar con una sola regla.**
     de su `vigente_hasta`, en UTC: unas horas antes que la fecha exacta,
     hacia el lado seguro.
   - la lista crece más de lo estimado (decisión 14).
+
+**26. Un aviso que el equipo retiró después de la copia se vuelve a retirar al
+restaurar, y la lista no dice por qué se retiró.** (Cambio del 29-dic-2026.)
+
+- Se decidió: lo decidió FA el 29-dic-2026, antes de abrir y no con las pausas
+  de la segunda entrega. Sin esto, el aviso vuelve a la vista, el negocio vuelve
+  a leer a quienes postularon y a escribirles, y ninguna comprobación lo dice.
+  Con la forma de la decisión 25, es un tipo, un disparador y un núcleo más:
+  - **Qué se anota.** Cada vez que un caso pasa a `retirada_por_el_equipo`, un
+    disparador `after update of situacion` anota una entrada `aviso` con la
+    huella del id del aviso, `retirado` y el día. No es `enable always`: la copia
+    se carga con los disparadores apagados y uno así correría igual.
+  - **Sin el motivo.** El id de un aviso es público (sale en la lista de
+    trabajos), así que aquí la huella no esconde nada: quien tenga la lista de
+    afuera sabe qué aviso se retiró. Con el motivo sabría además que ese negocio
+    «cobra a quien postula» o «discrimina», también si es una persona natural, y
+    la lista no se borra nunca. Al restaurar, el caso y el aviso llevan un motivo
+    propio, `retirado_al_restaurar`, con un texto que dice que el equipo ya lo
+    había retirado (por ejemplo: «Ya lo habíamos retirado. Revise el puesto, las
+    tareas y el sueldo.»). No nombra los reportes: RF-TAL-17 no deja que el
+    negocio sepa que lo reportaron.
+  - **Sin quién.** La base no deja resolver un caso sin decir quién
+    (`empleo.resolver_dice_quien`), y eso se perdió con la copia. No se inventa a
+    nadie ni se guarda en la lista. El motivo `retirado_al_restaurar` es la única
+    excepción, y va atado por los dos lados: un caso con ese motivo no puede
+    decir quién, y solo se acepta si `control.acceso_retirado` tiene una entrada
+    de ese aviso, y solo al pasar de `pendiente` a `rechazada` o a
+    `retirada_por_el_equipo`. Un caso nunca nace con ese motivo, y uno ya resuelto,
+    también uno al que se le vació quién pasados los años, ni lo toma ni lo deja.
+    Ninguna puerta lo puede usar: nace `inactivo`, y el equipo solo
+    elige motivos activos. Tampoco se anota `control.lectura_del_equipo`.
+  - **Un solo núcleo.** `empleo.retirar_aviso_de` sale de `resolver_revision` en
+    un commit que solo ordena, con sus pasos en el orden de hoy: el candado
+    `empleo.publicaciones|negocio`; el caso, trabado; los casos que esperaban,
+    rechazados; el aviso, `rechazado`; la cara pública, trabada; sus
+    postulaciones, trabadas en orden de id; la cara pública, cerrada con la hora
+    de después de esperar; el caso, retirado; y las entrevistas vigentes,
+    canceladas por Coddvisor. Al restaurar, el núcleo abre un reporte, antes de
+    cerrar la cara pública, solo si el aviso tiene cara pública, su versión no está
+    ya retirada y no hay uno pendiente; y lo resuelve por el mismo camino: nunca
+    nace un caso ya resuelto. Si no, solo rechaza lo que esperaba
+    (`empleo.retiro_sin_pendientes` no deja abrir un reporte de un aviso ya
+    retirado).
+  - **Lo que en la copia esperaba al equipo se rechaza,** aunque el aviso no
+    tenga cara pública o su versión ya estuviera retirada. Si no, otra persona del
+    equipo lo aprobaría sin saber que ya se había retirado. El núcleo responde
+    «ya estaba» solo si no había nada que retirar ni nada que rechazar.
+  - **Lo que en la copia era un borrador no vuelve solo.** Nadie sabe de qué
+    negocio es (la huella no lo dice y `empleo.aviso` pide su negocio firmado),
+    así que cuenta como «no existía»; pero `empleo.publicar_aviso`, cuando el
+    negocio lo publica, busca su huella: si está y el aviso no tiene cara
+    pública, va a la cola aunque el negocio ya esté aprobado. Entra como
+    `primer_aviso` y no como `aviso_retirado`: esa puerta compara cuántos retiros
+    hay con cuántas vueltas se aprobaron, y una vuelta sin su retiro haría que el
+    retiro siguiente se saltara la cola.
+- Los números: el retiro es raro (un aviso de cada mil [estimado]: con 100 000
+  negocios, unos cientos al año), así que la lista no crece por esto. Al
+  restaurar se calcula la huella de cada aviso publicado una vez, y solo si hay
+  entradas nuevas de este tipo. Publicar suma una huella y una búsqueda por
+  índice (`acceso_retirado_resumen`), y solo si el aviso no tiene cara pública.
+- Se descartó:
+  - guardar el motivo dentro de «cómo quedó» o en su propia columna: sirve solo
+    para los retiros entre la copia y la caída, y a cambio saca de la base los
+    motivos de todos los retiros, para siempre.
+  - una marca `resuelto_al_restaurar` en el caso: es un sí o no que cualquier
+    puerta puede poner, y un descuido se volvería una decisión anónima válida. El
+    motivo ya lo dice, y la entrada de la lista lo respalda.
+  - mandar el aviso a la cola en vez de retirarlo: el negocio seguiría leyendo a
+    quienes postularon, porque eso solo lo corta el retiro.
+  - que cada lectura consulte la lista: suma una huella a lecturas frecuentes, y
+    la cara pública seguiría a la vista.
+  - meterlo en la solicitud 4, que ya está construida y revisada.
+- Se rompe si:
+  - después de retirarlo el negocio lo corrigió y el equipo aprobó la vuelta: al
+    restaurar queda retirado, porque la corrección se perdió con la copia y lo
+    que hay es el texto de antes. El negocio lo corrige y lo publica otra vez.
+  - se restaura una copia de antes de esta solicitud: los retiros de antes de que
+    el disparador existiera no están anotados. Con Talento cerrado no hay a
+    quién le importe; desde que abra, toda copia es posterior.
+  - se pierde el proyecto entero dentro de la hora del retiro, antes de que la
+    lista salga (decisión 14).
+  - quien lee el caso espera los reportes: los de después de la copia, y quién
+    decidió, se perdieron con ella. El motivo del caso dice en la base que fue al
+    restaurar; la pantalla no lo muestra.
+  - un borrador que vuelve por la cola dice «Primer aviso del negocio»: el equipo
+    no ve que ya se había retirado y decide por el texto. Es tan raro que no
+    justifica cambiar el contrato ni la pantalla.
 
 ## Lo que cambió al construir la solicitud 4 (28-dic-2026)
 
@@ -1181,20 +1264,24 @@ GitHub, que va detrás de esta. Las aprueba quien une este cambio del plan.
   olvidarla» se mide por el id, que nace al guardar, y no por `creado_en`, que es
   la hora en que empezó la transacción (T59).
 
-**Lo que falta decidir (pendiente).** Si el equipo retira un aviso después de la
-copia, al restaurar el aviso vuelve a la vista, el negocio vuelve a leer a quienes
-postularon y a escribirles, y `olvidos_pendientes` no lo dice. No está construido.
-Hay dos salidas:
-
-- **Antes de abrir Talento (se recomienda):** sumarlo a los accesos retirados, con
-  su tipo, su núcleo y su disparador, en su propio cambio de este plan. Así,
-  restaurar lo vuelve a retirar solo.
-- **En la segunda entrega, con las pausas:** hasta entonces, quien restaure revisa
-  a mano los avisos que el equipo retiró después de la copia, y ninguna
-  comprobación avisa si se le pasa uno.
+**Lo que estaba por decidir, y ya se decidió (29-dic-2026, FA).** La solicitud 4 no
+trae los avisos que el equipo retiró después de la copia: al restaurar volverían a
+la vista. Se suman antes de abrir, en su propia solicitud (filas 39 y 40, decisión
+26, T109 a T118), después de la 4 y antes de los flujos.
 
 **Lo que queda anotado para otras rondas.**
 
+- La dirección de un local que el equipo dejó de dar por verificada después de la
+  copia vuelve a figurar como verificada, y el negocio puede volver a citar ahí a
+  quien postula por primera vez (RF-TAL-14). No es un acceso a datos y no está en
+  la lista. Hasta que se decida si entra, la guía de restaurar (T74) manda a
+  revisar a mano las direcciones que se quitaron desde la copia. Lo encontró la
+  revisión del 29-dic-2026.
+- Dos tipos más de acceso retirado tienen dueño y todavía no existen: la app de
+  códigos quitada y su caso (`../../../funciones/2026-12-23-estrenar-el-segundo-paso/`,
+  T64) y el permiso quitado a un rol (`../r49-que-puede-cada-rol/`, T25). Los
+  suma quien llegue segundo, como dicen esos planes. Mientras no estén, una
+  restauración los devuelve.
 - Un pedido de acceso al equipo que la copia devuelve en `pendiente_persona` se
   puede volver a aceptar (`identidad.responder_pedido`). Hoy ninguna ruta la usa.
   Es de quien traiga esa ruta (R44).
@@ -1254,6 +1341,11 @@ Testcontainers; el ensayo de restaurar, en la base desechable de las copias.
 | RF-TAL-16 | Cada camino que quita acceso deja su entrada en `control.acceso_retirado`, con su tipo, su huella, cómo quedó y el día en UTC: dar de baja, suspender, cambiar de rol (`sin_rol`), cerrar un rol del equipo (el día de su `vigente_hasta`), retirar una postulación, cancelar una entrevista por cada lado y bloquear al negocio (con la huella de la postulación). Volver a invitarla no borra la entrada; dos bajas el mismo día dejan dos; dentro de volver a olvidar no se anota dos veces. No pueden existir: un tipo o un «cómo quedó» fuera de su lista, una huella que no tiene 64 letras, un `estado` que no es `activo`, una entrada que cambia, se borra o se vacía, también con los disparadores de la tabla apagados por quien no es su dueño | `paquetes/base/pruebas/accesos-retirados.test.ts` |
 | RF-TAL-16 | Cada núcleo deja lo mismo que su puerta, con el rol del flujo y sin contexto, y vuelve al contexto de quien llamó: la baja (roles archivados, la membresía de baja, sus invitaciones canceladas sin correo), la suspensión, `sin_rol`, retirar (la copia, el celular y la conversación vacíos), cancelar una entrevista por cada lado y bloquear; ninguno toca al dueño principal; cada puerta sigue igual | `paquetes/base/pruebas/integrantes.test.ts`, `postular.test.ts`, `entrevista.test.ts` y `bloqueo-y-su-postulacion.test.ts` |
 | RF-TAL-16 | Después de la copia: una integrante dada de baja sigue de baja, sin roles ni invitaciones pendientes, y su sesión no lee nada del negocio; una suspendida sigue suspendida; una que cambió de rol queda sin rol; un rol del equipo cerrado sigue cerrado; una postulación retirada queda retirada y vacía; una entrevista cancelada sigue cancelada por el mismo lado; un bloqueo vuelve a estar. Una dada de baja y vuelta a invitar antes de la copia sigue activa. Una invitación pendiente en la copia queda cancelada, también la que se aceptó después de la copia y cuya integrante se dio de baja | `volver-a-olvidar.test.ts`, `volver-a-olvidar.test.mjs` y el ensayo (fila 26) |
+| RF-TAL-16 | Cada aviso que el equipo retira deja una entrada `aviso`, con la huella de su id, `retirado` y el día en UTC, sin el motivo; rechazar un primer aviso, aprobar y desestimar no dejan ninguna; dentro de volver a olvidar no se anota dos veces. No puede existir una entrada `aviso` con otro «cómo quedó», ni en la tabla ni en la lista | `volver-a-olvidar.test.ts` y `accesos-retirados.test.ts` |
+| RF-TAL-16 | Un aviso retirado después de la copia, que en ella estaba a la vista, pausado, vencido, cerrado por el negocio o en corrección, con un reporte pendiente y sin él: queda retirado, el negocio no lee a quienes postularon ni les escribe, sus entrevistas vigentes quedan canceladas por Coddvisor, el negocio lee que ya se había retirado, y volver a publicarlo espera al equipo. Dos retiros del mismo aviso en partes distintas de la lista dan lo mismo que juntos; repetir no cambia nada | `volver-a-olvidar.test.ts` |
+| RF-TAL-16 | Un aviso retirado después de la copia que en ella esperaba al equipo, sin cara pública o con una versión anterior ya retirada: su caso queda rechazado y nadie lo puede aprobar; y uno que era un borrador, de un negocio ya aprobado: al publicarlo va a la cola, y después de aprobarlo, un retiro nuevo vuelve a pedir su vuelta | `volver-a-olvidar.test.ts` |
+| RF-TAL-17 | Un caso no se resuelve sin quién, salvo con `retirado_al_restaurar` y una entrada de ese aviso; no nace así ni dice quién con ese motivo; uno ya resuelto, también uno vaciado por los años, no toma ese motivo ni lo cambia; y el vaciado por los años sigue igual. El equipo no puede elegir ese motivo, el catálogo que lee la pantalla no lo ofrece, y cada motivo del equipo, también el inactivo, tiene su texto | `paquetes/base/pruebas/caso-retirado-al-restaurar.test.ts`, `aplicaciones/servidor/pruebas/avisos.test.ts` y `modulos/empleo/pruebas/` |
+| RF-TAL-17 | Retirar por la puerta hace lo mismo que hoy: las pruebas de `resolver_revision` y sus carreras pasan sin cambiar una línea | `retirar-lo-que-ya-se-cerro.test.ts`, las demás de la cola y `aplicaciones/servidor/pruebas/carreras/` |
 | RF-TAL-16 | Una entrada de acceso de la lista que la tabla no tiene: la comprobación falla y «Preparar» se niega; una integrante vuelta a invitar después de su baja, sin restaurar nada, la pasa | `volver-a-olvidar.test.ts` |
 | RF-TAL-16 | Con huellas de cuentas vivas, la comprobación falla y «Preparar» se niega. Una integrante olvidada, con su cuenta activa, la pasa; una persona sin perfil pero con una postulación no la pasa | `volver-a-olvidar.test.ts` |
 | RF-TAL-16 | Un local olvidado después de la copia: al restaurar vuelve a quedar vacío, con sus avisos cerrados y sus citas canceladas, con el rol del flujo y sin cuenta ni negocio abiertos | `volver-a-olvidar.test.ts` |
@@ -1362,12 +1454,10 @@ Además:
   todo camino que quita acceso, con una sola forma (decisión 25, filas 37 y
   38): bajas, suspensiones y cambios de rol de integrantes, roles del equipo,
   postulaciones retiradas, entrevistas canceladas y bloqueos, y las
-  invitaciones pendientes se cancelan al restaurar. Queda un hueco, a la
-  vista: un aviso que el equipo retiró después de la copia vuelve a la vista
-  (decisión 25, «Se rompe si»). (Corrección del 28-dic-2026: decía que no era
-  de acceso a datos ya dados, y sí lo es: el negocio vuelve a leer a quienes
-  postularon. La recomendación ya no es dejarlo para la segunda parte: es
-  sumarlo antes de abrir. Va como pregunta a quien aprueba.)
+  invitaciones pendientes se cancelan al restaurar. Desde el 29-dic-2026, también
+  los avisos que el equipo retiró (decisión 26). Queda a la vista, sin resolver:
+  la dirección de un local que el equipo dejó de dar por verificada («Lo que
+  cambió al construir la solicitud 4», «Lo que queda anotado»).
 - **Las copias de cada noche no tienen un tope firme.** La herramienta
   guarda siempre las 4 copias más nuevas, aunque sean viejas, y si las copias
   dejan de salir no destruye ninguna hasta que sale una buena
@@ -1409,8 +1499,8 @@ Además:
   ella.
 - Olvidar a la persona vacía lo mismo que hoy, más sus aceptaciones.
 - Dar de baja, suspender, cambiar de rol, cancelar una invitación, retirar
-  una postulación, cancelar una entrevista y bloquear hacen lo mismo que hoy,
-  por la misma puerta; solo quedan anotados (decisión 25).
+  una postulación, cancelar una entrevista, bloquear y retirar un aviso hacen lo
+  mismo que hoy, por la misma puerta; solo quedan anotados (decisiones 25 y 26).
 - No se vacían el nombre del negocio, su razón social ni su RUC.
 - Hoy no existe quitar un local: no hay puerta ni ruta para eso (la única
   ruta de locales es `POST /api/negocio/locales`), y llega con R20. Cuando
