@@ -260,7 +260,7 @@ window.D = {
     // Avisos que terminaron o se corrigen (RF-TAL-23). estado: cerrado lo cerró el negocio porque ya terminó;
     // vencido pasó su fecha; corrigiendo lo cerró para corregirlo y corregirHasta dice cuántos días le quedan para
     // publicarlo sin gastar (nunca pasa de su vencimiento). esperan: quienes siguen en Le interesa o Entrevista;
-    // sinRespuesta: quienes postularon y no tienen respuesta.
+    // sinRespuesta: quienes postularon y no tienen respuesta; esperaDesde: hace cuántos días espera la primera.
     // Los de Trigo Dorado se ven en Mis avisos de Rosa; los demás, en las postulaciones de Carlos.
     { id: 'a11', sede: 's1', negocio: 'trigo', puesto: 'Ayudante de pastelería', estado: 'vencido',
       resumen: 'Para decorar tortas y armar las bandejas de dulces de la vitrina.',
@@ -273,7 +273,7 @@ window.D = {
       funciones: ['Limpiar el piso y las vitrinas', 'Sacar la basura al cerrar'], beneficios: ['Uniforme sin costo'],
       turno: 'Medio tiempo', area: 'Limpieza', tipo: 'oficio', jornada: 'Medio tiempo',
       pago: { min: 41, por: 'dia' }, horario: 'De 6:00 a 10:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
-      personas: 1, hace: 12, vence: 18, horasSemana: 24, dias: 6, oficio: 'limpieza', requisitos: [], noPide: true, preguntas: [], cifras: { vistas: 61, postulan: 3, esperan: 1, sinRespuesta: 2 } },
+      personas: 1, hace: 12, vence: 18, horasSemana: 24, dias: 6, oficio: 'limpieza', requisitos: [], noPide: true, preguntas: [], cifras: { vistas: 61, postulan: 3, esperan: 1, sinRespuesta: 2, esperaDesde: 2 } },
     { id: 'a13', sede: 's1', negocio: 'trigo', puesto: 'Reparto de pan en triciclo', estado: 'cerrado',
       resumen: 'Para llevar el pan de la mañana a las bodegas del barrio.',
       funciones: ['Cargar el triciclo con los pedidos', 'Entregar en las bodegas y cobrar'], beneficios: ['Desayuno en el turno'],

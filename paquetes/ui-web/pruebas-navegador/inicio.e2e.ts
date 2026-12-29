@@ -4,7 +4,13 @@ import { expect, test } from "@playwright/test";
 import { ANCHOS, abrir, sinFaltasDeAxe } from "./historias.ts";
 
 const TITULO = "Composición/Inicio";
-const HISTORIAS = ["Completo", "SinPrincipal", "TresAccesosYCuatroCifras", "TextoLargo"];
+const HISTORIAS = [
+  "Completo",
+  "SinPrincipal",
+  "TresAccesosYCuatroCifras",
+  "DosPorRevisar",
+  "TextoLargo",
+];
 
 for (const ancho of ANCHOS)
   test(`EX-07 y EX-18: sin faltas de axe, en claro y en oscuro, a ${ancho.width}`, async ({
@@ -18,10 +24,10 @@ for (const ancho of ANCHOS)
       }
   });
 
-test("EX-18: a 320, 375 y 1280 px nada mueve la página de lado, y cada botón y acceso mide 48 px", async ({
+test("EX-18: a 320, 360, 375 y 1280 px nada mueve la página de lado, y cada enlace, botón y acceso mide 48 px", async ({
   page,
 }) => {
-  for (const width of [320, 375, 1280]) {
+  for (const width of [320, 360, 375, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     for (const nombre of HISTORIAS) {
       await abrir(page, TITULO, nombre);
@@ -29,7 +35,7 @@ test("EX-18: a 320, 375 y 1280 px nada mueve la página de lado, y cada botón y
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(corre, `${nombre}, a ${width}`).toBeLessThanOrEqual(0);
-      for (const enlace of await page.locator("ul:not([aria-label='Sus cifras']) a").all())
+      for (const enlace of await page.getByRole("listitem").getByRole("link").all())
         expect((await enlace.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
     }
   }
@@ -75,4 +81,31 @@ test("EX-18: con el teclado, una parada por acceso y por tarea, y el nombre dice
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: nombre, exact: true })).toBeFocused();
   }
+});
+
+test("EX-18: el foco de una tarea va en su botón, sin otro anillo en la fila, y dos «Revisar» se distinguen", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "DosPorRevisar");
+  const filas = page.getByRole("list", { name: "Por resolver" }).getByRole("listitem");
+  const botones = filas.getByRole("link", { name: "Revisar", exact: true });
+  await expect(botones).toHaveCount(2);
+  await expect(botones.nth(0)).toHaveAccessibleDescription(/Limpieza del local/);
+  await expect(botones.nth(1)).toHaveAccessibleDescription(/Ayudante de panadería/);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(botones.nth(0)).toBeFocused();
+  const contorno = (e: Element) => getComputedStyle(e).outlineStyle;
+  expect(await botones.nth(0).evaluate(contorno)).toBe("solid");
+  expect(await filas.nth(0).evaluate(contorno)).toBe("none");
+});
+
+test("EX-30: la nota de cada cifra cabe en un renglón, también a 375 px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await abrir(page, TITULO, "Completo");
+  const nota = page.getByText("Por responder");
+  const alto = await nota.evaluate((e) => e.getClientRects().length);
+  expect(alto).toBe(1);
+  const renglon = await nota.evaluate((e) => Number.parseFloat(getComputedStyle(e).lineHeight));
+  expect((await nota.boundingBox())?.height ?? 0).toBeLessThan(renglon * 1.9);
 });

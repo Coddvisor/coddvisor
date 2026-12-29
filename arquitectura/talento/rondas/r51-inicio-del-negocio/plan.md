@@ -21,7 +21,7 @@ El dueño es `empleo`. No hay tablas nuevas, dinero ni nada que baje al teléfon
 | La política `talento.dias_de_entrevistas_en_inicio`, de fábrica 7, y un índice de las entrevistas aceptadas por negocio y hora | La misma | RF-TAL-58 | S1 |
 | `GET /api/talento/negocio/inicio` y su contrato | `modulos/empleo/contratos/inicio.ts`, `modulos/empleo/servidor/rutas-del-inicio.ts` | RF-TAL-58, RF-TAL-18, EX-15 | S1 |
 | Tres piezas: los accesos (uno principal), la banda de cifras y la fila con ícono y botón | `paquetes/ui-web`, `paquetes/ui-recetas` | EX-07, EX-10, EX-18 | S2 |
-| Las horas del saludo, como dato del país | `paquetes/paises/pe/formato.json`, `paquetes/textos/formato-de-pais.ts` y su archivo generado | RF-TAL-58 | S2 |
+| Las horas del saludo, como dato del país. Un país puede no decirlas: ahí el saludo va sin la hora | `paquetes/paises/pe/formato.json`, `paquetes/textos/formato-de-pais.ts` y su archivo generado | RF-TAL-58 | S2 |
 | La maqueta: Inicio queda como esta ronda, sin portada oscura | `prototipos/talento-rediseno/` | EX-07, EX-31 | S2 |
 | La página `/negocio/inicio` y su pantalla, que baja aparte | `aplicaciones/talento/src/rutas/inicio-del-negocio.tsx` y `lo-del-inicio.tsx`, nuevos | RF-TAL-58, RF-TAL-05, EX-04, EX-14, EX-19, EX-31 | S3 |
 | La fila «Inicio» en el menú, el botón de Mi cuenta y la invitación | `menu.ts`, `rutas/raiz.tsx`, `enrutador.ts`, `rutas/pantalla-de-cuenta.tsx`, `rutas/invitacion.tsx` | RF-TAL-58, EX-22, EX-26 | S3 |

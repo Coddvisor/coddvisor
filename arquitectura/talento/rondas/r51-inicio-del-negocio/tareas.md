@@ -46,7 +46,8 @@ en `main`: de ahí sale cuántas publicaciones quedan.
 
 - [x] T10 La maqueta del rediseño dibuja este Inicio: claro, dos accesos, tres
   cifras y sus renglones. Cumple: EX-07, EX-31. Hecho cuando: se ve a 375 px y en
-  computadora, y sus pruebas en `sistema/` pasan. (hecha por FA, 2026-12-29)
+  computadora, y sus pruebas en `sistema/` pasan. No dibuja a quienes le escribieron
+  ni el aviso que el equipo no publicó: la maqueta no trae esos casos. (hecha por FA, 2026-12-29)
 - [x] T11 Los accesos: ícono, nombre y detalle, con uno principal. Cumple: EX-07,
   EX-10, EX-18. Hecho cuando: su historia pasa axe en claro y en oscuro, y se
   maneja con el teclado. (hecha por FA, 2026-12-28)
@@ -65,7 +66,7 @@ en `main`: de ahí sale cuántas publicaciones quedan.
 
 - [ ] T16 El saludo: la hora del negocio y el primer nombre. Necesita: T14. Cumple:
   RF-TAL-58. Hecho cuando: `saludo.test.ts` pasa a las 4:59, 5:00, 12:00 y 19:00,
-  con el celular en otra zona y sin nombre.
+  con el celular en otra zona, sin nombre y con un país que no dice sus horas.
 - [ ] T17 La página `/negocio/inicio`, que baja aparte, con el saludo, los accesos
   y las cifras. Necesita: T7, T11, T12, T16. Cumple: RF-TAL-58, RF-TAL-05,
   RF-TAL-18, EX-19. Hecho cuando: el navegador muestra las cifras de Rosa, y si

@@ -10,8 +10,9 @@
 // una tarjeta, sin caja propia, y cada fila lleva su ícono y una flecha.
 //
 // Con `forma="tareas"` (R51) es lo que falta hacer (EX-15): cada fila lleva su ícono, qué pasa y un solo botón.
+// Varias filas pueden decir «Revisar»: el lector de pantalla lee además el título y los datos de la suya.
 import { listaDeFilas, tonoDeTarea } from "@coddvisor/ui-recetas";
-import type { MouseEvent, ReactElement, ReactNode } from "react";
+import { cloneElement, type MouseEvent, type ReactElement, type ReactNode, useId } from "react";
 import { IconoIr } from "./Iconos.tsx";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
@@ -47,7 +48,7 @@ export interface FilaDeTarea extends Pick<FilaDeLista, "id" | "titulo" | "detall
   /** Decorativo. */
   readonly icono: ReactElement;
   /** El único botón de la fila: un verbo. */
-  readonly accion: ReactElement;
+  readonly accion: ReactElement<{ readonly "aria-describedby"?: string }>;
   /** Tiene plazo o frena algo: su ícono va en el color de aviso. Lo que apura lo dice también el texto. */
   readonly apura?: boolean;
 }
@@ -63,9 +64,10 @@ export type PropsDeListaDeFilas = {
 
 export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
   const s = listaDeFilas({ forma });
+  const base = useId();
   return (
     <ul aria-label={nombre} className={s.raiz()}>
-      {filas.map((f: FilaDeLista & { readonly icono?: ReactElement; readonly apura?: boolean }) => (
+      {filas.map((f: FilaDeLista & Partial<Pick<FilaDeTarea, "icono" | "apura">>, i) => (
         <li key={f.id} className={s.fila()}>
           {f.icono ? (
             <span
@@ -76,7 +78,7 @@ export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
               {f.icono}
             </span>
           ) : null}
-          <div className={s.cuerpo()}>
+          <div id={forma === "tareas" ? `${base}-${i}` : undefined} className={s.cuerpo()}>
             <span className={s.titulo()}>
               {f.href ? (
                 <EnlaceDeLaPagina
@@ -91,8 +93,8 @@ export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
                 f.titulo
               )}
             </span>
-            {(f.detalles ?? []).map((d, i) => (
-              <span key={i} className={s.detalle()}>
+            {(f.detalles ?? []).map((d, n) => (
+              <span key={n} className={s.detalle()}>
                 {d}
               </span>
             ))}
@@ -100,7 +102,11 @@ export function ListaDeFilas({ nombre, forma, filas }: PropsDeListaDeFilas) {
           {f.estado || f.accion ? (
             <div className={s.pie()}>
               {f.estado ? <div className={s.estado()}>{f.estado}</div> : null}
-              {f.accion}
+              {forma === "tareas"
+                ? cloneElement(f.accion as FilaDeTarea["accion"], {
+                    "aria-describedby": `${base}-${i}`,
+                  })
+                : f.accion}
             </div>
           ) : null}
           {f.nota ? <p className={s.nota()}>{f.nota}</p> : null}

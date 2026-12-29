@@ -1273,10 +1273,30 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await abrirMaqueta(celular, servidor.origen, 'negocio', 'panel');
     // Desde R51 (RF-TAL-58), Inicio lleva solo lo que ya existe: el cartel se imprime desde su aviso.
     assert.equal(await celular.evaluar(() => document.querySelectorAll('#app [data-accion="cartel"]').length), 0);
+    // Con el aviso a la vista el cartel sí abre: sin esto, lo de abajo pasaría aunque nunca abriera.
+    const abreCartel = (id) => celular.evaluar(async (i) => { window.C.A.cartel({ dataset: { id: i } }); await globalThis.__ver.quieta(); const abre = !!document.getElementById('cartel'); window.C.cerrarTodo(); await globalThis.__ver.quieta(); return abre; }, id);
+    for (const id of ['a1', 'a2']) assert.equal(await abreCartel(id), true, id);
     await celular.evaluar(async () => { const { C } = window; C.aviso('a1').estado = 'cerrado'; C.aviso('a2').estado = 'pausado'; C.ir('mis-avisos'); await globalThis.__ver.quieta(); });
-    for (const id of ['a1', 'a2']) {
-      await celular.evaluar(async (i) => { window.C.A.cartel({ dataset: { id: i } }); await globalThis.__ver.quieta(); }, id);
-      assert.equal(await celular.evaluar(() => !!document.getElementById('cartel')), false, id);
+    for (const id of ['a1', 'a2']) assert.equal(await abreCartel(id), false, id);
+  });
+
+  test('RF-TAL-58, EX-07, EX-31: Inicio va claro, con dos accesos, tres cifras y un renglón por aviso, el más urgente primero', async () => {
+    for (const nav of cadaUna()) {
+      await abrirMaqueta(nav, servidor.origen, 'negocio', 'panel');
+      const ve = await nav.evaluar(() => {
+        const { C } = window, $ = (s) => [...document.querySelectorAll(`#app ${s}`)];
+        return {
+          portadas: $('.banda-v').length, accesos: $('.accion').length, principales: $('.accion.principal').length, cifras: $('.cifra-c').length,
+          nuevos: Number($('.cifra-c .cifra')[1].textContent), enMisAvisos: C.misAvisos().reduce((t, a) => t + (a.id === 'a1' ? C.E.postulantes.filter((x) => x.aviso === 'a1' && x.etapa === 'nuevo').length : a.cifras.sinRespuesta || 0), 0),
+          renglones: $('.pendiente').filter((x) => x.innerText.includes('su respuesta')).map((x) => x.innerText.replace(/\s+/g, ' ')), fechas: [C.fecha(7), C.fecha(8)],
+        };
+      });
+      assert.deepEqual([ve.portadas, ve.accesos, ve.principales, ve.cifras], [0, 2, 1, 3]);
+      assert.equal(ve.nuevos, 5);
+      assert.equal(ve.nuevos, ve.enMisAvisos);
+      assert.equal(ve.renglones.length, 2);
+      assert.ok(ve.renglones[0].includes('2 personas esperan su respuesta Limpieza del local.') && ve.renglones[0].includes(ve.fechas[0]), ve.renglones[0]);
+      assert.ok(ve.renglones[1].includes('3 personas esperan su respuesta Ayudante de panadería.') && ve.renglones[1].includes(ve.fechas[1]), ve.renglones[1]);
     }
   });
 
@@ -3124,8 +3144,8 @@ describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
     const enAvisos = Number(await nav.evaluar(() => document.querySelector('#app tbody a[href="#postulantes-a1"]').closest('tr').querySelector('.cuenta-t').textContent));
     await abrir('negocio', 'panel');
     const enInicio = await nav.evaluar(() => {
-      const { C, D } = window, deOtros = C.E.avisos.filter((a) => a.negocio === D.negocioSesion && a.id !== 'a1' && (!a.estado || a.estado === 'pausado')).reduce((t, a) => t + a.cifras.postulan, 0);
-      return Number([...document.querySelectorAll('#app .mini-cifras > div')].find((d) => d.innerText.includes('postularon')).querySelector('b').textContent) - deOtros;
+      const { C, D } = window, deOtros = C.E.avisos.filter((a) => a.negocio === D.negocioSesion && a.id !== 'a1').reduce((t, a) => t + a.cifras.postulan, 0);
+      return Number(document.getElementById('inicio-postularon').textContent) - deOtros;
     });
     assert.ok(filas > 0);
     assert.deepEqual({ bajada, todos, enAvisos, enInicio }, { bajada: filas, todos: filas, enAvisos: filas, enInicio: filas });

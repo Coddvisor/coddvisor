@@ -38,7 +38,7 @@ const CIFRAS = [
     valor: "6",
     nota: (
       <Pastilla tono="aviso" forma="texto">
-        Esperan su respuesta
+        Por responder
       </Pastilla>
     ),
   },
@@ -89,7 +89,7 @@ export const Completo: StoryObj = {
     </Pila>
   ),
 };
-/** Quien no publica: un solo acceso, sin ámbar, y dos cifras. */
+/** Quien no publica: un solo acceso, sin ámbar, y una cifra. */
 export const SinPrincipal: StoryObj = {
   render: () => (
     <Pila espacio="grande">
@@ -112,6 +112,35 @@ export const TresAccesosYCuatroCifras: StoryObj = {
       <BandaDeCifras
         nombre="Sus cifras"
         cifras={[...CIFRAS, { id: "mas", rotulo: "Le escribieron", valor: "1,240" }]}
+      />
+    </Pila>
+  ),
+};
+/** Dos avisos con el mismo botón, y una cifra en cero. */
+export const DosPorRevisar: StoryObj = {
+  render: () => (
+    <Pila espacio="grande">
+      <BandaDeCifras
+        nombre="Sus cifras"
+        cifras={[
+          ...CIFRAS.slice(0, 2),
+          { id: "e", rotulo: "Entrevistas, próximos 7 días", valor: "0", nota: "Ninguna" },
+        ]}
+      />
+      <ListaDeFilas
+        forma="tareas"
+        nombre="Por resolver"
+        filas={[
+          ...TAREAS.slice(0, 1),
+          {
+            id: "otra",
+            apura: true,
+            icono: <IconoUsuarios />,
+            titulo: "3 personas esperan su respuesta",
+            detalles: ["Ayudante de panadería. Responda hasta el 02/01/2027."],
+            accion: boton("Revisar", "otra"),
+          },
+        ]}
       />
     </Pila>
   ),

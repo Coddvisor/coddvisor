@@ -1057,6 +1057,10 @@ export const conversacion = tv({
 const CUADRO_DEL_ICONO =
   "grid place-items-center size-control-md shrink-0 self-start rounded-control [&>svg]:size-icon-md";
 
+/** La fila que se toca entera lleva el foco de su enlace, que la cubre. */
+const FOCO_DE_LA_FILA =
+  "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring";
+
 /**
  * Una lista de filas (EX-08): una cosa por fila, con su nombre, sus datos en
  * el texto apagado, su situación y, si tiene, lo que se hace con ella. En el
@@ -1066,11 +1070,7 @@ const CUADRO_DEL_ICONO =
 export const listaDeFilas = tv({
   slots: {
     raiz: "flex flex-col m-0 p-0 list-none",
-    fila: [
-      // La fila con enlace se toca entera y lleva el foco de su enlace.
-      "relative flex border-border",
-      "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
-    ],
+    fila: "relative flex border-border",
     icono: "",
     flecha: "shrink-0 size-icon-md text-muted-foreground",
     cuerpo: "flex flex-col gap-1 min-w-0",
@@ -1096,6 +1096,7 @@ export const listaDeFilas = tv({
           "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
         ],
         fila: [
+          FOCO_DE_LA_FILA,
           "flex-col gap-3 px-4 py-4 border-b last:border-b-0",
           "desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between",
           "transition-[background-color] duration-(--duration-hover-out) ease-ui",
@@ -1112,7 +1113,7 @@ export const listaDeFilas = tv({
       // una línea, también de lo que tienen encima. El ícono, el nombre y la flecha dicen que se tocan
       // (EX-18); al pasar, el nombre se subraya, como en las tarjetas que se tocan enteras.
       accesos: {
-        fila: "items-center gap-3 py-1 border-t",
+        fila: [FOCO_DE_LA_FILA, "items-center gap-3 py-1 border-t"],
         icono: "contents [&>svg]:shrink-0 [&>svg]:size-icon-md",
         cuerpo: "flex-1",
         enlace: "hover:underline underline-offset-4",
@@ -1157,10 +1158,10 @@ export const accesos = tv({
     elemento: "grid min-w-0",
     enlace: [
       "flex flex-col gap-3 min-w-0 rounded-card border p-4 no-underline tablet:flex-row tablet:items-center",
-      "transition-[translate,background-color,border-color,box-shadow] duration-(--duration-press) ease-ui",
+      "transition-[translate,scale,background-color,border-color,box-shadow] duration-(--duration-press) ease-ui",
       FOCO,
     ],
-    icono: CUADRO_DEL_ICONO,
+    icono: [CUADRO_DEL_ICONO, "tablet:self-center"],
     cuerpo: "flex flex-col min-w-0",
     titulo: "text-body leading-body font-medium wrap-anywhere",
     detalle: "text-small leading-small wrap-anywhere",
@@ -1173,12 +1174,14 @@ export const accesos = tv({
           "hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
           "shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]",
           "motion-safe:active:translate-y-(--line-primary-edge) active:shadow-none",
+          "motion-reduce:active:bg-primary-pressed",
         ],
         icono: "border border-primary-foreground",
       },
       false: {
         enlace: [
           "border-border bg-card text-foreground hover:border-border-strong hover:duration-(--duration-hover-in)",
+          "active:bg-muted motion-safe:active:scale-(--motion-press-scale)",
           "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
         ],
         icono: "bg-muted text-foreground",
@@ -1201,10 +1204,12 @@ export const bandaDeCifras = tv({
       "desktop:grid-cols-none desktop:grid-flow-col desktop:auto-cols-[minmax(0,1fr)]",
       "[&>:last-child:nth-child(odd)]:col-span-2 desktop:[&>:last-child:nth-child(odd)]:col-auto",
     ],
-    cifra: "flex flex-col gap-1 min-w-0 bg-card px-4 py-4 desktop:px-6",
+    // Con los colores forzados se pierde el fondo que hace de línea: cada cifra lleva su contorno (EX-18).
+    cifra: "flex flex-col gap-1 min-w-0 bg-card px-4 py-4 desktop:px-6 forced-colors:outline",
     rotulo: "text-small leading-small text-muted-foreground wrap-anywhere",
-    numero: "text-h2 font-bold tabular-nums text-foreground",
-    nota: "text-small leading-small text-muted-foreground wrap-anywhere",
+    numero: "text-h2 font-bold tabular-nums text-foreground wrap-anywhere",
+    // El enlace suelto trae su relleno: se corre para que su texto empiece donde el número.
+    nota: "text-small leading-small text-muted-foreground wrap-anywhere [&>a]:-ms-1",
   },
 });
 
