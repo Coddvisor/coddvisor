@@ -6,7 +6,7 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
--- reemplaza: empleo.copia_del_perfil (20270207130000_el_perfil_a_toques.sql). Misma firma, dueño y permisos.
+-- reemplaza: empleo.copia_del_perfil (20270210130000_el_perfil_a_toques.sql). Misma firma, dueño y permisos.
 create or replace function empleo.copia_del_perfil(p_perfil empleo.perfil_postulante, p_consentimiento integer) returns jsonb
 language plpgsql
 stable

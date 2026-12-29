@@ -159,6 +159,8 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
   // R21 de Talento, solicitud 4 (RF-TAL-16).
   "control.anotar_acceso_retirado":
     "anota en control.acceso_retirado, que es de Talento y solo existe en la base pública",
+  "control.acceso_ya_retirado":
+    "lee control.acceso_retirado, que es de Talento y solo existe en la base pública",
   "identidad.anotar_membresia_retirada":
     "la función del disparador de identidad.membresia que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
   "identidad.anotar_rol_retirado":
