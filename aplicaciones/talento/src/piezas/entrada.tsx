@@ -37,6 +37,7 @@ import {
   decirNombre,
   escritoEnLaEntrada,
   pedirCodigo,
+  comoSeEntra as preguntarComoSeEntra,
   reloj,
 } from "../entrada.ts";
 import { type Fallo, textoDelFallo } from "../fallo.ts";
@@ -62,7 +63,11 @@ interface Pedido {
   readonly minutos: number;
   /** Desde cuándo se puede pedir otro. */
   readonly otroDesde: number;
+  /** Por qué ya no sirve, en palabras, si se supo: lo que toca es pedir otro. */
+  readonly muerto?: string | undefined;
 }
+
+const PASO_EL_TIEMPO = "talento.entrar.paso_el_tiempo";
 
 /** Los segundos que faltan para una hora, mientras se ve la pantalla. */
 function useLoQueFalta(hasta: number): number {
@@ -140,10 +145,17 @@ export function Entrada({
         />
       </Tarjeta>
     );
-  if (conCorreo && paso === "nombre")
+  if (conCorreo && pedido && paso === "nombre")
     return (
       <Tarjeta>
-        <PasoDelNombre alEntrar={entro} alVolver={(f) => ir("correo", f)} />
+        <PasoDelNombre
+          correo={pedido.correo}
+          alEntrar={entro}
+          alVolver={(f) => {
+            escritoEnLaEntrada.correo = pedido.correo;
+            ir("correo", f);
+          }}
+        />
       </Tarjeta>
     );
 
@@ -171,7 +183,10 @@ export function Entrada({
         setPedido(p);
         ir("codigo");
       }}
-      alTenerUno={(f) => ir("codigo", f)}
+      alTenerUno={(p, f) => {
+        setPedido(p);
+        ir("codigo", p.muerto === undefined ? f : null);
+      }}
     />
   );
   return children(
@@ -221,7 +236,7 @@ function PasoDelCorreo({
   conFoco: boolean;
   alPedir: (pedido: Pedido) => void;
   /** Ya tiene un código recién enviado a ese correo: no hace falta otro. */
-  alTenerUno: (f: Fallo) => void;
+  alTenerUno: (pedido: Pedido, f: Fallo) => void;
 }) {
   const [escrito, setEscrito] = useState(escritoEnLaEntrada.correo);
   const [malo, setMalo] = useState<string | null>(null);
@@ -230,12 +245,25 @@ function PasoDelCorreo({
   const enCurso = useRef(false);
   const preguntado = useRef("");
   const sugerencia = useRef<HTMLButtonElement>(null);
+  const campo = useRef<HTMLInputElement>(null);
   const quiso = correoQueQuiso(escrito);
 
   function escribir(valor: string) {
     escritoEnLaEntrada.correo = valor;
     setEscrito(valor);
     setMalo(null);
+  }
+
+  /**
+   * El código que ya salió a ese correo desde este navegador. Si la persona cambió de lado mientras se enviaba, o el
+   * correo tardó en responder, esta página no lo sabe, pero el servidor sí.
+   */
+  async function elQueTiene(correo: string): Promise<Pedido | null> {
+    if (pedido?.correo === correo) return pedido;
+    const { conCorreo, pendiente } = await preguntarComoSeEntra();
+    return conCorreo && pendiente?.correo === correo && pendiente.falta === "codigo"
+      ? { ...conCorreo, correo, otroDesde: enSegundos(pendiente.segundos) }
+      : null;
   }
 
   async function enviar() {
@@ -247,19 +275,21 @@ function PasoDelCorreo({
     // Lo que parece mal escrito se pregunta una sola vez: el segundo toque lo envía como está.
     if (quiso !== null && preguntado.current !== correo) {
       preguntado.current = correo;
-      sugerencia.current?.focus();
+      // Con el anillo a la vista aunque se haya tocado con el dedo: si no, parece que el botón no hizo nada.
+      sugerencia.current?.focus({ focusVisible: true } as FocusOptions);
       return;
     }
     enCurso.current = true;
     setEnviando(true);
     const r = await pedirCodigo(correo);
+    const tiene = !r.ok && r.clave === ESPERA ? await elQueTiene(correo) : null;
     enCurso.current = false;
     setEnviando(false);
     if (r.ok) {
       const { cifras, minutos, segundos } = r.datos;
       return alPedir({ correo, cifras, minutos, otroDesde: enSegundos(segundos) });
     }
-    if (r.clave === ESPERA && pedido?.correo === correo) return alTenerUno(r);
+    if (tiene) return alTenerUno(tiene, r);
     setFallo(r);
   }
 
@@ -270,7 +300,12 @@ function PasoDelCorreo({
         void enviar();
       }}
     >
+      {/* Arriba del campo y a la vista: quien vuelve del código tiene que leer por qué. */}
+      {fallo ? (
+        <AvisoDeError aLaVista>{textoDelFallo(paraQuienEs(fallo, sinGoogle))}</AvisoDeError>
+      ) : null}
       <CampoDeTexto
+        ref={campo}
         name="email"
         type="email"
         etiqueta={texto("talento.entrar.correo")}
@@ -289,12 +324,18 @@ function PasoDelCorreo({
       {/* Se ve mientras escribe, no al salir del campo: así el botón no se mueve bajo el dedo. */}
       <Anuncio>
         {quiso ? (
-          <Boton ref={sugerencia} intent="enlace" onClick={() => escribir(quiso)}>
+          <Boton
+            ref={sugerencia}
+            intent="enlace"
+            onClick={() => {
+              escribir(quiso);
+              campo.current?.focus();
+            }}
+          >
             {texto("talento.entrar.quiso_escribir", { correo: quiso })}
           </Boton>
         ) : null}
       </Anuncio>
-      {fallo ? <AvisoDeError>{textoDelFallo(paraQuienEs(fallo, sinGoogle))}</AvisoDeError> : null}
       <Boton type="submit" intent="principal" ancho="completo" cargando={enviando}>
         {texto(enviando ? "talento.entrar.enviando" : "talento.entrar.enviar_codigo")}
       </Boton>
@@ -322,13 +363,13 @@ function PasoDelCodigo({
   alVolver: (f: Fallo | null) => void;
 }) {
   const { correo, cifras, minutos, otroDesde } = pedido;
+  /** El código ya no sirve: lo que toca es pedir otro, y ese pasa a ser el botón. */
+  const muerto = pedido.muerto !== undefined;
   const [codigo, setCodigo] = useState("");
-  const [malo, setMalo] = useState<string | null>(null);
+  const [malo, setMalo] = useState<string | null>(pedido.muerto ?? null);
   /** Lo que se dice de pedir otro: que salió, que hay que esperar o que no se pudo. */
   const [dicho, setDicho] = useState<string | null>(traido && textoDelFallo(traido));
   const [fallo, setFallo] = useState<string | null>(null);
-  /** El código ya no sirve: lo que toca es pedir otro, y ese pasa a ser el botón. */
-  const [muerto, setMuerto] = useState(false);
   const [haciendo, setHaciendo] = useState<"revisar" | "pedir" | null>(null);
   const enCurso = useRef(false);
   /** El último que no valió: escribirlo otra vez no gasta un intento. */
@@ -361,7 +402,7 @@ function PasoDelCodigo({
     if (r.estado === 403) return alVolver(r);
     const dice = textoDelFallo(r);
     if (r.estado === 400 || r.estado === 410) rechazado.current = { codigo, dice };
-    setMuerto(r.estado === 410);
+    if (r.estado === 410) alPedirOtro({ ...pedido, muerto: dice });
     setMalo(dice);
   }
 
@@ -380,16 +421,20 @@ function PasoDelCodigo({
       rechazado.current = null;
       setCodigo("");
       setMalo(null);
-      setMuerto(false);
       setDicho(texto("talento.entrar.otro_enviado"));
       // El campo nace otra vez, vacío y con el foco.
       return setVez((v) => v + 1);
     }
     if (r.clave === ESPERA || r.clave === TOPE)
       alPedirOtro({ ...pedido, otroDesde: enSegundos(Number(r.detalle?.[0] ?? 0)) });
-    // No salió, y el anterior ya quedó reemplazado.
-    if (r.clave === NO_SALIO) setMuerto(true);
-    setFallo(textoDelFallo(paraQuienEs(r, esNavegadorDeOtraApp(navigator.userAgent))));
+    // Aquí no está el botón de Google: no se manda a tocarlo.
+    const dice = textoDelFallo(paraQuienEs(r, true));
+    setFallo(dice);
+    // No salió, y el anterior ya quedó reemplazado. El enlace que se tocó se va: el foco pasa al campo.
+    if (r.clave === NO_SALIO) {
+      alPedirOtro({ ...pedido, muerto: "" });
+      setVez((v) => v + 1);
+    }
   }
 
   const pidiendo = haciendo === "pedir";
@@ -415,8 +460,12 @@ function PasoDelCodigo({
           cifras={cifras}
           valor={codigo}
           alCambiar={(v) => {
+            // Mientras se revisa, lo escrito es lo que se está revisando.
+            if (haciendo === "revisar") return;
             setCodigo(v);
             setMalo(null);
+            // Escribe otro, el último que le llegó: vuelve el botón de entrar.
+            if (muerto) alPedirOtro({ ...pedido, muerto: undefined });
           }}
           autoFocus
         />
@@ -462,11 +511,13 @@ function PasoDelCodigo({
 }
 
 function PasoDelNombre({
+  correo,
   alEntrar,
   alVolver,
 }: {
+  correo: string;
   alEntrar: () => Promise<void>;
-  alVolver: (f: Fallo) => void;
+  alVolver: (f: Fallo | null) => void;
 }) {
   const [nombre, setNombre] = useState(escritoEnLaEntrada.nombre);
   const [malo, setMalo] = useState<string | null>(null);
@@ -485,7 +536,8 @@ function PasoDelNombre({
     enCurso.current = false;
     setGuardando(false);
     // Pasó el tiempo, o la cuenta ya no puede nacer: se empieza otra vez, y el nombre espera escrito.
-    if (r.estado === 410 || r.estado === 403) return alVolver(r);
+    if (r.estado === 410) return alVolver({ clave: PASO_EL_TIEMPO });
+    if (r.estado === 403) return alVolver(r);
     if (r.clave === "identidad.codigo.errores.sin_nombre") return setMalo(r.clave);
     setFallo(r);
   }
@@ -494,6 +546,7 @@ function PasoDelNombre({
     <>
       <Titulo>{texto("talento.entrar.nombre_titulo")}</Titulo>
       <Parrafo>{texto("talento.entrar.nombre_texto")}</Parrafo>
+      <Parrafo tono="suave">{texto("talento.entrar.nombre_con", { correo })}</Parrafo>
       <Formulario
         onSubmit={(e) => {
           e.preventDefault();
@@ -521,6 +574,11 @@ function PasoDelNombre({
           {texto("talento.entrar.seguir")}
         </Boton>
       </Formulario>
+      <FilaDeBotones>
+        <Boton intent="enlace" onClick={() => alVolver(null)}>
+          {texto("talento.entrar.otro_correo")}
+        </Boton>
+      </FilaDeBotones>
     </>
   );
 }

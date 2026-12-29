@@ -22,6 +22,9 @@ describe("RF-TAL-55 y EX-04: cuánto esperar", () => {
   it("RF-TAL-55: la cuenta atrás lleva siempre dos cifras en los segundos", () => {
     expect([60, 42, 5].map(reloj)).toEqual(["1:00", "0:42", "0:05"]);
   });
+  it("RF-TAL-55: con el tope del día dice las horas, no «1380:00»", () => {
+    expect([599, 2400, 82_800].map(reloj)).toEqual(["9:59", "40 minutos", "23 horas"]);
+  });
   it.each([
     ["identidad.codigo.errores.tope", "2400", { espera: "40 minutos" }],
     ["identidad.codigo.errores.espera", "42", { espera: "42 segundos" }],

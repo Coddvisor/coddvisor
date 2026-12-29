@@ -112,10 +112,12 @@ function TarjetaDeLaInvitacion({ children }: { readonly children: ReactNode }) {
 
 function Invitacion() {
   const estado = invitacion.useLoaderData();
+  const { error } = invitacion.useSearch();
   if (estado.paso === "entrar")
     return (
       <Entrada
         comoSeEntra={estado.seEntra}
+        errorDeVuelta={error}
         regreso={A_LA_INVITACION}
         // Con su código, a la vista: la barra ya no lo tiene y otro navegador no lo
         // guardó. El servidor solo se lo muestra al correo invitado.
@@ -145,6 +147,8 @@ export const invitacion = createRoute({
   getParentRoute: () => raiz,
   path: "/invitacion",
   staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
+  validateSearch: (s: Record<string, unknown>): { error?: string } =>
+    typeof s.error === "string" ? { error: s.error } : {},
   loader: cargar,
   component: Invitacion,
 });

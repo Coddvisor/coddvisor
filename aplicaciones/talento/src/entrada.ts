@@ -34,9 +34,14 @@ export const comprobarCodigo = (codigo: string): Promise<Respuesta<CodigoComprob
 export const decirNombre = (nombre: string): Promise<Respuesta<CodigoComprobado>> =>
   operar("entrar:nombre", "/api/auth/codigo/nombre", { cuerpo: { nombre } });
 
+/** Desde aquí la cuenta atrás no se mira segundo a segundo: se dice «40 minutos». */
+const MUCHO = 600;
+
 /** «0:42»: la cuenta atrás que se ve en el botón. */
 export const reloj = (segundos: number): string =>
-  `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
+  segundos >= MUCHO
+    ? cuantoEsperar(segundos)
+    : `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
 
 const UNIDADES = [
   ["hour", 3600],

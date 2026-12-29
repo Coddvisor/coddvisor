@@ -1112,7 +1112,7 @@
       const campo = document.getElementById('en-correo');
       entrada.correo = campo.value.trim();
       if (!entrada.correo) return faltaEnLaEntrada(campo, 'Escriba su correo para enviarle el código.');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(entrada.correo)) return faltaEnLaEntrada(campo, 'Ese correo está incompleto. Debe verse así: nombre@gmail.com.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(entrada.correo)) return faltaEnLaEntrada(campo, 'Revise el correo: va sin espacios, comas ni tildes. Debe verse así: nombre@gmail.com.');
       C.ir('entrar-codigo');
     },
     'entrar-codigo': () => {

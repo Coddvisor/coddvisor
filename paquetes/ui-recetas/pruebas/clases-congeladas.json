@@ -362,7 +362,6 @@
     "c4c00013b0a3": "[&>svg]:shrink-0 [&>svg]:size-icon-sm bg-muted font-medium gap-2 inline-flex items-center leading-small px-3 py-1 rounded-pill self-start text-foreground text-small",
     "c51f93259c73": "font-medium leading-[1.1] text-[5cqw]",
     "c522bbc5936b": "flex flex-col gap-[1cqw]",
-    "c533050279b5": "absolute bg-transparent caret-transparent cursor-text focus-visible:outline-none inset-0 rounded-control selection:bg-transparent size-full text-body text-transparent",
     "c6859b30de28": "font-regular text-muted-foreground text-small",
     "c71eed0d0f3e": "bg-card border border-border-control border-error flex flex-1 font-bold font-mono group-focus-within/codigo:border-ring group-focus-within/codigo:outline-(length:--focus-ring-width) group-focus-within/codigo:outline-ring group-focus-within/codigo:outline-solid h-16 items-center justify-center min-w-0 ml-3 rounded-control text-foreground text-h2",
     "c725723a9f27": "flex gap-2 items-start text-error text-small",
@@ -382,6 +381,7 @@
     "d1ff185903e9": "shrink-0 size-icon-md",
     "d2d9e1f13413": "relative",
     "d32dbfbfb958": "backdrop:bg-foreground backdrop:opacity-(--opacity-disabled) bg-card border border-border dark:backdrop:bg-background inset-x-gutter m-auto max-w-column p-6 rounded-panel text-foreground w-auto",
+    "d335a007e6b3": "absolute bg-transparent caret-transparent cursor-text focus-visible:outline-none forced-colors:opacity-0 inset-0 rounded-control selection:bg-transparent size-full text-body text-transparent",
     "d3a3b5c509c2": "flex flex-col gap-1 min-w-0 pb-4",
     "d493a31c7439": "leading-label m-0 text-label text-subtle-foreground",
     "d4b59e9dbc8d": "bg-success-surface flex gap-3 items-start p-4 rounded-panel text-foreground",
@@ -610,49 +610,49 @@
         "base": "e3b0c44298fc",
         "caja": "25ea855beed2",
         "casilla": "3e283c41d2df",
-        "control": "c533050279b5"
+        "control": "d335a007e6b3"
       },
       "mitad=true": {
         "base": "e3b0c44298fc",
         "caja": "25ea855beed2",
         "casilla": "23791d0f1c26",
-        "control": "c533050279b5"
+        "control": "d335a007e6b3"
       },
       "malo=true": {
         "base": "e3b0c44298fc",
         "caja": "25ea855beed2",
         "casilla": "cd1cdddda1e2",
-        "control": "c533050279b5"
+        "control": "d335a007e6b3"
       },
       "malo=true mitad=true": {
         "base": "e3b0c44298fc",
         "caja": "25ea855beed2",
         "casilla": "5ea8b2fbf52d",
-        "control": "c533050279b5"
+        "control": "d335a007e6b3"
       },
       "aqui=true": {
         "base": "e3b0c44298fc",
         "caja": "25ea855beed2",
         "casilla": "6d0fbda4b53b",
-        "control": "c533050279b5"
+        "control": "d335a007e6b3"
       },
       "aqui=true mitad=true": {
         "base": "e3b0c44298fc",
         "caja": "25ea855beed2",
         "casilla": "50787ac420e3",
-        "control": "c533050279b5"
+        "control": "d335a007e6b3"
       },
       "aqui=true malo=true": {
         "base": "e3b0c44298fc",
         "caja": "25ea855beed2",
         "casilla": "a24517ab3366",
-        "control": "c533050279b5"
+        "control": "d335a007e6b3"
       },
       "aqui=true malo=true mitad=true": {
         "base": "e3b0c44298fc",
         "caja": "25ea855beed2",
         "casilla": "c71eed0d0f3e",
-        "control": "c533050279b5"
+        "control": "d335a007e6b3"
       }
     },
     "cartel": {

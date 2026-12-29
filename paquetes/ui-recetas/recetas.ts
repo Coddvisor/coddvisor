@@ -517,6 +517,8 @@ export const campoDeCodigo = tv({
     control: [
       "absolute inset-0 size-full cursor-text rounded-control bg-transparent text-body text-transparent caret-transparent",
       "selection:bg-transparent focus-visible:outline-none",
+      // En alto contraste el navegador pinta el texto transparente, y el código se leería dos veces.
+      "forced-colors:opacity-0",
     ],
   },
   variants: {

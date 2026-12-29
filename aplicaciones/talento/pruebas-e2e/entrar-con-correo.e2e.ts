@@ -102,6 +102,9 @@ test("RF-TAL-55: sin cuenta, acierta el código, dice su nombre una sola vez, y 
   // Si la página se cierra aquí, al volver sigue en el nombre.
   await page.reload();
   await page.getByLabel(texto("talento.entrar.nombre")).fill(nombre);
+  // En un celular compartido se ve de quién es, y se puede salir con otro correo.
+  await expect(page.getByText(texto("talento.entrar.nombre_con", { correo }))).toBeVisible();
+  await expect(boton(page, "talento.entrar.otro_correo")).toBeVisible();
   await boton(page, "talento.entrar.seguir").click();
   await expect(page).toHaveURL(/\/cuenta$/);
 
@@ -274,8 +277,9 @@ test("RF-TAL-55: un correo que parece mal escrito se corrige con un toque, o sig
   await boton(page, "talento.entrar.enviar_codigo").click();
   await expect(sugerencia).toBeFocused();
   expect(pedidos).toEqual([]);
-  await sugerencia.click();
+  await page.keyboard.press("Enter");
   await expect(elCorreo(page)).toHaveValue("rosa@gmail.com");
+  await expect(elCorreo(page)).toBeFocused();
   await expect(sugerencia).toHaveCount(0);
 
   await elCorreo(page).fill("rosa@gmial.com");
@@ -424,9 +428,163 @@ test("RF-TAL-18 y RF-TAL-55: a quien invitan con un correo que no es de Google, 
   const suya = await otraPagina(browser);
   await suya.goto(enlace);
   await expect(suya.getByText(texto("identidad.invitacion.entrar_texto"))).toBeVisible();
+  // Prueba con un Google que no asegura su correo: sigue en su invitación, y se le pide el código.
+  await suya.goto("/invitacion?error=correo_pide_codigo");
+  await expect(suya.getByRole("alert")).toHaveText(
+    texto("identidad.entrar.errores.google_no_asegura"),
+  );
+  await expect(suya.getByText(texto("identidad.invitacion.entrar_texto"))).toBeVisible();
   await revisar(suya, "la invitación con el correo");
   await entrarConCodigo(suya, correo, nombre);
   await suya.getByRole("button", { name: texto("identidad.invitacion.aceptar") }).click();
   await expect(suya).toHaveURL(/\/avisos$/);
   await suya.context().close();
+});
+
+const pedidoBueno = (segundos: number) => ({
+  status: 202,
+  json: { minutos: 10, cifras: 6, segundos },
+});
+
+test("RF-TAL-55, EX-04: si cambió de lado mientras salía el correo, al pedirlo otra vez llega a donde se escribe", async ({
+  page,
+}) => {
+  const { correo } = PERSONAS.codigoCambiaDeLado;
+  await page.goto("/entrar");
+  await elCorreo(page).fill(correo);
+  // El correo sale, y la respuesta tarda en llegar a la página.
+  await page.route("**/api/auth/codigo/pedir", async (r) => {
+    const respuesta = await r.fetch();
+    await new Promise((sigue) => setTimeout(sigue, 1500));
+    await r.fulfill({ response: respuesta });
+  });
+  const salio = page.waitForResponse("**/api/auth/codigo/pedir");
+  await boton(page, "talento.entrar.enviar_codigo").click();
+  await page.getByRole("link", { name: texto("talento.entrar.negocio") }).click();
+  await salio;
+  await expect(page).toHaveURL(/\/para-negocios$/);
+  await boton(page, "talento.entrar.enviar_codigo").click();
+  await expect(titulo(page, "talento.entrar.codigo_titulo")).toBeVisible();
+  await expect(elEstado(page)).toContainText("Acabamos de enviarle un código");
+});
+
+test("RF-TAL-55: lo que se teclea mientras se revisa no cambia el código que se está revisando", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/codigo/pedir", (r) => r.fulfill(pedidoBueno(60)));
+  let soltar = () => {};
+  const espera = new Promise<void>((s) => {
+    soltar = s;
+  });
+  await page.route("**/api/auth/codigo/comprobar", async (r) => {
+    await espera;
+    await r.fulfill({
+      status: 400,
+      json: { clave: "identidad.codigo.errores.no_coincide", detalle: ["4"] },
+    });
+  });
+  await page.goto("/entrar");
+  await pedir(page, "rosa@example.com");
+  await elCodigo(page).pressSequentially("482914");
+  await expect(boton(page, "talento.entrar.revisando")).toBeVisible();
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("3");
+  await expect(elCodigo(page)).toHaveValue("482914");
+  soltar();
+  await expect(page.getByText(/^Ese no es el código/)).toBeVisible();
+  await expect(elCodigo(page)).toHaveValue("482914");
+});
+
+test("RF-TAL-55, EX-04: en un celular bajo, por qué volvió al correo queda a la vista", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.route("**/api/auth/codigo/pedir", (r) => r.fulfill(pedidoBueno(60)));
+  await responde(page, "comprobar", 403, "identidad.codigo.errores.sin_invitacion");
+  await page.goto("/entrar");
+  await pedir(page, "rosa@example.com");
+  await elCodigo(page).fill("123456");
+  const aviso = page.getByRole("alert");
+  await expect(aviso).toBeVisible();
+  const barra = page.getByRole("navigation").last();
+  const abajo = async () => {
+    const a = await aviso.boundingBox();
+    return (a?.y ?? 0) + (a?.height ?? 0);
+  };
+  const tope = (await barra.boundingBox())?.y ?? 0;
+  expect(tope).toBeGreaterThan(300);
+  await expect.poll(abajo).toBeLessThanOrEqual(tope);
+  expect((await aviso.boundingBox())?.y).toBeGreaterThanOrEqual(0);
+});
+
+test("RF-TAL-55, EX-04: si el otro código no sale o se llegó al tope, dice cuánto falta sin mandar a Google", async ({
+  page,
+}) => {
+  let vez = 0;
+  await page.route("**/api/auth/codigo/pedir", (r) => {
+    vez += 1;
+    if (vez === 1) return r.fulfill(pedidoBueno(0));
+    return vez === 2
+      ? r.fulfill({ status: 503, json: { clave: "identidad.codigo.errores.no_salio" } })
+      : r.fulfill({
+          status: 429,
+          json: { clave: "identidad.codigo.errores.tope", detalle: ["82800"] },
+        });
+  });
+  await page.goto("/entrar");
+  await pedir(page, "rosa@example.com");
+  await boton(page, "talento.entrar.otro_codigo").click();
+  await expect(page.getByRole("alert")).toHaveText(texto("talento.entrar.no_salio_en_otra_app"));
+  // El enlace que se tocó ya no está: el foco no se pierde.
+  await expect(elCodigo(page)).toBeFocused();
+  await boton(page, "talento.entrar.otro_codigo").click();
+  await expect(page.getByRole("alert")).toHaveText(
+    texto("talento.entrar.tope_en_otra_app", { espera: "23 horas" }),
+  );
+  await expect(
+    page.getByRole("button", { name: texto("talento.entrar.otro_en", { tiempo: "23 horas" }) }),
+  ).toBeVisible();
+});
+
+test("RF-TAL-55: un código que ya no sirve lo sigue diciendo al ir al correo y volver, y escribir otro devuelve «Entrar»", async ({
+  page,
+}) => {
+  let pedidos = 0;
+  await page.route("**/api/auth/codigo/pedir", (r) => {
+    pedidos += 1;
+    return pedidos === 1
+      ? r.fulfill(pedidoBueno(50))
+      : r.fulfill({
+          status: 429,
+          json: { clave: "identidad.codigo.errores.espera", detalle: ["40"] },
+        });
+  });
+  await responde(page, "comprobar", 410, "identidad.codigo.errores.vencido");
+  await page.goto("/entrar");
+  await pedir(page, "rosa@example.com");
+  await elCodigo(page).fill("123456");
+  const vencido = page.getByText(texto("identidad.codigo.errores.vencido"));
+  await expect(vencido).toBeVisible();
+  await boton(page, "talento.entrar.otro_correo").click();
+  await boton(page, "talento.entrar.enviar_codigo").click();
+  await expect(vencido).toBeVisible();
+  await expect(boton(page, "talento.entrar.entrar")).toHaveCount(0);
+  await expect(page.getByText(/^Acabamos de enviarle/)).toHaveCount(0);
+  await elCodigo(page).fill("65");
+  await expect(boton(page, "talento.entrar.entrar")).toBeVisible();
+});
+
+test("RF-TAL-55, EX-04: si pasó el tiempo antes de decir el nombre, vuelve al correo y dice que pida otro", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/codigo/pedir", (r) => r.fulfill(pedidoBueno(60)));
+  await page.route("**/api/auth/codigo/comprobar", (r) => r.fulfill({ json: { falta: "nombre" } }));
+  await responde(page, "nombre", 410, "identidad.codigo.errores.ya_no_sirve");
+  await page.goto("/entrar");
+  await pedir(page, "rosa@example.com");
+  await elCodigo(page).fill("123456");
+  await page.getByLabel(texto("talento.entrar.nombre")).fill("Rosa");
+  await boton(page, "talento.entrar.seguir").click();
+  await expect(page.getByRole("alert")).toHaveText(texto("talento.entrar.paso_el_tiempo"));
+  await expect(elCorreo(page)).toHaveValue("rosa@example.com");
 });

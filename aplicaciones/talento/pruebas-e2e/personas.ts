@@ -11,6 +11,7 @@ export const PERSONAS = {
   // un minuto entre dos códigos al mismo.
   codigoNace: { correo: "nace-con-un-codigo@example.com", nombre: "Rosa Quispe" },
   codigoDelAviso: { correo: "viene-de-un-aviso@example.com", nombre: "Rosa Quispe" },
+  codigoCambiaDeLado: { correo: "cambia-de-lado@example.com", nombre: "Rosa Quispe" },
   codigoVuelve: { correo: "vuelve-a-su-codigo@example.com", nombre: "Rosa Quispe" },
   codigoSeEquivoca: { correo: "se-equivoca-de-codigo@example.com", nombre: "Rosa Quispe" },
   codigoPideOtro: { correo: "pide-otro-codigo@example.com", nombre: "Rosa Quispe" },

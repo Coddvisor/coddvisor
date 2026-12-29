@@ -5,7 +5,7 @@
   "identidad.entrar.errores.google_no_asegura": "Para entrar con este correo, pídanos un código. Le llega ahí mismo.",
   "identidad.entrar.errores.sin_acceso": "Ese correo todavía no tiene acceso a Coddvisor. Pídalo y le enviaremos una invitación.",
   "identidad.entrar.errores.sin_negocio": "Su cuenta ya no trabaja en ningún negocio de Coddvisor. Si es un error, hable con el dueño de su negocio.",
-  "identidad.codigo.errores.correo_incompleto": "Ese correo está incompleto. Debe verse así: nombre@gmail.com.",
+  "identidad.codigo.errores.correo_incompleto": "Revise el correo: va sin espacios, comas ni tildes. Debe verse así: nombre@gmail.com.",
   "identidad.codigo.errores.no_salio": "No pudimos enviar el correo. Inténtelo otra vez en un momento o entre con Google.",
   "identidad.codigo.errores.espera": "Acabamos de enviarle un código. Mire en su correo. Puede pedir otro en {espera}.",
   "identidad.codigo.errores.tope": "Ya enviamos varios códigos. Puede pedir otro en {espera}, o entrar con Google.",
