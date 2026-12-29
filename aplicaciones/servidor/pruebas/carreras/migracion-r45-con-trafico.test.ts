@@ -18,7 +18,7 @@ import { entornoDePrueba } from "../apoyo.ts";
 import { type BaseComoPglite, baseComoPglite } from "./base-como-pglite.ts";
 import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./supabase.ts";
 
-const LISTAS = "20270209160000_las_listas_del_perfil.sql";
+const LISTAS = "20270209181000_las_listas_del_perfil.sql";
 let b: BaseDeSupabase | undefined;
 let base: string;
 let d: BaseComoPglite;

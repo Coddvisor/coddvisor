@@ -853,6 +853,19 @@
       "archivo": "modulos/identidad/servidor/autenticacion.ts"
     },
     {
+      "lugar": "El correo con el código para entrar",
+      "que": "El correo de quien pide un código y el mensaje que se le manda, con el código. Nunca su nombre ni si tiene cuenta. Queda también en el buzón de esa persona, que es suyo.",
+      "para": "Que quien no usa Google entre a Talento con su correo (RF-TAL-55).",
+      "plazo": {
+        "regla": "Lo que Resend guarde de cada envío: por confirmar en el plan que se contrate. El código deja de servir a los 10 minutos (identidad.minutos_del_codigo)."
+      },
+      "pais": "Estados Unidos",
+      "empresa": "Resend",
+      "encendido": false,
+      "condicion": "La llave de Resend en el entorno «talento» (T45 de R47), después de contratarlo, de que el aviso de privacidad lo nombre y del trámite por enviar datos a otro país.",
+      "archivo": "paquetes/correo/resend.ts"
+    },
+    {
       "lugar": "La copia diaria de Supabase",
       "que": "La base de Talento entera, también el esquema auth.",
       "para": "Restaurar la base en su lugar si algo sale mal. Nadie la comprobó restaurándola.",

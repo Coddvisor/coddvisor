@@ -1277,6 +1277,28 @@ solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
 - **Lo que espera a R26:** qué nombre lee quien postuló antes y después de un
   cambio. La regla está en la especificación de R26, que todavía no se construye.
 
+## Lo que se decidió en R52 (el menú de cada lado, 28-dic-2026)
+
+La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
+
+- **El menú de la cuenta lleva solo lo del lado de quien mira.** El negocio: Mi
+  negocio, Su equipo (si su papel lo deja), Mi cuenta y Salir. Quien busca
+  trabajo: Mi perfil, Mi cuenta y Salir. Se deshace lo de R12, que llevaba al
+  otro lado desde ahí.
+- **El lado es de la persona, no de la página.** Con un negocio se está de su
+  lado, también en Mi cuenta, la portada y un aviso público (`valeParaLosDos`,
+  `menu.ts`). Lo cambian «Buscar trabajo», Mi perfil y Mis postulaciones; lo
+  devuelve cualquier página del negocio.
+- **Lo elegido vive en la pestaña del navegador** (`lado-elegido.ts`), con
+  la cuenta y el negocio de quien eligió: si entra otra, o registra otro negocio,
+  no vale. No va al servidor, y se olvida al salir.
+- **El paso al otro lado es provisional:** una fila al final de Mi cuenta, solo
+  para quien tiene negocio. Se va con la ronda que haga una cuenta para cada
+  lado.
+- **El panel va después de la cabecera, no dentro,** para tomar los colores de la
+  página: claro en la clara y oscuro en la oscura.
+- **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
+
 ## Lo que no hace
 
 - **No lee el perfil de hoy para el negocio.** El negocio ve solo la copia de

@@ -1,0 +1,16 @@
+{
+  "talento.correo_del_codigo.asunto": "Su código para entrar a Coddvisor Talento",
+  "talento.correo_del_codigo.adelanto": "Escríbalo en la página donde lo pidió. Vale {minutos} minutos.",
+  "talento.correo_del_codigo.empresa": "Coddvisor",
+  "talento.correo_del_codigo.producto": "Talento",
+  "talento.correo_del_codigo.rotulo": "Su código para entrar",
+  "talento.correo_del_codigo.titulo": "Ya casi está en Talento",
+  "talento.correo_del_codigo.escribalo": "Escriba este código en la página donde lo pidió:",
+  "talento.correo_del_codigo.vale": "Vale {minutos} minutos y sirve una sola vez.",
+  "talento.correo_del_codigo.no_lo_pidio": "¿No lo pidió usted?",
+  "talento.correo_del_codigo.no_haga_nada": "No tiene que hacer nada: sin este código nadie entra con su correo.",
+  "talento.correo_del_codigo.no_lo_de": "No se lo dé a nadie, tampoco a quien diga ser de Coddvisor.",
+  "talento.correo_del_codigo.pie_dinero": "Coddvisor Talento nunca le pide dinero ni le escribe primero por WhatsApp.",
+  "talento.correo_del_codigo.pie_lema": "Coddvisor Talento, trabajo cerca de su casa.",
+  "talento.correo_del_codigo.pie_privado": "Servicio privado de Coddvisor. No es del Estado."
+}
