@@ -72,7 +72,8 @@ create trigger de_un_google_que_sigue before insert on control.sesion
   for each row when (coalesce(new.entro_con, 'google') = 'google')
   execute function identidad.sesion_de_un_google_que_sigue();
 
--- La misma de antes, que ahora mira solo los que siguen.
+-- reemplaza: identidad.sumar_google (20270119150000_sumar_google.sql). Misma firma. Mira solo los Google que siguen, para que uno
+-- soltado se pueda volver a sumar; lo demás no cambia.
 create or replace function identidad.sumar_google(p_cuenta uuid, p_id_en_proveedor text, p_alcance text) returns boolean
   language plpgsql security definer
   set search_path = pg_catalog, pg_temp
