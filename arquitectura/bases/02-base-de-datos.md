@@ -1932,7 +1932,12 @@ tomarla. Su huella es un dato personal seudónimo y lleva sus estadísticas en 0
 como la de `control.olvido`. La escriben las puertas de identidad y las de empleo;
 la aplicación no la lee. Su porqué está en
 `../talento/rondas/r21-la-apertura/plan.md`, decisión 25. Pendiente de la
-aprobación de un administrador.
+aprobación de un administrador. Con la solicitud 11 de R21 (T110, 29-dic-2026) la
+tabla anota también lo que el equipo de Coddvisor le quitó a un negocio: un aviso
+que retiró y la dirección de un local que dejó de dar por verificada. La huella de
+un aviso no lo esconde, porque su id es público; por eso la entrada no dice el
+motivo, que quedaría para siempre en la lista de afuera (decisiones 26 y 27 del
+mismo plan).
 
 Con R4 de Talento (decisiones de la fundadora del 7-dic-2026) entra a la lista
 de control `control.cancelacion_del_negocio`: cada entrevista ya aceptada que
