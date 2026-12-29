@@ -3,7 +3,7 @@
 // producto desde la tableta; nada se sale a 320 px; lo que se toca mide 48; y axe no encuentra faltas,
 // en claro ni en oscuro, a 375 ni a 1280.
 import { expect, type Page, test } from "@playwright/test";
-import { ANCHOS, abrir, sinFaltasDeAxe } from "./historias.ts";
+import { ANCHOS, abrir, sinFaltasDeAxe, sinPopover } from "./historias.ts";
 
 const TITULO = "Marco/Marco";
 
@@ -227,9 +227,9 @@ test("EX-26: las pestañas cambian de página con lo que da la web, sin recargar
     const antes = page.url();
     await page
       .getByRole("navigation", { name: "Menú" })
-      .getByRole("link", { name: "Su equipo" })
+      .getByRole("link", { name: "Inicio" })
       .click();
-    await expect(page.getByText("Fue a #equipo")).toBeVisible();
+    await expect(page.getByText("Fue a #inicio-del-negocio")).toBeVisible();
     expect(page.url()).toBe(antes);
   }
 });
@@ -253,6 +253,57 @@ test("EX-18: la cuenta de la barra abre su menú hacia arriba, y Escape devuelve
   await expect(cuenta).toBeFocused();
   await expect(cuenta).toHaveAttribute("aria-expanded", "false");
 });
+
+for (const caso of ["con popover", "sin popover"] as const) {
+  test(`RF-TAL-59, EX-08, EX-18: ${caso}, el panel de la cuenta tiene los colores de la página y no los de la cabecera, y se maneja con el teclado y con el dedo`, async ({
+    page,
+  }) => {
+    if (caso === "sin popover") await sinPopover(page);
+    for (const ancho of ANCHOS) {
+      await page.setViewportSize(ancho);
+      for (const modo of ["claro", "oscuro"]) {
+        const donde = `a ${ancho.width}, en ${modo}`;
+        await abrir(page, TITULO, "ElNegocio", { modo });
+        const boton = page.getByRole("banner").getByRole("button", { name: "Su cuenta" });
+        const panel = page.locator(`[id="${await boton.getAttribute("aria-controls")}"]`);
+        await boton.focus();
+        await page.keyboard.press("Enter");
+        await expect(panel, donde).toBeVisible();
+        // El fondo de una tarjeta de la página, tomado de una pieza puesta ahí mismo.
+        const [suyo, deLaPagina] = await panel.evaluate((e) => {
+          const muestra = document.createElement("div");
+          muestra.className = "bg-popover";
+          document.querySelector("main")?.append(muestra);
+          const fondo = getComputedStyle(muestra).backgroundColor;
+          muestra.remove();
+          return [getComputedStyle(e).backgroundColor, fondo];
+        });
+        expect(suyo, donde).toBe(deLaPagina);
+        // Bajo su botón y dentro de la pantalla.
+        const caja = await panel.boundingBox();
+        const delBoton = await boton.boundingBox();
+        if (!caja || !delBoton) throw new Error("No se pintó el panel");
+        expect(caja.y, donde).toBeGreaterThanOrEqual(delBoton.y + delBoton.height);
+        expect(caja.x + caja.width, donde).toBeLessThanOrEqual(ancho.width);
+        await sinFaltasDeAxe(page, `el panel de la cuenta, ${donde}`);
+        // Tab entra a la lista, y Escape la cierra y devuelve el foco.
+        await page.keyboard.press("Tab");
+        await expect(panel.locator(":focus"), donde).toHaveCount(1);
+        await page.keyboard.press("Escape");
+        await expect(panel, donde).toBeHidden();
+        await expect(boton, donde).toBeFocused();
+        // Tocar una fila la abre; tocar fuera cierra.
+        await boton.click();
+        await page.mouse.click(5, 400);
+        await expect(panel, donde).toBeHidden();
+        await boton.click();
+        await panel.getByRole("link", { name: "Mi cuenta" }).click();
+        await expect(page.getByText("Fue a #cuenta"), donde).toBeVisible();
+        await expect(panel, donde).toBeHidden();
+      }
+    }
+  });
+}
 
 test("EX-18: el mensaje pasajero queda sobre la barra de abajo en el teléfono, sin tapar sus pestañas, y al pie en la computadora", async ({
   page,

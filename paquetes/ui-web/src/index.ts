@@ -59,6 +59,7 @@ export {
   ListaConBarras,
 } from "./Graficos.tsx";
 export {
+  IconoAjustes,
   IconoAlerta,
   IconoBillete,
   IconoBuscar,

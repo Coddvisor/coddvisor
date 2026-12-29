@@ -65,6 +65,7 @@
     --spacing-master-narrow: 360px;
     --spacing-masthead: 4rem;
     --spacing-masthead-phone: 3.625rem;
+    --spacing-menu: 232px;
     --spacing-panel: 35rem;
     --spacing-radio: 1.125rem;
     --spacing-sidebar: 15.5rem;
@@ -288,6 +289,7 @@
     --size-master-narrow: 360px;
     --size-masthead: 4rem;
     --size-masthead-phone: 3.625rem;
+    --size-menu: 232px;
     --size-panel: 35rem;
     --size-radio: 1.125rem;
     --size-sidebar: 15.5rem;

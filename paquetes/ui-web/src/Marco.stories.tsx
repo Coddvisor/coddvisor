@@ -10,10 +10,12 @@ import { Boton } from "./Boton.tsx";
 import { ListaDeDatos, Tarjeta } from "./Composicion.tsx";
 import { Encabezado } from "./Encabezado.tsx";
 import {
+  IconoAjustes,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
   IconoLibro,
+  IconoLista,
   IconoMaletin,
   IconoMas,
   IconoSalir,
@@ -185,8 +187,8 @@ export const ElNegocio: StoryObj<typeof Marco> = {
   render: () => (
     <ConNavegacion
       pestanas={[
+        { texto: "Inicio", href: "#inicio-del-negocio", icono: <IconoLista /> },
         { texto: "Mis avisos", href: "#avisos", icono: <IconoMaletin />, marcada: true },
-        { texto: "Su equipo", href: "#equipo", icono: <IconoUsuarios /> },
       ]}
       accion={{ texto: "Publicar", href: "#publicar", icono: <IconoMas /> }}
       cuenta={{
@@ -196,8 +198,9 @@ export const ElNegocio: StoryObj<typeof Marco> = {
         icono: <IconoUsuario />,
         grupos: [
           [
-            { texto: "Mi cuenta", href: "#cuenta" },
-            { texto: "Buscar trabajo", href: "#avisos-publicos", icono: <IconoBuscar /> },
+            { texto: "Mi negocio", href: "#negocio", icono: <IconoTienda /> },
+            { texto: "Su equipo", href: "#equipo", icono: <IconoUsuarios /> },
+            { texto: "Mi cuenta", href: "#cuenta", icono: <IconoAjustes /> },
           ],
           [salir],
         ],

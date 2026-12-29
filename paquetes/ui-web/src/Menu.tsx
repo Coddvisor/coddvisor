@@ -8,8 +8,21 @@
 // encima si el botón está en la mitad de abajo de la pantalla, y se cierra si la página se mueve. Un
 // navegador anterior a 2023 no conoce popover: ahí la lista se abre dentro de la página, junto a su
 // botón, y este programa hace lo que haría el navegador.
+//
+// El botón y su panel son dos piezas (BotonDelMenu y PanelDelMenu) unidas por useMenu. Casi siempre van
+// juntas, con Menu. El Marco las separa: el botón va en la cabecera oscura y el panel justo después, para
+// que tome los colores de la página y no los de la cabecera (RF-TAL-59).
 import { menu, type PropsDeMenu } from "@coddvisor/ui-recetas";
-import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  Fragment,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
 export type ElementoDelMenu =
@@ -17,6 +30,8 @@ export type ElementoDelMenu =
       readonly texto: string;
       /** Lleva a otra página. */
       readonly href: string;
+      /** Al tocarlo, antes de navegar. */
+      readonly alTocar?: (() => void) | undefined;
       readonly icono?: ReactNode;
     }
   | {
@@ -75,69 +90,87 @@ function conocePopover(): boolean {
   return typeof HTMLElement === "undefined" || Object.hasOwn(HTMLElement.prototype, "popover");
 }
 
-export function Menu({ etiqueta, boton, titulo, grupos, forma, marcado }: PropsDelMenu) {
+/** Lo que une al botón con su panel, estén juntos o no. */
+export interface ControlDelMenu {
+  readonly id: string;
+  readonly abierto: boolean;
+  /** Si el panel va en la capa de arriba del navegador (popover). */
+  readonly encima: boolean;
+  readonly boton: RefObject<HTMLButtonElement | null>;
+  readonly ponerPanel: (e: HTMLDivElement | null) => void;
+  readonly cerrar: () => void;
+  readonly alternar: () => void;
+  readonly alPerderElFoco: (e: FocusEvent) => void;
+}
+
+/** Un menú: su botón y su panel. `separado` si el panel no va junto al botón: sin popover, va fijo en la pantalla. */
+export function useMenu({
+  separado = false,
+}: {
+  readonly separado?: boolean;
+} = {}): ControlDelMenu {
   const [encima] = useState(conocePopover);
   const [abierto, setAbierto] = useState(false);
   const id = useId();
-  const raiz = useRef<HTMLDivElement>(null);
-  const botonRef = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const s = menu({ forma, encima });
+  const boton = useRef<HTMLButtonElement>(null);
+  // Con estado y no con una referencia: el panel puede llegar después, cuando se sabe quién entró.
+  const [panel, ponerPanel] = useState<HTMLDivElement | null>(null);
 
   const cerrar = () => {
     if (encima) {
-      if (panel.current?.matches(":popover-open")) panel.current.hidePopover();
+      if (panel?.matches(":popover-open")) panel.hidePopover();
     } else setAbierto(false);
   };
 
   // Con popover: el navegador abre y cierra; aquí se ubica la lista y se sigue si está abierta.
   useEffect(() => {
-    const p = panel.current;
-    const b = botonRef.current;
-    if (!encima || !p || !b) return;
+    if (!encima || !panel) return;
     const antes = (e: Event) => {
-      if ((e as ToggleEvent).newState !== "open") return;
-      ubicar(p, b);
+      if ((e as ToggleEvent).newState !== "open" || !boton.current) return;
+      ubicar(panel, boton.current);
     };
     const despues = (e: Event) => {
       const abre = (e as ToggleEvent).newState === "open";
       setAbierto(abre);
       // Al cerrar con el foco dentro de la lista, o perdido, vuelve al botón.
       const foco = document.activeElement;
-      if (!abre && (foco === null || foco === document.body || p.contains(foco))) b.focus();
+      if (!abre && (foco === null || foco === document.body || panel.contains(foco)))
+        boton.current?.focus();
     };
-    p.addEventListener("beforetoggle", antes);
-    p.addEventListener("toggle", despues);
+    panel.addEventListener("beforetoggle", antes);
+    panel.addEventListener("toggle", despues);
     return () => {
-      p.removeEventListener("beforetoggle", antes);
-      p.removeEventListener("toggle", despues);
+      panel.removeEventListener("beforetoggle", antes);
+      panel.removeEventListener("toggle", despues);
     };
-  }, [encima]);
+  }, [encima, panel]);
 
   // Abierta, se cierra si la página se mueve (con popover), o con Escape y al tocar fuera (sin popover).
   useEffect(() => {
-    if (!abierto) return;
+    if (!abierto || !panel) return;
     if (encima) {
       const alMoverse = () => {
-        if (panel.current?.matches(":popover-open")) panel.current.hidePopover();
+        if (panel.matches(":popover-open")) panel.hidePopover();
       };
       window.addEventListener("scroll", alMoverse, { passive: true, capture: true });
       return () => window.removeEventListener("scroll", alMoverse, { capture: true });
     }
-    // Dentro de una caja que la recortaría (una tabla), va fija en la pantalla y sigue su botón.
-    const fija = raiz.current !== null && enCajaQueRecorta(raiz.current);
-    if (fija && panel.current && botonRef.current) {
-      panel.current.style.setProperty("position", "fixed");
-      ubicar(panel.current, botonRef.current);
+    // Lejos de su botón, o en una caja que la recortaría (una tabla), va fija en la pantalla y sigue su botón.
+    const b = boton.current;
+    const fija = b !== null && (separado || enCajaQueRecorta(b));
+    if (fija) {
+      panel.style.setProperty("position", "fixed");
+      ubicar(panel, b);
     }
     const alMoverse = () => setAbierto(false);
     const alTocarFuera = (e: PointerEvent) => {
-      if (!raiz.current?.contains(e.target as Node)) setAbierto(false);
+      const donde = e.target as Node;
+      if (!b?.contains(donde) && !panel.contains(donde)) setAbierto(false);
     };
     const alEscape = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setAbierto(false);
-      botonRef.current?.focus();
+      b?.focus();
     };
     document.addEventListener("pointerdown", alTocarFuera);
     document.addEventListener("keydown", alEscape);
@@ -147,71 +180,132 @@ export function Menu({ etiqueta, boton, titulo, grupos, forma, marcado }: PropsD
       document.removeEventListener("pointerdown", alTocarFuera);
       document.removeEventListener("keydown", alEscape);
     };
-  }, [abierto, encima]);
+  }, [abierto, encima, panel, separado]);
 
+  return {
+    id,
+    abierto,
+    encima,
+    boton,
+    ponerPanel,
+    cerrar,
+    alternar: () => setAbierto((a) => !a),
+    alPerderElFoco: (e) => {
+      // Con Tab se puede salir de la lista: abierta, taparía la fila siguiente (EX-18). Un instante
+      // después, cuando el foco ya llegó, para que el navegador no lo devuelva al botón.
+      const destino = e.relatedTarget;
+      if (destino && !boton.current?.contains(destino) && !panel?.contains(destino))
+        setTimeout(cerrar, 0);
+    },
+  };
+}
+
+/** El botón que abre el menú. */
+export function BotonDelMenu({
+  control: c,
+  etiqueta,
+  boton,
+  forma,
+  marcado,
+}: Pick<PropsDelMenu, "etiqueta" | "boton" | "forma" | "marcado"> & {
+  readonly control: ControlDelMenu;
+}) {
+  const s = menu({ forma, encima: c.encima });
+  return (
+    <button
+      ref={c.boton}
+      type="button"
+      className={s.boton()}
+      aria-expanded={c.abierto}
+      aria-controls={c.id}
+      aria-current={marcado ? "page" : undefined}
+      popoverTarget={c.encima ? c.id : undefined}
+      onClick={c.encima ? undefined : c.alternar}
+      onBlur={c.alPerderElFoco}
+    >
+      {etiqueta ? <span className={s.oculto()}>{etiqueta}</span> : null}
+      {boton}
+    </button>
+  );
+}
+
+/** El panel del menú: el título y los grupos de su lista. */
+export function PanelDelMenu({
+  control: c,
+  titulo,
+  grupos,
+  forma,
+  region,
+}: Pick<PropsDelMenu, "titulo" | "grupos" | "forma"> & {
+  readonly control: ControlDelMenu;
+  /** Su nombre como región de la página, si va fuera de la región de su botón. */
+  readonly region?: string | undefined;
+}) {
+  const s = menu({ forma, encima: c.encima });
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: no se toca; solo oye que el foco se fue.
     <div
-      ref={raiz}
-      className={s.raiz()}
-      onBlur={(e) => {
-        // Con Tab se puede salir de la lista: abierta, taparía la fila siguiente (EX-18). Un instante
-        // después, cuando el foco ya llegó, para que el navegador no lo devuelva al botón.
-        const destino = e.relatedTarget;
-        if (destino && !e.currentTarget.contains(destino)) setTimeout(cerrar, 0);
-      }}
+      ref={c.ponerPanel}
+      id={c.id}
+      {...(region ? { role: "region", "aria-label": region } : {})}
+      popover={c.encima ? "auto" : undefined}
+      data-abierto={!c.encima && c.abierto ? "" : undefined}
+      className={s.panel()}
+      onBlur={c.alPerderElFoco}
     >
-      <button
-        ref={botonRef}
-        type="button"
-        className={s.boton()}
-        aria-expanded={abierto}
-        aria-controls={id}
-        aria-current={marcado ? "page" : undefined}
-        popoverTarget={encima ? id : undefined}
-        onClick={encima ? undefined : () => setAbierto((a) => !a)}
-      >
-        {etiqueta ? <span className={s.oculto()}>{etiqueta}</span> : null}
-        {boton}
-      </button>
-      <div
-        ref={panel}
-        id={id}
-        popover={encima ? "auto" : undefined}
-        data-abierto={!encima && abierto ? "" : undefined}
-        className={s.panel()}
-      >
-        {titulo ? <p className={s.titulo()}>{titulo}</p> : null}
-        {grupos.map((grupo, i) => (
-          <Fragment key={grupo.map((e) => e.texto).join("|")}>
-            {i > 0 ? <hr className={s.separador()} /> : null}
-            <ul className={s.lista()}>
-              {grupo.map((e) => (
-                <li key={e.texto}>
-                  {"href" in e ? (
-                    <EnlaceDeLaPagina href={e.href} className={s.elemento()} onClick={cerrar}>
-                      {e.icono}
-                      {e.texto}
-                    </EnlaceDeLaPagina>
-                  ) : (
-                    <button
-                      type="button"
-                      className={s.elemento()}
-                      onClick={() => {
-                        cerrar();
-                        e.alElegir();
-                      }}
-                    >
-                      {e.icono}
-                      {e.texto}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Fragment>
-        ))}
-      </div>
+      {titulo ? <p className={s.titulo()}>{titulo}</p> : null}
+      {grupos.map((grupo, i) => (
+        <Fragment key={grupo.map((e) => e.texto).join("|")}>
+          {i > 0 ? <hr className={s.separador()} /> : null}
+          <ul className={s.lista()}>
+            {grupo.map((e) => (
+              <li key={e.texto}>
+                {"href" in e ? (
+                  <EnlaceDeLaPagina
+                    href={e.href}
+                    className={s.elemento()}
+                    onClick={() => {
+                      e.alTocar?.();
+                      c.cerrar();
+                    }}
+                  >
+                    {e.icono}
+                    {e.texto}
+                  </EnlaceDeLaPagina>
+                ) : (
+                  <button
+                    type="button"
+                    className={s.elemento()}
+                    onClick={() => {
+                      c.cerrar();
+                      e.alElegir();
+                    }}
+                  >
+                    {e.icono}
+                    {e.texto}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+export function Menu({ etiqueta, boton, titulo, grupos, forma, marcado }: PropsDelMenu) {
+  const control = useMenu();
+  return (
+    <div className={menu({ forma, encima: control.encima }).raiz()}>
+      <BotonDelMenu
+        control={control}
+        etiqueta={etiqueta}
+        boton={boton}
+        forma={forma}
+        marcado={marcado}
+      />
+      <PanelDelMenu control={control} titulo={titulo} grupos={grupos} forma={forma} />
     </div>
   );
 }

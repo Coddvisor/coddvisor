@@ -1331,7 +1331,9 @@ export const menu = tv({
       FOCO,
     ],
     panel: [
-      "m-0 w-max max-w-aside-narrow p-2 rounded-panel border border-border bg-popover text-popover-foreground",
+      "m-0 w-max min-w-menu max-w-aside-narrow p-2 rounded-panel border border-border bg-popover text-popover-foreground",
+      // Flota sobre la página, así que lleva sombra (EX-17).
+      "shadow-menu",
       "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
       "starting:open:opacity-0 motion-safe:starting:open:-translate-y-(--motion-panel-drop)",
     ],

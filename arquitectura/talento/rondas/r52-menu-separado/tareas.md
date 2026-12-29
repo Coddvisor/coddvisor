@@ -6,10 +6,10 @@ Fecha: 2026-12-28
 - [ ] T1 El engranaje en el catálogo y en «Mi cuenta». Cumple: EX-08, EX-18.
   Hecho cuando: las pruebas de los íconos pasan y «Mi cuenta» y «Mi perfil» ya no
   llevan el mismo.
-- [ ] T2 El panel del menú de la cuenta, después de la cabecera, con el ancho
+- [x] T2 El panel del menú de la cuenta, después de la cabecera, con el ancho
   mínimo y la sombra de la maqueta. Cumple: RF-TAL-59, EX-08, EX-18.
   Hecho cuando: pasan las pruebas de componentes «el panel sigue el tema de la
-  página» y, sin `popover`, «tocar una fila la abre» y «Tab entra», y las de los menús de las tablas.
+  página» y, sin `popover`, «tocar una fila la abre» y «Tab entra», y las de los menús de las tablas. (hecha por FA, 2026-12-29)
 - [ ] T3 El lado elegido, por pestaña y por cuenta. Cumple: RF-TAL-59.
   Hecho cuando: pasa `lado-elegido.test.ts`: sigue al recargar, no vale para otra
   cuenta, no se guarda sin negocio, se olvida al salir y aguanta un navegador que no deja guardar.

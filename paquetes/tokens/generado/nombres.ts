@@ -223,6 +223,7 @@ export const variables = [
   "--size-master-narrow",
   "--size-masthead",
   "--size-masthead-phone",
+  "--size-menu",
   "--size-panel",
   "--size-radio",
   "--size-sidebar",
