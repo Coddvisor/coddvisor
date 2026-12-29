@@ -649,9 +649,16 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     // existían las dos entradas de quien entró después de la copia.
     const yaEstaban = (tipo: string) => ({ ...NADA, ya_estaban: deLaCopiaPorTipo.get(tipo) ?? 0 });
     assert.strictEqual(deLaCopiaPorTipo.get("membresia"), 2, "las de quien volvió");
+    // Una baja anota dos entradas en el mismo instante, y su id solo dice el
+    // milisegundo: si la baja va primero, ya le archivó el rol a la otra.
+    const [primera] = lista
+      .filter((e) => e.huella === resumen(baja.m))
+      .toSorted((x, y) => (x.id < y.id ? -1 : 1));
+    const yaArchivado = primera?.como_quedo === "de_baja" ? 1 : 0;
     assert.deepStrictEqual(dice.membresia, {
-      ...yaEstaban("membresia"),
-      aplicadas: 4,
+      ...NADA,
+      ya_estaban: 2 + yaArchivado,
+      aplicadas: 4 - yaArchivado,
       no_existian: 2,
       del_principal: 1,
     });
