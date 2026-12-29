@@ -178,5 +178,15 @@
   "20270201221000_cerrar_sesiones_e_invitaciones.sql": "6a70df3dafdaa6a21a00d43c523e6ae6c15113d4e3c9d804335ba01e98f8b4ff",
   "20270201222000_el_rol_del_flujo_de_restaurar.sql": "def35281a7336a28597356b736c5f52f3d64b98665fbbf6a2a5e6effc186ebab",
   "20270207090000_el_caso_dice_lo_que_se_reporto.sql": "a450c237e9db98930df616fda8dfdcbc183e6653cf9e75baabce6c93c682eff3",
-  "20270207135500_los_numeros_del_codigo.sql": "8d39780db030fe7057eb8d623509b2a23de46c9203abf68e860656bf03fdbbd9"
+  "20270209090000_dos_accesos_mas.sql": "16a38cc18237c4d975ffe9912a8a5bdad97e9c029662e0fe729ef42aabe8a9de",
+  "20270209091000_la_lista_trae_avisos_y_direcciones.sql": "7183fb89c83233886a580c63a74ee6c664922070c1ec5a5c47ad310e7f3a4ce7",
+  "20270209100000_el_nucleo_que_retira_un_aviso.sql": "074ffd3e0ebb3801709b8a52a733109d75994d7574d9e00e9cc10eed3c2e4ff6",
+  "20270209110000_retirado_al_restaurar.sql": "fe5f46f8a5691a946d7fde66507e63162999069d6cafd611000e02dd627db2e3",
+  "20270209120000_la_direccion_que_se_quita_al_restaurar.sql": "7b91784bbada5b8e0e74e22ff24102a43d633c34f20472cb15b9922c9b8f5fbb",
+  "20270209130000_retirar_sin_quien_al_restaurar.sql": "4519123dc97c2879263097631b290e055a027cff4c3f1d17bcbff7c7eca0233f",
+  "20270209131000_volver_a_quitar_avisos_y_direcciones.sql": "704c8ae8aaa15e95666658b6cc1d56c2f21965f8ad0316c08bca2239f5967c83",
+  "20270209140000_publicar_un_borrador_ya_retirado.sql": "b7420451eb32837c3c699c132df40e94d718e572a71097a59aaa7a0b671cbe0d",
+  "20270209150000_anotar_los_avisos_retirados.sql": "9f14ffc06bf61e1bf74943976298ecbd3679d73d3b3540ec25e38e5e7ec7b77b",
+  "20270209151000_anotar_las_direcciones_revocadas.sql": "8a598b50f1b774b3744d5e7f4da9b54ed5ef555162ff74d69e0668866017cb7a",
+  "20270209180000_los_numeros_del_codigo.sql": "8d39780db030fe7057eb8d623509b2a23de46c9203abf68e860656bf03fdbbd9"
 }
