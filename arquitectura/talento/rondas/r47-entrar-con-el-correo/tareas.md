@@ -3,7 +3,7 @@
 Autor: FA
 Fecha: 2026-12-23
 
-Van en cinco solicitudes de código, en el orden del plan. Cada tarea empieza por su
+Van en seis solicitudes de código, en el orden del plan (la 4b se sumó el 29-dic-2026). Cada tarea empieza por su
 prueba, que falla. Las solicitudes 1 y 2 pueden ir a la vez. La 4 espera a R25 en `main`,
 y la 5, a que un administrador contrate Resend y el aviso de privacidad lo nombre. Hasta la 5 no cambia nada a la vista.
 
@@ -170,23 +170,38 @@ Empieza con R25 en `main`.
   Hecho cuando: axe no da faltas, `peso.e2e.ts` pasa sin tocarlo y no queda un hallazgo sin
   respuesta. (hecha por FA, 2026-12-28)
 
+## Solicitud 4b: sacar al Google que no asegura el correo
+
+Espera a la 3 en `main`. Se sumó el 29-dic-2026, por decisión de FA (plan, decisión 12).
+
+- [ ] T42 La puerta de la base que suelta ese Google y cierra sus sesiones, y lo que busca un
+  Google mira solo los activos. Necesita: T23. Cumple: RF-TAL-55, RF-TAL-01.
+  Hecho cuando: pasan «el Google soltado ya no es de la cuenta», «con Gmail no cambia nada» y
+  «se puede volver a sumar».
+- [ ] T43 Entrar con un código la llama en su misma transacción, con su revisión adversaria.
+  Necesita: T42. Cumple: RF-TAL-55, RF-TAL-01.
+  Hecho cuando: ese Google lee que pida un código, su sesión abierta deja de valer, el de una
+  organización vuelve a entrar a la misma cuenta, y si algo falla en el camino no se suelta nada.
+
 ## Solicitud 5: encenderlo
+
+(Cambio del 29-dic-2026: sus tareas eran T42 a T45.)
 
 Espera a que un administrador contrate Resend para los códigos y prepare su dominio, y a que
 el aviso de privacidad lo nombre. La llave es el único interruptor: con ella puesta, cualquiera
 puede pedir un código.
 
-- [ ] T42 El aviso de privacidad nombra a Resend, y está hecho el trámite por enviar datos a
+- [ ] T44 El aviso de privacidad nombra a Resend, y está hecho el trámite por enviar datos a
   otro país. Los hacen el abogado y un administrador. Cumple: RNF-PRI-03.
   Hecho cuando: la versión publicada lo dice y el trámite tiene su constancia.
-- [ ] T43 Las llaves en el flujo, solo en el entorno «talento». Necesita: T28, T41, T42. Cumple:
+- [ ] T45 Las llaves en el flujo, solo en el entorno «talento». Necesita: T28, T41, T44, T43. Cumple:
   RF-TAL-55.
   Hecho cuando: pasa «ningún otro flujo las nombra» y, sin ellas, el flujo termina bien.
-- [ ] T44 La revisión adversaria de lo encendido y un código de verdad a un buzón de FA.
-  Necesita: T43. Cumple: RF-TAL-55, RNF-USA-01.
+- [ ] T46 La revisión adversaria de lo encendido y un código de verdad a un buzón de FA.
+  Necesita: T45. Cumple: RF-TAL-55, RNF-USA-01.
   Hecho cuando: FA entra con él, y el correo se lee bien en Gmail y en el del iPhone, en claro,
   en oscuro y sin imágenes.
-- [ ] T45 Con celulares de verdad, desde Facebook, y con cinco personas que buscan trabajo.
-  Necesita: T44. Cumple: RNF-USA-01, EX-12.
+- [ ] T47 Con celulares de verdad, desde Facebook, y con cinco personas que buscan trabajo.
+  Necesita: T46. Cumple: RNF-USA-01, EX-12.
   Hecho cuando: en un Android y en un iPhone se vuelve al paso del código, y al menos cuatro de
   las cinco entran solas.

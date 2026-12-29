@@ -559,4 +559,9 @@ export const PERSONAS = {
     correo: "ficha-cancela-al-guardar@example.com",
     nombre: "Dueña de Prueba",
   },
+  fichaCancelaConAlgoEscrito: {
+    correo: "ficha-cancela-con-algo-escrito@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  fichaYaResuelta: { correo: "ficha-ya-resuelta@example.com", nombre: "Dueña de Prueba" },
 } as const;

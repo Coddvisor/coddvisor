@@ -3,6 +3,18 @@
   "fuera_de_alcance": "sistema/ (la base coddvisor-sistema) y el sitio (coddvisor-web, que vive en el repositorio Coddvisor/web) siguen en arquitectura/propuestas/datos-personales.md y banco-de-datos-personales.md. De ellos aquí figuran solo los flujos de este repositorio que se conectan a su base, porque corren en máquinas de GitHub.",
   "tablas": [
     {
+      "columna": "control.acceso_retirado.resumen",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona a la que se le quitó un acceso, o que se lo quitó a un negocio: es el SHA-256, sin secreto, del id de una membresía, de un lugar del equipo de Coddvisor, de una postulación o de una entrevista.",
+      "para": "Volver a quitar ese acceso si se restaura una copia de antes (RF-TAL-16): sin esto, quien se dio de baja volvería a leer las postulaciones, y un negocio volvería a ver a quien se retiró o lo bloqueó. Quien lee esta lista y las tablas de esas filas, o tiene una copia, calcula la huella de cada una y sabe a quién se le quitó el acceso, quién se retiró o quién bloqueó, y qué día. Por eso es un dato personal, seudónimo.",
+      "plazo": {
+        "regla": "No se borra: la lista solo se anexa (BD-16) y tiene que durar más que la copia más vieja que todavía devuelva ese acceso."
+      },
+      "al_olvidar": "Queda: la fila que nombra deja de decir de quién es (la postulación y la entrevista pierden su cuenta, empleo.olvidar_persona_de), y la membresía es del negocio. Un lugar del equipo de Coddvisor conserva su cuenta (control.equipo_coddvisor.cuenta_id), y esa cuenta queda sin nombre, correo ni imagen."
+    },
+    {
       "columna": "control.alta_permitida.correo",
       "bases": [
         "coddvisor-talento-comunidad",
@@ -720,7 +732,7 @@
       "pais": "Estados Unidos",
       "empresa": "Resend",
       "encendido": false,
-      "condicion": "La llave de Resend en el entorno «talento» (T43 de R47), después de contratarlo, de que el aviso de privacidad lo nombre y del trámite por enviar datos a otro país.",
+      "condicion": "La llave de Resend en el entorno «talento» (T45 de R47), después de contratarlo, de que el aviso de privacidad lo nombre y del trámite por enviar datos a otro país.",
       "archivo": "paquetes/correo/resend.ts"
     },
     {

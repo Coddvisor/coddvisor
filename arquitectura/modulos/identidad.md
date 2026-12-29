@@ -107,6 +107,9 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.invitar`, `identidad.cancelar_invitacion`, `identidad.cambiar_rol`, `identidad.cambiar_situacion`, `identidad.agregar_local` | El servidor, con el negocio abierto. Cada una revisa el permiso con `identidad.exigir_permiso` | Invitar con un rol, cancelar, cambiar el rol, suspender, reactivar o dar de baja, y sumar un local (RF-TAL-18, R6). Ver «Integrantes (R6)» |
 | `identidad.olvidar_locales` | El servidor, con el negocio abierto, y solo para su única persona (CV195 con otra activa o suspendida) | Borra la dirección de todos los locales (RF-TAL-16, R21): cancela las invitaciones pendientes y llama a `identidad.olvidar_local_de` por cada uno. No se deshace. Solo en la base pública |
 | `identidad.olvidar_local_de` | `identidad.olvidar_locales` y, después de restaurar una copia, volver a olvidar (R21); la aplicación no la ejecuta | El núcleo: vacía el nombre, la dirección, el distrito y su código, deja el local `eliminado` con su fecha y rehace la huella con que se sumó. Un local olvidado ya no cambia (CV004). Lo de Talento lo hace un disparador de empleo (`empleo.md`, «Borrar la dirección»). Solo en la base pública |
+| `identidad.quitar_acceso_de`, `identidad.cancelar_invitacion_de` | `identidad.cambiar_situacion` y `identidad.cancelar_invitacion`, y volver a olvidar (R21); la aplicación no las ejecuta | Los núcleos: suspender, dar de baja o dejar sin rol a un integrante, nunca al dueño principal; y cancelar una invitación pendiente. No revisan quién lo pide (RF-TAL-16) |
+| `identidad.cerrar_lugar_del_equipo_de` | Volver a olvidar (R21); la aplicación no la ejecuta | Cierra un lugar del equipo de Coddvisor en el día que se le dice; nunca lo abre ni lo alarga |
+| `identidad.cerrar_todas_las_sesiones`, `identidad.cancelar_invitaciones_pendientes` | El rol del flujo que restaura una copia, `coddvisor_olvidos` (R21) | Cierran todas las sesiones y cancelan, sin correo, todas las invitaciones pendientes: la copia las devuelve y no se sabe cuáles ya no valían |
 | `identidad.encender_modulo` | El servidor, con el negocio abierto. Revisa el permiso `configuracion.modulos` | Enciende o apaga un módulo del negocio (RF-REG-03). Ver «Encender y apagar módulos» |
 | `identidad.ver_invitacion`, `identidad.aceptar_invitacion` | El servidor, con la persona abierta, sin negocio | Mirar y aceptar la invitación del enlace (R6) |
 | `identidad.membresia_vigente`, `identidad.locales_con_permiso`, `identidad.mis_permisos`, `identidad.roles_que_doy`, `identidad.integrantes`, `identidad.invitaciones_pendientes` | El servidor y las puertas de otros módulos | Lo que se lee: la membresía activa de este momento, dónde vale un permiso, los permisos y roles que da la cuenta, y la lista del equipo (R6) |
@@ -356,10 +359,10 @@ donde ya nacen con Google.
     conexión.
   - Quien pide para el correo de otra persona puede notar, por el tope, que hace poco
     se pidió uno. No dice si tiene cuenta.
-- **Por decidir, antes de encenderlo.** Una cuenta que nació con un Google que no
-  asegura su correo (un Hotmail) queda abierta también para ese Google. Si el buzón
-  cambió de dueño, la persona anterior sigue entrando a la cuenta que la de hoy usa
-  con su código.
+- **Por construir, antes de encenderlo (T42 y T43 de R47).** Una cuenta que nació con
+  un Google que no asegura su correo (un Hotmail) queda abierta también para ese
+  Google. FA decidió el 29-dic-2026 que acertar un código lo saca y cierra sus
+  sesiones (plan de R47, decisión 12).
 - **Falta** el trabajo que vacía los códigos viejos (`identidad.limpiar_codigos`):
   lo trae T24 de R47, que espera a T25 de R44. No se enciende sin él.
 

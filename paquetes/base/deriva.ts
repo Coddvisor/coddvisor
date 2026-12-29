@@ -160,6 +160,29 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la puerta de borrar la dirección, que llena las invitaciones y las operaciones de las cuentas; el ERP no la ofrece hasta el paso 12, y entonces la suma con su propia migración",
   "empleo.al_olvidar_un_local":
     "lo que Talento hace cuando un local se olvida: cierra avisos, cancela citas y lo anota en control.olvido. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
+  // R21 de Talento, solicitud 4 (RF-TAL-16).
+  "control.anotar_acceso_retirado":
+    "anota en control.acceso_retirado, que es de Talento y solo existe en la base pública",
+  "identidad.anotar_membresia_retirada":
+    "la función del disparador de identidad.membresia que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
+  "identidad.anotar_rol_retirado":
+    "la función del disparador de identidad.asignacion que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
+  "control.anotar_lugar_cerrado":
+    "la función del disparador de control.equipo_coddvisor que anota en control.acceso_retirado, que solo existe en la base pública. Su disparador tampoco cuenta: lo nombra",
+  "identidad.cerrar_lugar_del_equipo_de":
+    "llena una tabla de las cuentas (el equipo de Coddvisor), que vive en la base pública (regla 6 de 02): vuelve a cerrar un lugar del equipo que una copia restaurada devolvió abierto",
+  "identidad.quitar_acceso_de":
+    "llena tablas de las cuentas (la membresía, sus roles y sus invitaciones), que viven en la base pública (regla 6 de 02): vuelve a quitar el acceso que una copia restaurada devolvió",
+  "identidad.cancelar_invitacion_de":
+    "llena tablas de las cuentas (la invitación y su alta), que viven en la base pública (regla 6 de 02)",
+  "identidad.cancelar_invitacion":
+    "en la base pública cancela con identidad.cancelar_invitacion_de; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). Hace lo mismo que la versión anterior, que es la que sigue en la del ERP",
+  "identidad.cancelar_invitaciones_pendientes":
+    "llena tablas de las cuentas (la invitación y su alta), que viven en la base pública (regla 6 de 02): cancela las que una copia restaurada devolvió pendientes",
+  "identidad.cerrar_todas_las_sesiones":
+    "llena una tabla de las cuentas (la sesión), que vive en la base pública (regla 6 de 02): cierra las que una copia restaurada devolvió abiertas",
+  "identidad.cambiar_situacion":
+    "en la base pública suspende y da de baja con identidad.quitar_acceso_de; llena tablas de las cuentas, así que solo se reemplaza ahí (regla 6 de 02). Hace lo mismo que la versión anterior, que es la que sigue en la del ERP",
 };
 
 /**

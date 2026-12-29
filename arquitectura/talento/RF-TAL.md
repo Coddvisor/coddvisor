@@ -918,6 +918,11 @@ la clase de cada prefijo del RUC, con su fuente.
   repetir lo mismo no anota otra vez.
 - Dada una dirección que cambió entre que el equipo leyó el caso y la
   verificó, entonces no se verifica (RF-TAL-25).
+- Dada una dirección que el equipo dejó de dar por verificada después de la
+  última copia, cuando se restaura esa copia, entonces sigue sin verificar antes
+  de que alguien pueda entrar (RF-TAL-16): la primera entrevista en ese local no
+  se propone ni se acepta hasta que el equipo la verifique otra vez. (Caso sumado
+  el 29-dic-2026, R21.)
 
 ## RF-TAL-15 El cupo de la persona y los 10 días
 
@@ -989,8 +994,14 @@ pueda entrar, vuelve a quitar las bajas, las suspensiones y los cambios de
 rol de integrantes (RF-TAL-18), los roles del equipo de Coddvisor cerrados
 (RF-TAL-25), los permisos quitados a un rol
 (RF-TAL-57), y las postulaciones retiradas (RF-TAL-09), las entrevistas
-canceladas (RF-TAL-14) y los bloqueos (RF-TAL-13) de quien postula; y
-cancela las invitaciones pendientes. Cada uno queda en la lista que se
+canceladas (RF-TAL-14) y los bloqueos (RF-TAL-13) de quien postula; vuelve a
+retirar los avisos que el equipo retiró (RF-TAL-17) y a dejar sin verificar las
+direcciones que dejó de dar por verificadas (RF-TAL-14); y cancela las
+invitaciones pendientes. (Cambio del 29-dic-2026, R21, decidido por FA: antes,
+un aviso retirado después de la copia volvía a la vista, el negocio volvía a
+leer a quienes postularon, y una dirección que el equipo ya no daba por buena
+volvía a servir para la primera entrevista.) La lista no guarda por qué se retiró un aviso: al
+restaurar, el negocio lee que el equipo ya lo había retirado. Cada uno queda en la lista que se
 guarda fuera de la base, junto a los olvidados, con la huella de su
 identificador, su tipo y su día, y quien se dio de baja no recupera su
 membresía. Lo que se dio después de la copia (reactivar a alguien, un rol
@@ -1073,6 +1084,15 @@ celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 - Dado una entrevista cancelada, o un negocio bloqueado, después de la última
   copia, cuando se restaura esa copia, entonces la entrevista sigue cancelada
   por el mismo lado y el negocio sigue bloqueado.
+- Dado un aviso que el equipo retiró después de la última copia, cuando se
+  restaura esa copia, entonces sigue retirado antes de que alguien pueda
+  entrar: nadie lo ve publicado, el negocio no lee a quienes postularon, y si
+  lo vuelve a publicar espera otra vez al equipo. (Caso sumado el 29-dic-2026,
+  R21.)
+- Dado un aviso retirado después de la última copia que en esa copia era un
+  borrador o esperaba al equipo, cuando se restaura, entonces no queda a la
+  vista sin que el equipo lo lea otra vez, aunque su negocio ya esté aprobado.
+  (Caso sumado el 29-dic-2026, R21.)
 - Dado una invitación pendiente en la copia, cuando se restaura, entonces
   queda cancelada y su enlace ya no sirve.
 - Dado una lista guardada fuera con una entrada sin tipo, con una huella mal
@@ -3464,7 +3484,9 @@ anterior.
 Acertarlo prueba que ese correo es suyo: con el correo de una cuenta que ya
 existe se entra a esa cuenta, y quien empezó con el correo entra a la misma si
 después usa Google con él y Google asegura de quién es ese correo; si no lo asegura,
-se le pide el código. Si no hay una, nace, con las mismas condiciones que con
+se le pide el código. Acertar un código manda sobre un Google que no asegura ese
+correo: se suelta de la cuenta y se cierran las sesiones que abrió. (Cambio del
+29-dic-2026, decisión de FA: antes seguía entrando.) Si no hay una, nace, con las mismas condiciones que con
 Google (RF-TAL-01 y RF-TAL-33), cuando la persona dice cómo se llama, que se le
 pregunta esa única vez. La invitación a un equipo (RF-TAL-18) se acepta igual con
 el correo invitado.
@@ -3493,6 +3515,12 @@ por día, porque muchos celulares pueden compartir una dirección de internet.
   entonces sigue en el paso del código con su correo puesto.
 - Dado un correo que ya tiene cuenta con Google, cuando la persona acierta el
   código, entonces entra a esa misma cuenta.
+- Dada una cuenta con un Google que no asegura su correo, como uno de Hotmail,
+  cuando alguien acierta un código de ese correo, entonces ese Google deja de
+  entrar a la cuenta, sus sesiones se cierran, y con él se lee que pida un código.
+- Dada una cuenta de Gmail, cuando la persona acierta un código, entonces su Google
+  y sus sesiones siguen igual. Con el Google de una organización, vuelve a entrar
+  a la misma cuenta con él.
 - Dado una cuenta que nació con un código, cuando la persona entra con el Google de
   ese mismo correo y Google asegura de quién es, entonces entra a esa misma cuenta.
 - Dado una cuenta que nació con un código, cuando llega un Google cuyo correo Google no
