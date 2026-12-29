@@ -547,7 +547,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.motivo_de_respuesta FOR EACH
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 
--- tabla empleo.motivo_del_equipo (clase catalogo; seguridad por fila: no): La lista cerrada de motivos con que el equipo de Coddvisor rechaza un aviso (RF-TAL-06). Se cambia cambiando el requerimiento.
+-- tabla empleo.motivo_del_equipo (clase catalogo; seguridad por fila: no): La lista cerrada de motivos con que el equipo de Coddvisor rechaza o retira un aviso (RF-TAL-06, RF-TAL-17). Se cambia cambiando el requerimiento. El equipo elige solo los activos. retirado_al_restaurar no lo elige nadie: lo pone la base al volver a retirar un aviso después de restaurar una copia (R21), y el negocio lee su texto.
 create table empleo.motivo_del_equipo (
   codigo text not null,  -- El código estable del motivo.
   clave_de_texto text not null,  -- La clave de su texto en el catálogo de textos: lo lee el negocio.
@@ -6726,7 +6726,7 @@ end
 $function$
 ;
 
--- Resolver un caso de la cola, al crearlo o al cambiarlo, dice quién; un caso resuelto no cambia de persona, y la pierde solo pasados los años de talento.anios_con_nombre_en_lo_anotado, sin recuperarla (R13).
+-- Resolver un caso de la cola, al crearlo o al cambiarlo, dice quién; un caso resuelto no cambia de persona, y la pierde solo pasados los años de talento.anios_con_nombre_en_lo_anotado, sin recuperarla (R13). Una excepción (R21, RF-TAL-17): al restaurar una copia, un caso por decidir de un aviso que ya se había retirado se resuelve sin quién con el motivo retirado_al_restaurar, si control.acceso_retirado tiene una entrada de ese aviso; un caso ya resuelto ni toma ni deja ese motivo.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.resolver_dice_quien()
  RETURNS trigger
@@ -6741,16 +6741,28 @@ begin
     end if;
     return new;
   end if;
-  -- Resolver, o cambiar lo resuelto, dice quién.
+  -- Resolver, o cambiar lo resuelto, dice quién. Una sola excepción: lo que se
+  -- vuelve a quitar al restaurar una copia, que estaba por decidir y ya se había
+  -- retirado. Lo dice la entrada de ese aviso, no quien lo pide.
   if new.situacion in ('aprobada', 'rechazada', 'desestimada', 'retirada_por_el_equipo', 'revisada')
      and new.resuelto_por is null
-     and old.situacion is distinct from new.situacion then
+     and old.situacion is distinct from new.situacion
+     and not (old.situacion = 'pendiente' and new.situacion in ('rechazada', 'retirada_por_el_equipo')
+              and new.motivo_codigo is not distinct from 'retirado_al_restaurar'
+              and control.acceso_ya_retirado('aviso', new.aviso_id)) then
     raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
   end if;
   if old.situacion <> 'pendiente' then
     -- Un caso resuelto no cambia de persona ni recupera la que perdió.
     if new.resuelto_por is not null and new.resuelto_por is distinct from old.resuelto_por then
       raise exception 'Un caso ya resuelto no cambia quién lo resolvió' using errcode = 'CV002';
+    end if;
+    -- Tampoco toma ni deja el motivo de restaurar: uno al que los años le
+    -- vaciaron quién parecería vuelto a quitar, y uno vuelto a quitar parecería
+    -- decidido por alguien.
+    if (new.motivo_codigo is not distinct from 'retirado_al_restaurar')
+       <> (old.motivo_codigo is not distinct from 'retirado_al_restaurar') then
+      raise exception 'Un caso ya resuelto no toma ni deja el motivo de restaurar una copia' using errcode = 'CV002';
     end if;
     -- Y la pierde solo pasados los años de la política, sin cambiar qué ni cuándo.
     if old.resuelto_por is not null and new.resuelto_por is null

@@ -1291,7 +1291,7 @@ mientras tanto.
   RF-TAL-17.
   Hecho cuando: las pruebas de la cola, las de retirar y las carreras del
   servidor pasan sin cambiar una línea. (hecha por FA, 2026-12-29)
-- [ ] T112 La prueba que falla `paquetes/base/pruebas/caso-retirado-al-restaurar.test.ts`:
+- [x] T112 La prueba que falla `paquetes/base/pruebas/caso-retirado-al-restaurar.test.ts`:
   un caso no se resuelve sin quién salvo con el motivo `retirado_al_restaurar` y
   con una entrada de ese aviso; no nace así; con ese motivo no dice quién; uno ya
   resuelto, también uno vaciado por los años, no toma ese motivo ni lo cambia; el
@@ -1301,15 +1301,15 @@ mientras tanto.
   inactivo, tiene su texto. Necesita: T110.
   Cumple: RF-TAL-17.
   Hecho cuando: la prueba falla porque el motivo no existe; la del catálogo y la
-  de los textos pasan desde ya, y cuidan lo que trae T113.
-- [ ] T113 El motivo `retirado_al_restaurar`, `inactivo`, con su texto en
+  de los textos pasan desde ya, y cuidan lo que trae T113. (hecha por FA, 2026-12-29)
+- [x] T113 El motivo `retirado_al_restaurar`, `inactivo`, con su texto en
   `talento.json` (skill `textos`; no nombra los reportes), y las reglas del caso:
   `empleo.resolver_dice_quien`, con `-- reemplaza:`, que lo acepta sin quién solo
   desde `pendiente` y no deja que un caso ya resuelto lo tome ni lo deje; y la
   regla que ata el motivo a no decir quién. El comentario de `resuelto_por` dice cuándo está vacía.
   Necesita: T112. Cumple: RF-TAL-17.
   Hecho cuando: `caso-retirado-al-restaurar.test.ts` pasa, y las del catálogo y
-  los textos siguen pasando.
+  los textos siguen pasando. (hecha por FA, 2026-12-29)
 - [ ] T114 La prueba que falla
   `paquetes/base/pruebas/direccion-quitada-al-restaurar.test.ts`: una marca no nace
   sin quién, salvo con la fuente `al_restaurar` y una entrada `direccion` de ese
