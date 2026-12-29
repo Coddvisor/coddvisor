@@ -13,6 +13,21 @@ export async function encender(db: PGlite): Promise<void> {
   );
 }
 
+/** Hace algo mientras un rol no se ofrece al invitar, y lo deja como estaba. */
+export async function sinOfrecer<T>(db: PGlite, rol: string, hacer: () => Promise<T>): Promise<T> {
+  const ofrecer = (si: boolean) =>
+    db.query("update control.rol_del_equipo set es_ofrecible_al_invitar = $1 where codigo = $2", [
+      si,
+      rol,
+    ]);
+  await ofrecer(false);
+  try {
+    return await hacer();
+  } finally {
+    await ofrecer(true);
+  }
+}
+
 /** Quien administra, con su app que ya vale y el código dado en su sesión. */
 export const administra = (db: PGlite): Promise<Equipo> => equipo(db, "administrador");
 

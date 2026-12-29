@@ -14,6 +14,7 @@ import {
   invitar,
   pasoNuevo,
   personaCon,
+  sinOfrecer,
 } from "./equipo-apoyo.ts";
 import { type Equipo, enEquipo, equipo, LLAVE, sembrarTalento } from "./talento.ts";
 
@@ -337,17 +338,10 @@ describe("R44: administrar la lista", () => {
     });
 
     it("RF-TAL-52: devolver un rol que ya no se ofrece, sí; uno que ya no rige, no", async () => {
-      const ofrecer = (si: boolean) =>
-        db.query(
-          "update control.rol_del_equipo set es_ofrecible_al_invitar = $1 where codigo = 'solo_cifras'",
-          [si],
-        );
-      await ofrecer(true);
       const { lugar: suyo } = await invitada(db, marta, "solo_cifras");
-      await ofrecer(false);
       await quitar(db, marta, suyo);
       await new Promise((r) => setTimeout(r, 5));
-      const nuevo = await devolver(db, marta, suyo);
+      const nuevo = await sinOfrecer(db, "solo_cifras", () => devolver(db, marta, suyo));
       await new Promise((r) => setTimeout(r, 5));
       await quitar(db, marta, nuevo);
       await db.exec(
@@ -385,9 +379,11 @@ describe("R44: administrar la lista", () => {
 
     it("RF-TAL-52: solo se da un rol que se ofrece, y dar el que ya tiene no cambia nada", async () => {
       const lucia = await invitada(db, marta);
-      assert.equal(
-        (await falla(cambiarRol(db, marta, lucia.lugar, "solo_cifras"))).codigo,
-        "CV465",
+      await sinOfrecer(db, "solo_cifras", async () =>
+        assert.equal(
+          (await falla(cambiarRol(db, marta, lucia.lugar, "solo_cifras"))).codigo,
+          "CV465",
+        ),
       );
       assert.equal(await cambiarRol(db, marta, lucia.lugar, "revisor"), lucia.lugar);
       assert.lengthOf(await anotados(db, "cuenta_id", lucia.cuenta), 1);

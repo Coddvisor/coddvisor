@@ -19,6 +19,7 @@ import {
   pasoNuevo,
   personaCon,
   puedeNacer,
+  sinOfrecer,
   vencer,
 } from "./equipo-apoyo.ts";
 import { type Equipo, equipo, resumen, sembrarTalento } from "./talento.ts";
@@ -134,7 +135,7 @@ describe("R44: invitar al equipo", () => {
     // Un pedido que no se hace no gasta el código.
     const nuevo = await pasoNuevo(db, marta.cuenta);
     assert.equal(
-      (await falla(invitar(db, marta, { paso: nuevo, rol: "solo_cifras" }))).codigo,
+      (await falla(invitar(db, marta, { paso: nuevo, rol: "no_existe" }))).codigo,
       "CV465",
     );
     await invitar(db, marta, { paso: nuevo });
@@ -206,8 +207,12 @@ describe("R44: invitar al equipo", () => {
   });
 
   it("RF-TAL-52: solo se da un rol que se ofrece y que rige hoy en este sistema", async () => {
-    for (const rol of ["solo_cifras", "cifras_de_sistema", "no_existe"])
-      assert.equal((await falla(invitar(db, marta, { rol }))).codigo, "CV465", rol);
+    await sinOfrecer(db, "solo_cifras", async () => {
+      for (const rol of ["solo_cifras", "cifras_de_sistema", "no_existe"])
+        assert.equal((await falla(invitar(db, marta, { rol }))).codigo, "CV465", rol);
+    });
+    const i = await invitar(db, marta, { rol: "solo_cifras" });
+    assert.equal((await comoEsta(db, i.id)).situacion, "pendiente");
   });
 
   it("RF-TAL-52: el correo y el nombre se revisan antes de nada", async () => {

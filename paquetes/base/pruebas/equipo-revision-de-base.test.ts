@@ -143,16 +143,9 @@ it("RF-NEG-15: si aceptar deja de mirar la app de quien invitó, el verificador 
 });
 
 it("RF-TAL-52: a quien salió con un rol que ya no rige se le puede dar otro desde el panel", async () => {
-  const ofrecer = (si: boolean) =>
-    db.query(
-      "update control.rol_del_equipo set es_ofrecible_al_invitar = $1 where codigo = 'solo_cifras'",
-      [si],
-    );
-  await ofrecer(true);
   const correo = correoNuevo();
   const i = await invitar(db, marta, { correo, rol: "solo_cifras" });
   const lugar = await aceptar(db, await personaCon(db, correo), i);
-  await ofrecer(false);
   await dormir();
   await enEquipo(db, marta, () =>
     db.query("select identidad.quitar_del_equipo(gen_random_uuid(), $1)", [lugar]),

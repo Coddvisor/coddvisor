@@ -27,11 +27,15 @@ describe("R44: lo que viene de fábrica", () => {
     ]);
   });
 
-  it("RF-TAL-52: se ofrecen revisar y administrar; solo cifras, cuando tenga una pantalla que ver", async () => {
+  it("RF-TAL-52: se ofrecen los tres roles de Talento: cada uno tiene ya una pantalla que ver", async () => {
     const { rows } = await db.query(
       "select codigo from control.rol_del_equipo where es_ofrecible_al_invitar order by orden",
     );
-    assert.deepStrictEqual(rows, [{ codigo: "revisor" }, { codigo: "administrador" }]);
+    assert.deepStrictEqual(rows, [
+      { codigo: "solo_cifras" },
+      { codigo: "revisor" },
+      { codigo: "administrador" },
+    ]);
   });
 
   it.each(["talento-comunidad", "gestion"] satisfies Base[])(

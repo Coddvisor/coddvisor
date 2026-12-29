@@ -6,6 +6,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
+import { sinOfrecer } from "./equipo-apoyo.ts";
 import { type Equipo, enEquipo, enPersona, equipo, sembrarTalento } from "./talento.ts";
 
 const PUERTAS = "coddvisor_puertas_identidad";
@@ -193,12 +194,14 @@ describe("R44: qué roles se dan desde el panel", () => {
     const t = await equipo(db);
     const anterior = await acceso(t.cuenta);
     await db.query(CERRAR, [anterior]);
-    assert.equal(await directo(ABRIR, [t.cuenta, "solo_cifras", anterior]), "23514");
+    await sinOfrecer(db, "solo_cifras", async () => {
+      assert.equal(await directo(ABRIR, [t.cuenta, "solo_cifras", anterior]), "23514");
 
-    const cifras = await equipo(db, "solo_cifras");
-    const suyo = await acceso(cifras.cuenta);
-    await db.query(CERRAR, [suyo]);
-    assert.isNull(await directo(ABRIR, [cifras.cuenta, "solo_cifras", suyo]));
+      const cifras = await equipo(db, "solo_cifras");
+      const suyo = await acceso(cifras.cuenta);
+      await db.query(CERRAR, [suyo]);
+      assert.isNull(await directo(ABRIR, [cifras.cuenta, "solo_cifras", suyo]));
+    });
   });
 
   it("RF-TAL-25: la parte que suma gente no va en un rol que se da por un pedido, en ningún orden", async () => {
