@@ -150,10 +150,14 @@ test("RF-TAL-54: tocar «Cancelar» mientras se guarda no borra lo escrito", asy
     enEspera: { id, nombre: "Nombre nuevo", frase: null, desde: new Date().toISOString() },
   };
   let cancelado = false;
+  let responder = () => {};
+  const guardando = new Promise<void>((s) => {
+    responder = s;
+  });
   await page.route(`**${RUTA}`, async (r) => {
     if (r.request().method() === "GET")
       return r.fulfill({ json: cancelado ? { ...datos, version: 3 } : espera });
-    await new Promise((s) => setTimeout(s, 1500));
+    await guardando;
     // Como el servidor: la versión ya subió con la cancelación.
     return r.fulfill({
       status: 409,
@@ -169,7 +173,57 @@ test("RF-TAL-54: tocar «Cancelar» mientras se guarda no borra lo escrito", asy
   await titulo(page);
   await campo(page, "nombre").fill("El que quiero de verdad");
   await guardar(page);
-  await page.getByRole("button", { name: texto("talento.negocio.espera.cancelar") }).click();
-  await expect(page.getByRole("button", { name: texto("talento.negocio.guardar") })).toBeVisible();
-  await expect(campo(page, "nombre")).toHaveValue("El que quiero de verdad", { timeout: 1000 });
+  // Mientras se guarda no se puede cancelar; después sí, y lo escrito sin guardar se queda.
+  const cancelar = page.getByRole("button", { name: texto("talento.negocio.espera.cancelar") });
+  await expect(cancelar).toBeDisabled();
+  responder();
+  await cancelar.click();
+  // Se mira con la cancelación ya hecha: antes de su respuesta el campo todavía no cambia.
+  await expect(page.getByText(texto("talento.negocio.espera.cancelado"))).toBeVisible();
+  await expect(campo(page, "nombre")).toHaveValue("El que quiero de verdad");
 });
+
+for (const como of ["se cancela", "el equipo ya lo resolvió"] as const)
+  test(`RF-TAL-54: si ${como}, la frase escrita sin guardar se queda y el nombre que esperaba vuelve al de hoy`, async ({
+    page,
+  }) => {
+    await entrarComo(
+      page,
+      perfilDe(
+        como === "se cancela" ? PERSONAS.fichaCancelaConAlgoEscrito : PERSONAS.fichaYaResuelta,
+      ),
+    );
+    await abrirNegocio(page, "Negocio A7");
+    const id = crypto.randomUUID();
+    const { datos } = await api<FichaDelNegocio>(page, RUTA);
+    const enEspera = {
+      id,
+      nombre: "Nombre nuevo",
+      frase: "La que esperaba.",
+      desde: new Date().toISOString(),
+    };
+    let yaNoEspera = false;
+    await page.route(`**${RUTA}`, (r) =>
+      r.fulfill({
+        json: yaNoEspera ? { ...datos, version: 3 } : { ...datos, version: 2, enEspera },
+      }),
+    );
+    await page.route(`**${RUTA}/cambios/${id}/cancelar`, async (r) => {
+      yaNoEspera = true;
+      if (como === "se cancela") return r.fulfill({ json: { ...datos, version: 3 } });
+      return r.fulfill({
+        status: 409,
+        contentType: "application/problem+json",
+        json: { clave: "talento.errores.ficha.ya_resuelto" },
+      });
+    });
+    await page.goto("/negocio");
+    await titulo(page);
+    await expect(campo(page, "nombre")).toHaveValue("Nombre nuevo");
+    await campo(page, "frase").fill("Otra, sin guardar.");
+    const cancelar = page.getByRole("button", { name: texto("talento.negocio.espera.cancelar") });
+    await cancelar.click();
+    await expect(cancelar).toHaveCount(0);
+    await expect(campo(page, "nombre")).toHaveValue("Negocio A7");
+    await expect(campo(page, "frase")).toHaveValue("Otra, sin guardar.");
+  });
