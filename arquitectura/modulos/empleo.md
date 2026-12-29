@@ -1132,6 +1132,8 @@ Desde R45 (RF-TAL-53) casi todo el perfil se elige de listas. Cómo funciona:
 - **La pantalla manda solo lo que la persona cambió.** Si las listas no bajan, se guardan
   los datos básicos y lo elegido queda como estaba. Dos pestañas que cambian cosas
   distintas no se pisan (`aplicaciones/talento/src/perfil-escrito.ts`).
+- **Los textos de la pantalla bajan con ella** (`@coddvisor/textos/perfil`), como los de
+  Mi negocio. Los de la ficha («talento.copia») siguen en el catálogo de la web.
 - **La ficha de la persona es una sola** (`piezas/ficha-de-la-persona.tsx`): la leen la
   persona en Mi perfil y en «Lo que envió», y el negocio al abrirla.
 - **La web manda solo la versión del texto que la persona leyó.** Si rige una que

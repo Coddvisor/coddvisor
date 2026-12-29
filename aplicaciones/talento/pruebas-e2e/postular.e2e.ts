@@ -13,7 +13,7 @@
 // revisa recorrido.e2e.ts, nombra cada tarjeta por su puesto.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";

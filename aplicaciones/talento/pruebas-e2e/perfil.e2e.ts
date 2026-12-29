@@ -2,7 +2,7 @@
 // lado en la computadora y debajo en el teléfono, «Así le ven los negocios» y lo que falta para postular.
 // Lo que se muestra al lado sale de lo que la persona escribe, sin guardar; nunca su fecha de nacimiento
 // ni su celular, que el negocio no ve en la ficha (RF-TAL-08, RF-TAL-11).
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { api, entrarComo, perfilDe } from "./escenario.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";

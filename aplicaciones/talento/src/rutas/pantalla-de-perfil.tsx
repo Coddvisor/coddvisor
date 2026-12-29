@@ -20,7 +20,7 @@ import type {
   TrabajoAnterior,
 } from "@coddvisor/empleo/contratos";
 import { CELULAR, LIMITES_DEL_PERFIL, SIN_EXPERIENCIA } from "@coddvisor/empleo/contratos/valores";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/perfil";
 import {
   Anuncio,
   AreaDeTexto,

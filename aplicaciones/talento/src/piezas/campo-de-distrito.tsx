@@ -1,6 +1,6 @@
 // Buscar un distrito escribiendo unas letras y elegirlo de la lista oficial (RF-TAL-32). La lista baja al
 // entrar al campo. Lo que se escribe a mano también vale donde la pantalla lo deje: sugiere, no obliga.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/perfil";
 import { CampoConSugerencias } from "@coddvisor/ui-web";
 import { type ReactNode, type Ref, useState } from "react";
 import {

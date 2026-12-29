@@ -1,7 +1,7 @@
 // Mi perfil a toques, de punta a punta (R45; RF-TAL-53, RF-TAL-08, RF-TAL-10, RF-TAL-32): Carlos arma su
 // perfil con el pulgar y Rosa lee lo mismo que él vio. Con quien ya tenía un perfil de antes, con las listas
 // que no bajan y con los topes.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, perfilDe, sembrarEscenario } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";
