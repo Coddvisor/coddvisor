@@ -27,6 +27,7 @@ a otro.
 | La portada de quien busca trabajo, el saludo y «Así ve su postulación» | `inicio.tsx`, `src/piezas/asi-va-su-postulacion.tsx` (nueva), `LineaDeTiempo` | RF-TAL-66, EX-20 | S3 |
 | Los tres pasos en «Para negocios», y Entrar | `src/rutas/para-negocios.tsx`, `src/piezas/tarjeta-de-entrada.tsx` | RF-TAL-66 | S3 |
 | «Lo que sigue» en Mis postulaciones; Mi cuenta; los campos de Registre su negocio | `pantalla-de-mis-postulaciones.tsx`, `pantalla-de-cuenta.tsx`, `registro-de-negocio.tsx` | RF-TAL-66 | S4 |
+| Las fechas en palabras, con las piezas de R43 (`diaEnPalabras`, `fechaEnPalabras`, `fraseEnPalabras`) | cada pantalla de `aplicaciones/talento/src` que escribe una | RF-TAL-66, EX-19 | S4 |
 | La cabecera pegada arriba al bajar | `Marco.tsx` y lo que hoy se pega arriba, también en Postulantes | RF-TAL-66, EX-18 | S4 |
 | Los textos | `paquetes/textos/catalogo/es-PE/talento.json` | RF-TAL-66, RF-TAL-19 | S1 a S4 |
 | La lista de diferencias que quedan, y «Lo que se decidió en R59» | `arquitectura/modulos/empleo.md` | RF-TAL-66 | S4 |
@@ -74,6 +75,12 @@ a otro.
      empezar.
    - Se rompe si: tapa lo que se enfoca con el teclado o deja poco alto en un celular
      echado. La prueba lo mide a 320 px y con poco alto.
+8. **Las fechas pasan a palabras todas juntas, en la S4.**
+   - Se decidió: solo se cambia qué pieza escribe la fecha. Espera a que la solicitud de R43
+     (#855) esté en `main`.
+   - Se descartó: que cada sesión cambie las suyas. Talento tendría dos formas de escribir
+     una fecha por semanas.
+   - Se rompe si: una pantalla nueva usa la pieza de antes. Una prueba la frena.
 
 ## Pruebas
 
@@ -91,6 +98,7 @@ Cada una se escribe antes que su código y falla.
 | `portada-sin-esperar.e2e.ts`: nada salta. Sus medidas no se tocan | RF-TAL-07, EX-20 |
 | `entrar.e2e.ts`: los tres pasos en «Para negocios» | RF-TAL-66 |
 | 320 a 1440 px, la letra al doble, 48 px y axe, en claro y en oscuro, en cada pantalla | RF-TAL-66, EX-17, EX-18, RF-TAL-19 |
+| `fechas-en-palabras.test.ts` (nueva): ninguna pantalla escribe una fecha sola en cifras, salvo las que llevan hora y los campos | RF-TAL-66, EX-19 |
 | `peso.e2e.ts`: el mismo techo, 570 KiB. Medido el 30-dic-2026: 537 KiB, antes de R56 | EX-20 |
 
 Las pruebas que hoy piden lo contrario (la portada para el negocio, dos columnas en la
@@ -99,8 +107,8 @@ ni se debilita.
 
 ## Riesgos
 
-- **Otras rondas tocan los mismos archivos.** R56 pone la campana en la cabecera y va
-  primero: `Marco.tsx`, `raiz.tsx` y `menu.ts` esperan a que se una. R47 toca Entrar; R31, el
+- **Otras rondas tocan los mismos archivos.** R56 puso la campana en la cabecera y ya está
+  en `main`: `Marco.tsx`, `raiz.tsx` y `menu.ts` parten de ahí. R47 toca Entrar; R31, el
   Inicio; R54, R57 y R58 suman piezas al aviso y a las postulaciones. La segunda en llegar
   trae `main`.
 - **Lo común cambia pantallas de otras sesiones.** La S1 y la S4 traen capturas de Mi
@@ -119,7 +127,7 @@ ni se debilita.
 - El servidor, qué datos se envían al postular, el consentimiento y los cupos.
 - El menú de cada lado, el sistema de gestión y su entrada.
 - Mi negocio, Postulantes, Mis avisos, Inicio del negocio, Mi perfil y la entrada con
-  correo, salvo por lo común.
+  correo, salvo por lo común y por cómo escriben sus fechas.
 - El buscador, los filtros, guardar avisos, las fotos y el mapa, que siguen sin existir.
 
 ## Skills y revisores
