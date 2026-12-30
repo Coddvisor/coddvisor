@@ -229,7 +229,7 @@ export const LISTAS_DEL_PERFIL: Readonly<Record<string, readonly Opcion[]>> = {
     ["taller", "Taller"],
     ["almacen_distribuidora", "Almacén o distribuidora"],
     ["casa_de_familia", "Casa de familia"],
-    ["otro", "Otro"],
+    ["otro", "Otro tipo de negocio"],
   ],
   horario: [
     ["mananas", "Mañanas"],
