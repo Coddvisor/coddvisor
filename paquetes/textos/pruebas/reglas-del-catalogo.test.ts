@@ -44,6 +44,15 @@ const codigo = DONDE_SE_USAN.flatMap((d) => archivos(join(RAIZ, d)))
   .map((f) => readFileSync(f, "utf8"))
   .join("\n");
 
+/**
+ * Lo del código que tiene forma de clave, una sola vez: palabras unidas por puntos. Buscar aquí da lo mismo
+ * que buscar en todo el código, porque una clave solo lleva letras, números, «_» y «.», y es 30 veces menos
+ * texto: con el equipo cargado, buscar cada clave en todo el código pasaba de los 5 segundos de la prueba.
+ */
+const PARECE_CLAVE = [...new Set(codigo.match(/[a-z0-9_.]*\.[a-z0-9_.]+/g))].join("\n");
+const huerfanas = (claves: readonly string[]): string[] =>
+  claves.filter((clave) => !PARECE_CLAVE.includes(clave));
+
 /** Una clave escrita entera entre comillas: tres partes o más, desde un espacio de nombres del catálogo. */
 const CLAVE_USADA =
   /["'`]((?:configuracion|identidad|talento|tesoreria|formato|movil|entrada)(?:\.[a-z][a-z0-9_]*){2,})["'`]/g;
@@ -91,8 +100,13 @@ describe("textos: las reglas del catálogo", () => {
   });
 
   it("RF-TAL-19: el catálogo no tiene claves huérfanas: cada clave la usa el código o la base", () => {
-    const huerfanas = Object.keys(todas()).filter((clave) => !codigo.includes(clave));
-    assert.deepStrictEqual(huerfanas, []);
+    assert.deepStrictEqual(huerfanas(Object.keys(todas())), []);
+  });
+
+  it("RF-TAL-19: una clave que nadie usa sale como huérfana, también si se parece a una que sí se usa", () => {
+    const usada = "formato.dato.falta";
+    const sinUsar = ["talento.de_prueba.nadie_la_usa", `${usada}_nadie`];
+    assert.deepStrictEqual(huerfanas([usada, ...sinUsar]), sinUsar);
   });
 
   it("RF-TAL-19: toda clave que usa el código o la base existe en el catálogo", () => {
