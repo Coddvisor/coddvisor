@@ -53,9 +53,9 @@ Las preguntas de la brújula (sección 20):
 
 1. **Dice cuánto usó de su plan.** Debajo del título: «Plan Gratis: usó 2 de 3
    publicaciones de este mes», con una barra que se llena. Cuando las usó
-   todas, lo dice y agrega cuándo vuelven: «Vuelven el viernes 1 de enero de 2027». La cuenta
-   es la misma con la que Talento deja publicar o no: si la frase dice que le
-   queda una, puede publicar una. La ve solo quien puede publicar en algún
+   todas, lo dice y agrega cuándo vuelven: «Vuelven el viernes 1 de enero de
+   2027». La cuenta es la misma con la que Talento deja publicar o no: si la
+   frase dice que le queda una, puede publicar una. La ve solo quien puede publicar en algún
    local: es de todo el negocio, y a quien solo revisa no le sirve.
 2. **Se filtra con cuatro botones, cada uno con su número:** «Abiertos»,
    «Por vencer», «Cerrados» y «Todos». «Por vencer» son los abiertos a los que
@@ -78,8 +78,8 @@ Las preguntas de la brújula (sección 20):
      su respuesta y cuántas le escribieron. Son los números de RF-TAL-39, con
      sus mismas reglas: iguales a lo que muestra la lista de postulantes, y
      solo para quien revisa en ese local. Tocarlos abre esa lista;
-   - **Vence:** la fecha en palabras, como la maqueta (Domingo 17 de enero). Un aviso cerrado, o que nunca se
-     publicó, no la lleva. Los días se cuentan a la hora del local;
+   - **Vence:** la fecha en palabras, como la maqueta («Domingo 17 de enero»).
+     Un aviso cerrado, o que nunca se publicó, no la lleva. Los días se cuentan a la hora del local;
    - **Estado,** con su ícono. A uno por vencer le dice «Vence hoy», «Vence
      mañana» o «Vence en 3 días».
 4. **El menú de cada aviso** conserva lo de hoy (abrir y ver postulantes) y
@@ -203,8 +203,8 @@ Ninguna.
   el actual. Reemplaza lo decidido el 23-dic-2026, unas líneas arriba. Al comparar
   lo publicado con la maqueta, FA dijo «nada que ver con lo diseñado en la
   maqueta, está muy lejos de ser», y después que la maqueta navegable «manda en
-  todas». EX-19 cambia en la misma solicitud, para las pantallas de Talento. FA,
-  2026-12-30, en la sesión de coordinación.
+  todas». EX-19 cambia junto con el código de esta ronda, para las pantallas de
+  Talento; las demás las pasa R59. FA, 2026-12-30, en la sesión de coordinación.
 - ¿Cómo se llama el estado de un aviso a la vista? «Abierto», como su filtro y
   como la maqueta, en la lista y en la página del aviso. Antes, «Publicado». FA,
   2026-12-30, al aprobar la pantalla.
