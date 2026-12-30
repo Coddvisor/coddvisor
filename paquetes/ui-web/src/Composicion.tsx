@@ -27,6 +27,9 @@ export function Tarjeta({
   titulo: tituloVisible,
   refDelTitulo,
   icono,
+  iconoDelTitulo,
+  juntoAlTitulo,
+  enRotulo = false,
   paso,
   children,
 }: {
@@ -39,6 +42,12 @@ export function Tarjeta({
   readonly refDelTitulo?: Ref<HTMLHeadingElement>;
   /** Un ícono del catálogo, a la izquierda: dice de qué trata el bloque («Lo que hará»). Decorativo. */
   readonly icono?: ReactNode;
+  /** Un ícono delante del título, en su mismo renglón. Decorativo. */
+  readonly iconoDelTitulo?: ReactNode;
+  /** Lo que acompaña al título en su renglón: cómo está, en una `Pastilla`. No es parte del nombre. */
+  readonly juntoAlTitulo?: ReactNode;
+  /** El título en la letra de máquina, chico: nombra lo que muestra la tarjeta sin competir con ello. */
+  readonly enRotulo?: boolean;
   /** El número de su paso, en un círculo antes del título, en un formulario por pasos. */
   readonly paso?: number;
   readonly children: ReactNode;
@@ -51,7 +60,11 @@ export function Tarjeta({
       ref={refDelTitulo}
       id={id}
       tabIndex={enfocable ? -1 : undefined}
-      className={icono !== undefined ? rotulo() : titulo({ nivel: 2, enfocable })}
+      className={
+        icono !== undefined || enRotulo
+          ? rotulo()
+          : titulo({ nivel: iconoDelTitulo === undefined ? 2 : 3, enfocable })
+      }
     >
       {tituloVisible}
     </h2>
@@ -63,6 +76,18 @@ export function Tarjeta({
           {paso}
         </span>
         {encabezado}
+      </div>
+    ) : iconoDelTitulo !== undefined || juntoAlTitulo !== undefined ? (
+      <div className={s.cabeza()}>
+        <div className={s.tituloConIcono()}>
+          {iconoDelTitulo !== undefined ? (
+            <span aria-hidden="true" className={s.iconoDelTitulo()}>
+              {iconoDelTitulo}
+            </span>
+          ) : null}
+          {encabezado}
+        </div>
+        {juntoAlTitulo}
       </div>
     ) : (
       encabezado
@@ -130,8 +155,15 @@ export interface Dato {
  */
 const FALTA = "\u2014";
 
-export function ListaDeDatos({ datos }: { readonly datos: readonly Dato[] }) {
-  const s = listaDeDatos();
+export function ListaDeDatos({
+  datos,
+  conLineas,
+}: {
+  readonly datos: readonly Dato[];
+  /** Una línea entre dato y dato, en una ficha larga para leer de corrido (R45). */
+  readonly conLineas?: boolean;
+}) {
+  const s = listaDeDatos({ conLineas });
   return (
     <dl className={s.raiz()}>
       {datos.map((d, i) => (

@@ -25,6 +25,8 @@ export interface PropsDeDosColumnas {
   readonly barra?: ReactNode;
   /** En el teléfono el lado no se ve: la pantalla lo pone donde toca, con `EnElTelefono`. */
   readonly ladoSoloEnComputadora?: boolean;
+  /** El lado con más ancho, para una ficha y una tabla corta. */
+  readonly ladoAncho?: boolean;
   /** Lo que separa a los bloques en el teléfono: «grande» en un formulario, como un campo de otro. */
   readonly espacio?: "medio" | "grande";
 }
@@ -43,12 +45,14 @@ export function DosColumnas({
   nombreDelLado,
   arriba,
   ladoSoloEnComputadora = false,
+  ladoAncho = false,
   espacio,
   barra,
 }: PropsDeDosColumnas) {
   const s = dosColumnas({
     conArriba: arriba != null,
     ladoSoloEnComputadora,
+    ladoAncho,
     espacio,
     conBarra: barra != null,
   });

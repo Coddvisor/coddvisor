@@ -1,7 +1,8 @@
 // La tabla con tres y con siete columnas: las secundarias se esconden en el teléfono (EX-08).
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Tarjeta } from "./Composicion.tsx";
 import { Pastilla } from "./Estados.tsx";
-import { IconoCopiar, IconoOpciones, IconoReloj, IconoVer } from "./Iconos.tsx";
+import { IconoCopiar, IconoOpciones, IconoReloj, IconoUsuarios, IconoVer } from "./Iconos.tsx";
 import { Menu } from "./Menu.tsx";
 import { CeldaConDetalle, Tabla } from "./Tabla.tsx";
 
@@ -183,6 +184,34 @@ export const FilasConDetalleLargo: Historia = {
   render: (args) => (
     <div style={{ width: 960 }}>
       <Tabla {...args} />
+    </div>
+  ),
+};
+
+/** Corta y dentro de una tarjeta angosta, con las respuestas al centro (R46). */
+export const EnUnaTarjeta: Historia = {
+  args: {
+    nombre: "Cada dato y quién lo ve",
+    enTarjeta: true,
+    columnas: [
+      { clave: "dato", titulo: "Dato" },
+      { clave: "mira", titulo: "Quien mira el aviso" },
+      { clave: "acepto", titulo: "Quien aceptó ir al local" },
+    ],
+    filas: [
+      { id: "distrito", celdas: { dato: "Distrito del local", mira: "Sí", acepto: "Sí" } },
+      { id: "direccion", celdas: { dato: "Dirección exacta", mira: "No", acepto: "Sí" } },
+    ],
+  },
+  render: (args) => (
+    <div style={{ maxWidth: 360 }}>
+      <Tarjeta
+        titulo="Qué ve cada persona"
+        iconoDelTitulo={<IconoUsuarios />}
+        juntoAlTitulo={<Pastilla tono="correcto">Al día</Pastilla>}
+      >
+        <Tabla {...args} />
+      </Tarjeta>
     </div>
   ),
 };

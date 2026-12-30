@@ -171,3 +171,23 @@ test("EX-08: la portada alta pone a un lado lo que explica la página solo en la
   const lado = await pasos.boundingBox();
   expect(lado?.x ?? 0).toBeGreaterThan((titulo?.x ?? 0) + (titulo?.width ?? 0));
 });
+
+test("EX-08, EX-18: el de un negocio lleva sus iniciales y la firma, que no se anuncian, y su título es solo el de la página", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  for (const modo of ["claro", "oscuro"]) {
+    await abrir(page, "Marco/Encabezado", "DeUnNegocio", { modo });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mi negocio");
+    await expect(
+      page.locator("[data-con-luz] span[aria-hidden=true]", { hasText: /^PT$/ }),
+    ).toBeVisible();
+    // La firma: los siete tonos, todos del mismo ancho.
+    const tonos = page.locator("[data-con-luz] [aria-hidden=true] > span:empty");
+    await expect(tonos).toHaveCount(7);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      375,
+    );
+    await sinFaltasDeAxe(page, `De un negocio, en ${modo}`);
+  }
+});

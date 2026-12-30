@@ -63,8 +63,24 @@ export type PropsDelEncabezado = LoDeTodoEncabezado &
           readonly portada?: undefined;
           readonly bajada?: ReactNode;
           readonly lado?: undefined;
+          readonly negocio?: undefined;
         })
-    | (ConRotulo & SinPasos & EnPortada & { readonly portada: "baja"; readonly lado?: undefined })
+    | (SinPasos & {
+        /** El nombre del negocio de quien es la página: va con sus iniciales, la firma de la marca y la luz de arriba. */
+        readonly negocio: string;
+        readonly bajada?: ReactNode;
+        readonly portada?: undefined;
+        readonly antetitulo?: undefined;
+        readonly persona?: undefined;
+        readonly lado?: undefined;
+      })
+    | (ConRotulo &
+        SinPasos &
+        EnPortada & {
+          readonly portada: "baja";
+          readonly lado?: undefined;
+          readonly negocio?: undefined;
+        })
     | (SinPasos &
         EnPortada & {
           readonly portada: "baja";
@@ -72,11 +88,13 @@ export type PropsDelEncabezado = LoDeTodoEncabezado &
           readonly persona: string;
           readonly antetitulo?: undefined;
           readonly lado?: undefined;
+          readonly negocio?: undefined;
         })
     | (ConRotulo &
         SinPasos &
         EnPortada & {
           readonly portada: "alta";
+          readonly negocio?: undefined;
           /** Lo que explica la página, a un lado del título. Solo se ve en la computadora. */
           readonly lado?: ReactNode;
         })
@@ -94,6 +112,7 @@ export function Encabezado({
   refDeLaPregunta,
   portada,
   persona,
+  negocio,
   lado,
 }: PropsDelEncabezado) {
   const s = encabezado({ portada, dePersona: persona !== undefined });
@@ -120,7 +139,24 @@ export function Encabezado({
   const elTitulo = <h1 className={pregunta ? rotulo() : s.titulo()}>{titulo}</h1>;
 
   const cuerpo =
-    persona === undefined ? (
+    negocio !== undefined ? (
+      <>
+        {elVolver}
+        <div className={s.fila()}>
+          <div className={s.conNegocio()}>
+            <Iniciales nombre={negocio} forma="cuadro" tamano="grande" />
+            <div className={s.delNegocio()}>
+              <div aria-hidden="true" className={s.firma()}>
+                <Papeles />
+              </div>
+              <h1 className={s.titulo()}>{titulo}</h1>
+              {laBajada}
+            </div>
+          </div>
+          {lasAcciones}
+        </div>
+      </>
+    ) : persona === undefined ? (
       <>
         {elVolver}
         {pasos ? <div id={idDeLosPasos}>{pasos}</div> : null}
@@ -169,7 +205,12 @@ export function Encabezado({
       </>
     );
 
-  if (!portada) return <div className={s.raiz()}>{cuerpo}</div>;
+  if (!portada)
+    return (
+      <div className={s.raiz()} data-con-luz={negocio === undefined ? undefined : ""}>
+        {cuerpo}
+      </div>
+    );
   return (
     <div data-portada={portada}>
       <div data-tema="oscuro" className={s.bloque()}>

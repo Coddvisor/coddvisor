@@ -107,6 +107,7 @@
   --spacing-amount-field: var(--size-amount-field);
   --spacing-aside: var(--size-aside);
   --spacing-aside-narrow: var(--size-aside-narrow);
+  --spacing-aside-wide: var(--size-aside-wide);
   --spacing-board-column: var(--size-board-column);
   --spacing-check: var(--size-check);
   --spacing-column: var(--size-column);
@@ -127,6 +128,7 @@
   --spacing-masthead: var(--size-masthead);
   --spacing-masthead-phone: var(--size-masthead-phone);
   --spacing-menu: var(--size-menu);
+  --spacing-page-glow: var(--size-page-glow);
   --spacing-panel: var(--size-panel);
   --spacing-radio: var(--size-radio);
   --spacing-sidebar: var(--size-sidebar);

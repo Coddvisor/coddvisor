@@ -176,6 +176,10 @@ la dueña principal; los negocios donde la invitaron no cuentan. (Cambio
 del 20-dic-2026, R29, aprobado por FA el 22-dic-2026: antes, el RUC entraba sin
 revisar, no se podía corregir y una cuenta abría negocios sin límite.)
 
+Quien ya guardó su perfil para buscar trabajo, o postuló, no abre su negocio con esa
+cuenta: lee que use otro correo (RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando lo
+diga RF-TAL-60.)
+
 **De fábrica.** Con fecha, como regla de identidad: los negocios que abre una
 cuenta (3, confirmado por FA el 22-dic-2026 en la duda 1 de R29). La regla
 del RUC es del paquete
@@ -553,6 +557,9 @@ Talento; nunca usa una dirección que llegó escrita en el pedido. (Cambio del
 20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, entrar llevaba
 siempre a la cuenta y el aviso se perdía.)
 
+La cuenta de quien trabaja en un negocio no postula: lee que use otro correo
+(RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando lo diga RF-TAL-60.)
+
 **De fábrica.** La edad mínima de la política de Talento es un dato con fecha
 que cambia un administrador del repositorio; la de la ley viene del paquete
 del país.
@@ -663,7 +670,8 @@ servidor no puede leer una postulación sin pasar por esa puerta. Si no se
 puede anotar la vista, no se entrega.
 
 La lista de quienes postulan no dice nada de la persona, con una sola
-excepción: el nombre de quien el negocio ya abrió por esa puerta. Lo ve
+excepción: el nombre, el distrito y la experiencia de quien el negocio ya abrió
+por esa puerta. (Cambio del 30-dic-2026, R41: antes, solo el nombre.) Lo ve
 cualquier integrante que revise postulantes en el local del aviso, no gasta otra
 lectura ni anota otra vista, y sale de la lista cuando la persona se retira,
 bloquea al negocio o pide que la olviden. (Cambio del 23-dic-2026, R41: antes,
@@ -673,6 +681,9 @@ abrirla otra vez.)
 Con las mismas condiciones, el Inicio del negocio dice el primer nombre de quien
 tiene la próxima entrevista aceptada (RF-TAL-58). (Cambio del 28-dic-2026, R51:
 antes, el nombre salía solo en la lista.)
+
+Con esas condiciones, Novedades dice el primer nombre de quien aceptó o canceló una
+entrevista (RF-TAL-63). (Cambio del 30-dic-2026, R56.)
 
 **De fábrica.** Las lecturas al día de cada plan son un derecho del plan
 (RF-PLA-02).
@@ -1016,6 +1027,9 @@ demás caminos que quitan acceso, aprobado por FA el 22-dic-2026 con el plan.) S
 que le pasen un negocio (RF-TAL-38), se cierra como retirado por quien lo hizo y su
 celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 
+Olvidar borra también cuándo abrió Novedades (RF-TAL-63). (Cambio del
+30-dic-2026, R56.)
+
 **De fábrica.** Nada: es igual para toda persona.
 
 **Casos que cubre su prueba:**
@@ -1271,6 +1285,8 @@ se revisa en cada pedido. Quien postuló a un aviso y después se suma al
 negocio no lee ni toca su propia postulación por ninguna puerta del negocio,
 y la lista del aviso se la marca. (Cambio del 8-dic-2026: antes, la regla no
 decía nada de la postulación propia.)
+Aceptar una invitación pasa la cuenta al lado del negocio, y se le dice antes qué se
+retira (RF-TAL-60). (Cambio del 29-dic-2026, R53; rige cuando lo diga RF-TAL-60.)
 
 **De fábrica.** Los permisos de cada rol son los de RF-NEG-05.
 
@@ -3112,9 +3128,9 @@ lista: lo que no se ve en ella no se cuenta. Contar no es leer: no gasta lectura
 ni anota vistas. Dentro de una etapa, la más reciente va primero (RF-TAL-21).
 
 Una postulación que el negocio ya abrió se responde también desde la lista, con
-los mismos toques y las mismas reglas que en su ficha (RF-TAL-12), sin gastar
-otra lectura, si todavía le queda una respuesta posible. Una que nadie abrió no
-se responde.
+un botón para cada toque que le queda y las mismas reglas que en su ficha
+(RF-TAL-12), sin gastar otra lectura, si todavía le queda una respuesta posible.
+Una que nadie abrió no se responde.
 
 Quien revisa postulantes llega desde el menú: abre el aviso con más personas
 esperando su primera respuesta o, si nadie espera, el publicado más
@@ -3776,6 +3792,8 @@ para esa cuenta con ese negocio. El panel tiene los colores de la página, no lo
 menú del equipo de Coddvisor y el de la visita no cambian. (Escrito el 28-dic-2026 con
 R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro lado.
 «Mi negocio» se sumó el 29-dic-2026, cuando R46 unió su página.)
+La fila para pasar al otro lado se quita con RF-TAL-60. (Cambio del 29-dic-2026, R53; rige
+cuando lo diga RF-TAL-60.)
 
 **De fábrica.** Con negocio, el lado del negocio. Los textos están en el catálogo.
 
@@ -3801,3 +3819,140 @@ R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro l
   su menú.
 - Dada una página en claro, entonces el panel es claro sobre la cabecera oscura; en
   oscuro, es oscuro y se lee.
+
+## RF-TAL-60 Una cuenta para cada lado
+
+Ola: 5
+
+**La regla.** Una cuenta es del lado del negocio mientras trabaja en alguno, como dueña o
+integrante, también si lo suspendieron y no le dieron de baja; si no, es de quien busca
+trabajo. Nunca es las dos cosas. La del negocio no
+postula ni guarda un perfil, y la que ya guardó su perfil o postuló no registra un
+negocio, tampoco si trabaja en uno ajeno: a las dos se les dice que usen otro correo, y al
+entrar vuelven a donde estaban. Quien ya es dueña principal sí registra otro.
+Aceptar una invitación pasa la cuenta al lado del negocio: se le dice antes, se retiran
+sus postulaciones a otros negocios y su perfil se guarda sin que nadie lo vea. Si deja de
+trabajar en todos, vuelve a buscar trabajo con ese perfil. Todo integrante, menos la dueña
+principal, puede dejar su negocio desde Mi cuenta, también suspendido. Las cuentas que ya tenían las
+dos cosas quedan del lado del negocio: sus postulaciones en curso siguen hasta terminar;
+el perfil de la dueña se borra pasado un plazo desde que lee el aviso, y el de quien
+trabaja en un negocio ajeno queda guardado. A ningún negocio se le dice que alguien de su
+equipo tiene perfil ni a dónde postuló. (Escrito el 29-dic-2026 con R53, decisión de FA.
+Cambia que una persona pudiera ser las dos cosas con una sola cuenta. Rige desde que Talento
+esté abierto, RF-TAL-33, y se encienda en su propia solicitud; hasta entonces vale lo de
+antes.)
+
+**De fábrica.** 30 días entre leer el aviso y borrar el perfil, con fecha.
+
+**Casos que cubre su prueba:**
+
+- Dada una dueña, cuando postula o guarda un perfil, entonces no se guarda nada y lee que
+  use otro correo; al entrar con otro, vuelve al mismo aviso.
+- Dada una persona con su perfil guardado o una postulación, cuando registra un negocio,
+  entonces no nace nada y lee que use otro correo.
+- Dada una persona con perfil, cuando registra con un RUC que ya tiene negocio o con uno libre,
+  entonces lee lo mismo.
+- Dado un integrante con su perfil guardado, cuando registra un negocio propio, entonces no
+  nace nada; una dueña principal sí registra otro.
+- Dado un pedido atrasado de dejar un negocio, cuando ya lo invitaron otra vez y aceptó,
+  entonces no lo saca.
+- Dada una persona sin perfil ni postulaciones, cuando registra su negocio, entonces nace.
+- Dada una persona a quien olvidaron, cuando registra su negocio con el mismo correo,
+  entonces nace.
+- Dada una persona con perfil y tres postulaciones, cuando acepta la invitación de uno de
+  esos negocios, entonces las otras dos quedan retiradas, la de ese negocio queda como
+  está, y ningún negocio ve su perfil. Si algo falla, no cambia nada, y repetirlo da lo
+  mismo.
+- Dada una persona que lee la invitación y no la acepta, entonces todo sigue igual.
+- Dado un integrante con perfil guardado, cuando le dan de baja de su único negocio,
+  entonces ve su perfil otra vez y puede postular; lo retirado no vuelve.
+- Dado un integrante, activo o suspendido, cuando deja su negocio desde Mi cuenta, entonces
+  queda de baja en el momento, el negocio lo ve así y él puede postular. La dueña principal
+  no puede.
+- Dado quien trabaja en dos negocios, cuando deja uno, entonces sigue sin poder postular.
+- Dado un integrante suspendido, entonces no postula con esa cuenta hasta que le den de baja.
+- Dada una misma cuenta que postula y acepta una invitación a la vez, o que guarda su
+  perfil y registra su negocio a la vez, entonces nunca queda con las dos cosas.
+- Dada una cuenta que ya tenía las dos cosas, entonces responde sus postulaciones en curso
+  y no puede postular a otras.
+- Dada una dueña con una postulación en «Para la próxima» y ninguna otra, entonces no tiene
+  nada en curso; con una en «Me interesa», sí.
+- Dada una dueña con perfil y sin postulaciones en curso, cuando pasa el plazo desde que
+  leyó el aviso, entonces su perfil se borra; si no lo leyó, no se borra.
+- Dado un integrante que ya tenía las dos cosas, entonces su perfil no se borra.
+- Dada cualquier cuenta, entonces Mi cuenta no lleva una fila para pasar al otro lado.
+
+## RF-TAL-63 La campana y Novedades
+
+Ola: 5
+
+**La regla.** Quien busca trabajo y quien trabaja en un negocio tienen en la cabecera
+una campana que lleva a Novedades. La visita y las páginas del equipo de Coddvisor, no. Novedades
+tiene dos listas:
+
+- Por hacer: lo que pide algo. Del negocio, las filas de «Por resolver» de
+  RF-TAL-58, con su orden y sacadas de la misma cuenta. De quien busca trabajo, las
+  entrevistas propuestas que todavía puede responder (RF-TAL-09), la más cercana
+  primero. Siguen ahí hasta que se hagan.
+- Lo que cambió: las noticias de los últimos días, la más nueva primero. De quien
+  busca trabajo: la última respuesta del negocio a cada postulación (me interesa, si no le
+  propuso después una entrevista; para la próxima; esta vez no),
+  la entrevista que le cancelaron, el último mensaje si es del negocio, y el aviso que
+  terminó sin responderle. Del negocio: el último paso que una persona dio en su entrevista (la aceptó o la canceló),
+  el aviso que el equipo aprobó y lo que el equipo decidió del nombre o la frase de su
+  ficha (RF-TAL-54). Lo que cancela una respuesta no se dice dos veces.
+
+El número de la campana suma las filas de Por hacer y las de Lo que cambió posteriores
+a la noticia más nueva que Novedades le mostró a esa cuenta en ese lado; más de nueve se dice «9+».
+Abrirla guarda solo esa fecha, una por cuenta como persona y una por cuenta en cada
+negocio. Ninguna página espera el número, y si no llega no se dice que no hay nada.
+
+Los dos lados de una cuenta no se juntan (RF-TAL-59): la campana de uno no cuenta, dice
+ni insinúa nada del otro, y tampoco de otro negocio. Cada integrante ve lo de los
+locales donde publica o revisa (RF-TAL-18). El primer nombre sale con las condiciones
+de RF-TAL-10; si no, «Una persona». Contar y mirar no gastan lecturas ni anotan vistas.
+Lo retirado, bloqueado u olvidado no sale ni cuenta, y una conversación silenciada no
+avisa.
+
+**De fábrica.** Lo que cambió muestra 30 días: es una política con fecha. Cada lista
+trae 20 filas por vez.
+
+**Casos que cubre su prueba:**
+
+- Dada una persona con una entrevista por responder y una respuesta nueva, entonces su
+  campana dice 2; cuando abre Novedades y sale, dice 1; cuando acepta la entrevista, no
+  dice nada.
+- Dada una entrevista propuesta cuya hora pasó o cuyo proceso está detenido, entonces no
+  sale ni cuenta.
+- Dado un negocio con personas que esperan en dos avisos, entonces Por hacer tiene las
+  mismas filas que Inicio, en el mismo orden; cuando responde a las de uno, esa fila no
+  está en ninguna de las dos.
+- Dada una postulación con «me interesa» y después una entrevista propuesta o «esta vez
+  no», entonces «le interesa» no sale; dada una entrevista aceptada y después cancelada
+  por la persona, entonces el negocio lee solo que la canceló.
+- Dada una noticia que llega después de leer la lista y antes de guardar la visita,
+  entonces sigue sin ver.
+- Dada una dueña que abre Novedades, entonces el número del encargado no cambia.
+- Dada una cuenta con negocio que también postuló, entonces la campana del negocio no
+  cuenta ni dice nada de sus postulaciones, ni la de quien busca trabajo algo del
+  negocio; abrir una no toca la otra.
+- Dado un encargado de un local, entonces no recibe nada de otro local; dado quien solo
+  publica, nada de personas ni entrevistas; dado quien solo revisa, nada de avisos por
+  corregir o por vencer.
+- Dada una persona que aceptó su entrevista, entonces el negocio que la abrió lee su
+  primer nombre; quien es esa misma persona, «Una persona».
+- Dada una persona que se retira, bloquea al negocio o pide que la olviden, entonces nada
+  suyo sale ni cuenta en la campana del negocio.
+- Dada una conversación silenciada o un negocio bloqueado, entonces su mensaje no avisa.
+- Dada una entrevista cancelada al responder «esta vez no», entonces sale una sola fila.
+- Dada una noticia de hace más de 30 días, entonces no sale ni cuenta.
+- Dada una persona que pide que la olviden, entonces no queda cuándo abrió Novedades.
+- Dado un número mayor que nueve, entonces dice «9+», y el lector de pantalla también
+  sabe que hay más de nueve.
+- Dado que el número no llega, entonces la página se ve igual y la campana no dice que no
+  hay nada.
+- Dado que no hay nada, entonces Novedades dice que está todo al día; si no carga, lo dice
+  y deja reintentar.
+- Dado que abre Novedades, entonces el cupo de lecturas no baja ni se anota una vista.
+
+(Escrito el 30-dic-2026 con R56, desde la maqueta de `prototipos/talento/`.)

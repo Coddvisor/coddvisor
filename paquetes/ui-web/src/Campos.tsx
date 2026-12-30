@@ -46,8 +46,11 @@ export function CampoDeTexto({
   prefijo,
   ...resto
 }: Comunes & {
-  /** Lo que va delante y no se escribe: el código del país en un celular. Se lee con el campo. */
-  readonly prefijo?: string | undefined;
+  /**
+   * Lo que va delante y no se escribe: el código del país en un celular. Se lee con el campo. Un campo que
+   * puede dejar de llevarlo mientras se escribe pasa null, y no undefined: así no pierde el foco.
+   */
+  readonly prefijo?: string | null | undefined;
   /** «identificador»: el número del contribuyente, el RUC. No se estira: su ancho dice cuántos números lleva. */
   readonly medida?: "identificador";
 } & Omit<ComponentProps<"input">, "className" | "style" | "id">) {
@@ -69,20 +72,22 @@ export function CampoDeTexto({
       <label htmlFor={d.id} className={s.etiqueta()}>
         {etiqueta}
       </label>
-      {prefijo ? (
-        <div className={s.conPrefijo()}>
+      {prefijo !== undefined ? (
+        <div className={prefijo ? s.conPrefijo() : s.sinPrefijo()}>
           {/* Tocarlo lleva al campo, como tocar la etiqueta. Se lee con el campo, no como su nombre. */}
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: solo ayuda al dedo y al mouse; el teclado ya llega al campo. */}
-          <span
-            id={idPrefijo}
-            className={s.prefijo()}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              document.getElementById(d.id)?.focus();
-            }}
-          >
-            {prefijo}
-          </span>
+          {prefijo ? (
+            // biome-ignore lint/a11y/noStaticElementInteractions: solo ayuda al dedo y al mouse; el teclado ya llega al campo.
+            <span
+              id={idPrefijo}
+              className={s.prefijo()}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                document.getElementById(d.id)?.focus();
+              }}
+            >
+              {prefijo}
+            </span>
+          ) : null}
           {control}
         </div>
       ) : (
