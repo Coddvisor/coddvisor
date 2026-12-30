@@ -49,8 +49,8 @@ export const ParaPublicar = z
 export type ParaPublicar = z.infer<typeof ParaPublicar>;
 
 /**
- * Lo que dice Mis avisos del plan (RF-TAL-51): cuántas publicaciones usó el negocio este mes y cuántas trae. El mes
- * es el del local que va más atrás entre los de la persona: nunca promete una publicación que todavía no llega.
+ * Lo que dice Mis avisos del plan (RF-TAL-51): cuántas publicaciones usó el negocio este mes y cuántas trae. Si
+ * sus locales están en meses distintos, el mes es el del que menos le queda: nunca promete una que no va a poder usar.
  */
 export const PublicacionesDelMes = z
   .object({

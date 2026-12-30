@@ -348,6 +348,32 @@ test("RF-TAL-51, RF-TAL-39, EX-08: la fila dice la jornada antes que el pago, cu
   await expect(fila(page, "Cajera").getByText(nadie)).toHaveCount(0);
 });
 
+test("RF-TAL-51: un borrador con la primera opción vacía dice lo que ya tiene en las otras", async ({
+  page,
+}) => {
+  const vacia = { sueldo: null, unidad: null, horasPorSemana: null, diasPorSemana: null };
+  await simular(page, PUBLICA_Y_REVISA, () => ({
+    avisos: [
+      avisoCon({
+        puesto: "Mozo",
+        situacion: "borrador",
+        venceEn: null,
+        direccion: null,
+        opciones: [{ ...OPCIONES[0], ...vacia }, OPCIONES[1]],
+      }),
+    ],
+    grupo: "abiertos",
+    cuentas: { abiertos: 1, porVencer: 0, cerrados: 0, todos: 1 },
+    siguiente: null,
+  }));
+  await page.goto("/avisos");
+  await expect(
+    fila(page, "Mozo").getByText("24 horas por semana, en 3 días. S/ 60.00 por día", {
+      exact: true,
+    }),
+  ).toBeVisible();
+});
+
 test("RF-TAL-39: al volver a Mis avisos, los que esperan se leen de nuevo", async ({ page }) => {
   let esperan = 3;
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -579,6 +605,18 @@ test("RF-TAL-51: si el uso del plan falla, la lista se ve sin la frase", async (
   await page.reload();
   await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
   await expect(fraseDelPlan(page)).toHaveCount(0);
+});
+
+test("RF-TAL-51, EX-04: si el uso del plan se queda sin responder, la lista no lo espera", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  // Nunca responde: ni falla ni termina.
+  await page.route("**/api/talento/publicaciones-del-mes", () => {});
+  await page.goto("/avisos");
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("RF-TAL-51, RF-TAL-18: quien solo revisa no ve el uso del plan", async ({ page }) => {

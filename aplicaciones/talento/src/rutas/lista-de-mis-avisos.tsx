@@ -168,19 +168,17 @@ function PostulantesEnElTelefono({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
 }
 
 /**
- * La jornada y lo que paga su primera opción, y cuántas más hay. Vacío si el borrador todavía no lo dice. La jornada
+ * La jornada y lo que paga su primera opción con algo escrito, y cuántas más hay. Vacío si el borrador todavía no lo dice. La jornada
  * va en horas y días, que es lo que Talento guarda: no se le pone un nombre («Tiempo completo») que nadie eligió.
  */
 function loQuePaga(a: Aviso): string {
-  const [primera, ...otras] = a.opciones;
-  if (!primera) return "";
-  const jornada = detalleDeOpcion({ ...primera, personas: null });
-  const sueldo = sueldoDeOpcion(primera);
-  const opcion =
-    jornada && sueldo
-      ? texto("talento.avisos.jornada_y_sueldo", { jornada, sueldo })
-      : (sueldo ?? jornada ?? "");
-  if (!opcion || otras.length === 0) return opcion;
+  const [opcion, ...otras] = a.opciones.flatMap((o) => {
+    const jornada = detalleDeOpcion({ ...o, personas: null });
+    const sueldo = sueldoDeOpcion(o);
+    if (jornada && sueldo) return [texto("talento.avisos.jornada_y_sueldo", { jornada, sueldo })];
+    return sueldo ?? jornada ?? [];
+  });
+  if (!opcion || otras.length === 0) return opcion ?? "";
   return texto(
     claveSegunCantidad(otras.length, {
       una: "talento.avisos.una_opcion_mas",

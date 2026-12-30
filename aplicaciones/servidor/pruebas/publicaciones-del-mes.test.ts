@@ -89,6 +89,21 @@ describe("RF-TAL-51 y RF-TAL-05: cuántas publicaciones usó y cuántas trae su 
     expect(await uso(encargada)).toMatchObject({ usadas: 0, vuelven: "2027-02-01" });
   });
 
+  it("RF-TAL-51, RF-TAL-05: si el local adelantado ya gastó su mes, no dice que le quedan", async () => {
+    const e = await escenarioEl("2026-12-31T22:00:00Z");
+    const g = await negocio(e);
+    await conPlan(e, g);
+    await e.dueno(
+      "update configuracion.derecho set valor = 1 where clave = 'talento.publicaciones_al_mes' and plan_codigo = 'varias_sedes'",
+    );
+    const adelantado = await sumarLocal(g);
+    await ponerZona(e, adelantado, "Pacific/Kiritimati");
+    const alla = { ...g, localId: adelantado };
+    await avisoVisible(e, alla);
+    expect(await uso(g)).toMatchObject({ usadas: 1, delMes: 1, vuelven: "2027-02-01" });
+    await expect(avisoEnviado(alla)).rejects.toThrow();
+  });
+
   it("RF-TAL-51: dice el plan que rige, y si bajó y ya usó más, lo usado de verdad", async () => {
     const e = await escenarioEl("2026-12-15T15:00:00Z");
     const g = await negocio(e);

@@ -349,7 +349,8 @@ muestran solo los avisos de los locales donde la cuenta publica o revisa hoy
 borradores, y un encargado, los de su local (R6).
 
 `GET /api/talento/para-publicar` dice lo que hay que saber antes de publicar
-(R40, abajo).
+(R40, abajo). `GET /api/talento/publicaciones-del-mes` dice cuántas publicaciones
+usó el negocio este mes, cuántas trae su plan y cuándo vuelven (R43, abajo).
 
 Público: `GET /api/talento/publico/avisos` (por cursor; la función la marca
 para guardarse 60 segundos, pero hoy la puerta no la guarda en el borde: vea
@@ -1164,8 +1165,8 @@ textos del abogado.
 
 ## Mis avisos por grupos y por páginas (R43, 23-dic-2026)
 
-Plan: `../talento/rondas/r43-mis-avisos-como-la-maqueta/`. Falta su segunda
-solicitud: la frase y la barra de las publicaciones del mes.
+Plan: `../talento/rondas/r43-mis-avisos-como-la-maqueta/`. La frase y la
+barra de las publicaciones del mes están abajo, en «El uso del plan».
 
 - **El grupo de cada aviso se decide una vez, en la consulta de la ruta.** De
   ella salen la página y los cuatro números, en la misma sentencia, para que
@@ -1189,6 +1190,27 @@ solicitud: la frase y la barra de las publicaciones del mes.
   pantalla y no suma una visita.
 - **La web de antes,** si quedó abierta al publicar, ve solo la primera página de
   los abiertos hasta que recargue.
+
+### El uso del plan (R43, segunda solicitud, 30-dic-2026)
+
+- **Una sola cuenta.** `empleo.publicaciones_del_mes(día)` da lo usado y lo que
+  trae el plan. Con ella decide `empleo.publicar_aviso`, y la leen Mis avisos y
+  `para-publicar` (R40). Así la pantalla y el límite no se contradicen. No es una
+  puerta ni revisa permisos: eso lo hace cada ruta.
+- **Con locales en meses distintos, cuenta el mes del que menos le queda.** Pasa
+  unas horas al cambiar de mes, si están en dos zonas. Si empatan, el del que va más
+  atrás. La decisión 5 del plan decía siempre el que va más atrás, para no prometer
+  de más, pero el adelantado podía tener ya gastado su mes: lo halló la revisión
+  adversaria. Quien no publica en ningún local recibe un 403, y la pantalla no le
+  dice nada.
+- **La lista no espera a la frase.** Va en su propia ruta, y la web le da 2
+  segundos: si falla o se queda callada, Mis avisos se ve sin ella. Nunca se
+  inventa un cero.
+- **La fila dice la jornada en horas y días.** La maqueta escribe «Tiempo
+  completo», pero ese nombre no lo guarda ningún aviso: ponerlo sería decidir por
+  el negocio.
+- **«Abierto» y no «Publicado»,** solo en esta lista: se llama como su filtro. En
+  el aviso sigue siendo «Publicado».
 
 ## El perfil a toques
 

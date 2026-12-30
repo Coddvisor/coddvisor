@@ -5,6 +5,7 @@
 import type { GrupoDeAvisos, MisAvisos, PublicacionesDelMes } from "@coddvisor/empleo/contratos";
 import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
+import { aLoMas } from "../a-lo-mas.ts";
 import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { type LoCargado, rutaDeMisAvisos, tomarLeido } from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
@@ -27,6 +28,9 @@ const Lista = lazyRouteComponent(
   "ListaDeMisAvisos",
 );
 
+/** Cuánto se espera, en milisegundos, por la frase del plan: la lista no se queda esperándola. */
+const ESPERA_DEL_USO_DEL_PLAN = 2_000;
+
 const avisos_ = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos",
@@ -44,13 +48,16 @@ const avisos_ = createRoute({
     const [permisos, negocio, uso] = await Promise.all([
       misPermisos(),
       pedir<MiNegocio>("/api/negocio"),
-      pedir<PublicacionesDelMes>("/api/talento/publicaciones-del-mes"),
+      aLoMas(
+        pedir<PublicacionesDelMes>("/api/talento/publicaciones-del-mes"),
+        ESPERA_DEL_USO_DEL_PLAN,
+      ),
     ]);
     return {
       lista,
       permisos,
       locales: negocio.ok ? negocio.datos.locales : [],
-      uso: uso.ok ? uso.datos : null,
+      uso: uso?.ok ? uso.datos : null,
     };
   },
   component: conSuPantalla(Lista, function Avisos() {

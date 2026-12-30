@@ -165,18 +165,20 @@ export function rutasParaPublicar(d: Parameters<typeof crearContextos>[0]) {
 
   app.openapi(rutaPublicacionesDelMes, async (c) => {
     const r = await conNegocio(c.req.raw.headers, (tx) =>
-      // Sin un local donde publicar, el «having» no deja ningún día, y no sale ninguna fila.
+      // En las horas en que sus locales están en meses distintos, dice el del que menos le queda; si empatan, el del
+      // que va más atrás. Sin un local donde publicar no hay ningún día, y no sale ninguna fila.
       tx.consultar<{ plan: string; usadas: number; del_mes: number; vuelven: string }>(
         `select p.clave_de_texto as plan, c.usadas, c.del_mes,
                 (date_trunc('month', d.dia) + interval '1 month')::date::text as vuelven
-           from (select min((now() at time zone l.zona_horaria)::date) as dia
+           from (select distinct (now() at time zone l.zona_horaria)::date as dia
                    from nucleo.establecimiento l
                   where l.tenant_id = nucleo.tenant_actual()
-                    and l.id in (select identidad.locales_con_permiso('talento.publicar_avisos'))
-                 having count(*) > 0) d
+                    and l.id in (select identidad.locales_con_permiso('talento.publicar_avisos'))) d
           cross join lateral empleo.publicaciones_del_mes(d.dia) c
           cross join lateral configuracion.plan_vigente() v
-           join configuracion.plan p on p.codigo = v.codigo`,
+           join configuracion.plan p on p.codigo = v.codigo
+          order by greatest(c.del_mes - c.usadas, 0), d.dia
+          limit 1`,
       ),
     );
     if ("fallo" in r) return respuesta(r.fallo) as never;
