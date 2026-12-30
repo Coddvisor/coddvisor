@@ -171,6 +171,9 @@ const A_MANO: Record<
   "POST /api/talento/mis-novedades/vistas": {
     cuerpo: { hasta: "2026-12-01T00:00:00.000000Z" },
   },
+  "POST /api/talento/negocio/novedades/vistas": {
+    cuerpo: { hasta: "2026-12-01T00:00:00.000000Z" },
+  },
   "GET /api/talento/terminos": { consulta: "pais=PE" },
   "POST /api/talento/terminos/aceptar": { cuerpo: { opId: UN_ID, pais: "PE", numero: 1 } },
   "GET /api/talento/negocio/terminos": { consulta: "pais=PE" },
