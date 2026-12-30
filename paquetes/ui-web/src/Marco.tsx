@@ -93,6 +93,11 @@ export interface PropsDelMarco {
   readonly porLlegar?: number | undefined;
   /** La página ya se ve y todavía le falta lo que empuja el pie: no se muestra hasta saber dónde va, y no salta. */
   readonly pieEnCamino?: boolean | undefined;
+  /**
+   * La firma y los enlaces del pie se abren en otra pestaña: para una página que guarda lo escrito solo en su
+   * memoria, donde salir en la misma lo borraría (el CV a toques, RF-TAL-29). Tampoco dicen de qué paso vienen.
+   */
+  readonly salidasAparte?: boolean | undefined;
   /** Cambia de página sin volver a cargar la web; sin esto, los enlaces cargan la página entera. */
   readonly alNavegar?: Navegar | undefined;
   readonly children: ReactNode;
@@ -121,6 +126,7 @@ export function Marco({
   cuenta,
   porLlegar = 0,
   pieEnCamino = false,
+  salidasAparte,
   alNavegar,
   mensajesDe,
   children,
@@ -135,6 +141,7 @@ export function Marco({
   const ultimaMarcada = marcada === -1;
   const enLaBarra = [...pestanas.map((p) => p.texto), cuenta?.pestana ?? accion?.texto ?? ""];
   const letras = enLaBarra.reduce((suma, n) => suma + palabraMasLarga(n), 0);
+  const salida = salidasAparte ? { target: "_blank", rel: "noreferrer" } : undefined;
   return (
     <NavegacionDelCatalogo.Provider value={alNavegar}>
       <ProveedorDeMensajes de={mensajesDe}>
@@ -147,7 +154,12 @@ export function Marco({
               <p className={s.lineaPrivada()}>{lineaPrivada}</p>
             </div>
             <div className={s.cabeceraDentro()}>
-              <EnlaceDeLaPagina href={hrefInicio} aria-label={nombre} className={s.firma()}>
+              <EnlaceDeLaPagina
+                {...salida}
+                href={hrefInicio}
+                aria-label={nombre}
+                className={s.firma()}
+              >
                 {conLogotipo ? (
                   <img src={logotipo} {...medidasDelLogotipo} alt="" className={s.logotipo()} />
                 ) : null}
@@ -209,7 +221,13 @@ export function Marco({
           <footer data-tema="oscuro" className={s.pie()}>
             <div className={s.pieDentro()}>
               {enlacesDelPie.map((e) => (
-                <BotonEnlace key={e.href} href={e.href} intent="discreto" icono={e.icono}>
+                <BotonEnlace
+                  key={e.href}
+                  {...salida}
+                  href={e.href}
+                  intent="discreto"
+                  icono={e.icono}
+                >
                   {e.texto}
                 </BotonEnlace>
               ))}

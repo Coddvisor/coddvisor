@@ -223,6 +223,31 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
+  it("RF-TAL-29: con las salidas aparte, la firma y el pie abren otra pestaña; sin ellas, no", () => {
+    const enlaces = (salidasAparte?: boolean) =>
+      [
+        ...html(
+          <Marco
+            nombre="Coddvisor Talento"
+            lineaPrivada="Servicio privado"
+            textoSaltar="Ir al contenido"
+            hrefInicio="/"
+            enlacesDelPie={[{ texto: "Libro", href: "/libro", icono: <IconoLibro /> }]}
+            salidasAparte={salidasAparte}
+          >
+            x
+          </Marco>,
+        ).matchAll(/<a [^>]*>/g),
+      ].map(([a]) => a);
+    const aparte = enlaces(true).filter((a) => !a.includes("#contenido"));
+    assert.lengthOf(aparte, 2);
+    for (const a of aparte) {
+      assert.include(a, 'target="_blank"');
+      assert.include(a, 'rel="noreferrer"');
+    }
+    for (const a of enlaces()) assert.notInclude(a, "target=");
+  });
+
   it("EX-08, EX-11: el Marco lleva la región donde se anuncian los mensajes, y nace vacía", () => {
     const h = html(
       <Marco

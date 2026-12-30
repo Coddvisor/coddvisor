@@ -21,6 +21,13 @@ beforeAll(async () => {
     logLevel: "silent",
     build: { outDir: salida },
   });
+  // El CV a toques se arma después, en la misma carpeta, como lo hace «construir».
+  await build({
+    root: raiz,
+    configFile: join(raiz, "vite.cv.config.ts"),
+    logLevel: "silent",
+    build: { outDir: salida },
+  });
 }, 120_000);
 afterAll(async () => {
   await rm(salida, { recursive: true, force: true });
@@ -61,6 +68,19 @@ describe("RF-TAL-31: la web construida y el enlace compartido", () => {
     const archivos = await readdir(join(salida, "assets"));
     assert.isAbove(archivos.length, 0);
     for (const archivo of archivos) assert.match(`/assets/${archivo}`, new RegExp(forma));
+  });
+
+  it("RF-TAL-29: el CV es su propia página, junto a la de la web: la puerta la sirve en /cv", async () => {
+    const cv = await readFile(join(salida, "cv.html"), "utf8");
+    const web = await readFile(join(salida, "index.html"), "utf8");
+    const programa = (html: string) =>
+      /<script type="module"[^>]+src="(\/assets\/[^"]+)"/.exec(html)?.[1] ?? "";
+    assert.match(cv, /<title>[^<%]+<\/title>/);
+    assert.match(cv, /<html[^>]+data-tema="claro"/);
+    // Cada una con su programa, que existe; armar el CV no se lleva nada de la web.
+    for (const html of [cv, web]) await readFile(join(salida, programa(html)));
+    assert.notStrictEqual(programa(cv), programa(web));
+    assert.notInclude(web, "/assets/cv-");
   });
 
   it("RF-TAL-31: trae compartir.png, de 300 px o más de ancho y menos de 600 KB", async () => {

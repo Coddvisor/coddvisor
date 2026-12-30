@@ -3314,11 +3314,14 @@ Todo eso es opcional: postular pide lo mismo que siempre (RF-TAL-08). La
 pantalla muestra cómo la verá el negocio mientras elige, y es lo mismo que el
 negocio recibe en la copia (RF-TAL-10): nunca el correo, el celular ni la fecha
 de nacimiento, y lo que no llenó no se menciona. La copia lleva solo lo que dice
-la versión del consentimiento que la persona aceptó. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
+la versión del consentimiento que la persona aceptó, y ese texto nombra el
+carné de sanidad y la licencia de conducir, que viajan con lo que sabe hacer. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
 del perfil lo ve solo la persona: no llega al negocio ni cambia nada para ella.
 Nada de esto se compara con lo que pide el aviso, ni ordena, filtra, puntúa o
 esconde a nadie (RF-TAL-21). (Escrito el 23-dic-2026 con R45; lo
-aprobó FA.)
+aprobó FA. Cambio del 29-dic-2026, decidido por FA: el texto que se acepta nombra
+esos documentos, y con «Sin experiencia» no viaja lo que la persona escribió antes
+de sus trabajos.)
 
 **De fábrica.** Las listas son datos de cada país, que cambia Coddvisor con una
 solicitud: estudios, experiencia, tiempos, tipos de negocio, horarios y
@@ -3363,6 +3366,8 @@ que dura «Puedo empezar ya» (14).
   suyo y guarda todo lo demás.
 - Dado una persona que marca «Sin experiencia», entonces su perfil puede quedar
   completo sin trabajos anteriores, y si tenía alguno, no viaja en la copia.
+  Tampoco viaja lo que escribió antes sobre sus trabajos: lo sigue viendo en su
+  pantalla hasta que lo quite, y vuelve a viajar si cambia su respuesta.
 - Dado lo que una persona escribió en «Dónde trabajó antes» antes de este cambio,
   entonces lo ve y viaja en su copia, y cuando lo quita deja de viajar.
 - Dado una página abierta desde antes de este cambio, cuando guarda, entonces nada
@@ -3698,8 +3703,9 @@ Ola: 5
 
 **La regla.** El negocio tiene un Inicio, la primera fila de su menú, que dice qué le
 falta hacer. Saluda con el primer nombre de la cuenta, según la hora del negocio, y
-ofrece publicar, con las publicaciones que le quedan (la cuenta de RF-TAL-05), y
-revisar postulantes, que abre el aviso que dice RF-TAL-49.
+ofrece publicar y revisar postulantes, que abre el aviso que dice RF-TAL-49. (Cambio
+del 29-dic-2026, R51: antes, el acceso para publicar decía cuántas publicaciones le
+quedan. Se suma cuando la cuenta de R43 esté en `main`.)
 
 Muestra tres cifras: los avisos abiertos (los del filtro de RF-TAL-51), las personas
 que esperan su primera respuesta (la suma de RF-TAL-39) y las entrevistas aceptadas de
@@ -3720,7 +3726,8 @@ no le toca no sale, nunca como cero. Contar no es leer: no gasta lecturas ni ano
 vistas. Lo que Talento no sabe no se dibuja.
 
 **De fábrica.** Las horas del saludo (5, 12 y 19) son datos del país. Los días para
-responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
+responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51. Los siete
+días de las entrevistas son una política con fecha.
 
 **Casos que cubre su prueba:**
 
@@ -3742,7 +3749,7 @@ responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
 - Dado un encargado de un local, entonces no recibe ningún número, aviso ni nombre de
   otro local.
 - Dado quien solo publica, entonces no recibe números de personas, entrevistas ni
-  nombres; dado quien solo revisa, no recibe las publicaciones ni los avisos por
+  nombres; dado quien solo revisa, no ve «Publicar un aviso» ni los avisos por
   corregir o por vencer.
 - Dado que abre Inicio, entonces su cupo de lecturas no baja ni se anota una vista.
 - Dado más de cinco cosas por resolver, entonces ve cinco y cuántas más hay.
@@ -3750,7 +3757,7 @@ responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51.
   cómo publicar el primero.
 - Dadas las 4:59, las 5:00, las 12:00 y las 19:00 del negocio, entonces saluda con
   noches, días, tardes y noches, aunque el celular esté en otra zona.
-- Dado que falla la cuenta de publicaciones, entonces Inicio se ve sin esa frase.
+- Dado que Inicio no carga, entonces lo dice y deja reintentar, sin ninguna cifra.
 
 (Escrito el 28-dic-2026 con R51, desde la maqueta de `prototipos/talento/`.)
 

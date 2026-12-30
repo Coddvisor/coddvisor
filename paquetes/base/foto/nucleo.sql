@@ -33,6 +33,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.division_territorial FOR EACH 
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.division_territorial FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
 -- tabla nucleo.empresa (clase negocio; seguridad por fila: forzada): La empresa del negocio, con su identificador tributario y su país. Cómo se valida el identificador lo dice el paquete del país, no el núcleo.

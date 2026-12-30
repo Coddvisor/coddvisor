@@ -9,44 +9,44 @@ mira qué dejó `main`, porque R21, R8 y R20 redefinen puertas vecinas.
 
 ## Solicitud 1: la base y el servidor
 
-- [ ] T1 Las pruebas de base del perfil a toques, con un país de ensayo que tiene otras
+- [x] T1 Las pruebas de base del perfil a toques, con un país de ensayo que tiene otras
   listas y otros topes. Cumple: RF-TAL-53.
-  Hecho cuando: `perfil-a-toques.test.ts` falla porque faltan las tablas.
-- [ ] T2 La tabla de las listas, las cuatro políticas y la puerta que las lee. Necesita:
+  Hecho cuando: `perfil-a-toques.test.ts` falla porque faltan las tablas. (hecha por FA, 2026-12-28)
+- [x] T2 La tabla de las listas, las cuatro políticas y la puerta que las lee. Necesita:
   T1. Cumple: RF-TAL-53.
   Hecho cuando: un país sin listas responde vacío y el de ensayo da las suyas con sus
-  topes.
-- [ ] T3 El catálogo de requisitos y en qué oficios sale cada uno, sin nada de lo que
+  topes. (hecha por FA, 2026-12-28)
+- [x] T3 El catálogo de requisitos y en qué oficios sale cada uno, sin nada de lo que
   marca un aviso. Necesita: T1. Cumple: RF-TAL-30, RF-TAL-53.
   Hecho cuando: el verificador de la base pasa, y al perfil no se le ofrece lo que solo
-  se enseña ni lo que no va en un perfil.
-- [ ] T4 Las listas y los requisitos del Perú, su siembra y sus archivos en el flujo de
+  se enseña ni lo que no va en un perfil. (hecha por FA, 2026-12-28)
+- [x] T4 Las listas y los requisitos del Perú, su siembra y sus archivos en el flujo de
   migraciones. Necesita: T2, T3. Cumple: RF-TAL-53, RF-TAL-30.
   Hecho cuando: sembrar dos veces no duplica, retirar una opción la deja inactiva y los
-  estudios, tiempos y horarios llevan los códigos del CV.
-- [ ] T5 Las columnas del perfil, su olvido, el permiso de leer los distritos y el
+  estudios, tiempos y horarios llevan los códigos del CV. (hecha por FA, 2026-12-28)
+- [x] T5 Las columnas del perfil, su olvido, el permiso de leer los distritos y el
   inventario de datos personales. Necesita: T1. Cumple: RF-TAL-53, RF-TAL-16.
-  Hecho cuando: olvidar no deja nada de lo nuevo y la prueba del inventario pasa.
-- [ ] T6 Guardar y leer el perfil: lo que no llega no se toca, los topes, las listas, lo
+  Hecho cuando: olvidar no deja nada de lo nuevo y la prueba del inventario pasa. (hecha por FA, 2026-12-28)
+- [x] T6 Guardar y leer el perfil: lo que no llega no se toca, los topes, las listas, lo
   retirado, el distrito y el plazo de «Puedo empezar ya». Necesita: T2, T3, T5. Cumple:
   RF-TAL-53, RF-TAL-32, EX-12.
   Hecho cuando: un guardado de la web de hoy no borra lo nuevo, y quien tenía 7 oficios
-  cambia su celular.
-- [ ] T7 La copia en su propia función, según la versión aceptada, y postular con ella.
+  cambia su celular. (hecha por FA, 2026-12-28)
+- [x] T7 La copia en su propia función, según la versión aceptada, y postular con ella.
   Necesita: T6. Cumple: RF-TAL-10, RF-TAL-08, RF-TAL-53.
   Hecho cuando: con la versión 1 no viaja nada nuevo y las pruebas de postular de hoy
-  pasan sin cambiarlas.
-- [ ] T8 Los contratos y las rutas de las listas, los requisitos y el perfil. Necesita:
+  pasan sin cambiarlas. (hecha por FA, 2026-12-28)
+- [x] T8 Los contratos y las rutas de las listas, los requisitos y el perfil. Necesita:
   T4, T7. Cumple: RF-TAL-53, RF-TAL-30, RF-TAL-21.
   Hecho cuando: las pruebas del servidor pasan, también con un pedido sin los campos
-  nuevos y con tres postulaciones de perfiles distintos en el mismo orden.
-- [ ] T9 El texto de la versión 2 con su huella, sin que rija todavía. La ficha del aviso
+  nuevos y con tres postulaciones de perfiles distintos en el mismo orden. (hecha por FA, 2026-12-28)
+- [x] T9 El texto de la versión 2 con su huella, sin que rija todavía. La ficha del aviso
   abre aunque no conozca una versión, y postular manda solo la que se leyó. Cumple:
   RF-TAL-08.
-  Hecho cuando: con una versión desconocida la ficha abre y pide recargar.
-- [ ] T10 La página del módulo, la revisión adversaria, corregir lo que halle y abrir la
+  Hecho cuando: con una versión desconocida la ficha abre y pide recargar. (hecha por FA, 2026-12-28)
+- [x] T10 La página del módulo, la revisión adversaria, corregir lo que halle y abrir la
   solicitud. Necesita: T8, T9. Cumple: RF-TAL-53, RF-TAL-16.
-  Hecho cuando: no queda ningún hallazgo confirmado sin corregir.
+  Hecho cuando: no queda ningún hallazgo confirmado sin corregir. (hecha por FA, 2026-12-28)
 
 ## Solicitud 2: la maqueta y las piezas
 

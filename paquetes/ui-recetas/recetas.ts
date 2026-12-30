@@ -383,9 +383,10 @@ export const listaParaElegir = tv({
 });
 
 export const titulo = tv({
-  base: "font-sans font-medium tracking-title text-foreground text-balance",
+  // Una palabra más larga que su caja, como un apellido con la letra grande, se parte antes que salirse (EX-18).
+  base: "font-sans font-medium tracking-title text-foreground text-balance wrap-break-word",
   variants: {
-    nivel: { 1: "text-h1", 2: "text-h2" },
+    nivel: { 1: "text-h1", 2: "text-h2", 3: "text-lead" },
     // Un título al que la pantalla lleva el foco al abrir algo (una hoja): solo
     // lo enfoca el programa, así que su anillo se ve con cualquier foco, también
     // después de un toque o un clic.
@@ -707,7 +708,7 @@ export const grupo = tv({
       "shrink-0 size-check accent-foreground cursor-pointer aria-busy:cursor-progress focus-visible:outline-none",
     // Solo en la casilla suelta que trabaja: su reloj, al final de la fila.
     espera: "ms-auto size-icon-md shrink-0",
-    texto: "text-body leading-body text-foreground",
+    texto: "min-w-0 text-body leading-body text-foreground wrap-break-word",
     // Con el máximo ya elegido, las demás se apagan: se ven, y no se tocan hasta quitar una.
     apagada: "opacity-(--opacity-disabled) cursor-not-allowed [&>input]:cursor-not-allowed",
     // Cuántas lleva de cuántas puede.
@@ -966,7 +967,7 @@ export const avisoFijo = tv({
   slots: {
     raiz: "flex items-start gap-3 rounded-panel text-foreground p-4",
     icono: "size-icon-md shrink-0",
-    cuerpo: "flex flex-col gap-2 text-small leading-small",
+    cuerpo: "flex flex-col gap-2 min-w-0 text-small leading-small wrap-break-word",
   },
   variants: {
     // Cada tono lleva su ícono, en el componente: nunca se lee solo por el color (EX-18).
@@ -1914,6 +1915,29 @@ export const listaDePasos = tv({
     nombre: "m-0 font-medium wrap-anywhere",
     texto: "m-0 text-small text-subtle-foreground wrap-anywhere",
   },
+});
+
+/**
+ * Una lista corta para leer (EX-08, R17): lo que hizo una persona en un trabajo, qué revisar si algo no salió. Cada
+ * punto lleva su viñeta o, si la lista trae un ícono, ese ícono en el color del texto. No se toca.
+ */
+export const listaDePuntos = tv({
+  slots: {
+    raiz: "flex flex-col m-0 text-body leading-body text-foreground",
+    punto: "wrap-anywhere",
+    texto: "min-w-0",
+  },
+  variants: {
+    conIcono: {
+      true: {
+        raiz: "gap-2 p-0 list-none",
+        // Mide lo que un renglón: queda a la altura del primero.
+        punto: "flex gap-2 [&>svg]:w-icon-md [&>svg]:h-lh [&>svg]:shrink-0",
+      },
+      false: { raiz: "gap-1 ps-6 list-disc" },
+    },
+  },
+  defaultVariants: { conIcono: false },
 });
 
 /**

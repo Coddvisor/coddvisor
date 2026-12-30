@@ -12,6 +12,18 @@ export const PERSONAS = {
     correo: "persona-con-la-portada-demorada@example.com",
     nombre: "Persona de Prueba",
   },
+  // R17, T10: el CV guardado en el teléfono y olvidar la cuenta (cv-guardar.e2e.ts).
+  personaDelCv: { correo: "persona-con-su-cv@example.com", nombre: "Persona de Prueba" },
+  personaDelCvSinRed: { correo: "persona-del-cv-sin-red@example.com", nombre: "Persona de Prueba" },
+  personaDelCvEnDosPestanas: {
+    correo: "persona-del-cv-en-dos-pestanas@example.com",
+    nombre: "Persona de Prueba",
+  },
+  personaDelCvDelEquipo: {
+    correo: "persona-del-cv-del-equipo@example.com",
+    nombre: "Persona de Prueba",
+  },
+  personaSinCv: { correo: "persona-sin-cv@example.com", nombre: "Persona de Prueba" },
   // R25: quien abre pantallas que bajan aparte (pantalla-al-abrirla.e2e.ts).
   pantallaAlAbrirla: {
     correo: "persona-que-abre-pantallas@example.com",

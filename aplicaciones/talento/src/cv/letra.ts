@@ -82,23 +82,22 @@ export interface TextoParaElPdf {
   readonly texto: string;
   /** Las letras que no existen y se quitaron, sin repetir. */
   readonly quitadas: readonly string[];
+  /** Las que se cambiaron por su letra base («ā» por «a»), sin repetir. */
+  readonly cambiadas: readonly string[];
   /** Si el texto cambió respecto del que escribió la persona (quitó, cambió letras o espacios). */
   readonly cambio: boolean;
 }
 
-/** Los guiones y espacios raros que tienen un equivalente exacto. */
+/** Los guiones raros que tienen un equivalente exacto. */
 const EQUIVALENTES: ReadonlyMap<string, string> = new Map([
   ["\u2010", "-"],
   ["\u2011", "-"],
   ["\u2012", "\u2013"],
   ["\u2212", "-"],
-  ["\u00a0", " "],
-  ["\u2009", " "],
-  ["\u202f", " "],
-  ["\t", " "],
-  ["\n", " "],
-  ["\r", " "],
 ]);
+
+/** Un espacio de cualquier ancho, o un salto: en el PDF, un espacio. Quitarlo juntaría dos palabras. */
+const ESPACIO = /[\p{Z}\t-\r]/u;
 
 /**
  * Pasa un texto a las letras que tiene el PDF. Una letra con una marca que el PDF no
@@ -107,9 +106,11 @@ const EQUIVALENTES: ReadonlyMap<string, string> = new Map([
  */
 export function aLetraDelPdf(original: string): TextoParaElPdf {
   const quitadas = new Set<string>();
+  const cambiadas = new Set<string>();
   let salida = "";
-  for (const c of original) {
-    const igual = EQUIVALENTES.get(c);
+  // Una tilde puede llegar como su letra y, aparte, su marca: junta es una letra que el PDF sí tiene.
+  for (const c of original.normalize("NFC")) {
+    const igual = ESPACIO.test(c) ? " " : EQUIVALENTES.get(c);
     if (igual !== undefined) {
       salida += igual;
       continue;
@@ -125,10 +126,16 @@ export function aLetraDelPdf(original: string): TextoParaElPdf {
       [...base].every((b) => byteDeWinAnsi(b.codePointAt(0) ?? 0) !== null)
     ) {
       salida += base;
+      cambiadas.add(c);
       continue;
     }
     // Las marcas sueltas, los controles y los joiners no se avisan: no se ven.
     if (!/^[\p{M}\p{Cc}\p{Cf}]$/u.test(c)) quitadas.add(c);
   }
-  return { texto: salida, quitadas: [...quitadas], cambio: salida !== original };
+  return {
+    texto: salida,
+    quitadas: [...quitadas],
+    cambiadas: [...cambiadas],
+    cambio: salida !== original,
+  };
 }

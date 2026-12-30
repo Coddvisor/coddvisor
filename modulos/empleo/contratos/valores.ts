@@ -31,7 +31,15 @@ export const LIMITES_DEL_PERFIL = {
   presentacion: 500,
   experiencia: 500,
   oficios: 10,
+  // Los de lo que se elige (RF-TAL-53) solo frenan el tamaño del pedido: cuánto se
+  // puede elegir es la política de Talento, que llega con las listas.
+  codigo: 60,
+  trabajosAnteriores: 10,
+  porLista: 100,
 } as const;
+
+/** El código de quien busca su primer trabajo, en la lista de años de experiencia de todo país (RF-TAL-53). */
+export const SIN_EXPERIENCIA = "sin_experiencia";
 
 /**
  * El celular: cómo se guarda (solo números, con un + al inicio si lo tiene) y

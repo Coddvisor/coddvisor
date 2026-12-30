@@ -371,6 +371,11 @@ describe("R44: la bandeja de correos", () => {
         );
       assert.isNull(await anotarEnvio(1));
       assert.equal(await anotarEnvio(1), "23505");
+      assert.equal(await anotarEnvio(2), "23514", "todavía no se envió otra vez");
+      await db.query(
+        "update control.invitacion_al_equipo set numero_de_envio = 2, huella_del_enlace = repeat('b', 64) where id = $1",
+        [id],
+      );
       assert.isNull(await anotarEnvio(2));
       const { rows } = await db.query<{ c: string }>(
         "select column_name as c from information_schema.columns where table_schema = 'control' and table_name = 'envio_de_correo'",

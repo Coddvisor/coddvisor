@@ -11,6 +11,7 @@ export * from "./inicio.ts";
 export * from "./local.ts";
 export * from "./mensaje.ts";
 export * from "./para-publicar.ts";
+export * from "./perfil.ts";
 export * from "./postulacion.ts";
 export * from "./problema.ts";
 export type * from "./puertos.ts";

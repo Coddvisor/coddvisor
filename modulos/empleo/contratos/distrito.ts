@@ -9,8 +9,8 @@
 //     tienen un código retirado lo conservan sin pasar por esta lista.
 import { z } from "@hono/zod-openapi";
 
-/** El país de la lista, en ISO 3166-1 de dos letras. Es un dato del pedido: ninguna ruta lo fija. */
-export const PaisDeLosDistritos = z.object({
+/** El país de una lista pública, en ISO 3166-1 de dos letras. Es un dato del pedido: ninguna ruta lo fija. */
+export const PaisDeLaLista = z.object({
   pais: z
     .string()
     .regex(/^[A-Z]{2}$/)

@@ -265,6 +265,32 @@ describe("RF-TAL-29: el PDF del CV", () => {
 });
 
 describe("RF-TAL-29: lo que no cabe", () => {
+  it("RF-TAL-29: todo lo que los topes dejan escribir cabe en la hoja, también con las letras más anchas", async () => {
+    // Las palabras un poco más largas que medio renglón son las que más hoja gastan: queda vacía la otra mitad.
+    for (const letra of ["W", "@", "M ", `${"m".repeat(35)} `, `${"W".repeat(17)} `]) {
+      const lleno = (n: number) => letra.repeat(n).slice(0, n);
+      const largo = elMasLargoConTrabajo();
+      const cv: Cv = {
+        ...largo,
+        nombre: lleno(topes.letrasDelNombre),
+        distrito: lleno(topes.letrasDelDistrito),
+        trabajos: largo.trabajos.map(() => ({
+          oficio: "caja",
+          lugar: lleno(topes.letrasDelLugar),
+          tiempo: tiempo.codigo,
+          tareas: (peru.oficios.caja ?? [])
+            .slice(0, topes.tareasPorTrabajo - topes.propiasPorTrabajo)
+            .map((t) => t.codigo),
+          propias: Array(topes.propiasPorTrabajo).fill(lleno(topes.letrasPorPropia)),
+        })),
+      };
+      for (const hoja of ["A4", "Carta"] as const) {
+        const leido = await leer(armarPdf(armarDocumento(cv, peru), rotulos, hoja));
+        assert.strictEqual(leido.paginas, 1, `${letra}, ${hoja}`);
+      }
+    }
+  });
+
   it("RF-TAL-29: si alguien sube los topes y ya no cabe en una hoja, el PDF lo dice y no sale en dos", () => {
     const doc = armarDocumento(elMasLargoConTrabajo(), peru);
     const demasiado = {
@@ -287,11 +313,29 @@ describe("RF-TAL-29: la letra del PDF", () => {
     assert.deepStrictEqual(aLetraDelPdf("Pollería Núñez"), {
       texto: "Pollería Núñez",
       quitadas: [],
+      cambiadas: [],
       cambio: false,
     });
     const r = aLetraDelPdf("Ana 🍗 Ōtsuka Ñ");
     assert.strictEqual(r.texto, "Ana  Otsuka Ñ");
     assert.deepStrictEqual(r.quitadas, ["🍗"]);
+    assert.deepStrictEqual(r.cambiadas, ["Ō"]);
     assert.isTrue(r.cambio);
+  });
+
+  it("RF-TAL-29: una tilde o una eñe escritas en dos partes, como las pega una computadora, no se pierden", () => {
+    const enDosPartes = "José Núñez".normalize("NFD");
+    assert.notStrictEqual(enDosPartes, "José Núñez");
+    const r = aLetraDelPdf(enDosPartes);
+    assert.strictEqual(r.texto, "José Núñez");
+    // Se ve igual que como lo escribió: no hay nada que avisar.
+    assert.deepStrictEqual([r.quitadas, r.cambiadas], [[], []]);
+  });
+
+  it("RF-TAL-29: un espacio de otro ancho, pegado de otra parte, es un espacio: no junta el nombre con el apellido", () => {
+    for (const espacio of ["\u2003", "\u3000", "\u00a0", "\u2028", "\t"]) {
+      const r = aLetraDelPdf(`Rosa${espacio}Quispe`);
+      assert.deepStrictEqual([r.texto, r.quitadas], ["Rosa Quispe", []]);
+    }
   });
 });
