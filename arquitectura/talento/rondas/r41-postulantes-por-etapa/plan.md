@@ -109,6 +109,9 @@ Lo que suma el cambio del 30-dic-2026:
 10. **El distrito y la experiencia salen con la regla del nombre.**
     - Se decidió: los mismos dos candados. Solo de lo que el negocio ya abrió, y
       fuera al retirarse, bloquear o pedir el olvido.
+    - Los dos son los que eligió de una lista. Lo escrito a mano se lee en la
+      ficha: ahí cabe un celular, y lo hallaron los dos revisores de la S4.
+      (Cambio del 30-dic-2026.)
     - Se rompe si: otra puerta los entrega. `salida-vista-anotada` suma los dos.
 11. **El encabezado claro es de esta pantalla.**
     - Se decidió: no toca la portada de las demás. FA decide aparte si vale para

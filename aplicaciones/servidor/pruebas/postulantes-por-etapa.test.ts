@@ -240,8 +240,8 @@ describe("RF-TAL-10: el nombre, solo de lo que el negocio ya abrió", () => {
         {
           id: abierta,
           nombre: PERFIL_COMPLETO.nombre,
-          distrito: PERFIL_COMPLETO.distrito,
-          // No la eligió de la lista: lo que escribió a mano no sale aquí.
+          // No los eligió de una lista: lo que escribió a mano no sale aquí.
+          distrito: null,
           experiencia: null,
           sePuedeResponder: true,
           pasos: [

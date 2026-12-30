@@ -9,6 +9,7 @@ import {
   avisoVisible,
   bloquear,
   type Equipo,
+  eligieronDeLasListas,
   enNegocio,
   enPersona,
   entrevista,
@@ -274,6 +275,11 @@ describe("RF-TAL-49: cada postulación está en una sola etapa", () => {
   });
 });
 
+const LAS_DOS_LISTAS = [
+  "select * from empleo.postulaciones_del_aviso($1, null, 50)",
+  "select * from empleo.postulantes_por_etapa($1, 50)",
+];
+
 describe("RF-TAL-10: la lista dice el nombre de quien el negocio ya abrió, y de nadie más", () => {
   it("RF-TAL-10: sin abrirla no entrega ningún dato de la persona ni deja responderla", async () => {
     const c = await conPostulaciones(1);
@@ -294,11 +300,8 @@ describe("RF-TAL-10: la lista dice el nombre de quien el negocio ya abrió, y de
 
   it("RF-TAL-10: abierta, otro integrante que revisa en ese local lee el nombre, y no se anota otra vista ni baja el cupo", async () => {
     const c = await conPostulaciones(2);
-    // Las dos eligieron sus años de experiencia: la que nadie abrió tampoco los dice.
-    await db.query(
-      `update empleo.postulacion set copia = copia || '{"aniosDeExperiencia": "De 1 a 3 años"}' where aviso_publicado_id = $1`,
-      [c.aviso],
-    );
+    // Las dos eligieron su distrito y sus años de experiencia: la que nadie abrió tampoco los dice.
+    const elegido = await eligieronDeLasListas(db, c.aviso);
     await enNegocio(db, c.g, () => leer(db, [persona(c, 0).id]));
     const antes = await huella(c.g);
     const encarga = await integrante(db, c.g, "encargado");
@@ -317,7 +320,7 @@ describe("RF-TAL-10: la lista dice el nombre de quien el negocio ya abrió, y de
         filas.map((f) => [f.distrito, f.experiencia]),
         [
           [null, null],
-          [PERFIL_COMPLETO.distrito ?? null, "De 1 a 3 años"],
+          [elegido.distrito, elegido.experiencia],
         ],
       );
       assert.notInclude(JSON.stringify(filas), PERFIL_COMPLETO.experiencia as string);
@@ -326,6 +329,39 @@ describe("RF-TAL-10: la lista dice el nombre de quien el negocio ya abrió, y de
       assert.notInclude(JSON.stringify(filas), PERFIL_COMPLETO.celular as string);
     }
     assert.deepEqual(await huella(c.g), antes);
+  });
+
+  it("RF-TAL-10: el distrito que escribió a mano no sale en la lista: puede traer un celular", async () => {
+    const c = await conPostulaciones(1);
+    await db.query(
+      `update empleo.postulacion set copia = copia || '{"distrito": "Ate, llámeme al 912345678"}' where aviso_publicado_id = $1`,
+      [c.aviso],
+    );
+    await enNegocio(db, c.g, () => leer(db, [persona(c, 0).id]));
+    for (const q of LAS_DOS_LISTAS) {
+      const { rows } = await enNegocio(db, c.g, () => db.query<Fila>(q, [c.aviso]));
+      assert.deepEqual(
+        rows.map((f) => [f.nombre, f.distrito]),
+        [[PERFIL_COMPLETO.nombre, null]],
+      );
+      assert.notInclude(JSON.stringify(rows), "912345678");
+    }
+  });
+
+  it("RF-TAL-10: sin su vista anotada no dice nada de la persona, aunque quede la fecha en que se abrió", async () => {
+    const c = await conPostulaciones(1);
+    await eligieronDeLasListas(db, c.aviso);
+    await db.query(
+      "update empleo.postulacion set vista_primera_en = now() where aviso_publicado_id = $1",
+      [c.aviso],
+    );
+    for (const q of LAS_DOS_LISTAS) {
+      const { rows } = await enNegocio(db, c.g, () => db.query<Fila>(q, [c.aviso]));
+      assert.deepEqual(
+        rows.map((f) => [f.nombre, f.pasos, f.distrito, f.experiencia]),
+        [[null, [], null, null]],
+      );
+    }
   });
 
   it("RF-TAL-10: al retirarse, bloquear al negocio o pedir el olvido, el nombre sale de la lista", async () => {

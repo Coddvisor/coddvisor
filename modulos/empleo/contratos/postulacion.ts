@@ -364,7 +364,7 @@ export const PostulacionEnLista = z
      * de antes no los manda, ni los dos que siguen.
      */
     pasos: z.array(PasoDelNegocio).optional(),
-    /** El distrito que envió, con la regla de `nombre`. */
+    /** El distrito que eligió de la lista de su país, con la regla de `nombre`. Uno escrito a mano va en la ficha. */
     distrito: z.string().nullable().optional(),
     /** Los años de experiencia que eligió de la lista, con la regla de `nombre`. Lo que escribió a mano va en la ficha. */
     experiencia: z.string().nullable().optional(),

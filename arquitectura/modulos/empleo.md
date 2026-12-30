@@ -747,9 +747,10 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   cada etapa y cuántas son; `postulaciones_del_aviso`, la lista, toda o de una
   etapa, por páginas. Ninguna gasta lecturas ni anota vistas.
 - **De la persona dicen solo el nombre, el distrito y los años de experiencia, y
-  solo si el negocio ya la abrió** por `leer_postulaciones` (RF-TAL-10). La
-  experiencia es la que eligió de la lista; la que escribió a mano se lee en la
-  ficha, porque puede traer un número. (Cambio del 30-dic-2026: antes, solo el
+  solo si el negocio ya la abrió** por `leer_postulaciones` y su vista está
+  anotada (RF-TAL-10). El distrito y la experiencia son los que eligió de una
+  lista; lo que escribió a mano se lee en la ficha, porque puede traer un número.
+  (Cambio del 30-dic-2026: antes, solo el
   nombre; y hasta R41, nada.)
 - **Dicen también los toques que quedan** (`pasos`), los mismos del seguimiento:
   la tarjeta lleva un botón por cada uno. (Desde el 30-dic-2026.)

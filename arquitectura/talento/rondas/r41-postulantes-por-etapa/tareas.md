@@ -69,9 +69,9 @@ la pantalla como el modelo (T20 a T25).
   experiencia. Necesita: T3. Cumple: RF-TAL-10, RF-TAL-12, RF-TAL-49. Hecho
   cuando: los toques son los de la ficha en cada situación, y sin abrir, retirada,
   bloqueada u olvidada no trae ningún dato de la persona. (hecha por FA, 2026-12-30)
-- [ ] T19 El contrato, la ruta y la revisión adversaria de la S4. Necesita: T18.
+- [x] T19 El contrato, la ruta y la revisión adversaria de la S4. Necesita: T18.
   Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: la web publicada sigue igual con el
-  servidor nuevo, y cada hallazgo está corregido o anotado.
+  servidor nuevo, y cada hallazgo está corregido o anotado. (hecha por FA, 2026-12-30)
 - [ ] T20 La maqueta del rediseño muestra Postulantes como el modelo. Cumple:
   RF-TAL-49. Hecho cuando: su prueba en `sistema/` pasa.
 - [ ] T21 `Tablero` con el color de cada columna, en claro y en oscuro. Cumple:

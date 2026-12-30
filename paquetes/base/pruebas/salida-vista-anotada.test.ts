@@ -63,9 +63,9 @@ const LEEN_LA_COPIA: Readonly<Record<string, string>> = {
   "empleo.celular_de_postulacion":
     "entrega el celular al negocio y anota la vista (puerta contacto) y empleo.celular_visto",
   "empleo.postulaciones_del_aviso":
-    "entrega el nombre, el distrito y los años de experiencia de lo que el negocio ya abrió (DICEN_DE_LO_YA_ABIERTO), y nada de lo demás",
+    "entrega el nombre, y el distrito y los años de experiencia elegidos de una lista, de lo que el negocio ya abrió (DICEN_DE_LO_YA_ABIERTO), y nada de lo demás",
   "empleo.postulantes_por_etapa":
-    "entrega el nombre, el distrito y los años de experiencia de lo que el negocio ya abrió (DICEN_DE_LO_YA_ABIERTO), y nada de lo demás",
+    "entrega el nombre, y el distrito y los años de experiencia elegidos de una lista, de lo que el negocio ya abrió (DICEN_DE_LO_YA_ABIERTO), y nada de lo demás",
   "empleo.mi_postulacion": "es de la persona: le muestra su propia copia",
   "empleo.seguimiento_de_postulacion": "es de la persona: su línea de tiempo",
   "empleo.postular": "la escribe y devuelve solo el id",
@@ -114,7 +114,7 @@ describe("RF-TAL-10: ninguna lectura de una postulación sale sin su vista anota
         {
           id: r.conEntrevista.id,
           marcas: marcasDe(r.conEntrevista.p, r.conEntrevista.mensaje),
-          yaAbierta: [r.conEntrevista.p.nombre, r.conEntrevista.p.distrito] as string[],
+          yaAbierta: [r.conEntrevista.p.nombre] as string[],
         },
       ];
       // La de la entrevista ya se leyó, pero hoy nadie vio su celular ni su conversación.
