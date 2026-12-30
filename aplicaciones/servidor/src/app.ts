@@ -198,6 +198,8 @@ export function crearApp({
         ...(ahora ? { ahora } : {}),
       },
       correoEncendido: correoDelEquipo(entorno).encendido,
+      freno: crearFrenoPorIp(entorno.INVITACIONES_POR_IP_POR_HORA),
+      cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,
     }),
   );
   // La lista para elegir en qué negocio entrar (R24).

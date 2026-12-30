@@ -120,9 +120,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [ ] T31 Las rutas de nombre, rol, quitar y devolver. Necesita: T29. Cumple:
   RF-TAL-52. Hecho cuando: con el panel abierto, el pedido siguiente de quien salió
   no recibe nada.
-- [ ] T32 Las rutas de ver y aceptar, con su freno. Necesita: T28. Cumple:
+- [x] T32 Las rutas de ver y aceptar, con su freno. Necesita: T28. Cumple:
   RF-TAL-52. Hecho cuando: pasan otra cuenta, vencida, cancelada, usada y sin
-  sesión.
+  sesión. (hecha por FA, 2026-12-30)
 - [ ] T33 Resend en la lista de quién recibe datos y en el inventario, y sus dos
   valores en «Preparar la base de Talento». Cumple: RNF-PRI-03, RNF-PRI-06. Hecho
   cuando: las pruebas de las dos listas pasan con Resend y su país.

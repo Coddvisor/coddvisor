@@ -101,6 +101,14 @@ const Esquema = z.object({
     z.coerce.number().int().min(1).max(100_000).default(300),
   ),
   /**
+   * El freno técnico de abrir invitaciones al equipo de Coddvisor (RF-TAL-52): cuántas
+   * por IP y por hora, en la memoria del proceso. La IP nunca se guarda.
+   */
+  INVITACIONES_POR_IP_POR_HORA: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z.coerce.number().int().min(1).max(10_000).default(60),
+  ),
+  /**
    * El encabezado del que se lee la IP de quien reporta: el que pone el
    * borde de confianza delante del servidor. Si el servidor queda detrás de
    * otro borde, se cambia aquí, no en el código. En el motor de Supabase no

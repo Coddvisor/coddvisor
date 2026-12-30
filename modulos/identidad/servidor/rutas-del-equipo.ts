@@ -3,20 +3,23 @@
 // Quien decide es la base: cada ruta abre a la persona del equipo con el portero y llama
 // a su puerta. Lo que su rol no ve responde 404, igual que a quien no es del equipo: la
 // ruta no dice qué existe. Las monta solo Talento: esas puertas viven en su base.
+import { createHash } from "node:crypto";
 import { nacioEnOtraPagina } from "@coddvisor/nucleo";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
   CancelarInvitacionAlEquipo,
+  CodigoDeInvitacionAlEquipo,
   EnviarOtraVezAlEquipo,
   HistorialDelEquipo,
   InvitacionAlEquipoHecha,
+  InvitacionAlEquipoVista,
   InvitacionesAlEquipo,
   InvitarAlEquipo,
   PaginaDelEquipo,
   PersonasDelEquipo,
 } from "../contratos/equipo.ts";
 import { Problema } from "../contratos/problema.ts";
-import { enlaceAlEquipo } from "./correos-del-equipo.ts";
+import { enlaceAlEquipo, parteSecretaDelEnlace } from "./correos-del-equipo.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
 import {
@@ -48,6 +51,10 @@ export interface DependenciasDelEquipo {
   readonly segundoPaso: OpcionesDeCodigos;
   /** Si hoy salen los correos de las invitaciones: la pantalla dice cuándo no. */
   readonly correoEncendido: boolean;
+  /** Cuántas invitaciones se abren por conexión y por hora. La IP nunca se guarda. */
+  readonly freno: { permitir(ip: string | null): boolean };
+  /** El encabezado con la IP de la persona, el que pone el borde de confianza. */
+  readonly cabeceraDeLaIp: string;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -103,6 +110,51 @@ function falloDelEquipo(e: unknown): Fallo | null {
       return falloDeIdentidad(e);
   }
 }
+
+/** Cómo quedó una invitación que ya no vale, en palabras de quien la recibió. */
+const YA_NO_VALE: Readonly<Record<string, string>> = {
+  aceptada: "identidad.errores.invitacion_al_equipo_aceptada",
+  vencida: "identidad.errores.invitacion_al_equipo_vencida",
+  cancelada: "identidad.errores.invitacion_al_equipo_cancelada",
+  sin_efecto: "identidad.errores.invitacion_al_equipo_sin_efecto",
+};
+
+/** El fallo de un error de la base para quien recibió la invitación, o null si es del servidor (500). */
+function falloDeLaInvitacion(e: unknown): Fallo | null {
+  const { code, detail } = e as { code?: unknown; detail?: unknown };
+  switch (code) {
+    // El enlace no es el vigente: se envió otra vez, o nunca fue.
+    case "CV460":
+      return { status: 404, clave: "identidad.errores.enlace_al_equipo_no_sirve" };
+    case "CV467":
+      return {
+        status: 410,
+        clave:
+          (typeof detail === "string" && Object.hasOwn(YA_NO_VALE, detail) && YA_NO_VALE[detail]) ||
+          "identidad.errores.invitacion_al_equipo_sin_efecto",
+      };
+    case "CV468":
+      return { status: 403, clave: "identidad.errores.invitacion_de_otro_correo" };
+    case "CV469":
+      return { status: 403, clave: "identidad.errores.equipo_solo_con_google" };
+    // No preparó su app, o no le dio su primer código.
+    case "CV111":
+    case "CV112":
+      return { status: 403, clave: "identidad.errores.falta_su_app" };
+    case "CV056":
+      return DEMASIADOS_CODIGOS;
+    // La cuenta se cerró mientras aceptaba.
+    case "CV052":
+    case "CV100":
+      return SIN_SESION;
+    default:
+      return falloDeIdentidad(e);
+  }
+}
+const MUCHAS_ABIERTAS: Fallo = {
+  status: 429,
+  clave: "identidad.errores.muchas_invitaciones_abiertas",
+};
 
 const CODIGO_NO_VALE: Fallo = { status: 400, clave: "identidad.errores.codigo_no_vale" };
 const DEMASIADOS_CODIGOS: Fallo = { status: 429, clave: "identidad.errores.demasiados_codigos" };
@@ -211,6 +263,37 @@ const rutaCancelar = createRoute({
     ...DE_CAMBIO,
     409: problema("Se envió otra vez desde que se vio, o el op_id con otros datos"),
     410: problema("Ya no espera respuesta (el detalle dice cómo quedó)"),
+  },
+});
+
+const rutaVer = createRoute({
+  method: "post",
+  path: "/api/equipo/invitacion/ver",
+  request: cuerpo(CodigoDeInvitacionAlEquipo),
+  responses: {
+    200: json(
+      InvitacionAlEquipoVista,
+      "Cómo está la invitación; el rol, el nombre y quién invita, solo a la persona invitada",
+    ),
+    400: problema("El enlace está incompleto"),
+    404: problema("El enlace no es el vigente, o no existe"),
+    429: problema("Demasiadas invitaciones abiertas desde esa conexión"),
+  },
+});
+const rutaAceptar = createRoute({
+  method: "post",
+  path: "/api/equipo/invitacion/aceptar",
+  request: cuerpo(CodigoDeInvitacionAlEquipo),
+  responses: {
+    204: { description: "La cuenta ya es del equipo con su rol; repetirlo da lo mismo" },
+    400: problema("El enlace está incompleto"),
+    401: problema("Sin sesión, o la cuenta ya no está activa"),
+    403: problema(
+      "Es para otro correo, no se entró con Google, o falta su app de códigos o su código en esta sesión",
+    ),
+    404: problema("El enlace no es el vigente, o no existe"),
+    410: problema("Venció, se canceló, ya se usó o quedó sin efecto (lo dice la clave)"),
+    429: problema("Demasiadas invitaciones abiertas desde esa conexión, o la app bloqueada"),
   },
 });
 
@@ -418,6 +501,83 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
         id,
         p.envio,
       ]),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.body(null, 204);
+  });
+
+  // -------------------------------------------------------------------------
+  // Quien recibió la invitación.
+  // -------------------------------------------------------------------------
+  /** La invitación y el resumen de su parte secreta: la base compara el resumen, nunca la guarda. */
+  const delCodigo = (codigo: string): [string, string] => {
+    const [invitacion = "", parte = ""] = codigo.split(".");
+    const resumen = createHash("sha256").update(parteSecretaDelEnlace(parte)).digest("hex");
+    return [invitacion, resumen];
+  };
+  const traducir = async <T>(que: Promise<Resultado<T>>): Promise<Resultado<T>> => {
+    try {
+      return await que;
+    } catch (e) {
+      const fallo = falloDeLaInvitacion(e);
+      if (fallo) return { fallo };
+      throw e;
+    }
+  };
+  /** La sesión del pedido; ninguna, si nació en otra página. */
+  const sesionPropia = async (headers: Headers) =>
+    nacioEnOtraPagina(headers.get("sec-fetch-site")) ? null : d.sesion(headers);
+
+  app.openapi(rutaVer, async (c) => {
+    if (!d.freno.permitir(c.req.header(d.cabeceraDeLaIp) ?? null)) return fallar(MUCHAS_ABIERTAS);
+    const s = await sesionPropia(c.req.raw.headers);
+    const r = await traducir(
+      d.base.enTransaccion(async (tx) => {
+        // Sin haber entrado, o con una cuenta que ya no está activa, la base dice solo cómo está.
+        if (s) await d.portero.abrirPersona(tx, s.cuenta);
+        const [f] = await tx.consultar<{
+          situacion: InvitacionAlEquipoVista["situacion"];
+          es_suya: boolean;
+          rol: string | null;
+          nombre: string | null;
+          invita: string | null;
+          vence_en: Date | string | null;
+        }>(
+          "select * from identidad.ver_invitacion_al_equipo($1, $2)",
+          delCodigo(c.req.valid("json").codigo),
+        );
+        if (!f) throw new Error("identidad.ver_invitacion_al_equipo no respondió");
+        return { ok: f };
+      }),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    const { situacion, es_suya, rol, nombre, invita, vence_en } = r.ok;
+    return c.json(
+      {
+        situacion,
+        esSuya: es_suya,
+        rol,
+        nombre,
+        invita,
+        venceEn: vence_en === null ? null : new Date(vence_en).toISOString(),
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaAceptar, async (c) => {
+    if (!d.freno.permitir(c.req.header(d.cabeceraDeLaIp) ?? null)) return fallar(MUCHAS_ABIERTAS);
+    const s = await sesionPropia(c.req.raw.headers);
+    if (!s) return fallar(SIN_SESION);
+    const r = await traducir(
+      d.base.enTransaccion(async (tx): Promise<Resultado<true>> => {
+        if (!(await d.portero.abrirPersona(tx, s.cuenta))) return { fallo: SIN_SESION };
+        await tx.consultar("select identidad.aceptar_invitacion_al_equipo($1, $2, $3)", [
+          ...delCodigo(c.req.valid("json").codigo),
+          s.sesion,
+        ]);
+        return { ok: true };
+      }),
     );
     if ("fallo" in r) return fallar(r.fallo);
     return c.body(null, 204);

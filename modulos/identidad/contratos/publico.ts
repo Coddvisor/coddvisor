@@ -13,6 +13,7 @@ export {
   CambiarRolDelEquipo,
   CambioDelEquipo,
   CancelarInvitacionAlEquipo,
+  CodigoDeInvitacionAlEquipo,
   DevolverAlEquipo,
   EnviarOtraVezAlEquipo,
   HistorialDelEquipo,

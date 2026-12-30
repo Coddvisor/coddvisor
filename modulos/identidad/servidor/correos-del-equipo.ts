@@ -51,6 +51,10 @@ export interface CorreosMandados {
 export const enlaceAlEquipo = (origen: string, invitacion: string, parteSecreta: string): string =>
   `${origen}/equipo/invitacion#${invitacion}.${Buffer.from(parteSecreta, "hex").toString("base64url")}`;
 
+/** La parte secreta de un enlace, otra vez como la da la base: de ella guarda el resumen. */
+export const parteSecretaDelEnlace = (enBase64url: string): string =>
+  Buffer.from(enBase64url, "base64url").toString("hex");
+
 // Límites técnicos, no reglas del negocio: por eso no son datos.
 /** Cuánto se esconde un correo mientras sale: más que mandarlo y anotarlo. */
 const SEGUNDOS_MIENTRAS_SALE = 120;

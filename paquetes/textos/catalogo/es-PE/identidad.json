@@ -98,5 +98,13 @@
   "identidad.errores.tope_de_invitaciones_al_equipo": "Ya se enviaron todas las invitaciones al equipo que se permiten por día. Inténtelo más tarde.",
   "identidad.errores.rol_que_no_se_da": "Ese rol no se puede dar ahora. Recargue la página y elija otro.",
   "identidad.errores.equipo_cambio": "Otra persona cambió esto hace un momento. Recargue la página para ver cómo quedó.",
-  "identidad.errores.invitacion_al_equipo_cerrada": "Esa invitación ya no espera respuesta. Recargue la página para ver cómo quedó."
+  "identidad.errores.invitacion_al_equipo_cerrada": "Esa invitación ya no espera respuesta. Recargue la página para ver cómo quedó.",
+  "identidad.errores.enlace_al_equipo_no_sirve": "Este enlace ya no sirve. Quizás le enviaron la invitación otra vez: abra el correo más nuevo.",
+  "identidad.errores.invitacion_al_equipo_aceptada": "Esta invitación ya se usó. Si la aceptó usted, entre al panel con la misma cuenta de Google.",
+  "identidad.errores.invitacion_al_equipo_vencida": "Esta invitación venció. Pida otra a la persona que le invitó.",
+  "identidad.errores.invitacion_al_equipo_cancelada": "Esta invitación se canceló. Si cree que es un error, hable con la persona que le invitó.",
+  "identidad.errores.invitacion_al_equipo_sin_efecto": "Esta invitación ya no vale. Pida otra a quien administra el equipo de Coddvisor.",
+  "identidad.errores.equipo_solo_con_google": "Al equipo se entra con Google. Salga y entre otra vez con la cuenta de Google de este correo.",
+  "identidad.errores.falta_su_app": "Antes de aceptar, prepare su app de códigos y escriba el código que le muestra.",
+  "identidad.errores.muchas_invitaciones_abiertas": "Se abrieron muchas invitaciones desde su conexión a internet. Espere un rato y vuelva a intentarlo."
 }

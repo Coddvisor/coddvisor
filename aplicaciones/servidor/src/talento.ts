@@ -40,6 +40,8 @@ export const LIBRES_DE_TALENTO: readonly Ruta[] = [
   { camino: /^\/api\/talento\/publico\// },
   { metodo: "POST", camino: /^\/api\/talento\/visitas$/ },
   { camino: /^\/api\/equipo\/talento\// },
+  // Quien abre su invitación al equipo todavía no es de ningún negocio, y quizás no entró (RF-TAL-52).
+  { metodo: "POST", camino: /^\/api\/equipo\/invitacion\/(ver|aceptar)$/ },
 ];
 
 /**

@@ -15,12 +15,20 @@ export type EscenarioDelEquipo = Awaited<ReturnType<typeof escenarioDelEquipo>>;
 /** La app con el equipo encendido y un reloj que solo avanza cuando se pide un código. */
 export async function escenarioDelEquipo(
   google: GoogleFalso,
-  extra: Pick<DependenciasDelServidor, "correo"> & { encendido?: boolean } = {},
+  extra: Pick<DependenciasDelServidor, "correo"> & {
+    encendido?: boolean;
+    invitacionesPorHora?: number;
+  } = {},
 ) {
   const reloj = { ahora: Date.now() };
-  const { encendido = true, ...resto } = extra;
+  // Un tope por conexión que aquí no estorba, salvo donde se prueba.
+  const { encendido = true, invitacionesPorHora = 10_000, ...resto } = extra;
   const e = await escenarioEnPGlite(google, {
-    entorno: { ...entornoDePrueba(), TALENTO_PAIS: "PE" },
+    entorno: {
+      ...entornoDePrueba(),
+      TALENTO_PAIS: "PE",
+      INVITACIONES_POR_IP_POR_HORA: invitacionesPorHora,
+    },
     ahora: () => reloj.ahora,
     ...resto,
   });
@@ -92,6 +100,61 @@ export async function delEquipo(
 
 /** Un correo que nadie más usa. */
 export const correoNuevo = () => `lucia-${crypto.randomUUID()}@example.com`;
+
+export interface Enviada {
+  readonly id: string;
+  readonly correo: string;
+  /** Lo que va después de «#» en su enlace. */
+  readonly codigo: string;
+  readonly venceEn: string;
+}
+/** Invita por su ruta. */
+export async function enviarInvitacion(
+  _e: EscenarioDelEquipo,
+  quien: DelEquipo,
+  { correo = correoNuevo(), rol = "revisor", nombre = "Lucía Ramos" } = {},
+): Promise<Enviada> {
+  const r = await quien.n.pedir("/api/equipo/personas/invitaciones", {
+    method: "POST",
+    body: JSON.stringify({
+      opId: crypto.randomUUID(),
+      correo,
+      nombre,
+      rol,
+      codigo: quien.codigo(),
+    }),
+  });
+  expect(r.status, await r.clone().text()).toBe(201);
+  const f = (await r.json()) as { id: string; enlace: string; venceEn: string };
+  return { id: f.id, correo, codigo: new URL(f.enlace).hash.slice(1), venceEn: f.venceEn };
+}
+
+/** La persona invitada entra con el Google de ese correo (su cuenta nace con la invitación) y prepara su app. */
+export async function invitada(
+  e: EscenarioDelEquipo,
+  i: Pick<Enviada, "correo">,
+): Promise<DelEquipo> {
+  const n = new Navegador(e.app);
+  await n.entrar(e.google, perfil({ email: i.correo }));
+  const cuenta = await idDe(n);
+  return { n, cuenta, correo: i.correo, codigo: await conSuApp(e, n) };
+}
+
+/** Alguien que entró al equipo por una invitación que aceptó. */
+export async function sumada(
+  e: EscenarioDelEquipo,
+  quien: DelEquipo,
+  rol: string,
+): Promise<DelEquipo> {
+  const i = await enviarInvitacion(e, quien, { rol });
+  const p = await invitada(e, i);
+  const r = await p.n.pedir("/api/equipo/invitacion/aceptar", {
+    method: "POST",
+    body: JSON.stringify({ codigo: i.codigo }),
+  });
+  expect(r.status, await r.clone().text()).toBe(204);
+  return p;
+}
 
 /** La base de los trabajos sobre PGlite: cada transacción con su rol y sin contexto. */
 export const baseDeTrabajos = (e: Pick<EscenarioDelEquipo, "s">): BaseDeLaApp => ({
