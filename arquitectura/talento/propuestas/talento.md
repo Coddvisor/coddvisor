@@ -2849,3 +2849,17 @@ FA completó lo que decidió el 28-dic-2026:
 4. **Rige cuando Talento esté abierto al público.** Cerrado, el otro correo no podría entrar.
 
 El plan: `../rondas/r53-una-cuenta-para-cada-lado/`.
+
+## Lo que se decidió el 29 de diciembre de 2026: a quién contrató y las cifras del aviso (R54)
+
+FA comparó Talento con la maqueta `prototipos/talento/`, pidió las funciones que faltan
+y decidió:
+
+1. **Contratar es solo confirmar.** El primer día va en su propia ronda.
+2. **Se puede corregir**, y la persona vuelve a Me interesa. En la maqueta no se podía.
+3. **Las cifras las ven todos mientras un plan no se pueda contratar.** Después vuelven
+   al plan Contrata seguido (`talento-planes-y-pagos.md`).
+4. **Las vistas se dicen hasta ayer y de 10 en 10.** Se descartó el número exacto: quien
+   le manda el aviso a una sola persona sabría si lo abrió.
+
+El plan: `../rondas/r54-contratados-y-cifras/`.
