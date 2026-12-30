@@ -22,7 +22,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, type Perfil, perfilDe } from "./escenario.ts";
 import { yaCargo } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
-import { revisarReglasVisuales } from "./revisar.ts";
+import { revisarMarco, revisarReglasVisuales } from "./revisar.ts";
 
 const ANCHOS = [
   { width: 375, height: 812 },
@@ -541,6 +541,26 @@ test("RF-TAL-19, EX-18: con la letra del navegador grande, la visita lee los tre
   await expect(nombres).toHaveCount(3);
   for (const nombre of await nombres.all())
     expect((await nombre.boundingBox())?.width).toBeGreaterThan(20);
+});
+
+test("RF-TAL-19, RF-TAL-29: el CV a toques lleva el marco de Talento, sin menú ni cuenta: es una página aparte", async ({
+  page,
+}) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await page.goto("/cv");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await revisarMarco(page);
+    await revisarReglasVisuales(page, `/cv a ${ancho.width}`);
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(page.getByRole("banner").getByRole("button")).toHaveCount(0);
+    // La firma lleva al inicio en otra pestaña: en la misma se perdería lo escrito.
+    const firma = page
+      .getByRole("banner")
+      .getByRole("link", { name: texto("talento.marco.nombre") });
+    await expect(firma).toHaveAttribute("href", "/");
+    await expect(firma).toHaveAttribute("target", "_blank");
+  }
 });
 
 test("RF-TAL-19, EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco", async ({

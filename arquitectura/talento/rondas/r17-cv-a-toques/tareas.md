@@ -40,7 +40,7 @@ por su prueba, que nombra su requerimiento.
   Hecho cuando: en pantalla, el inicio lleva al CV, y la invitación final lleva a Talento sin datos en la dirección. (hecha por FA, 2026-12-29)
 - [x] T13 El tipo de página `cv`, por una migración que solo agrega. Necesita: T6. Cumple: RF-TAL-29.
   Hecho cuando: la prueba de los catálogos del contador cuenta una visita a `/cv` como «cv» y el panel dice su nombre. (hecha por FA, 2026-12-29)
-- [ ] T14 Accesibilidad, 360 px y las frases de la página. Necesita: T12. Cumple: RF-TAL-19, EX-18.
-  Hecho cuando: `marco.e2e.ts` pasa con `/cv`, `revisar()` no encuentra faltas y las capturas a 360 px están en la solicitud.
+- [x] T14 Accesibilidad, 360 px y las frases de la página. Necesita: T12. Cumple: RF-TAL-19, EX-18.
+  Hecho cuando: `marco.e2e.ts` pasa con `/cv`, `revisar()` no encuentra faltas y las capturas a 360 px están en la solicitud. (hecha por FA, 2026-12-29)
 - [ ] T15 Probarlo en un Android y un iPhone reales, también desde un enlace de un chat, y con cinco personas sin CV. Necesita: T14. Cumple: RF-TAL-29, EX-20.
   Hecho cuando: el PDF se guardó en los dos teléfonos y al menos cuatro de las cinco personas bajaron el suyo solas, anotado en la solicitud.
