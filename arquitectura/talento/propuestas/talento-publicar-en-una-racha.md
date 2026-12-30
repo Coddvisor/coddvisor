@@ -123,7 +123,8 @@ demora crece con cada versión que falla o se cancela.
    los mismos pasos, revisiones y secretos de hoy.
 
 Un aviso que se pierda lo recoge el siguiente, y la corrida diaria de los
-cimientos (3:13, hora de Lima) sirve de respaldo.
+cimientos sirve de respaldo. (Está puesta para las 3:13, hora de Lima, pero GitHub la
+atrasa: del 24 al 30-dic empezó entre las 9:53 y las 13:58.)
 
 **A mano publica siempre**, aunque no haya cambios. Hoy se usa así para aplicar un
 secreto nuevo, para arreglar un `/api` que responde 403 y para repetir una

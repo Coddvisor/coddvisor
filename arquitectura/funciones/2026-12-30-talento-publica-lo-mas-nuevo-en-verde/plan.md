@@ -16,6 +16,7 @@ Talento y su herramienta.
 |---|---|---|
 | **El arranque.** Al terminar «Cimientos del monorepo» en `main` (`workflow_run`, `completed`) o a mano. Deja de arrancar con cada unión | `.github/workflows/desplegar-talento-real.yml` | RNF-PRO-01, RNF-SEG-02 |
 | **La fila.** Una corrida a la vez, entera, y ninguna cancela a otra | El mismo flujo | RNF-PRO-01 |
+| **El ensayo.** Un flujo aparte, sin las llaves ni el entorno `talento`, con el mismo arranque, la misma fila y la misma herramienta. Dice qué publicaría y no publica. Se retira al final | `.github/workflows/ensayar-la-publicacion-de-talento.yml` (nuevo) | RNF-PRO-01, RNF-SEG-02 |
 | **La herramienta que elige.** Dice qué versión se publica, o que no hay nada que publicar y por qué | `sistema/herramientas/desplegar/elegir-version.mjs` (nueva) | RNF-PRO-01, RNF-PRO-05 |
 | **La lista de lo que publica Talento.** Sale del arranque del flujo, que ya no filtra por rutas | `sistema/herramientas/desplegar/rutas-de-talento.mjs` (nueva) | RNF-PRO-05 |
 | **La anotación.** Un trabajo aparte guarda la versión antes de publicar, y otro dice al final si salió bien | El mismo flujo, trabajos `anotar` y `cerrar` | RNF-PRO-01 |
@@ -28,7 +29,7 @@ Talento y su herramienta.
 
 | Trabajo | Qué hace | Permisos | ¿Ve las llaves? |
 |---|---|---|---|
-| `elegir` | Espera a las migraciones, como hoy (`esperar-al-flujo.mjs migraciones-talento.yml --todas`), y en el paso siguiente corre `elegir-version.mjs`. Deja `publicar` y `version` | Leer el código, las corridas y la anotación | No |
+| `elegir` | Corre `elegir-version.mjs`. Si no hay nada que publicar, termina bien ahí. Si hay, espera a las migraciones, como hoy (`esperar-al-flujo.mjs migraciones-talento.yml --todas`), y en el paso siguiente elige otra vez. Deja `publicar` y `version` | Leer el código, las corridas y la anotación | No |
 | `anotar` | Guarda la versión elegida. Una sola orden, sin bajar el código | Escribir la anotación | No |
 | `desplegar` | Baja la versión elegida y la publica con los pasos de hoy | Leer el código | Sí, entorno `talento` |
 | `cerrar` | Anota si salió bien o falló, también cuando `desplegar` falla. Sin bajar el código | Escribir la anotación | No |
@@ -37,10 +38,16 @@ Los tres últimos corren solo si `publicar` es `true`. Los cuatro exigen que la 
 sea `main`: a mano se puede elegir otra, y ahí no hacen nada. `anotar` y `desplegar`
 empiezan con un paso que falla si la corrida es una repetición (decisión 8).
 
+Hoy 17 pasos de `desplegar` llevan `if: steps.vigente.outputs.publicar == 'true'`. Esa
+revisión se va, así que se van también las 17 condiciones, y la única queda en el
+trabajo. Si se quedara una, su paso se saltaría y el trabajo terminaría en verde sin
+haber publicado.
+
 **Qué decide `elegir-version.mjs`,** en este orden:
 
 1. Lee las corridas de «Cimientos del monorepo» en `main` que dejó una unión
-   (`event=push`). De cada versión cuenta la corrida más nueva.
+   (`event=push`) o la revisión diaria (`event=schedule`), que corre todo sin memoria.
+   De cada versión cuenta la más nueva que ya terminó.
 2. Se queda con las versiones cuya corrida terminó en verde y que están en la
    historia de `main`. Toma la más nueva.
 3. Se niega si el archivo del flujo de esa versión no es igual al que está
@@ -65,8 +72,8 @@ Si no puede leer GitHub o git, falla en rojo y no publica.
 - Al crearlo se fija `auto_merge: false` y `required_contexts: []`, y se exige la
   respuesta 201. Si no se dice, GitHub intenta mezclar `main` en una versión que va
   detrás y puede responder 202 sin crear nada: en una racha es lo normal.
-- Por comprobar en la primera corrida: con qué nombre firma GitHub esa anotación. Si no
-  es el esperado, la corrida siguiente falla en rojo y no publica.
+- Por comprobar en el ensayo: con qué nombre firma GitHub esa anotación. El ensayo anota
+  en su propio entorno, `talento-ensayo`.
 - Se descartó: el registro del entorno `talento`. Lo comparten cinco flujos y, con
   el arranque nuevo, diría lo último de `main` y no lo publicado.
 - Se descartó: un archivo de la corrida (*artifact*). No pide ningún permiso, pero
@@ -101,6 +108,8 @@ Si no puede leer GitHub o git, falla en rojo y no publica.
   verde en ese momento. Van en dos pasos seguidos del mismo trabajo. Una versión tarda
   al menos cinco minutos en quedar en verde, y sus migraciones arrancan con su unión:
   si se la elige, la espera ya las vio.
+- Antes se mira, sin esperar, si hay algo que publicar. Con una migración fallida, unir
+  una guía no deja un rojo que no es suyo.
 - Se descartó: dos trabajos, como hoy. Entre uno y otro puede pasar un rato esperando
   una máquina, y se elegiría una versión recién verde con su migración todavía en la
   fila o fallida.
@@ -145,6 +154,15 @@ Si no puede leer GitHub o git, falla en rojo y no publica.
   otra vez el trabajo que elige.
 - Se rompe si: alguien quita ese paso. Lo mira una prueba.
 
+**9. Primero un ensayo que no publica.**
+- Se decidió: el arranque nuevo no se puede probar hasta estar en `main`. El ensayo corre
+  ahí con uniones de verdad y sin las llaves. Muestra si GitHub despierta el flujo, si hace
+  la fila, con qué nombre firma, y qué versión habría salido. El flujo de hoy sigue
+  publicando mientras tanto.
+- Se descartó: cambiar de una vez el flujo que publica (FA, 30-dic-2026). Llega antes, pero
+  una sorpresa de GitHub dejaría a Talento sin publicar hasta corregirla.
+- Se rompe si: el ensayo se queda para siempre. Lo retira la última solicitud.
+
 ## Pruebas
 
 F es `herramientas/desplegar-talento-real.test.ts`, que lee el flujo; E, la prueba
@@ -157,7 +175,9 @@ temporal y GitHub de mentira.
 | RNF-PRO-01 | La última se prueba todavía, falló o se canceló: sale la anterior en verde | E |
 | RNF-PRO-01 | Tres uniones seguidas: sale una intermedia y después la última | E |
 | RNF-PRO-01 | Se repiten las pruebas de la versión publicada: no sale una anterior, tampoco a mano | E |
-| RNF-PRO-01 | Una corrida repetida: cuenta la más nueva de esa versión | E |
+| RNF-PRO-01 | Una corrida repetida: cuenta la más nueva que terminó de esa versión | E |
+| RNF-PRO-01 | Las pruebas de la última unión se cancelaron y la diaria pasó: sale. La diaria falló después de una unión en verde: no sale | E |
+| RNF-PRO-01 | Ningún paso de `desplegar` se salta por una condición que ya no existe: no queda ningún `steps.vigente` | F |
 | RNF-PRO-01 | Una versión ya anotada no se repite sola; a mano, sí | E |
 | RNF-PRO-01 | El último intento falló y después solo entró una guía: no publica, y recuerda cuál quedó sin salir | E |
 | RNF-PRO-01 | Repetir una corrida, entera o solo lo fallido: ni anota ni publica | F |
@@ -168,8 +188,10 @@ temporal y GitHub de mentira.
 | RNF-PRO-01 | El flujo hace fila entero, sin cancelar y sin perder turnos; nada da por buena una espera que falló | F |
 | RNF-PRO-01 | «Cimientos del monorepo» sigue corriendo en cada unión y una vez al día | F |
 | RNF-PRO-05 | Lo que es solo de gestión, o una guía, no publica; lo de la base de Talento, sí. Son las pruebas de hoy, mudadas a la lista nueva | E |
-| RNF-PRO-05 | Espera a toda migración de Talento justo antes de elegir, en el mismo trabajo | F |
+| RNF-PRO-05 | Espera a toda migración de Talento justo antes de elegir por última vez, en el mismo trabajo | F |
+| RNF-PRO-05 | Sin nada que publicar, no espera a las migraciones: con una fallida, termina bien | F |
 | RNF-SEG-02 | Un aviso de una solicitud, o de otro repositorio con una rama `main`, no hace nada | F |
+| RNF-SEG-02 | El ensayo no nombra ninguna llave, ni el entorno `talento`, ni una orden que publique | F |
 | RNF-SEG-02 | A mano desde otra rama: ningún trabajo corre | F |
 | RNF-SEG-02 | Una versión en verde que no está en la historia de `main` no se elige | E |
 | RNF-SEG-02 | Solo `desplegar` ve las llaves; solo `anotar` y `cerrar` escriben, y no bajan código; ninguna orden usa un dato del aviso | F |
@@ -182,7 +204,8 @@ arranque con cada unión, la revisión de vigencia y que nada haga fila arriba:
 `--en-verde` se van con esa opción. Lo que cuidaban lo cuidan las de arriba.
 
 Lo que ninguna prueba dice es si GitHub despierta y hace la fila como dice su
-documentación. Se mira después de unir, con las primeras uniones de verdad.
+documentación. Lo muestra el ensayo, y se mira otra vez con las primeras publicaciones de
+verdad.
 
 ## Riesgos
 
@@ -192,11 +215,14 @@ documentación. Se mira después de unir, con las primeras uniones de verdad.
   `branches: [main]`, y así no gastan lugares de la fila. El filtro mira solo el nombre
   de la rama; quién vino de verdad lo mira la condición de cada trabajo (decisión 5).
 - **Se pierde un aviso de GitHub.** Lo recoge el siguiente. El respaldo es la corrida
-  diaria de los cimientos, a las 3:13.
+  diaria de los cimientos. Está puesta para las 3:13, pero GitHub la atrasa: las siete
+  últimas empezaron entre las 9:53 y las 13:58, hora de Lima.
 - **GitHub no responde.** No se publica y la corrida queda en rojo. La web sigue con
   lo que tenía.
 - **Sale una versión intermedia con un error ya corregido.** Es lo que FA aceptó al
   elegir C. Esa versión pasó las pruebas, y la corrección sale apenas esté en verde.
+- **Otra solicitud cambia el mismo flujo.** La #859 toca este archivo y sus pruebas. Va
+  primero este cambio, y ella se acomoda.
 - **La unión que trae este cambio.** Las corridas viejas que esperan se cancelan
   solas, porque cambió su propio flujo. Se une en un rato tranquilo y se mira.
 - **Volver atrás.** Se revierte la solicitud, y el flujo de antes vuelve entero. El
@@ -219,7 +245,7 @@ documentación. Se mira después de unir, con las primeras uniones de verdad.
 - Skill `implementar`, y `textos` para lo que dice la corrida.
 - `/revision-adversaria`, porque el flujo usa las llaves de Talento: sobre todo, si
   algo de afuera puede llegar a ellas y si dos corridas se cruzan.
-- El código va en tres solicitudes, porque en Talento un cambio en
-  `.github/workflows/` no va con otro código: primero la herramienta con su prueba, que
-  todavía nadie usa; después el flujo, con las pruebas que lo leen y los documentos; y al
-  final se retira `--en-verde`, que el flujo de hoy usa hasta ese momento.
+- El código va en cuatro solicitudes, porque en Talento un cambio en
+  `.github/workflows/` no va con otro código: la herramienta con su prueba, que todavía
+  nadie usa; el ensayo; el flujo, con las pruebas que lo leen y los documentos; y al final
+  se retiran el ensayo y `--en-verde`, que el flujo de hoy usa hasta ese momento.

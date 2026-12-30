@@ -40,7 +40,9 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 1. **Cada vez que las pruebas de `main` terminan, mira si hay algo que publicar.**
    Una unión nueva no cancela a otra.
 2. **Publica la versión más nueva que esté en verde.** Si la última de `main`
-   todavía se prueba o falló, sale la anterior que sí pasó.
+   todavía se prueba o falló, sale la anterior que sí pasó. También vale la revisión
+   diaria, que prueba todo de nuevo: si las pruebas de la última unión se cancelaron y
+   nadie une nada más, sale con ella.
 3. **Nunca va hacia atrás.** Solo publica una versión que venga después de la
    última que intentó publicar.
 4. **Si nada de Talento cambió, no publica,** y lo dice. Una guía o algo solo del
@@ -51,7 +53,7 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 6. **A mano publica siempre,** aunque nada haya cambiado. Así se aplica una llave
    nueva o se repite una publicación que falló. Tampoco a mano va hacia atrás.
 7. **Espera a la base, como hoy.** Si un cambio de la base de Talento no terminó
-   bien, no publica.
+   bien, no publica. Si no había nada que publicar, ni espera ni termina en rojo.
 8. **Repetir una corrida vieja no publica.** Lo dice y pide lanzar una nueva.
 9. **Solo publica lo que pasó por `main`.** Un cambio que alguien propone desde
    afuera no puede arrancar una publicación ni llegar a las llaves.
@@ -93,3 +95,7 @@ Ninguna.
 ## Aclaraciones
 
 - **¿Qué camino?** El C, publicar lo más nuevo en verde. (FA, 2026-12-30)
+- **Si se cancelan las pruebas de la última unión, ¿vale la revisión diaria?** Sí. De las
+  últimas 100 uniones, a 10 se les cancelaron. (FA, 2026-12-30)
+- **¿Se ensaya antes de cambiar la publicación de verdad?** Sí, con un flujo aparte, sin
+  las llaves, que solo dice qué publicaría. (FA, 2026-12-30)
