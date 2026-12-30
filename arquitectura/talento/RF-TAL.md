@@ -3488,9 +3488,9 @@ antes de abrir).
   qué año, cuántas personas y la frase.
 - Dado un negocio que no llenó su ficha, entonces su aviso se ve como hoy, sin
   espacios vacíos ni «sin datos».
-- Dado un negocio con un aviso a la vista, cuando alguien de su equipo abre «Mi
-  negocio», entonces ve ese aviso igual que en la lista, sin el nombre del negocio;
-  si tiene varios, el último publicado. Los borradores, los pausados, los vencidos
+- Dado un negocio con un aviso a la vista, cuando quien publica o revisa en ese
+  local abre «Mi negocio», entonces ve ese aviso igual que en la lista, sin el nombre
+  del negocio; si ve varios, el último publicado. Un vendedor no ve el bloque. Los borradores, los pausados, los vencidos
   y los cerrados no salen ahí, y sin ninguno a la vista el bloque no está.
 - Dado un negocio con RUC de persona natural y su ficha llena, entonces lo
   público dice a qué se dedica, desde qué año y cuántas personas, y ninguna
@@ -4291,6 +4291,55 @@ el mínimo (5 personas), las ventanas (90 y 365 días) y desde dónde es «Respo
 
 (Escrito el 30-dic-2026 con R58, desde la maqueta de `prototipos/talento/`. Lo que dice
 quien trabajó en un negocio es otra entrega, con su propio requerimiento.)
+
+## RF-TAL-66 Cada pantalla se ve como la maqueta que manda
+
+Ola: 5
+
+**La regla.** Las pantallas de quien busca trabajo, de quien visita y lo común a todas
+se ven como su par en `prototipos/talento/`, en el celular y en la computadora, en claro
+y en oscuro. Lo que la maqueta dibuja y Talento todavía no hace no se muestra ni se
+promete. Si la maqueta choca con una regla de accesibilidad, privacidad, una ley o la
+marca, gana la regla. Nada de lo que una pantalla ya hacía se pierde.
+
+El Inicio le habla a quien busca trabajo. En la computadora, el aviso elegido se lee al
+lado de la lista; en el celular, tocar un aviso abre su página. El pie dice qué es
+Talento y lleva a «Para negocios», al libro de reclamaciones y a «Privacidad» solo si
+esa página está publicada.
+
+**De fábrica.** Nada: es igual para todos. Los textos están en el catálogo.
+
+**Casos que cubre su prueba:**
+
+- Dada una persona sin cuenta, cuando abre el Inicio, entonces su título habla de
+  conseguir trabajo, y los pasos para un negocio están en «Para negocios».
+- Dada una persona que entró, entonces la portada la saluda por su nombre encima del
+  título, que es el mismo para todos y no cambia al llegar la cuenta (RF-TAL-07).
+- Dada una computadora y una persona con postulaciones, entonces la portada muestra la más
+  avanzada; sin postulaciones o sin cuenta, un ejemplo que dice que lo es, sin cifras de
+  ningún negocio. En el celular esa tarjeta no va.
+- Dada una computadora, cuando toca un aviso de la lista, entonces lo lee al lado sin
+  dejar la lista, y «Atrás» vuelve al anterior; en un celular, abre su página. Al abrir el
+  Inicio en una computadora, el primero de la lista ya está al lado.
+- Dada la tarjeta de un aviso con varias opciones, entonces muestra primero el sueldo de la
+  primera y cuántas más hay, y no dice qué negocio es; al abrirlo se leen todas.
+- Dada la ficha de un trabajo, entonces va sobre fondo claro y sigue teniendo reportar, la
+  razón social, el plazo para postular y qué verá el negocio.
+- Dado que la página de privacidad no está publicada, entonces el pie no la ofrece; dado
+  que sí, la ofrece.
+- Dado el panel de postular abierto, entonces «Enviar postulación» es el único botón ámbar
+  a la vista.
+- Dada una página larga, cuando baja, entonces la cabecera sigue arriba y no tapa lo que se
+  enfoca con el teclado.
+- Dada una fecha en una pantalla, entonces se lee en palabras («Lunes 25 de enero»), con el
+  año si no es el actual; con hora, en un campo o fuera de Talento, sigue en cifras.
+- Dada una función que Talento no tiene (guardar, buscar, fotos, mapa), entonces ninguna
+  pantalla muestra su botón ni su hueco.
+- Dado un ancho de 320 a 1440 px o la letra al doble, entonces nada se sale ni se corta, y
+  todo lo que se toca mide 48 px de alto.
+- Dada cualquiera de estas pantallas, entonces el JavaScript no pasa el techo de RF-TAL-27.
+
+(Escrito el 29-dic-2026 con R59, desde la maqueta de `prototipos/talento/`.)
 
 ## RF-TAL-67 El local y la zona que ve el público
 

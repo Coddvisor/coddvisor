@@ -494,6 +494,9 @@ importers:
       '@coddvisor/identidad':
         specifier: workspace:*
         version: link:../../modulos/identidad
+      '@coddvisor/nucleo':
+        specifier: workspace:*
+        version: link:../../paquetes/nucleo
       '@coddvisor/pais-pe':
         specifier: workspace:*
         version: link:../../paquetes/paises/pe

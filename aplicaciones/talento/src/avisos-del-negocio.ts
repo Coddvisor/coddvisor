@@ -2,6 +2,7 @@
 // el editor, que bajan aparte (RF-TAL-27).
 import type {
   Aviso,
+  AvisoEnMisAvisos,
   GrupoDeAvisos,
   MisAvisos,
   PublicacionesDelMes,
@@ -47,6 +48,15 @@ export const rutaDeMisAvisos = (grupo?: GrupoDeAvisos, cursor?: string): string 
   const q = new URLSearchParams({ ...(grupo ? { grupo } : {}), ...(cursor ? { cursor } : {}) });
   return `/api/talento/avisos${q.size > 0 ? `?${q}` : ""}`;
 };
+
+/** De los avisos del negocio, el último publicado que sigue a la vista, o null (RF-TAL-54). */
+export const ultimoALaVista = (avisos: readonly AvisoEnMisAvisos[]): AvisoEnMisAvisos | null =>
+  avisos
+    .filter((a) => a.situacion === "publicado" && !a.vencido)
+    .reduce<AvisoEnMisAvisos | null>(
+      (ultimo, a) => ((a.publicadoEn ?? "") > (ultimo?.publicadoEn ?? "") ? a : ultimo),
+      null,
+    );
 
 /** El local de un aviso, si el negocio tiene más de uno: con uno solo no hace falta decirlo. */
 export function localDelAviso(locales: MiNegocio["locales"], a: Aviso): string {
