@@ -45,9 +45,9 @@ necesitan la 1. La 3 necesita además que R51 esté completa en `main`.
 - [x] T12 La vista previa y la línea de qué se mide en Mi negocio. Necesita: T8, T11.
   Cumple: RF-TAL-54, EX-14. Hecho cuando: la vista previa dice lo mismo que el aviso,
   letra por letra, y sin cifra se lee desde cuándo sale. (hecha por FA, 2026-12-30)
-- [ ] T13 Las capturas con la maqueta al lado, el peso y el visto bueno de FA. Necesita:
+- [x] T13 Las capturas con la maqueta al lado, el peso y el visto bueno de FA. Necesita:
   T12. Cumple: EX-08, EX-18. Hecho cuando: FA aprobó a 1440 y a 375 px, axe no halla
-  faltas y la web no supera su techo.
+  faltas y la web no supera su techo. (hecha por FA, 2026-12-30)
 
 ## Solicitud 3: Inicio, cuando R51 esté en main
 
