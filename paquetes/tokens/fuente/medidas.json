@@ -147,6 +147,13 @@
       },
       "$description": "La fila de una tabla en la web."
     },
+    "text-beside": {
+      "$value": {
+        "value": 10,
+        "unit": "rem"
+      },
+      "$description": "Lo menos que mide un texto al lado de sus iniciales: si no cabe, como con la letra al doble, baja a su propio renglón."
+    },
     "table-first": {
       "$value": {
         "value": 6.5,

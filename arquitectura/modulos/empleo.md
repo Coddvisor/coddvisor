@@ -1289,7 +1289,9 @@ solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
   en dos, sus locales, su RUC y «Guardar cambios» al final; al lado, la ficha
   terminada y «Qué ve cada persona». La ficha dice el distrito: en el aviso, el
   de su local; en la vista previa, solo si el negocio tiene un local, porque con
-  varios cada aviso dice el suyo.
+  varios cada aviso dice el suyo. En el aviso el distrito sale también bajo la
+  portada: se repite a propósito, para que la ficha diga lo mismo que la vista
+  previa, letra por letra.
 
 ## Lo que se decidió en R52 (el menú de cada lado, 28-dic-2026)
 

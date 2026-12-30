@@ -38,10 +38,15 @@ export function Iniciales({ nombre, forma, tamano, tono }: PropsDeLasIniciales) 
 /** Las iniciales y, al lado, lo que se sabe de la persona: su nombre y sus datos, uno debajo de otro. */
 export function ConIniciales({
   nombre,
+  baja,
   children,
   ...aspecto
-}: PropsDeLasIniciales & { readonly children: ReactNode }) {
-  const s = conIniciales();
+}: PropsDeLasIniciales & {
+  /** En una ficha: si el texto no cabe al lado, baja a su propio renglón en vez de partirse. */
+  readonly baja?: boolean;
+  readonly children: ReactNode;
+}) {
+  const s = conIniciales({ baja });
   return (
     <div className={s.raiz()}>
       <Iniciales nombre={nombre} {...aspecto} />

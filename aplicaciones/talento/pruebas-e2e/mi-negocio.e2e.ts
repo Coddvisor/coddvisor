@@ -419,16 +419,36 @@ test("RF-TAL-02, EX-22: se llama igual en el menú, en el título y en Mi cuenta
     await expect(
       page.getByRole("columnheader", { name: texto(`talento.negocio.ve.${clave}`), exact: true }),
     ).toBeVisible();
+  // Cada respuesta lleva delante a quién le toca: se ve cuando la tabla no cabe y va en filas.
   await expect(direccion).toHaveText([
-    texto("talento.negocio.ve.no"),
-    texto("talento.negocio.ve.si"),
+    new RegExp(`${texto("talento.negocio.ve.quien_mira")}.*${texto("talento.negocio.ve.no")}$`),
+    new RegExp(`${texto("talento.negocio.ve.quien_acepto")}.*${texto("talento.negocio.ve.si")}$`),
   ]);
   // Con la letra al doble, nada se sale de lado y las respuestas se siguen viendo (EX-18).
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-  await expect(direccion.first()).toBeVisible();
+  // Que se vea de verdad: lo que está en medio de cada respuesta es ella, no otra celda encima.
+  for (const respuesta of await direccion.all()) {
+    await respuesta.scrollIntoViewIfNeeded();
+    const aLaVista = await respuesta.evaluate((e) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      const c = [...r.getClientRects()].at(-1);
+      if (!c) return false;
+      const encima = document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
+      return e.contains(encima);
+    });
+    expect(aLaVista, "la respuesta, con la letra al doble").toBe(true);
+  }
+  // Y el título no se parte a media palabra: sus iniciales le dejan el renglón.
+  const ancho = await page
+    .getByRole("heading", { level: 1 })
+    .evaluate(
+      (e) => e.getBoundingClientRect().width / Number.parseFloat(getComputedStyle(e).fontSize),
+    );
+  expect(ancho, "el título, en letras de ancho").toBeGreaterThan(5);
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "";
   });

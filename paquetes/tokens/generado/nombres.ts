@@ -238,6 +238,7 @@ export const variables = [
   "--size-table-header",
   "--size-table-row",
   "--size-tax-id-field",
+  "--size-text-beside",
   "--size-tile-min",
   "--size-topbar",
   "--size-touch",

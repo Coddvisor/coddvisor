@@ -139,6 +139,7 @@
   --spacing-table-header: var(--size-table-header);
   --spacing-table-row: var(--size-table-row);
   --spacing-tax-id-field: var(--size-tax-id-field);
+  --spacing-text-beside: var(--size-text-beside);
   --spacing-tile-min: var(--size-tile-min);
   --spacing-topbar: var(--size-topbar);
   --spacing-touch: var(--size-touch);
