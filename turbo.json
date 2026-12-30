@@ -35,6 +35,11 @@
       "outputs": [".resultados/*.json", "!.resultados/*-e2e.json", "!.resultados/*-flujos.json"],
       "env": ["CANDADO_DE_MAIN"]
     },
+    "@coddvisor/servidor#pruebas": {
+      "dependsOn": ["^tipos", "^pruebas"],
+      "outputs": [".resultados/*.json", "!.resultados/*-e2e.json", "!.resultados/*-flujos.json"],
+      "passThroughEnv": ["TESTCONTAINERS_*"]
+    },
     "@coddvisor/textos#pruebas": {
       "dependsOn": ["^tipos", "^pruebas"],
       "cache": false

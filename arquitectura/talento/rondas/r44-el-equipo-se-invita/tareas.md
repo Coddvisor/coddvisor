@@ -29,61 +29,61 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
   `control.lectura_del_equipo`) y el inventario. Necesita: T1. Cumple: RF-TAL-52,
   RNF-PRI-06. Hecho cuando: pasan «la aplicación no lee ni escribe ninguna» y «el
   correo y el nombre solo viven mientras espera», y el verificador no da faltas. (hecha por FA, 2026-12-23)
-- [ ] T3 Los valores, los roles que se ofrecen (revisa y administra) y la parte
+- [x] T3 Los valores, los roles que se ofrecen (revisa y administra) y la parte
   sin rol. Necesita: T2. Cumple: RF-TAL-52. Hecho cuando: pasa «nace apagada:
-  ningún rol tiene sumar_al_equipo».
-- [ ] T4 El acceso del panel es coherente con su invitación o su fila anterior, y
+  ningún rol tiene sumar_al_equipo». (hecha por FA, 2026-12-28)
+- [x] T4 El acceso del panel es coherente con su invitación o su fila anterior, y
   sumar a alguien por otro camino deja sin efecto su invitación. Necesita: T2.
   Cumple: RF-TAL-52. Hecho cuando: pasan los dos casos, con el flujo y con un
-  pedido.
-- [ ] T5 El código de la app en un solo lugar y el enlace calculado. Necesita: T3.
+  pedido. (hecha por FA, 2026-12-28)
+- [x] T5 El código de la app en un solo lugar y el enlace calculado. Necesita: T3.
   Cumple: RF-TAL-52. Hecho cuando: un código repetido se rechaza y el mismo envío
-  da el mismo enlace.
-- [ ] T6 Invitar, y permitir que nazca la cuenta de ese correo mientras la
+  da el mismo enlace. (hecha por FA, 2026-12-28)
+- [x] T6 Invitar, y permitir que nazca la cuenta de ese correo mientras la
   invitación vale (`control.alta_permitida`). Necesita: T4, T5. Cumple: RF-TAL-52.
   Hecho cuando: una persona sin cuenta entra con su Google, y pasan apagada, sin código, pendiente, ya es del equipo, sin acceso, tope, rol que no
-  se ofrece y el mismo pedido dos veces.
-- [ ] T7 Enviar otra vez y cancelar, sobre el envío visto. Necesita: T6. Cumple:
+  se ofrece y el mismo pedido dos veces. (hecha por FA, 2026-12-28)
+- [x] T7 Enviar otra vez y cancelar, sobre el envío visto. Necesita: T6. Cumple:
   RF-TAL-52. Hecho cuando: el enlace anterior no sirve, cancelar no pide código y
-  quita el permiso de crear la cuenta, y con un envío viejo responde que ya cambió.
-- [ ] T8 Ver la invitación. Necesita: T6. Cumple: RF-TAL-52. Hecho cuando: sin
-  sesión dice solo cómo está, y con otra cuenta no dice el correo.
-- [ ] T9 Aceptar. Necesita: T8. Cumple: RF-TAL-52. Hecho cuando: pasan con app
-  nueva, con app de antes, vencida, repetida, y si quien invitó ya no puede sumar.
-- [ ] T10 Corregir un nombre, y que se vea en las lecturas de hoy. Necesita: T2.
+  quita el permiso de crear la cuenta, y con un envío viejo responde que ya cambió. (hecha por FA, 2026-12-28)
+- [x] T8 Ver la invitación. Necesita: T6. Cumple: RF-TAL-52. Hecho cuando: sin
+  sesión dice solo cómo está, y con otra cuenta no dice el correo. (hecha por FA, 2026-12-28)
+- [x] T9 Aceptar. Necesita: T8. Cumple: RF-TAL-52. Hecho cuando: pasan con app
+  nueva, con app de antes, vencida, repetida, y si quien invitó ya no puede sumar. (hecha por FA, 2026-12-28)
+- [x] T10 Corregir un nombre, y que se vea en las lecturas de hoy. Necesita: T2.
   Cumple: RF-TAL-52, RF-TAL-25. Hecho cuando: alguien del piso corrige el suyo y
-  lo anotado lo muestra.
-- [ ] T11 Cambiar el rol, quitar y devolver. Necesita: T9. Cumple: RF-TAL-52.
+  lo anotado lo muestra. (hecha por FA, 2026-12-28)
+- [x] T11 Cambiar el rol, quitar y devolver. Necesita: T9. Cumple: RF-TAL-52.
   Hecho cuando: con la parte apagada solo se puede quitar, el pedido siguiente ya no pasa, vuelve con su rol, y la segunda
-  persona lee que ya cambió.
-- [ ] T12 Las tres listas, por cursor. Necesita: T7, T11. Cumple: RF-TAL-52,
+  persona lee que ya cambió. (hecha por FA, 2026-12-28)
+- [x] T12 Las tres listas, por cursor. Necesita: T7, T11. Cumple: RF-TAL-52,
   RF-TAL-25. Hecho cuando: solo las recibe quien administra, y una invitación
-  cerrada no dice a quién.
-- [ ] T13 Vencer, vaciar y quitar los nombres a los 2 años. Necesita: T7, T12.
+  cerrada no dice a quién. (hecha por FA, 2026-12-28)
+- [x] T13 Vencer, vaciar y quitar los nombres a los 2 años. Necesita: T7, T12.
   Cumple: RF-TAL-52, RNF-PRI-06. Hecho cuando: pasan los tres casos, el permiso de
-  crear la cuenta también queda sin el correo, y repetirla no cambia nada.
-- [ ] T14 Olvidar una cuenta vacía sus nombres y las invitaciones a su correo.
+  crear la cuenta también queda sin el correo, y repetirla no cambia nada. (hecha por FA, 2026-12-28)
+- [x] T14 Olvidar una cuenta vacía sus nombres y las invitaciones a su correo.
   Necesita: T10. Cumple: RF-TAL-52, RF-TAL-16. Hecho cuando: pasan las pruebas de
-  olvidar y ninguna columna personal queda llena.
-- [ ] T15 Al restaurar una copia, las invitaciones pendientes al equipo quedan
+  olvidar y ninguna columna personal queda llena. (hecha por FA, 2026-12-28)
+- [x] T15 Al restaurar una copia, las invitaciones pendientes al equipo quedan
   canceladas: la función que llama el flujo de R21. Necesita: T7. Cumple:
   RF-TAL-52, RF-TAL-16. Hecho cuando: una pendiente en la copia no se puede aceptar
-  después de restaurar.
-- [ ] T16 Carreras: aceptar y cancelar, aceptar y vencer, dos invitan al mismo
+  después de restaurar. (hecha por FA, 2026-12-28)
+- [x] T16 Carreras: aceptar y cancelar, aceptar y vencer, dos invitan al mismo
   correo, dos cambian a la misma persona. Necesita: T11. Cumple: RF-TAL-52. Hecho
-  cuando: cada una queda en una sola situación, repetida cien veces.
-- [ ] T17 Carreras: el tope, invitar mientras el flujo suma, aceptar mientras se
+  cuando: cada una queda en una sola situación, repetida cien veces. (hecha por FA, 2026-12-28)
+- [x] T17 Carreras: el tope, invitar mientras el flujo suma, aceptar mientras se
   olvida. Necesita: T14, T16. Cumple: RF-TAL-52. Hecho cuando: no se pasa el tope y
-  ningún par se traba.
+  ningún par se traba. (hecha por FA, 2026-12-28)
 - [x] T18 «Preparar la base de Talento» nombra a quien administra. Necesita: T1,
   T2. Cumple: RF-TAL-06, RF-TAL-52. Hecho cuando: sube de revisar a administrar,
   repetirlo no cambia nada, queda anotado y ningún correo sale en el registro. (hecha por FA, 2026-12-24)
 - [ ] T19 El flujo, su ensayo y la guía, con el secreto nuevo. Necesita: T18.
   Cumple: RF-TAL-06. Hecho cuando: el ensayo pasa dos veces en la imagen de
   Supabase.
-- [ ] T20 La página `identidad.md` y la revisión adversaria de la base. Necesita:
+- [x] T20 La página `identidad.md` y la revisión adversaria de la base. Necesita:
   T13, T17, T18. Cumple: RF-TAL-52. Hecho cuando: cada hallazgo que se reproduce
-  tiene su prueba y su arreglo.
+  tiene su prueba y su arreglo. (hecha por FA, 2026-12-28)
 
 ## Solicitud 2: el correo y las rutas
 

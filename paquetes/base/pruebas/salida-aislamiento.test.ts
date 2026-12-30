@@ -47,41 +47,55 @@ afterAll(async () => {
 
 const contextoDeA = (): Contexto => ({ tipo: "negocio", g: r.a });
 
+/**
+ * Corre fn en otra base con el mismo recorrido, y la cierra. Cada persona y el
+ * equipo se barren en la suya: los errores de todos en una pasan de los que
+ * PGlite aguanta (ver personasDeA en salida.ts).
+ */
+async function enSuBase<T>(
+  fn: (suya: PGlite, quien: Equipo, dos: DosNegocios) => Promise<T>,
+): Promise<T> {
+  const suya = await baseMigrada();
+  try {
+    await sembrarTalento(suya);
+    const quien = await equipo(suya);
+    return await fn(suya, quien, await dosNegocios(suya, quien));
+  } finally {
+    await suya.close();
+  }
+}
+
+/** Lo que halla el barrido de un contexto. El de una persona abre a la misma del otro recorrido. */
+async function barrer(c: Contexto): ReturnType<typeof fugasDeB> {
+  if (c.tipo !== "persona") return fugasDeB(db, r, c, await funcionesDeLaApp(db));
+  const cual = personasDeA(r).indexOf(c.cuenta);
+  return enSuBase(async (suya, _quien, dos) => {
+    const cuenta = personasDeA(dos)[cual];
+    if (cuenta === undefined) throw new Error("esa persona no es de las que el barrido abre");
+    return fugasDeB(suya, dos, { tipo: "persona", cuenta }, await funcionesDeLaApp(suya));
+  });
+}
+
 /** El barrido de cada contexto se corre una vez y lo leen todos los casos. */
-const barridos = new Map<Contexto, ReturnType<typeof fugasDeB>>();
-const vistosPorContexto = new Map<string, Contexto>();
+const barridos = new Map<string, ReturnType<typeof fugasDeB>>();
 function barrido(c: Contexto): ReturnType<typeof fugasDeB> {
   const clave = c.tipo === "negocio" ? c.g.negocio : c.tipo === "persona" ? c.cuenta : "equipo";
-  const mismo = vistosPorContexto.get(clave) ?? c;
-  vistosPorContexto.set(clave, mismo);
-  let b = barridos.get(mismo);
-  if (!b) {
-    b = funcionesDeLaApp(db).then((firmas) => fugasDeB(db, r, mismo, firmas));
-    barridos.set(mismo, b);
-  }
+  const b = barridos.get(clave) ?? barrer(c);
+  barridos.set(clave, b);
   return b;
 }
 
 /**
  * Las funciones que le responden al equipo. Lo que ve lo revisa
- * salida-vista-anotada (no ve a ninguna persona); aquí solo se cuentan. Va en
- * su propia base: los errores de su barrido, sumados a los de A y las personas,
- * pasan de los que PGlite aguanta en una (ver personasDeA en salida.ts).
+ * salida-vista-anotada (no ve a ninguna persona); aquí solo se cuentan.
  */
-async function respondenAlEquipo(): Promise<Set<string>> {
-  const suya = await baseMigrada();
-  try {
-    await sembrarTalento(suya);
-    const quien = await equipo(suya);
-    const { camino } = await dosNegocios(suya, quien);
+const respondenAlEquipo = (): Promise<Set<string>> =>
+  enSuBase(async (suya, quien, { camino }) => {
     const todas = llamadas(await funcionesDeLaApp(suya), camino);
-    return await enContextoDelBarrido(suya, { tipo: "equipo", t: quien }, () =>
+    return enContextoDelBarrido(suya, { tipo: "equipo", t: quien }, () =>
       enCadaLlamada(suya, todas, async () => {}),
     );
-  } finally {
-    await suya.close();
-  }
-}
+  });
 
 /** Cada tabla de cualquier esquema con una columna que dice de qué negocio es la fila. */
 async function tablasDeUnNegocio(): Promise<{ tabla: string; columna: string }[]> {
