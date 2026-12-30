@@ -11,9 +11,9 @@ import { huellaDelTexto as huella } from "../huella.ts";
 import { todas } from "../publico.ts";
 import { CONSENTIMIENTOS_CONGELADOS as CONGELADAS } from "./consentimientos-congelados.ts";
 
-const VERSION = /^talento\.consentimiento\.v\d+$/;
+const VERSION = /^talento\.(consentimiento|permiso_de_mi_gente)\.v\d+$/;
 
-describe("RF-TAL-08: el texto de cada versión del consentimiento no cambia", () => {
+describe("RF-TAL-08, RF-TAL-64: el texto de cada versión del consentimiento no cambia", () => {
   const catalogo = todas();
   const versiones = Object.keys(catalogo).filter((c) => VERSION.test(c));
 

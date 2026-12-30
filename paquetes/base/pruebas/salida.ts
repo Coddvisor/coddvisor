@@ -3,11 +3,13 @@
 // reconocen («marcas»), y una forma de llamar a cada función que la
 // aplicación puede ejecutar, leída del catálogo de la base. Así las pruebas
 // crecen solas: una tabla o una puerta nueva entra sin tocar una lista.
+
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { assert } from "vitest";
 import { comoRol, cuentaDePrueba } from "./apoyo.ts";
 import { appEn, sesionQueProbo } from "./app-apoyo.ts";
+import { guardarEnMiGente, llamar } from "./mi-gente.ts";
 import {
   aceptar,
   avisoVisible,
@@ -237,6 +239,11 @@ const conPrimeraEntrevista = async (db: PGlite) =>
   ).rows[0]?.si === true;
 
 /** Si la base ya tiene los términos de Talento (R21, RF-TAL-34). */
+/** Si la base ya tiene Mi gente (R57): algunas pruebas migran solo hasta antes. */
+const conMiGente = async (db: PGlite) =>
+  (await db.query<{ si: boolean }>("select to_regclass('empleo.mi_gente') is not null as si"))
+    .rows[0]?.si === true;
+
 const conTerminos = async (db: PGlite) =>
   (
     await db.query<{ si: boolean }>(
@@ -419,6 +426,12 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   await enPersona(db, bloquea.cuenta, () =>
     db.query("select empleo.bloquear_negocio(gen_random_uuid(), $1)", [deQuienBloquea]),
   );
+  // B tiene a su postulante en Mi gente, y la llamó a su aviso.
+  const genteDeB: string[] = [];
+  if (await conMiGente(db)) {
+    const suya = await guardarEnMiGente(db, { g: b, id: deB.id }, pDeB.nombre);
+    genteDeB.push(suya, await llamar(db, suya, avisoB));
+  }
   const caso = (
     await db.query<{ id: string }>(
       "select id from control.revision_del_equipo where aviso_id = $1 and situacion = 'pendiente'",
@@ -489,6 +502,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     deQuienBloquea,
     ...marcasDe(bloquea),
     ...(fichaDeB ? [fichaDeB.id, fichaDeB.nombre, fichaDeB.frase] : []),
+    ...genteDeB,
   ];
   const mensajeACoddvisor = await mensajeA(db, pDeB.cuenta);
   const ids = [
@@ -532,6 +546,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     ...(mensajeACoddvisor ? [mensajeACoddvisor.id] : []),
     ...(fichaDeA ? [fichaDeA.id] : []),
     ...(fichaDeB ? [fichaDeB.id] : []),
+    ...genteDeB,
     crypto.randomUUID(),
   ];
   return {

@@ -1,0 +1,196 @@
+-- Olvidar lo de Mi gente (RF-TAL-16, RF-TAL-20, RF-TAL-64; R57 de Talento, T4). Plan:
+-- arquitectura/talento/rondas/r57-mi-gente, decisión 1.
+-- Errores propios: ninguno.
+-- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
+set local lock_timeout = '1s';
+set local statement_timeout = '30s';
+
+create function empleo.olvidar_de_mi_gente(p_ids uuid[]) returns void
+  language sql
+  set search_path = pg_catalog, pg_temp
+as $$
+  update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
+    where o.cuenta_id is not null
+      and (o.resultado_id = any (p_ids)
+           or o.resultado_id in (select l.id from empleo.llamado l where l.mi_gente_id = any (p_ids)));
+  update empleo.llamado set cuenta_id = null, situacion = 'olvidada', respondida_en = null,
+      olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where mi_gente_id = any (p_ids) and cuenta_id is not null;
+  update empleo.mi_gente set cuenta_id = null, situacion = 'olvidada', nombre = null,
+      terminada_en = coalesce(terminada_en, pg_catalog.now()), olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where id = any (p_ids) and cuenta_id is not null;
+$$;
+comment on function empleo.olvidar_de_mi_gente(uuid[]) is 'Vacía la cuenta y el nombre de las filas dadas de Mi gente, de sus llamados y de las operaciones guardadas que los nombran (RF-TAL-64, RF-TAL-20). Quien la llama tiene abierta la puerta sin negocio. La aplicación no la ejecuta.';
+revoke all on function empleo.olvidar_de_mi_gente(uuid[]) from public;
+grant execute on function empleo.olvidar_de_mi_gente(uuid[]) to coddvisor_puertas_empleo;
+
+-- reemplaza: empleo.vaciar_postulacion(uuid). Mismo cuerpo; vacía además lo de Mi gente que nació de ella, salvo a quien sigue en la lista.
+CREATE OR REPLACE FUNCTION empleo.vaciar_postulacion(p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_negocio uuid;
+  v_gente uuid[];
+begin
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  -- La conversación entera, también lo que escribió el negocio: no queda texto ni cuenta.
+  update empleo.mensaje set texto = null, cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where postulacion_id = p_id;
+  update empleo.entrevista set cuenta_id = null, situacion = 'olvidada', olvidado_en = pg_catalog.now(),
+      estado = 'eliminado'
+    where postulacion_id = p_id;
+  -- Cuándo vio el negocio su celular y si silenció la conversación.
+  update empleo.celular_visto set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where postulacion_id = p_id;
+  update empleo.silencio set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where postulacion_id = p_id;
+  -- Lo que el negocio guardó para repetir sus mensajes lleva la huella del
+  -- texto: se vacía abriendo el negocio solo para eso, y se vuelve al
+  -- contexto de quien llamó. Repetir ese op_id después da CV051.
+  select d.negocio_id into v_negocio from empleo.postulacion p
+    join control.aviso_publicado_de d on d.aviso_publicado_id = p.aviso_publicado_id
+    where p.id = p_id;
+  if v_negocio is not null then
+    perform nucleo.firmar_contexto(v_negocio, null);
+    update empleo.operacion o set huella = null, resultado = null
+      where o.tenant_id = v_negocio and o.tipo = 'escribir_mensaje'
+        and o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id and m.quien = 'negocio');
+    perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  end if;
+  -- El bloqueo hecho desde esta postulación pierde la postulación y sigue
+  -- valiendo para la persona y el negocio (RF-TAL-13): la cuenta queda en el
+  -- bloqueo, no ligada a la postulación vaciada. Olvidar a la persona entera
+  -- (olvidar_persona_de) vacía antes la cuenta de sus bloqueos, que ya no
+  -- ligan a nadie y conservan su postulación. Las operaciones guardadas
+  -- de la persona que apuntan a la postulación, a sus mensajes o a sus
+  -- entrevistas se vacían: su cuenta y la huella de lo que escribió la
+  -- volvían a ligar a la postulación vaciada (revisión adversaria de R5).
+  update empleo.bloqueo set postulacion_id = null where postulacion_id = p_id and cuenta_id is not null;
+  -- Mi gente (RF-TAL-64): quien sigue en la lista sigue, con su nombre y su permiso,
+  -- y solo pierde la postulación. A quien se le preguntaba, o ya no está, se le
+  -- vacía la cuenta: volvería a decir de quién era la postulación.
+  update empleo.mi_gente set postulacion_id = null where postulacion_id = p_id and situacion = 'guardada';
+  v_gente := array(select g.id from empleo.mi_gente g where g.postulacion_id = p_id and g.cuenta_id is not null order by g.id for update);
+  perform empleo.olvidar_de_mi_gente(v_gente);
+  update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
+    where o.cuenta_id is not null
+      and (o.resultado_id = p_id
+           or o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id)
+           or o.resultado_id in (select e.id from empleo.entrevista e where e.postulacion_id = p_id));
+  -- Vaciada u olvidada, la postulación queda eliminado, como lo que cuelga de
+  -- ella: una sola forma para los dos caminos, y el aviso deja de contarla
+  -- (R10, decisión 14).
+  update empleo.postulacion set copia = null, celular_enviado = null, cuenta_id = null, situacion = 'olvidada',
+      olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where id = p_id;
+  update empleo.postulacion_evento set cuenta_id = null, estado = 'eliminado' where postulacion_id = p_id;
+end
+$function$;
+
+-- reemplaza: empleo.olvidar_persona_de(uuid, boolean). Mismo cuerpo; vacía además lo suyo en Mi gente.
+CREATE OR REPLACE FUNCTION empleo.olvidar_persona_de(p_cuenta uuid, p_anotar_olvido boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_ids uuid[];
+  v_id uuid;
+  v_olvidada boolean;
+begin
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform empleo.trabar_persona(p_cuenta);
+  -- Una cuenta del equipo de Coddvisor vigente (o por empezar) no se olvida:
+  -- lo que revisó la nombra. Primero se cierra su rol, y no se toca nada.
+  if exists (select 1 from control.equipo_coddvisor e
+             where e.cuenta_id = p_cuenta and e.estado = 'activo'
+               and (e.vigente_hasta is null or pg_catalog.now() < e.vigente_hasta)) then
+    raise exception 'Una cuenta del equipo de Coddvisor no se olvida mientras su rol siga vigente' using errcode = 'CV072';
+  end if;
+  -- Olvidar sella como el sistema: su cuenta no queda en actualizado_por de nada.
+  perform nucleo.firmar_contexto(v_contexto.tenant, null);
+  -- Al vaciar la cuenta, la fila deja de ser de la persona: la puerta deja
+  -- escribirla. Se abre antes de juntar lo suyo: así lo ve entero, venga de
+  -- donde venga la llamada, y no depende de la puerta de quien llamó.
+  perform nucleo.abrir_puerta_sin_negocio('empleo.olvidar_persona');
+  -- Sus postulaciones, trabadas en orden de id (el mismo de leer_postulaciones)
+  -- antes de vaciarlas: una lectura, una entrevista o un mensaje del negocio a
+  -- la vez espera o ya terminó.
+  v_ids := array(select p.id from empleo.postulacion p where p.cuenta_id = p_cuenta order by p.id for update);
+  update control.postulacion_vista set postulacion_id = null where postulacion_id = any(v_ids);
+  -- A quién bloqueó.
+  update empleo.bloqueo set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where cuenta_id = p_cuenta;
+  -- En qué listas de Mi gente estuvo y a qué la invitaron (RF-TAL-64).
+  update empleo.llamado set cuenta_id = null, situacion = 'olvidada', respondida_en = null,
+      olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where cuenta_id = p_cuenta;
+  update empleo.mi_gente set cuenta_id = null, situacion = 'olvidada', nombre = null,
+      terminada_en = coalesce(terminada_en, pg_catalog.now()), olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where cuenta_id = p_cuenta;
+  -- Sus reportes quedan en su caso, sin su cuenta, y lo que solo se contó, sin su cuenta.
+  update control.reporte_de_aviso set cuenta_id = null where cuenta_id = p_cuenta;
+  update control.reporte_contado_de_cuenta set cuenta_id = null where cuenta_id = p_cuenta;
+  -- Lo que le escribió a Coddvisor, respondido o no: sale de la cola y queda vacío (RF-TAL-47).
+  update control.mensaje_a_coddvisor
+     set cuenta_id = null, texto = null, vaciado_en = pg_catalog.now(), estado = 'eliminado',
+         situacion = case when situacion = 'pendiente' then 'cerrado' else situacion end
+   where cuenta_id = p_cuenta;
+  -- Los términos que aceptó como persona. Lo que aceptó por un negocio es un
+  -- libro de ese negocio, y ahí se queda.
+  update empleo.terminos_aceptados set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where cuenta_id = p_cuenta;
+  foreach v_id in array v_ids loop
+    perform empleo.vaciar_postulacion(v_id);
+  end loop;
+  update empleo.postulacion_evento set cuenta_id = null, estado = 'eliminado' where cuenta_id = p_cuenta;
+  update empleo.perfil_postulante set nombre = null, fecha_nacimiento = null, distrito = null, celular = null,
+      presentacion = null, oficios = null, experiencia = null, pais_codigo = null, division_territorial = null,
+      estudios = null, anios_de_experiencia = null, trabajos_anteriores = null, horarios = null, jornadas = null,
+      distritos_donde_puede = null, sabe_hacer = null, puede_empezar_desde = null, cuenta_id = null, olvidado_en = pg_catalog.now(),
+      estado = 'eliminado'
+    where cuenta_id = p_cuenta;
+  update empleo.operacion_de_persona set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
+    where cuenta_id = p_cuenta;
+  perform nucleo.cerrar_puerta();
+  if p_anotar_olvido then
+    insert into control.olvido (id, tipo, resumen)
+      values (nucleo.uuid_nuevo(), 'cuenta', pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_cuenta::text, 'UTF8')), 'hex'))
+      on conflict (resumen) do nothing;
+  end if;
+  -- Sus códigos para entrar, por la huella de su correo: antes de vaciarlo, que
+  -- después ya no se encuentran (RF-TAL-55).
+  perform identidad.olvidar_codigos_de(p_cuenta);
+  v_olvidada := identidad.olvidar_cuenta(p_cuenta);
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_olvidada;
+end
+$function$;
+
+-- reemplaza: empleo.queda_algo_de(uuid, uuid). Mismo cuerpo; mira además Mi gente y sus llamados.
+CREATE OR REPLACE FUNCTION empleo.queda_algo_de(p_cuenta uuid, p_antes_de uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select exists (select 1 from empleo.perfil_postulante x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.postulacion x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.postulacion_evento x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.entrevista x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.mensaje x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.celular_visto x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.silencio x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.bloqueo x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.mi_gente x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.llamado x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.operacion_de_persona x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.terminos_aceptados x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from control.reporte_de_aviso x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from control.reporte_contado_de_cuenta x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from control.mensaje_a_coddvisor x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+$function$;

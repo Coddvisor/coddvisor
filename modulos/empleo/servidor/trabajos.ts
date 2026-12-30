@@ -83,6 +83,8 @@ export interface VueltaDeAnonimizar {
   readonly equipo?: number;
   /** Lo que la gente le escribió a Coddvisor y llegó a su plazo (RF-TAL-47). */
   readonly mensajes?: number;
+  /** Lo de Mi gente que venció o ya no tenía por qué guardarse (RF-TAL-64). */
+  readonly gente?: number;
   readonly cursor: string | null;
 }
 
@@ -169,6 +171,7 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
           invitaciones: 0,
           equipo: 0,
           mensajes: 0,
+          gente: 0,
         };
         // Una corrida que siguió a otra empieza donde aquella dejó las cuentas sin uso.
         let cursor: string | null =
@@ -199,6 +202,8 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
           total.equipo += equipo;
           const mensajes = v.mensajes ?? 0;
           total.mensajes += mensajes;
+          const gente = v.gente ?? 0;
+          total.gente += gente;
           cursor = v.cursor;
           if (!cursor) perfiles = false;
           if (
@@ -208,7 +213,8 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
               v.reportes +
               v.invitaciones +
               equipo +
-              mensajes ===
+              mensajes +
+              gente ===
               0 &&
             !cursor
           )
@@ -222,7 +228,7 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
             { desde: cursor },
             { unoPorClave: CLAVE_DE_ANONIMIZAR },
           );
-        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones, ${total.equipo} del equipo, ${total.mensajes} mensajes a Coddvisor`;
+        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones, ${total.equipo} del equipo, ${total.mensajes} mensajes a Coddvisor, ${total.gente} de Mi gente`;
       },
     },
   ];

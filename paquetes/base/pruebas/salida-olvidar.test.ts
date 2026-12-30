@@ -10,6 +10,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada } from "./apoyo.ts";
+import { guardarEnMiGente, llamar } from "./mi-gente.ts";
 import {
   type Columna,
   columnas,
@@ -128,6 +129,8 @@ async function recorridoCompleto(): Promise<Recorrido> {
     await leer(db, [conC]);
     await responder(db, conC, "esta_vez_no", "otra_persona");
   });
+  // Está en su lista de Mi gente, que la llamó a un aviso (R57, RF-TAL-64).
+  await llamar(db, await guardarEnMiGente(db, { g: c, id: conC }, p.nombre), avisoC);
 
   // Un tercero la invita a su equipo, y ella no acepta todavía.
   const d = await negocioNuevo(db);

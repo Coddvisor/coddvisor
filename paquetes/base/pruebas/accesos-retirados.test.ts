@@ -440,6 +440,7 @@ describe("RF-TAL-16, RNF-PRI-06: la tabla de los accesos retirados", () => {
     bloqueo: ["bloqueado"],
     aviso: ["retirado"],
     direccion: ["revocada"],
+    mi_gente: ["fuera"],
   };
   const guardar = (
     tipo: string | null,

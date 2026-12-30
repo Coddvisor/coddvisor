@@ -26,26 +26,35 @@ afterAll(async () => {
   await pg?.close();
 });
 
-describe("RF-TAL-08: cada versión del consentimiento de la base tiene su texto congelado", () => {
-  it("RF-TAL-08: toda clave de empleo.consentimiento_version tiene su huella y el mismo texto en el catálogo", async () => {
-    const { rows } = await pg.query<{ numero: number; clave: string }>(
-      "select numero, clave_de_texto as clave from empleo.consentimiento_version order by numero",
-    );
-    assert.isAbove(rows.length, 0, "La base migrada no trae ninguna versión del consentimiento");
-    const catalogo = todas();
-    for (const { numero, clave } of rows) {
-      const esperada = CONSENTIMIENTOS_CONGELADOS[clave];
-      assert.isDefined(
-        esperada,
-        `La versión ${numero} usa la clave ${clave}, que no tiene su huella congelada en paquetes/textos/pruebas/consentimientos-congelados.ts`,
+describe("RF-TAL-08, RF-TAL-64: cada versión de lo que se acepta tiene su texto congelado", () => {
+  it.each([
+    ["RF-TAL-08", "consentimiento_version"],
+    ["RF-TAL-64", "permiso_de_mi_gente"],
+  ])(
+    "%s: toda clave de empleo.%s tiene su huella y el mismo texto en el catálogo",
+    async (_, tabla) => {
+      const { rows } = await pg.query<{ numero: number; clave: string }>(
+        `select numero, clave_de_texto as clave from empleo.${tabla} order by numero`,
       );
-      const t = catalogo[clave];
-      assert.isDefined(t, `La versión ${numero} usa la clave ${clave}, que no está en el catálogo`);
-      assert.strictEqual(
-        huellaDelTexto(t as string),
-        esperada,
-        `El texto de ${clave} (versión ${numero}) cambió. Una versión aceptada no se edita: escriba una versión nueva.`,
-      );
-    }
-  });
+      assert.isAbove(rows.length, 0, `La base migrada no trae ninguna versión en ${tabla}`);
+      const catalogo = todas();
+      for (const { numero, clave } of rows) {
+        const esperada = CONSENTIMIENTOS_CONGELADOS[clave];
+        assert.isDefined(
+          esperada,
+          `La versión ${numero} usa la clave ${clave}, que no tiene su huella congelada en paquetes/textos/pruebas/consentimientos-congelados.ts`,
+        );
+        const t = catalogo[clave];
+        assert.isDefined(
+          t,
+          `La versión ${numero} usa la clave ${clave}, que no está en el catálogo`,
+        );
+        assert.strictEqual(
+          huellaDelTexto(t as string),
+          esperada,
+          `El texto de ${clave} (versión ${numero}) cambió. Una versión aceptada no se edita: escriba una versión nueva.`,
+        );
+      }
+    },
+  );
 });

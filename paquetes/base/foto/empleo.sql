@@ -450,6 +450,54 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.giro_del_negocio FOR EACH ST
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 
+-- tabla empleo.llamado (clase persona; seguridad por fila: forzada): A qué aviso invitó un negocio a alguien de Mi gente (RF-TAL-64). Una vez por persona y aviso. Si postuló y si el aviso terminó no se guardan aquí: se leen de la postulación y del aviso.
+create table empleo.llamado (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid,  -- La cuenta de la persona. La pone la base desde Mi gente. Vacía al olvidarla.
+  negocio_id uuid not null,  -- El negocio que llama. Lo pone la base desde Mi gente y no cambia.
+  mi_gente_id uuid not null,  -- Su lugar en Mi gente cuando la llamaron.
+  aviso_publicado_id uuid not null,  -- El aviso al que la invitan.
+  situacion text not null default 'pendiente'::text,  -- pendiente, esta_vez_no (lo dijo ella), fuera (dejó de estar en Mi gente) u olvidada.
+  llamada_en timestamp with time zone not null,  -- Cuándo la invitaron.
+  respondida_en timestamp with time zone,  -- Cuándo dijo que esta vez no.
+  olvidado_en timestamp with time zone,  -- Cuándo quedó sin su cuenta.
+  creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla llamado_aviso_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
+-- regla llamado_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla llamado_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla llamado_estado_y_situacion: CHECK ((estado =
+CASE
+    WHEN (situacion = ANY (ARRAY['pendiente'::text, 'esta_vez_no'::text])) THEN 'activo'::text
+    ELSE 'eliminado'::text
+END))
+-- regla llamado_mi_gente_fkey: FOREIGN KEY (mi_gente_id, negocio_id) REFERENCES empleo.mi_gente(id, negocio_id) ON DELETE RESTRICT
+-- regla llamado_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla llamado_olvido: CHECK ((((olvidado_en IS NOT NULL) = (situacion = 'olvidada'::text)) AND ((cuenta_id IS NULL) = (situacion = 'olvidada'::text))))
+-- regla llamado_pkey: PRIMARY KEY (id)
+-- regla llamado_respuesta: CHECK (((respondida_en IS NOT NULL) = (situacion = 'esta_vez_no'::text)))
+-- regla llamado_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'esta_vez_no'::text, 'fuera'::text, 'olvidada'::text])))
+CREATE INDEX llamado_aviso ON empleo.llamado USING btree (aviso_publicado_id);
+CREATE INDEX llamado_de_mi_gente ON empleo.llamado USING btree (mi_gente_id, llamada_en DESC);
+CREATE INDEX llamado_del_negocio ON empleo.llamado USING btree (negocio_id);
+CREATE UNIQUE INDEX llamado_pkey ON empleo.llamado USING btree (id);
+CREATE UNIQUE INDEX llamado_una_vez_por_aviso ON empleo.llamado USING btree (cuenta_id, aviso_publicado_id);
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, mi_gente_id, aviso_publicado_id ON empleo.llamado FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.mi_gente_id IS DISTINCT FROM new.mi_gente_id) OR (old.aviso_publicado_id IS DISTINCT FROM new.aviso_publicado_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER negocio BEFORE INSERT ON empleo.llamado FOR EACH ROW EXECUTE FUNCTION empleo.poner_lo_de_mi_gente();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.llamado FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.llamado FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.llamado FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_avanza BEFORE UPDATE ON empleo.llamado FOR EACH ROW WHEN ((((old.situacion = 'esta_vez_no'::text) AND (new.situacion = 'pendiente'::text)) OR ((old.situacion = 'fuera'::text) AND (new.situacion <> ALL (ARRAY['fuera'::text, 'olvidada'::text]))) OR ((old.situacion = 'olvidada'::text) AND (new.situacion <> 'olvidada'::text)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_del_negocio_cambia (update) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
+
 -- tabla empleo.mensaje (clase persona; seguridad por fila: forzada): La conversación de una postulación entre la persona y el negocio, desde Me interesa (RF-TAL-13). Sin búsqueda: ningún índice ni puerta mira el texto. No es un libro: se vacía al olvidar a la persona, también lo que escribió el negocio. Qué integrante escribió no va aquí, donde la persona lee: queda en empleo.operacion del negocio (creado_por y resultado_id).
 create table empleo.mensaje (
   id uuid not null,  -- UUIDv7.
@@ -485,6 +533,80 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.mensaje FOR EACH ROW EXECUTE F
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.mensaje FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
 -- política puerta_del_negocio_anota (insert) para coddvisor_puertas_empleo revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
+
+-- tabla empleo.mi_gente (clase persona; seguridad por fila: forzada): A quién quiere volver a llamar un negocio, con su permiso (RF-TAL-64): la pregunta y lo que la persona aceptó. Una por postulación. Salir, decir que no, retirarse, bloquear o que el negocio la quite la dejan fuera, y nada dice cuál fue.
+create table empleo.mi_gente (
+  id uuid not null,  -- UUIDv7. Es el número que ve el negocio, nunca el de la cuenta.
+  cuenta_id uuid,  -- La cuenta de la persona. La pone la base desde su postulación. Vacía al olvidarla.
+  negocio_id uuid not null,  -- El negocio que pregunta: el de la postulación. Lo pone la base y no cambia.
+  establecimiento_id uuid not null,  -- El local que tenía el aviso al preguntar: la lista es suya. No cambia aunque el aviso pase a otro.
+  postulacion_id uuid,  -- La postulación por la que se preguntó. Vacía si se vació mientras la persona seguía en la lista: el permiso sigue.
+  puesto text not null,  -- El puesto del aviso al preguntar.
+  origen text not null,  -- De dónde viene: para_la_proxima, si el negocio le respondió así.
+  situacion text not null default 'preguntada'::text,  -- preguntada, guardada (aceptó), fuera (dijo que no, salió, se retiró, bloqueó, la quitaron o el equipo retiró el aviso: no se dice cuál), vencida (pasó su plazo) u olvidada. Solo avanza. Lo que venció se lee por su fecha, sin esperar al trabajo.
+  nombre text (estadísticas 0),  -- [personal] El nombre que envió en esa postulación. Se copia al aceptar, nunca antes, y se vacía al salir, vencer u olvidarla.
+  permiso_numero integer,  -- La versión del texto que aceptó (empleo.permiso_de_mi_gente).
+  preguntada_en timestamp with time zone not null,  -- Cuándo se le preguntó.
+  responder_hasta timestamp with time zone not null,  -- Hasta cuándo puede responder. Pasada esa hora ya no se acepta.
+  aceptada_en timestamp with time zone,  -- Cuándo aceptó.
+  vence_en timestamp with time zone,  -- Hasta cuándo vale el permiso. La persona lo alarga al renovar.
+  terminada_en timestamp with time zone,  -- Cuándo dejó de estar.
+  olvidado_en timestamp with time zone,  -- Cuándo quedó sin su cuenta.
+  creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla mi_gente_aceptada: CHECK (
+CASE situacion
+    WHEN 'preguntada'::text THEN (aceptada_en IS NULL)
+    WHEN 'guardada'::text THEN (aceptada_en IS NOT NULL)
+    ELSE true
+END)
+-- regla mi_gente_aceptada_entera: CHECK ((num_nonnulls(permiso_numero, aceptada_en, vence_en) = ANY (ARRAY[0, 3])))
+-- regla mi_gente_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla mi_gente_establecimiento_fkey: FOREIGN KEY (negocio_id, establecimiento_id) REFERENCES nucleo.establecimiento(tenant_id, id) ON DELETE RESTRICT
+-- regla mi_gente_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla mi_gente_estado_y_situacion: CHECK ((estado =
+CASE
+    WHEN (situacion = ANY (ARRAY['preguntada'::text, 'guardada'::text])) THEN 'activo'::text
+    ELSE 'eliminado'::text
+END))
+-- regla mi_gente_negocio_de_la_postulacion_fkey: FOREIGN KEY (postulacion_id, negocio_id) REFERENCES empleo.postulacion(id, negocio_id) ON DELETE RESTRICT
+-- regla mi_gente_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla mi_gente_nombre_con_permiso: CHECK (((nombre IS NOT NULL) = (situacion = 'guardada'::text)))
+-- regla mi_gente_nombre_presente: CHECK ((btrim(nombre) <> ''::text))
+-- regla mi_gente_olvido: CHECK ((((olvidado_en IS NOT NULL) = (situacion = 'olvidada'::text)) AND ((cuenta_id IS NULL) = (situacion = 'olvidada'::text))))
+-- regla mi_gente_origen_valido: CHECK ((origen = 'para_la_proxima'::text))
+-- regla mi_gente_permiso_fkey: FOREIGN KEY (permiso_numero) REFERENCES empleo.permiso_de_mi_gente(numero) ON DELETE RESTRICT
+-- regla mi_gente_pkey: PRIMARY KEY (id)
+-- regla mi_gente_plazos: CHECK (((responder_hasta > preguntada_en) AND (vence_en > aceptada_en)))
+-- regla mi_gente_puesto_presente: CHECK ((btrim(puesto) <> ''::text))
+-- regla mi_gente_situacion_valida: CHECK ((situacion = ANY (ARRAY['preguntada'::text, 'guardada'::text, 'fuera'::text, 'vencida'::text, 'olvidada'::text])))
+-- regla mi_gente_terminada: CHECK (((terminada_en IS NOT NULL) = (situacion = ANY (ARRAY['fuera'::text, 'vencida'::text, 'olvidada'::text]))))
+-- regla mi_gente_y_su_negocio: UNIQUE (id, negocio_id)
+CREATE INDEX mi_gente_cuenta ON empleo.mi_gente USING btree (cuenta_id);
+CREATE INDEX mi_gente_del_local ON empleo.mi_gente USING btree (negocio_id, establecimiento_id, estado, preguntada_en DESC, id DESC);
+CREATE UNIQUE INDEX mi_gente_pkey ON empleo.mi_gente USING btree (id);
+CREATE INDEX mi_gente_por_responder ON empleo.mi_gente USING btree (responder_hasta) WHERE (situacion = 'preguntada'::text);
+CREATE INDEX mi_gente_por_vaciar ON empleo.mi_gente USING btree (id) WHERE ((situacion = ANY (ARRAY['fuera'::text, 'vencida'::text])) AND (postulacion_id IS NULL));
+CREATE INDEX mi_gente_por_vencer ON empleo.mi_gente USING btree (vence_en) WHERE (situacion = 'guardada'::text);
+CREATE UNIQUE INDEX mi_gente_una_por_postulacion ON empleo.mi_gente USING btree (postulacion_id);
+CREATE UNIQUE INDEX mi_gente_una_viva_por_local ON empleo.mi_gente USING btree (cuenta_id, negocio_id, establecimiento_id) WHERE (estado = 'activo'::text);
+CREATE UNIQUE INDEX mi_gente_y_su_negocio ON empleo.mi_gente USING btree (id, negocio_id);
+CREATE TRIGGER acceso_retirado AFTER UPDATE OF situacion ON empleo.mi_gente FOR EACH ROW WHEN (((new.situacion = 'fuera'::text) AND (old.situacion <> 'fuera'::text))) EXECUTE FUNCTION empleo.anotar_fuera_de_mi_gente();
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id, establecimiento_id, postulacion_id ON empleo.mi_gente FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id) OR (old.establecimiento_id IS DISTINCT FROM new.establecimiento_id) OR ((new.postulacion_id IS NOT NULL) AND (old.postulacion_id IS DISTINCT FROM new.postulacion_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER negocio BEFORE INSERT ON empleo.mi_gente FOR EACH ROW EXECUTE FUNCTION empleo.poner_lo_de_su_postulacion();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.mi_gente FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.mi_gente FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.mi_gente FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_avanza BEFORE UPDATE ON empleo.mi_gente FOR EACH ROW WHEN ((((((old.puesto IS DISTINCT FROM new.puesto) OR (old.origen IS DISTINCT FROM new.origen)) OR (old.preguntada_en IS DISTINCT FROM new.preguntada_en)) OR (old.responder_hasta IS DISTINCT FROM new.responder_hasta)) OR ((old.situacion = 'guardada'::text) AND (new.situacion = 'preguntada'::text)) OR ((old.situacion = ANY (ARRAY['fuera'::text, 'vencida'::text])) AND ((new.situacion <> old.situacion) AND (new.situacion <> 'olvidada'::text))) OR ((old.situacion = 'olvidada'::text) AND (new.situacion <> 'olvidada'::text)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_del_negocio_cambia (update) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta)) revisando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
 -- política puerta_del_negocio_lee (select) para coddvisor_puertas_empleo usando (negocio_id = ( SELECT nucleo.negocio_de_la_puerta() AS negocio_de_la_puerta))
 -- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
 -- permisos de coddvisor_app: SELECT
@@ -821,13 +943,32 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.perfil_postulante FOR EACH S
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
+-- tabla empleo.permiso_de_mi_gente (clase catalogo; seguridad por fila: no): Cada versión del texto que acepta la persona para que un negocio la guarde en Mi gente (RF-TAL-64). Rige la de número más alto ya vigente. El texto de una versión no se edita: uno nuevo es otra versión.
+create table empleo.permiso_de_mi_gente (
+  numero integer not null,  -- El número de la versión, desde 1.
+  clave_de_texto text not null,  -- La clave del texto en el catálogo de textos.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo se pide.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla permiso_de_mi_gente_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla permiso_de_mi_gente_numero_valido: CHECK ((numero >= 1))
+-- regla permiso_de_mi_gente_pkey: PRIMARY KEY (numero)
+CREATE UNIQUE INDEX permiso_de_mi_gente_pkey ON empleo.permiso_de_mi_gente USING btree (numero);
+CREATE TRIGGER inmutable BEFORE UPDATE ON empleo.permiso_de_mi_gente FOR EACH ROW WHEN (((((old.numero IS DISTINCT FROM new.numero) OR (old.clave_de_texto IS DISTINCT FROM new.clave_de_texto)) OR (old.vigente_desde IS DISTINCT FROM new.vigente_desde)) OR (old.creado_en IS DISTINCT FROM new.creado_en))) EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.permiso_de_mi_gente FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.permiso_de_mi_gente FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_empleo: SELECT
+
 -- tabla empleo.politica (clase catalogo; seguridad por fila: no): La política de Coddvisor Talento, con fecha: el cupo de la persona, los días que una postulación espera respuesta y la edad mínima propia. No es una ley: la cambia una migración que aprueba un administrador del repositorio. Una fila de un país manda sobre la de todo país.
 create table empleo.politica (
   id uuid not null,  -- UUIDv7.
   pais_codigo text,  -- El país donde rige, en ISO 3166-1 de dos letras. Vacío: rige en todo país que no tenga la suya.
-  clave text not null,  -- El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes, talento.anios_con_nombre_en_lo_anotado, talento.dias_para_corregir, talento.mensajes_a_coddvisor_al_dia, talento.dias_de_mensajes_respondidos, talento.dias_de_mensajes_sin_responder, talento.letras_minimas_del_mensaje, talento.letras_maximas_del_mensaje, talento.dias_por_vencer, talento.oficios_del_perfil, talento.trabajos_anteriores_del_perfil, talento.distritos_del_perfil o talento.dias_de_empezar_ya.
+  clave text not null,  -- El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes, talento.anios_con_nombre_en_lo_anotado, talento.dias_para_corregir, talento.mensajes_a_coddvisor_al_dia, talento.dias_de_mensajes_respondidos, talento.dias_de_mensajes_sin_responder, talento.letras_minimas_del_mensaje, talento.letras_maximas_del_mensaje, talento.dias_por_vencer, talento.oficios_del_perfil, talento.trabajos_anteriores_del_perfil, talento.distritos_del_perfil, talento.dias_de_empezar_ya, talento.meses_en_mi_gente, talento.dias_para_responder_mi_gente, talento.dias_para_renovar_mi_gente o talento.maximo_en_mi_gente.
   vigente_desde date not null,  -- Primer día en que rige. Rige hasta el día anterior a la fila siguiente de la misma clave y país.
-  valor integer not null,  -- El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, para corregir un aviso cerrado, para decir que un aviso está por vencer, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día, o cuántos mensajes a Coddvisor en un día, cuántos días se guardan y cuántas letras llevan (RF-TAL-47), o cuántas letras llevan el nombre y la frase de un negocio y cuántos días se guarda el texto de un cambio resuelto (RF-TAL-54).
+  valor integer not null,  -- El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, para corregir un aviso cerrado, para decir que un aviso está por vencer, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día, o cuántos mensajes a Coddvisor en un día, cuántos días se guardan y cuántas letras llevan (RF-TAL-47), o cuántas letras llevan el nombre y la frase de un negocio y cuántos días se guarda el texto de un cambio resuelto (RF-TAL-54), o cuántos meses dura el permiso de Mi gente, cuántos días hay para responder o para renovar y cuántas personas caben por local (RF-TAL-64).
   fuente text not null,  -- De dónde sale: la decisión o el documento que lo fija.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se cargó la fila.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
@@ -843,6 +984,11 @@ create table empleo.politica (
 -- regla politica_fuente_presente: CHECK ((btrim(fuente) <> ''::text))
 -- regla politica_mensajes_a_coddvisor_con_techo: CHECK (((clave <> ALL (ARRAY['talento.dias_de_mensajes_respondidos'::text, 'talento.dias_de_mensajes_sin_responder'::text, 'talento.letras_minimas_del_mensaje'::text, 'talento.letras_maximas_del_mensaje'::text])) OR (valor <= 10000)))
 -- regla politica_mensajes_a_coddvisor_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.mensajes_a_coddvisor_al_dia'::text, 'talento.dias_de_mensajes_respondidos'::text, 'talento.dias_de_mensajes_sin_responder'::text, 'talento.letras_minimas_del_mensaje'::text, 'talento.letras_maximas_del_mensaje'::text])) OR (valor >= 1)))
+-- regla politica_mi_gente_en_su_rango: CHECK (((clave <> ALL (ARRAY['talento.meses_en_mi_gente'::text, 'talento.dias_para_responder_mi_gente'::text, 'talento.dias_para_renovar_mi_gente'::text, 'talento.maximo_en_mi_gente'::text])) OR ((valor >= 1) AND (valor <=
+CASE
+    WHEN (clave = 'talento.meses_en_mi_gente'::text) THEN 60
+    ELSE 1000
+END))))
 -- regla politica_pais_valido: CHECK (((pais_codigo IS NULL) OR (pais_codigo ~ '^[A-Z]{2}$'::text)))
 -- regla politica_perfil_en_su_rango: CHECK (((clave <> ALL (ARRAY['talento.oficios_del_perfil'::text, 'talento.trabajos_anteriores_del_perfil'::text, 'talento.distritos_del_perfil'::text, 'talento.dias_de_empezar_ya'::text])) OR ((valor >= 1) AND (valor <=
 CASE
@@ -1520,6 +1666,9 @@ begin
     select a.pais_codigo into strict v_pais from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
     perform empleo.cancelar_entrevista_trabada(new.tenant_id, v_postulacion, v_entrevista, v_pais);
   end loop;
+  -- La lista de Mi gente es del local: se va con él (RF-TAL-64).
+  perform empleo.sacar_de_mi_gente(array(select g.id from empleo.mi_gente g
+                                          where g.negocio_id = new.tenant_id and g.establecimiento_id = new.id));
   perform nucleo.cerrar_puerta();
 
   -- La huella de su dirección verificada, en todas sus marcas.
@@ -1615,6 +1764,21 @@ AS $function$
 begin
   perform control.anotar_acceso_retirado('entrevista', new.id, 'cancelada_por_' || new.lado_que_cancelo,
     (pg_catalog.now() at time zone 'UTC')::date);
+  return null;
+end
+$function$
+;
+
+-- El disparador de empleo.mi_gente que anota en control.acceso_retirado que alguien dejó de estar en la lista de un negocio (RF-TAL-64, RF-TAL-16), para no devolverla al restaurar una copia.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION empleo.anotar_fuera_de_mi_gente()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform control.anotar_acceso_retirado('mi_gente', new.id, 'fuera', (pg_catalog.now() at time zone 'UTC')::date);
   return null;
 end
 $function$
@@ -2130,6 +2294,9 @@ begin
     select p.* into strict v_postulacion from empleo.postulacion p where p.id = v_entrevista.postulacion_id;
     perform empleo.cancelar_entrevista_trabada(v_negocio, v_postulacion, v_entrevista, null, 'persona');
   end loop;
+  -- Deja de estar en las listas de ese negocio, en todos sus locales, también si ya
+  -- lo había bloqueado (RF-TAL-64).
+  perform empleo.sacar_de_mi_gente(array(select g.id from empleo.mi_gente g where g.cuenta_id = p_cuenta and g.negocio_id = v_negocio));
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return v_nuevos > 0;
 end
@@ -3648,6 +3815,8 @@ AS $function$
                   union all
                   select c.id, c.negocio_id, c.cuenta_id from empleo.entrevista c where p_tipo = 'entrevista'
                   union all
+                  select g.id, g.negocio_id, g.cuenta_id from empleo.mi_gente g where p_tipo = 'mi_gente'
+                  union all
                   -- El aviso que tuvo cara pública y el que esperaba al equipo. Uno que
                   -- está en los dos lados sale una vez. Un borrador no sale: su tabla
                   -- pide su negocio, y la huella no lo dice (empleo.publicar_aviso).
@@ -4431,7 +4600,7 @@ begin
                      or l.x ->> 'dia' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
                      or not pg_catalog.pg_input_is_valid(l.x ->> 'dia', 'date') then 'día'
                    when coalesce(l.x ->> 'tipo', '')
-                     not in ('cuenta', 'local', 'membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo', 'aviso', 'direccion') then 'tipo'
+                     not in ('cuenta', 'local', 'membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo', 'aviso', 'direccion', 'mi_gente') then 'tipo'
                    -- Un olvido no dice cómo quedó; un acceso, lo de su tipo: las
                    -- mismas formas que acceso_retirado_como_quedo_de_su_tipo.
                    when not case l.x ->> 'tipo'
@@ -4443,6 +4612,7 @@ begin
                      when 'bloqueo' then coalesce(l.x ->> 'como_quedo', '') = 'bloqueado'
                      when 'aviso' then coalesce(l.x ->> 'como_quedo', '') = 'retirado'
                      when 'direccion' then coalesce(l.x ->> 'como_quedo', '') = 'revocada'
+                     when 'mi_gente' then coalesce(l.x ->> 'como_quedo', '') = 'fuera'
                      else l.x ->> 'como_quedo' is null end then 'cómo quedó'
                  end as falta
             from pg_catalog.jsonb_array_elements(p_lista) with ordinality as l(x, lugar)) e
@@ -5605,6 +5775,26 @@ end
 $function$
 ;
 
+-- Vacía la cuenta y el nombre de las filas dadas de Mi gente, de sus llamados y de las operaciones guardadas que los nombran (RF-TAL-64, RF-TAL-20). Quien la llama tiene abierta la puerta sin negocio. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.olvidar_de_mi_gente(p_ids uuid[])
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
+    where o.cuenta_id is not null
+      and (o.resultado_id = any (p_ids)
+           or o.resultado_id in (select l.id from empleo.llamado l where l.mi_gente_id = any (p_ids)));
+  update empleo.llamado set cuenta_id = null, situacion = 'olvidada', respondida_en = null,
+      olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where mi_gente_id = any (p_ids) and cuenta_id is not null;
+  update empleo.mi_gente set cuenta_id = null, situacion = 'olvidada', nombre = null,
+      terminada_en = coalesce(terminada_en, pg_catalog.now()), olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where id = any (p_ids) and cuenta_id is not null;
+$function$
+;
+
 -- Olvida a la persona abierta por el portero; si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía su perfil, la copia y el celular de sus postulaciones (que quedan olvidadas), sus eventos, sus entrevistas (olvidadas, sin su cuenta), sus conversaciones enteras (también lo que escribió el negocio, y la huella de su texto que el negocio guardó para repetirlo), las veces que se vio su celular, sus silencios y sus bloqueos (sin su cuenta y eliminados), la cuenta de sus reportes (que quedan en su caso), la de los términos que aceptó (eliminados), lo que le escribió a Coddvisor, sus operaciones guardadas y las vistas de los negocios, sin tocar los libros ni las lecturas que los negocios gastaron. Sella como el sistema: su cuenta no queda en actualizado_por de nada. Vacía el navegador de sus sesiones. Anota el resumen de su cuenta en control.olvido y, si nunca fue integrante de un negocio, olvida su identidad y el alta de su correo. Devuelve si la cuenta quedó olvidada (y su sesión cerrada). Pide su op_id y lo anota sin la cuenta: el mismo pedido repetido la olvida igual si no guardó nada después y, si guardó algo, es CV051 y no toca nada; con otro op_id, la olvida otra vez. Cuando responde, siempre la olvidó.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.olvidar_persona(p_op_id uuid)
@@ -5687,6 +5877,13 @@ begin
   update control.postulacion_vista set postulacion_id = null where postulacion_id = any(v_ids);
   -- A quién bloqueó.
   update empleo.bloqueo set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where cuenta_id = p_cuenta;
+  -- En qué listas de Mi gente estuvo y a qué la invitaron (RF-TAL-64).
+  update empleo.llamado set cuenta_id = null, situacion = 'olvidada', respondida_en = null,
+      olvidado_en = pg_catalog.now(), estado = 'eliminado'
+    where cuenta_id = p_cuenta;
+  update empleo.mi_gente set cuenta_id = null, situacion = 'olvidada', nombre = null,
+      terminada_en = coalesce(terminada_en, pg_catalog.now()), olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where cuenta_id = p_cuenta;
   -- Sus reportes quedan en su caso, sin su cuenta, y lo que solo se contó, sin su cuenta.
   update control.reporte_de_aviso set cuenta_id = null where cuenta_id = p_cuenta;
@@ -5800,7 +5997,7 @@ begin
             + (select pg_catalog.count(*) from control.olvido o where o.tipo = t.tipo and o.resumen = any (v_sin_olvidar)))::integer,
            (select pg_catalog.count(*) from perdidas p where p.tipo = t.tipo)::integer,
            (select pg_catalog.count(*) from viejas v where v.tipo = t.tipo)::integer
-      from pg_catalog.unnest(array['cuenta', 'local', 'membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo', 'aviso', 'direccion']) with ordinality as t(tipo, orden)
+      from pg_catalog.unnest(array['cuenta', 'local', 'membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo', 'aviso', 'direccion', 'mi_gente']) with ordinality as t(tipo, orden)
      order by t.orden;
 end
 $function$
@@ -6284,6 +6481,27 @@ begin
    where p.id = any (v_ids) and p.situacion in ('visible', 'pausado');
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return pg_catalog.cardinality(v_ids);
+end
+$function$
+;
+
+-- El disparador que pone en empleo.llamado el negocio y la cuenta de quien está en Mi gente (RF-TAL-64). Si ya no está, 23514: no queda un llamado a quien salió a la vez.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.poner_lo_de_mi_gente()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- for share: si otra transacción la está sacando, espera y ve cómo quedó.
+  select g.negocio_id, g.cuenta_id into new.negocio_id, new.cuenta_id
+    from empleo.mi_gente g
+   where g.id = new.mi_gente_id and g.situacion = 'guardada'
+     for share;
+  if not found then
+    raise exception 'Solo se llama a quien está en Mi gente' using errcode = '23514';
+  end if;
+  return new;
 end
 $function$
 ;
@@ -6974,6 +7192,8 @@ AS $function$
       or exists (select 1 from empleo.celular_visto x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
       or exists (select 1 from empleo.silencio x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
       or exists (select 1 from empleo.bloqueo x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.mi_gente x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
+      or exists (select 1 from empleo.llamado x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
       or exists (select 1 from empleo.operacion_de_persona x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
       or exists (select 1 from empleo.terminos_aceptados x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
       or exists (select 1 from control.reporte_de_aviso x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
@@ -7741,6 +7961,8 @@ begin
     select p.* into strict v_postulacion from empleo.postulacion p where p.id = v_entrevista.postulacion_id;
     perform empleo.cancelar_entrevista_trabada(p_negocio, v_postulacion, v_entrevista, null, 'coddvisor');
   end loop;
+  -- El negocio no se queda con la gente que le llegó por un aviso retirado (RF-TAL-64).
+  perform empleo.sacar_de_mi_gente(array(select g.id from empleo.mi_gente g where g.postulacion_id = any (v_ids)));
   perform nucleo.cerrar_puerta();
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return true;
@@ -7855,6 +8077,7 @@ begin
     end if;
     update empleo.postulacion set copia = null, celular_enviado = null, quitada_en = pg_catalog.now()
       where id = p_id and cuenta_id = p_cuenta;
+    perform empleo.sacar_de_mi_gente(array(select g.id from empleo.mi_gente g where g.postulacion_id = p_id and g.cuenta_id = p_cuenta));
     perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
     hecha := true;
     como_quedo := v_lectura;
@@ -7907,6 +8130,8 @@ begin
   -- Retirar revoca el consentimiento de esa entrega: la copia se vacía.
   update empleo.postulacion set situacion = 'retirada', copia = null, celular_enviado = null
     where id = p_id and cuenta_id = p_cuenta;
+  -- Y el permiso que nació de ella: deja de estar en la lista de ese negocio (RF-TAL-64).
+  perform empleo.sacar_de_mi_gente(array(select g.id from empleo.mi_gente g where g.postulacion_id = p_id and g.cuenta_id = p_cuenta));
   insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en)
     values (nucleo.uuid_nuevo(), p_id, p_cuenta, 'retirada', 'persona', pg_catalog.clock_timestamp());
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
@@ -8288,6 +8513,54 @@ end
 $function$
 ;
 
+-- Saca de Mi gente las filas dadas (RF-TAL-64): quedan fuera, sin nombre y con sus llamados sin valor. No dice por qué: es el único camino de quien dice que no, sale, se retira o bloquea, y de quien quitan. Las que ya no estaban no cambian. Devuelve cuántas sacó. Ve lo que le deja ver quien la llama: lo de la persona, o lo del negocio con su puerta abierta. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.sacar_de_mi_gente(p_ids uuid[])
+ RETURNS integer
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuantas integer;
+begin
+  -- Trabadas en orden de id: dos que sacan a la vez se esperan, y quien la está
+  -- invitando termina antes o ya no la encuentra.
+  perform 1 from empleo.mi_gente g where g.id = any (p_ids) and g.estado = 'activo' order by g.id for update;
+  update empleo.llamado l set situacion = 'fuera', respondida_en = null, estado = 'eliminado'
+    where l.mi_gente_id = any (p_ids) and l.estado = 'activo';
+  update empleo.mi_gente g set situacion = 'fuera', nombre = null, terminada_en = pg_catalog.now(), estado = 'eliminado'
+    where g.id = any (p_ids) and g.estado = 'activo';
+  get diagnostics v_cuantas = row_count;
+  return v_cuantas;
+end
+$function$
+;
+
+-- El núcleo de salir de Mi gente, como la persona y sin permiso ni op_id (RF-TAL-64): firma su cuenta, toma su candado y la saca de ese lugar. Verdadero si estaba. La usa volver a olvidar (RF-TAL-16). La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.sacar_de_mi_gente_a(p_cuenta uuid, p_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_cuantas integer;
+begin
+  if p_cuenta is null or p_id is null then
+    raise exception 'Sacar de Mi gente pide la persona y su lugar en la lista' using errcode = '22004';
+  end if;
+  -- Como la persona: lo que se toca es suyo.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(v_contexto.tenant, p_cuenta);
+  perform empleo.trabar_persona(p_cuenta);
+  v_cuantas := empleo.sacar_de_mi_gente(array[p_id]);
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_cuantas > 0;
+end
+$function$
+;
+
 -- Para el negocio abierto, con el permiso de revisar en el local (CV044): en qué va una postulación a un aviso suyo a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de quien bloqueó al negocio, mirado antes que el retiro del equipo y otra vez al terminar: CV064; ni de un aviso que el equipo retiró en esa versión o en una posterior: CV174, RF-TAL-17), con cómo se lee hoy (empleo.postulacion_a_la_vista, RF-TAL-23), que no es de quien mira (CV093), si la entrevista que se propondría es la primera y si puede ser en el local (enLocal: permitido y su motivo, persona_natural o direccion_sin_verificar), su entrevista vigente con su modalidad (realizada si era aceptada y su hora ya pasó) y si es una primera en el local cuyo local, el de la entrevista, ya no la permite (direccionPorRevisar: la persona no la acepta ni recibe la dirección), su línea de tiempo, con los pasos de la entrevista y quién los dio, y, si el negocio ya la abrió (abierta), los toques que puede dar (empleo.pasos_del_negocio) y los motivos que respalda el aviso, los mismos de empleo.leer_postulaciones, para responderla desde la lista sin gastar otra lectura (RF-TAL-49); vacíos si nadie la abrió o si ya no le queda ninguno. Sin datos personales (ni la copia, ni el celular, ni la cuenta, ni el silencio de la persona), sin la dirección del local y sin gastar lecturas.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.seguimiento_de_postulacion(p_id uuid)
@@ -8659,7 +8932,7 @@ end
 $function$
 ;
 
--- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion), leyendo solo los avisos sin vaciado_en, y marca vaciado_en en el aviso terminado que ya no tiene nada por vaciar, mirando otra vez su fila (R10); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes (contado desde el reporte, si llegó con el caso ya resuelto) y la de lo que solo se contó hace más de dos días (el tope es del día del local, y un día puede durar 25 horas); y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13); y vacía lo que la gente le escribió a Coddvisor (control.mensaje_a_coddvisor), el respondido pasado talento.dias_de_mensajes_respondidos y el que nadie respondió pasado talento.dias_de_mensajes_sin_responder (RF-TAL-47); y vacía el texto de los cambios de nombre o de frase de un negocio resueltos hace más de talento.dias_de_cambios_de_la_ficha, con la huella de haberlos pedido (RF-TAL-54). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta; mensajes, las de la séptima; fichas, las de la octava) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
+-- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion), leyendo solo los avisos sin vaciado_en, y marca vaciado_en en el aviso terminado que ya no tiene nada por vaciar, mirando otra vez su fila (R10); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes (contado desde el reporte, si llegó con el caso ya resuelto) y la de lo que solo se contó hace más de dos días (el tope es del día del local, y un día puede durar 25 horas); y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13); y vacía lo que la gente le escribió a Coddvisor (control.mensaje_a_coddvisor), el respondido pasado talento.dias_de_mensajes_respondidos y el que nadie respondió pasado talento.dias_de_mensajes_sin_responder (RF-TAL-47); y vacía el texto de los cambios de nombre o de frase de un negocio resueltos hace más de talento.dias_de_cambios_de_la_ficha, con la huella de haberlos pedido (RF-TAL-54). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos; y vence en Mi gente la pregunta que nadie respondió y el permiso que nadie renovó, vacía la cuenta de quien ya no está y cuya postulación se vació, y a quién se invitó a un aviso que se vacía (RF-TAL-64). Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta; mensajes, las de la séptima; fichas, las de la octava; gente, las de la novena y los llamados a un aviso vaciado) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
  RETURNS jsonb
@@ -8682,6 +8955,10 @@ declare
   v_mensajes integer := 0;
   v_mensajes_sin_responder integer;
   v_fichas integer := 0;
+  v_gente integer := 0;
+  v_ids uuid[];
+  v_vencidas integer;
+  v_marcados uuid[];
   v_leidas integer := 0;
   v_cursor uuid;
   v_hasta timestamptz;
@@ -8743,6 +9020,7 @@ begin
   -- terminado y no se marca. Lo que otro tiene trabado queda para la próxima
   -- vuelta. El candado es el más débil que deja cambiar la fila (como en la
   -- fase 6): no frena a quien inserta algo que apunta al aviso.
+  with marcados as (
   update empleo.aviso_publicado a set vaciado_en = v_ahora
     where a.id in (
       select x.id from empleo.aviso_publicado x
@@ -8763,7 +9041,17 @@ begin
       and least(a.vence_en, a.cerrado_en)
           < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
       and not exists (select 1 from empleo.postulacion p
-                       where p.aviso_publicado_id = a.id and p.situacion <> 'olvidada');
+                       where p.aviso_publicado_id = a.id and p.situacion <> 'olvidada')
+    returning a.id)
+  select coalesce(pg_catalog.array_agg(m.id), '{}') into v_marcados from marcados m;
+  -- A quién se invitó a ese aviso (RF-TAL-64): se vacía con él.
+  v_ids := array(select l.id from empleo.llamado l
+                  where l.aviso_publicado_id = any (v_marcados) and l.cuenta_id is not null order by l.id for update);
+  update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
+    where o.cuenta_id is not null and o.resultado_id = any (v_ids);
+  update empleo.llamado l set cuenta_id = null, situacion = 'olvidada', respondida_en = null, olvidado_en = v_ahora, estado = 'eliminado'
+    where l.id = any (v_ids);
+  v_gente := pg_catalog.cardinality(v_ids);
 
   -- 2. Las vistas más viejas que el plazo pierden su postulación: la lectura sigue contada.
   update control.postulacion_vista v set postulacion_id = null
@@ -8943,6 +9231,29 @@ begin
     perform nucleo.firmar_contexto(null, null);
   end loop;
 
+  -- 9. Mi gente (RF-TAL-64): la pregunta que nadie respondió y el permiso que nadie
+  -- renovó pierden el nombre, y sus llamados dejan de valer. Ya no se veían: su fecha
+  -- los sacó. A quien la persona está respondiendo o renovando ahora se la salta.
+  v_ids := array(select x.id from empleo.mi_gente x
+                  where x.situacion = 'preguntada' and x.responder_hasta <= v_ahora
+                  order by x.responder_hasta limit p_lote for update skip locked)
+        || array(select x.id from empleo.mi_gente x
+                  where x.situacion = 'guardada' and x.vence_en <= v_ahora
+                  order by x.vence_en limit p_lote for update skip locked);
+  update empleo.llamado l set situacion = 'fuera', respondida_en = null, estado = 'eliminado'
+    where l.mi_gente_id = any (v_ids) and l.estado = 'activo';
+  update empleo.mi_gente g set situacion = 'vencida', nombre = null, terminada_en = v_ahora, estado = 'eliminado'
+    where g.id = any (v_ids);
+  get diagnostics v_vencidas = row_count;
+  v_gente := v_gente + v_vencidas;
+  -- Quien ya no está y cuya postulación se vació no tiene por qué seguir ligada a
+  -- ese negocio. Mientras la postulación siga, la fila cuida que no se le pregunte otra vez.
+  v_ids := array(select x.id from empleo.mi_gente x
+                  where x.situacion in ('fuera', 'vencida') and x.postulacion_id is null
+                  order by x.id limit p_lote for update skip locked);
+  perform empleo.olvidar_de_mi_gente(v_ids);
+  v_gente := v_gente + pg_catalog.cardinality(v_ids);
+
   perform nucleo.cerrar_puerta();
   return pg_catalog.jsonb_build_object(
     'postulaciones', v_postulaciones,
@@ -8953,6 +9264,7 @@ begin
     'equipo', v_equipo,
     'mensajes', v_mensajes,
     'fichas', v_fichas,
+    'gente', v_gente,
     -- Si se leyó un lote entero de perfiles, la próxima llamada sigue desde aquí;
     -- vacío, ya se recorrieron todos.
     'cursor', case when v_leidas = p_lote then v_cursor end);
@@ -9351,6 +9663,7 @@ AS $function$
 declare
   v_contexto record;
   v_negocio uuid;
+  v_gente uuid[];
 begin
   select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
   -- La conversación entera, también lo que escribió el negocio: no queda texto ni cuenta.
@@ -9386,6 +9699,12 @@ begin
   -- entrevistas se vacían: su cuenta y la huella de lo que escribió la
   -- volvían a ligar a la postulación vaciada (revisión adversaria de R5).
   update empleo.bloqueo set postulacion_id = null where postulacion_id = p_id and cuenta_id is not null;
+  -- Mi gente (RF-TAL-64): quien sigue en la lista sigue, con su nombre y su permiso,
+  -- y solo pierde la postulación. A quien se le preguntaba, o ya no está, se le
+  -- vacía la cuenta: volvería a decir de quién era la postulación.
+  update empleo.mi_gente set postulacion_id = null where postulacion_id = p_id and situacion = 'guardada';
+  v_gente := array(select g.id from empleo.mi_gente g where g.postulacion_id = p_id and g.cuenta_id is not null order by g.id for update);
+  perform empleo.olvidar_de_mi_gente(v_gente);
   update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
     where o.cuenta_id is not null
       and (o.resultado_id = p_id
@@ -9573,7 +9892,7 @@ begin
   -- Una vez por tipo, y no una por entrada: cada una mira su tabla entera.
   filas as materialized (
     select t.tipo, x.resumen, x.fila, x.negocio, x.cuenta
-      from pg_catalog.unnest(array['membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo', 'aviso', 'direccion']) as t(tipo)
+      from pg_catalog.unnest(array['membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo', 'aviso', 'direccion', 'mi_gente']) as t(tipo)
      cross join lateral empleo.filas_de_la_lista(t.tipo, array(
          select n.resumen
            from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes)) as n(id, tipo, resumen)
@@ -9585,7 +9904,7 @@ begin
                   -- hecha una aceptada cuya hora ya pasó, y esta se había cancelado.
                   -- El aviso, después de lo de cada persona: cancela por Coddvisor
                   -- las que siguen, y la que ella canceló dice que fue ella.
-                  order by pg_catalog.array_position(array['entrevista', 'postulacion', 'bloqueo', 'aviso', 'direccion', 'membresia', 'equipo'], l.tipo), l.id), '[]')
+                  order by pg_catalog.array_position(array['entrevista', 'postulacion', 'bloqueo', 'aviso', 'direccion', 'mi_gente', 'membresia', 'equipo'], l.tipo), l.id), '[]')
     into v_accesos
     from rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos), pg_catalog.unnest(v_lista.resumenes),
                     pg_catalog.unnest(v_lista.como_quedaron), pg_catalog.unnest(v_lista.dias)) as l(id, tipo, resumen, como_quedo, dia)
@@ -9620,6 +9939,8 @@ begin
         case when (empleo.retirar_postulacion_de(v_entrada.cuenta, v_entrada.fila, null)).hecha then 'aplicada' else 'ya_estaba' end
       when v_entrada.tipo = 'bloqueo' then
         case when empleo.bloquear_negocio_de(v_entrada.cuenta, v_entrada.fila) then 'aplicada' else 'ya_estaba' end
+      when v_entrada.tipo = 'mi_gente' then
+        case when empleo.sacar_de_mi_gente_a(v_entrada.cuenta, v_entrada.fila) then 'aplicada' else 'ya_estaba' end
       end;
   end loop;
 
@@ -9701,7 +10022,7 @@ begin
            pg_catalog.count(*) filter (where l.id is not null and coalesce(h.caso, 'ya_estaba') = 'ya_estaba')::integer,
            pg_catalog.count(*) filter (where h.caso = 'no_existia')::integer,
            pg_catalog.count(*) filter (where h.caso = 'del_principal')::integer
-      from pg_catalog.unnest(array['cuenta', 'local', 'membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo', 'aviso', 'direccion']) with ordinality as t(tipo, orden)
+      from pg_catalog.unnest(array['cuenta', 'local', 'membresia', 'equipo', 'postulacion', 'entrevista', 'bloqueo', 'aviso', 'direccion', 'mi_gente']) with ordinality as t(tipo, orden)
       left join rows from (pg_catalog.unnest(v_lista.ids), pg_catalog.unnest(v_lista.tipos)) as l(id, tipo) on l.tipo = t.tipo
       left join rows from (pg_catalog.unnest(v_ids), pg_catalog.unnest(v_casos)) as h(id, caso) on h.id = l.id
      group by t.tipo, t.orden

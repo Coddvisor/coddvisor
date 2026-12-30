@@ -7,25 +7,25 @@ Van en seis solicitudes. Cada tarea empieza por su prueba, que falla.
 
 ## Solicitud 1: las tablas y cómo se sale
 
-- [ ] T1 `empleo.mi_gente`, el catálogo del permiso con su texto provisional
+- [x] T1 `empleo.mi_gente`, el catálogo del permiso con su texto provisional
   congelado y las cuatro políticas. Cumple: RF-TAL-64, RF-TAL-10. Hecho cuando:
   la base rechaza un nombre sin permiso aceptado, dos preguntas por una
-  postulación, una política en cero y un texto cambiado sin versión nueva.
-- [ ] T2 `empleo.llamado`. Necesita: T1. Cumple: RF-TAL-64. Hecho cuando: la base
-  rechaza dos invitaciones de una persona al mismo aviso.
-- [ ] T3 El núcleo que saca, y retirar y bloquear lo usan. Necesita: T2. Cumple:
+  postulación, una política en cero y un texto cambiado sin versión nueva. (hecha por FA, 2026-12-30)
+- [x] T2 `empleo.llamado`. Necesita: T1. Cumple: RF-TAL-64. Hecho cuando: la base
+  rechaza dos invitaciones de una persona al mismo aviso. (hecha por FA, 2026-12-30)
+- [x] T3 El núcleo que saca, y retirar y bloquear lo usan. Necesita: T2. Cumple:
   RF-TAL-64, RF-TAL-13. Hecho cuando: los dos finales de retirar y bloquear en
-  todos los locales dejan la fila fuera y sin nombre.
-- [ ] T4 Olvidar, vaciar una postulación, retirar el aviso de origen y borrar el
+  todos los locales dejan la fila fuera y sin nombre. (hecha por FA, 2026-12-30)
+- [x] T4 Olvidar, vaciar una postulación, retirar el aviso de origen y borrar el
   local. Necesita: T3. Cumple: RF-TAL-16, RF-TAL-17, RF-TAL-20. Hecho cuando:
   ninguna tabla guarda nada de la persona olvidada, y quien renovó conserva su
-  nombre al vaciarse su postulación.
+  nombre al vaciarse su postulación. (hecha por FA, 2026-12-30)
 - [ ] T5 El trabajo de cada noche vence y vacía. Necesita: T3. Cumple: RF-TAL-20.
   Hecho cuando: dos corridas dan lo mismo que una, y con un millón de filas usa
   los índices de lo pendiente.
-- [ ] T6 Quien salió se anota y no vuelve al restaurar una copia. Necesita: T3.
+- [x] T6 Quien salió se anota y no vuelve al restaurar una copia. Necesita: T3.
   Cumple: RF-TAL-16. Hecho cuando: `volver-a-olvidar.test.ts` pasa con el tipo
-  nuevo, y si falta aplicarlo se informa como pendiente.
+  nuevo, y si falta aplicarlo se informa como pendiente. (hecha por FA, 2026-12-30)
 - [ ] T7 La revisión adversaria de S1, «Lo que se decidió en R57», la página 02 y
   el inventario de datos personales. Necesita: T4, T5, T6. Cumple: RF-TAL-64,
   RF-TAL-10. Hecho cuando: cada hallazgo está corregido o anotado con su motivo,

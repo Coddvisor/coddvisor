@@ -80,6 +80,8 @@ De la persona (clase `persona`):
 | `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe, no le propone entrevistas ni ve sus postulaciones, y ella no postula a sus avisos (desde R28) |
 | `empleo.postulacion_vista` | Quién leyó cada postulación, cuándo y por qué puerta. La escribe la puerta de lectura antes de entregar |
 | `empleo.terminos_aceptados` | La parte de los términos que aceptó cada persona, y cuándo: una por versión. Al olvidarla queda sin su cuenta y eliminada (desde R21) |
+| `empleo.mi_gente` | A quién quiere volver a llamar un negocio, con su permiso (R57): la pregunta y lo que la persona aceptó, en una sola fila por postulación. El nombre nace al aceptar y se vacía al salir |
+| `empleo.llamado` | A qué aviso invitó el negocio a alguien de Mi gente, y si dijo que esta vez no (R57) |
 | `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado. Al olvidarla queda el `op_id` sin su cuenta, para no volver a hacer un pedido de antes |
 
 Del plano de control:
@@ -100,7 +102,7 @@ Del plano de control:
 | `control.padron_bloque` | El padrón de la SUNAT: 2 bits por número de RUC (no existe, activo y habido, no habido, de baja), en bloques de 8 KB. Ni nombres ni direcciones. De ningún negocio; lo escribe solo la carga de cada día |
 | `control.padron_carga` | Cada carga del padrón: de qué fecha es, hasta cuándo vale, su huella y cuántas filas trajo |
 | `control.olvido` | Solo el identificador resumido de cada cuenta o local olvidado y cuál de los dos es, para volver a olvidarlo después de restaurar una copia. Solo se anexa. Hoy vive solo dentro de la base: guardarla también fuera llega con el resto de R21 |
-| `control.acceso_retirado` | Cada vez que alguien dejó de poder leer lo de quienes postulan, o de escribirles (R21): una membresía suspendida, de baja o sin rol, un lugar del equipo cerrado, una postulación retirada, una entrevista cancelada, un bloqueo, un aviso que el equipo retiró o una dirección que dejó de dar por verificada. Solo el identificador resumido, cómo quedó y el día, para volver a quitarlo después de restaurar una copia. De un aviso no dice por qué se retiró: su id es público. Lo anotan disparadores de `identidad`, `control` y `empleo`, y solo se anexa |
+| `control.acceso_retirado` | Cada vez que alguien dejó de poder leer lo de quienes postulan, o de escribirles (R21): una membresía suspendida, de baja o sin rol, un lugar del equipo cerrado, una postulación retirada, una entrevista cancelada, un bloqueo, un aviso que el equipo retiró, una dirección que dejó de dar por verificada o un lugar en Mi gente (R57). Solo el identificador resumido, cómo quedó y el día, para volver a quitarlo después de restaurar una copia. De un aviso no dice por qué se retiró: su id es público. Lo anotan disparadores de `identidad`, `control` y `empleo`, y solo se anexa |
 
 Lo público (clase `comun`, con un rol de solo lectura):
 
@@ -114,7 +116,8 @@ Catálogos: `empleo.transicion`, `empleo.motivo` (lista cerrada),
 `empleo.consentimiento_version` (el texto, con vigencia, y si deja enviar lo que
 se elige de las listas),
 `empleo.terminos_version` (los términos, por parte y por país, con vigencia),
-`empleo.opcion_de_perfil` (las seis listas del perfil, por país) y
+`empleo.permiso_de_mi_gente` (el texto que acepta quien entra a Mi gente, con
+vigencia), `empleo.opcion_de_perfil` (las seis listas del perfil, por país) y
 `empleo.requisito` con `empleo.requisito_de_oficio` (lo que un aviso puede pedir
 y una persona puede decir que sabe hacer, por país, y en qué oficios sale).
 
@@ -1314,6 +1317,32 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
 - **El panel va después de la cabecera, no dentro,** para tomar los colores de la
   página: claro en la clara y oscuro en la oscura.
 - **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
+
+## Lo que se decidió en R57 (Mi gente, 30-dic-2026)
+
+La cumple RF-TAL-64. El plan: `../talento/rondas/r57-mi-gente/`. Hasta aquí, su
+solicitud 1: las tablas y cómo se sale. Todavía nadie puede entrar.
+
+- **La pregunta y el permiso son la misma fila** de `empleo.mi_gente`. Mientras se
+  pregunta no tiene nombre; al aceptar se copia el que la persona envió. Sin
+  permiso no hay nombre: lo cuida una regla de la tabla, no una puerta.
+- **Un solo núcleo saca**, `empleo.sacar_de_mi_gente`, y deja la fila `fuera` sin
+  decir por qué. Lo usan retirar esa postulación, bloquear al negocio, retirar el
+  aviso por el que llegó y borrar el local. La base sí distingue a quien nunca
+  aceptó, porque guarda cuándo aceptó y qué versión: es la constancia del permiso.
+  Ninguna puerta lo dice.
+- **Lo que vence se lee por su fecha.** El trabajo de cada noche solo vacía. A
+  quien ya no está le quita la cuenta cuando su postulación se vacía: hasta
+  entonces, la fila cuida que no se le pregunte dos veces.
+- **Quien sigue en la lista sobrevive a su postulación.** A los 730 días la
+  postulación se vacía y el permiso renovado sigue, con su nombre.
+- **El texto del permiso tiene su catálogo**, aparte del consentimiento de
+  postular, que toma siempre el número más alto. Los dos se congelan con su
+  huella en la misma prueba. El de hoy es provisional, hasta que lo revise el
+  abogado.
+- **Restaurar una copia no devuelve a quien salió:** `control.acceso_retirado` suma
+  el tipo `mi_gente`. Una pregunta posterior a la copia se pierde con ella, y se
+  podría volver a hacer.
 
 ## Lo que no hace
 

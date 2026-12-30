@@ -7,6 +7,7 @@ import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { duenoDe } from "../destinos.ts";
 import { baseMigrada, codigoDeError, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import { cambiosDe, enElAviso, guardar, resolverElQueEspera } from "./ficha.ts";
+import { comoEsta as enLaLista, guardarEnMiGente, NOMBRE, preguntar } from "./mi-gente.ts";
 import {
   comoElFlujo,
   comoQuedo,
@@ -484,6 +485,8 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
   let retirada: Caso;
   let citas: Record<"persona" | "negocio" | "coddvisor", Cita>;
   let bloqueada: Cita & { segunda: string };
+  /** Estaban en Mi gente en la copia, una sin responder, y salieron después. */
+  let salieron: (Caso & { gente: string })[];
   let copia: Blob;
   let lista: Entrada[];
   let db: PGlite;
@@ -530,9 +533,19 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     citas = { persona: await conCita(), negocio: await conCita(), coddvisor: await conCita() };
     bloqueada = { ...(await conCita()), segunda: "" };
     await direccionVerificada(viva, citas.coddvisor.g, t);
+    const [acepto, sinResponder] = [
+      await postulacionCon(viva, t, "para_la_proxima"),
+      await postulacionCon(viva, t, "para_la_proxima"),
+    ];
+    salieron = [
+      { ...acepto, gente: await guardarEnMiGente(viva, acepto) },
+      { ...sinResponder, gente: await preguntar(viva, sinResponder) },
+    ];
     copia = await copiar(viva);
 
     // Lo que pasa después de la copia.
+    for (const x of salieron)
+      await conSuNucleo(viva, "empleo.sacar_de_mi_gente_a($1, $2)", [x.cuenta, x.gente]);
     await suDueno(baja, "de_baja");
     await suDueno(suspendida, "suspendida");
     await suDueno(otroRol, "otro_rol");
@@ -664,6 +677,16 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     });
   });
 
+  it("RF-TAL-64, RF-TAL-16: quien salió de Mi gente sigue fuera, sin su nombre", async () => {
+    const antes = await cargar(copia);
+    assert.deepInclude(await enLaLista(antes, salieron[0]?.gente as string), {
+      situacion: "guardada",
+      nombre: NOMBRE,
+    });
+    for (const x of salieron)
+      assert.deepInclude(await enLaLista(db, x.gente), { situacion: "fuera", nombre: null });
+  });
+
   it("RF-NEG-04, RF-TAL-16: al dueño principal no lo toca, y lo cuenta aparte", async () => {
     assert.strictEqual(await entra(db, { g: suspendida.g, cuenta: suspendida.g.cuenta }), true);
     assert.strictEqual(dice.membresia?.del_principal, 1);
@@ -693,6 +716,7 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     assert.deepStrictEqual(dice.bloqueo, { ...yaEstaban("bloqueo"), aplicadas: 1, no_existian: 1 });
     assert.deepStrictEqual(dice.aviso, { ...yaEstaban("aviso"), aplicadas: 1 });
     assert.deepStrictEqual(dice.direccion, { ...yaEstaban("direccion"), aplicadas: 1 });
+    assert.deepStrictEqual(dice.mi_gente, { ...yaEstaban("mi_gente"), aplicadas: 2 });
   });
 
   it("RF-TAL-16: cada entrada queda anotada con su mismo id y el día de la lista, aplicada o no, y ninguna dos veces", async () => {
@@ -715,6 +739,7 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
       "bloqueo",
       "aviso",
       "direccion",
+      "mi_gente",
     ]);
     for (const n of Object.values(falta)) assert.include(n, { perdidas: 0, viejas: 0 });
     // Quien se dio de baja y volvió a entrar, sin restaurar nada, no está pendiente.
@@ -735,7 +760,9 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
     // candados tiene un tope: una lista larga se aplica por partes. La parte más
     // chica es la más exigente: ninguna entrada llega con las de su operación.
     const TIPOS =
-      "entrevista postulacion bloqueo aviso direccion membresia equipo cuenta local".split(" ");
+      "entrevista postulacion bloqueo aviso direccion mi_gente membresia equipo cuenta local".split(
+        " ",
+      );
     const porPartes = await cargar(copia);
     const ultimas = await ultimasDe(porPartes);
     const ordenada = lista.toSorted(
@@ -801,8 +828,11 @@ describe("RF-TAL-16: volver a quitar los accesos después de restaurar una copia
       "bloqueado",
       "retirado",
       "revocada",
+      "fuera",
     ];
-    const tipos = "membresia equipo postulacion entrevista bloqueo aviso direccion".split(" ");
+    const tipos = "membresia equipo postulacion entrevista bloqueo aviso direccion mi_gente".split(
+      " ",
+    );
     const aceptadas = new Set<string>();
     for (const tipo of tipos)
       for (const como of formas) {
@@ -1960,7 +1990,7 @@ describe("RF-TAL-16, RNF-PRO-05: el rol del flujo de restaurar", () => {
       );
   });
 
-  it("RF-TAL-16: lee por su función la lista entera, con los nueve tipos, en el orden en que se anotó", async () => {
+  it("RF-TAL-16: lee por su función la lista entera, con los diez tipos, en el orden en que se anotó", async () => {
     const lista = await comoElFlujo(viva, () =>
       viva.query<Entrada>(
         "select id, tipo, huella, como_quedo, dia::text as dia from empleo.lista_de_olvidados()",
@@ -1968,7 +1998,9 @@ describe("RF-TAL-16, RNF-PRO-05: el rol del flujo de restaurar", () => {
     );
     assert.sameMembers(
       [...new Set(lista.rows.map((e) => e.tipo))],
-      "cuenta local membresia equipo postulacion entrevista bloqueo aviso direccion".split(" "),
+      "cuenta local membresia equipo postulacion entrevista bloqueo aviso direccion mi_gente".split(
+        " ",
+      ),
     );
     assert.deepStrictEqual(lista.rows, await listaDe(viva));
     assert.deepStrictEqual(

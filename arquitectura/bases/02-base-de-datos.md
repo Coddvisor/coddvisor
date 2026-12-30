@@ -68,12 +68,12 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   lo suyo por esta política: quien usa una puerta del negocio actúa como el
   negocio, no como persona.
 - Las de la puerta del negocio, solo para el rol de las puertas de su
-  esquema, en las seis tablas que leen los negocios (`postulacion`,
-  `mensaje`, `entrevista`, `postulacion_evento`, `celular_visto` y
-  `bloqueo`): las filas de su negocio
+  esquema, en las ocho tablas que leen los negocios (`postulacion`,
+  `mensaje`, `entrevista`, `postulacion_evento`, `celular_visto`,
+  `bloqueo`, `mi_gente` y `llamado`): las filas de su negocio
   (`negocio_id = nucleo.negocio_de_la_puerta()`). Una política por orden, y
   solo las órdenes que usan sus puertas: `puerta_del_negocio_lee` en las
-  seis, `puerta_del_negocio_anota` donde una puerta del negocio inserta y
+  ocho, `puerta_del_negocio_anota` donde una puerta del negocio inserta y
   `puerta_del_negocio_cambia` donde actualiza. Un bloqueo solo se lee, y una
   postulación nunca se crea por esta puerta. Una orden nueva para una puerta
   nueva es otra migración. Las abre «la puerta» firmada del negocio
@@ -105,13 +105,16 @@ Una puerta de la persona empieza sin nada escrito en la puerta (CV099): con
 una puerta abierta y no cerrada, olvidar o retirar no vería lo de la persona y
 lo daría por hecho a medias.
 
-Cada fila de esas seis tablas guarda el negocio dueño del aviso
+Cada fila de esas ocho tablas guarda el negocio dueño del aviso
 (`negocio_id`). Lo pone la base al insertar, desde el padre; una clave lo ata
 al dueño del aviso y no cambia. Una fila que cuelga de una postulación tiene
 la cuenta de su postulación o ninguna, la copia la base aunque la postulación
 se esté vaciando, y no cambia de postulación. Un bloqueo hecho desde una
 postulación dice el negocio y la cuenta de esa postulación, y un paso de la
-línea de tiempo nombra una entrevista de su misma postulación. La aplicación
+línea de tiempo nombra una entrevista de su misma postulación. El lugar de una
+persona en Mi gente pierde su postulación cuando ella se vacía y sigue valiendo:
+lo que vale es el permiso, con su propio plazo (RF-TAL-64). (Cambio del
+30-dic-2026, R57 de Talento: antes eran seis tablas.) La aplicación
 no ejecuta las funciones que leen la puerta, solo `nucleo.hay_puerta`, y cada
 puerta sigue filtrando
 por su negocio o su cuenta en cada consulta: la política es la segunda
