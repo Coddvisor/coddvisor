@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 
 export interface PropsDelVacio {
   readonly titulo: string;
-  /** El nivel de su título: 2 dentro de una página; 1 si es la página entera (un error, algo que no existe). */
-  readonly nivel?: 1 | 2;
+  /** El nivel de su título: 2 dentro de una página; 3 bajo un título de sección; 1 si es la página entera (un error, algo que no existe). */
+  readonly nivel?: 1 | 2 | 3;
   readonly detalle?: string | undefined;
   /** Un ícono del catálogo; decorativo. */
   readonly icono?: ReactNode;
@@ -17,7 +17,7 @@ export interface PropsDelVacio {
 
 export function Vacio({ titulo, nivel = 2, detalle, icono, children }: PropsDelVacio) {
   const s = vacio({ nivel });
-  const Nivel = nivel === 1 ? "h1" : "h2";
+  const Nivel = `h${nivel}` as const;
   return (
     <div className={s.raiz()}>
       {icono ? <span className={s.icono()}>{icono}</span> : null}
