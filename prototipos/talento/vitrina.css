@@ -53,6 +53,10 @@
 .vitrina .btn-ico:active { transform: scale(.94); }
 .vitrina .btn-ico[aria-pressed="true"] { color: var(--enlace); }
 .vitrina .btn-ico[aria-pressed="true"] .ic { fill: currentColor; }
+.vitrina .btn-discreto { display: inline-flex; align-items: center; gap: var(--s-2); width: fit-content; min-height: var(--alto-control); padding: 0; border: 0; background: none; color: var(--texto-2); font: 500 var(--t-body) / 1.25 var(--f-texto); text-align: left; text-decoration: none; cursor: pointer; transition: color var(--m-out) var(--ease), transform var(--m-press) var(--ease); }
+.vitrina .btn-discreto .ic { flex: none; width: 20px; height: 20px; }
+.vitrina .btn-discreto:hover { color: var(--tinta); }
+.vitrina .btn-discreto:active { transform: translateY(1px) scale(.985); }
 .vitrina .enlace { display: inline-flex; align-items: center; gap: var(--s-1); min-height: var(--alto-control); margin-block: calc(var(--s-2) * -1); padding: 0; border: 0; background: none; color: var(--enlace); font-weight: 500; font-size: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .vitrina .enlace:hover { text-decoration-thickness: 2px; }
 .vitrina .enlace-peligro { color: var(--error); }
@@ -153,6 +157,7 @@
 .vitrina .buscador .entrada { border-color: transparent; background: var(--fondo); }
 .vitrina .banda-v .buscador { background: var(--fondo); border-color: transparent; }
 .vitrina .banda-v .buscador .entrada { background: var(--tarjeta); }
+.vitrina .ver-mas { display: flex; justify-content: center; }
 .vitrina #lista-titulo { scroll-margin-top: 96px; }
 .vitrina #olvidar-locales-titulo, .vitrina #su-negocio-titulo { scroll-margin-top: 96px; }
 .vitrina #lista-titulo:focus-visible { outline-offset: 4px; }
@@ -393,6 +398,7 @@
 .vitrina .lee { background: var(--superficie); border-color: transparent; box-shadow: none; padding: var(--s-4); display: grid; gap: var(--s-1); }
 .vitrina .lee p { font-size: 16px; }
 .vitrina .cuenta-t { font-family: var(--f-cifra); font-variant-numeric: tabular-nums; font-weight: 500; font-size: 16px; }
+.vitrina .campo-corto { max-width: 240px; }
 .vitrina .fila-c { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-4) var(--s-5); }
 .vitrina .fila-c b { font-weight: 500; }
 .vitrina .fila-c .cuadro { width: 40px; height: 40px; border-radius: var(--r-control); display: grid; place-items: center; background: var(--superficie); color: var(--texto-2); }
@@ -534,6 +540,7 @@
 .vitrina .etiqueta.error { background: var(--error-fondo); color: var(--error); }
 .vitrina .trabajo { border-top: 1px solid var(--borde); padding-top: var(--s-4); }
 .vitrina .trabajo:first-child { border-top: 0; padding-top: 0; }
+.vitrina .trabajo > .btn-discreto { justify-self: start; }
 .vitrina #perfil-form .fichas-casillas { gap: var(--s-2); }
 .vitrina #perfil-form .fichas-casillas .casilla { align-items: center; padding: 0 var(--s-4); border: 1px solid var(--borde-control); border-radius: 999px; }
 .vitrina #perfil-form .fichas-casillas .casilla:has(input:checked) { border-color: var(--tinta); }
@@ -546,7 +553,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .vitrina *, .vitrina *::before, .vitrina *::after { animation-duration: var(--m-nada) !important; transition-property: color, background-color, border-color, box-shadow, opacity !important; }
-  .vitrina .btn:hover, .vitrina .btn:active, .vitrina .av:hover, .vitrina a.tarjeta:hover, .vitrina .btn-ico:active, .vitrina .ficha-t:active { transform: none !important; }
+  .vitrina .btn:hover, .vitrina .btn:active, .vitrina .btn-discreto:active, .vitrina .av:hover, .vitrina a.tarjeta:hover, .vitrina .btn-ico:active, .vitrina .ficha-t:active { transform: none !important; }
   .vitrina .btn-1:active { background: var(--boton-presionado, var(--boton)); }
 }
 .vitrina .pagina-angosta { max-width: 560px; }
@@ -570,7 +577,25 @@
   .vitrina .pendientes-eq .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
   .vitrina .pendientes-eq .pendiente > .btn { grid-column: 2; justify-self: start; }
 }
-.vitrina .panel__pie .btn-2.btn-ancho { flex: 1 1 auto; width: auto; }
+.vitrina .abre { padding: 0; border: 0; background: none; color: var(--tinta); font-weight: 500; line-height: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.vitrina .abre:hover { text-decoration-thickness: 2px; }
+.vitrina .abre::after { content: ""; position: absolute; inset: 0; }
+.vitrina .abre:focus-visible { outline: none; }
+.vitrina .abre:focus-visible::after { outline: 2px solid var(--enlace); outline-offset: -4px; border-radius: var(--r-control); }
+.vitrina .tabla-eq tr:has(.abre) { position: relative; cursor: pointer; }
+.vitrina .tabla-eq tr:has(.abre) td { position: static; }
+.vitrina .tabla-eq .doble, .vitrina .lista-inv .doble, .vitrina .quiebra { overflow-wrap: anywhere; }
+.vitrina .tabla-eq .doble .estado, .vitrina .tabla-eq .doble .estado span { color: inherit; }
+.vitrina .tabla-eq .doble .estado.ok { color: var(--correcto); }
+.vitrina .tabla-eq .doble .estado.aviso { color: var(--aviso); }
+.vitrina .tabla-eq .doble .estado.neutro { color: var(--texto-2); }
+.vitrina .lista-inv { list-style: none; margin: 0; padding: 0; }
+.vitrina .lista-inv .fila-c { position: relative; }
+.vitrina .enlace-inv__texto { padding: var(--s-3); border: 1px solid var(--borde); border-radius: var(--r-control); background: var(--superficie); font-family: var(--f-mono); font-size: var(--t-small); overflow-wrap: anywhere; }
+.vitrina .enlace-inv__botones { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.vitrina .enlace-inv__botones .btn { flex: 1 1 auto; }
+.vitrina .botones-panel { gap: var(--s-2); }
+.vitrina .panel__pie .btn-2.btn-ancho, .vitrina .panel-eq .panel__pie .btn-2 { flex: 1 1 auto; width: auto; }
 /* ---------- Fin de la copia ---------- */
 
 /* ---------- Lo que solo producción necesita ---------- */

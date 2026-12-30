@@ -40,6 +40,7 @@ export const ARCHIVOS = [
   'prototipos/talento/app.js',
   'prototipos/talento/datos.js',
   'prototipos/talento/almacen.js',
+  'prototipos/talento/equipo.js',
   'prototipos/talento/index.html',
   'prototipos/talento-proximo-paso/app.js',
   'prototipos/talento-proximo-paso/index.html',
