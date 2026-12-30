@@ -226,6 +226,7 @@ test("EX-26: en el teléfono, la cuenta es la última pestaña y va marcada si l
     const caja = await arriba.boundingBox();
     expect(caja?.height ?? 0, `a ${width}`).toBeGreaterThanOrEqual(48);
     expect(caja?.width ?? 0, `a ${width}`).toBeGreaterThanOrEqual(48);
+    if (width < 980) expect(caja?.width ?? 0, `a ${width}: solo el ícono`).toBeLessThanOrEqual(52);
   }
 });
 

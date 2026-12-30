@@ -219,7 +219,7 @@ export function Marco({
                   {accion ? (
                     <EnlaceDeLaPagina
                       href={accion.href}
-                      className={boton({ intent: "secundario" })}
+                      className={boton({ intent: "secundario", class: s.accion() })}
                     >
                       {accion.icono}
                       <span className={s.textoDeLaAccion()}>{accion.texto}</span>

@@ -211,6 +211,8 @@ export const marco = tv({
       FOCO,
     ],
     fin: "ms-auto flex items-center gap-2",
+    // La acción de la cabecera tiene la forma del botón secundario (EX-10). En el teléfono va solo su ícono: menos aire.
+    accion: "max-tablet:min-w-control max-tablet:px-3",
     // La campana (RF-TAL-63): un ícono del tamaño de un toque, con su cifra encima, en celeste y no en ámbar ni
     // en rojo: no es la acción principal ni un error.
     campana: [
