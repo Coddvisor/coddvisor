@@ -30,15 +30,17 @@ import {
   Titulo,
   Vacio,
 } from "@coddvisor/ui-web";
-import { createRoute, Outlet, redirect } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { createRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
+import { type ReactNode, useLayoutEffect, useState } from "react";
 import { TRABAJOS } from "../ancla-de-los-trabajos.ts";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { useDelMarco } from "../cuenta-que-mira.ts";
+import { empezarEnLosTrabajos } from "../desplazamiento.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
+import { laPuertaVaArriba } from "../lugar-de-la-puerta.ts";
 import { ladoDelMenu } from "../menu.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { raiz } from "./raiz.tsx";
@@ -63,6 +65,8 @@ const pasos = () => PASOS.map((p) => ({ nombre: texto(p.nombre), texto: texto(p.
 
 function Inicio() {
   const quien = useDelMarco()?.quien;
+  const porElEnlace = useLocation({ select: (l) => l.hash === TRABAJOS });
+  useLayoutEffect(empezarEnLosTrabajos, []);
   return (
     <>
       <Encabezado
@@ -82,7 +86,7 @@ function Inicio() {
         }
         lado={<ListaDePasos pasos={pasos()} />}
       />
-      <Pagina ancho={DATOS.ancho}>
+      <Pagina ancho={DATOS.ancho} ancla={TRABAJOS} llena={porElEnlace}>
         <Outlet />
       </Pagina>
     </>
@@ -134,9 +138,7 @@ function ListaDeAvisos({
   const titulo = texto("talento.publico.titulo");
   return (
     <Pila>
-      <Titulo nivel={2} ancla={TRABAJOS}>
-        {titulo}
-      </Titulo>
+      <Titulo nivel={2}>{titulo}</Titulo>
       {puerta}
       {avisos.length === 0 ? (
         <Vacio titulo={texto("talento.publico.vacio")} icono={<IconoBuscar />} />
@@ -205,12 +207,13 @@ function SinAvisos() {
 
 /**
  * La puerta va debajo de «Trabajos publicados», donde se ve sin bajar toda la lista. Si los avisos llegaron antes que la
- * cuenta, va al final y ahí se queda: los avisos no la esperan, y ponerla arriba después los empujaría (EX-20).
+ * cuenta, va al final y ahí se queda, también al volver: los avisos no la esperan, y ponerla arriba después los
+ * empujaría (EX-20).
  */
 function Avisos() {
   const { trabajos, cat } = inicio.useLoaderData();
   const seSabeQuienMira = useDelMarco() !== null;
-  const [arriba] = useState(seSabeQuienMira);
+  const [arriba] = useState(() => laPuertaVaArriba(seSabeQuienMira));
   if (!trabajos || !cat) return <SinAvisos />;
   return (
     <Pila espacio="grande">

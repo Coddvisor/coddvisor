@@ -10,21 +10,9 @@ import {
 } from "@coddvisor/ui-recetas";
 import type { ReactElement, ReactNode } from "react";
 
-export function Titulo({
-  nivel = 1,
-  ancla,
-  children,
-}: {
-  /** Para llegar a él desde un enlace: con «trabajos», «/#trabajos». */
-  readonly ancla?: string | undefined;
-  readonly children: ReactNode;
-} & PropsDeTitulo) {
+export function Titulo({ nivel = 1, children }: { readonly children: ReactNode } & PropsDeTitulo) {
   const Etiqueta = nivel === 2 ? "h2" : "h1";
-  return (
-    <Etiqueta id={ancla} className={titulo({ nivel })}>
-      {children}
-    </Etiqueta>
-  );
+  return <Etiqueta className={titulo({ nivel })}>{children}</Etiqueta>;
 }
 
 export function Parrafo({

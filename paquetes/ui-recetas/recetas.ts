@@ -414,9 +414,8 @@ export const listaParaElegir = tv({
 });
 
 export const titulo = tv({
-  // Una palabra más larga que su caja, como un apellido con la letra grande, se parte antes que salirse (EX-18). Y a
-  // quien llega a él por un enlace no le queda pegado al borde de la ventana.
-  base: "font-sans font-medium tracking-title text-foreground text-balance wrap-break-word scroll-mt-6",
+  // Una palabra más larga que su caja, como un apellido con la letra grande, se parte antes que salirse (EX-18).
+  base: "font-sans font-medium tracking-title text-foreground text-balance wrap-break-word",
   variants: {
     nivel: { 1: "text-h1", 2: "text-h2", 3: "text-lead" },
     // Un título al que la pantalla lleva el foco al abrir algo (una hoja): solo
@@ -1905,8 +1904,11 @@ export const pagina = tv({
       entrar: ["max-w-content-entry", ...ESPACIO_DE_PAGINA],
       columna: "max-w-column px-4 py-6 gap-6",
     },
+    // La que se abrió por un enlace a su ancla: tan alta como la ventana, para llegar a ella y quedarse antes de que
+    // llegue lo que muestra. Recibe el foco sin dibujarlo, como en una página común.
+    llena: { true: "min-h-dvh outline-none", false: "" },
   },
-  defaultVariants: { ancho: "ancha" },
+  defaultVariants: { ancho: "ancha", llena: false },
 });
 export type PropsDePagina = VariantProps<typeof pagina>;
 

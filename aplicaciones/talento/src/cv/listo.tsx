@@ -18,7 +18,7 @@ import { TRABAJOS } from "../ancla-de-los-trabajos.ts";
 import { bajarElPdf } from "./bajar.ts";
 import type { CvDePais } from "./datos.ts";
 import type { ElCv } from "./el-cv.ts";
-import type { ElGuardado } from "./guardado.ts";
+import { type ElGuardado, estaEnElTelefono } from "./guardado.ts";
 import { GuardarEnElTelefono } from "./guardar.tsx";
 import { armarDocumento, conLasLetrasDelPdf } from "./modelo.ts";
 import { EncabezadoDelPaso } from "./pregunta.tsx";
@@ -76,7 +76,13 @@ export function Listo({
       {/* En otra pestaña, para no perder lo escrito, y sin decir de dónde viene: a Talento no llega nada del CV. */}
       <Apartado titulo={texto("talento.cv.final.titulo")}>
         <Parrafo>{texto("talento.cv.final.texto")}</Parrafo>
-        <Parrafo tono="suave">{texto("talento.cv.final.otra_pestana")}</Parrafo>
+        <Parrafo tono="suave">
+          {texto("talento.cv.final.otra_pestana")}
+          {/* El teléfono puede cerrar esta pestaña mientras mira la otra: que no pierda lo que armó. */}
+          {archivo || estaEnElTelefono(guardado.estado)
+            ? null
+            : ` ${texto("talento.cv.final.antes")}`}
+        </Parrafo>
         <Parrafo>
           <Enlace href={`/#${TRABAJOS}`} target="_blank" rel="noreferrer">
             {texto("talento.cv.final.enlace")}

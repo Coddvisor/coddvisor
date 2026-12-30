@@ -6,6 +6,7 @@ import { texto as delCv } from "@coddvisor/textos/cv";
 import { type BrowserContext, expect, type Locator, type Page, test } from "@playwright/test";
 import { TRABAJOS } from "../src/ancla-de-los-trabajos.ts";
 import { boton, enLaPregunta, RUTA, rosaHastaElFinal } from "./cv-ayudas.ts";
+import { retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN } from "./personas.ts";
 import { revisar } from "./revisar.ts";
 
@@ -160,9 +161,9 @@ test("RF-TAL-29: la invitación del final abre los trabajos de Talento en otra p
   const final = page.getByRole("region", { name: delCv("talento.cv.final.titulo") });
   await expect(final).toContainText(delCv("talento.cv.final.texto"));
   // Lo dice antes del enlace: quien lo escucha se entera antes de tocarlo.
-  await expect(final).toContainText(
-    `${delCv("talento.cv.final.otra_pestana")}${delCv("talento.cv.final.enlace")}`,
-  );
+  const avisa = delCv("talento.cv.final.otra_pestana");
+  const alEnlace = delCv("talento.cv.final.enlace");
+  await expect(final).toContainText(`${avisa} ${delCv("talento.cv.final.antes")}${alEnlace}`);
   await revisar(page, "«Su CV está listo», con la invitación");
   // Empieza donde su texto, y se toca solo en lo que dice, no en toda la fila.
   const parrafo = await page.getByText(delCv("talento.cv.final.texto")).boundingBox();
@@ -179,8 +180,68 @@ test("RF-TAL-29: la invitación del final abre los trabajos de Talento en otra p
   // Llega a los trabajos, no a la portada, que le habla a quien tiene un negocio.
   const trabajos = otra.getByRole("heading", { level: 2, name: texto("talento.publico.titulo") });
   await expect(trabajos).toBeInViewport({ ratio: 1 });
-  expect((await trabajos.boundingBox())?.y, "con aire sobre el título").toBeGreaterThanOrEqual(16);
+  const sobreElTitulo = Math.round((await trabajos.boundingBox())?.y ?? 0);
+  expect(sobreElTitulo, "con aire sobre el título").toBeGreaterThanOrEqual(16);
   await expect(otra.getByRole("heading", { level: 1 })).not.toBeInViewport();
   await enLaPregunta(page, "talento.cv.listo.pregunta");
-  await expect(boton(page, "talento.cv.listo.bajar")).toBeVisible();
+  // Ya guardado, no le pide otra vez que lo baje o lo guarde.
+  await boton(page, "talento.cv.guardar.boton").click();
+  await expect(final).toContainText(`${avisa}${alEnlace}`);
+});
+
+const LOS_TRABAJOS = `/#${TRABAJOS}`;
+const LISTA = /\/api\/talento\/publico\/avisos(\?|$)/;
+const altura = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+for (const width of [360, 1280]) {
+  test(`RF-TAL-29, EX-20: a ${width} px, el enlace a los trabajos llega antes que la lista, y nada salta cuando ella llega`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await conDoceAvisos(page);
+    const lista = await retenerLaLectura(page, LISTA);
+    await page.goto(LOS_TRABAJOS, { waitUntil: "commit" });
+    await lista.llego;
+    await expect(page.getByText(texto("talento.cargando"))).toBeInViewport();
+    await expect(page.getByRole("heading", { level: 1 })).not.toBeInViewport();
+    const antes = await altura(page);
+    lista.soltar();
+    await expect(page.getByRole("link", { name: "Ayudante 1", exact: true })).toBeVisible();
+    expect(await altura(page)).toBe(antes);
+    // Con el teclado se sigue desde ahí, no desde arriba.
+    await page.keyboard.press("Tab");
+    await expect(irAlCv(page)).toBeFocused();
+    expect(await altura(page)).toBe(antes);
+  });
+
+  test(`RF-TAL-07, EX-20: a ${width} px, si la cuenta llegó tarde, al volver de un aviso la lista está donde estaba`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await conDoceAvisos(page);
+    const cuenta = await retenerLaLectura(page, /\/api\/cuenta(\?|$)/);
+    await page.goto("/", { waitUntil: "commit" });
+    const octavo = page.getByRole("link", { name: "Ayudante 8", exact: true });
+    await expect(octavo).toBeVisible();
+    cuenta.soltar();
+    await expect(irAlCv(page)).toBeVisible();
+    await octavo.scrollIntoViewIfNeeded();
+    const donde = await octavo.boundingBox();
+    await octavo.click();
+    await expect(page).toHaveURL(/ayudante-prueba7/);
+    await expect(octavo).toHaveCount(0);
+    await page.goBack();
+    await expect(octavo).toBeInViewport();
+    expect(await octavo.boundingBox()).toEqual(donde);
+  });
+}
+
+test("RF-TAL-29: el enlace a los trabajos también llega si la lista falla: dice que no cargó y deja la puerta", async ({
+  page,
+}) => {
+  await page.route(LISTA, (r) => r.abort());
+  await page.goto(LOS_TRABAJOS);
+  await expect(page.getByText(texto("talento.publico.no_carga"))).toBeInViewport();
+  await expect(irAlCv(page)).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1 })).not.toBeInViewport();
 });
