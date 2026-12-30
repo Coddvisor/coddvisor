@@ -3,7 +3,7 @@
 // anuncia (aria-busy) y muestra su ícono de espera sin apagarse (EX-20). No
 // lleva disabled mientras trabaja: apagado soltaría el foco, y quien usa
 // teclado volvería al principio de la página (WCAG 2.4.3).
-import { boton, enlaceEnFrase, type PropsDeBoton } from "@coddvisor/ui-recetas";
+import { boton, botonEnEspera, enlaceEnFrase, type PropsDeBoton } from "@coddvisor/ui-recetas";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { IconoEspera } from "./Iconos.tsx";
 
@@ -23,12 +23,18 @@ export type PropsDelBoton = Omit<ComponentProps<"button">, "className" | "style"
   FormaDelBoton & {
     /** Mientras espera una respuesta: queda quieto y lo anuncia. */
     readonly cargando?: boolean | undefined;
+    /**
+     * Lo que se lee en su lugar mientras todavía no se puede tocar: «Puede pedir otro en 0:42». Conserva su
+     * sitio y su foco. Cambia cada segundo sin anunciarse: quien usa un lector lo oye al pasar por él.
+     */
+    readonly espera?: string | undefined;
   };
 
 export function Boton({
   intent,
   ancho,
   cargando = false,
+  espera,
   icono,
   type = "button",
   disabled,
@@ -41,18 +47,18 @@ export function Boton({
       {...resto}
       type={type}
       // Trabajando manda cargando, aunque la pantalla además lo pida apagado.
-      disabled={!cargando && disabled === true}
-      aria-disabled={cargando || undefined}
+      disabled={!cargando && espera === undefined && disabled === true}
+      aria-disabled={cargando || espera !== undefined || undefined}
       aria-busy={cargando || undefined}
       // Frenar el clic frena también el envío del formulario, con Enter incluido.
       onClick={(e) => {
-        if (cargando) return e.preventDefault();
+        if (cargando || espera !== undefined) return e.preventDefault();
         onClick?.(e);
       }}
-      className={boton({ intent, ancho })}
+      className={espera === undefined ? boton({ intent, ancho }) : botonEnEspera({ ancho })}
     >
-      {cargando ? <IconoEspera /> : icono}
-      {children}
+      {cargando ? <IconoEspera /> : espera === undefined ? icono : null}
+      {espera ?? children}
     </button>
   );
 }

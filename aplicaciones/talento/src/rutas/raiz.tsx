@@ -110,6 +110,7 @@ async function leerQuienMira(): Promise<DelMarco> {
         : null;
     const permisosLeidos = permisos?.ok && permisos.datos ? permisos.datos : null;
     // Un 404 es una respuesta: el negocio ya no es suyo. Lo demás sin lista es un fallo.
+    const conGoogle = c.datos.entroCon !== "codigo";
     const sinLado = permisos !== null && !permisos.ok && permisos.estado === 404;
     return {
       nombre: c.datos.nombre,
@@ -123,9 +124,10 @@ async function leerQuienMira(): Promise<DelMarco> {
         veSuEquipo: permisosLeidos ? veSuEquipo(permisosLeidos) : false,
         revisaPostulantes: permisosLeidos ? puede(permisosLeidos, REVISAR_POSTULANTES) : false,
         publica: permisosLeidos ? puede(permisosLeidos, PUBLICAR_AVISOS) : false,
-        // Un servidor de antes no manda la lista: se queda sin el menú del equipo.
-        revisaAvisos: c.datos.partesDelEquipo?.includes("cola") === true,
-        veCifras: c.datos.partesDelEquipo?.includes("cifras") === true,
+        // Un servidor de antes no manda la lista: se queda sin el menú del equipo. A quien entró con un código no se
+        // le ofrece: el panel se abre solo entrando con Google (RF-TAL-55).
+        revisaAvisos: conGoogle && c.datos.partesDelEquipo?.includes("cola") === true,
+        veCifras: conGoogle && c.datos.partesDelEquipo?.includes("cifras") === true,
       },
     };
   } catch {
