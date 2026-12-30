@@ -93,6 +93,7 @@ export {
   IconoMensaje,
   IconoOpciones,
   IconoPin,
+  IconoQuitar,
   IconoReloj,
   IconoSalir,
   IconoTienda,
