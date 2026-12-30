@@ -727,7 +727,9 @@ R10: la base ya lo hacía desde el 7-dic-2026, decisión 2 de R4, pero la regla
 no lo decía.) Con el celular viene hasta cuándo se puede ver, y la pantalla deja
 de mostrarlo al llegar esa hora, aunque la ficha siga abierta. (Cambio del
 23-dic-2026, revisión adversaria de R12, T79: antes, una ficha abierta lo dejaba
-a la vista.)
+a la vista.) Contratar a la persona no cambia esas horas: si su entrevista
+aceptada sigue en pie, el negocio ve el celular igual que antes. (Cambio del
+29-dic-2026, R54.)
 
 **De fábrica.** Con fecha, en la política de empleo: las horas que el negocio
 ve el celular después de la entrevista (24).
@@ -760,7 +762,9 @@ Me interesa, Para la próxima y Esta vez no. La postulación cambia de
 situación solo por las transiciones de un catálogo. Después de Me interesa,
 el negocio puede responder Para la próxima o Esta vez no, con lo que tenga
 abierto: un aviso a la vista, cerrado o vencido (RF-TAL-23). (Cambio del
-8-dic-2026: antes, Me interesa no tenía salida para el negocio.) Esta vez no lleva un
+8-dic-2026: antes, Me interesa no tenía salida para el negocio.) También desde
+Me interesa puede contratarla, y corregirlo si al final no trabajará ahí
+(RF-TAL-61; cambio del 29-dic-2026, R54). Esta vez no lleva un
 motivo de una lista cerrada, y un motivo que el aviso no respalda se rechaza.
 Los motivos los ven solo la persona y ese negocio. A la persona siempre se le
 dice el hecho y un paso que puede dar.
@@ -793,7 +797,8 @@ cambia cambiando el requerimiento.
 Ola: 5
 
 **La regla.** Desde Me interesa se abre una conversación entre la persona y
-el negocio, dentro de Talento. Antes no se puede escribir. Al abrirla, avisa
+el negocio, dentro de Talento, y sigue abierta si la contrata (cambio del
+29-dic-2026, R54). Antes no se puede escribir. Al abrirla, avisa
 que no se escriban datos de salud, el DNI ni la religión. No hay búsqueda
 sobre los mensajes. Los mensajes se vacían al olvidar a la persona. (Decisión
 D2 de la fundadora, del 6-dic-2026: entra al final de la ola.) La persona
@@ -1553,7 +1558,9 @@ cuántas recibieron respuesta dentro de los 10 días de RF-TAL-15, los negocios
 verificados, los avisos abiertos y pausados, lo más visto, de dónde llegan y
 desde qué equipo. Todo son cifras sumadas: ninguna nombra a una persona ni a
 un negocio, ni deja llegar a ellos. Lo más visto se cuenta por tipo de
-página, nunca por cada aviso. Las visitas las cuenta el mismo Talento, en su
+página, nunca por cada aviso. Aparte, cuántas veces se abrió cada aviso lo ve
+solo su negocio, con los resguardos de RF-TAL-61; el equipo no lo ve. (Cambio
+del 29-dic-2026, R54: antes no se contaba.) Las visitas las cuenta el mismo Talento, en su
 propia base, por hora y por tipo de página: sin cookies, sin la dirección de
 quien visita y sin un servicio de afuera. Cuenta solo la web real, no el
 prototipo. No se cuentan los robots, las recargas ni las páginas del panel.
@@ -3118,8 +3125,9 @@ cuenten de los avisos publicados.
 Ola: 5
 
 **La regla.** El negocio ve a quienes postularon a un aviso agrupados por lo que
-ya les respondió: Nuevos, Me interesan, Entrevista, Para la próxima, Esta vez no
-y, si hay alguna, Cerradas. Está en Entrevista quien tiene una propuesta,
+ya les respondió: Nuevos, Me interesan, Entrevista, Contratados, Para la próxima,
+Esta vez no y, si hay alguna, Cerradas. (Cambio del 29-dic-2026, R54: antes no
+había Contratados.) Está en Entrevista quien tiene una propuesta,
 aceptada o realizada, según la última; si se cancela, vuelve a Me interesan.
 Cerradas son las que esperaban cuando el aviso terminó (RF-TAL-23).
 
@@ -3189,7 +3197,9 @@ publicaciones del mes usó el negocio y cuántas trae su plan, con la misma
 cuenta que deja publicar o no (RF-TAL-05), y, si las usó todas, cuándo
 vuelven. Eso lo ve solo quien puede publicar en algún local. De un aviso a la
 vista se puede ver cómo lo ve quien busca trabajo y copiar su enlace
-(RF-TAL-31). (Escrito el 23-dic-2026, R43, aprobado por FA el 23-dic-2026.)
+(RF-TAL-31). (Escrito el 23-dic-2026, R43, aprobado por FA el 23-dic-2026.) Dice
+también cuántas vistas tuvo cada aviso, como manda RF-TAL-61. (Cambio del
+29-dic-2026, R54.)
 
 **De fábrica.** Los días que cuentan como «por vencer» son cinco: un dato que
 cambia un administrador del repositorio. Las publicaciones de cada plan son
@@ -3881,6 +3891,87 @@ antes.)
   leyó el aviso, entonces su perfil se borra; si no lo leyó, no se borra.
 - Dado un integrante que ya tenía las dos cosas, entonces su perfil no se borra.
 - Dada cualquier cuenta, entonces Mi cuenta no lleva una fila para pasar al otro lado.
+
+## RF-TAL-61 A quién contrató el negocio y las cifras de su aviso
+
+Ola: 5
+
+**La regla.** El negocio dice a quién contrató: desde Me interesa, con entrevista
+o sin ella, y también con el aviso cerrado o vencido. La persona lo lee en Mis
+postulaciones, la conversación sigue, la entrevista ya aceptada sigue en pie y una
+propuesta sin aceptar se retira sin contar como cancelación (RF-TAL-14). Puede
+corregirlo: la persona vuelve a Me interesa y lo lee.
+
+Postulantes dice a cuántas contrató de las que busca el aviso, que es la suma de
+sus opciones, y cuántas le faltan. Al completar ofrece cerrarlo porque terminó
+(RF-TAL-23); nunca se cierra solo. Contratar a más de las que buscaba se puede. La
+cuenta sigue si el aviso se publica otra vez, salvo que ya se hubiera completado:
+entonces empieza de cero. Cuenta solo a quien está en la lista (RF-TAL-39).
+
+De cada aviso, quien revisa postulantes en su local ve cuántas veces se abrió,
+cuántas personas postularon, a cuántas les dijo que le interesan y siguen, y cuánto
+tardó en promedio su primera respuesta. Quien solo publica ve nada más las vistas.
+Contar no es leer: no gasta lecturas ni anota vistas de una postulación.
+
+Una vista es una vez que se abrió el aviso, sin los robots, las recargas ni quien
+está del lado de un negocio. No se guarda quién fue, desde dónde, desde qué equipo ni
+a qué hora, y no pone nada en el navegador. Al negocio le llega un solo total, contado
+hasta el día de ayer: con menos de 10 dice solo que son menos, y desde ahí se redondea
+hacia abajo, de 10 en 10, para que una persona más no cambie la cifra. La pantalla
+nunca recibe el número exacto. Nunca se les llama personas. Contar nunca frena ni rompe
+la página.
+
+Las vistas, cuántas le interesaron y cuánto tardó son un derecho del plan. Cuántas
+postularon y a cuántas contrató son gratis siempre.
+
+**De fábrica.** Todos los planes traen las cifras mientras un plan no se pueda
+contratar, y la pantalla lo dice; después, los que decida un administrador del
+repositorio. Las vistas van de 10 en 10, un dato con fecha. El día
+es el del país.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso que busca a 3, con opciones de 1 y de 2, cuando el negocio contrata a
+  una, entonces lee que contrató a 1 de 3 y le faltan 2, y la persona lee que la
+  eligieron.
+- Dado una postulación en Nuevos, en Para la próxima, en Esta vez no o cerrada, cuando
+  el negocio intenta contratar, entonces se rechaza; una en Me interesa de un aviso
+  cerrado o vencido, no.
+- Dado una postulación que nadie abrió, o la propia de un integrante, cuando intenta
+  contratar, entonces se rechaza.
+- Dado dos integrantes que responden a la misma a la vez, uno Contratar y otro Esta vez
+  no, entonces vale la primera y la otra lee que ya se respondió; un pedido repetido
+  con el mismo número de operación contrata una sola vez.
+- Dado una entrevista aceptada, cuando la contrata, entonces sigue en pie y el celular
+  se ve hasta sus horas de siempre; dado una propuesta sin aceptar, se retira y no
+  cuenta como cancelación del negocio.
+- Dado una persona contratada, cuando el negocio lo corrige, entonces vuelve a Me
+  interesan, o a Entrevista si la suya sigue en pie, la cuenta baja y la persona lo lee.
+- Dado un aviso que completó, entonces ofrece cerrarlo; al cerrarlo, quien esperaba
+  recibe el cierre y ninguna persona contratada lo recibe.
+- Dado un aviso que completó y se publica otra vez, entonces la cuenta empieza de cero y
+  las personas de antes siguen en Contratados; dado uno al que le faltaban, la cuenta
+  sigue.
+- Dado una persona contratada que se retira, bloquea al negocio o pide que la olviden,
+  entonces deja de contar y su nombre no sale.
+- Dado un integrante de otro local, entonces no recibe ni la cuenta ni las cifras, ni
+  pasando su número en el pedido; dado quien solo publica, recibe solo las vistas.
+- Dado 25 veces que se abrió un aviso ayer y 5 hoy, entonces el negocio lee 20 o
+  más; mañana, 30 o más. Con 9 hasta ayer, lee que son menos de 10.
+- Dado un robot, una recarga, alguien del lado de un negocio, un aviso que no existe o
+  uno que ya no está a la vista, entonces no se cuenta.
+- Dado lo que se guarda y lo que se entrega de una vista, entonces no trae la cuenta, la
+  dirección de quien miró, su equipo, de dónde llegó ni la hora; y el panel del equipo
+  no recibe vistas por aviso.
+- Dado que contar falla o tarda, entonces el aviso se ve igual.
+- Dado un aviso publicado antes de que se contara, entonces dice desde qué día se cuenta.
+- Dado un plan sin el derecho, entonces el negocio no recibe las tres cifras y lee con
+  qué plan vienen; cuántas postularon y a cuántas contrató siguen ahí.
+- Dado un aviso sin ninguna respuesta, entonces dice que todavía no respondió, sin cero ni
+  raya.
+
+(Escrito el 29-dic-2026 con R54, desde la maqueta de `prototipos/talento/`. Aprobado
+por FA ese día.)
 
 ## RF-TAL-63 La campana y Novedades
 
