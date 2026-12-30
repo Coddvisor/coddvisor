@@ -6,6 +6,10 @@ avisos (paso 18 del `LEEME` de `prototipos/talento/`). Cambia lo que decía
 [talento.md](talento.md) sobre las alertas por WhatsApp; esa página quedó
 corregida en lo que toca a avisar.
 
+(Nota del 30-dic-2026, R56: la página se llama «Novedades». Qué fila trae cada lado
+lo dice RF-TAL-63. Del negocio, los mensajes y quienes esperan respuesta van en «Por
+hacer», una fila por aviso, igual que en Inicio.)
+
 ## Qué avisa y qué no
 
 Solo lo que cambia el estado de la persona o le pide hacer algo. Dos niveles:

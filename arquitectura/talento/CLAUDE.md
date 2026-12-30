@@ -60,7 +60,9 @@ Lo decidió FA el 29-dic-2026 (hora del Perú).
   solicitud dice el choque a la vista. Los que ya se conocen:
   - el ícono de Google va con su logo oficial, no con el dibujo de la maqueta
     (`CLAUDE.md` de la raíz, «Idioma y trato»);
-  - las fechas van como pide EX-19 («07/01/2027»), no «7 de enero»;
+  - las fechas de las pantallas van en palabras, como la maqueta («Lunes 25 de
+    enero»), pero lo que sale de Talento y los campos de fecha siguen en cifras
+    (EX-19). (Cambio del 30-dic-2026, decisión de FA: antes, todas en cifras.);
   - el borde de una píldora sin elegir llega a 3 a 1 (EX-18), aunque en la
     maqueta sea más claro;
   - «Volver» suelto es el botón discreto, sin subrayado (EX-18).

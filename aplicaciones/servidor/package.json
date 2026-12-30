@@ -26,6 +26,7 @@
     "@coddvisor/correo": "workspace:*",
     "@coddvisor/empleo": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
+    "@coddvisor/nucleo": "workspace:*",
     "@coddvisor/pais-pe": "workspace:*",
     "@coddvisor/tesoreria": "workspace:*",
     "@coddvisor/textos": "workspace:*",

@@ -58,6 +58,8 @@ const NACIDAS_DESPUES = [
   "empleo.terminos_aceptados",
   "empleo.terminos_aceptados_por_negocio",
   "empleo.terminos_version",
+  // R56 (RF-TAL-63).
+  "empleo.novedades_vistas",
   // R46 (RF-TAL-54).
   "control.cambio_de_ficha",
   "empleo.ficha_del_negocio",

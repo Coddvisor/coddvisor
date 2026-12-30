@@ -108,8 +108,11 @@ const LO_QUE_SIGUE = {
   sabe_hacer: "talento.perfil.sigue_sabe_hacer",
 } as const satisfies Record<Exclude<Parte, "datos">, string>;
 
-/** Cuánto se espera a la lista de distritos al guardar uno escrito a mano. */
-const ESPERA_DE_LOS_DISTRITOS = 2_000;
+/**
+ * Cuánto se espera a la lista de distritos al guardar uno escrito a mano. Con internet lento tarda varios
+ * segundos: con 2 se guardaba uno que no existe. Si la red se queda callada, pasado esto vale lo escrito.
+ */
+const ESPERA_DE_LOS_DISTRITOS = 10_000;
 
 /** Sin las listas no se pide llenar lo que no se ve. */
 function queSigue({ sigue, paraPostular }: Avance, conListas: boolean): string {
@@ -301,24 +304,31 @@ function PaginaDelPerfil({
     setFaltan(new Set());
     let suyo = escrito;
     let sinHallar = false;
-    const aMano = suyo.valores.distrito.trim();
-    if (aMano !== "" && suyo.valores.distritoCodigo === "" && aMano !== sobre.valores.distrito) {
+    const hasta = Date.now() + ESPERA_DE_LOS_DISTRITOS;
+    // Escrito a mano y sin guardar así antes: se busca en la lista, que con internet lento puede seguir en camino.
+    for (;;) {
+      const { distrito, distritoCodigo } = suyo.valores;
+      const aMano = distrito.trim();
+      if (aMano === "" || distritoCodigo !== "" || aMano === sobre.valores.distrito) break;
       setGuardando(true);
-      const d = await aLoMas(distritoEscrito(pais, aMano), ESPERA_DE_LOS_DISTRITOS);
+      const d = await aLoMas(distritoEscrito(pais, aMano), Math.max(0, hasta - Date.now()));
       setGuardando(false);
+      // Vale lo que haya escrito mientras esperaba. Si cambió su distrito, se busca ese.
+      const ultimo = elBorrador(cuenta)?.escrito ?? suyo;
+      const cambio =
+        ultimo.valores.distrito !== distrito || ultimo.valores.distritoCodigo !== distritoCodigo;
+      suyo = ultimo;
+      if (cambio) continue;
       sinHallar = d === "ninguno";
       if (d && d !== "ninguno") {
-        const conSuCodigo = {
+        suyo = {
           ...suyo,
           valores: { ...suyo.valores, distrito: d.aLaVista, distritoCodigo: d.codigo },
         };
-        // Si siguió escribiendo mientras tanto, eso queda como lo dejó.
-        if (elBorrador(cuenta)?.escrito === escrito) {
-          guardarBorrador({ cuenta, escrito: conSuCodigo, sobre });
-          setEscrito(conSuCodigo);
-        }
-        suyo = conSuCodigo;
+        guardarBorrador({ cuenta, escrito: suyo, sobre });
+        setEscrito(suyo);
       }
+      break;
     }
     // Sin las listas, un trabajo a medias no se ve ni se puede completar: los trabajos quedan como estaban.
     if (!para && !suyo.trabajos.every(trabajoCompleto))

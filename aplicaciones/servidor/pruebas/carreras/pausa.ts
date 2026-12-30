@@ -77,6 +77,34 @@ export function pausarAlGuardarLasOpciones(dueno: postgres.Sql, aviso: string) {
   return pausarEn(dueno, "empleo.aviso_opcion", "aviso_id", aviso, "insert");
 }
 
+/**
+ * Detiene a quien anota un correo en la bandeja del equipo: la invitación ya pasó sus
+ * revisiones y está escrita, sin confirmar (RF-TAL-52).
+ */
+export async function pausarAlAnotarElEnvio(dueno: postgres.Sql) {
+  const nombre = `pausa_${crypto.randomUUID().replaceAll("-", "")}`;
+  await dueno.unsafe(`
+    create table if not exists public.pausa_de_prueba (nombre text primary key);
+    grant select on public.pausa_de_prueba to public;
+    create or replace function public.pausa_de_prueba() returns trigger language plpgsql as $f$
+    begin
+      while exists (select 1 from public.pausa_de_prueba p where p.nombre = tg_argv[0]) loop
+        perform pg_catalog.pg_sleep(0.02);
+      end loop;
+      return new;
+    end
+    $f$;
+    insert into public.pausa_de_prueba (nombre) values ('${nombre}');
+    create trigger ${nombre} before insert on control.envio_de_correo for each row
+      execute function public.pausa_de_prueba('${nombre}')`);
+  return {
+    llego: () => esperarLaPausa(dueno),
+    soltar: async () => {
+      await dueno.unsafe("delete from public.pausa_de_prueba where nombre = $1", [nombre]);
+    },
+  };
+}
+
 async function pausarEn(
   dueno: postgres.Sql,
   tabla: string,

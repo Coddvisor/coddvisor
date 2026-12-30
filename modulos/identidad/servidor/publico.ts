@@ -8,6 +8,12 @@ export type {
   OpcionesDeAutenticacion,
 } from "./autenticacion.ts";
 export { crearAutenticacion } from "./autenticacion.ts";
+export type {
+  CorreosMandados,
+  DependenciasDeLosCorreosDelEquipo,
+  InvitacionEnCarta,
+} from "./correos-del-equipo.ts";
+export { enlaceAlEquipo, mandarLosCorreosDelEquipo } from "./correos-del-equipo.ts";
 export type { OpcionesDelCodigo } from "./entrar-con-codigo.ts";
 export { seRepite } from "./fallos-de-la-base.ts";
 export type { ReglasDeLaPestana, Ruta } from "./pestana.ts";
@@ -33,5 +39,9 @@ export {
 } from "./rutas-de-la-sesion.ts";
 export type { DependenciasDeModulos } from "./rutas-de-modulos.ts";
 export { rutasDeModulos } from "./rutas-de-modulos.ts";
+export type { DependenciasDelEquipo } from "./rutas-del-equipo.ts";
+export { rutasDelEquipo } from "./rutas-del-equipo.ts";
 export { codigoDelPaso, deBase32, pasoDe } from "./segundo-paso.ts";
+export type { DependenciasDeTrabajosDeIdentidad, TrabajoDeIdentidad } from "./trabajos.ts";
+export { trabajosDeIdentidad } from "./trabajos.ts";
 export { lectorConSuNegocio } from "./unico-negocio.ts";

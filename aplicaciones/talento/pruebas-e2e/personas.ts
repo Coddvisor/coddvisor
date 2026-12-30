@@ -587,6 +587,11 @@ export const PERSONAS = {
   perfilConTopes: { correo: "persona-con-los-topes@example.com", nombre: "Persona de Prueba" },
   perfilConDistritos: { correo: "persona-con-distritos@example.com", nombre: "Persona de Prueba" },
   perfilSinDistritos: { correo: "persona-sin-distritos@example.com", nombre: "Persona de Prueba" },
+  perfilConListaLenta: {
+    correo: "persona-con-lista-lenta@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilConListaMuda: { correo: "persona-con-lista-muda@example.com", nombre: "Persona de Prueba" },
   perfilConSieteOficios: {
     correo: "persona-con-siete-oficios@example.com",
     nombre: "Persona de Prueba",
@@ -654,6 +659,14 @@ export const PERSONAS = {
     correo: "ficha-cancela-con-algo-escrito@example.com",
     nombre: "Dueña de Prueba",
   },
+  // R56, T11: la campana y Novedades de quien busca trabajo (novedades.e2e.ts).
+  duenaNovedades: { correo: "duena-novedades@example.com", nombre: "Dueña de Prueba" },
+  equipoNovedades: { correo: "equipo-novedades@example.com", nombre: "Equipo de Prueba" },
+  enviadaNovedades: { correo: "enviada-novedades@example.com", nombre: "Persona de Prueba" },
+  interesaNovedades: { correo: "interesa-novedades@example.com", nombre: "Persona de Prueba" },
+  proximaNovedades: { correo: "proxima-novedades@example.com", nombre: "Persona de Prueba" },
+  noSigueNovedades: { correo: "no-sigue-novedades@example.com", nombre: "Persona de Prueba" },
+  retiradaNovedades: { correo: "retirada-novedades@example.com", nombre: "Persona de Prueba" },
   duenaComoLaMaqueta: { correo: "duena-como-la-maqueta@example.com", nombre: "Dueña de Prueba" },
   fichaYaResuelta: { correo: "ficha-ya-resuelta@example.com", nombre: "Dueña de Prueba" },
 } as const;
