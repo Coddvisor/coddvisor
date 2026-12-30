@@ -215,7 +215,7 @@ describe("RF-TAL-18 y RF-TAL-51: cada quien, sus locales", () => {
     const otro = crypto.randomUUID();
     await e.dueno(`do $$ begin
       perform set_config('session_replication_role', 'replica', true);
-      insert into nucleo.establecimiento select (jsonb_populate_record(x, jsonb_build_object('id', '${otro}'))).*
+      insert into nucleo.establecimiento select (jsonb_populate_record(x, jsonb_build_object('id', '${otro}', 'nombre', 'Segundo local'))).*
         from nucleo.establecimiento x where x.id = '${g.localId}'; end $$`);
     for (let i = 0; i < 3; i++) await copia("cerrado", undefined, otro);
     const suyo = await copia("cerrado");

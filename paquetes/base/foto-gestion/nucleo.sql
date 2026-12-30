@@ -146,6 +146,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.parametro_legal FOR EACH ROW E
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.parametro_legal FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
 -- permisos de coddvisor_puertas_nucleo: SELECT
 
 -- tabla nucleo.tabla_registrada (clase control; seguridad por fila: no): Cada tabla del sistema con su clase. Solo se anexa. De aquí leen las herramientas; ninguna lista de tablas se escribe a mano.
@@ -761,7 +762,7 @@ $function$
 ;
 
 -- El parámetro legal que rige en un país a una fecha (la del hecho). Sin una fila vigente, CV040: nada se calcula con un valor que la ley no fija.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_nucleo
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_identidad, coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.parametro_vigente(p_pais_codigo text, p_clave text, p_fecha date)
  RETURNS nucleo.parametro_legal
  LANGUAGE plpgsql
