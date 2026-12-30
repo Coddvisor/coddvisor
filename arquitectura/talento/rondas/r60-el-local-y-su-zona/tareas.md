@@ -32,9 +32,9 @@ piden cuando la solicitud está lista para subir.
 - [x] T6 Dos a la vez, en PostgreSQL: corregir contra proponer, aceptar, publicar,
   olvidar y otro corregir. Necesita: T4. Cumple: RF-TAL-32.
   Hecho cuando: las pruebas de carreras pasan. (hecha por FA, 2026-12-30)
-- [ ] T7 `/revision-adversaria` de la solicitud 1, el inventario y los documentos
+- [x] T7 `/revision-adversaria` de la solicitud 1, el inventario y los documentos
   de los módulos. Necesita: T5, T6. Cumple: RF-TAL-32, RNF-PRI-06.
-  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa.
+  Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa. (hecha por FA, 2026-12-30)
 
 ## Solicitud 2: el lugar y la zona, la base y el servidor
 

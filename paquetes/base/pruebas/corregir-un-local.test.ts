@@ -250,7 +250,7 @@ describe("RF-TAL-32: dos locales activos no llevan el mismo nombre", () => {
   it("RF-TAL-32: los que ya se repetían se numeran: el más antiguo conserva el suyo", async () => {
     const numerar = readFileSync(
       new URL(
-        "../migraciones-talento-comunidad/20270217090000_numerar_los_locales_repetidos.sql",
+        "../migraciones-talento-comunidad/20270217091000_numerar_los_locales_repetidos.sql",
         import.meta.url,
       ),
       "utf8",

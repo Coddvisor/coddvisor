@@ -1029,6 +1029,18 @@ export async function revisarCatalogo(consultar: Consultar, base: Base): Promise
        and col_description(c.oid, a.attnum) ~ '^\\[(personal|sensible)\\]' and coalesce(a.attstattarget, -1) <> 0`,
     "es [personal] y guarda estadísticas; lleva set statistics 0",
   );
+  // Una expresión de un índice guarda las suyas aparte: el set statistics 0 de la columna no la cubre.
+  await regla(
+    `select n.nspname || '.' || i.relname as donde from pg_index x
+     join pg_class i on i.oid = x.indexrelid join pg_class c on c.oid = x.indrelid
+     join pg_namespace n on n.oid = c.relnamespace
+     join pg_attribute a on a.attrelid = i.oid and x.indkey[a.attnum - 1] = 0
+     where ${PROPIO("n")} and coalesce(a.attstattarget, -1) <> 0
+       and exists (select 1 from pg_depend d
+                   where d.classid = 'pg_class'::regclass and d.objid = i.oid and d.refobjid = c.oid and d.refobjsubid > 0
+                     and col_description(c.oid, d.refobjsubid) ~ '^\\[(personal|sensible)\\]')`,
+    "es un índice con una expresión sobre datos [personal] y guarda estadísticas; lleva alter index … alter column … set statistics 0",
+  );
 
   // BD-05 y BD-14: toda función, sea puerta o no, fija search_path = pg_catalog,
   // pg_temp, y nadie la ejecuta sin permiso con nombre. Con el search_path vacío,

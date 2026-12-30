@@ -1360,6 +1360,34 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
   página: claro en la clara y oscuro en la oscura.
 - **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
 
+## Lo que se decidió en R60 (el local y su zona, 30-dic-2026)
+
+(RF-TAL-32 y RF-TAL-67. Plan: `../talento/rondas/r60-el-local-y-su-zona/`. La
+solicitud 1 trae la base y las rutas de corregir un local; la zona llega con la 2.)
+
+- **Un local se corrige o se suma por `empleo.guardar_local`,** dentro de «Guardar
+  cambios» de Mi negocio: `PUT /api/talento/negocio/ficha` lleva el local en
+  `local`, con su propio `op_id`. Todo se guarda o nada. Los locales se leen en
+  `GET /api/talento/negocio/locales`.
+- **El orden de los candados** es el de olvidar un local: la fila del local, el de
+  publicaciones del negocio y todos sus avisos por su id. Al sumar, el de
+  publicaciones va antes de la fila nueva. Al revés, dos personas se esperan en
+  círculo (`carreras/guardar-el-local-sin-esperarse.test.ts`).
+- **Con una entrevista en el local que no pasó** no cambian la dirección ni el
+  distrito (CV481). Lo frena un disparador del local, para cualquier puerta con una
+  cuenta abierta.
+- **El distrito nuevo pasa a los avisos** publicados, pausados, vencidos o cerrados
+  que alguien todavía lee, sin gastar una publicación. Uno que se está corrigiendo lo
+  toma al publicarse.
+- **Quien ya postuló lee cuál era** (`empleo.distrito_al_postular`). El de antes se
+  guarda por aviso en `empleo.distrito_anterior_del_aviso`, no en cada postulación.
+  Un distrito que vuelve al original, o el mismo escrito de otra forma, no se anuncia.
+- **Lo que todavía no avisa:** quien tenía el aviso abierto cuando cambió el distrito y
+  postula después no lee que cambió, porque postuló con el nuevo ya puesto. Lo ve en su
+  postulación.
+- **Al olvidar el local** se vacían la huella de lo corregido y los distritos de antes
+  (`empleo.vaciar_lo_del_local`), y publicar en otro local no los trae de vuelta.
+
 ## Lo que no hace
 
 - **No lee el perfil de hoy para el negocio.** El negocio ve solo la copia de

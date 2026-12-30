@@ -4,7 +4,7 @@
 -- El de antes se guarda en el aviso, no en cada postulación: así no cambia la
 -- versión de ninguna, y el negocio no lee «cambió» sin que nadie respondiera. Lo
 -- anota un disparador, venga el cambio de corregir el local o de publicar otra
--- vez en otro. Solo guarda distritos que ya fueron públicos.
+-- vez en otro. Guarda solo distritos, nunca una dirección, y nada de un local olvidado.
 --
 -- Errores propios: ninguno. Usa CV043.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
@@ -30,7 +30,7 @@ create table empleo.distrito_anterior_del_aviso (
     references control.cuenta (id) on delete restrict,
   constraint distrito_anterior_del_aviso_presente check (distrito is null or pg_catalog.btrim(distrito) <> '')
 );
-comment on table empleo.distrito_anterior_del_aviso is 'Cada distrito que un aviso mostró y dejó de mostrar, para que quien ya postuló lea cuál era (RF-TAL-32). Solo distritos que fueron públicos; nunca una dirección.';
+comment on table empleo.distrito_anterior_del_aviso is 'Cada distrito que un aviso mostró y dejó de mostrar, para que quien ya postuló lea cuál era (RF-TAL-32). Nunca una dirección.';
 comment on column empleo.distrito_anterior_del_aviso.id is 'UUIDv7.';
 comment on column empleo.distrito_anterior_del_aviso.aviso_publicado_id is 'El aviso.';
 comment on column empleo.distrito_anterior_del_aviso.distrito is '[personal] El distrito que se mostraba hasta ese momento. Se vacía cuando se borra la dirección del local (RF-TAL-16).';
@@ -38,7 +38,7 @@ comment on column empleo.distrito_anterior_del_aviso.cambiado_en is 'Cuándo dej
 comment on column empleo.distrito_anterior_del_aviso.creado_en is 'Cuándo nació. Lo pone la base.';
 comment on column empleo.distrito_anterior_del_aviso.creado_por is 'Siempre vacío: la fila la lee cualquiera y la sella el sistema. Lo pone la base.';
 comment on column empleo.distrito_anterior_del_aviso.actualizado_en is 'Cuándo cambió por última vez. Lo pone la base.';
-comment on column empleo.distrito_anterior_del_aviso.actualizado_por is 'Quién la vació, al borrar la dirección del local. Lo pone la base.';
+comment on column empleo.distrito_anterior_del_aviso.actualizado_por is 'Siempre vacío, por lo mismo. Lo pone la base.';
 comment on column empleo.distrito_anterior_del_aviso.version is 'Sube en cada cambio. La pone la base.';
 select nucleo.preparar_tabla('empleo.distrito_anterior_del_aviso', 'comun');
 alter table empleo.distrito_anterior_del_aviso alter column distrito set statistics 0;
@@ -47,6 +47,21 @@ alter table empleo.distrito_anterior_del_aviso
 create index distrito_anterior_del_aviso_aviso on empleo.distrito_anterior_del_aviso (aviso_publicado_id, cambiado_en);
 grant select, insert on empleo.distrito_anterior_del_aviso to coddvisor_puertas_empleo;
 grant update (distrito, estado) on empleo.distrito_anterior_del_aviso to coddvisor_puertas_empleo;
+
+create function empleo.distrito_olvidado_no_cambia() returns trigger
+language plpgsql
+set search_path = pg_catalog, pg_temp
+as $$
+begin
+  raise exception 'Un distrito de antes que se olvidó no vuelve a tener datos' using errcode = 'CV004';
+end
+$$;
+revoke execute on function empleo.distrito_olvidado_no_cambia() from public;
+comment on function empleo.distrito_olvidado_no_cambia() is 'Frena (CV004) todo cambio en un distrito de antes que ya se vació (BD-18, RF-TAL-16).';
+create trigger olvidado_no_cambia before update on empleo.distrito_anterior_del_aviso
+  for each row when (old.estado = 'eliminado')
+  execute function empleo.distrito_olvidado_no_cambia();
+alter table empleo.distrito_anterior_del_aviso enable always trigger olvidado_no_cambia;
 
 create function empleo.es_el_mismo_distrito(p_uno text, p_otro text) returns boolean
 language sql
@@ -70,6 +85,13 @@ as $$
 declare
   v_contexto record;
 begin
+  -- El de un local que se olvidó no se guarda: el aviso cerrado lo conserva solo para
+  -- quien postuló, y publicarlo en otro local no lo trae de vuelta (RF-TAL-16).
+  if exists (select 1 from control.aviso_publicado_de d
+              join nucleo.establecimiento l on l.tenant_id = d.negocio_id
+              where d.aviso_publicado_id = new.id and l.olvidado_en > old.publicado_en) then
+    return null;
+  end if;
   -- Sella como el sistema: la fila la lee la aplicación, y no dice quién fue.
   select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
   perform nucleo.firmar_contexto(v_contexto.tenant, null);

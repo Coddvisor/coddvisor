@@ -16,6 +16,8 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
+grant execute on function nucleo.nombre_para_comparar(text) to coddvisor_puertas_empleo;
+
 create function empleo.cita_antes_de_mover_el_local() returns trigger
 language plpgsql
 security definer
@@ -61,14 +63,22 @@ declare
 begin
   select coalesce(l.distrito, l.division_territorial) into strict v_distrito from nucleo.establecimiento l
     where l.tenant_id = v_tenant and l.id = p_local;
-  -- Publicado o pausado, el aviso no cambia de local: su cara pública es la de este.
-  -- También uno vencido: quien postuló lo sigue leyendo. Uno cerrado, no.
+  -- Publicado, pausado o cerrado, el aviso no cambia de local: su cara pública es la de
+  -- este. También uno vencido o cerrado: quien sigue en curso lo lee. Uno que se está
+  -- corrigiendo (borrador) ya puede ser de otro local: cambia al publicarse.
   v_ids := array(select p.id from empleo.aviso_publicado p
                   where p.id in (select a.id from empleo.aviso a
                                   where a.tenant_id = v_tenant and a.establecimiento_id = p_local
-                                    and a.situacion in ('publicado', 'pausado') and a.estado = 'activo')
-                    and p.situacion in ('visible', 'pausado') and p.distrito is distinct from v_distrito
-                  order by p.id for no key update);
+                                    and a.situacion in ('publicado', 'pausado', 'cerrado') and a.estado = 'activo')
+                    and p.vaciado_en is null and p.distrito is distinct from v_distrito);
+  -- Todos los del negocio que otra puerta puede tocar, en el orden de su id, antes de
+  -- cambiar el primero: guardar la ficha en el mismo pedido y la carga del padrón los
+  -- traban así.
+  perform 1 from empleo.aviso_publicado p
+    where p.id = any (v_ids)
+       or (p.situacion in ('visible', 'pausado')
+           and p.id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant))
+    order by p.id for no key update;
   -- La cara pública la lee cualquiera, con sus sellos: esta copia sella como el sistema.
   select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
   perform nucleo.firmar_contexto(v_contexto.tenant, null);
@@ -77,7 +87,7 @@ begin
   return pg_catalog.cardinality(v_ids);
 end
 $$;
-comment on function empleo.poner_distrito_en_avisos(uuid) is 'Pone el distrito de hoy de un local del negocio abierto en sus avisos publicados o pausados, también los vencidos, y dice cuántos cambió (RF-TAL-32). No gasta una publicación ni mueve su vencimiento ni su versión. Se llama con el candado de las publicaciones del negocio tomado. La aplicación no la ejecuta.';
+comment on function empleo.poner_distrito_en_avisos(uuid) is 'Pone el distrito de hoy de un local del negocio abierto en sus avisos publicados, pausados o cerrados, también los vencidos, mientras quede alguien que los lea, y dice cuántos cambió (RF-TAL-32). No gasta una publicación ni mueve su vencimiento ni su versión. Se llama con el candado de las publicaciones del negocio tomado. La aplicación no la ejecuta.';
 revoke execute on function empleo.poner_distrito_en_avisos(uuid) from public;
 grant execute on function empleo.poner_distrito_en_avisos(uuid) to coddvisor_puertas_empleo;
 
@@ -93,8 +103,6 @@ declare
   v_direccion text := empleo.una_linea(p_direccion);
   v_distrito text := nullif(empleo.una_linea(p_distrito), '');
   v_division text := nullif(pg_catalog.btrim(p_division_territorial), '');
-  -- Espacios y letras que no se ven: un nombre hecho solo de ellas está vacío.
-  c_no_se_ven constant text := '[\s\u0000-\u0020\u007F-\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180E\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFE00-\uFE0F\uFEFF\uFFA0]';
   v_huella text;
 begin
   perform empleo.revisar_contexto();
@@ -105,16 +113,19 @@ begin
   if not identidad.administra_el_negocio() then
     raise exception 'Solo quien administra todo el negocio corrige sus locales' using errcode = 'CV044';
   end if;
-  if pg_catalog.regexp_replace(v_nombre, c_no_se_ven, '', 'g') = '' then
+  if nucleo.nombre_para_comparar(v_nombre) = '' then
     raise exception 'Falta el nombre del local' using errcode = 'CV400', detail = 'local.nombre,vacio';
   end if;
-  if pg_catalog.regexp_replace(v_direccion, c_no_se_ven, '', 'g') = '' then
+  if nucleo.nombre_para_comparar(v_direccion) = '' then
     raise exception 'Falta la dirección del local' using errcode = 'CV400', detail = 'local.direccion,vacia';
   end if;
   if p_local is null then
     if v_distrito is null and v_division is null then
       raise exception 'Falta el distrito del local' using errcode = 'CV400', detail = 'local.distrito,vacio';
     end if;
+    -- El candado antes de la fila nueva, como publicar y corregir el RUC: quien guarda
+    -- la ficha en el mismo pedido lo pide después, y se esperarían en círculo.
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
     -- Sumar uno es la puerta de siempre, con su op_id.
     return identidad.agregar_local(p_op_id, v_nombre, v_direccion, v_distrito, v_division, p_zona_horaria);
   end if;
@@ -146,7 +157,7 @@ begin
   return p_local;
 end
 $$;
-comment on function empleo.guardar_local(uuid, uuid, integer, text, text, text, text, text) is 'La cuenta que administra todo el negocio abierto (CV044) corrige un local suyo, o suma uno si no dice cuál (RF-TAL-32). Corregir va sobre la versión que se vio (CV057); uno ajeno, quitado u olvidado, CV043; un nombre repetido, CV480; mover la dirección o el distrito con una entrevista en el local que no pasó, CV481; un dato vacío, CV400 con su campo. Sin distrito ni código, conserva los que tenía. El distrito nuevo pasa a los avisos publicados o pausados del local, sin gastar una publicación. El mismo op_id no lo hace dos veces. Devuelve el id del local.';
+comment on function empleo.guardar_local(uuid, uuid, integer, text, text, text, text, text) is 'La cuenta que administra todo el negocio abierto (CV044) corrige un local suyo, o suma uno si no dice cuál (RF-TAL-32). Corregir va sobre la versión que se vio (CV057); uno ajeno, quitado u olvidado, CV043; un nombre repetido, CV480; mover la dirección o el distrito con una entrevista en el local que no pasó, CV481; un dato vacío, CV400 con su campo. Sin distrito ni código, conserva los que tenía. El distrito nuevo pasa a los avisos del local, sin gastar una publicación. El mismo op_id no lo hace dos veces. Devuelve el id del local.';
 select nucleo.preparar_puerta('empleo.guardar_local(uuid, uuid, integer, text, text, text, text, text)');
 grant execute on function empleo.guardar_local(uuid, uuid, integer, text, text, text, text, text) to coddvisor_app;
 
@@ -180,14 +191,20 @@ language plpgsql
 security definer
 set search_path = pg_catalog, pg_temp
 as $$
+declare
+  v_contexto record;
 begin
   update empleo.operacion o set huella = null
    where o.tenant_id = new.tenant_id and o.tipo = 'guardar_local' and o.resultado_id = new.id and o.huella is not null;
   -- De todo aviso del negocio: uno pudo mostrar este local antes de pasar a otro.
+  -- Sella como el sistema: la fila la lee la aplicación, y no dice quién borró la dirección.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  perform nucleo.firmar_contexto(v_contexto.tenant, null);
   update empleo.distrito_anterior_del_aviso h set distrito = null, estado = 'eliminado'
    where h.distrito is not null
      and h.aviso_publicado_id in (select d.aviso_publicado_id from control.aviso_publicado_de d
                                    where d.negocio_id = new.tenant_id);
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return null;
 end
 $$;

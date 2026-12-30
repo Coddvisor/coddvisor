@@ -362,6 +362,7 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
         "identidad.dar_mi_segundo_paso(p_sesion uuid, p_paso bigint)",
         // El tope de negocios por cuenta es solo de Talento (R29, RF-TAL-02).
         "identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)",
+        "identidad.agregar_local(p_op_id uuid, p_nombre text, p_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)",
         // Olvidar cierra siempre las sesiones de la app, que son solo de Talento (R16, RF-TAL-28).
         "identidad.olvidar_cuenta(p_cuenta uuid)",
         // Quitarle el acceso a alguien tiene su núcleo en la pública, para repetirlo al restaurar (R21, RF-TAL-16).

@@ -669,12 +669,8 @@ begin
     raise exception 'El negocio no tiene empresa' using errcode = 'CV090';
   end if;
   v_id := nucleo.uuid_nuevo();
-  begin
-    insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, division_territorial, zona_horaria)
-      values (v_tenant, v_id, v_empresa, p_nombre, p_direccion, p_distrito, p_division_territorial, p_zona_horaria);
-  exception when unique_violation then
-    raise exception 'Otro local del negocio ya se llama así' using errcode = 'CV480';
-  end;
+  insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, division_territorial, zona_horaria)
+    values (v_tenant, v_id, v_empresa, p_nombre, p_direccion, p_distrito, p_division_territorial, p_zona_horaria);
   perform identidad.anotar_operacion(p_op_id, 'agregar_local', v_huella, pg_catalog.jsonb_build_object('id', v_id));
   return v_id;
 end

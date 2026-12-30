@@ -73,6 +73,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.es_la_duena_principal",
       "identidad.cambiar_identificador_tributario",
       "identidad.cambiar_nombre_del_negocio",
+      "identidad.agregar_local",
       "identidad.corregir_local_de",
       "identidad.sumar_google",
       "identidad.es_correo_de_gmail",
