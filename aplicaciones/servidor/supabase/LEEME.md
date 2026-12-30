@@ -150,7 +150,9 @@ hasta que:
    enviar datos a otro país;
 2. el dominio de los correos esté verificado en Resend, con el seguimiento de
    aperturas y de clics apagado;
-3. corra cada día el trabajo que vacía los códigos viejos (T24 de R47).
+3. corra cada día el trabajo que vacía los códigos viejos (`limpiar_codigos`, T24 de
+   R47). Su hora la deja «Preparar la base de Talento»: ese flujo se corre una vez
+   después de unirlo.
 
 La cuenta de Resend y el subdominio son solo para los códigos: no son los de las
 invitaciones al equipo (arriba). La llave se crea solo para enviar y solo desde ese
