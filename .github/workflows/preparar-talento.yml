@@ -16,7 +16,10 @@
 #       llave del portero, y guarda las direcciones y la llave en las funciones
 #       de Supabase sin que pasen por ningún registro;
 #     - los dos roles con que entra la carga del padrón (padron-sunat.yml), con
-#       la clave de las direcciones que un administrador guarda como secretos.
+#       la clave de las direcciones que un administrador guarda como secretos;
+#     - la llave de Resend y la dirección de donde salen las invitaciones al equipo
+#       (R44), en las funciones de Supabase. Sin ellas ese correo queda apagado. Las
+#       guarda el programa desde T33; hasta entonces no hacen nada.
 #   Corrido otra vez con los mismos secretos, no duplica nada ni cambia ninguna
 #   clave. «rotar_claves» pone claves nuevas a los tres roles del servidor; la de
 #   un flujo se cambia cambiando su secreto y corriendo esto otra vez.
@@ -118,8 +121,8 @@ jobs:
       - name: Preparar la base, dos veces
         run: |
           set -o pipefail
-          node aplicaciones/servidor/src/preparar-talento.ts --ensayo | tee preparada-1.txt
-          node aplicaciones/servidor/src/preparar-talento.ts --ensayo | tee preparada-2.txt
+          node aplicaciones/servidor/src/preparar-talento.ts --ensayo 2>&1 | tee preparada-1.txt
+          node aplicaciones/servidor/src/preparar-talento.ts --ensayo 2>&1 | tee preparada-2.txt
           grep -q "0 creados, 0 con clave nueva y 3 sin cambios" preparada-2.txt
           grep -q "ya había una vigente, no cambió" preparada-2.txt
           grep -q "0 creados y 2 con la clave de su secreto" preparada-2.txt
@@ -137,8 +140,8 @@ jobs:
           insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen)
             select gen_random_uuid(), c.id, 'revisor', now() - interval '1 hour', 'talento', 'piso' from cuenta c;
           SQL
-          node aplicaciones/servidor/src/preparar-talento.ts --ensayo | tee preparada-3.txt
-          node aplicaciones/servidor/src/preparar-talento.ts --ensayo | tee preparada-4.txt
+          node aplicaciones/servidor/src/preparar-talento.ts --ensayo 2>&1 | tee preparada-3.txt
+          node aplicaciones/servidor/src/preparar-talento.ts --ensayo 2>&1 | tee preparada-4.txt
           grep -q "Quien administra el equipo ya tiene su lugar de administrar, y el cambio quedó anotado" preparada-3.txt
           grep -q "Quien administra el equipo ya tenía su lugar de administrar: no cambió nada" preparada-4.txt
           anotado=$(psql --no-psqlrc -U postgres -d postgres -Atc "select string_agg(concat_ws(' ', tipo, origen, rol_antes, rol_despues), ', ') from control.cambio_del_equipo")
@@ -146,9 +149,18 @@ jobs:
             echo "::error::El historial debía decir una vez que subió de revisar a administrar, y dice: $anotado"
             exit 1
           fi
-      # El registro es público: ni en el ensayo sale un correo.
+          repetidas=$(psql --no-psqlrc -U postgres -d postgres -Atc "select count(*) - count(distinct correo) from control.alta_permitida")
+          if [ "$repetidas" != "0" ]; then
+            echo "::error::Repetir la preparación dejó más de un alta del mismo correo."
+            exit 1
+          fi
+      # El registro es público: ni en el ensayo sale un correo, tampoco en un error.
       - name: Ningún correo quedó en lo que dijo la preparación
         run: |
+          test -s preparada-1.txt
+          test -s preparada-2.txt
+          test -s preparada-3.txt
+          test -s preparada-4.txt
           if grep -q "@example.com" preparada-*.txt; then
             echo "::error::La preparación escribió un correo en el registro."
             exit 1
@@ -173,9 +185,11 @@ jobs:
         run: |
           node aplicaciones/servidor/src/programar-trabajos.ts
           node aplicaciones/servidor/src/programar-trabajos.ts
+          # Cuántas son lo dice el código: así otra tarea no pide cambiar este flujo.
+          esperadas=$(node --input-type=module -e "import { TAREAS_DEL_RELOJ } from './aplicaciones/servidor/src/programar-trabajos.ts'; console.log(Object.keys(TAREAS_DEL_RELOJ).length)")
           tareas=$(psql --no-psqlrc -U postgres -d postgres -Atc "select count(*) from cron.job where jobname like 'trabajos_%'")
-          if [ "$tareas" != "4" ]; then
-            echo "::error::El reloj debía quedar con 4 tareas y quedó con $tareas."
+          if [ "$tareas" != "$esperadas" ]; then
+            echo "::error::El reloj debía quedar con $esperadas tareas y quedó con $tareas."
             exit 1
           fi
 
@@ -216,6 +230,8 @@ jobs:
           TALENTO_CORREO_COLA: ${{ secrets.TALENTO_CORREO_COLA }}
           TALENTO_CORREO_ADMINISTRA: ${{ secrets.TALENTO_CORREO_ADMINISTRA }}
           TALENTO_TRABAJOS_SECRETO: ${{ secrets.TALENTO_TRABAJOS_SECRETO }}
+          TALENTO_CORREO_DEL_EQUIPO_LLAVE: ${{ secrets.TALENTO_CORREO_DEL_EQUIPO_LLAVE }}
+          TALENTO_CORREO_DEL_EQUIPO_DIRECCION: ${{ vars.TALENTO_CORREO_DEL_EQUIPO_DIRECCION }}
           BASE_DE_DATOS_URL_PADRON: ${{ secrets.BASE_DE_DATOS_URL_PADRON }}
           BASE_DE_DATOS_URL_TRABAJOS: ${{ secrets.BASE_DE_DATOS_URL_TRABAJOS }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
