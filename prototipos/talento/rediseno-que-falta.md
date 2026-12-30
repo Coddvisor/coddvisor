@@ -6,6 +6,10 @@ publicado entero.
 **Desde el 23-dic-2026 la red de pantallas ya no existe**, ni la prueba de los requerimientos de
 este prototipo: ya no se publica. Los pasos de abajo que la nombran no se pueden correr.
 
+**Desde el 29-dic-2026 esta página es historia.** Manda la maqueta de esta carpeta, no la del
+rediseño (decisión de FA; `arquitectura/talento/CLAUDE.md`, «La maqueta que manda»): ya no se
+copia de allá hacia acá. Lo que sigue cuenta cómo se hizo hasta entonces.
+
 ## Dónde estamos (8-dic-2026; lo de R12, 11-dic-2026)
 
 La fundadora aprobó el 7-dic-2026 llevar la maqueta del rediseño (`prototipos/talento-rediseno/`)
