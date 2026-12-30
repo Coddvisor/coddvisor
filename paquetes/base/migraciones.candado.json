@@ -204,5 +204,9 @@
   "20270210102000_las_listas_del_equipo.sql": "aebdbc78bc69c3f862ee39e41707b1f64b47b3bcd960bf75b51ef4aeaae708bb",
   "20270210103000_vencer_y_vaciar_el_equipo.sql": "b5db4ad7fb68a3f1bb5cb276505b55cf968be42d7284423384ca6fa706afcefb",
   "20270210104000_olvidar_lo_del_equipo.sql": "0b7b1007ec6c2690c94e560afa64770b4d3ae59795829cfdee4ce21bb35c2cb3",
-  "20270210110000_el_perfil_a_toques_rige.sql": "b7fec18c48eeac635df00093cbf7e6bd27dab1aa7cd2a32d39bfcd714376fc99"
+  "20270210110000_el_perfil_a_toques_rige.sql": "b7fec18c48eeac635df00093cbf7e6bd27dab1aa7cd2a32d39bfcd714376fc99",
+  "20270216090000_de_que_lado_esta_una_cuenta.sql": "0700858dfb353b73c0ef5ecde933e853a4a8184b1639fd1e91cbc8ed02c2bf8a",
+  "20270216091000_el_plazo_y_el_interruptor.sql": "e6a1a78ac211e30c3735625b5c1619fed9fe826654d447ae8087b4e4a04b1119",
+  "20270216092000_postular_y_registrar_miran_el_lado.sql": "12e66b702525b76e3ce778a7be1a48f681a5f823250c8df8b88ca35d7e1eeeaa",
+  "20270216093000_el_perfil_de_la_duena_se_borra.sql": "d0d10e79edb9dee360c732f16a19b150a5555f2cff2b5e56f82acc8bfbd12bc7"
 }

@@ -122,6 +122,7 @@ CREATE UNIQUE INDEX membresia_un_principal ON identidad.membresia USING btree (t
 CREATE TRIGGER acceso_retirado AFTER UPDATE OF situacion, estado ON identidad.membresia FOR EACH ROW WHEN (((old.estado = 'activo'::text) AND (((new.situacion = ANY (ARRAY['suspendida'::text, 'de_baja'::text])) AND (new.situacion IS DISTINCT FROM old.situacion)) OR ((new.estado <> 'activo'::text) AND (old.situacion <> 'de_baja'::text))))) EXECUTE FUNCTION identidad.anotar_membresia_retirada();
 CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE OF situacion, estado ON identidad.membresia DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_membresia();
 CREATE TRIGGER copia_en_el_indice AFTER INSERT OR UPDATE ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION identidad.copiar_membresia();
+CREATE TRIGGER el_lado_de_la_cuenta AFTER INSERT OR UPDATE OF situacion, estado ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION empleo.al_sumarse_a_un_negocio();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.membresia FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -414,6 +415,11 @@ begin
   v_tenant := nucleo.uuid_nuevo();
   perform nucleo.firmar_contexto(v_tenant, v_cuenta);
   insert into nucleo.tenant (id, nombre) values (v_tenant, p_nombre);
+  -- La membresía va antes que la empresa: quien no puede registrar con esta
+  -- cuenta (CV481, empleo) lo lee sin que la respuesta diga si ese RUC ya tiene
+  -- un negocio.
+  insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion)
+    values (v_tenant, v_membresia, v_cuenta, true, 'activa');
   -- Un RUC, un negocio: el índice único lo cumple sin mirar la seguridad por
   -- fila, y aquí se vuelve CV095. De otro negocio solo se sabe que existe.
   begin
@@ -429,8 +435,6 @@ begin
   end;
   insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, division_territorial, zona_horaria)
     values (v_tenant, v_local, v_empresa, p_local_nombre, p_local_direccion, p_distrito, p_division_territorial, p_zona_horaria);
-  insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion)
-    values (v_tenant, v_membresia, v_cuenta, true, 'activa');
   insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, establecimiento_id)
     values (v_tenant, nucleo.uuid_nuevo(), v_membresia, 'dueno', null);
   insert into control.alta_de_negocio (id, cuenta_id, op_id, negocio_id)
@@ -2593,7 +2597,45 @@ AS $function$
   $function$
 ;
 
--- Si la cuenta tiene hoy una membresía activa en algún negocio. La llama empleo.trabajo_anonimizar_vencidos: el perfil sin uso de un integrante no se olvida (RF-TAL-20). La aplicación no la ejecuta.
+-- Si la cuenta es la dueña principal de algún negocio donde trabaja (RF-TAL-60). Quien recibió el rol de dueño por una invitación no lo es. p_salvo deja fuera una membresía. Abre cada negocio suyo para mirarlo y deja el contexto como estaba; no dice cuál es.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.es_duena_de_alguno(p_cuenta uuid, p_salvo uuid DEFAULT NULL::uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_contexto record;
+  v_sistema text := nucleo.sistema_firmado();
+  v_una record;
+  v_es boolean := false;
+begin
+  -- Quién es la principal no está en la copia de control, y la membresía de un
+  -- negocio no se ve sin abrirlo: se abre cada uno de los suyos, como hace
+  -- identidad.abrir_negocio para contar su tope, y se vuelve a donde se estaba.
+  select c.tenant, c.cuenta into v_contexto from nucleo.contexto_firmado() c;
+  for v_una in
+    select m.negocio_id, m.membresia_id from control.membresia_de_cuenta m
+     where m.cuenta_id = p_cuenta and m.estado_de_la_membresia = 'activo'
+       and m.situacion_de_la_membresia in ('activa', 'suspendida')
+       and (p_salvo is null or m.membresia_id <> p_salvo)
+     order by m.negocio_id
+  loop
+    -- Con la llave de un sistema no se abre un negocio que no lo tiene (CV148).
+    continue when v_sistema is not null and not nucleo.negocio_con_el_sistema(v_una.negocio_id, v_sistema);
+    perform nucleo.firmar_contexto(v_una.negocio_id, p_cuenta);
+    v_es := exists (select 1 from identidad.membresia m
+                     where m.tenant_id = v_una.negocio_id and m.id = v_una.membresia_id and m.es_principal);
+    exit when v_es;
+  end loop;
+  perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
+  return v_es;
+end
+$function$
+;
+
+-- Si la cuenta trabaja hoy en algún negocio, activa o suspendida (RF-TAL-20, RF-TAL-60). La llama empleo.trabajo_anonimizar_vencidos para no olvidar su perfil.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.es_integrante(p_cuenta uuid)
  RETURNS boolean
@@ -2601,9 +2643,8 @@ CREATE OR REPLACE FUNCTION identidad.es_integrante(p_cuenta uuid)
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select exists (select 1 from control.membresia_de_cuenta m
-                   where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia = 'activa')
-  $function$
+  select identidad.trabaja_en_un_negocio(p_cuenta)
+$function$
 ;
 
 -- Si la cuenta abierta es la dueña principal, con su membresía vigente en este momento, del negocio abierto.
@@ -5665,6 +5706,21 @@ AS $function$
                       and m.situacion_de_la_membresia = 'activa' and m.estado_de_la_membresia = 'activo'
                       and nucleo.negocio_con_el_sistema(m.negocio_id, p_sistema))
   $function$
+;
+
+-- Si la cuenta trabaja hoy en algún negocio, activa o suspendida (RF-TAL-60). De baja, no. p_salvo deja fuera una membresía: la que está naciendo. No abre ningún negocio ni dice cuál es.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.trabaja_en_un_negocio(p_cuenta uuid, p_salvo uuid DEFAULT NULL::uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select exists (select 1 from control.membresia_de_cuenta m
+                  where m.cuenta_id = p_cuenta and m.estado_de_la_membresia = 'activo'
+                    and m.situacion_de_la_membresia in ('activa', 'suspendida')
+                    and (p_salvo is null or m.membresia_id <> p_salvo))
+$function$
 ;
 
 -- Los candados de mover a una persona del equipo: el de la persona, y el del lugar de ella y de quien la mueve, siempre en el mismo orden. Después se vuelve a mirar si quien la mueve todavía puede (RF-TAL-52).

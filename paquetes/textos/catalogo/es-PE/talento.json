@@ -209,6 +209,8 @@
   "talento.errores.perfil_cambio": "Su perfil había cambiado y no se guardó. Ya le mostramos lo último, junto con lo que usted escribió. Revíselo y guárdelo otra vez.",
   "talento.errores.cuenta_cambio": "En este navegador entró otra cuenta y no se guardó nada. Ahora ve el perfil de esa cuenta. Si no es el suyo, salga y entre con su cuenta.",
   "talento.errores.tope_del_perfil": "Eligió más de lo que cabe en su perfil. Quite algo y guarde otra vez.",
+  "talento.errores.cuenta_de_un_negocio": "Con esta cuenta usted trabaja en un negocio. Para buscar trabajo, entre con otro correo.",
+  "talento.errores.sin_perfil_por_borrar": "Esta cuenta no tiene un perfil por borrar.",
   "talento.errores.tope_de_oficios": "Puede buscar hasta {tope} trabajos a la vez. Quite alguno y guarde otra vez.",
   "talento.errores.tope_de_trabajos_anteriores": "Puede contar hasta {tope} trabajos anteriores. Quite alguno y guarde otra vez.",
   "talento.errores.tope_de_distritos": "Puede elegir hasta {tope} distritos. Quite alguno y guarde otra vez.",

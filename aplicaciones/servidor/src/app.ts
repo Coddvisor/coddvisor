@@ -4,7 +4,13 @@
 
 import { type Correo, crearCorreo } from "@coddvisor/correo";
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
-import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
+import {
+  crearFrenoPorIp,
+  dejarLoLeido,
+  type FrenoPorIp,
+  ladoDeLaCuenta,
+  rutasDeEmpleo,
+} from "@coddvisor/empleo/servidor";
 import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
 import { esDePersonaNatural, revisarIdentificador } from "@coddvisor/identidad/dominio";
 import {
@@ -174,6 +180,8 @@ export function crearApp({
       origen: aplicacion.origen,
       // Talento no tiene pantalla para elegir negocio (RF-TAL-02).
       entraASuUnicoNegocio: true,
+      ladoDeLaCuenta,
+      antesDeAceptar: dejarLoLeido,
       segundoPaso: {
         llave: entorno.SEGUNDO_PASO_LLAVE,
         emisor: aplicacion.nombreParaLaAppDeCodigos,

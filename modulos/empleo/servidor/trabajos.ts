@@ -214,6 +214,13 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
           )
             break;
         }
+        // El perfil de la dueña que ya leyó su aviso y a quien le llegó la fecha
+        // (RF-TAL-60): un lote por corrida, aparte. Lo que falte sigue en la próxima.
+        const [borrados] = await d.base.enTransaccion((tx) =>
+          tx.consultar<{ n: number }>("select empleo.trabajo_borrar_perfiles($1) as n", [
+            lotes.anonimizarPorVuelta,
+          ]),
+        );
         // Se acabaron las vueltas con perfiles por mirar: otra corrida sigue
         // desde ahí, con la misma clave que el cron (espera a que esta termine).
         if (cursor)
@@ -222,7 +229,7 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
             { desde: cursor },
             { unoPorClave: CLAVE_DE_ANONIMIZAR },
           );
-        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones, ${total.equipo} del equipo, ${total.mensajes} mensajes a Coddvisor`;
+        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones, ${total.equipo} del equipo, ${total.mensajes} mensajes a Coddvisor, ${borrados?.n ?? 0} perfiles de dueñas`;
       },
     },
   ];

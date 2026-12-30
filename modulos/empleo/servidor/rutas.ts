@@ -81,6 +81,7 @@ import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDeLaFicha } from "./rutas-de-la-ficha.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 import { rutasDeTerminos } from "./rutas-de-terminos.ts";
+import { rutasDelLado } from "./rutas-del-lado.ts";
 import { rutasDelLocal } from "./rutas-del-local.ts";
 import { rutasParaPublicar } from "./rutas-para-publicar.ts";
 
@@ -1823,6 +1824,8 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   app.route("/", rutasDePostulaciones(d));
   app.route("/", rutasParaPublicar(d));
   app.route("/", rutasDeTerminos(d));
+  // De qué lado está la cuenta (R53).
+  app.route("/", rutasDelLado(d));
   app.route("/", rutasDelLocal(d));
   app.route("/", rutasDeLaFicha(d));
   return app;

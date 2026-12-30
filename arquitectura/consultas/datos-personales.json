@@ -643,6 +643,19 @@
       "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
     },
     {
+      "columna": "empleo.perfil_postulante.se_borra_en",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo: cuándo marcó «Puedo empezar ya».",
+      "para": "Cumplir la fecha en que se le dijo a la dueña de un negocio que su perfil se borra (RF-TAL-60).",
+      "plazo": {
+        "politica": "talento.dias_para_borrar_el_perfil",
+        "desde": "El día en que lee el aviso en Mi cuenta: el trabajo empleo.trabajo_borrar_perfiles vacía entonces el perfil entero."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.vaciar_perfil_de)."
+    },
+    {
       "columna": "empleo.perfil_postulante.trabajos_anteriores",
       "bases": [
         "coddvisor-talento-comunidad"

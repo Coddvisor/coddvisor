@@ -15,6 +15,7 @@ export type {
   RevisionDelIdentificador,
 } from "./identificador.ts";
 export {
+  AceptarInvitacion,
   CambiarRol,
   CambiarSituacion,
   CodigoDeInvitacion,

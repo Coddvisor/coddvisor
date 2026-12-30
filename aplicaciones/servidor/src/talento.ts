@@ -51,6 +51,9 @@ export const LIBRES_DE_TALENTO: readonly Ruta[] = [
  */
 export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
   { camino: /^\/api\/talento\/perfil$/ },
+  // De qué lado está y qué se retira si acepta una invitación (RF-TAL-60).
+  { metodo: "GET", camino: /^\/api\/talento\/mi-lado$/ },
+  { metodo: "GET", camino: /^\/api\/talento\/al-aceptar\// },
   { camino: /^\/api\/talento\/terminos(\/aceptar)?$/ },
   { metodo: "POST", camino: /^\/api\/talento\/postulaciones$/ },
   { camino: /^\/api\/talento\/mis-postulaciones(\/|$)/ },
@@ -67,4 +70,6 @@ export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
 export const DE_LA_PERSONA_CON_SU_CUENTA: readonly Ruta[] = [
   { metodo: "POST", camino: /^\/api\/talento\/mensajes$/ },
   { metodo: "POST", camino: /^\/api\/talento\/olvidarme$/ },
+  // Fija la fecha en que se borra su perfil (RF-TAL-60): solo a quien lo leyó.
+  { metodo: "POST", camino: /^\/api\/talento\/perfil\/aviso-de-borrado$/ },
 ];
