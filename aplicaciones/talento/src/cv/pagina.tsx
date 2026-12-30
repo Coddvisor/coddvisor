@@ -17,7 +17,7 @@ const DEL_PIE: TextosDelPie = {
   producto: texto("talento.cv.marco.producto"),
   empresa: texto("talento.cv.marco.empresa"),
   direccionDeLaEmpresa: texto("talento.cv.marco.empresa_direccion"),
-  paraNegocios: texto("talento.cv.marco.para_negocios"),
+  paraNegocios: texto("talento.cv.menu.para_negocios"),
   privacidad: texto("talento.cv.marco.privacidad"),
   libro: texto("talento.cv.marco.libro"),
   direccionDelLibro: texto("talento.cv.marco.libro_direccion"),

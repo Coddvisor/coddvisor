@@ -50,7 +50,7 @@ test("RF-TAL-29, RF-TAL-19: /cv abre sin cuenta, con el nombre, la línea de ser
   const pie = page.getByRole("contentinfo");
   await expect(pie).toContainText("Talento, trabajo cerca de su casa. Una parte de Coddvisor.");
   await expect(
-    pie.getByRole("link", { name: texto("talento.cv.marco.para_negocios") }),
+    pie.getByRole("link", { name: texto("talento.cv.menu.para_negocios") }),
   ).toBeVisible();
   for (const enlace of await pie.getByRole("link").all())
     await expect(enlace).toHaveAttribute("target", "_blank");
