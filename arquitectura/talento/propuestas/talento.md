@@ -2835,3 +2835,17 @@ maqueta, y decidió:
 3. **Quien tiene un negocio ve primero su negocio.**
 
 El plan: `../rondas/r52-menu-separado/`.
+
+## Lo que se decidió el 30 de diciembre de 2026: la página de los planes (R55)
+
+FA pidió la página «Planes» de la maqueta y decidió:
+
+1. **Los planes que no se pueden contratar se muestran, sin precio.** Dicen qué traen y
+   que todavía no se pueden contratar. Precisa lo de R43 y R51: informar no es ofrecer.
+   Los precios de «Los planes» siguen siendo una hipótesis por aprobar.
+2. **Pedir otro plan es un mensaje a Coddvisor,** con el plan anotado. No cambia el plan
+   ni cobra. Se descartó, por ahora, el piloto gratis de 90 días.
+3. **«Ver planes» acompaña a lo que se usó del plan,** no a las vistas de los avisos, que
+   Talento no cuenta.
+
+El plan: `../rondas/r55-planes/`.
