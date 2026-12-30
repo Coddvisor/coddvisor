@@ -4,6 +4,7 @@
 // que dicen desde cuándo se puede volver a hacer algo eligen su frase entera,
 // una para hoy y otra para los demás días, con la hora (EX-19).
 import { type ClavesDeFecha, texto } from "@coddvisor/textos";
+import { cuantoEsperar } from "./entrada.ts";
 import { frase } from "./formato.ts";
 import { claveSegunCantidad } from "./plural.ts";
 
@@ -25,6 +26,11 @@ const HUECO: Readonly<Record<string, readonly [string, (v: string) => string]>> 
   "talento.errores.sin_lecturas": ["tope", tal],
   "talento.errores.tope_de_mensajes": ["tope", tal],
   "talento.errores.entrevista_fuera_de_plazo": ["plazo", plazoEnDias],
+  "identidad.codigo.errores.espera": ["espera", (v) => cuantoEsperar(Number(v))],
+  "identidad.codigo.errores.tope": ["espera", (v) => cuantoEsperar(Number(v))],
+  "talento.entrar.tope_en_otra_app": ["espera", (v) => cuantoEsperar(Number(v))],
+  "identidad.codigo.errores.no_coincide": ["quedan", tal],
+  "identidad.codigo.errores.agotado": ["veces", tal],
 };
 
 /** Los fallos que dicen desde cuándo: el detalle trae el instante. */

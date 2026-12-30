@@ -7,6 +7,42 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // R47: entrar con el correo y un código (entrar-con-correo.e2e.ts). Cada caso, su correo: hay que esperar
+  // un minuto entre dos códigos al mismo.
+  codigoNace: { correo: "nace-con-un-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoDelAviso: { correo: "viene-de-un-aviso@example.com", nombre: "Rosa Quispe" },
+  codigoCambiaDeLado: { correo: "cambia-de-lado@example.com", nombre: "Rosa Quispe" },
+  codigoVuelve: { correo: "vuelve-a-su-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoSeEquivoca: { correo: "se-equivoca-de-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoPideOtro: { correo: "pide-otro-codigo@example.com", nombre: "Rosa Quispe" },
+  codigoEnFacebook: { correo: "entra-desde-facebook@example.com", nombre: "Rosa Quispe" },
+  codigoInvitado: { correo: "invitado-con-codigo@example.com", nombre: "Ayudante de Prueba" },
+  codigoDuenaQueInvita: {
+    correo: "duena-que-invita-con-codigo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  codigoYGoogle: { correo: "con-codigo-y-con-google@example.com", nombre: "Rosa Quispe" },
+  codigoDelEquipo: { correo: "del-equipo-con-codigo@example.com", nombre: "Equipo de Prueba" },
+  // R51: el Inicio del negocio (inicio-del-negocio.e2e.ts). Cada caso abre su negocio.
+  duenaDelInicio: { correo: "duena-del-inicio@example.com", nombre: "Rosa de Prueba" },
+  duenaDelInicioRevisada: {
+    correo: "duena-del-inicio-revisada@example.com",
+    nombre: "Rosa de Prueba",
+  },
+  duenaDelInicioConFrenos: {
+    correo: "duena-del-inicio-con-frenos@example.com",
+    nombre: "Rosa de Prueba",
+  },
+  quienSoloPublica: { correo: "quien-solo-publica@example.com", nombre: "Rosa de Prueba" },
+  duenaDelInicioConLetraGrande: {
+    correo: "duena-del-inicio-con-letra-grande@example.com",
+    nombre: "Rosa de Prueba",
+  },
+  duenaDelInicioAlDia: { correo: "duena-del-inicio-al-dia@example.com", nombre: "Rosa de Prueba" },
+  duenaDelInicioSinRed: {
+    correo: "duena-del-inicio-sin-red@example.com",
+    nombre: "Rosa de Prueba",
+  },
   // EX-20: quien abre la portada con su cuenta demorada (portada-sin-esperar.e2e.ts).
   portadaSinEsperar: {
     correo: "persona-con-la-portada-demorada@example.com",

@@ -150,6 +150,8 @@ export function Cuenta() {
     window.location.assign("/");
   }
 
+  // Con qué entró esta vez: la misma cuenta se abre de las dos formas (RF-TAL-55).
+  const conCodigo = cuenta.entroCon === "codigo";
   return (
     <>
       <Encabezado
@@ -157,10 +159,15 @@ export function Cuenta() {
         bajada={texto(delOtroLado ? "talento.cuenta.bajada_sin_negocio" : "talento.cuenta.bajada")}
       />
       <Tarjeta titulo={texto("talento.cuenta.como_entra")}>
-        <ConIcono icono={<IconoEntrar />} titulo={texto("talento.cuenta.con_google")}>
+        <ConIcono
+          icono={<IconoEntrar />}
+          titulo={texto(conCodigo ? "talento.cuenta.con_correo" : "talento.cuenta.con_google")}
+        >
           <Parrafo>{cuenta.nombre}</Parrafo>
           <Parrafo tono="suave">{cuenta.correo}</Parrafo>
-          <Parrafo tono="suave">{texto("talento.cuenta.sin_contrasena")}</Parrafo>
+          <Parrafo tono="suave">
+            {texto(conCodigo ? "talento.cuenta.con_correo_texto" : "talento.cuenta.sin_contrasena")}
+          </Parrafo>
         </ConIcono>
       </Tarjeta>
       {delOtroLado ? null : negocio ? (
@@ -181,8 +188,8 @@ export function Cuenta() {
           />
           <Parrafo tono="suave">{texto("talento.cuenta.negocio_listo")}</Parrafo>
           <FilaDeBotones>
-            <BotonALaPagina to="/avisos" intent="principal">
-              {texto("talento.cuenta.ir_a_avisos")}
+            <BotonALaPagina to="/negocio/inicio" intent="principal">
+              {texto("talento.cuenta.ir_a_inicio")}
             </BotonALaPagina>
           </FilaDeBotones>
         </Tarjeta>
