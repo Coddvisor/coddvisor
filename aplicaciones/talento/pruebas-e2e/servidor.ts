@@ -29,6 +29,7 @@ import {
   consultaFalsaDelRuc,
   esRucDePrueba,
   type SituacionDelRuc,
+  sembrarDistritos,
   sembrarPeru,
 } from "@coddvisor/pais-pe";
 import { crearApp } from "@coddvisor/servidor";
@@ -64,6 +65,7 @@ for (const { correo } of PERSONAS_DE_PRUEBA)
     [correo],
   );
 await sembrarPeru((q, v) => pg.query(q, [...v]));
+await sembrarDistritos((q, v) => pg.query(q, [...v]));
 const conexion = await conexionPGlite(pg);
 
 const entorno = {

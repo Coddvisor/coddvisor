@@ -130,8 +130,15 @@ export interface Dato {
  */
 const FALTA = "\u2014";
 
-export function ListaDeDatos({ datos }: { readonly datos: readonly Dato[] }) {
-  const s = listaDeDatos();
+export function ListaDeDatos({
+  datos,
+  conLineas,
+}: {
+  readonly datos: readonly Dato[];
+  /** Una línea entre dato y dato, en una ficha larga para leer de corrido (R45). */
+  readonly conLineas?: boolean;
+}) {
+  const s = listaDeDatos({ conLineas });
   return (
     <dl className={s.raiz()}>
       {datos.map((d, i) => (

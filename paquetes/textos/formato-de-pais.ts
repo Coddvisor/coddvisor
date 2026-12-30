@@ -33,6 +33,8 @@ export interface FormatoDePais {
    * negocio es de una empresa o de una persona. Un país que no lo dice no muestra la diferencia.
    */
   readonly prefijoDeEmpresa?: string | undefined;
+  /** El código del país en un teléfono, con su +: va delante del campo del celular y no se guarda. */
+  readonly prefijoTelefonico?: string | undefined;
   /**
    * Desde qué hora se saluda con «buenos días», «buenas tardes» y «buenas noches», de 0 a 23 (RF-TAL-58). De la
    * noche a la mañana siguiente es noche. Un país que no lo dice saluda sin la hora.
@@ -79,6 +81,7 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
     importe,
     simbolos,
     prefijoDeEmpresa,
+    prefijoTelefonico,
     saludo,
     fecha,
     redondeo,
@@ -128,6 +131,12 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
   ) {
     throw falta("dice con qué empieza el número de una empresa, y no son solo cifras");
   }
+  if (
+    prefijoTelefonico !== undefined &&
+    !(typeof prefijoTelefonico === "string" && /^\+\d{1,4}$/.test(prefijoTelefonico))
+  ) {
+    throw falta("dice un código telefónico que no es un + y de una a cuatro cifras");
+  }
   let horas: FormatoDePais["saludo"];
   if (saludo !== undefined) {
     const { dia, tarde, noche } = (saludo ?? {}) as Record<string, unknown>;
@@ -160,6 +169,7 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
     redondeo: redondeo as ModoDeRedondeo,
     ...(delPais ? { moneda: delPais } : {}),
     ...(prefijoDeEmpresa ? { prefijoDeEmpresa } : {}),
+    ...(prefijoTelefonico ? { prefijoTelefonico } : {}),
     ...(horas ? { saludo: horas } : {}),
   });
 }
