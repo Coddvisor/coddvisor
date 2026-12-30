@@ -50,9 +50,9 @@ const ponerZona = (e: Escenario, local: string, zona: string) =>
 
 describe("RF-TAL-51 y RF-TAL-05: cuántas publicaciones usó y cuántas trae su plan", () => {
   it("RF-TAL-51, RF-TAL-05: 2 de 3, y después de publicar 3 de 3, con el día en que vuelven", async () => {
-    const e = await escenarioEl("2026-12-15T15:00:00Z");
+    const e = await escenarioEl("2027-01-15T15:00:00Z");
     const g = await negocio(e);
-    const gratis = { plan: "talento.planes.gratis", delMes: 3, vuelven: "2027-01-01" };
+    const gratis = { plan: "talento.planes.gratis", delMes: 3, vuelven: "2027-02-01" };
     expect(await uso(g)).toEqual({ ...gratis, usadas: 0 });
     await avisoVisible(e, g);
     await avisoEnviado(g);
@@ -105,7 +105,7 @@ describe("RF-TAL-51 y RF-TAL-05: cuántas publicaciones usó y cuántas trae su 
   });
 
   it("RF-TAL-51: dice el plan que rige, y si bajó y ya usó más, lo usado de verdad", async () => {
-    const e = await escenarioEl("2026-12-15T15:00:00Z");
+    const e = await escenarioEl("2027-01-15T15:00:00Z");
     const g = await negocio(e);
     await avisoVisible(e, g);
     await e.dueno(

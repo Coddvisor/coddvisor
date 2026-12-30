@@ -53,13 +53,6 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
-  CON_POSTULACIONES,
-  estadoDelAviso,
-  localDelAviso,
-  notaDelAviso,
-  yaVencio,
-} from "../avisos-del-negocio.ts";
-import {
   abiertos,
   borradores,
   type CampoDeOpcion,
@@ -75,6 +68,13 @@ import { nombre } from "../catalogos.ts";
 import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { diaEnPalabras, monedaDelPais } from "../formato.ts";
+import {
+  CON_POSTULACIONES,
+  estadoDelAviso,
+  localDelAviso,
+  notaDelAviso,
+  yaVencio,
+} from "../lo-que-dice-un-aviso.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";

@@ -42,18 +42,16 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { quienMira } from "../al-volver.ts";
-import {
-  CON_POSTULACIONES,
-  dejarLeido,
-  estadoDelAviso,
-  type LoCargado,
-  localDelAviso,
-  notaDelAviso,
-  rutaDeMisAvisos,
-} from "../avisos-del-negocio.ts";
+import { dejarLeido, type LoCargado, rutaDeMisAvisos } from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { diaEnPalabras, fechaEnPalabras, numero } from "../formato.ts";
+import {
+  CON_POSTULACIONES,
+  estadoDelAviso,
+  localDelAviso,
+  notaDelAviso,
+} from "../lo-que-dice-un-aviso.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { detalleDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { claveSegunCantidad } from "../plural.ts";
