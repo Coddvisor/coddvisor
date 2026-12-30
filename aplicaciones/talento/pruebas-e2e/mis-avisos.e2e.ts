@@ -66,10 +66,7 @@ test("RF-TAL-18, EX-18: cada situación dice su estado con un ícono, y cada fil
   ).toHaveCount(SITUACIONES.length - 1);
   for (const s of SITUACIONES) {
     const fila = page.getByRole("row").filter({ hasText: puesto(s) });
-    const estado = fila.getByText(
-      texto(s === "publicado" ? "talento.avisos.abierto" : `talento.situaciones.${s}`),
-      { exact: true },
-    );
+    const estado = fila.getByText(texto(`talento.situaciones.${s}`), { exact: true });
     await expect(estado).toBeVisible();
     await expect(estado.locator("svg")).toHaveCount(1);
     await expect(
@@ -105,6 +102,19 @@ test("RF-TAL-06, RF-TAL-04 y EX-18: la nota de en revisión, de pausado y de no 
     await expect(page.locator(`[id="${deQuien}"]`)).toHaveText(puesto(s));
   }
 });
+
+for (const ancho of [375, 1440])
+  test(`EX-08: la nota de un aviso empieza donde su puesto, a ${ancho} px`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await verMisAvisos(page, ["talento.publicar_avisos"]);
+    const nota = page.getByText(texto("talento.avisos.en_revision_texto"));
+    const enlace = page.getByRole("link", { name: puesto("en_revision"), exact: true });
+    // El enlace trae aire a los lados: su texto empieza después de él.
+    const delPuesto = await enlace.evaluate(
+      (e) => e.getBoundingClientRect().x + Number.parseFloat(getComputedStyle(e).paddingLeft),
+    );
+    expect(Math.abs(((await nota.boundingBox())?.x ?? 0) - delPuesto)).toBeLessThanOrEqual(1);
+  });
 
 test("RF-TAL-18: «Ver a quienes postulan» sale en el menú de lo que ya salió a la vista, solo a quien revisa", async ({
   page,
@@ -164,6 +174,31 @@ test("RF-TAL-06 y EX-19: la página de un aviso publicado dice cuándo vence", a
   // En el teléfono la tabla esconde «Vence»: la fecha se lee aquí.
   await expect(page.getByText(texto("talento.avisos.vence"), { exact: true })).toBeVisible();
   await expect(page.getByText("15/01/2027")).toBeVisible();
+});
+
+test("RF-TAL-51, EX-19: la página de un aviso vencido dice «Venció el…», como la lista, y nunca «Abierto»", async ({
+  page,
+}) => {
+  await verMisAvisos(page, ["talento.publicar_avisos"]);
+  const vencido = {
+    ...avisos(puesto).find((a) => a.situacion === "publicado"),
+    venceEn: "2026-11-17T12:00:00Z",
+  };
+  await page.route("**/api/negocio", (ruta) =>
+    ruta.fulfill({
+      json: { locales: [{ id: local, nombre: "Local" }], empresa: { paisCodigo: "PE" } },
+    }),
+  );
+  await page.route(`**/api/talento/avisos/${vencido.id}`, (ruta) =>
+    ruta.fulfill({ json: vencido }),
+  );
+  await page.getByRole("link", { name: puesto("publicado") }).click();
+  await expect(
+    page.getByText(texto("talento.avisos.vencio_el", { fecha: "17/11/2026" })),
+  ).toBeVisible();
+  await expect(page.getByText(texto("talento.situaciones.publicado"), { exact: true })).toHaveCount(
+    0,
+  );
 });
 
 test("RF-TAL-06, EX-14: sin avisos, Mis avisos enseña con un ícono y una sola acción principal", async ({

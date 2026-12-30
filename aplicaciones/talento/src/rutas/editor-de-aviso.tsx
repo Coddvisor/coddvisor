@@ -54,9 +54,10 @@ import { useRouter } from "@tanstack/react-router";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   CON_POSTULACIONES,
+  estadoDelAviso,
   localDelAviso,
   notaDelAviso,
-  SITUACIONES,
+  yaVencio,
 } from "../avisos-del-negocio.ts";
 import {
   abiertos,
@@ -831,7 +832,7 @@ export function Editor({
               datos={[
                 {
                   etiqueta: texto("talento.avisos.estado"),
-                  valor: texto(SITUACIONES[aviso.situacion]),
+                  valor: estadoDelAviso(aviso, yaVencio(aviso)),
                 },
                 // La tabla de Mis avisos la esconde en el teléfono: aquí se lee siempre.
                 {

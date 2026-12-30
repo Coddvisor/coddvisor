@@ -1748,14 +1748,15 @@ export const celdaConDetalle = tv({
     raiz: "flex flex-col items-start text-left text-small leading-small",
     // Su enlace va en tinta y subrayado, como el nombre de la fila. Mide lo que un control (EX-18) sin separar los
     // renglones: el aire de arriba y abajo se le resta por fuera. A los lados, sin el margen no empieza donde el de abajo.
+    // El anillo del foco lo lleva esta caja, que mide lo que el texto: el del enlace taparía el renglón de abajo.
     dato: [
       "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start [&>a]:text-small [&>a]:text-foreground",
-      "[&>a]:py-4 [&>a]:-my-4",
+      "[&>a]:py-4 [&>a]:-my-4 [&>a]:focus-visible:outline-none rounded-control",
+      "has-[>a:focus-visible]:outline-solid has-[>a:focus-visible]:outline-(length:--focus-ring-width) has-[>a:focus-visible]:outline-ring",
     ],
     detalle: "text-label leading-label font-regular text-muted-foreground",
     // Lo que en la tabla ancha va en una columna secundaria: el mismo corte que la esconde.
-    telefono:
-      "[&>a]:-ms-1 [&>a]:py-4 [&>a]:-my-2 [&>a]:text-small [&>a]:text-foreground tablet:hidden flex flex-col items-start text-small leading-small font-regular text-muted-foreground",
+    telefono: "tablet:hidden pt-2",
   },
 });
 
@@ -1840,6 +1841,14 @@ export const tabla = tv({
       enAngosto: "deslizar",
       primera: true,
       class: { titulo: "tablet:ps-6", celda: "sticky left-0 z-1 bg-card tablet:ps-6" },
+    },
+    // La nota empieza donde el nombre de su fila, y la última columna deja el mismo aire que la primera.
+    { enAngosto: "deslizar", unida: "abajo", class: { nota: "tablet:px-6" } },
+    {
+      enAngosto: "deslizar",
+      primera: false,
+      accion: false,
+      class: { titulo: "tablet:last:pe-6", celda: "tablet:last:pe-6" },
     },
     { enAngosto: "deslizar", primera: false, class: { celda: "tablet:whitespace-nowrap" } },
     // En filas y con la caja ancha pasa lo mismo, y manda el ancho de la caja: solo la primera baja de

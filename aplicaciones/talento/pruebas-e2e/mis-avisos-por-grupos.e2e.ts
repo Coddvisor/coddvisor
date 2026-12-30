@@ -415,7 +415,7 @@ test("RF-TAL-18, RF-TAL-39: quien solo publica no ve la columna de postulantes",
   ).toHaveCount(0);
 });
 
-test("RF-TAL-51, EX-18, EX-19: el estado dice el plazo, y vencido nunca dice «Publicado»", async ({
+test("RF-TAL-51, EX-18, EX-19: el estado dice el plazo, y vencido nunca dice «Abierto»", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -431,7 +431,7 @@ test("RF-TAL-51, EX-18, EX-19: el estado dice el plazo, y vencido nunca dice «P
     fila(page, "Hornero").getByText(texto("talento.situaciones.cerrado"), { exact: true }),
   ).toBeVisible();
   await expect(
-    fila(page, "Ayudante").getByText(texto("talento.avisos.abierto"), { exact: true }),
+    fila(page, "Ayudante").getByText(texto("talento.situaciones.publicado"), { exact: true }),
   ).toBeVisible();
 });
 
@@ -617,6 +617,16 @@ test("RF-TAL-51, EX-04: si el uso del plan se queda sin responder, la lista no l
   await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
   await expect(fraseDelPlan(page)).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("RF-TAL-51: con un plan que no trae publicaciones no se dice «usó 1 de 0»", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await simularUso(page, usoDelPlan(1, 0));
+  await page.goto("/avisos");
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  await expect(fraseDelPlan(page)).toHaveCount(0);
 });
 
 test("RF-TAL-51, RF-TAL-18: quien solo revisa no ve el uso del plan", async ({ page }) => {

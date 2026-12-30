@@ -7,10 +7,11 @@ import type {
   PublicacionesDelMes,
 } from "@coddvisor/empleo/contratos";
 import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
-import { texto } from "@coddvisor/textos";
+import { type ClavesDeFecha, texto } from "@coddvisor/textos";
+import { frase } from "./formato.ts";
 
 /** El nombre de cada situación del aviso, en el catálogo. */
-export const SITUACIONES: Readonly<Record<Aviso["situacion"], string>> = {
+const SITUACIONES: Readonly<Record<Aviso["situacion"], string>> = {
   borrador: "talento.situaciones.borrador",
   en_revision: "talento.situaciones.en_revision",
   publicado: "talento.situaciones.publicado",
@@ -18,6 +19,22 @@ export const SITUACIONES: Readonly<Record<Aviso["situacion"], string>> = {
   rechazado: "talento.situaciones.rechazado",
   cerrado: "talento.situaciones.cerrado",
 };
+
+const VENCIO: ClavesDeFecha = {
+  hoy: "talento.avisos.vencio_hoy",
+  ayer: "talento.avisos.vencio_ayer",
+  otro: "talento.avisos.vencio_el",
+};
+
+/** El estado de un aviso en palabras, el mismo en Mis avisos y en su página: uno vencido lo dice, nunca «Abierto». */
+export const estadoDelAviso = (a: Aviso, vencido: boolean, zona?: string): string =>
+  vencido && a.venceEn ? frase(VENCIO, a.venceEn, {}, zona) : texto(SITUACIONES[a.situacion]);
+
+/** Si a un aviso que estuvo a la vista ya se le pasó su fecha. Mis avisos no lo usa: ahí lo dice el servidor. */
+export const yaVencio = (a: Aviso): boolean =>
+  (a.situacion === "publicado" || a.situacion === "pausado") &&
+  a.venceEn !== null &&
+  Date.parse(a.venceEn) <= Date.now();
 
 /** Los avisos que ya salieron a la vista: pueden tener quienes postulan. */
 export const CON_POSTULACIONES: ReadonlySet<Aviso["situacion"]> = new Set([

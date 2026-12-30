@@ -1209,8 +1209,12 @@ barra de las publicaciones del mes están abajo, en «El uso del plan».
 - **La fila dice la jornada en horas y días.** La maqueta escribe «Tiempo
   completo», pero ese nombre no lo guarda ningún aviso: ponerlo sería decidir por
   el negocio.
-- **«Abierto» y no «Publicado»,** solo en esta lista: se llama como su filtro. En
-  el aviso sigue siendo «Publicado».
+- **«Abierto» y no «Publicado»,** en la lista y en la página del aviso: se llama
+  como su filtro. Uno vencido dice «Venció el…» en los dos lugares.
+- **Queda para R8.** Dos personas que renuevan a la vez el mismo aviso abierto
+  gastan dos publicaciones: la situación no cambia al renovar y no frena a la
+  segunda. Es de antes de R43 y hoy la web no lo ofrece. Se cierra antes de poner
+  el botón de renovar.
 
 ## El perfil a toques
 

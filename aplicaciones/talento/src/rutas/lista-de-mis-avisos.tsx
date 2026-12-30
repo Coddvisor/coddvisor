@@ -12,7 +12,7 @@ import type {
   PublicacionesDelMes,
 } from "@coddvisor/empleo/contratos";
 import type { MisPermisos } from "@coddvisor/identidad/contratos";
-import { type ClavesDeFecha, texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos";
 import {
   Anuncio,
   AvisoDeError,
@@ -27,7 +27,6 @@ import {
   IconoBandeja,
   IconoCopiar,
   IconoCorrecto,
-  IconoCorregir,
   IconoMaletin,
   IconoMas,
   IconoOpciones,
@@ -46,15 +45,15 @@ import { quienMira } from "../al-volver.ts";
 import {
   CON_POSTULACIONES,
   dejarLeido,
+  estadoDelAviso,
   type LoCargado,
   localDelAviso,
   notaDelAviso,
   rutaDeMisAvisos,
-  SITUACIONES,
 } from "../avisos-del-negocio.ts";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
-import { dia, fecha, frase, numero } from "../formato.ts";
+import { dia, fecha, numero } from "../formato.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { detalleDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { claveSegunCantidad } from "../plural.ts";
@@ -70,18 +69,12 @@ const TONOS = {
   cerrado: "cerrado",
 } as const satisfies Record<Aviso["situacion"], string>;
 
-const VENCIO: ClavesDeFecha = {
-  hoy: "talento.avisos.vencio_hoy",
-  ayer: "talento.avisos.vencio_ayer",
-  otro: "talento.avisos.vencio_el",
-};
-
 /** El estado que se lee: el plazo, si vence pronto o ya venció; si no, su situación. Va en texto: la fila ya es una caja. */
 function Estado({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
   if (a.vencido && a.venceEn)
     return (
       <Pastilla forma="texto" tono="cerrado" icono={<IconoReloj />}>
-        {frase(VENCIO, a.venceEn, {}, a.zonaHoraria)}
+        {estadoDelAviso(a, true, a.zonaHoraria)}
       </Pastilla>
     );
   if (a.porVencer && a.diasParaVencer !== null) {
@@ -98,8 +91,7 @@ function Estado({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
   }
   return (
     <Pastilla forma="texto" tono={TONOS[a.situacion]}>
-      {/* Aquí se llama como su filtro: «Abierto» bajo «Abiertos». */}
-      {texto(a.situacion === "publicado" ? "talento.avisos.abierto" : SITUACIONES[a.situacion])}
+      {estadoDelAviso(a, false)}
     </Pastilla>
   );
 }
@@ -154,16 +146,16 @@ function Postulantes({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
 /** Lo mismo en el teléfono, donde la columna no cabe: debajo del puesto y con su palabra. */
 function PostulantesEnElTelefono({ aviso: a }: { aviso: AvisoEnMisAvisos }) {
   if (!diceCuantos(a)) return null;
-  if (a.postularon === 0) return <span>{cuantosPostularon(0)}</span>;
   return (
-    <>
-      <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: a.id }}>
-        {cuantosPostularon(a.postularon)}
-      </EnlaceALaPagina>
-      {loQueEspera(a).map((t) => (
-        <span key={t}>{t}</span>
-      ))}
-    </>
+    <CeldaConDetalle detalles={loQueEspera(a)}>
+      {a.postularon === 0 ? (
+        cuantosPostularon(0)
+      ) : (
+        <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: a.id }}>
+          {cuantosPostularon(a.postularon)}
+        </EnlaceALaPagina>
+      )}
+    </CeldaConDetalle>
   );
 }
 
@@ -198,7 +190,7 @@ function opciones(a: AvisoEnMisAvisos, permisos: MisPermisos, alCopiar: () => vo
     {
       texto: texto("talento.avisos.abrir"),
       href: `/avisos/${a.id}`,
-      icono: <IconoCorregir />,
+      icono: <IconoMaletin />,
     },
     ...(CON_POSTULACIONES.has(a.situacion) &&
     puede(permisos, REVISAR_POSTULANTES, a.establecimientoId)
@@ -226,8 +218,7 @@ function usoDelPlan(uso: PublicacionesDelMes): string {
     usadas: numero(uso.usadas),
     total: numero(uso.delMes),
   };
-  // Un plan que no trae ninguna no promete que vuelvan.
-  return uso.delMes > 0 && uso.usadas >= uso.delMes
+  return uso.usadas >= uso.delMes
     ? texto("talento.avisos.uso_del_plan_completo", {
         ...datos,
         // Es un día del calendario, sin hora: se lee en UTC para que ninguna zona lo corra.
@@ -319,7 +310,8 @@ export function ListaDeMisAvisos({
   const revisa = puede(permisos, REVISAR_POSTULANTES);
 
   // Sin avisos, la pantalla enseña a publicar y no habla del plan (EX-14).
-  const dicho = publica && uso && !sinNinguno ? usoDelPlan(uso) : undefined;
+  // Con un plan que no trae ninguna tampoco: «usó 1 de 0» no se entiende.
+  const dicho = publica && uso && uso.delMes > 0 && !sinNinguno ? usoDelPlan(uso) : undefined;
 
   /**
    * Otro filtro: se lee sin salir de la pantalla, que sigue a la vista y dice que está trabajando. La dirección
@@ -340,7 +332,8 @@ export function ListaDeMisAvisos({
       setTocado(null);
       return setError(texto(r.clave));
     }
-    dejarLeido(grupo, { lista: r.datos, permisos, locales, uso });
+    // Sin saber quién mira no se sabe si el plan y los permisos leídos son suyos: la ruta lee todo de nuevo.
+    if (quien !== null) dejarLeido(grupo, { lista: r.datos, permisos, locales, uso });
     await router.navigate({ to: "/avisos", search: { grupo }, replace: true, resetScroll: false });
   }
 
