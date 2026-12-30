@@ -115,7 +115,9 @@ teléfono.
     - Se decidió: `GET /api/talento/avisos?grupo=abiertos&limite=50`, que ya
       existe, y de ahí el último publicado que no venció. Se dibuja con
       `TarjetaDeAviso`, la pieza de la lista pública, en su forma de muestra. Si
-      esa lectura falla, la página sale sin el bloque.
+      esa lectura falla, la página sale sin el bloque. Esa lista trae solo los
+      avisos de los locales donde la cuenta publica o revisa: el vendedor no recibe
+      ninguno y no ve el bloque.
     - Se descartó: una ruta nueva, o sumarlo a la de la ficha, que pone en el
       servidor algo que la web ya sabe leer; y buscarlo en la lista pública, que no
       dice de qué negocio es cada aviso.
@@ -153,6 +155,7 @@ Cada una se escribe antes que su código y falla.
 | Navegador: «Corregir mi RUC» sale en Mi negocio solo a quien puede, y al terminar vuelve ahí | RF-TAL-02 |
 | Navegador: 375 px y computadora, claro y oscuro, con el nombre de 120 letras y la frase de 160; un solo botón ámbar; axe sin faltas | EX-08, EX-10, EX-18 |
 | Navegador: el último aviso a la vista sale en Mi negocio igual que en la lista, sin enlace y sin el nombre del negocio; con otro más nuevo en borrador o pausado sigue saliendo ese; sin ninguno a la vista, el bloque no está | RF-TAL-54, RF-TAL-07 |
+| Navegador: el vendedor abre Mi negocio y no ve el bloque, aunque haya un aviso a la vista | RF-TAL-54, RF-TAL-18 |
 | Navegador: si la lista de avisos no llega, Mi negocio abre igual, sin el bloque | RF-TAL-54 |
 | Vitest: la ruta nueva dice quién la mira, y «Mi negocio» se llama igual en el menú, el título y Mi cuenta | EX-22 |
 
