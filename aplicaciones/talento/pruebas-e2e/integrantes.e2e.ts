@@ -279,8 +279,16 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await revisarConAxe(suya, "la invitación");
   await suya.getByRole("button", { name: texto("identidad.invitacion.aceptar") }).click();
 
-  // Ve solo el aviso de su local, y ni publicar ni su equipo.
-  await expect(suya).toHaveURL(/\/avisos$/);
+  // Llega al Inicio del negocio (RF-TAL-58). En Mis avisos ve solo el de su local, y no ve su equipo.
+  await expect(suya).toHaveURL(/\/negocio\/inicio$/);
+  await expect(
+    suya.getByRole("heading", { level: 1, name: texto("talento.inicio_del_negocio.titulo") }),
+  ).toBeVisible();
+  await expect(suya.getByText(texto("talento.inicio_del_negocio.abiertos"))).toBeVisible();
+  await suya
+    .getByRole("navigation")
+    .getByRole("link", { name: texto("talento.avisos.titulo") })
+    .click();
   await expect(suya.getByRole("row").filter({ hasText: avisoDelLocal })).toBeVisible();
   await expect(suya.getByRole("row").filter({ hasText: avisoDeLaCasa })).toHaveCount(0);
   await suya.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
@@ -289,6 +297,14 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
     0,
   );
   await suya.keyboard.press("Escape");
+
+  // Si vuelve a abrir la invitación, ya aceptada, su botón la lleva a Inicio (RF-TAL-58).
+  const otraVez = await suya.context().newPage();
+  await otraVez.goto(enlace);
+  await expect(
+    otraVez.getByRole("link", { name: texto("identidad.invitacion.ir_a_inicio"), exact: true }),
+  ).toHaveAttribute("href", "/negocio/inicio");
+  await otraVez.close();
 
   // La dueña la ve en su equipo y la suspende.
   await page.reload();
@@ -379,4 +395,10 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect(
     suya.getByRole("link", { name: texto("talento.sin_acceso.elegir_otro") }),
   ).toBeVisible();
+  // Y el Inicio que tenía guardado le dice lo mismo, sin ninguna cifra (RF-TAL-58).
+  await suya.goto("/negocio/inicio");
+  await expect(
+    suya.getByRole("heading", { level: 1, name: texto("talento.sin_acceso.titulo") }),
+  ).toBeVisible();
+  await expect(suya.getByText(texto("talento.inicio_del_negocio.abiertos"))).toHaveCount(0);
 });

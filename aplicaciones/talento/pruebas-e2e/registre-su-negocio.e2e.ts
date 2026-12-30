@@ -300,10 +300,10 @@ test("RF-TAL-02: con un negocio ya registrado, registrar otro deja la pestaña e
     ],
   });
   expect(borrador.estado, JSON.stringify(borrador.datos)).toBe(201);
-  // El botón de Mi cuenta: el menú del negocio también lleva ahí (R52).
+  // La pestaña del menú: el botón de Mi cuenta lleva a Inicio (RF-TAL-58).
   const aMisAvisos = page
-    .getByRole("main")
-    .getByRole("link", { name: texto("talento.cuenta.ir_a_avisos") });
+    .getByRole("navigation")
+    .getByRole("link", { name: texto("talento.avisos.titulo") });
   await aMisAvisos.click();
   await expect(page.getByRole("link", { name: PUESTO })).toBeVisible();
 

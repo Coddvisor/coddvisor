@@ -1309,8 +1309,10 @@ solicitud 1 trajo la base y las rutas; la 2, las pantallas.)
 
 ## El Inicio del negocio (R51, 28-dic-2026)
 
-Plan: `../talento/rondas/r51-inicio-del-negocio/`. Está hecha la primera solicitud:
-la base y `GET /api/talento/negocio/inicio`. Faltan las piezas y la pantalla.
+Plan: `../talento/rondas/r51-inicio-del-negocio/`. Fueron tres solicitudes: la
+base y `GET /api/talento/negocio/inicio`; las piezas; y la pantalla, `/negocio/inicio`,
+en `aplicaciones/talento/src/rutas/inicio-del-negocio.tsx` (la ruta) y
+`lo-del-inicio.tsx` (lo que se ve, que baja aparte).
 
 - **Una sola cuenta de lo que espera.** `empleo.cuentas_de_avisos`, interna, la usan
   Mis avisos (`empleo.lo_que_espera_al_negocio`, hasta 200 avisos) e Inicio
@@ -1341,8 +1343,26 @@ la base y `GET /api/talento/negocio/inicio`. Faltan las piezas y la pantalla.
   (`ORDEN_DE_POSTULANTES`) viven en `servidor/grupos-de-avisos.ts`: los usan Mis
   avisos, el menú e Inicio.
 - **Inicio va claro, como la captura que mandó FA** (FA, 28-dic-2026). La portada
-  oscura que la maqueta del rediseño tenía desde el 22-dic-2026 sale en la segunda
+  oscura que la maqueta del rediseño tenía desde el 22-dic-2026 salió en la segunda
   solicitud.
+- **El saludo usa la hora del negocio,** la de su primer local, y las horas del
+  formato de su país. Un país sin esas horas saluda con «Hola».
+- **No queda en la memoria al salir:** trae el primer nombre de otra persona
+  (RF-TAL-10). Al volver se cuenta otra vez.
+- **El acceso para publicar no dice cuántas publicaciones quedan** hasta que R43
+  esté en `main` (FA, 29-dic-2026).
+- **«Revisar postulantes» va directo al aviso** que eligió el servidor, con el mismo
+  orden que «Postulantes» del menú. Pasar por esa página costaría otro pedido.
+- **«1 persona le escribió» abre la lista del aviso, y la lista no dice quién fue.**
+  Por eso su botón dice «Revisar». Falta que la lista lo marque.
+- **No dice que está al día si queda algo por resolver.** Con todos
+  respondidos, alguien pudo escribir.
+- **Sin nada que contar, cada quien lee lo que sí verá aquí:** quien publica y
+  revisa, quien solo publica, quien solo revisa, quien no tiene ningún local activo
+  a su cargo y quien no publica ni revisa. Una entrevista acordada se dice siempre.
+- **El logo, «Ir a mi negocio» y la invitación aceptada llevan a Inicio.** Quien
+  revisa postulantes ve en la portada pública una pestaña más cuando llega su
+  cuenta: antes de saber quién mira, la barra no puede contarla.
 
 ## Lo que se decidió en R52 (el menú de cada lado, 28-dic-2026)
 
