@@ -114,9 +114,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T29 Los contratos y las tres listas. Necesita: T20, T28. Cumple: RF-TAL-52,
   RF-TAL-25. Hecho cuando: responde 404 a quien no las ve, y cambia a la vista la
   prueba «ninguna ruta suma». (hecha por FA, 2026-12-30)
-- [ ] T30 Las rutas de invitar, enviar otra vez y cancelar. Necesita: T29. Cumple:
+- [x] T30 Las rutas de invitar, enviar otra vez y cancelar. Necesita: T29. Cumple:
   RF-TAL-52, EX-04. Hecho cuando: el código malo cuenta y no invita, el tope dice
-  desde cuándo y repetir da lo mismo.
+  desde cuándo y repetir da lo mismo. (hecha por FA, 2026-12-30)
 - [ ] T31 Las rutas de nombre, rol, quitar y devolver. Necesita: T29. Cumple:
   RF-TAL-52. Hecho cuando: con el panel abierto, el pedido siguiente de quien salió
   no recibe nada.

@@ -191,6 +191,12 @@ export function crearApp({
       base: conexion,
       portero,
       sesion,
+      origen: aplicacion.origen,
+      segundoPaso: {
+        llave: entorno.SEGUNDO_PASO_LLAVE,
+        cierraLaSesionEquivocada: true,
+        ...(ahora ? { ahora } : {}),
+      },
       correoEncendido: correoDelEquipo(entorno).encendido,
     }),
   );

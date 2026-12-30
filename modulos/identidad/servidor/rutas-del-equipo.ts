@@ -4,17 +4,34 @@
 // a su puerta. Lo que su rol no ve responde 404, igual que a quien no es del equipo: la
 // ruta no dice qué existe. Las monta solo Talento: esas puertas viven en su base.
 import { nacioEnOtraPagina } from "@coddvisor/nucleo";
-import { createRoute, OpenAPIHono, type z } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
+  CancelarInvitacionAlEquipo,
+  EnviarOtraVezAlEquipo,
   HistorialDelEquipo,
+  InvitacionAlEquipoHecha,
   InvitacionesAlEquipo,
+  InvitarAlEquipo,
   PaginaDelEquipo,
   PersonasDelEquipo,
 } from "../contratos/equipo.ts";
 import { Problema } from "../contratos/problema.ts";
+import { enlaceAlEquipo } from "./correos-del-equipo.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
-import { type Fallo, falloDeIdentidad, NO_ENCONTRADO, SIN_SESION } from "./rutas-de-integrantes.ts";
+import {
+  type AppDeCodigos,
+  crearRevisorDeCodigos,
+  type OpcionesDeCodigos,
+  PUERTAS_DEL_SEGUNDO_PASO,
+} from "./revisar-codigo.ts";
+import {
+  type Fallo,
+  falloDeIdentidad,
+  INSTANTE,
+  NO_ENCONTRADO,
+  SIN_SESION,
+} from "./rutas-de-integrantes.ts";
 
 export interface SesionDelEquipo {
   readonly cuenta: string;
@@ -25,20 +42,73 @@ export interface DependenciasDelEquipo {
   readonly base: BaseDeLaApp;
   readonly portero: Portero;
   readonly sesion: (headers: Headers) => Promise<SesionDelEquipo | null>;
+  /** El origen de la web donde se acepta: el enlace va a su pantalla /equipo/invitacion. */
+  readonly origen: string;
+  /** El segundo paso del equipo: la llave que cifra los secretos, y su reloj en las pruebas. */
+  readonly segundoPaso: OpcionesDeCodigos;
   /** Si hoy salen los correos de las invitaciones: la pantalla dice cuándo no. */
   readonly correoEncendido: boolean;
 }
 
-/** El fallo de un error de la base en estas rutas, o null si es del servidor (500). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** El detalle de un error de la base, solo si tiene la forma que se espera: nunca otro texto suyo. */
+const detalleDe = (e: unknown, forma: RegExp): { detalle?: readonly string[] } => {
+  const { detail } = e as { detail?: unknown };
+  return typeof detail === "string" && forma.test(detail) ? { detalle: [detail] } : {};
+};
+
+/** El fallo de un error de la base en lo que hace quien administra, o null si es del servidor (500). */
 function falloDelEquipo(e: unknown): Fallo | null {
   switch ((e as { code?: unknown }).code) {
     // Su rol no lo ve, o no lo hace hoy: como si no existiera.
     case "CV052":
+    case "CV460":
+    case "CV470":
       return NO_ENCONTRADO;
+    // El código ya se usó. Se dice lo mismo que de uno que no corresponde.
+    case "CV053":
+      return CODIGO_NO_VALE;
+    case "CV056":
+      return DEMASIADOS_CODIGOS;
+    // El detalle lleva a la persona o a la invitación que ya está.
+    case "CV461":
+      return { status: 409, clave: "identidad.errores.ya_es_del_equipo", ...detalleDe(e, UUID) };
+    case "CV462":
+      return {
+        status: 409,
+        clave: "identidad.errores.equipo_con_invitacion_pendiente",
+        ...detalleDe(e, UUID),
+      };
+    case "CV463":
+      return { status: 409, clave: "identidad.errores.estuvo_en_el_equipo", ...detalleDe(e, UUID) };
+    // Desde cuándo se puede invitar otra vez.
+    case "CV464":
+      return {
+        status: 429,
+        clave: "identidad.errores.tope_de_invitaciones_al_equipo",
+        ...detalleDe(e, INSTANTE),
+      };
+    case "CV465":
+      return { status: 422, clave: "identidad.errores.rol_que_no_se_da" };
+    case "CV466":
+      return { status: 409, clave: "identidad.errores.equipo_cambio" };
+    // Cómo quedó: aceptada, cancelada o vencida.
+    case "CV467":
+      return {
+        status: 410,
+        clave: "identidad.errores.invitacion_al_equipo_cerrada",
+        ...detalleDe(e, /^[a-z_]{1,20}$/),
+      };
     default:
       return falloDeIdentidad(e);
   }
 }
+
+const CODIGO_NO_VALE: Fallo = { status: 400, clave: "identidad.errores.codigo_no_vale" };
+const DEMASIADOS_CODIGOS: Fallo = { status: 429, clave: "identidad.errores.demasiados_codigos" };
+const FALTA_APP: Fallo = { status: 403, clave: "identidad.errores.falta_app" };
+/** Lo que responde la base si no recibe un código que corresponda (CV088). */
+const FALTA_CODIGO = "identidad.errores.falta_segundo_paso";
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
   content: { "application/json": { schema } },
@@ -82,6 +152,68 @@ const rutaHistorial = createRoute({
   },
 });
 
+const cuerpo = <T extends z.ZodType>(schema: T) => ({
+  body: { content: { "application/json": { schema } }, required: true },
+});
+const Id = z.object({ id: z.uuid() });
+/** Lo que responde toda ruta que cambia algo del equipo. */
+const DE_CAMBIO = {
+  401: problema("Sin sesión, o el pedido nació en otra página"),
+  404: problema("No es del equipo, su rol no lo hace, o no existe en este sistema"),
+};
+/** Lo que se suma cuando pide un código nuevo de la app. */
+const DE_CODIGO = {
+  403: problema("Su app de códigos falta, o todavía no da accesos (el detalle dice desde cuándo)"),
+  429: problema(
+    "Demasiados códigos equivocados, o el tope de invitaciones del día (el detalle dice desde cuándo se puede)",
+  ),
+};
+const rutaInvitar = createRoute({
+  method: "post",
+  path: "/api/equipo/personas/invitaciones",
+  request: cuerpo(InvitarAlEquipo),
+  responses: {
+    201: json(InvitacionAlEquipoHecha, "La invitación con su enlace; el mismo op_id da lo mismo"),
+    400: problema("Datos inválidos, o un código que no corresponde o ya se usó"),
+    ...DE_CAMBIO,
+    ...DE_CODIGO,
+    409: problema(
+      "Ya es del equipo, ya tiene una invitación, estuvo antes (el detalle dice cuál), o el op_id con otros datos",
+    ),
+    410: problema("La invitación de ese op_id ya se cerró (el detalle dice cómo quedó)"),
+    422: problema("Ese rol no se da al invitar"),
+  },
+});
+const rutaReenviar = createRoute({
+  method: "post",
+  path: "/api/equipo/personas/invitaciones/{id}/reenviar",
+  request: { params: Id, ...cuerpo(EnviarOtraVezAlEquipo) },
+  responses: {
+    200: json(
+      InvitacionAlEquipoHecha,
+      "La misma invitación con un enlace nuevo; el anterior deja de servir",
+    ),
+    400: problema("Datos inválidos, o un código que no corresponde o ya se usó"),
+    ...DE_CAMBIO,
+    ...DE_CODIGO,
+    409: problema("Se envió otra vez desde que se vio, o el op_id con otros datos"),
+    410: problema("Ya no espera respuesta (el detalle dice cómo quedó)"),
+    422: problema("Ese rol ya no se da al invitar"),
+  },
+});
+const rutaCancelar = createRoute({
+  method: "post",
+  path: "/api/equipo/personas/invitaciones/{id}/cancelar",
+  request: { params: Id, ...cuerpo(CancelarInvitacionAlEquipo) },
+  responses: {
+    204: { description: "La invitación quedó cancelada: su enlace ya no sirve" },
+    400: problema("Datos inválidos"),
+    ...DE_CAMBIO,
+    409: problema("Se envió otra vez desde que se vio, o el op_id con otros datos"),
+    410: problema("Ya no espera respuesta (el detalle dice cómo quedó)"),
+  },
+});
+
 type Resultado<T> = { ok: T } | { fallo: Fallo };
 
 /** Una fecha de la base como texto ISO, o null: en un jsonb viene con la zona de la sesión. */
@@ -113,6 +245,39 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
       if (fallo) return { fallo };
       throw e;
     }
+  };
+  const codigos = crearRevisorDeCodigos(d.segundoPaso);
+  const PUERTAS = PUERTAS_DEL_SEGUNDO_PASO["/api/equipo"];
+  /**
+   * Lo que da un acceso y pide un código nuevo. El servidor saca el paso del código y la
+   * puerta lo gasta, al final y con todos sus candados. Si no corresponde, la puerta va
+   * igual, sin paso: así un pedido repetido responde lo mismo aunque su código ya haya
+   * pasado. Recién si ella lo pide se cuenta como equivocado, en su propia transacción,
+   * porque la primera se deshizo.
+   */
+  const conCodigo = async <T>(
+    headers: Headers,
+    codigo: string,
+    fn: (tx: Transaccion, paso: number | null) => Promise<T>,
+  ): Promise<Resultado<T>> => {
+    let app_: AppDeCodigos | undefined;
+    let paso: number | null = null;
+    const r = await conEquipo(headers, async (tx, s) => {
+      app_ = await codigos.leerApp(tx, PUERTAS);
+      // Uno que ya se usó también llega a la puerta: es ella quien lo dice.
+      paso = app_.bloqueada ? null : codigos.pasoDe(app_, s.cuenta, codigo, 0);
+      return fn(tx, paso);
+    });
+    if (!("fallo" in r) || r.fallo.clave !== FALTA_CODIGO || paso !== null || !app_) return r;
+    if (app_.secreto_cifrado === null) return { fallo: FALTA_APP };
+    if (app_.bloqueada) return { fallo: DEMASIADOS_CODIGOS };
+    const contado = await conEquipo(headers, (tx, s) =>
+      codigos.contarEquivocado(tx, PUERTAS, s.sesion),
+    );
+    if ("fallo" in contado) return contado;
+    const { bloqueada, clave } = contado.ok;
+    if (!bloqueada) return { fallo: CODIGO_NO_VALE };
+    return { fallo: clave ? { status: 429, clave } : DEMASIADOS_CODIGOS };
   };
   const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave, f.detalle) as never;
 
@@ -194,6 +359,68 @@ export function rutasDelEquipo(d: DependenciasDelEquipo) {
       },
       200,
     );
+  });
+
+  interface FilaHecha {
+    readonly id: string;
+    readonly numero_de_envio: number;
+    readonly vence_en: Date | string;
+    readonly enlace: string | null;
+  }
+  const hecha = (f: FilaHecha) => ({
+    id: f.id,
+    envio: f.numero_de_envio,
+    venceEn: new Date(f.vence_en).toISOString(),
+    enlace: f.enlace === null ? null : enlaceAlEquipo(d.origen, f.id, f.enlace),
+    correoEncendido: d.correoEncendido,
+  });
+
+  app.openapi(rutaInvitar, async (c) => {
+    const p = c.req.valid("json");
+    const r = await conCodigo(c.req.raw.headers, p.codigo, (tx, paso) =>
+      tx.consultar<FilaHecha>("select * from identidad.invitar_al_equipo($1, $2, $3, $4, $5)", [
+        p.opId,
+        paso,
+        p.correo,
+        p.nombre,
+        p.rol,
+      ]),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    const [f] = r.ok;
+    if (!f) throw new Error("identidad.invitar_al_equipo no devolvió la invitación");
+    return c.json(hecha(f), 201);
+  });
+
+  app.openapi(rutaReenviar, async (c) => {
+    const { id } = c.req.valid("param");
+    const p = c.req.valid("json");
+    const r = await conCodigo(c.req.raw.headers, p.codigo, (tx, paso) =>
+      tx.consultar<FilaHecha>("select * from identidad.enviar_otra_vez_al_equipo($1, $2, $3, $4)", [
+        p.opId,
+        paso,
+        id,
+        p.envio,
+      ]),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    const [f] = r.ok;
+    if (!f) throw new Error("identidad.enviar_otra_vez_al_equipo no devolvió la invitación");
+    return c.json(hecha(f), 200);
+  });
+
+  app.openapi(rutaCancelar, async (c) => {
+    const { id } = c.req.valid("param");
+    const p = c.req.valid("json");
+    const r = await conEquipo(c.req.raw.headers, (tx) =>
+      tx.consultar("select identidad.cancelar_invitacion_al_equipo($1, $2, $3)", [
+        p.opId,
+        id,
+        p.envio,
+      ]),
+    );
+    if ("fallo" in r) return fallar(r.fallo);
+    return c.body(null, 204);
   });
 
   return app;

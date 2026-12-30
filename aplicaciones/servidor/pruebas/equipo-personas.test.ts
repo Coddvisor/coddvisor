@@ -129,3 +129,269 @@ describe("RF-TAL-52, RF-TAL-25: quién ve el equipo", () => {
       }
   });
 });
+
+interface Hecha {
+  id: string;
+  envio: number;
+  venceEn: string;
+  enlace: string | null;
+  correoEncendido: boolean;
+}
+const INVITACIONES = `${PERSONAS}/invitaciones`;
+const pedido = (quien: DelEquipo, otros: Record<string, unknown> = {}) => ({
+  opId: crypto.randomUUID(),
+  correo: correoNuevo(),
+  nombre: "Lucía Ramos",
+  rol: "revisor",
+  codigo: quien.codigo(),
+  ...otros,
+});
+const hecha = async (r: Response, estado = 201): Promise<Hecha> => {
+  expect(r.status, await r.clone().text()).toBe(estado);
+  return (await r.json()) as Hecha;
+};
+/** Un rechazo: su estado, su clave y su detalle, si lo trae. */
+const rechazo = async (r: Response) => {
+  const p = (await problema(r)) as { clave: string; detalle?: string[] };
+  return [r.status, p.clave.replace("identidad.errores.", ""), ...(p.detalle ?? [])];
+};
+const cuantas = async (sql: string, ...datos: unknown[]) =>
+  (await e.dueno<{ n: number }>(`select count(*)::int as n ${sql}`, datos))[0]?.n;
+
+describe("RF-TAL-52: invitar, enviar otra vez y cancelar", () => {
+  it("RF-TAL-52: invitar devuelve el enlace una vez; la lista la muestra sin él, y el historial la nombra", async () => {
+    const p = pedido(marta);
+    const i = await hecha(await mandar(marta.n, INVITACIONES, p));
+    expect(i.envio).toBe(1);
+    expect(i.enlace).toMatch(
+      /^https:\/\/talento\.coddvisor\.test\/equipo\/invitacion#[0-9a-f-]{36}\.[\w-]{43}$/,
+    );
+    // Sin la llave de Resend no sale ningún correo: la pantalla lo dice.
+    expect(i.correoEncendido).toBe(false);
+    const dias = (Date.parse(i.venceEn) - Date.now()) / 86_400_000;
+    expect(dias).toBeGreaterThan(6.9);
+    expect(dias).toBeLessThan(7.1);
+
+    const lista = await leer<Pagina<Record<string, unknown>> & { correoEncendido: boolean }>(
+      marta.n,
+      INVITACIONES,
+    );
+    expect(lista.correoEncendido).toBe(false);
+    const fila = lista.filas.find((f) => f.id === i.id);
+    expect(fila).toMatchObject({
+      nombre: "Lucía Ramos",
+      correo: p.correo,
+      rol: "revisor",
+      invita: "Marta Quispe",
+      envio: 1,
+      correoSituacion: "pendiente",
+      venceEn: i.venceEn,
+    });
+    expect(JSON.stringify(lista)).not.toContain("#");
+    const historial = await leer<Pagina<Record<string, unknown>>>(
+      marta.n,
+      `${PERSONAS}/historial?limite=1`,
+    );
+    expect(historial.filas[0]).toMatchObject({
+      tipo: "invitacion_enviada",
+      origen: "panel",
+      quien: "Marta Quispe",
+      aQuien: "Lucía Ramos",
+      invitacion: { id: i.id, rol: "revisor", situacion: "pendiente" },
+    });
+  });
+
+  it("RF-TAL-52, EX-04: repetir el mismo pedido da lo mismo, también cuando su código ya pasó; con otros datos, se rechaza", async () => {
+    const p = pedido(marta);
+    const i = await hecha(await mandar(marta.n, INVITACIONES, p));
+    expect(await hecha(await mandar(marta.n, INVITACIONES, p))).toEqual(i);
+    e.reloj.ahora += 600_000;
+    expect(await hecha(await mandar(marta.n, INVITACIONES, p))).toEqual(i);
+    expect(await cuantas("from control.invitacion_al_equipo where correo = $1", p.correo)).toBe(1);
+    expect(
+      await rechazo(await mandar(marta.n, INVITACIONES, { ...p, nombre: "Otra persona" })),
+    ).toEqual([409, "operacion_repetida"]);
+    // Repetirlo no contó como un código equivocado.
+    expect(
+      await cuantas(
+        "from control.segundo_paso where cuenta_id = $1 and intentos_fallidos > 0",
+        marta.cuenta,
+      ),
+    ).toBe(0);
+  });
+
+  it("RF-TAL-52: un código malo no invita y se cuenta; uno que ya se usó tampoco invita", async () => {
+    const p = pedido(marta);
+    const malo = p.codigo === "000000" ? "000001" : "000000";
+    expect(await rechazo(await mandar(marta.n, INVITACIONES, { ...p, codigo: malo }))).toEqual([
+      400,
+      "codigo_no_vale",
+    ]);
+    expect(await cuantas("from control.invitacion_al_equipo where correo = $1", p.correo)).toBe(0);
+    expect(
+      await cuantas(
+        "from control.segundo_paso where cuenta_id = $1 and intentos_fallidos = 1",
+        marta.cuenta,
+      ),
+    ).toBe(1);
+    await hecha(await mandar(marta.n, INVITACIONES, p));
+    const otra = { ...p, opId: crypto.randomUUID(), correo: correoNuevo() };
+    expect(await rechazo(await mandar(marta.n, INVITACIONES, otra))).toEqual([
+      400,
+      "codigo_no_vale",
+    ]);
+    expect(await cuantas("from control.invitacion_al_equipo where correo = $1", otra.correo)).toBe(
+      0,
+    );
+  });
+
+  it("RF-TAL-52, RF-NEG-15: varios códigos malos bloquean la app y cierran la sesión, sin invitar", async () => {
+    const ana = await delEquipo(e, "administrador", "Ana Torres");
+    const respuestas: unknown[][] = [];
+    for (let n = 0; n < 12 && respuestas.at(-1)?.[0] !== 429; n++)
+      respuestas.push(
+        await rechazo(
+          await mandar(ana.n, INVITACIONES, {
+            ...pedido(ana),
+            codigo: "000000",
+            opId: crypto.randomUUID(),
+          }),
+        ),
+      );
+    expect(respuestas.at(-1)).toEqual([429, "sesion_cerrada_por_codigos"]);
+    expect(respuestas.slice(0, -1).every((r) => r[1] === "codigo_no_vale")).toBe(true);
+    expect((await ana.n.pedir(PERSONAS)).status).toBe(401);
+  });
+
+  it("RF-TAL-52, EX-04: cada rechazo dice qué hacer: ya es del equipo, ya espera, estuvo, y un rol que no se da", async () => {
+    const luis = await delEquipo(e, "revisor", "Luis Paredes");
+    const invitar = (otros: Record<string, unknown>) =>
+      mandar(marta.n, INVITACIONES, pedido(marta, otros));
+    const [suyo] = await e.dueno<{ id: string }>(
+      "select id from control.equipo_coddvisor where cuenta_id = $1",
+      [luis.cuenta],
+    );
+    expect(await rechazo(await invitar({ correo: luis.correo }))).toEqual([
+      409,
+      "ya_es_del_equipo",
+      suyo?.id,
+    ]);
+    const correo = correoNuevo();
+    const i = await hecha(await invitar({ correo }));
+    expect(await rechazo(await invitar({ correo }))).toEqual([
+      409,
+      "equipo_con_invitacion_pendiente",
+      i.id,
+    ]);
+    expect(await rechazo(await invitar({ rol: "rol_que_no_existe" }))).toEqual([
+      422,
+      "rol_que_no_se_da",
+    ]);
+    for (const mal of [{ correo: "sin-arroba" }, { nombre: " " }, { codigo: "12" }, { rol: "A" }])
+      expect(await rechazo(await invitar(mal)), JSON.stringify(mal)).toEqual([
+        400,
+        "datos_invalidos",
+      ]);
+  });
+
+  it("RF-TAL-52: cumplido el tope del día, dice desde cuándo se puede", async () => {
+    await e.dueno(
+      `update identidad.regla set valor = (select count(*) from control.cambio_del_equipo where tipo in ('invitacion_enviada', 'invitacion_reenviada'))
+         where clave = 'identidad.invitaciones_al_equipo_por_dia'`,
+    );
+    try {
+      const r = await rechazo(await mandar(marta.n, INVITACIONES, pedido(marta)));
+      expect(r.slice(0, 2)).toEqual([429, "tope_de_invitaciones_al_equipo"]);
+      const falta = Date.parse(String(r[2])) - Date.now();
+      expect(falta).toBeGreaterThan(23 * 3_600_000);
+      expect(falta).toBeLessThan(24 * 3_600_000 + 5_000);
+    } finally {
+      await e.dueno(
+        "update identidad.regla set valor = 1000 where clave = 'identidad.invitaciones_al_equipo_por_dia'",
+      );
+    }
+  });
+
+  it("RF-TAL-52: enviarla otra vez da otro enlace, sobre el envío que se vio; repetirlo da lo mismo", async () => {
+    const i = await hecha(await mandar(marta.n, INVITACIONES, pedido(marta)));
+    const ruta = `${INVITACIONES}/${i.id}/reenviar`;
+    const otra = { opId: crypto.randomUUID(), envio: 1, codigo: marta.codigo() };
+    const dos = await hecha(await mandar(marta.n, ruta, otra), 200);
+    expect(dos).toMatchObject({ id: i.id, envio: 2 });
+    expect(dos.enlace).not.toBe(i.enlace);
+    expect(await hecha(await mandar(marta.n, ruta, otra), 200)).toEqual(dos);
+    expect(
+      await rechazo(
+        await mandar(marta.n, ruta, {
+          opId: crypto.randomUUID(),
+          envio: 1,
+          codigo: marta.codigo(),
+        }),
+      ),
+    ).toEqual([409, "equipo_cambio"]);
+    expect(
+      await rechazo(
+        await mandar(marta.n, `${INVITACIONES}/${crypto.randomUUID()}/reenviar`, {
+          opId: crypto.randomUUID(),
+          envio: 1,
+          codigo: marta.codigo(),
+        }),
+      ),
+    ).toEqual([404, "no_encontrado"]);
+  });
+
+  it("RF-TAL-52: cancelar no pide código; después ya no se envía otra vez, y dice cómo quedó", async () => {
+    const i = await hecha(await mandar(marta.n, INVITACIONES, pedido(marta)));
+    const ruta = `${INVITACIONES}/${i.id}/cancelar`;
+    const cancelar = { opId: crypto.randomUUID(), envio: 1 };
+    expect((await mandar(marta.n, ruta, cancelar)).status).toBe(204);
+    expect((await mandar(marta.n, ruta, cancelar)).status).toBe(204);
+    expect(
+      await rechazo(await mandar(marta.n, ruta, { opId: crypto.randomUUID(), envio: 1 })),
+    ).toEqual([410, "invitacion_al_equipo_cerrada", "cancelada"]);
+    expect(
+      await rechazo(
+        await mandar(marta.n, `${INVITACIONES}/${i.id}/reenviar`, {
+          opId: crypto.randomUUID(),
+          envio: 1,
+          codigo: marta.codigo(),
+        }),
+      ),
+    ).toEqual([410, "invitacion_al_equipo_cerrada", "cancelada"]);
+  });
+
+  it("RF-TAL-52: quien revisa no invita ni cancela, y desde otro origen no se hace nada", async () => {
+    const luis = await delEquipo(e, "revisor", "Otro Luis");
+    const i = await hecha(await mandar(marta.n, INVITACIONES, pedido(marta)));
+    expect(await rechazo(await mandar(luis.n, INVITACIONES, pedido(luis)))).toEqual([
+      404,
+      "no_encontrado",
+    ]);
+    expect(
+      await rechazo(
+        await mandar(luis.n, `${INVITACIONES}/${i.id}/cancelar`, {
+          opId: crypto.randomUUID(),
+          envio: 1,
+        }),
+      ),
+    ).toEqual([404, "no_encontrado"]);
+    const ajeno = await marta.n.pedir(INVITACIONES, {
+      method: "POST",
+      headers: { origin: "https://otro.example.com" },
+      body: JSON.stringify(pedido(marta)),
+    });
+    expect(ajeno.status).toBe(403);
+  });
+});
+
+describe("RF-TAL-52: nace apagada", () => {
+  it("RF-TAL-52: mientras ningún rol suma gente, invitar responde 404 aunque se pida sin la pantalla; ver y cancelar, sí", async () => {
+    const apagado = await escenarioDelEquipo(google, { encendido: false });
+    const quien = await delEquipo(apagado);
+    expect(await rechazo(await mandar(quien.n, INVITACIONES, pedido(quien)))).toEqual([
+      404,
+      "no_encontrado",
+    ]);
+    expect((await quien.n.pedir(PERSONAS)).status).toBe(200);
+  });
+});
