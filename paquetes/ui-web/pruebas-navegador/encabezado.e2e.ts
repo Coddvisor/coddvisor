@@ -54,12 +54,24 @@ test("EX-08: en el teléfono las acciones van a todo el ancho; en la computadora
   const titulo = page.getByRole("heading", { level: 1 });
   const accion = page.getByRole("button", { name: "Invitar a alguien" });
   const enTelefono = await accion.boundingBox();
-  const fila = await titulo.evaluate((h) => h.parentElement?.getBoundingClientRect().width ?? 0);
-  expect(enTelefono?.width).toBe(fila);
+  const delTitulo = await titulo.boundingBox();
+  expect(enTelefono?.width).toBe(delTitulo?.width);
   await page.setViewportSize({ width: 1280, height: 800 });
   const t = await titulo.boundingBox();
   const a = await accion.boundingBox();
   expect(a?.x ?? 0).toBeGreaterThan((t?.x ?? 0) + (t?.width ?? 0));
+});
+
+test("EX-08: en el teléfono, lo que explica al título va antes que los botones", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "Completo");
+  const y = async (l: ReturnType<typeof page.getByRole>) => (await l.boundingBox())?.y ?? 0;
+  const titulo = await y(page.getByRole("heading", { level: 1 }));
+  const bajada = await y(page.locator("#storybook-root p").first());
+  const accion = await y(page.getByRole("button", { name: "Invitar a alguien" }));
+  expect(bajada).toBeGreaterThan(titulo);
+  expect(accion).toBeGreaterThan(bajada);
 });
 
 test("EX-22: la portada de una persona se titula como su página, y su nombre es lo que más se ve", async ({
