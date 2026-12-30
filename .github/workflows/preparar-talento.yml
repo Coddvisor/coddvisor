@@ -141,8 +141,8 @@ jobs:
           node aplicaciones/servidor/src/programar-trabajos.ts
           node aplicaciones/servidor/src/programar-trabajos.ts
           tareas=$(psql --no-psqlrc -U postgres -d postgres -Atc "select count(*) from cron.job where jobname like 'trabajos_%'")
-          if [ "$tareas" != "4" ]; then
-            echo "::error::El reloj debía quedar con 4 tareas y quedó con $tareas."
+          if [ "$tareas" != "5" ]; then
+            echo "::error::El reloj debía quedar con 5 tareas y quedó con $tareas."
             exit 1
           fi
 
