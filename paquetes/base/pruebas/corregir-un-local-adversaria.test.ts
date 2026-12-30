@@ -130,7 +130,7 @@ describe("RF-TAL-32, RF-TAL-16: lo que halló la revisión adversaria", () => {
     it(`RF-TAL-32: dos locales activos no se ven con el mismo nombre (${caso})`, async () => {
       const g = await negocioNuevo(db);
       assert.isNull(await guardar(g, null, a, "Calle 9", "XA-02"));
-      assert.strictEqual(await guardar(g, null, b, "Calle 8", "XA-02"), "CV480");
+      assert.strictEqual(await guardar(g, null, b, "Calle 8", "XA-02"), "CV490");
     });
   }
 
@@ -145,7 +145,7 @@ describe("RF-TAL-32, RF-TAL-16: lo que halló la revisión adversaria", () => {
         ),
       );
     assert.isNull(await sumar("Taller"));
-    assert.strictEqual(await sumar("Taller\u200b"), "CV480");
+    assert.strictEqual(await sumar("Taller\u200b"), "CV490");
   });
 
   it("RF-TAL-16: al volver a olvidar sin cuenta (restaurar), no quedan huella ni distritos", async () => {

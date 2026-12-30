@@ -111,7 +111,7 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
     case "CV196":
       // Borrar la dirección pide haber pedido antes que olviden a la persona.
       return { status: 409, clave: "identidad.errores.falta_olvidar_sus_datos" };
-    case "CV480":
+    case "CV490":
       // Otro local activo del negocio ya lleva ese nombre (RF-TAL-32).
       return { status: 409, clave: "identidad.errores.local_con_ese_nombre" };
     // La app de códigos (RF-NEG-15): CV360 a CV369.

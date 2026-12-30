@@ -221,8 +221,8 @@ describe("RF-TAL-32: dos locales activos no llevan el mismo nombre", () => {
   it("RF-TAL-32: ni al sumar ni al corregir, sin mirar mayúsculas ni espacios de más", async () => {
     const g = await negocioNuevo(db);
     assert.isNull(await sumar(g, "Taller de Ana"));
-    assert.strictEqual(await sumar(g, "taller  de ANA"), "CV480");
-    assert.strictEqual(await corregir(g, { nombre: "TALLER de Ana" }), "CV480");
+    assert.strictEqual(await sumar(g, "taller  de ANA"), "CV490");
+    assert.strictEqual(await corregir(g, { nombre: "TALLER de Ana" }), "CV490");
     assert.lengthOf((await locales(g)).locales, 2);
     const otro = await negocioNuevo(db);
     assert.isNull(await sumar(otro, "Taller de Ana"), "el nombre es de cada negocio");
@@ -293,8 +293,8 @@ describe("RF-TAL-32, RF-TAL-14: corregir un local con entrevistas", () => {
   it("RF-TAL-32: con una entrevista en el local que no pasó, no cambian la dirección ni el distrito, y el nombre sí", async () => {
     for (const aceptada of [false, true]) {
       const { g } = await conCita("en_local", aceptada);
-      assert.strictEqual(await corregir(g, { direccion: "Otra 5" }), "CV481");
-      assert.strictEqual(await corregir(g, { division: "XA-02" }), "CV481");
+      assert.strictEqual(await corregir(g, { direccion: "Otra 5" }), "CV491");
+      assert.strictEqual(await corregir(g, { division: "XA-02" }), "CV491");
       assert.isNull(await corregir(g, { nombre: "Tienda" }));
       const { direccion } = await local(g);
       assert.isNull(await corregir(g, { direccion: ` ${direccion.toLowerCase()} ` }));

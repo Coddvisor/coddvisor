@@ -1461,7 +1461,7 @@ solicitud 1 trae la base y las rutas de corregir un local; la zona llega con la 
   publicaciones va antes de la fila nueva. Al revés, dos personas se esperan en
   círculo (`carreras/guardar-el-local-sin-esperarse.test.ts`).
 - **Con una entrevista en el local que no pasó** no cambian la dirección ni el
-  distrito (CV481). Lo frena un disparador del local, para cualquier puerta con una
+  distrito (CV491). Lo frena un disparador del local, para cualquier puerta con una
   cuenta abierta.
 - **El distrito nuevo pasa a los avisos** publicados, pausados, vencidos o cerrados
   que alguien todavía lee, sin gastar una publicación. Uno que se está corrigiendo lo

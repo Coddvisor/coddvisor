@@ -222,14 +222,14 @@ export function falloDeLaBase(e: unknown): Fallo | null {
         clave: "talento.errores.local.distrito_no_existe",
         detalle: ["local.distrito"],
       };
-    case "CV480":
+    case "CV490":
       // Otro local activo del negocio ya lleva ese nombre (RF-TAL-32).
       return {
         status: 422,
         clave: "talento.errores.local.nombre_repetido",
         detalle: ["local.nombre"],
       };
-    case "CV481":
+    case "CV491":
       // Hay una entrevista en el local que no pasó: no se mueve (RF-TAL-32).
       return { status: 409, clave: "talento.errores.local.con_entrevista" };
     case "CV194":

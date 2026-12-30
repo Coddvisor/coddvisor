@@ -824,7 +824,7 @@ begin
     insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, division_territorial, zona_horaria)
       values (v_tenant, v_id, v_empresa, p_nombre, p_direccion, p_distrito, p_division_territorial, p_zona_horaria);
   exception when unique_violation then
-    raise exception 'Otro local del negocio ya se llama así' using errcode = 'CV480';
+    raise exception 'Otro local del negocio ya se llama así' using errcode = 'CV490';
   end;
   perform identidad.anotar_operacion(p_op_id, 'agregar_local', v_huella, pg_catalog.jsonb_build_object('id', v_id));
   return v_id;
@@ -1987,7 +1987,7 @@ end
 $function$
 ;
 
--- Corrige el nombre, la dirección o el distrito de un local activo del negocio abierto (RF-TAL-32), sobre la versión que se vio (CV057). Con la cuenta firmada administrando todo el negocio (CV044); uno ajeno, quitado u olvidado, CV043; un nombre que ya lleva otro local activo, CV480. Sin distrito ni código, conserva los que tenía; con código, el nombre lo pone la lista (CV192); un distrito escrito deja el código vacío. Devuelve si algo cambió. La ejecuta solo empleo.guardar_local, que mira antes las citas y pasa el distrito a los avisos.
+-- Corrige el nombre, la dirección o el distrito de un local activo del negocio abierto (RF-TAL-32), sobre la versión que se vio (CV057). Con la cuenta firmada administrando todo el negocio (CV044); uno ajeno, quitado u olvidado, CV043; un nombre que ya lleva otro local activo, CV490. Sin distrito ni código, conserva los que tenía; con código, el nombre lo pone la lista (CV192); un distrito escrito deja el código vacío. Devuelve si algo cambió. La ejecuta solo empleo.guardar_local, que mira antes las citas y pasa el distrito a los avisos.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION identidad.corregir_local_de(p_local uuid, p_version integer, p_nombre text, p_direccion text, p_distrito text, p_division_territorial text)
  RETURNS boolean
@@ -2037,7 +2037,7 @@ begin
        set nombre = p_nombre, direccion = p_direccion, distrito = v_distrito, division_territorial = v_division
      where tenant_id = v_tenant and id = p_local;
   exception when unique_violation then
-    raise exception 'Otro local del negocio ya se llama así' using errcode = 'CV480';
+    raise exception 'Otro local del negocio ya se llama así' using errcode = 'CV490';
   end;
   return true;
 end

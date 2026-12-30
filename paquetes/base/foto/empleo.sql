@@ -2956,7 +2956,7 @@ end
 $function$
 ;
 
--- El disparador que frena (CV481) cambiar la dirección o el distrito de un local mientras tenga una entrevista en él, propuesta o aceptada, que no pasó (RF-TAL-32). Cambiar solo mayúsculas o espacios no cuenta. Las llamadas no lo impiden. Olvidar el local no pasa por aquí.
+-- El disparador que frena (CV491) cambiar la dirección o el distrito de un local mientras tenga una entrevista en él, propuesta o aceptada, que no pasó (RF-TAL-32). Cambiar solo mayúsculas o espacios no cuenta. Las llamadas no lo impiden. Olvidar el local no pasa por aquí.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.cita_antes_de_mover_el_local()
  RETURNS trigger
@@ -2981,7 +2981,7 @@ begin
                       and e.inicia_en > pg_catalog.clock_timestamp());
   perform nucleo.cerrar_puerta();
   if v_hay then
-    raise exception 'Hay una entrevista en este local que todavía no pasó' using errcode = 'CV481';
+    raise exception 'Hay una entrevista en este local que todavía no pasó' using errcode = 'CV491';
   end if;
   return new;
 end
@@ -4335,7 +4335,7 @@ end
 $function$
 ;
 
--- La cuenta que administra todo el negocio abierto (CV044) corrige un local suyo, o suma uno si no dice cuál (RF-TAL-32). Corregir va sobre la versión que se vio (CV057); uno ajeno, quitado u olvidado, CV043; un nombre repetido, CV480; mover la dirección o el distrito con una entrevista en el local que no pasó, CV481; un dato vacío, CV400 con su campo. Sin distrito ni código, conserva los que tenía. El distrito nuevo pasa a los avisos del local, sin gastar una publicación. El mismo op_id no lo hace dos veces. Devuelve el id del local.
+-- La cuenta que administra todo el negocio abierto (CV044) corrige un local suyo, o suma uno si no dice cuál (RF-TAL-32). Corregir va sobre la versión que se vio (CV057); uno ajeno, quitado u olvidado, CV043; un nombre repetido, CV490; mover la dirección o el distrito con una entrevista en el local que no pasó, CV491; un dato vacío, CV400 con su campo. Sin distrito ni código, conserva los que tenía. El distrito nuevo pasa a los avisos del local, sin gastar una publicación. El mismo op_id no lo hace dos veces. Devuelve el id del local.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.guardar_local(p_op_id uuid, p_local uuid, p_version integer, p_nombre text, p_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
  RETURNS uuid

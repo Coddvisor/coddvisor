@@ -6,7 +6,7 @@
 -- migración anterior, junto con la numeración de los que se repetían.
 --
 -- Errores propios: ninguno. La puerta que suma un local responde con su código
--- (CV480) en la base pública, con la migración que sigue; en la del ERP, donde
+-- (CV490) en la base pública, con la migración que sigue; en la del ERP, donde
 -- todavía nadie suma uno, con el 23505 de la tabla.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';

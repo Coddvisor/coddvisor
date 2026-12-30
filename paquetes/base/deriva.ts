@@ -148,7 +148,7 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la llama solo Talento, donde el nombre nuevo de un negocio espera al equipo; en la base del ERP nadie cambia el nombre todavía",
   // Corregir un local (R60 de Talento, RF-TAL-32).
   "identidad.agregar_local":
-    "en Talento, un nombre repetido responde con su propio código (CV480); en la base del ERP nadie suma un local todavía, y su índice lo frena igual",
+    "en Talento, un nombre repetido responde con su propio código (CV490); en la base del ERP nadie suma un local todavía, y su índice lo frena igual",
   "identidad.corregir_local_de":
     "la llama solo Talento, que antes mira las citas y los avisos del local; en la base del ERP nadie corrige un local todavía",
   // Entrar con el correo y un código (R47 de Talento): solo existe en Talento.

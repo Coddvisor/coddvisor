@@ -10,8 +10,8 @@
 -- Los candados van en el orden de olvidar un local: la fila del local, el de
 -- publicaciones del negocio y los avisos por su id.
 --
--- Error propio: CV481, el local tiene una entrevista que todavía no pasó. Usa
--- CV042, CV043, CV044, CV051, CV057, CV400 y CV480.
+-- Error propio: CV491, el local tiene una entrevista que todavía no pasó. Usa
+-- CV042, CV043, CV044, CV051, CV057, CV400 y CV490.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -40,12 +40,12 @@ begin
                       and e.inicia_en > pg_catalog.clock_timestamp());
   perform nucleo.cerrar_puerta();
   if v_hay then
-    raise exception 'Hay una entrevista en este local que todavía no pasó' using errcode = 'CV481';
+    raise exception 'Hay una entrevista en este local que todavía no pasó' using errcode = 'CV491';
   end if;
   return new;
 end
 $$;
-comment on function empleo.cita_antes_de_mover_el_local() is 'El disparador que frena (CV481) cambiar la dirección o el distrito de un local mientras tenga una entrevista en él, propuesta o aceptada, que no pasó (RF-TAL-32). Cambiar solo mayúsculas o espacios no cuenta. Las llamadas no lo impiden. Olvidar el local no pasa por aquí.';
+comment on function empleo.cita_antes_de_mover_el_local() is 'El disparador que frena (CV491) cambiar la dirección o el distrito de un local mientras tenga una entrevista en él, propuesta o aceptada, que no pasó (RF-TAL-32). Cambiar solo mayúsculas o espacios no cuenta. Las llamadas no lo impiden. Olvidar el local no pasa por aquí.';
 select nucleo.preparar_puerta('empleo.cita_antes_de_mover_el_local()');
 create trigger cita_antes_de_mover before update of direccion, distrito, division_territorial on nucleo.establecimiento
   for each row when (new.olvidado_en is null)
@@ -157,7 +157,7 @@ begin
   return p_local;
 end
 $$;
-comment on function empleo.guardar_local(uuid, uuid, integer, text, text, text, text, text) is 'La cuenta que administra todo el negocio abierto (CV044) corrige un local suyo, o suma uno si no dice cuál (RF-TAL-32). Corregir va sobre la versión que se vio (CV057); uno ajeno, quitado u olvidado, CV043; un nombre repetido, CV480; mover la dirección o el distrito con una entrevista en el local que no pasó, CV481; un dato vacío, CV400 con su campo. Sin distrito ni código, conserva los que tenía. El distrito nuevo pasa a los avisos del local, sin gastar una publicación. El mismo op_id no lo hace dos veces. Devuelve el id del local.';
+comment on function empleo.guardar_local(uuid, uuid, integer, text, text, text, text, text) is 'La cuenta que administra todo el negocio abierto (CV044) corrige un local suyo, o suma uno si no dice cuál (RF-TAL-32). Corregir va sobre la versión que se vio (CV057); uno ajeno, quitado u olvidado, CV043; un nombre repetido, CV490; mover la dirección o el distrito con una entrevista en el local que no pasó, CV491; un dato vacío, CV400 con su campo. Sin distrito ni código, conserva los que tenía. El distrito nuevo pasa a los avisos del local, sin gastar una publicación. El mismo op_id no lo hace dos veces. Devuelve el id del local.';
 select nucleo.preparar_puerta('empleo.guardar_local(uuid, uuid, integer, text, text, text, text, text)');
 grant execute on function empleo.guardar_local(uuid, uuid, integer, text, text, text, text, text) to coddvisor_app;
 

@@ -10,7 +10,7 @@
 -- Las dos viven o cambian solo en la base pública, porque llenan tablas de las
 -- cuentas: suman su línea a DERIVA_PERMITIDA.
 --
--- Error propio: CV480, otro local activo del negocio ya lleva ese nombre. Usa CV042,
+-- Error propio: CV490, otro local activo del negocio ya lleva ese nombre. Usa CV042,
 -- CV043, CV044, CV057 y 22023; CV192 viene de la lista de distritos.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
@@ -63,12 +63,12 @@ begin
        set nombre = p_nombre, direccion = p_direccion, distrito = v_distrito, division_territorial = v_division
      where tenant_id = v_tenant and id = p_local;
   exception when unique_violation then
-    raise exception 'Otro local del negocio ya se llama así' using errcode = 'CV480';
+    raise exception 'Otro local del negocio ya se llama así' using errcode = 'CV490';
   end;
   return true;
 end
 $$;
-comment on function identidad.corregir_local_de(uuid, integer, text, text, text, text) is 'Corrige el nombre, la dirección o el distrito de un local activo del negocio abierto (RF-TAL-32), sobre la versión que se vio (CV057). Con la cuenta firmada administrando todo el negocio (CV044); uno ajeno, quitado u olvidado, CV043; un nombre que ya lleva otro local activo, CV480. Sin distrito ni código, conserva los que tenía; con código, el nombre lo pone la lista (CV192); un distrito escrito deja el código vacío. Devuelve si algo cambió. La ejecuta solo empleo.guardar_local, que mira antes las citas y pasa el distrito a los avisos.';
+comment on function identidad.corregir_local_de(uuid, integer, text, text, text, text) is 'Corrige el nombre, la dirección o el distrito de un local activo del negocio abierto (RF-TAL-32), sobre la versión que se vio (CV057). Con la cuenta firmada administrando todo el negocio (CV044); uno ajeno, quitado u olvidado, CV043; un nombre que ya lleva otro local activo, CV490. Sin distrito ni código, conserva los que tenía; con código, el nombre lo pone la lista (CV192); un distrito escrito deja el código vacío. Devuelve si algo cambió. La ejecuta solo empleo.guardar_local, que mira antes las citas y pasa el distrito a los avisos.';
 select nucleo.preparar_puerta('identidad.corregir_local_de(uuid, integer, text, text, text, text)');
 grant execute on function identidad.corregir_local_de(uuid, integer, text, text, text, text) to coddvisor_puertas_empleo;
 
@@ -103,7 +103,7 @@ begin
     insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, division_territorial, zona_horaria)
       values (v_tenant, v_id, v_empresa, p_nombre, p_direccion, p_distrito, p_division_territorial, p_zona_horaria);
   exception when unique_violation then
-    raise exception 'Otro local del negocio ya se llama así' using errcode = 'CV480';
+    raise exception 'Otro local del negocio ya se llama así' using errcode = 'CV490';
   end;
   perform identidad.anotar_operacion(p_op_id, 'agregar_local', v_huella, pg_catalog.jsonb_build_object('id', v_id));
   return v_id;
