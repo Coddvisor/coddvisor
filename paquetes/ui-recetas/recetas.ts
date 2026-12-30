@@ -126,6 +126,8 @@ const PESTANA = [
   "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
   "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:min-w-0",
   "group-data-nombres-largos/barra:max-tabbar:not-aria-[current=page]:[&>span]:sr-only",
+  // Con cuatro, un nombre largo usa sus dos líneas siempre: van más juntas, y el ícono no toca la raya de arriba.
+  "group-data-cuatro/barra:gap-0 group-data-cuatro/barra:[&>span]:leading-(--leading-figure)",
   // Con cuatro pestañas dejan de caber antes.
   "group-data-cuatro/barra:max-tabbar-four:px-0",
   "group-data-cuatro/barra:max-tabbar-four:not-aria-[current=page]:min-w-0",

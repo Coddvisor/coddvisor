@@ -915,3 +915,28 @@ test("RF-TAL-52: el enlace no espera a las listas: el panel se puede cerrar, y s
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(invitaciones(page)).toContainText("Lucía Rápida");
 });
+
+test("RF-TAL-52, EX-18: en el teléfono, los cuatro nombres de la barra de abajo entran, y ningún ícono toca la raya", async ({
+  page,
+}) => {
+  await administra(page, PERSONAS.administraVeLaBarra);
+  await abrir(page);
+  const barra = page.locator("[data-barra-de-abajo]");
+  await expect(barra.getByRole("link")).toHaveCount(3);
+  const medidas = await barra.evaluate((b) => {
+    const { top, bottom } = b.getBoundingClientRect();
+    // Lo que se ve: el menú de la cuenta, cerrado, también vive aquí.
+    const lugares = [...b.querySelectorAll("a, button")].filter((p) => p.checkVisibility());
+    return lugares.map((p) => ({
+      nombre: p.textContent,
+      arriba: (p.querySelector("svg")?.getBoundingClientRect().top ?? 0) - top,
+      abajo: bottom - (p.querySelector("span")?.getBoundingClientRect().bottom ?? 0),
+    }));
+  });
+  expect(medidas).toHaveLength(4);
+  for (const m of medidas) {
+    // La raya de la marcada mide 2.
+    expect(m.arriba, `el ícono de «${m.nombre}»`).toBeGreaterThan(3);
+    expect(m.abajo, `el nombre «${m.nombre}»`).toBeGreaterThan(3);
+  }
+});

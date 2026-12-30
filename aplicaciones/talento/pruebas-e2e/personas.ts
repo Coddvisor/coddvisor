@@ -141,6 +141,7 @@ export const PERSONAS = {
   administraLlegaTarde: { correo: "administra-llega-tarde@example.com", nombre: "Marta Quispe" },
   administraQuita: { correo: "administra-quita@example.com", nombre: "Marta Quispe" },
   administraVeMas: { correo: "administra-ve-mas@example.com", nombre: "Marta Quispe" },
+  administraVeLaBarra: { correo: "administra-ve-la-barra@example.com", nombre: "Marta Quispe" },
   administraVence: { correo: "administra-vence@example.com", nombre: "Marta Quispe" },
   administraListasLentas: {
     correo: "administra-listas-lentas@example.com",
