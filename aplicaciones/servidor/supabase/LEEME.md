@@ -60,14 +60,14 @@ que protege es que a `main` solo llega lo que un administrador aprueba al unir.
 
 Variables (**Environment variables**; no son secretas):
 
-| Nombre                      | Qué es                                                  | Lo usan                                                                              |
-| --------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `TALENTO_SUPABASE_PROYECTO` | La referencia del proyecto (las letras de su dirección) | Todos los flujos de Talento. Cada uno se niega si la conexión no es de este proyecto |
-| `TALENTO_REGION`            | `sa-east-1`                                             | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04)              |
-| `TALENTO_ORIGEN`            | `https://talento.coddvisor.com`                         | Desplegar                                                                            |
-| `CLOUDFLARE_ACCOUNT_ID`     | La cuenta de Cloudflare del Worker                      | Desplegar                                                                            |
-| `TALENTO_PAIS`              | `PE`: el país donde opera, en dos letras mayúsculas     | Desplegar. Sin ella no se cuentan las visitas ni se ven las cifras (RF-TAL-24)       |
-| `CORREO_DE_CODIGOS_REMITENTE` | De quién llegan los códigos: `Coddvisor Talento <codigos@su-dominio>` | Desplegar. Va con `CORREO_DE_CODIGOS_LLAVE` (abajo, «Encender los códigos») |
+| Nombre                        | Qué es                                                                | Lo usan                                                                              |
+| ----------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `TALENTO_SUPABASE_PROYECTO`   | La referencia del proyecto (las letras de su dirección)               | Todos los flujos de Talento. Cada uno se niega si la conexión no es de este proyecto |
+| `TALENTO_REGION`              | `sa-east-1`                                                           | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04)              |
+| `TALENTO_ORIGEN`              | `https://talento.coddvisor.com`                                       | Desplegar                                                                            |
+| `CLOUDFLARE_ACCOUNT_ID`       | La cuenta de Cloudflare del Worker                                    | Desplegar                                                                            |
+| `TALENTO_PAIS`                | `PE`: el país donde opera, en dos letras mayúsculas                   | Desplegar. Sin ella no se cuentan las visitas ni se ven las cifras (RF-TAL-24)       |
+| `CORREO_DE_CODIGOS_REMITENTE` | De quién llegan los códigos: `Coddvisor Talento <codigos@su-dominio>` | Desplegar. Va con `CORREO_DE_CODIGOS_LLAVE` (abajo, «Encender los códigos»)          |
 
 Secretos (**Environment secrets**):
 
@@ -81,7 +81,7 @@ Secretos (**Environment secrets**):
 | `TALENTO_CORREO_COLA`                          | El correo de quien atiende la cola (A5)                                                | Preparar                           | Igual                                                                                                                    |
 | `TALENTO_TRABAJOS_SECRETO`                     | El secreto con que el reloj de la base despierta a la función `trabajos`               | Preparar                           | Solo esa función                                                                                                         |
 | `TALENTO_REPARTIDOR_SECRETO`                   | El secreto que comparten la función `talento` y el Worker (abajo)                      | Desplegar                          | Solo la puerta de /api                                                                                                   |
-| `CORREO_DE_CODIGOS_LLAVE` | La llave de Resend que manda los códigos para entrar con el correo | Desplegar | Solo enviar, y solo desde el dominio de los códigos, si se crea así en Resend |
+| `CORREO_DE_CODIGOS_LLAVE`                      | La llave de Resend que manda los códigos para entrar con el correo                     | Desplegar                          | Solo enviar, y solo desde el dominio de los códigos, si se crea así en Resend                                            |
 | `BASE_DE_DATOS_URL_PADRON`                     | La dirección de `coddvisor_entrada_padron`, que solo carga el padrón                   | Padrón de la SUNAT                 | Solo cargar el padrón                                                                                                    |
 | `BASE_DE_DATOS_URL_TRABAJOS`                   | La dirección de `coddvisor_entrada_vigia`, para la vigía                               | Padrón de la SUNAT                 | Solo mirar                                                                                                               |
 
@@ -106,7 +106,9 @@ secreto viejo al nuevo, `/api` responde 403.
 
 **Encender los códigos por correo** (R47, RF-TAL-55). La variable y el secreto de
 arriba, juntos, son el único interruptor: con los dos, cualquiera puede pedir un
-código. No se ponen hasta que:
+código. **No se dejan puestos «para después»:** la próxima unión a `main` que
+publique Talento los enciende, aunque el cambio sea de otra cosa. No se ponen
+hasta que:
 
 1. el aviso de privacidad publicado nombre a Resend y esté hecho el trámite por
    enviar datos a otro país;
@@ -121,14 +123,16 @@ la pide sin mostrarla ni dejarla en el historial:
 gh secret set CORREO_DE_CODIGOS_LLAVE --env talento --repo Coddvisor/coddvisor
 ```
 
-Después se corre «Desplegar Talento real», desde `main`. El paso «Guardar el
+Para no esperar a la próxima unión se corre «Desplegar Talento real», desde
+`main`. El paso «Guardar el
 secreto compartido» dice si quedó encendido o apagado.
 
 **Para apagarlos** se borra cualquiera de los dos del entorno y se corre el mismo
 flujo: los quita también de la función. Borrarlos en GitHub, sin correrlo, no apaga
-nada. Si no puede esperar los minutos que tarda, borre `CORREO_DE_CODIGOS_LLAVE` en
-Supabase (**Edge Functions**, **Secrets**) y además en GitHub: si no, la próxima
-publicación la devuelve.
+nada. Van solo en el entorno `talento`: con el mismo nombre en el repositorio o en la
+organización, GitHub usaría ese. Si es urgente (una fuga, por ejemplo), revoque la llave en Resend: deja de
+enviar en ese momento. La pantalla seguirá ofreciendo el correo, y dirá que no
+salió, hasta que termine ese flujo.
 
 **El 21-dic-2026 faltaban los dos del padrón.** Por eso «Padrón de la SUNAT»
 falla cada día desde el 17-dic-2026 con «Falta BASE_DE_DATOS_URL_PADRON», y sin

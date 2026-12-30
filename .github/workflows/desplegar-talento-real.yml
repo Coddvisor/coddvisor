@@ -329,14 +329,16 @@ jobs:
               *[\"\\$\`$'\n\r']*) echo "::error::$nombre trae un carácter que rompería el archivo de variables (comillas, barra, signo de dinero o salto de línea). No se publica nada."; exit 1 ;;
             esac
           done
-          # Los códigos por correo son opcionales: sin los dos, están apagados. Uno mal
-          # escrito sí frena: encendería una entrada que no puede mandar nada.
-          if [ -n "$CORREO_DE_CODIGOS_LLAVE" ] && ! [[ "$CORREO_DE_CODIGOS_LLAVE" =~ ^[A-Za-z0-9_-]+$ ]]; then
-            echo "::error::CORREO_DE_CODIGOS_LLAVE lleva solo letras, números, guion y guion bajo, sin espacios ni saltos de línea. Péguela otra vez en el entorno «talento». No se publica nada."
-            exit 1
-          fi
-          remitente='^[^<>@]+ <[^<>@[:space:]]+@[^<>@[:space:]]+[.][^<>@[:space:]]+>$'
-          if [ -n "$CORREO_DE_CODIGOS_REMITENTE" ]; then
+          # Los códigos por correo son opcionales: sin los dos, están apagados, y uno
+          # solo avisa. Con los dos, uno mal escrito frena: encendería una entrada que
+          # no puede mandar nada. Se mira solo con los dos: si no, un remitente mal
+          # escrito impediría apagar quitando la llave.
+          if [ -n "$CORREO_DE_CODIGOS_LLAVE" ] && [ -n "$CORREO_DE_CODIGOS_REMITENTE" ]; then
+            if ! [[ "$CORREO_DE_CODIGOS_LLAVE" =~ ^re_[A-Za-z0-9_-]+$ ]]; then
+              echo "::error::CORREO_DE_CODIGOS_LLAVE no es una llave de Resend: empieza por re_ y lleva solo letras, números, guion y guion bajo, sin espacios ni saltos de línea. Péguela otra vez en el entorno «talento». No se publica nada."
+              exit 1
+            fi
+            remitente='^[^<>@[:cntrl:][:space:]][^<>@[:cntrl:]]* <[A-Za-z0-9._+-]+@([A-Za-z0-9-]+[.])+[A-Za-z]+>$'
             case "$CORREO_DE_CODIGOS_REMITENTE" in
               *[\"\\$\`$'\n\r']*) bien=no ;;
               *) if [[ "$CORREO_DE_CODIGOS_REMITENTE" =~ $remitente ]]; then bien=si; else bien=no; fi ;;
@@ -345,10 +347,9 @@ jobs:
               echo "::error::CORREO_DE_CODIGOS_REMITENTE se escribe como «Coddvisor Talento <codigos@su-dominio>», en una línea y sin comillas, barra ni signo de dinero. No se publica nada."
               exit 1
             fi
-          fi
-          if [ -n "$CORREO_DE_CODIGOS_LLAVE" ] && [ -z "$CORREO_DE_CODIGOS_REMITENTE" ]; then
+          elif [ -n "$CORREO_DE_CODIGOS_LLAVE" ]; then
             echo "::warning::Falta CORREO_DE_CODIGOS_REMITENTE, que es una variable del entorno «talento»: se publica con los códigos por correo apagados."
-          elif [ -z "$CORREO_DE_CODIGOS_LLAVE" ] && [ -n "$CORREO_DE_CODIGOS_REMITENTE" ]; then
+          elif [ -n "$CORREO_DE_CODIGOS_REMITENTE" ]; then
             echo "::warning::Falta CORREO_DE_CODIGOS_LLAVE, que es un secreto del entorno «talento»: se publica con los códigos por correo apagados."
           fi
       # Antes de tocar el secreto: «trabajos» no tiene la puerta de /api (la suya
@@ -414,20 +415,21 @@ jobs:
           if [ -n "$CORREO_DE_CODIGOS_LLAVE" ] && [ -n "$CORREO_DE_CODIGOS_REMITENTE" ]; then
             printf 'CORREO_DE_CODIGOS_LLAVE="%s"\nCORREO_DE_CODIGOS_REMITENTE="%s"\n' \
               "$CORREO_DE_CODIGOS_LLAVE" "$CORREO_DE_CODIGOS_REMITENTE" >> "$carpeta/funcion.env"
-            echo "Entrar con el correo y un código: encendido."
+            codigos=encendido
           else
             existentes="$(supabase secrets list --project-ref "$TALENTO_SUPABASE_PROYECTO" --output json | jq -r '.[].name')"
             sobran=()
             for nombre in CORREO_DE_CODIGOS_LLAVE CORREO_DE_CODIGOS_REMITENTE; do
-              if printf '%s\n' "$existentes" | grep -qx "$nombre"; then sobran+=("$nombre"); fi
+              if grep -qx "$nombre" <<< "$existentes"; then sobran+=("$nombre"); fi
             done
             if [ "${#sobran[@]}" -gt 0 ]; then
               supabase secrets unset "${sobran[@]}" --project-ref "$TALENTO_SUPABASE_PROYECTO" --yes
             fi
-            echo "Entrar con el correo y un código: apagado."
+            codigos=apagado
           fi
           printf '{"CODDVISOR_TALENTO_SECRETO":"%s"}' "$TALENTO_REPARTIDOR_SECRETO" > "$carpeta/worker.json"
           supabase secrets set --project-ref "$TALENTO_SUPABASE_PROYECTO" --env-file "$carpeta/funcion.env"
+          echo "Entrar con el correo y un código: $codigos."
       # Sin el pase de Supabase en el encabezado, como pide config.toml: la puerta
       # es el secreto del repartidor. Va al final, con la imagen de Docker ya
       # bajada por el paso de «trabajos»: el día que el secreto se cambia, /api

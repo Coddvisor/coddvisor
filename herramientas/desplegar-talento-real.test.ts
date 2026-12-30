@@ -926,6 +926,11 @@ exit 0
     assert.include(r.guardado, 'GOOGLE_CLIENTE_ID="cliente-de-prueba"\n');
     assert.strictEqual(r.quitar, "");
     assert.notInclude(r.dicho, LLAVE);
+    assert.include(r.dicho, "un código: encendido.");
+    // Si no se pudo guardar, no dice que quedó encendido.
+    const mal = guardarCon(llaves, LAS_DOS, "set");
+    assert.notStrictEqual(mal.estado, 0);
+    assert.notInclude(mal.dicho, "encendido");
   });
 
   it("RF-TAL-55: sin ellas, el flujo termina bien, no guarda ninguna y no avisa de más", () => {
@@ -947,6 +952,7 @@ exit 0
       for (const una of LAS_DOS) assert.include(r.quitar, una);
       assert.notInclude(r.quitar, "GOOGLE");
       assert.include(r.quitar, "--yes", "nadie contesta la pregunta de la CLI");
+      assert.include(r.dicho, "un código: apagado.");
     }
     const { quitar } = guardarCon({}, ["CORREO_DE_CODIGOS_LLAVE"]);
     assert.notInclude(quitar, "CORREO_DE_CODIGOS_REMITENTE");
@@ -964,6 +970,8 @@ exit 0
     for (const [llaves, falta] of [
       [{ llave: LLAVE }, "CORREO_DE_CODIGOS_REMITENTE"],
       [{ remitente: REMITENTE }, "CORREO_DE_CODIGOS_LLAVE"],
+      // Mal escrito no impide apagar quitando la llave.
+      [{ remitente: "Coddvisor" }, "CORREO_DE_CODIGOS_LLAVE"],
     ] as const) {
       const { estado, dicho } = revisarCon(llaves);
       assert.strictEqual(estado, 0);
@@ -972,7 +980,14 @@ exit 0
   });
 
   it("RF-TAL-55: una mal escrita no se publica, y no se dice la llave", () => {
-    for (const llave of ["con espacio", 'con"comilla', "con$dinero", "dos\nlineas", "termina\n"]) {
+    for (const llave of [
+      "re_con espacio",
+      're_con"comilla',
+      "re_con$dinero",
+      "re_dos\nlineas",
+      "re_termina\n",
+      "otra-llave",
+    ]) {
       const { estado, dicho } = revisarCon({ llave, remitente: REMITENTE });
       assert.strictEqual(estado, 1, llave);
       assert.include(dicho, "CORREO_DE_CODIGOS_LLAVE");
@@ -988,6 +1003,10 @@ exit 0
       "Coddvisor\\n <a@b.test>",
       "Coddvisor <a@b.test>\n",
       "Coddvisor <a@b.test> <c@d.test>",
+      "Coddvisor <a@b.test,c>",
+      "Coddvisor <a@b.test.>",
+      " <a@b.test>",
+      "Coddvisor\u001b <a@b.test>",
     ]) {
       const { estado, dicho } = revisarCon({ llave: LLAVE, remitente });
       assert.strictEqual(estado, 1, remitente);
