@@ -27,11 +27,11 @@ cerca de su casa, con el sueldo a la vista» y ve los avisos con el sueldo prime
 
 | Pieza | Hoy | Queda |
 |---|---|---|
-| Cabecera | El logo y el menú siguen el ancho del contenido | De lado a lado, como la maqueta. En el celular, sin cuenta, el botón de entrar arriba |
+| Cabecera | El logo y el menú siguen el ancho del contenido | De lado a lado y pegada arriba al bajar, como la maqueta. En el celular, sin cuenta, el botón de entrar arriba |
 | Pie | Solo «Libro de reclamaciones» | «Talento, trabajo cerca de su casa. Una parte de Coddvisor.», «Para negocios», «Privacidad» si su página existe, y el libro |
 | Encabezado de página | Título y bajada separados | Título y bajada juntos, y la acción a la derecha con su ícono |
 | Tarjetas | Títulos grandes | El título de tarjeta de la maqueta |
-| Campos | Uno por renglón | De dos en dos en la computadora; uno en el celular |
+| Campos | Uno por renglón | De dos en dos en la computadora; uno en el celular. En esta ronda, solo Registre su negocio |
 | Píldoras y botones | Más grandes | Las medidas de la maqueta, sin bajar de 48 px de alto |
 
 La cabecera de página y las tarjetas salen de R46 (`claude/r46-como-la-maqueta`),
@@ -41,11 +41,11 @@ no se inventan otras.
 
 | Pantalla | Lo que cambia de diseño | Lo que la maqueta dibuja y no existe todavía |
 |---|---|---|
-| Inicio | La portada sigue oscura, pero le habla a quien busca trabajo, con la tarjeta «Así ve su postulación» al lado. A quien ya entró, lo saluda por su nombre y la tarjeta muestra su postulación más avanzada, si tiene | El buscador y los filtros (R31), las tres cifras, «Responde al 93 %» |
+| Inicio | La portada sigue oscura, pero le habla a quien busca trabajo, con la tarjeta «Así ve su postulación» al lado. A quien ya entró, lo saluda por su nombre encima del título, y la tarjeta muestra su postulación más avanzada, si tiene. La tarjeta va solo en la computadora, como en la maqueta | El buscador y los filtros (R31), las tres cifras, «Responde al 93 %» |
 | Lista de avisos | Tarjetas chicas con el sueldo primero y, en la computadora, el aviso elegido al lado. En el celular, tocar un aviso abre su página | Guardar con el corazón, «Responde en 2 días», ordenar |
 | Ficha de un trabajo | Fondo claro, el negocio arriba con sus iniciales, el sueldo grande, lo demás en etiquetas y bloques, y la barra fija con «Quiero postular» | Fotos, mapa, «Lo que se lleva a casa», «Cómo trata a su gente», compartir |
-| Postular | El panel sobre la ficha, con «Así le verá el negocio» primero | Las preguntas del negocio |
-| Mis postulaciones | Una sola lista con filas en vez de tarjetas sueltas, y «Lo que sigue» en cada una | Los filtros con cantidades, «Para usted», valorar, los documentos por vencer |
+| Postular | El panel sobre la ficha, con «Así le verá el negocio» primero y «Enviar postulación» en ámbar | Las preguntas del negocio |
+| Mis postulaciones | Ya es una sola lista con filas; suma «Lo que sigue» en las que siguen abiertas | Los filtros con cantidades, «Para usted», valorar, los documentos por vencer |
 | Mi cuenta | Los títulos y los espacios de la maqueta | Los avisos por correo (R37), el país |
 | Entrar y Para negocios | El título junto a su bajada y los textos de la maqueta. El correo es de R47 | |
 
@@ -112,3 +112,14 @@ Ninguna.
   la lista, no (RF-TAL-07).
 - La portada de Mi negocio, la campana y los menús son de R46, R56 y R52: esta ronda parte
   de lo que dejen.
+- ¿Dónde va el saludo a quien ya entró? Encima del título. Se descartó que lo reemplace,
+  como en la maqueta: el título cambiaría delante de la persona, que es lo que RF-TAL-07
+  prohíbe. FA, 2026-12-30.
+- ¿De qué color es «Enviar postulación»? Ámbar, como la maqueta. Cambia la decisión 9 de
+  R12, que no dejaba ningún ámbar en un panel. FA, 2026-12-30.
+- ¿La cabecera se queda pegada arriba al bajar? Sí, en la última entrega. FA, 2026-12-30.
+- El primer aviso ya abierto al lado y una sola opción de sueldo en la tarjeta salen de la
+  regla: así lo dibuja la maqueta. Las demás opciones se leen al abrir el aviso.
+- La maqueta dice que cada aviso trae el horario y en cuántos días responden. Talento no
+  tiene esos datos en la lista: el Inicio dice «Cada aviso dice cuánto paga y cuántas horas
+  son. Postular no le cuesta nada.»

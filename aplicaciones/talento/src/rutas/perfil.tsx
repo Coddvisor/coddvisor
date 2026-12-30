@@ -28,6 +28,7 @@ const perfil_ = createRoute({
     cuenta: string;
     correo: string;
     perfil: Perfil | null;
+    seLlama: string | null;
     cat: Catalogos;
     para: ParaElegir | null;
   }> => {
@@ -40,7 +41,9 @@ const perfil_ = createRoute({
     ]);
     if (!quien.ok) throw new Error(quien.clave);
     soloElBorradorDe(quien.datos.id);
-    return { cuenta: quien.datos.id, correo: quien.datos.correo, perfil, cat, para };
+    // Quien entró con un código escribió su nombre al entrar: su perfil nuevo llega con él (RF-TAL-55).
+    const seLlama = quien.datos.entroCon === "codigo" ? quien.datos.nombre : null;
+    return { cuenta: quien.datos.id, correo: quien.datos.correo, perfil, seLlama, cat, para };
   },
   component: lazyRouteComponent(
     siYaNoEsta(() => import("./pantalla-de-perfil.tsx")),
