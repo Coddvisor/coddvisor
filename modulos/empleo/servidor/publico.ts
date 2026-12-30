@@ -10,6 +10,7 @@ export type {
 } from "./puertas.ts";
 export type { DependenciasDeEmpleo } from "./rutas.ts";
 export { CONSULTA_DE_LA_LISTA_PUBLICA, MAXIMO_DE_DISTRITOS, rutasDeEmpleo } from "./rutas.ts";
+export { dejarLoLeido, falloAlCambiarDeLado, ladoDeLaCuenta } from "./rutas-del-lado.ts";
 export type {
   DefinicionDeTrabajo,
   DependenciasDeTrabajos,

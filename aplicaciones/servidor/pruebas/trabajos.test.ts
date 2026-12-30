@@ -224,7 +224,7 @@ describe("RF-TAL-20: anonimizar_vencidos", () => {
     expect(de(reciente)?.situacion).not.toBe("olvidada");
     // La segunda corrida no encuentra nada.
     expect(await trabajos().de("anonimizar_vencidos").manejar({}, "x")).toBe(
-      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 0 mensajes a Coddvisor",
+      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 0 mensajes a Coddvisor, 0 perfiles de dueñas",
     );
   });
 });
@@ -291,7 +291,9 @@ describe("RF-TAL-20: la fase de los perfiles no vuelve a empezar en la misma cor
     const base: BaseDeEmpleo = {
       async enTransaccion(fn) {
         return fn({
-          consultar: async (_q, p = []) => {
+          consultar: async (q, p = []) => {
+            // Al final corre aparte el borrado del perfil de las dueñas (RF-TAL-60).
+            if (!q.includes("trabajo_anonimizar_vencidos")) return [{ n: 0 }] as never[];
             llamadas.push([...p]);
             return [{ r: respuestas[llamadas.length - 1] }] as never[];
           },
@@ -328,7 +330,7 @@ describe("RF-TAL-47: los mensajes a Coddvisor, en el trabajo de cada noche", () 
     });
     const anonimizar = lista.find((t) => t.nombre === "anonimizar_vencidos") as DefinicionDeTrabajo;
     expect(await anonimizar.manejar({}, "x")).toBe(
-      "vueltas 3: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 13 mensajes a Coddvisor",
+      "vueltas 3: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 13 mensajes a Coddvisor, 0 perfiles de dueñas",
     );
   });
 });

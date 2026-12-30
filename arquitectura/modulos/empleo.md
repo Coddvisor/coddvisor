@@ -1382,6 +1382,34 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
   página: claro en la clara y oscuro en la oscura.
 - **Esconder no es permitir:** quién puede ver o hacer algo lo decide la base.
 
+## Una cuenta para cada lado (R53, 30-dic-2026)
+
+La cuenta de quien trabaja en un negocio, también suspendida, no busca trabajo
+(RF-TAL-60). **La regla está apagada** (`talento.una_cuenta_por_lado` en 0): la
+enciende su propia solicitud, con las pantallas publicadas y Talento abierto.
+
+- **Hacia buscar trabajo** la miran `empleo.postular` y `empleo.guardar_perfil`
+  (CV480). **Hacia el negocio**, el disparador `el_lado_de_la_cuenta` de
+  `identidad.membresia` (`empleo.al_sumarse_a_un_negocio`): registrar con un perfil
+  o una postulación da CV481; aceptar una invitación retira lo que tenía en otros
+  negocios. Los dos corren con el candado de la persona tomado. El disparador va
+  después de `copia_en_el_indice` por su nombre: no lo cambie.
+- **Nada se retira sin haberlo leído.** `empleo.al_aceptar` dice cuántas
+  postulaciones y entrevistas se van y da una huella; la ruta de aceptar la deja en
+  `coddvisor.enterado` y el disparador la compara (CV482). Solo responde con una
+  invitación vigente a ese correo: si no, diría de qué negocio es un aviso.
+- **El perfil de la dueña principal** se borra en la fecha que leyó
+  (`perfil_postulante.se_borra_en`, `empleo.leer_aviso_de_borrado`; CV484 si no le
+  toca). Lo hace `empleo.trabajo_borrar_perfiles`, al final de
+  `anonimizar_vencidos`. Si algo volvió a estar en curso o guardó su perfil, el
+  plazo empieza otra vez. Una columna nueva del perfil se vacía en
+  `empleo.vaciar_perfil_de`, que usan olvidar y este trabajo.
+- **Las rutas:** `GET /api/talento/mi-lado`, `GET /api/talento/al-aceptar/{negocioId}`
+  y `POST /api/talento/perfil/aviso-de-borrado`, que siempre pide decir de qué
+  cuenta es la pestaña. `GET /api/cuenta` suma `trabajaEnUnNegocio` y
+  `unaCuentaPorLado`. `identidad` no conoce la regla: la aplicación le pasa el lado,
+  lo leído y el texto de sus errores.
+
 ## Lo que se decidió en R56 (la campana y Novedades, 30-dic-2026)
 
 La cumple RF-TAL-63. El plan: `../talento/rondas/r56-novedades/`. Por ahora es solo
