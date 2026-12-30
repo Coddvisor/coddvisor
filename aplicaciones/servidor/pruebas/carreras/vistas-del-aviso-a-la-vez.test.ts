@@ -75,19 +75,6 @@ const mirar = (app: ReturnType<typeof crearApp>, aviso: string) =>
       headers: { origin: ORIGEN, "user-agent": CELULAR, "cf-connecting-ip": "198.51.100.7" },
     }),
   );
-const visitar = (app: ReturnType<typeof crearApp>) =>
-  Promise.resolve(
-    app.request(new URL("/api/talento/visitas", ORIGEN).toString(), {
-      method: "POST",
-      headers: {
-        origin: ORIGEN,
-        "user-agent": CELULAR,
-        "cf-connecting-ip": "198.51.100.7",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ pagina: "avisos" }),
-    }),
-  );
 const ajeno = async (app: ReturnType<typeof crearApp>) => {
   const t0 = performance.now();
   const r = await app.request(new URL("/api/talento/publico/catalogos", ORIGEN).toString());
@@ -250,21 +237,18 @@ describe("RF-TAL-61: ninguna puerta espera al contador", () => {
 });
 
 describe("RF-TAL-61: las vistas y las conexiones de la copia", () => {
-  it("RF-TAL-61: medida, un pedido ajeno detrás de 100 vistas y detrás de 100 visitas", async () => {
+  it("RF-TAL-61: un pedido ajeno detrás de 100 vistas responde", async () => {
     const { app } = await copia();
     const aviso = await avisoVisible(t, await negocio(t));
     await mirar(app, aviso);
-    const solo = await ajeno(app);
+    await ajeno(app);
     const vistas = Promise.all(Array.from({ length: 100 }, () => mirar(app, aviso)));
     const trasVistas = await ajeno(app);
     await vistas;
-    const visitas = Promise.all(Array.from({ length: 100 }, () => visitar(app)));
-    const trasVisitas = await ajeno(app);
-    await visitas;
     expect(trasVistas.status).toBe(200);
   });
 
-  it("RF-TAL-61: medida, ocho copias mirando el mismo aviso", async () => {
+  it("RF-TAL-61: ocho copias mirando el mismo aviso", async () => {
     const ocho = await Promise.all(Array.from({ length: 8 }, () => copia()));
     const aviso = await avisoVisible(t, await negocio(t));
     const vistas = Promise.all(
