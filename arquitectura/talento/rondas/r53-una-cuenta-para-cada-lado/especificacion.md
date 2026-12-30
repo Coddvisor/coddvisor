@@ -3,6 +3,7 @@
 Autor: FA
 Fecha: 2026-12-29
 Cumple: RF-TAL-60, RF-TAL-59, RF-TAL-02, RF-TAL-08, RF-TAL-18, EX-02, EX-04, EX-22
+Aprobó: FA, 2026-12-29
 
 ## Para qué
 
@@ -30,7 +31,8 @@ de su negocio porque le pide otro correo [HIPÓTESIS: no está medido].
 
 **La regla.** Una cuenta es del lado del negocio mientras trabaja en alguno, como dueña
 o como integrante. Si no, es de quien busca trabajo. Nadie lo elige en una pantalla: lo
-dice lo que la cuenta ya es.
+dice lo que la cuenta ya es. A quien suspenden sigue siendo del equipo hasta que le den de
+baja: mientras tanto no busca trabajo con esa cuenta.
 
 1. **La dueña que toca «Quiero postular».** Lee que esa cuenta es de su negocio y que
    para postular entre con otro correo. Un botón cierra la sesión y la lleva a entrar, y
@@ -44,11 +46,15 @@ dice lo que la cuenta ya es.
 3. **A Carlos lo contratan y lo invitan al mismo correo.** Antes de aceptar lee qué va a
    pasar, y recién ahí acepta:
    - Sus postulaciones a otros negocios se retiran, como si él las retirara (RF-TAL-09).
-     La del negocio que lo invita queda como está.
+     La del negocio que lo invita queda como está, y la ve en la misma fila del punto 5.
    - Su perfil se guarda sin que ningún negocio lo vea.
    - Si no acepta, no cambia nada.
 4. **Carlos deja ese trabajo.** Si ya no trabaja en ningún negocio, su cuenta vuelve a
    ser de quien busca trabajo, con el perfil que tenía. Lo retirado no vuelve.
+   - No depende de que el negocio le dé la baja: Mi cuenta lleva «Dejar este negocio», con
+     una pregunta antes. Sale en el momento, también si está suspendido, y el negocio lo ve
+     de baja en Su equipo. Para volver necesita otra invitación.
+   - La dueña principal no la tiene: su negocio no puede quedar sin nadie.
 5. **Las cuentas que hoy tienen las dos cosas** quedan del lado del negocio desde el día
    en que esto se publica:
    - **Sus postulaciones en curso siguen hasta terminar.** Las ve y las responde desde
@@ -57,6 +63,8 @@ dice lo que la cuenta ya es.
    - **Si es la dueña,** su perfil se borra 30 días después de terminar la última. Mi
      cuenta se lo dice con la fecha. Los 30 días empiezan el día en que ve ese aviso, para
      que nadie pierda su perfil sin haberlo leído.
+     Mientras tanto lo puede leer, para copiarlo a otra cuenta, y no lo cambia. Si antes
+     deja de tener negocio, no se borra.
    - **Si trabaja en un negocio ajeno,** su perfil queda guardado, como el de Carlos.
 6. **La fila provisional de R52 se quita,** en los dos sentidos.
 
@@ -93,6 +101,9 @@ dónde postuló.
 - **Averiguar si dos cuentas son de la misma persona.** No se busca ni se le dice a nadie.
 - **El equipo de Coddvisor.** Su panel no es ninguno de los dos lados.
 - **Elegir entre varios negocios.** Es de R24.
+- **Los negocios del sistema de gestión.** Hoy los negocios de esta base son los de Talento.
+  Cuando alguien cobre en una tienda con esta misma cuenta, habrá que decidir si eso también
+  cuenta como trabajar en un negocio.
 - **Avisar por correo** que el perfil se va a borrar. Los avisos por correo son de R37.
 - **La app del teléfono** (R16): usa las mismas reglas del servidor, y sus pantallas las
   trae su ronda.
@@ -109,8 +120,7 @@ oscuro.
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: a quien suspenden de su negocio, sin darle de baja, ¿se le deja
-  buscar trabajo con esa cuenta? Si postula y después lo reactivan, tendría las dos cosas.]
+Ninguna.
 
 ## Aclaraciones
 
@@ -126,3 +136,15 @@ oscuro.
   porque todavía no hay avisos por correo.
 - ¿Y quien hoy tiene las dos cosas sin ser dueño? Como quien acepta una invitación: su
   perfil queda guardado. FA, 2026-12-29.
+- ¿Y a quien suspenden, sin darle de baja? No busca trabajo con esa cuenta hasta la baja.
+  Así, si lo reactivan, no hay nada que deshacer. FA, 2026-12-29.
+- Si el dueño no le da la baja, ¿queda trabado? No: puede salir él mismo desde Mi cuenta. Se
+  descartó dejarlo en manos del negocio. FA, 2026-12-29.
+- ¿Qué es una postulación «en curso»? La que no terminó: ni retirada, ni respondida con
+  «Esta vez no», ni cerrada con su aviso, ni vencida. Es lo que ya dicen RF-TAL-09,
+  RF-TAL-12, RF-TAL-15 y RF-TAL-23.
+- ¿Pedir que le pasen un negocio (RF-TAL-38) cuenta como registrarlo? Sí: quien ya busca
+  trabajo lo pide con otro correo, por la respuesta sobre registrar. Lo cumple R27 cuando se
+  construya. Quien pierde su negocio por ese pedido vuelve a buscar trabajo.
+- ¿Y si se restaura una copia de la base? Lo retirado se vuelve a retirar y la baja se vuelve
+  a dar, como ya dice RF-TAL-16. Ninguna cuenta queda con las dos cosas.

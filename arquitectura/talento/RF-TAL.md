@@ -3816,12 +3816,14 @@ cuando se una su código.)
 Ola: 5
 
 **La regla.** Una cuenta es del lado del negocio mientras trabaja en alguno, como dueña o
-integrante; si no, es de quien busca trabajo. Nunca es las dos cosas. La del negocio no
+integrante, también si lo suspendieron y no le dieron de baja; si no, es de quien busca
+trabajo. Nunca es las dos cosas. La del negocio no
 postula ni guarda un perfil, y la que ya guardó su perfil o postuló no registra un
 negocio: a las dos se les dice que usen otro correo, y al entrar vuelven a donde estaban.
 Aceptar una invitación pasa la cuenta al lado del negocio: se le dice antes, se retiran
 sus postulaciones a otros negocios y su perfil se guarda sin que nadie lo vea. Si deja de
-trabajar en todos, vuelve a buscar trabajo con ese perfil. Las cuentas que ya tenían las
+trabajar en todos, vuelve a buscar trabajo con ese perfil. Todo integrante, menos la dueña
+principal, puede dejar su negocio desde Mi cuenta, también suspendido. Las cuentas que ya tenían las
 dos cosas quedan del lado del negocio: sus postulaciones en curso siguen hasta terminar;
 el perfil de la dueña se borra pasado un plazo desde que lee el aviso, y el de quien
 trabaja en un negocio ajeno queda guardado. A ningún negocio se le dice que alguien de su
@@ -3846,7 +3848,11 @@ Cambia que una persona pudiera ser las dos cosas con una sola cuenta.)
 - Dada una persona que lee la invitación y no la acepta, entonces todo sigue igual.
 - Dado un integrante con perfil guardado, cuando le dan de baja de su único negocio,
   entonces ve su perfil otra vez y puede postular; lo retirado no vuelve.
+- Dado un integrante, activo o suspendido, cuando deja su negocio desde Mi cuenta, entonces
+  queda de baja en el momento, el negocio lo ve así y él puede postular. La dueña principal
+  no puede.
 - Dado quien trabaja en dos negocios, cuando deja uno, entonces sigue sin poder postular.
+- Dado un integrante suspendido, entonces no postula con esa cuenta hasta que le den de baja.
 - Dada una misma cuenta que postula y acepta una invitación a la vez, o que guarda su
   perfil y registra su negocio a la vez, entonces nunca queda con las dos cosas.
 - Dada una cuenta que ya tenía las dos cosas, entonces responde sus postulaciones en curso
