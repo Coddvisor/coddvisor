@@ -291,7 +291,9 @@ describe("RF-TAL-20: la fase de los perfiles no vuelve a empezar en la misma cor
     const base: BaseDeEmpleo = {
       async enTransaccion(fn) {
         return fn({
-          consultar: async (_q, p = []) => {
+          consultar: async (q, p = []) => {
+            // Al final corre aparte el borrado del perfil de las dueñas (RF-TAL-60).
+            if (!q.includes("trabajo_anonimizar_vencidos")) return [{ n: 0 }] as never[];
             llamadas.push([...p]);
             return [{ r: respuestas[llamadas.length - 1] }] as never[];
           },

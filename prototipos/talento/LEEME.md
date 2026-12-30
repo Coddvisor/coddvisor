@@ -7,9 +7,11 @@ el módulo. La propuesta está en
 
 **No es el sistema.** No toca la base y vive fuera de `sistema/` y del sitio.
 Los datos son de ejemplo y se guardan solo en el navegador de quien lo abre. Los
-negocios y las personas son inventados. **Ya no se publica** (ronda R9):
-`talento.coddvisor.com` es de la web real, y esta maqueta queda como diseño de
-referencia. `npm run verificar` todavía revisa sus palabras
+negocios y las personas son inventados. **Es la maqueta que manda** en el diseño de
+toda pantalla de Talento, por decisión de FA del 29-dic-2026
+([arquitectura/talento/CLAUDE.md](../../arquitectura/talento/CLAUDE.md), «La maqueta que
+manda»). **Ya no se publica** (ronda R9):
+`talento.coddvisor.com` es de la web real, que se construye igual a esta. `npm run verificar` todavía revisa sus palabras
 (`sistema/herramientas/palabras-de-talento.test.mjs`) y dónde usa el ámbar
 (`sistema/herramientas/ambar-de-talento.test.mjs`).
 
@@ -547,8 +549,9 @@ Android de gama baja. Si se quitan esos dos archivos (y sus dos líneas en
 `index.html`), el prototipo se ve como antes. Para probar sin movimiento, active
 «Reducir movimiento» en el sistema.
 
-El diseño a seguir es la maqueta del rediseño, `prototipos/talento-rediseno/`, y llega a
-producción por etapas (la 1, el marco, desde el 7-dic-2026):
+Buena parte de este diseño vino de la maqueta del rediseño, `prototipos/talento-rediseno/`,
+por etapas (la 1, el marco, desde el 7-dic-2026). Desde el 29-dic-2026 manda esta maqueta, no
+aquella. Abajo, «producción» es esta carpeta, que hasta la ronda R9 era lo publicado:
 
 - **La cabecera** es una franja cobalto de una sola fila con la franja de siete tonos debajo. Lleva
   la firma de Talento (`marca/LEEME.md`, regla 4): el logotipo entero, una línea fina y «Talento»;

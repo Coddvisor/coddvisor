@@ -7,6 +7,7 @@ export * from "./escribanos.ts";
 export * from "./ficha-del-negocio.ts";
 export * from "./frases.ts";
 export * from "./identificador.ts";
+export * from "./inicio.ts";
 export * from "./lado.ts";
 export * from "./local.ts";
 export * from "./mensaje.ts";

@@ -150,6 +150,8 @@ interface DatosDelPerfil {
   /** El de su cuenta: se muestra y no se cambia aquí. */
   readonly correo: string;
   readonly perfil: Perfil | null;
+  /** El nombre que escribió al entrar con un código, si entró así. */
+  readonly seLlama: string | null;
   readonly cat: Catalogos;
   /** Las listas para elegir, o null si no bajaron. */
   readonly para: ParaElegir | null;
@@ -173,6 +175,7 @@ function PaginaDelPerfil({
   cuenta,
   correo,
   perfil,
+  seLlama,
   cat,
   para,
   aviso,
@@ -185,7 +188,17 @@ function PaginaDelPerfil({
   const [sobre, setSobre] = useState<Guardado>(
     () => elBorrador(cuenta)?.sobre ?? desdeElPerfil(perfil),
   );
-  const [escrito, setEscrito] = useState<Escrito>(() => elBorrador(cuenta)?.escrito ?? sobre);
+  // Un perfil nuevo llega con el nombre que dijo al entrar, todavía sin guardar.
+  const [escrito, setEscrito] = useState<Escrito>(
+    () =>
+      elBorrador(cuenta)?.escrito ??
+      (perfil === null && seLlama
+        ? {
+            ...sobre,
+            valores: { ...sobre.valores, nombre: seLlama.slice(0, LIMITES_DEL_PERFIL.nombre) },
+          }
+        : sobre),
+  );
   const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
   const [celularMalo, setCelularMalo] = useState(false);
   /** Escribió un distrito que no está en la lista, o que comparten varios. */

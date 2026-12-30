@@ -14,13 +14,17 @@ export interface DependenciasDelLado {
   readonly sesion: LeerSesion;
 }
 
-/** De qué lado está la cuenta abierta, para la cabecera de cada página: identidad lo pasa sin entenderlo. */
-export async function ladoDeLaCuenta(tx: Transaccion) {
-  const [f] = await tx.consultar<{ l: { rige: boolean; trabaja: boolean } }>(
-    "select empleo.de_que_lado() as l",
-  );
-  return { trabajaEnUnNegocio: f?.l.trabaja ?? false, unaCuentaPorLado: f?.l.rige ?? false };
-}
+/**
+ * De qué lado está la cuenta abierta, para la cabecera de cada página: identidad
+ * llama a la función en su misma consulta y no sabe qué dice.
+ */
+export const ladoDeLaCuenta = {
+  funcion: "empleo.de_que_lado()",
+  leer(valor: unknown) {
+    const l = valor as { rige?: boolean; trabaja?: boolean } | null | undefined;
+    return { trabajaEnUnNegocio: l?.trabaja ?? false, unaCuentaPorLado: l?.rige ?? false };
+  },
+} as const;
 
 /** Deja en la transacción la marca de lo que la persona leyó: la base la compara al sumarla al negocio. */
 export async function dejarLoLeido(tx: Transaccion, enterado: string): Promise<void> {

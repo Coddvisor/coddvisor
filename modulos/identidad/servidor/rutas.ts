@@ -61,12 +61,17 @@ export interface DependenciasDeIdentidad {
   readonly entraASuUnicoNegocio?: boolean;
   /**
    * De qué lado está la cuenta abierta, donde hay dos (Talento, RF-TAL-60). Lo
-   * sabe la aplicación, no identidad: va tal cual en la cuenta. Si falta, no se dice.
+   * sabe la aplicación, no identidad: da la función de la base que lo dice, que
+   * se llama en la misma consulta de la cuenta (cada página la pide), y cómo se
+   * lee. Si falta, no se dice.
    */
-  readonly ladoDeLaCuenta?: (tx: Transaccion) => Promise<{
-    readonly trabajaEnUnNegocio: boolean;
-    readonly unaCuentaPorLado: boolean;
-  }>;
+  readonly ladoDeLaCuenta?: {
+    readonly funcion: `${string}.${string}()`;
+    readonly leer: (valor: unknown) => {
+      readonly trabajaEnUnNegocio: boolean;
+      readonly unaCuentaPorLado: boolean;
+    };
+  };
   /**
    * Lo que la aplicación deja en la transacción antes de aceptar una invitación:
    * la marca de lo que la persona leyó (RF-TAL-60). Para identidad es un texto
@@ -409,14 +414,14 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     // suspendida no ve nada, aunque su sesión siga viva.
     const abierta = await d.base.enTransaccion(async (tx) => {
       if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return null;
-      const [fila] = await tx.consultar<{ partes: string[] }>(
-        "select identidad.mis_partes_del_equipo() as partes",
+      const [fila] = await tx.consultar<{ partes: string[]; lado?: unknown }>(
+        `select identidad.mis_partes_del_equipo() as partes${d.ladoDeLaCuenta ? `, ${d.ladoDeLaCuenta.funcion} as lado` : ""}`,
       );
       const falta = d.entraASuUnicoNegocio && s.negocioActivo === null;
       return {
         partesDelEquipo: fila?.partes ?? [],
         negocios: falta ? await negociosDeLaCuenta(tx) : [],
-        lado: await d.ladoDeLaCuenta?.(tx),
+        lado: d.ladoDeLaCuenta?.leer(fila?.lado),
       };
     });
     if (!abierta)

@@ -1,5 +1,11 @@
 # Talento: maqueta del rediseño
 
+**Esta maqueta ya no manda.** Desde el 29-dic-2026, por decisión de FA, el diseño de
+toda pantalla de Talento sale de la navegable, `prototipos/talento/`
+(`arquitectura/talento/CLAUDE.md`, «La maqueta que manda»). No parta de esta ni le sume
+pantallas. Queda como archivo porque `prototipos/talento/vitrina.css` copia parte de sus
+estilos y varias pruebas de `sistema/herramientas/` la abren.
+
 Una maqueta para tocar, antes de construir, cómo se vería y funcionaría cada
 pestaña de Talento, de los dos lados: quien busca trabajo y quien contrata.
 
@@ -23,11 +29,9 @@ de la tarjeta que flota van en celeste, aprobado por la fundadora el 7-dic-2026.
 Antes iban en ámbar, que es solo del gato, del botón principal y del punto de
 la i. El título ya no destella: el resalte es un color liso.
 
-**Es el diseño a seguir.** La fundadora aprobó esta maqueta el 7-dic-2026: lo
-próximo que cambie en Talento sigue este diseño, que une la estética del sitio
-con lo que se conservó de producción. Una pantalla nueva o un cambio en
-`prototipos/talento/` se mira primero aquí. Si algo se resuelve distinto en
-producción, se cambia también aquí, para que no haya dos diseños de Talento.
+**Fue el diseño a seguir del 7 al 29-dic-2026.** La fundadora la aprobó el
+7-dic-2026: une la estética del sitio con lo que se conservó de producción. (Cambio
+del 29-dic-2026: antes decía que toda pantalla se miraba primero aquí.)
 
 **Las medidas son las del sistema de diseño** desde el 11-dic-2026 (EX-08,
 EX-17, EX-18 y EX-26, la ronda R12): todo lo que se toca mide 48 px, los títulos
@@ -286,6 +290,15 @@ el aviso dice cómo se llamaría el archivo. Las tarjetas, las opciones y los
 topes están al principio de `cv.js` (`D.cv`): en producción son datos de
 `paquetes/paises/pe/cv.json`, y una prueba exige que digan lo mismo. Lo revisa el último bloque de
 `sistema/herramientas/maqueta-y-requerimientos.test.mjs`.
+
+## Entrar
+
+Con Google o con el correo y un código de 6 números, como en producción (la
+ronda R47): el correo, el código y, la primera vez, el nombre. Aquí cualquier
+código de 6 números entra y no se envía ningún correo. Los errores, la espera
+para pedir otro y la entrada dentro de Facebook se prueban en
+`prototipos/talento-entrar-con-correo/`. Antes esta maqueta proponía entrar con
+el celular; se cambió el 28-dic-2026.
 
 ## La privacidad, los términos y olvidar
 
