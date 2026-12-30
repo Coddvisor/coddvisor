@@ -157,7 +157,7 @@ test("RF-TAL-13: quien bloqueó al negocio y postula a otro de sus avisos lee qu
   await page.goto(`/trabajos/${otroAviso}`);
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
   await page.getByRole("radio").first().check();
-  await page.getByLabel(texto("talento.consentimiento.v1")).check();
+  await page.getByLabel(texto("talento.consentimiento.v2")).check();
   await page.getByRole("button", { name: texto("talento.postular.enviar") }).click();
   await expect(page.getByRole("alert")).toHaveText(
     texto("talento.errores.usted_bloqueo_al_negocio"),

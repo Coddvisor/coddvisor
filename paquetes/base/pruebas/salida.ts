@@ -12,6 +12,7 @@ import {
   aceptar,
   avisoVisible,
   conAppQueVale,
+  consentimiento,
   direccionVerificada,
   type Equipo,
   enDias,
@@ -570,6 +571,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     cuentasDeB: [b.cuenta, revisorDeB, pDeB.cuenta, sinPostular.cuenta, bloquea.cuenta],
     camino: {
       ids,
+      consentimiento: await consentimiento(db),
       textos: await textosDelCamino(db, a, {
         p_correo: `nueva-${crypto.randomUUID()}@example.com`,
         p_token_resumen: resumen(enlaceDeA.token),
@@ -816,6 +818,8 @@ export interface Camino {
   listas: Readonly<Record<string, readonly string[]>>;
   /** Los valores jsonb, por nombre del parámetro. */
   jsonb: Readonly<Record<string, string>>;
+  /** La versión del consentimiento que rige: con otra, nadie postula. */
+  consentimiento: number;
 }
 
 const esCursor = (nombre: string) => /despues|cursor/.test(nombre);
@@ -843,6 +847,7 @@ function valor(
   if (tipo === "bigint" && /paso/.test(nombre)) return pasoDeAhora();
   // Los minutos sin uso de la sesión: uno de la lista corta del rol del barrido (RF-NEG-13).
   if (f.funcion === "identidad.cambiar_tiempo_de_sesion" && nombre === "p_minutos") return 60;
+  if (nombre === "p_consentimiento") return c.consentimiento;
   // Desde qué año trabaja el negocio: uno que ya llegó (R46).
   if (nombre === "p_desde_anio") return 2014;
   if (["integer", "bigint", "smallint"].includes(tipo))
