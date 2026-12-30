@@ -3488,9 +3488,9 @@ antes de abrir).
   qué año, cuántas personas y la frase.
 - Dado un negocio que no llenó su ficha, entonces su aviso se ve como hoy, sin
   espacios vacíos ni «sin datos».
-- Dado un negocio con un aviso a la vista, cuando alguien de su equipo abre «Mi
-  negocio», entonces ve ese aviso igual que en la lista, sin el nombre del negocio;
-  si tiene varios, el último publicado. Los borradores, los pausados, los vencidos
+- Dado un negocio con un aviso a la vista, cuando quien publica o revisa en ese
+  local abre «Mi negocio», entonces ve ese aviso igual que en la lista, sin el nombre
+  del negocio; si ve varios, el último publicado. Un vendedor no ve el bloque. Los borradores, los pausados, los vencidos
   y los cerrados no salen ahí, y sin ninguno a la vista el bloque no está.
 - Dado un negocio con RUC de persona natural y su ficha llena, entonces lo
   público dice a qué se dedica, desde qué año y cuántas personas, y ninguna
