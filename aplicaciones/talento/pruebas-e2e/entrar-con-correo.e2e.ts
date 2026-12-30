@@ -439,7 +439,7 @@ test("RF-TAL-18 y RF-TAL-55: a quien invitan con un correo que no es de Google, 
   await revisar(suya, "la invitación con el correo");
   await entrarConCodigo(suya, correo, nombre);
   await suya.getByRole("button", { name: texto("identidad.invitacion.aceptar") }).click();
-  await expect(suya).toHaveURL(/\/avisos$/);
+  await expect(suya).toHaveURL(/\/negocio\/inicio$/);
   await suya.context().close();
 });
 
