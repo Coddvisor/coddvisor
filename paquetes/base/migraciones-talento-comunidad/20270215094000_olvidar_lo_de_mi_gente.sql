@@ -11,20 +11,25 @@ create function empleo.olvidar_de_mi_gente(p_ids uuid[]) returns void
 as $$
   update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
     where o.cuenta_id is not null
-      and (o.resultado_id = any (p_ids)
-           or o.resultado_id in (select l.id from empleo.llamado l where l.mi_gente_id = any (p_ids)));
-  update empleo.llamado set cuenta_id = null, situacion = 'olvidada', respondida_en = null,
+      -- Una sola lista y no un «o»: con el «o», recorre la tabla entera cada vez.
+      and o.resultado_id = any (array(
+            select x.id from pg_catalog.unnest(p_ids) as x(id)
+            union all
+            select l.id from empleo.llamado l where l.mi_gente_id = any (p_ids)));
+  update empleo.llamado set cuenta_id = null, mi_gente_id = null, situacion = 'olvidada', respondida_en = null,
       olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where mi_gente_id = any (p_ids) and cuenta_id is not null;
-  update empleo.mi_gente set cuenta_id = null, situacion = 'olvidada', nombre = null,
-      terminada_en = coalesce(terminada_en, pg_catalog.now()), olvidado_en = pg_catalog.now(), estado = 'eliminado'
+  update empleo.mi_gente set cuenta_id = null, situacion = 'olvidada', nombre = null, puesto = null,
+      postulacion_id = null, terminada_en = pg_catalog.now(), olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where id = any (p_ids) and cuenta_id is not null;
 $$;
-comment on function empleo.olvidar_de_mi_gente(uuid[]) is 'Vacía la cuenta y el nombre de las filas dadas de Mi gente, de sus llamados y de las operaciones guardadas que los nombran (RF-TAL-64, RF-TAL-20). Quien la llama tiene abierta la puerta sin negocio. La aplicación no la ejecuta.';
+comment on function empleo.olvidar_de_mi_gente(uuid[]) is 'Vacía la cuenta, el nombre, el puesto y la postulación de las filas dadas de Mi gente, de sus llamados y de las operaciones guardadas que los nombran (RF-TAL-64, RF-TAL-20). Quien la llama tiene abierta la puerta sin negocio. La aplicación no la ejecuta.';
 revoke all on function empleo.olvidar_de_mi_gente(uuid[]) from public;
 grant execute on function empleo.olvidar_de_mi_gente(uuid[]) to coddvisor_puertas_empleo;
 
 -- reemplaza: empleo.vaciar_postulacion(uuid). Mismo cuerpo; vacía además lo de Mi gente que nació de ella, salvo a quien sigue en la lista.
+-- Y busca las operaciones guardadas en una sola lista: con un «o» recorría la tabla
+-- entera por cada postulación (70 ms con un millón de operaciones; ahora, 1 ms).
 CREATE OR REPLACE FUNCTION empleo.vaciar_postulacion(p_id uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -77,9 +82,12 @@ begin
   perform empleo.olvidar_de_mi_gente(v_gente);
   update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
     where o.cuenta_id is not null
-      and (o.resultado_id = p_id
-           or o.resultado_id in (select m.id from empleo.mensaje m where m.postulacion_id = p_id)
-           or o.resultado_id in (select e.id from empleo.entrevista e where e.postulacion_id = p_id));
+      and o.resultado_id = any (array(
+            select p_id
+            union all
+            select m.id from empleo.mensaje m where m.postulacion_id = p_id
+            union all
+            select e.id from empleo.entrevista e where e.postulacion_id = p_id));
   -- Vaciada u olvidada, la postulación queda eliminado, como lo que cuelga de
   -- ella: una sola forma para los dos caminos, y el aviso deja de contarla
   -- (R10, decisión 14).
@@ -125,12 +133,15 @@ begin
   -- A quién bloqueó.
   update empleo.bloqueo set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where cuenta_id = p_cuenta;
-  -- En qué listas de Mi gente estuvo y a qué la invitaron (RF-TAL-64).
-  update empleo.llamado set cuenta_id = null, situacion = 'olvidada', respondida_en = null,
+  -- En qué listas de Mi gente estuvo y a qué la invitaron (RF-TAL-64). Primero su
+  -- lugar, trabado en orden de id, y después sus llamados, como al sacarla: quien la
+  -- está invitando termina antes y se ve aquí, o ya no la encuentra.
+  perform 1 from empleo.mi_gente g where g.cuenta_id = p_cuenta order by g.id for update;
+  update empleo.llamado set cuenta_id = null, mi_gente_id = null, situacion = 'olvidada', respondida_en = null,
       olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where cuenta_id = p_cuenta;
-  update empleo.mi_gente set cuenta_id = null, situacion = 'olvidada', nombre = null,
-      terminada_en = coalesce(terminada_en, pg_catalog.now()), olvidado_en = pg_catalog.now(), estado = 'eliminado'
+  update empleo.mi_gente set cuenta_id = null, situacion = 'olvidada', nombre = null, puesto = null,
+      postulacion_id = null, terminada_en = pg_catalog.now(), olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where cuenta_id = p_cuenta;
   -- Sus reportes quedan en su caso, sin su cuenta, y lo que solo se contó, sin su cuenta.
   update control.reporte_de_aviso set cuenta_id = null where cuenta_id = p_cuenta;
@@ -194,3 +205,6 @@ AS $function$
       or exists (select 1 from control.reporte_contado_de_cuenta x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
       or exists (select 1 from control.mensaje_a_coddvisor x where x.cuenta_id = p_cuenta and x.id < p_antes_de)
 $function$;
+comment on function empleo.vaciar_postulacion(uuid) is 'Vacía una postulación: su copia, su celular y su cuenta (queda olvidada y eliminado, como lo que cuelga de ella, y el aviso deja de contarla), su línea de tiempo, su conversación entera, sus entrevistas, las veces que el negocio vio el celular, su silencio, la postulación del bloqueo hecho desde ella (el bloqueo sigue valiendo para la persona y el negocio), las operaciones guardadas de la persona que apuntan a ella, a sus mensajes o a sus entrevistas (sin cuenta, huella ni resultado) y la huella de los mensajes del negocio en sus operaciones. No toca los libros, ni las lecturas del negocio, ni los reportes o el perfil de la persona. Pide la puerta de la clase persona abierta y la postulación trabada; vuelve al contexto de quien llamó. La llaman empleo.olvidar_persona_de y el trabajo anonimizar_vencidos; la aplicación no la ejecuta. Vacía además lo de Mi gente que nació de ella; quien sigue en la lista solo pierde la postulación (RF-TAL-64).';
+comment on function empleo.olvidar_persona_de(uuid, boolean) is 'El núcleo de olvidar a una persona (RF-TAL-16), con su candado: si es del equipo de Coddvisor con su rol vigente, CV072 y no toca nada. Vacía cada postulación suya (empleo.vaciar_postulacion), las vistas de los negocios (la lectura sigue contada), sus bloqueos, la cuenta de sus reportes, lo que le escribió a Coddvisor, los términos que aceptó, su perfil, sus operaciones guardadas y sus códigos para entrar (identidad.olvidar_codigos_de), sin tocar los libros. Sella como el sistema y vuelve al contexto de quien llamó. Si se pide, anota el resumen de su cuenta en control.olvido, con tipo «cuenta». Olvida su identidad si nunca fue integrante de un negocio (identidad.olvidar_cuenta) y devuelve si quedó olvidada. La llaman empleo.olvidar_persona, el trabajo anonimizar_vencidos y, al restaurar una copia, empleo.volver_a_olvidar; la aplicación no la ejecuta. Vacía además lo suyo en Mi gente (RF-TAL-64).';
+comment on function empleo.queda_algo_de(uuid, uuid) is 'Si algo de Talento guardado antes que ese id todavía nombra a esa cuenta (RF-TAL-16): su perfil, sus postulaciones con lo que cuelga de ellas, sus bloqueos, sus operaciones, los términos que aceptó, sus reportes y lo que le escribió a Coddvisor. No mira control.cuenta: quien es integrante de un negocio la conserva al olvidarse. Lo que guardó después de olvidarse no cuenta, porque puede volver a usar Talento. Se mide por el id, un UUIDv7 que nace al guardar, y no por creado_en, que es cuando empezó la transacción: una que empezó antes de olvidarla y guardó después, con su turno, parecería anterior para siempre. Pide la puerta sin negocio abierta: sin ella no ve nada. Una tabla nueva con la cuenta de una persona se suma aquí: lo exige volver-a-olvidar.test.ts. Mira también Mi gente y sus llamados (RF-TAL-64).';

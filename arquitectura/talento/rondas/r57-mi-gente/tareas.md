@@ -20,16 +20,16 @@ Van en seis solicitudes. Cada tarea empieza por su prueba, que falla.
   local. Necesita: T3. Cumple: RF-TAL-16, RF-TAL-17, RF-TAL-20. Hecho cuando:
   ninguna tabla guarda nada de la persona olvidada, y quien renovó conserva su
   nombre al vaciarse su postulación. (hecha por FA, 2026-12-30)
-- [ ] T5 El trabajo de cada noche vence y vacía. Necesita: T3. Cumple: RF-TAL-20.
+- [x] T5 El trabajo de cada noche vence y vacía. Necesita: T3. Cumple: RF-TAL-20.
   Hecho cuando: dos corridas dan lo mismo que una, y con un millón de filas usa
-  los índices de lo pendiente.
+  los índices de lo pendiente. (hecha por FA, 2026-12-30)
 - [x] T6 Quien salió se anota y no vuelve al restaurar una copia. Necesita: T3.
   Cumple: RF-TAL-16. Hecho cuando: `volver-a-olvidar.test.ts` pasa con el tipo
   nuevo, y si falta aplicarlo se informa como pendiente. (hecha por FA, 2026-12-30)
-- [ ] T7 La revisión adversaria de S1, «Lo que se decidió en R57», la página 02 y
+- [x] T7 La revisión adversaria de S1, «Lo que se decidió en R57», la página 02 y
   el inventario de datos personales. Necesita: T4, T5, T6. Cumple: RF-TAL-64,
   RF-TAL-10. Hecho cuando: cada hallazgo está corregido o anotado con su motivo,
-  y `pnpm verificar` pasa.
+  y `pnpm verificar` pasa. (hecha por FA, 2026-12-30)
 
 ## Solicitud 2: guardar con permiso
 

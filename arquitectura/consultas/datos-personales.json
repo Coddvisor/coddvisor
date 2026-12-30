@@ -419,7 +419,7 @@
       "plazo": {
         "regla": "Los meses de la política talento.meses_en_mi_gente (de fábrica 12), desde que aceptó o renovó. Pasados, ya no se muestra, y el trabajo anonimizar_vencidos lo vacía."
       },
-      "al_olvidar": "Se vacía al salir de la lista, al retirar esa postulación, al bloquear al negocio y al olvidar a la persona (empleo.sacar_de_mi_gente y empleo.olvidar_persona_de)."
+      "al_olvidar": "Se vacía al salir de la lista, al retirar esa postulación, al bloquear al negocio, cuando el equipo de Coddvisor retira ese aviso, al borrar la dirección del local y al olvidar a la persona (empleo.sacar_de_mi_gente y empleo.olvidar_persona_de)."
     },
     {
       "columna": "empleo.operacion.huella",

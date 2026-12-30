@@ -12,15 +12,15 @@ export async function preguntar(
   haceDias = 0,
 ): Promise<string> {
   const { rows } = await db.query<{ id: string }>(
-    `insert into empleo.mi_gente (id, postulacion_id, establecimiento_id, puesto, origen, preguntada_en, responder_hasta)
-       values (nucleo.uuid_nuevo(), $1, $2, 'Ayudante de cocina', 'para_la_proxima',
-               now() - make_interval(days => $3), now() + make_interval(days => 30 - $3)) returning id`,
-    [c.id, c.g.local, haceDias],
+    `insert into empleo.mi_gente (id, postulacion_id, origen, preguntada_en, responder_hasta)
+       values (nucleo.uuid_nuevo(), $1, 'para_la_proxima',
+               now() - make_interval(days => $2), now() + make_interval(days => 30 - $2)) returning id`,
+    [c.id, haceDias],
   );
   return rows[0]?.id as string;
 }
 
-/** La persona acepta, hace esos meses. */
+/** La persona acepta, hace esos meses (y se le preguntó un día antes). */
 export const aceptarla = (db: PGlite, id: string, haceMeses = 0, nombre = NOMBRE) =>
   db.query(
     `update empleo.mi_gente set situacion = 'guardada', nombre = $2, permiso_numero = 1,

@@ -299,7 +299,7 @@
   "talento.motivos.otra_persona": "Elegimos a otra persona para el puesto.",
   "talento.consentimiento.v1": "Acepto que el negocio vea mi nombre, mi distrito, mis oficios y lo que cuento de mí, solo para este aviso.",
   "talento.consentimiento.v2": "Acepto que, solo para este aviso, el negocio vea mi nombre, mi distrito, los trabajos que busco, mis estudios, mi experiencia y dónde trabajé. También cuándo y dónde puedo trabajar, lo que sé hacer, si tengo carné de sanidad o licencia de conducir, y lo que cuento de mí.",
-  "talento.permiso_de_mi_gente.v1": "Acepto que este negocio guarde mi nombre y el puesto al que postulé durante {meses} meses, solo para invitarme a postular a sus avisos. Con esto no ve mi celular ni mi perfil. Puedo salir de su lista cuando quiera.",
+  "talento.permiso_de_mi_gente.v1": "Acepto que, durante {meses} meses, este negocio guarde mi nombre y el puesto al que postulé, solo para invitarme a postular a sus avisos. Con esto no ve mi celular ni mi perfil. Puedo salir de su lista cuando quiera.",
   "talento.situaciones.borrador": "Borrador",
   "talento.situaciones.en_revision": "En revisión",
   "talento.situaciones.publicado": "Publicado",

@@ -4097,7 +4097,7 @@ en el acto si toca salir, si retira la postulación por la que la guardaron, si 
 negocio, si pide que la olviden o si el equipo de Coddvisor retira ese aviso; el negocio
 también puede quitarla, y no se deshace. Quien dijo que no, no respondió, salió, se retiró o
 bloqueó no está, y ninguna puerta de Mi gente dice por qué ni responde distinto. Al salir o
-vencer se vacía su nombre.
+vencer se vacían su nombre y el puesto.
 
 **De fábrica.** Con fecha y por país, en la política de empleo, pendientes de confirmar con
 el abogado: los meses en la lista (12), los días para responder la pregunta (30), los días
@@ -4123,7 +4123,10 @@ permiso lo entrega el abogado antes de abrir al público.
 - Dado una persona en la lista que sale, retira esa postulación, bloquea al negocio o pide
   que la olviden, entonces el negocio deja de verla en ese momento, sus invitaciones dejan
   de valer y cada puerta de Mi gente responde lo mismo en los cuatro casos.
-- Dado el equipo de Coddvisor que retira el aviso de donde salió, entonces deja de estar.
+- Dado el equipo de Coddvisor que retira el aviso de donde salió, entonces deja de estar;
+  salvo que su postulación ya se hubiera vaciado por su plazo (RF-TAL-20), porque entonces
+  la lista ya no dice de qué aviso salió. (Cambio del 30-dic-2026, al construir la
+  solicitud 1 de R57, a aprobar por FA: antes no decía la excepción.)
 - Dado un aviso que se vuelve a publicar, cuando el negocio quiere invitar a quien ya había
   postulado a él, entonces no se la ofrece, y lee que un aviso nuevo sí sirve, sin que diga
   por qué.

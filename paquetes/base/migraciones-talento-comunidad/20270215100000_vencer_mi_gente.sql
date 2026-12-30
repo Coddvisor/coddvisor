@@ -5,7 +5,7 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
--- reemplaza: empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean). Mismo cuerpo; suma la fase 9 y, al marcar un aviso vaciado, vacía a quién se invitó a él.
+-- reemplaza: empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean). Mismo cuerpo; suma la fase 9 y, antes de marcar un aviso vaciado, vacía a quién se invitó a él.
 CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -30,7 +30,6 @@ declare
   v_gente integer := 0;
   v_ids uuid[];
   v_vencidas integer;
-  v_marcados uuid[];
   v_leidas integer := 0;
   v_cursor uuid;
   v_hasta timestamptz;
@@ -80,9 +79,38 @@ begin
     perform 1 from empleo.postulacion p where p.id = v_fila.id and p.situacion <> 'olvidada'
       for update skip locked;
     continue when not found;
+    -- Y su lugar en Mi gente (RF-TAL-64), también sin esperar: quien borra un local
+    -- traba toda su lista en otro orden.
+    if exists (select 1 from empleo.mi_gente g where g.postulacion_id = v_fila.id) then
+      perform 1 from empleo.mi_gente g where g.postulacion_id = v_fila.id for update skip locked;
+      continue when not found;
+    end if;
     perform empleo.vaciar_postulacion(v_fila.id);
     v_postulaciones := v_postulaciones + 1;
   end loop;
+
+  -- 1a. A quién se invitó a esos avisos desde Mi gente (RF-TAL-64), sin esperar a
+  -- quien lo tenga: el aviso no se marca vaciado mientras le quede uno, y la próxima
+  -- vuelta lo vuelve a mirar.
+  v_ids := array(
+    select l.id from empleo.llamado l
+      join empleo.aviso_publicado a on a.id = l.aviso_publicado_id
+      where a.id in (select v.id from empleo.aviso_publicado v
+                      where v.vaciado_en is null and v.vence_en < v_hasta
+                     union
+                     select c.id from empleo.aviso_publicado c
+                      where c.vaciado_en is null and c.situacion = 'cerrado' and c.cerrado_en < v_hasta)
+        and least(a.vence_en, a.cerrado_en)
+            < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
+        and l.cuenta_id is not null
+      order by l.id
+      limit p_lote
+      for update of l skip locked);
+  update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
+    where o.cuenta_id is not null and o.resultado_id = any (v_ids);
+  update empleo.llamado l set cuenta_id = null, mi_gente_id = null, situacion = 'olvidada', respondida_en = null, olvidado_en = v_ahora, estado = 'eliminado'
+    where l.id = any (v_ids);
+  v_gente := pg_catalog.cardinality(v_ids);
 
   -- 1b. El aviso terminado que ya no tiene nada por vaciar queda marcado, y
   -- las vueltas siguientes no lo vuelven a leer. El plazo de su país y si
@@ -92,7 +120,6 @@ begin
   -- terminado y no se marca. Lo que otro tiene trabado queda para la próxima
   -- vuelta. El candado es el más débil que deja cambiar la fila (como en la
   -- fase 6): no frena a quien inserta algo que apunta al aviso.
-  with marcados as (
   update empleo.aviso_publicado a set vaciado_en = v_ahora
     where a.id in (
       select x.id from empleo.aviso_publicado x
@@ -105,6 +132,7 @@ begin
               < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(x.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
           and not exists (select 1 from empleo.postulacion p
                            where p.aviso_publicado_id = x.id and p.situacion <> 'olvidada')
+          and not exists (select 1 from empleo.llamado l where l.aviso_publicado_id = x.id and l.cuenta_id is not null)
         order by x.id
         limit p_lote
         for no key update of x skip locked)
@@ -114,16 +142,7 @@ begin
           < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
       and not exists (select 1 from empleo.postulacion p
                        where p.aviso_publicado_id = a.id and p.situacion <> 'olvidada')
-    returning a.id)
-  select coalesce(pg_catalog.array_agg(m.id), '{}') into v_marcados from marcados m;
-  -- A quién se invitó a ese aviso (RF-TAL-64): se vacía con él.
-  v_ids := array(select l.id from empleo.llamado l
-                  where l.aviso_publicado_id = any (v_marcados) and l.cuenta_id is not null order by l.id for update);
-  update empleo.operacion_de_persona o set cuenta_id = null, huella = null, resultado = null, estado = 'eliminado'
-    where o.cuenta_id is not null and o.resultado_id = any (v_ids);
-  update empleo.llamado l set cuenta_id = null, situacion = 'olvidada', respondida_en = null, olvidado_en = v_ahora, estado = 'eliminado'
-    where l.id = any (v_ids);
-  v_gente := pg_catalog.cardinality(v_ids);
+      and not exists (select 1 from empleo.llamado l where l.aviso_publicado_id = a.id and l.cuenta_id is not null);
 
   -- 2. Las vistas más viejas que el plazo pierden su postulación: la lectura sigue contada.
   update control.postulacion_vista v set postulacion_id = null
@@ -314,7 +333,7 @@ begin
                   order by x.vence_en limit p_lote for update skip locked);
   update empleo.llamado l set situacion = 'fuera', respondida_en = null, estado = 'eliminado'
     where l.mi_gente_id = any (v_ids) and l.estado = 'activo';
-  update empleo.mi_gente g set situacion = 'vencida', nombre = null, terminada_en = v_ahora, estado = 'eliminado'
+  update empleo.mi_gente g set situacion = 'vencida', nombre = null, puesto = null, terminada_en = v_ahora, estado = 'eliminado'
     where g.id = any (v_ids);
   get diagnostics v_vencidas = row_count;
   v_gente := v_gente + v_vencidas;

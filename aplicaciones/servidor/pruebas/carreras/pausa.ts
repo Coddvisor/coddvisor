@@ -63,6 +63,11 @@ export function pausarAlOlvidarElPerfil(dueno: postgres.Sql, cuenta: string) {
   return pausarEn(dueno, "empleo.perfil_postulante", "cuenta_id", cuenta);
 }
 
+/** Pone la pausa en un llamado de Mi gente: quien lo cambie se detiene con esa fila ya trabada. */
+export function pausarAlCambiarElLlamado(dueno: postgres.Sql, llamado: string) {
+  return pausarEn(dueno, "empleo.llamado", "id", llamado);
+}
+
 /**
  * Pone la pausa en las opciones de un aviso: quien guarde el aviso se detiene
  * al escribir su primera opción, con la fila del aviso ya insertada y sin

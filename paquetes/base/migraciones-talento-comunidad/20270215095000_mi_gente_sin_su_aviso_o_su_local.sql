@@ -203,7 +203,12 @@ begin
                    union
                    select e.postulacion_id from empleo.entrevista e
                     where e.negocio_id = new.tenant_id and e.modalidad = 'en_local' and e.estado = 'activo'
-                      and e.situacion in ('propuesta', 'aceptada'))
+                      and e.situacion in ('propuesta', 'aceptada')
+                   union
+                   -- Las de quienes están en la lista de este local: el trabajo de la
+                   -- noche las toma en este orden, y así ninguno espera al otro.
+                   select g.postulacion_id from empleo.mi_gente g
+                    where g.negocio_id = new.tenant_id and g.establecimiento_id = new.id and g.estado = 'activo')
     order by p.id for update;
   perform nucleo.cerrar_puerta();
 
@@ -258,3 +263,5 @@ begin
   return null;
 end
 $function$;
+comment on function empleo.retirar_aviso_de(uuid, uuid, uuid, text) is 'El núcleo de retirar un aviso (RF-TAL-17): resuelve su reporte pendiente como retirada_por_el_equipo, con esa cuenta y ese motivo, y vuelve al contexto de quien llamó. El aviso queda rechazado con el motivo; lo que además esperaba al equipo, rechazado con el mismo; su cara pública, cerrada y sin el plazo para corregir que no haya llegado; el caso, con la versión retirada; y sus entrevistas vigentes, canceladas por Coddvisor. Anota cada decisión en control.lectura_del_equipo. Toma el candado empleo.publicaciones del negocio y después el caso, la cara pública y las postulaciones por id. Devuelve si retiró algo: sin un reporte pendiente de ese aviso, no cambia nada. Sin cuenta, solo con el motivo retirado_al_restaurar, vuelve a retirar un aviso después de restaurar una copia (R21, RF-TAL-16): no anota la decisión, que nadie tomó otra vez; rechaza lo que esperaba aunque no haya más que retirar; y si no hay un reporte pendiente abre uno, solo si el aviso tiene cara pública y su versión no está ya retirada. Ahí responde que no solo si no había nada que retirar ni que rechazar. No revisa quién lo pide ni que el motivo esté en la lista: eso lo hacen empleo.resolver_revision y, al restaurar, empleo.volver_a_olvidar. La aplicación no la ejecuta. Saca además de Mi gente a quien llegó por ese aviso, si su postulación no se vació ya por su plazo (RF-TAL-64).';
+comment on function empleo.al_olvidar_un_local() is 'Lo que Talento hace cuando un local se olvida (RF-TAL-16), en la misma transacción. Si lo pide una cuenta que no pidió antes que la olviden, CV196 y todo sigue igual; el sistema, sin cuenta, pasa. Cierra todo aviso del negocio que no esté cerrado, y el que se cerró para corregir y sigue en su plazo, con quien esperaba respuesta y su caso en la cola; uno que el equipo retiró sigue retirado, con su motivo; cancela por el negocio las citas en ese local que no pasaron, y las cuenta (las de llamada siguen); vacía la huella de su dirección verificada y las palabras del enlace de todo aviso del negocio; vacía la frase del negocio y lo que esperaba al equipo (empleo.vaciar_ficha); y anota el local en control.olvido con tipo «local». Corre como el dueño de las puertas de empleo: identidad, que vacía el local, no lee empleo. Saca además a quienes estaban en Mi gente de ese local (RF-TAL-64).';

@@ -103,6 +103,35 @@ describe("RF-TAL-64: salir de Mi gente", () => {
     assert.deepInclude(await comoEsta(db, a.gente), FUERA);
   });
 
+  it("RF-TAL-64, RF-TAL-13: bloquear la saca de los dos locales de ese negocio", async () => {
+    const a = await enLaLista();
+    const [local] = (
+      await db.query<{ id: string }>(
+        `insert into nucleo.establecimiento
+           select (jsonb_populate_record(e, jsonb_build_object('id', nucleo.uuid_nuevo(), 'nombre', 'Otro local', 'codigo', 'X2'))).*
+             from nucleo.establecimiento e where e.id = $1 returning id`,
+        [a.g.local],
+      )
+    ).rows;
+    const enElOtro = { ...a.g, local: local?.id as string };
+    const aviso = await avisoVisible(db, enElOtro, t);
+    const suya = await postularComo(db, a.cuenta, aviso);
+    const otra = await guardarEnMiGente(db, { g: enElOtro, id: suya });
+    await bloquear(db, a.cuenta, a.id);
+    for (const id of [a.gente, otra]) assert.deepInclude(await comoEsta(db, id), FUERA);
+  });
+
+  it("RF-TAL-64, RF-TAL-09: quitar de su lista una postulación que ya se leía cerrada también la saca", async () => {
+    const c = await postulacionCon(db, t, null);
+    const id = await guardarEnMiGente(db, c);
+    await db.query(
+      "update empleo.aviso_publicado set publicado_en = now() - interval '40 days', vence_en = now() - interval '10 days' where id = $1",
+      [c.aviso],
+    );
+    await retirarse(db, c.cuenta, c.id);
+    assert.deepInclude(await comoEsta(db, id), FUERA);
+  });
+
   it("RF-TAL-64: retirar el aviso saca solo a quien llegó por él", async () => {
     const a = await enLaLista();
     const otra = await postulacionCon(db, t, "para_la_proxima");
@@ -122,7 +151,8 @@ describe("RF-TAL-64: salir de Mi gente", () => {
       situacion: "olvidada",
       nombre: null,
       cuenta: false,
-      llamados: ["olvidada"],
+      postulacion: false,
+      llamados: [],
     });
     const { rows } = await db.query(
       `select 1 from empleo.mi_gente where cuenta_id = $1 union all select 1 from empleo.llamado where cuenta_id = $1`,
@@ -150,7 +180,7 @@ describe("RF-TAL-20, RF-TAL-64: el trabajo de cada noche", () => {
     ];
     const ids = [
       await preguntar(db, sinResponder, 31),
-      await preguntar(db, vencida, 0),
+      await preguntar(db, vencida, 400),
       await guardarEnMiGente(db, alDia),
     ] as const;
     await aceptarla(db, ids[1], 13);
@@ -197,7 +227,7 @@ describe("RF-TAL-20, RF-TAL-64: el trabajo de cada noche", () => {
       nombre: NOMBRE,
       cuenta: true,
       postulacion: true,
-      llamados: ["olvidada"],
+      llamados: [],
     });
   });
 

@@ -36,6 +36,7 @@ describe("RF-TAL-64: la base cuida la lista de Mi gente", () => {
       assert.deepInclude(await comoEsta(db, id), { situacion: "preguntada", nombre: null });
       for (const cambio of [
         "nombre = 'Rosa'",
+        "puesto = null",
         "situacion = 'guardada', nombre = 'Rosa'",
         "situacion = 'guardada', nombre = 'Rosa', aceptada_en = now(), vence_en = now() + interval '1 year'",
         "situacion = 'guardada', permiso_numero = 1, aceptada_en = now(), vence_en = now() + interval '1 year'",
@@ -63,7 +64,7 @@ describe("RF-TAL-64: la base cuida la lista de Mi gente", () => {
         );
       assert.strictEqual(await otra(), "23505");
       await db.query(
-        "update empleo.mi_gente set situacion = 'fuera', terminada_en = now(), estado = 'eliminado' where id = $1",
+        "update empleo.mi_gente set situacion = 'fuera', puesto = null, terminada_en = now(), estado = 'eliminado' where id = $1",
         [id],
       );
       assert.strictEqual(await otra(), "23505");
@@ -90,6 +91,7 @@ describe("RF-TAL-64: la base cuida la lista de Mi gente", () => {
       const id = await guardarEnMiGente(db, c);
       for (const cambio of [
         "puesto = 'Otro'",
+        "nombre = 'Otra'",
         "responder_hasta = now() + interval '90 days'",
         "establecimiento_id = gen_random_uuid()",
         "situacion = 'preguntada', nombre = null, permiso_numero = null, aceptada_en = null, vence_en = null",
@@ -100,13 +102,13 @@ describe("RF-TAL-64: la base cuida la lista de Mi gente", () => {
           cambio,
         );
       await db.query(
-        "update empleo.mi_gente set situacion = 'fuera', nombre = null, terminada_en = now(), estado = 'eliminado' where id = $1",
+        "update empleo.mi_gente set situacion = 'fuera', nombre = null, puesto = null, terminada_en = now(), estado = 'eliminado' where id = $1",
         [id],
       );
       assert.strictEqual(
         await codigoDeError(
           db,
-          "update empleo.mi_gente set situacion = 'guardada', nombre = 'Rosa', terminada_en = null, estado = 'activo' where id = $1",
+          "update empleo.mi_gente set situacion = 'guardada', nombre = 'Rosa', puesto = 'Ayudante de cocina', terminada_en = null, estado = 'activo' where id = $1",
           [id],
         ),
         "CV001",

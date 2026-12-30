@@ -250,7 +250,7 @@ R21. Todo lo ejecuta un solo rol, `coddvisor_olvidos`, que no lee ninguna tabla:
 | Función | Qué hace |
 |---|---|
 | `empleo.lista_de_olvidados` | Lee la lista entera, para guardarla afuera |
-| `empleo.volver_a_olvidar` | Recibe la lista y la rechaza entera si está mal (CV420). Lo que la copia ya tenía anotado no se toca: si después volvió a entrar, sigue. De lo demás, primero quita cada acceso (entrevistas, postulaciones, bloqueos, avisos, direcciones, membresías y equipo, en ese orden) y después olvida cada cuenta y cada local. Anota cada entrada con su mismo id y su día. Repetirla no cambia nada. Una lista larga se pasa por partes de hasta 500 entradas, en ese mismo orden: los candados de cada una duran hasta confirmar |
+| `empleo.volver_a_olvidar` | Recibe la lista y la rechaza entera si está mal (CV420). Lo que la copia ya tenía anotado no se toca: si después volvió a entrar, sigue. De lo demás, primero quita cada acceso (entrevistas, postulaciones, bloqueos, avisos, direcciones, Mi gente, membresías y equipo, en ese orden) y después olvida cada cuenta y cada local. Anota cada entrada con su mismo id y su día. Repetirla no cambia nada. Una lista larga se pasa por partes de hasta 500 entradas, en ese mismo orden: los candados de cada una duran hasta confirmar |
 | `empleo.olvidos_pendientes` | Dice, por tipo, cuántas faltan, cuántas perdió la lista y cuántas trae que la copia tendría que tener (una lista alterada). Con una pendiente, no se abre |
 | `identidad.cerrar_todas_las_sesiones` | La copia devuelve sesiones que ya se habían cerrado: cada persona vuelve a entrar. Las vencidas no se tocan, para no alargar el plazo de un perfil sin uso (RF-TAL-20) |
 | `identidad.cancelar_invitaciones_pendientes` | La copia devuelve pendientes que ya se aceptaron o cancelaron: el dueño vuelve a invitar. No manda correos |
@@ -258,8 +258,8 @@ R21. Todo lo ejecuta un solo rol, `coddvisor_olvidos`, que no lee ninguna tabla:
 Quitar cada acceso tiene un solo lugar, su núcleo, que usan la puerta de siempre
 y volver a olvidar: `identidad.quitar_acceso_de`,
 `identidad.cerrar_lugar_del_equipo_de`, `empleo.retirar_postulacion_de`,
-`empleo.cancelar_entrevista_de`, `empleo.bloquear_negocio_de` y
-`empleo.retirar_aviso_de`. No revisan quién lo pide, y ningún rol que entra los
+`empleo.cancelar_entrevista_de`, `empleo.bloquear_negocio_de`,
+`empleo.sacar_de_mi_gente_a` (R57) y `empleo.retirar_aviso_de`. No revisan quién lo pide, y ningún rol que entra los
 ejecuta. Una tabla nueva de Talento con la cuenta de una persona se suma a
 `empleo.queda_algo_de`: lo exige `volver-a-olvidar.test.ts`.
 
@@ -794,9 +794,10 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   `seguimiento_de_postulacion` y `retirar_aviso_de` (R21, el núcleo con que
   `resolver_revision` retira el aviso reportado)) abren la puerta del negocio
   (`nucleo.abrir_puerta`): la base les deja ver solo las filas de su negocio, que cada fila guarda en
-  `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
+  `negocio_id`, y hacer solo lo que hacen ellas: leen las ocho tablas,
   anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
-  postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
+  postulaciones, entrevistas y, al retirar un aviso o borrar un local, Mi gente y
+  sus llamados (R57). Ninguna levanta un bloqueo ni crea una
   postulación. Solo nueve abren la puerta sin negocio
   (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion_de`, el núcleo de
   retirar, `olvidar_persona`, que reconoce su pedido repetido (RF-TAL-16),
@@ -1370,7 +1371,9 @@ solicitud 1: las tablas y cómo se sale. Todavía nadie puede entrar.
 
 - **La pregunta y el permiso son la misma fila** de `empleo.mi_gente`. Mientras se
   pregunta no tiene nombre; al aceptar se copia el que la persona envió. Sin
-  permiso no hay nombre: lo cuida una regla de la tabla, no una puerta.
+  permiso no hay nombre: lo cuida una regla de la tabla, no una puerta. El local y
+  el puesto los pone la base desde el aviso. Al salir o vencer se vacían el nombre
+  y el puesto, que es lo que la persona aceptó que se guardara.
 - **Un solo núcleo saca**, `empleo.sacar_de_mi_gente`, y deja la fila `fuera` sin
   decir por qué. Lo usan retirar esa postulación, bloquear al negocio, retirar el
   aviso por el que llegó y borrar el local. La base sí distingue a quien nunca
@@ -1380,7 +1383,21 @@ solicitud 1: las tablas y cómo se sale. Todavía nadie puede entrar.
   quien ya no está le quita la cuenta cuando su postulación se vacía: hasta
   entonces, la fila cuida que no se le pregunte dos veces.
 - **Quien sigue en la lista sobrevive a su postulación.** A los 730 días la
-  postulación se vacía y el permiso renovado sigue, con su nombre.
+  postulación se vacía y el permiso renovado sigue, con su nombre. El límite: ya no
+  dice de qué aviso salió. Si el negocio vuelve a publicar ese aviso, de hace más
+  de dos años, y el equipo lo retira, esa persona no sale sola. Guardar el aviso
+  para ese caso la ligaría a él después de su plazo.
+- **Quien quedó olvidado no se puede volver a ligar.** Se vacían también su
+  postulación y su lugar en los llamados, y la hora de salida pasa a ser la del
+  olvido: la de antes coincidía con la de su bloqueo, que conserva la cuenta.
+- **Un solo orden para trabar:** el lugar en la lista primero, por su id, y después
+  sus llamados. El trabajo de la noche no espera a nadie: lo que otro tiene queda
+  para la próxima vuelta, y un aviso no se marca vaciado mientras le quede un
+  llamado con cuenta. Lo prueba `carreras/mi-gente-a-la-vez.test.ts`.
+- **Vaciar una postulación dejó de recorrer las operaciones guardadas** de todos.
+  Con un millón, tardaba 70 ms cada una; ahora, cerca de 1 ms. Las tres búsquedas
+  de Mi gente del trabajo de la noche, con un millón de filas, tardan de 3 a 6 ms
+  cada una (PostgreSQL 17, 30-dic-2026).
 - **El texto del permiso tiene su catálogo**, aparte del consentimiento de
   postular, que toma siempre el número más alto. Los dos se congelan con su
   huella en la misma prueba. El de hoy es provisional, hasta que lo revise el

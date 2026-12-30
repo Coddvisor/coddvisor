@@ -15,5 +15,5 @@ export const CONSENTIMIENTOS_CONGELADOS: Readonly<Record<string, string>> = {
   "talento.consentimiento.v2": "5b83e7a9755dde1de2c979e5343ac6dffc3367637db6499dca619f2c127da6de",
   // R57 (RF-TAL-64): lo que acepta quien entra a Mi gente. Provisional hasta que lo revise el abogado.
   "talento.permiso_de_mi_gente.v1":
-    "c92832728ec7d1ded423624b6efac3d44e81a967e5b43eb8895000fd64c5a179",
+    "269229780fc044d6104b8fba3755bca512fda4b97fea47e961078cde101e63c0",
 };

@@ -20,13 +20,13 @@ begin
   perform 1 from empleo.mi_gente g where g.id = any (p_ids) and g.estado = 'activo' order by g.id for update;
   update empleo.llamado l set situacion = 'fuera', respondida_en = null, estado = 'eliminado'
     where l.mi_gente_id = any (p_ids) and l.estado = 'activo';
-  update empleo.mi_gente g set situacion = 'fuera', nombre = null, terminada_en = pg_catalog.now(), estado = 'eliminado'
+  update empleo.mi_gente g set situacion = 'fuera', nombre = null, puesto = null, terminada_en = pg_catalog.now(), estado = 'eliminado'
     where g.id = any (p_ids) and g.estado = 'activo';
   get diagnostics v_cuantas = row_count;
   return v_cuantas;
 end
 $$;
-comment on function empleo.sacar_de_mi_gente(uuid[]) is 'Saca de Mi gente las filas dadas (RF-TAL-64): quedan fuera, sin nombre y con sus llamados sin valor. No dice por qué: es el único camino de quien dice que no, sale, se retira o bloquea, y de quien quitan. Las que ya no estaban no cambian. Devuelve cuántas sacó. Ve lo que le deja ver quien la llama: lo de la persona, o lo del negocio con su puerta abierta. La aplicación no la ejecuta.';
+comment on function empleo.sacar_de_mi_gente(uuid[]) is 'Saca de Mi gente las filas dadas (RF-TAL-64): quedan fuera, sin nombre ni puesto y con sus llamados sin valor. No dice por qué: es el único camino de quien dice que no, sale, se retira o bloquea, y de quien quitan. Las que ya no estaban no cambian. Devuelve cuántas sacó. Ve lo que le deja ver quien la llama: lo de la persona, o lo del negocio con su puerta abierta. La aplicación no la ejecuta.';
 revoke all on function empleo.sacar_de_mi_gente(uuid[]) from public;
 grant execute on function empleo.sacar_de_mi_gente(uuid[]) to coddvisor_puertas_empleo;
 
@@ -235,3 +235,5 @@ begin
   return v_nuevos > 0;
 end
 $function$;
+comment on function empleo.retirar_postulacion_de(uuid, uuid, text) is 'El núcleo de retirar una postulación (RF-TAL-08, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. Si ya no se lee como en p_desde, no hace nada y dice cómo está; con p_desde vacío, como al restaurar, no compara. La que ya se lee cerrada conserva su situación y sale de su lista (quitada_en); lo demás queda retirada, con su entrevista vigente cancelada por la persona (una aceptada cuya hora ya pasó queda realizada). Las dos vacían la copia y el celular; retirarla vacía también la conversación y la huella de sus mensajes. Devuelve si la retiró y cómo está, vacío si no hay nada que retirar: no es suya, ya la quitó de su lista o el catálogo no lo permite. No revisa quién lo pide: eso lo hace empleo.retirar_postulacion. La aplicación no la ejecuta. Saca además de Mi gente a quien se guardó por esa postulación (RF-TAL-64).';
+comment on function empleo.bloquear_negocio_de(uuid, uuid) is 'El núcleo de bloquear al negocio de una postulación (RF-TAL-13, RF-TAL-16): actúa como la persona y vuelve al contexto de quien llamó. Cancela, por ella, su entrevista vigente con ese negocio; una aceptada cuya hora ya pasó queda realizada. Devuelve si el bloqueo es nuevo: bloquear otra vez no pone otro. Desde una postulación que no es suya, o que ya se vació, no hace nada y devuelve vacío. No revisa quién lo pide: eso lo hace empleo.bloquear_negocio. La aplicación no la ejecuta. La saca además de todas las listas de Mi gente de ese negocio (RF-TAL-64).';

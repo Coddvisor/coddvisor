@@ -252,12 +252,12 @@ const conPrimeraEntrevista = async (db: PGlite) =>
     )
   ).rows[0]?.si === true;
 
-/** Si la base ya tiene los términos de Talento (R21, RF-TAL-34). */
 /** Si la base ya tiene Mi gente (R57): algunas pruebas migran solo hasta antes. */
 const conMiGente = async (db: PGlite) =>
   (await db.query<{ si: boolean }>("select to_regclass('empleo.mi_gente') is not null as si"))
     .rows[0]?.si === true;
 
+/** Si la base ya tiene los términos de Talento (R21, RF-TAL-34). */
 const conTerminos = async (db: PGlite) =>
   (
     await db.query<{ si: boolean }>(
