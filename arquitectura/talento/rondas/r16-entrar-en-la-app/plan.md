@@ -42,10 +42,17 @@ todos los cimientos de la app.) Qué espera a qué:
      flujos que deje la 664.
    - **«Tema y componentes de la app»**
      (`../../../funciones/2026-12-11-tema-y-componentes-de-la-app/`) está
-     aprobada, y su primera parte se lanzó el 23-dic-2026: ninguna de sus 41
-     tareas está en `main`. `paquetes/ui-movil` nace en su parte S3. Antes, en
-     su S1, llegan el tema del teléfono de Talento, sus letras y las recetas
-     partidas.
+     aprobada, y su primera parte se lanzó el 23-dic-2026: al 29-dic-2026, 11
+     de sus tareas están en `main`. `paquetes/ui-movil` nace en su parte S3.
+     Antes, en su S1, llegan el tema del teléfono de Talento, sus letras y las
+     recetas partidas.
+     (Cambio del 29-dic-2026.) Ese plan se une ahora por entregas, y la primera
+     trae lo que esta ronda le pide: las recetas partidas, `Tema`, `Titulo`,
+     `Parrafo`, `Boton` y `CampoDeTexto` en `ui-movil`, la prueba de la misma
+     lista y la lista de lo que una app no importa. Donde esta ronda dice que
+     espera «la parte S3», basta esa primera entrega. Lo demás (el menú, los
+     estados, la tabla) espera al ERP, que está en pausa, y ninguna tarea de
+     R16 lo nombra.
    - **A «Tema y componentes» no lo espera** lo que no dibuja nada en el
      teléfono: S0 y S1 y, de S2, los paquetes `google-movil` y
      `cliente-movil`, el esqueleto de la app y la entrada de sus textos (T20 a
@@ -113,7 +120,7 @@ cambió al retomarla».
 | S2 | `paquetes/google-movil` (nuevo) | Módulo de Expo: en Android, Credential Manager (`GetSignInWithGoogleOption` con `setServerClientId` y `setNonce`); en iPhone, GoogleSignIn 9 o más nuevo, con nonce propio. Devuelve el pase o un error de una lista cerrada (`cancelo`, `sin_cuenta`, `sin_servicios`, `sin_red`, `fallo`), y trae su versión falsa para las pruebas | RF-TAL-28 |
 | S2 | `paquetes/cliente-movil` (nuevo) | El token en el almacén protegido (`expo-secure-store`, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`); los pedidos con `Authorization`, el encabezado de la app y su versión, y sin cookies; sin red; el 401 que borra la sesión y vuelve a la entrada, y el 426 que abre la capa de actualizar. Los dos encabezados llevan nombres que no usen ya el Worker de Talento ni la pestaña (23-dic-2026) | RF-TAL-28, EX-04 |
 | S2 | `aplicaciones/talento-movil` (nuevo), con `herramientas/revisar-tienda.ts`, `.gitignore`, `turbo.json`, `aplicaciones/LEEME.md` y `paquetes/LEEME.md` | Expo, identificador `com.coddvisor.talento`, «Talento» bajo el ícono. Rutas: la entrada, su cuenta y la capa de actualizar. La variante de pruebas con el Google falso. jest-expo, los flujos de Maestro, `revisar-tienda` y su `CLAUDE.md`. `revisar-tienda` prohíbe hoy los textos de Talento a toda app: lo prohibido pasa a decirse por app (23-dic-2026: se suman los archivos que nacieron con la app del ERP) | RF-TAL-28, EX-10, EX-17, EX-18, EX-20 |
-| S2 | `paquetes/ui-movil` y su par en `paquetes/ui-web` | Lo que «Tema y componentes» no traiga: el botón de Google con su logo oficial, el marco de la entrada, el aviso de error, la tarjeta y la lista de datos. Espera a la parte S3 de «Tema y componentes», donde nace `ui-movil`; los cinco pares de la web ya existen (23-dic-2026) | EX-17, EX-18 |
+| S2 | `paquetes/ui-movil` y su par en `paquetes/ui-web` | Lo que «Tema y componentes» no traiga: el botón de Google con su logo oficial, el marco de la entrada, el aviso de error, la tarjeta y la lista de datos. Espera a la primera entrega de «Tema y componentes», donde nace `ui-movil`; los cinco pares de la web ya existen (23-dic-2026) | EX-17, EX-18 |
 | S2 | `paquetes/textos` | La entrada `talento-movil`, la quinta del paquete, y las claves `talento.app.*` en su propio archivo del catálogo, como las del CV. Una entrada junta archivos enteros: con `talento.json`, la app cargaría todo el catálogo de la web (23-dic-2026: decía `catalogo/es-PE/talento.json`) | EX-04 |
 | S3 | `modulos/identidad/servidor/` y `aplicaciones/servidor/src/` | La entrada de la app sirve también el código de R47: pedir, comprobar, decir el nombre y `GET /api/entrada`, en la instancia de la app, con la sesión de medio `app` y sin `Set-Cookie`. El Google que llega después vale igual para el pase de la app. Qué ata el código al teléfono que lo pidió está por decidir («Lo que todavía no se sabe», punto 9) (23-dic-2026: nueva) | RF-TAL-28, RF-TAL-55 |
 | S3 | `paquetes/cliente-movil` | Pide el código, lo comprueba y dice el nombre, y entiende las respuestas de R47: cuántos intentos quedan, cuánto esperar, vencido y el envío apagado. Con `GET /api/entrada` sabe si ofrecer el correo (23-dic-2026: nueva) | RF-TAL-28, RF-TAL-55, EX-04 |
@@ -414,8 +421,9 @@ lo que responda T1.
    `/__prueba/pase`, y hoy ningún trabajo de la app arranca uno: el único con
    el Google falso es el de las pruebas de la web, que arranca Playwright.
    Piden también capturas en claro y en oscuro: los trabajos suben solo los
-   resultados, y la corrida en oscuro llega con la T39 de «Tema y
-   componentes». Y el flujo del correo y el código tiene que poder leer el
+   resultados. La T39 de «Tema y componentes» trae cómo pedir una corrida en
+   oscuro y con la letra al máximo; la corrida de Talento la suma T31
+   (cambio del 29-dic-2026). Y el flujo del correo y el código tiene que poder leer el
    código que salió por el correo falso. Esperan T31 y T36. Lo que pida
    cambiar los trabajos va en una solicitud sin código.
 9. **Qué ata el código al teléfono que lo pidió.** En la web es una cookie

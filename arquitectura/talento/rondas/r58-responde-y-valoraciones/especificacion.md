@@ -115,8 +115,9 @@ Lo que la maqueta muestra y esta ronda no trae:
 **La segunda entrega: las valoraciones.** No se construye ni se planea aquí. Antes
 necesita:
 
-1. **Saber a quién se contrató y cuándo terminó.** Lo trae R54. Sin eso, cualquiera
-   podría valorar.
+1. **Saber a quién se contrató y cuándo terminó.** R54 trae lo primero; su plan ya está
+   en `main` y falta construirlo. Cuándo terminó el trabajo no lo trae ninguna ronda
+   todavía. Sin las dos cosas, cualquiera podría valorar.
 2. **La lectura de un abogado.** Lo que se dice de una persona, o de un negocio con
    RUC de persona, es un dato personal suyo (Ley 29733). Una frase falsa puede ser
    difamación. Por eso las preguntas son cerradas y no hay texto libre público.
@@ -168,5 +169,8 @@ Ninguna.
 - ¿Y si contrató a alguien y lo sumó a su equipo en Talento? Esa persona ya es parte del
   negocio y deja de contar, aunque le haya respondido. Es el precio de que nadie infle
   la cifra con su propia gente.
+- Al traer `main` el 30-dic-2026 se leyó el plan de R54, que entró ese día. Mide igual la
+  primera respuesta, y no guarda cuándo termina un trabajo: se corrigió arriba. No cambia
+  nada de lo que construye esta ronda.
 - ¿Redondeo? Hacia abajo: 99,6 dice 99. «100%» quiere decir todos.
 - ¿Por qué 12% si 5 de 40 es 12,5? Por esa regla.

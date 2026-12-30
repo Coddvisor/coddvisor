@@ -2836,6 +2836,34 @@ maqueta, y decidió:
 
 El plan: `../rondas/r52-menu-separado/`.
 
+## Lo que se decidió el 29 de diciembre de 2026: una cuenta para cada lado (R53)
+
+FA completó lo que decidió el 28-dic-2026:
+
+1. **Las cuentas que hoy tienen las dos cosas se quedan con el negocio.** Sus postulaciones
+   en curso siguen hasta terminar. El perfil de la dueña se borra 30 días después de
+   avisarle; el de quien trabaja en un negocio ajeno queda guardado.
+2. **Quien ya busca trabajo registra su negocio con otro correo.**
+3. **Quien acepta una invitación pasa su cuenta al negocio,** con aviso antes, y vuelve a
+   buscar trabajo si lo deja. Se descartó pedirle otro correo: muchos tienen uno solo.
+4. **Rige cuando Talento esté abierto al público.** Cerrado, el otro correo no podría entrar.
+
+El plan: `../rondas/r53-una-cuenta-para-cada-lado/`.
+
+## Lo que se decidió el 29 de diciembre de 2026: a quién contrató y las cifras del aviso (R54)
+
+FA comparó Talento con la maqueta `prototipos/talento/`, pidió las funciones que faltan
+y decidió:
+
+1. **Contratar es solo confirmar.** El primer día va en su propia ronda.
+2. **Se puede corregir**, y la persona vuelve a Me interesa. En la maqueta no se podía.
+3. **Las cifras las ven todos mientras un plan no se pueda contratar.** Después vuelven
+   al plan Contrata seguido (`talento-planes-y-pagos.md`).
+4. **Las vistas se dicen hasta ayer y de 10 en 10.** Se descartó el número exacto: quien
+   le manda el aviso a una sola persona sabría si lo abrió.
+
+El plan: `../rondas/r54-contratados-y-cifras/`.
+
 ## Lo que se decidió el 30 de diciembre de 2026: cómo responde el negocio (R58)
 
 FA comparó lo publicado con la maqueta, pidió las señales de confianza que faltan y
