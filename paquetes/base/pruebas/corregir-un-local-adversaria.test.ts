@@ -4,7 +4,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { revisarCatalogo } from "../publico.ts";
-import { baseMigrada, codigoDeError, comoRol, enTransaccion } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
 import { copiar, listaDe, restaurar, volverAOlvidar } from "./restaurar.ts";
 import {
   avisoVisible,
@@ -215,7 +215,7 @@ describe("RF-TAL-32, RF-TAL-16: lo que halló la revisión adversaria", () => {
     ];
     assert.deepStrictEqual(await leer(db), vacio);
     const codigo = await enTransaccion(db, async () => {
-      await comoRol(db, "coddvisor_puertas_empleo");
+      await db.exec("set local role coddvisor_puertas_empleo");
       return codigoDeError(
         db,
         "update empleo.distrito_anterior_del_aviso set distrito = 'X', estado = 'activo' where aviso_publicado_id = $1",
