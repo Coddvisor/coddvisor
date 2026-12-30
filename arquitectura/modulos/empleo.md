@@ -288,9 +288,11 @@ identificadores. Hasta el 14-dic-2026 los llevaba pg-boss (R9, T18).
 
 **Los trabajos, en la base (R9, 14-dic-2026).** El reloj de la base (pg_cron,
 `aplicaciones/servidor/src/programar-trabajos.ts`) encola cada hora
-`planear_revision_de_ruc` y `anonimizar_vencidos`, y cada 5 minutos, solo si
+`planear_revision_de_ruc` y `anonimizar_vencidos`, y cada minuto, solo si
 hay pendientes, despierta la función `trabajos` (pg_net), con su propio
-secreto. La función corre una corrida de 100 s: toma un mensaje a la vez,
+secreto. (Cambio del 30-dic-2026, R44: antes, cada 5 minutos. Encola también los
+dos de identidad, `cuidar_el_equipo` cada hora y `enviar_correos` cada minuto,
+este solo si hay un correo por mandar.) La función corre una corrida de 100 s: toma un mensaje a la vez,
 oculto 180 s, lo corre y lo termina. Lo que un trabajo encola mientras corre
 entra al terminarlo, en la misma transacción que borra su mensaje. Un trabajo
 con clave fija corre uno a la vez: mientras corre no se encola otro, y lo que

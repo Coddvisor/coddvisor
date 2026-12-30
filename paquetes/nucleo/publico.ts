@@ -33,5 +33,8 @@ export {
 } from "./dinero.ts";
 export type { Decimales, Moneda } from "./moneda.ts";
 export { esCodigoDeMoneda, monedaDesdeCatalogo } from "./moneda.ts";
+export { nacioEnOtraPagina } from "./pedido.ts";
 export type { Result } from "./result.ts";
 export { err, ok } from "./result.ts";
+export type { ColaDeTrabajos, DefinicionDeTrabajo } from "./trabajos.ts";
+export { SEGUNDOS_POR_TRANSACCION } from "./trabajos.ts";

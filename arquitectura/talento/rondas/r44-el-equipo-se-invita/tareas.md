@@ -78,56 +78,56 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T18 «Preparar la base de Talento» nombra a quien administra. Necesita: T1,
   T2. Cumple: RF-TAL-06, RF-TAL-52. Hecho cuando: sube de revisar a administrar,
   repetirlo no cambia nada, queda anotado y ningún correo sale en el registro. (hecha por FA, 2026-12-24)
-- [ ] T19 El flujo, su ensayo y la guía, con el secreto nuevo. Necesita: T18.
+- [x] T19 El flujo, su ensayo y la guía, con el secreto nuevo. Necesita: T18.
   Cumple: RF-TAL-06. Hecho cuando: el ensayo pasa dos veces en la imagen de
-  Supabase.
+  Supabase. (hecha por FA, 2026-12-30)
 - [x] T20 La página `identidad.md` y la revisión adversaria de la base. Necesita:
   T13, T17, T18. Cumple: RF-TAL-52. Hecho cuando: cada hallazgo que se reproduce
   tiene su prueba y su arreglo. (hecha por FA, 2026-12-28)
 
 ## Solicitud 2: el correo y las rutas
 
-- [ ] T21 `paquetes/correo`: el puerto, Resend, el falso y el apagado. Cumple:
+- [x] T21 `paquetes/correo`: el puerto, Resend, el falso y el apagado. Cumple:
   RF-TAL-52. Hecho cuando: manda la llave que evita el repetido, y sin respuesta a
-  tiempo lo dice.
-- [ ] T22 `PlantillaDeCorreo`, con los colores del sistema y su versión en texto.
+  tiempo lo dice. (hecha por FA, 2026-12-30)
+- [x] T22 `PlantillaDeCorreo`, con los colores del sistema y su versión en texto.
   Necesita: T21. Cumple: RNF-USA-01. Hecho cuando: no escribe un color, y un nombre
-  con marcas HTML sale como texto.
-- [ ] T23 Tomar y anotar un envío de la bandeja. Necesita: T20. Cumple: RF-TAL-52.
+  con marcas HTML sale como texto. (hecha por FA, 2026-12-30)
+- [x] T23 Tomar y anotar un envío de la bandeja. Necesita: T20. Cumple: RF-TAL-52.
   Hecho cuando: lo cancelado y lo reemplazado no salen, y dos trabajadores no
-  toman el mismo.
-- [ ] T24 El correo de la invitación, con sus textos. Necesita: T22, T23. Cumple:
+  toman el mismo. (hecha por FA, 2026-12-30)
+- [x] T24 El correo de la invitación, con sus textos. Necesita: T22, T23. Cumple:
   RF-TAL-52, RNF-USA-01. Hecho cuando: dice quién invita, el rol, hasta qué día y
-  un botón, y si Resend vuelve sale una vez.
-- [ ] T25 Ordenar: el tipo de un trabajo deja de ser solo de `empleo`. Cumple:
-  RF-TAL-52. Hecho cuando: `trabajos.test.ts` pasa sin cambiar lo que comprueba.
-- [ ] T26 Los trabajos `enviar_correos` y `cuidar_el_equipo`. Necesita: T24, T25.
+  un botón, y si Resend vuelve sale una vez. (hecha por FA, 2026-12-30)
+- [x] T25 Ordenar: el tipo de un trabajo deja de ser solo de `empleo`. Cumple:
+  RF-TAL-52. Hecho cuando: `trabajos.test.ts` pasa sin cambiar lo que comprueba. (hecha por FA, 2026-12-30)
+- [x] T26 Los trabajos `enviar_correos` y `cuidar_el_equipo`. Necesita: T24, T25.
   Cumple: RF-TAL-52. Hecho cuando: sin la llave no se cae la función y queda
-  anotado.
-- [ ] T27 El reloj: encolar solo si hay correos, y despertar cada minuto (hoy, cada
+  anotado. (hecha por FA, 2026-12-30)
+- [x] T27 El reloj: encolar solo si hay correos, y despertar cada minuto (hoy, cada
   cinco: `DESPERTAR_CADA`). Necesita: T26.
   Cumple: RF-TAL-52. Hecho cuando: el ensayo cuenta 6 tareas (hoy 4) y repetirlo
-  deja lo mismo.
-- [ ] T28 Ordenar: revisar el código y reconocer un pedido de otro sitio, en un
+  deja lo mismo. (hecha por FA, 2026-12-30)
+- [x] T28 Ordenar: revisar el código y reconocer un pedido de otro sitio, en un
   lugar que usen las rutas nuevas. Cumple: RF-TAL-25. Hecho cuando: las pruebas de
-  hoy del segundo paso y de `pedido-de-otro-sitio` pasan sin tocarlas.
-- [ ] T29 Los contratos y las tres listas. Necesita: T20, T28. Cumple: RF-TAL-52,
+  hoy del segundo paso y de `pedido-de-otro-sitio` pasan sin tocarlas. (hecha por FA, 2026-12-30)
+- [x] T29 Los contratos y las tres listas. Necesita: T20, T28. Cumple: RF-TAL-52,
   RF-TAL-25. Hecho cuando: responde 404 a quien no las ve, y cambia a la vista la
-  prueba «ninguna ruta suma».
-- [ ] T30 Las rutas de invitar, enviar otra vez y cancelar. Necesita: T29. Cumple:
+  prueba «ninguna ruta suma». (hecha por FA, 2026-12-30)
+- [x] T30 Las rutas de invitar, enviar otra vez y cancelar. Necesita: T29. Cumple:
   RF-TAL-52, EX-04. Hecho cuando: el código malo cuenta y no invita, el tope dice
-  desde cuándo y repetir da lo mismo.
-- [ ] T31 Las rutas de nombre, rol, quitar y devolver. Necesita: T29. Cumple:
+  desde cuándo y repetir da lo mismo. (hecha por FA, 2026-12-30)
+- [x] T31 Las rutas de nombre, rol, quitar y devolver. Necesita: T29. Cumple:
   RF-TAL-52. Hecho cuando: con el panel abierto, el pedido siguiente de quien salió
-  no recibe nada.
-- [ ] T32 Las rutas de ver y aceptar, con su freno. Necesita: T28. Cumple:
+  no recibe nada. (hecha por FA, 2026-12-30)
+- [x] T32 Las rutas de ver y aceptar, con su freno. Necesita: T28. Cumple:
   RF-TAL-52. Hecho cuando: pasan otra cuenta, vencida, cancelada, usada y sin
-  sesión.
-- [ ] T33 Resend en la lista de quién recibe datos y en el inventario, y sus dos
+  sesión. (hecha por FA, 2026-12-30)
+- [x] T33 Resend en la lista de quién recibe datos y en el inventario, y sus dos
   valores en «Preparar la base de Talento». Cumple: RNF-PRI-03, RNF-PRI-06. Hecho
-  cuando: las pruebas de las dos listas pasan con Resend y su país.
-- [ ] T34 La revisión adversaria y `paquetes/LEEME.md`. Necesita: T27, T30, T31,
-  T32, T33. Cumple: RF-TAL-52. Hecho cuando: no queda un hallazgo sin su prueba.
+  cuando: las pruebas de las dos listas pasan con Resend y su país. (hecha por FA, 2026-12-30)
+- [x] T34 La revisión adversaria y `paquetes/LEEME.md`. Necesita: T27, T30, T31,
+  T32, T33. Cumple: RF-TAL-52. Hecho cuando: no queda un hallazgo sin su prueba. (hecha por FA, 2026-12-30)
 
 ## Solicitud 3: las pantallas
 
