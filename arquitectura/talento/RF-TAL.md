@@ -3813,22 +3813,23 @@ R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro l
 Ola: 5
 
 **La regla.** Quien busca trabajo y quien trabaja en un negocio tienen en la cabecera
-una campana que lleva a Novedades. La visita y el equipo de Coddvisor, no. Novedades
+una campana que lleva a Novedades. La visita y las páginas del equipo de Coddvisor, no. Novedades
 tiene dos listas:
 
-- **Por hacer:** lo que pide algo. Del negocio, las filas de «Por resolver» de
+- Por hacer: lo que pide algo. Del negocio, las filas de «Por resolver» de
   RF-TAL-58, con su orden y sacadas de la misma cuenta. De quien busca trabajo, las
   entrevistas propuestas que todavía puede responder (RF-TAL-09), la más cercana
   primero. Siguen ahí hasta que se hagan.
-- **Lo que cambió:** las noticias de los últimos días, la más nueva primero. De quien
-  busca trabajo: cada respuesta del negocio (me interesa, para la próxima, esta vez no),
+- Lo que cambió: las noticias de los últimos días, la más nueva primero. De quien
+  busca trabajo: la última respuesta del negocio a cada postulación (me interesa, si no le
+  propuso después una entrevista; para la próxima; esta vez no),
   la entrevista que le cancelaron, el último mensaje si es del negocio, y el aviso que
-  terminó sin responderle. Del negocio: la entrevista que una persona aceptó o canceló,
+  terminó sin responderle. Del negocio: el último paso que una persona dio en su entrevista (la aceptó o la canceló),
   el aviso que el equipo aprobó y lo que el equipo decidió del nombre o la frase de su
   ficha (RF-TAL-54). Lo que cancela una respuesta no se dice dos veces.
 
 El número de la campana suma las filas de Por hacer y las de Lo que cambió posteriores
-a la última vez que esa cuenta abrió Novedades de ese lado; más de nueve se dice «9+».
+a la noticia más nueva que Novedades le mostró a esa cuenta en ese lado; más de nueve se dice «9+».
 Abrirla guarda solo esa fecha, una por cuenta como persona y una por cuenta en cada
 negocio. Ninguna página espera el número, y si no llega no se dice que no hay nada.
 
@@ -3852,6 +3853,9 @@ trae 20 filas por vez.
 - Dado un negocio con personas que esperan en dos avisos, entonces Por hacer tiene las
   mismas filas que Inicio, en el mismo orden; cuando responde a las de uno, esa fila no
   está en ninguna de las dos.
+- Dada una postulación con «me interesa» y después una entrevista propuesta o «esta vez
+  no», entonces «le interesa» no sale; dada una entrevista aceptada y después cancelada
+  por la persona, entonces el negocio lee solo que la canceló.
 - Dada una noticia que llega después de leer la lista y antes de guardar la visita,
   entonces sigue sin ver.
 - Dada una dueña que abre Novedades, entonces el número del encargado no cambia.

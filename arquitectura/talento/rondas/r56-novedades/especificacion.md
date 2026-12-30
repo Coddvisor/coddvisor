@@ -3,6 +3,7 @@
 Autor: FA
 Fecha: 2026-12-30
 Cumple: RF-TAL-63, RF-TAL-10, RF-TAL-16, RF-TAL-18, RF-TAL-39, RF-TAL-58, RF-TAL-59, EX-04, EX-14, EX-15, EX-18, EX-19, EX-20, EX-22, EX-26, EX-31
+Aprobó: FA, 2026-12-30
 
 ## Para qué
 
@@ -40,7 +41,8 @@ Las preguntas de la brújula (sección 20):
 - **La dueña y los integrantes de un negocio,** cada uno con lo de los locales
   donde publica o revisa postulantes (RF-TAL-18).
 
-La visita y el equipo de Coddvisor no tienen campana, como en la maqueta.
+La visita no tiene campana. Tampoco las páginas del equipo de Coddvisor, como en la
+maqueta; fuera de ellas, quien es del equipo ve la de su lado, como cualquiera.
 
 ## Lo que hace
 
@@ -60,7 +62,9 @@ La visita y el equipo de Coddvisor no tienen campana, como en la maqueta.
    - De quien busca trabajo: una entrevista que le proponen y todavía puede
      responder, la de hora más cercana primero.
 5. **«Lo que cambió»** son las noticias de los últimos 30 días, la más nueva
-   primero, con su día. Las que no había visto dicen «sin leer».
+   primero, con su día. Las que no había visto dicen «sin leer». Cada postulación
+   dice solo lo último que le respondieron, y cada entrevista solo su último paso.
+   «Le interesa su perfil» ya no sale si después le propusieron una entrevista.
 
    | De quien busca trabajo | Del negocio |
    |---|---|
@@ -79,7 +83,8 @@ La visita y el equipo de Coddvisor no tienen campana, como en la maqueta.
    ve en la campana solo lo del lado donde está (RF-TAL-59). El otro lado ni se
    nombra ni se cuenta, y cada uno guarda por separado qué se vio. Con dos
    negocios, solo el que eligió.
-8. **Los nombres, con la regla de hoy** (RF-TAL-10). El negocio lee el primer
+8. **Los nombres.** Quien busca trabajo lee el puesto y el nombre del negocio, si ese
+   negocio lo muestra en sus avisos (RF-TAL-04). Del otro lado va la regla de hoy (RF-TAL-10): el negocio lee el primer
    nombre de quien aceptó o canceló, solo si ya abrió esa postulación y no es de
    quien mira. Si no, «Una persona». Mirar Novedades no gasta lecturas ni anota
    vistas.
@@ -88,7 +93,8 @@ La visita y el equipo de Coddvisor no tienen campana, como en la maqueta.
    de un negocio bloqueado no avisa a la persona. Olvidarse borra también cuándo
    abrió Novedades.
 10. **Las listas no crecen sin fin.** Cada una muestra las primeras 20. «Por hacer»
-    dice cuántas más hay; «Lo que cambió» ofrece «Ver más».
+    dice cuántas más hay y lleva a Mis avisos o a Mis postulaciones; «Lo que cambió»
+    ofrece «Ver más».
 11. **Sin nada** dice «Todo al día» y que no hay nada pendiente ni novedades de los
     últimos 30 días. Si no carga, lo dice y deja reintentar.
 
@@ -158,7 +164,15 @@ Ninguna.
   sigue marcando.
 - ¿Y si «Esta vez no» cancela también la entrevista? Sale una sola fila, la
   respuesta (EX-31).
+- ¿«Le interesa su perfil» sale junto a la entrevista que le propusieron después, o a
+  un «Esta vez no» posterior? No: una sola fila por postulación, con lo último. Lo
+  encontró el arquitecto al planear: el ejemplo de Carlos sumaba 3.
+- ¿Desde dónde se cuenta «sin leer»? Desde la noticia más nueva que se le mostró, no
+  desde la hora en que abrió: así no se pierde una que llega en ese momento.
+- ¿Y si el equipo retira un aviso? Sale en «Por hacer», como aviso no publicado.
 - ¿Y si la entrevista propuesta ya no se puede aceptar, por su hora o porque el
   proceso está detenido? No sale en «Por hacer»: es la regla de RF-TAL-09.
 - ¿Y si otra persona del equipo responde antes? La fila deja de salir para todos la
   próxima vez que se lee.
+- ¿Los dos lados a la vez? No: primero quien busca trabajo, que no espera a la
+  solicitud 814 de Inicio. Mientras, el negocio no tiene campana. FA, 2026-12-30.
