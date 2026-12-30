@@ -297,8 +297,8 @@ describe("RF-TAL-60, RF-TAL-02: registrar un negocio", () => {
   });
 });
 
-describe("RF-TAL-02: registrar no dice qué RUC tiene negocio", () => {
-  it("RF-TAL-02: con un distrito fuera de la lista, un RUC tomado y uno libre responden lo mismo", async () => {
+describe("RF-TAL-02: lo que no pasa las reglas al registrar", () => {
+  it("RF-TAL-02: un distrito fuera de la lista se rechaza antes que nada", async () => {
     const ruc = `ruc-${crypto.randomUUID()}`;
     await enPersona(db, await cuentaDePrueba(db), () => abrirNegocio(ruc));
     await db.query(

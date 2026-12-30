@@ -389,7 +389,7 @@ begin
   if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_zona_horaria) then
     raise exception 'La zona horaria % no existe', p_zona_horaria using errcode = 'CV038';
   end if;
-  -- El distrito también va antes que el RUC, por lo mismo que la zona horaria.
+  -- El distrito, junto a la zona horaria.
   if p_division_territorial is not null
      and exists (select 1 from nucleo.division_territorial d where d.pais_codigo = p_pais_codigo and d.estado = 'activo')
      and not exists (select 1 from nucleo.division_territorial d
@@ -422,9 +422,8 @@ begin
   v_tenant := nucleo.uuid_nuevo();
   perform nucleo.firmar_contexto(v_tenant, v_cuenta);
   insert into nucleo.tenant (id, nombre) values (v_tenant, p_nombre);
-  -- La membresía va antes que la empresa: lo que otro módulo frene al nacer
-  -- una membresía se lee sin que la respuesta diga si ese RUC ya tiene un
-  -- negocio.
+  -- La membresía va antes que la empresa: así, lo
+  -- que otro módulo frene al nacer una membresía se responde antes que nada.
   insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion)
     values (v_tenant, v_membresia, v_cuenta, true, 'activa');
   -- Un RUC, un negocio: el índice único lo cumple sin mirar la seguridad por

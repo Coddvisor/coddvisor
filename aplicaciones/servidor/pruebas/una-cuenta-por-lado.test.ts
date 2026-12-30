@@ -190,7 +190,7 @@ describe("RF-TAL-60: una cuenta para cada lado, por sus rutas", () => {
     expect(deOtra.status).toBe(409);
   });
 
-  it("RF-TAL-02: con un distrito fuera de la lista, 400, y no dice si ese RUC ya tiene negocio", async () => {
+  it("RF-TAL-02: con un distrito fuera de la lista, 400", async () => {
     await e.dueno(
       "insert into nucleo.division_territorial (pais_codigo, codigo, nombre, nombre_a_la_vista, fuente, fecha_de_la_fuente) values ('PE', '150101', 'Lima', 'Lima', 'prueba', '2026-01-01') on conflict do nothing",
     );

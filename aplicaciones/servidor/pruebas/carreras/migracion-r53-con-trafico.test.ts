@@ -18,7 +18,7 @@ import { entornoDePrueba } from "../apoyo.ts";
 import { type BaseComoPglite, baseComoPglite } from "./base-como-pglite.ts";
 import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./supabase.ts";
 
-const PLAZO = "20270216091000_el_plazo_y_el_interruptor.sql";
+const PLAZO = "20270211112000_el_plazo_y_el_interruptor.sql";
 let b: BaseDeSupabase | undefined;
 let base: string;
 let d: BaseComoPglite;
