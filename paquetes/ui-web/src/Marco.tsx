@@ -9,11 +9,12 @@
 // una pestaña marcada y solo una: la de la página o, si la página no tiene la suya, la última, que es la
 // cuenta (o la acción, para quien no entró). Si con la letra grande sus nombres no caben («Mis
 // postulaciones»), la barra lo dice y la receta deja a la vista solo el de la marcada. A la derecha de la
-// cabecera, la acción, secundaria (EX-10), y la cuenta, con sus iniciales, que abre su menú. El panel de ese
+// cabecera, la campana (RF-TAL-63), que en su página lleva ella la marca; la acción, secundaria (EX-10), y la cuenta, con sus iniciales, que abre su menú. El panel de ese
 // menú va justo después de la cabecera, no dentro: así es claro en la página clara (RF-TAL-59).
 import { boton, marco } from "@coddvisor/ui-recetas";
 import type { ReactElement, ReactNode } from "react";
 import { BotonEnlace } from "./Boton.tsx";
+import { IconoCampana } from "./Iconos.tsx";
 import { Iniciales } from "./Iniciales.tsx";
 import { ProveedorDeMensajes } from "./MensajePasajero.tsx";
 import { BotonDelMenu, type ElementoDelMenu, Menu, PanelDelMenu, useMenu } from "./Menu.tsx";
@@ -47,6 +48,17 @@ export interface AccionDelMarco {
   readonly texto: string;
   readonly href: string;
   readonly icono?: ReactNode;
+}
+
+/** La campana de la cabecera: lleva a lo nuevo y dice cuánto hay. */
+export interface CampanaDelMarco {
+  readonly href: string;
+  /** Su nombre entero, con la cantidad si la hay: «Novedades, 2 pendientes». */
+  readonly etiqueta: string;
+  /** Lo que se ve en la cifra: «2», «9+». Si falta, la campana va sola. */
+  readonly cifra?: string | undefined;
+  /** Si la persona está en esa página: en el teléfono, la barra de abajo no marca nada. */
+  readonly marcada?: boolean | undefined;
 }
 
 /** La cuenta de quien entró: sus iniciales en la cabecera y la última pestaña del teléfono. */
@@ -84,6 +96,7 @@ export interface PropsDelMarco {
   readonly pestanas?: readonly PestanaDelMarco[] | undefined;
   /** Quién mira: si cambia, el mensaje pasajero que estaba a la vista se va. */
   readonly mensajesDe?: string | undefined;
+  readonly campana?: CampanaDelMarco | undefined;
   readonly accion?: AccionDelMarco | undefined;
   readonly cuenta?: CuentaDelMarco | undefined;
   /**
@@ -122,6 +135,7 @@ export function Marco({
   enlacesDelPie,
   nombreDelMenu,
   pestanas = [],
+  campana,
   accion,
   cuenta,
   porLlegar = 0,
@@ -136,9 +150,9 @@ export function Marco({
   const accionEnLaBarra = Boolean(accion && !cuenta);
   const conBarra = pestanas.length > 0 || cuenta !== undefined || accion !== undefined;
   const s = marco({ conLogotipo, conBarra, accionEnLaBarra, pieEnCamino });
-  // Una sola marcada: la de la página; en el teléfono, si no hay, la última.
+  // Una sola marcada: la de la página; en el teléfono, si no hay, la campana o la última.
   const marcada = pestanas.findIndex((p) => p.marcada);
-  const ultimaMarcada = marcada === -1;
+  const ultimaMarcada = marcada === -1 && !campana?.marcada;
   const enLaBarra = [...pestanas.map((p) => p.texto), cuenta?.pestana ?? accion?.texto ?? ""];
   const letras = enLaBarra.reduce((suma, n) => suma + palabraMasLarga(n), 0);
   const salida = salidasAparte ? { target: "_blank", rel: "noreferrer" } : undefined;
@@ -182,8 +196,23 @@ export function Marco({
                   ))}
                 </nav>
               ) : null}
-              {accion || cuenta ? (
+              {campana || accion || cuenta ? (
                 <div className={s.fin()}>
+                  {campana ? (
+                    <EnlaceDeLaPagina
+                      href={campana.href}
+                      aria-label={campana.etiqueta}
+                      aria-current={campana.marcada ? "page" : undefined}
+                      className={s.campana()}
+                    >
+                      <IconoCampana />
+                      {campana.cifra ? (
+                        <span aria-hidden="true" className={s.cifraDeLaCampana()}>
+                          {campana.cifra}
+                        </span>
+                      ) : null}
+                    </EnlaceDeLaPagina>
+                  ) : null}
                   {accion ? (
                     <EnlaceDeLaPagina
                       href={accion.href}
