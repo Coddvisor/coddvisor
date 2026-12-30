@@ -28,12 +28,12 @@ comment on function empleo.vaciar_perfil_de(uuid) is 'Vacía el perfil de una cu
 revoke execute on function empleo.vaciar_perfil_de(uuid) from public;
 grant execute on function empleo.vaciar_perfil_de(uuid) to coddvisor_puertas_empleo;
 
--- reemplaza: empleo.olvidar_persona_de(uuid, boolean), de 20270209182000_el_perfil_a_toques.sql. Vacía el perfil con empleo.vaciar_perfil_de; lo demás, igual.
-CREATE OR REPLACE FUNCTION empleo.olvidar_persona_de(p_cuenta uuid, p_anotar_olvido boolean)
+-- reemplaza: empleo.olvidar_persona_de(uuid, boolean), de 20270213090000_hasta_que_novedad_vio.sql. Vacía el perfil con empleo.vaciar_perfil_de; lo demás, igual.
+create or replace function empleo.olvidar_persona_de(p_cuenta uuid, p_anotar_olvido boolean)
  RETURNS boolean
  LANGUAGE plpgsql
- SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$
+ set search_path = pg_catalog, pg_temp
+AS $$
 declare
   v_contexto record;
   v_ids uuid[];
@@ -75,6 +75,10 @@ begin
   -- libro de ese negocio, y ahí se queda.
   update empleo.terminos_aceptados set cuenta_id = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
     where cuenta_id = p_cuenta;
+  -- Hasta qué novedad vio, como persona y en cada negocio (RF-TAL-63).
+  update empleo.novedades_vistas
+     set cuenta_id = null, negocio_id = null, visto_hasta = null, olvidado_en = pg_catalog.now(), estado = 'eliminado'
+   where cuenta_id = p_cuenta;
   foreach v_id in array v_ids loop
     perform empleo.vaciar_postulacion(v_id);
   end loop;
@@ -95,7 +99,7 @@ begin
   perform nucleo.firmar_contexto(v_contexto.tenant, v_contexto.cuenta);
   return v_olvidada;
 end
-$function$;
+$$;
 
 create function empleo.en_curso(p_cuenta uuid) returns integer
 language sql

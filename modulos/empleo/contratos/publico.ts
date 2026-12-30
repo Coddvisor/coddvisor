@@ -11,6 +11,7 @@ export * from "./inicio.ts";
 export * from "./lado.ts";
 export * from "./local.ts";
 export * from "./mensaje.ts";
+export * from "./novedades.ts";
 export * from "./para-publicar.ts";
 export * from "./perfil.ts";
 export * from "./postulacion.ts";
