@@ -55,7 +55,7 @@ import {
   Vacio,
 } from "@coddvisor/ui-web";
 import { getRouteApi, redirect, useRouter } from "@tanstack/react-router";
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { enOrden } from "../cola-en-orden.ts";
@@ -70,7 +70,7 @@ import {
 import { dia, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { recuperarElFoco } from "../pagina-abierta.ts";
-import { DarElCodigo, useAppDeCodigos } from "../piezas/app-de-codigos.tsx";
+import { EntrarAlPanel } from "../piezas/entrar-al-panel.tsx";
 
 const equipo = getRouteApi("/equipo");
 const casoDelEquipo = getRouteApi("/equipo/$id");
@@ -164,46 +164,6 @@ const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
   revisada: "talento.equipo.resuelto_revisado",
 };
 
-function SegundoPaso({
-  boton,
-  direccion,
-  pendiente,
-  app,
-  alPreparar,
-  alTerminar,
-  refDelTitulo,
-}: {
-  /** Lo que abre el código: la revisión o el mensaje. */
-  boton: string;
-  direccion: string | null;
-  pendiente: boolean;
-  app: ReturnType<typeof useAppDeCodigos>;
-  alPreparar: () => void;
-  alTerminar: () => Promise<void>;
-  refDelTitulo: RefObject<HTMLHeadingElement | null>;
-}) {
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <Tarjeta titulo={texto("talento.equipo.segundo_paso_titulo")} refDelTitulo={refDelTitulo}>
-      <DarElCodigo
-        direccion={direccion}
-        // La clave se muestra una sola vez: si recargó sin guardarla, sin esto no tenía salida. Con
-        // la clave a la vista sale si un código falla: pudo preparar otra en otra pestaña.
-        alPrepararDeNuevo={pendiente && (!direccion || error) ? alPreparar : null}
-        ocupado={app.ocupado}
-        error={error}
-        boton={boton}
-        intent="principal"
-        // Sigue ocupado hasta que se ve la revisión: mientras tanto no se prepara otra app.
-        alDar={async (codigo) => {
-          const noVale = await app.dar(codigo, alTerminar);
-          if (noVale) setError(noVale);
-        }}
-      />
-    </Tarjeta>
-  );
-}
-
 export function Equipo() {
   return <ElPanel inicial={equipo.useLoaderData()} />;
 }
@@ -229,30 +189,20 @@ function ElPanel({
 }) {
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>(inicial);
-  const [error, setError] = useState<string | null>(null);
-  const app = useAppDeCodigos("/api/equipo/segundo-paso");
-  // Al preparar, el botón que se tocó desaparece: sin esto, quien usa teclado volvería al principio.
-  const [preparadas, setPreparadas] = useState(0);
-  const tituloDelPaso = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (preparadas > 0) tituloDelPaso.current?.focus();
-  }, [preparadas]);
-
   const deCifras = "deCifras" in estado && estado.deCifras;
 
-  async function anotar() {
-    setError(null);
-    const r = await app.preparar();
-    if (!r.ok) setError(texto(r.clave));
-    // Con 409 la confirmó en otra pestaña: ya no se cambia, falta solo el código.
-    if (!r.ok && r.estado !== 409) return;
-    setEstado({
-      paso: "codigo",
-      direccion: r.ok ? r.datos.direccion : null,
-      pendiente: r.ok,
-      deCifras,
-    });
-    setPreparadas((n) => n + 1);
+  /** El código valió. */
+  async function abrir() {
+    // Para un mensaje no se lee el panel: su ruta se vuelve a leer y muestra lo que el código abrió.
+    if (!paraUnMensaje) {
+      const nuevo = await estadoDelEquipo();
+      if (nuevo.paso === "a_las_cifras")
+        return void (await router.navigate({ to: "/equipo/cifras" }));
+      setEstado(nuevo);
+    }
+    // Hasta que se ve lo que abrió: si no, un segundo toque repetiría un código que ya valió.
+    await router.invalidate({ sync: true });
+    recuperarElFoco();
   }
 
   return (
@@ -269,55 +219,20 @@ function ElPanel({
           bajada={estado.paso === "cola" ? texto("talento.equipo.bajada") : undefined}
         />
       )}
-      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-      {estado.paso === "fuera" ? (
-        <Vacio icono={<IconoEscudo />} titulo={texto("talento.equipo.no_es_del_equipo")} />
-      ) : null}
-      {estado.paso === "con_google" ? (
-        <Vacio
-          icono={<IconoEscudo />}
-          titulo={texto("talento.equipo.entre_con_google")}
-          detalle={texto("talento.equipo.entre_con_google_texto")}
-        />
-      ) : null}
       {estado.paso === "sin_la_cola" ? (
         <Vacio icono={<IconoEscudo />} titulo={texto("talento.equipo.sin_la_cola")} />
-      ) : null}
-      {estado.paso === "anotar" ? (
-        <Tarjeta titulo={texto("talento.equipo.anotar_titulo")}>
-          <Boton intent="principal" ancho="completo" cargando={app.ocupado} onClick={anotar}>
-            {texto("talento.equipo.anotar")}
-          </Boton>
-        </Tarjeta>
-      ) : null}
-      {estado.paso === "codigo" ? (
-        <SegundoPaso
-          // Con otra clave empieza de cero: el código y el error eran de la anterior.
-          key={estado.direccion ?? ""}
+      ) : estado.paso === "cola" ? (
+        <LaCola cola={estado.cola} cat={estado.cat} />
+      ) : estado.paso === "a_las_cifras" ? null : (
+        <EntrarAlPanel
+          paso={estado}
+          alCambiar={setEstado}
           boton={texto(
             paraUnMensaje ? "talento.equipo.mensaje.abrir" : "talento.equipo.dar_codigo",
           )}
-          direccion={estado.direccion}
-          pendiente={estado.pendiente}
-          app={app}
-          alPreparar={anotar}
-          refDelTitulo={tituloDelPaso}
-          alTerminar={async () => {
-            setError(null);
-            // Para un mensaje no se lee el panel: su ruta se vuelve a leer y muestra lo que el código abrió.
-            if (!paraUnMensaje) {
-              const nuevo = await estadoDelEquipo();
-              if (nuevo.paso === "a_las_cifras")
-                return void (await router.navigate({ to: "/equipo/cifras" }));
-              setEstado(nuevo);
-            }
-            // Hasta que se ve lo que abrió: si no, un segundo toque repetiría un código que ya valió.
-            await router.invalidate({ sync: true });
-            recuperarElFoco();
-          }}
+          alTerminar={abrir}
         />
-      ) : null}
-      {estado.paso === "cola" ? <LaCola cola={estado.cola} cat={estado.cat} /> : null}
+      )}
     </>
   );
 }
