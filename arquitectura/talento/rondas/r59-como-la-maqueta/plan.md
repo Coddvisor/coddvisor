@@ -2,6 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-30
+Aprobó: FA, 2026-12-30
 
 Va en cuatro solicitudes de código. FA ve cada pantalla junto a la maqueta antes de
 unir. La S1 trae lo común; la S2, la ficha y postular; la S3, el Inicio y las entradas; la
