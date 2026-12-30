@@ -174,14 +174,14 @@ Empieza con R25 en `main`.
 
 Espera a la 3 en `main`. Se sumó el 29-dic-2026, por decisión de FA (plan, decisión 12).
 
-- [ ] T42 La puerta de la base que suelta ese Google y cierra sus sesiones, y lo que busca un
+- [x] T42 La puerta de la base que suelta ese Google y cierra sus sesiones, y lo que busca un
   Google mira solo los activos. Necesita: T23. Cumple: RF-TAL-55, RF-TAL-01.
   Hecho cuando: pasan «el Google soltado ya no es de la cuenta», «con Gmail no cambia nada» y
-  «se puede volver a sumar».
-- [ ] T43 Entrar con un código la llama en su misma transacción, con su revisión adversaria.
+  «se puede volver a sumar». (hecha por FA, 2026-12-29)
+- [x] T43 Entrar con un código la llama en su misma transacción, con su revisión adversaria.
   Necesita: T42. Cumple: RF-TAL-55, RF-TAL-01.
   Hecho cuando: ese Google lee que pida un código, su sesión abierta deja de valer, el de una
-  organización vuelve a entrar a la misma cuenta, y si algo falla en el camino no se suelta nada.
+  organización vuelve a entrar a la misma cuenta, y si algo falla en el camino no se suelta nada. (hecha por FA, 2026-12-29)
 
 ## Solicitud 5: encenderlo
 

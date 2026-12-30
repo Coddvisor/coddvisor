@@ -23,6 +23,13 @@ gustó: el armado, las piezas y el movimiento. De dónde viene y qué se cambió
 Si esta skill choca con una de arriba, manda la de arriba. Si la regla de
 arriba estorba, se propone el cambio como dice `06-antes-de-unir.md`.
 
+**En Talento, el diseño ya está dibujado:** manda la maqueta navegable,
+`prototipos/talento/`. Esta skill ayuda a construirla y a revisar lo que la
+maqueta no muestra; no propone otra dirección. Si la maqueta choca con las
+bases o la marca, mandan ellas y se dice a la vista
+(`arquitectura/talento/CLAUDE.md`, «La maqueta que manda»). (Cambio del
+29-dic-2026, decisión de FA.)
+
 ## Tres cosas fijas
 
 - **Los colores salen de `marca/colores.css` y del tema del negocio.** Nunca de

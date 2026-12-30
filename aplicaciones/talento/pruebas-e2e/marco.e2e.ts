@@ -37,7 +37,7 @@ const LADOS = {
     noLleva: ["/avisos", "/equipo", "/para-negocios"],
   },
   negocio: {
-    lleva: ["/avisos"],
+    lleva: ["/negocio/inicio", "/avisos"],
     noLleva: ["/", "/mis-postulaciones", "/equipo", "/negocio/equipo"],
   },
   equipo: { lleva: ["/equipo"], noLleva: ["/avisos", "/mis-postulaciones"] },
@@ -190,6 +190,12 @@ test("RF-TAL-19, EX-26, EX-10: la dueña ve el menú del negocio, y «Publicar»
   test.setTimeout(120_000);
   await abrirSuNegocio(page, perfilDe(PERSONAS.duenaMarco), "Bodega del Marco S.A.C.");
   const quien = "la dueña";
+  const deInicio = {
+    ruta: "/negocio/inicio",
+    lado: "negocio",
+    marcada: "/negocio/inicio",
+  } as const;
+  await revisarElMenu(page, deInicio, quien);
   await revisarElMenu(page, { ruta: "/avisos", lado: "negocio", marcada: "/avisos" }, quien);
   // Mi negocio y Su equipo van en el menú de la cuenta: en el celular se marca la cuenta, la última (R52).
   for (const ruta of ["/negocio", "/negocio/equipo"])
@@ -333,7 +339,7 @@ test("RF-TAL-59: el menú de la dueña lleva solo lo de su negocio, también en 
 
     // Y vuelve.
     await filaDelPaso(page, "ir_a_mi_negocio").click();
-    await expect(page).toHaveURL(/\/avisos/);
+    await expect(page).toHaveURL(/\/negocio\/inicio$/);
     await page.goto("/cuenta");
     await yaCargo(page);
     expect(await abrirElMenuDeLaCuenta(page), `de vuelta, ${a}`).toEqual(DEL_NEGOCIO);
@@ -370,7 +376,7 @@ test("RF-TAL-59: ni el logo ni un aviso público sacan a la dueña del lado de s
       .getByRole("banner")
       .getByRole("link", { name: texto("talento.marco.nombre") })
       .click();
-    await expect(page, `el logo, a ${ancho.width}`).toHaveURL(/\/avisos/);
+    await expect(page, `el logo, a ${ancho.width}`).toHaveURL(/\/negocio\/inicio$/);
     // La página de un aviso, como la abre «Cómo lo ven»: aquí uno que no está, que lleva el mismo marco.
     await page.goto("/aviso/un-aviso-que-no-esta");
     await yaCargo(page);
@@ -530,15 +536,17 @@ test("RF-TAL-19, EX-18: con la letra del navegador grande, la visita lee los tre
 }) => {
   test.setTimeout(90_000);
   expect(await faltasConLetraGrande(page, ["/", "/para-negocios", "/entrar"], true)).toEqual([]);
-  // Con Postulantes (R41) y la cuenta son tres: cuando no caben todas, se lee la de la página donde está.
+  // Con Inicio (R51), Postulantes (R41) y la cuenta son cuatro: cuando no caben todas, se lee la de la página donde está.
   await abrirSuNegocio(page, perfilDe(PERSONAS.duenaLetraGrande), "Bodega del Marco S.A.C.");
-  expect(await faltasConLetraGrande(page, ["/avisos", "/negocio/equipo"], false, 3)).toEqual([]);
-  // Con la letra normal se leen las tres, también en el teléfono más angosto.
+  expect(
+    await faltasConLetraGrande(page, ["/negocio/inicio", "/avisos", "/negocio/equipo"], false, 4),
+  ).toEqual([]);
+  // Con la letra normal se leen las cuatro, también en el teléfono más angosto.
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: 16, fixed: 16 } });
   await page.setViewportSize({ width: 320, height: 812 });
   const nombres = pestanas(page.getByRole("navigation")).locator(":scope > span");
-  await expect(nombres).toHaveCount(3);
+  await expect(nombres).toHaveCount(4);
   for (const nombre of await nombres.all())
     expect((await nombre.boundingBox())?.width).toBeGreaterThan(20);
 });
