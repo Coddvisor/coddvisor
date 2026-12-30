@@ -54,6 +54,7 @@ export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
   { camino: /^\/api\/talento\/terminos(\/aceptar)?$/ },
   { metodo: "POST", camino: /^\/api\/talento\/postulaciones$/ },
   { camino: /^\/api\/talento\/mis-postulaciones(\/|$)/ },
+  { metodo: "GET", camino: /^\/api\/talento\/mis-novedades(\/cuenta)?$/ },
   { metodo: "POST", camino: /^\/api\/talento\/entrevistas\// },
 ];
 
@@ -62,9 +63,11 @@ export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
  * Coddvisor (RF-TAL-47). Con otra cuenta abierta en otra pestaña, el mensaje
  * saldría a nombre de otra persona y el equipo le respondería a ella. Y olvidarse
  * (RF-TAL-16): olvidaría a la otra, y eso no se deshace. No compara el negocio:
- * también quien tiene uno escribe y se olvida como persona.
+ * también quien tiene uno escribe y se olvida como persona. Y marcar vistas sus
+ * novedades (RF-TAL-63): marcaría las de la otra, que no las vio.
  */
 export const DE_LA_PERSONA_CON_SU_CUENTA: readonly Ruta[] = [
   { metodo: "POST", camino: /^\/api\/talento\/mensajes$/ },
   { metodo: "POST", camino: /^\/api\/talento\/olvidarme$/ },
+  { metodo: "POST", camino: /^\/api\/talento\/mis-novedades\/vistas$/ },
 ];

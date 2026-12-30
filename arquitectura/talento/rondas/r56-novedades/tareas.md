@@ -8,21 +8,21 @@ espera la base de Inicio (solicitud #814, de R51).
 
 ## Solicitud 1: quien busca trabajo
 
-- [ ] T1 La tabla de hasta qué noticia vio cada cuenta, y su puerta para marcar.
+- [x] T1 La tabla de hasta qué noticia vio cada cuenta, y su puerta para marcar.
   Cumple: RF-TAL-63, RF-TAL-59. Hecho cuando: `novedades-vistas.test.ts` comprueba que
-  no retrocede, no adelanta el reloj, conserva los microsegundos y separa lados y negocios.
-- [ ] T2 Olvidar vacía esa fila, también al volver a olvidar, y el inventario de datos
+  no retrocede, no adelanta el reloj, conserva los microsegundos y separa lados y negocios. (hecha por FA, 2026-12-30)
+- [x] T2 Olvidar vacía esa fila, también al volver a olvidar, y el inventario de datos
   personales la nombra. Necesita: T1. Cumple: RF-TAL-16. Hecho cuando: tras olvidar no
-  queda la cuenta ni la fecha, y pasan las pruebas del inventario.
-- [ ] T3 La regla de «todavía se puede responder» en una función que usa Mis
+  queda la cuenta ni la fecha, y pasan las pruebas del inventario. (hecha por FA, 2026-12-30)
+- [x] T3 La regla de «todavía se puede responder» en una función que usa Mis
   postulaciones, y `mis_pendientes` con ella. Cumple: RF-TAL-63. Hecho cuando: las pruebas
-  de Mis postulaciones pasan sin cambiarlas, y una propuesta pasada o detenida no sale.
-- [ ] T4 La política de los 30 días y `mis_noticias`, por páginas. Necesita: T1. Cumple:
+  de Mis postulaciones pasan sin cambiarlas, y una propuesta pasada o detenida no sale. (hecha por FA, 2026-12-30)
+- [x] T4 La política de los 30 días y `mis_noticias`, por páginas. Necesita: T1. Cumple:
   RF-TAL-63. Hecho cuando: `mis-novedades.test.ts` pasa con cada noticia, una por
-  postulación, silencio, bloqueo, quitada, vencido y vuelto a publicar.
-- [ ] T5 El contrato y las tres rutas de la persona. Necesita: T3, T4. Cumple: RF-TAL-63,
+  postulación, silencio, bloqueo, quitada, vencido y vuelto a publicar. (hecha por FA, 2026-12-30)
+- [x] T5 El contrato y las tres rutas de la persona. Necesita: T3, T4. Cumple: RF-TAL-63,
   RF-TAL-59, EX-15. Hecho cuando: `novedades.test.ts` da 2, 1 y 0 en el recorrido de
-  Carlos, y a una cuenta con negocio no le llega nada de él.
+  Carlos, y a una cuenta con negocio no le llega nada de él. (hecha por FA, 2026-12-30)
 - [ ] T6 La medida en PostgreSQL de lo de la persona. Necesita: T5. Cumple: RF-TAL-63.
   Hecho cuando: queda anotado cuánto tarda el número con un millón de pasos, y no pasa de
   100 ms.

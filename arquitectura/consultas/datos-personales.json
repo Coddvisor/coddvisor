@@ -410,6 +410,18 @@
       "al_olvidar": "Se vacía al retirar la postulación y al olvidar a la persona (empleo.vaciar_postulacion)."
     },
     {
+      "columna": "empleo.novedades_vistas.visto_hasta",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que abre Novedades: como quien busca trabajo, o como integrante de un negocio.",
+      "para": "Decirle qué novedades no ha visto y contarlas en la campana (RF-TAL-63). Es la fecha de la novedad más nueva que se le mostró, no la hora en que entró. No la ve nadie más.",
+      "plazo": {
+        "regla": "Mientras la cuenta use Talento: es una sola fecha por lado, y cada una reemplaza a la anterior."
+      },
+      "al_olvidar": "Se vacía, con la cuenta y el negocio (empleo.olvidar_persona_de)."
+    },
+    {
       "columna": "empleo.operacion.huella",
       "bases": [
         "coddvisor-talento-comunidad"
