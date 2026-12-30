@@ -4,10 +4,11 @@ Autor: FA
 Fecha: 2026-12-23
 Aprobó: FA, 2026-12-23
 
-Va en dos solicitudes. La primera trae la base y el servidor, y no cambia nada
+Va en tres solicitudes. La primera trae la base y el servidor, y no cambia nada
 de lo que ve la persona. La segunda trae las pantallas juntas: la del negocio, el
 bloque del aviso y la cola del equipo. Van juntas porque un nombre que espera sin
-que el equipo pueda verlo se quedaría esperando.
+que el equipo pueda verlo se quedaría esperando. La tercera suma «Uno de sus
+avisos, en la lista» y no toca la base ni el servidor (cambio del 30-dic-2026).
 
 ## Lo que se construye
 
@@ -37,8 +38,9 @@ teléfono.
 | El caso «Cambió su nombre o su frase» y su fila en la cola | `src/rutas/equipo.tsx`, `/equipo/ficha/$id` | RF-TAL-54, RF-TAL-06, RF-TAL-25 | 2 |
 | «Mi negocio», en `/negocio`: la ficha, la vista previa, el RUC, los locales y la tabla | `src/rutas/mi-negocio.tsx` | RF-TAL-54, RF-TAL-02, RF-TAL-18, EX-10, EX-22 | 2 |
 | El menú de la cuenta suma «Mi negocio». La tarjeta de Mi cuenta deja sus datos y queda con una fila que lleva ahí y su botón a los avisos | `src/menu.ts`, `raiz.tsx`, `cuenta.tsx`, `corregir-ruc.tsx` | EX-22, RF-TAL-02 | 2 |
-| Los textos | `paquetes/textos/catalogo/es-PE/talento.json` | todos | 1 y 2 |
-| «Lo que se decidió en R46» | `arquitectura/modulos/empleo.md` e `identidad.md` | todos | 1 y 2 |
+| «Uno de sus avisos, en la lista»: la tarjeta de la lista, como muestra, con el último aviso a la vista | `src/rutas/mi-negocio.tsx` lo lee y `la-ficha-del-negocio.tsx` lo dibuja, con `src/piezas/tarjeta-de-aviso.tsx` | RF-TAL-54, RF-TAL-07, EX-08 | 3 |
+| Los textos | `paquetes/textos/catalogo/es-PE/talento.json`; los de la 3, en `talento-negocio.json` | todos | 1, 2 y 3 |
+| «Lo que se decidió en R46» | `arquitectura/modulos/empleo.md` e `identidad.md` | todos | 1, 2 y 3 |
 
 ## Decisiones
 
@@ -108,6 +110,18 @@ teléfono.
    - Se descartó: las listas de R22, que miran el puesto y las tareas y todavía
      no están. Toda frase la lee una persona antes de verse.
    - Se rompe si: alguien escribe el número en letras. Lo ve el equipo.
+10. **El aviso de la muestra sale de la lista de avisos del negocio.** (Cambio del
+    30-dic-2026.)
+    - Se decidió: `GET /api/talento/avisos?grupo=abiertos&limite=50`, que ya
+      existe, y de ahí el último publicado que no venció. Se dibuja con
+      `TarjetaDeAviso`, la pieza de la lista pública, en su forma de muestra. Si
+      esa lectura falla, la página sale sin el bloque.
+    - Se descartó: una ruta nueva, o sumarlo a la de la ficha, que pone en el
+      servidor algo que la web ya sabe leer; y buscarlo en la lista pública, que no
+      dice de qué negocio es cada aviso.
+    - Se rompe si: un negocio tiene más de 50 avisos abiertos creados después del
+      que está a la vista. Entonces el bloque no sale. El plan mayor de hoy trae
+      30 publicaciones al mes.
 
 ## Pruebas
 
@@ -138,6 +152,8 @@ Cada una se escribe antes que su código y falla.
 | Navegador: dos personas guardan, la segunda lee que cambió y conserva lo escrito; sin red, también | RF-TAL-54 |
 | Navegador: «Corregir mi RUC» sale en Mi negocio solo a quien puede, y al terminar vuelve ahí | RF-TAL-02 |
 | Navegador: 375 px y computadora, claro y oscuro, con el nombre de 120 letras y la frase de 160; un solo botón ámbar; axe sin faltas | EX-08, EX-10, EX-18 |
+| Navegador: el último aviso a la vista sale en Mi negocio igual que en la lista, sin enlace y sin el nombre del negocio; con otro más nuevo en borrador o pausado sigue saliendo ese; sin ninguno a la vista, el bloque no está | RF-TAL-54, RF-TAL-07 |
+| Navegador: si la lista de avisos no llega, Mi negocio abre igual, sin el bloque | RF-TAL-54 |
 | Vitest: la ruta nueva dice quién la mira, y «Mi negocio» se llama igual en el menú, el título y Mi cuenta | EX-22 |
 
 ## Riesgos
@@ -156,6 +172,8 @@ Cada una se escribe antes que su código y falla.
 - **El peso de la web** (RF-TAL-27). La pantalla suma JavaScript a todos. Se mide
   antes y después, y si pasa del techo se carga aparte.
 - **Los plazos de lo personal** los confirma el abogado antes de abrir. Son datos.
+- **La muestra y la lista se separan.** Las dos usan la misma pieza: si R59 cambia
+  la tarjeta de la lista, la muestra cambia con ella, y la prueba las compara.
 - **Otras rondas en lo mismo.** R34 reescribe `resolver_revision`, `leer_caso` y
   el trabajo de vaciado; R36, la página del aviso; R24, el menú y Mi cuenta. La
   segunda en unirse parte de lo último de `main`.
@@ -183,4 +201,5 @@ Cada una se escribe antes que su código y falla.
 `/revision-adversaria`: la primera, por la tabla de control, los permisos y los
 datos personales, con `revisor-de-base` y `revisor-privacidad`; la segunda, con
 `revisor-de-pantallas`. El plan de base y servidor lo propuso el subagente
-`arquitecto`.
+`arquitecto`. La tercera pasa por `revisor-de-pantallas`: no trae datos, permisos
+ni rutas nuevas.

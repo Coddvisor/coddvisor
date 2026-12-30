@@ -3,6 +3,7 @@
 // secreto. Es una capa delgada, como servir.ts: lee el entorno, pone la
 // puerta y corre una corrida del trabajador. La lógica vive en trabajos.ts.
 import { resumenDelFallo } from "@coddvisor/identidad/servidor";
+import { correosDelEquipo } from "../correo-de-la-invitacion.ts";
 import { conPuerta, siNoEstaCerrado } from "../puerta.ts";
 import {
   ENCABEZADO_DE_TRABAJOS,
@@ -37,6 +38,7 @@ export async function atenderTrabajosEnElMotor(
       negociosPorRevisar: entorno.TRABAJOS_NEGOCIOS_POR_REVISAR,
       anonimizarPorVuelta: entorno.TRABAJOS_ANONIMIZAR_POR_VUELTA,
     },
+    correos: correosDelEquipo(entorno),
     // Solo el resumen: el mensaje de un error puede traer la consulta con sus datos.
     alFallar: (e) => console.error(`un trabajo falló: ${resumenDelFallo(e)}`),
   });
