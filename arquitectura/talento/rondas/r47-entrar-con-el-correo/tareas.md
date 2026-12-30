@@ -194,9 +194,9 @@ puede pedir un código.
 - [ ] T44 El aviso de privacidad nombra a Resend, y está hecho el trámite por enviar datos a
   otro país. Los hacen el abogado y un administrador. Cumple: RNF-PRI-03.
   Hecho cuando: la versión publicada lo dice y el trámite tiene su constancia.
-- [ ] T45 Las llaves en el flujo, solo en el entorno «talento». Necesita: T28, T41, T44, T43. Cumple:
+- [x] T45 Las llaves en el flujo, solo en el entorno «talento». Necesita: T28, T41, T44, T43. Cumple:
   RF-TAL-55.
-  Hecho cuando: pasa «ningún otro flujo las nombra» y, sin ellas, el flujo termina bien.
+  Hecho cuando: pasa «ningún otro flujo las nombra» y, sin ellas, el flujo termina bien. (hecha por FA, 2026-12-30)
 - [ ] T46 La revisión adversaria de lo encendido y un código de verdad a un buzón de FA.
   Necesita: T45. Cumple: RF-TAL-55, RNF-USA-01.
   Hecho cuando: FA entra con él, y el correo se lee bien en Gmail y en el del iPhone, en claro,
