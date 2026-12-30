@@ -150,7 +150,7 @@ hasta que:
    enviar datos a otro país;
 2. el dominio de los correos esté verificado en Resend, con el seguimiento de
    aperturas y de clics apagado;
-3. corra cada día el trabajo que vacía los códigos viejos (`limpiar_codigos`, T24 de
+3. corra cada hora el trabajo que vacía los códigos viejos (`limpiar_codigos`, T24 de
    R47). Su hora la deja «Preparar la base de Talento»: ese flujo se corre una vez
    después de unirlo.
 
