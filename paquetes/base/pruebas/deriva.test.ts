@@ -174,6 +174,7 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
       "identidad.tomar_correo_al_equipo",
       "identidad.anotar_correo_al_equipo",
       "identidad.hay_correos_por_mandar",
+      "identidad.roles_que_se_dan_al_invitar",
       "identidad.olvidar_local_de",
       "identidad.olvidar_locales",
       "empleo.al_olvidar_un_local",

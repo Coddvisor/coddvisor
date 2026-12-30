@@ -15,6 +15,7 @@ import {
   invitar,
   pasoNuevo,
   personaCon,
+  sinOfrecer,
   vencer,
 } from "./equipo-apoyo.ts";
 import { type Equipo, enEquipo, equipo, sembrarTalento } from "./talento.ts";
@@ -344,5 +345,34 @@ describe("R44: el historial", () => {
       "select count(*)::int as n from control.cambio_del_equipo where sistema = 'talento'",
     );
     assert.lengthOf(await todas<Cambio>(marta, "historial", 100), rows[0]?.n as number);
+  });
+});
+
+describe("RF-TAL-52: los roles que se dan al invitar", () => {
+  const roles = async (quien: Equipo) =>
+    enEquipo(
+      db,
+      quien,
+      async () =>
+        (
+          await db.query<{ codigo: string; clave: string }>(
+            "select * from identidad.roles_que_se_dan_al_invitar()",
+          )
+        ).rows,
+    );
+  it("RF-TAL-52, RF-TAL-25: son un dato, en su orden; el que deja de ofrecerse no sale, y quien revisa no los ve", async () => {
+    const marta = await administra(db);
+    assert.deepStrictEqual(await roles(marta), [
+      { codigo: "solo_cifras", clave: "identidad.roles_del_equipo.solo_cifras" },
+      { codigo: "revisor", clave: "identidad.roles_del_equipo.revisor" },
+      { codigo: "administrador", clave: "identidad.roles_del_equipo.administrador" },
+    ]);
+    await sinOfrecer(db, "administrador", async () => {
+      assert.deepStrictEqual(
+        (await roles(marta)).map((r) => r.codigo),
+        ["solo_cifras", "revisor"],
+      );
+    });
+    assert.strictEqual((await falla(roles(await equipo(db, "revisor")))).codigo, "CV052");
   });
 });

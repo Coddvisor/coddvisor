@@ -111,9 +111,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T28 Ordenar: revisar el código y reconocer un pedido de otro sitio, en un
   lugar que usen las rutas nuevas. Cumple: RF-TAL-25. Hecho cuando: las pruebas de
   hoy del segundo paso y de `pedido-de-otro-sitio` pasan sin tocarlas. (hecha por FA, 2026-12-30)
-- [ ] T29 Los contratos y las tres listas. Necesita: T20, T28. Cumple: RF-TAL-52,
+- [x] T29 Los contratos y las tres listas. Necesita: T20, T28. Cumple: RF-TAL-52,
   RF-TAL-25. Hecho cuando: responde 404 a quien no las ve, y cambia a la vista la
-  prueba «ninguna ruta suma».
+  prueba «ninguna ruta suma». (hecha por FA, 2026-12-30)
 - [ ] T30 Las rutas de invitar, enviar otra vez y cancelar. Necesita: T29. Cumple:
   RF-TAL-52, EX-04. Hecho cuando: el código malo cuenta y no invita, el tope dice
   desde cuándo y repetir da lo mismo.

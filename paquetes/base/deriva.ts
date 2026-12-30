@@ -112,6 +112,7 @@ const LA_LISTA_DEL_EQUIPO: Readonly<Record<string, string>> = {
   "identidad.tomar_correo_al_equipo": MUEVE_LA_LISTA,
   "identidad.anotar_correo_al_equipo": MUEVE_LA_LISTA,
   "identidad.hay_correos_por_mandar": MUEVE_LA_LISTA,
+  "identidad.roles_que_se_dan_al_invitar": MUEVE_LA_LISTA,
 };
 
 /**

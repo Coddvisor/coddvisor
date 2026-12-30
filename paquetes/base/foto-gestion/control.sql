@@ -546,6 +546,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.rol_del_equipo FOR EACH STA
 -- permisos de coddvisor_puertas_identidad sobre es_ofrecible_al_invitar: SELECT
 -- permisos de coddvisor_puertas_identidad sobre es_ofrecible_por_pedido: SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
+-- permisos de coddvisor_puertas_identidad sobre orden: SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
