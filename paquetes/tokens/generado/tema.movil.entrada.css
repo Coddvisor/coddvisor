@@ -48,6 +48,7 @@
     --spacing-amount-field: 3.5rem;
     --spacing-aside: 360px;
     --spacing-aside-narrow: 320px;
+    --spacing-aside-wide: 440px;
     --spacing-board-column: 11rem;
     --spacing-check: 1.25rem;
     --spacing-column: 28rem;
@@ -68,6 +69,7 @@
     --spacing-masthead: 4rem;
     --spacing-masthead-phone: 3.625rem;
     --spacing-menu: 232px;
+    --spacing-page-glow: 520px;
     --spacing-panel: 35rem;
     --spacing-radio: 1.125rem;
     --spacing-sidebar: 15.5rem;
@@ -273,6 +275,7 @@
     --size-amount-field: 3.5rem;
     --size-aside: 360px;
     --size-aside-narrow: 320px;
+    --size-aside-wide: 440px;
     --size-board-column: 11rem;
     --size-check: 1.25rem;
     --size-column: 28rem;
@@ -293,6 +296,7 @@
     --size-masthead: 4rem;
     --size-masthead-phone: 3.625rem;
     --size-menu: 232px;
+    --size-page-glow: 520px;
     --size-panel: 35rem;
     --size-radio: 1.125rem;
     --size-sidebar: 15.5rem;
