@@ -55,7 +55,9 @@ import {
   type Quien,
   VISITA,
 } from "../menu.ts";
+import { NOVEDADES } from "../mis-novedades.ts";
 import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES, veSuEquipo } from "../negocio.ts";
+import { loQueDiceLaCampana, useNumeroDeNovedades } from "../numero-de-novedades.ts";
 
 const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   avisos: <IconoBuscar />,
@@ -168,6 +170,8 @@ function Disposicion() {
   // De la página a la vista, no de la dirección, que cambia un instante antes que ella.
   const camino = useMatches({ select: (m) => m.at(-1)?.pathname ?? null });
   const menu = menuDeLaRuta(datos, marco?.quien ?? null, pasoABuscarTrabajo(huella));
+  // El número llega después: la página no lo espera (RF-TAL-63).
+  const cuantas = useNumeroDeNovedades(menu.campana && !cambiando ? huella : null);
   // Abrir una página que es de un solo lado lo deja puesto para las que valen para los dos (RF-TAL-59). Solo al
   // abrirla: si con ella abierta entró otra cuenta en otra pestaña, esa no eligió nada.
   const pone = marco ? ladoQuePone(datos, marco.quien) : null;
@@ -215,6 +219,11 @@ function Disposicion() {
         icono: ICONOS_DE_PESTANA[p.clave],
         marcada: p.marcada,
       }))}
+      campana={
+        menu.campana
+          ? { href: NOVEDADES, marcada: camino === NOVEDADES, ...loQueDiceLaCampana(cuantas) }
+          : undefined
+      }
       accion={
         menu.accion
           ? {

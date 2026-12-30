@@ -332,7 +332,8 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
           .filter((r) => r.id !== "__root__" && declarado(r))
           .map((r) => [r.fullPath, menuDeLaRuta(declarado(r) as DatosDeLaRuta, duena, paso).lado]),
       );
-    const soloDePersona = ["/perfil", "/mis-postulaciones", "/mis-postulaciones/$id"];
+    // Novedades vale para los dos cuando el negocio tenga la suya (R56, solicitud 2).
+    const soloDePersona = ["/perfil", "/mis-postulaciones", "/mis-postulaciones/$id", "/novedades"];
     const sinElegir = deLaDuena(false);
     expect(
       Object.keys(sinElegir)
@@ -470,6 +471,18 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     // Al saberse quién mira, ya no falta nada.
     for (const quien of [VISITA, persona, duena])
       expect(menuDeLaRuta(ruta("persona", "avisos"), quien).porLlegar).toBe(0);
+  });
+
+  it("RF-TAL-63: la campana es de quien busca trabajo: ni la visita, ni mientras no se sabe quién mira, ni las páginas del equipo ni las del negocio", () => {
+    const portada = { ...ruta("persona", "avisos"), valeParaLosDos: true } as const;
+    expect(menuDeLaRuta(portada, persona).campana).toBe(true);
+    expect(menuDeLaRuta(ruta("ninguno", null), persona).campana).toBe(true);
+    // Una dueña que pasó a buscar trabajo está de ese lado.
+    expect(menuDeLaRuta(portada, duena, true).campana).toBe(true);
+    expect(menuDeLaRuta(portada, duena).campana).toBe(false);
+    expect(menuDeLaRuta(ruta("negocio", "mis_avisos"), duena).campana).toBe(false);
+    expect(menuDeLaRuta(ruta("equipo", "revision"), revisora).campana).toBe(false);
+    for (const quien of [VISITA, null]) expect(menuDeLaRuta(portada, quien).campana).toBe(false);
   });
 
   it("RF-TAL-19, EX-26: si la cuenta no responde, el menú es el de la visita, con «Entrar» y sin otro lado", () => {

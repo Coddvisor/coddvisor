@@ -1,7 +1,7 @@
 // La pantalla vacía: con ícono y siguiente paso, solo con el título, y la de «al día», que celebra.
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boton, BotonEnlace } from "./Boton.tsx";
-import { IconoAlerta, IconoBuscar, IconoCorrecto, IconoEscudo } from "./Iconos.tsx";
+import { IconoAlerta, IconoBuscar, IconoCampana, IconoCorrecto, IconoEscudo } from "./Iconos.tsx";
 import { Vacio } from "./Vacio.tsx";
 
 const meta: Meta<typeof Vacio> = {
@@ -52,5 +52,15 @@ export const SinAcceso: StoryObj<typeof Vacio> = {
         Ir a su cuenta
       </BotonEnlace>
     </Vacio>
+  ),
+};
+
+export const SinNovedades: StoryObj<typeof Vacio> = {
+  render: () => (
+    <Vacio
+      icono={<IconoCampana />}
+      titulo="Todo al día"
+      detalle="No tiene nada pendiente ni novedades de los últimos 30 días."
+    />
   ),
 };

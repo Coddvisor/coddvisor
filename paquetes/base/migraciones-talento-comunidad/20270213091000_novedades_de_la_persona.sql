@@ -35,27 +35,24 @@ comment on function empleo.entrevista_se_puede_responder(uuid, uuid, empleo.entr
 revoke all on function empleo.entrevista_se_puede_responder(uuid, uuid, empleo.entrevista, uuid, uuid) from public;
 grant execute on function empleo.entrevista_se_puede_responder(uuid, uuid, empleo.entrevista, uuid, uuid) to coddvisor_puertas_empleo;
 
-create function empleo.ultimo_mensaje_para_la_persona(p_cuenta uuid, p_postulacion uuid, p_situacion text, p_negocio uuid,
-                                                      p_aviso uuid, p_numero_de_version integer,
-                                                      out quien text, out escrito_en timestamptz)
-  returns setof record
+comment on function empleo.el_proceso_sigue(uuid, uuid) is 'Si el proceso de quien está en Me interesa sigue en un aviso (RF-TAL-23, RF-TAL-11): la última consulta del RUC del negocio dice activo_y_habido, el equipo no tiene el aviso retirado y no espera su revisión. No mira si el aviso está publicado, cerrado o vencido: cerrado o vencido, sigue. Sin una consulta del RUC, falso. Solo lee control y lo público, así que vale con el negocio o con la persona abiertos. La llaman empleo.proponer_entrevista, empleo.aceptar_entrevista y empleo.celular_de_postulacion, para negar, y empleo.mi_entrevista y empleo.mis_postulaciones, para no ofrecer ni pedir aceptar una propuesta; toda puerta que entregue el celular la usa. En empleo.mi_entrevista solo cuenta para la propuesta: la persona conserva la dirección de la cita que ya aceptó. La aplicación no la ejecuta. También empleo.entrevista_se_puede_responder, la regla de empleo.mis_postulaciones y empleo.mis_pendientes (RF-TAL-63).';
+
+create function empleo.la_persona_conversa(p_cuenta uuid, p_postulacion uuid, p_situacion text, p_negocio uuid,
+                                           p_aviso uuid, p_numero_de_version integer) returns boolean
   language sql stable
   set search_path = pg_catalog, pg_temp
   as $$
-    select x.quien, x.escrito_en from empleo.mensaje x
-    where p_situacion = 'me_interesa' and x.postulacion_id = p_postulacion and x.estado = 'activo'
+    select p_situacion = 'me_interesa'
       and not exists (select 1 from empleo.silencio s
                       where s.postulacion_id = p_postulacion and s.esta_silenciada and s.estado = 'activo')
       and not empleo.negocio_bloqueado(p_cuenta, p_negocio)
       and not empleo.retirada_por_el_equipo(p_negocio, p_aviso, p_numero_de_version)
-    order by x.escrito_en desc, x.id desc
-    limit 1
   $$;
-comment on function empleo.ultimo_mensaje_para_la_persona(uuid, uuid, text, uuid, uuid, integer) is 'Quién escribió lo último en la conversación de una postulación y cuándo, solo donde la persona todavía conversa (RF-TAL-09, RF-TAL-63): en Me interesa, sin silenciar, sin bloquear al negocio y sin que el equipo haya retirado el aviso. Sin fila si no. Nunca el texto. La usan empleo.mis_postulaciones y empleo.mis_noticias.';
-revoke all on function empleo.ultimo_mensaje_para_la_persona(uuid, uuid, text, uuid, uuid, integer) from public;
-grant execute on function empleo.ultimo_mensaje_para_la_persona(uuid, uuid, text, uuid, uuid, integer) to coddvisor_puertas_empleo;
+comment on function empleo.la_persona_conversa(uuid, uuid, text, uuid, uuid, integer) is 'Si a la persona se le avisa de los mensajes de una postulación suya (RF-TAL-09, RF-TAL-63): está en Me interesa, no la silenció, no bloqueó al negocio y el equipo no retiró el aviso. La usan empleo.mis_postulaciones y empleo.mis_noticias.';
+revoke all on function empleo.la_persona_conversa(uuid, uuid, text, uuid, uuid, integer) from public;
+grant execute on function empleo.la_persona_conversa(uuid, uuid, text, uuid, uuid, integer) to coddvisor_puertas_empleo;
 
--- reemplaza: empleo.mis_postulaciones(uuid, integer), de 20270120100000_responder_solo_si_el_proceso_sigue.sql. Misma firma y misma respuesta. Pregunta sus dos reglas a empleo.entrevista_se_puede_responder y empleo.ultimo_mensaje_para_la_persona.
+-- reemplaza: empleo.mis_postulaciones(uuid, integer), de 20270120100000_responder_solo_si_el_proceso_sigue.sql. Misma firma y misma respuesta. Pregunta sus dos reglas a empleo.entrevista_se_puede_responder y empleo.la_persona_conversa.
 create or replace function empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::uuid, p_limite integer DEFAULT NULL::integer)
  RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone, entrevista_situacion text, entrevista_en timestamp with time zone, entrevista_zona_horaria text, ultimo_mensaje_de text, lo_primero text)
  LANGUAGE plpgsql
@@ -109,8 +106,15 @@ begin
       select v.situacion, v.inicia_en, v.establecimiento_id, v as fila from empleo.entrevista_vigente(p.id) v
       where v.inicia_en > pg_catalog.now()
     ) e on true
-    left join lateral empleo.ultimo_mensaje_para_la_persona(v_cuenta, p.id, p.situacion, p.negocio_id,
-                p.aviso_publicado_id, p.numero_de_version_del_aviso) m on true
+    -- El último mensaje, solo donde la persona todavía conversa.
+    left join lateral (
+      select x.quien from empleo.mensaje x
+      where x.postulacion_id = p.id and x.estado = 'activo'
+        and empleo.la_persona_conversa(v_cuenta, p.id, p.situacion, p.negocio_id, p.aviso_publicado_id,
+                                       p.numero_de_version_del_aviso)
+      order by x.escrito_en desc, x.id desc
+      limit 1
+    ) m on true
     order by p.enviada_en desc, p.id desc;
 end
 $$;
@@ -200,26 +204,35 @@ begin
       union all
       -- La que canceló una respuesta tiene su misma hora: la dice la respuesta.
       select 'entrevista_cancelada', m.id, m.puesto, m.nombre_publico, e.cancelada_en
-      from mias m cross join lateral empleo.ultima_entrevista(m.id) e
-      where m.situacion = 'me_interesa' and e.situacion = 'cancelada'
+      from empleo.entrevista e join mias m on m.id = e.postulacion_id and m.situacion = 'me_interesa'
+      where e.cuenta_id = v_cuenta and e.situacion = 'cancelada' and e.estado = 'activo'
         and e.lado_que_cancelo in ('negocio', 'coddvisor') and e.cancelada_en > m.respondida_en
+        -- Con otra entrevista después, esta ya no dice nada.
+        and e.id = (empleo.ultima_entrevista(m.id)).id
       union all
       select 'mensaje', m.id, m.puesto, m.nombre_publico, u.escrito_en
-      from mias m cross join lateral empleo.ultimo_mensaje_para_la_persona(v_cuenta, m.id, m.situacion, m.negocio_id,
-                    m.aviso_publicado_id, m.numero_de_version_del_aviso) u
-      where u.quien = 'negocio'
+      from mias m cross join lateral (
+        select x.quien, x.escrito_en from empleo.mensaje x
+        where x.postulacion_id = m.id and x.estado = 'activo' order by x.escrito_en desc, x.id desc limit 1) u
+      where m.situacion = 'me_interesa' and u.quien = 'negocio'
       union all
       select m.a_la_vista, m.id, m.puesto, m.nombre_publico,
              case when m.situacion = 'enviada' then m.termino_en
                   else (select pg_catalog.max(v.ocurrido_en) from empleo.postulacion_evento v
                         where v.postulacion_id = m.id and v.hacia = m.situacion and v.estado = 'activo') end
       from mias m where m.a_la_vista in ('aviso_cerrado', 'aviso_vencido')
+    ), en_orden as materialized (
+      select n.* from noticias n
+      where n.ocurrido_en > pg_catalog.now() - pg_catalog.make_interval(days => v_dias)
+        and (p_desde is null or (n.ocurrido_en, n.id, n.tipo) < (p_desde, p_desde_postulacion, p_desde_tipo))
+      order by n.ocurrido_en desc, n.id desc, n.tipo desc
     )
+    -- Si todavía conversa se pregunta al final y ya en orden: solo por las que se van a mostrar, no por todas.
     select n.tipo, n.id, n.puesto, n.nombre_publico, n.ocurrido_en, n.ocurrido_en > v_visto, v_visto
-    from noticias n
-    where n.ocurrido_en > pg_catalog.now() - pg_catalog.make_interval(days => v_dias)
-      and (p_desde is null or (n.ocurrido_en, n.id, n.tipo) < (p_desde, p_desde_postulacion, p_desde_tipo))
-    order by n.ocurrido_en desc, n.id desc, n.tipo desc
+    from en_orden n
+    where n.tipo <> 'mensaje'
+       or (select empleo.la_persona_conversa(v_cuenta, m.id, m.situacion, m.negocio_id, m.aviso_publicado_id,
+                                             m.numero_de_version_del_aviso) from mias m where m.id = n.id)
     limit least(greatest(coalesce(p_limite, 20), 1), 50);
 end
 $$;

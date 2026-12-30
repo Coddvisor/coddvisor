@@ -196,6 +196,20 @@ export const marco = tv({
     fin: "ms-auto flex items-center gap-2",
     // La acción de la cabecera: un enlace con la forma del botón secundario (EX-10), que suma esto.
     accion: "",
+    // La campana (RF-TAL-63): un ícono del tamaño de un toque, con su cifra encima, en celeste y no en ámbar ni
+    // en rojo: no es la acción principal ni un error.
+    campana: [
+      "relative inline-flex items-center justify-center shrink-0 size-control rounded-control",
+      "text-subtle-foreground no-underline [&>svg]:size-icon-md",
+      "transition-[background-color,color] duration-(--duration-hover-out) ease-ui",
+      "hover:bg-secondary hover:text-foreground hover:duration-(--duration-hover-in)",
+      "aria-[current=page]:bg-secondary aria-[current=page]:text-foreground",
+      FOCO,
+    ],
+    cifraDeLaCampana: [
+      "absolute top-1 end-1 inline-flex items-center justify-center min-w-icon-sm px-1 rounded-pill",
+      "bg-link text-background text-label leading-label font-medium forced-colors:outline",
+    ],
     // El texto de la acción: en el teléfono queda el ícono, y el nombre para el lector de pantalla.
     textoDeLaAccion: "max-tablet:sr-only",
     barra: [
@@ -574,7 +588,11 @@ export const textoLegal = tv({
 });
 
 /** Un bloque sin caja (EX-08, R36): una línea lo separa de lo que tiene encima, como los grupos de un formulario. */
-export const apartado = tv({ base: "flex flex-col gap-4 border-t border-border pt-6" });
+export const apartado = tv({
+  base: "flex flex-col gap-4",
+  variants: { conLinea: { true: "border-t border-border pt-6", false: "" } },
+  defaultVariants: { conLinea: true },
+});
 
 /**
  * La barra de la acción de una página larga (EX-08, EX-10, R12 T39): «Quiero postular» al pie, fija abajo
@@ -1129,9 +1147,29 @@ export const listaDeFilas = tv({
     // La situación: la pastilla y lo que la acompaña, uno debajo del otro; en la web ancha, a la derecha.
     estado: "flex flex-col items-start gap-2",
     nota: "text-small leading-small text-muted-foreground wrap-anywhere desktop:basis-full",
+    // Cuándo pasó, en una fila de noticias.
+    cuando: "shrink-0 text-small leading-small text-muted-foreground",
   },
   variants: {
     forma: {
+      // Lo que pasó y lo que falta hacer, como en una campana (RF-TAL-63): el título, una frase y, a la derecha,
+      // cuándo pasó o la flecha de lo que se hace. En el teléfono, cuándo baja y la flecha se queda al lado. El
+      // enlace mide lo que un control, pero no separa el título de su frase.
+      noticias: {
+        raiz: [
+          "rounded-card border border-border bg-card",
+          "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+        ],
+        cuerpo: "flex-1",
+        enlace: "-my-3",
+        fila: [
+          "items-center justify-between gap-x-4 gap-y-1 px-4 tablet:px-6 py-4 border-b last:border-b-0",
+          "max-tablet:has-[time]:flex-col max-tablet:has-[time]:items-start",
+          "transition-[background-color] duration-(--duration-hover-out) ease-ui",
+          "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+          "first:rounded-t-card last:rounded-b-card",
+        ],
+      },
       // Una tarjeta con una fila por cosa: se resalta al pasar.
       caja: {
         raiz: [

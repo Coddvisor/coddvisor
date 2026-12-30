@@ -15,6 +15,7 @@ import { esperarAntesDeQuitarLaAnterior, inicio, portadaDelInicio } from "./ruta
 import { invitacion } from "./rutas/invitacion.tsx";
 import { miNegocio } from "./rutas/mi-negocio.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
+import { novedades } from "./rutas/novedades.tsx";
 import { paraNegocios } from "./rutas/para-negocios.tsx";
 import { perfil } from "./rutas/perfil.tsx";
 import {
@@ -48,6 +49,7 @@ export const router = createRouter({
     fichaDelEquipo,
     perfil,
     misPostulaciones,
+    novedades,
     miPostulacion,
     postulantes,
     postulacionesDelAviso.addChildren([postulacion]),

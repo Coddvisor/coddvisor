@@ -347,6 +347,10 @@ marcaba siempre «Más». La web del sistema lleva la cuenta como último lugar 
 la barra, como Talento, y lo que no tiene fila es casi siempre de la cuenta.
 La maqueta del ERP no tiene cuenta en la barra y conserva «Más».)
 
+(Cambio del 30-dic-2026, R56 de Talento: en Novedades la marca va en la campana de
+la cabecera, que se ve también en el celular, y la barra de abajo no marca nada.
+Antes habría marcado la cuenta, que es otro lugar.)
+
 **EX-33. La cabecera no se mueve al cambiar de pantalla.** El logotipo, el
 menú, el botón de la derecha y el pie están en el mismo lugar en todas las
 pantallas. Lo que cambia de ancho es el contenido: una lista ocupa la página
