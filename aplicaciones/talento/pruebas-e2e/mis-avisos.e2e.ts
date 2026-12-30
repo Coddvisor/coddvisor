@@ -104,7 +104,9 @@ test("RF-TAL-06, RF-TAL-04 y EX-18: la nota de en revisión, de pausado y de no 
 });
 
 for (const ancho of [375, 1440])
-  test(`EX-08: la nota de un aviso empieza donde su puesto, a ${ancho} px`, async ({ page }) => {
+  test(`RF-TAL-51, EX-08: la nota de un aviso empieza donde su puesto, a ${ancho} px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: ancho, height: 900 });
     await verMisAvisos(page, ["talento.publicar_avisos"]);
     const nota = page.getByText(texto("talento.avisos.en_revision_texto"));

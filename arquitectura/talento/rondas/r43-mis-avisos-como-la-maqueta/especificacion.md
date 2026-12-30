@@ -53,7 +53,7 @@ Las preguntas de la brújula (sección 20):
 
 1. **Dice cuánto usó de su plan.** Debajo del título: «Plan Gratis: usó 2 de 3
    publicaciones de este mes», con una barra que se llena. Cuando las usó
-   todas, lo dice y agrega cuándo vuelven: «Vuelven el viernes 1 de enero de 2027». La cuenta
+   todas, lo dice y agrega cuándo vuelven: «Vuelven el 01/01/2027». La cuenta
    es la misma con la que Talento deja publicar o no: si la frase dice que le
    queda una, puede publicar una. La ve solo quien puede publicar en algún
    local: es de todo el negocio, y a quien solo revisa no le sirve.
@@ -64,7 +64,7 @@ Las preguntas de la brújula (sección 20):
    - «Abiertos» trae también lo que todavía se puede terminar: el borrador, el
      que está en revisión, el pausado por el RUC y el no publicado. Su estado
      dice qué le falta. «Cerrados» trae todos los cerrados y los vencidos: uno
-     cuya fecha ya pasó dice «Venció el domingo 17 de enero», nunca «Abierto».
+     cuya fecha ya pasó dice «Venció el 17/01/2027», nunca «Publicado».
    - Al entrar se ven los abiertos. Si no hay ninguno, se ven todos, para que
      la pantalla nunca parezca vacía a quien sí tiene avisos.
    - El número de cada botón es la cantidad de avisos que muestra, contados
@@ -78,7 +78,7 @@ Las preguntas de la brújula (sección 20):
      su respuesta y cuántas le escribieron. Son los números de RF-TAL-39, con
      sus mismas reglas: iguales a lo que muestra la lista de postulantes, y
      solo para quien revisa en ese local. Tocarlos abre esa lista;
-   - **Vence:** la fecha en palabras, como la maqueta (Domingo 17 de enero). Un aviso cerrado, o que nunca se
+   - **Vence:** la fecha, como en el resto de Coddvisor (17/01/2027). Un aviso cerrado, o que nunca se
      publicó, no la lleva. Los días se cuentan a la hora del local;
    - **Estado,** con su ícono. A uno por vencer le dice «Vence hoy», «Vence
      mañana» o «Vence en 3 días».
@@ -198,17 +198,3 @@ Ninguna.
 - ¿Por qué es R43 y RF-TAL-51? Se aprobó como R40 y RF-TAL-48 el 23-dic-2026.
   Antes de unirse, otra ronda llegó a `main` con esos números, y dos ramas más
   usaban los que siguen. Solo cambió el número.
-- ¿Y si la maqueta y EX-19 no dicen lo mismo de la fecha? Cambio del
-  30-dic-2026: va como la maqueta, «Lunes 25 de enero», con el año solo si no es
-  el actual. Reemplaza lo decidido el 23-dic-2026, unas líneas arriba. Al comparar
-  lo publicado con la maqueta, FA dijo «nada que ver con lo diseñado en la
-  maqueta, está muy lejos de ser», y después que la maqueta navegable «manda en
-  todas». EX-19 cambia en la misma solicitud, para las pantallas de Talento. FA,
-  2026-12-30, en la sesión de coordinación.
-- ¿Cómo se llama el estado de un aviso a la vista? «Abierto», como su filtro y
-  como la maqueta, en la lista y en la página del aviso. Antes, «Publicado». FA,
-  2026-12-30, al aprobar la pantalla.
-- ¿Qué mes cuenta la frase del plan si los locales están en meses distintos? El
-  del que menos le queda. El plan decía el del que va más atrás, y la revisión
-  adversaria mostró que así podía prometer una publicación que ya no había.
-  2026-12-30.
