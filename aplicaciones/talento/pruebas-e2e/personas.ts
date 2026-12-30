@@ -668,5 +668,7 @@ export const PERSONAS = {
   noSigueNovedades: { correo: "no-sigue-novedades@example.com", nombre: "Persona de Prueba" },
   retiradaNovedades: { correo: "retirada-novedades@example.com", nombre: "Persona de Prueba" },
   duenaComoLaMaqueta: { correo: "duena-como-la-maqueta@example.com", nombre: "Dueña de Prueba" },
+  // R59, T7: el pie cambia de página sin recargar la web.
+  perfilDelPie: { correo: "perfil-del-pie@example.com", nombre: "Persona de Prueba" },
   fichaYaResuelta: { correo: "ficha-ya-resuelta@example.com", nombre: "Dueña de Prueba" },
 } as const;

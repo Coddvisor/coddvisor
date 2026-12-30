@@ -7,7 +7,7 @@ import { texto as delCv } from "@coddvisor/textos/cv";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { paginasLegales } from "./paginas-legales/complemento.ts";
+import { marcaDePrivacidad, paginasLegales } from "./paginas-legales/complemento.ts";
 
 /** El idioma y el nombre de la página salen del catálogo, ya en el HTML que llega. */
 export const delCatalogo: Plugin = {
@@ -113,6 +113,7 @@ export default defineConfig({
     antesDePintar(),
     // /privacidad/ y /terminos/, desde el registro y los documentos (RF-TAL-34).
     paginasLegales(),
+    marcaDePrivacidad(),
   ],
   publicDir: false,
   server: { proxy: { "/api": "http://localhost:8787" } },

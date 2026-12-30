@@ -18,18 +18,18 @@ T4 a T8 parten de la campana de R56, que cambió la misma cabecera y ya está en
 - [x] T3 El título de tarjeta, la letra de las píldoras y la medida de lectura de 560 px,
   como tokens. Cumple: EX-08, EX-17, EX-18. Hecho cuando: las clases congeladas dicen lo
   nuevo y cada píldora mide 48 px de alto. (hecha por FA, 2026-12-30)
-- [ ] T4 Las pruebas del marco piden lo nuevo: los bordes, «Entrar» arriba y el pie.
-  Cumple: RF-TAL-66, EX-33. Hecho cuando: fallan por eso y no por otra cosa.
-- [ ] T5 La cabecera y el pie van de lado a lado, y el contenido queda centrado. Necesita:
+- [x] T4 Las pruebas del marco piden lo nuevo: los bordes, «Entrar» arriba y el pie.
+  Cumple: RF-TAL-66, EX-33. Hecho cuando: fallan por eso y no por otra cosa. (hecha por FA, 2026-12-30)
+- [x] T5 La cabecera y el pie van de lado a lado, y el contenido queda centrado. Necesita:
   T4. Cumple: RF-TAL-66, EX-33. Hecho cuando: el logo y el pie están en el mismo lugar en
-  todas las rutas.
-- [ ] T6 Quien no entró tiene «Entrar» arriba también en el celular. Necesita: T4. Cumple:
-  RF-TAL-66, EX-18. Hecho cuando: mide 48 px y un lector de pantalla lee su nombre.
-- [ ] T7 El pie dice qué es Talento y lleva a «Para negocios» y al libro, también en el CV.
+  todas las rutas. (hecha por FA, 2026-12-30)
+- [x] T6 Quien no entró tiene «Entrar» arriba también en el celular. Necesita: T4. Cumple:
+  RF-TAL-66, EX-18. Hecho cuando: mide 48 px y un lector de pantalla lee su nombre. (hecha por FA, 2026-12-30)
+- [x] T7 El pie dice qué es Talento y lleva a «Para negocios» y al libro, también en el CV.
   Necesita: T5. Cumple: RF-TAL-66, RF-TAL-19. Hecho cuando: «Para negocios» abre sin
-  recargar y un perfil a medio escribir no se pierde.
-- [ ] T8 El pie ofrece «Privacidad» solo si su página se armó. Necesita: T7. Cumple:
-  RF-TAL-66. Hecho cuando: `paginas-legales.e2e.ts` pasa con la página y sin ella.
+  recargar y un perfil a medio escribir no se pierde. (hecha por FA, 2026-12-30)
+- [x] T8 El pie ofrece «Privacidad» solo si su página se armó. Necesita: T7. Cumple:
+  RF-TAL-66. Hecho cuando: `paginas-legales.e2e.ts` pasa con la página y sin ella. (hecha por FA, 2026-12-30)
 - [ ] T9 El cierre: el peso, los revisores y las capturas, también de Mi negocio, Mi
   perfil, Postulantes y Mis avisos, antes y después. Necesita: T1, T2, T3, T6, T8. Cumple:
   RF-TAL-66, EX-20. Hecho cuando: FA dio su visto bueno y `peso.e2e.ts` pasa sin subir el

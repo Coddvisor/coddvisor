@@ -46,6 +46,14 @@ test("RF-TAL-29, RF-TAL-19: /cv abre sin cuenta, con el nombre, la línea de ser
     page.getByRole("heading", { level: 1, name: texto("talento.cv.inicio.titulo") }),
   ).toBeVisible();
   await revisarMarco(page);
+  // El pie dice lo mismo que en la web, y todo se abre aparte: lo escrito vive solo en esta página (RF-TAL-66).
+  const pie = page.getByRole("contentinfo");
+  await expect(pie).toContainText("Talento, trabajo cerca de su casa. Una parte de Coddvisor.");
+  await expect(
+    pie.getByRole("link", { name: texto("talento.cv.marco.para_negocios") }),
+  ).toBeVisible();
+  for (const enlace of await pie.getByRole("link").all())
+    await expect(enlace).toHaveAttribute("target", "_blank");
   expect(await page.context().cookies()).toEqual([]);
   // Nada de lo que usa lo frena la política con que se publica.
   expect(errores).toEqual([]);
