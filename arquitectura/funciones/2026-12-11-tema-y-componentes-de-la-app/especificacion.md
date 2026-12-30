@@ -3,7 +3,7 @@
 Autor: DR
 Fecha: 2026-12-11
 Cumple: EX-17, EX-18, EX-26, EX-29
-Aprobó: DR, 2026-12-29
+Aprobó: DR, 2026-12-30
 
 ## Para qué
 
@@ -175,3 +175,11 @@ Ninguna.
   grande y el rótulo, así que la app lleva los tres. Cambian la decisión 8
   del plan y el texto de T7, que ya estaba hecha así. DR, 2026-12-29 (modo
   cambio).
+- Al priorizar Talento: ¿se espera a las 41 tareas para unir? No. El ERP y su
+  app quedan en pausa, y la app que se construye ahora es la de Talento. Se
+  une primero lo que ella usa: el tema, el título, el párrafo, el botón y el
+  campo de texto. El menú, los cuatro estados, la tabla, la muestra y el
+  catálogo dentro del teléfono esperan a que el ERP se retome. Lo que hace
+  esta función y su «Terminado cuando» no cambian: se cumplen en dos entregas.
+  Cambian las decisiones 1, 4, 10, 11 y 15 del plan; las tareas T30 a T34, T37,
+  T38 y T40; y se suma T42. DR, 2026-12-30 (modo cambio).

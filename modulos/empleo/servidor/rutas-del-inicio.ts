@@ -1,0 +1,190 @@
+// El Inicio del negocio activo (R51, RF-TAL-58): lo que le falta hacer a quien mira. Solo lee: contar no gasta lecturas
+// ni anota vistas. Quién ve qué lo decide la base, local por local (RF-TAL-18): las puertas de quienes esperan y de la
+// entrevista traen solo los locales donde revisa, y los avisos por corregir o por vencer salen de donde publica.
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import {
+  InicioDelNegocio,
+  POR_RESOLVER_A_LA_VISTA,
+  type PorResolver,
+} from "../contratos/inicio.ts";
+import { crearContextos, json, problema } from "./comun.ts";
+import { AVISOS_CON_SU_GRUPO, ORDEN_DE_POSTULANTES } from "./grupos-de-avisos.ts";
+import { respuesta } from "./problema.ts";
+
+const rutaDelInicio = createRoute({
+  method: "get",
+  path: "/api/talento/negocio/inicio",
+  responses: {
+    200: json(InicioDelNegocio, "Lo que le falta hacer al negocio, para quien mira. Sin caché"),
+    403: problema("Sin sesión"),
+    404: problema("Sin negocio activo"),
+  },
+});
+
+/**
+ * Todo Inicio, en una sola sentencia y con una sola cuenta de quienes esperan, para que las cifras y «Por resolver» no
+ * se contradigan si otra persona responde mientras se lee: las dos puertas son «stable» y leen con la misma foto. «Por resolver» va en orden: lo que no deja publicar, quienes
+ * esperan (el más urgente primero), quienes escribieron y lo que está por vencer. $1, cuántas filas trae. Siempre
+ * devuelve al menos una, con los números; sin nada por resolver, con el tipo vacío.
+ */
+const INICIO = `
+  with ${AVISOS_CON_SU_GRUPO},
+  publica as materialized (select identidad.locales_con_permiso('talento.publicar_avisos') as id),
+  revisa as materialized (select identidad.locales_con_permiso('talento.revisar_postulantes') as id),
+  entrevistas as materialized (select * from empleo.proxima_entrevista_del_negocio()),
+  esperas as materialized (
+    select e.*, least(e.primera_vence_en, e.termina_en) as hasta from empleo.pendientes_del_negocio() e),
+  publicados as (
+    select r.id, r.situacion, r.publicado_en, coalesce(e.esperan_respuesta, 0) as esperan_respuesta
+      from empleo.aviso r left join esperas e on e.aviso_id = r.id
+     where r.estado = 'activo' and r.publicado_en is not null
+       and r.establecimiento_id in (select id from revisa)),
+  filas as (
+    select case a.situacion when 'pausado' then 'pausado' else 'no_publicado' end as tipo, 1 as orden,
+           a.actualizado_en as urgencia, m.id, null::int as cuantas, null::timestamptz as hasta,
+           m.zona_horaria, null::int as dias
+      from mios m join empleo.aviso a on a.id = m.id
+     where m.grupo = 'abierto' and a.situacion in ('pausado', 'rechazado')
+       and a.establecimiento_id in (select id from publica)
+    union all
+    select 'esperan', 2, e.hasta, m.id, e.esperan_respuesta,
+           case when e.primera_vence_en > now() then e.hasta end, m.zona_horaria, e.primera_dias
+      from esperas e join mios m on m.id = e.aviso_id where e.esperan_respuesta > 0
+    union all
+    select 'escribieron', 3, m.creado_en, m.id, e.le_escribieron, null, m.zona_horaria, null
+      from esperas e join mios m on m.id = e.aviso_id where e.le_escribieron > 0
+    union all
+    select 'por_vencer', 4, a.vence_en, m.id, null, a.vence_en, m.zona_horaria, m.dias_para_vencer
+      from mios m join empleo.aviso a on a.id = m.id
+     where m.grupo = 'por_vencer' and a.establecimiento_id in (select id from publica)),
+  numeros as (
+    select (select l.zona_horaria from nucleo.establecimiento l
+             where l.tenant_id = nucleo.tenant_actual() and l.estado = 'activo'
+             order by l.creado_en, l.id limit 1) as zona_del_negocio,
+           exists (select 1 from locales) as ve_avisos,
+           (select count(*)::int from mios) as avisos,
+           (select count(*)::int from mios where grupo <> 'cerrado') as abiertos,
+           (select coalesce(sum(esperan_respuesta), 0)::int from esperas) as esperan,
+           (select coalesce(sum(postularon), 0)::int from esperas) as postularon,
+           (select r.id from publicados r order by ${ORDEN_DE_POSTULANTES} limit 1) as aviso_que_lleva,
+           (select count(*)::int from filas) as total),
+  primeras as (select * from filas order by orden, urgencia, id limit $1)
+  select n.*, e.dias as dias_de_entrevistas, e.cuantas as entrevistas, e.inicia_en, e.zona_horaria as zona_de_entrevista,
+         e.primer_nombre, f.tipo, f.id, f.cuantas, f.hasta, f.zona_horaria, f.dias,
+         a.puesto, a.establecimiento_id, a.motivo_del_equipo
+    from numeros n
+    left join entrevistas e on true
+    left join primeras f on true
+    left join empleo.aviso a on a.id = f.id
+   order by f.orden, f.urgencia, f.id`;
+
+interface Numeros {
+  zona_del_negocio: string | null;
+  /** Publica o revisa en algún local. */
+  ve_avisos: boolean;
+  avisos: number;
+  abiertos: number;
+  esperan: number;
+  postularon: number;
+  aviso_que_lleva: string | null;
+  total: number;
+  /** Vacío, como los de la entrevista, si no revisa en ningún local. */
+  dias_de_entrevistas: number | null;
+  entrevistas: number | null;
+  inicia_en: Date | string | null;
+  zona_de_entrevista: string | null;
+  primer_nombre: string | null;
+}
+
+interface FilaPorResolver {
+  tipo: PorResolver["tipo"] | null;
+  id: string;
+  cuantas: number | null;
+  hasta: Date | string | null;
+  zona_horaria: string;
+  dias: number | null;
+  puesto: string;
+  establecimiento_id: string;
+  motivo_del_equipo: string | null;
+}
+
+const iso = (v: Date | string) => new Date(v).toISOString();
+
+function aFila(f: FilaPorResolver): PorResolver {
+  const delAviso = { avisoId: f.id, puesto: f.puesto, establecimientoId: f.establecimiento_id };
+  switch (f.tipo) {
+    case "pausado":
+      return { tipo: f.tipo, ...delAviso };
+    case "no_publicado":
+      return { tipo: f.tipo, ...delAviso, motivo: f.motivo_del_equipo };
+    case "esperan":
+      return {
+        tipo: f.tipo,
+        ...delAviso,
+        cuantas: f.cuantas ?? 0,
+        hasta: f.hasta === null ? null : iso(f.hasta),
+        dias: f.dias ?? 1,
+        zonaHoraria: f.zona_horaria,
+      };
+    case "escribieron":
+      return { tipo: f.tipo, ...delAviso, cuantas: f.cuantas ?? 0 };
+    case "por_vencer":
+      if (f.hasta === null || f.dias === null) break;
+      return {
+        tipo: f.tipo,
+        ...delAviso,
+        diasParaVencer: f.dias,
+        venceEn: iso(f.hasta),
+        zonaHoraria: f.zona_horaria,
+      };
+  }
+  throw new Error("Por resolver devolvió una fila que el contrato no conoce");
+}
+
+/** Lo de quien revisa postulantes en algún local; vacío si no revisa, también si dejó de hacerlo mientras se leía. */
+function loQueRevisa(n: Numeros): InicioDelNegocio["revisa"] {
+  if (n.dias_de_entrevistas === null) return null;
+  return {
+    esperan: n.esperan,
+    postularon: n.postularon,
+    avisoQueLleva: n.aviso_que_lleva,
+    entrevistas: {
+      dias: n.dias_de_entrevistas,
+      cuantas: n.entrevistas ?? 0,
+      proxima:
+        n.inicia_en !== null && n.zona_de_entrevista !== null
+          ? {
+              iniciaEn: iso(n.inicia_en),
+              zonaHoraria: n.zona_de_entrevista,
+              primerNombre: n.primer_nombre,
+            }
+          : null,
+    },
+  };
+}
+
+export function rutasDelInicio(d: Parameters<typeof crearContextos>[0]) {
+  const app = new OpenAPIHono();
+  const { conNegocio } = crearContextos(d);
+
+  app.openapi(rutaDelInicio, async (c) => {
+    const r = await conNegocio(c.req.raw.headers, (tx) =>
+      tx.consultar<Numeros & FilaPorResolver>(INICIO, [POR_RESOLVER_A_LA_VISTA]),
+    );
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    const [n] = r.ok;
+    if (!n) throw new Error("Inicio no devolvió sus números");
+    return c.json(
+      {
+        zonaHoraria: n.zona_del_negocio,
+        avisos: n.ve_avisos ? { hay: n.avisos > 0, abiertos: n.abiertos } : null,
+        revisa: loQueRevisa(n),
+        porResolver: { total: n.total, filas: r.ok.filter((f) => f.tipo !== null).map(aFila) },
+      },
+      200,
+      { "cache-control": "private, no-store" },
+    );
+  });
+
+  return app;
+}

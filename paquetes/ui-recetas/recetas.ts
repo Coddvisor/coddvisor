@@ -89,6 +89,21 @@ export const boton = tv({
 export type PropsDeBoton = VariantProps<typeof boton>;
 
 /**
+ * Un botón mientras corre su espera («Puede pedir otro en 0:42»): se lee como un texto, ni apagado ni
+ * subrayado, y ocupa lo mismo que el botón. Va aparte porque, sin fusión de clases, sus colores y los de
+ * una intención quedarían los dos.
+ */
+export const botonEnEspera = tv({
+  base: [
+    "inline-flex items-center justify-center min-h-control rounded-button px-1 bg-transparent",
+    "font-sans text-body leading-body font-regular text-muted-foreground tabular-nums cursor-default select-none",
+    FOCO,
+  ],
+  variants: { ancho: { completo: "w-full", propio: "" } },
+  defaultVariants: { ancho: "propio" },
+});
+
+/**
  * El botón para entrar con la cuenta de Google (EX-10, EX-18). Su fondo, su borde, su texto y su letra
  * los fijan las reglas de marca de Google (los tokens color.google-* y font.family.google), no la
  * paleta: nunca va en ámbar. Su forma sigue la escala de radios, como el botón de al lado: rectangular
@@ -224,7 +239,9 @@ export const marco = tv({
     pestana: PESTANA,
     // El sitio de una pestaña que todavía no se sabe cuál es: mide lo mismo que ella y no dice nada.
     porLlegar: "flex-1 px-1",
-    contenido: "flex-1 flex flex-col",
+    // Con el encabezado de un negocio (R46), arriba lleva la luz de la marca, que baja y se apaga.
+    contenido:
+      "flex-1 flex flex-col group-has-[[data-con-luz]:not([style*='none'])]/marco:pagina-con-luz",
     pie: "mt-12 bg-card text-foreground",
     pieDentro: [
       DE_LADO_A_LADO,
@@ -458,6 +475,8 @@ export const parrafo = tv({
     tono: {
       normal: "text-body text-foreground",
       suave: "text-small text-muted-foreground",
+      // La frase que explica el título, debajo de él: del tamaño del texto, más apagada que lo que se lee después.
+      bajada: "text-body text-muted-foreground",
       // El rótulo de algo que no es un campo ni una sección: pesa como el nombre de un campo, que tiene al lado.
       rotulo: "text-body font-medium text-foreground",
       // Lo que se lee primero de una tarjeta sin ser su título, y su lugar mientras la persona no lo escribe
@@ -473,6 +492,9 @@ export const parrafo = tv({
   defaultVariants: { tono: "normal" },
 });
 export type PropsDeParrafo = VariantProps<typeof parrafo>;
+
+/** Lo que hay que comprobar dentro de un párrafo, como el correo al que se mandó el código (RF-TAL-55). */
+export const resaltado = tv({ base: "font-medium text-foreground" });
 
 /** Un error dice qué pasó y qué hacer (EX-04), con ícono y texto (EX-18). */
 export const avisoDeError = tv({
@@ -514,6 +536,49 @@ export const campo = tv({
   variants: {
     // El ancho dice cuánto se escribe: el número del contribuyente (el RUC) no se estira.
     medida: { identificador: { control: "max-w-tax-id-field" } },
+  },
+});
+
+/**
+ * El código que llega por correo o por la app (CampoDeCodigo, RF-TAL-55): un solo campo de verdad,
+ * transparente, encima de las casillas dibujadas. Así se pega entero, el celular lo sugiere y un lector de
+ * pantalla encuentra un campo, no seis. Las casillas ceden todas igual: a 320 px caben con la letra grande.
+ */
+export const campoDeCodigo = tv({
+  slots: {
+    caja: "group/codigo relative flex gap-1",
+    casilla: [
+      "flex flex-1 min-w-0 h-16 items-center justify-center rounded-control border border-border-control bg-card",
+      "font-mono text-h2 font-bold text-foreground",
+    ],
+    control: [
+      "absolute inset-0 size-full cursor-text rounded-control bg-transparent text-body text-transparent caret-transparent",
+      "selection:bg-transparent focus-visible:outline-none",
+      // En alto contraste el navegador pinta el texto transparente, y el código se leería dos veces.
+      "forced-colors:opacity-0",
+    ],
+  },
+  variants: {
+    // La que sigue por escribir: lleva el foco del campo, que no se dibuja aparte.
+    aqui: {
+      true: {
+        casilla: [
+          "group-focus-within/codigo:outline-solid group-focus-within/codigo:outline-(length:--focus-ring-width)",
+          "group-focus-within/codigo:outline-ring group-focus-within/codigo:border-ring",
+        ],
+      },
+    },
+    // Donde empieza la segunda mitad: el código se lee en dos grupos.
+    mitad: { true: { casilla: "ml-3" } },
+    malo: { true: { casilla: "border-error" } },
+  },
+});
+
+/** Una línea con una palabra en el medio, entre dos caminos: «o con su correo» (EX-10). */
+export const separador = tv({
+  slots: {
+    raiz: "flex items-center gap-3 text-small text-muted-foreground",
+    linea: "h-(--line-width) flex-1 bg-border",
   },
 });
 
@@ -562,6 +627,12 @@ export const tarjetaConExtras = tv({
     icono: "",
     cuerpo: "flex flex-col gap-4 min-w-0",
     encabezado: "flex items-center gap-3",
+    // El título con su ícono delante y, si lo hay, su estado al lado, como en la maqueta de Mi negocio (R46).
+    cabeza: "flex flex-wrap items-center gap-2",
+    // El ícono y el título no se separan: si no caben con su estado, baja el estado.
+    tituloConIcono: "flex items-start gap-2 min-w-0",
+    iconoDelTitulo:
+      "inline-flex items-center shrink-0 h-lh text-lead text-foreground [&>svg]:size-icon-md",
     paso: [
       "grid place-items-center size-icon-xl shrink-0 rounded-full",
       "bg-foreground text-background text-small font-medium tabular-nums",
@@ -1046,14 +1117,10 @@ export const soloEnElTelefono = tv({ base: "desktop:hidden" });
  */
 export const dosColumnas = tv({
   slots: {
-    raiz: [
-      "grid grid-cols-1 items-start tablet:gap-6",
-      "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)]",
-      "wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
-    ],
+    raiz: ["grid grid-cols-1 items-start tablet:gap-6"],
     arriba: "flex flex-col tablet:gap-6 min-w-0",
     principal: "flex flex-col tablet:gap-6 min-w-0",
-    lado: "flex flex-col gap-4 min-w-0 desktop:sticky desktop:top-4",
+    lado: "flex flex-col min-w-0 desktop:sticky desktop:top-4",
   },
   variants: {
     // Lo que separa a los bloques en el teléfono; desde la tableta, igual en los dos. El grande es para un
@@ -1075,6 +1142,23 @@ export const dosColumnas = tv({
     },
     // El lado solo acompaña en la computadora: en el teléfono se guarda para cuando toca.
     ladoSoloEnComputadora: { true: { lado: "max-desktop:hidden" }, false: {} },
+    // El lado con una ficha y una tabla corta (R46) pide más ancho.
+    ladoAncho: {
+      true: {
+        raiz: [
+          "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
+          "wide:grid-cols-[minmax(0,1fr)_var(--size-aside-wide)]",
+        ],
+        lado: "gap-6",
+      },
+      false: {
+        raiz: [
+          "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)]",
+          "wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
+        ],
+        lado: "gap-4",
+      },
+    },
     // El lado trae la barra de la acción: en el teléfono no hace caja, y la barra se queda abajo de la página.
     conBarra: { true: { lado: "max-desktop:contents" }, false: {} },
   },
@@ -1082,6 +1166,7 @@ export const dosColumnas = tv({
     espacio: "medio",
     conArriba: false,
     ladoSoloEnComputadora: false,
+    ladoAncho: false,
     conBarra: false,
   },
 });
@@ -1558,6 +1643,14 @@ export const conIniciales = tv({
     // Un nombre que es un enlace empieza donde los datos de abajo, también si baja de renglón.
     cuerpo: "flex flex-col items-start min-w-0 wrap-anywhere [&>button]:px-0 [&>button]:text-left",
   },
+  variants: {
+    // En una ficha (R46): si el texto no cabe al lado, como con la letra al doble, baja a su propio renglón.
+    baja: {
+      true: { raiz: "flex-wrap", cuerpo: "flex-1 basis-(--size-text-beside)" },
+      false: {},
+    },
+  },
+  defaultVariants: { baja: false },
 });
 
 /**
@@ -1710,6 +1803,14 @@ export const encabezado = tv({
     // que lleva la letra del título.
     conPersona: "flex items-center gap-4 min-w-0",
     iniciales: "max-tablet:hidden",
+    // De un negocio (R46): sus iniciales en su cuadro y, sobre el título, la firma de siete tonos.
+    conNegocio: "flex flex-wrap items-center gap-4 min-w-0",
+    delNegocio: "flex flex-col gap-2 min-w-0 flex-1 basis-(--size-text-beside)",
+    // De noche, el primer tono es el del fondo: un borde fino deja ver los siete.
+    firma: [
+      "flex box-content w-16 h-(--line-brand-stripe) overflow-hidden rounded-pill forced-colors:hidden",
+      "dark:border dark:border-border-control",
+    ],
     persona: "flex flex-col min-w-0",
     pagina: "m-0 text-label text-subtle-foreground",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
@@ -1823,8 +1924,8 @@ export const celdaConDetalle = tv({
 
 export const tabla = tv({
   slots: {
-    caja: ["overflow-x-auto rounded-card border border-border bg-card", FOCO],
-    tabla: "w-full border-collapse text-left text-body",
+    caja: ["overflow-x-auto", FOCO],
+    tabla: "w-full border-collapse text-left",
     cabecera: "",
     cuerpo: "",
     titulo: "py-3 text-label font-medium text-muted-foreground border-b border-border align-bottom",
@@ -1847,8 +1948,7 @@ export const tabla = tv({
   variants: {
     primera: {
       true: {
-        titulo: "sticky left-0 z-1 bg-card",
-        celda: "w-full min-w-table-first wrap-anywhere",
+        celda: "min-w-table-first wrap-anywhere",
       },
       false: {},
     },
@@ -1858,10 +1958,25 @@ export const tabla = tv({
     tocable: { true: { fila: "hover:bg-muted" } },
     // La fila con nota y su nota son un solo bloque: la línea va debajo de la nota.
     unida: { arriba: { fila: "border-b-0" }, abajo: {} },
+    // Dentro de una tarjeta (R46): la caja es la de la tarjeta. Es corta, de sí o no, y entra entera también en
+    // el teléfono: letra de nota, menos aire y las respuestas al centro.
+    enTarjeta: {
+      // Si de verdad no cabe, como con la letra al doble en el teléfono, va en filas: cada respuesta con su título.
+      true: {
+        caja: "@container",
+        tabla: "text-small @max-[theme(--breakpoint-table-short)]:block",
+        cabecera: "@max-[theme(--breakpoint-table-short)]:hidden",
+        cuerpo: "@max-[theme(--breakpoint-table-short)]:block",
+        fila: "@max-[theme(--breakpoint-table-short)]:flex @max-[theme(--breakpoint-table-short)]:flex-col @max-[theme(--breakpoint-table-short)]:gap-1 @max-[theme(--breakpoint-table-short)]:py-3",
+        rotulo:
+          "@max-[theme(--breakpoint-table-short)]:inline me-2 text-small text-muted-foreground",
+      },
+      false: { caja: "rounded-card border border-border bg-card", tabla: "text-body" },
+    },
     // Con menos aire a los lados: en el teléfono, ese ancho lo necesita el nombre de la fila.
     accion: {
       true: { titulo: "w-px px-1", celda: "w-px px-1 text-right" },
-      false: { titulo: "px-3", celda: "px-3" },
+      false: {},
     },
     // Con la caja angosta (más angosta que una tableta), cada fila es un bloque con sus celdas una debajo de otra y sin
     // los títulos de las columnas (EX-29). Manda el ancho de la caja, no el de la pantalla. En el teléfono
@@ -1898,7 +2013,36 @@ export const tabla = tv({
         nota: "@max-[theme(--breakpoint-tablet)]:p-0",
       },
     },
-    { enAngosto: "deslizar", primera: true, class: { celda: "sticky left-0 z-1 bg-card" } },
+    {
+      enAngosto: "deslizar",
+      enTarjeta: false,
+      primera: true,
+      class: { celda: "sticky left-0 z-1 bg-card" },
+    },
+    { enTarjeta: false, primera: true, class: { titulo: "sticky left-0 z-1 bg-card" } },
+    // Lo que ocupa cada columna: en su propia caja, la primera se lleva lo que sobra; en una tarjeta, la mitad.
+    { enTarjeta: false, primera: true, class: { celda: "w-full" } },
+    { enTarjeta: false, accion: false, class: { titulo: "px-3", celda: "px-3" } },
+    {
+      enTarjeta: true,
+      primera: true,
+      class: {
+        titulo: "w-1/2 pe-2",
+        celda:
+          "w-1/2 pe-2 font-regular @max-[theme(--breakpoint-table-short)]:block @max-[theme(--breakpoint-table-short)]:w-auto @max-[theme(--breakpoint-table-short)]:p-0",
+      },
+    },
+    {
+      enTarjeta: true,
+      primera: false,
+      class: {
+        titulo: "w-1/4 px-1 text-center",
+        celda: [
+          "w-1/4 px-1 text-center [&>*]:align-middle",
+          "@max-[theme(--breakpoint-table-short)]:block @max-[theme(--breakpoint-table-short)]:w-auto @max-[theme(--breakpoint-table-short)]:p-0 @max-[theme(--breakpoint-table-short)]:text-left",
+        ],
+      },
+    },
     { enAngosto: "deslizar", primera: false, class: { celda: "tablet:whitespace-nowrap" } },
     // En filas y con la caja ancha pasa lo mismo, y manda el ancho de la caja: solo la primera baja de
     // renglón. El nombre de la fila pesa como un enlace; no en negrita, como un título de la tabla.
@@ -1922,7 +2066,7 @@ export const tabla = tv({
       },
     },
   ],
-  defaultVariants: { accion: false, enAngosto: "deslizar" },
+  defaultVariants: { accion: false, enAngosto: "deslizar", enTarjeta: false },
 });
 
 /**
