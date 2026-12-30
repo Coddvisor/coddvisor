@@ -2184,7 +2184,82 @@
   function postulacion(id) { return estado.postulaciones.filter(function (x) { return x.id === id; })[0]; }
   function cuenta(id) { return estado.cuentas.filter(function (x) { return x.id === id; })[0]; }
   function postulanteDeCuenta(cuentaId) { return estado.postulantes.filter(function (x) { return x.cuentaId === cuentaId; })[0]; }
-  function empresaDeCuenta(cuentaId) { return estado.empresas.filter(function (x) { return x.cuentaId === cuentaId; })[0]; }
+  // El negocio de una cuenta: el que abrió, o donde trabaja y no está en pausa (R53, RF-TAL-60).
+  function empresaDeCuenta(cuentaId) {
+    var suyo = estado.empresas.filter(function (x) { return x.cuentaId === cuentaId; })[0], t = trabajoDeCuenta(cuentaId);
+    return suyo || (t && !t.enPausa ? estado.empresas.filter(function (x) { return x.id === t.empresaId; })[0] : undefined);
+  }
+  // ---------- Una cuenta para cada lado (R53, RF-TAL-60) ----------
+  function trabajoDeCuenta(cuentaId) { var c = cuenta(cuentaId); return c && c.trabaja || null; }
+  function esDuena(cuentaId) { return estado.empresas.some(function (x) { return x.cuentaId === cuentaId; }); }
+  function trabajaEnUnNegocio(cuentaId) { return esDuena(cuentaId) || !!trabajoDeCuenta(cuentaId); }
+  // En curso: la que espera respuesta y la que ya le interesa a un negocio, con o sin entrevista.
+  function enCursoDe(postulanteId) {
+    return postulacionesDe(postulanteId).filter(function (p) { return ['nueva', 'interesa', 'entrevista'].indexOf(lecturaDe(p)) !== -1; });
+  }
+  // Lo que pasa con lo suyo si acepta trabajar en ese negocio.
+  function alAceptar(cuentaId, empresaId) {
+    var per = postulanteDeCuenta(cuentaId), todas = per ? enCursoDe(per.id).concat(postulacionesDe(per.id).filter(function (p) { return p.etapa === 'reserva'; })) : [];
+    var otras = todas.filter(function (p) { return aviso(p.avisoId).empresaId !== empresaId; });
+    return { otras: otras, suyas: todas.length - otras.length, perfil: !!per,
+      entrevistas: otras.filter(function (p) { return p.entrevista && ['propuesta', 'aceptada'].indexOf(p.entrevista.situacion) !== -1; }).length };
+  }
+  function aceptarTrabajo(cuentaId, empresaId) {
+    alAceptar(cuentaId, empresaId).otras.forEach(function (p) { retirarPostulacion(p, null); });
+    cuenta(cuentaId).trabaja = { empresaId: empresaId, enPausa: false };
+    cuenta(cuentaId).invitacion = null;
+    estado.sesion = { papel: 'empresa', cuentaId: cuentaId };
+  }
+  function dejarTrabajo(cuentaId) {
+    cuenta(cuentaId).trabaja = null;
+    estado.sesion = { papel: 'postulante', cuentaId: cuentaId };
+  }
+  // Los 30 días corren desde que lo lee, y solo cuando ya no queda nada en curso.
+  function leerQueSeBorra(cuentaId) {
+    var c = cuenta(cuentaId), per = postulanteDeCuenta(cuentaId);
+    if (!per || !esDuena(cuentaId) || enCursoDe(per.id).length) return null;
+    if (!c.seBorraEl) { c.seBorraEl = estado.hoy + D.parametros.diasParaBorrarElPerfil; guardar(); }
+    return c.seBorraEl;
+  }
+  // Los casos de la franja de prueba: arma los datos de cada uno y dice qué pantalla se abre.
+  function sembrarLado(clave) {
+    estado = sembrar();
+    var h = estado.hoy, dosDias = new Date((h + 2) * 86400000).toISOString().slice(0, 10);
+    var comoCarlos = ['registrar', 'invitacion', 'cambio', 'trabaja', 'pausa'].indexOf(clave) !== -1;
+    estado.sesion = comoCarlos ? { papel: 'postulante', cuentaId: 'c-post' } : { papel: 'empresa', cuentaId: 'c-emp' };
+    function conEntrevista(p) {
+      p.entrevista = Object.assign(JSON.parse(JSON.stringify(postulacion('q2').entrevista)), { situacion: 'propuesta', dia: dosDias });
+      p.etapa = 'entrevista'; p.vista = p.vista || h - 1;
+    }
+    var ver = '/configuracion';
+    if (clave === 'postular') ver = '/aviso/' + estado.avisos.filter(function (a) { return a.empresaId !== 'e1' && a.estado === 'activo' && !frenoParaPostular('p-demo', a.id) && !postulacionVigente('p-demo', a.id); })[0].id;
+    if (clave === 'perfil') ver = '/perfil';
+    if (clave === 'registrar') ver = '/empresa/datos';
+    if (clave === 'invitacion' || clave === 'cambio') {
+      conEntrevista(postulacion('q9'));
+      cuenta('c-post').invitacion = { empresaId: 'e1', vence: h + 7, cambio: clave === 'cambio' };
+      ver = '/invitacion';
+    }
+    if (clave === 'trabaja' || clave === 'pausa') {
+      aceptarTrabajo('c-post', 'e1');
+      cuenta('c-post').trabaja.enPausa = clave === 'pausa';
+    }
+    if (clave === 'en-curso' || clave === 'se-borra') {
+      // Rosa buscaba trabajo con la misma cuenta de su panadería, de antes de la regla.
+      var carlos = postulante('p-demo');
+      estado.postulantes.push(Object.assign(JSON.parse(JSON.stringify(carlos)), { id: 'p-rosa', cuentaId: 'c-emp', nombre: 'Rosa Huamán', celular: '912345678', cv: null, documentos: [] }));
+      if (clave === 'en-curso') {
+        // La segunda, a otro negocio que tampoco es el suyo.
+        var otra = enCursoDe('p-demo').filter(function (p) { return p.id !== 'q9' && aviso(p.avisoId).empresaId !== 'e1' && aviso(p.avisoId).estado === 'activo'; })[0];
+        [postulacion('q9'), otra].forEach(function (p) { p.postulanteId = 'p-rosa'; });
+        conEntrevista(postulacion('q9'));
+      }
+    }
+    estado.casoLado = clave;
+    aplicarReglas();
+    guardar();
+    return ver;
+  }
   function mensajesDe(postulacionId) { return estado.mensajes.filter(function (m) { return m.postulacionId === postulacionId; }); }
   function postulacionesDeAviso(avisoId) { return estado.postulaciones.filter(function (p) { return p.avisoId === avisoId; }); }
 
@@ -2645,6 +2720,7 @@
     ubicacionExacta: ubicacionExacta, sugerir: sugerir, colaDeSugerencias: colaDeSugerencias,
     motivosDeCambioDeLocal: motivosDeCambioDeLocal, aplicarCambioDeLocal: aplicarCambioDeLocal,
     derecho: derecho, planDeLaEmpresa: planDeLaEmpresa, registrarPago: registrarPago, pagosDe: pagosDe, confirmarPago: confirmarPago,
+    trabajoDeCuenta: trabajoDeCuenta, esDuena: esDuena, trabajaEnUnNegocio: trabajaEnUnNegocio, enCursoDe: enCursoDe, alAceptar: alAceptar, aceptarTrabajo: aceptarTrabajo, dejarTrabajo: dejarTrabajo, leerQueSeBorra: leerQueSeBorra, sembrarLado: sembrarLado,
     equipoDe: equipoDe, cupoDeEquipo: cupoDeEquipo, invitarAlEquipo: invitarAlEquipo, quitarDelEquipo: quitarDelEquipo, registrarVista: registrarVista, cifrasDelAviso: cifrasDelAviso,
     oficiosTodos: oficiosTodos, oficioPorClave: oficioPorClave, areaDe: areaDe, buscarCargos: buscarCargos, masPedidos: masPedidos, cargosSinPlantillaPropia: cargosSinPlantillaPropia, avisosPorCargo: avisosPorCargo, agregarCargoPropio: agregarCargoPropio,
     guardadosDe: guardadosDe, estaGuardado: estaGuardado, alternarGuardado: alternarGuardado, busquedasRecientes: busquedasRecientes, registrarBusqueda: registrarBusqueda,

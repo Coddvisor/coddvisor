@@ -25,7 +25,7 @@ limpieza. El encendido espera a que Talento esté abierto (RF-TAL-33).
 | Lo que pasa al aceptar, antes de aceptar | `rutas/invitacion.tsx` | RF-TAL-60, RF-TAL-18, EX-02 |
 | Mi cuenta: postulaciones en curso, la fecha del borrado y «Dejar este negocio» | `rutas/pantalla-de-cuenta.tsx`, `rutas/mis-postulaciones.tsx`; Mi perfil se lee sin cambiar | RF-TAL-60, EX-22 |
 | Se quita la fila provisional | Con la regla encendida no sale. En la limpieza se borran `src/lado-elegido.ts` y su prueba; `src/menu.ts` saca el lado de la cuenta | RF-TAL-59 |
-| La maqueta de lo nuevo | `prototipos/talento-rediseno/` | RF-TAL-60, EX-22 |
+| La maqueta de lo nuevo | `prototipos/talento/`, la que manda (cambio del 30-dic-2026: decía `prototipos/talento-rediseno/`) | RF-TAL-60, EX-22 |
 
 ## Decisiones
 
