@@ -4331,6 +4331,8 @@ esa página está publicada.
   a la vista.
 - Dada una página larga, cuando baja, entonces la cabecera sigue arriba y no tapa lo que se
   enfoca con el teclado.
+- Dada una fecha en una pantalla, entonces se lee en palabras («Lunes 25 de enero»), con el
+  año si no es el actual; con hora, en un campo o fuera de Talento, sigue en cifras.
 - Dada una función que Talento no tiene (guardar, buscar, fotos, mapa), entonces ninguna
   pantalla muestra su botón ni su hueco.
 - Dado un ancho de 320 a 1440 px o la letra al doble, entonces nada se sale ni se corta, y

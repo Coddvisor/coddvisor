@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-29
-Cumple: RF-TAL-66, RF-TAL-07, RF-TAL-19, EX-08, EX-10, EX-17, EX-18, EX-20
+Cumple: RF-TAL-66, RF-TAL-07, RF-TAL-19, EX-08, EX-10, EX-17, EX-18, EX-19, EX-20
 Aprobó: FA, 2026-12-30
 
 ## Para qué
@@ -62,9 +62,17 @@ Lo que no existe no se dibuja ni se promete: no hay huecos vacíos. La única ta
 ejemplo es la de la portada, para quien no tiene postulaciones: dice que es un ejemplo y
 no lleva ninguna cifra sobre un negocio.
 
-### 3. Donde una regla le gana a la maqueta
+### 3. Las fechas, en palabras
 
-El logo de Google es el oficial. Las fechas van «07/01/2027» (EX-19). El borde de
+Toda fecha que se lee en una pantalla de Talento va como en la maqueta: «Lunes 25 de
+enero», con el año solo si no es el actual, y «Hoy» y «Ayer» como siempre. Vale también
+para las pantallas con su propia sesión, sin cambiarles nada más. Siguen en cifras las
+fechas con hora, los campos donde se escribe una y lo que sale de Talento, como un correo
+o el CV. La regla (EX-19) y las piezas que la escriben son de R43.
+
+### 4. Donde una regla le gana a la maqueta
+
+El logo de Google es el oficial. El borde de
 una píldora sin elegir llega a 3 a 1 y «Volver» no va subrayado (EX-18).
 
 ## Lo que cumple
@@ -79,7 +87,7 @@ una píldora sin elegir llega a 3 a 1 y «Volver» no va subrayado (EX-18).
 
 - Las pantallas con su propia sesión, que reciben solo lo común: Mi negocio (R46),
   Postulantes (R41), Mis avisos (R43), Inicio del negocio (R51), Mi perfil (R45) y
-  la entrada con correo (R47).
+  la entrada con correo (R47). Lo común incluye cómo se escriben las fechas.
 - Las funciones que faltan: R31, R37 y R53 a R58.
 - Los datos nuevos del servidor. Ninguno.
 
@@ -123,3 +131,7 @@ Ninguna.
 - La maqueta dice que cada aviso trae el horario y en cuántos días responden. Talento no
   tiene esos datos en la lista: el Inicio dice «Cada aviso dice cuánto paga y cuántas horas
   son. Postular no le cuesta nada.»
+- ¿Cómo se escriben las fechas? En palabras, como la maqueta, en todas las pantallas de
+  Talento, también las de otras sesiones. Cambia lo que esta especificación decía, que
+  seguían en cifras. Se descartó dejarlo solo en Mis avisos, que deja dos formas de
+  escribir una fecha. FA, 2026-12-30.

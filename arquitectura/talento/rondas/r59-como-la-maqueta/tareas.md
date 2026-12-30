@@ -8,7 +8,7 @@ haya visto cada pantalla junto a la maqueta, a 375 y a 1440 px, en claro y en os
 
 ## Solicitud 1: lo común
 
-T4 a T8 esperan a que la primera solicitud de R56 esté en `main`: cambia la misma cabecera.
+T4 a T8 parten de la campana de R56, que cambió la misma cabecera y ya está en `main`.
 
 - [ ] T1 El comparador abre `prototipos/talento/` con quien corresponde y a 375 y 1440 px.
   Cumple: RF-TAL-66. Hecho cuando: deja las capturas de las pantallas de esta ronda lado a
@@ -104,7 +104,13 @@ T4 a T8 esperan a que la primera solicitud de R56 esté en `main`: cambia la mis
 - [ ] T32 La cabecera se queda arriba y lo demás que se pega va debajo de ella, también en
   Postulantes. Necesita: T31. Cumple: RF-TAL-66, EX-18, EX-33. Hecho cuando: no tapa lo que
   se enfoca con el teclado, tampoco a 320 px ni con un celular echado.
-- [ ] T33 El cierre: el peso, las capturas de todas las pantallas, la lista de diferencias
+- [ ] T33 Las fechas en palabras en las pantallas de esta ronda, con las piezas de R43.
+  Espera a que #855 esté en `main`. Cumple: RF-TAL-66, EX-19. Hecho cuando: «Hoy», «Ayer»,
+  otro día y otro año se leen bien, y las que llevan hora siguen igual.
+- [ ] T34 Las mismas fechas en las pantallas de las demás sesiones, sin cambiarles nada más.
+  Necesita: T33. Cumple: RF-TAL-66, EX-19. Hecho cuando: `fechas-en-palabras.test.ts` no
+  halla ninguna en cifras fuera de lo permitido.
+- [ ] T35 El cierre: el peso, las capturas de todas las pantallas, la lista de diferencias
   que quedan con su porqué, y «Lo que se decidió en R59» en `empleo.md`. Necesita: T27, T28,
-  T29, T30, T32. Cumple: RF-TAL-66, RF-TAL-19, EX-17, EX-20. Hecho cuando: FA dio su visto
+  T29, T30, T32, T34. Cumple: RF-TAL-66, RF-TAL-19, EX-17, EX-20. Hecho cuando: FA dio su visto
   bueno y cada diferencia es una función que falta, una regla que gana o una decisión suya.
