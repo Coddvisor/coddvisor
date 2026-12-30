@@ -109,7 +109,6 @@
   "talento.invitacion_al_equipo.primero_su_app": "Primero, prepare su app de códigos",
   "talento.invitacion_al_equipo.por_que_su_app": "Es una segunda llave: un código que cambia solo en su celular. Lo muestra una app gratuita.",
   "talento.invitacion_al_equipo.en_su_celular": "Use su propio celular, no el de quien le ayuda.",
-  "talento.invitacion_al_equipo.su_codigo": "Escriba su código para aceptar",
   "talento.invitacion_al_equipo.ya_dio_su_codigo": "Ya dio su código. Solo falta aceptar.",
   "talento.invitacion_al_equipo.lista": "Ya es del equipo, {nombre}",
   "talento.invitacion_al_equipo.lista_sin_nombre": "Ya es del equipo",
@@ -128,6 +127,7 @@
   "talento.invitacion_al_equipo.sin_efecto.texto": "Pida otra a quien administra el equipo de Coddvisor.",
   "talento.invitacion_al_equipo.usada.titulo": "Esta invitación ya se usó",
   "talento.invitacion_al_equipo.usada.texto": "Si la aceptó usted, entre al panel con la misma cuenta de Google. Si no fue usted, avísele a la persona que le invitó.",
+  "talento.invitacion_al_equipo.usada.sin_acceso": "La aceptó con esta cuenta, y hoy no tiene acceso al panel. Hable con quien administra el equipo.",
   "talento.invitacion_al_equipo.anterior.titulo": "Este enlace ya no sirve",
   "talento.invitacion_al_equipo.anterior.texto": "Quizás le enviaron la invitación otra vez: abra el correo más nuevo. Si no lo encuentra, pida otra a la persona que le invitó."
 }

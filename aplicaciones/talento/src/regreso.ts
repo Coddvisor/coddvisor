@@ -23,12 +23,27 @@ export const conAviso = (v: unknown): { aviso?: NumeroDeAviso | undefined } => (
 
 /** A dónde vuelve quien entra, y a dónde si Google falla. Solo estos: ninguno se escribe a mano. */
 export interface Regreso {
-  readonly volverA: "/cuenta" | "/invitacion" | `/trabajos/${NumeroDeAviso}?postular=1`;
-  readonly siFalla: "/entrar" | "/para-negocios" | "/invitacion" | `/entrar?aviso=${NumeroDeAviso}`;
+  readonly volverA:
+    | "/cuenta"
+    | "/invitacion"
+    | "/equipo/invitacion"
+    | `/trabajos/${NumeroDeAviso}?postular=1`;
+  readonly siFalla:
+    | "/entrar"
+    | "/para-negocios"
+    | "/invitacion"
+    | "/equipo/invitacion"
+    | `/entrar?aviso=${NumeroDeAviso}`;
 }
 
 /** Si Google falla se queda en la invitación: desde «Entrar», quien sigue con un código acabaría en su cuenta. */
 export const A_LA_INVITACION: Regreso = { volverA: "/invitacion", siFalla: "/invitacion" };
+
+/** La invitación al equipo de Coddvisor (RF-TAL-52): un Google que no tiene cuenta vuelve ahí, que le dice con cuál entrar. */
+export const A_LA_INVITACION_AL_EQUIPO: Regreso = {
+  volverA: "/equipo/invitacion",
+  siFalla: "/equipo/invitacion",
+};
 
 /** Desde «Para negocios»: a su cuenta; si Google falla, otra vez a ese lado. */
 export const DESDE_PARA_NEGOCIOS: Regreso = { volverA: "/cuenta", siFalla: "/para-negocios" };

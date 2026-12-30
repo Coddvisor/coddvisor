@@ -14,6 +14,7 @@ import { casoDelEquipo, equipo, fichaDelEquipo, mensajeDelEquipo } from "./rutas
 import { equipoDeCoddvisor } from "./rutas/equipo-de-coddvisor.tsx";
 import { esperarAntesDeQuitarLaAnterior, inicio, portadaDelInicio } from "./rutas/inicio.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
+import { invitacionAlEquipo } from "./rutas/invitacion-al-equipo.tsx";
 import { miNegocio } from "./rutas/mi-negocio.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
 import { paraNegocios } from "./rutas/para-negocios.tsx";
@@ -57,6 +58,7 @@ export const router = createRouter({
     integrantes,
     miNegocio,
     invitacion,
+    invitacionAlEquipo,
   ]),
   // Al cambiar de página, la página sube al principio (desplazamiento.ts).
   scrollRestoration: ({ location }) => seAcomodaAlTerminar(location.pathname),

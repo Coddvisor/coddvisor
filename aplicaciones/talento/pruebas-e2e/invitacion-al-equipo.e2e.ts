@@ -1,6 +1,7 @@
 // La invitación al equipo de Coddvisor (/equipo/invitacion), en Chromium a 375 px (RF-TAL-52, EX-04; R44, T37): lo que
 // ve quien la recibió. Entra con el Google de ese correo, prepara su app de códigos y acepta. Con otra cuenta no entra
 // ni se entera de a qué correo se envió; y una que ya no vale dice qué pasó y qué hacer. Contra el servidor de verdad.
+import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import {
@@ -116,14 +117,31 @@ test("RF-TAL-52: quien ya tiene su app de códigos solo escribe su código, y no
   test.setTimeout(120_000);
   const marta = await administra(page, PERSONAS.administraConApp);
   const ines = await invitar(marta, { nombre: "Inés Torres", rol: "solo_cifras" });
+  // Preparó su app otro día, en otra sesión.
+  const suGoogle = googleDe(ines.correo, "Inés Torres");
+  const antes = await otraPagina(browser);
+  await entrarComo(antes, suGoogle);
+  const clave = await conSuApp(antes, "/api/cuenta/segundo-paso");
+  await antes.context().close();
+
   const suya = await otraPagina(browser);
-  await entrarComo(suya, googleDe(ines.correo, "Inés Torres"));
-  await conSuApp(suya, "/api/cuenta/segundo-paso");
+  await entrarComo(suya, suGoogle);
   await suya.goto(ines.enlace);
   await expect(suya.getByText(texto("identidad.roles_del_equipo.solo_cifras"))).toBeVisible();
   await expect(suya.getByRole("button", { name: texto("talento.equipo.anotar") })).toHaveCount(0);
   await expect(suya.getByText(texto("talento.equipo.clave"), { exact: true })).toHaveCount(0);
-  await expect(aceptarla(suya)).toBeVisible();
+  // Si al aceptar se corta la red, el código que ya valió no se pide otra vez.
+  await suya.route("**/api/equipo/invitacion/aceptar", (r) => r.abort(), { times: 1 });
+  await elCodigo(suya).fill(codigoDelPaso(deBase32(clave), pasoDe(Date.now()) + 1));
+  await aceptarla(suya).click();
+  await expect(suya.getByRole("alert")).toBeVisible();
+  await expect(elCodigo(suya)).toHaveCount(0);
+  await aceptarla(suya).click();
+  // Su rol abre las cifras, y ahí la lleva.
+  await suya
+    .getByRole("link", { name: texto("talento.invitacion_al_equipo.ir_a_las_cifras") })
+    .click();
+  await expect(suya).toHaveURL(/\/equipo\/cifras$/);
 });
 
 test("RF-TAL-52: con otra cuenta de Google no entra ni lee a qué correo se envió, tampoco si esa cuenta no existe en Talento", async ({
