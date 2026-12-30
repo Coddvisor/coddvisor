@@ -62,7 +62,10 @@ export function loMaloDelNombre(nombre: string): string | null {
 }
 
 /** Sin sesión o sin el código de la sesión: se lee otra vez, y la página pide lo que falta. */
-export async function siSePerdioElPaso(r: Rechazo, releer: (noSeGuardo?: boolean) => Promise<void>): Promise<Fallo> {
+export async function siSePerdioElPaso(
+  r: Rechazo,
+  releer: (noSeGuardo?: boolean) => Promise<void>,
+): Promise<Fallo> {
   if (r.estado === 401 || r.estado === 404) await releer(true);
   return r;
 }
