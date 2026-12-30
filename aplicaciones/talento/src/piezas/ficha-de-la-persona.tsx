@@ -35,7 +35,7 @@ export function QuienEs({
       : copia.aniosDeExperiencia,
   ].filter((l): l is string => Boolean(l));
   return (
-    <ConIniciales nombre={copia.nombre ?? ""}>
+    <ConIniciales nombre={copia.nombre ?? ""} tamano="grande">
       {copia.nombre && comoTitulo ? <Titulo nivel={2}>{copia.nombre}</Titulo> : null}
       {copia.nombre && !comoTitulo ? <Parrafo tono="destacado">{copia.nombre}</Parrafo> : null}
       {lineas.map((l) => (
@@ -94,7 +94,7 @@ export function LoQueCuenta({
           etiquetas={copia.oficios.map((o) => ({ valor: o, texto: oficio(o) }))}
         />
       ) : null}
-      {datos.length > 0 ? <ListaDeDatos datos={datos} /> : null}
+      {datos.length > 0 ? <ListaDeDatos datos={datos} conLineas /> : null}
     </>
   );
 }

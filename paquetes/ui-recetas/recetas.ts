@@ -623,7 +623,7 @@ export type PropsDeBarraDeAccion = VariantProps<typeof barraDeAccion>;
 
 export const listaDeDatos = tv({
   slots: {
-    raiz: "flex flex-col gap-3",
+    raiz: "flex flex-col",
     fila: "flex flex-col gap-1",
     termino: "text-small text-muted-foreground",
     // Un correo largo se parte donde haga falta, sin guion que parezca suyo. Lo escrito
@@ -632,6 +632,14 @@ export const listaDeDatos = tv({
     // Un dato que falta: la raya, apagada (EX-19).
     falta: "text-body text-muted-foreground",
   },
+  variants: {
+    // Una ficha larga para leer de corrido (R45): una línea entre dato y dato.
+    conLineas: {
+      true: { raiz: "divide-y divide-border", fila: "py-3 first:pt-0 last:pb-0" },
+      false: { raiz: "gap-3" },
+    },
+  },
+  defaultVariants: { conLineas: false },
 });
 
 /** Lo que va uno debajo de otro, con el espacio de la escala. */
@@ -701,7 +709,7 @@ export const grupo = tv({
     opciones: "flex flex-col gap-2",
     leyenda: "text-body font-medium text-foreground mb-2 p-0",
     fila: [
-      "flex items-start gap-3 min-h-control py-3 px-3 rounded-control border border-border-control bg-card cursor-pointer",
+      "flex gap-3 min-h-control border border-border-control bg-card cursor-pointer",
       "has-checked:border-foreground has-focus-visible:outline-solid has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring",
       // Trabajando no se apaga: el cursor de espera, como el botón (EX-20).
       "has-aria-busy:cursor-progress",
@@ -723,8 +731,10 @@ export const grupo = tv({
   variants: {
     // Las fichas (R12): las mismas casillas, en fila y redondas, como los oficios de Mi perfil. Siguen
     // midiendo lo que un control (EX-18) y la marca sigue a la vista: no dependen solo del color.
+    // Lo que cada forma cambia va en ella y no en la base: con las dos clases juntas gana la que
+    // Tailwind escribe después, y las fichas no se centraban ni medían lo que un control.
     forma: {
-      filas: {},
+      filas: { fila: "items-start py-3 px-3 rounded-control" },
       fichas: {
         opciones: "flex-row flex-wrap",
         // La elegida se marca con su casilla y el borde en tinta, como las filas: un fondo propio se

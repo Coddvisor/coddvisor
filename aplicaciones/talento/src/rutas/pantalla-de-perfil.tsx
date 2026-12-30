@@ -528,8 +528,10 @@ function PaginaDelPerfil({
                 error={falta("fechaNacimiento")}
               />
             </DeDosEnDos>
-            <ListaDeDatos datos={[{ etiqueta: texto("talento.perfil.correo"), valor: correo }]} />
-            <Parrafo tono="suave">{texto("talento.perfil.correo_ayuda")}</Parrafo>
+            <Pila espacio="chico">
+              <ListaDeDatos datos={[{ etiqueta: texto("talento.perfil.correo"), valor: correo }]} />
+              <Parrafo tono="suave">{texto("talento.perfil.correo_ayuda")}</Parrafo>
+            </Pila>
           </Tarjeta>
 
           <Tarjeta titulo={texto("talento.perfil.que_busca")}>
