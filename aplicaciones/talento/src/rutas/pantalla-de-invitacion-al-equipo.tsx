@@ -7,10 +7,9 @@ import {
   AvisoDeError,
   Boton,
   BotonDeGoogle,
+  CeldaConDetalle,
   ListaDeDatos,
   Parrafo,
-  Pila,
-  Resaltado,
   Tarjeta,
   Titulo,
 } from "@coddvisor/ui-web";
@@ -208,10 +207,9 @@ function Aceptar({
           {
             etiqueta: texto("identidad.invitacion.rol"),
             valor: vista.rol ? (
-              <Pila>
-                <Resaltado>{nombreDelRol(vista.rol)}</Resaltado>
-                {puede ? <Parrafo tono="suave">{puede}</Parrafo> : null}
-              </Pila>
+              <CeldaConDetalle detalles={puede ? [puede] : []}>
+                {nombreDelRol(vista.rol)}
+              </CeldaConDetalle>
             ) : null,
           },
           {

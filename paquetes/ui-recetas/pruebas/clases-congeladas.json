@@ -176,6 +176,7 @@
     "46e22839d733": "border-border-strong border-l-(length:--line-selected) flex flex-col gap-1 pl-4",
     "4739030ae297": "border-0 flex flex-col gap-2 m-0 min-w-0 p-0",
     "4811f8129f83": "desktop:text-h1-wide font-medium font-sans m-0 text-balance text-foreground text-h1 tracking-title wrap-anywhere",
+    "48ce4885cce1": "[&>a]:-ms-1 [&>a]:justify-start [&>a]:min-w-8 [&>button]:-ms-1 [&>button]:justify-start [&>button]:text-start min-w-0",
     "49237564aa5a": "font-medium leading-[1.1] text-[4.5cqw]",
     "496aca80e4d8": "block",
     "499e0c811c31": "box-content dark:border dark:border-border-control flex forced-colors:hidden h-(--line-brand-stripe) overflow-hidden rounded-pill w-16",
@@ -279,6 +280,7 @@
     "7c5144aab0b5": "flex flex-col gap-2",
     "7c551a2e9723": "[&>svg]:shrink-0 [&>svg]:size-icon-sm font-medium gap-2 inline-flex items-center leading-small self-start text-small text-success",
     "7c670e4dc698": "flex flex-1 flex-col gap-1 h-full items-stretch justify-end min-w-0",
+    "7c787ce92abd": "[&>button]:-ms-1 [&>button]:justify-start [&>button]:text-start font-medium text-body text-foreground wrap-anywhere",
     "7ce5a428913b": "basis-0 flex flex-1 flex-col gap-1 min-w-0",
     "7ce98e78755d": "shrink-0 size-icon-md text-success",
     "7d809306ef60": "@max-[theme(--breakpoint-table-short)]:block @max-[theme(--breakpoint-table-short)]:p-0 @max-[theme(--breakpoint-table-short)]:text-left @max-[theme(--breakpoint-table-short)]:w-auto @max-[theme(--breakpoint-tablet)]:block @max-[theme(--breakpoint-tablet)]:min-w-0 @max-[theme(--breakpoint-tablet)]:not-empty:pt-2 @max-[theme(--breakpoint-tablet)]:p-0 @max-[theme(--breakpoint-tablet)]:text-left @max-[theme(--breakpoint-tablet)]:w-auto @min-[theme(--breakpoint-tablet)]:whitespace-nowrap [&>*]:align-middle [&_button]:relative align-middle hidden pe-3 px-1 py-3 tablet:table-cell text-center text-right w-1/4 w-px",
@@ -442,7 +444,6 @@
     "c35c0caf421f": "align-bottom border-b border-border font-medium px-1 py-3 text-center text-label text-muted-foreground w-1/4",
     "c36908dceb3e": "shrink-0 size-icon-md text-warning",
     "c3744e3dea8f": "bg-background border-border border-t bottom-0 desktop:hidden fixed flex group/barra h-tabbar inset-x-0 text-foreground z-10",
-    "c38d1382701e": "[&>a]:-ms-1 [&>a]:justify-start [&>a]:min-w-8 min-w-0",
     "c3944a8ba4e8": "bg-card border border-border duration-(--duration-hover-out) ease-ui flex flex-col gap-1 has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring has-[a:focus-visible]:outline-solid hover:border-border hover:border-border-strong hover:duration-(--duration-hover-in) min-w-0 p-4 relative rounded-card shadow-[inset_0_var(--line-width)_0_var(--card-highlight)] tablet:px-6 transition-[border-color]",
     "c436a729f2ea": "flex flex-col gap-1 items-start text-left",
     "c44937259719": "align-bottom border-b border-border font-medium pe-2 py-3 text-label text-muted-foreground w-1/2",
@@ -841,7 +842,7 @@
     "celdaConDetalle": {
       "(de fábrica)": {
         "base": "e3b0c44298fc",
-        "dato": "c38d1382701e",
+        "dato": "48ce4885cce1",
         "detalle": "904a195b87ae",
         "raiz": "c436a729f2ea",
         "telefono": "9a313bfb8fd3"
@@ -1835,7 +1836,7 @@
         "nota": "8952ecc9dcd7",
         "pie": "31b0613a1763",
         "raiz": "19fc7c94534e",
-        "titulo": "f53a1c67a940"
+        "titulo": "7c787ce92abd"
       },
       "forma=tarjetas": {
         "base": "e3b0c44298fc",
@@ -1849,7 +1850,7 @@
         "nota": "8952ecc9dcd7",
         "pie": "660667f16f05",
         "raiz": "1876d9416f05",
-        "titulo": "f53a1c67a940"
+        "titulo": "7c787ce92abd"
       },
       "forma=accesos": {
         "base": "e3b0c44298fc",
@@ -1863,7 +1864,7 @@
         "nota": "8952ecc9dcd7",
         "pie": "31b0613a1763",
         "raiz": "f876d27ea9ea",
-        "titulo": "f53a1c67a940"
+        "titulo": "7c787ce92abd"
       }
     },
     "listaDePasos": {

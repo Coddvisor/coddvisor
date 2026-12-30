@@ -8,7 +8,6 @@ import {
 } from "@coddvisor/identidad/contratos/valores";
 import { texto } from "@coddvisor/textos/equipo";
 import {
-  Anuncio,
   AvisoFijo,
   Boton,
   CampoDeTexto,
@@ -23,7 +22,7 @@ import { type FormEvent, useState } from "react";
 import { operar } from "../cliente.ts";
 import type { Fallo } from "../fallo.ts";
 import { momento } from "../formato.ts";
-import { type DelPaso, LeLlegaraA, loMaloDelNombre, siSePerdioElPaso, Volver } from "./comun.tsx";
+import { type DelPaso, leLlegaraA, loMaloDelNombre, siSePerdioElPaso, Volver } from "./comun.tsx";
 import { ConCodigo } from "./con-codigo.tsx";
 import { buscarPorCorreo, RUTA } from "./datos.ts";
 import { type Panel, yaEsDelEquipo, yaInvitada } from "./pasos.ts";
@@ -79,7 +78,7 @@ export function LosDatos({ formulario, listas, borrador, alEscribir, ir }: DelPa
       <CampoDeTexto
         name="correo"
         type="email"
-        etiqueta={texto("talento.integrantes.correo")}
+        etiqueta={texto("talento.equipo_de_coddvisor.correo_de_google")}
         ayuda={texto("talento.equipo_de_coddvisor.correo_ayuda")}
         error={faltan.correo}
         autoComplete="off"
@@ -101,7 +100,7 @@ export function LosDatos({ formulario, listas, borrador, alEscribir, ir }: DelPa
 }
 
 export function YaEsta({
-  panel: { dice, sigue },
+  panel: { dice, ademas, sigue },
   sumaGente,
   ir,
 }: DelPaso & { panel: Extract<Panel, { ve: "ya_esta" }> }) {
@@ -110,7 +109,10 @@ export function YaEsta({
       <Volver alTocar={() => ir({ ve: "datos" })}>
         {texto("talento.equipo_de_coddvisor.corregir")}
       </Volver>
-      <AvisoFijo tono="aviso">{dice}</AvisoFijo>
+      <AvisoFijo tono="aviso">
+        <Parrafo>{dice}</Parrafo>
+        {ademas ? <Parrafo>{ademas}</Parrafo> : null}
+      </AvisoFijo>
       {sigue && sumaGente ? (
         <Boton intent="secundario" ancho="completo" onClick={() => ir(sigue.panel)}>
           {sigue.boton}
@@ -148,7 +150,7 @@ export function LaRevision(p: DelPaso) {
           ? yaInvitada(invitacion, roles)
           : persona
             ? yaEsDelEquipo(persona, roles)
-            : { ve: "ya_esta", dice: texto(r.clave), sigue: null },
+            : { ve: "ya_esta", dice: texto(r.clave) },
       );
       return null;
     }
@@ -161,9 +163,9 @@ export function LaRevision(p: DelPaso) {
         {texto("talento.equipo_de_coddvisor.corregir")}
       </Volver>
       <ConCodigo id={formulario} alOcupar={alOcupar} alDar={invitar}>
-        <LeLlegaraA correo={borrador.correo} />
         <ListaDeDatos
           datos={[
+            leLlegaraA(borrador.correo),
             { etiqueta: texto("talento.equipo_de_coddvisor.nombre"), valor: borrador.nombre },
             {
               etiqueta: texto("talento.equipo_de_coddvisor.rol"),
@@ -184,13 +186,11 @@ export function LaInvitacionLista({
 }: DelPaso & { panel: Extract<Panel, { ve: "lista" }> }) {
   return (
     <>
-      <Anuncio>
-        <AvisoFijo tono={hecha.correoEncendido ? "correcto" : "aviso"}>
-          {hecha.correoEncendido
-            ? texto("talento.equipo_de_coddvisor.correo_en_camino", { correo: para.correo })
-            : texto("talento.equipo_de_coddvisor.correo_no_salio")}
-        </AvisoFijo>
-      </Anuncio>
+      <AvisoFijo tono={hecha.correoEncendido ? "correcto" : "aviso"}>
+        {hecha.correoEncendido
+          ? texto("talento.equipo_de_coddvisor.correo_en_camino", { correo: para.correo })
+          : texto("talento.equipo_de_coddvisor.correo_no_salio")}
+      </AvisoFijo>
       {hecha.enlace ? (
         <>
           <CopiarEnlace

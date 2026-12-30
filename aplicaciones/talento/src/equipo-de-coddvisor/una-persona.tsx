@@ -7,6 +7,7 @@ import {
   AvisoFijo,
   Boton,
   CampoDeTexto,
+  CeldaConDetalle,
   Confirmacion,
   ConIniciales,
   Eleccion,
@@ -17,7 +18,6 @@ import {
   ListaDeDatos,
   Parrafo,
   Pila,
-  Resaltado,
 } from "@coddvisor/ui-web";
 import { type FormEvent, useState } from "react";
 import { operar } from "../cliente.ts";
@@ -33,7 +33,7 @@ import {
 } from "./comun.tsx";
 import { ConCodigo } from "./con-codigo.tsx";
 import { buscarPorCorreo, type Persona, RUTA } from "./datos.ts";
-import { SuAcceso } from "./estados.tsx";
+import { Correo, SuAcceso } from "./estados.tsx";
 import type { Panel } from "./pasos.ts";
 import { loQuePuede, nombreDelRol, opcionesDeRol } from "./roles.ts";
 
@@ -98,7 +98,9 @@ export function UnaPersona(props: DeUnaPersona) {
     <>
       {panel.nota ? <AvisoFijo tono="aviso">{panel.nota.texto}</AvisoFijo> : null}
       <ConIniciales nombre={p.nombre}>
-        <Parrafo>{p.correo}</Parrafo>
+        <Parrafo>
+          <Correo>{p.correo}</Correo>
+        </Parrafo>
         <SuAcceso p={p} />
       </ConIniciales>
       <ListaDeDatos
@@ -106,10 +108,9 @@ export function UnaPersona(props: DeUnaPersona) {
           {
             etiqueta: texto("talento.equipo_de_coddvisor.rol"),
             valor: (
-              <Pila>
-                <Resaltado>{nombreDelRol(p.rol, listas.personas.rolesQueSeDan)}</Resaltado>
-                {puede ? <Parrafo tono="suave">{puede}</Parrafo> : null}
-              </Pila>
+              <CeldaConDetalle detalles={puede ? [puede] : []}>
+                {nombreDelRol(p.rol, listas.personas.rolesQueSeDan)}
+              </CeldaConDetalle>
             ),
           },
           {

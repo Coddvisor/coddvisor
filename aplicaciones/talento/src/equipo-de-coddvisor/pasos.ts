@@ -2,6 +2,7 @@
 // quien se quiso invitar y ya está, con lo que toca hacer en su lugar.
 import type { InvitacionAlEquipoHecha, PersonasDelEquipo } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos/equipo";
+import { frase } from "../formato.ts";
 import type { Invitacion, Persona } from "./datos.ts";
 import { nombreDelRol } from "./roles.ts";
 
@@ -19,7 +20,14 @@ export interface Nota {
 
 export type Panel =
   | { readonly ve: "datos" }
-  | { readonly ve: "ya_esta"; readonly dice: string; readonly sigue: Sigue | null }
+  | {
+      readonly ve: "ya_esta";
+      readonly dice: string;
+      /** Hasta cuándo vale la que ya tiene. */
+      readonly ademas?: string;
+      /** Lo que toca en su lugar, si desde aquí se puede. */
+      readonly sigue?: Sigue | undefined;
+    }
   | { readonly ve: "revision" }
   | { readonly ve: "lista"; readonly hecha: InvitacionAlEquipoHecha; readonly para: Borrador }
   | { readonly ve: "invitacion" | "reenviar"; readonly invitacion: Invitacion }
@@ -49,6 +57,16 @@ export function claveDelPaso(p: Panel): string {
 
 type Roles = PersonasDelEquipo["rolesQueSeDan"];
 
+/** «Vence el 06/01/2027», «Vence hoy a las 15:42». */
+export const venceEl = (i: Pick<Invitacion, "venceEn">): string =>
+  frase(
+    {
+      hoy: "talento.integrantes.invitacion_vence_hoy",
+      otro: "talento.integrantes.invitacion_vence",
+    },
+    i.venceEn,
+  );
+
 /** Ya tiene una invitación que espera respuesta: se envía otra vez. */
 export const yaInvitada = (i: Invitacion, roles: Roles): Panel => ({
   ve: "ya_esta",
@@ -56,6 +74,7 @@ export const yaInvitada = (i: Invitacion, roles: Roles): Panel => ({
     nombre: i.nombre,
     rol: nombreDelRol(i.rol, roles),
   }),
+  ademas: venceEl(i),
   sigue: {
     boton: texto("talento.equipo_de_coddvisor.enviarla_otra_vez"),
     panel: { ve: "reenviar", invitacion: i },
@@ -64,7 +83,7 @@ export const yaInvitada = (i: Invitacion, roles: Roles): Panel => ({
 
 /** Ya es del equipo, o estuvo: se le cambia el rol o se le devuelve el acceso, si desde aquí se puede. */
 export function yaEsDelEquipo(p: Persona, roles: Roles): Panel {
-  const ya = (dice: string, sigue: Sigue | null = null): Panel => ({ ve: "ya_esta", dice, sigue });
+  const ya = (dice: string, sigue?: Sigue): Panel => ({ ve: "ya_esta", dice, sigue });
   if (p.esUnoMismo) return ya(texto("talento.equipo_de_coddvisor.es_su_correo"));
   if (p.tieneAcceso)
     return ya(
@@ -73,7 +92,7 @@ export function yaEsDelEquipo(p: Persona, roles: Roles): Panel {
         rol: nombreDelRol(p.rol, roles),
       }),
       p.esDelPiso
-        ? null
+        ? undefined
         : {
             boton: texto("talento.integrantes.cambiar_rol"),
             panel: { ve: "rol", persona: p },

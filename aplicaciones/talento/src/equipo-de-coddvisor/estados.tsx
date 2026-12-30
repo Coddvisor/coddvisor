@@ -3,6 +3,18 @@ import { texto } from "@coddvisor/textos/equipo";
 import { Pastilla } from "@coddvisor/ui-web";
 import type { Invitacion, Persona } from "./datos.ts";
 
+/** Un correo. Si no entra en su renglón se parte antes de la arroba, no a media palabra; copiarlo no trae nada de más. */
+export function Correo({ children: correo }: { readonly children: string }) {
+  const arroba = correo.lastIndexOf("@");
+  return (
+    <>
+      {correo.slice(0, arroba)}
+      <wbr />
+      {correo.slice(arroba)}
+    </>
+  );
+}
+
 export function SuAcceso({ p }: { readonly p: Pick<Persona, "tieneAcceso"> }) {
   return (
     <Pastilla tono={p.tieneAcceso ? "correcto" : "cerrado"}>

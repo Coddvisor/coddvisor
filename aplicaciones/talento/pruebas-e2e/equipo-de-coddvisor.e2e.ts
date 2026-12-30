@@ -77,7 +77,9 @@ async function llenar(
   await p
     .getByRole("textbox", { name: texto("talento.equipo_de_coddvisor.nombre") })
     .fill(datos.nombre);
-  await p.getByRole("textbox", { name: texto("talento.integrantes.correo") }).fill(datos.correo);
+  await p
+    .getByRole("textbox", { name: texto("talento.equipo_de_coddvisor.correo_de_google") })
+    .fill(datos.correo);
   await p.getByRole("radio", { name: new RegExp(`^${ROL(datos.rol ?? "revisor")}`) }).check();
   await boton(p, texto("talento.equipo_de_coddvisor.revisar")).click();
 }

@@ -1,11 +1,12 @@
 // Lo que comparten los pasos del panel de «Equipo de Coddvisor» (RF-TAL-52): lo que reciben de la pantalla, las piezas que
 // se repiten y qué se hace cuando otra persona cambió algo primero.
 import { texto } from "@coddvisor/textos/equipo";
-import { Boton, IconoVolver, Parrafo, Pila, Resaltado } from "@coddvisor/ui-web";
+import { Boton, IconoVolver } from "@coddvisor/ui-web";
 import type { ReactNode } from "react";
 import type { Respuesta } from "../cliente.ts";
 import type { Fallo } from "../fallo.ts";
 import type { Listas } from "./datos.ts";
+import { Correo } from "./estados.tsx";
 import type { Borrador, Panel } from "./pasos.ts";
 
 /** Cambió desde que se vio: vale lo de quien llegó primero. */
@@ -42,17 +43,11 @@ export function Volver({ children, alTocar }: { children: ReactNode; alTocar: ()
   );
 }
 
-/** A qué correo va, grande y tal como se escribió: un error de tecleo se ve aquí. */
-export function LeLlegaraA({ correo }: { correo: string }) {
-  return (
-    <Pila>
-      <Parrafo tono="suave">{texto("talento.equipo_de_coddvisor.le_llegara_a")}</Parrafo>
-      <Parrafo>
-        <Resaltado>{correo}</Resaltado>
-      </Parrafo>
-    </Pila>
-  );
-}
+/** A qué correo va, primero y tal como se escribió: un error de tecleo se ve aquí. */
+export const leLlegaraA = (correo: string) => ({
+  etiqueta: texto("talento.equipo_de_coddvisor.le_llegara_a"),
+  valor: <Correo>{correo}</Correo>,
+});
 
 /** Lo que tiene de malo un nombre, o nulo. El servidor no acepta los signos de una dirección: sale en un correo. */
 export function loMaloDelNombre(nombre: string): string | null {

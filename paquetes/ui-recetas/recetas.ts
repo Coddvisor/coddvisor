@@ -1205,7 +1205,9 @@ export const listaDeFilas = tv({
     icono: "contents [&>svg]:shrink-0 [&>svg]:size-icon-md",
     flecha: "shrink-0 size-icon-md text-muted-foreground",
     cuerpo: "flex flex-col gap-1 min-w-0",
-    titulo: "text-body font-medium text-foreground wrap-anywhere",
+    // Si lo abre un botón, su texto empieza donde los datos de abajo, y al partirse no se centra.
+    titulo:
+      "text-body font-medium text-foreground wrap-anywhere [&>button]:-ms-1 [&>button]:justify-start [&>button]:text-start",
     // El enlace cubre la fila: lo que está encima de él (la acción) se sigue tocando aparte. Él mismo mide
     // lo que un control (EX-18), aunque el título sea corto.
     enlace: [
@@ -1867,7 +1869,8 @@ export const celdaConDetalle = tv({
   slots: {
     raiz: "flex flex-col items-start gap-1 text-left",
     // Un enlace trae aire a los lados para tocarlo: sin esto, su texto no empieza donde el de abajo.
-    dato: "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start",
+    // Un botón que abre algo sin salir de la página, igual: y si su nombre es largo, se parte sin centrarse.
+    dato: "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start [&>button]:-ms-1 [&>button]:justify-start [&>button]:text-start",
     detalle: "text-small leading-small font-regular text-muted-foreground",
     // Lo que en la tabla ancha va en una columna secundaria: el mismo corte que la esconde.
     telefono:

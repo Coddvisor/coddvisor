@@ -18,14 +18,14 @@ import { momento } from "../formato.ts";
 import {
   CAMBIO,
   type DelPaso,
-  LeLlegaraA,
+  leLlegaraA,
   type Rechazo,
   siSePerdioElPaso,
   Volver,
 } from "./comun.tsx";
 import { ConCodigo } from "./con-codigo.tsx";
 import { buscarPorCorreo, type Invitacion, RUTA } from "./datos.ts";
-import { ComoVaElCorreo, noSalio } from "./estados.tsx";
+import { ComoVaElCorreo, Correo, noSalio } from "./estados.tsx";
 import type { Panel } from "./pasos.ts";
 import { nombreDelRol } from "./roles.ts";
 
@@ -94,7 +94,10 @@ export function UnaInvitacion(
       ) : null}
       <ListaDeDatos
         datos={[
-          { etiqueta: texto("talento.equipo_de_coddvisor.su_correo"), valor: i.correo },
+          {
+            etiqueta: texto("talento.equipo_de_coddvisor.su_correo"),
+            valor: <Correo>{i.correo}</Correo>,
+          },
           {
             etiqueta: texto("talento.equipo_de_coddvisor.rol"),
             valor: nombreDelRol(i.rol, listas.personas.rolesQueSeDan),
@@ -170,7 +173,7 @@ export function EnviarOtraVez(
         {texto("talento.equipo_de_coddvisor.volver")}
       </Volver>
       <ConCodigo id={formulario} alOcupar={alOcupar} alDar={enviar}>
-        <LeLlegaraA correo={i.correo} />
+        <ListaDeDatos datos={[leLlegaraA(i.correo)]} />
         <Parrafo>{texto("talento.equipo_de_coddvisor.enlace_nuevo")}</Parrafo>
       </ConCodigo>
     </>

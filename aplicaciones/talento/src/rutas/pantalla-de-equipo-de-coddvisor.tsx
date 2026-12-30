@@ -32,12 +32,12 @@ import {
   type Persona,
 } from "../equipo-de-coddvisor/datos.ts";
 import { ElPanel } from "../equipo-de-coddvisor/el-panel.tsx";
-import { ComoVaElCorreo, SuAcceso } from "../equipo-de-coddvisor/estados.tsx";
+import { ComoVaElCorreo, Correo, SuAcceso } from "../equipo-de-coddvisor/estados.tsx";
 import { quePaso, quienLoHizo } from "../equipo-de-coddvisor/historial.ts";
-import type { Borrador, Panel } from "../equipo-de-coddvisor/pasos.ts";
+import { type Borrador, type Panel, venceEl } from "../equipo-de-coddvisor/pasos.ts";
 import { nombreDelRol, rolDeSiempre } from "../equipo-de-coddvisor/roles.ts";
 import { textoDelFallo } from "../fallo.ts";
-import { frase, momento, numero } from "../formato.ts";
+import { momento, numero } from "../formato.ts";
 import { recuperarElFoco } from "../pagina-abierta.ts";
 import { EntrarAlPanel } from "../piezas/entrar-al-panel.tsx";
 
@@ -344,7 +344,7 @@ function Personas({
           persona: (
             <ConIniciales nombre={p.nombre}>
               <CeldaConDetalle
-                detalles={[p.correo]}
+                detalles={[<Correo key="correo">{p.correo}</Correo>]}
                 enElTelefono={
                   <>
                     <SuAcceso p={p} />
@@ -392,17 +392,7 @@ function Invitaciones({
             {i.nombre}
           </Boton>
         ),
-        detalles: [
-          i.correo,
-          rol(i),
-          frase(
-            {
-              hoy: "talento.integrantes.invitacion_vence_hoy",
-              otro: "talento.integrantes.invitacion_vence",
-            },
-            i.venceEn,
-          ),
-        ],
+        detalles: [<Correo key="correo">{i.correo}</Correo>, rol(i), venceEl(i)],
         estado: <ComoVaElCorreo i={i} encendido={encendido} />,
       }))}
     />
