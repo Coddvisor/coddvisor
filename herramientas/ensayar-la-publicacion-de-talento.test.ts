@@ -1,6 +1,7 @@
 // El ensayo del camino C (T7): el flujo que dice qué versión de Talento se publicaría y no
 // publica nada. Se lee como texto, igual que desplegar-talento-real.test.ts. El plan:
 // arquitectura/funciones/2026-12-30-talento-publica-lo-mas-nuevo-en-verde/.
+// Las que no llevan código cuidan RNF-PRO-01, que se acredita con su constancia y no con una prueba.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { assert, describe, it } from "vitest";
@@ -25,8 +26,8 @@ const ordenes = [...flujo.matchAll(/^ {8}run: ([\s\S]*?)(?=^ {6}- |^ {2}\S|(?![\
   (m) => m[1] ?? "",
 );
 
-describe("RNF-PRO-01: el ensayo arranca y hace fila como lo hará el de verdad", () => {
-  it("RNF-PRO-01: lo despierta el final de los cimientos en main, o una persona, y nada más", () => {
+describe("el ensayo arranca y hace fila como lo hará el de verdad", () => {
+  it("lo despierta el final de los cimientos en main, o una persona, y nada más", () => {
     const disparadores = arriba.slice(arriba.indexOf("\non:"), arriba.indexOf("\npermissions:"));
     assert.deepEqual(
       [...disparadores.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]),
@@ -45,7 +46,7 @@ describe("RNF-PRO-01: el ensayo arranca y hace fila como lo hará el de verdad",
     assert.match(cimientos, /^ {2}schedule:$/m);
   });
 
-  it("RNF-PRO-01: la fila es de toda la corrida, no cancela y no pierde turnos", () => {
+  it("la fila es de toda la corrida, no cancela y no pierde turnos", () => {
     assert.match(
       arriba,
       /^concurrency:\n {2}group: talento-ensayo-de-publicacion\n {2}cancel-in-progress: false\n {2}queue: max$/m,
@@ -68,7 +69,7 @@ describe("RNF-PRO-01: el ensayo arranca y hace fila como lo hará el de verdad",
     assert.notMatch(flujo, /continue-on-error/, "nada da por buena una espera que falló");
   });
 
-  it("RNF-PRO-01: anota sin mezclar ni pedir otras revisiones, y no se repite", () => {
+  it("anota sin mezclar ni pedir otras revisiones, y no se repite", () => {
     assert.match(anotar, /auto_merge: false, required_contexts: \[\]/);
     assert.match(anotar, /environment: "talento-ensayo"/);
     assert.match(anotar, /^ {4}if: needs\.elegir\.outputs\.publicar == 'true'$/m);
@@ -76,7 +77,7 @@ describe("RNF-PRO-01: el ensayo arranca y hace fila como lo hará el de verdad",
     assert.match(primero, /if: github\.run_attempt != 1[\s\S]*exit 1/);
   });
 
-  it("RNF-PRO-01: si GitHub contesta sin haber anotado, falla", () => {
+  it("si GitHub contesta sin haber anotado, falla", () => {
     const paso = ordenes.find((o) => o.includes("auto_merge")) ?? "";
     const correr = (respuesta: string) =>
       spawnSync(
