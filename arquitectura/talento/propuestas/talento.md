@@ -2837,6 +2837,20 @@ maqueta, y decidió:
 
 El plan: `../rondas/r52-menu-separado/`.
 
+## Lo que se decidió el 29 de diciembre de 2026: una cuenta para cada lado (R53)
+
+FA completó lo que decidió el 28-dic-2026:
+
+1. **Las cuentas que hoy tienen las dos cosas se quedan con el negocio.** Sus postulaciones
+   en curso siguen hasta terminar. El perfil de la dueña se borra 30 días después de
+   avisarle; el de quien trabaja en un negocio ajeno queda guardado.
+2. **Quien ya busca trabajo registra su negocio con otro correo.**
+3. **Quien acepta una invitación pasa su cuenta al negocio,** con aviso antes, y vuelve a
+   buscar trabajo si lo deja. Se descartó pedirle otro correo: muchos tienen uno solo.
+4. **Rige cuando Talento esté abierto al público.** Cerrado, el otro correo no podría entrar.
+
+El plan: `../rondas/r53-una-cuenta-para-cada-lado/`.
+
 ## Lo que se decidió el 29 de diciembre de 2026: una sola maqueta
 
 FA comparó lo publicado con la maqueta navegable y vio que no se parecían. Había
@@ -2848,8 +2862,6 @@ dos maquetas, y las instrucciones de Talento mandaban a partir de la otra. FA de
 2. **Lo publicado se acerca por partes,** en la ronda R59: primero lo común y después
    el lado de quien busca trabajo.
 
-Queda sin efecto lo que R36 decidió arriba donde la navegable dice otra cosa.
-
 3. **`prototipos/talento-rediseno/` queda como archivo,** con el aviso de que ya no
    manda. Se descartó borrarla: la navegable copia de ella parte de sus estilos y
    varias pruebas la abren.
@@ -2858,6 +2870,8 @@ Queda sin efecto lo que R36 decidió arriba donde la navegable dice otra cosa.
 5. **El Inicio sale sin buscador** y lo suma cuando R31 esté lista.
 6. **Vuelve el aviso elegido al lado de la lista,** en la computadora. Deshace lo que
    R36 decidió el 22-dic-2026.
+
+Queda sin efecto lo que R36 decidió arriba donde la navegable dice otra cosa.
 
 La regla completa, con lo que pasa si la maqueta choca con otra regla: `../CLAUDE.md`,
 «La maqueta que manda».

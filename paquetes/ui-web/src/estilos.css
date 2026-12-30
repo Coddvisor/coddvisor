@@ -40,3 +40,17 @@
     }
   }
 }
+
+/* La luz de arriba de una página (R46): hielo que baja y se apaga en el fondo, como en la maqueta de Talento. De
+   noche no va: el fondo oscuro ya separa la tarjeta. */
+@utility pagina-con-luz {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--secondary) 70%, var(--background)),
+    var(--background) var(--size-page-glow)
+  );
+  background-repeat: no-repeat;
+  @variant dark {
+    background-image: none;
+  }
+}

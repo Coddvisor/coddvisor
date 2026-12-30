@@ -74,22 +74,22 @@ mira qué dejó `main`, porque R21, R8 y R20 redefinen puertas vecinas.
 
 ## Solicitud 3: la pantalla y la ficha
 
-- [ ] T17 Lo escrito guarda las listas y los trabajos, y se junta con lo último; el avance
+- [x] T17 Lo escrito guarda las listas y los trabajos, y se junta con lo último; el avance
   como función pura. Necesita: T8, T12. Cumple: RF-TAL-53, EX-12.
   Hecho cuando: dos pestañas que cambian cosas distintas no se pisan, y «Sin
-  experiencia» completa su parte.
-- [ ] T18 La ficha de la persona, una sola, en la vista previa, en lo que lee el negocio y
+  experiencia» completa su parte. (hecha por FA, 2026-12-28)
+- [x] T18 La ficha de la persona, una sola, en la vista previa, en lo que lee el negocio y
   en «Lo que envió». Necesita: T8, T14. Cumple: RF-TAL-53, RF-TAL-10, RF-TAL-21.
-  Hecho cuando: las tres muestran lo mismo y una copia vieja sale sin huecos.
-- [ ] T19 La pantalla, primera parte: sus datos con el distrito de la lista, qué trabajo
+  Hecho cuando: las tres muestran lo mismo y una copia vieja sale sin huecos. (hecha por FA, 2026-12-28)
+- [x] T19 La pantalla, primera parte: sus datos con el distrito de la lista, qué trabajo
   busca y dónde trabajó antes, con lo que ya había escrito. Necesita: T13, T15, T17.
   Cumple: RF-TAL-53, RF-TAL-32.
   Hecho cuando: «sjl» halla su distrito, suma hasta tres trabajos y el cuarto no se
-  ofrece.
-- [ ] T20 La pantalla, segunda parte: cuándo y dónde puede, lo que sabe hacer, sobre usted,
+  ofrece. (hecha por FA, 2026-12-28)
+- [x] T20 La pantalla, segunda parte: cuándo y dónde puede, lo que sabe hacer, sobre usted,
   el avance y guardar. Necesita: T18, T19. Cumple: RF-TAL-53, EX-12.
   Hecho cuando: al cambiar de oficio lo marcado sigue a la vista, y el sexto distrito no
-  se deja sumar.
+  se deja sumar. (hecha por FA, 2026-12-28)
 - [ ] T21 La versión 2 empieza a regir, con el recorrido de Carlos y Rosa. Antes: la
   solicitud 1 publicada en verde. Necesita: T9, T20. Cumple: RF-TAL-08, RF-TAL-53.
   Hecho cuando: todo «Terminado cuando» pasa en el navegador.
