@@ -85,6 +85,11 @@ export interface OpcionesDelPedido {
 export interface OpcionesDeLaOperacion {
   readonly metodo?: "POST" | "PUT";
   readonly cuerpo?: Record<string, unknown>;
+  /**
+   * Lo que viaja con el pedido y no dice qué se pide, como el código de la app, que cambia cada 30 segundos. Si la
+   * respuesta se perdió y se reintenta con otro código, es el mismo intento y conserva su número.
+   */
+  readonly aparte?: Record<string, unknown>;
   /** Como en OpcionesDelPedido. */
   readonly deLaCuenta?: string;
   /** Como en OpcionesDelPedido. */
@@ -246,7 +251,7 @@ export function crearClienteWeb({
   async function operar<T>(
     clave: string,
     ruta: string,
-    { metodo = "POST", cuerpo = {}, deLaCuenta, delNegocio }: OpcionesDeLaOperacion,
+    { metodo = "POST", cuerpo = {}, aparte, deLaCuenta, delNegocio }: OpcionesDeLaOperacion,
   ): Promise<Respuesta<T>> {
     const firma = JSON.stringify(cuerpo);
     const cual = laPestana();
@@ -259,7 +264,7 @@ export function crearClienteWeb({
     pendientes.set(suya, { firma, opId });
     const r = await pedir<T>(ruta, {
       metodo,
-      cuerpo: { ...cuerpo, opId },
+      cuerpo: { ...cuerpo, ...aparte, opId },
       ...(deLaCuenta === undefined ? {} : { deLaCuenta }),
       ...(delNegocio === undefined ? {} : { delNegocio }),
     });

@@ -14,8 +14,9 @@ import { DevolverElAcceso, SuNombre, SuRol, UnaPersona } from "./una-persona.tsx
 function tituloDe(p: Panel): string {
   switch (p.ve) {
     case "datos":
-    case "ya_esta":
       return texto("talento.integrantes.invitar");
+    case "ya_esta":
+      return p.titulo;
     case "revision":
       return texto("talento.equipo_de_coddvisor.revise");
     case "lista":
@@ -26,16 +27,15 @@ function tituloDe(p: Panel): string {
       return texto("talento.equipo_de_coddvisor.enviar_otra_vez");
     case "persona":
       return p.persona.nombre;
+    // Lo que da un acceso dice a quién: en el teléfono, el panel tapa la lista.
     case "rol":
-      return texto("talento.integrantes.cambiar_rol");
+      return texto("talento.equipo_de_coddvisor.rol_de", { nombre: p.persona.nombre });
     case "nombre":
-      return texto(
-        p.persona.esUnoMismo
-          ? "talento.equipo_de_coddvisor.corregir_mi_nombre"
-          : "talento.equipo_de_coddvisor.corregir_su_nombre",
-      );
+      return p.persona.esUnoMismo
+        ? texto("talento.equipo_de_coddvisor.corregir_mi_nombre")
+        : texto("talento.equipo_de_coddvisor.corregir_nombre_de", { nombre: p.persona.nombre });
     case "devolver":
-      return texto("talento.integrantes.reactivar");
+      return texto("talento.equipo_de_coddvisor.devolver_a", { nombre: p.persona.nombre });
   }
 }
 

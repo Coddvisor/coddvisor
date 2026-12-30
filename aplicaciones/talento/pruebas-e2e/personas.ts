@@ -117,6 +117,19 @@ export const PERSONAS = {
   administraALaVez: { correo: "administra-a-la-vez@example.com", nombre: "Marta Quispe" },
   administraAccesos: { correo: "administra-accesos@example.com", nombre: "Marta Quispe" },
   administraHistorial: { correo: "administra-historial@example.com", nombre: "Marta Quispe" },
+  administraReintenta: { correo: "administra-reintenta@example.com", nombre: "Marta Quispe" },
+  administraLlegaTarde: { correo: "administra-llega-tarde@example.com", nombre: "Marta Quispe" },
+  administraQuita: { correo: "administra-quita@example.com", nombre: "Marta Quispe" },
+  administraVeMas: { correo: "administra-ve-mas@example.com", nombre: "Marta Quispe" },
+  administraVence: { correo: "administra-vence@example.com", nombre: "Marta Quispe" },
+  administraListasLentas: {
+    correo: "administra-listas-lentas@example.com",
+    nombre: "Marta Quispe",
+  },
+  administraSinRedAlVer: {
+    correo: "administra-sin-red-al-ver@example.com",
+    nombre: "Marta Quispe",
+  },
   administraAcepta: { correo: "administra-acepta@example.com", nombre: "Marta Quispe" },
   administraConApp: { correo: "administra-con-app@example.com", nombre: "Marta Quispe" },
   administraOtroCorreo: { correo: "administra-otro-correo@example.com", nombre: "Marta Quispe" },
@@ -126,6 +139,7 @@ export const PERSONAS = {
     correo: "fuera-del-equipo-nuevo@example.com",
     nombre: "Persona de Prueba",
   },
+  otraCuentaQueFalla: { correo: "otra-cuenta-que-falla@example.com", nombre: "Persona de Prueba" },
   otraCuentaInvitada: { correo: "otra-cuenta-invitada@example.com", nombre: "Persona de Prueba" },
   // RF-TAL-06: quien del equipo revisa entrando solo con Google.
   equipoSoloConGoogle: { correo: "equipo-solo-con-google@example.com", nombre: "Equipo de Prueba" },

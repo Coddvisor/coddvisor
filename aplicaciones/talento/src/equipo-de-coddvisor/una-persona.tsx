@@ -32,7 +32,7 @@ import {
   Volver,
 } from "./comun.tsx";
 import { ConCodigo } from "./con-codigo.tsx";
-import { buscarPorCorreo, type Persona, RUTA } from "./datos.ts";
+import { buscarPorCorreo, type Listas, type Persona, RUTA } from "./datos.ts";
 import { Correo, SuAcceso } from "./estados.tsx";
 import type { Panel } from "./pasos.ts";
 import { loQuePuede, nombreDelRol, opcionesDeRol } from "./roles.ts";
@@ -43,22 +43,26 @@ type DeUnaPersona = DelPaso & { panel: Extract<Panel, { persona: Persona }> };
 async function siCambioAntes(
   r: Rechazo,
   p: Persona,
-  { ir, releer, terminar }: DelPaso,
+  { ir, releer, noSeHizo }: DelPaso,
 ): Promise<boolean> {
   if (r.clave !== CAMBIO) return false;
   const persona = await buscarPorCorreo("personas", p.correo);
   if (!persona) {
-    await terminar(texto(r.clave));
+    await noSeHizo(texto("talento.equipo_de_coddvisor.cambio_a_la_vez"));
     return true;
   }
   await releer();
   ir({
     ve: "persona",
     persona,
-    nota: { texto: texto("talento.equipo_de_coddvisor.cambio_a_la_vez") },
+    nota: texto("talento.equipo_de_coddvisor.cambio_a_la_vez"),
   });
   return true;
 }
+
+/** Si pudo enviar invitaciones que siguen esperando: al salir, o al dejar de administrar, dejan de valer. */
+const puedeTenerEnviadas = (p: Persona, { invitaciones }: Listas) =>
+  invitaciones.cursor !== null || invitaciones.filas.some((i) => i.invita === p.nombre);
 
 /** Por qué a esta persona no se le cambia el rol ni el acceso desde aquí, o nulo. */
 function porQueNoSeCambia(p: Persona): string | null {
@@ -88,7 +92,8 @@ export function UnaPersona(props: DeUnaPersona) {
     setQuitando(true);
     const r = await operar(`equipo:quitar:${p.lugarId}`, `${RUTA}/${p.lugarId}/quitar`, {});
     setQuitando(false);
-    if (r.ok) return terminar(texto("talento.equipo_de_coddvisor.quitado", { nombre: p.nombre }));
+    if (r.ok)
+      return terminar(texto("talento.equipo_de_coddvisor.quitado", { nombre: p.nombre }), p.correo);
     if (r.clave === CAMBIO) setPreguntando(false);
     if (await siCambioAntes(r, p, props)) return;
     setFallo(textoDelFallo(await siSePerdioElPaso(r, releer)));
@@ -96,7 +101,7 @@ export function UnaPersona(props: DeUnaPersona) {
 
   return (
     <>
-      {panel.nota ? <AvisoFijo tono="aviso">{panel.nota.texto}</AvisoFijo> : null}
+      {panel.nota ? <AvisoDeError>{panel.nota}</AvisoDeError> : null}
       <ConIniciales nombre={p.nombre}>
         <Parrafo>
           <Correo>{p.correo}</Correo>
@@ -189,6 +194,9 @@ export function UnaPersona(props: DeUnaPersona) {
         error={fallo ?? undefined}
       >
         <Parrafo>{texto("talento.equipo_de_coddvisor.quitar_texto")}</Parrafo>
+        {puedeTenerEnviadas(p, listas) ? (
+          <Parrafo>{texto("talento.equipo_de_coddvisor.al_quitar")}</Parrafo>
+        ) : null}
         {sumaGente ? null : (
           <Parrafo tono="suave">{texto("talento.equipo_de_coddvisor.quitar_sin_devolver")}</Parrafo>
         )}
@@ -215,8 +223,10 @@ export function SuNombre(props: DeUnaPersona) {
       cuerpo: { nombreId: p.nombreId, nombre },
     });
     alOcupar(false);
-    if (r.ok) return terminar(texto("talento.equipo_de_coddvisor.nombre_guardado"));
+    if (r.ok) return terminar(texto("talento.equipo_de_coddvisor.nombre_guardado"), p.correo);
     if (await siCambioAntes(r, p, props)) return;
+    // Si hay que dar otra vez el código, lo escrito espera.
+    ir({ ve: "nombre", persona: p, escrito: nombre });
     setFallo(textoDelFallo(await siSePerdioElPaso(r, releer)));
   }
 
@@ -233,7 +243,7 @@ export function SuNombre(props: DeUnaPersona) {
           error={malo ?? undefined}
           autoComplete="off"
           maxLength={LARGO_DEL_NOMBRE}
-          defaultValue={p.nombre}
+          defaultValue={props.panel.escrito ?? p.nombre}
         />
         {fallo ? <AvisoDeError>{fallo}</AvisoDeError> : null}
       </Formulario>
@@ -249,7 +259,8 @@ export function SuRol(props: DeUnaPersona) {
 
   async function guardar(codigo: string): Promise<Fallo | null> {
     const r = await operar(`equipo:rol:${p.lugarId}`, `${RUTA}/${p.lugarId}/rol`, {
-      cuerpo: { rol, codigo },
+      cuerpo: { rol },
+      aparte: { codigo },
     });
     if (r.ok) {
       alResolver(p.correo);
@@ -258,6 +269,7 @@ export function SuRol(props: DeUnaPersona) {
           nombre: p.nombre,
           rol: nombreDelRol(rol, roles),
         }),
+        p.correo,
       );
       return null;
     }
@@ -285,6 +297,9 @@ export function SuRol(props: DeUnaPersona) {
           elegida={rol}
           alElegir={setRol}
         />
+        {puedeTenerEnviadas(p, listas) ? (
+          <Parrafo tono="suave">{texto("talento.equipo_de_coddvisor.al_cambiar_de_rol")}</Parrafo>
+        ) : null}
       </ConCodigo>
     </>
   );
@@ -296,11 +311,11 @@ export function DevolverElAcceso(props: DeUnaPersona) {
 
   async function devolver(codigo: string): Promise<Fallo | null> {
     const r = await operar(`equipo:devolver:${p.lugarId}`, `${RUTA}/${p.lugarId}/devolver`, {
-      cuerpo: { codigo },
+      aparte: { codigo },
     });
     if (r.ok) {
       alResolver(p.correo);
-      await terminar(texto("talento.integrantes.reactivado", { nombre: p.nombre }));
+      await terminar(texto("talento.integrantes.reactivado", { nombre: p.nombre }), p.correo);
       return null;
     }
     return (await siCambioAntes(r, p, props)) ? null : siSePerdioElPaso(r, releer);

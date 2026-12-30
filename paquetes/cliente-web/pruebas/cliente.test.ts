@@ -149,6 +149,21 @@ describe("EX-04: operar con su op_id", () => {
     assert.equal(pedidos[0]?.cuerpo?.opId, pedidos[1]?.cuerpo?.opId);
   });
 
+  it("RF-TAL-52: lo que viaja aparte, como un código que cambia, no hace otro intento: lleva el mismo op_id", async () => {
+    const { operar } = crearClienteWeb({ claves: CLAVES, rutaDeEntrar: "/entrar" });
+    respuestas.push(sinRed(), sinRed(), json(200, {}));
+    const con = (rol: string, codigo: string) =>
+      operar("rol:1", "/api/rol", { cuerpo: { rol }, aparte: { codigo } });
+    await con("revisor", "111111");
+    await con("revisor", "222222");
+    await con("otro", "222222");
+    const [uno, dos, tres] = pedidos.map((p) => p.cuerpo);
+    assert.equal(dos?.codigo, "222222");
+    assert.equal(uno?.opId, dos?.opId);
+    // Si cambió lo que pide, es otro.
+    assert.notEqual(dos?.opId, tres?.opId);
+  });
+
   it("cualquier respuesta, buena o mala, lo renueva", async () => {
     const { operar } = crearClienteWeb({ claves: CLAVES, rutaDeEntrar: "/entrar" });
     respuestas.push(json(409, { clave: "x" }), json(200, {}));

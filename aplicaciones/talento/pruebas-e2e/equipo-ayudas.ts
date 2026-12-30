@@ -41,8 +41,9 @@ export const googleDe = (correo: string, nombre: string): Perfil => ({
   name: nombre,
 });
 
-/** El código que muestra ahora la app con esa clave. */
-export const codigoDe = (clave: string) => codigoDelPaso(deBase32(clave), pasoDe(Date.now()));
+/** El código que muestra ahora la app con esa clave, o el que mostrará en tantos pasos de 30 segundos. */
+export const codigoDe = (clave: string, masTarde = 0) =>
+  codigoDelPaso(deBase32(clave), pasoDe(Date.now()) + masTarde);
 
 /** Prepara la app de códigos y da el primero, por las rutas de la cuenta o del equipo. Devuelve su clave. */
 export async function conSuApp(
@@ -61,7 +62,7 @@ export interface Administra {
   readonly page: Page;
   readonly correo: string;
   /** Un código que todavía sirve: cada uno vale una sola vez. */
-  codigo(): Promise<string>;
+  codigo(masTarde?: number): Promise<string>;
 }
 
 /**
@@ -81,9 +82,9 @@ export async function administra(
   return {
     page,
     correo,
-    codigo: async () => {
+    codigo: async (masTarde) => {
       await alServidor("/__prueba/otro-codigo", { correo });
-      return codigoDe(clave);
+      return codigoDe(clave, masTarde);
     },
   };
 }

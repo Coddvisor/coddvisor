@@ -60,6 +60,7 @@ export function InvitacionAlEquipo() {
 }
 
 function DeQuienMira() {
+  const router = useRouter();
   const estado = ruta.useLoaderData();
   const { error } = ruta.useSearch();
   const deVuelta = error === undefined ? null : claveDelErrorAlEntrar(error);
@@ -68,17 +69,27 @@ function DeQuienMira() {
 
   switch (estado.paso) {
     case "sin_codigo":
+      return (
+        <Hoja titulo={texto("talento.invitacion_al_equipo.titulo")}>
+          <AvisoDeError>{texto("identidad.invitacion.sin_codigo")}</AvisoDeError>
+        </Hoja>
+      );
     case "fallo":
       return (
         <Hoja titulo={texto("talento.invitacion_al_equipo.titulo")}>
-          <AvisoDeError>
-            {texto(estado.paso === "fallo" ? estado.clave : "identidad.invitacion.sin_codigo")}
-          </AvisoDeError>
+          <AvisoDeError>{texto(estado.clave)}</AvisoDeError>
+          <Boton
+            intent="secundario"
+            ancho="completo"
+            onClick={() => void router.invalidate({ sync: true }).then(recuperarElFoco)}
+          >
+            {texto("talento.error.reintentar")}
+          </Boton>
         </Hoja>
       );
     case "entrar":
       return deVuelta === SIN_CUENTA ? (
-        <ParaOtroCorreo codigo={estado.codigo} correo={null} />
+        <ParaOtroCorreo codigo={estado.codigo} correo={null} error={null} />
       ) : (
         <Hoja titulo={texto("talento.invitacion_al_equipo.titulo")}>
           <Parrafo>{texto("talento.invitacion_al_equipo.entrar_texto")}</Parrafo>
@@ -96,7 +107,12 @@ function DeQuienMira() {
         </Hoja>
       );
     case "otra":
-      return <ParaOtroCorreo codigo={estado.codigo} correo={estado.correo} />;
+      // Con otra cuenta abierta probó un Google que no tiene cuenta: tampoco es el del correo invitado.
+      return deVuelta === SIN_CUENTA ? (
+        <ParaOtroCorreo codigo={estado.codigo} correo={null} error={null} />
+      ) : (
+        <ParaOtroCorreo codigo={estado.codigo} correo={estado.correo} error={deVuelta} />
+      );
     case "aceptar":
       return <Aceptar {...estado} alAceptar={setNombre} />;
     case "lista":
@@ -142,7 +158,16 @@ function ConGoogle({ codigo, error }: { codigo: string | null; error: string | n
   );
 }
 
-function ParaOtroCorreo({ codigo, correo }: { codigo: string; correo: string | null }) {
+function ParaOtroCorreo({
+  codigo,
+  correo,
+  error,
+}: {
+  codigo: string;
+  correo: string | null;
+  /** Por qué no pudo entrar con Google, si volvió con un error. */
+  error: string | null;
+}) {
   return (
     <Hoja titulo={texto("talento.invitacion_al_equipo.otra.titulo")}>
       <Parrafo>
@@ -150,7 +175,7 @@ function ParaOtroCorreo({ codigo, correo }: { codigo: string; correo: string | n
           ? texto("talento.invitacion_al_equipo.otra.entro_con", { correo })
           : texto("talento.invitacion_al_equipo.otra.texto")}
       </Parrafo>
-      <ConGoogle codigo={codigo} error={null} />
+      <ConGoogle codigo={codigo} error={error} />
     </Hoja>
   );
 }
@@ -197,9 +222,10 @@ function Aceptar({
     if (r.ok || [401, 404, 410].includes(r.estado)) {
       if (r.ok) alAceptar(vista.nombre);
       await router.invalidate({ sync: true });
-      requestAnimationFrame(recuperarElFoco);
     } else setFallo(textoDelFallo(r));
     setAceptando(false);
+    // El campo del código ya no está: sin esto, el foco quedaría en ningún lado.
+    requestAnimationFrame(recuperarElFoco);
   }
 
   return (

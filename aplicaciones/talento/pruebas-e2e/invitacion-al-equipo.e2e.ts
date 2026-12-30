@@ -246,3 +246,26 @@ test("RF-TAL-52, EX-04: vencida, cancelada, ya usada o con un enlace anterior, d
   await page.goto("/equipo/invitacion#cortado");
   await expect(page.getByText(texto("identidad.invitacion.sin_codigo"))).toBeVisible();
 });
+
+test("RF-TAL-52, EX-04: sin internet deja intentar otra vez, y si Google falla lo dice aunque haya otra cuenta abierta", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const marta = await administra(page, PERSONAS.administraSinRedAlVer);
+  const lucia = await invitar(marta, { nombre: "Lucía Ramos" });
+  const suya = await otraPagina(browser);
+  await suya.route("**/api/equipo/invitacion/ver", (r) => r.abort());
+  await suya.goto(lucia.enlace);
+  await expect(suya.getByRole("alert")).toBeVisible();
+  await suya.unrouteAll();
+  await suya.getByRole("button", { name: texto("talento.error.reintentar") }).click();
+  await expect(suya.getByText(texto("talento.invitacion_al_equipo.entrar_texto"))).toBeVisible();
+
+  await entrarComo(suya, perfilDe(PERSONAS.otraCuentaQueFalla));
+  await suya.goto("/equipo/invitacion?error=invalid_code");
+  await expect(titulo(suya, texto("talento.invitacion_al_equipo.otra.titulo"))).toBeVisible();
+  await expect(suya.getByRole("alert")).toHaveText(
+    texto("identidad.entrar.errores.google_no_responde"),
+  );
+});

@@ -13,15 +13,12 @@ export interface Borrador {
   readonly rol: string;
 }
 
-/** Cómo quedó algo que otra persona cambió primero. */
-export interface Nota {
-  readonly texto: string;
-}
-
 export type Panel =
   | { readonly ve: "datos" }
   | {
       readonly ve: "ya_esta";
+      /** Distinto del que pidió los datos: quien no ve la pantalla lo oye y sabe que algo pasó. */
+      readonly titulo: string;
       readonly dice: string;
       /** Hasta cuándo vale la que ya tiene. */
       readonly ademas?: string;
@@ -34,7 +31,10 @@ export type Panel =
   | {
       readonly ve: "persona" | "rol" | "nombre" | "devolver";
       readonly persona: Persona;
-      readonly nota?: Nota;
+      /** Otra persona llegó primero: qué no se hizo, encima de cómo quedó. */
+      readonly nota?: string;
+      /** El nombre que se estaba escribiendo cuando hubo que dar otra vez el código (EX-12). */
+      readonly escrito?: string;
     };
 
 interface Sigue {
@@ -70,6 +70,7 @@ export const venceEl = (i: Pick<Invitacion, "venceEn">): string =>
 /** Ya tiene una invitación que espera respuesta: se envía otra vez. */
 export const yaInvitada = (i: Invitacion, roles: Roles): Panel => ({
   ve: "ya_esta",
+  titulo: texto("talento.equipo_de_coddvisor.tiene_invitacion"),
   dice: texto("talento.equipo_de_coddvisor.ya_invitada", {
     nombre: i.nombre,
     rol: nombreDelRol(i.rol, roles),
@@ -83,7 +84,16 @@ export const yaInvitada = (i: Invitacion, roles: Roles): Panel => ({
 
 /** Ya es del equipo, o estuvo: se le cambia el rol o se le devuelve el acceso, si desde aquí se puede. */
 export function yaEsDelEquipo(p: Persona, roles: Roles): Panel {
-  const ya = (dice: string, sigue?: Sigue): Panel => ({ ve: "ya_esta", dice, sigue });
+  const ya = (dice: string, sigue?: Sigue): Panel => ({
+    ve: "ya_esta",
+    titulo: texto(
+      p.tieneAcceso
+        ? "talento.equipo_de_coddvisor.es_del_equipo"
+        : "talento.equipo_de_coddvisor.estuvo",
+    ),
+    dice,
+    sigue,
+  });
   if (p.esUnoMismo) return ya(texto("talento.equipo_de_coddvisor.es_su_correo"));
   if (p.tieneAcceso)
     return ya(

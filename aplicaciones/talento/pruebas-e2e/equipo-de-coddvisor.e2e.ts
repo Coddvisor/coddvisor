@@ -7,9 +7,11 @@ import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   type Administra,
+  aceptar,
   administra,
   apagar,
   cambiando,
+  cancelar,
   codigoDe,
   correoNuevo,
   deATantas,
@@ -91,6 +93,8 @@ async function conCodigo(quien: Administra, p: Locator, nombreDelBoton: string) 
 }
 
 test.beforeEach(() => encender());
+// Las listas se leen aparte del enlace: al terminar puede quedar un pedido en camino.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 test.afterAll(() => apagar());
 
 test("RF-TAL-52, RF-TAL-25: quien administra llega desde el menú, da su código y ve a cada persona, y sigue con «Ver más personas»", async ({
@@ -224,6 +228,9 @@ test("RF-TAL-52, EX-04: invitar revisa lo escrito, pide un código y muestra el 
   await expect(revisa).toContainText("lucia-mal@example.com");
   await expect(revisa).toContainText(ROL("revisor"));
   await expect(revisa).toContainText(texto("talento.equipo_de_coddvisor.solo_con_google"));
+  // Hoy no salen correos (en la prueba está apagado): se dice antes, y no se promete uno.
+  await expect(revisa.getByText(texto("talento.equipo_de_coddvisor.hoy_sin_correo"))).toBeVisible();
+  await expect(revisa).not.toContainText(texto("talento.equipo_de_coddvisor.le_llegara_a"));
   await revisar(page, "la revisión de la invitación al equipo");
   await boton(revisa, texto("talento.equipo_de_coddvisor.corregir")).click();
   await expect(
@@ -275,8 +282,18 @@ test("RF-TAL-52: con el correo encendido, dice a qué correo va en camino", asyn
     "POST",
     (r) => ({ ...r, correoEncendido: true }),
   );
+  await cambiando<InvitacionesAlEquipo>(
+    page,
+    /\/api\/equipo\/personas\/invitaciones(\?.*)?$/,
+    "GET",
+    (r) => ({ ...r, correoEncendido: true }),
+  );
+  await page.reload();
   await boton(page, texto("talento.integrantes.invitar")).click();
   await llenar(page, { nombre: "Lucía Ramos", correo });
+  await expect(
+    page.getByText(texto("talento.equipo_de_coddvisor.le_llegara_a"), { exact: true }),
+  ).toBeVisible();
   await conCodigo(
     marta,
     panel(page, texto("talento.equipo_de_coddvisor.revise")),
@@ -355,22 +372,31 @@ test("RF-TAL-52: a quien ya está se lo dice y ofrece lo que sigue: enviarla otr
   // Con las tres personas ya en la pantalla se dice antes de pedir el código.
   await abrir(page);
   await boton(page, texto("talento.integrantes.invitar")).click();
-  const pide = panel(page, texto("talento.integrantes.invitar"));
+  const pide = page.getByRole("dialog");
   const revisor = ROL("revisor");
-  for (const [quien, frase, sigue] of [
+  for (const [quien, titulo, frase, sigue] of [
     [
       camila,
+      texto("talento.equipo_de_coddvisor.tiene_invitacion"),
       texto("talento.equipo_de_coddvisor.ya_invitada", { nombre: camila.nombre, rol: revisor }),
       texto("talento.equipo_de_coddvisor.enviarla_otra_vez"),
     ],
     [
       diego,
+      texto("talento.equipo_de_coddvisor.es_del_equipo"),
       texto("talento.equipo_de_coddvisor.ya_es", { nombre: diego.nombre, rol: revisor }),
       texto("talento.integrantes.cambiar_rol"),
     ],
-    [tomas, texto("identidad.errores.estuvo_en_el_equipo"), texto("talento.integrantes.reactivar")],
+    [
+      tomas,
+      texto("talento.equipo_de_coddvisor.estuvo"),
+      texto("identidad.errores.estuvo_en_el_equipo"),
+      texto("talento.integrantes.reactivar"),
+    ],
   ] as const) {
     await llenar(page, { nombre: "Alguien", correo: quien.correo });
+    // Otro título, con el foco: quien no ve la pantalla se entera.
+    await expect(pide.getByRole("heading", { name: titulo, exact: true })).toBeFocused();
     await expect(pide.getByText(frase)).toBeVisible();
     await expect(boton(pide, sigue)).toBeVisible();
     await expect(elCodigo(pide)).toHaveCount(0);
@@ -455,7 +481,9 @@ test("RF-TAL-52: una invitación sin aceptar dice si el correo salió, se envía
   await revisar(page, "una invitación sin aceptar");
   await boton(suya, texto("talento.equipo_de_coddvisor.enviar_otra_vez")).click();
   const otra = panel(page, texto("talento.equipo_de_coddvisor.enviar_otra_vez"));
-  await expect(otra.getByText(texto("talento.equipo_de_coddvisor.enlace_nuevo"))).toBeVisible();
+  await expect(
+    otra.getByText(texto("talento.equipo_de_coddvisor.enlace_nuevo_sin_correo")),
+  ).toBeVisible();
   await conCodigo(marta, otra, texto("talento.equipo_de_coddvisor.enviar_otra_vez"));
   const lista = panel(page, texto("talento.equipo_de_coddvisor.lista"));
   const enlace = lista.getByText(`${ORIGEN}/equipo/invitacion#`);
@@ -680,4 +708,210 @@ test("RF-TAL-52: el historial sigue de a pocas filas, del más nuevo al más vie
   await boton(page, texto("talento.equipo_de_coddvisor.mas_cambios")).click();
   await expect(filas.nth(2)).toContainText(invito("Primera Persona"));
   await expect(filas.filter({ hasText: invito("Tercera Persona") })).toHaveCount(1);
+});
+
+test("RF-TAL-52, EX-04: si se guardó y la respuesta se perdió, tocar otra vez con el código nuevo no dice que otra persona lo cambió", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const marta = await administra(page, PERSONAS.administraReintenta);
+  const lucia = await sumar(browser, marta, { nombre: "Lucía Reintenta" });
+  await abrir(page);
+  const p = await abrirPersona(page, lucia.correo, lucia.nombre);
+  await boton(p, texto("talento.integrantes.cambiar_rol")).click();
+  // El panel dice a quién se le cambia: en el teléfono tapa la lista.
+  const cambia = panel(page, texto("talento.equipo_de_coddvisor.rol_de", { nombre: lucia.nombre }));
+  await cambia.getByRole("radio", { name: new RegExp(`^${ROL("solo_cifras")}`) }).check();
+  await page.route(
+    /\/rol$/,
+    async (r) => {
+      expect((await r.fetch()).status()).toBe(200);
+      await r.abort();
+    },
+    { times: 1 },
+  );
+  await conCodigo(marta, cambia, texto("talento.integrantes.guardar_rol"));
+  await expect(cambia.getByRole("alert")).toBeVisible();
+  // Pasó medio minuto: su app ya muestra otro.
+  await elCodigo(cambia).fill(await marta.codigo(1));
+  await boton(cambia, texto("talento.integrantes.guardar_rol")).click();
+  await expect(
+    page.getByText(
+      texto("talento.equipo_de_coddvisor.rol_guardado", {
+        nombre: lucia.nombre,
+        rol: ROL("solo_cifras"),
+      }),
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("RF-TAL-52, EX-04: si alguien aceptó o canceló primero, dice qué no se hizo, y no lo muestra como hecho", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const marta = await administra(page, PERSONAS.administraLlegaTarde);
+  const acepta = await invitar(marta, { nombre: "Ana Acepta", correo: correoNuevo("ana") });
+  const beto = await invitar(marta, { nombre: "Beto Acepta", correo: correoNuevo("beto") });
+  const otra = await invitar(marta, { nombre: "Carla Cancelada", correo: correoNuevo("carla") });
+  await abrir(page);
+
+  // Enviar otra vez a quien ya aceptó: no habla de cancelar.
+  await invitacionDe(page, acepta.correo).getByRole("button", { name: acepta.nombre }).click();
+  await boton(
+    page.getByRole("dialog"),
+    texto("talento.equipo_de_coddvisor.enviar_otra_vez"),
+  ).click();
+  await (await aceptar(browser, acepta)).context().close();
+  await conCodigo(
+    marta,
+    page.getByRole("dialog"),
+    texto("talento.equipo_de_coddvisor.enviar_otra_vez"),
+  );
+  await expect(panel(page, acepta.nombre).getByRole("alert")).toHaveText(
+    texto("talento.equipo_de_coddvisor.acepto_antes_de_enviar", { nombre: acepta.nombre }),
+  );
+  await boton(page.getByRole("dialog"), texto("talento.integrantes.cerrar")).click();
+
+  // Cancelar a quien ya aceptó.
+  await invitacionDe(page, beto.correo).getByRole("button", { name: beto.nombre }).click();
+  await (await aceptar(browser, beto)).context().close();
+  await boton(page.getByRole("dialog"), texto("talento.integrantes.cancelar_invitacion")).click();
+  await expect(panel(page, beto.nombre).getByRole("alert")).toHaveText(
+    texto("talento.equipo_de_coddvisor.acepto_antes", { nombre: beto.nombre }),
+  );
+  await boton(page.getByRole("dialog"), texto("talento.integrantes.cerrar")).click();
+
+  // Cancelar una que ya se canceló: queda dicho como lo que es, y no se va solo.
+  await invitacionDe(page, otra.correo).getByRole("button", { name: otra.nombre }).click();
+  await cancelar(marta, otra);
+  await boton(page.getByRole("dialog"), texto("talento.integrantes.cancelar_invitacion")).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    texto("talento.equipo_de_coddvisor.ya_no_esperaba"),
+  );
+  await expect(invitacionDe(page, otra.correo)).toHaveCount(0);
+});
+
+test("RF-TAL-52, EX-11: al quitarle el acceso a quien invitó, avisa que esas invitaciones dejan de valer", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const marta = await administra(page, PERSONAS.administraQuita);
+  const ines = await sumar(browser, marta, { nombre: "Inés Que Invita", rol: "administrador" });
+  await abrir(page);
+  // Sin invitaciones suyas, no se dice nada de más.
+  const alQuitar = texto("talento.equipo_de_coddvisor.al_quitar");
+  const p = await abrirPersona(page, ines.correo, ines.nombre);
+  await boton(p, texto("talento.equipo_de_coddvisor.quitar")).click();
+  await expect(page.getByText(alQuitar)).toHaveCount(0);
+  await cambiando<InvitacionesAlEquipo>(
+    page,
+    /\/api\/equipo\/personas\/invitaciones(\?.*)?$/,
+    "GET",
+    (r) => ({ ...r, filas: r.filas.map((f) => ({ ...f, invita: ines.nombre })) }),
+  );
+  await invitar(marta, { nombre: "Alguien Que Espera" });
+  await page.reload();
+  await abrirPersona(page, ines.correo, ines.nombre);
+  await boton(p, texto("talento.equipo_de_coddvisor.quitar")).click();
+  await expect(page.getByText(alQuitar)).toBeVisible();
+  await boton(page.getByRole("dialog").last(), texto("talento.equipo_de_coddvisor.quitar")).click();
+  // Su fila cambia de lugar, y el foco sigue en ella.
+  await expect(filaDe(page, ines.correo).getByRole("button", { name: ines.nombre })).toBeFocused();
+});
+
+test("RF-TAL-52, EX-29: «Ver más» lleva el foco a la primera nueva y no repite filas, aunque se toquen dos a la vez", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const marta = await administra(page, PERSONAS.administraVeMas);
+  for (const nombre of ["Uno Espera", "Dos Espera", "Tres Espera"])
+    await invitar(marta, { nombre });
+  await deATantas(page, 1);
+  await page.goto(RUTA);
+  const deInvitaciones = invitaciones(page).getByRole("listitem");
+  const cambios = historial(page).locator("tbody").getByRole("row");
+  await expect(deInvitaciones).toHaveCount(1);
+  // Las dos listas tardan, y la primera se toca otra vez mientras llega.
+  await page.route(/\/api\/equipo\/personas\/(invitaciones|historial)\?.*cursor/, async (r) => {
+    await new Promise((l) => setTimeout(l, 400));
+    await r.fallback();
+  });
+  const mas = boton(page, texto("talento.equipo_de_coddvisor.mas_invitaciones"));
+  await mas.click();
+  await boton(page, texto("talento.equipo_de_coddvisor.mas_cambios")).click();
+  await mas.click({ force: true });
+  await expect(deInvitaciones).toHaveCount(2);
+  await expect(cambios).toHaveCount(2);
+  await expect(cambios.nth(1).getByRole("rowheader")).toBeFocused();
+  await mas.click();
+  await expect(deInvitaciones).toHaveCount(3);
+  await expect(deInvitaciones.nth(2).getByRole("button")).toBeFocused();
+  const leidas = await deInvitaciones.allTextContents();
+  expect(new Set(leidas).size).toBe(3);
+});
+
+test("RF-TAL-52, EX-12: si vence el código con el panel abierto, dice que no se guardó y al darlo sigue con lo escrito", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const marta = await administra(page, PERSONAS.administraVence);
+  const lucia = await sumar(browser, marta, { nombre: "Lucia Vence" });
+  await abrir(page);
+  const p = await abrirPersona(page, lucia.correo, lucia.nombre);
+  await boton(p, texto("talento.equipo_de_coddvisor.corregir_su_nombre")).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("textbox", { name: texto("talento.equipo_de_coddvisor.nombre") })
+    .fill("Lucía Vence Bien");
+  // Pasaron las horas: el servidor responde como si no existiera.
+  await page.route(/\/api\/equipo\/personas/, (r) =>
+    r.fulfill({ status: 404, contentType: "application/problem+json", body: "{}" }),
+  );
+  await boton(
+    page.getByRole("dialog"),
+    texto("talento.equipo_de_coddvisor.guardar_nombre"),
+  ).click();
+  await expect(page.getByRole("alert")).toHaveText(texto("talento.equipo_de_coddvisor.vencio"));
+  await revisar(page, "el código que venció con el panel abierto");
+  await page.unrouteAll();
+  await page
+    .getByRole("textbox", { name: texto("talento.equipo.codigo") })
+    .fill(await marta.codigo());
+  await boton(page, texto("talento.equipo.dar_codigo")).click();
+  const sigue = page.getByRole("dialog");
+  await expect(
+    sigue.getByRole("textbox", { name: texto("talento.equipo_de_coddvisor.nombre") }),
+  ).toHaveValue("Lucía Vence Bien");
+  await boton(sigue, texto("talento.equipo_de_coddvisor.guardar_nombre")).click();
+  await expect(filaDe(page, lucia.correo)).toContainText("Lucía Vence Bien");
+});
+
+test("RF-TAL-52: el enlace no espera a las listas: el panel se puede cerrar, y si no se pudieron leer se dice", async ({
+  page,
+}) => {
+  const marta = await administra(page, PERSONAS.administraListasLentas);
+  await abrir(page);
+  await boton(page, texto("talento.integrantes.invitar")).click();
+  await llenar(page, { nombre: "Lucía Rápida", correo: correoNuevo() });
+  await page.route(/\/api\/equipo\/personas(\?.*)?$/, (r) => r.abort());
+  await conCodigo(
+    marta,
+    panel(page, texto("talento.equipo_de_coddvisor.revise")),
+    texto("talento.equipo_de_coddvisor.enviar"),
+  );
+  const lista = panel(page, texto("talento.equipo_de_coddvisor.lista"));
+  await expect(lista.getByText(`${ORIGEN}/equipo/invitacion#`)).toBeVisible();
+  await boton(lista, texto("talento.integrantes.cerrar")).click();
+  await expect(page.getByRole("alert")).toContainText(
+    texto("talento.equipo_de_coddvisor.lista_vieja"),
+  );
+  await page.unrouteAll();
+  await boton(page, texto("talento.error.reintentar")).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(invitaciones(page)).toContainText("Lucía Rápida");
 });

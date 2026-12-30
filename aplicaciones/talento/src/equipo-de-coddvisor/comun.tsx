@@ -23,10 +23,12 @@ export interface DeLaPantalla {
   /** Lo escrito ya no hace falta: se envió, o se resolvió por otro lado. */
   readonly alResolver: (correo: string) => void;
   readonly ir: (panel: Panel) => void;
-  /** Lee otra vez las listas. */
-  readonly releer: () => Promise<void>;
-  /** Cierra el panel, lee otra vez las listas y dice qué pasó. */
-  readonly terminar: (mensaje: string) => Promise<void>;
+  /** Lee otra vez las listas. Si ya no se puede, la página pide el código: `noSeGuardo` dice que lo último no se hizo. */
+  readonly releer: (noSeGuardo?: boolean) => Promise<void>;
+  /** Cierra el panel, lee otra vez las listas y dice qué pasó. El foco vuelve a la fila de ese correo, si sigue. */
+  readonly terminar: (mensaje: string, correo?: string) => Promise<void>;
+  /** Lo mismo cuando no se hizo: lo que se dice queda a la vista. */
+  readonly noSeHizo: (mensaje: string) => Promise<void>;
 }
 
 export interface DelPaso extends DeLaPantalla {
@@ -43,9 +45,13 @@ export function Volver({ children, alTocar }: { children: ReactNode; alTocar: ()
   );
 }
 
-/** A qué correo va, primero y tal como se escribió: un error de tecleo se ve aquí. */
-export const leLlegaraA = (correo: string) => ({
-  etiqueta: texto("talento.equipo_de_coddvisor.le_llegara_a"),
+/** A qué correo va, primero y tal como se escribió: un error de tecleo se ve aquí. Si hoy no salen, no lo promete. */
+export const paraQuien = (correo: string, saleUnCorreo: boolean) => ({
+  etiqueta: texto(
+    saleUnCorreo
+      ? "talento.equipo_de_coddvisor.le_llegara_a"
+      : "talento.equipo_de_coddvisor.su_correo",
+  ),
   valor: <Correo>{correo}</Correo>,
 });
 
@@ -56,7 +62,7 @@ export function loMaloDelNombre(nombre: string): string | null {
 }
 
 /** Sin sesión o sin el código de la sesión: se lee otra vez, y la página pide lo que falta. */
-export async function siSePerdioElPaso(r: Rechazo, releer: () => Promise<void>): Promise<Fallo> {
-  if (r.estado === 401 || r.estado === 404) await releer();
+export async function siSePerdioElPaso(r: Rechazo, releer: (noSeGuardo?: boolean) => Promise<void>): Promise<Fallo> {
+  if (r.estado === 401 || r.estado === 404) await releer(true);
   return r;
 }

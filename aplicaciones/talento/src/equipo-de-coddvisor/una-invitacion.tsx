@@ -18,7 +18,7 @@ import { momento } from "../formato.ts";
 import {
   CAMBIO,
   type DelPaso,
-  leLlegaraA,
+  paraQuien,
   type Rechazo,
   siSePerdioElPaso,
   Volver,
@@ -33,33 +33,30 @@ import { nombreDelRol } from "./roles.ts";
 const CERRADA = "identidad.errores.invitacion_al_equipo_cerrada";
 
 /**
- * Lo que hizo otra persona primero con una invitación: si ya se aceptó, se muestra a quien aceptó; si no, se dice y las
- * listas quedan al día. Falso si el fallo era otro.
+ * Lo que hizo otra persona primero con una invitación: si ya se aceptó, se muestra a quien aceptó, y qué no se hizo; si no,
+ * se dice y las listas quedan al día. Falso si el fallo era otro.
  */
 async function siYaNoEspera(
   r: Rechazo,
   i: Invitacion,
-  { ir, releer, terminar }: DelPaso,
+  noSeHizoPorque:
+    | "talento.equipo_de_coddvisor.acepto_antes"
+    | "talento.equipo_de_coddvisor.acepto_antes_de_enviar",
+  { ir, releer, noSeHizo }: DelPaso,
 ): Promise<boolean> {
-  if (r.clave === CERRADA) {
-    const persona =
-      r.detalle?.[0] === "aceptada" ? await buscarPorCorreo("personas", i.correo) : null;
-    if (!persona) {
-      await terminar(texto(r.clave));
-      return true;
-    }
-    await releer();
-    ir({
-      ve: "persona",
-      persona,
-      nota: {
-        texto: texto("talento.equipo_de_coddvisor.acepto_antes", { nombre: persona.nombre }),
-      },
-    });
+  if (r.clave === CAMBIO) {
+    await noSeHizo(texto("talento.equipo_de_coddvisor.se_envio_antes"));
     return true;
   }
-  if (r.clave !== CAMBIO) return false;
-  await terminar(texto(r.clave));
+  if (r.clave !== CERRADA) return false;
+  const persona =
+    r.detalle?.[0] === "aceptada" ? await buscarPorCorreo("personas", i.correo) : null;
+  if (!persona) {
+    await noSeHizo(texto("talento.equipo_de_coddvisor.ya_no_esperaba"));
+    return true;
+  }
+  await releer();
+  ir({ ve: "persona", persona, nota: texto(noSeHizoPorque, { nombre: persona.nombre }) });
   return true;
 }
 
@@ -81,13 +78,13 @@ export function UnaInvitacion(
     alOcupar(false);
     setCancelando(false);
     if (r.ok) return terminar(texto("talento.equipo_de_coddvisor.invitacion_cancelada"));
-    if (await siYaNoEspera(r, i, p)) return;
+    if (await siYaNoEspera(r, i, "talento.equipo_de_coddvisor.acepto_antes", p)) return;
     setFallo(textoDelFallo(await siSePerdioElPaso(r, p.releer)));
   }
 
   return (
     <>
-      {noSalio(i, listas.invitaciones.correoEncendido) ? (
+      {sumaGente && noSalio(i, listas.invitaciones.correoEncendido) ? (
         <AvisoFijo tono="aviso">
           {texto("talento.equipo_de_coddvisor.correo_no_salio_todavia")}
         </AvisoFijo>
@@ -151,21 +148,25 @@ export function UnaInvitacion(
 export function EnviarOtraVez(
   p: DelPaso & { panel: Extract<Panel, { ve: "invitacion" | "reenviar" }> },
 ) {
-  const { formulario, alOcupar, alResolver, ir, releer } = p;
+  const { formulario, alOcupar, listas, alResolver, ir, releer } = p;
   const i = p.panel.invitacion;
+  const saleUnCorreo = listas.invitaciones.correoEncendido;
   async function enviar(codigo: string): Promise<Fallo | null> {
     const r = await operar<InvitacionAlEquipoHecha>(
       `equipo:reenviar:${i.id}`,
       `${RUTA}/invitaciones/${i.id}/reenviar`,
-      { cuerpo: { envio: i.envio, codigo } },
+      { cuerpo: { envio: i.envio }, aparte: { codigo } },
     );
     if (r.ok) {
       ir({ ve: "lista", hecha: r.datos, para: i });
       alResolver(i.correo);
-      await releer();
+      // Sin esperar las listas: el enlace ya está, y el panel se puede cerrar.
+      void releer();
       return null;
     }
-    return (await siYaNoEspera(r, i, p)) ? null : siSePerdioElPaso(r, releer);
+    return (await siYaNoEspera(r, i, "talento.equipo_de_coddvisor.acepto_antes_de_enviar", p))
+      ? null
+      : siSePerdioElPaso(r, releer);
   }
   return (
     <>
@@ -173,8 +174,14 @@ export function EnviarOtraVez(
         {texto("talento.equipo_de_coddvisor.volver")}
       </Volver>
       <ConCodigo id={formulario} alOcupar={alOcupar} alDar={enviar}>
-        <ListaDeDatos datos={[leLlegaraA(i.correo)]} />
-        <Parrafo>{texto("talento.equipo_de_coddvisor.enlace_nuevo")}</Parrafo>
+        <ListaDeDatos datos={[paraQuien(i.correo, saleUnCorreo)]} />
+        <Parrafo>
+          {texto(
+            saleUnCorreo
+              ? "talento.equipo_de_coddvisor.enlace_nuevo"
+              : "talento.equipo_de_coddvisor.enlace_nuevo_sin_correo",
+          )}
+        </Parrafo>
       </ConCodigo>
     </>
   );

@@ -153,9 +153,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T42 `/equipo/invitacion`: entrar, preparar la app y aceptar. Necesita: T36,
   T37. Cumple: RF-TAL-52, EX-04. Hecho cuando: pasan otra cuenta, también un Google
   sin cuenta que vuelve con error, vencida, cancelada y usada. (hecha por FA, 2026-12-30)
-- [ ] T43 La accesibilidad y `revisor-de-pantallas`. Necesita: T39, T40, T41, T42.
+- [x] T43 La accesibilidad y `revisor-de-pantallas`. Necesita: T39, T40, T41, T42.
   Cumple: RF-TAL-52, RNF-USA-01. Hecho cuando: axe pasa a 375 y a 1280 px, en claro
-  y en oscuro.
+  y en oscuro. (hecha por FA, 2026-12-30)
 
 ## Solicitud 4: encender
 

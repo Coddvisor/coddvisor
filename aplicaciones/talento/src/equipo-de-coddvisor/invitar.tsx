@@ -22,7 +22,7 @@ import { type FormEvent, useState } from "react";
 import { operar } from "../cliente.ts";
 import type { Fallo } from "../fallo.ts";
 import { momento } from "../formato.ts";
-import { type DelPaso, leLlegaraA, loMaloDelNombre, siSePerdioElPaso, Volver } from "./comun.tsx";
+import { type DelPaso, loMaloDelNombre, paraQuien, siSePerdioElPaso, Volver } from "./comun.tsx";
 import { ConCodigo } from "./con-codigo.tsx";
 import { buscarPorCorreo, RUTA } from "./datos.ts";
 import { type Panel, yaEsDelEquipo, yaInvitada } from "./pasos.ts";
@@ -125,18 +125,20 @@ export function YaEsta({
 export function LaRevision(p: DelPaso) {
   const { formulario, alOcupar, listas, borrador, alResolver, ir, releer } = p;
   const roles = listas.personas.rolesQueSeDan;
+  const saleUnCorreo = listas.invitaciones.correoEncendido;
 
   async function invitar(codigo: string): Promise<Fallo | null> {
     const r = await operar<InvitacionAlEquipoHecha>(
       "equipo:invitar",
       `${RUTA}/invitaciones`,
       // Con su número, tocar otra vez sin respuesta no crea otra: el servidor devuelve la misma.
-      { cuerpo: { ...borrador, codigo } },
+      { cuerpo: { ...borrador }, aparte: { codigo } },
     );
     if (r.ok) {
       ir({ ve: "lista", hecha: r.datos, para: borrador });
       alResolver(borrador.correo);
-      await releer();
+      // Sin esperar las listas: el enlace ya está, y el panel se puede cerrar.
+      void releer();
       return null;
     }
     if (YA_ESTA.has(r.clave)) {
@@ -150,7 +152,11 @@ export function LaRevision(p: DelPaso) {
           ? yaInvitada(invitacion, roles)
           : persona
             ? yaEsDelEquipo(persona, roles)
-            : { ve: "ya_esta", dice: texto(r.clave) },
+            : {
+                ve: "ya_esta",
+                titulo: texto("talento.equipo_de_coddvisor.es_del_equipo"),
+                dice: texto(r.clave),
+              },
       );
       return null;
     }
@@ -165,7 +171,7 @@ export function LaRevision(p: DelPaso) {
       <ConCodigo id={formulario} alOcupar={alOcupar} alDar={invitar}>
         <ListaDeDatos
           datos={[
-            leLlegaraA(borrador.correo),
+            paraQuien(borrador.correo, saleUnCorreo),
             { etiqueta: texto("talento.equipo_de_coddvisor.nombre"), valor: borrador.nombre },
             {
               etiqueta: texto("talento.equipo_de_coddvisor.rol"),
@@ -174,6 +180,9 @@ export function LaRevision(p: DelPaso) {
           ]}
         />
         <AvisoFijo>{texto("talento.equipo_de_coddvisor.solo_con_google")}</AvisoFijo>
+        {saleUnCorreo ? null : (
+          <AvisoFijo tono="aviso">{texto("talento.equipo_de_coddvisor.hoy_sin_correo")}</AvisoFijo>
+        )}
       </ConCodigo>
     </>
   );
@@ -186,13 +195,13 @@ export function LaInvitacionLista({
 }: DelPaso & { panel: Extract<Panel, { ve: "lista" }> }) {
   return (
     <>
-      <AvisoFijo tono={hecha.correoEncendido ? "correcto" : "aviso"}>
-        {hecha.correoEncendido
-          ? texto("talento.equipo_de_coddvisor.correo_en_camino", { correo: para.correo })
-          : texto("talento.equipo_de_coddvisor.correo_no_salio")}
-      </AvisoFijo>
       {hecha.enlace ? (
         <>
+          <AvisoFijo tono={hecha.correoEncendido ? "correcto" : "aviso"}>
+            {hecha.correoEncendido
+              ? texto("talento.equipo_de_coddvisor.correo_en_camino", { correo: para.correo })
+              : texto("talento.equipo_de_coddvisor.correo_no_salio")}
+          </AvisoFijo>
           <CopiarEnlace
             etiqueta={texto("talento.integrantes.enlace")}
             enlace={hecha.enlace}
@@ -207,7 +216,9 @@ export function LaInvitacionLista({
           <Parrafo>{texto("talento.equipo_de_coddvisor.una_sola_vez")}</Parrafo>
         </>
       ) : (
-        <Parrafo>{texto("talento.equipo_de_coddvisor.enlace_ya_no_se_ve")}</Parrafo>
+        <AvisoFijo tono="aviso">
+          {texto("talento.equipo_de_coddvisor.enlace_ya_no_se_ve")}
+        </AvisoFijo>
       )}
       <ListaDeDatos
         datos={[
