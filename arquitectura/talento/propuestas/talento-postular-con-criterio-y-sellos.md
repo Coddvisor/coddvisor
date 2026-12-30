@@ -374,6 +374,10 @@ Fiestas Patrias. Es la relación más valiosa de un negocio de temporada.
   con un toque.
 - **«Llamar a mi gente»** la invita a una opción sin publicar, sin gastar
   publicación ni cupo. Si no alcanzan, el aviso se publica con un toque.
+  (Cambio del 30-dic-2026, R57, decidido por FA: llama a un aviso ya publicado,
+  que gasta su publicación y no el cupo de la persona. Así ella ve el sueldo
+  antes de responder. Se guarda también a quien recibió «Para la próxima»: la
+  lista de reserva y esta son una sola.)
 - Salir es un toque, en cualquier momento.
 - Cada vuelta suma al número que manda.
 
@@ -588,7 +592,10 @@ después de abrir el detalle de la postulación (la tarjeta sola no basta).
 Quedan fuera, de un lado y del otro de la cuenta: el aviso automático al
 cerrar, la respuesta en lote, «Cerrado por unos días» y los ★ que pasen de
 `proporcion_maxima_reserva`. En el avance de su postulación, la persona ve «El
-negocio revisó su postulación».
+negocio revisó su postulación». (Cambio del 30-dic-2026, R58, para la cifra pública
+de cómo responde el negocio, RF-TAL-65: la que terminó con el aviso cerrado sin una
+respuesta cuenta como sin respuesta, decidido por FA. Este sello, si se construye,
+parte de esa cifra.)
 
 **Fila «Cumple con su gente»: los confirman las personas que trabajaron ahí.**
 Debajo lleva «Lo dice su gente».

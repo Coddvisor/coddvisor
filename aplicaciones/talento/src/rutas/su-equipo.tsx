@@ -4,6 +4,7 @@ import type { Integrantes, MiNegocio } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { pedir } from "../cliente.ts";
+import { comoSeEntra } from "../entrada.ts";
 import { misPermisos, sinNegocio, veSuEquipo } from "../negocio.ts";
 import { type EquipoCargado, rutaDeLaLista } from "../su-equipo.ts";
 import { raiz } from "./raiz.tsx";
@@ -17,7 +18,8 @@ const Equipo = lazyRouteComponent(
 async function cargar(): Promise<EquipoCargado> {
   const permisos = await misPermisos();
   if (!veSuEquipo(permisos)) throw new Error("identidad.errores.sin_permiso");
-  const [lista, negocio] = await Promise.all([
+  const [seEntra, lista, negocio] = await Promise.all([
+    comoSeEntra(),
     pedir<Integrantes>(rutaDeLaLista(), { sinCache: true }),
     pedir<MiNegocio>("/api/negocio"),
   ]);
@@ -28,7 +30,12 @@ async function cargar(): Promise<EquipoCargado> {
     throw new Error(r.clave);
   }
   if (!lista.ok || !negocio.ok) throw new Error("identidad.errores.algo_fallo");
-  return { permisos, pagina: lista.datos, negocio: negocio.datos };
+  return {
+    permisos,
+    pagina: lista.datos,
+    negocio: negocio.datos,
+    conCodigo: seEntra.conCorreo !== null,
+  };
 }
 
 export const integrantes = createRoute({

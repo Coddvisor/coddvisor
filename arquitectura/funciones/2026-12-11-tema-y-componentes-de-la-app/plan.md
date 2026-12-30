@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-15
-Aprobó: DR, 2026-12-29
+Aprobó: DR, 2026-12-30
 
 El plan de `especificacion.md`. Sale de la revisión del subagente `arquitecto`
 sobre el código de `main` del 15-dic-2026. Lo marcado «por confirmar» es
@@ -13,7 +13,10 @@ decide el plan, y quien aprueba puede cambiarlas.
 
 ## Lo que se construye
 
-El código va en **cuatro solicitudes**, en este orden (decisión 1):
+El código tiene **cuatro partes**, en este orden, y se une en entregas: primero
+lo que usa la app de Talento (decisión 1). S0 a S3 son partes, no solicitudes:
+donde dice «la solicitud S1» o «la solicitud S3», vale la entrega que traiga
+esa tarea.
 
 - **S0, las dos pruebas de riesgo** (T4 y T9), en `bench/`, fuera del sistema.
   La especificación pide que el plan empiece por ellas.
@@ -23,11 +26,11 @@ El código va en **cuatro solicitudes**, en este orden (decisión 1):
 - **S2, la web:** la lógica y los contratos comunes, y los componentes nuevos
   en `ui-web`.
 - **S3, el teléfono:** `paquetes/ui-movil`, la app con su tema, su muestra y su
-  catálogo, y las reglas. **Empieza cuando la S3 de «La app arranca»
-  (`../2026-12-11-la-app-arranca/`, sus tareas T24 a T30) esté en `main`**: hoy
-  `aplicaciones/movil` no existe en ninguna rama del remoto.
+  catálogo, y las reglas. Esperaba a la S3 de «La app arranca»
+  (`../2026-12-11-la-app-arranca/`, sus tareas T24 a T30), que ya está en
+  `main`.
 
-| Solicitud | Qué se toca | Qué cambia | Cumple |
+| Parte | Qué se toca | Qué cambia | Cumple |
 |---|---|---|---|
 | Plan | `especificacion.md` | Suma el título y el párrafo a los componentes (decisión 11), con su aclaración; se vuelve a aprobar | EX-17 |
 | S0 | `bench/formularios/` (nuevo) | La prueba T4: React Hook Form frente a TanStack Form, en Vite y en Expo 58 con el emulador. Mide el registro por tipo de campo con Zod, las claves de error del catálogo, cuántas veces se vuelve a dibujar por tecla, el peso en Hermes, los tipos con TypeScript 7 y la demora al escribir en un `TextInput` controlado | EX-17 |
@@ -57,14 +60,29 @@ en `ui-web`.
 
 ## Decisiones
 
-**1. Cuatro solicitudes, y la del teléfono espera a «La app arranca».**
-- Se decidió: S0, S1, S2 y S3, en ese orden. Ninguna toca `.github/workflows/`
-  ni el candado. S0 no toca carpetas cerradas; S1, S2 y S3 dicen su `Plan:`.
-  S1 y S2 avanzan aunque la app no exista. S3 empieza cuando la S3 de «La app
-  arranca» esté en `main`.
-- Se descartó: una sola solicitud, que no se puede abrir hasta que exista la
-  app, y que juntaría el cambio de Talento con todo lo del teléfono en una sola
-  revisión.
+**1. Se une por entregas: primero lo que usa la app de Talento.**
+- Se decidió: S0 y la primera mitad de lo compartido ya están en `main` (T1 a
+  T8 y T15 a T17). Lo que falta va en dos entregas, cada una en su solicitud
+  con su `Plan:`. Ninguna toca `.github/workflows/` ni el candado.
+  - **Primera entrega, lo que usa la app de Talento** (R16,
+    `../../talento/rondas/r16-entrar-en-la-app/`): T9 a T14, T18, T19, T24 a
+    T29, T33 a T35, T37, T39, T41 y T42. Trae las recetas en capas, `ui-movil`
+    con `Tema`, `Titulo`, `Parrafo`, `Boton` y `CampoDeTexto`, la prueba de la
+    misma lista, las historias de esos cinco y la puerta de Biome (decisión 15).
+  - **Segunda entrega, lo que usa el ERP:** T20 a T23, T30 a T32, T36, T38
+    y T40. Trae el Marco con su menú, los cuatro estados, la tabla, la muestra y
+    el catálogo dentro del teléfono. No se empieza mientras el ERP y su app
+    estén en pausa. Si una pantalla de Talento necesita una de estas piezas,
+    esa tarea se adelanta en modo cambio.
+  - **Este plan no lleva la línea «En pausa:»**, que frenaría también la
+    primera entrega. Lo que espera lo dice `tareas.md`.
+- Se descartó: unir solo con las 41 tareas hechas, que deja a la app de Talento
+  esperando un menú y una tabla que su entrada no usa; y cerrar este plan y
+  pasar lo del ERP a otro, que parte una especificación aprobada y deja sin
+  destino los números de tarea que citan «La web arranca» y R16.
+- (Cambio del 29-dic-2026. Antes eran cuatro solicitudes, S0 a S3, en ese
+  orden, y la del teléfono traía los ocho componentes juntos. La S3 de «La app
+  arranca», que esta esperaba, ya está en `main`.)
 - Se rompe si: la S3 de «La app arranca» cambia las rutas de las que depende
   esta (`src/muestra/`, la tarea `revisar-tienda`, el bloque de la excepción en
   `biome.json`). Entonces las tareas de S3 se ajustan en modo cambio.
@@ -164,6 +182,8 @@ en `ui-web`.
   app y no corre en GitHub.
 - Se rompe si: T9 falla. Queda solo el visor del teléfono, como dice D4 («si la
   T9 falla, al principio solo para la web»).
+- (Cambio del 29-dic-2026.) T9 pasó. El visor del navegador llega con la
+  primera entrega (T34) y el del teléfono, con la segunda (T38 y T40).
 
 **5. El campo de texto, sin librería de formularios.**
 - Se decidió: `CampoDeTexto` controlado, con las opciones comunes `etiqueta`,
@@ -265,6 +285,9 @@ en `ui-web`.
   `PropsComunesDe<X>` de `ui-recetas`; los eventos (`onClick`, `onPress`)
   quedan fuera del contrato. La prueba lee las exportaciones sin cargar los dos
   paquetes y, si falta algo, dice la lista de lo que falta.
+  La prueba entra con los primeros cinco componentes y cuida a cada uno que
+  llegue después, sin cambiarla. (Cambio del 29-dic-2026: antes esperaba a los
+  ocho.)
 - Se descartó: exigir los mismos nombres en los dos sentidos, que hoy falla por
   los veinte componentes de Talento; y un solo `tsconfig` con los tipos de la
   web y de React Native, que chocan.
@@ -282,9 +305,9 @@ en `ui-web`.
   especificación diez piezas más grande y mete la entrada de Talento (el logo
   de Google, la noche con el gato) en los cimientos del ERP.
 - Se rompe si: la tarea T27 de R16, que trae esas cinco piezas, empieza antes
-  de que S3 esté en `main`. Su plan lo impide: T27 y sus pantallas esperan a
-  los componentes del teléfono, que trae S3. (Cambio del 23-dic-2026: decía
-  que toda R16 esperaba y que estaba en pausa. Con el cambio de ese día, R16
+  de que la primera entrega esté en `main`. Su plan lo impide: T27 y sus
+  pantallas esperan a los componentes del teléfono, que trae esa entrega.
+  (Cambio del 23-dic-2026: decía que toda R16 esperaba y que estaba en pausa. Con el cambio de ese día, R16
   se retoma y lo suyo que no dibuja nada en el teléfono se adelanta:
   `../../talento/rondas/r16-entrar-en-la-app/plan.md`, «Antes de esta
   ronda». Ese mismo cambio le suma a R16 otra tarea sobre `ui-movil`, su T34:
@@ -333,6 +356,11 @@ en `ui-web`.
   pantalla que dibuja su propio control.
 - Se rompe si: aparece otra librería con controles propios. La regla se
   extiende en la misma solicitud que la trae.
+- (Cambio del 29-dic-2026.) La lista de lo que la app no importa (T37) entra
+  con la primera entrega, para que esté antes que las pantallas de Talento; R16
+  la extiende a su app (su T3). La excepción de la muestra se quita con la
+  segunda (T36). Hasta entonces, la muestra solo puede usar los controles de
+  `react-native`, y nada de la lista.
 
 ## Pruebas
 
@@ -373,10 +401,8 @@ Una prueba que vive en `aplicaciones/talento/` nombra un RF-TAL, como pide
   58. Al planear, el catálogo de versiones tenía Storybook 10.6.9; subió a la
   11 el 16-dic-2026, y T9 prueba con la que tenga `pnpm-workspace.yaml`. Todo
   con la espera de 7 días.
-- **La S3 de «La app arranca» no está unida.** S1 y S2 avanzan solas; S3 la
-  espera (decisión 1).
-- **Talento cambia de aspecto.** Lo cuidan las pruebas 6, 7 y 18, y S1 pasa por
-  `/revision-adversaria`.
+- **Talento cambia de aspecto.** Lo cuidan las pruebas 6, 7 y 18, y la primera
+  entrega pasa por `/revision-adversaria`.
 - **El contraste en oscuro.** Las parejas nuevas (la pestaña sin marcar, la
   cabecera de la tabla y la columna fija que tapa a las de atrás) entran en la
   lista de `contraste.test.ts`.
@@ -402,6 +428,15 @@ Una prueba que vive en `aplicaciones/talento/` nombra un RF-TAL, como pide
   emulador); si TalkBack y VoiceOver anuncian la tabla (a mano, con el
   catálogo); si `wm size`, `font_scale` y `simctl content_size` funcionan en
   GitHub (la tarea de las corridas).
+- **La primera entrega no se ve en un teléfono hasta R16.** El catálogo dentro
+  del teléfono (T38) y sus flujos (T40) van en la segunda. Mientras tanto, los
+  cinco componentes se prueban con jest-expo y en el navegador, a 375, en claro
+  y en oscuro. En un aparato los prueban primero los flujos de R16 (su T31),
+  en oscuro y con la letra al máximo.
+- **La cuarta corrida, sin flujos.** T39 dejó lista la corrida del catálogo,
+  que solo abre flujos con su etiqueta, y esos llegan con T40. Unida antes,
+  Maestro no tendría qué abrir y «App en Android» saldría en rojo. T42 saca su
+  fila de la lista y T40 la devuelve.
 
 ## Qué no cambia
 
@@ -427,5 +462,9 @@ Una prueba que vive en `aplicaciones/talento/` nombra un RF-TAL, como pide
 - **Subagentes:** `arquitecto`, que revisó este plan; `revisor-de-pantallas`,
   `revisor-estados-imposibles` (la tabla con total o por páginas, y que siempre
   haya una pestaña), `revisor-reglas-del-proyecto` y `verificador`.
-- **`/revision-adversaria`:** en S1, porque toca Talento y el dinero; y en S3,
-  porque cambia las reglas de Biome y quita la excepción.
+- **`/revision-adversaria`:** en la primera entrega, porque separa las recetas
+  que usa Talento y cambia las reglas de Biome; y en la segunda, porque trae la
+  tabla con sus importes y quita la excepción de la muestra.
+- **`/validar`:** en cada entrega, contra sus tareas. «Terminado cuando» de la
+  especificación se comprueba entero en la segunda; la solicitud de la primera
+  dice qué puntos cumple y cuáles esperan.
