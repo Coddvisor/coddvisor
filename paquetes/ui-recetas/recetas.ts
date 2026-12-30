@@ -212,7 +212,7 @@ export const marco = tv({
     fin: "ms-auto flex flex-wrap items-center justify-end gap-2",
     // La acción de la cabecera: un enlace con la forma del botón secundario (EX-10), que suma esto.
     // En el teléfono es solo su ícono y mide lo que un toque: el nombre de la página cabe en una línea.
-    accion: "max-tablet:px-0",
+    accion: "max-tablet:px-0 max-tablet:w-control shrink-0",
     // La campana (RF-TAL-63): un ícono del tamaño de un toque, con su cifra encima, en celeste y no en ámbar ni
     // en rojo: no es la acción principal ni un error. Marcada lleva una raya debajo: a su lado va la acción, del mismo
     // fondo, y en el teléfono es la única marca de dónde está (EX-26).

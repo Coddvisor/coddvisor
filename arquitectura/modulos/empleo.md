@@ -1326,7 +1326,7 @@ en `aplicaciones/talento/src/rutas/inicio-del-negocio.tsx` (la ruta) y
   Si esos días ya pasaron no hay fecha, y todavía se puede responder. El renglón
   dice los días que tenía esa persona al postular, no los de la política de hoy.
 - **El primer nombre sale por `empleo.proxima_entrevista_del_negocio`,** recortado en
-  la base, con las condiciones de la lista: ya abierta y no de quien mira. La prueba
+  la base (desde R56, por `empleo.primer_nombre_a_la_vista`), con las condiciones de la lista: ya abierta y no de quien mira. La prueba
   de fugas reconoce un nombre recortado desde esta ronda.
 - **Los días de entrevistas son una política,**
   `talento.dias_de_entrevistas_en_inicio`, siete de fábrica, contados por el
@@ -1420,10 +1420,17 @@ Del lado del negocio:
 - **«Por hacer» es «Por resolver» de Inicio,** de la misma consulta
   (`modulos/empleo/servidor/por-resolver.ts`) y con las mismas frases
   (`lo-por-resolver.ts`, en la web). Inicio muestra cinco filas; Novedades, veinte.
-- **Lo que cambió sale de `empleo.noticias_del_negocio`:** el último paso de cada
-  entrevista, si lo dio la persona, a quien revisa en ese local; el aviso que el equipo
-  aprobó, si hoy se ve, a quien publica ahí; y lo que decidió de la ficha, a quien
-  administra. De la ficha dice si era el nombre o la frase, nunca el texto.
+- **Lo que cambió sale de `empleo.noticias_del_negocio`:** el último paso de la última
+  entrevista de cada postulación, si lo dio la persona, a quien revisa en ese local; el
+  aviso que el equipo aprobó, si hoy se ve y el negocio no lo volvió a publicar después
+  (el equipo no leyó esa versión), a quien publica ahí; y lo que decidió de la ficha, a
+  quien administra. De la ficha dice si era el nombre o la frase, nunca el texto, y lo no
+  aprobado sale mientras su motivo se lee en Mi negocio.
+- **Solo de los locales activos,** aunque la entrevista siga en pie: la página a la que
+  lleva cada fila no abre los de un local que ya no está. Inicio sí la cuenta.
+- **Otro límite de guardar una sola fecha:** lo que estaba callado y vuelve a verse (un
+  aviso aprobado que se pausó por el RUC, o lo de un local que recién le toca) puede
+  salir ya leído, si mientras tanto abrió Novedades.
 - **El primer nombre sale de un solo lugar,** `empleo.primer_nombre_a_la_vista`: lo usan
   Inicio y Novedades.
 - **Una página, dos pantallas.** `/novedades` lee el lado donde está quien mira, el

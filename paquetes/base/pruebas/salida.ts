@@ -46,7 +46,7 @@ export const marca = (que: string) => `${que} ${crypto.randomUUID().slice(0, 8)}
 const nombreConMarca = () =>
   `Nombre${crypto.randomUUID().slice(0, 8)} Apellido${crypto.randomUUID().slice(0, 8)}`;
 
-/** La primera palabra de un nombre, como la recorta empleo.proxima_entrevista_del_negocio. */
+/** La primera palabra de un nombre, como la recorta empleo.primer_nombre_a_la_vista. */
 export const primerNombre = (nombre: string) => nombre.split(" ")[0] ?? nombre;
 /** Lo que sigue a la primera palabra: ninguna puerta lo entrega suelto. */
 export const apellido = (nombre: string) => nombre.split(" ").at(-1) ?? nombre;

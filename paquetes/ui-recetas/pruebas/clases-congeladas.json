@@ -62,7 +62,6 @@
     "1a2ad8d6c3a2": "desktop:flex desktop:gap-12 desktop:items-center max-w-content-wide mx-auto px-4 tablet:px-6 w-full wide:px-8",
     "1b04ed49182c": "cielo-puntos",
     "1b69c127f825": "[&>svg]:shrink-0 [&>svg]:size-icon-md aria-busy:cursor-progress aria-disabled:not-aria-busy:cursor-not-allowed aria-disabled:not-aria-busy:opacity-(--opacity-disabled) bg-secondary cursor-pointer disabled:cursor-not-allowed disabled:not-aria-busy:opacity-(--opacity-disabled) duration-(--duration-press) ease-ui focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid font-medium font-sans forced-colors:border gap-2 inline-flex items-center justify-center leading-body min-h-control motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale) motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) no-underline px-6 rounded-button select-none text-body text-secondary-foreground transition-[translate,scale,background-color,color,box-shadow,text-decoration-color]",
-    "1c2de9f4d4a6": "max-desktop:hidden max-tablet:px-0",
     "1c81a2e46af7": "align-bottom border-b border-border font-medium hidden px-1 py-3 tablet:table-cell text-center text-label text-muted-foreground w-1/4",
     "1e0558645cfb": "flex gap-1 items-center max-desktop:hidden",
     "1e135cb51f32": "@max-[theme(--breakpoint-tablet)]:block @max-[theme(--breakpoint-tablet)]:min-w-0 @max-[theme(--breakpoint-tablet)]:not-empty:pt-2 @max-[theme(--breakpoint-tablet)]:p-0 @max-[theme(--breakpoint-tablet)]:text-left @max-[theme(--breakpoint-tablet)]:w-auto @min-[theme(--breakpoint-tablet)]:whitespace-nowrap [&_button]:relative align-middle pe-3 px-1 py-3 text-right w-px",
@@ -246,6 +245,7 @@
     "6a9269f5defd": "active:shadow-none bg-primary border border-transparent duration-(--duration-press) ease-ui flex flex-col focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid gap-3 hover:bg-primary-pressed hover:duration-(--duration-hover-in) min-w-0 motion-reduce:active:bg-primary-pressed motion-safe:active:translate-y-(--line-primary-edge) no-underline p-3 rounded-card shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)] tablet:flex-row tablet:items-center tablet:p-4 text-primary-foreground transition-[translate,scale,background-color,border-color,box-shadow]",
     "6ba4652dcf18": "fill-(--illustration-cat-spark)",
     "6bd9cd1a0a0c": "@container focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring focus-visible:outline-solid max-tablet:-mx-4 max-tablet:border-x-0 max-tablet:rounded-none overflow-x-auto",
+    "6bf8567ecffd": "max-tablet:px-0 max-tablet:w-control shrink-0",
     "6c15995a9a7b": "@container [print-color-adjust:exact] bg-qr-background block overflow-hidden text-qr w-full",
     "6d0fbda4b53b": "bg-card border border-border-control flex flex-1 font-bold font-mono group-focus-within/codigo:border-ring group-focus-within/codigo:outline-(length:--focus-ring-width) group-focus-within/codigo:outline-ring group-focus-within/codigo:outline-solid h-16 items-center justify-center min-w-0 rounded-control text-foreground text-h2",
     "6dda9c2627f9": "m-0 text-muted-foreground text-small",
@@ -290,6 +290,7 @@
     "7df136c0cbff": "@min-[theme(--breakpoint-tablet)]:whitespace-nowrap align-bottom border-b border-border font-medium px-1 py-3 text-center text-label text-muted-foreground w-1/4",
     "7e2754085131": "bg-link rounded-pill",
     "7eda260ac786": "bg-foreground font-medium grid place-items-center rounded-full shrink-0 size-icon-xl tabular-nums text-background text-small",
+    "7f4e1f834225": "max-desktop:hidden max-tablet:px-0 max-tablet:w-control shrink-0",
     "7ffd5163fe1a": "bg-card border-(length:--line-selected) border-border-control grid place-items-center rounded-pill shrink-0 size-3 text-background",
     "8034489ac3f8": "cielo-luz cielo-luz-c group-data-[fondo=quieto]/entrada:[animation-play-state:paused] motion-safe:animate-cielo-c",
     "8039efa1acc6": "align-bottom bg-card border-b border-border font-medium hidden left-0 px-1 py-3 sticky tablet:table-cell text-label text-muted-foreground w-px z-1",
@@ -307,7 +308,6 @@
     "85f3b9cb4c8c": "[stop-color:var(--illustration-cat-shine)]",
     "876beda00147": "cielo-luz cielo-luz-a group-data-[fondo=quieto]/entrada:[animation-play-state:paused] motion-safe:animate-cielo-a",
     "879d914e0018": "flex flex-col gap-4 max-w-content-narrow mx-auto pb-6 pt-4 px-4 tablet:gap-6 tablet:pb-12 tablet:pt-6 tablet:px-6 w-full wide:pb-16 wide:pt-8 wide:px-8",
-    "88268880a714": "max-tablet:px-0",
     "883b2e9a7b9e": "border-border-strong border-l max-desktop:hidden ps-8 shrink-0 w-aside",
     "887dd86dd3ee": "font-medium leading-[1.05] line-clamp-2 text-[8.5cqw] wrap-break-word",
     "8952ecc9dcd7": "desktop:basis-full leading-small text-muted-foreground text-small wrap-anywhere",
@@ -2002,7 +2002,7 @@
     },
     "marco": {
       "accionEnLaBarra=true conBarra=true conLogotipo=true pieEnCamino=true": {
-        "accion": "1c2de9f4d4a6",
+        "accion": "7f4e1f834225",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2031,7 +2031,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=true conBarra=true conLogotipo=true pieEnCamino=false": {
-        "accion": "1c2de9f4d4a6",
+        "accion": "7f4e1f834225",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2060,7 +2060,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=true conBarra=true conLogotipo=false pieEnCamino=true": {
-        "accion": "1c2de9f4d4a6",
+        "accion": "7f4e1f834225",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2089,7 +2089,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=true conBarra=true conLogotipo=false pieEnCamino=false": {
-        "accion": "1c2de9f4d4a6",
+        "accion": "7f4e1f834225",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2118,7 +2118,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=true conBarra=false conLogotipo=true pieEnCamino=true": {
-        "accion": "1c2de9f4d4a6",
+        "accion": "7f4e1f834225",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2147,7 +2147,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=true conBarra=false conLogotipo=true pieEnCamino=false": {
-        "accion": "1c2de9f4d4a6",
+        "accion": "7f4e1f834225",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2176,7 +2176,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=true conBarra=false conLogotipo=false pieEnCamino=true": {
-        "accion": "1c2de9f4d4a6",
+        "accion": "7f4e1f834225",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2205,7 +2205,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=true conBarra=false conLogotipo=false pieEnCamino=false": {
-        "accion": "1c2de9f4d4a6",
+        "accion": "7f4e1f834225",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2234,7 +2234,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=false conBarra=true conLogotipo=true pieEnCamino=true": {
-        "accion": "88268880a714",
+        "accion": "6bf8567ecffd",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2263,7 +2263,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=false conBarra=true conLogotipo=true pieEnCamino=false": {
-        "accion": "88268880a714",
+        "accion": "6bf8567ecffd",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2292,7 +2292,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=false conBarra=true conLogotipo=false pieEnCamino=true": {
-        "accion": "88268880a714",
+        "accion": "6bf8567ecffd",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2321,7 +2321,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=false conBarra=true conLogotipo=false pieEnCamino=false": {
-        "accion": "88268880a714",
+        "accion": "6bf8567ecffd",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2350,7 +2350,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=false conBarra=false conLogotipo=true pieEnCamino=true": {
-        "accion": "88268880a714",
+        "accion": "6bf8567ecffd",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2379,7 +2379,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=false conBarra=false conLogotipo=true pieEnCamino=false": {
-        "accion": "88268880a714",
+        "accion": "6bf8567ecffd",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2408,7 +2408,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=false conBarra=false conLogotipo=false pieEnCamino=true": {
-        "accion": "88268880a714",
+        "accion": "6bf8567ecffd",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",
@@ -2437,7 +2437,7 @@
         "textoDeLaAccion": "56e0f339b756"
       },
       "accionEnLaBarra=false conBarra=false conLogotipo=false pieEnCamino=false": {
-        "accion": "88268880a714",
+        "accion": "6bf8567ecffd",
         "barra": "c3744e3dea8f",
         "base": "e3b0c44298fc",
         "cabecera": "daafa7b133d0",

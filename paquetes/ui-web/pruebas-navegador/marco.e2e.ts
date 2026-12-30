@@ -345,6 +345,11 @@ test("RF-TAL-63, EX-18, EX-26: la campana dice su nombre entero, mide 48, y en N
         donde,
       ).toBeLessThanOrEqual(ancho.width);
       await sinFaltasDeAxe(page, donde);
+      const accion = await page
+        .getByRole("banner")
+        .getByRole("link", { name: "Publicar", exact: true })
+        .boundingBox();
+      expect(accion?.width, `la acción, ${donde}`).toBeGreaterThanOrEqual(48);
       // Con la campana y la acción, el nombre sigue en una línea en los teléfonos de hoy (360 px o más).
       if (ancho.width >= 360 && ancho.width < 768)
         expect(

@@ -6,8 +6,7 @@
 --
 -- 1. El primer nombre de quien postuló, en un solo lugar: lo usan Inicio y Novedades.
 -- 2. La cuenta de quienes esperan y quienes escribieron, más rápida: la campana la pide en cada visita.
--- 3. Dos índices por negocio y fecha.
--- 4. La puerta.
+-- 3. La puerta. Sus dos índices van antes, cada uno en su archivo.
 -- Corre en una sola transacción, la del aplicador: aquí no hay begin ni commit.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
@@ -127,11 +126,6 @@ AS $$
                         where b.cuenta_id = p.cuenta_id and b.negocio_id = p_negocio and b.estado = 'activo')) e
   $$;
 
-create index postulacion_evento_de_la_persona_al_negocio on empleo.postulacion_evento (negocio_id, ocurrido_en desc)
-  where quien = 'persona' and hacia in ('entrevista_aceptada', 'entrevista_cancelada') and estado = 'activo';
-create index revision_del_equipo_aprobadas on control.revision_del_equipo (negocio_id, resuelto_en desc)
-  where situacion = 'aprobada' and estado = 'activo';
-
 create function empleo.noticias_del_negocio(p_desde timestamptz, p_desde_id uuid, p_desde_tipo text,
                                             p_visto timestamptz, p_limite integer)
   returns table (tipo text, id uuid, aviso_id uuid, postulacion_id uuid, establecimiento_id uuid, puesto text,
@@ -167,7 +161,7 @@ begin
   perform nucleo.abrir_puerta('empleo.noticias_del_negocio');
   return query
     with noticias as (
-      -- El último paso de cada entrevista, si lo dio la persona.
+      -- El último paso de cada entrevista, si lo dio la persona. Realizada también: solo dice que su hora pasó.
       select v.hacia as tipo, e.id, a.id as aviso_id, v.postulacion_id, a.establecimiento_id, a.puesto,
              null::boolean as cambia_nombre, null::boolean as cambia_frase, v.ocurrido_en
       from empleo.postulacion_evento v
