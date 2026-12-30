@@ -180,7 +180,7 @@
   function etiquetaRapido(c) {
     var R = P.respondeRapido;
     if (!c || c.dias == null || c.porcentaje < R.porcentaje || c.dias > R.dias) return '';
-    return '<span class="etiqueta etiqueta-correcta" title="Responde al ' + c.porcentaje + ' % en ' + c.dias + (c.dias === 1 ? ' día' : ' días') + ' o menos">' + icono('rayo') + 'Responde rápido</span>';
+    return '<span class="etiqueta etiqueta-correcta">' + icono('rayo') + 'Responde rápido</span>';
   }
   function habilidadTexto(c) { var x = D.habilidades.filter(function (y) { return y.clave === c; })[0]; return x ? x.texto : c; }
   function tiempoTexto(c) { var x = D.tiemposDeTrabajo.filter(function (y) { return y.clave === c; })[0]; return x ? x.texto : ''; }
@@ -2995,14 +2995,15 @@
   function nombreDelRubro(d) { return d.rubro === D.rubroOtro && d.rubroTexto ? d.rubroTexto : d.rubro; }
   // La ficha del negocio como la ven los postulantes, con lo que va escribiendo.
   function fichaNegocio(d, e) {
-    var c = e ? A.cifraDeRespuesta(e.id) : null;
+    // Con RUC de persona sale solo la etiqueta, y sin cifra no se dice nada (RF-TAL-65, 30-dic-2026).
+    var c = e ? A.cifraDeRespuesta(e.id) : null, persona = !!(d.verificacion && d.verificacion.ruc && A.esRucDePersona(d.verificacion.ruc));
     var o = e ? A.resumenDeOpiniones(e.id) : { suficientes: false, lineas: [] };
     var local = d.tipoLocal ? A.tipoDeLocal(d.tipoLocal).texto : '';
     var datos = [d.desde ? 'Desde ' + d.desde : '', d.tamano || '', local].filter(Boolean);
     return '<div class="aviso-cabeza">' + avatar(d.nombre || '?', true) + '<div style="flex:1;min-width:0"><h3 style="margin:0;font-size:var(--tamano-subtitulo)">' + h(d.nombre || 'El nombre de su negocio') + '</h3>' +
       '<p class="nota" style="margin:0">' + h(nombreDelRubro(d) || 'Su rubro') + ', ' + icono('pin') + h(d.distrito || 'su distrito') + '</p></div></div>' +
       '<div class="fila" style="margin:var(--espacio-3) 0">' + insignia({ verificacion: d.verificacion }) +
-      etiquetaRapido(c) + (c ? '<span class="respuesta">' + icono('rayo') + 'Responde al ' + c.porcentaje + '% en ' + c.dias + (c.dias === 1 ? ' día' : ' días') + '</span>' : '<span class="etiqueta">Sin cifras todavía</span>') + '</div>' +
+      etiquetaRapido(c) + (c && !persona ? '<span class="respuesta">' + icono('rayo') + 'Responde al ' + c.porcentaje + '%' + (c.dias ? ' en ' + c.dias + (c.dias === 1 ? ' día' : ' días') : '') + '</span>' : '') + '</div>' +
       '<p style="margin:0">' + h(d.descripcion || 'Aquí va la frase que cuenta cómo es su negocio.') + '</p>' +
       (datos.length ? '<div class="fila" style="margin-top:var(--espacio-3)">' + datos.map(function (x) { return '<span class="etiqueta">' + h(x) + '</span>'; }).join('') + '</div>' : '') +
       (o.suficientes && o.lineas[0] ? '<p class="nota" style="margin:var(--espacio-3) 0 0">' + icono('check') + o.lineas[0].positivas + ' de ' + o.lineas[0].de + ' ' + h(o.lineas[0].texto) + '</p>' : '');
@@ -3617,7 +3618,7 @@
     var semana = citasDe(e).filter(function (p) { var d = diaDeCita(p.entrevista); return d >= hoy && d < hoy + 7; })
       .sort(function (x, y) { return A.horasParaLaCita(x.entrevista) - A.horasParaLaCita(y.entrevista); });
     var prox = semana.filter(function (p) { return A.horasParaLaCita(p.entrevista) > 0; })[0];
-    var respuesta = r ? (sello && sello.ganado ? estadoV('ok', 'rayo', h(VN.mantieneSello)) : '<span class="chico medio">' + h(rellenar(VN.enDias, { dias: r.dias + (r.dias === 1 ? ' día' : ' días') })) + '</span>')
+    var respuesta = r ? (sello && sello.ganado ? estadoV('ok', 'rayo', h(VN.mantieneSello)) : '<span class="chico medio">' + (r.dias ? h(rellenar(VN.enDias, { dias: r.dias + (r.dias === 1 ? ' día' : ' días') })) : '') + '</span>')
       : '<span class="chico medio">' + h(VN.seMide) + '</span>';
     return '<div class="cifras">' +
       '<div class="cifra-c"><span class="rotulo">' + h(VN.abiertos) + '</span><b class="cifra">' + A.avisosActivosDe(e.id).length + '</b><a class="enlace" href="#/empresa/avisos">' + h(VN.verAvisos) + '</a></div>' +

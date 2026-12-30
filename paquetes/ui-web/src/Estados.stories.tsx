@@ -2,6 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Confirmacion } from "./Confirmacion.tsx";
 import { LineaDeTiempo, Pastilla } from "./Estados.tsx";
+import { IconoRayo } from "./Iconos.tsx";
 
 const meta: Meta<typeof Pastilla> = {
   title: "Estados/Pastilla",
@@ -15,6 +16,10 @@ export const Espera: Historia = {};
 export const Correcto: Historia = { args: { tono: "correcto", children: "Le interesa" } };
 export const Aviso: Historia = { args: { tono: "aviso", children: "Vence pronto" } };
 export const Cerrado: Historia = { args: { tono: "cerrado", children: "Retirada" } };
+/** Con un ícono más preciso que el de su tono. */
+export const ConSuIcono: Historia = {
+  args: { tono: "correcto", icono: <IconoRayo />, children: "Responde rápido" },
+};
 export const EsperaEnTexto: Historia = {
   args: { forma: "texto", children: "Esperando respuesta" },
 };

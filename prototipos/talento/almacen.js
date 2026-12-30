@@ -2180,22 +2180,22 @@
   function postulacionesDeAviso(avisoId) { return estado.postulaciones.filter(function (p) { return p.avisoId === avisoId; }); }
 
   // Cómo responde una empresa: lo de antes del prototipo más lo de aquí.
-  // Responder es mover la postulación (me interesa, entrevista, contratar o no esta vez)
-  // o cerrar el aviso, que le manda a cada postulante su mensaje. Lo que se cerró
-  // solo por el plazo cuenta como sin respuesta.
+  // Responder es mover la postulación (me interesa, entrevista, contratar o no esta vez).
+  // Cerrar el aviso sin contestar, o dejar que se cierre solo por el plazo, cuenta
+  // como sin respuesta (RF-TAL-65, 30-dic-2026).
   function cifraDeRespuesta(empresaId) {
     var e = empresa_(empresaId);
     var total = e.historico.total, respondidas = e.historico.respondidas, dias = e.historico.dias * e.historico.respondidas;
     estado.postulaciones.forEach(function (p) {
       var a = aviso(p.avisoId);
       if (a.empresaId !== empresaId || p.etapa === 'retirada') return;
-      var respondida = ['interesa', 'entrevista', 'contratado', 'descartado', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1;
+      var respondida = ['interesa', 'entrevista', 'contratado', 'descartado', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1;
       if (!respondida && p.etapa === 'nueva') return; // todavía dentro del plazo: no cuenta
       total += 1;
       if (respondida) { respondidas += 1; dias += Math.max(0, (p.historial[1] ? p.historial[1].fecha : p.movida) - p.fecha); }
     });
     if (total < D.parametros.minimoPostulacionesParaCifra) return null;
-    return { porcentaje: Math.round((respondidas / total) * 100), dias: respondidas ? Math.max(1, Math.round(dias / respondidas)) : null, total: total };
+    return { porcentaje: Math.floor((respondidas / total) * 100), dias: respondidas ? Math.max(1, Math.round(dias / respondidas)) : null, total: total };
   }
   function resumenDeOpiniones(empresaId) {
     var lista = estado.opiniones.filter(function (o) { return o.empresaId === empresaId; });

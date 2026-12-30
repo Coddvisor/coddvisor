@@ -8,7 +8,8 @@
 // perfil) y /__prueba/google-caido (Google deja de responder), y
 // /__prueba/equipo, que suma una cuenta de prueba al equipo de Coddvisor (y, si
 // se le pide, deja su entrada como de hace unas horas),
-// /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan, y
+// /__prueba/plan, que pasa el negocio de una dueña de prueba a otro plan,
+// /__prueba/como-responde, que deja la cifra que el trabajo de cada día pondría, y
 // /__prueba/ruc y /__prueba/ruc-caida, que cambian lo que responde la consulta
 // falsa del RUC, y /__prueba/razones-sociales, que hace la carga del día: lo
 // que en la vida real hacen el equipo, quien cobra y la SUNAT, fuera del
@@ -199,6 +200,30 @@ app.post("/__prueba/plan", async (c) => {
     await pg.exec("set role coddvisor_autenticacion");
   }
   return c.json({ correo, plan });
+});
+app.post("/__prueba/como-responde", async (c) => {
+  const { correo, porcentaje, dias, rapido } = (await c.req.json()) as {
+    correo: string;
+    porcentaje: number;
+    dias: number | null;
+    rapido: boolean;
+  };
+  // Medirla de verdad pide personas que postularon hace días: eso lo prueba paquetes/base. Aquí, lo que se ve.
+  if (!PERSONAS_DE_PRUEBA.some((p) => p.correo === correo)) return c.json({}, 400);
+  await pg.exec("reset role");
+  try {
+    await pg.query(
+      `insert into control.respuesta_del_negocio (negocio_id, fecha_de_la_medida, porcentaje, dias, es_rapida)
+       select m.tenant_id, current_date, $2, $3, $4 from identidad.membresia m join control.cuenta c on c.id = m.cuenta_id
+        where c.correo = $1 and m.es_principal
+       on conflict (negocio_id) do update
+         set porcentaje = excluded.porcentaje, dias = excluded.dias, es_rapida = excluded.es_rapida`,
+      [correo, porcentaje, dias, rapido],
+    );
+  } finally {
+    await pg.exec("set role coddvisor_autenticacion");
+  }
+  return c.json({ correo });
 });
 app.post("/__prueba/ruc", async (c) => {
   const { ruc, situacion } = (await c.req.json()) as { ruc: string; situacion: SituacionDelRuc };

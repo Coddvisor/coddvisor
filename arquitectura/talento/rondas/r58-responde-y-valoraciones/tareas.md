@@ -36,13 +36,13 @@ necesitan la 1. La 3 necesita además que R51 esté completa en `main`.
 
 ## Solicitud 2: el aviso y Mi negocio
 
-- [ ] T10 El ícono, los textos y la maqueta del rediseño. Cumple: EX-08, EX-18. Hecho
+- [x] T10 El ícono, los textos y la maqueta del rediseño. Cumple: EX-08, EX-18. Hecho
   cuando: la historia del ícono pasa en claro y en oscuro, y la maqueta dice lo mismo que
   producción.
-- [ ] T11 «Quién es el negocio» dice cómo responde. Necesita: T7, T10. Cumple: RF-TAL-54,
+- [x] T11 «Quién es el negocio» dice cómo responde. Necesita: T7, T10. Cumple: RF-TAL-54,
   RF-TAL-65, EX-22. Hecho cuando: el navegador muestra la cifra alta, la baja, solo la
   etiqueta y nada, también si el negocio no llenó su ficha.
-- [ ] T12 La vista previa y la línea de qué se mide en Mi negocio. Necesita: T8, T11.
+- [x] T12 La vista previa y la línea de qué se mide en Mi negocio. Necesita: T8, T11.
   Cumple: RF-TAL-54, EX-14. Hecho cuando: la vista previa dice lo mismo que el aviso,
   letra por letra, y sin cifra se lee desde cuándo sale.
 - [ ] T13 Las capturas con la maqueta al lado, el peso y el visto bueno de FA. Necesita:

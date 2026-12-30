@@ -227,6 +227,7 @@
     "5f530b7ad001": "bg-link rounded-pill size-1",
     "600d2856ad2d": "flex flex-col gap-1 items-start me-12 self-start",
     "6213d8fc0dd5": "desktop:col-start-1 desktop:row-start-1 flex flex-col gap-6 min-w-0 tablet:gap-6",
+    "6266672b911d": "[&>svg]:shrink-0 [&>svg]:size-icon-sm [&>svg]:text-primary-edge font-medium gap-2 inline-flex items-center min-w-0 text-secondary-foreground text-small wrap-anywhere",
     "6292e4a898b8": "font-medium m-0 min-w-0 text-card-title-wide text-foreground wrap-anywhere",
     "6338b11a267a": "@max-[theme(--breakpoint-tablet)]:block pb-3 px-3",
     "63a9236fa5ce": "[&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-muted-foreground [&>svg]:w-icon-md flex font-sans gap-2 leading-body text-muted-foreground text-pretty text-small wrap-anywhere",
@@ -1451,7 +1452,12 @@
       }
     },
     "lineaDeDatos": {
-      "(de fábrica)": {
+      "destacado=true": {
+        "base": "e3b0c44298fc",
+        "dato": "6266672b911d",
+        "raiz": "03232cb13643"
+      },
+      "destacado=false": {
         "base": "e3b0c44298fc",
         "dato": "f1cb95c6f8cf",
         "raiz": "03232cb13643"

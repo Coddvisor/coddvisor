@@ -313,6 +313,71 @@ test("RF-TAL-54, RF-TAL-04: con RUC de persona no hay nombre ni frase, ni en la 
   await abrirMiNegocio(page);
   expect(await loQueDice(vistaPrevia(page))).toBe(enElAviso);
   await revisar(page, "Mi negocio, con RUC de una persona");
+
+  // RF-TAL-65: de una persona, solo la etiqueta; los números no viajan ni se ven.
+  await alServidor("/__prueba/como-responde", {
+    correo: PERSONAS.duenaEnPersona.correo,
+    porcentaje: 93,
+    dias: 2,
+    rapido: true,
+  });
+  await abrirMiNegocio(page);
+  await expect(vistaPrevia(page)).toContainText(texto("talento.negocio.responde.rapido"));
+  await expect(page.getByText(texto("talento.negocio.medicion.de_persona"))).toBeVisible();
+  const conEtiqueta = await abrirElAviso(browser, aviso);
+  await expect(quienEs(conEtiqueta)).toContainText(texto("talento.negocio.responde.rapido"));
+  for (const donde of [quienEs(conEtiqueta), vistaPrevia(page)])
+    await expect(donde).not.toContainText("93");
+  await conEtiqueta.context().close();
+});
+
+test("RF-TAL-65, RF-TAL-54, EX-14: cómo responde: nada hasta que se puede medir, la cifra alta con su etiqueta y la baja sola, igual en el aviso y en Mi negocio", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const PUESTO = "Panadera del turno de la mañana";
+  await conNegocio(page, PERSONAS.duenaConCifra, "Panadería Trigo Dorado");
+  const aviso = await enviarAviso(page, PUESTO);
+  const equipo = await entrarComoEquipo(browser, PERSONAS.equipoConCifra);
+  await aprobar(equipo, PUESTO);
+  await equipo.context().close();
+
+  // Sin cifra ni ficha, el aviso no lleva la tarjeta, y Mi negocio dice desde cuándo sale.
+  let visita = await abrirElAviso(browser, aviso);
+  await expect(quienEs(visita)).toHaveCount(0);
+  await visita.context().close();
+  await abrirMiNegocio(page);
+  await expect(vistaPrevia(page)).not.toContainText("Responde");
+  const { datos } = await api<FichaDelNegocio>(page, RUTA);
+  const falta = texto("talento.negocio.medicion.desde_varias", {
+    n: String(datos.medicion?.minimoDePersonas),
+  });
+  await expect(page.getByRole("main")).toContainText(falta);
+  await revisar(page, "Mi negocio, todavía sin cifra");
+
+  const RAPIDO = texto("talento.negocio.responde.rapido");
+  for (const [medida, dice] of [
+    [{ porcentaje: 93, dias: 2, rapido: true }, "Responde al 93% en 2 días"],
+    [{ porcentaje: 40, dias: 6, rapido: false }, "Responde al 40% en 6 días"],
+  ] as const) {
+    await alServidor("/__prueba/como-responde", {
+      correo: PERSONAS.duenaConCifra.correo,
+      ...medida,
+    });
+    // El negocio no llenó su ficha: la tarjeta sale igual, con cómo responde.
+    visita = await abrirElAviso(browser, aviso);
+    await expect(quienEs(visita)).toContainText(dice);
+    await expect(quienEs(visita).getByText(RAPIDO)).toHaveCount(medida.rapido ? 1 : 0);
+    const enElAviso = await loQueDice(quienEs(visita));
+    await revisar(visita, `el aviso: ${dice}`);
+    await visita.context().close();
+    await abrirMiNegocio(page);
+    await expect(vistaPrevia(page)).toContainText(dice);
+    expect(await loQueDice(vistaPrevia(page))).toBe(enElAviso);
+    await expect(page.getByRole("main")).not.toContainText(falta);
+  }
+  await revisar(page, "Mi negocio, con su cifra");
 });
 
 test("RF-TAL-54: cada error sale junto a su campo, la segunda persona lee que cambió y conserva lo escrito, y sin red también", async ({
