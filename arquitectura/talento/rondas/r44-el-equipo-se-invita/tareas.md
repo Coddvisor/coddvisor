@@ -87,12 +87,12 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 
 ## Solicitud 2: el correo y las rutas
 
-- [ ] T21 `paquetes/correo`: el puerto, Resend, el falso y el apagado. Cumple:
+- [x] T21 `paquetes/correo`: el puerto, Resend, el falso y el apagado. Cumple:
   RF-TAL-52. Hecho cuando: manda la llave que evita el repetido, y sin respuesta a
-  tiempo lo dice.
-- [ ] T22 `PlantillaDeCorreo`, con los colores del sistema y su versión en texto.
+  tiempo lo dice. (hecha por FA, 2026-12-30)
+- [x] T22 `PlantillaDeCorreo`, con los colores del sistema y su versión en texto.
   Necesita: T21. Cumple: RNF-USA-01. Hecho cuando: no escribe un color, y un nombre
-  con marcas HTML sale como texto.
+  con marcas HTML sale como texto. (hecha por FA, 2026-12-30)
 - [ ] T23 Tomar y anotar un envío de la bandeja. Necesita: T20. Cumple: RF-TAL-52.
   Hecho cuando: lo cancelado y lo reemplazado no salen, y dos trabajadores no
   toman el mismo.
