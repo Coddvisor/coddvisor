@@ -4,7 +4,8 @@
 import { texto } from "@coddvisor/textos/equipo";
 import { AvisoDeError, CampoDeTexto, Formulario } from "@coddvisor/ui-web";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { type Fallo, textoDelFallo } from "../fallo.ts";
+import type { Fallo } from "../fallo.ts";
+import { textoDelFallo } from "./fallo.ts";
 
 const NO_VALE = "identidad.errores.codigo_no_vale";
 const FORMA = /^\d{6}$/;

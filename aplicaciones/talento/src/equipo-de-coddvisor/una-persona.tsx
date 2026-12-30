@@ -21,7 +21,7 @@ import {
 } from "@coddvisor/ui-web";
 import { type FormEvent, useState } from "react";
 import { operar } from "../cliente.ts";
-import { type Fallo, textoDelFallo } from "../fallo.ts";
+import type { Fallo } from "../fallo.ts";
 import { dia, momento } from "../formato.ts";
 import {
   CAMBIO,
@@ -34,6 +34,7 @@ import {
 import { ConCodigo } from "./con-codigo.tsx";
 import { buscarPorCorreo, type Listas, type Persona, RUTA } from "./datos.ts";
 import { Correo, SuAcceso } from "./estados.tsx";
+import { textoDelFallo } from "./fallo.ts";
 import type { Panel } from "./pasos.ts";
 import { loQuePuede, nombreDelRol, opcionesDeRol } from "./roles.ts";
 

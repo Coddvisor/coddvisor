@@ -7,6 +7,7 @@ import configuracion from "./catalogo/es-PE/configuracion.json" with { type: "js
 import entrada from "./catalogo/es-PE/entrada.json" with { type: "json" };
 import formato from "./catalogo/es-PE/formato.json" with { type: "json" };
 import identidad from "./catalogo/es-PE/identidad.json" with { type: "json" };
+import identidadEquipo from "./catalogo/es-PE/identidad-equipo.json" with { type: "json" };
 import movil from "./catalogo/es-PE/movil.json" with { type: "json" };
 import talento from "./catalogo/es-PE/talento.json" with { type: "json" };
 import talentoCorreo from "./catalogo/es-PE/talento-correo.json" with { type: "json" };
@@ -29,6 +30,7 @@ export const { conFecha, existe, formatoDe, importe, numero, texto, todas } = cr
   [
     configuracion,
     identidad,
+    identidadEquipo,
     talento,
     talentoCorreo,
     talentoCv,

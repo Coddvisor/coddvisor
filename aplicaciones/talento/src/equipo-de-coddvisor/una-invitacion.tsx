@@ -13,7 +13,7 @@ import {
 } from "@coddvisor/ui-web";
 import { useState } from "react";
 import { operar } from "../cliente.ts";
-import { type Fallo, textoDelFallo } from "../fallo.ts";
+import type { Fallo } from "../fallo.ts";
 import { momento } from "../formato.ts";
 import {
   CAMBIO,
@@ -26,6 +26,7 @@ import {
 import { ConCodigo } from "./con-codigo.tsx";
 import { buscarPorCorreo, type Invitacion, RUTA } from "./datos.ts";
 import { ComoVaElCorreo, Correo, noSalio } from "./estados.tsx";
+import { textoDelFallo } from "./fallo.ts";
 import type { Panel } from "./pasos.ts";
 import { nombreDelRol } from "./roles.ts";
 

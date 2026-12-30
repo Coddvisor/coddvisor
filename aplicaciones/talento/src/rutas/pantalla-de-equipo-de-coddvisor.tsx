@@ -33,10 +33,10 @@ import {
 } from "../equipo-de-coddvisor/datos.ts";
 import { ElPanel } from "../equipo-de-coddvisor/el-panel.tsx";
 import { ComoVaElCorreo, Correo, SuAcceso } from "../equipo-de-coddvisor/estados.tsx";
+import { textoDelFallo } from "../equipo-de-coddvisor/fallo.ts";
 import { quePaso, quienLoHizo } from "../equipo-de-coddvisor/historial.ts";
 import { type Borrador, type Panel, venceEl } from "../equipo-de-coddvisor/pasos.ts";
 import { nombreDelRol, rolDeSiempre } from "../equipo-de-coddvisor/roles.ts";
-import { textoDelFallo } from "../fallo.ts";
 import { momento, numero } from "../formato.ts";
 import { recuperarElFoco } from "../pagina-abierta.ts";
 import { EntrarAlPanel } from "../piezas/entrar-al-panel.tsx";
