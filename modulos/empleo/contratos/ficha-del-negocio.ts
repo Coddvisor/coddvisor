@@ -1,6 +1,7 @@
 // La ficha del negocio (RF-TAL-54, R46): lo que ve y guarda «Mi negocio», lo que el
 // aviso dice del negocio, y el cambio de nombre o de frase que lee el equipo.
 import { z } from "@hono/zod-openapi";
+import { GuardarLocal } from "./local.ts";
 import { SITUACIONES_DEL_IDENTIFICADOR } from "./valores.ts";
 
 const Codigo = z.string().regex(/^[a-z][a-z_]*$/);
@@ -85,6 +86,8 @@ export const GuardarFicha = z
     desdeAnio: z.number().int().min(0).max(2_147_483_647).nullable(),
     tamano: Codigo.nullable(),
     frase: TextoEscrito.nullable(),
+    /** El local que se corrigió o se sumó en la misma pantalla. Se guarda todo o nada (RF-TAL-32, R60). */
+    local: GuardarLocal.optional(),
   })
   .openapi("GuardarFicha");
 export type GuardarFicha = z.infer<typeof GuardarFicha>;

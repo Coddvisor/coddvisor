@@ -828,7 +828,11 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         "select empleo.mi_entrevista($1) as e",
         [id],
       );
-      return { ...f.p, entrevista: e?.e ?? null };
+      const [antes] = await tx.consultar<{ d: string | null }>(
+        "select empleo.distrito_al_postular($1) as d",
+        [id],
+      );
+      return { ...f.p, entrevista: e?.e ?? null, distritoAlPostular: antes?.d ?? null };
     });
     if (es(r)) return fallar(r.fallo, DE_LA_POSTULACION);
     if (!r.ok) return fallar({ status: 404, clave: "talento.errores.postulacion_no_encontrada" });
@@ -840,6 +844,7 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         opcionId: p.opcionPublicadaId,
         puesto: p.puesto,
         distrito: p.distrito,
+        distritoAlPostular: p.distritoAlPostular,
         situacion: p.situacion,
         motivo: p.motivo,
         copia: p.copia,

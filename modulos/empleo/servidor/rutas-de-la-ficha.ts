@@ -10,9 +10,16 @@ import {
   GuardarFicha,
   ResolverCambioDeFicha,
 } from "../contratos/ficha-del-negocio.ts";
+import type { GuardarLocal } from "../contratos/local.ts";
 import type { EsDePersonaNatural, SituacionDelIdentificador } from "../contratos/puertos.ts";
 import { ConId, crearContextos, cuerpo, fecha, json, problema } from "./comun.ts";
-import { conOtraClave, datoDeLaFicha, FalloEnLaTransaccion, respuesta } from "./problema.ts";
+import {
+  conOtraClave,
+  datoDeLaFicha,
+  FalloEnLaTransaccion,
+  falloDeLaBase,
+  respuesta,
+} from "./problema.ts";
 import type { Transaccion } from "./puertas.ts";
 
 /** Lo que la base dice de un aviso, dicho de la ficha. */
@@ -51,7 +58,9 @@ const rutaGuardar = createRoute({
     400: problema("Datos inválidos"),
     403: problema("Sin sesión, o no administra todo el negocio"),
     404: problema("Sin un negocio activo, o ya no es parte de él"),
-    409: problema("La ficha cambió desde que se abrió"),
+    409: problema(
+      "La ficha o el local cambiaron desde que se abrieron, o el local tiene una entrevista que no pasó",
+    ),
     422: problema("Un dato no sirve: el detalle dice su campo"),
     503: problema("El país no tiene su política o su zona horaria"),
   },
@@ -91,6 +100,37 @@ const rutaResolver = createRoute({
     409: problema("El negocio lo cambió desde que se leyó, o ya no espera"),
   },
 });
+
+/** Lo que falla al guardar el local, dicho del local: su versión no es la de la ficha. */
+const DEL_LOCAL = {
+  "talento.errores.no_encontrado": "talento.errores.local.no_encontrado",
+  "talento.errores.aviso_cambio": "talento.errores.local.cambio",
+  "talento.errores.operacion_repetida": "talento.errores.local.cambio",
+} as const;
+
+/**
+ * El local de «Guardar cambios», en la misma transacción que la ficha y antes que ella: es
+ * el orden de los candados de la base. Lo que falla se dice del local, y se deshace todo.
+ */
+async function guardarLocal(tx: Transaccion, l: GuardarLocal): Promise<void> {
+  const elegido = l.distrito;
+  try {
+    await tx.consultar("select empleo.guardar_local($1, $2, $3, $4, $5, $6, $7, $8)", [
+      l.opId,
+      "id" in l ? l.id : null,
+      "id" in l ? l.version : null,
+      l.nombre,
+      l.direccion,
+      elegido && "escrito" in elegido ? elegido.escrito : null,
+      elegido && "codigo" in elegido ? elegido.codigo : null,
+      "zonaHoraria" in l ? l.zonaHoraria : null,
+    ]);
+  } catch (e) {
+    const fallo = falloDeLaBase(e);
+    if (fallo) throw new FalloEnLaTransaccion(conOtraClave(fallo, DEL_LOCAL));
+    throw e;
+  }
+}
 
 /** La ficha como la da empleo.mi_ficha: siempre con el identificador, que aquí se filtra. */
 interface FichaDeLaBase extends Omit<FichaDelNegocio, "ruc"> {
@@ -160,6 +200,7 @@ export function rutasDeLaFicha(
   app.openapi(rutaGuardar, async (c) => {
     const p = c.req.valid("json");
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      if (p.local) await guardarLocal(tx, p.local);
       await tx.consultar("select empleo.guardar_ficha($1, $2, $3, $4, $5, $6, $7)", [
         p.opId,
         p.version,
