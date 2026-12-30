@@ -320,16 +320,18 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
         clave: "enviar_correos",
         soloSi: "identidad.hay_correos_por_mandar('talento')",
       },
+      { nombre: "limpiar_codigos", cada: "15 8 * * *", clave: "limpiar_codigos" },
       { nombre: "planear_revision_de_ruc", cada: "0 * * * *", clave: "planear_revision_de_ruc" },
     ]);
   });
 
-  it("RF-TAL-52: enviar_correos y cuidar_el_equipo corren por la cola, también sin la llave del correo", async () => {
+  it("RF-TAL-52, RF-TAL-55: enviar_correos, cuidar_el_equipo y limpiar_codigos corren por la cola, también sin la llave del correo", async () => {
     await trabajador.cola.encolar("enviar_correos", {}, { unoPorClave: "enviar_correos" });
     await trabajador.cola.encolar("cuidar_el_equipo", {}, { unoPorClave: "cuidar_el_equipo" });
+    await trabajador.cola.encolar("limpiar_codigos", {}, { unoPorClave: "limpiar_codigos" });
     expect(await trabajador.correr()).toEqual({
-      tomados: 2,
-      terminados: 2,
+      tomados: 3,
+      terminados: 3,
       reintentados: 0,
       abandonados: 0,
     });

@@ -375,8 +375,12 @@ donde ya nacen con Google.
     conexión.
   - Quien pide para el correo de otra persona puede notar, por el tope, que hace poco
     se pidió uno. No dice si tiene cuenta.
-- **Falta** el trabajo que vacía los códigos viejos (`identidad.limpiar_codigos`):
-  lo trae T24 de R47, que espera a T25 de R44. No se enciende sin él.
+- **Cada día se vacían los códigos viejos.** El trabajo `limpiar_codigos`
+  (`servidor/trabajos.ts`), a las 8:15 UTC, quita la huella de la conexión de los que
+  pasaron un día y lo demás de los que pasaron 30
+  (`identidad.dias_para_vaciar_un_codigo`), por vueltas de 500 hasta que no queda
+  nada. Su hora la deja «Preparar la base de Talento»: hasta que ese flujo corre, no se
+  limpia nada, y no se enciende la entrada con el correo.
 
 ## La entrada la pone la aplicación (6-dic-2026)
 
