@@ -17,8 +17,10 @@ import { fileURLToPath } from "node:url";
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { LO_DEL_CORREO_DEL_EQUIPO } from "../src/entorno.ts";
 import {
   type Ejecutor,
+  guardarElCorreoDelEquipo,
   leerEntornoDePreparar,
   prepararClaves,
   prepararCuentas,
@@ -119,6 +121,65 @@ describe("RNF-PRO-05: la entrada de preparar se niega fuera del proyecto de Tale
     const m = falla({ ...BUEN_ENTORNO, TALENTO_TRABAJOS_SECRETO: "corto y con espacios" });
     assert.match(m, /TALENTO_TRABAJOS_SECRETO/);
     assert.notInclude(m, "corto y con espacios");
+  });
+
+  it("RF-TAL-52, RNF-SEG-02: la llave de Resend y la dirección de las invitaciones van juntas; una mal escrita se detiene sin repetirla", () => {
+    const bien = {
+      TALENTO_CORREO_DEL_EQUIPO_LLAVE: "re_llave_de_prueba_0123",
+      TALENTO_CORREO_DEL_EQUIPO_DIRECCION: " Equipo@Avisos.example.com ",
+    };
+    assert.deepStrictEqual(
+      leerEntornoDePreparar({ ...BUEN_ENTORNO, ...bien }, []).correoDelEquipo,
+      { llave: "re_llave_de_prueba_0123", direccion: "equipo@avisos.example.com" },
+    );
+    assert.isUndefined(leerEntornoDePreparar(BUEN_ENTORNO, []).correoDelEquipo);
+    // Una sola: el correo queda apagado, y no se niega a preparar lo demás.
+    for (const [variable, valor] of Object.entries(bien))
+      assert.isUndefined(
+        leerEntornoDePreparar({ ...BUEN_ENTORNO, [variable]: valor }, []).correoDelEquipo,
+        variable,
+      );
+    for (const [variable, mal] of [
+      ["TALENTO_CORREO_DEL_EQUIPO_LLAVE", 're_con"comillas y espacios'],
+      ["TALENTO_CORREO_DEL_EQUIPO_DIRECCION", "Equipo <equipo@avisos.example.com>"],
+    ] as const) {
+      const m = falla({ ...BUEN_ENTORNO, ...bien, [variable]: mal });
+      assert.include(m, variable);
+      assert.notInclude(m, mal);
+      assert.match(m, /No se tocó la base/);
+    }
+  });
+
+  it("RF-TAL-52: lo del correo se guarda en las funciones de Supabase con los nombres que ellas leen, y sin repetir los valores", async () => {
+    const guardados: Record<string, string>[] = [];
+    const dicho: string[] = [];
+    const guardar = async (s: Record<string, string>) => void guardados.push(s);
+    const entrada = (extra: Record<string, string>) =>
+      leerEntornoDePreparar({ ...BUEN_ENTORNO, ...extra }, []);
+    await guardarElCorreoDelEquipo(
+      entrada({
+        TALENTO_CORREO_DEL_EQUIPO_LLAVE: "re_llave_de_prueba_0123",
+        TALENTO_CORREO_DEL_EQUIPO_DIRECCION: "equipo@avisos.example.com",
+      }),
+      guardar,
+      (l) => dicho.push(l),
+    );
+    assert.deepStrictEqual(guardados, [
+      {
+        CORREO_DEL_EQUIPO_LLAVE: "re_llave_de_prueba_0123",
+        CORREO_DEL_EQUIPO_DIRECCION: "equipo@avisos.example.com",
+      },
+    ]);
+    assert.deepStrictEqual(
+      Object.keys(guardados[0] ?? {}).filter((k) => !(k in LO_DEL_CORREO_DEL_EQUIPO)),
+      [],
+    );
+    // Sin algo, no guarda nada y dice que ese correo no sale.
+    await guardarElCorreoDelEquipo(entrada({}), guardar, (l) => dicho.push(l));
+    assert.lengthOf(guardados, 1);
+    assert.include(dicho.at(-1) ?? "", "TALENTO_CORREO_DEL_EQUIPO_LLAVE");
+    for (const valor of ["re_llave_de_prueba_0123", "equipo@avisos.example.com"])
+      assert.notInclude(dicho.join("\n"), valor);
   });
 
   it("RNF-PRO-05: ningún mensaje repite la conexión ni su clave", () => {

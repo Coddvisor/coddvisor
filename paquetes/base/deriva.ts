@@ -109,6 +109,11 @@ const LA_LISTA_DEL_EQUIPO: Readonly<Record<string, string>> = {
   "identidad.cancelar_lo_que_mando": MUEVE_LA_LISTA,
   "identidad.vino_de_un_pedido": MUEVE_LA_LISTA,
   "identidad.lo_cerrado_no_revive": `${MUEVE_LA_LISTA}. Su disparador en control.alta_permitida tampoco cuenta: lo nombra`,
+  "identidad.tomar_correo_al_equipo": MUEVE_LA_LISTA,
+  "identidad.anotar_correo_al_equipo": MUEVE_LA_LISTA,
+  "identidad.hay_correos_por_mandar": MUEVE_LA_LISTA,
+  "identidad.numeros_del_equipo": MUEVE_LA_LISTA,
+  "identidad.ya_hizo_en_el_equipo": MUEVE_LA_LISTA,
 };
 
 /**

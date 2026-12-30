@@ -24,6 +24,8 @@ const POR_SU_NOMBRE: Readonly<Record<string, MotivoDeNoSalir>> = {
   // El primer pedido con esta llave todavía está en camino.
   concurrent_idempotent_requests: "sin_respuesta",
   invalid_idempotent_request: "llave_usada",
+  // Está mal la dirección de donde sale, no la de quien recibe: sale al corregirla.
+  invalid_from_address: "sin_permiso",
 };
 
 function porSuEstado(estado: number): MotivoDeNoSalir {
