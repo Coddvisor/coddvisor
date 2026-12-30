@@ -141,6 +141,9 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
   // La ficha del negocio (R46 de Talento, RF-TAL-54).
   "identidad.cambiar_nombre_del_negocio":
     "la llama solo Talento, donde el nombre nuevo de un negocio espera al equipo; en la base del ERP nadie cambia el nombre todavía",
+  // Corregir un local (R60 de Talento, RF-TAL-32).
+  "identidad.corregir_local_de":
+    "la llama solo Talento, que antes mira las citas y los avisos del local; en la base del ERP nadie corrige un local todavía",
   // Entrar con el correo y un código (R47 de Talento): solo existe en Talento.
   "identidad.sumar_google":
     "le suma su Google a una cuenta que nació con un código, y así solo nace en Talento; en la base del ERP ninguna cuenta nace entrando",
@@ -218,6 +221,10 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "llena tablas de las cuentas (el local, su operación), que viven en la base pública (regla 6 de 02). La base del ERP tiene la forma del local olvidado, pero no lo olvida ella: recibe el olvido en la ficha, con el paso 12",
   "identidad.olvidar_locales":
     "la puerta de borrar la dirección, que llena las invitaciones y las operaciones de las cuentas; el ERP no la ofrece hasta el paso 12, y entonces la suma con su propia migración",
+  "empleo.cita_antes_de_mover_el_local":
+    "la función de un disparador del local que mira las citas de Talento: en la base del ERP no hay citas",
+  "empleo.vaciar_lo_del_local":
+    "la función de un disparador del local que vacía lo que Talento guardó de él: en la base del ERP no existe",
   "empleo.al_olvidar_un_local":
     "lo que Talento hace cuando un local se olvida: cierra avisos, cancela citas y lo anota en control.olvido. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
   // R21 de Talento, solicitud 4 (RF-TAL-16).

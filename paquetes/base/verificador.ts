@@ -404,7 +404,7 @@ export const NEGOCIO_SOLO_POR_PUERTA: Readonly<Record<string, string>> = {
   "nucleo.empresa":
     "la empresa nace solo por identidad.abrir_negocio; editarla espera a su puerta, con identidad.administrar",
   "nucleo.establecimiento":
-    "un local se suma solo por las puertas de identidad (agregar_local) y se vacía al borrar su dirección (olvidar_locales), que piden identidad.administrar; corregirlo espera a su puerta",
+    "un local se suma solo por las puertas de identidad (agregar_local) y se vacía al borrar su dirección (olvidar_locales), que piden identidad.administrar; en la base de Talento se corrige por identidad.corregir_local_de, que solo ejecuta empleo.guardar_local",
 };
 // BD-16: la lista cerrada del plano de control. Una tabla de clase control que
 // no figura aquí es una falta; para agregar una se cambia la lista con su

@@ -385,6 +385,18 @@
       "al_olvidar": "Se vacían las de todo aviso del negocio al borrar la dirección de sus locales, y el enlace sigue abriendo por su código (empleo.al_olvidar_un_local)."
     },
     {
+      "columna": "empleo.distrito_anterior_del_aviso.distrito",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: un distrito que su aviso ya mostró en público, que puede ser el de la casa de su dueña.",
+      "para": "Que quien ya postuló lea cuál era el distrito del aviso, si después cambió (RF-TAL-32).",
+      "plazo": {
+        "regla": "Mientras el aviso exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "Se vacía cuando la única persona del negocio borra la dirección de sus locales (RF-TAL-16, empleo.vaciar_lo_del_local)."
+    },
+    {
       "columna": "empleo.ficha_del_negocio.frase",
       "bases": [
         "coddvisor-talento-comunidad"
@@ -414,12 +426,12 @@
       "bases": [
         "coddvisor-talento-comunidad"
       ],
-      "de_quien": "Del negocio que hizo la operación. La de escribir un mensaje lleva el texto que le escribió a la persona; la de responder o proponer una entrevista, lo que decidió sobre su postulación. La de guardar la ficha del negocio, el nombre y la frase que pidió.",
+      "de_quien": "Del negocio que hizo la operación. La de escribir un mensaje lleva el texto que le escribió a la persona; la de responder o proponer una entrevista, lo que decidió sobre su postulación. La de guardar la ficha del negocio, el nombre y la frase que pidió. La de corregir un local, su nombre, su dirección y su distrito.",
       "para": "Que repetir una operación con el mismo op_id no la haga dos veces, y que el mismo op_id con otros datos se rechace (CV051). Es el SHA-256 sin secreto de lo pedido (empleo.huella): firmarla con el secreto de la base, como identidad.huella, queda para su propia solicitud (plan de R21, decisión 12).",
       "plazo": {
-        "regla": "Mientras el negocio exista: nada se borra (BD-10). La de un mensaje a la persona, hasta que su postulación se vacía (talento.dias_para_anonimizar_postulacion después de que el aviso venció o se cerró, o antes si la persona retira la postulación o pide que la olviden). La de guardar la ficha, hasta que guarda otra, cancela el cambio que esperaba o ese cambio se vacía a su plazo."
+        "regla": "Mientras el negocio exista: nada se borra (BD-10). La de un mensaje a la persona, hasta que su postulación se vacía (talento.dias_para_anonimizar_postulacion después de que el aviso venció o se cerró, o antes si la persona retira la postulación o pide que la olviden). La de guardar la ficha, hasta que guarda otra, cancela el cambio que esperaba o ese cambio se vacía a su plazo. La de corregir un local, hasta que se corrige otra vez."
       },
-      "al_olvidar": "La de un mensaje que el negocio le escribió se vacía con su postulación (empleo.vaciar_postulacion). La de guardar la ficha, con ella (empleo.vaciar_ficha). Las demás siguen: lo que piden es del negocio."
+      "al_olvidar": "La de un mensaje que el negocio le escribió se vacía con su postulación (empleo.vaciar_postulacion). La de guardar la ficha, con ella (empleo.vaciar_ficha). La de corregir un local, al borrar su dirección (empleo.vaciar_lo_del_local). Las demás siguen: lo que piden es del negocio."
     },
     {
       "columna": "empleo.operacion_de_persona.huella",

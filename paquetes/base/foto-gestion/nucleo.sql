@@ -82,6 +82,7 @@ create table nucleo.establecimiento (
 -- regla establecimiento_olvido: CHECK (((olvidado_en IS NULL) OR ((nombre IS NULL) AND (direccion IS NULL) AND (distrito IS NULL) AND (division_territorial IS NULL) AND (estado = 'eliminado'::text))))
 -- regla establecimiento_pkey: PRIMARY KEY (tenant_id, id)
 CREATE INDEX establecimiento_empresa ON nucleo.establecimiento USING btree (tenant_id, empresa_id);
+CREATE UNIQUE INDEX establecimiento_nombre_unico ON nucleo.establecimiento USING btree (tenant_id, lower(btrim(regexp_replace(nombre, '\s+'::text, ' '::text, 'g'::text)))) WHERE (estado = 'activo'::text);
 CREATE UNIQUE INDEX establecimiento_pkey ON nucleo.establecimiento USING btree (tenant_id, id);
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON nucleo.establecimiento FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER olvidado_no_cambia BEFORE UPDATE ON nucleo.establecimiento FOR EACH ROW WHEN ((old.olvidado_en IS NOT NULL)) EXECUTE FUNCTION nucleo.local_olvidado_no_cambia();
