@@ -7,6 +7,10 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
+-- Postular y guardar el perfil leen el perfil y después la política: se piden en
+-- ese orden y las dos al empezar, para no cruzarse con quien postula ahora.
+lock table empleo.perfil_postulante, empleo.politica in access exclusive mode;
+
 insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values
   (nucleo.uuid_nuevo(), null, 'talento.dias_para_borrar_el_perfil', '2026-12-29', 30, 'RF-TAL-60, decidido por FA el 29-dic-2026'),
   (nucleo.uuid_nuevo(), null, 'talento.una_cuenta_por_lado', '2026-12-29', 0, 'RF-TAL-60: apagada hasta que Talento abra, decidido por FA el 29-dic-2026');

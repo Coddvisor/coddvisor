@@ -3,8 +3,9 @@
 // persona, deja que los dos pedidos lleguen y lo suelta. Gane quien gane, nunca
 // quedan las dos cosas: un negocio donde trabaja y algo que otro negocio le lee.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { negocioDePrueba } from "../apoyo.ts";
+import { negocioEnPeru } from "../apoyo.ts";
 import {
   cambiarSituacion,
   codigoDelEnlace,
@@ -62,23 +63,44 @@ async function invitarA(p: Persona): Promise<string> {
   return codigoDelEnlace(((await r.json()) as { enlace: string }).enlace);
 }
 
-/** Con el candado de la persona tomado, corre los pedidos, espera a que lleguen y lo suelta. */
-async function conLaPersonaTomada<T>(
-  cuenta: string,
-  esperas: number,
-  pedidos: () => Promise<T>,
-): Promise<T> {
+/** Corre algo con el candado de la persona tomado, y lo suelta pase lo que pase. */
+async function conLaPersonaTomada<T>(cuenta: string, fn: () => Promise<T>): Promise<T> {
   const c = await t.b.dueno.reserve();
-  await c`begin`;
-  await c.unsafe("select pg_advisory_xact_lock(hashtextextended($1, 0))", [
-    `empleo.persona|${cuenta}`,
-  ]);
-  const p = pedidos();
-  await t.esperarEsperas(esperas);
-  await c`commit`;
-  c.release();
-  return p;
+  try {
+    await c`begin`;
+    await c.unsafe("select pg_advisory_xact_lock(hashtextextended($1, 0))", [
+      `empleo.persona|${cuenta}`,
+    ]);
+    return await fn();
+  } finally {
+    await c`commit`;
+    c.release();
+  }
 }
+/**
+ * Con el candado de la persona tomado: primero lo que no espera por ella, que se
+ * responde ahí mismo, y después lo que sí, que se queda esperando. Suelta el
+ * candado cuando todos llegaron y devuelve sus respuestas.
+ */
+async function mientrasEstaTomada(
+  cuenta: string,
+  esperan: () => Promise<Response>[],
+  noEspera?: () => Promise<Response>,
+) {
+  const { enFila, enElMomento } = await conLaPersonaTomada(cuenta, async () => {
+    const pedidos = esperan();
+    const enFila = Promise.all(pedidos);
+    enFila.catch(() => {});
+    await t.esperarEsperas(pedidos.length);
+    return { enFila, enElMomento: await noEspera?.() };
+  });
+  return { respuestas: await enFila, enElMomento };
+}
+/** La respuesta de un pedido que sí se hizo. */
+const de = (r: Response | undefined): Response => {
+  if (!r) throw new Error("Falta una respuesta");
+  return r;
+};
 
 /** Cuántos negocios donde trabaja y cuántas postulaciones vivas tiene. */
 async function comoQuedo(cuenta: string) {
@@ -95,9 +117,11 @@ async function comoQuedo(cuenta: string) {
 describe("RF-TAL-60: dos pedidos a la vez de la misma cuenta", () => {
   it("RF-TAL-60: guarda su perfil y registra su negocio a la vez: queda una sola cosa", async () => {
     const p = await entrar(t);
-    const [perfil, registro] = await conLaPersonaTomada(p.cuenta, 2, () =>
-      Promise.all([guardarPerfil(p), mandar(p, "/api/negocios", negocioDePrueba())]),
-    );
+    const { respuestas } = await mientrasEstaTomada(p.cuenta, () => [
+      guardarPerfil(p),
+      mandar(p, "/api/negocios", negocioEnPeru(rucDePrueba("activo"))),
+    ]);
+    const [perfil, registro] = [de(respuestas[0]), de(respuestas[1])];
     const quedo = await comoQuedo(p.cuenta);
     expect(quedo.trabaja).not.toBe(quedo.perfil);
     if (quedo.trabaja) {
@@ -121,13 +145,13 @@ describe("RF-TAL-60: dos pedidos a la vez de la misma cuenta", () => {
     // Lo leyó antes de postular: entonces no había nada que retirar.
     const antes = await leer();
     // Aceptar no espera a la persona: prueba su candado y, si está ocupado, 503 y se repite.
-    const [envio, aceptada] = await conLaPersonaTomada(p.cuenta, 1, () =>
-      Promise.all([
-        postular(t, p, aviso),
-        mandar(p, "/api/invitaciones/aceptar", { codigo, enterado: antes }),
-      ]),
+    const { respuestas, enElMomento } = await mientrasEstaTomada(
+      p.cuenta,
+      () => [postular(t, p, aviso)],
+      () => mandar(p, "/api/invitaciones/aceptar", { codigo, enterado: antes }),
     );
-    expect(aceptada.status).toBe(503);
+    const envio = de(respuestas[0]);
+    expect(de(enElMomento).status).toBe(503);
     expect(envio.status, await envio.clone().text()).toBe(201);
     // Lo que leyó antes de postular ya no vale: tiene que leerlo otra vez.
     const otraVez = await mandar(p, "/api/invitaciones/aceptar", { codigo, enterado: antes });
@@ -143,12 +167,11 @@ describe("RF-TAL-60: dos pedidos a la vez de la misma cuenta", () => {
     const encargada = await invitada(t, g, "encargado", g.localId);
     expect((await guardarPerfil(encargada)).status).toBe(200);
     await regla(true);
-    const [envio, suspendida] = await conLaPersonaTomada(encargada.cuenta, 2, () =>
-      Promise.all([
-        postular(t, encargada, aviso),
-        cambiarSituacion(g, encargada.membresiaId, "suspender"),
-      ]),
-    );
+    const { respuestas } = await mientrasEstaTomada(encargada.cuenta, () => [
+      postular(t, encargada, aviso),
+      cambiarSituacion(g, encargada.membresiaId, "suspender"),
+    ]);
+    const [envio, suspendida] = [de(respuestas[0]), de(respuestas[1])];
     expect(suspendida.status, await suspendida.clone().text()).toBe(200);
     expect((await problema(envio)).clave).toBe("talento.errores.cuenta_de_un_negocio");
     expect(await comoQuedo(encargada.cuenta)).toMatchObject({ trabaja: true, vivas: 0 });
@@ -163,17 +186,43 @@ describe("RF-TAL-60: dos pedidos a la vez de la misma cuenta", () => {
     expect((await postular(t, encargada, aviso)).status).toBe(201);
     await regla(true);
     const codigo = await invitarA(encargada);
-    const [suspendida, aceptada] = await conLaPersonaTomada(encargada.cuenta, 1, () =>
-      Promise.all([
-        cambiarSituacion(otro, encargada.membresiaId, "suspender"),
-        mandar(encargada, "/api/invitaciones/aceptar", { codigo }),
-      ]),
+    const { respuestas, enElMomento } = await mientrasEstaTomada(
+      encargada.cuenta,
+      () => [cambiarSituacion(otro, encargada.membresiaId, "suspender")],
+      () => mandar(encargada, "/api/invitaciones/aceptar", { codigo }),
     );
+    const suspendida = de(respuestas[0]);
     expect(suspendida.status, await suspendida.clone().text()).toBe(200);
-    expect(aceptada.status).toBe(503);
+    expect(de(enElMomento).status).toBe(503);
     const otraVez = await mandar(encargada, "/api/invitaciones/aceptar", { codigo });
     expect(otraVez.status, await otraVez.clone().text()).toBe(200);
     expect(await comoQuedo(encargada.cuenta)).toMatchObject({ trabaja: true, vivas: 1 });
+  });
+
+  it("RF-TAL-60, RF-TAL-18: si otro negocio tiene una de sus postulaciones, aceptar pide repetir y no frena suspender en el que invita", async () => {
+    const otra = await invitada(t, g, "vendedor", g.localId);
+    const p = await personaConPerfil(t);
+    const codigo = await invitarA(p);
+    expect((await postular(t, p, aviso)).status).toBe(201);
+    const { enterado } = (await (
+      await p.n.pedir(`/api/talento/al-aceptar/${g.negocioId}`)
+    ).json()) as { enterado: string };
+    // El otro negocio está respondiendo: tiene la fila de la postulación.
+    const c = await t.b.dueno.reserve();
+    try {
+      await c`begin`;
+      await c.unsafe("select 1 from empleo.postulacion where cuenta_id = $1 for update", [
+        p.cuenta,
+      ]);
+      expect((await mandar(p, "/api/invitaciones/aceptar", { codigo, enterado })).status).toBe(503);
+      expect((await cambiarSituacion(g, otra.membresiaId, "suspender")).status).toBe(200);
+    } finally {
+      await c`commit`;
+      c.release();
+    }
+    const bien = await mandar(p, "/api/invitaciones/aceptar", { codigo, enterado });
+    expect(bien.status, await bien.clone().text()).toBe(200);
+    expect(await comoQuedo(p.cuenta)).toMatchObject({ trabaja: true, vivas: 0 });
   });
 
   it("RF-TAL-60, RF-TAL-20: el trabajo que borra el perfil salta a quien está haciendo algo, y lo borra en la vuelta siguiente", async () => {
@@ -194,16 +243,13 @@ describe("RF-TAL-60: dos pedidos a la vez de la misma cuenta", () => {
         return f?.n;
       });
     // Con su candado tomado no espera: la deja para después.
-    const c = await t.b.dueno.reserve();
-    await c`begin`;
-    await c.unsafe("select pg_advisory_xact_lock(hashtextextended($1, 0))", [
-      `empleo.persona|${duena.cuenta}`,
-    ]);
-    expect(await trabajo()).toBe(0);
-    await c`commit`;
-    c.release();
+    expect(await conLaPersonaTomada(duena.cuenta, trabajo)).toBe(0);
     expect(await comoQuedo(duena.cuenta)).toMatchObject({ perfil: true });
-    expect(await trabajo()).toBe(1);
+    // Borrarlo y guardarlo a la vez: con la regla encendida, guardarlo no lo trae de vuelta.
+    const [borrados, guardado] = await Promise.all([trabajo(), guardarPerfil(duena)]);
+    expect((await problema(guardado)).clave).toBe("talento.errores.cuenta_de_un_negocio");
+    // Si guardar tenía a la persona, el trabajo la dejó para la vuelta siguiente.
+    if (borrados === 0) expect(await trabajo()).toBe(1);
     expect(await comoQuedo(duena.cuenta)).toMatchObject({ trabaja: true, perfil: false });
   });
 });

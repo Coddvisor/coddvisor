@@ -1578,7 +1578,7 @@ end
 $function$
 ;
 
--- Lo que Talento hace cuando una cuenta entra a trabajar en un negocio (RF-TAL-60), en la misma transacción. Si lo registra y tiene un perfil o postuló, CV481, salvo que ya sea dueña principal de otro. Si acepta una invitación y no trabajaba en ninguno, retira por ella sus postulaciones a otros negocios (empleo.retirar_postulacion_de); si hay alguna y la transacción no trae la huella de haberlas leído (coddvisor.enterado, de empleo.al_aceptar), CV482. No toca su perfil. Reactivar a quien estaba suspendido no hace nada.
+-- Lo que Talento hace cuando una cuenta entra a trabajar en un negocio (RF-TAL-60), en la misma transacción. Si lo registra y tiene un perfil o postuló, CV481, salvo que ya sea dueña principal de otro. Si acepta una invitación y no trabajaba en ninguno, retira por ella sus postulaciones a otros negocios (empleo.retirar_postulacion_de); si hay alguna y la transacción no trae la huella de haberlas leído (coddvisor.enterado, de empleo.al_aceptar), CV482. Si otra operación tiene una de ellas, 55P03, sin esperarla. No toca su perfil. Reactivar a quien estaba suspendido no hace nada.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.al_sumarse_a_un_negocio()
  RETURNS trigger
@@ -1614,6 +1614,10 @@ begin
     -- Acepta una invitación y cruza de lado: se retira lo que otros negocios
     -- todavía leen, si eso es lo que la persona leyó antes de aceptar.
     v_ids := empleo.por_retirar(new.cuenta_id, new.tenant_id);
+    -- Todas trabadas antes de mirarlas, y sin esperar: con los integrantes de este
+    -- negocio ya trabados, esperar a otro negocio frenaría suspender o invitar
+    -- aquí. Si una está ocupada, 55P03: «intente de nuevo».
+    perform 1 from empleo.postulacion p where p.id = any(v_ids) order by p.id for update nowait;
     if pg_catalog.cardinality(v_ids) > 0
        and nullif(pg_catalog.current_setting('coddvisor.enterado', true), '')
            is distinct from empleo.huella(empleo.lo_que_se_retira(new.cuenta_id, v_ids)) then
