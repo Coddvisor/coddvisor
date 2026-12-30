@@ -314,7 +314,17 @@ test("RF-TAL-54, RF-TAL-04: con RUC de persona no hay nombre ni frase, ni en la 
   expect(await loQueDice(vistaPrevia(page))).toBe(enElAviso);
   await revisar(page, "Mi negocio, con RUC de una persona");
 
-  // RF-TAL-65: de una persona, solo la etiqueta; los números no viajan ni se ven.
+  // RF-TAL-65: sin la etiqueta lee desde cuándo se mide, y que nunca saldrán cifras.
+  const { datos: ficha } = await api<FichaDelNegocio>(page, RUTA);
+  for (const t of [
+    texto("talento.negocio.medicion.de_persona"),
+    texto("talento.negocio.medicion.desde_varias", {
+      n: String(ficha.medicion?.minimoDePersonas),
+    }),
+    texto("talento.negocio.ve.responde_persona"),
+  ])
+    await expect(page.getByRole("main")).toContainText(t);
+  // De una persona, solo la etiqueta; los números no viajan ni se ven.
   await alServidor("/__prueba/como-responde", {
     correo: PERSONAS.duenaEnPersona.correo,
     porcentaje: 93,
@@ -354,6 +364,10 @@ test("RF-TAL-65, RF-TAL-54, EX-14: cómo responde: nada hasta que se puede medir
     n: String(datos.medicion?.minimoDePersonas),
   });
   await expect(page.getByRole("main")).toContainText(falta);
+  // La lista de lo que se publica también lo nombra.
+  await expect(tarjeta(page, "talento.negocio.ve.titulo")).toContainText(
+    texto("talento.negocio.ve.responde"),
+  );
   await revisar(page, "Mi negocio, todavía sin cifra");
 
   const RAPIDO = texto("talento.negocio.responde.rapido");

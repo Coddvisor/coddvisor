@@ -2197,6 +2197,11 @@
     if (total < D.parametros.minimoPostulacionesParaCifra) return null;
     return { porcentaje: Math.floor((respondidas / total) * 100), dias: respondidas ? Math.max(1, Math.round(dias / respondidas)) : null, total: total };
   }
+  // Lo que se le muestra a los demás: con RUC de una persona, los números no salen (RF-TAL-65).
+  function numerosPublicos(empresaId) {
+    var v = empresa_(empresaId).verificacion;
+    return v && v.ruc && esRucDePersona(v.ruc) ? null : cifraDeRespuesta(empresaId);
+  }
   function resumenDeOpiniones(empresaId) {
     var lista = estado.opiniones.filter(function (o) { return o.empresaId === empresaId; });
     var resultado = { total: lista.length, suficientes: lista.length >= D.parametros.minimoOpinionesParaMostrar, lineas: [] };
@@ -2457,12 +2462,13 @@
   // «Respondió a X de las Y personas que postularon en {mes}»: el mes calendario anterior. Lo de antes
   // del prototipo (historicoMesPasado) más lo de aquí. Con pocas postulaciones no se dice.
   function respondioElMesPasado(empresaId) {
+    if (!numerosPublicos(empresaId)) return null;
     var e = empresa_(empresaId), mes = mesDe(estado.hoy) - 1, hm = e.historicoMesPasado || { total: 0, respondidas: 0 };
     var x = hm.respondidas, y = hm.total;
     estado.postulaciones.forEach(function (p) {
       if (mesDe(p.fecha) !== mes || p.etapa === 'retirada' || p.etapa === 'nueva' || aviso(p.avisoId).empresaId !== empresaId) return;
       y += 1;
-      if (['interesa', 'entrevista', 'contratado', 'descartado', 'cerrada', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1) x += 1;
+      if (['interesa', 'entrevista', 'contratado', 'descartado', 'reserva', 'sin_decision'].indexOf(p.etapa) !== -1) x += 1;
     });
     if (y < D.parametros.minimoPostulacionesParaCifra) return null;
     var nombreMes = new Date(Date.UTC(Math.floor(mes / 12), mes % 12, 1)).toLocaleDateString(D.pais.idioma, { month: 'long', timeZone: 'UTC' }).toLowerCase();
@@ -2621,7 +2627,7 @@
     moverEtapa: moverEtapa, agregarMensaje: agregarMensaje,
     aviso: aviso, empresa: empresa_, postulante: postulante, postulacion: postulacion, cuenta: cuenta,
     postulanteDeCuenta: postulanteDeCuenta, empresaDeCuenta: empresaDeCuenta, mensajesDe: mensajesDe,
-    postulacionesDeAviso: postulacionesDeAviso, cifraDeRespuesta: cifraDeRespuesta,
+    postulacionesDeAviso: postulacionesDeAviso, cifraDeRespuesta: cifraDeRespuesta, numerosPublicos: numerosPublicos,
     resumenDeOpiniones: resumenDeOpiniones, avisosActivosDe: avisosActivosDe, cupoDelMes: cupoDelMes,
     cicloActual: cicloActual, suscripcionSiguiente: suscripcionSiguiente, planPorClave: planPorClave,
     invitar: invitar, invitacionDe: invitacionDe, invitacionesDeEmpresa: invitacionesDeEmpresa, consumirInvitacion: consumirInvitacion, responderInvitacion: responderInvitacion,

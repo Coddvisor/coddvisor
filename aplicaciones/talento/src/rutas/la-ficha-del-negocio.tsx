@@ -142,18 +142,18 @@ function ComoSeMide({ ficha: f }: { readonly ficha: FichaDelNegocio }) {
       }),
       { dias: String(diasParaResponder) },
     ),
-    // Con RUC de persona, sin la etiqueta no se sabe si faltan personas o si no la gana: se dice solo lo que es verdad.
-    f.ruc.esDePersona
-      ? texto("talento.negocio.medicion.de_persona")
-      : f.comoResponde
-        ? null
-        : texto(
-            claveSegunCantidad(minimoDePersonas, {
-              una: "talento.negocio.medicion.desde_una",
-              varias: "talento.negocio.medicion.desde_varias",
-            }),
-            { n: String(minimoDePersonas) },
-          ),
+    f.ruc.esDePersona ? texto("talento.negocio.medicion.de_persona") : null,
+    // Dice desde cuándo se mide, no que falten personas: con RUC de persona, o con un RUC sin consultar, puede no salir
+    // por otra cosa.
+    f.comoResponde
+      ? null
+      : texto(
+          claveSegunCantidad(minimoDePersonas, {
+            una: "talento.negocio.medicion.desde_una",
+            varias: "talento.negocio.medicion.desde_varias",
+          }),
+          { n: String(minimoDePersonas) },
+        ),
   ];
   return <Parrafo tono="suave">{frases.filter(Boolean).join(" ")}</Parrafo>;
 }
@@ -724,6 +724,7 @@ const QUE_SE_VE = (esDePersona: boolean) =>
     ? ([
         ["talento.negocio.ve.ficha_persona", true, true],
         ["talento.negocio.ve.ruc_persona", true, true],
+        ["talento.negocio.ve.responde_persona", true, true],
         ["talento.negocio.ve.distrito", true, true],
         ["talento.negocio.ve.direccion", false, true],
         ["talento.negocio.ve.numero_persona", false, false],
@@ -731,6 +732,7 @@ const QUE_SE_VE = (esDePersona: boolean) =>
     : ([
         ["talento.negocio.ve.ficha", true, true],
         ["talento.negocio.ve.ruc", true, true],
+        ["talento.negocio.ve.responde", true, true],
         ["talento.negocio.ve.distrito", true, true],
         ["talento.negocio.ve.direccion", false, true],
         ["talento.negocio.ve.numero", false, false],

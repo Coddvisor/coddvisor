@@ -650,7 +650,7 @@
 
   // ---------- Piezas compartidas ----------
   function bloqueReputacion(empresaId) {
-    var c = A.cifraDeRespuesta(empresaId);
+    var c = A.numerosPublicos(empresaId);
     var html = '<h3>Cómo responde</h3>';
     html += c
       ? '<p><strong class="cifra">' + c.porcentaje + '%</strong> de las postulaciones recibieron respuesta' + (c.dias ? ', en <strong class="cifra">' + c.dias + '</strong> ' + (c.dias === 1 ? 'día' : 'días') + ' en promedio' : '') + '.</p>'
@@ -1091,7 +1091,7 @@
   // ejemplo es decorativo y no se lee en voz alta.
   function tarjetaFlotante(p, real) {
     var T = D.portada.postulante.conCuenta;
-    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), c = A.cifraDeRespuesta(e.id), pg = partesDePago(a, p.opcionId || A.opcionesDe(a)[0].id), x = pasosDePostulacion(p);
+    var a = A.aviso(p.avisoId), e = A.empresa(a.empresaId), c = A.numerosPublicos(e.id), pg = partesDePago(a, p.opcionId || A.opcionesDe(a)[0].id), x = pasosDePostulacion(p);
     var pasos = x.pasos.map(function (s, i) {
       var cl = s.hecha ? 'h' : i === x.ahora ? 'a' : '';
       return '<li' + (cl ? ' class="' + cl + '"' : '') + '><i>' + (s.hecha ? ic('check') : '') + '</i><span>' + h(s.t) + '</span></li>';
@@ -1099,7 +1099,7 @@
     var msg = real ? A.mensajesDe(p.id).filter(function (m) { return m.de === 'empresa'; }).pop() : { texto: VT.mensajeDelEjemplo };
     var cita = p.entrevista && p.entrevista.situacion === 'aceptada' && p.entrevista.hora ? p.entrevista : null;
     var pie = cita ? ic('calendario', 'ic-16') + '<span>' + h(VT.suEntrevista) + ' <b>' + h(diaCorto(cita.dia) + ', ' + horaTexto(cita.hora)) + '</b></span>'
-      : c ? ic('rayo', 'ic-16') + '<span>' + rellenar(h(VT.respondeAl), { porcentaje: '<b class="cifra">' + c.porcentaje + ' %</b>', dias: c.dias + (c.dias === 1 ? ' día' : ' días') }) + '</span>' : '';
+      : c && c.dias ? ic('rayo', 'ic-16') + '<span>' + rellenar(h(VT.respondeAl), { porcentaje: '<b class="cifra">' + c.porcentaje + ' %</b>', dias: c.dias + (c.dias === 1 ? ' día' : ' días') }) + '</span>' : '';
     // El ejemplo sale de un aviso de la lista, y la lista no dice de qué negocio es (RF-TAL-07).
     var quien = real ? e.nombre : VT.negocioDelEjemplo;
     var cuerpo = '<div class="flota__cab"><i></i><i></i><i></i><span>' + h(real ? T.panel : VT.ejemplo) + '</span></div>' +
@@ -1252,7 +1252,7 @@
   // La tarjeta de un aviso, como la maqueta: el pago, el puesto, en cuánto responden, dónde y cuándo, y sus señales.
   // Lo demás (cuánto es a tiempo completo, la diferencia con su sueldo, el paso comprobado, compartir) está al lado y en el aviso.
   function tarjetaAviso(a, s, elegido) {
-    var e = A.empresa(a.empresaId), pg = partesDePago(a), c = A.cifraDeRespuesta(e.id), hoy = E().hoy;
+    var e = A.empresa(a.empresaId), pg = partesDePago(a), c = A.numerosPublicos(e.id), hoy = E().hoy;
     var persona = s.papel !== 'empresa', activo = a.estado === 'activo';
     var ya = s.postulante && !!A.postulacionVigente(s.postulante.id, a.id);
     var jornadas = unicos(A.opcionesDe(a).map(function (x) { return x.jornada; }).filter(Boolean)).join(', ').toLowerCase();
@@ -1336,7 +1336,7 @@
   }
   // Cuándo le responden: lo que hizo el mes pasado (o su cifra) y el plazo, que se cumple solo.
   function bloqueVResponden(e) {
-    var r = A.respondioElMesPasado(e.id), c = A.cifraDeRespuesta(e.id);
+    var r = A.respondioElMesPasado(e.id), c = A.numerosPublicos(e.id);
     var hecho = r ? rellenar(r.x === r.y ? TA.respondioTodas : TA.respondioParte, r)
       : c ? rellenar(c.dias ? TA.respondeAlDias : TA.respondeAl, { porcentaje: c.porcentaje, dias: c.dias + (c.dias === 1 ? ' día' : ' días') }) : TA.sinCifra;
     return '<p>' + h(hecho) + '</p><p class="chico medio">' + h(rellenar(VT.cierraSola, { dias: A.plazoDeRespuesta(e.id) })) + '</p>';
