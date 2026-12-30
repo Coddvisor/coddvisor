@@ -355,6 +355,10 @@ borradores, y un encargado, los de su local (R6).
 abajo): sus números, su próxima entrevista y «Por resolver», según los locales
 donde la cuenta publica o revisa.
 
+La campana y Novedades (R56, abajo) tienen tres rutas por lado: `GET
+/api/talento/mis-novedades`, su `/cuenta` y `POST …/vistas`, de quien busca trabajo; y
+las mismas en `/api/talento/negocio/novedades`, del negocio activo.
+
 Público: `GET /api/talento/publico/avisos` (por cursor; la función la marca
 para guardarse 60 segundos, pero hoy la puerta no la guarda en el borde: vea
 «La puerta de Cloudflare», punto 5), `GET /api/talento/publico/avisos/{id}` (acepta también la dirección),
@@ -780,10 +784,11 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   migración que la crea.
 - **Lo que esa red no cubre**, y cuida el filtro de cada puerta con sus
   pruebas: las tablas de `control`, que no tienen seguridad por fila.
-- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las catorce funciones
+- **La puerta firmada lleva su negocio (R11, 9-dic-2026).** Las quince funciones
   que leen lo de la persona como negocio (`leer_postulaciones`,
   `postulaciones_del_aviso`, `postulantes_por_etapa` (R41), `lo_que_espera_al_negocio` (R30),
   `pendientes_del_negocio` y `proxima_entrevista_del_negocio` (R51),
+  `noticias_del_negocio` (R56),
   `celular_de_postulacion`, `responder`,
   `mensajes_del_negocio`, `escribir_mensaje_del_negocio`,
   `proponer_entrevista`, `cancelar_entrevista_de` (R21, el núcleo que usa
@@ -1382,8 +1387,8 @@ La cumple RF-TAL-59. El plan: `../talento/rondas/r52-menu-separado/`.
 
 ## Lo que se decidió en R56 (la campana y Novedades, 30-dic-2026)
 
-La cumple RF-TAL-63. El plan: `../talento/rondas/r56-novedades/`. Por ahora es solo
-de quien busca trabajo; el lado del negocio llega con la segunda solicitud.
+La cumple RF-TAL-63. El plan: `../talento/rondas/r56-novedades/`. Llegó en dos
+solicitudes: primero el lado de quien busca trabajo y después el del negocio.
 
 - **Nada se guarda como aviso.** Lo que cambió sale de lo que ya está guardado, al
   leer (`empleo.mis_noticias`), y lo que falta hacer también (`empleo.mis_pendientes`).
@@ -1409,6 +1414,25 @@ de quien busca trabajo; el lado del negocio llega con la segunda solicitud.
 - **Dos reglas en un solo lugar:** cuándo se puede responder una entrevista
   (`empleo.entrevista_se_puede_responder`) y cuándo se avisa de un mensaje
   (`empleo.la_persona_conversa`). Las usan Mis postulaciones y Novedades.
+
+Del lado del negocio:
+
+- **«Por hacer» es «Por resolver» de Inicio,** de la misma consulta
+  (`modulos/empleo/servidor/por-resolver.ts`) y con las mismas frases
+  (`lo-por-resolver.ts`, en la web). Inicio muestra cinco filas; Novedades, veinte.
+- **Lo que cambió sale de `empleo.noticias_del_negocio`:** el último paso de cada
+  entrevista, si lo dio la persona, a quien revisa en ese local; el aviso que el equipo
+  aprobó, si hoy se ve, a quien publica ahí; y lo que decidió de la ficha, a quien
+  administra. De la ficha dice si era el nombre o la frase, nunca el texto.
+- **El primer nombre sale de un solo lugar,** `empleo.primer_nombre_a_la_vista`: lo usan
+  Inicio y Novedades.
+- **Una página, dos pantallas.** `/novedades` lee el lado donde está quien mira, el
+  mismo de su menú, y baja solo la suya. Al salir no queda en la memoria.
+- **Cuánto tarda.** En PostgreSQL 16, con 300 avisos, 20,000 postulaciones y un millón
+  de pasos, el número del negocio tarda unos 70 ms. Antes, 300: `cuentas_de_avisos`
+  preguntaba si el negocio ve cada conversación antes de mirar quién escribió al final,
+  y ahora al revés. También ganan Inicio y Mis avisos. Con las 20,000 personas en «Me
+  interesa» a la vez, un caso que no se espera, tarda entre 120 y 180.
 
 ## Lo que no hace
 
