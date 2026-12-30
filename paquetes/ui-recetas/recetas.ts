@@ -484,6 +484,8 @@ export const campo = tv({
     // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
     // Lo que va delante de lo que se escribe y no se escribe: el +51 del celular. El campo se une a su caja.
     conPrefijo: "flex items-stretch [&>input]:min-w-0 [&>input]:flex-1 [&>input]:rounded-s-none",
+    // La misma caja, sin nada delante.
+    sinPrefijo: "flex items-stretch [&>input]:min-w-0 [&>input]:flex-1",
     prefijo: [
       "grid place-items-center shrink-0 px-3 rounded-s-control border border-e-0 border-border-control",
       "bg-muted text-body text-muted-foreground tabular-nums",
@@ -621,7 +623,7 @@ export type PropsDeBarraDeAccion = VariantProps<typeof barraDeAccion>;
 
 export const listaDeDatos = tv({
   slots: {
-    raiz: "flex flex-col gap-3",
+    raiz: "flex flex-col",
     fila: "flex flex-col gap-1",
     termino: "text-small text-muted-foreground",
     // Un correo largo se parte donde haga falta, sin guion que parezca suyo. Lo escrito
@@ -630,6 +632,14 @@ export const listaDeDatos = tv({
     // Un dato que falta: la raya, apagada (EX-19).
     falta: "text-body text-muted-foreground",
   },
+  variants: {
+    // Una ficha larga para leer de corrido (R45): una línea entre dato y dato.
+    conLineas: {
+      true: { raiz: "divide-y divide-border", fila: "py-3 first:pt-0 last:pb-0" },
+      false: { raiz: "gap-3" },
+    },
+  },
+  defaultVariants: { conLineas: false },
 });
 
 /** Lo que va uno debajo de otro, con el espacio de la escala. */
@@ -696,19 +706,19 @@ export const areaDeTexto = tv({
 export const grupo = tv({
   slots: {
     raiz: "flex flex-col gap-2 border-0 p-0 m-0 min-w-0",
-    opciones: "flex flex-col gap-2",
+    opciones: "",
     leyenda: "text-body font-medium text-foreground mb-2 p-0",
     fila: [
-      "flex items-start gap-3 min-h-control py-3 px-3 rounded-control border border-border-control bg-card cursor-pointer",
-      "has-checked:border-foreground has-focus-visible:outline-solid has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring",
+      "flex gap-3 min-h-control cursor-pointer",
+      "has-focus-visible:outline-solid has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring",
       // Trabajando no se apaga: el cursor de espera, como el botón (EX-20).
       "has-aria-busy:cursor-progress",
     ],
     control:
-      "shrink-0 size-check accent-foreground cursor-pointer aria-busy:cursor-progress focus-visible:outline-none",
+      "shrink-0 size-check cursor-pointer aria-busy:cursor-progress focus-visible:outline-none",
     // Solo en la casilla suelta que trabaja: su reloj, al final de la fila.
     espera: "ms-auto size-icon-md shrink-0",
-    texto: "min-w-0 text-body leading-body text-foreground wrap-break-word",
+    texto: "min-w-0 text-body leading-body wrap-break-word",
     // Con el máximo ya elegido, las demás se apagan: se ven, y no se tocan hasta quitar una.
     apagada: "opacity-(--opacity-disabled) cursor-not-allowed [&>input]:cursor-not-allowed",
     // Cuántas lleva de cuántas puede.
@@ -720,21 +730,39 @@ export const grupo = tv({
   },
   variants: {
     // Las fichas (R12): las mismas casillas, en fila y redondas, como los oficios de Mi perfil. Siguen
-    // midiendo lo que un control (EX-18) y la marca sigue a la vista: no dependen solo del color.
+    // midiendo lo que un control (EX-18).
+    // Lo que cada forma cambia va en ella y no en la base: con las dos clases juntas gana la que
+    // Tailwind escribe después, y las fichas no se centraban ni medían lo que un control.
     forma: {
-      filas: {},
+      filas: {
+        opciones: "flex flex-col gap-2",
+        fila: "items-start py-3 px-3 rounded-control border border-border-control bg-card has-checked:border-foreground",
+        control: "accent-foreground",
+        texto: "text-foreground",
+      },
+      // Como en la maqueta de Talento (FA, 30-dic-2026): la elegida se pinta de celeste, con su texto y su
+      // borde en azul. El borde se engrosa, para no depender solo del color, y la casilla sigue ahí sin
+      // pintarse: se recorre con el teclado y el anillo lo lleva la ficha (EX-18).
       fichas: {
-        opciones: "flex-row flex-wrap",
-        // La elegida se marca con su casilla y el borde en tinta, como las filas: un fondo propio se
-        // hundía en el modo oscuro (revisión de pantallas, T56).
-        fila: "items-center rounded-pill px-4 py-2",
+        opciones: "flex flex-row flex-wrap gap-2",
+        // Con la letra al doble, una palabra larga se parte dentro de la ficha (lo hace el texto) y no la saca de la tarjeta.
+        fila: "relative items-center rounded-pill px-4 py-2 max-w-full border border-border-control bg-card text-foreground has-checked:border-link has-checked:inset-ring has-checked:inset-ring-link has-checked:bg-secondary has-checked:text-secondary-foreground forced-colors:has-checked:border-4",
+        control: "absolute inset-0 size-full m-0 opacity-0",
+        texto: "font-medium text-inherit",
+      },
+      // Muchas casillas para leer y marcar, sin caja y de dos en dos en la computadora (Lo que sabe hacer).
+      columnas: {
+        opciones: "grid grid-cols-1 tablet:grid-cols-2 gap-x-4",
+        fila: "items-start py-3 rounded-control",
+        control: "accent-link",
+        texto: "text-foreground",
       },
       // Las píldoras de una sola elección (R12): la elegida se rellena en tinta. El control sigue ahí,
       // sin pintarse: se recorre con el teclado y el anillo lo lleva la píldora (EX-18).
       pildoras: {
-        opciones: "flex-row flex-wrap",
+        opciones: "flex flex-row flex-wrap gap-2",
         // Con los colores forzados el relleno se pierde: la elegida se marca con el borde grueso.
-        fila: "relative items-center rounded-pill px-4 py-2 text-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
+        fila: "relative items-center rounded-pill px-4 py-2 border border-border-control bg-card text-foreground has-checked:border-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
         control: "absolute inset-0 size-full m-0 opacity-0",
         texto: "font-medium text-inherit",
       },
