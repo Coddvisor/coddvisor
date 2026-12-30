@@ -1,8 +1,10 @@
 # Talento: que se publique aunque sigan llegando uniones
 
-Estado: **propuesta del 29-dic-2026, espera la decisión de un administrador.**
-No cambia código ni flujos. Si se aprueba, cambia la parte de Talento de
-[publicar-al-unir.md](../../propuestas/publicar-al-unir.md).
+Estado: **aprobada por FA el 30-dic-2026: camino C, con versiones intermedias en una
+racha.** Es del 29-dic-2026. El plan está en
+[talento-publica-lo-mas-nuevo-en-verde](../../funciones/2026-12-30-talento-publica-lo-mas-nuevo-en-verde/plan.md);
+hasta que se construya, todo sigue como se cuenta abajo. Cambia la parte de Talento
+de [publicar-al-unir.md](../../propuestas/publicar-al-unir.md).
 
 ## En corto
 
@@ -121,7 +123,8 @@ demora crece con cada versión que falla o se cancela.
    los mismos pasos, revisiones y secretos de hoy.
 
 Un aviso que se pierda lo recoge el siguiente, y la corrida diaria de los
-cimientos (3:13, hora de Lima) sirve de respaldo.
+cimientos sirve de respaldo. (Está puesta para las 3:13, hora de Lima, pero GitHub la
+atrasa: del 24 al 30-dic empezó entre las 9:53 y las 13:58.)
 
 **A mano publica siempre**, aunque no haya cambios. Hoy se usa así para aplicar un
 secreto nuevo, para arreglar un `/api` que responde 403 y para repetir una
