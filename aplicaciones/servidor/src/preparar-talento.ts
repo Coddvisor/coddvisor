@@ -64,6 +64,11 @@ export interface EntradaDePreparar {
    * guarda en las funciones de Supabase, y el guion del reloj lo pone en Vault.
    */
   readonly secretoDeTrabajos: string | undefined;
+  /**
+   * La llave de Resend de las invitaciones al equipo y la dirección de donde salen
+   * (RF-TAL-52). Vacío si falta alguna: ese correo queda apagado, y se invita con el enlace.
+   */
+  readonly correoDelEquipo: { readonly llave: string; readonly direccion: string } | undefined;
   /** La clave de cada rol de los flujos, sacada de su dirección. Falta la del que no tiene secreto. */
   readonly clavesDeLosFlujos: ClavesDeLosFlujos;
 }
@@ -95,6 +100,25 @@ function leerUnCorreo(texto: string | undefined, variable: string, deQuien: stri
   if (correos.length > 1)
     throw new Error(`${variable} lleva un solo correo: el de ${deQuien}. No se tocó la base.`);
   return correos[0];
+}
+
+const LLAVE_DEL_CORREO = "TALENTO_CORREO_DEL_EQUIPO_LLAVE";
+const DIRECCION_DEL_CORREO = "TALENTO_CORREO_DEL_EQUIPO_DIRECCION";
+
+/** Lo del correo de las invitaciones: las dos o ninguna. Una mal escrita se niega, sin repetirla. */
+function leerElCorreoDelEquipo(entorno: Entorno): EntradaDePreparar["correoDelEquipo"] {
+  const llave = entorno[LLAVE_DEL_CORREO]?.trim() ?? "";
+  // Los mismos signos que sabe guardar la CLI de Supabase (guardarConLaCli).
+  if (llave !== "" && !/^[A-Za-z0-9._~+/=:@%-]{8,}$/.test(llave))
+    throw new Error(
+      `${LLAVE_DEL_CORREO} no tiene la forma de una llave: sin espacios ni comillas. No se tocó la base.`,
+    );
+  const direccion = leerUnCorreo(
+    entorno[DIRECCION_DEL_CORREO],
+    DIRECCION_DEL_CORREO,
+    "donde salen las invitaciones, sin su nombre",
+  );
+  return llave !== "" && direccion !== undefined ? { llave, direccion } : undefined;
 }
 
 /**
@@ -160,6 +184,7 @@ export function leerEntornoDePreparar(
     claves: argumentos.includes("--rotar-claves") ? "rotar" : "crear",
     cifrado,
     secretoDeTrabajos,
+    correoDelEquipo: leerElCorreoDelEquipo(entorno),
   };
 }
 
@@ -1032,6 +1057,33 @@ export function guardarConLaCli(proyecto: string, heredado: Entorno = process.en
   };
 }
 
+/**
+ * Deja en las funciones de Supabase lo que enciende el correo de las invitaciones al
+ * equipo (RF-TAL-52), con los nombres que leen entorno.ts y trabajos.ts. Sin las dos
+ * cosas no guarda nada, y lo que ya estaba guardado sigue.
+ */
+export async function guardarElCorreoDelEquipo(
+  { correoDelEquipo, proyecto }: Pick<EntradaDePreparar, "correoDelEquipo" | "proyecto">,
+  guardar: (secretos: Record<string, string>) => Promise<void>,
+  informar: (linea: string) => void = console.log,
+): Promise<void> {
+  if (correoDelEquipo === undefined) {
+    informar(
+      `Falta ${LLAVE_DEL_CORREO} o ${DIRECCION_DEL_CORREO} en el entorno «talento»: no se cambió nada del correo de las invitaciones al equipo.`,
+    );
+    return;
+  }
+  enmascarar(correoDelEquipo.llave);
+  await guardar({
+    CORREO_DEL_EQUIPO_LLAVE: correoDelEquipo.llave,
+    CORREO_DEL_EQUIPO_DIRECCION: correoDelEquipo.direccion,
+  });
+  if (proyecto !== undefined)
+    informar(
+      "Guardados en las funciones de Supabase: CORREO_DEL_EQUIPO_LLAVE y CORREO_DEL_EQUIPO_DIRECCION.",
+    );
+}
+
 /** Prepara la base de Talento: las cuentas (T40) y las claves (T41). */
 export async function prepararTalento(
   entrada: EntradaDePreparar,
@@ -1064,6 +1116,7 @@ export async function prepararTalento(
       if (entrada.proyecto !== undefined)
         informar("Guardado en las funciones de Supabase: TRABAJOS_SECRETO.");
     }
+    await guardarElCorreoDelEquipo(entrada, guardar, informar);
     // Al final: si algo de los flujos está mal, lo del servidor ya quedó entero.
     await prepararRolesDeLosFlujos(ejecutor, entrada.clavesDeLosFlujos, informar);
   } finally {

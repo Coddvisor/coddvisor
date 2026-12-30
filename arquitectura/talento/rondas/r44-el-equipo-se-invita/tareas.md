@@ -78,9 +78,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T18 «Preparar la base de Talento» nombra a quien administra. Necesita: T1,
   T2. Cumple: RF-TAL-06, RF-TAL-52. Hecho cuando: sube de revisar a administrar,
   repetirlo no cambia nada, queda anotado y ningún correo sale en el registro. (hecha por FA, 2026-12-24)
-- [ ] T19 El flujo, su ensayo y la guía, con el secreto nuevo. Necesita: T18.
+- [x] T19 El flujo, su ensayo y la guía, con el secreto nuevo. Necesita: T18.
   Cumple: RF-TAL-06. Hecho cuando: el ensayo pasa dos veces en la imagen de
-  Supabase.
+  Supabase. (hecha por FA, 2026-12-30)
 - [x] T20 La página `identidad.md` y la revisión adversaria de la base. Necesita:
   T13, T17, T18. Cumple: RF-TAL-52. Hecho cuando: cada hallazgo que se reproduce
   tiene su prueba y su arreglo. (hecha por FA, 2026-12-28)
@@ -123,9 +123,9 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
 - [x] T32 Las rutas de ver y aceptar, con su freno. Necesita: T28. Cumple:
   RF-TAL-52. Hecho cuando: pasan otra cuenta, vencida, cancelada, usada y sin
   sesión. (hecha por FA, 2026-12-30)
-- [ ] T33 Resend en la lista de quién recibe datos y en el inventario, y sus dos
+- [x] T33 Resend en la lista de quién recibe datos y en el inventario, y sus dos
   valores en «Preparar la base de Talento». Cumple: RNF-PRI-03, RNF-PRI-06. Hecho
-  cuando: las pruebas de las dos listas pasan con Resend y su país.
+  cuando: las pruebas de las dos listas pasan con Resend y su país. (hecha por FA, 2026-12-30)
 - [ ] T34 La revisión adversaria y `paquetes/LEEME.md`. Necesita: T27, T30, T31,
   T32, T33. Cumple: RF-TAL-52. Hecho cuando: no queda un hallazgo sin su prueba.
 
