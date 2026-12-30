@@ -215,7 +215,7 @@ export function DeDosEnDos({ children }: { readonly children: ReactNode }) {
 
 /**
  * Los botones de un bloque, dos como máximo: a todo el ancho en el teléfono; en la web, en una fila. Con `juntos`,
- * los de una tarjeta, uno por respuesta: van con `intent="contorno"`, uno al lado del otro mientras quepan (R41).
+ * los de una tarjeta, uno por respuesta: van con `intent="compacto"`, uno al lado del otro mientras quepan (R41).
  */
 export function FilaDeBotones({
   juntos,

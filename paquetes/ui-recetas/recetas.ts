@@ -21,7 +21,7 @@ const FOCO =
 /** Lo común de los botones de una tarjeta. */
 const COMPACTO = [
   "px-3 border bg-card [&>svg]:size-icon-sm",
-  "tablet:min-h-control-sm tablet:px-2 tablet:text-small tablet:leading-small",
+  "desktop:pointer-fine:min-h-control-sm desktop:px-2 desktop:text-small desktop:leading-small",
   "enabled:not-aria-disabled:hover:bg-muted hover:duration-(--duration-hover-in)",
   "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
 ];
@@ -62,7 +62,7 @@ export const boton = tv({
         "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
       ],
       // Uno entre varios iguales, dentro de una tarjeta (R41): poco aire, para que quepan juntos. En el
-      // teléfono conserva el alto que pide el dedo; en la web es más bajo.
+      // teléfono y la tableta conservan el alto que pide el dedo; con ratón es más bajo.
       compacto: [COMPACTO, "border-border-control text-foreground"],
       // El compacto del «me interesa», con el rojo de su corazón.
       interes: [COMPACTO, "border-error text-error"],
@@ -1272,8 +1272,9 @@ export const listaDeFilas = tv({
         enlace: "text-link underline underline-offset-4",
         fila: [
           "flex-col gap-2 p-3 rounded-card border bg-card",
-          "transition-[background-color] duration-(--duration-hover-out) ease-ui",
-          "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+          // Al pasar se marca el borde: el fondo gris es el de su columna, y la tarjeta se borraba.
+          "transition-[border-color] duration-(--duration-hover-out) ease-ui",
+          "has-[a:hover]:border-border-control has-[a:hover]:duration-(--duration-hover-in)",
           "has-[a[aria-current=true]]:border-foreground forced-colors:has-[a[aria-current=true]]:border-l-4",
         ],
       },
@@ -1821,7 +1822,7 @@ export const encabezado = tv({
     pagina: "m-0 text-label text-subtle-foreground",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
     acciones:
-      "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0 max-tablet:order-last",
+      "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0 max-tablet:order-last max-tablet:mt-2",
     bajada: "m-0 text-pretty wrap-anywhere",
     bajadaAparte: "block",
     // El sueldo de un aviso (R41): en la letra de las cifras, y lo que lo explica va detrás, más suave.

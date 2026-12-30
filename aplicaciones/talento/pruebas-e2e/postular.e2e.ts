@@ -537,9 +537,7 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
 
   // 4. Volver a la lista: ya respondida, y abierta antes (releer hoy no gasta otra).
   await page.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
-  await expect(page.getByRole("tabpanel")).toContainText(
-    texto("talento.postulantes.nadie_en_la_etapa"),
-  );
+  await expect(page.getByRole("tabpanel")).toContainText(texto("talento.postulantes.sin_nuevos"));
   await page.getByRole("tab", { name: texto("talento.postulantes.etapa.esta_vez_no") }).click();
   await expect(page.getByRole("tabpanel").getByRole("link").first()).toHaveText(PERFIL.nombre);
   await expect(page.getByText(texto("talento.postulantes.gasta"))).toHaveCount(0);

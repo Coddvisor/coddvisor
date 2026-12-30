@@ -650,19 +650,29 @@ function Lista({
   };
 
   // La tarjeta que se responde sin abrir su ficha. Al responder pasa a otra etapa, y su botón se va con ella: el foco
-  // la sigue, o vuelve a las pestañas si en la que se mira ya no está (EX-18).
+  // va a la que ocupó su lugar, sin mover la página, para seguir con la siguiente persona. Si no quedó nadie, a donde
+  // está ahora, o a las pestañas (EX-18).
   const [respondiendo, setRespondiendo] = useState<{
     readonly fila: PostulacionEnLista;
     readonly toque: string | null;
   } | null>(null);
-  const trasResponder = useRef<string | null>(null);
+  const trasResponder = useRef<PostulacionEnLista | null>(null);
+  /** Quién ocupará su lugar, y el botón que se tocó: si se arrepiente, el foco vuelve a él. */
+  const alTocarla = useRef<{ vecina: string | null; boton: Element | null } | null>(null);
   useEffect(() => {
-    const suya = trasResponder.current;
-    if (!lista || respondiendo || !suya || document.activeElement !== document.body) return;
-    const donde =
-      document.querySelector<HTMLElement>(`main a[href="${direccionDeLaFicha(id, suya)}"]`) ??
-      document.querySelector<HTMLElement>('main [role="tab"][aria-selected="true"]');
-    donde?.focus();
+    const tras = trasResponder.current;
+    if (!lista || respondiendo || !tras || document.activeElement !== document.body) return;
+    const suTitulo = (de: string | null) =>
+      de && document.querySelector<HTMLElement>(`main a[href="${direccionDeLaFicha(id, de)}"]`);
+    const { vecina = null, boton = null } = alTocarla.current ?? {};
+    const seMovio = filasCargadas(lista).find((p) => p.id === tras.id)?.etapa !== tras.etapa;
+    const siguiente = seMovio ? suTitulo(vecina) : boton?.isConnected ? boton : null;
+    if (siguiente instanceof HTMLElement) siguiente.focus({ preventScroll: true });
+    else
+      (
+        suTitulo(tras.id) ||
+        document.querySelector<HTMLElement>('main [role="tab"][aria-selected="true"]')
+      )?.focus();
     trasResponder.current = null;
   }, [lista, respondiendo, id]);
 
@@ -679,6 +689,16 @@ function Lista({
     alTocar,
     alResponder: (fila, toque) => {
       trasResponder.current = null;
+      // Con las de todas las etapas juntas, la tarjeta se queda en su sitio: ahí no hay vecina que valga.
+      const suEtapa =
+        enColumnas || vista === fila.etapa
+          ? (grupos?.find((g) => g.etapa === fila.etapa)?.filas ?? []).filter((f) => !f.esSuya)
+          : [];
+      const i = suEtapa.findIndex((f) => f.id === fila.id);
+      alTocarla.current = {
+        vecina: (suEtapa[i + 1] ?? suEtapa[i - 1])?.id ?? null,
+        boton: document.activeElement,
+      };
       setRespondiendo({ fila, toque });
     },
     enviando: respondiendo && { id: respondiendo.fila.id, toque: respondiendo.toque },
@@ -708,6 +728,9 @@ function Lista({
       });
   }
 
+  const hayOtroAviso = datos.avisos.some((a) => a.id !== datos.aviso.id);
+  const seElige = ladoALado && grupos !== null && !fallo && !vacia && !yendoA;
+
   /** «Ver más» de una pestaña, y por qué no llegó. */
   const pie = (p: Pestana, siguiente: string | null) => (
     <>
@@ -725,8 +748,12 @@ function Lista({
       ) : null}
     </>
   );
-  const nadieEnLaEtapa = (
-    <Parrafo tono="suave">{texto("talento.postulantes.nadie_en_la_etapa")}</Parrafo>
+  const nadieEn = (p: Pestana) => (
+    <Parrafo tono="suave">
+      {texto(
+        p === "nuevos" ? "talento.postulantes.sin_nuevos" : "talento.postulantes.nadie_en_la_etapa",
+      )}
+    </Parrafo>
   );
   // Si no se pudieron pedir, ya lo dice el error de arriba, con su botón.
   const filasALaVista =
@@ -750,7 +777,7 @@ function Lista({
               filas={pagina.filas.map((p) => filaDe(p, deLasFilas))}
             />
           ) : (
-            nadieEnLaEtapa
+            nadieEn(vista)
           )
         }
         pie={pie(vista, pagina?.siguiente ?? null)}
@@ -775,32 +802,34 @@ function Lista({
             : { texto: texto("talento.postulantes.a_mis_avisos"), href: "/avisos" },
       })}
       {/* Qué se ve y cómo: en la computadora, en una sola fila. */}
-      <FilaDeBotones>
-        <CambiarDeAviso
-          aviso={datos.aviso}
-          yendoA={yendoA}
-          esperan={lista?.etapas?.find((e) => e.etapa === "nuevos")?.cuantas ?? null}
-          conFoco={vieneDelSelector.current}
-          alCambiar={(otro) => {
-            vieneDelSelector.current = true;
-            void navigate({
-              to: "/avisos/$id/postulaciones",
-              params: { id: otro },
-              resetScroll: false,
-            });
-          }}
-        />
-        {ladoALado && grupos && !fallo && !vacia && !yendoA ? (
-          <Eleccion
-            forma="pildoras"
-            leyenda={texto("talento.postulantes.como_ver")}
-            name="forma"
-            elegida={forma}
-            alElegir={(v) => esVista(v) && elegirForma(v)}
-            opciones={VISTAS.map((v) => ({ valor: v, texto: texto(NOMBRE_DE_LA_VISTA[v]) }))}
+      {hayOtroAviso || seElige ? (
+        <FilaDeBotones>
+          <CambiarDeAviso
+            aviso={datos.aviso}
+            yendoA={yendoA}
+            esperan={lista?.etapas?.find((e) => e.etapa === "nuevos")?.cuantas ?? null}
+            conFoco={vieneDelSelector.current}
+            alCambiar={(otro) => {
+              vieneDelSelector.current = true;
+              void navigate({
+                to: "/avisos/$id/postulaciones",
+                params: { id: otro },
+                resetScroll: false,
+              });
+            }}
           />
-        ) : null}
-      </FilaDeBotones>
+          {seElige ? (
+            <Eleccion
+              forma="pildoras"
+              leyenda={texto("talento.postulantes.como_ver")}
+              name="forma"
+              elegida={forma}
+              alElegir={(v) => esVista(v) && elegirForma(v)}
+              opciones={VISTAS.map((v) => ({ valor: v, texto: texto(NOMBRE_DE_LA_VISTA[v]) }))}
+            />
+          ) : null}
+        </FilaDeBotones>
+      ) : null}
       {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
       {yendoA ? (
         <Cargando />
@@ -860,7 +889,7 @@ function Lista({
                     filas={e.filas.map((p) => tarjetaDe(p, deLasFilas, false))}
                   />
                 ) : (
-                  nadieEnLaEtapa
+                  nadieEn(e.etapa)
                 )}
                 {pie(e.etapa, e.siguiente)}
               </>
@@ -896,7 +925,7 @@ function Lista({
             respondiendo.fila.id === elegida ? () => router.invalidate({ sync: true }) : traer
           }
           alCerrar={() => {
-            trasResponder.current = respondiendo.fila.id;
+            trasResponder.current = respondiendo.fila;
             setRespondiendo(null);
           }}
         />

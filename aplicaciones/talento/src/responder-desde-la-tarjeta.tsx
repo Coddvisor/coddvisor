@@ -117,7 +117,13 @@ export function ResponderDesdeLaTarjeta({
     },
     alNoEstar: () => void releer(),
     releer: () => Promise.all([ponerAlDia(), releer()]),
+    alDejar: toque === null ? undefined : () => dejar(),
   });
+  function dejar() {
+    // Si no se supo si llegó, la lista dice cómo quedó.
+    if (sinSaberse()) void releer();
+    alCerrar();
+  }
   // Con lo último ya leído, sale lo que se tocó: una sola vez, y solo si sigue siendo lo que decía la tarjeta.
   const yaSalio = useRef(false);
   const sigueIgual = seguimiento !== null && !cambio(fila, seguimiento);
@@ -152,11 +158,7 @@ export function ResponderDesdeLaTarjeta({
       abierto={aLaVista}
       titulo={texto("talento.postulantes.responder_a", { nombre })}
       volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
-      alVolver={() => {
-        // Si no se supo si llegó, la lista dice cómo quedó.
-        if (sinSaberse()) void releer();
-        alCerrar();
-      }}
+      alVolver={dejar}
       pie={null}
       ocupado={ocupado}
     >

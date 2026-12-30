@@ -152,18 +152,19 @@ Talento. Cambio del 23-dic-2026, R43: «Postulantes» también se esconde y baja
 con su columna, el puesto se partía a media palabra.)
 
 Una sola lista es distinta en el teléfono: «Postulantes», también de
-Talento (hasta el 28-dic-2026, «Quienes postulan»). En la computadora es una tabla; en el teléfono, o donde su caja sea
-angosta, cada postulación es una fila que se toca entera y dice los mismos
-datos que la tabla: cuándo llegó, en qué va, si ya se abrió y, si el aviso
-tiene más de una opción de pago, a cuál postuló. No es una lista de tarjetas:
-las filas van de borde a borde, separadas por una línea. Una
+Talento (hasta el 28-dic-2026, «Quienes postulan»). En el teléfono, cada
+postulación es una tarjeta, con sus etapas arriba, como en la maqueta: quién
+es si ya se abrió, a qué opción postuló y un botón por cada respuesta que le
+queda. Se abre en «Nuevos». Una
 postulación no es un registro que el negocio anota y no lleva un importe que se
 compare fila con fila; al correr las columnas quedaría escondido justo lo que
 se busca, cuál falta abrir. (Cambio del 23-dic-2026, ronda R36 de Talento,
-aprobada por FA.) En la computadora, además, el negocio puede ver esa lista en
-columnas, una por etapa, con una tarjeta por postulación: es la misma lista
-partida por lo que ya respondió, y la tabla sigue a un toque. (Cambio del
-28-dic-2026, ronda R41 de Talento, que FA aprobó el 23-dic-2026.)
+aprobada por FA. Cambio del 30-dic-2026, R41: antes, en el teléfono eran filas
+de borde a borde y no tarjetas; FA eligió la maqueta `prototipos/talento/`, que
+las lleva.) En la computadora se abre en columnas, una por etapa, con las mismas
+tarjetas, y la tabla sigue a un toque. (Cambio del 28-dic-2026, ronda R41 de
+Talento, que FA aprobó el 23-dic-2026; hasta el 30-dic-2026 se abría en la
+tabla.)
 
 Un registro anulado sigue en su tabla, para que se vea qué pasó, y se
 distingue sin leer. Su estado va en la columna Estado, antes del importe: la
@@ -614,7 +615,10 @@ página»; la cabecera que se aparta vive en el sitio, con su prueba en
 **EX-18. Se lee y se toca sin esfuerzo.** Contraste según WCAG 2.2 nivel AA.
 Un estado nunca depende solo del color: lleva ícono y texto. Los colores de
 estado (correcto, aviso, error) solo marcan un estado: nunca pintan un botón,
-un título ni un adorno, para que el rojo siempre quiera decir lo mismo. Un
+un título ni un adorno, para que el rojo siempre quiera decir lo mismo. Una
+excepción, de Talento: «Me interesa», en la tarjeta de quien postula, lleva
+su corazón, su letra y su borde en ese rojo, como en la maqueta que eligió FA.
+Es el único. (Cambio del 30-dic-2026, R41.) Un
 enlace dentro de una frase va subrayado; un botón, una tarjeta o una fila se
 reconocen por su forma. El botón discreto es un ícono con su palabra, sin
 relleno y sin subrayado, de 48 px de alto: se reconoce por su ícono y su alto,

@@ -88,6 +88,8 @@ export interface Servidor {
   deAntes: boolean;
   /** Sin permiso de revisar en ese local, si es false. */
   revisa: boolean;
+  /** Sin permiso de publicar avisos, si es false. */
+  publica: boolean;
   /** Los otros avisos que ofrece el selector, después de este. */
   otros: AvisosConPostulantes["avisos"];
   /** En vez de responder un toque: un corte, o que alguien ganó. */
@@ -116,6 +118,7 @@ export async function servirPostulantes(
     porPagina: 50,
     deAntes: false,
     revisa: true,
+    publica: true,
     otros: [],
     alResponder: null,
     pedidos: [],
@@ -139,9 +142,10 @@ export async function servirPostulantes(
   await json("**/api/negocio/permisos", () => ({
     membresiaId: NEGOCIO,
     principal: true,
-    permisos: ["talento.publicar_avisos", ...(s.revisa ? ["talento.revisar_postulantes"] : [])].map(
-      (codigo) => ({ codigo, locales: null }),
-    ),
+    permisos: [
+      ...(s.publica ? ["talento.publicar_avisos"] : []),
+      ...(s.revisa ? ["talento.revisar_postulantes"] : []),
+    ].map((codigo) => ({ codigo, locales: null })),
     rolesQueDa: [],
     segundoPaso: { situacion: "activo", vigente: true },
   }));

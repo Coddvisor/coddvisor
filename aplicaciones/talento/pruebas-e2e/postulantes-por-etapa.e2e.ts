@@ -359,10 +359,8 @@ test("RF-TAL-49, RF-TAL-12: una abierta otro día se responde desde su tarjeta s
   await expect(
     page.getByText(t("talento.postulantes.respuesta_enviada", { nombre: "Ana Torres" })),
   ).toBeVisible();
-  // El foco sigue a la tarjeta a su columna nueva.
-  await expect(
-    columna(page, "me_interesan").getByRole("link", { name: "Ana Torres", exact: true }),
-  ).toBeFocused();
+  // El foco queda en quien ocupó su lugar, para seguir con la siguiente persona.
+  await expect(suTitulo(tarjetas(columna(page, "nuevos"), "nuevos").nth(1))).toBeFocused();
   expect(s.toques).toMatchObject([{ toque: "me_interesa", motivo: null, version: 1 }]);
   expect(s.personas.reduce((n, p) => n + p.lecturas, 0)).toBe(0);
 });
@@ -388,8 +386,8 @@ test("RF-TAL-49, RF-TAL-12, EX-18: en el celular, «Esta vez no» pide su motivo
   await expect(page.getByRole("tabpanel")).not.toContainText("Carlos Mendoza");
   await expect(pestana(page, "esta_vez_no")).toHaveText(`${etapa("esta_vez_no")}1`);
   await expect(pestana(page, "todas")).toHaveText(`${etapa("todas")}7`);
-  // La tarjeta ya no está en esta pestaña: el foco vuelve a ella.
-  await expect(pestana(page, "nuevos")).toBeFocused();
+  // La tarjeta ya no está en esta pestaña: el foco va a la que ocupó su lugar.
+  await expect(suTitulo(tarjetas(page, "nuevos").first())).toBeFocused();
   expect(s.toques).toMatchObject([{ toque: "esta_vez_no", motivo: "otra_persona" }]);
 });
 
@@ -813,4 +811,72 @@ test("RF-TAL-10: con una ficha abierta, si entra otra cuenta del negocio en otra
   await expect(page.getByRole("heading", { level: 2, name: "Ana Torres" })).toHaveCount(0);
   await page.waitForTimeout(400);
   expect(s.personas.map((p) => p.lecturas)).toEqual(antes);
+});
+
+for (const ancho of [375, 1280])
+  test(`RF-TAL-49, EX-18: a ${ancho} px, responder a alguien de más abajo no mueve la página, y el foco pasa a la siguiente persona`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: ancho, height: 812 });
+    const muchas = Array.from({ length: 15 }, (_, i) =>
+      postulante(`Persona ${i + 1}`, "nuevos", { enviadaEn: haceDias(i), abierta: true }),
+    );
+    const s = await servirPostulantes(page, muchas);
+    await abrir(page, s);
+    await toqueA(page, "Persona 12", "me_interesa").scrollIntoViewIfNeeded();
+    const antes = await page.evaluate(() => window.scrollY);
+    expect(antes).toBeGreaterThan(500);
+    await toqueA(page, "Persona 12", "me_interesa").click();
+    await expect(tarjetas(page, "nuevos")).toHaveCount(14);
+    await expect(page.getByRole("link", { name: "Persona 13", exact: true })).toBeFocused();
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - antes)).toBeLessThan(5);
+    // La última: queda en la de antes. Y si no queda nadie, en un lugar de la página.
+    await toqueA(page, "Persona 15", "me_interesa").click();
+    await expect(page.getByRole("link", { name: "Persona 14", exact: true })).toBeFocused();
+  });
+
+test("RF-TAL-14, EX-11: arrepentirse de cancelar la entrevista, o del motivo, vuelve a la tarjeta de una vez", async ({
+  page,
+}) => {
+  const s = await servirPostulantes(page, deRosa());
+  await abrir(page, s);
+  await pestana(page, "entrevista").click();
+  const volver = page.getByRole("button", {
+    name: t("talento.mis_postulaciones.volver_sin_cambios"),
+    exact: true,
+  });
+  for (const toque of ["para_la_proxima", "esta_vez_no"]) {
+    await toqueA(page, "Marco Huamán", toque).click();
+    await expect(page.getByRole("dialog").first()).toBeVisible();
+    // Una sola forma de salir: sin «Ahora no», que mostraba las otras respuestas.
+    await expect(
+      page.getByRole("button", { name: t("talento.postulante.cancelar"), exact: true }),
+    ).toHaveCount(0);
+    await volver.last().click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(toqueA(page, "Marco Huamán", toque)).toBeFocused();
+  }
+  expect(s.toques).toEqual([]);
+});
+
+test("RF-TAL-49, EX-18: en la tableta, los botones de la tarjeta conservan el alto que pide el dedo", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  const s = await servirPostulantes(page, conDosAbiertas());
+  await abrir(page, s);
+  const alto = (await toqueA(page, "Ana Torres", "me_interesa").boundingBox())?.height;
+  expect(alto).toBeGreaterThanOrEqual(48);
+});
+
+test("RF-TAL-49, EX-22: «Cerrar aviso» sale solo a quien puede cerrarlo", async ({ page }) => {
+  const s = await servirPostulantes(page, deRosa());
+  const cerrar = page.getByRole("link", { name: t("talento.postulantes.cerrar_aviso") });
+  const compartir = page.getByRole("link", { name: t("talento.postulantes.compartir") });
+  await abrir(page, s);
+  await expect(cerrar).toHaveCount(1);
+  s.publica = false;
+  await page.reload();
+  await expect(compartir).toHaveCount(1);
+  await expect(cerrar).toHaveCount(0);
 });

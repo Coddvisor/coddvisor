@@ -19,11 +19,12 @@ import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/r
 import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
 import { catalogos } from "../catalogos.ts";
 import { operar, pedir, type Respuesta } from "../cliente.ts";
+import { useDelMarco } from "../cuenta-que-mira.ts";
 import type { Fallo } from "../fallo.ts";
 import { numero } from "../formato.ts";
 import { primerosMensajes, RUTA_DE_LOS_MENSAJES } from "../mensajes-de-la-postulacion.ts";
-import { misPermisos } from "../negocio.ts";
-import { sueldoDeOpcion } from "../opciones.ts";
+import { misPermisos, PUBLICAR_AVISOS, puede } from "../negocio.ts";
+import { sueldoYUnidad } from "../opciones.ts";
 import {
   avisosDelSelector,
   type DeLaPortada,
@@ -47,8 +48,11 @@ const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausad
  * no dice nada de nadie: el puesto y la dirección pública.
  */
 function EncabezadoDelAviso({ aviso, volver }: DeLaPortada) {
+  const permisos = useDelMarco()?.permisos;
+  // Se ofrece solo a quien puede: el que solo revisa llegaría a una página sin ese botón.
+  const cierra = permisos ? puede(permisos, PUBLICAR_AVISOS, aviso.establecimientoId) : false;
   const [primera, ...otras] = aviso.opciones;
-  const sueldo = primera ? sueldoDeOpcion(primera) : null;
+  const sueldo = primera ? sueldoYUnidad(primera) : null;
   const mas =
     otras.length === 0
       ? null
@@ -64,8 +68,8 @@ function EncabezadoDelAviso({ aviso, volver }: DeLaPortada) {
       <Encabezado
         titulo={aviso.puesto}
         firmado
-        dato={sueldo ?? undefined}
-        bajada={mas ?? undefined}
+        dato={sueldo ? sueldo.monto : undefined}
+        bajada={[sueldo?.unidad, mas].filter(Boolean).join(" ") || undefined}
         volver={volver}
         acciones={
           SE_CIERRA.has(aviso.situacion) ? (
@@ -80,9 +84,11 @@ function EncabezadoDelAviso({ aviso, volver }: DeLaPortada) {
                   {texto("talento.postulantes.compartir")}
                 </BotonEnlace>
               ) : null}
-              <Enlace href={`/avisos/${aviso.id}`}>
-                {texto("talento.postulantes.cerrar_aviso")}
-              </Enlace>
+              {cierra ? (
+                <Enlace href={`/avisos/${aviso.id}`}>
+                  {texto("talento.postulantes.cerrar_aviso")}
+                </Enlace>
+              ) : null}
             </>
           ) : null
         }

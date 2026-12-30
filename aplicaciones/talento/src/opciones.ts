@@ -19,6 +19,9 @@ export function cifraDelSueldo(o: DeOpcion) {
   return partes && { numero: partes.monto, unidad: partes.unidad };
 }
 
+/** El sueldo de una opción y su unidad, aparte: «S/ 1,300.00» y «al mes». Null si falta alguno. */
+export const sueldoYUnidad = (o: DeOpcion) => sueldoEnPartes(o, monto);
+
 /** «S/ 1,300.00 al mes», o null si falta el sueldo o la unidad. */
 export const sueldoDeOpcion = (o: DeOpcion): string | null => sueldoEnFrase(o, monto);
 
