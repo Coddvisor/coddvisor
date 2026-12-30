@@ -12,5 +12,16 @@
   "talento.correo_del_codigo.no_lo_de": "No se lo dé a nadie, tampoco a quien diga ser de Coddvisor.",
   "talento.correo_del_codigo.pie_dinero": "Coddvisor Talento nunca le pide dinero ni le escribe primero por WhatsApp.",
   "talento.correo_del_codigo.pie_lema": "Coddvisor Talento, trabajo cerca de su casa.",
-  "talento.correo_del_codigo.pie_privado": "Servicio privado de Coddvisor. No es del Estado."
+  "talento.correo_del_codigo.pie_privado": "Servicio privado de Coddvisor. No es del Estado.",
+  "talento.correo_de_la_invitacion.asunto": "{invita} le invita al equipo de Coddvisor",
+  "talento.correo_de_la_invitacion.adelanto": "Entre con su cuenta de Google. Vale hasta el {fecha} a las {hora}.",
+  "talento.correo_de_la_invitacion.rotulo": "Invitación al equipo",
+  "talento.correo_de_la_invitacion.titulo": "Le invitan al equipo de Coddvisor",
+  "talento.correo_de_la_invitacion.saludo": "Hola, {nombre}:",
+  "talento.correo_de_la_invitacion.invita": "{invita} le invita a ayudar en Coddvisor Talento con el rol «{rol}».",
+  "talento.correo_de_la_invitacion.boton": "Ver la invitación",
+  "talento.correo_de_la_invitacion.con_google": "Entre con la cuenta de Google de este correo: con otra no podrá aceptarla.",
+  "talento.correo_de_la_invitacion.vale": "La invitación sirve una sola vez y vale hasta el {fecha} a las {hora}.",
+  "talento.correo_de_la_invitacion.no_la_esperaba": "¿No la esperaba?",
+  "talento.correo_de_la_invitacion.no_haga_nada": "No haga nada: si nadie la acepta, deja de valer sola."
 }
