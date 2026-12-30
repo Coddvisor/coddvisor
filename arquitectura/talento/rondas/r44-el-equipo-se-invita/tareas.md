@@ -139,17 +139,17 @@ permiso «Ver el equipo» verá una lista corta, sin correos; hasta entonces, na
   sus pruebas de punta a punta pasan sin tocarlas. (hecha por FA, 2026-12-28)
 - [x] T37 Las pruebas de punta a punta, que fallan, con quien administra y quien
   revisa. Necesita: T34. Cumple: RF-TAL-52. Hecho cuando: fallan por lo que falta. (hecha por FA, 2026-12-30)
-- [ ] T38 La ruta, la fila del menú y la lista con «Ver más personas». Necesita:
+- [x] T38 La ruta, la fila del menú y la lista con «Ver más personas». Necesita:
   T35, T37. Cumple: RF-TAL-52, EX-04. Hecho cuando: quien revisa no ve la fila y
-  `rutas-por-quien` la conoce.
-- [ ] T39 Las invitaciones sin aceptar y el historial. Necesita: T38. Cumple:
+  `rutas-por-quien` la conoce. (hecha por FA, 2026-12-30)
+- [x] T39 Las invitaciones sin aceptar y el historial. Necesita: T38. Cumple:
   RF-TAL-52. Hecho cuando: se ve si el correo salió, cancelar cambia la fila y el
-  historial sigue de 20 en 20.
-- [ ] T40 Invitar: la confirmación, el código y el enlace una vez. Necesita: T36,
+  historial sigue de 20 en 20. (hecha por FA, 2026-12-30)
+- [x] T40 Invitar: la confirmación, el código y el enlace una vez. Necesita: T36,
   T38. Cumple: RF-TAL-52, EX-04. Hecho cuando: pasan sus cuatro respuestas
-  (pendiente, ya es, estuvo, tope), y apagado no se ofrece.
-- [ ] T41 Una persona: nombre, rol, quitar y devolver. Necesita: T36, T38. Cumple:
-  RF-TAL-52. Hecho cuando: el piso y uno mismo dicen por qué no se cambian.
+  (pendiente, ya es, estuvo, tope), y apagado no se ofrece. (hecha por FA, 2026-12-30)
+- [x] T41 Una persona: nombre, rol, quitar y devolver. Necesita: T36, T38. Cumple:
+  RF-TAL-52. Hecho cuando: el piso y uno mismo dicen por qué no se cambian. (hecha por FA, 2026-12-30)
 - [ ] T42 `/equipo/invitacion`: entrar, preparar la app y aceptar. Necesita: T36,
   T37. Cumple: RF-TAL-52, EX-04. Hecho cuando: pasan otra cuenta, también un Google
   sin cuenta que vuelve con error, vencida, cancelada y usada.

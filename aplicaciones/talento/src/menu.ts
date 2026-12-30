@@ -4,7 +4,7 @@
 // textos escritos: las pestañas dicen la clave de su texto en el catálogo, y quien arma el Marco la lee.
 //
 // - Cada quien ve el menú de su lado solo si lo tiene: el del negocio, con un negocio; el del equipo, con un rol
-//   que deja ver las cifras o revisar avisos, y solo con esas filas. Si no, ve el de quien busca trabajo, que es el de la visita.
+//   que deja ver las cifras, revisar avisos o administrar el equipo, y solo con esas filas. Si no, ve el de quien busca trabajo, que es el de la visita.
 // - Los dos lados no se juntan (RF-TAL-59, R52): el menú de la cuenta lleva solo lo del suyo. Quien tiene un
 //   negocio está de ese lado también en lo que no es de ninguno (Mi cuenta, la invitación) o vale para los dos (la
 //   portada, un aviso), salvo que haya pasado a buscar trabajo en esta pestaña (lado-elegido.ts).
@@ -47,6 +47,11 @@ export const PESTANAS = {
   postulantes: { lado: "negocio", href: "/postulantes", texto: "talento.postulantes.titulo" },
   cifras: { lado: "equipo", href: "/equipo/cifras", texto: "talento.cifras.titulo" },
   revision: { lado: "equipo", href: "/equipo", texto: "talento.equipo.titulo" },
+  equipo_de_coddvisor: {
+    lado: "equipo",
+    href: "/equipo/personas",
+    texto: "talento.equipo_de_coddvisor.titulo",
+  },
 } as const satisfies Readonly<Record<string, Pestana>>;
 export type ClaveDePestana = keyof typeof PESTANAS;
 
@@ -136,6 +141,8 @@ export interface Quien {
   readonly revisaAvisos: boolean;
   /** Su rol en el equipo de Coddvisor le deja ver las cifras. */
   readonly veCifras: boolean;
+  /** Su rol en el equipo de Coddvisor le deja ver y cambiar quién es del equipo (RF-TAL-52). */
+  readonly administraElEquipo: boolean;
 }
 
 export const VISITA: Quien = {
@@ -146,6 +153,7 @@ export const VISITA: Quien = {
   publica: false,
   revisaAvisos: false,
   veCifras: false,
+  administraElEquipo: false,
 };
 
 /** La acción de la cabecera, secundaria (EX-10). */
@@ -235,7 +243,8 @@ export function ladoQuePone(datos: LadoDeLaRuta, quien: Quien): "persona" | "neg
 
 /** El lado cuyo menú ve esta persona en esta página; `buscaTrabajo` si tiene negocio y pasó al otro lado. */
 export function ladoDelMenu(datos: LadoDeLaRuta, quien: Quien, buscaTrabajo: boolean): LadoConMenu {
-  if (datos.lado === "equipo" && (quien.revisaAvisos || quien.veCifras)) return "equipo";
+  if (datos.lado === "equipo" && (quien.revisaAvisos || quien.veCifras || quien.administraElEquipo))
+    return "equipo";
   if (!quien.tieneNegocio) return "persona";
   return ladoQuePone(datos, quien) ?? (buscaTrabajo ? "persona" : "negocio");
 }
@@ -247,6 +256,7 @@ function clavesDe(lado: LadoConMenu, quien: Quien): readonly ClaveDePestana[] {
     return [
       ...(quien.veCifras ? (["cifras"] as const) : []),
       ...(quien.revisaAvisos ? (["revision"] as const) : []),
+      ...(quien.administraElEquipo ? (["equipo_de_coddvisor"] as const) : []),
     ];
   return quien.entro ? ["avisos", "mis_postulaciones"] : ["avisos", "para_negocios"];
 }

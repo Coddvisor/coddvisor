@@ -1,0 +1,88 @@
+// En qué va el panel de «Equipo de Coddvisor» (RF-TAL-52): es uno solo y cambia por dentro. Y lo que se dice de alguien a
+// quien se quiso invitar y ya está, con lo que toca hacer en su lugar.
+import type { InvitacionAlEquipoHecha, PersonasDelEquipo } from "@coddvisor/identidad/contratos";
+import { texto } from "@coddvisor/textos/equipo";
+import type { Invitacion, Persona } from "./datos.ts";
+import { nombreDelRol } from "./roles.ts";
+
+/** A quién se está invitando. Queda hasta enviarla, aunque se cierre el panel (EX-12). */
+export interface Borrador {
+  readonly nombre: string;
+  readonly correo: string;
+  readonly rol: string;
+}
+
+/** Cómo quedó algo que otra persona cambió primero. */
+export interface Nota {
+  readonly texto: string;
+}
+
+export type Panel =
+  | { readonly ve: "datos" }
+  | { readonly ve: "ya_esta"; readonly dice: string; readonly sigue: Sigue | null }
+  | { readonly ve: "revision" }
+  | { readonly ve: "lista"; readonly hecha: InvitacionAlEquipoHecha; readonly para: Borrador }
+  | { readonly ve: "invitacion" | "reenviar"; readonly invitacion: Invitacion }
+  | {
+      readonly ve: "persona" | "rol" | "nombre" | "devolver";
+      readonly persona: Persona;
+      readonly nota?: Nota;
+    };
+
+interface Sigue {
+  readonly boton: string;
+  readonly panel: Panel;
+}
+
+/** Lo que distingue a un paso de otro: al cambiar, el panel empieza arriba y lo escrito en el anterior no pasa. */
+export function claveDelPaso(p: Panel): string {
+  const de =
+    "persona" in p
+      ? `${p.persona.correo} ${p.persona.lugarId} ${p.nota ? "nota" : ""}`
+      : "invitacion" in p
+        ? p.invitacion.id
+        : "hecha" in p
+          ? `${p.hecha.id} ${p.hecha.envio}`
+          : "";
+  return `${p.ve} ${de}`;
+}
+
+type Roles = PersonasDelEquipo["rolesQueSeDan"];
+
+/** Ya tiene una invitación que espera respuesta: se envía otra vez. */
+export const yaInvitada = (i: Invitacion, roles: Roles): Panel => ({
+  ve: "ya_esta",
+  dice: texto("talento.equipo_de_coddvisor.ya_invitada", {
+    nombre: i.nombre,
+    rol: nombreDelRol(i.rol, roles),
+  }),
+  sigue: {
+    boton: texto("talento.equipo_de_coddvisor.enviarla_otra_vez"),
+    panel: { ve: "reenviar", invitacion: i },
+  },
+});
+
+/** Ya es del equipo, o estuvo: se le cambia el rol o se le devuelve el acceso, si desde aquí se puede. */
+export function yaEsDelEquipo(p: Persona, roles: Roles): Panel {
+  const ya = (dice: string, sigue: Sigue | null = null): Panel => ({ ve: "ya_esta", dice, sigue });
+  if (p.esUnoMismo) return ya(texto("talento.equipo_de_coddvisor.es_su_correo"));
+  if (p.tieneAcceso)
+    return ya(
+      texto("talento.equipo_de_coddvisor.ya_es", {
+        nombre: p.nombre,
+        rol: nombreDelRol(p.rol, roles),
+      }),
+      p.esDelPiso
+        ? null
+        : {
+            boton: texto("talento.integrantes.cambiar_rol"),
+            panel: { ve: "rol", persona: p },
+          },
+    );
+  if (!p.cuentaActiva) return ya(texto("identidad.errores.cuenta_ya_no_activa"));
+  if (p.eraDelPiso) return ya(texto("identidad.errores.era_del_piso"));
+  return ya(texto("identidad.errores.estuvo_en_el_equipo"), {
+    boton: texto("talento.integrantes.reactivar"),
+    panel: { ve: "devolver", persona: p },
+  });
+}

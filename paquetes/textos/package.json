@@ -7,6 +7,7 @@
     ".": "./publico.ts",
     "./correo": "./correo.ts",
     "./cv": "./cv.ts",
+    "./equipo": "./equipo.ts",
     "./movil": "./movil.ts",
     "./negocio": "./negocio.ts",
     "./perfil": "./perfil.ts",

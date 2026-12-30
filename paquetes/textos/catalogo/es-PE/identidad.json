@@ -96,6 +96,8 @@
   "identidad.errores.equipo_con_invitacion_pendiente": "Ese correo ya tiene una invitación que espera respuesta. Si no le llegó, envíela otra vez.",
   "identidad.errores.estuvo_en_el_equipo": "Esa persona ya estuvo en el equipo. No hace falta invitarla: devuélvale el acceso.",
   "identidad.errores.tope_de_invitaciones_al_equipo": "Ya se enviaron todas las invitaciones al equipo que se permiten por día. Inténtelo más tarde.",
+  "identidad.errores.tope_de_invitaciones_al_equipo_hoy": "Ya salieron todas las invitaciones de un día, contando las que se enviaron otra vez. Podrá enviar otra hoy desde las {hora}.",
+  "identidad.errores.tope_de_invitaciones_al_equipo_hasta": "Ya salieron todas las invitaciones de un día, contando las que se enviaron otra vez. Podrá enviar otra desde el {fecha} a las {hora}.",
   "identidad.errores.rol_que_no_se_da": "Ese rol no se puede dar ahora. Recargue la página y elija otro.",
   "identidad.errores.rol_de_la_invitacion_ya_no_se_da": "El rol de esa invitación ya no se da. Cancélela e invite otra vez a la persona con otro rol.",
   "identidad.errores.rol_que_tenia_ya_no_existe": "El rol que tenía esa persona ya no existe en el equipo. Invítela otra vez con otro rol.",
