@@ -11,6 +11,7 @@ import movil from "./catalogo/es-PE/movil.json" with { type: "json" };
 import talento from "./catalogo/es-PE/talento.json" with { type: "json" };
 import talentoCorreo from "./catalogo/es-PE/talento-correo.json" with { type: "json" };
 import talentoCv from "./catalogo/es-PE/talento-cv.json" with { type: "json" };
+import talentoEquipo from "./catalogo/es-PE/talento-equipo.json" with { type: "json" };
 import talentoNegocio from "./catalogo/es-PE/talento-negocio.json" with { type: "json" };
 import talentoPerfil from "./catalogo/es-PE/talento-perfil.json" with { type: "json" };
 import talentoPublicar from "./catalogo/es-PE/talento-publicar.json" with { type: "json" };
@@ -31,6 +32,7 @@ export const { conFecha, existe, formatoDe, importe, numero, texto, todas } = cr
     talento,
     talentoCorreo,
     talentoCv,
+    talentoEquipo,
     talentoNegocio,
     talentoPerfil,
     talentoPublicar,
