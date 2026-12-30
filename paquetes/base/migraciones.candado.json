@@ -204,5 +204,6 @@
   "20270210102000_las_listas_del_equipo.sql": "aebdbc78bc69c3f862ee39e41707b1f64b47b3bcd960bf75b51ef4aeaae708bb",
   "20270210103000_vencer_y_vaciar_el_equipo.sql": "b5db4ad7fb68a3f1bb5cb276505b55cf968be42d7284423384ca6fa706afcefb",
   "20270210104000_olvidar_lo_del_equipo.sql": "0b7b1007ec6c2690c94e560afa64770b4d3ae59795829cfdee4ce21bb35c2cb3",
+  "20270210110000_el_perfil_a_toques_rige.sql": "b7fec18c48eeac635df00093cbf7e6bd27dab1aa7cd2a32d39bfcd714376fc99",
   "20270211090000_el_cv_se_cuenta_aparte.sql": "516e6a6780442c554976ec0783a93122aa7f6b2eede57bb3266d28344c74033f"
 }
