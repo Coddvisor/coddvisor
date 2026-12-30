@@ -13,7 +13,6 @@
 // Aquí van las rutas y lo que cargan. Lo que se ve está en pantalla-de-postulantes.tsx, que baja aparte: lo pide solo un negocio, y
 // así quien busca trabajo no lo descarga (RF-TAL-27).
 import type { Aviso, PostulacionLeida } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
 import { hayLadoALado } from "@coddvisor/ui-web";
 import { createRoute, lazyRouteComponent, notFound, redirect } from "@tanstack/react-router";
 import { conSuPantalla, siYaNoEsta } from "../archivo-aparte.ts";
