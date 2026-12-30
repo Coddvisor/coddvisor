@@ -38,11 +38,9 @@ export function QuienEs({
     <ConIniciales nombre={copia.nombre ?? ""} tamano="grande">
       {copia.nombre && comoTitulo ? <Titulo nivel={2}>{copia.nombre}</Titulo> : null}
       {copia.nombre && !comoTitulo ? <Parrafo tono="destacado">{copia.nombre}</Parrafo> : null}
-      {lineas.map((l) => (
-        <Parrafo key={l} tono="suave">
-          {l}
-        </Parrafo>
-      ))}
+      {lineas.length > 0 ? (
+        <Parrafo tono="suave">{lineas.map((l) => `${l}.`).join(" ")}</Parrafo>
+      ) : null}
       {children}
     </ConIniciales>
   );

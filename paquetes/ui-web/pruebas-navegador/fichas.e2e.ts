@@ -35,18 +35,29 @@ test("EX-08, EX-18: cada ficha mide 48 px, van varias por fila y tocarla marca s
   await expect(reparto).toBeChecked();
 });
 
-test("EX-18: la ficha elegida no se hunde en el modo oscuro: tiene el fondo de las demás y su borde en tinta", async ({
+test("EX-18: la ficha elegida no se hunde en el modo oscuro: su fondo es más claro que el de las demás, y su borde es más grueso", async ({
   page,
 }) => {
   for (const modo of ["claro", "oscuro"]) {
     await abrir(page, TITULO, "FichasDeOficios", { modo });
     const estilo = (nombre: string) =>
-      page
-        .locator("label", { hasText: nombre })
-        .evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderColor]);
-    const [fondoElegida, bordeElegida] = await estilo("Cocina");
-    const [fondoOtra, bordeOtra] = await estilo("Reparto");
-    expect(fondoElegida, modo).toBe(fondoOtra);
-    expect(bordeElegida, modo).not.toBe(bordeOtra);
+      page.locator("label", { hasText: nombre }).evaluate((e) => {
+        const c = getComputedStyle(e);
+        const canales = c.backgroundColor.match(/[\d.]+/g)?.map(Number) ?? [];
+        return {
+          fondo: c.backgroundColor,
+          luz: (canales[0] ?? 0) + (canales[1] ?? 0) + (canales[2] ?? 0),
+          borde: c.borderColor,
+          porDentro: c.boxShadow,
+        };
+      });
+    const elegida = await estilo("Cocina");
+    const otra = await estilo("Reparto");
+    expect(elegida.fondo, modo).not.toBe(otra.fondo);
+    if (modo === "oscuro") expect(elegida.luz).toBeGreaterThan(otra.luz);
+    expect(elegida.borde, modo).not.toBe(otra.borde);
+    // No depende solo del color: la elegida suma un borde por dentro y las demás no.
+    expect(elegida.porDentro, modo).toMatch(/inset/);
+    expect(otra.porDentro, modo).not.toMatch(/ 1px inset/);
   }
 });

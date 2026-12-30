@@ -29,7 +29,6 @@ import {
   BarraDeAvance,
   Boton,
   CampoDeTexto,
-  Casilla,
   DeDosEnDos,
   DosColumnas,
   Encabezado,
@@ -157,6 +156,9 @@ interface DatosDelPerfil {
   /** El aviso desde el que llegó, si iba a postular. */
   readonly aviso?: string | undefined;
 }
+
+/** «Puedo empezar ya» se toca junto a los horarios, pero se guarda aparte: no es un horario. */
+const EMPEZAR_YA = "puede_empezar_ya";
 
 /** Cada cuenta, su formulario: al entrar otra, nada de la anterior queda en la pantalla. */
 export function PerfilDeLaCuenta() {
@@ -633,9 +635,27 @@ function PaginaDelPerfil({
                   leyenda={texto("talento.perfil.horarios")}
                   forma="fichas"
                   name="horarios"
-                  opciones={opciones(opcionesDe(para, "horario", retiradas))}
-                  elegidas={listas.horarios}
-                  alCambiar={ponerLista("horarios")}
+                  opciones={[
+                    ...opciones(opcionesDe(para, "horario", retiradas)),
+                    { valor: EMPEZAR_YA, texto: texto("talento.perfil.empezar_ya") },
+                  ]}
+                  elegidas={
+                    valores.puedeEmpezarYa === ""
+                      ? listas.horarios
+                      : [...listas.horarios, EMPEZAR_YA]
+                  }
+                  alCambiar={(elegidos) =>
+                    poner({
+                      valores: {
+                        ...valores,
+                        puedeEmpezarYa: elegidos.includes(EMPEZAR_YA) ? "si" : "",
+                      },
+                      listas: { ...listas, horarios: elegidos.filter((e) => e !== EMPEZAR_YA) },
+                    })
+                  }
+                  ayuda={texto("talento.perfil.empezar_ya_ayuda", {
+                    dias: String(para.listas.topes.diasDeEmpezarYa),
+                  })}
                 />
                 <GrupoDeCasillas
                   leyenda={texto("talento.perfil.jornadas")}
@@ -700,17 +720,6 @@ function PaginaDelPerfil({
                     </Parrafo>
                   )}
                 </Pila>
-                <Casilla
-                  name="puedeEmpezarYa"
-                  etiqueta={texto("talento.perfil.empezar_ya")}
-                  ayuda={texto("talento.perfil.empezar_ya_ayuda", {
-                    dias: String(para.listas.topes.diasDeEmpezarYa),
-                  })}
-                  checked={valores.puedeEmpezarYa !== ""}
-                  onChange={(e) =>
-                    ponerValores({ puedeEmpezarYa: e.currentTarget.checked ? "si" : "" })
-                  }
-                />
               </Tarjeta>
               <Tarjeta titulo={texto("talento.perfil.lo_que_sabe")}>
                 <Parrafo tono="suave">{texto("talento.perfil.lo_que_sabe_texto")}</Parrafo>
@@ -725,7 +734,7 @@ function PaginaDelPerfil({
                     <GrupoDeCasillas
                       key={titulo}
                       leyenda={titulo}
-                      forma="fichas"
+                      forma="columnas"
                       name="sabeHacer"
                       opciones={opciones(g.opciones)}
                       elegidas={listas.sabeHacer}
