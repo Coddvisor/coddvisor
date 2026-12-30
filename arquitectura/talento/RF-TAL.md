@@ -616,6 +616,8 @@ un local que ya no la permite (RF-TAL-14), no se marca como por responder, y en
 su postulación no se ofrece aceptarla; se sigue viendo y se puede cancelar.
 (Cambio del 25-dic-2026, arreglo, a aprobar por un administrador: antes, la
 lista pedía responderla y la base no dejaba aceptarla.)
+Arriba de la lista ve lo que le piden de «Mi gente»: el permiso para guardarla y
+la invitación a un aviso (RF-TAL-64). (Cambio del 30-dic-2026, R57.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -673,6 +675,10 @@ abrirla otra vez.)
 Con las mismas condiciones, el Inicio del negocio dice el primer nombre de quien
 tiene la próxima entrevista aceptada (RF-TAL-58). (Cambio del 28-dic-2026, R51:
 antes, el nombre salía solo en la lista.)
+
+El nombre de quien aceptó estar en «Mi gente» sale en esa lista mientras dure su
+permiso (RF-TAL-64). Sale de la copia que envió, nunca de su perfil de hoy, y con
+él no va ningún otro dato suyo. (Cambio del 30-dic-2026, R57.)
 
 **De fábrica.** Las lecturas al día de cada plan son un derecho del plan
 (RF-PLA-02).
@@ -935,6 +941,9 @@ Ola: 5
 respuesta. Una postulación ocupa cupo solo en sus primeros 10 días sin
 respuesta, y mientras su aviso no terminó (RF-TAL-23). (Cambio del 8-dic-2026.) Lo vencido deja de contar al leer, por su fecha de vencimiento,
 sin un trabajo que pueda fallar.
+La postulación a un aviso al que un negocio la invitó desde «Mi gente» no ocupa
+cupo, y se puede enviar con el cupo lleno (RF-TAL-64). (Cambio del 30-dic-2026,
+R57.)
 
 **De fábrica.** El cupo de la persona y los 10 días son datos con fecha que
 cambia un administrador del repositorio.
@@ -945,6 +954,8 @@ cambia un administrador del repositorio.
   le dice cuándo se libera.
 - Dado una postulación sin respuesta, cuando pasan los 10 días, entonces deja
   de ocupar cupo sin que corra ningún trabajo.
+- Dado una persona con el cupo lleno y una invitación vigente a un aviso, cuando
+  postula a ese aviso, entonces sale y su cupo no cambia; a otro, se rechaza.
 
 ## RF-TAL-16 Olvidarme
 
@@ -1015,6 +1026,9 @@ después de la copia. La revisión del plan aplicó la misma decisión a los
 demás caminos que quitan acceso, aprobado por FA el 22-dic-2026 con el plan.) Si tenía abierto un pedido de
 que le pasen un negocio (RF-TAL-38), se cierra como retirado por quien lo hizo y su
 celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
+Olvidar vacía también lo suyo en «Mi gente», y restaurar una copia no devuelve a
+esa lista a quien salió después de ella (RF-TAL-64). (Cambio del 30-dic-2026,
+R57.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -1331,7 +1345,9 @@ seguía activa y contaba, y cada vuelta releía todos los avisos terminados.) Ta
 hizo un pedido de RF-TAL-38 resuelto hace más días que los de la política.
 (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.) Y, 2 años después de
 quitarse una app de códigos, quién la tuvo, quién la confirmó y quién resolvió su
-caso (RF-NEG-15). (Cambio del 23-dic-2026, aprobado por FA.) Si la persona está
+caso (RF-NEG-15). (Cambio del 23-dic-2026, aprobado por FA.) También vacía a quien
+venció en «Mi gente» y la pregunta que nadie respondió a tiempo (RF-TAL-64).
+(Cambio del 30-dic-2026, R57.) Si la persona está
 haciendo algo en ese momento, el trabajo la salta y la toma en la vuelta
 siguiente. Correrlo dos veces, o dos a la vez, no vacía nada dos veces.
 
@@ -3725,6 +3741,9 @@ Cada integrante ve lo de los locales donde publica o donde revisa (RF-TAL-18); l
 no le toca no sale, nunca como cero. Contar no es leer: no gasta lecturas ni anota
 vistas. Lo que Talento no sabe no se dibuja.
 
+Con alguien en «Mi gente», suma el acceso «Llamar a mi gente»; y debajo de «Por
+resolver», «Su gente», con las cinco más recientes y el paso a su página (RF-TAL-64). (Cambio del 30-dic-2026, R57.)
+
 **De fábrica.** Las horas del saludo (5, 12 y 19) son datos del país. Los días para
 responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51. Los siete
 días de las entrevistas son una política con fecha.
@@ -3801,3 +3820,87 @@ R52. Deshace lo que decidió R12 el 10-dic-2026: que ese menú llevara al otro l
   su menú.
 - Dada una página en claro, entonces el panel es claro sobre la cabecera oscura; en
   oscuro, es oscuro y se lee.
+
+## RF-TAL-64 Mi gente: guardar con permiso y volver a llamar
+
+Ola: 5
+
+**La regla.** Un negocio guarda en «Mi gente» a quien le respondió «Para la próxima» y a
+quien contrató (RF-TAL-61), solo si esa persona lo acepta. Guardar es preguntarle: hasta
+que responde, no está en la lista. Antes de responder lee qué se guarda (su nombre y el
+puesto), para qué, hasta cuándo, que su celular no se muestra y que puede salir cuando
+quiera. Nada viene marcado, y queda qué versión del texto aceptó y cuándo. Se le pregunta
+una sola vez por postulación, y la pregunta sin respuesta se cierra a su plazo.
+
+La lista es del local de ese aviso. La ve, la usa y la cambia quien revisa postulantes en
+él (RF-TAL-18). Dice el nombre, el puesto, de dónde viene y hasta cuándo está, de la más
+reciente a la más antigua; ninguna regla la ordena por mérito ni sugiere a quién llamar
+(RF-TAL-21). Nunca dice el celular, y tiene un máximo por local, que cuenta también a
+quienes no han respondido.
+
+«Llamar a mi gente» invita a un aviso abierto de ese local a las personas que el negocio
+elige, una sola vez por aviso. La persona ve el negocio, el puesto, el pago y el distrito, y
+postula como siempre, con sus datos al día, o responde que esta vez no. Esa postulación no
+ocupa cupo (RF-TAL-15). El negocio lee si no ha respondido, si postuló o si esta vez no
+puede. La invitación termina con su aviso.
+
+El permiso dura unos meses. La persona lo renueva cerca del final o sale cuando quiera. Sale
+en el acto si toca salir, si retira la postulación por la que la guardaron, si bloquea al
+negocio, si pide que la olviden o si el equipo de Coddvisor retira ese aviso; el negocio
+también puede quitarla, y no se deshace. Quien dijo que no, no respondió, salió, se retiró o
+bloqueó no está, y ninguna puerta de Mi gente dice por qué ni responde distinto. Al salir o
+vencer se vacía su nombre.
+
+**De fábrica.** Con fecha y por país, en la política de empleo, pendientes de confirmar con
+el abogado: los meses en la lista (12), los días para responder la pregunta (30), los días
+antes del final en que se puede renovar (30) y el máximo por local (30). El texto del
+permiso lo entrega el abogado antes de abrir al público.
+
+**Casos que cubre su prueba:**
+
+- Dado una postulación en «Para la próxima», cuando el negocio la guarda, entonces la
+  persona recibe la pregunta y la lista no la tiene hasta que acepta; en otra situación, se
+  rechaza.
+- Dado una persona que acepta, entonces el negocio ve su nombre, el puesto y la fecha, y
+  ninguna respuesta trae su celular, su cuenta ni otro dato suyo; y queda la versión del
+  texto que aceptó.
+- Dado una persona que cambia el nombre de su perfil, entonces la lista sigue diciendo el
+  que envió.
+- Dado una postulación por la que ya se preguntó, cuando se pregunta otra vez, entonces se
+  rechaza, haya respondido lo que haya respondido.
+- Dado una pregunta sin respuesta al cumplirse su plazo, entonces ya no se puede aceptar,
+  sin que corra ningún trabajo.
+- Dado un encargado de otro local, o quien no revisa postulantes, entonces no ve la lista,
+  no pregunta, no invita y no quita; otro negocio, tampoco.
+- Dado una persona en la lista que sale, retira esa postulación, bloquea al negocio o pide
+  que la olviden, entonces el negocio deja de verla en ese momento, sus invitaciones dejan
+  de valer y cada puerta de Mi gente responde lo mismo en los cuatro casos.
+- Dado el equipo de Coddvisor que retira el aviso de donde salió, entonces deja de estar.
+- Dado un aviso que se vuelve a publicar, cuando el negocio quiere invitar a quien ya había
+  postulado a él, entonces no se la ofrece, y lee que un aviso nuevo sí sirve, sin que diga
+  por qué.
+- Dado quien renovó y cuya postulación ya se vació por su plazo (RF-TAL-20), entonces sigue
+  en la lista con su nombre.
+- Dado un aviso abierto y tres personas en la lista, cuando el negocio invita a dos, entonces
+  la tercera no recibe nada y las dos ven el pago antes de responder.
+- Dado un aviso cerrado, vencido, pausado, retirado o de otro local, cuando el negocio invita
+  a él, entonces se rechaza.
+- Dado una persona que ya postuló a ese aviso, que ya fue invitada a él o que es del equipo
+  del negocio, entonces no se la puede invitar.
+- Dado una persona invitada que postula, entonces el negocio lee que ya postuló y recibe la
+  postulación como cualquier otra, sin un lugar aparte; si responde que esta vez no, lo lee.
+- Dado el máximo del local ya completo, cuando se pregunta a otra persona, entonces se
+  rechaza y lo dice.
+- Dado el último mes, cuando la persona renueva, entonces suma los meses de fábrica desde ese
+  día; antes de ese mes no se ofrece.
+- Dado el final del plazo, entonces deja de verse en ese momento, y el trabajo de cada noche
+  vacía su nombre.
+- Dado alguien que salió después de la última copia, cuando se restaura esa copia, entonces
+  sigue fuera antes de que alguien pueda entrar.
+- Dado dos integrantes que preguntan o invitan a la misma persona a la vez, o el mismo pedido
+  repetido, entonces queda una sola pregunta o una sola invitación.
+- Dado un negocio sin nadie en su lista, entonces no ve «Llamar a mi gente» y lee cómo se
+  llena.
+
+(Escrito el 30-dic-2026 con R57, desde la maqueta de `prototipos/talento/`. Lo de quien
+contrató se suma cuando R54 esté en `main`.)
