@@ -147,6 +147,13 @@
       },
       "$description": "La fila de una tabla en la web."
     },
+    "text-beside": {
+      "$value": {
+        "value": 10,
+        "unit": "rem"
+      },
+      "$description": "Lo menos que mide un texto al lado de sus iniciales: si no cabe, como con la letra al doble, baja a su propio renglón."
+    },
     "table-first": {
       "$value": {
         "value": 6.5,
@@ -724,6 +731,13 @@
         "unit": "rem"
       },
       "$description": "Lo mismo, con cuatro pestañas en la barra de abajo, como las del negocio: con menos, solo se lee el nombre de la marcada. Nunca con la letra normal (264 px)."
+    },
+    "table-short": {
+      "$value": {
+        "value": 14,
+        "unit": "rem"
+      },
+      "$description": "Lo que mide por dentro la tarjeta de una tabla corta: con menos, la tabla va en filas. Nunca con la letra normal (224 px); al doble, en el teléfono."
     },
     "tablet": {
       "$value": {

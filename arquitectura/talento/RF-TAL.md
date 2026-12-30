@@ -623,6 +623,8 @@ un local que ya no la permite (RF-TAL-14), no se marca como por responder, y en
 su postulación no se ofrece aceptarla; se sigue viendo y se puede cancelar.
 (Cambio del 25-dic-2026, arreglo, a aprobar por un administrador: antes, la
 lista pedía responderla y la base no dejaba aceptarla.)
+Arriba de la lista ve lo que le piden de «Mi gente»: el permiso para guardarla y
+la invitación a un aviso (RF-TAL-64). (Cambio del 30-dic-2026, R57.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -685,6 +687,10 @@ antes, el nombre salía solo en la lista.)
 Con esas condiciones, Novedades dice el primer nombre de quien aceptó o canceló una
 entrevista (RF-TAL-63). (Cambio del 30-dic-2026, R56.)
 
+El nombre de quien aceptó estar en «Mi gente» sale en esa lista mientras dure su
+permiso (RF-TAL-64). Sale de la copia que envió, nunca de su perfil de hoy, y con
+él no va ningún otro dato suyo. (Cambio del 30-dic-2026, R57.)
+
 **De fábrica.** Las lecturas al día de cada plan son un derecho del plan
 (RF-PLA-02).
 
@@ -727,7 +733,9 @@ R10: la base ya lo hacía desde el 7-dic-2026, decisión 2 de R4, pero la regla
 no lo decía.) Con el celular viene hasta cuándo se puede ver, y la pantalla deja
 de mostrarlo al llegar esa hora, aunque la ficha siga abierta. (Cambio del
 23-dic-2026, revisión adversaria de R12, T79: antes, una ficha abierta lo dejaba
-a la vista.)
+a la vista.) Contratar a la persona no cambia esas horas: si su entrevista
+aceptada sigue en pie, el negocio ve el celular igual que antes. (Cambio del
+29-dic-2026, R54.)
 
 **De fábrica.** Con fecha, en la política de empleo: las horas que el negocio
 ve el celular después de la entrevista (24).
@@ -760,7 +768,9 @@ Me interesa, Para la próxima y Esta vez no. La postulación cambia de
 situación solo por las transiciones de un catálogo. Después de Me interesa,
 el negocio puede responder Para la próxima o Esta vez no, con lo que tenga
 abierto: un aviso a la vista, cerrado o vencido (RF-TAL-23). (Cambio del
-8-dic-2026: antes, Me interesa no tenía salida para el negocio.) Esta vez no lleva un
+8-dic-2026: antes, Me interesa no tenía salida para el negocio.) También desde
+Me interesa puede contratarla, y corregirlo si al final no trabajará ahí
+(RF-TAL-61; cambio del 29-dic-2026, R54). Esta vez no lleva un
 motivo de una lista cerrada, y un motivo que el aviso no respalda se rechaza.
 Los motivos los ven solo la persona y ese negocio. A la persona siempre se le
 dice el hecho y un paso que puede dar.
@@ -793,7 +803,8 @@ cambia cambiando el requerimiento.
 Ola: 5
 
 **La regla.** Desde Me interesa se abre una conversación entre la persona y
-el negocio, dentro de Talento. Antes no se puede escribir. Al abrirla, avisa
+el negocio, dentro de Talento, y sigue abierta si la contrata (cambio del
+29-dic-2026, R54). Antes no se puede escribir. Al abrirla, avisa
 que no se escriban datos de salud, el DNI ni la religión. No hay búsqueda
 sobre los mensajes. Los mensajes se vacían al olvidar a la persona. (Decisión
 D2 de la fundadora, del 6-dic-2026: entra al final de la ola.) La persona
@@ -946,6 +957,9 @@ Ola: 5
 respuesta. Una postulación ocupa cupo solo en sus primeros 10 días sin
 respuesta, y mientras su aviso no terminó (RF-TAL-23). (Cambio del 8-dic-2026.) Lo vencido deja de contar al leer, por su fecha de vencimiento,
 sin un trabajo que pueda fallar.
+La postulación a un aviso al que un negocio la invitó desde «Mi gente» no ocupa
+cupo, y se puede enviar con el cupo lleno (RF-TAL-64). (Cambio del 30-dic-2026,
+R57.)
 
 **De fábrica.** El cupo de la persona y los 10 días son datos con fecha que
 cambia un administrador del repositorio.
@@ -956,6 +970,8 @@ cambia un administrador del repositorio.
   le dice cuándo se libera.
 - Dado una postulación sin respuesta, cuando pasan los 10 días, entonces deja
   de ocupar cupo sin que corra ningún trabajo.
+- Dado una persona con el cupo lleno y una invitación vigente a un aviso, cuando
+  postula a ese aviso, entonces sale y su cupo no cambia; a otro, se rechaza.
 
 ## RF-TAL-16 Olvidarme
 
@@ -1026,6 +1042,9 @@ después de la copia. La revisión del plan aplicó la misma decisión a los
 demás caminos que quitan acceso, aprobado por FA el 22-dic-2026 con el plan.) Si tenía abierto un pedido de
 que le pasen un negocio (RF-TAL-38), se cierra como retirado por quien lo hizo y su
 celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
+Olvidar vacía también lo suyo en «Mi gente», y restaurar una copia no devuelve a
+esa lista a quien salió después de ella (RF-TAL-64). (Cambio del 30-dic-2026,
+R57.)
 
 Olvidar borra también cuándo abrió Novedades (RF-TAL-63). (Cambio del
 30-dic-2026, R56.)
@@ -1347,7 +1366,9 @@ seguía activa y contaba, y cada vuelta releía todos los avisos terminados.) Ta
 hizo un pedido de RF-TAL-38 resuelto hace más días que los de la política.
 (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.) Y, 2 años después de
 quitarse una app de códigos, quién la tuvo, quién la confirmó y quién resolvió su
-caso (RF-NEG-15). (Cambio del 23-dic-2026, aprobado por FA.) Si la persona está
+caso (RF-NEG-15). (Cambio del 23-dic-2026, aprobado por FA.) También vacía a quien
+venció en «Mi gente» y la pregunta que nadie respondió a tiempo (RF-TAL-64).
+(Cambio del 30-dic-2026, R57.) Si la persona está
 haciendo algo en ese momento, el trabajo la salta y la toma en la vuelta
 siguiente. Correrlo dos veces, o dos a la vez, no vacía nada dos veces.
 
@@ -1553,7 +1574,9 @@ cuántas recibieron respuesta dentro de los 10 días de RF-TAL-15, los negocios
 verificados, los avisos abiertos y pausados, lo más visto, de dónde llegan y
 desde qué equipo. Todo son cifras sumadas: ninguna nombra a una persona ni a
 un negocio, ni deja llegar a ellos. Lo más visto se cuenta por tipo de
-página, nunca por cada aviso. Las visitas las cuenta el mismo Talento, en su
+página, nunca por cada aviso. Aparte, cuántas veces se abrió cada aviso lo ve
+solo su negocio, con los resguardos de RF-TAL-61; el equipo no lo ve. (Cambio
+del 29-dic-2026, R54: antes no se contaba.) Las visitas las cuenta el mismo Talento, en su
 propia base, por hora y por tipo de página: sin cookies, sin la dirección de
 quien visita y sin un servicio de afuera. Cuenta solo la web real, no el
 prototipo. No se cuentan los robots, las recargas ni las páginas del panel.
@@ -3118,8 +3141,9 @@ cuenten de los avisos publicados.
 Ola: 5
 
 **La regla.** El negocio ve a quienes postularon a un aviso agrupados por lo que
-ya les respondió: Nuevos, Me interesan, Entrevista, Para la próxima, Esta vez no
-y, si hay alguna, Cerradas. Está en Entrevista quien tiene una propuesta,
+ya les respondió: Nuevos, Me interesan, Entrevista, Contratados, Para la próxima,
+Esta vez no y, si hay alguna, Cerradas. (Cambio del 29-dic-2026, R54: antes no
+había Contratados.) Está en Entrevista quien tiene una propuesta,
 aceptada o realizada, según la última; si se cancela, vuelve a Me interesan.
 Cerradas son las que esperaban cuando el aviso terminó (RF-TAL-23).
 
@@ -3189,7 +3213,9 @@ publicaciones del mes usó el negocio y cuántas trae su plan, con la misma
 cuenta que deja publicar o no (RF-TAL-05), y, si las usó todas, cuándo
 vuelven. Eso lo ve solo quien puede publicar en algún local. De un aviso a la
 vista se puede ver cómo lo ve quien busca trabajo y copiar su enlace
-(RF-TAL-31). (Escrito el 23-dic-2026, R43, aprobado por FA el 23-dic-2026.)
+(RF-TAL-31). (Escrito el 23-dic-2026, R43, aprobado por FA el 23-dic-2026.) Dice
+también cuántas vistas tuvo cada aviso, como manda RF-TAL-61. (Cambio del
+29-dic-2026, R54.)
 
 **De fábrica.** Los días que cuentan como «por vencer» son cinco: un dato que
 cambia un administrador del repositorio. Las publicaciones de cada plan son
@@ -3408,7 +3434,8 @@ qué año trabaja, cuántas personas trabajan ahí (en rangos) y una frase que
 cuenta cómo es. Solo el nombre es obligatorio. En «Mi negocio», quien
 administra todo el negocio la llena y la corrige, y ve al lado, mientras
 escribe, lo mismo que verá quien busca trabajo. Los demás integrantes la ven
-sin cambiarla. La misma pantalla dice su RUC, si está activo y habido, y sus
+sin cambiarla. (Cambio del 30-dic-2026, R58: junto a la ficha sale cómo responde el
+negocio, RF-TAL-65, que nadie escribe.) La misma pantalla dice su RUC, si está activo y habido, y sus
 locales. El RUC de una persona lleva su DNI: lo ve solo quien administra todo el
 negocio. La página de cada aviso muestra la ficha; la lista de avisos sigue sin
 decir qué negocio está detrás (RF-TAL-07). Lo que el negocio no llenó no se
@@ -3727,7 +3754,8 @@ Muestra tres cifras: los avisos abiertos (los del filtro de RF-TAL-51), las pers
 que esperan su primera respuesta (la suma de RF-TAL-39) y las entrevistas aceptadas de
 los próximos siete días cuya hora no ha pasado, con el día, la hora y el primer nombre
 de la más cercana. El nombre sale solo si el negocio ya abrió esa postulación y no es
-de quien mira (RF-TAL-10). Dice también cuántas personas postularon en total.
+de quien mira (RF-TAL-10). Quien revisa postulantes en todos los locales ve una cuarta,
+cómo responde el negocio (RF-TAL-65). (Cambio del 30-dic-2026, R58: antes, solo tres.) Dice también cuántas personas postularon en total.
 
 «Por resolver» lista, en este orden: los avisos pausados o no publicados, quienes
 esperan su primera respuesta, quienes le escribieron y los avisos por vencer. Muestra
@@ -3740,6 +3768,9 @@ todavía se puede responder.
 Cada integrante ve lo de los locales donde publica o donde revisa (RF-TAL-18); lo que
 no le toca no sale, nunca como cero. Contar no es leer: no gasta lecturas ni anota
 vistas. Lo que Talento no sabe no se dibuja.
+
+Con alguien en «Mi gente», suma el acceso «Llamar a mi gente»; y debajo de «Por
+resolver», «Su gente», con las cinco más recientes y el paso a su página (RF-TAL-64). (Cambio del 30-dic-2026, R57.)
 
 **De fábrica.** Las horas del saludo (5, 12 y 19) son datos del país. Los días para
 responder son los de RF-TAL-15 y los de «por vencer», los de RF-TAL-51. Los siete
@@ -3882,6 +3913,87 @@ antes.)
 - Dado un integrante que ya tenía las dos cosas, entonces su perfil no se borra.
 - Dada cualquier cuenta, entonces Mi cuenta no lleva una fila para pasar al otro lado.
 
+## RF-TAL-61 A quién contrató el negocio y las cifras de su aviso
+
+Ola: 5
+
+**La regla.** El negocio dice a quién contrató: desde Me interesa, con entrevista
+o sin ella, y también con el aviso cerrado o vencido. La persona lo lee en Mis
+postulaciones, la conversación sigue, la entrevista ya aceptada sigue en pie y una
+propuesta sin aceptar se retira sin contar como cancelación (RF-TAL-14). Puede
+corregirlo: la persona vuelve a Me interesa y lo lee.
+
+Postulantes dice a cuántas contrató de las que busca el aviso, que es la suma de
+sus opciones, y cuántas le faltan. Al completar ofrece cerrarlo porque terminó
+(RF-TAL-23); nunca se cierra solo. Contratar a más de las que buscaba se puede. La
+cuenta sigue si el aviso se publica otra vez, salvo que ya se hubiera completado:
+entonces empieza de cero. Cuenta solo a quien está en la lista (RF-TAL-39).
+
+De cada aviso, quien revisa postulantes en su local ve cuántas veces se abrió,
+cuántas personas postularon, a cuántas les dijo que le interesan y siguen, y cuánto
+tardó en promedio su primera respuesta. Quien solo publica ve nada más las vistas.
+Contar no es leer: no gasta lecturas ni anota vistas de una postulación.
+
+Una vista es una vez que se abrió el aviso, sin los robots, las recargas ni quien
+está del lado de un negocio. No se guarda quién fue, desde dónde, desde qué equipo ni
+a qué hora, y no pone nada en el navegador. Al negocio le llega un solo total, contado
+hasta el día de ayer: con menos de 10 dice solo que son menos, y desde ahí se redondea
+hacia abajo, de 10 en 10, para que una persona más no cambie la cifra. La pantalla
+nunca recibe el número exacto. Nunca se les llama personas. Contar nunca frena ni rompe
+la página.
+
+Las vistas, cuántas le interesaron y cuánto tardó son un derecho del plan. Cuántas
+postularon y a cuántas contrató son gratis siempre.
+
+**De fábrica.** Todos los planes traen las cifras mientras un plan no se pueda
+contratar, y la pantalla lo dice; después, los que decida un administrador del
+repositorio. Las vistas van de 10 en 10, un dato con fecha. El día
+es el del país.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso que busca a 3, con opciones de 1 y de 2, cuando el negocio contrata a
+  una, entonces lee que contrató a 1 de 3 y le faltan 2, y la persona lee que la
+  eligieron.
+- Dado una postulación en Nuevos, en Para la próxima, en Esta vez no o cerrada, cuando
+  el negocio intenta contratar, entonces se rechaza; una en Me interesa de un aviso
+  cerrado o vencido, no.
+- Dado una postulación que nadie abrió, o la propia de un integrante, cuando intenta
+  contratar, entonces se rechaza.
+- Dado dos integrantes que responden a la misma a la vez, uno Contratar y otro Esta vez
+  no, entonces vale la primera y la otra lee que ya se respondió; un pedido repetido
+  con el mismo número de operación contrata una sola vez.
+- Dado una entrevista aceptada, cuando la contrata, entonces sigue en pie y el celular
+  se ve hasta sus horas de siempre; dado una propuesta sin aceptar, se retira y no
+  cuenta como cancelación del negocio.
+- Dado una persona contratada, cuando el negocio lo corrige, entonces vuelve a Me
+  interesan, o a Entrevista si la suya sigue en pie, la cuenta baja y la persona lo lee.
+- Dado un aviso que completó, entonces ofrece cerrarlo; al cerrarlo, quien esperaba
+  recibe el cierre y ninguna persona contratada lo recibe.
+- Dado un aviso que completó y se publica otra vez, entonces la cuenta empieza de cero y
+  las personas de antes siguen en Contratados; dado uno al que le faltaban, la cuenta
+  sigue.
+- Dado una persona contratada que se retira, bloquea al negocio o pide que la olviden,
+  entonces deja de contar y su nombre no sale.
+- Dado un integrante de otro local, entonces no recibe ni la cuenta ni las cifras, ni
+  pasando su número en el pedido; dado quien solo publica, recibe solo las vistas.
+- Dado 25 veces que se abrió un aviso ayer y 5 hoy, entonces el negocio lee 20 o
+  más; mañana, 30 o más. Con 9 hasta ayer, lee que son menos de 10.
+- Dado un robot, una recarga, alguien del lado de un negocio, un aviso que no existe o
+  uno que ya no está a la vista, entonces no se cuenta.
+- Dado lo que se guarda y lo que se entrega de una vista, entonces no trae la cuenta, la
+  dirección de quien miró, su equipo, de dónde llegó ni la hora; y el panel del equipo
+  no recibe vistas por aviso.
+- Dado que contar falla o tarda, entonces el aviso se ve igual.
+- Dado un aviso publicado antes de que se contara, entonces dice desde qué día se cuenta.
+- Dado un plan sin el derecho, entonces el negocio no recibe las tres cifras y lee con
+  qué plan vienen; cuántas postularon y a cuántas contrató siguen ahí.
+- Dado un aviso sin ninguna respuesta, entonces dice que todavía no respondió, sin cero ni
+  raya.
+
+(Escrito el 29-dic-2026 con R54, desde la maqueta de `prototipos/talento/`. Aprobado
+por FA ese día.)
+
 ## RF-TAL-63 La campana y Novedades
 
 Ola: 5
@@ -3956,3 +4068,161 @@ trae 20 filas por vez.
 - Dado que abre Novedades, entonces el cupo de lecturas no baja ni se anota una vista.
 
 (Escrito el 30-dic-2026 con R56, desde la maqueta de `prototipos/talento/`.)
+
+## RF-TAL-64 Mi gente: guardar con permiso y volver a llamar
+
+Ola: 5
+
+**La regla.** Un negocio guarda en «Mi gente» a quien le respondió «Para la próxima» y a
+quien contrató (RF-TAL-61), solo si esa persona lo acepta. Guardar es preguntarle: hasta
+que responde, no está en la lista. Antes de responder lee qué se guarda (su nombre y el
+puesto), para qué, hasta cuándo, que su celular no se muestra y que puede salir cuando
+quiera. Nada viene marcado, y queda qué versión del texto aceptó y cuándo. Se le pregunta
+una sola vez por postulación, y la pregunta sin respuesta se cierra a su plazo.
+
+La lista es del local de ese aviso. La ve, la usa y la cambia quien revisa postulantes en
+él (RF-TAL-18). Dice el nombre, el puesto, de dónde viene y hasta cuándo está, de la más
+reciente a la más antigua; ninguna regla la ordena por mérito ni sugiere a quién llamar
+(RF-TAL-21). Nunca dice el celular, y tiene un máximo por local, que cuenta también a
+quienes no han respondido.
+
+«Llamar a mi gente» invita a un aviso abierto de ese local a las personas que el negocio
+elige, una sola vez por aviso. La persona ve el negocio, el puesto, el pago y el distrito, y
+postula como siempre, con sus datos al día, o responde que esta vez no. Esa postulación no
+ocupa cupo (RF-TAL-15). El negocio lee si no ha respondido, si postuló o si esta vez no
+puede. La invitación termina con su aviso.
+
+El permiso dura unos meses. La persona lo renueva cerca del final o sale cuando quiera. Sale
+en el acto si toca salir, si retira la postulación por la que la guardaron, si bloquea al
+negocio, si pide que la olviden o si el equipo de Coddvisor retira ese aviso; el negocio
+también puede quitarla, y no se deshace. Quien dijo que no, no respondió, salió, se retiró o
+bloqueó no está, y ninguna puerta de Mi gente dice por qué ni responde distinto. Al salir o
+vencer se vacía su nombre.
+
+**De fábrica.** Con fecha y por país, en la política de empleo, pendientes de confirmar con
+el abogado: los meses en la lista (12), los días para responder la pregunta (30), los días
+antes del final en que se puede renovar (30) y el máximo por local (30). El texto del
+permiso lo entrega el abogado antes de abrir al público.
+
+**Casos que cubre su prueba:**
+
+- Dado una postulación en «Para la próxima», cuando el negocio la guarda, entonces la
+  persona recibe la pregunta y la lista no la tiene hasta que acepta; en otra situación, se
+  rechaza.
+- Dado una persona que acepta, entonces el negocio ve su nombre, el puesto y la fecha, y
+  ninguna respuesta trae su celular, su cuenta ni otro dato suyo; y queda la versión del
+  texto que aceptó.
+- Dado una persona que cambia el nombre de su perfil, entonces la lista sigue diciendo el
+  que envió.
+- Dado una postulación por la que ya se preguntó, cuando se pregunta otra vez, entonces se
+  rechaza, haya respondido lo que haya respondido.
+- Dado una pregunta sin respuesta al cumplirse su plazo, entonces ya no se puede aceptar,
+  sin que corra ningún trabajo.
+- Dado un encargado de otro local, o quien no revisa postulantes, entonces no ve la lista,
+  no pregunta, no invita y no quita; otro negocio, tampoco.
+- Dado una persona en la lista que sale, retira esa postulación, bloquea al negocio o pide
+  que la olviden, entonces el negocio deja de verla en ese momento, sus invitaciones dejan
+  de valer y cada puerta de Mi gente responde lo mismo en los cuatro casos.
+- Dado el equipo de Coddvisor que retira el aviso de donde salió, entonces deja de estar.
+- Dado un aviso que se vuelve a publicar, cuando el negocio quiere invitar a quien ya había
+  postulado a él, entonces no se la ofrece, y lee que un aviso nuevo sí sirve, sin que diga
+  por qué.
+- Dado quien renovó y cuya postulación ya se vació por su plazo (RF-TAL-20), entonces sigue
+  en la lista con su nombre.
+- Dado un aviso abierto y tres personas en la lista, cuando el negocio invita a dos, entonces
+  la tercera no recibe nada y las dos ven el pago antes de responder.
+- Dado un aviso cerrado, vencido, pausado, retirado o de otro local, cuando el negocio invita
+  a él, entonces se rechaza.
+- Dado una persona que ya postuló a ese aviso, que ya fue invitada a él o que es del equipo
+  del negocio, entonces no se la puede invitar.
+- Dado una persona invitada que postula, entonces el negocio lee que ya postuló y recibe la
+  postulación como cualquier otra, sin un lugar aparte; si responde que esta vez no, lo lee.
+- Dado el máximo del local ya completo, cuando se pregunta a otra persona, entonces se
+  rechaza y lo dice.
+- Dado el último mes, cuando la persona renueva, entonces suma los meses de fábrica desde ese
+  día; antes de ese mes no se ofrece.
+- Dado el final del plazo, entonces deja de verse en ese momento, y el trabajo de cada noche
+  vacía su nombre.
+- Dado alguien que salió después de la última copia, cuando se restaura esa copia, entonces
+  sigue fuera antes de que alguien pueda entrar.
+- Dado dos integrantes que preguntan o invitan a la misma persona a la vez, o el mismo pedido
+  repetido, entonces queda una sola pregunta o una sola invitación.
+- Dado un negocio sin nadie en su lista, entonces no ve «Llamar a mi gente» y lee cómo se
+  llena.
+
+(Escrito el 30-dic-2026 con R57, desde la maqueta de `prototipos/talento/`. Lo de quien
+contrató se suma cuando R54 esté en `main`.)
+
+## RF-TAL-65 Cómo responde el negocio
+
+Ola: 5
+
+**La regla.** Talento calcula, de cada negocio, qué parte de quienes postularon recibió
+su primera respuesta (RF-TAL-12) dentro de los días de RF-TAL-15 y en cuántos días en
+promedio. Sale solo de fechas guardadas: nadie la escribe, la compra ni la corrige.
+
+Una postulación entra a la cuenta cuando se cumplen sus días, con respuesta o sin ella.
+Cuenta como sin respuesta la que se respondió después y la que terminó con el aviso
+cerrado o vencido. No cuentan la que la persona retiró, o cuyo negocio bloqueó, sin
+respuesta; ni la que el negocio no pudo responder porque el equipo retiró el aviso; las
+dos, solo si pasó antes de cumplirse sus días y antes de que el aviso terminara. Tampoco
+la olvidada ni la de un integrante del negocio. Retirarse y bloquear pesan igual: por la
+cifra no se sabe cuál fue.
+
+Hay cifra solo desde un mínimo de personas distintas en la ventana reciente, medida por
+el día en que se cumplen sus días; si no llega, se mira la ventana larga. El porcentaje
+es sobre postulaciones. El porcentaje se redondea hacia abajo y los días, al
+entero más cercano, desde 1. Se calcula una vez al día y es la misma en todas partes.
+
+La página de cada aviso la dice, alta o baja, con la etiqueta «Responde rápido» si la
+gana. Si el RUC es de una persona, lo público dice solo la etiqueta (RF-TAL-04). Sin el
+mínimo no dice nada; el porqué lo lee solo el negocio, en Mi negocio. En Inicio la ve
+quien revisa postulantes en todos los locales; si el RUC es de una persona, solo quien
+administra el negocio. No ordena, filtra ni esconde personas ni
+avisos (RF-TAL-21), y la lista de avisos no la lleva (RF-TAL-07).
+
+**De fábrica.** Datos con fecha y por país que cambia un administrador del repositorio:
+el mínimo (5 personas), las ventanas (90 y 365 días) y desde dónde es «Responde rápido»
+(80% o más, en 3 días o menos). Ningún plan los cambia.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con RUC de empresa y 15 postulaciones con sus días cumplidos, 14
+  respondidas a los 2 días, entonces su aviso dice que responde al 93% en 2 días y
+  «Responde rápido».
+- Dado 40 postulaciones recientes y 5 ya respondidas, cuando todavía no se cumplen sus
+  días, entonces ninguna cuenta.
+- Dado 5 respondidas y 35 que terminaron con el aviso cerrado, cuando se cumplen sus
+  días, entonces dice 12%.
+- Dado una respuesta un minuto antes de cumplirse los días, entonces cuenta como
+  respondida; un minuto después, como sin respuesta.
+- Dado un negocio que respondió Me interesa y después Esta vez no, entonces vale la
+  fecha de la primera.
+- Dado una postulación sin respuesta retirada, o de quien bloqueó al negocio, antes de
+  cumplirse sus días, entonces no cuenta; retirada después de cumplirse, o ya
+  respondida, sí.
+- Dado un aviso cerrado sin responder, cuando después una persona se retira y otra
+  bloquea al negocio, entonces las dos cuentan como sin respuesta.
+- Dado un aviso pausado por el RUC y una respuesta a tiempo, entonces cuenta.
+- Dado una persona olvidada, un integrante del negocio o un aviso retirado por el equipo
+  antes de cumplirse los días de una sin respuesta, entonces no cuenta.
+- Dado 4 personas distintas, aunque sumen 9 postulaciones, entonces no hay cifra; con 5,
+  sí.
+- Dado menos del mínimo en la ventana reciente y suficientes en la larga, entonces usa la
+  larga.
+- Dado que nadie recibió respuesta, entonces dice 0%, sin días.
+- Dado 80% en 3 días, entonces lleva «Responde rápido»; con 79%, o con 4 días, no.
+- Dado un RUC de persona, o que todavía no se sabe de quién es, entonces ninguna respuesta
+  pública trae el porcentaje, los días ni cuántas personas.
+- Dado un encargado de un solo local, entonces no recibe la cifra de Inicio; con RUC de
+  persona, tampoco quien no administra el negocio.
+- Dado un negocio que deja de llegar al mínimo, entonces su cifra deja de salir.
+- Dado el trabajo corrido dos veces, o dos a la vez, entonces la cifra queda igual y una
+  sola vez.
+- Dado que cambia un valor de fábrica desde una fecha, entonces la cifra de antes de esa
+  fecha no cambia sola y la del día siguiente usa el nuevo.
+- Dado la lista pública y la lista de postulantes, entonces responden igual que antes, en
+  el mismo orden.
+
+(Escrito el 30-dic-2026 con R58, desde la maqueta de `prototipos/talento/`. Lo que dice
+quien trabajó en un negocio es otra entrega, con su propio requerimiento.)

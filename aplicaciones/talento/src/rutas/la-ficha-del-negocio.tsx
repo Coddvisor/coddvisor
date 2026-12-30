@@ -27,9 +27,11 @@ import {
   Encabezado,
   FilaDeBotones,
   Formulario,
+  IconoAlerta,
   IconoEscudo,
   IconoMaletin,
   IconoPin,
+  IconoReloj,
   IconoUsuarios,
   ListaDeDatos,
   letrasDe,
@@ -153,6 +155,7 @@ export function LaFicha({ cuenta, negocio, ficha: leida, cat, sePuedeCorregir }:
   return (
     <DosColumnas
       ladoAncho
+      espacio="grande"
       nombreDelLado={texto("talento.negocio.vista")}
       lado={
         <>
@@ -218,7 +221,7 @@ function DelEquipo({
 }) {
   if (f.enEspera)
     return (
-      <Tarjeta titulo={texto("talento.negocio.espera.titulo")}>
+      <Tarjeta titulo={texto("talento.negocio.espera.titulo")} iconoDelTitulo={<IconoReloj />}>
         <Parrafo>{texto("talento.negocio.espera.texto")}</Parrafo>
         <ListaDeDatos
           datos={[
@@ -253,7 +256,10 @@ function DelEquipo({
     );
   if (f.noAprobado)
     return (
-      <Tarjeta titulo={texto("talento.negocio.no_aprobado.titulo")}>
+      <Tarjeta
+        titulo={texto("talento.negocio.no_aprobado.titulo")}
+        iconoDelTitulo={<IconoAlerta />}
+      >
         <ListaDeDatos
           datos={[
             {

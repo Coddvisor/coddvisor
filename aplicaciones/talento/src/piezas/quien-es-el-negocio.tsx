@@ -57,7 +57,7 @@ export function QuienEsElNegocio({
   ];
   return (
     <>
-      <ConIniciales nombre={n.nombre ?? ""} forma="cuadro" tamano="grande">
+      <ConIniciales nombre={n.nombre ?? ""} forma="cuadro" tamano="grande" baja>
         <Parrafo tono={n.nombre === "" ? "porEscribir" : "destacado"}>
           {n.nombre === null
             ? texto("talento.publico.negocio_persona")
