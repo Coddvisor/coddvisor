@@ -119,6 +119,13 @@ describe("EX-19: las tres entradas de textos", () => {
     assert.isTrue(pruebas.existe("talento.cv.pdf.celular"));
   });
 
+  it("RF-TAL-19: el marco del CV dice lo mismo que el de Talento: el nombre, la línea de servicio privado y el libro", () => {
+    const delMarco = Object.entries(cv.todas()).filter(([c]) => c.startsWith("talento.cv.marco."));
+    assert.isAtLeast(delMarco.length, 6);
+    for (const [clave, frase] of delMarco)
+      assert.strictEqual(frase, web.texto(clave.replace("talento.cv.", "talento.")), clave);
+  });
+
   it("EX-19: la entrada del CV no importa la de la web", () => {
     const fuente = readFileSync(join(aqui, "..", "cv.ts"), "utf8");
     assert.notMatch(fuente, /publico\.ts|textos\.ts|talento\.json/);
