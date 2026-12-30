@@ -2,7 +2,7 @@
 // sus datos, nunca el negocio; con una opción, su jornada; con veinte, las tres primeras y «y 17 opciones
 // más».
 import type { AvisoPublico, Catalogos } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import { TarjetaDeAviso } from "./tarjeta-de-aviso.tsx";

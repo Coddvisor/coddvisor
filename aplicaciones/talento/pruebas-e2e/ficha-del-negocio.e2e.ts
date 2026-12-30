@@ -2,7 +2,7 @@
 // la entrevista que la pantalla no decía, dos cosas a la vez y otra cuenta en la misma pestaña (RF-TAL-10 a 14).
 // El servidor va simulado: el recorrido de verdad es entrevista.e2e.ts.
 import type { EntrevistaDelNegocio, Mensaje, Seguimiento } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, type Route, test } from "@playwright/test";
 
 const id = () => crypto.randomUUID();

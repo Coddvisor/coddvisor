@@ -4,8 +4,8 @@
 // recorrido con datos de verdad.
 import type { InicioDelNegocio } from "@coddvisor/empleo/contratos";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto as deLaWeb } from "@coddvisor/textos";
 import { texto as delNegocio } from "@coddvisor/textos/negocio";
+import { texto as deLaWeb } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { entrarComo, PUESTO_LARGO, perfilDe } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";

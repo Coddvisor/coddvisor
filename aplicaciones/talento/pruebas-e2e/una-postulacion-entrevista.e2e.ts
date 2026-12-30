@@ -2,7 +2,7 @@
 // que ya no se puede aceptar. El escenario se siembra por las rutas; lo que solo pasa con el tiempo o
 // desde el otro lado (la hora, la dirección cambiada, el proceso detenido) se pone sobre la respuesta del
 // servidor, que sus pruebas ya comprueban. El nombre la hace correr después de recorrido.e2e.ts.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, type Page, test } from "@playwright/test";
 import { type Escenario, entrarComo, otraPagina, sembrarEscenario } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";

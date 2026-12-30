@@ -12,7 +12,7 @@ import type {
   PublicacionesDelMes,
 } from "@coddvisor/empleo/contratos";
 import type { MisPermisos } from "@coddvisor/identidad/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/negocio";
 import {
   Anuncio,
   AvisoDeError,

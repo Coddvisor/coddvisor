@@ -1,7 +1,7 @@
 // RF-TAL-02 (R29, T4): una cuenta que ya abrió los negocios de su tope no
 // registra otro, y la pantalla le dice a quién escribir.
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { expect, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 

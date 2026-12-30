@@ -5,7 +5,7 @@
 // Una postulación que ya terminó (el negocio respondió, la persona la retiró o
 // se borraron sus datos) no lleva camino: la pantalla dice lo que pasó.
 import type { SituacionDeEntrevista, SituacionDePostulacion } from "@coddvisor/empleo/contratos";
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/cuenta";
 import { type EstadoDelPaso, LineaDeTiempo } from "@coddvisor/ui-web";
 import type { ReactNode } from "react";
 

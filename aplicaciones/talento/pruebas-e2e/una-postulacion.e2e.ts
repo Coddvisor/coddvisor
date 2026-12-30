@@ -1,7 +1,7 @@
 // R12, T46, T52 y T54 (EX-08, EX-11, EX-18): Una postulación con el armado de la maqueta. En la computadora va en dos
 // columnas, con la entrevista y el aviso a la derecha; en el teléfono, en una. El camino marca la etapa de
 // hoy, la situación va junto al título, y el puesto de 120 caracteres no se sale de su caja.
-import { texto } from "@coddvisor/textos";
+import { texto } from "@coddvisor/textos/pruebas";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import {
   type Escenario,
