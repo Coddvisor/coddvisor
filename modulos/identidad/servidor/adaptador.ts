@@ -22,7 +22,9 @@
 // Sale del ensayo de Better Auth 1.7.29 (identidad.md, «Entrar»).
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
+import { APIError } from "better-auth/api";
 import type { SQL } from "drizzle-orm";
+import { esDe } from "./registro.ts";
 
 type Where = { field: string; value: unknown; operator?: string; connector?: "AND" | "OR" };
 type Fila = Record<string, unknown> | null | undefined;
@@ -33,6 +35,8 @@ export const resumir = (token: string): string => createHash("sha256").update(to
 
 const MODELOS = new Set(["user", "session", "account", "verification"]);
 const SESION = "session";
+/** La base frena la sesión de un Google que ya se soltó (identidad.sesion_de_un_google_que_sigue). */
+const GOOGLE_SOLTADO = "CV381";
 /** Lo que nadie cambia de una sesión por Better Auth (punto 6). */
 const SOLO_DE_LA_BASE = ["sistemaCodigo", "ultimoUsoEn"] as const;
 /** El prefijo de un token que el adaptador entregó ya resumido. */
@@ -77,6 +81,16 @@ function resumirWhere(model: string, where: Where[] | undefined) {
     return { ...w, value: Array.isArray(w.value) ? w.value.map(r) : r(w.value) };
   });
   return { where: nuevo, claros };
+}
+
+/**
+ * Quita las cuentas del proveedor ya eliminadas de las que Better Auth pide junto con la persona
+ * (join): el where no las alcanza, y un Google soltado contaría como suyo (RF-TAL-55).
+ */
+function sinSoltados<T extends Fila>(fila: T): T {
+  if (!fila || !Array.isArray(fila.account)) return fila;
+  const siguen = fila.account.filter((c: Fila) => c?.estado !== "eliminado");
+  return { ...fila, account: siguen } as T;
 }
 
 function devolverClaro<T extends Fila>(model: string, fila: T, claros: Map<string, string>): T {
@@ -173,22 +187,29 @@ export function envolver(
         const { ipAddress: _ip, ...datos } = sinLoDeLaBase(args.data);
         const claro = args.data.token;
         delPedido.getStore()?.set(resumir(claro), claro);
-        const fila = await base.create({
-          ...args,
-          data: { ...datos, token: resumir(claro), sistemaCodigo: sistema },
-        });
+        const fila = await base
+          .create({
+            ...args,
+            data: { ...datos, token: resumir(claro), sistemaCodigo: sistema },
+          })
+          .catch((e: unknown) => {
+            // Un código soltó ese Google mientras volvía: la entrada le dice que pida uno (RF-TAL-55).
+            if (esDe(e, GOOGLE_SOLTADO))
+              throw new APIError("FORBIDDEN", { code: "correo_pide_codigo" });
+            throw e;
+          });
         return fila ? { ...fila, token: claro } : fila;
       }
       return base.create(args);
     },
     async findOne(args: { model: string; where: Where[] }) {
       const { where, claros } = prep(args.model, args.where);
-      return devolverClaro(args.model, await base.findOne({ ...args, where }), claros);
+      return devolverClaro(args.model, sinSoltados(await base.findOne({ ...args, where })), claros);
     },
     async findMany(args: { model: string; where?: Where[] }) {
       const { where, claros } = prep(args.model, args.where);
       const filas = (await base.findMany({ ...args, where })) as Fila[];
-      return filas.map((f) => devolverClaro(args.model, f, claros));
+      return filas.map((f) => devolverClaro(args.model, sinSoltados(f), claros));
     },
     async count(args: { model: string; where?: Where[] }) {
       return base.count({ ...args, where: prep(args.model, args.where).where });

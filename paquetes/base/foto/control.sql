@@ -1511,6 +1511,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXEC
 CREATE TRIGGER sesion_del_sistema BEFORE INSERT OR UPDATE ON control.sesion FOR EACH ROW EXECUTE FUNCTION identidad.revisar_sesion_del_sistema();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.sesion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_de_un_google_que_sigue BEFORE INSERT ON control.sesion FOR EACH ROW WHEN ((COALESCE(new.entro_con, 'google'::text) = 'google'::text)) EXECUTE FUNCTION identidad.sesion_de_un_google_que_sigue();
 -- permisos de coddvisor_autenticacion: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad: UPDATE
 -- permisos de coddvisor_autenticacion sobre actualizado_en: UPDATE

@@ -36,10 +36,10 @@ se necesitan entre sí. S3 necesita las dos.
 - [x] T8 «Por resolver» en la ruta: el orden, cinco filas y el total. Necesita:
   T7. Cumple: RF-TAL-58, EX-15. Hecho cuando: pasan las pruebas de servidor del
   orden, de siete cosas que dan cinco y un total de 7, y de no gastar lecturas. (hecha por FA, 2026-12-28)
-- [ ] T9 La revisión adversaria de S1, «Lo que se decidió en R51» en `empleo.md` y
+- [x] T9 La revisión adversaria de S1, «Lo que se decidió en R51» en `empleo.md` y
   el inventario de datos personales. Necesita: T6, T8. Cumple: RF-TAL-58,
   RF-TAL-10. Hecho cuando: cada hallazgo está corregido o anotado con su motivo, y
-  `pnpm verificar` pasa.
+  `pnpm verificar` pasa. (hecha por FA, 2026-12-30)
 
 ## Solicitud 2: las piezas y la maqueta
 
@@ -56,32 +56,32 @@ se necesitan entre sí. S3 necesita las dos.
   con el texto más largo, a 360 px, el botón mide 48 px y no tapa nada. (hecha por FA, 2026-12-28)
 - [x] T14 Las horas del saludo en el formato del país. Cumple: RF-TAL-58. Hecho
   cuando: un país con las horas fuera de orden se rechaza. (hecha por FA, 2026-12-29)
-- [ ] T15 La revisión de pantallas y de reglas de S2. Necesita: T10, T11, T12, T13,
+- [x] T15 La revisión de pantallas y de reglas de S2. Necesita: T10, T11, T12, T13,
   T14. Cumple: EX-18, EX-10. Hecho cuando: cada hallazgo está corregido o anotado,
-  y `pnpm verificar` pasa.
+  y `pnpm verificar` pasa. (hecha por FA, 2026-12-30)
 
 ## Solicitud 3: la pantalla
 
-- [ ] T16 El saludo: la hora del negocio y el primer nombre. Necesita: T14. Cumple:
+- [x] T16 El saludo: la hora del negocio y el primer nombre. Necesita: T14. Cumple:
   RF-TAL-58. Hecho cuando: `saludo.test.ts` pasa a las 4:59, 5:00, 12:00 y 19:00,
-  con el celular en otra zona, sin nombre y con un país que no dice sus horas.
-- [ ] T17 La página `/negocio/inicio`, que baja aparte, con el saludo, los accesos
+  con el celular en otra zona, sin nombre y con un país que no dice sus horas. (hecha por FA, 2026-12-30)
+- [x] T17 La página `/negocio/inicio`, que baja aparte, con el saludo, los accesos
   y las cifras. Necesita: T7, T11, T12, T16. Cumple: RF-TAL-58,
   RF-TAL-18, EX-19. Hecho cuando: el navegador muestra las cifras de Rosa, y quien
-  no publica o no revisa no ve lo que no le toca.
-- [ ] T18 «Por resolver», cuántas más hay y cuántas personas postularon. Necesita:
+  no publica o no revisa no ve lo que no le toca. (hecha por FA, 2026-12-30)
+- [x] T18 «Por resolver», cuántas más hay y cuántas personas postularon. Necesita:
   T8, T13, T17. Cumple: RF-TAL-58, EX-15, EX-31. Hecho cuando: cada tipo de renglón
-  lleva a donde se resuelve, y sin ninguno lee que está al día.
-- [ ] T19 Sin avisos, sin conexión y sin acceso al negocio. Necesita: T17. Cumple:
-  EX-14, EX-04. Hecho cuando: cada caso dice qué pasó y ofrece un paso.
-- [ ] T20 La fila «Inicio» en el menú, el botón de Mi cuenta y la invitación. Del
+  lleva a donde se resuelve, y sin ninguno lee que está al día. (hecha por FA, 2026-12-30)
+- [x] T19 Sin avisos, sin conexión y sin acceso al negocio. Necesita: T17. Cumple:
+  EX-14, EX-04. Hecho cuando: cada caso dice qué pasó y ofrece un paso. (hecha por FA, 2026-12-30)
+- [x] T20 La fila «Inicio» en el menú, el botón de Mi cuenta y la invitación. Del
   menú de la cuenta, que es de R52, solo a dónde llevan el logo y «Ir a mi
   negocio». Necesita: T17. Cumple: RF-TAL-58, EX-22, EX-26. Hecho cuando: se marca
   una sola fila, también en el celular a 360 px con letra grande, y volver después
-  de entrar sigue igual.
-- [ ] T21 El recorrido completo de Rosa y del encargado, el peso y las capturas a
+  de entrar sigue igual. (hecha por FA, 2026-12-30)
+- [x] T21 El recorrido completo de Rosa y del encargado, el peso y las capturas a
   375 px y en computadora, en claro y en oscuro. Necesita: T18, T19, T20. Cumple:
-  RF-TAL-58, EX-18. Hecho cuando: el recorrido pasa y la web no supera su techo.
+  RF-TAL-58, EX-18. Hecho cuando: el recorrido pasa y la web no supera su techo. (hecha por FA, 2026-12-30)
 - [ ] T22 Las revisiones de S3 y `empleo.md` al día. Necesita: T21. Cumple:
   RF-TAL-58, RF-TAL-10. Hecho cuando: cada hallazgo está corregido o anotado con su
   motivo, y `pnpm verificar` pasa.
