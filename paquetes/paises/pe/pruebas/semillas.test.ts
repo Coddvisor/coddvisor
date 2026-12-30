@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { sembrarDistritos } from "../distritos.ts";
 import { type EjecutarConParametros, sembrarPeru } from "../publico.ts";
-import { sembrarComunPeru, sembrarMediosPeru } from "../semillas.ts";
+import { sembrarComunPeru, sembrarMediosPeru, sembrarPerfilPeru } from "../semillas.ts";
 import { sembrarGestionPeru } from "../semillas-de-gestion.ts";
 
 interface Sentencia {
@@ -37,12 +37,16 @@ describe("RNF-PRO-05: lo que siembra la base pública no cambia al partir la sie
   // mínimo), el número y la huella se cambian en esa misma solicitud, y la
   // solicitud lo dice. Desde el 23-dic-2026 la base pública recibe además la
   // lista de distritos (RF-TAL-32), siempre al final: sus dos sentencias
-  // cambian con cada lista nueva del INEI, así que la huella no las mira.
-  it("RNF-PRO-05: sembrarPeru da las mismas 15 sentencias, con la misma huella de hoy, y al final los distritos", async () => {
+  // cambian con cada lista nueva del INEI, así que la huella no las mira. Lo
+  // mismo las tres de las listas del perfil (RF-TAL-53), desde el 28-dic-2026.
+  it("RNF-PRO-05: sembrarPeru da las mismas 15 sentencias, con la misma huella de hoy, y al final los distritos y las listas del perfil", async () => {
     const todas = await sentenciasDe(sembrarPeru);
     const sentencias = todas.slice(0, 15);
-    expect(todas.slice(15)).toEqual(await sentenciasDe(sembrarDistritos));
-    expect(todas).toHaveLength(17);
+    expect(todas.slice(15)).toEqual([
+      ...(await sentenciasDe(sembrarDistritos)),
+      ...(await sentenciasDe(sembrarPerfilPeru)),
+    ]);
+    expect(todas).toHaveLength(20);
     expect(huellaDe(sentencias)).toBe(
       "fd71acfdb54102f8b1af091fe172a72532dec409fdd5090e92e2bf2e424fec67",
     );
@@ -50,17 +54,18 @@ describe("RNF-PRO-05: lo que siembra la base pública no cambia al partir la sie
 });
 
 describe("BD-16: la siembra partida, una parte por base", () => {
-  it("BD-16: sembrarComunPeru, sembrarMediosPeru y sembrarDistritos, seguidos, dan exactamente las sentencias de sembrarPeru", async () => {
+  it("BD-16: sembrarComunPeru, sembrarMediosPeru, sembrarDistritos y sembrarPerfilPeru, seguidos, dan exactamente las sentencias de sembrarPeru", async () => {
     const comun = await sentenciasDe(sembrarComunPeru);
     const medios = await sentenciasDe(sembrarMediosPeru);
     expect(comun.length).toBeGreaterThan(0);
     expect(medios.length).toBeGreaterThan(0);
     const distritos = await sentenciasDe(sembrarDistritos);
-    expect([...comun, ...medios, ...distritos]).toEqual(await sentenciasDe(sembrarPeru));
+    const perfil = await sentenciasDe(sembrarPerfilPeru);
+    expect([...comun, ...medios, ...distritos, ...perfil]).toEqual(await sentenciasDe(sembrarPeru));
   });
 
-  it("BD-16: sembrarGestionPeru empieza con las sentencias de las dos bases, sin los distritos, y hoy el ERP no suma ninguna", async () => {
-    // La base del ERP no tiene la tabla de distritos: una sentencia suya frenaría toda la siembra.
+  it("BD-16: sembrarGestionPeru empieza con las sentencias de las dos bases, sin los distritos ni las listas del perfil, y hoy el ERP no suma ninguna", async () => {
+    // La base del ERP no tiene la tabla de distritos ni las del perfil: una sentencia suya frenaría toda la siembra.
     const peru = [
       ...(await sentenciasDe(sembrarComunPeru)),
       ...(await sentenciasDe(sembrarMediosPeru)),

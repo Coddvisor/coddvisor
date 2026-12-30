@@ -218,6 +218,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV194":
       // La versión de los términos que se acepta no es la que rige: el detalle dice cuál.
       return con({ status: 409, clave: "talento.errores.terminos_cambiaron" });
+    case "CV390":
+      // Se pasa de un tope del perfil (RF-TAL-53): el detalle dice cuál y su máximo.
+      return con({ status: 422, clave: "talento.errores.tope_del_perfil" });
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.

@@ -330,8 +330,8 @@ function Grupo({
   return (
     <fieldset className={s.raiz()} aria-describedby={d.describe}>
       <legend className={s.leyenda()}>{leyenda}</legend>
-      {/* Las píldoras ocupan mucho alto: su error va antes de ellas, junto a la primera, que toma el foco. */}
-      {forma === "pildoras" ? <PieDelGrupo idError={d.idError} error={error} /> : null}
+      {/* Las opciones ocupan mucho alto: el error va antes de ellas, junto a la primera, que toma el foco. */}
+      <PieDelGrupo idError={d.idError} error={error} />
       <div className={s.opciones()}>
         {opciones.map((o, i) => (
           <label
@@ -372,12 +372,7 @@ function Grupo({
           {alcance}
         </p>
       ) : null}
-      <PieDelGrupo
-        idAyuda={d.idAyuda}
-        ayuda={ayuda}
-        idError={d.idError}
-        error={forma === "pildoras" ? undefined : error}
-      />
+      <PieDelGrupo idAyuda={d.idAyuda} ayuda={ayuda} />
     </fieldset>
   );
 }

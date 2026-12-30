@@ -15,7 +15,7 @@ async function cajaDe(l: Locator) {
 test("EX-18: sin faltas de axe, en claro y en oscuro, a 375 y a 1280", async ({ page }) => {
   for (const ancho of ANCHOS) {
     await page.setViewportSize(ancho);
-    for (const nombre of ["GruposDeUnFormulario", "ParrafosConIcono"])
+    for (const nombre of ["GruposDeUnFormulario", "UnaFichaPorPartes", "ParrafosConIcono"])
       for (const modo of ["claro", "oscuro"]) {
         await abrir(page, TITULO, nombre, { modo });
         await sinFaltasDeAxe(page, `${nombre}, en ${modo}, a ${ancho.width}`);

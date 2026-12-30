@@ -34,6 +34,7 @@ import { APARIENCIAS, elegir, useApariencia } from "../apariencia.ts";
 import { olvidarBorradoresDeAvisos } from "../borradores-de-avisos.ts";
 import { olvidarOperacion, olvidarOperaciones, operar, pedir } from "../cliente.ts";
 import { useDelMarco } from "../cuenta-que-mira.ts";
+import { apartarElCvGuardado, useHayCvGuardado } from "../cv-guardado.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { elegirLado, olvidarLado, pasoABuscarTrabajo } from "../lado-elegido.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
@@ -98,10 +99,14 @@ export function Cuenta() {
   const [olvidando, setOlvidando] = useState(false);
   const [errorAlOlvidar, setErrorAlOlvidar] = useState<string | null>(null);
   const [olvidada, setOlvidada] = useState(false);
+  const hayUnCv = useHayCvGuardado();
 
   async function olvidarme() {
     setOlvidando(true);
     setErrorAlOlvidar(null);
+    // El CV que guardó en este teléfono, sin cuenta, también es suyo (RF-TAL-29): se borra al confirmar y no al llegar
+    // la respuesta, que se puede perder con la cuenta ya olvidada. Salir de la cuenta no lo borra.
+    const devolverElCv = apartarElCvGuardado();
     // Dice de quién es, porque no se deshace: si en otra pestaña entró otra persona, no la olvida a ella.
     const pedirlo = () =>
       operar<Olvidada>("olvidarme", "/api/talento/olvidarme", { deLaCuenta: cuenta.id });
@@ -116,7 +121,11 @@ export function Cuenta() {
     }
     setOlvidando(false);
     // CV072: es del equipo de Coddvisor; se dice dentro de la pregunta, que sigue abierta.
-    if (!r.ok) return setErrorAlOlvidar(texto(r.clave));
+    if (!r.ok) {
+      // El servidor dijo que no la olvida: su CV sigue. Sin respuesta o sin su sesión no se sabe, y queda borrado.
+      if (r.estado >= 400 && r.estado < 500 && r.estado !== 401 && r.estado !== 403) devolverElCv();
+      return setErrorAlOlvidar(texto(r.clave));
+    }
     setPreguntando(false);
     // Nada de lo olvidado queda en la memoria de la página: ni el borrador del
     // perfil ni lo que el enrutador guardó (el perfil, las postulaciones).
@@ -236,6 +245,7 @@ export function Cuenta() {
         error={errorAlOlvidar ?? undefined}
       >
         <Parrafo>{texto("talento.olvidarme.se_borra")}</Parrafo>
+        {hayUnCv ? <Parrafo>{texto("talento.olvidarme.y_el_cv")}</Parrafo> : null}
         <Parrafo>{texto("talento.olvidarme.no_se_borra")}</Parrafo>
         <Parrafo>{texto("talento.olvidarme.no_se_deshace")}</Parrafo>
       </Confirmacion>

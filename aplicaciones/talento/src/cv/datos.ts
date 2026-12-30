@@ -19,6 +19,9 @@ export interface PreguntaDePrimerTrabajo {
   readonly tareas: readonly Opcion[];
 }
 
+/** El oficio de «Otro», que no dice en qué trabajó ni qué busca: usa las tareas generales. */
+export const OTRO = "otro";
+
 /** El tamaño de la hoja de un país: el Perú usa A4. */
 export const HOJAS = ["A4", "Carta"] as const;
 export type Hoja = (typeof HOJAS)[number];
@@ -81,7 +84,7 @@ export function leerCvDePais(crudo: unknown, pais: string): CvDePais {
     }
     nombres[codigo] = nombre;
   }
-  for (const codigo of [...Object.keys(oficios), "otro"]) {
+  for (const codigo of [...Object.keys(oficios), OTRO]) {
     if (nombres[codigo] === undefined) frenar(pais, `falta el nombre del oficio «${codigo}»`);
   }
   const crudas = crudo.primerTrabajo;
